@@ -53,325 +53,454 @@
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议先看逆向零基础启蒙并会一点 C；靶子只限自编程序与开源项目，禁止用于商业软件破解 · x64dbg / Ghidra 11 / IDA / PE-bear / DIE（2026）</span></div><div class="pr-links"><a class="pr-link" href="../reverse-engineering-zero-foundation/逆向工程与二进制原理零基础启蒙教程.html">先学：逆向工程与二进制零基础启蒙 →</a><a class="pr-link" href="../c-zero-to-job/index.html">先学：C 语言零基础到就业 →</a></div></div>
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-pe_section_lab">🛠 PE 节区权限、导入能力与隔离分析三合一实验台</a></div>
     <h1 id="top" class="book-title">Windows 桌面软件逆向实战实验课：PE → x64dbg → Ghidra → 授权逻辑</h1>
-<blockquote class="callout callout-warning">全部实验对象：<strong>你自己编译的 C/C++ 程序</strong>、<strong>你自己的 .NET 项目</strong>、<strong>开源软件</strong>。不碰商业软件破解、不制作注册机、不绕过他人授权。所有样本在<strong>断网快照虚拟机</strong>里跑。</blockquote>
-<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：Ghidra / IDA / x64dbg + VS Code（编写 Python 辅助脚本）（仅限授权实验样本）。</blockquote>
+<blockquote class="callout callout-warning">全部实验对象仅限三类：<strong>本人编写编译的 C/C++ 程序</strong>、<strong>本人拥有的 .NET 项目</strong>、<strong>明确开源许可或取得书面授权的软件</strong>。严禁破解商业软件、制作注册机、绕过 DRM/授权限制或分析未授权目标。所有陌生样本必须在<strong>断网、禁用共享、已拍快照的隔离虚拟机</strong>内静态初筛与观察。</blockquote>
+<blockquote class="callout"><strong>主流开发与分析工具</strong>：Ghidra / x64dbg / PE-bear / Detect It Easy / Sysinternals + VS Code（编写 Python/PowerShell 辅助脚本）。所有官方工具下载后先用 <code>Get-FileHash</code> 校验官方公布的 <code>SHA256</code>。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：先当一个「验尸官」——认识目标（第 1–6 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 桌面逆向的四层观察法：从看界面到看指令"><div class="lesson-head"><h3 class="lesson-title">第 1 课 桌面逆向的四层观察法：从看界面到看指令 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>一个 exe 摆在面前，能看的层次只有四层，从便宜到昂贵：</p>
-<div class="table-wrap"><table><thead><tr><th>层</th><th>你看到什么</th><th>工具</th><th>成本</th></tr></thead><tbody><tr><td>行为层</td><td>点一下发生了什么、弹了什么窗、发了什么请求</td><td>Procmon、Wireshark</td><td>最低</td></tr><tr><td>字符串层</td><td>界面文案、报错信息、URL、注册表路径</td><td><code>strings</code>、PEStudio</td><td>低</td></tr><tr><td>汇编层</td><td>函数、跳转、比较、循环</td><td>x64dbg、IDA、Ghidra</td><td>中</td></tr><tr><td>内存层</td><td>运行时的变量值、解密后的字符串、对象</td><td>x64dbg 内存窗、Frida</td><td>高</td></tr></tbody></table></div>
-<p><strong>新手最容易犯的错：跳过前三层直接看汇编。</strong> 正确顺序永远是从上往下，能停就停：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">问题：这个程序怎么判断我有没有注册？
-1. 行为层：点「未注册」提示 → 弹窗文案是什么？→ 记下来
-2. 字符串层：strings 搜这句文案 → 找到它的地址 → 通常是提示函数
-3. 汇编层：在提示函数上下断点 → 往回看谁调用了它 → 那个 if 就是判断点
-4. 内存层：在比较指令上停住，看两个操作数到底在比什么</code></pre></div>
+<p>一个 <code>.exe</code> 或 <code>.dll</code> 摆在面前，可观察的信息从低成本到高成本分为四层：</p>
+<div class="table-wrap"><table><thead><tr><th>观察层</th><th>可获取的核心信息</th><th>代表合法工具</th><th>时间与认知成本</th><th>适用场景</th></tr></thead><tbody><tr><td>行为层</td><td>弹窗提示、文件读写、注册表变化、网络外连</td><td>ProcMon、TCPView、Wireshark</td><td>最低</td><td>快速确认程序外部动作</td></tr><tr><td>字符串层</td><td>界面文案、报错信息、URL、路径、配置键名</td><td><code>strings</code>、PEStudio、DIE</td><td>低</td><td>定位功能模块与关键锚点</td></tr><tr><td>汇编层</td><td>函数边界、分支条件、循环算法、API 调用链</td><td>x64dbg、Ghidra、IDA Free</td><td>中</td><td>还原控制流与校验逻辑</td></tr><tr><td>内存层</td><td>运行时变量、解密后明文配置、动态对象布局</td><td>x64dbg Dump、WinDbg、Frida</td><td>高</td><td>验证静态推理、分析动态数据</td></tr></tbody></table></div>
+<p><strong>分析顺序原则</strong>：由上往下逐层下探，能在上层定位就不提前陷入底层汇编。跳过前三层直接读几万行汇编，往往在无意义的编译器启动代码和库函数里浪费数小时。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">示例问题：自有编译程序通过什么条件判断输入序列号？
+1. 行为层：输入错误值点击验证 → 记录弹窗或控制台精确报错文案
+2. 字符串层：strings / Ghidra 检索该文案 → 获取字符串虚拟地址与交叉引用（XREF）
+3. 汇编层：定位引用该文案的分支指令 → 向上追溯最近的 call 与 test/cmp 判断
+4. 内存层：在比较指令下断点 → 观察 RCX/RDX/RAX 或栈内存中的真实参与值</code></pre></div>
 <h4 class="sub-h4">Windows PE 软件分析全景流程（仅限合法授权样本）</h4>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">查壳与基本信息 (PE-Bear/DIE) ──► 静态反汇编/反编译 (Ghidra/IDA) ──► 动态调试与断点 (x64dbg) ──► 定位核心逻辑与报告复核</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">校验工具与样本 SHA256
+        │
+        ▼
+格式/查壳/签名摸底 (DIE / PE-bear / Sigcheck)
+        │
+        ├── 托管代码 (.NET) ──► ILSpy / dnSpy（可读 IL 与伪 C#）
+        ├── 打包框架 (Electron / PyInstaller) ──► 解包后直接审计脚本
+        ├── 加壳/高熵值 ──► 识别壳类型 → 隔离观察或评估投入产出比
+        └── 原生 PE (C/C++/Go/Rust)
+                │
+                ▼
+     静态反汇编/反编译 (Ghidra / IDA) ──► 动态调试与断点 (x64dbg) ──► 报告与加固建议</code></pre></div>
+<h4 class="sub-h4">零基础核心术语速查</h4>
+<div class="table-wrap"><table><thead><tr><th>术语</th><th>大白话定义</th><th>生活类比</th></tr></thead><tbody><tr><td>二进制文件</td><td>编译后给 CPU 或运行时读取的字节流文件</td><td>封好箱的成品设备</td></tr><tr><td>节区（Section）</td><td>PE 内按权限和用途切分的连续区块</td><td>仓库里的工具区、只读档案室</td></tr><tr><td>RVA（相对虚拟地址）</td><td>加载到内存后相对模块基址 <code>ImageBase</code> 的偏移</td><td>某房间相对大楼正门的门牌号</td></tr><tr><td>熵值（Entropy）</td><td>衡量字节随机度的指标（0.0–8.0 bits/byte）</td><td>文件被压缩/加密打乱的程度</td></tr><tr><td>交叉引用（XREF）</td><td>记录“哪些指令读写了某地址或调用了某函数”</td><td>书本的反向索引表</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 实验室与红线：快照、断网、只用自有程序"><div class="lesson-head"><h3 class="lesson-title">第 2 课 实验室与红线：快照、断网、只用自有程序 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">必备三件套
-1. 虚拟机：VMware / VirtualBox，Windows 10 或 11，装好常用工具后拍快照 clean-base
-2. 断网：分析陌生样本时，网卡设为「仅主机」或直接禁用
-3. 样本管理：samples/ 目录按日期命名，每个样本先算 hash（certutil -hashfile x.exe SHA256）</code></pre></div>
-<p>三条红线，写进笔记第一页：</p>
-<ul><li>只分析<strong>自己写的、开源的、书面授权的</strong>程序。</li><li>不分析、不修改他人商业软件的授权校验逻辑。</li><li>不在公司电脑上跑来源不明的样本（勒索软件最爱开发机，因为权限高、数据全）。</li></ul>
-<blockquote class="callout callout-tip">最好的练习靶子是自己写：让 C 语言老师出个「输入序列号，对就提示成功」的作业，编译成 exe，然后你反过来拆它。安全、免费、还能反复练。</blockquote>
+<p>隔离实验环境按三层隔离搭建：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">宿主机（日常办公电脑，绝不运行陌生样本）
+  │  × 禁用共享文件夹
+  │  × 禁用双向剪贴板与拖拽
+  ▼
+虚拟网络：仅主机（Host-Only）或完全断开网卡（分析未知样本时禁直连公网）
+  │
+  ▼
+分析虚拟机（Windows 10/11，快照：clean-base）
+  ├── tools/     官方正版工具目录（校验 Releases SHA256 后入库）
+  ├── samples/   只读归档目录，按 YYYYMMDD_&lt;tag&gt;.bin 命名（不保留可执行 .exe 后缀以防误双击）
+  └── notes/     VS Code 维护分析笔记、命令记录、哈希清单与脱敏截图</code></pre></div>
+<p>官方工具完整性校验与样本登记（PowerShell 只读操作）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell"># 1. 对下载的官方工具或实验样本计算 SHA256 指纹
+Get-FileHash -Path &quot;.\samples\20261229_demo.bin&quot; -Algorithm SHA256
+
+# 2. 传统 cmd 等价命令（Windows 内置）
+certutil -hashfile .\samples\20261229_demo.bin SHA256
+
+# 3. 核验工具本身是否带有效官方数字签名
+Get-AuthenticodeSignature &quot;.\tools\Procmon64.exe&quot; | Select-Object Status, @{N=&#x27;Signer&#x27;;E={$_.SignerCertificate.Subject}}</code></pre></div>
+<p>合规边界三条准则：</p>
+<ul><li>仅分析本人编写、开源许可或具备书面授权文档的目标程序，笔记首页记录授权来源、日期与分析目的。</li><li>不分析或篡改他人商业软件的授权验证逻辑，不分发破解补丁、注册机或外挂。</li><li>不在存有个人凭据、浏览器 Cookie 或生产代码权限的工作机上直接运行来源不明的可执行文件。</li></ul>
+<blockquote class="callout callout-tip">自建练习靶标效率最高：用 C 编写含字符串校验、简单哈希循环、配置文件读取的小程序，分别用 MSVC 和 MinGW 按 Debug/Release 编译成 <code>.exe</code>，对照源码分析能更快掌握编译器规律。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 PE 结构速成：用 PE-bear 亲手摸一遍"><div class="lesson-head"><h3 class="lesson-title">第 3 课 PE 结构速成：用 PE-bear 亲手摸一遍 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<p>PE 就是 Windows 的「可执行文件集装箱」，结构固定得像一栋楼：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">MZ 头（DOS Header，64 字节）
-  └─ 偏移 0x3C 有个 e_lfanew，指向真正的 PE 头
-PE 签名  &quot;PE\0\0&quot;
-COFF 头  机器类型(x86/x64)、节区数量、时间戳
-可选头   入口地址 AddressOfEntryPoint、镜像基址 ImageBase、子系统(窗口/控制台)
-节区表   .text 代码 / .rdata 只读数据 / .data 全局变量 / .rsrc 资源 / .reloc 重定位
-数据目录 导入表、导出表、资源、TLS、异常表、调试信息……</code></pre></div>
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 命令行也能看，装 Visual Studio 或 Windows SDK 就有 dumpbin
-dumpbin /headers demo.exe | more        # 看节区、入口点、子系统、是否 x64
-dumpbin /imports demo.exe | more        # 看它调了哪些 DLL 的哪些函数
-dumpbin /exports demo.dll | more        # 导出表（写 DLL 时用）</code></pre></div>
-<p>读 PE 只要抓三个数：<strong>入口点（程序从哪开始）、导入表（它靠谁干活）、节区（数据放哪）</strong>。其余细节用到再查。</p>
+<p>PE（Portable Executable）是 Windows 下 <code>.exe</code>、<code>.dll</code>、<code>.sys</code>、<code>.ocx</code> 共用的可执行容器格式，内部由固定头部结构逐级索引：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">+-------------------------------+  File Offset 0x00
+| IMAGE_DOS_HEADER (64 bytes)   |  魔数 e_magic = &quot;MZ&quot; (4D 5A)
+|   ... 偏移 0x3C: e_lfanew     |  指向 NT 头的文件偏移
++-------------------------------+  File Offset = e_lfanew
+| PE Signature (4 bytes)        |  &quot;PE\0\0&quot; (50 45 00 00)
++-------------------------------+
+| IMAGE_FILE_HEADER (COFF, 20B) |  Machine / NumberOfSections / TimeDateStamp
++-------------------------------+
+| IMAGE_OPTIONAL_HEADER (32/64) |  Magic(0x10B=PE32, 0x20B=PE32+), EntryPoint,
+|   + DataDirectory[16]         |  ImageBase, SectionAlignment, FileAlignment, Subsystem
++-------------------------------+
+| IMAGE_SECTION_HEADER[N]       |  每节 40B：Name / VirtualSize / VirtualAddress /
+|   .text / .rdata / .data ...  |  SizeOfRawData / PointerToRawData / Characteristics
++-------------------------------+
+| Section Raw Data (按文件对齐)  |  实际代码、常量、资源、重定位与叠加数据（Overlay）
++-------------------------------+</code></pre></div>
+<p>核心字段速查表：</p>
+<div class="table-wrap"><table><thead><tr><th>结构字段</th><th>常见值 / 含义</th><th>分析关注点</th></tr></thead><tbody><tr><td><code>Machine</code></td><td><code>0x014C</code> (x86) / <code>0x8664</code> (x64) / <code>0xAA64</code> (ARM64)</td><td>决定使用 x32dbg 还是 x64dbg、Ghidra 语言选项</td></tr><tr><td><code>Optional.Magic</code></td><td><code>0x010B</code> (PE32) / <code>0x020B</code> (PE32+)</td><td>判断 32 位与 64 位更可靠，不受扩展名影响</td></tr><tr><td><code>AddressOfEntryPoint</code></td><td>RVA 偏移，加 <code>ImageBase</code> 得默认加载 VA</td><td>运行起点（常为 CRT 初始化函数，而非 <code>main</code>）</td></tr><tr><td><code>SectionAlignment</code> / <code>FileAlignment</code></td><td>通常为 <code>0x1000</code> / <code>0x0200</code></td><td>硬盘与内存展开尺寸不同的直接原因</td></tr><tr><td><code>Subsystem</code></td><td><code>2</code> (GUI 窗口) / <code>3</code> (CUI 控制台)</td><td>决定先关注 <code>WinMain</code> 还是 <code>main</code></td></tr><tr><td><code>DataDirectory[1]</code> / <code>[0]</code></td><td>Import Table / Export Table</td><td>程序依赖的系统 API 与对外导出函数</td></tr></tbody></table></div>
+<h4 class="sub-h4">RVA 与文件偏移（Raw Offset）换算实算</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">公式：FileOffset = PointerToRawData + (RVA - VirtualAddress)
+条件：该 RVA 落在目标节区范围 [VirtualAddress, VirtualAddress + max(VirtualSize, SizeOfRawData)) 内
+
+示例：某 .text 节 VirtualAddress = 0x1000，PointerToRawData = 0x0400。
+某指令的 RVA 为 0x1230，则其在磁盘文件中的偏移为：
+FileOffset = 0x0400 + (0x1230 - 0x1000) = 0x0630</code></pre></div>
+<p>常见只读查看命令（Visual Studio Developer Command Prompt）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell"># 查看文件头、节区表、安全标志（DYNAMICBASE/NX_COMPAT/GUARD_CF）
+dumpbin /headers demo.exe | more
+
+# 查看导入 DLL 及具体函数名
+dumpbin /imports demo.exe | more
+
+# 查看 DLL 导出函数清单
+dumpbin /exports demo.dll | more</code></pre></div>
+<p>读 PE 优先抓四个核心点：<strong>位宽与入口点、节区权限与对齐、导入表能力、数据目录异常项（如 TLS 回调先于入口点执行）</strong>。</p>
+<h4 class="sub-h4">误判/踩坑 vs 正确方法</h4>
+<div class="table-wrap"><table><thead><tr><th>典型误判/踩坑</th><th>正确方法</th></tr></thead><tbody><tr><td>把 <code>EntryPoint</code> 直接当成开发者写的 <code>main()</code></td><td>MSVC/MinGW 入口通常是 <code>mainCRTStartup</code>，需跟入其内部定位真正的 <code>main</code></td></tr><tr><td>用 RVA 直接去十六进制编辑器跳文件位置</td><td>按目标节区 <code>PointerToRawData + (RVA - VirtualAddress)</code> 换算 Raw Offset</td></tr><tr><td>看到 <code>TimeDateStamp</code> 就断定真实编译日期</td><td>该字段可被编译器可复现构建或人工改写，仅作弱辅助参考</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 三件套摸底：strings、DIE 查壳、Sigcheck 验签"><div class="lesson-head"><h3 class="lesson-title">第 4 课 三件套摸底：strings、DIE 查壳、Sigcheck 验签 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 可读字符串（Windows 上常要 -el 读 UTF-16，中文软件几乎都是宽字符）
-strings -n 6 demo.exe | findstr /i &quot;http key token reg&quot;
-strings -el -n 6 demo.exe | more        # 宽字符版本
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell"># 1. 提取 ASCII 可读字符串（最短 6 字符）
+strings -n 6 demo.exe | findstr /i &quot;http key token reg license&quot;
 
-# 2. Detect It Easy：查编译器、查壳、查是否 .NET/Go/Rust（GUI 工具，拖进去就看）
-#    输出示例：Microsoft Visual C++(19.3x) / 未加壳 / 64-bit
+# 2. 提取 UTF-16LE 宽字符字符串（Windows 原生 API 与中文界面高频使用）
+strings -el -n 6 demo.exe | findstr /i &quot;http key token reg 注册 序列&quot;
 
-# 3. Sigcheck（Sysinternals 官方）：验证数字签名与版本信息
-sigcheck -a demo.exe
-#   关键字段：Verified（签名是否有效）、Publisher、Product、CompanyName</code></pre></div>
-<p>判断表（决定后面用哪把刀）：</p>
-<div class="table-wrap"><table><thead><tr><th>特征</th><th>结论</th><th>下一步</th></tr></thead><tbody><tr><td><code>.NET</code> 字样 / CLR 头存在</td><td>C#/VB.NET 托管程序</td><td>dnSpy / ILSpy（第 18 课）</td></tr><tr><td>熵值接近 7.9、节区名怪（<code>.vmp0</code>、UPX0）</td><td>加壳</td><td>第 22 课，先脱壳</td></tr><tr><td>有 <code>app.asar</code> 或 <code>resources/app</code></td><td>Electron</td><td>第 19 课，直接读 JS</td></tr><tr><td>有 <code>PYZ-00.pyz</code>、<code>python3x.dll</code></td><td>PyInstaller</td><td>第 19 课，拆回 pyc</td></tr><tr><td>符号里一堆 <code>runtime.</code> <code>gopclntab</code></td><td>Go</td><td>第 19 课，GoReSym</td></tr></tbody></table></div>
+# 3. Sigcheck（Sysinternals 官方）验证签名、版本与文件描述（加 -h 同时输出哈希）
+sigcheck64.exe -a -h demo.exe</code></pre></div>
+<blockquote class="callout">参数说明：Sysinternals <code>strings</code> / <code>sigcheck64</code> 选项可能随版本小幅调整，以官方最新文档为准。</blockquote>
+<h4 class="sub-h4">字节熵值（Entropy）区间判读表</h4>
+<div class="table-wrap"><table><thead><tr><th>熵值范围（max 8.0）</th><th>常见对应内容</th><th>判断建议</th></tr></thead><tbody><tr><td><code>0.0 – 3.5</code></td><td>大量全零填充、简单表格或稀疏 <code>.data</code>/<code>.bss</code> 映射</td><td>正常低熵数据</td></tr><tr><td><code>4.5 – 6.8</code></td><td>常规编译的 x86/x64 代码节（<code>.text</code>）、常规 <code>.rdata</code></td><td>未压缩/未加密标准二进制</td></tr><tr><td><code>6.8 – 7.2</code></td><td>密集查找表、内嵌压缩图标或优化紧凑代码</td><td>结合节区名与导入表复核</td></tr><tr><td><code>7.2 – 8.0</code></td><td>高强度压缩、加密载荷、打包器/加壳节区（如 UPX/VMP）</td><td>重点标记，核查是否合法资源或加壳</td></tr></tbody></table></div>
+<p>分流决策表（决定后续分析工具）：</p>
+<div class="table-wrap"><table><thead><tr><th>摸底特征</th><th>初步判定</th><th>后续路径</th></tr></thead><tbody><tr><td>存在 CLR 头 / DIE 提示 <code>.NET</code></td><td>C#/VB.NET 托管程序</td><td>ILSpy / dnSpy（第 18 课）</td></tr><tr><td>熵值 &gt; 7.2、节名异常（<code>UPX0</code>、<code>.vmp0</code>）、IAT 极小</td><td>压缩或加密加壳</td><td>先核查壳类型（第 22 课）</td></tr><tr><td>存在 <code>resources/app.asar</code></td><td>Electron 桌面应用</td><td>解包 JS 代码审计（第 19 课）</td></tr><tr><td>含 <code>python3*.dll</code>、<code>PYZ-00.pyz</code>、<code>_MEI*</code></td><td>PyInstaller 打包</td><td>提取 <code>.pyc</code> 审计（第 19 课）</td></tr><tr><td>含 <code>runtime.</code>、<code>gopclntab</code>、Go 版本串</td><td>Go 原生二进制</td><td>GoReSym 恢复符号后进 Ghidra（第 19 课）</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 语言与框架指纹：先认出「它是什么写的」，再选刀"><div class="lesson-head"><h3 class="lesson-title">第 5 课 语言与框架指纹：先认出「它是什么写的」，再选刀 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="table-wrap"><table><thead><tr><th>语言/框架</th><th>指纹</th><th>首选工具</th></tr></thead><tbody><tr><td>C/C++ (MSVC)</td><td>导入 <code>MSVCP140.dll</code>、<code>VCRUNTIME140.dll</code>，函数名有 <code>?</code>（C++ 修饰）</td><td>x64dbg + Ghidra/IDA</td></tr><tr><td>C/C++ (MinGW)</td><td>导入 <code>msvcrt.dll</code>、<code>libgcc_s_*.dll</code></td><td>同上，符号更好读</td></tr><tr><td>.NET / C#</td><td>DIE 显示 <code>.NET</code>，节区 <code>.text</code> 里有 CLR 头</td><td>dnSpy / ILSpy（能直接出源码）</td></tr><tr><td>Go</td><td>体积大、字符串里有 <code>runtime.gopanic</code>、<code>go1.x</code></td><td>GoReSym + IDA/Ghidra</td></tr><tr><td>Rust</td><td>字符串里有 <code>core::panicking</code>、<code>rust_panic</code></td><td>Ghidra + 手动认符号</td></tr><tr><td>Electron</td><td>目录里有 <code>app.asar</code>、<code>chrome_100_percent.pak</code></td><td><code>asar extract</code> 直接看 JS</td></tr><tr><td>Python 打包</td><td><code>python3*.dll</code>、<code>PYZ-00.pyz</code></td><td>pyinstxtractor + pycdc</td></tr><tr><td>加壳</td><td>节区名怪、导入表极小、熵值高</td><td>DIE 确认 → 第 22 课</td></tr></tbody></table></div>
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 一次性看清「它依赖谁」，比猜语言准得多
+<p>不同编译栈留下的运行时痕迹截然不同，先认准技术栈可避免用错工具：</p>
+<div class="table-wrap"><table><thead><tr><th>语言 / 框架</th><th>典型导入库 / 字符串指纹</th><th>体积与特征</th><th>首选合法分析工具</th></tr></thead><tbody><tr><td>C/C++ (MSVC)</td><td><code>VCRUNTIME140.dll</code>、<code>MSVCP140.dll</code>、修饰名 <code>?Func@@...</code></td><td>体积适中，CRT 清晰</td><td>x64dbg + Ghidra / IDA</td></tr><tr><td>C/C++ (MinGW/GCC)</td><td><code>msvcrt.dll</code>、<code>libgcc_s_*.dll</code>、<code>libstdc++-6.dll</code></td><td>MinGW 常留较多符号</td><td>同上，<code>c++filt</code> 可还原符号</td></tr><tr><td>.NET / C#</td><td><code>mscoree.dll</code>、<code>_CorExeMain</code>、CLR Metadata</td><td>IL 中间语言可读性高</td><td>ILSpy / dnSpy</td></tr><tr><td>Go</td><td><code>runtime.gopanic</code>、<code>go1.2x</code>、<code>.gopclntab</code> 节区</td><td>静态打包较大（数 MB–数十 MB）</td><td>GoReSym + Ghidra</td></tr><tr><td>Rust</td><td><code>core::panicking</code>、<code>rust_begin_unwind</code>、<code>.rustc</code> 痕迹</td><td>常见 <code>Result</code>/<code>Option</code> 展开与胖指针</td><td>Ghidra + 手动识别符号与切片</td></tr><tr><td>Electron</td><td><code>app.asar</code>、<code>chrome_100_percent.pak</code>、<code>node.dll</code></td><td>体积大（常 &gt;100 MB）</td><td><code>@electron/asar</code> 解包审计 JS</td></tr><tr><td>PyInstaller</td><td><code>python3*.dll</code>、<code>PYZ-00.pyz</code>、<code>pyi-runtime-tmpdir</code></td><td>内嵌解释器与标准库</td><td><code>pyinstxtractor</code> + <code>pycdc</code></td></tr><tr><td>Delphi / Lazarus</td><td><code>SYSTEM</code> 单元字符串、<code>TForm</code>、<code>.dfm</code> 资源</td><td>事件处理器常在 RSRC <code>RCData</code></td><td>IDR / Ghidra</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell"># 一次性查看直接依赖 DLL 清单，识别运行时框架比猜测更可靠
 dumpbin /dependents demo.exe</code></pre></div>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 静态侦察：PEStudio 指标面板与「可疑度打分」"><div class="lesson-head"><h3 class="lesson-title">第 6 课 静态侦察：PEStudio 指标面板与「可疑度打分」 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>PEStudio 免费版会把一个 exe 拆成「指标（indicators）」列表，红黄绿三色分级，新手用它入门最省力：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">看四块就够：
-1. file / hashes        → 体积、哈希、编译时间（编译时间可伪造，别全信）
-2. libraries            → 导入了哪些 DLL，出现 ws2_32(网络)/crypt32(加密) 要留意
-3. imports              → 具体函数：CreateRemoteThread、VirtualAllocEx 这类是高危信号
-4. strings              → 内嵌 URL、IP、注册表路径、可疑命令行</code></pre></div>
-<p>自己写程序时也建议跑一遍：<strong>你会亲眼看到「编译器的默认行为」和「恶意行为」在指标上有什么差别</strong>，这个直觉比背 100 条规则值钱。</p>
+<p>PEStudio 对 PE 执行只读静态体检，按“指标（Indicators）”汇总风险线索。核心看四块：<strong>file/hashes（魔数、大小、哈希、熵值）、libraries（依赖 DLL）、imports（高危 API）、strings（URL/IP/路径/命令行）</strong>。</p>
+<h4 class="sub-h4">Windows 高关注 API 能力矩阵（区分正常用途 vs 可疑组合）</h4>
+<div class="table-wrap"><table><thead><tr><th>能力类别</th><th>典型 API</th><th>合法软件常见用途</th><th>蓝队提高警惕的组合信号</th></tr></thead><tbody><tr><td>进程内存与注入</td><td><code>OpenProcess</code>、<code>VirtualAllocEx</code>、<code>WriteProcessMemory</code>、<code>CreateRemoteThread</code></td><td>调试器、性能采样器、游戏反作弊</td><td>无签名程序同时导入这四项且无合理业务描述</td></tr><tr><td>动态解析</td><td><code>LoadLibraryA/W</code>、<code>GetProcAddress</code></td><td>插件系统、跨版本兼容调用</td><td>导入表只剩这两项，配合高熵节区隐藏真实 API</td></tr><tr><td>持久化</td><td><code>RegSetValueExW</code>、<code>CreateServiceW</code></td><td>安装器、系统工具</td><td>路径写入 <code>Run</code>/<code>RunOnce</code> 且本体位于 <code>Temp</code>/<code>AppData</code></td></tr><tr><td>网络下载</td><td><code>URLDownloadToFileW</code>、<code>WinHttpSendRequest</code>、<code>WSAStartup</code></td><td>自动更新器、在线客户端</td><td>声称纯离线计算器却导入完整 HTTP/Socket 栈</td></tr><tr><td>凭据与加密</td><td><code>CryptEncrypt</code>、<code>BCryptEncrypt</code>、<code>MiniDumpWriteDump</code></td><td>合法加密、崩溃转储</td><td>配合遍历文件 (<code>FindFirstFileW</code>) 或读 <code>lsass.exe</code></td></tr><tr><td>反调试/环境</td><td><code>IsDebuggerPresent</code>、<code>CheckRemoteDebuggerPresent</code></td><td>常规 CRT 初始化（MSVC 默认调用）</td><td>同时出现时间差探测、枚举调试器进程名</td></tr></tbody></table></div>
+<blockquote class="callout">注意：<code>IsDebuggerPresent</code> 常被 MSVC 默认 CRT 异常处理代码自动引入，单凭这一条出现在导入表里<strong>不能判定样本具备恶意反调试</strong>。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：调试器上手——跟着程序一步步走（第 7–13 课）</h2></section>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 x64dbg 六个窗格：先认清屏幕，再动手"><div class="lesson-head"><h3 class="lesson-title">第 7 课 x64dbg 六个窗格：先认清屏幕，再动手 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>打开 x64dbg 载入 demo.exe，界面就六块：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">反汇编窗（CPU）   当前指令、跳转箭头、函数调用（call）
-寄存器窗           RAX RBX RCX RDX RSI RDI RSP RBP R8-R15 + ZF/CF 等标志位
-栈窗               [rsp] 往上，函数参数与返回地址都在这
-内存转储窗（Dump） 十六进制看数据，右键「Follow in Dump」从寄存器/地址跳过来
-断点窗             所有断点列表，双击可禁用
-命令栏（最下面）   可以直接敲命令：bp、run、step、dump</code></pre></div>
-<p>快捷键先记 6 个，够用一整年：</p>
-<div class="table-wrap"><table><thead><tr><th>键</th><th>作用</th><th>什么时候按</th></tr></thead><tbody><tr><td><code>F2</code></td><td>在当前行下断点</td><td>想让程序停在这</td></tr><tr><td><code>F7</code></td><td>单步进入（step into）</td><td>想看 call 里面发生了什么</td></tr><tr><td><code>F8</code></td><td>单步跳过（step over）</td><td>不关心 call 内部，只要结果</td></tr><tr><td><code>F9</code></td><td>运行</td><td>继续跑到下一个断点</td></tr><tr><td><code>Ctrl+G</code></td><td>跳到表达式/地址</td><td>知道地址直接飞过去</td></tr><tr><td><code>Ctrl+F9</code></td><td>执行到返回</td><td>快速跳出当前函数</td></tr></tbody></table></div>
+<p>x64dbg 区分 <code>x32dbg.exe</code>（分析 32 位 PE）与 <code>x64dbg.exe</code>（分析 64 位 PE），打开后核心界面分为六个窗格：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">+-----------------------------------+-------------------+
+| 反汇编窗（CPU）                    | 寄存器窗           |
+| 指令、跳转箭头、注释、字符串预览    | RAX..R15, RIP,    |
+|                                   | RFLAGS(ZF/CF/SF)  |
++-----------------------------------+-------------------+
+| 内存转储窗（Dump）                 | 栈窗（Stack）      |
+| Hex + ASCII/UTF-16，Follow in Dump| [RSP] 参数与返回地址|
++-----------------------------------+-------------------+
+| 命令栏（最底部）：bp / run / step / dump / mod ...     |
++-------------------------------------------------------+</code></pre></div>
+<p>高频快捷键与关键寄存器/标志位：</p>
+<div class="table-wrap"><table><thead><tr><th>快捷键</th><th>动作</th><th>适用时机</th></tr></thead><tbody><tr><td><code>F2</code></td><td>切换软件断点</td><td>在目标指令行停靠</td></tr><tr><td><code>F7</code></td><td>单步步入（Step Into）</td><td>进入 <code>call</code> 查看内部实现</td></tr><tr><td><code>F8</code></td><td>单步步过（Step Over）</td><td>跳过不关心的 <code>call</code>（如 <code>printf</code>）</td></tr><tr><td><code>F9</code></td><td>继续运行（Run）</td><td>执行到下一个断点或程序结束</td></tr><tr><td><code>Ctrl+G</code></td><td>跳转地址/符号</td><td>直接飞到指定函数或 API（如 <code>GetDlgItemTextW</code>）</td></tr><tr><td><code>Ctrl+F9</code></td><td>执行到返回（Execute till Return）</td><td>误入深层库函数后快速返回上层</td></tr><tr><td><code>Alt+K</code></td><td>打开调用栈（Call Stack）</td><td>查看“是谁调用了当前函数”</td></tr><tr><td><code>Ctrl+B</code></td><td>特征字节/字符串搜索</td><td>在内存或模块内搜索明文或 hex 序列</td></tr></tbody></table></div>
+<h4 class="sub-h4">RFLAGS 核心标志位表（控制条件跳转）</h4>
+<div class="table-wrap"><table><thead><tr><th>标志位</th><th>全称</th><th>置 <code>1</code> 条件</th><th>影响的常见跳转</th></tr></thead><tbody><tr><td><code>ZF</code></td><td>Zero Flag（零标志）</td><td>运算/比较结果为 <code>0</code>（两数相等）</td><td><code>je</code>/<code>jz</code>（<code>ZF=1</code>）、<code>jne</code>/<code>jnz</code>（<code>ZF=0</code>）</td></tr><tr><td><code>CF</code></td><td>Carry Flag（进位/借位）</td><td>无符号运算产生进位或借位</td><td><code>jb</code>/<code>jc</code>（<code>CF=1</code>）、<code>ja</code>（<code>CF=0 &amp;&amp; ZF=0</code>）</td></tr><tr><td><code>SF</code></td><td>Sign Flag（符号标志）</td><td>结果最高位为 <code>1</code>（有符号为负）</td><td><code>js</code>（<code>SF=1</code>）、<code>jns</code>（<code>SF=0</code>）</td></tr><tr><td><code>OF</code></td><td>Overflow Flag（溢出）</td><td>有符号运算结果溢出</td><td>配合 <code>SF</code> 控制 <code>jl</code>（<code>SF!=OF</code>）、<code>jg</code></td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 三种断点怎么选：硬件、内存、消息"><div class="lesson-head"><h3 class="lesson-title">第 8 课 三种断点怎么选：硬件、内存、消息 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="table-wrap"><table><thead><tr><th>断点</th><th>怎么下</th><th>适合什么</th></tr></thead><tbody><tr><td>软件断点（<code>F2</code>，改 0xCC）</td><td>在指令行按 F2</td><td>常规停靠；但会被自校验发现</td></tr><tr><td>硬件断点（调试 → 硬件断点，最多 4 个）</td><td>对<strong>地址/内存</strong>设「读/写/执行」</td><td>找不到谁改了某个变量时；不修改代码，反调试较难发现</td></tr><tr><td>内存断点（Dump 窗右键 → 断点 → 内存访问）</td><td>对一整片内存设读写断</td><td>「谁访问了这个字符串/这个结构体」——逆向里最好用的一招</td></tr><tr><td>消息断点</td><td>对窗口消息设断</td><td>想知道「点这个按钮触发了哪段代码」</td></tr></tbody></table></div>
-<p>实战里最常用的是<strong>字符串内存断点</strong>：把提示语在 Dump 窗里找到，设「内存访问」断点，点一下按钮，程序立刻停在读取该字符串的指令上。</p>
+<p>不同断点底层机制不同，选对断点可直接规避干扰：</p>
+<div class="table-wrap"><table><thead><tr><th>断点类型</th><th>底层实现机制</th><th>数量限制</th><th>优缺点与最佳场景</th></tr></thead><tbody><tr><td>软件断点（<code>F2</code>）</td><td>临时把目标指令首字节改写为 <code>0xCC</code>（<code>INT 3</code>）</td><td>无上限</td><td>最常用；但改动代码字节，会被 CRC/内存自校验发现</td></tr><tr><td>硬件断点</td><td>使用 CPU 调试寄存器 <code>DR0–DR3</code> 与控制寄存器 <code>DR7</code></td><td>最多 <strong>4 个</strong></td><td>不改代码字节，支持执行/读写/写入断；可被读取线程上下文检测</td></tr><tr><td>内存断点</td><td>通过 <code>VirtualProtect</code> 设置内存页 <code>PAGE_GUARD</code>/无访问权限</td><td>按页粒度</td><td>适合定位“谁读写了这段字符串/缓冲区”；触发频率可能较高</td></tr><tr><td>条件断点</td><td>附加表达式（如 <code>[rcx]==0x41</code>）</td><td>依赖上述断点</td><td>循环执行 1000 次只想在第 500 次停住时避免人工按 <code>F9</code></td></tr><tr><td>API/消息断点</td><td>在 <code>user32!GetWindowTextW</code> 或窗口过程消息处设断</td><td>无上限</td><td>定位 GUI 按钮点击事件回调入口</td></tr></tbody></table></div>
+<p>实用命令栏断点示例：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text"># 在 API 入口下断点（先按 Ctrl+G 或直接敲命令）
+bp MessageBoxW
+bp strcmp
+
+# 给断点加条件：只在返回值寄存器 RAX 为 0 时中断（假设设在 call 之后）
+SetBPX 140001050, ss
+SetBreakpointCondition 140001050, &quot;rax==0&quot;
+
+# 启用/禁用/列出断点
+bplist</code></pre></div>
+<p><strong>典型误判</strong>：给带自校验或未解压完的代码页下软件断点 <code>F2</code>，程序可能校验失败或断点被解压覆盖。此时改用硬件执行断点，或在解包写入完成后的内存访问断点停下。</p>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 跟一个「输入密码」的自写程序：从字符串到比较函数"><div class="lesson-head"><h3 class="lesson-title">第 9 课 跟一个「输入密码」的自写程序：从字符串到比较函数 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p>自写靶子（C 语言，编译成 exe）：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">// demo.c —— 编译：cl demo.c  或  gcc demo.c -o demo.exe
+<p>自建练习源码（保存为 <code>demo.c</code>，用 Visual Studio x64 Native Tools 或 MinGW 编译）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">// demo.c —— MSVC: cl /Zi /Od demo.c   MinGW: gcc -O0 -g demo.c -o demo.exe
 #include &lt;stdio.h&gt;
 #include &lt;string.h&gt;
-int check(char *in) {                       // ← 我们要找到并读懂这个函数
-    return strcmp(in, &quot;RE2026&quot;) == 0;       // 1 = 正确，0 = 错误
+
+int check(const char *in) {
+    return strcmp(in, &quot;RE2026&quot;) == 0;
 }
-int main() {
-    char buf[64];
-    printf(&quot;请输入序列号：&quot;);
-    scanf(&quot;%63s&quot;, buf);
-    if (check(buf)) printf(&quot;注册成功\n&quot;);
-    else            printf(&quot;序列号无效\n&quot;);   // ← 用这句文案当锚点
+
+int main(void) {
+    char buf[64] = {0};
+    printf(&quot;Input serial: &quot;);
+    if (scanf(&quot;%63s&quot;, buf) != 1) return 1;
+    if (check(buf)) printf(&quot;OK\n&quot;);
+    else            printf(&quot;Invalid\n&quot;);
     return 0;
 }</code></pre></div>
-<p>跟练步骤（每一步都要看寄存器，不要光看代码）：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">1. 用 strings 找到「序列号无效」的地址（或 x64dbg 里 Ctrl+G 搜字符串）
-2. 在引用该字符串的指令附近找 call（那就是 printf/输出函数）
-3. 往上翻 3-10 行，会看到一个 test eax,eax / cmp / jz 结构 → 这就是 if 判断
-4. 在判断前一行下断点，重新运行，输入任意密码
-5. 停下时看 RAX：那是 check() 的返回值 → 0 表示失败，1 表示成功
-6. 从 call check 那行按 F7 进去，就站在 check 函数第一行了</code></pre></div>
+<p>分步跟练流程：</p>
+<ol><li>在 x64dbg 中打开 <code>demo.exe</code>，点击 <code>Symbols</code> 选择 <code>demo.exe</code> 模块，右键 <code>Search for → Current Module → String references</code> 搜索 <code>&quot;Invalid&quot;</code>。</li><li>双击命中项跳到反汇编行，查看其上方最近的 <code>call</code> 与 <code>test eax, eax</code> / <code>je</code>。</li><li>在 <code>call check</code> 指令按 <code>F2</code> 设断点，按 <code>F9</code> 运行，在控制台输入 <code>TEST123</code> 回车。</li><li>断下后查看寄存器 <code>RCX</code>（右键 <code>Follow in Dump</code> 确认指向 <code>&quot;TEST123&quot;</code>），按 <code>F7</code> 步入 <code>check()</code>。</li><li>观察 <code>strcmp</code> 调用前 <code>RCX</code> 与 <code>RDX</code> 各自指向的字符串（一个是用户输入，一个是只读常量 <code>&quot;RE2026&quot;</code>）。</li><li>按 <code>F8</code> 单步走过 <code>strcmp</code> 与返回值转换指令，确认 <code>EAX</code> 返回 <code>0</code> 导致走入 <code>&quot;Invalid&quot;</code> 分支。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 读汇编：cmp / test / jz 三件套与 x64 调用约定"><div class="lesson-head"><h3 class="lesson-title">第 10 课 读汇编：<code>cmp</code> / <code>test</code> / <code>jz</code> 三件套与 x64 调用约定 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="code-block"><div class="code-head"><span class="code-lang">asm</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-asm">; 判断 if (check(buf)) —— 典型编译结果（x64 MSVC）
-call   demo.140001000        ; 调用 check，返回值放在 RAX（x64 约定：返回值走 RAX）
-test   eax, eax              ; 等价于 cmp eax,0，只看结果是否为 0
-je     demo.140001050        ; ZF=1（也就是 eax==0）就跳到「失败」分支
-lea    rcx, [&quot;注册成功&quot;]      ; 成功分支
-call   printf
-jmp    demo.140001070</code></pre></div>
-<p>x64 传参铁律（<code>fastcall</code>）：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">第 1 个参数 → RCX
-第 2 个参数 → RDX
-第 3 个参数 → R8
-第 4 个参数 → R9
-第 5 个及以后 → 从 [rsp+0x20]、[rsp+0x28]… 取（调用者预留 0x20 字节 shadow space）
-返回值      → RAX（浮点走 XMM0）</code></pre></div>
-<p>看到 <code>test eax,eax</code> + <code>je/jne</code>，基本可以断言：<strong>上面那个 call 返回了一个布尔值</strong>。这个模式在逆向里出现频率高到离谱，认准它就赢一半。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">asm</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-asm">; Microsoft x64 MSVC 典型 if (check(buf)) 生成结构
+sub    rsp, 28h                  ; 0x20 shadow space + 0x08 维持 16 字节栈对齐
+lea    rcx, [rsp+30h]            ; 第 1 个参数 buf 地址 -&gt; RCX
+call   demo.140001000            ; 调用 check()，返回值存入 RAX/EAX
+test   eax, eax                  ; 按位与自身，仅更新 ZF/SF/PF，不修改 EAX
+je     demo.140001050            ; ZF=1（即 eax == 0）则跳转至失败分支
+lea    rcx, [rip+0x1234]         ; 成功分支字符串地址 -&gt; RCX（RIP 相对寻址）
+call   puts
+jmp    demo.140001060</code></pre></div>
+<h4 class="sub-h4">Microsoft x64（fastcall）调用约定与栈布局</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">高地址  +----------------------------------+
+        | 第 6 个参数 [RSP + 0x28] (进入后) |
+        | 第 5 个参数 [RSP + 0x20] (进入后) |
+        | Caller 预留 Shadow Space (0x20B)  |  &lt;- RCX/RDX/R8/R9 调试时常被溢写于此
+        | 返回地址 (8 bytes, call 自动压入) |  &lt;- 函数刚入口时的 [RSP]
+低地址  +----------------------------------+  &lt;- 进入函数时 RSP % 16 == 8</code></pre></div>
+<ul><li><strong>易失寄存器（Caller-saved，子函数可随意修改）</strong>：<code>RAX</code>, <code>RCX</code>, <code>RDX</code>, <code>R8–R11</code>, <code>XMM0–XMM5</code>。</li><li><strong>非易失寄存器（Callee-saved，子函数改动须压栈保存并在返回前恢复）</strong>：<code>RBX</code>, <code>RBP</code>, <code>RDI</code>, <code>RSI</code>, <code>RSP</code>, <code>R12–R15</code>, <code>XMM6–XMM15</code>。</li></ul>
+<h4 class="sub-h4">有符号 vs 无符号条件跳转速查表（混淆即读反逻辑）</h4>
+<div class="table-wrap"><table><thead><tr><th>跳转指令</th><th>判断语义</th><th>类型</th><th>典型 C 语句</th></tr></thead><tbody><tr><td><code>je</code> / <code>jz</code></td><td>等于 / 为 0</td><td>通用</td><td><code>a == b</code> 或 <code>!flag</code></td></tr><tr><td><code>jne</code> / <code>jnz</code></td><td>不等于 / 非 0</td><td>通用</td><td><code>a != b</code> 或 <code>flag</code></td></tr><tr><td><code>jl</code> / <code>jle</code></td><td>小于 / 小于等于</td><td><strong>有符号</strong> (<code>int</code>)</td><td><code>i &lt; n</code> / <code>i &lt;= n</code></td></tr><tr><td><code>jg</code> / <code>jge</code></td><td>大于 / 大于等于</td><td><strong>有符号</strong> (<code>int</code>)</td><td><code>x &gt; 0</code> / <code>x &gt;= 0</code></td></tr><tr><td><code>jb</code> / <code>jbe</code></td><td>低于 / 低于等于</td><td><strong>无符号</strong> (<code>size_t</code>/<code>uint32_t</code>)</td><td><code>len &lt; maxLen</code></td></tr><tr><td><code>ja</code> / <code>jae</code></td><td>高于 / 高于等于</td><td><strong>无符号</strong> (<code>size_t</code>/<code>uint32_t</code>)</td><td><code>addr &gt; base</code></td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 改内存 vs 打补丁：两种「改」的本质区别"><div class="lesson-head"><h3 class="lesson-title">第 11 课 改内存 vs 打补丁：两种「改」的本质区别 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">改内存（运行时）
-  在 x64dbg 里直接把 ZF 标志改成 1，或把 RAX 改成 1 → 程序这次就走成功分支
-  特点：不改文件，重启就没了；适合验证「这个判断就是关键点」
+<div class="table-wrap"><table><thead><tr><th>对比维度</th><th>运行时改内存 / 改寄存器</th><th>静态文件打补丁（Patch）</th></tr></thead><tbody><tr><td>持久化</td><td>仅当前进程有效，重启即失效</td><td>永久改动磁盘文件字节</td></tr><tr><td>数字签名影响</td><td>不改动磁盘文件，签名仍有效</td><td>破坏 Authenticode 数字签名</td></tr><tr><td>自校验触发概率</td><td>低（不改 <code>.text</code> 字节时）</td><td>高（CRC/Hash 校验会失败）</td></tr><tr><td>适用目的</td><td>快速验证某条分支是否为关键判断</td><td>仅限自有调试样本验证逻辑修复或教学演示</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">asm</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-asm">; 常见短跳转机器码对比（2 字节指令，偏移 0E 为向后跳 14 字节）
+; 改前：test eax, eax; je 失败分支
+74 0E    je  +0x0E
 
-打补丁（改文件）
-  把 je（74 xx）改成 jne（75 xx），或把条件跳转直接 NOP 掉（90 90）
-  特点：永久生效；但会破坏数字签名，且可能触发自校验</code></pre></div>
-<div class="code-block"><div class="code-head"><span class="code-lang">asm</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-asm">; 补丁示例：让「失败跳转」永远不成立
-; 改前
-test eax, eax
-je   失败分支          ; 74 0E  （短跳转，0E 是偏移）
-; 改后（方案一：反转条件）
-jne  失败分支          ; 75 0E
-; 改后（方案二：无条件跳过判断）
-jmp  成功分支          ; EB 0C</code></pre></div>
-<p>三个必知细节：</p>
-<ul><li><strong>PE 校验和（CheckSum）</strong>：普通 exe 改了通常不影响运行（系统只在驱动等场景严格校验），但 <code>sigcheck</code> 会显示签名失效。</li><li><strong>改完要另存</strong>：x64dbg 补丁后右键「复制到可执行文件 → 保存文件」，别在原文件上覆盖。</li><li><strong>自校验</strong>：如果程序启动就闪退，多半有文件 hash/大小校验，回到第 6 课看导入表有没有 <code>CryptHashData</code>。</li></ul>
+; 方案一：反转条件（改为 jne）
+75 0E    jne +0x0E
+
+; 方案二：两字节 NOP 掉条件跳转，直接顺序落入成功分支
+90 90    nop; nop
+
+; 方案三：改为无条件跳转（EB 为短 jmp）
+EB 0C    jmp +0x0C</code></pre></div>
+<p>操作安全要点：</p>
+<ul><li>先保留原始备份文件（记录原始 <code>SHA256</code>），一次仅改一处并立即验证。</li><li>在 x64dbg 打完补丁后使用 <code>Patches → Patch File</code> <strong>另存为新文件名</strong>（如 <code>demo_patched.exe</code>），避免覆盖原始样本。</li><li>涉及短跳转（<code>74 xx</code>）和近跳转（<code>0F 84 xx xx xx xx</code>，6 字节）时，务必保证 NOP 数量与原指令长度严格一致，防止破坏后续指令对齐。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 循环与算法还原：从汇编反推一个校验算法"><div class="lesson-head"><h3 class="lesson-title">第 12 课 循环与算法还原：从汇编反推一个校验算法 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>自写靶子：把输入的每位字符异或 <code>0x5A</code> 后累加，再和一个常量比。</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">asm</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-asm">; 反推过程：先认循环骨架，再认操作，最后写成 C
-xor    ecx, ecx              ; i = 0（ecx 是累加器/计数器）
-mov    eax, 0                ; sum = 0
+<p>示例汇编片段（自有练习程序编译结果）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">asm</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-asm">xor    ecx, ecx                  ; i = 0
+xor    eax, eax                  ; sum = 0
 loop_start:
-movzx  edx, byte ptr [rbx+rcx]   ; edx = s[i]
-xor    edx, 5Ah                  ; edx = s[i] ^ 0x5A   ← 关键运算
+movzx  edx, byte ptr [rbx+rcx]   ; edx = (unsigned char)s[i]（零扩展防负数坑！）
+xor    edx, 5Ah                  ; edx = s[i] ^ 0x5A
 add    eax, edx                  ; sum += edx
 inc    ecx                       ; i++
 cmp    ecx, 8                    ; i &lt; 8 ?
-jl     loop_start                ; 循环体结束
-cmp    eax, 3F2h                 ; sum == 0x3F2 ?         ← 比较常量
-jne    失败</code></pre></div>
-<p>还原成 C（这就是「算法还原」的成品）：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">// 由上面 8 条汇编反推出来的算法
-int verify(const char *s) {
+jl     loop_start
+cmp    eax, 3F2h                 ; sum == 0x3F2 ?
+jne    fail_label</code></pre></div>
+<p>还原为 C 函数并用 Python 做等价校验（用于确认还原逻辑与原汇编完全一致）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">int verify_sum(const char *s) {
     int sum = 0;
-    for (int i = 0; i &lt; 8; i++) sum += (unsigned char)s[i] ^ 0x5A;
+    for (int i = 0; i &lt; 8; i++) {
+        sum += ((unsigned char)s[i]) ^ 0x5A;
+    }
     return sum == 0x3F2;
 }</code></pre></div>
-<p>心法：<strong>认循环看 <code>inc/cmp/jl</code>，认运算看 <code>xor/add/shl</code>，认常量看 <code>cmp</code> 后面那个立即数</strong>。三条都拿到，算法就出来了。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 只读逻辑核验脚本：验证反推公式与观测到的输入输出是否一致
+def verify_sum(text: str) -&gt; tuple[int, bool]:
+    raw = text.encode(&quot;ascii&quot;)[:8]
+    total = sum((b ^ 0x5A) for b in raw)
+    return total, total == 0x3F2
+
+print(verify_sum(&quot;ABCDEFGH&quot;))  # 输出实际 sum 值与布尔结果，与 x64dbg EAX 对照</code></pre></div>
+<h4 class="sub-h4">常见编译器优化惯用法速认表</h4>
+<div class="table-wrap"><table><thead><tr><th>汇编片段</th><th>真实高级语言含义</th><th>说明</th></tr></thead><tbody><tr><td><code>xor eax, eax</code></td><td><code>eax = 0</code></td><td>比 <code>mov eax, 0</code> 编码更短、执行更快</td></tr><tr><td><code>lea eax, [rcx+rcx*4]</code></td><td><code>eax = rcx * 5</code></td><td>编译器用地址计算单元替代慢速乘法</td></tr><tr><td><code>shr eax, 1</code> / <code>sar eax, 1</code></td><td>无符号 / 有符号 <code>&gt;&gt; 1</code>（除以 2）</td><td>注意区分逻辑右移与算术右移</td></tr><tr><td>大立即数 <code>imul</code> 后接右移</td><td>除以编译期常量（如 <code>/ 10</code>）</td><td>无符号/有符号魔数乘除法优化</td></tr><tr><td><code>movzx</code> vs <code>movsx</code></td><td>零扩展（<code>unsigned</code>）vs 符号扩展（<code>signed</code>）</td><td>决定数据类型符号性</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课 反调试手段与绕过思路：知道对手怎么防你"><div class="lesson-head"><h3 class="lesson-title">第 13 课 反调试手段与绕过思路：知道对手怎么防你 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="table-wrap"><table><thead><tr><th>手段</th><th>原理</th><th>观察点</th></tr></thead><tbody><tr><td><code>IsDebuggerPresent</code></td><td>读 PEB 的 <code>BeingDebugged</code> 字节</td><td>导入表能看到；返回值强制改 0</td></tr><tr><td><code>CheckRemoteDebuggerPresent</code></td><td>查是否有调试器附加</td><td>同上</td></tr><tr><td><code>NtQueryInformationProcess</code></td><td><code>ProcessDebugPort</code>(0x7) 非 0 说明被调试</td><td>该 API 被调用就是信号</td></tr><tr><td>时间差检测</td><td><code>rdtsc</code> 或 <code>GetTickCount</code> 前后差过大</td><td>单步时程序突然判定「超时」</td></tr><tr><td>异常检测</td><td>故意触发异常，看调试器是否接管</td><td>反汇编里出现 <code>int 3</code> 陷阱</td></tr><tr><td>窗口/进程名扫描</td><td>枚举进程找 <code>x64dbg.exe</code>、<code>ollydbg.exe</code></td><td>Procmon 能看到 <code>Process32First</code></td></tr></tbody></table></div>
-<blockquote class="callout callout-note">这一课的定位是<strong>认知</strong>：知道对方会怎么防，你才知道自己写的软件该怎么防（第 23 课正向加固），也才知道调试时为什么会「莫名退出」。不做成品对抗工具。</blockquote>
+<p>防御与分析人员必须识别常见反调试机制，以区分“程序异常崩溃”与“触发环境检查”：</p>
+<div class="table-wrap"><table><thead><tr><th>检测机制</th><th>底层读取对象</th><th>静态/动态观察信号</th><th>误判排查说明</th></tr></thead><tbody><tr><td><code>IsDebuggerPresent</code></td><td>PEB <code>+0x02</code> (<code>BeingDebugged</code>)</td><td>导入表出现（注意 CRT 常自带）</td><td>仅出现在初始化流程时属正常行为</td></tr><tr><td><code>CheckRemoteDebuggerPresent</code></td><td>调 <code>NtQueryInformationProcess</code></td><td>传入进程句柄与 <code>PBOOL</code></td><td>正当防作弊或崩溃报告器也可能使用</td></tr><tr><td><code>NtQueryInformationProcess</code></td><td><code>ProcessDebugPort(0x07)</code> 等</td><td>查 <code>ntdll</code> 导出或动态 <code>GetProcAddress</code></td><td>重点看返回值非 0 后的分支去向</td></tr><tr><td>PEB <code>NtGlobalFlag</code></td><td>x64 偏移 <code>+0x68</code>（调试创建时常含 <code>0x70</code>）</td><td>读取 <code>gs:[0x60]</code> 后访问 <code>+0x68</code></td><td>正常运行时该位通常为 0</td></tr><tr><td>时间差探测</td><td><code>rdtsc</code>、<code>GetTickCount64</code>、<code>QueryPerformanceCounter</code></td><td>两个时间读取间夹杂关键业务代码</td><td>虚拟机负载高或杀软扫盘也会导致误触发</td></tr><tr><td>异常处理陷阱</td><td><code>SetUnhandledExceptionFilter</code> / SEH / <code>INT 3</code></td><td>异常发生后观察调试器是否吞掉异常</td><td>C++ 异常和正常空指针保护也走 SEH</td></tr><tr><td>窗口/进程枚举</td><td><code>CreateToolhelp32Snapshot</code>、<code>Process32FirstW</code></td><td>字符串表含 <code>x64dbg</code>、<code>wireshark</code> 等</td><td>ProcMon 可捕获枚举行为</td></tr></tbody></table></div>
+<blockquote class="callout callout-note">本课仅建立<strong>技术认知</strong>，服务于两个正当目的：① 分析自有软件或授权样本时定位异常退出的原因；② 为自家桌面应用设计合理的检测与加固分层（第 23 课）。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：反编译器与高级静态分析（第 14–19 课）</h2></section>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 Ghidra 全流程：导入、分析、改名、交叉引用"><div class="lesson-head"><h3 class="lesson-title">第 14 课 Ghidra 全流程：导入、分析、改名、交叉引用 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">1. File → New Project → Non-Shared Project，建一个分析库
-2. File → Import File 选 demo.exe（Ghidra 会自动识别 PE 格式）
-3. 双击打开 → 弹窗问 &quot;Analyze?&quot; → 选 Yes，默认选项即可（会跑几分钟）
-4. 左侧 Symbol Tree 找 functions，中间 Listing 是汇编，右侧 Decompile 是伪 C
-5. 光标放在函数上按 F 重新识别函数；按 L 重命名（改成 checkLicense 这类可读名）
-6. 在伪 C 里选中变量按 Ctrl+L 改变量名，读起来立刻顺
-7. 找谁调用了它：右键 → References → Show References to
-8. 想找字符串：Search → For Strings，双击跳到引用处
-9. 改字节：右键 → Patch Instruction，改完 File → Export Program 导出新 exe</code></pre></div>
-<p>Ghidra 的价值就是<strong>免费 + 反编译质量足够读逻辑</strong>。新手先用它把「汇编 → C」这层心理门槛打掉，之后再上 IDA 会轻松很多。</p>
+<p>Ghidra（Apache 2.0 开源）提供反汇编、多架构 P-Code 中间表示、控制流图与伪 C 反编译。标准分析步骤：</p>
+<ol><li>启动 Ghidra → <code>File → New Project → Non-Shared Project</code> 建立分析库（与原始样本分离存储）。</li><li><code>File → Import File</code> 导入目标文件，核对识别格式（<code>PE</code> / <code>x86:LE:64:default</code>）与加载基址。</li><li>双击打开进入 CodeBrowser，确认自动分析（Auto Analyze）选项；首次大型二进制可先取消过慢的 <code>Aggressive Instruction Finder</code> 以加快初扫。</li><li>先查 <code>Window → Defined Strings</code> 或 <code>Symbol Tree → Imports</code>，通过关键词跳转定位入口附近。</li><li>使用下表快捷键持续重命名与标注类型，逐步把 <code>FUN_140001000</code>、<code>param_1</code> 整理成可读模块。</li></ol>
+<div class="table-wrap"><table><thead><tr><th>Ghidra 快捷键</th><th>操作</th><th>作用</th></tr></thead><tbody><tr><td><code>L</code></td><td>Rename（函数/标签/全局）</td><td>赋予可读语义名</td></tr><tr><td><code>Ctrl+L</code></td><td>Retype（修改变量类型）</td><td>如把 <code>undefined8</code> 改为 <code>char *</code> 或自定义结构体</td></tr><tr><td><code>X</code> / <code>Ctrl+Shift+F</code></td><td>交叉引用（XREF）</td><td>查询谁调用了该函数或引用了该字符串</td></tr><tr><td><code>G</code></td><td>Go To</td><td>跳转到指定地址、符号或函数名</td></tr><tr><td><code>;</code></td><td>EOL Comment</td><td>添加行尾注释记录推导依据</td></tr><tr><td><code>T</code></td><td>Choose Data Type</td><td>快速应用内置或自定义结构体类型</td></tr><tr><td><code>F</code> / <code>D</code> / <code>C</code></td><td>创建函数 / 转为代码 / 清除错误定义</td><td>修正自动分析边界误判</td></tr></tbody></table></div>
+<p>只读 Ghidra Python（Jython）辅助脚本示例——批量导出所有引用了网络关键字的字符串地址（用于快速生成线索清单）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 在 Ghidra Script Manager 中运行（只读遍历，不修改程序数据库）
+# @category Analysis.ZeroToJobHub
+from ghidra.program.util import DefinedDataIterator
+
+keywords = (&quot;http://&quot;, &quot;https://&quot;, &quot;software\\&quot;, &quot;mutex&quot;, &quot;token&quot;)
+count = 0
+for data in DefinedDataIterator.definedStrings(currentProgram):
+    val = str(data.getValue())
+    low = val.lower()
+    if any(k in low for k in keywords):
+        refs = getReferencesTo(data.getAddress())
+        ref_addrs = [str(r.getFromAddress()) for r in refs]
+        print(&quot;[{}] {}  refs={}&quot;.format(data.getAddress(), val[:80], ref_addrs))
+        count += 1
+print(&quot;Total matched strings: {}&quot;.format(count))</code></pre></div>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 IDA 与 Ghidra 怎么选：免费够用，商业版强在细节"><div class="lesson-head"><h3 class="lesson-title">第 15 课 IDA 与 Ghidra 怎么选：免费够用，商业版强在细节 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="table-wrap"><table><thead><tr><th>维度</th><th>Ghidra</th><th>IDA Pro</th><th>IDA Free</th></tr></thead><tbody><tr><td>价格</td><td>免费开源</td><td>商业授权（贵）</td><td>免费</td></tr><tr><td>反编译</td><td>自带（质量不错）</td><td>Hex-Rays，业界标杆</td><td>通常不含反编译</td></tr><tr><td>调试</td><td>有限</td><td>强（本地/远程）</td><td>有限</td></tr><tr><td>生态</td><td>插件多、脚本用 Java/Python</td><td>插件生态最成熟（IDAPython）</td><td>同上但受限</td></tr><tr><td>适合</td><td>学习、日常分析、预算有限</td><td>专业逆向、漏洞研究</td><td>只看汇编、看结构</td></tr></tbody></table></div>
-<p>结论：<strong>学习阶段 Ghidra 完全够用</strong>；工作里遇到 IDA 就学它的三件事——<code>F5</code> 反编译、<code>N</code> 改名、<code>X</code> 看交叉引用。这三个动作和 Ghidra 一一对应，切换零成本。</p>
+<div class="table-wrap"><table><thead><tr><th>对比维度</th><th>Ghidra</th><th>IDA Free</th><th>IDA Pro（商业授权）</th><th>radare2 / Rizin</th></tr></thead><tbody><tr><td>许可与成本</td><td>开源免费（Apache 2.0）</td><td>免费（限非商业等条款，以官方为准）</td><td>商业高价授权</td><td>开源免费</td></tr><tr><td>反编译能力</td><td>内置多架构反编译器</td><td>功能受限（部分架构支持）</td><td>Hex-Rays 业界成熟度高</td><td>插件支持（如 r2ghidra/rz-ghidra）</td></tr><tr><td>协作与自动化</td><td>Java/Python 脚本 + Ghidra Server</td><td>受限</td><td>IDAPython 生态丰富</td><td>极强命令行管道批处理</td></tr><tr><td>交叉引用/改名快捷键</td><td><code>X</code> / <code>L</code> / <code>Ctrl+L</code></td><td><code>X</code> / <code>N</code> / <code>Y</code></td><td><code>X</code> / <code>N</code> / <code>Y</code> / <code>F5</code></td><td><code>axt</code> / <code>afn</code> / <code>pdg</code></td></tr></tbody></table></div>
+<p>切勿从非官方站点下载所谓“破解版/汉化整合版 IDA”，历史上多次发生安全分析工具被植入后门反向窃取研究员主机凭据的事件。学习与日常防御审计优先使用官方正版 Ghidra。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 从二进制还原 C：函数边界、调用约定与结构体偏移"><div class="lesson-head"><h3 class="lesson-title">第 16 课 从二进制还原 C：函数边界、调用约定与结构体偏移 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>反编译出来的代码常有 <code>undefined8</code>、<code>param_1</code>、<code>*(int *)(param_1 + 0x10)</code>，看着难受。三步收拾干净：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">// 原始反编译输出（难读）
-undefined8 check(long param_1) {
-  if (*(int *)(param_1 + 0x10) == 3) return 1;
-  return 0;
+<p>伪代码常见的 <code>undefined8</code>、<code>*(int *)(param_1 + 0x10)</code> 源自类型信息丢失。三步整理法：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">// 步骤 1：原始反编译输出
+undefined8 check_user(longlong param_1) {
+    if ((*(int *)(param_1 + 0x10) == 3) &amp;&amp; (*(char *)(param_1 + 0x14) != &#x27;\0&#x27;)) {
+        return 1;
+    }
+    return 0;
 }
 
-// 第 1 步：认出 param_1 是结构体指针 → 定义结构体
+// 步骤 2：在 Ghidra Data Type Manager 建立结构体（注意 x64 自然对齐）
 typedef struct {
-    char name[16];   // 偏移 0x00
-    int  level;      // 偏移 0x10  ← 对应 +0x10
-} User;
+    char name[16];     // +0x00 .. +0x0F (16 bytes)
+    int  level;        // +0x10 .. +0x13 (4 bytes, 4B 对齐)
+    char active;       // +0x14           (1 byte)
+    char _pad[3];      // +0x15 .. +0x17 (尾部填充，使 sizeof 为最大成员 4 的倍数 -&gt; 24 bytes)
+} UserAccount;
 
-// 第 2 步：套进去，改成人话
-int check(User *u) {
-    return u-&gt;level == 3;   // 等级等于 3 就通过
+// 步骤 3：应用类型（Ctrl+L -&gt; UserAccount *）后语义清晰
+int check_user(UserAccount *user) {
+    return (user-&gt;level == 3) &amp;&amp; (user-&gt;active != &#x27;\0&#x27;);
 }</code></pre></div>
-<p>技巧清单：</p>
-<ul><li>偏移是 4 的倍数 → 很可能是 <code>int</code>/指针；是 1 的倍数且连续 → 字符数组。</li><li>出现 <code>*(char *)(x + 0x10)</code> 且 x 来自 <code>malloc</code> → <code>std::string</code> 的内部指针（SSO 布局，第 17 课）。</li><li>反复出现的同一个偏移 → 一定是结构体成员，值得建类型。</li></ul>
+<h4 class="sub-h4">对齐与常见误判速查</h4>
+<ul><li><strong>偏移规律</strong>：连续 <code>+0x00, +0x08, +0x10</code> 多为 64 位指针或 <code>int64_t</code>；间隔 4 字节多为 <code>int</code>/<code>float</code>；间隔 1 字节多为字符数组或布尔标志。</li><li><strong>结构体与数组区分</strong>：循环下标乘以常数步长（如 <code>[rdi + rsi*8]</code>）代表结构体/指针数组，固定偏移代表同一结构体不同成员。</li><li><strong>符号扩展坑</strong>：反编译器偶尔会把 <code>uint32_t</code> 推导成 <code>int</code>，遇到 <code>0xffffffff</code> 与负数比较异常时切回 Listing 核对是 <code>jl</code> 还是 <code>jb</code>。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 C++ 还原：this 指针、虚表与 std::string 的真面目"><div class="lesson-head"><h3 class="lesson-title">第 17 课 C++ 还原：<code>this</code> 指针、虚表与 <code>std::string</code> 的真面目 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="code-block"><div class="code-head"><span class="code-lang">asm</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-asm">; 调用虚函数 obj-&gt;speak() 的典型形态（x64）
-mov  rax, qword ptr [rcx]        ; rax = *(void***)this → 取虚表指针
-call qword ptr [rax + 0x10]      ; 调用虚表里第 3 个函数（0x10/8 = index 2）</code></pre></div>
-<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">// 反推：C++ 对象内存布局（前 8 字节是虚表指针）
-typedef struct {
-    void **vtable;     // +0x00 虚表
-    int    hp;         // +0x08
-    char   name[32];   // +0x0C
-} Monster;</code></pre></div>
-<p><code>std::string</code> 的坑：MSVC 下小字符串（≤15 字符）直接存在对象内部（SSO），超过才去堆上分配。所以你会看到「有时读 <code>+0x10</code> 是字符数组，有时是指针」——不是你看错了，是它在切换。</p>
+<p>Microsoft x64 下 C++ 成员函数隐式把 <code>this</code> 指针放在 <code>RCX</code>，显式参数顺延至 <code>RDX</code>, <code>R8</code>, <code>R9</code>。虚函数调用通过对象首部指针间接跳转：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">asm</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-asm">; obj-&gt;speak() 典型调用
+mov  rax, qword ptr [rcx]      ; 读取对象前 8 字节：vtable 指针
+call qword ptr [rax + 0x10]    ; 索引 2（0x10 / 8）的虚函数槽位</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">C++ 对象内存布局（64 位 MSVC）          虚函数表（.rdata 只读区）
++------------------------+ 0x00         +------------------------+ -0x08
+| vtable*                | ─────────►   | RTTI CompleteObjLoc*   | (若开启 /GR RTTI)
++------------------------+ 0x08         +------------------------+  0x00 (vtable 基址)
+| int hp                 |              | &amp;Monster::~Monster     |  index 0 (+0x00)
++------------------------+ 0x0C         +------------------------+  0x08
+| char name[32]          |              | &amp;Monster::move         |  index 1 (+0x08)
++------------------------+              +------------------------+  0x10
+                                        | &amp;Monster::speak        |  index 2 (+0x10)
+                                        +------------------------+</code></pre></div>
+<h4 class="sub-h4">MSVC 64 位 <code>std::string</code>（SSO 短字符串优化，常见 32 字节布局）</h4>
+<div class="table-wrap"><table><thead><tr><th>偏移</th><th>长度</th><th><code>capacity &lt; 16</code>（短串）</th><th><code>capacity &gt;= 16</code>（堆串）</th></tr></thead><tbody><tr><td><code>+0x00</code></td><td>16 B</td><td>字符数组直接内联存放 <code>buf[16]</code></td><td>前 8B 为堆指针 <code>char* ptr</code>，后 8B 未使用</td></tr><tr><td><code>+0x10</code></td><td>8 B</td><td>当前长度 <code>size</code>（<code>size_t</code>）</td><td>当前长度 <code>size</code>（<code>size_t</code>）</td></tr><tr><td><code>+0x18</code></td><td>8 B</td><td>容量 <code>capacity</code>（固定 <code>15</code>）</td><td>堆缓冲区容量 <code>capacity</code>（<code>&gt;= 15</code>）</td></tr></tbody></table></div>
+<blockquote class="callout">提示：不同 STL 实现（MSVC / libstdc++ / libc++）与 Debug/Release 构建的内部布局不同（如 MSVC Debug 版首部可能含容器代理指针），分析时结合实际编译版本验证。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 .NET 程序：dnSpy / ILSpy 直接把 C# 源码端上来"><div class="lesson-head"><h3 class="lesson-title">第 18 课 .NET 程序：dnSpy / ILSpy 直接把 C# 源码端上来 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p>.NET 程序编译成 IL（中间语言），元数据完整保留，所以<strong>几乎等于拿到源码</strong>：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">1. 用 DIE 确认是 .NET → 拖进 dnSpy（或 ILSpy）
-2. 左侧树形展开命名空间 → 类 → 方法，右侧直接显示反编译的 C#
-3. 右键「编辑方法」可以直接改 C# 再保存（dnSpy 支持回写，仅限自有程序）
-4. 想看 IL 就点工具栏的 IL 视图，理解「C# 一行 = 几条 IL」</code></pre></div>
-<p>混淆怎么办（认知）：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">常见 .NET 混淆：类名/方法名变成乱码、控制流混淆、字符串加密（ConfuserEx 最常见）
-判断：DIE 显示 ConfuserEx / 方法体里出现大量 switch + 无意义运算
-处理：de4dot 这一类工具能还原一部分；遇到新版混淆，老实承认性价比低</code></pre></div>
+<p>.NET 编译产物包含 CLR 头、元数据表（<code>#Strings</code>、<code>#US</code> 用户字符串、<code>TypeDef</code>、<code>MethodDef</code>）与 CIL（公共中间语言）字节码，因此反编译保留了类名、属性名与泛型签名。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell"># 使用官方 ILSpy 命令行工具 ilspycmd 只读导出 C# 项目（适合在 VS Code 全局搜索）
+# 安装方式（需本机已装 .NET SDK，以官方文档为准）：dotnet tool install -g ilspycmd
+ilspycmd -p -o .\out_cs .\samples\MyOwnApp.exe</code></pre></div>
+<p>审计自有 .NET 程序时重点检查：</p>
+<ul><li><code>app.config</code> / 内嵌资源中的明文连接串与 API Key；</li><li>反序列化入口（如 <code>BinaryFormatter</code> 等不安全类型）；</li><li><code>DllImport</code> / P/Invoke 声明（指向外部原生 <code>.dll</code> 时切回 Ghidra 审计）；</li><li>是否混淆或启用单文件发布/AOT（NativeAOT 编译为纯机器码后不再保留 IL）。</li></ul>
+<p>常见混淆信号：类型与方法名呈随机不可打印字符、方法体含大量 <code>switch</code> 状态机（控制流平坦化）、字符串通过集中解密函数返回。评估投入时先确认是否拥有源码或合规测试条件。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 打包形态专项：Electron / PyInstaller / Go 三招拆解"><div class="lesson-head"><h3 class="lesson-title">第 19 课 打包形态专项：Electron / PyInstaller / Go 三招拆解 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. Electron：核心逻辑在 app.asar 里，本质是个打包的 JS 目录
-npx @electron/asar extract resources/app.asar app_out
-# 拿到 app_out/main.js、package.json → 直接读 JS，不需要任何逆向功底
+<p>三类常见“打包外壳”均不是传统纯机器码逆向，认对形态即可直接用对应解包工具进入只读审计：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell"># 1. Electron：解包 app.asar（仅限自有或授权项目）
+npx @electron/asar extract &quot;.\resources\app.asar&quot; &quot;.\out_electron&quot;
+# 关注重点：package.json（main 入口）、main.js、preload.js 中的 contextIsolation/nodeIntegration 配置
 
-# 2. PyInstaller：解出 pyc 再反编译回 py
-python pyinstxtractor.py demo.exe        # 产出 demo.exe_extracted/
-# 里面 主脚本.pyc 用 pycdc / decompyle3 反编译
-pycdc demo.exe_extracted/main.pyc &gt; main.py
+# 2. PyInstaller：提取归档内容与 .pyc 字节码
+python pyinstxtractor.py .\samples\my_tool.exe
+# 对提取目录内的主模块 .pyc 使用 pycdc 尝试反编译（Python 3.11+ 部分新字节码可能失败，以官方更新为准）
+pycdc .\my_tool.exe_extracted\main.pyc &gt; .\out_py\main.py
 
-# 3. Go：符号表信息丰富，用 GoReSym 恢复函数名
-GoReSym.exe -t -d demo.exe &gt; demo_sym.json
-# 拿到符号后用 IDA/Ghidra 打开，函数名不再是 sub_xxx</code></pre></div>
-<p>这三类的共同点：<strong>它们都不是「机器码逆向」，而是「打包格式逆向」</strong>。认对了形态，难度立刻从地狱级降到读代码级。</p>
+# 3. Go：使用 GoReSym 恢复函数表与结构体元信息
+.\GoReSym.exe -t -d .\samples\my_go_app.exe &gt; .\go_syms.json</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>打包形态</th><th>容易踩的坑</th><th>正确处理方式</th></tr></thead><tbody><tr><td>Electron</td><td>只看 <code>app.asar</code>，漏掉 <code>app.asar.unpacked</code> 中的 <code>.node</code> 原生插件</td><td>同步检查 unpacked 目录，<code>.node</code> 本质是 PE DLL</td></tr><tr><td>PyInstaller</td><td>反编译工具版本与打包 Python 版本不匹配导致语法解析失败</td><td>先用 <code>file</code>/魔数字节前 4B 核对 <code>.pyc</code> 对应的 Python 版本</td></tr><tr><td>Go</td><td>误以为字符串没有 <code>\0</code> 结尾导致 Ghidra 识别出巨长乱码串</td><td>Go 字符串采用 <code>{ptr, len}</code> 二元组结构体，按长度读取</td></tr></tbody></table></div>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：真实场景与正向加固（第 20–24 课）</h2></section>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 授权与试用逻辑的典型写法（只在自己程序上练）"><div class="lesson-head"><h3 class="lesson-title">第 20 课 授权与试用逻辑的典型写法（只在自己程序上练） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">// 教科书式的「错误示范」：全部校验都在客户端本地
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">// 反面教材：全部状态与判断均留在本地客户端
 int is_registered(void) {
-    // 1) 读注册表里的试用起始时间
-    RegOpenKeyEx(HKEY_CURRENT_USER, &quot;Software\\Demo&quot;, 0, KEY_READ, &amp;hKey);
-    RegQueryValueEx(hKey, &quot;FirstRun&quot;, NULL, NULL, (BYTE*)buf, &amp;size);
-    // 2) 试用 30 天
-    if (now - first_run &gt; 30 * 86400) return 0;
-    // 3) 再校验一个写死的注册码
+    // 1) 从 HKCU 注册表读 FirstRun 时间戳（用户可随意删除或改写）
+    // 2) 用本地系统时间比对 30 天（改系统时钟即可绕过）
+    // 3) 与二进制内明文硬编码字符串 strcmp（strings 直接暴露）
     return strcmp(input_code, &quot;DEMO-2026-XXXX&quot;) == 0;
 }</code></pre></div>
-<p>逆向视角看，这段代码有四个「一改就过」的点：注册表时间、天数常量、<code>strcmp</code> 参数、返回值。</p>
-<p>正向视角看，正确做法（第 23 课展开）：<strong>关键授权判断放服务端</strong>，客户端只缓存一个服务端签发的、带过期时间的 token，并且每次启动都校验签名。</p>
-<blockquote class="callout callout-warning">本课只讲「典型实现长什么样、为什么它不安全」，用于写自己软件的防御设计。任何针对他人软件的授权绕过都不在本课范围内。</blockquote>
+<p>客户端本地校验的四个天然薄弱点：外部状态可改写（注册表/文件/时钟）、明文密钥可提取、分支指令可被内存/文件修改、单函数返回布尔值易被绕过。</p>
+<p>正向架构对照（服务端权威校验 + 非对称签名凭证）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[桌面客户端]                         [授权服务端 (HTTPS/TLS 1.3)]
+  │ 1. 登录 / 提交机器摘要与会话请求 ────────► │
+  │                                            │ 2. 校验订阅/席位/有效期
+  │                                            │ 3. 使用私钥签发短期 JWT/Ed25519 租约
+  │ ◄── 4. 返回签名令牌 + 过期时间 + 服务器时间 ── │
+  │
+  ├─ 本地仅内置「公钥」验签（篡改令牌字段即验签失败）
+  ├─ 高价值能力/云端数据按请求在服务端再次鉴权
+  └─ 离线宽限期仅限短期缓存，超期后优雅降级为只读模式</code></pre></div>
+<blockquote class="callout callout-warning">本课仅用于说明本地校验缺陷原理与自家软件授权架构设计，不提供针对第三方商业软件的绕过步骤。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 网络校验与内存取证：抓包加内存搜索定位凭据"><div class="lesson-head"><h3 class="lesson-title">第 21 课 网络校验与内存取证：抓包加内存搜索定位凭据 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">场景：程序启动时向服务器要一个 token，之后每次请求都带上它。
-
-步骤 1 抓包：Wireshark 或 Fiddler 抓启动瞬间的请求 → 看到 token 的形态（长度、是否 JWT）
-步骤 2 内存搜索：x64dbg 里 Ctrl+B 搜字符串片段（ASCII/Unicode 都试）→ 找到内存中的 token
-步骤 3 下内存断点：对该地址设「写入」断点 → 重新启动 → 停在写入处
-步骤 4 看调用栈：Alt+K 打开调用栈 → 一眼看到是哪个函数、哪个网络库（WinHTTP / libcurl）</code></pre></div>
-<p>这一步的产出通常是一张「数据流图」：<code>配置读取 → 请求构造 → 签名 → 发送 → 缓存</code>。有了它，第 22 课的加固才有针对性。</p>
+<p>在审计自家桌面程序凭据生命周期时，将网络观测与内存追踪结合可定位敏感数据驻留位置：</p>
+<ol><li><strong>网络观测</strong>：用 Wireshark/Fiddler（仅自有调试环境）确认请求使用 TLS 1.2/1.3、是否泄露明文令牌于 URL Query 参数或未加密日志。</li><li><strong>内存检索</strong>：在 x64dbg 按 <code>Ctrl+B</code> 搜索测试用假令牌片段（同时测试 ASCII 与 UTF-16LE 编码）。</li><li><strong>写入断点定位</strong>：对命中的内存地址设硬件写入断点，重启触发登录，观察调用栈（<code>Alt+K</code>）确认经过的网络库（WinHTTP / WinINet / libcurl / Schannel）。</li><li><strong>生命周期检查</strong>：使用完毕后检查敏感内存是否及时清零（Windows 下用 <code>SecureZeroMemory</code>，避免被编译器优化掉 <code>memset</code>）。</li></ol>
+<p>输出数据流清单模板：</p>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>代码位置/模块</th><th>存放介质</th><th>是否加密/清零</th><th>风险与改进项</th></tr></thead><tbody><tr><td>读取配置</td><td><code>config_loader</code></td><td><code>%APPDATA%\App\cfg.json</code></td><td>否（明文）</td><td>改用 DPAPI (<code>CryptProtectData</code>) 保护本地缓存</td></tr><tr><td>传输发送</td><td><code>http_client</code></td><td>TLS 请求头 <code>Authorization</code></td><td>TLS 1.3</td><td>禁放 URL 查询串；开启证书校验</td></tr><tr><td>内存驻留</td><td><code>session_ctx</code></td><td>堆缓冲区</td><td>登出未清零</td><td>登出/析构时调用 <code>SecureZeroMemory</code></td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 壳与虚拟化保护：UPX 能脱，VMP 只能认"><div class="lesson-head"><h3 class="lesson-title">第 22 课 壳与虚拟化保护：UPX 能脱，VMP 只能认 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># UPX 是最友好的一种壳：自带解壳功能
-upx -d packed.exe -o unpacked.exe
-# 脱完再 dumpbin /headers 看节区名，UPX0/UPX1 应该消失
-
-# 判断有没有壳：DIE 看「保护器」一栏；或看节区名/熵值
-#   正常 exe 熵值 6.0-6.5；接近 7.9 基本就是加密/压缩过的</code></pre></div>
-<div class="table-wrap"><table><thead><tr><th>保护类型</th><th>特征</th><th>处理难度</th></tr></thead><tbody><tr><td>压缩壳（UPX、ASPack）</td><td>节区名固定、体积明显变小</td><td>低，工具能脱</td></tr><tr><td>加密壳（Themida、VMProtect）</td><td>节区 <code>.vmp0</code>、导入表极小、启动慢</td><td>高，通常需要专用手段</td></tr><tr><td>虚拟化（VMProtect 的 VM 段）</td><td>一段代码被翻译成自定义字节码</td><td>极高，实战中通常放弃</td></tr><tr><td>.NET 混淆（ConfuserEx）</td><td>DIE 直接报名字</td><td>中，de4dot 能救一部分</td></tr></tbody></table></div>
-<p><strong>职业判断力比技术更重要</strong>：评估一个目标「值不值得继续啃」，也是面试官爱问的题。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell"># 官方 UPX 压缩壳识别与解包（仅限自有构建或授权样本）
+.\upx.exe -t .\samples\self_packed.exe    # 先测试归档完整性
+.\upx.exe -d .\samples\self_packed.exe -o .\samples\self_unpacked.exe
+dumpbin /headers .\samples\self_unpacked.exe | findstr /i &quot;UPX&quot;</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>保护形态</th><th>典型静态特征</th><th>常见合法/恶意用途</th><th>分析成本评估</th></tr></thead><tbody><tr><td>压缩壳（UPX）</td><td>节名 <code>UPX0</code>/<code>UPX1</code>、磁盘体积小、解压后恢复</td><td>合法工具瘦身 / 样本隐藏静态特征</td><td>低（官方 <code>-d</code> 直接还原）</td></tr><tr><td>加密壳（Themida / VMProtect 等）</td><td>节名异常、熵值接近 7.8–8.0、IAT 残缺</td><td>商业软件版权保护 / 恶意样本对抗</td><td>高（需评估投入产出）</td></tr><tr><td>代码虚拟化（VM）</td><td>关键函数转为自定义字节码解释循环</td><td>核心算法保护</td><td>极高（实战常转黑盒行为分析）</td></tr><tr><td>.NET 混淆（ConfuserEx 等）</td><td>控制流平坦化、字符串解密代理、符号乱码</td><td>托管程序防直接反编译</td><td>中（部分旧版可还原，新版成本高）</td></tr></tbody></table></div>
+<p>蓝队防御性 YARA 概念规则示例（仅用于检测自有实验样本或可疑异常高熵 PE 特征，上线前必须用白名单软件集做零误报回归测试）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">yara</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-yara">rule Suspicious_High_Entropy_Packed_PE_Concept {
+    meta:
+        description = &quot;Concept check: PE with UPX-like section naming and small file size&quot;
+        purpose     = &quot;Defensive triage only&quot;
+    strings:
+        $mz    = { 4D 5A }
+        $upx0  = &quot;UPX0&quot; ascii
+        $upx1  = &quot;UPX1&quot; ascii
+    condition:
+        $mz at 0 and filesize &lt; 10MB and ($upx0 and $upx1)
+}</code></pre></div>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 给自家软件加固：把「防破解」变成「设计问题」"><div class="lesson-head"><h3 class="lesson-title">第 23 课 给自家软件加固：把「防破解」变成「设计问题」 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">优先级从高到低（这是行业共识，不是技巧）：
-1. 关键逻辑上云：授权判断、额度计算、内容解密密钥，全部服务端做
-2. 客户端只存「服务端签发的凭证」：带过期时间 + 签名，本地只验签不生成
-3. 完整性：启动时校验自身签名/关键文件 hash，异常则降级运行（不是直接崩）
-4. 反调试/反注入：只作为「提高成本」的辅助，别当主防线
-5. 混淆与字符串加密：让静态分析变慢，但一定有办法绕过
-6. 灰度与水印：给不同客户发不同水印的包，泄露能溯源</code></pre></div>
-<p>一句话总结：<strong>客户端安全的目标不是「不可破解」，而是「破解的成本 &gt; 正版的价格」</strong>。</p>
+<p>按投入产出比从高到低排序的桌面软件防护清单：</p>
+<div class="table-wrap"><table><thead><tr><th>优先级</th><th>防护层级</th><th>具体落地措施</th><th>编译/验证方式</th></tr></thead><tbody><tr><td>P0</td><td>服务端权威校验</td><td>权益判断、配额扣减、敏感密钥与核心算力上云</td><td>服务端日志审计 + API 鉴权压测</td></tr><tr><td>P0</td><td>最小本地秘密</td><td>客户端不硬编码 AK/SK、数据库密码、对称主密钥</td><td>发版前跑 <code>strings</code> / secret scanner</td></tr><tr><td>P1</td><td>数字签名与更新校验</td><td>发布包 Authenticode 签名；更新器校验证书链与 SHA256</td><td><code>sigcheck64 -a</code> 确认 <code>Verified: Signed</code></td></tr><tr><td>P1</td><td>编译器安全护甲</td><td>开启 DEP/ASLR/High-Entropy/GS/CFG</td><td>MSVC：<code>/DYNAMICBASE /HIGHENTROPYVA /NXCOMPAT /GS /GUARD:CF</code></td></tr><tr><td>P2</td><td>内存与输入安全</td><td>新模块优先 Rust/C#/Go；C/C++ 启用 ASan 与静态分析</td><td>CI 跑 Clang-Tidy / <code>/analyze</code></td></tr><tr><td>P3</td><td>适度混淆与水印</td><td>仅针对敏感辅助逻辑适度混淆，按分发渠道嵌入水印</td><td>避免驱动级激进对抗导致蓝屏与误报</td></tr></tbody></table></div>
+<p>防御核心原则：<strong>本地安全的工程目标是将未经授权篡改或分析的成本抬升至高于正版授权成本，并确保单点客户端被剖析不会牵连服务端或其他用户数据</strong>。</p>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课 毕业实战：写一份「逆向视角 + 加固建议」的分析报告"><div class="lesson-head"><h3 class="lesson-title">第 24 课 毕业实战：写一份「逆向视角 + 加固建议」的分析报告 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">1. 目标与授权      自建 exe / 开源项目，附源码仓库与编译参数
-2. 文件画像        架构、编译器、是否加壳、签名状态、导入表要点
-3. 关键逻辑定位    用哪种断点、停在哪个地址、看到什么寄存器值（贴截图，脱敏）
-4. 算法还原        从汇编还原出的 C 代码 + 验证用例（输入 → 期望输出）
-5. 风险评级        按「可被静态改 / 可被动态绕 / 需服务端配合」三档分类
-6. 加固方案        每条风险对应一条改法，写清楚改哪个文件哪一行
-7. 附录            命令、脚本、工具版本</code></pre></div>
-<p>面试加分项：把你的报告做成 2 页 PDF，第 1 页结论，第 2 页证据。<strong>能讲清「我怎么找到的」比「我找到了」值钱十倍。</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">markdown</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-markdown"># 《自有 Windows 程序安全审计与逆向复盘报告》
+
+1. 目标与授权声明：程序名称、源码仓库 Commit、编译选项、授权类型（自建/开源）。
+2. 文件画像：大小、SHA256、架构（PE32/PE32+）、编译工具链、签名状态、节区熵值表、导入表摘要。
+3. 定位证据链：采用哪一层观察法 → 命中的字符串/API 地址 → 关键跳转汇编片段（脱敏）。
+4. 算法还原与核验：反推的 C 伪代码 + 独立的 Python 核验脚本及至少 3 组输入/输出对比。
+5. 风险评级：区分「静态可定位 / 动态可篡改 / 服务端缺失鉴权」，标注置信度（已确认/待核实）。
+6. 加固清单：每条风险对应具体修改位置（文件与行号）、验证命令与回归结果。
+7. 附录：使用工具版本、官方 SHA256、关键命令与截图索引。</code></pre></div>
+<p>验收标准：另一位工程师仅凭你的报告、原始二进制哈希与步骤记录，可在 30 分钟内独立复现关键证据并完成修复核验。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：工具清单与官方入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：工具清单与官方入口 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="table-wrap"><table><thead><tr><th>工具</th><th>用途</th><th>入口</th></tr></thead><tbody><tr><td>x64dbg</td><td>Windows 调试器（免费开源）</td><td>https://x64dbg.com/</td></tr><tr><td>Ghidra</td><td>反汇编 + 反编译（免费）</td><td>https://ghidra-sre.org/</td></tr><tr><td>PE-bear / CFF Explorer</td><td>PE 结构查看</td><td>https://github.com/hasherezade/pe-bear</td></tr><tr><td>Detect It Easy</td><td>查壳/查编译器</td><td>https://github.com/horsicq/Detect-It-Easy</td></tr><tr><td>PEStudio</td><td>静态指标面板</td><td>https://www.winitor.com/</td></tr><tr><td>Sysinternals（Sigcheck/Procmon）</td><td>签名核验、行为监控</td><td>https://learn.microsoft.com/sysinternals/</td></tr><tr><td>ILSpy / dnSpy</td><td>.NET 反编译</td><td>https://github.com/icsharpcode/ILSpy</td></tr><tr><td>pyinstxtractor / pycdc</td><td>PyInstaller 拆包</td><td>https://github.com/extremecoders-re/pyinstxtractor</td></tr><tr><td>GoReSym</td><td>Go 符号恢复</td><td>https://github.com/mandiant/GoReSym</td></tr><tr><td>UPX</td><td>压缩壳（也能脱）</td><td>https://upx.github.io/</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>工具</th><th>用途</th><th>官方入口</th></tr></thead><tbody><tr><td>x64dbg</td><td>Windows 开源动态调试器</td><td>https://x64dbg.com/</td></tr><tr><td>Ghidra</td><td>开源反汇编与反编译平台</td><td>https://ghidra-sre.org/</td></tr><tr><td>PE-bear</td><td>PE 结构与头部解析</td><td>https://github.com/hasherezade/pe-bear</td></tr><tr><td>Detect It Easy (DIE)</td><td>查壳/查编译器/熵值分析</td><td>https://github.com/horsicq/Detect-It-Easy</td></tr><tr><td>PEStudio</td><td>PE 静态指标体检</td><td>https://www.winitor.com/</td></tr><tr><td>Sysinternals（Sigcheck/ProcMon/Strings）</td><td>签名校验、行为监控、字符串提取</td><td>https://learn.microsoft.com/sysinternals/</td></tr><tr><td>ILSpy / ilspycmd</td><td>.NET 反编译与项目导出</td><td>https://github.com/icsharpcode/ILSpy</td></tr><tr><td>pyinstxtractor / pycdc</td><td>PyInstaller 提取与 <code>.pyc</code> 反编译</td><td>https://github.com/extremecoders-re/pyinstxtractor</td></tr><tr><td>GoReSym</td><td>Go 二进制符号恢复</td><td>https://github.com/mandiant/GoReSym</td></tr><tr><td>UPX</td><td>压缩壳识别与解包</td><td>https://upx.github.io/</td></tr></tbody></table></div>
+<blockquote class="callout">下载上述工具后均须核对官方 Releases 页面公布的 <code>SHA256</code>；参数与版本支持情况以官方最新文档为准。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="附录 B：高频名词速查与自测 10 问"><div class="lesson-head"><h3 class="lesson-title">附录 B：高频名词速查与自测 10 问 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="table-wrap"><table><thead><tr><th>名词</th><th>一句话</th></tr></thead><tbody><tr><td>PE</td><td>Windows 可执行文件格式（exe/dll/sys 都是）</td></tr><tr><td>节区（Section）</td><td>PE 内部按用途切块：代码、只读数据、资源</td></tr><tr><td>IAT</td><td>导入地址表，记录「我要用别人哪些函数」</td></tr><tr><td>入口点（OEP）</td><td>程序开始执行的第一条指令地址</td></tr><tr><td>RVA / VA</td><td>相对虚拟地址 / 绝对虚拟地址</td></tr><tr><td>调用约定</td><td>参数放哪、谁清栈（x64 默认 RCX/RDX/R8/R9）</td></tr><tr><td>虚表（vtable）</td><td>C++ 多态的实现，对象前 8 字节指向它</td></tr><tr><td>补丁（Patch）</td><td>直接改二进制字节，永久生效但破坏签名</td></tr><tr><td>加壳（Packer）</td><td>运行时自解压/自解密的包装层</td></tr><tr><td>混淆（Obfuscation）</td><td>让代码难读，但不改变功能</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>名词</th><th>一句话释义</th></tr></thead><tbody><tr><td>PE</td><td>Windows 可执行文件格式（<code>.exe</code>/<code>.dll</code>/<code>.sys</code>）</td></tr><tr><td>节区（Section）</td><td>PE 内部按权限用途切块：<code>.text</code>/<code>.rdata</code>/<code>.data</code>/<code>.rsrc</code></td></tr><tr><td>IAT / EAT</td><td>导入地址表（借用外部函数）/ 导出表（对外提供函数）</td></tr><tr><td>OEP</td><td>原始入口点，程序真正开始执行的指令地址（含脱壳后真实入口）</td></tr><tr><td>RVA / VA</td><td>相对虚拟地址（相对 <code>ImageBase</code>）/ 绝对虚拟地址</td></tr><tr><td>调用约定</td><td>参数传递、栈清理与寄存器保存规范（Microsoft x64 为 <code>RCX/RDX/R8/R9</code>）</td></tr><tr><td>vtable</td><td>C++ 虚函数表，实现运行时多态，指针位于对象首部</td></tr><tr><td>Patch</td><td>直接改动二进制字节，会破坏数字签名并可能触发自校验</td></tr><tr><td>Packer</td><td>压缩或加密封装层，运行时由 stub 解压到内存执行</td></tr><tr><td>Obfuscation</td><td>保持语义不变的前提下降低代码可读性的变换</td></tr></tbody></table></div>
+<h4 class="sub-h4">10 道核心概念核查问答</h4>
+<ol><li><strong>为什么 <code>strings</code> 搜不到某款中文软件的弹窗文案？</strong></li></ol>
+<p>Windows 原生 API 多使用 UTF-16LE 宽字符存储字符串，需加 <code>-el</code> 参数扫描；若仍无结果，可能存在运行时拼接或加密存储。</p>
+<ol><li><strong>PE 文件里 <code>TimeDateStamp</code> 能否作为确定编译时间的唯一证据？</strong></li></ol>
+<p>不能。可复现构建或人为修改均可改变该字段，须结合签名时间戳与文件来源交叉验证。</p>
+<ol><li><strong>x64dbg 里看到 <code>test eax, eax</code> 后跟 <code>je</code>，跳转发生时 <code>EAX</code> 是多少？</strong></li></ol>
+<p><code>test eax, eax</code> 计算 <code>EAX &amp; EAX</code>，结果为 0 时置 <code>ZF=1</code>，因此 <code>je</code> 发生代表 <code>EAX == 0</code>。</p>
+<ol><li><strong>为什么 <code>jl</code> 和 <code>jb</code> 不能互换理解？</strong></li></ol>
+<p><code>jl</code> 用于有符号整数比较（关注 <code>SF != OF</code>），<code>jb</code> 用于无符号整数比较（关注 <code>CF == 1</code>），涉及 <code>0x80000000</code> 以上数值时结论相反。</p>
+<ol><li><strong>软件断点为何有时导致程序直接退出？</strong></li></ol>
+<p>软件断点会把指令首字节改为 <code>0xCC</code>，改动 <code>.text</code> 字节会被自校验/CRC 检测捕获；可改用不改字节的硬件执行断点。</p>
+<ol><li><strong>Ghidra 里看到 <code>IsDebuggerPresent</code> 就等于恶意程序吗？</strong></li></ol>
+<p>不是。MSVC 默认 CRT 异常处理代码常会导入并调用该 API，需结合调用上下文及行为特征判断。</p>
+<ol><li><strong>为什么 <code>MSVC x64</code> 调用函数前常见 <code>sub rsp, 28h</code>？</strong></li></ol>
+<p><code>0x20</code> 是调用约定强制预留的 Shadow Space，额外 <code>0x08</code> 用于抵消 <code>call</code> 压入返回地址造成的偏差，保证被调函数内 <code>RSP</code> 按 16 字节对齐。</p>
+<ol><li><strong>RVA 与磁盘 Raw Offset 相等吗？</strong></li></ol>
+<p>通常不相等。内存按 <code>SectionAlignment</code>（常 <code>0x1000</code>）对齐，磁盘按 <code>FileAlignment</code>（常 <code>0x0200</code>）对齐，需按所在节区换算。</p>
+<ol><li><strong>发现一个 <code>exe</code> 的 <code>.text</code> 节熵值高达 7.9 且导入表只有 <code>LoadLibraryA</code>/<code>GetProcAddress</code>，说明什么？</strong></li></ol>
+<p>高度提示文件被加壳或加密打包，运行时会动态解密代码并解析所需 API。</p>
+<ol><li><strong>桌面软件防篡改最根本的工程防线是什么？</strong></li></ol>
+<p>将核心授权、密钥与敏感计算迁移到受控服务端，客户端仅保留最小权限短期令牌、强数字签名与基础编译器安全护甲。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-540" class="sub-h3">一、核心实战 3 条关键要点</h3>
-<ul><li><strong>永远先从字符串下手</strong>：90% 的定位都是从一句提示语开始的，<code>strings</code> 比读汇编快得多。</li><li><strong>一次只改一个字节，改完立刻验证</strong>：改多了出问题，你连「哪次改坏的」都不知道。</li><li><strong>把「我不知道」写进笔记</strong>：逆向最怕自我欺骗。写下「这里没看懂」，第二天往往一眼就通了。</li></ul>
-<h3 id="sec-6-546" class="sub-h3">二、新人最常「交学费」常见失误复盘</h3>
-<div class="table-wrap"><table><thead><tr><th>现象</th><th>真因</th><th>排查顺序</th></tr></thead><tbody><tr><td>一启动就退出</td><td>反调试（<code>IsDebuggerPresent</code>）或自校验</td><td>先在入口点断下，看第一个判断跳去哪</td></tr><tr><td>断点打不上</td><td>目标地址是动态生成/解压出来的</td><td>用「内存断点」或「硬件执行断点」</td></tr><tr><td>补丁后程序拒绝运行</td><td>PE 校验和/签名校验</td><td>恢复备份，改用运行时改内存验证思路</td></tr><tr><td>反编译一片红</td><td>选错架构（x86 当成 x64）或文件加壳</td><td>回第 4 课重新用 DIE 确认</td></tr><tr><td>找不到 main</td><td>Go/Rust/加壳程序入口被重写</td><td>用 GoReSym 或从 <code>entry</code> 往下跟</td></tr></tbody></table></div>
-<h3 id="sec-6-556" class="sub-h3">三、随身工具箱</h3>
-<p><code>x64dbg</code> · <code>Ghidra</code> · <code>PE-bear</code> · <code>DIE</code> · <code>PEStudio</code> · <code>Sigcheck</code> · <code>Procmon</code> · <code>strings</code> · <code>ILSpy/dnSpy</code> · <code>UPX</code> · 一台能回滚的虚拟机。</p>
-<h3 id="sec-6-560" class="sub-h3">四、「一招验真」带徒弟自检</h3>
-<blockquote class="callout">给你一个自己编译的 exe，你能不能做到：<strong>不联网、不猜、在 30 分钟内说出它「判断成功的条件」并给出汇编证据？</strong> 能，这套功夫就上身了。</blockquote>
+<h3 id="sec-6-804" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<ul><li><strong>先字符串与导入表，后读汇编</strong>：大多数定位问题都能从报错文案或特定系统 API 的 XREF 快速锁定目标函数。</li><li><strong>单变量验证</strong>：每次仅修改一处假设、记录前后状态并立即复核，避免同时改动多处导致无法归因。</li><li><strong>记录未解决疑问</strong>：将暂未看懂的函数地址、寄存器疑问写入分析笔记，复查前后文或换动静视角核对。</li></ul>
+<h3 id="sec-6-810" class="sub-h3">二、新人常见失误与排障顺序</h3>
+<div class="table-wrap"><table><thead><tr><th>现象</th><th>常见真因</th><th>排查顺序</th></tr></thead><tbody><tr><td>启动即退出</td><td>缺失运行库、反调试检测或文件自校验</td><td>核查 <code>ProcMon</code> 退出码/缺失 DLL → 入口点跟进首段判断</td></tr><tr><td>断点无法命中</td><td>目标尚未解压/动态加载或选错位宽调试器</td><td>用 DIE 确认 32/64 位 → 改用硬件/内存断点或 DLL 加载断点</td></tr><tr><td>Patch 后拒跑</td><td>破坏 Authenticode 或程序自身 Hash 校验</td><td>恢复原始备份 → 改用运行时修改内存验证思路</td></tr><tr><td>Ghidra 反编译混乱</td><td>架构/基址错误、加壳或函数边界识别异常</td><td>重验 DIE 信息 → 手动按 <code>D</code>/<code>C</code>/<code>F</code> 修正函数定义</td></tr><tr><td>找不到 <code>main</code></td><td>Go/Rust/GUI 或 CRT 包装入口</td><td>从 <code>EntryPoint</code> 跟踪或先用 GoReSym 恢复符号</td></tr></tbody></table></div>
+<h3 id="sec-6-820" class="sub-h3">三、随身工具箱</h3>
+<p><code>x64dbg</code> · <code>Ghidra</code> · <code>PE-bear</code> · <code>DIE</code> · <code>PEStudio</code> · <code>Sigcheck</code> · <code>ProcMon</code> · <code>strings</code> · <code>ILSpy/ilspycmd</code> · <code>GoReSym</code> · <code>UPX</code> · <code>VS Code</code> · 一台断网可回滚快照虚拟机。</p>
+<h3 id="sec-6-824" class="sub-h3">四、动手验收标准</h3>
+<p>对一个自己编写并编译的 C/C++ 小程序，不联网、不偷看源码，能在 30 分钟内给出：① 文件架构与导入表摘要；② 成功分支的判断汇编片段；③ 反推的等价 C 逻辑与验证输入；④ 至少两条服务端或编译器加固建议。</p>
 <section class="stage-banner" id="stage-7"><h2>新增互动实验与配图说明</h2></section>
-<p>本课保留原 24 课正文不变，新增 PE 节区权限、导入能力组合与隔离分析步骤三合一线下实验。工具只处理合成输入或本地自有样本的摘要，不加载、不执行、不联网。课堂配图：后续新增豆包占位图 <code>P-306</code> 对应 DOS/PE 头与 <code>.text</code>、<code>.rdata</code>、<code>.data</code>、<code>.rsrc</code> 布局及异常节熵提示，见页面底部占位卡。</p>
+<p>本课保留原 24 课正文结构不变，新增 PE 节区权限、导入能力组合与隔离分析步骤三合一线下实验。工具只处理合成输入或本地自有样本的摘要，不加载、不执行、不联网。课堂配图：后续新增豆包占位图 <code>P-306</code> 对应 DOS/PE 头与 <code>.text</code>、<code>.rdata</code>、<code>.data</code>、<code>.rsrc</code> 布局及异常节熵提示，见页面底部占位卡。</p>
 <div class="widget-embed" id="widget-pe_section_lab"><!-- widget-prefix: drl_ -->
 <style>
 .drl-box{margin:10px 0;padding:16px;border:1px solid #cbd5e1;border-radius:14px;background:#ffffff;color:#111827;font:14px/1.65 system-ui,sans-serif}
@@ -638,8 +767,7 @@ html:not([data-theme]) .drl-card{background:#f8fafc;border-color:#e2e8f0}
   </div>
   <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-306"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-306</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/desktop-reverse-engineering-lab/04-pe-file-anatomy-defense.webp</span></div><figcaption class="ztjh-ph-cap">DOS 与 PE 头、代码常量数据资源节区布局及异常节熵与 RWX 警示图</figcaption></figure></div>
 </section>
-<!-- ZTJH_PLACEHOLDER_END -->
-</main>
+<!-- ZTJH_PLACEHOLDER_END --></main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "rev_desktop_v1", "total": 26};</script>

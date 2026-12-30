@@ -1,7 +1,7 @@
 # CI/CD 自动化流水线与 Ansible 配置管理：GitHub Actions / GitLab CI / 安全发布
 
 > **官方直链**（适配基线：`GitHub Actions · GitLab CI · Ansible Core` · 核验 `2026-12`）：[GitHub Actions 文档](https://docs.github.com/en/actions) · [GitLab CI/CD 文档](https://docs.gitlab.com/ee/ci/) · [Ansible 官方文档](https://docs.ansible.com/) · [Actionlint 校验器](https://github.com/rhysd/actionlint)
-> *安全红线：**绝对禁止**在 CI 日志里 `echo $SECRET`；使用 **最小 `permissions`**、固定第三方 Action 的 **commit SHA**（防供应链投毒！），云端部署优先走 **OIDC 短期令牌** 而非永久 AK/SK！*
+> *安全红线：**绝对禁止**在 CI 日志里 `echo $SECRET`；使用 **最小 `permissions`**、固定第三方 Action 的 **commit SHA**（防供应链投毒），云端部署优先走 **OIDC 短期令牌** 而非永久 AK/SK！*
 
 ## 阶段一：CI/CD 与安全流水线（第 1–10 课）
 
@@ -18,6 +18,12 @@ git push / PR ──▶ [CI: Lint + 单测 + 构建镜像 + 漏洞扫描] ──
 
 > **生产避坑**：不要在开发者本机打包上传生产环境。**所有线上制品必须且只能由干净、可审计的 CI 流水线从 Git 指定 Commit 构建产出**，避免本地未提交代码混入线上。
 
+| 环节 | 核心目标 | 常用工具 | 安全/合规红线 |
+| :--- | :--- | :--- | :--- |
+| **CI 持续集成** | Lint、单测、构建、静态扫描 | GitHub Actions / GitLab CI / `actionlint` | 最小 `permissions`、第三方 Action 锁 commit SHA |
+| **制品与镜像** | 构建一次、多环境复用 | Docker / GHCR / Harbor / Cosign | 禁把密钥打入镜像层、导出 SBOM |
+| **CD 交付/部署** | 可回滚灰度上生产 | Ansible / Argo CD / SSH（受限私钥） | 优先 OIDC 短期令牌，禁日志打印 `$SECRET` |
+| **回滚与审计** | 分钟级切回上一稳定版本 | 标签镜像 / 蓝绿 / 金丝雀 | 每次发布保留 commit SHA、审批人与健康探针记录 |
 
 #### CI/CD 流水线与配置管理架构全景
 
@@ -42,7 +48,7 @@ Git Push / PR ──► CI (Lint → 单测 → 构建 → 镜像扫描) ──�
 actionlint .github/workflows/ci.yml
 ```
 
-> **生产避坑**：避免把 CI 调试变成“改一行 YAML → `git push` → 干等 3 分钟报错 → 再 push 20 个 `fix ci` commit”！本地装好 `actionlint` 做静态语法校验，复杂步骤用 `act` 在本机 Docker 先跑一遍再推。
+> **生产避坑**：不要把 CI 调试变成“改一行 YAML → `git push` → 干等 3 分钟报错 → 再 push 20 个 `fix ci` commit”！本地装好 `actionlint` 做静态语法校验，复杂步骤用 `act` 在本机 Docker 先跑一遍再推。
 
 ### 第 3 课 `【核心必学】` Workflow 四大概念：`on` 触发、`jobs`、`steps`、Runner 环境
 
@@ -67,9 +73,9 @@ jobs:
 
 > **生产避坑**：同一个 Workflow 里不同 `jobs` 默认跑在**完全隔离的不同虚拟机**里！你在 `job1` 里 `npm run build` 生成的 `dist/` 文件夹，到了 `job2` 里压根不存在，必须通过 `actions/upload-artifact` 与 `download-artifact` 显式传递，或推送到镜像仓库。
 
-### 第 4 课 `【核心必学】` PR 质量门禁：Lint + 单元测试 + 类型检查 + 安全扫描（不过不许合！）
+### 第 4 课 `【核心必学】` PR 质量门禁：Lint + 单元测试 + 类型检查 + 安全扫描（不过不许合）
 
-光有 CI 流水线但允许红灯强行合并代码，就像在小区装了门禁却把栏杆拆了——形同虚设！工程团队第一道硬护栏就是**分支保护规则（Branch Protection / Rulesets）+ 必过状态检查（Required Status Checks）**：开发者提 Pull Request 后，自动触发代码风格 Lint、静态类型检查（`tsc` / `mypy`）、单元测试与依赖安全审计，**只要有一项飘红，GitHub 直接把 `Merge` 按钮锁死成灰色**，连技术总监都不能绕过！
+光有 CI 流水线但允许红灯强行合并代码，就像在小区装了门禁却把栏杆拆了——形同虚设！工程团队第一道硬护栏就是**分支保护规则（Branch Protection / Rulesets）+ 必过状态检查（Required Status Checks）**：开发者提 Pull Request 后，自动触发代码风格 Lint、静态类型检查（`tsc` / `mypy`）、单元测试与依赖安全审计，**只要有一项飘红，GitHub 直接把 `Merge` 按钮锁死成灰色**，连技术总监都不能绕过。
 
 ```yaml
 jobs:
@@ -85,11 +91,11 @@ jobs:
       - run: npm test -- --ci
 ```
 
-> **生产避坑**：CI 里装 Node 依赖一律用 **`npm ci`**（Python 用 `uv sync --frozen` / `pip install --require-hashes`，Go 用 `go test -mod=readonly`），绝不直接跑会暗自升级小版本的 `npm install`，保证每次构建 100% 可复现！
+> **生产避坑**：CI 里装 Node 依赖一律用 **`npm ci`**（Python 用 `uv sync --frozen` / `pip install --require-hashes`，Go 用 `go test -mod=readonly`），绝不直接跑会暗自升级小版本的 `npm install`，保证每次构建 100% 可复现。
 
-### 第 5 课 `【核心必学】` 依赖缓存（Cache）与并发取消（`concurrency` 防旧构建覆盖新发布！）
+### 第 5 课 `【核心必学】` 依赖缓存（Cache）与并发取消（`concurrency` 防旧构建覆盖新发布）
 
-每次提 PR 都要重新从公网下载 800MB 的 `node_modules` 或 Maven 仓库，流水线跑 10 分钟让人抓狂；更吓人的是你连续 `git push` 两次，**旧的慢构建后跑完，反手把新代码部署给覆盖回滚了**！两招立解：第一，用 **`actions/cache`**（或 `setup-node`/`setup-python` 内置 `cache:`）按 `package-lock.json` 的哈希缓存依赖目录，构建耗时直接从 8 分钟砍到 1 分钟；第二，加上 **`concurrency`** 并发锁，同一个 PR 推新提交自动取消旧流水线，而 `main` 分支发布则设 `cancel-in-progress: false` 严格排队防中断部署！
+每次提 PR 都要重新从公网下载 800MB 的 `node_modules` 或 Maven 仓库，流水线跑 10 分钟让人抓狂；更吓人的是你连续 `git push` 两次，**旧的慢构建后跑完，反手把新代码部署给覆盖回滚了**！两招立解：第一，用 **`actions/cache`**（或 `setup-node`/`setup-python` 内置 `cache:`）按 `package-lock.json` 的哈希缓存依赖目录，构建耗时直接从 8 分钟砍到 1 分钟；第二，加上 **`concurrency`** 并发锁，同一个 PR 推新提交自动取消旧流水线，而 `main` 分支发布则设 `cancel-in-progress: false` 严格排队防中断部署。
 
 ```yaml
 concurrency:
@@ -116,7 +122,7 @@ CI 流水线手里攥着发布密钥和代码仓库写权限，是黑客眼里�
 
 > **生产避坑**：别忘了给 `dependabot.yml` 加上 `package-ecosystem: "github-actions"`，Dependabot 会自动帮你把钉死 SHA 的第三方 Action 升级提 PR，安全与省心两不误。
 
-### 第 7 课 `【核心必学】` OIDC 无密钥登录云厂商（AWS/阿里云/GCP），彻底淘汰长期硬编码 AK/SK！
+### 第 7 课 `【核心必学】` OIDC 无密钥登录云厂商（AWS/阿里云/GCP），彻底淘汰长期硬编码 AK/SK。
 
 传统部署把云厂商的永久 `ACCESS_KEY_ID` 和 `SECRET_ACCESS_KEY` 塞进 GitHub Secrets，就像把家门万能钥匙刻成铁片到处放——一旦泄露或员工离职忘了轮换，黑客能拿这把永久钥匙在你的云账号里偷挖比特币刷爆百万账单！现代云原生标配是 **OIDC（OpenID Connect）联合身份认证**：运行流水线时，GitHub 实时签发一张**只活 15 分钟、且精确限定“仅允许 `myorg/myrepo` 的 `main` 分支”**的加密 JWT 临时通行证，云厂商核验签名后发一个短期 STS Token，任务一结束立刻作废，**仓库里连一把永久云密钥都不存！**
 
@@ -135,9 +141,9 @@ steps:
 
 > **生产避坑**：在云厂商 IAM 配置 OIDC 信任策略（Trust Policy）时，**必须把 `sub` 条件精确写死到仓库名甚至具体分支/环境**（如 `repo:myorg/api:environment:production`）！如果错写成通配符 `repo:myorg/*:*`，仓库里任何测试分支都能拿到生产云权限。
 
-### 第 8 课 `【核心必学】` 多阶段 Docker 构建与镜像不可变 Tag（用 Git SHA，别只用 `:latest`！）
+### 第 8 课 `【核心必学】` 多阶段 Docker 构建与镜像不可变 Tag（用 Git SHA，别只用 `:latest`）
 
-把源码、编译器、Maven/Go SDK 全打进线上 Docker 镜像，动辄 1.2GB 不仅推送龟速，镜像里还自带 `curl`/`gcc` 给黑客留满作案工具。用 **Multi-stage Build（多阶段构建）**，第一阶段装全套编译工具编出二进制或静态产物，第二阶段只把最终产物拷进 20MB 的精简 `distroless` 或 `alpine` 运行底座，体积立瘦 95%！推送镜像标签时，**死守不可变原则**：永远用 **`git sha`（如 `sha-a1b2c3d`）或完整镜像 `digest`** 作为部署凭据，绝不拿随时会被覆盖的 `:latest` 上生产！
+把源码、编译器、Maven/Go SDK 全打进线上 Docker 镜像，动辄 1.2GB 不仅推送龟速，镜像里还自带 `curl`/`gcc` 给黑客留满作案工具。用 **Multi-stage Build（多阶段构建）**，第一阶段装全套编译工具编出二进制或静态产物，第二阶段只把最终产物拷进 20MB 的精简 `distroless` 或 `alpine` 运行底座，体积立瘦 95%！推送镜像标签时，**死守不可变原则**：永远用 **`git sha`（如 `sha-a1b2c3d`）或完整镜像 `digest`** 作为部署凭据，绝不拿随时会被覆盖的 `:latest` 上生产。
 
 ```dockerfile
 # Stage 1: 完整编译环境
@@ -159,9 +165,9 @@ CMD ["node", "dist/main.js"]
 
 > **生产避坑**：生产容器务必加上 **`USER nonroot`**（如 `USER node`），切忌默认以 `root` 身份跑业务进程；一旦应用出现远程代码执行漏洞，非 root 容器能极大限制攻击者容器逃逸半径。
 
-### 第 9 课 `【核心必学】` 环境审批保护（Staging 自动上，Prod 需人工点 Approve！）
+### 第 9 课 `【核心必学】` 环境审批保护（Staging 自动上，Prod 需人工点 Approve）
 
-代码合入 `main` 分支后，理想节奏是：**自动丝滑部署到 Staging（预发环境）** 供测试和产品点验，但**进军 Production（生产环境）前必须踩一脚刹车**——停在流水线门口发通知给值班负责人，确认非大促高峰、监控绿灯后，点击 **Review deployments → Approve** 才真正释放生产发布密钥。在 GitHub 仓库 `Settings → Environments` 里建好 `staging` 和 `production` 两个环境，把生产密钥只绑在 `production` 环境里并勾选 `Required reviewers`，审批通过前流水线压根摸不到生产凭证！
+代码合入 `main` 分支后，理想节奏是：**自动丝滑部署到 Staging（预发环境）** 供测试和产品点验，但**进军 Production（生产环境）前必须踩一脚刹车**——停在流水线门口发通知给值班负责人，确认非大促高峰、监控绿灯后，点击 **Review deployments → Approve** 才真正释放生产发布密钥。在 GitHub 仓库 `Settings → Environments` 里建好 `staging` 和 `production` 两个环境，把生产密钥只绑在 `production` 环境里并勾选 `Required reviewers`，审批通过前流水线压根摸不到生产凭证。
 
 ```yaml
 jobs:
@@ -206,7 +212,7 @@ deploy_prod:
     - ./scripts/rollout.sh "$CI_COMMIT_SHORT_SHA"
 ```
 
-> **生产避坑**：自建 GitLab Runner 尽量选 **`docker` 或 `kubernetes` Executor**（每次任务起干净新容器、用完销毁），少用 `shell` Executor——否则多个项目的临时文件、全局环境变量会在宿主机里互相污染打架！
+> **生产避坑**：自建 GitLab Runner 尽量选 **`docker` 或 `kubernetes` Executor**（每次任务起干净新容器、用完销毁），少用 `shell` Executor——否则多个项目的临时文件、全局环境变量会在宿主机里互相污染打架。
 
 ## 阶段二：Ansible 批量服务器幂等自动化（第 11–18 课）
 
@@ -220,9 +226,9 @@ ansible web -i inventory.ini -m ping
 ansible web -i inventory.ini -m shell -a "df -h / | tail -n 1"
 ```
 
-> **生产避坑**：跑批量命令前务必先配置 SSH 公钥免密登录（`ssh-copy-id`），别在命令里传 `-k` 密码交互；大规模节点（50+ 台）记得在 `ansible.cfg` 开启 **`pipelining = True`** 并调大 `forks = 20`，执行速度立翻 3 倍！
+> **生产避坑**：跑批量命令前务必先配置 SSH 公钥免密登录（`ssh-copy-id`），别在命令里传 `-k` 密码交互；大规模节点（50+ 台）记得在 `ansible.cfg` 开启 **`pipelining = True`** 并调大 `forks = 20`，执行速度立翻 3 倍。
 
-### 第 12 课 `【核心必学】` 核心灵魂：幂等性（Idempotency）——连跑 10 次结果一模一样！
+### 第 12 课 `【核心必学】` 核心灵魂：幂等性（Idempotency）——连跑 10 次结果一模一样。
 
 新手写 Bash 脚本自动化改服务器最常翻车的一幕：`echo "worker_processes auto;" >> /etc/nginx/nginx.conf`——跑第 1 次完美，手滑跑第 2 次文件里被追加了两行重复配置，Nginx 直接报错起不来！**幂等性（Idempotency）**好比家里的**空调恒温设定 26°C**：屋里现在 32°C，按一下开制冷降到 26°C；屋里本来就是 26°C，再连按 10 次它纹丝不动！Ansible 内置模块都是**声明式描述“期望的最终状态”**：你连跑 10 遍 Playbook，第 1 遍显示黄色 `changed=3`，后面 9 遍全绿 `ok=3, changed=0`，这才是随时敢在生产反复执行的安心底气。
 
@@ -265,11 +271,11 @@ nginx_worker_connections=4096
       ansible.builtin.service: { name: nginx, state: started, enabled: true }
 ```
 
-> **生产避坑**：**千万不要把 `staging` 和 `prod` 的服务器混写在同一个默认 `hosts.ini` 里！** 分目录存放（`inventories/staging` vs `inventories/prod`）并在 `ansible.cfg` 中不设默认 inventory，强迫每次执行显式传 `-i inventories/prod/hosts.ini`，彻底防手滑把测试剧本打到生产机！
+> **生产避坑**：**不要把 `staging` 和 `prod` 的服务器混写在同一个默认 `hosts.ini` 里！** 分目录存放（`inventories/staging` vs `inventories/prod`）并在 `ansible.cfg` 中不设默认 inventory，强迫每次执行显式传 `-i inventories/prod/hosts.ini`，彻底防手滑把测试剧本打到生产机。
 
-### 第 14 课 `【核心必学】` Roles 目录分层、Jinja2 模板与 Handlers（仅配置变化时 reload Nginx！）
+### 第 14 课 `【核心必学】` Roles 目录分层、Jinja2 模板与 Handlers（仅配置变化时 reload Nginx）
 
-当剧本涨到几百行，全塞进一个 `site.yml` 根本没法复用维护。Ansible 提供了像搭乐高一样的 **`Roles` 标准目录分层**（`tasks/` 放动作、`templates/` 放动态 Jinja2 模板、`handlers/` 放触发器、`defaults/` 放默认变量）。其中最惊艳的设计是 **`Handlers` + `notify`**：修改 `nginx.conf.j2` 模板时绑定 `notify: Reload Nginx`，**只有当配置文件真正发生字节变更（`changed`）时，才在任务末尾平滑重载一次 Nginx**；如果配置没变，连 reload 都不触发，对线上流量零扰动！
+当剧本涨到几百行，全塞进一个 `site.yml` 根本没法复用维护。Ansible 提供了像搭乐高一样的 **`Roles` 标准目录分层**（`tasks/` 放动作、`templates/` 放动态 Jinja2 模板、`handlers/` 放触发器、`defaults/` 放默认变量）。其中最惊艳的设计是 **`Handlers` + `notify`**：修改 `nginx.conf.j2` 模板时绑定 `notify: Reload Nginx`，**只有当配置文件真正发生字节变更（`changed`）时，才在任务末尾平滑重载一次 Nginx**；如果配置没变，连 reload 都不触发，对线上流量零扰动。
 
 ```yaml
 # roles/nginx/tasks/main.yml
@@ -288,11 +294,11 @@ nginx_worker_connections=4096
     state: reloaded   # 平滑重载不中断现有长连接，切忌动不动 restart
 ```
 
-> **生产避坑**：如果模板配置改错了导致后续任务报错退出，已触发的 Handler 默认不会跑；且给核心服务（Nginx / SSHD / Sudoers）下发模板时，**永远加上 `validate:` 参数**，让目标机先验语法通过再覆盖旧文件！
+> **生产避坑**：如果模板配置改错了导致后续任务报错退出，已触发的 Handler 默认不会跑；且给核心服务（Nginx / SSHD / Sudoers）下发模板时，**永远加上 `validate:` 参数**，让目标机先验语法通过再覆盖旧文件。
 
-### 第 15 课 `【核心必学】` `Ansible Vault` 加密敏感变量（密文才能安心进 Git！）
+### 第 15 课 `【核心必学】` `Ansible Vault` 加密敏感变量（密文才能安心进 Git）
 
-用 Ansible 管数据库密码、TLS 私钥和第三方 API Token 时，把明文写进 `group_vars/prod/vars.yml` 直接推 Git 仓库，无异于把银行卡密码贴在公司大厅公告栏！**`Ansible Vault`** 内置 AES-256 强加密，既可以把整份敏感变量文件锁成一堆安全密文（`$ANSIBLE_VAULT;1.1;AES256`）安心提交到 Git 做版本审计，也能只加密单条字段（`encrypt_string`），保留键名清晰可读、方便 Git Diff 评审！
+用 Ansible 管数据库密码、TLS 私钥和第三方 API Token 时，把明文写进 `group_vars/prod/vars.yml` 直接推 Git 仓库，无异于把银行卡密码贴在公司大厅公告栏！**`Ansible Vault`** 内置 AES-256 强加密，既可以把整份敏感变量文件锁成一堆安全密文（`$ANSIBLE_VAULT;1.1;AES256`）安心提交到 Git 做版本审计，也能只加密单条字段（`encrypt_string`），保留键名清晰可读、方便 Git Diff 评审。
 
 ```bash
 # 方式一：加密单个密码字符串，直接贴进普通 YAML 变量文件里（最推荐，Git Diff 清晰！）
@@ -305,9 +311,9 @@ ansible-vault create inventories/prod/group_vars/all/vault.yml
 ansible-playbook -i inventories/prod/hosts.ini site.yml --vault-password-file ~/.vault_pass
 ```
 
-> **生产避坑**：在 `.gitignore` 里第一行就拉黑 `*vault_pass*` 与 `*.pem`；同时在 Playbook 中打印或使用敏感变量的任务上必须加上 **`no_log: true`**，防止密码以明文泄露到 CI 或审计终端日志里！
+> **生产避坑**：在 `.gitignore` 里第一行就拉黑 `*vault_pass*` 与 `*.pem`；同时在 Playbook 中打印或使用敏感变量的任务上必须加上 **`no_log: true`**，防止密码以明文泄露到 CI 或审计终端日志里。
 
-### 第 16 课 `【核心必学】` 先演习再真改：`--check --diff` 干跑预览！
+### 第 16 课 `【核心必学】` 先演习再真改：`--check --diff` 干跑预览。
 
 直接对 30 台线上服务器盲敲 `ansible-playbook site.yml` 就像蒙着眼睛动手术——万一某个变量名拼错把 `/etc/nginx/nginx.conf` 渲染空了怎么办？老运维动生产前必念的一句保命咒语就是 **`--check --diff`**（干跑模拟 + 逐行差异预览）：Ansible 会连上所有机器真实计算变量与模板，**用红绿 Diff 精确展示“如果真跑，哪台机的哪几行会被改成什么样”，但绝不落盘修改一个字节！** 肉眼核对全符合预期，再去掉 `--check` 正式落子。
 
@@ -323,7 +329,7 @@ ansible-playbook -i inventories/prod/hosts.ini site.yml --limit web-01
 
 ### 第 17 课 `【核心必学】` 分批滚动更新（`serial: 2`）与失败自动回滚
 
-Ansible 默认是把所有目标服务器**同时并发开改**的！如果你要升级 10 台后端 Web 节点上的服务，10 台同时停机重启，用户立刻迎来 10 秒全站 502 崩溃！只要在 Playbook 顶部加上 **`serial: 2`**（或按比例先灰 1 台再每批 25%：`serial: [1, "25%"]`）配合 **`max_fail_percentage: 0`**，Ansible 就会像走梯队一样：先摘下 1 台流量 → 升级 → 调本地健康检查确认 200 OK → 挂回流量，再动下一批；**只要金丝雀第 1 台健康检查失败，整套流水线立刻刹车止损**，保护剩下 9 台安然无恙！
+Ansible 默认是把所有目标服务器**同时并发开改**的！如果你要升级 10 台后端 Web 节点上的服务，10 台同时停机重启，用户立刻迎来 10 秒全站 502 崩溃！只要在 Playbook 顶部加上 **`serial: 2`**（或按比例先灰 1 台再每批 25%：`serial: [1, "25%"]`）配合 **`max_fail_percentage: 0`**，Ansible 就会像走梯队一样：先摘下 1 台流量 → 升级 → 调本地健康检查确认 200 OK → 挂回流量，再动下一批；**只要金丝雀第 1 台健康检查失败，整套流水线立刻刹车止损**，保护剩下 9 台安然无恙。
 
 ```yaml
 - name: 零停机分批滚动更新 API 服务
@@ -348,7 +354,7 @@ Ansible 默认是把所有目标服务器**同时并发开改**的！如果你�
       delay: 3
 ```
 
-> **生产避坑**：滚动发布时记得在 `block: ... rescue: ...` 里写好 `rescue` 自动回滚段（把软链切回 `prev_sha` 并重启），实现异常秒级自愈，不留残血节点在线上！
+> **生产避坑**：滚动发布时记得在 `block: ... rescue: ...` 里写好 `rescue` 自动回滚段（把软链切回 `prev_sha` 并重启），实现异常秒级自愈，不留残血节点在线上。
 
 ### 第 18 课 `【核心必学】` Terraform（建云资源）+ Ansible（配机内软件）+ Docker/K8s（跑业务）分工图
 
@@ -371,9 +377,9 @@ Ansible 默认是把所有目标服务器**同时并发开改**的！如果你�
 
 ## 阶段三：发布回滚与工程规范（第 19–24 课）
 
-### 第 19 课 `【核心必学】` 发布回滚 3 分钟演练（代码可逆 ≠ 数据库迁移可逆！先做 Expand-Contract！）
+### 第 19 课 `【核心必学】` 发布回滚 3 分钟演练（代码可逆 ≠ 数据库迁移可逆！先做 Expand-Contract）
 
-上线新版本 2 分钟后报错率飙升，所有人第一反应是“赶紧回滚上一版镜像！”代码切回旧镜像只要 30 秒，但**如果你刚才上线顺手跑了 `ALTER TABLE users DROP COLUMN phone;` 或改了列名，旧代码一回滚立刻全站炸穿**！数据库变更必须遵守大厂铁律——**Expand-Contract（扩张-迁移-收缩）三步法**：① **先扩张**：新版本只加新列、兼容读写新旧两列（此时回滚旧代码毫无压力）；② **数据双写与回填**：后台把历史数据刷齐到新列；③ **下个版本再收缩**：确认稳定几天绝不再回滚后，才在独立迁移里删掉老列！
+上线新版本 2 分钟后报错率飙升，所有人第一反应是“赶紧回滚上一版镜像！”代码切回旧镜像只要 30 秒，但**如果你刚才上线顺手跑了 `ALTER TABLE users DROP COLUMN phone;` 或改了列名，旧代码一回滚立刻全站炸穿**！数据库变更必须遵守大厂铁律——**Expand-Contract（扩张-迁移-收缩）三步法**：① **先扩张**：新版本只加新列、兼容读写新旧两列（此时回滚旧代码毫无压力）；② **数据双写与回填**：后台把历史数据刷齐到新列；③ **下个版本再收缩**：确认稳定几天绝不再回滚后，才在独立迁移里删掉老列。
 
 ```sql
 -- ❌ 危险一次性改名（上线即断绝回滚退路）
@@ -388,7 +394,7 @@ ALTER TABLE orders ADD COLUMN price_cents BIGINT NULL;
 
 ### 第 20 课 `【核心必学】` 语义化版本、Changelog 自动生成与制品留痕
 
-发版记录全靠微信群里吼一句“昨晚我好像上了个修复补丁”，两周后查线上 Bug 谁也说不清当时跑的到底是哪行代码。规范化发布离不开三件套：**① 语义化版本（SemVer `MAJOR.MINOR.PATCH`）**——破坏性升级加主版本、兼容新功能加次版本、修 Bug 加修订号；**② 约定式提交（Conventional Commits：`feat:` / `fix:` / `chore:`）**，配合 `release-please` 或 `semantic-release` 自动算版本号并生成清晰 Changelog；**③ 制品注入元信息**，在构建时把 Git SHA 与构建时间打进接口 `/version` 响应，线上跑的什么代码一查便知！
+发版记录全靠微信群里吼一句“昨晚我好像上了个修复补丁”，两周后查线上 Bug 谁也说不清当时跑的到底是哪行代码。规范化发布离不开三件套：**① 语义化版本（SemVer `MAJOR.MINOR.PATCH`）**——破坏性升级加主版本、兼容新功能加次版本、修 Bug 加修订号；**② 约定式提交（Conventional Commits：`feat:` / `fix:` / `chore:`）**，配合 `release-please` 或 `semantic-release` 自动算版本号并生成清晰 Changelog；**③ 制品注入元信息**，在构建时把 Git SHA 与构建时间打进接口 `/version` 响应，线上跑的什么代码一查便知。
 
 ```yaml
 # GitHub Actions 自动按 Conventional Commits 维护 Release PR 与 Changelog
@@ -504,7 +510,7 @@ jobs:
           ansible-playbook -i inventories/prod/hosts.ini deploy.yml -e "app_sha=${{ github.sha }}"
 ```
 
-> **生产避坑**：在生产执行部署任务前，记得为整个 `deploy-prod` Job 加上 **`timeout-minutes: 15`** 硬超时保护，防止某台远端服务器网络假死把 Runner 一直挂满 6 小时白烧账单！
+> **生产避坑**：在生产执行部署任务前，记得为整个 `deploy-prod` Job 加上 **`timeout-minutes: 15`** 硬超时保护，防止某台远端服务器网络假死把 Runner 一直挂满 6 小时白烧账单。
 
 ## 附录 A：核心区分
 - **Terraform**：声明式创建云基础设施（VPC / RDS / 负载均衡）；
@@ -517,8 +523,8 @@ jobs:
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点
-1. CI 安全底线：第三方 GitHub Action 生产仓库建议**钉死 40 位 commit SHA** 而非 `@v4`；云部署优先用 **OIDC 短期令牌**，绝不塞长期永久 AK/SK！
-2. 镜像发布别用 `:latest`（无法精准回滚！），用 **不可变 Git SHA 标签**；记得加 `concurrency: cancel-in-progress: true` 防连推 3 次旧构建反覆盖新版本！
+1. CI 安全底线：第三方 GitHub Action 生产仓库建议**钉死 40 位 commit SHA** 而非 `@v4`；云部署优先用 **OIDC 短期令牌**，绝不塞长期永久 AK/SK。
+2. 镜像发布别用 `:latest`（无法精准回滚），用 **不可变 Git SHA 标签**；记得加 `concurrency: cancel-in-progress: true` 防连推 3 次旧构建反覆盖新版本。
 3. 跑 Ansible 改生产机前永远先 **`--check --diff`** 干跑预览变动，再用 `serial: 2` 分批滚动发布。
 
 ### 二、新人最常「交学费」常见问题与排查顺序
@@ -526,7 +532,7 @@ jobs:
 
 ### 三、随身工具箱与老手组合口诀
 - actionlint（本地毫秒级抓出 GitHub Actions YAML 语法与安全隐患）
-- act（在本地 Docker 里直接跑一遍 GitHub Actions 不用盲推 PR！）
+- act（在本地 Docker 里直接跑一遍 GitHub Actions 不用盲推 PR）
 - Ansible Vault + Trivy（变量加密入 Git + 镜像/依赖漏洞门禁）
 
 > **组合用法口诀**：CI 坚持「lint → test → build → 安全扫描 → 制品晋级」→ 流水线权限遵循 `permissions: contents: read` 最小授权 → Ansible 改前必跑 `--check --diff`。

@@ -2,291 +2,500 @@
 
 > **合法与防御边界声明**：本课程严格服务于**自有桌面软件编译调试、线上崩溃转储排障、蓝队隔离沙箱恶意样本取证（威胁情报与 YARA 检测）以及软件正向安全加固**。严禁将任何二进制分析技术用于商业软件破解、注册机制作、绕过 DRM/授权限制或未经授权的漏洞挖掘与攻击。
 
-
-> **主流开发工具 / IDE**：Ghidra / IDA / x64dbg + VS Code（编写 Python 辅助脚本）（仅限授权样本）。
+> **主流开发与分析工具**：Ghidra / IDA Free / GDB / LLDB / WinDbg / radare2（Rizin）+ VS Code（编写 Python/C 辅助脚本，仅限自有或授权样本）。下载官方工具后先用 `sha256sum` / `Get-FileHash` 核验官方 Releases `SHA256`（参数与版本特性以官方最新文档为准）。
 
 ## 阶段一：桌面端三大可执行文件深度解剖（第 1–6 课）
 
+### 三大平台可执行容器总览对比表
+
+| 维度 | Windows PE | Linux ELF | macOS Mach-O |
+| :--- | :--- | :--- | :--- |
+| 文件魔数（Hex） | `4D 5A` (`MZ`) + `50 45 00 00` (`PE\0\0`) | `7F 45 4C 46` (`\x7fELF`) | `CF FA ED FE` (64B LE) / `CA FE BA BE` (Fat) |
+| 关键头部结构 | DOS / COFF / Optional Header | ELF Header + Program/Section Headers | Mach Header + Load Commands |
+| 代码与只读数据节 | `.text` / `.rdata` | `.text` / `.rodata` | `__TEXT,__text` / `__TEXT,__cstring` |
+| 全局读写数据节 | `.data` | `.data` / `.bss` | `__DATA,__data` / `__DATA,__bss` |
+| 动态链接表 | IAT / INT / EAT | `.plt` / `.got` / `.got.plt` / `.dynsym` | `__la_symbol_ptr` / bind opcodes |
+| 签名与元数据 | Authenticode (`DataDirectory[4]`) | 发行版 GPG / ELF `.note.gnu.build-id` | `LC_CODE_SIGNATURE` + Notarization |
+| 系统自带只读工具 | `dumpbin`、`sigcheck` | `readelf`、`objdump`、`nm` | `otool`、`lipo`、`codesign`、`nm` |
+
 ### 第 1 课 Windows PE 文件全景：DOS 头、NT 头与节区布局 `【核心必学】`
-- **大白话类比**：Windows 上的 `.exe` 和 `.dll`（统称 **PE, Portable Executable**）就像一栋标准化的写字楼：
-  - **DOS 头（开头 `4D 5A` 即 `MZ`）**：历史遗留的门牌和一句老台词 `"This program cannot be run in DOS mode"`，最关键字段 `e_lfanew` 告诉你真正的现代化大堂（NT Header）在第几字节。
-  - **NT 头（`PE\0\0`）**：写字楼的总登记表，标明了这是 32 位还是 64 位（`PE32+`）、有几个楼层（节区数量）、编译时间戳以及**程序第一条指令入口（AddressOfEntryPoint）**。
-  - **节表与节区（Sections）**：按功能分层的楼层——`.text`（可执行机器码）、`.rdata`（只读常量与导入表）、`.data`（已初始化全局变量）、`.rsrc`（图标、菜单与版本信息）。
-- **合法检查你自己的 Windows 程序**：
+
+PE（Portable Executable）是 Windows `.exe`/`.dll`/`.sys` 的标准容器：
+- **DOS 头（偏移 `0x00`，64B）**：魔数 `MZ`；偏移 `0x3C` 的字段 `e_lfanew` 指向真正的 NT 头起始位置。
+- **NT 头（`PE\0\0`）**：包含 COFF 头（目标架构 `Machine`、节区数、时间戳）与 Optional Header（`PE32` 为 `0x10B`、`PE32+` 为 `0x20B`、入口点 `AddressOfEntryPoint`、加载基址 `ImageBase`、子系统与 16 项 `DataDirectory`）。
+- **节表与节区（Sections）**：每个 `IMAGE_SECTION_HEADER` 占 40 字节，描述 `.text`（代码）、`.rdata`（只读常量与导入表）、`.data`（已初始化全局量）、`.rsrc`（图标/菜单/版本）。
+
+#### RVA 与文件偏移（Raw Offset）实算
+
+```text
+FileOffset = PointerToRawData + (RVA - VirtualAddress)
+
+示例：某 64 位 PE 的 .text 节：VirtualAddress = 0x1000, PointerToRawData = 0x0400, VirtualSize = 0x3500
+某崩溃地址 = ImageBase (0x140000000) + RVA (0x1240)
+则对应磁盘字节位置：FileOffset = 0x0400 + (0x1240 - 0x1000) = 0x0640
+```
+
+只读核查命令（Visual Studio Developer Command Prompt）：
+
 ```powershell
-# 在 Visual Studio Developer Command Prompt 检查你自有编译的 demo.exe
 dumpbin /headers demo.exe
 dumpbin /summary demo.exe
 ```
-- **常见避坑**：看 PE 文件时分清两个偏移概念——**文件偏移（Raw Offset）** 是文件躺在硬盘里的字节位置；**相对虚拟地址（RVA）** 是系统把它加载到内存展开后的偏移位置。因为硬盘对齐（常为 `0x200`）和内存页对齐（常为 `0x1000`）不同，两者数值往往不一样！
+
+**常见避坑**：硬盘文件对齐（`FileAlignment`，常为 `0x200`）与内存页对齐（`SectionAlignment`，常为 `0x1000`）不同，不能把 RVA 直接当作磁盘偏移在 Hex 编辑器里跳转。
 
 ### 第 2 课 PE 导入表（IAT）与导出表（EAT）：一眼看穿程序的能力清单 `【核心必学】`
-- **大白话类比**：一个 Windows 软件想写文件、联网、建线程，自己没权限直接碰硬件，必须找系统 DLL（如 `kernel32.dll`、`ws2_32.dll`、`wininet.dll`、`advapi32.dll`）借函数。**导入地址表（IAT）** 就是它的“采购清单”，而 **导出表（EAT）** 则是 DLL 对外开放的“服务菜单”。
-- **蓝队取证的快速行为画像**：
+
+程序访问文件、网络、注册表或加密均需调用系统 DLL 函数。**IAT（导入地址表）**记录外部依赖，**EAT（导出表）**列出 DLL 对外暴露的函数。此外，将导入的“DLL+函数名”序列化后计算的 MD5 称为 **`imphash`**，蓝队常用其快速聚类同一编译家族的样本。
+
 ```powershell
-# 查看你自有编译程序依赖的系统 API 列表
 dumpbin /imports demo.exe
+dumpbin /exports mylib.dll
 ```
-  - 看到 `CreateFileW` / `WriteFile` → 文件读写；
-  - 看到 `InternetOpenUrlW` / `WinHttpSendRequest` / `WSAStartup` → 网络通信；
-  - 看到 `RegSetValueExW` → 修改 Windows 注册表；
-  - 看到 `CryptEncrypt` / `BCryptEncrypt` → 加密操作。
-- **常见避坑**：如果蓝队拿到一个陌生样本，发现导入表极其空荡荡（只有 `LoadLibraryA` 和 `GetProcAddress` 寥寥几个函数），往往说明它在运行期才动态解析 API，或外层套了加壳器，属于典型的**需要提高警惕的静态异常信号**！
+
+#### 典型 Windows API 能力与蓝队误报判读
+
+| API 组合示例 | 表面能力 | 正常软件语境 | 异常可疑语境 |
+| :--- | :--- | :--- | :--- |
+| `CreateFileW` / `WriteFile` | 文件读写 | 几乎所有桌面软件 | 配合 `FindFirstFileW` 批量改写扩展名 |
+| `WinHttpSendRequest` / `WSAStartup` | HTTP / Socket 联网 | 客户端、更新器 | 声称纯离线计算器却携带完整网络栈 |
+| `VirtualAllocEx` + `WriteProcessMemory` + `CreateRemoteThread` | 跨进程内存操作 | 调试器、性能分析器 | 无签名未知程序同时导入此三件套 |
+| `LoadLibraryA` + `GetProcAddress`（且其余导入极少） | 运行期动态解析 | 插件宿主 | 配合高熵节区（> 7.2）隐藏真实 API 能力 |
+| `RegSetValueExW` | 写注册表 | 安装器、设置持久化 | 写入 `Run` 键指向 `Temp`/`AppData` |
+
+> 补充：延迟加载 DLL 记录在 **Delay-Load Import Table（`DataDirectory[13]`）** 中，只检查常规 IAT 时可能遗漏这部分外部调用。
 
 ### 第 3 课 Linux ELF 文件结构：链接视图（Section）vs 运行视图（Segment） `【核心必学】`
-- **大白话类比**：同一个快递仓库，**理货员（链接器/分析器）** 按商品品类分了 20 个精细货架（**Section 节**，如 `.text`、`.rodata`、`.bss`、`.symtab`）；但**卡车司机（操作系统内核加载器）** 装车时懒得管那么细，只按权限打包成两三大块（**Segment 段**，如“可读可执行段 `R-X`”和“可读可写段 `RW-`”）。
-- **核心只读排查命令**：
+
+ELF 为**链接/分析视图（Section 节）**与**运行/加载视图（Segment 段）**双视角设计：链接器按细粒度节区（`.text`、`.rodata`、`.data`、`.bss`、`.symtab`）组织；内核加载器只关心 `Program Headers` 描述的大块权限段。
+
 ```bash
-# 查看 ELF 头、运行时段表（Program Headers）与节区表（Section Headers）
+# 查看 ELF 头、运行时段表（Segments）、节区表（Sections）与 Build-ID
 readelf -h ./my_app
 readelf -l ./my_app
 readelf -S ./my_app
+readelf -n ./my_app
 ```
-- **核心安全意义**：注意看 `PT_LOAD` 段的权限列（`R E` 只读执行 vs `RW` 读写不可执行）——如果某个陌生 ELF 同时出现了 `RWE`（既可写又可执行）的内存段，这违背了现代操作系统的 `W^X` 安全原则，必须重点审计！
-- **常见避坑**：Linux 静态分析同样记住两个概念：`.symtab` 是完整符号表（发布版常被 `strip` 删掉），而 `.dynsym` 是动态链接必须保留的外部函数符号表（删不掉，所以总能看到调用了哪些 `libc` 函数）。
+
+#### 关键 ELF Program Header 类型表
+
+| 段类型 | 含义 | 安全检查要点 |
+| :--- | :--- | :--- |
+| `PT_LOAD` | 须映射进内存的代码/数据段 | 检查 Flags：应严格区分 `R E`（代码）与 `RW`（数据）；出现 `RWE` 违背 `W^X` |
+| `PT_DYNAMIC` | 动态链接元数据入口 | 含 `DT_NEEDED`（依赖 `.so` 列表） |
+| `PT_INTERP` | 动态链接器路径（如 `/lib64/ld-linux-x86-64.so.2`） | 若缺失，多为静态链接二进制 |
+| `PT_GNU_STACK` | 栈内存权限声明 | 须为 `RW`（不可执行 NX）；若为 `RWE` 属高危构建缺陷 |
+| `PT_GNU_RELRO` | 启动后须改为只读的重定位区 | 配合 `BIND_NOW` 实现 Full RELRO 防 GOT 篡改 |
+
+**符号表区别**：`.symtab` 存完整开发符号（Release 版常被 `strip` 删除）；`.dynsym` 为动态链接必需导出/导入符号（运行时依赖，无法被完全剥离）。
 
 ### 第 4 课 ELF 动态链接机制：PLT 与 GOT 延迟绑定原理 `【进阶精通】`
-- **大白话类比**：程序启动时可能引用了 300 个外部库函数，但这次运行也许只用到 5 个。如果启动瞬间全查一遍地址太慢了！于是 Linux 设计了“前台总机 + 通讯录”：
-  - **PLT（过程链接表）**：小跳板代码（前台总机）；
-  - **GOT（全局偏移表）**：真正存放外部函数内存地址的通讯录。
-  - 第一次调用 `printf` 时，通讯录还是空的，PLT 帮忙找动态链接器 `ld.so` 查到真实地址填进 GOT；第二次再调用，直接照着通讯录一步直达！
-- **与安全防护的直接关系**：正因为早期 GOT 需要运行时改写，历史上曾出现劫持 GOT 指针的安全问题，因此现代 Linux 编译器普遍开启 **Full RELRO**（启动时立刻解析完所有符号并把 GOT 锁成只读！）。
-- **常见避坑**：以后你在反汇编自有 Linux 程序时看到 `call printf@plt`，别疑惑为什么有个 `@plt` 后缀——那就是通过 PLT 跳板去调用标准库 `libc` 里的 `printf`！
+
+```text
+首次调用 printf@plt（Lazy Binding 延迟绑定）
+  call printf@plt ──► jmp [GOT[printf]] ──► (未解析，跳回 PLT 桩)
+                                              ──► ld.so 按符号名解析 libc 真实地址
+                                              ──► 回填 GOT[printf] 并跳转执行
+
+第二次及以后调用 printf@plt
+  call printf@plt ──► jmp [GOT[printf]] ──► 一步直达 libc::printf
+
+Full RELRO（编译参数 -Wl,-z,relro,-z,now）
+  进程启动阶段即由 ld.so 一次解析全部符号并把 GOT 映射为只读（杜绝运行期覆写）
+```
+
+静态阅读自有 Linux 程序时，看到 `call printf@plt` 代表通过过程链接表跳板调用外部动态库函数，而非业务代码内部函数。安全构建中建议始终启用 **Full RELRO**。
 
 ### 第 5 课 macOS Mach-O 格式、Fat 通用二进制与代码签名 `【核心必学】`
-- **大白话类比**：苹果电脑同时存在老款 Intel（`x86_64`）与新款 Apple Silicon（`arm64`）两种芯片。为了让用户下载一个安装包在两种电脑上都能丝滑运行，macOS 推出了 **Universal / Fat 胖二进制**——就像一套双语说明书，封皮（Fat Header）写明第几页是 `x86_64` 版、第几页是 `arm64` 版，系统按需加载对应的那一半 **Mach-O**。
-- **macOS 合法检查自有程序三连命令**：
+
+macOS 同时支持 Intel (`x86_64`) 与 Apple Silicon (`arm64`)，Universal / Fat 二进制通过 `Fat Header` 索引多个架构切片。核心元数据通过一系列 **Load Commands** 描述：
+
+| Load Command | 作用 | 分析/审计关注点 |
+| :--- | :--- | :--- |
+| `LC_SEGMENT_64` | 映射 `__PAGEZERO`、`__TEXT`、`__DATA`、`__LINKEDIT` | 核查段权限（`initprot`/`maxprot`） |
+| `LC_LOAD_DYLIB` | 依赖的 `.dylib` 与系统 `.framework` | 排查异常外部动态库路径（如可疑 `@rpath`） |
+| `LC_MAIN` | 程序入口偏移（替代早期 `LC_UNIXTHREAD`） | 定位主入口地址 |
+| `LC_CODE_SIGNATURE` | 指向签名哈希目录与 Entitlements | 验证官方签名完整性与权限声明 |
+| `LC_ENCRYPTION_INFO_64` | App Store 加密标志位 | 判定是否受 FairPlay 保护 |
+
+macOS 只读核查命令（用于自有或授权应用）：
+
 ```bash
-# 1. 查看支持的 CPU 架构
-lipo -info /path/to/MyApp
-# 2. 查看依赖的动态库与系统框架（.dylib / .framework）
-otool -L /path/to/MyApp
-# 3. 核验代码签名、开发者团队 ID 与公证状态
-codesign -dv --verbose=4 /path/to/MyApp
+lipo -info /path/to/MyApp                      # 核查架构切片
+otool -L /path/to/MyApp                        # 核查动态库依赖
+otool -hv /path/to/MyApp                       # 核查 Mach-O 头标志（如 PIE）
+codesign -dv --verbose=4 /path/to/MyApp        # 核查签名主体、Team ID 与运行时加固标志
+codesign -d --entitlements :- /path/to/MyApp   # 查看授权能力清单（Entitlements）
 ```
-- **常见避坑**：macOS 生态对签名极度严格（Gatekeeper + Notarization + Apple Silicon 强制代码签名）。开发桌面软件给 Mac 用户分发时，未签名或签名损坏的应用会被系统直接拦截，发布流水线务必纳入苹果官方签名与公证步骤。
 
 ### 第 6 课 资源节、版本元数据与数字签名核验（Authenticode / Cert） `【核心必学】`
-- **大白话类比**：正规软件出厂就像名牌商品带防伪溯源码。Windows 的 **Authenticode 数字签名**、macOS 的 **Apple Developer ID** 和 Linux 软件包管理器（APT/RPM）的 **GPG 签名**，本质上都在回答两个问题：① 这份文件到底是不是官方发布的？② 下载途中或者硬盘里有没有被人篡改过哪怕 1 个字节？
-- **在 Windows PowerShell 核验文件真实签名**：
+
+PE 的 `.rsrc` 资源节中图标、公司名、版本号等描述信息均可被任意篡改仿造，**仅密码学数字签名校验具备防篡改效力**。
+
 ```powershell
-Get-AuthenticodeSignature "C:\Windows\System32\notepad.exe" | Format-List Status, SignerCertificate
+# PowerShell 核验 Authenticode 数字签名状态与颁发机构
+Get-AuthenticodeSignature "C:\Windows\System32\notepad.exe" |
+  Format-List Status, StatusMessage, @{N='Subject';E={$_.SignerCertificate.Subject}}, @{N='NotAfter';E={$_.SignerCertificate.NotAfter}}
 ```
-- **常见避坑**：不要仅凭文件属性里的“公司名称”和“图标”判断真伪；PE 文件里的 `.rsrc` 版本描述和图标任何人 10 秒就能仿造；**只有密码学数字签名校验返回 `Valid` 且签发证书主体真实可信**，才具有防篡改效力！
+
+签名核验 4 个常见误区：
+- **证书过期但带有效时间戳（Timestamp）**：只要签名时刻处于证书有效期内且反签时间戳有效，系统通常仍认可该历史签名有效。
+- **自签名证书**：虽可完成哈希校验，但根证书不在受信任列表内（`UnknownError`），不具备公开身份背书。
+- **签名被吊销或篡改后未重签**：分别提示吊销状态或 `HashMismatch`，须立刻停止运行并溯源分发渠道。
+- **只看弹窗厂商名不看证书链**：应核对 `SignerCertificate.Subject` 与官方公布的发布者全称是否一致。
 
 ## 阶段二：新手看得懂的 x86-64 与 ARM64 汇编读图法（第 7–12 课）
 
 ### 第 7 课 别被几百条指令吓住：日常读图只需先背这 12 条高频汇编 `【核心必学】`
-- **大白话类比**：英语词典有十几万词，但日常对话核心高频词就那几百个。读自己编译的 x86-64（Intel 语法）汇编，90% 的代码反复就出现这 4 类共 12 条核心指令：
-  1. **搬运数据**：`mov`（复制值）、`lea`（只算地址不取值，常被编译器借来做快速算术！）、`push` / `pop`（压栈/出栈）。
-  2. **加减与逻辑**：`add` / `sub`（加减）、`xor eax, eax`（把寄存器高效清零的经典惯用法！）、`and` / `or` / `shl` / `shr`。
-  3. **比较与判断**：`cmp a, b`（暗中算 `a - b` 更新标志位）、`test eax, eax`（检查寄存器是否为 0）。
-  4. **跳转与函数调用**：`jmp`（无条件跳）、`je`/`jne`/`jg`/`jl`（相等/不等/大于/小于则跳）、`call`（调用函数并把返回地址压栈）、`ret`（函数结束弹回调用点）。
-- **常见避坑**：看到 `xor rax, rax` 别去苦苦思考“为什么要做异或加密”——在 x86-64 里把一个寄存器跟自己异或，只是编译器用来**把寄存器清零（`= 0`）的最短最快写法**！
+
+#### x86-64 寄存器位宽别名关系
+
+```text
+64-bit:  [                    RAX                    ]
+32-bit:                       [         EAX          ]  (写 EAX 会自动将高 32 位清零！)
+16-bit:                                  [    AX     ]
+ 8-bit:                                  [ AH ][ AL  ]
+```
+
+四类核心高频指令（Intel 语法，目标操作数在左，源在右）：
+
+| 类别 | 高频指令 | 作用 | 阅读提示 |
+| :--- | :--- | :--- | :--- |
+| 数据搬运 | `mov` / `lea` / `push` / `pop` | 复制、算有效地址不访存、栈操作 | `lea eax, [rcx+rcx*2]` 常用于替代 `imul *3` |
+| 算术逻辑 | `add` / `sub` / `xor` / `and` / `or` / `shl` / `shr` | 基础计算与位操作 | `xor eax, eax` 为寄存器清零惯用法 |
+| 比较测试 | `cmp a, b` / `test a, b` | 更新标志位（`a-b` / `a&b`），不改操作数 | `test eax, eax` 常紧跟 `je`/`jne` 判布尔值 |
+| 控制流 | `jmp` / `je`/`jne`/`jg`/`jl`/`ja`/`jb` / `call` / `ret` | 跳转、函数调用与返回 | 区分有符号（`g/l`）与无符号（`a/b`）跳转 |
 
 ### 第 8 课 分支与循环在汇编里长什么样？（只看自有 C 编译产物） `【核心必学】`
-- **大白话类比**：高级语言里的 `if / else` 和 `for` 循环，到了 CPU 眼里全都会被拆解成“**先比较（`cmp`），再按条件跳（`jxx`）**”的简单积木。
-- **关键识别套路**：
-  - **`if (x > 10)`**：编译器常常写成“**反条件跳过**”——先 `cmp edi, 10`，紧接着 `jle .skip_branch`（如果 `<= 10` 就跳过 `if` 块，否则顺着往下执行！）。
-  - **`for / while` 循环**：最显眼的视觉特征是**有一条往回（向更低地址）跳的箭头**（在控制流图 CFG 里形成一个闭合圆环）！
-  - **`switch` 多分支**：分支少时像一串 `if/else`；分支多且连续时，编译器会生成一张**跳转表（Jump Table）**直接 `O(1)` 查表跳过去。
-- **常见避坑**：阅读汇编不要逐行死背；先看**控制流图（CFG）的大轮廓**——哪里分叉（`if`）、哪里画圈（循环）、哪里调系统函数（`call`），先抓骨架再看血肉，效率翻五倍。
+
+高级控制结构编译后的典型 CFG（控制流图）模式：
+
+```asm
+; 1. if (x > 10) { foo(); }   —— 反条件跳过
+cmp   edi, 10
+jle   .after_if              ; 若 x <= 10 直接跳过 if 体
+call  foo
+.after_if:
+
+; 2. for (int i = 0; i < n; i++) —— 尾部或顶部回边箭头（形成 CFG 环）
+xor   ebx, ebx               ; i = 0
+.loop:
+cmp   ebx, r12d              ; i < n ?
+jge   .done
+; ... 循环体 ...
+inc   ebx
+jmp   .loop
+.done:
+
+; 3. switch (密集连续值) —— 间接跳转表（Jump Table）
+cmp   edi, 5
+ja    .default               ; 无符号越界直接落入 default（同时挡住负数！）
+lea   rax, [rip + .jtable]
+jmp   qword ptr [rax + rdi*8]
+```
+
+**阅读策略**：先看函数控制流图整体轮廓（分叉 = 条件、回边 = 循环、密集扇出 = `switch`、调用外部 API 节点 = 能力锚点），最后才细读局部指令细节。
 
 ### 第 9 课 函数调用约定（Calling Conventions）与栈帧解剖 `【核心必学】`
-- **大白话类比**：部门 A 派同事找部门 B 办事，双方必须提前约好“资料放哪几号托盘、办完的结果放哪号托盘、谁负责收拾桌子”，这就是**函数调用约定（ABI Calling Convention）**。
-- **三大主流 64 位桌面/移动约定速记表**：
 
-| 平台与架构 | 前几个整数/指针参数寄存器 | 返回值寄存器 | 常见环境 |
-| :--- | :--- | :--- | :--- |
-| **Linux / macOS x86-64**（System V） | `RDI, RSI, RDX, RCX, R8, R9` | `RAX` | Linux 服务器 / Intel Mac |
-| **Windows x86-64**（Microsoft x64） | `RCX, RDX, R8, R9`（+ 32 字节 Shadow Space） | `RAX` | Windows 64 位软件 |
-| **ARM64 / AArch64**（AAPCS64） | `X0, X1, X2, X3, X4, X5, X6, X7` | `X0` | Apple Silicon / Android / Linux ARM |
+| 平台与架构 | 整型/指针参数寄存器 | 浮点参数 | 返回值 | 非易失寄存器（Callee-saved） | 特殊栈约定 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Linux / macOS x86-64**（System V） | `RDI, RSI, RDX, RCX, R8, R9` | `XMM0–XMM7` | `RAX` | `RBX, RBP, RSP, R12–R15` | 栈顶下方有 **128B Red Zone**（叶函数可用） |
+| **Windows x86-64**（Microsoft x64） | `RCX, RDX, R8, R9` | `XMM0–XMM3` | `RAX` | `RBX, RBP, RDI, RSI, RSP, R12–R15, XMM6–15` | 调用者预留 **32B Shadow Space** |
+| **ARM64 / AArch64**（AAPCS64） | `X0–X7` | `V0–V7` | `X0`（及 `X1`） | `X19–X28, X29(FP), X30(LR), SP` | `SP` 必须严格 16 字节对齐 |
 
-- **常见避坑**：看一个函数在干嘛，盯着 `call` 指令**前面那 3–4 行给参数寄存器赋值的指令**，以及 `call` **后面拿 `RAX` / `X0` 做什么判断**，不用钻进被调函数内部就能猜对大半逻辑！
+**快速读参技巧**：在 `call` 之前看参数寄存器装入了什么（字符串地址、长度、句柄），在 `call` 之后看 `RAX` / `X0` 是否立即进入 `test`/`cbz` 分支。
 
 ### 第 10 课 ARM64 汇编快速入门：Apple Silicon 与移动/服务器统一底座 `【核心必学】`
-- **大白话类比**：如果说 x86-64 像一把塞满几十种怪异锯齿的多功能大号瑞士军刀（CISC 复杂指令集，指令长短不一），**ARM64** 就像一套规整极简的乐高积木（RISC 精简指令集，**每条指令长度死死固定为 4 字节**）！
-- **ARM64 汇编的 4 个核心规律**：
-  1. **Load/Store 铁律**：ARM64 不允许直接对内存地址做加减法，必须先 `ldr` 从内存搬进寄存器（`x0`–`x30`，32 位视图叫 `w0`–`w30`），算完再 `str` 写回内存。
-  2. **三操作数更清晰**：`add x0, x1, x2` 就是 `x0 = x1 + x2`，源数据不被覆盖。
-  3. **成对保存栈帧**：函数开头常见 `stp x29, x30, [sp, #-16]!`（把帧指针 `FP` 和返回链接寄存器 `LR` 压栈），结尾 `ldp` 恢复再 `ret`。
-  4. **条件分支直白**：`cbz x0, label`（如果 `x0 == 0` 就跳），比 x86 省了一条 `test`！
-- **常见避坑**：今天不管是 MacBook M 系列电脑、华为/小米/iPhone 手机还是大量云原生服务器，底层全跑 ARM64；学完本课等于同时打通桌面端和移动端的底层通用语言！
+
+ARM64（AArch64）采用 RISC 定长 **4 字节**指令，通用寄存器 `X0–X30`（64 位）及其低 32 位视图 `W0–W30`，零寄存器 `XZR`/`WZR`，栈指针 `SP`，帧指针 `X29(FP)`，返回链接寄存器 `X30(LR)`。
+
+#### x86-64 与 ARM64 高频指令对照表
+
+| 动作 | x86-64（Intel） | ARM64（AArch64） | 说明 |
+| :--- | :--- | :--- | :--- |
+| 寄存器清零 | `xor eax, eax` | `mov w0, wzr` 或 `mov w0, #0` | `wzr` 恒读作 0 |
+| 加载/写回内存 | `mov eax, [rdi+8]` | `ldr w0, [x0, #8]` / `str w0, [x0, #8]` | Load/Store 架构不能直接算内存 |
+| 算术三操作数 | `add eax, edx` | `add w0, w1, w2` | 源操作数保留，无需先覆盖 `mov` |
+| 保存/恢复栈帧 | `push rbp; mov rbp, rsp` | `stp x29, x30, [sp, #-16]!` / `ldp` | `!` 表示前变址更新 `SP` |
+| 地址计算（PIC） | `lea rax, [rip+off]` | `adrp x0, page; add x0, x0, :lo12:sym` | 两条指令拼出 4KB 页内绝对地址 |
+| 判零即跳 | `test eax, eax; jz lbl` | `cbz w0, lbl`（非零 `cbnz`） | 合并测试与跳转 |
+| 调用/返回 | `call func` / `ret` | `bl func`（写 `X30`） / `ret`（跳 `X30`） | 需再调子函数时务必先保存 `X30` |
 
 ### 第 11 课 结构体、数组与 C++ 虚函数表在二进制里怎么排布？ `【进阶精通】`
-- **大白话类比**：源码里写得漂漂亮亮的 `struct User { int id; char role; double balance; };`，编译成机器码后字段名字全消失了，只剩下“基地址 + 偏移量”（例如 `[rdi + 0]`、`[rdi + 4]`、`[rdi + 8]`）。
-- **两个决定阅读速度的底层常识**：
-  1. **内存对齐（Alignment & Padding）**：为了让 CPU 一口读完数据，编译器会在小字段后面偷偷塞几个空字节（填充字节 Padding），所以 `sizeof(struct)` 经常大于字段大小直接相加！
-  2. **C++ 对象与虚函数表（vtable）**：带 `virtual` 方法的 C++ 对象，其内存头 8 个字节通常藏着一个指向**虚函数表（vtable）**的指针；调试 C++ 多态崩溃时，顺着对象头指针就能精准找到这个对象的真实子类类型！
-- **常见避坑**：遇到连续的 `[rbx + 0x10]`、`[rbx + 0x18]`、`[rbx + 0x20]` 访问模式，99% 是你在看一个结构体或对象指针；在分析工具里给它建一个临时结构体定义，整片伪代码瞬间变得像源码一样清澈！
+
+```c
+// 64 位常见对齐规则示例：成员按自身大小自然对齐，结构体总大小为最大成员对齐数的倍数
+struct User {
+    char   role;      // +0x00 (1B)
+    // pad 3B         // +0x01..0x03（为 int id 按 4B 对齐）
+    int    id;        // +0x04 (4B)
+    double balance;   // +0x08 (8B)
+};                    // sizeof(struct User) == 16 bytes
+```
+
+```text
+C++ 多态对象内存布局（64 位）              虚函数表 vtable（只读节）
++-----------------------+ +0x00            +-----------------------+ +0x00
+| void **vtable         | ───────────────► | &Derived::init        |
++-----------------------+ +0x08            +-----------------------+ +0x08
+| int status            |                  | &Derived::process     |
++-----------------------+                  +-----------------------+
+```
+
+遇到反复出现的 `[reg + 0x08]`、`[reg + 0x10]` 访问模式时，在分析器中新建结构体并套用类型，可一次性净化整个模块的反编译伪代码。若看到对象首部解引用后间接 `call [rax + offset]`，即典型虚函数多态分派。
 
 ### 第 12 课 认识符号修饰（Name Mangling）与还原工具 `c++filt` `【核心必学】`
-- **大白话类比**：C++、Rust 和 Swift 允许多个函数同名但参数不同（重载）。为了防止链接器分不清，编译器会给函数名套上一串包含类名、命名空间与参数类型的加密式编码，比如 `_ZN4Calc3addEii`——这就是 **名称修饰（Name Mangling）**。
-- **一键还原成人话**：
+
+| 语言 / 编译器 | 修饰符号示例 | 还原后签名 | 还原工具 |
+| :--- | :--- | :--- | :--- |
+| Itanium C++ ABI (GCC/Clang) | `_ZN4Calc3addEii` | `Calc::add(int, int)` | `c++filt` / `llvm-cxxfilt` |
+| MSVC C++ ABI (Windows) | `?add@Calc@@QEAAHHH@Z` | `public: int Calc::add(int, int)` | `undname`（VS 自带） |
+| Rust v0 / Legacy | `_RNvCs...` / `_ZN...` | `crate::mod::fn` | `rustfilt` / 新版 `c++filt` |
+| Go | `main.computeHash` | 直接可读包名.函数名 | GoReSym / Ghidra 符号恢复 |
+
 ```bash
-# Linux / macOS 自带 c++filt（对 Rust 符号同样友好）
+# Linux / macOS 只读还原修饰名
 c++filt _ZN4Calc3addEii
-# 输出：Calc::add(int, int)
 ```
-- **常见避坑**：看到符号列表里满屏 `_ZN...` 或 `?add@Calc@@...`（MSVC 修饰风格）别以为被加密了！那是编译器正常的符号编码，用 `c++filt`（Linux/macOS）或 `undname`（Windows）瞬间就能还原成完整函数签名。
 
 ## 阶段三：主流分析技术全景与官方崩溃排障实战（第 13–18 课）
 
 ### 第 13 课 主流静态分析平台原理与合法选型（Ghidra / IDA / Binary Ninja / Rizin） `【核心必学】`
-- **大白话类比**：面对几万行机器码，纯靠命令行人肉看就像用放大镜查整座城市的地图。现代静态分析平台把“解析文件头 + 递归反汇编 + 控制流图 CFG + 交叉引用 XREF + 反编译伪代码”整合成了一套电子地图。
-- **四大主流平台客观定位（均须从官网合法获取或使用开源免费版）**：
-  - **Ghidra（免费开源，Apache 2.0）**：NSA 开源的旗舰级静态分析与反编译框架，内置多架构 Sleigh/P-Code 中间表示，**零基础自学、高校教学与蓝队恶意样本取证的绝对首选**。
-  - **IDA（商业标杆，另有官方免费版 IDA Free）**：历史最悠久的交互式反汇编器，快捷键流畅、签名识别（FLIRT）成熟，广泛用于商业安全研究与恶意代码分析实验室。
-  - **Binary Ninja**：界面现代、多层次中间表示（LLIL / MLIL / HLIL）架构清晰，受自动化程序分析研究者欢迎。
-  - **radare2 / Rizin（开源免费）**：极客向命令行框架（另有图形界面 Cutter），适合脚本自动化批处理。
-- **常见避坑**：切勿从不明网盘下载所谓“破解版 IDA”——安全圈里被投毒篡改、偷偷盗取分析人员电脑凭证的假破解版分析工具数不胜数！初学者用 **100% 开源免费的 Ghidra 官网版** 完全够学到深入！
+
+| 平台 | 许可与获取 | 中间表示（IR）与强项 | 适用人群与场景 |
+| :--- | :--- | :--- | :--- |
+| **Ghidra** | 免费开源（Apache 2.0） | Sleigh / P-Code；内置多架构反编译、协作服务器 | 自学、教学、蓝队样本取证首选 |
+| **IDA Pro / Free** | 商业授权 / 免费版（限条款） | Hex-Rays（商业版）；FLIRT 签名成熟、交互流畅 | 商业安全实验室与专业研究 |
+| **Binary Ninja** | 商业/免费版（以官方为准） | LLIL / MLIL / HLIL 多层 IR 清晰 | 自动化程序分析与脚本研发 |
+| **radare2 / Rizin + Cutter** | 免费开源 | 极强命令行管道脚本能力；Cutter 提供 GUI | 批量自动化初筛与 CI 集成 |
+
+始终从各工具官网或官方 GitHub Releases 获取安装包并校验 `SHA256`，拒绝不明网盘打包的所谓“破解版”，防范针对分析人员的供应链投毒。
 
 ### 第 14 课 反编译器内部是怎么工作的？（IR 中间表示、SSA 与交叉引用 XREF） `【进阶精通】`
-- **大白话类比**：为什么 Ghidra 一套反编译引擎能同时支持 x86、ARM、MIPS、RISC-V 几十种 CPU？因为它像联合国同声传译——先把各国语言（各种机器码）统一翻译成一套**内部世界语（中间表示 IR，如 Ghidra 的 P-Code）**，再对世界语做数据流优化（**SSA 静态单赋值**）和类型推导，最后统一输出类 C 伪代码！
-- **分析时最常按的 3 个灵魂功能**：
-  1. **交叉引用（XREF, Cross-Reference）**：选中一个报错字符串或系统 API，一键列出“全程序到底有哪 5 个函数引用了它”——这是定位核心模块最快的一招！
-  2. **重命名与标注类型（Rename / Retype）**：每弄懂一个函数或变量，立刻把它从 `FUN_00101200` 改名为 `parse_config_line`，像拼拼图一样越拼越明朗。
-  3. **函数调用图（Call Graph）**：一眼看清谁调了谁，理顺模块上下游。
-- **常见避坑**：养成“边读边重命名 + 写注释”的好习惯！大脑同时最多记住 5 个 `local_18 / param_3` 这种无意义代号，不及时重命名半小时后就会彻底迷路。
+
+```text
+原始机器码字节
+  │ 1. 解码与递归反汇编（区分代码与数据）
+  ▼
+IR 中间表示（如 Ghidra P-Code / LLVM-like 抽象指令）
+  │ 2. 控制流图（CFG）恢复 & 函数边界判定
+  ▼
+SSA（静态单赋值）优化（常量传播、死代码消除、寄存器重命名）
+  │ 3. 数据类型推导 & 调用约定匹配
+  ▼
+结构化恢复（if/else/for/switch）──► 类 C 伪代码输出
+```
+
+常见反编译伪代码失真警示（遇到异常必切回真实汇编核对）：
+- **有符号/无符号混淆**：将无符号比较显示为 `int < 0`。
+- **栈变量别名合并**：多个复用同一栈槽的局部变量被合成一个奇怪名字 `local_18`。
+- **尾调用优化（Tail Call）**：`jmp func_b` 替代了 `call func_b; ret`，伪代码可能误显示为内联跳转或少了一层返回。
+- **死代码误裁**：未识别的手写汇编/特殊寄存器副作用被 SSA 误判无用。
 
 ### 第 15 课 用 GDB / LLDB 动态调试你自己的 C/C++ 程序 `【核心必学】`
-- **大白话类比**：静态阅读像看电影剧本，**官方调试器（GDB / LLDB）** 像手握遥控器按“暂停 + 逐帧慢放 + 打开上帝视角看每个演员口袋里揣了多少钱”。
-- **自有程序标准调试五连招**（只调试你自己编译的 `-g` 程序）：
+
+#### 三大官方调试器常用命令对照表（仅调试自有编译程序）
+
+| 操作 | GDB（Linux） | LLDB（macOS/Linux） | WinDbg（Windows） |
+| :--- | :--- | :--- | :--- |
+| 在 `main` 下断 | `b main` | `b main` | `bp my_app!main` |
+| 启动运行 | `run` (`r`) | `run` (`r`) | `g` |
+| 单步步过（指令） | `nexti` (`ni`) | `ni` | `p` |
+| 单步步入（指令） | `stepi` (`si`) | `si` | `t` |
+| 内存写入监视点 | `watch *(int*)0x...` | `watch set expr ...` | `ba w4 0x...` |
+| 查看寄存器 | `info registers` | `register read` | `r` |
+| 查看调用栈 | `backtrace` (`bt`) | `bt` | `kp` |
+| 内存 Hex 查看 | `x/16bx $rsp` | `x/16bx $sp` | `db rsp L10` |
+
 ```bash
-gdb ./hello_debug
-# 进入交互界面后依次练习：
-# (gdb) break main              # 在 main 函数入口设断点
-# (gdb) run                     # 启动程序停在断点处
-# (gdb) layout asm              # 打开汇编可视化分屏（按 Ctrl+X A 退出）
-# (gdb) nexti                   # 单步执行 1 条机器指令（stepi 会钻进函数内部）
-# (gdb) info registers rax rdi rsp  # 查看当前寄存器真实值
-# (gdb) backtrace               # 查看完整函数调用栈
+# Linux 自有程序带调试信息编译与 GDB 演练
+gcc -O0 -g hello_debug.c -o hello_debug
+gdb -q ./hello_debug -ex "b main" -ex "run" -ex "disassemble" -ex "info registers rax rdi rsp"
 ```
-- **常见避坑**：在 macOS 上用苹果官方自带的 **`lldb`**，命令几乎一一对应（`b main`、`r`、`ni`、`register read`、`bt`）。把调试自己代码练熟，以后排障任何线上 C/C++/Rust/Go 疑难杂症都会降维打击！
 
 ### 第 16 课 Windows 官方调试与线上崩溃排障：WinDbg 与 `.dmp` 蓝屏/闪退分析 `【核心必学】`
-- **大白话类比**：桌面软件在用户电脑上突然闪退了，开发现场复现不了怎么办？让程序崩溃瞬间自动拍一张“内存事故现场全景照”——这就是 **Minidump（`.dmp` 崩溃转储文件）**。配合当初编译留存的 **`.pdb` 符号文件**，就能精准还原“崩溃那一毫秒执行到第几行代码、哪个指针变成了空指针 `0x0`”！
-- **WinDbg 崩溃转储排障黄金命令**：
+
+用户端发生未捕获异常时生成的 **Minidump（`.dmp`）** 保留了崩溃瞬间线程上下文、异常码与栈内存。能否精确还原源码行号，取决于 **`.pdb` 符号文件与崩溃模块内部记录的 `GUID + Age` 是否完全匹配**。
+
 ```text
-# 1. 配置微软官方公共符号服务器 + 自己项目的私有 PDB 目录
+# WinDbg 崩溃转储标准排查指令序列
 .sympath srv*C:\Symbols*https://msdl.microsoft.com/download/symbols;C:\MyApp\pdbs
-.reload
-# 2. 一键全自动崩溃根因初诊（输出异常码、崩溃模块与完整调用栈）
-!analyze -v
-# 3. 查看带参数的线程调用栈
-kp
+.reload /f
+!analyze -v          # 自动输出异常代码（如 0xC0000005 访问违例）、故障模块与堆栈
+.ecxr                # 切换到引发异常时的准确寄存器与指令上下文
+lmvm my_app          # 检查加载模块版本、时间戳、基址与 PDB 是否匹配
+~*kb                 # 查看全部线程调用栈（排查死锁）
 ```
-- **常见避坑**：公司每次发布 Windows 正式版软件时，**绝对不要随手删掉构建产物里的 `.pdb` 符号文件**（也不要随安装包直接发给用户）！把它按版本号和 Git Commit 妥善归档到私有符号服务器，关键时刻能救整个团队的命！
+
+工程留存规范：每次正式构建 Windows 发布版时，按 `版本号 + Git Commit + SHA256` 将 `.pdb` 归档至**私有受控符号服务器**（严禁随公开发行包分发，亦不可随意删除）。
 
 ### 第 17 课 Linux 线上 Core Dump 排障与 `addr2line` 符号化还原 `【核心必学】`
-- **大白话类比**：Linux 服务器 C/C++/Go/Rust 进程突然因段错误（`SIGSEGV`）退出，系统生成的 **`core` 文件** 就是 Linux 版的事故黑匣子。
-- **工程排障标准流**：
-  - 发布版二进制使用 `objcopy --only-keep-debug app app.debug` 把庞大的 DWARF 调试信息单独抽离存档，再把主程序 `strip` 瘦身部署。
-  - 线上崩溃时，拿到堆栈里的裸地址（如 `0x401189`）或 `core` 文件，在离线安全排障机上对照 `app.debug` 一秒还原：
+
 ```bash
-# 把十六进制崩溃地址精准还原为“源码文件名 + 行号 + 函数名”
+# 1. 构建发布阶段抽离独立 DWARF 调试符号并保留 Build-ID
+objcopy --only-keep-debug ./app ./app.debug
+strip --strip-debug --strip-unneeded ./app
+objcopy --add-gnu-debuglink=./app.debug ./app
+
+# 2. 校验主程序与调试文件 Build-ID 是否完全一致
+readelf -n ./app ./app.debug | grep -A1 "Build ID"
+
+# 3. 线上崩溃拿到地址 0x401189 后离线符号化还原源码行号
 addr2line -f -C -e ./app.debug 0x401189
-# 或直接用 GDB 加载主程序与 core 文件复盘现场
-gdb ./app.debug ./core.12345 -ex "bt full" -ex "quit"
+
+# 4. 配合 core 文件查看完整堆栈与局部变量
+gdb -q ./app ./core.12345 -ex "set debug-file-directory ." -ex "bt full" -ex "quit"
 ```
-- **常见避坑**：生产环境开启 Core Dump 时注意用 `ulimit` 和 `coredumpctl` 控制磁盘占用与访问权限——Core 文件包含程序完整内存，可能含有用户令牌或密钥，必须严格加密隔离并定期清理！
+
+安全警示：Core Dump 包含崩溃进程完整虚拟内存，可能夹带会话令牌、数据库密码或用户隐私数据；生产环境须严格限制目录权限、禁止随意拷贝或外传，并配合 `coredumpctl` 配额定期清理。
 
 ### 第 18 课 交互实验室：桌面端二进制结构对照、防护核对与 YARA 规则生成 `【核心必学】`
-- **动手提示**：在下方离线工具中切换 3 个功能标签：① 横向对比 PE / ELF / Mach-O 内部布局与合法查看工具；② 逐项核对你自有编译软件的现代安全防护基线；③ 练习生成一份规范的蓝队防御性 YARA 规则骨架。
+
+在下方离线交互工具中切换 3 个标签页：① 横向对比 PE / ELF / Mach-O 结构与合法工具；② 核对自有程序的编译防护基线；③ 练习生成规范的蓝队防御性 YARA 规则骨架。
+
 <!-- WIDGET:desktop_binary_inspector -->
-- **常见避坑**：YARA 规则讲究**宁缺毋滥、严防误报**！不要拿 `"http://"` 或 `"CreateFile"` 这种所有正常软件都有的通用词当单独触发条件，一定要组合文件头魔数、合理体积上限与多条高辨识度特征。
 
 ## 阶段四：蓝队防御性恶意样本取证与现代桌面软件加固（第 19–24 课）
 
 ### 第 19 课 蓝队恶意样本静态初筛 SOP（断网安全取证流程） `【核心必学】`
-- **大白话类比**：拆弹专家看到可疑包裹绝不会直接手撕，而是先称重、照 X 光、查快递单号、比对历史黑名单数据库。蓝队收到可疑样本时同样有严格且零风险的**静态初筛 5 步 SOP**：
-  1. **只读隔离与指纹化**：在断网分析虚拟机中锁定样本只读权限，计算 `SHA256`（以及 PE 专属的 `imphash` 导入表哈希，用于快速聚类同家族变种）。
-  2. **格式与签名核验**：看真实魔数是否与扩展名伪装矛盾（如 `.pdf.exe`），核查数字签名是否缺失、过期或被吊销。
-  3. **熵值与区段异常扫描**：检查是否出现非常规节区名（如 `.upx0`）或代码节熵值 > 7.2（强烈提示经过压缩加壳或加密载荷隐藏）。
-  4. **字符串与高危 API 画像**：提取 ASCII + UTF-16LE 字符串，定位可疑 URL/IP、互斥量（Mutex）、持久化注册表路径（如 `Run` 启动项）以及可疑导入组合。
-  5. **生成初筛情报（IOC）**：将哈希与发现的网络/主机特征整理成结构化报告，供企业 EDR / 防火墙第一时间拦截。
-- **常见避坑**：**永远不要把含公司机密的文件直接随手上传到公开在线沙箱查毒平台！** 企业内部疑似敏感文件只应先查其 **SHA256 哈希** 是否命中已知威胁情报，避免反向造成商业机密泄露。
+
+| 步骤 | 执行动作（断网只读隔离环境） | 关键量化阈值 / 信号 | 产出 |
+| :--- | :--- | :--- | :--- |
+| 1. 隔离指纹 | 移去可执行扩展名，算 `SHA256`（PE 另算 `imphash`） | 记录原始路径与收集时间 | 唯一样本指纹 |
+| 2. 魔数与签名 | `file` 验真实类型 + 验证数字签名 | 伪装双扩展名（`.pdf.exe`）、`HashMismatch`、无签名 | 真伪与身份结论 |
+| 3. 节区与熵值 | 查节名、权限、熵值及尾部 **Overlay 叠加数据** | `.text`/自定义节熵值 **> 7.2**、存在 `RWX` 节 | 初步加壳/隐藏载荷判断 |
+| 4. 字符串与 API | 提取 ASCII + UTF-16LE；扫导入/延迟导入 | URL/IP、Mutex、Run 键、高危注入 API 组合 | 行为能力假设 |
+| 5. 威胁情报沉淀 | 仅用 `SHA256` 查情报（**严禁上传含机密内部文件！**） | 整理待封禁 IOC 与初筛评级 | 初筛取证报告 |
 
 ### 第 20 课 隔离沙箱动态行为取证：Process Monitor 与 Wireshark 留证 `【进阶精通】`
-- **大白话类比**：有些可疑样本静态层面把字符串全加密了，看不出它连哪里。此时在**完全断网（仅配虚拟 DNS/模拟响应网关 INetSim 的 Host-Only 隔离网）+ 已打快照**的专用分析虚拟机里运行观察，就能像装了高清监控一样录下它的一举一动：
-  - **进程与文件/注册表监控（Windows Sysinternals Process Monitor / Linux `strace` & `auditd`）**：精准记录它创建了哪些子进程、往 `%APPDATA%` 释放了什么文件、修改了哪个开机自启键。
-  - **网络流量捕获（Wireshark / `tcpdump`）**：捕获它试图请求的 DNS 域名、HTTP User-Agent 与目标端口，提取可落地的防火墙封禁 IOC。
-  - **结束即回滚**：导出日志报告后，**立刻将虚拟机恢复到干净快照**。
-- **常见避坑**：动态监控日志一秒钟能刷出几万条无关系统噪声！在 Process Monitor 里第一时间设置过滤器（`Process Name is <目标进程>` + 仅关注 `CreateFile / WriteFile / RegSetValue / Process Create`），瞬间滤掉 99% 噪音。
+
+当静态分析遇到加密字符串或动态加载而受阻时，仅在专用隔离分析虚拟机执行动态观察：
+
+隔离核查清单：
+- 网络模式设为 **Host-Only**（如需观察域名请求，使用隔离网内的 `INetSim` 模拟 DNS/HTTP 响应，禁止真实出公网）。
+- 关闭宿主机共享文件夹、双向剪贴板与 USB 直通。
+- 启动前确认已保存干净快照 `clean-base`。
+- Windows 侧用 `ProcMon`（按目标进程名过滤 `Process Create`/`CreateFile`/`WriteFile`/`RegSetValue`），Linux 侧用 `strace -f -e trace=file,network,process` 或 `auditd`，网络侧用 Wireshark/`tcpdump`。
+- 采集完日志与产物哈希后立即回滚虚拟机至干净快照。
 
 ### 第 21 课 蓝队核心武器：编写高质量 YARA 特征检测规则 `【进阶精通】`
-- **大白话类比**：如果把企业终端防病毒与威胁狩猎系统比作机场安检门，**YARA** 就是全行业通用的“违禁品特征描述语言”——蓝队分析完一个恶意样本后，把它的独特字节序列、宽窄字符串与文件结构条件写成几十行 `.yar` 规则，几秒钟就能横扫全公司几千台服务器查出潜在漏网之鱼！
-- **标准防御性 YARA 规则解剖**：
+
 ```yara
+import "pe"
+
 rule BlueTeam_Demo_Suspicious_Dropper {
-  meta:
-    description = "Detect lab sample exhibiting specific mutex and config marker"
-    author = "SOC_Analyst"
-    severity = "medium"
-  strings:
-    $pe_magic = { 4D 5A }
-    $mutex    = "Global\\LabDemoMutex_2026" ascii wide
-    $cfg_tag  = { 43 46 47 5F 56 32 00 }
-  condition:
-    $pe_magic at 0 and filesize < 5MB and ($mutex and $cfg_tag)
+    meta:
+        description = "Detect lab sample exhibiting specific mutex and config marker"
+        author      = "SOC_Analyst"
+        severity    = "medium"
+        scope       = "Authorized defensive triage"
+    strings:
+        $mutex   = "Global\\LabDemoMutex_2026" ascii wide
+        $cfg_tag = { 43 46 47 5F 56 32 00 }
+    condition:
+        uint16(0) == 0x5A4D and
+        filesize < 5MB and
+        pe.is_pe and
+        ($mutex and $cfg_tag)
 }
 ```
-- **常见避坑**：写完 YARA 规则上线前，**必须先在大量已知正常的系统文件与白名单业务软件集上跑一次空扫描**，确认“零误报（0 False Positives）”后再推全网，否则一条写得太宽泛的规则会把企业正常业务程序全当成告警报炸！
+
+#### YARA 质量与防误报核查清单
+
+- **锚定魔数与体积上限**：优先用 `uint16(0) == 0x5A4D`（MZ）或 `uint32(0) == 0x464C457F`（ELF，注意小端序）与 `filesize < ...`，避免无界扫描拖慢 EDR。
+- **避免通用短字符串**：禁止单独使用 `"http://"`、`"kernel32"`、`"CreateFile"` 或少于 4 字节的高频序列（易拖慢性能并引发海量误报）。
+- **上线前白名单回归**：先对已知正常操作系统文件集与企业常用办公/业务软件目录执行试扫描，确认零误报后再推全网检测。
 
 ### 第 22 课 现代操作系统与编译器二进制防护体系（ASLR / DEP / Canary / CFI） `【进阶精通】`
-- **大白话类比**：理解了程序在内存里怎么跑，再看现代操作系统和编译器自带的“五层防弹衣”，你会由衷佩服计算机安全前辈的智慧：
-  1. **DEP / NX（数据执行保护）**：给内存贴严格标签——“数据区（栈和堆）只准读写、绝不准当指令执行”。
-  2. **ASLR / PIE（地址空间布局随机化）**：每次启动程序都把代码、栈、堆和系统库随机搬到不同内存地址，打破对固定地址的依赖。
-  3. **Stack Canary（栈金丝雀）**：在函数返回地址前埋一个随机暗号；函数返回前先核对暗号是否完好，一旦发现被缓冲区越界踩坏，立刻安全中止程序！
-  4. **Full RELRO（Linux）**：启动后锁定导入函数指针表（GOT）为只读，杜绝运行期指针篡改。
-  5. **CFG / CFI（控制流完整性）**：限制间接函数跳转只能落到合法的函数入口白名单，堵死乱跳隐患。
-- **开发期核查自有 Linux/Windows 编译安全选项**：
+
+| 防护机制 | Linux（GCC/Clang） | Windows（MSVC） | macOS（Clang） | 核查命令示例 |
+| :--- | :--- | :--- | :--- | :--- |
+| DEP / NX（数据不可执行） | 默认开启（禁 `-z execstack`） | `/NXCOMPAT` | 默认开启 | `readelf -l` 查 `GNU_STACK` 为 `RW` |
+| ASLR / PIE（地址随机化） | `-fPIE -pie` | `/DYNAMICBASE /HIGHENTROPYVA` | 默认 `PIE` | `readelf -h` 为 `DYN`；`dumpbin /headers` |
+| Stack Canary（栈金丝雀） | `-fstack-protector-strong` | `/GS`（默认开启） | 默认开启 | `nm` 查 `__stack_chk_fail` / `__security_cookie` |
+| RELRO（只读重定位） | `-Wl,-z,relro,-z,now` | 不适用（改用 IAT 只读保护机制） | `__DATA_CONST` | `readelf -d` 查 `BIND_NOW` + `GNU_RELRO` |
+| 控制流完整性（CFG/CFI） | `-fsanitize=cfi` / CET | `/GUARD:CF` | 硬件 PAC（arm64e） | `dumpbin /headers` 查 `Guard CF` |
+
 ```bash
-# GCC / Clang 推荐加固编译选项示例（用于你自己的 C/C++ 项目）
+# Linux / Clang 生产推荐加固编译选项（用于本人 C/C++ 项目）
 gcc -O2 -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,now my_app.c -o my_app
 ```
-- **常见避坑**：不要为了“省 1% 的 CPU 性能”而在生产构建脚本里手动加 `-fno-stack-protector` 或 `-z execstack` 关掉编译器默认安全护甲！现代硬件下这些防护的性能开销微乎其微，却是兜住致命内存错误的关键底线。
+
+不要为追求微弱性能收益在生产构建中关闭栈保护或开启可执行栈；现代硬件下这些护甲开销极低，却是防御内存破坏的关键底线。
 
 ### 第 23 课 正向软件保护架构：为什么绝不能把校验全押在客户端本地？ `【核心必学】`
-- **大白话类比**：很多桌面软件开发团队吃过同一个大亏——把“是否为 VIP”“是否已激活”“商品折扣计算”全写在本地 `.exe` 的一个 `if (is_paid)` 判断里，以为加了层壳就万无一失。记住安全架构第一铁律：**凡是发到用户自己电脑上的本地代码与数据，从原理上都处于不可信环境**！
-- **成熟的商业桌面软件正向保护四层设计**：
-  1. **核心能力云端化 / 服务端权威校验**：高价值计算、数据存储、账号权益和敏感业务规则放在受控后端服务器，客户端仅作展示与交互入口。
-  2. **最小化本地秘密**：绝不在桌面端二进制里硬编码数据库密码、云端管理员 AK/SK 或私钥！所有访问走服务端签发的短期最小权限令牌。
-  3. **代码签名与自检完整性**：所有发行版强制数字签名（Windows EV/OV Authenticode、macOS Notarization），更新包强制校验证书与 SHA256 哈希，防供应链中间人篡改。
-  4. **合理适度保护与内存安全**：新模块优先采用 **Rust / Go / C#** 等内存安全语言，C/C++ 遗留模块全面启用 **ASan / UBSan / 静态分析（Clang-Tidy）** 把内存安全缺陷消灭在发版之前。
-- **常见避坑**：切忌在软件里塞入侵犯用户隐私或破坏系统稳定性的激进驱动级“反调试黑科技”——既容易触发蓝屏和杀毒软件误报，也会严重伤害正常用户的信任，用**云端架构 + 合法签名 + 内存安全**才是堂堂正正的长久之道！
+
+安全架构基本定理：**凡分发至用户终端运行的本地代码与存储文件，均处于不可信环境**。
+
+| 资产 / 业务目标 | 脆弱的纯客户端设计 | 正向纵深防御架构 |
+| :--- | :--- | :--- |
+| 账号会员/授权校验 | 本地 `if (is_paid)` 或改写注册表时间 | 服务端权威校验，下发短期非对称签名令牌，核心数据按次鉴权 |
+| 第三方 API / DB 凭证 | 二进制内硬编码 AK/SK 或数据库密码 | 客户端零长效密钥，统一经由受控后端网关或 STS 临时凭证访问 |
+| 客户端更新包 | HTTP 明文下载后直接执行 | HTTPS + 官方代码签名证书验签 + `SHA256` 完整性校验 |
+| 内存安全漏洞面 | 老旧 C 裸指针 + 关闭编译器防护 | 新模块优先 Rust / Go / C#；存量 C/C++ 跑 ASan/UBSan/Clang-Tidy |
 
 ### 第 24 课 毕业演练：给自己的 C/C++ 项目完成一次“构建加固 + 崩溃还原 + YARA”全流程 `【求职考证】`
-- **动手演练闭环（100% 针对你自己的本地练习程序）**：
-  1. 用第 22 课的加固编译参数编译你自己的 C 小程序，并分离保存独立的调试符号文件（`app.debug` 或 `.pdb`），同时保留一份 `strip` 后的发布版；
-  2. 用 `readelf -l -S`（或 `dumpbin /headers`）核验代码段与数据段权限分离、符号剥离是否生效；
-  3. 故意在本地测试程序里制造一次受控空指针异常并用 GDB / WinDbg 结合独立符号文件还原出精确的源码行号；
-  4. 为你自己的演示程序写一条匹配其魔数与特定版本标记字符串的 YARA 规则，并在本地目录验证命中率与零误报。
+
+仅针对本人编写的练习项目完成以下 4 项验收产物：
+1. 使用第 22 课加固参数编译，生成 `strip` 发布版与独立调试符号（`app.debug` / `.pdb`），校验 `Build ID` 或 `GUID` 一致。
+2. 用 `readelf -l -S -d`（或 `dumpbin /headers`）核验 `PIE`/`NX`/`RELRO`/`GS`/`CFG` 标志均已生效。
+3. 在测试分支受控触发一次空指针解引用产生 `core` / `.dmp`，离线配合符号文件精确还原出错源码文件名与行号。
+4. 编写 1 条基于魔数 + 体积上限 + 自定义版本标记字符串的 YARA 规则，验证命中自有程序且扫描系统目录零误报。
 
 ## 附录与自测
 
 ### 附录 A：官方权威文档与合法工具入口
+
 - Microsoft PE Format 官方规范：`https://learn.microsoft.com/en-us/windows/win32/debug/pe-format`
-- Microsoft Sysinternals 官方工具集（Process Monitor / Process Explorer）：`https://learn.microsoft.com/en-us/sysinternals/`
+- System V AMD64 ABI 官方参考与 Linux `elf(5)` 手册：`https://man7.org/linux/man-pages/man5/elf.5.html`
+- Microsoft Sysinternals 官方工具集：`https://learn.microsoft.com/en-us/sysinternals/`
 - WinDbg 官方文档与崩溃分析指南：`https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/`
-- YARA 官方文档（蓝队威胁特征检测标准）：`https://yara.readthedocs.io/`
+- YARA 官方文档：`https://yara.readthedocs.io/`
 - Ghidra 官方开源站点：`https://ghidra-sre.org/`
 
 ### 附录 B：高频自测问答
 
+1. **PE 文件里 `RVA` 和 `FileOffset` 为什么通常不相等？**  
+   因为硬盘按 `FileAlignment`（常 `0x200`）对齐，内存按 `SectionAlignment`（常 `0x1000`）对齐，必须用目标节区的 `PointerToRawData + (RVA - VirtualAddress)` 换算。
+2. **ELF 中 Section（节）和 Segment（段）分别给谁看？**  
+   Section 给链接器、调试器与分析人员看（细粒度分类）；Segment 给操作系统内核加载器看（按 `R/W/X` 权限映射内存）。
+3. **开启 Full RELRO（`-Wl,-z,relro,-z,now`）主要解决什么风险？**  
+   在程序启动时立刻完成所有外部符号解析并将 GOT 表锁定为只读，消除运行期 GOT 指针被篡改的风险。
+4. **ARM64 汇编中 `cbz w0, label` 等价于 x86-64 的哪两条指令组合？**  
+   等价于 `test eax, eax` 紧跟 `je label`（值为 0 则跳转）。
+5. **Windows x64 与 Linux x86-64 的前 4 个整数参数寄存器分别是什么？**  
+   Windows x64 使用 `RCX, RDX, R8, R9`（另有 32B Shadow Space）；Linux/macOS System V 使用 `RDI, RSI, RDX, RCX`（第 5/6 个为 `R8, R9`）。
+6. **为什么公司发版必须留存匹配的 `.pdb` 或 `app.debug` 符号文件？**  
+   线上生成的 `.dmp` / `core` 文件仅含裸地址；没有匹配 `GUID+Age` 或 `Build-ID` 的符号文件，无法将崩溃地址还原为精确函数与源码行号。
+7. **拿到公司内部可疑敏感文件时，为什么禁止直接上传至公开在线沙箱？**  
+   公开沙箱可能将上传文件归档供全球检索，导致源代码、私钥或内部配置外泄；应先仅查询其 `SHA256` 哈希。
+8. **YARA 规则中使用 `uint32(0) == 0x464C457F` 匹配 ELF 时为何字节顺序是反的？**  
+   YARA 的 `uint32(0)` 按小端序读取前 4 字节 `\x7f E L F`（`7F 45 4C 46`），故数值写作 `0x464C457F`。
+9. **PE 的 `imphash` 有什么取证价值？**  
+   对导入表归一化后的 DLL/函数序列求哈希，可快速聚类同一源码模板或同一编译环境生成的相似变种样本。
+10. **为什么单纯依靠客户端加壳或混淆不能保护商业软件的核心付费权益？**  
+    本地代码处于用户可控环境，分析人员最终可在运行时观察或篡改；核心鉴权、数据与算力须放在受控服务端。
+
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点
-1. **读汇编先抓“两头”——导入 API 和交叉引用字符串**：别从第 1 行汇编硬啃到第 10,000 行！在 Ghidra 里先搜关键日志字符串或系统 API，按 XREF 跳到核心函数，效率直接提高十倍。
-2. **绝不下载任何非官网“汉化破解版”分析工具**：Ghidra、GDB、LLDB、WinDbg、Sysinternals、Wireshark 全都有官方免费正版；第三方魔改打包版是针对安全从业者的经典供应链投毒重灾区。
-3. **每次发版同步归档“二进制哈希 + 符号表 PDB/DWARF + 编译参数”**：线上遇到偶发崩溃或安全溯源时，有没有留存对应版本的符号表，直接决定排障是 5 分钟收工还是通宵盲猜。
 
-### 二、新人最常「交学费」常见问题与排查顺序
-> ⚠️ 常见问题：把公司内网抓到的可疑内部程序直接拖进公开在线沙箱，导致内部源码/配置被全网检索泄露；或者在编写 YARA 规则时条件写得太松（如只匹配一个短字符串），推上全网 EDR 后把正常办公软件全部误报隔离引发业务中断。排查顺序：① 立即撤回误报 YARA 规则并从隔离区恢复误判白名单文件；② 若不慎外泄内部敏感文件，第一时间上报安全团队评估外泄内容并轮换其中涉及的所有凭据与接口密钥；③ 建立“内网隔离分析 + 白名单回归测试”双闸门后再上线规则。
+1. **读二进制先抓两头**：从导入 API 与引用字符串 XREF 切入核心模块，避免从第 1 行汇编顺序盲读。
+2. **工具来源严格验签**：仅用官网或官方 GitHub Releases 免费正版并校验 `SHA256`，远离不明第三方“破解汉化工具包”。
+3. **发版三件套同步归档**：每次正式发布归档“产物哈希 + 独立符号文件 PDB/DWARF + 编译加固参数清单”。
 
-### 三、随身工具箱与老手组合口诀
-- 官方开源 Ghidra + GNU Binutils（`readelf` / `objdump` / `addr2line` / `c++filt`）
-- 官方调试与监控三剑客：WinDbg / GDB-LLDB + Microsoft Sysinternals Process Monitor + Wireshark
-- 蓝队规则引擎：YARA + 离线隔离快照虚拟机（Host-Only）
+### 二、新人常见失误与排障顺序
 
-> **组合用法口诀**：先算哈希验签名 → 熵值导入摸特征 → 隔离快照看行为 → YARA 落盘加编译护甲。
+| 现象 | 常见真因 | 排查顺序 |
+| :--- | :--- | :--- |
+| 内部敏感样本误传公开沙箱 | 未区分“查哈希”与“传原文件” | 立即上报安全团队评估泄露面 → 轮换涉及凭据 → 改用内网隔离沙箱 |
+| YARA 上线后误报隔离正常业务 | 条件过宽（单短字符串/无魔数约束） | 立即撤回规则并恢复误判文件 → 增加魔数/大小/组合特征 → 白名单回归验证 |
+| WinDbg `!analyze -v` 只显示裸偏移 | `.pdb` 缺失或 `GUID+Age` 不匹配 | 跑 `lmvm` 核对模块符号匹配状态 → 修正 `.sympath` 指向对应构建版本 |
+| `readelf` 发现 `GNU_STACK` 可执行 | 编译链接引入 `-z execstack` 或遗留汇编缺 `.note.GNU-stack` | 排查构建脚本与内嵌汇编源，恢复非执行栈保护 |
+
+### 三、随身工具箱
+
+`Ghidra` · `GNU Binutils (readelf/objdump/addr2line/c++filt)` · `WinDbg / GDB / LLDB` · `Sysinternals ProcMon / Sigcheck` · `Wireshark` · `YARA` · `VS Code`
+
+> **标准工作流口诀**：算哈希验签名 → 看头节与熵值 → 隔离快照观测行为 → 归档符号与加固编译 → YARA 白名单回归上线。

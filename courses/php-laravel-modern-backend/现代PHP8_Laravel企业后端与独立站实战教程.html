@@ -274,14 +274,14 @@ html:not([data-theme]) .php_lab{--php_bg:#faf7ff;--php_card:#ffffff;--php_text:#
 <p>Composer 管理 PHP 依赖，<code>composer.json</code> 声明包与脚本，<code>composer.lock</code> 锁定实际版本。部署时用 <code>composer install --no-dev</code> 之类命令按锁文件安装，不要在生产执行 <code>composer update</code> 临时碰运气；更新依赖应在开发或 CI 完成，检查变更说明、PHP 版本约束与安全公告。Composer 脚本能执行代码，生产可按环境禁用不必要脚本并采用可信镜像。</p>
 <p>PSR-4 把命名空间前缀映射到目录，<code>App\</code> 对应 <code>app/</code> 是 Laravel 的常见约定。类名与文件名大小写在 Linux 上敏感，Windows/macOS 忽略大小写会让问题到生产才暴露；自动加载生成后不要手工移动文件却不刷新映射。<code>composer dump-autoload</code> 是构建步骤，不是修复命名错误的魔法。代码命名空间要与目录一致，入口和测试也遵循同一约定。</p>
 <p>依赖分生产与开发，锁定 PHP 扩展要求（如 PDO、mbstring、openssl、ctype、fileinfo 等）。运行环境缺扩展会在启动或请求时才报错，部署镜像与本地应列出 <code>php -m</code> 对比。不要提交 <code>vendor/</code>、<code>.env</code> 与密钥；把 <code>composer.lock</code> 与构建产物纳入 CI，记录 PHP、Composer 和依赖版本。工具的确定性比“最新版”更重要。</p>
-<p><strong>本课验收</strong>：新建一个最小 Composer 项目，配置 PSR-4、锁定依赖，在另一目录按锁文件安装；测试类文件大小写错误是否会在类 Unix 环境暴露。口诀：<strong>装依赖看锁，跑生产禁临时更新。</strong></p>
+<p><strong>本课验收</strong>：新建一个最小 Composer 项目，配置 PSR-4、锁定依赖，在另一目录按锁文件安装；测试类文件大小写错误是否会在类 Unix 环境暴露。口诀：<strong>装依赖看锁，跑生产禁临时更新</strong></p>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 PHP-FPM 与 Nginx：每个请求从哪里来、在哪里结束"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【零基础必修】</span> PHP-FPM 与 Nginx：每个请求从哪里来、在哪里结束</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
 <p>传统 PHP-FPM 模式下，Nginx 接收 HTTP 请求，把匹配 <code>.php</code> 的请求通过 FastCGI 交给 FPM 进程池，PHP 执行脚本生成响应，再返回给 Nginx。FPM 管理 worker 进程、空闲与最大进程数、请求超时和日志；Nginx 负责 TLS、静态文件、反向代理和基础访问控制。把 <code>.env</code>、上传目录或源码目录直接暴露在 Web 根目录是红线，<code>public/</code> 应是唯一对外入口。</p>
 <p>Nginx 的 <code>try_files</code> 把 Laravel 不存在的静态路径交给 <code>index.php</code> 前端控制器，后面的路由再由框架解析；<code>fastcgi_pass</code> 地址必须与 FPM 监听方式一致，用户名和套接字权限要对。上传大小受 Nginx <code>client_max_body_size</code>、PHP <code>upload_max_filesize</code>、<code>post_max_size</code> 与业务限制共同影响，只改其中一个会得到奇怪失败。请求超时与缓冲设置还会影响流式输出和长任务，应显式配置。</p>
 <p>FPM 进程数是并发上限的重要来源，每个请求通常有独立内存空间；数据库连接不要在每个脚本里无谓重建或泄露，长连接要评估 FPM 进程复用与事务状态。慢请求会占用 worker，外部 HTTP 必须设超时，批量任务不要塞进 Web 请求。查看 FPM 慢日志、队列长度和 Nginx 错误日志，才能区分是入口、PHP 还是下游慢。</p>
 <p><strong>本课验收</strong>：画出 Nginx→FPM→Laravel <code>public/index.php</code>→数据库的路径，标出上传大小与超时配置点；确认 Web 根目录只含 <code>public/</code>，尝试访问 <code>.env</code> 应被拒绝。</p>
-<p><em>(配图占位 P-212：Nginx、PHP-FPM 进程池、Laravel 路由/Eloquent 与数据库请求流，见页面底部占位卡。)</em></p>
+<p><em>(配图占位 P-212：Nginx、PHP-FPM 进程池、Laravel 路由/Eloquent 与数据库请求流，见页面底部占位卡)</em></p>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 Laravel 请求生命周期：从入口到响应的责任链"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> Laravel 请求生命周期：从入口到响应的责任链</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Laravel 的入口 <code>public/index.php</code> 加载 Composer 自动加载和应用内核，HTTP Kernel 接收 Request，经过全局中间件、路由匹配、路由中间件、控制器或闭包、服务容器解析依赖，最终返回 Response。框架通过服务容器做依赖注入，控制器构造函数与方法参数可以请求服务；服务提供者负责在启动阶段绑定接口、配置与扩展。理解容器绑定生命周期，才能知道单例状态是否会跨请求污染。</p>
@@ -352,7 +352,7 @@ html:not([data-theme]) .php_lab{--php_bg:#faf7ff;--php_card:#ffffff;--php_text:#
 <p>任务必须幂等：队列重试、Worker 崩溃和手动重放都可能重复执行。用数据库唯一约束、状态机或幂等键确保邮件只发一次、扣款只生效一次；仅靠 Redis 锁不足以抵御锁过期和网络分区。任务失败要保留原因和业务 ID，进入 failed jobs 或专门的失败表，支持查看、修复参数后安全重放；不要用 <code>catch</code> 吞掉异常让队列误以为成功。</p>
 <p>Horizon 提供队列监控与进程管理，适合 Redis 队列的 Laravel 部署；但它不是业务监控，仍需记录排队时长、执行时长、重试次数与最老任务年龄。Worker 部署要与 Web 代码版本兼容，滚动升级时同时控制新旧消息格式；消费者退出前让当前任务完成或安全释放。定时队列任务要设置锁与分片，避免多副本重复执行。</p>
 <p><strong>本课验收</strong>：实现一个可重试有上限的导出任务，模拟同一 job 投递两次证明业务只产生一份结果；让任务在发送邮件后崩溃，重启后确认不会重复发送。</p>
-<p><em>(配图占位 P-213：Laravel Scheduler 与异步 Queue Worker 处理邮件、支付回调及失败重试，见页面底部占位卡。)</em></p>
+<p><em>(配图占位 P-213：Laravel Scheduler 与异步 Queue Worker 处理邮件、支付回调及失败重试，见页面底部占位卡)</em></p>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 Scheduler 与定时任务：时区、锁、补跑和审计"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> Scheduler 与定时任务：时区、锁、补跑和审计</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Laravel Scheduler 通过系统 Cron 每分钟调用一次 <code>schedule:run</code>，再由框架决定哪个任务到点执行。生产只需要让调度入口在受控位置运行；多副本服务器如果各自跑 cron，任务会被重复调度。<code>withoutOverlapping</code>、<code>onOneServer</code> 等锁能缓解并发，但锁服务异常与超时仍要求任务本身幂等。不要让普通 crontab 与 Scheduler 同时管理同一任务。</p>

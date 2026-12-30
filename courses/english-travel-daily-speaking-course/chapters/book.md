@@ -4,61 +4,86 @@
 
 ## 阶段一：行前救场与防误会基本功（第 1–4 课）
 
+### 零基础开口总图与发音礼貌地基
+
+出国口语不需要长难句，只需要把“**礼貌起手 + 核心名词 + 关键确认**”按顺序拼出来。
+
+```text
+听清对手意图 ──► 能懂：短句直答 + 复述关键数字/时间/地点
+      │
+      └─► 没听懂：立即打断请重说/放慢/写下来 (绝不盲目说 Yes)
+                        │
+                        └─► 核对凭证：收据 / 登机牌 / 预授权 / 菜单价格
+```
+
+| 底层规则 | 原理与大白话 | 错误用法 | 正确替代 |
+| --- | --- | --- | --- |
+| 礼貌缓冲起手 | 英文中祈使句（`Give me...`）像命令；加 `Could I / Can I / Excuse me` 把请求软化 | `Give me water.` | `Could I have some water, please?` |
+| 主重音落信息词 | 听众靠重读的实词（数字、名词、否定词 `NOT`）抓重点，虚词 `a/the/to` 自然轻读 | 平均用力一字一顿念完 | `I booked a NON-smoking room.` |
+| 意群停顿 `/` | 一次吐出 3–5 个词并换气，既防卡壳也让对方易跟上 | 一口气连读无停顿 | `Excuse me, / which gate / is for MU551?` |
+| 肯定与确认分离 | `Yes` 在柜台场景会被视为同意条款或附加收费；确认前必复述 | `Yes, yes.`（没听清仍点头） | `So the total is fifty dollars, right?` |
+
 ### 第 1 课 `【零基础必修】` 听不懂、说不出的救场 8 句
 
-出国最怕的不是犯语法错误，而是没听懂却硬点头说 `Yes`。只要先把下面 8 句练到脱口而出，你就能把对话主动权拿回手里。
+没听懂却硬点头说 `Yes`，是出境沟通成本最高的失误。先把下面 8 句练成条件反射，把对话节奏拿回手里。
 
 | 编号 | 救场场景 | 地道英文表达（含重音与停顿） | 中文含义与语气提醒 |
 | --- | --- | --- | --- |
-| 1 | 没听清，请重说 | `Sorry, / could you say that AGAIN?` | 比单说 `What?` 礼貌十倍 |
-| 2 | 语速太快 | `Could you speak a little SLOWER, please?` | `slower` 降调轻收，不显焦躁 |
+| 1 | 没听清，请重说 | `Sorry, / could you say that AGAIN?` | 比单说 `What?` 得体得多 |
+| 2 | 语速太快 | `Could you speak a little SLOWER, please?` | `slower` 降调轻收，语气平和 |
 | 3 | 关键数字或地址怕听错 | `Could you WRITE that down for me?` | 递出手机备忘录或纸笔配合 |
 | 4 | 没听懂某个词 | `Sorry, / what does [word] MEAN?` | 直接复述听到的声音即可 |
 | 5 | 确认自己理解的对不对 | `So you mean... / is that RIGHT?` | 复述关键信息（如登机口、价格） |
 | 6 | 英语不够用，换简单说法 | `Could you put it more SIMPLY?` | 对方通常会换成基础词 |
 | 7 | 忘记单词想描述 | `I'm looking for the thing you use to...` | 用“用途”绕开生词 |
-| 8 | 实在沟通不了，需要时间查词 | `One second, / let me look it up on my PHONE.` | 边说边打开翻译软件，自然不尴尬 |
+| 8 | 需要时间查词 | `One second, / let me look it up on my PHONE.` | 边说边打开翻译软件，自然不冷场 |
 
-- **避坑提醒**：听不懂时**绝对不要**为了面子笑着说 `Yes, yes`——在机场、海关或租车柜台，随便说 `Yes` 可能会误签付费保险或错改航班。
+| 常见错误做法 | 风险后果 | 正确做法 |
+| --- | --- | --- |
+| 没听懂租车或保险柜台快语速，笑着回 `Yes` | 误签每日高额附加保险或同意非免费改签 | 立刻说 `Sorry, could you write down the EXTRA fee?` |
+| 用 `No English!` 僵在原地 | 双方停止沟通，错过登机或改签窗口 | 说 `My English is limited. / Could you show me on the screen?` |
 
 ### 第 2 课 `【零基础必修】` 数字、金额、小数与价格读法：`-teen` vs `-ty` 防踩坑
 
-听错数字是旅行里最贵的误会：把 `$15` 听成 `$50`，或者把 `13` 号登机口听成 `30` 号。核心秘诀是听**重音位置**与**尾音鼻音**。
+把 `$15` 听成 `$50`，或把 `13` 号登机口听成 `30` 号，核心区分点在于**重音位置**与**尾音鼻音**。
 
 | 数字对比 | 音标与重音 | 听辨关键 |
 | --- | --- | --- |
 | `13` vs `30` | `thir-TEEN` `/ˌθɜːrˈtiːn/` vs `THIR-ty` `/ˈθɜːrti/` | `-teen` 重音在**后**，元音拉长；`-ty` 重音在**前**，美音 `t` 常弱化像轻 `d` |
-| `14` vs `40` | `four-TEEN` vs `FOR-ty` | 同理，重点听尾巴有没有长 `/iːn/` |
-| `15` vs `50` | `fif-TEEN` vs `FIF-ty` | 自己报数时如怕对方听错，可补一句 `one-five` 或 `five-zero` |
-| `18` vs `80` | `eigh-TEEN` vs `EIGH-ty` | 柜台核对房间号、价格时直接逐位复述确认 |
+| `14` vs `40` | `four-TEEN` vs `FOR-ty` | 重点听尾巴有没有长 `/iːn/` |
+| `15` vs `50` | `fif-TEEN` vs `FIF-ty` | 报数怕对方听错时，补逐位读法：`one-five` 或 `five-zero` |
+| `18` vs `80` | `eigh-TEEN` vs `EIGH-ty` | 柜台核对房间号、价格时逐位复述确认 |
 
-| 金额与小数写法 | 自然口语读法 | 常见陷阱 |
+| 金额与小数写法 | 自然口语读法 | 常见错误 |
 | --- | --- | --- |
-| `$12.50` | `twelve fifty` 或 `twelve dollars and fifty cents` | 不要读成 `twelve point fifty` |
-| `€4.95` | `four ninety-five` 或 `four euros ninety-five` | 欧元/英镑日常直接报“整数 + 两位小数” |
-| `£20.05` | `twenty oh five` 或 `twenty pounds five` | 小数点后有 `0` 读 `oh` `/oʊ/` |
+| `$12.50` | `twelve fifty` 或 `twelve dollars and fifty cents` | 读成 `twelve point fifty` |
+| `€4.95` | `four ninety-five` 或 `four euros ninety-five` | 读出多余单位词或漏小数部分 |
+| `£20.05` | `twenty oh five` 或 `twenty pounds five` | 小数点后 `0` 忘读，误说成 `twenty five` |
 | `3.5 km` | `three point five kilometers` | 度量衡/汇率才读 `point` |
-| `Room 408` | `four OH eight` | 房号、电话、邮编里的 `0` 常读 `oh`，也可读 `zero` |
+| `Room 408` | `four OH eight` | 房号、电话、邮编里的 `0` 读 `oh` 或 `zero` |
+
+- **复述核验句**：`Just to double-check — / that's FIFTY, / five-zero dollars, / correct?`（只要涉及钱和登机口，强制加这一句）
 
 ### 第 3 课 `【零基础必修】` 时间、日期、星期与航班号：美式 vs 英式表达
 
-订票、约集合、赶末班车最容易在“日期顺序”和“半点表达”上出偏差。
+订票、约集合、赶末班车容易在“日期顺序”和“半点表达”上产生偏差。
 
 | 表达项 | 美式习惯 | 英式/欧洲习惯 | 零误会保险说法 |
 | --- | --- | --- | --- |
 | 日期 `03/07` | **3 月 7 日**（月/日/年） | **7 月 3 日**（日/月/年） | 直接说英文月份：`March seventh` / `July third` |
-| `15:30` | `three thirty PM` | `half three`（口语指 3:30，德语区可能指 2:30！） | 统一用 `three thirty in the afternoon` 或 `fifteen thirty` |
+| `15:30` | `three thirty PM` | `half three`（口语指 3:30，德语区可能指 2:30） | 统一用 `three thirty in the afternoon` 或 `fifteen thirty` |
 | `18:45` | `six forty-five` / `a quarter to seven` | `a quarter to seven` | 直接读数字 `six forty-five PM` |
 | `12:00` | `noon`（中午）/ `midnight`（午夜） | 同左 | 订房/退房说 `twelve noon` 最稳妥 |
 | 星期缩写 | `Tue.` 周二 / `Thu.` 周四 | 同左 | `next Friday` 有歧义时补具体日期：`this Friday, the twelfth` |
 
 - **航班号读法**：航空公司两字码按字母读，数字通常逐位或两位一读，例如 `CA981` 读 `C-A-nine-eight-one`，`BA117` 读 `B-A-one-one-seven`。报给客服时放慢节奏并在字母与数字间停顿。
+- **典型错误**：写下 `05/08` 发给欧洲房东未写月份英文，对方按 8 月 5 日预留，实则要 5 月 8 日入住。统一写成 `May 8` 或 `08 May`。
 
 ### 第 4 课 `【零基础必修】` 字母拼写与无线电拼读（NATO 字母表）
 
-电话改签、酒店核对姓名、留邮箱时，`B/D/P/T` 和 `M/N`、`F/S` 在噪音下极易听混。学会用 `as in...`（就像……里的字母）报拼写，沟通效率翻倍。
+电话改签、酒店核对姓名、留邮箱时，`B/D/P/T`、`M/N`、`F/S` 在噪音下极易听混。用 `as in...`（就像……里的字母）报拼写可避免反复确认。
 
-| 易混字母组 | 高频错误 | 实战拼读句型 |
+| 易混字母组 | 易混原因 | 实战拼读句型 |
 | --- | --- | --- |
 | `B` / `D` / `P` / `T` | 全是爆破音尾带 `/iː/` | `B as in Bravo, D as in Delta, P as in Papa, T as in Tango` |
 | `M` / `N` | 电话里鼻音极难区分 | `M as in Mike` / `N as in November` |
@@ -66,8 +91,8 @@
 | `G` / `J` | `/dʒiː/` 与 `/dʒeɪ/` | `G as in Golf` / `J as in Juliet` |
 | `A` / `E` / `I` | 元音受口音影响漂移 | `A as in Alpha` / `E as in Echo` / `I as in India` |
 
-- **真实拼写范例**：`"My last name is WANG — W as in Whiskey, A as in Alpha, N as in November, G as in Golf."`（完整 NATO 表见附录 A。）
-- **邮箱常用词**：`@` 读 `at`，`.` 读 `dot`，`-` 读 `dash` 或 `hyphen`，`_` 读 `underscore`。
+- **真实拼写范例**：`"My last name is WANG — W as in Whiskey, A as in Alpha, N as in November, G as in Golf."`（完整 NATO 表见附录 A）
+- **邮箱常用词**：`@` 读 `at`，`.` 读 `dot`，`-` 读 `dash` 或 `hyphen`，`_` 读 `underscore`。例如 `li_ming@example.com` 读作 `L-I, underscore, M-I-N-G, at example dot com`。
 
 ## 阶段二：机场全流程与入境应急（第 5–9 课）
 
@@ -77,16 +102,24 @@
 | --- | --- | --- |
 | 递证件 | `Passport and boarding pass, please.` / `Where are you flying to today?` | `Here you go. / I'm flying to LONDON.` |
 | 托运行李 | `Are you checking any bags today?` | `Yes, / just this ONE suitcase.` / `No, / just a carry-on.` |
-| 选座需求 | `Window or aisle?` | `An AISLE seat, please.`（`/aɪl/`，注意 `s` 不发音）/ `Window, please.` |
+| 选座需求 | `Window or aisle?` | `An AISLE seat, please.`（`/aɪl/`，`s` 不发音）/ `Window, please.` |
 | 安全确认 | `Any batteries, power banks, or laptops inside?` | `No, / they're all in my CARRY-ON.` |
-| 易碎贴标 | （你想主动说明） | `Could you put a FRAGILE sticker on this, please?` |
+| 易碎贴标 | （主动说明） | `Could you put a FRAGILE sticker on this, please?` |
 | 行李超重 | `Your bag is 3 kilos overweight.` | `Can I take a few things out / and put them in my carry-on?` |
 
-- **实用句**：如果超重费太高，先问费用：`How much is the overweight fee?` 再决定现场开箱分装：`Give me just two minutes to repack.`
+**实战对话：行李超重现场分装**
+```text
+Agent: Your suitcase is 25.4 kilos. The limit is 23, so it's 2.4 kilos overweight.
+You:   Oh, sorry. / How much is the overweight fee?
+Agent: It's 60 euros.
+You:   Okay, / can I take a few things out / and put them in my carry-on?
+Agent: Sure, just step aside and come back to this counter when you're ready.
+You:   Thanks, / give me just two minutes to repack.
+```
 
 ### 第 6 课 `【核心必学】` 安检与登机口高频问答
 
-安检区噪音大、指令短，记住高频名词就能快速听懂：`belt`（皮带）、`jacket`（外套）、`laptop`（电脑）、`liquids`（液体）、`bin / tray`（托盘）、`pocket`（口袋）。
+安检区噪音大、指令短，记住高频名词即可快速听懂：`belt`（皮带）、`jacket`（外套）、`laptop`（电脑）、`liquids`（液体）、`bin / tray`（托盘）、`pocket`（口袋）。
 
 | 场景 | 英文对话 | 中文释义 |
 | --- | --- | --- |
@@ -97,7 +130,8 @@
 | 核对登机时间 | `Has boarding started yet?` / `Is the flight on time?` | 开始登机了吗？/ 航班准点吗？ |
 | 变更登机口 | `Was there a gate change for the Tokyo flight?` | 去东京的航班换登机口了吗？ |
 
-- **发音提示**：`aisle` `/aɪl/`（过道）、`receipt` `/rɪˈsiːt/`（收据，`p` 不发音）、`queue` `/kjuː/`（排队，英式）。
+- **发音提示**：`aisle` `/aɪl/`（过道）、`receipt` `/rɪˈsiːt/`（收据，`p` 不发音）、`queue` `/kjuː/`（排队，英式）、`boarding` `/ˈbɔːrdɪŋ/`（登机）。
+- **转机核对动作**：值机拿到两程登机牌时，问一句 `Is my bag checked all the way through to [Final City]?`（行李是否直挂终点），避免中途漏提行李。
 
 ### 第 7 课 `【核心必学】` 机上需求与客舱交流
 
@@ -110,9 +144,11 @@
 | 放行李求助 | `Could you help me lift this into the overhead bin?` | `overhead bin` 头顶行李架 |
 | 询问入境卡 | `Do I need to fill out an arrival card? / Could I borrow a pen?` | `customs form` 海关申报单 |
 
+- **调座椅与换座**：调低靠背前可回头示意 `Is it okay if I recline?`；想和他人换座说 `Excuse me, would you mind swapping seats so I can sit with my family?`
+
 ### 第 8 课 `【核心必学】` 入境海关问答：诚实、简洁、不乱开玩笑
 
-过关的核心原则是**问什么答什么，答案简短直接、与酒店订单/返程机票一致，绝不开涉及违禁品、炸弹或打工的玩笑**。
+过关核心原则：**问什么答什么，答案简短直接、与酒店订单和返程机票一致，不开涉及违禁品、炸弹或非法打工的玩笑**。
 
 | 官员高频问题 | 清晰稳妥的回答模板 |
 | --- | --- |
@@ -124,7 +160,13 @@
 | `How much cash are you carrying?` | `About five hundred dollars in cash, / and I also have credit cards.` |
 | `Anything to declare?` | `Nothing to declare.`（若带了需申报食品/药品，如实说 `I have some packaged snacks / prescription medicine.`） |
 
-- **提醒**：不要主动在海关窗口用手机拍照或打电话；若要求开箱检查，配合说 `Sure, go ahead.` 即可。
+| 常见错误回答 | 引发问题 | 正确回答 |
+| --- | --- | --- |
+| 回答 `I'm not sure, maybe stay a few weeks.` | 怀疑有滞留或非法务工倾向，进入小黑屋复查 | `Nine days. Here's my return ticket for May 18.` |
+| 问目的时开玩笑说 `Looking for a job!` | 旅游签严禁工作，可能直接被拒入境遣返 | `Strictly tourism and sightseeing.` |
+| 随身带肉干、种子仍答 `Nothing to declare.` | 查获后罚款并留下海关不良记录 | 如实勾选申报并口头说明：`I have some packaged food. Can I check if it's allowed?` |
+
+- **现场纪律**：不在海关窗口用手机拍照或打电话；若要求开箱检查，配合说 `Sure, go ahead.` 即可。
 
 ### 第 9 课 `【进阶精通】` 误机改签与行李丢失申报（PIR）
 
@@ -138,6 +180,16 @@
 | 行李未到 | `My bag didn't come out on the carousel. / Where's the baggage service desk?` |
 | 填写 PIR 丢失报告 | `I'd like to file a Property Irregularity Report. / Here's my baggage tag.` |
 | 问后续进度与应急品 | `How do I track my bag? / Can I get an overnight amenity kit or reimbursement for essentials?` |
+
+**实战对话：错失转机与食宿确认**
+```text
+You:   Hi, / my flight from London was delayed two hours, / and I missed my connection to Rome.
+Agent: I see. Let me check the next available flight. There's one tomorrow morning at 7:40 AM.
+You:   Okay, / please put me on that flight. / Will the airline cover the hotel and meal voucher tonight?
+Agent: Yes, because it was an airline delay. Here's your voucher.
+You:   Thank you. / Could you also give me a delay confirmation letter / for my insurance?
+Agent: Sure, I'll print that out. And your bag will stay checked through to Rome.
+```
 
 - **描述行李箱三要素**：颜色（`dark blue`）+ 材质（`hard-shell` 硬壳 / `soft-shell` 软壳）+ 特征（`four spinner wheels, a red tag on the handle`）。
 
@@ -153,9 +205,11 @@
 | 询问基础信息 | `What time is breakfast served, / and what's the Wi-Fi password?` | `Checkout is at eleven AM.` |
 | 问交通与周边 | `Is there a convenience store or subway station nearby?` | `Turn left out the front door, / two blocks down.` |
 
+- **补充核对**：部分城市收城市税（`city tax / tourist tax`），入住时可顺手确认：`Is everything paid, / or is there a city tax due at checkout?`
+
 ### 第 11 课 `【核心必学】` 换房、设施故障与补充用品
 
-提出投诉时，先说**客观事实 + 礼貌请求**，工作人员解决问题的意愿会高很多。
+提出问题时，先说**客观事实 + 礼貌请求**，工作人员处理效率更高。
 
 | 房间问题 | 礼貌且有效率的表达 |
 | --- | --- |
@@ -165,6 +219,15 @@
 | 热水/排水问题 | `There's no hot water in the shower.` / `The sink drain is clogged.` |
 | 补充用品 | `Could you send up two extra towels / a bottle of water / a toothbrush?` |
 | 挂了免打扰但想打扫 | `Could we get housekeeping sometime this afternoon?` |
+
+**实战对话：空调故障申请换房**
+```text
+You:   Hi, this is Room 508. / The air conditioning isn't cooling at all.
+Staff: I'm sorry about that. Let me send maintenance up right away.
+You:   Actually, / it's already 10 PM and we're pretty tired. / Do you have another room we could move to?
+Staff: Let me check... Yes, Room 914 is available on a higher floor. I'll bring up the key.
+You:   Thank you so much. / We appreciate the quick help.
+```
 
 ### 第 12 课 `【核心必学】` 延迟退房、核对账单与遗落物品联系
 
@@ -176,23 +239,23 @@
 | 押金退回确认 | `When will the security deposit hold be released?` |
 | 退房后东西落在房里 | `Hi, / I checked out of Room 412 this morning, / and I think I left my charger inside. / Could housekeeping check?` |
 
-- **提醒**：在欧美刷信用卡做押金时叫 `authorization hold`（预授权冻结），不是直接扣款，通常退房后 `3–7` 个工作日自动解除。
+- **预授权常识**：在欧美刷信用卡做押金叫 `authorization hold`（预授权冻结），并非直接扣款，通常退房后 `3–7` 个工作日自动解除；若逾期未解除，凭 `itemized receipt` 联系发卡行核查。
 
 ### 第 13 课 `【零基础必修】` 餐厅入座与点餐全流程
 
 | 环节 | 英文表达 | 备注 |
 | --- | --- | --- |
 | 入座告知人数 | `Hi, / table for two, please.` / `We have a reservation under Chen at seven.` | `booth` 卡座 / `patio` 露台 |
-| 还没想好 | `Could we have a few more minutes, please?` | 别愣着不说 |
+| 还没想好 | `Could we have a few more minutes, please?` | 主动说，避免服务员干等 |
 | 询问推荐与分量 | `What's your signature dish?` / `Is this big enough to share?` | 确认是否适合分享 |
 | 正式点餐 | `I'll have the grilled salmon, please.` / `Could I get a side of fries?` | 少用生硬的 `I want...` |
 | 牛排熟度 | `Medium rare, please.` | `rare` 一至三分 / `medium` 五分 / `well-done` 全熟 |
-| 水的选择 | `Just tap water, please.`（欧美餐厅免费直饮水） | 说 `water` 可能被问 `Still or sparkling?`（后者收费） |
-| 打包剩菜 | `Could I get a box / to-go container for this, please?` | 美式也常说 `a doggy bag` |
+| 水的选择 | `Just tap water, please.`（欧美餐厅免费直饮水） | 说 `water` 可能被问 `Still or sparkling?`（瓶装常收费） |
+| 打包剩菜 | `Could I get a box / to-go container for this, please?` | 美式口语也常说 `a doggy bag` |
 
 ### 第 14 课 `【核心必学】` 过敏忌口、要求分账与小费文化
 
-**过敏表达一定要明确、不留模糊空间**，尤其是坚果、花生、海鲜和麸质过敏者。
+过敏表达需要明确且不留模糊空间，尤其是坚果、花生、海鲜和麸质过敏者。
 
 | 需求 | 地道精准表达 |
 | --- | --- |
@@ -209,9 +272,17 @@
 | 英国 / 欧洲多数 | 账单常含 `10%–12.5% service charge` | 未含时服务满意可留 `5%–10%` 或取整 |
 | 日本 / 韩国 / 澳新 | 通常**不收小费** | 日本留硬币反而会被追出来退还 |
 
+**实战对话：过敏确认 + 分账结账**
+```text
+You:    Excuse me, / I'm allergic to shellfish. / Does the pasta have any shrimp or fish sauce?
+Server: No shellfish at all, just tomato and basil. I'll still let the kitchen know.
+You:    Thanks! / And later, could we split the check evenly on two cards?
+Server: No problem at all.
+```
+
 ### 第 15 课 `【零基础必修】` 咖啡馆与快餐高频短句
 
-在星巴克或本地咖啡馆，店员通常语速很快，连问 **大小 → 冷热 → 奶类 → 名字**。按下面模板一句话说完最省心：
+在星巴克或本地咖啡馆，店员语速通常较快，连问 **大小 → 冷热 → 奶类 → 名字**。按下面模板一句话说完更省心：
 
 ```text
 "Hi, can I get a [Iced / Hot] [Tall / Grande / Medium] [Drink],
@@ -226,6 +297,8 @@ with [oat / almond / whole] milk, [half sweet / no sugar], [for here / to go]?"
 | 堂食/外带 | `For here or to go?`（美）/ `Have in or take away?`（英澳） |
 | 快餐加配 | `Make it a combo / meal, please.`（变套餐）/ `No pickles, please.`（不要酸黄瓜） |
 
+- **听名字取餐技巧**：英文姓名难听清时，直接报简单常用英文名或拼前两个字母：`Name is Li — L-I.`
+
 ## 阶段四：交通出行、景点拍照与购物退税（第 16–21 课）
 
 ### 第 16 课 `【零基础必修】` 地铁、公交与机场快线
@@ -238,28 +311,38 @@ with [oat / almond / whole] milk, [half sweet / no sugar], [for here / to go]?"
 | 问末班车 | `When's the last train back to the airport?` | `express` 快车 / `local` 慢车（站站停） |
 | 公交确认到站 | `Excuse me, / could you let me know when we get to the museum?` | `Tap on / tap off` 上下车刷卡 |
 
+- **典型错误**：只看同色线路上车，忽略 `Express`（快车跳站）和 `Local`（站站停），结果坐过目标站点。上车前扫一眼站台电子屏或问 `Does this stop at [Station]?`
+
 ### 第 17 课 `【核心必学】` 打车（Uber/Taxi）与问路指路
 
 | 场景 | 英文表达 | 实用提醒 |
 | --- | --- | --- |
 | 上车确认目的地 | `Hi, / I'm heading to [Address / Hotel Name]. / Here's the pin.` | 核对车牌后先叫对方名字：`Are you driving for [Your Name]?` |
 | 问价格/是否打表 | `Do you use the meter? / Roughly how much to the airport?` | 机场出租车注意是否另收过路费 `toll` |
-| 调整路线或停车点 | `Could you take the highway?` / `You can drop me off right at the corner.` | 怕绕路直接开地图对照 |
+| 调整路线或停车点 | `Could you take the highway?` / `You can drop me off right at the corner.` | 开导航地图对照路线 |
 | 找洗手间 | `Excuse me, / where's the nearest restroom?` | 美 `restroom` / 英 `toilet / loo` / 加 `washroom` |
 | 问路距离 | `Excuse me, / is the train station within walking distance?` | 回答 `Two blocks straight, then turn right.`（直走两个街区右转） |
 
-- **礼貌避坑**：不要用 `Can I go to...?` 问路，正确说法是 `How do I get to...?` 或 `Which way to...?`。
+- **语法避坑**：问路不用 `Can I go to...?`，改用 `How do I get to...?` 或 `Which way to...?`。
 
 ### 第 18 课 `【进阶精通】` 海外租车、提车验车与加油
 
 | 环节 | 关键英文句型与术语 |
 | --- | --- |
-| 提车核对保险 | `I already have full coverage / CDW. / I don't need any extra add-ons.`（避免被推销重复保险） |
+| 提车核对保险 | `I already have full coverage / CDW. / I don't need any extra add-ons.`（拒绝重复保险） |
 | 确认油量与还车点 | `Is it full-to-full? / Where do I drop off the car after hours?` |
 | 验车拍照记录划痕 | `There's a scratch on the rear bumper. / Could you note it on the inspection form?` |
-| 加油站确认油品 | `Does this car take unleaded gas / petrol or diesel?`（**严禁加错柴油 `diesel` 和汽油**） |
+| 加油站确认油品 | `Does this car take unleaded gas / petrol or diesel?`（区分汽油与柴油 `diesel`） |
 | 柜台预付油费 | `Twenty dollars on pump four, please.`（美加常需先报油枪号 `pump number` 再加油） |
 | 问停车规则 | `Is street parking free after 6 PM? / Where can I validate my parking ticket?` |
+
+**实战对话：拒签柜台重复附加险**
+```text
+Agent: Would you like to add roadside assistance and personal protection for $18 a day?
+You:   No thank you, / I already have CDW and travel insurance. / Could you confirm the total is just what's on my booking?
+Agent: Got it. Please initial here to decline the extra coverage.
+You:   Wait — / let me read that line quickly first. / Okay, thank you.
+```
 
 ### 第 19 课 `【零基础必修】` 买票逛景点与请人拍照
 
@@ -280,8 +363,13 @@ with [oat / almond / whole] milk, [half sweet / no sugar], [for here / to go]?"
 | 换尺码或颜色 | `Do you have this in a MEDIUM / a size up / a size down?` / `Does this come in black?` |
 | 问材质与促销 | `Is this 100% cotton?` / `Is this included in the sale?` |
 | 支付方式确认 | `Do you take Apple Pay / contactless?` / `Can I split the payment?` |
-| **防汇率坑关键句** | 当 POS 机询问结算币种时：**`Charge me in LOCAL currency, please.`**（选当地货币，避开高手续费 DCC 汇率陷阱） |
+| **防汇率坑关键句** | POS 机询问结算币种时：**`Charge me in LOCAL currency, please.`**（选当地货币，避开高手续费 DCC 汇率加价） |
 | 要购物袋/礼品小票 | `Could I get a gift receipt, please?`（送人用，隐藏价格但可退换） |
+
+| 结算选择 | 实际结果 | 建议 |
+| --- | --- | --- |
+| 选本币（如 `CNY`）— DCC | 商家/收单行自定差汇率，常多扣 `3%–6%` | 拒绝 |
+| 选当地币（如 `EUR / USD / JPY`） | 走银行卡组织实时清算汇率，费用透明 | **始终选当地币** |
 
 ### 第 21 课 `【进阶精通】` 退税、退换货与礼貌讲价（集市适用）
 
@@ -297,7 +385,7 @@ with [oat / almond / whole] milk, [half sweet / no sugar], [for here / to go]?"
 
 ### 第 22 课 `【核心必学】` 药店买 OTC 非处方药
 
-轻微感冒、过敏、消化不良或擦伤，先去药店（`pharmacy / chemist / drugstore`）找药剂师（`pharmacist`）更省时省钱。
+轻微感冒、过敏、消化不良或擦伤，先去药店（`pharmacy / chemist / drugstore`）咨询药剂师（`pharmacist`）更省时省钱。具体用药剂量与禁忌以药品说明书及医生/药师指导为准。
 
 | 症状 | 买药直说句型 | 常用药名/提示 |
 | --- | --- | --- |
@@ -305,17 +393,19 @@ with [oat / almond / whole] milk, [half sweet / no sugar], [for here / to go]?"
 | 喉咙痛/咳嗽 | `I have a sore throat and a dry cough.` | `lozenges` 润喉糖 / `cough syrup` 止咳糖浆 |
 | 吃坏肚子/拉肚子 | `I have an upset stomach and diarrhea.` | `rehydration salts` 口服补液盐 |
 | 皮肤过敏/蚊虫叮咬 | `I broke out in an itchy rash.` | `antihistamine` 抗组胺药 / `hydrocortisone cream` 止痒膏 |
-| 确认会不会困 | `Will this make me drowsy? / Is there a non-drowsy version?` | 若要开车或赶路，务必问清 `non-drowsy` |
+| 确认会不会困 | `Will this make me drowsy? / Is there a non-drowsy version?` | 若要开车或赶路，询问 `non-drowsy` |
+
+- **购买核对三句**：`How often should I take this?`（多久吃一次）、`Should I take it with food?`（随餐吃吗）、`Can I take this with [Other Medicine]?`（能否同服）。
 
 ### 第 23 课 `【核心必学】` 看病就医描述症状
 
-急诊与门诊看病时，按 **部位 + 性质 + 持续时间 + 过敏史** 四步表达，医生能立刻判断轻重。
+急诊与门诊看病时，按 **部位 + 性质 + 持续时间 + 过敏史** 四步表达，方便医生快速判断轻重。如出现胸痛、呼吸困难、意识模糊、剧烈腹痛或严重过敏反应，立即呼叫当地急救。
 
 | 信息维度 | 必备句型 | 替换词汇 |
 | --- | --- | --- |
 | 部位与性质 | `I have a SHARP pain in my lower right side.` | `dull ache` 闷痛 / `sharp pain` 刺痛 / `throbbing` 搏动痛 / `swollen` 肿了 |
 | 持续时间与变化 | `It started two days ago, / and it's getting worse.` | `dizzy` 头晕 / `nauseous` 恶心 / `short of breath` 气短 |
-| 过敏史（关键！） | `I'm allergic to PENICILLIN.` / `I have NO known drug allergies.` | 若有慢性病：`I have high blood pressure / asthma.` |
+| 过敏史（关键） | `I'm allergic to PENICILLIN.` / `I have NO known drug allergies.` | 若有慢性病：`I have high blood pressure / asthma.` |
 | 正在服用的药 | `I'm currently taking [Medicine Name].` | 直接给医生看药盒或手机清单 |
 | 保险报销凭证 | `Could I get a detailed medical report and receipt / for my insurance claim?` | 保留全部处方与收据 |
 
@@ -328,20 +418,29 @@ with [oat / almond / whole] milk, [half sweet / no sugar], [for here / to go]?"
 | 呼叫急救/报警 | `Emergency! / I need an ambulance / the police at [Exact Address].` |
 | 钱包/护照被偷 | `My wallet and passport were stolen at [Location]. / I need to file a police report.` |
 | 信用卡挂失 | `I lost my credit card. / I need to freeze / cancel it immediately.` |
-| 请求语言协助 | `Could I speak to a Mandarin interpreter, please?`（美国等急救线多支持中文口译） |
+| 请求语言协助 | `Could I speak to a Mandarin interpreter, please?`（多地急救线支持中文口译） |
 | 联系使领馆 | `I'm a Chinese citizen. / My passport is missing, / and I need an emergency travel document.` |
 | 告诉对方自己安全 | `I'm safe now, / but I need help getting back to my hotel.` |
 
+**实战对话：报警挂案（Police Report）**
+```text
+Dispatcher: 911, what's the address of your emergency?
+You:        I'm outside Central Station, / 120 Main Street. / It's not a medical emergency. / My bag with my passport was stolen ten minutes ago.
+Dispatcher: Are you injured or in danger right now?
+You:        No, I'm safe. / I need to file a police report / for my passport replacement and insurance.
+Dispatcher: Okay, an officer will meet you near the main entrance. Please stay there.
+```
+
 ### 第 25 课 `【零基础必修】` 日常寒暄、天气与轻松破冰
 
-在欧美国家，电梯、收银台和咖啡店常会遇到热情的 `Small Talk`（轻寒暄）。接 1–2 句微笑回应即可，不需要掏心窝子长篇大论。
+在欧美国家，电梯、收银台和咖啡店常见 `Small Talk`（轻寒暄）。接 1–2 句微笑回应即可，无需长篇展开。
 
 | 对方开场 | 自然接话（顺手抛一个轻问题回去） |
 | --- | --- |
-| `How are you doing today?` | `Pretty good, thanks! / How about you?`（**别答** `I'm fine, thank you, and you?`） |
+| `How are you doing today?` | `Pretty good, thanks! / How about you?`（避免背诵 `I'm fine, thank you, and you?`） |
 | `Where are you visiting from?` | `From Shanghai! / It's my first time here — loving it so far.` |
 | `Crazy weather today, huh?` | `Yeah, / wasn't expecting it to rain this hard! / Hope it clears up tomorrow.` |
-| `Love your jacket / shoes!` | `Aw, thanks! / I actually grabbed it on sale back home.` |
+| `Love your jacket / shoes!` | `Thanks! / I actually grabbed it on sale back home.` |
 | `Long line today.` | `Right? / Good thing I'm not in a rush.` |
 
 ### 第 26 课 `【核心必学】` 聊兴趣、美食与礼貌约饭
@@ -350,7 +449,7 @@ with [oat / almond / whole] milk, [half sweet / no sugar], [for here / to go]?"
 | --- | --- |
 | 聊兴趣 | `Outside of work, / I'm really into hiking / photography / trying local food.` |
 | 请当地人推荐去处 | `Since you know the area well, / is there a local spot you'd really recommend?` |
-| 夸奖食物/环境 | `This is amazing — / honestly the best ramen I've had on this trip.` |
+| 夸奖食物/环境 | `This is delicious — / honestly the best ramen I've had on this trip.` |
 | 约饭/喝咖啡 | `Are you free for a quick coffee / lunch sometime this week?` |
 | 互留联系方式 | `Let's stay in touch! / Are you on WhatsApp or Instagram?` |
 
@@ -361,24 +460,24 @@ with [oat / almond / whole] milk, [half sweet / no sugar], [for here / to go]?"
 | 拒绝街头推销/发传单 | `Go away!` / `No!`（黑脸） | `No thank you, / I'm all set.`（微笑不停步） |
 | 婉拒搭讪或加好友 | `I don't like you.` | `I appreciate it, / but I'm actually meeting a friend.` |
 | 结束聊天 | `I have to go now.`（偏冷） | `It was really lovely chatting with you! / I should get going — have a great trip!` |
-| 叫服务员 | `Waiter!` / 打响指 | 眼神接触举轻手，或轻说 `Excuse me.` |
+| 叫服务员 | `Waiter!` / 打响指 | 眼神接触轻举手，或轻说 `Excuse me.` |
 | 拒绝多余食物 | `I can't eat more.` | `It was delicious, / but I'm completely stuffed!` |
 
 - **更多职场礼貌与跨文化沟通技巧**，可进阶学习 [《英语口语与职场商务》](../english-speaking-business-course/英语口语与职场商务沟通_开会汇报面试与邮件教程.html)。
 
 ### 第 28 课 `【进阶精通】` 14 天出国前口语速练清单
 
-不要整本从头背到尾；出发前两周，每天只花 **15–20 分钟**做“出声角色扮演”——把手机打开录音，不看中文提示自己演一遍，听完重录一遍即可。
+不要从头到尾默背；出发前两周按天做“出声角色扮演”——打开手机录音，不看中文提示自己演一遍，回听并纠正卡壳处后再重录一遍。
 
 | 天数 | 演练主题 | 当天核心动作 |
 | --- | --- | --- |
 | Day 1–2 | 救场 8 句 + 数字/时间/拼写 | 用 NATO 表报自己姓名、酒店电话、航班号、邮箱各 3 遍 |
 | Day 3–4 | 值机、安检、海关问答 | 模拟海关 7 连问，脱稿给出不超过 10 个词的简洁回答 |
-| Day 5–6 | 误机改签与行李丢失 | 假装错过转机，连贯说出诉求 + 问食宿 + 要延误证明 |
+| Day 5–6 | 误机改签与行李丢失 | 模拟错过转机，连贯说出诉求 + 问食宿 + 要延误证明 |
 | Day 7–8 | 酒店入住、换房、退房查账 | 模拟“空调坏了要求换房”和“核对多扣 minibar 费用” |
-| Day 9–10 | 点餐、过敏、分账与咖啡定制 | 闭眼一口气点完两杯定制咖啡 + 一份带忌口的晚餐并买单 |
+| Day 9–10 | 点餐、过敏、分账与咖啡定制 | 闭眼连贯点完两杯定制咖啡 + 一份带忌口的晚餐并买单 |
 | Day 11–12 | 地铁打车、问路、购物与退税 | 演练 POS 机拒 DCC 选当地货币、退税盖章和换尺码 |
-| Day 13–14 | 药店买药、看病描述、应急报警 | 背熟个人过敏史/血型/酒店英文地址，完成一次模拟求救 |
+| Day 13–14 | 药店买药、看病描述、应急报警 | 熟背个人过敏史/血型/酒店英文地址，完成一次模拟求救 |
 
 ## 附录
 
@@ -407,7 +506,7 @@ with [oat / almond / whole] milk, [half sweet / no sugar], [for here / to go]?"
 
 ### 附录 B：高频中式直译雷区 vs 地道旅行口语对照表（24 例）
 
-| 场景 | 中式直译（容易尴尬或误解） | 地道自然表达 |
+| 场景 | 中式直译（易尴尬或误解） | 地道自然表达 |
 | --- | --- | --- |
 | 问路 | `Where is the WC?` | `Where's the restroom / toilet?` |
 | 问对方吃了吗 | `Have you eaten yet?` | `How's your day going?` |
@@ -425,8 +524,8 @@ with [oat / almond / whole] milk, [half sweet / no sugar], [for here / to go]?"
 | 我感冒了 | `I have a fever?`（误混） | `I've caught a cold.` / `I have a fever.` |
 | 你好吗回应 | `I'm fine, thank you, and you?` | `Doing great, thanks! You?` |
 | 我明白 | `I know.`（语气冲） | `Got it, thanks!` / `That makes sense.` |
-| 谢谢回应 | `It doesn't matter.`（错！） | `No problem!` / `You're welcome!` |
-| 抱歉回应 | `You're welcome.`（错！） | `No worries!` / `It's totally fine.` |
+| 谢谢回应 | `It doesn't matter.`（误） | `No problem!` / `You're welcome!` |
+| 抱歉回应 | `You're welcome.`（误） | `No worries!` / `It's totally fine.` |
 | 借过 | `Excuse me, go out.` | `Excuse me, just squeezing by.` |
 | 下车 | `I want to get down.` | `I need to get off here.` |
 | 叫我名字 | `My name is called...` | `I'm [Name].` / `It's under [Last Name].` |
@@ -436,7 +535,7 @@ with [oat / almond / whole] milk, [half sweet / no sugar], [for here / to go]?"
 
 ### 附录 C：出国前随身急救句卡与就医过敏信息模板
 
-建议截屏保存至手机相册置顶，断网或紧张说不出话时直接展示给对方看：
+截屏保存至手机相册置顶，断网或紧张说不出话时直接展示给对方：
 
 ```text
 [Emergency / Travel Info Card]

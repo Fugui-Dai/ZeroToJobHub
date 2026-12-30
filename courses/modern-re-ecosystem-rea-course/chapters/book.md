@@ -5,17 +5,17 @@
 ## 阶段一：现代主流托管与跨端打包软件分析（第 1–6 课）
 
 ### 第 1 课 市场全景：为什么现实中 70% 的桌面与企业软件不是纯 C/C++？ `【核心必学】`
-- **大白话类比**：除 C/C++ 原生程序外，企业常见桌面软件还包括：企业内部办公软件大量是 **C# (.NET)** 或 **Java**，现代跨平台桌面软件（如编辑器、聊天软件、客户端工具）大量是 **Electron（套壳 Chromium + Node.js）**，数据/AI 工具大量用 **Python（PyInstaller）** 打包，浏览器重计算模块则用 **WebAssembly（`.wasm`）**！
+- **大白话类比**：除 C/C++ 原生程序外，企业常见桌面软件还包括：企业内部办公软件大量是 **C# (.NET)** 或 **Java**，现代跨平台桌面软件（如编辑器、聊天软件、客户端工具）大量是 **Electron（套壳 Chromium + Node.js）**，数据/AI 工具大量用 **Python（PyInstaller）** 打包，浏览器重计算模块则用 **WebAssembly（`.wasm`）**。
 - **学完本阶段的最大职场红利**：不同软件形态对应的工具完全不同——拿反汇编器去硬啃一个 `.NET` 程序或 `Electron` 安装包等于拿铁锤绣花！先精准认清目标形态，分析与自检效率能直接提升十倍。
 - **常见避坑**：看任何桌面软件的第一步，永远先看它目录里躺着哪些核心运行库——看到 `electron.asar` / `resources/app.asar` 就是 Electron；看到 `System.Private.CoreLib.dll` / `.NET` 元数据就是托管程序集；看到 `python3xx.dll` / `PYZ` 就是 Python 打包产物。
 
 ### 第 2 课 .NET / C# 托管程序集（IL 字节码）分析与安全加固 `【核心必学】`
-- **大白话类比**：微软的 C# / .NET 软件默认编译成的是 **IL（Intermediate Language 中间语言）字节码**，装在标准的 Windows PE 外壳里，并且附带了极为完整的类名、方法名与类型元数据表（有点像 Android 的 DEX）！
+- **大白话类比**：微软的 C# / .NET 软件默认编译成的是 **IL（Intermediate Language 中间语言）字节码**，装在标准的 Windows PE 外壳里，并且附带了极为完整的类名、方法名与类型元数据表（有点像 Android 的 DEX）。
 - **主流合法分析工具与新形态对比**：
   - **传统托管 .NET（Framework / .NET 6–9）**：开源免费的 **ILSpy**（或社区维护的 dnSpyEx）可以直接把**你自己编译的** C# `.dll` / `.exe` 还原成几乎一模一样的 C# 代码，极其适合做自有项目依赖排障与发版自检；
   - **`.NET NativeAOT` 新形态**：近年越来越多桌面/云原生 .NET 服务启用 NativeAOT 直接编译成纯原生机器码（PE/ELF），体积更小、启动更快，此时就回归原生二进制分析路径（如 Ghidra）。
 - **正向加固底线**：写 C# 桌面客户端给客户分发时，**绝不能在 `App.config` 或代码里写死 SQL Server 数据库密码或云端管理员密钥**！数据库与核心鉴权必须经过受控后端 Web API 中转。
-- **常见避坑**：不要迷信买个商业 .NET 混淆器就能把本地密钥藏住——对业务敏感逻辑和凭据来说，**云端 API 化 + 短期用户令牌**才是唯一治本之道！
+- **常见避坑**：不要迷信买个商业 .NET 混淆器就能把本地密钥藏住——对业务敏感逻辑和凭据来说，**云端 API 化 + 短期用户令牌**才是唯一治本之道。
 
 ### 第 3 课 Java `.jar` / `.class` 与 JVM 字节码透视 `【核心必学】`
 - **大白话类比**：`.jar` 文件本质同样是 ZIP 压缩包，里面装满了 `.class` 字节码和 `META-INF/MANIFEST.MF`。遇到线上依赖冲突（“到底加载了哪个版本的类？”）或第三方开源 Jar 疑难 Bug，不用猜，直接用 JDK 官方自带工具看透它！
@@ -26,30 +26,30 @@ jar tf target/my-app.jar | head -n 30
 # 2. 用官方 javap 反汇编指定类的字节码指令与常量池
 javap -c -p -v com/example/OrderService.class | head -n 45
 ```
-- **开源主流反编译工具**：**CFR**、**Fernflower / Vineflower**（IntelliJ IDEA 内置的就是 Fernflower 引擎！）。
-- **常见避坑**：检查自家 Spring Boot 可执行 Fat Jar 发版包时，务必确认 `BOOT-INF/classes/` 下**没有不小心打入本地 `application-local.yml` 里的测试数据库密码或私钥文件**！
+- **开源主流反编译工具**：**CFR**、**Fernflower / Vineflower**（IntelliJ IDEA 内置的就是 Fernflower 引擎）。
+- **常见避坑**：检查自家 Spring Boot 可执行 Fat Jar 发版包时，务必确认 `BOOT-INF/classes/` 下**没有不小心打入本地 `application-local.yml` 里的测试数据库密码或私钥文件**。
 
 ### 第 4 课 Electron 桌面应用与 ASAR 包分析及安全加固 `【核心必学】`
-- **大白话类比**：**Electron** 把一个完整浏览器（Chromium）和一个 Node.js 后端塞进了一个桌面安装包里，前端代码通常打包成 **`resources/app.asar`** 归档文件（ASAR 本质是不加密的顺序拼装归档，类似 tar！）。
+- **大白话类比**：**Electron** 把一个完整浏览器（Chromium）和一个 Node.js 后端塞进了一个桌面安装包里，前端代码通常打包成 **`resources/app.asar`** 归档文件（ASAR 本质是不加密的顺序拼装归档，类似 tar）。
 - **Electron 开发与安全审计必查 4 大生死开关**（对照官方 Electron Security Checklist）：
   1. **`contextIsolation: true`**（必须开启！隔离网页脚本与预加载脚本上下文）；
-  2. **`nodeIntegration: false`**（必须关闭！严禁让渲染进程里的网页 JS 直接调 `require('child_process')` 执行系统命令！）；
+  2. **`nodeIntegration: false`**（必须关闭！严禁让渲染进程里的网页 JS 直接调 `require('child_process')` 执行系统命令）；
   3. **`sandbox: true`**（开启 Chromium 进程级沙箱）；
-  4. **严格限制 IPC 与外链跳转**：主进程收到的 IPC 消息必须严格校验参数，绝不把任意外部 URL 直接丢给 `shell.openExternal()`（防恶意协议拉起本地程序！）。
-- **常见避坑**：开发 Electron 应用发版前，务必检查 `app.asar` 里有没有残留 `.map` SourceMap 文件、开发期开启的 `webSecurity: false` 或明文后端密钥！
+  4. **严格限制 IPC 与外链跳转**：主进程收到的 IPC 消息必须严格校验参数，绝不把任意外部 URL 直接丢给 `shell.openExternal()`（防恶意协议拉起本地程序）。
+- **常见避坑**：开发 Electron 应用发版前，务必检查 `app.asar` 里有没有残留 `.map` SourceMap 文件、开发期开启的 `webSecurity: false` 或明文后端密钥。
 
 ### 第 5 课 Python（PyInstaller / Nuitka）与 Node.js 打包形态真相 `【核心必学】`
 - **大白话类比**：很多新手用 `PyInstaller --onefile` 把自己的 Python 脚本打成一个 `.exe` 后长舒一口气：“太好了，别人看不到我的源码和 API Key 了！”——**大错特错！**
 - **真相拆解**：
-  - **PyInstaller** 只是把 Python 解释器、第三方库和你编译后的 **`.pyc` 字节码** 塞进一个自解压外盒里，运行时原封不动解压到临时目录执行——它根本**不是加密工具**！
+  - **PyInstaller** 只是把 Python 解释器、第三方库和你编译后的 **`.pyc` 字节码** 塞进一个自解压外盒里，运行时原封不动解压到临时目录执行——它根本**不是加密工具**。
   - **Nuitka / Cython** 则会把 Python 转译为 C 再编译成原生二进制机器码，显著提升性能与阅读门槛，但依然遵循“客户端不可存核心机密”铁律。
-- **常见避坑**：如果你用 Python 写了一个需要调用大模型 API（如 OpenAI/DeepSeek/Gemini Key）的桌面小工具发给别人用，**绝对不能把你自己的 API Key 写死在 Python 代码里打包分发**！正确架构是要么让用户填自己的 Key，要么搭一层你自己的后端代理做账号鉴权与限额计费！
+- **常见避坑**：如果你用 Python 写了一个需要调用大模型 API（如 OpenAI/DeepSeek/Gemini Key）的桌面小工具发给别人用，**绝对不能把你自己的 API Key 写死在 Python 代码里打包分发**！正确架构是要么让用户填自己的 Key，要么搭一层你自己的后端代理做账号鉴权与限额计费。
 
 ### 第 6 课 WebAssembly（`.wasm`）与前端生产包合规自检 `【核心必学】`
 - **大白话类比**：**WebAssembly（`.wasm`）** 是现代浏览器与边缘计算平台的通用二进制指令格式——C / C++ / Rust 可以编译成 `.wasm` 在网页里跑出接近原生的速度（常用于音视频剪辑、CAD 渲染、图像算法）。
-- **合法透视你自己的 `.wasm` 模块**：使用开源官方 **WABT（WebAssembly Binary Toolkit）** 中的 `wasm2wat` 工具，可以把二进制 `.wasm` 一对一转成人类可读的文本汇编格式 `.wat`（S-表达式结构，清晰规整！）。
+- **合法透视你自己的 `.wasm` 模块**：使用开源官方 **WABT（WebAssembly Binary Toolkit）** 中的 `wasm2wat` 工具，可以把二进制 `.wasm` 一对一转成人类可读的文本汇编格式 `.wat`（S-表达式结构，清晰规整）。
 - **前端发布必查 3 件事**：① 生产环境静态 CDN 绝不公开发布 `.js.map` SourceMap（仅上传至私有 Sentry 平台用于报错还原）；② 检查打包产物中无 `VITE_*` / `NEXT_PUBLIC_*` 误暴露的后端私有密钥；③ 不把前端 `.wasm` 当作权限校验或 DRM 保险箱。
-- **常见避坑**：记住前端安全黄金法则——**只要发到了用户浏览器里的任何文件（JS / CSS / JSON / `.wasm`），在安全模型上都等于 100% 公开透明**！
+- **常见避坑**：记住前端安全黄金法则——**只要发到了用户浏览器里的任何文件（JS / CSS / JSON / `.wasm`），在安全模型上都等于 100% 公开透明**。
 
 ## 阶段二：嵌入式/IoT 固件审计与跨架构模拟（第 7–12 课）
 
@@ -57,34 +57,34 @@ javap -c -p -v com/example/OrderService.class | head -n 45
 - **大白话类比**：一台智能摄像头、家用路由器或工业网关的固件升级包（`.bin` / `.img`），本质上是将多个分区镜像打包在一起的文件：
   1. **Bootloader（如 U-Boot）**：开机点火器，负责初始化芯片并启动内核；
   2. **Linux 内核（zImage / uImage）**：迷你操作系统大脑；
-  3. **只读根文件系统（常见 SquashFS / JFFS2 / UBIFS）**：装满了 `/etc/` 配置、Web 管理后台代码、BusyBox 工具集和业务守护进程！
+  3. **只读根文件系统（常见 SquashFS / JFFS2 / UBIFS）**：装满了 `/etc/` 配置、Web 管理后台代码、BusyBox 工具集和业务守护进程。
 - **岗位价值**：智能汽车、无人机、扫地机器人、智能家居与医疗器械厂商对 **IoT 固件安全与合规审计工程师** 需求极高，且高度依赖对固件文件系统结构的扎实理解。
-- **常见避坑**：固件里最常见的 CPU 架构不再是 x86，而是 **ARM（32/64 位）、MIPS（含大小端 MIPSEL/MIPSEB）和 RISC-V**——前门课打好的大小端与 ELF 基础在这里立刻派上大用场！
+- **常见避坑**：固件里最常见的 CPU 架构不再是 x86，而是 **ARM（32/64 位）、MIPS（含大小端 MIPSEL/MIPSEB）和 RISC-V**——前门课打好的大小端与 ELF 基础在这里立刻派上大用场。
 
 ### 第 8 课 主流固件解剖工具：`binwalk` 与新一代 `Unblob` 原理（自有/开源固件） `【核心必学】`
 - **大白话类比**：面对一个几十 MB、没有扩展名提示的完整嵌入式固件镜像 `.bin`，怎么找到里面哪一段偏移是压缩内核、哪一段偏移是 SquashFS 文件系统？
   - **`binwalk`**：经典开源固件扫描器，按魔数字节签名逐字节扫过整份镜像，标出每一段嵌入组件的精确偏移并按需提取；
-  - **`Unblob`**（ONEKEY 开源的新一代引擎）：用 Python/Rust 重构，支持递归精准提取几十种文件系统与压缩归档，抗畸形嵌套能力更强，已成为近年固件审计新宠！
+  - **`Unblob`**（ONEKEY 开源的新一代引擎）：用 Python/Rust 重构，支持递归精准提取几十种文件系统与压缩归档，抗畸形嵌套能力更强，已成为近年固件审计新宠。
 - **自有固件构建验收常用只读命令（Linux 环境）**：
 ```bash
 # 仅扫描自有构建出的固件镜像结构分布与熵值（不执行任何文件）
 binwalk -E my_device_firmware.bin
 binwalk my_device_firmware.bin
 ```
-- **常见避坑**：提取任何非完全受控的固件文件系统时，同样严防符号链接指向宿主机根目录或超大解压炸弹，务必在隔离的 Linux 虚拟机/容器目录内操作！
+- **常见避坑**：提取任何非完全受控的固件文件系统时，同样严防符号链接指向宿主机根目录或超大解压炸弹，务必在隔离的 Linux 虚拟机/容器目录内操作。
 
 ### 第 9 课 嵌入式固件发版前必查 6 大安全隐患清单 `【核心必学】`
 - 如果你负责审查自家硬件产品的出厂固件或 OTA 升级包，这 6 项查一遍能直接挡住 90% 的硬件召回级安全事故：
   1. **硬编码默认/后门账号**：检查 `/etc/shadow`、`/etc/passwd` 与启动脚本是否存在全设备共用的明文 Root 密码；
   2. **遗留调试服务**：正式量产固件是否忘了关掉开发期的 `telnetd`、`adb` 或无密码串口 Shell；
   3. **过期高危开源组件**：检查固件里的 `OpenSSL`、`BusyBox`、`dnsmasq`、`dropbear` 版本是否带已知严重 CVE；
-  4. **明文云端私钥与证书**：检查 `/etc/` 或二进制里是否硬编码了所有设备共用的一把物联网平台私钥（正确做法应是**一机一密**安全芯片/证书下发！）；
+  4. **明文云端私钥与证书**：检查 `/etc/` 或二进制里是否硬编码了所有设备共用的一把物联网平台私钥（正确做法应是**一机一密**安全芯片/证书下发）；
   5. **不安全的本地 Web 管理接口**：排查路由器/网关内置 Web 服务是否存在命令注入或明文 HTTP 管理口；
-  6. **未签名 OTA 升级机制**：OTA 固件包必须经过非对称数字签名校验通过后才允许刷写进 Flash！
+  6. **未签名 OTA 升级机制**：OTA 固件包必须经过非对称数字签名校验通过后才允许刷写进 Flash。
 
 ### 第 10 课 无硬件模拟运行概念：QEMU User-Mode 与 Unicorn 引擎 `【进阶精通】`
 - **大白话类比**：你手头只有一台普通的 x86-64 电脑，但刚交叉编译出一个给 ARM64 或 MIPS 嵌入式主板跑的 Linux 测试程序，手边又没开发板怎么办？
-  - **QEMU User-Mode（`qemu-aarch64-static` / `qemu-mipsel-static`）**：开源跨架构指令翻译器！直接在普通 Linux 电脑上把 ARM64 机器码实时翻译成 x86 指令并转发系统调用，零硬件就能跑通自有嵌入式程序的自动化单元测试！
+  - **QEMU User-Mode（`qemu-aarch64-static` / `qemu-mipsel-static`）**：开源跨架构指令翻译器！直接在普通 Linux 电脑上把 ARM64 机器码实时翻译成 x86 指令并转发系统调用，零硬件就能跑通自有嵌入式程序的自动化单元测试。
   - **Unicorn Engine**：从 QEMU 剥离出来的纯 CPU 指令级模拟库（支持 Python 调用），常用于安全研究与编译器验证中在无操作系统依赖下独立模拟一段纯计算指令片段。
 - **自有交叉编译程序本地安全验证示例**：
 ```bash
@@ -92,7 +92,7 @@ binwalk my_device_firmware.bin
 aarch64-linux-gnu-gcc -static hello_demo.c -o hello_arm64
 qemu-aarch64-static ./hello_arm64
 ```
-- **常见避坑**：在 CI 流水线里用 `qemu-*-static` 跑多架构单元测试，是嵌入式和云原生跨平台工程极常用的提效绝招！
+- **常见避坑**：在 CI 流水线里用 `qemu-*-static` 跑多架构单元测试，是嵌入式和云原生跨平台工程极常用的提效绝招。
 
 ### 第 11 课 智能合约字节码（EVM）静态接口分析概念 `【看方向选学】`
 - **大白话类比**：以太坊等 EVM 兼容链上部署的智能合约是一段公开的十六进制字节码。每个对外函数名（如 `transfer(address,uint256)`）都会取其 Keccak-256 哈希的前 **4 个字节（函数选择器 Selector，如 `0xa9059cbb`）** 作为入口路由标识。
@@ -102,7 +102,7 @@ qemu-aarch64-static ./hello_arm64
 ### 第 12 课 交互实验室：多形态目标分析路由决策器（传统工具 × REA 对照） `【核心必学】`
 - **动手提示**：点击下方 8 种市场主流软件与取证目标（Electron / .NET / Java / 固件 / Wasm / Android APK / Linux Core / HAR 归档），对比查看各自的传统主流工具、GitHub REA 对应路由与正向加固要点。
 <!-- WIDGET:modern_re_selector -->
-- **常见避坑**：遇到新形态目标不要慌，先用这张路由表 10 秒定方向，选对工具事半功倍！
+- **常见避坑**：遇到新形态目标不要慌，先用这张路由表 10 秒定方向，选对工具事半功倍。
 
 ## 阶段三：高级二进制工程与防御前沿主流技术（第 13–18 课）
 
@@ -117,17 +117,17 @@ qemu-aarch64-static ./hello_arm64
 - **大白话类比**：生产服务器不能随便挂调试器暂停业务，但把崩溃瞬间落盘的 **ELF Core Dump** 拉回离线排障机分析，就能把每个线程当时的调用栈、寄存器状态与内存映射还原得一清二楚。
 - **离线诊断两大标准动作**：
   1. **静态防护体检**：用开源 `checksec` 或前门课自建的 `projects/binary-app-auditor/auditor.py` 在发版前批量核验 `PIE / NX / Stack Canary / Full RELRO` 是否全绿；
-  2. **离线 Core 崩溃还原**：绝不把 Core 里的旧进程号（PID）错当成本机活进程去 attach，始终严格以离线快照只读方式对照独立归档的 `.debug` 符号文件定位源码行号！
+  2. **离线 Core 崩溃还原**：绝不把 Core 里的旧进程号（PID）错当成本机活进程去 attach，始终严格以离线快照只读方式对照独立归档的 `.debug` 符号文件定位源码行号。
 
 ### 第 15 课 符号执行、污点分析与程序分析前沿概念（angr / Triton / Z3 科普） `【进阶精通】`
-- **大白话类比**：平时测试程序是“代入具体数字 `x = 5` 跑一遍”；而计算机科学里的 **符号执行（Symbolic Execution）** 把输入当成中学代数里的未知数 **`x`**，顺着代码分支一路收集数学不等式（如 `x > 10 && x * 2 == 30`），再把这组方程交给 **SMT 约束求解器（如微软开源 Z3）** 自动反算出满足某条路径条件的合法输入！
+- **大白话类比**：平时测试程序是“代入具体数字 `x = 5` 跑一遍”；而计算机科学里的 **符号执行（Symbolic Execution）** 把输入当成中学代数里的未知数 **`x`**，顺着代码分支一路收集数学不等式（如 `x > 10 && x * 2 == 30`），再把这组方程交给 **SMT 约束求解器（如微软开源 Z3）** 自动反算出满足某条路径条件的合法输入。
 - **两大核心概念听懂不懵圈**：
   - **污点分析（Taint Analysis）**：给来自外部不可信入口（如 HTTP 参数、上传文件）的数据贴上红色“污点标签”，追踪它流经几十个函数后有没有未经消毒直接流进危险汇聚点（如 SQL 执行、系统命令）——现代企业高端 SAST/IAST 代码安全扫描器的底层灵魂就是污点分析！
   - **主流学术/开源研究框架认知**：`angr`、`Triton`、`Z3`（常用于形式化验证、编译器优化校验与自动化代码路径分析，计算复杂度受“路径爆炸”限制，工程中多与静态/动态方法混合使用）。
 - **常见避坑**：初学阶段不要直接硬啃复杂符号执行框架，先听懂概念、知道它是“代数求解 + 数据流追踪”，面试聊前沿技术视野就能稳稳接住。
 
 ### 第 16 课 模糊测试防御左移（Fuzzing：libFuzzer / AFL++ 给自家解析器做压力体检） `【进阶精通】`
-- **大白话类比**：你自己写了一个解析图片、JSON 或自定义二进制协议的 C/C++/Rust 模块，手工写 10 条单元测试很难想到畸形越界输入。**覆盖率引导模糊测试（Coverage-Guided Fuzzing）** 就像雇了 10,000 只不知疲倦的测试猴，每秒往**你自己的解析函数**里自动喂几万种变异输入，并盯紧代码覆盖率指标，专挑还没走过的冷门分支猛测，配合 **AddressSanitizer（ASan）** 提前把空指针崩溃和缓冲区越界消灭在上线之前！
+- **大白话类比**：你自己写了一个解析图片、JSON 或自定义二进制协议的 C/C++/Rust 模块，手工写 10 条单元测试很难想到畸形越界输入。**覆盖率引导模糊测试（Coverage-Guided Fuzzing）** 就像雇了 10,000 只不知疲倦的测试猴，每秒往**你自己的解析函数**里自动喂几万种变异输入，并盯紧代码覆盖率指标，专挑还没走过的冷门分支猛测，配合 **AddressSanitizer（ASan）** 提前把空指针崩溃和缓冲区越界消灭在上线之前。
 - **给自己的 C++ 解析函数跑 10 行官方 `libFuzzer` 防御性测试**：
 ```cpp
 // fuzz_parser.cpp —— 仅用于你自己的解析器模块在 CI 做健壮性自测
@@ -145,7 +145,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
 ### 第 17 课 浏览器与历史网络归档（HAR）被动合规审计 `【核心必学】`
 - **大白话类比**：做前端或接口排障时，经常在浏览器 DevTools Network 面板右键 **`Save all as HAR with content`** 导出 `.har` 归档文件。它是一个结构化 JSON，完整记录了当时每一个 HTTP 请求头、响应体与耗时瀑布图。
 - **使用 `.har` 文件的绝对安全红线**：
-  - `.har` 文件里原封不动躺着你当时的 **登录 `Cookie`、`Authorization: Bearer ...` 令牌和表单提交内容**！
+  - `.har` 文件里原封不动躺着你当时的 **登录 `Cookie`、`Authorization: Bearer ...` 令牌和表单提交内容**。
   - **绝对禁止**直接把未脱敏的 `.har` 文件发到公开群聊、GitHub Issue 或陌生网盘！分析与归档前必须用脚本一键清洗其中的凭据头，且离线分析 `.har` 时绝不自动重新请求里面的历史 URL。
 
 ### 第 18 课 多形态产品发版前的统一安全验收矩阵 `【核心必学】`
@@ -164,13 +164,13 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
 - **常见避坑**：普通开源项目如果**手头已经有完整源代码**，直接用常规代码检索工具读源码最快，根本不需要绕远路启动二进制分析引擎！只有面对编译产物验收、遗留无源码模块兼容或蓝队取证时，才启用二进制分析工作流。
 
 ### 第 20 课 认识 GitHub 热门开源项目 REA（Reverse Engineer Anything） `【核心必学】`
-- **大白话类比**：以前做多形态分析，分析桌面原生要切 Ghidra、分析 Electron 要解 ASAR、分析 Android 要开 JADX、分析固件要跑 Binwalk，人和 AI 都在十几个窗口之间切来切去。GitHub 开源项目 **REA（`https://github.com/morluto/rea`）** 把这些能力封装成了一套统一的 **本地 CLI + MCP（Model Context Protocol）服务端**，让主流 AI 编程助手（如 Claude Code、Codex、Cursor、Windsurf、Antigravity、Gemini CLI、VS Code 等）可以直接按标准协议调用本地分析工具！
+- **大白话类比**：以前做多形态分析，分析桌面原生要切 Ghidra、分析 Electron 要解 ASAR、分析 Android 要开 JADX、分析固件要跑 Binwalk，人和 AI 都在十几个窗口之间切来切去。GitHub 开源项目 **REA（`https://github.com/morluto/rea`）** 把这些能力封装成了一套统一的 **本地 CLI + MCP（Model Context Protocol）服务端**，让主流 AI 编程助手（如 Claude Code、Codex、Cursor、Windsurf、Antigravity、Gemini CLI、VS Code 等）可以直接按标准协议调用本地分析工具。
 - **REA 的 4 个核心亮点**（基于公开仓库与官方 Skill 文档核验，版本细节请以 GitHub 仓库最新 README 为准）：
   1. **100% 本地运行**：分析引擎跑在你本机，待分析二进制与包体不上传第三方云端；
   2. **多目标统一路由**：覆盖原生二进制（对接本机已有 Ghidra / IDA MCP / Hopper）、托管 .NET 程序集、Electron/ASAR/JavaScript、Android APK（配合本机 JADX/Java）、ZIP/IPA/DMG 归档、嵌入式固件（配合 Linux 本机 Binwalk/Unblob）、Linux Core Dump、HAR 归档与 EVM 字节码；
   3. **结构化 Evidence 机制**：每步返回带编号的证据记录、关系图谱、局限性与未知项，大幅抑制 AI 幻觉；
   4. **严格不乱装环境**：REA 的 `setup` 只做 MCP 接入配置，**不会擅自替你安装或升级 Node.js、Java、Ghidra、IDA、JADX 或 Binwalk**，底层引擎按需由你自己从官网合法安装。
-- **常见避坑**：安装任何开源 MCP / CLI 工具前，务必先核对官方仓库地址（`https://github.com/morluto/rea`）与最新文档，并牢记 **REA 同样只用于分析你自己拥有的软件产物、合法开源/授权目标与合规隔离实验样本**！
+- **常见避坑**：安装任何开源 MCP / CLI 工具前，务必先核对官方仓库地址（`https://github.com/morluto/rea`）与最新文档，并牢记 **REA 同样只用于分析你自己拥有的软件产物、合法开源/授权目标与合规隔离实验样本**。
 
 ### 第 21 课 REA 环境诊断与安全接入流程（先 `doctor` → 再 `--dry-run` 审批） `【核心必学】`
 - **大白话类比**：老运维修改系统配置从不闭着眼睛直接覆盖，永远遵循 **“只读体检 → 预览变更计划 → 人工确认执行 → 重启验证”** 四步安全流！
@@ -185,10 +185,10 @@ npx -y rea-agents@latest setup --client antigravity --dry-run --json
 # 第 3 步：人工审查通过后再执行正式注册，随后重启客户端使 MCP 工具列表生效
 npx -y rea-agents@latest setup --client antigravity --yes
 ```
-- **常见避坑**：记住一个常见误解——只安装 REA 的 Skill 说明文档，并不会自动注册 MCP 服务或装好 Ghidra/JADX！不同任务按需准备对应底座即可（例如分析自己的 Electron / JS 项目，甚至不需要安装 Ghidra 或 Java！）。
+- **常见避坑**：记住一个常见误解——只安装 REA 的 Skill 说明文档，并不会自动注册 MCP 服务或装好 Ghidra/JADX！不同任务按需准备对应底座即可（例如分析自己的 Electron / JS 项目，甚至不需要安装 Ghidra 或 Java）。
 
 ### 第 22 课 REA 零门槛独立 CLI 实战与多引擎路由法则 `【核心必学】`
-- **最小可用闭环（零 MCP 配置，直接体验！）**：如果你想先对自己本地写好的一个 JavaScript / Electron 打包目录（或 `app.asar`）做一次结构化静态体检，直接跑独立 CLI 即可拿到完整 JSON Evidence：
+- **最小可用闭环（零 MCP 配置，直接体验）**：如果你想先对自己本地写好的一个 JavaScript / Electron 打包目录（或 `app.asar`）做一次结构化静态体检，直接跑独立 CLI 即可拿到完整 JSON Evidence：
 ```bash
 # 仅指向你自己的本地测试应用绝对路径，无需预先注册 MCP 或安装原生反编译引擎
 npx -y rea-agents@latest analyze-javascript-application /absolute/path/to/your-own-app --json
@@ -308,7 +308,7 @@ with zipfile.ZipFile(buf) as z: safe_zip_extract(z, "/tmp/sandbox_rea_extract")
 
 **实验 4：证据驱动分析报告清单模板（对应 REA 工作流规范）**
 
-```
+```text
 1. 样本 SHA256: ____ (输入文件名/来源/授权状态=自有或书面授权)
 2. 工具版本: ____ (名称/版本/命令/CVE 已知?)
 3. 原始证据定位: 文件偏移/节区/字符串地址/截图 hash
@@ -359,7 +359,7 @@ with zipfile.ZipFile(buf) as z: safe_zip_extract(z, "/tmp/sandbox_rea_extract")
 ### 一、核心实战 3 条关键要点
 1. **分析任何软件先花 30 秒定性“它是哪类打包形态”**：先查是不是 Electron ASAR / .NET IL / Java JAR / PyInstaller / 固件 SquashFS，选对专用工具比拿通用反汇编器硬啃省 90% 时间。
 2. **有源码直接读源码，别为了炫技硬上二进制引擎**：REA 和 Ghidra 是用来啃编译产物、对比发布版本差异、做合规验收与蓝队取证的，手头有完整仓库时直接读源码才是最快正路。
-3. **分享 `.har` 抓包或 Core Dump 前必做脱敏检查**：`.har` 里全是明文 Cookie 和 Bearer Token，Core Dump 里全是进程内存现场，外发排障前不脱敏等于亲手交出账号钥匙！
+3. **分享 `.har` 抓包或 Core Dump 前必做脱敏检查**：`.har` 里全是明文 Cookie 和 Bearer Token，Core Dump 里全是进程内存现场，外发排障前不脱敏等于亲手交出账号钥匙。
 
 ### 二、新人最常「交学费」常见问题与排查顺序
 > ⚠️ 常见问题：开发用 Electron 或 PyInstaller 打包桌面客户端发给客户，忘了关 `nodeIntegration` 或把公司大模型 API Key 直接打包进了 `app.asar` / `.pyc` 里，发布半天就被自动化脚本提取刷爆账单；或者把包含管理员会话 Cookie 的原始 `.har` 文件直接贴进公开 GitHub Issue 求助。排查顺序：① 立刻吊销并轮换已暴露的 API Key 与相关登录会话（强制踢出旧 Session）；② 将核心密钥调用全面迁移到受控后端代理鉴权接口，Electron 立刻收紧 `nodeIntegration: false` + `contextIsolation: true` + `sandbox: true`；③ 删除公开 Issue 中的 `.har` 附件并在 CI 接入静态扫描拦截明文密钥与 `.map` 残留。

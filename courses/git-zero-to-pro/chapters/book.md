@@ -2,27 +2,27 @@
 
 > **权威官方文档与工具**：[Git 官网与 Pro Git 中文免费电子书](https://git-scm.com/book/zh/v2) · [GitHub Docs](https://docs.github.com/zh) · [Conventional Commits 提交规范](https://www.conventionalcommits.org/zh-hans/) · [Git 官网下载](https://git-scm.com/downloads)
 >
-> **为什么把 Git 单独拆成 24 课独立专精？** 过去把 Git 和 Java 构建工具 Maven/Gradle 混在一起，导致学 Python、前端、AI 或写作的新手不知从哪看起！**Git 是所有软件、科研与数字创作的“时光机与防丢底座”**，学会本课后可无缝衔接 [《GitHub 开源神器与工作流》](../github-tools-mastery/GitHub开源神器_CCSwitch_Magpie_Orca教程.html) 与 [《CI/CD 自动化流水线》](../cicd-github-actions-ansible-course/CICD自动化流水线与Ansible_GitHubActions_GitLabCI教程.html)。
+> **为什么把 Git 单独拆成 24 课独立专精？** 过去把 Git 和 Java 构建工具 Maven/Gradle 混在一起，导致学 Python、前端、AI 或写作的新手不知从哪看起！**Git 是所有软件、科研与数字创作的“时光机与防丢底座”**，学会本课后可无缝衔接 [《GitHub 开源实用工具与工作流》](../github-tools-mastery/GitHub开源神器_CCSwitch_Magpie_Orca教程.html) 与 [《CI/CD 自动化流水线》](../cicd-github-actions-ansible-course/CICD自动化流水线与Ansible_GitHubActions_GitLabCI教程.html)。
 > **安全红线**：**永远不要把 `.env`、API Key、私钥或密码提交进仓库！** 公共共享分支严禁 `git push --force`（如须强推自己的私有 PR 分支，也请使用更安全的 `--force-with-lease`）。
 
 ## 阶段一：零基础入门——把 Git 当作单机游戏存档点（第 1–5 课）
 
 ### 第 1 课 `【零基础必修】` 为什么不能再靠 `最终版_v2_打死不改版.zip` 管理文件？
 
-> **大白话类比**：没用 Git 前，你每改一版就要复制一份文件夹，硬盘里很快躺着 `毕业论文_终稿`、`毕业论文_真终稿`、`毕业论文_老板说再改一次`；用了 Git 以后，你只保留**唯一一个干净文件夹**，但背后多了一台**精确到每一行文字的时光机**——谁、在什么时候、改了哪一行、为什么改、随时退回任意历史节点，全部自动记账！
+> **大白话类比**：没用 Git 前，你每改一版就要复制一份文件夹，硬盘里很快躺着 `毕业论文_终稿`、`毕业论文_真终稿`、`毕业论文_老板说再改一次`；用了 Git 以后，你只保留**唯一一个干净文件夹**，但背后多了一台**精确到每一行文字的时光机**——谁、在什么时候、改了哪一行、为什么改、随时退回任意历史节点，全部自动记账。
 
 - **分布式架构到底“分布”在哪？**
   - 早期集中式工具（如 SVN）离开公司内网服务器就几乎没法提交历史；
   - Git 是**分布式**的：你电脑里隐藏的 `.git` 文件夹就保存着**完整历史档案**，坐飞机断网也能随时新建分支、提交存档、查看变更；等有网了再把新存档同步到 GitHub / GitLab / Gitee（远程仓库）。
 - **哪些人最值得学 Git？**
   - 不只是程序员！科研写 LaTeX 论文、产品写需求文档、作家改长篇小说、运维管配置文件、甚至设计师管轻量化文本脚本，只要是以**文本文件为主**的创作，Git 都适合做版本管理与防丢失（大视频/PSD 则须配合 `.gitignore` 或 Git LFS，第 21 课详讲）。
-- **新手常见误区**：很多人把 **Git**（你本机装的版本控制工具）和 **GitHub**（微软旗下的在线代码托管网站）混为一谈。一句话记住：**Git 像照相机，GitHub 像放照片的云相册**；就算不用 GitHub，你依然可以用 Git！
+- **新手常见误区**：很多人把 **Git**（你本机装的版本控制工具）和 **GitHub**（微软旗下的在线代码托管网站）混为一谈。一句话记住：**Git 像照相机，GitHub 像放照片的云相册**；就算不用 GitHub，你依然可以用 Git。
 - **3 分钟动手小练**：打开你电脑里任意一个旧课程或工作文件夹，数一下有没有名字里带 `backup`、`最终`、`改` 的重复文件。想一想：如果下周三把某段代码改崩了，你现在能 5 秒定位到上周五那版吗？
 
 ### 第 2 课 `【零基础必修】` 安装 Git 与 3 条必做初始化配置
 
 先去官网下载正版安装器，避免使用来源不明的第三方修改版：
-- **Windows**：安装 [Git for Windows](https://git-scm.com/downloads)（安装向导一路默认即可，附带超好用的 **Git Bash** 终端；默认编辑器建议选 VS Code 或 Nano，免得误入 Vim 出不来！）；
+- **Windows**：安装 [Git for Windows](https://git-scm.com/downloads)（安装向导一路默认即可，附带超好用的 **Git Bash** 终端；默认编辑器建议选 VS Code 或 Nano，免得误入 Vim 出不来）；
 - **macOS**：终端敲 `xcode-select --install` 或 `brew install git`；
 - **Linux（Ubuntu/Debian）**：`sudo apt update && sudo apt install -y git`。
 
@@ -40,7 +40,7 @@ git config --global --list                     # 核对刚才写入的全部配�
 
 - **常见翻车与急救**：
   1. 忘记设置 `user.name` 或 `user.email`，第一次 `git commit` 会直接报 `Author identity unknown` 拒绝提交；
-  2. 如果某天突然误进了 Vim 黑色编辑界面动弹不得，先按 `Esc` 退出插入模式，再输入 **`:q!`** 回车即可安全退出不保存（或改用 `git config --global core.editor "code --wait"` 把默认编辑器换成 VS Code！）。
+  2. 如果某天突然误进了 Vim 黑色编辑界面动弹不得，先按 `Esc` 退出插入模式，再输入 **`:q!`** 回车即可安全退出不保存（或改用 `git config --global core.editor "code --wait"` 把默认编辑器换成 VS Code）。
 - **3 分钟动手小练**：运行 `git config --global --list`，亲眼确认 `user.name`、`user.email` 与 `init.defaultBranch=main` 已生效。
 
 ### 第 3 课 `【零基础必修】` 一张图彻底搞懂三大区域：工作区 / 暂存区 / 本地仓库
@@ -48,12 +48,12 @@ git config --global --list                     # 核对刚才写入的全部配�
 很多初学者死背几十条 Git 命令还是晕头转向，本质上是没建立**“三大区域 + 远程仓库”**的心理地图。把提交流程想象成**去超市买菜结账**：
 
 1. **工作区（Working Directory）**：你正在编辑的普通项目文件夹——就像超市货架与你刚拿在手里的菜，随时可以改动、写错、重做；
-2. **暂存区（Staging Area / Index）**：准备这一次一起打包结账的**“购物车”**（执行 `git add` 就是把某几个改好的文件放进购物车，不想一起提交的先留在手上！）；
+2. **暂存区（Staging Area / Index）**：准备这一次一起打包结账的**“购物车”**（执行 `git add` 就是把某几个改好的文件放进购物车，不想一起提交的先留在手上）；
 3. **本地仓库（Local Repository / `.git`）**：结完账打印出来的**永久小票存档**（执行 `git commit` 就是把购物车里的内容定格为一个带哈希编号的永久快照）；
 4. **远程仓库（Remote Repository）**：GitHub / GitLab / Gitee 云端金库（`git push` 把本地小票同步到云端，`git fetch / pull` 把别人的同步下来）。
 
 - **为什么 Git 非要多设计一个“暂存区”？**
-  - 真实开发场景里，你一下午同时**修复了登录页 Bug**、又**顺手改了一半首页样式**，还**加了个临时调试打印文件**。如果没有暂存区，全打包成一个提交以后没法单独回滚！有了暂存区，你可以**分两次放车**：第 1 次 `git add login.py && git commit -m "fix: 修复登录空指针"`，第 2 次继续完善首页再提交，历史清清爽爽！
+  - 真实开发场景里，你一下午同时**修复了登录页 Bug**、又**顺手改了一半首页样式**，还**加了个临时调试打印文件**。如果没有暂存区，全打包成一个提交以后没法单独回滚！有了暂存区，你可以**分两次放车**：第 1 次 `git add login.py && git commit -m "fix: 修复登录空指针"`，第 2 次继续完善首页再提交，历史清清爽爽。
 - **文件生命周期 4 种状态速查**：
   - `Untracked`（未跟踪）：刚新建的文件，Git 从没管过它；
   - `Modified`（已修改）：跟踪过的文件改了内容，但还没放进购物车；
@@ -83,11 +83,10 @@ git log --oneline --graph --decorate           # 5. 一眼看清简洁时间线�
   - `?? file`：全新未跟踪文件；
   - ` M file`（空格在左、`M` 在右）：工作区改了，**还没 `add`**；
   - `M  file`（`M` 在左、空格在右）：已经 `add` 进暂存区，**准备 `commit`**；
-  - `MM file`：暂存过一次，**暂存后又在工作区继续改了**（直接 commit 只会提交暂存的那版！）。
+  - `MM file`：暂存过一次，**暂存后又在工作区继续改了**（直接 commit 只会提交暂存的那版）。
 - **好 commit 信息怎么写？** 别再写 `update`、`111`、`fix`！哪怕给自己看也写成 **`动宾短句：说明改了什么 + 为什么`**（例：`feat: 新增手机号登录校验`）。
-- **常见翻车**：修改完文件忘了 `git add` 直接敲 `git commit -m "..."`，Git 会提示 `no changes added to commit`——立刻敲 `git status` 检查是不是漏了放购物车！
-- **5 分钟练习**：修改 `README.md` 加一行文字，分别在 `git add` 之前和之后执行 `git status --short`，亲眼观察 ` M` 变成 `M `。
-
+- **常见翻车**：修改完文件忘了 `git add` 直接敲 `git commit -m "..."`，Git 会提示 `no changes added to commit`——立刻敲 `git status` 检查是不是漏了放购物车。
+- 
 ### 第 5 课 `【零基础必修】` `.gitignore` 忽略清单与 `git diff` 差异对比
 
 新建仓库后做的**第 1 件正事不是写业务代码，而是写 `.gitignore`！** 这个隐藏文件告诉 Git：“清单里的文件永远别跟踪、别提示我、也别打包提交！”
@@ -117,16 +116,16 @@ Thumbs.db
   - `git diff --staged`：对比 **暂存区 vs 上次 commit**（**正式提交前最后一道肉眼安检门！**）；
   - `git diff HEAD~1 HEAD`：对比 **上一版 vs 最新提交** 改了什么。
 - **常见翻车与急救**：如果某文件**以前已经被 `git commit` 跟踪进仓库了**，后面再把它写进 `.gitignore` 是**不会自动生效的**！必须执行 `git rm --cached 文件名`（只从 Git 跟踪移除，**保留硬盘原文件！**）再提交一次。⚠️ *注意：如果是真密钥曾经提交过且推到远程，光 `rm --cached` 远远不够——历史里明文还在，必须立刻去平台吊销并轮换新密钥！*
-- **3 分钟动手小练**：在实验仓新建 `.env` 写一行假占位符 `FAKE_DEMO=1`，再建 `.gitignore` 写入 `.env`，运行 `git status` 确认 `.env` 已从未跟踪列表里彻底隐身！
+- **3 分钟动手小练**：在实验仓新建 `.env` 写一行假占位符 `FAKE_DEMO=1`，再建 `.gitignore` 写入 `.env`，运行 `git status` 确认 `.env` 已从未跟踪列表里彻底隐身。
 
 ## 阶段二：分支并行开发与冲突化解精通（第 6–11 课）
 
 ### 第 6 课 `【核心必学】` 分支（Branch）大白话：科幻电影里的平行宇宙
 
-> **大白话类比**：主线剧情叫 **`main`**，它是永远能正常运行、随时敢发给用户的稳定版本。你想大改支付页面却怕把整个网站改崩，就开一个平行宇宙分支 **`feat/pay-ui`** 在里面大胆试错；改好测稳再合并回 `main`，改砸了直接删掉分支，`main` 连一根汗毛都不会伤到！
+> **大白话类比**：主线剧情叫 **`main`**，它是永远能正常运行、随时敢发给用户的稳定版本。你想大改支付页面却怕把整个网站改崩，就开一个平行宇宙分支 **`feat/pay-ui`** 在里面大胆试错；改好测稳再合并回 `main`，改砸了直接删掉分支，`main` 连一根汗毛都不会伤到。
 
 - **为什么 Git 切换分支快到 1 毫秒？**
-  - Git 不会像你手动复制文件夹那样把 10,000 个文件拷两遍！**一个分支本质上只是 `.git/refs/heads/` 里一个仅 41 字节的小文本文件**，里面只写着当前最新那条 commit 的哈希 ID；切分支只是把名为 `HEAD` 的指针拨到另一条分支名上而已！
+  - Git 不会像你手动复制文件夹那样把 10,000 个文件拷两遍！**一个分支本质上只是 `.git/refs/heads/` 里一个仅 41 字节的小文本文件**，里面只写着当前最新那条 commit 的哈希 ID；切分支只是把名为 `HEAD` 的指针拨到另一条分支名上而已。
 - **现代推荐分支命令（用 `git switch` 替代容易混淆的旧 `checkout`）**：
 
 ```bash
@@ -138,7 +137,7 @@ git branch -d feat/login         # 合并完成后安全删除已用完的分支
 git branch -D feat/trash         # 确定彻底放弃该分支未合并改动时才用大写 -D 强删
 ```
 
-- **常见翻车**：人在 `main` 上吭哧吭哧写了一下午新功能才发现忘建分支了！怎么救？**只要还没 commit**，直接运行 `git switch -c feat/my-work`，所有未提交改动会原封不动跟你带进新分支！
+- **常见翻车**：人在 `main` 上吭哧吭哧写了一下午新功能才发现忘建分支了！怎么救？**只要还没 commit**，直接运行 `git switch -c feat/my-work`，所有未提交改动会原封不动跟你带进新分支。
 - **3 分钟动手小练**：在实验仓敲 `git switch -c feat/hello`，改一行文字提交后再敲 `git switch main`，打开文件看看刚刚那行字是不是瞬间“消失”了（它仍保存在原分支的提交记录中）。
 
 ### 第 7 课 `【核心必学】` 合并分支：`Fast-Forward` 快进 vs 三方合并（3-Way Merge）
@@ -146,7 +145,7 @@ git branch -D feat/trash         # 确定彻底放弃该分支未合并改动时
 开发完毕，切回主分支 `main` 把功能分支并进来，Git 会根据两边历史长相自动选择两种合并方式：
 
 1. **Fast-Forward（快进合并）**：在你开发 `feat/login` 的这段时间里，`main` 分支**没有任何别人提交新代码**。此时 `main` 正好排在你的提交正前方，Git 只需要把 `main` 指针直接“往前一滑”指到最新 commit，**不会多出额外的合并节点**，历史是一条直线；
-2. **3-Way Merge（三方合并）**：在你开发期间，队友也往 `main` 提交了新功能，两边各自长出分叉。Git 会自动找到两人的**共同祖先（Merge Base）**，把两边相对于共同祖先的改动整合起来，并生成一个新的 **Merge Commit（拥有 2 个父节点）**！
+2. **3-Way Merge（三方合并）**：在你开发期间，队友也往 `main` 提交了新功能，两边各自长出分叉。Git 会自动找到两人的**共同祖先（Merge Base）**，把两边相对于共同祖先的改动整合起来，并生成一个新的 **Merge Commit（拥有 2 个父节点）**。
 
 ```bash
 git switch main                        # 1. 先切到“想接收改动的目标分支”！（方向别搞反！）
@@ -155,7 +154,7 @@ git merge --no-ff feat/login -m "merge: 合并登录功能"  # 强制保留分�
 git log --oneline --graph --all        # 直观查看直线 vs 分叉菱形合并图
 ```
 
-- **何时选 `--no-ff`？** 当一个功能分支包含 5–6 条细碎提交、未来上线出问题想一眼看出“这 5 条全属于登录功能”时，用 `--no-ff` 留一个合并节点，复盘极其清晰！
+- **何时选 `--no-ff`？** 当一个功能分支包含 5–6 条细碎提交、未来上线出问题想一眼看出“这 5 条全属于登录功能”时，用 `--no-ff` 留一个合并节点，复盘极其清晰。
 - **新手高频错**：想把 `feat/a` 合进 `main`，却忘了 `git switch main` 就直接在 `feat/a` 上执行 `git merge main`，结果把主干合进了自己分支。合并前默念：**“站进谁里，就吃进谁！”**
 - **3 分钟动手小练**：新建 `feat/ff` 提交 1 次切回 `main` 用 `git merge feat/ff` 观察无 Merge Commit；再另建 `feat/noff` 用 `--no-ff` 合并，对比 `git log --oneline --graph` 图形差异。
 
@@ -174,11 +173,11 @@ timeout = 60              # 这一段是【正在合并进来分支】写的内�
 ```
 
 - **标准 3 步无痛拆弹 SOP**：
-  1. **人工裁决并彻底删干净三行标记！** 比如决定取折中值 `timeout = 45`（或保留其中一边），**务必把 `<<<<<<<`、`=======`、`>>>>>>>` 这 3 行标记删得一根不剩**（留一行在代码里程序直接语法报错！）；
+  1. **人工裁决并彻底删干净三行标记！** 比如决定取折中值 `timeout = 45`（或保留其中一边），**务必把 `<<<<<<<`、`=======`、`>>>>>>>` 这 3 行标记删得一根不剩**（留一行在代码里程序直接语法报错）；
   2. **告诉 Git 已解决**：`git add config.ini`（先用 `git status` 确认还有没有其他 `UU` 冲突文件）；
   3. **完成合并提交**：`git commit`（保存编辑器里的默认合并说明即可）。
-- **紧急后悔药（发现合错了方向）**：在还没 commit 前随时敲 **`git merge --abort`**，一秒钟干干净净退回合并前的安全状态！
-- **工程提效工具**：用 VS Code 打开冲突文件，三道标记上方会自动出现 **`Accept Current / Accept Incoming / Accept Both`** 彩色按钮，点一下就能精准选择，不用肉眼删半天！
+- **紧急后悔药（发现合错了方向）**：在还没 commit 前随时敲 **`git merge --abort`**，一秒钟干干净净退回合并前的安全状态。
+- **工程提效工具**：用 VS Code 打开冲突文件，三道标记上方会自动出现 **`Accept Current / Accept Incoming / Accept Both`** 彩色按钮，点一下就能精准选择，不用肉眼删半天。
 - **3 分钟动手小练**：在实验仓让 `main` 和 `feat/conflict` 同时修改 `README.md` 第 2 行，故意触发一次冲突，用 3 步法手动解决并 `git log --graph` 验收。
 
 ### 第 9 课 `【核心必学】` `git stash` 临时抽屉：代码写一半被叫去修紧急 Bug
@@ -198,14 +197,14 @@ git stash pop                              # 取出最近 1 份改动并自动�
 - **`pop` vs `apply` 的区别**：
   - `git stash pop`：恢复改动 **+ 同时删除抽屉记录**（日常最常用）；
   - `git stash apply stash@{0}`：恢复改动 **但保留抽屉备份**（更稳妥，确认没冲突后再手动 `git stash drop stash@{0}`）。
-- **常见翻车与急救**：① 漏加 `-u`，新创建的 `.js`/`.py` 文件根本没被收进抽屉，带去 `hotfix` 分支造成污染；② 忘了给 `stash` 写 `-m "说明"`，抽屉攒了 6 份全叫 `WIP on main`，完全不知道哪份是啥！③ 注意 `git stash` 只属于**你本机**，不会随 `git push` 传到服务器！
+- **常见翻车与急救**：① 漏加 `-u`，新创建的 `.js`/`.py` 文件根本没被收进抽屉，带去 `hotfix` 分支造成污染；② 忘了给 `stash` 写 `-m "说明"`，抽屉攒了 6 份全叫 `WIP on main`，完全不知道哪份是啥！③ 注意 `git stash` 只属于**你本机**，不会随 `git push` 传到服务器。
 - **3 分钟动手小练**：在实验仓改一行字不提交 → `git stash push -u -m "临时存档"` → `git status` 看是否干净 → `git stash pop` 确认改动完整回来。
 
 ### 第 10 课 `【进阶精通】` `git rebase` 变基：把杂乱提交整理成一条直线
 
 > **大白话类比**：假设你基于 `main` 的第 2 次提交切出了 `feat/search` 分支，期间队友往 `main` 又推进了 3 次提交。
 > - **`git merge`** 像把两条河流汇入一条河，保留所有历史分叉轨迹（真实记录发生顺序）；
-> - **`git rebase main`** 像把你分支上的那 2 次提交**整体“剪切”下来，重新“粘贴播放”在最新 `main` 的最末尾！** 历史瞬间变成一条笔直干净的时间线！
+> - **`git rebase main`** 像把你分支上的那 2 次提交**整体“剪切”下来，重新“粘贴播放”在最新 `main` 的最末尾！** 历史瞬间变成一条笔直干净的时间线。
 
 ```bash
 git switch feat/search            # 1. 站在【你自己的私有功能分支】上！
@@ -215,13 +214,13 @@ git rebase origin/main            # 3. 把你的提交重放到最新 main 的�
 # 如果发现彻底乱套想悔棋：git rebase --abort 一秒回到变基前！
 ```
 
-- **⚠️ 保命铁律（Git 黄金法则）**：**绝对不要对已经推送给队友、或多人共用的 `main` / `dev` 分支执行 `rebase`！** 因为 `rebase` 本质上是**创建一批全新的提交（哈希全变了！）**，会重写公共历史，害得全组队友 `pull` 时全部撞车惨烈冲突！
+- **⚠️ 保命铁律（Git 黄金法则）**：**绝对不要对已经推送给队友、或多人共用的 `main` / `dev` 分支执行 `rebase`！** 因为 `rebase` 本质上是**创建一批全新的提交（哈希全变了）**，会重写公共历史，害得全组队友 `pull` 时全部撞车惨烈冲突。
 - **记住口诀**：**公共主干用 `merge` 保真实，个人未合入分支用 `rebase` 保整洁。**
-- **3 分钟动手小练**：在实验仓让 `main` 前进 1 次、`feat/rb` 前进 1 次，在 `feat/rb` 上运行 `git rebase main`，用 `git log --oneline --graph --all` 对比分叉是不是变成了一根直线！
+- **3 分钟动手小练**：在实验仓让 `main` 前进 1 次、`feat/rb` 前进 1 次，在 `feat/rb` 上运行 `git rebase main`，用 `git log --oneline --graph --all` 对比分叉是不是变成了一根直线。
 
 ### 第 11 课 `【进阶精通】` 交互式整理提交：`git rebase -i`（压缩废话提交）
 
-写功能时我们习惯频繁小步提交保命，结果分支上难免攒出一串难看的记录：`wip`、`修个拼写`、`忘加分号`、`再试一次`。在发起 PR 给同事审查前，可以用 **`git rebase -i`（Interactive 交互式变基）** 把这 4 条碎提交优雅揉成 1 条清晰提交！
+写功能时我们习惯频繁小步提交保命，结果分支上难免攒出一串难看的记录：`wip`、`修个拼写`、`忘加分号`、`再试一次`。在发起 PR 给同事审查前，可以用 **`git rebase -i`（Interactive 交互式变基）** 把这 4 条碎提交优雅揉成 1 条清晰提交。
 
 ```bash
 git rebase -i HEAD~4      # 打开最近 4 条提交的编辑清单（仅限本地未共享分支！）
@@ -242,15 +241,15 @@ fixup h7i8j9k fix: 修错别字         # fixup（简写 f）：并入上一条�
 fixup m0n1o2p style: 调整缩进
 ```
 
-- **高频指令速记**：`pick`（保留不动）、`reword`（只改提交说明）、`squash`（合并进上一条并编辑说明）、`fixup`（默默并入上一条）、`drop`（删除整条提交，慎用！）。
-- **常见翻车**：如果 `rebase -i` 中途把顺序挪乱引发大面积冲突，直接执行 **`git rebase --abort` 完整取消并回到变基前状态**，重来即可！
-- **3 分钟动手小练**：在个人测试分支连做 3 条 `echo >> README.md` 小提交，跑 `git rebase -i HEAD~3` 把后 2 条改成 `fixup`，用 `git log --oneline` 验收是不是只剩干净的 1 条！
+- **高频指令速记**：`pick`（保留不动）、`reword`（只改提交说明）、`squash`（合并进上一条并编辑说明）、`fixup`（默默并入上一条）、`drop`（删除整条提交，慎用）。
+- **常见翻车**：如果 `rebase -i` 中途把顺序挪乱引发大面积冲突，直接执行 **`git rebase --abort` 完整取消并回到变基前状态**，重来即可。
+- **3 分钟动手小练**：在个人测试分支连做 3 条 `echo >> README.md` 小提交，跑 `git rebase -i HEAD~3` 把后 2 条改成 `fixup`，用 `git log --oneline` 验收是不是只剩干净的 1 条。
 
 ## 阶段三：远程仓库、GitHub 团队协作与规范（第 12–16 课）
 
 ### 第 12 课 `【核心必学】` SSH 公私钥免密配置与 `clone / remote`
 
-天天输账号密码既麻烦又容易被 GitHub 拒绝（GitHub 早已禁用普通登录密码直接推 HTTPS，必须用 Token 或 SSH！）。**配置一次 SSH 公私钥，未来几年免密秒推**：
+天天输账号密码既麻烦又容易被 GitHub 拒绝（GitHub 早已禁用普通登录密码直接推 HTTPS，必须用 Token 或 SSH）。**配置一次 SSH 公私钥，未来几年免密秒推**：
 
 > **大白话类比**：**公钥（`.pub`）** 像你寄给银行保险箱的“锁头”，随便公开给 GitHub/GitLab 装上；**私钥（无 `.pub`）** 像只留在你钱包里的“唯一钥匙”，**打死绝不发给任何人、绝不上传网盘或仓库！**
 
@@ -265,7 +264,7 @@ git remote -v                                  # 查看当前仓库绑定了哪�
 git remote add origin git@github.com:u/r.git   # 给本地新建的仓库绑上远程地址
 ```
 
-- **常见翻车**：① 不小心把**不带 `.pub` 的私钥**贴到了 GitHub 甚至聊天群（立刻删除本地旧密钥重新生成并吊销！）；② 公司内网防火墙屏蔽 22 端口导致 `Connection timed out`，可改用 GitHub 官方支持的 HTTPS + Personal Access Token（PAT）或 443 端口 SSH 配置（以官方 Docs 为准）。
+- **常见翻车**：① 不小心把**不带 `.pub` 的私钥**贴到了 GitHub 甚至聊天群（立刻删除本地旧密钥重新生成并吊销）；② 公司内网防火墙屏蔽 22 端口导致 `Connection timed out`，可改用 GitHub 官方支持的 HTTPS + Personal Access Token（PAT）或 443 端口 SSH 配置（以官方 Docs 为准）。
 - **3 分钟动手小练**：在你现有仓库运行 `git remote -v`，确认远程别名（`origin`）及拉取/推送地址是 SSH 还是 HTTPS。
 
 ### 第 13 课 `【核心必学】` `fetch` vs `pull` 与 `push`：每天早晚的团队同步姿势
@@ -282,21 +281,21 @@ git remote add origin git@github.com:u/r.git   # 给本地新建的仓库绑上�
   ```bash
   git status                          # 确保本地干净（有半成品先 stash）
   git fetch origin                    # 拉取最新远程状态
-  git log --oneline HEAD..origin/main # 偷看一眼队友刚合了哪几条提交！
+  git log --oneline HEAD..origin/main # 偷看一眼队友刚合了哪几条提交。
   git pull                            # 安心合并到本地
   ```
-- **为什么 `git push` 被拒绝报 `rejected (non-fast-forward)`？** 因为队友在你推之前先一步推了新代码到同一个分支！**不要盲目执行 `--force`。** 先执行 `git pull` 把队友改动整合下来（如有冲突解决之），确认无误后再 `git push`！
+- **为什么 `git push` 被拒绝报 `rejected (non-fast-forward)`？** 因为队友在你推之前先一步推了新代码到同一个分支！**不要盲目执行 `--force`。** 先执行 `git pull` 把队友改动整合下来（如有冲突解决之），确认无误后再 `git push`。
 - **3 分钟动手小练**：对照上表用一句话向自己复述：`fetch` 和 `pull` 最核心的区别是什么？
 
 ### 第 14 课 `【核心必学】` Pull Request（PR / MR）与 Code Review 实战流程
 
-正规软件团队里，哪怕是技术总监也**严禁直接往 `main` 分支 `git push`！**（通过 GitHub Branch Protection / GitLab Protected Branch 直接锁死！）行业标准 **PR（Pull Request，GitLab 叫 MR Merge Request）协作 6 步闭环**：
+正规软件团队里，哪怕是技术总监也**严禁直接往 `main` 分支 `git push`！**（通过 GitHub Branch Protection / GitLab Protected Branch 直接锁死）行业标准 **PR（Pull Request，GitLab 叫 MR Merge Request）协作 6 步闭环**：
 
 1. **同步最新主干并切新分支**：`git switch main && git pull && git switch -c feat/export-csv`；
 2. **小步多次规范提交**：每个 commit 只干一件事，跑通本地构建/检查；
 3. **推送分支**：`git push -u origin feat/export-csv`；
 4. **打开网页提 PR / MR**：清晰写明 **① 改了什么（背景/问题）② 怎么验证的（截图/命令）③ 有无风险/回滚方案**；
-5. **等自动 CI 门禁变绿 + 同事 Code Review**：如果同事留评指出某处边界 bug，**不要关掉重提 PR！** 直接在本地同一个 `feat/export-csv` 分支继续修改、commit 并 `git push`，网页 PR 会自动刷新更新！
+5. **等自动 CI 门禁变绿 + 同事 Code Review**：如果同事留评指出某处边界 bug，**不要关掉重提 PR！** 直接在本地同一个 `feat/export-csv` 分支继续修改、commit 并 `git push`，网页 PR 会自动刷新更新。
 6. **审批通过后合并并清理**：点击合并（团队常选 `Squash and merge` 保持主干一条功能一个 commit）→ 删除远程与本地已合并分支。
 
 - **Code Review 沟通礼仪**：对事不对人！提意见多用“这里如果输入为空会不会空指针？建议加个判空”，而不是“你这代码写得真烂”。
@@ -313,12 +312,12 @@ git remote add origin git@github.com:u/r.git   # 给本地新建的仓库绑上�
 | **Git Flow** | `main` + `develop`（外加 `release` / `hotfix`） | 严谨分轨，适合同时维护 v1.x / v2.x 多个历史版本 | 传统按月/季发版客户端、嵌入式固件、政企交付 |
 
 - **给新手的务实结论**：个人项目与大多数中小型团队 **直接选 GitHub Flow 就够了！** 只有当你真的需要同时给客户 A 维护 `v1.2`、给客户 B 开发 `v2.0` 时，才需要额外引入 `release/*` 分支。
-- **常见翻车**：3 个人写一个小工具却硬套 Git Flow 建 5 类分支，结果每天光把 `hotfix` 合回 `develop` 和 `main` 就撞冲突撞到怀疑人生！
+- **常见翻车**：3 个人写一个小工具却硬套 Git Flow 建 5 类分支，结果每天光把 `hotfix` 合回 `develop` 和 `main` 就撞冲突撞到怀疑人生。
 - **3 分钟动手小练**：判断你当前在做的项目属于上表哪一类，写出应该保留的常驻分支名。
 
 ### 第 16 课 `【核心必学】` 专业提交规范（Conventional Commits）与 `git tag` 发版打标
 
-统一使用 **`<type>(<scope>): <简明中文或英文说明>`** 格式，不仅团队一眼能扫懂历史，还能配合自动化工具一键生成版本更新日志（`CHANGELOG.md`）！
+统一使用 **`<type>(<scope>): <简明中文或英文说明>`** 格式，不仅团队一眼能扫懂历史，还能配合自动化工具一键生成版本更新日志（`CHANGELOG.md`）。
 
 | 前缀 Type | 什么时候用 | 示例 |
 | :--- | :--- | :--- |
@@ -332,9 +331,9 @@ git remote add origin git@github.com:u/r.git   # 给本地新建的仓库绑上�
 
 - **正式发版务必打语义化版本标签（SemVer：`主版本.次版本.修订号`）**：
   ```bash
-  git tag -a v1.0.0 -m "首个正式稳定发布版"   # -a 创建带作者/时间/说明的附注标签（推荐！）
+  git tag -a v1.0.0 -m "首个正式稳定发布版"   # -a 创建带作者/时间/说明的附注标签（推荐）
   git tag -l "v1.*"                           # 查询 v1 系列标签
-  git push origin v1.0.0                      # push 默认不推标签！必须显式推标签！
+  git push origin v1.0.0                      # push 默认不推标签！必须显式推标签。
   git checkout v1.0.0                         # 临时切到历史版本查阅（会进入 detached HEAD，查看完切回 main）
   ```
 - **3 分钟动手小练**：把你以前写过的 3 条含糊提交信息（如 `update`、`改bug`、`搞定了`），按 `<type>(<scope>): <简述>` 格式改写一遍。
@@ -349,7 +348,7 @@ git remote add origin git@github.com:u/r.git   # 给本地新建的仓库绑上�
 
 - **日常急救黄金判断顺序（先问 2 个问题再敲回车！）**：
   1. **这份改动有没有 `commit`？** 没提交 → 工作区用 `git restore`，暂存区用 `git restore --staged`；
-  2. **已经 `commit` 了，有没有 `push` 到多人共享分支？** 已推共享 → **唯一正路是 `git revert`**；仅在自己本地未共享 → 才可考虑 `reset` 或 `rebase -i`！
+  2. **已经 `commit` 了，有没有 `push` 到多人共享分支？** 已推共享 → **唯一正路是 `git revert`**；仅在自己本地未共享 → 才可考虑 `reset` 或 `rebase -i`。
 - **3 分钟动手小练**：在上方互动器里分别点击至少 3 个翻车场景（未提交改烂 / 已推公共分支 / `reset --hard` 误删），对比每个场景“能救”与“高危禁区”。
 
 ### 第 18 课 `【核心必学】` `reset` 三档位（`soft / mixed / hard`）与 `revert` 生死区别
@@ -378,7 +377,7 @@ git push origin main             # 正常推送，不需要任何 --force！
 
 ### 第 19 课 `【进阶精通】` `git reflog` 后悔药：只要 `commit` 过，99% 都能起死回生
 
-哪怕你手滑敲了 **`git reset --hard HEAD~3`**、甚至误删了一个还没合并的分支（`git branch -D feat/important`），先**绝对不要删 `.git` 文件夹、也不要立刻关机绝望！** Git 会在本机 `.git/logs/HEAD` 里默默记录你最近一段时间（默认可达数十天）的每一次指针移动！
+哪怕你手滑敲了 **`git reset --hard HEAD~3`**、甚至误删了一个还没合并的分支（`git branch -D feat/important`），先**绝对不要删 `.git` 文件夹、也不要立刻关机绝望！** Git 会在本机 `.git/logs/HEAD` 里默默记录你最近一段时间（默认可达数十天）的每一次指针移动。
 
 ```bash
 git reflog -n 10                         # 查看 HEAD 的真实移动黑匣子日志
@@ -395,18 +394,18 @@ git log --oneline -3                     # 亲眼确认失踪的代码全部满�
 - **唯一连 `reflog` 都救不了的盲区是什么？**
   - **从未执行过 `git commit` 的工作区改动！** 如果你改了一下午连 `add/commit` 都没做就敲了 `git reset --hard`，或者删了未跟踪文件（`git clean -fd`），Git 根本没给它建过档案——所以实战反复叮嘱：**完成一个小段落就随手 commit！**
 - **提醒**：`reflog` 只存在你**自己本机电脑**上，不会随仓库推给同事；如果长期不引用，超过 GC 垃圾回收期（通常默认 30–90 天）才会被清理。
-- **3 分钟动手小练**：在实验仓提交 1 条新内容 → 记下文字 → 故意敲 `git reset --hard HEAD~1` 让它“消失” → 敲 `git reflog` 找出哈希并用 `git switch -c rescue <hash>` 亲手救回！
+- **3 分钟动手小练**：在实验仓提交 1 条新内容 → 记下文字 → 故意敲 `git reset --hard HEAD~1` 让它“消失” → 敲 `git reflog` 找出哈希并用 `git switch -c rescue <hash>` 亲手救回。
 
 ### 第 20 课 `【进阶精通】` `git cherry-pick` 精准摘樱桃 & `git bisect` 二分抓虫神技
 
 两个一旦用上就让人直呼“Git 太优雅了”的实战绝活：
 
-1. **`git cherry-pick <hash>`（只抄 1 条修复，不要整棵树！）**：开发分支 `dev` 上攒了 20 条还没测完的新功能，其中**只有 1 条 `fix: 紧急修复订单算错`**需要立刻上线到 `main`：
+1. **`git cherry-pick <hash>`（只抄 1 条修复，不要整棵树）**：开发分支 `dev` 上攒了 20 条还没测完的新功能，其中**只有 1 条 `fix: 紧急修复订单算错`**需要立刻上线到 `main`：
    ```bash
    git switch main
    git cherry-pick 8a4b2c1    # 把这一条修复单独精准复制到 main 顶端！（若冲突一样 3 步法解决）
    ```
-2. **`git bisect`（100 次提交里 7 步精准揪出 Bug 元凶！）**：上个月 `v1.0.0` 好好的，今天跑挂了，中间隔了 **128 次提交**——难道要一个个 checkout 测 128 遍？用二分查找只需测 **`7` 次（log₂ 128 = 7）！**
+2. **`git bisect`（100 次提交里 7 步精准揪出 Bug 元凶）**：上个月 `v1.0.0` 好好的，今天跑挂了，中间隔了 **128 次提交**——难道要一个个 checkout 测 128 遍？用二分查找只需测 **`7` 次（log₂ 128 = 7）！**
    ```bash
    git bisect start
    git bisect bad                  # 告诉 Git：当前最新版是坏的
@@ -414,26 +413,26 @@ git log --oneline -3                     # 亲眼确认失踪的代码全部满�
    # Git 会自动切到正中间那次提交！你跑一下测试/复现：
    git bisect bad                  # 如果依然复现 Bug，就敲 bad
    # 或 git bisect good            # 如果正常通过，就敲 good
-   # 重复 6–7 次，Git 直接打印出精确元凶提交哈希！
+   # 重复 6–7 次，Git 直接打印出精确元凶提交哈希。
    git bisect reset                # 定位完成后务必复位回原分支
    ```
 
-- **高阶加分**：如果你的 Bug 能用一条命令判定（退出码 0 正常 / 非 0 失败），甚至可以运行 **`git bisect run python check_bug.py`** 全自动挂机抓虫！
-- **3 分钟动手小练**：在心里算一笔账：如果有 **1,024** 次提交，`git bisect` 最多只需要测试几次就能锁定元凶？（答案：10 次！）
+- **高阶加分**：如果你的 Bug 能用一条命令判定（退出码 0 正常 / 非 0 失败），甚至可以运行 **`git bisect run python check_bug.py`** 全自动挂机抓虫。
+- **3 分钟动手小练**：在心里算一笔账：如果有 **1,024** 次提交，`git bisect` 最多只需要测试几次就能锁定元凶？（答案：10 次）
 
 ### 第 21 课 `【进阶精通】` `git worktree` 多分支同时开工 & Git LFS 大文件治理
 
-1. **`git worktree`（同时开两个分支窗口，告别来回 `stash`！）**：当你正在 `feat/big-ui` 跑着超慢的编译或大测试，突然需要切去修 `main` 的紧急 Bug——用 `worktree` **直接把另一个分支检出到隔壁文件夹**，两个目录共享同一个 `.git` 历史库，各自互不打扰！
+1. **`git worktree`（同时开两个分支窗口，告别来回 `stash`）**：当你正在 `feat/big-ui` 跑着超慢的编译或大测试，突然需要切去修 `main` 的紧急 Bug——用 `worktree` **直接把另一个分支检出到隔壁文件夹**，两个目录共享同一个 `.git` 历史库，各自互不打扰。
    ```bash
    git worktree add ../hotfix-dir main   # 在上一级建隔壁目录并检出 main 分支
    # 去 ../hotfix-dir 修完 Bug 提交合并后：
    git worktree remove ../hotfix-dir     # 干干净净撤掉临时工作树目录
    git worktree list                     # 查看当前挂载了哪些工作树
    ```
-   *(限制：同一分支不能同时被两个 worktree 检出！)*
+   *(限制：同一分支不能同时被两个 worktree 检出)*
 2. **Git 大文件治理与 Git LFS**：Git 每次对二进制大文件（如 200 MB 视频、PSD、AI 模型权重 `.safetensors`、数据库导出）哪怕改 1 字节，都会存下整份副本导致 `.git` 体积瞬间爆炸到几十 GB！
    - **正确做法**：① 绝大多数生成物/视频/模型权重**直接写进 `.gitignore`**，改放云盘 / S3 / MinIO；② 确实需要随代码版本跟踪的少量素材，采用 **[Git LFS](https://git-lfs.com/)**（只把轻量文本指针放进 Git 仓库，真二进制放对象存储）。
-- **3 分钟动手小练**：检查你常用仓库下 `.git` 目录大小（macOS/Linux `du -sh .git`，PowerShell 看属性），如果超过几百 MB，查查是不是误交进了大视频或压缩包！
+- **3 分钟动手小练**：检查你常用仓库下 `.git` 目录大小（macOS/Linux `du -sh .git`，PowerShell 看属性），如果超过几百 MB，查查是不是误交进了大视频或压缩包。
 
 ### 第 22 课 `【进阶精通】` 打开 `.git` 黑盒：Blob / Tree / Commit 与 SHA-1 内容寻址
 
@@ -441,7 +440,7 @@ git log --oneline -3                     # 亲眼确认失踪的代码全部满�
 
 | 对象类型 | 存了什么 | 没存什么 / 核心洞察 |
 | :--- | :--- | :--- |
-| **`Blob`** | 纯文件内容字节（压缩后） | **不存文件名！** 两个不同目录里内容完全一样的文件共用同一个 Blob！ |
+| **`Blob`** | 纯文件内容字节（压缩后） | **不存文件名！** 两个不同目录里内容完全一样的文件共用同一个 Blob。 |
 | **`Tree`** | 目录结构（权限 + 类型 + 哈希 + 文件名/子目录名） | 像文件夹清单，把名字和 Blob 串起来 |
 | **`Commit`** | 根 `Tree` 哈希 + **父 `Commit` 哈希** + 作者/时间戳 + 提交说明 | 每次 commit 构成一条不可篡改的**有向无环图（DAG）** |
 
@@ -453,14 +452,14 @@ git ls-tree HEAD          # 查看根 Tree 里记录了哪些文件与 Blob 哈�
 
 - **为什么改了半年前一条旧提交，后面所有提交哈希全变了？**
   - 因为每个 Commit 的哈希由它的内容**包含父 Commit 哈希**一起计算得出！只要改了祖先任意一字节，祖先哈希变了，它所有子孙的 `parent` 字段跟着全变——这也从数学上解释了**为什么不要对共享公共分支执行 `rebase`。**
-- **3 分钟动手小练**：在实验仓执行 `git cat-file -p HEAD`，亲眼看看 `tree` 和 `parent` 这两行真实输出！
+- **3 分钟动手小练**：在实验仓执行 `git cat-file -p HEAD`，亲眼看看 `tree` 和 `parent` 这两行真实输出。
 
 ### 第 23 课 `【进阶精通】` Git Hooks 自动化防线：提交前自动拦密钥与低级错
 
-靠人脑“每次提交前记得别传密码和格式错误代码”早晚会失手；真正靠谱的团队把规矩写进 **Git Hooks（钩子脚本）**——在 `git commit` 真正落盘之前，让电脑自动替你把关！
+靠人脑“每次提交前记得别传密码和格式错误代码”早晚会失手；真正靠谱的团队把规矩写进 **Git Hooks（钩子脚本）**——在 `git commit` 真正落盘之前，让电脑自动替你把关。
 
 - **常见关键钩子时机**：
-  - `pre-commit`：提交前自动运行代码格式化、Lint 与**密钥扫描（如 `gitleaks`）**，不合格直接拦截提交！
+  - `pre-commit`：提交前自动运行代码格式化、Lint 与**密钥扫描（如 `gitleaks`）**，不合格直接拦截提交。
   - `commit-msg`：校验提交信息是否符合 `feat:/fix:/docs:` 规范；
   - `pre-push`：推送前自动跑关键检查或构建门禁。
 - **跨团队同步最佳实践**：本地 `.git/hooks/` **不会随 `git push` 共享给队友！** 实际工程里通常使用 **[pre-commit](https://pre-commit.com/)**（Python/通用）或 **Husky + lint-staged**（Node/前端）把钩子配置放进仓库根目录受版本管理：
@@ -479,16 +478,16 @@ repos:
 
 ### 第 24 课 `【进阶精通】` 独立演练一次完整的“多人协作 + 冲突化解 + 事故回滚”闭环
 
-不敲完闭环不算学会！花 **15 分钟** 在一个**全新空目录（绝不拿生产项目练！）**里一口气走通以下 **6 个通关动作**，每一步都敲 `git status` 和 `git log --oneline --graph --all` 核对结果：
+不敲完闭环不算学会！花 **15 分钟** 在一个**全新空目录（绝不拿生产项目练）**里一口气走通以下 **6 个通关动作**，每一步都敲 `git status` 和 `git log --oneline --graph --all` 核对结果：
 
 1. **规范建仓**：`mkdir git-final-lab && cd git-final-lab && git init -b main`，写好 `.gitignore`（屏蔽 `.env` 和 `*.log`），创建 `app.txt` 与伪 `.env`，确认 `git status` 看不到 `.env` 后完成首次规范提交 `chore: 初始化项目与忽略清单`；
 2. **双分支并行制造冲突**：从 `main` 切 `feat/a` 改 `app.txt` 第 1 行提交；切回 `main` 再切 `feat/b` 改 `app.txt` **同一行**提交；
 3. **合并并拆弹冲突**：回 `main` 依次合并 `feat/a`（Fast-Forward）与 `feat/b`（触发 `CONFLICT`），手动融合两行内容、**删净三行冲突标记** → `git add` → `git commit`；
 4. **演练 `stash` 插单**：改 `app.txt` 不提交 → `git stash push -u -m "临时改一半"` → 验证 `git status` 干净 → `git stash pop` 恢复；
 5. **演练安全回滚 `revert`**：对最新 1 条功能提交执行 `git revert --no-edit HEAD`，确认新增了反向提交而非抹掉历史；
-6. **演练 `reflog` 起死回生**：故意执行 `git reset --hard HEAD~2`，立刻敲 `git reflog -n 6` 找到事故前哈希并用 `git switch -c rescue/final <hash>` 无损救回！
+6. **演练 `reflog` 起死回生**：故意执行 `git reset --hard HEAD~2`，立刻敲 `git reflog -n 6` 找到事故前哈希并用 `git switch -c rescue/final <hash>` 无损救回。
 
-- **毕业验收标准**：走完上面 6 步且全程没有误删 `.git` 或留下 `<<<<<<<` 标记，你已经稳稳超越绝大多数只会 `add / commit / push` 三板斧的开发者！
+- **毕业验收标准**：走完上面 6 步且全程没有误删 `.git` 或留下 `<<<<<<<` 标记，你已经稳稳超越绝大多数只会 `add / commit / push` 三板斧的开发者。
 
 ## 附录
 ### 附录 A Git 日常高频命令一页纸速查表
@@ -504,7 +503,7 @@ repos:
 ### 附录 B 新手最易踩的 5 大致命雷区
 1. **在公共分支强推（`git push --force`）**：如需强制更新自己的私有 PR 分支，也请用更安全的 `git push --force-with-lease`。
 2. **把 `node_modules` / `.venv` / `.env` 交进仓库**：建仓第一秒先写 `.gitignore`。
-3. **无脑 `git add .` 不看 `git status`**：永远先核对有哪些文件将被提交。
+3. **直接 `git add .` 不看 `git status`**：永远先核对有哪些文件将被提交。
 4. **几周不 commit 憋大招**：写完一个小功能点就提交，小步快跑才有退路。
 5. **用 `git reset --hard` 回滚已经推上去的公共代码**：已推送公共分支一律用 `git revert`。
 
@@ -583,7 +582,7 @@ git log --oneline -1            # 46b27f2 Revert "待撤销的提交"
 | merge 报 CONFLICT (content) | 两边改了同一行 | 看文件 `<<<<<<< ======= >>>>>>>` | 删标记留最终文本→add→commit |
 | `reset --hard` 后提交没了 | 指针被移走 | `git reflog` 有记录 | `git reset --hard HEAD@{n}` 找回 |
 | force push 把同事提交弄没 | 已推送共享分支用了 push --force | `git log`/`git reflog` | 立刻告知；改 `git revert`，禁 force |
-| `.env` 被 commit/push 了 | .gitignore 没写/已入库 | `git ls-files | findstr .env` | `git rm --cached .env`+`.gitignore`，**立刻轮换密钥** |
+| `.env` 被 commit/push 了 | .gitignore 没写/已入库 | `git ls-files \| findstr .env` | `git rm --cached .env`+`.gitignore`，**立刻轮换密钥** |
 
 #### C4 验收自测题（4 题，先答再看）
 
@@ -613,7 +612,7 @@ git log --oneline -1            # 46b27f2 Revert "待撤销的提交"
 ### 一、核心实战 3 条关键要点
 1. 每次 `git commit` 前养成肌肉记忆先敲 `git status` 和 `git diff --staged`，肉眼扫描 5 秒就能把误提交的 `.env` 密码、临时日志和大压缩包死死拦在本地。
 2. 公共分支（`main` / `dev`）已经推送的提交出 Bug，**永远用 `git revert`** 生成反向提交回滚；严禁在公共分支做 `rebase` 或 `push --force` 改写历史。
-3. 遇到 `git reset --hard` 误删提交时，不要删除 `.git` 目录；只要之前 `commit` 过，立刻 `git reflog` 找到事故前哈希，`git switch -c rescue <hash>` 10 秒完整救回！
+3. 遇到 `git reset --hard` 误删提交时，不要删除 `.git` 目录；只要之前 `commit` 过，立刻 `git reflog` 找到事故前哈希，`git switch -c rescue <hash>` 10 秒完整救回。
 
 ### 二、新人最常「交学费」常见问题与排查顺序
 > ⚠️ 最惨常见问题：把含生产 API Key 的 `.env` 直接 `git add .` 推上了 GitHub 公开仓库，以为删掉文件再 commit 一次就没事了（历史提交仍保留明文，公开后极易被自动脚本扫描盗用）。排查顺序：① 立刻去云平台吊销并重签该 Key；② 加入 `.gitignore` + `git rm --cached`；③ 用 `git filter-repo` 清洗历史。

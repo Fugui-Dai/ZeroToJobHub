@@ -1,302 +1,521 @@
 # 前端性能优化、Core Web Vitals 与 PWA 实战
 
-> 官方文档直链（100% 离线正文只把链接作为参考，不加载外部资源）：[web.dev Core Web Vitals](https://web.dev/articles/vitals) · [Chrome Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) · [MDN Service Worker API](https://developer.mozilla.org/zh-CN/docs/Web/API/Service_Worker_API)
+> 官方文档直链（100% 离线正文仅把链接作为参考，不加载外部资源）：[web.dev Core Web Vitals](https://web.dev/articles/vitals) · [Chrome Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) · [MDN Service Worker API](https://developer.mozilla.org/zh-CN/docs/Web/API/Service_Worker_API)
 >
-> 版本基线：`Core Web Vitals · HTTP 缓存 · Service Worker / PWA`；前置建议：需先掌握 JavaScript、浏览器基础与常见构建工具，建议完成浏览器原理课。
+> 版本基线：`Core Web Vitals · HTTP 缓存 · Service Worker / PWA`（指标阈值与浏览器 API 支持度以官方最新文档为准）；前置建议：掌握 JavaScript、浏览器基础与常见构建工具。
 
-性能不是“图片压小一点”的单项技巧，而是一套从真实用户分布到关键请求、主线程、布局稳定、交互延迟、缓存与离线更新的证据链。本课要求每个优化都对应一项用户指标、一个预算和一个可回滚方案。
+性能不是零散技巧集合，而是从真实用户分位分布出发，贯穿关键请求链、主线程调度、布局稳定性、缓存分层与离线更新的可复测证据链。每项优化须对应一个用户指标、一个明确预算与一个可回滚方案。
 
 **离线学习约定**：每课先完成最小闭环，再做边界与失败分支，最后保存可复测证据。正文中的代码、命令和结论均不依赖 CDN、在线字体或远程脚本。
 
 ## 阶段一：零基础 · 指标与测量铁律（第 1–6 课）
 
 ### 第 1 课：Core Web Vitals 与性能体验地图`【零基础必修】`
-LCP 衡量主内容出现，INP 衡量交互响应，CLS 衡量意外布局移动；TTFB 与 FCP 帮助拆分服务端等待和首次像素。字段数据来自真实用户，实验室数据来自固定环境；两者回答不同问题，不能用一次 Lighthouse 高分宣告线上体验达标。
 
-**自测与复盘**：为一篇内容页定义 LCP 元素、主要交互和首屏稳定区域，并写出实验室与真实用户各要记录什么。
-<details>
-<summary>参考要点</summary>
-先识别指标对应的用户体验，再选测量来源；字段看分布和页面分组，实验室用于复现与改动验证。
-</details>
+**大白话与类比**：打开一家餐馆的体验取决于三件事——主菜多久上桌（**LCP**）、点单多久有回应（**INP**）、餐桌会不会突然晃动导致夹菜夹空（**CLS**）。此外，**TTFB** 衡量服务端多久吐出第一口响应字节，**FCP** 衡量屏幕多久出现第一个可见像素。
+
+| 指标 | 全称 | 衡量体验 | 良好（Good） | 需改进 | 较差（Poor） |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **LCP** | Largest Contentful Paint | 首屏主内容绘制完成时间 | `≤ 2.5s` | `2.5s–4.0s` | `> 4.0s` |
+| **INP** | Interaction to Next Paint | 交互到下一帧呈现延迟 | `≤ 200ms` | `200ms–500ms` | `> 500ms` |
+| **CLS** | Cumulative Layout Shift | 页面意外布局累计偏移 | `≤ 0.1` | `0.1–0.25` | `> 0.25` |
+| **TTFB** | Time to First Byte | 请求发出到首字节返回 | `≤ 0.8s` | `0.8s–1.8s` | `> 1.8s` |
+| **FCP** | First Contentful Paint | 首次渲染文本或图像像素 | `≤ 1.8s` | `1.8s–3.0s` | `> 3.0s` |
+
+*注：具体分级标准以 web.dev Core Web Vitals 最新官方文档为准。*
+
+**实验室数据 vs 真实用户数据（Field / RUM）**：一次桌面 Lighthouse 高分只代表固定机器与模拟网络下的基线，无法替代线上真实低端机与弱网用户的 p75 分布。
 
 > 图解占位 `P-197`：TTFB→FCP→LCP→INP→CLS 页面加载关键时间轴。目标文件 `assets/illustrations/frontend-perf-core-web-vitals/01-core-web-vitals-timeline.webp`；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。
 
+```text
+导航开始 ─► DNS/TCP/TLS ─► TTFB (首字节) ─► FCP (首像素) ─► LCP (主内容) ─► INP (交互延迟)
+                                 │                │              │
+                                 └─ 服务端/网络    └─ 阻塞 CSS/JS └─ 主图/字体/渲染
+```
+
 <!-- WIDGET:cwv_budget_lab -->
 
+**主流开发与性能诊断工具**：**VS Code / WebStorm**（ESLint/Prettier/TS 扩展，勿用系统记事本）、**Chrome DevTools**（Network / Performance / Coverage / Memory）、**Lighthouse**、**Bundle Analyzer**。
 
-> **主流开发工具 / IDE**：推荐使用 **WebStorm** 或 **VS Code（ESLint / Prettier / TypeScript 扩展）**，**勿用系统记事本编写代码**。
-
-### 第 2 课：LCP：主内容何时真正可见`【零基础必修】`
-LCP 候选常是主图、标题块或视频封面，但同一元素后续更大或更晚绘制时才成为最终候选。常见瓶颈包括服务端 TTFB、阻塞渲染的 CSS/字体、图片发现过晚、优先级不当与主线程繁忙。优化必须确认线上最常见的 LCP 元素，不能只按模板猜。
-
-**自测与复盘**：记录页面加载中多个候选元素，解释为什么最终 LCP 不是最早出现的大图，并列出两项可能瓶颈。
 <details>
 <summary>参考要点</summary>
-LCP 是视口内最大内容元素的渲染时间，候选变化、发现延迟、资源加载与渲染阻塞都要分别排查。
+先识别指标对应的用户体验，再选测量来源；字段看 p75/p95 分布和页面分组，实验室用于复现与改动验证。
+</details>
+
+### 第 2 课：LCP：主内容何时真正可见`【零基础必修】`
+
+LCP 候选元素通常是首屏主图、大标题块或视频封面。浏览器会持续追踪视口内最大元素，直到用户首次交互或页面卸载。官方通常将 LCP 拆为四个子阶段排查：
+
+| 子阶段 | 含义 | 常见根因 |
+| :--- | :--- | :--- |
+| TTFB | HTML 响应首字节时间 | 服务端慢查询、无边缘缓存、多跳转 |
+| 资源加载延迟 | HTML 返回到浏览器开始请求 LCP 图片的空档 | 图片由 JS 动态插入、误加 `loading="lazy"` |
+| 资源加载耗时 | LCP 图片本身下载时间 | 原图未压缩、格式老旧、CDN 远距离 |
+| 元素渲染延迟 | 资源到达后到真正绘制上屏 | 阻塞渲染 CSS/JS、主线程被长任务占满 |
+
+<details>
+<summary>参考要点</summary>
+LCP 是视口内最大内容元素的渲染时间，候选变化、发现延迟、资源加载与渲染阻塞须分别排查。
 </details>
 
 ### 第 3 课：INP：从输入到下一帧的完整延迟`【零基础必修】`
-INP 包含输入延迟、事件处理执行时间和下一帧呈现延迟；一个点击监听里嵌套同步计算、布局读取和整页重渲染，即使最终结果正确也会让用户觉得卡。合作式调度、减少 DOM 范围、Worker 与乐观但不欺骗的反馈能改善体验，长动画不能靠假进度掩盖阻塞。
 
-**自测与复盘**：把一次筛选点击拆成输入等待、处理、渲染三段，说明哪段最长及最小修复动作。
+INP 统计整个交互周期的三段总和：**输入延迟（排队等主线程空闲）+ 事件处理耗时（JS handler）+ 呈现延迟（样式计算、Layout、Paint、Composite 下一帧上屏）**。只在 click 回调里打 `console.time` 会漏掉前后的排队与渲染成本。
+
+**错误写法 vs 正确写法**：
+- 错误：筛选按钮点击时同步对 50,000 条记录做排序、过滤并一次性重渲染全量 DOM；
+- 正确：先给出即时选中反馈 → 将重计算拆片让出主线程或卸载至 Worker → 结合虚拟列表仅渲染可视窗口。
+
 <details>
 <summary>参考要点</summary>
-INP 不是只听 click handler 耗时；排队、处理与下一帧都计算，必须让出主线程并限制渲染工作。
+INP 计算排队、处理与下一帧总时长，优化须同时让出主线程并缩小 DOM 渲染范围。
 </details>
 
 ### 第 4 课：CLS：意外布局移动与会话窗口`【零基础必修】`
-CLS 使用最大布局偏移突发窗口估算体验，图片/广告/字体/动态插入缺少尺寸或插入位置不稳定都会造成跳动。用户主动展开内容通常不算意外，但交互附近 500ms 内的偏移仍可能计入；固定宽高比、预留广告位、字体度量回退和稳定骨架比事后动画补偿可靠。
 
-**自测与复盘**：复现图片加载后按钮下移的布局偏移，用宽高、容器占位和字体策略逐项消除并记录分数。
+CLS 按最大突发会话窗口累计未预期布局偏移。高频诱因与修复如下：
+
+| 诱因 | 典型表现 | 工程修复 |
+| :--- | :--- | :--- |
+| 图片/视频缺尺寸 | 加载完突然撑高下方文字下移 | 显式写 `width`/`height` 或 `aspect-ratio` |
+| 异步广告位/横幅插入 | 顶部突然插条将正文推下去 | 提前用固定最小高度容器占位 |
+| Web 字体替换 | fallback 与目标字体字宽不同 | 配置 `size-adjust` 与度量匹配或用系统字体 |
+| 使用 `top`/`height` 动画 | 推动周边兄弟元素反复重排 | 改为 `transform: translate3d(...)` |
+
 <details>
 <summary>参考要点</summary>
-为异步内容预留真实空间，字体使用合适 fallback 与 size-adjust，避免在现有内容上方突然插入。
+为异步内容预留真实空间，字体使用匹配 fallback，避免在现有内容上方突然插入。
 </details>
 
 ### 第 5 课：TTFB 与 FCP：等待、首像素与依赖链`【核心必学】`
-TTFB 是请求发出到响应首字节，受网络、DNS/TLS、边缘、服务端排队、数据库与缓存影响；FCP 是首个文本或图像像素出现，还受阻塞渲染资源影响。FCP 快不等于主内容快，若浏览器先画空壳却迟迟拿不到 LCP 数据，需要重排服务端与数据请求优先级。
 
-**自测与复盘**：用瀑布图区分 TTFB 慢、阻塞 CSS 慢与 LCP 图片慢三种页面，说明对应责任层。
+用瀑布图区分责任层：
+- **TTFB 慢**：优先查后端接口耗时、数据库索引、SSR 计算、CDN 命中率与多余的 HTTP 301/302 重定向；
+- **TTFB 快但 FCP 慢**：优先查 `<head>` 中的同步 `<script>`、超大外链 CSS 与阻塞字体；
+- **FCP 快但 LCP 慢**：浏览器先画了空骨架，但核心数据或主图请求发得太晚，需重排请求优先级或采用流式 SSR。
+
 <details>
 <summary>参考要点</summary>
-TTFB 看首字节与后端路径，FCP 看首次绘制；把两者都加速到前端不能替代数据请求与渲染优先级治理。
+TTFB 看首字节与后端路径，FCP 看首次绘制；加速前端不能替代服务端查询与缓存治理。
 </details>
 
 ### 第 6 课：RUM、PerformanceObserver 与百分位思维`【核心必学】`
-真实用户监控按页面、设备、网络、版本采样指标，重点看第 75 百分位、长尾与页面权重；服务端渲染、CDN 和缓存命中也会影响字段。PerformanceObserver 可观察导航、资源、布局移动、长任务与交互事件，但兼容性、采样、隐私和 beacon 丢失必须设计；自建面板要能按发布版本比较。
 
-**自测与复盘**：为发布版本记录 LCP/INP/CLS 的 p50、p75、p95，并写出采样率、页面维度与去标识化策略。
+真实用户监控按 **页面类型、设备等级、网络类型、发布版本** 分组统计 p50、p75 与 p95（平均值极易被少数异常或多数快样本掩盖）。
+
+```javascript
+// rum.js：基于 PerformanceObserver 采集 LCP 与 CLS（零外部依赖，注意隐私去标识化）
+function reportMetric(name, value) {
+  const payload = JSON.stringify({
+    name,
+    value: Math.round(value * 1000) / 1000,
+    path: location.pathname, // 去掉查询参数与用户敏感信息
+    version: window.__APP_VERSION__ || 'unknown',
+  });
+  if (navigator.sendBeacon) {
+    navigator.sendBeacon('/api/rum', payload);
+  }
+}
+
+try {
+  const lcpObserver = new PerformanceObserver((list) => {
+    const entries = list.getEntries();
+    const last = entries[entries.length - 1];
+    if (last) reportMetric('LCP', last.startTime);
+  });
+  lcpObserver.observe({ type: 'largest-contentful-paint', buffered: true });
+
+  let clsValue = 0;
+  const clsObserver = new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) {
+      if (!entry.hadRecentInput) clsValue += entry.value;
+    }
+  });
+  clsObserver.observe({ type: 'layout-shift', buffered: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') reportMetric('CLS', clsValue);
+  });
+} catch {
+  // 老旧浏览器不支持对应 entryType 时静默降级
+}
+```
+
 <details>
 <summary>参考要点</summary>
-指标必须绑定页面类型、版本与样本量；p75 代表多数体验门槛，p95 帮助发现长尾，不能用平均分掩盖。
+指标必须绑定页面类型、版本与样本量；p75 代表多数体验门槛，p95 定位长尾，且须做好隐私脱敏。
 </details>
 
 ## 阶段二：入门 · 关键路径、资源与图片（第 7–12 课）
 
 ### 第 7 课：关键渲染路径与阻塞资源`【核心必学】`
-浏览器解析 HTML 时遇到阻塞样式和脚本会延后渲染，首屏真正需要的关键 CSS、字体与主图比折叠以下资源更紧急。内联极小关键样式可减少往返，但缓存与 CSP 要权衡；把全部 CSS 内联只会重复传输。诊断要看阻塞请求链、资源发现时机与主线程任务，不只看文件个数。
 
-**自测与复盘**：列出首屏最小资源集合，将非关键脚本标记为 defer/异步并把折叠资源移出关键路径。
+解析 HTML 遇到无 `defer`/`async` 的外部脚本会暂停 DOM 构建；外部样式表会阻塞首次渲染。仅将首屏最小关键样式保留在主 CSS（或谨慎内联极小片段），其余脚本一律加 `defer` 或按路由懒加载。注意严格 CSP 策略下内联 `<style>` 需配合 `nonce` 或哈希。
+
 <details>
 <summary>参考要点</summary>
-关键路径由阻塞请求与依赖链组成；只延迟不必要资源，不能延迟 LCP 主图或交互必需脚本。
+关键路径由阻塞请求与依赖链组成；只延迟非关键资源，不能延迟 LCP 主图或交互必需脚本。
 </details>
 
-### 第 8 课：preload、prefetch、modulepreload 与优先级`【核心必学】`
-preload 提前请求当前页高优先级资源，必须匹配实际用法、crossorigin 与类型，否则可能重复下载并产生警告；modulepreload 预取模块图；prefetch 面向未来导航，优先级较低且会消耗带宽。浏览器优先级提示不是保证，需结合 LCP 元素、Network Priority 与缓存验证。
+### 第 8 课：`preload`、`prefetch`、`modulepreload` 与优先级`【核心必学】`
 
-**自测与复盘**：为 LCP 图片正确声明 preload/fetchpriority，指出一条不应 preload 的折叠脚本并解释带宽竞争。
+| 指令 | 作用范围 | 优先级 | 典型用途 | 常见误用 |
+| :--- | :--- | :--- | :--- | :--- |
+| `<link rel="preload">` | 当前页关键资源 | 高 | 晚发现的 LCP 主图、首屏核心 `.woff2` | 预加载过多折叠下资源抢带宽 |
+| `<link rel="modulepreload">` | 当前页 ES 模块图 | 高 | 核心入口与依赖模块 | 忽略跨域 CORS 属性匹配 |
+| `<link rel="prefetch">` | 未来可能跳转的下一页 | 低（空闲） | 详情页 JS chunk | 误用于当前页关键资源 |
+| `fetchpriority="high"` | 单个 `<img>`/`<link>` | 提示浏览器提权 | 首屏 LCP `<img>` 标签 | 所有图片都标 `high` 等于没标 |
+
+```html
+<!-- 首屏 LCP 主图：不懒加载 + 提权，必要时补充 preload -->
+<img src="/img/hero.webp" width="1200" height="600" fetchpriority="high" decoding="async" alt="主视觉" />
+```
+
 <details>
 <summary>参考要点</summary>
 只预加载当前关键且晚发现的资源；资源属性要匹配真实请求，过度预加载会抢带宽并污染缓存。
 </details>
 
-### 第 9 课：图片格式、srcset 与尺寸选择`【核心必学】`
-AVIF/WebP 通常比旧格式更省字节，但编码时间、浏览器兼容、色彩/透明与内容类型都要考虑；srcset/sizes 提供候选让浏览器按布局选择，错误 sizes 会让大屏下载小图或手机下载巨图。图片 CDN 的自动格式要保留原始回退与缓存变体控制。
+### 第 9 课：图片格式、`srcset` 与尺寸选择`【核心必学】`
 
-**自测与复盘**：给响应式卡片写 320/640/960 像素候选与 sizes，并用 Network 在窄屏验证选择结果。
+```html
+<picture>
+  <source type="image/avif" srcset="/img/card-320.avif 320w, /img/card-640.avif 640w, /img/card-960.avif 960w" sizes="(max-width: 600px) 100vw, 320px" />
+  <source type="image/webp" srcset="/img/card-320.webp 320w, /img/card-640.webp 640w, /img/card-960.webp 960w" sizes="(max-width: 600px) 100vw, 320px" />
+  <img src="/img/card-640.jpg" width="320" height="180" loading="lazy" alt="商品卡片" />
+</picture>
+```
+
+**错误写法 vs 正确写法**：省略 `sizes` 时浏览器会默认按 `100vw` 估算，导致手机小卡片误下载 `960w` 甚至更大的图片。
+
 <details>
 <summary>参考要点</summary>
-格式与尺寸是两道独立优化；先正确声明布局尺寸与候选，再根据真实内容选择压缩质量。
+格式与尺寸是两道独立优化；先正确声明布局尺寸与候选，再根据内容选择压缩质量。
 </details>
 
 ### 第 10 课：懒加载、占位与避免 CLS`【核心必学】`
-loading=lazy 适合折叠以下图片和 iframe，首屏 LCP 图不应懒加载；图片必须有宽高或 aspect-ratio，CDN 可先给低质量占位但要让尺寸与视觉区域稳定。懒加载触发距离、滚动容器和打印场景要验证，不能用 opacity 从 0 淡入掩盖布局跳变。
 
-**自测与复盘**：为图库实现首屏 eager、其余 lazy、统一宽高比和加载失败占位，并验证滚动后请求才出现。
+首屏可见区域的 LCP 主图严禁添加 `loading="lazy"`，否则浏览器须等布局算完才发起请求，显著拖慢 LCP。折叠以下图片与 `<iframe>` 开启 `loading="lazy"`，同时统一设置 `aspect-ratio` 容器占位。
+
 <details>
 <summary>参考要点</summary>
-首屏关键图不要 lazy；占位必须与原图同尺寸，失败态不能改变布局。
+首屏关键图保持 eager；占位容器与原图同宽高比，加载失败态不能改变布局高度。
 </details>
 
-### 第 11 课：字体子集、font-display 与字体重排`【核心必学】`
-网页字体要控制系统字体回退、子集、压缩格式与加载范围；font-display:swap 让文字先用 fallback 显示，但两者度量差异可能造成 CLS，可用 size-adjust、ascent/descent override 或本地字体匹配改善。图标字体常不如 SVG；中文字体整包很大，应优先系统字体、按字/常用字子集并核对授权。
+### 第 11 课：字体子集、`font-display` 与字体重排`【核心必学】`
 
-**自测与复盘**：比较 swap、optional 与预加载字体策略，记录 FCP、文字稳定和品牌字形之间的取舍。
+| `font-display` 策略 | 行为 | 优势 | 风险 |
+| :--- | :--- | :--- | :--- |
+| `swap` | 立即显示 fallback，字体下好后替换 | 尽早可见文字，利好 FCP | 字宽不同易引起 CLS 闪跳 |
+| `optional` | 极短阻塞后若未就绪则本次全程用 fallback | 几乎零 CLS | 首次访问未必看到品牌字体 |
+| `fallback` | 短阻塞 + 有限等待切换窗口 | 折中平衡 | 慢网仍可能回退系统字 |
+
+中文字体全量包往往达数 MB，优先使用系统字体栈或按页面用字做子集裁剪并核查字体商业授权。
+
 <details>
 <summary>参考要点</summary>
-字体优化同时影响阻塞、缓存与重排；swap 早显示但可能跳动，预加载要限制到首屏必要字体和真实字重。
+字体优化同时影响阻塞、缓存与重排；预加载仅限于首屏必要字体与实际使用字重。
 </details>
 
 ### 第 12 课：代码分割、Tree Shaking 与首屏入口`【核心必学】`
-Tree shaking 依赖 ESM 静态结构、纯实现声明与不被整体对象引用；代码分割把路由和非首屏能力延后，但共享 chunk 过多会造成请求瀑布。先看 Bundle Analyzer 与 Coverage，找到首屏未执行的代码和巨型依赖，再用动态 import 与合理缓存组拆分。不要只追最小初始包而忽略总请求与运行成本。
 
-**自测与复盘**：定位一个仅点击后使用的重型编辑器模块，改为动态导入并验证首屏包下降、失败态可用。
+结合 Bundle Analyzer 与 Chrome DevTools **Coverage（覆盖率）** 面板，定位首屏未执行的巨型依赖（如富文本编辑器、Excel 导出、图表库），改为动态 `import()` 按需拆分，同时在 UI 层面处理加载中、超时与失败重试状态。
+
 <details>
 <summary>参考要点</summary>
-按用户到达路径拆包，保持共享依赖稳定；动态导入必须处理加载中、失败与重试，而不是永久空白。
+按用户到达路径拆包，保持共享依赖稳定；动态导入须处理加载中、失败与重试，避免永久空白。
 </details>
 
 ## 阶段三：进阶 · 主线程、渲染与交互（第 13–18 课）
 
-### 第 13 课：长任务拆分与 scheduler.yield`【核心必学】`
-超过 50ms 的任务会阻塞输入和帧；把大循环切成小块并主动让出主线程，可以让用户输入得到处理。scheduler.yield 是较新的协作式让出能力，需检查目标浏览器与回退方案，不能假定所有环境都有。让出前后要保存可恢复状态并取消过期工作，频繁让出也可能增加调度开销。
+### 第 13 课：长任务拆分与 `scheduler.yield``【核心必学】`
 
-**自测与复盘**：把十万条数据的同步清洗改成可取消分片，验证进度更新、取消按钮和输入延迟。
+单次执行超过 **50ms** 的 JS 任务会被标记为 **Long Task（长任务）**，期间用户输入事件无法被响应。通过分片并在批次间隙主动让出主线程，即可让浏览器先处理点击与重绘：
+
+```javascript
+// 带兼容回退的协作式让出主线程函数
+function yieldToMain() {
+  if ('scheduler' in globalThis && typeof globalThis.scheduler.yield === 'function') {
+    return globalThis.scheduler.yield();
+  }
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+async function processInChunks(items, workerFn, chunkSize = 200, signal) {
+  for (let i = 0; i < items.length; i += chunkSize) {
+    if (signal?.aborted) return; // 支持用户取消过期任务
+    const end = Math.min(i + chunkSize, items.length);
+    for (let j = i; j < end; j += 1) {
+      workerFn(items[j], j);
+    }
+    await yieldToMain();
+  }
+}
+```
+
 <details>
 <summary>参考要点</summary>
-让出主线程必须保存进度、响应取消并设合理块大小；能力不在时用消息/定时器回退，不能假装完成。
+让出主线程须保存进度、支持取消并设定合理块大小；特性不可用时回退异步任务。
 </details>
 
 ### 第 14 课：Worker 卸载计算与传输成本`【核心必学】`
-JSON 解析、压缩、排序、图像像素处理可放 Worker，但 postMessage 的结构化克隆与结果传回成本可能抵消收益。Transferable 能转移 ArrayBuffer 所有权，SharedArrayBuffer 需要跨源隔离头且复杂度更高。协议要包含任务 id、取消、进度与错误，组件卸载时 terminate。
 
-**自测与复盘**：比较主线程与 Worker 各做同一次大排序的总耗时和输入延迟，并记录数据复制成本。
+大 JSON 解析、图像像素运算、CSV 生成可迁入 Web Worker。注意 `postMessage` 默认执行结构化克隆拷贝，数据量过大时可传 `Transferable`（如 `ArrayBuffer`）零拷贝转移所有权。组件销毁时调用 `worker.terminate()` 释放线程内存。
+
+```javascript
+// 主线程传递可转移 ArrayBuffer（传递后主线程 buffer.byteLength 变为 0）
+const worker = new Worker(new URL('./sort.worker.js', import.meta.url), { type: 'module' });
+const floatBuf = new Float64Array(100000);
+worker.postMessage({ taskId: 1, buffer: floatBuf.buffer }, [floatBuf.buffer]);
+```
+
 <details>
 <summary>参考要点</summary>
-Worker 优化的是主线程响应而非必然降低总 CPU；要测序列化、传输、取消、销毁与内存峰值。
+Worker 改善主线程响应而非必然降低总 CPU；须实测序列化/传输成本并实现任务 ID、取消与销毁。
 </details>
 
 ### 第 15 课：虚拟滚动：只渲染可视窗口`【核心必学】`
-长列表若一次生成上万个 DOM，会占用样式、布局与内存；虚拟列表只渲染视口与缓冲行，用滚动偏移、行高和容器高度计算窗口。动态高度需要测量缓存与滚动锚点，否则跳转、回滚和键盘焦点会漂移。可访问性还需总数量、当前项和键盘移动反馈，不能只留下视觉窗口。
 
-**自测与复盘**：实现一万行定高虚拟列表，解释高度计算、缓冲、滚动定位、焦点保持与批量操作。
-<details>
-<summary>参考要点</summary>
-窗口化依赖稳定几何与定位；动态高度、焦点和读屏计数是主要边界，不能只减少节点。
-</details>
+当列表达到数千至数万行时，一次性挂载全部 DOM 会严重拖慢样式计算与布局。定高虚拟列表核心公式极简：
+
+```javascript
+// 计算可视窗口起止索引（上下各预留 overscan 条缓冲行防快速滚动白屏）
+function getVisibleRange({ scrollTop, containerHeight, itemHeight, totalCount, overscan = 4 }) {
+  const start = Math.max(0, Math.floor(scrollTop / itemHeight) - overscan);
+  const visibleCount = Math.ceil(containerHeight / itemHeight);
+  const end = Math.min(totalCount, start + visibleCount + overscan * 2);
+  const offsetY = start * itemHeight;
+  const totalHeight = totalCount * itemHeight;
+  return { start, end, offsetY, totalHeight };
+}
+```
 
 > 图解占位 `P-198`：万条数据仅渲染可视窗口 DOM 的虚拟滚动原理图。目标文件 `assets/illustrations/frontend-perf-core-web-vitals/02-virtual-list-windowing.webp`；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。
 
-### 第 16 课：React 与 Vue 重复渲染精准定位`【核心必学】`
-先证明渲染发生、频率、组件树范围和实际成本，再选 memo、computed、拆分状态或列表 key；memo 不是免费，频繁变化的大 props 与自定义比较器错误会适得其反。React Profiler/DevTools 与 Vue DevTools 可看提交/更新来源，DOM 轨道确认是否真的有重排。状态提升、Context 大对象和派生计算常比“缺 memo”更关键。
-
-**自测与复盘**：用 Profiler 找出一次输入触发的无关子树，先拆状态/稳定引用，再检查是否仍需 memo。
 <details>
 <summary>参考要点</summary>
-先消除错误状态依赖与宽范围更新；缓存只在重复且昂贵且引用可稳定时使用，并通过提交记录验证。
+窗口化依赖稳定几何与定位；动态高度测量缓存、键盘焦点保持与读屏总项数反馈是核心边界。
+</details>
+
+### 第 16 课：React 与 Vue 重复渲染精准定位`【核心必学】`
+
+先通过 React Profiler / Vue DevTools 确认“哪个组件因为哪个状态频繁重渲染且确实昂贵”，再针对性优化：**状态就近下沉**（将输入框状态移出大列表父组件）通常比盲目包裹 `React.memo` / `useMemo` 更简单有效；每次渲染新建匿名对象或内联函数传给已 `memo` 子组件会导致浅比较失效，反而增加额外开销。
+
+<details>
+<summary>参考要点</summary>
+先消除错误状态依赖与宽范围更新；缓存仅用于昂贵且引用稳定的子树，并以提交记录验证收益。
 </details>
 
 ### 第 17 课：请求瀑布、数据缓存与交互预取`【核心必学】`
-交互后才串行请求配置、权限、列表、详情会形成瀑布；可在承载页面预取、合并请求、服务端聚合或缓存共享数据，但要考虑权限、数据新鲜度与内存。请求去重、并发限制、取消、重试与 stale-while-revalidate 要有明确策略；预取用户未访问的敏感数据会出错。
 
-**自测与复盘**：把详情面板打开后的三级串行请求改成首屏可共享预取加点击所需最小请求，并定义失效策略。
+交互后按“配置 → 权限 → 列表 → 详情”串行 `await` 会叠加多段网络往返延迟。无依赖请求改用 `Promise.allSettled([...])` 并行发起，并做好请求去重、AbortController 取消过期请求与带用户身份维度的缓存键（防止切换账号后串数据）。
+
 <details>
 <summary>参考要点</summary>
-减少瀑布靠预测与合并，但缓存键必须含身份与权限；预取不能越过授权或制造大量无用流量。
+减少瀑布靠并行与合理合并；缓存键须包含租户/用户权限维度，严禁预取未授权敏感数据。
 </details>
 
 ### 第 18 课：输入响应、乐观更新与反馈节奏`【核心必学】`
-搜索输入可 debounce，但按钮点击不能假装已保存并永久隐藏失败；乐观更新要保留回滚状态与明确结果，提交期间防重复点击而不是简单 disabled 让用户困惑。动画应表达进度与方向，超过感知阈值的任务要显示阶段和取消/重试，网络结果必须防止旧响应覆盖新输入。
 
-**自测与复盘**：为收藏按钮设计即时视觉、失败回滚、重复点击合并与读屏 live 反馈。
+搜索输入框合理防抖（`debounce`）并配 `AbortController` 防止慢回来的旧响应覆盖新关键词结果。点赞/收藏等幂等动作可使用乐观更新先改变 UI，但必须保留原状态快照并在接口失败时诚实回滚与提示。
+
 <details>
 <summary>参考要点</summary>
-反馈先确认用户动作已收到，再诚实展示处理与失败；乐观 UI 必须有事务标识、回滚与可访问通知。
+反馈先确认收到用户动作，再诚实展示处理状态与失败回滚；使用请求序号或取消令牌防竞态覆盖。
 </details>
 
 ## 阶段四：深入 · 缓存、离线与生产监控（第 19–24 课）
 
-### 第 19 课：HTTP Cache-Control 强缓存与协商缓存`【核心必学】`
-Cache-Control 的 max-age、s-maxage、no-cache、no-store、private、public 与 immutable 分工不同；no-cache 是复用前必须验证，不等于不缓存，no-store 才是不存储。ETag/Last-Modified 驱动条件请求，Vary 要覆盖语言、编码等变体。带指纹静态资源可长缓存，HTML 通常短缓存或验证，避免发布后引用旧资源。
+### 第 19 课：HTTP `Cache-Control` 强缓存与协商缓存`【核心必学】`
 
-**自测与复盘**：为带 hash 的 JS、HTML、用户私有 API 与公共图片分别设计缓存头和验证策略。
+| 资源类型 | 推荐 `Cache-Control` 响应头 | 行为解释 |
+| :--- | :--- | :--- |
+| 带哈希静态资源（JS/CSS/图/字体） | `public, max-age=31536000, immutable` | 强缓存 1 年，内容变更即换 URL |
+| 入口 HTML（`index.html`） | `no-cache` | **仍可缓存**，但每次复用前向服务端协商验证（ETag/304） |
+| 含用户隐私的 API 响应 | `private, no-store` | 禁止浏览器与任何共享 CDN 落盘缓存 |
+| 公共低频变更字典接口 | `public, max-age=60, s-maxage=300` | 浏览器缓 60s，CDN 边缘缓 300s |
+
+**高频误区**：`no-cache` 不等于“不缓存”，`no-store` 才是完全禁止存储。
+
 <details>
 <summary>参考要点</summary>
-静态指纹长缓存，入口 HTML 可控新鲜，私有数据防共享缓存；no-cache 会验证，no-store 才禁止落盘。
+静态指纹长缓存，入口 HTML 可控新鲜，私有数据禁止共享缓存；正确区分 no-cache 与 no-store。
 </details>
 
 ### 第 20 课：CDN、压缩、边缘缓存与缓存键`【核心必学】`
-CDN 将静态和可缓存动态内容贴近用户，压缩通常用 Brotli/gzip，早连接/早提示可减少握手成本但失败会浪费连接。缓存键若漏掉语言、设备、租户或 Authorization 相关维度会串数据；过多维度又降低命中率。发布要用内容 hash、无效化策略与灰度验证，不能只清一个节点。
 
-**自测与复盘**：为多语言站点设计 CDN 缓存键与失效流程，确保私有接口不被公共边缘缓存。
+开启 Brotli（`br`，静态文本压缩率通常优于 gzip）与 gzip 兜底。设计 CDN 缓存键时须覆盖 `Accept-Encoding`、语言与租户等真实内容变体；私有带 `Authorization` 的接口严禁进入公共缓存键，防止跨用户数据泄露事故。
+
 <details>
 <summary>参考要点</summary>
-缓存键覆盖内容变体与身份边界；公共静态按 hash 长期缓存，私有内容默认禁止共享缓存并单独治理。
+缓存键覆盖内容变体与身份边界；公共静态按 hash 长期缓存，私有内容默认禁止共享缓存。
 </details>
 
 ### 第 21 课：Service Worker 生命周期与缓存策略`【核心必学】`
-Service Worker 安装、等待、激活与清理由版本控制，页面需处理 waiting 更新而不是永远运行旧代码。预缓存适合应用壳与稳定静态资源，运行时缓存可按 Cache First、Network First、Stale While Revalidate 分别服务图片、API 与 HTML；缓存要有上限、过期、版本和失败回退。HTTPS、更新与权限边界必须清楚。
 
-**自测与复盘**：为应用壳、静态图片与用户 API 写三种路由策略，并在新版本发布后清理旧缓存。
-<details>
-<summary>参考要点</summary>
-不同资源采用不同策略；缓存键需版本/身份，更新提示与 skipWaiting 时机不能造成页面资源版本混用。
-</details>
+```javascript
+// sw.js：最小版本化缓存与三种策略示意
+const CACHE_NAME = 'app-shell-v2';
+const PRECACHE_URLS = ['/', '/index.html', '/offline.html'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)));
+});
+
+self.addEventListener('activate', (event) => {
+  // 激活时清理历史旧版本缓存，防止磁盘膨胀
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+  if (request.mode === 'navigate') {
+    // HTML 导航优先走网络，断网时回退离线页
+    event.respondWith(fetch(request).catch(() => caches.match('/offline.html')));
+    return;
+  }
+  // 仅同源静态资源使用 Cache First 示例，严禁盲目缓存敏感私有 API
+  const url = new URL(request.url);
+  if (url.origin === self.location.origin && url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(request).then((hit) => hit || fetch(request).then((res) => {
+        if (res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(request, clone));
+        }
+        return res;
+      }))
+    );
+  }
+});
+```
 
 > 图解占位 `P-199`：内存缓存→Service Worker→磁盘缓存→CDN→源站请求流向。目标文件 `assets/illustrations/frontend-perf-core-web-vitals/03-http-cache-sw-flow.webp`；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。
 
-### 第 22 课：PWA 离线、安装与更新防白屏`【核心必学】`
-Manifest 定义名称、图标、启动方式与显示模式，安装能力受浏览器与用户条件限制；离线页要说明哪些数据可用、哪些需联网，并允许清理缓存。更新时新 Service Worker 不应强行接管所有页面，防止已加载 HTML 与资源版本错配；缓存导航回退要保留服务器错误与离线页区分。
-
-**自测与复盘**：设计一次版本发布：预缓存新壳、检测 waiting、提示刷新、失败回退旧版本并保留用户草稿。
 <details>
 <summary>参考要点</summary>
-离线可用不等于离线一切；更新要协调 HTML/JS/缓存版本，先让用户安全刷新再激活，保留失败恢复。
+不同资源采用不同策略；缓存键须含版本且排除私有接口，谨慎控制 `skipWaiting` 以防新旧资源混用。
+</details>
+
+### 第 22 课：PWA 离线、安装与更新防白屏`【核心必学】`
+
+在 `install` 完成后不要盲目强行 `self.skipWaiting()` 接管已打开的旧标签页——否则旧 HTML 点击路由动态加载已从新服务器删除的旧 chunk 会触发白屏。稳妥做法是检测到 `waiting` 状态后弹窗提示“发现新版本，点击刷新”，由用户安全重载。
+
+<details>
+<summary>参考要点</summary>
+离线可用不等于离线一切；更新须协调 HTML/JS/缓存版本，先提示安全刷新并保留用户草稿。
 </details>
 
 ### 第 23 课：性能预算、CI 门禁与 Lighthouse 配置`【核心必学】`
-预算可约束关键资源大小、请求数、图片/字体体积、主线程任务与指标阈值；CI 在固定构建和设备上跑 Lighthouse/自定义性能测试，避免把噪声当失败。门禁按增量或关键路由阻断，保留趋势与基线更新流程；预算不是一次写完，需依据业务转化和真实用户长尾调整。
 
-**自测与复盘**：为首页设置 JS、LCP 图片、字体、总请求和 CLS 五项预算，并列出 CI 阻断与告警条件。
+```json
+// lighthouserc.json：CI 性能预算基线示例（阈值按实际业务路由校准）
+{
+  "ci": {
+    "assert": {
+      "assertions": {
+        "largest-contentful-paint": ["error", { "maxNumericValue": 2500 }],
+        "cumulative-layout-shift": ["error", { "maxNumericValue": 0.1 }],
+        "resource-summary:script:size": ["warn", { "maxNumericValue": 250000 }],
+        "resource-summary:image:size": ["warn", { "maxNumericValue": 500000 }]
+      }
+    }
+  }
+}
+```
+
 <details>
 <summary>参考要点</summary>
-预算同时覆盖资源量与体验指标；CI 结果要稳定可解释，区分阻断、告警和趋势，避免随机分数导致团队忽略。
+预算同时覆盖资源体积与体验指标；区分阻断（error）、告警（warn）与趋势追踪，减少噪声误报。
 </details>
 
 ### 第 24 课：线上监控、SourceMap 与白屏自救`【核心必学】`
-错误监控要采集版本、页面、设备、网络、面包屑与去标识化信息；SourceMap 应私下上传到错误平台或受控存储，公网 `.map` 会泄露源码与潜在秘密。白屏检测可用稳定根节点、关键资源错误与渲染标记，兜底页提供刷新、回退版本与联系方式。采样与保留周期控制成本，告警按影响面聚合。
 
-**自测与复盘**：设计白屏检测器：等待 window load 后检查应用根节点与关键标记，区分无 JS、脚本报错、空数据并展示恢复入口。
+**安全红线**：SourceMap 只能通过 CI 私密上传至错误监控平台，**严禁将 `.map` 部署到公网目录**（防止泄露完整源码与内部接口结构）。CI 上传密钥须保存在平台 Secrets 中，禁入 Git 仓库。
+
+```javascript
+// 简化白屏检测：load 后延迟核查根节点是否存在有效渲染子元素
+window.addEventListener('load', () => {
+  window.setTimeout(() => {
+    const root = document.getElementById('root');
+    if (root && root.children.length === 0) {
+      reportMetric('WHITE_SCREEN', 1);
+      // 展示静态恢复提示并避免无限自动刷新循环
+    }
+  }, 3000);
+});
+```
+
 <details>
 <summary>参考要点</summary>
-监控先保护隐私和版本可追溯；SourceMap 不上公网，白屏兜底不能无限刷新循环或掩盖真实错误。
+监控先保护隐私和版本可追溯；SourceMap 不上公网，白屏兜底不能无限刷新循环。
 </details>
 
 ## 阶段五：精通 · 系统治理与优化实战（第 25–30 课）
 
 ### 第 25 课：内存、GC 与性能长尾`【核心必学】`
-内存泄漏会抬高 GC 时长、移动端被杀风险与长会话卡顿；DOM、监听、缓存、Worker、Canvas/WebGL 与第三方实例都是常见残留。堆快照要在稳定操作循环后比较 detached 节点和保留器，不能只看一次内存数字；对象池只有在分配压力被证明时才引入，并确保生命周期安全。
 
-**自测与复盘**：对反复打开图表页面的流程做五次堆快照，列出一个增长对象与释放它的清理责任。
+在 Chrome DevTools Memory 中采用**三快照法**排查泄漏：打开页面拍快照 1 → 重复进入退出目标视图 5 次拍快照 2 → 手动触发 GC 后拍快照 3，重点对比快照 3 中持续增长的 `Detached HTMLDivElement` 与未注销的定时器/事件监听器/ECharts/WebGL 实例。
+
 <details>
 <summary>参考要点</summary>
-先识别增长趋势与保留路径；GC 抖动可能来自短命大对象或失控缓存，优化要平衡峰值、功耗与复杂度。
+先确认重复操作后的净增长趋势与保留路径；组件卸载时成对清理监听、定时器与第三方实例。
 </details>
 
 ### 第 26 课：高性能动画与帧预算`【核心必学】`
-60fps 的每帧总预算约 16.7ms，但输入、脚本、样式、布局、绘制与合成都共享机会；120Hz 设备窗口更短。动画优先复用 transform/opacity，但大图层、滤镜、阴影和文本栅格化仍可能昂贵；按帧调度并测量丢帧，不用无限 will-change 掩盖问题。减少同时运动元素和离屏工作常比微调 easing 更有效。
 
-**自测与复盘**：分析一个滚动视差动画的丢帧来源，提出减少图层、批量样式或改合成属性的单一验证方案。
+60fps 下每帧总时间预算约 `16.7ms`，扣除浏览器自身合成与系统调度后，JS 执行窗口通常不足 `10ms`；120Hz 高刷屏预算减半。动画优先使用 `transform` 与 `opacity`，仅在确实发生动画期间短期声明 `will-change`，结束后立即移除以免过多合成层耗尽移动端显存。
+
 <details>
 <summary>参考要点</summary>
-帧预算属于从输入到呈现的整条链；动画优化看帧轨道和图层内存，不以肉眼“顺滑”代替测量。
+帧预算属于从输入到呈现的整条链；避免长期无节制挂载 `will-change` 造成 GPU 内存膨胀。
 </details>
 
 ### 第 27 课：第三方脚本、标签管理与供应链预算`【核心必学】`
-分析、客服、广告与实验脚本常带来额外连接、主线程、隐私和稳定性风险；加载前要有业务所有者、数据清单、审批、延迟/空闲加载和失败隔离。标签管理器不是安全边界，动态注入代码同样需要 CSP/同意与版本审计；预算应把第三方字节、任务和 cookies 计入。
 
-**自测与复盘**：列出页面第三方清单：所有者、用途、加载时机、失败影响、隐私同意与替代方案，删掉一个低价值脚本。
+统计埋点、客服浮窗与广告脚本常带来额外 DNS 连接、主线程阻塞及供应链投毒风险。接入前须明确所有者、数据采集范围、隐私同意控制、CSP 与 SRI（子资源完整性）校验，并将非关键脚本延迟到空闲时段加载。
+
 <details>
 <summary>参考要点</summary>
-第三方是产品或供应链决策，不只是技术延迟；先证明价值，再限制权限、加载窗口和失败影响。
+第三方脚本是业务、安全与供应链决策；限域、限权限、按同意加载并计入统一性能预算。
 </details>
 
 ### 第 28 课：A/B 实验、灰度与真实用户指标`【核心必学】`
-性能优化也需验证业务与体验是否一起改善，实验分组要避免缓存、地理位置和用户差异污染；灰度先限量、按版本和页面观察错误、转化、LCP/INP/CLS 与样本量。实验代码本身有性能成本，不能长期双加载；停止条件、回滚开关和指标口径在开始前确定。
 
-**自测与复盘**：为一个首屏重构定义灰度 5%、观察指标、样本量、异常停止线与回滚触发条件。
+性能优化上线同样需灰度验证（如 5% → 25% → 100%），同时监控主指标（LCP/INP/CLS）与业务护栏指标（错误率、转化率、白屏率）。预先约定样本量、停止阈值与回滚开关，避免长期保留双份实验代码拖慢加载。
+
 <details>
 <summary>参考要点</summary>
-先定义假设、主指标与护栏指标，再随机分组和灰度；优化不能以转化提升掩盖错误或可访问性下降。
+先定义假设、主指标与护栏指标再灰度；优化不能掩盖错误率上升或可访问性退化。
 </details>
 
 ### 第 29 课：性能文化、容量评审与知识沉淀`【核心必学】`
-性能需要架构评审、设计约束、代码审查、发布门禁、监控复盘和持续预算共同维持；每次事故记录用户影响、检测缺口、根因、修复与防回归项，并把结论转成可执行清单。性能冠军不应独自背锅，跨角色要让数据口径一致、责任边界明确。
 
-**自测与复盘**：写一份性能复盘模板：现象、页面/版本、字段与实验室证据、根因链、修复、回滚、防回归负责人。
+将性能预算前置至需求与技术评审阶段，每次重大回退记录：现象影响面、页面与版本、RUM 与实验室证据、根因链、止血回滚与防回归门禁负责人。
+
 <details>
 <summary>参考要点</summary>
-长效机制靠可观测、预算、所有权和复盘闭环；只靠个人热情会随项目阶段消失。
+长效机制靠可观测、预算门禁、所有权与复盘闭环，而非依赖个人临时突击。
 </details>
 
 ### 第 30 课：综合优化实战：从 4 秒 LCP 到稳定体验`【核心必学】`
-案例场景：内容电商首页 TTFB 慢、LCP 主图被折叠脚本挤占、品牌字体重排 CLS、筛选 INP 差、Service Worker 发布后旧 HTML 引新 chunk 白屏。先按指标分组和真实页面找主因，再小步改服务端缓存/数据聚合、资源优先级、图片与字体、长任务拆分、缓存版本协调，最后监控确认。每一步保留可回滚提交与同条件记录，面向长尾设备而不是只优化开发者机器。
 
-**自测与复盘**：按场景写出六步优化顺序、每步指标、验证方法和可能副作用；说明为什么不能同时全改。
+场景：内容电商首页 TTFB 慢、LCP 主图被脚本挤占、品牌字体跳动 CLS、筛选 INP 卡顿、Service Worker 发版后旧 HTML 引新 chunk 白屏。**小步迭代六步顺序**：
+1. **先建基线**：按页面与设备记录优化前 RUM p75 与 DevTools 瀑布截图；
+2. **治理 TTFB**：服务端慢查询加索引与边缘缓存；
+3. **重排关键路径**：主图去 `lazy`、补 `fetchpriority="high"` 与 `srcset`/AVIF，非关键脚本 `defer`；
+4. **消除 CLS**：固定图片/banner `aspect-ratio` 与字体 fallback 度量匹配；
+5. **修复 INP**：筛选计算分片/Worker 卸载并接虚拟列表；
+6. **修复 SW 更新**：取消强行 `skipWaiting`，改为检测 `waiting` 后引导刷新，逐项留可回滚提交并观察灰度字段数据。
+
 <details>
 <summary>参考要点</summary>
-从影响面最大且可验证的瓶颈开始，一次改一类并设护栏；服务端、资源、主线程和缓存协同，最终以真实字段与错误率确认。
+按影响面从大到小一次改一类并设护栏；服务端、资源、主线程和缓存协同，最终以真实字段与错误率确认。
 </details>
 
 ### 附录 A：性能预算与优化优先级矩阵
@@ -304,51 +523,59 @@ Manifest 定义名称、图标、启动方式与显示模式，安装能力受�
 | 层 | 关键问题 | 先看证据 | 常见首选动作 | 护栏 |
 | --- | --- | --- | --- | --- |
 | 网络/边缘 | TTFB、连接、压缩、缓存命中 | 瀑布图、RUM 分页 | CDN、缓存、数据聚合 | 私有数据不串缓存 |
-| 关键资源 | LCP 图/字体/CSS 发现晚 | LCP 元素与请求链 | 正确 preload、srcset、关键 CSS | 不抢带宽、不懒加载主图 |
+| 关键资源 | LCP 图/字体/CSS 发现晚 | LCP 元素与请求链 | preload、srcset、关键 CSS | 不抢带宽、不懒加载主图 |
 | 主线程 | 长任务与输入排队 | Performance、Interactions | 分片、Worker、缩小渲染范围 | 可取消、进度、失败恢复 |
 | 渲染 | 重排、绘制、图层过量 | Layout/Paint/Composite | 尺寸占位、合成属性、降图层 | 可访问性与焦点稳定 |
-| 请求调度 | 交互后串行瀑布 | Network、组件轨迹 | 合理预取、合并、去重、取消 | 缓存键与权限边界 |
+| 请求调度 | 交互后串行瀑布 | Network、组件轨迹 | 合理并行、去重、取消 | 缓存键与权限边界 |
 | 离线缓存 | 旧壳配新资源、离线失败 | SW 生命周期与缓存版本 | 版本化策略与安全更新 | 可回滚、不无限刷新 |
 
-> 优先级不是固定顺序：先找影响最多页面和用户的指标瓶颈，再选成本低、护栏清晰的动作。
+### 附录 B：常见性能故障排查表
 
-### 附录 B：14 道折叠自测
+| 症状 | 高发根因 | 排查手段 | 修复方案 |
+| :--- | :--- | :--- | :--- |
+| LCP 迟迟不出现 | 首屏主图加了 `loading="lazy"` 或由 JS 晚请求 | Network 瀑布图发起时间 | 移除 `lazy`，静态直出并加 `fetchpriority="high"` |
+| 页面滚动/加载时内容跳动 | 图片缺宽高、顶部异步插入 banner、字体 swap | Performance Layout Shifts 轨 | 锁定 `aspect-ratio`、预留占位、配 `size-adjust` |
+| 点击按钮延迟超 300ms | 长任务阻塞主线程或整页重排 | Performance 录制找红色 Long Task | 拆片/Worker 卸载，缩小 DOM 与状态影响面 |
+| 发版后部分用户白屏报错 404 | 旧 HTML 引用已被清理的旧 chunk 或 SW 错配 | Console 404 路径与 SW 状态 | HTML `no-cache`，SW 提示刷新不强接管 |
+| 切换账号看到上一用户数据 | API 响应误设 `public` 被共享缓存命中 | 检查响应头 `Cache-Control` | 改为 `private, no-store`，缓存键加用户维度 |
+
+### 附录 C：14 道折叠自测
 
 <details>
 <summary>1. Lighthouse 高分能否证明线上达标？</summary>
-不能，它只是固定实验室证据；真实体验要看 RUM 的页面、设备和第 75 百分位分布。
+不能，它只是固定实验室证据；真实体验须看 RUM 按页面、设备划分的 p75 分布。
 </details>
 <details>
 <summary>2. LCP 总是最早出现的大图吗？</summary>
-不一定，是加载过程中最终成为候选的最大内容元素；候选和发现时机都要看。
+不一定，是加载过程中最终成为候选的最大内容元素；候选变化和发现时机都要核查。
 </details>
 <details>
-<summary>3. INP 包含下一帧吗？</summary>
-包含输入排队、事件处理和下一帧呈现延迟，不只是 handler 执行时间。
+<summary>3. INP 包含下一帧渲染延迟吗？</summary>
+包含输入排队、事件处理与下一帧呈现延迟三段总和，不只是 handler 耗时。
 </details>
 <details>
 <summary>4. CLS 如何减少字体跳动？</summary>
-匹配 fallback 度量、调整字体指标、限制首屏字重并优化发现与加载。
+匹配 fallback 度量、配置 `size-adjust`、限制首屏字重并优化字体发现与加载策略。
 </details>
 <details>
 <summary>5. TTFB 和 FCP 主要差在哪？</summary>
-TTFB 到首字节，FCP 到首次可见像素；后者还包括阻塞资源与首次绘制。
+TTFB 止于响应首字节，FCP 止于首次可见像素（还涵盖阻塞资源与首次绘制）。
 </details>
 <details>
 <summary>6. 为什么不能预加载所有资源？</summary>
-会争抢带宽、降低关键资源优先级并增加缓存/解码成本。
+过度 preload 会争抢带宽、稀释关键资源优先级并浪费传输与解码成本。
 </details>
 <details>
-<summary>7. 首屏图片能 loading=lazy 吗？</summary>
-通常不应；它可能延迟发现和加载，直接损害 LCP。
+<summary>7. 首屏图片能设 `loading="lazy"` 吗？</summary>
+通常不应；它会延迟请求发现并直接恶化 LCP。
 </details>
 <details>
-<summary>8. no-cache 等于不缓存吗？</summary>
-不等于；可存储但每次复用前需验证。no-store 才是禁止存储。
+<summary>8. `no-cache` 等于不缓存吗？</summary>
+不等于；可存储但每次复用前须向服务端验证。`no-store` 才是禁止存储。
 </details>
 <details>
 <summary>9. 带 hash 的静态资源适合长缓存吗？</summary>
-适合 immutable 长缓存；内容变化会换 URL，HTML 入口另行治理。
+适合 `public, max-age=31536000, immutable`；内容变化会换 URL，HTML 入口另行协商验证。
 </details>
 <details>
 <summary>10. Service Worker 更新为什么可能白屏？</summary>
@@ -356,30 +583,32 @@ TTFB 到首字节，FCP 到首次可见像素；后者还包括阻塞资源与�
 </details>
 <details>
 <summary>11. 虚拟列表只减少 DOM 就够了吗？</summary>
-不够，还要处理动态高度、滚动锚点、焦点、读屏计数和回滚恢复。
+不够，还须处理动态高度缓存、滚动锚点、键盘焦点与读屏总数量提示。
 </details>
 <details>
-<summary>12. 为什么 memo 可能变慢？</summary>
-缓存本身有成本，不稳定 props 或错误比较器会导致失效；应先看重复工作是否值得缓存。
+<summary>12. 为什么 `memo` 有时反而变慢？</summary>
+浅比较自身有开销；频繁变化的不稳定引用会导致缓存不断失效。
 </details>
 <details>
-<summary>13. SourceMap 应公开吗？</summary>
-通常不公开；私有上传可让错误堆栈可读，同时避免源码和秘密泄露。
+<summary>13. SourceMap 应部署到公网吗？</summary>
+通常不应；通过 CI 私有上传监控平台并从公网产物删除，防泄露源码与内部结构。
 </details>
 <details>
-<summary>14. 优化后最重要的是什么？</summary>
-同条件验证指标、业务护栏、错误率与长尾，并保留回滚；不是截一张漂亮分数图。
+<summary>14. 优化结束后最关键的动作是什么？</summary>
+同条件验证指标、业务护栏、错误率与长尾分布，并保留可回滚方案。
 </details>
 
 ## 实战要点与随身工具箱
 
-### 一、核心实战 3 条关键要点
-1. 先问“哪个页面的哪个指标被谁拖慢”，再看瀑布和火焰图；没有页面分组的全局平均最容易把关键业务藏起来。
-2. 一项改动只改变一条主链：服务端等待、关键资源、主线程或缓存，保留前后记录；全站一次大改出问题最难定位。
-3. 首屏永远只抢真正必要资源，折叠内容延迟但不欺骗；预加载、preconnect、动画和第三方脚本都有带宽与主线程账本。
+### 一、核心实战 3 条要点
+1. 先定位“哪个页面类型的哪项指标被哪条链拖慢”，再打开瀑布与火焰图；全局平均分会掩盖长尾低端机问题。
+2. 每次只改一条主链（服务端、关键资源、主线程或缓存）并保留前后数据与可回滚提交，避免多改混在一起无法归因。
+3. 首屏带宽只让给关键路径资源；预加载、动画、第三方脚本与字体都要记入统一预算账本。
 
-### 二、新人最常「交学费」常见问题与排查顺序
-常见问题：只看桌面 Lighthouse 满分，移动端真实用户仍 4 秒；首屏大图缺尺寸导致 CLS；字体 swap 后整页跳；筛选 handler 做全量排序阻塞 INP；Service Worker 缓存旧入口导致新代码白屏。排查顺序：① 固定页面/版本/设备复现并取真实字段；② 查 TTFB/瀑布与关键资源；③ 录 Performance 拆长任务和布局；④ 查请求缓存与 SW 版本；⑤ 小步修复、灰度、监控与回滚。
+### 二、常见问题与排查顺序
+- **现象**：桌面高分但移动端真实 LCP 慢、图片加载跳动、筛选卡顿、SW 更新引发白屏。
+- **排查顺序**：① 固定页面/版本/设备取 RUM 与复现证据；② 查 TTFB 与请求瀑布；③ 录 Performance 拆长任务与 Layout Shift；④ 查 HTTP 缓存头与 SW 激活版本；⑤ 小步修复、灰度观察与回滚备选。
 
-### 三、随身工具箱与老手组合口诀
-工具：DevTools Network/Performance/Coverage、PerformanceObserver/RUM、Lighthouse 预算、WebPageTest 类瀑布工具、Bundle Analyzer、Service Worker 调试。口诀：先分页看长尾，再拆等待看主链；首屏少抢带宽，交互先让主线程；缓存带身份版本，发布留回滚证据。
+### 三、随身工具箱与排查口诀
+- 工具：DevTools Network/Performance/Coverage/Memory、`PerformanceObserver`、Lighthouse CI、Bundle Analyzer、SW 调试面板。
+- 口诀：先分页看长尾，再拆等待看主链；首屏少抢带宽，交互先让主线程；缓存带身份版本，发布留回滚证据。

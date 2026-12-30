@@ -1479,7 +1479,7 @@ print(&quot;Frobenius norm of W:&quot;, round(np.linalg.norm(W, &quot;fro&quot;)
 <p>不要把矩阵乘法 <code>y = Wx</code> 仅仅背成「左行乘右列」。矩阵在几何上是<strong>空间变形机器</strong>：它把旧坐标系下的向量 <code>x</code>，经过旋转、缩放、错切或降维投影，映射到新空间里的向量 <code>y</code>。矩阵 <code>W</code> 的<strong>第 <code>j</code> 列</strong>，就是原来的第 <code>j</code> 个基向量 <code>eⱼ</code> 经过变换后的落点。</p>
 <h4 class="sub-h4">1. 矩阵乘法的维度铁律与两种视角</h4>
 <p>如果 <code>X</code> 形状是 <code>(B, D_in)</code>（<code>B</code> 条样本，每条 <code>D_in</code> 维），权重 <code>W</code> 形状是 <code>(D_in, D_out)</code>，那么 <code>Y = X @ W</code> 形状是 <code>(B, D_out)</code>。两个相邻内维 <code>D_in</code> 必须消掉，你可以同时用两个视角理解它：</p>
-<ul><li><strong>线性组合视角</strong>：每个输出神经元是所有输入特征的加权和（内积）。</li><li><strong>秩-1 叠加视角</strong>：<code>A @ B = ∑ₖ a_col(k) ⊗ b_row(k)</code>，即多个外积矩阵之和。这个视角将在下一课直接导出 SVD 与 LoRA！</li></ul>
+<ul><li><strong>线性组合视角</strong>：每个输出神经元是所有输入特征的加权和（内积）。</li><li><strong>秩-1 叠加视角</strong>：<code>A @ B = ∑ₖ a_col(k) ⊗ b_row(k)</code>，即多个外积矩阵之和。这个视角将在下一课直接导出 SVD 与 LoRA。</li></ul>
 <h4 class="sub-h4">2. 张量广播（Broadcasting）三条铁律</h4>
 <p>PyTorch 和 NumPy 在执行逐元素加减乘除时，会按<strong>从右向左对齐维度</strong>的规则自动补齐：</p>
 <ol><li>如果两个张量秩（维度数）不同，在较短形状的<strong>左侧</strong>补 <code>1</code>。</li><li>在每一个对应维度上，尺寸必须<strong>相等</strong>，或者<strong>其中一个是 <code>1</code></strong>。</li><li>尺寸为 <code>1</code> 的维度会被虚拟复制以匹配对方（不真正拷贝内存，直到写回结果）。</li></ol>
@@ -1553,7 +1553,7 @@ print(f&quot;相对重构误差: {rel_err:.4f} | 参数量: {params_full} -&gt; 
 <p>沿任意单位方向 <code>u</code> 移动的瞬时变化率（方向导数）为 <code>D_u L = ∇L · u = ‖∇L‖₂ × cos(θ)</code>。显然：</p>
 <ul><li>当 <code>θ = 0°</code>（沿 <code>∇L</code> 方向），上升最快。</li><li>当 <code>θ = 180°</code>（沿 <code>-∇L</code> 方向），<strong>下降最快</strong>。</li><li>当 <code>θ = 90°</code>（沿等高线切线方向），函数值变化率为 <code>0</code>——所以梯度永远垂直于等高线。</li></ul>
 <h4 class="sub-h4">2. 为什么实际训练几乎不直接求完整海森矩阵？</h4>
-<p>海森矩阵给出局部二阶泰勒展开：<code>L(θ + δ) ≈ L(θ) + ∇Lᵀδ + 0.5 × δᵀ H δ</code>。如果能求逆 <code>H⁻¹</code>，牛顿法一步就能跳到二次曲面碗底。但对一个拥有 <code>N = 10⁸</code> 参数的网络，完整海森矩阵有 <code>N² = 10¹⁶</code> 个元素（按 FP32 算需要 4000 万 GB 显存！）。所以现代深度学习采用<strong>只算一阶梯度的反向传播</strong>，再辅以 <strong>AdamW 的对角二阶矩近似</strong> 或 <strong>Muon/Shampoo 的分块曲率近似</strong>。</p>
+<p>海森矩阵给出局部二阶泰勒展开：<code>L(θ + δ) ≈ L(θ) + ∇Lᵀδ + 0.5 × δᵀ H δ</code>。如果能求逆 <code>H⁻¹</code>，牛顿法一步就能跳到二次曲面碗底。但对一个拥有 <code>N = 10⁸</code> 参数的网络，完整海森矩阵有 <code>N² = 10¹⁶</code> 个元素（按 FP32 算需要 4000 万 GB 显存）。所以现代深度学习采用<strong>只算一阶梯度的反向传播</strong>，再辅以 <strong>AdamW 的对角二阶矩近似</strong> 或 <strong>Muon/Shampoo 的分块曲率近似</strong>。</p>
 <p>不过，我们依然可以用 PyTorch 计算小函数的精确梯度和海森矩阵，用来直觉化判断某一点是极小值（特征值全正）、极大值（全负）还是鞍点（有正有负）：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
 
@@ -1577,7 +1577,7 @@ def vec_fn(x):
 x_vec = torch.tensor([1.0, 2.0])
 jac = torch.autograd.functional.jacobian(vec_fn, x_vec)
 print(&quot;雅可比矩阵 J (2x2):\n&quot;, jac)</code></pre></div>
-<p>阶段一收官！现在你手里已经握住了深度学习的几何语言（向量、余弦、矩阵变换、秩、SVD）和微积分指南针（梯度、雅可比、海森）。接下来阶段二，我们把视角切换成<strong>不确定性与信息度量</strong>，彻底打通概率论、交叉熵、KL 散度与自动微分！</p>
+<p>阶段一收官！现在你手里已经握住了深度学习的几何语言（向量、余弦、矩阵变换、秩、SVD）和微积分指南针（梯度、雅可比、海森）。接下来阶段二，我们把视角切换成<strong>不确定性与信息度量</strong>，彻底打通概率论、交叉熵、KL 散度与自动微分。</p>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：入门——概率统计、信息论、损失函数与自动微分（第 7–13 课）</h2></section>
@@ -1590,7 +1590,7 @@ print(&quot;雅可比矩阵 J (2x2):\n&quot;, jac)</code></pre></div>
 <p>温度 <code>T</code> 控制分布的「尖锐程度（熵）」：</p>
 <ul><li><strong><code>T → 0⁺</code></strong>：最大值对应的概率趋近 <code>1</code>，其余趋近 <code>0</code>，退化为确定性的 <code>argmax</code>（贪婪采样）。</li><li><strong><code>T = 1</code></strong>：标准训练态 Softmax。</li><li><strong><code>T &gt; 1</code></strong>：拉平各类别概率差距，暴露出「次优类别」之间的相对相似度（Hinton 称之为「暗知识」Dark Knowledge），常用于<strong>知识蒸馏</strong>与大模型创意文本采样。</li></ul>
 <p><strong>数值手算例</strong>：设 <code>z = [2.0, 1.0, 0.0]</code>。</p>
-<ul><li>当 <code>T = 1</code>：减去最大值 2 得 <code>[0, -1, -2]</code>，指数为 <code>[1, 0.3679, 0.1353]</code>，求和 <code>1.5032</code> → <code>p = [0.6652, 0.2447, 0.0900]</code>。</li><li>当 <code>T = 2</code>：除以 2 后为 <code>[0, -0.5, -1]</code>，指数为 <code>[1, 0.6065, 0.3679]</code>，求和 <code>1.9744</code> → <code>p = [0.5065, 0.3072, 0.1863]</code>（明显更平缓！）。</li></ul>
+<ul><li>当 <code>T = 1</code>：减去最大值 2 得 <code>[0, -1, -2]</code>，指数为 <code>[1, 0.3679, 0.1353]</code>，求和 <code>1.5032</code> → <code>p = [0.6652, 0.2447, 0.0900]</code>。</li><li>当 <code>T = 2</code>：除以 2 后为 <code>[0, -0.5, -1]</code>，指数为 <code>[1, 0.6065, 0.3679]</code>，求和 <code>1.9744</code> → <code>p = [0.5065, 0.3072, 0.1863]</code>（明显更平缓）。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 
 def softmax(z, T=1.0):
@@ -1670,7 +1670,7 @@ print(f&quot;前向 KL={FKL:.5f} vs 反向 KL={RKL:.5f} (明显不对称!)&quot;
 <div class="table-wrap"><table><thead><tr><th>损失函数</th><th>核心公式</th><th>梯度特性与适用场景</th></tr></thead><tbody><tr><td>MSE (L2)</td><td><code>mean((y - ŷ)²)</code></td><td>梯度 <code>2(ŷ - y)</code> 与误差成正比，易被异常大误差带偏；常规回归</td></tr><tr><td>Huber (Smooth L1)</td><td><code>|e| ≤ δ</code> 时 <code>0.5e²</code>，否则 <code>δ(|e| - 0.5δ)</code></td><td>兼顾碗底平滑二阶收敛与大误差梯度有界；目标检测框回归</td></tr><tr><td>BCE</td><td><code>-[y ln σ(z) + (1-y) ln(1-σ(z))]</code></td><td>配合 <code>BCEWithLogitsLoss</code> 内置稳定 LogSumExp；二分类/多标签</td></tr><tr><td>Cross-Entropy</td><td><code>-ln Softmax(z)_y</code></td><td>对错分样本惩罚无上限，梯度简洁 <code>p - y</code>；多分类/LLM Next-Token</td></tr><tr><td>Focal Loss</td><td><code>-αₜ (1 - pₜ)^γ ln(pₜ)</code></td><td>自动压低易分类背景样本权重（如 <code>pₜ=0.95, γ=2</code> 时权重降为 0.0025）；严重不平衡检测</td></tr><tr><td>InfoNCE 对比损失</td><td><code>-ln [exp(sim⁺/τ) ÷ ∑ⱼ exp(simⱼ/τ)]</code></td><td>把负样本当成大分类池做交叉熵；CLIP 图文对齐、双塔召回、表征学习</td></tr></tbody></table></div>
 <h4 class="sub-h4">数值手算例：Focal Loss 如何「劫富济贫」</h4>
 <p>设 <code>γ = 2</code>，<code>αₜ = 1</code>：</p>
-<ul><li>简单背景样本模型已预测 <code>pₜ = 0.90</code>：普通 CE 损失 <code>-ln(0.9) = 0.1054</code>；Focal Loss 乘以 <code>(1 - 0.9)² = 0.01</code>，降至 <code>0.0011</code>（缩小 <strong>100 倍</strong>！）。</li><li>难样本模型只预测 <code>pₜ = 0.20</code>：普通 CE 损失 <code>-ln(0.2) = 1.6094</code>；Focal Loss 乘以 <code>(1 - 0.2)² = 0.64</code>，仍保持 <code>1.0300</code>（主导总梯度！）。</li></ul>
+<ul><li>简单背景样本模型已预测 <code>pₜ = 0.90</code>：普通 CE 损失 <code>-ln(0.9) = 0.1054</code>；Focal Loss 乘以 <code>(1 - 0.9)² = 0.01</code>，降至 <code>0.0011</code>（缩小 <strong>100 倍</strong>）。</li><li>难样本模型只预测 <code>pₜ = 0.20</code>：普通 CE 损失 <code>-ln(0.2) = 1.6094</code>；Focal Loss 乘以 <code>(1 - 0.2)² = 0.64</code>，仍保持 <code>1.0300</code>（主导总梯度）。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
 import torch.nn.functional as F
 
@@ -1696,12 +1696,12 @@ print(&quot;对称 InfoNCE Loss:&quot;, round(loss_clip.item(), 4))</code></pre>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 计算图与反向模式自动微分（为什么反向传播比数值差分快 O(N) 倍）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 计算图与反向模式自动微分（为什么反向传播比数值差分快 O(N) 倍）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
 <p>训练一个 10 亿参数的模型时，我们需要计算损失标量 <code>L</code> 对全部 <code>N = 10⁹</code> 个参数的偏导数。你有三种求导方式，效率相差十亿倍：</p>
-<ol><li><strong>有限差分（数值求导）</strong>：<code>(L(θ + h eᵢ) - L(θ)) ÷ h</code>。每个参数都要单独跑一次前向传播，总代价 <strong><code>O(N)</code> 次前向</strong>——10 亿参数需要算到天荒地老，且受浮点舍入误差困扰。</li><li><strong>前向模式 AD（Forward-Mode / JVP）</strong>：从输入向输出传播切向量，适合「输入少、输出多」（如输入 3 维坐标、输出百万像素）。</li><li><strong>反向模式 AD（Reverse-Mode / VJP，即反向传播）</strong>：从最终<strong>标量 Loss</strong> 出发，沿着有向无环计算图（DAG）倒推链式法则。<strong>仅仅 1 次前向 + 1 次反向</strong>（计算量约等于 3 次前向），就能一次性拿到全部 <code>N</code> 个参数的精确梯度！</li></ol>
+<ol><li><strong>有限差分（数值求导）</strong>：<code>(L(θ + h eᵢ) - L(θ)) ÷ h</code>。每个参数都要单独跑一次前向传播，总代价 <strong><code>O(N)</code> 次前向</strong>——10 亿参数需要算到天荒地老，且受浮点舍入误差困扰。</li><li><strong>前向模式 AD（Forward-Mode / JVP）</strong>：从输入向输出传播切向量，适合「输入少、输出多」（如输入 3 维坐标、输出百万像素）。</li><li><strong>反向模式 AD（Reverse-Mode / VJP，即反向传播）</strong>：从最终<strong>标量 Loss</strong> 出发，沿着有向无环计算图（DAG）倒推链式法则。<strong>仅仅 1 次前向 + 1 次反向</strong>（计算量约等于 3 次前向），就能一次性拿到全部 <code>N</code> 个参数的精确梯度。</li></ol>
 <blockquote class="callout">🖼️ <strong>配图占位（P-443）</strong>：<code>assets/illustrations/ml-math-optimization-deep-learning-course/01-autograd-backprop-chain-rule.webp</code>（16:9）—— 计算图前向传播与梯度沿链式法则反向回传及激活值缓存图。</blockquote>
 <h4 class="sub-h4">反向传播的唯一核心法则与显存代价</h4>
 <p>对于计算图中的任意中间节点 <code>z = f(x, y)</code>，反向传递到 <code>z</code> 的上游梯度为 <code>g_z = ∂L / ∂z</code>。该节点只需要做一件极简的事——<strong>把上游梯度乘以本节点的局部导数，累加回输入</strong>：</p>
 <ul><li><code>∂L/∂x += g_z × (∂z/∂x)</code>（注意是 <strong><code>+=</code></strong>！因为若 <code>x</code> 被多条分支复用，必须按多元链式法则把各路梯度相加）</li><li><code>∂L/∂y += g_z × (∂z/∂y)</code></li></ul>
-<p><strong>这也直接揭示了为什么训练比推理吃显存得多</strong>：比如乘法节点 <code>z = x × y</code>，反向算 <code>∂L/∂x</code> 需要用到 <code>y</code>，算 <code>∂L/∂y</code> 需要用到 <code>x</code>。所以框架在前向传播时必须<strong>把所有中间激活值（Activations）缓存进显存</strong>，直到反向传播经过该节点后才释放。而推理阶段套上 <code>with torch.inference_mode():</code> 不建图不存激活值，显存立减数倍！</p>
+<p><strong>这也直接揭示了为什么训练比推理吃显存得多</strong>：比如乘法节点 <code>z = x × y</code>，反向算 <code>∂L/∂x</code> 需要用到 <code>y</code>，算 <code>∂L/∂y</code> 需要用到 <code>x</code>。所以框架在前向传播时必须<strong>把所有中间激活值（Activations）缓存进显存</strong>，直到反向传播经过该节点后才释放。而推理阶段套上 <code>with torch.inference_mode():</code> 不建图不存激活值，显存立减数倍。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
 
 # 观察分支复用时梯度自动累加 (+=)，以及推理模式关闭计算图
@@ -1729,7 +1729,7 @@ print(&quot;中间节点 a.grad:&quot;, a.grad)  # None</code></pre></div>
 <h4 class="sub-h4">3. 残差跳连 <code>y = x + F(x)</code></h4>
 <p>反向梯度根据加法规则直接分流：</p>
 <p><code>∂L / ∂x = (∂L / ∂y) × (I + ∂F / ∂x) = ∂L/∂y + (∂L/∂y) × (∂F/∂x)</code></p>
-<p>看到了吗？括号里的<strong>单位阵 <code>I</code> 为梯度开辟了一条无损高速公路</strong>——哪怕子网络分支 <code>∂F/∂x</code> 的梯度衰减到接近 <code>0</code>，上游梯度依然能通过 <code>+ 1</code> 原封不动地直达最浅层！</p>
+<p>看到了吗？括号里的<strong>单位阵 <code>I</code> 为梯度开辟了一条无损高速公路</strong>——哪怕子网络分支 <code>∂F/∂x</code> 的梯度衰减到接近 <code>0</code>，上游梯度依然能通过 <code>+ 1</code> 原封不动地直达最浅层。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 
 # 手写前向 + 反向与 PyTorch 自动求导逐元素对齐校验
@@ -1802,7 +1802,7 @@ for dt in [torch.float32, torch.float16, torch.bfloat16]:
 <p>如果没有非线性激活函数，叠 100 层线性变换 <code>W₁₀₀ … W₂ W₁ x</code> 在数学上等价于 <strong>1 层单矩阵乘法 <code>W_eff x</code></strong>，模型永远学不出弯曲的决策边界。但激活函数选得不好，反向传播就会被「压死」。</p>
 <div class="table-wrap"><table><thead><tr><th>激活函数</th><th>公式</th><th>最大导数</th><th>核心优势</th><th>主要缺陷与工程现状</th></tr></thead><tbody><tr><td>Sigmoid</td><td><code>1 ÷ (1 + e⁻ˣ)</code></td><td><strong>0.25</strong>（在 x=0）</td><td>输出 <code>(0,1)</code> 可解释为概率</td><td>两端饱和梯度归零；输出非零中心；深层隐藏层已淘汰</td></tr><tr><td>Tanh</td><td><code>(eˣ - e⁻ˣ) ÷ (eˣ + e⁻ˣ)</code></td><td>1.0（在 x=0）</td><td>零中心对称</td><td>两端仍严重饱和；多用于门控（LSTM/GRU）</td></tr><tr><td>ReLU</td><td><code>max(0, x)</code></td><td>1.0（x&gt;0）</td><td>正区无饱和、计算极快</td><td><strong>死神经元（Dead ReLU）</strong>：负区梯度恒 0，永久失活</td></tr><tr><td>GELU</td><td><code>x × Φ(x)</code></td><td>~1.13</td><td>平滑非单调，概率门控直觉</td><td>BERT、GPT-2/3、ViT 标配</td></tr><tr><td>SiLU (Swish)</td><td><code>x × σ(x)</code></td><td>~1.10</td><td>平滑无硬拐点、负区小幅保留梯度</td><td>CNN (EfficientNet) 与现代 LLM FFN 基础组件</td></tr><tr><td>SwiGLU</td><td><code>SiLU(x W_gate) ⊙ (x W_up)</code></td><td>动态门控</td><td>双线性特征交互表达力极强</td><td><strong>Llama/Qwen/DeepSeek 标配</strong>（需 3 个矩阵，常设隐藏维为 <code>8/3 d</code> 对齐参数量）</td></tr></tbody></table></div>
 <h4 class="sub-h4">数值直觉：为什么 20 层 Sigmoid 必死？</h4>
-<p>Sigmoid 导数最大值只有 <code>0.25</code>（出现在 <code>x = 0</code> 处），其他位置更小。经过 20 层链式乘法，哪怕每层权重都恰好为 1，梯度也会被压缩至 <code>0.25²⁰ ≈ 9 × 10⁻¹³</code>——<strong>浅层权重根本收不到任何更新信号</strong>！</p>
+<p>Sigmoid 导数最大值只有 <code>0.25</code>（出现在 <code>x = 0</code> 处），其他位置更小。经过 20 层链式乘法，哪怕每层权重都恰好为 1，梯度也会被压缩至 <code>0.25²⁰ ≈ 9 × 10⁻¹³</code>——<strong>浅层权重根本收不到任何更新信号</strong>。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
 import torch.nn.functional as F
 
@@ -1825,14 +1825,14 @@ print(f&quot;d={d} -&gt; 标准FFN(4d) 参数={8*d*d:,} | SwiGLU(h={h_swiglu}) �
 <h4 class="sub-h4">1. 线性层方差推导</h4>
 <p>设 <code>yⱼ = ∑ᵢ₌₁^{n_in} wᵢⱼ xᵢ</code>，假设 <code>w</code> 与 <code>x</code> 独立、均值为 0，那么：</p>
 <p><code>Var(y) = n_in × Var(w) × Var(x)</code></p>
-<p>要使 <code>Var(y) = Var(x)</code>，必须满足 <code>n_in × Var(w) = 1</code>，即 <code>Var(w) = 1 ÷ n_in</code>！</p>
+<p>要使 <code>Var(y) = Var(x)</code>，必须满足 <code>n_in × Var(w) = 1</code>，即 <code>Var(w) = 1 ÷ n_in</code>。</p>
 <p>同理看反向传播 <code>dxᵢ = ∑ⱼ₌₁^{n_out} wᵢⱼ dyⱼ</code>，要使梯度方差不炸不灭，需要 <code>n_out × Var(w) = 1</code>，即 <code>Var(w) = 1 ÷ n_out</code>。</p>
 <h4 class="sub-h4">2. Xavier 与 Kaiming 的折中与修正</h4>
 <ul><li><strong>Xavier / Glorot 初始化</strong>（适合 Tanh / Sigmoid 等近似线性对称激活）：同时照顾前向和反向，取调和平均：</li></ul>
 <p><code>Var(W) = 2 ÷ (n_in + n_out)</code></p>
 <ul><li><strong>Kaiming / He 初始化</strong>（适合 ReLU / LeakyReLU）：ReLU 会把负半轴全部砍成 0，导致<strong>输出能量（二阶矩）恰好减半</strong> <code>E[ReLU(z)²] = 0.5 × Var(z)</code>！为了补回这失去的一半方差，分子必须乘以 2：</li></ul>
 <p><code>Var(W) = 2 ÷ n_in</code>（fan_in 模式）</p>
-<p><strong>现代大模型附加技巧（残差深度缩放）</strong>：在 GPT-2 / Llama 中，每层 Transformer Block 有 Attention 和 FFN 两条残差分支相加，经过 <code>L</code> 层后主干方差会线性增长到 <code>1 + 2L × Var(branch)</code>。因此通常对每个残差分支的输出投影层 <code>W_o</code> 和 <code>W_down</code> 额外乘以缩放系数 <code>1 ÷ √(2L)</code>，让 100 层模型从第 0 步起输出方差依然稳稳锁定在 <code>O(1)</code>！</p>
+<p><strong>现代大模型附加技巧（残差深度缩放）</strong>：在 GPT-2 / Llama 中，每层 Transformer Block 有 Attention 和 FFN 两条残差分支相加，经过 <code>L</code> 层后主干方差会线性增长到 <code>1 + 2L × Var(branch)</code>。因此通常对每个残差分支的输出投影层 <code>W_o</code> 和 <code>W_down</code> 额外乘以缩放系数 <code>1 ÷ √(2L)</code>，让 100 层模型从第 0 步起输出方差依然稳稳锁定在 <code>O(1)</code>。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
 import torch.nn as nn
 
@@ -1853,7 +1853,7 @@ def probe_variance(init_mode, layers=40, width=512):
 
 for mode in [&quot;bad_small&quot;, &quot;bad_large&quot;, &quot;xavier&quot;, &quot;kaiming&quot;]:
     print(f&quot;{mode:10s} | 40 层 ReLU 后激活 std = {probe_variance(mode):.6e}&quot;)</code></pre></div>
-<p>运行结果：<code>bad_small</code> 衰减成 <code>0</code>，<code>bad_large</code> 炸成 <code>10¹²</code>，<code>xavier</code> 缩水到 <code>10⁻⁶</code>，只有 <strong><code>kaiming</code></strong> 经过 40 层后标准差依然稳定停在 <strong><code>1.0</code> 附近</strong>！</p>
+<p>运行结果：<code>bad_small</code> 衰减成 <code>0</code>，<code>bad_large</code> 炸成 <code>10¹²</code>，<code>xavier</code> 缩水到 <code>10⁻⁶</code>，只有 <strong><code>kaiming</code></strong> 经过 40 层后标准差依然稳定停在 <strong><code>1.0</code> 附近</strong>。</p>
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 梯度消失与梯度爆炸：残差、门控与梯度裁剪（By Norm vs By Value）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 梯度消失与梯度爆炸：残差、门控与梯度裁剪（By Norm vs By Value）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
@@ -1887,13 +1887,13 @@ print(f&quot;按值裁剪:   {g_val.tolist()} | 与原梯度余弦相似度={cos
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 归一化家族深度拆解：BatchNorm、LayerNorm、GroupNorm、RMSNorm 与 Pre-LN vs Post-LN"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 归一化家族深度拆解：BatchNorm、LayerNorm、GroupNorm、RMSNorm 与 Pre-LN vs Post-LN</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
 <p>当中间层激活值的均值漂移、方差失控时，后续层就像在流沙上建大楼。归一化层的本质就是把特征张量沿指定维度拉回「零均值、单位方差」，再配两个可学习的缩放 <code>γ</code> 和偏移 <code>β</code> 恢复表达能力：</p>
 <p><code>y = γ × (x - μ) ÷ √(σ² + ε) + β</code></p>
-<p>不同归一化层的<strong>唯一区别，就是「沿哪个维度切片求均值 <code>μ</code> 和方差 <code>σ²</code>」</strong>！</p>
+<p>不同归一化层的<strong>唯一区别，就是「沿哪个维度切片求均值 <code>μ</code> 和方差 <code>σ²</code>」</strong>。</p>
 <blockquote class="callout">🖼️ <strong>配图占位（P-445）</strong>：<code>assets/illustrations/ml-math-optimization-deep-learning-course/03-normalization-bn-ln-rmsnorm.webp</code>（16:9）—— BatchNorm、LayerNorm 与 RMSNorm 在三维张量切片上的归一化维度对照图。</blockquote>
 <div class="table-wrap"><table><thead><tr><th>归一化方法</th><th>张量维度示例</th><th>求统计量的维度</th><th>是否依赖 Batch Size</th><th>典型主战场与特性</th></tr></thead><tbody><tr><td>BatchNorm (BN)</td><td><code>(B, C, H, W)</code></td><td><code>(B, H, W)</code> 每个通道独立</td><td><strong>是（致命弱点）</strong></td><td>CNN/ResNet；eval 用 <code>running_mean/var</code></td></tr><tr><td>LayerNorm (LN)</td><td><code>(B, T, D)</code></td><td><code>(D,)</code> 单样本单 Token</td><td>否</td><td>GPT-2/BERT/ViT；变长序列友好</td></tr><tr><td>GroupNorm (GN)</td><td><code>(B, C, H, W)</code></td><td><code>(C/G, H, W)</code> 通道分组</td><td>否</td><td>小 batch 目标检测、扩散模型 UNet</td></tr><tr><td>RMSNorm</td><td><code>(B, T, D)</code></td><td><code>(D,)</code> <strong>去掉减均值中心化</strong></td><td>否</td><td><strong>Llama/Qwen/Gemma 标配</strong>，省计算提速 10–25%</td></tr></tbody></table></div>
 <h4 class="sub-h4">1. RMSNorm 为什么敢直接砍掉减均值？</h4>
 <p>研究发现，LayerNorm 真正起决定作用的是<strong>缩放不变性（重新缩放激活范数）</strong>，而不是「把均值平移到 0」。RMSNorm 只除以均方根：</p>
 <p><code>RMSNorm(x) = γ × x ÷ √(mean(x²) + ε)</code></p>
-<p>少算一次均值归约、少读一遍内存，数学表达更简洁、GPU 访存更省！</p>
+<p>少算一次均值归约、少读一遍内存，数学表达更简洁、GPU 访存更省。</p>
 <h4 class="sub-h4">2. BatchNorm 的常见问题：<code>train()</code> vs <code>eval()</code> 统计量撕裂</h4>
 <p>训练时 BN 用当前 batch 的 <code>μ_B, σ²_B</code>（同时带一点噪声起到隐式正则效果），并以动量更新滑动平均值 <code>running_mean = (1 - m) × running_mean + m × μ_B</code>。推理时一旦切 <code>model.eval()</code>，BN 立刻改用冻结的 <code>running</code> 值。如果单卡 <code>batch_size</code> 只有 2 或 4，批统计量噪声极大会导致验证精度暴跌。</p>
 <h4 class="sub-h4">3. Transformer 架构生死线：Post-LN vs Pre-LN</h4>
@@ -1928,7 +1928,7 @@ print(&quot;RMS 输出均方根:&quot;, round(rms(x)[0, 0].pow(2).mean().sqrt().
 <p>假设某临界点处海森矩阵的 <code>N</code> 个特征值各自有 <code>50%</code> 概率为正、<code>50%</code> 概率为负。要成为局部极小值，必须<strong>全部 <code>N</code> 个特征值同时为正</strong>，概率仅为 <code>0.5ᴺ</code>！当 <code>N = 1000</code> 时，<code>0.5¹⁰⁰⁰ ≈ 10⁻³⁰¹</code>——比宇宙原子总数的倒数还小无数倍。而梯度噪声（Mini-batch SGD 的随机抖动）恰恰能像轻轻推一把那样，帮优化器轻松滑离鞍点。</p>
 <h4 class="sub-h4">2. 尖锐极小值（Sharp Minima）vs 平坦极小值（Flat Minima）</h4>
 <p>两个同样把训练 Loss 降到 <code>0.05</code> 的解，泛化能力可能天差地别：</p>
-<ul><li><strong>尖锐极小值</strong>（海森最大特征值 <code>λ_max</code> 很大）：测试集与训练集之间只要发生一点轻微分布偏移（等价于把损失地形左右平移了一点点），Loss 就会顺着陡峭岩壁暴涨。</li><li><strong>平坦极小值</strong>（<code>λ_max</code> 小、谷底宽阔）：地形稍有偏移，Loss 依然稳在低谷里，<strong>测试集泛化显著更强</strong>！</li></ul>
+<ul><li><strong>尖锐极小值</strong>（海森最大特征值 <code>λ_max</code> 很大）：测试集与训练集之间只要发生一点轻微分布偏移（等价于把损失地形左右平移了一点点），Loss 就会顺着陡峭岩壁暴涨。</li><li><strong>平坦极小值</strong>（<code>λ_max</code> 小、谷底宽阔）：地形稍有偏移，Loss 依然稳在低谷里，<strong>测试集泛化显著更强</strong>。</li></ul>
 <h4 class="sub-h4">3. 批大小噪声尺度（Gradient Noise Scale）</h4>
 <p>Mini-batch 的梯度可以拆成「真实全量梯度 + 零均值噪声」<code>g_B = g_true + ε_B</code>，噪声协方差与 <code>1 ÷ B</code> 成反比：</p>
 <ul><li><strong>小 Batch Size</strong>：噪声大，像自带高温抖动，不容易掉进尖锐窄坑，更容易逃逸到宽阔的平坦谷底。</li><li><strong>超大 Batch Size</strong>：梯度过于精准干净，需要配合更大的学习率、充分的 Warmup 与解耦权重衰减来补回探索性。</li></ul>
@@ -2012,7 +2012,7 @@ for P in [5, 15, 30, 60, 180]:
     alpha = np.linalg.pinv(Z_tr) @ y_tr
     mse_te = np.mean((Z_te @ alpha - y_te) ** 2)
     print(f&quot;特征维度 P={P:3d} (N={N_train}) | 测试 MSE = {mse_te:8.4f}&quot;)</code></pre></div>
-<p>看到 <code>P = 30</code> 恰好撞上 <code>N_train = 30</code> 时测试 MSE 猛然爆表，而 <code>P = 180</code> 时又奇迹般降回低位了吗？这就是现代深度学习为什么「越大越好训」的底层数理缩影！</p>
+<p>看到 <code>P = 30</code> 恰好撞上 <code>N_train = 30</code> 时测试 MSE 猛然爆表，而 <code>P = 180</code> 时又奇迹般降回低位了吗？这就是现代深度学习为什么「越大越好训」的底层数理缩影。</p>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：深入——现代优化器、学习率调度与混合精度训练（第 21–26 课）</h2></section>
@@ -2049,10 +2049,10 @@ for B in [4, 16, 64, 256, 1024]:
 <p>在第 1 课参数工具里，当峡谷条件数 <code>κ = 14</code> 时，普通 SGD 在陡峭方向 <code>y</code> 上来回猛撞、在平坦方向 <code>x</code> 上龟速爬行。<strong>Momentum（重球法）</strong>借用了牛顿力学里「小球滚下山谷带有惯性」的智慧：</p>
 <p><code>vₜ = β × vₜ₋₁ + gₜ</code>（PyTorch 默认形式，<code>β</code> 常取 <code>0.9</code>） <code>θₜ₊₁ = θₜ - η × vₜ</code></p>
 <p>看清它如何一举两得：</p>
-<ul><li><strong>在陡峭震荡方向 <code>y</code></strong>：梯度正负交替（<code>+10, -10, +10, -10</code>），指数滑动平均后正负相互抵消，<strong>震荡幅度骤降！</strong></li><li><strong>在平坦一致方向 <code>x</code></strong>：梯度长期同号（<code>-1, -1, -1, -1</code>），速度一路累加至稳态 <strong><code>v_∞ = g ÷ (1 - β)</code></strong>（当 <code>β = 0.9</code> 时相当于免费加速 <strong>10 倍</strong>！）。</li></ul>
+<ul><li><strong>在陡峭震荡方向 <code>y</code></strong>：梯度正负交替（<code>+10, -10, +10, -10</code>），指数滑动平均后正负相互抵消，<strong>震荡幅度骤降！</strong></li><li><strong>在平坦一致方向 <code>x</code></strong>：梯度长期同号（<code>-1, -1, -1, -1</code>），速度一路累加至稳态 <strong><code>v_∞ = g ÷ (1 - β)</code></strong>（当 <code>β = 0.9</code> 时相当于免费加速 <strong>10 倍</strong>）。</li></ul>
 <h4 class="sub-h4">Nesterov 加速梯度（NAG）：先「探一步」再踩刹车</h4>
 <p>经典动量在极低谷容易因为惯性过大冲过头。Nesterov 做了极其优雅的一小步改动——<strong>先按当前惯性预测下一拍的大概位置 <code>θ_lookahead = θₜ - ηβ vₜ₋₁</code>，再去那个超前位置计算梯度！</strong></p>
-<ul><li>下坡平坦处：超前位置梯度方向不变，加速更稳。</li><li>即将冲上对面陡坡时：超前位置已经提前感受到<strong>反向阻力梯度</strong>，相当于<strong>提前点刹</strong>，大幅收敛过冲震荡！</li></ul>
+<ul><li>下坡平坦处：超前位置梯度方向不变，加速更稳。</li><li>即将冲上对面陡坡时：超前位置已经提前感受到<strong>反向阻力梯度</strong>，相当于<strong>提前点刹</strong>，大幅收敛过冲震荡。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 
 # 数值对比：条件数 κ=20 峡谷上 SGD vs Momentum vs NAG（50 步终点 Loss）
@@ -2086,13 +2086,13 @@ for m in [&quot;sgd&quot;, &quot;mom&quot;, &quot;nag&quot;]:
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 自适应优化器演进：AdaGrad → RMSProp → Adam 偏差修正 → 为什么 AdamW 完胜 L2-Adam"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 自适应优化器演进：AdaGrad → RMSProp → Adam 偏差修正 → 为什么 AdamW 完胜 L2-Adam</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <p>动量解决了「方向一致的加速」，但没有解决「<strong>不同参数维度梯度量级相差 1000 倍</strong>」的问题（例如稀疏词表里罕见词的 Embedding 梯度极稀疏、高频词梯度密集，或 Transformer 各层曲率悬殊）。自适应优化器的进化线就是一部修 Bug 史：</p>
 <blockquote class="callout">🖼️ <strong>配图占位（P-444）</strong>：<code>assets/illustrations/ml-math-optimization-deep-learning-course/02-optimizer-landscape-adamw-cosine.webp</code>（16:9）—— 损失地形等高线上 SGD 动量与 AdamW 自适应步长及余弦学习率衰减轨迹图。</blockquote>
-<ol><li><strong>AdaGrad</strong>（2011）：累计全部历史梯度平方 <code>Gₜ = ∑ᵢ₌₁ᵗ gᵢ²</code>，更新时除以 <code>√(Gₜ + ε)</code>。<strong>缺点</strong>：<code>Gₜ</code> 只增不减，训练后期学习率被活活压成 0，提前罢工。</li><li><strong>RMSProp</strong>（2012）：改用<strong>指数移动平均</strong> <code>vₜ = β₂ vₜ₋₁ + (1 - β₂) gₜ²</code>，遗忘远古梯度，让有效学习率保持稳健。</li><li><strong>Adam</strong>（2014）：把 <strong>Momentum 一阶矩 <code>mₜ</code></strong> 和 <strong>RMSProp 二阶矩 <code>vₜ</code></strong> 合体，并加上关键的<strong>冷启动偏差修正（Bias Correction）</strong>！</li></ol>
-<ul><li>为什么必须做偏差修正？因为 <code>m₀ = 0, v₀ = 0</code>，第 1 步 <code>v₁ = (1 - β₂) g₁²</code>。若 <code>β₂ = 0.999</code>，则 <code>v₁</code> 只有真实梯度平方的 <strong><code>0.1%</code></strong>，严重偏向 0！</li><li>修正公式：<code>m̂ₜ = mₜ ÷ (1 - β₁ᵗ)</code>，<code>v̂ₜ = vₜ ÷ (1 - β₂ᵗ)</code>，随后更新 <code>θₜ₊₁ = θₜ - η × m̂ₜ ÷ (√v̂ₜ + ε)</code>。</li></ul>
+<ol><li><strong>AdaGrad</strong>（2011）：累计全部历史梯度平方 <code>Gₜ = ∑ᵢ₌₁ᵗ gᵢ²</code>，更新时除以 <code>√(Gₜ + ε)</code>。<strong>缺点</strong>：<code>Gₜ</code> 只增不减，训练后期学习率被活活压成 0，提前罢工。</li><li><strong>RMSProp</strong>（2012）：改用<strong>指数移动平均</strong> <code>vₜ = β₂ vₜ₋₁ + (1 - β₂) gₜ²</code>，遗忘远古梯度，让有效学习率保持稳健。</li><li><strong>Adam</strong>（2014）：把 <strong>Momentum 一阶矩 <code>mₜ</code></strong> 和 <strong>RMSProp 二阶矩 <code>vₜ</code></strong> 合体，并加上关键的<strong>冷启动偏差修正（Bias Correction）</strong>。</li></ol>
+<ul><li>为什么必须做偏差修正？因为 <code>m₀ = 0, v₀ = 0</code>，第 1 步 <code>v₁ = (1 - β₂) g₁²</code>。若 <code>β₂ = 0.999</code>，则 <code>v₁</code> 只有真实梯度平方的 <strong><code>0.1%</code></strong>，严重偏向 0。</li><li>修正公式：<code>m̂ₜ = mₜ ÷ (1 - β₁ᵗ)</code>，<code>v̂ₜ = vₜ ÷ (1 - β₂ᵗ)</code>，随后更新 <code>θₜ₊₁ = θₜ - η × m̂ₜ ÷ (√v̂ₜ + ε)</code>。</li></ul>
 <h4 class="sub-h4">致命差异：Adam + L2 正则 vs AdamW（解耦权重衰减）</h4>
 <p>很多工程师以为「在 Loss 里加 <code>0.5λ‖θ‖²</code>（即 <code>weight_decay</code> 传进老版 Adam）」等价于权重衰减。<strong>错！大错特错！</strong></p>
 <ul><li>在 <strong>SGD</strong> 中：<code>g_total = g + λθ</code>，更新 <code>θ ← θ - ηg - ηλθ = (1 - ηλ)θ - ηg</code>，两者确实严格等价。</li><li>在 <strong>Adam</strong> 中：<code>λθ</code> 被混进了梯度 <code>g_total</code>，一起进入了分母 <code>√v̂ₜ</code> 的自适应缩放！<strong>梯度历史越大（更新剧烈）的参数，分母 <code>√v̂ₜ</code> 越大，其 L2 惩罚反而被缩得越小！</strong> 导致权重衰减彻底失效且与学习率耦死。</li><li><strong>AdamW</strong>（Loshchilov &amp; Hutter, 2019）把权重衰减从梯度中彻底剥离（Decoupled），直接作用在参数本体上：</li></ul>
 <p><code>θₜ₊₁ = (1 - ηλ) × θₜ - η × m̂ₜ ÷ (√v̂ₜ + ε)</code></p>
-<p><strong>记住这个黄金结论</strong>：用 Adam 系列优化器时，<strong>永远选 <code>torch.optim.AdamW</code> 而不是 <code>Adam</code></strong>，并确保 <code>bias</code> 与 <code>Norm</code> 参数组 <code>weight_decay=0.0</code>！</p>
+<p><strong>记住这个黄金结论</strong>：用 Adam 系列优化器时，<strong>永远选 <code>torch.optim.AdamW</code> 而不是 <code>Adam</code></strong>，并确保 <code>bias</code> 与 <code>Norm</code> 参数组 <code>weight_decay=0.0</code>。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
 
 # 验证第 1 步 Adam 偏差修正的必要性 &amp; Adam vs AdamW 参数组配置规范
@@ -2159,10 +2159,10 @@ print(f&quot;正交化后条件数 σ_max/σ_min = {(s_after[0]/s_after[-1]).ite
 <p>如果说优化器是赛车引擎，<strong>学习率调度器（LR Scheduler）</strong>就是油门与刹车踏板。</p>
 <h4 class="sub-h4">1. 为什么必须有 Linear Warmup（线性预热）？</h4>
 <p>训练刚启动的 100~2000 步里：</p>
-<ul><li>权重还是随机初始化的，损失地形陡峭且不规则。</li><li>AdamW 的二阶矩估计 <code>vₜ</code> 只见过寥寥几个 batch，样本方差极大，一旦某个 batch 恰好梯度很小，分母 <code>√v̂ₜ</code> 偏小就会把有效更新步长瞬间弹射放大！</li><li><strong>Linear Warmup</strong> 在前 <code>T_w</code> 步将学习率从 <code>0</code> 线性爬升到峰值 <code>η_max</code>（LLM 常取总步数的 <code>1%~5%</code>），等 <code>mₜ</code> 和 <code>vₜ</code> 统计平稳、权重离开随机悬崖后，再全速巡航。</li></ul>
+<ul><li>权重还是随机初始化的，损失地形陡峭且不规则。</li><li>AdamW 的二阶矩估计 <code>vₜ</code> 只见过寥寥几个 batch，样本方差极大，一旦某个 batch 恰好梯度很小，分母 <code>√v̂ₜ</code> 偏小就会把有效更新步长瞬间弹射放大。</li><li><strong>Linear Warmup</strong> 在前 <code>T_w</code> 步将学习率从 <code>0</code> 线性爬升到峰值 <code>η_max</code>（LLM 常取总步数的 <code>1%~5%</code>），等 <code>mₜ</code> 和 <code>vₜ</code> 统计平稳、权重离开随机悬崖后，再全速巡航。</li></ul>
 <h4 class="sub-h4">2. 主流三大衰减策略对比</h4>
-<div class="table-wrap"><table><thead><tr><th>调度策略</th><th>曲线形状</th><th>核心公式与特点</th><th>最佳使用场景</th></tr></thead><tbody><tr><td><strong>Warmup + Cosine</strong></td><td>线性爬升 → 余弦平滑滑落至 <code>0.1 × η_max</code></td><td><code>η(t) = η_min + 0.5(η_max - η_min)(1 + cos(πp))</code>；末尾低 LR 精细收敛至宽谷</td><td>提前确定好总训练步数的经典标配</td></tr><tr><td><strong>WSD（Warmup-Stable-Decay）</strong></td><td>线性爬升 → <strong>长平台恒定</strong> → 末尾骤降退火</td><td>随时可以从 Stable 平台<strong>分叉退火</strong>出不同数据量checkpoint，支持无限续训！</td><td><strong>现代开源大模型预训练（MiniCPM/Qwen/DeepSeek）</strong></td></tr><tr><td><strong>OneCycleLR</strong></td><td>升到高 LR 再快速余弦降到接近 0，反向联动动量</td><td>超收敛（Super-Convergence），用高 LR 当隐式正则跨越窄谷</td><td>固定小 Epoch 的 CV/表格监督训练</td></tr></tbody></table></div>
-<p>注意一个<strong>常见工程坑</strong>：余弦衰减的终点 <code>η_min</code> 一般设为 <strong><code>0.1 × η_max</code></strong> 而不是绝对 <code>0</code>（或根据任务设为 <code>0.01~0.1</code>）；另外如果做了断点续训，<strong>须同时保存 <code>scheduler.state_dict()</code></strong>，否则重启后学习率突然跳回峰值，瞬间打出巨大 Loss Spike！</p>
+<div class="table-wrap"><table><thead><tr><th>调度策略</th><th>曲线形状</th><th>核心公式与特点</th><th>最佳使用场景</th></tr></thead><tbody><tr><td><strong>Warmup + Cosine</strong></td><td>线性爬升 → 余弦平滑滑落至 <code>0.1 × η_max</code></td><td><code>η(t) = η_min + 0.5(η_max - η_min)(1 + cos(πp))</code>；末尾低 LR 精细收敛至宽谷</td><td>提前确定好总训练步数的经典标配</td></tr><tr><td><strong>WSD（Warmup-Stable-Decay）</strong></td><td>线性爬升 → <strong>长平台恒定</strong> → 末尾骤降退火</td><td>随时可以从 Stable 平台<strong>分叉退火</strong>出不同数据量checkpoint，支持无限续训。</td><td><strong>现代开源大模型预训练（MiniCPM/Qwen/DeepSeek）</strong></td></tr><tr><td><strong>OneCycleLR</strong></td><td>升到高 LR 再快速余弦降到接近 0，反向联动动量</td><td>超收敛（Super-Convergence），用高 LR 当隐式正则跨越窄谷</td><td>固定小 Epoch 的 CV/表格监督训练</td></tr></tbody></table></div>
+<p>注意一个<strong>常见工程坑</strong>：余弦衰减的终点 <code>η_min</code> 一般设为 <strong><code>0.1 × η_max</code></strong> 而不是绝对 <code>0</code>（或根据任务设为 <code>0.01~0.1</code>）；另外如果做了断点续训，<strong>须同时保存 <code>scheduler.state_dict()</code></strong>，否则重启后学习率突然跳回峰值，瞬间打出巨大 Loss Spike。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import math
 
 def cosine_with_warmup_lr(step, total_steps, warmup_steps, max_lr=3e-4, min_lr=3e-5):
@@ -2189,10 +2189,10 @@ for s in [0, 50, 100, 500, 850, 1000]:
 <div class="table-wrap"><table><thead><tr><th>计算/存储对象</th><th>推荐精度</th><th>数学理由</th></tr></thead><tbody><tr><td>矩阵乘与卷积前向/反向（GEMM/Conv）</td><td><strong>BF16</strong>（首选）或 FP16</td><td>吃满 Tensor Core 吞吐，省一半激活显存</td></tr><tr><td>归约敏感算子（Softmax、CE Loss、LayerNorm/RMSNorm）</td><td><strong>FP32</strong></td><td>防止指数上溢与极小方差分母失真</td></tr><tr><td>模型主权重（Master Weights）与 AdamW 状态 <code>m, v</code></td><td><strong>FP32</strong></td><td>防止「大数吃小数」导致微小学习率更新被吞噬</td></tr></tbody></table></div>
 <h4 class="sub-h4">FP16 必备机制：Dynamic Loss Scaling</h4>
 <p>BF16 因为拥有 8 位指数（与 FP32 同动态范围），<strong>不需要 GradScaler</strong>；而老卡（V100/T4 等）跑 FP16 时，极小梯度（如 <code>10⁻⁶</code>）直接下溢成 0。Dynamic Loss Scaling 的解法非常巧妙：</p>
-<ol><li>前向算出标量 <code>loss</code> 后，先乘以缩放因子 <code>S</code>（初始如 <code>S = 65536</code>）：<code>(loss * S).backward()</code>。</li><li>所有梯度都同时被放大了 <code>S</code> 倍，逃离 FP16 下溢死区！</li><li>更新权重前执行 <code>scaler.unscale_(optimizer)</code>，把梯度再除以 <code>S</code> 还原到真实尺度。</li><li>如果检查到梯度里有 <code>Inf/NaN</code>，<strong>跳过本步参数更新并把 <code>S</code> 减半</strong>；若连续 2000 步一切正常，把 <code>S</code> 翻倍继续探索更大动态范围。</li></ol>
+<ol><li>前向算出标量 <code>loss</code> 后，先乘以缩放因子 <code>S</code>（初始如 <code>S = 65536</code>）：<code>(loss * S).backward()</code>。</li><li>所有梯度都同时被放大了 <code>S</code> 倍，逃离 FP16 下溢死区。</li><li>更新权重前执行 <code>scaler.unscale_(optimizer)</code>，把梯度再除以 <code>S</code> 还原到真实尺度。</li><li>如果检查到梯度里有 <code>Inf/NaN</code>，<strong>跳过本步参数更新并把 <code>S</code> 减半</strong>；若连续 2000 步一切正常，把 <code>S</code> 翻倍继续探索更大动态范围。</li></ol>
 <h4 class="sub-h4">梯度累积（Gradient Accumulation）的两条等价性注意</h4>
 <p>显存装不下大 batch <code>B = 128</code>，只好拆成 <code>K = 4</code> 个 <code>micro_batch = 32</code> 累加梯度再 <code>step()</code> 一次：</p>
-<ol><li><strong>必须除 <code>K</code></strong>：PyTorch 默认 <code>loss.backward()</code> 是累加梯度。如果用 <code>reduction=&#x27;mean&#x27;</code> 而不写 <code>loss = loss / K</code>，等效梯度会被放大 <code>K</code> 倍！（若不同 micro-batch 有效 Token 数不等，更精确的做法是按<strong>全局总 Token 数</strong>归一化。）</li><li><strong>BatchNorm 不等价！</strong> 梯度累积只累积了梯度，<strong>无法扩大 BatchNorm 前向统计窗口</strong>——每步 BN 依然只看 32 条样本的均值方差！所以小 micro-batch + 大梯累场景优先用 GroupNorm / LayerNorm / RMSNorm。</li></ol>
+<ol><li><strong>必须除 <code>K</code></strong>：PyTorch 默认 <code>loss.backward()</code> 是累加梯度。如果用 <code>reduction=&#x27;mean&#x27;</code> 而不写 <code>loss = loss / K</code>，等效梯度会被放大 <code>K</code> 倍！（若不同 micro-batch 有效 Token 数不等，更精确的做法是按<strong>全局总 Token 数</strong>归一化）</li><li><strong>BatchNorm 不等价！</strong> 梯度累积只累积了梯度，<strong>无法扩大 BatchNorm 前向统计窗口</strong>——每步 BN 依然只看 32 条样本的均值方差！所以小 micro-batch + 大梯累场景优先用 GroupNorm / LayerNorm / RMSNorm。</li></ol>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -2228,9 +2228,9 @@ print(f&quot;梯度累积与全批最大误差（应 ~1e-7）: {max_diff:.2e}&qu
 <p><code>L(N, D) = E + A ÷ N^α + B ÷ D^β</code></p>
 <ul><li><strong><code>E</code>（不可约损失下界）</strong>：自然语言本身的香农熵底噪（大约在 <code>1.69 nats</code> 左右，再大的模型也降不破它）。</li><li><strong><code>A ÷ N^α</code></strong>：受模型容量限制带来的误差。</li><li><strong><code>B ÷ D^β</code></strong>：受训练数据量限制带来的误差。</li></ul>
 <p>此外，Dense Transformer 的训练总浮点运算量（FLOPs）满足经典的黄金估算式：</p>
-<p><strong><code>C ≈ 6 × N × D</code></strong>（前向约 <code>2ND</code>，反向求输入与权重梯度约 <code>4ND</code>，合计 <code>6ND</code>！）</p>
+<p><strong><code>C ≈ 6 × N × D</code></strong>（前向约 <code>2ND</code>，反向求输入与权重梯度约 <code>4ND</code>，合计 <code>6ND</code>）</p>
 <h4 class="sub-h4">Kaplan (2020) vs Chinchilla (2022) 的重大修正</h4>
-<div class="table-wrap"><table><thead><tr><th>结论维度</th><th>Kaplan et al. (2020)</th><th>Chinchilla / Hoffmann et al. (2022)</th></tr></thead><tbody><tr><td>最优配比（固定算力 <code>C</code>）</td><td>偏向<strong>狂堆参数 <code>N</code></strong>（<code>N ∝ C^0.73, D ∝ C^0.27</code>）</td><td><strong>参数与数据等比例放大</strong>（<code>N ∝ C^0.5, D ∝ C^0.5</code>）</td></tr><tr><td>经验 Token/参数比</td><td>偏欠训练（如 GPT-3 175B 只训了 300B tokens，比值 ~1.7）</td><td><strong>约 <code>D ≈ 20 × N</code></strong>（如 70B 模型配 1.4T tokens！）</td></tr><tr><td>工程现实演进</td><td>—</td><td>现代小模型为降低<strong>推理成本</strong>，普遍<strong>刻意超训（Over-train）</strong>至 <code>100N ~ 500N</code>（如 Llama-3 8B 训了 15T tokens！）</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>结论维度</th><th>Kaplan et al. (2020)</th><th>Chinchilla / Hoffmann et al. (2022)</th></tr></thead><tbody><tr><td>最优配比（固定算力 <code>C</code>）</td><td>偏向<strong>狂堆参数 <code>N</code></strong>（<code>N ∝ C^0.73, D ∝ C^0.27</code>）</td><td><strong>参数与数据等比例放大</strong>（<code>N ∝ C^0.5, D ∝ C^0.5</code>）</td></tr><tr><td>经验 Token/参数比</td><td>偏欠训练（如 GPT-3 175B 只训了 300B tokens，比值 ~1.7）</td><td><strong>约 <code>D ≈ 20 × N</code></strong>（如 70B 模型配 1.4T tokens）</td></tr><tr><td>工程现实演进</td><td>—</td><td>现代小模型为降低<strong>推理成本</strong>，普遍<strong>刻意超训（Over-train）</strong>至 <code>100N ~ 500N</code>（如 Llama-3 8B 训了 15T tokens）</td></tr></tbody></table></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 计算不同规模 Dense LLM 的 Chinchilla 最优算力与训练耗时粗估
 def estimate_training(params_b, tokens_t, gpu_count=64, tflops_per_gpu=300):
     # 假设单卡实际有效 MFU 后的算力约 300 TFLOPs (如 H100 BF16 实测约 40%~50% MFU)
@@ -2248,9 +2248,9 @@ for name, N_b, D_t in [(&quot;Chinchilla-7B&quot;, 7, 0.14), (&quot;Llama3-8B超
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="plus" data-title="第 28 课 最大更新参数化（μP）直觉：在小模型上调一次超参直接迁移到百亿大模型"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-plus">【进阶精通】</span> 最大更新参数化（μP）直觉：在小模型上调一次超参直接迁移到百亿大模型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
-<p>传统参数化（SP，Standard Parameterization）有个极痛的工程问题：你在 <code>width = 256</code> 的小代理模型上辛辛苦苦搜出最优学习率 <code>lr = 1e-3</code>，等放大到 <code>width = 4096</code> 正式开训时，<strong>最优学习率彻底失效、直接炸 Loss</strong>——因为大模型每层宽度 <code>n</code> 增大 16 倍后，前向激活更新量 <code>Δh</code> 随宽度发散或缩水，必须重新烧钱做超参网格搜索！</p>
+<p>传统参数化（SP，Standard Parameterization）有个极痛的工程问题：你在 <code>width = 256</code> 的小代理模型上辛辛苦苦搜出最优学习率 <code>lr = 1e-3</code>，等放大到 <code>width = 4096</code> 正式开训时，<strong>最优学习率彻底失效、直接炸 Loss</strong>——因为大模型每层宽度 <code>n</code> 增大 16 倍后，前向激活更新量 <code>Δh</code> 随宽度发散或缩水，必须重新烧钱做超参网格搜索。</p>
 <p><strong>μP（Maximal Update Parameterization，Yang et al. 2022）</strong>从数学上推导出唯一一套「<strong>特征更新幅度与网络宽度 <code>n</code> 无关（始终 <code>Θ(1)</code>）</strong>」的缩放规则。对使用 <strong>AdamW</strong> 的隐藏层而言，核心法则极其清爽：</p>
-<div class="table-wrap"><table><thead><tr><th>层类型</th><th>初始化方差</th><th>AdamW 学习率缩放</th><th>输出前向乘子</th></tr></thead><tbody><tr><td>输入层（Embedding / Input）</td><td><code>Θ(1)</code></td><td><code>Θ(1)</code></td><td><code>Θ(1)</code>（或固定缩放）</td></tr><tr><td>隐藏层线性矩阵 <code>W</code></td><td><code>Θ(1 / n_in)</code></td><td><strong><code>Θ(1 / n_in)</code></strong>（宽度翻倍，LR 减半！）</td><td><code>1</code></td></tr><tr><td>输出层（<code>lm_head</code>）</td><td><code>Θ(1 / n_in)</code>（或 0）</td><td><strong><code>Θ(1 / n_in)</code></strong></td><td><strong><code>Θ(1 / n_in)</code></strong>（或 <code>base_width / width</code>）</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>层类型</th><th>初始化方差</th><th>AdamW 学习率缩放</th><th>输出前向乘子</th></tr></thead><tbody><tr><td>输入层（Embedding / Input）</td><td><code>Θ(1)</code></td><td><code>Θ(1)</code></td><td><code>Θ(1)</code>（或固定缩放）</td></tr><tr><td>隐藏层线性矩阵 <code>W</code></td><td><code>Θ(1 / n_in)</code></td><td><strong><code>Θ(1 / n_in)</code></strong>（宽度翻倍，LR 减半）</td><td><code>1</code></td></tr><tr><td>输出层（<code>lm_head</code>）</td><td><code>Θ(1 / n_in)</code>（或 0）</td><td><strong><code>Θ(1 / n_in)</code></strong></td><td><strong><code>Θ(1 / n_in)</code></strong>（或 <code>base_width / width</code>）</td></tr></tbody></table></div>
 <p>这样一来，无论模型宽度是 <code>256</code>、<code>1024</code> 还是 <code>8192</code>，<strong>各个宽度下测试 Loss vs <code>log(lr)</code> 曲线的最低点会奇迹般重合在同一个横坐标上！</strong></p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
 import torch.nn as nn
@@ -2272,7 +2272,7 @@ def measure_step_delta(width, use_mup=False):
 print(&quot;宽度  | SP Δh 均值 | μP Δh 均值&quot;)
 for w in [256, 1024, 4096]:
     print(f&quot;{w:4d}  | {measure_step_delta(w, False):10.4f} | {measure_step_delta(w, True):10.4f}&quot;)</code></pre></div>
-<p>运行输出里你会亲眼看到：宽度从 <code>256</code> 扩到 <code>4096</code>（放大 16 倍），SP 的 <code>Δh</code> 猛涨 <strong>4 倍</strong>（按 <code>√width</code> 发散！）；而 μP 只是把隐藏层学习率乘了个 <code>base_width / width</code>，<code>Δh</code> 居然<strong>纹丝不动地稳在常数附近！</strong></p>
+<p>运行输出里你会亲眼看到：宽度从 <code>256</code> 扩到 <code>4096</code>（放大 16 倍），SP 的 <code>Δh</code> 猛涨 <strong>4 倍</strong>（按 <code>√width</code> 发散）；而 μP 只是把隐藏层学习率乘了个 <code>base_width / width</code>，<code>Δh</code> 居然<strong>纹丝不动地稳在常数附近！</strong></p>
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="plus" data-title="第 29 课 注意力机制的数学稳定性：1/√d_k、FlashAttention 在线 Softmax、QK-Norm 与 Soft-Capping"><div class="lesson-head"><h3 class="lesson-title">第 29 课 <span class="badge badge-plus">【进阶精通】</span> 注意力机制的数学稳定性：1/√d_k、FlashAttention 在线 Softmax、QK-Norm 与 Soft-Capping</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
@@ -2280,11 +2280,11 @@ for w in [256, 1024, 4096]:
 <h4 class="sub-h4">1. 为什么必须除以 <code>√d_k</code>？</h4>
 <p>设 <code>q, k ∈ ℝ^{d_k}</code> 各分量独立同分布、均值 0 方差 1，则点积 <code>q · k = ∑ᵢ₌₁^{d_k} qᵢ kᵢ</code> 的均值是 0，但方差是 <strong><code>d_k</code></strong>（标准差 <code>√d_k</code>）！当 <code>d_k = 128</code> 时，点积轻易飙到 <code>±30</code>，把 Softmax 推进饱和区（一个概率 <code>0.99999</code>，其余全 <code>0</code>），<strong>Softmax 雅可比梯度几乎归零</strong>！除以 <code>√d_k</code> 瞬间把方差拉回 <code>1</code>。</p>
 <h4 class="sub-h4">2. FlashAttention 的数学魔法：Online Softmax 分块归约</h4>
-<p>标准注意力要显式存下 <code>N × N</code> 注意力矩阵（<code>N = 32768</code> 时单头 FP16 矩阵就 2 GB！），且 Bottleneck 在慢速 HBM 显存读写。FlashAttention <strong>完全不改变数学结果</strong>，利用<strong>分块在线 Softmax（Online Softmax）</strong>在高速 SRAM 里一块块流式更新最大值 <code>m</code> 与指数分母 <code>ℓ</code>：</p>
-<ul><li>新块进来时算出局部最大值 <code>m_new = max(m_old, m_block)</code>。</li><li>用修正系数 <code>exp(m_old - m_new)</code> 动态缩回历史累加的分母 <code>ℓ</code> 与输出向量 <code>O</code>！</li><li><strong>显存复杂度从 <code>O(N²)</code> 骤降至 <code>O(N)</code>！</strong></li></ul>
+<p>标准注意力要显式存下 <code>N × N</code> 注意力矩阵（<code>N = 32768</code> 时单头 FP16 矩阵就 2 GB），且 Bottleneck 在慢速 HBM 显存读写。FlashAttention <strong>完全不改变数学结果</strong>，利用<strong>分块在线 Softmax（Online Softmax）</strong>在高速 SRAM 里一块块流式更新最大值 <code>m</code> 与指数分母 <code>ℓ</code>：</p>
+<ul><li>新块进来时算出局部最大值 <code>m_new = max(m_old, m_block)</code>。</li><li>用修正系数 <code>exp(m_old - m_new)</code> 动态缩回历史累加的分母 <code>ℓ</code> 与输出向量 <code>O</code>。</li><li><strong>显存复杂度从 <code>O(N²)</code> 骤降至 <code>O(N)</code>！</strong></li></ul>
 <h4 class="sub-h4">3. QK-Norm 与 Logit Soft-Capping（防止长训熵坍缩与 Spike）</h4>
 <p>超大模型训到中后期，注意力权重范数自然长大，使 <code>QKᵀ / √d_k</code> 的 logits 再次膨胀飙过 <code>50</code>，引发突发 Loss Spike。现代两大绝招：</p>
-<ul><li><strong>QK-Norm</strong>（Gemma 2 / Qwen 3 / ViT-22B）：在算点积前先对 <code>Q</code> 和 <code>K</code> 分别做一次 <code>RMSNorm</code>，硬性锁死点积上界！</li><li><strong>Logit Soft-Capping</strong>（Gemma 2）：用 <code>cap × tanh(logits ÷ cap)</code> 平滑软截断（例如 <code>cap = 30.0</code> 或 <code>50.0</code>），彻底杜绝极端打分。</li></ul>
+<ul><li><strong>QK-Norm</strong>（Gemma 2 / Qwen 3 / ViT-22B）：在算点积前先对 <code>Q</code> 和 <code>K</code> 分别做一次 <code>RMSNorm</code>，硬性锁死点积上界。</li><li><strong>Logit Soft-Capping</strong>（Gemma 2）：用 <code>cap × tanh(logits ÷ cap)</code> 平滑软截断（例如 <code>cap = 30.0</code> 或 <code>50.0</code>），彻底杜绝极端打分。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
 
 # 验证分块 Online Softmax 与全量标准 Softmax 数值严格一致（误差 ~1e-6）
@@ -2534,7 +2534,7 @@ for epoch in range(1, 121):
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
 <h3 id="sec-7-1743" class="sub-h3">绝招 1：新模型上线前的「4 步冒烟检查清单」</h3>
-<ol><li><strong>第 0 步初始 Loss 校验</strong>：<code>C</code> 分类任务开训第 0 步 Loss 必须严丝合缝贴近 <code>-ln(1/C) = ln(C)</code>（如 10 分类 ≈ <code>2.3026</code>，32000 词表 LLM ≈ <code>10.3735</code>）。若偏离超过 20%，立刻查初始化方差与输出头！</li><li><strong>1-Batch 过拟合校验</strong>：固定 1 个 8 样本批跑 100 步，必须把 Loss 压到 <code>&lt; 0.01</code>。压不下去 100% 是代码/梯度断流 Bug。</li><li><strong>梯度与参数范数比率监控</strong>：健康的 AdamW 训练中，每层 <code>‖ΔW‖ ÷ ‖W‖</code>（单步相对更新率）通常落在 <code>1e-4 ~ 1e-2</code> 之间。</li><li><strong>BF16 优先策略</strong>：在 Ampere（A100/3090/4090）及以上显卡上，优先使用 <code>bfloat16</code>，避免 FP16 的 <code>GradScaler</code> 复杂度；但损失函数和归一化内部强制转 <code>.float()</code>。</li></ol>
+<ol><li><strong>第 0 步初始 Loss 校验</strong>：<code>C</code> 分类任务开训第 0 步 Loss 必须严丝合缝贴近 <code>-ln(1/C) = ln(C)</code>（如 10 分类 ≈ <code>2.3026</code>，32000 词表 LLM ≈ <code>10.3735</code>）。若偏离超过 20%，立刻查初始化方差与输出头。</li><li><strong>1-Batch 过拟合校验</strong>：固定 1 个 8 样本批跑 100 步，必须把 Loss 压到 <code>&lt; 0.01</code>。压不下去 100% 是代码/梯度断流 Bug。</li><li><strong>梯度与参数范数比率监控</strong>：健康的 AdamW 训练中，每层 <code>‖ΔW‖ ÷ ‖W‖</code>（单步相对更新率）通常落在 <code>1e-4 ~ 1e-2</code> 之间。</li><li><strong>BF16 优先策略</strong>：在 Ampere（A100/3090/4090）及以上显卡上，优先使用 <code>bfloat16</code>，避免 FP16 的 <code>GradScaler</code> 复杂度；但损失函数和归一化内部强制转 <code>.float()</code>。</li></ol>
 <h3 id="sec-7-1750" class="sub-h3">绝招 2：参数组与学习率一键体检脚本</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def audit_optimizer_setup(model, optimizer):
     &quot;&quot;&quot;开训前 1 秒体检：防漏参数、防 Norm/Bias 被误权重衰减&quot;&quot;&quot;

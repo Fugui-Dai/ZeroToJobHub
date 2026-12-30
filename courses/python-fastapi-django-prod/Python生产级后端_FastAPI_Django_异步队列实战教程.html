@@ -279,7 +279,7 @@ html:not([data-theme]) .pyf_lab{--pyf_bg:#f8fafc;--pyf_card:#ffffff;--pyf_text:#
 <p>关键要区分“并发能力”和“CPU 算力”。一个 OCR 压缩任务持续占用 CPU，换成 ASGI 不会让单核变快；应当交给独立进程、任务队列或专用计算服务。反之，接口主要时间花在等数据库、缓存和第三方 HTTP，异步模型才能显著减少空等。同步代码并非落后：Django 的成熟生态适合内容后台与企业业务，部署时通过线程或进程提供并发；只要知道阻塞点在哪里，就能选合适工具。</p>
 <p>生产链路通常是 Nginx/Caddy 接收 TLS，再转发给 ASGI 服务器，如 Uvicorn 进程；应用中间件完成请求 ID、鉴权、限流和异常处理，路由调用服务层，服务层访问数据库、Redis 与队列。不要把业务 SQL、密码校验、第三方调用全塞在路由函数里，否则同步与异步版本难以切换，测试也会变得困难。</p>
 <p><strong>本课验收</strong>：能画出“客户端→反向代理→ASGI/WSGI 服务器→应用→数据库/队列→响应”的路径，并能指出哪一段在等 I/O、哪一段在消耗 CPU。若答不出，不要急着背 <code>async def</code> 语法，先记住一句口诀：<strong>等网络用异步，算大数用进程，慢任务进队列。</strong></p>
-<p><em>(配图占位 P-207：同步阻塞 WSGI 与异步事件驱动 ASGI 请求流对比，见页面底部占位卡。)</em></p>
+<p><em>(配图占位 P-207：同步阻塞 WSGI 与异步事件驱动 ASGI 请求流对比，见页面底部占位卡)</em></p>
 <blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>GoLand</strong> 或 <strong>VS Code（Go 扩展）</strong>，<strong>勿用系统记事本编写代码</strong>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 虚拟环境、uv 与依赖锁：先让项目可复现"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 虚拟环境、<code>uv</code> 与依赖锁：先让项目可复现</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
@@ -298,7 +298,7 @@ html:not([data-theme]) .pyf_lab{--pyf_bg:#f8fafc;--pyf_card:#ffffff;--pyf_text:#
 <p>先建立最小闭环：安装 <code>fastapi</code> 与 <code>uvicorn</code>，创建应用实例，用装饰器声明 <code>GET /hello/{name}</code>。路径参数进入函数，查询参数用于筛选和分页，请求体用于创建或更新资源。每个接口都要明确输入、输出与失败语义：成功返回 200 或 201，输入不合法返回 422 或自定义 400，资源不存在返回 404，冲突返回 409。不能所有错误都返回 200 再包一个 <code>success: false</code>，否则监控、重试和代理层无法判断结果。</p>
 <p>用 Pydantic 模型约束响应，而不是把 ORM 对象直接返回。响应模型会把数据库字段转换成稳定契约，防止内部字段、密码哈希或懒加载关系意外泄漏。路由函数只做协议适配：读取已验证参数，调用服务层，把结果映射成响应对象。若路由里出现复杂事务、循环调用第三方和拼装大量业务分支，说明边界已经混乱。</p>
 <p>启动开发服务器只用于本地验证；生产要由 ASGI 服务器管理进程。调试时观察 <code>/docs</code> 与 <code>/openapi.json</code> 是否随模型变化，确保接口文档不是手写的过期摆设。把示例请求、正常响应和错误响应放进自动化测试或可重复的 curl 脚本，后续改代码才能快速发现契约漂移。</p>
-<p><strong>本课验收</strong>：实现“创建一条记录、读取一条记录、输入非法时返回明确错误”三个接口；所有返回字段都由响应模型限定。记住：<strong>先定义契约，再写实现。</strong></p>
+<p><strong>本课验收</strong>：实现“创建一条记录、读取一条记录、输入非法时返回明确错误”三个接口；所有返回字段都由响应模型限定。记住：<strong>先定义契约，再写实现</strong></p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 路径、查询、Header 与 Cookie：先校验再进业务"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【零基础必修】</span> 路径、查询、Header 与 Cookie：先校验再进业务</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <p>FastAPI 会从函数签名推断参数来源：路径占位符对应路径参数，普通标量默认是查询参数，Pydantic 模型通常是 JSON 体，<code>Header</code>、<code>Cookie</code> 与 <code>Form</code> 明确声明其他来源。参数越多越要分组：列表接口用分页、排序、筛选模型；更新接口用单独的请求体；不要在一个函数里混合十几个来源不明的参数，否则调用方无法理解接口边界。</p>
@@ -342,7 +342,7 @@ html:not([data-theme]) .pyf_lab{--pyf_bg:#f8fafc;--pyf_card:#ffffff;--pyf_text:#
 <p>应用代码与数据库结构不能靠手工改生产库保持一致。Alembic 把结构变更写成版本化脚本，升级和降级都应可审阅；每个迁移包含明确的前置依赖、数据修复和风险说明。修改模型后生成迁移不是终点，要检查自动生成是否漏了约束、索引、枚举和默认值，生产表大时还要考虑锁表时间与回滚成本。</p>
 <p>线上采用扩展—迁移—收缩思路：先新增可空列或新表，让旧代码忽略它；部署兼容新旧结构的代码，再分批回填数据；确认所有读写路径后切换读取，最后收紧非空约束、删除旧列。不要把“加一列、立刻非空、立刻改所有代码”塞进同一次发布。回填大表要按主键分批提交并限速，避免长事务、复制延迟和锁等待。</p>
 <p>删除字段前先检查外部调用、报表、备份恢复与代码搜索；迁移脚本必须能在预生产用近似数据量演练。降级脚本要么可靠，要么明确指出不可逆，不能给一个假装能恢复却会丢数据的方法。数据库变更需要与应用发布顺序配合，不能只依赖开发者本地跑过一次。</p>
-<p><strong>本课验收</strong>：为一个“用户表增加显示名”的变更拆出扩容、回填、切换、收缩四步，并说明每步兼容哪版代码。口诀：<strong>先让新旧共存，再让旧版退出。</strong></p>
+<p><strong>本课验收</strong>：为一个“用户表增加显示名”的变更拆出扩容、回填、切换、收缩四步，并说明每步兼容哪版代码。口诀：<strong>先让新旧共存，再让旧版退出</strong></p>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 避开 N+1：预加载、批量查询与结果分页"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 避开 N+1：预加载、批量查询与结果分页</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
 <p>ORM 最隐蔽的性能问题，是列表显示十个作者时先查十次详情。表面上接口只有一个函数，数据库却收到十一条 SQL；数据量一上来，网络往返与连接占用就爆炸。SQLAlchemy 2 可用 <code>selectinload</code>、<code>joinedload</code> 等策略提前加载关联，但要根据关系类型选择：集合关系通常 <code>selectinload</code> 避免行膨胀，少而确定的标量关系可考虑 join 加载。预加载不是越多越好，把整个对象图一次性拉出会制造大包和重复行。</p>
@@ -357,7 +357,7 @@ html:not([data-theme]) .pyf_lab{--pyf_bg:#f8fafc;--pyf_card:#ffffff;--pyf_text:#
 <p>项目应按业务域拆分应用，每个应用提供模型、视图、序列化器、服务、模板与测试，不要把所有代码放进一个巨大的 <code>views.py</code>。URL 命名要与资源语义一致，路由层保持薄：解析参数、调用服务、返回响应。模板上下文只传页面真正需要的字段，不要把 QuerySet 整体塞进模板让模板层触发额外查询。</p>
 <p>中间件负责横切关注点：安全头、会话、请求 ID、语言或时区。视图负责协议层，业务规则放服务或领域模块。模板继承要控制层级，静态文件使用 <code>collectstatic</code> 与缓存版本，开发服务器的自动重载不适用于生产。先建立清晰调用边界，后面接入 DRF、后台和任务时才能复用。</p>
 <p><strong>本课验收</strong>：完成一个“文章列表 + 详情 + 新建”最小闭环，画出 URL、视图、模型、模板之间的调用；确认模板不直接拼 SQL，不在模板里写复杂权限判断。</p>
-<p><em>(配图占位 P-208：Django 请求经 URL、视图、ORM/模板与 Admin 后台的架构链路，见页面底部占位卡。)</em></p>
+<p><em>(配图占位 P-208：Django 请求经 URL、视图、ORM/模板与 Admin 后台的架构链路，见页面底部占位卡)</em></p>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 Django ORM、模型关系与事务：让数据库约束兜底"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> Django ORM、模型关系与事务：让数据库约束兜底</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Django ORM 提供模型、查询集与关系字段，但数据正确性不能只靠 Python 校验。唯一邮箱、订单号、外键和金额范围都应在数据库层有约束；应用层检查存在竞态，两个并发请求可能同时通过“查重”后写入。需要唯一性时使用唯一约束并捕获冲突，需要余额或库存变更时在事务内使用条件更新与行锁，不能先读再写后假设没有其他请求。</p>
@@ -408,7 +408,7 @@ html:not([data-theme]) .pyf_lab{--pyf_bg:#f8fafc;--pyf_card:#ffffff;--pyf_text:#
 <p>任务要有幂等键：同一订单回调重试、同一邮件任务重复投递、消费者在“执行成功但确认前崩溃”时都可能再次运行。把幂等记录与业务更新放进同一事务，或用唯一约束阻止第二次生效；外部调用使用幂等键或去重表。重试只针对暂时性错误，采用指数退避和随机抖动，不要对参数错误或无权限无限重试。设置最大重试次数、超时和死信队列或失败记录，失败任务要能在后台查看原因并安全重放。</p>
 <p>可观测性要贯穿队列：任务 ID、业务 ID、重试次数、排队时间、执行时间和结果状态都要记录；监控队列长度、最老任务年龄和失败率。broker 与结果存储不是永久数据库，结果要按保留策略清理。worker 部署要与 Web 应用一起升级消息格式，生产者先发送旧消费者能读的兼容版本，再滚动升级消费者。</p>
 <p><strong>本课验收</strong>：实现“创建订单→写待处理任务→worker 消费→任务状态可查询”的最小闭环，并模拟重复投递证明只生效一次。口诀：<strong>消息小、任务幂等、失败可见、重放可控。</strong></p>
-<p><em>(配图占位 P-209：API 快速响应、Redis 任务队列与 Celery Worker 异步消费架构，见页面底部占位卡。)</em></p>
+<p><em>(配图占位 P-209：API 快速响应、Redis 任务队列与 Celery Worker 异步消费架构，见页面底部占位卡)</em></p>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 定时任务：Beat/Cron 的重复执行、时区与分布式锁"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-plus">【进阶精通】</span> 定时任务：Beat/Cron 的重复执行、时区与分布式锁</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
 <p>定时任务看起来比 HTTP 简单，实际上会在多副本部署时被每个实例各跑一次。Celery Beat 通常是单实例调度器，worker 可以多副本消费；若自己写 cron 或平台定时任务，必须明确只有一份调度者。调度器崩溃会漏任务，重启会补跑或重复，任务本身仍要幂等。不要把分布式锁当作唯一正确性保障，锁服务的超时和网络分区也会造成重复边界。</p>
@@ -547,7 +547,7 @@ html:not([data-theme]) .pyf_lab{--pyf_bg:#f8fafc;--pyf_card:#ffffff;--pyf_text:#
 <p>把 15 题分成三组复习：第 1–5 题检查运行模型、契约与请求入口；第 6–10 题检查数据库、迁移、ORM 与文件安全；第 11–15 题检查队列、缓存、流式接口和部署韧性。任何一题答错，都不要只背标准答案，而是在本地构造一个最小反例：例如把同步调用放进路由观察并发请求变慢，或对同一任务执行两次确认唯一约束生效。</p>
 <p><strong>配套演练 A：15 分钟架构口述。</strong> 选一个你准备提交的项目，限定 15 分钟讲清四件事：请求链路、数据库事务、后台任务和故障降级。听众随机追问三个“为什么”，你必须用代码位置、日志字段或可复现测试回答，不能用“通常都这样做”代替证据。最后补上一句当前未验证风险，例如“尚未在真实高延迟网络下压测 SSE 取消”。</p>
 <p><strong>配套演练 B：发布前反事实检查。</strong> 假设数据库连接池已满、Redis 不可用、第三方返回 429、worker 在成功后重启、客户端在模型输出一半时断开，逐项写出服务是否还能降级、用户看到什么错误、如何恢复、如何避免重复副作用。若某个答案只有“重试”两个字，说明还没有区分可重试错误、幂等边界和上游压力。</p>
-<p><strong>配套演练 C：证据清单。</strong> 上线说明至少附：OpenAPI 或契约、迁移版本、健康检查定义、连接池预算、任务幂等键、慢查询样本、日志脱敏规则、备份恢复步骤、回滚触发条件与责任人。证据不是截图越多越好，而是每个高风险决定都有可复查的输入、操作和输出。</p>
+<p><strong>配套演练 C：证据清单</strong> 上线说明至少附：OpenAPI 或契约、迁移版本、健康检查定义、连接池预算、任务幂等键、慢查询样本、日志脱敏规则、备份恢复步骤、回滚触发条件与责任人。证据不是截图越多越好，而是每个高风险决定都有可复查的输入、操作和输出。</p>
 <div class="table-wrap"><table><thead><tr><th>复盘层级</th><th>要回答的问题</th><th>反例信号</th></tr></thead><tbody><tr><td>现象</td><td>哪个时间点、哪个接口或任务恶化？</td><td>只有“用户说慢”，没有请求 ID 与时间线</td></tr><tr><td>机制</td><td>是等待、计算、锁、连接还是依赖限流？</td><td>只会说“加机器”但不知道瓶颈</td></tr><tr><td>边界</td><td>失败会不会重复扣费、丢消息或泄漏数据？</td><td>重试没有幂等键，日志含令牌</td></tr><tr><td>证明</td><td>修复前后用什么指标或测试对照？</td><td>没有基线，只凭主观感觉恢复</td></tr><tr><td>防复发</td><td>哪个监控、告警或门禁能提前发现？</td><td>只修当前实例，下一次照样踩</td></tr></tbody></table></div>
 <p><strong>事故演练 1：一个慢接口拖垮全部接口。</strong> 假设日志显示 <code>/chat/stream</code> 发出的同一时刻，<code>/healthz</code> 从 5 毫秒涨到 8 秒，CPU 不高但所有 worker 的请求都在排队。正确判断优先怀疑事件循环被同步调用阻塞，而不是先升级数据库。检查生成器里是否调用同步模型 SDK、同步日志上报或阻塞文件读取，把调用改成异步客户端或有界线程池，并记录事件循环延迟；如果确实是 CPU 计算，移到独立任务或进程。修复验证不能只看 <code>/chat/stream</code>，还要同时压测健康检查和普通 API，确认一条流不会挡住其他请求。</p>
 <p><strong>事故演练 2：同一封邮件发了三次。</strong> 用户收到三封订单确认，日志显示 broker 重连、worker 超时和人工重放各发生一次。止血先查邮件服务是否支持幂等键，业务侧建立任务执行唯一记录，把“检查已发送”和“写入已发送”放进受约束事务或原子状态转换；状态从 <code>pending</code> 到 <code>sending</code> 要带租约，防止两个 worker 同时处理。不要简单删除重启次数或关闭重试，那只会把失败变成丢任务。恢复后补一条重复投递测试，并监控同一业务键的成功执行次数。</p>
@@ -560,7 +560,7 @@ html:not([data-theme]) .pyf_lab{--pyf_bg:#f8fafc;--pyf_card:#ffffff;--pyf_text:#
 <p>完成自测后，请把每个问题对应的修复写成一条可执行检查：日志搜索、单元测试、压测命令或告警条件。只有当下一位维护者不用问你本人也能复核结论时，这份答案才算真正完成。</p>
 <section class="stage-banner" id="stage-8"><h2>实战要点与随身工具箱</h2></section>
 <h3 id="sec-8-495" class="sub-h3">一、核心实战 3 条关键要点</h3>
-<p>把“慢请求”分成等待型、计算型、外部依赖型三类再动手：等待型优化异步客户端与索引，计算型移出 loop，外部依赖型加超时、重试和降级。不要看到接口慢就无脑换框架，先看日志里的耗时分解和最慢 SQL。</p>
+<p>把“慢请求”分成等待型、计算型、外部依赖型三类再动手：等待型优化异步客户端与索引，计算型移出 loop，外部依赖型加超时、重试和降级。不要看到接口慢就直接换框架，先看日志里的耗时分解和最慢 SQL。</p>
 <p>上线前永远检查四个开关：<code>DEBUG</code> 关闭、密钥来自环境、worker 与连接池预算匹配、健康检查区分 liveness/readiness。迁移脚本先在副本上按真实数据量演练，备份没有恢复演练就等于没有备份。</p>
 <p>对后台任务坚持“任务 ID + 幂等键 + 失败可见 + 可重放”，对 SSE 坚持“先鉴权再开流 + 断线取消 + 有界队列”。这两个习惯能避免最贵的线上事故：重复扣费和无人接收的生成任务。</p>
 <h3 id="sec-8-503" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>

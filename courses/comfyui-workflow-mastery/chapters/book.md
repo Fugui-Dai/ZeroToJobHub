@@ -1,159 +1,514 @@
 # ComfyUI 零基础到商业节点工作流与 API 自动化实战
 
-> *⚠️ **安全红线**：模型优先只下载 **`.safetensors`** 格式，**严禁运行来历不明的 `.ckpt` / `.pkl`（可执行恶意代码！）**；安装陌生第三方 Custom Node 等于运行别人 Python 脚本，务必核查开源仓库；默认端口 `8188` 无登录鉴权，**禁止加 `--listen 0.0.0.0` 直接裸奔到公网！***
+> **安全红线**：模型优先只下载 **`.safetensors`** 格式，拒绝来历不明的 **`.ckpt` / `.pkl`**（Python Pickle 反序列化可执行任意代码）；安装陌生第三方 Custom Node 等同运行对方 Python 脚本，安装前须核查开源仓库与依赖；默认端口 `8188` 无登录鉴权，**禁止加 `--listen 0.0.0.0` 直接裸露到公网**。商用项目须核验模型权重许可证、肖像权授权与素材版权，并按平台规则标注“AI 生成”标识。
 
-> **前置知识与本课定位**：零基础友好（若想深挖去噪与扩散数学原理，可配合 [《扩散模型与 AI 图像生成工程》](../diffusion-image-ai-course/扩散模型与AI图像生成工程_Diffusion_Flux_ControlNet教程.html)）。比起点黑盒按钮，**ComfyUI 是目前开源 AI 图像/视频工业化生产的绝对标准**——省显存、极速、每张成图自带完整 JSON 工作流可复现，还能直接暴露 API 接进你的软件产品！
+> **前置知识与本课定位**：零基础友好（若需深入理解去噪与扩散数学原理，可配合 [《扩散模型与 AI 图像生成工程》](../diffusion-image-ai-course/扩散模型与AI图像生成工程_Diffusion_Flux_ControlNet教程.html)）。ComfyUI 把图像与视频生成拆解为透明可编程的节点图——省显存、每张成图自带完整 JSON 工作流可复现，还能导出 `API Format` 无缝接入生产后端。节点名、参数范围与插件版本迭代较快，具体选项以官方文档与插件仓库最新说明为准。
+
+---
 
 ## 阶段一：硬件选型、安装与模型目录真相（第 1–5 课）
 
 ### 第 1 课 `【核心必学】` 为什么专业工作室全转去 ComfyUI 了？
-比起只有几个黑盒滑块的 WebUI，**ComfyUI 把图像与视频生成的每一步拆解成透明积木节点**，具有三项核心优势：
-- **极致控显存**：8GB 显卡也能靠量化（FP8/GGUF）和动态 CPU offload 跑通原本要 24GB 才能动的大模型；
-- **完全透明可复现**：每一张 ComfyUI 导出的 PNG 图片 metadata 里都**内置了完整节点 JSON**——别人发你一张图，直接拖进空白画布 1 秒还原全套模型、提示词与种子！
-- **无痛接视频/自动化**：文生图、图生视频、电商批处理换背景、通过 `API Format` 接入生产后端，同一套工作流全打通。
 
+**大白话类比**：传统黑盒 WebUI 像只有 4 个按钮的胶囊咖啡机（按下去等结果，中间坏了没法拆开修）；**ComfyUI** 像透明流水线工作台——加载模型、文本编码、空间控制、采样去噪、潜空间解码、局部修脸全拆成独立积木节点，想换哪个模块就换哪个模块。
 
-> **主流开发工具 / IDE**：推荐使用 **VS Code / Cursor / PyCharm**（配合对应工作流平台），**勿用系统记事本编写代码与提示词配置**。
+**三项核心工程优势**：
+- **极致控显存**：借助动态权重卸载（CPU offload）与 FP8/GGUF 量化，8GB 显卡也能跑通原本需要 24GB 显存的大模型。
+- **资产级透明可复现**：每张 ComfyUI 导出的 PNG 图片元数据中都内嵌完整节点图 JSON，拖回空白画布即可还原模型、提示词、参数与种子。
+- **直通生产自动化**：文生图、图生视频、电商批处理换背景与后端 `API Format` 调用共用同一套图结构，无需推倒重写。
+
+**主流开发工具 / IDE 与架构全景**：
+- 编写 Python 批处理脚本、`extra_model_paths.yaml` 与 API JSON 时，使用 **VS Code / Cursor / PyCharm**，勿用系统记事本修改配置（易混入 BOM 或中文引号导致解析报错）。
+
+```text
+Load Checkpoint / UNET + DualCLIP + VAE
+        │           │                │
+     [MODEL]     [CLIP]            [VAE]
+        │           │                │
+        ▼           ▼                │
+   Apply LoRA   CLIP Text Encode     │
+        │     (正面/负面 + 引导系数)  │
+        │           │                │
+        │     [CONDITIONING]         │
+        │           │                │
+        ▼           ▼                │
+  ControlNet / IP-Adapter (可选)     │
+        │           │                │
+        └─────► [KSampler] ◄── Empty Latent / VAE Encode
+                    │
+                 [LATENT]
+                    │
+                    ▼
+           [VAE Decode (Tiled)] ◄────┘
+                    │
+                 [IMAGE]
+                    │
+        ┌───────────┴────────────┐
+        ▼                        ▼
+   FaceDetailer / Upscale    Save Image (内嵌 JSON)
+```
 
 ### 第 2 课 `【核心必学】` 显存（VRAM）坦诚真相与没显卡怎么办？
-| 显卡显存 | 舒适可跑方案 | 注意事项 |
+
+| 显卡显存 | 舒适可跑方案 | 启动与调参注意 |
 | :--- | :--- | :--- |
-| **无独显 / 核显** | **官方 ComfyUI Cloud / 按小时租云 GPU** | 别强行 CPU 跑，一张图要 20 分钟！ |
-| **`6–8 GB VRAM`** | SD 1.5、SDXL FP8 / Lightning、Flux GGUF Q4 量化 | 必开 `--lowvram`，少开超高分辨率与大 batch |
-| **`12–16 GB VRAM`** | SDXL 全套 ControlNet、Flux FP8、轻量化视频模型 | 个人玩家**最甜点性价比档位！** |
-| **`24 GB+ VRAM`** | Flux 原生/多 LoRA、Wan/开源视频工作流、本地微调 | 工作室/商用主力档 |
-- **硬件选购顺序**：**NVIDIA 显存容量（VRAM） > 硬盘固态速度（NVMe 放几十 GB 模型！） > 系统内存（建议 32GB 起防加载卡死） > CPU 核心数**。
+| **无独显 / 核显** | 官方 ComfyUI Cloud / 按小时租用云 GPU | 避免强行纯 CPU 推理，单图耗时动辄数十分钟 |
+| **`6–8 GB VRAM`** | SD 1.5、SDXL FP8 / Lightning、Flux GGUF Q4 量化 | 开启 `--lowvram`，单张输出 `batch_size=1`，避免大分辨率直出 |
+| **`12–16 GB VRAM`** | SDXL 全套 ControlNet、Flux FP8、轻量化视频工作流 | 个人开发者与副业接单的甜点性价比档位 |
+| **`24 GB+ VRAM`** | Flux 原生/多 LoRA、Wan 等开源视频工作流、本地 LoRA 微调 | 工作室与商业交付主力档位 |
+
+**硬件预算优先级**：**NVIDIA 显存容量（VRAM） > NVMe 固态硬盘速度与容量（模型动辄数十至数百 GB） > 系统内存（建议 32GB 起，防 CPU offload 爆内存） > CPU 核心数**。
+
+**主流开源权重磁盘与显存占用速查（近似参考，具体以官方模型卡为准）**：
+
+| 模型家族 | 常见格式与精度 | 磁盘文件大小（约） | 最低舒适显存起点 |
+| :--- | :--- | :--- | :--- |
+| **SD 1.5** | `.safetensors` FP16 | `2.0–4.0 GB` | `6 GB` |
+| **SDXL 1.0** | `.safetensors` FP16 | `6.5–7.0 GB` | `8–12 GB` |
+| **Flux.1 Schnell / Dev** | FP8 量化（权重+T5 FP8） | `11–17 GB` | `12–16 GB` |
+| **Flux.1 Schnell / Dev** | GGUF Q4 量化 | `6.5–10 GB`（另加文本编码器） | `8–12 GB` |
+| **开源 I2V 视频模型（如 Wan 1.3B / 14B 量化）** | `.safetensors` / GGUF | `3–18 GB`（另加 UMT5） | `8–24 GB+` |
+
+**错误做法 vs 正确做法**：
+- 错误做法：花高价买顶级 CPU + 大内存却只配 6GB 显存显卡，以为靠内存能高速跑大模型。
+- 正确做法：预算优先砸在更大 VRAM 的 NVIDIA 显卡上，并留出至少 300GB–1TB NVMe 空间存放模型与输出缓存。
 
 ### 第 3 课 `【核心必学】` 三端官方安装推荐（Win / macOS / Linux）
-- **零基础首选**：**ComfyUI Desktop 官方桌面端**（自动配隔离 Python / PyTorch 环境，省掉 90% 依赖冲突报错！）；
-- **老玩家便携版**：Windows Official Portable 压缩包（**解压到纯英文无空格路径如 `D:\ComfyUI`**，严禁放中文桌面或 `C:\Program Files` 权限目录！）；
-- **macOS Apple Silicon**：支持 MPS 加速（统一内存大能装大权重，但单步推理速度明显慢于同价 NVIDIA CUDA）；
-- **安全核验**：只从官方站点或 `comfyanonymous/ComfyUI` GitHub Releases 下载，绝不跑来源不明的网盘“一键破解整合包”。
 
-### 第 4 课 `【核心必学】` 模型放错文件夹 = 永远找不到模型！ 目录速查表
+- **零基础首选**：**ComfyUI Desktop 官方桌面端**（自动配置隔离 Python / PyTorch 环境，规避大部分依赖版本冲突）。
+- **进阶便携版**：Windows Official Portable 压缩包（解压到纯英文无空格路径如 `D:\ComfyUI`，勿放中文桌面、`OneDrive` 同步目录或 `C:\Program Files` 受限目录）。
+- **macOS Apple Silicon**：支持 MPS 统一内存加速（大容量内存可加载较重模型，但单步推理速度明显低于同价 NVIDIA CUDA）。
+- **Linux / 服务器源码部署**（示例命令，依赖版本以官方仓库最新 README 为准）：
+
+```bash
+git clone https://github.com/comfyanonymous/ComfyUI.git
+cd ComfyUI
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+# 安装与本机 CUDA 匹配的 PyTorch 后再装 requirements.txt
+pip install -r requirements.txt
+
+# 仅绑定本机回环地址，禁止裸露公网
+python main.py --listen 127.0.0.1 --port 8188
+```
+
+- **常用安全启动参数速查**：
+
+| 参数 | 作用 | 使用场景 |
+| :--- | :--- | :--- |
+| `--listen 127.0.0.1` | 仅限本机访问 | 默认安全基线，禁止无鉴权设为 `0.0.0.0` |
+| `--port 8188` | 指定端口 | 多实例隔离或端口冲突时调整 |
+| `--lowvram` | 更积极卸载权重至内存 | `6–8 GB` 显卡跑大模型 |
+| `--reserve-vram 1.0` | 为系统预留 1GB 显存 | 防止桌面或浏览器抢显存导致崩溃 |
+| `--auto-launch` | 启动后自动打开页面 | 本机桌面使用便捷选项 |
+
+- **安全核验**：只从官网或 `comfyanonymous/ComfyUI` GitHub Releases 下载，拒跑来历不明的网盘“一键破解整合包”。
+
+### 第 4 课 `【核心必学】` 模型放错文件夹 = 永远找不到模型！目录速查表
+
 ```text
 ComfyUI/models/
-├── checkpoints/        # 传统一体大模型（SD1.5 / SDXL）
-├── diffusion_models/   # Flux / Wan / 新架构 UNet・DiT 权重（常放 .safetensors/.gguf）
-├── text_encoders/      # 文本编码器（CLIP / T5 / UMT5）
-├── vae/                # VAE 编解码器（管清晰度与色彩还原！）
-├── loras/              # LoRA 风格/人物/产品微调小模型
+├── checkpoints/        # 传统一体大模型（SD 1.5 / SDXL 单文件权重）
+├── diffusion_models/   # Flux / Wan / 新架构 UNet・DiT 权重（.safetensors / .gguf）
+├── text_encoders/      # 文本编码器（CLIP-L / CLIP-G / T5-XXL / UMT5）
+├── vae/                # VAE 编解码器（决定锐度、色彩还原与暗部表现）
+├── loras/              # LoRA 风格/人物/产品微调小权重
 ├── controlnet/         # ControlNet 姿态/线稿/深度控图模型
-└── upscale_models/     # 高清放大模型（4x-UltraSharp 等）
+├── clip_vision/        # IP-Adapter / Redux 所需的视觉编码器权重
+├── ipadapter/          # IP-Adapter 权重目录（依赖插件安装规范）
+└── upscale_models/     # 高清放大模型（4x-UltraSharp / RealESRGAN 等）
 ```
-- **共享模型目录（节省磁盘）**：同时用多套界面不想重复拷贝 50GB 大模型？编辑根目录 `extra_model_paths.yaml` 指向同一个大盘共享模型目录即可；**下载时永远优先选 `.safetensors` 格式，拒陌生 `.ckpt` / `.pkl`！**
+
+**多工具共享大盘模型目录（省去重复拷贝几十 GB 文件）**：复制根目录 `extra_model_paths.yaml.example` 为 `extra_model_paths.yaml`：
+
+```yaml
+# extra_model_paths.yaml — 多界面共享同一块固态硬盘上的模型目录
+shared_models:
+  base_path: D:/AI_Models/
+  checkpoints: checkpoints/
+  diffusion_models: diffusion_models/
+  text_encoders: text_encoders/
+  vae: vae/
+  loras: loras/
+  controlnet: controlnet/
+  upscale_models: upscale_models/
+  clip_vision: clip_vision/
+```
+
+**文件核验**：下载模型后只收 `.safetensors`（或经官方验证的量化 `.gguf`），拒陌生 `.ckpt/.pkl`，并留存 SHA256 与许可证链接备查。
 
 ### 第 5 课 `【核心必学】` 必装效率管家 `ComfyUI-Manager` 与节点变红急救
-装完 Manager 后，拖入别人工作流出现 **红色缺失节点（Missing Nodes）** 时，只需点 **`Manager → Install Missing Custom Nodes → 重启`**。
-- **供应链安全习惯**：安装陌生第三方节点等于直接运行作者的 Python 代码！安装前花 10 秒看一眼 GitHub 仓库来源、Star 数和最近维护记录；如遇依赖冲突报错，先看终端红字包名，不要胡乱把整个 `torch` 降级搞崩环境！
+
+拖入别人分享的工作流出现**红色缺失节点（Missing Nodes）**时，打开 **`Manager → Install Missing Custom Nodes → 重启 ComfyUI`** 即可一键补齐。
+
+**第三方节点供应链安全 4 步核查**：
+1. 安装前点开插件 GitHub 仓库，确认维护活跃度、Star 数与 Issue 是否存在安全投诉。
+2. 避免盲目点击“全部更新（Update All）”——生产稳定机器锁定已验证插件 Commit，重大更新前先备份 `custom_nodes/` 列表与 `pip freeze`。
+3. 遇 Python 依赖冲突（终端红字报 `numpy` / `transformers` / `torch` 版本不兼容），先精准定位是哪个插件的 `requirements.txt` 引发，切勿盲目把全局 `torch` 降级搞崩环境。
+4. 导出环境快照以备灾备恢复：
+
+```bash
+# 记录当前 Python 包版本清单，方便环境崩溃后精准重建
+pip freeze > requirements-snapshot.txt
+```
+
+---
 
 ## 阶段二：核心节点连线逻辑（第 6–10 课）
 
 ### 第 6 课 `【核心必学】` 交互模拟器：点透 ComfyUI 颜色端口与显存估算
 <!-- WIDGET:comfyui_node_pipeline_lab -->
 
-### 第 7 课 `【核心必学】` 连线颜色铁律：颜色相同才能插！
-记住这 6 种核心线缆类型，看任何几百个节点的“蜘蛛网”都能 10 秒理清主干：
-- **`MODEL`**（紫）：模型骨架权重；
-- **`CLIP`**（黄）：语言理解大脑（把文字翻译成 `CONDITIONING` 橙色条件！）；
-- **`LATENT`**（粉）：**潜空间“压缩草稿纸”**（`512×512` 图片被压成 `64×64` 噪声画布省百倍算力！）；
-- **`VAE`**（红）：把潜空间草稿“显影”还原成肉眼可见 **`IMAGE`**（浅蓝像素图）！
+### 第 7 课 `【核心必学】` 连线颜色铁律：颜色相同才能插。
 
-### 第 8 课 `【核心必学】` `KSampler` 核心 6 参数彻底讲清（别瞎拧！）
-- **`seed`（种子）**：固定它 = 锁住构图微调提示词；随机 = 抽盲盒。
-- **`steps`（步数）**：常规 `20–30` 步；Turbo/Lightning/Schnell 只需 `4–8` 步（步数太多反而糊或炸！）。
-- **`cfg`（引导系数）**：SD1.5/SDXL 常用 `5–8`；**Flux 常用 `CFG = 1.0`**（靠 `FluxGuidance ≈ 3.5` 控制！设成 7 画面直接烧糊！）。
-- **`sampler_name` / `scheduler`**：稳妥万能组合 `euler` + `simple`（Flux）或 `dpmpp_2m` + `karras`（SDXL）。
-- **`denoise`（重绘幅度）**：文生图必须 **`1.0`**；图生图/局部重绘常用 **`0.35–0.75`**！
+理清 6 种基础端口颜色，几百个节点的复杂工作流也能快速拆出主干：
 
-### 第 9 课 `【核心必学】` Flux vs SDXL 工作流关键差异（常见混淆点）
-- **SDXL**：单 `Load Checkpoint` 一拖出 `MODEL / CLIP / VAE`，正负提示词都有效；
-- **Flux / 新一代 DiT**：通常分开加载 `UNET / DualCLIP (CLIP-L + T5) / VAE` + **`FluxGuidance`**；**注意 Flux 对负面提示词基本不敏感**（写正面描述更有效！），且务必核查模型商用授权（`Schnell` Apache 2.0 可商用，`Dev` 默认非商用！）。
+| 端口类型 | 常见颜色 | 携带内容 | 常见上游 → 下游 |
+| :--- | :--- | :--- | :--- |
+| **`MODEL`** | 紫 | 去噪骨干网络权重 | `Load Checkpoint / UNET` → `Load LoRA` → `KSampler` |
+| **`CLIP`** | 黄 | 文本编码器 | `Load Checkpoint / DualCLIP` → `CLIP Text Encode` |
+| **`CONDITIONING`** | 橙 | 编码后的正/负语义条件张量 | `CLIP Text Encode` → `ControlNet Apply` → `KSampler` |
+| **`LATENT`** | 粉 | 潜空间压缩草稿（如 `128×128×4`） | `Empty Latent Image / VAE Encode` → `KSampler` → `VAE Decode` |
+| **`VAE`** | 红 | 潜空间编解码器 | `Load VAE` → `VAE Encode / VAE Decode` |
+| **`IMAGE`** | 浅蓝 | 肉眼可见 RGB 像素图张量 | `Load Image / VAE Decode` → `Preview / Save Image` |
+| **`MASK`** | 绿 | 黑白遮罩（白=重绘/选中，黑=保留） | `MaskEditor / RMBG` → `Set Latent Noise Mask` |
+
+**常见误连排查**：想把 `IMAGE` 直接插进 `KSampler` 的 `latent_image` 插孔会被界面拒绝，因为像素图必须先经过 **`VAE Encode`** 压缩为 `LATENT` 才能进采样器。
+
+### 第 8 课 `【核心必学】` `KSampler` 核心 6 参数彻底讲清
+
+| 参数 | 含义 | SD 1.5 / SDXL 常用起点 | Flux / 蒸馏版常用起点 | 调错症状 |
+| :--- | :--- | :--- | :--- | :--- |
+| **`seed`** | 噪声起点编号 | 调参期设为 `fixed` 锁定 | 调参期设为 `fixed` 锁定 | 设为 `randomize` 每次对比全乱 |
+| **`steps`** | 迭代去噪步数 | `20–30` | Flux Dev `20–28`；Schnell/Turbo `4–8` | 过多浪费算力，蒸馏版过多反而过锐畸变 |
+| **`cfg`** | 提示词引导强度 | `5.0–7.5` | **`1.0`**（配合 `FluxGuidance ≈ 3.5`） | Flux 设 `cfg=7` 画面直接烧糊过曝 |
+| **`sampler_name`** | 去噪求解器 | `dpmpp_2m` / `euler` | `euler` | 不适配模型时出现高频杂纹 |
+| **`scheduler`** | 噪声步长曲线 | `karras` | `simple` / `beta` | 暗部脏点或细节发软 |
+| **`denoise`** | 重绘幅度 | 文生图 `1.0`；图生图 `0.35–0.75` | 同左 | 图生图设为 `1.0` 会完全丢弃原图构图 |
+
+**错误做法 vs 正确做法**：
+- 错误做法：用 Flux 模型时直接照搬 SDXL 参数（`cfg=7.0` + 负面词塞满长段），出图油腻炸噪。
+- 正确做法：先核对底座模型卡推荐的 `cfg / guidance / steps / sampler / scheduler` 五件套，再开启单变量对照。
+
+### 第 9 课 `【核心必学】` Flux vs SDXL 工作流关键差异
+
+| 对比项 | SDXL 典型链路 | Flux / 新一代 DiT 典型链路 |
+| :--- | :--- | :--- |
+| **加载方式** | 单节点 `Load Checkpoint` 一拖出 `MODEL / CLIP / VAE` | 分开加载 `UNETLoader` + `DualCLIPLoader (CLIP-L + T5)` + `VAELoader` |
+| **引导控制** | `KSampler.cfg` 直接控制（常用 `5.5–7.5`） | `KSampler.cfg = 1.0` + 独立节点 **`FluxGuidance`（常用 `2.5–4.0`）** |
+| **负面提示词** | 有效（建议简短精准） | 基本不敏感（改用正面精准描述目标画面） |
+| **潜空间通道** | 4 通道（`Empty Latent Image`） | 16 通道（须用 **`EmptySD3LatentImage`** 等匹配节点） |
+| **商用许可证** | 以具体衍生版本 License 为准 | **`Schnell` 通常为 `Apache-2.0` 可商用，`Dev` 默认非商用**（以官方最新协议为准） |
+
+**常见报错**：用 Flux 权重却挂了 SDXL 的旧 `VAE` 或 4 通道 `Empty Latent`，会立刻报张量通道维度不匹配（`expected 16 channels, got 4`）。
 
 ### 第 10 课 `【核心必学】` 工作流整理美学：Group 分组、`Reroute`、`Mute`（`Ctrl+M`）与 `Bypass`（`Ctrl+B`）
-按 `Ctrl+M` 静音跳过某节点、按 `Ctrl+B` 直通旁路（如临时关掉放大或 ControlNet 对比效果！）；双击画布空白处搜节点名，比翻菜单快 10 倍！
+
+- **`Group` 分组框**：右键空白处 `Add Group`，按职责把画布切成四块：`① 模型加载` → `② 提示词与控制` → `③ 采样生成` → `④ 放大修复与保存`，并统一色彩编码。
+- **`Reroute` 转接点**：减少长距离斜线横穿节点正中央，让团队交接时 10 秒理清信号流。
+- **`Mute`（`Ctrl+M`）vs `Bypass`（`Ctrl+B`）区别**：
+
+| 操作 | 快捷键 | 行为差异 | 适用场景 |
+| :--- | :--- | :--- | :--- |
+| **静音（Mute）** | `Ctrl+M` | 切断该节点及其下游依赖输出 | 临时关闭整条独立支路（如停用 `Preview` 或副输出分支） |
+| **旁路（Bypass）** | `Ctrl+B` | 跳过本节点处理，把同名输入直接透传到输出 | 串行链路上临时对比关闭某个 **LoRA / ControlNet / Upscale** 的效果 |
+
+- **提效技巧**：双击画布空白处直接搜索节点英文名，支持模糊匹配，比层层翻右键菜单快得多。
+
+---
 
 ## 阶段三：精准可控出图——LoRA、ControlNet 与 IP-Adapter（第 11–16 课）
 
 ### 第 11 课 `【核心必学】` LoRA 串联技巧：人物/产品/画风精准锁定
-在 `MODEL / CLIP` 链路上串联多个 `Load LoRA` 节点（像给相机镜头叠加滤镜）：
-- **权重设置**：先从 `0.6–0.8` 起调，几个 LoRA 同时拉满 `1.0` 画面极易色彩过饱和或结构崩坏！建议**风格 LoRA 设 `0.4–0.6`、主体人物/产品 LoRA 设 `0.7–0.85`**；
-- **必看详情页**：记住配套 **触发词（Trigger Word）** 与该 LoRA 基于哪个底模训练（SD1.5 的 LoRA 绝不能直接插进 SDXL 或 Flux 链路！）。
+
+在 `MODEL / CLIP` 链路上串联 `Load LoRA` 节点即可叠加多个微调资产。
+
+**权重分配与防冲突经验值**：
+- **单主体/角色/产品 LoRA**：`strength_model = 0.70–0.85`、`strength_clip = 0.70–0.85`。
+- **叠加画风/光影 LoRA**：压低至 `0.35–0.60`，防止与主体特征争夺注意力。
+- **多个 LoRA 串联上限**：一般控制在 2–3 个以内，总权重过高极易出现色彩过饱和、画面僵死或五官崩坏。
+- **必查项**：确认 LoRA 对应的底模架构（SD 1.5、SDXL、Flux 之间互不通用）以及详情页标注的 **触发词（Trigger Word）**。
+- **只改画风不想干扰文本语义**：可将 `strength_clip` 设为 `0.0`（或使用 `LoraLoaderModelOnly`），仅注入视觉权重。
 
 ### 第 12 课 `【核心必学】` ControlNet 空间控图三巨头
-1. **`Depth`（深度图）**：锁住空间透视、房间格局与产品立体前后关系；
-2. **`Canny / Lineart`（边缘/线稿）**：把产品草图/白模轮廓线精准上色渲染；
-3. **`OpenPose / DWPose`（骨架姿态）**：精确锁死人物手势、朝向与站姿！
-- **调试技巧**：配合预处理器（`controlnet_aux`）先接一个 `Preview Image` 看一眼中间线条/骨架干不干净再接采样；`strength` 通常从 `0.7–0.85`、`end_percent = 0.8` 开始，留最后 20% 步数让模型自然融合光影！
+
+| 控制类型 | 常用预处理器 | 锁定内容 | 推荐 `strength` | 推荐 `end_percent` |
+| :--- | :--- | :--- | :--- | :--- |
+| **`Depth`** | Depth Anything / MiDaS | 前后景深透视与物体摆放位置 | `0.65–0.80` | `0.70–0.85` |
+| **`Canny / Lineart`** | Canny Edge / AnyLine | 产品包装轮廓、草图与建筑线条 | `0.65–0.85` | `0.75–0.85` |
+| **`OpenPose / DWPose`** | DWPose Estimator | 人体躯干、面部与十指骨架姿态 | `0.75–0.90` | `0.80–0.90` |
+
+**工程习惯**：在预处理器后先接一个 **`Preview Image`**，亲眼确认输出的线条/深度图/骨架干净清晰无杂噪，再连入 `Apply ControlNet`。预处理器输入图与目标出图比例需保持一致，否则人物会被横向拉扁或纵向拉长。
 
 ### 第 13 课 `【核心必学】` IP-Adapter / Redux 风格与参考图迁移
-不用写 500 字形容“这件哑光肌理陶瓷杯长什么样”——直接喂一张参考图提取视觉特征，锁定画风、色彩、材质甚至产品外观！
-- **进阶玩法**：可以把 `style`（画风色调）与 `composition`（构图）拆开控制，防止参考图里无关的背景人物偷偷混进你的新画面里。
+
+无需训练即可把一张参考图的画风、色调、材质甚至原创角色特征注入生成链路。
+
+- **权重起点**：人物/角色一致性参考通常从 **`0.60–0.80`** 起调；风格参考从 **`0.45–0.65`** 起调。
+- **防污染技巧**：使用干净浅灰底/白底参考图，避免参考图里复杂的霓虹背景、水印或路人被一并“迁移”进新场景。
+- **分工模式**：需要同时锁脸和锁画风时，可将脸部特写图与风格参考图拆成两个独立分支分别调权（如 `style only` 与 `FaceID`）。
 
 ### 第 14 课 `【核心必学】` 图生图 + 局部重绘（Inpainting）+ 扩图（Outpainting）
-右键图片 → `Open in MaskEditor` 涂抹要改的区域（如只换手里的咖啡杯不改人脸）→ 用 `Set Latent Noise Mask` 或 `InpaintModelConditioning` → **`denoise` 调 `0.55–0.80`** 局部重生，配合边缘羽化（blur `4–8px`）彻底消灭拼接硬边！
-- **扩图（Outpainting）**：想把竖版海报无缝改成横版 `16:9` 封面？接 `Pad Image for Outpainting` 节点向外扩白边并给自动生成的遮罩羽化即可。
+
+**标准局部重绘流程**：
+1. 在 `Load Image` 节点右键 → `Open in MaskEditor` → 涂抹需要替换的局部区域（如更换手中杯子或去除杂物）。
+2. 连接 `VAE Encode (for Inpainting)` 或 `InpaintModelConditioning` / `Set Latent Noise Mask`。
+3. 加上羽化边缘（`GrowMask` 外扩 `4–8px` + `FeatherMask` 模糊 `6–12px`），彻底消除硬拼接边。
+4. 按修改程度设置 `denoise`：修补小瑕疵 `0.45–0.60`；完全替换物体或换装 `0.65–0.85`。
+
+**扩图（Outpainting）流程**：
+- 将竖版 `3:4` 海报无缝扩成 `16:9` 横版封面时，接 `Pad Image for Outpainting` 节点（设定左右扩展像素与 `feathering=40`），自动产出扩展画布与羽化 `MASK`，直接接入重绘链路即可。
 
 ### 第 15 课 `【核心必学】` 高清修复（Hires Fix / Tiled Upscale）：告别远看美近看糊
-别一上来直接文生 `4096×4096`（不仅瞬间爆显存，还会因为模型训练视野有限出现“三只手两个头”畸变！）。
-- **工业正道**：先在原生比例生成 `1024×1024` 好构图 → 接放大模型（`4x-UltraSharp` / `Ultimate SD Upscale` 分块放大）+ **低 `denoise (0.20–0.35)`** 精修毛孔与材质纹理（`denoise` 过高会毁掉原构图和五官！）。
+
+直接文生图填 `4096×4096` 不仅会爆显存，还会因偏离模型训练视野出现双头多肢畸变。
+
+**工业级放大二段法**：
+1. 先在原生分辨率（如 `1024×1024`）抽到构图、光影、肢体均合格的底图。
+2. 接入放大模型（如 `4x-UltraSharp` / `RealESRGAN`）并配合 **`Ultimate SD Upscale` 分块重绘**：
+   - `tile_width / tile_height`：`1024`（显存吃紧降为 `768`）
+   - `mask_blur / tile_padding`：`16` / `32–64`（防拼缝网格）
+   - **`denoise`**：严格控制在 **`0.20–0.35`**（过高会重画五官导致走样）。
+   - `seam_fix_mode`：若出现明显接缝可开启 `Half Tile` 缝合。
 
 ### 第 16 课 `【核心必学】` `Impact Pack` 与人脸/手部自动修复（FaceDetailer）
-在全身照里人脸只占不到 5% 像素时极易画糊崩脸！`FaceDetailer` 会自动用检测框精准定位小脸或手部 → 裁切放大到 `512–1024` 高清局部重绘 → 羽化无缝贴回原图——常用于电商模特图与人物细节修复。
+
+全身构图中人脸像素占比常不足 `5%`，潜空间去噪后五官极易糊成一团。**`FaceDetailer`**（及同系手部检测模型）会自动完成四步闭环：
+1. 调用目标检测模型（如 `bbox/face_yolov8m.pt`）框出画面中的每张小脸。
+2. 按 `crop_factor`（常用 `2.5–3.0`）连带上下文裁切并放大到 `512–1024`。
+3. 单独以低中重绘幅度 **`denoise = 0.35–0.50`** 执行高清局部去噪。
+4. 沿羽化蒙版无缝贴回原图对应坐标。
+
+**常见问题**：`denoise` 过高（`>0.65`）会导致贴回后的脸与原图角色神态判若两人；多人物场景若想只修主角，可结合 `bbox_threshold` 与最大面积过滤参数。
+
+---
 
 ## 阶段四：商业电商工作流与 AI 视频节点流（第 17–21 课）
 
 ### 第 17 课 `【核心必学】` 电商产品精修/换背景标准流水线
-`产品实拍图 → 智能抠图去底（BiRefNet / RMBG） → 摆好位置与缩放比例 → 垫入 Depth/Canny 锁死瓶身轮廓 → 仅重绘背景场景与贴地接触影 → 叠加原始产品图层像素保护`！
-- **铁律**：**绝不能直接让 AI 重画包装上的小字、营养成分表或条形码，必成乱码导致商誉与合规事故！** 边缘光融合可再轻微加一层环境反光色带。
+
+```text
+实拍商品白底图
+    │
+    ▼
+智能抠图去底 (BiRefNet / RMBG) ──► 提取透明商品图 + 前景保护 Mask
+    │                                         │
+    ▼                                         ▼
+按目标透视与留白缩放定位              反转 Mask (仅选中背景与接触面)
+    │                                         │
+    ├──► 提取 Depth / Canny 锁轮廓            ▼
+    └────────────────────────► Inpainting 生成新场景与贴地阴影
+                                              │
+                                              ▼
+                              顶层覆回原始未重绘商品像素
+                                              │
+                                              ▼
+                            微调边缘反光色带 + 导出高清主图
+```
+
+**商业合规铁律**：禁止直接让 AI 重绘商品包装小字、配料表、生产日期与条形码——任何字符畸变都可能引发消费者误导与售后合规事故。
 
 ### 第 18 课 `【核心必学】` 批量出图与参数矩阵测试（XY Plot / Batch）
-利用循环/列表读取 CSV 或多行提示词一次批量跑 `50–100` 张商品场景图，并配合 `XY Plot` 节点横轴扫 `LoRA 权重 (0.4/0.6/0.8/1.0)`、纵轴扫 `CFG / 采样器`，**一张大图直观定最佳参数，无需凭感觉盲试参数。**
+
+凭感觉反复单张抽卡效率极低，工程化调试应利用矩阵对照：
+- **XY Plot 参数扫描**：横轴扫描 `LoRA 权重 (0.4 / 0.6 / 0.8 / 1.0)`，纵轴扫描 `CFG (3.5 / 5.5 / 7.5)` 或 `采样器`，固定同一 `Seed` 一次导出带标签网格大图，直观锁定最优区间。
+- **批量目录驱动**：使用列表/文本行读取节点加载多条商品场景提示词，配合固定命名模板（如 `sku01_scene_%seed%`）自动归档成图与对应参数日志。
 
 ### 第 19 课 `【核心必学】` AI 视频节点流入门（图生视频 I2V / 首尾帧）
-以开源视频模型（如 **Wan / HunyuanVideo / LTX**）为例，核心链条：`高清首帧图 → 视频专用 UNet + UMT5 编码 → 帧数/FPS 控制（注意常见 4n+1 规则与显存暴涨！） → VAE 分块解码 → Video Combine 输出 MP4`。
-- **防浪费工作流**：先用低分辨率短帧数（如 `480p / 49 帧`）试通运镜和人物动作，满意后锁定同一 `seed` 再开高清精出或接插帧放大！
 
-### 第 20 课 `【核心必学】` 显存优化急救包（解决 `CUDA out of memory`！）
-1. **换量化模型**：原生 FP16 跑不动就切 **FP8 / GGUF Q4 量化模型**（显存立省近一半，肉眼画质损失极微）；
-2. **分块解码**：高清图/视频出图最后一步卡死爆显存，立刻把普通 `VAE Decode` 换成 **`VAE Decode (Tiled)` 分块解码**！
-3. **释放后台占用**：关掉多余占显存的浏览器视频/硬件加速标签；启动参数按需加 `--lowvram` 或 `--reserve-vram 1`。
+以开源视频模型（如 **Wan / HunyuanVideo / LTX**，具体节点名与帧率要求以官方最新工作流为准）为例，典型链条：
+
+`高清质检通过首帧图 → 视频专用 UNet/DiT + 文本编码 (UMT5 等) → 帧数与分辨率设定（注意常见 4n+1 帧规则，如 49/81 帧） → KSampler 去噪 → VAE Decode (Tiled/Temporal) → Video Combine (导出 MP4/WebM)`
+
+**降本防浪费三原则**：
+1. 先用低分辨率短片段（如 `480p / 49 帧`）试通运动轨迹与镜头逻辑，确认无崩坏后再锁 `seed` 放大或精出。
+2. 视频解码阶段是显存峰值杀手，优先使用带分块/时序切分的 **Tiled VAE Decode**。
+3. 单镜头动作控制在 `3–5 秒`，复杂剧情拆成多镜头剪辑，避免强行一口气生成长镜头导致人物变形。
+
+### 第 20 课 `【核心必学】` 显存优化急救包（解决 `CUDA out of memory`）
+
+按投入产出比从高到低依次执行：
+1. **切量化权重**：FP16/BF16 显存吃紧时，改用官方或可信源 **FP8 / GGUF Q4** 量化版，显存占用骤降近半。
+2. **启用分块解码**：生图/生视频跑到 99% 卡死爆显存，把 `VAE Decode` 替换为 **`VAE Decode (Tiled)`**（常见 `tile_size=512`）。
+3. **压低 `batch_size` 与原生分辨率**：先 `batch_size=1` 在原生尺寸出图，再走放大链路。
+4. **释放外部进程占用**：关闭占用 GPU 显存的其他本地推理服务、多开视频渲染标签或游戏。
+5. **启动参数调优**：按需添加 `--lowvram` 或 `--reserve-vram 1.0`。
 
 ### 第 21 课 `【核心必学】` ComfyUI ↔ PS / 剪映 / PR 无缝协同
-ComfyUI 最擅长做**光影氛围、复杂材质背景与无字概念主视觉**；把成图拖进 [《Adobe PS》](../adobe-photoshop-course/Adobe_Photoshop_PS_零基础到商业修图与海报精通教程.html) 排精准商业矢量字体与包装标，视频片段进 [《剪映》](../jianying-capcut-course/剪映与CapCut_零基础到爆款短视频剪辑精通教程.html) 或 [《PR》](../adobe-premiere-pro-course/Adobe_Premiere_Pro_PR_专业视频剪辑与调色教程.html) 剪卡点节奏、加环境音效与统一调色——**各干最擅长的事，效率才最高！**
+
+| 环节 | 最优工具 | 核心负责内容 |
+| :--- | :--- | :--- |
+| **氛围、背景、材质、无字主视觉** | ComfyUI | 批量生成高质量光影底图、局部修瑕疵、I2V 片段 |
+| **真实商品保护与商业文字排版** | [《Adobe PS》](../adobe-photoshop-course/Adobe_Photoshop_PS_零基础到商业修图与海报精通教程.html) / Figma | 合成未畸变商品原图、排精准矢量字体/价格/Logo、校色 |
+| **剪辑节奏、音效与调色** | [《剪映》](../jianying-capcut-course/剪映与CapCut_零基础到爆款短视频剪辑精通教程.html) / [《PR》](../adobe-premiere-pro-course/Adobe_Premiere_Pro_PR_专业视频剪辑与调色教程.html) | 剪除首尾僵帧、铺环境音效/拟音、统一镜头色彩倾向 |
+
+---
 
 ## 阶段五：API 自动化部署与工程合规（第 22–24 课）
 
 ### 第 22 课 `【核心必学】` 把工作流变成后端 API 服务（`Export (API)`）
-设置 → 开启 Dev Mode → `Save (API Format)` 导出干净 JSON！你的 Python / Go / Node.js 后端只需动态替换 `prompt` 文本、输入图片路径和 `seed`，通过 HTTP `POST /prompt` + WebSocket 监听进度就能批量自动出图：
+
+打开设置 → 启用 Dev Mode Options → 点击 **`Export (API)` / `Save (API Format)`**（注意不是普通的 `Save` UI JSON）。以下展示完整的 Python 提交任务 + 轮询/获取结果最小可用客户端（生产环境可改用 WebSocket `/ws?clientId=...` 实时接收进度）：
+
 ```python
-import json, urllib.request
-wf = json.loads(open("workflow_api.json", encoding="utf-8").read())
-wf["6"]["inputs"]["text"] = "minimalist ceramic coffee mug on warm oak table, soft sunlight"
-req = urllib.request.Request(
-    "http://127.0.0.1:8188/prompt",
-    data=json.dumps({"prompt": wf}).encode("utf-8"),
-    headers={"Content-Type": "application/json"},
-)
-print(urllib.request.urlopen(req).read().decode("utf-8"))
+# comfy_api_client.py — 仅依赖标准库；需在本机已启动 ComfyUI (127.0.0.1:8188) 环境运行
+import json
+import time
+import urllib.request
+import uuid
+
+SERVER = "http://127.0.0.1:8188"
+
+def post_prompt(api_workflow: dict, client_id: str) -> str:
+    payload = json.dumps({"prompt": api_workflow, "client_id": client_id}).encode("utf-8")
+    req = urllib.request.Request(
+        f"{SERVER}/prompt",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8"))["prompt_id"]
+
+def wait_history(prompt_id: str, timeout_s: int = 180) -> dict:
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        with urllib.request.urlopen(f"{SERVER}/history/{prompt_id}", timeout=15) as resp:
+            hist = json.loads(resp.read().decode("utf-8"))
+        if prompt_id in hist:
+            return hist[prompt_id]
+        time.sleep(1.5)
+    raise TimeoutError(f"任务 {prompt_id} 超时未完成")
+
+def run_batch(template_path: str, prompts: list[str], seed_node: str, text_node: str):
+    base_wf = json.loads(open(template_path, encoding="utf-8").read())
+    client_id = str(uuid.uuid4())
+    for idx, text in enumerate(prompts):
+        wf = json.loads(json.dumps(base_wf))  # 深拷贝防止串改模板
+        wf[seed_node]["inputs"]["seed"] = 202600 + idx
+        wf[text_node]["inputs"]["text"] = text
+        pid = post_prompt(wf, client_id)
+        result = wait_history(pid)
+        outputs = result.get("outputs", {})
+        print(f"[{idx}] prompt_id={pid} 完成，输出节点数={len(outputs)}")
+
+# 示例调用（请替换为本地导出的真实节点 ID）：
+# run_batch("workflow_api.json", ["oak table ceramic mug", "marble desk glass bottle"], "3", "6")
 ```
 
+**典型 `workflow_api.json` 最小片段结构（识别与 `Save` 普通 UI JSON 的本质区别）**：
+
+```json
+{
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 20261201,
+      "steps": 24,
+      "cfg": 6.0,
+      "sampler_name": "dpmpp_2m",
+      "scheduler": "karras",
+      "denoise": 1.0,
+      "model": ["4", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["5", 0]
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": { "text": "matte ceramic mug, oak table", "clip": ["4", 1] }
+  }
+}
+```
+
+> **快速分辨技巧**：顶层键为字符串数字节点 ID、每个节点含 `class_type` + `inputs`、连线引用写成 `["节点ID", 输出槽索引]` 的才是 `API Format`；若顶层含 `last_node_id / nodes / links / groups`，则是普通 UI 布局文件，不能直接提交给 `POST /prompt`。
+
+**生产批量服务 Docker Compose 本机安全绑定示例**：
+
+```yaml
+# docker-compose.yml — 仅作私有化隔离参考；需提前配置 NVIDIA Container Toolkit
+services:
+  comfyui:
+    image: your-registry/comfyui-pinned:v0.3.x  # 生产建议自建审核镜像并钉死版本
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8188:8188"                   # 仅绑本机，禁写 "8188:8188" 暴露公网
+    volumes:
+      - ./models:/app/ComfyUI/models:ro         # 模型目录建议只读挂载防被篡改
+      - ./output:/app/ComfyUI/output
+    command: ["python", "main.py", "--listen", "127.0.0.1", "--port", "8188", "--reserve-vram", "1.0"]
+```
+
+**常见 API 报错排查**：若 `POST /prompt` 返回 `400 invalid prompt`，多半是误传了包含 `nodes/links` 坐标的 UI 版 JSON，或某个节点 ID 引用 `[node_id, output_index]` 与导出文件不符。
+
 ### 第 23 课 `【核心必学】` 生产部署安全与版权合规清单
-- 若要给团队/公网提供接口：**绝不直接暴露 `8188`！** 放内网隔离容器 + 前置认证网关 + 任务队列限流（防同时并发 50 张打爆显存 OOM）；
-- 商用交付核查：模型许可证（Apache 2.0 vs 非商用条款）、素材来源与人物肖像权授权、按平台规定标注 AI 生成标识！
+
+**禁止将 `8188` 端口直接裸露公网**。团队共享或对外提供服务时，标准部署拓扑如下：
+
+```text
+公网/内网用户 ──► Nginx (HTTPS + 强认证 + 限流)
+                        │
+                        ▼
+                 业务 API 网关（校验用户/配额/内容审核）
+                        │
+                        ▼
+               异步任务队列 (Redis / MQ)
+                        │
+                        ▼
+           ComfyUI Worker (127.0.0.1:8188 / 私有子网)
+```
+
+**Nginx 反向代理与访问控制示例片段**（仅作参考骨架，生产须配置正式 TLS 证书与统一身份认证）：
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name comfy-internal.example.com;
+
+    # 限制请求体大小，防止恶意上传超大图像耗尽磁盘
+    client_max_body_size 20M;
+
+    # 基础访问控制（生产建议接入 OAuth2/OIDC 认证网关）
+    auth_basic "Internal ComfyUI";
+    auth_basic_user_file /etc/nginx/.htpasswd;
+
+    location / {
+        proxy_pass http://127.0.0.1:8188;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";  # 必须开启，否则 WebSocket 进度断连
+        proxy_set_header Host $host;
+        proxy_read_timeout 300s;
+    }
+}
+```
+
+**商用交付合规核对**：
+- 确认所有模型与 LoRA 许可证匹配商业用途（避开未经授权的 `Non-Commercial` 权重）。
+- 确认输入素材与人物形象无侵犯肖像权与版权风险（未经本人书面授权严禁真人换脸/仿声/带货）。
+- 按平台规定标注“AI 生成”标识，且绝不将任何云端 API Key 或后台管理密码硬编码进工作流 JSON。
 
 ### 第 24 课 `【核心必学】` 毕业实战：搭建 2 套可复用资产工作流
-① 一套“电商产品白底→高级场景光影（保留原字不畸变）”JSON 工作流；② 一套带 `API Format` 的 Python 批处理脚本。
+
+1. **电商产品白底 → 高级光影场景工作流**：完成 `抠图 → Depth 轮廓约束 → 背景重绘 → 原始商品像素回贴` 全链路分组并导出干净 PNG 与 JSON 模板（验收标准：包装小字与条码 100% 保持原样）。
+2. **`API Format` 批量脚本化出图工具**：基于第 22 课模板封装 CSV 读取、深拷贝替换 `prompt/seed`、失败重试与结果归档目录，实现一键跑完 20 条不同场景变体且不串图。
+
+---
 
 ## 附录 A：高频报错 3 秒急救
+
 | 报错 | 原因 | 解决 |
 | :--- | :--- | :--- |
-| `Value not in list` | 模型文件名或子目录和别人工作流不一致 | 下拉框重新选中你本地真实模型 |
-| 红色缺失节点 | 没装对应 Custom Node | `ComfyUI-Manager → Install Missing` |
-| `CUDA out of memory` | 显存爆了 | 切 FP8/GGUF、改用 `VAE Decode (Tiled)`、降尺寸 |
-| 出图全黑 / 灰糊 | 选错 VAE 或 `CFG` / 步数不匹配模型 | 核对官方推荐 VAE 与采样参数 |
+| `Value not in list` | 模型文件名或子目录与分享者的工作流不一致 | 下拉框重新选择本地真实模型文件 |
+| 红色缺失节点 | 未安装对应 Custom Node | `ComfyUI-Manager → Install Missing`（先核查仓库来源） |
+| `CUDA out of memory` | 显存不足 | 切 FP8/GGUF、改用 `VAE Decode (Tiled)`、降尺寸与 `batch_size` |
+| 出图全黑 / 灰糊 | 选错 VAE 或 `CFG`/步数不匹配模型 | 核对官方推荐 VAE、Flux 设 `CFG=1.0` |
+| `Sizes must match` / 维度不整除 8 | 输入宽高非 8/64 倍数，或混用 4/16 通道 Latent | 改为 `512/768/1024` 等规范尺寸，核对 `Empty Latent` 类型 |
+| API 返回 `400 invalid prompt` | 传了 UI 普通 JSON 而非 API Format | 改用 `Export (API)` 导出格式并检查节点 ID 引用 |
 
 ## 附录 B：配套阅读
+
 - 原理深解 → [《扩散模型与 AI 图像生成工程》](../diffusion-image-ai-course/扩散模型与AI图像生成工程_Diffusion_Flux_ControlNet教程.html)
 - 视频商业流 → [《AI 生成视频》](../ai-video-generation-course/AI生成视频_零基础到商业工作流教程.html)
 
@@ -201,14 +556,15 @@ fp8 : 权重 1.40 GB + 激活 1.00 GB = 约 2.40 GB
 1024x1024 batch=2 -> 权重 2.79 + 激活 4.00 = 6.79 GB
 1024x1024 batch=4 -> 权重 2.79 + 激活 8.00 = 10.79 GB
 ```
-**读法**：FP32 权重是 FP16 的 2 倍；FP8 约再省一半权重；512→1024 面积×4 → 激活约×4；batch×2 →×2。**失败路径**：1024×1024 batch4 粗估 10.79GB 还只是 1.5B 模型 → 8GB 卡必 OOM，先降 batch/分辨率或换 FP8/分段。
 
-**实验 2（安全红线，逐项勾）：** 1) 启动加 `--listen 127.0.0.1`（只本机）绝不用 `0.0.0.0` 裸公网；2) 所有模型必须是 `.safetensors`，拒 `.ckpt/.pkl`；3) 下载后核 SHA256、许可证允许商用；4) 自定义节点只装官方/GitHub 可核查仓库，审 requirements；5) 用独立用户/容器运行，别用管理员；6) 输出目录不挂敏感盘。
+**读法**：FP32 权重是 FP16 的 2 倍；FP8 约再省一半权重；`512→1024` 面积×4 → 激活约×4；`batch×2` →×2。**失败路径**：`1024×1024 batch4` 粗估 `10.79GB` 还只是 1.5B 模型 → 8GB 卡必 OOM，先降 batch/分辨率或换 FP8/分段。
+
+**实验 2（安全红线，逐项勾）**：1) 启动加 `--listen 127.0.0.1`（只本机），禁止 `0.0.0.0` 裸露公网；2) 所有模型优先 `.safetensors`，拒陌生 `.ckpt/.pkl`；3) 下载后核 SHA256 与商用许可证；4) 自定义节点只装官方/GitHub 可核查仓库，审 `requirements.txt`；5) 用独立普通用户/容器运行；6) 输出目录不挂载敏感系统盘。
 
 **实验 3：ComfyUI API JSON 最小参数替换模板**
 
 ```python
-# api_patch.py —— 用标准库 json 读工作流「API Format」再只改 seed/提示词（路径/节点ID按你导出的 JSON 替）
+# api_patch.py —— 用标准库 json 读工作流「API Format」再只改 seed/提示词（路径/节点ID按导出的 JSON 替换）
 import json, copy
 wf = {"3": {"class_type": "KSampler", "inputs": {"seed": 123, "steps": 20, "cfg": 7.0, "denoise": 1.0, "model": ["4", 0], "positive": ["6", 0], "negative": ["7", 0], "latent_image": ["5", 0]}},
       "6": {"class_type": "CLIPTextEncode", "inputs": {"text": "a red fox, 8k", "clip": ["2", 0]}}}
@@ -222,57 +578,57 @@ print(patch(wf, 42, "a blue cat")["6"]["inputs"]["text"])               # a blue
 print("原始未变:", wf["3"]["inputs"]["seed"])                           # 123 (deepcopy)
 ```
 
-**失败路径**：把抓到的「网页版超长 JSON」当 API Format 发→400；节点 id 不是数字/`[节点id,输出号]` 引用错→缺输入；不复制直接改原始 dict→批量循环串数据。**导出 API Format（不是 Save 的普通 JSON）**并先 `POST /prompt` 小步验证。
+**失败路径**：把普通「Save 工作流 JSON」当 API Format 发送 → 400；节点 id 不是数字或 `[节点id, 输出号]` 引用错 → 缺输入；不深拷贝直接改原始 dict → 批量循环串数据。
 
-**实验 4：4 大常见报错的排查表（症状→根因→查→修）** 见 C3。
+**实验 4：4 大常见报错的排查表** 见 C3。
 
 #### C3 常见故障排查表
 
 | 症状 | 根因 | 排查命令/方法 | 正确修复 |
-|---|---|---|---|
-| `CUDA out of memory` OOM | 分辨率/batch/模型太大 或 显存没释放 | 看 ComfyUI 日志显存数；`nvidia-smi` | 降 batch/分辨率、FP16/FP8、分块解码、关其它 GPU 程序 |
-| 红色「Missing Node Type」缺节点 | 工作流用了没装的自定义节点 | 报错节点名 → 搜 GitHub 官方仓库 | 装匹配版本节点，核 SHA256；别乱装野节点 |
-| 尺寸不整除 8/64 报错 | VAE/UNet 下采样要 8/64 的倍数 | 检查输入宽高（如 1024 要能被 8 整除） | 改 512/768/1024 等 8 或64倍数 |
-| 采样步数不匹配/出图糊 | steps/scheduler 配错或步数太少 | 看 KSampler 的 steps/scheduler 值与模型推荐 | 按官方推荐(如 20–30步)小批对比；先固定 seed 一次改一项 |
-| API 提交 400 `invalid prompt` | 用了普通工作流 JSON 不是 API Format | 看 POST /prompt 返回的 error 字段 | 导出 API Format，节点输入引用 `["id",0]` 对齐 |
-| 明明本地有模型却加载失败 | 模型目录/文件名不对 | 看加载器节点路径与 ComfyUI 日志 | 放对 models/checkpoints；只收 .safetensors |
+| :--- | :--- | :--- | :--- |
+| `CUDA out of memory` OOM | 分辨率/batch/模型太大或显存未释放 | 看 ComfyUI 日志与 `nvidia-smi` | 降 batch/分辨率、切 FP8/GGUF、分块解码、关多余 GPU 程序 |
+| 红色 `Missing Node Type` | 工作流用了未安装的自定义节点 | 复制报错节点名搜 GitHub 官方仓库 | 核查 Star/源码后安装匹配版本，审 `requirements.txt` |
+| 尺寸不整除 8/64 报错 | VAE/UNet 下采样要求 8/64 倍数 | 检查输入宽高（如 1024 可被 8 整除） | 改为 `512/768/1024` 等规范尺寸 |
+| 采样步数不匹配/出图糊 | `steps/scheduler/cfg` 配错 | 对照模型卡推荐参数 | 按官方配方小批固定 Seed 对比（如 Flux `CFG=1.0`） |
+| API 提交 400 `invalid prompt` | 使用了普通 UI JSON 而非 API Format | 检查 `POST /prompt` 返回的 `error` 字段 | 改用 `Save (API Format)` 导出，核对 `["id", 0]` 引用 |
+| 本地有模型却加载失败 | 目录放错或后缀不匹配 | 对照加载器路径与日志 | 移入正确子目录或配置 `extra_model_paths.yaml`；仅收 `.safetensors` |
 
-#### C4 验收自测题（4 题，先答再看）
+#### C4 验收题（4 题，先答再看）
 
 <details>
 <summary>1. 16GB 卡 1024×1024 batch=4 崩 OOM，先做哪三件事？</summary>
-降 `batch`（4→1）、降分辨率（1024→768/512）、换 FP16→FP8/开低显存；并用本附录 VRAM 粗估看 `1.5B 1024 batch4≈10.79GB` 只是假设。必须实测确认，不能只信脚本。
+降 `batch`（`4→1`）、降分辨率（`1024→768/512`）、换 FP16→FP8/开低显存；并结合 `vram_budget.py` 趋势理解（实测以 `nvidia-smi` 为准）。
 </details>
 
 <details>
-<summary>2. 为什么不能把 ComfyUI 用 `--listen 0.0.0.0` 裸公网？</summary>
-无鉴权的生成/文件接口裸露公网=随便谁都能上传/读文件/耗 GPU。默认只 `127.0.0.1`；远程用 SSH 隧道反向代理+认证。另拒 `.ckpt/.pkl`，优先 `.safetensors`，自定义节点核 GitHub/SHA256。
+<summary>2. 为什么不能把 ComfyUI 用 `--listen 0.0.0.0` 裸露公网？</summary>
+无鉴权的生成/文件接口裸露公网等于开放全部 GPU 算力与本地读写接口。默认绑定 `127.0.0.1`，远程通过 SSH 隧道或带认证反向代理接入。同时拒陌生 `.ckpt/.pkl`，优先 `.safetensors`。
 </details>
 
 <details>
 <summary>3. 「缺节点 Missing Node Type」怎么处理？</summary>
-报错里找节点名 → 去 GitHub 官方仓库装对应 ComfyUI 自定义节点（核 commit/star/许可证）→ 安装前看 `requirements.txt`；审 SHA256、别从网盘乱下。装好后重开。
+按报错节点名查 GitHub 官方仓库，核查活跃度、Star、许可证及 `requirements.txt` 后再安装；不从网盘下载来源不明整合包。
 </details>
 
 <details>
 <summary>4. API JSON 为什么 400 invalid prompt？</summary>
-你用的可能是 UI 工作流 JSON，不是 API Format。要在 ComfyUI 里「Save (API Format)」导出；节点输入引用须 `[node_id, output_index]` 形式。用本附录 `api_patch.py` deepcopy 后只改 seed/prompt。
+误传了 UI 布局 JSON 而非 `API Format`。需在 Dev Mode 下执行 `Save (API Format)` 导出，确保节点输入引用符合 `[node_id, output_index]`，并在批处理中使用 `deepcopy` 修改参数。
 </details>
-
 
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点
-1. 拖入别人分享的工作流先看 3 件事：**① 有没有红框缺失节点（用 Manager 核实来源再装）；② 模型名是否对应你本地 `models/` 子目录；③ 是不是 Flux（`CFG` 必须设 `1.0`！）**。
-2. 爆显存 `CUDA out of memory` 急救 3 招：**切 FP8/GGUF Q4 量化 → 换 `VAE Decode (Tiled)` 分块解码 → 减批量 `batch_size=1` 并清显存**！
-3. 电商产品换背景**绝对别让 AI 直接重画包装小字/条码**（必变乱码），用蒙版锁死原商品图仅重绘背景和贴地投影！
+1. 拖入外部工作流先查 3 项：**① 有无红框缺失节点（经 Manager 核查仓库来源再装）；② 模型名是否匹配本地 `models/` 子目录；③ 是否为 Flux 架构（`CFG` 设为 `1.0` 配 `FluxGuidance`）。**
+2. `CUDA out of memory` 急救 3 招：**切 FP8/GGUF Q4 量化 → 换 `VAE Decode (Tiled)` 分块解码 → 降至 `batch_size=1` 并清理闲置 GPU 占用。**
+3. 电商商品换背景禁止让 AI 重画包装小字或条码，使用蒙版保护原商品图层，仅重绘背景与贴地接触影。
 
 ### 二、常见事故复盘与排查顺序
-> ⚠️ 典型事故：随便跑陌生 `custom_nodes` 装进恶意脚本、一张图没锁 Seed 乱调 5 个节点结果出好图永远复现不了、12G 显存硬上 FP16 大模型直接红框 OOM。排查顺序：① 显存爆立刻换 FP8/GGUF 量化版或开分块 VAE Decode；② 陌生节点先看 GitHub 代码活跃度与来源；③ 每版好图连带工作流 PNG/JSON 一起存档。
+> **典型事故**：安装来源不明 `custom_nodes` 引入恶意脚本；未固定 `Seed` 同时修改 5 个节点导致无法复现好图；将 `8188` 无鉴权端口暴露公网被盗刷算力。
+> **排查顺序**：① 立即改回 `--listen 127.0.0.1` 并移除可疑第三方节点；② 显存不足时先切量化权重与分块解码；③ 将满意工作流 PNG 与 `API Format` JSON 一并归档版本库。
 
 ### 三、随身工具箱与老手组合口诀
-- ComfyUI-Manager（装缺节点与更新生态管家）
-- extra_model_paths.yaml（多工具共享同一大盘模型目录，省百 GB 硬盘）
-- ComfyUI API JSON + Python（批跑 100 张场景图接入后台业务）
+- **ComfyUI-Manager**：缺失节点安装与版本排查管家
+- **`extra_model_paths.yaml`**：多界面共享同一大盘模型目录，避免重复占用空间
+- **ComfyUI API JSON + Python**：后台批量出图与自动化对接
 
-> **组合用法口诀**：把工作流拆成「加载→控制→采样→放大/修脸」模块化分组 → 用 `fixed seed` 每次只改 1 个参数验效果 → 批量出产导出 API JSON 脚本化。
+> **组合用法口诀**：按「加载→控制→采样→放大/修脸」模块化分组 → 用 `fixed seed` 每次只改 1 个参数验效果 → 批量生产导出 `API Format` 脚本化。

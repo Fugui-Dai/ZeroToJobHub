@@ -858,5 +858,28 @@
   const backTopBtn = document.getElementById("backTop");
   if (backTopBtn) backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
+  // v8.0 Precision Docs: lightweight 2px top reading progress hairline
+  const readProgBar = document.createElement("div");
+  readProgBar.className = "ztjh-read-progress";
+  readProgBar.setAttribute("aria-hidden", "true");
+  const readProgFill = document.createElement("i");
+  readProgBar.appendChild(readProgFill);
+  document.body.appendChild(readProgBar);
+  let _rpTick = 0;
+  const updateReadProgress = () => {
+    _rpTick = 0;
+    const doc = document.documentElement;
+    const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+    const pct = Math.max(0, Math.min(100, (window.scrollY / max) * 100));
+    readProgFill.style.width = pct.toFixed(1) + "%";
+  };
+  window.addEventListener("scroll", () => {
+    if (!_rpTick) _rpTick = requestAnimationFrame(updateReadProgress);
+  }, { passive: true });
+  window.addEventListener("resize", () => {
+    if (!_rpTick) _rpTick = requestAnimationFrame(updateReadProgress);
+  }, { passive: true });
+  updateReadProgress();
+
   updateProgress(false);
 })();

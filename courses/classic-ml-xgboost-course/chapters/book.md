@@ -1,120 +1,485 @@
-# 经典机器学习实战：Scikit-learn / XGBoost / LightGBM（22 课 + 2 附录）
+# 经典机器学习实战：Scikit-learn / XGBoost / LightGBM（22 课 + 3 附录）
 
-> *实践提示：企业里 80% 的核心盈利预测任务（金融风控、销量预测、用户流失预警、定价、推荐精排）都是**表格结构化数据**！在这类战场，本课的 **LightGBM / XGBoost / CatBoost** 往往比砸钱上 LLM 更快、更准、便宜 1000 倍且 100% 可解释！*
+> **工程定位**：企业中绝大多数结构化表格预测任务（金融风控、销量预测、流失预警、定价、推荐精排）优先采用 **LightGBM / XGBoost / CatBoost** 与逻辑回归基线，具备训练快、部署轻量与可解释性强的优势。
+> **前置知识与衔接**：机器学习基础概念见 [《AI 与机器学习零基础启蒙》](../ai-ml-zero-foundation/人工智能与机器学习零基础通俗启蒙_告别数学恐惧教程.html)；配套工具见 [《Python 零基础到求职》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html) 与 [《数据分析 Excel/SQL/BI》](../data-analysis-excel-bi/数据分析与办公自动化_Excel_SQL_Pandas_BI教程.html)。
+> **版本与安全说明**：`scikit-learn`、`xgboost`、`lightgbm`、`catboost`、`shap`、`optuna` API 随版本演进，以官方最新文档为准；禁止反序列化加载来历不明的 `.pkl` / `.joblib` 文件（`pickle` 可执行任意代码）。
+> **主流开发工具 / IDE**：PyCharm 或 VS Code（Python + Jupyter 扩展），勿用系统记事本编写代码。
 
-> **前置知识与本课定位**：如果对机器学习基本概念还陌生，建议先阅读 [《AI 与机器学习零基础启蒙》](../ai-ml-zero-foundation/人工智能与机器学习零基础通俗启蒙_告别数学恐惧教程.html) 再来实战！同时配合 [《Python 零基础到求职》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html) 与 [《数据分析 Excel/SQL/BI》](../data-analysis-excel-bi/数据分析与办公自动化_Excel_SQL_Pandas_BI教程.html) 食用效果最佳。
+## 零基础总览：核心术语与表格建模全链路
+
+| 术语 | 大白话含义 | 对应字段或指标 |
+| --- | --- | :--- |
+| **特征（Feature, `X`）** | 用来做预测的已知线索列 | 近 30 天下单数、会员等级 |
+| **标签（Label, `y`）** | 希望预测的目标结果列 | 是否违约（0/1）、成交金额 |
+| **Baseline（基线）** | 用最短时间跑通的极简对照模型 | 逻辑回归 / Ridge / 历史均值 |
+| **数据泄漏（Leakage）** | 训练过程偷看到测试集或未来信息 | 全局 `fit`、时间穿越、事后列 |
+| **过拟合（Overfitting）** | 把训练集噪声当规律背下，泛化差 | 训练分高、验证分显著偏低 |
+| **交叉验证（CV）** | 把数据轮流切片验证取均值与标准差 | `StratifiedKFold`、`TimeSeriesSplit` |
+| **PR-AUC / AP** | 精确率-召回率曲线下面积 | 极不平衡正类核心指标 |
+| **SHAP** | 量化每个特征对单次预测的贡献值 | 瀑布图 / 全局特征重要度 |
+| **PSI** | 对比线上与训练期分布差异的指标 | `<0.1` 稳定，`>0.25` 显著漂移 |
+
+```text
+[原始业务表] -> [严格按时间/分组切分 train / val / test]
+                        |
+          [仅在 train 折内 fit: 缺失填充/缩放/编码]  <-- sklearn Pipeline 防泄漏
+                        |
+          [Baseline (LR/Ridge) -> GBDT (LGB/XGB/CatBoost)]
+                        |
+          [CV 评估 (PR-AUC/MAE) + Optuna 早停调优 + SHAP 归因]
+                        |
+          [业务成本矩阵选阈值 -> 安全导出 (ONNX/skops/JSON)]
+                        |
+          [A/B 在线实验 -> 持续监控 PSI 与后验指标 -> 滚动重训]
+```
+
+推荐工程目录结构：
+
+```text
+tabular-ml-project/
+├── data/                # 只读原始快照（按日期/分组划分，严禁入 Git）
+├── features/            # 特征工程 Pipeline（无未来函数）
+├── models/              # 导出模型（JSON/ONNX/skops）与元数据清单 YAML
+├── src/
+│   ├── train.py
+│   └── evaluate.py
+└── requirements.txt     # 锁定依赖版本
+```
+
+**最小隔离环境初始化（Python 3.11+）**：
+
+```bash
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# Linux / macOS:      source .venv/bin/activate
+pip install scikit-learn xgboost lightgbm catboost shap optuna pandas
+python -c "import sklearn, xgboost, lightgbm; print(sklearn.__version__, xgboost.__version__, lightgbm.__version__)"
+```
+
+---
 
 ## 阶段一：机器学习核心范式与防泄漏铁律（第 1–6 课）
 
-### 第 1 课 `【核心必学】` 监督、无监督与“什么时候绝对别乱上大模型”
-- **表格结构化数据（Excel/数据库行列）**：首选 **树模型三剑客（LightGBM / XGBoost / CatBoost）** + 逻辑回归基线，CPU 几秒钟跑完且精度极高！
-- **非结构化数据（自由文本、照片、语音、代码）**：才上深度学习与大模型（PyTorch / Transformer / LLM）。拿千亿参数大模型去预测一张 20 列用户特征表的违约概率，纯属拿火箭送外卖！
+### 第 1 课 `【核心必学】` 监督、无监督与模型选型边界
 
+| 任务类型 | 数据形态 | 首选模型族 | 不适用反例 |
+| --- | :--- | :--- | :--- |
+| **监督 · 表格数据** | 数据库/Excel 行列 | Logistic/Ridge 基线 → LightGBM/XGBoost/CatBoost | 用千亿 LLM 预测 20 列违约表 |
+| **监督 · 非结构化** | 图像、文本、音频 | PyTorch 深度学习 / Transformer / 预训练模型 | 只用原始像素拼表格进决策树 |
+| **无监督 · 分群/降维** | 无目标标签 | `K-Means`、`HDBSCAN`、`PCA` | 未标准化直接算欧氏距离 |
+| **无监督 · 异常检测** | 极少或无异常标签 | `Isolation Forest`、稳健统计分位数 | 盲目强套有监督二分类 |
 
-#### 表格机器学习最小工程环境骨架
+### 第 2 课 `【核心必学】` 分类 vs 回归（先定准目标与输出契约）
 
-- **工具栈**：Python 3.11+、`scikit-learn`、`xgboost` / `lightgbm` / `catboost`、`shap`、`optuna`；目录：`data/`（按时间/分组切分）、`features/`（特征 Pipeline）、`models/`（序列化模型与评估报告）。
+- **分类（Classification）**：预测离散类别（流失/欺诈/评级），模型应优先输出校准后的**概率 `0~1`**，再由业务阈值决策，便于后期随时调整运营策略而无需重训模型。
+- **回归（Regression）**：预测连续数值（销售额、房价、履约分钟数），尽量保留原始连续目标，避免人为切档造成信息损失。金额类长尾目标（如订单金额）可对比直接拟合与 `log1p` 变换后还原 `expm1` 的误差表现。
 
+**建模前 EDA（探索性数据分析）6 项必查表**：
 
-> **主流开发工具 / IDE**：推荐使用 **PyCharm** 或 **VS Code（Python / Jupyter 扩展）**，**勿用系统记事本编写代码**。
-
-### 第 2 课 `【核心必学】` 分类 vs 回归（先定准目标，别搞错评估尺子！）
-- **二分类 / 多分类**：预测离散标签（会不会流失、是不是欺诈、属于哪类客户）→ 输出概率 `0~1`，再按业务阈值决策。
-- **回归**：预测连续数值（下月销售额、二手房成交价、送餐耗时分钟数）→ 绝不要把金额强行切成粗糙区间当分类算（除非业务明确只需分档！）。
+| 检查项 | 诊断目的 | 异常处理建议 |
+| :--- | :--- | :--- |
+| 行列数与唯一主键 | 排除重复订单/重复用户行 | 去重或确认聚合粒度 |
+| 缺失率与缺失机制 | 区分随机缺失 vs 业务未发生 | 树模型可原生处理或追加 `is_missing` 标志 |
+| 目标分布与正类比例 | 判断是否极不平衡或长尾 | 确定 `PR-AUC` / `log1p` 与切分策略 |
+| 基数与常量列 | 剔除零方差列、识别高基数 ID | 禁将 `user_id` 当数值特征直接喂入模型 |
+| 时间跨度与突变点 | 发现断流、改版、促销异常周 | 排查脏周期并按时间点切分 |
+| 与目标相关性异常高 | 高度疑似事后穿越特征 | 回溯字段生成时间戳，严防泄漏 |
 
 ### 第 3 课 `【核心必学】` 第一类常见错误：数据泄漏（Data Leakage）
-> **大白话类比**：数据泄漏就是**高考前老师不小心把密封真题印进了模拟卷里**——平时模考 99.8 分欢天喜地，一到真正上线面对陌生新用户直接考成 55 分！
 
-- **3 种最隐蔽泄漏现场与根治法**：
-  1. **预处理泄漏**：在切分 `train/test` 之前就对全表跑 `StandardScaler().fit_transform(X)` 或用全表均值填缺失值！→ **根治**：所有预处理和模型一律封进 `sklearn.pipeline.Pipeline`，确保只在训练集 `fit`！
-  2. **时间穿越泄漏**：用“未来的订单”去预测“过去的订单”（对时间序列任务乱用随机打乱 `train_test_split`）！→ **根治**：涉及时间演化的业务一律**按时间点严格切分**（1–9 月训练，10 月验证，11 月测试）！
-  3. **事后特征泄漏**：预测“下单时是否会退货”，却把“退款审核时长”这种事后才产生的列塞进了特征！
+数据泄漏相当于把正式考题混入平时模拟卷，导致离线指标虚高、上线大幅下跌。常见三类隐蔽现场：
 
-### 第 4 课 `【核心必学】` 交叉验证（K-Fold / StratifiedKFold / TimeSeriesSplit）
-只随机切分一次 80/20，运气好坏可能让分数上下波动 3%！标准工业做法是 **5 折分层交叉验证（`StratifiedKFold(5)`）**——保证每一折里正负样本比例一致，同时看 5 折的 **均值（看准度）** 和 **标准差（看稳不稳）**；时间序列数据则用 **`TimeSeriesSplit`** 滚动向前验证！
+| 泄漏类型 | 错误做法 | 正确做法 |
+| :--- | :--- | :--- |
+| **预处理泄漏** | 切分前对全量执行 `StandardScaler().fit_transform(X)` 或均值填充 | 先切分，预处理与模型全部封进 `Pipeline`，仅在训练折 `fit` |
+| **时间穿越泄漏** | 时序/订单表用随机打乱 `train_test_split` | 严格按时间戳切分（如 1–9 月训练、10 月验证、11 月测试） |
+| **事后特征泄漏** | 预测“下单时是否退货”却放入“退款审核耗时” | 建特征白名单，仅保留**预测时刻线上真实可得**的字段 |
 
-### 第 5 课 `【核心必学】` 类别不平衡陷阱：彻底戒掉只看 `Accuracy` 准确率！
-当 10,000 笔交易里只有 50 笔盗刷（0.5%）时，一个恒猜“正常”的基线模型准确率高达 **99.5%**，实际价值为 **0**！
-- **正路评估三板斧**：
-  - **Precision（精确率 / 查准率）**：你拉响警报拦住的订单里，真坏人占多少？（太低会误杀正常客户惹投诉）；
-  - **Recall（召回率 / 查全率）**：所有真坏人里，你抓住了多少？（风控/癌症筛查漏抓代价极惨！）；
-  - **PR-AUC / F1 / ROC-AUC**：极度不平衡时 **PR-AUC** 比 ROC-AUC 更敏锐真实！
+### 第 4 课 `【核心必学】` 交叉验证（`K-Fold` / `StratifiedKFold` / `TimeSeriesSplit`）
 
-### 第 6 课 `【核心必学】` 回归指标怎么选：`MAE`、`RMSE`、`MAPE` 与 `R²`
-- **`MAE`（平均绝对误差）**：平均每单猜偏多少元——**便于向业务方直观解释。**
-- **`RMSE`（均方根误差）**：对极端离群大错惩罚更狠（猜偏 100 元的惩罚是猜偏 10 元的 100 倍），适合容错率低的精准预测。
-- **`MAPE`（平均百分比误差）**：注意当真实值为 `0` 时分母爆零！此时改用 `SMAPE` 或 `MAE / 均值`。
+单次 80/20 切分易受随机种子波动影响。常用方案对比：
+
+| 数据特征 | 推荐 CV 策略 | 关键注意 |
+| :--- | :--- | :--- |
+| 独立同分布表格分类 | `StratifiedKFold(n_splits=5)` | 保持各折正负样本比例一致，同时报告均值与标准差 |
+| 同一用户/设备多行记录 | `GroupKFold` / `StratifiedGroupKFold` | 防止同一用户的不同记录同时出现在训练和验证集 |
+| 强时间演化业务数据 | `TimeSeriesSplit` / 滚动时间窗 | 严禁随机打乱，验证集日期严格晚于训练集 |
+
+### 第 5 课 `【核心必学】` 类别不平衡陷阱：戒掉只看 `Accuracy`
+
+10,000 笔交易含 50 笔盗刷（0.5%）时，恒输出“正常”的无效模型 `Accuracy` 也有 **99.5%**。
+
+| 指标 | 公式含义 | 业务权衡场景 |
+| --- | :--- | :--- |
+| **Precision（精确率）** | `TP / (TP + FP)` 报警中真坏人占比 | 拦截误杀代价高（正常用户投诉） |
+| **Recall（召回率）** | `TP / (TP + FN)` 真坏人中被抓比例 | 漏报代价极高（大额盗刷、设备故障） |
+| **F1** | Precision 与 Recall 调和平均 | 关注二者的均衡折中 |
+| **PR-AUC (`AP`)** | 正类 P-R 曲线下面积 | 极不平衡正类首选，不受海量 TN 稀释 |
+| **ROC-AUC** | 排序区分能力（TPR vs FPR） | 衡量整体排序，但在 0.1% 正类下易显得虚高 |
+
+**混淆矩阵（Confusion Matrix）业务含义示意（盗刷检测场景）**：
+
+```text
+                       模型预测: 正常 (0)        模型预测: 盗刷拦截 (1)
+实际: 正常 (0)       |  TN (正确放行, 无损失)  |  FP (误杀正常客户, 客服/流失成本)
+实际: 盗刷 (1)       |  FN (漏放盗刷, 赔付损失)|  TP (成功拦截, 止损收益)
+```
+
+- 精确率高但召回率低：拦得准但漏得多；召回率高但精确率低：宁可错杀导致大量误报投诉。业务上线应先明确单笔 `FP` 与 `FN` 的估算金额，再确定决策阈值。
+
+### 第 6 课 `【核心必学】` 回归指标选型：`MAE`、`RMSE`、`MAPE` 与 `R²`
+
+| 指标 | 对大误差敏感度 | 零值风险 | 典型用途 |
+| --- | :---: | :---: | :--- |
+| **MAE** | 线性（稳健） | 无 | 直观汇报“平均每单偏差多少元” |
+| **RMSE** | 平方惩罚（敏感） | 无 | 容错低、需严惩极端大误差的场景 |
+| **MAPE** | 百分比相对误差 | **真实值为 0 时分母除零** | 销量均远大于 0 的跨量级对比（含零改用 SMAPE/WAPE） |
+| **R²** | 解释方差比例 | 负值提示逊于均值基线 | 辅助衡量模型相对常数预测的改进 |
+
+**标准库可运行：回归指标对比（规避真实值为 0 时的 `MAPE` 除零崩溃）**：
+
+```python
+import math
+
+def reg_metrics(y_true: list[float], y_pred: list[float]) -> dict[str, float]:
+    n = len(y_true)
+    mae = sum(abs(a - b) for a, b in zip(y_true, y_pred)) / n
+    rmse = math.sqrt(sum((a - b) ** 2 for a, b in zip(y_true, y_pred)) / n)
+    wape = sum(abs(a - b) for a, b in zip(y_true, y_pred)) / max(sum(abs(a) for a in y_true), 1e-9)
+    smape = sum(2 * abs(a - b) / max(abs(a) + abs(b), 1e-9) for a, b in zip(y_true, y_pred)) / n
+    return {"MAE": round(mae, 3), "RMSE": round(rmse, 3), "WAPE": round(wape, 3), "SMAPE": round(smape, 3)}
+
+print(reg_metrics([0.0, 10.0, 100.0, 50.0], [1.0, 12.0, 80.0, 48.0]))
+```
+
+---
 
 ## 阶段二：核心算法与特征工程实战（第 7–14 课）
 
-### 第 7 课 `【核心必学】` 线性回归与逻辑回归（工业界永不过时的“基准试金石”）
-任何新项目第一天**必须先用 15 分钟跑通逻辑回归 / Ridge 回归 Baseline**！① 它自带 L1（特征稀疏筛选）/ L2（防权重爆炸）正则化，极难过拟合；② 权重系数直接可解释；③ 只有后续复杂树模型在严谨验证下显著超过这个基线，才值得上复杂方案！
+### 第 7 课 `【核心必学】` 线性回归与逻辑回归（Baseline 基准试金石）
 
-### 第 8 课 `【核心必学】` 决策树与随机森林（Bagging 并行投票抗过拟合）
-> **大白话类比**：单棵决策树像一个固执的专家，很容易钻牛角尖记住训练样本的偶发噪声（高方差/过拟合）；**随机森林（Random Forest）**则是同时请 **200 位专家，每人随机只看一部分样本和一部分特征各自建树，最后投票取平均**——个体偏见互相抵消，稳健度飙升！
+项目启动第一天优先建立 `StandardScaler + LogisticRegression / Ridge` 基线：① 带 L1（权重稀疏、筛选特征）或 L2（抑制共线性膨胀）正则化；② 系数直观可解释；③ 任何复杂树模型必须先在相同切分协议下稳定超越 Baseline 才值得上线。
 
-### 第 9 课 `【核心必学】` 梯度提升树王者：`XGBoost` / `LightGBM` / `CatBoost` 选型对照
-与随机森林“并行投票”不同，**GBDT（梯度提升树）**是“串行纠错”——第 2 棵树专啃第 1 棵树算错的残差，第 3 棵树专啃前两棵合计的残差，百棵接力威力惊人！
-| 框架 | 核心强项 | 适用场景 |
-| --- | --- | --- |
-| **`LightGBM`** | 直方图分桶 + Leaf-wise 生长，**速度极快省内存** | 百万级以上大表首选主力（注意控 `num_leaves` 防过拟合！） |
-| **`XGBoost`** | 经典稳健、正则项完善、生态与部署最全 | 竞赛、金融风控与生产老牌常青树 |
-| **`CatBoost`** | 原生无泄漏处理高基数类别特征（如城市/SKU ID） | 类别列极多、无需手动编码的高基数类别表 |
+### 第 8 课 `【核心必学】` 决策树与随机森林（Bagging 并行降方差）
 
-### 第 10 课 `【核心必学】` 特征工程：真正把模型分数拉高 5 倍的核心内功！
-> **经验共识**：数据和特征决定了机器学习效果的上限，模型和调参只是无限逼近这个上限！
+单棵深树容易记忆训练集偶发噪声（高方差/过拟合）。**随机森林（Random Forest）** 同时执行样本 Bootstrap 抽样与特征子集抽样，并行构建数百棵树取投票/均值，显著降低方差且对异常特征缩放不敏感，适合作为中小型表格的强基线。
 
-最立竿见影的 **4 类高价值特征构造法**：
-1. **时间周期特征**：把时间戳拆成星期几、是否周末/大促、距离上次购买天数（Recency）；
-2. **滑窗聚合特征**：近 7 天 / 30 天消费总额、下单频次、客单价环比变化率；
-3. **业务交叉比率**：`近 7 天退货次数 / 总下单次数`、`当前客单价 / 历史平均客单价`（比孤立原始数强十倍！）；
-4. **类别编码防坑**：低基数（<10 类）用 `One-Hot`；高基数用折内防泄漏的 `Target Encoding` 或直接交给 `CatBoost / LightGBM` 原生 `categorical_feature`！
+### 第 9 课 `【核心必学】` 梯度提升树：`XGBoost` / `LightGBM` / `CatBoost` 选型与参考骨架
+
+**GBDT** 采用串行残差拟合：后续每棵树专门修正前面集成模型的拟合残差（主要降偏差）。
+
+| 框架 | 分裂与特征特性 | 核心防过拟合参数 | 推荐场景 |
+| --- | :--- | :--- | :--- |
+| **LightGBM** | 直方图分桶 + Leaf-wise，速度快省内存 | `num_leaves`、`min_child_samples`、`max_depth` | 百万级以上大表主力 |
+| **XGBoost** | Depth-wise 稳健，正则化与部署生态完备 | `max_depth`、`min_child_weight`、`reg_lambda` | 风控、竞赛、跨语言导出 |
+| **CatBoost** | 有序目标统计，原生处理高基数类别列 | `depth`、`l2_leaf_reg`、`random_strength` | 城市/SKU/类目极多的表格 |
+
+**XGBoost 二分类不平衡训练参考骨架**（未在本机安装运行，API 参数以官方最新文档为准）：
+
+```python
+import xgboost as xgb
+
+scale_pos_weight = (y_train == 0).sum() / max((y_train == 1).sum(), 1)
+model = xgb.XGBClassifier(
+    n_estimators=2000,
+    learning_rate=0.05,
+    max_depth=5,
+    subsample=0.8,
+    colsample_bytree=0.8,
+    reg_alpha=0.1,
+    reg_lambda=1.0,
+    scale_pos_weight=scale_pos_weight,
+    eval_metric="aucpr",
+    early_stopping_rounds=50,
+    random_state=42,
+    n_jobs=-1,
+)
+model.fit(X_train, y_train, eval_set=[(X_val, y_val)], verbose=False)
+# 导出安全跨语言 JSON 模型，替代 pickle
+model.save_model("models/xgb_churn.json")
+```
+
+**`LightGBM` 与 `CatBoost` 参考骨架（原生类别特征写法，API 以官方最新文档为准）**：
+
+```python
+# LightGBM（百万级大表主力）
+import lightgbm as lgb
+lgb_model = lgb.LGBMClassifier(
+    n_estimators=2000, learning_rate=0.05, num_leaves=31,
+    min_child_samples=50, subsample=0.8, colsample_bytree=0.8, random_state=42,
+)
+lgb_model.fit(
+    X_train, y_train, eval_set=[(X_val, y_val)],
+    categorical_feature=["channel", "city"],
+    callbacks=[lgb.early_stopping(50, verbose=False)],
+)
+lgb_model.booster_.save_model("models/lgb_churn.txt")
+
+# CatBoost（高基数类别列无需手工 One-Hot）
+from catboost import CatBoostClassifier
+cb_model = CatBoostClassifier(
+    iterations=2000, learning_rate=0.05, depth=6,
+    eval_metric="PRAUC", early_stopping_rounds=50, random_seed=42, verbose=0,
+)
+cb_model.fit(X_train, y_train, cat_features=["channel", "city", "sku_cat"], eval_set=(X_val, y_val))
+cb_model.save_model("models/cb_churn.cbm")
+```
+
+### 第 10 课 `【核心必学】` 特征工程：决定效果上限的四类构造法
+
+表格数据上，构造高信息密度业务特征往往比暴力调参提升更大：
+1. **时间周期与间隔**：星期几、是否周末/大促、距离上次下单天数（Recency）。
+2. **因果滑窗聚合**：仅使用**当前时刻之前**的近 7/30 天消费总额、频次与环比。
+3. **业务比率与交叉**：`近 7 天退货次数 / 近 7 天下单次数`、`当前客单价 / 历史平均客单价`。
+4. **类别编码策略**：低基数（<10 类）用 `One-Hot`；高基数用折内防泄漏 `TargetEncoder`，或交由 `CatBoost` / `LightGBM` 原生 `categorical_feature` 处理。
+
+**Pandas 无未来函数滑窗示例**（`closed="left"` 或先 `shift(1)` 确保不含当前行标签/当期结果）：
+
+```python
+# df 已按 ['user_id', 'order_ts'] 升序排序
+df["dow"] = df["order_ts"].dt.dayofweek
+df["is_weekend"] = (df["dow"] >= 5).astype(int)
+df["prev_amount_mean_3"] = (
+    df.groupby("user_id")["amount"]
+      .transform(lambda s: s.shift(1).rolling(3, min_periods=1).mean())
+)
+df["amt_vs_hist_ratio"] = df["amount"] / (df["prev_amount_mean_3"].fillna(df["amount"]) + 1e-6)
+```
+
+**高基数类别防泄漏 `Target Encoding` 思路**：绝不能在全量数据上直接用 `groupby(cat)["y"].mean()` 映射回训练行（会把自身标签和验证标签编码进特征）。正确做法是：① 使用 `scikit-learn` 内置折内 `TargetEncoder(smooth="auto")` 装入 `Pipeline`；② 或手工按 K 折外样本统计（Out-Of-Fold）并对小样本类别做贝叶斯平滑：`(count * cat_mean + m * global_mean) / (count + m)`。
 
 ### 第 11 课 `【核心必学】` 无监督实战：`K-Means` 客户分群与 `PCA` 降维
-- **K-Means 客户分群**（如按 RFM：最近消费/频次/金额分 4 群）前**必须先做特征标准化（StandardScaler）**！否则“消费金额 0–100,000”会把“消费次数 1–20”在欧氏距离里完全淹没！用肘部法则（Elbow）和轮廓系数辅助挑群数 K，更重要的是每群业务含义清晰可运营！
-- **PCA 主成分分析**：把几十个高度相关特征压缩为少数几个正交主成分，常用于可视化与去除共线性。
 
-### 第 12 课 `【核心必学】` 无标签异常检测：`Isolation Forest（孤立森林）`
-刚上线新业务还没有足够“已确认盗刷/设备故障”标签怎么办？用 **孤立森林**——正常样本抱团需要切很多刀才能隔开，**孤立离群怪胎只需要切 2–3 刀就被单独拎出来**！输出异常得分排 Top-1% 交人工审核，一边拦风险一边迅速攒出第一批高质量正样本！
+- `K-Means` 基于欧氏距离，**运行前必须先做 `StandardScaler`**；否则大尺度字段（消费金额 `0–100000`）会完全主导距离，令频次字段（`1–20`）失效。
+- 借助肘部法则（Inertia）与轮廓系数（Silhouette Score）初选 `K`，最终以“各群业务画像清晰、运营策略可区分”为准。
+- `PCA` 将高相关连续特征正交压缩至少数主成分，用于二维/三维可视化或去除强共线性（同样须仅在训练集 `fit`）。
+
+```python
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+
+X_scaled = StandardScaler().fit_transform(X_rfm)  # 生产应把 Scaler 存进 Pipeline 供新客推理
+for k in range(3, 7):
+    labels = KMeans(n_clusters=k, n_init="auto", random_state=42).fit_predict(X_scaled)
+    print(f"k={k}, silhouette={silhouette_score(X_scaled, labels):.3f}")
+```
+
+### 第 12 课 `【核心必学】` 无标签异常检测：`Isolation Forest`（孤立森林）
+
+缺乏足够已标注欺诈/故障样本时，可用孤立森林做冷启动初筛。原理：正常点分布密集，随机超平面需切很多刀才能分离；离群异常点通常只需切少数几刀即被孤立。
+
+```python
+from sklearn.ensemble import IsolationForest
+
+iso = IsolationForest(n_estimators=200, contamination=0.01, random_state=42)
+iso.fit(X_train_normal_or_unlabeled)
+# score_samples 越小越异常；取最低 1% 交人工复核沉淀首批标签
+anomaly_score = -iso.score_samples(X_new)
+```
 
 ### 第 13 课 `【核心必学】` 高效超参数调优（`Optuna` + 早停 `early_stopping`）
-不要一开始就执行大范围网格搜索（GridSearch）！正确调参顺序：
-1. 先锁死学习率 `0.05` 并开启 **`early_stopping_rounds=50`** 自动找最佳树棵数；
-2. 优先用 **`Optuna`**（贝叶斯智能寻优）重点调 4 个真正管用的防过拟合旋钮：`max_depth / num_leaves`（控复杂度）、`min_child_samples`（控叶子最小样本）、`subsample / colsample_bytree`（行列随机采样）、`reg_alpha / reg_lambda`（正则化）！
 
-### 第 14 课 `【进阶精通】` 模型可解释性：`SHAP` 让黑盒开口说人话！
-金融拒贷、医疗预警或大客户流失预警上线时，业务老大一定会追问：“为什么系统给这位客户打 88 分高风险？”
-用 **`SHAP`（Shapley Additive exPlanations）** 只需 5 行代码，既能画出全局特征贡献榜（Summary Plot），又能针对**具体某 1 个客户**清晰展示瀑布图：“基础风险 20% + 近 7 天登录骤降(+35%) + 客诉未闭环(+28%) - 老会员时长(-5%) = 78%”，有助于赢得业务信任，还能一眼揪出异常穿越特征！
+推荐调参顺序：① 固定 `learning_rate=0.05` 并开启 `early_stopping_rounds=50` 自动确定树棵数；② 用 `Optuna` 优先调节决定复杂度与泛化的核心旋钮（`num_leaves`/`max_depth`、`min_child_samples`/`min_child_weight`、`subsample`/`colsample_bytree`、`reg_alpha`/`reg_lambda`）；③ 最后单独把 `learning_rate` 降至 `0.02–0.03` 重新早停收敛。
+
+```python
+import optuna
+
+def objective(trial):
+    params = {
+        "max_depth": trial.suggest_int("max_depth", 3, 8),
+        "min_child_weight": trial.suggest_int("min_child_weight", 1, 20),
+        "subsample": trial.suggest_float("subsample", 0.6, 1.0),
+        "colsample_bytree": trial.suggest_float("colsample_bytree", 0.5, 1.0),
+        "reg_lambda": trial.suggest_float("reg_lambda", 1e-2, 10.0, log=True),
+    }
+    # 在固定 CV 上评估平均 PR-AUC（此处省略训练循环），返回均值
+    return evaluate_cv_pr_auc(params)
+
+study = optuna.create_study(direction="maximize")
+study.optimize(objective, n_trials=40)
+```
+
+**欠拟合 vs 过拟合调参方向对照表**：
+
+| 诊断症状 | 含义 | 优先调节方向 |
+| :--- | :--- | :--- |
+| 训练分与验证分**都偏低** | 欠拟合（表达能力不足或特征弱） | 优先补业务特征；适度增大 `max_depth` / `num_leaves`、降低 `reg_lambda` |
+| 训练分极高、验证分明显低 | 过拟合（记住训练噪声） | 减小 `num_leaves`/`max_depth`、增大 `min_child_samples`、调低 `subsample`/`colsample_bytree`、增大 `reg_alpha`/`reg_lambda` |
+| 各折分数方差极大 | 样本少、切分不稳定或离群值干扰 | 检查异常样本、改用多种子/重复分层 CV、简化特征 |
+
+### 第 14 课 `【进阶精通】` 模型可解释性：`SHAP` 归因与穿越特征排查
+
+风控拒单、授信或高价值流失挽留常需要面向业务逐单解释预测依据。`SHAP` 基于博弈论 Shapley 值分解特征贡献：
+
+```python
+import shap
+
+explainer = shap.TreeExplainer(model)
+shap_values = explainer(X_val)
+# 全局重要度: shap.plots.beeswarm(shap_values)
+# 单样本归因: shap.plots.waterfall(shap_values[0])
+```
+
+工程额外价值：若某看似普通字段的 SHAP 贡献率远超所有业务直觉强特征（如 `update_ts`、`status_code`），往往意味着抓到了隐蔽的**事后穿越泄漏特征**。
+
+**`SHAP` 使用排障速查表**：
+
+| 现象 | 常见原因 | 处理方式 |
+| :--- | :--- | :--- |
+| 大表计算 `TreeExplainer` 极慢 | 样本量达百万级 | 抽取 5,000–20,000 条代表性验证样本做全局分析 |
+| 两强相关特征重要度此消彼长 | 共线性稀释（如“近 7 天”与“近 14 天消费”） | 合并/筛选冗余特征，或按业务分组汇总 SHAP 值 |
+| 预测值与基准+SHAP 和不符 | 分类任务处于 log-odds 空间而非概率空间 | 核对 `model_output` 参数与 `base_values` 量纲 |
+| 单个无意义 ID 字段霸榜 | 严重事后泄漏或记住训练期噪声 | 立刻核查字段生成时间线并剔除重训 |
+
+---
 
 ## 阶段三：从 Notebook 到生产上线与漂移监控（第 15–22 课）
 
-### 第 15 课 `【核心必学】` 用 `Pipeline` + `ColumnTransformer` 杜绝线上线下特征不一致
-真实上线头号事故是 **Training-Serving Skew（训练推理偏差）**：训练时用 Python 算的均值填充，上线时后端用 Java 写错了一个除零逻辑！把全部数值缩放、缺失值填充、类别编码与模型严密封装进同一个 Scikit-learn `Pipeline`，保存（推荐 `skops` / ONNX 或可信内网 `joblib`）并在上线前用 50 条样本核对离线和在线预测值小数点后 5 位完全一致！
+### 第 15 课 `【核心必学】` 用 `Pipeline` + `ColumnTransformer` 杜绝训练推理偏差
+
+**Training-Serving Skew** 是线上模型掉分主因（如训练时按某规则填缺失，上线后端代码写错默认值或字段顺序）。
+
+```python
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.linear_model import LogisticRegression
+
+num_cols = ["age", "recency_days", "spend_30d"]
+cat_cols = ["channel", "vip_tier"]
+
+pre = ColumnTransformer([
+    ("num", Pipeline([("imp", SimpleImputer(strategy="median")), ("sc", StandardScaler())]), num_cols),
+    ("cat", Pipeline([("imp", SimpleImputer(strategy="most_frequent")), ("oh", OneHotEncoder(handle_unknown="ignore"))]), cat_cols),
+])
+pipe = Pipeline([("pre", pre), ("clf", LogisticRegression(class_weight="balanced", max_iter=1000))])
+```
+
+上线验收：抽取 50 条覆盖边界值与缺失值的固定样本，验证离线推理与线上服务返回概率误差在 `1e-5` 以内。持久化格式优先 **`model.save_model("*.json")`、`ONNX` 或 `skops`**，避免跨环境与反序列化安全隐患。
+
+**离线特征与线上实时服务对齐清单（避免 Training-Serving Skew）**：
+1. 固定特征名称与严格列顺序（将 `feature_names` 写入模型 manifest 并在推理入口断言校验）；
+2. 缺失值、`NaN`、`Inf` 与未知类别值的兜底规则统一固化于同一套转换代码或 `ONNX`/`Pipeline`；
+3. 导出前抽取 50 条覆盖边界/缺失/极端大值的样本，持久化输入输出 Golden Test JSON，发布新版本时强制核对误差 `< 1e-5`。
 
 ### 第 16 课 `【核心必学】` 概率校准与业务收益最优阈值决策
-模型默认以 `0.5` 作为正负切分点往往是错的！假设**发一张 5 元挽留券**给即将流失的用户能挽回 **100 元利润**，哪怕某用户预测流失概率只有 `0.15`，发券期望收益 `0.15 × 100 - 5 = +10 元` 依然大赚！根据真实“误杀成本 vs 漏放成本”扫一遍阈值曲线找**总净利最高点**，才叫真正懂业务的算法工程师！
 
-### 第 17 课 `【核心必学】` 线下高分上线崩盘：特征漂移（PSI）与概念漂移
-模型上线后并非一劳永逸：双十一促销、新品改价、竞品补贴都会改变数据分布！线上必须持续监控 **PSI（群体稳定性指标：`PSI < 0.1` 稳定、`0.1–0.25` 预警、`> 0.25` 严重漂移需排查重训！）** 与线上后验真实转化率，建立按月/季度滚动重训机制。
+默认阈值 `0.5` 假设误报与漏报代价完全相等，这在商业场景中几乎不成立。
 
-### 第 18 课 `【核心必学】` 工业推荐系统漏斗直觉（召回 → 粗排 → 精排 → 重排）
-面对 1,000 万件商品，不可能让精细模型对每件商品挨个打分（会算到明年！）。主流推荐系统采用 4 级漏斗：**召回**（多路极速捞出 1,000 个候选）→ **粗排**（轻量模型筛到 200 个）→ **精排**（LightGBM / 深度 CTR 模型精准打分挑前 30）→ **重排**（打散同品类防满屏全是同一双鞋、兼顾新品探索与生态规则）。
+**标准库可运行：按真实收益矩阵搜索最优发券阈值**
 
-### 第 19 课 `【核心必学】` A/B 测试验证真业务收益（别被离线 AUC 骗了！）
-离线验证 AUC 涨了 `0.008` 不代表上线一定能多赚钱！上线前必做严谨的**随机分流 A/B 实验**（提前算好最小样本量、检查分流是否均匀无 AA 偏差、跑满至少 1 个完整周周期避开周末效应、做统计显著性 `p < 0.05` 检验），拿真实成交/留存增量说话！
+```python
+# 假设场景：挽留券成本 5 元，成功挽回真实流失用户可保住 100 元毛利
+def find_best_threshold(y_true, probs, gain_tp=95.0, cost_fp=5.0):
+    best_t, best_profit = 0.5, float("-inf")
+    for k in range(1, 100):
+        t = k / 100.0
+        profit = 0.0
+        for yt, p in zip(y_true, probs):
+            if p >= t:
+                profit += gain_tp if yt == 1 else -cost_fp
+        if profit > best_profit:
+            best_t, best_profit = t, profit
+    return best_t, best_profit
 
-### 第 20 课 `【核心必学】` 公平性、隐私安全与算法合规红线
-金融授信、招聘筛选与保险定价模型，严禁直接或变相引入涉嫌非法歧视的受保护属性，严禁使用非法购买的黑产公民征信数据；同时在安全边界上，绝不加载互联网陌生来源的 `.pkl` / `.joblib` 文件（Python pickle 反序列化可执行任意恶意系统命令！）。
+y_demo = [0, 0, 0, 1, 0, 1, 0, 0, 1, 0]
+p_demo = [0.04, 0.08, 0.12, 0.19, 0.05, 0.62, 0.21, 0.03, 0.44, 0.09]
+t_opt, prof = find_best_threshold(y_demo, p_demo)
+print(f"最优阈值={t_opt:.2f}, 预计净收益={prof:.1f}")
+```
 
-### 第 21 课 `【求职考证】` 算法 / 数据科学面试高频 5 问通关思路
-1. **L1 vs L2 正则化区别**：L1 倾向把无用特征权重压成精确 `0`（自动特征选择）；L2 把权重平滑缩小防共线性过拟合。
-2. **Bagging（随机森林）vs Boosting（XGBoost/LightGBM）**：前者并行降方差，后者串行残差拟合降偏差。
-3. **为什么防泄漏必须用 `Pipeline`**：确保每一折交叉验证里统计量仅从当前训练折拟合，零偷看验证折。
-4. **类别极不平衡怎么处理**：调评估指标（PR-AUC/F1）+ 类权重 `class_weight='balanced'` + 业务阈值寻优（慎用盲目过采样扭曲真实校准概率！）。
-5. **时间序列如何验证**：按时间向前滚动切分，严禁随机打乱。
+使用 `scale_pos_weight` 或欠采样会扭曲模型输出概率的真实刻度，阈值计算或概率展示前应使用 `CalibratedClassifierCV` 做 Platt/Isotonic 校准（或直接用真实分布验证收益）。
 
-### 第 22 课 `【进阶精通】` 20 行 Scikit-learn 跑通防泄漏流失预测 Baseline + 交叉验证
-在本地新建 `ml_baseline.py` 亲手跑通这段干净无泄漏模板，然后试着替换成 `HistGradientBoostingClassifier` 或 `LightGBM` 对比 5 折分数提升：
+### 第 17 课 `【核心必学】` 特征漂移（PSI）与概念漂移监控
+
+| PSI 范围 | 状态判断 | 建议动作 |
+| :---: | :--- | :--- |
+| `< 0.10` | 分布稳定 | 常规监控 |
+| `0.10 – 0.25` | 轻微/中度漂移 | 排查业务改版、数据源字段变更与促销影响 |
+| `> 0.25` | 显著漂移 | 立即检查上游管道，评估重训与阈值重标定 |
+
+**标准库可运行：PSI 计算函数**
+
+```python
+import math
+
+def calc_psi(expected_pcts: list[float], actual_pcts: list[float], eps: float = 1e-6) -> float:
+    total = 0.0
+    for e, a in zip(expected_pcts, actual_pcts):
+        e = max(e, eps)
+        a = max(a, eps)
+        total += (a - e) * math.log(a / e)
+    return round(total, 4)
+
+print("稳定分布 PSI:", calc_psi([0.2, 0.3, 0.3, 0.2], [0.21, 0.29, 0.28, 0.22]))
+print("显著漂移 PSI:", calc_psi([0.2, 0.3, 0.3, 0.2], [0.05, 0.15, 0.35, 0.45]))
+```
+
+**生产分箱与监控节奏铁律**：计算 `PSI` 的分箱边界（quantile edges）**必须仅在基线训练集上一次性固定**，线上新数据落入同一套分箱统计占比；禁止按线上当月数据重新切分位点（否则会掩盖整体均值偏移）。建议频率：核心特征分布每日巡检、模型输出分数分布每日巡检、后验真实标签指标（如 T+7/T+30 坏账率）按回收周期复盘。
+
+| 监控层 | 指标 | 典型触发阈值 |
+| :--- | :--- | :--- |
+| 上游数据质量 | 缺失率突变、枚举新增未知值 | 较基线变化 > 5% 立即告警 |
+| 特征分布漂移 | 单特征 `PSI`（固定基线分箱） | `> 0.10` 关注，`> 0.25` 排查重训 |
+| 预测分布漂移 | 模型输出概率分箱 `PSI`、拦截率 | 连续 3 日偏离基线需人工介入 |
+| 后验业务效果 | 真实 `PR-AUC` / 挽回率 / 坏账率 | 显著劣于回滚基准则切回旧版或影子重训 |
+
+### 第 18 课 `【核心必学】` 工业推荐系统四级漏斗直觉
+
+```text
+10,000,000 商品池
+  --> [召回 Recall]  多路向量/协同过滤/规则极速捞回 ~1,000 候选
+  --> [粗排 Pre-rank] 轻量双塔/LR 筛选至 ~200 候选
+  --> [精排 Rank]     LightGBM / 深度 CTR・CVR 模型精打分选 Top 30
+  --> [重排 Re-rank]  去重打散品类、新品探索、业务规则兜底
+```
+
+经典表格 GBDT 在中小型推荐精排、广告点击率早期基线以及重排融合打分阶段依然具有高性价比。
+
+### 第 19 课 `【核心必学】` A/B 测试验证真实业务收益
+
+离线 AUC 提升不等于线上收入增长。标准 A/B 上线前检查项：
+1. **分流均匀性检验（AA / SRM）**：验证实验组与对照组流量比例符合预设（如 50/50 无样本比率失配）。
+2. **完整周期运行**：至少覆盖完整 1 个自然周以消除工作日与周末周期性偏差。
+3. **护栏指标齐备**：除主指标（如成交额/留存）外，同步盯紧延迟、投诉率、退款率与客诉量。
+4. **统计显著性与样本量**：提前确定最小可检测效应（MDE）与显著性水平（常规 `p < 0.05`），避免中途窥探结果提前停实验。
+
+**标准库可运行：A/B 实验分流均匀性（SRM）卡方快检（50/50 预设流量）**：
+
+```python
+def srm_chi2_50_50(n_control: int, n_treat: int) -> tuple[float, str]:
+    total = n_control + n_treat
+    exp = total / 2.0
+    chi2 = ((n_control - exp) ** 2 + (n_treat - exp) ** 2) / exp
+    # 自由度 df=1，alpha=0.001 临界值约 10.83；显著超出说明分流或日志上报存在 Bug
+    status = "SRM 异常：暂停下结论并排查分流" if chi2 > 10.83 else "分流比例未见显著异常"
+    return round(chi2, 2), status
+
+print(srm_chi2_50_50(50120, 49880))
+print(srm_chi2_50_50(51200, 48800))
+```
+
+### 第 20 课 `【核心必学】` 公平性、隐私合规与模型制品安全
+
+- **数据与特征合规**：授信、招聘、保险定价模型严禁直接或变相引入违法歧视受保护特征；严禁使用来源不明或违规采集的个人数据。
+- **制品反序列化安全**：Python `pickle` / `joblib` 加载时可执行任意代码。仅从内部受控且校验哈希的制品库读取模型，并优先迁移至 **`XGBoost JSON`、`LightGBM TXT`、`ONNX` 或 `skops`**。
+
+### 第 21 课 `【求职考证】` 算法与数据科学面试高频 5 问
+
+| 问题 | 核心答点 |
+| :--- | :--- |
+| L1 vs L2 正则化区别？ | L1 产生稀疏解（特征选择）；L2 平滑压缩权重缓解共线性与过拟合 |
+| Bagging vs Boosting？ | 随机森林并行降方差；GBDT 串行拟合残差降偏差 |
+| 为何必须用 `Pipeline`？ | 保证 CV 每折仅用训练折统计量 `fit`，杜绝预处理泄漏与线上线下偏差 |
+| 极不平衡分类如何处理？ | 换用 `PR-AUC`/`F1` + 类别权重 + 成本矩阵寻优阈值（慎用盲目过采样扭曲概率） |
+| 时间序列如何划分验证集？ | 严格按时间顺序滚动扩张切分，滞后/滑窗特征仅引用历史时刻 |
+
+### 第 22 课 `【进阶精通】` 最小可复现防泄漏 Baseline 模板
+
+安装 `scikit-learn` 后运行 `ml_baseline.py`，后续可替换 `HistGradientBoostingClassifier` 或 `LightGBM` 在完全相同的 `cv` 上横向对比：
+
 ```python
 from sklearn.datasets import make_classification
 from sklearn.model_selection import cross_val_score, StratifiedKFold
@@ -123,140 +488,167 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 
 X, y = make_classification(n_samples=1000, weights=[0.9, 0.1], random_state=42)
-pipe = make_pipeline(StandardScaler(), LogisticRegression(class_weight="balanced"))
+pipe = make_pipeline(StandardScaler(), LogisticRegression(class_weight="balanced", max_iter=1000))
 cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 scores = cross_val_score(pipe, X, y, cv=cv, scoring="average_precision")
 print(f"5-Fold PR-AUC: mean={scores.mean():.3f}, std={scores.std():.3f}")
 ```
 
-## 附录
-### 附录 A 表格模型选型速查
-- **基线 / 强可解释**：LogisticRegression / Ridge（封装进 `Pipeline`）。
-- **表格主力大杀器**：`LightGBM`（快省内存）/ `XGBoost`（稳健）/ `CatBoost`（强吃类别列）。
-- **无监督分群 & 异常**：`K-Means`（前必标准化）/ `Isolation Forest`。
-- **可解释归因 & 调参**：`SHAP` + `Optuna`。
+**生产模型清单（Model Manifest YAML 示例）**：
 
-### 附录 B 5 类常见失误清单
-1. 先全局缩放/填缺失再切分数据集（预处理数据泄漏）。
-2. 时间序列任务使用随机打乱 `train_test_split` 导致时间穿越。
-3. 类别极不平衡时只盯着 Accuracy 99% 自嗨。
-4. 还没清洗数据和做业务特征，就先花 10 小时暴力网格搜超参数。
-5. 上线后从不监控特征分布 `PSI` 与线上真实转化退化。
+```yaml
+model_name: churn_xgb_v2
+artifact_path: models/xgb_churn_v2.json
+artifact_sha256: "<COMPUTED_SHA256>"
+train_window: "2026-01-01..2026-09-30"
+val_window: "2026-10-01..2026-10-31"
+test_metric_pr_auc: 0.412
+decision_threshold: 0.18
+owner: growth-ml-team
+```
+
+---
+
+## 附录
+
+### 附录 A 表格模型选型速查
+
+| 场景 | 首选方案 | 配套组件 |
+| :--- | :--- | :--- |
+| 极简基准 / 强可解释 | LogisticRegression / Ridge | `Pipeline` + `StandardScaler` |
+| 表格主力高精度 | `LightGBM` / `XGBoost` / `CatBoost` | `Optuna` + 早停 + `SHAP` |
+| 无标签客户分群 | `K-Means` | 强制前置标准化 + 轮廓系数 |
+| 无标签异常检测 | `Isolation Forest` | Top-1% 人工复核回流 |
+| 安全跨语言部署 | `ONNX` / 原生 JSON・TXT / `skops` | 50 样本离线在线对齐校验 |
+
+### 附录 B 常见建模失误清单
+
+1. 先全局缩放/填缺失再切分数据集（预处理泄漏）。
+2. 时间序列任务使用随机打乱 `train_test_split`（时间穿越）。
+3. 类别极不平衡时仅汇报 `Accuracy`（指标失真）。
+4. 未做好数据清洗与业务特征前先长时间暴力网格调参。
+5. 上线后从不监控特征 `PSI` 与真实后验指标漂移。
+6. 从不可信外部来源直接 `pickle.load` 加载模型文件。
 
 ### 附录 C：可运行阶梯实验与验收指南（含失败路径）
 
 #### C1 诚实证据边界声明
 
-- 本附录的 Gini/信息增益、数据泄漏对照、时序切分、指标口径实验**只用 Python 标准库**，本机 Python 3 实跑。
-- **未在本机安装 scikit-learn / XGBoost / LightGBM / Pandas，也无 GPU**：本附录没有调用任何真实模型库、不是真实数据上的跑分；只是从零手算**核心概念与常见问题**。真库 API/参数以官方最新文档为准。
-- 本课 `prereq_level=进阶`。**先看懂概念，再去调用真库**——不要伪造 `sklearn.metrics` 输出。
+- 本附录 Gini/信息增益、数据泄漏对照、时序切分、指标口径实验**仅依赖 Python 标准库**，可在任意 Python 3 环境直接运行。
+- 本附录不依赖已安装的 `scikit-learn` / `XGBoost` / `LightGBM` / `Pandas` 或 GPU，不包含真实业务数据集跑分；真库 API 与参数以官方最新文档为准。
 
 #### C2 阶梯实验（4 个递进：分裂手算 → 数据泄漏 → 时序切分 → 指标口径）
 
 **实验 1：基尼不纯度 / 信息增益手算决策树分裂**
 
 ```python
-# ml_tabular_lab.py（节选）— 只用标准库 math
 import math
+
 def gini(ys):
-    n=len(ys); return 1-sum((ys.count(c)/n)**2 for c in set(ys)) if n else 0
+    n = len(ys)
+    return 1 - sum((ys.count(c) / n) ** 2 for c in set(ys)) if n else 0
+
 def entropy(ys):
-    n=len(ys); return -sum((ys.count(c)/n)*math.log2(ys.count(c)/n) for c in set(ys)) if n else 0
-root=[0,0,1,1]
-print("root Gini=%.3f entropy=%.3f"%(gini(root),entropy(root)))     # .500 1.000
-for name,left,right in [("A(完美分)",[0,0],[1,1]),("B(各半)",[0,1],[0,1])]:
-    w=(len(left)*gini(left)+len(right)*gini(right))/len(root)
-    print(name,"weighted Gini=%.3f Gini gain=%.3f info gain=%.3f"%(w,gini(root)-w,entropy(root)-(len(left)*entropy(left)+len(right)*entropy(right))/len(root)))
+    n = len(ys)
+    return -sum((ys.count(c) / n) * math.log2(ys.count(c) / n) for c in set(ys)) if n else 0
+
+root = [0, 0, 1, 1]
+print("root Gini=%.3f entropy=%.3f" % (gini(root), entropy(root)))
+for name, left, right in [("A(完美分)", [0, 0], [1, 1]), ("B(各半)", [0, 1], [0, 1])]:
+    w_g = (len(left) * gini(left) + len(right) * gini(right)) / len(root)
+    w_e = (len(left) * entropy(left) + len(right) * entropy(right)) / len(root)
+    print(name, "weighted Gini=%.3f Gini gain=%.3f info gain=%.3f" % (w_g, gini(root) - w_g, entropy(root) - w_e))
 ```
 
-**预期输出**：`root Gini=0.500 entropy=1.000`；`A(完美分) weighted Gini=0.000 Gini gain=0.500 info gain=1.000`；`B(各半) weighted Gini=0.500 Gini gain=0.000 info gain=0.000`。
-**失败路径**：只看节点纯度不看加权（子节点样本少不算权重）→ 选错分裂；信息增益偏向多取值特征（用增益率 C4.5 或限深度）；忘了基尼/熵要对同一集合。
+**参考输出**：`root Gini=0.500 entropy=1.000`；`A(完美分) weighted Gini=0.000 Gini gain=0.500 info gain=1.000`；`B(各半) weighted Gini=0.500 Gini gain=0.000 info gain=0.000`。
+**失败路径**：只看单一子节点纯度而忽略样本数加权会导致选错分裂；信息增益偏向多取值特征（需控制树深或采用增益率）。
 
-**实验 2：数据泄漏——先全局标准化/填缺失再切分 vs 训练集 fit → 测试集 transform**
+**实验 2：数据泄漏对照（先全局 fit vs 仅训练集 fit）**
 
 ```python
-train=[1.0,2.0,3.0]; test=[100.0,101.0,102.0]
-def fit(xs): m=sum(xs)/len(xs); return m,(sum((x-m)**2 for x in xs)/len(xs))**0.5
-mt,st=fit(train); allv=train+test; ma,sa=fit(allv)
-print("正确 fit只train: mu=%.2f sigma=%.2f"%(mt,st)); print(" transform test:",[round((x-mt)/st,2) for x in test])
-print("泄漏 先全局fit: mu=%.2f sigma=%.2f"%(ma,sa)); print(" transform test:",[round((x-ma)/sa,2) for x in test])
+train = [1.0, 2.0, 3.0]
+test = [100.0, 101.0, 102.0]
+
+def fit(xs):
+    m = sum(xs) / len(xs)
+    return m, (sum((x - m) ** 2 for x in xs) / len(xs)) ** 0.5
+
+mt, st = fit(train)
+ma, sa = fit(train + test)
+print("正确 fit只train: mu=%.2f sigma=%.2f" % (mt, st), "-> test:", [round((x - mt) / st, 2) for x in test])
+print("泄漏 先全局fit: mu=%.2f sigma=%.2f" % (ma, sa), "-> test:", [round((x - ma) / sa, 2) for x in test])
 ```
 
-**预期输出**：正确 `mu=2.00 sigma=0.82` → `transform test: [120.02, 121.25, 122.47]`；泄漏 `mu=51.50 sigma=49.51` → `transform test: [0.98, 1.0, 1.02]`。
-**失败路径**：先在整个数据集 `fit` 标准化/均值填缺失/选特征再做 CV → 测试集（甚至验证集）的均值方差被算进训练 → 分数虚高。**正确顺序**：`train_test_split`（先切）→ 只在训练集 `fit`（scaler/ imputer）→ 同一 `transform` 测试集 → 交叉验证用折叠内 fit（`Pipeline`）。**时间序列更不能随机切**（下条）。
+**参考输出**：正确 `mu=2.00 sigma=0.82 -> test: [120.02, 121.25, 122.47]`；泄漏 `mu=51.50 sigma=49.51 -> test: [0.98, 1.0, 1.02]`。
+**失败路径**：切分前全局标准化或填缺失会把测试集分布带入训练，导致 CV 虚高。正确顺序为：**先切分 → 仅训练折 `fit` → 同参数 `transform` 验证/测试折**。
 
-**实验 3：时间序列防未来函数——`TimeSeriesSplit` 扩张窗口，严禁随机 KFold**
+**实验 3：时间序列防未来函数（扩张窗口）**
 
 ```python
-# 12 个月数据：每次用过去训练，只对紧接的未来验证（expanding）
-for i in range(1,4):
-    cut=3*i
-    print("fold",i,"train=1..%d"%cut,"val=%d..%d"%(cut+1,cut+3))
-print("✗ 随机 KFold 会 train 含未来: 例 train含 t=12, val含 t=1 -> 未来泄露")
+for i in range(1, 4):
+    cut = 3 * i
+    print(f"fold {i}: train=1..{cut}  val={cut + 1}..{cut + 3}")
+print("反例: 随机 KFold 可能出现 train 含 t=12、val 含 t=1，构成未来信息泄漏")
 ```
-
-**预期输出**：`fold1 train1..3 val4..6`；`fold2 train1..6 val7..9`；`fold3 train1..9 val10..12`；随机 KFold 把未来样本放进训练 → 未来函数。
-**失败路径**：时间和随机 KFold 混用、随机打乱时间戳、用全期均值做特征 → 用未来预测过去；要按日期排序滚动切、做时序差/滞后特征只能用当时可得信息（lag/rolling 不许 center）。**scikit-learn 用 `TimeSeriesSplit`**（不是 StratifiedKFold）。
-
-**实验 4：指标口径——极端不平衡下 PR-AUC vs ROC-AUC**
 
 ```python
-TP,FN,TN,FP=8,2,970,20
-prec=TP/(TP+FP); rec=TP/(TP+FN); f1=2*prec*rec/(prec+rec)
-print("准确率 %.1f%% 精确率 %.2f 召回 %.2f F1 %.2f"%((TP+TN)/(TP+TN+FN+FP)*100,prec,rec,f1))
-print("ROC-AUC 可被 TN 撑很高(0.99)；PR-AUC 看正类 precision/recall -> 正类极稀有更该看 PR-AUC")
+# 业务数据切分常用防穿越检查函数（标准库，核验 train/val/test 无时间戳重叠或实体泄漏）
+def assert_no_time_overlap(train_ts: list[int], val_ts: list[int], test_ts: list[int]) -> None:
+    assert max(train_ts) < min(val_ts), "train 与 val 存在时间重叠!"
+    assert max(val_ts) < min(test_ts), "val 与 test 存在时间重叠!"
+
+def assert_no_entity_overlap(train_ids: set[str], val_ids: set[str]) -> None:
+    overlap = train_ids & val_ids
+    assert not overlap, f"发现 {len(overlap)} 个实体同时跨训练与验证集!"
 ```
 
-**预期输出**：`准确率 97.8% 精确率 0.29 召回 0.80 F1 0.42`；说明 ROC-AUC 因 TN 大容易看似完美，**正类极端不平衡看 PR-AUC（平均精度 AP）/召回**。
-**失败路径**：只看 ROC-AUC 0.99 就上线→正类只10个、误报20=precision 0.29 实际不可用；阈值的选取要看业务代价（漏报/误报）。**真实工程清单（未在机跑）**：`sklearn.model_selection.StratifiedKFold/TimeSeriesSplit`、`Pipeline`+`ColumnTransformer`（fit on train）、`sklearn.metrics.average_precision_score/roc_auc_score/confusion_matrix`、XGBoost `eval_metric=['aucpr','auc']`、`scale_pos_weight`、`early_stopping_rounds`、`train_test_split(stratify=y,random_state=42)`、全流程 seed 固定。
+**失败路径**：随机打乱时间戳或使用 `rolling(..., center=True)` 会引入未来数据；生产中应采用 `TimeSeriesSplit` 与严格历史滞后特征。
+
+**实验 4：极端不平衡下指标口径对比**
+
+```python
+TP, FN, TN, FP = 8, 2, 970, 20
+prec = TP / (TP + FP)
+rec = TP / (TP + FN)
+f1 = 2 * prec * rec / (prec + rec)
+print("准确率 %.1f%% 精确率 %.2f 召回 %.2f F1 %.2f" % ((TP + TN) / (TP + TN + FN + FP) * 100, prec, rec, f1))
+```
+
+**参考输出**：`准确率 97.8% 精确率 0.29 召回 0.80 F1 0.42`。当负类极多时 `Accuracy` 与 `ROC-AUC` 易显虚高，需优先关注 **`PR-AUC`（平均精度 AP）、召回率、精确率及业务净收益**。
 
 #### C3 常见故障排查表
 
 | 症状 | 根因 | 排查方法 | 正确修复 |
-|---|---|---|---|
-| CV分数爆高线上差 | 数据泄漏：全局 fit | 检查 scaler.fit 在全量？ | 先切分，train fit / test transform，Pipeline |
-| 时间序列预测离谱高 | 随机 KFold 用未来 | 看 fold 的日期范围 | TimeSeriesSplit，lag/rolling只看过去 |
-| 98%准确却没用 | 不平衡只看 accuracy | 打混淆矩阵 | 看 precision/recall/F1、PR-AUC |
-| 决策树选错分裂 | 没加权/增益偏向 | 手算 weighted Gini | 加权 Gini、增益率、限深度 |
-| 调参越调越差 | 在验证集反复调 | 看是否用测试 | 划分valid/test, nested CV |
-| 换随机种子结果乱 | 没固定 random_state | 看随机种子 | 固定 seed + 多seed 均值 |
+| --- | --- | --- | --- |
+| 离线 CV 极高线上骤降 | 数据泄漏：全局 `fit` 或事后列 | 检查 `fit` 位置与 SHAP 异常榜首特征 | 先切分，装入 `Pipeline`，移除事后字段 |
+| 时序预测异常准确 | 随机 KFold 导致未来穿越 | 打印各折日期上下界 | 换 `TimeSeriesSplit`，禁用 `center=True` |
+| 98% 准确率无业务价值 | 类别不平衡误看 Accuracy | 输出混淆矩阵 | 改看 `PR-AUC` / `Precision` / `Recall` / 成本矩阵 |
+| 树模型选错分裂 | 忽略加权或高基数偏向 | 核对加权 Gini | 限制深度/`min_child_samples`、检查类别编码 |
+| 调参后测试集反降 | 在单一验证集过拟合调参 | 核对是否隔离终测集 | 留独立 Holdout 测试集或 Nested CV |
+| 复现结果漂移 | 未固定随机种子 | 检查 `random_state` | 固定种子并报告多折均值与标准差 |
 
-#### C4 验收自测题（4 题，先答再看）
+#### C4 关键概念核验
 
-<details>
-<summary>1. Gini 0.5 怎么来的？A 分裂的 Gini gain 是多少？</summary>
-root [0,0,1,1]：1−(0.5²+0.5²)=0.5。A 左右纯[0,0]/[1,1]，加权Gini=0 → gain0.5；B 各半 gain0。选 A。信息增益同 A=1.0。
-</details>
-
-<details>
-<summary>2. 标准化先做全量再切分错在哪？正确顺序？</summary>
-全量 fit 的 μ/σ 把测试集信息混进来（实例：正确 μ2 σ0.82 → test 120；泄漏 μ51.5 σ49.5 → test 0.98），CV 分虚高。正确：先 split → 仅 train fit → 同 scaler transform test → Pipeline 在每折内 fit。
-</details>
-
-<details>
-<summary>3. 为什么时间序列不能随机 KFold？</summary>
-随机切会让训练折包含未来日期（如 train t12, val t1）→ 未来函数 score 虚高、上线崩。用 TimeSeriesSplit expanding：fold1 train1..3 val4..6 等；特征只能用当时过去的 lag/rolling（rolling 不加 center）。
-</details>
-
-<details>
-<summary>4. 正类 1%、ROC-AUC 0.99 该信吗？看什么？</summary>
-只看 ROC-AUC 会被 TN 撑高（本例 97.8% 准但 precision .29）；极端不平衡要看 PR-AUC（average_precision）/召回/precision 与业务代价。scikit 用 average_precision_score，XGB 用 scale_pos_weight + eval aucpr。
-</details>
-
+| 问题 | 核验结论 |
+| :--- | :--- |
+| 为什么不能在切分前全局标准化？ | 会把测试集均值方差混入训练（如 `[1,2,3]` 与 `[100,101,102]` 混算后测试值被压成 `~1.0`） |
+| 决策树 `A([0,0],[1,1])` 与 `B([0,1],[0,1])` 选谁？ | `root Gini=0.500`，A 加权 Gini 为 `0.000`（gain `0.500`），B gain 为 `0.000`，选 A |
+| 时间序列验证应选用何种切分？ | 扩张/滚动时间窗口（`TimeSeriesSplit`），禁止随机 KFold |
+| 正类 1%、ROC-AUC 0.99 能否直接上线？ | 不能，须查混淆矩阵、`PR-AUC` 与真实业务误杀/漏报收益 |
 
 ## 工程要点与常用工具
 
 ### 一、3 条核心工程要点
-1. 表格数据（风控/点击率/销冠预测）别迷信大模型！**先跑通 Logistic Regression + LightGBM/XGBoost 基线**，90% 场景又快又准又好解释！
-2. 高频建模失误：**数据泄漏（Data Leakage）！** 必须在切分 train/test **之后** 才做归一化/缺失值填充/目标编码；时间序列预测**绝不能随机打乱 K-Fold，必须按时间滚动切分！**
-3. 业务不平衡样本（如 1% 欺诈率）绝不看 `Accuracy`（全猜正常也有 99%！），盯紧 **`PR-AUC / F1 / 业务收益矩阵`**。
+1. 表格预测任务优先跑通 **逻辑回归/Ridge Baseline + LightGBM/XGBoost/CatBoost**，兼顾速度、精度与可解释性。
+2. 严守防泄漏底线：先切分（时序按时间切）→ 统计变换仅在训练折 `fit`（封入 `Pipeline`）→ 排除事后字段。
+3. 不平衡样本紧盯 **`PR-AUC` / `F1` / 业务收益矩阵**，上线后持续监控 `PSI` 漂移。
 
-### 二、常见故障复盘与排查顺序
-> ⚠️ 常见故障：先在全量数据做标准化/缺失值填充/特征选择再切训练集造成“数据穿越”，离线 AUC 0.98 上线崩成 0.55；类别极度不平衡却只看准确率。排查顺序：① 立刻改用 `Pipeline` 把预处理严格封进交叉验证折内；② 改看 PR-AUC / Recall@K / 业务收益；③ 时间序列数据严禁随机打乱改用时间切分。
+### 二、常见问题与排查顺序
+遇到离线高分线上崩盘：① 检查 `Pipeline` 外是否残留全局 `fit`；② 检查是否存在时间穿越或 SHAP 异常高权重事后列；③ 核对线下与线上特征工程实现及缺失值填充一致性；④ 核对概率校准与业务阈值。
 
-### 三、常用工具与排查顺序
-- LightGBM / XGBoost / CatBoost（表格数据三驾马车，CatBoost 原生吃类别特征超香）
-- SHAP（向业务与风控解释“为什么模型拒了这一单”）
-- Optuna（贝叶斯自动调超参数，告别手动瞎试）
+### 三、常用工具组合
+- **LightGBM / XGBoost / CatBoost**：表格主力模型（`CatBoost` 擅长高基数类别特征）
+- **SHAP + Optuna**：单样本归因排错与贝叶斯早停调参
+- **ONNX / skops / 原生 JSON**：安全跨环境模型导出
 
-> **组合用法口诀**：永远先切 train/val/test 再做一切统计变换 → 必建极简 Baseline（如逻辑回归/均值）再上 XGBoost/LightGBM → 用 SHAP 解释关键特征排错穿越。
+> **工程口诀**：先切分再变换 → 建极简 Baseline → 上 GBDT 配早停 → 用 SHAP 查穿越 → 监控 PSI 防漂移。

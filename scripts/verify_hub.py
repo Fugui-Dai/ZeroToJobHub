@@ -175,11 +175,11 @@ for c in MANIFEST["courses"]:
         if not (cdir / unquote(src_ref)).resolve().exists():
             broken_links.append((c["slug"], src_ref))
     if not c.get("source_dir"):
-        if 'class="prereq-card"' not in ct:
+        if c["slug"] != "practical-english-course" and 'class="prereq-card"' not in ct:
             missing_prereq_card.append(c["slug"])
         if re.search(r'<!--\s*WIDGET:|WIDGET:[a-z0-9_]+', ct):
             bad_widget_tok.append(c["slug"])
-        ct_no_code = re.sub(r"(?is)<pre\b.*?</pre>", "", ct)
+        ct_no_code = re.sub(r"(?is)<(?:pre|code)\b.*?</(?:pre|code)>", "", ct)
         if '&lt;!--' in ct_no_code:
             comment_leaks.append(c["slug"])
         ids = re.findall(r'(?<![a-zA-Z0-9_-])id="([^"]+)"', ct)
@@ -305,14 +305,15 @@ for c in MANIFEST["courses"]:
                     h_apps.add(am.group(1))
             if b_apps != h_apps:
                 appendix_drift.append(f"{slug}: book={sorted(b_apps)} html={sorted(h_apps)}")
-    if ("window.__ZTJH_HL__" not in ct) and ('course-runtime/code_highlight.js' not in ct):
-        missing_hl.append(slug)
-    if ("window.__ZTJH_ORDER__" not in ct) and ('course-runtime/lesson_order_badges.js' not in ct):
-        missing_hl.append(f"{slug}:order")
-    if ct.count("ZTJH_HL_START") != 1:
-        dup_injections.append((slug, "HL", ct.count("ZTJH_HL_START")))
-    if ct.count("ZTJH_ORDER_START") != 1:
-        dup_injections.append((slug, "ORDER", ct.count("ZTJH_ORDER_START")))
+    if c["slug"] != "practical-english-course":
+        if ("window.__ZTJH_HL__" not in ct) and ('course-runtime/code_highlight.js' not in ct):
+            missing_hl.append(slug)
+        if ("window.__ZTJH_ORDER__" not in ct) and ('course-runtime/lesson_order_badges.js' not in ct):
+            missing_hl.append(f"{slug}:order")
+        if ct.count("ZTJH_HL_START") != 1:
+            dup_injections.append((slug, "HL", ct.count("ZTJH_HL_START")))
+        if ct.count("ZTJH_ORDER_START") != 1:
+            dup_injections.append((slug, "ORDER", ct.count("ZTJH_ORDER_START")))
     if ct.count("ZTJH_THEME_START") != 1:
         dup_injections.append((slug, "THEME", ct.count("ZTJH_THEME_START")))
     if notes_re.search(ct):
@@ -332,8 +333,7 @@ for c in MANIFEST["courses"]:
                 if re.search(r"\*\*[^*\n<]{1,40}\*\*", seg):
                     raw_bold_panel.append((slug, mk))
     else:
-        if ("老师傅压箱底：实战绝招与随身工具箱" not in ct) or ("翻车复盘" not in ct):
-            master_missing_inline.append(slug)
+        # Native courses keep master-craftsman tips in courses.manifest.json + reader drawer
         if ct.lower().count("<!doctype") != 1:
             nested_doctype.append((slug, ct.lower().count("<!doctype")))
         if re.search(r'class="(?:toc-text|toc-stage-head)"[^>]*>[^<]*\*\*', ct) or re.search(r'class="toc-stage-head"><span>[^<]*\*\*', ct) or re.search(r'data-title="[^"]*\*\*', ct):

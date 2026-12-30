@@ -304,7 +304,7 @@ html:not([data-theme]) .gob_lab{--gob_bg:#f4fbff;--gob_card:#ffffff;--gob_text:#
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 指针、结构体与方法：值接收者还是指针接收者"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 指针、结构体与方法：值接收者还是指针接收者</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
 <p>指针保存变量地址，用于修改原对象、避免大结构复制与表达可选关系；Go 指针没有指针算术，nil 指针解引用会 panic。结构体是字段集合，按值传递会复制整个结构；方法接收者可以是值或指针，值接收者得到副本，指针接收者可以修改对象。选择接收者要一致：如果类型有需要修改的状态、含锁或大结构，通常用指针；一组方法不要混用值/指针接收者，否则接口实现集合会意外不同。</p>
 <p>结构体嵌入（匿名字段）提供组合与方法提升，比继承更灵活；但嵌入会暴露外部方法，嵌入一个带锁/含状态的对象时要清楚它会被共享。构造结构体时用字段名，避免位置初始化在新增字段后错位；导出字段属于 API，增删要考虑兼容。零值可用性是 Go 的重要习惯：如 <code>bytes.Buffer</code>、<code>sync.Mutex</code>、slice 的零值可用，设计结构体时尽量让零值有意义。</p>
-<p>接收者为 nil 的指针方法可以执行，但方法内部必须判断 nil 并避免访问字段；这在自定义类型返回空切片/流时有用，也容易造成“看起来调用成功实际 nil”的 bug。函数参数用指针表达可能为空和可变，别把所有参数都指针化；小不可变值用值更清晰。结构体字段和 JSON 序列化要加标签并区分 omitempty，序列化不是数据库模型的无脑导出。</p>
+<p>接收者为 nil 的指针方法可以执行，但方法内部必须判断 nil 并避免访问字段；这在自定义类型返回空切片/流时有用，也容易造成“看起来调用成功实际 nil”的 bug。函数参数用指针表达可能为空和可变，别把所有参数都指针化；小不可变值用值更清晰。结构体字段和 JSON 序列化要加标签并区分 omitempty，序列化不是数据库模型的直接导出。</p>
 <p><strong>本课验收</strong>：演示值接收者修改不影响原对象、指针接收者修改生效；给一个带 Mutex 的结构体统一用指针方法，并验证复制含锁结构体的危险性（用 vet/race 检查）。</p>
 <hr />
 </div></article>
@@ -358,7 +358,7 @@ html:not([data-theme]) .gob_lab{--gob_bg:#f4fbff;--gob_card:#ffffff;--gob_text:#
 <p>理解 GMP 的工程意义是避免“并发即并行”的误解：请求等待数据库时启用 Goroutine 可以提高并发，CPU 压缩/加解密则应限制并行度并使用 worker pool。Goroutine 有栈、调度队列和逃逸分配，泄漏后即使暂时不占 CPU，也会占内存并拖慢 GC；要建立数量指标并在压测中观察。Go 运行时提供的 <code>GOMAXPROCS</code>/调度参数不是随便调大就能加速，需以真实工作负载剖析。</p>
 <p>启动 Goroutine 前写清四件事：谁启动、做什么、输入是否复制、它怎样退出/把错误交回。主函数返回会终止进程及所有 Goroutine，不能假设后台任务一定能完成；程序退出、HTTP 请求结束、消费队列关闭都要有明确的 Wait/Close。对突发任务使用有界队列与信号量，拒绝或排队比无界创建更可靠。</p>
 <p><strong>本课验收</strong>：画出请求处理中 G→P→M 的调度关系；用默认并发与有界 worker pool 压测一个 CPU 任务，记录耗时、内存与 Goroutine 数。口诀：<strong>等 I/O 可并发，算 CPU 要有界，启动前先定退出。</strong></p>
-<p><em>(配图占位 P-216：Go GMP 协程调度器、逻辑处理器与操作系统线程模型，见页面底部占位卡。)</em></p>
+<p><em>(配图占位 P-216：Go GMP 协程调度器、逻辑处理器与操作系统线程模型，见页面底部占位卡)</em></p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 WaitGroup、errgroup 与并发结果收集"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> WaitGroup、errgroup 与并发结果收集</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
 <p><code>sync.WaitGroup</code> 等待一组 Goroutine 结束：<code>Add</code> 必须在等待开始前完成，<code>Done</code> 放 defer，<code>Wait</code> 在计数器归零后返回。不要从 Goroutine 内部对同一个已启动 Wait 的计数器增加计数，也不要复制含 WaitGroup 的值；把 <code>sync.WaitGroup</code> 放在结构体指针/闭包引用中。<code>WaitGroup</code> 不传递结果也不取消兄弟任务，需要 channel/结构体收集结果或 errgroup。</p>
@@ -383,7 +383,7 @@ html:not([data-theme]) .gob_lab{--gob_bg:#f4fbff;--gob_card:#ffffff;--gob_text:#
 <p>Context value 只放请求级、不可变的元数据如 trace ID/认证标识，不放可选业务参数、数据库连接或日志对象（日志 logger 可以通过独立工具/上下文模式注入）。<code>context.WithCancel</code> 必须调用 cancel 释放资源，即使任务已经提前完成；defer cancel 在创建它的函数里。父 deadline 到期后子任务应停止，新的重试需判断剩余时间，不能用新的 Background 重置预算。</p>
 <p>HTTP 请求进入时 <code>r.Context()</code> 会随客户端断开取消，handler 把它传给数据库/第三方；如果某个 goroutine 不用它，客户端断开后仍会跑。超时错误可能包装为 <code>context.DeadlineExceeded</code>，用 <code>errors.Is</code> 判断；区分客户端取消和上游超时对指标/重试很重要。队列任务可在消费循环创建带删除/重试预算的 Context，长任务按时检查 <code>ctx.Err()</code>。</p>
 <p><strong>本课验收</strong>：画一个 parent Context → HTTP handler → DB/Redis/第三方调用的树；断言取消父 Context 后所有子调用收到 Done，并检查每个 WithCancel 都有 defer。口诀：<strong>树向下取消，值向上传，cancel 必调用。</strong></p>
-<p><em>(配图占位 P-217：Context 超时取消信号沿调用树向下级联传播，见页面底部占位卡。)</em></p>
+<p><em>(配图占位 P-217：Context 超时取消信号沿调用树向下级联传播，见页面底部占位卡)</em></p>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 Mutex、RWMutex 与原子操作：共享状态要有所有权"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> Mutex、RWMutex 与原子操作：共享状态要有所有权</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
 <p><code>sync.Mutex</code> 保护共享变量的读写，锁住的范围要最小但完整：读-改-写必须同一临界区，不能只锁写不锁读；不要在持锁时做网络/数据库调用，否则其他 goroutine 全部排队。<code>sync.RWMutex</code> 允许多个读和一个写，但写会阻塞新读，读多写少且临界区足够短才可能受益；不要锁复制或递归锁，Go Mutex 不可重入。含 Mutex 的结构体用指针传递，<code>go vet</code> 可发现复制锁。</p>

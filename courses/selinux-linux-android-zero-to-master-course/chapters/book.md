@@ -140,7 +140,7 @@ SELinux 源自著名的 Flask（Flux Advanced Security Kernel）架构，核心�
 (源进程 SID, 目标对象 SID, 客体类别 tclass)  -->  允许位掩码 (allowed) / 审计位掩码 (auditallow / dontaudit)
 ```
 
-这也能解释为什么你在日志里看到的不是“某条策略行号”，而是 `avc: denied`——因为最终决定拦截并触发审计记录的，正是 **AVC 层**！
+这也能解释为什么你在日志里看到的不是“某条策略行号”，而是 `avc: denied`——因为最终决定拦截并触发审计记录的，正是 **AVC 层**。
 
 #### Linux 内核与用户态策略同步链路
 
@@ -266,7 +266,7 @@ cat /etc/selinux/config
 
 #### 更优雅的排障替代方案：局部 Permissive 域
 
-当你需要观察某个服务完整的拒绝链路，又不愿把整台服务器降级为 `setenforce 0` 时，应该使用**局部域宽容**（仅放行这一个域，SSH、数据库、容器等其余域依然严格受控！）：
+当你需要观察某个服务完整的拒绝链路，又不愿把整台服务器降级为 `setenforce 0` 时，应该使用**局部域宽容**（仅放行这一个域，SSH、数据库、容器等其余域依然严格受控）：
 
 ```bash
 # 仅让 httpd_t 这一个域进入宽容模式（其他所有服务仍处于 Enforcing！）
@@ -339,7 +339,7 @@ adb shell ps -AZ | grep -i camera
 adb shell ls -lZ /dev/binder /data/local/tmp
 ```
 
-至此，阶段一的 6 课全部结束。你已经掌握了“为什么被拦、内核怎么判、标签长什么样、模式红线在哪、怎么用 `-Z` 观测”。接下来进入阶段二，真正动手把 Linux 上最常见的线上故障全部干掉！
+至此，阶段一的 6 课全部结束。本阶段覆盖了“为什么被拦、内核怎么判、标签长什么样、模式红线在哪、怎么用 `-Z` 观测”。接下来进入阶段二，真正动手把 Linux 上最常见的线上故障全部干掉！
 
 ---
 
@@ -353,7 +353,7 @@ adb shell ls -lZ /dev/binder /data/local/tmp
 
 #### 为什么 `chcon` 只是“贴便利贴”？
 
-- **`chcon`**：只直接改写文件系统上 inode 的 `security.selinux` 扩展属性，**不修改系统策略库里的路径规则（`file_contexts`）**。一旦执行 `restorecon` 或重打标签（`/.autorelabel`），手工改的标签会被瞬间抹平！
+- **`chcon`**：只直接改写文件系统上 inode 的 `security.selinux` 扩展属性，**不修改系统策略库里的路径规则（`file_contexts`）**。一旦执行 `restorecon` 或重打标签（`/.autorelabel`），手工改的标签会被瞬间抹平。
 - **`semanage fcontext` + `restorecon`**：先把“什么路径对应什么类型”持久化写入本地定制规则库（`/etc/selinux/targeted/contexts/files/file_contexts.local`），再调用 `restorecon` 读取规则库批量落盘。**重启、升级、`restorecon` 全都不会丢！**
 
 #### 对比表格：`chcon` vs `semanage fcontext`
@@ -418,10 +418,10 @@ restorecon -RFv /data/www
 
 | 命令 / 操作 | 是否保留源文件上下文 | 目标文件最终上下文 | 推荐安全用法 |
 | --- | --- | --- | --- |
-| `mv src dst`（同分区） | **是（坑点！）** | 保持源文件的旧类型 | 移动后立刻执行 `restorecon -RFv dst` |
+| `mv src dst`（同分区） | **是（坑点）** | 保持源文件的旧类型 | 移动后立刻执行 `restorecon -RFv dst` |
 | `mv src dst`（跨分区） | 先复制后删除，视工具实现可能尝试保留 | 视参数而定，不可靠 | 跨分区移动后同样补 `restorecon -RFv dst` |
 | `cp src dst`（新建目标） | 否（默认） | 继承目标父目录类型 | 正常使用；如目标已存在则保留目标原有标签 |
-| `cp -a src dst` / `cp -p` | **会保留上下文（坑点！）** | 携带源文件的旧类型（包含 xattr） | 若需保留 `rwx` 但重置标签，用 `cp -a --no-preserve=context` 或 `restorecon` |
+| `cp -a src dst` / `cp -p` | **会保留上下文（坑点）** | 携带源文件的旧类型（包含 xattr） | 若需保留 `rwx` 但重置标签，用 `cp -a --no-preserve=context` 或 `restorecon` |
 | `cp -Z src dst` | 否 | 强制按策略库 `file_contexts` 打标 | 推荐用于脚本部署单个配置文件或网页文件 |
 | `tar -xvf` | 仅带 `--selinux` 参数才保留 | 默认继承目标父目录 | 解压网站包/配置包后，习惯性跑一次 `restorecon -RFv` |
 | `rsync -avz` | 仅加 `-X` 才同步 xattr | 不加 `-X` 时按目标父目录生成 | 同步业务目录时明确决定是否需要 `-X`，避免带入源机 `home_t` |
@@ -492,7 +492,7 @@ setsebool -P httpd_can_network_connect on
 
 举个常见案例：一台运行 PHP 的服务器报错无法连接远程 MySQL（`3306`）。
 - 粗暴做法：开 `httpd_can_network_connect on`（它顺带把访问内网任意端口、Redis、云元数据 `169.254.169.254` 的通道全打开了）；
-- 精细做法：先检查是否只需开 **`httpd_can_network_connect_db on`**，它只允许连接被标记为数据库端口类型的目标（如 `mysqld_port_t`、`postgresql_port_t`），攻击面小得多！
+- 精细做法：先检查是否只需开 **`httpd_can_network_connect_db on`**，它只允许连接被标记为数据库端口类型的目标（如 `mysqld_port_t`、`postgresql_port_t`），攻击面小得多。
 
 <details><summary>注意：为什么开启布尔值后，还是觉得不如直接改文件标签干净？</summary>
 
@@ -518,7 +518,7 @@ semanage port -l | grep -w http_port_t
 semanage port -l | grep -E '\b(2222|8080|9000)\b'
 ```
 
-你会看到：`8080` 通常已经在 `http_cache_port_t` 中（或 `http_port_t`），而 `2222` 根本没在 `ssh_port_t` 名单里，落入了兜底类型 `unreserved_port_t`！
+你会看到：`8080` 通常已经在 `http_cache_port_t` 中（或 `http_port_t`），而 `2222` 根本没在 `ssh_port_t` 名单里，落入了兜底类型 `unreserved_port_t`。
 
 #### 新增（`-a`）、修改（`-m`）与删除（`-d`）端口映射
 
@@ -681,7 +681,7 @@ setsebool -P virt_use_nfs on
 # 10.0.0.10:/export/web  /mnt/web  nfs  defaults,context="system_u:object_r:httpd_sys_content_t:s0"  0 0
 ```
 
-> **NFSv4.2 进阶提示**：在 RHEL 8/9 之间使用 NFSv4.2 时，内核已支持 **Labeled NFS（`security_label`）**，可在服务端与客户端间真实传递 `security.selinux` 上下文，从而避免把整块共享盘笼统放行给所有服务。
+> **NFSv4.2 进阶提示**：在 RHEL 8/9 之间使用 NFSv4.2 时，内核已支持 **Labeled NFS（`security_label`）**，可在服务端与客户端间真实传递 `security.selinux` 上下文，从而不要把整块共享盘笼统放行给所有服务。
 
 ---
 
@@ -730,7 +730,7 @@ setsebool -P virt_use_nfs on
 
 <details><summary>自查练习：执行 semanage export 有什么妙用？</summary>
 
-`semanage export` 会把你在当前机器上做的所有持久化 SELinux 定制（包括自定义 `fcontext`、`port`、`boolean`、`permissive` 域等）导出成一段纯文本命令脚本。你可以把它纳入配置管理（Git 仓库 / Ansible / 变更单留档），在新机器灾备重建时直接执行 `semanage import -f backup.selinux` 一键复原全部安全基线！
+`semanage export` 会把你在当前机器上做的所有持久化 SELinux 定制（包括自定义 `fcontext`、`port`、`boolean`、`permissive` 域等）导出成一段纯文本命令脚本。你可以把它纳入配置管理（Git 仓库 / Ansible / 变更单留档），在新机器灾备重建时直接执行 `semanage import -f backup.selinux` 一键复原全部安全基线。
 </details>
 
 ---
@@ -832,7 +832,7 @@ journalctl -k -g "avc:.*denied" --since "30 min ago"
 
 ---
 
-### 第 16 课 `【核心必学】` 反模式警示：为什么严禁无脑 audit2allow -a -M 一键放行
+### 第 16 课 `【核心必学】` 反模式警示：为什么严禁直接 audit2allow -a -M 一键放行
 
 在网上搜 SELinux 报错教程时，出现频率第二高的毒药命令就是（第一名是 `setenforce 0`）：
 
@@ -844,14 +844,14 @@ semodule -i mypol.pp
 
 这句话看似“优雅”，实际上是在给你的系统埋下极其隐蔽的越权隐患！
 
-#### 无脑 `audit2allow -a -M` 的四大致命缺陷
+#### 直接 `audit2allow -a -M` 的四大致命缺陷
 
-1. **`-a` 把全机历史垃圾全吞进去**：它不仅扫描你当前排查的服务，还把过去几天里所有无关服务、甚至攻击者探测失败留下的 `avc: denied` **一股脑全部放行**！
+1. **`-a` 把全机历史垃圾全吞进去**：它不仅扫描你当前排查的服务，还把过去几天里所有无关服务、甚至攻击者探测失败留下的 `avc: denied` **一股脑全部放行**。
 2. **会把“错标签”固化成“危险策略”**：假设你把 `/root/index.html` 用 `mv` 移到了 Nginx 目录，`audit2allow` 根本不会告诉你“文件放错了，该 `restorecon`”，它只会傻傻生成一句：
    ```text
    allow httpd_t admin_home_t:file { read open getattr };
    ```
-   恭喜你，这一句话直接**授权 Nginx 读取整台服务器管理员家目录里的所有文件（包括 SSH 私钥）**！
+   这一句话直接**授权 Nginx 读取整台服务器管理员家目录里的所有文件（包括 SSH 私钥）**。
 3. **无视现成布尔值与端口体系**：遇到外连或非标端口，它往往生成宽泛的 `unreserved_port_t` 放行，而不是精确的 `semanage port` 或布尔开关。
 4. **可能生成跨服务越权组合**：某些宽泛权限（如 `dac_override`、`execmem`、`sys_admin`）一旦被机械复制进 `.te`，就等于拆掉了 SELinux 最核心的纵深防御。
 
@@ -866,7 +866,7 @@ ausearch -m avc -ts recent -c my_daemon | audit2allow -w -R
 
 #### 审核任何自动生成 `.te` 的 5 道红线（一票否决）
 
-| 检查项 | 高危信号（直接打回！） | 正确替代方案 |
+| 检查项 | 高危信号（直接打回） | 正确替代方案 |
 | --- | --- | --- |
 | 目标类型是否是兜底/敏感目录 | `default_t`、`admin_home_t`、`user_home_t`、`tmp_t`、`unlabeled_t` | 先给业务文件定义专属类型并 `semanage fcontext` + `restorecon` |
 | 源域是否是特权/宽泛域 | `unconfined_t`、`kernel_t`、`init_t` | 确认进程启动方式与域转换是否正确 |
@@ -921,10 +921,10 @@ neverallow { domain -init -system_server } system_data_file:dir write;
 | 客体类别（tclass） | 常见原子权限 | 常用含义说明 |
 | --- | --- | --- |
 | `file` | `getattr` `open` `read` `write` `append` `create` `unlink` `rename` `ioctl` `lock` `map` | 普通文件生命周期与内存映射 |
-| `dir` | `getattr` `open` `read` `search` `add_name` `remove_name` `create` `rmdir` `write` | **注意**：Linux 上新建文件不仅要文件权限，还要父目录的 `write` + `add_name`！ |
+| `dir` | `getattr` `open` `read` `search` `add_name` `remove_name` `create` `rmdir` `write` | **注意**：Linux 上新建文件不仅要文件权限，还要父目录的 `write` + `add_name`。 |
 | `chr_file` | `getattr` `open` `read` `write` `ioctl` `map` | 字符设备节点（如 `/dev/video*`、`/dev/binder`、传感器节点） |
 | `tcp_socket` | `create` `bind` `connect` `listen` `accept` `name_bind` `name_connect` `getopt` `setopt` | 网络套接字控制 |
-| `capability` | `net_bind_service` `setuid` `setgid` `chown` `kill` | 进程所需的 Linux 特权能力（尽量保持为空！） |
+| `capability` | `net_bind_service` `setuid` `setgid` `chown` `kill` | 进程所需的 Linux 特权能力（尽量保持为空） |
 
 > **排障小窍门**：看到 `dontaudit` 把日志隐藏了，怎么临时把“被静音的拒绝”全部打开排查隐蔽故障？Linux 上执行 **`semodule -DB`**（Disable dontaudit），排查完立刻执行 **`semodule -B`** 恢复！注意 `semodule -DB` 会让日志量瞬间飙升，仅在短时排障窗口开启。
 
@@ -978,7 +978,7 @@ allow acme_agent_t acme_agent_log_t:file { getattr open append create };
 # 禁止写入二进制本身与配置目录——即使服务被攻破也无法自我持久化篡改！
 ```
 
-*(提示：在生产 RHEL 完整 Reference Policy 开发环境中，通常使用 `policy_module(acme_agent, 1.0.0)` 搭配 `domain_type()`、`files_type()`、`init_daemon_domain()` 等标准宏，避免手写冗长 `require {}` 块。)*
+*(提示：在生产 RHEL 完整 Reference Policy 开发环境中，通常使用 `policy_module(acme_agent, 1.0.0)` 搭配 `domain_type()`、`files_type()`、`init_daemon_domain()` 等标准宏，避免手写冗长 `require {}` 块)*
 
 **2. 上下文文件 `acme_agent.fc`**：
 
@@ -1052,7 +1052,7 @@ make -f /usr/share/selinux/devel/Makefile acme_agent.pp
 | 重新启用被禁用的模块 | `semodule -e acme_agent` | 恢复生效 |
 | **彻底回滚/卸载模块** | `semodule -r acme_agent` | 紧急回滚最常用命令，秒级生效 |
 | 升级覆盖已有模块 | `semodule -X 400 -i acme_agent.pp` | 建议显式递增 `.te` 版本号并留存旧 `.pp` 包 |
-| 导出模块源码核查（CIL） | `semodule -c -E acme_agent` | 在机器上反查某已安装模块到底放行了什么！ |
+| 导出模块源码核查（CIL） | `semodule -c -E acme_agent` | 在机器上反查某已安装模块到底放行了什么。 |
 
 <details><summary>回滚彩蛋：semodule -r 卸载后，之前打过标的文件会自动变回去吗？</summary>
 
@@ -1071,7 +1071,7 @@ make -f /usr/share/selinux/devel/Makefile acme_agent.pp
 
 1. **纯文本 S-expression 语法**：结构清晰、便于版本对比、支持声明命名空间（`block`）和可选块（`optional`）；
 2. **延迟链接（Late Binding）**：所有模块可以先独立编译成 CIL，最终由 `secilc` 或 `semodule` 统一合成内核二进制策略并集中校验 `neverallow`；
-3. **优先级层叠（Module Priority）**：Linux 上每个模块都有一个数字优先级，同名模块只有**最高优先级**那一份生效！
+3. **优先级层叠（Module Priority）**：Linux 上每个模块都有一个数字优先级，同名模块只有**最高优先级**那一份生效。
 
 #### Linux `semodule` 默认优先级分层表
 
@@ -1125,11 +1125,11 @@ semodule -i my_minimal_rule.cil
 
 **灵魂拷问**：如果黑客攻破了 A 容器并实现漏洞逃逸，为什么他依然读不到同一台宿主机上 B 容器挂载卷里的数据库文件？
 
-答案就在安全上下文四元组的**第四段——`level`（MCS，Multi-Category Security 多类安全）**！
+答案就在安全上下文四元组的**第四段——`level`（MCS，Multi-Category Security 多类安全）**。
 
 #### MCS 类别隔离（sVirt）是怎么工作的？
 
-当你启动两个容器时，容器引擎会借助 `container-selinux` 策略，为每个容器随机分配一对**互不相同的类别标签（Categories）**，范围通常是 `c0` 到 `c1023`（组合数超过 50 万对！）：
+当你启动两个容器时，容器引擎会借助 `container-selinux` 策略，为每个容器随机分配一对**互不相同的类别标签（Categories）**，范围通常是 `c0` 到 `c1023`（组合数超过 50 万对）：
 
 ```text
 容器 A 进程：system_u:system_r:container_t:s0:c112,c845
@@ -1141,11 +1141,11 @@ semodule -i my_minimal_rule.cil
 
 内核在判定 `container_t` 能否读写 `container_file_t` 时，除了检查 TE 的 `allow` 规则，还要过一道 **MCS 约束（constraint）**：
 
-> 进程所携带的类别集合，**必须完整包含（dominate）**目标文件所携带的类别集合！
+> 进程所携带的类别集合，**必须完整包含（dominate）**目标文件所携带的类别集合。
 
 - 容器 A（`c112,c845`）访问容器 A 的卷（`c112,c845`）→ 集合相等，**放行**。
-- 容器 A（`c112,c845`）试图偷窥容器 B 的卷（`c307,c911`）→ 类别不匹配，**直接拦截**！
-- 容器 A（`c112,c845`）试图读写没有专属类别的宿主机普通目录 → 往往因类型不符（`var_lib_t` / `default_t`）被 TE 层直接拦截！
+- 容器 A（`c112,c845`）试图偷窥容器 B 的卷（`c307,c911`）→ 类别不匹配，**直接拦截**。
+- 容器 A（`c112,c845`）试图读写没有专属类别的宿主机普通目录 → 往往因类型不符（`var_lib_t` / `default_t`）被 TE 层直接拦截。
 
 #### 宿主机查看容器 MCS 标签实操
 
@@ -1174,7 +1174,7 @@ ls -Zd /data/app_a /data/app_b
 
 容器开发者接触 SELinux 最频繁的一刻，就是在 RHEL/Rocky/Fedora 上跑 `podman run -v /data/pg:/var/lib/postgresql/data postgres` 时容器立刻退出并报 `Permission denied`。
 
-很多博客教人加 `--privileged` 或 `--security-opt label=disable`，**这是饮鸩止渴**——等于把整套容器防逃逸装甲全脱光了。正确解法只需要在挂载参数末尾加一个小写 **`:z`** 或大写 **`:Z`**！
+很多博客教人加 `--privileged` 或 `--security-opt label=disable`，**这是饮鸩止渴**——等于把整套容器防逃逸装甲全脱光了。正确解法只需要在挂载参数末尾加一个小写 **`:z`** 或大写 **`:Z`**。
 
 #### `:z` 与 `:Z` 的精确区别对照表
 
@@ -1205,7 +1205,7 @@ podman run -d --name web-2 \
 ls -Zd /data/pg-prod /data/shared-web
 ```
 
-#### 致命红线：绝对禁止对系统目录加 `:z` 或 `:Z`！
+#### 致命红线：绝对禁止对系统目录加 `:z` 或 `:Z`。
 
 ```bash
 # 【灾难级误操作！绝对不要执行！】
@@ -1305,7 +1305,7 @@ spec:
 | **`vendor`** | `device/<vendor>/sepolicy/vendor/` | 芯片厂商（SoC） | 内核驱动设备节点、Vendor HAL（Camera/Audio/Sensor）、底层 Daemon | **严禁直接访问 `system` 私有类型！** 必须走 Binder/HAL 稳定接口 |
 | **`odm`** | `device/<vendor>/sepolicy/odm/` | 整机/机型定制方 | 针对某一款具体手机/车机硬件 SKU 的差异化策略 | 依附于 `vendor` 层接口 |
 
-**版本兼容魔法（Mapping File）**：当新版本 `system.img` 运行在旧版本 `vendor.img` 上时，系统会在启动早期读取 `/system/etc/selinux/mapping/<api_level>.cil`，把旧版 `vendor` 引用的类型名平滑映射到新版 `system` 的兼容属性上，再由 `secilc` 在启动期极速合成最终策略！
+**版本兼容魔法（Mapping File）**：当新版本 `system.img` 运行在旧版本 `vendor.img` 上时，系统会在启动早期读取 `/system/etc/selinux/mapping/<api_level>.cil`，把旧版 `vendor` 引用的类型名平滑映射到新版 `system` 的兼容属性上，再由 `secilc` 在启动期极速合成最终策略。
 
 ---
 
@@ -1357,7 +1357,7 @@ get_prop(hal_acme_sensor_default, vendor_acme_prop)
 
 1. **`file_contexts` 里匹配属性或路径注意正则转义**：文件名里的点号 `.` 要写成 `\.`，尤其是二进制路径与服务名。
 2. **开机后节点标签仍旧是 `device`？** 检查是不是忘了在 `init.*.rc` 里配节点权限，或者节点由内核动态晚创建，必要时在 `init.rc` 触发 `restorecon /dev/acme_sensor`。
-3. **修改属性后报 `avc: denied { set } ... tcontext=u:object_r:default_prop:s0`**：不要给 `default_prop` 添加 `allow`。一定去 `property_contexts` 给自己的前缀（如 `persist.vendor.acme.`）声明专用类型！
+3. **修改属性后报 `avc: denied { set } ... tcontext=u:object_r:default_prop:s0`**：不要给 `default_prop` 添加 `allow`。一定去 `property_contexts` 给自己的前缀（如 `persist.vendor.acme.`）声明专用类型。
 
 <details><summary>注意：Android 新版本对属性命名前缀有什么硬性规定？</summary>
 
@@ -1377,7 +1377,7 @@ libsepol.report_failure: neverallow on line 412 of system/sepolicy/public/domain
 
 很多初级工程师的第一反应是：“我去把 `system/sepolicy/public/domain.te` 第 412 行的 `neverallow` 删掉或者加个 `-hal_camera_default` 例外吧！”
 
-**不要这样做。** 就算你本地编译编过了，Google CTS（Compatibility Test Suite，特别是 `SELinuxNeverallowRulesTest`）和 VTS 测试集里带着原厂官方的 `neverallow` 规则库，**照样把你的固件打回，无法通过 GMS 认证，甚至导致安全架构严重违规。**
+**不要这样做** 就算你本地编译编过了，Google CTS（Compatibility Test Suite，特别是 `SELinuxNeverallowRulesTest`）和 VTS 测试集里带着原厂官方的 `neverallow` 规则库，**照样把你的固件打回，无法通过 GMS 认证，甚至导致安全架构严重违规。**
 
 #### AOSP 最常见的 5 大 `neverallow` 禁区与正确架构解耦
 
@@ -1432,11 +1432,11 @@ type_transition parent_t child_exec_t:process child_t;
 
 #### 容易被忽略的副作用：`noatsecure` 与环境变量清洗
 
-在 Linux/Android 中，发生域转换时内核默认会设置 **`AT_SECURE`** 标志位，glibc/bionic 动态链接器看到这个标志就会**自动清洗 `LD_PRELOAD`、`LD_LIBRARY_PATH`、`TMPDIR` 等高危环境变量**——这是防止攻击者通过环境变量劫持高权子进程的黄金防线！
+在 Linux/Android 中，发生域转换时内核默认会设置 **`AT_SECURE`** 标志位，glibc/bionic 动态链接器看到这个标志就会**自动清洗 `LD_PRELOAD`、`LD_LIBRARY_PATH`、`TMPDIR` 等高危环境变量**——这是防止攻击者通过环境变量劫持高权子进程的黄金防线。
 
 很多开发同学在调试自研二进制时发现：`LD_LIBRARY_PATH` 在终端里好好的，一放到 `systemd` 或 `init.rc` 域转换后就“离奇消失”，跑去搜日志看到 `avc: denied { noatsecure }`。
 
-- **正确做法**：用 `rpath` / `/etc/ld.so.conf.d/` 把依赖库路径固化，**不要盲目放行 `noatsecure`**！
+- **正确做法**：用 `rpath` / `/etc/ld.so.conf.d/` 把依赖库路径固化，**不要盲目放行 `noatsecure`**。
 - **同理**：也不要为了省事给脚本放行 `execute_no_trans`（它表示“不切域，继续用父域身份跑子程序”），这会破坏域边界，导致子程序的越权权限需求不断污染父域。
 
 #### 相关机制：文件类型转换（File Type Transition）
@@ -1533,7 +1533,7 @@ sesearch -T -s init_t -t httpd_exec_t -c process
 
 #### Audit 日志限速与磁盘防雪崩调优
 
-想象一下：某个定时任务每秒触发 10 万次被拒文件访问，如果 audit 毫无节制，几十分钟就能撑爆 `/var/log/audit`，进而引发磁盘满故障甚至触发 `admin_space_left_action` 让服务器关机！
+想象一下：某个定时任务每秒触发 10 万次被拒文件访问，如果 audit 毫无节制，几十分钟就能撑爆 `/var/log/audit`，进而引发磁盘满故障甚至触发 `admin_space_left_action` 让服务器关机。
 
 ```bash
 # 查看当前内核 audit 缓冲区与限速状态
@@ -1746,7 +1746,7 @@ auditctl -s
 ### 2. Linux `.te` 模块提审红线
 
 - [ ] 确认已优先排查 `fcontext`、`port`、`boolean`，确实无法覆盖才新增 `.te`。
-- [ ] 规则来源不是无脑 `audit2allow -a -M`，每条 `allow` 均已逐行核对 `scontext`、`tcontext`、`tclass`、`perms`。
+- [ ] 规则来源不是直接 `audit2allow -a -M`，每条 `allow` 均已逐行核对 `scontext`、`tcontext`、`tclass`、`perms`。
 - [ ] 不存在对 `default_t`、`admin_home_t`、`user_home_t`、`unlabeled_t`、`tmp_t` 的直接业务放行。
 - [ ] 不存在未经安全负责人双人复核的 `unconfined_t`、`dac_override`、`sys_admin`、`execute_no_trans`、`execmem`。
 - [ ] 模块版本号明确，配套 `.fc` 路径正则已用 `restorecon -nRFv` 预演通过。

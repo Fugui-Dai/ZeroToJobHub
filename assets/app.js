@@ -67,14 +67,14 @@
   };
 
   const THEMES = [
-    { id: "g", name: "Apple 晴空白", tag: "日间默认", mode: "light", meta: "#f5f5f7", accent: "#0071e3", bg: "linear-gradient(135deg,#ffffff,#f5f5f7 65%,#e8e8ed)", img: "covers/bg-anime-day.jpg", thumbVeil: [0.65, 0.90] },
-    { id: "h", name: "Apple 深空黑", tag: "夜间默认", mode: "dark", meta: "#000000", accent: "#2997ff", bg: "linear-gradient(135deg,#161617,#000000 70%,#082038)", img: "covers/bg-anime-night.jpg", thumbVeil: [0.62, 0.88] },
-    { id: "a", name: "极简纯白", tag: "日间", mode: "light", meta: "#fbfbfd", accent: "#1d1d1f", img: "", bg: "linear-gradient(135deg,#ffffff 55%,#ececef)" },
-    { id: "b", name: "护眼浅绿", tag: "日间", mode: "light", meta: "#eff5f1", accent: "#1c785c", bg: "linear-gradient(135deg,#e4f1e8,#eff5f1 55%,#d2e4d8)", img: "covers/bg-anime-day.jpg", thumbVeil: [0.66, 0.90] },
-    { id: "c", name: "清爽暖纸", tag: "日间", mode: "light", meta: "#f6f3ed", accent: "#2c5b78", bg: "linear-gradient(135deg,#fffdf8,#f6f3ed 55%,#e5ddd0)", img: "covers/bg-anime-day.jpg", thumbVeil: [0.66, 0.90] },
-    { id: "d", name: "深海石墨", tag: "夜间", mode: "dark", meta: "#0e131b", accent: "#64a8ff", bg: "linear-gradient(135deg,#161d29,#0e131b 60%,#1c2b42)", img: "covers/bg-anime-night.jpg", thumbVeil: [0.62, 0.88] },
-    { id: "e", name: "极光蓝黑", tag: "夜间", mode: "dark", meta: "#081018", accent: "#4ec5ff", bg: "linear-gradient(135deg,#101b27,#081018 55%,#0e334a)", img: "covers/bg-anime-night.jpg", thumbVeil: [0.62, 0.88] },
-    { id: "f", name: "曜石黑曜", tag: "夜间", mode: "dark", meta: "#0a0a0d", accent: "#70d7ff", bg: "linear-gradient(135deg,#141418,#0a0a0d 60%,#1a2230)", img: "covers/bg-anime-night.jpg", thumbVeil: [0.62, 0.88] },
+    { id: "g", name: "极光白纸", tag: "日间默认", mode: "light", meta: "#f6f8fa", accent: "#0969da", bg: "linear-gradient(135deg,#ffffff 0%,#f6f8fa 62%,#eaeef2 100%)", img: "covers/bg-anime-day.jpg", thumbVeil: [0.74, 0.94] },
+    { id: "h", name: "曜石深空", tag: "夜间默认", mode: "dark", meta: "#0d1117", accent: "#58a6ff", bg: "linear-gradient(135deg,#161b22 0%,#0d1117 65%,#0c2038 100%)", img: "covers/bg-anime-night.jpg", thumbVeil: [0.68, 0.90] },
+    { id: "a", name: "纯白极简", tag: "日间", mode: "light", meta: "#ffffff", accent: "#111827", img: "", bg: "linear-gradient(135deg,#ffffff 55%,#eef2f6 100%)" },
+    { id: "b", name: "护眼浅绿", tag: "日间", mode: "light", meta: "#eef4f0", accent: "#1a7f37", bg: "linear-gradient(135deg,#e3efe7,#eef4f0 55%,#d2e4d8)", img: "covers/bg-anime-day.jpg", thumbVeil: [0.72, 0.92] },
+    { id: "c", name: "清爽暖纸", tag: "日间", mode: "light", meta: "#f6f2ea", accent: "#1f5f8b", bg: "linear-gradient(135deg,#fffdf8,#f6f2ea 55%,#e6ddd0)", img: "covers/bg-anime-day.jpg", thumbVeil: [0.72, 0.92] },
+    { id: "d", name: "深海石墨", tag: "夜间", mode: "dark", meta: "#0f172a", accent: "#60a5fa", bg: "linear-gradient(135deg,#1e293b,#0f172a 60%,#172554)", img: "covers/bg-anime-night.jpg", thumbVeil: [0.68, 0.90] },
+    { id: "e", name: "极光蓝黑", tag: "夜间", mode: "dark", meta: "#08121e", accent: "#38bdf8", bg: "linear-gradient(135deg,#0f2033,#08121e 55%,#0c324a)", img: "covers/bg-anime-night.jpg", thumbVeil: [0.68, 0.90] },
+    { id: "f", name: "OLED 纯黑", tag: "夜间", mode: "dark", meta: "#000000", accent: "#58a6ff", bg: "linear-gradient(135deg,#111317,#000000 65%,#0a1929)", img: "covers/bg-anime-night.jpg", thumbVeil: [0.66, 0.90] },
   ];
   const themesById = new Map(THEMES.map((t) => [t.id, t]));
 
@@ -926,7 +926,7 @@
     const wd = "日一二三四五六"[d.getDay()];
     return `${d.getMonth() + 1} 月 ${d.getDate()} 日 · 周${wd}`;
   };
-  // ---------- 旗舰首页（Apple Books × MasterClass × Linear 风格） ----------
+  // ---------- 旗舰首页（GitHub × Linear × Vercel 工程风格） ----------
   const DOMAIN_GRADIENTS = {
     start: ["#0ea5e9", "#0369a1"],
     dev: ["#2563eb", "#1d4ed8"],
@@ -1053,22 +1053,22 @@
     const recentStripHtml = recentSlugs.length
       ? `<div class="fl-recent-strip"><span class="fl-recent-label">最近阅读</span>${recentSlugs.map((sl) => {
           const c = coursesBySlug.get(sl);
-          return `<button type="button" class="fl-recent-chip" data-open="${esc(sl)}"><span class="fl-dot" style="background:${esc(c.accent || "#0071e3")}"></span>${esc(c.shortTitle.replace(/（.*?）/, ""))}</button>`;
+          return `<button type="button" class="fl-recent-chip" data-open="${esc(sl)}"><span class="fl-dot" style="background:${esc(c.accent || "#0969da")}"></span>${esc(c.shortTitle.replace(/（.*?）/, ""))}</button>`;
         }).join("")}</div>`
       : "";
 
-    // ⑤ MasterClass 风格 8 大域渐变海报墙
+    // ⑤ 八大学科领域矩阵
     const domCounts = s.domainCounts || {};
     const domainsHtml = DOMAINS.map((d) => {
       const cnt = domCounts[d.id] || CATALOG.courses.filter((c) => c.group === d.id).length;
-      const [ca, cb] = DOMAIN_GRADIENTS[d.id] || [d.accent || "#0071e3", "#1d4ed8"];
+      const [ca, cb] = DOMAIN_GRADIENTS[d.id] || [d.accent || "#0969da", "#0550ae"];
       return `<button type="button" class="fl-dom-tile" style="--dc-a:${ca};--dc-b:${cb}" data-fl-dom="${esc(d.id)}">
         <span class="fl-dom-cnt">${cnt} 门课程</span>
         <span class="fl-dom-title"><span>${esc(d.label)}</span><span aria-hidden="true">›</span></span>
       </button>`;
     }).join("");
 
-    // ⑥ 3 条 Apple TV+ 横向海报橱窗轨
+    // ⑥ 3 条横向课程海报橱窗轨
     const pickRail = (filterFn, limit) => {
       const withCover = [];
       const fallback = [];
@@ -1139,11 +1139,11 @@
       </section>
 
       <div class="fl-metrics fl-scroll-reveal" aria-label="学习统计">
-        <div><span class="fl-metric-idx">01 / COURSES</span><b data-tick="${CATALOG.courses.length}">${CATALOG.courses.length}</b><span>门精选课程</span></div>
-        <div><span class="fl-metric-idx">02 / LESSONS</span><b data-tick="${s.totalLessons}" data-tick-comma="1">${s.totalLessons.toLocaleString()}</b><span>节正课内容</span></div>
-        <div><span class="fl-metric-idx">03 / STREAK</span><b data-tick="${streak}">${streak}</b><span>天连续学习</span></div>
-        <div><span class="fl-metric-idx">04 / COMPLETED</span><b data-tick="${finished}">${finished}</b><span>门课程已学完</span></div>
-        <div><span class="fl-metric-idx">05 / PROGRESS</span><b data-tick="${globalPct}" data-tick-suffix="%" data-tick-dec="${globalPct % 1 !== 0 ? 1 : 0}">${globalPct}%</b><span>总进度 (${doneTotal.toLocaleString()} 节)</span></div>
+        <div><span class="fl-metric-idx">COURSES</span><b data-tick="${CATALOG.courses.length}">${CATALOG.courses.length}</b><span>门系统课程</span></div>
+        <div><span class="fl-metric-idx">LESSONS</span><b data-tick="${s.totalLessons}" data-tick-comma="1">${s.totalLessons.toLocaleString()}</b><span>节正课内容</span></div>
+        <div><span class="fl-metric-idx">STREAK</span><b data-tick="${streak}">${streak}</b><span>天连续学习</span></div>
+        <div><span class="fl-metric-idx">COMPLETED</span><b data-tick="${finished}">${finished}</b><span>门课程已学完</span></div>
+        <div><span class="fl-metric-idx">PROGRESS</span><b data-tick="${globalPct}" data-tick-suffix="%" data-tick-dec="${globalPct % 1 !== 0 ? 1 : 0}">${globalPct}%</b><span>总进度 (${doneTotal.toLocaleString()} 节)</span></div>
       </div>
 
       ${tipStripHtml}
@@ -1211,7 +1211,7 @@
 
       <section class="fl-scroll-reveal" aria-label="八大学科领域">
         <div class="fl-sec-head">
-          <div><h2>探索八大领域</h2><span>点击直接进入对应领域书架</span></div>
+          <div><h2>探索八大领域</h2><span>覆盖工程、AI、硬件、商业、金融与生活全栈知识图谱</span></div>
           <button type="button" class="td-link-btn" data-fl-open-shelf="1">全部 ${CATALOG.courses.length} 门 ›</button>
         </div>
         <div class="fl-domains">${domainsHtml}</div>
@@ -1221,7 +1221,7 @@
 
       <section class="fl-scroll-reveal" aria-label="精选学习路线">
         <div class="fl-sec-head">
-          <div><h2>精选学习路线</h2><span>彩色椭圆胶囊链 · 设为「主修」后自动置顶</span></div>
+          <div><h2>精选学习路线</h2><span>先修顺序闭环 · 设为「主修」后自动置顶</span></div>
           <button type="button" class="td-link-btn" data-fl-open-rm="1">查看全部 ${roadmaps.length} 条路线 ›</button>
         </div>
         <div class="fl-roadmaps">${rmHtml}</div>
@@ -1245,7 +1245,7 @@
     const ctx = cv.getContext("2d");
     if (!ctx) { cv.remove(); return; }
     ctx.scale(dpr, dpr);
-    const colors = ["#0071e3", "#34c759", "#ff9f0a", "#af52de", "#ff375f", "#32ade6"];
+    const colors = ["#0969da", "#1a7f37", "#d97706", "#8250df", "#cf222e", "#0e7490"];
     const pieces = Array.from({ length: 78 }, (_, idx) => {
       const fromLeft = idx % 2 === 0;
       return {
@@ -1673,8 +1673,8 @@
 
   // Roadmaps (Ultra-compact wrapping Oval Pill Chain with distinct per-step soft colors — pure CSS, zero JS layout cost)
   const PILL_COLORS_LIGHT = [
-    "#0066cc", "#0e7490", "#047857", "#6d28d9", "#be123c", "#b45309",
-    "#1d4ed8", "#0f766e", "#9333ea", "#c2410c", "#4338ca", "#0369a1",
+    "#0550ae", "#0e7490", "#116329", "#6639ba", "#a40e26", "#9a6700",
+    "#0969da", "#0f766e", "#8250df", "#bc4c00", "#3730a3", "#0369a1",
   ];
   const PILL_COLORS_DARK = [
     "#5ea9ff", "#22d3ee", "#34d399", "#c084fc", "#fb7185", "#fbbf24",
@@ -2208,14 +2208,14 @@
         float n1=vnoise(p+vec2(t,t*0.6));
         float n2=vnoise(p*1.45-vec2(t*0.7,-t*0.5)+n1*1.1);
         float n3=vnoise(p*0.9+vec2(-t*0.4,t*0.9)+n2*0.85);
-        vec3 lA=vec3(0.95,0.97,1.0);
-        vec3 lB=vec3(0.76,0.88,1.0);
-        vec3 lC=vec3(0.75,0.96,0.91);
-        vec3 lD=vec3(0.86,0.82,1.0);
-        vec3 dA=vec3(0.04,0.06,0.12);
-        vec3 dB=vec3(0.06,0.22,0.52);
-        vec3 dC=vec3(0.04,0.32,0.28);
-        vec3 dD=vec3(0.24,0.14,0.48);
+        vec3 lA=vec3(0.96,0.97,0.98);
+        vec3 lB=vec3(0.82,0.90,0.99);
+        vec3 lC=vec3(0.83,0.95,0.89);
+        vec3 lD=vec3(0.89,0.87,0.98);
+        vec3 dA=vec3(0.05,0.07,0.09);
+        vec3 dB=vec3(0.07,0.20,0.42);
+        vec3 dC=vec3(0.05,0.26,0.22);
+        vec3 dD=vec3(0.18,0.14,0.36);
         vec3 cL=mix(mix(lA,lB,smoothstep(0.2,0.85,n1)),mix(lC,lD,smoothstep(0.25,0.8,n2)),n3*0.68);
         vec3 cD=mix(mix(dA,dB,smoothstep(0.22,0.82,n1)),mix(dC,dD,smoothstep(0.2,0.82,n2)),n3*0.72);
         float rim=smoothstep(0.1,0.9,uv.x*0.6+uv.y*0.5);

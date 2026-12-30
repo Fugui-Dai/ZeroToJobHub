@@ -1,151 +1,630 @@
-# Oracle 数据库零基础到企业级实战：23ai / 19c 与 PL/SQL（24 课 + 2 附录）
+# Oracle 数据库零基础到企业级实战：23ai / 19c 与 PL/SQL（24 课 + 4 附录）
 
-> *安全与授权提示：获取官方免费学习版（Oracle Database Free），严禁下载破解版商业安装包！企业生产使用须严守 Oracle 商业授权条款（CPU/核数许可极其严格，勿擅自用于未授权商业部署！）。*
+> **安全与授权提示**：学习一律获取官方免费版（Oracle Database Free），严禁下载破解版商业安装包。企业生产部署须严格遵守 Oracle 商业许可条款（按 CPU/核数计费，未经授权勿用于商业环境）。版本语法与容器标签以 [Oracle 官方文档](https://docs.oracle.com/en/database/oracle/oracle-database/) 最新说明为准。
+>
+> **跨课衔接**：先修基础 SQL 可参考 [《MySQL 零基础》](../mysql-zero-to-job/MySQL零基础到精通完整教程.html) 与 [《Linux 基础》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html)。银行、保险、证券、电信、电网与大型制造 ERP 仍广泛运行 Oracle 核心库；掌握 Oracle 与 `PL/SQL` 是进入金融/政企后端与 DBA 赛道的核心竞争力。
+>
+> **主流开发工具 / IDE**：推荐使用 **Oracle SQL Developer**、**DataGrip**、**DBeaver** 或 **VS Code（安装 Oracle SQL Developer 扩展）**。避免使用系统记事本编写 SQL 与 PL/SQL 脚本。
 
-> **前置知识与本课定位**：请先掌握 [《MySQL 零基础》](../mysql-zero-to-job/MySQL零基础到精通完整教程.html) 或基础 SQL 与 [《Linux 基础》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html)。互联网中小厂常用 MySQL / PostgreSQL，但 **银行、保险、证券、电信、电网、大型制造 ERP** 仍大量运行着 Oracle 核心库——多会一门 Oracle 与 `PL/SQL`，在金融/政企/传统大厂求职极其吃香！
+---
 
 ## 阶段一：全景认知与免费环境搭建（第 1–4 课）
-### 第 1 课 `【核心必学】` Oracle 定位与版本真相（11g / 19c LTS / 23ai）
-在互联网中小厂，MySQL 和 PostgreSQL 几乎一统天下；但只要你把目光投向 **银行核心账务、保险证券、电信运营商、国家电网、大型制造 ERP（SAP/EBS）**，Oracle 依然是极具统治力的主力库。学会 Oracle + `PL/SQL`，在金融与政企求职赛道里竞争小、薪资稳！
-- **`11g`**：老旧遗留系统仍偶有见到（维护为主，切勿新项目选用，很多新语法如 `FETCH FIRST` 都不支持！）；
-- **`19c`（LTS 长期支持主力）**：当前政企与金融核心生产环境最稳健主流，面试考察多以此版本为基线；
-- **`23ai`（新一代，含免费学习版 `Free`）**：原生增强 JSON Duality Views（关系表与 JSON 文档双视图互通）、AI Vector Search 向量检索以及更现代的免 `FROM dual` 语法。
+
+### 第 1 课 `【核心必学】` Oracle 定位与版本演进（11g / 19c LTS / 23ai）
+
+| 版本 | 状态与定位 | 典型场景 | 关键语法差异 |
+| :--- | :--- | :--- | :--- |
+| `11g` | 遗留维护版（不再推荐新项目） | 老旧金融/ERP 维护 | 无 `IDENTITY`、无 `FETCH FIRST`、无多租户 CDB/PDB |
+| `19c`（LTS） | 长期支持生产主力 | 银行核心、政企、电信生产 | 支持 `PDB`、`IDENTITY`、`FETCH FIRST` |
+| `23ai` | 新一代（提供免费版 `Free`） | 学习实验与现代化新项目 | JSON Duality Views、AI Vector Search、免 `FROM dual` |
+
+#### 核心 SQL 脚本工程目录树
+
+```text
+oracle-app-db/
+├── schema/
+│   ├── 001_tablespace_user.sql   # 业务表空间与最小权限用户（禁在 SYS 下建业务表）
+│   ├── 002_tables.sql            # 建表 DDL（不加双引号，金额用 NUMBER(12,2)）
+│   └── 003_indexes.sql           # B-Tree 索引与分区定义
+├── packages/
+│   ├── pkg_settlement.pks        # 包规范（对外接口契约）
+│   └── pkg_settlement.pkb        # 包体（内部实现）
+└── ops/
+    ├── check_locks.sql           # 锁等待排查脚本
+    └── check_tablespace.sql      # 表空间水位巡检
+```
+
+**最小练习**：核查目标公司/岗位使用的 Oracle 版本（多数生产面试基于 `19c`）。
+
+---
 
 ### 第 2 课 `【核心必学】` 三端零成本搭建 Oracle Free（Win / macOS / Linux）
-以前学 Oracle 最劝退的是安装笨重、动辄吃掉 8 GB 内存；现在学习最快路径是直接拉取官方 **`Oracle Database 23ai Free` 容器镜像（Docker）** 或官网 Windows/Linux Free 安装包，搭配免费官方图形客户端 **`SQL Developer`**（或 VS Code 的官方 `Oracle SQL Developer` 扩展）！
-- **安全与授权红线**：① 一律从官网 `https://` 或官方容器仓库获取免费版，**严禁下载网盘破解版商业安装包**（含后门木马且违约！）；② 企业商用必须严守 Oracle 严格的 CPU/核数许可协议；③ **绝对不要把学习用弱口令端口 `1521` 暴露到公网！**
 
-### 第 3 课 `【核心必学】` 必须先分清：`CDB` / `PDB`（多租户容器架构）
-Oracle 12c+ 默认启用 **多租户容器架构（Multitenant）**，这是 MySQL 玩家上手第 1 分钟最容易迷糊的概念：
-- **`CDB$ROOT`（根容器）**：像一整栋写字楼的**物业总部**，只管系统元数据与公共管理员，**严禁把业务表建在这里！**
-- **`PDB`（可插拔数据库，如 `FREEPDB1` / `ORCLPDB1`）**：才是楼里一个个独立的**业务房间**，每个 PDB 有自己独立的业务用户、表空间与数据文件。
-- **每次登录必做第 1 步**：敲 `SHOW CON_NAME;`！若显示 `CDB$ROOT`，立刻执行 `ALTER SESSION SET CONTAINER = FREEPDB1;` 切换进业务房间再建用户建表！
+本地学习推荐使用官方 **`Oracle Database 23ai Free`** 容器镜像（Docker），配合官方 **SQL Developer** 或 VS Code 扩展连接：
+
+```bash
+# 仅绑定本机回环 127.0.0.1:1521，禁止向公网暴露数据库端口
+# 密码需通过环境变量或本地终端输入，勿提交到 Git 仓库
+docker run -d --name oracle-free \
+  -p 127.0.0.1:1521:1521 \
+  -e ORACLE_PWD="${ORACLE_PWD}" \
+  container-registry.oracle.com/database/free:latest
+
+# 查看启动日志直到出现 DATABASE IS READY TO USE
+docker logs -f oracle-free
+```
+
+**安全与环境检查**：
+- 仅从 `oracle.com` 或 `container-registry.oracle.com` 官方通道获取免费镜像/安装包。
+- 默认 `1521` 监听端口绑定 `127.0.0.1` 或受控内网，使用强密码并定期更换。
+
+**最小练习**：确认本机或 Docker 中的 Oracle 服务监听状态（`lsnrctl status` 或容器日志就绪）。
+
+---
+
+### 第 3 课 `【核心必学】` 多租户容器架构：`CDB$ROOT` vs `PDB`
+
+Oracle 12c 起采用 **Multitenant 多租户架构**：
+
+```text
++-------------------------------------------------------+
+|              CDB (Container Database)                 |
+|  +-------------------------------------------------+  |
+|  | CDB$ROOT (根容器 / 物业总部：仅存系统元数据)       |  |
+|  +-------------------------------------------------+  |
+|  | PDB$SEED (只读模板)  | FREEPDB1 (业务房间 A)      |  |
+|  |                      |   ├─ APP_USER Schema      |  |
+|  |                      |   └─ APP_DATA Tablespace  |  |
+|  +-------------------------------------------------+  |
++-------------------------------------------------------+
+```
+
+- **`CDB$ROOT`**：相当于写字楼物业总部，仅存放公共元数据与全局管理对象，**不在此建业务表**。
+- **`PDB`（如 `FREEPDB1` / `ORCLPDB1`）**：相当于独立业务房间，业务用户、表空间与数据文件均位于 PDB 内。
+
+```sql
+-- 每次连接后第一步：核验当前容器
+SHOW CON_NAME;
+
+-- 若显示 CDB$ROOT，立即切入业务 PDB
+ALTER SESSION SET CONTAINER = FREEPDB1;
+```
+
+**错误写法 vs 正确写法**：
+- ✗ 直接用 `SYS AS SYSDBA` 连入 `CDB$ROOT` 创建业务表。
+- ✓ 切换至 `FREEPDB1` → 创建独立业务表空间 → 创建普通业务用户并仅授予最小权限（`CREATE SESSION`、`CREATE TABLE`、`CREATE VIEW`、`CREATE SEQUENCE`、`CREATE PROCEDURE` 与表空间配额）。
+
+**最小练习**：登录后执行 `SHOW CON_NAME;` 并列出当前可见的 PDB（`SHOW PDBS;`）。
+
+---
 
 ### 第 4 课 `【核心必学】` Oracle vs MySQL vs PostgreSQL 差异对照器
-从 MySQL / PG 切过来时，空字符串、分页、日期和大小写规则全都不一样——点下方互动对照器一秒看清差异：
+
+从 MySQL / PostgreSQL 切换至 Oracle 时，空字符串语义、分页、日期类型与命名大小写均存在实质差异。使用下方交互工具逐项对照：
 
 <!-- WIDGET:oracle_mysql_pg_diff -->
 
+**最小练习**：在对照器中记录至少 3 项容易引发跨库移植 Bug 的语法差异（`''` 与 `NULL`、`DATE` 含时分秒、大小写折叠）。
+
+---
+
 ## 阶段二：核心 SQL 差异与易踩坑（第 5–9 课）
-### 第 5 课 `【核心必学】` 头号巨坑：Oracle 里空字符串 `''` 就是 `NULL`！
-每一个从 MySQL 或 Java 转过来的新人，上线第一年 100% 会在这一条上栽跟头：
-- 在 MySQL / PostgreSQL / SQLite 里，`''`（长度为 0 的空字符串）和 `NULL`（缺失未知值）是**两码事**；
-- 在 Oracle 里，**`''` 直接等价于 `NULL`！** 当你 `INSERT INTO users(remark) VALUES('')` 后，执行 `SELECT * FROM users WHERE remark = ''` **一条数据都查不到！**（因为 SQL 三值逻辑里 `NULL = NULL` 永远是 `UNKNOWN`！）；
-- **连带连锁坑**：`LENGTH('')` 返回 `NULL` 而非 `0`；`COUNT(remark)` 不会统计空字符串行；字符串拼接 `'abc' || NULL` 在 Oracle 里返回 `'abc'`（不像 MySQL `CONCAT('abc', NULL)` 返回 `NULL`）。**判断为空一律写 `IS NULL` / `NVL(col, '默认值')`！**
 
-### 第 6 课 `【核心必学】` 数据类型精讲：`NUMBER`、`VARCHAR2`、`DATE`、`TIMESTAMP`、`CLOB`
-选错类型不仅浪费空间，还会触发隐式转换导致索引全失效：
-- **字符串用 `VARCHAR2` 而非 `VARCHAR`**：默认 `VARCHAR2(50)` 按**字节**算，UTF-8 下 1 个中文占 **3 字节**，塞 20 个汉字直接报 `ORA-12899`！建表推荐明确写 **`VARCHAR2(50 CHAR)`** 按字符计！
-- **金额精确用 `NUMBER(12, 2)`**：定点十进制无浮点误差，严禁使用 `BINARY_FLOAT / BINARY_DOUBLE` 存钱！
-- **`DATE` 巨坑**：Oracle 的 **`DATE` 类型天生包含时分秒**（精度到秒，不像 MySQL 只有年月日！）。查 2026-12-26 整天数据不要写 `WHERE dt = DATE '2026-12-26'`（只会命中 `00:00:00` 那 1 秒！），也别写 `WHERE TRUNC(dt) = ...`（函数包列导致索引失效！），**正确写法是左闭右开范围**：`dt >= DATE '2026-12-26' AND dt < DATE '2026-12-27'`！
+### 第 5 课 `【核心必学】` 空字符串 `''` 等价于 `NULL`
 
-### 第 7 课 `【核心必学】` Schema = User 与对象命名大小写坑
-在 MySQL 里“库（Database）”和“用户（User）”是分开创建的；但在 Oracle 里，**`Schema` 与 `User` 一一绑定等价**——你创建一个用户 `app_user`，就同时拥有了名为 `APP_USER` 的专属 Schema！
-- **双引号大小写地狱**：Oracle 默认把所有未加引号的表名、列名统一折算成 **全大写**（`users` → `USERS`），查询时大小写不敏感。如果你在建表 DDL 里画蛇添足加了双引号 `CREATE TABLE "user_info" ("userName" ...)`，以后全世界所有查询都**必须加双引号且精确区分大小写**（`SELECT "userName" FROM "user_info"`）——极其折磨团队，**建表一律绝不加双引号！**
+在 MySQL / PostgreSQL / SQLite 中，`''`（空字符串）和 `NULL`（未知缺失值）是两个不同概念；而在 Oracle 中，**`''` 直接等价于 `NULL`**。
+
+| 表达式 | MySQL / PG / SQLite | Oracle |
+| :--- | :--- | :--- |
+| `'' IS NULL` | `FALSE` (0) | **`TRUE`** |
+| `WHERE col = ''` | 命中空串行 | **恒为 0 行**（`NULL = NULL` 为 `UNKNOWN`） |
+| `LENGTH('')` | `0` | **`NULL`** |
+| `COUNT(col)`（含 `''`） | 计入 `''` 行 | **忽略** |
+| `'abc' \|\| NULL` | PG/SQLite 返回 `NULL` | 返回 **`'abc'`** |
+
+**错误写法 vs 正确写法**：
+```sql
+-- ✗ 错误：查空备注永远返回 0 行
+SELECT id, remark FROM t_order WHERE remark = '';
+
+-- ✓ 正确：使用 IS NULL 与 NVL / COALESCE
+SELECT id, NVL(remark, '无备注') AS remark
+FROM t_order
+WHERE remark IS NULL;
+
+-- ✗ 错误：NOT IN 子查询中只要含 1 个 NULL，外层结果恒为空
+SELECT id FROM users WHERE id NOT IN (SELECT user_id FROM blacklist);
+
+-- ✓ 正确：使用 NOT EXISTS 或排除 NULL
+SELECT u.id FROM users u
+WHERE NOT EXISTS (SELECT 1 FROM blacklist b WHERE b.user_id = u.id);
+```
+
+**最小练习**：验证 `SELECT CASE WHEN '' IS NULL THEN 'NULL' ELSE 'STR' END FROM dual;`（23ai 起可省略 `FROM dual`）。
+
+---
+
+### 第 6 课 `【核心必学】` 数据类型选型：`NUMBER`、`VARCHAR2`、`DATE`、`TIMESTAMP`、`CLOB`
+
+| 数据类型 | 存储与精度 | 常见误区与推荐规范 |
+| :--- | :--- | :--- |
+| `NUMBER(12, 2)` | 定点十进制，无浮点误差 | **金额必须使用 `NUMBER(p, s)`**，禁止 `BINARY_FLOAT` / `BINARY_DOUBLE` |
+| `VARCHAR2(50 CHAR)` | 可变长字符串（按字符计） | 避免裸写 `VARCHAR2(50)`（默认按字节，UTF-8 下中文占 3 字节易报 `ORA-12899`） |
+| `DATE` | 日期 + **时分秒**（精度 1 秒） | 非纯日期！不可用 `= DATE '2026-12-26'` 查整天 |
+| `TIMESTAMP(6)` | 含小数秒（微秒级） | 适合流水审计与高并发事件时间 |
+| `CLOB` / `BLOB` | 大文本 / 二进制对象 | 不可直接参与常规等值比较与普通 B-Tree 索引 |
+
+**`DATE` 整天查询错误写法 vs 正确写法**：
+```sql
+-- ✗ 错误 1：仅匹配 2026-12-26 00:00:00 那 1 秒
+SELECT * FROM orders WHERE created_at = DATE '2026-12-26';
+
+-- ✗ 错误 2：函数包裹索引列，导致 B-Tree 索引失效引发全表扫描
+SELECT * FROM orders WHERE TRUNC(created_at) = DATE '2026-12-26';
+
+-- ✓ 正确：左闭右开区间，既查全天又走 created_at 索引
+SELECT id, order_no, amount
+FROM orders
+WHERE created_at >= DATE '2026-12-26'
+  AND created_at <  DATE '2026-12-27';
+```
+
+**最小练习**：检查一张订单表 DDL，将 `amount BINARY_DOUBLE` 与 `name VARCHAR2(20)` 修正为规范类型。
+
+---
+
+### 第 7 课 `【核心必学】` Schema = User 与双引号大小写问题
+
+在 Oracle 中，`User` 与 `Schema` 一一对应：创建用户 `app_user` 即同时拥有名为 `APP_USER` 的专属 Schema。未加双引号的对象名（表名、列名）统一折叠为全大写，查询时不区分大小写。
+
+**错误写法 vs 正确写法**：
+```sql
+-- ✗ 错误：建表加双引号强制固定大小写，后续所有 SQL 均需加双引号且区分大小写
+CREATE TABLE "userInfo" ("userId" NUMBER, "userName" VARCHAR2(50 CHAR));
+SELECT userName FROM userInfo;   -- 报错 ORA-00942
+
+-- ✓ 正确：一律不加双引号，采用下划线命名
+CREATE TABLE user_info (
+  user_id   NUMBER PRIMARY KEY,
+  user_name VARCHAR2(50 CHAR) NOT NULL
+);
+SELECT user_name FROM user_info;
+```
+
+**最小练习**：说明在 Oracle 中 `SELECT * FROM APP_USER.user_info` 与 `SELECT * FROM app_user.USER_INFO` 为何等价。
+
+---
 
 ### 第 8 课 `【核心必学】` 序列（`Sequence`）、`IDENTITY` 与 `MERGE INTO`
-- **自增主键**：老版本 `11g` 需要单独建 `SEQUENCE` 再配触发器才能实现自增；`12c/19c/23ai` 新表直接写 `id NUMBER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY` 即可，简洁标准！
-- **神级 UPSERT 句式 `MERGE INTO`**：当你要做“存在则更新、不存在则插入”（如批量同步客户资料）时，Oracle 经典的 `MERGE INTO target t USING source s ON (t.id = s.id) WHEN MATCHED THEN UPDATE ... WHEN NOT MATCHED THEN INSERT ...` 一条 SQL 原子搞定，比先 `SELECT` 再判断写性能强得多！
 
-### 第 9 课 `【核心必学】` 分析/窗口函数与层次查询（`CONNECT BY`）
-Oracle 的分析/窗口函数非常成熟，财务排名与同比环比报表常写 `ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC)`、`RANK()`、`DENSE_RANK()` 与前后行对比 `LAG / LEAD`。
-- **政企老代码高频语法——层次查询 `CONNECT BY`**：用来查部门树、BOM 物料清单树等无限级父子表：`SELECT id, name, LEVEL FROM dept START WITH parent_id IS NULL CONNECT BY PRIOR id = parent_id`。看懂它很吃香；新项目写通用可移植 SQL 时也可改用标准 **`WITH RECURSIVE` CTE**。
+12c+ 新表主键推荐直接声明 `GENERATED BY DEFAULT AS IDENTITY`；老系统（11g）使用 `SEQUENCE` + `seq.NEXTVAL`。
 
-## 阶段三：Oracle 核心体系架构（面试必考！）（第 10–14 课）
+```sql
+CREATE TABLE t_customer (
+  id         NUMBER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  cust_code  VARCHAR2(32 CHAR) NOT NULL UNIQUE,
+  cust_name  VARCHAR2(100 CHAR) NOT NULL,
+  updated_at DATE DEFAULT SYSDATE NOT NULL
+);
+
+-- 原子 UPSERT（存在则更新、不存在则插入），优于先 SELECT 再决定 INSERT/UPDATE
+MERGE INTO t_customer t
+USING (
+  SELECT :code AS cust_code, :name AS cust_name FROM dual
+) s
+ON (t.cust_code = s.cust_code)
+WHEN MATCHED THEN
+  UPDATE SET t.cust_name = s.cust_name, t.updated_at = SYSDATE
+WHEN NOT MATCHED THEN
+  INSERT (cust_code, cust_name, updated_at)
+  VALUES (s.cust_code, s.cust_name, SYSDATE);
+```
+
+**注意**：序列号（`Sequence` / `IDENTITY`）在事务回滚或实例重启时允许跳号（缓存 `CACHE 20` 丢弃），仅保证唯一性，不保证绝对连续无空洞。
+
+**最小练习**：编写一条把临时表 `stg_customer` 批量合并进 `t_customer` 的 `MERGE INTO` 语句。
+
+---
+
+### 第 9 课 `【核心必学】` 窗口函数与层次查询（`CONNECT BY` vs `WITH RECURSIVE`）
+
+```sql
+-- 1. 窗口函数：按部门算薪资排名与上行差值
+SELECT
+  dept_id, emp_name, salary,
+  ROW_NUMBER() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rn,
+  DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS drk,
+  LAG(salary)  OVER (PARTITION BY dept_id ORDER BY salary DESC) AS prev_salary
+FROM employees;
+
+-- 2. Oracle 传统层次查询（政企老代码高频）
+SELECT dept_id, dept_name, LEVEL
+FROM dept
+START WITH parent_id IS NULL
+CONNECT BY PRIOR dept_id = parent_id;
+
+-- 3. 跨数据库可移植标准写法（Recursive CTE）
+WITH dept_tree (dept_id, dept_name, lvl) AS (
+  SELECT dept_id, dept_name, 1 FROM dept WHERE parent_id IS NULL
+  UNION ALL
+  SELECT d.dept_id, d.dept_name, t.lvl + 1
+  FROM dept d JOIN dept_tree t ON d.parent_id = t.dept_id
+)
+SELECT dept_id, dept_name, lvl FROM dept_tree;
+```
+
+**区分**：`ROW_NUMBER()`（1,2,3 唯一序号）、`RANK()`（1,1,3 并列跳号）、`DENSE_RANK()`（1,1,2 并列不跳号）。
+
+**最小练习**：将一段 `START WITH ... CONNECT BY` 改写为标准递归 CTE。
+
+---
+
+## 阶段三：Oracle 核心体系架构（面试重点）（第 10–14 课）
+
 ### 第 10 课 `【核心必学】` 实例（Instance）vs 数据库（Database）
-Oracle 面试第 1 题往往就是分清这两个词：
-- **实例（Instance，纯运行态）**：= **内存区域**（`SGA` 系统全局区：共享池 Shared Pool 缓存解析后的 SQL 执行计划 + Buffer Cache 缓存数据块 + Redo Log Buffer；加上每会话私有的 `PGA` 排序/哈希区）+ **后台进程**（`DBWn` 写脏页、`LGWR` 写日志、`PMON/SMON` 监控与恢复、`CKPT` 检查点）。
-- **数据库（Database，磁盘静态文件）**：硬盘上真正的持久化文件——**数据文件（`.dbf`）**、**控制文件（`.ctl`，记录数据库结构与 SCN）**、**重做日志文件（`Redo Log`）**！一个实例通常挂载一个数据库（RAC 集群则是多实例共享一套数据库）。
 
-### 第 11 课 `【核心必学】` 表空间（`Tablespace`）与段/区/块
-理解 Oracle 物理存储的 4 层逻辑树，才能看懂运维告警“表空间不足 `ORA-01653`”：
-- **`Tablespace`（表空间）**：最大的逻辑容器，由一个或多个物理 `.dbf` 数据文件组成（**严禁把业务表放进 `SYSTEM` / `SYSAUX` 系统表空间！**）；
-- **`Segment`（段）**：一张表或一个索引就是一个段；
-- **`Extent`（区）**：一次按连续块批量分配的空间单位；
-- **`Data Block`（数据块）**：Oracle 最小 IO 读写单位（常见 **`8 KB`**）。日常巡检务必盯紧业务表空间使用率与 `AUTOEXTEND` 上限，避免磁盘写满导致全库只读卡死！
+```text
++-------------------------------------------------------------------+
+|                     Instance (内存 + 后台进程)                      |
+|  [ SGA 共享内存 ]                                 [ PGA 会话私有 ] |
+|   ├─ Shared Pool (解析树/执行计划缓存)              ├─ Sort Area   |
+|   ├─ Buffer Cache (热数据块缓存)                   └─ Hash Area   |
+|   └─ Redo Log Buffer (日志缓冲)                                    |
+|  [ 后台进程 ]: DBWn (写脏块) | LGWR (写Redo) | CKPT | PMON | SMON  |
++------------------------------▲------------------------------------+
+                               │ 挂载/读写
++------------------------------v------------------------------------+
+|                     Database (磁盘持久化文件)                       |
+|   Data Files (*.dbf)  |  Control Files (*.ctl)  |  Redo Logs      |
++-------------------------------------------------------------------+
+```
 
-### 第 12 课 `【核心必学】` `Undo`、`Redo` 与极强 `MVCC` 一致性读
-这是 Oracle 凭什么称霸核心交易系统的两块压舱石：
-- **`Undo` 表空间**：保存数据修改**之前**的旧镜像，同时干两件事——事务回滚 `ROLLBACK` + **多版本并发控制（MVCC）构造读一致性视图**，实现极致的 **“读不阻塞写、写不阻塞读”**！（**经典报错 `ORA-01555: snapshot too old`**：超大慢查询跑了 2 小时，期间要读的旧镜像被后续高频更新覆写掉了！解法是优化慢查询、适当调大 `UNDO_RETENTION` 与 Undo 表空间。）
-- **`Redo Log`（预写日志 WAL）**：任何修改提交时 `LGWR` 先顺序落盘 Redo 日志再返回 `COMMIT` 成功——哪怕 1 秒后机房突然断电，重启时靠 Redo 就能把已提交事务 100% 恢复不丢！
+- **Instance（实例，动态运行态）**：SGA 共享内存 + PGA 会话私有内存 + 后台进程组。
+- **Database（数据库，静态磁盘文件）**：数据文件 `.dbf`、控制文件 `.ctl`（记录结构与 SCN）、联机重做日志文件 `Redo Log`。单机通常是 1 实例对应 1 数据库，RAC 集群则是多实例共享一套数据库文件。
 
-### 第 13 课 `【核心必学】` 事务、隐式提交大坑与锁等待排查
-- **关键大坑：DDL 强制隐式提交！** 你先 `DELETE` 了一半数据准备检查再决定要不要 `ROLLBACK`，中途随手敲了一句 `CREATE TABLE tmp ...` 或 `TRUNCATE TABLE`——**Oracle 会在执行 DDL 前后强制把你前面的未提交事务直接 `COMMIT` 掉，想回滚都救不回来了！**
-- 默认事务**不会自动提交**（和 MySQL 默认 `autocommit=1` 不同！），用 SQL Developer / 脚本改完数忘了写 `COMMIT;` 关窗口就全回滚了！线上遇到卡顿锁等待，立即查 **`V$LOCKED_OBJECT` / `V$SESSION`（看 `BLOCKING_SESSION` 找到罪魁祸首阻塞源头！）**，别盲目乱杀核心业务会话。
+**最小练习**：说明 `Shared Pool` 过小或硬解析过多为何会直接推高 CPU 并触发 `ORA-04031`。
+
+---
+
+### 第 11 课 `【核心必学】` 表空间（`Tablespace`）与段/区/块四层结构
+
+逻辑存储层次：`Tablespace（表空间） → Segment（段：表/索引） → Extent（区：连续块） → Data Block（数据块，常见 8 KB）`。
+
+- **规范**：业务表与索引建立在独立业务表空间（如 `APP_DATA`、`APP_IDX`），禁止放入 `SYSTEM` / `SYSAUX` 系统表空间。
+- **日常水位巡检 SQL**：
+
+```sql
+SELECT
+  df.tablespace_name,
+  ROUND(df.bytes / 1024 / 1024, 1) AS total_mb,
+  ROUND((df.bytes - NVL(fs.free_bytes, 0)) / 1024 / 1024, 1) AS used_mb,
+  ROUND((df.bytes - NVL(fs.free_bytes, 0)) * 100 / df.bytes, 1) AS used_pct
+FROM (SELECT tablespace_name, SUM(bytes) AS bytes FROM dba_data_files GROUP BY tablespace_name) df
+LEFT JOIN (SELECT tablespace_name, SUM(bytes) AS free_bytes FROM dba_free_space GROUP BY tablespace_name) fs
+  ON df.tablespace_name = fs.tablespace_name
+ORDER BY used_pct DESC;
+```
+
+**最小练习**：说明告警 `ORA-01653: unable to extend table` 的直接原因及 2 种处置路径（扩展数据文件上限 / 清理归档历史分区）。
+
+---
+
+### 第 12 课 `【核心必学】` `Undo`、`Redo` 与 `MVCC` 一致性读
+
+- **`Undo` 表空间**：保存修改前的旧镜像，承担**事务回滚（`ROLLBACK`）**与**MVCC 读一致性构造**，实现“读不阻塞写、写不阻塞读”。超大长查询读取期间若所需旧镜像被覆盖，报 **`ORA-01555: snapshot too old`**（解法：优化慢 SQL、调大 `UNDO_RETENTION` 与 Undo 容量）。
+- **`Redo Log`（预写日志）**：提交事务时 `LGWR` 先顺序将变更记录落盘再返回 `COMMIT` 成功，保障断电崩溃后已提交事务不丢失。
+
+**最小练习**：用 2 句话区分 `Undo`（保障原子回滚与读旧快照）与 `Redo`（保障持久性与前滚恢复）。
+
+---
+
+### 第 13 课 `【核心必学】` 事务、DDL 隐式提交与锁等待排查
+
+两大高频陷阱：
+1. **默认不自动提交**：执行 `INSERT/UPDATE/DELETE` 后需显式 `COMMIT;`（否则关闭会话即自动回滚）。
+2. **DDL 强制隐式提交**：执行 `CREATE` / `ALTER` / `DROP` / `TRUNCATE` 前后会强制把当前未提交的 DML 事务提交，无法再用 `ROLLBACK` 撤销。
+
+线上发生锁等待卡顿时，先查阻塞源头会话再决策：
+
+```sql
+SELECT
+  s.sid, s.serial#, s.username, s.status,
+  s.blocking_session, s.event, s.seconds_in_wait, s.sql_id
+FROM v$session s
+WHERE s.blocking_session IS NOT NULL
+   OR s.sid IN (SELECT blocking_session FROM v$session WHERE blocking_session IS NOT NULL);
+```
+
+**最小练习**：解释为什么 `TRUNCATE TABLE` 不能回滚且释放空间比 `DELETE` 快。
+
+---
 
 ### 第 14 课 `【进阶精通】` 归档模式（`ARCHIVELOG`）与闪回（`Flashback`）
-- **归档模式（`ARCHIVELOG`）**：生产库必须开启！在联机 Redo Log 写满轮转切换前，由 `ARCn` 进程完整拷贝留存为归档日志，配合全备即可做到 **任意一秒的时间点恢复（PITR）**——非归档模式一旦硬盘损坏就只能丢掉全备之后的全部新增交易！
-- **救命神技 `Flashback`（闪回）**：不小心手滑 `UPDATE` 漏了 `WHERE` 条件并 `COMMIT` 了？只要 Undo 还没被覆盖，直接 `SELECT * FROM orders AS OF TIMESTAMP (SYSTIMESTAMP - INTERVAL '10' MINUTE)` 就能看见 10 分钟前的完整数据，秒级精准找回！
+
+- **`ARCHIVELOG` 模式**：生产库必须开启。联机 Redo 写满切换时由 `ARCn` 拷贝为归档日志，配合 RMAN 备份实现**任意时间点恢复（PITR）**。检查命令：`ARCHIVE LOG LIST;`。
+- **`Flashback Query`（闪回查询）**：误改数据并提交后，只要 Undo 尚未覆盖，可秒级查看过去某时刻的快照：
+
+```sql
+-- 查询 10 分钟前的订单快照
+SELECT * FROM orders
+AS OF TIMESTAMP (SYSTIMESTAMP - INTERVAL '10' MINUTE)
+WHERE order_id = 1001;
+
+-- 确认后按快照精准回补（避免直接覆盖他人正常新增数据）
+UPDATE orders o
+SET o.status = (
+  SELECT old.status FROM orders AS OF TIMESTAMP (SYSTIMESTAMP - INTERVAL '10' MINUTE) old
+  WHERE old.order_id = o.order_id
+)
+WHERE o.order_id = 1001;
+```
+
+**最小练习**：对比 `Flashback`（依赖 Undo 保留窗口，适合快速误操作找回）与 `RMAN`（依赖物理备份+归档，适合硬盘损坏等灾难恢复）。
+
+---
 
 ## 阶段四：`PL/SQL` 企业级编程通关（第 15–19 课）
-### 第 15 课 `【核心必学】` `PL/SQL` 匿名块骨架：`DECLARE / BEGIN / EXCEPTION / END;`
-`PL/SQL` 是 Oracle 内嵌的过程化编程语言，让复杂批处理直接在数据库内存近端跑完，大幅减少网络往返。标准骨架分为三段：`DECLARE`（变量/游标声明）、`BEGIN ... END;`（核心执行逻辑）、`EXCEPTION`（异常处理）。
-- **抗变更好习惯**：声明变量尽量用 **`v_name users.name%TYPE;`** 或 **`v_row users%ROWTYPE;`** 动态引用表列类型——将来表字段从 `VARCHAR2(30)` 扩成 `VARCHAR2(100)` 时，这段 PL/SQL 不用改一行代码！
 
-### 第 16 课 `【核心必学】` 游标（`Cursor`）与批处理（`BULK COLLECT` + `FORALL`）
-新手用 `PL/SQL` 处理 100 万行数据最爱写 `FOR r IN (SELECT ...) LOOP UPDATE ...; END LOOP;`——每一行都要在 **PL/SQL 引擎 ↔ SQL 引擎之间来回上下文切换 100 万次**，跑半小时都跑不完！
-- **性能飙升 10–50 倍正道**：用 **`FETCH ... BULK COLLECT INTO ... LIMIT 1000`** 一次批量捞 1000 行进内存数组（注意加 `LIMIT` 防止一次性吃爆 PGA 内存！），再用 **`FORALL i IN 1..v_ids.COUNT UPDATE ...`** 一次批量扔回 SQL 引擎执行！
+### 第 15 课 `【核心必学】` `PL/SQL` 块骨架：`DECLARE / BEGIN / EXCEPTION / END;`
 
-### 第 17 课 `【核心必学】` 存储过程（`Procedure`）、函数（`Function`）与包（`Package`）
-企业级工程绝不会把 200 个散装存储过程随便丢在库里：
-- **`Procedure`（过程）**：适合执行业务变更动作（如日终结息、对账任务），可含 `IN/OUT` 参数；
-- **`Function`（函数）**：必须有返回值，可在 SQL 里直接调用（注意别在百万行 SQL `WHERE` 子句里调内部含查询的慢函数，会导致百万次递归查询！）；
-- **`Package`（包）**：把相关的过程、函数、常量与类型收口封装成 **`.pks`（包规范：对外契约）+ `.pkb`（包体：内部实现）**——只改包体内部逻辑时，外部依赖方通常无需重新编译！
+```sql
+DECLARE
+  v_user_id  t_users.id%TYPE := 1001;     -- 动态引用列类型，表结构变更免改代码
+  v_name     t_users.name%TYPE;
+  v_row      t_users%ROWTYPE;             -- 引用整行结构
+BEGIN
+  SELECT name INTO v_name FROM t_users WHERE id = v_user_id;
+  DBMS_OUTPUT.PUT_LINE('User: ' || v_name);
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+    DBMS_OUTPUT.PUT_LINE('未找到用户 ID=' || v_user_id);
+END;
+/
+```
 
-### 第 18 课 `【核心必学】` 必须使用绑定变量（Bind Variables）！
-如果 Java/Python 每秒发 1 万条 `'SELECT * FROM orders WHERE id = ' || id` 这种字面量拼接 SQL，在 Oracle 里会引发 **双重灾难**：
-1. **严重 SQL 注入漏洞**（黑客输入 `' OR '1'='1` 直接拖库）；
-2. **硬解析风暴（Hard Parse Storm）**：Oracle 认为每一条数字不同的 SQL 都是“全新语句”，每次都要重新校验权限、生成执行计划并疯狂竞争 `Shared Pool` 的 Library Cache Latch，**把 CPU 直接干到 100% 全库雪崩！**
-- **铁律**：一律使用绑定变量 `:var`（Java `PreparedStatement` `?`、Python `python-oracledb` `:1`），让成千上万次请求复用同一份编译好的执行计划（软解析）！
+**最小练习**：解释使用 `col%TYPE` 相对硬编码 `VARCHAR2(30)` 的维护优势。
 
-### 第 19 课 `【核心必学】` 异常处理与慎用触发器（Trigger）
-- **最恶劣反模式**：`EXCEPTION WHEN OTHERS THEN NULL;` —— 它会悄无声息吞掉包括表空间满、约束冲突、逻辑报错在内的**所有致命错误**，导致账平不了却连一条报错日志都找不到！正确写法是先 `ROLLBACK`、记入错误日志表或 `RAISE` 继续上抛！
-- **慎用触发器（Trigger）**：把核心业务扣钱/写日志逻辑偷偷塞进表级触发器，会导致应用代码里完全看不见副作用、极难调试与压测、未来迁移到 PG/MySQL 时痛苦万分。尽量把业务逻辑留在清晰的服务层代码里。
+---
+
+### 第 16 课 `【核心必学】` 游标与批量处理（`BULK COLLECT` + `FORALL`）
+
+逐行 `FOR ... LOOP UPDATE` 处理 100 万行会在 PL/SQL 引擎与 SQL 引擎之间发生 100 万次上下文切换，耗时极高。改用 **`BULK COLLECT ... LIMIT` + `FORALL`** 可减少几个数量级的切换开销：
+
+```sql
+DECLARE
+  CURSOR c_orders IS
+    SELECT id FROM orders WHERE status = 'EXPIRED';
+  TYPE t_id_tab IS TABLE OF orders.id%TYPE;
+  v_ids t_id_tab;
+BEGIN
+  OPEN c_orders;
+  LOOP
+    FETCH c_orders BULK COLLECT INTO v_ids LIMIT 1000;  -- 必须加 LIMIT 防止撑爆 PGA
+    EXIT WHEN v_ids.COUNT = 0;
+
+    FORALL i IN 1 .. v_ids.COUNT
+      UPDATE orders SET status = 'CLOSED', updated_at = SYSDATE
+      WHERE id = v_ids(i);
+
+    COMMIT;
+  END LOOP;
+  CLOSE c_orders;
+END;
+/
+```
+
+**最小练习**：说明为何 `BULK COLLECT` 不能省略 `LIMIT 1000`。
+
+---
+
+### 第 17 课 `【核心必学】` 存储过程、函数与包（`Package`）
+
+工程规范通常用 **`Package`** 收口相关逻辑：`.pks`（包规范：声明公开签名与常量）+ `.pkb`（包体：隐藏实现细节；仅修改包体内部逻辑时，外部依赖方通常无需重编译）。
+
+```sql
+-- 1. 包规范 (pkg_account.pks)
+CREATE OR REPLACE PACKAGE pkg_account AS
+  PROCEDURE adjust_balance(p_user_id IN NUMBER, p_delta IN NUMBER);
+END pkg_account;
+/
+
+-- 2. 包体 (pkg_account.pkb)
+CREATE OR REPLACE PACKAGE BODY pkg_account AS
+  PROCEDURE adjust_balance(p_user_id IN NUMBER, p_delta IN NUMBER) IS
+  BEGIN
+    UPDATE accounts
+    SET balance = balance + p_delta, updated_at = SYSTIMESTAMP
+    WHERE user_id = p_user_id AND balance + p_delta >= 0;
+
+    IF SQL%ROWCOUNT = 0 THEN
+      RAISE_APPLICATION_ERROR(-20001, '账户不存在或余额不足');
+    END IF;
+  END adjust_balance;
+END pkg_account;
+/
+```
+
+**最小练习**：说明为何应避免在百万行查询的 `WHERE` 条件中调用内部含 SQL 查询的自定义 PL/SQL `Function`（每行触发一次递归查询）。
+
+---
+
+### 第 18 课 `【核心必学】` 强制使用绑定变量（防 SQL 注入 + 防硬解析风暴）
+
+高频拼接字面量 SQL（如 `'SELECT * FROM orders WHERE id = ' || id`）在 Oracle 中同时引发两类严重问题：
+1. **SQL 注入**：攻击者可通过构造输入篡改 SQL 语义。
+2. **硬解析风暴（Hard Parse Storm）**：每条不同字面量 SQL 被视为全新语句，反复解析执行计划并争用 `Shared Pool` 的 Library Cache Latch，导致 CPU 飙高全库雪崩。
+
+**错误写法 vs 正确写法**：
+```sql
+-- ✗ 错误：拼接变量，引发硬解析风暴与注入漏洞
+EXECUTE IMMEDIATE 'DELETE FROM orders WHERE order_no = ''' || p_no || '''';
+
+-- ✓ 正确：绑定变量复用执行计划并隔离输入数据
+EXECUTE IMMEDIATE 'DELETE FROM orders WHERE order_no = :1' USING p_no;
+```
+
+**最小练习**：说明软解析与硬解析在 `v$sql` 视图中的表现差异（硬解析产生大量只有字面量不同的 SQL 文本条目）。
+
+---
+
+### 第 19 课 `【核心必学】` 异常处理与慎用触发器
+
+**错误写法 vs 正确写法**：
+```sql
+-- ✗ 错误：静默吞掉所有异常，数据不一致且无任何日志线索
+EXCEPTION
+  WHEN OTHERS THEN
+    NULL;
+
+-- ✓ 正确：回滚并记录错误上下文，然后继续上抛
+EXCEPTION
+  WHEN OTHERS THEN
+    ROLLBACK;
+    log_error(SQLCODE, DBMS_UTILITY.FORMAT_ERROR_BACKTRACE);
+    RAISE;
+```
+
+**触发器使用约束**：核心业务扣款、发券与状态机流转留在清晰的服务层代码中；把隐蔽逻辑藏进表级触发器会增加排查难度、压测盲区以及未来跨库迁移成本。
+
+**最小练习**：说明 `DBMS_UTILITY.FORMAT_ERROR_BACKTRACE` 相比只记 `SQLERRM` 的排错优势（能打印出错具体行号）。
+
+---
 
 ## 阶段五：性能调优、运维备份与应用连接（第 20–24 课）
-### 第 20 课 `【进阶精通】` B-Tree / 位图索引与读懂执行计划（`EXPLAIN PLAN`）
-排查慢 SQL 别靠猜，先用 `EXPLAIN PLAN FOR ...; SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);` 看预估计划；如果 SQL 已经跑完，用更真实的 **`DBMS_XPLAN.DISPLAY_CURSOR(NULL, NULL, 'ALLSTATS LAST')`** 对比 **`E-Rows`（预估行数）和 `A-Rows`（真实行数）**！
-- **重点盯住**：`TABLE ACCESS FULL`（全表扫描——查是不是漏建索引、列上套了函数或发生隐式类型转换！）。
-- **索引选型警告**：高并发 OLTP 表默认用 **B-Tree 索引**；**位图索引（Bitmap Index）** 仅适用于低基数（如性别/状态）且**只读/批处理的数仓表**，在高并发频繁更新的表上建位图索引会锁住整批行引发严重死锁阻塞！
+
+### 第 20 课 `【进阶精通】` B-Tree / 位图索引与读懂执行计划
+
+```sql
+-- 1. 查看预估执行计划
+EXPLAIN PLAN FOR
+SELECT id, order_no, amount FROM orders WHERE order_no = :no;
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);
+
+-- 2. 查看实际运行后的真实计划（重点对比 E-Rows 与 A-Rows 偏差）
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(NULL, NULL, 'ALLSTATS LAST'));
+```
+
+- **关注操作**：`TABLE ACCESS FULL`（全表扫描：核查是否缺索引、列套函数或发生隐式类型转换）、`INDEX RANGE SCAN`（正常走索引范围扫描）、`INDEX UNIQUE SCAN`（唯一索引等值点查）。
+- **索引类型选型**：高并发 OLTP 业务默认使用 **B-Tree 索引**；**位图索引（Bitmap Index）** 仅适用于低基数（如性别/地区码）且以只读/批量加载为主的数仓表，在高并发更新表上建位图索引会锁住大段行导致严重阻塞。
+
+**最小练习**：列举导致 `WHERE order_no = ...` 出现 `TABLE ACCESS FULL` 的 3 类常见原因（未建索引、传数字触发隐式 `TO_NUMBER`、列上套 `SUBSTR`/`TRIM` 函数）。
+
+---
 
 ### 第 21 课 `【核心必学】` 统计信息（`DBMS_STATS`）与表分区
-数据量从 1 万暴涨到 1 亿、或大批量导入历史数据后，昨天还飞快的 SQL 今天突然慢成乌龟？第一反应查 **`LAST_ANALYZED` 统计信息是不是过期了**！执行 `DBMS_STATS.GATHER_TABLE_STATS` 刷新直方图与行数估值，优化器才能选对执行计划。
-- **表分区（Partitioning）**：亿级交易流水/日志表按月做 **Range 分区**，查询带时间条件自动触发 **分区裁剪（Partition Pruning）** 只扫当月数据；清理半年前历史归档直接 `ALTER TABLE ... DROP PARTITION`，毫秒级完成且不产生海量 Undo/碎片！
 
-### 第 22 课 `【核心必学】` 备份恢复：`RMAN`（物理）与 `Data Pump`（逻辑 `expdp/impdp`）
-必须彻底分清两者的生死边界：
-- **`Data Pump（expdp / impdp）` 逻辑导出**：适合跨库/跨平台迁小表、导测试数据、按表恢复；**但它不能替代核心库高可用热备份**（不支持恢复到崩溃前一秒！）。
-- **`RMAN（Recovery Manager）` 物理备份**：企业级核心库唯一正道！配合 **`ARCHIVELOG` 归档日志** 支持在线热全备/增量备、坏块校验与精确时间点恢复（PITR），高敏金融库再叠加异地 **`Data Guard`** 容灾备库。**铁律：没做过真实恢复演练的备份，永远默认是坏备份！**
+数据规模暴增或大批量灌入数据后若执行计划劣化，先检查表的 `LAST_ANALYZED` 是否过期：
 
-### 第 23 课 `【核心必学】` 应用接入：Java JDBC（HikariCP）与 Python `python-oracledb`
-- **Python 端（强烈推荐）**：官方新一代 **`python-oracledb`** 默认启用 **`Thin` 纯 Python 模式**——再也不用痛苦配置几十 MB 的 C 语言 Oracle Instant Client 动态库，装完 `pip install oracledb` 直连 `19c / 23ai`，原生支持绑定变量 `:id` 和异步 `asyncio`！
-- **Java / Spring Boot 端**：使用官方 `ojdbc11` 驱动 + **`HikariCP` 连接池**（配合理超时、`leakDetectionThreshold` 检漏），记住所有 JDBC 查询走 `PreparedStatement` 传参防硬解析！配套学习 [《Spring Boot》](../springboot-zero-to-job/SpringBoot从零到求职完整教程.html) / [《Java 与 MyBatis》](../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html)。
+```sql
+-- 刷新表及索引统计信息
+BEGIN
+  DBMS_STATS.GATHER_TABLE_STATS(
+    ownname          => 'APP_USER',
+    tabname          => 'ORDERS',
+    estimate_percent => DBMS_STATS.AUTO_SAMPLE_SIZE,
+    cascade          => TRUE
+  );
+END;
+/
 
-### 第 24 课 `【进阶精通】` 在 Oracle Free 上完成“PDB 建表 + 绑定变量 + 执行计划验证”
-亲手跑通这 5 步，你就真正迈过 Oracle 入门坎：
-1. 连接实例后运行 `SHOW CON_NAME;`，确保切入业务房间 `ALTER SESSION SET CONTAINER = FREEPDB1;`；
-2. 创建独立测试用户（分配合理表空间配额，切勿直接用 `SYS / SYSTEM` 建业务表！）；
-3. 建一张标准订单表：`id NUMBER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY`、`order_no VARCHAR2(32 CHAR) UNIQUE`、`amount NUMBER(12, 2)`、`remark VARCHAR2(100 CHAR)`、`created_at DATE`；
-4. 插入 1 万行测试数据，验证 `'' IS NULL`、`WHERE created_at >= ... AND created_at < ...` 范围查询与 `ORDER BY id DESC FETCH FIRST 10 ROWS ONLY` 现代分页；
-5. 对比 `WHERE order_no = 1001`（数字引发隐式转换 → 全表扫！）和 `WHERE order_no = :no`（字符串绑定变量 → 索引范围扫描！）的 `EXPLAIN PLAN` 差异，截图留存作为求职作品证据！
+-- 亿级流水表按月 Range 分区（查询带 created_at 触发分区裁剪，归档直接 DROP PARTITION）
+CREATE TABLE order_events (
+  id         NUMBER PRIMARY KEY,
+  created_at DATE NOT NULL,
+  payload    VARCHAR2(400 CHAR)
+)
+PARTITION BY RANGE (created_at) INTERVAL (NUMTOYMINTERVAL(1, 'MONTH')) (
+  PARTITION p_init VALUES LESS THAN (DATE '2026-01-01')
+);
+```
+
+**最小练习**：说明按月分区清理一年前日志用 `ALTER TABLE ... DROP PARTITION` 相比 `DELETE` 的 IO 与 Undo 差异。
+
+---
+
+### 第 22 课 `【核心必学】` 备份恢复：`RMAN`（物理）vs `Data Pump`（逻辑）
+
+| 工具 | 备份类型 | 支持 PITR（任意秒恢复） | 典型用途 |
+| :--- | :--- | :--- | :--- |
+| **`Data Pump`（`expdp` / `impdp`）** | 逻辑导出 | 否 | 跨平台/跨版本迁移小表、导测试数据 |
+| **`RMAN`（Recovery Manager）** | 物理块级 | 是（配合 `ARCHIVELOG`） | 生产核心库热全备/增量备与灾难恢复 |
+
+```bash
+# 逻辑导出单表（仅用于迁移/抽数，不可替代 RMAN）
+expdp app_user/secret@FREEPDB1 tables=orders directory=DATA_PUMP_DIR dumpfile=orders.dmp
+
+# RMAN 基础全库热备命令示意
+rman target / << 'EOF'
+BACKUP DATABASE PLUS ARCHIVELOG;
+EOF
+```
+
+高可用金融核心库通常叠加异地 **Data Guard** 备库。**备份验收原则**：未经过独立环境真实恢复演练的备份，按未验证处理。
+
+**最小练习**：解释为什么仅每天做 `expdp` 无法满足核心账务库“恢复到崩溃前一秒”的 RPO 要求。
+
+---
+
+### 第 23 课 `【核心必学】` 应用接入：Python `python-oracledb` 与 Java `HikariCP`
+
+- **Python（`python-oracledb` Thin 纯 Python 模式，免装 Instant Client）**：
+
+```python
+import os
+import oracledb
+
+# 密码从环境变量读取，禁止硬编码进仓库
+dsn = os.environ["ORACLE_DSN"]          # 例: 127.0.0.1:1521/FREEPDB1
+with oracledb.connect(user=os.environ["ORACLE_USER"], password=os.environ["ORACLE_PWD"], dsn=dsn) as conn:
+    with conn.cursor() as cur:
+        cur.execute("SELECT id, order_no FROM orders WHERE order_no = :no", no="ORD20261226")
+        row = cur.fetchone()
+        print(row)
+```
+
+- **Java / Spring Boot**：使用 `ojdbc11` 驱动 + **`HikariCP`** 连接池（配置连接超时、`leakDetectionThreshold`），所有动态查询走 `PreparedStatement` 占位符 `?`。配套阅读 [《Spring Boot》](../springboot-zero-to-job/SpringBoot从零到求职完整教程.html) / [《Java 与 MyBatis》](../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html)。
+
+**最小练习**：对比 Python `oracledb` 中绑定变量 `:no` 与字符串 f-string 拼接在安全与解析性能上的差异。
+
+---
+
+### 第 24 课 `【进阶精通】` 综合实战验证清单（5 步闭环）
+
+1. 连接实例后执行 `SHOW CON_NAME;`，确认已切换进 `FREEPDB1` 而非 `CDB$ROOT`。
+2. 在独立业务表空间创建最小权限普通业务用户 `app_user`。
+3. 建表 `orders(id IDENTITY, order_no VARCHAR2(32 CHAR) UNIQUE, amount NUMBER(12,2), remark VARCHAR2(100 CHAR), created_at DATE)`（无双引号）。
+4. 插入样本数据，验证 `'' IS NULL`、左闭右开 `DATE` 范围查询与 `ORDER BY id DESC FETCH FIRST 10 ROWS ONLY` 分页。
+5. 对比 `WHERE order_no = 1001`（数字隐式转换 → `TABLE ACCESS FULL`）与 `WHERE order_no = :no`（字符串绑定 → `INDEX UNIQUE/RANGE SCAN`）的 `DBMS_XPLAN` 输出。
+
+---
 
 ## 附录
-### 附录 A 常见 `ORA-` 报错排错速查表
-| 错误码 | 含义 | 第一排查动作 |
-| --- | --- | --- |
-| `ORA-00942` | 表或视图不存在 | 查拼写、是否在正确 `PDB` / Schema、是否缺 `SELECT` 授权 |
-| `ORA-01017` | 用户名或密码错误 | 确认账号未被锁定及连接的是正确服务名 |
-| `ORA-01555` | 快照过旧（Snapshot too old） | 避免超大慢查询与高频更新撞车，评估 `UNDO_RETENTION` |
-| `ORA-01653` | 表空间扩展失败 | 磁盘满或表空间达到最大上限，扩容或清理归档数据 |
-| `ORA-00001` | 违反唯一约束 | 查主键/唯一索引重复数据或 Sequence 落后于表最大值 |
-| `ORA-12514` | 监听器不认识该服务名 | 核对连接串 `SERVICE_NAME`（如 `FREEPDB1`）与 `lsnrctl status` |
 
-### 附录 B 5 大 Oracle 新手高频坑点
-1. 在 `CDB$ROOT` 里建业务表而不是 `PDB`。
-2. `WHERE col = ''` 查空字符串（必须用 `IS NULL`！）。
-3. 忘记 `COMMIT` 就关客户端，结果数据全部回滚消失！
-4. `VARCHAR2(50)` 存中文被截断报错（改用 `CHAR` 语义）。
-5. 业务 DDL 与未提交事务混用，或生产库 `WHEN OTHERS THEN NULL` 吞错。
+### 附录 A：常见 `ORA-` 报错排查表
+
+| 错误码 | 含义 | 首要排查动作 |
+| :--- | :--- | :--- |
+| `ORA-00904` | 无效的标识符（列名不存在） | 核对列名拼写及是否建表时误加了双引号区分大小写 |
+| `ORA-00942` | 表或视图不存在 | 检查当前 `PDB`（`SHOW CON_NAME`）、Schema 前缀与 `SELECT` 授权 |
+| `ORA-01017` | 用户名或密码无效 | 核对账户状态（是否锁定）与目标 `SERVICE_NAME` |
+| `ORA-01031` | 权限不足 | 向 DBA 核实最小权限授权 |
+| `ORA-01400` | 无法将 NULL 插入非空列 | 检查是否写入了 `''`（Oracle 中等价 `NULL`） |
+| `ORA-01555` | 快照过旧（Snapshot too old） | 优化长慢查询、调大 `UNDO_RETENTION` 与 Undo 表空间 |
+| `ORA-01653` | 表空间无法扩展 | 扩容数据文件、核查磁盘剩余空间或归档清理旧分区 |
+| `ORA-01722` | 无效数字 | 核查是否对含非数字字符的 `VARCHAR2` 列触发隐式 `TO_NUMBER` |
+| `ORA-01843` | 无效月份 | 显式使用 `TO_DATE('2026-12-26', 'YYYY-MM-DD')` 而非依赖会话语言格式 |
+| `ORA-04031` | Shared Pool 内存不足 | 排查是否存在大量字面量 SQL 硬解析风暴 |
+| `ORA-00001` | 违反唯一约束 | 查重复键或 Sequence 当前值落后于表最大 ID |
+| `ORA-00054` | 资源正忙（`NOWAIT`） | 查 `v$locked_object` 与阻塞会话 |
+| `ORA-12514` | 监听器不认识该服务名 | 核对连接串 `SERVICE_NAME` 与 `lsnrctl status` |
+| `ORA-12899` | 列值过大（字节溢出） | 将列定义从 `VARCHAR2(n)` 改为 `VARCHAR2(n CHAR)` 或扩大长度 |
+
+### 附录 B：5 项 Oracle 常见易错点速记
+1. 在 `CDB$ROOT` 而非 `PDB` 下创建业务对象。
+2. 用 `WHERE col = ''` 查空值（应改为 `IS NULL`）。
+3. 执行 DML 后忘记 `COMMIT;` 直接关闭客户端，导致事务回滚。
+4. `VARCHAR2(n)` 存 UTF-8 中文触发字节截断报错（改用 `CHAR` 语义）。
+5. 混用 DDL 与未提交事务，或编写 `EXCEPTION WHEN OTHERS THEN NULL` 吞错。
 
 ### 附录 C：Oracle 绑定变量、NULL 差异与安全 PL/SQL 事务模板
 
@@ -192,9 +671,9 @@ SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(NULL, NULL, 'ALLSTATS LAST'));
 
 #### D1 诚实证据边界声明
 
-- 本附录的 Python **sqlite3** 脚本是**本机 Python 3 可实跑的真实输出**，但它只做「教学对照」——**SQLite 不是 Oracle，输出不能冒充 Oracle 执行结果！** 例如：SQLite 的 `'' IS NULL` 为 0，**Oracle 里 `''` 就是 `NULL`，`'' IS NULL` 为 TRUE**——两者相反，正文会逐条标出。
-- **未在真实 Oracle 23ai/19c 实例执行过**：`EXPLAIN PLAN` / `DBMS_XPLAN.DISPLAY` 的语法模板只是按官方文档写的静态示例（未实际运行），版本行为以 Oracle 官方最新文档为准。
-- 本课 `prereq_level=需先修`（不是零基础）。
+- 本附录的 Python **sqlite3** 脚本是**本机 Python 3 可实跑的真实输出**，但它只做「教学对照」——**SQLite 不是 Oracle，输出不能冒充 Oracle 执行结果**。例如：SQLite 的 `'' IS NULL` 为 0，**Oracle 里 `''` 就是 `NULL`，`'' IS NULL` 为 TRUE**——两者相反，正文已逐条标出。
+- **未在真实 Oracle 23ai/19c 实例执行过**：`EXPLAIN PLAN` / `DBMS_XPLAN.DISPLAY` 的语法模板按官方文档编写（未实际运行），版本行为以 Oracle 官方最新文档为准。
+- 本课 `prereq_level=需先修`（非零基础）。
 
 #### D2 阶梯实验（4 个递进：NULL/空串 → 隐式转换/绑定 → 索引计划 → 分页）
 
@@ -222,7 +701,7 @@ print("拼接注入 -> count:", c.execute(q).fetchone()[0])            # 3 → �
 print("绑定同样输入 -> count:", c.execute("SELECT count(*) FROM users WHERE phone = ?", (name,)).fetchone()[0])  # 0
 ```
 **预期输出（SQLite 实跑）**：`隐式转换 -> 1`、`绑定 -> 1`、`拼接注入 -> count: 3`、`绑定同样输入 -> count: 0`。
-**Oracle 要点（未执行）**：**数字字面量对 VARCHAR2 列做隐式转换 → Oracle 把列转成 NUMBER，索引直接失效（全表扫）**；应写 `phone = '13800000001'`（带引号字符串）+ **绑定变量** `:phone`（`EXECUTE IMMEDIATE ... USING`）避免硬解析。SQLite 的 EXPLAIN 结果可能与 Oracle 不同——**不能拿它当 Oracle 执行证据**。
+**Oracle 要点（未执行）**：数字字面量对 `VARCHAR2` 列做隐式转换 → Oracle 把列转成 `NUMBER`，索引失效（全表扫）；应写 `phone = '13800000001'` 并使用绑定变量 `:phone` 避免硬解析。
 
 **实验 3（sqlite3 看计划，仅 SQLite 版）+ Oracle EXPLAIN PLAN 语法模板**
 ```python
@@ -237,59 +716,61 @@ SELECT * FROM users WHERE phone = :phone;      -- 用绑定变量，不要字面
 SET LINESIZE 200
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'BASIC +COST'));
 ```
-**解读**：看 `Operation` 列——`TABLE ACCESS FULL` = 全表扫（索引没走上，检查隐式转换/函数包列）；`INDEX RANGE SCAN` = 走索引 OK；`Cost` / `Rows` 为代价与估计行数。**失败路径**：`WHERE TO_CHAR(phone)=...` 或 `phone = 13800000001` → `TABLE ACCESS FULL`。
+**解读**：`TABLE ACCESS FULL` = 全表扫；`INDEX RANGE SCAN` = 走索引。**失败路径**：`WHERE TO_CHAR(phone)=...` 或 `phone = 13800000001` → `TABLE ACCESS FULL`。
 
 **实验 4（Oracle 语法模板）：`ROWNUM` vs `FETCH FIRST` 分页 + 绑定变量防硬解析**
-- **✗ 经典错法**：`SELECT * FROM t WHERE ROWNUM <= 10 ORDER BY salary DESC` —— `ROWNUM` 在 **ORDER BY 之前**分配，先随便拿 10 行再排序（不是 Top10）。正确先子查询排序再外层筛 `ROWNUM`，或 12c+ 用 `ORDER BY salary DESC FETCH FIRST 10 ROWS ONLY`。
-- **绑定变量**：`SELECT ... WHERE id=:id` 一条 SQL 反复用，避免每条字面量 SQL 变一个硬解析（library cache 塞爆）。**绝不把用户值拼进 SQL 字符串**（同实验 2 注入）。
-- **DDL 自动提交**：Oracle 的 `CREATE/ALTER/DROP/TRUNCATE` 会**先提交当前事务再执行**（前后隐式提交），没法用 `ROLLBACK` 撤销——DDL 要单独审、别跟业务 DML 混一个事务；**Oracle `NULL` 与 `''` 同义**（`LENGTH('') IS NULL`），`NOT IN (含 NULL 子查询)` 永远不会返回行/误空，改 `NOT EXISTS` 或排除 NULL。
+- **错误写法**：`SELECT * FROM t WHERE ROWNUM <= 10 ORDER BY salary DESC`（`ROWNUM` 先于 `ORDER BY` 分配，非 Top 10）。
+- **正确写法**：先子查询排序再外层筛 `ROWNUM`，或 12c+ 用 `ORDER BY salary DESC FETCH FIRST 10 ROWS ONLY`。
+- **DDL 与 NULL**：DDL 前后隐式提交不可回滚；`NOT IN (含 NULL 子查询)` 结果异常，改用 `NOT EXISTS`。
 
 #### D3 常见翻车排查表
 
 | 症状 | 根因 | 排查命令/方法 | 正确修复 |
 |---|---|---|---|
-| `WHERE name=''` 永远查不到 | Oracle 中 `''` 就是 NULL | `SELECT '' IS NULL FROM dual;` | 改 `WHERE name IS NULL`；写入空值设为 NULL 并显式处理 |
-| 建了索引还是全表扫 | 列被隐式转换/函数包住 | `EXPLAIN PLAN` 看 `TABLE ACCESS FULL` | 字面量写对类型（带引号），去 `NVL/TO_CHAR`，用函数索引 |
-| 分页带 ORDER BY 拿错记录 | ROWNUM 先于 ORDER BY 分配 | 比 `ROWNUM<=10 ... ORDER BY` 结果 | 子查询先排序，或 `FETCH FIRST 10 ROWS ONLY` |
-| CPU 高/游标多（硬解析） | SQL 字面量每条都不同 | 查 `v$sql` 同语句多版本 | 用 `:id` 绑定变量、共享 SQL |
-| DDL 不能回滚 | Oracle DDL 会隐式提交 | 想 rollback 建表失败 | DDL 与事务分开，审后再执行 |
-| `NOT IN` 子查询无结果 | 子查询含 NULL | 单查有没有 NULL | 改 `NOT EXISTS` 或 WHERE 加 IS NOT NULL |
+| `WHERE name=''` 永远查不到 | Oracle 中 `''` 就是 NULL | `SELECT '' IS NULL FROM dual;` | 改 `WHERE name IS NULL` |
+| 建了索引还是全表扫 | 列被隐式转换/函数包住 | `EXPLAIN PLAN` 看 `TABLE ACCESS FULL` | 保持字面量与列类型一致，去掉列外函数 |
+| 分页带 ORDER BY 拿错记录 | ROWNUM 先于 ORDER BY 分配 | 对比结果顺序 | 子查询先排序，或 `FETCH FIRST 10 ROWS ONLY` |
+| CPU 高/游标多（硬解析） | SQL 字面量每条不同 | 查 `v$sql` | 用 `:id` 绑定变量共享 SQL |
+| DDL 不能回滚 | Oracle DDL 隐式提交 | 核对事务边界 | DDL 与业务 DML 分离 |
+| `NOT IN` 子查询无结果 | 子查询含 NULL | 检查 NULL 行 | 改 `NOT EXISTS` 或过滤 `IS NOT NULL` |
 
 #### D4 验收自测题（4 题，先答再看）
 
 <details>
 <summary>1. Oracle 里 `'' IS NULL` 是 TRUE 还是 FALSE？和 SQLite 一样吗？</summary>
-**Oracle TRUE**（空串即 NULL）；SQLite 的 `'' IS NULL` 是 `0`（FALSE）——这正是 SQLite 教学输出不能冒充 Oracle 的例证。查询“空”用 `IS NULL`。
+**Oracle TRUE**（空串即 NULL）；SQLite 的 `'' IS NULL` 是 `0`（FALSE）。查询空值统一用 `IS NULL`。
 </details>
 
 <details>
 <summary>2. 为什么 VARCHAR2 列写 `WHERE phone = 13800000001` 会不走索引？怎么改？</summary>
-数字字面量让 Oracle 对列做隐式 `TO_NUMBER(phone)`，函数包列 → 索引失效全表扫。写成带引号字符串并用绑定变量 `phone = :phone`。用 `EXPLAIN PLAN` 看 `TABLE ACCESS FULL`→`INDEX RANGE SCAN`。
+数字字面量触发列侧隐式 `TO_NUMBER(phone)`，函数包列导致索引失效。改为带引号字符串或绑定变量 `phone = :phone`。
 </details>
 
 <details>
 <summary>3. `SELECT * FROM t WHERE ROWNUM<=10 ORDER BY salary DESC` 为什么不是 Top10？</summary>
-ROWNUM 在 ORDER BY 之前分配：先取任意 10 行再排。正确：子查询先 `ORDER BY salary DESC` 再外层 `ROWNUM<=10`，或 12c+ `ORDER BY ... FETCH FIRST 10 ROWS ONLY`。
+`ROWNUM` 在 `ORDER BY` 之前分配。先在子查询排序再筛 `ROWNUM`，或 12c+ 用 `FETCH FIRST 10 ROWS ONLY`。
 </details>
 
 <details>
 <summary>4. Oracle DDL 与绑定变量各有什么坑？</summary>
-DDL（CREATE/ALTER/DROP/TRUNCATE）**前后隐式提交**，不能回滚，别跟业务 DML 混事务；SQL 用 `:name` 绑定变量防硬解析、也防注入（永远别拼字符串）。
+DDL 前后隐式提交不可回滚，勿与业务 DML 混事务；SQL 统一使用绑定变量 `:name` 防硬解析与注入。
 </details>
 
 ## 实战要点与随身工具箱
 
-### 一、核心实战 3 条关键要点
-1. 牢记三大 Oracle 独有巨坑：**① 空字符串 `''` 就是 `NULL`（须用 `IS NULL`）；② `DATE` 自带时分秒（查整天用范围别套 `TRUNC()`）；③ 建表列名绝不加双引号！**
-2. 高并发 OLTP 业务必须用 **绑定变量（Bind Variable）**，疯狂拼字面量 SQL 会打爆 Shared Pool 硬解析引发全库 Latch 争用卡死！
-3. 不要忘核查多租户连接的是 **`PDB`** 而不是 `CDB$ROOT`；企业商用务必严格核对 CPU 核数许可与 RMAN 异地恢复演练！
+### 一、核心实战 3 条要点
+1. 牢记 Oracle 三项差异：空串 `''` 即 `NULL`（用 `IS NULL`）、`DATE` 含时分秒（整天查询用左闭右开范围）、建表对象名不加双引号。
+2. 高并发 OLTP 强制使用绑定变量（`:var`），杜绝拼字面量 SQL 引发硬解析风暴与 SQL 注入。
+3. 操作前核对当前容器是业务 `PDB`；金额列统一使用 `NUMBER(p, s)`；生产备份依赖 `RMAN` + `ARCHIVELOG` 并定期演练恢复。
 
-### 二、新人最常「交学费」常见问题与排查顺序
-> ⚠️ 常见问题：误连 CDB 根容器查不到业务表、把 `''` 空字符串当非 NULL 判断导致逻辑全错、循环拼 SQL 不绑定变量把 Shared Pool 打爆引发硬解析风暴。排查顺序：① 先 `SHOW CON_NAME` 切换正确 PDB；② 立刻查 `v$sql` 硬解析与锁等待会话；③ 确认 RMAN 归档备份可用后再动变更。
+### 二、常见问题排查顺序
+1. 查不到业务表 → `SHOW CON_NAME;` 核对是否误连 `CDB$ROOT`。
+2. CPU 飙升 / Shared Pool 告急 → 查 `v$sql` 硬解析与 `v$session` 锁等待。
+3. 慢 SQL 退化 → 检查统计信息（`LAST_ANALYZED`）与 `DBMS_XPLAN.DISPLAY_CURSOR` 真实计划。
 
-### 三、随身工具箱与老手组合口诀
-- Oracle SQL Developer / VS Code 扩展（免费官方图形与执行计划工具）
-- DBMS_XPLAN.DISPLAY_CURSOR（看真实运行时的执行计划与预估行数偏差）
-- RMAN / AWR 报告（企业级备份恢复与性能体检黄金搭档）
+### 三、随身工具箱与组合用法
+- Oracle SQL Developer / VS Code 扩展 / DataGrip：图形管理、调试 PL/SQL 与查看执行计划。
+- `DBMS_XPLAN.DISPLAY_CURSOR`：对比预估行数（E-Rows）与真实行数（A-Rows）。
+- RMAN / AWR 报告：备份恢复与性能体检核心工具。
 
-> **组合用法口诀**：登录第一步确认 `CON_NAME` 与当前 Schema → 所有 SQL 强制绑定变量 `:p_id` → 慢 SQL 看 `DBMS_XPLAN.DISPLAY_CURSOR` 真实执行计划。
+> **组合流程**：确认 `CON_NAME` 与 Schema → 强制绑定变量 `:p_id` → 慢 SQL 看 `DBMS_XPLAN.DISPLAY_CURSOR`。

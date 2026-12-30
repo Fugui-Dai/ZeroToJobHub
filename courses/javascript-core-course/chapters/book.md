@@ -6,7 +6,7 @@
 
 ### 第 1 课 `【零基础必修】` `const`、`let` 与告别老古董 `var`
 
-变量就是存放数据的抽屉。老派 JS 只有 `var`，它像个没装隔板的通铺大抽屉——你在 `if` 或 `for` 大括号里放进去的变量，居然会顺着缝隙漏到外面污染全局，还会出现“先使用后声明居然不报错（变量提升）”的怪事。现代 ES6+ 铁律很简单：**默认全写 `const`**（把标签焊死，不许改指向），只有像计数器这样确实要重新赋值的变量才改用 **`let`**，两者都严格遵守大括号 `{}` 的块级作用域，彻底把 `var` 送进博物馆！
+变量就是存放数据的抽屉。老派 JS 只有 `var`，它像个没装隔板的通铺大抽屉——你在 `if` 或 `for` 大括号里放进去的变量，居然会顺着缝隙漏到外面污染全局，还会出现“先使用后声明居然不报错（变量提升）”的怪事。现代 ES6+ 铁律很简单：**默认全写 `const`**（把标签焊死，不许改指向），只有像计数器这样确实要重新赋值的变量才改用 **`let`**，两者都严格遵守大括号 `{}` 的块级作用域，彻底把 `var` 送进博物馆。
 
 ```js
 const appName = "ZeroToJobHub"; // 不可重新赋值
@@ -20,7 +20,7 @@ if (true) {
 // console.log(inner); // 取消注释会立刻报 ReferenceError，绝不泄漏到外部
 ```
 
-**新手最容易踩的坑**：以为 `const user = { name: "小张" }` 就连里面的 `name` 也不能改！`const` 约束的是“变量不能重新指向别的对象”（`user = {}` 会报错），但对象里面的属性 `user.name = "老张"` 依然可以修改；真要冻结内部属性得用 `Object.freeze()`。
+**新手最容易踩的坑**：以为 `const user = { name: "小张" }` 就连里面的 `name` 也不能改。`const` 约束的是“变量不能重新指向别的对象”（`user = {}` 会报错），但对象里面的属性 `user.name = "老张"` 依然可以修改；真要冻结内部属性得用 `Object.freeze()`。
 
 
 #### JavaScript 引擎架构、ECMAScript 版本演进与工程目录
@@ -57,7 +57,7 @@ my-js-app/
 
 > **主流开发工具 / IDE**：推荐使用 **IntelliJ IDEA**（Community / Ultimate；配合 JDK，亦可用 VS Code），**勿用系统记事本编写代码**。
 
-### 第 2 课 `【零基础必修】` 永远用 `===`，告别坑人的 `==`！
+### 第 2 课 `【零基础必修】` 永远用 `===`，告别坑人的 `==`。
 
 JS 里最臭名昭著的坑就是双等号 `==`：它像个过度热心的中介，看两边类型不一样，就会擅自帮你做隐式类型转换——结果整出 `"0" == 0` 为 `true`、`"" == false` 为 `true`、`[] == ![]` 居然也为 `true` 的魔幻名场面！现代工程只有一条铁律：**永远使用严格相等 `===` 和严格不等 `!==`**，类型不一样直接判 `false`，绝不自作聪明乱转换。
 
@@ -73,7 +73,7 @@ console.log(Number.isNaN(NaN)); // true（判断 NaN 的唯一正解）
 
 ### 第 3 课 `【零基础必修】` 数据类型、引用拷贝与深/浅拷贝
 
-JS 的数据分两大阵营：**原始类型**（`string`、`number`、`boolean`、`null`、`undefined`、`symbol`、`bigint`）和**引用类型**（对象、数组、函数）。生活类比：复制原始类型就像复印身份证，你在复印件上涂改不影响原件；而直接写 `const b = a` 复制对象，相当于只配了一把同一个房间的钥匙，改 `b.name` 会把 `a.name` 一起改掉！用展开运算符 `{ ...a }` 也只是**浅拷贝**（只复制第一层，里面嵌套的子对象还是同一把钥匙）；现代浏览器和 Node 17+ 要做真正的嵌套**深拷贝**，直接用原生 **`structuredClone(obj)`**！
+JS 的数据分两大阵营：**原始类型**（`string`、`number`、`boolean`、`null`、`undefined`、`symbol`、`bigint`）和**引用类型**（对象、数组、函数）。生活类比：复制原始类型就像复印身份证，你在复印件上涂改不影响原件；而直接写 `const b = a` 复制对象，相当于只配了一把同一个房间的钥匙，改 `b.name` 会把 `a.name` 一起改掉！用展开运算符 `{ ...a }` 也只是**浅拷贝**（只复制第一层，里面嵌套的子对象还是同一把钥匙）；现代浏览器和 Node 17+ 要做真正的嵌套**深拷贝**，直接用原生 **`structuredClone(obj)`**。
 
 ```js
 const origin = { name: "套餐A", meta: { price: 99 } };
@@ -104,7 +104,7 @@ console.log(calcTotal(undefined, 30, 20)); // 预期：50（触发默认折扣 1
 
 ### 第 5 课 `【核心必学】` 解构赋值、可选链 `?.` 与空值合并 `??`
 
-以前拿深层接口数据要写满屏恐怖的 `if (res && res.user && res.user.profile)`。现代 JS 送了三件顺手神兵：**解构赋值**像精准拆快递，直接把对象里想要的字段拆成同名变量；**可选链 `?.`** 像安全探路杖，走到半路遇到 `null` 或 `undefined` 就礼貌停步返回 `undefined`，绝不报错崩白屏；**空值合并 `??`** 则是精准兜底，**只在左侧是 `null` 或 `undefined` 时才给默认值**，完美保护合法的 `0` 和空字符串 `""`！
+以前拿深层接口数据要写满屏恐怖的 `if (res && res.user && res.user.profile)`。现代 JS 送了三件顺手神兵：**解构赋值**像精准拆快递，直接把对象里想要的字段拆成同名变量；**可选链 `?.`** 像安全探路杖，走到半路遇到 `null` 或 `undefined` 就礼貌停步返回 `undefined`，绝不报错崩白屏；**空值合并 `??`** 则是精准兜底，**只在左侧是 `null` 或 `undefined` 时才给默认值**，完美保护合法的 `0` 和空字符串 `""`。
 
 ```js
 const resp = { user: { name: "林同学", score: 0 } };
@@ -198,7 +198,7 @@ console.log(counter.inc(), counter.inc(), counter.get()); // 预期：1 2 2
 
 ### 第 10 课 `【核心必学】` `this` 指向 4 条铁律（看“谁调用它”！）
 
-掌握以下 4 条规则即可确定 `this` 指向：**① 默认调用** `fn()`，严格模式下 `this` 是 `undefined`；**② 对象方法调用** `obj.fn()`，**点号前面是谁，`this` 就是谁**；**③ 显式绑定** `fn.call(target)` / `apply` / `bind`，你指谁就是谁；**④ `new Fn()`** 指向新造出来的实例。最后一条黄金特例：**箭头函数没有自己的 `this`**，它直接沿用诞生时外层作用域的 `this`，所以写 `setTimeout` 或数组回调时用箭头函数永远不会丢 `this`！
+掌握以下 4 条规则即可确定 `this` 指向：**① 默认调用** `fn()`，严格模式下 `this` 是 `undefined`；**② 对象方法调用** `obj.fn()`，**点号前面是谁，`this` 就是谁**；**③ 显式绑定** `fn.call(target)` / `apply` / `bind`，你指谁就是谁；**④ `new Fn()`** 指向新造出来的实例。最后一条黄金特例：**箭头函数没有自己的 `this`**，它直接沿用诞生时外层作用域的 `this`，所以写 `setTimeout` 或数组回调时用箭头函数永远不会丢 `this`。
 
 ```js
 const player = {
@@ -234,7 +234,7 @@ console.log(d.speak());                        // 预期：旺财: 汪汪！
 console.log(Object.getPrototypeOf(d) === Dog.prototype); // 预期：true
 ```
 
-**新手最容易踩的坑**：千万不要往内置原型上乱挂方法（例如 `Array.prototype.mySum = ...`），这叫“污染原生原型”，一旦引入第三方库或者未来 JS 新标准推出同名方法，全项目直接炸锅！
+**新手最容易踩的坑**：避免往内置原型上乱挂方法（例如 `Array.prototype.mySum = ...`），这叫“污染原生原型”，一旦引入第三方库或者未来 JS 新标准推出同名方法，全项目直接炸锅！
 
 ### 第 12 课 `【核心必学】` 浮点数坑与金额处理（同用整数“分”！）
 
@@ -268,9 +268,9 @@ console.log("2. 服务员继续接待下一桌（同步不被阻塞）");
 
 **新手最容易踩的坑**：在主线程里写超级耗时的同步死循环（比如直接遍历 1 亿次计算或解析几十 MB 同步 JSON），主厨被锁死在灶台前动弹不得，浏览器连点击按钮和渲染动画都卡死假死！重 CPU 任务请丢给 `Web Worker` 后台线程去算。
 
-### 第 14 课 `【核心必学】` `Event Loop`：宏任务 vs 微任务（面试必考！）
+### 第 14 课 `【核心必学】` `Event Loop`：宏任务 vs 微任务（面试必考。）
 
-**事件循环（Event Loop）**就是主厨的叫号排班机制，任务队列分两级：**微任务（Microtask）是 VIP 加塞通道**，包括 `Promise.then/catch/finally`、`queueMicrotask`、`await` 后半段；**宏任务（Macrotask）是普通排队区**，包括 `setTimeout`、`setInterval`、IO 事件。排班铁律只需背一句：**先干完当前全部同步代码 → 一口气清空所有微任务（连微任务新产生的微任务也清光）→ 必要时渲染页面 → 再取下一个宏任务**！
+**事件循环（Event Loop）**就是主厨的叫号排班机制，任务队列分两级：**微任务（Microtask）是 VIP 加塞通道**，包括 `Promise.then/catch/finally`、`queueMicrotask`、`await` 后半段；**宏任务（Macrotask）是普通排队区**，包括 `setTimeout`、`setInterval`、IO 事件。排班铁律只需背一句：**先干完当前全部同步代码 → 一口气清空所有微任务（连微任务新产生的微任务也清光）→ 必要时渲染页面 → 再取下一个宏任务**。
 
 ```js
 console.log("A 同步");
@@ -285,7 +285,7 @@ Promise.resolve()
 
 ### 第 15 课 `【核心必学】` `Promise` 链式与 `Promise.all` / `allSettled`
 
-以前的异步全靠回调套回调，写五层缩进像“回调地狱”。**`Promise`** 就像餐厅给你的“取餐叫号牌”，只有三种不可逆状态：等待中（`pending`）、已出餐（`fulfilled`）、做糊了（`rejected`）。面对多个互不依赖的异步任务，千万别傻傻排队一个个等，用 **`Promise.all`** 同时起飞，全部成功就一起返回结果数组；如果希望“即使个别接口挂了，其余成功的也要照常展示”，就换 **`Promise.allSettled`**！
+以前的异步全靠回调套回调，写五层缩进像“回调地狱”。**`Promise`** 就像餐厅给你的“取餐叫号牌”，只有三种不可逆状态：等待中（`pending`）、已出餐（`fulfilled`）、做糊了（`rejected`）。面对多个互不依赖的异步任务，千万别傻傻排队一个个等，用 **`Promise.all`** 同时起飞，全部成功就一起返回结果数组；如果希望“即使个别接口挂了，其余成功的也要照常展示”，就换 **`Promise.allSettled`**。
 
 ```js
 const wait = (ms, val) => new Promise((r) => setTimeout(() => r(val), ms));
@@ -323,11 +323,11 @@ fetchUserName(true).then(console.log);  // 预期：陈工
 fetchUserName(false).then(console.log); // 预期警告后输出：匿名访客
 ```
 
-**新手最容易踩的坑**：在数组的 `.forEach(async item => { await save(item); })` 里用 `await`！`forEach` 根本不会等待异步回调完成，循环瞬间跑完、顺序全乱还抓不住报错。顺序执行请用 `for (const item of list) { await save(item); }`，并发执行请用 `await Promise.all(list.map(save))`。
+**新手最容易踩的坑**：在数组的 `.forEach(async item => { await save(item); })` 里用 `await`。`forEach` 根本不会等待异步回调完成，循环瞬间跑完、顺序全乱还抓不住报错。顺序执行请用 `for (const item of list) { await save(item); }`，并发执行请用 `await Promise.all(list.map(save))`。
 
-### 第 17 课 `【核心必学】` `fetch` 巨坑：HTTP `404 / 500` 不会自动 reject！
+### 第 17 课 `【核心必学】` `fetch` 巨坑：HTTP `404 / 500` 不会自动 reject。
 
-现代浏览器和 Node 18+ 都内置了原生 `fetch()` 发网络请求，但 90% 的新手第一次用都会栽在一个惊天设计细节上：**只要服务器给了响应，哪怕状态码是 `404 Not Found` 或 `500 Internal Server Error`，`fetch` 依然算“通信成功”而不会进入 `catch` 块！**只有彻底断网、域名解析失败或主动取消才会 reject。此外，原生 `fetch` 默认没有超时时间，必须用 **`AbortController` + `AbortSignal.timeout(ms)`** 防止接口无限挂死！
+现代浏览器和 Node 18+ 都内置了原生 `fetch()` 发网络请求，但 90% 的新手第一次用都会栽在一个惊天设计细节上：**只要服务器给了响应，哪怕状态码是 `404 Not Found` 或 `500 Internal Server Error`，`fetch` 依然算“通信成功”而不会进入 `catch` 块！**只有彻底断网、域名解析失败或主动取消才会 reject。此外，原生 `fetch` 默认没有超时时间，必须用 **`AbortController` + `AbortSignal.timeout(ms)`** 防止接口无限挂死。
 
 ```js
 async function getJson(url, ms = 5000) {
@@ -345,7 +345,7 @@ async function getJson(url, ms = 5000) {
 
 ### 第 18 课 `【核心必学】` 防抖（Debounce）与节流（Throttle）手写直觉
 
-这两个高频面试手写题用生活场景一秒区分：**防抖（Debounce）像坐电梯**——最后一个人进门后等 3 秒再关门，如果在第 2 秒又冲进来一个人，计时器重新清零再等 3 秒（适合搜索框输入、窗口 resize）；**节流（Throttle）像游戏技能冷却 CD**——不管你一秒狂按 20 次键盘，技能每 500 毫秒最多只能放出 1 次（适合滚动加载、防止按钮狂点重复下单）。两者底层全靠前面第 9 课学的**闭包**记住定时器或上次时间戳！
+这两个高频面试手写题用生活场景一秒区分：**防抖（Debounce）像坐电梯**——最后一个人进门后等 3 秒再关门，如果在第 2 秒又冲进来一个人，计时器重新清零再等 3 秒（适合搜索框输入、窗口 resize）；**节流（Throttle）像游戏技能冷却 CD**——不管你一秒狂按 20 次键盘，技能每 500 毫秒最多只能放出 1 次（适合滚动加载、防止按钮狂点重复下单）。两者底层全靠前面第 9 课学的**闭包**记住定时器或上次时间戳。
 
 ```js
 // 防抖：停止触发 wait 毫秒后才真正执行最后一次
@@ -373,7 +373,7 @@ search("j"); search("js"); // 200ms 后只会打印一次：发请求搜索: js
 
 ## 阶段四：DOM、事件委托、模块化与实战（第 19–24 课）
 
-### 第 19 课 `【核心必学】` 安全 DOM 操作（`textContent` 防 XSS！）
+### 第 19 课 `【核心必学】` 安全 DOM 操作（`textContent` 防 XSS。）
 
 浏览器把 HTML 标签解析成一棵可编程的“家族树”，这就是 **DOM**。你可以用 `document.querySelector()` 像 CSS 一样精准抓到元素，再修改文字、样式或插入新节点。但这里埋着前端头号安全红线 **XSS（跨站脚本攻击）**：如果你把用户输入的评论或昵称直接塞给 `el.innerHTML`，黑客只要填 `<img src=x onerror="alert('盗号')">`，浏览器就会把恶意代码当真执行！**铁律：展示任何来自用户或后端的纯文本，100% 使用 `textContent`**，浏览器会老老实实把它当纯文字显示。
 
@@ -394,7 +394,7 @@ function renderComment(container, author, content) {
 
 ### 第 20 课 `【核心必学】` 事件冒泡、捕获与事件委托
 
-当你点击列表里某个按钮时，点击事件像水底冒出的气泡，会从按钮一路向上传给 `<li>`、`<ul>`、`<body>` 直到 `document`，这就是**事件冒泡**（反向从外往内传叫捕获）。利用冒泡，前辈们发明了省内存神技——**事件委托**：假设页面有 1000 个动态增删的待办按钮，别傻傻绑定 1000 个监听器，只需在共同的父级 `<ul>` 上挂 **1 个监听器**，再用 `e.target.closest("button")` 精准认出点的是哪一颗按钮，连后续动态新增的按钮也自动生效！
+当你点击列表里某个按钮时，点击事件像水底冒出的气泡，会从按钮一路向上传给 `<li>`、`<ul>`、`<body>` 直到 `document`，这就是**事件冒泡**（反向从外往内传叫捕获）。利用冒泡，前辈们发明了省内存神技——**事件委托**：假设页面有 1000 个动态增删的待办按钮，别傻傻绑定 1000 个监听器，只需在共同的父级 `<ul>` 上挂 **1 个监听器**，再用 `e.target.closest("button")` 精准认出点的是哪一颗按钮，连后续动态新增的按钮也自动生效。
 
 ```js
 // 只需在父容器挂 1 个监听，统管成百上千个子按钮
@@ -431,7 +431,7 @@ function loadTheme() {
 
 ### 第 22 课 `【核心必学】` ES Modules（`import / export`）与告别全局变量污染
 
-早年网页引入 5 个 `<script>` 标签，全挤在全局 `window` 里，A 文件定义了个 `format()`，B 文件一不小心也写了个 `format()`，当场互相覆盖排查到怀疑人生。**ES Modules（ESM）**给每个 `.js` 文件盖了独立房间：房间里的变量默认全私有，想给别人用就显式 **`export`**，要用别人的就 **`import`**。在浏览器里给标签加 `type="module"`，在 Node.js 里在 `package.json` 写 `"type": "module"`，就能享受原生模块化和自动严格模式！
+早年网页引入 5 个 `<script>` 标签，全挤在全局 `window` 里，A 文件定义了个 `format()`，B 文件一不小心也写了个 `format()`，当场互相覆盖排查到怀疑人生。**ES Modules（ESM）**给每个 `.js` 文件盖了独立房间：房间里的变量默认全私有，想给别人用就显式 **`export`**，要用别人的就 **`import`**。在浏览器里给标签加 `type="module"`，在 Node.js 里在 `package.json` 写 `"type": "module"`，就能享受原生模块化和自动严格模式。
 
 ```js
 // math.js — 推荐优先使用命名导出，方便重构和 Tree-shaking
@@ -527,7 +527,7 @@ document.querySelector("#kw")?.addEventListener("input", (e) => {
 
 ## 附录 C：现代 JavaScript 核心高频手写与异步模板
 
-### 1. 事件循环顺序实测（微任务永远抢在宏任务前！）
+### 1. 事件循环顺序实测（微任务永远抢在宏任务前。）
 ```js
 console.log("1 sync");
 setTimeout(() => console.log("4 macro: setTimeout"), 0);
@@ -536,7 +536,7 @@ console.log("2 sync");
 // 必然输出顺序：1 → 2 → 3 → 4
 ```
 
-### 2. `fetch` 超时 + 错误状态检查（别忘 `res.ok`！）
+### 2. `fetch` 超时 + 错误状态检查（别忘 `res.ok`。）
 ```js
 async function fetchJson(url, timeoutMs = 5000) {
   const ac = new AbortController();
@@ -565,8 +565,8 @@ const updated = todos.map((x) => (x.id === 1 ? { ...x, done: true } : x)); // �
 
 ### 一、核心实战 3 条关键要点
 1. 永远用 `===` 与 `!==`（彻底告别 `'' == 0`、`null == undefined` 魔幻行为）；判断数字注意 `NaN !== NaN`，用 `Number.isNaN()`。
-2. 用 `fetch` 必须手动检查 **`if (!res.ok) throw ...`**（`404`/`500` 不会自动抛异常！），且涉及大整型 ID 务必按字符串处理防 `2^53-1` 失精。
-3. 做对象深拷贝现代环境优先用原生 **`structuredClone(obj)`**，别再盲用 `JSON.parse(JSON.stringify())`（会默默丢掉 `Date`、`undefined` 和函数！）。
+2. 用 `fetch` 必须手动检查 **`if (!res.ok) throw ...`**（`404`/`500` 不会自动抛异常。），且涉及大整型 ID 务必按字符串处理防 `2^53-1` 失精。
+3. 做对象深拷贝现代环境优先用原生 **`structuredClone(obj)`**，别再盲用 `JSON.parse(JSON.stringify())`（会默默丢掉 `Date`、`undefined` 和函数。）。
 
 ### 二、新人最常「交学费」常见问题与排查顺序
 > ⚠️ 常见问题：把宏任务 `setTimeout(0)` 当比微任务 `Promise.then` 先跑、异步循环里用 `var` 或乱用 `forEach(async ...)` 导致顺序全乱、浅拷贝 `{...obj}` 改嵌套字段污染原状态。排查顺序：① 用 `for...of` 或 `Promise.all` 替代 `forEach(async)`；② 嵌套对象用 `structuredClone` 深拷贝；③ `catch` 绝不空写吞异常。

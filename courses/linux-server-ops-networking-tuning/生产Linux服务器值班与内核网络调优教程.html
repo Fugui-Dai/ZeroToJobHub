@@ -95,7 +95,7 @@ NoNewPrivileges=true</code></pre></div>
 <p>CPU quota 过低会造成漫长节流，即使宿主总 CPU 空闲；内存 Max 触发 OOM 是硬保护，MemoryHigh 更偏节流但会造成延迟。数据库和 JVM 还要考虑运行时堆与容器/服务内存口径，避免堆大于 cgroup 上限。NOFILE 要同步系统级、unit 级和进程实际值，不能只改 <code>/etc/security/limits.conf</code> 而漏掉 systemd。</p>
 <p>验收在测试服务逐步提高并发，观察 CPU throttling、MemoryCurrent、OOM 事件、FD 数量与延迟。调大限制前查宿主容量和其他租户，别把单服务问题转移成整机雪崩；调小前验证正常峰值和启动成本。资源指标要有持续记录，深夜事故才有基线可比。</p>
 <p>核对限制生效位置时要同时读取 systemd 单元配置、运行时属性、实际 cgroup 值和进程自报状态，避免把上一次修改或另一层容器配额误当成当前基线。变更应保留原始单元、差异、验证时间和回退命令；调整完成后先做正常流量回归，再用短时压测确认节流与内存曲线的变化。</p>
-<p><em>(配图占位 <code>P-261</code>：systemd 服务托管与 cgroup CPU、内存、文件句柄隔离边界见页面底部占位卡。)</em></p>
+<p><em>(配图占位 <code>P-261</code>：systemd 服务托管与 cgroup CPU、内存、文件句柄隔离边界见页面底部占位卡)</em></p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 journald 与日志轮转：可观测且不撑爆磁盘"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> journald 与日志轮转：可观测且不撑爆磁盘</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <p>systemd 服务日志默认进 journald，可通过 <code>journalctl -u 服务 -b --since</code> 查本次启动；持久化、大小/时间上限、转发与权限由 <code>journald.conf</code> 控制。临时禁止持久化可能丢失重启证据，无限持久化会占满 <code>/var/log/journal</code>。应用自己的文件日志还需 logrotate 或内建轮转，二者不能互相替代。</p>
@@ -117,7 +117,7 @@ vmstat 1 5; ss -s
 ps -eo pid,ppid,user,stat,%cpu,%mem,rss,etime,comm --sort=-%cpu | head</code></pre></div>
 <p>按现象收窄：CPU 高看每核与进程；内存看 cgroup 与 OOM；磁盘先空间/inode 再打开删除文件；IO 看 await/queue；网络看监听、连接状态和路径。一次只改一个变量并记录前后指标，避免同时扩容、重启和调参后无法解释结果。</p>
 <p>验收能在一分钟内说明“哪个资源饱和、哪些进程负责、是否影响用户、下一条只读证据”。若命令输出互相矛盾，先检查容器、虚拟化、steal、监控口径与时间范围，不能为求一致忽略反例。</p>
-<p><em>(配图占位 <code>P-260</code>：CPU、内存、磁盘、inode 与网络五个子系统的排障观测点总览见页面底部占位卡。)</em></p>
+<p><em>(配图占位 <code>P-260</code>：CPU、内存、磁盘、inode 与网络五个子系统的排障观测点总览见页面底部占位卡)</em></p>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 CPU 飙升与负载：load、每核、steal 与上下文切换"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> CPU 飙升与负载：load、每核、steal 与上下文切换</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <p>load average 包含可运行与不可中断任务，不等于 CPU 使用率；高 IO 等待也能推高 load。先用 <code>lscpu</code>/<code>nproc</code> 与 <code>mpstat -P ALL</code> 区分单核饱、总核饱、steal（虚拟化被宿主抢占）与空闲；再看 <code>pidstat -u -w -t</code> 的线程级 CPU 和上下文切换。日志解析、GC、锁竞争、频繁重试、中断与内核线程都可能造成假 CPU 问题。</p>

@@ -63,7 +63,7 @@
 <p>TTL 是允许缓存多久的秒数，不是“生效时间”。降低 TTL 只影响之后的查询，旧缓存仍可能活到原周期结束；提高 TTL 会减轻权威压力，却让紧急切换变慢。排障必须按“客户端缓存 → 递归缓存 → 权威应答 → CDN/负载均衡 → 源站”逐层留下证据，不能只看浏览器或只改控制台。</p>
 <blockquote class="callout callout-warning">红线：变更前记录当前记录值、TTL、观察窗口与回滚命令；先降 TTL 并等待至少一个旧 TTL 周期，再做迁移。禁止用未授权的公共域名做破坏性实验。</blockquote>
 <p>把一次真实请求写成时间线：客户端何时查询、递归命中还是回源、权威返回哪些记录、连接落到哪个边缘 IP、回源看到的主机和证书是什么。只要时间线中有一段没有证据，就把它标成“待验证”，不要凭经验跳过。验收时分别清空客户端缓存和换一个递归解析器，证明你理解不同缓存层互相独立，并说明 TTL 变化为什么不能立即改变已经在途的连接。</p>
-<p><em>(配图占位 <code>P-250</code>：用户→递归 DNS→权威 DNS→CDN 边缘节点→源站完整解析与回源图，见页面底部占位卡。)</em></p>
+<p><em>(配图占位 <code>P-250</code>：用户→递归 DNS→权威 DNS→CDN 边缘节点→源站完整解析与回源图，见页面底部占位卡)</em></p>
 <blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>VS Code（Remote-SSH / YAML / Docker / Git 扩展）</strong> 或 <strong>JetBrains 系列 IDE</strong>，<strong>勿用系统记事本编写代码与配置</strong>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 A、AAAA、NS 与 CNAME：地址、授权和别名怎么选"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> A、AAAA、NS 与 CNAME：地址、授权和别名怎么选</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
@@ -123,7 +123,7 @@ mtr -rwzbc 20 example.com</code></pre></div>
 <p>可靠闭环是：定时器发现证书进入续签窗口 → 创建仅限该区域的受限 API 凭据 → 写完 TXT 后轮询权威 DNS 并确认缓存行为 → 完成校验 → 清理挑战记录 → 原子替换证书 → 平滑加载 → 主动探测所有入口 → 失败告警并保留日志。所有步骤都要幂等，不能因并发定时器同时续签而互相覆盖 TXT 或反复 reload。CA 有速率限制，测试应使用官方 staging 环境。</p>
 <blockquote class="callout callout-warning">红线：DNS API 凭据必须最小权限、加密保存、可轮换、可撤销，禁止发到聊天群、截图或 Git。告警要同时覆盖“签发失败、证书剩余寿命、线上指纹未更新”三类问题，避免任务表面成功但流量实例仍用旧证书。</blockquote>
 <p>若团队打算用泛域名，先列清根域、单级子域和多级子域的证书 SAN 边界，再决定是一张还是拆分多张。把 DNS API 权限按区域和动作收缩，凭据只在自动化系统内存中短期使用；记录谁触发过创建与清理 TXT。验收时不仅检查签发结果，还要确认挑战记录已清理、证书权限最小、失败任务可安全重试且不会因并发产生互相覆盖。</p>
-<p><em>(配图占位 <code>P-251</code>：TLS 证书链信任层级与 ACME 自动续签校验定时闭环图，见页面底部占位卡。)</em></p>
+<p><em>(配图占位 <code>P-251</code>：TLS 证书链信任层级与 ACME 自动续签校验定时闭环图，见页面底部占位卡)</em></p>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="plus" data-title="第 11 课 HSTS 误开、证书透明与浏览器回滚边界"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-plus">【进阶精通】</span> HSTS 误开、证书透明与浏览器回滚边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
 <p>HSTS 告诉浏览器一段时间内只能使用 HTTPS，可选 <code>includeSubDomains</code> 与 <code>preload</code>。它降低 SSL Stripping 风险，但配置错误会造成明显回滚困难：证书失效后浏览器不会允许“继续访问 HTTP”，包含子域还会把无关旧系统一并锁死，一旦进入浏览器预加载名单，删除响应头也不能立刻撤销。生产启用必须经过子域盘点、全入口证书覆盖、长期监控和明确审批。</p>
@@ -207,7 +207,7 @@ sudo ufw allow from 203.0.113.0/24 to any port 22 proto tcp</code></pre></div>
 <p>反向代理是企业入口，DMZ 放置可暴露的最小前端，应用和数据库处于私有区；代理要设置超时、请求体限制、可信转发头、TLS 与 WAF，禁止把管理接口无意中代理出去。多处代理时只信任最外层设置的转发头，内层必须清洗客户端可控值，否则 IP 白名单和审计全部失效。内网不是天然安全，东西向仍要认证与 NetworkPolicy/防火墙。</p>
 <p>变更验证要覆盖正常登录、无权限账号、过期证书、回源超时、源站证书和日志脱敏。堡垒机自身若没有补丁、审计和时间同步，就只是新的单点；要有高可用/紧急通道和桌面演练，但不能以“方便救火”为名长期保留无审计 root 口。</p>
 <p>把转发头链条画清楚：最外层代理在清除客户端伪造值后写入真实信息，中间层只接受来自受信代理的覆盖，应用只读取指定头。验收时从外部手工伪造 <code>X-Forwarded-For</code>、<code>X-Forwarded-Proto</code> 与 Host，确认审计、限流和跳转没有被欺骗。堡垒登录要演示账号禁用、密钥撤销和告警流程，确认紧急通道有到期和复核，而不是永久后门。</p>
-<p><em>(配图占位 <code>P-252</code>：公网流量经 WAF/防火墙进入网关与私网 WireGuard 加密通道拓扑图，见页面底部占位卡。)</em></p>
+<p><em>(配图占位 <code>P-252</code>：公网流量经 WAF/防火墙进入网关与私网 WireGuard 加密通道拓扑图，见页面底部占位卡)</em></p>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课 DDoS 与 CC 基础防护：分级限流而不是硬扛"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-plus">【进阶精通】</span> DDoS 与 CC 基础防护：分级限流而不是硬扛</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <p>DDoS 用流量或连接耗尽带宽、CPU、内存和连接表，CC 攻击更聚焦应用请求与业务逻辑。防护分四层：容量与弹性扩展、网络/边缘清洗、连接与请求预算、应用身份与行为风控。先区分网络层洪泛、TLS 握手耗尽和慢请求占用，再决定启用清洗、限流、挑战或降级；不要把所有异常都归因于“加带宽不够”。</p>

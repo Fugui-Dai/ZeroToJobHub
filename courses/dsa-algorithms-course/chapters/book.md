@@ -1,441 +1,894 @@
 # 数据结构与算法思维：AI 时代笔试与性能判断力
 
-在 AI 时代，你不需要死背 500 道冷门奥数题！但你**绝对不能**不懂数据结构与算法——因为：
-1. **面试笔试仍是硬筛子**（中大厂开发岗、海外远程岗基本必考）；
-2. **这是防止 AI 把你坑死的核心眼力**：AI 极喜欢写出“10 条数据跑得飞快、**10 万条数据直接卡死超时（`O(n²)`）**”的嵌套循环代码！
+在 AI 时代，学习数据结构与算法的核心目的有二：
+1. **笔试与技术面试仍将其作为基础筛选**（中大厂开发岗与远程岗普遍考察）；
+2. **建立审查 AI 生成代码的复杂度直觉**：AI 常给出小样本正常、**大样本直接超时（`O(n²)`）** 的嵌套循环或边界遗漏实现。
 
-> **学法建议**：每课先用纸笔画一遍小例子（手推 5 个数），看懂**为什么它比暴力法快 1000 倍**，再让 AI 帮你用你主攻的语言（Python / Java / Go / C++ / TS）实现，最后你盯住 `🤖 AI 审查点` 验证边界！
+> **学法建议**：每课先用纸笔模拟 4–5 个元素，理解“为何比暴力法快几个数量级”，再用主攻语言（Python / Java / Go / C++ / TS）手写或审校 AI 实现，逐条核对 `AI 审查点` 与边界用例。
 
 ## 阶段一：复杂度直觉与线性核心套路（第 1–8 课）
 
 ### 第 1 课：Big-O 时间与空间复杂度（一眼识破慢代码）`【零基础必修】`
 
-**大白话类比**：假设你要在图书馆里找一本书——
-- **`O(1)`**：你背下了准确书架号和第几格，直接伸手拿（跟图书馆有 100 本还是 1000 万本无关！）；
-- **`O(log n)`**：书按字母排好序，每次翻正中间撕掉一半不要的（100 万本书最多翻 **20 次**！）；
-- **`O(n)`**：没目录，从第 1 本一本本翻到最后；
-- **`O(n²)`**：把每本书都拿出来跟其余所有书两两对比一遍（10 万本书就是 **100 亿次**，CPU 当场冒烟！）。
+**大白话类比**：在图书馆找一本书——
+- **`O(1)`**：已知精确书架号与格位，直接取书（与藏书总量无关）；
+- **`O(log n)`**：书按序排列，每次翻中间淘汰一半（100 万本书最多翻 **20 次**）；
+- **`O(n)`**：无目录，从头逐本翻找；
+- **`O(n²)`**：把每本书与其余所有书两两比对（10 万本书即 **100 亿次**操作，必然超时）。
 
-记住 **Big-O 只看随 `N` 变大时的增长趋势**，忽略常数系数和低次项（如 `2n + 5` → `O(n)`）。**经验阈值**：通常 1 秒内 CPU 约处理 **`10^7 ~ 10^8`** 次简单操作；看见 `N = 10^5` 却写了双层 `for` 循环，**必超时！**
+Big-O 只描述随输入规模 `N` 增长的趋势，忽略常数系数与低次项（如 `2n + 5` → `O(n)`）。**经验阈值**：通常 1 秒内 CPU 约执行 **`10^7 ~ 10^8`** 次基础操作；看到 `N = 10^5` 搭配双层循环，应立即警觉超时风险。**均摊复杂度**指偶尔出现昂贵操作（如数组扩容搬家），但平均分摊到每次操作上仍为常数。
 
 <!-- WIDGET:big_o_lab -->
 
-> 🤖 **AI 审查点**：让 AI 写“在列表 A 里过滤掉存在于列表 B 的元素”时，盯紧它有没有写 `if x in list_b`（`O(n·m)` 隐藏炸弹！），立刻改成 `set_b = set(list_b)` 降到 `O(n + m)`！
+#### 增长率直觉对照表（约略操作次数）
 
-> ⚠️ **常见死胡同**：忽视**空间复杂度**——为了提速把 10 GB 文件全装进哈希表，时间变快了，内存直接 OOM 崩进程！
+| 规模 `N` | `O(log n)` | `O(n)` | `O(n log n)` | `O(n²)` | `O(2^n)` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `20` | 4 | 20 | 86 | 400 | 1.0×10^6 |
+| `1,000` | 10 | 1,000 | 10,000 | 1.0×10^6 | 超出宇宙寿命 |
+| `100,000` | 17 | 100,000 | 1.7×10^6 | 1.0×10^10（超时） | 不可算 |
+| `1,000,000` | 20 | 1,000,000 | 2.0×10^7 | 1.0×10^12（超时） | 不可算 |
 
-**5 分钟练习**：拖动上方对比器 `N` 到 `100,000`，亲眼看看 `O(n log n)` 和 `O(n²)` 差了多少个数量级。
+#### 数据规模 `N` → 允许最高时间复杂度对照表
+
+| 题目数据规模 `N` | 可接受时间复杂度 | 典型算法套路 |
+| --- | --- | --- |
+| `N <= 20` | `O(2^n)` / `O(n!)` | 回溯、状态压缩 DP |
+| `N <= 500` | `O(n^3)` | Floyd 最短路、区间 DP |
+| `N <= 5,000` | `O(n^2)` | 双重循环、二维 DP |
+| `N <= 10^5` | `O(n log n)` | 排序、双指针、二分、堆、归并 |
+| `N <= 10^6 ~ 10^7` | `O(n)` / `O(n log log n)` | 哈希、滑动窗口、单调栈、筛法 |
+| `N >= 10^9` | `O(log n)` / `O(1)` | 二分答案、数学公式、快速幂 |
+
+> **AI 审查点**：让 AI 写“从列表 A 过滤掉存在于列表 B 的元素”时，检查是否写了 `if x in list_b`（`O(n·m)`）。应改为 `set_b = set(list_b)` 降至 `O(n + m)`。
+> **空间陷阱**：为提速将 10 GB 文件一次性读入哈希表可能导致 OOM，大文件需分块处理或外排/布隆过滤。
+
 <details>
-<summary>深度追问：如果一段代码里写了 1 个 `for i in range(n)` 里面套了 `list.pop(0)`，真实时间复杂度是多少？</summary>
-不是 <code>O(n)</code> 而是 <strong><code>O(n²)</code></strong>！因为动态数组 <code>pop(0)</code> 每次都要把后面所有元素往前挪一格（<code>O(n)</code>）。头部频繁弹出应改用双端队列 <code>collections.deque</code>（<code>O(1)</code>）。
+<summary>深度追问：`for i in range(n)` 内嵌套 `list.pop(0)` 的真实复杂度是多少？</summary>
+是 <strong><code>O(n²)</code></strong> 而非 <code>O(n)</code>：动态数组弹出首元素需将后续所有元素左移一格（<code>O(n)</code>）。频繁头部出队应换 <code>collections.deque.popleft()</code>（<code>O(1)</code>）。
 </details>
 
-
-#### 算法与数据结构知识全景与选型地图
+#### 算法与数据结构知识全景与工具选型
 
 ```text
 线性结构 (数组 / 链表 / 栈 / 队列) ──► 哈希与树 (HashMap / 二叉树 / 堆 / 并查集)
                                             │
                                             ▼
-图与高级算法 (BFS/DFS / 最短路) ◄── 核心思维 (双指针 / 二分 / 递归分治 / 贪心 / 动态规划 DP)
+图与高级算法 (BFS/DFS / 最短路 / 拓扑) ◄── 核心思维 (双指针 / 二分 / 分治 / 贪心 / 动态规划 DP)
 ```
 
-| 复杂度量级 | `n = 10^5` 估算耗时 | 对应典型算法 |
-| --- | --- | --- |
-| `O(1)` / `O(log n)` | 微秒级 | 哈希查找、二分查找 |
-| `O(n)` / `O(n log n)` | 毫秒级 | 双指针、归并/快排、堆排序 |
-| `O(n^2)` | 秒级至超时 | 嵌套双重循环（需优化） |
-
-
-> **主流开发工具 / IDE**：推荐使用 **IntelliJ IDEA / CLion / GoLand / PyCharm / VS Code**（按所用语言选用主流 IDE），**勿用系统记事本编写代码**。
+> **主流开发工具 / IDE**：按所用语言选用 **IntelliJ IDEA / CLion / GoLand / PyCharm / VS Code**，勿用系统记事本编写代码。
 
 ### 第 2 课：数组、动态扩容与内存连续性`【零基础必修】`
 
-**生活类比**：数组像一排**连号电影院座位**——按座位号找人 `arr[i]` 瞬间 `O(1)`，但想在正中间硬塞一个新座位，后面整排人都得往后挪一格（`O(n)`）。Python `list`、Java `ArrayList`、C++ `vector`、Go `slice` 都是**动态数组**：满座了就按 **1.5×～2× 倍率换更大的厅整体搬家**，均摊下来末尾追加仍是 `O(1)`！
+**生活类比**：数组像一排连号座位，按索引随机访问 `arr[i]` 为 `O(1)`；在中间插入或删除需整体搬移后续元素（`O(n)`）。Python `list`、Java `ArrayList`、C++ `vector`、Go `slice` 均为**动态数组**：容量满时按约 **1.5×～2×** 倍率申请更大连续空间并拷贝搬家。为何均摊末尾追加仍为 `O(1)`？按 `2×` 扩容追加 `N` 个元素，历史搬移总次数为 `1 + 2 + 4 + ... + N/2 < N`，平均每次追加额外开销不到 1 次拷贝。
 
-**常见误区**：很多人以为“哈希表和链表总比数组快”。错！因为**CPU 缓存局部性（Cache Locality）**，连续内存的数组遍历速度通常显著快于分散存储的链表。
-
-> 🤖 **AI 审查点**：高频循环往数组**头部插入**或中间频繁删除时，检查 AI 有没有选对数据结构（应改 `deque` 或标记延迟清理）。
-
-**5 分钟练习**：解释为什么 `arr.append(x)` 均摊是 `O(1)` 而 `arr.insert(0, x)` 是 `O(n)`。
-<details>
-<summary>深度追问：如果提前知道要装 100 万条数据，先预分配容量（如 Go `make([]T, 0, 1e6)`）有什么好处？</summary>
-避免扩容期间反复申请新内存并整体拷贝旧数据，显著减少 CPU 耗时与 GC 垃圾回收压力。
-</details>
-
-### 第 3 课：哈希表（HashMap / Dict / Set）——用空间换时间的魔法`【核心必学】`
-
-**核心结论**：哈希表是算法题与后端开发中最常用的结构，把键经过哈希函数算出柜子编号，实现均摊 **`O(1)` 增删查**！
-遇到任何题目，第一秒先问：**“我能不能记一张账本（`seen` / `count`）把 `O(n²)` 暴力查找砍成 `O(n)`？”**
+**缓存局部性**：数组内存连续，CPU 一次加载 64 字节缓存行（Cache Line）可顺带读入相邻元素。遍历二维矩阵时，**按行遍历**（`for r: for c: mat[r][c]`）连续命中缓存，通常明显快于跳跃访存的**按列遍历**。
 
 ```python
-# 经典模板：两数之和（一次遍历 O(n)）
+from collections import deque
+
+# 错误写法：循环头删动态数组（整体退化 O(n^2)）
+# items = list(range(100_000))
+# while items: items.pop(0)
+
+# 正确写法：头部高频增删使用双端队列 deque（O(1)）
+q = deque([1, 2, 3])
+q.appendleft(0)   # O(1)
+q.append(4)       # O(1)
+first = q.popleft()  # 0, O(1)
+```
+
+<details>
+<summary>深度追问：已知将存入 100 万条元素时，预分配容量（如 Go `make([]T, 0, 1_000_000)`）的好处？</summary>
+避免多次触发底层数组倍增扩容与全量拷贝，显著降低 CPU 消耗与 GC 分配压力。
+</details>
+
+### 第 3 课：哈希表（HashMap / Dict / Set）`【核心必学】`
+
+哈希表通过哈希函数将键映射到桶位置，实现均摊 **`O(1)` 增删查**，是用空间换时间最直接的手段。遇题先问能否用 `seen` / `count` 表将 `O(n²)` 查找降为 `O(n)`。
+
+```python
+# 经典模板：两数之和（一次遍历 O(n) 时间，O(n) 空间）
 def two_sum(nums: list[int], target: int) -> list[int]:
-    seen: dict[int, int] = {}  # 值 -> 下标
+    seen: dict[int, int] = {}  # 数值 -> 下标
     for i, x in enumerate(nums):
         need = target - x
         if need in seen:
             return [seen[need], i]
         seen[x] = i
     return []
+
+# 计数频次与分组
+from collections import Counter, defaultdict
+freq = Counter("abracadabra")          # O(n)
+groups: dict[str, list[str]] = defaultdict(list)
+
+# 易错点：遍历 dict 时原地增删键会抛 RuntimeError，应遍历 list(d.keys()) 快照
 ```
 
-**底层进阶知多少（面试必问）**：冲突了怎么办？常见 **拉链法**（同桶挂链表/红黑树，如 Java `HashMap`）与 **开放寻址法**（Python `dict`）；负载因子过高会触发 **rehash 扩容**。
+| 语言 | 哈希表 | 有序性 | 并发安全替代 |
+| --- | --- | --- | --- |
+| Python 3.7+ | `dict` / `set` | 保持插入顺序 | `threading.Lock` |
+| Java | `HashMap` / `HashSet` | 无序（有序用 `LinkedHashMap`） | `ConcurrentHashMap` |
+| Go | `map[K]V` | 随机遍历序 | `sync.RWMutex` / `sync.Map` |
+| C++ | `unordered_map` | 无序 | 外部加锁 |
 
-> 🤖 **AI 审查点**：检查 AI 有没有把**可变对象（如 `list`）**当字典键，或者多线程环境下直接共享普通 `dict`/`HashMap`（Java 须用 `ConcurrentHashMap`，Go 须加锁或 `sync.Map`！）。
+**底层冲突处理**：常见**拉链法**（Java `HashMap` 同桶挂链表，长链达阈值且容量达标转红黑树）与**开放寻址法**（Python `dict` 探测空槽）；装载因子过高触发 rehash 扩容。
 
-**5 分钟练习**：用纸笔推演 `two_sum([2, 7, 11, 15], 9)` 每一步 `seen` 里面存了什么。
+> **AI 审查点**：禁止把可变对象（如 `list`）作字典键；多线程共享普通 `dict`/`HashMap` 存在数据竞争。
+
 <details>
-<summary>深度追问：为什么哈希表查一个键是“均摊 O(1)”，最坏情况下可能退化成什么？</summary>
-极端哈希碰撞（如恶意构造相同 hash 值的攻击）下，链表会退化成 <code>O(n)</code>（Java 8+ 在链表过长且容量达标时转为红黑树保底 <code>O(log n)</code>）。
+<summary>深度追问：为何哈希表查找是“均摊 O(1)”，最坏可能退化成什么？</summary>
+大量键发生严重哈希碰撞时会退化为 <code>O(n)</code>；Java 8+ 在单桶链表过长且表容量达标时树化为红黑树以保底 <code>O(log n)</code>。
 </details>
 
 ### 第 4 课：双指针（相向 / 同向快慢）`【核心必学】`
 
-**生活类比**：两根手指按在数组上同步移动，把“双层枚举所有组合 `O(n²)`”压缩成“各自只走一遍 `O(n)`”！
-- **相向双指针**（左 `l=0`，右 `r=n-1` 往中间靠）：回文串判断、有序数组两数之和、盛最多水的容器、三数之和（先排序 + 去重！）；
-- **快慢指针**：原地去重有序数组、删除指定值、**链表找中点与判环（Floyd 龟兔赛跑）**。
+两根索引协同移动，将枚举所有二元组的 `O(n²)` 降为 `O(n)`：
+- **相向双指针**（`l = 0, r = n - 1` 向中间靠拢）：回文校验、有序两数之和、盛最多水容器、三数之和（先排序并跳过重复值）；
+- **快慢指针**：原地去重有序数组、移除目标值、**链表找中点与 Floyd 判环/找入环点**。
 
 ```python
-# 相向双指针：反转数组（原地 O(1) 额外空间）
-l, r = 0, len(arr) - 1
-while l < r:
-    arr[l], arr[r] = arr[r], arr[l]
-    l += 1; r -= 1
+# 三数之和（排序 + 固定 i + 相向双指针 + 严格去重，O(n^2)）
+def three_sum(nums: list[int]) -> list[list[int]]:
+    nums.sort()
+    res: list[list[int]] = []
+    n = len(nums)
+    for i in range(n - 2):
+        if nums[i] > 0:
+            break
+        if i > 0 and nums[i] == nums[i - 1]:
+            continue
+        l, r = i + 1, n - 1
+        while l < r:
+            s = nums[i] + nums[l] + nums[r]
+            if s < 0:
+                l += 1
+            elif s > 0:
+                r -= 1
+            else:
+                res.append([nums[i], nums[l], nums[r]])
+                l += 1; r -= 1
+                while l < r and nums[l] == nums[l - 1]: l += 1
+                while l < r and nums[r] == nums[r + 1]: r -= 1
+    return res
+
+# 原地删除有序数组重复项（同向快慢指针，O(n) 时间 O(1) 空间）
+def remove_duplicates(nums: list[int]) -> int:
+    if not nums:
+        return 0
+    slow = 0
+    for fast in range(1, len(nums)):
+        if nums[fast] != nums[slow]:
+            slow += 1
+            nums[slow] = nums[fast]
+    return slow + 1
 ```
 
-> ⚠️ **防踩坑**：双指针前提通常是**数组有序**或**满足单调性**（移动某一边能确定性地变大或变小）；无序乱套双指针必漏解！
+**常见错误**：在未排序且无单调性的数组上盲目套用相向双指针，会漏掉合法组合；去重时先写 `nums[i] == nums[i+1]` 易漏 `[-1, -1, 2]`，应对比**已用过的前一个元素** `nums[i] == nums[i-1]`。
 
-**5 分钟练习**：手推“三数之和”为什么必须先排序，并在找到答案后跳过重复元素。
-<details>
-<summary>深度追问：判断“未排序整数数组里有没有两个数相加等于 target”，用排序+双指针还是哈希表更快？</summary>
-哈希表时间 <code>O(n)</code> 最快且保留原下标；排序+双指针时间 <code>O(n log n)</code> 但可省到 <code>O(1)</code> 额外空间（若允许改原数组且不要求原始下标）。
-</details>
+### 第 5 课：滑动窗口（子串 / 子数组）`【核心必学】`
 
-### 第 5 课：滑动窗口（子串/子数组）`【核心必学】`
+出现 **“连续子数组 / 子串 + 最长 / 最短 / 满足约束”** 且具有单调性时优先评估滑动窗口：
 
-只要题目里出现 **“连续子数组 / 子串 + 最长 / 最短 / 满足某条件”**，立刻条件反射想到**滑动窗口**！本质是一对同向快慢指针维护动态区间 `[l, r]`：
-1. 右指针 `r` 不断吃进新元素并更新窗口状态；
-2. 只要窗口**不合法**（或已满足求最短），左指针 `l` 就一直往右吐元素收缩；
-3. 在合法时机更新最优答案。
+```text
+数组: [ a , b , c , a , b , c ]
+            ▲       ▲
+            l       r   ──► r 向右扩窗；不合法或已满足求最短时 l 向右缩窗
+```
+
+**写窗四问**：① 进窗更新什么状态？② 何时触发缩窗（`while` 条件）？③ 缩窗如何回退状态？④ 在缩窗前还是缩窗后更新答案？（求最长在合法时更新；求最短在满足条件的 `while` 内部更新）
 
 ```python
-# 模板：无重复字符的最长子串 O(n)
+# 模板 1：无重复字符的最长子串（可变窗口，O(n)）
 def length_of_longest(s: str) -> int:
     seen: dict[str, int] = {}
     l = ans = 0
     for r, ch in enumerate(s):
-        if ch in seen and seen[ch] >= l:
+        if ch in seen and seen[ch] >= l:  # >= l 防止左指针倒退！
             l = seen[ch] + 1
         seen[ch] = r
         ans = max(ans, r - l + 1)
     return ans
+
+# 模板 2：正数数组中和 >= target 的最短子数组长度（O(n)）
+def min_subarray_len(target: int, nums: list[int]) -> int:
+    l = cur = 0
+    ans = len(nums) + 1
+    for r, x in enumerate(nums):
+        cur += x
+        while cur >= target:
+            ans = min(ans, r - l + 1)
+            cur -= nums[l]
+            l += 1
+    return 0 if ans == len(nums) + 1 else ans
 ```
 
-> 🤖 **AI 审查点**：盯住 `if ch in seen and seen[ch] >= l`！AI 偶尔漏掉 `>= l` 这个条件，导致左指针 `l` **倒退回旧位置**，结果直接算错！
+> **AI 审查点**：模板 1 漏写 `and seen[ch] >= l` 时，输入 `"abba"` 会让 `l` 从 2 倒退回 1，返回错误答案 3（正解为 2）。
+> **适用边界**：数组含**负数**时，“右移增大、左移减小”的单调性被破坏，求“和 ≥ K 最短子数组”需改用 **前缀和 + 单调队列**。
 
-**5 分钟练习**：手推 `s = "abba"`，看看漏掉 `seen[ch] >= l` 时 `l` 会错跑到哪里。
+### 第 6 课：前缀和与差分（区间查询 / 修改 `O(1)`）`【核心必学】`
+
+- **前缀和 `pre`**：长度开 **`n + 1`**，令 `pre[0] = 0`，`pre[i+1] = pre[i] + nums[i]`。任意区间 `[l, r]` 和即 `pre[r + 1] - pre[l]`，免去 `l == 0` 特判。
+- **二维前缀和**：`S[r2+1][c2+1] - S[r1][c2+1] - S[r2+1][c1] + S[r1][c1]`（容斥原理减两次左上角再补回一次）。
+- **差分 `diff`**：对 `10^4` 个区间 `[l, r]` 批量加 `v` 时，仅执行 `diff[l] += v; diff[r + 1] -= v`，最后统一求前缀和还原。
+
+```python
+# 1) 前缀和 + 哈希表：和为 k 的连续子数组个数（支持负数！O(n)）
+def subarray_sum(nums: list[int], k: int) -> int:
+    cnt: dict[int, int] = {0: 1}  # 空前缀出现 1 次
+    pre = ans = 0
+    for x in nums:
+        pre += x
+        ans += cnt.get(pre - k, 0)
+        cnt[pre] = cnt.get(pre, 0) + 1
+    return ans
+
+# 2) 一维差分数组：批量区间加法（m 次更新 + 1 次还原，O(n + m)）
+def range_add(n: int, updates: list[tuple[int, int, int]]) -> list[int]:
+    diff = [0] * (n + 1)
+    for l, r, val in updates:  # 闭区间 [l, r]
+        diff[l] += val
+        if r + 1 < n:
+            diff[r + 1] -= val
+    ans = [0] * n
+    cur = 0
+    for i in range(n):
+        cur += diff[i]
+        ans[i] = cur
+    return ans
+```
+
 <details>
-<summary>深度追问：如果数组里包含**负数**，求“和 ≥ K 的最短子数组”还能直接用基础滑动窗口吗？</summary>
-不能！因为负数打破了“右移一定变大、左移一定变小”的单调性。需要改用“前缀和 + 单调队列”。
-</details>
-
-### 第 6 课：前缀和与差分（区间查询/修改 O(1)）`【核心必学】`
-
-- **前缀和 `pre[i]`** ＝ 前 `i` 个数总和。想查任意区间 `[l, r]` 和，不用循环累加，直接 **`pre[r+1] - pre[l]`** 瞬间 `O(1)`！（配哈希表还能秒杀“和为 K 的子数组个数”！）
-- **差分 `diff`** ＝ 前缀和的逆运算。要给数组 1 万个区间各加上 `v`，只在 `diff[l] += v; diff[r+1] -= v` 改两个端点，最后统一求前缀和还原，快上万倍！
-
-> ⚠️ **下标灾难**：永远把 `pre` 长度开成 **`n + 1`**，让 `pre[0] = 0`，能省掉 90% 的 `if l == 0` 特判 Bug！
-
-**5 分钟练习**：用 `[1, 2, 3, 4]` 算出 `pre = [0, 1, 3, 6, 10]` 并求 `[1, 3]` 区间和验证。
-<details>
-<summary>深度追问：如果题目要求“频繁单点修改值 + 频繁区间求和”，前缀和还香吗？</summary>
-不香了（改 1 点要重算后面 `O(n)`）；此时需要升级到 **树状数组（Fenwick Tree）** 或 **线段树**（均 `O(log n)`）。
+<summary>深度追问：如果同时存在“高频单点修改”和“高频区间求和”，前缀和还适用吗？</summary>
+不适用（每次修改需重算后续 <code>O(n)</code>），应升级为 <strong>树状数组（Fenwick Tree）</strong> 或 <strong>线段树</strong>（查询与修改均为 <code>O(log n)</code>）。
 </details>
 
 ### 第 7 课：链表（指针操作与虚拟头节点）`【核心必学】`
 
-**铁律**：写任何可能改动头节点的链表题（反转、删元素、合并、两两交换），**开局无脑建一个 `dummy = ListNode(0, head)` 虚拟头节点，最后返回 `dummy.next`！** 瞬间消灭所有头节点空指针特判！
+可能改动头节点的链表题（删除、反转、合并、交换），统一新建 **`dummy = ListNode(0, head)`** 虚拟头节点，返回 `dummy.next`，消除头节点空指针特判。
 
-```python
-# 经典必背：反转单链表（迭代 O(n) / O(1) 空间）
-def reverse_list(head):
-    prev, cur = None, head
-    while cur:
-        nxt = cur.next   # 1. 先存好下家，防断链丢失！
-        cur.next = prev  # 2. 掉头指回前驱
-        prev, cur = cur, nxt
-    return prev
+```text
+反转步骤:
+prev=None, cur=1 -> 2 -> 3
+① nxt = cur.next   (暂存 2，防断链)
+② cur.next = prev  (1 指向 None)
+③ prev, cur = cur, nxt
+
+Floyd 找入环点推导：快指针走 2x，慢指针走 x，相遇后从 head 与相遇点同步每次走 1 步，必然在入环点相遇。
 ```
 
-> 🤖 **AI 审查点**：检查链表环检测和合并时，有没有**先改 `next` 再读取原 `next`**（断链丢失）或漏掉 `cur is not None and cur.next is not None` 判空！
+```python
+class ListNode:
+    def __init__(self, val: int = 0, next=None):
+        self.val = val
+        self.next = next
 
-**5 分钟练习**：画 3 个节点 `1 → 2 → 3 → None` 用手指走一遍反转过程。
+def reverse_list(head: ListNode | None) -> ListNode | None:
+    prev, cur = None, head
+    while cur:
+        nxt = cur.next
+        cur.next = prev
+        prev, cur = cur, nxt
+    return prev
+
+# Floyd 判环 + 返回入环节点（O(n) 时间，O(1) 空间）
+def detect_cycle(head: ListNode | None) -> ListNode | None:
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        if slow is fast:
+            p = head
+            while p is not slow:
+                p = p.next
+                slow = slow.next
+            return p
+    return None
+
+# 删除倒数第 n 个节点（dummy 消除删头节点特判）
+def remove_nth_from_end(head: ListNode | None, n: int) -> ListNode | None:
+    dummy = ListNode(0, head)
+    fast = slow = dummy
+    for _ in range(n):
+        if fast.next is None:
+            return head
+        fast = fast.next
+    while fast.next:
+        fast = fast.next
+        slow = slow.next
+    slow.next = slow.next.next
+    return dummy.next
+```
+
 <details>
-<summary>深度追问：LRU 缓存淘汰算法（大厂超高频题！）底层通常把哪两个数据结构拼在一起？</summary>
-<strong>哈希表（O(1) 查节点）+ 双向链表（O(1) 把最近访问的节点移到表头、淘汰表尾最久未用的）</strong>。
+<summary>深度追问：LRU 缓存淘汰算法底层由哪两种结构组合而成？</summary>
+<strong>哈希表（<code>O(1)</code> 定位节点）+ 双向链表（<code>O(1)</code> 移至表头/淘汰表尾）</strong>。
 </details>
 
-### 第 8 课：栈、单调栈与队列（括号匹配与“下一个更大元素”）`【核心必学】`
+### 第 8 课：栈、单调栈与单调队列`【核心必学】`
 
-- **栈（LIFO 后进先出）**：函数调用栈、浏览器回退、括号匹配、计算器；
-- **单调栈（高频进阶！）**：解决“**右边第一个比我大/小的元素是谁**”或“**柱状图最大矩形 / 接雨水**”。栈里只存**还没找到答案的下标**，一旦新元素比栈顶大，就一路弹栈结算——每个元素最多进出栈各 1 次，总时间 `O(n)`！
-- **队列（FIFO 先进先出）**：任务排队、BFS 层序搜索。
+- **栈（LIFO）**：括号匹配、调用栈、表达式求值。括号题不可用计数器替代栈（`([)]` 会绕过计数）。
+- **单调栈**：解决“右侧第一个更大/更小元素”、柱状图最大矩形、接雨水。栈内存尚未找到答案的下标，每元素最多入栈与出栈各 1 次，总时间 `O(n)`。
+- **单调队列**：解决定长滑动窗口最大值/最小值（如 `deque` 队头维持当前窗口最大值的下标）。
 
-> ⚠️ **常见坑**：用普通列表当队列在头端 `pop(0)`；记得换双端队列 `deque.popleft()`！
+```python
+from collections import deque
 
-**5 分钟练习**：说明“合法括号 `([{}])`”为什么用栈而不用单纯计数三个括号数量（提示：`"([)]"` 会骗过计数器！）。
-<details>
-<summary>深度追问：如何用两个栈实现一个队列，均摊出队时间复杂度是多少？</summary>
-一个输入栈负责入队，一个输出栈负责出队；输出栈空时把输入栈全部倒入输出栈。每个元素最多倒换 1 次，均摊 <code>O(1)</code>。
-</details>
+# 1) 单调栈模板：每个元素右侧第一个严格更大元素（找不到填 -1，O(n)）
+def next_greater(nums: list[int]) -> list[int]:
+    ans = [-1] * len(nums)
+    st: list[int] = []  # 递减单调栈，存放下标
+    for i, x in enumerate(nums):
+        while st and nums[st[-1]] < x:
+            idx = st.pop()
+            ans[idx] = x
+        st.append(i)
+    return ans
+
+# 2) 单调队列模板：滑动窗口最大值（O(n)）
+def max_sliding_window(nums: list[int], k: int) -> list[int]:
+    dq: deque[int] = deque()  # 存放下标，对应值严格递减
+    res: list[int] = []
+    for r, x in enumerate(nums):
+        while dq and nums[dq[-1]] <= x:
+            dq.pop()
+        dq.append(r)
+        if dq[0] <= r - k:    # 队头下标已滑出窗口左边界
+            dq.popleft()
+        if r >= k - 1:
+            res.append(nums[dq[0]])
+    return res
+```
 
 ## 阶段二：二分、树、堆与图（第 9–17 课）
 
-### 第 9 课：二分查找——彻底告别死循环与 ±1 玄学`【核心必学】`
+### 第 9 课：二分查找——统一闭区间模板与二分答案`【核心必学】`
 
-为什么 90% 的程序员写二分都出过越界或死循环？因为**循环条件和边界更新不配套**！只死记一套 **“左闭右闭 `[l, r]`”** 模板走天下：
+死循环与 ±1 误差几乎都源于开闭区间不自洽。统一采用 **左闭右闭 `[l, r]`** 不变量：`l - 1` 左侧均 `< target`，`r + 1` 右侧均 `>= target`。
+
 ```python
 def lower_bound(nums: list[int], target: int) -> int:
     l, r = 0, len(nums) - 1
     while l <= r:
-        mid = l + (r - l) // 2   # 防止其他语言 (l+r) 整数溢出！
+        mid = l + (r - l) // 2   # 避免 C++/Java/Go 中 (l + r) 整数溢出
         if nums[mid] >= target:
             r = mid - 1
         else:
             l = mid + 1
-    return l  # 第一个 >= target 的下标
+    return l  # 第一个 >= target 的下标；若全小于则返回 len(nums)
+
+# 复用 lower_bound 推导其他边界（零额外易错代码）：
+# 第一个 > target  == lower_bound(nums, target + 1)（仅整数）
+# 最后一个 <= target == lower_bound(nums, target + 1) - 1
+
+# 二分答案模板：在 k 段内切分数组，使各段和的最大值最小
+def split_array_min_max(nums: list[int], k: int) -> int:
+    def can_split(limit: int) -> bool:
+        parts, cur = 1, 0
+        for x in nums:
+            if cur + x > limit:
+                parts += 1
+                cur = x
+            else:
+                cur += x
+        return parts <= k
+
+    lo, hi = max(nums), sum(nums)
+    while lo <= hi:
+        mid = lo + (hi - lo) // 2
+        if can_split(mid):
+            hi = mid - 1
+        else:
+            lo = mid + 1
+    return lo
 ```
-**更高阶眼光“二分答案”**：不仅能在有序数组里找数，凡是满足“**小于 X 全不行、大于等于 X 全行**”的单调判定问题（如“最低需要多大运力才能在 D 天运完货”），都能直接二分答案！
 
-> 🤖 **AI 审查点**：C++/Java/Go 中盯住 `mid = (l + r) / 2` 是否溢出，改成 `l + (r - l) / 2`！
+**二分答案适用信号**：出现 **“最大值最小化” / “最小值最大化”** 且可行性判定函数 `check(mid)` 呈单调布尔分布（`FFFF...TTTT` 或 `TTTT...FFFF`）。
 
-**5 分钟练习**：手推 `[1, 2, 2, 2, 5]` 查 `lower_bound(nums, 2)` 最终 `l` 返回哪个下标（答案：`1`）。
-<details>
-<summary>深度追问：二分查找的前提条件一定是“整个数组完全升序”吗？</summary>
-不一定！只要能凭某种局部性质<strong>稳定砍掉一半不可能的搜索空间</strong>即可（例如旋转排序数组、寻找峰值）。
-</details>
+### 第 10 课：排序算法工程选型对照`【核心必学】`
 
-### 第 10 课：排序算法工程常识（别死背 8 种手写冷门排序）`【核心必学】`
+| 算法 | 平均时间 | 最坏时间 | 额外空间 | 稳定性 | 工程用途 |
+| --- | --- | --- | --- | --- | --- |
+| 归并排序 | `O(n log n)` | `O(n log n)` | `O(n)` | 稳定 | 外部排序、逆序对统计 |
+| 快速排序 | `O(n log n)` | `O(n²)`（随机枢轴避免） | `O(log n)` 栈 | 不稳定 | 内存原址排序、Quickselect 求第 K 大 |
+| 堆排序 | `O(n log n)` | `O(n log n)` | `O(1)` | 不稳定 | 最坏时间兜底（Introsort 组件） |
+| 计数/基数排序 | `O(n + U)` | `O(n + U)` | `O(U)` | 稳定 | 值域很小的整数/定长键 |
+| Timsort | `O(n log n)` | `O(n log n)` | `O(n)` | 稳定 | Python `sort()`、Java 对象排序内置 |
 
-重点懂 3 个的**思想与稳定性**：
-- **归并排序（`O(n log n)`，稳定）**：分治 + 合并两个有序数组（逆序对、外部大文件排序核心）；
-- **快速排序（平均 `O(n log n)`，不稳定）**：分区（随机选基准 pivot 防退化 `O(n²)`；**快速选择 Quickselect 可 `O(n)` 找第 K 大！**）；
-- **Timsort（Python / Java 对象排序内置）**：结合归并 + 插入，遇到部分有序真实数据极快。
+**稳定性含义**：相等元素排序后保持原有相对次序（例如先按价格升序、再按销量降序时，同销量商品依然维持价格升序）。归并排序分治结构清晰，常用来顺带统计**逆序对**：合并左右有序段时，每当右半元素 `R[j] < L[i]`，即产生 `len(L) - i` 个逆序对。业务中优先直接调标准库排序。
 
-> ⚠️ **实用提示**：业务代码里直接调标准库 `sort()`；理解“稳定性”很重要（例如先按价格排、再按销量排，稳定排序能保住相同销量下的价格顺序！）。
+### 第 11 课：递归三要素、记忆化与防爆栈`【核心必学】`
 
-**5 分钟练习**：说出“什么叫排序算法的稳定性？”并举 1 个电商商品排序例子。
+设计递归仅关注三点：① 函数契约（输入与返回含义）；② Base Case 终止条件；③ 本层逻辑与规模缩减。
 
-### 第 11 课：递归三要素与防爆栈`【核心必学】`
+```python
+from functools import lru_cache
 
-写递归别拿大脑一层层展开 10 层！用**信任契约法**只写 3 件事：① **递归函数精确定义**（它承诺返回什么）；② **Base Case 终止条件**（最小问题直接答）；③ **本层只干本层的活 + 缩小问题规模**。
+# 记忆化搜索把重叠子问题从 O(2^n) 压到 O(n)
+@lru_cache(maxsize=None)
+def climb_stairs(n: int) -> int:
+    if n <= 2:
+        return n
+    return climb_stairs(n - 1) + climb_stairs(n - 2)
 
-> ⚠️ **栈溢出红线**：Python 默认递归深度上限仅约 `1000`！遇到 10 万节点的单链状树或图，递归直接 `RecursionError` 崩掉，生产工程须改迭代栈或 BFS！
+# 深树防爆栈：用显式迭代栈完成中序遍历
+def inorder_iter(root) -> list[int]:
+    ans, st, cur = [], [], root
+    while cur or st:
+        while cur:
+            st.append(cur)
+            cur = cur.left
+        cur = st.pop()
+        ans.append(cur.val)
+        cur = cur.right
+    return ans
+```
 
-**5 分钟练习**：解释为什么写“斐波那契 `fib(n) = fib(n-1) + fib(n-2)`”不加缓存会变成 `O(2ⁿ)` 灾难。
-<details>
-<summary>深度追问：尾递归优化在 Python 和标准 Java 中默认生效吗？</summary>
-不生效！Python 与 JVM 默认不做通用尾调用消除，深层递归依然会爆栈。
-</details>
+> **栈溢出红线**：Python 默认递归深度限制约 `1000`；退化为长链的树或图（`N = 10^5`）递归会触发 `RecursionError`。生产环境遇到深层图/树遍历应改为**显式迭代栈或 BFS 队列**。
+> **尾递归提示**：CPython 与标准 JVM 默认不执行通用尾调用消除。
+
 ### 第 12 课：二叉树遍历（DFS 前/中/后序 + BFS 层序）`【核心必学】`
 
-所有树题 80% 都是遍历变种！
-- **前序（根-左-右）**：序列化、从上往下传路径状态；
-- **中序（左-根-右）**：**在二叉搜索树（BST）上就是严格升序排列！**
-- **后序（左-右-根）**：**需要左右子树汇报结果再汇总**（树高、最近公共祖先 LCA、直径）；
-- **BFS 层序（队列）**：按层打印、**无权图最短路径**！
+- **前序（根-左-右）**：序列化、自顶向下传递路径状态；
+- **中序（左-根-右）**：二叉搜索树（BST）上产生严格升序序列；
+- **后序（左-右-根）**：自底向上汇总子树结果（树高、直径、LCA 最近公共祖先）；
+- **BFS 层序（队列）**：按层输出、最短路径层数。
 
-**5 分钟练习**：记住口诀“**看到树先问：我是自顶向下传参数（前序），还是自底向上收返回值（后序）？**”
-<details>
-<summary>深度追问：二叉搜索树（BST）在极端按升序依次插入数据时，查找复杂度会从 `O(log n)` 退化成什么？</summary>
-退化成一条斜链表，查找变成 <code>O(n)</code>；这就是红黑树、AVL 树和数据库 B+ 树需要“自平衡”的原因。
-</details>
+```python
+from collections import deque
+
+def level_order(root) -> list[list[int]]:
+    if not root:
+        return []
+    q, res = deque([root]), []
+    while q:
+        level = []
+        for _ in range(len(q)):  # 锁定本层节点数
+            node = q.popleft()
+            level.append(node.val)
+            if node.left: q.append(node.left)
+            if node.right: q.append(node.right)
+        res.append(level)
+    return res
+
+# 后序经典：最近公共祖先 LCA（O(n)）
+def lowest_common_ancestor(root, p, q):
+    if not root or root is p or root is q:
+        return root
+    left = lowest_common_ancestor(root.left, p, q)
+    right = lowest_common_ancestor(root.right, p, q)
+    if left and right:
+        return root
+    return left or right
+```
+
 ### 第 13 课：堆 / 优先队列（Top-K 与流式数据）`【核心必学】`
 
-想从 **1 亿条日志里找出访问量最高的 Top 100 个 IP**？不要对 1 亿条做全量排序（`O(n log n)` 开销过大）；维护一个**容量仅为 100 的小顶堆**——新来的比堆顶大就踢掉堆顶塞进去，时间仅 **`O(n log k)`**，内存只要存 100 个元素！
+从 `10^8` 条记录中求 **Top 100 最大值**，无需全量排序（`O(n log n)`），维护容量为 `K` 的**小顶堆**即可，时间 `O(n log k)`、空间 `O(k)`。
 
-> ⚠️ **Python 坑**：标准库 `heapq` **只有小顶堆**！想要大顶堆，常规技巧是存相反数 `-val`（取出时再取负）。
-
-**5 分钟练习**：解释为什么求“**前 K 大**”元素反而要维护“**小顶堆**”（提示：门口留一个守门员专门淘汰最小的那位！）。
-<details>
-<summary>深度追问：数据库/算法里求动态不断流入数据流的中位数，标准最优解是什么？</summary>
-对顶双堆：一个<strong>大顶堆</strong>存较小的一半，一个<strong>小顶堆</strong>存较大的一半，保持两边大小差 ≤ 1，查询中位数 <code>O(1)</code>！
-</details>
-### 第 14 课：回溯算法（DFS 枚举所有组合/排列/路径）`【核心必学】`
-
-回溯就是**带“撤销悔棋”的暴力美学**，套路极死板：
 ```python
-def backtrack(path, choices):
-    if 满足结束条件:
-        ans.append(path[:])  # ⚠️ 必拷贝！别直接 append(path)！
-        return
-    for ch in choices:
-        做选择(path.append(ch))
-        backtrack(...)
-        撤销选择(path.pop())  # 悔棋回退！
+import heapq
+
+def top_k_largest(nums: list[int], k: int) -> list[int]:
+    if k <= 0:
+        return []
+    heap: list[int] = []
+    for x in nums:
+        if len(heap) < k:
+            heapq.heappush(heap, x)
+        elif x > heap[0]:
+            heapq.heapreplace(heap, x)  # 踢出当前第 K 大的最小值
+    return sorted(heap, reverse=True)
+
+# 对顶双堆：动态数据流中位数（add O(log n), find O(1)）
+class MedianFinder:
+    def __init__(self):
+        self.small: list[int] = []  # 左半大顶堆（存相反数）
+        self.large: list[int] = []  # 右半小顶堆
+
+    def add_num(self, num: int) -> None:
+        heapq.heappush(self.small, -num)
+        heapq.heappush(self.large, -heapq.heappop(self.small))
+        if len(self.large) > len(self.small):
+            heapq.heappush(self.small, -heapq.heappop(self.large))
+
+    def find_median(self) -> float:
+        if len(self.small) > len(self.large):
+            return float(-self.small[0])
+        return (-self.small[0] + self.large[0]) / 2.0
 ```
-记住剪枝优化：尽早拦住明显不可能合法的分支（如总和已超 `target` 直接 `return`）。
 
-> 🤖 **AI 审查点**：Python 中极高频 Bug 是 `ans.append(path)` 忘了 `path[:]` 或 `path.copy()`，导致最终结果里全是一堆**空列表 `[[], [], []]`**！
+Python `heapq` **仅提供小顶堆**。**易错点**：往堆里塞 `(priority, node_obj)` 时，若优先级相等会尝试比较两个 `node_obj` 触发 `TypeError`；可改为 `(priority, tie_breaker_seq, node_obj)`。
 
-**5 分钟练习**：画一棵 `[1, 2, 3]` 全排列的 3 层决策树。
-<details>
-<summary>深度追问：回溯和普通 DFS 有什么主要区别？</summary>
-回溯强调在“多条互斥分支的共享状态（如 <code>path</code> / <code>used</code>）”上做选择并在返回后<strong>显式撤销状态</strong>，适合穷举组合/排列/棋盘约束。
-</details>
-### 第 15 课：贪心思想（什么时候能贪、什么时候必翻车？）`【核心必学】`
+### 第 14 课：回溯算法（带状态撤销的枚举）`【核心必学】`
 
-贪心＝**每一步只挑眼前看起来最划算的**。区间调度（按**右端点早结束**排序）、跳跃游戏、买卖股票 II 能贪；但 **找零钱（面值 `[1, 3, 4]` 凑 `6`）** 贪心拿 `4+1+1`（3 张）就输给了 **`3+3`（2 张）**！**口诀：敢用贪心前，先拿 2 个极端反例尝试推翻它，推翻不了再证！**
+```text
+子集/组合去重决策树（先排序 [1, 1, 2]）：
+  同层跳过 nums[i] == nums[i - 1]（防止重复分支）
+  跨层可选（start = i + 1 允许下一层继续选第二个 1）
+```
 
-**5 分钟练习**：用反例 `[1, 3, 4]` 凑 `6` 证明为什么普通贪心不能通吃所有零钱面值。
-<details>
-<summary>深度追问：会议室排期“最多能参加几场互不重叠的会议”，应该按开始时间早还是结束时间早排序？</summary>
-按<strong>结束时间早</strong>排序（越早散会，留给后面的可用时间越多！）。
-</details>
-### 第 16 课：图论基础：BFS、DFS、拓扑排序与并查集`【进阶精通】`
+```python
+# 全排列模板（含拷贝快照与撤销回退）
+def permute(nums: list[int]) -> list[list[int]]:
+    ans: list[list[int]] = []
+    used = [False] * len(nums)
+    path: list[int] = []
 
-工程里到处都是图：微服务依赖、任务调度 DAG、社交关系、权限继承！
-- **无权最短路**：一律 **BFS**；
-- **有向无环图依赖顺序（如编译/课程先修顺序）**：**拓扑排序（Kahn 入度队列法）**——如果最终排出节点数 `&lt; n`，说明存在**循环依赖成环**！
-- **动态连通分量（“A 和 B 是不是同一朋友圈？”）**：**并查集（Union-Find + 路径压缩）**，近乎 `O(1)`！
+    def dfs():
+        if len(path) == len(nums):
+            ans.append(path.copy())  # 拷贝快照，否则结果全为空列表！
+            return
+        for i, x in enumerate(nums):
+            if used[i]:
+                continue
+            used[i] = True
+            path.append(x)
+            dfs()
+            path.pop()
+            used[i] = False
 
-**5 分钟练习**：用本项目课程路线举 1 个拓扑排序依赖链（如 `HTML/CSS/JS → TS/Vue3 → 微信/全栈`）。
-<details>
-<summary>深度追问：求带**非负权边**地图（如城市导航）的最短路径，用普通 BFS 还是 Dijkstra？</summary>
-<strong>Dijkstra（配合优先队列/小顶堆）</strong>；普通 BFS 只对所有边权相等（无权图）成立！
-</details>
+    dfs()
+    return ans
+
+# 含重复元素的组合总和去重模板
+def combination_sum2(candidates: list[int], target: int) -> list[list[int]]:
+    candidates.sort()
+    ans: list[list[int]] = []
+    path: list[int] = []
+
+    def dfs(start: int, rem: int):
+        if rem == 0:
+            ans.append(path.copy())
+            return
+        for i in range(start, len(candidates)):
+            x = candidates[i]
+            if x > rem:
+                break  # 已排序，后续更大直接剪枝
+            if i > start and x == candidates[i - 1]:
+                continue  # 同层去重
+            path.append(x)
+            dfs(i + 1, rem - x)
+            path.pop()
+
+    dfs(0, target)
+    return ans
+```
+
+### 第 15 课：贪心思想（验证反例再下手）`【核心必学】`
+
+贪心每步选择当前局部最优。**反例验证习惯**：硬币面值 `[1, 3, 4]` 凑 `6`，贪心选 `4 + 1 + 1`（3 枚），而最优解是 `3 + 3`（2 枚），故通用找零问题须用 DP。能通过**交换论证**（交换局部选择不会变差）证明的问题方可放心贪心。
+
+```python
+# 1) 最多不重叠区间数（按右端点升序排，留给后续最大空间）
+def max_non_overlapping(intervals: list[list[int]]) -> int:
+    intervals.sort(key=lambda x: x[1])
+    cnt = 0
+    end = float("-inf")
+    for s, e in intervals:
+        if s >= end:
+            cnt += 1
+            end = e
+    return cnt
+
+# 2) 合并重叠区间（按左端点升序排）
+def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:
+    intervals.sort(key=lambda x: x[0])
+    merged: list[list[int]] = []
+    for s, e in intervals:
+        if not merged or s > merged[-1][1]:
+            merged.append([s, e])
+        else:
+            merged[-1][1] = max(merged[-1][1], e)
+    return merged
+```
+
+### 第 16 课：图论基础（BFS / 拓扑排序 / 并查集 / Dijkstra）`【进阶精通】`
+
+| 图表示法 | 空间复杂度 | 适合场景 |
+| --- | --- | --- |
+| 邻接表（`list[list[...]]`） | `O(V + E)` | 绝大多数工程稀疏图（推荐默认） |
+| 邻接矩阵（`V × V`） | `O(V²)` | 稠密图、`V <= 500` 的 Floyd |
+
+```python
+from collections import deque
+import heapq
+
+# 1) Kahn 拓扑排序（同时检测 DAG 是否有环）
+def topo_sort(n: int, edges: list[tuple[int, int]]) -> list[int]:
+    adj = [[] for _ in range(n)]
+    indeg = [0] * n
+    for u, v in edges:
+        adj[u].append(v)
+        indeg[v] += 1
+    q = deque(i for i in range(n) if indeg[i] == 0)
+    order: list[int] = []
+    while q:
+        u = q.popleft()
+        order.append(u)
+        for v in adj[u]:
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                q.append(v)
+    return order if len(order) == n else []  # 长度 < n 表示存在循环依赖
+
+# 2) 并查集（路径压缩 + 按大小合并，均摊接近 O(1)）
+class UnionFind:
+    def __init__(self, n: int):
+        self.parent = list(range(n))
+        self.size = [1] * n
+
+    def find(self, x: int) -> int:
+        while self.parent[x] != x:
+            self.parent[x] = self.parent[self.parent[x]]  # 路径压缩
+            x = self.parent[x]
+        return x
+
+    def union(self, a: int, b: int) -> bool:
+        ra, rb = self.find(a), self.find(b)
+        if ra == rb:
+            return False
+        if self.size[ra] < self.size[rb]:
+            ra, rb = rb, ra
+        self.parent[rb] = ra
+        self.size[ra] += self.size[rb]
+        return True
+
+# 3) Dijkstra 非负权单源最短路（O((V + E) log V)）
+def dijkstra(n: int, edges: list[tuple[int, int, int]], src: int) -> list[int]:
+    adj = [[] for _ in range(n)]
+    for u, v, w in edges:
+        adj[u].append((v, w))
+    INF = 10**18
+    dist = [INF] * n
+    dist[src] = 0
+    pq = [(0, src)]
+    while pq:
+        d, u = heapq.heappop(pq)
+        if d > dist[u]:
+            continue  # 跳过已被更短路覆盖的过期堆项
+        for v, w in adj[u]:
+            nd = d + w
+            if nd < dist[v]:
+                dist[v] = nd
+                heapq.heappush(pq, (nd, v))
+    return dist
+```
+
+**最短路选型**：无权图用 **BFS**；非负权图用 **Dijkstra + 小顶堆**；含负权边用 **Bellman-Ford**（可检测负权环）。
+
 ### 第 17 课：字典树（Trie）与布隆过滤器`【进阶精通】`
 
-- **Trie（前缀树）**：输入法/搜索框自动联想前缀匹配；
-- **布隆过滤器（Bloom Filter）**：用极小位数组防**缓存穿透**！记住铁律：**说“不在”就 100% 肯定不在；说“在”有极小误判率可能不在；且标准版不支持删除！**
+- **Trie（前缀树）**：按字符逐层分叉，适合搜索词联想与敏感词前缀匹配（插入/查询复杂度 `O(L)`，`L` 为词长）。
+- **布隆过滤器（Bloom Filter）**：用位数组 + 多个哈希函数低内存挡住缓存穿透。
+  - **判定性质**：返回“不存在”则 **100% 不存在**；返回“存在”存在可配置误判率（需回源二次确认）；标准版**不支持删除**（需删除改用计数布隆或布谷鸟过滤器）。
+  - **经验容量**：误判率目标 `1%` 时，约需每元素 **`9.6 bit`** 与 `7` 个哈希函数。
 
-**5 分钟练习**：说明为什么 Redis 缓存穿透常用布隆过滤器挡在数据库前面。
-<details>
-<summary>深度追问：标准布隆过滤器误判“某非法 ID 存在”后，会导致什么后果？</summary>
-无非多查了一次缓存/数据库（并可回填短期空值缓存），依然挡住了 99% 的恶意无效请求。
-</details>
+```python
+class Trie:
+    def __init__(self):
+        self.root: dict = {}
+
+    def insert(self, word: str) -> None:
+        node = self.root
+        for ch in word:
+            node = node.setdefault(ch, {})
+        node["#"] = True  # 完整词结束标记
+
+    def search(self, word: str) -> bool:
+        node = self._find(word)
+        return bool(node and "#" in node)
+
+    def starts_with(self, prefix: str) -> bool:
+        return self._find(prefix) is not None
+
+    def _find(self, s: str) -> dict | None:
+        node = self.root
+        for ch in s:
+            if ch not in node:
+                return None
+            node = node[ch]
+        return node
+```
+
 ## 阶段三：动态规划 DP 五步法（第 18–21 课）
 
-### 第 18 课：彻底打破 DP 恐惧：五步万能拆解法`【核心必学】`
+### 第 18 课：DP 五步拆解法`【核心必学】`
 
-动态规划的核心是 **“缓存已计算的子问题结果并按状态转移递推”**。每次只按 5 步走：
-1. **定义 `dp[i]`（或 `dp[i][j]`）的确切中文含义**（这步写清，题解出一半！）；
-2. **推导状态转移方程**（最后一个决定有哪些选法？）；
-3. **初始化 Base Case**（`dp[0]`、`dp[1]`）；
-4. **确定遍历顺序**（保证算当前格时依赖的格子已经算好了！）；
-5. **打印小表手工验算 4 格**！
+动态规划用于解决具有**重叠子问题**与**最优子结构**的问题。固定按五步推进：
+1. 精确定义 `dp[i]`（或 `dp[i][j]`）含义；
+2. 推导状态转移方程（聚焦最后一步的决策选项）；
+3. 初始化 Base Case（`dp[0]`、`dp[1]`）；
+4. 确定遍历顺序（保证计算当前状态时其依赖项已就绪）；
+5. 手推 4 格验证边界。
 
-**5 分钟练习**：用五步法写出“爬楼梯（每次 1 或 2 阶，到第 `n` 阶有几种走法）”。
-<details>
-<summary>深度追问：记忆化搜索（自顶向下递归 + 缓存）和递推填表（自底向上）哪个在面试中更不容易写错边界？</summary>
-记忆化搜索往往更贴合人类直觉、不易漏算顺序；但若深度极大怕爆栈，再转化为自底向上递推。
-</details>
-### 第 19 课：线性 DP 经典（打家劫舍 / 最大子数组和）`【核心必学】`
+| 写法 | 优势 | 劣势 | 建议 |
+| --- | --- | --- | --- |
+| 记忆化搜索（自顶向下） | 思路贴合直觉、只算可达状态 | 递归栈有开销 | 复杂状态转移先用它跑通 |
+| 递推填表（自底向上） | 无栈溢出、易做空间滚动压缩 | 需严密设计遍历顺序 | 面试定稿与大 `N` 生产实现 |
 
-- **打家劫舍**（相邻不能同时选）：`dp[i] = max(dp[i-1], dp[i-2] + nums[i])`——只看“**偷不偷第 `i` 家**”！
-- **最大子数组和（Kadane 算法）**：`cur = max(x, cur + x)`——前面的累计和如果变负了，**果断扔掉从 `x` 重新开始！**
+### 第 19 课：线性 DP 经典（打家劫舍 / 最大子数组和 / 股票状态机）`【核心必学】`
 
-**5 分钟练习**：手推 `nums = [-2, 1, -3, 4, -1, 2, 1, -5, 4]` 的 Kadane 过程（最大值 `6`）。
-<details>
-<summary>深度追问：打家劫舍如果房子围成了一个圈（首尾相连），怎么拆成两个普通线性 DP？</summary>
-拆成 <code>max(不偷最后一家 nums[:-1], 不偷第一家 nums[1:])</code> 即可！
-</details>
-### 第 20 课：背包问题核心（0-1 背包 vs 完全背包一念之差）`【进阶精通】`
+```python
+# 1) 打家劫舍（O(n) 时间，O(1) 空间）
+def rob(nums: list[int]) -> int:
+    prev2 = prev1 = 0
+    for x in nums:
+        prev2, prev1 = prev1, max(prev1, prev2 + x)
+    return prev1
 
-记住这一句价值千金的滚动数组遍历口诀：
-- **0-1 背包（每样物品最多选 1 次）**：内层容量 **`j` 必须倒序遍历**（防止同一物品被重复塞进去两次！）；
-- **完全背包（每样物品可无限选）**：内层容量 **`j` 正序遍历**！
+# 2) 最大子数组和（Kadane 算法）
+def max_subarray(nums: list[int]) -> int:
+    cur = best = nums[0]
+    for x in nums[1:]:
+        cur = max(x, cur + x)  # 前序累计若为负则直接抛弃从 x 重启
+        best = max(best, cur)
+    return best
 
-**5 分钟练习**：用 `capacity = 5` 手推一遍 0-1 背包如果正序遍历，怎么把第 1 件物品重复算了两遍。
-<details>
-<summary>深度追问：完全背包求“组合数（不计顺序）”和“排列数（计顺序）”，外层和内层循环顺序怎么放？</summary>
-求<strong>组合数</strong>：外层遍历物品、内层正序遍历容量；求<strong>排列数</strong>：外层遍历容量、内层遍历物品。
-</details>
-### 第 21 课：双序列 DP 与 LIS（最长递增子序列 / 编辑距离）`【进阶精通】`
+# 3) 买卖股票（不限次数，含状态机 DP 思想）
+def max_profit_multi(prices: list[int]) -> int:
+    hold, cash = -prices[0], 0
+    for p in prices[1:]:
+        hold, cash = max(hold, cash - p), max(cash, hold + p)
+    return cash
+```
 
-字符串比对常用算法（如 Git Diff、拼写纠错、`LCS` 最长公共子序列、编辑距离）：二维表 `dp[i][j]` 表示串 A 前 `i` 个与串 B 前 `j` 个的最优答案，通常按“**末尾相等** vs **增/删/改三选一**”转移！
+若房屋连成环形，拆解为 `max(rob(nums[:-1]), rob(nums[1:]))`（单元素单独特判）。
 
-**5 分钟练习**：解释 Git diff 对比两份文本改动本质上用到了哪类双序列算法思想（LCS/Myers）。
-<details>
-<summary>深度追问：LIS（最长递增子序列）除了经典 `O(n²)` DP，还能优化到什么复杂度？</summary>
-结合贪心维护单调递增尾数组 + <strong>二分查找</strong>，可优化至 <code>O(n log n)</code>。
-</details>
+### 第 20 课：背包问题核心（0-1 背包 vs 完全背包）`【进阶精通】`
+
+```python
+# 0-1 背包（每件最多选 1 次）：容量 j 倒序遍历防重复选取！
+def knapsack_01(weights: list[int], values: list[int], cap: int) -> int:
+    dp = [0] * (cap + 1)
+    for w, v in zip(weights, values):
+        for j in range(cap, w - 1, -1):
+            dp[j] = max(dp[j], dp[j - w] + v)
+    return dp[cap]
+
+# 完全背包（每件无限次选）：容量 j 正序遍历允许叠加！
+def coin_change_min(coins: list[int], amount: int) -> int:
+    INF = amount + 1
+    dp = [INF] * (amount + 1)
+    dp[0] = 0
+    for c in coins:
+        for j in range(c, amount + 1):
+            dp[j] = min(dp[j], dp[j - c] + 1)
+    return -1 if dp[amount] == INF else dp[amount]
+```
+
+#### 一维背包遍历顺序速查表（写错即多选或漏解）
+
+| 背包类型 | 外层循环 | 内层容量循环 | 语义 |
+| --- | --- | --- | --- |
+| 0-1 背包 | 物品 | **倒序** `cap → w` | 每件最多选 1 次 |
+| 完全背包（最值/组合数） | 物品 | **正序** `w → cap` | 每件可无限选，不计顺序 |
+| 完全背包（排列数） | **容量正序** | 内层物品 | 计顺序（如 `[1,2]` ≠ `[2,1]`） |
+
+### 第 21 课：双序列 DP 与 LIS（编辑距离 / 最长递增子序列）`【进阶精通】`
+
+```python
+from bisect import bisect_left
+
+# 1) LIS（最长严格递增子序列）：贪心尾数组 + 二分优化至 O(n log n)
+def length_of_lis(nums: list[int]) -> int:
+    tails: list[int] = []
+    for x in nums:
+        idx = bisect_left(tails, x)  # 若求非严格递增改用 bisect_right
+        if idx == len(tails):
+            tails.append(x)
+        else:
+            tails[idx] = x
+    return len(tails)
+
+# 2) 编辑距离（Levenshtein Distance，O(m * n)）
+def min_edit_distance(a: str, b: str) -> int:
+    m, n = len(a), len(b)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+    for i in range(m + 1): dp[i][0] = i
+    for j in range(n + 1): dp[0][j] = j
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1]
+            else:
+                dp[i][j] = 1 + min(
+                    dp[i - 1][j],      # 删除 a[i-1]
+                    dp[i][j - 1],      # 插入 b[j-1]
+                    dp[i - 1][j - 1],  # 替换
+                )
+    return dp[m][n]
+```
+
 ## 阶段四：AI 时代刷题与工程实战检验（第 22–24 课）
 
-### 第 22 课：审查 AI 写出算法代码的 5 个致命检查点`【核心必学】`
+### 第 22 课：审查 AI 算法代码的 5 个检查点`【核心必学】`
 
-1. **输入规模 vs 复杂度**：`N ≥ 10^5` 时绝不容忍 `O(n²)` 隐藏循环（如循环内 `in list`、`pop(0)`、字符串 `+` 拼接）！
-2. **整数溢出与浮点精度**：金额/大数乘加注意溢出与浮点误差；
-3. **极端边界 4 件套**：空数组 `[]`、单元素 `[1]`、全相同 `[2,2,2]`、含负数/重复值/超大值；
-4. **深拷贝/可变引用陷阱**：Python 列表引用共享、`[[0]*m]*n` 浅拷贝二维数组陷阱。
-5. **递归深度**：链状大数据是否可能爆栈。
+| 检查维度 | AI 常见慢/错代码 | 正确修复 |
+| --- | --- | --- |
+| 成员查询 | `for x in a: if x in b_list:` (`O(n·m)`) | `b_set = set(b_list)` (`O(n+m)`) |
+| 字符串循环拼接 | `s = ""; for w in words: s += w` (`O(n²)`) | `"".join(words)` (`O(n)`) |
+| 二维数组初始化 | `dp = [[0] * 3] * 3`（改一格三行联动） | `dp = [[0] * 3 for _ in range(3)]` |
+| 队列头部弹出 | `q.pop(0)` (`O(n)` 每次) | `deque.popleft()` (`O(1)`) |
+| 极端边界/精度 | 漏空 `[]`、单元素、`float` 算钱 | 前置卫语句 + 金额用整数分/`Decimal` |
 
-> ⚠️ **高频陷阱**：Python 写 `grid = [[0]*3]*3; grid[0][0] = 1` 后**三行首列全变 `1` 了**！必须用 `[[0]*3 for _ in range(3)]`！
+其余必查：C++/Java/Go 大数乘加防 `int` 溢出（用 `long`/`i64` 或 `l + (r - l) / 2`）；长链树/图递归深度超 `1000` 改为显式迭代栈或 BFS。
 
-**5 分钟练习**：牢记上面 5 条，下次让 AI 写算法/数据处理函数时逐条扫一眼。
-<details>
-<summary>深度追问：AI 在测试样例 `[1,2,3]` 上跑通了，为什么发到线上突然报 `IndexError`？</summary>
-AI 往往忽略了空输入、全相等元素、超长字符串或边界 `l == r` 等极端输入测试；养成补写 3 条边界测试的习惯！
-</details>
-### 第 23 课：只刷 75 题的高效路线（告别盲目刷 1000 题）`【求职考证】`
+### 第 23 课：高效刷题路线（专题化三遍法）`【求职考证】`
 
-按主题成组刷（如“这 3 天只刷滑动窗口 6 题”），而不是随机乱抽！**三遍法则**：
-- 第 1 遍：独立想 **15 分钟**没思路立刻看题解思路 → **关掉题解自己复写**；
-- 第 2 遍：3 天后不看答案手写 + 说出时空复杂度；
-- 第 3 遍：考前 1 周快速口述核心不变量和边界坑。
+按母题专题成组训练（如滑动窗口 6 题、二分 6 题、单调栈 4 题、树与 BFS 8 题、DP 10 题），每题三遍：
+1. 第 1 遍：独立思考 15 分钟无果则读题解思路，关掉题解独立复写；
+2. 第 2 遍：3 天后无提示手写并口述时空复杂度与核心不变量；
+3. 第 3 遍：考前快速复盘母题模板与易错边界（如 `seen[ch] >= l`、背包倒正序）。
 
-**5 分钟练习**：把“ Blind 75 / Hot 100”拆成 6 周计划，每周只攻 2 个母题专题。
+### 第 24 课：手撕白板 5 步沟通模板`【求职考证】`
 
-### 第 24 课：手撕白板与边写边讲的 5 步沟通模板`【求职考证】`
+1. **确认输入约束**（规模、重复值、负数、空输入、是否可改原数组、返回值要求）；
+2. **陈述暴力保底**（标出时间与空间复杂度）；
+3. **推导优化方案**（明确数据结构、不变量及优化后复杂度）；
+4. **编码并注意命名与边界卫语句**（避免单字母满天飞）；
+5. **Dry Run 自测**：用 1 个正常样例 + 1 个空/极端边界逐行表格化追踪变量值验证。
 
-面试不是闷头哑巴敲代码！按 5 步开口：
-1. **复述确认边界**（有无重复？负数？空？规模多大？）；
-2. **先说暴力解法**（给保底 + 标出复杂度）；
-3. **优化思路**（“我可以用哈希/双指针/堆把它降到……”）；
-4. **写整洁代码 + 自查变量名/边界**；
-5. **用 1 个正常用例 + 1 个空/极端用例人肉走一遍（Dry Run）！**
-
-**5 分钟练习**：挑前面“两数之和”练习用 90 秒完整口述完 5 步流程。
-<details>
-<summary>深度追问：面试写完代码后，立刻说“写完了！”还是先自己用边界用例人肉跑一遍？</summary>
-必须先自己 Dry Run 跑一遍！主动抓出自己顺手写的 ±1 错误，比等面试官指出来加分十倍！
-</details>
 ## 附录
 
 ### 附录 A：题型信号词 → 算法套路速查表
-| 题目里出现这些词 | 第一时间联想 |
-| :--- | :--- |
-| 连续子数组/子串 + 最长/最短 | 滑动窗口 / 前缀和 |
+
+| 题干特征 | 优先联想 |
+| --- | --- |
+| 连续子数组/子串 + 最长/最短 | 滑动窗口 / 前缀和 + 哈希 |
+| 滑动窗口最值 | 单调队列（`deque`） |
 | 有序数组 / 最小化最大值 | 二分查找 / 二分答案 |
 | 第 K 大 / Top-K / 动态中位数 | 堆（优先队列） |
-| 右边第一个更大/更小 | 单调栈 |
-| 所有组合/排列/路径 | 回溯 DFS（记得剪枝 + 拷贝！） |
-| 无权图最少步数 | BFS 队列 |
-| 依赖顺序 / 是否有环 | 拓扑排序 |
-| 方案总数 / 最值 + 重叠子问题 | 动态规划 DP |
+| 右侧/左侧第一个更大/更小 | 单调栈 |
+| 所有组合/排列/路径 | 回溯 DFS（剪枝 + 拷贝快照） |
+| 无权图最少步数 | BFS |
+| 非负权图最短路 | Dijkstra + 小顶堆 |
+| 依赖顺序 / 环检测 | 拓扑排序（Kahn） |
+| 动态连通性 / 合并集合 | 并查集（Union-Find） |
+| 最值 / 方案数 + 重叠子问题 | 动态规划 DP |
 
-### 附录 B：高频语言容器复杂度一表通
-| 操作 | 数组/List | 哈希表/Dict | 双端队列 Deque | 堆 Heap |
-| :--- | :---: | :---: | :---: | :---: |
-| 下标访问 | `O(1)` | — | — | 堆顶 `O(1)` |
+### 附录 B：常用容器复杂度对照表
+
+| 操作 | 数组 / `list` | 哈希表 / `dict` | 双端队列 `deque` | 堆 `heapq` |
+| --- | :---: | :---: | :---: | :---: |
+| 下标访问 / 查顶 | `O(1)` | — | — | 堆顶 `O(1)` |
 | 查元素是否存在 | `O(n)` | 均摊 `O(1)` | `O(n)` | `O(n)` |
 | 尾部增删 | 均摊 `O(1)` | — | `O(1)` | 插入 `O(log n)` |
 | 头部增删 | `O(n)` | — | `O(1)` | 弹顶 `O(log n)` |
 
+### 附录 C：最小随机对拍脚本模板（验证高效实现正确性）
+
+```python
+import random
+
+def stress_test(fast_fn, brute_fn, trials: int = 500) -> None:
+    for t in range(trials):
+        arr = [random.randint(-20, 20) for _ in range(random.randint(0, 15))]
+        got = fast_fn(arr.copy())
+        exp = brute_fn(arr.copy())
+        if got != exp:
+            print(f"第 {t} 组反例: arr={arr}, got={got}, expected={exp}")
+            return
+    print(f"通过 {trials} 组随机对拍（仅辅助排错，仍需手补极端边界）")
+```
+
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点
-1. 刷题不是背答案！拿纸笔画 4 个节点的模拟步骤，先写「暴力解 + 边界条件（空输入/单元素/重复/负数/越界）」再优化时间空间复杂度。
-2. 工程判断直觉：数据量 `n ≤ 1,000` 清晰可读优先；`n ≥ 100,000` 绝不能写双层循环 `O(n²)`，第一反应换 **哈希表/排序双指针/二分/堆**！
-3. 二分查找防死循环口诀：明确写清开闭区间（统一左闭右闭 `[l, r]`），中点写 `l + (r - l) // 2`（防 C++/Java 整数溢出！）。
+1. **先暴力与边界，再优化**：纸笔推演 4–5 个元素锁定不变量，补齐空输入、单元素、重复、负数、越界用例。
+2. **用数据规模定方案**：`n <= 1,000` 可读性优先；`n >= 100,000` 排查 `O(n²)` 并改用哈希/双指针/二分/堆。
+3. **二分与 DP 守住不变量**：二分统一左闭右闭 `[l, r]` 与 `l + (r - l) // 2`；DP 严格按五步法定义状态与顺序。
 
-### 二、新人最常「交学费」常见问题与排查顺序
-> ⚠️ 常见问题：AI 给了一段看着优雅的 `O(n²)` 双重循环或无记忆化递归，小数据全过上线数据上万直接超时；或者二分边界 `left < right` / `mid + 1` 写死循环。排查顺序：① 代入 `N=10^5` 估算运算量（超 `10^8` 必换思路）；② 写二分先锁定闭区间 `[l, r]` 或开区间不变量；③ 用空/单元素/重复元素手算边界。
+### 二、常见问题排查顺序
+1. 超时（TLE）→ 代入最大 `N` 检查隐式循环（`in list`、`pop(0)`、无记忆化递归）；
+2. 死循环 / 越界 → 复核二分闭区间更新（`mid ± 1`）与滑窗 `seen[ch] >= l`；
+3. 答案全空或联动修改 → 检查回溯 `path.copy()` 与二维数组浅拷贝初始化。
 
-### 三、随身工具箱与老手组合口诀
-- VisuAlgo（动态慢放红黑树、Dijkstra、并查集与排序每一步）
-- Python Tutor（逐帧看递归调用栈和指针变化）
-- LeetCode 周赛复盘本（只记录“思路卡在哪一步”，不抄满页 AC 代码）
+### 三、随身工具箱
+- **VisuAlgo**：逐步动画演示树、堆、Dijkstra、并查集与排序
+- **Python Tutor**：逐帧可视化递归调用栈与指针引用
+- **随机对拍脚本**：用小规模暴力解法验证 AI 给出的高效算法
 
-> **组合用法口诀**：先问数据规模与时间/空间约束 → 选数据结构定复杂度 → 写完用小规模暴力法做“对拍”随机数据校验 AI 给的高效解法。
+> **组合口诀**：问清规模与约束 → 选容器定复杂度 → 写完用小数据暴力对拍 + 极端边界验证。

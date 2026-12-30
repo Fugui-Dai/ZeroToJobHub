@@ -29,7 +29,7 @@
 
 ### 第 3 课 `【零基础必修】` 五大基本句型（二）：SVOO 双宾语与 SVOC 宾补的底层区别
 
-这两种句型尾巴上都跟着两个成分，分辨方法极其简单——**在两个成分中间加一个 `is / are`，读得通就是 SVOC，读不通就是 SVOO**！
+这两种句型尾巴上都跟着两个成分，分辨方法极其简单——**在两个成分中间加一个 `is / are`，读得通就是 SVOC，读不通就是 SVOO**。
 
 | 句型 | 底层结构 | 判定测试（中间加 `be`） | 例句与转换 |
 | --- | --- | --- | --- |
@@ -55,7 +55,7 @@
 
 | 挂件 | 修饰对象 | 挂载位置规则 | 扩写演示 |
 | --- | --- | --- | --- |
-| **定语** | 修饰名词 | 单词放名词**前**；短语/从句放名词**后**（后置定语！） | `The NEW engineer FROM Berlin` fixed the bug `THAT broke login`. |
+| **定语** | 修饰名词 | 单词放名词**前**；短语/从句放名词**后**（后置定语） | `The NEW engineer FROM Berlin` fixed the bug `THAT broke login`. |
 | **状语** | 修饰动作或整句（时间/地点/方式/原因） | 常放句尾或句首（逗号隔开），遵循**方式 → 地点 → 时间**顺序 | `Yesterday,` the engineer fixed the bug `quickly` `at the office`. |
 | **同位语** | 给名词贴“等价解释标签” | 紧跟该名词后面，常用双逗号或破折号包住 | `The engineer, a former Google tech lead, fixed the bug.` |
 
@@ -146,7 +146,7 @@
 | 真实对比 | `She LIVES in Shanghai.`（长期定居） | `She IS LIVING in Tokyo for a month.`（临时住一个月） |
 | 状态动词禁区 | `I KNOW the answer.` / `I NEED help.` / `It SEEMS fine.` | 心理/拥有/感官状态动词（`know / like / want / own / seem / belong`）**通常不用进行时** |
 
-- **过去进行时妙用**：`was/were doing` 常充当“背景画面”，配合短动作一般过去时（`did`）：`I was driving home when he CALLED.`（开车是长背景，来电是打断它的瞬间动作。）
+- **过去进行时妙用**：`was/were doing` 常充当“背景画面”，配合短动作一般过去时（`did`）：`I was driving home when he CALLED.`（开车是长背景，来电是打断它的瞬间动作）
 
 ### 第 12 课 `【核心必学】` 难点攻坚：一般过去时 vs 现在完成时 vs 过去完成时
 
@@ -155,7 +155,7 @@
 | 时态 | 观察站位 | 能否接具体过去时间（如 `yesterday / in 2020`） | 典型对比例句 |
 | --- | --- | --- | --- |
 | **一般过去时 `did`** | 彻底回到过去，**与现在切断** | ✅ 必须/可以接 | `I LOST my key yesterday.`（只交代昨天丢了，现在可能早找到了） |
-| **现在完成时 `have/has done`** | 站在**现在**回头看，强调**结果/影响/至今累计** | ❌ **严禁**接具体过去时间点！ | `I HAVE LOST my key.`（所以现在进不了门！）<br>`We HAVE WORKED here for 5 years.`（从过去一直干到现在） |
+| **现在完成时 `have/has done`** | 站在**现在**回头看，强调**结果/影响/至今累计** | ❌ **严禁**接具体过去时间点！ | `I HAVE LOST my key.`（所以现在进不了门）<br>`We HAVE WORKED here for 5 years.`（从过去一直干到现在） |
 | **过去完成时 `had done`** | 站在**过去某动作 B** 回头看更早的动作 A（“过去的过去”） | 可以（常搭 `by the time / before`） | `When I arrived, the train HAD LEFT.`（我到之前车就已开走） |
 
 - **黄金避坑**：`I have seen him yesterday.` ❌ 绝对错句！只要句尾出现了 `yesterday / last week / two days ago / in 2019`，动词立刻切回一般过去时 `I saw him yesterday.` ✅。
@@ -192,7 +192,7 @@
 | --- | --- | --- |
 | 随意/熟人 | `Can you open the window?` | 朋友、家人、熟同事 |
 | 标准礼貌 | `Could you open the window, please?` | 陌生人、店员、平级同事 |
-| 更正式客气 | `Would you mind opening the window?`（后接 `doing`！） | 客户、上级、略显打扰时 |
+| 更正式客气 | `Would you mind opening the window?`（后接 `doing`） | 客户、上级、略显打扰时 |
 | 最高级缓冲 | `I was wondering if you could possibly...` | 提出较大请求 |
 
 #### 2. 对“现在”的主观推测概率（从 99% 到 0%）
@@ -201,11 +201,11 @@
 | --- | --- | --- |
 | ~95% 肯定 | **`must`** | `She must be exhausted after a 12-hour flight.`（一定累坏了） |
 | ~50% 可能 | **`may / might / could`** | `He might be in a meeting.`（`might` 比 `may` 把握更小） |
-| ~0% 不可能 | **`can't`**（不是 `mustn't`！） | `That can't be true!`（**`mustn't` 只表“严禁”！**） |
+| ~0% 不可能 | **`can't`**（不是 `mustn't`） | `That can't be true!`（**`mustn't` 只表“严禁”！**） |
 
 ### 第 16 课 `【核心必学】` 疑问句、否定句与倒装强调
 
-1. **助动词补位铁律**：英语变疑问句或否定句时，必须找“助动词”（`be / have / will / can / must`）往前移或加 `not`；如果原句只有实义动词，**必须请出 `do / does / did` 当替身，后面动词立刻被打回原形**！
+1. **助动词补位铁律**：英语变疑问句或否定句时，必须找“助动词”（`be / have / will / can / must`）往前移或加 `not`；如果原句只有实义动词，**必须请出 `do / does / did` 当替身，后面动词立刻被打回原形**。
    - `She LIKED it.` → `DID she LIKE it?` / `She DIDN'T LIKE it.`（严禁 `Didn't liked`）
 2. **部分倒装（增强语气/书面正式）**：否定词放句首时，后面按“一般疑问句语序”倒装：
    - `Never have I seen such a clean design.`
@@ -252,8 +252,8 @@
 | `try` | `Try to arrive early.`（努力设法做到） | `Try restarting the router.`（试试看这个办法） |
 
 #### 2. 悬垂分词（写作大忌）
-分词作状语放句首时，**它的逻辑主语必须等于主句的主语**！
-- ❌ `Walking down the street, the building looked huge.`（大楼在街上走？错！）
+分词作状语放句首时，**它的逻辑主语必须等于主句的主语**。
+- ❌ `Walking down the street, the building looked huge.`（大楼在街上走？错）
 - ✅ `Walking down the street, I noticed the building looked huge.`（主语是 `I`，我走在街上）
 
 ### 第 20 课 `【核心必学】` 名词性从句：把整句话当成一个“名词”打包使用
@@ -264,7 +264,7 @@
 | --- | --- | --- | --- |
 | **`that`** | ❌ 不充当（后面句子**已完整**） | 无实义（纯包装袋） | `I believe [THAT you can win].`（`you can win` 已完整） |
 | **`what`** | ✅ 必充当主/宾/表（后面句子**缺一块**） | “……的东西/话/事情” | `I understand [WHAT you mean].`（`mean` 后缺宾语） |
-| **`whether / if`** | ❌ 不充当 | “是否” | `Whether it rains doesn't matter.`（句首主语从句只用 `whether`，不用 `if`！） |
+| **`whether / if`** | ❌ 不充当 | “是否” | `Whether it rains doesn't matter.`（句首主语从句只用 `whether`，不用 `if`） |
 
 - **宾语从句语序铁律**：从句内部一律用**陈述句语序**（主语在动词前）！错：`Do you know where IS the station?` ❌ → 对：`Do you know where the station IS?` ✅。
 
@@ -287,7 +287,7 @@
 | 时间 | `when / while / as soon as / until` | `while` 接**持续动作**或表**对比“然而”**；`not ... until` 译“直到……才” |
 | 条件 | `if / unless / as long as` | **主将从现**：主句用 `will`，从句用**一般现在时**（`If it RAINS tomorrow, we WILL stay in.`）；`unless` = `if not` |
 | 让步 | `although / though / even though` | **严禁和 `but` 连用**！错：`Although he's tired, but he kept working.` ❌ |
-| 原因 | `because / since / as` | **严禁和 `so` 连用**！`because` 语气最强，直接回答 `Why` |
+| 原因 | `because / since / as` | **严禁和 `so` 连用**。`because` 语气最强，直接回答 `Why` |
 | 结果/目的 | `so ... that` / `so that` | `He spoke SO fast THAT I missed it.`（如此……以至于） |
 
 ### 第 23 课 `【进阶精通】` 虚拟语气三大高频场景：`Wish`、`If` 与建议要求类
@@ -305,7 +305,7 @@
 #### 2. `wish` 与“建议/要求/命令”类从句
 - `I wish I had more time.`（遗憾**现在**没时间 → 用过去式）
 - `I wish I hadn't said that.`（后悔**过去**说了 → 用 `had done`）
-- **核心动词/名词要求类**（`suggest / recommend / insist / demand / require / essential / important`）：后面 `that` 从句用 **`(should) + 动词原形`**！
+- **核心动词/名词要求类**（`suggest / recommend / insist / demand / require / essential / important`）：后面 `that` 从句用 **`(should) + 动词原形`**。
   - `The doctor suggested that he TAKE a break.`（注意是 `take` 原形，不是 `takes`）
 
 ## 阶段五：进阶结构、长难句剥壳与输出反哺（第 24–28 课）

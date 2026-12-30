@@ -350,7 +350,7 @@ void publish_env(float temp_c, float rh) {
 在日志方面，坚持用 `ESP_LOGE` / `ESP_LOGW` / `ESP_LOGI` / `ESP_LOGD` / `ESP_LOGV` 分级打印，并养成三个量产级好习惯：
 
 - **禁止在高频循环中用 `ESP_LOGI` 狂刷串口**：115200 bps 串口打印 100 字节大约耗掉 8.7 ms，不仅拖慢渲染还会掩盖真实时序问题。
-- **动态控噪**：开发时在 `menuconfig` 里把默认等级设为 `INFO`，单个疑难模块临时用 `esp_log_level_set("mqtt_client", ESP_LOG_DEBUG)` 打开；量产固件切到 `WARN` 或 `ERROR` 并避免在日志中明文输出 Wi-Fi 密码、Token 或设备私钥！
+- **动态控噪**：开发时在 `menuconfig` 里把默认等级设为 `INFO`，单个疑难模块临时用 `esp_log_level_set("mqtt_client", ESP_LOG_DEBUG)` 打开；量产固件切到 `WARN` 或 `ERROR` 并避免在日志中明文输出 Wi-Fi 密码、Token 或设备私钥。
 - **配合 `ESP_LOG_BUFFER_HEX` 抓包排查**：调试 SPI/I2C/BLE 自定义帧协议时，一行宏即可整齐打印十六进制报文。
 
 ### 第 9 课 `【核心必学】` 存储体系实战：NVS 磨损均衡、LittleFS 与 SPIFFS 权衡
@@ -475,7 +475,7 @@ esp_err_t audio_i2s_tx_init(int bclk, int ws, int dout, uint32_t sample_rate) {
 
 **2. `esp_lcd` 统一显示抽象层：**
 
-不要自己手写几十行寄存器初始化和 SPI 发字节循环。乐鑫的 `esp_lcd` 组件把总线层（`esp_lcd_panel_io_spi` / `i80` / `rgb`）与屏幕 IC 驱动层（ST7789 / ILI9341 / ST7701 / GT911）彻底分离。好处是当你后期因为缺货把 ST7789 换成 ST7796 时，上层 LVGL 代码几乎一行不用改，只需替换一行 `esp_lcd_new_panel_*()`！
+不要自己手写几十行寄存器初始化和 SPI 发字节循环。乐鑫的 `esp_lcd` 组件把总线层（`esp_lcd_panel_io_spi` / `i80` / `rgb`）与屏幕 IC 驱动层（ST7789 / ILI9341 / ST7701 / GT911）彻底分离。好处是当你后期因为缺货把 ST7789 换成 ST7796 时，上层 LVGL 代码几乎一行不用改，只需替换一行 `esp_lcd_new_panel_*()`。
 
 对于 **ESP32-S3 的 RGB 并口屏**，必须留意一个经典现象叫 **PSRAM 带宽争抢导致屏幕左右抖动（Drift / Flicker）**：因为 RGB 接口需要像素时钟（PCLK）不间断从 PSRAM 读数据，一旦 Flash 擦写或 CPU 狂读 PSRAM，总线来不及喂像素就会错位。官方解法是开启 **Bounce Buffer**（`bounce_buffer_size_px = width × 10`），让片内 SRAM 做一块高速中转垫片，彻底消除抖屏。
 
@@ -489,7 +489,7 @@ Guru Meditation Error: Core 0 panic'ed (Cache disabled but cached memory region 
 
 平时开发好好的，为什么一到用户点“保存设置（写 NVS）”或“开始 OTA 升级（擦写 Flash）”时重启？
 
-**底层真相只有一句话：** 绝大多数代码和 `const` 字符串都放在外部 SPI Flash 上，靠 I-Cache / D-Cache 读出来执行。当任何任务擦写 Flash 时，ESP-IDF 会把 SPI Cache 临时关掉。如果此时正好来了一个外部 GPIO 按键中断、定时器中断或编码器中断，而你注册中断时加了 `ESP_INTR_FLAG_IRAM`，硬件强行跳进中断服务程序（ISR）——只要 ISR **自身、它调用的子函数、它引用的只读常量**中有哪怕一个字节还在 Flash 上，CPU 就会当场触发 Panic！
+**底层真相只有一句话：** 绝大多数代码和 `const` 字符串都放在外部 SPI Flash 上，靠 I-Cache / D-Cache 读出来执行。当任何任务擦写 Flash 时，ESP-IDF 会把 SPI Cache 临时关掉。如果此时正好来了一个外部 GPIO 按键中断、定时器中断或编码器中断，而你注册中断时加了 `ESP_INTR_FLAG_IRAM`，硬件强行跳进中断服务程序（ISR）——只要 ISR **自身、它调用的子函数、它引用的只读常量**中有哪怕一个字节还在 Flash 上，CPU 就会当场触发 Panic。
 
 **安全中断编程四条军规：**
 
@@ -778,7 +778,7 @@ esp_mqtt_client_handle_t mqtt_start_secure(const char *uri, const char *client_i
 
 **三个生产级稳定性细节：**
 
-1. **TLS 必须有准确系统时间**：校验证书有效期前，务必先通过 **SNTP（`esp_sntp`）** 同步 UTC 时间，否则刚上电时时钟停在 1970 年，证书校验必报过期/尚未生效！
+1. **TLS 必须有准确系统时间**：校验证书有效期前，务必先通过 **SNTP（`esp_sntp`）** 同步 UTC 时间，否则刚上电时时钟停在 1970 年，证书校验必报过期/尚未生效。
 2. **善用遗嘱消息（LWT）与 QoS 1**：设备异常断电时，Broker 会自动代发 `offline` 状态，App 界面不再误显“在线”；重要控制命令用 QoS 1 并在应用层做幂等处理（防重复执行）。
 3. **盯紧 TLS 握手内存峰值**：一条完整的 mbedTLS 会话通常吃掉 **30–45 KB 内部 RAM**；不要同时开 MQTT、HTTPS OTA 和 WebSocket 三条并发 TLS 链接，错峰使用并在用完后立即 `esp_http_client_cleanup()`。
 
@@ -941,7 +941,7 @@ void init_ui_with_port(esp_lcd_panel_io_handle_t io_handle,
 3. **1024×600 或更高清 60fps 视频 UI**：超出 ESP32-S3 带宽上限，应升级到 **ESP32-P4（MIPI-DSI）**。
 4. **注意 SPI 80 MHz 的物理限制**：杜邦线寄生电感很大，80 MHz 波形会严重振铃导致花屏；面包板阶段老老实实用 20–40 MHz，等短走线 PCB 回板再拉到 80 MHz。
 
-（也可以随时回到第 1 课的离线实验室切到 Tab 2，拖动不同组合即时验证！）
+（也可以随时回到第 1 课的离线实验室切到 Tab 2，拖动不同组合即时验证）
 
 ### 第 23 课 `【核心必学】` 双缓冲、DMA 与 PSRAM 放置策略：彻底告别撕裂与抢带宽
 
@@ -994,8 +994,8 @@ void build_env_card(lv_obj_t *parent, lv_obj_t **out_temp_lbl) {
 
 完整思源黑体包含几万汉字，直接转成 4-bit 抗锯齿 C 数组轻松突破 **15–25 MB**，根本塞不进 8 MB Flash。商业产品一律采用 **按需字符集裁剪**：
 
-- **做法**：用官方工具 `lv_font_conv`（或图形版工具），把全工程 UI 文案中**实际出现过的汉字 + 常用 GB2312 一级字表 + ASCII + 温度符号 `°%`** 导出成 `4bpp` 压缩字库（`--bpp 4 --no-compress` 速度更快，或存到 Flash `storage` 分区动态加载）。通常 3500 常用字 16px 字号体积仅约 **600–900 KB**；如果只是固定面板词汇（200–400 字），体积甚至不到 **60 KB**！
-- **多字号技巧**：大号数字温度（例如 48px）**单独只导 `0123456789.-:°C%`** 这十几个字符，体积不到 5 KB，既锐利又省钱！
+- **做法**：用官方工具 `lv_font_conv`（或图形版工具），把全工程 UI 文案中**实际出现过的汉字 + 常用 GB2312 一级字表 + ASCII + 温度符号 `°%`** 导出成 `4bpp` 压缩字库（`--bpp 4 --no-compress` 速度更快，或存到 Flash `storage` 分区动态加载）。通常 3500 常用字 16px 字号体积仅约 **600–900 KB**；如果只是固定面板词汇（200–400 字），体积甚至不到 **60 KB**。
+- **多字号技巧**：大号数字温度（例如 48px）**单独只导 `0123456789.-:°C%`** 这十几个字符，体积不到 5 KB，既锐利又省钱。
 
 **3. 图片与动画节制原则：** 尽量用 **LVGL 原生样式（圆角、边框、渐变）+ 矢量图标字体（如 FontAwesome / 自定义 SVG 转字体）** 替代位图 PNG，省去大量解码内存和 Flash；非必要别给全屏大背景加半透明阴影模糊——软件抗锯齿阴影在无 GPU 的 MCU 上是帧率杀手。
 
@@ -1051,7 +1051,7 @@ Demo 刚跑起来看着流畅，不代表在客户家里连续开机半年不卡
 
 - **画得慢（CPU 瓶颈）**：去掉多余全屏透明度混合、减少大圆角阴影层数、把 `esp_lvgl_port` 任务绑核到空闲的 Core 1；把热点 `lv_draw_*` 代码放进 IRAM（`CONFIG_LV_ATTRIBUTE_FAST_MEM_USE_IRAM`）；尽量用**局部更新**而不是每 100 ms 把整张屏幕 `lv_obj_invalidate(scr)`。
 - **传得慢（总线瓶颈）**：拉高 SPI 时钟至板级稳定上限、确保开启双缓冲 + DMA、减少无效像素重绘区域。
-- **缓存与编译器优化**：商业发布构建把 `CONFIG_COMPILER_OPTIMIZATION_PERF=y`（`-O2`）打开，LVGL 渲染帧率往往比默认 `-Og` 调试模式直接飙升 **50%–100%**！
+- **缓存与编译器优化**：商业发布构建把 `CONFIG_COMPILER_OPTIMIZATION_PERF=y`（`-O2`）打开，LVGL 渲染帧率往往比默认 `-Og` 调试模式直接飙升 **50%–100%**。
 
 **2. 7×24 小时内存泄漏与碎片定位：**
 
@@ -1079,7 +1079,7 @@ ESP_LOGI("ui_perf", "lv_free=%u lv_frag=%u%% int_free=%u psram_free=%u",
 
 **双区回滚状态流转：**
 
-1. 当前正在 `ota_0` 上运行，设备通过 **HTTPS（校验证书）** 拉取新固件，边下载边写入空闲槽 `ota_1`（中途断电完全不影响 `ota_0`！）。
+1. 当前正在 `ota_0` 上运行，设备通过 **HTTPS（校验证书）** 拉取新固件，边下载边写入空闲槽 `ota_1`（中途断电完全不影响 `ota_0`）。
 2. 下载完毕后，bootloader 与 OTA 层校验镜像 SHA256、魔数与（若开启 Secure Boot v2）RSA/ECDSA 数字签名。
 3. 更新 `otadata` 指针指向 `ota_1`，标记状态为 **`ESP_OTA_IMG_PENDING_VERIFY`（待验证）** 并重启。
 4. 新固件启动，先跑关键自检：外设初始化、连上 Wi-Fi、完成一次 TLS/MQTT 心跳。
@@ -1154,10 +1154,10 @@ esp_err_t ota_perform_https(const char *url) {
 
 **高危警告：eFuse 物理不可逆操作清单：**
 
-ESP32 的 eFuse 可以理解成芯片内部一批**只能从 `0` 烧成 `1`、永远变不回 `0` 的一次性物理保险丝**。以下红线务必牢记：
+ESP32 的 eFuse 可以理解成芯片内部一批**只能从 `0` 烧成 `1`、永远变不回 `0` 的一次性物理保险丝**。以下红线注意：
 
 1. **开发板验证一律用 Development 模式**：在 `menuconfig` 确认 `CONFIG_SECURE_FLASH_ENCRYPTION_MODE_DEVELOPMENT=y`，此时仍可通过 UART 下载新镜像调试，避免一不小心报废几百块研发板。
-2. **Release 模式一旦上电执行，将永久熔断** `FLASH_CRYPT_CNT`、关闭 JTAG、禁用 UART 下载模式（或仅限安全下载模式）——烧错一个公钥摘要或弄丢签名私钥，**这批芯片连原厂都救不回来**！
+2. **Release 模式一旦上电执行，将永久熔断** `FLASH_CRYPT_CNT`、关闭 JTAG、禁用 UART 下载模式（或仅限安全下载模式）——烧错一个公钥摘要或弄丢签名私钥，**这批芯片连原厂都救不回来**。
 3. **签名私钥离线保管**：用 `espsecure.py generate_signing_key --version 2 secure_boot_signing_key.pem` 生成后，私钥严禁入 Git、严禁发微信群，建议存入离线加密盘或专业 HSM，CI 服务器只通过受控签名机调用。
 4. **量产前做“黄金样机演练”**：先拿 3–5 块正式板走完“首次烧录 → 自动加密重启 → 签名 HTTPS OTA 升级到 v2 → 故意刷未签名包验证被拒绝 → 尝试用 `esptool read_flash` 验证读出全是乱码”全流程，确认无误再下发产线。
 
@@ -1172,7 +1172,7 @@ ESP32 的 eFuse 可以理解成芯片内部一批**只能从 `0` 烧成 `1`、�
 
 **产线批量生成设备专属 NVS 二进制镜像：**
 
-ESP-IDF 提供了 **`nvs_partition_gen.py`** 工具，可将产线 CSV 表格（每一行对应一台唯一设备）自动转换成可直接烧录到 `fctry`（或 `nvs`）分区的 `.bin` 文件，甚至可以在生成阶段直接按密钥文件加密！
+ESP-IDF 提供了 **`nvs_partition_gen.py`** 工具，可将产线 CSV 表格（每一行对应一台唯一设备）自动转换成可直接烧录到 `fctry`（或 `nvs`）分区的 `.bin` 文件，甚至可以在生成阶段直接按密钥文件加密。
 
 ```csv
 key,type,encoding,value
@@ -1193,7 +1193,7 @@ python $IDF_PATH/components/nvs_flash/nvs_partition_generator/nvs_partition_gen.
 # ... encrypt fctry_00001.csv fctry_00001_enc.bin 0x4000 --keygen --keyfile nvs_keys_00001.bin
 ```
 
-**工程隔离妙招：** 固件程序 `app` 只负责读 `fctry` 分区（只读权限 `NVS_READONLY`），用户运行期的 Wi-Fi 账密和设置全写在独立的 `nvs` 分区。这样即使用户“长按 10 秒恢复出厂设置”清空 `nvs`，设备的**出厂序列号、配网 PoP 和身份证书丝毫不会丢失**！
+**工程隔离妙招：** 固件程序 `app` 只负责读 `fctry` 分区（只读权限 `NVS_READONLY`），用户运行期的 Wi-Fi 账密和设置全写在独立的 `nvs` 分区。这样即使用户“长按 10 秒恢复出厂设置”清空 `nvs`，设备的**出厂序列号、配网 PoP 和身份证书丝毫不会丢失**。
 
 ### 第 30 课 `【进阶精通】` 产线测试固件、CI 自动构建与一拖多烧录流程
 
@@ -1215,7 +1215,7 @@ python $IDF_PATH/components/nvs_flash/nvs_partition_generator/nvs_partition_gen.
 | **安全熔断（Release）** | 若启用 Secure Boot/Flash 加密，按严格管控脚本完成首次加密启动并核验读出为密文 | 抽检 1% 实测签名 OTA 升版正常 |
 | **装箱终检** | 复电进入用户未配网界面（显示待扫码二维码），按键/旋钮手感与外观目检 | 贴机身二维码标签（含匹配 PoP） |
 
-**测试提醒：** 工厂测试 Wi-Fi RSSI 时，不要在人声鼎沸、几十台路由器扎堆的车间里盲连公网；标准做法是在**屏蔽箱**里放一台固定发射功率的测试 AP，以 `RSSI ≥ -55 dBm`（视治具损耗标定）作为天线焊接与阻抗匹配是否合格的硬门槛，能提前拦截掉虚焊、漏贴电感或天线反焊的坏板！
+**测试提醒：** 工厂测试 Wi-Fi RSSI 时，不要在人声鼎沸、几十台路由器扎堆的车间里盲连公网；标准做法是在**屏蔽箱**里放一台固定发射功率的测试 AP，以 `RSSI ≥ -55 dBm`（视治具损耗标定）作为天线焊接与阻抗匹配是否合格的硬门槛，能提前拦截掉虚焊、漏贴电感或天线反焊的坏板。
 
 ### 第 31 课 `【进阶精通】` 综合实战项目：智能家居中控面板全链路架构拆解
 

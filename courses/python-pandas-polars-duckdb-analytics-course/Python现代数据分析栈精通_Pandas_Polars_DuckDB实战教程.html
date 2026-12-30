@@ -1014,9 +1014,9 @@ print(&quot;Parquet 大小(MB):&quot;, round((out_dir / &quot;orders_1m.parquet&
 <h4 class="sub-h4">内存膨胀公式直觉</h4>
 <p>用纯 Unicode 估算一张 <code>N</code> 行、<code>C_num</code> 个数值列、<code>C_str</code> 个平均长度 <code>L</code> 字节的字符串列的表格：</p>
 <ul><li><strong>CSV 磁盘估算字节</strong> ≈ N × (C_num × 10.5 + C_str × (L + 1.5) + 总列数)</li><li><strong>Pandas 传统 <code>object</code> 字符串内存字节</strong> ≈ N × (C_num × 8 + C_str × (56 + L + 8))</li></ul>
-<p>（注：每个 Python <code>str</code> 对象自身带约 49–56 字节对象头，外加 8 字节指针槽位；如果字符串全是重复枚举值且未转 <code>category</code>，内存还会被重复分配。）</p>
+<p>（注：每个 Python <code>str</code> 对象自身带约 49–56 字节对象头，外加 8 字节指针槽位；如果字符串全是重复枚举值且未转 <code>category</code>，内存还会被重复分配）</p>
 <ul><li><strong>Arrow / Polars 连续列存内存字节</strong> ≈ N × (C_num × 8.125 + C_str × (L + 4.125))</li></ul>
-<p>（注：每列额外带 1 bit 的有效性位图用于标记 Null，字符串列用连续字节缓冲区 + 32/64 位偏移量数组，CPU 缓存命中率极高。）</p>
+<p>（注：每列额外带 1 bit 的有效性位图用于标记 Null，字符串列用连续字节缓冲区 + 32/64 位偏移量数组，CPU 缓存命中率极高）</p>
 <p>用 1,000 万行、10 个平均 20 字节字符串列做心算：Pandas <code>object</code> 仅字符串对象头与指针就需要 10,000,000 × 10 × 64 ≈ 6.4 GB，还没算真正字符数据（再加 2 GB）！而 Arrow 连续缓冲总计只要约 2.4 GB，且字典编码后低基数列还能再缩小 5×–20×。</p>
 <h4 class="sub-h4">实测对比：读 2 列聚合的耗时差距</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import time
@@ -1042,7 +1042,7 @@ bench(&quot;Parquet 惰性裁剪 2 列&quot;, lambda: (
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 Apache Arrow：跨引擎零拷贝的列式内存标准"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> Apache Arrow：跨引擎零拷贝的列式内存标准</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
 <p>在 Apache Arrow 诞生之前，不同数据分析工具各有各的内存排布：Pandas 基于 NumPy 二维数组加 Python 对象指针，Spark 用 JVM 行存 UnsafeRow，DuckDB 用自己的向量块，R 用另一种列结构。每次在 Python 里把数据从 DuckDB 交给 Pandas 或从 Spark 拉回本地，都要经历“序列化 → 传输 → 反序列化 → 重新分配内存”，往往占掉端到端耗时的一半以上。</p>
 <p><strong>Apache Arrow</strong> 定义了一套跨语言、语言无关的<strong>列式内存布局规范（Columnar In-Memory Format）</strong>：</p>
-<ol><li><strong>连续定长缓冲 + 有效性位图（Validity Bitmap）</strong>：每个数值列是按 64 字节对齐的连续内存块，天然适配 CPU SIMD（AVX2 / NEON）一条指令并行处理多个数值；Null 不再用 <code>NaN</code> 强行把整数转浮点，而是用独立的 1 bit/行位图标记。</li><li><strong>偏移量数组存变长字符串与嵌套类型</strong>：字符串列由 <code>offsets</code> 数组和一块连续 <code>data</code> 字节池组成，彻底消灭数百万个分散的 Python 对象指针与垃圾回收（GC）压力。</li><li><strong>Arrow Flight 与 C Data Interface</strong>：在同一进程内，Polars、DuckDB、PyArrow 和 Pandas 2.x 只要交换几个 C 结构体指针（描述缓冲区地址、长度、类型和释放回调），就能完成<strong>零拷贝（Zero-Copy）</strong>共享，10 GB 的表切换引擎只需微秒级！</li></ol>
+<ol><li><strong>连续定长缓冲 + 有效性位图（Validity Bitmap）</strong>：每个数值列是按 64 字节对齐的连续内存块，天然适配 CPU SIMD（AVX2 / NEON）一条指令并行处理多个数值；Null 不再用 <code>NaN</code> 强行把整数转浮点，而是用独立的 1 bit/行位图标记。</li><li><strong>偏移量数组存变长字符串与嵌套类型</strong>：字符串列由 <code>offsets</code> 数组和一块连续 <code>data</code> 字节池组成，彻底消灭数百万个分散的 Python 对象指针与垃圾回收（GC）压力。</li><li><strong>Arrow Flight 与 C Data Interface</strong>：在同一进程内，Polars、DuckDB、PyArrow 和 Pandas 2.x 只要交换几个 C 结构体指针（描述缓冲区地址、长度、类型和释放回调），就能完成<strong>零拷贝（Zero-Copy）</strong>共享，10 GB 的表切换引擎只需微秒级。</li></ol>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import duckdb
 import polars as pl
 import pyarrow as pa
@@ -1129,7 +1129,7 @@ print(df_pa.dtypes)</code></pre></div>
 <h4 class="sub-h4">Copy-on-Write 到底解决了什么？</h4>
 <p>在旧版 Pandas 中，<code>sub = df[df[&quot;region&quot;] == &quot;华东&quot;]</code> 到底返回的是<strong>视图（View）</strong>还是<strong>副本（Copy）</strong>，很难直接判断。于是当你执行 <code>sub[&quot;amount&quot;] = 0</code> 时，有时悄悄改了原表 <code>df</code>，有时毫无反应，Pandas 只能抛出 <code>SettingWithCopyWarning</code>。</p>
 <p>开启 <code>pd.options.mode.copy_on_write = True</code> 后，规则变得绝对确定、可预测：</p>
-<ul><li><strong>任何切片或子集变量在逻辑上都表现得像独立副本</strong>——修改 <code>sub</code> 永远不会污染 <code>df</code>。</li><li><strong>底层只在真正写入时才触发内存拷贝</strong>（Lazy Copy）——如果只是读 <code>sub</code> 做聚合，零额外内存开销！</li><li><strong>链式赋值 <code>df[&quot;col&quot;][mask] = val</code> 直接失效（会报 ChainedAssignmentError）</strong>：所有原地修改必须统一写成 <code>df.loc[mask, &quot;col&quot;] = val</code>。</li></ul>
+<ul><li><strong>任何切片或子集变量在逻辑上都表现得像独立副本</strong>——修改 <code>sub</code> 永远不会污染 <code>df</code>。</li><li><strong>底层只在真正写入时才触发内存拷贝</strong>（Lazy Copy）——如果只是读 <code>sub</code> 做聚合，零额外内存开销。</li><li><strong>链式赋值 <code>df[&quot;col&quot;][mask] = val</code> 直接失效（会报 ChainedAssignmentError）</strong>：所有原地修改必须统一写成 <code>df.loc[mask, &quot;col&quot;] = val</code>。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 正确：用 .loc 一次定位修改原表
 df_pa.loc[df_pa[&quot;amount&quot;] &lt; 0, &quot;amount&quot;] = 0.0
 
@@ -1246,7 +1246,7 @@ print(daily.head(10))</code></pre></div>
 <p><strong>性能提醒</strong>：<code>observed=True</code> 是给 <code>category</code> 分组的必填好习惯，否则 Pandas 会对未出现的组合也生成空行导致内存飙升。另外，尽量用内置字符串聚合名（<code>&quot;sum&quot;</code>, <code>&quot;mean&quot;</code>, <code>&quot;nunique&quot;</code>）而少用 Python <code>lambda</code> 自定义函数，后者无法走 Cython/Arrow 快路径。</p>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 缺失值语义、可空类型（Int64 / string[pyarrow]）、分类与时区时间戳"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 缺失值语义、可空类型（Int64 / string[pyarrow]）、分类与时区时间戳</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>数据质量事故里最隐蔽的一类是<strong>类型悄悄变异</strong>：<code>user_id</code> 本是 64 位整数，关联后出现一个空值，旧 Pandas 自动把它变成 <code>float64</code>，超过 2 的 53 次方精度（16 位长订单号/雪花 ID）后，末尾几位数字就被无声四舍五入，导致两个不同订单被误判成同一单！</p>
+<p>数据质量事故里最隐蔽的一类是<strong>类型悄悄变异</strong>：<code>user_id</code> 本是 64 位整数，关联后出现一个空值，旧 Pandas 自动把它变成 <code>float64</code>，超过 2 的 53 次方精度（16 位长订单号/雪花 ID）后，末尾几位数字就被无声四舍五入，导致两个不同订单被误判成同一单。</p>
 <h4 class="sub-h4">现代 Pandas 必备可空类型与优化类型</h4>
 <div class="table-wrap"><table><thead><tr><th>业务字段</th><th>易错旧类型</th><th>推荐现代类型</th><th>收益</th></tr></thead><tbody><tr><td>订单号 / 用户 ID</td><td><code>float64</code>（遇 NaN 后）</td><td><code>Int64</code> 或 <code>int64[pyarrow]</code></td><td>保留精确整数 + 原生 <code>&lt;NA&gt;</code></td></tr><tr><td>布尔标记</td><td><code>object</code>（含 None）</td><td><code>boolean</code> 或 <code>bool[pyarrow]</code></td><td>避免 <code>if col:</code> 歧义，支持三值逻辑</td></tr><tr><td>低基数枚举（地区/状态）</td><td><code>object</code> 字符串</td><td><code>category</code> 或 Arrow Dictionary</td><td>内存骤降 80%+，groupby 提速明显</td></tr><tr><td>自由文本</td><td><code>object</code></td><td><code>string[pyarrow]</code></td><td>内存减半以上，空值统一为 <code>&lt;NA&gt;</code></td></tr><tr><td>跨国/跨端时间戳</td><td>无时区 naive datetime</td><td><code>datetime64[ns, UTC]</code>（tz-aware）</td><td>避免夏令时与东八区/UTC 混算错 8 小时</td></tr></tbody></table></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import pandas as pd
@@ -1270,7 +1270,7 @@ raw[&quot;biz_date_bj&quot;] = raw[&quot;paid_at_bj&quot;].dt.date
 
 print(raw.dtypes)
 print(raw[[&quot;paid_at_utc&quot;, &quot;paid_at_bj&quot;, &quot;biz_date_bj&quot;]])</code></pre></div>
-<p><strong>缺失值三板斧</strong>：先用 <code>df.isna().mean().sort_values(ascending=False)</code> 审查各列缺失率；再区分“真缺失（未发生）”“异常脏值（如 <code>-999</code>/<code>&quot;&quot;</code>）”与“关联未命中”；最后在建模或报表前明确采用删除、业务默认填充或单独标记 <code>is_missing</code> 指示列，切忌盲目 <code>fillna(0)</code> 拉偏均值指标！</p>
+<p><strong>缺失值三板斧</strong>：先用 <code>df.isna().mean().sort_values(ascending=False)</code> 审查各列缺失率；再区分“真缺失（未发生）”“异常脏值（如 <code>-999</code>/<code>&quot;&quot;</code>）”与“关联未命中”；最后在建模或报表前明确采用删除、业务默认填充或单独标记 <code>is_missing</code> 指示列，切忌盲目 <code>fillna(0)</code> 拉偏均值指标。</p>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 Merge 与 Join 校验：validate=&quot;many_to_one&quot; 与重复键爆炸审计"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> Merge 与 Join 校验：validate="many_to_one" 与重复键爆炸审计</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
 <p>如果只选一个会导致商业报表金额虚增翻倍、事后最难察觉的 Bug，那就是<strong>多对多 Join 键重复爆炸（Fan-out Explosion）</strong>。比如订单表 100 万行左关联用户维度表，你以为用户表每个 <code>user_id</code> 唯一，但维表里因为拉链表没过滤当前有效行，有 2 万个用户出现了 2 次——结果关联后变成 110 万行，总 GMV 虚增 10%，且代码完全不报错！</p>
@@ -1370,7 +1370,7 @@ print(num_summary)</code></pre></div>
 <p>如果只用 <code>pl.read_parquet()</code>（急切模式 <code>DataFrame</code>），你就只发挥了 Polars 一半的威力。真正让速度起飞、内存暴降的是 <strong><code>LazyFrame</code></strong>：用 <code>pl.scan_parquet()</code> / <code>pl.scan_csv()</code> 打开文件时，Polars <strong>一行数据都不读</strong>，而是先把你链式拼起来的所有 <code>filter</code>、<code>with_columns</code>、<code>group_by</code>、<code>join</code>、<code>select</code> 构建成一棵查询计划树，最后调用 <code>.collect()</code> 时由查询优化器统一改写再执行。</p>
 <blockquote class="callout">🖼️ <strong>配图占位（P-462）</strong>：<code>assets/illustrations/python-pandas-polars-duckdb-analytics-course/02-polars-lazy-plan-pushdown.webp</code>（16:9）—— 惰性执行计划经谓词下推与投影裁剪后多线程并行流水线图。</blockquote>
 <h4 class="sub-h4">三大核心自动优化</h4>
-<ol><li><strong>投影下推（Projection Pushdown）</strong>：就算你的 <code>.select(&quot;region&quot;, &quot;amount&quot;)</code> 写在管道最末尾，优化器也会把它推到最底层的 <code>Parquet SCAN</code> 算子里，只从磁盘解码这 2 列，跳过其余几十列！</li><li><strong>谓词下推（Predicate Pushdown）</strong>：就算 <code>.filter(pl.col(&quot;amount&quot;) &gt; 500)</code> 写在特征计算之后，优化器也会把过滤推到读盘阶段，直接利用 Parquet Row Group <code>min/max</code> 统计信息跳过无关数据块。</li><li><strong>公共子表达式消除与切片下推（CSE &amp; Slice Pushdown）</strong>：重复出现的计算只算一次；末尾带 <code>.head(100)</code> 时，扫描阶段凑够所需行数就提前停止。</li></ol>
+<ol><li><strong>投影下推（Projection Pushdown）</strong>：就算你的 <code>.select(&quot;region&quot;, &quot;amount&quot;)</code> 写在管道最末尾，优化器也会把它推到最底层的 <code>Parquet SCAN</code> 算子里，只从磁盘解码这 2 列，跳过其余几十列。</li><li><strong>谓词下推（Predicate Pushdown）</strong>：就算 <code>.filter(pl.col(&quot;amount&quot;) &gt; 500)</code> 写在特征计算之后，优化器也会把过滤推到读盘阶段，直接利用 Parquet Row Group <code>min/max</code> 统计信息跳过无关数据块。</li><li><strong>公共子表达式消除与切片下推（CSE &amp; Slice Pushdown）</strong>：重复出现的计算只算一次；末尾带 <code>.head(100)</code> 时，扫描阶段凑够所需行数就提前停止。</li></ol>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import polars as pl
 
 lf = (
@@ -1396,11 +1396,11 @@ print(lf.explain(optimized=True))
 
 result = lf.collect()
 print(result.head(6))</code></pre></div>
-<p>学会读 <code>.explain(optimized=True)</code> 是区分普通使用者与性能高手的分水岭：盯紧 <code>PARQUET SCAN</code> 那一行里的 <strong><code>PROJECT x/y COLUMNS</code></strong>（是否真的裁剪了列）与 <strong><code>SELECTION: ...</code></strong>（过滤条件是否成功下推到扫描层）。如果发现 <code>SELECTION</code> 停在 <code>FILTER</code> 算子上方没下推下去，通常是前面插了一个无法下推的 Python UDF（<code>map_elements</code>）挡住了优化器！</p>
+<p>学会读 <code>.explain(optimized=True)</code> 是区分普通使用者与性能高手的分水岭：盯紧 <code>PARQUET SCAN</code> 那一行里的 <strong><code>PROJECT x/y COLUMNS</code></strong>（是否真的裁剪了列）与 <strong><code>SELECTION: ...</code></strong>（过滤条件是否成功下推到扫描层）。如果发现 <code>SELECTION</code> 停在 <code>FILTER</code> 算子上方没下推下去，通常是前面插了一个无法下推的 Python UDF（<code>map_elements</code>）挡住了优化器。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 表达式四件套：with_columns、group_by、over() 窗口与 when/then/otherwise"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> 表达式四件套：with_columns、group_by、over() 窗口与 when/then/otherwise</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Polars 的表达力强到你用四个核心积木就能拼出 90% 的复杂商业分析指标：</p>
-<ol><li><strong><code>with_columns()</code></strong>：保留原表所有列，并新增/覆盖列（多个表达式自动并行）。</li><li><strong><code>group_by().agg()</code></strong>：折叠聚合，一个列表里可以同时放过滤聚合、分位数、去重、甚至收集列表。</li><li><strong><code>.over(...)</code></strong>：SQL <code>OVER (PARTITION BY ...)</code> 的 Python 原生化身——<strong>无需先 group_by 再 join 回原表</strong>，直接在表达式里算组内占比、组内排名、组内滞后值！</li><li><strong><code>pl.when(...).then(...).otherwise(...)</code></strong>：向量化多分支条件，彻底替代 <code>np.select</code> 与 <code>apply(axis=1)</code>。</li></ol>
+<ol><li><strong><code>with_columns()</code></strong>：保留原表所有列，并新增/覆盖列（多个表达式自动并行）。</li><li><strong><code>group_by().agg()</code></strong>：折叠聚合，一个列表里可以同时放过滤聚合、分位数、去重、甚至收集列表。</li><li><strong><code>.over(...)</code></strong>：SQL <code>OVER (PARTITION BY ...)</code> 的 Python 原生化身——<strong>无需先 group_by 再 join 回原表</strong>，直接在表达式里算组内占比、组内排名、组内滞后值。</li><li><strong><code>pl.when(...).then(...).otherwise(...)</code></strong>：向量化多分支条件，彻底替代 <code>np.select</code> 与 <code>apply(axis=1)</code>。</li></ol>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import polars as pl
 
 df = pl.read_parquet(&quot;data/orders_1m.parquet&quot;)
@@ -1480,7 +1480,7 @@ print(cleaned)
 
 # 需要扁平化做标签维统计时，再 explode()
 print(cleaned.select(&quot;order_id&quot;, &quot;tags&quot;).explode(&quot;tags&quot;))</code></pre></div>
-<p><strong>注意事项</strong>：<code>pl.col(&quot;col&quot;).str.extract_groups(pattern)</code> 可以一次性从一条日志正则里提取多个字段成 <code>Struct</code>，再 <code>.unnest()</code> 展开成多列，比连续跑 5 次 <code>str.extract()</code> 快得多！</p>
+<p><strong>注意事项</strong>：<code>pl.col(&quot;col&quot;).str.extract_groups(pattern)</code> 可以一次性从一条日志正则里提取多个字段成 <code>Struct</code>，再 <code>.unnest()</code> 展开成多列，比连续跑 5 次 <code>str.extract()</code> 快得多。</p>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 高级关联：asof 时序对齐、anti / semi 过滤与连接策略调优"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> 高级关联：asof 时序对齐、anti / semi 过滤与连接策略调优</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
 <p>除了常规 <code>inner</code> / <code>left</code> / <code>full</code> 连接，数据分析里有三类关联在 Polars 中表达简洁、性能又远超子查询：</p>
@@ -1518,10 +1518,10 @@ matched = trades.join_asof(
     tolerance=&quot;5s&quot;,
 )
 print(&quot;ASOF 匹配结果:\n&quot;, matched)</code></pre></div>
-<p><strong>防未来函数铁律</strong>：量化回测、风控特征与用户行为归因中使用 <code>join_asof</code> 时，默认务必锁定 <code>strategy=&quot;backward&quot;</code>，切忌误用 <code>&quot;nearest&quot;</code> 把未来几秒的报价/标签泄露到过去特征里。另外，Polars 1.x 起 <code>join(..., validate=&quot;m:1&quot;)</code> 同样支持键唯一性强制断言，养成习惯像 Pandas 一样每条维表关联都写上！</p>
+<p><strong>防未来函数铁律</strong>：量化回测、风控特征与用户行为归因中使用 <code>join_asof</code> 时，默认务必锁定 <code>strategy=&quot;backward&quot;</code>，切忌误用 <code>&quot;nearest&quot;</code> 把未来几秒的报价/标签泄露到过去特征里。另外，Polars 1.x 起 <code>join(..., validate=&quot;m:1&quot;)</code> 同样支持键唯一性强制断言，养成习惯像 Pandas 一样每条维表关联都写上。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 超内存流式引擎：streaming=True 与 sink_parquet 落盘实战"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> 超内存流式引擎：streaming=True 与 sink_parquet 落盘实战</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p>当你需要用一台 16 GB 内存的笔记本清洗 50 GB 的原始 CSV 或 Parquet 时，普通 <code>.collect()</code> 依然可能撞上 OOM。这时就轮到 Polars 的<strong>流式执行引擎（Streaming Engine）</strong>出场：它把大表切成一批批小 Batch（Morsel），逐批完成过滤、投影、映射、部分聚合，并直接用 <strong><code>sink_parquet()</code></strong> 写出磁盘，峰值内存可以稳定压在几百 MB 到 1–2 GB！</p>
+<p>当你需要用一台 16 GB 内存的笔记本清洗 50 GB 的原始 CSV 或 Parquet 时，普通 <code>.collect()</code> 依然可能撞上 OOM。这时就轮到 Polars 的<strong>流式执行引擎（Streaming Engine）</strong>出场：它把大表切成一批批小 Batch（Morsel），逐批完成过滤、投影、映射、部分聚合，并直接用 <strong><code>sink_parquet()</code></strong> 写出磁盘，峰值内存可以稳定压在几百 MB 到 1–2 GB。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import polars as pl
 
 # 示例：把超大原始多文件 CSV/Parquet 清洗过滤后流式直接落盘为 ZSTD Parquet
@@ -1616,7 +1616,7 @@ con_db.close()</code></pre></div>
 <p><strong>边界提醒</strong>：DuckDB 天生为<strong>批量读多写少、大扫描聚合</strong>设计。不要把它用作每秒几百并发小事务插入/点更新的 Web 后端主库（那是 SQLite WAL 或 PostgreSQL 的领地）；但也正因如此，把单机分析报表、数据湖探索和 Parquet ETL 交给 DuckDB 再合适不过。</p>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 SQL-on-Files：零加载直查 CSV / JSON / Parquet / Excel 与通配符 Glob"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> SQL-on-Files：零加载直查 CSV / JSON / Parquet / Excel 与通配符 Glob</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>DuckDB 最让数据分析师惊艳的功能是 <strong>SQL-on-Files</strong>：你根本不需要先 <code>CREATE TABLE</code> 导入数据，也不用先把文件全量塞进 RAM，直接把文件路径、甚至<strong>通配符 Glob 与 Hive 分区目录</strong>写进 <code>FROM</code> 子句就能开查！</p>
+<p>DuckDB 最让数据分析师惊艳的功能是 <strong>SQL-on-Files</strong>：你根本不需要先 <code>CREATE TABLE</code> 导入数据，也不用先把文件全量塞进 RAM，直接把文件路径、甚至<strong>通配符 Glob 与 Hive 分区目录</strong>写进 <code>FROM</code> 子句就能开查。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import duckdb
 
 con = duckdb.connect()
@@ -1667,7 +1667,7 @@ duckdb -c &quot;COPY (SELECT * FROM read_csv(&#x27;data/orders_1m.csv&#x27;)) TO
 
 # 交互式查看表结构与汇总统计（SUMMARIZE 神器）
 duckdb -c &quot;SUMMARIZE SELECT * FROM &#x27;data/orders_1m.parquet&#x27;;&quot;</code></pre></div>
-<p><code>SUMMARIZE</code> 一行语句就能输出每一列的最小/最大值、近似去重基数、均值、分位数（q25/q50/q75）与空值比例，拿到任何陌生大文件时，第一句先跑它！</p>
+<p><code>SUMMARIZE</code> 一行语句就能输出每一列的最小/最大值、近似去重基数、均值、分位数（q25/q50/q75）与空值比例，拿到任何陌生大文件时，第一句先跑它。</p>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 DuckDB 现代 SQL 语法：EXCLUDE、REPLACE、QUALIFY、ASOF、PIVOT 与 FILTER"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> DuckDB 现代 SQL 语法：EXCLUDE、REPLACE、QUALIFY、ASOF、PIVOT 与 FILTER</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <p>如果你习惯了传统 MySQL / Hive SQL 里又臭又长的子查询嵌套和手写 40 个列名，DuckDB 的“友好的现代 SQL（Friendly SQL）”可大幅简化分析 SQL。</p>
@@ -1711,7 +1711,7 @@ GROUP BY region
 ORDER BY region
 &quot;&quot;&quot;
 print(con.sql(pivot_sql))</code></pre></div>
-<p>这些语法不仅大幅缩短代码行数，而且完全是 SQL 声明式优化器原生执行的——例如 <code>APPROX_COUNT_DISTINCT</code> 基于 HyperLogLog 算法，在亿级日志上估算 UV 误差仅 ~1% 左右，内存却只需要几 KB！</p>
+<p>这些语法不仅大幅缩短代码行数，而且完全是 SQL 声明式优化器原生执行的——例如 <code>APPROX_COUNT_DISTINCT</code> 基于 HyperLogLog 算法，在亿级日志上估算 UV 误差仅 ~1% 左右，内存却只需要几 KB。</p>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课 Python 无缝集成：零拷贝查询 Pandas / Polars / Arrow 并双向写回"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-plus">【进阶精通】</span> Python 无缝集成：零拷贝查询 Pandas / Polars / Arrow 并双向写回</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <p>DuckDB 与 Python 生态的融合达到了“几乎无感”的程度：<strong>只要你的作用域里有一个 Pandas DataFrame、Polars DataFrame 或 PyArrow Table 变量名，DuckDB SQL 就能直接 <code>FROM 变量名</code> 查询它</strong>——背后走的是 Arrow / C Data Interface 零拷贝协议，不会把表先导出成 CSV 再读回来。</p>
@@ -1938,7 +1938,7 @@ print(f&quot;华东分块累计订单={total_rows:,}, GMV={total_gmv:,.2f}&quot;
 <ul><li>每块目标大小控制在 5 万–50 万行（约 30 MB–200 MB 未压缩内存），过小则调度开销高，过大则失去分块省内存效果。</li><li>写盘时用 <code>pq.ParquetWriter</code> 统一固定 Schema 逐块 <code>write_table()</code>，并在 <code>finally</code> 中安全关闭句柄（最好先写到 <code>.tmp</code> 临时文件，全部成功后再 <code>os.replace()</code> 原子改名，防止中途崩溃留下损坏半成品）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="第 29 课 自动化报表交付：openpyxl / xlsxwriter 多表精排 Excel 与样式模板"><div class="lesson-head"><h3 class="lesson-title">第 29 课 <span class="badge badge-core">【核心必学】</span> 自动化报表交付：openpyxl / xlsxwriter 多表精排 Excel 与样式模板</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
-<p>无论数据技术多先进，业务方每天打开的依然很可能是 <strong>Excel 工作簿</strong>。用 <code>df.to_excel()</code> 直接裸导出的表格没有列宽、没有千分位、表头丑陋、长数字变科学计数法——而用 <strong><code>xlsxwriter</code></strong>（写入速度快、支持原生图表与条件格式）只需多写 30 行辅助函数，就能交付媲美咨询公司的精排多 Sheet 报表！</p>
+<p>无论数据技术多先进，业务方每天打开的依然很可能是 <strong>Excel 工作簿</strong>。用 <code>df.to_excel()</code> 直接裸导出的表格没有列宽、没有千分位、表头丑陋、长数字变科学计数法——而用 <strong><code>xlsxwriter</code></strong>（写入速度快、支持原生图表与条件格式）只需多写 30 行辅助函数，就能交付媲美咨询公司的精排多 Sheet 报表。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from pathlib import Path
 import pandas as pd
 import polars as pl
@@ -2062,7 +2062,7 @@ if __name__ == &quot;__main__&quot;:
 <ul><li><strong>Linux / macOS Cron</strong>：<code>0 8 * * 1-5 cd /opt/py-analytics-lab &amp;&amp; uv run python src/daily_brief_cli.py --input data/orders_1m.parquet &gt;&gt; logs/brief.log 2&gt;&amp;1</code></li><li><strong>Windows 任务计划程序</strong>：执行 <code>uv.exe run python src/daily_brief_cli.py --input data/orders_1m.parquet</code>，记得勾选“起始于”项目根目录。</li><li><strong>GitHub Actions / CI 定时</strong>：使用 <code>schedule: cron</code> 配合 Secrets 注入对象存储只读凭据，跑完直接把脱敏汇总报告推送到企业微信/飞书机器人 Webhook（严禁把含 PII 明细发往公网群！）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="plus" data-title="第 31 课 交互式探索可视化：Plotly 与 Altair 衔接 DuckDB / Polars 大结果集聚合"><div class="lesson-head"><h3 class="lesson-title">第 31 课 <span class="badge badge-plus">【进阶精通】</span> 交互式探索可视化：Plotly 与 Altair 衔接 DuckDB / Polars 大结果集聚合</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
-<p>一个高频新手错误是：<strong>把 1,000 万行原始明细直接塞进 Plotly / Matplotlib / Altair 画散点图</strong>——会导致浏览器卡死白屏、生成的 HTML 文件高达 500 MB，而且几百万个点叠在一起根本看不出分布！</p>
+<p>一个高频新手错误是：<strong>把 1,000 万行原始明细直接塞进 Plotly / Matplotlib / Altair 画散点图</strong>——会导致浏览器卡死白屏、生成的 HTML 文件高达 500 MB，而且几百万个点叠在一起根本看不出分布。</p>
 <p>正确的“现代大表可视化范式”只有一条铁律：<strong>永远让 DuckDB / Polars 先在后端把千万行聚合成几百到几千个统计点（时间桶、分箱直方图、Top-N 汇总），再把轻量结果集交给 Plotly / Altair 交互渲染。</strong></p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import duckdb
 import plotly.express as px
@@ -2255,7 +2255,7 @@ if __name__ == &quot;__main__&quot;:
 <div class="table-wrap"><table><thead><tr><th>常见操作</th><th>Pandas 2.x（PyArrow + CoW）</th><th>Polars（Expression / Lazy）</th><th>DuckDB SQL</th></tr></thead><tbody><tr><td>惰性读 Parquet</td><td><code>pd.read_parquet(p, columns=..., filters=..., dtype_backend=&quot;pyarrow&quot;)</code></td><td><code>pl.scan_parquet(p).select(...).filter(...)</code></td><td><code>SELECT ... FROM read_parquet(p) WHERE ...</code></td></tr><tr><td>筛选行</td><td><code>df.loc[df[&quot;amt&quot;] &gt; 100]</code></td><td><code>df.filter(pl.col(&quot;amt&quot;) &gt; 100)</code></td><td><code>WHERE amt &gt; 100</code></td></tr><tr><td>新增/修改列</td><td><code>df.assign(a=lambda x: x[&quot;b&quot;]*2)</code></td><td><code>df.with_columns((pl.col(&quot;b&quot;)*2).alias(&quot;a&quot;))</code></td><td><code>SELECT *, b*2 AS a</code></td></tr><tr><td>条件分支</td><td><code>np.select([c1, c2], [v1, v2], default=v3)</code></td><td><code>pl.when(c1).then(v1).when(c2).then(v2).otherwise(v3)</code></td><td><code>CASE WHEN c1 THEN v1 WHEN c2 THEN v2 ELSE v3 END</code></td></tr><tr><td>分组聚合</td><td><code>df.groupby(&quot;k&quot;, observed=True).agg(s=(&quot;v&quot;,&quot;sum&quot;))</code></td><td><code>df.group_by(&quot;k&quot;).agg(pl.col(&quot;v&quot;).sum().alias(&quot;s&quot;))</code></td><td><code>SELECT k, SUM(v) AS s GROUP BY k</code></td></tr><tr><td>组内窗口排名</td><td><code>df.groupby(&quot;k&quot;)[&quot;v&quot;].rank(method=&quot;first&quot;, ascending=False)</code></td><td><code>pl.col(&quot;v&quot;).rank(&quot;ordinal&quot;, descending=True).over(&quot;k&quot;)</code></td><td><code>ROW_NUMBER() OVER (PARTITION BY k ORDER BY v DESC)</code></td></tr><tr><td>窗口结果直接过滤</td><td>先赋列再 <code>df.loc[df[&quot;rn&quot;] &lt;= 3]</code></td><td>先 <code>with_columns</code> 再 <code>.filter(pl.col(&quot;rn&quot;) &lt;= 3)</code></td><td><code>QUALIFY ROW_NUMBER() OVER (...) &lt;= 3</code></td></tr><tr><td>防膨胀维表关联</td><td><code>df.merge(dim, on=&quot;id&quot;, how=&quot;left&quot;, validate=&quot;m:1&quot;)</code></td><td><code>df.join(dim, on=&quot;id&quot;, how=&quot;left&quot;, validate=&quot;m:1&quot;)</code></td><td><code>LEFT JOIN dim USING (id)</code>（前置唯一性检查）</td></tr><tr><td>过滤未命中行</td><td><code>df.loc[~df[&quot;id&quot;].isin(dim[&quot;id&quot;])]</code></td><td><code>df.join(dim, on=&quot;id&quot;, how=&quot;anti&quot;)</code></td><td><code>ANTI JOIN dim USING (id)</code></td></tr><tr><td>时序最近邻</td><td><code>pd.merge_asof(a, b, on=&quot;ts&quot;, direction=&quot;backward&quot;)</code></td><td><code>a.join_asof(b, on=&quot;ts&quot;, strategy=&quot;backward&quot;)</code></td><td><code>ASOF LEFT JOIN b ON a.ts &gt;= b.ts</code></td></tr><tr><td>写分区 Parquet</td><td><code>df.to_parquet(dir, partition_cols=[&quot;dt&quot;], compression=&quot;zstd&quot;)</code></td><td><code>df.write_parquet(dir, partition_by=[&quot;dt&quot;], compression=&quot;zstd&quot;)</code></td><td><code>COPY t TO &#x27;dir&#x27; (FORMAT PARQUET, PARTITION_BY (dt), COMPRESSION ZSTD)</code></td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-34" data-lesson="lesson-34" data-tag="core" data-title="附录 B 常用数据类型、压缩编码与内存估算速算表"><div class="lesson-head"><h3 class="lesson-title">附录 B 常用数据类型、压缩编码与内存估算速算表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-34" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="table-wrap"><table><thead><tr><th>数据类型 / 场景</th><th>每格原始未压缩估算字节</th><th>推荐列类型</th><th>推荐压缩 / 编码策略</th></tr></thead><tbody><tr><td>常规整数计数 / 金额（分）</td><td>4–8 字节</td><td><code>Int32</code> / <code>Int64</code>（可空）</td><td>RLE / Bit-packing + ZSTD</td></tr><tr><td>订单号 / 雪花 ID（≥ 17 位）</td><td>8 字节（禁转浮点！）</td><td><code>Int64</code> 或 <code>String</code></td><td>Delta + ZSTD</td></tr><tr><td>浮点金额 / 比率</td><td>4–8 字节（报表精度要求高用 Decimal）</td><td><code>Float64</code> / <code>Decimal(18, 2)</code></td><td>Byte-stream split + ZSTD</td></tr><tr><td>低基数枚举（&lt; 1,000 种取值）</td><td>1–2 字节（字典编码后）</td><td><code>Categorical</code> / Dictionary</td><td>Dictionary + RLE</td></tr><tr><td>高基数文本（平均长度 L 字节）</td><td>Arrow：L + 4.125；Pandas object：56 + L + 8</td><td><code>String</code> / <code>string[pyarrow]</code></td><td>ZSTD（压缩比通常 2×–4×）</td></tr><tr><td>时间戳（带时区）</td><td>8 字节（UTC 纳秒/微秒）</td><td><code>Datetime[us, UTC]</code></td><td>Delta-binary-packed + ZSTD</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>数据类型 / 场景</th><th>每格原始未压缩估算字节</th><th>推荐列类型</th><th>推荐压缩 / 编码策略</th></tr></thead><tbody><tr><td>常规整数计数 / 金额（分）</td><td>4–8 字节</td><td><code>Int32</code> / <code>Int64</code>（可空）</td><td>RLE / Bit-packing + ZSTD</td></tr><tr><td>订单号 / 雪花 ID（≥ 17 位）</td><td>8 字节（禁转浮点）</td><td><code>Int64</code> 或 <code>String</code></td><td>Delta + ZSTD</td></tr><tr><td>浮点金额 / 比率</td><td>4–8 字节（报表精度要求高用 Decimal）</td><td><code>Float64</code> / <code>Decimal(18, 2)</code></td><td>Byte-stream split + ZSTD</td></tr><tr><td>低基数枚举（&lt; 1,000 种取值）</td><td>1–2 字节（字典编码后）</td><td><code>Categorical</code> / Dictionary</td><td>Dictionary + RLE</td></tr><tr><td>高基数文本（平均长度 L 字节）</td><td>Arrow：L + 4.125；Pandas object：56 + L + 8</td><td><code>String</code> / <code>string[pyarrow]</code></td><td>ZSTD（压缩比通常 2×–4×）</td></tr><tr><td>时间戳（带时区）</td><td>8 字节（UTC 纳秒/微秒）</td><td><code>Datetime[us, UTC]</code></td><td>Delta-binary-packed + ZSTD</td></tr></tbody></table></div>
 <h4 class="sub-h4">单机容量速算口诀（纯 Unicode）</h4>
 <ul><li><strong>CSV 磁盘估算</strong> ≈ 行数 × (数值列数 × 10.5 + 字符串列数 × (均长 + 1.5) + 总列数)</li><li><strong>Pandas object 内存估算</strong> ≈ 行数 × (数值列数 × 8 + 字符串列数 × (64 + 均长))</li><li><strong>Arrow / Polars 内存估算</strong> ≈ 行数 × (数值列数 × 8.125 + 字符串列数 × (均长 + 4.125))</li><li><strong>ZSTD Parquet 体积经验值</strong> ≈ 原始 CSV 体积 × 0.11（高重复）至 0.42（高基数日志），通常中位数在 0.20–0.25 区间。</li></ul>
 </div></article>

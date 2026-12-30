@@ -1,161 +1,637 @@
 # 高并发网络编程与服务端 IO 深入：TCP / TLS / HTTP/2・3 / epoll / Netty / io_uring
 
-> **前置知识与本课定位**：请先掌握 [《计算机网络、OS 与系统设计》](../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html) 及 [《Linux 基础》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html)。本课回答**高级后端与面试最核心的底层问题**：一台 4 核 8G Linux 服务器凭什么能同时扛住 10 万条长连接？为什么压测时突然报错 `Cannot assign requested address` 或延迟飙升？
+> **前置知识与本课定位**：请先掌握 [《计算机网络、OS 与系统设计》](../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html) 及 [《Linux 基础》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html)。本课回答高并发服务端最核心的底层问题：一台 4 核 8G Linux 服务器如何稳定承载 10 万条长连接？压测时报错 `Cannot assign requested address`、`Too many open files` 或偶发 1–3 秒超时的物理根因是什么？参数与内核行为随发行版内核版本变化，生产变更前请以 Linux 内核与框架官方最新文档为准。
+
+> **主流开发工具与排查环境**：代码与配置编写使用 **VS Code（Remote-SSH / C++ / Go / Rust / Docker / YAML 扩展）** 或 **JetBrains 系列（IntelliJ IDEA / GoLand / CLion）**，不用系统记事本。抓包与压测配合 **Wireshark / tcpdump**、**wrk / k6**、**ss / nstat / ethtool** 与 **perf / async-profiler / pprof**。
 
 ## 阶段一：TCP 内核状态机与连接调优（第 1–6 课）
 
-### 第 1 课 `【核心必学】` 从 C10K 到 C10M：限制并发的到底是什么？
-很多人以为高并发服务器最先扛不住的是 CPU，但在高并发场景下，通常最先遇到瓶颈的是以下 4 项：
-1. **文件描述符上限（`ulimit -n`）**：Linux 里一切 Socket 都是文件描述符（fd），系统默认软限制常只有 `1024`——第 1025 个用户连上来直接报 `Too many open files`！
-2. **内核 Socket 收发缓冲区内存**：假设每条连接默认收发缓冲合计 `8–16 KB`，`100 万` 条空连接光内核缓冲就吃掉 **`8–16 GB` 内存**！
-3. **线程栈内存与上下文切换风暴**：“一个连接开一个线程”模式下，1 条线程栈默认 `1 MB`，`1 万` 个线程就要 `10 GB` 内存，CPU 光在切换线程寄存器就忙到没空跑业务！
-4. **出口临时端口耗尽**：作为客户端/反向代理连同一个上游 `IP:Port` 时，Linux 默认 `ip_local_port_range` 只有约 2.8 万个可用端口——短连接不复用瞬间报 `Cannot assign requested address`！
+### 零基础术语与硬件瓶颈速查表
 
+| 术语 | 大白话定义与生活类比 | 核心观察命令 / 指标 |
+| :--- | :--- | :--- |
+| **fd（文件描述符）** | 进程访问 Socket、磁盘文件、管道的整数编号，相当于医院窗口发给每条连接的排队号牌 | `ulimit -n` / `ls /proc/<pid>/fd \| wc -l` |
+| **内核态 / 用户态** | CPU 的两种权限等级：业务代码在用户态运行，读写网卡和分配 Socket 必须切换到内核态 | `vmstat 1` 的 `us` / `sy` 列 |
+| **DMA（直接内存访问）** | 网卡/磁盘硬件直接将数据搬进内存，无需 CPU 逐字节搬运的专用搬运通道 | `iostat -xz` / 网卡丢包计数 |
+| **RTT（往返时延）** | 数据包从客户端出发到收到对端确认返回所需总时间，类似寄信并收到回执的天数 | `ping` / `ss -ti` 的 `rtt:` 字段 |
+| **BDP（带宽时延积）** | 管道在途能容纳的数据总量（带宽 × RTT），相当于高速公路整段路面上同时行驶的货车总载重 | 决定 TCP 读写缓冲上限 |
+| **背压（Backpressure）** | 下游处理不过来时向上游明确发出减速或拒绝信号，防止上游把内存缓冲挤爆 | HTTP `429` / gRPC `RESOURCE_EXHAUSTED` |
+
+### 第 1 课 `【核心必学】` 从 C10K 到 C10M：限制并发的到底是什么？
+
+一台服务器处理并发连接时，CPU 算力很少是最先耗尽的资源。以“驿站同时接待 100 万名信使”作类比，最先卡住的通常是以下 4 个硬性资源账本：
+
+1. **文件描述符上限（`ulimit -n` 与 `fs.file-max`）**：Linux 抽象下每条 TCP Socket 占 1 个 fd。部分默认 Shell 软限制仅 `1024`，第 1025 条连接会直接触发 `EMFILE: Too many open files`。
+2. **内核 Socket 收发缓冲区内存**：每条空闲连接若默认占用 `8–16 KB` 收发缓冲，`100 万` 条空连接仅内核缓冲就耗掉 **`8–16 GB`** 物理内存，业务对象尚未分配就接近 OOM。
+3. **线程栈内存与上下文切换风暴**：“一连接一线程”模型下，单线程默认栈空间在 Linux 上常为 `1–8 MB`（JVM 默认约 `1 MB`），`1 万` 线程栈就要吃掉 **`10 GB`**，CPU 时间大量消耗在保存/恢复寄存器与刷新 L1/L2 缓存上。
+4. **出站临时端口耗尽**：服务作为客户端/反向代理高频连接同一个上游 `IP:Port` 时，受五元组 `(src_ip, src_port, dst_ip, dst_port, proto)` 限制。默认 `net.ipv4.ip_local_port_range` 约 `32768–60999`（仅约 `2.8 万` 个端口），短连接叠加 `TIME_WAIT` 会瞬间报 `Cannot assign requested address`。
 
 #### 高并发服务端网络 IO 分层全景
 
 ```text
-客户端 TCP/TLS 连接 ──► 内核协议栈 (Socket 缓冲 / epoll / io_uring) ──► 事件循环线程 (Netty/Go/Nginx) ──► 无阻塞业务工作池
+客户端 TCP / TLS / QUIC 连接
+        │
+        ▼
+网卡 NIC ──(DMA)──► 内核协议栈 (SYN/Accept 队列 · Socket 缓冲 · tcp_rmem/wmem)
+                            │
+                            ▼
+                 多路复用 / 异步层 (epoll · kqueue · io_uring)
+                            │
+                            ▼
+                 EventLoop 事件循环线程 (Netty · Go netpoller · Tokio · Nginx)
+                            │ (严禁同步阻塞，仅编解码与路由)
+                            ▼
+                 有界队列 + 业务工作池 (SQL · RPC · 重计算 · 背压返回 429)
 ```
 
+**错误写法 vs 正确写法（连接数与进程限制配置）**：
 
-> **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
+```bash
+# ❌ 错误：仅在应用配置里写 maxConnections=100000，未提升系统与 systemd 级 fd 上限
+# 启动后压测到 1024 连接立刻报 accept4: Too many open files
+
+# ✅ 正确：在 systemd unit 中显式配置 LimitNOFILE，并验证实际运行进程的 /proc limits
+# /etc/systemd/system/my-api.service.d/limits.conf
+[Service]
+LimitNOFILE=262144
+
+# 检查真实生效值（而非只看当前 SSH 会话的 ulimit -n）
+grep "Max open files" /proc/$(pgrep -f my-api)/limits
+```
+
+**C10K 与 C10M 架构分层对比表**：
+
+| 维度 | 传统 BIO（一连接一线程） | C10K（epoll + 事件循环） | C10M（内核旁路/异步极致） |
+| :--- | :--- | :--- | :--- |
+| **并发量级** | 百～数千 | 万～数十万 | 百万～千万 |
+| **线程模型** | 连接数 = 线程数 | 线程数 ≈ CPU 核数 × 1~2 | 绑核 Poll / 无锁环形队列 |
+| **典型栈/架构** | 老式 Servlet / Apache Prefork | Nginx / Netty / Go / Tokio | DPDK / XDP / `io_uring` + 定制协议栈 |
+| **主要瓶颈** | 线程栈与调度切换 | 系统调用、锁争用、GC、缓冲内存 | 网卡中断、CPU 缓存行伪共享、NUMA 跨节点 |
 
 ### 第 2 课 `【核心必学】` Socket、Accept 队列与全连接溢出丢包（`backlog`）
-TCP 三次握手完成后，连接并不是瞬间就交给业务代码的，它要经过内核里的 **两个队列**：
-- **半连接队列（SYN Queue）**：存放收到 `SYN` 还没收到最后 `ACK` 的连接。遇到恶意 SYN Flood 攻击打满队列时，开启 **`net.ipv4.tcp_syncookies = 1`** 可无状态校验放行正常握手。
-- **全连接队列（Accept Queue）**：存放已完成三次握手、正排队等进程 `accept()` 取走的连接！**实际容量 = `min(代码 listen(backlog), net.core.somaxconn)`**（千万别只在 Nginx 里写 `backlog=65535` 却忘了调 `somaxconn`！）。
-- **排障铁证**：当线上出现“莫名其妙 1 秒 / 3 秒偶发超时，但业务日志压根没收到请求”时，立刻跑 `ss -lnt` 看 `Recv-Q` 是否逼近 `Send-Q`，并查 `nstat -az TcpExtListenOverflows` 是否持续上涨！
+
+TCP 三次握手完成后，连接并非立刻交付给业务进程，而是在内核经历两个独立队列，类似餐厅“门口取号等座区”和“迎宾台已领号等带位区”：
+
+```text
+客户端                   服务端内核                                   业务进程
+  │ ─── SYN ───────────► [半连接队列 SYN Queue]
+  │ ◄── SYN+ACK ──────── (上限受 tcp_max_syn_backlog 等约束)
+  │ ─── ACK ───────────► 握手完成 → 移入 [全连接队列 Accept Queue] ──accept()──► 建立 Socket
+                                     容量 = min(listen backlog, net.core.somaxconn)
+                                     队列满时：默认丢弃 ACK（或回 RST），客户端退避重传 1s/3s
+```
+
+- **半连接队列（SYN Queue）**：存放收到 `SYN` 但未完成第三次握手的连接。面对 SYN Flood 耗尽队列时，启用 `net.ipv4.tcp_syncookies = 1` 可通过无状态加密 Cookie 验证合法握手。
+- **全连接队列（Accept Queue）**：存放已完成三次握手、等待进程调用 `accept()` 取走的连接。**实际容量 = `min(代码 listen(backlog), net.core.somaxconn)`**。仅在 Nginx 中写 `listen 80 backlog=65535;` 而不提高 `somaxconn`，实际容量仍会被内核截断。
+- **Go 与 Java 的默认行为提醒**：Go 标准库 `net.Listen` 会读取 `/proc/sys/net/core/somaxconn` 作为默认 backlog；Netty `ServerBootstrap.option(ChannelOption.SO_BACKLOG, 4096)` 也同样受限于 `somaxconn`。具体默认值以对应版本源码与官方文档为准。
+
+**错误写法 vs 正确写法（Nginx 与内核 `somaxconn` 配平）**：
+
+```nginx
+# ❌ 错误：仅放大应用层 backlog，内核 somaxconn 仍为 128 或 4096
+server {
+    listen 443 ssl backlog=65535;
+}
+
+# ✅ 正确：先同步调整内核参数，再配置应用监听队列并核验 ss -lnt
+# /etc/sysctl.d/99-net-tuning.conf
+# net.core.somaxconn = 16384
+# net.ipv4.tcp_max_syn_backlog = 16384
+# net.ipv4.tcp_syncookies = 1
+server {
+    listen 443 ssl backlog=16384;
+}
+```
+
+**线上排障顺序（偶发 1s/3s 超时且业务日志无记录）**：
+1. `ss -lnt '( sport = :8080 )'`：对比 `Recv-Q`（当前排队数）与 `Send-Q`（队列上限），若 `Recv-Q` 持续接近或等于 `Send-Q` 说明 `accept()` 消费不过来或队列过小。
+2. `nstat -az TcpExtListenOverflows TcpExtListenDrops TcpExtSyncookiesFailed`：计数持续增长即可确认存在队列溢出丢包。
+3. 若进程 CPU 未满但 `accept()` 迟缓，检查是否阻塞在主线程、GC STW 或同步日志锁上。
 
 ### 第 3 课 `【核心必学】` `TIME_WAIT` 与 `CLOSE_WAIT`：排障一眼定生死
-线上执行 `ss -s` 看到连接数飙升，**看清状态名 3 秒就能锁定锅在谁身上**：
-- **大量 `TIME_WAIT`**：只有 **主动调用 `close()` 关闭连接的一方** 才会进入 `TIME_WAIT` 并等待 **`2MSL`（Linux 默认 60 秒）**——目的是确保最后一个 ACK 对方收到，并让网络里迷路的旧包自然消亡防止串到新连接！**典型根因**：你的后端高频短连调下游 HTTP/Redis 且**没开 Keep-Alive 连接池**！**正道解法是开启连接池复用**，绝不要抄十年前老博客乱开 `net.ipv4.tcp_tw_recycle`（该参数会破坏 NAT 出口多用户握手，已在 Linux 4.12 彻底删除！）。
-- **大量 `CLOSE_WAIT`**：说明 **对方已经先发 FIN 断开了，但你自己的代码忘了调用 `close()` 释放 fd！** 100% 是代码泄漏 Bug（如 HTTP 响应体没读完/关闭、没写 `finally/defer`），改内核参数毫无用处！
+
+执行 `ss -s` 或 `ss -tan | awk 'NR>1{print $1}' | sort | uniq -c` 时，状态分布直接指出责任方：
+
+```text
+主动关闭方 (Active Close)                 被动关闭方 (Passive Close)
+  ESTABLISHED                               ESTABLISHED
+      │ close() ──发 FIN──►                     │ 收到 FIN，回 ACK
+  FIN_WAIT_1                                CLOSE_WAIT   ◄── 等待业务代码调用 close()!
+      │ ◄── ACK ───                             │            (忘了关就永久堆积泄漏 fd)
+  FIN_WAIT_2                                    │ close() ──发 FIN──►
+      │ ◄── FIN ───                         LAST_ACK
+  TIME_WAIT (持续 2MSL，Linux 默认 60s)          │ ◄── ACK ───
+      │ 超时结束                            CLOSED
+  CLOSED
+```
+
+- **大量 `TIME_WAIT`**：只有主动调用 `close()` 的一方会进入该状态并驻留 `2MSL`（Linux 默认 60s），目的有两个：① 确保最后的 ACK 可靠送达（若丢失可重传）；② 让网络中延迟滞留的旧分组彻底消亡，避免串入新复用的同五元组连接。**高频根因**：业务后端用短连接请求下游 HTTP/Redis/MySQL，未开启 Keep-Alive 连接池。**正道解法**：开启长连接池复用。严禁照搬过时文档启用 `net.ipv4.tcp_tw_recycle`（该参数会破坏 NAT 出口多用户握手，已在 Linux 4.12 移除）。
+- **大量 `CLOSE_WAIT`**：对端已发 `FIN`，本端进程尚未调用 `close()` 释放 fd。这是典型的应用代码资源泄漏（如 HTTP 响应体未读完/关闭、异常分支漏写 `finally` 或 `defer`），调整任何 `sysctl` 内核参数都无法根治。
+
+**错误写法 vs 正确写法（Go HTTP 客户端释放连接，避免 `CLOSE_WAIT` 与端口耗尽）**：
+
+```go
+// ❌ 错误：未复用 Transport、未设超时、且非 200 分支或读半截未关闭/排空 Body
+func badFetch(url string) error {
+    resp, err := http.Get(url)
+    if err != nil {
+        return err
+    }
+    if resp.StatusCode != 200 {
+        return fmt.Errorf("status %d", resp.StatusCode) // 泄漏 resp.Body → CLOSE_WAIT
+    }
+    buf := make([]byte, 128)
+    _, _ = resp.Body.Read(buf) // 未读完剩余字节，底层 TCP 无法放回连接池
+    return nil
+}
+
+// ✅ 正确：全局复用 Transport 连接池 + 显式超时 + defer 排空并关闭 Body
+var sharedClient = &http.Client{
+    Timeout: 5 * time.Second,
+    Transport: &http.Transport{
+        MaxIdleConns:        200,
+        MaxIdleConnsPerHost: 100, // Go 默认仅 2，高并发下不调大就会退化为大量短连 TIME_WAIT
+        IdleConnTimeout:     90 * time.Second,
+    },
+}
+
+func goodFetch(ctx context.Context, url string) ([]byte, error) {
+    req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+    if err != nil {
+        return nil, err
+    }
+    resp, err := sharedClient.Do(req)
+    if err != nil {
+        return nil, err
+    }
+    defer func() {
+        _, _ = io.Copy(io.Discard, resp.Body) // 排空剩余体，确保连接可复用
+        _ = resp.Body.Close()
+    }()
+    return io.ReadAll(io.LimitReader(resp.Body, 4<<20)) // 限制最大响应体防 OOM
+}
+```
 
 ### 第 4 课 `【核心必学】` Nagle 算法、`TCP_NODELAY` 与粘包/半包真相
-TCP 本质是**没有消息边界的连续字节流**，就像一根水管里流过的水，根本不存在“包 A”和“包 B”的物理分隔。所谓“粘包 / 半包”，本质是应用层未定义消息边界。
-- **主流 3 种切帧协议**：① **定长消息**（浪费带宽）；② **分隔符切帧**（如 HTTP Header 的 `\r\n\r\n`、Redis RESP 协议）；③ **长度前缀（Length-Prefixed，强烈推荐！）**——固定 4 字节大端整数写明 Body 长度 + 真实载荷，gRPC/Protobuf/Kafka/绝大多数自研 RPC 全这么干！
-- **40ms 延迟幽灵**：Linux 默认开着 Nagle 算法（攒小包一起发），碰到对端 TCP 延迟确认（Delayed ACK 40ms），交互式请求会白白卡满 **40ms**！IM/RPC/游戏服务端几乎一律设置 **`setsockopt(TCP_NODELAY = 1)`** 关闭 Nagle。
+
+TCP 是面向字节流、无消息边界的协议，好比连续水流，不存在物理意义上的“数据包 A”与“数据包 B”分隔符。所谓“粘包 / 半包”，本质是应用层未定义消息帧边界，而内核与网络设备可任意合并或拆分发送段。
+
+**三种主流应用层切帧协议对比**：
+
+| 切帧方式 | 协议设计 | 优点 | 缺点与适用场景 |
+| :--- | :--- | :--- | :--- |
+| **定长消息** | 每条固定 N 字节，不足补零 | 实现简单，解析无分支 | 浪费带宽，仅适合工业传感器定长报文 |
+| **分隔符切帧** | 末尾加 `\r\n` 或 `\r\n\r\n` | 人类可读，便于 `curl` 调试 | 载荷需转义，适合文本协议（HTTP Header、Redis RESP） |
+| **长度前缀（推荐）** | `[4B 大端长度][N 字节载荷]` | 二进制安全、零转义、易防超大包 | 需配合最大帧长校验防 OOM（gRPC / Kafka / RPC 通用） |
+
+**40ms 延迟幽灵**：当发送端开启 **Nagle 算法**（积攒小包等待前一个 ACK）且接收端开启 **Delayed ACK**（等待 40ms 尝试搭车确认）时，交互式“写小头 + 写小体 → 等响应”会出现周期性 **40ms** 尖刺。RPC、IM 与数据库客户端通常显式设置 `TCP_NODELAY = 1` 关闭 Nagle。
+
+**Python 长度前缀封包与防半包解包示例**：
+
+```python
+import socket
+import struct
+
+MAX_FRAME_SIZE = 4 * 1024 * 1024  # 4 MiB 上限，防恶意超长包打爆内存
+
+def send_frame(sock: socket.socket, payload: bytes) -> None:
+    if len(payload) > MAX_FRAME_SIZE:
+        raise ValueError("frame too large")
+    header = struct.pack(">I", len(payload))  # 4 字节大端无符号整数
+    sock.sendall(header + payload)
+
+def recv_exact(sock: socket.socket, n: int) -> bytes:
+    """循环读取直到凑满 n 字节，正确处理半包与连接断开。"""
+    buf = bytearray()
+    while len(buf) < n:
+        chunk = sock.recv(n - len(buf))
+        if not chunk:
+            raise ConnectionError("peer closed before frame complete")
+        buf.extend(chunk)
+    return bytes(buf)
+
+def recv_frame(sock: socket.socket) -> bytes:
+    (length,) = struct.unpack(">I", recv_exact(sock, 4))
+    if length > MAX_FRAME_SIZE:
+        raise ValueError(f"invalid frame length: {length}")
+    return recv_exact(sock, length)
+```
 
 ### 第 5 课 `【核心必学】` 拥塞控制、BBR 与长肥管道（BDP）
-传统丢包驱动拥塞算法（如 CUBIC）只要看到偶尔 1% 弱网丢包就以为“堵车了”，立刻把发送窗口砍半——在跨洋链路或移动 5G 弱网下吞吐暴跌。
-- **`BBR`（Bottleneck Bandwidth and RTT）**：Linux 4.9+ 内置，主动估算真实瓶颈带宽与最小 RTT 来精准控制发包节奏，高丢包长距离链路吞吐与低延迟提升极明显！
-- **带宽时延积 `BDP = Bandwidth × RTT`**：想要跑满跨洋大带宽（如 `1 Gbps` × `100 ms` = **`12.5 MB`** 在途数据！），你必须确保 `rmem_max / wmem_max / tcp_rmem / tcp_wmem` 足够容纳这 12.5 MB，否则窗口再怎么调也跑不满管道！
+
+传统丢包驱动拥塞算法（如 `CUBIC`）将“偶发丢包”等同于“网络拥塞”，一旦跨海链路或移动 5G 出现 1% 随机丢包便大幅削减拥塞窗口（cwnd），导致带宽利用率暴跌。
+
+- **BBR（Bottleneck Bandwidth and RTT）**：Linux 4.9+ 内置，通过主动探测估计真实瓶颈带宽（BtlBw）与最小往返时延（RTprop），按发送节奏（Pacing）控制发包，在弱网和高 RTT 链路下显著提升吞吐并压低队列排队延迟。
+- **带宽时延积 BDP 核算**：以 `1 Gbps` 带宽 × `100 ms` RTT 计算：
+  `BDP = (10^9\ bit/s) ÷ (8) × 0.1\ s = 12.5\ MB`
+  若单连接接收/发送缓冲区上限仅 2 MB，即使链路空闲且无丢包，单条 TCP 流实际吞吐也被死死封顶在约 `160 Mbps`。
+
+**查看与启用 BBR（需确认内核模块与发行版支持）**：
+
+```bash
+# 查看当前拥塞算法与可用列表
+sysctl net.ipv4.tcp_congestion_control net.ipv4.tcp_available_congestion_control
+
+# 按需启用 fq 队列调度 + bbr，并根据 BDP 调整 tcp_rmem/wmem 上限
+cat <<'EOF' | sudo tee /etc/sysctl.d/99-bbr.conf
+net.core.default_qdisc = fq
+net.ipv4.tcp_congestion_control = bbr
+net.core.rmem_max = 16777216
+net.core.wmem_max = 16777216
+net.ipv4.tcp_rmem = 4096 87380 16777216
+net.ipv4.tcp_wmem = 4096 65536 16777216
+EOF
+sudo sysctl --system
+
+# 检查某条活跃连接的真实 cwnd、rtt 与重传计数
+ss -tin '( dport = :443 )'
+```
 
 ### 第 6 课 `【核心必学】` 长连接心跳、Idle 检测与连接池健康检查
-别以为 TCP 连接只要不主动 `close()` 就会永远活着！运营商 NAT 网关、办公室路由器和云负载均衡（SLB/ALB）通常会在连接 **静默 60–300 秒** 后悄悄把映射表删掉（**不发任何 RST/FIN！**），导致客户端以为还在连、发包却石沉大海直到超时。
-- **长连接保活三件套**：① **应用层轻量心跳 Ping/Pong**（间隔通常 15–30s，别太指望默认 2 小时才触发的 TCP KeepAlive！）；② **读写 Idle 超时剔除**（连续 3 次没回 Pong 主动摘除清理防僵尸连接）；③ **客户端指数退避重连 + 随机 Jitter**（防机房闪断后 10 万客户端同一秒疯狂撞死网关！）。
+
+运营商 NAT 网关、企业防火墙和云负载均衡（SLB/ALB）通常在连接静默 `60–300 秒` 后静默清除映射条目，既不发 `FIN` 也不发 `RST`。如果依赖 Linux 默认 `tcp_keepalive_time = 7200`（2 小时），连接早已“假死”却仍占用服务资源。
+
+**长连接保活三件套**：
+1. **应用层轻量心跳（Ping/Pong）**：间隔通常 `15–30 秒`，同时可穿透 NAT 并探测应用层事件循环是否卡死。
+2. **读写 Idle 超时剔除**：如连续 3 个心跳周期未收到对端响应，主动关闭并从注册表摘除，防止僵尸连接泄漏内存。
+3. **客户端指数退避重连 + 随机抖动（Full Jitter）**：防止机房网络闪断恢复瞬间，10 万客户端同一秒撞死网关（惊群效应）。
+
+**错误写法 vs 正确写法（重连退避算法）**：
+
+```python
+import random
+
+# ❌ 错误：固定 1 秒死循环重连，故障恢复瞬间全网客户端共振打垮服务端
+def bad_backoff(_attempt: int) -> float:
+    return 1.0
+
+# ✅ 正确：指数退避 + 全抖动（AWS 推荐模型），把重试风暴平滑打散到时间窗口内
+def full_jitter_backoff(attempt: int, base: float = 0.5, cap: float = 30.0) -> float:
+    exp_delay = min(cap, base * (2 ** min(attempt, 10)))
+    return random.uniform(0.0, exp_delay)
+```
+
+---
 
 ## 阶段二：TLS 1.3、mTLS、HTTP/2 与 HTTP/3（第 7–11 课）
 
 ### 第 7 课 `【核心必学】` TLS 1.3 握手优化：从 2-RTT 降到 1-RTT 与 0-RTT 风险
-TLS 1.3（RFC 8446）大幅瘦身了密码套件（砍掉老旧不安全的 RC4、SHA-1、静态 RSA 密钥交换），**强制启用基于 ECDHE 的前向保密（PFS）**——即使未来服务器私钥不幸泄露，黑客也解不开今天抓到的历史流量！
-- **握手速度飞跃**：常规新连接只需 **1 个 RTT** 即可完成密钥协商并传输加密数据（TLS 1.2 需 2 个 RTT）。
-- **⚠️ 致命安全警示**：TLS 1.3 支持会话恢复时的 **`0-RTT Early Data`**，但它**无法天然防重放攻击**！因此只允许用于绝对幂等且无副作用的只读请求，**严禁用于下单、扣款、发消息、修改密码等任何写接口！**
+
+TLS 1.3（RFC 8446）移除了 RC4、SHA-1、静态 RSA 密钥交换及老旧 CBC 模式，强制采用基于 ECDHE 的**前向保密（PFS）**——即便未来服务端长期私钥泄露，攻击者也无法解密此前抓包留存的历史密文。
+
+```text
+TLS 1.2 (2-RTT)                          TLS 1.3 (1-RTT)
+Client ── ClientHello ───────────► Server Client ── ClientHello + KeyShare ──► Server
+Client ◄─ ServerHello/Cert/Done ── Server Client ◄─ ServerHello/Cert/Fin ─── Server
+Client ── KeyExchange/CCS/Fin ───► Server Client ── Fin + HTTP 加密请求 ─────► Server
+Client ◄─ CCS/Fin ──────────────── Server
+Client ── HTTP 加密请求 ──────────► Server
+```
+
+**安全红线（0-RTT Early Data）**：TLS 1.3 会话恢复支持在首个航班携带 `0-RTT` 数据，但该早期数据**不具备天然防重放保护**。若允许写接口（下单、扣款、发消息、修改密码）走 `0-RTT`，中间人重放抓到的 TLS 报文即可造成双倍扣款。Nginx 生产配置中如需启用 `ssl_early_data on;`，仅允许纯只读且绝对幂等的请求，并在上游校验 `Early-Data: 1` 请求头予以拒绝写操作（返 `425 Too Early`）。
+
+```nginx
+# Nginx TLS 1.3 安全基线示例（版本特性以 Nginx 与 OpenSSL 官方最新文档为准）
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_prefer_server_ciphers off;
+ssl_session_cache shared:SSL:20m;
+ssl_session_timeout 10m;
+ssl_session_tickets off; # 多节点未同步轮换票据密钥时建议关闭以保 PFS
+ssl_early_data off;      # 涉及写操作接口默认关闭 0-RTT
+```
 
 ### 第 8 课 `【核心必学】` mTLS（双向认证）与证书轮换自动化
-普通 HTTPS 只验证“服务器是真的”，而 **mTLS（Mutual TLS）** 在零信任微服务内网里要求**客户端和服务端双方互相验证数字证书**，哪怕内网某台无关机器误扫接口或被侵入，没有合法客户端证书连 TLS 握手都过不去（常见于 Istio/Envoy 服务网格、银行回调网关）。
-- **运维头号杀手**：**SSL/TLS 证书过期** 每年都在拖垮无数大厂！生产环境务必通过 `cert-manager` / ACME 自动签发续期，并在 Prometheus/监控系统里盯死 **`证书剩余有效期 < 30 天` 强制告警**。
+
+普通 HTTPS 仅验证服务端身份；零信任微服务内网的 **mTLS（Mutual TLS）** 要求客户端与服务端双方交换并校验数字证书，使未经授权的内网机器即便绕过网络策略也无法完成 TLS 握手。常见落地方式包括 Envoy / Istio 服务网格 Sidecar 自动注入，或支付/银行回调网关的双向证书校验。
+
+```nginx
+# Nginx 开启 mTLS 双向认证示例
+ssl_certificate        /etc/certs/server.crt;
+ssl_certificate_key    /etc/certs/server.key;
+ssl_client_certificate /etc/certs/internal-ca.crt; # 仅信任内部 CA 签发的客户端证书
+ssl_verify_client      on;
+ssl_verify_depth       2;
+```
+
+**证书轮换与告警基线**：
+- 生产证书由 `cert-manager` / ACME / Vault PKI 自动签发与热加载，禁止手工拷文件后忘记续期。
+- 监控系统对所有公网及 mTLS 证书采集 `probe_ssl_earliest_cert_expiry`，设置 `剩余天数 < 30 天` 预警、`< 7 天` 紧急告警。
+- 轮换 CA 根证书时采用**双根并行过渡**（先将新 CA 加入信任列表 → 全量换发叶证书 → 确认旧证书流量归零后再下线旧 CA）。
 
 ### 第 9 课 `【核心必学】` HTTP/1.1 → HTTP/2 多路复用与队头阻塞真相
-HTTP/1.1 想并发拉取 20 张图片，浏览器不得不对同一域名硬开 6 条 TCP 连接还容易撞上应用层队头阻塞。
-- **HTTP/2 三大法宝**：① **二进制分帧（Binary Frame）** 与多路复用（Multiplexing）——在**同一条 TCP 连接**里交错并发传输几十个 Stream 流；② **HPACK 头部压缩**（大幅削减重复 Cookie/User-Agent 体积）；③ 合理的流控制与优先级。
-- **残酷天花板**：一旦弱网丢了 **1 个 TCP 包**，Linux 内核 TCP 栈必须停住后面所有字节等待重传——**整条 TCP 连接上的所有 HTTP/2 流一起卡住**（传输层队头阻塞）！
+
+| 协议特性 | HTTP/1.1 | HTTP/2 | HTTP/3（QUIC） |
+| :--- | :--- | :--- | :--- |
+| **底层传输** | TCP | TCP | UDP（内置 QUIC + TLS 1.3） |
+| **并发方式** | 多条 TCP 连接（浏览器常限 6 条） | 单条 TCP 连接二进制多路复用 Stream | 单条连接独立多路 Stream |
+| **头部压缩** | 无（Cookie/Header 重复发送） | HPACK | QPACK（避免跨流压缩依赖） |
+| **队头阻塞（HOL）** | 应用层 + 传输层均有 | 消除应用层，**仍存在 TCP 传输层阻塞** | **彻底消除跨流队头阻塞** |
+| **连接迁移** | 换网（Wi-Fi→5G）必断 | 换网必断 | 基于 Connection ID 无缝迁移 |
+
+**HTTP/2 弱网瓶颈**：当底层 TCP 丢掉任意 1 个报文段时，Linux TCP 协议栈必须扣住后续所有字节等待重传恢复，导致该连接上所有并行的 HTTP/2 Stream 一起停滞（传输层队头阻塞）。因此在高丢包移动弱网下，HTTP/2 的优势会被大幅抵消。
 
 ### 第 10 课 `【核心必学】` HTTP/3 与 QUIC（基于 UDP）：为何能终结 TCP 队头阻塞？
-HTTP/3（RFC 9114）干脆抛弃了历史包袱沉重的 TCP，改在 **UDP** 之上构建 **`QUIC`** 协议：
-1. **彻底独立的多路流**：Stream A 丢了一个包只需重传 Stream A，同连接上的 Stream B/C 毫无影响！
-2. **原生内置 TLS 1.3**：握手与传输加密融为一体，建连更快。
-3. **连接迁移（Connection ID）**：手机用户在电梯口从 Wi-Fi 切到 5G 时 IP 地址变了，但 **`Connection ID` 没变**——视频通话/下载无缝不断连！**注意**：部分老旧企业防火墙可能限速或屏蔽 UDP 443，生产环境仍需保留 HTTP/2 自动回退。
+
+HTTP/3（RFC 9114）将加密、拥塞控制与可靠传输整体构建在 UDP 之上的 **QUIC** 协议中：
+1. **流级独立重传**：Stream A 丢失 1 个数据包只重传 Stream A 对应帧，同一连接上的 Stream B/C 继续向上层交付数据。
+2. **传输与加密融合**：握手内置 TLS 1.3，新连接 1-RTT 建连，缩短移动网络首字节耗时。
+3. **连接迁移**：设备切换网络导致源 IP/端口变更时，只要 `Connection ID` 不变且地址验证通过，会话与下载无需重连。
+
+**生产部署避坑**：部分老旧企业防火墙或运营商对 UDP `443` 限速或拦截，网关必须通过响应头 `Alt-Svc: h3=":443"; ma=86400` 协商升级，并保留 TCP HTTP/2 自动回退。同时留意 Linux UDP 缓冲与 GSO/GRO  offload 配置，否则高 PPS 下 UDP 协议栈 CPU 开销可能高于成熟 TCP。
 
 ### 第 11 课 `【核心必学】` 背压（Backpressure）、优雅限流与优雅停机（Graceful Shutdown）
-如果上游 10,000 QPS 持续猛推，而下游 DB 只能消费 3,000 QPS，**不要使用无界内存队列。** 否则内存持续上涨会触发 OOM Killer 导致进程终止。正确做法是设 **有界队列 + 明确背压/拒绝（返回 HTTP `429` 或 gRPC `RESOURCE_EXHAUSTED`）**。
-- **零 502 优雅停机 4 步曲（收到 `SIGTERM` 后）**：① 立刻把 `/healthz` 切失败或通知负载均衡摘除流量；② 等几秒让在途 LB 路由刷新完成；③ 停止接收新连接，**宽限 15–30 秒把正在处理的请求跑完**；④ 刷盘日志、关闭连接池安全退出！
+
+当上游以 `10,000 QPS` 持续涌入而下游数据库只能稳定消化 `3,000 QPS` 时，**无界内存队列**只会把“快失败”拖成“延迟飙升 + OOM Kill 整进程崩溃”。正确架构是：**有界队列 + 明确拒绝（HTTP `429` / gRPC `RESOURCE_EXHAUSTED`）+ 快速超时（Fail-Fast）**。
+
+**零 502 优雅停机 4 步时序（收到 `SIGTERM` 后）**：
+
+```text
+K8s/LB 发送 SIGTERM
+  ├─ ① 立即将 /readyz 探针置为 503，停止新流量路由
+  ├─ ② 睡眠 3–5 秒（preStop），等待 LB/kube-proxy 规则同步完成
+  ├─ ③ 调用 server.Shutdown(ctx)，拒绝新请求，等待在途请求完成（宽限 15–30s）
+  └─ ④ 刷盘异步日志与监控缓冲 → 关闭 DB/Redis 连接池 → 进程 exit(0)
+```
+
+**Go 优雅停机可运行模板**：
+
+```go
+srv := &http.Server{Addr: ":8080", Handler: router}
+go func() {
+    if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+        log.Fatalf("listen: %v", err)
+    }
+}()
+
+quit := make(chan os.Signal, 1)
+signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+<-quit
+
+ready.Store(false)                  // ① 立刻让 /readyz 返回 503
+time.Sleep(5 * time.Second)         // ② 等待负载均衡摘流传播
+ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+defer cancel()
+if err := srv.Shutdown(ctx); err != nil { // ③ 停止接新连，等待存量请求结束
+    log.Printf("forced shutdown: %v", err)
+}
+// ④ 关闭数据库连接池、刷盘日志
+```
+
+---
 
 ## 阶段三：IO 多路复用、Reactor 与 `io_uring`（第 12–17 课）
 
 ### 第 12 课 `【核心必学】` 互动对比器：BIO / NIO / `epoll` / Reactor / `io_uring` 与内存估算
-不同连接规模和延迟目标下，各种 IO 模型该怎么选？点下方工具一键对比内核开销与内存账本：
+
+不同连接规模和延迟目标对应不同的内核开销与内存模型。使用下方工具直观测算缓冲内存与模型取舍：
 
 <!-- WIDGET:io_model_lab -->
 
 ### 第 13 课 `【核心必学】` Linux 5 种 IO 模型（阻塞 / 非阻塞 / 多路复用 / 信号驱动 / 异步）
-读透任何 IO 模型只需盯住 **一次 `recv()` 的两个阶段**：① **等数据到达内核 Socket 缓冲区**；② **把数据从内核态拷贝到用户态内存**。
-- 传统 **BIO**：两阶段全程傻等（线程挂起）；
-- **NIO 非阻塞**：阶段一不断轮询耗爆 CPU；
-- **IO 多路复用（`select / poll / epoll`）**：用一个线程同时盯住 10 万个 fd 哪个就绪（**依然是同步 IO**，因为阶段二 `read()` 拷贝还是自己调！）；
-- **真正异步 IO（Linux 5.1+ `io_uring`）**：你提交读请求后立刻去干别的，内核把两阶段全干完放进完成队列通知你！
+
+理解任何网络 IO 模型只需拆解一次 `recv()` 的两个阶段：**阶段一（等待数据抵达内核 Socket 缓冲区）** 与 **阶段二（将数据从内核态拷贝到用户态缓冲区）**。
+
+| IO 模型 | 阶段一（等数据） | 阶段二（拷贝到用户态） | 是否同步 IO | 典型缺陷 / 优势 |
+| :--- | :--- | :--- | :--- | :--- |
+| **阻塞 IO（BIO）** | 线程挂起等待 | 线程阻塞拷贝 | 同步 | 编码简单，高并发下线程栈与切换爆炸 |
+| **非阻塞 IO（NIO）** | 立即返回 `EAGAIN`，轮询消耗 CPU | 线程阻塞拷贝 | 同步 | 单独轮询空耗 CPU，常配合多路复用使用 |
+| **IO 多路复用（`epoll`）** | 单线程等大量 fd 就绪事件 | 线程自行 `read()` 拷贝 | 同步 | 少量线程管十万连接，当前工业绝对主流 |
+| **信号驱动 IO（SIGIO）** | 注册信号回调，触发后读取 | 线程阻塞拷贝 | 同步 | TCP 下信号语义复杂，生产少用 |
+| **异步 IO（`io_uring`）** | 内核异步等待 | 内核直接拷贝至用户缓冲后通知 | **异步** | 批量共享环形队列，极低 syscall 开销 |
 
 ### 第 14 课 `【核心必学】` `select` / `poll` 为什么输给 `epoll`？
-- **`select`**：默认硬上限 **`1024` 个 fd**，每次调用都把整张 fd 位图从用户态全量拷贝进内核、再 **`O(n)`** 逐个扫一遍看谁就绪！10 万连接下哪怕只有 3 个连接有数据也得全扫！
-- **`poll`**：改成链表取消了 1024 硬上限，但依然免不了全量拷贝和 **`O(n)` 线性扫描**。
-- **`epoll` 三板斧（`epoll_create / epoll_ctl / epoll_wait`）**：内核里用 **红黑树** 管理全部监控 fd（增删改 `O(log N)`），再用 **就绪双向链表** 挂接活跃事件（网卡中断回调直接挂入！）——**`epoll_wait` 只返回真正活跃的连接，效率 `O(活跃数)`！**
+
+| 对比项 | `select` | `poll` | `epoll` |
+| :--- | :--- | :--- | :--- |
+| **最大 fd 数量** | 默认位图硬上限 `1024`（`FD_SETSIZE`） | 链表无硬上限 | 无硬上限（受 `ulimit -n` 与内存约束） |
+| **用户/内核数据拷贝** | 每次调用全量拷贝 fd 集合 | 每次调用全量拷贝 `pollfd` 数组 | `epoll_ctl` 注册一次，常驻内核 |
+| **查找就绪 fd 复杂度** | `O(n)` 线性扫描全部监控 fd | `O(n)` 线性扫描全部监控 fd | `O(活跃数)`，仅返回就绪双向链表 |
+| **底层数据结构** | 位图数组 | 动态数组 | 红黑树（管理全量 fd）+ 双向链表（就绪队列） |
+
+`epoll` 高效的根因不是“遍历更快”，而是借助**事件驱动回调机制**：调用 `epoll_ctl(EPOLL_CTL_ADD)` 时内核把回调挂到 Socket 等待队列；网卡收到数据包触发软中断后，直接将就绪 fd 挂进 `rdllist` 双向链表，`epoll_wait` 只需搬运活跃事件即可。
 
 ### 第 15 课 `【核心必学】` `epoll` 边缘触发（`ET`）vs 水平触发（`LT`）
-这是无数 C++/Go/Java 底层开发者栽过跟头的经典开关：
-- **`LT`（Level-Triggered 水平触发，默认且更稳妥）**：只要接收缓冲区里还剩 1 字节没读完，下次 `epoll_wait` 会**不断重复提醒你**，绝不容易丢消息。
-- **`ET`（Edge-Triggered 边缘触发，极致高性能）**：只在状态“从空变有”那一刻通知你 **唯一一次！** 因此使用 `ET` **必须配合非阻塞 Socket，且在 `while` 循环里一次性读干净直到返回 `EAGAIN / EWOULDBLOCK`**——少读半包，剩下的数据就会永远躺在缓冲里饿死！
 
-### 第 16 课 `【核心必学】` Reactor 线程模型与绝不阻塞 EventLoop 的铁律！
-现代高性能网络框架（Netty / Redis / Nginx / Node.js）几乎全部基于 **主从 Reactor 模型**：
-- **Boss Reactor 线程组**：只干一件事——不断 `accept()` 接收新连接并派发给 Worker；
-- **Worker EventLoop 线程组**（数量常设 `CPU 核数 × 1 ~ 2`）：专管监听读写就绪、编解码与轻量协议路由。
-- **生死红线**：**绝对禁止在 EventLoop 线程里跑同步 SQL 查询、调用阻塞 HTTP 客户端、写 `Thread.sleep()`、或执行高耗时加密压缩！** 因为 1 个 EventLoop 身上挂着几千条连接，一堵就是几千人集体假死超时！重任务一律扔进独立 **业务线程池** 或改用真异步驱动！
+- **`LT`（Level-Triggered 水平触发，默认）**：只要 Socket 接收缓冲区仍余至少 1 字节未读，后续 `epoll_wait` 会持续通知该 fd 可读。编码容错率高，不易漏数据。
+- **`ET`（Edge-Triggered 边缘触发）**：仅在状态发生跳变（如缓冲区从空变为有数据）时通知**唯一一次**。使用 `ET` 必须搭配非阻塞 Socket，并在循环中读到返回 `EAGAIN / EWOULDBLOCK` 为止。
+
+**错误写法 vs 正确写法（`epoll ET` 读数据）**：
+
+```c
+// ❌ 错误：ET 模式下只读 1024 字节，剩余 300 字节不会再次触发 epoll_wait，请求永久卡死
+ssize_t n = recv(fd, buf, 1024, 0);
+
+// ✅ 正确：ET + O_NONBLOCK + while 循环彻底排空直到 EAGAIN
+while (1) {
+    ssize_t n = recv(fd, buf, sizeof(buf), 0);
+    if (n > 0) {
+        process_bytes(buf, n);
+    } else if (n == 0) {
+        close_conn(fd); // 对端正常关闭 FIN
+        break;
+    } else if (errno == EAGAIN || errno == EWOULDBLOCK) {
+        break; // 本轮内核缓冲已读空，安全退出等待下次边沿
+    } else if (errno == EINTR) {
+        continue; // 被信号中断，重试读
+    } else {
+        close_conn(fd); // 真实网络错误，关闭释放
+        break;
+    }
+}
+```
+
+### 第 16 课 `【核心必学】` Reactor 线程模型与绝不阻塞 EventLoop 的铁律
+
+Nginx、Redis、Netty 与 Node.js 的高性能骨架均源于 **主从 Reactor 模型**：
+
+```text
+Boss Reactor (1~2 线程)
+  └─ accept() 监听端口 ──(轮询派发新连接)──► Worker EventLoop-1 (epoll_wait / 编解码)
+                                         ├──► Worker EventLoop-2 (epoll_wait / 编解码)
+                                         └──► Worker EventLoop-N (核数 × 1~2)
+                                                     │
+                                                     ▼ 异步投递耗时任务
+                                              独立业务线程池 (DB / RPC / 加解密)
+```
+
+**EventLoop 阻塞红线**：1 个 EventLoop 线程往往同时托管数千条活跃连接。如果在 EventLoop 上执行同步 SQL 查询、阻塞 HTTP 调用、`Thread.sleep()`、大 JSON 解析或重度加密压缩，整条线程上的数千名用户会同时卡死并触发连锁超时。重 CPU 或阻塞 IO 任务一律丢进独立业务线程池或更换真异步驱动。
 
 ### 第 17 课 `【核心必学】` Linux `io_uring` 简介：共享环形队列与极低系统调用开销
-哪怕是 `epoll`，每次读/写依然要频繁触发 `syscall` 系统调用，而随着 Meltdown/Spectre 安全补丁上线，一次系统调用上下文切换代价变高了很多。
-- **`io_uring`（Linux 5.1+）革新**：在用户态与内核态之间直接共享 **SQ（提交队列）+ CQ（完成队列）两块无锁环形内存缓冲区**！应用批量塞进 100 个读写任务，只需一次 `io_uring_enter`（开启 `SQPOLL` 甚至零 syscall！）内核就并发异步完成磁盘+网络 IO 并写回 CQ。
-- **云上现实提醒**：部分受限容器平台/安全基线默认通过 `seccomp` 禁用 `io_uring` 系统调用，选型前务必确认目标内核版本与安全策略！
+
+即使用 `epoll`，每次 `read` / `write` 仍会触发用户态与内核态切换（syscall）。在开启 CPU 侧信道安全补丁（如 Spectre/Meltdown 缓解）后，高频 syscall 的 CPU 开销尤为明显。
+
+- **`io_uring`（Linux 5.1+）机制**：内核与用户空间通过 `mmap` 共享两个无锁环形缓冲区——**提交队列 SQ（Submission Queue）** 与 **完成队列 CQ（Completion Queue）**。进程一次向 SQ 填充数十上百个读写/文件操作，仅调一次 `io_uring_enter`（配合内核线程 `IORING_SETUP_SQPOLL` 甚至可实现零 syscall 提交），完成后从 CQ 批量收割结果。
+- **云上与安全限制**：部分公有云容器安全基线（Docker / K8s 默认 `seccomp` 配置）以及企业加固策略可能因历史内核漏洞而禁用 `io_uring` 系统调用，选型前须实测目标环境内核版本（建议较新的 LTS 内核并持续打安全补丁）及 `seccomp` 策略。
+
+---
 
 ## 阶段四：三大现代后端网络框架对照与零拷贝（第 18–22 课）
 
 ### 第 18 课 `【核心必学】` Java `Netty` 核心抽象（`EventLoop / Channel / ByteBuf / Pipeline`）
-Netty 把复杂的 `NIO/epoll` 封装成了极其优雅的四大组件：`Channel`（连接抽象）、`EventLoop`（单线程循环调度器）、`ChannelPipeline`（像洋葱一样的责任链：粘包拆包 → TLS 解密 → 编解码 → 业务 Handler）、**`ByteBuf`**（读写双指针缓冲，免去老 JDK `ByteBuffer.flip()` 折磨！）。
-- **第一内存杀手**：Netty 默认使用 **堆外直接内存（DirectBuffer）** 并靠 **引用计数 `refCnt` 手动释放**（继承 `SimpleChannelInboundHandler` 会自动 release，但用原始 `ChannelInboundHandlerAdapter` 漏调 `ReferenceCountUtil.release(msg)` 就会导致 **堆外内存泄漏把容器 OOM Kill，而 JVM 堆监控看起来还空得很！**）。
+
+Netty 将底层 `NIO / epoll` 抽象为四个协作组件：`Channel`（连接）、`EventLoop`（单线程循环调度器）、`ChannelPipeline`（入站/出站责任链：拆包器 → TLS → 编解码 → 业务 Handler）与 `ByteBuf`（分离读写指针 `readerIndex` / `writerIndex`，免去 JDK `ByteBuffer.flip()`）。
+
+**头号内存杀手（堆外 DirectBuffer 泄漏）**：Netty 默认使用池化堆外直接内存并基于引用计数 `refCnt` 手动释放。使用原始 `ChannelInboundHandlerAdapter` 时若漏调 `ReferenceCountUtil.release(msg)`，JVM 堆监控看似健康但容器 RSS 会持续上涨直至 cgroup OOM（Exit 137）。
+
+```java
+// ❌ 错误：继承 ChannelInboundHandlerAdapter 后提前 return，未释放 ByteBuf 引用计数
+public class LeakyHandler extends ChannelInboundHandlerAdapter {
+    @Override
+    public void channelRead(ChannelHandlerContext ctx, Object msg) {
+        ByteBuf buf = (ByteBuf) msg;
+        if (buf.readableBytes() < 4) {
+            return; // 直接内存泄漏！
+        }
+        ctx.fireChannelRead(msg);
+    }
+}
+
+// ✅ 正确：消费终止时继承 SimpleChannelInboundHandler 自动 release；
+// 需向下游透传时使用 try/finally 或 ctx.fireChannelRead(msg) 移交所有权
+public class SafeHandler extends SimpleChannelInboundHandler<ByteBuf> {
+    private static final EventExecutorGroup BIZ_POOL = new DefaultEventExecutorGroup(16);
+
+    @Override
+    protected void channelRead0(ChannelHandlerContext ctx, ByteBuf msg) {
+        byte[] copy = new byte[msg.readableBytes()];
+        msg.readBytes(copy); // 在 EventLoop 快速拷走字节，绝不把堆外 ByteBuf 异步带进业务线程
+        BIZ_POOL.execute(() -> handleBusiness(ctx, copy));
+    }
+}
+```
+
+**排障提示**：排查疑似堆外泄漏时，在测试环境添加 JVM 参数 `-Dio.netty.leakDetection.level=paranoid` 捕获精确分配栈，定位后恢复默认 `simple` 避免影响线上吞吐。
 
 ### 第 19 课 `【核心必学】` Go `netpoller` + Goroutine：用同步写法享异步性能
-为什么 Go 写高并发服务端既快又不容易写乱？因为 Go 运行时把 **`epoll / kqueue / IOCP` 巧妙藏进了 `netpoller`** 配合 **`GMP` 协程调度器**：
-- 当某个 Goroutine 调用看似同步阻塞的 `conn.Read()` 而内核还没数据时，Go 底层并不傻等阻塞操作系统线程，而是**悄悄把 fd 注册进 `netpoller` 并挂起该协程**，立刻让出 CPU 线程去跑别的协程；等网卡数据到达时 `netpoller` 再精准唤醒它！
-- **结果**：代码写起来像古老 BIO 一样清晰直白（告别回调地狱！），并发吞吐却媲美复杂 Reactor 框架！
+
+Go 运行时在标准库 `net` 包底层封装了跨平台的 **`netpoller`**（Linux 下为 `epoll`，macOS 为 `kqueue`，Windows 为 `IOCP`），并与 **`GMP` 调度器** 无缝联动：
+
+- 业务 Goroutine 调用看似同步的 `conn.Read()` 时，若内核缓冲区尚无数据，运行时不会阻塞操作系统线程（M），而是将 fd 挂入 `netpoller`、停放（park）当前 Goroutine（G），立刻切去执行其他就绪协程。
+- 后台 `netpoller` 收到网卡就绪通知后重新唤醒该 Goroutine，使其无缝恢复运行。
+- **常见踩坑**：尽管网络 IO 不会阻塞 M 线程，但 **cgo 调用** 或高频阻塞文件 IO 会独占操作系统线程，可能导致 OS 线程数飙升。此外，启动海量 Goroutine 处理连接时若缺少池化与读写超时（`SetDeadline`），仍会引发协程泄漏和 OOM。
 
 ### 第 20 课 `【核心必学】` Rust `Tokio` 异步运行时与 `async/await` 零成本状态机
-Rust 把每个 `async fn` 在编译期直接翻译成一个紧凑的 **状态机结构体（`Future`）**，无需像 JVM 那样为每个异步任务开堆上厚重栈帧。
-- **核心注意点**：① Rust `Future` 是 **惰性的**（不 `.await` 或 `spawn` 就什么都不执行！）；② 和 Netty 一样严守铁律——**绝不在 async 任务里阻塞调用 `std::fs::read`、阻塞 `std::sync::Mutex` 或 `thread::sleep`**，阻塞工作必须放进 `tokio::task::spawn_blocking` 专用线程池！
+
+Rust 编译器将每个 `async fn` 静态展开为紧凑的状态机结构体（`Future`），在任务挂起时仅保存跨越 `.await` 的局部变量，无需像传统有栈协程那样为每个任务预分配独立栈内存。
+
+- **惰性执行**：创建 `Future` 本身不执行任何逻辑，必须通过 `.await` 或 `tokio::spawn` 交给执行器驱动。
+- **严禁阻塞 Worker 线程**：与 Netty 相同，不得在 `async` 上下文里调用 `std::thread::sleep`、`std::fs::read` 或长时间持有的 `std::sync::Mutex`；阻塞任务须交给 `tokio::task::spawn_blocking`。
+
+```rust
+use tokio::net::TcpListener;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+// 生产中还需配置超时、背压信号量 (Semaphore) 与优雅停机信号
+async fn run_echo() -> std::io::Result<()> {
+    let listener = TcpListener::bind("127.0.0.1:9000").await?;
+    loop {
+        let (mut socket, _) = listener.accept().await?;
+        tokio::spawn(async move {
+            let mut buf = [0u8; 4096];
+            while let Ok(n) = socket.read(&mut buf).await {
+                if n == 0 || socket.write_all(&buf[..n]).await.is_err() {
+                    break;
+                }
+            }
+        });
+    }
+}
+```
 
 ### 第 21 课 `【核心必学】` 零拷贝（Zero-Copy）：Kafka / Nginx 为什么发文件那么快？
-想把硬盘上的 1 GB 大文件发到网卡，传统 `read() + write()` 极其浪费 CPU：
-- **传统拷贝路径**：硬盘 → DMA 拷至内核 PageCache → **CPU 拷至用户态 buffer** → **CPU 再拷回内核 Socket 缓冲** → DMA 拷至网卡（**4 次上下文切换 + 4 次数据拷贝**！）。
-- **零拷贝加速（`sendfile` / `mmap` / `splice`）**：数据根本**不用绕去用户态转一圈！** 内核直接把 PageCache 描述符交给网卡 DMA 引擎发走（配合硬件 SG-DMA 甚至只剩 **2 次切换 + 2 次 DMA 拷贝，零 CPU 字节搬运！**）——这就是 Nginx 传静态大文件、Kafka 百万级吞吐消息的物理底牌！
+
+将磁盘上的 1 GB 文件发送给客户端网卡时，传统 `read() + write()` 与零拷贝 `sendfile()` 的数据流向对比如下：
+
+```text
+【传统 read() + write()：4 次上下文切换 + 4 次拷贝（含 2 次 CPU 拷贝）】
+磁盘 ──DMA──► 内核 PageCache ──CPU──► 用户态 buf ──CPU──► Socket 缓冲 ──DMA──► 网卡
+
+【sendfile() + SG-DMA：2 次上下文切换 + 2 次 DMA 拷贝（0 次 CPU 字节拷贝）】
+磁盘 ──DMA──► 内核 PageCache ──(仅传描述符与长度)──► 网卡 SG-DMA 引擎直接读发
+```
+
+- **常见技术选型**：Nginx 静态大文件传输启用 `sendfile on; tcp_nopush on;`；Kafka 底层 `FileRecords.writeTo` 依赖 Java `FileChannel.transferTo` 触发操作系统 `sendfile`；需要进程修改文件内容的小对象或共享索引场景则使用 `mmap`（注意缺页中断和文件映射过大引发的 RSS 上涨）。
+- **边界限制**：若数据在出站前必须在应用层做 TLS 加密（除非启用内核态 kTLS）或 Gzip 动态压缩，字节流必须经过用户态 CPU 处理，传统 `sendfile` 将无法直接生效。
 
 ### 第 22 课 `【核心必学】` WebSocket / SSE / gRPC 流式长连接的内存与广播优化
-做百万在线弹幕、IM 聊天或实时行情推送时，别把每条连接当“普通短请求”对待：
-1. **单连接内存瘦身**：避免为每条连接分配几十 KB 的无用上下文 Map 或大读缓冲——每多 10 KB，100 万连接就白烧 **10 GB 内存**！
-2. **广播写合并（Batching）**：高频行情 1 秒推 100 次不如聚合按 100ms 批量 flush 一次，系统调用开销骤降 10 倍！
-3. **踢掉慢消费者（Slow Consumer）**：如果 1 个弱网 2G 用户读不动导致服务端发送队列积压几十 MB，不设上限就会被少数慢连接拖垮整台广播节点——**一旦发缓冲超阈值立刻主动断开让他重连！**
+
+构建百万在线弹幕、IM 聊天或实时行情网关时，普通短请求习惯会导致内存和 syscall 爆炸：
+1. **单连接状态瘦身**：避免为每条连接挂接冗余 Map 或 64 KB 大读缓冲；每条连接多耗 10 KB，100 万连接就会额外吃掉 **10 GB 内存**。高并发网关常采用动态扩缩缓冲或全局共享读缓冲（读完按帧拷出）。
+2. **广播写合并（Batching / Coalescing）**：高频行情 1 秒推送 100 次不如按 `50–100 ms` 窗口聚合为一批再一次性 `write()` flush，显著压低内核态切换与小包帧头损耗。
+3. **剔除慢消费者（Slow Consumer）**：弱网客户端读取停滞时，服务端发送队列会持续积压。必须为每条连接设定待发缓冲水位上限（如 `Netty WRITE_BUFFER_WATER_MARK` 或有界 channel），一旦超限立即断开连接并让客户端重连同步最新快照，绝不允许少数慢连接拖垮整台节点。
+
+---
 
 ## 阶段五：Linux 网络参数与压测验证（第 23–24 课）
 
-### 第 23 课 `【核心必学】` 高并发服务端 `sysctl` 安全调优清单（只改懂的参数！）
-内核调优原则：**没量出瓶颈绝不盲改！** 下面是最常核查的 5 项安全基线：
-1. **`ulimit -n` / `fs.file-max`**：进程与全局文件描述符上限（高并发常配 `65535` ~ `1048576`）；
-2. **`net.core.somaxconn`**：Accept 全连接队列硬上限（默认可能偏小，高并发常调 `4096–32768`，并同步检查应用 `listen backlog`）；
-3. **`net.ipv4.ip_local_port_range`**：出站临时端口范围（如 `1024 65535`），配合 Keep-Alive 连接池彻底告别端口耗尽；
-4. **`net.core.rmem_max / wmem_max`**：Socket 收发缓冲最大值（长肥管道按 `BDP` 测算！）；
-5. **`net.ipv4.tcp_congestion_control = bbr`**：外网跨地域/弱网环境优先实测启用 BBR。
+### 第 23 课 `【核心必学】` 高并发服务端 `sysctl` 安全调优清单（只改懂的参数）
 
-### 第 24 课 `【核心必学】` 用 `wrk` / `k6` / `ss` 做闭环压测（看 `P99` 别只看平均！）
-**平均值是线上最会骗人的指标！** 假设 99 个请求只要 `5ms`、1 个倒霉请求卡了 `10 秒`，平均值看起来才 `105ms`——但真实世界里每天有 1% 用户觉得你的产品烂透了！
-- **专业压测 4 要素**：① 必须盯住 **`P50 / P95 / P99 / P99.9` 长尾延迟 + 错误率 + 实际 QPS**；② 同步监控 **CPU、内存、GC 暂停、磁盘 IO、`ss -s`、`TcpExtListenOverflows`** 找出真正短板；③ 每次只改 **1 个变量** 做前后对比（控制变量法！）；④ 区分 **稳态压测** 与 **阶梯加压找拐点**，绝不让压测工具自己先跑满 CPU 制造假瓶颈！
+调优底线：**未观测到瓶颈不盲改**。以下为生产最常核查的 7 项安全基线，变更前先记录原值并灰度单机验证：
+
+| 参数 | 常见默认风险 | 高并发参考值 | 解决什么问题 |
+| :--- | :--- | :--- | :--- |
+| `fs.file-max` / `LimitNOFILE` | 进程仅 `1024` | `262144` ~ `1048576` | 杜绝 `Too many open files` |
+| `net.core.somaxconn` | 部分老内核仅 `128` | `4096` ~ `32768` | 防止 Accept 全连接队列溢出 |
+| `net.ipv4.tcp_max_syn_backlog` | 易被突发握手打满 | `4096` ~ `16384` | 承接突发新建连与防 SYN 洪峰 |
+| `net.ipv4.ip_local_port_range` | 仅约 2.8 万出站端口 | `1024 65535` | 扩大客户端/代理出站临时端口池 |
+| `net.core.rmem_max / wmem_max` | 限死单连接吞吐上限 | 按 BDP 测算（如 `16777216`） | 跑满跨洋/高带宽长肥管道 |
+| `net.ipv4.tcp_congestion_control` | 弱网下 CUBIC 降速 | `bbr`（配 `fq`） | 提升丢包/长距离链路吞吐 |
+| `net.ipv4.tcp_fin_timeout` | 默认 `60s` | `15` ~ `30` | 加速回收 `FIN_WAIT_2` 孤儿连接 |
+
+**严禁照抄的危险/废弃参数**：`net.ipv4.tcp_tw_recycle`（Linux 4.12 已删，会丢弃 NAT 后正常用户 SYN 包）；盲目设置超大 `tcp_rmem` 默认值（导致百万空闲连接吃爆物理内存）。
+
+### 第 24 课 `【核心必学】` 用 `wrk` / `k6` / `ss` 做闭环压测（看 `P99` 别只看平均）
+
+**平均值是最容易误导的指标**：若 99 个请求耗时 `5 ms`，1 个请求卡顿 `10,000 ms`，算术平均仅为 `105 ms`，但真实业务里每 100 名用户就有 1 名遭遇极端超时。
+
+**k6 阶梯压测最小脚本（`load_test.js`）**：
+
+```javascript
+import http from 'k6/http';
+import { check } from 'k6';
+
+export const options = {
+  stages: [
+    { duration: '30s', target: 50 },   // 预热
+    { duration: '60s', target: 200 },  // 稳态中压
+    { duration: '60s', target: 500 },  // 逼近拐点
+    { duration: '30s', target: 0 },    // 恢复观察连接释放
+  ],
+  thresholds: {
+    http_req_failed: ['rate<0.01'],     // 错误率低于 1%
+    http_req_duration: ['p(99)<200'],   // P99 低于 200ms
+  },
+};
+
+export default function () {
+  const res = http.get('http://127.0.0.1:8080/api/items/1');
+  check(res, { 'status is 200': (r) => r.status === 200 });
+}
+```
+
+**闭环压测 4 要素**：
+1. 同步采集服务端 `P50 / P95 / P99 / P99.9`、错误率、实际 QPS 与 CPU/内存/GC/网卡指标。
+2. 每次只修改 **1 个变量**（如连接池大小、Keep-Alive、`TCP_NODELAY` 或索引），留存前后对照。
+3. 区分 **压测端瓶颈** 与 **服务端瓶颈**：若压测机 CPU 已跑满 100% 或自身 `TIME_WAIT` 耗尽，则数据失真。
+4. 寻找容量拐点并在其下方留足 `30%–50%` 冗余，按此设置限流熔断阈值。
+
+---
 
 ## 附录 A：TCP 常用排障命令速查
-- `ss -s`：一键看当前 TCP 各状态总计（`ESTABLISHED` / `TIME_WAIT` / `CLOSE_WAIT`）。
-- `ss -lnt`：看监听端口 `Recv-Q`（当前排队连接数）是否逼近 `Send-Q`（队列上限）！
-- `tcpdump -i any port 8080 -nn -w cap.pcap`：抓包回放进 Wireshark 看重传与 RST。
+
+| 排障场景 | 推荐命令 | 关键判定信号 |
+| :--- | :--- | :--- |
+| **全局连接状态汇总** | `ss -s` | 对比 `estab`、`timewait`、`orphaned` |
+| **查全连接队列溢出** | `ss -lnt '( sport = :8080 )'` + `nstat -az TcpExtListenOverflows` | `Recv-Q ≈ Send-Q` 且溢出计数递增 |
+| **定位 `CLOSE_WAIT` 泄漏进程** | `ss -tanp \| grep CLOSE-WAIT` | 直接输出未关连接的 PID 与进程名 |
+| **看实时重传与 RTT** | `ss -tin` / `nstat -az TcpRetransSegs TcpOutSegs` | 重传率 > 1% 重点怀疑弱网或网卡丢包 |
+| **抓包还原握手与 RST** | `tcpdump -i any port 8080 -nn -c 5000 -w cap.pcap` | 回放至 Wireshark 过滤 `tcp.flags.reset==1` |
 
 ## 附录 B：配套阅读
+
 - 向上衔接 [《服务端性能调优与排障》](../backend-perf-troubleshooting-course/服务端性能调优_可观测性与线上排障实战_Profiling_GC_eBPF教程.html) 与 [《分布式系统深入》](../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html)。
 
-### 附录 C：Linux 内核连接排障与 Python `asyncio` 并发限流实操
+## 附录 C：Linux 内核连接排障与 Python `asyncio` 并发限流实操
 
 ```bash
 # 排查端口连接态、全连接队列溢出与 TIME_WAIT 压力
@@ -165,7 +641,7 @@ nstat -az TcpExtListenOverflows TcpExtListenDrops
 ```
 
 ```python
-# 演示：用 Semaphore 控制并发 + 绝不在事件循环里调阻塞 time.sleep()
+# 用 Semaphore 控制下游最大并发，绝不在事件循环中调用阻塞 time.sleep()
 import asyncio
 import time
 
@@ -176,7 +652,7 @@ async def fake_io(idx: int, sem: asyncio.Semaphore) -> str:
 
 async def main() -> None:
     t0 = time.perf_counter()
-    sem = asyncio.Semaphore(20)  # 限制对下游的最大并发连接数
+    sem = asyncio.Semaphore(20)
     results = await asyncio.gather(*(fake_io(i, sem) for i in range(100)))
     elapsed = (time.perf_counter() - t0) * 1000
     print(f"完成 {len(results)} 个请求，耗时 {elapsed:.1f} ms（理论 ~250ms）")
@@ -187,7 +663,7 @@ if __name__ == "__main__":
 
 ## 附录 D：五级阶梯通关实验（可跑 · 可验）
 
-正文 24 课是地图；这 4 个小实验是「我真的动过手」的证据。全部只用 Python 标准库。
+以下 4 个实验仅使用 Python 标准库，可按阶梯逐个运行验证：
 
 ### 阶梯 1（零基础 → 入门）：算清 C10K 的缓冲内存账
 
@@ -196,37 +672,45 @@ for conns, buf_kb in [(10_000, 8), (1_000_000, 8)]:
     print(conns, "连接 ×", buf_kb, "KB =", round(conns * buf_kb / 1024, 1), "MB")
 ```
 
-预期：`10000 × 8KB = 78.1 MB`；`1,000,000 × 8KB = 7812.5 MB`（这就是为什么 C10M 不能一连接一线程）。
-**验收**：不看答案说清「C10K 的瓶颈不是 CPU，而是什么」。
+预期：`10000 × 8KB = 78.1 MB`；`1,000,000 × 8KB = 7812.5 MB`（说明为何 C10M 不能沿用一连接一线程与过大默认缓冲）。
+**验收**：脱稿说明“C10K 最先遇到的 4 个资源瓶颈分别是什么”。
 
 ### 阶梯 2（入门 → 进阶）：20 行 `selectors` 单线程 echo server
 
 ```python
 import selectors, socket
 sel = selectors.DefaultSelector()
-ls = socket.socket(); ls.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-ls.bind(("127.0.0.1", 9000)); ls.listen(); ls.setblocking(False)
+ls = socket.socket()
+ls.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+ls.bind(("127.0.0.1", 9000))
+ls.listen()
+ls.setblocking(False)
 sel.register(ls, selectors.EVENT_READ)
 while True:
     for key, _ in sel.select():
         if key.fileobj is ls:
-            c, _ = ls.accept(); c.setblocking(False); sel.register(c, selectors.EVENT_READ)
+            c, _ = ls.accept()
+            c.setblocking(False)
+            sel.register(c, selectors.EVENT_READ)
         else:
             data = key.fileobj.recv(1024)
-            if not data: sel.unregister(key.fileobj); key.fileobj.close()
-            else: key.fileobj.sendall(data)
+            if not data:
+                sel.unregister(key.fileobj)
+                key.fileobj.close()
+            else:
+                key.fileobj.sendall(data)
 ```
 
-**验收**：开两个终端 `python echo_selectors.py` 与 `nc 127.0.0.1 9000` 发一句话能回显；说清「单线程为什么能同时服务多个连接」「阻塞在 recv 会怎样」。
+**验收**：分别启动服务端与 `nc 127.0.0.1 9000` 完成双向回显；讲清单线程为何能同时维护多条连接，以及若把阻塞操作塞进 `recv` 分支会产生什么后果。
 
-### 阶梯 3（进阶 → 深入）：`asyncio.Semaphore` 限流 + 别阻塞事件循环
+### 阶梯 3（进阶 → 深入）：`asyncio.Semaphore` 限流与不阻塞事件循环
 
 ```python
 import asyncio, time
 
 async def worker(sem, i):
-    async with sem:              # 同时最多 5 个在跑
-        await asyncio.sleep(0.01) # 模拟 IO；绝不能在事件循环里 time.sleep 或同步查库！
+    async with sem:               # 同时最多 5 个在跑
+        await asyncio.sleep(0.01) # 非阻塞等待；不可替换为 time.sleep 或同步查库
         return i
 
 async def main():
@@ -238,28 +722,29 @@ async def main():
 asyncio.run(main())
 ```
 
-预期：20 个任务 / 并发 5 → 约 `0.04 s`（分 4 批 ×10ms）。把 `Semaphore(5)` 改 20 → 约 0.01s。**验收**：解释 Semaphore 与 TCP 全连接队列的区别；说出把 `time.sleep` 塞进协程为什么会卡死所有人。
+预期：20 个任务 / 并发 5 → 约 `0.04 s`（分 4 批 × 10ms）；将 `Semaphore(5)` 改为 `20` → 约 `0.01 s`。
+**验收**：区分 `Semaphore` 与 TCP 全连接队列各自拦截的层次；解释为何同步 `time.sleep` 会冻结整个事件循环。
 
-### 阶梯 4（深入 → 精通）：交一份能复跑的压测小报告
+### 阶梯 4（深入 → 精通）：交一份可复跑的压测对比报告
 
-用 `wrk` / `k6` 压你的接口，必须记录：并发数、持续时间、**P99**（不是只报平均）、错误率、实际 QPS；再加一组压测前后对照：改了什么（如连接池、keep-alive、索引）→ P99 从多少到多少；以及失败时 `ss -s` / `ss -lnt` 看到的现象。
-**验收**：一份不超过 1 页的 Markdown（命令 + 原始输出 + 自己结论 + 尚未验证项）。没有实测数字，不要写「高并发」；做不到就写「当前最高：进阶」。
+用 `wrk` 或 `k6` 压测自有接口，记录并发数、持续时长、**P99**、错误率与实际 QPS；附上改动前后对照组（如启用 Keep-Alive 连接池、调整 backlog、关闭 Nagle 等）以及异常时 `ss -s` / `ss -lnt` 输出。
+**验收**：一页以内 Markdown（含命令、原始输出、结论与未验证项）。无实测数据不要标记“高并发完成”。
 
 ---
 
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点
-1. 线上看到几万个 **`TIME_WAIT`** 多半是短连没开 Keep-Alive 连接池；看到几万个 **`CLOSE_WAIT`** 100% 是**你自己代码漏调 `close()`** 泄了连接！别瞎抄陈旧 `tcp_tw_recycle` 博客！
-2. Reactor / Netty EventLoop / Tokio 异步任务里**绝不阻塞执行同步 SQL、大锁或 `sleep`**——一堵就是成千上万条连接集体超时！
-3. 发版滚更务必先摘流量/置 `/healthz` 失败 → 等待存量请求处理完（`SIGTERM` 优雅停机）→ 再退进程，彻底告别发布期毛刺 502。
+1. 大量 **`TIME_WAIT`** 多由短连接未开启 Keep-Alive 连接池引发；大量 **`CLOSE_WAIT`** 属于代码漏调 `close()` 导致的 fd 泄漏，不可盲抄废弃的 `tcp_tw_recycle`。
+2. Reactor / Netty EventLoop / Tokio `async` 线程中禁止执行同步 SQL、大锁、磁盘阻塞读写或 `sleep`，阻塞操作统一路由至独立业务池或 `spawn_blocking`。
+3. 发布滚更严格遵循 `置 /readyz 失败 → 等 LB 摘流 → 宽限等存量请求完成 → 关池退出`，避免发布窗口出现毛刺 502。
 
-### 二、新人最常「交学费」常见问题与排查顺序
-> ⚠️ 常见问题：Netty 里误把耗时的 DB 查塞进 EventLoop IO 线程导致整个服务吞吐骤跌、盲调内核参数却没查 `TIME_WAIT`/全连接队列溢出、长连接没设闲置超时漏句柄。排查顺序：① 先跑 `ss -s` 与 `netstat -s` 看 `listen overflows / TIME_WAIT`；② 用火焰图确认 EventLoop 是否被阻塞；③ 耗时逻辑投递到业务线程池。
+### 二、新人高频故障与排查顺序
+> ⚠️ 典型事故：Netty 在 EventLoop 中执行同步查库导致全节点超时；仅放大应用 `backlog` 忽略 `somaxconn` 导致全连接溢出；长连接未设闲置超时与慢消费者水位导致内存缓慢爬升 OOM。排查顺序：① `ss -s` 与 `nstat -az` 确认队列溢出/`TIME_WAIT`/`CLOSE_WAIT`；② 用火焰图确认 EventLoop 是否被阻塞；③ 核查堆外内存与发送缓冲水位。
 
-### 三、随身工具箱与老手组合口诀
-- ss -s / ss -lnt / nstat（毫秒级看 TCP 状态、全连接队列溢出与丢包）
-- wrk / k6（盯死 P95/P99 长尾延迟而非平均值）
-- tcpdump + Wireshark（抓包还原重传、RST 与 TLS/HTTP/2 交互）
+### 三、随身工具箱与组合用法
+- `ss -s` / `ss -lnt` / `nstat`（毫秒级核查 TCP 状态、全连接队列溢出与重传）
+- `wrk` / `k6`（关注 P95/P99 长尾延迟与拐点而非平均值）
+- `tcpdump` + **Wireshark**（抓包还原重传、RST 与 TLS/HTTP/2 交互）
 
-> **组合用法口诀**：先抓指标再调参（连接数/队列/延迟/丢包）→ 复用连接池与零拷贝 `sendfile` → 压测从低到高找真正的木桶短板（CPU/内存/网卡/下游 DB）。
+> **组合口诀**：先采集指标确认瓶颈（连接状态/队列/重传/延迟）→ 再优化连接池、零拷贝与背压边界 → 单变量阶梯压测验证 P99。

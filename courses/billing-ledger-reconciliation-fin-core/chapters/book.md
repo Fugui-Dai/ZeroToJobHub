@@ -46,7 +46,6 @@
 
 官方资料：[PostgreSQL 事务隔离](https://www.postgresql.org/docs/current/transaction-iso.html)；[ISO 4217](https://www.iso.org/iso-4217-currency-codes.html)。
 
-
 #### 账务核心三层架构与对账闭环
 
 ```text
@@ -60,7 +59,6 @@
 ```
 
 - **基础目录/模块分工**：`account/`（科目与账户余额表）、`journal/`（只增不改的会计分录流水）、`settlement/`（手续费/分账/打款批次）、`reconcile/`（账单拉取、比对与差异工单）。
-
 
 > **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
 
@@ -258,8 +256,6 @@
 
 3. 验证从分录聚合出的余额与缓存余额一致，并能定位任意一分钱。
 
-官方资料：[IFRS 15](https://www.ifrs.org/issued-standards/list-of-standards/ifrs-15-revenue-from-contracts-with-customers/)；[ISO 4217](https://www.iso.org/iso-4217-currency-codes.html)。
-
 ### 第 8 课 `【核心必学】` 资产、负债、收入、费用与在途资金：每种科目的余额方向
 
 同一个数字在不同科目里意义完全不同。银行账户多 100 是资产增加，用户余额多 100 是平台负债增加，平台收入多 100 是经营成果，渠道待结算多 100 则要等外部清算确认。
@@ -454,8 +450,6 @@
 
 3. 用部分退款与跨日规则变化检查后处理只读原快照与合同策略。
 
-官方资料：[IFRS 15](https://www.ifrs.org/issued-standards/list-of-standards/ifrs-15-revenue-from-contracts-with-customers/)；[ISO 4217](https://www.iso.org/iso-4217-currency-codes.html)。
-
 ### 第 14 课 `【核心必学】` 买三件退一件退多少：部分退款、优惠回退与尾差归属
 
 退款是原支付的反向核对，不是按当前价格重新结算。订单中每件商品实际承担的现金、余额、积分和优惠必须从原始快照恢复，再结合退款政策决定权益与资金来源。
@@ -485,8 +479,6 @@
 2. 并发与多次退款下验证累计退款等于原实付且各资金源按规则返回。
 
 3. 逐项检查收入、税、手续费、积分和发票随退款同步冲减。
-
-官方资料：[IFRS 15](https://www.ifrs.org/issued-standards/list-of-standards/ifrs-15-revenue-from-contracts-with-customers/)；[ISO 4217](https://www.iso.org/iso-4217-currency-codes.html)。
 
 ### 第 15 课 `【核心必学】` 平台多方分账、佣金与渠道手续费：谁的收入、谁的应付
 

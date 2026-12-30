@@ -7,11 +7,11 @@
 2. **“逐词翻成中文再理解”**：长远目标不是译成中文，而是**直接把词连成画面/动作**（看见 `shipping delayed`，脑子里立刻浮现“货晚发了”的画面）。
 3. **“遇 1 个生词就停下来查”**：查一次字典打断一次思路，读 1 页纸断 15 次，读完还是不知道整段在说啥！**规则：先整段读完；只有反复出现 2 次以上、或堵死核心意思的词，才在读完后查！**
 
-### 二、4 大核心阅读技巧（做题、看邮件、查文档通吃！）
+### 二、4 大核心阅读技巧（做题、看邮件、查文档通吃）
 
 | 技巧 | 干嘛用？ | 怎么操作（大白话） | 职场实战场景 |
 | :--- | :--- | :--- | :--- |
-| **`Skimming`（略读）** | **30 秒抓主旨** | 只读**标题、加粗词、每段第 1 句和最后 1 句**，跳过例子和数字细节 | 判断客户这封长邮件是来夸你、砍价还是投诉！ |
+| **`Skimming`（略读）** | **30 秒抓主旨** | 只读**标题、加粗词、每段第 1 句和最后 1 句**，跳过例子和数字细节 | 判断客户这封长邮件是来夸你、砍价还是投诉。 |
 | **`Scanning`（扫读）** | **10 秒找特定信息** | 眼睛像雷达一样只盯**大写字母、数字、日期、金额、单号、`MUST / Deadline`** | 在 10 页合同里秒找 `Lead Time` 或违约金上限 |
 | **猜生词 4 招** | **不查字典照样懂** | ① 看前后句（解释/举例 `such as / e.g.`）<br>② 看转折反义（`but / however / unlike`）<br>③ 拆词根词缀（第 54 课！）<br>④ 修饰性生词直接当“某物/很……”跳过 | 读英文技术博客/新闻时保持流畅度 |
 | **`Inference`（推断）** | **读懂“没明说的话”** | 抓住作者的**情绪词、让步词和对比**（如 `unfortunately`、`only`、`despite`、`while`） | 看出招聘启事里“fast-paced”常暗示节奏快/易加班 |
@@ -19,7 +19,7 @@
 ### 三、每天 15 分钟“真阅读” 3 遍工作流
 1. **第 1 遍（速读，不查词！）**：限时 2 分钟读完，用 1 句话总结：“谁 + 做了什么 + 结果/要求是什么？”
 2. **第 2 遍（定位抓细节 + 做题）**：用 `Scanning` 回原文找证据，**别凭印象蒙！**
-3. **第 3 遍（精读收词）**：只挑 **3～5 个最有用的高频生词/整句搭配**记下来（绝不把 20 个冷门词全抄一遍！）。
+3. **第 3 遍（精读收词）**：只挑 **3～5 个最有用的高频生词/整句搭配**记下来（绝不把 20 个冷门词全抄一遍）。
 
 ### 阅读速度自测小参考（非硬标准，仅供感受）
 - **A1–A2**：读懂 50～100 词通知/短邮件，抓出时间、地点、要干嘛。
@@ -31,7 +31,7 @@
 
 # 第 68 课：分级阅读实战 I（A1–B1 真实短文 4 篇 + 理解自测）
 
-> **练习建议**：先**不查字典、不看答案**，带着问题自己读一遍选答案，再看底部的核对与拆解！
+> **练习建议**：先**不查字典、不看答案**，带着问题自己读一遍选答案，再看底部的核对与拆解。
 
 ---
 
@@ -61,7 +61,7 @@
 
 - **小注**：`pushed back`（推迟）｜ `duplicate`（重复的）｜ `unrelated`（无关的）
 - **自测题**：
-  1. 为什么 v2.4 要从周四推迟到下周一？（用大白话说清那个 bug！）
+  1. 为什么 v2.4 要从周四推迟到下周一？（用大白话说清那个 bug）
   2. 到周五下午前，其他开发同事**不能**做什么？
 
 ---
@@ -105,7 +105,7 @@
 > *We understand your frustration regarding the delay to Shipment #884 under **FOB Shanghai (Incoterms® 2020)**. However, as noted in Clause 11 (Force Majeure) of our sales contract, port closures triggered by severe typhoons fall outside the seller's control and exempt both parties from late-delivery penalties during the closure window. That said, we value our partnership and want to help minimize the impact on your retail launch: our warehouse has kept all cargo dry and insured at no storage fee to you, and we have worked with your freight forwarder to prioritize the very first vessel departing once operations resume. Please note that once the goods are loaded on board at Shanghai Port, transit risk transfers to the buyer as standard under FOB.*
 
 - **关键词小注**：`triggered by`（由……引发）｜ `exempt ... from`（免除……）｜ `freight forwarder`（货代）｜ `prioritize`（优先安排）
-- **阅读排查题（高阶推断！）**：
+- **阅读排查题（高阶推断）**：
   1. 卖家同意支付“延期交货违约金”吗？它的依据是什么？
   2. **隐含态度题**：卖家是不是两手一摊什么都不管了？请说出卖家做了哪 2 件善意补救？
   3. 货物在**上海港装上船之后**在海上遇到风浪受损，由谁承担风险？
@@ -116,7 +116,7 @@
 > *Unless Tenant delivers written notice of non-renewal at least sixty (60) days prior to the Expiration Date, this Lease shall automatically convert to a month-to-month tenancy at a rate equal to 115% of the then-current monthly rent. Oral notice, text messages, or casual emails to the leasing office shall not satisfy this requirement; notice must be submitted via certified mail or the online tenant portal. Upon move-out, Landlord shall return the Security Deposit within thirty (30) days, less itemized deductions for unpaid utilities or damages beyond normal wear and tear.*
 
 - **关键词小注**：`Tenant`（租客）｜ `non-renewal`（不续租）｜ `month-to-month`（按月续租）｜ `certified mail`（挂号信）｜ `itemized deductions`（逐项列明扣款）｜ `normal wear and tear`（正常磨损）
-- **阅读排查题（防赔钱！）**：
+- **阅读排查题（防赔钱）**：
   1. 租客如果只想住到到期日，**发微信/短信**提前 45 天告诉房东不租了，合不合法？会触发什么后果？
   2. 退租时，房东能不能因为“地毯踩了两年有点正常旧了”而扣押金？必须多久退还剩余押金？
 
@@ -131,11 +131,11 @@
 
 # 第 70 课：2026 职场升级（AI 协作开发英语 + 完整 11 条 `Incoterms® 2020` + WhatsApp & 包容性沟通）
 
-*(补齐 2026 年最新真实职场趋势，完成整套教程的终极封顶！)*
+*(补齐 2026 年最新真实职场趋势，完成整套教程的终极封顶)*
 
 ---
 
-### 一、AI 时代的英文开发与办公必备（2026 刚需！）
+### 一、AI 时代的英文开发与办公必备（2026 刚需）
 
 #### 1. 12 个高频 AI 职场与开发词
 - **`LLM`**（Large Language Model — 大语言模型）｜ **`token`**（词元，计费与长度单位）
@@ -155,7 +155,7 @@
 
 #### 3. 2026 高频面试题 & 异步视频面试
 - 面试常问：**`"How do you use AI tools in your daily workflow?"`**
-  - *高分思路（显出你有判断力，不是无脑复制粘贴！）*：
+  - *高分思路（显出你有判断力，不是直接复制粘贴）*：
     > *"I use AI to speed up boilerplate, explore edge cases, and draft documentation or emails — which saves me several hours a week. However, I always verify the output myself, run full tests, and keep security and customer data in mind (`human-in-the-loop`)."*
 - **异步视频面试（`Async Video Interview`）**：系统录屏提问、倒计时 30 秒准备 + 1～2 分钟作答。秘诀：**① 看镜头别盯自己；② 用 `PREP` 或 `STAR` 控时（60～90 秒最稳）；③ 提前写关键词便利贴贴屏幕上方！**
 
@@ -171,7 +171,7 @@
 | :---: | :--- | :---: | :--- | :--- |
 | **`EXW`** | *Ex Works* | 买家 | 卖家工厂/仓库备好货即转移 | 买家要管出口报关，新手少选 |
 | **`FCA`** | *Free Carrier* | 买家 | 货交到指定承运人手里 | **集装箱发货时，ICC 更推荐 `FCA` 而非 `FOB`！** |
-| **`CPT`** | *Carriage Paid To* | 卖家（至目的地） | 货交给**第一承运人**即转移！ | 运费归卖家，**途中风险早转给买家** |
+| **`CPT`** | *Carriage Paid To* | 卖家（至目的地） | 货交给**第一承运人**即转移。 | 运费归卖家，**途中风险早转给买家** |
 | **`CIP`** | *Carriage & Insurance Paid To* | 卖家（至目的地） | 货交给第一承运人即转移 | **卖家须买高标准一切险（ICC A）！** |
 | **`DAP`** | *Delivered at Place* | 卖家 | 货送到指定地点（**未卸货**） | 进口清关和关税归**买家** |
 | **`DPU`** | *Delivered at Place Unloaded* | 卖家 | 货送到并**完成卸货**后 | 唯一要求**卖家负责卸货**的条款（原 `DAT`） |
@@ -184,15 +184,15 @@
 | **`FAS`** | *Free Alongside Ship* | 买家 | 货放到装运港船边时 | 常见于散货/大宗货物 |
 | **`FOB`** | *Free On Board* | 买家 | 装运港**装上船后** | 外贸最常用；集装箱理论更宜用 `FCA` |
 | **`CFR`** | *Cost and Freight* | 卖家（至目的港） | 装运港**装上船后** | 卖家不含保险，买家自己买险 |
-| **`CIF`** | *Cost, Insurance & Freight* | 卖家（至目的港） | 装运港**装上船后** | 仅要求**最低险别（ICC C）**，需高险别要写明！ |
+| **`CIF`** | *Cost, Insurance & Freight* | 卖家（至目的港） | 装运港**装上船后** | 仅要求**最低险别（ICC C）**，需高险别要写明。 |
 
 ---
 
 ### 三、现代外贸 **WhatsApp Business** 短聊 & 包容性职场用语
 
-#### 1. 邮件 vs WhatsApp（海外中小买家超高频！）
+#### 1. 邮件 vs WhatsApp（海外中小买家超高频）
 - **邮件**放正式条款、附件合同、`PI / CI`；**WhatsApp** 做快确认、发工厂实拍视频、催回消息。
-- **WhatsApp 节奏**：**短！1 次 2～3 行，可分段发，语气温暖直接**（别动不动粘贴 300 词 `Dear Sir or Madam` 小作文！）：
+- **WhatsApp 节奏**：**短！1 次 2～3 行，可分段发，语气温暖直接**（别动不动粘贴 300 词 `Dear Sir or Madam` 小作文）：
   - `Hi Mark! Quick update — your samples just passed QC. Sending video now 🎥`
   - `Tracking # is DHL 123456. Should arrive Tuesday!`
 - **现代跨境收款常见平台词**：`Wise`、`Payoneer`、`Stripe`、`ACH`（美国本地银行转账）、`SEPA`（欧洲欧元区转账）。

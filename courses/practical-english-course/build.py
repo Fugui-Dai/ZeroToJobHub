@@ -10,7 +10,7 @@ import os
 import re
 from pathlib import Path
 
-ROOT = Path("/home/antigravity/english_course")
+ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 OUT_MD = ROOT / "英语零基础到职场精通完整教程_1至72课.md"
 OUT_HTML = ROOT / "英语零基础到职场精通完整教程_1至72课.html"

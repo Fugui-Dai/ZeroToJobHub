@@ -1,43 +1,60 @@
 # Kotlin 零基础到精通：Android / 后端 / 协程与跨平台（26 课 + 2 附录）
 
-> **前置知识与本课定位**：**零基础可直接学！** 你**不需要先学会 Java 才能学 Kotlin**（建议先浏览 [《命令行与环境基础》](../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html) 避免卡在 `PATH` 和 `JAVA_HOME`）。Kotlin 是 Google 官方首推的 **Android 开发语言**，同时也支持 **Spring Boot / Ktor 后端** 以及 **Kotlin Multiplatform（KMP）跨平台开发**。如果你将来想让 Kotlin/Java 去调用 C/C++ 原生库，学完本课后再衔接 [《JNI 与 Android NDK 开发》](../jni-ndk-course/JNI与Android_NDK跨语言原生开发教程.html)！
+> **前置知识与本课定位**：**零基础可直接学习**，无需先学 Java（建议先完成 [《命令行与环境基础》](../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html) 以理解 `PATH` 与 `JAVA_HOME`）。Kotlin 是 Google 官方推荐的 **Android 开发语言**，也可用于 **Spring Boot / Ktor 后端** 以及 **Kotlin Multiplatform（KMP）跨平台**。需调用 C/C++ 原生库时可衔接 [《JNI 与 Android NDK 开发》](../jni-ndk-course/JNI与Android_NDK跨语言原生开发教程.html)。版本与 API 细节以 [Kotlin 官方文档](https://kotlinlang.org/docs/home.html) 为准。
+> **主流开发工具 / IDE**：**IntelliJ IDEA**（纯 Kotlin / 后端 / KMP）或 **Android Studio**（Android 应用），勿用系统记事本编写代码。
 
 ## 阶段一：全景认知与 Win / macOS / Linux 环境搭建（第 1–4 课）
 
-### 第 1 课 `【零基础必修】` Kotlin 到底是什么？它和 Java 什么关系？
+### 第 1 课 `【零基础必修】` Kotlin 到底是什么？它与 Java 的关系
 
-**生活类比**：Java 像建了 30 年、地基稳如磐石的大厦（JVM 生态极其庞大）；Kotlin 是用同一套地基重新设计的 **现代化精装房**——它编译成和 Java 完全一样的字节码，能 **100% 直接调用任何老 Java 库**，但代码量常减少 30%–40%，还天生把最让人头疼的空指针（`NullPointerException`）提前拦在了编译阶段！
+**生活类比**：Java 是运行多年、生态完善的工业大厦（JVM 生态庞大）；Kotlin 建在同一块 JVM 地基之上，编译为与 Java 相同的字节码，**可 100% 调用现有 Java 库**，但大幅削减样板代码，并在类型系统中直接内置空安全（Null Safety），把大量 `NullPointerException` 提前拦截在编译期。
 
-**纠偏常见误解**：
-- ❌ “学 Kotlin 只能写安卓 App” → 错！除了 Android，它也是非常舒服的后端语言（Spring Boot / Ktor）和跨平台方案（KMP / Compose Multiplatform）。
-- ❌ “必须先啃完 100 课 Java 才能学 Kotlin” → 错！纯新手直接从 Kotlin 入门反而更少踩模板代码泥潭；去公司维护老项目时再补读 Java 即可。
+```text
+Kotlin 源码 (*.kt)
+    ├──► JVM 目标: kotlinc ──► *.class 字节码 ──► JVM（后端 Spring Boot / Ktor）或 ART/DEX（Android）
+    ├──► Native / Wasm 目标: Kotlin/Native ──► iOS Framework / 原生二进制（KMP 共享逻辑）
+    └──► JS 目标: Kotlin/JS ──► 浏览器 / Node.js
+```
+
+#### 核心术语速查表
+
+| 术语 | 大白话定义 |
+| --- | --- |
+| JVM（Java 虚拟机） | 运行字节码的跨平台执行环境，负责内存分配与 GC |
+| Null Safety（空安全） | 在编译期类型上区分“不可为 `null`（`String`）”与“可为 `null`（`String?`）” |
+| Platform Type（平台类型） | 来自 Java 且无空性注解的值（记作 `String!`），编译器放宽空检查，易在运行时触发 NPE |
+| Coroutine（协程） | 可挂起（不阻塞底层线程）的轻量级并发单元 |
+| `suspend`（挂起函数） | 标记函数可在 IO 等待时让出线程，恢复后从挂起点继续执行 |
+| Structured Concurrency | 结构化并发：子协程绑定父作用域，父取消则子级联取消，防任务泄漏 |
+| Flow / StateFlow | 响应式异步数据流（冷流按需生产 / 热流始终保存最新状态） |
 
 #### 标准 Kotlin Gradle 工程目录结构
 
 ```text
 my-kotlin-app/
 ├── settings.gradle.kts  # 工程名与子模块声明
-├── build.gradle.kts     # Kotlin 插件、目标 JVM 版本与依赖配置
-├── gradle.properties    # 构建参数
+├── build.gradle.kts     # Kotlin 插件、JVM Toolchain 与依赖配置
+├── gradle.properties    # 构建缓存与内存参数
+├── gradlew / gradlew.bat# 项目自带 Gradle 包装器（统一构建版本）
 └── src/
-    ├── main/kotlin/     # Kotlin 业务源码（包名与目录可不强绑，建议保持一致）
+    ├── main/kotlin/     # 业务源码
     ├── main/resources/  # 配置文件与静态资源
     └── test/kotlin/     # 单元测试源码
 ```
 
 ### 第 2 课 `【零基础必修】` 三端环境安装（Windows / macOS / Linux）
 
-Kotlin 跑在 **JVM（Java 虚拟机）** 上，所以先装 **`JDK 17` 或 `JDK 21`（LTS 长期支持版）**，再装 **IntelliJ IDEA**（写纯 Kotlin/后端）或 **Android Studio**（写安卓 App）。
+Kotlin JVM 工程需先安装 **`JDK 17` 或 `JDK 21`（LTS）**，再安装 IntelliJ IDEA 或 Android Studio。
 
-| 平台 | 推荐安装命令（JDK + 检查） | 注意事项 |
+| 平台 | 推荐安装命令 | 注意事项 |
 | --- | --- | --- |
-| **Windows** | `winget install EclipseAdoptium.Temurin.21.JDK` | 装完**重开终端**，运行 `java -version`；IDE 选英文路径如 `D:\dev\` |
-| **macOS** | `brew install --cask temurin@21` 或 `brew install kotlin` | Apple Silicon 与 Intel 选对应包，确认 `JAVA_HOME` 指向正确目录 |
-| **Linux (Ubuntu)** | `sudo apt update && sudo apt install -y openjdk-21-jdk` | 可用官方 SDKMAN 管理多版本 JDK 与 Kotlin |
+| **Windows** | `winget install EclipseAdoptium.Temurin.21.JDK` | 装完重开终端运行 `java -version`；IDE 与项目路径避免中文与空格 |
+| **macOS** | `brew install --cask temurin@21` 或 `brew install kotlin` | 区分 Apple Silicon 与 Intel 架构，确认 `JAVA_HOME` 正确 |
+| **Linux (Ubuntu)** | `sudo apt update && sudo apt install -y openjdk-21-jdk` | 多版本 JDK 可用 SDKMAN 管理 |
 
-**新手验证**：在 IntelliJ IDEA 新建 Kotlin 项目（Build System 选 `Gradle - Kotlin DSL`），跑通你的第一句 `println("Hello, Kotlin!")`。
+**最小验证**：在 IntelliJ IDEA 新建 Kotlin 项目（Build System 选 `Gradle - Kotlin DSL`），运行 `println("Hello, Kotlin!")`。
 
-### 第 3 课 `【零基础必修】` 读懂 Kotlin 极简程序结构与 Gradle 作用
+### 第 3 课 `【零基础必修】` 极简程序结构与 Gradle 构建脚本
 
 ```kotlin
 fun main() {
@@ -45,7 +62,21 @@ fun main() {
 }
 ```
 
-不需要像老 Java 那样先包一层 `public class Main { public static void main(String[] args) }`！同时记住 `build.gradle.kts` 是项目的“依赖与构建管家”（相当于 Python 的 `pyproject.toml` 或前端的 `package.json`），可配合 [《Git、Maven 与 Gradle》](../maven-gradle-build-course/Maven与Gradle构建工具实战_Java与Kotlin教程.html) 深入掌握。
+无需像早期 Java 那样套一层 `public class Main` 与 `String[] args`。`build.gradle.kts` 负责声明插件、依赖与编译目标（类似 Python 的 `pyproject.toml` 或前端的 `package.json`），可配合 [《Git、Maven 与 Gradle》](../maven-gradle-build-course/Maven与Gradle构建工具实战_Java与Kotlin教程.html) 深入学习。
+
+```kotlin
+// build.gradle.kts 最小骨架（插件版本号以官方最新文档为准）
+plugins {
+    kotlin("jvm") version "2.1.0"
+    application
+}
+repositories { mavenCentral() }
+dependencies {
+    testImplementation(kotlin("test"))
+}
+kotlin { jvmToolchain(21) }
+application { mainClass.set("MainKt") }
+```
 
 ### 第 4 课 `【核心必学】` 一眼看懂 Kotlin vs Java（离线对照器）
 
@@ -55,26 +86,43 @@ fun main() {
 
 ### 第 5 课 `【零基础必修】` `val` vs `var` 与类型推断
 
-- **`val`（优先使用！）**：只读引用（不能重新赋值，相当于 JS 的 `const` / Java 的 `final`）；
-- **`var`**：可变变量（只在确实需要修改时才用！）；
-- Kotlin 支持**静态类型推断**：写 `val age = 18` 时，编译器自动知道它是 `Int`，不用啰嗦重复类型，但**依然是强类型语言**（不能把字符串塞进 `age`！）。
+- **`val`（默认优先）**：只读引用，初始化后不可重新赋值（注意：若指向可变集合 `mutableListOf()`，集合内部元素仍可增删，仅引用地址不可改）。
+- **`var`**：可变引用，仅在确实需要重新赋值时使用。
+- **静态类型推断**：`val age = 18` 编译期确定类型为 `Int`，不可后续赋入 `"18"`。
 
-**黄金习惯**：默认全部写 `val`，只有编译器提醒或确实要改值时再改成 `var`，Bug 数量直接砍半！
+| 常见类型 | 说明 | 字面量示例 |
+| --- | --- | --- |
+| `Int` / `Long` | 32 位 / 64 位整数 | `42` / `10_000L` |
+| `Double` / `Float` | 浮点（**严禁直接用于金额计算**） | `3.14` / `3.14f` |
+| `Boolean` / `Char` / `String` | 布尔 / 单字符 / 字符串 | `true` / `'A'` / `"hi"` |
+| `BigDecimal`（Java 标准库） | 精确十进制金额计算 | `BigDecimal("19.90")` |
 
-### 第 6 课 `【零基础必修】` 基础类型、字符串模板与范围表达式
+### 第 6 课 `【零基础必修】` 字符串模板、多行字符串与范围表达式
 
 ```kotlin
+import java.math.BigDecimal
+
 val name = "林小满"
 val score = 92
 val msg = "$name 的成绩是 $score，是否满分：${score == 100}"
-val ok = score in 60..100   // 闭区间判断，可读性完爆 score >= 60 && score <= 100
+val ok = score in 60..100       // 闭区间 [60, 100]
+val halfOpen = 0 until 5        // 半开区间 [0, 5)，新版也推荐 0..<5
+val sql = """
+    SELECT id, name
+    FROM users
+    WHERE score >= $score
+""".trimIndent()
+
+// 金额计算必须使用整数“分”或 BigDecimal（传字符串构造避免浮点精度误差）
+val price = BigDecimal("19.90")
+val total = price.multiply(BigDecimal("3")) // 59.70
 ```
 
-**数值安全提示**：涉及金额、财务与结算时，绝不用 `Double/Float` 直接加减，改用 **`java.math.BigDecimal`** 或存整数“分”！
+**常见错误 vs 正确做法**：`BigDecimal(0.1)` 会带入二进制浮点误差 `0.10000000000000000555...`；务必传字符串 `BigDecimal("0.1")`。
 
-### 第 7 课 `【零基础必修】` 流程控制：`if` / `when` 都是表达式！
+### 第 7 课 `【零基础必修】` 流程控制：`if` / `when` 都是表达式
 
-在 Kotlin 里，没有三元运算符 `a ? b : c`，因为 **`if` 本身就能直接返回结果**；`when` 更是升级版超级 `switch`：
+Kotlin 无三元运算符 `a ? b : c`，直接使用 `if (cond) a else b`。`when` 支持常量、区间、类型智能转换（Smart Cast）与无参条件分支：
 
 ```kotlin
 val level = when (score) {
@@ -83,303 +131,412 @@ val level = when (score) {
     in 60..79 -> "及格"
     else -> "待加强"
 }
+
+fun describeAny(x: Any): String = when (x) {
+    is String -> "字符串长度=${x.length}"   // 自动智能转换为 String
+    is Int -> if (x > 0) "正整数" else "非正整数"
+    else -> "其他类型"
+}
 ```
 
-### 第 8 课 `【核心必学】` Kotlin 招牌绝技：空安全（Null Safety）
+### 第 8 课 `【核心必学】` 空安全（Null Safety）四件套
 
-传统语言最大噩梦之一就是线上的 `NullPointerException`（被称为“十亿美元的错误”）。Kotlin 直接在 **类型系统里把“能不能为空”拆成两种类型**：
-- `String`：**绝不允许存 `null`**；
-- `String?`：**允许存 `null`**，直接调 `.length` 编译器直接报错拦住你！
+Kotlin 在类型系统里将可空与非空明确隔离：`String` 不可存 `null`；`String?` 允许存 `null`，未判空直接访问 `.length` 会触发编译报错。
 
-处理 `String?` 的 4 个武器：
-1. **安全调用 `?.`**：`nick?.length`（为空时返回 `null`，不崩！）；
-2. **Elvis 默认值 `?:`**：`nick?.length ?: 0`（为空时兜底返回 `0`）；
-3. **非空作用域 `let`**：`nick?.let { println("昵称：$it") }`；
-4. **高危操作符 `!!`（慎用！）**：强行发誓“它绝不为空”，结果一旦为空照样当场炸崩溃！
+| 操作符 / 写法 | 语义 | 示例 | 风险等级 |
+| --- | --- | --- | --- |
+| `?.` 安全调用 | 左侧为 `null` 时短路返回 `null` | `nick?.length` | 安全 |
+| `?:` Elvis 兜底 | 左侧为 `null` 时返回右侧默认值或提前返回 | `val name = nick ?: "匿名"` | 安全 |
+| `?.let { ... }` | 仅非空时执行代码块 | `nick?.let { save(it) }` | 安全 |
+| `requireNotNull(x)` | 显式契约校验，空时抛 `IllegalArgumentException` | `requireNotNull(id) { "缺 ID" }` | 可控报错 |
+| `!!` 非空断言 | 强制假设非空，否则抛 `NullPointerException` | `nick!!.length` | 高危，避免滥用 |
+
+```kotlin
+fun greet(nick: String?): String {
+    val clean = nick?.trim()?.takeIf { it.isNotEmpty() } ?: return "你好，游客"
+    return "你好，$clean"
+}
+```
 
 ### 第 9 课 `【核心必学】` 循环、异常处理与 `try` 表达式
 
-- 遍历：`for (item in list)`、带下标 `for ((i, item) in list.withIndex())`、`repeat(3) { ... }`；
-- 异常：Kotlin **没有强制受检异常（checked exception）**，但遇到网络/文件/解析失败仍应精准 `try / catch` 具体异常，**绝不写空的 `catch (e: Exception) {}` 吞掉报错！**
+- 遍历：`for (item in list)`、`for ((i, item) in list.withIndex())`、`for (i in 10 downTo 1 step 2)`、`repeat(3) { idx -> ... }`。
+- 异常：Kotlin 无强制受检异常（checked exception），但 IO/网络/解析仍须显式捕获具体异常类型，禁止写空 `catch (e: Exception) {}` 吞错。`try` 本身可作为表达式返回值：
+
+```kotlin
+val parsed: Int? = try {
+    raw.toInt()
+} catch (_: NumberFormatException) {
+    null
+}
+// 标准库也提供更简洁的 raw.toIntOrNull()
+```
 
 ## 阶段三：函数式思维与现代集合操作（第 10–14 课）
 
-### 第 10 课 `【核心必学】` 函数默认参数、命名参数与单表达式函数
-
-告别 Java 里为了少传一个参数写 5 个重载函数的痛苦！
+### 第 10 课 `【核心必学】` 默认参数、命名参数与单表达式函数
 
 ```kotlin
 fun createUser(name: String, role: String = "viewer", active: Boolean = true) =
     "$name [$role] active=$active"
 
-// 调用时直接写参数名，顺序清晰不会传错！
-val u = createUser(name = "周明", active = false)
+val u1 = createUser(name = "周明", active = false)
+// 需被 Java 代码调用且享受重载时，可加 @JvmOverloads 注解
 ```
 
 ### 第 11 课 `【核心必学】` 高阶函数、Lambda 与 `trailing lambda`
 
-如果函数最后一个参数是函数，可以把大括号挪到圆括号外面——这也是 Jetpack Compose / Ktor DSL 长得那么优雅的秘密：
+函数最后一参为函数类型时，可将 `{ ... }` 移出圆括号；单参数时默认隐式命名为 `it`。在热路径高频调用高阶函数时加 `inline` 可避免创建 Lambda 对象与分配额外开销（如标准库的 `let`/`apply`/`filter`）。
 
 ```kotlin
-fun measure(tag: String, block: () -> Unit) {
-    val start = System.currentTimeMillis()
+inline fun measure(tag: String, block: () -> Unit) {
+    val start = System.nanoTime()
     block()
-    println("$tag 耗时 ${System.currentTimeMillis() - start}ms")
+    println("$tag 耗时 ${(System.nanoTime() - start) / 1_000_000}ms")
 }
-measure("加载数据") { Thread.sleep(10) }
+
+measure("加载配置") { println("loading...") }
 ```
 
-### 第 12 课 `【核心必学】` 扩展函数：不改源码也能给任何类加方法
+### 第 12 课 `【核心必学】` 扩展函数与扩展属性
+
+扩展函数允许在不修改原类源码、不继承的前提下添加工具方法：
 
 ```kotlin
-fun String.isSafeUsername(): Boolean = this.length in 3..20 && all { it.isLetterOrDigit() || it == '_' }
-println("dev_01".isSafeUsername())
+fun String.isSafeUsername(): Boolean =
+    length in 3..20 && all { it.isLetterOrDigit() || it == '_' }
+
+println("dev_01".isSafeUsername()) // true
 ```
 
-**提醒**：扩展函数是静态分发的（不是真的篡改了 `String` 类），**别滥用导致团队不知道方法从哪冒出来的！**
+**机制限制**：扩展函数在编译期**静态分发**（取决于变量的声明类型而非运行时子类），且不能访问目标类的 `private` 成员。工程上避免全局定义泛化重名扩展，以免污染补全列表。
 
-### 第 13 课 `【核心必学】` 只读 vs 可变集合与常用变换链
+### 第 13 课 `【核心必学】` 只读 vs 可变集合与 `Sequence` 懒计算
 
-Kotlin 把集合接口严格分成两派：
-- **只读**：`listOf()`、`setOf()`、`mapOf()`（默认推荐！）；
-- **可变**：`mutableListOf()`、`mutableSetOf()`、`mutableMapOf()`。
+- 默认优先暴露只读接口：`listOf()`、`setOf()`、`mapOf()`；内部构造完毕对外返回 `List<T>` 而非 `MutableList<T>`。
+- **高频算子**：`map`、`filter`、`flatMap`、`groupBy`、`associateBy`（O(1) 建索引）、`partition`（二分拆分）、`any / all / none`、`fold`。
+- **`Iterable` vs `Sequence`**：普通集合每调用一步 `filter`/`map` 都会新建一个临时中间 `List`；元素规模大且步骤多时，改用 `.asSequence()` 逐元素流水线计算，遇 `.take(n)` 可提前终止。
 
-高频 5 连：`map`（变换）、`filter`（筛选）、`groupBy`（分组）、`associateBy`（转 Map 提速查询）、`any / all / none`。处理**百万级多步流水线**时，改用 **`.asSequence()`** 懒计算，避免每一步都创建临时大列表！
+```kotlin
+val topEmails = users
+    .asSequence()
+    .filter { it.active }
+    .map { it.email.lowercase() }
+    .distinct()
+    .take(10)
+    .toList() // 终止操作触发实际执行
+```
 
-### 第 14 课 `【核心必学】` 5 大作用域函数（`let / run / with / apply / also`）不绕晕
+### 第 14 课 `【核心必学】` 5 大作用域函数速选表
 
-**记住一张极简速选口诀，别死背**：
-- 判空后使用它 → **`?.let { ... }`**
-- 给新对象批量配置属性并返回对象本身 → **`apply { ... }`**
-- 顺便打日志/校验但不改变链条结果 → **`also { ... }`**
-- 计算出一个新结果 → **`run` / `with`**
+| 函数 | 上下文引用 | 返回值 | 典型场景 |
+| --- | --- | --- | --- |
+| `let` | `it` | Lambda 末行结果 | 配合 `?.let` 判空后转换或局部命名 |
+| `run` | `this` | Lambda 末行结果 | 对象配置并计算最终返回值 |
+| `with(obj)` | `this` | Lambda 末行结果 | 非扩展形式，对同一对象连续调用多方法 |
+| `apply` | `this` | **对象本身** | 初始化/配置新建对象属性（如 `Intent().apply { ... }`） |
+| `also` | `it` | **对象本身** | 链式调用中插入日志、校验等副作用 |
 
-**防滥用提醒**：别把 `let/run/apply` 套 4 层俄罗斯套娃，可读性比炫技重要 100 倍！
+避免超过 2 层嵌套作用域函数，否则 `this`/`it` 指代混乱，降低可读性。
 
 ## 阶段四：面向对象、现代建模与泛型（第 15–19 课）
 
 ### 第 15 课 `【核心必学】` 类、主构造函数、属性与 `init` 块
 
-Kotlin 默认类是 **`final`（不可随意继承）**，想允许被继承必须显式写 **`open`**——这迫使你在设计时思考清楚继承边界！属性的 getter/setter 自动隐藏在点语法后面（如 `user.name`）。
+Kotlin 类和方法默认是 **`final`（禁止继承/重写）**，需显式声明 `open` 才可被继承。主构造函数参数带 `val`/`var` 即自动成为属性，可配合 `init` 执行前置不变量校验：
+
+```kotlin
+class Account(val id: String, initialBalance: Long) {
+    var balanceCents: Long = initialBalance
+        private set  // 外部只读，仅类内方法可改余额
+    init {
+        require(initialBalance >= 0) { "初始余额不可为负" }
+    }
+}
+```
 
 ### 第 16 课 `【核心必学】` `data class`、`object` 与 `companion object`
 
-- **`data class`**：适用于业务实体与 DTO（自动生成 `equals`、`hashCode`、`toString`、`copy`）；
-- **`object`**：原生线程安全**单例**；
-- **`companion object`**：放工厂方法与常量（如 `User.fromJson(...)`），替代 Java 的 `static`。
+- **`data class`**：自动生成 `equals`、`hashCode`、`toString`、`copy` 与解构 `componentN()`。
+  - **两个陷阱**：1) `copy()` 是**浅拷贝**，嵌套可变集合/对象共享引用；2) 若用 `var` 属性作为 `HashMap`/`HashSet` 的键且修改了该属性，会导致哈希位置丢失查不到记录。
+- **`object`**：原生线程安全的懒加载单例。
+- **`companion object`**：承载工厂方法与常量（`const val`），替代 Java `static`。
 
-### 第 17 课 `【进阶精通】` `sealed class / interface`：让状态机永远不漏分支！
-
-做前端/Android/后端状态流转时，最怕“加了 1 种新状态，忘了改某处 `switch`”。用 **`sealed interface`** 搭配 **`when` 表达式**，一旦漏处理某一个分支，**编译器直接拒绝通过！**
+### 第 17 课 `【进阶精通】` `sealed class / interface` 穷尽状态机
 
 ```kotlin
 sealed interface UiState<out T> {
     data object Loading : UiState<Nothing>
     data class Success<T>(val data: T) : UiState<T>
-    data class Error(val message: String) : UiState<Nothing>
+    data class Error(val message: String, val retryable: Boolean = true) : UiState<Nothing>
+}
+
+fun render(state: UiState<String>) = when (state) {
+    UiState.Loading -> "加载中..."
+    is UiState.Success -> "内容: ${state.data}"
+    is UiState.Error -> "错误: ${state.message}"
+    // 若未来新增 Empty 状态，编译期此处立即报错，杜绝漏分支！
 }
 ```
 
 ### 第 18 课 `【进阶精通】` 泛型型变（`in` / `out`）与 `reified`
 
-- **`out T`（协变，只生产不消费）**：如只读 `List<out E>`，`List<String>` 可以当成 `List<Any>` 传进去；
-- **`in T`（逆变，只消费不生产）**：如比较器 `Comparable<in T>`；
-- **`inline fun <reified T>`**：保留运行时泛型类型信息（在 JSON 解析和类型转换里超级方便！）。
+- **`out T`（协变，只生产不消费）**：类似 Java `? extends T`。例如只读 `List<out E>`，`List<String>` 可安全视为 `List<Any>`。
+- **`in T`（逆变，只消费不生产）**：类似 Java `? super T`。例如 `Comparable<in T>`，`Comparable<Any>` 可用于比较 `String`。
+- **`inline fun <reified T>`**：保留运行时泛型实参类型信息（不受 JVM 类型擦除限制），常用于安全反序列化或类型过滤：
+
+```kotlin
+inline fun <reified T> List<*>.filterIsInstanceSafe(): List<T> =
+    filter { it is T }.map { it as T }
+```
 
 ### 第 19 课 `【核心必学】` Kotlin 与 Java 双向互操作实操
 
-- **Kotlin 调 Java**：直接调用，注意来自 Java 的未知可空值叫 **平台类型 `String!`**（务必立刻补判空，别盲目当非空用！）；
-- **Java 调 Kotlin**：常用 `@JvmStatic`（生成真静态方法）、`@JvmOverloads`（给默认参数生成多个 Java 重载构造函数）、`@JvmField`。
+- **Kotlin 调用 Java**：Java 方法若未标注 `@Nullable`/`@NonNull`（如 JSpecify / JetBrains 注解），Kotlin 会将其视为 **平台类型 `String!`**。防御做法：立刻显式声明为可空类型 `val name: String? = javaObj.getName()`，随后通过 `?.`/`?:` 或 `requireNotNull` 校验。
+- **Java 调用 Kotlin**：常用 `@JvmStatic`（生成真静态方法）、`@JvmOverloads`（生成默认参数重载）、`@JvmField`（直接暴露字段省去 getter）。
 
-## 阶段五：协程、`Flow` 与结构化并发精通（第 20–23 课）
+## 阶段五：协程、`Flow` 与结构化并发（第 20–23 课）
 
-### 第 20 课 `【进阶精通】` 协程（Coroutines）本质：不是“另一个线程”！
+### 第 20 课 `【进阶精通】` 协程（Coroutines）本质：挂起而非阻塞
 
-**生活类比**：线程像“雇了 100 个昂贵的全职服务员每人死等一桌菜”；**协程像“1 个机灵的服务员”**——A 桌点完菜等厨房做菜（**挂起 `suspend`**，不阻塞线程！），他立刻去给 B 桌倒水点菜，菜好了再回来端！所以开 10,000 个协程很轻松，开 10,000 个线程直接爆内存！
+**生活类比**：线程像“100 个全职服务员各自守在一桌干等上菜”；协程像“少量服务员轮流响应”，A 桌等待厨房出菜（`suspend` 挂起，释放底层线程）期间立刻处理 B 桌请求，就绪后再恢复执行。因此单个 JVM 进程可轻松并发数万协程，而创建数万系统线程会迅速耗尽栈内存与切换开销。
 
-### 第 21 课 `【进阶精通】` `launch`、`async`、`Dispatchers` 与结构化并发
+```text
+Structured Concurrency（结构化并发作用域树）
+viewModelScope / coroutineScope
+   ├── Job A (async: 请求用户信息) ──► IO 线程池
+   └── Job B (async: 请求订单列表) ──► IO 线程池
+   规则：父取消 → A/B 自动全部取消；A 异常(非 Supervisor) → 兄弟 B 同步取消
+```
 
-- **`launch`**：发出去干活不关心返回值（返回 `Job` 用于取消）；
-- **`async` + `await()`**：并发执行多个任务并拿回结果（返回 `Deferred<T>`）；
-- **调度器（`Dispatchers`）**：
-  - `Dispatchers.Main`：Android/UI 界面更新（**严禁在 Main 线程做耗时网络或读写盘！**）；
-  - `Dispatchers.IO`：网络请求、文件读写、数据库；
-  - `Dispatchers.Default`：CPU 密集计算（排序、图像处理、解析大 JSON）。
-- **红线**：**绝不随意使用 `GlobalScope.launch`！**（容易内存泄漏/页面关了任务还在偷跑）；一律绑定生命周期作用域（如 `viewModelScope`、`lifecycleScope` 或 `coroutineScope`）。
+### 第 21 课 `【进阶精通】` `launch`、`async`、`Dispatchers` 与作用域红线
+
+| API / 调度器 | 作用 | 注意事项 |
+| --- | --- | --- |
+| `launch` | 启动无返回值任务（返回 `Job`） | 用于触发动作与 UI 状态更新 |
+| `async` + `await()` | 并发计算并返回结果（返回 `Deferred<T>`） | 切勿刚 `async` 就立即 `.await()`（会退化成串行） |
+| `Dispatchers.Main` | Android/UI 主线程 | 禁止执行网络、数据库或大文件读写 |
+| `Dispatchers.IO` | 阻塞式 IO（网络、磁盘、JDBC） | 自动弹性扩展线程池 |
+| `Dispatchers.Default` | CPU 密集计算（排序、解析大 JSON） | 线程数接近 CPU 核心数 |
+
+- **并发红线**：禁止随手使用 `GlobalScope.launch`（无父生命周期绑定，页面销毁后任务继续运行导致内存泄漏）。统一绑定 `viewModelScope`、`lifecycleScope` 或 `coroutineScope { ... }`。
+- **并发请求正确示例**：
+
+```kotlin
+suspend fun loadDashboard(userId: Long): Pair<User, List<Order>> = coroutineScope {
+    val userDeferred = async(Dispatchers.IO) { api.getUser(userId) }
+    val ordersDeferred = async(Dispatchers.IO) { api.getOrders(userId) }
+    userDeferred.await() to ordersDeferred.await() // 真正并行等待
+}
+```
 
 ### 第 22 课 `【进阶精通】` 取消协作与异常处理
 
-协程取消是 **“协作式”** 的：如果你在协程里写死循环纯计算，记得调 `ensureActive()` 或检查 `isActive` 才能及时停下来！同时 **千万不要在 `catch (e: Exception)` 里不小心吞掉 `CancellationException`**，否则父协程取消信号会失效！
+1. **取消是协作式的**：挂起点（`delay`、`withContext` 等）会自动响应取消；纯 CPU 循环须主动调用 `ensureActive()` 或判断 `while (isActive)`。
+2. **禁止吞掉 `CancellationException`**：写 `try { ... } catch (e: Exception)` 时若不重抛 `CancellationException`，结构化取消信号会被阻断，协程变成僵尸任务。
 
-### 第 23 课 `【进阶精通】` `Flow` / `StateFlow` 响应式数据流
+```kotlin
+try {
+    syncRemoteData()
+} catch (e: CancellationException) {
+    throw e  // 务必重新抛出！
+} catch (e: IOException) {
+    log.warn("网络同步失败", e)
+}
+```
 
-- **冷流 `Flow<T>`**：有人 `collect` 时才开始生产数据（适合网络轮询、分页/搜索防抖 `debounce`）；
-- **热流 `StateFlow<T>`**：始终持有最新一份状态（现代 Android ViewModel + Jetpack Compose 的黄金搭档！）。
+3. **异常隔离**：兄弟子任务需要互不影响（如首页多个独立卡片加载）时，使用 `supervisorScope { ... }` 替代 `coroutineScope { ... }`。
+
+### 第 23 课 `【进阶精通】` `Flow` / `StateFlow` / `SharedFlow` 响应式数据流
+
+| 流类型 | 冷 / 热 | 是否持有最新值 | 典型场景 |
+| --- | --- | --- | --- |
+| `Flow<T>` | 冷流（有人 `collect` 才生产） | 否 | 数据库观察、搜索联想（`debounce` + `flatMapLatest`） |
+| `StateFlow<T>` | 热流 | 是（必有初值，防重复同值） | ViewModel → Compose UI 状态 |
+| `SharedFlow<T>` | 热流 | 可配置 `replay` | 一次性事件广播、消息总线 |
+
+Android 界面收集流应配合 `repeatOnLifecycle(Lifecycle.State.STARTED)`（或 Compose 的 `collectAsStateWithLifecycle()`），避免后台不可见时持续浪费资源。
 
 ## 阶段六：三大就业方向落地与通关项目（第 24–26 课）
 
 ### 第 24 课 `【核心必学】` 方向一：Android 现代开发（Jetpack Compose）
 
-衔接 [《Android 基础与 Framework》](../android-framework-course/android_framework_course.html)：用 **Kotlin + Jetpack Compose + ViewModel + StateFlow + Coroutines + Retrofit/Room** 就是目前 Android 现代开发的主流标准栈。当涉及高性能音视频/图像处理/复用 C++ 库时，继续进阶 [《JNI 与 Android NDK 开发》](../jni-ndk-course/JNI与Android_NDK跨语言原生开发教程.html)。
+标准现代栈：**Kotlin + Jetpack Compose + ViewModel + StateFlow + Coroutines + Retrofit/OkHttp + Room + Hilt/Koin**（详见 [《Android 基础与 Framework》](../android-framework-course/android_framework_course.html)）。高性能音视频/端侧推理/原生 SDK 衔接 [《JNI 与 Android NDK 开发》](../jni-ndk-course/JNI与Android_NDK跨语言原生开发教程.html)。
 
 ### 第 25 课 `【核心必学】` 方向二：JVM 后端（Spring Boot / Ktor）与 KMP 跨平台
 
-- **后端**：Spring Boot 3 对 Kotlin 有官方一等支持（也可用轻量原生协程框架 **Ktor**），配合 PostgreSQL/Redis 与 Docker 即可独立上线 API 服务；
-- **跨平台（KMP）**：把业务逻辑、网络与数据库用 Kotlin 写一份，同时输出 Android 与 iOS（搭配 SwiftUI 或 Compose Multiplatform）。
+- **Spring Boot 3 + Kotlin**：企业存量生态完善，配合 PostgreSQL / Redis / Docker 上线；
+- **Ktor**：JetBrains 官方轻量异步协程框架，DSL 路由简洁，适合微服务与 BFF 网关；
+- **KMP（Kotlin Multiplatform）**：共享领域模型、网络层与本地缓存，Android 用 Compose、iOS 用 SwiftUI 或 Compose Multiplatform。
 
 ### 第 26 课 `【进阶精通】` 毕业小项目：命令行异步待办 + JSON 存储器（附测试）
 
-不用写 10 万行，把今天学到的 **空安全 + `data class` + `sealed interface` + 集合变换 + 协程 + 单元测试** 串成一个真实 CLI 作品：
-1. 定义 `Task(id, title, done, tag)` 与 `sealed interface CommandResult`；
-2. 实现 `add / list / done / stats` 四个子命令，输入为空或非法 ID 时走优雅错误处理绝不崩溃；
-3. 用 `kotlin.test` / JUnit 5 写至少 5 条核心单元测试并用 Gradle 跑通 `./gradlew test`；
-4. 推到个人 GitHub，写清 README 与运行截图，可作为学习 Android 或 Ktor 后端前的硬核起步作品！
+模块与验收清单：
+1. **领域建模**：`data class Task(val id: Long, val title: String, val done: Boolean = false, val tag: String = "default")` 与 `sealed interface CommandResult`；
+2. **命令与边界**：实现 `add / list / done / stats`，对空标题、不存在的 ID、损坏的 JSON 存储文件走安全错误分支（禁用 `!!`）；
+3. **测试验收**：使用 `kotlin.test` / JUnit 5 编写至少 5 条单元测试并通过 `./gradlew test`：
+
+```kotlin
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class TaskServiceTest {
+    @Test
+    fun `mark done updates only target task`() {
+        val svc = InMemoryTaskService()
+        val t1 = svc.add("编写文档")
+        val t2 = svc.add("补充测试")
+        svc.complete(t1.id)
+        assertEquals(true, svc.list().first { it.id == t1.id }.done)
+        assertEquals(false, svc.list().first { it.id == t2.id }.done)
+    }
+}
+```
 
 ## 附录
 
 ### 附录 A Kotlin 高频关键字与易混点速查表
 
-| 关键字/符号 | 含义 | 记忆提醒 |
+| 关键字/符号 | 含义 | 注意事项 |
 | --- | --- | --- |
-| `val` / `var` | 只读引用 / 可变变量 | 优先 `val`，少用 `var` |
-| `?` / `?.` / `?:` | 可空类型 / 安全调用 / Elvis 默认值 | 远离滥用 `!!` |
-| `data class` | 数据模型类 | 自动生成 `equals/hashCode/copy/toString` |
+| `val` / `var` | 只读引用 / 可变变量 | 优先 `val` |
+| `?` / `?.` / `?:` | 可空类型 / 安全调用 / Elvis 默认值 | 避免滥用 `!!` |
+| `data class` | 数据模型类 | `copy()` 为浅拷贝；勿用 `var` 做哈希键 |
 | `sealed interface` | 受限层级建模 | 配合 `when` 编译期查漏分支 |
-| `suspend` | 可挂起函数 | 不阻塞线程，不等于自动开后台线程 |
-| `Flow` / `StateFlow` | 冷数据流 / 持有状态的热流 | Android UI 状态首选 `StateFlow` |
-| `@JvmStatic` | 暴露给 Java 静态调用 | 互操作必备注解 |
+| `suspend` | 可挂起函数 | 不阻塞线程，不等于自动切后台 |
+| `Flow` / `StateFlow` | 冷数据流 / 持状态热流 | Android UI 优先 `StateFlow` |
+| `@JvmStatic` / `@JvmOverloads` | Java 互操作注解 | 暴露静态方法与重载构造方法 |
 
 ### 附录 B 新手 6 大高频报错排错清单
 
-1. **Gradle 首次同步卡死/超时**：检查 JDK 版本与网络，配置官方/可信高校镜像，确认工程路径无中文空格。
-2. **`Unresolved reference`**：检查拼写、`import`、依赖是否写进 `build.gradle.kts` 并重新 Sync Gradle。
-3. **`Smart cast to 'String' is impossible`**：该变量是可变的 `var`（多线程可能改动），改用 `val local = x` 接住或用 `?.let {}`。
-4. **`Suspend function should be called only from a coroutine`**：普通函数不能直接调 `suspend` 函数，请放进 `coroutineScope` / `viewModelScope.launch` 或加 `suspend`。
-5. **Android 主线程报错 `NetworkOnMainThreadException`**：网络/DB 耗时调用切到 `withContext(Dispatchers.IO)`。
-6. **Java 调 Kotlin 找不到默认参数方法**：给 Kotlin 函数加上 `@JvmOverloads`。
+| 报错现象 | 常见原因 | 解决方案 |
+| --- | --- | --- |
+| Gradle 首次同步超时 | JDK 版本不匹配或网络受限 | 确认 JDK 17/21、无中文路径、配置可信镜像源 |
+| `Unresolved reference` | 拼写错误、漏 `import` 或未 Sync | 检查 `build.gradle.kts` 并重新 Sync Gradle |
+| `Smart cast impossible` | 属性为 `var` 或跨模块开放属性 | 用 `val local = x` 接住或改用 `?.let {}` |
+| `Suspend function called outside coroutine` | 在普通函数直接调 `suspend` | 包进 `coroutineScope` / `launch` 或标记 `suspend` |
+| `NetworkOnMainThreadException` | Android 主线程执行网络/IO | 切至 `withContext(Dispatchers.IO)` |
+| Java 调 Kotlin 找不到默认参数方法 | 未生成多参重载 | 添加 `@JvmOverloads` |
 
 ### 附录 C：可运行阶梯实验与验收指南（含失败路径）
 
 #### C1 诚实证据边界声明
 
-- **本机探测：`kotlinc` / `kotlin` 均 NOT FOUND** → 下面的 Kotlin 代码是**依据 Kotlin 官方公开语法写的静态示例，未在本机编译运行**（`javac` 有但不等 Kotlin 编译器）。以 Kotlin 官方文档为准。
-- 本附录另附一个 **Node 24 可实跑**的“空安全链式求值 vs 强解包崩溃”对照（`?.`/`??` 的 JS 语法和 Kotlin 的 `?.`/`?:` 心智一致），输出为真实运行输出。
-- 本课 `零基础`：先会「安全调用」再记语法。
+- **本机探测：`kotlinc` / `kotlin` 均 NOT FOUND → 本附录 Kotlin 代码为依据 Kotlin 官方公开语法编写的静态示例，未在本机编译运行**。最新语法细节以 Kotlin 官方文档为准。
+- 附带 **Node 24 可实跑** 的空安全链式求值对比示例（`?.`/`??` 与 Kotlin `?.`/`?:` 心智模型一致），输出为实测结果。
+- 本课定位：先掌握空安全与结构化并发模型，再逐步记忆语法细节。
 
 #### C2 阶梯实验（4 个递进：空安全 → data class → 集合链 → 协程/Platform Type）
 
-**实验 1：空安全 `?` / `?.` / `?:` vs 滥用 `!!` → NullPointerException 失败路径**
+**实验 1：空安全 `?` / `?.` / `?:` vs 滥用 `!!`**
 
 ```kotlin
-// Kotlin 语法示意（未在本机编译；kotlinc 未安装）
+// Kotlin 静态示例（本机未装 kotlinc，未编译）
 data class Profile(val name: String?)
 data class User(val profile: Profile?)
 val user: User? = null
-val a: String = user?.profile?.name ?: "匿名游客"   // ?. 遇 null 短路 → ?: 取默认值（不崩）
-val b: String = user!!.profile!!.name!!            // ✗ !! 强解包 → NullPointerException 崩溃
+val a: String = user?.profile?.name ?: "匿名游客"   // 安全兜底
+val b: String = user!!.profile!!.name!!            // ✗ NullPointerException
 ```
+
 ```javascript
-// kotlin_null_safety_demo.mjs — Node 24 实跑（与 Kotlin ?. ?: !! 心智一致）
-const user = null;                                      // val user: User? = null
-console.log("① ?. + ?: 兜底:", user?.profile?.name ?? "匿名游客"); // 匿名游客
+// kotlin_null_safety_demo.mjs — Node 24 实跑对照
+const user = null;
+console.log("① ?. + ?: 兜底:", user?.profile?.name ?? "匿名游客");
 const u2 = { profile: { name: "小满" } };
-console.log("② 有值时:", u2?.profile?.name ?? "匿名游客");          // 小满
-try { const bad = user.profile.name; }                // 等于 Kotlin 的 user!!.profile.name
+console.log("② 有值时:", u2?.profile?.name ?? "匿名游客");
+try { const bad = user.profile.name; }
 catch (e) { console.log("③ !! 强解包 =>", e.name + ": " + e.message); }
-function loadName(u){ if(u==null) return "匿名游客"; return u.profile?.name ?? "匿名游客"; }
+function loadName(u) { if (u == null) return "匿名游客"; return u.profile?.name ?? "匿名游客"; }
 console.log("④ 早返回兜底:", loadName(user));
 console.log("⑤ 安全链再调方法:", user?.profile?.name?.toUpperCase() ?? "匿名游客".toUpperCase());
 ```
+
 **预期输出**：`① ?. + ?: 兜底: 匿名游客`；`② 有值时: 小满`；`③ !! 强解包 => TypeError: Cannot read properties of null (reading 'profile')`；`④ 早返回兜底: 匿名游客`；`⑤ 安全链再调方法: 匿名游客`。
-**失败路径**：能空的对象用 `!!` 强解包 → 运行时 `NullPointerException`（Kotlin 的 NPE 根本羞耻）；`safeCall` 后没用 `?:` 兜底仍给 String 非空赋值 → 编译报错。**规则：能空就 `?`，调用链用 `?.`，末了 `?:` 给默认；`!!` 只当“确证非空”的例外并写注释。**
 
-**实验 2：`data class` vs Java POJO（为什么少写 80 行）**
+**实验 2：`data class` vs Java POJO**
 
-| | `data class User(val id: Long, val name: String)` | Java POJO（手写） |
-|---|---|---|
-| 构造+字段 | 一行 | 字段+构造+getter/setter |
-| equals/hashCode | 自动 | 手写好几段 |
-| toString | 自动 | 手写 |
-| 复制改字段 | `u.copy(name="x")` | new 一个 + 逐字段 |
-| 解构 | `val (id,name)=u` | 没有 |
+| 能力 | `data class User(val id: Long, val name: String)` | 传统 Java POJO |
+| --- | --- | --- |
+| 构造与字段 | 1 行主构造 | 声明字段 + 构造 + getter/setter |
+| `equals` / `hashCode` / `toString` | 自动生成 | 需手写或靠 IDE/Lombok |
+| 复制改单字段 | `u.copy(name = "x")` | 重新 `new` 并逐字段赋值 |
+| 解构声明 | `val (id, name) = u` | 不支持 |
 
-**失败路径**：data class 里只有 `var` 又 mutable 放 HashMap 当 key（hashCode 变了下标找不到）→ key 用不可变字段；`copy()` 是浅拷贝 → 嵌套对象共享引用；data class 必须至少 1 个主构造参数；`equals` 默认按字段值比。
-
-**实验 3：集合链式操作（filter/map/sorted/take 不产生中间 list）**
+**实验 3：集合链式操作与懒序列**
 
 ```kotlin
-// 静态示意（未编译）
-val names = users.filter { it.active }   // 只留活跃
-                 .sortedBy { it.score }   // 按分排
-                 .map { it.name }       // 取名字
-                 .take(3)              // 取前3
-                 .toList()             // 终止操作才真算
-// 误区：每一步都 .toList() → 中间集合翻倍；应惰性序列/链式一步到底
+// 静态示例（未编译）
+val names = users.asSequence()
+    .filter { it.active }
+    .sortedBy { it.score }
+    .map { it.name }
+    .take(3)
+    .toList() // 终止算子触发计算
 ```
-**失败路径**：在集合里 `list.add` 未初始化 null；链式里用 `!!` 又撞 null；只调 `map` 不终止（Sequence 懒）不执行；把 `filter` 写成 `map` 返回 Boolean。
 
-**实验 4：协程 `suspend` / 结构化并发心智模型 + 互操作 Platform Type 防雷**
+**失败路径**：忘记终止算子时 `Sequence` 不会执行；每一步 `.toList()` 会退化为创建多份中间集合。
+
+**实验 4：协程结构化并发与 Java Platform Type 防雷**
 
 ```kotlin
-// 静态示意（未在本机编译）
+// 静态示例（未编译）
 suspend fun loadUser(id: Long): User? = withContext(Dispatchers.IO) { api.get(id) }
-viewModelScope.launch {          // 结构化并发：viewModel 销毁 → 子协程自动取消
-   val u = loadUser(1) ?: return@launch
-   text = u.name
+viewModelScope.launch {
+    val u = loadUser(1) ?: return@launch
+    text = u.name
 }
-// 父作用域里 coroutineScope { async{} }：一个子抛异常 -> 兄弟全取消；不要 GlobalScope（泄漏）
-val s: String = javaObj.getName()   // ✗ Platform Type 平台类型 String! 可 null → 付给非空 String 不会报，运行时 NPE!
-val t: String? = javaObj.getName()  // ✓ 接成可空，再 ?: 兜底或 requireNotNull
+val s: String = javaObj.getName()   // ✗ 平台类型 String! 若返回 null 将运行时 NPE
+val t: String? = javaObj.getName()  // ✓ 显式按可空接收并校验
 ```
-**失败路径**：`GlobalScope.launch` 无父结构化 → 泄漏/不自动取消；`launch{}` 的异常不传播给父（用 `coroutineScope` 或 `async.await`）；从 Java 拿的 `Platform Type`（`String!`）当非空 → 中招 NPE；阻塞调用 `Thread.sleep` 占主线程 → `withContext(Dispatchers.IO)`。
 
 #### C3 常见翻车排查表
 
 | 症状 | 根因 | 排查方法 | 正确修复 |
-|---|---|---|---|
-| 运行时 NullPointerException | 滥用了 `!!`；Platform Type 当非空 | 看栈里哪行 `!!`/Java 返回 | `?.` 链 + `?:` 默认；接 `String?` 不接 `String` |
-| 编译报 “Type mismatch: inferred type String?” | 可空没处理就赋非空 | 看报错类型带? | `?:` elvis 或早返回 `if(x==null)` |
-| data class 放 HashMap 丢了 | 用了可变字段/没重写 | 查 hashCode | key 用不可变 val；copy() 是浅拷 |
-| 集合链空 result | 没终止算子/中间 `.toList()` | 打断点看是不是 Sequence | 一次链式；别每步 toList |
-| 协程异常整个崩/泄漏 | GlobalScope/异常没传播 | 看 job 层级/CoroutineExceptionHandler | viewModelScope/structured；coroutineScope 包；`supervisorScope` |
-| Java 方法返回值偶发 NPE | Platform Type（String!）可为 null | 看 Java 是否有 @Nullable | 变量声明 String?；`requireNotNull`/`?:` |
+| --- | --- | --- | --- |
+| 运行时 `NullPointerException` | 滥用 `!!` 或平台类型当非空 | 检查堆栈 `!!` / Java 互操作点 | 改 `?.` + `?:`；Java 返回接成 `String?` |
+| 编译 `Type mismatch: String?` | 未处理可空性 | 看报错类型的 `?` | `?:` 默认值或早返回判空 |
+| `data class` 放入 Map 丢失 | 用可变 `var` 当键 | 核查 `hashCode` 字段 | 键字段改不可变 `val` |
+| `Sequence` 无输出 | 缺少终止操作 | 检查链表末尾 | 补 `.toList()` / `.forEach()` |
+| 协程泄漏或异常丢失 | 使用 `GlobalScope` / 吞掉取消异常 | 排查作用域层级 | 绑定结构化作用域，重抛 `CancellationException` |
 
-#### C4 验收自测题（4 题，先答再看）
+#### C4 验收问答（4 题，先想再展开）
 
 <details>
-<summary>1. `?.`、`?:`、`!!` 各是什么？为什么 `!!` 是坑？</summary>
-`?.` 安全调用（左侧null就短路返回null）；`?:` elvis 左侧null就给默认（`name ?: "匿名游客"`）；`!!` 强说不为null，若是null→NullPointerException。本机Node例输出 ③ `TypeError...reading 'profile'`，① 兜底 匿名游客。能空就 ?、用 ?.、末了 ?:。
+<summary>1. `?.`、`?:`、`!!` 各起什么作用？为何应避免 `!!`？</summary>
+<code>?.</code> 左侧为 null 时短路返回 null；<code>?:</code> 左侧为 null 时返回右侧兜底；<code>!!</code> 强制断言非空，为空则抛 <code>NullPointerException</code>。Node 对照 ③ 抛出 TypeError，① 安全返回 <code>匿名游客</code>。
 </details>
 
 <details>
-<summary>2. data class 比 Java POJO 多了什么？copy 浅拷贝注意什么？</summary>
-自动生成 equals/hashCode/toString/copy/componentN；例 `u.copy(name="x")`。copy 是**浅拷贝**，嵌套对象共享引用→改嵌套会影响原对象（需深 copy）；`var` 作 HashMap key 变哈希会查不到→用不可变 val。
+<summary>2. `data class` 自动生成哪些方法？`copy()` 有何隐患？</summary>
+自动生成 <code>equals/hashCode/toString/copy/componentN</code>。<code>copy()</code> 为浅拷贝，嵌套可变引用会共享同一实例；<code>var</code> 字段作哈希键修改后会查找失败。
 </details>
 
 <details>
-<summary>3. 结构化并发是什么？为什么不要 GlobalScope？</summary>
-`viewModelScope.launch{}` / `coroutineScope{}` 的子协程随父生命周期，父取消→子取消，子异常→兄弟取消；GlobalScope 无父、活到进程结束→泄漏、无法取消、异常没法收。`suspend fun` 只能协程里调；`withContext(Dispatchers.IO)` 切 IO 线程。
+<summary>3. 什么是结构化并发？为何禁用 `GlobalScope`？</summary>
+子协程绑定父作用域生命周期（父取消子级联取消，默认子异常取消兄弟）；<code>GlobalScope</code> 无父级，任务可能脱离页面生命周期持续运行引发泄漏。
 </details>
 
 <details>
-<summary>4. 什么是 Platform Type？怎么防雷？</summary>
-从 Java 来的类型编译器不能判可空（显示 `String!`）——可能 null 但提醒弱。不要直接赋给非空 `String`，声明 `String?` 并用 `?:`/`requireNotNull`/`@Nullable` 校验。本机 `kotlinc` 未装，Kotlin 片段未编译，以上依官方语法；Node 演示已实跑。
+<summary>4. 什么是 Platform Type？如何防御？</summary>
+来自 Java 且缺空性注解的值（记为 <code>String!</code>），编译器弱化空检查，运行时可能为 null。防御方式是显式声明为 <code>String?</code> 并用 <code>?:</code> 或 <code>requireNotNull</code> 处理。
 </details>
-
 
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点
-1. 写 Kotlin 尽量**戒掉 `!!` 强行非空断言**（那是自己给自己埋 `NullPointerException`！），改用 `?.let {}`、`?: return` 或 `requireNotNull(x) { "清晰原因" }`。
-2. 协程最容易踩的坑：**不要在 `catch (e: Exception)` 中吞掉 `CancellationException`。**那会彻底破坏结构化并发，让已退出页面的协程继续僵尸运行！
-3. Android/服务端共享模型善用 `data class` + `sealed interface` 配合 `when` 穷尽检查，重构加状态时编译器直接告诉你漏改了哪处。
+1. **戒掉 `!!`**：用 `?.let {}`、`?: return`、`requireNotNull(x) { "原因" }` 替代强制断言。
+2. **严守协程取消与异常规则**：`catch (e: Exception)` 内必须重抛 `CancellationException`；禁止滥用 `GlobalScope`。
+3. **编译期封堵漏判**：用 `data class` + `sealed interface` 建模状态，借助 `when` 穷尽检查。
 
-### 二、新人最常「交学费」常见问题与排查顺序
-> ⚠️ 常见问题：滥用 `!!` 非空断言上线照样 NPE、在协程里吞掉 `CancellationException` 导致任务永远停不下来、把 `GlobalScope` 到处乱开引起内存泄漏。排查顺序：① 全项目搜 `!!` 换成 `?.` / `?:` / 契约校验；② `catch (e: Exception)` 必重新抛出 `CancellationException`；③ 绑定 `viewModelScope` / 结构化作用域。
+### 二、常见问题排查顺序
+1. 线上 NPE → 全仓搜索 `!!` 与无注解 Java 互操作边界；
+2. 页面关闭后仍发请求 → 检查是否使用 `GlobalScope` 或吞掉了 `CancellationException`；
+3. 主线程卡顿/报错 → 检查耗时 IO 是否漏加 `withContext(Dispatchers.IO)`。
 
-### 三、随身工具箱与老手组合口诀
-- IntelliJ IDEA / Android Studio（自带 Java → Kotlin 转换与协程调试面板）
-- ktlint / detekt（统一风格与静态揪出协程/空安全隐患）
-- Turbine（专测 Kotlin `Flow` 异步流数据的优雅小库）
+### 三、随身工具箱
+- **IntelliJ IDEA / Android Studio**：自带 Java → Kotlin 转换与协程调试器
+- **ktlint / detekt**：统一代码风格与静态缺陷扫描
+- **Turbine**：专注测试 Kotlin `Flow` 发射序列
 
-> **组合用法口诀**：用 `data class` + `sealed interface` 建模状态 → 并发统一走 `CoroutineScope` + `Flow` → 配合 Kotlin 官方静态规则与 `ktlint` 守门。
+> **组合口诀**：`data class` + `sealed interface` 建模 → `CoroutineScope` + `StateFlow` 驱动异步 → `ktlint` + `detekt` 守门。

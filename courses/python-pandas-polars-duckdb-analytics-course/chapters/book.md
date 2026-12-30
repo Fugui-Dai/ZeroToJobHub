@@ -158,9 +158,9 @@ CSV 是最容易用记事本打开的格式，却是大规模数据分析里最�
 
 - **CSV 磁盘估算字节** ≈ N × (C_num × 10.5 + C_str × (L + 1.5) + 总列数)
 - **Pandas 传统 `object` 字符串内存字节** ≈ N × (C_num × 8 + C_str × (56 + L + 8))
-  （注：每个 Python `str` 对象自身带约 49–56 字节对象头，外加 8 字节指针槽位；如果字符串全是重复枚举值且未转 `category`，内存还会被重复分配。）
+  （注：每个 Python `str` 对象自身带约 49–56 字节对象头，外加 8 字节指针槽位；如果字符串全是重复枚举值且未转 `category`，内存还会被重复分配）
 - **Arrow / Polars 连续列存内存字节** ≈ N × (C_num × 8.125 + C_str × (L + 4.125))
-  （注：每列额外带 1 bit 的有效性位图用于标记 Null，字符串列用连续字节缓冲区 + 32/64 位偏移量数组，CPU 缓存命中率极高。）
+  （注：每列额外带 1 bit 的有效性位图用于标记 Null，字符串列用连续字节缓冲区 + 32/64 位偏移量数组，CPU 缓存命中率极高）
 
 用 1,000 万行、10 个平均 20 字节字符串列做心算：Pandas `object` 仅字符串对象头与指针就需要 10,000,000 × 10 × 64 ≈ 6.4 GB，还没算真正字符数据（再加 2 GB）！而 Arrow 连续缓冲总计只要约 2.4 GB，且字典编码后低基数列还能再缩小 5×–20×。
 
@@ -197,7 +197,7 @@ bench("Parquet 惰性裁剪 2 列", lambda: (
 
 1. **连续定长缓冲 + 有效性位图（Validity Bitmap）**：每个数值列是按 64 字节对齐的连续内存块，天然适配 CPU SIMD（AVX2 / NEON）一条指令并行处理多个数值；Null 不再用 `NaN` 强行把整数转浮点，而是用独立的 1 bit/行位图标记。
 2. **偏移量数组存变长字符串与嵌套类型**：字符串列由 `offsets` 数组和一块连续 `data` 字节池组成，彻底消灭数百万个分散的 Python 对象指针与垃圾回收（GC）压力。
-3. **Arrow Flight 与 C Data Interface**：在同一进程内，Polars、DuckDB、PyArrow 和 Pandas 2.x 只要交换几个 C 结构体指针（描述缓冲区地址、长度、类型和释放回调），就能完成**零拷贝（Zero-Copy）**共享，10 GB 的表切换引擎只需微秒级！
+3. **Arrow Flight 与 C Data Interface**：在同一进程内，Polars、DuckDB、PyArrow 和 Pandas 2.x 只要交换几个 C 结构体指针（描述缓冲区地址、长度、类型和释放回调），就能完成**零拷贝（Zero-Copy）**共享，10 GB 的表切换引擎只需微秒级。
 
 ```python
 import duckdb
@@ -342,7 +342,7 @@ print(df_pa.dtypes)
 开启 `pd.options.mode.copy_on_write = True` 后，规则变得绝对确定、可预测：
 
 - **任何切片或子集变量在逻辑上都表现得像独立副本**——修改 `sub` 永远不会污染 `df`。
-- **底层只在真正写入时才触发内存拷贝**（Lazy Copy）——如果只是读 `sub` 做聚合，零额外内存开销！
+- **底层只在真正写入时才触发内存拷贝**（Lazy Copy）——如果只是读 `sub` 做聚合，零额外内存开销。
 - **链式赋值 `df["col"][mask] = val` 直接失效（会报 ChainedAssignmentError）**：所有原地修改必须统一写成 `df.loc[mask, "col"] = val`。
 
 ```python
@@ -499,7 +499,7 @@ print(daily.head(10))
 
 ### 第 11 课 `【核心必学】` 缺失值语义、可空类型（Int64 / string[pyarrow]）、分类与时区时间戳
 
-数据质量事故里最隐蔽的一类是**类型悄悄变异**：`user_id` 本是 64 位整数，关联后出现一个空值，旧 Pandas 自动把它变成 `float64`，超过 2 的 53 次方精度（16 位长订单号/雪花 ID）后，末尾几位数字就被无声四舍五入，导致两个不同订单被误判成同一单！
+数据质量事故里最隐蔽的一类是**类型悄悄变异**：`user_id` 本是 64 位整数，关联后出现一个空值，旧 Pandas 自动把它变成 `float64`，超过 2 的 53 次方精度（16 位长订单号/雪花 ID）后，末尾几位数字就被无声四舍五入，导致两个不同订单被误判成同一单。
 
 #### 现代 Pandas 必备可空类型与优化类型
 
@@ -535,7 +535,7 @@ print(raw.dtypes)
 print(raw[["paid_at_utc", "paid_at_bj", "biz_date_bj"]])
 ```
 
-**缺失值三板斧**：先用 `df.isna().mean().sort_values(ascending=False)` 审查各列缺失率；再区分“真缺失（未发生）”“异常脏值（如 `-999`/`""`）”与“关联未命中”；最后在建模或报表前明确采用删除、业务默认填充或单独标记 `is_missing` 指示列，切忌盲目 `fillna(0)` 拉偏均值指标！
+**缺失值三板斧**：先用 `df.isna().mean().sort_values(ascending=False)` 审查各列缺失率；再区分“真缺失（未发生）”“异常脏值（如 `-999`/`""`）”与“关联未命中”；最后在建模或报表前明确采用删除、业务默认填充或单独标记 `is_missing` 指示列，切忌盲目 `fillna(0)` 拉偏均值指标。
 
 ### 第 12 课 `【核心必学】` Merge 与 Join 校验：validate="many_to_one" 与重复键爆炸审计
 
@@ -678,7 +678,7 @@ print(num_summary)
 
 #### 三大核心自动优化
 
-1. **投影下推（Projection Pushdown）**：就算你的 `.select("region", "amount")` 写在管道最末尾，优化器也会把它推到最底层的 `Parquet SCAN` 算子里，只从磁盘解码这 2 列，跳过其余几十列！
+1. **投影下推（Projection Pushdown）**：就算你的 `.select("region", "amount")` 写在管道最末尾，优化器也会把它推到最底层的 `Parquet SCAN` 算子里，只从磁盘解码这 2 列，跳过其余几十列。
 2. **谓词下推（Predicate Pushdown）**：就算 `.filter(pl.col("amount") > 500)` 写在特征计算之后，优化器也会把过滤推到读盘阶段，直接利用 Parquet Row Group `min/max` 统计信息跳过无关数据块。
 3. **公共子表达式消除与切片下推（CSE & Slice Pushdown）**：重复出现的计算只算一次；末尾带 `.head(100)` 时，扫描阶段凑够所需行数就提前停止。
 
@@ -710,7 +710,7 @@ result = lf.collect()
 print(result.head(6))
 ```
 
-学会读 `.explain(optimized=True)` 是区分普通使用者与性能高手的分水岭：盯紧 `PARQUET SCAN` 那一行里的 **`PROJECT x/y COLUMNS`**（是否真的裁剪了列）与 **`SELECTION: ...`**（过滤条件是否成功下推到扫描层）。如果发现 `SELECTION` 停在 `FILTER` 算子上方没下推下去，通常是前面插了一个无法下推的 Python UDF（`map_elements`）挡住了优化器！
+学会读 `.explain(optimized=True)` 是区分普通使用者与性能高手的分水岭：盯紧 `PARQUET SCAN` 那一行里的 **`PROJECT x/y COLUMNS`**（是否真的裁剪了列）与 **`SELECTION: ...`**（过滤条件是否成功下推到扫描层）。如果发现 `SELECTION` 停在 `FILTER` 算子上方没下推下去，通常是前面插了一个无法下推的 Python UDF（`map_elements`）挡住了优化器。
 
 ### 第 16 课 `【进阶精通】` 表达式四件套：with_columns、group_by、over() 窗口与 when/then/otherwise
 
@@ -718,7 +718,7 @@ Polars 的表达力强到你用四个核心积木就能拼出 90% 的复杂商�
 
 1. **`with_columns()`**：保留原表所有列，并新增/覆盖列（多个表达式自动并行）。
 2. **`group_by().agg()`**：折叠聚合，一个列表里可以同时放过滤聚合、分位数、去重、甚至收集列表。
-3. **`.over(...)`**：SQL `OVER (PARTITION BY ...)` 的 Python 原生化身——**无需先 group_by 再 join 回原表**，直接在表达式里算组内占比、组内排名、组内滞后值！
+3. **`.over(...)`**：SQL `OVER (PARTITION BY ...)` 的 Python 原生化身——**无需先 group_by 再 join 回原表**，直接在表达式里算组内占比、组内排名、组内滞后值。
 4. **`pl.when(...).then(...).otherwise(...)`**：向量化多分支条件，彻底替代 `np.select` 与 `apply(axis=1)`。
 
 ```python
@@ -808,7 +808,7 @@ print(cleaned)
 print(cleaned.select("order_id", "tags").explode("tags"))
 ```
 
-**注意事项**：`pl.col("col").str.extract_groups(pattern)` 可以一次性从一条日志正则里提取多个字段成 `Struct`，再 `.unnest()` 展开成多列，比连续跑 5 次 `str.extract()` 快得多！
+**注意事项**：`pl.col("col").str.extract_groups(pattern)` 可以一次性从一条日志正则里提取多个字段成 `Struct`，再 `.unnest()` 展开成多列，比连续跑 5 次 `str.extract()` 快得多。
 
 ### 第 18 课 `【进阶精通】` 高级关联：asof 时序对齐、anti / semi 过滤与连接策略调优
 
@@ -854,11 +854,11 @@ matched = trades.join_asof(
 print("ASOF 匹配结果:\n", matched)
 ```
 
-**防未来函数铁律**：量化回测、风控特征与用户行为归因中使用 `join_asof` 时，默认务必锁定 `strategy="backward"`，切忌误用 `"nearest"` 把未来几秒的报价/标签泄露到过去特征里。另外，Polars 1.x 起 `join(..., validate="m:1")` 同样支持键唯一性强制断言，养成习惯像 Pandas 一样每条维表关联都写上！
+**防未来函数铁律**：量化回测、风控特征与用户行为归因中使用 `join_asof` 时，默认务必锁定 `strategy="backward"`，切忌误用 `"nearest"` 把未来几秒的报价/标签泄露到过去特征里。另外，Polars 1.x 起 `join(..., validate="m:1")` 同样支持键唯一性强制断言，养成习惯像 Pandas 一样每条维表关联都写上。
 
 ### 第 19 课 `【进阶精通】` 超内存流式引擎：streaming=True 与 sink_parquet 落盘实战
 
-当你需要用一台 16 GB 内存的笔记本清洗 50 GB 的原始 CSV 或 Parquet 时，普通 `.collect()` 依然可能撞上 OOM。这时就轮到 Polars 的**流式执行引擎（Streaming Engine）**出场：它把大表切成一批批小 Batch（Morsel），逐批完成过滤、投影、映射、部分聚合，并直接用 **`sink_parquet()`** 写出磁盘，峰值内存可以稳定压在几百 MB 到 1–2 GB！
+当你需要用一台 16 GB 内存的笔记本清洗 50 GB 的原始 CSV 或 Parquet 时，普通 `.collect()` 依然可能撞上 OOM。这时就轮到 Polars 的**流式执行引擎（Streaming Engine）**出场：它把大表切成一批批小 Batch（Morsel），逐批完成过滤、投影、映射、部分聚合，并直接用 **`sink_parquet()`** 写出磁盘，峰值内存可以稳定压在几百 MB 到 1–2 GB。
 
 ```python
 import polars as pl
@@ -997,7 +997,7 @@ con_db.close()
 
 ### 第 22 课 `【核心必学】` SQL-on-Files：零加载直查 CSV / JSON / Parquet / Excel 与通配符 Glob
 
-DuckDB 最让数据分析师惊艳的功能是 **SQL-on-Files**：你根本不需要先 `CREATE TABLE` 导入数据，也不用先把文件全量塞进 RAM，直接把文件路径、甚至**通配符 Glob 与 Hive 分区目录**写进 `FROM` 子句就能开查！
+DuckDB 最让数据分析师惊艳的功能是 **SQL-on-Files**：你根本不需要先 `CREATE TABLE` 导入数据，也不用先把文件全量塞进 RAM，直接把文件路径、甚至**通配符 Glob 与 Hive 分区目录**写进 `FROM` 子句就能开查。
 
 ```python
 import duckdb
@@ -1057,7 +1057,7 @@ duckdb -c "COPY (SELECT * FROM read_csv('data/orders_1m.csv')) TO 'data/out.parq
 duckdb -c "SUMMARIZE SELECT * FROM 'data/orders_1m.parquet';"
 ```
 
-`SUMMARIZE` 一行语句就能输出每一列的最小/最大值、近似去重基数、均值、分位数（q25/q50/q75）与空值比例，拿到任何陌生大文件时，第一句先跑它！
+`SUMMARIZE` 一行语句就能输出每一列的最小/最大值、近似去重基数、均值、分位数（q25/q50/q75）与空值比例，拿到任何陌生大文件时，第一句先跑它。
 
 ### 第 23 课 `【核心必学】` DuckDB 现代 SQL 语法：EXCLUDE、REPLACE、QUALIFY、ASOF、PIVOT 与 FILTER
 
@@ -1115,7 +1115,7 @@ ORDER BY region
 print(con.sql(pivot_sql))
 ```
 
-这些语法不仅大幅缩短代码行数，而且完全是 SQL 声明式优化器原生执行的——例如 `APPROX_COUNT_DISTINCT` 基于 HyperLogLog 算法，在亿级日志上估算 UV 误差仅 ~1% 左右，内存却只需要几 KB！
+这些语法不仅大幅缩短代码行数，而且完全是 SQL 声明式优化器原生执行的——例如 `APPROX_COUNT_DISTINCT` 基于 HyperLogLog 算法，在亿级日志上估算 UV 误差仅 ~1% 左右，内存却只需要几 KB。
 
 ### 第 24 课 `【进阶精通】` Python 无缝集成：零拷贝查询 Pandas / Polars / Arrow 并双向写回
 
@@ -1407,7 +1407,7 @@ print(f"华东分块累计订单={total_rows:,}, GMV={total_gmv:,.2f}")
 
 ### 第 29 课 `【核心必学】` 自动化报表交付：openpyxl / xlsxwriter 多表精排 Excel 与样式模板
 
-无论数据技术多先进，业务方每天打开的依然很可能是 **Excel 工作簿**。用 `df.to_excel()` 直接裸导出的表格没有列宽、没有千分位、表头丑陋、长数字变科学计数法——而用 **`xlsxwriter`**（写入速度快、支持原生图表与条件格式）只需多写 30 行辅助函数，就能交付媲美咨询公司的精排多 Sheet 报表！
+无论数据技术多先进，业务方每天打开的依然很可能是 **Excel 工作簿**。用 `df.to_excel()` 直接裸导出的表格没有列宽、没有千分位、表头丑陋、长数字变科学计数法——而用 **`xlsxwriter`**（写入速度快、支持原生图表与条件格式）只需多写 30 行辅助函数，就能交付媲美咨询公司的精排多 Sheet 报表。
 
 ```python
 from pathlib import Path
@@ -1549,7 +1549,7 @@ if __name__ == "__main__":
 
 ### 第 31 课 `【进阶精通】` 交互式探索可视化：Plotly 与 Altair 衔接 DuckDB / Polars 大结果集聚合
 
-一个高频新手错误是：**把 1,000 万行原始明细直接塞进 Plotly / Matplotlib / Altair 画散点图**——会导致浏览器卡死白屏、生成的 HTML 文件高达 500 MB，而且几百万个点叠在一起根本看不出分布！
+一个高频新手错误是：**把 1,000 万行原始明细直接塞进 Plotly / Matplotlib / Altair 画散点图**——会导致浏览器卡死白屏、生成的 HTML 文件高达 500 MB，而且几百万个点叠在一起根本看不出分布。
 
 正确的“现代大表可视化范式”只有一条铁律：**永远让 DuckDB / Polars 先在后端把千万行聚合成几百到几千个统计点（时间桶、分箱直方图、Top-N 汇总），再把轻量结果集交给 Plotly / Altair 交互渲染。**
 
@@ -1805,7 +1805,7 @@ Arrow 是语言无关的列式内存布局规范，使用连续定长缓冲区 +
 | 数据类型 / 场景 | 每格原始未压缩估算字节 | 推荐列类型 | 推荐压缩 / 编码策略 |
 | --- | --- | --- | --- |
 | 常规整数计数 / 金额（分） | 4–8 字节 | `Int32` / `Int64`（可空） | RLE / Bit-packing + ZSTD |
-| 订单号 / 雪花 ID（≥ 17 位） | 8 字节（禁转浮点！） | `Int64` 或 `String` | Delta + ZSTD |
+| 订单号 / 雪花 ID（≥ 17 位） | 8 字节（禁转浮点） | `Int64` 或 `String` | Delta + ZSTD |
 | 浮点金额 / 比率 | 4–8 字节（报表精度要求高用 Decimal） | `Float64` / `Decimal(18, 2)` | Byte-stream split + ZSTD |
 | 低基数枚举（< 1,000 种取值） | 1–2 字节（字典编码后） | `Categorical` / Dictionary | Dictionary + RLE |
 | 高基数文本（平均长度 L 字节） | Arrow：L + 4.125；Pandas object：56 + L + 8 | `String` / `string[pyarrow]` | ZSTD（压缩比通常 2×–4×） |

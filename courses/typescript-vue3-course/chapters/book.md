@@ -364,7 +364,7 @@ const { data: users } = await axios.get('/api/users', { params: { page: 1 } })
 </details>
 
 ### 第 34 课：Axios 强类型封装、拦截器与 401 Token 无感刷新`【核心必学】`
-中大型 Vue 3 项目绝不在 50 个 `.vue` 组件里到处散写 `axios.get('http://...')`；必须集中封装一个 **`src/utils/request.ts`**：统一 `baseURL`、超时、自动带 `Authorization` Token、错误归一化，并用队列锁解决 **多个并发请求同时 401 时的 Token 无感刷新**（绝不出现死循环狂刷刷新接口！）。
+中大型 Vue 3 项目绝不在 50 个 `.vue` 组件里到处散写 `axios.get('http://...')`；必须集中封装一个 **`src/utils/request.ts`**：统一 `baseURL`、超时、自动带 `Authorization` Token、错误归一化，并用队列锁解决 **多个并发请求同时 401 时的 Token 无感刷新**（绝不出现死循环狂刷刷新接口）。
 
 ```ts
 // src/utils/request.ts（核心骨架）
@@ -426,10 +426,10 @@ http.interceptors.response.use(
 </details>
 
 ### 第 35 课：跨域（CORS）真相、Vite `server.proxy` 与生产 Nginx 代理`【核心必学】`
-本地 `http://localhost:5173` 请求 `http://localhost:8080` 报 **`blocked by CORS policy`**，原因是**浏览器同源策略（协议 + 域名 + 端口任意一个不同就算跨域！）**。注意：这是浏览器为了保护用户安全的限制，服务器其实可能已经收到请求并返回数据了！
+本地 `http://localhost:5173` 请求 `http://localhost:8080` 报 **`blocked by CORS policy`**，原因是**浏览器同源策略（协议 + 域名 + 端口任意一个不同就算跨域）**。注意：这是浏览器为了保护用户安全的限制，服务器其实可能已经收到请求并返回数据了。
 
 **开发与生产两套正规解法**：
-1. **本地开发（Vite 代理，仅开发期有效！）**：
+1. **本地开发（Vite 代理，仅开发期有效）**：
 ```ts
 // vite.config.ts
 import { defineConfig } from 'vite'
@@ -450,8 +450,8 @@ export default defineConfig({
 })
 ```
 2. **线上生产（二选一）**：
-   - **同源反代（最推荐）**：用 **Nginx** 把 `/` 指向前端静态包、把 `/api/` 转发给后端服务，前后端同源彻底绕开跨域！
-   - **后端配置精确 CORS 白名单**：指定允许的源域名（如 `https://app.example.com`），携带 Cookie 时**绝不能把 `Access-Control-Allow-Origin` 写成 `*`**！
+   - **同源反代（最推荐）**：用 **Nginx** 把 `/` 指向前端静态包、把 `/api/` 转发给后端服务，前后端同源彻底绕开跨域。
+   - **后端配置精确 CORS 白名单**：指定允许的源域名（如 `https://app.example.com`），携带 Cookie 时**绝不能把 `Access-Control-Allow-Origin` 写成 `*`**。
 
 **自测与复盘**：为什么“本地 Vite 配好了 `server.proxy` 一切正常，打包 `dist/` 部署到服务器后却突然又跨域 404 了”？
 <details>

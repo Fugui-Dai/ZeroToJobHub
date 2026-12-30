@@ -9,9 +9,9 @@
 
 ### 3 个真实长怪物现场解剖
 - **外贸合同/邮件**：`The updated price list (for the new orders) [submitted by our team last Friday], [which includes a 5% discount (for bulk buyers)], will take effect (from June 1st) (unless otherwise stated in writing).`
-  → 骨头：**`The updated price list will take effect.`**（更新后的价格表将生效；`unless otherwise stated in writing` = 除非另有书面说明。）
+  → 骨头：**`The updated price list will take effect.`**（更新后的价格表将生效；`unless otherwise stated in writing` = 除非另有书面说明）
 - **软件文档**：`Developers [using an older version (of the SDK)] may experience authentication errors (when connecting to the new server) (due to security changes [introduced in v3.0]).`
-  → 骨头：**`Developers may experience authentication errors.`**（开发者可能遇到认证报错。）
+  → 骨头：**`Developers may experience authentication errors.`**（开发者可能遇到认证报错）
 - **出国航班通知**：`Passengers [traveling (with checked baggage) (on international flights)] are strongly advised to arrive (at the airport) (at least three hours) (before departure) to avoid missing the flight.`
   → 骨头：**`Passengers are strongly advised to arrive...`**
 
@@ -25,7 +25,7 @@
 
 # 第 34 课：用词升级（告别小学生万能词）
 
-**防装腔铁律**：日常聊天、街头问路、同事闲聊照样用 `get / fix / help / check`；**正式邮件、简历、汇报、合同、面试**再换下面的专业精准词！
+**防装腔铁律**：日常聊天、街头问路、同事闲聊照样用 `get / fix / help / check`；**正式邮件、简历、汇报、合同、面试**再换下面的专业精准词。
 
 | 别总说 | 升级成（按场景挑） | 例句 |
 | :--- | :--- | :--- |
@@ -80,16 +80,16 @@
 2. **催进度/催款**：❌ `Pay me now.` → ✅ `**Just following up on** the quote I sent last week.` ｜ `**I was wondering if** you have any updates.` ｜ `**As a friendly reminder,** the invoice is due on Friday.`
 3. **提反对意见 / Code Review**：❌ `You're wrong.` → ✅ `**I see your point, however,** I'm concerned about the deadline.` ｜ `**I might be wrong, but** I think there's a small issue with this line.` ｜ `**Have you considered** trying option B?`
 4. **请人帮忙**：`Could you please take a look when you have a moment?` ｜ `**Would you mind sending** me the updated file?`
-   - **爆笑回答坑**：回答 `Would you mind...?` 表示“**乐意帮忙**”要说 **`Not at all!`** / **`No, go ahead!`**（绝不说 `Yes`！）。
-5. **延误道歉**：`I apologize for the delay. Due to a server issue, the release will be moved to tomorrow. **Thank you for your patience.**`（多谢耐心，少反复哭穷道歉！）
+   - **爆笑回答坑**：回答 `Would you mind...?` 表示“**乐意帮忙**”要说 **`Not at all!`** / **`No, go ahead!`**（绝不说 `Yes`）。
+5. **延误道歉**：`I apologize for the delay. Due to a server issue, the release will be moved to tomorrow. **Thank you for your patience.**`（多谢耐心，少反复哭穷道歉）
 
-**提前排雷 3 句黑话**：`"That's interesting."`（常 = 不赞同）｜ `"I'll keep that in mind."`（大概率不采纳）｜ `"With all due respect..."`（马上要狠狠反驳！）。
+**提前排雷 3 句黑话**：`"That's interesting."`（常 = 不赞同）｜ `"I'll keep that in mind."`（大概率不采纳）｜ `"With all due respect..."`（马上要狠狠反驳）。
 
 ---
 
 # 第 37 课：英文逻辑写作（先抛结论，再摆证据）
 
-### 核心思维：`BLUF`（Bottom Line Up Front — 结论放第一行！）
+### 核心思维：`BLUF`（Bottom Line Up Front — 结论放第一行）
 1. **第 1 句亮结论 / 请求**；
 2. **中间圆点列表 `-` 给 2～3 条理由/数据**；
 3. **最后 1 句落到明确行动项**（**谁**在**什么时候之前**干啥）。
@@ -117,21 +117,21 @@
 
 # 第 38 课：复杂听力实战（适应不同口音与快语速）
 
-### 4 大职场口音速认密码（耳朵认得出即可！）
+### 4 大职场口音速认密码（耳朵认得出即可）
 - **美音 (US)**：`r` 卷舌明显；夹心 `t` 变轻 `d`（`WA-der / DAY-də`）；`o` 张开像“啊”。
-- **英音 (UK)**：词尾 `r` 不卷省掉（`order → AW-də`）；`a` 常长“啊”（`fast / ask / can't`）；`t` 清晰。（澳音 `day / today` 略带 `die` 味！）
+- **英音 (UK)**：词尾 `r` 不卷省掉（`order → AW-də`）；`a` 常长“啊”（`fast / ask / can't`）；`t` 清晰。（澳音 `day / today` 略带 `die` 味）
 - **印度 (IN)**：`t / d` 舌后卷；`v / w` 常混；`th → t / d`（`think → tink`）；独有高频词：`kindly`（请）、`revert`（回复）、**`prepone`**（把会议提前）。
 - **欧陆 / 东欧**：德/东欧词尾浊变清（`good → goot`）、`w → v`；法/西语区常漏 `h`（`hotel → otel`）。
 
 ### 快语速耳朵训练 3 招
 1. **3 遍精听拆弹**：盲听抓干货 → 开英字圈连读弱读 → 关字影子跟读。
 2. **静音填充词**：直接过滤 `um / uh / like / you know / basically / sort of`。
-3. **1.25 倍速训练**：切回 1.0x 会觉得像慢动作！
+3. **1.25 倍速训练**：切回 1.0x 会觉得像慢动作。
 
-### 听不清体面救场 5 句（绝不假装点头 `yes yes`！）
+### 听不清体面救场 5 句（绝不假装点头 `yes yes`）
 1. `Sorry, I missed that last part. Could you repeat it?`
 2. `Could you slow down just a little bit?`
-3. **`Just to make sure I understood correctly, you mean... right?`**（复述确认！）
+3. **`Just to make sure I understood correctly, you mean... right?`**（复述确认）
 4. `Could you spell that for me?`（防混举例：`B as in Boy, P as in Peter, M as in Mary, N as in Nancy`）
 5. `The audio is a bit choppy. Could you drop that in the chat / email so I don't miss anything?`
 
@@ -169,7 +169,7 @@
 
 ### 标点排版 & 强调精简
 1. **绝不用 1 个逗号粘两句完整话**：❌ `The server crashed, I fixed it.` → ✅ 用 `.` 拆开，或 `, so` / `;`。
-2. **英文标点后空 1 格**，绝不混中文全角标点 `，。：`。
+2. **英文标点后空 1 格**，绝不混中文全角标点 `。：`。
 3. **4 大必大写**：句首、`I`、专有名词/语言（`English / Python`）、星期/月份。
 4. **强调“确实做了！”**：`We **did send** the invoice yesterday!` ｜ 强调主角：`**It is** reliability **that** matters most.`
 5. **精简省略**：`If possible, please reply.` ｜ `When testing, check logs.` ｜ `Please find the file attached.`

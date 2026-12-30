@@ -90,7 +90,7 @@ captureRequestBuilder.set(CaptureRequest.SENSOR_EXPOSURE_TIME, safeExposureNs)
 
 | 拜耳相位 | (0,0) | (0,1) | (1,0) | (1,1) | 典型工程注意事项 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **RGGB** | R | Gr | Gb | B | 最常见默认相位；注意水平或垂直镜像翻转会改变相位！ |
+| **RGGB** | R | Gr | Gb | B | 最常见默认相位；注意水平或垂直镜像翻转会改变相位。 |
 | **BGGR** | B | Gb | Gr | R | RGGB 同时水平+垂直翻转（旋转 180°）后即变为 BGGR |
 | **GRBG** | Gr | R | B | Gb | RGGB 仅水平镜像（H-Flip）或左裁切 1 列后变为 GRBG |
 | **GBRG** | Gb | B | R | Gr | RGGB 仅垂直镜像（V-Flip）或顶裁切 1 行后变为 GBRG |
@@ -123,7 +123,7 @@ void unpackMipiRaw10Row(const uint8_t* srcPacked, uint16_t* dst16, int width) {
 而在移动端保存专业未处理原图时，Android `DngCreator` 与 iOS `AVCapturePhoto` 均采用 Adobe 制定的 **DNG（Digital Negative）** 开放容器格式。DNG 本质上是遵循 TIFF 结构的容器，里面不仅存着未打包的 16-bit（实际有效 10–14 bit）拜耳像素阵，还完整写入了黑电平（BlackLevel）、白电平（WhiteLevel）、拜耳相位（CFAPattern）、中性白平衡点（AsShotNeutral）以及标定好的色彩校正矩阵（ColorMatrix1/2），确保 Lightroom 或自研离线 ISP 能够精准复现原始光影。
 
 ### 第 5 课 `【核心必学】` 相机 YUV 输出格式深潜：NV21、NV12 与 YUV_420_888 的 rowStride/pixelStride 陷阱
-除专业 RAW 拍照外，移动相机 99% 的实时视频预览、人脸算法分析和硬编码输入都不是 RGB，而是 **YUV 4:2:0**。为什么不用直观的 RGBA？算一笔内存账一目了然：一帧 1080p（1920×1080）的 RGBA 占 `1920 × 1080 × 4 = 8.29 MB`，而人眼对亮度（Y）变化极其敏感、对色度（U/Cb、V/Cr）空间高频不敏感，因此 YUV 4:2:0 让每 2×2 共 4 个亮度像素共享 1 对 U/V 色度采样，总字节数锐减为 `Width × Height × 1.5 = 3.11 MB`，直接砍掉 **62.5%** 的内存与总线带宽！
+除专业 RAW 拍照外，移动相机 99% 的实时视频预览、人脸算法分析和硬编码输入都不是 RGB，而是 **YUV 4:2:0**。为什么不用直观的 RGBA？算一笔内存账一目了然：一帧 1080p（1920×1080）的 RGBA 占 `1920 × 1080 × 4 = 8.29 MB`，而人眼对亮度（Y）变化极其敏感、对色度（U/Cb、V/Cr）空间高频不敏感，因此 YUV 4:2:0 让每 2×2 共 4 个亮度像素共享 1 对 U/V 色度采样，总字节数锐减为 `Width × Height × 1.5 = 3.11 MB`，直接砍掉 **62.5%** 的内存与总线带宽。
 
 YUV 4:2:0 根据 U/V 两个色度平面的排布方式，演化出移动端最常打交道的 4 种内存布局：
 
@@ -138,10 +138,10 @@ YUV 4:2:0 根据 U/V 两个色度平面的排布方式，演化出移动端最�
 
 根因在于两大硬件内存对齐参数，必须在读图代码里严格敬畏：
 
-1. **`rowStride`（行跨距）**：ISP 与 GPU DMA 控制器通常要求每一行像素起始地址满足 32 字节、64 字节甚至 128 字节对齐。例如你请求 `width = 1080`，硬件可能在每行末尾补 72 字节无效 Padding，使 `rowStride = 1152`。如果你直接一口气读取 `1080 × 1920` 字节，每一行都会错位 72 像素，画面必然斜着劈开！
+1. **`rowStride`（行跨距）**：ISP 与 GPU DMA 控制器通常要求每一行像素起始地址满足 32 字节、64 字节甚至 128 字节对齐。例如你请求 `width = 1080`，硬件可能在每行末尾补 72 字节无效 Padding，使 `rowStride = 1152`。如果你直接一口气读取 `1080 × 1920` 字节，每一行都会错位 72 像素，画面必然斜着劈开。
 2. **`pixelStride`（像素步长）**：表示同一平面内相邻两个同色分量在内存中的字节间隔。
    - 若 U/V 平面的 `pixelStride == 1`，说明底层实际是 **Planar（I420/YV12）**，U 和 V 各自连续存放；
-   - 若 U/V 平面的 `pixelStride == 2`，说明底层实际是 **Semi-Planar（NV12/NV21）**，`planes[1]`（U）与 `planes[2]`（V）指向**同一块交错内存**且彼此偏移 1 字节，读取时必须按步长 2 跳跃！
+   - 若 U/V 平面的 `pixelStride == 2`，说明底层实际是 **Semi-Planar（NV12/NV21）**，`planes[1]`（U）与 `planes[2]`（V）指向**同一块交错内存**且彼此偏移 1 字节，读取时必须按步长 2 跳跃。
 
 下面是一段经受过数百款安卓真机考验、安全将任意 `YUV_420_888` 转为紧凑 NV21 的标准 Kotlin 工程实现（生产级高吞吐场景推荐直接调用 C++ `libyuv::Android420ToNV21`，逻辑完全一致）：
 
@@ -204,12 +204,12 @@ fun yuv420888ToNv21(image: Image, outNv21: ByteArray) {
 ### 第 6 课 `【核心必学】` 移动端相机坐标宇宙：Sensor 物理旋转角、前置镜像与 Fit/Fill 裁剪矩阵
 在移动端相机开发中，「画面歪了 90 度」「人脸被拉成锥子或大饼」「前置自拍预览正常，发出去的短视频里招牌文字全反了」堪称三大高频工单。要彻底根治这些问题，必须把**四个彼此独立的坐标系**拆开看清：
 
-1. **Sensor 物理坐标系**：绝大多数直板手机在主板装配时，CMOS 传感器的长边是沿着机身竖直方向横置安装的（方便横向拍风景）。因此对于竖直握持的手机，后置主摄的 `SENSOR_ORIENTATION` 通常是 **90°**，而前置摄像头因为朝向相反，其 `SENSOR_ORIENTATION` 通常是 **270°**（部分平板、折叠屏外屏或特殊机型存在 0° 或 180°，绝对不能写死！）。
+1. **Sensor 物理坐标系**：绝大多数直板手机在主板装配时，CMOS 传感器的长边是沿着机身竖直方向横置安装的（方便横向拍风景）。因此对于竖直握持的手机，后置主摄的 `SENSOR_ORIENTATION` 通常是 **90°**，而前置摄像头因为朝向相反，其 `SENSOR_ORIENTATION` 通常是 **270°**（部分平板、折叠屏外屏或特殊机型存在 0° 或 180°，绝对不能写死）。
 2. **屏幕显示方向（Display Rotation）**：即系统窗口当前的自然旋转角（0°、90°、180°、270°）。将相机图像转正到屏幕方向的通用公式为：
    - **后置摄像头**：`displayOrientation = (sensorOrientation − displayDegrees + 360) % 360`
    - **前置摄像头**：`displayOrientation = (sensorOrientation + displayDegrees) % 360`（若用于预览，系统或渲染管线还需叠加一次水平镜像）
 3. **预览镜像 vs 录制方向策略**：人在照镜子时，抬起左手希望看到镜子里左边的人抬手，因此前置摄像头**屏幕预览必须做水平镜像（Horizontal Flip）**才符合镜像习惯；但录制成视频或拍摄含文字的自拍照时，如果把镜像后的像素直接写入 MP4，衣服 Logo 和背景文字就会左右颠倒！因此专业相机 App 的标准架构是：**相机流与美颜主渲染管线保持「正向非镜像」计算（人脸算法坐标也更统一），仅在最终上屏预览的 Render Pass 施加水平镜像，而编码录制路独立提供「镜像保存」用户开关**。
-4. **宽高比适配矩阵（FitCenter vs CenterCrop/Fill）**：传感器吐出的典型流是 `1920×1080`（16:9）或 `1440×1080`（4:3），旋转 90° 后逻辑尺寸变成 `1080×1920`（9:16），而全面屏手机屏幕往往是 `1080×2400`（9:20）。如果直接把纹理贴满全屏顶点 `[-1, 1]`，画面就会在竖直方向被拉长 `2400 / 1920 = 1.25` 倍，人脸瞬间变长变形！
+4. **宽高比适配矩阵（FitCenter vs CenterCrop/Fill）**：传感器吐出的典型流是 `1920×1080`（16:9）或 `1440×1080`（4:3），旋转 90° 后逻辑尺寸变成 `1080×1920`（9:16），而全面屏手机屏幕往往是 `1080×2400`（9:20）。如果直接把纹理贴满全屏顶点 `[-1, 1]`，画面就会在竖直方向被拉长 `2400 / 1920 = 1.25` 倍，人脸瞬间变长变形。
 
 正确的做法是在 OpenGL ES / Metal 的顶点着色器中注入正交缩放矩阵（或等价调整纹理采样 UV）：
 
@@ -325,7 +325,7 @@ float applyLscPixel(uint16_t rawVal, int x, int y, int width, int height,
 核心原则：**插值应沿着边缘方向进行，避免跨边缘插值。** 在 R 像素位置估算缺失的 G 时，先分别计算水平方向梯度 `Dh`（包含一阶绿差与二阶红拉普拉斯项）和垂直方向梯度 `Dv`：
 - 若 `Dh < Dv`，说明当前是一条水平边缘，优先用左右两个 G 像素插值，并叠加水平方向 R 的二阶高频变化补偿；
 - 若 `Dv < Dh`，说明是垂直边缘，优先用上下两个 G 像素插值；
-- 绿色通道由于采样密度最高，会**率先完成高质量重建**；随后在重建 R 和 B 时，不再直接插值原始 R/B，而是利用**色差恒定假设（Color Difference Constant）**——在局部小区域内 `R − G` 和 `B − G` 的变化远比 R、B 本身平缓——先对 `R − G` 做邻域插值，再加上已经精准恢复的 `G`，边缘锐度和抗伪色能力瞬间跃升一个量级！
+- 绿色通道由于采样密度最高，会**率先完成高质量重建**；随后在重建 R 和 B 时，不再直接插值原始 R/B，而是利用**色差恒定假设（Color Difference Constant）**——在局部小区域内 `R − G` 和 `B − G` 的变化远比 R、B 本身平缓——先对 `R − G` 做邻域插值，再加上已经精准恢复的 `G`，边缘锐度和抗伪色能力瞬间跃升一个量级。
 
 **2. Malvar-He-Cutler（MHC）5×5 线性高频修正核**
 由微软研究院提出、被广泛固化进移动端 ISP 与 GPU Shader 的经典高质量算法。它不需要复杂的 `if/else` 梯度分支，而是设计了精妙的 5×5 固定整型卷积核（分母统一为 8，硬件移位即可完成）：在双线性均值基础上，直接叠加上同色通道的 5×5 二阶拉普拉斯高频项（权重因子如 `α = 1/2` 或 `5/8`）。在 GPU 片元着色器上跑 RAW 实时预览时，MHC 兼具极高吞吐与极佳的边缘抑制拉链能力。
@@ -343,7 +343,7 @@ AE 的目标是把画面目标区域的平均亮度稳定收敛在合理灰阶�
 
 **2. AWB（Auto White Balance，自动白平衡）**
 人眼具备神奇的「色恒常性」，无论在 2800K 暖黄白炽灯下还是 6500K 蓝调日光下，看一张 A4 白纸都觉得它是白的；但 CMOS 传感器没有大脑，在暖光下 R 通道能量极高、B 通道极弱，直出照片会黄得像老胶片。AWB 算法的核心就是估算当前环境光源的色温（CCT），算出补偿增益 `(Gain_R, 1.0, Gain_B)` 抵消色偏。
-- **经典统计法**：**灰度世界假设（Gray World）**认为自然场景所有像素的平均颜色趋近中性灰，因此 `Gain_R = Avg(G) / Avg(R)`、`Gain_B = Avg(G) / Avg(B)`；**最亮白点法（White Patch）**则假设画面最亮区域为白点。但遇到整面绿草坪或整堵红砖墙的大色块（Dominant Color）时，灰度世界假设会严重失真，把草地漂白成灰紫！
+- **经典统计法**：**灰度世界假设（Gray World）**认为自然场景所有像素的平均颜色趋近中性灰，因此 `Gain_R = Avg(G) / Avg(R)`、`Gain_B = Avg(G) / Avg(B)`；**最亮白点法（White Patch）**则假设画面最亮区域为白点。但遇到整面绿草坪或整堵红砖墙的大色块（Dominant Color）时，灰度世界假设会严重失真，把草地漂白成灰紫。
 - **工程级普朗克曲线约束 + 机器学习 AWB**：现代手机产线会事先标定出这颗传感器在 2300K–8000K 黑体辐射曲线（Planckian Locus）上的标准 `(R/G, B/G)` 白点带。运行时只挑选落在普朗克白点带附近的网格统计点参与加权投票，剔除大面积绿植/天空/红墙干扰，高端机型还会用轻量 CNN 辅助判别混合光源（室内暖灯 + 窗外蓝天）场景。
 
 **3. AF（Auto Focus，自动对焦）**
@@ -364,7 +364,7 @@ AE 的目标是把画面目标区域的平均亮度稳定收敛在合理灰阶�
 视频连续两帧之间仅间隔 16–33 毫秒，画面中静止的背景像素在时间轴上高度重合，而随机噪声在时间轴上均值为零！只要把当前帧 `In_t` 与上一帧的降噪输出 `Ref_{t-1}` 按权重融合：
 - `Out_t(x, y) = (1 − α) · In_t(x, y) + α · Ref_{t-1}(x, y)`
 
-当静止区域递归融合权重 `α = 0.75` 时，噪声方差可直接压低至原来的 **1/7**，而且**完全不损失任何空间锐度与细节**！
+当静止区域递归融合权重 `α = 0.75` 时，噪声方差可直接压低至原来的 **1/7**，而且**完全不损失任何空间锐度与细节**。
 
 但 3DNR 有一个致命天敌——**运动鬼影（Motion Ghosting）**。如果主播在镜头前快速挥手，你依然把上一帧残留的手指叠到当前帧，画面上就会拖出一条恐怖的半透明残影。因此工业级 3DNR 的灵魂在于精准计算逐像素的**运动蒙版（Motion Mask `α(x, y)`）**：
 
@@ -405,7 +405,7 @@ void temporal3DNRRow(const uint8_t* curRow, const uint8_t* prevOutRow,
 经过 Demosaic 与降噪后，画面已经干净完整，但此时的「传感器原生态线性 RGB」还远不能直接给人类观看——颜色惨淡发灰、整体死黑一片。接下来四级串联模块负责把物理测量值雕琢成悦目的显示图像：
 
 **1. 3×3 CCM（Color Correction Matrix，色彩校正矩阵）**
-CMOS 表面彩色滤光片的光谱透过率曲线存在宽范围重叠（比如红光也会轻微漏进绿色像素，绿光会漏进红蓝像素），导致传感器的原始色彩空间与人眼标准的 sRGB / Display-P3 色域存在显著偏差，画面发灰发绿。ISP 在线性 RGB 域右乘一个行和恒等于 1（确保白平衡灰色轴 `R=G=B` 经变换后依然保持纯灰不变色！）的 3×3 矩阵：
+CMOS 表面彩色滤光片的光谱透过率曲线存在宽范围重叠（比如红光也会轻微漏进绿色像素，绿光会漏进红蓝像素），导致传感器的原始色彩空间与人眼标准的 sRGB / Display-P3 色域存在显著偏差，画面发灰发绿。ISP 在线性 RGB 域右乘一个行和恒等于 1（确保白平衡灰色轴 `R=G=B` 经变换后依然保持纯灰不变色）的 3×3 矩阵：
 
 - `R_out = m₀₀·R + m₀₁·G + m₀₂·B`（其中 `m₀₀ + m₀₁ + m₀₂ = 1.0`）
 - `G_out = m₁₀·R + m₁₁·G + m₁₂·B`（其中 `m₁₀ + m₁₁ + m₁₂ = 1.0`）
@@ -512,7 +512,7 @@ fun startRepeatingPreview(
 
 如上图所示，现代硬件 ISP 后端配备多个硬件 Scaler 通道，能够对同一帧传感器信号在硬件内部**并行裁切缩放、零拷贝分发到多路独立的 `Surface`**：
 - **通路 1（Preview / GL SurfaceTexture）**：1080p 高流畅度直入 GPU OES 纹理，做美颜滤镜上屏与双路硬编；
-- **通路 2（ImageAnalysis YUV 流）**：降采样到 `640×480` 或 `480×360` 的低分辨率 `YUV_420_888`，专门喂给端侧 AI 人脸关键点、二维码或姿态检测模型（绝不要把 1080p/4K 原图塞给只需要 320p 输入的人脸模型，纯属浪费内存带宽！）；
+- **通路 2（ImageAnalysis YUV 流）**：降采样到 `640×480` 或 `480×360` 的低分辨率 `YUV_420_888`，专门喂给端侧 AI 人脸关键点、二维码或姿态检测模型（绝不要把 1080p/4K 原图塞给只需要 320p 输入的人脸模型，纯属浪费内存带宽）；
 - **通路 3（VideoCapture / MediaCodec Surface 或 ImageCapture）**：直连硬编或抓拍高分辨率静态图。
 
 使用 CameraX 绑定多路并发时，务必遵守三条生产铁律：
@@ -555,7 +555,7 @@ val analysis = ImageAnalysis.Builder()
    - 开启 `alwaysDiscardsLateVideoFrames = true`，防止后处理偶发超时引发内存暴涨。
 3. **多摄同开（`AVCaptureMultiCamSession`）**：从 iPhone XS / A12 芯片起，iOS 支持前后双摄或广角+长焦同时采集（常见于画中画 Vlog 与双机位直播）。但多摄同时占用两路硬件 ISP 带宽与总线功耗极高，必须检查 `AVCaptureMultiCamSession.isMultiCamSupported`，并主动降低副摄的 `hardwareCost`（降分辨率/降帧率）确保 `session.hardwareCost <= 1.0` 且 `systemPressureCost <= 1.0`，否则会直接报错黑屏。
 4. **电影级 Apple Log 与 ProRAW**：在支持 Pro 级录像的机型上，开启 `AVCaptureColorSpace.appleLog` 可跳过常规重度锐化与强对比 ToneMap，输出 10-bit 宽容度对数编码视频，配合第 24 课的 3D LUT 可在端侧实时套用好莱坞电影色彩科学。
-5. **视频防抖模式权衡（`AVCaptureVideoStabilizationMode`）**：在 `AVCaptureConnection` 上可配置 `.standard`（延迟约 1–2 帧、轻微裁切）、`.cinematic` / `.cinematicExtended`（超稳电影级防抖，但会引入 10–15 帧约 300ms+ 缓冲延迟！）。**注意：实时互动连麦直播不要开启 `.cinematicExtended`，否则端到端延迟瞬间飙升半秒以上**；互动场景应选用 `.standard` 或干脆关闭防抖换取极致低延迟。
+5. **视频防抖模式权衡（`AVCaptureVideoStabilizationMode`）**：在 `AVCaptureConnection` 上可配置 `.standard`（延迟约 1–2 帧、轻微裁切）、`.cinematic` / `.cinematicExtended`（超稳电影级防抖，但会引入 10–15 帧约 300ms+ 缓冲延迟）。**注意：实时互动连麦直播不要开启 `.cinematicExtended`，否则端到端延迟瞬间飙升半秒以上**；互动场景应选用 `.standard` 或干脆关闭防抖换取极致低延迟。
 
 ```swift
 // iOS AVFoundation 专业采集配置片段：锁定 1080p 60fps + NV12 FullRange 零拷贝管线
@@ -594,11 +594,11 @@ func configureProVideoSession(device: AVCaptureDevice, session: AVCaptureSession
 
 **1. Linux V4L2（Video4Linux2）标准状态机与 DMABUF 零拷贝**
 在 Linux 与嵌入式板卡上，所有 MIPI 相机与 USB 摄像头都被抽象为 `/dev/video0` 等字符设备节点，通过一套极其规整的 `ioctl` 生命周期驱动：
-`open("/dev/video0")` → `VIDIOC_QUERYCAP`（查能力） → `VIDIOC_S_FMT`（设宽高与像素格式如 `V4L2_PIX_FMT_NV12` / `MJPEG`） → `VIDIOC_REQBUFS`（向内核申请环形缓冲队列，典型 4 帧） → `VIDIOC_QBUF`（将空闲帧入队给驱动填充） → `VIDIOC_STREAMON`（开启流） → 循环 `poll()/select()` 等待帧就绪 → `VIDIOC_DQBUF`（出队消费） → 消费完毕立即 `VIDIOC_QBUF` 归还！
+`open("/dev/video0")` → `VIDIOC_QUERYCAP`（查能力） → `VIDIOC_S_FMT`（设宽高与像素格式如 `V4L2_PIX_FMT_NV12` / `MJPEG`） → `VIDIOC_REQBUFS`（向内核申请环形缓冲队列，典型 4 帧） → `VIDIOC_QBUF`（将空闲帧入队给驱动填充） → `VIDIOC_STREAMON`（开启流） → 循环 `poll()/select()` 等待帧就绪 → `VIDIOC_DQBUF`（出队消费） → 消费完毕立即 `VIDIOC_QBUF` 归还。
 
 内存传递模式直接决定了 CPU 占用率：
 - **`V4L2_MEMORY_MMAP`**：内核分配连续物理内存，通过 `mmap()` 映射给用户态直接读取，免去 `read()` 系统调用的一次内存拷贝；
-- **`V4L2_MEMORY_DMABUF`（生产级真·零拷贝）**：通过 `VIDIOC_EXPBUF` 把每块缓冲导出为 Linux 文件描述符 `dmabuf_fd`，直接喂给 EGL `eglCreateImageKHR(EGL_LINUX_DMA_BUF_EXT)` 变成 GPU 纹理，或直塞硬件编码器（V4L2 M2M / RKMPP / NVENC），**CPU 全程不碰一个像素字节**，树莓派/RK3588 也能稳跑多路 4K 实时采集！
+- **`V4L2_MEMORY_DMABUF`（生产级真·零拷贝）**：通过 `VIDIOC_EXPBUF` 把每块缓冲导出为 Linux 文件描述符 `dmabuf_fd`，直接喂给 EGL `eglCreateImageKHR(EGL_LINUX_DMA_BUF_EXT)` 变成 GPU 纹理，或直塞硬件编码器（V4L2 M2M / RKMPP / NVENC），**CPU 全程不碰一个像素字节**，树莓派/RK3588 也能稳跑多路 4K 实时采集。
 
 ```c
 // Linux V4L2 核心出队 -> 处理 -> 归还循环框架（MMAP / DMABUF 通用）
@@ -617,7 +617,7 @@ if (ioctl(fd, VIDIOC_DQBUF, &buf) == 0) {
 **2. USB UVC（USB Video Class）摄像头带宽上限**
 为什么很多外接 USB 2.0 摄像头标称「支持 1080p 30fps」，但你在代码里请求未压缩的 **`YUY2`（YUV 4:2:2，每像素 2 字节）** 时，帧率却降至 **5fps**？计算 USB 2.0 物理带宽即可解释：
 - `1920 × 1080 × 30fps × 2 Bytes = 124.4 MB/s ≈ 995 Mbps`
-- 而 USB 2.0 理论速率 480 Mbps，除去协议开销实际可用等时传输带宽仅约 **300–350 Mbps（~40 MB/s）**，根本装不下未压缩的 1080p 30fps YUY2！
+- 而 USB 2.0 理论速率 480 Mbps，除去协议开销实际可用等时传输带宽仅约 **300–350 Mbps（~40 MB/s）**，根本装不下未压缩的 1080p 30fps YUY2。
 - 因此 USB 2.0 摄像头跑 1080p 30fps 必须走 **`MJPEG` 硬件压缩流**（摄像头内芯片先压成每帧 80–150KB 的 JPEG 再过 USB，主机端硬解或 `libjpeg-turbo` 解码），或者升级到 USB 3.0（5Gbps）采集卡输出无损 NV12/YUY2。同时，若在同一条 USB Hub 根集线器上插两个高码率 UVC 摄像头，极易触发 `ENOSPC (No space left on device)` 带宽争抢报错，必须拆分到独立主板 USB 控制器端口或降低分辨率/改用 MJPEG。
 
 **3. Windows Media Foundation（MF）vs 遗留 DirectShow**
@@ -637,7 +637,7 @@ EIS 的工程本质是**「牺牲边缘画幅（Margin Crop，通常四周预留
 1. **高精度时间同步**：精确标定 IMU 陀螺仪时间戳与相机帧曝光中心时间戳之间的毫秒级偏移（Timestamp Offset），误差超过 2ms 就会出现「反向过补」果冻加重；
 2. **相机旋转积分与平滑轨迹求解**：将每两帧之间的陀螺仪角速度积分得到原始相机姿态四元数序列 `Q_raw(t)`，再用带边界约束的低通/样条优化器滤出一条「既顺滑又绝不跑出 15% 裁切余量外」的理想虚拟相机轨迹 `Q_smooth(t)`；
 3. **计算反向补偿旋转**：虚拟纠偏旋转为 `ΔR = Q_smooth(t) · Q_raw(t)⁻¹`，再通过相机内参矩阵 `K` 构造单应性变换矩阵 `H = K · ΔR · K⁻¹`；
-4. **逐行网格形变同步消除卷帘果冻（Rolling Shutter Correction）**：既然第 3 课学过 CMOS 是逐行曝光读出的，如果只用一整帧的单个矩阵 `H` 去扭曲画面，快速横摇时电线杆依然是斜的！专业 EIS 会把画面垂直切分成 16–32 条水平网格带（Row Mesh），按每一条带精确对应的曝光时刻 `t_row = t_start + (row / H) · t_readout` 查表插值出专属旋转矩阵 `ΔR(t_row)`，在 GPU 顶点着色器中**一次性同时完成防抖与卷帘果冻拉直**！
+4. **逐行网格形变同步消除卷帘果冻（Rolling Shutter Correction）**：既然第 3 课学过 CMOS 是逐行曝光读出的，如果只用一整帧的单个矩阵 `H` 去扭曲画面，快速横摇时电线杆依然是斜的！专业 EIS 会把画面垂直切分成 16–32 条水平网格带（Row Mesh），按每一条带精确对应的曝光时刻 `t_row = t_start + (row / H) · t_readout` 查表插值出专属旋转矩阵 `ΔR(t_row)`，在 GPU 顶点着色器中**一次性同时完成防抖与卷帘果冻拉直**。
 
 注意工程权衡：开启前瞻平滑（Look-ahead Smoothing，预读未来 3–10 帧来算最优平滑曲线）可显著平滑行走抖动，但必然引入 `100–330ms` 延迟，只适用于离线录像；实时直播推流只能使用「零前瞻（Causal Filter）」或 1 帧微延迟 EIS，并在强光/高动作时配合 OIS 协同工作。
 
@@ -734,7 +734,7 @@ void main() {
 1. **FBO 乒乓缓冲区（Ping-Pong Buffers）与引用计数纹理池（Texture Pool）**
    - **绝对禁止每帧调用 `glGenTextures / glGenFramebuffers / glDeleteTextures`！** 驱动层分配与回收显存会触发严重的流水线同步停顿（Pipeline Stall）和内存碎片；
    - 对于线性串联的节点，只需常驻两张同尺寸离屏纹理 `TexA` 与 `TexB` 交替充当输入与输出（Pass1: `In → A`，Pass2: `A → B`，Pass3: `B → A`），显存占用恒定极低；
-   - 对于有分支汇合的 DAG（有向无环图，例如磨皮算法需要同时引用「原图纹理」和「降采样模糊图纹理」），采用带引用计数（RefCount）的 **FBO 纹理池**：按 `(width, height, internalFormat)` 分桶缓存，节点执行前向池子借一张闲置 FBO，其所有下游消费者读取完毕后 `refCount` 归零立即归还池子复用！
+   - 对于有分支汇合的 DAG（有向无环图，例如磨皮算法需要同时引用「原图纹理」和「降采样模糊图纹理」），采用带引用计数（RefCount）的 **FBO 纹理池**：按 `(width, height, internalFormat)` 分桶缓存，节点执行前向池子借一张闲置 FBO，其所有下游消费者读取完毕后 `refCount` 归零立即归还池子复用。
 2. **多尺度降采样省带宽（Downsampling）**
    - 磨皮模糊分支、辉光（Bloom）、暗光测光这类低频空间滤波，完全不需要在 `1080×1920` 全分辨率上运行！先降采样到 `1/2` 甚至 `1/4` 分辨率（`270×480`）的池化 FBO 上做模糊，像素计算量直接骤降 **16 倍**，上采样时借助硬件免费的双线性过滤（`GL_LINEAR`）几乎看不出肉眼差异。
 3. **单 Pass 融合（Pass Fusion）消灭无效带宽**
@@ -787,7 +787,7 @@ class FboTexturePool(private val maxPerBucket: Int = 4) {
 普通高斯模糊只看像素之间的**空间距离**，遇到人脸边缘或眉毛照糊不误；**双边滤波**则引入了第二个权重——**像素颜色值域差异（Range Weight）**：
 - 权重公式：`w(p, q) = exp(−‖p − q‖² / (2·σ_s²)) × exp(−‖I(p) − I(q)‖² / (2·σ_r²))`
 - 当邻域像素 `q` 与中心像素 `p` 颜色接近（同属脸颊皮肤，微小痘印色差较小），权重接近 1，平滑抹匀；
-- 当 `q` 与 `p` 色差巨大（例如皮肤与黑色眉毛、睫毛、眼镜框交界处），值域权重瞬间趋近 0，边缘被完好保留！
+- 当 `q` 与 `p` 色差巨大（例如皮肤与黑色眉毛、睫毛、眼镜框交界处），值域权重瞬间趋近 0，边缘被完好保留。
 - **表面模糊（Surface Blur）** 是双边滤波在移动端的极速近似：把耗时的 `exp()` 替换为分段线性函数 `w = max(0, 1 − |I(p) − I(q)| / (2.5 · T))`，GPU ALU 耗时可压降一半以上。
 
 **2. 进阶工业标配：高反差保留高低频分离（High-Pass / Frequency Separation）**
@@ -795,7 +795,7 @@ class FboTexturePool(private val maxPerBucket: Int = 4) {
 
 - **Pass 1（绿色通道皮肤平滑与高反差提取）**：为什么先提取绿色通道 `G`？因为在人脸图像中，痘痘、毛孔、红血丝和雀斑在蓝色/绿色通道的对比度最明显！先对 `G` 通道做一次降采样均值/高斯模糊得到低频图 `LowFreq`，求得高频瑕疵差值 `HighPass = clamp(G − LowFreq + 0.5, 0.0, 1.0)`；
 - **Pass 2（硬光混合迭代强化瑕疵掩码）**：对 `HighPass` 连续做 2–3 次 Photoshop 经典的「强光（Hard Light）」自叠加，把真正的中高频皮肤瑕疵（痘印、斑块）大幅放大，同时把极细微的毛孔和背景强边缘区分开，再与皮肤色度范围（如基于 YCbCr 肤色椭圆 `Cb ∈ [77, 127], Cr ∈ [133, 173]` 或端侧人脸分割皮肤 Mask）相乘，确保只磨皮肤、**绝不误伤眼睛、头发、衣服和背景文字**；
-- **Pass 3（保细节合成 + 微锐化回填）**：在低频平滑图上按瑕疵权重混合，最后把极微量的超高频微纹理（毛孔质感与眼部轮廓）回填并施加轻度眼部提亮/美白红润曲线！
+- **Pass 3（保细节合成 + 微锐化回填）**：在低频平滑图上按瑕疵权重混合，最后把极微量的超高频微纹理（毛孔质感与眼部轮廓）回填并施加轻度眼部提亮/美白红润曲线。
 
 下面是一段可直接在移动端 60fps 跑满的**轻量保边表面模糊 + 肤色感知磨皮**核心 GLSL 片元片段（配合 1/2 降采样模糊图速度更佳）：
 
@@ -854,14 +854,14 @@ void main() {
 ### 第 24 课 `【核心必学】` 3D LUT 电影级调色：.cube 文件解析、512×512 二维展开图与片元着色器三线性插值
 无论是剪映、抖音、小红书里的「胶片富士」「冷白皮」「赛博霓虹」滤镜，还是专业电影片场的 Apple Log 实时监看还原，背后清一色采用同一种工业标准技术——**3D LUT（3D Look-Up Table，三维颜色查找表）**。
 
-为什么不直接用亮度/对比度/饱和度公式来调色？因为调色师在 DaVinci Resolve 或 Photoshop 里叠加的曲线、色相局部偏移、暗部偏青高光偏暖（Teal & Orange）等几十层复杂非线性操作，根本没法用几条简单公式还原。而 3D LUT 的思路极其天才：**把 `[0, 1]³` 的整个 RGB 颜色立方体均匀切分成 `N×N×N`（常见 `33×33×33` 或 `64×64×64`）个离散网格节点，直接存下每个输入色 `(R, G, B)` 映射后的目标色 `(R', G', B')`！** 无论调色师在达芬奇里挂了多少层节点，导出成一张体积仅几十 KB 的 `.cube` 或 PNG 查找表后，移动端 GPU 只需要 **2 次纹理采样** 就能以 **0.2 毫秒** 的恒定耗时 100% 精准复刻大片调色！
+为什么不直接用亮度/对比度/饱和度公式来调色？因为调色师在 DaVinci Resolve 或 Photoshop 里叠加的曲线、色相局部偏移、暗部偏青高光偏暖（Teal & Orange）等几十层复杂非线性操作，根本没法用几条简单公式还原。而 3D LUT 的思路极其天才：**把 `[0, 1]³` 的整个 RGB 颜色立方体均匀切分成 `N×N×N`（常见 `33×33×33` 或 `64×64×64`）个离散网格节点，直接存下每个输入色 `(R, G, B)` 映射后的目标色 `(R', G', B')`！** 无论调色师在达芬奇里挂了多少层节点，导出成一张体积仅几十 KB 的 `.cube` 或 PNG 查找表后，移动端 GPU 只需要 **2 次纹理采样** 就能以 **0.2 毫秒** 的恒定耗时 100% 精准复刻大片调色。
 
 **1. 标准 `.cube` 文本格式解析要点**
 Adobe 定义的 `.cube` 文件非常简洁，关键头部包含 `LUT_3D_SIZE 33`（或 `64`），紧接着按 **R 变化最快 → G 次之 → B 最慢** 的顺序依次列出 `N³` 行浮点 RGB 三元组。在解析 `.cube` 时，切记支持可选的 `DOMAIN_MIN` / `DOMAIN_MAX` 并跳过 `#` 注释行与空行。
 
 **2. 2D 展开图（512×512 PNG LUT）与跨平台兼容**
 虽然 OpenGL ES 3.0 与 Metal 原生支持 `sampler3D` 硬件三线性插值，但为了兼容旧设备以及方便设计师直接用一张普通 PNG 图片管理滤镜资产（无需额外解析文本），移动端滤镜生态最经典的格式是 **512×512 的 2D 展开 LUT 图**（对应 `64×64×64` 网格）：
-- 蓝色通道 `B` 被离散为 64 个切片（0..63），以 **8 行 × 8 列** 平铺成 64 个小方块，每个小方块宽 `64px`（沿 X 轴为 `R` 递增）、高 `64px`（沿 Y 轴为 `G` 递增），`8 × 64 = 512`！
+- 蓝色通道 `B` 被离散为 64 个切片（0..63），以 **8 行 × 8 列** 平铺成 64 个小方块，每个小方块宽 `64px`（沿 X 轴为 `R` 递增）、高 `64px`（沿 Y 轴为 `G` 递增），`8 × 64 = 512`。
 - 采样时，由于 `B × 63.0` 往往落在两个相邻蓝切片 `floor(blueIndex)` 和 `ceil(blueIndex)` 之间，GPU 硬件的 `GL_LINEAR` 只能在一个小方块内做 `(R, G)` 的双线性插值，因此我们在片元着色器里**分别采样相邻两个蓝切片，再按小数部分 `fract(blueIndex)` 做一次 `mix()` 线性插值**，即可手动实现 **三线性插值（Trilinear Interpolation）**。
 
 **关键细节**：计算每个小方块内的 `(R, G)` UV 时，必须加上 **半像素偏移（Half-Texel Offset：`0.5 / 512.0`）**，并将有效范围缩放在 `63.0 / 512.0` 内！如果不加半像素偏移，相邻两个蓝色切片边缘会互相串色（Color Bleeding），导致高光纯红或纯绿区域出现异常彩色噪点。同时，客户端加载 LUT PNG 时必须**关闭 Mipmap 生成**并禁用 sRGB 自动转线性解码，严格保持原始数值采样。
@@ -915,8 +915,8 @@ void main() {
 
 | 技术路线 | 实现原理 | 优点与局限 | 适用场景 |
 | :--- | :--- | :--- | :--- |
-| **片元着色器局部液化（Fragment Liquify Warp）** | 在片元着色器中围绕左右眼中心、脸颊控制点计算径向缩放或矢量推拉偏移，反向查原图 UV | 接入极其简单，无需动态改顶点缓冲；但变形点超过 10 个时，片元着色器循环开销飙升且容易把身后的直线背景（如门框、瓷砖）一起拉弯穿帮！ | 简单瘦脸+大眼双项微调 |
-| **密集网格顶点形变（MLS / Mesh Warp）** | 在屏幕上铺设 `40×60` 甚至直接围绕 106 个人脸关键点做 Delaunay 三角剖分构建专属人脸网格；CPU 每帧仅移动少量关键点顶点位置，GPU 硬件光栅化插值完成无缝变形 | **几乎零片元额外开销**，可同时驱动瘦脸、大眼、下巴、额头、鼻翼、嘴型 30+ 项精细微调；且外围锁定轮廓点可把形变严格限制在人脸边界内，背景门框丝毫不弯！ | 专业直播/短视频商业美颜 SDK 标配 |
+| **片元着色器局部液化（Fragment Liquify Warp）** | 在片元着色器中围绕左右眼中心、脸颊控制点计算径向缩放或矢量推拉偏移，反向查原图 UV | 接入极其简单，无需动态改顶点缓冲；但变形点超过 10 个时，片元着色器循环开销飙升且容易把身后的直线背景（如门框、瓷砖）一起拉弯穿帮。 | 简单瘦脸+大眼双项微调 |
+| **密集网格顶点形变（MLS / Mesh Warp）** | 在屏幕上铺设 `40×60` 甚至直接围绕 106 个人脸关键点做 Delaunay 三角剖分构建专属人脸网格；CPU 每帧仅移动少量关键点顶点位置，GPU 硬件光栅化插值完成无缝变形 | **几乎零片元额外开销**，可同时驱动瘦脸、大眼、下巴、额头、鼻翼、嘴型 30+ 项精细微调；且外围锁定轮廓点可把形变严格限制在人脸边界内，背景门框丝毫不弯。 | 专业直播/短视频商业美颜 SDK 标配 |
 
 先看极简直观的**反向 UV 液化 Shader（大眼放大 + 瘦脸向心推拉）**。关键数学原理是：**图形学采样必须是反向映射（Inverse Mapping）**——想要视觉上把眼睛「放大」，实际上是让当前像素去采样**离瞳孔中心更近**的原图坐标；想要把下颌线「向鼻尖方向推窄（瘦脸）」，则是让当前像素顺着反方向去采样**更靠外侧**的皮肤坐标：
 
@@ -953,9 +953,9 @@ void main() {
 ```
 
 **2. 关键点抖动平滑与 2D/3D AR 贴纸绑定**
-原始神经网络逐帧输出的人脸关键点天然存在 1–3 像素的高频抖动（Jitter），直接驱动瘦脸网格或 3D 墨镜会导致画面边缘发颤。工程上必须为每个关键点接入 **1€ Filter（One Euro Filter，自适应截止频率低通滤波器）**：人脸静止时降低截止频率彻底滤除微抖，人脸快速转头时瞬间抬高截止频率做到**零拖尾延迟**！
+原始神经网络逐帧输出的人脸关键点天然存在 1–3 像素的高频抖动（Jitter），直接驱动瘦脸网格或 3D 墨镜会导致画面边缘发颤。工程上必须为每个关键点接入 **1€ Filter（One Euro Filter，自适应截止频率低通滤波器）**：人脸静止时降低截止频率彻底滤除微抖，人脸快速转头时瞬间抬高截止频率做到**零拖尾延迟**。
 
-而在贴 3D AR 眼镜、头饰时，利用 2D 关键点结合标准 3D 人脸均值模型求解 **PnP（Perspective-n-Point）** 算法，得出人脸相对相机的 6-DoF 姿态矩阵（Pitch/Yaw/Roll 旋转 + 平移），连同相机内参投影矩阵一起驱动 3D 贴纸渲染；再额外渲染一张不写入颜色缓冲、仅写入深度缓冲（`glColorMask(false, false, false, false)`）的**隐形 3D 头部遮挡罩（Face Occluder）**，当主播侧头时，眼镜腿就会自然被耳朵和脸颊挡住，真实感立现！
+而在贴 3D AR 眼镜、头饰时，利用 2D 关键点结合标准 3D 人脸均值模型求解 **PnP（Perspective-n-Point）** 算法，得出人脸相对相机的 6-DoF 姿态矩阵（Pitch/Yaw/Roll 旋转 + 平移），连同相机内参投影矩阵一起驱动 3D 贴纸渲染；再额外渲染一张不写入颜色缓冲、仅写入深度缓冲（`glColorMask(false, false, false, false)`）的**隐形 3D 头部遮挡罩（Face Occluder）**，当主播侧头时，眼镜腿就会自然被耳朵和脸颊挡住，真实感立现。
 
 ### 第 26 课 `【进阶精通】` 绿幕色度抠像（Chroma Key）与端侧 AI 人像分割：溢色抑制与导向滤波发丝羽化
 在电商带货直播间、虚拟演播室与视频会议背景虚化中，把主播从背景中干净利落地抠出来是刚需能力。工程上存在两条互补的技术路径：**物理绿幕色度抠像（Chroma Key）** 与 **无绿幕端侧 AI 人像分割（Portrait Segmentation）**。
@@ -1016,17 +1016,17 @@ void main() {
 ### 第 27 课 `【核心必学】` 共享 EGLContext 双路零拷贝管线：屏幕预览与 MediaCodec InputSurface 同步录制
 完成实时美颜、3D LUT 调色和 AR 贴纸之后，完成处理的最终画面此时静静地躺在 GPU 的某张离屏 FBO 纹理 `finalTexId` 里。接下来面临移动端视频开发最核心的一道性能分水岭：**怎么把这张带美颜的 GPU 纹理，同时展示给用户屏幕，又实时喂给 H.264/HEVC 硬件编码器录制存盘或 RTMP 推流？**
 
-初级开发者常犯的头号性能自杀行为，就是调用 `glReadPixels()` 把 GPU 显存里的 1080p RGBA 像素读回 CPU 内存，再用 CPU 循环转成 NV12，最后 `queueInputBuffer` 塞进编码器。这一套操作会强行触发 **GPU 管线全同步停顿（CPU/GPU Sync Stall）**，单帧耗时飙升 15–35ms，内存拷贝带宽暴增 500MB/s 以上，中端手机瞬间掉到 18fps 且烫得拿不住！
+初级开发者常犯的头号性能自杀行为，就是调用 `glReadPixels()` 把 GPU 显存里的 1080p RGBA 像素读回 CPU 内存，再用 CPU 循环转成 NV12，最后 `queueInputBuffer` 塞进编码器。这一套操作会强行触发 **GPU 管线全同步停顿（CPU/GPU Sync Stall）**，单帧耗时飙升 15–35ms，内存拷贝带宽暴增 500MB/s 以上，中端手机瞬间掉到 18fps 且烫得拿不住。
 
 正确的生产级方案是 **双 EGLSurface / 共享 EGLContext 零拷贝架构（Zero-Copy Dual-Surface Rendering）**：
 
 1. **只跑一次重型滤镜图，复用最终纹理 `finalTexId`**：所有磨皮、瘦脸、LUT、贴纸都在共享的 `EGLContext` 内渲染一次到离屏 FBO 纹理 `finalTexId`；
 2. **通路 A（预览上屏）**：切回绑定了屏幕 `SurfaceView/TextureView` 的 `previewEglSurface`，用一个极轻量的 2D 直通着色器把 `finalTexId` 画到屏幕（前置摄像头仅在此路开启水平镜像），调用 `eglSwapBuffers(display, previewEglSurface)`；
-3. **通路 B（硬件编码器直喂）**：调用 `MediaCodec.createInputSurface()` 让系统直接分配一块编码器专用的硬件 `Surface`，用它创建第二块窗口表面 `encoderEglSurface`（与预览共享同一个 `EGLContext`，因此可直接无损读取 `finalTexId`！）。当处于录制/推流状态时：
+3. **通路 B（硬件编码器直喂）**：调用 `MediaCodec.createInputSurface()` 让系统直接分配一块编码器专用的硬件 `Surface`，用它创建第二块窗口表面 `encoderEglSurface`（与预览共享同一个 `EGLContext`，因此可直接无损读取 `finalTexId`）。当处于录制/推流状态时：
    - 可在同一渲染线程（简单高效，零锁竞争）或绑定了 `share_context` 的独立编码渲染线程（需用 `glFenceSync` 确保 FBO 写入完成再读）中 `eglMakeCurrent(display, encoderEglSurface, ...)`；
    - 将 `finalTexId` 以正向无镜像、编码分辨率尺寸绘制到 `encoderEglSurface`；
    - **最关键的一步**：在提交缓冲前调用 `EGLExt.eglPresentationTimeANDROID(display, encoderEglSurface, ptsNs)` 把该帧精准的相机采集单调时间戳写入硬件元数据；
-   - 调用 `eglSwapBuffers(display, encoderEglSurface)`，硬件图形缓冲直接零拷贝入队给 `MediaCodec` 硬件视频编码器，由编码器异步线程从 `dequeueOutputBuffer` 取出压缩好的 H.264/HEVC NALU 送入 `MediaMuxer` 或推流协议栈！
+   - 调用 `eglSwapBuffers(display, encoderEglSurface)`，硬件图形缓冲直接零拷贝入队给 `MediaCodec` 硬件视频编码器，由编码器异步线程从 `dequeueOutputBuffer` 取出压缩好的 H.264/HEVC NALU 送入 `MediaMuxer` 或推流协议栈。
 
 ```kotlin
 // Android 共享 EGLContext 单线程双 Surface 零拷贝核心渲染主循环
@@ -1063,14 +1063,14 @@ fun onDrawFrame(surfaceTexture: SurfaceTexture) {
 在双人连麦 PK、游戏解说画中画（屏幕主画面 + 前置人脸圆角小窗）、带货动态价格贴片以及本地片尾字幕合成场景中，滤镜图必须升级为**多输入视频合成引擎（Multi-Stream Compositor）**。将多路异构视频源与透明 UI 图层在 GPU 里优雅合成为单路稳定帧率输出，需要攻克三大核心工程问题：
 
 **1. 异构帧率解耦与最新帧锁存（Multi-Source Synchronization）**
-假设主画面是 60fps 的游戏录屏，小窗是 30fps 的前置摄像头，动态 GIF/Lottie 贴纸是 24fps，网络连麦远端流是波动的 20–30fps。绝不能让所有输入源互相等待同步（否则一路卡顿全屏冻结！）。标准合成器采用**「主时钟驱动 + 异步最新帧纹理槽（Latest-Frame Texture Slot）」**架构：
+假设主画面是 60fps 的游戏录屏，小窗是 30fps 的前置摄像头，动态 GIF/Lottie 贴纸是 24fps，网络连麦远端流是波动的 20–30fps。绝不能让所有输入源互相等待同步（否则一路卡顿全屏冻结）。标准合成器采用**「主时钟驱动 + 异步最新帧纹理槽（Latest-Frame Texture Slot）」**架构：
 - 每个输入流独立将解码或采集到的最新帧更新到各自的 GPU 纹理（采用双缓冲纹理或原子交换避免读写撕裂）；
 - 合成主渲染循环以固定输出节拍（如 30fps 或 60fps 的 `Choreographer` / `CADisplayLink` / 主相机回调）作为驱动心跳，按图层 Z-Order 从底到顶依次读取各槽位最新纹理完成单帧合成。
 
 **2. 预乘 Alpha（Premultiplied Alpha）消除贴纸与文字边缘黑边**
-这是视频水印和透明贴纸开发中 80% 开发者踩过的经典视觉坑：当你把一张带半透明羽化阴影的 PNG 贴纸或 Android `Canvas` 绘制的白色抗锯齿文字上传成 OpenGL 纹理并开启传统混合 `glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)` 时，往往会在白色文字和贴纸周围看到一圈脏兮兮的**黑边灰晕**！
-- **根因**：普通非预乘 PNG 的透明区域 RGB 常存为 `(0, 0, 0, 0)`，GPU 做双线性放大过滤（`GL_LINEAR`）时，会把边缘白色 `(1, 1, 1, 1)` 与外部透明黑色 `(0, 0, 0, 0)` 插值成 `(0.5, 0.5, 0.5, 0.5)`，原本纯白的边缘瞬间被掺进了 50% 黑色！
-- **根治方案**：在素材导出或纹理加载时统一采用 **预乘 Alpha（Premultiplied Alpha）**（Android `BitmapFactory` 默认解码即为预乘！），同时将 GPU 混合方程严格设置为 **`glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)`**（或分离混合 `glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA)`），半透明羽化边缘立刻干净通透、零黑晕！
+这是视频水印和透明贴纸开发中 80% 开发者踩过的经典视觉坑：当你把一张带半透明羽化阴影的 PNG 贴纸或 Android `Canvas` 绘制的白色抗锯齿文字上传成 OpenGL 纹理并开启传统混合 `glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)` 时，往往会在白色文字和贴纸周围看到一圈脏兮兮的**黑边灰晕**。
+- **根因**：普通非预乘 PNG 的透明区域 RGB 常存为 `(0, 0, 0, 0)`，GPU 做双线性放大过滤（`GL_LINEAR`）时，会把边缘白色 `(1, 1, 1, 1)` 与外部透明黑色 `(0, 0, 0, 0)` 插值成 `(0.5, 0.5, 0.5, 0.5)`，原本纯白的边缘瞬间被掺进了 50% 黑色。
+- **根治方案**：在素材导出或纹理加载时统一采用 **预乘 Alpha（Premultiplied Alpha）**（Android `BitmapFactory` 默认解码即为预乘），同时将 GPU 混合方程严格设置为 **`glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)`**（或分离混合 `glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA)`），半透明羽化边缘立刻干净通透、零黑晕。
 
 **3. 圆角画中画（Rounded PiP）与动态 Canvas 水印高效更新**
 - 绘制圆角小窗与阴影边框时，不必在 CPU 裁剪像素，直接在片元着色器里用 **2D 圆角矩形有向距离场（Rounded Box SDF）** + `fwidth()` 抗锯齿计算边缘平滑 `alpha`，不仅支持任意缩放无锯齿，还能随时动态调节圆角半径和外发光描边；
@@ -1092,7 +1092,7 @@ fun onDrawFrame(surfaceTexture: SurfaceTexture) {
 普通高斯模糊做出来的「背景虚化」看起来非常虚假，因为真实大光圈单反镜头具有两大光学特性：一是**弥散圆半径（Circle of Confusion, CoC）随物体离焦平面距离线性增大**（越远越糊，且前景也会虚化）；二是**点状高光光源（如夜景路灯）会绽放成边缘锐利的圆形/六边形光斑（Bokeh Disk）**。
 端侧实时人像虚化的完整工程流水线：
 1. 获取逐像素深度图（双摄立体视差 / LiDAR ToF / 单目深度估计模型）+ 发丝级人像 Alpha 掩码；
-2. 将图像从 sRGB 转回线性光空间（确保高光灯珠按真实物理能量叠加，光斑才亮得通透！）；
+2. 将图像从 sRGB 转回线性光空间（确保高光灯珠按真实物理能量叠加，光斑才亮得通透）；
 3. 根据逐像素离焦半径 `r(z)` 执行**可变半径圆盘散焦卷积（Variable-Radius Disk Bokeh）**，并做防前景溢色检查（背景像素绝不向清晰前景渗透，防止人脸边缘出现模糊光环）；
 4. 转回 sRGB 并叠加轻微胶片颗粒，实现以假乱真的单反浅景深质感。
 
@@ -1102,7 +1102,7 @@ fun onDrawFrame(surfaceTexture: SurfaceTexture) {
 生产级影像 SDK 必须落地一套系统化的**功耗、温控与显存治理工程体系**：
 
 **1. 移动端 GPU 着色器与显存带宽铁律**
-- **精确使用精度限定符（FP16 `mediump` vs FP32 `highp`）**：在 Adreno、Mali 和 Apple GPU 上，片元着色器的颜色计算、LUT 查表、滤镜混合一律声明 `precision mediump float;`（走原生 FP16 流水线，寄存器占用减半、吞吐翻倍、功耗显著下降！）；只有纹理 UV 坐标、网格形变位移和大分辨率像素偏移才局部使用 `highp` 防止精度抖动；
+- **精确使用精度限定符（FP16 `mediump` vs FP32 `highp`）**：在 Adreno、Mali 和 Apple GPU 上，片元着色器的颜色计算、LUT 查表、滤镜混合一律声明 `precision mediump float;`（走原生 FP16 流水线，寄存器占用减半、吞吐翻倍、功耗显著下降）；只有纹理 UV 坐标、网格形变位移和大分辨率像素偏移才局部使用 `highp` 防止精度抖动；
 - **消灭隐形带宽刺客（Overdraw & Full-Res Blur）**：把磨皮低频分支降至 1/2 或 1/4 分辨率；能合并的逐像素色彩调节全部合进 1 个 Pass；非透明全屏绘制关闭 `GL_BLEND` 和 `GL_DEPTH_TEST`；
 - **端侧 AI 模型跳帧推理（AI Strided Inference）**：60fps 视频中，人脸关键点与人像分割模型无需跑满 60Hz，在后台 NPU/GPU 线程按 **20Hz–30Hz** 异步推理，中间帧用 1€ Filter 或光流轻量预测插值，整体功耗立降 40% 且肉眼几乎零察觉。
 
@@ -1123,18 +1123,18 @@ fun onDrawFrame(surfaceTexture: SurfaceTexture) {
 - iOS 端每帧调用 `CVMetalTextureCacheCreateTextureFromImage` 后未定期执行 `CVMetalTextureCacheFlush(cache, 0)`，导致底层 IOSurface 缓冲池缓慢堆积耗尽。排查利器：Android 用 `adb shell dumpsys meminfo <pkg>` 紧盯 `GL mtrack` 与 `EGL mtrack` 曲线，iOS 用 Xcode Metal System Trace 与 Allocations 监控 `IOSurface` 存活数量。
 
 ### 第 31 课 `【进阶精通】` 端到端采集延迟与音画同步：SENSOR_TIMESTAMP 单调时钟与 AudioRecord PTS 对齐
-在实时互动直播、K 歌连麦、短视频跟拍对口型（Lip-Sync）场景中，有两个看不见摸不着、却直接决定产品专业度的硬核指标：**端到端采集延迟（Glass-to-Encoder Latency）** 与 **长录制音画同步精度（A/V Sync）**。人眼对音画不同步的容忍极限非常苛刻：声音比嘴型提前超过 **45ms** 或滞后超过 **100ms**，普通观众立刻就能明显察觉「对不上嘴」！
+在实时互动直播、K 歌连麦、短视频跟拍对口型（Lip-Sync）场景中，有两个看不见摸不着、却直接决定产品专业度的硬核指标：**端到端采集延迟（Glass-to-Encoder Latency）** 与 **长录制音画同步精度（A/V Sync）**。人眼对音画不同步的容忍极限非常苛刻：声音比嘴型提前超过 **45ms** 或滞后超过 **100ms**，普通观众立刻就能明显察觉「对不上嘴」。
 
 **1. 音画逐渐漂移（A/V Drift）的三大真实元凶**
 很多录制 SDK 录 15 秒短视频看不出问题，一旦用户连续录 20 分钟课程或直播回放，后半段声音就比画面快了整整 1 秒，根因几乎全部指向以下三点：
-- **时钟域混用（Clock Domain Mismatch）**：Android 相机帧自带的 `CaptureResult.SENSOR_TIMESTAMP`（或 `SurfaceTexture.timestamp`）来源于硬件单调时钟，**注意不同安卓厂商可能使用 `CLOCK_MONOTONIC`（`SENSOR_INFO_TIMESTAMP_SOURCE_UNKNOWN`）或 `CLOCK_BOOTTIME`（`SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME`）**！如果视频直接拿 `surfaceTexture.timestamp`，而音频采集线程错误调用 `System.currentTimeMillis()`（挂钟时间，受 NTP 校时影响）或按 `sampleCount / 48000` 盲算（麦克风晶振与系统时钟存在百万分之几十的 ppm 硬件频偏，录 1 小时就漂出 200ms！），两轨时间轴必然越跑越远；
+- **时钟域混用（Clock Domain Mismatch）**：Android 相机帧自带的 `CaptureResult.SENSOR_TIMESTAMP`（或 `SurfaceTexture.timestamp`）来源于硬件单调时钟，**注意不同安卓厂商可能使用 `CLOCK_MONOTONIC`（`SENSOR_INFO_TIMESTAMP_SOURCE_UNKNOWN`）或 `CLOCK_BOOTTIME`（`SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME`）**！如果视频直接拿 `surfaceTexture.timestamp`，而音频采集线程错误调用 `System.currentTimeMillis()`（挂钟时间，受 NTP 校时影响）或按 `sampleCount / 48000` 盲算（麦克风晶振与系统时钟存在百万分之几十的 ppm 硬件频偏，录 1 小时就漂出 200ms），两轨时间轴必然越跑越远；
 - **固定步长伪造 PTS**：一旦相机暗光掉帧或 GPU 偶发卡顿丢了 3 帧，如果你不是拿真实的硬件采集戳，而是每来一帧给 PTS 硬加 `33333μs`，整条视频轨立刻比真实物理时间「变慢」，嘴型彻底错位；
 - **首帧起跑线未对齐**：相机冷启动通常需要 150–400ms 才吐出第 1 帧，而 `AudioRecord` 往往 20ms 就开始回调声音！如果录屏/录像未按同一时钟起点 `basePtsNs` 对齐裁剪，成片开头就会出现长达半秒的「黑屏先出声」或整轨固定偏移。
 
 **2. 生产级零漂移 A/V 时钟对齐方案**
-- **Android 统一时钟锚定**：先读取 `CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE` 确认视频戳究竟是 `System.nanoTime()`（`CLOCK_MONOTONIC`）还是 `SystemClock.elapsedRealtimeNanos()`（`CLOCK_BOOTTIME`）；在 `AudioRecord` 端通过 API 24+ 的 `audioRecord.getTimestamp(outTimestamp, AudioTimestamp.TIMEBASE_MONOTONIC / TIMEBASE_BOOTTIME)` 直接读取与视频**完全同源的硬件内核单调时间戳**！
+- **Android 统一时钟锚定**：先读取 `CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE` 确认视频戳究竟是 `System.nanoTime()`（`CLOCK_MONOTONIC`）还是 `SystemClock.elapsedRealtimeNanos()`（`CLOCK_BOOTTIME`）；在 `AudioRecord` 端通过 API 24+ 的 `audioRecord.getTimestamp(outTimestamp, AudioTimestamp.TIMEBASE_MONOTONIC / TIMEBASE_BOOTTIME)` 直接读取与视频**完全同源的硬件内核单调时间戳**。
 - **iOS 统一宿主时钟**：iOS 天然优势明显——`AVCaptureVideoDataOutput` 与 `AVCaptureAudioDataOutput` 回调的 `CMSampleBufferGetPresentationTimeStamp()` 均由底层的 `CMClockGetHostTimeClock()`（即 `mach_absolute_time`）统一驱动，只需保证滤镜渲染管线**严格透传原帧 `CMTime`**，严禁在中间自行重造时间戳即可做到毫秒级锁定；
-- **端到端采集延迟压榨**：排查采集到编码的每 1 毫秒损耗——关闭不必要的电影级多帧防抖（省 150–300ms）、减少中间不必要的队列缓冲层数（GPU 双缓冲而非五缓冲）、合理配置视频编码器关闭 B 帧（直播/低延迟场景设 `B-Frames = 0`，避免编码重排额外增加 2–4 帧延迟），可将移动端玻璃到编码输出（Glass-to-Bitstream）端到端总延迟稳定压进 **45–65ms** 区间！
+- **端到端采集延迟压榨**：排查采集到编码的每 1 毫秒损耗——关闭不必要的电影级多帧防抖（省 150–300ms）、减少中间不必要的队列缓冲层数（GPU 双缓冲而非五缓冲）、合理配置视频编码器关闭 B 帧（直播/低延迟场景设 `B-Frames = 0`，避免编码重排额外增加 2–4 帧延迟），可将移动端玻璃到编码输出（Glass-to-Bitstream）端到端总延迟稳定压进 **45–65ms** 区间。
 
 ### 第 32 课 `【求职考证】` 相机采集与特效 SDK 架构毕业设计 + 大厂音视频/影像高频面试 10 题
 本课汇总一套**跨平台相机与特效 SDK 架构设计蓝图**与 **10 道常见面试题**。
@@ -1247,7 +1247,7 @@ fun onDrawFrame(surfaceTexture: SurfaceTexture) {
 3. **跨平台无损 YUV 抓帧视觉验证（FFplay）**：
    - 遇到绿屏、斜纹或色偏时，把 `ImageReader` 或 V4L2 原始字节直接 dump 成 `.yuv` 文件，用 `ffplay` 立即验证到底是「采集源已坏」还是「渲染 Shader 写错」：
      `ffplay -f rawvideo -pixel_format nv12 -video_size 1920x1080 dump_frame.yuv`
-     （若 `nv12` 正常而 `nv21` 人脸变蓝，立刻坐实 UV 顺序反了；若画面斜着劈开，立刻坐实未剔除 `rowStride` 对齐填充！）
+     （若 `nv12` 正常而 `nv21` 人脸变蓝，立刻坐实 UV 顺序反了；若画面斜着劈开，立刻坐实未剔除 `rowStride` 对齐填充）
 
 ---
 
@@ -1271,7 +1271,7 @@ fun onDrawFrame(surfaceTexture: SurfaceTexture) {
 
 1. **案例一：测试室 60fps 正常，上线双十一大促某款畅销安卓机满屏「荧光绿斜条纹」**
    - **事故现场**：大促前夕灰度发布新版直播美颜 SDK，10 分钟内收到数百条某品牌中端机用户反馈「开播画面全绿且斜着撕裂」，但研发手头 5 台旗舰测试机全部正常。
-   - **深挖根因**：该机型的硬件解码/相机 `YUV_420_888` 输出对宽 `1080` 做了 128 字节内存对齐，实际 `rowStride = 1152`，而新引入的一个 C++ 人脸前处理模块里某处代码直接写了 `memcpy(dst, yPlane, width * height)`，直接吞进了每行末尾的 72 字节垃圾对齐字节！
+   - **深挖根因**：该机型的硬件解码/相机 `YUV_420_888` 输出对宽 `1080` 做了 128 字节内存对齐，实际 `rowStride = 1152`，而新引入的一个 C++ 人脸前处理模块里某处代码直接写了 `memcpy(dst, yPlane, width * height)`，直接吞进了每行末尾的 72 字节垃圾对齐字节。
    - **长效铁律**：所有 YUV 读图代码在 Code Review 阶段实行**一票否决制**——凡是没读 `rowStride` 和 `pixelStride` 直接整块 `memcpy` 的一律打回，且 CI 单元测试必须构造 `rowStride = width + 64`、`pixelStride = 2` 的恶意 Mock `Image` 验证兼容性。
 
 2. **案例二：海外北美用户投诉「前置自拍直播一到办公室就全是滚动黑条，切 60fps 更严重」**
@@ -1281,7 +1281,7 @@ fun onDrawFrame(surfaceTexture: SurfaceTexture) {
 
 3. **案例三：App 压测 40 分钟突然闪退，Java 堆稳定在 60MB，Crash 日志一片空白**
    - **事故现场**：短视频分段录制功能在测试机上连续拍 20 段、反复切换前后台与滤镜后，App 毫无征兆直接闪退回桌面，没有任何 Java 异常栈。
-   - **深挖根因**：排查 `adb shell dumpsys meminfo` 发现 `GL mtrack` 每次切换滤镜涨 12MB、从不回落，40 分钟膨胀到 1.4GB 被系统 LMK（Low Memory Killer）静默强杀！元凶是切换 3D LUT 滤镜时，在主线程调用了纹理释放函数（主线程无当前 `EGLContext`，`glDeleteTextures` 静默无效报错 `GL_INVALID_OPERATION`），旧 512×512 及大尺寸贴纸纹理永远滞留在显存中！
+   - **深挖根因**：排查 `adb shell dumpsys meminfo` 发现 `GL mtrack` 每次切换滤镜涨 12MB、从不回落，40 分钟膨胀到 1.4GB 被系统 LMK（Low Memory Killer）静默强杀！元凶是切换 3D LUT 滤镜时，在主线程调用了纹理释放函数（主线程无当前 `EGLContext`，`glDeleteTextures` 静默无效报错 `GL_INVALID_OPERATION`），旧 512×512 及大尺寸贴纸纹理永远滞留在显存中。
    - **长效铁律**：所有 OpenGL ES 资源的创建与销毁必须严格投递到绑定了对应 `EGLContext` 的唯一 `GLThread` 串行执行，并在 Debug 包中封装自动断言检查当前线程 ID 与 `glGetError()`，把隐形显存泄漏扼杀在开发自测阶段。
 
 ### 随身排障清单与高频工具箱
@@ -1290,4 +1290,4 @@ fun onDrawFrame(surfaceTexture: SurfaceTexture) {
   1. **先判采集源**：绕过全部 GPU 滤镜直接把相机 Surface 贴到原生 `SurfaceView` / `AVCaptureVideoPreviewLayer`——若原生预览也歪/偏绿/起条纹，立刻定位相机参数（Sensor Orientation、Anti-banding、FPS Range）；
   2. **再查色域与 Stride**：若原生预览正常、进算法或自研 Shader 后变绿/发暗/发灰，90% 是 `rowStride`/`pixelStride` 越界或 BT.601/709 与 Limited/Full Range 错配；
   3. **三查 GPU 性能热点**：切出白屏/直通 Shader 对比帧率与帧耗时；使用 **RenderDoc**（桌面/安卓单帧抓取查看每个 FBO 中间纹理，一眼揪出哪一个 Pass 出了黑边或错位）、**Snapdragon Profiler / Arm Streamline / Xcode Metal GPU Capture** 定位过载 Fragment Shader；
-  4. **四查长稳与同步**：用「屏幕显示毫秒级滚动数字时钟 + 每 10 秒响一声清脆嘀声」的校准视频对着镜头连录 15 分钟，回放首尾帧测出精确的音画漂移毫秒数，同时拉出 `meminfo Graphics` 曲线与温控降频日志——四关全过，方敢签字上线！
+  4. **四查长稳与同步**：用「屏幕显示毫秒级滚动数字时钟 + 每 10 秒响一声清脆嘀声」的校准视频对着镜头连录 15 分钟，回放首尾帧测出精确的音画漂移毫秒数，同时拉出 `meminfo Graphics` 曲线与温控降频日志——四关全过，方敢签字上线。

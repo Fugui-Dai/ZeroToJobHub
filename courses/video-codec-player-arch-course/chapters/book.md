@@ -37,7 +37,7 @@
 
 - 单帧像素总数：1920 × 1080 = 2,073,600 像素（约 207 万像素）
 - 单帧 RGB24 数据量：2,073,600 × 3 字节 = 6,220,800 字节 ≈ 5.93 MiB（按十进制约 6.22 MB）
-- 每秒数据吞吐量：6,220,800 × 60 = 373,248,000 字节/秒 ≈ **373.25 MB/s**（换算成通信比特率高达 **2.986 Gbps**！）
+- 每秒数据吞吐量：6,220,800 × 60 = 373,248,000 字节/秒 ≈ **373.25 MB/s**（换算成通信比特率高达 **2.986 Gbps**）
 
 这意味着什么？一段仅仅 1 小时的 1080p60 原始视频，就会吞噬掉 **1.34 TB** 的硬盘空间；如果是 4K 60fps 10-bit RGB HDR 视频，原始码率更会飙升至 **14.93 Gbps（1.87 GB/s）**，连绝大多数 PCIe 3.0 固态硬盘和千兆家用宽带都瞬间瘫痪。然而在现实中，B 站、YouTube 或抖音只用 **4–8 Mbps** 就能流畅传输清晰度极高的 1080p60 视频——这背后是高达 **370 : 1 甚至 700 : 1** 的恐怖压缩比。
 
@@ -99,7 +99,7 @@ void calc_raw_throughput(const RawVideoSpec *spec, double target_mbps) {
 利用人眼对色度空间分辨率不敏感的特性，我们用 `J : a : b` 记号描述一个宽为 J（通常为 4）、高为 2 的像素宏块中色度采样点的保留比例：
 - **4:4:4**：每 4 个亮度像素配 4 个第一行色度与 4 个第二行色度，完全不抽样（系数 3.0）。用于影视后期调色、屏幕共享文字保真。
 - **4:2:2**：水平方向色度减半，垂直方向全保留（系数 2.0，节省 33%）。广电摄录机（如 ProRes 422）常用，方便抠像。
-- **4:2:0**：水平与垂直方向色度各减半，每 **2 × 2 共 4 个亮度像素共享 1 组 (U, V)**（系数 1.5，直接砍掉 50% 原始数据量！）。它是互联网流媒体、短视频与蓝光影碟的绝对统治者。
+- **4:2:0**：水平与垂直方向色度各减半，每 **2 × 2 共 4 个亮度像素共享 1 组 (U, V)**（系数 1.5，直接砍掉 50% 原始数据量）。它是互联网流媒体、短视频与蓝光影碟的绝对统治者。
 
 #### 2. 内存排布家族：I420、NV12、NV21 与 P010
 
@@ -116,7 +116,7 @@ void calc_raw_throughput(const RawVideoSpec *spec, double target_mbps) {
 
 新手写视频渲染或算法前处理代码时，踩过最多、最隐蔽的坑就是**误以为 Y 平面的内存长度永远等于 `width × height`**。
 
-现代 CPU SIMD 指令集（NEON / AVX2）与移动 GPU 纹理单元要求每一行图像的首地址必须按 **16、32、64 甚至 128 字节对齐**。假设视频逻辑分辨率是 `1080 × 1920`，而高通或联发科芯片硬解要求的水平对齐步长（`stride` / `linesize`）为 `1088` 字节（64 字节倍数），垂直切片高度（`slice_height`）对齐为 `1920` 甚至 `1936` 行。此时内存里每一行有效像素末尾都多出 **8 字节未初始化或零填充的 Padding**，且 Y 平面与 UV 平面之间还可能夹着 `16` 行空白间距！
+现代 CPU SIMD 指令集（NEON / AVX2）与移动 GPU 纹理单元要求每一行图像的首地址必须按 **16、32、64 甚至 128 字节对齐**。假设视频逻辑分辨率是 `1080 × 1920`，而高通或联发科芯片硬解要求的水平对齐步长（`stride` / `linesize`）为 `1088` 字节（64 字节倍数），垂直切片高度（`slice_height`）对齐为 `1920` 甚至 `1936` 行。此时内存里每一行有效像素末尾都多出 **8 字节未初始化或零填充的 Padding**，且 Y 平面与 UV 平面之间还可能夹着 `16` 行空白间距。
 
 如果你写下 `memcpy(dst, y_plane, width * height)`，第二行起就会把上一行的 8 字节 Padding 吞进画面左侧，导致整张图逐行斜切撕裂；或者 UV 偏移错用 `width * height` 而非 `stride * slice_height`，造成画面底部出现一条刺眼的荧光绿带。正确的逐行安全拷贝写法如下：
 
@@ -179,7 +179,7 @@ void copy_nv12_aligned_to_packed(
 
 初学视频编码常见一个误解：编码器手里明明握着最清晰的原始高清图像 `Orig`，做下一帧运动预测时，为什么不直接拿原始上一帧做参考，偏要费尽周折在内部跑一遍「反量化 + 反变换 + 环路滤波」，去参考那张画质已经受损的 `FilteredRec`？
 
-答案只有四个字：**防止误差漂移（Error Drift）**！
+答案只有四个字：**防止误差漂移（Error Drift）**。
 
 远端用户的播放器手里**根本没有原始图像**，解码器能拿到的唯一参考画面，就是它自己通过反量化、反变换和环路滤波重建出来的 `FilteredRec`。如果编码器拿无损的 `Orig` 预测第 2 帧并算出残差 `Res₂`，而解码器只能拿带量化噪声 `e₁` 的 `FilteredRec₁` 去加回 `Res₂`，那么第 2 帧的误差就会变成 `e₁ + e₂`；到了第 30 帧，误差滚雪球般累积成 `e₁ + e₂ + ... + e₃₀`，画面会迅速发绿、扭曲、彻底崩溃——这在信号处理中叫做**开环漂移**。
 
@@ -493,7 +493,7 @@ double compute_rd_cost(const uint8_t *orig, const uint8_t *rec,
 ### 第 11 课 `【进阶精通】` 环路滤波三代演进：去块滤波、HEVC SAO 与 AV1 CDEF/环路恢复
 反量化和反变换重建出的图像块直接拼在一起，在低码率下会暴露出两大丑陋的压缩伪影：**块效应（Blocking Artifact）**——相邻两个独立变换块的边缘出现明显网格阶梯；以及**振铃效应（Ringing Artifact）**——文字或锐利物体轮廓周围飘着一圈水波纹般的鬼影（高频系数被粗暴截断引起的吉布斯现象）。
 
-之所以把清除这些伪影的滤波器叫做**环路滤波（In-Loop Filter）**而非单纯的后处理（Post-Processing），是因为它直接嵌在编码器的重建反馈环内：滤完后的干净像素会被存入 DPB 供下一帧参考，不仅让当前帧更好看，还大幅提升了下一帧帧间预测的匹配度，能实打实省下 5%–10% 的码率！
+之所以把清除这些伪影的滤波器叫做**环路滤波（In-Loop Filter）**而非单纯的后处理（Post-Processing），是因为它直接嵌在编码器的重建反馈环内：滤完后的干净像素会被存入 DPB 供下一帧参考，不仅让当前帧更好看，还大幅提升了下一帧帧间预测的匹配度，能实打实省下 5%–10% 的码率。
 
 #### 1. 第一代基石：自适应去块滤波（DBF, Deblocking Filter）
 
@@ -505,7 +505,7 @@ double compute_rd_cost(const uint8_t *orig, const uint8_t *rec,
 #### 2. 第二代进化：HEVC 样本自适应偏移（SAO, Sample Adaptive Offset）
 
 去块滤波只管块边界，不管块内部的振铃波纹和亮度整体偏移。HEVC 在去块滤波之后串联了 **SAO**，它对每个 CTU 像素做极轻量级的分类并叠加一个微小整数补偿偏移量 `offset`（由编码端对比原图后算好写入码流）：
-- **边缘偏移（EO, Edge Offset）**：把当前像素与水平、垂直或两个 45° 对角线上的相邻两像素比较，分成「局部波峰（比两边都高）」「局部波谷（比两边都低）」「拐点」等 4 类。典型做法是给波峰减一点、给波谷加一点，精准熨平振铃波纹！
+- **边缘偏移（EO, Edge Offset）**：把当前像素与水平、垂直或两个 45° 对角线上的相邻两像素比较，分成「局部波峰（比两边都高）」「局部波谷（比两边都低）」「拐点」等 4 类。典型做法是给波峰减一点、给波谷加一点，精准熨平振铃波纹。
 - **条带偏移（BO, Band Offset）**：将 0–255 像素亮度等分成 32 个区间（每 8 级一段），选出最活跃的连续 4 个亮度段各自加上偏移值，专门消除平坦渐变区域的色带断层（Banding）。
 
 > **工程提示**：在极高码率（如电影母版压制、CRF ≤ 18）下，x265 默认开启 SAO 有时会把胶片颗粒和皮肤微纹理误当作振铃抹平，造成「油画感/磨皮感」。影视压制组常会显式设置 `--no-sao` 换取更锐利的纹理细节。
@@ -624,18 +624,18 @@ CABAC 的压缩率虽强，但它天生是**高度串行的状态依赖机**—�
 
 逐字节破译它的含义：
 1. `00 00 00 01`：4 字节 Annex-B 起始码。
-2. `67`（二进制 `0 11 00111`）：H.264 NALU Header（1 字节）——`forbidden_zero_bit=0`，`nal_ref_idc=3`（最高重要性），`nal_unit_type = 7` → **SPS（序列参数集）**！
+2. `67`（二进制 `0 11 00111`）：H.264 NALU Header（1 字节）——`forbidden_zero_bit=0`，`nal_ref_idc=3`（最高重要性），`nal_unit_type = 7` → **SPS（序列参数集）**。
    - 紧随其后的 `64`（十进制 100）= `profile_idc = High Profile`；
    - `00` = `constraint_set_flags`；
    - `28`（十进制 40）= `level_idc = Level 4.0`（支持 1080p30）；
    - 注意后面出现了两次 `00 00 03 00`——这正是 VUI 帧率字段里的防竞争字节 `0x03`！剥离后才能正确解析 `time_scale` 和 `num_units_in_tick`。
 3. 第二个起始码后的 `68`：`0x68 & 0x1F = 8` → **PPS（图像参数集）**，记录是否开启 CABAC（`entropy_coding_mode_flag`）、初始 QP 等。
-4. 第三个起始码后的 `65`：`0x65 & 0x1F = 5` → **IDR 关键帧**！
+4. 第三个起始码后的 `65`：`0x65 & 0x1F = 5` → **IDR 关键帧**。
 
 如果是 **HEVC/H.265**，其 NALU Header 变为 **2 字节**，类型提取公式变为 `nal_unit_type = (byte0 >> 1) & 0x3F`：
 - `32` = VPS（视频参数集，HEVC 新增，管辖多层/多视角）
 - `33` = SPS，`34` = PPS
-- `19`（IDR_W_RADL）与 `20`（IDR_N_LP）= IDR 关键帧；`21` = CRA（Clean Random Access，Open GOP 常用随机访问点，切播时需注意丢弃其后的 RASL 帧防止花屏！）。
+- `19`（IDR_W_RADL）与 `20`（IDR_N_LP）= IDR 关键帧；`21` = CRA（Clean Random Access，Open GOP 常用随机访问点，切播时需注意丢弃其后的 RASL 帧防止花屏）。
 
 ```c
 /* 将 H.264/HEVC NALU 载荷从 EBSP 剥离 0x03 防竞争字节还原为 RBSP */
@@ -691,7 +691,7 @@ HEVC 把「图像划分」「预测决策」与「残差变换」三件事彻底
 
 HEVC 编码复杂度比 H.264 暴涨 3–5 倍，解 4K60 更依赖多核并行。除前文介绍的矩形 **Tile（瓦片）** 划分外，HEVC 还首创了几乎零压缩率损失的 **WPP（Wavefront Parallel Processing，波前并行处理）**：
 - WPP 允许将一帧的每一行 CTU 分配给不同的 CPU 线程同时编解码；
-- 第 `R+1` 行线程只需要等第 `R` 行线程处理完前 **2 个 CTU**（因为左下角 CTU 只需要参考正上方和右上方两个 CTU 的像素及 CABAC 概率状态），就可以立刻启动！
+- 第 `R+1` 行线程只需要等第 `R` 行线程处理完前 **2 个 CTU**（因为左下角 CTU 只需要参考正上方和右上方两个 CTU 的像素及 CABAC 概率状态），就可以立刻启动。
 - 第 `R+1` 行行首直接拷贝第 `R` 行第 2 个 CTU 结束时的 CABAC 概率上下文，既免去了每行重新冷启动 CABAC 导致的 3%–5% 码率膨胀，又能让 4K 画面（共 34 行 64×64 CTU）有效利用 8–16 个 CPU 核心。
 
 | 架构维度 | H.264 / AVC | H.265 / HEVC | 工程收益与代价 |
@@ -753,7 +753,7 @@ H.266/VVC 目标是在 HEVC 基础上再砍掉 **40%–50% 码率**（即超越 
 
 #### 3. 生产生死线：VBV / HRD 虚拟参考解码器缓冲模型
 
-点播转码黄金法则：**永远采用「CRF + VBV（`maxrate` + `bufsize`）」的 Constrained CRF 模式**！
+点播转码黄金法则：**永远采用「CRF + VBV（`maxrate` + `bufsize`）」的 Constrained CRF 模式**。
 
 VBV（Video Buffering Verifier，在 H.264/HEVC 标准中称为 HRD 漏桶模型）在编码器内部模拟了远端播放器接收缓冲区的水位变化：水池容量为 `vbv-bufsize`（单位 bits），网络以恒定速率 `vbv-maxrate`（单位 bps）往水池里注水，每到一帧解码时刻，解码器瞬间从水池抽走该帧实际消耗的比特数 `frame_bits`：
 
@@ -785,11 +785,11 @@ VBV（Video Buffering Verifier，在 H.264/HEVC 标准中称为 HRD 漏桶模型
 
 传统 SDR 只需要把 `0.1–100 nits` 压缩进 8-bit（有效码值 16–235 共 219 级），人眼在暗部勉强看不出阶梯。而 HDR 要把跨越 **100 倍动态范围的 `0.005–10,000 nits`** 塞进整数码值里，如果还用 8-bit，相邻两个整数亮度之间就会出现肉眼刺痛的**等高线色带（Banding）**。
 
-升级到 **10-bit** 后，有效码值跃升至 `64–940`（877 级，精度提升 4 倍），不仅彻底消除 HDR 暗部与夕阳渐变色带，甚至连 **SDR 视频转 10-bit 编码**（如 H.265 Main 10）都能凭更高的内部算术精度白赚约 5%–10% 的压缩效率！
+升级到 **10-bit** 后，有效码值跃升至 `64–940`（877 级，精度提升 4 倍），不仅彻底消除 HDR 暗部与夕阳渐变色带，甚至连 **SDR 视频转 10-bit 编码**（如 H.265 Main 10）都能凭更高的内部算术精度白赚约 5%–10% 的压缩效率。
 
 #### 3. 两大传递函数路线：PQ（ST 2084）vs HLG
 
-- **PQ（Perceptual Quantizer，SMPTE ST 2084）**：杜比主导设计，严格基于人类视觉对比灵敏度曲线（Barten 模型），采用**绝对亮度编码**——码值 `508` 在全宇宙任何一台校准好的电视上都**精确代表 100 nits**，码值 `769` 精确代表 `1000 nits`。优点是亮度表达极致精准，是电影、流媒体（HDR10 / HDR10+ / Dolby Vision）的绝对主流；缺点是**完全不向后兼容 SDR 屏幕**，未做色调映射直接上普通屏必然发灰惨白！
+- **PQ（Perceptual Quantizer，SMPTE ST 2084）**：杜比主导设计，严格基于人类视觉对比灵敏度曲线（Barten 模型），采用**绝对亮度编码**——码值 `508` 在全宇宙任何一台校准好的电视上都**精确代表 100 nits**，码值 `769` 精确代表 `1000 nits`。优点是亮度表达极致精准，是电影、流媒体（HDR10 / HDR10+ / Dolby Vision）的绝对主流；缺点是**完全不向后兼容 SDR 屏幕**，未做色调映射直接上普通屏必然发灰惨白。
 - **HLG（Hybrid Log-Gamma，ARIB STD-B67）**：英国 BBC 与日本 NHK 联合推出。巧妙地把曲线下半段（低亮度）做成近似传统 SDR 的 Gamma 曲线，把上半段（高光）平滑过渡成对数曲线（Log）。最大优势是**单流天生兼顾 SDR 与 HDR 电视**，不需要依赖外挂元数据，因此成为广电体育直播（如 4K 春晚、奥运会）和 iPhone 默认 HDR 拍摄（Dolby Vision Profile 8.4，底流为 HLG）的宠儿。
 
 #### 4. 静态元数据与动态元数据：HDR10 vs HDR10+ vs Dolby Vision
@@ -834,7 +834,7 @@ VBV（Video Buffering Verifier，在 H.264/HEVC 标准中称为 HRD 漏桶模型
 
 - **Reinhard 算子**：`L_out = L ÷ (1 + L)`。极简快速，能无限压下极亮高光，但中灰区易显得偏平、饱和度下降，电影质感偏软。
 - **Hable（Uncharted 2 电影级曲线）**：带有「趾部（Toe，保暗部黑位）+ 线性段（保肤色准确）+ 肩部（Shoulder，平滑滚降高光）」的 S 型曲线，画面反差讨喜、有胶片立体感，是游戏引擎与播放器极常用的经典算子。
-- **ITU-R BT.2390 EETF（广播级金标准）**：不是在绝对线性光里瞎压，而是先把线性光映射回感知均匀的 PQ 空间，按源内容峰值 `MaxCLL` 与目标屏幕峰值动态计算「膝点（Knee Point）」，**膝点以下的暗部和中灰 1:1 严格无损保留**，只在膝点以上用三次埃尔米特样条曲线（Hermite Spline）平滑压向屏幕上限——这是 `mpv/libplacebo`、iOS CoreImage 与广电级转码的首选算法！
+- **ITU-R BT.2390 EETF（广播级金标准）**：不是在绝对线性光里瞎压，而是先把线性光映射回感知均匀的 PQ 空间，按源内容峰值 `MaxCLL` 与目标屏幕峰值动态计算「膝点（Knee Point）」，**膝点以下的暗部和中灰 1:1 严格无损保留**，只在膝点以上用三次埃尔米特样条曲线（Hermite Spline）平滑压向屏幕上限——这是 `mpv/libplacebo`、iOS CoreImage 与广电级转码的首选算法。
 
 下面是一段可直接嵌入移动端 OpenGL ES 3.0 / WebGL2 的核心 GLSL 片段着色器，演示了 **PQ EOTF → Hable 色调映射 → BT.2020 转 BT.709 色域矩阵 → sRGB 编码**的完整线性光处理：
 
@@ -885,7 +885,7 @@ vec3 hdr10_to_sdr_rgb(vec3 pq_rgb, float peak_nits) {
 }
 ```
 
-> **特别注意代码第 2 步的「亮度比例映射（Luminance-preserving）」技巧**：如果直接对 R、G、B 三个通道各自套用 Hable 曲线，高饱和度的红色火焰或蓝色霓虹灯会被压成发黄或青白色（Hue Shift）；通过先对 BT.2020 亮度 `lum` 算缩放比 `mapped_lum / lum` 再同比缩放 RGB，能极大程度保住原片高级色彩质感！
+> **特别注意代码第 2 步的「亮度比例映射（Luminance-preserving）」技巧**：如果直接对 R、G、B 三个通道各自套用 Hable 曲线，高饱和度的红色火焰或蓝色霓虹灯会被压成发黄或青白色（Hue Shift）；通过先对 BT.2020 亮度 `lum` 算缩放比 `mapped_lum / lum` 再同比缩放 RGB，能极大程度保住原片高级色彩质感。
 
 ---
 
@@ -903,15 +903,15 @@ vec3 hdr10_to_sdr_rgb(vec3 pq_rgb, float peak_nits) {
 单看某一个码率点（比如都在 4 Mbps）比 VMAF 很容易被骗，因为不同编码器在高低码率区间的表现曲线曲率不同。国际视频标准组织（JVET / AOM）统一采用 **BD-Rate**：
 1. 对待测编码器（B）与基准编码器（A），分别在 4–5 个不同档位（如 CRF 20、24、28、32）压出码率与 VMAF/PSNR 数据点；
 2. 对两条 `log(Bitrate) − Quality` 曲线拟合三次多项式并计算重叠画质区间内的积分面积差；
-3. 得出结论：**「在同等客观画质下，编码器 B 相比 A 节省（或增加）了百分之多少的码率」**。例如 `BD-Rate(VMAF) = −28.4%`，意味着 B 在肉眼同等清晰度下直接砍掉了 28.4% 的 CDN 带宽！
+3. 得出结论：**「在同等客观画质下，编码器 B 相比 A 节省（或增加）了百分之多少的码率」**。例如 `BD-Rate(VMAF) = −28.4%`，意味着 B 在肉眼同等清晰度下直接砍掉了 28.4% 的 CDN 带宽。
 
 #### 3. 现代平台核心利润引擎：Per-Title（按内容自适应）码率阶梯
 
-传统视频平台用一张死板的「固定码率阶梯」（如全站所有 1080p 一律压成 5 Mbps）。结果惨不忍睹：静态 PPT/动漫只需要 1.2 Mbps 就已经 VMAF 97，白白浪费 3.8 Mbps 带宽；而《权力的游戏》暗夜大战或高帧率吃鸡游戏 5 Mbps 却只有 VMAF 76，满屏糊块！
+传统视频平台用一张死板的「固定码率阶梯」（如全站所有 1080p 一律压成 5 Mbps）。结果惨不忍睹：静态 PPT/动漫只需要 1.2 Mbps 就已经 VMAF 97，白白浪费 3.8 Mbps 带宽；而《权力的游戏》暗夜大战或高帧率吃鸡游戏 5 Mbps 却只有 VMAF 76，满屏糊块。
 
 Netflix 率先普及的 **Per-Title / Convex Hull（凸包寻优）编码阶梯** 做法是：
 1. 对每条新上传视频做极速低复杂度探测（Shot-based 镜头切分 + 快速探测压制）；
-2. 在多组分辨率（1080p / 720p / 540p）× 多组 CRF 网格上绘制 `Bitrate − VMAF` 散点，提取**帕累托上凸包（Convex Hull）**——你会惊奇地发现，在低码率 1.2 Mbps 下，压 **720p** 的 VMAF 得分往往比硬塞 **1080p** 高出整整 10 分（因为像素总数少一半，每像素分到的比特翻倍，没有丑陋的块效应）！
+2. 在多组分辨率（1080p / 720p / 540p）× 多组 CRF 网格上绘制 `Bitrate − VMAF` 散点，提取**帕累托上凸包（Convex Hull）**——你会惊奇地发现，在低码率 1.2 Mbps 下，压 **720p** 的 VMAF 得分往往比硬塞 **1080p** 高出整整 10 分（因为像素总数少一半，每像素分到的比特翻倍，没有丑陋的块效应）。
 3. 按目标 VMAF 档位（如 93 / 85 / 75）从凸包上挑出最优 `(Resolution, Bitrate)` 组合构成该视频专属的 ABR 播放阶梯，平均为平台直接省下 **20%–35%** 带宽开支。
 
 ---
@@ -934,7 +934,7 @@ Netflix 率先普及的 **Per-Title / Convex Hull（凸包寻优）编码阶梯*
 根因在于绝大多数硬件编码器**默认不会把色彩三元组写入 SPS VUI**（或乱填默认的 `Unspecified`）。你在配置硬编时，必须显式把输入纹理的真实色彩属性写死到编码器参数里：
 - **Android MediaCodec**：显式配置 `KEY_COLOR_STANDARD`（如 `COLOR_STANDARD_BT709` / `BT2020`）、`KEY_COLOR_TRANSFER`（`SDR_VIDEO` / `ST2084` / `HLG`）与 `KEY_COLOR_RANGE`（`LIMITED` / `FULL`）；
 - **iOS VideoToolbox**：显式绑定 `kVTCompressionPropertyKey_ColorPrimaries`、`TransferFunction` 与 `YCbCrMatrix`；
-- **NVENC / FFmpeg**：显式声明 `-color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv`，并在编码后用 `ffprobe -show_streams` 二次校验码流头与封装容器两侧标记完全一致！
+- **NVENC / FFmpeg**：显式声明 `-color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv`，并在编码后用 `ffprobe -show_streams` 二次校验码流头与封装容器两侧标记完全一致。
 
 至此，我们已经彻底打通了从视频原理、混合编码算法到多代标准、码控、HDR 与硬编调优的完整上半场。接下来进入阶段四，潜入亿级日活**生产级播放器内核**的并发调度、时钟同步与短视频秒开战场。
 
@@ -959,13 +959,13 @@ Netflix 率先普及的 **Per-Title / Convex Hull（凸包寻优）编码阶梯*
 
 #### 2. 防止 Seek 鬼影与多线程竞态的灵魂机制：Flush Serial（序列代际号）
 
-典型并发竞态场景：视频正在播放第 `10:00` 秒，用户手指一滑 Seek 到 `00:30`。解封装线程立刻清空了 `VideoPacketQueue` 并开始读取 `00:30` 的数据包；但**此时此刻，视频解码线程手里正攥着刚才取出的第 `10:00.120` 帧刚解完**！如果没有版本隔离机制，解码线程紧接着就会把 `10:00.120` 的旧帧塞进 `VideoFrameQueue`，渲染线程把它画在屏幕上——用户就会看到画面先闪现一下 `10:00`，再猛地跳回 `00:30`，甚至直接把音画时钟彻底带偏！
+典型并发竞态场景：视频正在播放第 `10:00` 秒，用户手指一滑 Seek 到 `00:30`。解封装线程立刻清空了 `VideoPacketQueue` 并开始读取 `00:30` 的数据包；但**此时此刻，视频解码线程手里正攥着刚才取出的第 `10:00.120` 帧刚解完**！如果没有版本隔离机制，解码线程紧接着就会把 `10:00.120` 的旧帧塞进 `VideoFrameQueue`，渲染线程把它画在屏幕上——用户就会看到画面先闪现一下 `10:00`，再猛地跳回 `00:30`，甚至直接把音画时钟彻底带偏。
 
 `ffplay` 与现代播放器内核用一种堪称教科书级的轻量无锁思路根治了该问题——**单调递增的序列号 `serial`**：
 - `PacketQueue` 维护一个全局递增整数 `q->serial`，每入队一个数据包就把当时的 `q->serial` 打在该包上；
 - 当发生 Seek 或码率切换触发 `packet_queue_flush()` 时，清空队列并执行 `q->serial++`，同时向队列塞入一个特殊的 **Flush Packet（标记包）**；
 - 解码线程一旦读到 `Flush Packet`，立刻调用解码器 `flush()` 清空 DPB 残余参考帧，并把本地记录的 `pkt_serial` 同步为最新 `serial`；解码产出每一帧 `Frame` 时也刻上 `frame->serial = pkt_serial`；
-- 渲染线程准备展示某帧前，只需做一次极快判断：**`if (frame->serial != video_pkt_q->serial) { drop_immediately(); }`**——所有上一代残留的旧包、旧帧、旧时钟读数在毫秒内全部自动作废，零锁争用、永不串帧！
+- 渲染线程准备展示某帧前，只需做一次极快判断：**`if (frame->serial != video_pkt_q->serial) { drop_immediately(); }`**——所有上一代残留的旧包、旧帧、旧时钟读数在毫秒内全部自动作废，零锁争用、永不串帧。
 
 ```c
 #include <pthread.h>
@@ -1014,22 +1014,22 @@ void pq_flush_with_serial(BoundedPacketQueue *q) {
 
 人类听觉与视觉神经科学（ITU-R BT.1359）给出了明确的感知红线：
 - 人眼对**画面变化**的离散容忍度较高（丢 1 帧 33ms 或重复 1 帧往往不易察觉），同步舒适区大致在 **`−45 ms`（音频超前）到 `+15 ms`（视频超前）** 之间；
-- 人耳对**声音中断或抖动**高度敏感——哪怕丢掉 5 毫秒 PCM 样本或突然静音 1 帧，人耳都会听到尖锐刺耳的「咔哒」爆音！
+- 人耳对**声音中断或抖动**高度敏感——哪怕丢掉 5 毫秒 PCM 样本或突然静音 1 帧，人耳都会听到尖锐刺耳的「咔哒」爆音。
 
 #### 1. 三种主时钟策略选型
 
 基于上述生理特性，生产级播放器定义了三种时钟基准：
 1. **音频主时钟（Audio Master，绝对主流默认）**：把音频硬件实际播放的进度作为全系统的「格林尼治标准时间」，**音频永远顺畅连贯播放不做删减**，由视频渲染线程实时比对 `Δ = Video_PTS − Audio_Clock`，快了就多等一会儿（重复展示当前帧），慢了就立刻上屏甚至丢弃过期帧去追赶音频。
 2. **视频主时钟（Video Master）**：适用于无音频监控流、或对视频严格逐帧精准步进（如影视剪辑预览）的场景；若此时有伴音，必须通过微调音频重采样率（±1%–2% 拉伸/压缩 PCM 采样数）平滑追赶视频。
-3. **外部单调时钟（External Clock）**：取系统单调时钟 `CLOCK_MONOTONIC`（绝不可用墙上时钟 `gettimeofday`，防止 NTP 校时或用户改手机时间导致播放器时钟倒流卡死！）。常用于纯视频播放、音频轨中途断流切换或直播多流合流同步。
+3. **外部单调时钟（External Clock）**：取系统单调时钟 `CLOCK_MONOTONIC`（绝不可用墙上时钟 `gettimeofday`，防止 NTP 校时或用户改手机时间导致播放器时钟倒流卡死）。常用于纯视频播放、音频轨中途断流切换或直播多流合流同步。
 
 #### 2. 音频主时钟的精准估算（含蓝牙硬件延迟补偿）
 
-音频时钟不能粗暴地等于「最后一个送入扬声器的音频帧 PTS」，因为数据写进系统音频缓冲区后，还要排队经过内核缓冲、DAC 转换甚至蓝牙 A2DP 无线编码（**蓝牙耳机延迟动辄高达 150–350 ms**！）才会真正传进人耳。精确的音频主时钟公式为：
+音频时钟不能粗暴地等于「最后一个送入扬声器的音频帧 PTS」，因为数据写进系统音频缓冲区后，还要排队经过内核缓冲、DAC 转换甚至蓝牙 A2DP 无线编码（**蓝牙耳机延迟动辄高达 150–350 ms**）才会真正传进人耳。精确的音频主时钟公式为：
 
 `Audio_Clock(now) = Last_Audio_PTS − (Audio_HW_Buffered_Bytes ÷ Bytes_Per_Sec) − Output_Latency + (now − Last_Update_Time)`
 
-在 Android 上通过 `AudioTrack.getTimestamp()`，在 iOS 上通过 `AVAudioSession.outputLatency` 获取真实的硬件输出延迟并实时扣除，才能保证用户戴上 AirPods 或蓝牙音箱时嘴型依然丝毫不差！
+在 Android 上通过 `AudioTrack.getTimestamp()`，在 iOS 上通过 `AVAudioSession.outputLatency` 获取真实的硬件输出延迟并实时扣除，才能保证用户戴上 AirPods 或蓝牙音箱时嘴型依然丝毫不差。
 
 #### 3. 视频同步核心阈值状态机与倍速播放（变速不变调）
 
@@ -1079,14 +1079,14 @@ double compute_video_render_delay(double last_duration, double video_pts,
 
 - **非精准 Seek（关键帧吸附模式）**：直接从 `01:22.000` 开始播。优点是极快（仅解 1 帧即出画面），缺点是遇到 10 秒长 GOP 视频时，用户感觉进度条严重「不听话、乱回弹」。
 - **精准 Seek（Exact / Frame-Accurate Seek）**：播放器记录用户目标点 `target_pts = 01:28.500`，先回退到 `01:22.000` 的 IDR，进入**极速静默解码状态（Fast-Forward Decode）**：
-  1. 音视频解码线程全速向前解码（不等待 VSync、不做音画同步睡眠、音频解码出 PCM 若 `pts < target_pts` 直接丢弃不送声卡、视频硬解出帧若 `pts < target_pts` 调用 `releaseOutputBuffer(idx, false)` **只释放缓冲不渲染上屏**，省去 GPU 纹理上传与着色器开销！）；
+  1. 音视频解码线程全速向前解码（不等待 VSync、不做音画同步睡眠、音频解码出 PCM 若 `pts < target_pts` 直接丢弃不送声卡、视频硬解出帧若 `pts < target_pts` 调用 `releaseOutputBuffer(idx, false)` **只释放缓冲不渲染上屏**，省去 GPU 纹理上传与着色器开销）；
   2. 一旦解出首帧 `frame_pts ≥ target_pts`，立即将该帧送上屏幕并解除静默状态，同时用该帧 PTS 对齐音画时钟恢复正常播放。
 
 #### 2. 长 GOP 场景下的精准 Seek 提速黑科技
 
 如果一段 60fps 视频的 GOP 高达 10 秒，最近 IDR 距离目标点有整整 500 帧，哪怕只解码不上屏，低端手机也得算 1.5 秒！资深播放器内核会叠加两项极限加速策略：
-1. **跳非参考帧解码（Skip Non-Reference Frames）**：在快速逼近 `target_pts` 的中途，解码器检查 NALU 头（H.264 `nal_ref_idc == 0`，HEVC `nal_unit_type` 为非参考子层），直接跳过所有**非参考 B 帧**不解——通常能瞬间砍掉 40%–60% 的解码帧数，且完全不影响后续参考帧与目标帧的像素完整性！
-2. **连续快速拖动去抖（Seek Coalescing）**：用户手指在进度条上 1 秒钟内可能触发 30 次 `onProgressChanged` 事件。播放器控制面绝不能积压 30 个 Seek 任务排队执行，而是只保留**最新一次未消费的 `pending_seek_pos`**，前一次旧目标直接被覆盖作废，且拖动过程中只做快速的关键帧预览，松手（`ACTION_UP`）那一刻才触发最终精准 Seek！
+1. **跳非参考帧解码（Skip Non-Reference Frames）**：在快速逼近 `target_pts` 的中途，解码器检查 NALU 头（H.264 `nal_ref_idc == 0`，HEVC `nal_unit_type` 为非参考子层），直接跳过所有**非参考 B 帧**不解——通常能瞬间砍掉 40%–60% 的解码帧数，且完全不影响后续参考帧与目标帧的像素完整性。
+2. **连续快速拖动去抖（Seek Coalescing）**：用户手指在进度条上 1 秒钟内可能触发 30 次 `onProgressChanged` 事件。播放器控制面绝不能积压 30 个 Seek 任务排队执行，而是只保留**最新一次未消费的 `pending_seek_pos`**，前一次旧目标直接被覆盖作废，且拖动过程中只做快速的关键帧预览，松手（`ACTION_UP`）那一刻才触发最终精准 Seek。
 
 #### 3. 拖动进度条缩略图预览：为什么不能复用主播放器去实时解码？
 
@@ -1120,8 +1120,8 @@ double compute_video_render_delay(double last_duration, double video_pts,
 
 即便数据已经在本地内存里，冷启动一台 Android `MediaCodec`（申请 Ion/DMA-BUF 显存、跨进程 Binder 通知 `mediaserver`、加载厂商 OMX/Codec2 组件）依然需要 80–180 ms。大厂短视频内核通过两大架构彻底抹平这 100 ms：
 
-1. **解码器复用池（Codec Reuse Pool）**：同一格式（如 HEVC 1080p）的视频滑走时，**不销毁底层 `MediaCodec`**，而是调用极轻量的 `flush()`（仅耗时 3–5 ms）放回池中；下一条同规格视频直接领走复用，无需重新 `createByCodecName` 和申请显存！只要检查目标视频宽高不超过硬解 `KEY_MAX_WIDTH/HEIGHT` 且开启了 **Adaptive Playback（自适应分辨率无缝变更）**，连不同分辨率的短视频都能复用同一个硬解实例！
-2. **Off-screen 预渲染 + Surface 无缝热换**：当用户还在看第 N 条视频时，后台闲置的第二个轻量播放器已经用预加载好的 512 KB 数据把第 N+1 条视频**解封装、送硬解、把第 1 帧解码并静静停在离屏 `1×1 Placeholder Surface` 上**。当用户手指向上一滑、第 N+1 个卡片滑入视口瞬间，直接调用 `mediaCodec.setOutputSurface(realViewSurface)` 把画面无缝切到前台屏幕并放开音频——首帧呈现时间直接逼近理论物理极限 **< 50 ms**！
+1. **解码器复用池（Codec Reuse Pool）**：同一格式（如 HEVC 1080p）的视频滑走时，**不销毁底层 `MediaCodec`**，而是调用极轻量的 `flush()`（仅耗时 3–5 ms）放回池中；下一条同规格视频直接领走复用，无需重新 `createByCodecName` 和申请显存！只要检查目标视频宽高不超过硬解 `KEY_MAX_WIDTH/HEIGHT` 且开启了 **Adaptive Playback（自适应分辨率无缝变更）**，连不同分辨率的短视频都能复用同一个硬解实例。
+2. **Off-screen 预渲染 + Surface 无缝热换**：当用户还在看第 N 条视频时，后台闲置的第二个轻量播放器已经用预加载好的 512 KB 数据把第 N+1 条视频**解封装、送硬解、把第 1 帧解码并静静停在离屏 `1×1 Placeholder Surface` 上**。当用户手指向上一滑、第 N+1 个卡片滑入视口瞬间，直接调用 `mediaCodec.setOutputSurface(realViewSurface)` 把画面无缝切到前台屏幕并放开音频——首帧呈现时间直接逼近理论物理极限 **< 50 ms**。
 
 > **内存红线警告**：预渲染实例极其昂贵（每路硬解吃 30–80 MB 显存，且部分低端机全局硬件解码并发数上限仅为 2–3 路）。必须按机型内存分级（Device Tiering）严格管控：旗舰机允许「当前播放 + 预渲染 1 路」，低端 3GB/4GB 内存机型自动降级为「仅数据预加载，关闭多实例预渲染」，防止系统底层硬解资源枯竭黑屏。
 
@@ -1168,9 +1168,9 @@ HLS（`.m3u8`）与 MPEG-DASH（`.mpd`）把同一部视频切分成等长分片
 | **SRT / SubRip** | 纯文本时间戳 + 简单基础样式（斜体/颜色） | 原生 UI TextView / CoreText 直接叠加渲染 | 字符编码混乱（GBK / Shift-JIS / UTF-8 需自动探测 `uchardet`） |
 | **WebVTT** | Web 与 HLS/DASH 官方标准，支持基础定位、双语行距与 CSS 样式 | 浏览器原生 `::cue` 或跨平台文本排版层 | 分片字幕时间戳偏移（HLS `X-TIMESTAMP-MAP` MPEGTS 对齐极易算错） |
 | **TTML / IMSC1** | XML 结构化工业广电/Netflix/Disney+ 标准，支持精准区域定位、竖排日文注音（Ruby）与安全区 | 专用 XML 排版树 + 矢量字形光栅化 | 规范极其庞大，东亚竖排与阿拉伯语 RTL 双向文本混排易错乱 |
-| **ASS / SSA** | 动漫与影视发烧友巅峰格式：矢量图形路径、卡拉 OK 逐字变色、旋转缩放动画、自定义字体 | 行业唯一事实标准 C 库 **`libass`**（配合 FreeType + HarfBuzz + FriBidi）输出 RGBA 位图交由 GPU 混合 | 复杂特效帧（如千行弹幕/粒子字）CPU 光栅化极耗时，必须独立异步渲染线程 + 脏矩形增量上传 GPU 纹理！ |
+| **ASS / SSA** | 动漫与影视发烧友巅峰格式：矢量图形路径、卡拉 OK 逐字变色、旋转缩放动画、自定义字体 | 行业唯一事实标准 C 库 **`libass`**（配合 FreeType + HarfBuzz + FriBidi）输出 RGBA 位图交由 GPU 混合 | 复杂特效帧（如千行弹幕/粒子字）CPU 光栅化极耗时，必须独立异步渲染线程 + 脏矩形增量上传 GPU 纹理。 |
 
-> **关键渲染架构建议**：对于 **ASS 特效字幕**和 **PGS/DVB 位图字幕（蓝光原盘）**，切勿在主 UI 线程渲染，而应在视频渲染线程或独立 GPU 合成 Pass 中，把 `libass` 输出的 RGBA 纹理与视频 YUV 帧在同一个 OpenGL/Metal/Vulkan 管线里混合（Alpha Blending），确保字幕与视频画面帧级 0 延迟严丝合缝，且录屏、投屏与 HDR 亮度压制（避免纯白字幕在 HDR 屏上亮到刺眼，通常需把字幕白点限制在 150–250 nits！）都能统一受控。
+> **关键渲染架构建议**：对于 **ASS 特效字幕**和 **PGS/DVB 位图字幕（蓝光原盘）**，切勿在主 UI 线程渲染，而应在视频渲染线程或独立 GPU 合成 Pass 中，把 `libass` 输出的 RGBA 纹理与视频 YUV 帧在同一个 OpenGL/Metal/Vulkan 管线里混合（Alpha Blending），确保字幕与视频画面帧级 0 延迟严丝合缝，且录屏、投屏与 HDR 亮度压制（避免纯白字幕在 HDR 屏上亮到刺眼，通常需把字幕白点限制在 150–250 nits）都能统一受控。
 
 #### 2. 多音轨热切换（Seamless Audio Track Switch）实现细节
 
@@ -1178,20 +1178,20 @@ HLS（`.m3u8`）与 MPEG-DASH（`.mpd`）把同一部视频切分成等长分片
 1. **视频流与主时钟保持连续**：若原音轨与新音轨在同一容器内（MP4/MKV），通知 Demuxer 切换激活的 `audio_stream_index`；若为 DASH/HLS 独立音频分片，则根据当前视频播放 PTS 定位新音轨对应分片拉流。
 2. **仅 Flush 音频链路**：只清空 `AudioPacketQueue` 与 `AudioFrameQueue`、递增音频独立的 `audio_serial`，并重置或重建新编码格式的音频解码器（例如从 AAC 切到 AC-3/EAC-3 时采样率、声道数改变，需平滑重配 AudioTrack/AudioUnit）。
 3. **短时外时钟接管防抖**：在音频切换空白的 30–80 ms 窗口期内，若音频队列短暂为空，自动切到单调外部时钟平滑接力，防止视频主同步逻辑误判时钟停滞。
-4. **首帧对齐与淡入淡出（Cross-Fade）**：新音轨解出后快速丢弃 `pts < current_video_pts` 的早到音频样本，在切换点前后施加 **10–15 ms 线性淡出/淡入包络**，彻底消灭声波相位突变引发的「啪」一声爆音！
+4. **首帧对齐与淡入淡出（Cross-Fade）**：新音轨解出后快速丢弃 `pts < current_video_pts` 的早到音频样本，在切换点前后施加 **10–15 ms 线性淡出/淡入包络**，彻底消灭声波相位突变引发的「啪」一声爆音。
 
 #### 3. 多视角（Multi-Angle / Multi-Cam）同步切换要点
 
 大型演唱会或电竞赛事提供主舞台、选手第一视角、全景多机位无缝切换。核心难点在于**各路机位在服务端必须强制对齐相同的 GOP 边界、相同的 UTC/NTP 绝对时间戳（如 HLS `EXT-X-PROGRAM-DATE-TIME` 或 MPEG-TS 同源 PTS）**。客户端切换机位时，用当前主视角的时间戳直接拉取目标机位的最新对齐分片，在后台静默解出首帧 IDR 后，于单个 VSync 边界原子切换渲染纹理源，做到无缝零黑帧转场。
 
-到这里，数据已经跨越网络、穿过解封装、历经多线程解码和音画同步，稳稳停在了显存门前。接下来进入最后一阶段——阶段五，我们将攻克端侧渲染最硬核的**零拷贝 GPU 管线、VSync 帧步调同步与线上法医级故障治理**！
+到这里，数据已经跨越网络、穿过解封装、历经多线程解码和音画同步，稳稳停在了显存门前。接下来进入最后一阶段——阶段五，我们将攻克端侧渲染最硬核的**零拷贝 GPU 管线、VSync 帧步调同步与线上法医级故障治理**。
 
 ---
 
 ## 阶段五：精通——端侧零拷贝 GPU 渲染、帧步调同步与线上故障治理（第 27–32 课）
 
 ### 第 27 课 `【进阶精通】` Android 零拷贝渲染管线：MediaCodec 到 SurfaceTexture OES 纹理、HardwareBuffer 与 Vulkan
-算一笔令移动开发者触目惊心的内存带宽账：一段 4K 60fps 10-bit 视频，单帧解码后约占 24 MB，每秒高达 **1.44 GB/s**。如果你的播放器走的是「传统拷贝路线」——让解码器把 YUV 拷贝到 CPU 堆内存（`ByteBuffer`），再经 CPU `libyuv` 转成 RGBA，最后调用 `glTexSubImage2D` 重新上传回 GPU 显存——仅仅内存拷贝和色彩转换就会把旗舰手机的 8 核 CPU 吃掉 60% 以上，机身 3 分钟发烫降频掉帧！
+算一笔令移动开发者触目惊心的内存带宽账：一段 4K 60fps 10-bit 视频，单帧解码后约占 24 MB，每秒高达 **1.44 GB/s**。如果你的播放器走的是「传统拷贝路线」——让解码器把 YUV 拷贝到 CPU 堆内存（`ByteBuffer`），再经 CPU `libyuv` 转成 RGBA，最后调用 `glTexSubImage2D` 重新上传回 GPU 显存——仅仅内存拷贝和色彩转换就会把旗舰手机的 8 核 CPU 吃掉 60% 以上，机身 3 分钟发烫降频掉帧。
 
 生产级端侧播放器的绝对铁律是：**像素从离开视频硬件解码 ASIC 的那一刻起，直到点亮屏幕 OLED 发光二极管，全程死锁在统一物理显存/DMA-BUF 中，CPU 零字节触碰（Zero-Copy Pipeline）！**
 
@@ -1205,7 +1205,7 @@ HLS（`.m3u8`）与 MPEG-DASH（`.mpd`）把同一部视频切分成等长分片
 2. **自定义特效/滤镜/色调映射零拷贝路线（MediaCodec → Surface → SurfaceTexture → OES External Texture）**：
    - App 在 OpenGL ES 线程创建一个外部纹理 `GL_TEXTURE_EXTERNAL_OES`，用它构造 `SurfaceTexture`，再包装成 `Surface` 喂给 `MediaCodec`；
    - 解码出帧并 `releaseOutputBuffer(idx, true)` 后，`OnFrameAvailableListener` 触发；
-   - GL 线程调用 `surfaceTexture.updateTexImage()`（**注意：此时无像素拷贝，仅把 BufferQueue 里最新的 GraphicBuffer 绑定到 OES 纹理并同步硬件 Fence**），同时读取 `getTransformMatrix(stMatrix)`（极为重要！它封装了硬解 Stride 裁剪 Crop Rect 与 Y 轴翻转矩阵！）；
+   - GL 线程调用 `surfaceTexture.updateTexImage()`（**注意：此时无像素拷贝，仅把 BufferQueue 里最新的 GraphicBuffer 绑定到 OES 纹理并同步硬件 Fence**），同时读取 `getTransformMatrix(stMatrix)`（极为重要！它封装了硬解 Stride 裁剪 Crop Rect 与 Y 轴翻转矩阵）；
    - GPU 片段着色器使用 `samplerExternalOES` 采样——硬件纹理采样器自动在采样瞬间完成 YUV→RGB 转换，开发者可紧接着叠加美颜滤镜、超分、VR 畸变矫正或 HDR 色调映射。
 3. **现代高性能跨引擎路线（Android 8+ `ImageReader` → `AHardwareBuffer` → Vulkan `VK_ANDROID_external_memory_android_hardware_buffer`）**：当你需要用 **Vulkan** 渲染复杂 3D/VR 场景、同时挂接自定义 `VkSamplerYcbcrConversion`（显式控制 BT.2020/PQ/P010 采样精度而不受旧版 OES 驱动黑盒色彩转换限制）时，直接从 `HardwareBuffer` 零拷贝导入 `VkImage` 是当下最顶尖的现代 Android 渲染架构。
 
@@ -1285,8 +1285,8 @@ fragment float4 yuv_nv12_fragment(VertexOut in [[stage_in]],
 
 #### 3. 苹果生态独门绝技：EDR 真 HDR 上屏与 `AVSampleBufferDisplayLayer`
 
-- **真 HDR 零拷贝直出**：若你希望在 iPhone Pro XDR 屏幕（峰值 1600–2000 nits）上用自研 Metal 管线播真 HDR 而非压成 SDR，只需给 `CAMetalLayer` 配置 `pixelFormat = .rgba16Float`、`wantsExtendedDynamicRangeContent = true` 并将色彩空间设为 `CGColorSpace.extendedLinearITUR_2020`，在 Metal Shader 中把 PQ EOTF 还原后的线性光按 `nits ÷ 100.0` 输出（允许 RGB > 1.0，例如 `10.0` 即点亮 1000 nits 高光！）。
-- **免手写 Metal 的极简零拷贝替代方案**：若你只需要零拷贝渲染而不做自定义特效，甚至可以直接把解封装出来的压缩 `CMSampleBuffer` 喂给系统自带的 **`AVSampleBufferDisplayLayer`**，由苹果底层媒体引擎全权包办硬解、重排、HDR/杜比视界直通与 ProMotion 帧步调调度，功耗和画质达到苹果官方原生水准！
+- **真 HDR 零拷贝直出**：若你希望在 iPhone Pro XDR 屏幕（峰值 1600–2000 nits）上用自研 Metal 管线播真 HDR 而非压成 SDR，只需给 `CAMetalLayer` 配置 `pixelFormat = .rgba16Float`、`wantsExtendedDynamicRangeContent = true` 并将色彩空间设为 `CGColorSpace.extendedLinearITUR_2020`，在 Metal Shader 中把 PQ EOTF 还原后的线性光按 `nits ÷ 100.0` 输出（允许 RGB > 1.0，例如 `10.0` 即点亮 1000 nits 高光）。
+- **免手写 Metal 的极简零拷贝替代方案**：若你只需要零拷贝渲染而不做自定义特效，甚至可以直接把解封装出来的压缩 `CMSampleBuffer` 喂给系统自带的 **`AVSampleBufferDisplayLayer`**，由苹果底层媒体引擎全权包办硬解、重排、HDR/杜比视界直通与 ProMotion 帧步调调度，功耗和画质达到苹果官方原生水准。
 - **生命周期防坑铁律**：每帧渲染完毕后要及时释放 `CVMetalTextureRef` 引用，并在切后台或收到内存警告时调用 `CVMetalTextureCacheFlush(cache, 0)`，防止纹理缓存池长期锁死 `IOSurface` 导致系统 Jetsam OOM 杀进程。
 
 ---
@@ -1309,7 +1309,7 @@ fragment float4 yuv_nv12_fragment(VertexOut in [[stage_in]],
 
 **WebCodecs API + WebGPU / WebGL2** 彻底重构了 Web 端音视频架构：
 - **硬件加速直通**：`VideoDecoder` 直接调用操作系统底层硬解（VideoToolbox / D3D11 / VAAPI / MediaCodec），在 Web Worker 后台线程里异步吞入裸码流 `EncodedVideoChunk`，吐出零拷贝显存封装对象 **`VideoFrame`**；
-- **零拷贝上屏**：WebGPU 的 `device.importExternalTexture({ source: videoFrame })` 可以直接把 `VideoFrame` 零拷贝映射为 GPU 外部纹理（类似 Android OES），在 WGSL 着色器里实现 4K60 实时剪辑特效、AI 绿幕抠像、超低延迟云游戏渲染和精准 HDR 色调映射！
+- **零拷贝上屏**：WebGPU 的 `device.importExternalTexture({ source: videoFrame })` 可以直接把 `VideoFrame` 零拷贝映射为 GPU 外部纹理（类似 Android OES），在 WGSL 着色器里实现 4K60 实时剪辑特效、AI 绿幕抠像、超低延迟云游戏渲染和精准 HDR 色调映射。
 
 ```javascript
 /* 现代 Web 播放器 Worker 内核：WebCodecs 硬解 + 显存帧生命周期管理骨架 */
@@ -1345,20 +1345,20 @@ decoder.configure({
 - 60Hz 屏幕每 **16.67 ms** 刷新一次；
 - 24fps 电影每 **41.67 ms** 才产生一帧新画面。
 
-因为 `60 ÷ 24 = 2.5` 不是整数，每一帧 24fps 画面在 60Hz 屏幕上不可能停留 2.5 次刷新，只能被迫交替停留 **3 次 VSync（50.0 ms）和 2 次 VSync（33.3 ms）**！
+因为 `60 ÷ 24 = 2.5` 不是整数，每一帧 24fps 画面在 60Hz 屏幕上不可能停留 2.5 次刷新，只能被迫交替停留 **3 次 VSync（50.0 ms）和 2 次 VSync（33.3 ms）**。
 ```text
 屏幕 VSync (60Hz):  | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 显示视频帧 (24fps): | F0| F0| F0| F1| F1| F2| F2| F2| F3| F3|
 实际驻留时长 (ms):  |<--50.0ms-->|<33.3ms>|<--50.0ms-->|<33.3ms>|
 ```
-相邻两帧在人眼视网膜上的停留时间相差高达 **50%（50ms vs 33.3ms）**，这就是经典的 **3:2 Pulldown Judder（节奏抖动）**。更糟的是，如果你的渲染线程只靠粗粒度的 `usleep(delay)` 唤醒提交帧，一旦线程被系统调度晚醒了 2 毫秒、刚好错过当前 VSync 截止窗口，那一帧就会被迫多等一整拍（16.67 ms），变成灾难性的 `4:1` 或 `3:1:4` 随机微卡顿！
+相邻两帧在人眼视网膜上的停留时间相差高达 **50%（50ms vs 33.3ms）**，这就是经典的 **3:2 Pulldown Judder（节奏抖动）**。更糟的是，如果你的渲染线程只靠粗粒度的 `usleep(delay)` 唤醒提交帧，一旦线程被系统调度晚醒了 2 毫秒、刚好错过当前 VSync 截止窗口，那一帧就会被迫多等一整拍（16.67 ms），变成灾难性的 `4:1` 或 `3:1:4` 随机微卡顿。
 
 #### 2. 工业级帧步调治理三板斧
 
 1. **VSync 相位采集与时间吸附（Android `Choreographer` / iOS `CADisplayLink`）**：
-   不要拿 `sleep()` 盲猜刷新时刻！在 Android 上注册 `Choreographer.FrameCallback` 持续采集系统真实硬件 VSync 周期 `vsyncDurationNs`（注意：标称 60Hz 的屏幕真实频率常常是 `59.94Hz` 或 `60.02Hz`！）和精确相位锚点 `sampledVsyncTimeNs`。把每一帧的目标展示时间戳向最近的未来 VSync 边沿做平滑吸附，并提前预留一个固定偏移（如提前 80% 周期送交 `SurfaceFlinger`）。
+   不要拿 `sleep()` 盲猜刷新时刻！在 Android 上注册 `Choreographer.FrameCallback` 持续采集系统真实硬件 VSync 周期 `vsyncDurationNs`（注意：标称 60Hz 的屏幕真实频率常常是 `59.94Hz` 或 `60.02Hz`）和精确相位锚点 `sampledVsyncTimeNs`。把每一帧的目标展示时间戳向最近的未来 VSync 边沿做平滑吸附，并提前预留一个固定偏移（如提前 80% 周期送交 `SurfaceFlinger`）。
 2. **使用纳秒级精确呈现时间戳上屏（Android `releaseOutputBuffer(idx, renderTimestampNs)`）**：
-   Android `MediaCodec` 专门提供了一个常被忽略的实用接口：`releaseOutputBuffer(int index, long renderTimestampNs)`。你不需要在渲染线程里自己死等时间，只需算好对齐 VSync 的纳秒绝对时间（`System.nanoTime()` 基准，落在当前时间之后 1 秒内），直接交给 `SurfaceFlinger` 底层合成器精准卡点上屏，彻底豁免应用层线程调度抖动！（`ExoPlayer` 的 `VideoFrameReleaseHelper` 正是靠这套核心算法提高帧释放稳定性。）
+   Android `MediaCodec` 专门提供了一个常被忽略的实用接口：`releaseOutputBuffer(int index, long renderTimestampNs)`。你不需要在渲染线程里自己死等时间，只需算好对齐 VSync 的纳秒绝对时间（`System.nanoTime()` 基准，落在当前时间之后 1 秒内），直接交给 `SurfaceFlinger` 底层合成器精准卡点上屏，彻底豁免应用层线程调度抖动！（`ExoPlayer` 的 `VideoFrameReleaseHelper` 正是靠这套核心算法提高帧释放稳定性）
 3. **动态请求屏幕原生整数倍刷新率（消除 3:2 Pulldown 的终极解药）**：
    现代旗舰手机与电视（120Hz LTPO / ProMotion）的刷新率已经可以按需切换！只要让屏幕刷新率变成视频帧率的整数倍（如 24fps → 48Hz / 120Hz，每个帧精准停留 2 次或 5 次 VSync；25fps → 50Hz / 100Hz），3:2 抖动便瞬间灰飞烟灭：
    - **Android 11+**：调用 `surface.setFrameRate(videoFps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS)`；
@@ -1512,13 +1512,13 @@ Android 零拷贝依托 `DMA-BUF / GraphicBuffer`，通过 `MediaCodec → Surfa
 ### 典型事故复盘
 
 1. **复盘一：某次发版后 10% 安卓老机型看 720p 竖屏视频集体出现「右侧 16 像素荧光绿边」**
-   - **现象与误判**：起初测试团队只测了标准 `1080×1920`（恰好是 16 整数倍）和旗舰机，上线后用户反馈一批 `540×960`（`540 ÷ 16 = 33.75`，非 16 整数倍！）和 `720×1280` 在某联发科芯片机型上右侧出现一条刺眼绿线。
-   - **真相**：老机型在硬解 `540` 宽视频时硬件强行把 `stride` 向上对齐到 `576`（64 字节倍数），且某段自定义贴纸特效支路走的是 CPU `ByteBuffer` 读取模式，研发直接写了 `width = 540` 拷贝、忘了从 `MediaFormat` 读取 `KEY_STRIDE` 与 `KEY_CROP_RIGHT`，把行尾 `36` 字节全零 Padding 算成了鲜绿色！
+   - **现象与误判**：起初测试团队只测了标准 `1080×1920`（恰好是 16 整数倍）和旗舰机，上线后用户反馈一批 `540×960`（`540 ÷ 16 = 33.75`，非 16 整数倍）和 `720×1280` 在某联发科芯片机型上右侧出现一条刺眼绿线。
+   - **真相**：老机型在硬解 `540` 宽视频时硬件强行把 `stride` 向上对齐到 `576`（64 字节倍数），且某段自定义贴纸特效支路走的是 CPU `ByteBuffer` 读取模式，研发直接写了 `width = 540` 拷贝、忘了从 `MediaFormat` 读取 `KEY_STRIDE` 与 `KEY_CROP_RIGHT`，把行尾 `36` 字节全零 Padding 算成了鲜绿色。
    - **实战铁律**：任何非 16/64 整数倍分辨率（尤其是 `540p`、`854×480`、`1080` 高度对 64 不整除 `1080 ÷ 64 = 16.875`）都是测试 Stride 对齐 Bug 的**天然试金石**！发布前必须用 `540×962` 这种刁钻测试片把硬解、软解、截屏和滤镜全链路跑一遍。
 
 2. **复盘二：短视频上线「下两条预渲染」优化后，首帧降了 90ms，但大盘黑屏率和 OOM 闪退暴涨 4 倍**
    - **现象**：团队雄心勃勃想刷亮眼的 TTFF 指标，不管什么手机都在后台提前开 2 个硬解 `MediaCodec` 预渲染下面两条 1080p HEVC 视频。
-   - **真相**：中低端安卓手机芯片（如早期骁龙 6 系列/联发科 Helio）的底层硬件解码器全局实例配额只有 **2–3 路**（且系统微信视频通话、系统相册后台可能还占着 1 路！）。后台 2 路预渲染 + 前台 1 路播放瞬间打满硬解硬件配额，用户稍微快滑一下，旧实例释放慢半拍，新实例直接报 `ERROR_INSUFFICIENT_RESOURCE` 导致彻底黑屏，甚至触发 `dmabuf` 显存 OOM 强杀。
+   - **真相**：中低端安卓手机芯片（如早期骁龙 6 系列/联发科 Helio）的底层硬件解码器全局实例配额只有 **2–3 路**（且系统微信视频通话、系统相册后台可能还占着 1 路）。后台 2 路预渲染 + 前台 1 路播放瞬间打满硬解硬件配额，用户稍微快滑一下，旧实例释放慢半拍，新实例直接报 `ERROR_INSUFFICIENT_RESOURCE` 导致彻底黑屏，甚至触发 `dmabuf` 显存 OOM 强杀。
    - **实战铁律**：**预渲染必须严格按机型分级（高配 1 路、中低配 0 路只预加载字节）+ 维护进程级硬解实例单例注册表 + 硬解失败 100% 无缝降级软解兜底**。
 
 3. **复盘三：直播间开启「低延迟极限压榨」，把 VBV `bufsize` 设成 0.25 秒，结果主播一转身画面下半截集体糊成马赛克**
@@ -1527,7 +1527,7 @@ Android 零拷贝依托 `DMA-BUF / GraphicBuffer`，通过 `MediaCodec → Surfa
 
 4. **复盘四：用户上传 iPhone 杜比视界视频，服务端转码脚本漏写色域与色调映射，全站变成「阴间灰白画质」**
    - **真相**：老转码脚本直接 `ffmpeg -i iphone_dv.mov -c:v libx264 -pix_fmt yuv420p out.mp4`，FFmpeg 默认只做了粗暴的 10-bit 到 8-bit 截断而**没有执行 HLG/PQ 色调映射和 BT.2020→BT.709 转换**，直接把 HDR 非线性码值原封不动塞进了 8-bit SDR 文件里。
-   - **实战铁律**：服务端转码流水线入口**第一关必须用 `ffprobe` 强检 CICP 三元组**；一旦检出 `smpte2084`（PQ）或 `arib-std-b67`（HLG），转 SDR 档位必须走 `libplacebo`（GPU/CPU BT.2390）或 `zscale + tonemap` 完整线性光管线，严禁裸转 `-pix_fmt yuv420p`！
+   - **实战铁律**：服务端转码流水线入口**第一关必须用 `ffprobe` 强检 CICP 三元组**；一旦检出 `smpte2084`（PQ）或 `arib-std-b67`（HLG），转 SDR 档位必须走 `libplacebo`（GPU/CPU BT.2390）或 `zscale + tonemap` 完整线性光管线，严禁裸转 `-pix_fmt yuv420p`。
 
 ### 随身诊断工具箱与排查工作流
 

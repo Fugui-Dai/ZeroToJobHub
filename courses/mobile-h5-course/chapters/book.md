@@ -1,196 +1,714 @@
-# 移动端 H5 页面与微信 H5 开发实战教程（20 课 + 2 附录）
+# 移动端 H5 页面与微信 H5 开发实战教程（20 课 + 3 附录）
 
-> **课程分工**：通用 HTML5 语义、Flex/Grid 与 ES6+ 语法已在 [HTML/CSS/JS 前端底座](../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html) 讲透；本课只专注 **“手机端真机打开的 H5 活动页、微信内嵌页、混合 WebView 页面”** 的适配、交互、踩坑与性能上线实战！
+> **课程分工**：通用 HTML5 语义、Flex/Grid 与 ES6+ 语法已在 [HTML/CSS/JS 前端底座](../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html) 说明；本课聚焦 **手机浏览器、微信内置 WebView、原生 App 内嵌 WebView** 的视口适配、真机兼容性、交互安全与弱网性能优化。
+> **版本基线提示**：iOS Safari、Android WebView、微信 XWeb 内核与 JS-SDK 行为会随版本调整，涉及具体参数与审核规范以官方最新文档与真机复测为准。
 
-## 阶段一：搞懂 H5 概念与屏幕适配底层（第 1–5 课）
+## 阶段一：H5 概念、开发环境与屏幕适配底层（第 1–5 课）
 
 ### 第 1 课 `【零基础必修】` 中文职场里的“H5”到底指什么？
 
-**大白话区分**：
-- 技术标准上的 **HTML5**：网页最新语言规范；
-- 互联网工作里的 **“做个 H5”**：特指 **跑在手机浏览器、微信、App 内嵌 WebView 里的轻量网页**（如活动落地页、报名表、年终账单翻页、商品详情页、邀请海报页）。
+**大白话与类比**：
+- **HTML5**：W3C 制定的网页语言标准规范；
+- **职场语境里的“H5”**：指运行在 **手机浏览器、微信内置浏览器、App 内嵌 WebView** 中的轻量移动端网页（如活动落地页、表单报名、年终总结、商品详情、邀请海报）。可以把 H5 类比为“即拿即走的宣传单页”——打开链接即可浏览、改完服务端文件即更新，不需要去应用商店下载安装包。
 
-**H5 vs 小程序 vs 原生 App 怎么选**：
-- **H5**：免安装、点开即看、跨平台发一条链接就能传播、随时热更新，但调用底层硬件能力弱；
-- **小程序**：在微信/支付宝内体验更接近原生、留存入口强，但需审核发布；
-- **原生 App**：性能与硬件权限最强，但开发成本与拉新门槛最高。
+**H5 vs 小程序 vs 原生 App 选型对照表**：
 
+| 对比维度 | 移动端 H5 | 小程序（微信/支付宝/抖音） | 原生 App（Android/iOS） |
+| :--- | :--- | :--- | :--- |
+| 分发方式 | URL / 二维码点开即用 | 平台内搜索或扫码 | 应用商店下载安装 |
+| 更新机制 | 部署静态资源立即生效 | 需提交平台审核发布 | 发版 + 用户升级 |
+| 硬件与系统能力 | 受浏览器权限限制 | 可调扫码/定位/蓝牙等平台 API | 完整硬件与后台常驻能力 |
+| 跨平台成本 | 一套代码覆盖多浏览器 | 跨平台需借助 uni-app / Taro | 双端分别维护或用 Flutter |
+| 典型场景 | 营销活动、分享页、轻量工具 | 高频留存业务、点餐商城 | 重交互、离线计算、音视频 |
 
 #### 移动端 H5 渲染架构与多端容器分工
 
 ```text
-H5 网页 (HTML/CSS/JS) ──► 运行容器 (iOS WKWebView / Android WebView / 微信 XWeb)
-                             ├──► 视口适配 (viewport / rem / vw / safe-area-inset)
-                             └──► 原生能力桥接 (JSBridge / 微信 JS-SDK)
+H5 网页 (HTML / CSS / JS)
+   │
+   ▼
+运行容器 (iOS WKWebView / Android System WebView / 微信 XWeb)
+   ├── 视口与布局适配 (viewport / rem / vw / clamp / safe-area-inset)
+   ├── 渲染与交互管线 (Pointer 事件 / GPU 合成层 / Canvas 离屏海报)
+   └── 原生能力桥接   (JSBridge 白名单 / 微信 JS-SDK 后端签名)
 ```
 
+**主流开发工具 / IDE 与真机调试栈**：
 
-> **主流开发工具 / IDE**：推荐使用 **WebStorm** 或 **VS Code（ESLint / Prettier / TypeScript 扩展）**，**勿用系统记事本编写代码**。
+| 工具 | 核心用途 | 推荐理由 |
+| :--- | :--- | :--- |
+| VS Code / WebStorm | 编写 HTML/CSS/TS 与工程配置 | 搭配 ESLint、Prettier、TypeScript 插件；勿用系统记事本 |
+| Node.js LTS + pnpm | 本地构建与依赖管理 | 锁定 `pnpm-lock.yaml`，减少幽灵依赖与供应链风险 |
+| Chrome DevTools | 桌面模拟器与 Android 真机远程调试 | 支持 `chrome://inspect`、Network 弱网限速、Performance 录制 |
+| Safari Web Inspector | iOS 真机调试（需 macOS） | 唯一能查看 iOS Safari / WKWebView 实时 DOM 与报错的工具 |
+| vConsole / Eruda | 手机网页内嵌调试面板 | 仅在开发/测试环境按开关动态加载，生产环境严禁默认开启 |
+| whistle / Charles | 真机 HTTPS 抓包 | 检查微信 H5 请求头、响应缓存与接口签名 |
+
+**常见误区与正路**：
+
+| 错误认知 | 实际问题 | 正确做法 |
+| :--- | :--- | :--- |
+| 在桌面 Chrome 缩放 375px 就算测完移动端 | 桌面内核无法复现 iOS 软键盘顶起、安全区与微信 XWeb 限制 | 桌面初调后必须用真机核验关键路径 |
+| 一个静态活动页引入整套后台 UI 组件库 | 首屏 JS 暴涨至数 MB，弱网长时间白屏 | 按需引入或用原生 CSS + 轻量工具函数 |
 
 ### 第 2 课 `【零基础必修】` 灵魂第一行：`viewport` 与 `viewport-fit=cover`
 
-不写 viewport Meta 的网页在手机上会被浏览器当成 980px 电脑网页缩成蚂蚁字！
+手机浏览器在缺少 `viewport` Meta 时，会默认按桌面约 `980px` 宽排版后再等比缩小，文字小到无法阅读。标准头部配置如下：
 
 ```html
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="format-detection" content="telephone=no" />
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no, email=no, address=no" />
+  <title>移动端 H5 页面示例</title>
+</head>
+<body>
+  <main class="page">页面内容</main>
+</body>
+</html>
 ```
-- `width=device-width, initial-scale=1.0`：按手机逻辑宽度渲染，不乱缩放；
-- `viewport-fit=cover`：让页面铺满刘海屏/灵动岛区域，配合后续 `env(safe-area-inset-*)` 避让；
-- `format-detection="telephone=no"`：防止 iOS 把订单号/日期误识别成可拨打电话的蓝色链接。
 
-### 第 3 课 `【核心必学】` 物理像素、CSS 逻辑像素与 DPR（为什么图片发糊？）
+| 属性片段 | 作用说明 | 漏写后果 |
+| :--- | :--- | :--- |
+| `width=device-width` | 布局视口宽度对齐设备 CSS 逻辑宽度 | 页面按约 980px 渲染并缩小 |
+| `initial-scale=1.0` | 初始缩放比例设为 1 | 部分机型横竖屏切换出现异常缩放 |
+| `viewport-fit=cover` | 允许页面延展至刘海屏/灵动岛区域 | `env(safe-area-inset-*)` 返回 `0px`，全面屏留白边 |
+| `format-detection="telephone=no"` | 禁止 iOS 自动将数字串识别为电话链接 | 订单号/时间戳被染成蓝字并误触拨号 |
 
-- **逻辑像素（CSS px）**：如 iPhone 常见 `390px` 宽；
-- **物理像素**：屏幕上真正的发光点（如 `1170px`）；
-- **DPR（设备像素比）= 物理像素 ÷ 逻辑像素**（常见 `2x`、`3x`）。
+**错误写法 vs 正确写法（无障碍缩放）**：
 
-**铁律**：给 `100×100` CSS 区域放图，至少准备 **`200×200`（2x）或 `300×300`（3x）** 的清晰图（优先 WebP/AVIF 压体积），否则在高分屏手机上像打了马赛克。
+```html
+<!-- 错误：禁止用户双指缩放，违反 WCAG 2.2 可访问性原则，且现代 iOS Safari 可能忽略 -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0" />
+
+<!-- 正确：保留缩放能力，靠输入框字号 >= 16px 避免 iOS 聚焦误放大 -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+```
+
+### 第 3 课 `【核心必学】` 物理像素、CSS 逻辑像素与 DPR（图片发糊根因）
+
+**核心概念**：
+- **逻辑像素（CSS px）**：开发者写 CSS 用的抽象单位（如某全面屏机型宽度 `390px`）；
+- **物理像素（dp / px）**：屏幕面板上真实的发光点数量（如宽度 `1170px`）；
+- **DPR（设备像素比）**：`DPR = 物理像素 ÷ CSS 逻辑像素`。在 `DPR=3` 的屏幕上，1 个 CSS 像素由 3×3 个物理像素点亮。
+
+| 屏幕规格 | 常见逻辑宽度 | 常见物理宽度 | DPR | `100×100` CSS 区域所需原图 |
+| :--- | :--- | :--- | :--- | :--- |
+| 旧款普通屏 | 375px | 375px | 1x | `100×100` |
+| 常规高清屏 | 375px | 750px | 2x | `200×200` |
+| 高端全面屏 | 390px | 1170px | 3x | `300×300` |
+
+**工程实践**：
+- 给 `img` 使用 `srcset` 与 `sizes` 让浏览器按 DPR 自动挑选合适倍率，避免低倍图发糊、高倍图浪费带宽：
+
+```html
+<img
+  src="/img/banner-2x.webp"
+  srcset="/img/banner-1x.webp 1x, /img/banner-2x.webp 2x, /img/banner-3x.webp 3x"
+  width="350"
+  height="180"
+  alt="活动主视觉"
+  decoding="async"
+/>
+```
+
+- 图标优先使用内联 SVG 或 SVG 雪碧图，任意 DPR 下均保持锐利；照片优先 WebP / AVIF，同时在 `<picture>` 中提供 JPEG 兜底兼容老旧内核。
 
 ### 第 4 课 `【核心必学】` 响应式 vs 等比适配：`px` / `vw` / `rem` / `clamp()` + 换算器
 
 <!-- WIDGET:h5_rem_vw_calc -->
 
-**现代 H5 推荐搭配策略**：
-- **局部全屏海报/视觉稿元素**：用 **`vw`** 或 `postcss-px-to-viewport` 精准还原设计稿比例；
-- **正文阅读/卡片/工具型 H5**：优先 **Flex/Grid 流式布局 + `clamp()` 弹性字号 + `max-width: 640px`**，绝不要在 iPad 上把文字等比放大成老人机！
+**四种单位适用场景对比**：
 
-### 第 5 课 `【核心必学】` 搞定高清屏“1px 细边框发粗”
+| 单位 | 计算基准 | 优势 | 局限 | 推荐用途 |
+| :--- | :--- | :--- | :--- | :--- |
+| `px` | 逻辑像素 | 直观精确 | 固定宽度不随屏宽缩放 | 边框、固定尺寸小图标 |
+| `vw` | 视口宽度 1% | 纯 CSS 无 JS 依赖 | 平板/宽屏易等比放得过大 | 局部视觉海报、等比头图 |
+| `rem` | 根元素 `font-size` | 全局可控，可限上限 | 传统方案依赖 JS 改根字号 | 兼容老 WebView 的等比工程 |
+| `clamp()` | `(最小, 首选, 最大)` | 同时兼顾流动与上下限 | 极老内核不支持需写兜底 | 正文、标题、卡片间距 |
 
-在 DPR=2/3 的手机上，`border: 1px solid #ddd` 会占 2–3 个物理像素，看起来又粗又笨。常用解法：**伪元素 `::after` 画 `1px` 线再用 `transform: scaleY(0.5)` 缩小一半**（或用 `0.5px` 在现代 iOS/新浏览器测试兼容性）。
+**PostCSS 自动转换配置示例（`postcss.config.js`）**：
 
-## 阶段二：全面屏、视口高度与真机“大坑”急救（第 6–10 课）
+```javascript
+// 设计稿 375px 宽：书写 px，构建期自动转为 vw（注意排除 border 等需固定像素场景）
+module.exports = {
+  plugins: {
+    autoprefixer: {},
+    'postcss-px-to-viewport-8-plugin': {
+      viewportWidth: 375,
+      unitPrecision: 5,
+      viewportUnit: 'vw',
+      selectorBlackList: ['.ignore-vw', '.hairline'],
+      minPixelValue: 1,
+      mediaQuery: false,
+      exclude: [/node_modules/],
+    },
+  },
+};
+```
+
+**平板与桌面端防失真策略**：正文阅读与工具类 H5 采用流式 Flex/Grid + `clamp()` + 居中最大宽度容器，避免在 iPad 或桌面窗口里把文字等比放大：
+
+```css
+.h5-shell {
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+}
+.h5-title {
+  font-size: 18px;                       /* 旧内核兜底 */
+  font-size: clamp(18px, 4.8vw, 22px);   /* 在 375px–458px 区间平滑缩放并封顶 */
+}
+```
+
+### 第 5 课 `【核心必学】` 高清屏“1px 细边框发粗”的 3 种工程方案
+
+在 `DPR=2` 或 `DPR=3` 的屏幕上，CSS `border: 1px solid #e5e7eb` 会占据 2–3 个物理像素，视觉偏粗。
+
+| 方案 | 兼容性 | 圆角支持 | 缺点 |
+| :--- | :--- | :--- | :--- |
+| 伪元素 `::after` + `transform: scale(0.5)` | 极高 | 完整支持（需扩大 200% 再缩 0.5） | 占用了 `::after` 伪元素 |
+| `box-shadow` 半像素模拟 | 较好 | 支持圆角 | 部分低端安卓渲染发虚 |
+| `border-width: 0.5px` | 新版 iOS/现代内核 | 完整支持 | 老安卓可能直接吞掉线宽变成 0px |
+
+**四边圆角 1px 细边框标准写法**：
+
+```css
+.hairline-box {
+  position: relative;
+  border-radius: 8px;
+}
+.hairline-box::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 200%;
+  height: 200%;
+  border: 1px solid #d1d5db;
+  border-radius: 16px;          /* 圆角同步放大 2 倍 */
+  transform: scale(0.5);
+  transform-origin: 0 0;
+  pointer-events: none;         /* 避免遮挡内部按钮点击 */
+  box-sizing: border-box;
+}
+```
+
+**错误写法 vs 正确写法**：漏写 `pointer-events: none` 会导致伪元素盖在按钮与输入框上方，用户点不动页面。
+
+---
+
+## 阶段二：全面屏、视口高度与真机兼容排障（第 6–10 课）
 
 ### 第 6 课 `【核心必学】` 刘海屏与底部横条避让：`env(safe-area-inset-*)`
 
-吸底按钮直接写 `bottom: 0`，在全面屏 iPhone 上会被底部的 Home Indicator 白条死死挡住！
+全面屏 iPhone 与部分安卓手势机型顶部存在刘海/灵动岛、底部存在 Home Indicator 横条。固定底栏写死 `bottom: 0` 会被横条遮挡。
 
 ```css
-.fixed-bar {
+/* 顶栏避让状态栏/灵动岛 */
+.safe-top {
+  padding-top: constant(safe-area-inset-top);      /* iOS 11.0-11.2 历史兼容 */
+  padding-top: env(safe-area-inset-top, 0px);      /* 现代标准 */
+}
+
+/* 吸底操作栏避让 Home Indicator */
+.fixed-bottom-bar {
   position: fixed;
-  left: 0; right: 0; bottom: 0;
-  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 12px 16px;
+  padding-bottom: calc(12px + constant(safe-area-inset-bottom));
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  background: #ffffff;
 }
 ```
-> 必须同时在 HTML `<meta name="viewport">` 中加上 `viewport-fit=cover`，`env()` 才会生效！
 
-### 第 7 课 `【核心必学】` 告别 `100vh` 裁切坑：改用 `100dvh` 渐进增强
+**前提与易错点**：
+- HTML `<meta name="viewport">` 必须包含 `viewport-fit=cover`，否则四个 `safe-area-inset-*` 变量始终为 `0px`；
+- 吸底栏内部增高后，主滚动内容区底部需要预留等高 `padding-bottom`，防止最后一条数据被吸底栏遮住。
 
-手机浏览器上下地址栏会随滚动收起/展开，老写法 `height: 100vh` 会导致页面底部按钮被浏览器工具栏遮挡。**标准写法**：
+### 第 7 课 `【核心必学】` 动态视口高度：`100vh` / `100svh` / `100dvh` 渐进增强
+
+移动浏览器地址栏与底部工具栏会随滚动收起或展开。传统 `height: 100vh` 按“工具栏收起后的最大高度”计算，导致首屏进入时底部按钮被工具栏裁切。
+
 ```css
-.fullscreen {
-  height: 100vh;   /* 老浏览器兜底 */
-  height: 100dvh;  /* 动态视口高度：完美避开工具栏 */
+/* 推荐渐进增强顺序 */
+.fullscreen-page {
+  min-height: 100vh;   /* 老旧 WebView 兜底 */
+  min-height: 100dvh;  /* 动态视口高度：随浏览器地址栏实时变化 */
 }
 ```
 
-### 第 8 课 `【核心必学】` iOS 输入框自动放大、软键盘遮挡与 `click` 体验
+| 单位 | 含义 | 适用场景 |
+| :--- | :--- | :--- |
+| `100svh` | 工具栏全部展开时的最小可视高度 | 首屏登录页/封面图，避免滚动时高度抖动 |
+| `100lvh` | 工具栏全部收起时的最大可视高度 | 沉浸式全屏背景层 |
+| `100dvh` | 随工具栏展开/收起动态调整的高度 | 带吸底操作区的全屏应用壳 |
 
-- **输入框聚焦整个网页突然放大？** → iOS Safari/微信在 `<input>` 字号 **`< 16px`** 时会强行放大！给移动端输入框设为 `font-size: 16px` 立刻治好！
-- **点击按钮有灰色方块闪烁？** → 全局加 `-webkit-tap-highlight-color: transparent;`；
-- **按钮连点反应慢或双击放大？** → 加 `touch-action: manipulation;`；
-- **软键盘弹起挡住输入框**：尽量让提交按钮放表单流内而非死贴 `fixed bottom`，聚焦时调用 `el.scrollIntoView({ block: 'center', behavior: 'smooth' })`。
+**iOS 软键盘高度兜底**：部分 iOS 版本在软键盘弹起时不会缩小 `100dvh`，可通过 `window.visualViewport` 实时更新 CSS 变量：
 
-### 第 9 课 `【核心必学】` 滚动穿透、弹性回弹与横向滑动条
+```javascript
+function syncVisualViewportHeight() {
+  const vv = window.visualViewport;
+  const height = vv ? vv.height : window.innerHeight;
+  document.documentElement.style.setProperty('--vvh', `${Math.round(height)}px`);
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', syncVisualViewportHeight);
+  window.visualViewport.addEventListener('scroll', syncVisualViewportHeight);
+}
+window.addEventListener('resize', syncVisualViewportHeight);
+syncVisualViewportHeight();
+```
 
-- 弹窗出现时背景跟着乱滚（**滚动穿透**）→ 弹窗开启时给 `body` 加 `overflow: hidden` 或在遮罩上使用 `overscroll-behavior: contain`；
-- 分类标签横向滑动 → `display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;` 并隐藏丑陋滚动条；
-- 页面莫名出现左右白边晃动 → 用 DevTools 查超出宽度的元素，并给容器设 `overflow-x: clip`（优于 `hidden`，不破坏 `position: sticky`！）。
+### 第 8 课 `【核心必学】` iOS 输入框自动放大、软键盘遮挡与触控反馈
 
-### 第 10 课 `【核心必学】` 音视频自动播放与弱网兜底
+| 真机现象 | 根因 | 标准修复方案 |
+| :--- | :--- | :--- |
+| iOS 聚焦输入框时整页自动放大 | `<input>` / `<textarea>` / `<select>` 计算字号 `< 16px` | 设置 `font-size: 16px`；若视觉需更小，先设 16px 再微调容器布局 |
+| 点击可交互元素出现灰/蓝闪烁方块 | 系统默认点击高亮色 | 全局加 `-webkit-tap-highlight-color: transparent;` |
+| 双击页面放大或老内核点击延迟 | 浏览器等待双击手势判定 | 按钮与链接加 `touch-action: manipulation;` |
+| 软键盘弹起后底部 `fixed` 按钮悬浮在屏幕中间或挡住输入框 | iOS 视口滚动与 `position: fixed` 重绘策略冲突 | 提交按钮优先放在文档流底部；聚焦时延迟调用 `scrollIntoView` |
 
-现代手机浏览器与微信**禁止未经用户点击就直接有声自动播放视频/BGM**！正确姿势：默认 `muted playsinline`（iOS 必加 `playsinline` 防止强制全屏弹黑框），或在用户点击“开启体验”按钮后触发 `.play()`。
+```javascript
+// 输入框聚焦后温和滚动至可视区中心（兼容 Android 与 iOS 键盘动画耗时）
+document.querySelectorAll('input, textarea').forEach((el) => {
+  el.addEventListener('focus', () => {
+    window.setTimeout(() => {
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 300);
+  });
+});
+```
 
-## 阶段三：触摸交互、海报生成与动效（第 11–14 课）
+### 第 9 课 `【核心必学】` 滚动穿透、横向溢晃与粘性定位保护
 
-### 第 11 课 `【核心必学】` 触摸事件基础（`pointer` / `touch`）与手势防冲突
+1. **弹窗滚动穿透**：遮罩层打开后在弹窗上继续上下滑，背景列表跟着移动。
+   - **推荐方案**：弹窗自身滚动容器加 `overscroll-behavior: contain`；开启弹窗时记录 `window.scrollY` 并固定 `body`（`position: fixed; top: -${scrollY}px; width: 100%`），关闭时还原并 `window.scrollTo(0, scrollY)`。
+2. **页面左右出现白边晃动**：某个子元素宽度或 `transform` 超出视口。
+   - **排查**：在 DevTools Console 找出右边缘超过 `document.documentElement.clientWidth` 的元素：
+   ```javascript
+   // 在控制台执行，定位引发横向滚动条的越界节点
+   const maxRight = document.documentElement.clientWidth;
+   document.querySelectorAll('*').forEach((el) => {
+     if (el.getBoundingClientRect().right > maxRight + 1) console.warn('溢出节点:', el);
+   });
+   ```
+   - **容器兜底**：优先用 `overflow-x: clip;` 而非 `overflow-x: hidden;`，因为 `clip` 不会创建新的滚动容器，能避免破坏内部 `position: sticky` 吸顶效果。
+3. **横向分类标签栏**：
 
-现代推荐优先用 **`Pointer Events`**（统一鼠标与触控），做横向滑卡/轮播时注意 `touch-action: pan-y`（允许浏览器纵向正常滚动页面，左右滑动留给你的轮播！）。
+```css
+.h-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.h-tabs::-webkit-scrollbar {
+  display: none;
+}
+.h-tabs > .tab-item {
+  flex: 0 0 auto;
+}
+```
 
-### 第 12 课 `【进阶精通】` 活动页灵魂：丝滑滚动视差与翻页动效
+### 第 10 课 `【核心必学】` 音视频自动播放策略与弱网兜底
 
-- **只动画 `transform` 和 `opacity`**（走 GPU 合成层，60fps 不掉帧！）；别动画 `width`/`height`/`top`/`left`；
-- 善用 `IntersectionObserver` 监听元素滚入视野后再触发入场动画；
-- 尊重无障碍设置 `@media (prefers-reduced-motion: reduce)`。
+现代手机浏览器与微信内核均禁止在没有用户手势的情况下直接播放带声音的音视频，这是防骚扰规范。
 
-### 第 13 课 `【进阶精通】` 用 Canvas 生成高清“可长按保存”分享海报
+```html
+<!-- 静音自动播放背景视频：必须同时具备 muted 与 playsinline -->
+<video
+  id="bgVideo"
+  src="/media/promo.mp4"
+  poster="/img/promo-cover.webp"
+  muted
+  playsinline
+  webkit-playsinline
+  x5-video-player-type="h5-page"
+  preload="metadata"
+></video>
+<button id="playBtn" type="button">开启声音播放</button>
+```
 
-常见海报分享流程：① 创建离屏 `<canvas>` 并把宽高乘以 **`2` 或 `3`（防糊！）**；② 注意图片跨域需设 `crossOrigin = "anonymous"` 且服务端配 CORS；③ 画背景、文案与二维码后转 `canvas.toDataURL("image/png")` 渲染到真正的 **`<img>`** 标签上，手机用户才能**长按保存相册**！
+```javascript
+const video = document.getElementById('bgVideo');
+const playBtn = document.getElementById('playBtn');
+playBtn.addEventListener('click', async () => {
+  video.muted = false;
+  try {
+    await video.play();
+  } catch (err) {
+    // 弱网或内核策略拦截时提示用户手动重试，不抛出未捕获 Promise 异常
+    playBtn.textContent = '播放失败，点击重试';
+  }
+});
+```
 
-### 第 14 课 `【核心必学】` 移动端表单、短信倒计时与防重复提交
+- 微信内部分场景（旧 X5/新 XWeb 行为有差异）需真机核验同层播放与全屏按钮表现；无视频播放需求的活动页避免首屏加载大体积 MP4。
 
-点击“获取验证码 / 提交”立刻禁用按钮（Loading 态），前端做基础格式校验 + **后端必须再做严格校验与幂等防刷！**
+---
 
-## 阶段四：微信 H5、混合 App 与安全合规（第 15–17 课）
+## 阶段三：触摸交互、海报生成与业务表单（第 11–14 课）
+
+### 第 11 课 `【核心必学】` 触摸事件（`Pointer Events` / `Touch`）与手势防冲突
+
+`Pointer Events` 将鼠标、触控笔、手指触控统一为一套 API（`pointerdown` / `pointermove` / `pointerup` / `pointercancel`），避免分别维护 `mouse*` 与 `touch*` 两套监听。
+
+```css
+/* 横向滑卡/轮播容器：纵向交给页面正常滚动，横向交给自定义 JS 手势 */
+.swipe-card {
+  touch-action: pan-y;
+  user-select: none;
+}
+```
+
+```javascript
+const track = document.querySelector('.swipe-card');
+let startX = 0;
+let deltaX = 0;
+let dragging = false;
+
+track.addEventListener('pointerdown', (e) => {
+  startX = e.clientX;
+  deltaX = 0;
+  dragging = true;
+  track.setPointerCapture(e.pointerId);
+});
+
+track.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  deltaX = e.clientX - startX;
+  track.style.transform = `translate3d(${deltaX}px, 0, 0)`;
+});
+
+function finishDrag() {
+  if (!dragging) return;
+  dragging = false;
+  track.style.transform = '';
+  if (Math.abs(deltaX) > 60) {
+    console.log(deltaX < 0 ? '切换下一张' : '切换上一张');
+  }
+}
+track.addEventListener('pointerup', finishDrag);
+track.addEventListener('pointercancel', finishDrag);
+```
+
+**错误写法 vs 正确写法**：漏听 `pointercancel`（如突然来电、系统手势切回桌面）会导致 `dragging` 状态永远卡在 `true`，元素锁死。
+
+### 第 12 课 `【进阶精通】` 丝滑滚动与动效：合成层与无障碍降级
+
+浏览器每帧渲染经历 **JS → Style → Layout → Paint → Composite**。动画只改动 `transform` 和 `opacity` 时可跳过 Layout 与 Paint，直接交给 GPU 合成层处理。
+
+| 动画属性 | 触发阶段 | 帧率风险 |
+| :--- | :--- | :--- |
+| `width` / `height` / `top` / `left` / `margin` | Layout → Paint → Composite | 易掉帧卡顿 |
+| `background-color` / `box-shadow` / `border-radius` | Paint → Composite | 中等，大图层慎用 |
+| `transform` / `opacity` | Composite | 优先推荐 |
+
+```css
+.reveal-card {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.reveal-card.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+/* 尊重系统“减弱动态效果”设置 */
+@media (prefers-reduced-motion: reduce) {
+  .reveal-card {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+```
+
+```javascript
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('is-visible');
+      observer.unobserve(entry.target); // 入场一次后立即解除观察，节省内存
+    }
+  });
+}, { threshold: 0.15 });
+
+document.querySelectorAll('.reveal-card').forEach((el) => observer.observe(el));
+```
+
+### 第 13 课 `【进阶精通】` Canvas 生成高清“可长按保存”分享海报
+
+手机浏览器与微信长按 `<canvas>` 无法弹出“保存图片”菜单，必须导出为 `<img>` 才支持长按保存。
+
+```javascript
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    // 跨域图片必须设置 anonymous，且图床响应头需返回 Access-Control-Allow-Origin
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`图片加载失败: ${src}`));
+    img.src = src;
+  });
+}
+
+async function generatePoster({ bgUrl, qrUrl, nickname }) {
+  const width = 375;
+  const height = 600;
+  const dpr = Math.min(window.devicePixelRatio || 2, 3); // 封顶 3x，防止超大图内存溢出
+  const canvas = document.createElement('canvas');
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const [bg, qr] = await Promise.all([loadImage(bgUrl), loadImage(qrUrl)]);
+  ctx.drawImage(bg, 0, 0, width, height);
+
+  ctx.fillStyle = '#111827';
+  ctx.font = 'bold 20px system-ui, sans-serif';
+  // 禁止把未过滤的用户昵称拼接成 HTML，Canvas fillText 只绘纯文本
+  ctx.fillText(String(nickname).slice(0, 12), 24, 480);
+  ctx.drawImage(qr, width - 120, height - 120, 96, 96);
+
+  // 转成 dataURL 赋给真实 <img>，支持长按保存
+  return canvas.toDataURL('image/png');
+}
+```
+
+**常见失败原因**：跨域图片未配置 CORS 头导致 `toDataURL()` 抛出 `SecurityError: Tainted canvases may not be exported`；iOS Safari 对超大 Canvas 面积有限制，因此需将倍率封顶至 `3`。
+
+### 第 14 课 `【核心必学】` 移动端表单、短信倒计时与幂等防重提交
+
+移动端输入易误触且弱网重发常见。表单交互必须做到 **前端基础校验 + 提交态锁定 + 后端严格校验与幂等键**：
+
+```javascript
+const submitBtn = document.getElementById('submitBtn');
+let submitting = false;
+
+async function handleSubmit(payload) {
+  if (submitting) return;
+  const phone = String(payload.phone || '').trim();
+  if (!/^1\d{10}$/.test(phone)) {
+    showTip('请输入正确的 11 位手机号');
+    return;
+  }
+  submitting = true;
+  submitBtn.disabled = true;
+  submitBtn.textContent = '提交中...';
+  const idempotencyKey = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+  try {
+    const res = await fetch('/api/signup', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify({ phone }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    showTip('提交成功');
+  } catch (err) {
+    showTip('网络异常，请稍后重试');
+  } finally {
+    submitting = false;
+    submitBtn.disabled = false;
+    submitBtn.textContent = '立即报名';
+  }
+}
+```
+
+- 短信验证码倒计时切忌只靠递增次数判断，应记录目标结束时间戳 `endAt = Date.now() + 60000`，避免切后台休眠后定时器暂停造成时间漂移。
+- 手机键盘类型优化：手机号用 `inputmode="tel"`、验证码用 `inputmode="numeric" autocomplete="one-time-code"`。
+
+---
+
+## 阶段四：微信 H5、JSBridge 混合架构与安全合规（第 15–17 课）
 
 ### 第 15 课 `【核心必学】` 微信内置浏览器 H5：JS-SDK 与自定义分享卡片
 
-按 [微信 JS-SDK 官方文档](https://developers.weixin.qq.com/doc/offiaccount/OA_Web_Apps/JS-SDK.html) 流程：
-1. **后端**拿 `AppID + AppSecret` 换 `access_token` → `jsapi_ticket` → 结合**当前完整 URL（不含 `#` 后部分）**生成 `signature`（私钥严禁放前端！）；
-2. **前端**调用 `wx.config(...)` → 在 `wx.ready(...)` 里配置 `updateAppMessageShareData` / `updateTimelineShareData`；
-3. 提醒：微信近年对分享/诱导转发规范极严，**严禁搞“强制转发 3 个群才能领奖”等违规诱导逻辑**（极易被封域名！）。
+按 [微信 JS-SDK 官方文档](https://developers.weixin.qq.com/doc/offiaccount/OA_Web_Apps/JS-SDK.html) 流程，前端与后端分工如下：
 
-### 第 16 课 `【进阶精通】` H5 与原生 App 混合开发（WebView JSBridge）
+```text
+[浏览器/微信] ──1. 发送当前页 URL (不含 # hash)──► [自家后端服务]
+                                                        │ 2. 读取环境变量 AppID/AppSecret
+                                                        │ 3. 缓存 access_token -> jsapi_ticket
+                                                        │ 4. SHA-1 签名 (jsapi_ticket/noncestr/timestamp/url)
+[浏览器/微信] ◄─5. 返回 appId/timestamp/nonceStr/sig ───┘
+     │
+     ▼ 6. wx.config(...) -> wx.ready(...) -> updateAppMessageShareData / updateTimelineShareData
+```
 
-知道原理就能轻松跟 Android/iOS 同事联调：App 往 WebView 注入桥接对象（或拦截自定义协议），H5 通过 Promise 封装调用原生扫码、定位、支付与返回关闭，并做好**普通浏览器环境下的降级提示**。
+**服务端签名核心逻辑（Node.js 示例，私钥严禁下发前端）**：
 
-### 第 17 课 `【核心必学】` H5 安全与隐私合规红线
+```javascript
+const crypto = require('node:crypto');
 
-- 活动页接口防刷（验证码/频率限制/后端计算抽奖概率，**绝不能在前端 JS 里算中奖！**）；
-- 收集手机号/姓名必须给出清晰隐私说明并勾选同意；
-- 严防 URL 参数 XSS（渲染 `?name=...` 一律用 `textContent` 而非 `innerHTML`！）。
+function signJsSdk({ jsapiTicket, nonceStr, timestamp, urlWithoutHash }) {
+  // 按微信官方要求严格字典序拼接字段
+  const raw = `jsapi_ticket=${jsapiTicket}&noncestr=${nonceStr}&timestamp=${timestamp}&url=${urlWithoutHash}`;
+  return crypto.createHash('sha1').update(raw, 'utf8').digest('hex');
+}
+```
 
-## 阶段五：性能优化、真机调试与毕业实战（第 18–20 课）
+**iOS vs Android 签名 URL 差异（高频排障点）**：
+- **Android 微信（History 路由）**：每次切换路由，签名的 `url` 需取当前页 `location.href.split('#')[0]`；
+- **iOS 微信（History 路由）**：部分版本以 **首次进入 SPA 时的落地页 URL** 作为签名基准，路由跳转后仍应以入口 URL 签名或整页刷新跳转。以真机实测与官方最新文档为准。
 
-### 第 18 课 `【核心必学】` 让弱网手机“1 秒首屏秒开”的 5 个狠招
+**微信生态合规红线**：
+- 严禁设置“转发至 N 个群/朋友圈即可解锁奖励/抽奖”等诱导分享逻辑（易触发域名封禁）；
+- 微信公众号后台须正确配置“JS 接口安全域名”，且生产使用 HTTPS。
 
-1. **图片瘦身**：转 WebP/AVIF、按需尺寸裁剪、非首屏图加 `loading="lazy"`；
-2. **拆包与缓存**：静态资源带内容哈希强缓存（`Cache-Control`），HTML 协商缓存；
-3. **关键 CSS 内联/精简**，别为一个活动弹窗引 3 个巨型 UI 框架；
-4. **减少首屏阻塞 JS**，脚本加 `defer`；
-5. **用 `vConsole` / Chrome Remote Debugging / Safari 检查器**真机测弱网加载速度，而不是只在电脑千兆光纤上自嗨！
+### 第 16 课 `【进阶精通】` H5 与原生 App 混合开发（WebView JSBridge 白名单）
+
+原生 App 可向 WebView 注入桥接对象（如 `window.NativeBridge`）或拦截自定义 URL Scheme。H5 侧必须做三层保护：**环境降级、方法白名单校验、超时释放**。
+
+```javascript
+const ALLOWED_METHODS = new Set(['scanQRCode', 'getLocation', 'closeWebView', 'shareCard']);
+
+function callNative(method, params = {}, timeoutMs = 8000) {
+  if (!ALLOWED_METHODS.has(method)) {
+    return Promise.reject(new Error(`未授权的 JSBridge 方法: ${method}`));
+  }
+  const bridge = window.NativeBridge;
+  if (!bridge || typeof bridge.invoke !== 'function') {
+    return Promise.reject(new Error('当前不在 App WebView 环境，已走降级逻辑'));
+  }
+
+  return new Promise((resolve, reject) => {
+    const callbackId = `cb_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const timer = window.setTimeout(() => {
+      delete window[callbackId];
+      reject(new Error(`JSBridge 调用超时: ${method}`));
+    }, timeoutMs);
+
+    window[callbackId] = (rawResp) => {
+      window.clearTimeout(timer);
+      delete window[callbackId];
+      try {
+        const resp = typeof rawResp === 'string' ? JSON.parse(rawResp) : rawResp;
+        resp && resp.code === 0 ? resolve(resp.data) : reject(new Error(resp?.message || '原生返回异常'));
+      } catch (err) {
+        reject(err);
+      }
+    };
+
+    bridge.invoke(method, JSON.stringify({ ...params, callbackId }));
+  });
+}
+```
+
+**JSBridge 安全红线（前后端与客户端共同遵守）**：
+- 原生端必须校验当前 WebView 加载页面的 **HTTPS 来源域名白名单**，严禁对任意第三方外链页面暴露支付、读取本地文件、获取 Token 等高危桥方法；
+- 禁止暴露 `eval` / `execShell` 等通用执行桥接口。
+
+### 第 17 课 `【核心必学】` H5 安全与隐私合规红线（XSS / CSRF / 隐私授权）
+
+**常见漏洞对照表**：
+
+| 风险类型 | 错误写法 | 正确写法 |
+| :--- | :--- | :--- |
+| URL 参数反射型 XSS | `el.innerHTML = '你好，' + params.get('name')` | `el.textContent = '你好，' + (params.get('name') \|\| '访客')` |
+| 跳转链接开放重定向 | `location.href = params.get('next')` | 解析 `new URL()` 并仅允许同源或白名单 HTTPS 域名 |
+| CSRF 跨站请求伪造 | 依赖默认 Cookie 无来源校验的写操作 | 后端校验 `Origin` / `Referer` + CSRF Token，Cookie 配 `SameSite=Lax; Secure; HttpOnly` |
+| 抽奖/发券前端作弊 | 前端 JS `Math.random() < 0.1` 判定中奖 | 概率计算、库存扣减与发奖 100% 由后端事务与风控完成 |
+| 违规隐私采集 | 打开页面即静默读取剪贴板/位置或默认勾选协议 | 展示清晰《隐私政策》，用户主动点击同意后再按最小必要原则申请权限 |
+| 敏感参数泄露 | 把 `AppSecret`、API Key 写进前端或提交 Git | 敏感密钥只保存在服务端环境变量与 CI Secrets 中 |
+
+---
+
+## 阶段五：弱网性能优化、真机调试与毕业实战（第 18–20 课）
+
+### 第 18 课 `【核心必学】` 弱网手机首屏加速与缓存策略
+
+1. **图片瘦身与尺寸锁定**：统一转 WebP/AVIF，按显示尺寸 2x/3x 裁剪，非首屏图加 `loading="lazy"`，所有 `<img>` 写明 `width` / `height` 或 `aspect-ratio` 防止 CLS 抖动。
+2. **关键 CSS 与脚本加载**：首屏 JS 添加 `defer`；非首屏弹窗、图表库采用动态 `import()` 按需拆分。
+3. **HTTP 缓存配合（Nginx 示例）**：
+
+```nginx
+# 入口 HTML：协商缓存，确保发版后用户立即拿到最新资源清单
+location = /index.html {
+    add_header Cache-Control "no-cache";
+}
+
+# 带内容指纹哈希的静态资源：强缓存一年
+location ~* \.(js|css|webp|avif|png|woff2)$ {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+}
+```
+
+4. **预连接与降级**：对核心接口域名或图片 CDN 适当加 `<link rel="preconnect" href="https://cdn.example.com" />`（数量控制在 2–3 个以内），并准备接口超时骨架屏与“点击重试”按钮。
+5. **弱网验证**：在 Chrome DevTools Network 选择 `Slow 4G` / `Fast 3G` 测试 LCP、资源瀑布与交互响应，而不是只看千兆光纤环境。
 
 ### 第 19 课 `【核心必学】` 手机真机调试全流程（Windows / macOS）
 
-- **快速局域网预览**：本机启动静态服务后，手机连同一 Wi-Fi 打开 `http://<电脑局域网IP>:端口` 实测触摸和软键盘（测试完记得关停）；
-- **Android Chrome**：USB 连电脑 → 电脑打开 `chrome://inspect` 直接用 F12 调试手机页面！
-- **iOS Safari**（需 macOS）：手机开启“网页检查器” → Mac Safari “开发”菜单直连真机调试！
+| 调试方式 | 适用系统与设备 | 操作步骤 |
+| :--- | :--- | :--- |
+| 局域网预览 | Win/Mac + 任意手机 | 启动本地静态服务（仅局域网测试用，勿暴露公网）→ 手机连同一 Wi-Fi 访问 `http://<局域网IP>:<端口>` → 测完立即停服务 |
+| Android 远程调试 | Win/Mac + Android 手机 | 手机开启“开发者选项 → USB 调试” → 数据线连电脑 → 桌面 Chrome 打开 `chrome://inspect/#devices` 审查 WebView |
+| iOS 远程调试 | macOS + iPhone | iPhone 设置 → Safari → 高级 → 开启“网页检查器” → 数据线连 Mac → Mac Safari “开发”菜单选择对应页面 |
+| 微信开发者工具 | Win/Mac | 切换至“公众号网页调试”模式测试 OAuth 授权与 JS-SDK 报错码，最终再扫真机二维码确认 |
+| whistle 抓包代理 | Win/Mac + 任意手机 | 手机 Wi-Fi 配置电脑代理并按官方指引信任测试证书，抓包完毕关闭代理并移除临时证书 |
 
-### 第 20 课 `【求职考证】` 毕业实战：做一个满分移动端活动/个人名片 H5
+**安全提示**：本地测试服务默认仅在可信局域网短时开启，绝不将含测试账号或内部接口的页面暴露至公网。
 
-完成一个同时通过 5 项真机体检的 H5 页面：① `viewport-fit=cover` + `100dvh` + 全面屏安全区；② `375px` 竖屏与 `768px` 平板无横向滚动条、无 16px 以下缩放框；③ 1 个流畅卡片切换/Canvas 分享图生成；④ 空态/弱网错误提示完整；⑤ 放进 GitHub Pages 或静态托管，扫码在微信/Safari/Chrome 均丝滑打开！
+### 第 20 课 `【求职考证】` 毕业实战：移动端活动 / 个人名片 H5 验收清单
+
+交付一个同时通过以下 7 项检查的单页 H5 作品：
+1. `viewport-fit=cover` + `env(safe-area-inset-*)` + `100dvh` 渐进增强，刘海屏与底部横条无遮挡；
+2. `320px`、`375px`、`430px` 竖屏及 `768px` 平板均无横向滚动条，输入框计算字号 `≥ 16px`；
+3. 至少实现 1 个 GPU 合成层入场动画（含 `prefers-reduced-motion`）与 1 个高清 DPR Canvas 分享图导出为 `<img>`；
+4. 表单具备手机号校验、防重提交锁定、`Idempotency-Key` 与弱网错误重试态；
+5. 若接入微信 JS-SDK 或 JSBridge，具备非微信/非 App 浏览器环境优雅降级与方法白名单；
+6. 严防 XSS：使用 URL 参数 `?name=<img src=x onerror=alert(1)>` 实测不执行任何脚本；
+7. 部署至 HTTPS 静态托管并在 iOS/Android 实机或远程调试环境复核，记录未实测项为“待真机复测”。
+
+---
 
 ## 附录
 
-### 附录 A 移动端 H5 上线前 10 大坑真机必检清单
+### 附录 A 移动端 H5 上线前 12 项必检清单
 
 | 序号 | 检查项 | 通过标准 |
 | :--- | :--- | :--- |
-| 1 | `viewport-fit=cover` + `safe-area` | 刘海屏/底部白条不遮挡吸顶吸底按钮 |
-| 2 | `100dvh` 兜底 | 手机浏览器展开地址栏时不截断底栏 |
-| 3 | 输入框 `font-size ≥ 16px` | iOS 聚焦输入框不强行放大页面 |
+| 1 | `viewport-fit=cover` + `safe-area` | 刘海屏与底部 Home 横条不遮挡吸顶/吸底控件 |
+| 2 | `100dvh` + `visualViewport` | 浏览器地址栏收放及键盘弹起不截断操作区 |
+| 3 | 输入框 `font-size ≥ 16px` | iOS 聚焦输入框不强行缩放页面 |
 | 4 | 无横向溢出 | `320px / 375px / 430px` 均不左右晃动 |
-| 5 | 图片 `2x/3x` + WebP | 高分屏不发糊、弱网加载快 |
-| 6 | 视频 `muted playsinline` | 点击能正常播放，不强制黑屏全屏 |
-| 7 | 弹窗防滚动穿透 | 打开遮罩后背后页面不乱滚 |
+| 5 | 图片 `2x/3x` + WebP + 宽高 | 高分屏清晰、弱网加载快、无 CLS 抖动 |
+| 6 | 视频 `muted playsinline` | 用户点击可播，不强制黑屏全屏 |
+| 7 | 弹窗防滚动穿透 | 遮罩打开后背景列表不跟随滚动 |
 | 8 | 抽奖/鉴权/签名在后端 | 前端零私钥、零可篡改中奖逻辑 |
-| 9 | URL 参数 XSS 防护 | `?msg=<script>` 不触发弹窗执行 |
-| 10 | 微信合规与真实分享 | 无诱导转发违规话术，链接正常预览 |
+| 9 | URL 参数 XSS 防护 | `?msg=<script>` 不触发脚本执行 |
+| 10 | JSBridge 白名单与来源校验 | 仅受信任 HTTPS 域名可调允许列表桥方法 |
+| 11 | 微信合规与真实分享 | 无诱导转发违规话术，HTTPS 安全域名已配 |
+| 12 | 缓存策略与监控兜底 | HTML `no-cache`，哈希静态资源长缓存，生产关闭调试面板 |
 
 ### 附录 B 移动端 H5 常用 CSS 代码片段速查
 
 ```css
-/* 1. 移动端全局舒适触控 */
+/* 1. 移动端基础触控与防闪烁 */
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 button, a { touch-action: manipulation; }
 
 /* 2. 全面屏安全区吸底 */
-.safe-bottom { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.safe-bottom {
+  padding-bottom: calc(12px + constant(safe-area-inset-bottom));
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
 
 /* 3. 动态视口高度 */
 .full-h { height: 100vh; height: 100dvh; }
 
-/* 4. 移动端横向滑动标签栏（无滚动条） */
+/* 4. 横向滑动标签栏（无滚动条） */
 .h-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .h-tabs::-webkit-scrollbar { display: none; }
 
@@ -198,113 +716,118 @@ button, a { touch-action: manipulation; }
 .hairline-b { position: relative; }
 .hairline-b::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0;
-  height: 1px; background: rgba(0,0,0,.12);
+  height: 1px; background: rgba(0, 0, 0, 0.12);
   transform: scaleY(0.5); transform-origin: 0 100%;
+  pointer-events: none;
 }
+
+/* 6. 防止长英文/URL 撑破容器 */
+.break-safe { overflow-wrap: anywhere; word-break: break-word; }
 ```
 
 ### 附录 C：可运行阶梯实验与验收指南（含失败路径）
 
 #### C1 诚实证据边界声明
 
-- 本附录给一个**纯离线单文件 `mobile_h5_lab.html`**（无 CDN/无外链/无框架）可直接双击 Chrome/Edge 打开，也可投到手机。
-- **未打开浏览器、没有真机/微信 WebView 实测**：`100dvh`/软键盘/`safe-area-inset`/XWeb 行为随 iOS/Android 微信版本会变，**以 Apple/微信官方文档和真机复测为准**。本课 `prereq_level=需先修`。**零原始 LaTeX**。
-- 真机验证时才用微信开发者工具/真机；没验证就不要把“我改好了”当最终结论。
+- 本附录提供纯离线单文件 `mobile_h5_lab.html`（无 CDN/无外链/无框架），可双击在桌面 Chrome/Edge 打开，也可经局域网投递至手机。
+- **未在本机执行浏览器与真机/微信 WebView 实测**：`100dvh`、软键盘、`safe-area-inset` 与 XWeb 行为随 iOS/Android 微信版本而变化，**以 Apple/微信官方文档和真机复测为准**。没有真机实测数据前标注“待真机复测”，不编造帧率数字。
 
-#### C2 阶梯实验（4 个递进：viewport/safe-area → 16px/100dvh → 微信 WebView → 调试/预算）
+#### C2 阶梯实验（4 个递进）
 
-**实验 1：viewport + `safe-area-inset-bottom`（刘海/全面屏底部栏避让）**
+**实验 1：viewport + `safe-area-inset-bottom`**
 
 ```html
-<!-- mobile_h5_lab.html 的核心头部（可复制整段保存） -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
   .bottom-bar {
     position: fixed; left: 0; right: 0; bottom: 0;
-    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); /* 避让 iPhone 底部横条 */
-    padding-top: 12px; background: #fff;
+    padding-top: 12px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    background: #ffffff;
   }
-  /* 老 iOS 之前写 constant(safe-area-inset-bottom)；现在 env() 为主 */
 </style>
 ```
-**没有 `viewport-fit=cover` 时 `env(...)` 是 0**，刘海/底部横条会盖住按钮；不加 `safe-area` 底部固定按钮被 home 条挡住一半。检查：DevTools device toolbar 选 iPhone带有刘海→看 `padding-bottom` 是否算上 34px。**失败路径**：漏 `viewport-fit=cover`→safe-area=0白写；写 `--safe-bottom` 但 calc 没用。
 
-**实验 2：iOS `16px` 输入框防自动放大 + `100dvh` 软键盘遮挡对照**
+**检查方法**：DevTools 设备工具栏切换为带底部横条的全面屏机型，查看计算样式。**失败路径**：漏写 `viewport-fit=cover` 导致 `env(...)` 恒为 `0px`，按钮被底部横条遮挡。
+
+**实验 2：iOS `16px` 输入框防放大 + `100dvh` + `visualViewport`**
 
 ```html
-<input id="search" style="font-size:16px">  <!-- <16px iOS 聚焦会自动放大页面！ -->
+<input id="search" type="search" style="font-size: 16px;" placeholder="搜索内容" />
 <style>
-  .hero { min-height: 100vh; min-height: 100dvh; } /* 旧回退 + 动态视口：地址栏收放不顶出滚动条 */
-  .overlay { overscroll-behavior: contain; }          /* 阻止滚动穿透 */
+  .hero { min-height: 100vh; min-height: 100dvh; }
+  .overlay { overscroll-behavior: contain; }
 </style>
 <script>
-  // 软键盘弹起 iOS 的 100dvh 不一定缩：用 visualViewport 取真实可视高度
   const vv = window.visualViewport;
-  function fit(){ document.documentElement.style.setProperty('--vvh', vv ? vv.height + 'px' : '100dvh'); }
-  vv && vv.addEventListener('resize', fit); window.addEventListener('resize', fit); fit();
+  function fit() {
+    document.documentElement.style.setProperty('--vvh', vv ? `${vv.height}px` : '100dvh');
+  }
+  if (vv) vv.addEventListener('resize', fit);
+  window.addEventListener('resize', fit);
+  fit();
 </script>
 ```
-**预期**：`font-size:16px`（或以上）输入框聚焦不触发 iOS 缩放；`100dvh` 高是动态视口。**失败路径**：`font-size:14px` 必自动放大→用户界面被撑；只 `100vh` 软键盘弹后底部按钮被挡→用 `100dvh` + `visualViewport.height` / `scrollIntoView`；取消 `user-scalable=no` 对无障碍不友好（尽量不）。
 
-**实验 3：微信 WebView / `XWeb` 踩坑清单（逐项背）**
-- **视频内联**：`<video src="..." playsinline webkit-playsinline x5-video-player-type="h5-page" controls preload="metadata"></video>`——漏 `playsinline` iOS 会全屏；旧 X5 要 `x5-video-player-type="h5-page"`（新 XWeb 支持原生）。
-- **点击 300ms 延迟**：加 `touch-action: manipulation`（现代浏览器/微信已修；旧 WebView 可加 fastclick）；别全靠 hover（移动无 hover，`:hover` 粘住）。
-- **滚动穿透**：弹层打开时背景还能滚 → body `overflow:hidden` + `.overlay{overscroll-behavior:contain}` + 弹出层自身滚动；用 `position:fixed` 记 scrollY。
-- **缓存版本**：`<script src="app.js?v=20261227"></script>` 改 `?v=` 或 contenthash；微信强缓存/离线包要清，别人还在旧版先查缓存。
-- **其他**：`position:fixed` 键盘弹起后错位、`localStorage` 被清、`prompt` 被 XWeb 限、刘海 `safe-area`、字体缩放 `text-size-adjust:100%`。
+**失败路径**：输入框字号设为 `14px` 在 iOS 聚焦后触发页面自动放大；仅写 `100vh` 在地址栏展开或软键盘弹起时底部按钮被裁切。
 
-**实验 4：真机调试与性能预算（无浏览器/无真机 → 诚实写明）**
-- **真机调试**：微信开发者工具「真机调试」/vConsole（web 端 `vconsole`）/ `chrome://inspect` 仅 Android；iOS Safari Web Inspector（需 Mac）。**未在本机执行**。
-- **性能预算**：首屏 LCP ≤2.5s、CLS ≤0.1、INP ≤200ms（以 Web Vitals 官方为准）；首屏 JS≤170KB、图片用 WebP/AVIF+懒加载 `loading=lazy`；`requestAnimationFrame` 不阻塞；布局动画只用 transform/opacity。
-- **自检**：DevTools Lighthouse/Performance 录屏；**没有真机数据就写“待真机复测”，不编 FPS**。失败路径：只看开发桌面 Chrome→真机微信一片糊/卡。
+**实验 3：微信 WebView / `XWeb` 常见差异对照**
+- **视频内联**：`<video src="..." playsinline webkit-playsinline x5-video-player-type="h5-page" controls preload="metadata"></video>`；漏 `playsinline` 在 iOS 会强制全屏。
+- **点击响应**：添加 `touch-action: manipulation`；避免依赖 `:hover` 表达核心交互（移动端触控后 `:hover` 易粘滞）。
+- **滚动穿透**：弹层开启时给 `body` 锁定滚动并给弹层自身加 `overscroll-behavior: contain`。
+- **强缓存更新**：静态脚本与样式文件名带 contenthash 或查询版本号 `?v=20261229`，避免用户长期命中旧包。
+- **其他边界**：关注 `position: fixed` 在键盘弹起时的重绘位置、`localStorage` 在隐私模式/被系统清理时的容错、`text-size-adjust: 100%`。
+
+**实验 4：性能预算与调试路径**
+- Core Web Vitals 目标参考：`LCP ≤ 2.5s`、`CLS ≤ 0.1`、`INP ≤ 200ms`（以 web.dev 官方定义为准）；首屏压缩后 JS 尽量控制在 `170KB` 以内。
+- 调试路径：微信开发者工具「真机调试」/ 测试环境 `vConsole` / Android `chrome://inspect` / macOS Safari 网页检查器。未在真机测过时标注“待真机复测”。
 
 #### C3 常见翻车排查表
 
 | 症状 | 根因 | 排查方法 | 正确修复 |
-|---|---|---|---|
-| iphone 聚焦输入框自动放大 | font-size<16px | DevTools 看 input computed | `font-size:16px`；不随意禁缩放 |
-| 底部按钮被 home 条挡 | 没 safe-area | 看 env() 是否0 | `viewport-fit=cover` + padding-bottom env(...) |
-| 手机底部一截滚不到/多滚 | 100vh 按旧视口 | 看地址栏 | `100dvh`；visualViewport.height |
-| iOS 视频一播放就全屏 | 缺 playsinline | 看 video 属性 | `playsinline webkit-playsinline x5-video-player-type="h5-page"` |
-| 弹层后面还能滚 | 滚动穿透 | 看 body/overlay CSS | overscroll-behavior:contain+overflow hidden |
-| 别人还在旧版 JS | 缓存 | 看 URL `?v=` | 文件名 contenthash/`?v=` 改版号 |
+| :--- | :--- | :--- | :--- |
+| iPhone 聚焦输入框自动放大 | 输入框 `font-size < 16px` | DevTools 检查 input computed style | `font-size: 16px` |
+| 底部按钮被 Home 横条遮挡 | 缺 `viewport-fit=cover` 或 `safe-area` | 检查 `env()` 计算值是否为 0 | 补 `viewport-fit=cover` + `padding-bottom: env(...)` |
+| 页面底部截断或多出滚动 | `100vh` 按最大视口计算 | 对比地址栏展开/收起高度 | 改用 `100dvh` 配合 `visualViewport` |
+| iOS 视频点击即全屏 | 缺 `playsinline` | 检查 `<video>` 属性 | 加 `playsinline webkit-playsinline` |
+| 弹层滑动带动背后列表 | 滚动穿透 | 检查 body 与弹层 CSS | `overscroll-behavior: contain` + 锁定 body 滚动 |
+| 发版后用户仍看到旧 JS | HTML 被强缓存或静态资源无指纹 | 检查 Network 响应头 `Cache-Control` | HTML `no-cache`，静态资源带 contenthash |
+| Canvas 导出海报报 `SecurityError` | 跨域图片未设 CORS | 检查 Console 与响应头 | `img.crossOrigin='anonymous'` + 图床配 CORS |
+| JS-SDK `invalid signature` | URL 含 `#hash` 或 iOS SPA 落地 URL 不一致 | 打印实际参与签名的 URL 对账 | 去掉 `#` 后部分；核对 iOS 入口 URL |
 
-#### C4 验收自测题（4 题，先答再看）
+#### C4 验收问题（4 题，先思考再展开）
 
 <details>
-<summary>1. `viewport-fit=cover` 和 safe-area 什么关系？</summary>
-要 `viewport-fit=cover` 后 `env(safe-area-inset-bottom)` 才会给真实值（否则0）。底部固定条 `padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))`；老 iOS 加 `constant()`。漏了会被 home 条盖住。
+<summary>1. `viewport-fit=cover` 与 `env(safe-area-inset-bottom)` 是什么关系？</summary>
+必须同时在 viewport Meta 中设置 `viewport-fit=cover`，`env(safe-area-inset-bottom)` 才会返回刘海屏底部横条的真实安全距离（否则返回 `0px`）。
 </details>
 
 <details>
-<summary>2. 为什么 iOS 输入框要 font-size 16px？100dvh 解决什么？</summary>
-iOS Safari <16px 聚焦自动 zoom 页面 → 设 16px 起。`100dvh` 是动态视口高度，地址栏收放变化就跟着变（100vh会多滚动）。软键盘不一定会改 dvh → 用 `visualViewport.height` + resize。失败：14px 放大；只100vh被挡。
+<summary>2. 为什么 iOS 输入框需要 `font-size ≥ 16px`？`100dvh` 解决什么问题？</summary>
+iOS Safari 在输入框字号小于 16px 时会在聚焦时强制缩放页面；`100dvh` 随移动浏览器地址栏收放动态变化，避免 `100vh` 裁切底部操作栏；软键盘不触发 `dvh` 缩小时需配合 `visualViewport.height`。
 </details>
 
 <details>
-<summary>3. 微信 WebView 四个坑及对策？</summary>
-① video 缺 `playsinline`/`x5-video-player-type="h5-page"`→全屏；② 点击 300ms→touch-action:manipulation；③ 滚动穿透→overscroll-behavior:contain + overflow hidden；④ 旧缓存→`?v=`/contenthash。其它：fixed 键盘错位/localStorage 被清。
+<summary>3. 微信 WebView 四个高频坑与对策是什么？</summary>
+① 视频缺 `playsinline` 强制全屏；② 点击延迟或 hover 粘滞用 `touch-action: manipulation`；③ 弹层滚动穿透用 `overscroll-behavior: contain`；④ 静态强缓存用 contenthash 与 HTML `no-cache`。
 </details>
 
 <details>
-<summary>4. 性能预算有哪些指标？没真机怎么做才诚实？</summary>
-Core Web Vitals：LCP≤2.5s、CLS≤0.1、INP≤200ms；首屏 JS≤170KB、图片 WebP+loading=lazy。用 Lighthouse/DevTools/微信开发者工具真机调试；没有真机数据就写“待真机复测，未测不编 FPS”。
+<summary>4. JSBridge 为什么必须做来源校验与方法白名单？</summary>
+若 WebView 加载了不受信任的第三方页面且桥接无校验，攻击页面即可越权调用扫码、定位、读取信息或支付等原生能力；须同时限定 HTTPS 域名白名单与允许方法集合。
 </details>
-
 
 ## 实战要点与随身工具箱
 
-### 一、核心实战 3 条关键要点
-1. 移动端 H5 三大经典真机噩梦：**① `100vh` 在 iOS Safari 会被底部栏挡住** → 改用 **`100dvh`**；**② `<input>` 字号 `<16px` 触发 iOS 自动强行放大页面** → 输入框强制 `≥16px`；**③ 全面屏底部小黑条遮挡按钮** → 必加 `env(safe-area-inset-bottom)`！
-2. 微信内置浏览器调试别猜！务必用**真机扫测试二维码**核验长按存图、音频自动播放（必须由用户点击手势触发！）、软键盘顶起布局与返回刷新。
-3. 首屏加载速度决定 50% 跳出率：图片一律 WebP + 懒加载 + 明确写宽高防 CLS 页面抖动。
+### 一、核心实战 3 条要点
+1. 移动端 H5 三个高频真机问题：`100vh` 改 `100dvh`（并兜底 `visualViewport`）、输入框字号 `≥ 16px`、吸底控件加 `env(safe-area-inset-bottom)`。
+2. 微信内置浏览器与 iOS/Android WebView 的差异无法靠桌面模拟器替代；涉及分享、音视频、长按存图与软键盘时必须在真机核验。
+3. 性能与安全并重：图片转 WebP + 固定尺寸防 CLS，URL 参数一律 `textContent` 防 XSS，签名与抽奖逻辑全部置于服务端。
 
-### 二、新人最常「交学费」常见问题与排查顺序
-> ⚠️ 常见问题：iOS 输入框字号 `<16px` 点击页面自动放大回不去、`100vh` 在手机浏览器被地址栏挡住底部按钮、微信里 `history` 路由分享签名失效。排查顺序：① 输入框字号拉到 `>=16px`；② `100vh` 改 `100dvh` + `env(safe-area-inset-bottom)`；③ 微信 JSSDK 签名按 iOS 首次进场 URL / Android 当前 URL 区分。
+### 二、常见问题与排查顺序
+- **现象**：iOS 聚焦输入框放大、底栏被横条或地址栏遮挡、微信 History 路由 JS-SDK 签名失败。
+- **排查顺序**：① 核查 `viewport-fit=cover` 与输入框 `font-size`；② 将 `100vh` 替换为 `100dvh` 并补安全区 padding；③ 对比 Android 当前 URL 与 iOS 首次进场 URL 的签名入参；④ 检查 Network 响应头与 XSS/CORS 报错。
 
-### 三、随身工具箱与老手组合口诀
-- vConsole / Eruda（手机浏览器里直接调出控制台看报错与请求）
-- whistle / Charles（真机 HTTPS 抓包调试微信 H5 接口与 Header）
-- Lighthouse Mobile（量化 LCP/CLS/INP 性能瓶颈）
-
-> **组合用法口诀**：Viewport 开 `viewport-fit=cover` → 真机连线远程调试（iOS Safari / Android Chrome DevTools）→ 一律真机验证软键盘弹起与刘海区遮挡。
+### 三、随身工具箱与排查口诀
+- 工具：`vConsole` / `Eruda`（测试环境按需开启）、`whistle` / `Charles`（真机抓包）、Chrome `chrome://inspect`、macOS Safari Web Inspector、Lighthouse Mobile。
+- 口诀：配齐 `viewport-fit=cover` → 输入框守住 `16px` → 高分图走 WebP + `srcset` → 桥接与签名守白名单 → 最终真机核验软键盘、滚动与缓存。

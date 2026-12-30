@@ -8,7 +8,7 @@
 ### 6 大高频逻辑胶水（日常口语 + 职场升级）
 1. **因为 / 所以**
    - **`because` + 完整句子**：`We delayed the launch **because** we found a bug.`
-   - **`because of` / `due to` + 东西或短语**（无完整动作！）：`The flight is delayed **because of** the weather.` ｜ `Sorry for the delay **due to** a system error.`
+   - **`because of` / `due to` + 东西或短语**（无完整动作）：`The flight is delayed **because of** the weather.` ｜ `Sorry for the delay **due to** a system error.`
    - **`so`**（口语）｜ **`therefore`**（正式邮件句首加逗号）：`It's urgent, **so** we'll ship by air.`
 2. **虽然 / 但是**
    - **`but`**（句中）｜ **`however`**（正式，新句开头加逗号）
@@ -39,12 +39,12 @@
 - **`while` vs `when`**：`while` 后爱跟长动作（`was/were + -ing`）；`when` 常接突然插进来的短动作。
 
 ### 镜头 2：倒叙镜头（过去完成时：`had + 完成体`）
-表示**“过去的过去”**——讲过去两件事、怕顺序搞混时，**更早发生的那一件**挂 **`had`**（所有人共用 `had`！）：
+表示**“过去的过去”**——讲过去两件事、怕顺序搞混时，**更早发生的那一件**挂 **`had`**（所有人共用 `had`）：
 - `When I arrived at the airport, the plane **had already left**.`（先飞走，后到机场）
 - `When we checked the log, someone **had deleted** the file.`（先删，后查）
 - `By the time I replied, the client **had ordered** from another supplier.`（先下单，后回复）
 - `I realized I **had forgotten** my passport.`（`forget → forgot → forgotten`）
-*(注：有 `before / after` 把顺序说清时，日常口语两头都用普通过去式也很自然。)*
+*(注：有 `before / after` 把顺序说清时，日常口语两头都用普通过去式也很自然)*
 
 ### 1 张表分清“过去三兄弟”（以昨天下午 3 点为例）
 
@@ -52,7 +52,7 @@
 | :--- | :--- |
 | `I **sent** the file at 3 PM.` | 3 点整发的文件（普通过去事实） |
 | `I **was sending** the file at 3 PM.` | 3 点那一刻正发送、还没发完（慢动作背景） |
-| `I **had sent** the file by 3 PM.` | 3 点之前就已经发好了（过去的过去！） |
+| `I **had sent** the file by 3 PM.` | 3 点之前就已经发好了（过去的过去） |
 
 ---
 
@@ -94,7 +94,7 @@
 
 ### 阅读拆解神技 & 加分/避坑
 - 插在句中时，先用 `[...]` 括起来跳过，主干一下蹦出来：`The client [who ordered 500 units] is very happy.`
-- 说明书里已有“另一个人”（`you / I / we`）时常**省掉**挂钩词：`the email you sent`、`the product we sell`、`the flight I booked`（紧跟动作时不能省！）。
+- 说明书里已有“另一个人”（`you / I / we`）时常**省掉**挂钩词：`the email you sent`、`the product we sell`、`the flight I booked`（紧跟动作时不能省）。
 - 带逗号补充说明：**只能用 `, which` / `, who`，绝不能用 `, that`！**（`We use Python, **which** is easy to learn.`）
 - **大坑 1**：尾巴别再多留 `it / him / them`！❌ `The quote that you sent it.` → ✅ `The quote you sent.`
 - **大坑 2**：单复数跟着主角走：`the user who **logs** in` vs `the users who **log** in`。
@@ -105,7 +105,7 @@
 
 ### 一、表达观点（`that` 口语常省）
 - `I think (that) the price is fair.` ｜ `I hope (that) it works.`
-- **【否定前移！】** “我觉得**不**行” → **`I don't think it will work.`**（比 `I think it won't work` 地道得多！）
+- **【否定前移！】** “我觉得**不**行” → **`I don't think it will work.`**（比 `I think it won't work` 地道得多）
 
 ### 二、【全课第一大坑！】嵌套问句必须恢复“谁 + 动作”正常顺序！
 
@@ -119,7 +119,7 @@
 - 塞进 **Yes/No 问句** → 用 **`if / whether`**（“是否”）：`I'm not sure **if** he will reply.` ｜ `Do you know **if** it is free?`
 
 ### 三、转述别人的话
-1. **`say` vs `tell`**：`He **said** (that) it was ready.`（后不直接跟 `me`！） vs `He **told me** (that) it was ready.`（必须先跟人！）
+1. **`say` vs `tell`**：`He **said** (that) it was ready.`（后不直接跟 `me`） vs `He **told me** (that) it was ready.`（必须先跟人）
 2. **过去转述常往后退一格**：`will → would`、`is → was`、`can → could`（`He said he **would** ship tomorrow.`；事实当下仍为真时，口语可不退格）。
 3. **转述请求/指令**：**`ask / tell + 谁 + to + 动作`** → `The client **asked me to send** a new quote.` ｜ `My manager **told us to check** the logs.`
 
@@ -132,7 +132,7 @@
 | 画面 | `if` 那半句 | 结果那半句 | 高频例句 |
 | :--- | :--- | :--- | :--- |
 | **真规律 / 代码逻辑** | 现在时 | 现在时 | `If you **click** "Save", the file **saves** automatically.` |
-| **真有可能（将来）** | **现在时（无 `will`！）** | **`will / can`** + 原形 | `If it **rains** tomorrow, we'**ll cancel**.`<br>`If you **order** 1,000 units, we **can give** a 10% discount.` |
+| **真有可能（将来）** | **现在时（无 `will`）** | **`will / can`** + 原形 | `If it **rains** tomorrow, we'**ll cancel**.`<br>`If you **order** 1,000 units, we **can give** a 10% discount.` |
 | **纯假设 / 礼貌建议** | 过去式（`be` 常用 **`were`**） | **`would / could`** + 原形 | `If I **were** you, I **would take** the job.`<br>`What **would** you do if the server **crashed**?` |
 | **后悔过去（马后炮）** | **`had`** + 完成体 | **`would have`** + 完成体 | `If we **had tested** it earlier, we **wouldn't have missed** the bug.` |
 

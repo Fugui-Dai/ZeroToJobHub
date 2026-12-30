@@ -1,159 +1,562 @@
 # 服务端认证授权与身份安全：Session / JWT / OAuth 2.1 / OIDC / RBAC / Passkey
 
-> *安全红线：本课所有示例仅用于防御性架构设计与合规授权系统；绝不自研加密算法，密码必须用 `Argon2id` / `bcrypt`，生产密钥必须由 KMS / 环境变量注入！*
+> *安全红线：本课全部示例仅用于自有系统防御性架构设计与合法授权测试。不自研加密算法；密码必须使用 `Argon2id` 或 `bcrypt` 慢哈希；生产签名密钥、数据库口令与 OAuth `client_secret` 必须由 KMS / Vault / 环境变量注入，严禁硬编码入库或提交 Git。RFC、库版本与参数基线以 OWASP 及官方最新文档为准。*
 
-> **前置知识与本课定位**：请先完成 [《服务端零基础导论》](../backend-zero-to-first-api/服务端开发零基础入门导论_从请求到上线第一个API教程.html) 与 [《现代 API 架构》](../api-grpc-graphql-course/现代API架构与跨语言通信_REST_gRPC_GraphQL_WebSocket教程.html)。**登录、鉴权、权限和防越权** 是所有后端系统的生命线——也是面试与线上事故的高发区！
+> **前置知识与本课定位**：请先完成 [《服务端零基础导论》](../backend-zero-to-first-api/服务端开发零基础入门导论_从请求到上线第一个API教程.html) 与 [《现代 API 架构》](../api-grpc-graphql-course/现代API架构与跨语言通信_REST_gRPC_GraphQL_WebSocket教程.html)。登录、鉴权、权限隔离与防越权是所有后端系统的核心防线。
+
+> **主流开发工具与安全核验环境**：代码与策略编写使用 **VS Code（REST Client / YAML / Docker / Git 扩展）** 或 **JetBrains 系列（IntelliJ IDEA / GoLand / PyCharm）**，不用系统记事本。调试与审计配合 **Bruno / Postman**、**Keycloak / Authentik**、**jwt-cli（本地离线解码，绝不将生产密钥粘贴至在线网站）** 与 **OWASP ASVS 清单**。
 
 ## 阶段一：认证基础与密码存储铁律（第 1–5 课）
 
-### 第 1 课 `【核心必学】` 区分 `AuthN`（认证）与 `AuthZ`（授权）与审计（Accounting）
-安全系统永远围绕“**3A**”构建，混为一谈就会写出 401/403 乱飞甚至漏鉴权的漏洞：
-- **`AuthN`（认证 — 你是谁？）**：密码、短信、Passkey、Google/微信/QQ 登录 → 未登录或凭据无效一律返回 **`401 Unauthorized`**；
-- **`AuthZ`（授权 — 你能干什么？）**：普通用户能不能删商品、能不能偷看订单 `101`？ → 已登录但没权限一律返回 **`403 Forbidden`**；
-- **`Accounting`（审计 — 你干了什么？）**：谁在何时从哪个 IP 导出了客户表或改了角色？必须写入不可篡改审计日志，出事才能查证！
+### 核心身份安全术语与类比速查
 
+| 术语 | 大白话定义与类比 | 常见状态码 / 载体 |
+| :--- | :--- | :--- |
+| **AuthN（认证）** | 核实“你是谁”，好比机场安检核验身份证原件 | 失败返 `401 Unauthorized` |
+| **AuthZ（授权）** | 核实“你能做什么”，好比持登机牌能否进头等舱休息室 | 失败返 `403 Forbidden` |
+| **Accounting（审计）** | 记录“谁在何时从哪做了什么”，好比进出闸机监控与操作底稿 | 不可篡改审计日志表 |
+| **Salt（随机盐）** | 每个用户独立生成的随机字符串，混入密码哈希彻底瓦解彩虹表预计算 | 内嵌于 Argon2/bcrypt 字符串中 |
+| **Pepper（全局胡椒）** | 存放在 KMS 中的服务端附加密钥，与密码 HMAC 后再哈希（拖库也无法离线破解） | KMS / 环境变量注入 |
+| **IDOR / BOLA（水平越权）** | 用户 A 修改 URL 或参数里的订单 ID，非法读写陌生人 B 的私有资源 | OWASP API Top 10 常年第一 |
 
-> **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
+### 第 1 课 `【核心必学】` 区分 `AuthN`（认证）、`AuthZ`（授权）与审计（Accounting）
+
+安全体系围绕 **3A 模型** 运转，混用状态码或漏掉任一环都会制造漏洞：
+
+```text
+HTTP 请求 ──► [1. AuthN 认证：你是谁?] ──无效/未登录──► 401 Unauthorized
+                     │ (解析出可信 user_id + tenant_id)
+                     ▼
+              [2. AuthZ 授权：你能干嘛?] ──无权限/非归属──► 403 Forbidden (或防枚举 404)
+                     │
+                     ▼
+              [3. 业务执行] ──► [4. Accounting 审计：脱敏落盘操作记录]
+```
+
+- **401 vs 403 分工**：未登录、Token 过期或签名非法一律返回 `401`（提醒重新登录）；已识别合法身份但角色权限不足或访问他人资源返回 `403`（对高敏私有资源也可返回 `404`，防止攻击者枚举有效资源 ID 是否存在）。
+- **审计必须不可篡改且脱敏**：关键操作记录 `actor_id / actor_ip / action / target / request_id / created_at(UTC)`，严禁记录明文密码、完整 Cookie、JWT 原文、身份证号或银行卡号。
 
 ### 第 2 课 `【核心必学】` 密码存储红线：为什么绝不能用 `MD5 / SHA-256`？
-- **明文 / 可逆加密（AES）**：一旦拖库或密钥泄露，全站百万用户密码瞬间裸奔（连带撞库用户在别家网站的银行/邮箱！）；
-- **普通快哈希（MD5 / SHA-1 / SHA-256）**：它们当初就是为了“算得越快越好”设计的！现代高端 GPU 每秒能算出上百亿次 MD5/SHA-256，配合彩虹表与社工字典，6–8 位密码几秒钟全破！
-- **唯一正道（抗 GPU 慢哈希 + 每用户独立随机盐 Salt）**：首选 **`Argon2id`**（OWASP 2026 头号推荐，同时抗 GPU 算力与定制硬件内存攻击！），其次 **`bcrypt`**（cost ≥ `10–12`）或 **`scrypt`**。
+
+| 存储方案 | 安全性 | 拖库后果 | 结论 |
+| :--- | :--- | :--- | :--- |
+| **明文 / 可逆加密（AES）** | 极低 | 数据库或密钥泄露即全站密码明文暴露 | **严禁** |
+| **MD5 / SHA-1 / SHA-256** | 低 | 现代 GPU 每秒算百亿次，配合字典与彩虹表数秒破解弱口令 | **严禁用于密码** |
+| **`bcrypt`（cost ≥ 10–12）** | 高 | 抗 GPU 算力，但有 72 字节密码截断限制 | 可用（推荐预校验或 SHA-512 预摘要慎用） |
+| **`scrypt`** | 高 | 内存硬化抗定制硬件 | 可用 |
+| **`Argon2id`（推荐）** | **最高** | 同时抗 GPU 并行与侧信道内存攻击 | **OWASP 首选** |
+
+*(OWASP 参数基线随硬件算力提升定期调整，选定 `memory_cost / time_cost / parallelism` 前请以 OWASP Password Storage Cheat Sheet 最新文档为准)*
+
+**错误写法 vs 正确写法（Python 密码校验与防 `bcrypt` 截断坑）**：
+
+```python
+import hashlib
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
+
+# ❌ 错误：裸 SHA-256 无慢哈希、无独立盐、直接 == 比较易受时序侧信道攻击
+def bad_hash(pw: str) -> str:
+    return hashlib.sha256(pw.encode()).hexdigest()
+
+# ✅ 正确：Argon2id 自带随机盐 + 内存硬化 + 恒定时间比对 + 平滑参数升级
+ph = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=2)
+
+def hash_password(plain: str) -> str:
+    return ph.hash(plain)
+
+def verify_and_upgrade(stored_hash: str, plain: str) -> tuple[bool, str | None]:
+    try:
+        ph.verify(stored_hash, plain)
+    except VerifyMismatchError:
+        return False, None
+    new_hash = ph.hash(plain) if ph.check_needs_rehash(stored_hash) else None
+    return True, new_hash
+```
 
 ### 第 3 课 `【核心必学】` 防暴力破解、防枚举与登录速率限制
-- **双维度限流 + 指数退避**：不要只按“账号”锁死（黑客故意输错 5 次老板密码就能把全公司锁在门外做 DoS 攻击！），应综合 **`IP + 账号 + 设备指纹`** 分层限流并在连续失败后插入指数退避等待/行为验证码；
-- **防用户枚举**：无论“手机号未注册”还是“密码输错”，登录与找回密码接口 **统一返回模糊提示**（“账号或密码错误” / “若该邮箱已注册，重置邮件已发送”），不给黑客免费提供“真实账号筛查器”！
+
+- **多维限流 + 指数退避**：仅按“账号”锁定会被攻击者利用——故意输错 5 次高管邮箱即可把对方锁在门外（账号锁定型 DoS）。生产采用 **`(IP, 账号)` 组合键 + 全局 IP 频控 + 设备指纹**，连续失败后触发指数退避延迟与图形/行为验证，而非直接永久封锁真实用户。
+- **防用户枚举**：无论“账号不存在”还是“密码错误”，登录接口统一返回 `"账号或密码错误"`；找回密码接口统一返回 `"若该邮箱已注册，重置链接已发送"`，并尽量保持相近响应耗时（账号不存在时可执行一次虚拟 `Argon2` 校验以防时序侧信道枚举）。
+
+**防爆破多维限流与防时序枚举示例（Python）**：
+
+```python
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
+
+ph = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=2)
+# 启动时预计算一次假哈希，避免“用户不存在”分支瞬间返回暴露账号存在性
+DUMMY_HASH = ph.hash("constant-time-dummy-placeholder-!@#")
+
+def authenticate_user(user_row: dict | None, plain_password: str, ip: str) -> dict:
+    # 1. 先检查 Redis 限流键（例如 rl:login:ip:{ip} 与 rl:login:acct:{email_hash}:{ip}）
+    #    连续失败 5 次进入指数退避或要求行为验证码，避免永久锁死正常用户账号
+    if user_row is None:
+        try:
+            ph.verify(DUMMY_HASH, plain_password)  # 消耗相近 CPU/内存时间
+        except VerifyMismatchError:
+            pass
+        raise PermissionError("账号或密码错误")
+    try:
+        ph.verify(user_row["password_hash"], plain_password)
+    except VerifyMismatchError:
+        raise PermissionError("账号或密码错误")
+    return user_row
+```
 
 ### 第 4 课 `【核心必学】` 交互式选型器：Session vs JWT vs OAuth 2.1 怎么选？
-写第一行鉴权代码前别盲目跟风吹 JWT——点下方模拟器按你的终端类型与“踢人下线”需求一键选型：
+
+先按客户端形态、跨域需求与“即时踢人下线”要求完成架构选型：
 
 <!-- WIDGET:auth_flow_lab -->
 
 ### 第 5 课 `【核心必学】` 浏览器安全三属性：`HttpOnly`、`Secure`、`SameSite`
-只要你用 Cookie 存登录态，这 3 个属性缺一个就少一层防弹衣：
-- **`HttpOnly`**：禁止前端 JS（`document.cookie`）读取 Cookie → 即使页面不小心混入 XSS 漏洞，攻击脚本也偷不走会话 ID！
-- **`Secure`**：浏览器仅在 **`HTTPS`** 加密连接下携带 Cookie，彻底杜绝咖啡馆明文 Wi-Fi 嗅探劫持；
-- **`SameSite=Lax`（高敏银行/后台用 `Strict`）**：浏览器自动阻止跨站表单提交附带 Cookie，直接掐断绝大多数 **CSRF（跨站请求伪造）** 攻击！状态修改接口再叠加 CSRF Token / 自定义 Header 校验就是双保险。
+
+使用 Cookie 承载登录态时，三项响应属性缺一不可：
+
+```http
+Set-Cookie: sid=c9f8...random_256bit...; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800
+```
+
+| 属性 | 防御目标 | 缺失风险 |
+| :--- | :--- | :--- |
+| **`HttpOnly`** | 阻止 JS 通过 `document.cookie` 读取 | 页面一旦出现 XSS，攻击脚本一行代码偷走会话 ID |
+| **`Secure`** | 仅在 HTTPS 加密信道传输 | 明文 HTTP 嗅探、公共 Wi-Fi 中间人劫持 |
+| **`SameSite=Lax` / `Strict`** | 限制跨站请求自动附带 Cookie | 跨站表单自动携带 Cookie 触发 CSRF 伪造操作 |
+
+高敏后台（如财务、权限管理）建议设为 `SameSite=Strict` 并叠加 **CSRF Token**（Synchronizer Token）或强制校验 `Origin` / `Referer` 请求头与自定义请求头双保险。
+
+---
 
 ## 阶段二：Cookie/Session 与 JWT 的真实取舍（第 6–10 课）
 
 ### 第 6 课 `【核心必学】` 服务端 Session + Redis 架构
-不要盲目排斥 Session。在 **PC 网站、SaaS 管理后台、电商主站** 里，**`HttpOnly Cookie + Redis Session`** 至今是最省心、最安全的主流方案：
-- 浏览器只拿一个 **无任何业务含义的高熵随机字符串 `sid`**（≥ 128 位），真正的 `user_id / role / tenant_id` 全躺在后端 Redis；
-- **降维打击级优势**：客户手机丢了要“**立即踢人下线**”或管理员改权限“**全端即时生效**”，只需 `DEL sess:xxx` **1 毫秒搞定**，完全不用等 JWT 熬到自然过期！
 
-### 第 7 课 `【核心必学】` JWT 结构拆解：Base64 不是加密！
+对于 PC Web、SaaS 后台与电商主站，**`HttpOnly Cookie + Redis Session`** 仍是可控性最高、撤销最彻底的工业标准：
+- 浏览器仅持有至少 `128–256 位` CSPRNG 生成的不透明随机 `sid`，真实用户上下文（`user_id / tenant_id / role_ver`）全部存放于后端 Redis。
+- **即时吊销优势**：用户挂失设备或管理员撤回权限时，`DEL sess:<sid>` 1 毫秒内全端生效，无需等待令牌自然过期。
+- **防会话固定攻击（Session Fixation）**：登录成功或提权瞬间必须**销毁旧 `sid` 并签发全新 `sid`**。
+
+**Redis Session 与无状态 JWT 取舍对比表**：
+
+| 维度 | Redis Session + Cookie | JWT（Access + Refresh） |
+| :--- | :--- | :--- |
+| **主动踢人/立刻撤权** | **极易（删 Key 即失效）** | 需靠短 Access TTL + Refresh 吊销链或版本号 |
+| **跨多语言微服务验签** | 需查中心 Redis 或网关代验 | 网关/服务本地凭 JWKS 公钥零 IO 验签 |
+| **Payload 数据暴露** | 客户端零业务数据 | Base64 可直接解码，严禁存敏感字段 |
+| **典型主场** | 同域 Web / SaaS / 管理后台 | 原生 App / 开放 API / 跨域微服务 |
+
+### 第 7 课 `【核心必学】` JWT 结构拆解：Base64 不是加密
+
 JWT 由点号分隔的三段组成：**`Header.Payload.Signature`**。
-- **Header**：算法类型（如 `{"alg":"RS256","typ":"JWT"}`）；
-- **Payload**：公开声明（`sub`, `iat`, `exp`, `iss`, `aud`）——**只是 Base64URL 编码，任何人复制粘贴 1 秒解码全看光！绝对禁止往里塞密码、手机号、身份证、银行卡号！**
-- **Signature**：服务端私钥签出的防伪印章。**三大必查验签坑**：① **白名单锁死 `alg`**（拒收 `alg: none` 与 RS256→HS256 算法混淆伪造！）；② 必验 **`iss`（签发方）与 `aud`（受众）**；③ 必验 **`exp / nbf` 过期时间**！
+- **Header**：声明算法与密钥编号（`{"alg":"RS256","typ":"JWT","kid":"key-2026-q4"}`）。
+- **Payload**：公开声明（`sub / iss / aud / iat / nbf / exp / jti`）。**Base64URL 是编码而非加密**，任何人复制粘贴即可读取，严禁放入密码、手机号、身份证号、邮箱隐私或银行卡号。
+- **Signature**：防伪签名。
+
+**JWT 验签必守 5 条铁律**：
+1. **算法白名单**：硬编码只允许预期的 `RS256` / `ES256`（或内网 `HS256`），拒绝 `alg: "none"` 与非对称→对称算法混淆攻击（RS256 公钥被当成 HS256 密钥）。
+2. **核验 `iss`（签发方）与 `aud`（受众）**：防止将服务 A 签发的合法令牌拿去冒充访问服务 B。
+3. **核验 `exp` 与 `nbf`**：设置合理时钟偏移容差（如 `leeway ≤ 30~60s`）。
+4. **通过 `kid` 支持密钥无感轮换（JWKS）**：在 `/.well-known/jwks.json` 同时暴露新旧公钥过渡，轮换期不踢掉在线用户。
+5. **不信前端 `decode()` 结果**：前端仅用于展示昵称，后端必须用标准库（如 `python-jose / PyJWT / jjwt / golang-jwt`）执行完整验签。
+
+**RS256 签发、验证与 `kid` 密钥轮换时序（JWKS）**：
+
+```text
+认证中心私钥轮换流程（零停机、不踢在线用户）：
+Day 0:   JWKS 暴露 [kid=k1(active)]              ── 签发新 JWT 使用 k1
+Day 1:   JWKS 暴露 [kid=k1, kid=k2(new)]         ── 等待下游缓存刷新 JWKS (如 1 小时)
+Day 2:   JWKS 暴露 [kid=k1(verify), kid=k2(sign)]── 切为 k2 签发；老 k1 令牌仍可验签！
+Day 2+T: k1 签发的最长 Access TTL 已全部过期      ── 安全从 JWKS 下线并销毁 k1 私钥
+```
+
+**Python `PyJWT` 严格验签模板（锁算法白名单 + 核声明）**：
+
+```python
+import jwt  # pip install PyJWT[crypto]
+
+def verify_access_token(token: str, jwks_by_kid: dict[str, str]) -> dict:
+    unverified_header = jwt.get_unverified_header(token)
+    if unverified_header.get("alg") != "RS256":
+        raise ValueError("unexpected jwt alg")  # 拒绝 alg:none 与 HS256 算法混淆
+    kid = unverified_header.get("kid")
+    public_key = jwks_by_kid.get(kid)
+    if not public_key:
+        raise ValueError("unknown kid")
+    return jwt.decode(
+        token,
+        public_key,
+        algorithms=["RS256"],         # 二次强约束白名单
+        issuer="https://auth.example.com",
+        audience="api.example.com",
+        leeway=30,                    # 允许 ≤30s 时钟偏移
+        options={"require": ["sub", "iss", "aud", "exp", "iat"]},
+    )
+```
+
+*(提示：库 API 签名与安全通告随版本变化，安装与升级请以 PyJWT 官方最新文档为准)*
 
 ### 第 8 课 `【核心必学】` Access Token + Refresh Token 轮换（Rotation）与吊销
-用 JWT 既想要高性能又想要能吊销踢人？工业标准是 **双令牌机制**：
-1. **`Access Token`（短命，5–15 分钟）**：每次请求携带，网关无状态毫秒验签；
-2. **`Refresh Token`（长命，7–30 天）**：只存数据库/Redis 的 **SHA-256 哈希值**！每次换新 Access Token 时 **同时签发全新 Refresh Token 并把旧的标记为已使用/作废（Rotation 轮换！）**；
-3. **重放泄密自爆警报**：如果某天一个已经作废的旧 Refresh Token 突然又被拿来刷令牌，说明**令牌极可能已被黑客偷走** → **立即吊销整个登录会话链（Token Family）并强制该设备重新登录！**
+
+```text
+登录成功 ──► 下发短命 Access Token (5~15 分钟) + 长命 Refresh Token (7~30 天，DB 仅存 SHA-256 哈希)
+                                   │
+Access 过期 ──► 携 Refresh RT-1 请求 /auth/refresh
+                   ├─ 检查 RT-1 哈希：未过期且未被使用 (revoked_at IS NULL)
+                   │    ├─ 原子标记 RT-1 为已轮换使用
+                   │    └─ 同 family_id 下签发全新 Access + RT-2!
+                   └─ 若发现 RT-1 已被标记使用过 (重放!)
+                        └─ 疑似令牌泄露 → 立即作废整个 family_id 会话链，强制重新登录!
+```
+
+**PostgreSQL 会话链设计要点**：为每次登录分配唯一 `family_id`，记录 `token_hash`（`CHAR(64)`）、`replaced_by`、`revoked_at` 与 `expires_at`。并发两个前端标签页同时刷新时，可设置极短宽限窗口（如 `5~10s`）或由前端互斥锁串行刷新，避免误触发整链吊销。
+
+**Refresh Token 原子轮换与重放自爆 SQL 逻辑**：
+
+```sql
+-- 1. 尝试原子消费当前提交的旧 Refresh Token 哈希
+UPDATE user_sessions
+SET revoked_at = NOW()
+WHERE refresh_hash = $1
+  AND revoked_at IS NULL
+  AND expires_at > NOW()
+RETURNING id, user_id, tenant_id, family_id;
+
+-- 2a. 若返回 1 行：立即在同一事务插入新行（同 family_id，全新 random refresh_hash）并签发新 Access Token
+-- 2b. 若返回 0 行：再查该 hash 是否存在于历史记录中：
+--     - 若存在且 revoked_at IS NOT NULL（已轮换过的旧令牌被重放！）
+--       → 立即执行整链吊销：
+UPDATE user_sessions
+SET revoked_at = NOW()
+WHERE family_id = (SELECT family_id FROM user_sessions WHERE refresh_hash = $1)
+  AND revoked_at IS NULL;
+-- 并记录安全告警事件，强制用户重新认证！
+```
 
 ### 第 9 课 `【核心必学】` 多端登录与设备会话管理设计
-正规互联网产品在「设置 → 安全中心」都会展示“当前已登录设备”：建一张 **`user_sessions`** 表，存 `session_id`、`user_id`、`device_name`（解析 UA 如 Chrome / iPhone 16）、`last_ip`、`refresh_hash`、`created_at`、`expires_at`、`revoked_at`。
-- 既能轻松实现 **“一键踢出某台陌生设备”** 与 **“修改密码后自动失效所有其他设备”**，还能按业务需要限制“同一 VIP 账号最多同时在线 3 台设备”。
 
-### 第 10 课 `【核心必学】` 常见 JWT 存 `localStorage` 的真相
-不少前端教程图省事直接 `localStorage.setItem('token', jwt)`，每次请求放 `Authorization: Bearer ...` 头。虽然天然避开了 CSRF，但它面临 **一击致命的 XSS 风险**：只要你的页面任意一个第三方统计/评论插件存在 XSS 漏洞，攻击者一行 JS `localStorage.getItem('token')` 就能把所有在线用户的长期令牌打包偷回黑客服务器！
-- **更稳做法**：Web 端优先 **`HttpOnly + Secure + SameSite=Lax` Cookie**（配合短命 `Access Token` 放内存变量）；若必须使用移动端原生 App，则存进系统硬件加密保险箱（iOS **`Keychain`** / Android **`EncryptedSharedPreferences` / Keystore**）！
+```sql
+CREATE TABLE user_sessions (
+    id            UUID PRIMARY KEY,
+    user_id       BIGINT      NOT NULL,
+    tenant_id     BIGINT      NOT NULL,
+    family_id     UUID        NOT NULL,
+    refresh_hash  CHAR(64)    NOT NULL UNIQUE,
+    device_name   VARCHAR(128),
+    last_ip       INET,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_used_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at    TIMESTAMPTZ NOT NULL,
+    revoked_at    TIMESTAMPTZ
+);
+CREATE INDEX idx_user_sessions_active ON user_sessions (user_id, revoked_at) WHERE revoked_at IS NULL;
+```
+
+基于该表可无痛支持：“查看当前已登录设备”、“一键踢出陌生设备”、“修改密码后使除当前外所有设备失效”以及“同一 VIP 账号最多 3 台同时在线”。
+
+### 第 10 课 `【核心必学】` JWT 存 `localStorage` 的风险与替代方案
+
+将长效令牌放入 `localStorage` 并手动附加 `Authorization: Bearer ...` 虽然避开了 CSRF，但只要页面任意依赖脚本存在 XSS 漏洞，`localStorage.getItem('token')` 即可在 1 毫秒内将令牌窃走。
+
+| 客户端类型 | 推荐存放位置 | 配套防护 |
+| :--- | :--- | :--- |
+| **Web / SaaS** | Refresh 存 `HttpOnly; Secure; SameSite=Lax` Cookie；短 Access 放 JS 内存变量 | CSP 内容安全策略 + 输出转义 |
+| **iOS 原生 App** | 系统硬件加密 **Keychain** | 生物识别解锁访问策略 |
+| **Android 原生 App** | **Android Keystore / EncryptedSharedPreferences** | 禁止明文 `SharedPreferences` |
+
+---
 
 ## 阶段三：OAuth 2.1、OIDC、SSO 与微信/GitHub 扫码登录（第 11–16 课）
 
 ### 第 11 课 `【核心必学】` 3 分钟分清 OAuth 2.1（授权）与 OIDC（认证）
-- **`OAuth 2.1`（授权 — 发门禁卡）**：解决“你允许第三方 App 读取你的 GitHub 仓库或 Google 日历，但不把密码交给它”。注意：**OAuth 2.1 已明确废除了不安全的 Implicit 隐式模式与密码模式（ROPC）**，统一强制授权码 + `PKCE`！
-- **`OIDC`（OpenID Connect — 发身份证）**：建在 OAuth 2.1 之上，额外多返回一张权威签名的 **`id_token`（JWT）**，精准回答“你是谁”，实现 Google / Apple / 企业微信单点登录！
-- **全端接入实操**：完整 Google / 微信 / QQ 登录代码与踩坑详见配套专课 [《全端登录与第三方授权实战》](../auth-social-login-course/全端登录与第三方授权实战_账号密码_Google_微信_QQ登录教程.html)！
 
-### 第 12 课 `【核心必学】` 授权码模式 + `PKCE` 全流程（前后端/App/CLI 通用标准）
-1. 客户端生成高强度随机 **`code_verifier`**（43–128 字符），算出 **`code_challenge = BASE64URL(SHA256(code_verifier))`**，并生成防 CSRF 随机 **`state`** 存本地会话；
-2. 跳转授权页 `/authorize?...&code_challenge=...&code_challenge_method=S256&state=...`；
-3. 用户点击同意 → 回调 `?code=xxx&state=yyy`；
-4. **先核对 `state` 一致（防 CSRF 登录劫持！）**，再用 **`code + code_verifier`（+ 机密客户端 `client_secret`）** 走后端 HTTPS 换取 `access_token / id_token`；
-5. **白名单铁律**：`redirect_uri` 必须做 **字符串精确匹配**，绝不允许通配符或开放重定向漏洞！
+- **OAuth 2.1（授权 — 发门禁卡）**：解决“允许第三方 App 读取你的日历/仓库，而不交出密码”。**重要变化**：OAuth 2.1 草案废除了不安全的 **Implicit 隐式模式** 与 **密码模式（ROPC）**，统一强制授权码模式 + **PKCE**。
+- **OIDC（OpenID Connect — 发身份证）**：构建在 OAuth 2.1 之上，多签发一张 **`id_token`（JWT）**，精确证明当前登录者身份，是 Google / Apple / 企业微信单点登录的标准协议。
+- 配套代码实战详见 [《全端登录与第三方授权实战》](../auth-social-login-course/全端登录与第三方授权实战_账号密码_Google_微信_QQ登录教程.html)。
 
-### 第 13 课 `【核心必学】` 企业级 SSO（单点登录）：OIDC / SAML 2.0 概念与选型
-公司内部有 OA、Jira、GitLab、CRM、Grafana 10 个系统，员工总不能记 10 套密码、离职时管理员还要手动逐个封 10 个号！
-- **SSO（Single Sign-On）**：统一接入一个身份中心（IdP）——**新项目一律首选 `OIDC`**（轻量 JSON/JWT、对移动端和 SPA 极友好）；对接老牌海外大厂（Salesforce/Workday）时才会碰到基于 XML 断言的 **`SAML 2.0`**。开源自建首选 **`Keycloak`** 或 **`Authentik`**！
+### 第 12 课 `【核心必学】` 授权码模式 + `PKCE` 全流程
 
-### 第 14 课 `【核心必学】` 微信/飞书/GitHub 第三方登录对接与账号绑定坑
-**绝对不要在 `users` 表里塞 `wechat_openid / github_id / google_id`！**
-- 建独立绑定表 **`user_identities(user_id, provider, app_scope, provider_uid, union_id, email_verified)`** + 唯一索引 `(provider, app_scope, provider_uid)`；
-- **防串号生死线**：微信/QQ 跨多端打通务必用同开放平台主体下的 **`unionid`**（而非单应用 `openid`）；**绝不要仅凭“相同昵称”或“第三方未验证的邮箱 `email_verified=false`”自动合并进已有老账号！**
+```text
+客户端 (App/SPA/Web)                授权服务器 (IdP)                 后端 / 资源服务
+  ├─ 1. 生成随机 code_verifier (43~128 字符)
+  ├─ 2. 计算 code_challenge = B64URL(SHA256(verifier))
+  ├─ 3. 生成防 CSRF 随机 state 存入本地会话
+  │ ─── GET /authorize?response_type=code&code_challenge=...
+  │         &code_challenge_method=S256&state=... ──►
+  │                                     (用户登录并同意授权)
+  │ ◄── 302 redirect_uri?code=AUTH_CODE&state=... ───
+  ├─ 4. 校验回调 state == 本地保存 state (防登录劫持!)
+  │ ─── POST /token (code + code_verifier + client_secret) ──►
+  │                                     (重算 S256 并核对 redirect_uri 精确匹配)
+  │ ◄── access_token + id_token (+ refresh_token) ────────────
+```
+
+**白名单红线**：`redirect_uri` 必须做**完整字符串精确匹配**，禁止使用前缀匹配、通配符或允许用户输入任意回调地址，避免授权码被开放重定向窃取。
+
+**`state` 缺失导致登录 CSRF 劫持的攻击链与防御**：
+
+```text
+攻击场景（无 state 校验）：
+1. 攻击者在自己手机发起 OAuth 登录，拿到自己的合法回调链接 /callback?code=ATTACKER_CODE
+2. 攻击者诱骗受害者点击该链接 → 受害者浏览器把受害者会话绑定到了攻击者账号！
+3. 受害者在不知情下录入银行卡或上传私有数据，攻击者登录即可查看！
+
+防御方式：发起授权前在受害者浏览器 HttpOnly Cookie / Session 存入高熵随机 state；
+回调时校验 query.state == session.state（恒定时间比对），不匹配直接丢弃返回 403！
+```
+
+**常见 OAuth 2.1 授权模式选型速查**：
+
+| 模式 | 是否推荐 | 典型场景 |
+| :--- | :--- | :--- |
+| **Authorization Code + PKCE (`S256`)** | **推荐（通用标准）** | Web、SPA、iOS/Android App、桌面 CLI |
+| **Client Credentials** | **推荐（M2M）** | 服务端到服务端、后台批任务 |
+| **Device Authorization Grant** | 推荐（无输入设备） | 智能电视、终端 CLI 工具登录 |
+| **Implicit (`response_type=token`)** | **已废除（OAuth 2.1 移除）** | 令牌直接暴露于 URL fragment 与历史记录 |
+| **Password Grant (ROPC)** | **已废除（OAuth 2.1 移除）** | 第三方直接收集用户明文密码，扩大泄露面 |
+
+### 第 13 课 `【核心必学】` 企业级 SSO（单点登录）：OIDC / SAML 2.0 选型
+
+多套内部系统（OA / GitLab / Jira / Grafana）统一接入中心 IdP，实现“一处登录全站通行，离职一键封禁全部账号”。
+- **新系统首选 `OIDC`**（轻量 JSON/JWT，适配 SPA、移动端与 CLI）。
+- **对接传统海外政企/SaaS（Salesforce / Workday）** 时才使用基于 XML 断言的 **`SAML 2.0`**（注意防 XML 签名包装攻击与 XXE 注入）。
+- **开源自建 IdP**：常见选择 **`Keycloak`**（生态全、企业特性强）与 **`Authentik`**（界面现代、配置轻快）。
+
+### 第 14 课 `【核心必学】` 微信/飞书/GitHub 第三方登录与账号绑定坑
+
+**反模式**：在 `users` 主表横向堆砌 `wechat_openid / github_id / google_id` 字段。
+
+**正道设计**：建立独立身份绑定表 `user_identities`：
+
+```sql
+CREATE TABLE user_identities (
+    id              BIGSERIAL PRIMARY KEY,
+    user_id         BIGINT       NOT NULL REFERENCES users(id),
+    provider        VARCHAR(32)  NOT NULL,  -- 'wechat', 'github', 'google'
+    app_scope       VARCHAR(64)  NOT NULL,  -- 区分小程序/公众号/网页应用
+    provider_uid    VARCHAR(128) NOT NULL,  -- openid 或第三方 user id
+    union_id        VARCHAR(128),           -- 同主体跨端打通优先使用 unionid
+    email_verified  BOOLEAN      NOT NULL DEFAULT FALSE,
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    UNIQUE (provider, app_scope, provider_uid)
+);
+```
+
+**防串号红线**：严禁仅凭“相同昵称”或第三方返回的 **`email_verified = false` 未验证邮箱** 自动合并绑定到已有老账号，否则攻击者可抢注他人未验证邮箱直接接管账户。
 
 ### 第 15 课 `【核心必学】` 服务间调用认证（M2M）：Client Credentials、API Key 与 mTLS
-机器调机器没有“用户点同意”，按安全等级 3 选 1：
-- **对外开放平台 `API Key`**：带清晰前缀（如 `sk_live_...` 方便扫描器防误提交 Git！），**数据库只存 SHA-256 哈希**（明文只在创建那一刻展示 1 次！），附带最小权限 `Scope`、有效期与一键轮换；
-- **微服务 / Partner 后端**：走 OAuth **`client_credentials`** 模式换短期令牌；
-- **金融 / 零信任内网核心服务**：直接上 **`mTLS`（双向 TLS 证书认证）**，连伪造 HTTP 头都没机会进入业务层！
+
+| 场景 | 推荐机制 | 关键安全措施 |
+| :--- | :--- | :--- |
+| **开放平台外部开发者** | 带前缀 **API Key**（如 `sk_live_...`） | DB 仅存 SHA-256 哈希；明文仅创建时展示 1 次；附带最小 `Scope` 与到期轮换 |
+| **Partner / 微服务后端** | OAuth **`client_credentials`** | 短期 Access Token + 按租户限流 |
+| **金融 / 零信任核心内网** | **mTLS 双向 TLS 证书** | 自动化短有效期证书签发与轮换 |
 
 ### 第 16 课 `【核心必学】` 零信任、CORS 白名单与 SSRF / CSRF 防御闭环
-- **CORS（跨域）配置坑**：后端需要带 Cookie（`Access-Control-Allow-Credentials: true`）时，**`Allow-Origin` 绝不能设为 `*`！** 更不能盲目把请求头里的 `Origin` 原样反射回去（等于向全世界恶意网站敞开大门！），必须走严格域名白名单匹配；
-- **SSRF 与重放防御**：后端凡是按用户 URL 抓取头像/文件/Webhook，必先解析 DNS 并封禁内网 IP 与云元数据 **`169.254.169.254`**；高敏签名接口叠加 `timestamp（±5min） + nonce` 防抓包重放！
+
+**错误写法 vs 正确写法（CORS 配置与 SSRF IP 校验）**：
+
+```python
+import ipaddress
+import socket
+from urllib.parse import urlparse
+
+# ❌ 错误 CORS：带 Credentials 时反射任意 Origin，等于对全网恶意站点敞开会话
+# response.headers["Access-Control-Allow-Origin"] = request.headers.get("Origin")
+# response.headers["Access-Control-Allow-Credentials"] = "true"
+
+# ✅ 正确 CORS：严格白名单匹配
+ALLOWED_ORIGINS = {"https://app.example.com", "https://admin.example.com"}
+
+def apply_cors(origin: str | None) -> dict[str, str]:
+    if origin and origin in ALLOWED_ORIGINS:
+        return {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Credentials": "true",
+            "Vary": "Origin",
+        }
+    return {}
+
+# ✅ SSRF 防护：解析 DNS 并拒绝全部私网、回环、链路本地（含 169.254.169.254）地址
+def is_safe_public_url(url: str) -> bool:
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or not parsed.hostname:
+        return False
+    try:
+        infos = socket.getaddrinfo(parsed.hostname, parsed.port or 443, proto=socket.IPPROTO_TCP)
+    except socket.gaierror:
+        return False
+    for _, _, _, _, sockaddr in infos:
+        ip = ipaddress.ip_address(sockaddr[0])
+        if not ip.is_global:  # 拦截私网、回环、保留、多播与云元数据 169.254.169.254
+            return False
+    return True
+```
+
+*(工程进阶注意：实际发起请求时还需禁用 HTTP 自动重定向，并防范 DNS Rebinding——在连接钩子中绑定校验过的 IP 地址)*
+
+---
 
 ## 阶段四：权限模型设计：RBAC、ABAC、ReBAC 与多租户（第 17–21 课）
 
-### 第 17 课 `【核心必学】` RBAC 标准五表设计（绝不要把角色写死成 `if role == "admin"`！）
-新手写 `if (user.role === 'admin' || user.role === 'manager')`，半年后公司多出“财务只读实习生”“华南区督导”，全站 300 处 `if` 改到吐血！
-- **经典五表**：`users` ↔ `user_roles` ↔ `roles` ↔ `role_permissions` ↔ `permissions`（原子权限点粒度如 `order:read`、`order:export`、`order:refund`）；
-- **核心铁律**：业务代码永远只校验 **`hasPermission('order:refund')`**，绝不写死角色名！未来自由拼装任何新岗位只需后台勾勾权限点，**零改代码零发版！**
+### 第 17 课 `【核心必学】` RBAC 标准五表设计
 
-### 第 18 课 `【核心必学】` 头号越权漏洞 IDOR / BOLA（水平越权） 根治法
-用户 A 合法登录后，打开浏览器 F12 把 `/api/orders/101` 悄悄改成 `/api/orders/102`，后端只查 `SELECT * FROM orders WHERE id = 102` 就兴高采烈吐出了陌生人 B 的姓名、住址和订单金额！**这就是 OWASP API 安全常年霸榜第一的 `BOLA / IDOR`！**
-- **根治三板斧**：① **每一条查/改/删 SQL 强制带上归属条件** `WHERE id = ? AND tenant_id = ? AND user_id = ?`；② 高敏多租户系统在 PostgreSQL 启用 **RLS（Row-Level Security 行级安全策略）** 做到漏写 WHERE 也绝不串数；③ CI 自动化必写一条“拿用户 B Token 请求用户 A 资源必须返回 `403/404`”的越权测试！
+在业务代码里硬编码 `if user.role in ("admin", "manager")` 会导致每新增一个岗位都要全仓搜索发版。标准 RBAC 采用五表解耦：`users` ↔ `user_roles` ↔ `roles` ↔ `role_permissions` ↔ `permissions`。
+
+```sql
+CREATE TABLE roles (
+    id        BIGSERIAL PRIMARY KEY,
+    tenant_id BIGINT      NOT NULL,
+    code      VARCHAR(64) NOT NULL,  -- 例如 'finance_viewer'
+    UNIQUE (tenant_id, code)
+);
+CREATE TABLE permissions (
+    id   BIGSERIAL PRIMARY KEY,
+    code VARCHAR(128) NOT NULL UNIQUE  -- 原子权限点，如 'order:refund'
+);
+CREATE TABLE user_roles (
+    user_id BIGINT NOT NULL,
+    role_id BIGINT NOT NULL REFERENCES roles(id),
+    PRIMARY KEY (user_id, role_id)
+);
+CREATE TABLE role_permissions (
+    role_id       BIGINT NOT NULL REFERENCES roles(id),
+    permission_id BIGINT NOT NULL REFERENCES permissions(id),
+    PRIMARY KEY (role_id, permission_id)
+);
+```
+
+业务层始终校验原子权限点 **`requirePermission("order:refund")`**，而不是判断角色名称。
+
+### 第 18 课 `【核心必学】` 头号越权漏洞 IDOR / BOLA（水平越权）根治法
+
+用户 A 把请求 `/api/orders/101` 改为 `/api/orders/102`，若后端仅执行 `SELECT * FROM orders WHERE id = 102` 就会把陌生人 B 的订单泄漏出去。
+
+**三层根治防线**：
+1. **数据查询层强制归属约束**：所有读写删 SQL 必带 `WHERE id = ? AND tenant_id = ? AND user_id = ?`（管理后台按租户和数据域范围限制）。
+2. **PostgreSQL 行级安全策略（RLS）兜底**：
+   ```sql
+   ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+   CREATE POLICY tenant_isolation ON orders
+       USING (tenant_id = current_setting('app.current_tenant_id')::bigint);
+   ```
+   即使业务 SQL 意外漏写 `WHERE tenant_id = ...`，数据库引擎也会自动过滤掉跨租户数据（注意避免应用使用 `SUPERUSER` 或 `BYPASSRLS` 角色连接）。
+3. **CI 自动化越权测试**：针对每个资源接口保留一条“以用户 B Token 请求用户 A ID 必须返回 `403/404`”的回归用例。
 
 ### 第 19 课 `【核心必学】` ABAC（属性权限）与 ReBAC（关系权限）何时上？
-别一上来过度设计！按业务演进顺滑升级：
-- **ABAC（基于属性）**：规则变成“仅 **工作时间 9–18 点**、**同部门经理**、且 **报销金额 < 5 万** 才准审批”——靠静态 RBAC 角色组合会爆炸，此时引入策略引擎 **`OPA (Rego)`** 或 **`Casbin`**！
-- **ReBAC（基于关系）**：类似 Google Docs / 飞书文档“文件夹共享给研发组，子文档自动继承查看/编辑权，但单篇可撤回”——参考 Google Zanzibar 思想，引入 **`OpenFGA`** 或 **`SpiceDB`** 建关系图谱！
+
+| 模型 | 适用规则形态 | 典型工具 / 引擎 |
+| :--- | :--- | :--- |
+| **RBAC** | 谁拥有哪些固定菜单/动作权限（如 `order:export`） | 自建五表 + Redis 缓存 |
+| **ABAC** | 动态条件组合（“工作时间 + 同部门 + 金额 < 5 万”） | **OPA（Rego）** / **Casbin** |
+| **ReBAC** | 层级共享与对象关系图谱（飞书/Notion 文档继承共享） | **OpenFGA** / **SpiceDB**（Zanzibar 思想） |
+
+切忌在初创阶段过度设计引入复杂图引擎；当静态角色数量超过业务可管理上限时再平滑演进至 ABAC 或 ReBAC。
+
+**策略表达直观对比（OPA Rego ABAC vs Zanzibar ReBAC 元组）**：
+
+```rego
+# OPA (Rego) 示例：ABAC 属性策略 —— 仅同部门经理且报销额 < 50000 元允许审批
+package authz.expense
+
+default allow := false
+
+allow if {
+    input.user.role == "manager"
+    input.user.department == input.expense.department
+    input.expense.amount_fen < 5000000
+    input.context.hour >= 9
+    input.context.hour < 18
+}
+```
+
+```text
+OpenFGA / Zanzibar 关系元组示例（ReBAC 文档继承权限）：
+(folder:engineering, viewer, team:backend#member)
+(doc:rfc-042, parent, folder:engineering)
+(team:backend, member, user:alice)
+查询 check(user:alice, viewer, doc:rfc-042) ──► 沿图谱推导返回 true！
+```
 
 ### 第 20 课 `【核心必学】` SaaS 多租户数据隔离 3 方案对比
-| 方案 | 隔离强度 | 运维/硬件成本 | 最适合场景 |
-| :--- | :--- | :--- | :--- |
-| **共享库共享表（`tenant_id` 列）** | 逻辑隔离（防漏写靠拦截器/RLS！） | **最低** | 90% 初创与成长型 SaaS |
-| **共享库独立 Schema** | 较强（逻辑命名空间隔开） | 中（DDL 迁移需批量跑） | 百级中型 B 端企业客户 |
-| **独立数据库实例** | **物理强隔离** | 最高 | 银行、政企、合规要求严苛的 VIP 大客户 |
+
+| 方案 | 隔离强度 | 运维/硬件成本 | 迁移与连接池复杂度 | 适用场景 |
+| :--- | :--- | :--- | :--- | :--- |
+| **共享库共享表（`tenant_id` 列）** | 逻辑隔离（依赖统一拦截器/RLS） | **最低** | 低 | 90% 中小与成长型 SaaS |
+| **共享库独立 Schema** | 命名空间隔离 | 中 | 中（DDL 需逐 Schema 跑） | 百级中型 B 端企业客户 |
+| **独立数据库实例** | **物理强隔离** | 最高 | 高（需多路由连接池） | 银行、政企、强合规大客户 |
 
 ### 第 21 课 `【核心必学】` 权限变更实时生效与前端按钮隐藏的真相
-**永远记住：前端隐藏/禁用按钮仅仅是 UI 体验优化，安全度为 `0`！** 任何懂一点点抓包工具的人都能绕过页面直接 `curl -X DELETE /api/users/42`！
-- **真正防线**：所有权限校验必须收口在 **后端接口层 + 数据层归属过滤** 双重守门；同时把用户权限集合缓存到 Redis 时设好版本号/Pub-Sub 失效机制——管理员一点“撤回权限”，下一秒请求立刻拦截！
+
+**前端隐藏/禁用按钮的安全度为 `0`**，攻击者可绕过 UI 直接发送 `curl -X DELETE /api/users/42`。真正防线在服务端接口鉴权与 SQL 归属约束。同时，缓存用户权限集合时应引入 `perm_version` 版本号或通过 Redis Pub/Sub 失效通知，确保管理员收回权限后下一次请求立即被拦截。
+
+---
 
 ## 阶段五：无密码时代与安全审计落地（第 22–24 课）
 
 ### 第 22 课 `【核心必学】` MFA（TOTP 动态码 / 恢复码）与防钓鱼
-给后台管理员与资金敏感账户强制开启 **MFA 多因素认证**：
-- 优先使用基于时间的一次性动态码 **`TOTP`（RFC 6238，如 Google/Microsoft Authenticator / 1Password）**；
-- 绑定成功瞬间 **必须发放 `8–10` 个一次性随机恢复码（数据库只存哈希！）**——否则管理员换手机没迁移验证器，直接把自己锁死在系统门外！
-- **警惕短信 MFA 缺陷**：短信容易遭遇 SIM 卡劫持与中间人转发，高危操作（大额转账、改管理员）尽量上 TOTP 或硬件密钥/Passkey！
+
+后台管理员与资金敏感账户应强制启用 **MFA（多因素认证）**：
+- **首选 `TOTP`（RFC 6238）**：绑定 Google / Microsoft Authenticator 或 1Password 等验证器；同时生成 `8–10` 个一次性随机恢复码（**数据库仅存哈希**，防管理员丢失手机导致锁死）。
+- **警惕短信验证码风险**：短信面临 SIM 卡交换与通道拦截风险，高危操作（改管理员、大额提现）优先采用 TOTP、FIDO2 硬件密钥或 Passkey。
 
 ### 第 23 课 `【核心必学】` Passkey / WebAuthn：公钥无密码登录真相
-Passkey（通行密钥）正在全面替代容易泄露撞库的传统密码：
-1. **注册阶段**：用户按一下指纹/Face ID，手机/电脑内置安全芯片本地生成一对 **非对称公私钥**——**私钥永远焊死在设备里不离开硬件**，服务器数据库只存 **`公钥`！**
-2. **登录阶段**：服务器发来随机一次性 `challenge`，设备用本地私钥签名发回，服务器拿公钥验签放行！
-3. **三大降维优势**：① **彻底防拖库**（黑客就算搬走你整个数据库，手里只有毫无用处的公钥！）；② **天然防钓鱼**（浏览器底层强校验真实域名 `RP ID`，假域名根本不触发签名！）；③ 体验丝滑如解锁手机！
+
+```text
+注册：用户按指纹/FaceID ──► 设备安全芯片生成非对称密钥对 (私钥永不离开设备)
+                               └──► 仅上传 [公钥 + credential_id] 存服务端 DB
+
+登录：服务端下发随机 challenge ──► 浏览器强校验真实域名 (RP ID，天然防钓鱼!)
+                               └──► 设备私钥签名 challenge ──► 服务端公钥验签放行
+```
+
+**三大优势**：① 彻底防拖库（数据库只含公钥）；② 原生防钓鱼（假域名不会触发浏览器签名）；③ 兼容指纹/面容快速解锁。
+
+**Passkey 服务端防重放与克隆核验清单（WebAuthn 后端必查）**：
+1. `challenge` 必须由 CSPRNG 生成至少 16–32 字节、绑定当前会话并单次消费（使用后立即删除）。
+2. 严格校验 `clientDataJSON.type`（注册为 `webauthn.create`，登录为 `webauthn.get`）。
+3. 严格校验 `clientDataJSON.origin` 与允许域名一致，`rpIdHash == SHA256(expected_rp_id)`。
+4. 持续校验并单调递增保存 `signCount`；若发现回退异常则标记凭证疑似被克隆并触发风控。
+
+**TOTP（RFC 6238）恢复码安全设计**：
+
+```python
+import hashlib
+import secrets
+
+def generate_recovery_codes(count: int = 8) -> tuple[list[str], list[str]]:
+    """返回 (展示给用户一次的明文码列表, 存入数据库的 SHA-256 哈希列表)。"""
+    plain_codes = [f"{secrets.token_hex(3)}-{secrets.token_hex(3)}" for _ in range(count)]
+    hashed_codes = [hashlib.sha256(c.encode("utf-8")).hexdigest() for c in plain_codes]
+    return plain_codes, hashed_codes
+```
+
+*(高熵随机恢复码无需 Argon2 慢哈希，SHA-256 哈希存储即可抵御拖库；每次使用后立即标记已消耗防止二次复用)*
 
 ### 第 24 课 `【核心必学】` 认证授权上线安全审计清单（20 条自检）
-把这份清单贴在每次大版本发布评审前：
-- **密码与会话（1–7）**：`Argon2id`/`bcrypt` 慢哈希 · 防爆破双维限流 · 报错防用户枚举 · 全站 HTTPS + HSTS · Cookie 标 `HttpOnly + Secure + SameSite` · JWT 锁算法白名单并验 `iss/aud/exp` · Refresh Token 轮换与重放吊销整链。
-- **OAuth 与 API 安全（8–13）**：授权码强制 `PKCE (S256)` + `state` · `redirect_uri` 精确匹配 · 外部 URL 封禁内网与 `169.254.169.254` 防 SSRF · CORS 禁反射任意 Origin · API Key 仅存哈希 · 生产零硬编码 Secret。
-- **权限与审计（14–20）**：校验粒度到权限点（RBAC）而非角色名 · 全量 SQL 带 `tenant_id / user_id` 防 IDOR · 自动化越权单测通过 · 管理员权限变更实时失效缓存 · 高敏账户强开 MFA/Passkey · 关键动作记脱敏审计日志 · 定期轮换签名密钥！
+
+- **密码与会话（1–7）**：① `Argon2id` / `bcrypt` 慢哈希 + 随机盐；② IP+账号多维限流与指数退避；③ 登录/找回统一模糊提示防枚举；④ 全站 HTTPS + HSTS；⑤ Cookie 配 `HttpOnly + Secure + SameSite`；⑥ JWT 算法白名单 + 校验 `iss/aud/exp/nbf`；⑦ Refresh Token 哈希存储 + 轮换与重放整链吊销。
+- **OAuth 与 API 安全（8–13）**：⑧ 授权码强开 `PKCE (S256)` + `state`；⑨ `redirect_uri` 精确匹配；⑩ 外部抓取/Webhook 校验公网 IP 防 SSRF；⑪ CORS 白名单禁反射任意 Origin；⑫ API Key 仅存哈希；⑬ 生产零硬编码 Secret（KMS/环境变量注入）。
+- **权限与审计（14–20）**：⑭ 校验粒度至原子权限点（RBAC）；⑮ 全量 SQL 带 `tenant_id / user_id`（可配 PG RLS）；⑯ CI 自动化越权测试通过；⑰ 权限变更实时失效缓存；⑱ 高敏账户强开 MFA/Passkey；⑲ 敏感动作写入脱敏审计日志；⑳ 签名密钥支持 `kid`/JWKS 定期轮换。
+
+---
 
 ## 附录 A：常见认证协议与漏洞速查表
-| 攻击 | 原理 | 一句话防御 |
+
+| 攻击 | 原理 | 核心防御措施 |
 | :--- | :--- | :--- |
-| **CSRF** | 诱导已登录用户浏览器自动带 Cookie 发请求 | `SameSite=Lax/Strict` + CSRF Token |
-| **XSS** | 注入恶意 JS 偷读 `localStorage` / 改页面 | 输出转义 + CSP + `HttpOnly` Cookie |
-| **IDOR / BOLA** | 改资源 ID 越权读写他人数据 | SQL 必带 `user_id / tenant_id` 归属校验 |
-| **SSRF** | 让后端请求内网云元数据 `169.254.169.254` | URL 解析后校验公网 IP + 禁重定向跳转内网 |
-| **Replay** | 抓包重放旧请求 | HTTPS + 短期有效期 + `nonce` 去重 |
+| **CSRF** | 诱导已登录浏览器跨站自动带 Cookie 发请求 | `SameSite=Lax/Strict` + CSRF Token + `Origin` 校验 |
+| **XSS** | 注入恶意 JS 读取 `localStorage` 或劫持操作 | 输出转义 + CSP + `HttpOnly` Cookie |
+| **IDOR / BOLA** | 篡改请求参数 ID 越权读写他人资源 | SQL 必带 `user_id / tenant_id` + RLS + 越权回归测 |
+| **SSRF** | 诱导后端请求内网或 `169.254.169.254` 元数据 | DNS 解析校验 `ip.is_global` + 禁自动重定向 |
+| **Replay** | 截获并重放合法旧请求 | HTTPS + 短 TTL + `timestamp(±5min)` + `nonce` 去重 |
+| **Alg Confusion** | 将非对称 RS256 改为对称 HS256 或 `none` 伪造 | 验签库算法白名单强约束，严禁依赖 Header 自述 |
 
 ## 附录 B：配套实战推荐
-- 在 [《企业级安全工程》](../enterprise-secops-course/企业级安全工程与合法防守_SecOps云安全合规教程.html) 中深化 OWASP Top 10 与威胁建模；
-- 在 [《商业合同与合规》](../business-law-ip-compliance/商业合同_知识产权与数据劳动合规通识教程.html) 中核对个人信息最小必要与隐私合规要求。
+
+- [《企业级安全工程》](../enterprise-secops-course/企业级安全工程与合法防守_SecOps云安全合规教程.html)：深化 OWASP Top 10 与威胁建模。
+- [《商业合同与合规》](../business-law-ip-compliance/商业合同_知识产权与数据劳动合规通识教程.html)：核对个人信息最小必要与隐私合规要求。
 
 ## 附录 C：可直接参考的安全密码哈希与防越权代码（Python）
 
@@ -162,7 +565,7 @@ Passkey（通行密钥）正在全面替代容易泄露撞库的传统密码：
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 
-ph = PasswordHasher()  # 默认 Argon2id，自动生成随机盐！
+ph = PasswordHasher()  # 默认 Argon2id，自动生成独立随机盐
 hashed = ph.hash("user_strong_password_!@#")
 
 try:
@@ -170,144 +573,155 @@ try:
     if ph.check_needs_rehash(hashed):
         pass  # 升级成本参数后无感重哈希存回 DB
 except VerifyMismatchError:
-    raise PermissionError("账号或密码错误")  # 统一提示，防枚举！
+    raise PermissionError("账号或密码错误")  # 统一提示，防枚举
 ```
 
-### 2. 防止 IDOR 水平越权的 SQL 黄金模板
+### 2. 防止 IDOR 水平越权的 SQL 模板
 ```sql
 -- ❌ 危险：只按主键查
 SELECT * FROM orders WHERE id = :order_id;
--- ✅ 安全：强制同时校验租户与归属人！
+-- ✅ 安全：强制同时校验租户与归属人
 SELECT id, status, amount_cents
 FROM orders
 WHERE id = :order_id AND tenant_id = :ctx_tenant_id AND user_id = :ctx_user_id;
 ```
 
-### 附录 D：可运行阶梯实验与验收指南（含失败路径）
+## 附录 D：可运行阶梯实验与验收指南（含失败路径）
 
-#### D1 诚实证据边界声明
+### D1 诚实证据边界声明
 
-- **仅作自有系统的防御教学**：下面所有「攻击演示」只在本地内存脚本/你自己的系统里用于理解风险，**严禁对未授权目标做绕过、爆破或未授权测试**。
-- 本附录的 **PKCE / JWT alg:none / RBAC IDOR Python 标准库脚本** 本机 Python 3 可实跑；**不是生产级 IAM/OIDC 认证审计**（真实系统还要看非对称签名、JWKS 轮换、时钟、revocation、CORS……）。本课 `需先修`。
-- `OAuth 2.1 + PKCE` 的 `S256` 算法是 RFC 7636 标准示例；oidc secret 等以官方最新文档为准。
+- 以下演示仅用于自有系统的防御性理解，**严禁对未授权目标执行爆破、绕过或测试**。
+- 本附录的 **PKCE / JWT `alg:none` / RBAC IDOR Python 标准库脚本** 可在本地 Python 3 运行，不等同于生产级 IAM/OIDC 认证审计（生产还须涵盖非对称签名、JWKS 轮换、时钟容差、撤销链、CORS 等）。
+- `OAuth 2.1 + PKCE` 的 `S256` 源自 RFC 7636 标准示例；具体参数与配置以官方最新文档为准。
 
-#### D2 阶梯实验（4 个递进：PKCE → JWT 伪造 → IDOR/提权 → Cookie 对照）
+### D2 阶梯实验（PKCE → JWT 伪造 → IDOR/提权 → Cookie 对照）
 
-**实验 1（Python 直跑）：OAuth 2.1 + PKCE —— code_verifier → S256 code_challenge**
+**实验 1（Python 直跑）：OAuth 2.1 + PKCE —— `code_verifier` → `S256 code_challenge`**
 
 ```python
-# auth_lab.py（节选） — 只用标准库 base64/hashlib
 import base64, hashlib
-def b64u(b: bytes) -> str: return base64.urlsafe_b64encode(b).decode().rstrip("=")  # base64url 无 padding
-def sha256(s: str) -> bytes: return hashlib.sha256(s.encode()).digest()
-verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"   # 43–128 字符的随机串（RFC7636 示例）
+
+def b64u(b: bytes) -> str:
+    return base64.urlsafe_b64encode(b).decode().rstrip("=")
+
+def sha256(s: str) -> bytes:
+    return hashlib.sha256(s.encode()).digest()
+
+verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"  # 43–128 字符随机串（RFC7636 示例）
 challenge = b64u(sha256(verifier))
 print("verifier 长度:", len(verifier), "(要求 43–128 字符)")
 print("code_challenge:", challenge)
-print("核验:", b64u(sha256(verifier)) == challenge)          # 授权服务器：回头拿 verifier 重算比 challenge
-print("错 verifier 核验:", b64u(sha256(verifier+"x")) == challenge)
+print("核验:", b64u(sha256(verifier)) == challenge)
+print("错 verifier 核验:", b64u(sha256(verifier + "x")) == challenge)
 ```
 
-**预期输出（本机实跑）**：`verifier 长度: 43 (要求 43–128 字符)`；`code_challenge: E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM`；`核验: True`；`错 verifier 核验: False`。
-**要点**：先由 App 生成随机 `code_verifier`（42–128 字符），把 `S256` 哈希 `code_challenge` 放授权请求；换 token 时再出示原 `code_verifier`，服务器重算比对。**失败路径**：明文存 `code_verifier` 与 challenge 相等（违背 PKCE）、把 challenge 原样当 verifier 发、用 `plain` 代替 S256 都降低防护。
+预期输出：`verifier 长度: 43 (要求 43–128 字符)`；`code_challenge: E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM`；`核验: True`；`错 verifier 核验: False`。
+失败路径：明文令 `verifier == challenge` 或使用 `plain` 替代 `S256` 均会削弱防截获能力。
 
-**实验 2（Python 直跑）：JWT 伪造失败路径 —— `alg:none`、未验签名、过期、弱硬编码密钥**
+**实验 2（Python 直跑）：JWT 伪造失败路径 —— `alg:none`、未验签、过期与弱密钥**
 
 ```python
-# JWT 的 header.payload.signature 都是 base64url；下面演示为什么"只读 payload 不验签"会被骗
 import base64, json, hmac, hashlib
+
 def b64u_bytes(b): return base64.urlsafe_b64encode(b).decode().rstrip("=")
-def b64u_json(o): return b64u_bytes(json.dumps(o,separators=(",",":")).encode())
-h = {"alg":"none","typ":"JWT"}; p = {"sub":"u1","role":"admin","exp":9999999999}
-tok = b64u_json(h)+"."+b64u_json(p)+"."       # alg:none → 签名部分为空
+def b64u_json(o): return b64u_bytes(json.dumps(o, separators=(",", ":")).encode())
+
+h = {"alg": "none", "typ": "JWT"}
+p = {"sub": "u1", "role": "admin", "exp": 9999999999}
+tok = b64u_json(h) + "." + b64u_json(p) + "."  # alg:none 签名空置
 print("攻击者拼的 alg:none token:", tok)
-print("只 decode payload 的角色:", json.loads(base64.urlsafe_b64decode(tok.split(".")[1]+"=="))["role"])
+print("只 decode payload 的角色:", json.loads(base64.urlsafe_b64decode(tok.split(".")[1] + "=="))["role"])
+
 def naive_accept(t):
-    hh = json.loads(base64.urlsafe_b64decode(t.split(".")[0]+"=="))
-    return hh.get("alg") == "none"             # ✗ 错误：把 alg:none 当合法
+    hh = json.loads(base64.urlsafe_b64decode(t.split(".")[0] + "=="))
+    return hh.get("alg") == "none"
+
 print("天真地接受 none:", naive_accept(tok))
+
 def safe_verify(t, secret=b"real-secret"):
-    a,b,c = t.split("."); hh=json.loads(base64.urlsafe_b64decode(a+"=="))
-    if hh.get("alg") != "HS256": return False    # 只允许白名单算法，绝不允许 none
-    payload=json.loads(base64.urlsafe_b64decode(b+"=="))
-    if payload.get("exp",0) < 9999999998: return False   # 过期必须拒
-    sig=hmac.new(secret,(a+"."+b).encode(),hashlib.sha256).digest()
-    return hmac.compare_digest(sig, base64.urlsafe_b64decode(c+"==") if c else b"")
+    a, b, c = t.split(".")
+    hh = json.loads(base64.urlsafe_b64decode(a + "=="))
+    if hh.get("alg") != "HS256":
+        return False  # 算法白名单，拒绝 none
+    payload = json.loads(base64.urlsafe_b64decode(b + "=="))
+    if payload.get("exp", 0) < 9999999998:
+        return False
+    sig = hmac.new(secret, (a + "." + b).encode(), hashlib.sha256).digest()
+    return hmac.compare_digest(sig, base64.urlsafe_b64decode(c + "==") if c else b"")
+
 print("安全验证 alg:none:", safe_verify(tok))
 ```
 
-**预期输出（本机实跑）**：`攻击者拼的 alg:none token: ...`；`只 decode payload 的角色: admin`；`天真地接受 none: True`；**`安全验证 alg:none: False`**。
-**失败路径**：① `alg:none` 空签名被接受 → 直接改 `role=admin`；② 不验 `exp` → 过期 token 永久可用；③ 密钥硬编码在代码/短弱（`secret123`）→ 离线爆破后自签合法 token；④ `jwt.decode(..., verify_signature=False)` 只看 payload。**修复**：算法白名单（HS256/RS256）、验签 `compare_digest`、必查 `exp/nbf/aud/iss`、长随机密钥放 KMS、改 key id/轮换、登出黑名单。
+预期输出：`天真地接受 none: True`；`安全验证 alg:none: False`。
 
-**实验 3（sqlite3 直跑）：RBAC 水平越权 IDOR / 垂直提权最小复现与修复**
+**实验 3（sqlite3 直跑）：RBAC 水平越权 IDOR / 垂直提权复现与修复**
 
 ```python
 import sqlite3
-c=sqlite3.connect(":memory:"); c.execute("CREATE TABLE notes(id INTEGER PRIMARY KEY, owner TEXT, body TEXT)")
-c.executemany("INSERT INTO notes VALUES(?,?,?)", [(1,"alice","alice日记"),(2,"bob","bob秘密")])
-print("IDOR 只看id: alice 查 2 →", c.execute("SELECT body FROM notes WHERE id=?", (2,)).fetchone())
-print("修复带owner: alice 查 2 →", c.execute("SELECT body FROM notes WHERE id=? AND owner=?", (2,"alice")).fetchone())
+
+c = sqlite3.connect(":memory:")
+c.execute("CREATE TABLE notes(id INTEGER PRIMARY KEY, owner TEXT, body TEXT)")
+c.executemany("INSERT INTO notes VALUES(?,?,?)", [(1, "alice", "alice日记"), (2, "bob", "bob秘密")])
+print("IDOR 只看id: alice 查 2 ->", c.execute("SELECT body FROM notes WHERE id=?", (2,)).fetchone())
+print("修复带owner: alice 查 2 ->", c.execute("SELECT body FROM notes WHERE id=? AND owner=?", (2, "alice")).fetchone())
 ```
 
-**预期输出**：`IDOR 只看id: alice 查 2 → ('bob秘密',)`；`修复带owner: alice 查 2 → None`。
-**垂直提权对照**：普通用户直接调 `/admin/deleteUser` 没有角色校验=越权；修法：后端每个敏感接口强制 `@require_role("ADMIN")`（不能信前端隐藏按钮）。**失败路径**：只靠前端隐藏菜单（改 URL 就打）；把 `user_id` 从 body 取不校 current；只查 id 不 `AND owner_id = current_user`。**固定套路**：所有对象归属查询 `WHERE id=? AND owner_id=?` + 路由级权限 + 越权集成测试。
+预期输出：`IDOR 只看id` 返回 `('bob秘密',)`；修复带 `owner` 返回 `None`。
 
-**实验 4：Cookie 属性 vs localStorage 风险对照（背表）**
+**实验 4：Cookie 属性 vs `localStorage` 风险对照**
 
 | 存放 | 是否自动随请求带 | XSS 可读 | CSRF 风险 | 正确用法 |
-|---|---|---|---|---|
-| Cookie `HttpOnly; Secure; SameSite=Lax/Strict` | 是（同域） | **不可**（HttpOnly 挡） | SameSite/CSRF token 防 | 会话/refresh token 首选 |
-| localStorage | 否（要 JS 手填 header） | **可被 JS 偷** | 无自动带 | 仅非敏感、短时内存态；**别存 token** |
+| :--- | :--- | :--- | :--- | :--- |
+| Cookie `HttpOnly; Secure; SameSite=Lax/Strict` | 是（同域） | **不可**（`HttpOnly` 拦截） | `SameSite` / CSRF Token 防护 | 会话 / Refresh Token 首选 |
+| `localStorage` | 否（需 JS 手动填头） | **可被 JS 窃取** | 无自动携带 | 禁止存长期凭证或敏感 Token |
 
-**失败路径**：把 JWT 放 localStorage → XSS 一行 `localStorage.getItem` 全偷；Cookie 不设 HttpOnly → JS 读；不设 Secure → HTTP 明文带；不设 SameSite → 跨站被带 CSRF。Cookie 要设置 `Secure`、`HttpOnly`、`SameSite=Lax/Strict` 三件套。
+### D3 常见翻车排查表
 
-#### D3 常见翻车排查表
+| 症状 | 根因 | 排查方向 | 修复措施 |
+| :--- | :--- | :--- | :--- |
+| 伪造 `role=admin` 生效 | 接受 `alg:none` 或未验签 | 解码 Header 看 `alg` 并测篡改签名 | 算法白名单 + 恒定时间验签 |
+| 过期 Token 仍可访问 | 未校验 `exp` | 用过期 Token 调接口 | 必校 `exp/nbf`，时钟容差 ≤ 60s |
+| 改 ID 可看他人订单 | IDOR 漏归属过滤 | 用 A Token 改 ID 测 | SQL 必带 `owner_id/tenant_id` |
+| 普通用户调通删库接口 | 仅靠前端隐藏按钮 | 直调管理接口 | 服务端强制权限点校验 |
+| XSS 后长期登录态失窃 | Token 存 `localStorage` | 核查前端存储位置 | 换用 `HttpOnly+Secure+SameSite` Cookie |
 
-| 症状 | 根因 | 排查命令/方法 | 正确修复 |
-|---|---|---|---|
-| 伪造 token 里 role=admin 生效 | 信 `alg:none`/不验签 | 解 header 看 alg；用篡改 token 测 | 算法白名单、verify 签名、拒 none |
-| 过期 token 仍能访问 | 没校验 exp | 用 expired token 调接口 | 校验 exp/nbf；时钟容差 ≤60s |
-| 同一接口看别人订单 | IDOR：只查 id | 用 A 的 token 改 id 请求 | `WHERE id=? AND owner_id=?`；越权测试 |
-| 普通用户能删用户 | 垂直提权：无角色检查 | 用普通 token 调 admin 接口 | 服务端 RBAC `require_role`；别信前端隐藏 |
-| XSS 后 token 被盗 | localStorage 存 JWT | Check Application localStorage；XSS 复现 | 换 HttpOnly+Secure+SameSite Cookie |
-| PKCE 没防住截码 | 未 S256/verifier 泄漏 | 看授权请求 code_challenge_method | S256 + 随机 verifier 43–128；不重用 code |
-
-#### D4 验收自测题（4 题，先答再看）
+### D4 验收题（4 题，先作答再展开）
 
 <details>
-<summary>1. OAuth 2.1 为什么必须 PKCE？code_verifier 和 code_challenge 怎么对上的？</summary>
-防授权码被截获后换 token。App 先随机 `code_verifier`（43–128 字符），发授权请求带 `code_challenge = BASE64URL(SHA256(verifier))` 与 method=S256；换 token 时交回原 verifier，服务器重算比对。依据：实验1。
+<summary>1. OAuth 2.1 为什么必须 PKCE？code_verifier 和 code_challenge 如何匹配？</summary>
+防止授权码在回调途中被拦截换取 Token。客户端生成随机 `code_verifier`（43–128 字符），授权请求传 `code_challenge = BASE64URL(SHA256(verifier))` 与 `S256`；换 Token 时提交原 `verifier` 由服务端重算比对。
 </details>
 
 <details>
-<summary>2. 收到 alg:none 的 JWT，安全验证为什么必须拒？还需要验什么？</summary>
-alg:none 的 signature 空，谁都能改 payload（如 role=admin），必须只 allowlist algorithm（HS256/RS256），验签 + 校验 exp/nbf/aud/iss + 密钥放 KMS 不硬编码。实验2 安全验证 none: False。
+<summary>2. 收到 `alg:none` 的 JWT 为何必须拒收？还需校验哪些声明？</summary>
+`alg:none` 无有效签名，任意攻击者可伪造 Payload。必须锁死算法白名单（如 `RS256/ES256`）、验签并核对 `iss / aud / exp / nbf`，密钥经 KMS 管理与轮换。
 </details>
 
 <details>
-<summary>3. 水平越权和垂直提权各举一例并给修法？</summary>
-水平 IDOR：A 用 `/notes/2` 看 B 的 → SQL 加 `AND owner_id=当前用户`；垂直：普通用户调 `/admin/delete` → 后端 `@require_role('ADMIN')` 角色校验（不能只信前端隐藏）。
+<summary>3. 水平越权和垂直提权各举一例并给出修法？</summary>
+水平越权 IDOR：A 请求 `/notes/2` 读取 B 笔记 → SQL 增加 `AND owner_id = current_user`；垂直提权：普通用户直调 `/admin/delete` → 后端接口层强制校验原子权限点。
 </details>
 
 <details>
-<summary>4. 会话 token 放 Cookie 还是 localStorage？三种 Cookie 属性各防什么？</summary>
-首选 Cookie：`HttpOnly` 防 JS/XSS 读；`Secure` 只在 HTTPS 发；`SameSite=Lax/Strict` 防跨站 CSRF。localStorage 会被 XSS 一行偷走；若用它就别放长期 token。
+<summary>4. 会话 Token 放 Cookie 还是 `localStorage`？三种 Cookie 属性各自防什么？</summary>
+优先 Cookie：`HttpOnly` 防 JS/XSS 读取；`Secure` 限 HTTPS 传输；`SameSite=Lax/Strict` 缓解跨站 CSRF。`localStorage` 遇 XSS 会被直接读走。
 </details>
 
+---
 
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点
-1. 普通 Web 管理后台优先用 **`HttpOnly; Secure; SameSite=Lax` Cookie + Redis Session**，别迷信把长效 JWT 放 `localStorage`（一个 XSS 就全偷走！）。
-2. 防水平越权（IDOR/BOLA）不是靠前端藏按钮！**每一条详情/修改/删除 SQL 必须带 `AND tenant_id = ? AND user_id = ?`**，并写一个「用户 B 读用户 A 订单必须 404/403」的自动化测试！
-3. JWT 验签强制**白名单锁死算法**并校验 `iss / aud / exp`，Payload 里绝不塞密码、手机号和身份证号。
+1. Web / SaaS 后台优先采用 **`HttpOnly; Secure; SameSite=Lax` Cookie + Redis Session**，避免把长效 JWT 存入 `localStorage`。
+2. 防水平越权（IDOR/BOLA）依赖服务端与数据层：每条读写删 SQL 必带 `tenant_id / user_id` 归属条件（或叠加 PG RLS），并保留越权自动化用例。
+3. JWT 强制算法白名单与 `kid` 密钥轮换，校验 `iss / aud / exp / nbf`，Payload 不存隐私数据。
 
-### 二、新人最常「交学费」常见问题与排查顺序
-> ⚠️ 常见问题：JWT 没验签名或塞了敏感信息、只做“登录校验”漏做“越权校验（IDOR）导致改 URL ID 看光别人订单”、密码用 MD5 裸哈希。排查顺序：① 所有按 ID 读写接口必验 `resource.owner_id == current_user`；② 密码立刻升级 `Argon2id`/`bcrypt`；③ JWT 设短过期 + 服务端可吊销 Refresh/Session。
+### 二、新人高频故障与排查顺序
+> ⚠️ 典型事故：JWT 未验签或接收 `alg:none`；只校登录态漏校对象归属引发 IDOR；密码使用 MD5/SHA-256 裸哈希；CORS 在带凭证时反射任意 Origin。排查顺序：① 核查所有按 ID 访问接口的归属 SQL；② 密码算法升级 `Argon2id/bcrypt`；③ 启用短 Access + 可吊销 Refresh 轮换链。
 
-### 三、随身工具箱与老手组合口诀
-- jwt.io（本地离线解码核对 Header/Payload/过期时间，绝别贴生产密钥！）
-- Keycloak / Casbin / OPA（成熟开源身份中心与细粒度权限策略引擎）
-- OWASP ASVS 清单（上线前逐条打钩核验认证授权防线）
+### 三、随身工具箱与组合用法
+- `jwt-cli` / **本地离线脚本**（解析 Header/Payload/过期时间，绝不向第三方网页粘贴生产密钥）
+- **Keycloak** / **Authentik** / **Casbin** / **OPA**（成熟开源 IdP 与策略引擎）
+- **OWASP ASVS 清单**（上线前逐条核验认证授权防线）
 
-> **组合用法口诀**：登录认证选成熟标准（OIDC/OAuth 2.1 + PKCE）绝不自研加密协议 → Cookie 必挂 `HttpOnly + Secure + SameSite` → 敏感动作强二次验证。
+> **组合口诀**：认证采用成熟标准（OIDC/OAuth 2.1 + PKCE）→ 会话 Cookie 挂齐三属性 → 越权防线钉死在 SQL 与自动化回归测。

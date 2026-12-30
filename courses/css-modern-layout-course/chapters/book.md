@@ -165,7 +165,7 @@ styles/
 
 ### 第 3 课 `【零基础必修】` 选择器权重（Specificity）与 `!important` 戒断指南
 
-> **大白话类比**：两条 CSS 规则同时给同一个按钮上色，谁赢？就像**扑克牌比大小**——内联 `style=""` 是王炸，`#id` 是 A，`.class / :hover / [attr]` 是 K，标签 `div / p` 是 2。先比最高档数量，同分再看“谁写在后面”。
+> **大白话类比**：两条 CSS 规则同时给同一个按钮上色，谁赢？就像**扑克牌比大小**——内联 `style=""` 是核心主力，`#id` 是 A，`.class / :hover / [attr]` 是 K，标签 `div / p` 是 2。先比最高档数量，同分再看“谁写在后面”。
 
 我们用三元组 `(A, B, C)` 来算权重：
 - **A 位**：ID 选择器（如 `#header`）的个数；
@@ -397,7 +397,7 @@ body {
 
 ### 第 6 课 `【核心必学】` Flexbox 核心心法：先分清“主轴”与“交叉轴”
 
-> **大白话类比**：Flexbox 就像**一串穿在竹签上的糖葫芦**。竹签方向叫**主轴（Main Axis）**，垂直于竹签的方向叫**交叉轴（Cross Axis）**。默认 `flex-direction: row`（竹签横着放），改成 `column`（竹签竖着放），两条轴线立刻互换 90°！
+> **大白话类比**：Flexbox 就像**一串穿在竹签上的糖葫芦**。竹签方向叫**主轴（Main Axis）**，垂直于竹签的方向叫**交叉轴（Cross Axis）**。默认 `flex-direction: row`（竹签横着放），改成 `column`（竹签竖着放），两条轴线立刻互换 90°。
 
 记住两句口诀，Flex 永远不晕：
 - **`justify-content`** 管**主轴**怎么分布（`flex-start` / `center` / `flex-end` / `space-between` / `space-evenly`）；
@@ -476,7 +476,7 @@ body {
 
 ### 第 7 课 `【核心必学】` `gap` 间距与 `flex-wrap` 自动换行
 
-早期写标签栏或商品列表时，通常要写 `.tag { margin-right: 8px; margin-bottom: 8px; }` 然后再写 `.tag:last-child { margin-right: 0; }`，一旦换行最右边依然歪掉。现代 Flexbox 原生支持 **`gap`**（可写 `gap: 12px` 或 `gap: 16px 8px` 分别控制行距与列距），**只在元素与元素之间留空，首尾干干净净**！
+早期写标签栏或商品列表时，通常要写 `.tag { margin-right: 8px; margin-bottom: 8px; }` 然后再写 `.tag:last-child { margin-right: 0; }`，一旦换行最右边依然歪掉。现代 Flexbox 原生支持 **`gap`**（可写 `gap: 12px` 或 `gap: 16px 8px` 分别控制行距与列距），**只在元素与元素之间留空，首尾干干净净**。
 
 ```html
 <!doctype html>
@@ -527,14 +527,14 @@ body {
 - **`align-items`**：管**单行内**各个元素彼此怎么对齐（例如高矮不一的按钮居中对齐）。
 - **`align-content`**：只有开启 `flex-wrap: wrap` 产生**多行**且容器有富余高度时才生效，它管“这好几行作为一个整体”是贴顶、居中还是撑开分布。
 
-> **避坑提醒**：`gap` 在早年的 iOS 14.0 以前 Safari 的 Flexbox 中不支持（Grid 早支持），如今主流版本已全面支持。如果你的产品必须兼容极老内嵌 WebView，才需回退到负 margin 方案；否则无脑用 `gap`！
+> **避坑提醒**：`gap` 在早年的 iOS 14.0 以前 Safari 的 Flexbox 中不支持（Grid 早支持），如今主流版本已全面支持。如果你的产品必须兼容极老内嵌 WebView，才需回退到负 margin 方案；否则直接用 `gap`。
 
 <details>
 <summary>小练习：如果去掉 `.tag-cloud` 的 `flex-wrap: wrap`，同时给每个 `.tag` 加 `flex-shrink: 0` 会发生什么？</summary>
 标签既不换行也不肯缩小，会直接捅破 `360px` 的虚线框造成横向溢出！这恰好适合用来做手机端可左右滑动的胶囊菜单（再配合 `overflow-x: auto;`）。
 </details>
 
-### 第 8 课 `【核心必学】` 彻底搞懂 `flex: 1` 与 `min-width: 0` 防文字撑爆神坑！
+### 第 8 课 `【核心必学】` 彻底搞懂 `flex: 1` 与 `min-width: 0` 防文字撑爆神坑。
 
 > **大白话类比**：`flex` 是三个开关的缩写——**`flex-grow`（有富余空间时抢几份）**、**`flex-shrink`（空间不够时缩几份）**、**`flex-basis`（分配前的理想初始宽度）**。
 
@@ -618,7 +618,7 @@ body {
 
 ### 第 9 课 `【核心必学】` 导航栏、底部操作栏与 `margin-left: auto` 推右神技
 
-> **大白话类比**：在 Flex 容器里，`margin: auto` 像一块**贪吃海绵**，会把那个方向上所有剩余的空白一口气吸干，从而把元素精准顶到另一端！
+> **大白话类比**：在 Flex 容器里，`margin: auto` 像一块**贪吃海绵**，会把那个方向上所有剩余的空白一口气吸干，从而把元素精准顶到另一端。
 
 以前做顶栏“左侧 Logo + 中间 3 个菜单 + 右侧登录/主题按钮”，初学者常常多包好几层 `<div>` 再用 `justify-content: space-between`。无需多层嵌套，直接给“想开始靠右的那个元素”加一句 **`margin-left: auto;`**（逻辑属性写法 **`margin-inline-start: auto;`**），代码瞬间少一半嵌套。
 
@@ -704,7 +704,7 @@ body {
 
 #### 动手实验清单（边拖边观察变化）
 
-1. **体验主轴切换**：在 Flexbox 模式下把方向从 `row` 切成 `column`，观察原本管左右的 `justify-content` 是否立刻变成了管上下！
+1. **体验主轴切换**：在 Flexbox 模式下把方向从 `row` 切成 `column`，观察原本管左右的 `justify-content` 是否立刻变成了管上下。
 2. **验证 `flex-wrap`**：把卡片数量增加或把宽度拉窄，对比 `nowrap`（挤成瘦条）与 `wrap`（优雅折行）的差异。
 3. **感受 `gap` 的整洁**：拖动 `gap` 滑块从 `0px` 到 `24px`，注意最外圈贴边始终对齐，不会在容器边缘凭空多出一圈边距。
 4. **对比 Flex 与 Grid**：切换到 Grid 模式，把最小列宽调成 `180px` 左右，慢慢拖动视口/列宽，感受最后一行在 Flex `wrap`（可能留出参差空缺）和 Grid `auto-fit`（列线笔直对齐）上的本质区别。
@@ -780,14 +780,14 @@ body {
 </html>
 ```
 
-> **避坑提醒**：`fr`（fraction 剩余份数）和 `%` 不一样！如果你写 `grid-template-columns: 50% 50%; gap: 20px;`，总宽会变成 **`100% + 20px`** 直接横向溢出；改写 **`1fr 1fr`** 会先扣掉 `20px` 的 `gap`，再把剩余空间完美平分！
+> **避坑提醒**：`fr`（fraction 剩余份数）和 `%` 不一样！如果你写 `grid-template-columns: 50% 50%; gap: 20px;`，总宽会变成 **`100% + 20px`** 直接横向溢出；改写 **`1fr 1fr`** 会先扣掉 `20px` 的 `gap`，再把剩余空间完美平分。
 
 <details>
 <summary>小练习：为什么给 `main` 也写上 `min-width: 0`？</summary>
-CSS Grid 的 `1fr` 等价于 `minmax(auto, 1fr)`，如果里面放了超长 `<pre>` 代码块同样会把轨道撑宽。加上 `min-width: 0`（或把轨道写成 `minmax(0, 1fr)`）就能彻底封死横向溢出！
+CSS Grid 的 `1fr` 等价于 `minmax(auto, 1fr)`，如果里面放了超长 `<pre>` 代码块同样会把轨道撑宽。加上 `min-width: 0`（或把轨道写成 `minmax(0, 1fr)`）就能彻底封死横向溢出。
 </details>
 
-### 第 12 课 `【核心必学】` 1 行代码实现零媒体查询响应式卡片墙！
+### 第 12 课 `【核心必学】` 1 行代码实现零媒体查询响应式卡片墙。
 
 过去要让一个商品列表在桌面显示 4 列、平板显示 2 列、手机显示 1 列，你得写 3 个 `@media` 媒体查询还要手动调百分比宽度。CSS Grid 只用一行就能让浏览器**自动根据容器宽度计算能塞几列**：
 
@@ -856,7 +856,7 @@ CSS Grid 的 `1fr` 等价于 `minmax(auto, 1fr)`，如果里面放了超长 `<pr
 
 ### 第 13 课 `【核心必学】` 跨行跨列（`grid-column: span 2`）与 Bento 便当盒布局
 
-> **大白话类比**：苹果发布会和高级 SaaS 官网最爱的 **Bento（便当盒）布局**，就是把规则网格中的部分单元格**合并单元格**——重点数据卡横跨两列（`span 2`），竖向时间轴纵跨两行（`grid-row: span 2`），主次一眼分明！
+> **大白话类比**：苹果发布会和高级 SaaS 官网最爱的 **Bento（便当盒）布局**，就是把规则网格中的部分单元格**合并单元格**——重点数据卡横跨两列（`span 2`），竖向时间轴纵跨两行（`grid-row: span 2`），主次一眼分明。
 
 CSS Grid 提供两种画图方式：
 1. **`grid-template-areas`**：像画 ASCII 字符地图一样直观，特别适合整页宏观骨架；
@@ -933,7 +933,7 @@ CSS Grid 提供两种画图方式：
 .portal > footer { grid-area: foot; }
 ```
 
-> **避坑提醒**：`grid-template-areas` 每一行的名称数量必须完全相等，且每个同名区域只能拼成**完整矩形**（不能拼成 L 形），写空位用英文句点 `.` 表示。此外，手机窄屏下需要取消 `grid-column: span 2`，否则在 1 列网格里硬写 `span 2` 会强行多造出一条隐式窄列把画面挤歪！
+> **避坑提醒**：`grid-template-areas` 每一行的名称数量必须完全相等，且每个同名区域只能拼成**完整矩形**（不能拼成 L 形），写空位用英文句点 `.` 表示。此外，手机窄屏下需要取消 `grid-column: span 2`，否则在 1 列网格里硬写 `span 2` 会强行多造出一条隐式窄列把画面挤歪。
 
 <details>
 <summary>小练习：如果一个 Bento 网格里某个 `span 2` 卡片导致上一行右侧留出了一块白洞，有什么属性可以自动填洞？</summary>
@@ -956,7 +956,7 @@ CSS Grid 提供两种画图方式：
 
 #### 2. 多张卡片标题长短不一，如何让标题、正文、按钮三条线全齐平？
 
-过去在单卡内部用 `display: flex; flex-direction: column;` + 底部 `margin-top: auto` 能让**底部按钮**齐平，但中间的**正文起始线**依然高低错落。现代 CSS **`subgrid`（子网格）** 终于彻底终结了这个千年难题：让每张卡片直接继承外层大网格的行线！
+过去在单卡内部用 `display: flex; flex-direction: column;` + 底部 `margin-top: auto` 能让**底部按钮**齐平，但中间的**正文起始线**依然高低错落。现代 CSS **`subgrid`（子网格）** 终于彻底终结了这个千年难题：让每张卡片直接继承外层大网格的行线。
 
 ```html
 <!doctype html>
@@ -1022,15 +1022,15 @@ CSS Grid 提供两种画图方式：
 
 ### 第 15 课 `【核心必学】` 图片与视频防变形：`aspect-ratio` + `object-fit: cover`
 
-> **大白话类比**：把一张竖拍自拍硬塞进横屏相框，直接拉伸会变“大饼脸”。`aspect-ratio` 负责**先锁死相框比例（如 16:9）**，`object-fit: cover` 负责**像摄影师一样等比放大并居中裁掉多余边缘**，主角永远不畸变！
+> **大白话类比**：把一张竖拍自拍硬塞进横屏相框，直接拉伸会变“大饼脸”。`aspect-ratio` 负责**先锁死相框比例（如 16:9）**，`object-fit: cover` 负责**像摄影师一样等比放大并居中裁掉多余边缘**，主角永远不畸变。
 
-再也不用记忆古老的 `padding-top: 56.25%` 占位黑魔法了，现代 CSS 一行搞定封面图、视频播放器、正方形头像，并且能从根源杜绝页面加载时的**内容跳动（CLS，Cumulative Layout Shift）**！
+再也不用记忆古老的 `padding-top: 56.25%` 占位黑魔法了，现代 CSS 一行搞定封面图、视频播放器、正方形头像，并且能从根源杜绝页面加载时的**内容跳动（CLS，Cumulative Layout Shift）**。
 
 | `object-fit` 值 | 表现效果 | 适用场景 |
 | --- | --- | --- |
 | `cover`（最常用） | 填满容器，保持比例，超出部分裁切 | 封面图、头像、Banner 海报 |
 | `contain` | 完整显示整张图，不裁切（可能留白边） | 电商商品白底图、Logo、图表截图 |
-| `fill`（默认） | 强行拉伸填满，会变形！ | 几乎从不使用 |
+| `fill`（默认） | 强行拉伸填满，会变形。 | 几乎从不使用 |
 
 #### 可直接运行的封面图与头像防变形代码
 
@@ -1096,14 +1096,14 @@ CSS Grid 提供两种画图方式：
 
 <details>
 <summary>小练习：为什么人像海报常用 `object-position: center top` 而不是默认 `center`？</summary>
-竖拍人物的头部通常在图片上方三分之一处。默认居中裁切成横图时容易“只剩肚子和脖子”，加上 `object-position: center top` 或 `center 20%` 就能稳稳保住人脸！
+竖拍人物的头部通常在图片上方三分之一处。默认居中裁切成横图时容易“只剩肚子和脖子”，加上 `object-position: center top` 或 `center 20%` 就能稳稳保住人脸。
 </details>
 
 ## 阶段四：响应式、主题系统与 60fps 动效深入（第 16–24 课）
 
 ### 第 16 课 `【核心必学】` 移动优先响应式设计与常用断点规范
 
-> **大白话类比**：与其先把豪华三层别墅建好再拿锤子敲碎塞进手机屏幕（桌面优先），不如**先搭好精巧单人帐篷（手机基础样式），屏幕变宽后再一层层加装客厅和阳台（`min-width` 增强）**！
+> **大白话类比**：与其先把豪华三层别墅建好再拿锤子敲碎塞进手机屏幕（桌面优先），不如**先搭好精巧单人帐篷（手机基础样式），屏幕变宽后再一层层加装客厅和阳台（`min-width` 增强）**。
 
 这就是行业标配的**移动优先（Mobile-First）**：基础 CSS 不包任何媒体查询，天然适配 `375px` 手机；只用 **`min-width`** 逐级向上增强，避免大量互相覆盖的冗余代码。
 
@@ -1158,7 +1158,7 @@ CSS Grid 提供两种画图方式：
 
 ### 第 17 课 `【核心必学】` CSS 自定义属性（变量）与一键日夜双主题架构
 
-> **大白话类比**：给按钮写死 `#2563eb` 就像在每面墙上直接刷油漆，想改色得重新刮墙。改用**语义化 CSS 变量**（`--bg`, `--surface`, `--text`, `--accent`）就像给全屋装了**总配电箱与开关**——切换 `data-theme="dark"` 时，只改 `:root` 里那几个变量值，全站几百个组件瞬间换肤！
+> **大白话类比**：给按钮写死 `#2563eb` 就像在每面墙上直接刷油漆，想改色得重新刮墙。改用**语义化 CSS 变量**（`--bg`, `--surface`, `--text`, `--accent`）就像给全屋装了**总配电箱与开关**——切换 `data-theme="dark"` 时，只改 `:root` 里那几个变量值，全站几百个组件瞬间换肤。
 
 ```html
 <!doctype html>
@@ -1237,7 +1237,7 @@ CSS Grid 提供两种画图方式：
 
 <details>
 <summary>小练习：为什么 `html[data-theme="dark"]` 比 `.dark` 好维护，以及忘记写 `color-scheme: dark` 会发生什么？</summary>
-`html[data-theme="dark"]` 语义明确且方便扩展多套主题（如 `ocean`、`forest`、`sepia`）；忘记写 `color-scheme: dark` 时，页面虽然黑了，但原生滚动条、`<select>` 下拉框和日期选择器可能依然刺眼发白！
+`html[data-theme="dark"]` 语义明确且方便扩展多套主题（如 `ocean`、`forest`、`sepia`）；忘记写 `color-scheme: dark` 时，页面虽然黑了，但原生滚动条、`<select>` 下拉框和日期选择器可能依然刺眼发白。
 </details>
 
 ### 第 18 课 `【进阶精通】` 流体排版 `clamp()` 与容器查询 `@container`
@@ -1254,7 +1254,7 @@ h1 { font-size: clamp(1.5rem, 1rem + 2.5vw, 3rem); }
 .section { padding-block: clamp(2rem, 5vw, 5rem); }
 ```
 
-小技巧：中间项写成 **`1rem + 2.5vw`**（而不是纯 `5vw`），是为了保证用户在浏览器里放大默认字号时，标题依然能跟着放大，兼顾无障碍合规！
+小技巧：中间项写成 **`1rem + 2.5vw`**（而不是纯 `5vw`），是为了保证用户在浏览器里放大默认字号时，标题依然能跟着放大，兼顾无障碍合规。
 
 #### 2. `@container` 容器查询：真正的组件级自适应
 
@@ -1304,7 +1304,7 @@ h1 { font-size: clamp(1.5rem, 1rem + 2.5vw, 3rem); }
 </html>
 ```
 
-> **避坑提醒**：写完 `@container` 发现纹丝不动？99% 是忘了给**父祖先**加 `container-type: inline-size`（注意不能加在要查询的组件自己身上！）。另外，绝对不要使用 `container-type: size`，否则高度会塌陷成 `0`。
+> **避坑提醒**：写完 `@container` 发现纹丝不动？99% 是忘了给**父祖先**加 `container-type: inline-size`（注意不能加在要查询的组件自己身上）。另外，绝对不要使用 `container-type: size`，否则高度会塌陷成 `0`。
 
 <details>
 <summary>小练习：如果页面同时有多层嵌套容器，如何精确指定 `@container` 听哪个爸爸的话？</summary>
@@ -1382,7 +1382,7 @@ h1 { font-size: clamp(1.5rem, 1rem + 2.5vw, 3rem); }
 
 ### 第 20 课 `【进阶精通】` 丝滑 60fps 动效黄金法则：只动画 `transform` 和 `opacity`
 
-> **大白话类比**：改变 `width / height / top / left / margin` 就像**在家里推倒承重墙重盖**，浏览器被迫把整页尺寸重新测量（**Reflow 回流**），帧率瞬间掉成 PPT；只改 **`transform`（位移/缩放/旋转）** 和 **`opacity`（透明度）** 则像**把画在透明玻璃片上的贴纸轻轻滑过去**，直接交给显卡 GPU 合成层处理，稳稳 60fps 丝滑如黄油！
+> **大白话类比**：改变 `width / height / top / left / margin` 就像**在家里推倒承重墙重盖**，浏览器被迫把整页尺寸重新测量（**Reflow 回流**），帧率瞬间掉成 PPT；只改 **`transform`（位移/缩放/旋转）** 和 **`opacity`（透明度）** 则像**把画在透明玻璃片上的贴纸轻轻滑过去**，直接交给显卡 GPU 合成层处理，稳稳 60fps 丝滑如黄油。
 
 | 动画属性 | 触发阶段 | 流畅度 | 正确替代写法 |
 | --- | --- | --- | --- |
@@ -1510,7 +1510,7 @@ html[data-theme="dark"] .glass-header {
 2. **Style（样式计算）**：结合选择器权重、继承与变量算出每个节点最终 CSS 值（即 DevTools 的 **Computed**）；
 3. **Layout（布局 / 回流 Reflow）**：算清每个盒子的精确宽高和 `(x, y)` 坐标；
 4. **Paint（绘制 / 重绘 Repaint）**：把颜色、文字、边框、阴影画到像素图层上；
-5. **Composite（合成）**：由显卡 GPU 把多个图层按 `z-index` 和 `transform / opacity` 拼成最终一帧画面！
+5. **Composite（合成）**：由显卡 GPU 把多个图层按 `z-index` 和 `transform / opacity` 拼成最终一帧画面。
 
 | 操作示例 | 从哪一步重算？ | 性能代价 |
 | --- | --- | --- |
@@ -1540,7 +1540,7 @@ html[data-theme="dark"] .glass-header {
 
 - **看几何与边距**：Elements → Computed 盒模型图；
 - **看 Flex/Grid 轨道**：点击元素旁 `flex` / `grid` 徽章开启彩色虚线叠加层；
-- **抓掉帧真凶**：打开 **Rendering → Paint flashing**（重绘区域会闪绿框），如果只是滑动一个抽屉结果整屏闪绿，立刻检查是不是动画了 `left / top / width`！
+- **抓掉帧真凶**：打开 **Rendering → Paint flashing**（重绘区域会闪绿框），如果只是滑动一个抽屉结果整屏闪绿，立刻检查是不是动画了 `left / top / width`。
 
 <details>
 <summary>小练习：修改元素的 `visibility: hidden` 和 `display: none`，哪个会触发 Layout（回流）？</summary>
@@ -1591,7 +1591,7 @@ html[data-theme="dark"] .glass-header {
 2. `sticky` 玻璃拟态吸顶 Flex 导航栏（`margin-left: auto` 推右 + `overflow-x: clip` 不失效）；
 3. 桌面 Bento Grid 主视觉 Hero（`clamp()` 流体大标题）；
 4. `repeat(auto-fit, minmax(min(260px, 100%), 1fr))` 零媒体查询响应式作品卡片墙（`aspect-ratio: 16 / 9` + `grid-template-rows: auto auto 1fr auto` 底部链接齐平）；
-5. `transform / opacity` 60fps 悬停上浮 + `prefers-reduced-motion` 无障碍兜底 + 手机 `375px` 零横向溢出！
+5. `transform / opacity` 60fps 悬停上浮 + `prefers-reduced-motion` 无障碍兜底 + 手机 `375px` 零横向溢出。
 
 ```html
 <!doctype html>
@@ -1801,7 +1801,7 @@ html[data-theme="dark"] .glass-header {
 ### 附录 B 浏览器 DevTools 排 CSS 错 3 步法
 1. 右键「检查」看右侧 **Computed（计算样式）** 面板，确认实际生效的宽高与内外边距；
 2. 点击元素的 `flex` / `grid` 蓝色小徽章，直接在页面上点亮网格辅助线；
-3. 若页面出现莫名横向滚动条，在控制台临时加 `* { outline: 1px solid red; }` 一秒揪出撑出屏幕的罪魁祸首！
+3. 若页面出现莫名横向滚动条，在控制台临时加 `* { outline: 1px solid red; }` 一秒揪出撑出屏幕的罪魁祸首。
 
 ### 附录 C：可运行阶梯实验与验收指南（含失败路径）
 
@@ -1927,9 +1927,9 @@ auto-fit 会按容器宽度尽量放 220px 的列并自动换列（手机 1 列�
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点
-1. 所有项目 CSS 顶部第一行写死 `*, *::before, *::after { box-sizing: border-box; }`，并给 Flex 子项中可能含长文本/代码块的容器加上 `min-width: 0`，消灭 70% 莫名撑爆错位！
+1. 所有项目 CSS 顶部第一行写死 `*, *::before, *::after { box-sizing: border-box; }`，并给 Flex 子项中可能含长文本/代码块的容器加上 `min-width: 0`，消灭 70% 莫名撑爆错位。
 2. 用 `grid-template-columns: repeat(auto-fit, minmax(260px, 1fr))` 搭配 `gap` 做卡片墙，1 行自动完成桌面到手机响应式，彻底摆脱满屏媒体查询。
-3. 做悬停/抽屉/弹窗动效时，只对 `transform` 和 `opacity` 做过渡（GPU 合成层 60fps），绝不动画 `width / height / top / left` 引发整页重排掉帧！
+3. 做悬停/抽屉/弹窗动效时，只对 `transform` 和 `opacity` 做过渡（GPU 合成层 60fps），绝不动画 `width / height / top / left` 引发整页重排掉帧。
 
 ### 二、新人最常「交学费」常见问题与排查顺序
 > ⚠️ 最气人常见问题：给导航栏设了 `position: sticky; top: 0;` 死活不吸顶，或者手机端莫名多出一条 20px 横向滚动条！排查顺序：① 查 `sticky` 的所有祖先元素是否设了 `overflow: hidden`（改为 `overflow-x: clip` 立刻痊愈）；② 在控制台注入 `* { outline: 1px solid red; }` 一秒揪出溢出宽度的元凶元素。

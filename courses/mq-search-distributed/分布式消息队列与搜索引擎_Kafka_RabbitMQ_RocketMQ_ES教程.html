@@ -188,9 +188,9 @@ html[data-theme="dark"] .mqd_btn { color:#06130c; }
 <section class="stage-banner" id="stage-1"><h2>阶段一：MQ 价值、投递语义与引擎模型（第 1–6 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 MQ 三大价值：异步、解耦、削峰与什么时候不用 MQ"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> MQ 三大价值：异步、解耦、削峰与什么时候不用 MQ</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
 <p>消息队列是系统之间的异步驿站：主流程落库后发事件，下游各自处理，从而缩短响应、解除同步依赖、吸收峰值。但强一致即时结果、简单点查和小系统未必需要 MQ，引入它会增加最终一致、重试、幂等和运维成本。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>异步适合通知、积分、搜索同步和报表等非即时路径；支付结果、库存强一致和用户立刻查询写入结果应先评估同步事务。</li><li>解耦允许新增消费者不改生产者，但事件契约、版本、投递语义和下游故障仍要有人负责，不能把解耦变成无人负责。</li><li>削峰必须配合消费者有界并发、重试与数据库限流；队列只是缓冲区，下游长期处理不过来时积压只是延迟爆炸。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>画一条下单链路，标出可异步与必须同步的步骤。</li><li>估算加入 MQ 后的响应时间、最终一致窗口和运维成本。</li><li>写出三个不用 MQ 的场景和一个适用场景，说明边界。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把 MQ 当全局事务或无限缓冲；业务无法容忍重复/延迟/补偿，或只是一个小异步任务时，数据库任务表/同步 API 可能更简单可靠。</blockquote>
 <p><strong>验收证据：</strong> 能说明 MQ 的价值与不适用边界，并为一条流程选出正确交互方式。 提交链路图、同步/异步边界与不用 MQ 的理由。</p>
@@ -198,45 +198,45 @@ html[data-theme="dark"] .mqd_btn { color:#06130c; }
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 At-Most、At-Least 与 Exactly-Once 的真实语义"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> At-Most、At-Least 与 Exactly-Once 的真实语义</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>At-Most-Once 可能不重但可能丢；At-Least-Once 可能重但保证处理机会；Exactly-Once 是端到端业务效果只生效一次。网络 ACK 丢失不可消除，所以多数工程选择至少一次加下游幂等，而不是宣称绝对一次投递。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>生产重试、Broker 复制/落盘与消费端 ACK 是独立故障域，任何一段超时都会产生重复或不确定结果。</li><li>Kafka 等有事务/幂等生产者和消费转换能力，但外部数据库、HTTP API 与通知仍不在同一事务，跨系统需要 Outbox 或幂等补偿。</li><li>幂等不是只在 Redis setIfAbsent：要覆盖业务写、状态机、副作用与重复响应，数据库唯一键和条件更新更接近最终事实。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>让生产者超时后重试同一订单事件，观察 Broker 与消费者是否重复。</li><li>在消费者业务完成后故意丢 ACK，让消息重投，验证幂等表只生效一次。</li><li>写一个 exactly-once 效果声明，列出关键唯一键与故障测试。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要为了追求 Exactly-Once 把数据库、消息和外部 API 全塞进一个大事务；先定义业务可接受语义与可验证幂等，复杂度必须换来真实收益。</blockquote>
 <p><strong>验收证据：</strong> 能准确区分三种语义，并证明至少一次投递下的业务幂等效果。 提交故障注入、重复消息结果和端到端语义声明。</p>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 RabbitMQ 模型：Exchange、Queue、Binding、手动 ACK 与 DLX"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【零基础必修】</span> RabbitMQ 模型：Exchange、Queue、Binding、手动 ACK 与 DLX</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
 <p>RabbitMQ 生产者把消息发给 Exchange，由 Direct、Topic、Fanout 或 Headers 与 Binding 路由到 Queue；消费者手动 ACK 后消息才安全移除，失败可 requeue、nack 或走死信交换机。AMQP 路由灵活，但队列持久化、消息持久化、confirm 与仲裁队列要一起配置。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>Exchange、Queue、Binding 的名称、类型和参数在声明冲突时会失败，多环境与升级要用策略/迁移管理，不能只靠隐式 auto-declare。</li><li>消费者关闭 auto_ack，业务成功再 basicAck；异常 nack 要区分可重试与不可重试，避免无限 requeue 占满队列。</li><li>DLX 要配 Exchange、Routing Key 和队列参数，毒消息进入 DLQ 后有人工查看、修复、审批重放；消息 TTL 与最大长度要防无限积压。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>声明 Direct 与 Topic Exchange、持久队列和绑定，发布三类 routing key。</li><li>消费者关闭自动确认，模拟异常并验证 requeue 与 DLQ。</li><li>配置 TTL+DLX 或延迟插件实验，测量实际延迟和队头影响。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要 auto_ack 后再处理业务，进程崩溃会丢消息；也不要让失败消息无限 requeue，毒消息会把内存、磁盘和正常消费全部堵死。</blockquote>
 <p><strong>验收证据：</strong> 能画出 Exchange→Queue→Consumer→DLX 路径，并证明手动 ACK 与毒消息隔离。 提交拓扑、消息属性、ACK/拒绝日志与 DLQ 重放记录。</p>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 RocketMQ：事务半消息、延迟等级、Tag 过滤与顺序队列"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> RocketMQ：事务半消息、延迟等级、Tag 过滤与顺序队列</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
 <p>RocketMQ 面向业务可靠流：事务消息先发半消息，执行本地事务后提交或回滚，Broker 再回查兜底；延迟等级用于超时关单；Tag 或属性过滤减少无关消费；顺序消息需生产者按 Key 投同一队列且消费者顺序处理。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>事务消息连接本地事务与事件提交，但回查接口必须查询真实数据库状态、幂等且能超时重试，不能依赖内存临时变量。</li><li>延迟等级通常是固定档位，不等于任意延迟调度；准确到期与版本限制要核对，超时关单必须再次检查订单状态避免误关。</li><li>Tag 过滤依赖版本、队列和消费组配置，Tag 不是安全权限；顺序队列只保证同一 MessageQueue 内顺序，重试与死信会破坏直觉。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>用学习环境实现半消息、本地订单与 commit，模拟 Broker 回查。</li><li>投递延迟等级并测试提前/准时关单边界，消费者再次校验订单。</li><li>用同一 orderId 路由顺序消息，模拟重启与重试验证顺序恢复。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把事务半消息当跨系统分布式事务；下游通知和搜索仍可能重复或延迟，业务必须用状态机与幂等兜底。</blockquote>
 <p><strong>验收证据：</strong> 能说明半消息/回查、延迟与顺序边界，并验证关键幂等路径。 提交事务状态、回查日志、延迟与顺序故障演练。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 Kafka：Topic、Partition、Offset、Consumer Group 与 KRaft"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> Kafka：Topic、Partition、Offset、Consumer Group 与 KRaft</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Kafka 以追加日志组织 Topic，Partition 是并行与有序单位，Offset 是位置，Consumer Group 内一个 Partition 同一时刻只分配给一个消费者。高吞吐来自顺序写、页缓存、批量压缩和分区并行；复杂路由与任意延迟通常不如专门 MQ 直接。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>同一消费组消费者数超过 Partition 会空转，扩容前先看分区数与单条处理速率；分区变更还会影响 Key 哈希路由与新消息顺序。</li><li>KRaft 模式减少 ZooKeeper 运维，但元数据与控制器仍有 quorum、版本和容量要求，不能以为去掉 ZK 就没有协调面。</li><li>acks、min.insync.replicas、副本因子与事务/幂等配置要组合；Offset 是消费进度不是业务完成证明，先提交后处理会丢。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>建 3 分区 Topic，按 orderId 作 Key 生产，观察同 Key 进入同一分区。</li><li>启动 2 个和 4 个同组消费者，记录 partition assignment 与空转。</li><li>关闭自动提交，业务成功后提交 offset，模拟崩溃与重启。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把 Kafka 当全局有序队列；只有单分区内有序，跨分区没有全局序，更不要为了全局顺序把所有消息压到一个分区牺牲吞吐。</blockquote>
 <p><strong>验收证据：</strong> 能解释 Partition/Offset/Group 与并行上限，并证明 Key 路由和手动提交。 提交分区分配、offset、lag 与故障恢复记录。</p>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 Pulsar、Redis Streams、数据库队列与 gRPC：不要默认上 Kafka"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> Pulsar、Redis Streams、数据库队列与 gRPC：不要默认上 Kafka</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Pulsar 提供多租户、分层存储与多种订阅语义；Redis Streams 在已有 Redis 的小项目中可做轻量消费组；PostgreSQL 事务表配合 FOR UPDATE SKIP LOCKED 与业务同库；gRPC 适合同步请求响应。选最简工具先跑通，别为架构观感引入重组件。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>已有 Redis 且量小，可用 XADD、XREADGROUP、XACK 与 pending 管理，但要评估持久化、故障恢复、重复丢失和运维，不能把缓存当唯一账本。</li><li>数据库任务表与业务写入同事务，worker 用锁、可见性超时和重试，简单但高并发轮询会压 DB；适合低频可靠任务而非百万 TPS。</li><li>Pulsar 的 broker、bookie、租户和订阅增加运维复杂度，但多租户、存算分离和回放有价值；同步 gRPC 适合要立即返回的调用。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>用 Redis Streams 消费组、DB 任务表和 Kafka 各设计一个低频通知任务，比较复杂度。</li><li>用 SKIP LOCKED 或多 worker 查询演示任务不重复领取。</li><li>写一份迁移边界：何时从轻量队列升级专用 MQ，触发指标是什么。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把数据库轮询写成每秒全表扫，也不要把 Redis 当无持久化保障的 MQ；轻量替代的前提是容量、故障和未来迁移都能解释。</blockquote>
 <p><strong>验收证据：</strong> 能按规模、事务、运维和生态选择 MQ、Redis Streams、DB 队列或同步 RPC，并说明迁移触发。 提交场景矩阵、原型样本与成本/故障差异。</p>
@@ -245,45 +245,45 @@ html[data-theme="dark"] .mqd_btn { color:#06130c; }
 <section class="stage-banner" id="stage-2"><h2>阶段二：不丢、不重、有序与故障恢复（第 7–13 课）</h2></section>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 生产端可靠发送：确认、重试、Outbox 与幂等键"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 生产端可靠发送：确认、重试、Outbox 与幂等键</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
 <p>生产端失败可能发生在本地事务前、网络传输中或 Broker 确认后。要可靠地把业务已提交和事件最终送达连起来，Outbox 或本地消息表与异步投递器通常比应用里两次独立调用更可控。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>Broker confirm 或 acks 只证明到达和存储策略，应用不能凭发送返回就把本地数据库与事件视为原子。</li><li>Outbox 记录 eventId、业务键、payload、状态、重试和时间，业务事务同时写事件，投递器锁定并重试，发送成功后标记。</li><li>重试要有上限、退避与告警，事件 payload 带版本和幂等键；超时后 Broker 可能已收，重放必须由下游唯一约束去重。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>实现订单事务与 Outbox 同写，投递器发送 MQ，模拟 DB 成功但发送失败。</li><li>超时重试同一事件，验证下游只生效一次。</li><li>给 Outbox 建状态与时间索引，压测积压和清理。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要在业务事务提交后直接发 MQ 并忽略失败，中间崩溃会造成数据库有订单而下游永不知道；必须用可重放事件与补偿关闭窗口。</blockquote>
 <p><strong>验收证据：</strong> 能画出事务、Outbox、投递、确认闭环，证明超时重试不重复产生业务效果。 提交事件状态、重试日志、幂等结果与积压监控。</p>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 Broker 存储与复制：持久化、确认、副本与多数派"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> Broker 存储与复制：持久化、确认、副本与多数派</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Broker 需要把消息写入持久化存储并按副本策略确认。单节点内存或磁盘、异步复制、acks=1/all、Rabbit 持久队列与仲裁队列、Kafka ISR 和 min.insync 等决定生产端收到成功之后还有多少故障窗口。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>消息、队列和 Exchange 持久化与复制不是同一概念；Rabbit 的持久消息也依赖队列与节点策略，Kafka 要配置副本因子和 ISR。</li><li>acks=all 在 min.insync 不满足时可能拒绝写入换一致性；单副本 all 仍会在磁盘或节点故障丢，副本必须跨故障域。</li><li>磁盘水位、日志保留或压缩、副本落后与同步复制决定容量和 RPO；Broker 满盘可能停止服务或删除旧数据，必须监控。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>对比 Rabbit 持久队列和 Kafka 3 副本的配置清单，标出仍需应用幂等的环节。</li><li>停一个 Broker 或副本，验证确认与写入行为，记录恢复。</li><li>设置磁盘和复制延迟告警并注入阈值，检查写入保护。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把 Broker 持久化理解成永久备份；日志保留到期会删除，副本也可能被错误操作同时影响，业务归档与灾难恢复仍要独立。</blockquote>
 <p><strong>验收证据：</strong> 能解释确认、持久化、副本的边界并演练单节点故障，明确 RPO。 提交配置、故障场景、写入结果与磁盘/副本恢复。</p>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 消费端 ACK/Offset、处理顺序与崩溃恢复"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 消费端 ACK/Offset、处理顺序与崩溃恢复</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
 <p>消费者只有在业务处理成功后确认消息，才不会因崩溃丢；但处理成功、确认前崩溃会重复，因此至少一次必须搭配幂等。并发处理同一分区会破坏顺序，批量 ack 与异步线程更容易产生隐式提交问题。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>Rabbit 手动 ack/nack/reject 与 Kafka 手动 commit/auto commit 语义不同，需要可靠落库的任务不能依赖框架自动确认。</li><li>Kafka 同一分区通常单线程顺序处理，或按业务 Key 分发内存队列并等待完成；批量并发会重排，重试也要保留顺序。</li><li>提交 offset 或 ACK 应在业务事务和幂等结果持久化之后；消费者取消、再均衡期间要停止拉取并处理在途消息。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>实现消费者：验幂等、业务提交、ACK 或 offset；在两步间杀进程并恢复。</li><li>测试同一 Key 连续事件与并发消费者，确认处理顺序不反转。</li><li>注入重复和网络抖动，统计业务重复效果应为零。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要用 try/catch 吞异常后 ACK，那会把失败变成永久丢失；失败要分类，可重试回队列或延迟，不可重试进 DLQ 并保留原事件。</blockquote>
 <p><strong>验收证据：</strong> 能证明业务成功后才确认、崩溃可重放且幂等、顺序处理符合约定。 提交消费者日志、杀进程测试、offset/ACK 与顺序样本。</p>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 重复消费治理：唯一索引、状态机与幂等表"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 重复消费治理：唯一索引、状态机与幂等表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
 <p>防重不能靠 Broker 不会重复。下游用业务唯一键，例如订单 ID 加事件类型或版本，配合数据库唯一约束、条件更新、幂等结果表和状态机，把重复事件变成同一结果；设计还要覆盖发券、短信和支付等副作用。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>数据库唯一索引是最硬的最后防线；插入冲突后读取已有结果并返回，不要只捕获错误后忽略造成状态不明。</li><li>状态机条件更新，例如 WHERE status=旧值，能防止重复支付或发货；事件版本和时间戳防止旧事件覆盖新状态。</li><li>幂等表要定义保留期、清理、与业务写入同事务或可靠补偿；缓存 setNX 可能因 Redis 故障或过期失效，不能作为唯一证据。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>为扣款事件建唯一事件 ID 和订单状态条件更新。</li><li>并发和顺序重放十次，确认只有一次余额变化。</li><li>模拟业务成功、发短信前崩溃，设计恢复时不重复短信的方案。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把幂等理解成拦截重复 HTTP 请求；消息重放、超时重试和人工补发都可能绕过入口，必须在最终业务边界做。</blockquote>
 <p><strong>验收证据：</strong> 能证明重复、旧版本、并发和副作用场景下业务效果只一次或最终一致。 提交唯一约束、状态转移、重复测试与外部副作用处理。</p>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 顺序消费：业务 Key、分区/队列与失败重试"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 顺序消费：业务 Key、分区/队列与失败重试</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
 <p>顺序保证通常只存在于单个分区或队列内部。按 orderId 或 accountId 做 Key 哈希进入同一分区，消费者串行处理该 Key 的事件；全局单分区会牺牲并行，跨 Key 顺序则不应强求。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>RocketMQ、Kafka、Rabbit 的顺序语义与配置不同；生产者重试、分区扩容、DLQ 和消费者并发都会破坏顺序，要写清哪些操作允许重排。</li><li>消费端可把同一业务 Key 的事件放入单线程队列，不同 Key 并行，但要记录偏移和失败，重启后从可靠 offset 恢复。</li><li>重试必须保留原顺序和版本；失败事件堵住后续是正确性代价，不能随意跳过，可隔离并补偿；版本号还能检测乱序。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>按 orderId 发创建、支付、发货三条消息，观察不同分区和消费者下顺序。</li><li>模拟同一 Key 第一条失败或重试，验证后续不会被越过。</li><li>扩容消费者到分区以上，比较有效并行与空转。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要为全局顺序把全部消息压进一个队列或分区，吞吐会退化；若业务需要全局序，应重新评估真正依赖范围与是否应用层排序。</blockquote>
 <p><strong>验收证据：</strong> 能定义有序域、路由与失败策略，并证明正常、重试、恢复下顺序或可检测。 提交 Key/分区、消费者并发配置、乱序检测与失败演练。</p>
@@ -291,18 +291,18 @@ html[data-theme="dark"] .mqd_btn { color:#06130c; }
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 重试、退避、毒丸消息、DLQ 与人工重放 SOP"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 重试、退避、毒丸消息、DLQ 与人工重放 SOP</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
 <blockquote class="callout">配图占位 <code>P-248</code>：生产者确认→Broker 落盘→消费者手动 ACK→失败重试→死信队列闭环图（目标文件 <code>assets/illustrations/mq-search-distributed/04-mq-reliable-delivery-dlq.webp</code>）</blockquote>
 <p>失败分瞬时与永久：超时和限流可重试，坏 JSON、缺字段或业务对象不存在通常不可重试。瞬时失败用有上限的指数退避和抖动，永久或多次失败进 DLQ；DLQ 必须有 owner、告警、查看、修复、审批重放和归档，不能自动无限重试。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>重试预算要结合业务 SLA，每次重试记录 attempt、错误、原消息 ID 和下次时间，防止重试风暴。</li><li>毒丸常由 Schema 变更、坏上游或非法数据引起，消费者应验证并分类；若必须同分区顺序，则隔离整个 Key 或分区并告警。</li><li>DLQ 保留原文、headers、来源 topic 或 queue、异常与重放次数；重放要经修复后的消费者和审批，仍走幂等。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>注入坏 JSON 和下游 500，分别触发不重试与重试后进 DLQ。</li><li>查看 DLQ，修复 payload，重放并确认业务一次生效。</li><li>写 SOP：谁看、多久、如何判定、如何重放、如何回滚。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要自动把 DLQ 全量重放回原队列；未修复的毒消息会再次堵塞，旧 Schema 重放还可能覆盖新状态。</blockquote>
 <p><strong>验收证据：</strong> 能区分错误类型、设置重试与 DLQ，并完成一次受控修复重放和审计。 提交重试曲线、DLQ 样本、重放记录与 SOP。</p>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 Exactly-Once 与事务：Kafka 事务、Outbox 与边界"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> Exactly-Once 与事务：Kafka 事务、Outbox 与边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Kafka 的生产者幂等和事务可在 Kafka 内部做原子写多分区与 offset，但外部数据库、HTTP API、邮件和支付不在同一事务。端到端要的是效果恰好一次，常通过 Outbox、事务日志、幂等键、状态机和补偿实现。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>Kafka 事务需要事务 ID、隔离级别和 read_committed 等正确配置，主要服务 Kafka 读、处理和写链路，不会包住任意 JDBC 写入。</li><li>Outbox 把业务库提交与事件记录原子化，CDC 或投递器再送往 Broker；端到端仍可能重放，消费者必须幂等。</li><li>Saga 用补偿处理跨服务长事务，补偿本身也要幂等、可观测和人工兜底；短信和扣款等副作用可能不可逆。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>画 Kafka 消费转存例子，指出哪些操作可放事务、哪些不能。</li><li>用 Outbox 加幂等实现跨数据库与 Kafka，注入崩溃和重放。</li><li>设计 Saga 失败补偿，标出不可逆副作用和人工 SLA。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把本地数据库事务和 Kafka 事务当天然同一提交；跨系统没有共享协调者时，重试、幂等和补偿是必须承认的现实。</blockquote>
 <p><strong>验收证据：</strong> 能说明 Kafka 事务边界与端到端方案，证明重复和失败下业务效果正确。 提交事务边界图、故障注入、幂等/补偿结果与指标。</p>
@@ -311,63 +311,63 @@ html[data-theme="dark"] .mqd_btn { color:#06130c; }
 <section class="stage-banner" id="stage-3"><h2>阶段三：积压、雪崩、安全、Schema 与 CDC（第 14–20 课）</h2></section>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 消费积压与扩容：分区上限、有效吞吐与应急排空"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 消费积压与扩容：分区上限、有效吞吐与应急排空</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
 <p>积压不是简单加机器。有效并行受分区或队列数、单消费者处理耗时、下游数据库容量、外部限流和重试风暴限制；消费者超过分区只空转。先止血根因、确认有效吞吐，再决定扩容、分流或降级。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>先看 Consumer Lag、积压年龄、消费成功率、单条 P50/P95 和错误重试；积压持续增长说明生产速率大于有效消费速率。</li><li>消费者数未达分区数可横向加；超过则优化单条处理、批量、异步 IO 或减少下游调用，也可建临时多分区泄洪 Topic 转发工作。</li><li>不要一上来重启全部节点，会触发 Rebalance、重复处理和短暂停机；分批滚动并观察稳定。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>用 300 万积压、200 TPS、8 分区计算有效并行与排空时间。</li><li>模拟消费者并发和慢下游，记录 lag 曲线与 Rebalance。</li><li>设计泄洪方案：临时分区、复制消费者、幂等、监控与收尾。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把积压全归因于消费者 CPU；数据库、外部 API 限流和毒消息重试更常见。盲目加消费者可能打垮下游并触发雪崩。</blockquote>
 <p><strong>验收证据：</strong> 能定位有效吞吐瓶颈、计算排空时间并给出不扩大故障的扩容或降级方案。 提交 lag 曲线、并发实验、瓶颈与扩容后吞吐。</p>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 雪崩与限流：重试风暴、熔断、舱壁与降级"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 雪崩与限流：重试风暴、熔断、舱壁与降级</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
 <p>消费者失败后立刻重试、所有实例同时重连、下游限流、队列大量重投会在短时间形成重试风暴。需要指数退避和抖动、并发与速率限制、熔断、按业务分舱以及可降级策略，保护数据库和第三方。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>重试要有最大次数、预算和 jitter；非幂等操作先确认是否允许重试，超时后先查状态再重试。</li><li>消费并发和批量要与下游连接池、限流匹配，用令牌桶或信号量并监控拒绝与等待；熔断打开后消息应延迟或进 DLQ，而非持续打爆。</li><li>按租户或业务优先级分队列和消费组隔离，避免低价值批量任务拖垮支付和登录；限流降级必须可回切且不静默丢消息。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>模拟下游 500 和限流，关掉重试观察风暴，再开退避与 jitter。</li><li>配置并发信号量与下游连接池，压测消费者不会越过容量。</li><li>启用一个非核心功能降级，验证关键链路延迟保持。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要在限流时用更多消费者或更高重试硬冲，这会把下游从短暂过载推到彻底不可用，队列积压和成本会指数增长。</blockquote>
 <p><strong>验收证据：</strong> 能证明退避、限流和熔断降低重试风暴且关键链路受保护，无静默丢失。 提交压测曲线、配置、降级开关与错误分类。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 大消息与对象存储：别把文件塞进 MQ"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 大消息与对象存储：别把文件塞进 MQ</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
 <p>MQ 适合小事件和控制消息。把 10MB 图片、视频或 PDF Base64 塞进消息会打爆 Broker 内存、网络、磁盘与消费者堆，重试和保留也会复制大内容。应把文件放对象存储，MQ 只传不可变对象的 key、URL、校验和与权限引用。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>设计消息体上限与 Schema，超限在生产者侧拒绝或改走对象存储；Base64 会额外膨胀并增加 CPU 和内存拷贝。</li><li>对象存储写入与事件发布存在一致性：先上传并确认校验，再发布引用；消费者下载失败可重试，要处理未发布孤儿对象和已发布对象缺失。</li><li>对象权限、签名 URL 和租户隔离不能只靠 key 不可猜；敏感数据加密、短期 URL、审计和删除传播要与 MQ 流程联动。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>把一份 10MB 文件改为对象存储上传加 MQ 元数据事件。</li><li>模拟上传成功发布失败、发布成功文件丢失，设计清洁与重试。</li><li>比较消息大小、保留和对象生命周期成本，写清理策略。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要为了线程安全把二进制塞进 header 或日志，Broker、消费者和备份都会放大；大消息通常是架构边界信号，不是连接池参数问题。</blockquote>
 <p><strong>验收证据：</strong> 能设计对象存储加轻量事件的引用协议，并证明孤儿、缺失和权限处理。 提交消息 Schema、对象生命周期、故障注入与容量对比。</p>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 MQ 安全：认证、TLS、ACL、网络与密钥"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> MQ 安全：认证、TLS、ACL、网络与密钥</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Kafka、RabbitMQ、RocketMQ、Pulsar 的默认端口常被公网扫描。生产必须网络隔离、认证和 TLS、ACL 或 RBAC、最小权限、密钥轮换与审计；客户端 SASL、证书和密码不能写进仓库、日志、镜像或消息体。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>先限制 VPC 和安全组只允许应用子网访问 Broker、管理 UI 与内部复制端口，再开启 TLS 和认证；管理端口尤其不能公网。</li><li>按应用、环境和主题或队列授权最小生产、消费、管理权限，禁止共用 guest 或 admin；topic 名和 tenant 隔离不等于授权。</li><li>启用审计和授权失败监控，凭证从 secret manager 注入并短周期轮换；消息正文可能含 PII 或 Token，DLQ、备份和日志同样受保护。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>列端口、网络、认证、TLS、ACL 矩阵并检查公网可达性。</li><li>用无权限账号尝试生产、消费管理主题，确认被拒绝且记录。</li><li>演练 secret 轮换和应用重启，检查旧凭证失效且无凭证落盘。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要依赖内网所以安全，横向移动后 MQ 可直接窃取或注入事件；ACL 不要用通配给所有应用，消息审计也不能记录完整敏感 payload。</blockquote>
 <p><strong>验收证据：</strong> 能证明网络隔离、强认证与 TLS、最小 ACL、密钥轮换和敏感消息保护。 提交端口矩阵、拒绝日志、权限清单与轮换演练。</p>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 监控与容量：Lag、延迟、复制、磁盘与业务指标"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 监控与容量：Lag、延迟、复制、磁盘与业务指标</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
 <p>MQ 健康不只是一条 Broker CPU 曲线。要监控主题或队列积压和年龄、生产与消费速率、失败、重试和 DLQ、Broker 磁盘内存网络、副本或 ISR 与复制延迟、协调服务状态，以及业务成功率和端到端延迟。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>Lag 是速率差的积分，必须看趋势和最老消息年龄；只看当前条数会忽略低流量长延迟或瞬时变化。</li><li>设置磁盘、副本、复制延迟、错误率阈值和扩缩容规则；Broker 满盘可能触发保留删除或拒绝，日志保留配置要预估。</li><li>订单通知送达、搜索可见延迟、死信人工处理 SLA 才是最终效果；技术指标要与业务对账关联，仪表盘和告警要有 owner 与 runbook。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>给 Kafka、Rabbit、RocketMQ 各列八个核心指标与阈值。</li><li>用本地压测制造 lag 和磁盘增长，验证告警及扩容或清理动作。</li><li>把一条订单事件从生产到下游落库的延迟分段时间记录。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要只盯吞吐峰值；副本落后、磁盘水位、消费者 Rebalance 和下游慢查询会在峰值后造成延迟与数据丢失窗口。</blockquote>
 <p><strong>验收证据：</strong> 能建立技术加业务监控、容量预测与演练，定位一次延迟增长。 提交指标清单、仪表盘、压测曲线、告警记录与 runbook。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 Schema 演进、消息版本与 CDC 接口契约"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> Schema 演进、消息版本与 CDC 接口契约</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
 <p>事件是跨团队的长期接口。新增字段可向后兼容，删除、改名或改类型需双写、双读和版本迁移；消息 Schema 要有 owner、版本、校验和兼容策略，并使用 Schema Registry 或规范评审，避免生产者一改下游全挂。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>消费者应对未知可选字段宽容，但必需字段缺失要报错或进 DLQ；不要静默吞掉类型错误导致业务空值。</li><li>事件 ID、业务键、版本、时间和 trace_id 等公共字段要标准化，PII 按分类脱敏或加密，trace_id 放 metadata 而非高基数 metric。</li><li>CDC、搜索、数仓消费者需要不同 DTO，事件版本要能回放；删除事件或 tombstone 与普通更新语法必须明确。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>给订单事件定义 v1、v2 与兼容规则，新增一个可选字段。</li><li>让旧消费者回放 v2、新消费者回放 v1，验证错误、DLQ 和解析。</li><li>制定改名或删除迁移步骤，保留双读双写窗口。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把 Schema 变更当普通代码发布；消息进入 Broker 后可能存活数天，下游重放旧版本时必须能处理，历史数据不会自动升级。</blockquote>
 <p><strong>验收证据：</strong> 能设计版本化事件契约、兼容发布、坏消息隔离与回放验证。 提交 Schema、兼容矩阵、样本回放与 owner。</p>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 CDC 与搜索/数仓同步：Debezium、幂等与全量对账"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> CDC 与搜索/数仓同步：Debezium、幂等与全量对账</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
 <p>业务库到搜索、数仓或缓存不应靠应用顺序双写。CDC 从 binlog 或 WAL 捕获已提交变更，经 Kafka 等通道到下游，提供解耦与可重放；但至少一次、Schema、删除、快照加增量位点和消费者幂等仍要工程化。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>Debezium 或连接器配置需源权限、日志格式或复制槽、快照模式、offset 和 Schema；全量快照与增量事件要衔接同一水位。</li><li>下游按源主键和版本或位点幂等 upsert 与删除；搜索、向量和缓存删除必须传播，旧事件不能复活已删除文档。</li><li>源库 DDL、Schema 变化、连接器重启、日志保留或复制槽堆积要监控；消费者 lag 和死信是数据时效风险。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>设计 MySQL binlog 到 Kafka 到搜索或数仓的 CDC 拓扑和水位。</li><li>注入重复、乱序和删除事件，验证下游幂等与删除传播。</li><li>用聚合和抽样对账源与下游，制造一条差异并修复。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把 CDC 当实时强一致复制；跨库延迟和至少一次要由业务查询、读补偿和对账处理，搜索与数仓通常不是事务真相源。</blockquote>
 <p><strong>验收证据：</strong> 能画出快照、增量、幂等和对账链路，并证明删除不复活。 提交连接器配置、事件 upsert 日志、lag 与对账报告。</p>
@@ -376,54 +376,54 @@ html[data-theme="dark"] .mqd_btn { color:#06130c; }
 <section class="stage-banner" id="stage-4"><h2>阶段四：轻量替代与 Elasticsearch 检索核心（第 21–26 课）</h2></section>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 轻量替代：Redis Streams 与 PostgreSQL SKIP LOCKED"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 轻量替代：Redis Streams 与 PostgreSQL SKIP LOCKED</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
 <p>并非所有异步都要 Kafka。已有 Redis 可用 Streams 消费组和 ACK 做中小流量；数据库任务表可用 FOR UPDATE SKIP LOCKED、可见性超时和事务同库；两者减少组件，但持久化、高吞吐和故障恢复都有边界。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>Redis Streams 的 XADD、XREADGROUP、XACK 和 XPENDING 提供消费组与待处理列表，要配置持久化、复制和内存淘汰策略；Redis 故障或淘汰可能丢数据。</li><li>PostgreSQL 任务表要有状态、重试、锁定时间、唯一键和索引，worker 用短事务领取并 SKIP LOCKED，业务完成后更新状态，避免轮询和锁表。</li><li>轻量方案吞吐有限，监控、重放和 DLQ 可能需自建；当消息量、多租户或跨区域增长时，要定义迁出 MQ 的边界。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>用 Redis Streams 实现消费组、PENDING 查看与 ACK 重试。</li><li>用 PostgreSQL 任务表加 SKIP LOCKED 实现多 worker 领取与重试。</li><li>压测数据库轮询和长事务，记录何时应采用专用 MQ。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把缓存当唯一消息账本，也不要把任务表写成无索引全表轮询；数据库与 MQ 不是替代彼此，选型要看可靠性和规模边界。</blockquote>
 <p><strong>验收证据：</strong> 能实现一个轻量可靠异步原型，并写出迁移到专用 MQ 的指标与步骤。 提交数据结构、worker/ACK、重试测试与容量瓶颈。</p>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 为什么 LIKE &#x27;%关键词%&#x27; 很慢：倒排索引入门"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 为什么 LIKE '%关键词%' 很慢：倒排索引入门</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
 <p>关系库前置通配符通常不能用 B+Tree 定位，只能逐行扫描大文本。搜索引擎把文本分词成 term，建立 term 到文档列表、位置和词频的倒排索引，先查词再合并评分，适合全文检索、高亮和多条件筛选。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>倒排索引擅长全文、模糊和相关检索，但查询与更新有分词、分析器、合并和刷新成本；它不替代事务账本，是派生的读模型。</li><li>中文需要合适分词器、词典、同义词和停用词；英文大小写、词干和标点分析也改变召回，查询与写入 analyzer 要一致。</li><li>召回、精度、排序和延迟是不同维度；索引所有字段、过大文本、词库或高基数字段会膨胀，需要字段映射设计。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>准备 10 篇带标题、正文和标签的文档，画出关键词到文档的倒排表。</li><li>用全文工具或小型索引对比写后读与召回行为。</li><li>列出需要全文、精确过滤、排序和权限的字段，决定搜索边界。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把搜索索引当数据库唯一存储；文档删除或权限变更若未同步，搜索结果会泄露或显示已删内容。</blockquote>
 <p><strong>验收证据：</strong> 能用倒排索引解释全文查询路径，并区分搜索与事务数据库职责。 提交倒排示例、字段清单与一致性边界。</p>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 Elasticsearch 索引、Mapping、分片与副本：先定读模型再建库"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> Elasticsearch 索引、Mapping、分片与副本：先定读模型再建库</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <p>搜索引擎不是把 MySQL 表原样搬过去。索引（Index）是一组文档，Mapping 决定字段类型、分词与索引方式，主分片决定并行与容量，副本提供高可用和读扩展。应先列查询、排序、聚合、权限和保留需求，再决定字段、分片和刷新策略。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>动态 Mapping 会把数字字符串、日期和嵌套对象猜成意外类型；上线前冻结核心字段类型、日期格式、null 语义和 schemaVersion，变更走新字段或重建索引。</li><li>分片不是越多越好。过多小分片增加集群状态、文件句柄和查询扇出；过少则无法水平扩展。按数据量、增长、节点数、单分片大小与恢复时间做容量测算。</li><li>副本提升可用性与读吞吐，但会放大写入和存储成本；写后立即查还受 refresh 影响，必须区分实时写入与可搜索延迟，并明确一致性预期。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>为商品搜索列出关键词、过滤、排序、聚合和权限字段，写出 Mapping 草案。</li><li>按日增文档、单文档大小和保留期估算主分片数，并说明副本与节点故障域。</li><li>写入样本后查看 mapping、cat/indices 与搜索延迟，验证没有动态字段失控。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把 Elasticsearch 当唯一账本或强一致主库；索引是可重建读模型，源数据、删除和权限必须可对账。</blockquote>
 <p><strong>验收证据：</strong> 能解释 Index、Mapping、Shard、Replica 与 refresh 的关系，并给出可复算的容量草案。 提交 Mapping、分片测算、写入查询记录与重建方案。</p>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 中文分词、Analyzer 与混合搜索：召回不是把句子丢进去"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 中文分词、Analyzer 与混合搜索：召回不是把句子丢进去</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Analyzer 由字符过滤、分词器和 token filter 组成，决定文本如何进入倒排索引，也决定查询如何切词。中文需要合适词典与同义词策略；关键词精确过滤、全文召回和向量语义召回各有边界，混合搜索要通过候选融合与精排控制质量。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>索引时和查询时的 analyzer 不一致会造成“写入有词、查询无结果”；大小写、停用词、同义词、拼音或词干处理要在同一版本化配置下验证。</li><li>BM25 擅长关键词和可解释匹配，向量擅长语义相似但会受模型、维度和过滤影响；混合检索要保留各自候选、分数归一或 RRF，再做重排与去重。</li><li>分词器不是越激进越好：过细会增加噪声和高亮碎片，过粗会漏召回；同义词与词典升级要有离线评估集、灰度和回滚索引。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>用同一批中文标题和正文对比标准分词、业务词典和同义词查询结果。</li><li>分别跑 BM25、向量和混合检索，记录 Recall、空结果率与延迟。</li><li>加入租户与权限过滤，确认混合候选不会把越权文档交给精排或生成模型。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要为了“智能”把所有字段都做向量化或把搜索结果直接交给大模型；权限、删除、来源引用和可解释证据必须先落实。</blockquote>
 <p><strong>验收证据：</strong> 能定位分词不一致与混合召回问题，并用评估集说明融合方案收益。 提交 Analyzer 配置、查询对照、评估指标与权限过滤记录。</p>
 </div></article>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="第 25 课 Query DSL、bool/filter 与 search_after：可解释地查准"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-core">【核心必学】</span> Query DSL、bool/filter 与 search_after：可解释地查准</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Query DSL 用结构化 JSON 表达 must、filter、should、must_not 与范围条件。filter 不参与相关性评分且可缓存，适合权限、状态和时间范围；must 影响评分。分页要区分 from/size 的浅分页与 search_after 的稳定深分页，并指定唯一排序键。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>bool 条件要明确评分需求和过滤需求，避免把权限、状态、时间等硬条件放进 should 造成漏过滤或评分污染。</li><li>from + size 在深页会占用协调节点内存；search_after 需要稳定且唯一的 sort 值，不能只用可能重复的时间戳，否则会跳页或重复。</li><li>查询超时、最大结果窗口和字段返回要显式配置；只取需要字段、限制聚合桶和脚本范围，避免一个查询拖垮整个集群。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>把一条搜索拆成 must、filter、should、must_not，并标出每项为何需要或不需要评分。</li><li>用相同时间戳的多条文档验证 search_after 的唯一排序与翻页边界。</li><li>对比返回全字段与 _source 字段裁剪的响应大小和延迟。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把用户输入直接拼成脚本或查询字符串；脚本、正则和通配符可能引发注入、CPU 飙升与超时，输入必须校验并设上限。</blockquote>
 <p><strong>验收证据：</strong> 能写出可解释的 bool 查询、稳定深分页和受控字段返回，并说明成本。 提交 DSL、执行计划/响应、深分页与恶意输入测试记录。</p>
 </div></article>
 <article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="第 26 课 聚合、排序与搜索口径：指标必须能被复算"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-core">【核心必学】</span> 聚合、排序与搜索口径：指标必须能被复算</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
 <p>搜索不仅要“找到”，还要按业务口径统计、排序和展示。Terms、Range、Date Histogram、Cardinality 等聚合有近似、分片和内存成本；排序字段需要 doc_values、正确类型和稳定 tie-breaker。任何看板指标都要说明数据时间、过滤条件、刷新延迟和复算方式。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>terms 聚合的桶数和 shard_size 会影响精度与内存，cardinality 可能是近似值；关键财务或库存指标不能把近似结果当唯一真相。</li><li>排序字段与查询过滤字段不同，未映射的字符串、缺失值和 null 排序行为可能产生意外；多字段排序要加唯一 ID 作为最终稳定键。</li><li>聚合口径变更会改变历史对比，必须版本化查询模板和指标定义；索引别名切换、数据回填和缓存失效要有对账。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>为商品搜索定义 Top-N、分类分布、时间趋势三个聚合，并标明精度与时间窗。</li><li>制造重复排序值和缺失字段，验证排序稳定性与空值位置。</li><li>把同一指标从源库和索引各算一遍，记录差异和可接受范围。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要用搜索集群替代财务对账或强一致报表；聚合结果是派生视图，必须保留源数据与口径版本，并处理迟到、重复和删除。</blockquote>
 <p><strong>验收证据：</strong> 能说明聚合精度、排序稳定性和指标口径，并完成源库与索引对账。 提交聚合查询、口径说明、差异样本与修正方案。</p>
@@ -432,36 +432,36 @@ html[data-theme="dark"] .mqd_btn { color:#06130c; }
 <section class="stage-banner" id="stage-5"><h2>阶段五：搜索同步、集群治理、分布式一致性与选型收官（第 27–32 课）</h2></section>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="第 27 课 MySQL 到 Elasticsearch 的 CDC/Outbox 同步与对账"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-core">【核心必学】</span> MySQL 到 Elasticsearch 的 CDC/Outbox 同步与对账</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
 <p>数据库提交后同步搜索索引，最常见方案是业务事务写 Outbox，再由投递器或 Debezium 消费 binlog/WAL 转成事件写入 Elasticsearch。全量初始化、增量位点、幂等 upsert、删除 tombstone 和持续对账必须组成闭环，不能只靠应用双写。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>双写失败会出现数据库成功但搜索缺失，或搜索成功但数据库回滚；Outbox 与 CDC 能把业务变更和事件连接起来，但端到端仍是至少一次，索引写入必须带版本和幂等键。</li><li>全量快照与增量日志要记录起点、位点或 GTID/LSN；切换时防止旧快照覆盖新事件，删除和权限变更也要作为事件传播。</li><li>对账要分层：文档数量、主键集合、关键字段哈希、权限/删除状态与抽样查询；发现差异要有重建、补数和限速策略。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>设计 outbox 表、事件 envelope、版本号和消费者幂等 upsert。</li><li>模拟数据库提交后投递器崩溃、重复投递和乱序，验证最终索引与源库一致。</li><li>运行一次全量加增量切换，记录位点、延迟和差异修复结果。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要让搜索索引成为权限绕过入口；删除、封禁和租户迁移若未同步，旧文档仍可能被搜出，必须做删除回执和查询前过滤。</blockquote>
 <p><strong>验收证据：</strong> 能画出数据库到索引的完整链路，并证明重复、失败和删除场景可恢复。 提交 Outbox/CDC 配置、位点记录、对账结果与重建演练。</p>
 </div></article>
 <article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="plus" data-title="第 28 课 搜索集群健康：Green/Yellow/Red、JVM、Page Cache 与慢查询"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-plus">【进阶精通】</span> 搜索集群健康：Green/Yellow/Red、JVM、Page Cache 与慢查询</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
 <p>集群健康色只描述分片分配，不等于业务健康。Green 也可能有慢查询、磁盘水位或数据错误；Yellow 常见于副本未分配，Red 表示主分片缺失。要同时看 JVM 堆、GC、文件系统缓存、线程池拒绝、磁盘水位、分片恢复和查询延迟。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>JVM 堆不是越大越好，堆外页缓存对搜索性能很关键；堆压力、长 GC 和 fielddata 会拖慢节点，避免把大文本字段用于高基数排序聚合。</li><li>慢查询要看查询 DSL、分片扇出、返回字段、聚合桶、脚本和并发；先保存可复现请求与 profile，再决定加副本、调分片还是改查询。</li><li>节点故障恢复会触发分片迁移和复制，可能造成磁盘、网络与 CPU 峰值；滚动重启和扩容要限速并保留停止条件。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>在隔离环境制造 Yellow/Red，观察 health、allocation explain 与恢复顺序。</li><li>用慢查询和高基数字段制造 GC/线程池压力，记录指标与 profile。</li><li>写出容量水位、分片上限和节点滚动重启的 runbook。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要看到 Red 就直接重启全部节点或删除索引；先保护数据和日志，确认主分片、磁盘与分配原因，避免把可恢复故障变成数据丢失。</blockquote>
 <p><strong>验收证据：</strong> 能区分分片健康与业务健康，定位 JVM、磁盘、查询和恢复瓶颈并给出安全处置。 提交健康快照、慢查询 profile、故障注入与恢复 runbook。</p>
 </div></article>
 <article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="第 29 课 搜索安全、RBAC、快照与 ILM：索引也要有生命周期"><div class="lesson-head"><h3 class="lesson-title">第 29 课 <span class="badge badge-core">【核心必学】</span> 搜索安全、RBAC、快照与 ILM：索引也要有生命周期</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
 <p>搜索集群保存大量业务文本和权限信息，必须启用认证、TLS、最小权限角色和网络隔离。快照用于备份与迁移，ILM 管理热温冷、rollover、shrink 和删除；但快照、副本和 ILM 都不能代替源库真相与合规删除流程。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>应用账号只应有目标索引的读写权限，管理、快照、脚本和集群设置分开；禁止默认无密码、公网暴露和把管理员证书放进应用镜像。</li><li>快照仓库要独立、加密、限制权限并做恢复演练；恢复后核对 mapping、别名、文档数、权限与查询结果，不能只看快照状态成功。</li><li>ILM 的 rollover、shrink、forcemerge 和 delete 都有资源成本；删除策略要满足保留期与合规要求，并保留审计和下游删除传播。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>为读写、聚合、快照和运维创建分离角色，验证越权请求被拒绝。</li><li>创建快照并在隔离集群恢复，核对 mapping、别名、文档和权限。</li><li>配置一个带 rollover 与保留期的 ILM 策略，观察阶段转换和删除。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把 ILM 删除当合规擦除的自动证明；索引、快照、缓存、日志和下游副本都可能保留数据，必须有删除审计与全链路清理。</blockquote>
 <p><strong>验收证据：</strong> 能完成最小权限、快照恢复和生命周期演练，并解释保留与删除边界。 提交角色矩阵、越权结果、恢复核对与 ILM 状态。</p>
 </div></article>
 <article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="core" data-title="第 30 课 Outbox、Saga 与补偿：跨服务一致性不要靠口号"><div class="lesson-head"><h3 class="lesson-title">第 30 课 <span class="badge badge-core">【核心必学】</span> Outbox、Saga 与补偿：跨服务一致性不要靠口号</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
 <p>微服务中本地事务无法同时提交数据库和 MQ。Outbox 把待发事件与业务数据同库提交，再由后台投递；Saga 把长事务拆成可补偿步骤。补偿不是回滚魔法，退款、短信、风控和外部 API 可能有不可逆副作用，必须设计状态机、幂等和人工兜底。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>Outbox 投递器要能扫描、锁定、重试和归档；事件 ID 唯一，消费者以业务键和版本去重，避免重复扣款或重复发货。</li><li>Saga 的每一步要有正向状态、补偿动作、超时与重试策略；补偿也可能失败，需要人工队列、告警和对账，不可假定一定成功。</li><li>一致性级别要按业务分级：资金和库存可能需要强约束或人工审批，通知和推荐可以最终一致；不要为了统一架构把所有流程都改成 Saga。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>画下单、支付、库存、通知四步 Saga，列出正向、补偿和不可逆副作用。</li><li>用 Outbox 模拟业务提交后进程崩溃，验证事件最终送达且业务只生效一次。</li><li>注入补偿失败，设计人工接管、审计和客户沟通方案。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把补偿写成删除已发生事实；应追加撤销记录、保留审计并保证查询口径正确，否则财务和对账无法解释。</blockquote>
 <p><strong>验收证据：</strong> 能选择 Outbox 或 Saga 并证明失败、重复和补偿场景下状态可解释。 提交状态机、Outbox 表、故障注入与人工兜底 SOP。</p>
@@ -469,18 +469,18 @@ html[data-theme="dark"] .mqd_btn { color:#06130c; }
 <article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="plus" data-title="第 31 课 RabbitMQ、RocketMQ、Kafka、Pulsar、Redis 与数据库任务表选型总表"><div class="lesson-head"><h3 class="lesson-title">第 31 课 <span class="badge badge-plus">【进阶精通】</span> RabbitMQ、RocketMQ、Kafka、Pulsar、Redis 与数据库任务表选型总表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
 <blockquote class="callout">配图占位 <code>P-249</code>：RabbitMQ 灵活路由 / RocketMQ 业务可靠 / Kafka 高吞吐流日志对比示意（目标文件 <code>assets/illustrations/mq-search-distributed/05-mq-engines-compare-matrix.webp</code>）</blockquote>
 <p>没有万能 MQ。RabbitMQ 灵活路由、RocketMQ 业务事务与延迟、Kafka 高吞吐流日志、Pulsar 多租户订阅、Redis Streams 轻量、数据库任务表少组件、gRPC 同步调用简单直接。选型要比较吞吐、顺序、延迟、投递语义、运维、生态和团队能力，而不是只比 Benchmark。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>RabbitMQ 适合复杂 Exchange 路由与中小规模业务异步；RocketMQ 适合订单、延迟等级、事务半消息和业务队列；Kafka 适合埋点、日志、CDC 与可重放流。</li><li>Pulsar 的存算分离和多租户订阅有优势但组件与运维复杂；Redis Streams 依赖现有 Redis 的持久化与消费组能力；数据库任务表适合低吞吐、强事务和少量 worker。</li><li>gRPC/HTTP 同步适合要求立即返回或强一致的查询；MQ 适合异步最终一致。选型要写出不用 MQ 的理由和迁出边界，避免小系统过早引入平台。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>用吞吐、顺序、延迟、事务、路由、重放、运维和成本八列做候选矩阵。</li><li>为三个真实场景分别选出主方案、备选和淘汰理由。</li><li>用压测与故障注入验证候选，而不是只看官方吞吐数字。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把 Kafka 当业务数据库或把 Redis 当唯一持久账本；每个引擎的持久化、复制、保留和消费语义都要按版本与部署实测。</blockquote>
 <p><strong>验收证据：</strong> 能根据业务约束做出可解释选型，并写出迁移、运维与回退边界。 提交选型矩阵、POC 数据、风险清单与决策记录。</p>
 </div></article>
 <article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="career" data-title="第 32 课 MQ + Elasticsearch 全链路故障演练与面试答辩"><div class="lesson-head"><h3 class="lesson-title">第 32 课 <span class="badge badge-career">【求职考证】</span> MQ + Elasticsearch 全链路故障演练与面试答辩</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
 <p>真正的掌握不是背出“消息不丢三件套”，而是能从生产者、Broker、消费者、数据库、搜索索引和运维入口串起故障链。用正常、边界、重复、乱序、毒消息、下游超时和集群故障做演练，记录可观测证据、恢复步骤和业务影响，才能形成可复用的工程判断。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>生产端要处理确认超时与本地事务边界，Broker 要有持久化/副本/磁盘告警，消费端要手动确认、幂等、重试与 DLQ，搜索侧要有位点、版本、删除和对账。</li><li>面试答辩要能说清至少一次与效果恰好一次、分区内顺序与全局顺序、Outbox 与 CDC、积压计算、Snowball/重试风暴、Green/Yellow/Red 和权限删除传播。</li><li>故障演练要有假设、注入、观察、止血、恢复、对账和复盘；不能把“重启后恢复”当唯一方案，要保留消息、日志、配置和业务数据证据。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>设计一场从 MQ 重复、消费者超时到搜索索引延迟的联合演练。</li><li>按 runbook 执行止血、重放、对账和回滚，记录 RTO 与业务影响。</li><li>用 10 分钟白板讲清链路，回答“为什么不用事务”“如何防丢/防重/保序”。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把演练做成只验证 happy path 的演示；未验证的恢复步骤、权限和监控必须标注未验证，生产承诺只能来自可复现证据。</blockquote>
 <p><strong>验收证据：</strong> 能独立设计并复盘一条 MQ + 搜索可靠链路，说明边界、指标和取舍。 提交演练报告、指标曲线、对账结果、改进项与答辩提纲。</p>

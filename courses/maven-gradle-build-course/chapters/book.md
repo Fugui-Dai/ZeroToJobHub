@@ -23,7 +23,7 @@ mvn -v   # 预期输出 Apache Maven 3.9.x 与当前绑定的 JDK 21 路径
 
 ### 第 2 课 `【核心必学】` 依赖坐标三要素：`groupId : artifactId : version`
 
-全球 Maven Central 仓库里躺着上千万个开源组件，构建工具怎么精准定位到你要的那一个？靠的就是快递寄件式的**三维坐标（简称 GAV）**：**`groupId`** 是组织域名倒写（相当于“公司地址”，如 `com.fasterxml.jackson.core`）；**`artifactId`** 是具体产品名（相当于“商品名”，如 `jackson-databind`）；**`version`** 是精确版本号（相当于“生产批次”，如 `2.18.2`）。填对这三个坐标，全世界任何一台联网电脑拉下来的都是二进制逐字节一模一样的包！
+全球 Maven Central 仓库里躺着上千万个开源组件，构建工具怎么精准定位到你要的那一个？靠的就是快递寄件式的**三维坐标（简称 GAV）**：**`groupId`** 是组织域名倒写（相当于“公司地址”，如 `com.fasterxml.jackson.core`）；**`artifactId`** 是具体产品名（相当于“商品名”，如 `jackson-databind`）；**`version`** 是精确版本号（相当于“生产批次”，如 `2.18.2`）。填对这三个坐标，全世界任何一台联网电脑拉下来的都是二进制逐字节一模一样的包。
 
 ```xml
 <!-- 在 pom.xml 的 <dependencies> 内声明 Jackson JSON 库 -->
@@ -38,7 +38,7 @@ mvn -v   # 预期输出 Apache Maven 3.9.x 与当前绑定的 JDK 21 路径
 
 ### 第 3 课 `【核心必学】` 本地仓库、`settings.xml` 与官方/镜像加速
 
-Maven 下载过的 jar 包并不会每次重新从网上拉，而是会存进你电脑里的“私人中转仓”——**本地仓库**（Windows 在 `%USERPROFILE%\.m2\repository`，macOS/Linux 在 `~/.m2/repository`）。第一次构建时如果直连海外中央仓库龟速甚至超时，你可以在 `~/.m2/settings.xml` 里配置国内可信 HTTPS 镜像站（如阿里云或高校镜像）作为加速代理，速度立刻从 10KB/s 飙到满宽带！
+Maven 下载过的 jar 包并不会每次重新从网上拉，而是会存进你电脑里的“私人中转仓”——**本地仓库**（Windows 在 `%USERPROFILE%\.m2\repository`，macOS/Linux 在 `~/.m2/repository`）。第一次构建时如果直连海外中央仓库龟速甚至超时，你可以在 `~/.m2/settings.xml` 里配置国内可信 HTTPS 镜像站（如阿里云或高校镜像）作为加速代理，速度立刻从 10KB/s 飙到满宽带。
 
 ```xml
 <!-- 路径：~/.m2/settings.xml（Windows：%USERPROFILE%\.m2\settings.xml） -->
@@ -58,7 +58,7 @@ Maven 下载过的 jar 包并不会每次重新从网上拉，而是会存进你
 
 ### 第 4 课 `【核心必学】` Maven 三套生命周期与高频命令
 
-Maven 把构建动作拆成了三条互相独立的流水线：**`clean`**（把上次的 `target/` 扫干净）、**`default`**（核心打包流水线：`validate → compile → test → package → verify → install → deploy`）和 **`site`**（生成站点文档）。这就像洗车流水线：只要你敲后半段的 **`mvn package`**，它会自动把前面的 `compile` 和 `test` 全部顺次跑完，不用你一个个手动敲！
+Maven 把构建动作拆成了三条互相独立的流水线：**`clean`**（把上次的 `target/` 扫干净）、**`default`**（核心打包流水线：`validate → compile → test → package → verify → install → deploy`）和 **`site`**（生成站点文档）。这就像洗车流水线：只要你敲后半段的 **`mvn package`**，它会自动把前面的 `compile` 和 `test` 全部顺次跑完，不用你一个个手动敲。
 
 ```bash
 mvn clean compile              # 清理旧产物并重新编译主代码
@@ -68,7 +68,7 @@ mvn clean package -DskipTests  # 临时跳过跑测试快速打包（正式发�
 mvn clean install              # 打包并安装到本地 .m2 仓库，供本机其他模块引用
 ```
 
-**新手最容易踩的坑**：分不清 `-DskipTests` 和 `-Dmaven.test.skip=true`——前者还会编译测试代码只是不跑，后者连测试代码都不编译，结果测试类早改报错了自己全不知道；更致命的是把跳测试当成日常习惯，把低级 Bug 直接打进上线包！
+**新手最容易踩的坑**：分不清 `-DskipTests` 和 `-Dmaven.test.skip=true`——前者还会编译测试代码只是不跑，后者连测试代码都不编译，结果测试类早改报错了自己全不知道；更致命的是把跳测试当成日常习惯，把低级 Bug 直接打进上线包。
 
 ### 第 5 课 `【核心必学】` 依赖作用域 `scope`（`compile / provided / runtime / test`）
 
@@ -91,11 +91,11 @@ mvn clean install              # 打包并安装到本地 .m2 仓库，供本机
 </dependency>
 ```
 
-**新手最容易踩的坑**：忘记给 JUnit、Mockito 或测试辅助库加 `<scope>test</scope>`，结果不小心在主业务代码 `src/main/java` 里误 import 了测试包里的类，或者把几十 MB 测试框架全打进了线上生产包！
+**新手最容易踩的坑**：忘记给 JUnit、Mockito 或测试辅助库加 `<scope>test</scope>`，结果不小心在主业务代码 `src/main/java` 里误 import 了测试包里的类，或者把几十 MB 测试框架全打进了线上生产包。
 
 ### 第 6 课 `【核心必学】` 排错绝技：依赖冲突与 `mvn dependency:tree`
 
-Java 后端最经典的灵异事故：本地编译一片绿灯，一启动或调某个接口瞬间抛出 **`NoSuchMethodError`** 或 **`NoClassDefFoundError`**！90% 的真相就是**传递依赖冲突**：你的项目直接引入了 A 和 B，A 偷偷带进了 `guava 33.0`，B 偷偷带进了老掉牙的 `guava 18.0`，Maven 按“路径最短优先 + 声明靠前优先”选错了老版本！别瞎删仓库重装，一条 **`mvn dependency:tree`** 就像给依赖拍 X 光片，3 秒抓出真凶，再用 `<exclusions>` 剔除老包或在 `<dependencyManagement>` 统一锁死版本！
+Java 后端最经典的灵异事故：本地编译一片绿灯，一启动或调某个接口瞬间抛出 **`NoSuchMethodError`** 或 **`NoClassDefFoundError`**！90% 的真相就是**传递依赖冲突**：你的项目直接引入了 A 和 B，A 偷偷带进了 `guava 33.0`，B 偷偷带进了老掉牙的 `guava 18.0`，Maven 按“路径最短优先 + 声明靠前优先”选错了老版本！别瞎删仓库重装，一条 **`mvn dependency:tree`** 就像给依赖拍 X 光片，3 秒抓出真凶，再用 `<exclusions>` 剔除老包或在 `<dependencyManagement>` 统一锁死版本。
 
 ```bash
 # 精准过滤查看到底是谁把冲突包（例如 jackson）拉进了项目，-Dverbose 能看到被覆盖的旧版本
@@ -120,7 +120,7 @@ mvn dependency:tree -Dverbose -Dincludes=com.fasterxml.jackson.core:*
 
 ### 第 7 课 `【核心必学】` 多模块父子工程（`pom` 聚合与继承）
 
-项目做大后，订单、用户、公共工具全塞在一个工程里会乱成一锅粥。Maven 的**多模块父子工程**就像集团总公司与各分公司：根目录建一个打包方式为 `<packaging>pom</packaging>` 的**父工程**，承担两大职责——**聚合（`<modules>`）**让你在根目录敲一次命令就能按依赖顺序一键构建全部子模块；**继承（`<dependencyManagement>`）**让父工程像采购总部一样把所有依赖版本号（以及 Spring Boot BOM）集中锁死，各子模块需要什么只需写 `groupId` 和 `artifactId`，**不写版本号**，彻底杜绝子模块之间版本各唱各的调！
+项目做大后，订单、用户、公共工具全塞在一个工程里会乱成一锅粥。Maven 的**多模块父子工程**就像集团总公司与各分公司：根目录建一个打包方式为 `<packaging>pom</packaging>` 的**父工程**，承担两大职责——**聚合（`<modules>`）**让你在根目录敲一次命令就能按依赖顺序一键构建全部子模块；**继承（`<dependencyManagement>`）**让父工程像采购总部一样把所有依赖版本号（以及 Spring Boot BOM）集中锁死，各子模块需要什么只需写 `groupId` 和 `artifactId`，**不写版本号**，彻底杜绝子模块之间版本各唱各的调。
 
 ```xml
 <!-- 父工程根 pom.xml 核心骨架 -->
@@ -148,7 +148,7 @@ mvn clean package -pl order-service -am -DskipTests
 
 ### 第 8 课 `【核心必学】` `mvnw`（Maven Wrapper）：统一全团队构建版本
 
-团队协作常听到一句经典推锅台词：“明明在我电脑上打包好好的，怎么到你电脑和 CI 服务器就报错？”排查半天发现你装的是 Maven 3.6，同事装的是 3.9，CI 装的是 3.8！**Maven Wrapper（`./mvnw` / `mvnw.cmd`）**就是项目随身携带的“版本锁定脚本”——只需在项目里生成一次并提交进 Git，以后全团队哪怕电脑上**压根没装全局 Maven**，直接敲 `./mvnw clean package` 就会自动下载并使用项目锁定的唯一精确版本！
+团队协作常听到一句经典推锅台词：“明明在我电脑上打包好好的，怎么到你电脑和 CI 服务器就报错？”排查半天发现你装的是 Maven 3.6，同事装的是 3.9，CI 装的是 3.8！**Maven Wrapper（`./mvnw` / `mvnw.cmd`）**就是项目随身携带的“版本锁定脚本”——只需在项目里生成一次并提交进 Git，以后全团队哪怕电脑上**压根没装全局 Maven**，直接敲 `./mvnw clean package` 就会自动下载并使用项目锁定的唯一精确版本。
 
 ```bash
 # 在项目根目录初始化生成 Maven Wrapper（锁定为 3.9.9）
@@ -163,7 +163,7 @@ mvn wrapper:wrapper -Dmaven=3.9.9
 
 ### 第 9 课 `【核心必学】` 可执行 Fat Jar（Spring Boot Maven Plugin）
 
-新手第一次敲 `mvn package` 打出 `app.jar`，兴冲冲去跑 `java -jar target/app.jar`，结果当场泼冷水：`no main manifest attribute` 或 `NoClassDefFoundError`！因为普通 jar 包里**只装了你自己写的 `.class` 文件，压根没把你依赖的第三方 jar 装进去**。而生产部署最流行的 **Fat Jar（胖包 / 可执行 Uber Jar）**就像一套“拎包入住精装房”，借助 `spring-boot-maven-plugin`（或纯 Java 项目的 `maven-shade-plugin`），把你的代码、入口 `Main-Class` 清单和全部依赖一次性打包成单个自包含 jar，拷到任何装有 JDK 21 的服务器上 `java -jar` 一行秒启！
+新手第一次敲 `mvn package` 打出 `app.jar`，兴冲冲去跑 `java -jar target/app.jar`，结果当场泼冷水：`no main manifest attribute` 或 `NoClassDefFoundError`！因为普通 jar 包里**只装了你自己写的 `.class` 文件，压根没把你依赖的第三方 jar 装进去**。而生产部署最流行的 **Fat Jar（胖包 / 可执行 Uber Jar）**就像一套“拎包入住精装房”，借助 `spring-boot-maven-plugin`（或纯 Java 项目的 `maven-shade-plugin`），把你的代码、入口 `Main-Class` 清单和全部依赖一次性打包成单个自包含 jar，拷到任何装有 JDK 21 的服务器上 `java -jar` 一行秒启。
 
 ```xml
 <!-- 在 pom.xml 的 <build><plugins> 中加入可执行胖包插件（Spring Boot 示例） -->
@@ -202,7 +202,7 @@ mvn clean deploy
 
 ### 第 11 课 `【核心必学】` Maven vs Gradle 怎么选？
 
-很多人学完 Maven 看到 Gradle 犯嘀咕：两个都能打 Java 包，该怎么选？打个生活比方：**Maven 像标准化快餐连锁（麦当劳）**，XML 规范死板、菜单固定，哪怕换十个新人接手一眼就懂，所以传统企业 Java/Spring Cloud 后端用得极广；**Gradle 则像现代化智能定制厨房**，用真正的编程语言 **Kotlin DSL** 写构建脚本，而且拥有极其强悍的**增量编译 + 构建缓存（Build Cache）**，改一行代码只重编受影响的局部模块，大型项目构建速度常常比 Maven 快 3–10 倍，也是 **Android、Kotlin、KMP 生态的唯一官方标准**！
+很多人学完 Maven 看到 Gradle 犯嘀咕：两个都能打 Java 包，该怎么选？打个生活比方：**Maven 像标准化快餐连锁（麦当劳）**，XML 规范死板、菜单固定，哪怕换十个新人接手一眼就懂，所以传统企业 Java/Spring Cloud 后端用得极广；**Gradle 则像现代化智能定制厨房**，用真正的编程语言 **Kotlin DSL** 写构建脚本，而且拥有极其强悍的**增量编译 + 构建缓存（Build Cache）**，改一行代码只重编受影响的局部模块，大型项目构建速度常常比 Maven 快 3–10 倍，也是 **Android、Kotlin、KMP 生态的唯一官方标准**。
 
 ```bash
 # 一句话选型口诀：
@@ -210,11 +210,11 @@ mvn clean deploy
 # 2) Android、Kotlin、KMP、大型多模块或需要复杂定制构建流水线 → 闭眼选 Gradle (Kotlin DSL)
 ```
 
-**新手最容易踩的坑**：写 Gradle 时被网上的十年前老博客误导，还在盲目混用老旧的 Groovy 语法（`build.gradle` 无类型补全、报错难排查）；新项目请统一选用带完整 IDE 自动补全和编译期类型检查的 **Kotlin DSL（`build.gradle.kts`）**！
+**新手最容易踩的坑**：写 Gradle 时被网上的十年前老博客误导，还在盲目混用老旧的 Groovy 语法（`build.gradle` 无类型补全、报错难排查）；新项目请统一选用带完整 IDE 自动补全和编译期类型检查的 **Kotlin DSL（`build.gradle.kts`）**。
 
 ### 第 12 课 `【核心必学】` 读懂 `build.gradle.kts` 与 `settings.gradle.kts`
 
-打开一个 Gradle 工程，最关键的就这两份核心图纸：**`settings.gradle.kts`** 是“项目总花名册”（位于根目录），告诉 Gradle 项目叫什么名字、包含哪些子模块（`include(":app", ":core")`）；而每个模块里的 **`build.gradle.kts`** 是“该模块的施工单”，里面四块标准区块清清楚楚：`plugins {}` 装插件、`java { toolchain {} }` 锁死 JDK 版本、`repositories {}` 配仓库、`dependencies {}` 列依赖！
+打开一个 Gradle 工程，最关键的就这两份核心图纸：**`settings.gradle.kts`** 是“项目总花名册”（位于根目录），告诉 Gradle 项目叫什么名字、包含哪些子模块（`include(":app", ":core")`）；而每个模块里的 **`build.gradle.kts`** 是“该模块的施工单”，里面四块标准区块清清楚楚：`plugins {}` 装插件、`java { toolchain {} }` 锁死 JDK 版本、`repositories {}` 配仓库、`dependencies {}` 列依赖。
 
 ```kotlin
 // settings.gradle.kts
@@ -271,11 +271,11 @@ dependencies {
 }
 ```
 
-**新手最容易踩的坑**：从老项目抄来过时且早已废弃的 `compile(...)` 写法，在 Gradle 8+ 里直接报语法错误 `Unresolved reference: compile`！无脑记住：**90% 业务依赖首选 `implementation`，千万别滥用 `api` 破坏模块边界**。
+**新手最容易踩的坑**：从老项目抄来过时且早已废弃的 `compile(...)` 写法，在 Gradle 8+ 里直接报语法错误 `Unresolved reference: compile`！直接记住：**90% 业务依赖首选 `implementation`，千万别滥用 `api` 破坏模块边界**。
 
 ### 第 15 课 `【核心必学】` 版本目录（Version Catalog：`libs.versions.toml`）
 
-当你的多模块 Android 或后端工程有 15 个子模块时，把 `"com.squareup.okhttp3:okhttp:4.12.0"` 这种硬编码字符串散落在 15 个 `build.gradle.kts` 里，升一次版本号能改到怀疑人生。Gradle 官方推出的标准解药是 **Version Catalog**：只要在 `gradle/libs.versions.toml` 里建一份全项目唯一的“价格表”，Gradle 就会自动生成带 IDE 智能提示的强类型对象 `libs.xxx`，一键统一管版本、还能用 `[bundles]` 把一整套相关库打包成一句话引入！
+当你的多模块 Android 或后端工程有 15 个子模块时，把 `"com.squareup.okhttp3:okhttp:4.12.0"` 这种硬编码字符串散落在 15 个 `build.gradle.kts` 里，升一次版本号能改到怀疑人生。Gradle 官方推出的标准解药是 **Version Catalog**：只要在 `gradle/libs.versions.toml` 里建一份全项目唯一的“价格表”，Gradle 就会自动生成带 IDE 智能提示的强类型对象 `libs.xxx`，一键统一管版本、还能用 `[bundles]` 把一整套相关库打包成一句话引入。
 
 ```toml
 # 文件路径：gradle/libs.versions.toml（Gradle 会自动识别，无需手动配路径）
@@ -299,7 +299,7 @@ dependencies {
 
 ### 第 16 课 `【核心必学】` 排查 Gradle 依赖冲突：`./gradlew dependencies`
 
-跟 Maven 不同，Gradle 处理传递依赖冲突的默认规则非常激进直观：**自动选择版本最高的那个（Highest Version Wins）**，大多数情况下挺省心，但万一某个大版本升级有破坏性改动，一样会炸出 `NoSuchMethodError`！排查冲突有两个核武器：**`./gradlew dependencies`** 看整棵依赖树（带箭头 `1.12 -> 2.18` 的地方一眼看出谁被升级替换了），以及更精准的 **`./gradlew dependencyInsight`**，专门追问某一个具体包到底是谁带进来的、为什么选了当前版本！
+跟 Maven 不同，Gradle 处理传递依赖冲突的默认规则非常激进直观：**自动选择版本最高的那个（Highest Version Wins）**，大多数情况下挺省心，但万一某个大版本升级有破坏性改动，一样会炸出 `NoSuchMethodError`！排查冲突有两个核武器：**`./gradlew dependencies`** 看整棵依赖树（带箭头 `1.12 -> 2.18` 的地方一眼看出谁被升级替换了），以及更精准的 **`./gradlew dependencyInsight`**，专门追问某一个具体包到底是谁带进来的、为什么选了当前版本。
 
 ```bash
 # 查看运行时完整依赖树（可配合 --configuration compileClasspath）
@@ -321,7 +321,7 @@ dependencies {
 
 ### 第 17 课 `【核心必学】` 构建缓存与提速技巧（`--build-cache` / Daemon）
 
-觉得 Gradle 慢，90% 是因为没打开它真正厉害的“加速四件套”！Gradle 就像个记性极好的老管家：**Daemon（常驻后台进程）**让 JVM 保持热机，省去每次启动冷开销；**增量编译**只重编改过的文件；**并行构建（`org.gradle.parallel=true`）**同时编互不依赖的子模块；**构建缓存（`--build-cache`）**甚至连你切 Git 分支回退后的编译产物也能瞬间命中复用（控制台看到任务后面标着 `UP-TO-DATE` 或 `FROM-CACHE` 就说明一毫秒跳过没白干活！）。
+觉得 Gradle 慢，90% 是因为没打开它真正厉害的“加速四件套”！Gradle 就像个记性极好的老管家：**Daemon（常驻后台进程）**让 JVM 保持热机，省去每次启动冷开销；**增量编译**只重编改过的文件；**并行构建（`org.gradle.parallel=true`）**同时编互不依赖的子模块；**构建缓存（`--build-cache`）**甚至连你切 Git 分支回退后的编译产物也能瞬间命中复用（控制台看到任务后面标着 `UP-TO-DATE` 或 `FROM-CACHE` 就说明一毫秒跳过没白干活）。
 
 ```properties
 # 文件路径：项目根目录 gradle.properties（全团队共享提速配置）
@@ -340,7 +340,7 @@ org.gradle.jvmargs=-Xmx2g -XX:+UseParallelGC
 
 ### 第 18 课 `【核心必学】` Android `externalNativeBuild` / CMake 衔接直觉
 
-做音视频处理、游戏引擎、AI 端侧推理或高性能加解密的 Android 应用时，纯 Java/Kotlin 算力不够，需要调用 C/C++ 原生库（通过 JNI 编译成 `.so` 动态库）。Gradle 的 **`externalNativeBuild`** 就像“跨语言总控台”：你不用手工在命令行敲复杂的 NDK 交叉编译命令，只需把一份标准 `CMakeLists.txt` 路径填进 `app/build.gradle.kts`，点一次 `./gradlew assembleDebug`，Gradle 就会自动调起 NDK + CMake 把 `arm64-v8a` 等架构的 `.so` 编译好并精准打包进 APK！
+做音视频处理、游戏引擎、AI 端侧推理或高性能加解密的 Android 应用时，纯 Java/Kotlin 算力不够，需要调用 C/C++ 原生库（通过 JNI 编译成 `.so` 动态库）。Gradle 的 **`externalNativeBuild`** 就像“跨语言总控台”：你不用手工在命令行敲复杂的 NDK 交叉编译命令，只需把一份标准 `CMakeLists.txt` 路径填进 `app/build.gradle.kts`，点一次 `./gradlew assembleDebug`，Gradle 就会自动调起 NDK + CMake 把 `arm64-v8a` 等架构的 `.so` 编译好并精准打包进 APK。
 
 ```kotlin
 // Android app/build.gradle.kts 衔接 CMake 原生 C/C++ 编译的核心片段
@@ -391,7 +391,7 @@ jobs:
 2. 引入一个带旧传递依赖的库（或同时声明两个版本的 `slf4j-api` / `jackson-databind`）；
 3. 敲 `./gradlew dependencyInsight` 亲眼看到 `old -> new` 的冲突仲裁记录；
 4. 用 `exclude(...)` 或 `platform(...)` BOM 统一锁定版本，再补一条 JUnit 5 测试验证运行时版本正确；
-5. 最后执行 **`./gradlew clean check`**，看到绿色 `BUILD SUCCESSFUL` 且测试 100% 通过即正式出师！
+5. 最后执行 **`./gradlew clean check`**，看到绿色 `BUILD SUCCESSFUL` 且测试 100% 通过即正式出师。
 
 ```bash
 # 完整通关排查与验收四连击：
@@ -673,15 +673,15 @@ application { mainClass = 'com.example.Main' }
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点
-1. 依赖冲突报 `NoSuchMethodError` 时别盲删重装！Maven 用 **`mvn dependency:tree -Dverbose`**、Gradle 用 **`./gradlew dependencies`** 3 秒抓出是谁带进了老版本 jar！
+1. 依赖冲突报 `NoSuchMethodError` 时别盲删重装！Maven 用 **`mvn dependency:tree -Dverbose`**、Gradle 用 **`./gradlew dependencies`** 3 秒抓出是谁带进了老版本 jar。
 2. 团队永远提交并使用 **`./mvnw` / `./gradlew` Wrapper**，杜绝“我电脑 3.8 能过你 3.9 炸了”。
-3. Maven 本地下载断网留下 `.lastUpdated` 残文件会死活不重试——清理掉对应目录再 `-U` 强制刷新即可！
+3. Maven 本地下载断网留下 `.lastUpdated` 残文件会死活不重试——清理掉对应目录再 `-U` 强制刷新即可。
 
 ### 二、新人最常「交学费」常见问题与排查顺序
 > ⚠️ 常见问题：jar 包冲突线上报 `NoSuchMethodError`、`mvn clean package` 漏 `-DskipTests` 与生产依赖错乱、Gradle 代理拉包卡死半小时。排查顺序：① 跑 `mvn dependency:tree -Dincludes=冲突包` 或 `gradle dependencies` 找双版本来源；② 用 `<exclusions>` 剔除老版本或 BOM 统一锁定；③ 国内镜像写进 `settings.xml`/`init.gradle`。
 
 ### 三、随身工具箱与老手组合口诀
-- Maven Helper 插件（IDEA 可视化一键查看与 Exclude 冲突依赖！）
+- Maven Helper 插件（IDEA 可视化一键查看与 Exclude 冲突依赖）
 - Gradle Build Scan（`--scan` 精准定位哪一步构建拖慢 60 秒）
 - Renovate / Dependabot（自动安全提 PR 升级依赖与 CVE 补丁）
 

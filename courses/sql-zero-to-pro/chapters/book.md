@@ -88,8 +88,8 @@ SELECT DISTINCT category FROM products;
 SELECT DISTINCT city, tier FROM users;
 ```
 
-- **常见踩坑**：`DISTINCT` 作用在它后面**所有列组成的整行**上，不是只对第一列生效。另外，`DISTINCT` 不能写在第二列前面（`SELECT id, DISTINCT city` 是语法错误！）。
-- **方言提示**：中文别名虽然在 SQLite / MySQL / PostgreSQL 里大多支持，但生产代码尽量用英文下划线别名（如 `discount_price`），带空格或关键字的别名在 PostgreSQL / SQLite 里要用双引号 `"my alias"`，MySQL 默认用反引号 `` `my alias` ``。字符串字面量则**三大数据库一律用单引号 `'数码'`**！
+- **常见踩坑**：`DISTINCT` 作用在它后面**所有列组成的整行**上，不是只对第一列生效。另外，`DISTINCT` 不能写在第二列前面（`SELECT id, DISTINCT city` 是语法错误）。
+- **方言提示**：中文别名虽然在 SQLite / MySQL / PostgreSQL 里大多支持，但生产代码尽量用英文下划线别名（如 `discount_price`），带空格或关键字的别名在 PostgreSQL / SQLite 里要用双引号 `"my alias"`，MySQL 默认用反引号 `` `my alias` ``。字符串字面量则**三大数据库一律用单引号 `'数码'`**。
 - **随堂小练**：从 `products` 查出 `title`、`price` 和每件商品的“库存总货值”（`price * stock`，别名 `stock_value`），只看前 5 行；再用 `DISTINCT` 查出 `orders` 表里有哪些不同的订单状态 `status`。
 
 ### 第 3 课 `【零基础必修】` 条件筛选：`WHERE`、`IN`、`BETWEEN`、`LIKE` 与 `NULL` 陷阱
@@ -107,15 +107,15 @@ WHERE category IN ('数码', '家居')     -- 等价于 category = '数码' OR c
 ```
 
 - **优先级大坑：`AND` 比 `OR` 结合更紧密！**
-  - 错写法：`WHERE category = '数码' OR category = '家居' AND price < 100` → 实际会被解析成 `数码 OR (家居 AND <100)`，把 299 元的数码耳机也放进来了！
+  - 错写法：`WHERE category = '数码' OR category = '家居' AND price < 100` → 实际会被解析成 `数码 OR (家居 AND <100)`，把 299 元的数码耳机也放进来了。
   - 对写法：**只要混用 `AND` 和 `OR`，一律加括号**：`WHERE (category = '数码' OR category = '家居') AND price < 100`。
 - **SQL 头号新手巨坑——`NULL` 与三值逻辑（Three-Valued Logic）**：
-  在 SQL 里，`NULL` 不是 `0`，也不是空字符串 `''`，而是**“未知 / 未填写”**。任何值与 `NULL` 做 `=`, `!=`, `<`, `>` 比较，结果既不是 `TRUE` 也不是 `FALSE`，而是 **`UNKNOWN`**，而 `WHERE` **只保留结果为 `TRUE` 的行**！
+  在 SQL 里，`NULL` 不是 `0`，也不是空字符串 `''`，而是**“未知 / 未填写”**。任何值与 `NULL` 做 `=`, `!=`, `<`, `>` 比较，结果既不是 `TRUE` 也不是 `FALSE`，而是 **`UNKNOWN`**，而 `WHERE` **只保留结果为 `TRUE` 的行**。
 
 | 表达式 | 求值结果 | `WHERE` 会保留吗？ |
 | --- | --- | --- |
 | `NULL = NULL` | `UNKNOWN` | ❌ 不保留 |
-| `NULL != 'paid'` | `UNKNOWN` | ❌ 不保留（连 `NULL` 都被顺手漏掉！） |
+| `NULL != 'paid'` | `UNKNOWN` | ❌ 不保留（连 `NULL` 都被顺手漏掉） |
 | `NOT UNKNOWN` | `UNKNOWN` | ❌ 不保留 |
 | `TRUE AND UNKNOWN` | `UNKNOWN` | ❌ 不保留 |
 | `TRUE OR UNKNOWN` | `TRUE` | ✅ 保留 |
@@ -167,7 +167,7 @@ LIMIT 20;
 
 ### 第 5 课 `【零基础必修】` 增删改三板斧（`INSERT / UPDATE / DELETE`）与保命铁律
 
-> **20 年实战第一保命铁律**：执行 `UPDATE` 或 `DELETE` 之前，**永远先把语句写成 `SELECT COUNT(*)` 或 `SELECT * FROM 表 WHERE ...` 跑一遍，肉眼确认命中的行数和内容完全正确，再改成 `UPDATE / DELETE`！** 生产环境漏写 `WHERE`，一秒钟就能把全公司用户余额改错，或者把整张表清空！
+> **20 年实战第一保命铁律**：执行 `UPDATE` 或 `DELETE` 之前，**永远先把语句写成 `SELECT COUNT(*)` 或 `SELECT * FROM 表 WHERE ...` 跑一遍，肉眼确认命中的行数和内容完全正确，再改成 `UPDATE / DELETE`！** 生产环境漏写 `WHERE`，一秒钟就能把全公司用户余额改错，或者把整张表清空。
 
 ```sql
 -- 1. INSERT：显式写明列名（表以后加列也不容易崩！）
@@ -193,7 +193,7 @@ DELETE FROM orders WHERE status = 'cancelled' AND created_at < '2025-01-01';
 
 - **软删除 vs 硬删除**：业务核心表（用户、订单、商品）通常**不真删行**，而是增加 `is_deleted`（0/1）或 `deleted_at` 时间戳列，用 `UPDATE` 标记删除，这样万一误操作或要财务审计，数据永远还在。
 - **`DELETE` vs `TRUNCATE`**：`DELETE FROM t` 逐行删除、可加 `WHERE`、可回滚；`TRUNCATE TABLE t`（MySQL / PG 支持，SQLite 无此关键字）直接清空整表并重置自增计数器，速度极快但往往不可回滚，不要在生产乱敲。
-- **常见防错习惯**：① 写 `UPDATE` 时先敲表名和 `WHERE`，最后回头填 `SET`；② 涉及资金/库存更新时把校验条件写进 `WHERE`（如 `AND balance >= 100`）；③ PostgreSQL / SQLite 3.35+ 还支持 `RETURNING` 直接把改完后的新值返回给程序核对！
+- **常见防错习惯**：① 写 `UPDATE` 时先敲表名和 `WHERE`，最后回头填 `SET`；② 涉及资金/库存更新时把校验条件写进 `WHERE`（如 `AND balance >= 100`）；③ PostgreSQL / SQLite 3.35+ 还支持 `RETURNING` 直接把改完后的新值返回给程序核对。
 - **随堂小练**：给 `products` 表里的 `id = 3` 商品增加 50 个库存，写出完整的“先查 → 改 → 核对”三步 SQL；再写出把 `'pending'` 状态且金额为 0 的测试订单删除的 `DELETE` 前置检查查询。
 
 ## 阶段二：聚合统计与多表关联精通（第 6–12 课）
@@ -218,13 +218,13 @@ WHERE status = 'paid';
 - **必须牢记的 3 个 `NULL` 统计坑**：
   1. **`COUNT(*)` ≠ `COUNT(col)`**：假设 `users` 表有 4 人，其中 1 人没填 `phone`，`COUNT(*)` 返回 `4`，而 `COUNT(phone)` 返回 **`3`**！用 `COUNT(col)` 算总行数很容易悄悄少算。
   2. **`AVG(col)` 分母会忽略 `NULL`**：假设 4 笔订单金额是 `100, 200, 300, NULL`，`AVG(amount)` 算的是 `(100+200+300)/3 = 200`，不是 `/4 = 150`！如果业务里 `NULL` 代表“0 元”，必须写成 `AVG(COALESCE(amount, 0))`。
-  3. **空结果集的 `SUM` 是 `NULL`**：查询某天 0 单时的 GMV，`SUM(amount)` 返回 `NULL` 而不是 `0`，直接参与加减运算会把整个结果变成 `NULL`（`NULL + 100 = NULL`）。养成习惯包一层 `COALESCE(SUM(amount), 0)`！
-- **整数除法陷阱（SQLite / PostgreSQL 必坑！）**：在 SQLite 和 PG 里，`1 / 2` 的结果是 **`0`** 而不是 `0.5`（MySQL 默认是 `0.5000`）！算转化率、占比时务必写 `COUNT(a) * 1.0 / COUNT(b)` 或乘以 `100.0` 转成小数再算百分比。
+  3. **空结果集的 `SUM` 是 `NULL`**：查询某天 0 单时的 GMV，`SUM(amount)` 返回 `NULL` 而不是 `0`，直接参与加减运算会把整个结果变成 `NULL`（`NULL + 100 = NULL`）。养成习惯包一层 `COALESCE(SUM(amount), 0)`。
+- **整数除法陷阱（SQLite / PostgreSQL 必坑）**：在 SQLite 和 PG 里，`1 / 2` 的结果是 **`0`** 而不是 `0.5`（MySQL 默认是 `0.5000`）！算转化率、占比时务必写 `COUNT(a) * 1.0 / COUNT(b)` 或乘以 `100.0` 转成小数再算百分比。
 - **随堂小练**：写一条 SQL 统计 `users` 表的总人数、已填手机号人数、未填手机号人数（提示：`COUNT(*) - COUNT(phone)`），以及手机号填写率百分比（保留 1 位小数）。
 
 ### 第 7 课 `【核心必学】` 分组汇总：`GROUP BY` 与 `WHERE` vs `HAVING`
 
-> **大白话类比**：统计全校各班成绩时，**`WHERE` 是分组前先刷掉缺考同学**（针对原始每一行），**`GROUP BY` 是按班级分堆**，**`HAVING` 是算完每班平均分后，只留下均分 ≥ 85 的优秀班级**（针对分完组之后的汇总指标）！
+> **大白话类比**：统计全校各班成绩时，**`WHERE` 是分组前先刷掉缺考同学**（针对原始每一行），**`GROUP BY` 是按班级分堆**，**`HAVING` 是算完每班平均分后，只留下均分 ≥ 85 的优秀班级**（针对分完组之后的汇总指标）。
 
 ```sql
 -- 统计「已支付」订单中，总成交额 >= 200 元且至少下了 2 单的活跃用户
@@ -242,15 +242,15 @@ ORDER BY total_gmv DESC;
 ```
 
 - **铁律：`SELECT` 里没套聚合函数的列，必须出现在 `GROUP BY` 里！**
-  - 错写法：`SELECT user_id, created_at, SUM(amount) FROM orders GROUP BY user_id;`（一个用户有 5 个订单、5 个不同时间，数据库不知道该给你展示哪一个 `created_at`！）
-  - 在 PostgreSQL、开启 `ONLY_FULL_GROUP_BY` 的 MySQL 8+ 中这会**直接报错**；SQLite 虽有时不报错，但会随便吐一个值，极度危险！
+  - 错写法：`SELECT user_id, created_at, SUM(amount) FROM orders GROUP BY user_id;`（一个用户有 5 个订单、5 个不同时间，数据库不知道该给你展示哪一个 `created_at`）
+  - 在 PostgreSQL、开启 `ONLY_FULL_GROUP_BY` 的 MySQL 8+ 中这会**直接报错**；SQLite 虽有时不报错，但会随便吐一个值，极度危险。
 - **`WHERE` vs `HAVING` 黄金分工**：
   - 能写在 `WHERE` 里的行级条件（如 `status = 'paid'`、`created_at >= '2026-01-01'`），**绝不要拖到 `HAVING` 里再筛**！提前过滤掉 90% 无关行，分组聚合会快好几倍。
   - `HAVING` 只用来筛**必须等分完组才能知道的结果**（如 `SUM(amount) >= 200`、`COUNT(DISTINCT product_id) >= 3`）。
-- **方言提示**：SQLite 允许在 `HAVING` 里直接引用 `SELECT` 别名（如 `HAVING total_gmv >= 200`），MySQL 8+ 多数场景也容忍，但 **PostgreSQL 严格禁止在 `HAVING` 里用 `SELECT` 别名**，必须老老实实重复写 `HAVING SUM(amount) >= 200` 才能三库通用！
+- **方言提示**：SQLite 允许在 `HAVING` 里直接引用 `SELECT` 别名（如 `HAVING total_gmv >= 200`），MySQL 8+ 多数场景也容忍，但 **PostgreSQL 严格禁止在 `HAVING` 里用 `SELECT` 别名**，必须老老实实重复写 `HAVING SUM(amount) >= 200` 才能三库通用。
 - **随堂小练**：按商品表 `products` 的 `category` 分组，统计每个类目的商品数、平均单价和总销量，只保留平均单价 ≥ 80 元的类目，按总销量降序排列。
 
-### 第 8 课 `【核心必学】` SQL 真正的执行顺序（颠覆 90% 新手的认知！）
+### 第 8 课 `【核心必学】` SQL 真正的执行顺序（颠覆 90% 新手的认知）
 
 > **大白话类比**：你写 SQL 像“点菜”一样先说“我要看哪些列”（`SELECT`），但数据库后厨**真正干活**必须先“去仓库搬原料”（`FROM / JOIN`）→“挑掉坏菜叶”（`WHERE`）→“分装打包”（`GROUP BY`）→“称重筛掉不够格的包”（`HAVING`）→“最后才摆盘贴标签”（`SELECT`）。
 
@@ -262,7 +262,7 @@ ORDER BY total_gmv DESC;
 | 4. `GROUP BY` | **③ `GROUP BY`** | 把满足 `WHERE` 的行按列分堆 | ❌ 不能（标准 SQL） |
 | 5. `HAVING` | **④ `HAVING`** | 对分好堆的结果做聚合条件过滤 | ❌ 不能（标准 SQL） |
 | 6. `DISTINCT` | **⑥ `DISTINCT`** | 去掉输出列完全相同的重复行 | — |
-| 7. `ORDER BY` | **⑦ `ORDER BY`** | 按指定列或别名排序 | ✅ 可以！ |
+| 7. `ORDER BY` | **⑦ `ORDER BY`** | 按指定列或别名排序 | ✅ 可以。 |
 | 8. `LIMIT` / `OFFSET` | **⑧ `LIMIT` / `OFFSET`** | 截取最终需要返回的那几行 | ✅ 可以 |
 
 ```sql
@@ -314,7 +314,7 @@ FROM (SELECT DISTINCT city FROM users) c
 CROSS JOIN (SELECT DISTINCT category FROM products) p;
 ```
 
-- **三种数据库方言差异**：**PostgreSQL** 与 **SQLite 3.39+** 原生支持全部 5 种 JOIN；老版本 SQLite（< 3.39）不支持 `RIGHT/FULL OUTER JOIN`；**MySQL 8+ 仍不原生支持 `FULL OUTER JOIN`**，需要用 `LEFT JOIN ... UNION ALL ... RIGHT JOIN ... WHERE left.id IS NULL` 来等价模拟！
+- **三种数据库方言差异**：**PostgreSQL** 与 **SQLite 3.39+** 原生支持全部 5 种 JOIN；老版本 SQLite（< 3.39）不支持 `RIGHT/FULL OUTER JOIN`；**MySQL 8+ 仍不原生支持 `FULL OUTER JOIN`**，需要用 `LEFT JOIN ... UNION ALL ... RIGHT JOIN ... WHERE left.id IS NULL` 来等价模拟。
 - **随堂小练**：如果 `users` 有 3 人、其中 1 人未下单，`orders` 有 5 笔有效订单（每人至少归属这 2 位已下单用户）外加 1 笔 `user_id = 99` 的异常单，请口算 `INNER JOIN`、`LEFT JOIN`、`RIGHT JOIN`、`FULL OUTER JOIN` 分别会返回多少行。
 
 ### 第 10 课 `【核心必学】` 多表 `JOIN` 实战：`ON` vs `WHERE` 的致命区别
@@ -350,7 +350,7 @@ WHERE o.id IS NULL;        -- 故意筛出右表没匹配上的行，就是沉�
 ```
 
 - **多表 `JOIN` 必防的“一对多放大（Fan-out）”陷阱**：
-  一张订单（`orders`，金额 300）对应 3 条商品明细（`order_items`）。如果直接 `FROM orders o JOIN order_items oi ON o.id = oi.order_id` 然后写 `SUM(o.amount)`，这笔 300 元的订单会被算 **3 次 = 900 元**！
+  一张订单（`orders`，金额 300）对应 3 条商品明细（`order_items`）。如果直接 `FROM orders o JOIN order_items oi ON o.id = oi.order_id` 然后写 `SUM(o.amount)`，这笔 300 元的订单会被算 **3 次 = 900 元**。
   - **防翻车口诀**：**在明细表粒度上算明细金额（`SUM(oi.qty * oi.unit_price)`），主表金额先按 `order_id` 聚合或去重后再 `JOIN`！**（附录 C2 有完整可复现实验）。
 - **随堂小练**：同时关联 `users`、`orders`、`order_items`、`products` 四张表，查出每个用户买过的商品总件数 `SUM(oi.qty)` 和明细总消费 `SUM(oi.qty * oi.unit_price)`，确保连没下过单的用户也出现在结果里（提示：全程 `LEFT JOIN`，并用 `COALESCE(..., 0)` 兜底）。
 
@@ -385,7 +385,7 @@ GROUP BY u.city;
 ```
 
 - **两个非常容易忽略的细节**：
-  1. **`CASE WHEN` 从上到下匹配，命中第一条立刻停止！** 所以数值范围一定要按严格递增或递减写（如果先写 `WHEN spent >= 100`，那 `spent = 2000` 也会提前命中第一条，永远走不到后面的 `>= 1000`！）。
+  1. **`CASE WHEN` 从上到下匹配，命中第一条立刻停止！** 所以数值范围一定要按严格递增或递减写（如果先写 `WHEN spent >= 100`，那 `spent = 2000` 也会提前命中第一条，永远走不到后面的 `>= 1000`）。
   2. **忘写 `ELSE` 会默认返回 `NULL`**：在 `SUM(CASE WHEN ... THEN 1 END)` 里忘写 `ELSE 0`，如果整组都没命中，结果是 `NULL` 而不是 `0`。写 `COUNT(CASE WHEN cond THEN 1 END)` 则刚好可以利用“忽略 `NULL`”来计数（结果恒为 ≥ 0 的整数）。
 - **方言提示**：PostgreSQL 还提供更优雅的 `COUNT(*) FILTER (WHERE status = 'paid')` 语法；但 **`SUM(CASE WHEN ... THEN 1 ELSE 0 END)` 在 SQLite / MySQL / PG / Oracle / Hive / Spark 100% 通用**，写报表优先用后者。
 - **随堂小练**：用 `products` 表写一条 `CASE WHEN` 透视报表，一行同时输出“数码商品数”、“家居商品数”、“图书商品数”以及“单价 ≥ 200 的高价商品总库存”。
@@ -457,14 +457,14 @@ WHERE NOT EXISTS (
 ```
 
 - **SQL 第二大隐藏地雷——`NOT IN` 遇上 `NULL` 整句归零！**
-  假设 `orders` 表里只要混进 **哪怕 1 笔 `user_id IS NULL` 的异常脏数据**，`WHERE u.id NOT IN (1, 2, NULL)` 就会被数据库展开成 `u.id != 1 AND u.id != 2 AND u.id != NULL`。因为 `u.id != NULL` 恒为 `UNKNOWN`，整个 `AND` 表达式永远无法为 `TRUE`，结果直接返回 **0 行**，而且没有任何报错！
+  假设 `orders` 表里只要混进 **哪怕 1 笔 `user_id IS NULL` 的异常脏数据**，`WHERE u.id NOT IN (1, 2, NULL)` 就会被数据库展开成 `u.id != 1 AND u.id != 2 AND u.id != NULL`。因为 `u.id != NULL` 恒为 `UNKNOWN`，整个 `AND` 表达式永远无法为 `TRUE`，结果直接返回 **0 行**，而且没有任何报错。
   - **保命规则**：排查“不在名单里”一律改写为 **`NOT EXISTS`** 或 **`LEFT JOIN ... WHERE right.id IS NULL`**。
 - **`EXISTS` vs `IN` 怎么选？** 现代优化器（PG / MySQL 8+ / SQLite）在无 `NULL` 时常会把两者重写成类似的半连接；直观记忆是：子查询结果集很小（如 `IN ('paid','refunded')` 或几十行配置表）用 `IN` 最清爽；子查询是大表且存在索引关联列时用 `EXISTS` 更安全且不会踩 `NULL` 坑。
 - **随堂小练**：用 `products` 写一条标量子查询，找出“销量低于同表平均销量、但单价高于同表平均单价”的商品；再把“查询从未买过数码类商品的用户”分别用 `NOT EXISTS` 写出来。
 
 ### 第 14 课 `【进阶精通】` CTE（`WITH` 公共表表达式）：把 80 行天书 SQL 写成像流水账一样清爽
 
-> **大白话类比**：嵌套 4 层的子查询就像“套娃里的俄罗斯小说”，别人读代码要从最里面往外倒着看；而 **`WITH`（CTE，Common Table Expression）** 就像写菜谱：**第一步切菜 → 第二步调汁 → 第三步下锅**，每一步都起一个好懂的名字，最后 `SELECT` 一眼读完！
+> **大白话类比**：嵌套 4 层的子查询就像“套娃里的俄罗斯小说”，别人读代码要从最里面往外倒着看；而 **`WITH`（CTE，Common Table Expression）** 就像写菜谱：**第一步切菜 → 第二步调汁 → 第三步下锅**，每一步都起一个好懂的名字，最后 `SELECT` 一眼读完。
 
 ```sql
 -- 多步串联 CTE：先算每个用户的已支付 GMV，再打标签，再统计各标签人数与收入占比
@@ -492,7 +492,7 @@ FROM user_tiers
 GROUP BY tier_label;
 ```
 
-- **CTE 的 3 大实战优势**：① **可读性拉满**：复杂报表拆成 3–6 个清晰步骤，同事 Code Review 10 秒看懂；② **可复用**：同一个 CTE 可以在后续步骤里引用多次，不用复制粘贴一大段子查询；③ **容易分段调试**：哪一步数字不对，直接把末尾改成 `SELECT * FROM paid_orders LIMIT 10;` 就能单步验收！
+- **CTE 的 3 大实战优势**：① **可读性拉满**：复杂报表拆成 3–6 个清晰步骤，同事 Code Review 10 秒看懂；② **可复用**：同一个 CTE 可以在后续步骤里引用多次，不用复制粘贴一大段子查询；③ **容易分段调试**：哪一步数字不对，直接把末尾改成 `SELECT * FROM paid_orders LIMIT 10;` 就能单步验收。
 - **加分彩蛋——`WITH RECURSIVE`（递归 CTE）造连续日期表**：报表里如果某天一单都没有，直接 `GROUP BY dt` 会漏掉那一天。用递归 CTE 就能零依赖生成连续 7 天日历：
 
 ```sql
@@ -533,7 +533,7 @@ ORDER BY category, price DESC;
   - 注意：**一旦在 `SUM(x) OVER (...)` 里加上了 `ORDER BY`**，它就从“全组总和”自动变成了“**从窗口第一行累计到当前行的滚动和**”！
 - **头号禁区：窗口函数不能直接写在 `WHERE` / `GROUP BY` / `HAVING` 里！**
   回想第 8 课的执行顺序：窗口函数在第 ⑤ 步 `SELECT` 才计算完毕，而 `WHERE` 在第 ② 步早就跑完了！想按窗口函数的结果筛选（比如取 `rn <= 3`），**必须包一层 CTE 或子查询**，在外层 `WHERE` 里筛选。
-- **方言提示**：SQLite 3.25+、MySQL 8.0+、PostgreSQL 9+ 对窗口函数语法**高度统一**，一套写法走天下！
+- **方言提示**：SQLite 3.25+、MySQL 8.0+、PostgreSQL 9+ 对窗口函数语法**高度统一**，一套写法走天下。
 - **随堂小练**：查询 `orders` 表中每笔已支付订单的 `id`、`user_id`、`amount`，并额外增加两列：该用户的“历史累计总消费”（不折叠行）以及“本单占该用户总消费的百分比”。
 
 ### 第 16 课 `【进阶精通】` 3 个常用排名函数：`ROW_NUMBER()` vs `RANK()` vs `DENSE_RANK()`
@@ -566,13 +566,13 @@ ORDER BY category, rn;
 ```
 
 - **别忘了加次级排序列（Tie-breaker）！** 用 `ROW_NUMBER()` 取 Top-N 或去重时，如果两行 `sales` 一模一样，不加 `, id ASC` 每次运行拿到的“第 1 名”可能会随机互换；加上唯一列 `id` 后，结果就 100% 可复现。
-- **延伸利器——`NTILE(n)` 分桶**：想把全站用户按总消费均分成 4 档（前 25% 叫顶级、最后 25% 叫普通），写 `NTILE(4) OVER (ORDER BY gmv DESC)` 一行搞定！
-- **常见坑**：`WHERE ROW_NUMBER() OVER (...) <= 2` 在 SQLite / MySQL / PG 里都会直接报错（提示窗口函数不能用于 WHERE）。（注：Snowflake / DuckDB / BigQuery 有 `QUALIFY` 语法糖，但在三库通用的 SQL 里乖乖包一层 CTE 最稳！）
+- **延伸利器——`NTILE(n)` 分桶**：想把全站用户按总消费均分成 4 档（前 25% 叫顶级、最后 25% 叫普通），写 `NTILE(4) OVER (ORDER BY gmv DESC)` 一行搞定。
+- **常见坑**：`WHERE ROW_NUMBER() OVER (...) <= 2` 在 SQLite / MySQL / PG 里都会直接报错（提示窗口函数不能用于 WHERE）。（注：Snowflake / DuckDB / BigQuery 有 `QUALIFY` 语法糖，但在三库通用的 SQL 里乖乖包一层 CTE 最稳）
 - **随堂小练**：用 `orders` 表写出“每个用户金额最大的 1 笔已支付订单”完整 SQL（用 `ROW_NUMBER()` + `WHERE rn = 1`），并思考如果改用 `RANK()` 且某用户有 2 笔最高金额完全相同的订单，结果行数会发生什么变化。
 
 ### 第 17 课 `【进阶精通】` 同比环比与累计求和：`LAG / LEAD` 与滑动窗口 `ROWS BETWEEN`
 
-> **大白话类比**：以往想拿“昨天的销售额”跟今天比，新手要自己把同一张表 `LEFT JOIN` 一遍，又丑又慢；现在 **`LAG` 就像往上一行偷看一眼**，**`LEAD` 就像往下一行偷看一眼**，而 **`ROWS BETWEEN` 就像套着一个会随你滑动的取景框**，框住最近 7 天一起求和或算均值！
+> **大白话类比**：以往想拿“昨天的销售额”跟今天比，新手要自己把同一张表 `LEFT JOIN` 一遍，又丑又慢；现在 **`LAG` 就像往上一行偷看一眼**，**`LEAD` 就像往下一行偷看一眼**，而 **`ROWS BETWEEN` 就像套着一个会随你滑动的取景框**，框住最近 7 天一起求和或算均值。
 
 ```sql
 WITH daily_gmv AS (
@@ -607,8 +607,8 @@ ORDER BY dt;
 ```
 
 - **两个必须盯死的细节**：
-  1. **`ROWS BETWEEN` vs `RANGE BETWEEN`**：默认不写框架子句时是 `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`——如果排序列有**重复日期或重复金额**，`RANGE` 会把并列的行打包一起累加，造成诡异的阶梯跳变！写**按行滑动窗口**时，请明确写死 **`ROWS BETWEEN`**！
-  2. **缺天陷阱**：如果 12 月 3 日一单都没有，`daily_gmv` 表里就没有 12 月 3 日这一行，此时 `LAG(gmv, 1)` 拿到的是 12 月 2 日（隔了两天）！严谨日报表要先用第 14 课的连续日期表 `LEFT JOIN` 补齐 0，再做 `LAG` 或 `6 PRECEDING` 才是真正的自然日 7 日滑动！
+  1. **`ROWS BETWEEN` vs `RANGE BETWEEN`**：默认不写框架子句时是 `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`——如果排序列有**重复日期或重复金额**，`RANGE` 会把并列的行打包一起累加，造成诡异的阶梯跳变！写**按行滑动窗口**时，请明确写死 **`ROWS BETWEEN`**。
+  2. **缺天陷阱**：如果 12 月 3 日一单都没有，`daily_gmv` 表里就没有 12 月 3 日这一行，此时 `LAG(gmv, 1)` 拿到的是 12 月 2 日（隔了两天）！严谨日报表要先用第 14 课的连续日期表 `LEFT JOIN` 补齐 0，再做 `LAG` 或 `6 PRECEDING` 才是真正的自然日 7 日滑动。
 - **随堂小练**：把上面 SQL 里的 `LAG(gmv, 1)` 改写成 `LEAD(gmv, 1)` 看看得到的是哪一行的值；再把 `rolling_3_gmv` 改成计算“近 3 行平均 GMV”（`AVG(gmv)`）。
 
 ### 第 18 课 `【进阶精通】` 经典大厂面试/业务题：连续登录 3 天与留存率怎么写？
@@ -617,7 +617,7 @@ ORDER BY dt;
 
 #### 题目一：经典「连续登录 ≥ 3 天」——日期减行号法（Gaps and Islands）
 
-> **核心灵感**：如果一个人 `12-01, 12-02, 12-03` 连续登录，排序行号是 `1, 2, 3`。你把「登录日期 − 行号」算一下，会发现三天算出的**锚点日期竟然完全相同**（都是 `11-30`）！一旦中间断了一天变成 `12-05`（行号 `4`），锚点日期立刻跳成 `12-01`！再按 `(user_id, anchor)` 分组 `HAVING COUNT(*) >= 3` 一秒出答案！
+> **核心灵感**：如果一个人 `12-01, 12-02, 12-03` 连续登录，排序行号是 `1, 2, 3`。你把「登录日期 − 行号」算一下，会发现三天算出的**锚点日期竟然完全相同**（都是 `11-30`）！一旦中间断了一天变成 `12-05`（行号 `4`），锚点日期立刻跳成 `12-01`！再按 `(user_id, anchor)` 分组 `HAVING COUNT(*) >= 3` 一秒出答案。
 
 ```sql
 -- SQLite 通用写法（MySQL 8+ 把 date(login_date, -rn || ' day') 换为 DATE_SUB(login_date, INTERVAL rn DAY)；
@@ -670,14 +670,14 @@ GROUP BY f.first_dt
 ORDER BY f.first_dt;
 ```
 
-- **高频扣分点**：① 忘记 `DISTINCT user_id, login_date`，结果用户同一天刷了 3 次 App 就被误算成“连续登录 3 天”；② 次日留存条件错写进 `WHERE` 导致 `LEFT JOIN` 退化、算出的留存率永远是 `100%`！
+- **高频扣分点**：① 忘记 `DISTINCT user_id, login_date`，结果用户同一天刷了 3 次 App 就被误算成“连续登录 3 天”；② 次日留存条件错写进 `WHERE` 导致 `LEFT JOIN` 退化、算出的留存率永远是 `100%`。
 - **随堂小练**：把次日留存 SQL 扩展成一张同时展示「次日留存（+1 day）」和「第 7 日留存（+7 day）」的留存宽表（提示：把 `ON` 条件放宽成 `OR`，再用 `COUNT(DISTINCT CASE WHEN ... THEN l.user_id END)` 分别计数）。
 
 ## 阶段四：建表规范、事务与 SQL 性能调优深入（第 19–24 课）
 
-### 第 19 课 `【进阶精通】` 建表设计与数据类型避坑（别拿 `FLOAT` 存钱！）
+### 第 19 课 `【进阶精通】` 建表设计与数据类型避坑（别拿 `FLOAT` 存钱）
 
-> **大白话类比**：建表就像设计快递柜的格子尺寸。格子选小了放不下、选错了会把玻璃杯摔碎（金额丢精度），而且一旦塞满几百万个包裹再改格子，停机搬家成本极高！
+> **大白话类比**：建表就像设计快递柜的格子尺寸。格子选小了放不下、选错了会把玻璃杯摔碎（金额丢精度），而且一旦塞满几百万个包裹再改格子，停机搬家成本极高。
 
 ```sql
 -- 一份接近生产规范的订单表 DDL（PostgreSQL / MySQL 8+ 通用理念，SQLite 也完全可运行）
@@ -694,7 +694,7 @@ CREATE TABLE orders (
 
 - **4 条选型原则**：
   1. **金额绝不用 `FLOAT` / `DOUBLE`**：二进制浮点数算 `0.1 + 0.2 = 0.30000000000000004`，月底对账永远差几分钱！一律用 **`DECIMAL(12, 2)`** 或**整数最小单位“分”（`BIGINT`）**。
-  2. **手机号 / 身份证 / 邮编一律存 `VARCHAR`**：因为它们不会参与加减乘除，且可能有前导 `0` 或末尾 `X`，存成数字还会引发隐式类型转换让索引失效！
+  2. **手机号 / 身份证 / 邮编一律存 `VARCHAR`**：因为它们不会参与加减乘除，且可能有前导 `0` 或末尾 `X`，存成数字还会引发隐式类型转换让索引失效。
   3. **时间列存统一标准格式**：推荐 `ISO-8601`（`'2026-12-01 09:30:00'`），字符串排序和自然时间顺序完全一致；跨时区系统在 PG 用 `TIMESTAMPTZ`，MySQL 统一存 UTC。
   4. **把脏数据挡在数据库门外**：合理使用 `NOT NULL`、`UNIQUE`、`CHECK` 和 `DEFAULT`——程序代码有 bug 时，数据库约束是最后一道防线。
 - **随堂小练**：审视“用 `FLOAT` 存商品价格、用 `INT` 存手机号、用 `TEXT` 存订单状态不加约束”这 3 个坏设计，逐条写出可能导致的具体线上故障以及正确类型。
@@ -729,7 +729,7 @@ COMMIT;                                                    -- 全部检查无误
 
 - **高并发必知**：如果两个请求同时抢最后 1 件库存，单靠程序“先 `SELECT stock` 看到 1 → 再 `UPDATE stock = 0`”一定会超卖！正确做法是把判断放进原子 `UPDATE` 里（`WHERE id = 1 AND stock >= 1`），并检查**受影响行数是否等于 1**（等于 0 就说明被别人抢走了，立刻 `ROLLBACK` 提示售罄）。
 - **方言提示**：SQLite 是文件级写锁（同一时刻只允许一个写事务，推荐开启 `PRAGMA journal_mode = WAL;` 提升并发读性能）；MySQL 默认隔离级别是 `REPEATABLE READ`，PostgreSQL 默认是 `READ COMMITTED`。
-- **随堂小练**：如果一段批处理脚本在 `UPDATE` 了 500 条订单后程序崩溃且未执行 `COMMIT`，重新连上数据库会看到这 500 条被改了吗？（提示：想想原子性与自动提交 `autocommit` 的区别。）
+- **随堂小练**：如果一段批处理脚本在 `UPDATE` 了 500 条订单后程序崩溃且未执行 `COMMIT`，重新连上数据库会看到这 500 条被改了吗？（提示：想想原子性与自动提交 `autocommit` 的区别）
 
 ### 第 21 课 `【进阶精通】` B+ 树索引直觉：为什么加了索引快 1,000 倍，乱加索引又会拖慢写入？
 
@@ -753,7 +753,7 @@ DROP INDEX IF EXISTS idx_users_phone;
   - `WHERE a = 1` ✅
   - `WHERE a = 1 AND b = 2` ✅
   - `WHERE a = 1 AND b = 2 AND c > 10` ✅
-  - `WHERE b = 2`（跳过了最左列 `a`！）❌ 就像没说姓氏直接查名字，目录完全帮不上忙！
+  - `WHERE b = 2`（跳过了最左列 `a`）❌ 就像没说姓氏直接查名字，目录完全帮不上忙。
   - `WHERE a = 1 AND c > 10` → 只能用到 `a` 这一列，`c` 用不上（中间断了 `b`）。
 - **“覆盖索引”与“回表”**：如果查询是 `SELECT user_id, created_at FROM orders WHERE user_id = 1`，所需字段**全部都在 `idx_orders_user_status_created` 索引里**，数据库直接从索引吐结果，无需再“回表”查主数据行，快到飞起！这就是为什么第 2 课反复强调别乱写 `SELECT *`。
 - **什么字段不该建索引？** ① 区分度极低的列（如只有 2 个值的 `gender`，选一半还不如直接扫表）；② 频繁被 `UPDATE` 的小表；③ 已经作为联合索引最左前缀的重复单列索引（建了 `(a, b)` 通常不用再单独建 `(a)`）。
@@ -792,7 +792,7 @@ ORDER BY created_at DESC;
 | 5 | `WHERE indexed_col = 1 OR unindexed_col = 2` | `OR` 右侧无索引，被迫回退全表扫描 | 给右侧补索引，或拆成 `UNION` |
 | 6 | 低区分度列写 `!=` / `NOT IN` | 命中行数比例过高，优化器主动放弃索引 | 改写为精准正选 `IN (...)` 或范围查询 |
 
-- **黄金优化流程**：① 定位慢 SQL（慢查询日志）；② `EXPLAIN` 抓出 `SCAN / ALL / Seq Scan` 与临时排序；③ 逐条核对上面 6 个坑改写 SQL 或补精准联合索引；④ **再次 `EXPLAIN` 验证前后变化**！
+- **黄金优化流程**：① 定位慢 SQL（慢查询日志）；② `EXPLAIN` 抓出 `SCAN / ALL / Seq Scan` 与临时排序；③ 逐条核对上面 6 个坑改写 SQL 或补精准联合索引；④ **再次 `EXPLAIN` 验证前后变化**。
 - **随堂小练**：下面这条 SQL 哪里会让索引失效？请改写成走索引的版本：`SELECT id, amount FROM orders WHERE amount * 100 >= 5000 AND SUBSTR(created_at, 1, 7) = '2026-12';`
 
 ### 第 23 课 `【进阶精通】` SQL 注入防线：为什么绝对不能用字符串拼接写 SQL？
@@ -819,7 +819,7 @@ print("参数化结果(安全):", conn.execute(safe_sql, (user_input,)).fetchall
 
 - **三大主流驱动的占位符写法对照**：
   - **Python `sqlite3`**：使用 `?`（如 `WHERE name = ?`）
-  - **MySQL（PyMySQL / mysql-connector）/ PostgreSQL（psycopg）**：使用 `%s`（注意：虽然长得像格式化符号，但它**不是**字符串 `%` 拼接，而是传第二个参数元组 `cur.execute(sql, (val,))`！）
+  - **MySQL（PyMySQL / mysql-connector）/ PostgreSQL（psycopg）**：使用 `%s`（注意：虽然长得像格式化符号，但它**不是**字符串 `%` 拼接，而是传第二个参数元组 `cur.execute(sql, (val,))`）
   - **PostgreSQL 原生 / Go `pgx` / Node `pg`**：使用 `$1, $2`
 - **特别盲区——表名、列名、`ORDER BY` 方向不能用 `?` 占位！**
   占位符只能绑定“数据值”。当业务需要用户选择按哪列排序时，**必须做严格白名单映射**，绝不能直接拼接用户输入：
@@ -835,7 +835,7 @@ sql = f"SELECT id, title, price FROM products ORDER BY {sort_col} {direction} LI
 
 ### 第 24 课 `【进阶精通】` 独立完成一套“电商经营分析 5 张核心报表 SQL”
 
-恭喜通关全部 23 课核心知识！这一课我们把学到的 **`CREATE TABLE`、聚合、`LEFT JOIN`、`CTE`、`ROW_NUMBER()`、`ROWS BETWEEN` 滑动窗口、`EXPLAIN QUERY PLAN`** 全部串成一条真实可跑的 SQL 实战脚本。把它保存或放进 Python `sqlite3` 即可一键验收！
+恭喜通关全部 23 课核心知识！这一课我们把学到的 **`CREATE TABLE`、聚合、`LEFT JOIN`、`CTE`、`ROW_NUMBER()`、`ROWS BETWEEN` 滑动窗口、`EXPLAIN QUERY PLAN`** 全部串成一条真实可跑的 SQL 实战脚本。把它保存或放进 Python `sqlite3` 即可一键验收。
 
 ```sql
 -- ============ 0. 初始化电商样例库 ============
@@ -1016,7 +1016,7 @@ LAG ... LAG (1,2,5000,2000) / LAG (2,3,2000,-2000)
 before: [(3,0,0,'SCAN orders'),(14,0,0,'USE TEMP B-TREE FOR ORDER BY')]
 after:  [(4,0,0,'SEARCH orders USING INDEX idx_orders_user_created (user_id=?)')]
 ```
-（第③段全量 14 行见你本机输出；重点是 RN/RUN/LAG 每行语义。）
+（第③段全量 14 行见你本机输出；重点是 RN/RUN/LAG 每行语义）
 
 **失败路径**：① 把 `orders.amount_cents` 和 `order_items` 多行 JOIN 后直接求和 → 3000 变 6000、全表 20000 应为15000；必须先在子查询按 order 去重（或别对主表金额 SUM）；② `WHERE SUM(...)>3000` 报 `misuse of aggregate`——聚合先把 WHERE 筛完才能按组分 HAVING；③ `LAG` 第一个分区首个为 NULL 用 COALESCE 补0；④ 没建索引前 `SCAN orders` + 临时排序，建 `(user_id, created_at)` 后 `SEARCH ... USING INDEX`。
 
@@ -1060,7 +1060,7 @@ SCAN = 全表扫描（+TEMP B-TREE FOR ORDER BY）；建 `CREATE INDEX idx_order
 
 ### 一、核心实战 3 条关键要点
 1. 线上敲 `UPDATE` / `DELETE` 前，必须先把同一条 `WHERE` 写成 `SELECT COUNT(*)` 跑一遍核对命中行数，最好再包进 `BEGIN; ... ROLLBACK/COMMIT;` 事务里。
-2. `LEFT JOIN` 想保留左表全量数据时，对右表的筛选条件务必写在 **`ON` 后面**而不是 `WHERE` 里，否则 `WHERE` 会把右表为 `NULL` 的行滤掉，悄悄退化成 `INNER JOIN`！
+2. `LEFT JOIN` 想保留左表全量数据时，对右表的筛选条件务必写在 **`ON` 后面**而不是 `WHERE` 里，否则 `WHERE` 会把右表为 `NULL` 的行滤掉，悄悄退化成 `INNER JOIN`。
 3. 涉及 `NOT IN (SELECT ...)` 一律改用 `NOT EXISTS` 或 `LEFT JOIN ... WHERE right.id IS NULL`，彻底规避子查询混入 1 个 `NULL` 导致整句返回 0 行的隐蔽大坑。
 
 ### 二、新人最常「交学费」常见问题与排查顺序

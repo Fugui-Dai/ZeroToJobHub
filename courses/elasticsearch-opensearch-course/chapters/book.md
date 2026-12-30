@@ -1,49 +1,97 @@
 # Elasticsearch / OpenSearch 搜索与日志分析深入：倒排索引 / 分词 / BM25 / 向量混合
 
-> **官方直链**（适配基线：`Elasticsearch 8.x/9.x · OpenSearch 2.x/3.x` · 核验 `2026-12`）：[Elasticsearch 官方文档](https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html) · [OpenSearch 官方文档](https://opensearch.org/docs/latest/)
-> *定位：对 [《消息队列与搜索引擎通识》](../mq-search-distributed/分布式消息队列与搜索引擎_Kafka_RabbitMQ_RocketMQ_ES教程.html) 的**独立搜索引擎深挖版**；切记 ES 是**派生检索库**，**绝不能取代 MySQL/PG 当主账本！***
+> **官方直链**（适配基线：`Elasticsearch 8.x/9.x · OpenSearch 2.x/3.x` · 核验 `2026-12`，参数与许可细则以官方最新文档为准）：[Elasticsearch 官方文档](https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html) · [OpenSearch 官方文档](https://opensearch.org/docs/latest/)
+>
+> **跨课衔接**：基础通识见 [《消息队列与搜索引擎通识》](../mq-search-distributed/分布式消息队列与搜索引擎_Kafka_RabbitMQ_RocketMQ_ES教程.html)；与关系库/向量库选型对比见 [《NoSQL、对象存储与海量存储》](../nosql-storage-sharding-course/NoSQL_对象存储与海量数据架构_MongoDB_S3_时序_向量_分库分表教程.html)。ES/OpenSearch 是**派生检索库**，不替代 MySQL/PostgreSQL 保存唯一交易账本。
+>
+> **主流开发工具 / IDE**：推荐使用 **Kibana Dev Tools / OpenSearch Dashboards / Elasticvue** 以及 **VS Code（REST Client / YAML 扩展）** 或 **DataGrip / DBeaver**，勿用系统记事本编写 JSON DSL 与配置。
+
+---
 
 ## 阶段一：原理、Mapping 与中文分词（第 1–8 课）
 
-### 第 1 课 `【核心必学】` 为什么 `LIKE '%手机%'` 慢死，而 ES 毫秒级返回？
+### 第 1 课 `【核心必学】` 倒排索引原理与核心术语映射
 
-在 MySQL 里执行 `WHERE title LIKE '%降噪%'`，就像把一本 1,000 页的厚书从第一页逐字读到最后一页找词，百万商品扫完得十几秒；而 Elasticsearch 底层 Lucene 的核武器是**倒排索引（Inverted Index）**——相当于书末尾那张**关键词索引表**：“降噪 → 第 12、89、304 页”。为了再加速，ES 在词典前挂了一层极省内存的 **`FST`（有限状态转换器）** 驻留内存，瞬间定位磁盘上的倒排列表；对于价格、时间戳和经纬度范围查询，则改用 **`BKD 树`** 空间划分索引，把亿级文档的范围检索压到几毫秒内。
+MySQL `WHERE title LIKE '%降噪%'` 无法利用 B+ 树前缀定位，只能逐行扫描。Elasticsearch 底层 Lucene 采用**倒排索引（Inverted Index）**建立“词项 → 文档 ID 列表”：好比书后索引页，想查“降噪”直接翻到页码列表 `[1, 2]`，不用从第 1 页读到最后一页。在词典前挂内存 **`FST`（有限状态转换器）** 压缩前缀加速词项定位，用 **`Roaring Bitmap`** 压缩文档 ID 集合并做快速交/并集，对数值、时间与地理范围使用 **`BKD 树`** 索引。
 
 ```text
 正排（MySQL 行存储）          倒排索引（Lucene / ES）
-doc 1: 华为 降噪 耳机   ──▶    "降噪" ──▶ [doc 1, doc 2]
+doc 1: 华为 降噪 耳机   ──▶    "降噪" ──▶ [doc 1, doc 2]   (Term Dictionary + Posting List)
 doc 2: 索尼 降噪 蓝牙   ──▶    "耳机" ──▶ [doc 1]
                                "索尼" ──▶ [doc 2]
+查询 "降噪" AND "耳机"  ──▶    Bitmap[1,2] ∩ Bitmap[1] = [doc 1]
 ```
 
+#### ES ↔ 关系数据库术语对照表
+
+| Elasticsearch / OpenSearch | MySQL / PostgreSQL | 说明 |
+| :--- | :--- | :--- |
+| `Cluster`（集群） | 实例组 | 由多个协同节点构成（高可用最少 3 个 Master 资格节点） |
+| `Index`（索引） | 表（`Table`） | 同结构文档的逻辑集合（配合 `Alias` 别名解耦） |
+| `Document`（文档） | 行（`Row`） | JSON 格式存储的单条记录 |
+| `Field`（字段） | 列（`Column`） | 文档内键值，须提前定义类型 |
+| `Mapping` | Schema / DDL | 字段类型与分词器定义（创建后不可原地变更类型） |
+| `Shard`（分片） | 分区 / 独立子实例 | 底层就是一个完整 Lucene 实例，分主（Primary）与副（Replica） |
+| `Segment`（段） | 不可变数据块 | 分片内部写入单元，只追加不原地修改，删除靠 `.del` 位图标记 |
+
+#### 集群角色与分布式查询两阶段（Query Then Fetch）
+
+```text
+[ Client ] ──HTTPS+API Key──▶ [ Coordinating 协调节点 ]
+                                  ├── [ Master 候选节点 × 3 (奇数防脑裂) ]
+                                  ├── [ Data-Hot  节点 (SSD, 近3天写入+热搜) ]
+                                  │      └─ Shard P0: [Memory Buffer | translog | Segments]
+                                  └── [ Data-Warm/Cold 节点 (大盘, 只读压缩归档) ]
+
+Query Then Fetch（默认搜索两阶段，假设 from=0, size=10, 3 个分片）：
+  阶段 1 Query ：协调节点广播请求 → 3 个分片各自返回本地 Top 10 的 (_id, _score)
+  阶段 2 Fetch ：协调节点归并排序选出全局 Top 10 → 按 _id 批量回分片拉取 _source 正文
+```
+
+`Query Then Fetch` 解释了为何 `from: 50000, size: 10` 会拖垮集群：协调节点必须在内存中汇聚 `分片数 × 50,010` 条排序键。
+
 ```bash
-# 查看词项如何被切分并进入倒排词典（调试必备 _analyze 接口）
+# 查看分词结果（调试必备 _analyze 接口）
 curl -s -X POST "http://localhost:9200/_analyze" -H 'Content-Type: application/json' -d '{
   "analyzer": "standard",
   "text": "Sony WH-1000XM5 Noise Canceling"
 }'
 ```
 
-> **生产避坑**：不要把 ES 当成业务唯一主数据库（Source of Truth）！ES 缺乏跨文档 ACID 事务，且刷新延迟与宕机风险高于关系库；**永远以 MySQL/PostgreSQL 为主账本，ES 只做可随时重建的派生搜索视图**。
+**最小练习**：用 `_analyze` 对比 `"北京市朝阳区"` 在 `standard` 分词器下的切分粒度，并解释为何默认分词对中文查“朝阳”易误召回或失准。
 
+---
 
-> **主流开发工具 / IDE**：推荐使用 **DataGrip / DBeaver** 或 **VS Code（SQL/YAML 扩展）**，**勿用系统记事本编写 SQL 与配置**。
+### 第 2 课 `【核心必学】` Mapping 设计与字段类型选型表
 
-### 第 2 课 `【核心必学】` Mapping 设计铁律：`text`（分词模糊搜）vs `keyword`（精确过滤/聚合/排序）
-
-建 ES 索引时，新手最容易搞混的两个字符串类型就是 **`text`** 和 **`keyword`**。把 **`text`** 想象成**粉碎机**：写进去 `"北京市朝阳区"`, 它会被切碎成 `北京 / 朝阳 / 区` 扔进倒排表，专门用来做**全文模糊搜索**，但**绝不能拿来排序或分组聚合**；把 **`keyword`** 想象成**真空塑封袋**：整串原封不动封存，专门用来做**精确等值匹配（状态码、订单号、标签）、排序和聚合统计**。如果一个字段（如商品标题）既要全文搜、又要偶尔精确去重，就用 `fields` 多字段特性同时存两份！
+| 字段类型 | 是否分词 | 适用场景 | 注意事项 |
+| :--- | :--- | :--- | :--- |
+| `text` | 是 | 标题、正文模糊搜索 | 不可直接用于精确聚合或排序 |
+| `keyword` | 否 | 订单号、状态码、品牌、标签 | 精确过滤、排序与 `terms` 聚合（长文本配 `ignore_above`） |
+| `integer` / `long` | 否 | 金额“分”、计数、ID | **金额推荐整数“分”或 `scaled_float`，避免 `float` 浮点误差** |
+| `scaled_float` | 否 | 带固定小数位的数值（如 `scaling_factor: 100`） | 底层以整数压缩存储，无浮点精度漂移 |
+| `date` | 否 | 时间戳、发布时间 | 统一 ISO-8601 UTC 或 epoch millis |
+| `wildcard` | 否 | 订单号、链路 ID 等短字符串中缀/后缀匹配 | 索引略膨胀，不用于长正文 |
+| `nested` | 内部独立 | 需保持对象内字段关联关系的 JSON 数组 | 防数组扁平化误匹配 |
+| `flattened` | 否 | 不可控动态扩展 KV 属性 | 防 Mapping Explosion 字段爆炸 |
+| `dense_vector` | 否 | RAG 向量检索（HNSW） | 评估开启 `int8_hnsw` 量化降内存 |
 
 ```json
 PUT /products_v1
 {
   "mappings": {
+    "dynamic": "strict",
     "properties": {
-      "sku_code":   { "type": "keyword" },
-      "status":     { "type": "keyword" },
-      "price_cents":{ "type": "integer" },
+      "sku_code":    { "type": "keyword" },
+      "status":      { "type": "keyword" },
+      "brand":       { "type": "keyword" },
+      "price_cents": { "type": "integer" },
+      "created_at":  { "type": "date", "format": "strict_date_optional_time||epoch_millis" },
+      "extra_tags":  { "type": "flattened" },
       "title": {
         "type": "text",
         "analyzer": "ik_max_word",
+        "search_analyzer": "ik_smart",
         "fields": { "raw": { "type": "keyword", "ignore_above": 256 } }
       }
     }
@@ -51,19 +99,48 @@ PUT /products_v1
 }
 ```
 
-> **生产避坑**：如果你不预先定义 Mapping，ES 默认会把每个字符串同时存成 `text` + `.keyword` 两份，导致**磁盘和内存凭空膨胀一倍**；生产索引建库第 1 天务必手写显式 Mapping！
+#### 错误写法 vs 正确写法
 
-### 第 3 课 `【核心必学】` 已建字段类型改不了！必须用 Index Alias（别名）+ `_reindex` 零停机切索引
+| 场景 | 错误写法 | 正确写法 |
+| :--- | :--- | :--- |
+| 新建生产索引 | 不建 Mapping，依赖 `dynamic: true` 自动推断 | 显式定义 Mapping + `dynamic: "strict"`（防双份 `text+.keyword` 浪费磁盘与字段爆炸） |
+| 金额字段 | `"price": { "type": "float" }` | `"price_cents": { "type": "integer" }` 或 `scaled_float`（`scaling_factor: 100`） |
+| 无需检索的大字段 | 默认 `index: true` 建倒排索引 | 设置 `"index": false`（仍存 `_source` 展示，省索引空间） |
+| 长日志字符串做 `keyword` | 不设长度限制 | `"ignore_above": 256`（超长文本不入倒排，避免 Lucene 32KB term 硬报错） |
 
-在 MySQL 里 `ALTER TABLE` 能直接改列类型，但在 ES 里**一旦某个字段建成了 `text`（或主分片数定死），就永远不能原地修改**——因为底层的倒排索引段是不可变的。解决办法就是架构界最经典的**“加一层间接指针”**：应用代码永远只读写**别名（Alias，如 `products_read`）**，绝不写死真实索引名 `products_v1`。需要改字段或扩分片时，后台新建 `products_v2`，用 **`_reindex`** 把旧数据洗进新索引，最后一条原子操作瞬间把别名切到 `v2`，线上用户 0 毫秒感知！
+**常见误区**：对已建好的索引执行 `PUT /products_v1/_mapping` 仅能**新增字段**，无法把 `status` 从 `text` 原地改为 `keyword`，也无法改 `number_of_shards`。
+
+---
+
+### 第 3 课 `【核心必学】` Index Alias（别名）+ `_reindex` 零停机切索引
+
+ES 倒排索引段不可变，**字段类型与主分片数创建后无法原地修改**。应用代码统一读写别名（如 `products_read` 与 `products_write`），升级结构时新建 `products_v2`、双写追平或按水位 `_reindex` 灌数、校验条数与抽样哈希、最后原子切换别名。
+
+```text
+切换前：App读/写 ──▶ [ alias: products_read ] ──▶ products_v1
+迁数中：1) 建 products_v2（新 Mapping）
+        2) 异步 _reindex（v1 → v2）
+        3) 增量追平切换窗口内按 updated_at 变更的数据（防丢数据）
+切换瞬间：POST /_aliases 原子 remove v1 + add v2（读写零中断）
+回滚预案：保留 v1 至少 7 天，异常时原子把 alias 指回 products_v1
+```
 
 ```json
-POST /_reindex?wait_for_completion=false
+POST /_reindex?wait_for_completion=false&requests_per_second=1500&slices=auto
 {
-  "source": { "index": "products_v1" },
-  "dest":   { "index": "products_v2" }
+  "source": {
+    "index": "products_v1",
+    "size": 1000
+  },
+  "dest": {
+    "index": "products_v2",
+    "op_type": "index"
+  }
 }
 ```
+
+- `wait_for_completion=false` 返回异步 `task_id`，用 `GET /_tasks/<task_id>` 轮询进度，避免客户端 HTTP 超时断连。
+- `requests_per_second` 对源集群限速，防止全量扫盘打满生产 IO；`slices=auto` 按源主分片并发拉取。
 
 ```json
 POST /_aliases
@@ -75,38 +152,48 @@ POST /_aliases
 }
 ```
 
-> **生产避坑**：`_reindex` 跑大索引时记得加 `wait_for_completion=false` 异步拿 task_id 轮询，并在迁移期间把目标索引的 `refresh_interval` 临时调成 `-1`、副本数调成 `0`，导完再恢复，迁移速度立翻 5 倍！
+迁移大索引期间可临时将目标索引设 `refresh_interval: -1`、`number_of_replicas: 0` 加速写入；完成条数核对（`GET /products_v2/_count`）后再恢复 `refresh_interval: 1s` 和 `number_of_replicas: 1`。
 
-### 第 4 课 `【核心必学】` 中文分词实战：`IK`（`ik_max_word` 建索引 / `ik_smart` 搜索词）+ 自定义业务词库热更新
+---
 
-ES 自带的 `standard` 分词器对中文极不友好——它把 `"中华人民共和国"` 暴力切成 7 个单字，搜 `"中华"` 能把 `"中式豪华"` 也误召回来。中文搜索的标配是 **`analysis-ik` 插件**，最经典的黄金组合是**写入用 `ik_max_word`（最细粒度穷举切分，尽量多召回）+ 查询用 `ik_smart`（最粗粒度智能切分，精准匹配意图）**。对于行业新词（如 `"遥遥领先"`、`"黑神话"`、品牌型号），配置 IK 远程 HTTP 扩展词典，运营在后台改完词库，ES 每分钟自动热拉更新，不用重启集群！
+### 第 4 课 `【核心必学】` 中文分词：`IK` 读写分离与自定义词库热更新
 
-```json
-PUT /articles_v1
-{
-  "mappings": {
-    "properties": {
-      "title": {
-        "type": "text",
-        "analyzer": "ik_max_word",
-        "search_analyzer": "ik_smart"
-      }
-    }
-  }
-}
+中文检索常用 **`analysis-ik`** 插件：
+- **写入（`analyzer`）**：`ik_max_word` 最细粒度穷举切词（如“主动降噪耳机”拆出主动、降噪、耳机、主动降噪等），提升召回。
+- **查询（`search_analyzer`）**：`ik_smart` 智能粗粒度切词，避免把用户短语拆得过碎导致无关命中，精准表达检索意图。
+- **扩展词典**：配置 `IKAnalyzer.cfg.xml` 引用 HTTP 远程词典热拉行业新词与品牌型号，无需重启节点。
+
+```xml
+<!-- config/analysis-ik/IKAnalyzer.cfg.xml -->
+<properties>
+  <comment>IK Analyzer 扩展配置</comment>
+  <entry key="ext_dict">custom/brands.dic</entry>
+  <entry key="ext_stopwords">custom/stopwords.dic</entry>
+  <entry key="remote_ext_dict">http://dict-service.internal/ik/hot_words.txt</entry>
+</properties>
 ```
 
+远程热更新接口必须满足三项契约：响应编码为 UTF-8 纯文本、每行一词、HTTP 响应头返回 **`Last-Modified` 和/或 `ETag`**（IK 插件默认每 60 秒发 `HEAD` 请求探测变化，无变更则不拉全文）。
+
 ```bash
-# 验证 IK 两种切词粒度差异
 curl -s -X POST "http://localhost:9200/_analyze" -H 'Content-Type: application/json' \
   -d '{"analyzer":"ik_max_word","text":"无线主动降噪耳机"}'
 ```
 
-> **生产避坑**：扩展词库更新后**只对新写入的文档和新的搜索词生效**，历史已经写进倒排索引的旧文档不会自动重新分词！核心词典大改后需配合 `_update_by_query` 或 `_reindex` 重刷老文档。
+**搜索框输入联想（前缀补全）**：对商品标题子字段可配 `edge_ngram`（写入 `edge_ngram`，查询用 `standard`/`ik_smart`）替代性能差的通配符查询。
 
-### 第 5 课 `【核心必学】` 查询核心：`bool` 四子句（`filter` 走缓存不算分！`must` 算相关性分！）
+词典更新仅作用于**后续新写入文档与新查询**；历史旧文档如需生效，须执行 `POST /products_read/_update_by_query?conflicts=proceed` 或 `_reindex`。
 
-ES 查询语句（Query DSL）里出镜率最高的就是 **`bool` 复合查询**，它有四个子句：`must`（必须满足且计算相关性 `_score`）、`filter`（必须满足但**不打分、自动进 Bitset 缓存**）、`should`（加分项 / OR 条件）、`must_not`（排除项且不打分）。打个比方：去相亲网站筛人，“所在城市=上海、年龄≤35”这种硬门槛全丢进 **`filter`**，ES 会把结果做成二进制位图放缓存，下次毫秒级复用；只有“自我介绍里提到喜欢徒步咖啡”这种需要算匹配度的模糊文本才放进 **`must`**。
+---
+
+### 第 5 课 `【核心必学】` `bool` 四子句（`filter` 缓存加速 vs `must` 算分）
+
+| 子句 | 逻辑语义 | 计算 `_score` | 命中 Filter Bitset 缓存 | 推荐放入内容 |
+| :--- | :--- | :--- | :--- | :--- |
+| `must` | AND 必须匹配 | 是 | 否 | 标题/正文关键词 `match` |
+| `filter` | AND 必须匹配 | **否** | **是** | 状态、租户、类目、价格/时间范围 |
+| `should` | OR 加分/至少满足 | 是 | 否 | 召回扩展词、权重提升 |
+| `must_not` | NOT 排除 | **否** | **是** | 屏蔽品牌/软删状态 |
 
 ```json
 POST /products_read/_search
@@ -118,35 +205,66 @@ POST /products_read/_search
         { "term": { "status": "ON_SALE" } },
         { "range": { "price_cents": { "lte": 100000 } } }
       ],
+      "should": [
+        { "match": { "tags": "长续航" } }
+      ],
       "must_not": [{ "term": { "brand": "BANNED_BRAND" } }]
     }
   }
 }
 ```
 
-> **生产避坑**：新手最常犯的性能低级错就是把 `status`、`tenant_id`、`created_at` 范围全塞进 `must`！不仅白烧大量 CPU 算毫无意义的评分，还白白错失了 ES 最强的 Filter Cache 加速。
+#### 两个高频逻辑陷阱
 
-### 第 6 课 `【核心必学】` `BM25` 相关性打分直觉与 `multi_match` 字段权重（`title^3`）
+1. **多 `should` 搭配 `must`/`filter` 失效**：当同级存在 `must` 或 `filter` 时，`should` 的 `minimum_should_match` 默认变为 **`0`**（变成纯加分可选，而非“至少满足一个”）。要表达“必须满足 A 或 B”，显式设置 `"minimum_should_match": 1`。
+2. **纯过滤场景误用 `must`**：把 `status`、`tenant_id`、`created_at` 全塞进 `must`，白耗 CPU 打分并丢掉 Filter Bitset 缓存加速。对无需按相关性排序的列表页，使用 `bool.filter` 或 `constant_score`。
 
-搜索“无线耳机”，为什么商品 A 排在商品 B 前面？背后站着经典算法 **`BM25`（Best Matching 25）**。用大白话说，它按三条生活直觉给文档打分：① **词频饱和（TF）**：文章里提到“耳机”3 次比 1 次相关，但堆砌 100 次“耳机”并不会得分高 30 倍（防关键词作弊）；② **物以稀为贵（IDF）**：越冷门的词（如 `XM5`）命中权重越高，满大街都是的“的/无线”权重极低；③ **短文本优先**：10 字标题命中比 3,000 字说明书命中含金量高得多。业务上还能用 `^权重` 人为加权，让标题命中比详情页命中重要 3 倍。
+---
+
+### 第 6 课 `【核心必学】` `BM25` 相关性打分与 `multi_match` 字段加权
+
+`BM25` 基于三项直觉：词频饱和（TF，防关键词堆砌作弊）、逆文档频率（IDF，冷门词如 `XM5` 权重更高）、字段长度归一化（短标题命中高于长正文）。核心调节参数：`k1`（默认 `1.2`，控制词频饱和速度，越小饱和越快）与 `b`（默认 `0.75`，控制字段长度惩罚力度，`0` 表示不按长度惩罚）。
+
+业务常用 `^` 调整多字段权重，并用 `type: "best_fields"`（默认，取最匹配字段为主分）或 `cross_fields`（地址/型号跨字段组合命中）：
 
 ```json
 POST /products_read/_search
 {
   "query": {
-    "multi_match": {
-      "query": "降噪耳机",
-      "fields": ["title^3", "subtitle^1.5", "description"]
+    "function_score": {
+      "query": {
+        "multi_match": {
+          "query": "降噪耳机",
+          "fields": ["title^3", "subtitle^1.5", "description"],
+          "type": "best_fields",
+          "tie_breaker": 0.3
+        }
+      },
+      "functions": [
+        {
+          "field_value_factor": {
+            "field": "sales",
+            "factor": 0.1,
+            "modifier": "log1p",
+            "missing": 0
+          }
+        }
+      ],
+      "boost_mode": "sum",
+      "max_boost": 5
     }
   }
 }
 ```
 
-> **生产避坑**：如果业务需要把销量、好评率融进综合排序，别把全量数据拉到内存里算，用 ES 的 **`function_score`（结合 `field_value_factor` 加 `log1p` 平滑）** 直接在检索阶段平滑融合文本相关性与商业权重。
+加 `modifier: "log1p"` 与 `max_boost` 可防止爆款商品以压倒性销量碾压文本完全无关的搜索词。调试打分来源时可在请求体加 `"explain": true`（仅限开发调试，生产禁开）。
 
-### 第 7 课 `【核心必学】` 聚合分析（Aggregations）：桶聚合 `terms` + 指标聚合 + 价格分档
+---
 
-电商搜索页左侧常见的“按品牌筛选（华为 120 件、索尼 85 件）”、“价格区间（0–500 / 500–1000）”、“最高/最低均价”，全靠 ES 的 **Aggregations（聚合引擎）** 一次请求顺带算出。聚合分两大门派：**桶聚合（Bucket）** 负责分组归类（对应 SQL `GROUP BY`，如 `terms`、`range`、`date_histogram`）；**指标聚合（Metric）** 负责组内统计（对应 `AVG / MAX / SUM / COUNT`）。两者像俄罗斯套娃一样任意嵌套，几千万行日志秒级出报表。
+### 第 7 课 `【核心必学】` 聚合分析（Aggregations）
+
+- **桶聚合（Bucket）**：对应 `GROUP BY`（`terms`、`range`、`date_histogram`、`composite`）。
+- **指标聚合（Metric）**：对应 `AVG / MAX / MIN / SUM / COUNT / cardinality`（去重计数基于 HyperLogLog++，存在可控近似误差）。
 
 ```json
 POST /products_read/_search
@@ -154,29 +272,49 @@ POST /products_read/_search
   "size": 0,
   "query": { "term": { "status": "ON_SALE" } },
   "aggs": {
+    "daily_trend": {
+      "date_histogram": {
+        "field": "created_at",
+        "calendar_interval": "day",
+        "time_zone": "+08:00",
+        "min_doc_count": 0
+      }
+    },
     "by_brand": {
       "terms": { "field": "brand", "size": 10 },
       "aggs": {
-        "avg_price": { "avg": { "field": "price_cents" } }
+        "avg_price": { "avg": { "field": "price_cents" } },
+        "sku_approx": { "cardinality": { "field": "sku_code", "precision_threshold": 3000 } }
       }
     }
   }
 }
 ```
 
-> **生产避坑**：做纯统计聚合时务必加上 **`"size": 0`**（不要返回原始命中文档，省去海量网络传输和反序列化）；同时注意多节点 `terms` 聚合默认是**近似值**，高基数字段（如 `user_id`）做 `terms` 会瞬间打爆节点内存！
+- 纯聚合统计务必加 `"size": 0` 免传原始文档。
+- 国内业务 `date_histogram` 须显式传 `"time_zone": "+08:00"`，否则按 UTC 零点切天会导致北京时间 0–8 点归入前一天。
+- 多节点 `terms` 聚合默认是近似值（各分片取本地 Top N 汇总）；需要遍历全量分组结果时改用 **`composite`** 聚合配合 `after_key` 分页，禁止把高基数字段（如 `user_id`、`trace_id`）直接丢进无限制 `terms` 引发 `TOO_MANY_BUCKETS` 熔断。
 
-### 第 8 课 `【核心必学】` 向量混合检索：BM25 关键词 + `kNN / dense_vector` + `RRF` 融合重排（RAG 黄金搭档！）
+---
 
-纯关键词搜索有个死穴：用户搜“适合通勤安静听歌的装备”，商品标题写的是“主动降噪头戴式耳机”，字面一个字没重，BM25 直接交白卷。纯向量搜索也有死穴：搜精确型号 `RTX-4090D` 或错误码 `ERR_5023`，向量反而经常语义发散找偏。大模型 RAG 时代的最强王炸是**混合检索（Hybrid Search）**：**BM25 抓精确词 + `dense_vector` HNSW 抓语义理解**，再用 **`RRF`（Reciprocal Rank Fusion，倒数排名融合）** 无参数平滑合并两路榜单，召回率和准确率双双拉满！
+### 第 8 课 `【核心必学】` 向量混合检索：BM25 + `kNN / dense_vector` + `RRF`
+
+纯关键词漏掉语义同义表达（搜“安静坐地铁的耳机”漏掉“主动降噪”），纯向量容易丢失型号/错误码精确匹配（搜 `ERR_CONN_RESET` 召回一堆相似报错）。混合检索采用 **BM25 + `dense_vector`（HNSW）+ `RRF`（倒数排名融合）**：RRF 按名次倒数 `1 / (rank_constant + rank)` 求和，天然绕开 BM25 无界得分与余弦相似度 `[0, 1]` 尺度不可直接相加的难题。
 
 ```json
 PUT /kb_chunks_v1
 {
   "mappings": {
     "properties": {
-      "content": { "type": "text", "analyzer": "ik_max_word" },
-      "embedding": { "type": "dense_vector", "dims": 1024, "index": true, "similarity": "cosine" }
+      "tenant_id": { "type": "keyword" },
+      "content":   { "type": "text", "analyzer": "ik_max_word", "search_analyzer": "ik_smart" },
+      "embedding": {
+        "type": "dense_vector",
+        "dims": 1024,
+        "index": true,
+        "similarity": "cosine",
+        "index_options": { "type": "int8_hnsw" }
+      }
     }
   }
 }
@@ -188,8 +326,17 @@ POST /kb_chunks_v1/_search
   "retriever": {
     "rrf": {
       "retrievers": [
-        { "standard": { "query": { "match": { "content": "通勤降噪耳机" } } } },
-        { "knn": { "field": "embedding", "query_vector": [0.02, -0.11, "..."], "k": 20, "num_candidates": 100 } }
+        { "standard": { "query": { "bool": {
+          "must": [{ "match": { "content": "通勤降噪耳机" } }],
+          "filter": [{ "term": { "tenant_id": "t_1001" } }]
+        } } } },
+        { "knn": {
+          "field": "embedding",
+          "query_vector": [0.02, -0.11, "..."],
+          "k": 20,
+          "num_candidates": 100,
+          "filter": { "term": { "tenant_id": "t_1001" } }
+        } }
       ],
       "rank_window_size": 50,
       "rank_constant": 60
@@ -198,16 +345,35 @@ POST /kb_chunks_v1/_search
 }
 ```
 
-> **生产避坑**：高维浮点向量极其吃内存（100 万条 1536 维 float32 向量光 HNSW 图就要吃掉约 6–8 GB 物理内存）！生产务必开启 **`int8_hnsw`（标量量化）**，内存占用直降 75% 且召回精度损失不到 1%。
+#### 向量内存粗算参考（1,000 万条 × 1024 维，未计 HNSW 图边开销）
+
+| 量化方式 | 单向量占用 | 1,000 万向量裸内存 | 适用建议 |
+| :--- | :--- | :--- | :--- |
+| `float32`（`hnsw`） | `4,096 B` | ~`38 GB` | 小规模高精度基准 |
+| `int8_hnsw`（标量量化） | `1,024 B` | ~`9.5 GB` | 主流生产默认（召回率损失通常极小） |
+| `bbq_hnsw`（二值量化） | `128 B` | ~`1.2 GB` | 超大规模需配重排（版本支持以官方为准） |
+
+多租户知识库须把 `tenant_id` 放进 **`knn.filter` 预过滤**，防止先算完全局 Top 20 再过滤导致本租户召回归零。注：上述 `retriever.rrf` 为 Elasticsearch 8.x/9.x 语法（OpenSearch 使用 `search_pipeline` + normalization processor，具体版本参数以各自官方文档为准）。
+
+---
 
 ## 阶段二：写入性能、分页与数据同步（第 9–15 课）
 
-### 第 9 课 `【核心必学】` 近实时（NRT）真相：`Refresh`（1s 可搜）→ `Flush`（`translog` 落盘）→ `Segment Merge`
+### 第 9 课 `【核心必学】` 近实时（NRT）：`Refresh` → `Flush` → `Segment Merge`
 
-为什么刚往 ES 写入一条订单，立刻紧接着去查有时候查不到，等 1 秒又能查到了？因为 ES 是**近实时（Near Real-Time, NRT）**架构。新文档写进来，先落内存 Buffer 并同步追加到防断电日志 **`translog`**；每隔 **`1s`（`refresh_interval`）**，Buffer 被刷成一个新的 Lucene 小分段（Segment）进入操作系统 **Page Cache**，此时**数据立刻可被搜索**（还没真正 fsync 到磁盘主文件）；等 `translog` 攒大或过 30 分钟，才触发 **`Flush`** 正式把段刷盘并清空 `translog`；后台同时不停做 **`Segment Merge`**，把零碎小段合并成大段并真正物理清理标记为删除的旧文档。
+```text
+新文档写入
+  ├──▶ [ Indexing Buffer (JVM 堆内存) ] ──(每 refresh_interval, 默认1s)──▶ [ OS Page Cache 新 Segment ] (可搜索 = Refresh)
+  │                                                                                │
+  └──▶ [ translog (内存/磁盘 WAL) ] ──────(达阈值 512MB 或 30min)──────▶ fsync 落盘生成 Commit Point (持久化 = Flush)
+                                                                                   │
+                                                             后台合并碎片小段 + 物理清除标记删除文档 (Merge)
+```
+
+- **`index.translog.durability`**：默认 `request`（每次写请求强制 `fsync`，防断电丢已确认数据）；高吞吐且可容忍秒级窗口丢失的非核心日志可评估 `async`（配 `sync_interval: 5s`），核心搜索索引保持 `request`。
+- **`refresh_interval`**：日志类或大批量导数场景调至 `30s` 甚至 `-1`，减少小段生成与 Merge CPU 消耗。
 
 ```json
-# 写多读少的日志/大批量导入场景：把刷新间隔拉长到 30s，写入吞吐立涨 3 倍！
 PUT /app-logs-2026/_settings
 {
   "index": {
@@ -216,14 +382,15 @@ PUT /app-logs-2026/_settings
 }
 ```
 
-> **生产避坑**：不要在每次业务写完一条文档后就带 `?refresh=true` 强制立即刷新！高并发下每秒生成成千上万个微型 Segment，会直接把磁盘 I/O 和 Merge 线程池瞬间打瘫。
+禁止在常规业务写入时逐条附带 `?refresh=true`，否则每秒产生数百微型 Segment，迅速耗尽磁盘 IOPS 与 Merge 线程。
 
-### 第 10 课 `【核心必学】` 批量写入必用 `_bulk` API（每批 `5–15 MB`），绝不逐条 `POST`！
+---
 
-逐条 `POST /products/_doc` 往 ES 灌 10 万条数据，好比搬家公司每次只扛 1 个水杯跑 10 万趟——光 HTTP 握手、节点路由转发、线程池排队就能把协调节点打到怀疑人生。官方唯一推荐的高吞吐写姿势是 **`_bulk` 批量接口**，把几百到几千条增删改操作打包进一次请求，每批原始体积控制在 **`5–15 MB`** 黄金甜点区间，写入速率轻松从每秒几百条飙升到每秒数万条！
+### 第 10 课 `【核心必学】` `_bulk` 批量写入与逐条错误检查
+
+单批请求体建议控制在 **`5–15 MB`**（先用几百到 2,000 条做基准压测确认最佳值，过大反而引发 GC 停顿与协调节点内存压力）：
 
 ```bash
-# 注意 _bulk 使用 NDJSON（每两行一组，文件末尾必须有换行符！）
 curl -s -X POST "http://localhost:9200/_bulk" -H "Content-Type: application/x-ndjson" --data-binary '
 {"index":{"_index":"products_v1","_id":"1001"}}
 {"title":"索尼降噪耳机","price_cents":199900,"status":"ON_SALE"}
@@ -232,71 +399,136 @@ curl -s -X POST "http://localhost:9200/_bulk" -H "Content-Type: application/x-nd
 '
 ```
 
-> **生产避坑**：**`_bulk` 返回 HTTP `200 OK` 并不代表全部写入成功！** 即使里面有一半文档因为字段类型冲突失败，外层 HTTP 状态码依然是 200；代码里**必须检查响应 JSON 中的 `"errors": true`** 并遍历 `items` 挑出失败项告警或重试！
+**Python 客户端检查部分失败与 429 退避示例**：
+```python
+import time
+from elasticsearch import Elasticsearch, helpers
 
-### 第 11 课 `【核心必学】` 深度分页红线：告别 `from: 50000`，改用 `search_after` + `PIT`！
+# 凭证与地址从环境变量注入，勿硬编码
+def safe_bulk_index(es: Elasticsearch, actions: list[dict], max_retries: int = 3) -> list[dict]:
+    pending = actions
+    permanent_failed: list[dict] = []
+    for attempt in range(max_retries):
+        retryable: list[dict] = []
+        # raise_on_error=False 允许逐条收集部分失败项而非丢弃整批反馈
+        for ok, item in helpers.streaming_bulk(es, pending, chunk_size=500, raise_on_error=False):
+            if ok:
+                continue
+            op_result = next(iter(item.values()))
+            status = op_result.get("status", 0)
+            if status in (429, 502, 503):
+                retryable.append(op_result)
+            else:
+                permanent_failed.append(item)
+        if not retryable:
+            break
+        # 生产环境应保留原始 action 映射，按 status=429 指数退避后只重发失败文档
+        time.sleep(2 ** attempt)
+        pending = []  # 示意：实际应由原始 doc_id 映射回完整 action 后重发
+        permanent_failed.extend(retryable)
+    return permanent_failed
+```
 
-用户点到第 500 页（`from: 50000, size: 10`），为什么 ES 节点直接卡死甚至 OOM？因为分布式分页是这样干活的：假设索引有 5 个主分片，协调节点根本不知道全局第 50,001 名在哪个分片，只能命令**5 个分片各自把前 50,010 条全查出来排好序发回协调节点**，协调节点把 **250,050 条数据**堆进内存再归并排序，最后只吐给你区区 10 条，扔掉 25 万条！所以 ES 默认强行拦死 `from + size > 10000`。深度翻页或全量导出，一律用 **`PIT`（Point in Time 视图快照）+ `search_after`（游标翻页）**，每次只查下一页 10 条，耗时恒定几毫秒！
+**易错点**：`_bulk` 外层返回 HTTP `200 OK` 不代表全部文档写入成功，须检查响应 JSON 中的 `"errors": true` 并逐条排查失败项（OpenSearch 对应使用 `opensearch-py` 客户端，勿混用 ES 8+ 客户端）。注意写 NDJSON 文件末尾必须保留一个换行符 `\n`，否则最后一条静默丢失或报解析错误。
+
+---
+
+### 第 11 课 `【核心必学】` 深度分页：`search_after` + `PIT` 替代 `from: 50000`
+
+| 方案 | 实时一致性 | 随机跳页 | 内存开销 | 适用场景 |
+| :--- | :--- | :--- | :--- | :--- |
+| `from + size`（≤ 10,000） | 一般 | 支持 | 随偏移线性暴涨 | C 端前 50 页常规翻页 |
+| `scroll`（旧方案） | 快照一致 | 不支持 | 持续占旧段与堆 | 仅兼容老版本迁移 |
+| **`search_after + PIT`** | **快照一致** | 仅向后翻 | **极低（常量）** | 生产深度分页、全量导出 |
 
 ```json
-# 1. 创建 1 分钟有效的只读 PIT 快照，防止翻页期间新数据插入导致漏页/重复
 POST /products_read/_pit?keep_alive=1m
 
-# 2. 携带上一页最后一条的 sort 游标值，零内存爆炸丝滑翻到第 10 万页
 POST /_search
 {
   "size": 20,
   "pit": { "id": "46ToAwMDaWR5...", "keep_alive": "1m" },
+  "query": { "term": { "status": "ON_SALE" } },
   "sort": [ { "price_cents": "asc" }, { "_shard_doc": "desc" } ],
   "search_after": [ 19900, 482 ]
 }
 ```
 
-> **生产避坑**：不要照搬过时做法去调大 `index.max_result_window=1000000`，会带来严重的 OOM 风险！前端 C 端搜索直接产品侧限制最多翻前 100 页，后台导出任务全切 `search_after + PIT`（并记得用完 `DELETE /_pit` 释放资源）。
+每次响应最后一条记录的 `"sort"` 数组原样作为下一页的 `"search_after"` 入参；导出结束后调用 `DELETE /_pit`（传入 `{"id": "..."}`）及时释放快照引用，避免阻碍过期 Segment 合并回收磁盘。不通过无限调大 `index.max_result_window` 绕过保护。
 
-### 第 12 课 `【核心必学】` 禁用野生通配符前导匹配 `'*abc'`（全词典扫描打爆 CPU！）
+---
 
-业务提了个看似简单的需求：“用户输手机尾号 8848 也能搜出订单，用 `wildcard: "*8848"` 吧！”千万按住他！倒排词典（FST）是按词的**前缀字母顺序**组织的，查 `"abc*"` 还能走前缀范围快速定位；一旦在最前面加了通配符 **`*` 或 `?`**，ES 就只能把几千万个词条从头到尾全扫一遍做正则匹配，一条查询就能把整台数据节点 CPU 瞬间打满 100%！如果真有中缀/后缀子串搜索需求，正确做法是在写入时用 **`ngram` / `wildcard` 专用字段类型**预建索引，以空间换时间。
+### 第 12 课 `【核心必学】` 禁用野生前导通配符 `'*abc'`
+
+FST 词典按前缀顺序组织，`'*8848'` 会触发全词典扫描推高 CPU。短标识字段（手机号尾号、订单号、链路 ID）需要子串匹配时改用 `wildcard` 字段或 `ngram` 自定义分词器：
 
 ```json
 PUT /orders_v1
 {
+  "settings": {
+    "analysis": {
+      "tokenizer": {
+        "order_ngram": { "type": "ngram", "min_gram": 3, "max_gram": 4, "token_chars": ["letter", "digit"] }
+      },
+      "analyzer": {
+        "order_ngram_idx": { "type": "custom", "tokenizer": "order_ngram" }
+      }
+    }
+  },
   "mappings": {
     "properties": {
-      "phone_tail": { "type": "wildcard" }
+      "phone_tail": { "type": "wildcard" },
+      "order_no": {
+        "type": "text",
+        "analyzer": "order_ngram_idx",
+        "search_analyzer": "keyword",
+        "fields": { "raw": { "type": "keyword" } }
+      }
     }
   }
 }
-```
 
-```json
-# 在集群级禁止消耗巨大的前导通配符/正则全扫（防误写慢查询打死线上）
 PUT /_cluster/settings
 {
   "persistent": { "search.allow_expensive_queries": false }
 }
 ```
 
-> **生产避坑**：`wildcard` 字段类型虽然把 `*8848*` 提速了几十倍，但索引体积会变大，仅建议给订单号、日志链路 ID、手机号等短标识字段使用，绝不要给整篇长文章正文设为 `wildcard`。
+关闭 `search.allow_expensive_queries` 后，集群会自动拦截前导通配符、无索引字段脚本查询与未优化正则查询。
 
-### 第 13 课 `【核心必学】` MySQL/PG → ES 同步 3 方案（Outbox MQ / Canal・Debezium CDC / 双写补偿）
+---
 
-既然 MySQL 是主账本、ES 是搜索视图，怎么把两边数据对齐？一线工程只有三条成熟路线：
-1. **同步双写（仅限 Demo/极小项目）**：写完 MySQL 顺手发 HTTP 写 ES——网络一抖 ES 失败就出现脏数据，必须配定时对账任务；
-2. **业务发 MQ / Outbox 模式（中大型推荐）**：业务改库的同时在本地事务里写发件箱表或发 Kafka，消费者批量 `_bulk` 刷新 ES，天然削峰填谷、还能顺手聚合多张宽表；
-3. **Canal / Debezium CDC 监听 Binlog（零侵入首选）**：伪装从库抓数据库底层日志投递到 Kafka 再进 ES，业务代码零耦合。
+### 第 13 课 `【核心必学】` MySQL/PG → ES 同步三方案
+
+| 方案 | 业务侵入 | 一致性 | 推荐场景 |
+| :--- | :--- | :--- | :--- |
+| 同步双写 | 高 | 低（易因网络抖动不一致） | 仅 Demo |
+| Outbox / MQ 异步消费 | 中 | 高（可削峰与宽表聚合） | 中大型常规业务 |
+| Canal / Debezium CDC | 极低 | 高 | 零侵入大型核心架构 |
 
 ```text
 [MySQL/PG 主库] ──Binlog/WAL──▶ [Debezium/Canal] ──▶ [Kafka] ──▶ [宽表聚合 Worker] ──_bulk──▶ [ES 集群]
                                                                        ▲
-                                                           (按 updated_at 兜底每日核对)
+                                                           (定时按 updated_at 兜底对账)
 ```
 
-> **生产避坑**：MQ 异步消费写入 ES 时可能出现消息乱序（旧更新晚到覆盖了新数据）！务必把数据库里的 **`version` 或毫秒 `updated_at`** 传给 ES 的 **`version_type=external`** 参数，让 ES 自动拒收版本号更小的陈旧消息！
+**乱序覆盖防护（并发迟到消息）**：异步消费写入时传递业务表 `version`（或毫秒 `updated_at`）并设 `version_type=external`，ES 只接受版本号严格更大的更新，自动拒绝更旧版本的迟到消息并返 `409 Conflict`（业务层视为幂等跳过）。同时统一使用源表主键作 ES `_id` 保证重放幂等。
 
-### 第 14 课 `【核心必学】` `Nested` 数组与避免字段爆炸（Mapping Explosion，关 `dynamic` 瞎建字段！）
+```json
+PUT /products_v1/_doc/1001?version=1735200000500&version_type=external
+{
+  "sku_code": "XM5-BLK",
+  "title": "索尼主动降噪耳机",
+  "price_cents": 199900,
+  "status": "ON_SALE"
+}
+```
 
-ES 里藏着两个结构设计巨坑：第一，普通 JSON 对象数组（如 `comments: [{author:"张三", score:5}, {author:"李四", score:1}]`）在 ES 底层会被**扁平化成平行数组** `author:[张三,李四]`、`score:[5,1]`，导致搜“张三且评分=1”居然莫名其妙命中！需要保持数组内对象关联关系时，必须显式声明为 **`"type": "nested"`**。第二，绝不能把用户自定义动态 Key（如 `{"attr_99812": "红色"}`）直接丢进默认索引——每个新 Key 都会在集群全局元数据（Cluster State）里永久加一个字段，很快突破 1,000 字段红线引发**Mapping Explosion（字段爆炸）**拖垮整个集群！
+---
+
+### 第 14 课 `【核心必学】` `Nested` 数组与防字段爆炸（Mapping Explosion）
+
+普通对象数组底层会被扁平化为平行数组：文档包含 `{k:"颜色",v:"黑"}` 与 `{k:"尺寸",v:"L"}` 时，实际存为 `k: ["颜色","尺寸"]` 与 `v: ["黑","L"]`，查询 `k="颜色" AND v="L"` 会**误匹配**。使用 `nested` 让每个数组元素作为隐藏独立子文档存储：
 
 ```json
 PUT /products_v2
@@ -314,13 +546,40 @@ PUT /products_v2
     }
   }
 }
+
+POST /products_v2/_search
+{
+  "query": {
+    "nested": {
+      "path": "specs",
+      "query": {
+        "bool": {
+          "filter": [
+            { "term": { "specs.k": "颜色" } },
+            { "term": { "specs.v": "L" } }
+          ]
+        }
+      }
+    }
+  }
+}
 ```
 
-> **生产避坑**：生产核心业务索引强烈建议设 **`"dynamic": "strict"`**（出现未定义字段直接拒写报错）或 **`"dynamic": false`**（存原文但不建索引），动态扩展属性一律转成 `[{"k":"颜色","v":"黑"}]` 的 `nested` 或 `flattened` 字段存储！
+核心索引推荐设 `"dynamic": "strict"`（拒绝未定义字段）或 `"dynamic": false`（仅保存 `_source` 不建索引）。单索引字段总数硬上限默认 `1000`（`index.mapping.total_fields.limit`），不可控动态 KV 属性优先改用 `flattened` 或数组 `{k, v}` 模型。
 
-### 第 15 课 `【核心必学】` 日志场景降本：`Data Stream` + `ILM` 热温冷自动滚动删除
+---
 
-把微服务日志全灌进一个叫 `app-logs` 的单索引？三个月后涨成 5TB 巨无霸，删过期数据慢如蜗牛还极易炸分片！ELK / OpenSearch 日志平台的标准省钱降本大法是 **`Data Stream`（数据流）+ `ILM`（Index Lifecycle Management，索引生命周期管理）**：系统自动按大小（如单分片满 50GB）或按天滚动（Rollover）切分新索引——最近 3 天放高速 SSD **热节点（Hot）**扛写入，4–30 天自动迁到廉价大盘 **温/冷节点（Warm/Cold）**只读压缩，满 90 天整块索引秒级 **`Delete`** 释放空间，全自动无人值守！
+### 第 15 课 `【核心必学】` 日志场景降本：`Data Stream` + `ILM`
+
+Data Stream 面向追加写时序数据（日志、指标、链路），底层自动管理多个只读隐藏后备索引 `.ds-<name>-*`，写入时只允许追加（`op_type: "create"`，且文档必须含 `@timestamp`）。
+
+```text
+[应用/Filebeat] ──▶ [ Data Stream: logs-app-prod ]
+                          ├── Hot  (SSD, 可写, 满 40GB 或 1天 rollover)
+                          ├── Warm (HDD, 只读, shrink + forcemerge=1 压紧)
+                          ├── Cold (低成本盘, 只读, 可选 searchable snapshot)
+                          └── Delete (满 90 天整块物理删除, 零逐行 IO)
+```
 
 ```json
 PUT /_ilm/policy/logs_90d_policy
@@ -335,70 +594,100 @@ PUT /_ilm/policy/logs_90d_policy
 }
 ```
 
-> **生产避坑**：不要在日志索引里用 `DELETE BY QUERY` 逐行删除 90 天前的旧日志！那会触发海量的段重写与磁盘 IO 风暴；用 ILM 按周期整块删除底层滚动索引，几乎 0 开销瞬间释放几百 GB 空间。
+避免用 `DELETE BY QUERY` 逐行删除过期日志（仅标 `.del` 位图不立即释放磁盘，且触发巨量 Merge）；用 ILM 按滚动周期整块释放底层索引。
+
+---
 
 ## 阶段三：分片规划、集群调优与防雪崩（第 16–24 课）
 
-### 第 16 课 `【核心必学】` 交互计算器：分片数量与 JVM 堆内存规划
+### 第 16 课 `【核心必学】` 分片数量与 JVM 堆内存规划计算器
 
-ES 集群 80% 的莫名宕机、查询超时和节点失联，追根溯源都是上线前拍脑袋瞎配了分片数和内存！规划集群只需记住三个硬约束：① 单分片目标体积落在 **`10 GB – 50 GB`**；② 单节点承载的分片总数不超过 **`每 GB JVM 堆内存 20 个分片`**（例如 16GB 堆的节点最多扛 320 个分片）；③ 堆内存严格控制在物理内存 50% 以内且封顶 `31 GB`。下面用交互计算器输入你的预计数据量与机器规格，一键算出最优主分片数与节点拓扑：
+规划硬约束：
+1. 单分片目标体积 **`10 GB – 50 GB`**。
+2. 单节点承载分片总数 ≤ **`每 GB JVM 堆 20 个分片`**（如 30 GB 堆单机建议 ≤ 600 个分片）。
+3. JVM 堆 ≤ 物理内存 50% 且封顶 **`31 GB`**（保留 OS Page Cache 与指针压缩）。
+
+**演算示例（每日 500 GB 原始日志，保留 30 天，1 主 1 副）**：
+- 总数据容量估算：`500 GB × 30 × 2（主+副）= 30 TB`（计入约 25% 磁盘安全水位余量，物理盘需 ≥ `40 TB`）。
+- 单日主分片数：若目标单分片 `40 GB`，`500 / 40 ≈ 13`（取 `12` 或 `15` 按节点整除分布均匀）。
+- 若 30 天全放同一节点组：`30 × 12 × 2 = 720` 分片 → 按每台 30GB 堆 600 分片上限，配冷热分离（3 台 Hot + 大盘 Warm）。
 
 <!-- WIDGET:es_shard_calc_lab -->
 
 ```bash
-# 一秒体检线上集群每个节点的分片负载与堆内存水位
 curl -s "http://localhost:9200/_cat/allocation?v"
 curl -s "http://localhost:9200/_cat/nodes?v&h=name,heap.percent,ram.percent,cpu,load_1m,node.role"
 ```
 
-> **生产避坑**：规划容量时别忘了算上**副本分片（Replica）翻倍占用**和**至少预留 20%–30% 的磁盘水位安全线**（超过 `85%` 低水位线停止分配新分片，超过 `95%` 洪水线整库直接锁定只读！）。
+磁盘水位阈值（默认）：超 **`85%` 低水位**停止向该节点分配新分片；超 **`90%` 高水位**尝试迁出已有分片；超 **`95%` 洪水线**集群自动将索引锁为只读（`read_only_allow_delete`）。
 
-### 第 17 课 `【核心必学】` 单个分片甜点大小：`10 GB – 50 GB`！（别建几千个 1MB 碎分片！）
+---
 
-很多新手以为分片越多并发越快，按天建索引、每天开 10 个主分片 1 个副本，一年攒出 7,300 个每个只有几 MB 的“碎玻璃分片”！殊不知**每个 Shard 本质上都是一个完整的 Lucene 独立实例**，就算里面只有 1 条数据，照样要常驻占用 JVM 堆内存、文件句柄和元数据开销。过多碎分片（Oversharding）会直接把集群拖入无休止的 Full GC；反过来单分片大到 200 GB，一旦节点重启恢复搬运数据能耗时半天。把单个分片稳稳控制在 **`10 GB – 50 GB`**，是生产环境验证出的推荐区间。
+### 第 17 课 `【核心必学】` 单分片甜点区（`10 GB – 50 GB`）
+
+| 失衡形态 | 症状特征 | 治理方式 |
+| :--- | :--- | :--- |
+| **分片过多（Oversharding）** | 大量 10MB–500MB 小分片，堆内存长期 >75%、频繁 GC、Cluster State 同步慢 | ILM 增大 rollover 阈值、使用 `_shrink` 缩减分片或 `_reindex` 合并索引 |
+| **分片过大（Undersharding）** | 单分片 > 100GB，单查询延迟高、节点宕机恢复耗时数小时 | 通过 `_split` 扩容分片（要求目标分片数是原分片整数倍）或新建索引 `_reindex` |
+
+总数据量小于 20 GB 的业务索引，主分片数设为 **`1`**（配 `1` 副本）即可。
 
 ```bash
-# 揪出集群里所有小于 1GB 的碎分片或大于 60GB 的巨无霸分片
 curl -s "http://localhost:9200/_cat/shards?v&s=store:desc&h=index,shard,prirep,docs,store,node" | head -n 20
 ```
 
-> **生产避坑**：中小业务总数据量不到 20GB 的索引，**主分片数直接设为 `1`（配 1 个副本保高可用）**就够了！别被老版本默认 5 个主分片的过时教程误导，ES 7+ 默认就是 1 个主分片。
+---
 
-### 第 18 课 `【核心必学】` JVM 堆铁律：不超过机器物理内存的 50%，且 ≤ `31 GB`（保 Compressed Oops 指针压缩！）
+### 第 18 课 `【核心必学】` JVM 堆配置与关键 `elasticsearch.yml` 参数
 
-给一台 128 GB 内存的豪华服务器装 ES，把 JVM 堆内存设成 `-Xms96g -Xmx96g` 听起来很豪气？实战告诉你：**这会直接让性能暴跌！** 背后藏着两条铁律：① **Lucene 极度依赖操作系统的文件系统缓存（Page Cache）**来缓存倒排索引文件，如果堆把内存全占光，搜索每次都要落物理磁盘，慢到怀疑人生；② JVM 有一项叫 **Compressed Oops（压缩普通对象指针）**的黑科技，堆在约 `31 GB` 以下时用 32 位压缩指针寻址，一旦超过 `32 GB` 阈值指针立刻膨胀为 64 位，**设 40GB 堆实际能放的对象比 31GB 还少**，且 GC 停顿暴涨！
+**指针压缩临界点（大白话）**：JVM 开启压缩指针（Compressed OOPs）后，用 32 位偏移量即可寻址约 31–32 GB 堆内存；一旦 `-Xmx` 越过该阈值（例如设为 32g 或 40g），JVM 被迫退回 64 位指针，导致实际可用对象容量反而不如 30g，且 GC 停顿更长。
 
 ```bash
-# config/jvm.options.d/heap.options（64GB 物理机标准黄金配置）
+# config/jvm.options.d/heap.options（64GB 物理机示例：-Xms 与 -Xmx 保持一致）
 -Xms30g
 -Xmx30g
 ```
 
 ```bash
-# 启动后验真：日志里必须出现 heap size [30gb], compressed ordinary object pointers [true]
 grep -i "compressed ordinary object pointers" /var/log/elasticsearch/*.log
 ```
 
-> **生产避坑**：`-Xms` 和 `-Xmx` 必须设成**完全相等**（防运行时堆动态扩缩触发额外抖动），且在 `/etc/elasticsearch/elasticsearch.yml` 开启 `bootstrap.memory_lock: true` 严禁操作系统把 ES 堆内存交换到 Swap 磁盘分区！
+#### 生产宿主机必备内核与配置参数表
 
-### 第 19 课 `【核心必学】` 集群红黄绿健康态与防脑裂（Master 节点奇数 3 台）
+| 配置 / 内核参数 | 示例值 | 作用 |
+| :--- | :--- | :--- |
+| `cluster.name` | `prod-search` | 防止误加入其他集群 |
+| `node.roles` | `[data_hot, ingest]` | 区分 Master / Data / Ingest 职责 |
+| `network.host` | `10.0.1.15` | 仅绑定内网网卡，禁用公网裸露 |
+| `bootstrap.memory_lock` | `true` | 禁止 OS 将 JVM 堆交换到 Swap |
+| `vm.max_map_count`（Linux） | `262144` | 满足 Lucene `mmap` 大量分片文件句柄映射 |
+| `vm.swappiness`（Linux） | `1` | 尽量避免换出热内存页 |
+| `xpack.security.enabled` | `true` | 强制开启身份认证与 RBAC |
+| `xpack.security.http.ssl.enabled` | `true` | 强制 HTTPS/TLS 加密 |
 
-ES 的集群健康灯就像交通信号灯，一眼就能看穿生死：**`Green`（绿灯）** 代表所有主分片和副本分片全员健康；**`Yellow`（黄灯）** 代表主分片全在、服务可正常读写，但**部分副本分片没地方分配**（典型原因：你只起了一台单机节点却设了 1 个副本，ES 绝不会把主副分片放同一台机器！）；**`Red`（红灯）** 代表**已有主分片丢失离线**，此时数据残缺，属于最高级别 P0 故障！为了防止网络分区引发两拨节点各选一个主节点的**脑裂（Split Brain）**，生产具备 Master 资格的节点数必须配为**奇数（3 台起步）**，让法定多数票（Quorum = `N/2 + 1`）永远唯一。
+---
+
+### 第 19 课 `【核心必学】` 集群红黄绿健康态与防脑裂
+
+- **`Green`**：主分片与副本分片全部分配健康。
+- **`Yellow`**：主分片可用，但部分副本未分配（常见于单节点设 `number_of_replicas: 1` 或某数据节点重启中）。
+- **`Red`**：存在主分片丢失离线，属 P0 数据残缺故障。
+- **防脑裂**：具备 Master 资格的节点数须为**奇数（至少 3 台）**。2 台节点法定票数为 `floor(2/2)+1 = 2`，挂掉任意 1 台即整体无法选主；3 台允许容忍 1 台宕机。
 
 ```bash
-# 一键查看集群红黄绿状态，并定位具体是哪块分片卡在 UNASSIGNED
 curl -s "http://localhost:9200/_cluster/health?pretty"
 curl -s "http://localhost:9200/_cluster/allocation/explain?pretty"
+
+# 磁盘清理腾出空间后（水位降至 85% 以下），解除 95% 洪水线只读锁
+curl -s -X PUT "http://localhost:9200/_all/_settings" -H 'Content-Type: application/json' \
+  -d '{"index.blocks.read_only_allow_delete": null}'
 ```
 
-> **生产避坑**：不要搭“2 台节点”的所谓高可用 ES 集群！2 节点的法定票数是 `2/2 + 1 = 2`，挂掉任意 1 台整个集群立刻失去多数派陷入不可用，比单机故障面还翻倍；**高可用集群最少 3 节点起步**。
+---
 
-### 第 20 课 `【核心必学】` 慢查询日志定位、断路器（Circuit Breaker）与 OOM 排查
-
-线上突然有接口耗时飙到 10 秒，或者客户端频繁收到 `circuit_breaking_exception: [parent] Data too large`，不要慌！**断路器（Circuit Breaker）** 是 ES 的保命保险丝——当某条畸形大聚合或深分页估算内存快撑爆 JVM 堆（默认超 95%）时，它宁愿直接报错掐死这条查询，也不让整个节点 OOM 崩溃拖垮全站。排查慢查询和内存刺客，只需要开启**索引级慢查询日志**并配合 **`profile: true`**，就能精确到毫秒揪出是哪个子句拖慢了全场。
+### 第 20 课 `【核心必学】` 慢查询日志、断路器与 `profile: true`
 
 ```json
-# 为索引动态开启慢查询日志（超过 500ms 即记录 WARN 级完整 DSL）
 PUT /products_read/_settings
 {
   "index.search.slowlog.threshold.query.warn": "500ms",
@@ -407,7 +696,6 @@ PUT /products_read/_settings
 ```
 
 ```json
-# 抓到可疑查询后加上 profile: true，透视每个子句精确耗时（纳秒级）
 POST /products_read/_search
 {
   "profile": true,
@@ -415,57 +703,89 @@ POST /products_read/_search
 }
 ```
 
-> **生产避坑**：遇到 `circuit_breaking_exception` 别盲目调高断路器百分比！先去查 `_tasks?detailed=true&actions=*search` 揪出元凶查询（常见于高基数 `terms` 聚合、巨型 `terms` 列表或没限制 `size` 的查询），从查询端根治。
+阅读 `profile` 输出重点关注 `breakdown.create_weight`、`advance` 与 `match` 耗时（单位纳秒）。常见断路器类型：`parent`（总堆内存 95% 保护）、`request`（单次请求聚合内存）、`fielddata`（误对 `text` 字段排序/聚合膨胀）。触发 `circuit_breaking_exception` 时定位并取消失控任务，勿盲目调大阈值：
 
-### 第 21 课 `【核心必学】` 头号安全事件：禁用公网无鉴权 `9200`（历史上无数企业库被勒索清空！）
-
-ES 在互联网安全史上留过血淋淋的教训：早年版本默认关闭密码认证且监听 `9200` 端口，无数开发者图省事在云服务器把 `9200` 对公网开放，结果上线不到 20 分钟，全网自动化僵尸脚本就把索引删光，只留下一个名叫 `please_read_me_btc` 的勒索索引！从 ES 8.x 起官方终于强制默认开启安全认证与 TLS，但生产依然必须守住三条铁底线：**① 防火墙与安全组严禁公网暴露 `9200/9300`；② 全程强制 HTTPS + 强密码/API Key；③ 按业务分配只读/只写最小角色（RBAC）**。
-
-```yaml
-# elasticsearch.yml 强制绑定内网网卡并开启安全与 TLS
-network.host: 10.0.1.15
-xpack.security.enabled: true
-xpack.security.http.ssl.enabled: true
-xpack.security.transport.ssl.enabled: true
+```bash
+# 查看正在运行的搜索耗时任务并按 task_id 强制取消
+curl -s "http://localhost:9200/_tasks?detailed=true&actions=*search"
+curl -s -X POST "http://localhost:9200/_tasks/<node_id>:<task_id>/_cancel"
 ```
 
-> **生产避坑**：绝对不要把 `elastic` 超级管理员账号直接配进业务微服务代码里！用 Kibana 或 `/_security/api_key` 为每个应用签发**仅能读写指定索引的最小权限 API Key**，即便业务侧泄露也伤不到其他索引。
+---
 
-### 第 22 课 `【核心必学】` Elasticsearch vs OpenSearch 许可协议与选型对照
+### 第 21 课 `【核心必学】` 安全防线：禁用公网无鉴权 `9200`
 
-2021 年 Elastic 公司修改开源协议（从 Apache 2.0 切换为 SSPL / Elastic License，2024 年又补加 AGPLv3），AWS 随即基于 ES 7.10 分叉发起了完全 Apache 2.0 协议的 **OpenSearch** 开源项目。如今两者都已高度成熟：如果你追求**最新 Lucene 极致向量量化、ES|QL 新查询语言和商业版开箱即用生态**，且不做“把 ES 包装成云托管服务转售”的生意，**Elasticsearch 8/9** 非常稳健；如果你要求**纯粹宽松的 Apache 2.0 协议、深度托管在 AWS OpenSearch Service**、且想免费使用告警/异常检测/SQL 插件，**OpenSearch 2/3** 性价比拉满。
-
-```text
-核心差异速览：
-- 许可协议：ES (AGPLv3 / SSPL / Elastic License)  vs  OpenSearch (纯 Apache 2.0)
-- 高级特性：ES 部分安全/机器学习/跨集群复制收费     vs  OpenSearch 安全/告警/异常检测全免费开源
-- 客户端库：切勿混用！ES 8+ 官方客户端会校验服务端标识，OpenSearch 须用 opensearch-py / opensearch-js
-```
-
-> **生产避坑**：两者的核心 Query DSL 和 Mapping 语法至今依然 **90%+ 高度兼容**，但在写应用层代码时务必封装一层薄薄的 `SearchClient` 适配器，且升级前确认所用中文 IK 分词插件版本与服务端小版本号**严格一一对应**。
-
-### 第 23 课 `【核心必学】` 灾备快照（Snapshot to S3/OSS）与定期恢复演练
-
-哪怕 ES 是派生检索库，如果全量 50 亿条历史日志或商品宽表索引遭误删，靠从头跑一遍全量回灌可能要花 12 小时，期间搜索全瘫！ES 原生内置了**增量物理快照（Snapshot & Restore）**机制：把整个集群的段文件直接增量备份到 **S3 / 阿里云 OSS / 腾讯云 COS**。首次全量备份后，后续每天只传新增的 Lucene Segment 块，又快又省钱；真发生误删索引事故，几分钟就能从对象存储一键拉回！
+公网裸露未鉴权的 `9200` 端口极易在短时间内遭遇自动化脚本删库勒索。生产环境落实三条底线：
+1. 安全组/防火墙严禁公网放行 `9200` / `9300`（`9300` 为节点间内部传输协议端口，仅限内网互信）。
+2. 启用 TLS 加密传输与强身份认证。
+3. 使用 `/_security/api_key` 按业务签发**仅限目标索引读/写的最小权限 API Key**，禁止在微服务中复用 `elastic` 超级管理员账号。
 
 ```json
-# 1. 注册 S3 对象存储快照仓库
+POST /_security/api_key
+{
+  "name": "shop-search-readonly",
+  "expiration": "90d",
+  "role_descriptors": {
+    "shop_reader": {
+      "cluster": [],
+      "indices": [
+        { "names": ["shop_products*"], "privileges": ["read", "view_index_metadata"] }
+      ]
+    }
+  }
+}
+```
+
+API Key 的 `encoded` 值仅返回一次，须注入密钥管理服务（Vault/KMS）或受控环境变量，禁止提交进代码仓库。
+
+---
+
+### 第 22 课 `【核心必学】` Elasticsearch vs OpenSearch 选型对照
+
+| 维度 | Elasticsearch 8.x / 9.x | OpenSearch 2.x / 3.x |
+| :--- | :--- | :--- |
+| 开源许可 | AGPLv3 / SSPL / Elastic License（以官方最新说明为准） | 纯 Apache 2.0 |
+| 高级功能（安全/告警/异常检测） | 部分收费订阅 | 全免费开源内置 |
+| 生态与新特性 | Lucene 向量量化、`ES\|QL` 迭代快 | 深度整合 AWS 托管生态 |
+| 官方客户端 | `elasticsearch`（须与 ES 对应） | `opensearch-py` / `opensearch-js`（勿混用） |
+| 混合检索语法 | `retriever.rrf` | `search_pipeline` + normalization |
+
+两者核心 Query DSL 高度兼容；应用层建议封装薄 `SearchClient` 接口隔离方言差异，升级前核对三件事：服务端与客户端大版本号、中文 `analysis-ik` 插件精确小版本、自定义 Script/Ingest Pipeline 语法兼容性。
+
+---
+
+### 第 23 课 `【核心必学】` 灾备快照（Snapshot to S3/OSS）与恢复演练
+
+禁止用 `cp` / `rsync` 直接拷贝运行中节点的数据目录（Segment 仍在写入与 Merge，拷出结果无法恢复）。官方唯一支持的备份机制为增量物理快照 API（配合 SLM 策略定时执行，并定期演练 `_restore`）：
+
+```json
 PUT /_snapshot/prod_s3_backup
 {
   "type": "s3",
   "settings": { "bucket": "company-es-snapshots", "base_path": "prod-cluster", "compress": true }
 }
 
-# 2. 触发异步增量快照（建议配合 SLM 策略每天自动定时执行）
-PUT /_snapshot/prod_s3_backup/snap_20261226?wait_for_completion=false
-{ "indices": "products_*", "include_global_state": false }
+PUT /_slm/policy/nightly_products_backup
+{
+  "schedule": "0 30 2 * * ?",
+  "name": "<products-snap-{now/d}>",
+  "repository": "prod_s3_backup",
+  "config": { "indices": ["products_*"], "include_global_state": false },
+  "retention": { "expire_after": "30d", "min_count": 7, "max_count": 30 }
+}
+
+# 灾难恢复演练：还原至带后缀的独立索引，验证条数与查询后再切别名
+POST /_snapshot/prod_s3_backup/products-snap-2026.12.26/_restore
+{
+  "indices": "products_v1",
+  "rename_pattern": "products_(.+)",
+  "rename_replacement": "restored_products_$1"
+}
 ```
 
-> **生产避坑**：和 SQLite 一样，**绝对不要直接用 Linux `cp` 或 `rsync` 拷贝运行中 ES 节点的数据目录当备份**！拷贝出来的分段和元数据必坏无疑，官方唯一受支持的备份方式就是 Snapshot API，且每季度务必在测试环境演练一次真正 `_restore`！
+---
 
-### 第 24 课 `【核心必学】` 毕业实战：建商品搜索索引（别名 + IK + 权重 + 过滤缓存 + 滚动重建）
-
-把整门课的精华浓缩成一套可直接上线复用的**商品搜索索引生产脚本**：严格显式 Mapping（关闭 `dynamic` 防字段爆炸）+ 中文 `ik_max_word / ik_smart` 黄金分词 + `Alias` 读写别名隔离 + `bool.filter` 缓存加速与 `title^3` 加权 + `search_after` 游标翻页。直接复制到 Kibana Dev Tools 或用 `curl` 跑通即可验真！
+### 第 24 课 `【核心必学】` 综合实战：商品搜索索引生产脚本
 
 ```json
 PUT /shop_products_v1
@@ -500,32 +820,68 @@ POST /shop_products/_search
       ]
     }
   },
+  "aggs": {
+    "categories": { "terms": { "field": "category", "size": 10 } }
+  },
+  "highlight": {
+    "pre_tags": ["<em>"], "post_tags": ["</em>"],
+    "fields": { "title": {} }
+  },
   "sort": [ "_score", { "sales": "desc" }, { "sku_id": "asc" } ]
 }
 ```
 
-> **生产避坑**：多字段排序里最后拼上一个唯一决胜字段（如 `sku_id: asc`），不仅保证同分商品翻页顺序绝对稳定不漂移，也顺带为下一跳无缝启用 `search_after` 铺平了道路！
+在 `sort` 末尾追加唯一决胜字段 `sku_id: asc`，既保证同分商品翻页顺序稳定，也为无缝接入 `search_after` 做准备；前端渲染 `highlight` 片段前注意做 XSS 转义，仅放行预期的高亮标签。
 
-## 附录 A：避坑速查
-- 主分片数创建后**不可直接原地改**（须建新索引 + 别名切换）。
-- 金额/订单号/状态码一律用 `keyword` 或整数，**别用 `text` 分词**！
+---
 
-## 附录 B：配套衔接
+## 附录 A：常见错误与报错排查表
+
+| 报错 / 症状 | 常见根因 | 排查与修复 |
+| :--- | :--- | :--- |
+| `circuit_breaking_exception` | 大聚合、无限制 `size` 或深分页估内存超阈值 | 查 `_tasks?detailed=true` 定位元凶查询并限流改造 |
+| `mapper_parsing_exception` | 写入字段类型与显式 Mapping 冲突 | 核对上游数据格式（如字符串数字/日期格式） |
+| `TOO_MANY_BUCKETS` | 高基数字段嵌套 `terms` 聚合超桶上限 | 改为只聚合低基数字段、加过滤范围或改 `composite` |
+| `cluster_block_exception: read-only` | 磁盘水位超过 `95%` 洪水线 | 清理过期索引/扩盘后手动解除 `read_only_allow_delete` |
+| 集群长期 `Yellow` | 副本无法分配（如单机设 1 副本） | 开发单机设 `replicas: 0`；查 `/_cluster/allocation/explain` |
+| 集群 `Red` | 主分片离线或文件损坏 | P0 排查离线节点与磁盘，必要时从 Snapshot 恢复 |
+| `_bulk` HTTP 200 但部分数据缺失 | 未检查响应体 `"errors": true` | 遍历 `items` 记录并针对性重试/告警 |
+| `401 / 403` 或 TLS 握手失败 | 客户端与服务端版本/证书/API Key 不匹配 | 核对最小权限 API Key、CA 证书与客户端库匹配 |
+| `search_phase_execution_exception` | `from+size > 10000` 或分片执行失败 | 改用 `search_after + PIT`，核对分片日志 |
+| `429 es_rejected_execution_exception` | 写/搜线程池队列打满 | 降低并发与单批 `_bulk` 大小，客户端指数退避 |
+| `Document contains at least one immense term` | `keyword` 字段写入超 32KB 长文本 | 配置 `ignore_above: 256` 或改为 `text` |
+
+## 附录 B：配套衔接与常见误区对比
+
+| 错误做法 | 正确做法 |
+| :--- | :--- |
+| 将精确过滤/状态/时间放进 `bool.must` | 放进 `bool.filter`（不算分、命中缓存） |
+| 对 `text` 字段做 `terms` 聚合或排序 | 改用 `keyword` 或多字段 `.raw` |
+| `from: 50000` 深翻页或调大 `max_result_window` | 使用 `search_after + PIT` |
+| 放任 `dynamic: true` 接收任意动态键 | 设 `dynamic: strict` + `nested`/`flattened` |
+| 每次单条写加 `?refresh=true` | 使用 `_bulk`（`5–15 MB`/批）并保持合理 `refresh_interval` |
+| 价格字段用 `float` | 统一使用整数“分”或 `scaled_float` |
+| `cp`/`rsync` 运行中数据目录做备份 | 使用 Snapshot API 备份至 S3/OSS |
+| 2 台 Master 节点凑高可用 | 奇数 3 台及以上起步 |
+| `-Xmx32g` 越过指针压缩临界线 | 设为 `30g` 或 `31g` 以保留 Compressed OOPs |
+
 - 与关系库/向量库选型对比 → [《NoSQL、对象存储与海量存储》](../nosql-storage-sharding-course/NoSQL_对象存储与海量数据架构_MongoDB_S3_时序_向量_分库分表教程.html)
 
 ## 实战要点与随身工具箱
 
-### 一、核心实战 3 条关键要点
-1. ES 两大不可违背硬件铁律：**① 单分片控制在 `10–50 GB`（拒绝几千个几 MB 碎分片）；② JVM 堆不超过物理内存 50% 且 ≤ `31 GB`（保指针压缩 + 留一半内存给 Lucene OS Cache！）**。
-2. 建索引第 1 天一定加 **Alias（别名）** 并关闭无节制 `dynamic` 字段爆炸——将来改 Mapping 只需新建索引 `_reindex` 后原子切别名，零停机！
-3. 精确条件/状态/时间范围一律丢进 **`bool.filter`**（走 Bitset 缓存不算分！）；深度翻页用 **`search_after + PIT`** 别用 `from: 50000`！
+### 一、核心实战 3 条要点
+1. 单分片控制在 `10–50 GB`；JVM 堆 ≤ 物理内存 50% 且 ≤ `31 GB`（保持指针压缩与 OS Page Cache）。
+2. 首日建索引即写显式 Mapping（设 `dynamic: strict`）并挂 `Alias`，后续字段变更通过 `_reindex` + 原子切别名零停机完成。
+3. 精确过滤入 `bool.filter`，深度翻页用 `search_after + PIT`，严禁公网裸露 `9200`（强制内网 + TLS + 最小权限 API Key）。
 
-### 二、新人最常「交学费」常见问题与排查顺序
-> ⚠️ 常见问题：放任 ES 默认 dynamic mapping 把字段全建歪、把 1 个节点硬分 50 个主分片导致堆内存炸裂、深翻页 `from=50000` 把节点 OOM。排查顺序：① 禁公网裸露（开 TLS/鉴权）并立刻关闭问题大查询；② 深翻页改用 `search_after` + `PIT`；③ 按「单分片 10–50GB」重规划索引并走 alias 切换。
+### 二、常见问题排查顺序
+1. 集群异常（`Yellow`/`Red`）→ 先查 `/_cluster/health` 与 `/_cluster/allocation/explain`。
+2. 节点高 CPU / OOM → 查 `_tasks?detailed=true`、慢查询日志与是否存在通配符前导匹配/高基数聚合。
+3. 数据不一致 → 核对 `_bulk` 响应 `"errors"` 字段、CDC/MQ 延迟及 `version_type=external`。
 
-### 三、随身工具箱与老手组合口诀
-- Elasticvue / Kibana Dev Tools（高效调试 DSL、`_analyze` 看 IK 分词结果）
-- Rally（官方 ES 基准压测工具）
-- _cat/shards & _cat/nodes?v（命令行 1 秒查分片分布、红黄绿健康与堆水位）
+### 三、随身工具箱与组合用法
+- `Elasticvue` / `Kibana Dev Tools`：调试 DSL、查看 `_analyze` 分词结果。
+- `Rally`：官方 ES 基准压测工具。
+- `_cat/shards` & `_cat/nodes?v`：快速核查分片分布、红黄绿健康与堆水位。
 
-> **组合用法口诀**：提前写死显式 Mapping（区分 `text` / `keyword` / 向量）→ 用 ILM 自动滚存冷热日志索引 → 查慢词必用 `_analyze` 与 `profile: true`。
+> **组合流程**：显式 Mapping + Alias → ILM 滚动冷热索引 → 慢词/慢查询必查 `_analyze` 与 `profile: true`。

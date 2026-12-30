@@ -1,20 +1,20 @@
 # 第 51 课：`There is / There are` + 指代词全家桶
 
-*(补漏第 1 课：彻底告别 `Here has a bug`、`Please send to I`、`another vs other`！)*
+*(补漏第 1 课：彻底告别 `Here has a bug`、`Please send to I`、`another vs other`)*
 
 ### 一、“这里有……”：`There is / There are`
 中文的“有”有两个意思，英文**严格分家**：
-- **某人“拥有”** → 用 **`have / has`**：`I **have** a ticket.`（我有一张票。）
+- **某人“拥有”** → 用 **`have / has`**：`I **have** a ticket.`（我有一张票）
 - **某个地方/东西里“存在”** → 用 **`There is / There are`**：
   - ❌ `Here has a bug.` / ❌ `There have 3 boxes.`
   - ✅ **`There is a bug`** in the log.（日志里有个漏洞。—— **单数或不可数用 `is`！**）
   - ✅ **`There are three boxes`** on the desk.（桌上有 3 个箱子。—— **复数用 `are`！**）
-  - ✅ **`There is some water`** left.（还剩点水。—— 不可数用 `is`！）
+  - ✅ **`There is some water`** left.（还剩点水。—— 不可数用 `is`）
 
-**变时间 & 变否定提问（照旧只动 `be` 动词！）：**
+**变时间 & 变否定提问（照旧只动 `be` 动词）：**
 - 过去：`There **was** an error.` / `There **were** two delays.`
-- 将来：`There **will be** a meeting tomorrow.`（明天有个会。）
-- 已经：`There **has been** a change.`（出现了一个变动。）
+- 将来：`There **will be** a meeting tomorrow.`（明天有个会）
+- 已经：`There **has been** a change.`（出现了一个变动）
 - 否定/提问：`There **isn't** enough stock.` ｜ **`Is there`** free Wi-Fi? / **`Are there`** any questions?（有啥问题吗？—— **会议结尾超高频！**）
 - *高频顺口搭配*：`There is no need to worry.`（没必要担心）｜ `There is no rush.`（不急）。
 
@@ -31,16 +31,16 @@
 | **`they`** | **`them`** | **`their`** | **`theirs`** | **`themselves`** |
 
 - **经典大坑**：
-  - ❌ `Please send the file to I.` → ✅ `Please send the file to **me**.`（介词 `to / for / with / between` 后面用第 2 列！）
-  - ❌ `This is my.` → ✅ `This is **mine**.`（后面没跟东西，用第 4 列！）
-  - `between you and **me**`（就咱俩说）｜ `I fixed it **myself**.`（我自己修好的！）｜ `by myself`（独自一人）
+  - ❌ `Please send the file to I.` → ✅ `Please send the file to **me**.`（介词 `to / for / with / between` 后面用第 2 列）
+  - ❌ `This is my.` → ✅ `This is **mine**.`（后面没跟东西，用第 4 列）
+  - `between you and **me**`（就咱俩说）｜ `I fixed it **myself**.`（我自己修好的）｜ `by myself`（独自一人）
 
 ### 三、`this / that / these / those`（距离 + 单复数）
 - **近处**：1 个 **`this`**（这个） ｜ 多个 **`these`**（这些）
 - **远处**：1 个 **`that`**（那个） ｜ 多个 **`those`**（那些）
-- *(电话/介绍人用 `this`：`This is Lin.`；指刚才提到的事常用 `that`：`That makes sense!` 有道理！)*
+- *(电话/介绍人用 `this`：`This is Lin.`；指刚才提到的事常用 `that`：`That makes sense!` 有道理)*
 
-### 四、1 秒分清 **`another / other / the other / others`**（外贸选款/开发方案天天用！）
+### 四、1 秒分清 **`another / other / the other / others`**（外贸选款/开发方案天天用）
 - **`another` + 单数**：**“再一个 / 另换一个（泛指）”** → `Can I get **another** sample?`（能再给个样品吗？）
 - **`other` + 复数**：**“其他的……”** → `Do you have **other** colors?`（还有别的颜色吗？）
 - **`the other`**：**“（两个里）剩下的那一个”** → `We have two options: Option A is cheaper, and **the other** is faster.`
@@ -54,7 +54,7 @@
 
 # 第 52 课：20 个高频介词 + 数据汇报防大错
 
-*(补漏第 2 课：看懂合同、API 文档和财务数据再也不差一字谬千里！)*
+*(补漏第 2 课：看懂合同、API 文档和财务数据再也不差一字谬千里)*
 
 ### 一、除了 `in / on / at / by`，这 16 个介词文档/合同天天见
 
@@ -69,19 +69,19 @@
 | **`under`** | 低于 / 在……规则下 | `**under** budget`（低于预算）｜ `**under** warranty`（在保修期内） |
 | **`between`** | **两者**之间（`A and B`） | `**between** Monday and Wednesday` |
 | **`among`** | **三者及以上**之中 | `It's popular **among** developers.` |
-| **`with / without`** | 带着 / 没有（后接 `-ing`！） | `Ship **without** delay.` ｜ `**without** changing the code` |
+| **`with / without`** | 带着 / 没有（后接 `-ing`） | `Ship **without** delay.` ｜ `**without** changing the code` |
 | **`against`** | 反对 / 违反 / 靠着 | `**against** company policy`（违反公司规定） |
 | **`towards`** | 朝向 / 朝着 | `Work **towards** our goal.` |
 | **`per`** | **每一……** | `\$10 **per** unit`（每件 10 美元）｜ `50 **per** day` |
-| **`regarding`** | **关于**（比 `about` 更正式！） | `I'm writing **regarding** Order #1042.` |
+| **`regarding`** | **关于**（比 `about` 更正式） | `I'm writing **regarding** Order #1042.` |
 | **`beyond`** | 超出……范围 | `**beyond** our control`（超出我们控制） |
 | **`except for`** | 除了……以外（扣除） | `Ready **except for** one bug.` |
 
-### 二、【财报 / 外贸汇报防大错！】`by` vs `to`！
+### 二、【财报 / 外贸汇报防大错。】`by` vs `to`。
 - **`increased BY 20%`** = **涨了 20%**（增量！如 100 → 120）
 - **`increased TO 20%`** = **涨到了 20%**（最终结果！如 10% → 20%）
 - **`dropped BY \$5`** = **降了 5 美元** ｜ **`dropped TO \$5`** = **降到了 5 美元**
-- *(用错这两个词，汇报时业绩直接差出好几倍！)*
+- *(用错这两个词，汇报时业绩直接差出好几倍)*
 
 ### 三、分数、百分比、倍数与“部分否定”
 - **百分比**：`25%` 读 `twenty-five percent`（**`percent` 永远不加 `s`！**）
@@ -89,10 +89,10 @@
   - `1/2` = `one half` ｜ `1/4` = `a quarter` ｜ `1/3` = `one-third` ｜ `2/3` = **`two-thirds`** ｜ `3/4` = **`three-quarters`**
 - **倍数**：`twice`（2 倍）、`three times`（3 倍）、`half`（一半）
   - `This server is **three times faster than** the old one.`（比旧的快两倍 / 是旧的 3 倍）
-  - `Revenue **doubled** last year.`（去年营收翻倍了！）
+  - `Revenue **doubled** last year.`（去年营收翻倍了）
 - **部分否定大坑（`not all / not every`）**：
-  - `**Not all** users need this feature.` = **并非所有**用户都需要此功能（有一部分需要，一部分不需要！）
-  - `**None of** the files were lost.` = **没有一个**文件丢失（全都没丢！）。
+  - `**Not all** users need this feature.` = **并非所有**用户都需要此功能（有一部分需要，一部分不需要）
+  - `**None of** the files were lost.` = **没有一个**文件丢失（全都没丢）。
 
 ### 当场小练习
 1. 选 `by` 还是 `to`：成本从 \$100 涨到了 \$120 → `Costs increased ___ 20%.` ｜ `Costs increased ___ \$120.`
@@ -108,13 +108,13 @@
 1. **`let / make / have + 人 + 光秃秃的动作原形`**（**不加 `to`！**）：
    - **`let`**（允许/让）：`**Let** me check.` ｜ `Please **let** me know.`
    - **`make`**（迫使/让……变得）：`This error **made** the app **crash**.`（这个错让应用崩了）｜ `It **makes** work easier.`
-   - **`have`**（安排/请人去做）：`I'll **have** my assistant **send** the invoice.`（我安排助理发发票。）
-   - **`help`**（可带 `to` 也可省！）：`This tool **helps** us **(to)** save time.`
+   - **`have`**（安排/请人去做）：`I'll **have** my assistant **send** the invoice.`（我安排助理发发票）
+   - **`help`**（可带 `to` 也可省）：`This tool **helps** us **(to)** save time.`
    - *(**防坑**：`make / let` 主动不加 `to`；`ask / tell / allow` 必须加 `to`：`Please **ask him to** call me.`)*
 2. **`get / have + 东西 + 完成体`（“请人把某事弄好！” — 出国生活神句！）**
-   - `I need to **get my passport renewed**.`（我得找部门**把护照换新**了——不是自己亲手印！）
-   - `We're going to **get the server upgraded**.`（我们打算把服务器升级一下。）
-   - `I need to **get my hair cut**.`（我要去理发！）
+   - `I need to **get my passport renewed**.`（我得找部门**把护照换新**了——不是自己亲手印）
+   - `We're going to **get the server upgraded**.`（我们打算把服务器升级一下）
+   - `I need to **get my hair cut**.`（我要去理发）
 
 ### 二、反意疑问句（Tag Questions：“……对吧？”）
 老外确认事情超爱往句尾挂一条“小尾巴”——**口诀：前肯后否，前否后肯，呼应前面的领头词！**
@@ -123,35 +123,35 @@
 - `It doesn't include tax, **does it**?`（这不含税，对吧？）
 - `We shipped yesterday, **didn't we**?`（咱们昨天发货了，是吧？）
 - **懒人通吃版**（日常口语也超常见）：句尾直接加 **`, right?`** → `The meeting is at 3, **right**?`
-- **声调彩蛋**：真不确定在问 → 尾巴**上扬 `↗`**；只是拉对方附和 → 尾巴**下压 `↘`**！
+- **声调彩蛋**：真不确定在问 → 尾巴**上扬 `↗`**；只是拉对方附和 → 尾巴**下压 `↘`**。
 
-### 三、“我也是！” & “我也不是！”（告别只会 `Me too` / 错说 `Me neither`！）
+### 三、“我也是！” & “我也不是！”（告别只会 `Me too` / 错说 `Me neither`）
 - 对方说**肯定句**：
-  - `I'm busy.` → **`So am I.`**（我也是！） / 口语：`Me too.`
-  - `I work remotely.` → **`So do I.`**（我也是！）
+  - `I'm busy.` → **`So am I.`**（我也是） / 口语：`Me too.`
+  - `I work remotely.` → **`So do I.`**（我也是）
   - `I've finished.` → **`So have I.`**
   - `I can help.` → **`So can I.`**
 - 对方说**否定句**（**用 `Neither`！千万别说 `So do I` 或 `Me too`！**）：
-  - `I don't know.` → **`Neither do I.`**（我也不知道！） / 口语：**`Me neither.`**
-  - `I'm not ready.` → **`Neither am I.`**（我也没准备好！）
+  - `I don't know.` → **`Neither do I.`**（我也不知道） / 口语：**`Me neither.`**
+  - `I'm not ready.` → **`Neither am I.`**（我也没准备好）
   - `I can't open it.` → **`Neither can I.`**
 
 ### 当场小练习
 1. 补小尾巴：`You speak English, ___?` ｜ `This feature isn't ready, ___?`
 2. 接话：A 说 `I didn't receive the email.` → 你想说“我也没收到”怎么说？
-3. 改错：`This change made the page to load slowly.`（多了一个词！）
+3. 改错：`This change made the page to load slowly.`（多了一个词）
 
 ---
 
-# 第 54 课：黄金 30 个词根词缀（背 1 个解锁 10 个！）
+# 第 54 课：黄金 30 个词根词缀（背 1 个解锁 10 个）
 
 *(补漏第 4 课：从 1,500 词冲向 5,000+ 职场词汇的“开挂密码”！)*
 
-英文长词大多像汉字偏旁部首：**`[前缀改方向/正反] + [词根核心意思] + [后缀改词性]`**！
+英文长词大多像汉字偏旁部首：**`[前缀改方向/正反] + [词根核心意思] + [后缀改词性]`**。
 
-### 一、10 个高频前缀（改意思、改方向！）
+### 一、10 个高频前缀（改意思、改方向）
 
-| 前缀 | 意思 | 秒懂一串职场词 |
+| 前缀 | 意思 | 快速看懂一串职场词 |
 | :---: | :--- | :--- |
 | **`un- / in- / im- / dis-`** | **不 / 反过来** | `**un**stable`、`**in**valid`（无效）、`**im**possible`、`**dis**connect`（断开） |
 | **`re-`** | **重新 / 返回** | `**re**try`（重试）、`**re**deploy`（重部署）、`**re**fund`（退款）、`**re**new`（续约） |
@@ -187,7 +187,7 @@
 - **变成“可……的 / 形容词”**：`-able / -ible`（`refund**able**`、`scal**able**`）、`-al`（`technic**al**`）
 - **变成“使……化（动作）”**：`-ize / -ify`（`optim**ize**` 优化、`simpl**ify**` 简化、`ver**ify**` 核实）
 
-### 当场小练习（不查字典猜意思！）
+### 当场小练习（不查字典猜意思）
 1. **`non-refundable`** = `non-` + `re-` + `fund` + `-able` → 什么意思？
 2. **`reconstruct`** = `re-` + `con-` + `struct` → 什么意思？
 3. **`corrupted file`**（`corrupt` = 破裂/损坏）→ 什么意思？
@@ -196,9 +196,9 @@
 
 # 第 55 课：软件专属加餐（代码符号读法 + 提 Bug / 写 README / Git 规范）
 
-*(补漏第 5 课：软件开发面试白板写代码、结对编程、向海外团队报 Bug 的实战手册！)*
+*(补漏第 5 课：软件开发面试白板写代码、结对编程、向海外团队报 Bug 的实战手册)*
 
-### 一、口头读代码 & 键盘符号大全（白板面试不尴尬！）
+### 一、口头读代码 & 键盘符号大全（白板面试不尴尬）
 
 | 符号 | 英文怎么念 | 符号 | 英文怎么念 |
 | :---: | :--- | :---: | :--- |
@@ -213,9 +213,9 @@
 | **`==`** | *double equals* / *equals* | **`!=`** | *not equal to* / *bang equals* |
 | **`>=`** | *greater than or equal to* | **`=>`** | *arrow* / *fat arrow* |
 
-**试着大声念这一行**：`if (user_id != null)` → *"if open paren user **underscore** id **not equal to** null close paren"*！
+**试着大声念这一行**：`if (user_id != null)` → *"if open paren user **underscore** id **not equal to** null close paren"*。
 
-### 二、规范提 GitHub Issue / Bug 报告 4 要素（模板直接抄！）
+### 二、规范提 GitHub Issue / Bug 报告 4 要素（模板直接抄）
 ```markdown
 ### Summary
 Checkout API returns HTTP 500 when the discount code is expired.
@@ -232,7 +232,7 @@ Show a friendly error message: "This code has expired."
 The page freezes and returns a 500 Internal Server Error.
 ```
 
-### 三、规范 Git Commit Message（全球通用约定！）
+### 三、规范 Git Commit Message（全球通用约定）
 格式：**`<类型>: <动词原形开头，简短小写，不加句号！>`**
 - `**feat**: add retry logic for payment API`（新功能）
 - `**fix**: resolve null pointer crash on login`（修 bug）
@@ -248,7 +248,7 @@ The page freezes and returns a 500 Internal Server Error.
 
 # 第 56 课：外贸专属加餐（合同法律“防雷词” + 真实单据字段解读）
 
-*(补漏第 6 课：看懂英文外贸合同和 `PI / CI / PL / B/L` 关键栏位，不掉大坑！)*
+*(补漏第 6 课：看懂英文外贸合同和 `PI / CI / PL / B/L` 关键栏位，不掉大坑)*
 
 ### 一、外贸合同 12 个必防“法律防雷词”
 
@@ -257,26 +257,26 @@ The page freezes and returns a 500 Internal Server Error.
 | **`Force Majeure`** | **不可抗力** | 天灾、战乱、封港等免责范围 |
 | **`Warranty`** | **质保期 / 保修** | 写清期限（如 `12 months`）及坏货怎么赔 |
 | **`Penalty` / `Liquidated Damages`** | **违约金** | 迟交货每天扣多少？**一定要设上限（cap）！** |
-| **`Liability`** | **赔偿责任** | 注意 `limitation of liability`（责任上限，别签无限赔偿！） |
+| **`Liability`** | **赔偿责任** | 注意 `limitation of liability`（责任上限，别签无限赔偿） |
 | **`Indemnification`** | **免责 / 补偿第三方索赔** | 高风险条款，看清是不是把对方侵权也算你头上 |
 | **`Arbitration`** | **仲裁** | 出纠纷去哪裁？（如 Singapore / Hong Kong / CIETAC） |
 | **`Governing Law`** | **适用法律** | 按哪个国家的法律判？ |
 | **`Termination`** | **合同终止 / 解约** | 提前几天书面通知可退出？ |
 | **`NDA / Confidentiality`** | **保密协议** | 客户图纸、定价、名单不外泄 |
-| **`IP` (Intellectual Property)** | **知识产权** | OEM 贴牌和定制模具的归属权写清！ |
+| **`IP` (Intellectual Property)** | **知识产权** | OEM 贴牌和定制模具的归属权写清。 |
 | **`Defective Goods`** | **瑕疵品 / 不良品** | 允收标准（如 `AQL 2.5`）和退换期限（如收货后 `30 days` 内提出） |
 | **`Binding` vs `Non-binding`** | **有 / 无约束力** | `PI` 常是正式确认，`quote` 通常标注有效期 `Valid for 30 days` |
 
-### 二、4 张核心外贸单据必看栏位（一眼找重点！）
+### 二、4 张核心外贸单据必看栏位（一眼找重点）
 
 1. **`PI`（Proforma Invoice 形式发票）**：客户付定金前先核对的“预备发票”
-   - 必看：`Seller / Buyer`、`Description & Specs`、`Unit Price`、`Quantity`、`Incoterm`（如 `FOB Shenzhen`）、`Total Amount`、`Payment Terms`（如 `30% T/T deposit`）、`Lead Time`、`Bank Details`。
-2. **`CI`（Commercial Invoice 商业发票）**：清关算税用！
-   - 必看：金额、**`HS Code`**、**`Country of Origin`**（原产地：`China`）、必须和装箱单、提单完全一致！
+   - `Seller / Buyer`、`Description & Specs`、`Unit Price`、`Quantity`、`Incoterm`（如 `FOB Shenzhen`）、`Total Amount`、`Payment Terms`（如 `30% T/T deposit`）、`Lead Time`、`Bank Details`。
+2. **`CI`（Commercial Invoice 商业发票）**：清关算税用。
+   - 金额、**`HS Code`**、**`Country of Origin`**（原产地：`China`）、必须和装箱单、提单完全一致。
 3. **`PL`（Packing List 装箱单）**：仓库和海关验货用
-   - 必看：`Carton No.`（箱号）、`Qty/Ctn`（每箱数量）、`N.W.`（净重）、`G.W.`（毛重）、`Meas. / CBM`（尺寸与体积）。
+   - `Carton No.`（箱号）、`Qty/Ctn`（每箱数量）、`N.W.`（净重）、`G.W.`（毛重）、`Meas. / CBM`（尺寸与体积）。
 4. **`B/L`（Bill of Lading 海运提单）**：**货权凭证，最要紧！**
-   - 必看：`Shipper`（发货人）、`Consignee`（收货人 — **`To Order` 还是记名**）、`Notify Party`（通知方）、`Port of Loading`（装运港）、`Port of Discharge`（卸货港）、**`Telex Release`**（电放，收齐尾款再做！）。
+   - `Shipper`（发货人）、`Consignee`（收货人 — **`To Order` 还是记名**）、`Notify Party`（通知方）、`Port of Loading`（装运港）、`Port of Discharge`（卸货港）、**`Telex Release`**（电放，收齐尾款再做）。
 
 *(**防诈铁律**：收到邮件说“我们银行账号换了，请把尾款打到新账户”，**必须通过之前留存的电话/视频二次核实**，绝不直接改账户汇款！)*
 
@@ -284,19 +284,19 @@ The page freezes and returns a 500 Internal Server Error.
 
 # 第 57 课：出国 & 职场习语（美制单位换算大坑 + 25 个高频习语）
 
-*(补漏第 7 课：出国看天气/租房/开车不懵，听老外同事唠嗑全秒懂！)*
+*(补漏第 7 课：出国看天气/租房/开车不懵，听老外同事唠嗑全快速看懂)*
 
 ### 一、出国美国必避：美制单位换算表
 
 | 种类 | 美制单位 | 大概等于公制多少 | 防闹笑话速记 |
 | :---: | :---: | :--- | :--- |
-| **温度** | **`°F`（华氏度）** | **`32°F` = 0°C**（结冰！）<br>**`50°F` = 10°C**<br>**`68°F` = 20°C**（超舒适）<br>**`86°F` = 30°C**（热）<br>**`100°F` ≈ 38°C**（发烧！） | **口算近似**：`(°F - 30) ÷ 2` ≈ °C<br>*(看到 35°F 别穿短袖！)* |
+| **温度** | **`°F`（华氏度）** | **`32°F` = 0°C**（结冰）<br>**`50°F` = 10°C**<br>**`68°F` = 20°C**（超舒适）<br>**`86°F` = 30°C**（热）<br>**`100°F` ≈ 38°C**（发烧） | **口算近似**：`(°F - 30) ÷ 2` ≈ °C<br>*(看到 35°F 别穿短袖)* |
 | **重量** | **`1 lb`（磅）** / **`1 oz`（盎司）** | `1 lb ≈ 0.45 kg`（约 9 两）<br>`1 oz ≈ 28 g` | `100 lbs ≈ 45 kg`；买肉写 `$5/lb`≈1斤多点 |
-| **距离** | **`1 mile`（英里）** | `≈ 1.6 km` | 开车限速 `65 mph ≈ 105 km/h`！ |
+| **距离** | **`1 mile`（英里）** | `≈ 1.6 km` | 开车限速 `65 mph ≈ 105 km/h`。 |
 | **身高/长度** | **`1 foot (ft)`** / **`1 inch (in)`** | `1 ft = 12 in ≈ 30.5 cm`<br>`1 in ≈ 2.54 cm` | `5'10"` = 5 英尺 10 英寸 ≈ **178 cm** |
-| **液体** | **`1 gallon`（加仑）** | `≈ 3.8 L`（美国油价按加仑算！） | 大桶牛奶通常 `1 gallon` |
+| **液体** | **`1 gallon`（加仑）** | `≈ 3.8 L`（美国油价按加仑算） | 大桶牛奶通常 `1 gallon` |
 
-### 二、25 个老外职场 & 日常天天说的习语（Idioms — 按字面翻必错！）
+### 二、25 个老外职场 & 日常天天说的习语（Idioms — 按字面翻必错）
 
 #### 沟通与进度类（10 个）
 1. **`heads-up`**（提前打招呼/提醒）：`Just a quick **heads-up** — the server restarts at noon.`
@@ -305,7 +305,7 @@ The page freezes and returns a 500 Internal Server Error.
 4. **`in the loop`** / **`out of the loop`**（知情 / 蒙在鼓里）：`Please keep me **in the loop**.`
 5. **`ballpark figure`**（大概估算数 · **外贸/报价神词！**）：`Can you give me a **ballpark figure**?`
 6. **`wrap up`**（收尾结束）：`Let's **wrap up** the meeting.`
-7. **`call it a day`**（今天就干到这儿，收工！）：`It's 6 PM — let's **call it a day**.`
+7. **`call it a day`**（今天就干到这儿，收工）：`It's 6 PM — let's **call it a day**.`
 8. **`from scratch`**（从零开始）：`We built this app **from scratch**.`
 9. **`ASAP` / `down to the wire`**（火烧眉毛、卡最后一刻）
 10. **`rule of thumb`**（经验法则）：`As a **rule of thumb**, add 20% buffer.`
@@ -319,14 +319,14 @@ The page freezes and returns a 500 Internal Server Error.
 16. **`on thin ice`**（如履薄冰/处境危险）
 17. **`back to square one`**（打回原点、重头再来）
 18. **`bottleneck`**（卡脖子的瓶颈）
-19. **`low-hanging fruit`**（容易先摘到的甜果子/见效最快的活！）
-20. **`get the hang of it`**（摸到门道、上手了！）
+19. **`low-hanging fruit`**（容易先摘到的甜果子/见效最快的活）
+20. **`get the hang of it`**（摸到门道、上手了）
 
 #### 日常社交类（5 个）
-21. **`break a leg`**（**祝你好运！** 面试/上台前说 — 不是咒人断腿！）
+21. **`break a leg`**（**祝你好运！** 面试/上台前说 — 不是咒人断腿）
 22. **`under the weather`**（有点不舒服/小感冒）
 23. **`hit the road`**（出发上路）
-24. **`sleep on it`**（先睡一觉想想，明天再决定！）
+24. **`sleep on it`**（先睡一觉想想，明天再决定）
 25. **`long story short`**（长话短说）
 
 ---
@@ -343,9 +343,9 @@ The page freezes and returns a 500 Internal Server Error.
 | **B1**<br>（中级） | 面向学习者的慢速新闻与日常播客、英文产品开箱/旅游 vlog | 英文教程、短新闻、简单 Reddit/论坛帖子 | 每天 1 分钟 `PREP` 手机录音复述今天发生的事 |
 | **B2–C1**<br>（准职业/精通） | 行业真实 YouTube 技术讲座、外贸/商业播客、真实客户会议/财报电话会（试开 **1.25x**） | 官方 API 文档、GitHub Issues、真实合同模板、外贸新闻、海外 JD | 写英文 Commit/邮件草稿 + 每周模拟 1 次面试问答 |
 
-### 二、最有效的 **40 分钟每日闭环**（上班族也能坚持！）
+### 二、最有效的 **40 分钟每日闭环**（上班族也能坚持）
 - **10 分钟｜精听拆弹**：挑 1 段 1～2 分钟音频 → 盲听抓大意 → 对英文字幕圈连读弱读 → 影子跟读 2 遍。
-- **10 分钟｜教程 + 整句卡片**：看本手册 **1 小节**，攒 **5 张整句卡片**（正面场景/中文提示，背面整句英文 + 固定搭配），用间隔复习法（第 1、2、4、7、14 天）回顾！
+- **10 分钟｜教程 + 整句卡片**：看本手册 **1 小节**，攒 **5 张整句卡片**（正面场景/中文提示，背面整句英文 + 固定搭配），用间隔复习法（第 1、2、4、7、14 天）回顾。
 - **5 分钟｜开口录音**：不写稿用 **`P-R-E-P`** 说 60 秒 → 回听抓 1 个发音/语法小错 → 重说一遍。
 - **15 分钟｜双轨专业输出**：把**工作硬技能**切换到英文（写代码读英文文档、用英文写需求/PR；做外贸练写 1 封报价/跟进/谈判邮件）。
 
@@ -354,9 +354,9 @@ The page freezes and returns a 500 Internal Server Error.
 - **第 31–60 天**：啃透第 25–40 课 + 第 51–54 课补漏；攒下 **300 个高频行业整句**（外贸 + 软件 + 日常）；能写出 **1 封清晰的 `BLUF` 邮件** + **3 个 `STAR` 故事**。
 - **第 61–90 天**：实战第 41–50 课 + 第 55–57 课；完成 **1 页英文简历** + 找模拟面试官走 **3 轮完整英文面试** → **直接开始边投边面！**
 
-### 四、考证选修路线（仅当目标雇主/签证硬卡分数时再加！）
+### 四、考证选修路线（仅当目标雇主/签证硬卡分数时再加）
 - **海外工作签 / 留学 / 移民**：重点刷 **雅思 `IELTS`**（留学 A 类 / 移民工作 G 类）。
 - **日企 / 外企 / 亚洲跨国公司**：**托业 `TOEIC`**（偏职场听力与阅读）。
-- **纯远程软件岗 / 多数外贸跨境私企**：**通常不卡证书**，直接拼 **英语面试流畅度 + 作品集/业绩数据**！
+- **纯远程软件岗 / 多数外贸跨境私企**：**通常不卡证书**，直接拼 **英语面试流畅度 + 作品集/业绩数据**。
 
 > **最后一句真心话**：永远别等“我觉得我全学会了”才开口。哪怕带着一点小口音、偶尔想一个词顿半秒，只要你能**清晰表达意思、听懂 70% 并会体面追问确认**，你就已经超过了绝大多数竞争者——**现在就去用英语解决问题吧！**

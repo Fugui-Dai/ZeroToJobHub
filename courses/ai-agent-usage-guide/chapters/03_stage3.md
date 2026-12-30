@@ -21,7 +21,7 @@ $env:ANTHROPIC_API_KEY="<YOUR_KEY>"
 # 永久写入用户环境变量（需重开终端生效）：
 # [System.Environment]::SetEnvironmentVariable("ANTHROPIC_API_KEY", "<YOUR_KEY>", "User")
 ```
-*(注：官方也提供原生 PowerShell 安装脚本，详见 Claude Code 官方安装文档，支持更方便的自动更新。)*
+*(注：官方也提供原生 PowerShell 安装脚本，详见 Claude Code 官方安装文档，支持更方便的自动更新)*
 
 **2. 身份/规则文档与 `/init`：**
 - **层级顺序**：企业策略 → 全局 `~/.claude/CLAUDE.md` → 项目 `./CLAUDE.md` → 本地个人覆盖 `./CLAUDE.local.md`（后者记得放 `.gitignore`）。
@@ -80,7 +80,7 @@ command = "uvx"
 args = ["mcp-server-sqlite", "--db-path", "./data.db"]
 ```
 
-> ⚠️ **常见坑**：很多人把 `config.toml` 的缩进或引号写错（TOML 对字符串引号、数组括号很严格），导致 Codex 启动报错。改完 TOML 先检查括号成对、引号闭合，且**不要把真 API Key 硬编码进 `config.toml` 再到处复制**！
+> ⚠️ **常见坑**：很多人把 `config.toml` 的缩进或引号写错（TOML 对字符串引号、数组括号很严格），导致 Codex 启动报错。改完 TOML 先检查括号成对、引号闭合，且**不要把真 API Key 硬编码进 `config.toml` 再到处复制**。
 
 **5 分钟小练习**：对比 Claude Code 和 Codex CLI，在纸上画出两者的“规则文件名 / 初始化命令 / 配置文件 / 代码审查命令”对照表。
 
@@ -95,7 +95,7 @@ args = ["mcp-server-sqlite", "--db-path", "./data.db"]
 - **手动配置 API Key（BYOK）**：
   1. 前往 Google AI Studio (`https://aistudio.google.com/`) 生成 Gemini API Key；
   2. 打开桌面端 App → **Settings → Models & Usage（或 Settings → Models → API Keys）**，粘贴你的 Key；
-  3. **必须彻底退出并重启 App**，路由与模型列表才会在启动时重新加载！
+  3. **必须彻底退出并重启 App**，路由与模型列表才会在启动时重新加载。
   4. **本地存储位置**：Windows / macOS 保存在系统安全凭证库 `antigravity.byok`；Linux 保存在仅本人可读的 `~/.config/antigravity/byok-secrets.json`。
   5. ⚠️ **计费红线**：填了 BYOK 后，**自定义 Key 永远优先于默认套餐额度**，所有输入、输出与思考 Token 直接走 API 计费，且余额耗尽时不会自动回退套餐额度！
 
@@ -118,7 +118,7 @@ args = ["mcp-server-sqlite", "--db-path", "./data.db"]
 - `/teamwork`：大工程多代理协作流水线（可用性取决于方案）；
 - `/usage`（CLI 查看额度） / `/help`（看全部可用命令） / `/exit`（或连按两次 `Ctrl+D` 退出 CLI）。
 
-> ⚠️ **新手高频误区**：Antigravity 的 App 右上角/设置里有 **工具执行策略**（`always-proceed` / `request-review` / `strict` / `proceed-in-sandbox`）与 **非工作区文件访问策略**。刚上手建议保持需要审阅或沙箱模式，**绝不要一上来把所有权限全改成无脑放行**！
+> ⚠️ **新手高频误区**：Antigravity 的 App 右上角/设置里有 **工具执行策略**（`always-proceed` / `request-review` / `strict` / `proceed-in-sandbox`）与 **非工作区文件访问策略**。刚上手建议保持需要审阅或沙箱模式，**绝不要一上来把所有权限全改成直接放行**。
 
 **5 分钟小练习**：检查本项目的 `AGENTS.md` 大小是否远低于 24 KB，并确认你已分清“个人套餐 `/usage` 额度”与“手动 BYOK Key 账单”的区别。
 
@@ -177,11 +177,11 @@ pnpm dsh web
 ```
 
 **2. 核心使用心法：**
-- **手动配置 Key**：打开本地 `http://127.0.0.1:3080` 设置界面，填入你的 DeepSeek API Key 或兼容端点 Key；界面通常直接展示 Prompt 追踪、Token 统计与**缓存命中率**（对控账单特别友好！）。
+- **手动配置 Key**：打开本地 `http://127.0.0.1:3080` 设置界面，填入你的 DeepSeek API Key 或兼容端点 Key；界面通常直接展示 Prompt 追踪、Token 统计与**缓存命中率**（对控账单特别友好）。
 - **“一切皆插件”的意义**：工具、模型适配器、UI、权限策略、Skill 循环都可以像乐高积木一样替换。如果你是 JS/TS 开发者，还能用 TypeScript 自己注册自定义插件。
 - **跨工具互操作**：可结合 MCP 服务器与 Agent Client Protocol（ACP）联动其他开发工具。
 
-> ⚠️ **防踩坑**：启动本地 Web UI 后请保持绑定在 `127.0.0.1`（仅本机访问），**不要对外网暴露未加鉴权的本地 Agent 端口**，否则别人可能借你的浏览器面板跑命令、烧你的 API Key！
+> ⚠️ **防踩坑**：启动本地 Web UI 后请保持绑定在 `127.0.0.1`（仅本机访问），**不要对外网暴露未加鉴权的本地 Agent 端口**，否则别人可能借你的浏览器面板跑命令、烧你的 API Key。
 
 **5 分钟小练习**：解释“模型无关（Model-Agnostic）”是什么意思——它为什么对你长期不被一家厂商绑死很重要？
 
@@ -216,7 +216,7 @@ hermes gateway
 - 当某套工作流跑通后，它可以把经验沉淀成可复用 Skill，越用越顺手；
 - 可接本地 `Ollama` / `llama.cpp` 模型实现高隐私离线实验（前提是电脑显存/内存够用）。
 
-> ⚠️ **安全红线**：如果把 `hermes gateway` 接到 Telegram/Discord，务必只放行**你自己的白名单账号 ID**！绝不要把能跑本地终端命令的 Agent 放进陌生人大群并开放所有人调用！
+> ⚠️ **安全红线**：如果把 `hermes gateway` 接到 Telegram/Discord，务必只放行**你自己的白名单账号 ID**！绝不要把能跑本地终端命令的 Agent 放进陌生人大群并开放所有人调用。
 
 **5 分钟小练习**：对比“每次从零开的临时编程会话（如普通单次任务）”和“带 `MEMORY.md` 的常驻个人助手（如 Hermes）”，分别列出 1 个最适合的场景和 1 个隐私注意点。
 

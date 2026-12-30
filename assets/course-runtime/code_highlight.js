@@ -212,9 +212,10 @@
   }
 
   var CSS =
-    "pre .zh-k,pre .zh-p{color:#c678dd}pre .zh-s,pre .zh-add{color:#98c379}pre .zh-n,pre .zh-at{color:#d19a66}" +
-    "pre .zh-c{color:#8e99a6}pre .zh-f{color:#61afef}pre .zh-t,pre .zh-a{color:#e5c07b}" +
-    "pre .zh-v,pre .zh-tg,pre .zh-key,pre .zh-del{color:#e06c75}pre .zh-fl,pre .zh-o{color:#56b6c2}" +
+    "pre .zh-k,pre .zh-p,pre .zh-o{color:#ff7b72}pre .zh-s{color:#a5d6ff}pre .zh-add{color:#7ee787}" +
+    "pre .zh-n,pre .zh-at,pre .zh-fl{color:#79c0ff}pre .zh-c{color:#8b949e}" +
+    "pre .zh-f,pre .zh-a{color:#d2a8ff}pre .zh-t,pre .zh-v{color:#ffa657}" +
+    "pre .zh-tg,pre .zh-key{color:#7ee787}pre .zh-del{color:#ffa198}" +
     "pre.zh-light .zh-k,pre.zh-light .zh-p,pre.zh-light .zh-o{color:#cf222e}pre.zh-light .zh-s{color:#0a3069}" +
     "pre.zh-light .zh-n,pre.zh-light .zh-at,pre.zh-light .zh-key,pre.zh-light .zh-fl{color:#0550ae}" +
     "pre.zh-light .zh-c{color:#6e7781}pre.zh-light .zh-f,pre.zh-light .zh-a{color:#8250df}" +

@@ -1,268 +1,645 @@
 # 实用密码学工程与常见编码/算法识别实战
 
-> **工程与合规声明**：本课程面向零基础开发者与安全防御工程师，用生活类比讲透**编码、哈希、对称加密、非对称加密、数字签名与 PKI 证书链**的工程原理、常见二进制/流量特征识别与防坑规范。严格遵循密码学第一准则：**永远使用经过公开检验的标准算法与成熟官方库，绝不自行发明土加密，绝不用于非法破解他人数据！**
+> **工程与合规声明**：本课程面向开发者与安全防御工程师，系统讲授**编码、哈希、对称加密、非对称加密、数字签名与 PKI 证书链**的工程原理、二进制/流量特征识别与代码审计防坑规范。严格遵循密码学工程准则：**仅使用经公开同行评审的标准算法与成熟官方库，禁止自造加密算法，禁止用于未授权破解他人数据。**
+> **版本说明**：Python `cryptography`、`OpenSSL`、OWASP 参数建议与 NIST 后量子标准持续更新，具体 API 签名与推荐迭代参数以官方最新文档为准。
+> **主流开发工具 / IDE**：VS Code + Python 3.11+（`cryptography`）+ OpenSSL CLI + Wireshark + Ghidra（合法授权防御分析环境，勿用系统记事本编写脚本或规则）。
 
-## 阶段一：彻底分清“编码、哈希与加密”三大家族（第 1–6 课）
+## 零基础总览：核心术语与混合加密架构
 
-### 第 1 课 新手第一大误区：编码（Encoding）≠ 哈希（Hashing）≠ 加密（Encryption） `【零基础必修】`
-- **大白话类比**：这三个词在日常开发、抓包分析和安全面试里每天出现，但一半新手都混为一谈，用三个生活物件一秒永久分清：
-  1. **编码（Encoding，如 Base64 / Hex / URL / UTF-8）**：像把中文翻译成摩斯电码——**没有密钥、人人都能秒解**，目的只是方便安全传输或存储，**保密性为 0**！
-  2. **哈希（Hashing，如 SHA-256 / MD5）**：像把一个苹果榨成果汁（单向不可逆）——同一颗苹果每次榨出的果汁指纹 100% 相同，哪怕改了一粒芝麻，指纹天翻地覆；**不能把果汁还原回苹果**，用来校验文件完整性和存口令。
-  3. **加密（Encryption，如 AES / RSA）**：像把信放进带锁的保险箱——**必须依赖秘密密钥（Key）**，锁上变成密文，只有持有正确钥匙的人才能开锁还原明文！
-- **常见避坑**：下次再看到有人在接口或配置文件里把密码做一次 `Base64` 就号称“已经加密传输”，立刻温和叫停——Base64 只是一层透明包装纸，一秒就能解回明文！
-
-
-#### 编码、哈希、对称与非对称加密架构对照
+| 术语 | 大白话含义 | 可逆性 / 密钥 | 典型算法或格式 |
+| --- | --- | :---: | :--- |
+| **编码（Encoding）** | 换一种字符或字节格式方便传输 | 无需密钥，完全可逆 | Base64、Base64URL、Hex、URL |
+| **哈希（Hashing）** | 把任意长度输入压成固定长度指纹 | 单向不可逆，无密钥 | SHA-256、SHA-512、BLAKE3 |
+| **MAC（消息认证码）** | 带密钥的防伪校验指纹 | 单向，需共享密钥 | HMAC-SHA256 |
+| **KDF（密钥派生）** | 将口令或主密钥加工成定长子密钥 | 单向，需 Salt / 迭代 | Argon2id、scrypt、HKDF |
+| **对称加密** | 加解密共用同一把密钥 | 双向可逆，单密钥 | AES-256-GCM、ChaCha20-Poly1305 |
+| **AEAD（认证加密）** | 加密与完整性认证标签一次完成 | 双向可逆，密钥 + Nonce | AES-GCM、ChaCha20-Poly1305 |
+| **非对称加密 / 签名** | 公钥公开、私钥保密的一对数学密钥 | 公私钥成对 | RSA-OAEP/PSS、Ed25519、X25519 |
+| **CSPRNG** | 操作系统级密码学安全随机源 | 不可预测 | `secrets`、`os.urandom`、`crypto/rand` |
 
 ```text
 编码 (Base64/Hex · 可逆无密钥)  |  哈希 (SHA-256 · 单向防篡改)
 对称加密 (AES-GCM · 同密钥高速) |  非对称 (RSA/ECDSA/Ed25519 · 公私钥验签与密钥协商)
+
+现代安全通信（HTTPS / TLS 1.3）混合协同流程:
+[X.509 证书 + RSA-PSS/ECDSA 验签] --> 确认对方真身
+[ECDHE / X25519 密钥协商]         --> 双方独立得出临时共享秘密 (前向保密 PFS)
+[HKDF-SHA256]                     --> 派生双向对称会话密钥与 IV
+[AES-256-GCM / ChaCha20-Poly1305] --> 高速加密业务正文 + 逐帧 Auth Tag 防篡改
 ```
 
+---
 
-> **主流开发工具 / IDE**：推荐使用 **VS Code** 配合 **Ghidra / x64dbg / Wireshark / Burp Suite**（合法授权环境），**勿用系统记事本编写脚本或规则**。
+## 阶段一：分清“编码、哈希与加密”三大家族（第 1–6 课）
+
+### 第 1 课 新手第一大误区：编码（Encoding）≠ 哈希（Hashing）≠ 加密（Encryption） `【零基础必修】`
+
+三者在工程与安全审查中承担完全不同的职责，用三个生活物件区分：
+1. **编码（Encoding，如 Base64 / Hex / URL / UTF-8）**：类似把中文转为摩斯电码——**无密钥、任何人都能直接还原**，仅解决传输兼容问题，**保密性为零**。
+2. **哈希（Hashing，如 SHA-256）**：类似把苹果榨成固定味道的果汁——**单向不可逆**，同一输入永远得到相同摘要，改动 1 比特即雪崩变化，用于完整性校验与口令验证。
+3. **加密（Encryption，如 AES-GCM）**：类似把信锁进保险箱——**依赖秘密密钥**，仅持正确密钥者能还原明文。
+
+**错误做法 vs 正确做法**：
+
+| 场景 | 错误做法 | 正确做法 |
+| --- | --- | --- |
+| 配置文件保护数据库密码 | 写 `Base64("pass123")` 称“已加密” | 走环境变量 / KMS / Vault 托管 |
+| 防止回调参数被篡改 | 只传参数 `sha256(body)` | 传双方共享密钥计算的 `HMAC-SHA256` |
+| 保护接口敏感报文 | 用自定义异或 `byte ^ 0x5A` 混淆 | 启用 TLS 1.3，敏感字段额外使用 `AES-256-GCM` |
 
 ### 第 2 课 编码全家桶：ASCII、UTF-8、Hex、Base64、Base32 与 URL 编码 `【零基础必修】`
-- **大白话类比**：不同运输通道对“货物形状”挑剔得很——比如 JSON 字符串里不能直接塞二进制图片的原始字节，网址 URL 里不能直接塞中文和空格，于是就需要不同的安全“打包编码”：
-  - **Hex（十六进制）**：1 字节变 2 字符（体积膨胀 100%），只含 `0–9 a–f`，二进制日志与哈希展示标配；
-  - **Base64**：每 3 字节变 4 个可打印 ASCII 字符（体积膨胀约 33%），常见末尾补 `=` 或 `==`；**Base64URL** 把 `+ /` 换成 `- _` 且常省去 `=`（JWT 令牌就用它！）；
-  - **URL 百分号编码**：把中文/特殊符号变成 `%E4%B8%AD` 形式。
-- **Python 零依赖一键对照验证**：
+
+不同传输通道对字符集有约束（如 JSON 不允许裸二进制字节，URL 不允许裸中文和 `&`、`=`、`?`），因此衍生多种可逆编码：
+
+| 编码 | 字符集 | 体积膨胀 | 典型特征与用途 |
+| --- | :--- | :---: | :--- |
+| **Hex（十六进制）** | `0-9 a-f` | +100% | 1 字节变 2 字符；哈希值、抓包字节转储 |
+| **Base64** | `A-Z a-z 0-9 + /` + `=` | +33% | 3 字节变 4 字符；邮件附件、证书 PEM 体 |
+| **Base64URL** | `A-Z a-z 0-9 - _`（常去 `=`） | +33% | URL/HTTP Header 安全；JWT 三段载荷 |
+| **Base32** | `A-Z 2-7` | +60% | 不区分大小写；TOTP 动态口令种子 |
+| **URL 百分号编码** | `%XX` 十六进制 | 视非 ASCII 比例 | 查询参数中文与保留符号转义 |
+
+**Python 零依赖对照与 Base64+Gzip 识别示例**：
+
 ```python
-import base64, urllib.parse
-raw = "你好Zero2026".encode("utf-8")
-print("Hex:", raw.hex())
-print("Base64:", base64.b64encode(raw).decode())
-print("URL:", urllib.parse.quote("你好Zero2026"))
+import base64, gzip, urllib.parse
+
+text = "你好Zero2026"
+raw = text.encode("utf-8")
+print("UTF-8 Hex:", raw.hex())
+print("Base64   :", base64.b64encode(raw).decode())
+print("Base64URL:", base64.urlsafe_b64encode(raw).rstrip(b"=").decode())
+print("URL      :", urllib.parse.quote(text))
+
+# 常见抓包/取证模式：Base64 字符串解码后以 1F 8B 08 开头 -> 实为 Gzip 压缩
+b64_gz = base64.b64encode(gzip.compress(raw)).decode()
+decoded = base64.b64decode(b64_gz)
+if decoded.startswith(b"\x1f\x8b"):
+    print("检测到 Base64+Gzip:", gzip.decompress(decoded).decode("utf-8"))
 ```
-- **常见避坑**：看日志或二进制时遇到一串带 `=` 结尾的字母数字，先试 Base64；如果解码出来开头是 `1F 8B 08`，说明里面还包了一层 **Gzip 压缩**（先 Base64 解码再 Gzip 解压，这在接口抓包和恶意脚本取证中极其常见！）。
+
+技巧：标准 Gzip 数据经 Base64 编码后，前缀通常以 **`H4sI`** 开头。遇到此特征可直接尝试 `base64.b64decode` 再 `gzip.decompress`。
+
+**Base64 / Base64URL 常见解码故障**：
+- **`Incorrect padding`**：Base64URL 常省去末尾 `=`，解码前可用 `s + "=" * (-len(s) % 4)` 自动补齐。
+- **URL 中 `+` 变空格**：标准 Base64 拼入查询参数未转义时，`+` 会被服务端解码为空格导致密文损坏；传输参数一律改用 Base64URL 或 `urllib.parse.quote`。
+- **字符集误判**：遇到纯大写 `A-Z` 与数字 `2-7`（不含 `0/1/8/9`）优先尝试 `base64.b32decode`（常见于 MFA/TOTP 种子）。
 
 ### 第 3 课 结构化二进制编码：Protobuf、JSON、TLV 与压缩魔数（Gzip/Zlib） `【核心必学】`
-- **大白话类比**：JSON 虽然人类好读，但在大流量 App 和微服务里字段名重复太占带宽。于是现代 App 广泛使用 **Protobuf（Protocol Buffers）** 等二进制编码——把字段名替换成紧凑的编号（Tag）+ 长度（Length）+ 值（Value），即经典的 **TLV 思想**！
-- **分析抓包与二进制时的常见魔数速认**：
-  - `1F 8B 08` → **Gzip** 压缩流；
-  - `78 9C` / `78 DA` → **Zlib / Deflate** 压缩流；
-  - `50 4B 03 04` → **ZIP / APK / DOCX / JAR** 归档；
-  - `28 B5 2F FD` → **Zstandard（zstd）** 高速现代压缩。
-- **常见避坑**：在分析自家 App 抓包时看到一坨看不懂的乱码，别急着断定“肯定用了神秘私有加密”——先看前 2–4 个字节是不是 `1F 8B`（Gzip）或 `78 9C`（Zlib）或标准 Protobuf Varint 编码！
+
+高频接口常采用二进制 **TLV（Tag-Length-Value）** 思路压缩字段名开销。Protobuf 是代表性实现，其字段头使用 `varint` 编码 `(field_number << 3) | wire_type`。
+
+| 文件/流魔数（Hex） | 格式 | 常见位置 |
+| :---: | :--- | :--- |
+| `1F 8B 08` | **Gzip** | HTTP 响应体、日志文件 |
+| `78 9C` / `78 DA` / `78 01` | **Zlib / Deflate** | TCP 游戏/App 协议内嵌压缩 |
+| `50 4B 03 04` | **ZIP / APK / DOCX / JAR** | 安装包、办公文档归档 |
+| `28 B5 2F FD` | **Zstandard (zstd)** | 现代高频日志与 RPC 压缩 |
+| `89 50 4E 47 0D 0A 1A 0A` | **PNG** | 图片资源 |
+
+```python
+# 手工解码 Protobuf varint 整数（用于抓包字段初判）
+def read_varint(data: bytes, offset: int = 0) -> tuple[int, int]:
+    shift, result = 0, 0
+    while offset < len(data):
+        b = data[offset]
+        offset += 1
+        result |= (b & 0x7F) << shift
+        if not (b & 0x80):
+            return result, offset
+        shift += 7
+    raise ValueError("Truncated varint")
+
+# 示例：字节 0x08 0x96 0x01 表示 field=1, wire_type=0 (varint), value=150
+tag, pos = read_varint(b"\x08\x96\x01", 0)
+val, _ = read_varint(b"\x08\x96\x01", pos)
+print(f"field={tag >> 3}, wire_type={tag & 0x7}, value={val}")
+```
+
+分析自有 App 抓包时若遇到不可读字节流，先排除 **编码（Base64/Hex）→ 压缩魔数（Gzip/Zlib/zstd）→ Protobuf/MsgPack**，再判断是否进入加密层。
+
+```python
+import gzip, zlib
+
+def sniff_and_decompress(blob: bytes) -> tuple[str, bytes]:
+    if blob.startswith(b"\x1f\x8b\x08"):
+        return "gzip", gzip.decompress(blob)
+    if blob[:2] in (b"\x78\x01", b"\x78\x9c", b"\x78\xda"):
+        return "zlib", zlib.decompress(blob)
+    if blob.startswith(b"\x28\xb5\x2f\xfd"):
+        return "zstd (需 zstandard 库解压)", blob
+    if blob.startswith(b"PK\x03\x04"):
+        return "zip/jar/apk 归档", blob
+    return "unknown/raw-or-encrypted", blob
+```
 
 ### 第 4 课 密码学哈希函数：从 MD5/SHA-1 的淘汰到 SHA-256 / SHA-3 `【核心必学】`
-- **大白话类比**：合格的密码学哈希就像指纹鉴定——必须同时满足三大铁律：① **单向性**（看指纹推不出原文件）；② **雪崩效应**（原文件改 1 个比特，输出指纹约一半比特全乱变）；③ **抗碰撞性**（极难找到两个不同文件算出同一指纹）。
-- **为什么工程上已彻底淘汰 MD5 与 SHA-1？**：
-  - 学术界早已公开构造出 MD5 与 SHA-1 的实际**碰撞样本（Collision）**——两个内容不同的 PDF 或证书可以拥有完全一样的 MD5/SHA-1！因此文件完整性校验、签名和防篡改场景一律升级至 **SHA-256 / SHA-512 / SHA-3 / BLAKE3**。
-- **快速按长度猜哈希类型**：32 位十六进制 = `MD5`（128 bit）；40 位 = `SHA-1`（160 bit）；64 位 = `SHA-256`（256 bit）；128 位 = `SHA-512`（512 bit）。
-- **常见避坑**：`CRC32`（8 位十六进制）根本不是密码学哈希！它只用来检测网线或磁盘偶发传输误码，任何人 1 毫秒就能伪造出相同 CRC32，绝不可用于安全校验！
+
+密码学哈希必须满足三个安全属性：**原像不可逆（单向性）**、**雪崩效应**（改动 1 bit 导致输出约 50% bit 翻转）与**抗碰撞性**（难以找到两条不同输入算出相同摘要）。
+
+| 算法 | 输出位宽 / Hex 长度 | 当前工程状态 | 说明 |
+| :--- | :---: | :---: | :--- |
+| **CRC32** | 32 bit / 8 位 | 仅限检错 | 非密码学哈希，毫秒级伪造，禁用于安全校验 |
+| **MD5** | 128 bit / 32 位 | **已淘汰** | 存在公开实用碰撞样本 |
+| **SHA-1** | 160 bit / 40 位 | **已淘汰** | SHAttered 等实用碰撞已公开 |
+| **SHA-256** | 256 bit / 64 位 | **推荐标准** | 签名、文件校验、TLS、Git 演进 |
+| **SHA-512 / SHA-3 / BLAKE3** | 256–512 bit | **推荐标准** | 高性能大文件校验或防长度扩展场景 |
+
+**大文件流式计算 SHA-256（避免一次性读爆内存）**：
+
+```python
+import hashlib
+
+def sha256_file(path: str, chunk_size: int = 1024 * 1024) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(chunk_size):
+            h.update(chunk)
+    return h.hexdigest()
+
+# Python 3.11+ 可直接使用标准库内置流式 helper：
+# with open("installer.bin", "rb") as f:
+#     digest = hashlib.file_digest(f, "sha256").hexdigest()
+```
+
+**工程选型提示**：需要跨网核验且必须防止单文件篡改时，单用 `SHA-256` 仅防“传输误码或镜像意外损坏”，需搭配独立离线私钥的**数字签名**（见第 17 课）才防镜像站被黑客整体替换。
 
 ### 第 5 课 消息认证码（HMAC）与恒定时间比对防时序侧信道 `【核心必学】`
-- **大白话类比**：如果只把消息算个裸 SHA-256 发过去，坏人把消息改成别的再自己重算一个 SHA-256 替换掉，收件人根本察觉不了！**HMAC（Hash-based Message Authentication Code，如 `HMAC-SHA256`）** 则是把消息和双方共享的**密钥**通过标准双层结构混在一起算防伪戳——没有密钥的人绝无法伪造合法签名！
-- **Python 标准安全写法（Webhook / API 签名标配）**：
+
+裸 `SHA-256(body)` 无法防篡改——中间人修改正文后重新计算即可冒充。**HMAC（`HMAC-SHA256`）** 通过标准双层填充结构绑定共享密钥，既防伪造又免疫 Merkle-Damgård 哈希（MD5/SHA-1/SHA-256）的**长度扩展攻击（Length Extension Attack）**。
+
+**生产级 Webhook 签名与时间戳防重放验签骨架**：
+
 ```python
-import hmac, hashlib
+import hashlib, hmac, time
 
-def sign_payload(secret: bytes, body: bytes) -> str:
-    return hmac.new(secret, body, hashlib.sha256).hexdigest()
+MAX_SKEW_SECONDS = 300  # 允许 5 分钟时钟偏差，防历史合法报文重放
 
-def verify_payload(secret: bytes, body: bytes, received_sig: str) -> bool:
-    expected = sign_payload(secret, body)
-    # 关键：必须用恒定时间比较，防普通 == 按字节提前返回暴露耗时差异（时序侧信道）！
-    return hmac.compare_digest(expected, received_sig)
+def sign_webhook(secret: bytes, timestamp: str, body: bytes) -> str:
+    msg = timestamp.encode("ascii") + b"." + body
+    return hmac.new(secret, msg, hashlib.sha256).hexdigest()
+
+def verify_webhook(secret: bytes, timestamp: str, body: bytes, sig: str) -> bool:
+    try:
+        ts = int(timestamp)
+    except ValueError:
+        return False
+    if abs(int(time.time()) - ts) > MAX_SKEW_SECONDS:
+        return False
+    expected = sign_webhook(secret, timestamp, body)
+    # 恒定时间比对，避免普通 == 按字节提前返回暴露耗时差异（时序侧信道）
+    return hmac.compare_digest(expected, sig.lower())
 ```
-- **常见避坑**：别自己随手发明 `sha256(secret + body)` 代替 HMAC！老牌 Merkle-Damgård 结构哈希（SHA-256/MD5/SHA-1）直接拼接密钥存在**长度扩展攻击（Length Extension Attack）**隐患，老老实实用标准 `HMAC-SHA256` 一步到位！
+
+| 项 | 错误做法 | 正确做法 |
+| --- | --- | --- |
+| 拼接方式 | `sha256(secret + body)`（易受长度扩展攻击） | `hmac.new(secret, msg, hashlib.sha256)` |
+| 比对方式 | `expected == received_sig` | `hmac.compare_digest(expected, received_sig)` |
+| 重放防护 | 只签 `body` 不含时间戳 | 将 `timestamp` 纳入签名并在服务端校验窗口 |
 
 ### 第 6 课 口令哈希专精：为什么存密码绝不能用裸 SHA-256？ `【核心必学】`
-- **大白话类比**：`SHA-256` 设计初衷是**越快越好**（一块消费级显卡每秒能算几十亿次），这拿来验大文件很棒，拿来存用户密码就是灾难！如果数据库万一泄露，裸 SHA-256 密码分分钟会被显卡字典撞库扫光。
-- **现代口令存储黄金标准（KDF 慢哈希）**：
-  - **Argon2id（OWASP 首推）**、**scrypt**、**bcrypt**；
-  - 核心两大法宝：① **每人一把独一无二的随机盐（Salt）**（彻底消灭彩虹表与相同密码同密文问题）；② **故意放慢计算并吃掉内存（Memory-Hard）**，正常用户登录等 0.1 秒毫无感觉，暴力穷举成本却暴涨百万倍！
-- **常见避坑**：登录验证时，**绝对不需要把数据库的密码“解密”出来对比**——把用户刚输入的明文连同库里存的 Salt 再算一次 Argon2id/scrypt，比对最终哈希值一致即可放行！
+
+`SHA-256` 追求极速（单张消费级显卡每秒可枚举数十亿次），直接用于存储口令在数据库泄露后会被快速撞库。口令存储必须使用 **Memory-Hard（内存困难）带随机盐慢哈希**：**`Argon2id`（OWASP 首推）**、**`scrypt`** 或 **`bcrypt`**（具体内存与迭代参数按硬件性能基准调整，参考 OWASP Password Storage Cheat Sheet 最新文档）。
+
+**Python 标准库 `hashlib.scrypt` 零依赖实现**：
+
+```python
+import base64, hashlib, hmac, os
+
+def hash_password(password: str) -> str:
+    salt = os.urandom(16)
+    # n=2^14, r=8, p=1 约占 16MB 内存；生产环境可按 OWASP 建议适当调大并优先 Argon2id
+    dk = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2**14, r=8, p=1, dklen=32)
+    return f"scrypt$16384$8$1${base64.b64encode(salt).decode()}${base64.b64encode(dk).decode()}"
+
+def verify_password(password: str, stored: str) -> bool:
+    algo, n, r, p, salt_b64, dk_b64 = stored.split("$")
+    if algo != "scrypt":
+        raise ValueError("Unsupported hash format")
+    salt = base64.b64decode(salt_b64)
+    expected = base64.b64decode(dk_b64)
+    actual = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=int(n), r=int(r), p=int(p), dklen=len(expected))
+    return hmac.compare_digest(actual, expected)
+```
+
+登录验证永远是“取回该用户的 `salt` 与参数 → 对输入口令重算慢哈希 → 恒定时间比对”，**绝不存在“解密数据库密码”的操作**。
+
+---
 
 ## 阶段二：对称加密与认证加密（AEAD）实战防坑（第 7–12 课）
 
 ### 第 7 课 对称加密核心概念：分组密码、流密码与密钥长度 `【核心必学】`
-- **大白话类比**：**对称加密（Symmetric Encryption）** 就像家门挂锁——**加密和解密用的是同一把钥匙（Secret Key）**。特点是速度快到飞起（单核每秒轻松加密几 GB 数据），因此互联网海量数据正文（HTTPS 流量、硬盘 BitLocker、数据库敏感列）真正干苦力加密的全是对称加密！
-- **两大主流现代算法**：
-  - **AES（Advanced Encryption Standard）**：全球绝对霸主，分组长度固定 128 bit（16 字节），密钥长度选 **AES-128** 或 **AES-256**，现代 Intel/AMD/ARM 芯片全内置专用硬件加速指令（AES-NI / ARMv8 Crypto）；
-  - **ChaCha20**：移动端和无硬件 AES 加速设备的明星流密码，纯软件运行同样飞快且天然防缓存时序侧信道。
-- **常见避坑**：早年的 **DES**（56 位密钥，如今几小时就能暴力穷举）和 **RC4**（存在严重统计偏差）均已彻底破产淘汰，新项目与代码审计中只要见到 `DES` / `3DES` / `RC4`，一律标高危推动升级！
+
+对称加密收发双方共用同一把秘密密钥，单核吞吐量可达 GB/s 级别，负责互联网与磁盘中几乎全部大体积正文的加密。
+
+| 算法 | 类型 | 推荐密钥位宽 | 状态与硬件特性 |
+| :--- | :--- | :---: | :--- |
+| **DES / 3DES** | 分组密码 | 56 / 112 bit | **已淘汰**（密钥过短/Sweet32 攻击） |
+| **RC4** | 流密码 | 可变 | **已淘汰**（密钥流偏差漏洞） |
+| **AES** | 分组密码（128 bit 块） | **128 / 256 bit** | **标准首选**，x86/ARM 广泛内置硬件指令 |
+| **ChaCha20** | 流密码 | **256 bit** | **标准首选**，无 AES 硬件加速芯片上极快且抗缓存时序攻击 |
 
 ### 第 8 课 致命陷阱：为什么 `AES-ECB` 模式绝对禁止使用？ `【核心必学】`
-- **大白话类比**：AES 每次只加密 16 字节的一小块。如果用最原始的 **ECB（电子密码本模式）**，相同的 16 字节明文永远会变成完全一样的 16 字节密文——就像拿色块给企鹅照片打马赛克，虽然像素变了色，但整只企鹅的轮廓依然清清楚楚（密码学著名的 **ECB 企鹅图**）！
-- **ECB 的严重工程风险**：攻击者无需破解密钥，只需观察密文重复模式就能猜出敏感字段是否相同，甚至可以直接剪切调换密文块篡改语义！
-- **常见避坑**：在审计代码（尤其 Java `Cipher.getInstance("AES")`——**Java 默认不写模式时默认就是极度危险的 `AES/ECB/PKCS5Padding`！**）时，必须明确写全安全模式（如 **`AES/GCM/NoPadding`**）！
+
+**ECB（Electronic Codebook）** 独立加密每个 16 字节分组：相同明文块必然输出相同密文块，会保留数据统计轮廓（经典的“ECB 企鹅图”），且攻击者可直接复制或调换密文块篡改业务语义。
+
+**Java 高危默认陷阱**：
+
+```java
+// 错误做法：Java 仅传 "AES" 时，默认填充为极度危险的 AES/ECB/PKCS5Padding!
+Cipher bad = Cipher.getInstance("AES");
+
+// 正确做法：显式写全认证加密模式，并在每次加密时生成 12 字节随机 IV
+Cipher good = Cipher.getInstance("AES/GCM/NoPadding");
+byte[] iv = new byte[12];
+new SecureRandom().nextBytes(iv);
+good.init(Cipher.ENCRYPT_MODE, secretKey, new GCMParameterSpec(128, iv));
+```
+
+代码审计规则：全局搜索 `getInstance("AES")`、`"ECB"`、`MODE_ECB`、`aes-128-ecb`，凡用于业务数据加密一律列为高危整改项。
 
 ### 第 9 课 `AES-CBC` 的填充隐患与现代王者：`AES-GCM` / `ChaCha20-Poly1305`（AEAD） `【核心必学】`
-- **大白话类比**：老式 **AES-CBC** 就像只锁了箱子却没贴封条——虽然隐藏了明文轮廓，但如果只加密不做完整性校验，收件人发现不了密文被人半路改了几个字节（甚至会因解密填充报错差异衍生著名的 Padding Oracle 隐患）。
-- **现代唯一推荐答案——AEAD（认证加密，如 `AES-256-GCM` 或 `ChaCha20-Poly1305`）**：
-  - 一次性同时完成 **“加密保密 + 生成认证标签（Auth Tag 防篡改）”**！只要密文、Nonce 或附加认证数据（AAD）被改动哪怕 1 个比特，解密前验签直接报错拒绝，干净利落！
-- **关于 IV / Nonce 的生死铁律**：
-  - `AES-GCM` 需要一个 12 字节（96 bit）的 **Nonce（一次性随机数）**，**Nonce 不需要保密**（直接拼在密文前面一起传就行），但**同一把密钥下绝对不能重复使用同一个 Nonce**！用密码学安全随机源每次加密重新生成即可。
-- **常见避坑**：代码评审里看到写死常量 `IV = b"1234567890123456"` 或全 0 IV，属于典型密码学误用，必须立刻改为每次加密动态生成随机 Nonce！
+
+| 工作模式 | 加密保密 | 防篡改认证 | 常见误用风险 | 建议 |
+| :--- | :---: | :---: | :--- | :---: |
+| **ECB** | 弱（暴露块重复） | 否 | 相同明文同密文 | **禁用** |
+| **CBC** | 是（须随机 IV） | 否（须外加 HMAC） | 缺 MAC、Padding Oracle 报错差异 | 仅兼容老系统 |
+| **GCM (AEAD)** | 是 | **是（128 bit Tag）** | **同一密钥复用 Nonce 会彻底崩溃** | **首选** |
+| **ChaCha20-Poly1305** | 是 | **是（128 bit Tag）** | 同上（XChaCha20 可用 24B Nonce 降低碰撞） | **首选** |
+
+**`AES-GCM` 标准存储格式（自描述拼装）**：
+
+```text
++---------------+------------------+----------------------+------------------------+
+| version (1B)  | key_id (kid, 4B) | Nonce (12B, 公开随机) | Ciphertext + Tag (16B) |
++---------------+------------------+----------------------+------------------------+
+```
+
+**Nonce 生死铁律**：`Nonce` **无需保密**，直接随密文传输；但在同一把密钥下 **绝对禁止重复**（一旦复用，攻击者可异或还原明文并伪造 Poly1305/GHASH 认证标签）。当单把密钥加密次数逼近 `2^32` 次时必须轮换密钥，或使用随机 24 字节 Nonce 的 `XChaCha20-Poly1305`。
+
+**兼容老式 `AES-CBC` 系统的唯一安全姿势（Encrypt-then-MAC）**：若因历史协议限制暂不能切 `AES-GCM`，必须遵循 **“先用独立 `enc_key` 做 `AES-CBC`（每次随机 16B IV），再对 `IV || ciphertext` 用独立 `mac_key` 计算 `HMAC-SHA256`”**；解密前先恒定时间验 MAC，失败立即统一报错，绝不向外部区分“填充错误”与“MAC 错误”（彻底阻断 Padding Oracle）。
 
 ### 第 10 课 随机数生死线：伪随机 `Math.random()` vs 密码学安全随机（CSPRNG） `【核心必学】`
-- **大白话类比**：普通编程语言的 `random.randint()` / `Math.random()` 就像用简单算术公式算出来的“假随机数”——给游戏里怪物掉装备够用了，但只要知道当前时间戳种子或观察几次输出，就能精准预测下一个值！
-- **安全工程必须使用操作系统级密码学安全随机源（CSPRNG）**：
-  - **Python**：`secrets.token_bytes(32)` / `secrets.token_urlsafe(32)`（绝不用 `random` 模块生成密钥、验证码或重置链接！）；
-  - **Node.js**：`crypto.randomBytes(32)`（绝不用 `Math.random()`）；
-  - **Java / Kotlin**：`java.security.SecureRandom`；
-  - **Go**：`crypto/rand`（绝不用 `math/rand`）。
-- **常见避坑**：很多“看似高大上”的登录 Token 和找回密码验证码，翻开源码发现竟然是用当前毫秒时间戳加普通 `random` 拼的——审计代码时顺手全局搜 `Math.random` / `import random`，经常一抓一个准！
 
-### 第 11 课 密钥派生（KDF）：怎么安全地把用户口令变成加密密钥？（PBKDF2 / Argon2 / HKDF） `【进阶精通】`
-- **大白话类比**：用户设的密码可能只有 `"MyCat2026!"` 10 个字符，熵值很低，绝不能直接拿去当 32 字节的 AES-256 密钥！需要一台“密钥精炼机”——**KDF（密钥派生函数）**：
-  - **从人类口令派生密钥**：用带盐慢函数 **Argon2id / scrypt / PBKDF2-HMAC-SHA256**（高迭代次数）；
-  - **从已有高熵主密钥拆分多把子密钥**（例如一把加密用、一把 HMAC 签名用，遵循“一钥一用”原则）：用高速标准 **HKDF**（TLS 1.3 与现代通信协议标配）。
-- **常见避坑**：严禁把同一把密钥既用来做 AES 加密又用来做 HMAC 签名或 JWT 签发！用 HKDF 搭配不同 `info` 标签（如 `b"enc-key"` / `b"mac-key"`）派生出互相独立的子密钥，是专业密码学工程的标志。
+普通 PRNG（如 Mersenne Twister、LCG）以可复现统计分布为目标，已知若干输出或启动时间戳即可反推后续值，绝不能用于密钥、Nonce、Salt、Session ID 或短信验证码。
+
+| 语言 | 禁用（普通伪随机） | 必须使用（CSPRNG） |
+| :--- | :--- | :--- |
+| **Python** | `random.*` | `secrets.token_bytes()` / `secrets.token_urlsafe()` / `os.urandom()` |
+| **Node.js / JS** | `Math.random()` | `crypto.randomBytes()` / `crypto.getRandomValues()` |
+| **Go** | `math/rand` | `crypto/rand` |
+| **Java / Kotlin** | `java.util.Random` | `java.security.SecureRandom` |
+| **Rust** | 非加密 RNG 种子 | `getrandom` / `rand::rngs::OsRng` |
+
+### 第 11 课 密钥派生（KDF）：口令派生与主密钥拆分（Argon2 / PBKDF2 / HKDF） `【进阶精通】`
+
+严禁直接把 `"MyCat2026!"` 补零当 AES 密钥，也严禁让同一把密钥同时承担加密与 HMAC 签名（遵循**一钥一用**原则）。
+
+- **低熵人类口令 → 密钥**：使用带随机盐慢 KDF（`Argon2id` / `scrypt` / `PBKDF2-HMAC-SHA256` 高迭代）。
+- **高熵主密钥（IKM）→ 多把独立子密钥**：使用高速标准 **`HKDF-SHA256`**，通过不同的 `info` 上下文标签隔离用途。
+
+```python
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
+def derive_subkey(master_key: bytes, salt: bytes, info: bytes, length: int = 32) -> bytes:
+    hkdf = HKDF(algorithm=hashes.SHA256(), length=length, salt=salt, info=info)
+    return hkdf.derive(master_key)
+
+# 从同一主密钥安全派生互不干扰的两把 256 位子密钥
+enc_key = derive_subkey(master, salt, b"app-v1:aes-gcm-enc")
+mac_key = derive_subkey(master, salt, b"app-v1:hmac-sha256-auth")
+```
 
 ### 第 12 课 交互实验室：编码实时转换、算法常量特征与工程选型速查 `【零基础必修】`
-- **动手提示**：在下方离线实验台中输入文本实时观察 UTF-8 Hex / Base64 / URL 编码结果，并切换「算法特征与常量速查」与「工程安全选型清单」建立识别直觉。
+
+使用下方离线实验台测试文本在 UTF-8 Hex / Base64 / URL 之间的转换结果，并对照「算法特征与常量速查」及「工程安全选型清单」：
+
 <!-- WIDGET:crypto_encoding_lab -->
-- **常见避坑**：记住今天学到的黄金选型组合——**存密码用 Argon2id，加密用 AES-256-GCM，验签用 HMAC-SHA256，随机数用 CSPRNG**，能避开工业界 95% 的密码学事故！
+
+现代工程默认选型组合：**口令存 `Argon2id`/`scrypt` · 正文加密用 `AES-256-GCM` 或 `ChaCha20-Poly1305` · 完整性验签用 `HMAC-SHA256` · 签名用 `Ed25519` · 随机数用 CSPRNG**。
+
+---
 
 ## 阶段三：非对称加密、数字签名与 PKI 证书信任链（第 13–18 课）
 
 ### 第 13 课 非对称加密原理：公钥与私钥如何解决“千里送钥匙”难题？ `【核心必学】`
-- **大白话类比**：对称加密虽然快，但你和千里之外素未谋面的电商网站怎么安全商量出同一把密钥？**非对称加密（Asymmetric Cryptography）** 造了一对神奇的数学搭档：
-  - **公钥（Public Key）**：像一把打开的挂锁，可以大大方方发给全世界任何人；
-  - **私钥（Private Key）**：唯一能开这把锁的真钥匙，死死锁在自己服务器/硬件安全模块里，**绝不外传**！
-- **以下 2 类用途方向不要混淆**：
-  1. **加密保密**：用**对方的公钥**锁上 → 只有**对方的私钥**能解开；
-  2. **数字签名（防伪认主）**：用**自己的私钥**盖章签名 → 全世界任何人都能用**你的公钥**验证“这确实是你本人发的、且一字未改”！
-- **常见避坑**：非对称加密数学计算比对称加密慢成百上千倍，因此现实世界（HTTPS / SSH / 端到端加密）都是**混合加密**：先用非对称算法安全商量出一把临时的对称会话密钥，后续海量正文全部交给飞快的 AES-GCM / ChaCha20 加密！
+
+| 操作目标 | 发送方使用 | 接收方使用 | 安全效果 |
+| :--- | :--- | :--- | :--- |
+| **保密传输（加密）** | 接收方**公钥**加密 | 接收方**私钥**解密 | 仅私钥持有者可读 |
+| **防伪认主（签名）** | 发送方**私钥**签名 | 发送方**公钥**验签 | 证明来源真实且未被篡改 |
+
+由于大数模幂或椭圆曲线标量乘比 AES 慢数百至数千倍，实际协议（HTTPS、SSH、PGP、端到端通信）均采用**混合加密**：非对称负责身份认证与会话密钥协商，对称 AEAD 负责加密全部正文数据。
 
 ### 第 14 课 RSA vs 椭圆曲线（ECC / Ed25519 / X25519） `【核心必学】`
-- **大白话类比**：
-  - **RSA** 是资历最老的功勋前辈（依赖极大整数质因数分解难题），但为了跟上现代算力，密钥长度被迫膨胀到 **2048 位甚至 4096 位**，体积大、握手慢；
-  - **椭圆曲线密码（ECC，如 P-256、Ed25519、X25519）** 像高能效新一代芯片——**区区 256 位密钥就能提供等同甚至超过 RSA-3072 位的安全强度**，签名短、手机省电、HTTPS 建连更快！
-- **现代新系统推荐**：
-  - SSH 密钥与软件签名首选 **`Ed25519`**（`ssh-keygen -t ed25519`）；
-  - 密钥交换首选 **`X25519` / `ECDHE`**（支持前向保密 PFS：哪怕未来服务器长期私钥泄露，历史上被录下的旧流量依然无法解密！）。
-- **常见避坑**：如果维护老系统必须用 RSA，牢记两条底线：① 密钥长度 **≥ 2048 bit**；② 加密必须用 **RSA-OAEP**（拒用老旧 PKCS#1 v1.5 加密填充），签名优先 **RSA-PSS**！
+
+| 算法 | 典型推荐参数 | 近似安全强度 | 签名/公钥尺寸 | 新项目建议 |
+| :--- | :---: | :---: | :---: | :--- |
+| **RSA** | ≥ 2048 bit（长期 3072） | ~112–128 bit | 256–384 B | 仅兼容老系统；加密必用 `OAEP`，签名用 `PSS` |
+| **ECDSA (P-256)** | 256 bit | ~128 bit | 64 B | 兼容性极好，硬件 HSM 普遍支持 |
+| **Ed25519** | 256 bit | ~128 bit | 签名 64 B / 公钥 32 B | **SSH 与软件签名首选**（无随机数故障坑） |
+| **X25519** | 256 bit | ~128 bit | 公钥 32 B | **ECDHE 密钥协商首选**（支持前向保密 PFS） |
+
+```bash
+# 生成 Ed25519 SSH 密钥对（现代默认推荐）
+ssh-keygen -t ed25519 -C "eng-workstation-2026"
+# OpenSSL 生成 Ed25519 私钥与导出公钥
+openssl genpkey -algorithm ED25519 -out ed25519.key
+openssl pkey -in ed25519.key -pubout -out ed25519.pub
+```
 
 ### 第 15 课 数字证书（X.509）、CA 信任链与为什么浏览器会弹红叉警告？ `【核心必学】`
-- **大白话类比**：网站发给你一把公钥说“我就是某银行”，你怎么信它不是骗子冒充的？于是全球引入了公证处——**CA（证书颁发机构，如 DigiCert / Let's Encrypt）**！
-  - 操作系统和浏览器出厂时内置了几十家权威 **根 CA（Root CA）** 的公钥；
-  - 网站向 CA 证明自己拥有该域名后，CA 用自己的私钥给网站的公钥和域名签发一张防伪身份证——**X.509 数字证书**；
-  - 你的浏览器顺着 **叶证书 → 中间证书 → 内置根证书** 一路验签无误、域名匹配且未过期，地址栏才会亮起安全小锁！
-- **使用官方 `openssl` 合法查看任意 HTTPS 证书结构**：
-```bash
-openssl x509 -in server.crt -noout -subject -issuer -dates -fingerprint -sha256
-```
-- **常见避坑**：平时上网遇到浏览器弹出大红页“您的连接不是私密连接 / 证书无效”，**不要随意点击“高级 → 继续前往”。**这要么是网站证书过期维护失职，要么是当前公共 Wi-Fi 正在遭遇中间人劫持！
 
-### 第 16 课 拆解一次完整的 TLS 1.3 握手：密码学全家桶的巅峰协奏 `【核心必学】`
-- **大白话类比**：把前面 15 课学过的所有零件装进一台精密引擎，就是每天保护全世界数十亿次请求的 **TLS 1.3**（只需 1 个往返 1-RTT 即可加密通信！）：
-  1. **密钥协商（ECDHE / X25519）**：客户端与服务端互换临时公钥，各自独立算出相同的临时会话密钥（实现前向保密）；
-  2. **身份认证（X.509 + RSA-PSS / ECDSA 签名）**：服务端出示证书并用私钥对握手摘要签名，证明“我就是真正的目标网站”；
-  3. **密钥派生（HKDF-SHA256）**：从共享秘密派生出双向通信密钥与 IV；
-  4. **正文加密传输（AES-256-GCM / ChaCha20-Poly1305）**：全程高速加密并逐包防篡改！
-- **常见避坑**：面试后端或安全岗，被问“HTTPS 到底是怎么保证既防窃听、又防篡改、又防冒充的？”，把上面这 4 步对应的四大算法一口气清晰答出来，绝对高分通过！
+单凭服务器主动出示的一把公钥，客户端无法区分它是目标网站还是中间人。**PKI（公钥基础设施）** 通过层次化签名链建立信任：
+
+```text
+[系统/浏览器预置 Root CA 自签根证书]  (受信任锚点，离线严密保护)
+            |  (Root CA 私钥签发)
+            v
+[Intermediate CA 中间证书]            (日常签发站点证书，隔离风险)
+            |  (Intermediate CA 私钥签发)
+            v
+[Leaf Server 站点叶证书 (SAN: example.com)]  (服务器 TLS 握手时出示)
+```
+
+客户端校验证书至少检查 5 项：① 签名链可回溯至受信 Root CA；② 当前系统时间位于 `notBefore`–`notAfter` 内；③ 域名精确匹配 **SAN（Subject Alternative Name）**（旧式 CN 已不再单独作数）；④ Key Usage 允许用于 TLS Server；⑤ 未被吊销（CRL / OCSP Stapling）。
+
+```bash
+# 查看本地证书文件详情与 SHA-256 指纹
+openssl x509 -in server.crt -noout -subject -issuer -dates -ext subjectAltName -fingerprint -sha256
+# 仅针对自有或公开授权站点测试 TLS 链（注意：排查完及时退出）
+openssl s_client -connect example.com:443 -servername example.com </dev/null 2>/dev/null \
+  | openssl x509 -noout -issuer -dates -ext subjectAltName
+```
+
+遇到浏览器“连接不是私密连接 / 证书无效”红页告警时，**停止点击“继续前往”**；需核查证书是否过期、域名是否一致或当前公共网络是否存在中间人劫持。
+
+### 第 16 课 拆解一次完整的 TLS 1.3 握手 `【核心必学】`
+
+TLS 1.3 剔除了 RSA 静态密钥传输、CBC、RC4、SHA-1、MD5 等弱套件，正常新建连接只需 **1-RTT** 即可进入加密通信：
+
+```text
+Client                                          Server
+  |--- ClientHello (支持的密码套件 + X25519 临时公钥) --->|
+  |                                              [选定套件 + 生成临时私钥 -> 算出共享秘密]
+  |<-- ServerHello (选定套件 + 服务端 X25519 临时公钥) ---|
+  |<-- EncryptedExtensions / Certificate / CertVerify ----| (此后握手消息已加密)
+  |<-- Finished (HMAC 确认握手记录完整性) ----------------|
+  |--- Finished ----------------------------------------->|
+  |<=== AES-256-GCM / ChaCha20-Poly1305 加密业务数据 ====>|
+```
+
+四类安全目标对应关系：**防窃听**靠 AEAD 对称加密；**防篡改**靠 AEAD Tag 与握手 `Finished` HMAC；**防冒充**靠 X.509 证书与 `CertificateVerify` 非对称签名；**前向保密（PFS）**靠每次握手临时生成的 `X25519` / `ECDHE` 密钥对（即使未来服务器长期私钥泄露，历史上抓下的流量仍无法解密）。
 
 ### 第 17 课 代码签名与供应链信任：APK、EXE、Git Commit 与软件哈希核验 `【核心必学】`
-- **大白话类比**：从网上下载一个开源安装包，你怎么确定镜像站没有在里面偷偷塞进木马？官方 Releases 页面通常会同时提供 **`SHA256SUMS`** 和开发者的 **GPG / Cosign 数字签名**。
-- **养成专业工程师的下载验真习惯**：
+
+若官网或镜像同时被入侵，放在同一服务器上的明文 `SHA256SUMS` 可被一并篡改。完整信任链需要**离线私钥签名的数字签名**（GPG / Sigstore Cosign / Windows Authenticode / Apple Notarization / Android APK Signature Scheme v2+）。
+
 ```powershell
-# Windows PowerShell 核验下载文件的真实 SHA256 是否与官网一致
+# Windows PowerShell 计算下载包真实 SHA-256
 Get-FileHash .\installer.exe -Algorithm SHA256
 ```
-- **常见避坑**：记住一句话——如果校验和文件和安装包放在同一个已被攻陷的网站上，单靠 SHA256 无法防篡改；**只有经过独立离线私钥签名的数字签名（GPG / Authenticode / Apple Notarization / Sigstore）** 才能真正验明作者真身！
 
-### 第 18 课 密钥管理（KMS / Vault / 环境变量）与全生命周期轮换 `【核心必学】`
-- **大白话类比**：就算用了人类最强的 AES-256-GCM，只要你把密钥直接明文写死在 `config.py` 里推上了 Git，就等于把银行金库大门密码贴在门口公告栏上！
-- **企业级密钥管理五条铁律**：
-  1. **代码与密钥彻底分离**：密钥绝不进源码仓库、绝不进前端 JS/APK 包、绝不打印进日志；
-  2. **开发用 `.env`（加入 `.gitignore`），生产用云 KMS / HashiCorp Vault / HSM**；
-  3. **定期轮换与版本化（Key ID / `kid`）**：密文头部带上密钥版本号（如 `v2:...`），平滑支持旧密钥解密、新数据全用新密钥加密；
-  4. **最小权限访问**：A 服务无权读取 B 服务的解密密钥；
-  5. **防泄露门禁**：CI 接入 `gitleaks` 实时拦截误提交的密钥。
+```bash
+# Linux / macOS 核验哈希清单与 GPG 分离签名
+sha256sum -c SHA256SUMS --ignore-missing
+gpg --verify SHA256SUMS.asc SHA256SUMS
+```
+
+### 第 18 课 密钥管理（KMS / Vault / 环境变量）与信封加密 `【核心必学】`
+
+硬编码在源码或移动端包体里的密钥等同公开。企业级存储常采用**信封加密（Envelope Encryption）**：
+
+```text
+[明文敏感数据] -- AES-256-GCM(DEK) --> [密文]
+[数据密钥 DEK] -- KMS 托管主密钥(KEK)加密 --> [密文 DEK] (与密文一同落库)
+```
+
+优势：KEK 永不离开云 KMS / HSM 硬件边界；轮换数据密钥无需将海量存量密文全量解密重写，支持通过 `kid`（Key ID）平滑升级。同时在 Git 提交钩子与 CI 中接入 `gitleaks` 自动阻断误提交密钥：
+
+```bash
+# CI 或本地仓库扫描历史与暂存区（先核验官方 Releases 与 SHA-256）
+gitleaks detect --source . --verbose --redact
+```
+
+**自定义 `.gitleaks.toml` 误报白名单与业务前缀规则示例**：
+
+```toml
+title = "Project secret scan rules"
+
+[[rules]]
+id = "internal-api-token"
+description = "Detect internal service token prefix"
+regex = '''svc_live_[A-Za-z0-9]{24,}'''
+entropy = 3.5
+
+[allowlist]
+description = "Ignore synthetic doc placeholders"
+regexes = ['''AKIAFAKE[A-Z0-9]+''', '''sk_fake_[A-Za-z0-9_-]+''']
+```
+
+**密钥泄露应急轮换标准顺序（4 步）**：① 立刻在 KMS/云控制台生成新密钥（分配新 `kid`）并设为写入激活态；② 保留旧密钥仅用于解密过渡（若确认已外泄则立即评估失效窗口并强制吊销会话/Token）；③ 后台任务平滑重加密存量字段或吊销旧 API Key；④ 从 Git 历史清理泄露文件并复核 CI 门禁阻断。
+
+---
 
 ## 阶段四：代码与二进制审计中的密码学特征识别实战（第 19–24 课）
 
 ### 第 19 课 如何在蓝队分析与代码审计中快速认出标准密码学算法？ `【进阶精通】`
-- **大白话类比**：分析自有编译产物或蓝队隔离样本时，怎么一眼知道某个复杂函数是在做加密还是做普通业务逻辑？标准密码学算法几乎都带着独一无二的“数学指纹（魔数常量）”！
-- **五大经典算法常量指纹表（防御识别必备）**：
 
-| 算法 | 典型魔数常量 / 结构特征 | 常见出现位置 |
+分析自有编译产物或隔离授权样本时，标准密码学算法常携带公开固定的数学常量（魔数）与查表特征：
+
+| 算法 | 典型魔数常量 / 结构特征 | 定位提示 |
 | :--- | :--- | :--- |
-| **CRC32** | 多项式查表特征 `0xEDB88320` | 文件/协议完整性校验 |
-| **MD5 / SHA-1** | 初始向量 `0x67452301`, `0xEFCDAB89`, `0x98BADCFE`, `0x10325476` | 哈希计算函数入口 |
-| **SHA-256** | 初始值 `0x6A09E667`, `0xBB67AE85` 及首轮常量 `0x428A2F98` | 现代校验与签名 |
-| **AES** | 256 字节 S-Box（开头 `63 7C 77 7B F2 6B 6F C5`）或硬件指令 `AESENC` | 数据加密模块 |
-| **ChaCha20** | 16 字节固定 ASCII 魔数字符串 `"expand 32-byte k"` | 现代流加密/通信 |
+| **CRC32** | 多项式 `0xEDB88320`（256 项查找表） | 校验和/协议帧尾 |
+| **MD5 / SHA-1** | `0x67452301`, `0xEFCDAB89`, `0x98BADCFE`, `0x10325476` | 哈希初始化状态 |
+| **SHA-256** | 初始向量 `0x6A09E667`, `0xBB67AE85`；首轮常量 `0x428A2F98` | 现代摘要与 HMAC |
+| **AES** | S-Box 前 8 字节 `63 7C 77 7B F2 6B 6F C5` 或 `AESENC` 指令 | 分组对称加解密 |
+| **ChaCha20** | ASCII 常量 `"expand 32-byte k"`（16 字节） | 现代流加密 |
+| **SM4（国密）** | 系统参数 `FK = 0xA3B1BAC6, 0x56AA3350, ...` | 合规国密组件 |
 
-- **常见避坑**：Ghidra 与主流分析平台都有开源算法识别脚本（如 FindCrypt 思路），本质就是扫描二进制数据区是否命中上述公开标准常量，帮你 1 秒定位加密模块、把精力省下来审查密钥管理与业务逻辑！
+**小型二进制常量扫描参考脚本（仅扫描自有构建产物）**：
 
-### 第 20 课 熵值分析（Shannon Entropy）：用数学一眼揪出隐藏密文与泄露密钥 `【进阶精通】`
-- **大白话类比**：正常人类英文文章或普通源码有很多重复空格和常见单词，排列很有规律，**信息熵偏低（约 3.5–5.0）**；而经过高质量压缩或加密的数据，以及 256 位随机 API 密钥，字符分布接近完全随机，**信息熵飙升（二进制接近 7.5–8.0，高熵文本串常 > 4.5）**！
-- **熵值在安全工程里的两大合法妙用**：
-  1. **蓝队二进制初筛**：PE/ELF 某节区熵值 > 7.2 提示可能经过加壳压缩或内嵌加密载荷；
-  2. **企业代码密钥扫描器（如 `gitleaks` / `trufflehog`）**：结合正则前缀与香农熵阈值，自动揪出开发者不小心写死在源码里的随机高熵密钥字符串！
-
-### 第 21 课 代码白盒审计：十大最致命的密码学误用反模式清单 `【核心必学】`
-- 审核自家后端、桌面端或 App 源码时，对照这 10 条“高频扣分雷区”逐项清零：
-  1. 把 Base64/Hex/简单异或当加密使用；
-  2. 用 MD5 / SHA-1 / 裸 SHA-256 存用户密码；
-  3. 使用 `AES-ECB` 模式或固定写死全 0 IV/Nonce；
-  4. `AES-GCM` 同一密钥重复使用同一 Nonce；
-  5. 用普通 `Math.random()` / `random` 生成密钥、Token 或验证码；
-  6. 签名比对直接用普通 `==` 而非恒定时间比较 `compare_digest`；
-  7. 把服务端私钥/云 AK 硬编码在源码、APK 或前端 JS 包里；
-  8. 跳过 TLS 证书校验（如 `verify=False`、`InsecureSkipVerify: true`、`handler.proceed()`）；
-  9. 自己拼接字符串造土加密或 `sha256(secret + msg)`；
-  10. 使用已淘汰的 DES / 3DES / RC4 / SSLv3 / TLS 1.0。
-
-### 第 22 课 量子计算会明天就破解 AES 和 RSA 吗？（后量子密码 PQC 理性科普） `【看方向选学】`
-- **大白话类比**：网上营销号动不动喊“量子计算机来了，所有银行密码明天全完蛋”，完全是制造焦虑！科学事实非常清晰：
-  - 具有实际威胁的大型容错量子计算机仍处于长期科研演进中；
-  - 对称加密（**AES-256**）与哈希（**SHA-256/512**）抗量子能力极强，只需保持足够密钥长度依然安全；
-  - 真正需要提前做长期平滑过渡的是基于大数分解/离散对数的传统非对称算法（RSA / ECC）。为此 NIST 已正式标准化首批**后量子密码（PQC）**算法（如 **ML-KEM / Kyber** 密钥封装与 **ML-DSA / Dilithium** 签名），Chrome、Cloudflare 与 TLS 生态已开始部署“传统 X25519 + ML-KEM 混合密钥交换”。
-- **常见避坑**：普通业务开发无需自己手搓后量子算法——只需保持 **OpenSSL / 操作系统 / 浏览器 / 云网关** 及时升级，即可在底层无缝享受标准混合后量子保护！
-
-### 第 23 课 安全使用成熟密码学库：Python `cryptography` 实战范本 `【核心必学】`
-- **核心原则**：在生产代码里，优先使用高级封装良好的官方推荐库（如 Python `cryptography`、Go 标准库 `crypto/*`、Java JCA/BouncyCastle、Libsodium），绝不手写底层加解密数学循环！
 ```python
-# 仅示意标准 AEAD（AES-256-GCM）安全调用骨架（需 pip install cryptography）
+import struct
+
+SIGNATURES = {
+    "AES_SBOX": bytes.fromhex("637c777bf26b6fc5"),
+    "CHACHA20_CONST": b"expand 32-byte k",
+    "SHA256_K0_LE": struct.pack("<I", 0x428A2F98),
+    "MD5_IV_A_LE": struct.pack("<I", 0x67452301),
+    "CRC32_POLY_LE": struct.pack("<I", 0xEDB88320),
+}
+
+def scan_bytes(data: bytes) -> list[tuple[str, int]]:
+    hits = []
+    for name, sig in SIGNATURES.items():
+        pos = data.find(sig)
+        if pos != -1:
+            hits.append((name, pos))
+    return hits
+```
+
+### 第 20 课 熵值分析（Shannon Entropy）：定位高熵密文与疑似密钥 `【进阶精通】`
+
+香农熵衡量字节或字符分布的随机程度：`H = -Σ p_i \log_2 p_i`。普通英文文本熵约 `3.5–5.0`，高度压缩或高质量加密后的二进制数据接近理论上限 `8.0` bits/byte。
+
+```python
+import math
+from collections import Counter
+
+def shannon_entropy(data: bytes) -> float:
+    if not data:
+        return 0.0
+    counts = Counter(data)
+    total = len(data)
+    return -sum((c / total) * math.log2(c / total) for c in counts.values())
+
+print("重复文本:", round(shannon_entropy(b"aaaaaaaaaa" * 20), 2))          # 0.0
+print("普通英文:", round(shannon_entropy(b"hello security engineering " * 10), 2))
 import os
+print("随机字节:", round(shannon_entropy(os.urandom(2048)), 2))            # ~7.9
+```
+
+工程用途：① 二进制节区（PE/ELF Section）熵值 > 7.2 提示可能存在压缩/加壳或内嵌密文资源；② 密钥扫描器结合正则前缀与熵值阈值减少纯占位符字符串（如 `AKIAEXAMPLE...`）的误报。注意：高熵也可能是正常 PNG/ZIP/字体资源，必须结合文件头与结构判断。
+
+| 熵值区间（bits/byte） | 常见数据形态 | 初筛判断 |
+| :---: | :--- | :--- |
+| `0.0 – 1.5` | 全零填充、重复字符串、空白缓冲 | 未初始化或占位区 |
+| `3.5 – 5.2` | 英文/代码明文、JSON、XML | 可读文本/配置 |
+| `5.5 – 6.8` | 编译后的常规机器码（x86/ARM `.text`） | 正常二进制代码段 |
+| `7.2 – 8.0` | 高压缩包、媒体资源、加壳段或密文 | 先验魔数（PNG/ZIP/Gzip），再查加密 |
+
+### 第 21 课 代码白盒审计：十大密码学误用「错误 vs 正确」对照表 `【核心必学】`
+
+| # | 错误写法（反模式） | 正确写法 |
+| :---: | :--- | :--- |
+| 1 | `Base64` / `Hex` / 固定异或当加密 | 使用 `AES-256-GCM` 或 `ChaCha20-Poly1305` |
+| 2 | `MD5` / `SHA-1` / 裸 `SHA-256` 存密码 | `Argon2id` / `scrypt` / `bcrypt`（随机盐） |
+| 3 | `AES-ECB` 或 Java `Cipher.getInstance("AES")` | 显式 `AES/GCM/NoPadding` |
+| 4 | 写死常量 IV 或全 0 Nonce | 每次加密由 CSPRNG 生成唯一 12 字节 Nonce |
+| 5 | `Math.random()` / `random` 生成 Token | `secrets` / `crypto.randomBytes` / `SecureRandom` |
+| 6 | 签名校验用 `==` 字符串直接相等 | `hmac.compare_digest` / `timingSafeEqual` |
+| 7 | 密钥硬编码进源码、APK 或前端 JS | KMS / Vault / 环境变量 + `gitleaks` 门禁 |
+| 8 | `verify=False` / `InsecureSkipVerify: true` | 严格校验证书链与域名 SAN |
+| 9 | 自创加密或 `sha256(secret + msg)` | 标准 `HMAC-SHA256` 与成熟密码学库 |
+| 10 | `DES` / `3DES` / `RC4` / `TLS 1.0/1.1` | `AES-GCM` / `ChaCha20` + `TLS 1.2/1.3` |
+
+### 第 22 课 量子计算与后量子密码（PQC）理性科普 `【看方向选学】`
+
+- **事实边界**：可威胁主流 RSA/ECC 的大规模容错量子计算机仍处于长期演进阶段；但“先采集、后解密（Harvest Now, Decrypt Later）”风险促使长期保密通信提前升级。
+- **对称与哈希抗性**：`AES-256` 与 `SHA-256/512` 对已知量子算法（Grover）仍具高强度，维持 ≥ 256 位密钥/输出即可。
+- **非对称迁移标准**：NIST 已发布首批后量子标准（以 [NIST PQC 官网](https://csrc.nist.gov/projects/post-quantum-cryptography) 最新公告为准）：**ML-KEM（FIPS 203，原 Kyber，密钥封装）**、**ML-DSA（FIPS 204，原 Dilithium，数字签名）**、**SLH-DSA（FIPS 205，原 SPHINCS+，哈希签名）**。
+- **业务落地方式**：业务代码无需手写 PQC 算法，保持 OpenSSL、浏览器、操作系统与云网关更新，即可逐步启用 **X25519 + ML-KEM 混合密钥交换**。
+
+### 第 23 课 安全使用成熟密码学库：带版本化密钥的 Python `AESGCM` 封装 `【核心必学】`
+
+```python
+# 依赖：pip install cryptography（API 详情以 cryptography.io 官方最新文档为准）
+import base64, os
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-key = AESGCM.generate_key(bit_length=256)  # 32 字节安全随机密钥，生产应来自 KMS
-aesgcm = AESGCM(key)
-nonce = os.urandom(12)                     # 每次加密重新生成 12 字节随机 Nonce！
-aad = b"order-id:10086"                    # 附加认证上下文，防密文被挪用到别的记录
-ciphertext = aesgcm.encrypt(nonce, b"sensitive-payload", aad)
-plaintext = aesgcm.decrypt(nonce, ciphertext, aad)
+class EnvelopeCipher:
+    def __init__(self, keyring: dict[str, bytes], active_kid: str):
+        self._keyring = keyring
+        self._active_kid = active_kid
+
+    def encrypt(self, plaintext: bytes, aad: bytes) -> str:
+        kid = self._active_kid
+        aesgcm = AESGCM(self._keyring[kid])
+        nonce = os.urandom(12)  # 每次加密重新生成 96-bit 随机 Nonce
+        ct = aesgcm.encrypt(nonce, plaintext, aad)  # ct 末尾自带 16 字节 Auth Tag
+        blob = base64.urlsafe_b64encode(nonce + ct).decode("ascii")
+        return f"v1:{kid}:{blob}"
+
+    def decrypt(self, token: str, aad: bytes) -> bytes:
+        ver, kid, blob = token.split(":", 2)
+        if ver != "v1" or kid not in self._keyring:
+            raise ValueError("Unknown cipher version or key id")
+        raw = base64.urlsafe_b64decode(blob.encode("ascii"))
+        nonce, ct = raw[:12], raw[12:]
+        return AESGCM(self._keyring[kid]).decrypt(nonce, ct, aad)
+
+# 用法示例：真实 key 应来自 KMS 或环境变量，严禁硬编码
+cipher = EnvelopeCipher({"k2026": AESGCM.generate_key(bit_length=256)}, "k2026")
+aad = b"tenant:acme|user:10086|field:id_no"  # 绑定记录上下文，防跨行挪用密文
+tok = cipher.encrypt(b"demo-sensitive-value", aad)
+assert cipher.decrypt(tok, aad) == b"demo-sensitive-value"
 ```
-- **常见避坑**：注意上面那行 **`aad`（Associated Authenticated Data）**——把这条数据所属的 `user_id` 或 `record_id` 塞进 AAD，就能防止坏人把 A 用户的合法密文原封不动复制到 B 用户数据库行里搞混！
 
-### 第 24 课 毕业演练：给自己的项目做一次“密码学与凭据安全体检” `【求职考证】`
-- **动手闭环清单（针对你自己本地开发的任意项目）**：
-  1. 用全局搜索核查项目是否存在 `MD5`、`ECB`、`Math.random`、`verify=False` 或硬编码密钥；
-  2. 为一个本地接口实现基于 `HMAC-SHA256` + `hmac.compare_digest` + 时间戳防重放的签名校验；
-  3. 用 `openssl x509` 查验一个合法公开 HTTPS 证书的有效期、颁发者与指纹；
-  4. 用自己的大白话向搭档完整讲一遍“编码、哈希、AES-GCM、RSA/ECC、X.509 与 TLS 1.3”各自负责什么、为什么缺一不可。
+绑定 `aad` 的意义：即使攻击者能修改数据库密文字段，也无法把用户 A 的合法密文复制到用户 B 的记录里通过解密验证。
 
-## 附录与自测
+**跨语言成熟密码学库选型速查表**：
 
-### 附录 A：官方权威标准与学习入口
+| 语言 | 推荐标准库 / 官方生态 | 典型 AEAD / 签名实现 |
+| :--- | :--- | :--- |
+| **Python** | `cryptography`、`argon2-cffi` | `AESGCM`、`ChaCha20Poly1305`、`Ed25519` |
+| **Go** | 标准库 `crypto/*` + `golang.org/x/crypto` | `cipher.NewGCM`、`chacha20poly1305`、`argon2` |
+| **Node.js** | 内置 `node:crypto` | `createCipheriv('aes-256-gcm', ...)`、`timingSafeEqual` |
+| **Java / Kotlin** | JCA + BouncyCastle / Google Tink | `AES/GCM/NoPadding`（推荐优先用 Tink 降低误用） |
+| **Rust** | RustCrypto / `ring` | `aes-gcm`、`chacha20poly1305`、`ed25519-dalek` |
+
+### 第 24 课 毕业演练：自有项目密码学与凭据体检清单 `【求职考证】`
+
+对本地自有项目执行以下 4 项验收操作：
+1. **静态关键词清查**：检索 `MD5`、`SHA1`、`ECB`、`DES`、`RC4`、`Math.random`、`verify=False`、`InsecureSkipVerify`、`setInsecure` 及硬编码密钥前缀，形成待改清单。
+2. **Webhook/接口验签实现**：用 `HMAC-SHA256` + `timestamp` 防重放窗 + `hmac.compare_digest` 完成一次签名与篡改拒绝演示。
+3. **证书检查**：用 `openssl x509` 查看一个合法公开或本地生成证书的颁发者、SAN 与有效期。
+4. **口述架构闭环**：用三分钟清晰说明编码、哈希、HMAC、AEAD、非对称签名、X.509 与 TLS 1.3 各自解决的威胁模型。
+
+---
+
+## 附录
+
+### 附录 A：官方权威标准与文档入口
 - OWASP Cryptographic Storage Cheat Sheet：`https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html`
 - OWASP Password Storage Cheat Sheet：`https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html`
 - NIST 后量子密码标准化官方页面：`https://csrc.nist.gov/projects/post-quantum-cryptography`
-- Python `cryptography` 官方权威文档：`https://cryptography.io/`
+- Python `cryptography` 官方文档：`https://cryptography.io/`
 
-### 附录 B：高频自测问答
+**常用公开 RFC 标准速查**：
+
+| RFC / FIPS | 主题 |
+| :--- | :--- |
+| `RFC 4648` | Base16 (Hex) / Base32 / Base64 / Base64URL 编码规范 |
+| `RFC 2104` | HMAC 键控哈希消息认证码 |
+| `RFC 5869` | HKDF 基于 HMAC 的密钥派生函数 |
+| `RFC 8032` | EdDSA（含 Ed25519）数字签名算法 |
+| `RFC 8446` | TLS 1.3 传输层安全协议 |
+| `RFC 9106` | Argon2 抗内存侧信道口令哈希 |
+
+### 附录 B：关键概念核验速查
+
+| 常见问题 | 准确结论 |
+| :--- | :--- |
+| Base64 能保护接口里的密码吗？ | 不能。Base64 无密钥，仅作传输编码，保密性为零 |
+| 为什么不能用 `SHA-256` 直接存用户密码？ | 计算过快，泄露后易遭 GPU 字典撞库；应改用带盐慢哈希 `Argon2id`/`scrypt` |
+| `AES-GCM` 中 Nonce 需要保密吗？ | 不需要保密，随密文公开传输；但同一密钥下必须唯一不重复 |
+| JWT 默认是加密的吗？ | 常见 JWS 格式 JWT 仅做 Base64URL 编码 + 签名（防篡改），不保密，禁放敏感明文 |
+| 为什么签名比对不能用 `==`？ | 普通字符串比较遇首个不匹配字节即返回，可能泄露耗时差异（时序侧信道） |
+
+### 附录 C：排障速查表
+
+| 症状 | 常见根因 | 排查与修复 |
+| :--- | :--- | :--- |
+| `InvalidTag` 解密失败 | 密钥错、Nonce 截错、`aad` 不一致或密文被改 | 核对 `kid`、`nonce[:12]` 切分及拼装 `aad` 字节顺序 |
+| 解码 Base64 报错 `Incorrect padding` | 使用了去填充的 Base64URL 或含换行空格 | 先 `strip()` 去除空白，按需补齐 `=` 并改用 `urlsafe_b64decode` |
+| TLS 报 `CERTIFICATE_VERIFY_FAILED` | 缺中间证书、SAN 不匹配或本机时钟错误 | `openssl s_client` 核对链完整性、SAN 与系统日期 |
+| 跨语言 `HMAC` 结果不一致 | 编码格式（Hex/Base64）、大小写或 JSON 空格差异 | 对原始字节流计算，统一 UTF-8 与小写 Hex/Base64 输出 |
 
 ## 实战要点与随身工具箱
 
-### 一、核心实战 3 条关键要点
-1. **牢记密码学第一铁律——永远别自己造轮子**：选型无脑照抄现代黄金标准（`Argon2id` 存密码、`AES-256-GCM` 加密、`HMAC-SHA256` 验签、`Ed25519` 签名、`CSPRNG` 生成随机数），绝不碰 ECB/MD5/DES/RC4。
-2. **分析数据遇到“看不懂的乱码”，按三步破译顺序走**：先看是不是 **Hex / Base64 / URL 编码** → 再看前 4 字节是不是 **Gzip / Zlib / ZIP 压缩魔数** → 最后才判断是不是 **加密密文或自定义二进制协议**，80% 的“神秘加密”前两步就现出原形了！
-3. **审查密码学代码先看 3 处必踩坑**：`Java Cipher.getInstance("AES")` 默认 ECB、硬编码常量 IV、`verify=False` 跳过证书校验——一抓一个准。
+### 一、核心实战 3 条要点
+1. **使用公开检验标准算法与成熟库**：`Argon2id`/`scrypt` 存密码、`AES-256-GCM`/`ChaCha20-Poly1305` 加密、`HMAC-SHA256` 验签、`Ed25519` 签名、`CSPRNG` 产生随机源。
+2. **数据识别按三步推进**：先判 **Hex / Base64 / URL 编码** → 再查前 4 字节是否为 **Gzip / Zlib / ZIP / zstd 压缩魔数** → 最后判断是否进入加密层或私有二进制协议。
+3. **审计优先看三类高危坑**：Java `Cipher.getInstance("AES")` 默认 ECB、固定常量 IV/Nonce、以及关闭 TLS 证书校验（`verify=False` / `setInsecure()`）。
 
-### 二、新人最常「交学费」常见问题与排查顺序
-> ⚠️ 常见问题：开发用 `AES-GCM` 加密用户隐私字段时，图省事把 12 字节 `nonce` 写死成常量 `b"000000000000"`，导致全表几十万条记录共用同一把密钥和同一个 Nonce；或者把用户密码用裸 MD5 存在库里且没加盐。排查顺序：① 立刻生成全新主密钥（配新版本号 `v2`）并修复代码为每次加密 `os.urandom(12)` 动态生成 Nonce；② 编写后台平滑迁移脚本，对存量数据做安全重加密（密码则采用“旧 MD5 套一层 Argon2id 过渡 + 下次用户成功登录时无感升级为纯 Argon2id”）；③ 补上静态代码审计规则彻底拦截固定 IV 与弱哈希回归。
+### 二、常见问题与排查顺序
+遇到 `AES-GCM` 固定 Nonce 或历史裸 MD5 密码库时：① 立刻生成带新 `kid` 的主密钥并修复代码为每次随机 Nonce；② 存量密码采用“旧哈希外套 Argon2id 过渡 + 登录成功无感升级纯 Argon2id”的平滑迁移方案；③ 接入 CI 静态规则与 `gitleaks` 防止回归。
 
-### 三、随身工具箱与老手组合口诀
-- Python 标准库 `hashlib` / `hmac` / `secrets` / `base64` + 生产级 `cryptography`
-- 官方 `openssl` 命令行（核验 X.509 证书链、生成 Ed25519 密钥与测试 TLS 套件）
-- OWASP Cheat Sheet Series（写加密/认证代码前花 2 分钟核对标准防法）
+### 三、随身工具箱
+- Python 标准库 `hashlib` / `hmac` / `secrets` / `base64` 与 `cryptography`
+- `openssl` CLI（证书链查看、Ed25519 密钥生成、TLS 诊断）
+- OWASP Cheat Sheet Series（选型与参数核对）
 
-> **组合用法口诀**：编码哈希莫混加密 → 密码慢算加盐底 → 数据认证用 AEAD → 密钥托管常轮换。
+> **工程口诀**：编码哈希莫混加密 → 密码慢算加盐底 → 数据认证用 AEAD → 密钥托管常轮换。

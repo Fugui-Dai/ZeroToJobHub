@@ -13,7 +13,7 @@
 | **`you / we / they`**（你/你们/我们/所有多个） | **`are`** | **`you're / we're / they're`** | 优儿 / 威儿 / 泽儿 |
 
 *判断方法：看有几个！* `the price`（1 个）→ `is`；`my boss`（1 人）→ `is`；`the boxes`（多个）→ `are`。
-*(正式邮件常分开写 `I am / it is`；聊天多用 `I'm / it's`。)*
+*(正式邮件常分开写 `I am / it is`；聊天多用 `I'm / it's`)*
 
 ### 万能公式：`【谁】 + 【am / is / are】 + 【……】`
 1. **是谁 / 是什么**：`I'm a developer.` ｜ `He's our client.` ｜ `It's a bug.`
@@ -40,8 +40,8 @@
 - 辅音声音开头 → **`a`**：`a bug`、`a box`、`a ticket`、`a client`
 - 元音声音开头 → **`an`**：`an app`、`an email`、`an order`、`an invoice`、`an airport`
 - **2 大防坑王**：
-  - **`an hour`**（`h` 不发音，实际是元音音开头 → `an`！）
-  - **`a user` / `a unit`**（实际开头是 `/j/`“优”，像 `y` → `a`！）
+  - **`an hour`**（`h` 不发音，实际是元音音开头 → `an`）
+  - **`a user` / `a unit`**（实际开头是 `/j/`“优”，像 `y` → `a`）
 
 ### 二、什么时候用 `the`？
 1. **前面刚提过**：`I sent **an** email. **The** email has **a** quote.`
@@ -49,7 +49,7 @@
 3. **独一无二**：`the internet`、`the sun`、`the CEO`
 4. **“最…… / 第……”前面**：`the best`、`the first`
 
-*(对比：`Do you have **a** price list?` 任意一份 vs `Please send **the** price list.` 咱们说好的那份！)*
+*(对比：`Do you have **a** price list?` 任意一份 vs `Please send **the** price list.` 咱们说好的那份)*
 
 **【不用加】`a / an / the` 的情况**：人名/国家/城市（`the US / the UK` 除外）、泛指一整类（`I like coffee / apples.`）、固定词组（`speak English`、`have lunch`、`go home`）。
 
@@ -69,25 +69,25 @@
 
 # 第 11 课：最核心的动作句（谁 → 干嘛 → 啥）
 
-### 防坑第一条：别让 `am / is / are` 和普通动作撞车！
-讲**平时习惯、喜好、事实**时，一旦出现具体动作（吃、买、写、发、喜欢），就把 `am / is / are` 扔掉！
+### 防坑第一条：别让 `am / is / are` 和普通动作撞车。
+讲**平时习惯、喜好、事实**时，一旦出现具体动作（吃、买、写、发、喜欢），就把 `am / is / are` 扔掉。
 - ❌ `I am like coffee.` → ✅ **`I like coffee.`**
 - ❌ `He is work in China.` → ✅ **`He works in China.`**
 
-### 核心规则：单个“他 / 她 / 它”，动作尾巴加 **`-s`**！
+### 核心规则：单个“他 / 她 / 它”，动作尾巴加 **`-s`**。
 
 | 主角（谁） | 动作变不变 | 实用例句 |
 | :--- | :---: | :--- |
 | **`I / you / we / they`** | **不变（原形）** | `I **need** a ticket.` ｜ `We **ship** worldwide.` ｜ `They **use** Python.` |
 | **`he / she / it`**（单个的人/物） | **加 `-s`！** | `He **needs** a ticket.` ｜ `She **checks** the email.` ｜ `Our factory **ships** fast.` ｜ `This app **runs** fast.` |
 
-*(跷跷板记忆：`The client` 没 `s` → `ask**s**` 有 `s`；`The client**s**` 有 `s` → `ask` 没 `s`！注：`I / you` 不加 `s`。)*
+*(跷跷板记忆：`The client` 没 `s` → `ask**s**` 有 `s`；`The client**s**` 有 `s` → `ask` 没 `s`！注：`I / you` 不加 `s`)*
 
 ### 加 `-s` 的 4 条小规矩
 1. 大多直接加 `-s`：`works / sends / runs / writes`
 2. 尾巴 `s / x / ch / sh / o` 加 `-es`：`fix → **fixes**`、`push → **pushes**`、`go → **goes**`、`do → **does**`
 3. 辅音 + `y` → 变 `ies`：`reply → **replies**`、`try → **tries**`、`study → **studies**` *(对比：`buy → buys`、`pay → pays`)*
-4. **必背特例：`have → has`**！`I **have** an order.` vs `The client **has** a question.`
+4. **必背特例：`have → has`**。`I **have** an order.` vs `The client **has** a question.`
 
 ### 4 领域万能动作积木
 - **日常**：`want / need / like / speak`（`I speak a little English.`）
@@ -104,7 +104,7 @@
 
 # 第 12 课：说“不”的艺术（否定句）
 
-永远只走 **2 条路**（绝不说 `I no like` 或 `I not busy`！）：
+永远只走 **2 条路**（绝不说 `I no like` 或 `I not busy`）：
 
 ### 第 1 条路：本来有 `am / is / are` → 直接贴 **`not`**
 - `I am not` → **`I'm not`**（`I'm not sure.` 我不确定 / `I'm not ready.`）
@@ -113,17 +113,17 @@
 
 ### 第 2 条路：具体动作句 → 请保镖 **`don't`** 或 **`doesn't`** 站动作前面
 - **`I / you / we / they`** → **`don't`**：
-  - `I **don't** know.` ｜ `I **don't** understand.`（我没听懂，保命句！）
+  - `I **don't** know.` ｜ `I **don't** understand.`（我没听懂，保命句）
   - `We **don't** accept cash.` ｜ `We **don't** ship on Sunday.` ｜ `They **don't** use Java.`
 - **`he / she / it`**（单个）→ **`doesn't`**：
-  > **【最爱考大坑！】`doesn't` 一出场就把 `-s` 小帽子“偷走”了，后面的动作必须变回原形（`has → have`）！**
-  - ❌ `It doesn't work**s**.` → ✅ **`It doesn't work.`**（它坏了/不能用！神句！）
+  > **【最爱考大坑。】`doesn't` 一出场就把 `-s` 小帽子“偷走”了，后面的动作必须变回原形（`has → have`）！**
+  - ❌ `It doesn't work**s**.` → ✅ **`It doesn't work.`**（它坏了/不能用！神句）
   - ❌ `She doesn't **has** time.` → ✅ **`She doesn't have time.`**
   - ✅ `The client **doesn't reply**.`
 
 ### 高频“说不”短语
 - `No, thanks.`（不用了，谢谢）
-- `Not yet.`（还没有 — 进度汇报常用！）
+- `Not yet.`（还没有 — 进度汇报常用）
 - `We **don't have** stock.`（我们没现货）
 
 ---
@@ -172,14 +172,14 @@
 - 大多加 **`-ly`**：`slow → slowly`、`quick → quickly`、`clear → clearly`、`careful → carefully`、`safe → safely`、`easy → easily`。
 - **3 个叛徒词**：
   1. **`good` → `well`**（`It's a **good** app.` vs `It works **well**.` / `He speaks English **well**.`）
-  2. **`fast` 不变**（没有 `fastly`！`The app runs **fast**.`）
+  2. **`fast` 不变**（没有 `fastly`。`The app runs **fast**.`）
   3. **`hard` 不变**（`She works **hard**.` — **爆笑大坑：`hardly` = “几乎不”！**）
 
 ### 程度“油门”（从小到大放前面）
 - `a little / a bit`（有点：`It's **a little** expensive.`）
 - `pretty / quite`（挺：`It's **pretty** good.`）
 - `very / really`（非常：`It's **really** urgent.`）
-- `too`（**太……了，过头！**：`It's **too** expensive.` 夸人别乱用 `too good`，要用 `very good`！）
+- `too`（**太……了，过头！**：`It's **too** expensive.` 夸人别乱用 `too good`，要用 `very good`）
 
 ### 加餐：1 秒分清 **`-ing`** 和 **`-ed`** 样子词
 - **`-ing` = “让人……”**（多形容东西）：`This guide is **confusing**.`（令人看懵）｜ `interesting`（有趣）
@@ -202,7 +202,7 @@
 
 ### 二、数字、大钱、价格
 - **十几 vs 几十**（重音救命）：`13 thir-**TEEN**` vs `30 **THIR**-ty`；`15 fif-**TEEN**` vs `50 **FIF**-ty`。
-- **3 位一逗号（无“万/亿”）**：`1,000` one **thousand**｜`10,000` **ten thousand**｜`100,000` **one hundred thousand**｜`1,000,000` one **million**｜`1,000,000,000` one **billion**。（`$50,000` = `fifty thousand dollars`！）
+- **3 位一逗号（无“万/亿”）**：`1,000` one **thousand**｜`10,000` **ten thousand**｜`100,000` **one hundred thousand**｜`1,000,000` one **million**｜`1,000,000,000` one **billion**。（`$50,000` = `fifty thousand dollars`）
 - **价格**：`$12.50` 口语直接念 **`twelve fifty`**。
 - **小数点 / 版本号**：点读 **`point`**，后面逐个念：`v2.15` = `version two **point** one five`。
 - **号码 / 年份**：`0` 常读字母 `oh`；`2026` 读 `twenty twenty-six`。

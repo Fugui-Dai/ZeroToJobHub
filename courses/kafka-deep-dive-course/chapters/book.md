@@ -33,9 +33,9 @@ kafka-producer-perf-test.sh --topic perf-test --num-records 500000 \
 
 > **主流开发工具 / IDE**：推荐使用 **DataGrip / DBeaver** 或 **VS Code（SQL/YAML 扩展）**，**勿用系统记事本编写 SQL 与配置**。
 
-### 第 2 课 `【核心必学】` 告别 ZooKeeper：Kafka 4.0 全面进入 `KRaft` 自带 Raft 元数据模式！
+### 第 2 课 `【核心必学】` 告别 ZooKeeper：Kafka 4.0 全面进入 `KRaft` 自带 Raft 元数据模式。
 
-早年运维 Kafka 最头疼的是**“买一送一”**——为了跑 Kafka，你还得额外养一套 ZooKeeper 集群来存 Broker 列表、分区 Leader 选举和 Topic 元数据，相当于公司请了个总经理还得再请个外部秘书处，两套系统各自维护、权限割裂、故障切换慢且分区数超 20 万就卡爆。从 Kafka 3.3 起生产可用、到 **Kafka 4.0 彻底移除 ZooKeeper**，全面进入 **`KRaft`（Kafka Raft）**时代：Kafka 内部直接选举出 Controller Quorum 节点，把集群元数据也当成一条高可靠内部日志来复制，不仅部署减半，百万级分区故障秒级切换！
+早年运维 Kafka 最头疼的是**“买一送一”**——为了跑 Kafka，你还得额外养一套 ZooKeeper 集群来存 Broker 列表、分区 Leader 选举和 Topic 元数据，相当于公司请了个总经理还得再请个外部秘书处，两套系统各自维护、权限割裂、故障切换慢且分区数超 20 万就卡爆。从 Kafka 3.3 起生产可用、到 **Kafka 4.0 彻底移除 ZooKeeper**，全面进入 **`KRaft`（Kafka Raft）**时代：Kafka 内部直接选举出 Controller Quorum 节点，把集群元数据也当成一条高可靠内部日志来复制，不仅部署减半，百万级分区故障秒级切换。
 
 ```properties
 # server.properties (KRaft 最小单机兼任 broker+controller 核心配置)
@@ -98,7 +98,7 @@ kafka-topics.sh --bootstrap-server 127.0.0.1:9092 \
 
 > **生产避坑**：**严禁把 `unclean.leader.election.enable` 改成 `true`**（默认已为 `false`）！一旦打开，允许落后一大截的非 ISR 副本强行当 Leader，会直接永久丢失已经向业务返回成功的已提交消息。
 
-### 第 6 课 `【核心必学】` 单分区严格有序 vs 全局无序（订单状态流必用 `order_id` 当 Key！）
+### 第 6 课 `【核心必学】` 单分区严格有序 vs 全局无序（订单状态流必用 `order_id` 当 Key）
 
 很多新人踩过的经典业务大坑：订单系统先后发了两条消息——“创建订单”和“取消订单”，结果下游消费端先收到“取消”再收到“创建”，数据库状态彻底乱套！原因在于 Kafka **只保证单个 Partition 内部严格 FIFO 有序，不保证跨分区全局有序**。如果发消息不传 `key`，Kafka 会轮询/粘性分发把两条消息扔进不同分区，两个消费者各跑各的必然乱序。破解方法只有一招：把**业务实体唯一 ID（如 `order_id`）设为 Message Key**，同订单的所有事件必然哈希落入同一分区，天然按发送顺序消费。
 
@@ -128,7 +128,7 @@ kafka-configs.sh --bootstrap-server 127.0.0.1:9092 \
 
 ### 第 8 课 `【核心必学】` 批处理加速：`batch.size`、`linger.ms` 与 `lz4 / zstd` 压缩
 
-一条条发小消息好比**每次只装 1 盒牛奶就发一辆大卡车上高速**，99% 的开销全浪费在网络包头和系统调用上。Kafka 生产者内置了攒批缓冲池：通过调大 `batch.size`（单批字节上限，默认 16KB，可调至 `64KB–128KB`）并设置一点点等待宽限期 **`linger.ms`（如 `5–20ms`）**，让卡车稍微等 10 毫秒装满一车再发；再套上 **`compression.type=lz4` 或 `zstd`** 整批压缩，网络流量和磁盘占用瞬间砍掉 60%–80%，吞吐直接翻几倍！
+一条条发小消息好比**每次只装 1 盒牛奶就发一辆大卡车上高速**，99% 的开销全浪费在网络包头和系统调用上。Kafka 生产者内置了攒批缓冲池：通过调大 `batch.size`（单批字节上限，默认 16KB，可调至 `64KB–128KB`）并设置一点点等待宽限期 **`linger.ms`（如 `5–20ms`）**，让卡车稍微等 10 毫秒装满一车再发；再套上 **`compression.type=lz4` 或 `zstd`** 整批压缩，网络流量和磁盘占用瞬间砍掉 60%–80%，吞吐直接翻几倍。
 
 ```python
 producer_conf = {
@@ -159,7 +159,7 @@ tx_producer.produce("points", key="u1", value='{"delta":10}')
 tx_producer.commit_transaction()
 ```
 
-> **生产避坑**：消费事务 Topic 时，下游消费者必须显式配置 **`isolation.level=read_committed`**（默认是 `read_uncommitted`），否则消费者照样会把中途回滚（Abort）的脏消息读出来！
+> **生产避坑**：消费事务 Topic 时，下游消费者必须显式配置 **`isolation.level=read_committed`**（默认是 `read_uncommitted`），否则消费者照样会把中途回滚（Abort）的脏消息读出来。
 
 ### 第 10 课 `【核心必学】` “Exactly-Once” 真相：端到端仍需下游消费幂等或 Outbox！
 
@@ -210,7 +210,7 @@ c.close()
 
 > **生产避坑**：不要在每发一条业务消息时都重新 `new Producer()` 再 `flush()`，连接握手和元数据拉取会严重降低吞吐性能；`Producer` 实例是线程安全的，全局复用单例并定时 `poll(0)` 触发回调即可。
 
-### 第 12 课 `【核心必学】` 大消息陷阱（默认 `1MB` 上限——图片/视频放 S3，Kafka 只传 URL！）
+### 第 12 课 `【核心必学】` 大消息陷阱（默认 `1MB` 上限——图片/视频放 S3，Kafka 只传 URL）
 
 新手常把 10MB 的 PDF、高清截图甚至整份 Base64 视频直接塞进 Kafka，立刻触发 `RecordTooLargeException`（Broker 默认单条上限 `message.max.bytes=1048588`，约 1MB）。不要顺手把上限调成 50MB！Kafka 是为高频小事件设计的传送带，塞进巨型包裹会直接**撑爆内存池、打满副本同步带宽、拖慢同一分区后面所有小消息的消费，还极易触发 GC 停顿与 Rebalance**。标准解叫**“寄存柜模式（Claim Check Pattern）”**：把大文件丢进 S3/OSS 对象存储，Kafka 消息里只传轻巧的 `s3://bucket/path` 指针和校验哈希。
 
@@ -228,7 +228,7 @@ c.close()
 
 ## 阶段三：消费者组、`Rebalance` 风暴与积压治理（第 13–19 课）
 
-### 第 13 课 `【核心必学】` 消费者数量 > 分区数时，多出来的消费者永远空转摸鱼！
+### 第 13 课 `【核心必学】` 消费者数量 > 分区数时，多出来的消费者永远空转摸鱼。
 
 Kafka 的消费者以**消费者组（Consumer Group）**协同干活。记住一条死规矩：**在同一个消费者组里，每个分区同一时刻只能分配给 1 个消费者实例**（就像高速公路只有 6 条收费通道，你哪怕派来 12 个收费员，也只能 6 个人坐进亭子干活，剩下 6 个人只能站在路边嗑瓜子）。这就是为什么盲目给 K8s Pod 扩容超过分区数后，监控里的消费速度纹丝不动！反过来，如果多个**不同的消费者组**（比如“计费组”和“风控组”）订阅同一个 Topic，彼此互不干扰，各自独立读全量数据。
 
@@ -240,7 +240,7 @@ kafka-consumer-groups.sh --bootstrap-server 127.0.0.1:9092 \
 
 > **生产避坑**：如果你确实需要让消费者并行度超过分区数，要么先扩容 Topic 分区数；要么在单个消费者进程内部把非顺序敏感的重任务投递给**本地多线程工作池**处理（但注意手工精确控制 Offset 提交，防乱序提交丢消息）。
 
-### 第 14 课 `【核心必学】` `Rebalance` 风暴头号杀手：消费太慢超 `max.poll.interval.ms`！
+### 第 14 课 `【核心必学】` `Rebalance` 风暴头号杀手：消费太慢超 `max.poll.interval.ms`。
 
 线上一阵抽风、消费速度归零、日志里疯狂刷 `Revoking previously assigned partitions`，八成是踩中了 **Rebalance（重平衡）风暴**。Kafka 消费者组有两个独立心跳：后台线程按 `heartbeat.interval.ms` 报平安，证明进程没死；但更要命的是 **`max.poll.interval.ms`（默认 5 分钟）**——两次调用 `poll()` 的间隔如果超过它，协调者就认定你“活锁卡死了”，一脚把你踢出组并把全组所有消费者集体停工重新分活！经典死循环：一次拉了 500 条重活，处理花 6 分钟 → 超时被踢 → 这 500 条没提交又分给别人 → 别人也花 6 分钟被踢 → 全集群原地瘫痪。
 
@@ -259,7 +259,7 @@ batch = c.consume(num_messages=10, timeout=1.0)
 
 > **生产避坑**：解决 Rebalance 风暴别一味把 `max.poll.interval.ms` 调成半小时（真死机了半小时不切活）！核心解法是**大幅调小单次拉取条数（如 500 降到 20）**，同时切换为 **`CooperativeStickyAssignor`（增量协作重平衡）**，减少全局 Stop-The-World 抖动。
 
-### 第 15 课 `【核心必学】` 手动提交 Offset（先处理落库，再 Commit 防丢；重复靠幂等！）
+### 第 15 课 `【核心必学】` 手动提交 Offset（先处理落库，再 Commit 防丢；重复靠幂等）
 
 消费者默认开启自动提交（`enable.auto.commit=true`，每 5 秒自动签收一次），这就像快递还没拆箱验货就提前签字：刚拉到内存 100 条消息还没来得及写库，后台定时器把 Offset 提交了，紧接着进程 OOM 崩溃——重启后直接从 101 条开始读，那 100 条数据**永久人间蒸发**！生产黄金法则只有一句话：**关掉自动提交，等业务真正落库成功后再手工 `commit`**。万一刚落库成功、提交 Offset 前宕机，重启后会重复拉到这一条，再由第 10 课的业务幂等逻辑兜底拦截，做到万无一失。
 
@@ -277,7 +277,7 @@ finally:
     c.close()
 ```
 
-> **生产避坑**：注意提交的 Offset 含义是**“下一条要消费的位置（当前消息 offset + 1）”**，大多数客户端传 `message=msg` 会自动 +1，但如果你自己手工构造 `TopicPartition` 偏移量，不要漏 `+1` 导致重启必重放最后一条！
+> **生产避坑**：注意提交的 Offset 含义是**“下一条要消费的位置（当前消息 offset + 1）”**，大多数客户端传 `message=msg` 会自动 +1，但如果你自己手工构造 `TopicPartition` 偏移量，不要漏 `+1` 导致重启必重放最后一条。
 
 ### 第 16 课 `【核心必学】` 消息积压千万条怎么 10 分钟救急排空？
 
@@ -296,7 +296,7 @@ watch -n 5 "kafka-consumer-groups.sh --bootstrap-server 127.0.0.1:9092 --describ
 
 ### 第 17 课 `【核心必学】` 死信队列（DLQ）与毒丸消息隔离
 
-消费流水线上最怕混进一颗**“毒丸消息（Poison Pill）”**——比如上游手滑发来一段缺了右括号的非法 JSON，或者一条触发空指针异常的畸形订单。如果消费代码只会无脑抛异常重试且不提交 Offset，整个分区就会像被一块大石头堵死的传送带，**后面几百万条正常订单全部陪葬卡死**！工程标准姿势是区分异常类型：**可重试瞬时错误**（网络超时、DB 抖动）做退避重试；**不可恢复格式/业务错误**或超最大重试次数后，立刻连同原始 Header、异常堆栈一起转发到 **`Dead Letter Queue（死信 Topic，如 orders.dlq）`**，提交原 Offset 放行主干道，告警值班人员事后分析重放。
+消费流水线上最怕混进一颗**“毒丸消息（Poison Pill）”**——比如上游手滑发来一段缺了右括号的非法 JSON，或者一条触发空指针异常的畸形订单。如果消费代码只会直接抛异常重试且不提交 Offset，整个分区就会像被一块大石头堵死的传送带，**后面几百万条正常订单全部陪葬卡死**！工程标准姿势是区分异常类型：**可重试瞬时错误**（网络超时、DB 抖动）做退避重试；**不可恢复格式/业务错误**或超最大重试次数后，立刻连同原始 Header、异常堆栈一起转发到 **`Dead Letter Queue（死信 Topic，如 orders.dlq）`**，提交原 Offset 放行主干道，告警值班人员事后分析重放。
 
 ```python
 import json
@@ -320,7 +320,7 @@ def handle_message(msg, producer):
 
 ### 第 18 课 `【核心必学】` 日志压缩（`cleanup.policy=compact`）：按 Key 只保留最新状态
 
-普通 Topic 按时间滚动删除（`delete`），7 天前的消息一律清空。但如果我想用 Kafka 存“全国 50 万家门店的最新营业状态”或“配置中心全量开关”，哪怕某家门店一年没改过状态，也不能 7 天后把它删没了！此时把清理策略改为 **`cleanup.policy=compact`（日志压缩）**，Kafka 后台线程就会按相同的 **Message Key** 定期合并历史旧版本，**每个 Key 永远至少保留最新那一条记录**。新服务上线从头消费一遍这个 Topic，就能瞬间在本地重建出完整最新状态表（连 Kafka 自己存消费 Offset 的 `__consumer_offsets` 都是用它做的！）。
+普通 Topic 按时间滚动删除（`delete`），7 天前的消息一律清空。但如果我想用 Kafka 存“全国 50 万家门店的最新营业状态”或“配置中心全量开关”，哪怕某家门店一年没改过状态，也不能 7 天后把它删没了！此时把清理策略改为 **`cleanup.policy=compact`（日志压缩）**，Kafka 后台线程就会按相同的 **Message Key** 定期合并历史旧版本，**每个 Key 永远至少保留最新那一条记录**。新服务上线从头消费一遍这个 Topic，就能瞬间在本地重建出完整最新状态表（连 Kafka 自己存消费 Offset 的 `__consumer_offsets` 都是用它做的）。
 
 ```bash
 # 创建日志压缩 Topic 存放商品最新配置状态
@@ -357,7 +357,7 @@ kafka-topics.sh --bootstrap-server 127.0.0.1:9092 --create \
 
 ## 阶段四：集群运维、安全与压测（第 20–24 课）
 
-### 第 20 课 `【核心必学】` 热点分区倾斜排查与监控关键指标（`UnderReplicatedPartitions`！）
+### 第 20 课 `【核心必学】` 热点分区倾斜排查与监控关键指标（`UnderReplicatedPartitions`）
 
 明明开了 12 个分区、12 台机器，监控一看 11 台闲得发慌，只有 3 号分区 CPU 飙到 100%、磁盘暴涨——这就是**热点分区倾斜（Data Skew）**！常见罪魁祸首是用 `merchant_id` 当 Key，结果头部超级大商家独占 70% 流量，或者空字符串 `""` 被哈希到了同一分区。日常运维 Kafka，屏幕大盘盯死 4 个黄金指标足矣：**`UnderReplicatedPartitions`（必须恒为 0）**、**`OfflinePartitionsCount`（必须恒为 0）**、**消费组 `Consumer Lag` 趋势**、以及**各 Broker 磁盘/网络流入均衡度**。
 
@@ -384,7 +384,7 @@ kafka-acls.sh --bootstrap-server 127.0.0.1:9092 \
 
 ### 第 22 课 `【核心必学】` 无盘痛点与下一代分层存储（Tiered Storage / S3）
 
-传统 Kafka 集群扩缩容为什么让人头皮发麻？因为数据全粘在 Broker 本地硬盘上！存 30 天全量日志动辄几十 TB，每次扩容加一台新机器，都要跨机房搬运海量历史分片（Reassign），把线上网卡打满、抖动半天。**Kafka 3.6+ 正式落地的分层存储（Tiered Storage，KIP-405）**彻底把计算和存储解耦：最近几小时的**热数据**留在 Broker 本地高速 NVMe SSD 享受极速 Page Cache；较老的**冷分段**自动异步卸载到廉价无限容量的 **S3 / OSS 对象存储**。瞬间实现存储成本骤降 80%，且新节点秒级加入无需搬运历史冷数据！
+传统 Kafka 集群扩缩容为什么让人头皮发麻？因为数据全粘在 Broker 本地硬盘上！存 30 天全量日志动辄几十 TB，每次扩容加一台新机器，都要跨机房搬运海量历史分片（Reassign），把线上网卡打满、抖动半天。**Kafka 3.6+ 正式落地的分层存储（Tiered Storage，KIP-405）**彻底把计算和存储解耦：最近几小时的**热数据**留在 Broker 本地高速 NVMe SSD 享受极速 Page Cache；较老的**冷分段**自动异步卸载到廉价无限容量的 **S3 / OSS 对象存储**。瞬间实现存储成本骤降 80%，且新节点秒级加入无需搬运历史冷数据。
 
 ```bash
 # 为支持分层存储的 Topic 开启远端冷存储：本地只留 2 小时热数据，S3 留 30 天
@@ -396,7 +396,7 @@ kafka-topics.sh --bootstrap-server 127.0.0.1:9092 --alter --topic click-events \
 
 > **生产避坑**：开启分层存储后，历史回溯（如把消费组重置到 15 天前重跑）会触发从 S3 拉取冷数据，注意监控对象存储的出口流量费用和并发拉取限速配置，避免打爆公有云 API 配额。
 
-### 第 23 课 `【核心必学】` 常见 Kafka 选型陷阱：需要复杂延迟队列/优先级/事务回查请评估 RocketMQ/RabbitMQ！
+### 第 23 课 `【核心必学】` 常见 Kafka 选型陷阱：需要复杂延迟队列/优先级/事务回查请评估 RocketMQ/RabbitMQ。
 
 手里拿着锤子看什么都像钉子——Kafka 是日志流、高吞吐解耦、CDC 和实时数仓的绝对王者，但它**不是万能胶**！以下三种典型业务场景，硬用 Kafka 写会极其别扭：① **任意精度延迟消息**（如订单 15 分钟未支付自动关闭，Kafka 原生不支持精准单条延迟，硬靠时间轮自己撸容易翻车）；② **消息优先级插队 / 复杂路由交换机**（VIP 工单优先消费，原生属于 RabbitMQ 强项）；③ **分布式半消息事务回查**（原生属于 RocketMQ 杀手锏）。选型前花 5 分钟对表，能省半年填坑时间。
 
@@ -437,7 +437,7 @@ docker exec kafka-kraft /opt/kafka/bin/kafka-producer-perf-test.sh \
 > **生产避坑**：本地单机 Docker 里 `KAFKA_ADVERTISED_LISTENERS` 必须写宿主机能连上的 `localhost:9092`；如果你把容器跑在云服务器上，一定要改成客户端实际访问的内网 IP，否则连接成功连上第一步后，拉完元数据就会卡死在重定向阶段。
 
 ## 附录 A：核心参数速查
-`acks=all` · `enable.idempotence=true` · `enable.auto.commit=false` · `max.poll.records` 按单批耗时调小防 Rebalance！
+`acks=all` · `enable.idempotence=true` · `enable.auto.commit=false` · `max.poll.records` 按单批耗时调小防 Rebalance。
 
 ## 附录 B：配套衔接
 - 事务发件箱与分布式一致性 → [《分布式系统深入》](../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html)
@@ -446,8 +446,8 @@ docker exec kafka-kraft /opt/kafka/bin/kafka-producer-perf-test.sh \
 
 ### 一、核心实战 3 条关键要点
 1. 记住 **消费者实例数 > 分区数时多出来的消费者永远干坐发呆**！保单订单状态严格有序必须用 **`order_id` 做 Message Key**。
-2. 生产防丢三件套：`acks=all` + `replication.factor=3` + `min.insync.replicas=2` + `enable.idempotence=true`，**手动 Commit Offset**（先落库成功再提交，重复靠幂等！）。
-3. 遇到 **`Rebalance` 风暴** 第一时间查单批处理是否超 `max.poll.interval.ms`（调小 `max.poll.records` 或把耗时 IO 异步解耦）；积压千万条临时开 3 倍分区救火 Topic 搬运排空！
+2. 生产防丢三件套：`acks=all` + `replication.factor=3` + `min.insync.replicas=2` + `enable.idempotence=true`，**手动 Commit Offset**（先落库成功再提交，重复靠幂等）。
+3. 遇到 **`Rebalance` 风暴** 第一时间查单批处理是否超 `max.poll.interval.ms`（调小 `max.poll.records` 或把耗时 IO 异步解耦）；积压千万条临时开 3 倍分区救火 Topic 搬运排空。
 
 ### 二、新人最常「交学费」常见问题与排查顺序
 > ⚠️ 常见问题：消费端单条处理慢超 `max.poll.interval.ms` 触发无限 Rebalance 停摆、分区数盲设太少扩容困难、业务直接拿无序多分区期望全局严格顺序。排查顺序：① 立刻查 Consumer Group 消费积压与 Rebalance 日志；② 把重活异步解耦或调低单批 `max.poll.records`；③ 有顺序需求按业务 ID 作 Key 路由到同一分区。

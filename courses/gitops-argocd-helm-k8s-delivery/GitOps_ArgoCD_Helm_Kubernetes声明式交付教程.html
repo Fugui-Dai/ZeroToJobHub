@@ -62,7 +62,7 @@
 <p>GitOps 把 Git 中经过评审的期望状态作为系统真相，由集群内控制器持续观察实际状态并协调差异。四个核心是声明式描述、版本化保存、自动拉取变更、持续比较与修复。它适合 Kubernetes 这类有 reconcile 循环的系统；传统脚本同步到多台主机也能借鉴流程，但不能直接宣称拥有同样的漂移修复能力。</p>
 <p>Pull 模式让集群主动拉取，不在每个生产集群长期保存 CI 私钥或开放 SSH；CI 只构建不可变制品并修改配置仓库，控制器按权限读取并同步。Push 模式仍可存在于受控网络，但更容易出现“CI 成功、集群失败、状态不可知”。无论哪种方式，Git 中应是部署所需的最小声明，不要把集群全部实时运行状态、日志和 Secret 反向灌回仓库。</p>
 <blockquote class="callout callout-warning">红线：只有经过评审和门禁的提交才能进入生产路径；紧急修复也要留下可追溯变更与回滚。任何自动同步都必须尊重命名空间、项目与资源白名单，不允许无人审批的任意集群级删除。</blockquote>
-<p><em>(配图占位 <code>P-256</code>：代码仓 CI 推镜像→配置仓变更→Argo CD 拉取比对并同步集群闭环图，见页面底部占位卡。)</em></p>
+<p><em>(配图占位 <code>P-256</code>：代码仓 CI 推镜像→配置仓变更→Argo CD 拉取比对并同步集群闭环图，见页面底部占位卡)</em></p>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 Helm Chart 目录：模板、值与元数据如何分工"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> Helm Chart 目录：模板、值与元数据如何分工</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Helm 将一组 Kubernetes 资源打包为 Chart，<code>Chart.yaml</code> 描述名称、版本、依赖与元数据，<code>templates/</code> 保存模板，<code>values.yaml</code> 提供默认可配置值，<code>charts/</code> 可携带打包依赖。模板是带函数和条件逻辑的文本渲染器，输出才是真正给 API Server 的 YAML；因此审阅必须看渲染结果，不能只看模板源码。</p>
@@ -112,7 +112,7 @@ helm upgrade --install orders ./chart -f environments/staging/values.yaml --dry-
 <p>Helm 强项是发行包、版本依赖、参数与生命周期 Hook；Kustomize 强项是对原生 YAML 做无模板的环境定制与组合。已有第三方 Chart 时常用 Helm values 打包，再在平台层用 Kustomize 叠加站点标签、策略或附加资源；纯内部多环境 YAML 小组可优先 Kustomize。选型应看团队熟悉度、升级方式、渲染可读性和审计需求，不必为了“更现代”强行二选一。</p>
 <p>组合时不要让两套机制覆盖同一字段，Helm 输出的模板与最终 Kustomize 补丁要分层记录。将 Helm 渲染结果通过 inflate/插件接入 Kustomize 会引入额外工具与版本，必须可复现并纳入供应链审查。Argo CD 支持原生 Helm 或 Kustomize，选择后要固定渲染路径、值和版本，不要把命令行动态参数藏进控制器。</p>
 <p>验收让新成员仅凭仓库 README 渲染清单，并在不接触集群的情况下定位某字段来自哪个层。若必须运行多个脚本或点旧面板才能知道最终值，设计不合格。工具选择也要考虑离岗维护：最少机制、最少隐藏逻辑、最容易回滚，通常比“功能最全”更重要。</p>
-<p><em>(配图占位 <code>P-257</code>：基础模板叠加多环境配置并从密钥保险箱动态注入 Secret 示意图，见页面底部占位卡。)</em></p>
+<p><em>(配图占位 <code>P-257</code>：基础模板叠加多环境配置并从密钥保险箱动态注入 Secret 示意图，见页面底部占位卡)</em></p>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 多环境 Git 仓库结构：制品与配置分仓还是同仓"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 多环境 Git 仓库结构：制品与配置分仓还是同仓</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
 <p>常见结构包括应用代码与部署清单同仓、应用仓与平台配置仓分仓、或每环境独立分支。推荐让主线保持单一可追溯真相，环境目录或 overlay 表达差异，生产通过明确提升提交进入，而不是长期维护自动合并的三个分支。分支越多，合并冲突、漂移和 cherry-pick 越难审计；紧急回滚应能明确引用上一个已验证提交。</p>

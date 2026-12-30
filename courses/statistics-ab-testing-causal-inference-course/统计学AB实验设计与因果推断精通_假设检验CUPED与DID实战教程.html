@@ -1362,7 +1362,7 @@ print(f&quot;重采样 SE: {boot_diffs.std(ddof=1):.2f} 元&quot;)</code></pre><
 <blockquote class="callout">🖼️ <strong>配图占位（P-458）</strong>：<code>assets/illustrations/statistics-ab-testing-causal-inference-course/01-hypothesis-testing-alpha-beta.webp</code>（16:9）—— 原假设与备择假设双分布曲线、显著性阈值及一二类错误风险区域图。</blockquote>
 <p>在做出“拒绝 <code>H₀</code>”或“不拒绝 <code>H₀</code>”的判决时，由于抽样随机性，我们可能犯两类错误：</p>
 <div class="table-wrap"><table><thead><tr><th>真实世界 \ 实验判决</th><th>不拒绝 H₀（维持现状/不下发）</th><th>拒绝 H₀（宣称有效/全量上线）</th></tr></thead><tbody><tr><td>H₀ 为真（新策略其实没用）</td><td>正确决定（概率 <code>1 − α</code>）</td><td><strong>一类错误（假阳性 / 误报）</strong>，概率 = <code>α</code></td></tr><tr><td>H₁ 为真（新策略真的有效）</td><td><strong>二类错误（假阴性 / 漏报）</strong>，概率 = <code>β</code></td><td>正确检出（<strong>统计功效 Power</strong> = <code>1 − β</code>）</td></tr></tbody></table></div>
-<p><strong>业务代价权衡</strong>：<code>α</code> 和 <code>β</code> 是一对跷跷板。固定样本量时，把 <code>α</code> 压得更严（如从 0.05 降到 0.001），误报少了，但漏掉好策略的概率 <code>β</code> 必然上升！</p>
+<p><strong>业务代价权衡</strong>：<code>α</code> 和 <code>β</code> 是一对跷跷板。固定样本量时，把 <code>α</code> 压得更严（如从 0.05 降到 0.001），误报少了，但漏掉好策略的概率 <code>β</code> 必然上升。</p>
 <ul><li>在<strong>高频发版、改动低风险</strong>的 UI 探索场景，行业常用 <code>α = 0.05</code>，<code>Power = 0.80</code>（即允许 5% 误报、20% 漏报）。</li><li>在<strong>医疗药品审批、风控主策略、支付核心链路</strong>，一次误报代价极大，通常收紧到 <code>α = 0.01</code>，并加大样本量维持 <code>Power = 0.90</code>。</li></ul>
 <p><strong>双尾 vs 单尾的选择纪律</strong>：工业界 A/B 实验平台默认强制使用<strong>双尾检验（Two-sided test）</strong>。虽然单尾检验能把临界值从 <code>1.96</code> 降到 <code>1.645</code>（省约 20% 样本量），但它假设“新策略绝对不可能变差”。现实中，几乎所有看似只增不减的改动都可能把指标做崩；事后看到结果正向才偷偷改成单尾检验，是典型的 P-hacking。</p>
 <p>下面用 Python 计算在给定 <code>α</code>、样本量 <code>n</code> 和真实效应下，统计功效 <code>1 − β</code> 的精准数值：</p>
@@ -1386,9 +1386,9 @@ for n in [5000, 15000, 30000, 50000]:
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 P 值的真相与置信区间：为什么 P = 0.049 不代表 95.1% 有效"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> P 值的真相与置信区间：为什么 P = 0.049 不代表 95.1% 有效</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <p>面试官最爱问的一道灵魂拷问：“某次 A/B 实验算出 <code>P = 0.049</code>，产品经理高兴地说‘这个新功能有 95.1% 的概率有效，可以全量了！’他说得对吗？”</p>
 <p><strong>大错特错！</strong></p>
-<p>P 值的严格定义是：<strong>假设原假设 <code>H₀</code> 为真（即新策略完全无效）的前提下，仅凭随机运气，观察到当前这么极端或更极端数据的概率</strong>。写成条件概率就是 <code>P(观察到数据 ≥ 当前 | H₀ 为真)</code>，而不是 <code>P(H₁ 为真 | 观察到数据)</code>！</p>
+<p>P 值的严格定义是：<strong>假设原假设 <code>H₀</code> 为真（即新策略完全无效）的前提下，仅凭随机运气，观察到当前这么极端或更极端数据的概率</strong>。写成条件概率就是 <code>P(观察到数据 ≥ 当前 | H₀ 为真)</code>，而不是 <code>P(H₁ 为真 | 观察到数据)</code>。</p>
 <p>为什么两者天差地别？因为少了<strong>先验概率（Base Rate）</strong>！用贝叶斯定理算一笔令人清醒的账：假设你们团队一年做 100 次创意实验，根据行业经验，真正有效的想法只有 10%（10 个真有效，90 个其实无效），实验设置为 <code>α = 0.05</code>、<code>Power = 0.80</code>：</p>
-<ul><li>10 个真有效实验里，能显著检出的有：<code>10 × 80% = 8</code> 个（真阳性）；</li><li>90 个无效实验里，纯属运气误报显著的有：<code>90 × 5% = 4.5</code> 个（假阳性）；</li><li>因此，在所有报告 <code>P &lt; 0.05</code> 的“赢家实验”里，真正有效的比例（<strong>阳性预测值 PPV</strong>）只有：<code>8 ÷ (8 + 4.5) = 64%</code>！而不是 95%！</li></ul>
+<ul><li>10 个真有效实验里，能显著检出的有：<code>10 × 80% = 8</code> 个（真阳性）；</li><li>90 个无效实验里，纯属运气误报显著的有：<code>90 × 5% = 4.5</code> 个（假阳性）；</li><li>因此，在所有报告 <code>P &lt; 0.05</code> 的“赢家实验”里，真正有效的比例（<strong>阳性预测值 PPV</strong>）只有：<code>8 ÷ (8 + 4.5) = 64%</code>！而不是 95%。</li></ul>
 <p>这就是为什么著名统计学家常强调：<strong>别再只盯着 P = 0.049 和 P = 0.051 那条武断的生死线，把置信区间（Confidence Interval, CI）画出来！</strong></p>
 <p>对比两种同样“未显著”或“刚显著”的结果：</p>
 <ul><li>方案甲：相对提升 <code>+0.2%</code>，95% CI 为 <code>[+0.02%, +0.38%]</code>，<code>P = 0.03</code> → <strong>统计显著，但商业上毫无意义</strong>（大样本放大了微尘）。</li><li>方案乙：相对提升 <code>+6.0%</code>，95% CI 为 <code>[−1.0%, +13.0%]</code>，<code>P = 0.09</code> → <strong>统计不显著，但潜力巨大</strong>（样本不足，值得继续收集或用 CUPED 降方差）。</li><li>方案丙：相对提升 <code>+0.1%</code>，95% CI 为 <code>[−0.4%, +0.6%]</code>，<code>P = 0.70</code> → <strong>精准零效应</strong>，可以放心下线止损，省下研发维护成本。</li></ul>
@@ -1402,7 +1402,7 @@ for n in [5000, 15000, 30000, 50000]:
 for prior in [0.05, 0.10, 0.20, 0.50]:
     ppv, fdr = false_discovery_risk(prior, alpha=0.05, power=0.80)
     print(f&quot;团队历史真有效率={prior*100:4.0f}% | 显著结果中真有效比例(PPV)={ppv*100:5.1f}% | 假阳性占比={fdr*100:5.1f}%&quot;)</code></pre></div>
-<p><strong>置信区间的正确口语表达</strong>：“如果我们在相同条件下重复做 100 次实验，每次算出一个 95% 置信区间，其中大约会有 95 个区间包含真实的总体差值。”（而不能说“真实值有 95% 概率落在这个已经算出来的固定区间内”，后者属于贝叶斯可信区间的解释。）</p>
+<p><strong>置信区间的正确口语表达</strong>：“如果我们在相同条件下重复做 100 次实验，每次算出一个 95% 置信区间，其中大约会有 95 个区间包含真实的总体差值。”（而不能说“真实值有 95% 概率落在这个已经算出来的固定区间内”，后者属于贝叶斯可信区间的解释）</p>
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 双样本 Z 检验、t 检验、Welch t 检验与卡方检验"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 双样本 Z 检验、t 检验、Welch t 检验与卡方检验</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
@@ -1474,14 +1474,14 @@ print(f&quot;均值差={obs_diff:+.2f} 元 | Mann-Whitney U p={p_u:.4f} | 置换
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="plus" data-title="第 11 课 比率指标与 Delta Method：为什么直接按用户做 t 检验会算错 CTR"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-plus">【进阶精通】</span> 比率指标与 Delta Method：为什么直接按用户做 t 检验会算错 CTR</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>这是工业界 A/B 实验面试含金量最高、日常业务中也最容易做错的一道题！</p>
+<p>这是工业界 A/B 实验面试含金量最高、日常业务中也最容易做错的一道题。</p>
 <p>假设我们按 <strong><code>user_id</code>（用户）</strong> 随机分流，但要评估的是以下比率指标（Ratio Metric）：</p>
 <ul><li><strong>点击率 CTR</strong> = <code>总点击数 ÷ 总曝光数</code> = <code>(∑ Clickᵢ) ÷ (∑ Impᵢ)</code></li><li><strong>客单价 AOV</strong> = <code>总GMV ÷ 总订单数</code> = <code>(∑ GMVᵢ) ÷ (∑ Ordersᵢ)</code></li><li><strong>人均会话点击</strong> = <code>总点击数 ÷ 总会话数</code></li></ul>
-<p><strong>错误做法 1（直接把每次曝光当成独立样本做 Z 检验）</strong>：一个刷了 500 次信息流的活跃用户贡献了 500 条曝光，这 500 条曝光<strong>高度自相关</strong>，违反了独立同分布（i.i.d.）假设！这样算出来的样本量虚高几十倍，标准误被严重低估，假阳性率可以飙升到 <strong>20%–50%</strong>！</p>
+<p><strong>错误做法 1（直接把每次曝光当成独立样本做 Z 检验）</strong>：一个刷了 500 次信息流的活跃用户贡献了 500 条曝光，这 500 条曝光<strong>高度自相关</strong>，违反了独立同分布（i.i.d.）假设！这样算出来的样本量虚高几十倍，标准误被严重低估，假阳性率可以飙升到 <strong>20%–50%</strong>。</p>
 <p><strong>错误做法 2（先算每个用户的 CTRᵢ，再求均值做 t 检验）</strong>：这改变了业务指标定义！它把刷了 1 次的用户和刷了 1,000 次的用户赋予相同权重，算出来的是“用户平均 CTR”，而不是大盘“总点击 ÷ 总曝光”。</p>
 <p><strong>正确解法：Delta Method（德尔塔方法）</strong>。把比率写成两个用户级随机变量的均值之比 <code>R = Ȳ ÷ X̄</code>（其中 <code>Yᵢ</code> 是用户 <code>i</code> 的点击数，<code>Xᵢ</code> 是用户 <code>i</code> 的曝光数），通过一阶泰勒展开得到大样本渐近方差：</p>
 <p><code>Var(Ȳ ÷ X̄) ≈ (1 ÷ n) × (1 ÷ μ_X²) × [Var(Y) + R² × Var(X) − 2 × R × Cov(X, Y)]</code></p>
-<p>注意到公式里那个关键的协方差项 <strong><code>− 2 × R × Cov(X, Y)</code></strong>！通常曝光越多的用户点击也越多（正相关），不可忽略该协方差项。等价且更直观的工程技巧叫<strong>线性化（Linearization）</strong>：为每个用户定义一个新指标 <code>Lᵢ = Yᵢ − R₀ × Xᵢ</code>，然后直接对 <code>Lᵢ</code> 做标准 Welch t 检验，连 CUPED 都能无缝衔接！</p>
+<p>注意到公式里那个关键的协方差项 <strong><code>− 2 × R × Cov(X, Y)</code></strong>！通常曝光越多的用户点击也越多（正相关），不可忽略该协方差项。等价且更直观的工程技巧叫<strong>线性化（Linearization）</strong>：为每个用户定义一个新指标 <code>Lᵢ = Yᵢ − R₀ × Xᵢ</code>，然后直接对 <code>Lᵢ</code> 做标准 Welch t 检验，连 CUPED 都能无缝衔接。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 from scipy import stats
 
@@ -1531,11 +1531,11 @@ print(f&quot;错误 曝光级 Z 检验: SE={se_naive:.5f}, p={p_naive:.4f} (标�
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 多重假设检验校正：Bonferroni、Holm 与 Benjamini-Hochberg FDR"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 多重假设检验校正：Bonferroni、Holm 与 Benjamini-Hochberg FDR</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
 <p>如果你给公司老板 20 个完全随机、毫无用处的新方案，分别做一次 <code>α = 0.05</code> 的检验，至少出现 <strong>1 个假阳性“奇迹赢家”</strong> 的概率是多少？</p>
-<p>计算一下：<code>1 − (1 − 0.05)²⁰ = 1 − 0.358 = 64.2%</code>！</p>
+<p>计算一下：<code>1 − (1 − 0.05)²⁰ = 1 − 0.358 = 64.2%</code>。</p>
 <p>如果一次性看 50 个指标或者切 50 个用户分群，假阳性几乎是 <strong>92.3%</strong>！这就是经典的<strong>多重检验问题（Multiple Hypothesis Testing）</strong>。解决思路取决于你想控制哪类总体错误率：</p>
 <div class="table-wrap"><table><thead><tr><th>方法</th><th>控制目标</th><th>调整逻辑</th><th>特点与适用场景</th></tr></thead><tbody><tr><td><strong>Bonferroni</strong></td><td>FWER（至少出 1 个假阳性的概率 ≤ α）</td><td>阈值改为 <code>α ÷ m</code>（等价 <code>p_adj = min(m × p, 1)</code>）</td><td>较保守，适合 3–5 个核心版本（如 A/B/C/D）严控误报</td></tr><tr><td><strong>Holm-Bonferroni</strong></td><td>FWER（严格强于 Bonferroni）</td><td>P 值从小到大排序，依次比 <code>α ÷ (m − k + 1)</code></td><td>同样严控 FWER，但功效严格高于 Bonferroni，直接替代前者</td></tr><tr><td><strong>Benjamini-Hochberg (BH)</strong></td><td><strong>FDR（所有宣称显著中假阳性的期望占比 ≤ q）</strong></td><td>排序后依次比 <code>(k ÷ m) × q</code></td><td>工业界看 10–100 个指标/特征探索时的黄金标准</td></tr></tbody></table></div>
 <p><strong>数值速算</strong>：假设同时检验 <code>m = 5</code> 个指标，排序后的原始 P 值为 <code>[0.008, 0.018, 0.032, 0.045, 0.210]</code>，目标 <code>α = q = 0.05</code>：</p>
-<ul><li><strong>Bonferroni</strong>（阈值统一为 <code>0.05 ÷ 5 = 0.01</code>）：只有第 1 个（<code>0.008</code>）显著。</li><li><strong>Holm</strong>（阈值依次为 <code>0.010, 0.0125, 0.0167, 0.025, 0.05</code>）：第 1 个 <code>0.008 ≤ 0.010</code> 过关；第 2 个 <code>0.018 &gt; 0.0125</code> 卡住停止，共 1 个显著。</li><li><strong>BH-FDR</strong>（阈值依次为 <code>0.01, 0.02, 0.03, 0.04, 0.05</code>）：从大到小找<strong>最后一个满足 <code>p_(k) ≤ (k/m)q</code> 的位置</strong>——第 2 个 <code>0.018 ≤ 0.02</code> 满足（第 3 个 <code>0.032 &gt; 0.03</code> 不满足），因此第 1、2 个均显著！</li></ul>
+<ul><li><strong>Bonferroni</strong>（阈值统一为 <code>0.05 ÷ 5 = 0.01</code>）：只有第 1 个（<code>0.008</code>）显著。</li><li><strong>Holm</strong>（阈值依次为 <code>0.010, 0.0125, 0.0167, 0.025, 0.05</code>）：第 1 个 <code>0.008 ≤ 0.010</code> 过关；第 2 个 <code>0.018 &gt; 0.0125</code> 卡住停止，共 1 个显著。</li><li><strong>BH-FDR</strong>（阈值依次为 <code>0.01, 0.02, 0.03, 0.04, 0.05</code>）：从大到小找<strong>最后一个满足 <code>p_(k) ≤ (k/m)q</code> 的位置</strong>——第 2 个 <code>0.018 ≤ 0.02</code> 满足（第 3 个 <code>0.032 &gt; 0.03</code> 不满足），因此第 1、2 个均显著。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 from statsmodels.stats.multitest import multipletests
 
@@ -1549,7 +1549,7 @@ for method, label in [(&quot;bonferroni&quot;, &quot;Bonferroni&quot;), (&quot;h
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课 贝叶斯 A/B 测试：Beta-Binomial 共轭、胜出概率与期望损失"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-plus">【进阶精通】</span> 贝叶斯 A/B 测试：Beta-Binomial 共轭、胜出概率与期望损失</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <p>频率学派只能回答“如果无效，数据有多反常”，而业务高管真正想听的是两句话：<strong>“B 组比 A 组强的概率到底是多少？”</strong> 和 <strong>“如果我现在强行上线 B 组但选错了，平均会亏掉多少转化率？”</strong></p>
 <p><strong>贝叶斯 A/B 测试</strong>正好直接回答这两个问题！对于二元转化指标（点击/购买/留存），我们使用极优雅的 <strong>Beta-Binomial 共轭模型</strong>：</p>
-<ul><li>先验分布：<code>p ~ Beta(α₀, β₀)</code>（无信息均匀先验取 <code>α₀ = 1, β₀ = 1</code>；若已有历史转化率知识，如大致 5%，可取弱信息先验 <code>Beta(5, 95)</code> 相当于虚拟 100 名历史用户）。</li><li>观测到 <code>n</code> 名用户、<code>x</code> 次转化后，后验分布自动闭式更新为：<strong><code>p | data ~ Beta(α₀ + x, β₀ + n − x)</code></strong>！</li></ul>
+<ul><li>先验分布：<code>p ~ Beta(α₀, β₀)</code>（无信息均匀先验取 <code>α₀ = 1, β₀ = 1</code>；若已有历史转化率知识，如大致 5%，可取弱信息先验 <code>Beta(5, 95)</code> 相当于虚拟 100 名历史用户）。</li><li>观测到 <code>n</code> 名用户、<code>x</code> 次转化后，后验分布自动闭式更新为：<strong><code>p | data ~ Beta(α₀ + x, β₀ + n − x)</code></strong>。</li></ul>
 <p>有了 A 组和 B 组的后验分布，我们只需蒙特卡洛抽样 100,000 次，即可直接算出三大决策指标：</p>
 <ol><li><strong>胜出概率（Probability to Beat Control）</strong>：<code>P(p_B &gt; p_A | data)</code>。</li><li><strong>相对提升后验分布与 95% 可信区间（Credible Interval）</strong>：这里终于可以名正言顺地说“真实提升有 95% 概率落在这个区间内”！</li><li><strong>期望损失（Expected Loss / Risk of Choosing B）</strong>：<code>E[max(p_A − p_B, 0)]</code>。相比“P 值是否小于 0.05”，部分商业平台（如 VWO、Optimizely 早期模块）更爱设置<strong>“期望损失 &lt; 0.05 个百分点（如 0.0005）即可拍板决策”</strong>——因为即便 B 组真的不如 A 组，可能付出的平均代价也已被封顶在可接受范围内。</li></ol>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
@@ -1581,7 +1581,7 @@ print(f&quot;绝对差值 95% 可信区间: [{ci[0]*100:+.3f}, {ci[1]*100:+.3f}]
 <p><code>n ≈ [Z_{1−α/2} × √(2p̄(1−p̄)) + Z_{1−β} × √(p₁(1−p₁) + p₂(1−p₂))]² ÷ (p₂ − p₁)²</code></p>
 <p>其中 <code>p̄ = (p₁ + p₂) ÷ 2</code>。从分母 <code>(p₂ − p₁)²</code> 可以立刻读出一条铁律：<strong>MDE 减半，所需样本量直接翻 4 倍！</strong></p>
 <div class="table-wrap"><table><thead><tr><th>基线转化率</th><th>相对 MDE = +2%</th><th>相对 MDE = +5%</th><th>相对 MDE = +10%</th><th>相对 MDE = +20%</th></tr></thead><tbody><tr><td>1.0%</td><td>~3,900,000 / 组</td><td>~630,000 / 组</td><td>~160,000 / 组</td><td>~41,000 / 组</td></tr><tr><td>5.0%</td><td>~750,000 / 组</td><td>~120,000 / 组</td><td>~31,000 / 组</td><td>~8,000 / 组</td></tr><tr><td>20.0%</td><td>~155,000 / 组</td><td>~25,000 / 组</td><td>~6,500 / 组</td><td>~1,700 / 组</td></tr></tbody></table></div>
-<p>（注：上表基于双尾 <code>α = 0.05</code>、<code>Power = 0.80</code> 估算；你也可以直接回到第 1 课的互动实验室里精准计算任意参数组合。）</p>
+<p>（注：上表基于双尾 <code>α = 0.05</code>、<code>Power = 0.80</code> 估算；你也可以直接回到第 1 课的互动实验室里精准计算任意参数组合）</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 from statsmodels.stats.power import NormalIndPower
 from statsmodels.stats.proportion import proportion_effectsize
@@ -1606,7 +1606,7 @@ for rel_mde in [0.02, 0.05, 0.10]:
 <p>根据干扰类型，选择正确的<strong>随机化单元（Randomization Unit）</strong>：</p>
 <div class="table-wrap"><table><thead><tr><th>随机化单元</th><th>适用场景</th><th>核心优点</th><th>主要代价 / 风险</th></tr></thead><tbody><tr><td><code>user_id</code>（最常用）</td><td>独立工具、个人推荐 UI、个人通知</td><td>样本量大、跨会话体验一致</td><td>双边与社交场景易受溢出污染</td></tr><tr><td><code>device_id</code> / <code>cookie</code></td><td>未登录访客落地页、注册流程</td><td>覆盖匿名流量</td><td>同一人多设备会串组；换设备丢失追踪</td></tr><tr><td><code>session</code> / <code>request</code></td><td>瞬时检索排序校验</td><td>样本量极大</td><td>体验前后割裂，无法衡量长期留存</td></tr><tr><td><strong>聚类随机（Cluster / Geo）</strong></td><td>社区社交群、B2B 企业账号、线下门店</td><td>阻断群内溢出，捕捉真实网络效应</td><td>有效样本量是群数而非用户数，方差大幅上升</td></tr><tr><td><strong>时间轮换（Switchback）</strong></td><td>同城网约车派单、外卖定价、即时物流</td><td>同城同一时刻供需共用一套策略，彻底消除抢单干扰</td><td>需设计<strong>洗脱期（Burn-in）</strong>防止上一时间片残余效应</td></tr></tbody></table></div>
 <p><strong>Switchback 实验设计实战要点</strong>：以某网约车平台测试“动态调价算法”为例，把每天切分为 30 分钟或 1 小时的时间窗口，每个窗口随机分配 A 或 B 策略：</p>
-<ol><li>若时间片过短（如 5 分钟），上一片留下的在途订单会严重污染下一片（Carry-over Effect）。</li><li>为每个窗口开头留出 5–10 分钟的<strong>洗脱期（丢弃不计入统计）</strong>。</li><li>统计检验<strong>必须以「城市 × 时间片」为单位聚合</strong>（<code>n = 时间片数量</code>），绝不能按订单数算 P 值！</li></ol>
+<ol><li>若时间片过短（如 5 分钟），上一片留下的在途订单会严重污染下一片（Carry-over Effect）。</li><li>为每个窗口开头留出 5–10 分钟的<strong>洗脱期（丢弃不计入统计）</strong>。</li><li>统计检验<strong>必须以「城市 × 时间片」为单位聚合</strong>（<code>n = 时间片数量</code>），绝不能按订单数算 P 值。</li></ol>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 from scipy import stats
 
@@ -1654,8 +1654,8 @@ for name, obs in [(&quot;正常实验&quot;, [50000, 50120]), (&quot;隐蔽杀�
 <p>即使你的样本量计算出来只要 2 天就够了，<strong>也绝对不要只跑 2 天就草率全量！</strong> 人类行为受时间周期与心理惯性的强烈支配，过短的实验周期会被三种时间效应扭曲：</p>
 <ol><li><strong>新奇效应（Novelty Effect）</strong>：把首页按钮改成闪亮的新样式，老用户因为好奇狂点一通，第 1–3 天点击率暴涨 +18%，但第 10 天后跌回 +0.5% 甚至转负。</li><li><strong>首因效应（Primacy Effect，反向新奇）</strong>：改了老用户熟悉的导航位置或快捷键，头 3 天老用户找不到北、投诉飙升、转化暴跌；但两周适应后，新布局效率反而显著优于旧版。</li><li><strong>星期效应（Day-of-Week Cycle）</strong>：外卖、在线教育、SaaS 工具、电影票在工作日与周末的用户结构截然不同。只跑周二周三的数据，可能完全代表不了周六周日。</li></ol>
 <p><strong>如何诊断新奇/首因效应？（Cohort 衰减对比法）</strong> 最有效的方法不是只看大盘每日折线图，而是把用户拆成两组：</p>
-<ul><li><strong>新用户队列（New Users）</strong>：从未见过旧版本，<strong>免疫新奇效应与首因效应</strong>！</li><li><strong>老用户队列（Existing Users）</strong>：熟悉旧版本。</li></ul>
-<p>如果发现老用户的实验提升从第 1 天的 <code>+15%</code> 逐日滑坡到第 14 天的 <code>+2%</code>，而新用户的提升从第 1 天起就稳在 <code>+2%</code> 左右——恭喜你，你精准捕获了新奇效应！真实的长期收益更接近 <strong><code>+2%</code></strong>。</p>
+<ul><li><strong>新用户队列（New Users）</strong>：从未见过旧版本，<strong>免疫新奇效应与首因效应</strong>。</li><li><strong>老用户队列（Existing Users）</strong>：熟悉旧版本。</li></ul>
+<p>如果发现老用户的实验提升从第 1 天的 <code>+15%</code> 逐日滑坡到第 14 天的 <code>+2%</code>，而新用户的提升从第 1 天起就稳在 <code>+2%</code> 左右——你精准捕获了新奇效应！真实的长期收益更接近 <strong><code>+2%</code></strong>。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 
 # 模拟 14 天老用户（含新奇衰减）与新用户（真实稳态）的每日相对提升(%)
@@ -1703,7 +1703,7 @@ for _ in range(n_sims):
 
 print(f&quot;固定只看最后 1 次假阳性率: {fp_fixed/n_sims*100:.2f}% (预期 ~5.0%)&quot;)
 print(f&quot;偷看 10 次早停假阳性率:     {fp_peek/n_sims*100:.2f}% (严重膨胀!)&quot;)</code></pre></div>
-<p>你会亲眼看到假阳性率从 <code>5%</code> 飙升到 <strong>18%–22%</strong>（偷看越频繁，越接近 100% 必中假阳性）！</p>
+<p>你会亲眼看到假阳性率从 <code>5%</code> 飙升到 <strong>18%–22%</strong>（偷看越频繁，越接近 100% 必中假阳性）。</p>
 <p><strong>合法早停的两大武器</strong>：</p>
 <ol><li><strong>Alpha Spending / 群序贯检验（Group Sequential Testing, GST）</strong>：提前规划好有限次检查点（如进度 25%、50%、75%、100%），使用 <strong>O'Brien-Fleming 边界</strong>把 <code>α = 0.05</code> 的预算科学分配出去——前期门槛极高（如进度 25% 时需 <code>P &lt; 0.0001</code> 才能停），后期逐步放宽到 <code>P ≈ 0.044</code>，既保证总假阳性严格 ≤ 5%，又能在遇到超大收益或重大故障时安全早停。</li><li><strong>mSPRT（混合序贯概率比检验 / Always-Valid P-values）</strong>：允许工程师<strong>随时任意频率偷看</strong>甚至持续监控！它不再基于单次 P 值，而是维护一个似然比鞅（Likelihood Ratio Martingale），只要总误报边界 <code>1 ÷ Λₙ ≤ α</code> 触发即可合法停止（Optimizely、Statsig 等现代平台已内置该算法）。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>方法</th><th>是否允许随时偷看</th><th>中期止损/早赢能力</th><th>统计功效损失</th><th>适用场景</th></tr></thead><tbody><tr><td>固定样本检验（Fixed Horizon）</td><td>严禁</td><td>无</td><td>0%（基准）</td><td>周期短、流量稳的常规实验</td></tr><tr><td>O'Brien-Fleming GST</td><td>仅限预设检查点</td><td>强（大效应早停）</td><td>极小（~2%–4%）</td><td>临床试验、高风险核心发版</td></tr><tr><td>mSPRT（Always-valid）</td><td>随时无限次</td><td>极强</td><td>中等（需多 10%–25% 样本）</td><td>实时看板、自动化灰度发布</td></tr></tbody></table></div>
@@ -1715,8 +1715,8 @@ print(f&quot;偷看 10 次早停假阳性率:     {fp_peek/n_sims*100:.2f}% (严
 <p>构造调整后的新指标：</p>
 <p><code>Y_cuped = Y − θ × (X − E[X])</code></p>
 <p>三个令人拍案叫绝的数学性质：</p>
-<ol><li><strong>严格无偏</strong>：因为 <code>X</code> 取自实验分流之前，A/B 两组 <code>E[X]</code> 相等，所以 <strong><code>E[Y_cuped_B − Y_cuped_A] = E[Y_B − Y_A]</code></strong>，真实实验效果丝毫不被改变！</li><li><strong>最优系数 <code>θ</code></strong>：用合并样本计算 <code>θ = Cov(X, Y) ÷ Var(X)</code>（其实等价于单变量 OLS 回归斜率）。</li><li><strong>方差缩减比例</strong>：<strong><code>Var(Y_cuped) = Var(Y) × (1 − ρ²)</code></strong>，其中 <code>ρ</code> 是 <code>X</code> 与 <code>Y</code> 的相关系数！</li></ol>
-<ul><li>如果 <code>ρ = 0.50</code>：方差缩减 <strong>25%</strong>（省 25% 流量/时间）；</li><li>如果 <code>ρ = 0.70</code>：方差缩减 <strong>49%</strong>（直接省一半时间！）；</li><li>如果 <code>ρ = 0.80</code>：方差缩减 <strong>64%</strong>！</li></ul>
+<ol><li><strong>严格无偏</strong>：因为 <code>X</code> 取自实验分流之前，A/B 两组 <code>E[X]</code> 相等，所以 <strong><code>E[Y_cuped_B − Y_cuped_A] = E[Y_B − Y_A]</code></strong>，真实实验效果丝毫不被改变。</li><li><strong>最优系数 <code>θ</code></strong>：用合并样本计算 <code>θ = Cov(X, Y) ÷ Var(X)</code>（其实等价于单变量 OLS 回归斜率）。</li><li><strong>方差缩减比例</strong>：<strong><code>Var(Y_cuped) = Var(Y) × (1 − ρ²)</code></strong>，其中 <code>ρ</code> 是 <code>X</code> 与 <code>Y</code> 的相关系数。</li></ol>
+<ul><li>如果 <code>ρ = 0.50</code>：方差缩减 <strong>25%</strong>（省 25% 流量/时间）；</li><li>如果 <code>ρ = 0.70</code>：方差缩减 <strong>49%</strong>（直接省一半时间）；</li><li>如果 <code>ρ = 0.80</code>：方差缩减 <strong>64%</strong>。</li></ul>
 <p>下面用 Python 完整演示一次 CUPED 实战，亲眼看同一个未显著的实验如何被 CUPED 精准剥离噪声：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 from scipy import stats
@@ -1760,7 +1760,7 @@ print(f&quot;CUPED 检验: diff={diff_cuped:+.2f}, p={p_cuped:.4f}&quot;)</code>
 <p>这是工业界最高发的伪科学之一——<strong>事后子群捞赢家（Post-hoc Subgroup Fishing）</strong>。不仅多重检验让假阳性爆表，还有一个更常见的统计谬误：<strong>“A 子群显著、B 子群不显著” ≠ “A 子群效果显著强于 B 子群”！</strong></p>
 <p>正确检验<strong>异质性处理效应（Heterogeneous Treatment Effect, HTE）</strong>的方法是<strong>交互项回归（Interaction Test）</strong>：</p>
 <p><code>Y = β₀ + β₁ × T + β₂ × G + β₃ × (T × G) + ε</code></p>
-<p>其中 <code>T</code> 是实验组指示变量（0/1），<code>G</code> 是预先指定的子群变量（例如是否新客 0/1）。<strong>决定“两群效果是否真的不同”的唯一钥匙，是交互项系数 <code>β₃</code> 是否显著</strong>（并且应配合稳健标准误 <code>HC3</code> 及多重校正）！</p>
+<p>其中 <code>T</code> 是实验组指示变量（0/1），<code>G</code> 是预先指定的子群变量（例如是否新客 0/1）。<strong>决定“两群效果是否真的不同”的唯一钥匙，是交互项系数 <code>β₃</code> 是否显著</strong>（并且应配合稳健标准误 <code>HC3</code> 及多重校正）。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 import pandas as pd
 import statsmodels.formula.api as smf
@@ -1820,7 +1820,7 @@ print(f&quot;强控 C 后 looks 系数: {sm.OLS(talent, X_ctrl).fit().params[1]:
 <p><strong>为什么观察数据里的简单组间差值会骗人？</strong> 把它做一次恒等代数拆解，你会彻底看清一切因果方法存在的意义：</p>
 <p><code>E[Y | T=1] − E[Y | T=0] = [E[Y(1) − Y(0) | T=1]] + [E[Y(0) | T=1] − E[Y(0) | T=0]]</code></p>
 <ul><li>第一项：<strong>处理组真实因果效应 ATT</strong>；</li><li>第二项：<strong>选择偏倚（Selection Bias）</strong>——哪怕完全不干预，领券那群人（<code>T=1</code>）原本就比没领券那群人（<code>T=0</code>）更有购买力吗？</li></ul>
-<p><strong>随机化（A/B 实验）为什么被称为金标准？</strong> 因为随机分配让 <code>T</code> 独立于 <code>(Y(1), Y(0))</code>，使 <code>E[Y(0) | T=1] = E[Y(0) | T=0]</code>，<strong>第二项选择偏倚归零。</strong> 而接下来第 23–26 课的 PSM、IPW、DID、RDD、IV 和 SCM，本质上全是在<strong>无法随机化时，想尽一切办法把“选择偏倚”逼近于 0</strong> 的聪明技巧。</p>
+<p><strong>随机化（A/B 实验）为什么被称为金标准？</strong> 因为随机分配让 <code>T</code> 独立于 <code>(Y(1), Y(0))</code>，使 <code>E[Y(0) | T=1] = E[Y(0) | T=0]</code>，<strong>第二项选择偏倚归零</strong> 而接下来第 23–26 课的 PSM、IPW、DID、RDD、IV 和 SCM，本质上全是在<strong>无法随机化时，想尽一切办法把“选择偏倚”逼近于 0</strong> 的聪明技巧。</p>
 <p>下面用 Python 在一个拥有“上帝视角（同时生成 <code>Y(0)</code> 和 <code>Y(1)</code>）”的模拟世界里，亲眼拆解观测差值 = 真实 ATT + 选择偏倚：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 
@@ -1851,11 +1851,11 @@ print(f&quot;随机实验 | 观测差值={ate_rct:+.2f} (选择偏倚已被归�
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 倾向得分匹配（PSM）与逆概率加权（IPW）：SMD &lt; 0.1 平衡检验"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 倾向得分匹配（PSM）与逆概率加权（IPW）：SMD &lt; 0.1 平衡检验</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <p>假设公司上个月上线了“黑金会员”，没做 A/B 实验，所有用户自由选择是否开通。待回答的问题：“开黑金会员到底让用户的月消费增加了多少？”</p>
-<p>显然直接对比会员与非会员存在巨大选择偏倚（有钱人才开会员）。如果在<strong>条件独立假设（CIA：所有影响开通和消费的关键混杂因子 <code>X</code> 都已观测到）</strong>以及<strong>正性假设（<code>0 &lt; e(X) &lt; 1</code>，任意特征画像的人既有开通的也有未开通的）</strong>下，<strong>倾向得分 <code>e(X) = P(T = 1 | X)</code></strong>（用户开通会员的概率）可以把高维混杂压缩成一维标量！</p>
+<p>显然直接对比会员与非会员存在巨大选择偏倚（有钱人才开会员）。如果在<strong>条件独立假设（CIA：所有影响开通和消费的关键混杂因子 <code>X</code> 都已观测到）</strong>以及<strong>正性假设（<code>0 &lt; e(X) &lt; 1</code>，任意特征画像的人既有开通的也有未开通的）</strong>下，<strong>倾向得分 <code>e(X) = P(T = 1 | X)</code></strong>（用户开通会员的概率）可以把高维混杂压缩成一维标量。</p>
 <p>两种主流落地方法：</p>
 <ol><li><strong>PSM（倾向得分匹配）</strong>：给每个已开通会员的用户（<code>T=1</code>），在未开通人群里找一个<strong>倾向得分最接近</strong>（且卡尺 <code>caliper</code> 足够窄，如 <code>0.2 × SD(logit e)</code>）的“双胞胎”，对比配对后的均值差，得到 <strong>ATT</strong>。</li><li><strong>IPW（逆概率加权）</strong>：不丢弃未匹配样本！给每位已处理用户赋予权重 <code>1 ÷ e(Xᵢ)</code>，给每位未处理用户赋予权重 <code>1 ÷ (1 − e(Xᵢ))</code>，把样本重新加权成“虚拟随机化人群”，直接估计 <strong>ATE</strong>。</li></ol>
 <p><strong>最核心的成败检验：协变量平衡性检验（SMD &lt; 0.1）</strong>！不要只看倾向得分直方图漂亮不漂亮，必须检查每一个关键特征的<strong>标准化均值差（Standardized Mean Difference, SMD）</strong>：</p>
-<ul><li><code>SMD = |μ_T − μ_C| ÷ √[(σ_T² + σ_C²) ÷ 2]</code></li><li>匹配或加权<strong>后</strong>，所有关键特征的 <code>SMD</code> 必须压到 <strong><code>&lt; 0.10</code></strong>（严格标准 <code>&lt; 0.05</code>）！</li></ul>
+<ul><li><code>SMD = |μ_T − μ_C| ÷ √[(σ_T² + σ_C²) ÷ 2]</code></li><li>匹配或加权<strong>后</strong>，所有关键特征的 <code>SMD</code> 必须压到 <strong><code>&lt; 0.10</code></strong>（严格标准 <code>&lt; 0.05</code>）。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
@@ -1902,14 +1902,14 @@ for col in [&quot;income&quot;, &quot;freq&quot;]:
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 双重差分（DID）：平行趋势检验、事件研究法与双向固定效应陷阱"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 双重差分（DID）：平行趋势检验、事件研究法与双向固定效应陷阱</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
-<p>当你有<strong>干预前和干预后的多期面板数据</strong>，并且能找到一批没有接受干预的可比对照群体（比如 A 批 200 家门店上线了新收银系统，B 批 300 家门店暂未上线）时，<strong>双重差分（Difference-in-Differences, DID）</strong>是商业界使用频率最高、可信度极强的准实验武器！</p>
+<p>当你有<strong>干预前和干预后的多期面板数据</strong>，并且能找到一批没有接受干预的可比对照群体（比如 A 批 200 家门店上线了新收银系统，B 批 300 家门店暂未上线）时，<strong>双重差分（Difference-in-Differences, DID）</strong>是商业界使用频率最高、可信度极强的准实验武器。</p>
 <p>DID 的核心逻辑是——<strong>做两次减法</strong>：</p>
 <ul><li>第一次减法（前后差）：扣除每个组自己<strong>不随时间变化的固有体质差异</strong>（比如门店面积、地段、老客底盘）；</li><li>第二次减法（组间差）：扣除所有门店<strong>共同经历的外部时间趋势</strong>（比如节假日、宏观消费回暖、竞品停业）。</li></ul>
 <p>公式：<strong><code>DID = (Y_{处理,后} − Y_{处理,前}) − (Y_{对照,后} − Y_{对照,前})</code></strong></p>
-<p>回归方程写法：<code>Y_{it} = α + β × Treatedᵢ + γ × Postₜ + δ × (Treatedᵢ × Postₜ) + ε_{it}</code>，交互项系数 <strong><code>δ</code></strong> 就是因果效应估计值！</p>
-<p><strong>数值速算</strong>：上线前处理门店日均 GMV 为 100 万、对照门店为 80 万（固有差距 +20 万）；上线后处理门店涨到 128 万（+28 万）、对照门店涨到 92 万（大盘共性涨了 +12 万）。那么 DID 真实增量 = <code>(128 − 100) − (92 − 80) = 28 − 12 = +16 万</code>！</p>
+<p>回归方程写法：<code>Y_{it} = α + β × Treatedᵢ + γ × Postₜ + δ × (Treatedᵢ × Postₜ) + ε_{it}</code>，交互项系数 <strong><code>δ</code></strong> 就是因果效应估计值。</p>
+<p><strong>数值速算</strong>：上线前处理门店日均 GMV 为 100 万、对照门店为 80 万（固有差距 +20 万）；上线后处理门店涨到 128 万（+28 万）、对照门店涨到 92 万（大盘共性涨了 +12 万）。那么 DID 真实增量 = <code>(128 − 100) − (92 − 80) = 28 − 12 = +16 万</code>。</p>
 <p><strong>DID 唯一生死命脉：平行趋势假设（Parallel Trends）</strong> “如果当初没有上线新系统，处理门店和对照门店的走势应该保持平行。”你无法直接观测反事实，但可以通过<strong>事件研究法（Event Study）</strong>检查干预前的多期动态系数（<code>k = −4, −3, −2</code> 相对于基准期 <code>k = −1</code>）：</p>
-<ul><li>如果所有<strong>干预前系数</strong>都稳稳围绕 0 波动且 95% CI 跨越 0，平行趋势大概率可信；</li><li>如果干预前处理组就已经一路飙升（事前显著上升），DID 结果立刻不可信！</li></ul>
+<ul><li>如果所有<strong>干预前系数</strong>都稳稳围绕 0 波动且 95% CI 跨越 0，平行趋势大概率可信；</li><li>如果干预前处理组就已经一路飙升（事前显著上升），DID 结果立刻不可信。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 import pandas as pd
 import statsmodels.formula.api as smf
@@ -1947,11 +1947,11 @@ for k in [-3, -2, 0, 1, 2, 3]:
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="plus" data-title="第 25 课 断点回归（RDD）与工具变量（IV / 2SLS）：利用自然阈值与外生冲击"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-plus">【进阶精通】</span> 断点回归（RDD）与工具变量（IV / 2SLS）：利用自然阈值与外生冲击</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
 <p>当连平行趋势面板数据也没有时，经济学家和顶配数据科学家还有两把手术刀——<strong>RDD</strong> 和 <strong>IV</strong>。</p>
 <h4 class="sub-h4">1. 断点回归设计（RDD：Regression Discontinuity Design）</h4>
-<p>很多业务规则自带“硬阈值”：信用分 <code>≥ 650</code> 才给授信额度、月消费 <code>≥ 1,000</code> 元自动升 VIP、评分 <code>≥ 4.5</code> 分上首页精选。此时，<strong>649 分的用户和 651 分的用户几乎长得一模一样</strong>，唯一区别只是跨过了那条规则门槛！</p>
+<p>很多业务规则自带“硬阈值”：信用分 <code>≥ 650</code> 才给授信额度、月消费 <code>≥ 1,000</code> 元自动升 VIP、评分 <code>≥ 4.5</code> 分上首页精选。此时，<strong>649 分的用户和 651 分的用户几乎长得一模一样</strong>，唯一区别只是跨过了那条规则门槛。</p>
 <ul><li><strong>清晰断点（Sharp RDD）</strong>：过阈值 100% 触发处理，否则 0%。</li><li><strong>模糊断点（Fuzzy RDD）</strong>：过阈值后接受处理的概率显著跳升（如从 15% 跳到 75%），用局部 IV 估计。</li><li><strong>核心前提与必做校验</strong>：运行变量在阈值处不能被人为精准操控（例如发现 649 分极少、650 分异常扎堆，需跑 <strong>McCrary 密度检验</strong>）；并且其他无关协变量（年龄、性别）在阈值两侧必须连续无跳跃。</li></ul>
 <h4 class="sub-h4">2. 工具变量法（IV / 2SLS 两阶段最小二乘）</h4>
 <p>面对严重未观测混杂（如用户是否使用“极速达”服务受其未观测到的紧急需求影响），如果能找到一个<strong>外生工具变量 <code>Z</code></strong>（比如随机发送的极速达免邮提醒、或当地当天的暴雨天气）：</p>
-<ul><li><strong>相关性（Relevance）</strong>：<code>Z</code> 显著影响处理 <code>T</code>（第一阶段回归 <strong><code>F 统计量 &gt; 10</code></strong>，否则叫弱工具变量，偏倚会被放大数倍！）；</li><li><strong>排他性约束（Exclusion Restriction）</strong>：<code>Z</code> <strong>只能</strong>通过 <code>T</code> 影响 <code>Y</code>，绝不能有直连箭头 <code>Z → Y</code>（无法用统计检验直接证明，全靠业务论证！）；</li><li><strong>单调性（Monotonicity）</strong>：不存在“因为给了免邮券反而坚决不用”的反向违抗者（Defiers）。</li></ul>
+<ul><li><strong>相关性（Relevance）</strong>：<code>Z</code> 显著影响处理 <code>T</code>（第一阶段回归 <strong><code>F 统计量 &gt; 10</code></strong>，否则叫弱工具变量，偏倚会被放大数倍）；</li><li><strong>排他性约束（Exclusion Restriction）</strong>：<code>Z</code> <strong>只能</strong>通过 <code>T</code> 影响 <code>Y</code>，绝不能有直连箭头 <code>Z → Y</code>（无法用统计检验直接证明，全靠业务论证）；</li><li><strong>单调性（Monotonicity）</strong>：不存在“因为给了免邮券反而坚决不用”的反向违抗者（Defiers）。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 import statsmodels.api as sm
 
@@ -1986,7 +1986,7 @@ t_hat = stage1.fittedvalues
 # 2SLS 第二阶段：仅做点估计展示（生产环境请用 linearmodels.IV2SLS 获取正确 SE）
 iv_b = sm.OLS(y_iv, sm.add_constant(t_hat)).fit().params[1]
 print(f&quot;IV 对比 | 朴素 OLS={ols_b:+.2f} (严重高估!) | 2SLS 估计={iv_b:+.2f} (真值=+4.00) | 一阶段 F={f_stat:.1f}&quot;)</code></pre></div>
-<p><strong>提醒</strong>：RDD 和 IV 估计的都是<strong>局部平均处理效应（LATE）</strong>——RDD 只代表 650 分边缘那群人，IV 只代表听从工具变量改变行为的“依从者（Compliers）”，千万不要未经论证就外推成全体人群的 ATE！</p>
+<p><strong>提醒</strong>：RDD 和 IV 估计的都是<strong>局部平均处理效应（LATE）</strong>——RDD 只代表 650 分边缘那群人，IV 只代表听从工具变量改变行为的“依从者（Compliers）”，避免未经论证就外推成全体人群的 ATE！</p>
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="plus" data-title="第 26 课 合成控制法（SCM）与地理对照（Geo-Lift）实验"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-plus">【进阶精通】</span> 合成控制法（SCM）与地理对照（Geo-Lift）实验</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
@@ -2020,7 +2020,7 @@ gap_post = (target[t_pre:] - synth[t_pre:]).mean()
 pre_rmspe = np.sqrt(np.mean((target[:t_pre] - synth[:t_pre]) ** 2))
 print(f&quot;合成权重: {np.round(w_hat, 3).tolist()}&quot;)
 print(f&quot;干预前 RMSPE={pre_rmspe:.2f} | 干预后平均因果增量={gap_post:+.2f} (真值=+14.00)&quot;)</code></pre></div>
-<p><strong>SCM 必做的统计推断——安慰剂检验（Placebo Test）</strong>：由于只有 1 个目标城市，不能套传统大样本 Z 检验。做法是轮流假装 20 个未投放城市里的每一个都“投放了广告”，分别算出各自的「事后误差 ÷ 事前误差」比值。如果真实目标城市的比值排在第 1 名（<code>P = 1 ÷ 21 ≈ 0.048</code>），结论就站稳了！</p>
+<p><strong>SCM 必做的统计推断——安慰剂检验（Placebo Test）</strong>：由于只有 1 个目标城市，不能套传统大样本 Z 检验。做法是轮流假装 20 个未投放城市里的每一个都“投放了广告”，分别算出各自的「事后误差 ÷ 事前误差」比值。如果真实目标城市的比值排在第 1 名（<code>P = 1 ÷ 21 ≈ 0.048</code>），结论就站稳了。</p>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段五：Uplift 增益建模、反 P-hacking 与端到端求职实战（第 27–32 课）</h2></section>
@@ -2029,8 +2029,8 @@ print(f&quot;干预前 RMSPE={pre_rmspe:.2f} | 干预后平均因果增量={gap_
 <p><strong>Uplift 增益建模（增量因果建模）</strong>预测的不是结果本身，而是<strong>干预带来的个体边际增量 <code>τ(X) = E[Y(1) − Y(0) | X]</code></strong>！它将用户精准分成四个象限：</p>
 <div class="table-wrap"><table><thead><tr><th>人群类型</th><th>不发券 <code>Y(0)</code></th><th>发券 <code>Y(1)</code></th><th>因果增量 <code>τ</code></th><th>正确运营策略</th></tr></thead><tbody><tr><td><strong>Persuadables（可说服者）</strong></td><td>不买（0）</td><td>买（1）</td><td><strong>+1</strong></td><td><strong>核心精准投放对象！</strong></td></tr><tr><td>Sure Things（稳赢者）</td><td>买（1）</td><td>买（1）</td><td>0</td><td>不发券，省下补贴成本</td></tr><tr><td>Lost Causes（无望者）</td><td>不买（0）</td><td>不买（0）</td><td>0</td><td>不发券，避免打扰</td></tr><tr><td><strong>Sleeping Dogs（反感者）</strong></td><td>买（1）</td><td>不买（0）</td><td><strong>−1</strong></td><td><strong>严禁触达！</strong>（如发续费提醒反而诱发退订）</td></tr></tbody></table></div>
 <p><strong>三大经典 Meta-Learner 架构</strong>：</p>
-<ul><li><strong>S-Learner（Single）</strong>：把处理标志 <code>T</code> 当成普通特征塞进一个模型 <code>μ(X, T)</code>，预测 <code>τ̂(X) = μ̂(X, 1) − μ̂(X, 0)</code>。实现极简，但当 <code>T</code> 信号弱时树模型可能根本不按 <code>T</code> 分裂，导致增益全被压成 0。</li><li><strong>T-Learner（Two）</strong>：分别为处理组训练 <code>μ₁(X)</code>、为对照组训练 <code>μ₀(X)</code>，预测 <code>τ̂(X) = μ̂₁(X) − μ̂₀(X)</code>。直觉清晰，但两组样本量高度不均（如 90% 对照 / 10% 处理）时，小模型极易过拟合并放大方差。</li><li><strong>X-Learner</strong>：在 T-Learner 基础上引入交叉反事实伪结果 <code>D₁ = Y₁ − μ̂₀(X₁)</code>、<code>D₀ = μ̂₁(X₀) − Y₀</code>，再用倾向得分加权融合，<strong>在两组样本量极度不平衡的工业发券场景下表现最稳</strong>！</li></ul>
-<p><strong>如何评估 Uplift 模型？（绝不能看 AUC / ROC！）</strong> 因为你永远不知道单个人真实的 <code>τᵢ</code>。正确评估指标是 <strong>Qini 曲线与 AUUC（Area Under Uplift Curve）</strong>：把测试集按预测增益 <code>τ̂(X)</code> 从高到低排序，逐档计算前 <code>k%</code> 人群内「处理组转化率 − 对照组转化率」× 人数，曲线拱得越高、包围面积越大，说明模型把“可说服者”挑得越准！</p>
+<ul><li><strong>S-Learner（Single）</strong>：把处理标志 <code>T</code> 当成普通特征塞进一个模型 <code>μ(X, T)</code>，预测 <code>τ̂(X) = μ̂(X, 1) − μ̂(X, 0)</code>。实现极简，但当 <code>T</code> 信号弱时树模型可能根本不按 <code>T</code> 分裂，导致增益全被压成 0。</li><li><strong>T-Learner（Two）</strong>：分别为处理组训练 <code>μ₁(X)</code>、为对照组训练 <code>μ₀(X)</code>，预测 <code>τ̂(X) = μ̂₁(X) − μ̂₀(X)</code>。直觉清晰，但两组样本量高度不均（如 90% 对照 / 10% 处理）时，小模型极易过拟合并放大方差。</li><li><strong>X-Learner</strong>：在 T-Learner 基础上引入交叉反事实伪结果 <code>D₁ = Y₁ − μ̂₀(X₁)</code>、<code>D₀ = μ̂₁(X₀) − Y₀</code>，再用倾向得分加权融合，<strong>在两组样本量极度不平衡的工业发券场景下表现最稳</strong>。</li></ul>
+<p><strong>如何评估 Uplift 模型？（绝不能看 AUC / ROC）</strong> 因为你永远不知道单个人真实的 <code>τᵢ</code>。正确评估指标是 <strong>Qini 曲线与 AUUC（Area Under Uplift Curve）</strong>：把测试集按预测增益 <code>τ̂(X)</code> 从高到低排序，逐档计算前 <code>k%</code> 人群内「处理组转化率 − 对照组转化率」× 人数，曲线拱得越高、包围面积越大，说明模型把“可说服者”挑得越准！</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 from sklearn.ensemble import RandomForestRegressor
 
@@ -2065,7 +2065,7 @@ print(f&quot;预测 τ̂ 与真实 τ 相关系数: {np.corrcoef(uplift_pred, ta
 <article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="plus" data-title="第 28 课 双重机器学习（DML）直觉：正交化去除高维混杂"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-plus">【进阶精通】</span> 双重机器学习（DML）直觉：正交化去除高维混杂</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
 <p>当你面对几百个非线性混杂特征（用户行为序列、商品文本特征、门店环境）且处理变量还是<strong>连续值</strong>（如商品折扣力度 0%–40%、广告出价金额）时，传统线性回归拟合不了非线性混杂，而 PSM 又只能处理二元 <code>0/1</code> 干预。</p>
 <p><strong>双重机器学习（Double Machine Learning, DML，Chernozhukov 等人提出）</strong>巧妙结合了机器学习的拟合能力与计量经济学的无偏推断，只需三步（核心是 <strong>Frisch-Waugh-Lovell 正交化定理</strong> + <strong>交叉拟合 Cross-fitting</strong>）：</p>
-<ol><li><strong>第一阶段（去混杂 <code>Y</code>）</strong>：用任意 ML 模型（如 LightGBM）从高维混杂特征 <code>X</code> 预测结果 <code>Y</code>，得到残差 <strong><code>Ỹ = Y − m̂(X)</code></strong>（剥离 <code>X</code> 后 <code>Y</code> 的意外波动）。</li><li><strong>第一阶段（去混杂 <code>T</code>）</strong>：用另一套 ML 模型从 <code>X</code> 预测处理强度 <code>T</code>，得到残差 <strong><code>T̃ = T − ê(X)</code></strong>（剥离 <code>X</code> 后 <code>T</code> 的意外变动——即“准随机”波动！）。</li><li><strong>第二阶段（残差回归）</strong>：用 <code>Ỹ</code> 对 <code>T̃</code> 做简单无截距回归 <strong><code>θ = (∑ T̃ᵢ × Ỹᵢ) ÷ (∑ T̃ᵢ²)</code></strong>，这就是无偏且带稳健置信区间的因果效应！</li></ol>
+<ol><li><strong>第一阶段（去混杂 <code>Y</code>）</strong>：用任意 ML 模型（如 LightGBM）从高维混杂特征 <code>X</code> 预测结果 <code>Y</code>，得到残差 <strong><code>Ỹ = Y − m̂(X)</code></strong>（剥离 <code>X</code> 后 <code>Y</code> 的意外波动）。</li><li><strong>第一阶段（去混杂 <code>T</code>）</strong>：用另一套 ML 模型从 <code>X</code> 预测处理强度 <code>T</code>，得到残差 <strong><code>T̃ = T − ê(X)</code></strong>（剥离 <code>X</code> 后 <code>T</code> 的意外变动——即“准随机”波动！）。</li><li><strong>第二阶段（残差回归）</strong>：用 <code>Ỹ</code> 对 <code>T̃</code> 做简单无截距回归 <strong><code>θ = (∑ T̃ᵢ × Ỹᵢ) ÷ (∑ T̃ᵢ²)</code></strong>，这就是无偏且带稳健置信区间的因果效应。</li></ol>
 <p><strong>为什么必须交叉拟合（Cross-fitting，类似 K 折）？</strong> 如果在同一批数据上训练 ML 模型又直接算残差，ML 的过拟合偏差（Regularization Bias）会顺着残差漏进第二步，导致置信区间严重失准！交叉拟合保证每个样本的残差都是由<strong>从未见过它的折外模型</strong>算出的。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 from sklearn.ensemble import GradientBoostingRegressor
@@ -2160,7 +2160,7 @@ print(f&quot;预估年化增量: {annual_rev/1e4:.1f} 万元 (95%区间: [{annua
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="career" data-title="第 32 课 数据科学家统计学与因果推断高频面试 10 题（含解析）"><div class="lesson-head"><h3 class="lesson-title">第 32 课 <span class="badge badge-career">【求职考证】</span> 数据科学家统计学与因果推断高频面试 10 题（含解析）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
-<p>以下 10 道题为数据科学（DS / 算法分析）岗位高频面试题。先自己思考作答，再展开核对解析！</p>
+<p>以下 10 道题为数据科学（DS / 算法分析）岗位高频面试题。先自己思考作答，再展开核对解析。</p>
 <details class="qa-box">
 <summary>Q1. 为什么 A/B 实验中出现 P = 0.049 不能说“新策略有 95.1% 的概率有效”？</summary><div class='qa-body'>
 <p>P 值是条件概率 <code>P(数据如此极端或更极端 | H₀ 为真)</code>，它衡量的是“假设无效时运气的离谱程度”，不是“假设有效的后验概率”。要想得到“新策略为真的概率”，必须知道团队历史实验的<strong>先验真有效率</strong>并应用贝叶斯定理。例如先验真有效率仅 10%、功效 80%、<code>α = 0.05</code> 时，显著结果中真有效的比例仅约 64%。</p>
@@ -2251,7 +2251,7 @@ def adjust_pvalues(p_list, alpha=0.05, method=&quot;fdr_bh&quot;):
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>工程要点与常用工具</h2></section>
 <p>实验平台与因果分析的关键工程要点：</p>
-<ul><li><strong>Twyman 定律（Twyman's Law）</strong>：<em>凡是看起来好得令人难以置信的实验结果，十有八九是错的！</em> 当一个按钮换个颜色竟然让大盘 GMV 涨了 +12%，第一反应绝不是开香槟，而是立刻怀疑埋点重复上报、SRM 失衡或测试账号混入。</li><li><strong>先跑 24 小时“灰度嗅探”</strong>：别一上来就推 50% 流量！先放 1% 流量跑 24 小时，只查 Crash 率、耗时、SRM 和日志完整性，确认零工程事故再扩量到 50%。</li><li><strong>留住“空实验（A/A）”习惯</strong>：每季度挑一周把所有流量分成两半跑同样的旧代码。如果你的平台一年到头跑 20 次 A/A 却出了 5 次 <code>P &lt; 0.05</code>，说明底层分流与统计公式本身就坏了，赶紧先修地基！</li><li><strong>双轨对照文化</strong>：每次做重要的准实验评估（如无法 AB 的大促补贴），尽量用两套假设不同的方法交叉验证（例如 DID + 合成控制法 SCM）。如果两者给出的结论方向一致、量级接近，决策信心会陡增。</li></ul>
+<ul><li><strong>Twyman 定律（Twyman's Law）</strong>：<em>凡是看起来好得令人难以置信的实验结果，十有八九是错的！</em> 当一个按钮换个颜色竟然让大盘 GMV 涨了 +12%，第一反应绝不是开香槟，而是立刻怀疑埋点重复上报、SRM 失衡或测试账号混入。</li><li><strong>先跑 24 小时“灰度嗅探”</strong>：别一上来就推 50% 流量！先放 1% 流量跑 24 小时，只查 Crash 率、耗时、SRM 和日志完整性，确认零工程事故再扩量到 50%。</li><li><strong>留住“空实验（A/A）”习惯</strong>：每季度挑一周把所有流量分成两半跑同样的旧代码。如果你的平台一年到头跑 20 次 A/A 却出了 5 次 <code>P &lt; 0.05</code>，说明底层分流与统计公式本身就坏了，赶紧先修地基。</li><li><strong>双轨对照文化</strong>：每次做重要的准实验评估（如无法 AB 的大促补贴），尽量用两套假设不同的方法交叉验证（例如 DID + 合成控制法 SCM）。如果两者给出的结论方向一致、量级接近，决策信心会陡增。</li></ul>
 <h3 id="sec-7-1620" class="sub-h3">常见故障复盘</h3>
 <p>以下是三个3 个典型实验失误案例，值得在每次拍板上线前反复回看：</p>
 <details class="qa-box">

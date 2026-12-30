@@ -211,9 +211,9 @@ html[data-theme="dark"] .mgd_btn { color:#06130c; }
 <section class="stage-banner" id="stage-1"><h2>阶段一：零基础——文档世界、本地环境与 CRUD 安全（第 1–6 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 BSON、文档模型与 16MB 红线"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> BSON、文档模型与 16MB 红线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
 <p>MongoDB 存的是 BSON 文档而不是“没有结构的 JSON 字符串”。BSON 在 JSON 基础上增加 ObjectId、日期、二进制、Decimal128 等类型，每个文档包含字段名、类型和值；数据库、集合、文档分别对应关系库中的库、表、行，但同一集合可以容纳字段不完全相同的文档。</p>
-<p><strong>先把机制拆开。</strong></p>
-<ul><li>文档模型把一次业务实体与其自然子项放在同一读路径中，读一整单订单时通常不必像多张表那样逐层 JOIN。</li><li>BSON 字段名本身也占空间，长字段名、无意义嵌套和重复键会浪费磁盘与缓存，建模时应使用稳定且可解释的短名。</li><li>单文档硬上限为 16MB，数组、GridFS、大对象和审计日志都不能无脑内嵌，接近上限前必须拆分或分桶。</li><li>JSON 数字不等于安全金额类型，金额、税费和汇率优先用 Decimal128 或明确整数最小单位，避免二进制浮点误差。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>先把机制拆开</strong></p>
+<ul><li>文档模型把一次业务实体与其自然子项放在同一读路径中，读一整单订单时通常不必像多张表那样逐层 JOIN。</li><li>BSON 字段名本身也占空间，长字段名、无意义嵌套和重复键会浪费磁盘与缓存，建模时应使用稳定且可解释的短名。</li><li>单文档硬上限为 16MB，数组、GridFS、大对象和审计日志都不能直接内嵌，接近上限前必须拆分或分桶。</li><li>JSON 数字不等于安全金额类型，金额、税费和汇率优先用 Decimal128 或明确整数最小单位，避免二进制浮点误差。</li></ul>
+<p><strong>落地顺序</strong></p>
 <ol><li>用 <code>mongosh</code> 插入一条含日期、Decimal128、数组与嵌套对象的样本，再用 <code>bsondump</code> 或 Compass 查看真实类型。</li><li>写出“实体—访问路径—增长上限—一致性”四列表，判断哪些字段必须一起读、哪些会持续增长。</li><li>给每个大数组设置估算行数，超过数百项或体积逼近 1MB 就拆分，并预留至少一半空间给索引和未来字段。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把文档大小限制只理解成文本长度；索引键、嵌套数组和压缩粒度同样受 16MB 与内存约束，日志或事件流尤其容易越界。</blockquote>
 <p><strong>验收证据：</strong> 提交一份带 BSON 类型说明的建模草稿，并清楚标出大小上限与拆分触发条件。 证据里应包含 <code>ObjectId()</code>、<code>ISODate()</code>、<code>NumberDecimal()</code> 的样例和一次错误写入实验。</p>
@@ -224,45 +224,45 @@ html[data-theme="dark"] .mgd_btn { color:#06130c; }
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 数据库、集合、文档与 SQL 概念精确映射"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 数据库、集合、文档与 SQL 概念精确映射</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>把 MongoDB 与 SQL 对照有助于上手，但映射不是一对一替换。SQL 的表结构先约束每一行，MongoDB 的集合默认允许字段差异；这给了演进自由，也把数据质量责任推给 Schema Validation、索引和应用层。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>数据库负责权限与备份边界，集合是文档容器，文档主键通常是 <code>_id</code>；<code>_id</code> 一旦建立默认不可更新，也不应把敏感信息直接塞进主键。</li><li>SQL 的 JOIN 在 MongoDB 中可由应用层二次查询、<code>$lookup</code>、引用或嵌入式聚合实现，哪种方案更好取决于读路径和一致性要求。</li><li>SQL 事务常用于多表写入，MongoDB 单文档写入天然原子；跨文档事务可用但成本更高，不能把关系库的规范化习惯原样搬来。</li><li>集合不是 schema-free 的借口，字段命名、单位、时区、枚举值与版本号必须在建模文档中冻结，否则查询会悄悄漏数据。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>把一张订单表拆成“订单主文档、订单项数组、商品引用、支付流水”四个候选对象。</li><li>逐一标注读写频率、增长方式与一致性边界，判断哪些一起读、哪些独立更新。</li><li>用一条真实页面查询反推模型，而不是先画 ER 图再希望 MongoDB 自动变快。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：一个集合混入多个业务实体或不同字段类型会导致索引膨胀和查询分支爆炸；需要多态时至少增加稳定的 <code>type</code> 与 schema 版本字段并建索引。</blockquote>
 <p><strong>验收证据：</strong> 能用大白话解释文档原子性、集合灵活性和跨文档事务的差别，并给出一条读路径映射。 验收材料应包含 SQL 旧模型、MongoDB 新模型和一次页面查询的字段清单。</p>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 本地 Docker 部署、Compass 与 mongosh 入门"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【零基础必修】</span> 本地 Docker 部署、Compass 与 mongosh 入门</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
 <p>学习环境要尽量可丢弃、可重建。用 Docker 启动单节点 MongoDB 适合练习 CRUD 与聚合，但它没有副本高可用；容器端口只绑定 <code>127.0.0.1</code>，不要为了远程访问方便直接映射到公网。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>固定官方镜像标签或校验摘要，写明数据卷位置、端口、认证开关与清理方式，避免“本机能跑、同事机器不能跑”。</li><li><code>mongosh</code> 适合精确脚本和排错，Compass 适合查看文档结构与执行计划，两者都要连接明确环境，不能把测试命令误发生产。</li><li>本地练习先不启用认证便于观察，但一旦模拟生产就必须开启认证、最小用户和 TLS 或受控隧道，镜像默认配置不能直接当上线方案。</li><li>启动后先用 <code>ping</code>、<code>hello</code>、<code>db.version()</code> 验证连接与角色，再导入样例；不要一开始就复制来源不明的整库脚本。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>用 <code>docker run --name mongodb-lab -p 127.0.0.1:27017:27017 -v mongodb_lab_data:/data/db -d mongo:8</code> 启动教学实例，实际版本以官方镜像标签为准。</li><li>在 <code>mongosh &quot;mongodb://127.0.0.1:27017&quot;</code> 中执行 <code>ping</code>、查看数据库与集合，再用 Compass 验证同一数据。</li><li>记录容器版本、端口、卷名与停止命令；练习结束后只删除自己创建的实验卷，不误删共享数据。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：<code>-p 27017:27017</code> 会绑定所有网卡，学习阶段也应至少改成回环地址；无密码公网 Mongo 是常见勒索入口。</blockquote>
 <p><strong>验收证据：</strong> 能独立启动、检查、停止并重建一套本地实例，且端口只对本机开放。 提交版本输出、连接地址脱敏截图或文本、卷检查与一次重启后数据仍存在的证据。</p>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 插入、查询与投影：只取页面真正需要的字段"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> 插入、查询与投影：只取页面真正需要的字段</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
 <p><code>insertOne</code>、<code>insertMany</code> 和 <code>find</code> 是最小闭环。查询条件用查询文档表达，投影用第二个参数指定字段；投影不是装饰，而是减少网络、反序列化和内存开销的第一道裁剪。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li><code>find({status: &quot;PAID&quot;}, {_id: 0, orderId: 1, total: 1})</code> 只返回必要字段；默认返回整份文档容易把大数组拖过网络。</li><li>等值、范围、逻辑与数组匹配要分清：<code>{tags: &quot;db&quot;}</code> 匹配数组包含，字段数组匹配与 <code>$elemMatch</code> 的语义不同。</li><li>分页必须有稳定排序，例如 <code>sort({createdAt: -1, _id: -1})</code> 加范围游标；单独 <code>skip(100000)</code> 会扫描并丢弃大量记录。</li><li>读取结果要检查 <code>null</code>、缺字段和数组无序，应用层映射用明确 schema 解析，不能把 BSON 类型直接当 JavaScript 字符串。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>插入 5 条订单并故意让两条字段不同，分别用等值、范围、数组和逻辑条件查询。</li><li>对同一查询比较全字段投影与三字段投影，记录返回大小与执行时间。</li><li>用 <code>{createdAt: -1, _id: -1}</code> 做两页游标分页，验证排序稳定且无重复。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：把用户输入原样拼成查询文档会导致操作符注入；字符串值应始终是值，不能因为用户传了对象就让它升级成 <code>$ne</code> 或 <code>$gt</code> 条件。</blockquote>
 <p><strong>验收证据：</strong> 能写出最小投影、稳定排序和游标分页，并区分数组包含与元素条件。 保留查询语句、返回字段列表和至少一个缺字段样本，说明应用层如何拒绝坏数据。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 更新操作符、upsert 与数组更新边界"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【零基础必修】</span> 更新操作符、upsert 与数组更新边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <p>更新不是把整份文档读出来改完再覆盖。<code>$set</code>、<code>$unset</code>、<code>$inc</code>、<code>$push</code>、<code>$pull</code>、<code>$addToSet</code> 等原子操作符只修改目标路径；<code>replaceOne</code> 则替换整份文档，误用会清空未带字段。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>计数器优先 <code>$inc</code>，布尔状态用带条件的更新与返回值判断，避免“先读再写”的竞态；条件写在 filter 中才具备并发安全。</li><li><code>upsert: true</code> 在无匹配时插入，但并发 upsert 可能触发唯一键冲突，重试前要确认业务幂等键，不能把所有错误盲目重试。</li><li>数组更新区分“匹配第一个”与 <code>arrayFilters</code>，无界数组的 <code>$push</code> 会逼近 16MB；应同时用 <code>$slice</code>、<code>$push</code> 或拆集合。</li><li>更新结果要看 <code>matchedCount</code>、<code>modifiedCount</code> 与 <code>upsertedId</code>，只看 acknowledged 无法知道数据是否真的改变了。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>用 <code>$inc</code> 增加库存，用条件 filter 防止库存扣成负数。</li><li>对状态机写 <code>{status: &quot;UNPAID&quot;}</code> 到 <code>{status: &quot;PAID&quot;}</code> 的条件更新，重复执行第二次应不再修改。</li><li>练习 <code>$push</code> 配合 <code>$slice</code> 保留最近 20 条事件，并验证第 21 条不会让数组失控。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：<code>save()</code> 或整文档覆盖在并发场景会制造丢失更新；把 <code>$set</code> 的 filter 与业务唯一键配合，而不是依赖应用先查再改。</blockquote>
 <p><strong>验收证据：</strong> 能说明每个更新结果字段，并写出一个幂等且不会负库存的条件更新。 提交第一次与第二次更新的 <code>matchedCount</code>、<code>modifiedCount</code> 差异和最终文档。</p>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 删除、存在性、空值与危险操作符避坑"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【零基础必修】</span> 删除、存在性、空值与危险操作符避坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
 <p>删除与“置空”是两种不同语义。<code>deleteOne</code> 只删一条，<code>deleteMany</code> 可能一次清空集合；生产删除应优先软删除、审计记录、延迟清理和权限审批，而不是直接在 shell 里执行宽条件。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li><code>{field: null}</code> 同时匹配字段值为 <code>null</code> 和字段不存在，要精确区分时使用 <code>{field: {$type: &quot;null&quot;}}</code> 或配合 <code>$exists</code>。</li><li><code>$exists</code> 只判断存在性，不判断真假；数组字段、嵌套路径与稀疏索引的交互要用样本验证。</li><li><code>$ne</code>、<code>$nin</code>、正则前缀不理想时会扫大量文档，不能因为语法短就当成高选择性过滤。</li><li>删除前先对同一 filter 执行 <code>countDocuments</code>、导出备份并限制批量大小，开启认证后还要确认账号没有跨库误删权限。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>构造 3 条样本分别缺字段、值为 null、值为空字符串，比较 <code>{x: null}</code> 与 <code>$exists</code> 的结果。</li><li>把一次 <code>deleteMany</code> 改写为“先查 ID、备份、按 ID 有界删除”的四步流程。</li><li>使用应用层白名单字段与操作符映射，拒绝用户传入对象式查询。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：<code>$where</code> 执行 JavaScript 且难以优化，通常不应出现在业务查询；用户可控对象更不能直接传入 <code>find</code> 或 <code>update</code>。</blockquote>
 <p><strong>验收证据：</strong> 能准确解释 null 与缺字段差异，并给出可回滚的删除 SOP。 保留删除前计数、备份位置、执行 filter 与删除后核验结果。</p>
@@ -272,54 +272,54 @@ html[data-theme="dark"] .mgd_btn { color:#06130c; }
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 建模灵魂：嵌入、引用与有界数组"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 建模灵魂：嵌入、引用与有界数组</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
 <blockquote class="callout callout-warning">配图占位 <code>P-235</code>：一对少内嵌子文档与一对海量分集合引用及 16MB 红线对比图（目标文件 <code>assets/illustrations/mongodb-document-db-course/01-mongo-embed-vs-reference.webp</code>）</blockquote>
 <p>嵌入与引用不是“哪种更高级”，而是围绕读写边界做取舍。订单项通常固定数量少、总与订单一起读，可嵌入；用户的海量订单、无限评论和持续增长的访问日志不能塞进一个父文档。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>嵌入减少往返并让单文档更新保持原子，但会放大文档总体积，重复字段和更新子项也会重写更大文档。</li><li>引用把增长与写冲突隔离，却需要应用二次查询或 <code>$lookup</code>，并承担跨文档一致性、悬挂引用和额外索引成本。</li><li>判断顺序是“增长是否有界—是否一起读—是否独立更新—每个父文档最大多少”，而不是先追求页面一次返回全部数据。</li><li>子文档数量阈值是工程参数，可用 200、500 等作为评审起点，最终以 16MB、平均体积、峰值、索引与缓存命中决定。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>为订单、评论、设备事件各画一条读路径，并估算每父文档平均与峰值子项数。</li><li>对超过阈值的候选数组建立独立集合，保留父 ID 与稳定排序键并创建复合索引。</li><li>用 10 倍峰值样本写脚本测文档体积与查询延迟，记录拆分前后差异。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：把“现在每个用户只有 10 条地址”当成永久有界是最常见误判；是否允许无界增长必须写进模型评审。</blockquote>
 <p><strong>验收证据：</strong> 能为同一业务给出嵌入、引用两种方案并说明切换触发条件。 验收应包含体积估算表、最大数组约束和一条按父 ID 分页的引用查询。</p>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 引用模式、Bucket 分桶与 Schema 版本"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 引用模式、Bucket 分桶与 Schema 版本</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <p>当子项无界但访问模式是“按时间窗口看最近一段”时，Bucket 分桶往往比一事件一文档更高效。一个桶保存同设备、同小时或同租户的一批事件，控制单文档大小并把历史桶变不可变。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>Bucket 的设计键通常是“实体 ID + 固定时间窗”，桶内保留起止时间、计数和事件数组；查询按窗口定位少量桶。</li><li>桶必须设置最大事件数或字节数，写满后关闭并创建下一桶；不能让 <code>$push</code> 无限追加。</li><li>文档加入 <code>schemaVersion</code> 可支持平滑演进，但版本字段不是自动迁移器，读取代码仍需兼容旧版本并记录升级进度。</li><li>引用完整性由应用维护，删除父实体时要处理级联、孤儿清理与任务重试；不能假定 MongoDB 会自动外键约束。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>以 IoT 上报为例，选择按 <code>deviceId + hour</code> 建桶，保留 <code>seqFrom</code>、<code>seqTo</code>、<code>count</code>、<code>events</code>。</li><li>设定每桶最多 500 条或 1MB、达到阈值即封桶；测试乱序事件如何落入正确桶。</li><li>写入 3 个 schema 版本，让读取函数按版本分支并输出统一 DTO。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：时间桶必须考虑时区与乱序：迟到事件可能落入已关闭桶，应允许受控补写或转迟到桶，不能靠“服务器当前小时”想当然。</blockquote>
 <p><strong>验收证据：</strong> 能解释桶何时关闭、如何查询与清理，并能用版本字段读旧文档。 提交一份桶样本、体积上限和迟到事件处理规则。</p>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 Schema Validation：把关键约束放回数据库"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> Schema Validation：把关键约束放回数据库</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
 <p>MongoDB 允许灵活字段，但订单金额、状态枚举、租户 ID 这类核心字段应在集合层校验。JSON Schema Validation 可以限制必填、类型、枚举、范围与嵌套结构，同时保留新字段的受控演进空间。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>校验器用 <code>$jsonSchema</code> 描述 BSON 类型，<code>required</code>、<code>properties</code>、<code>enum</code>、<code>minimum</code> 要覆盖核心不变量。</li><li><code>validationLevel</code> 控制已有文档是否参与校验，<code>validationAction</code> 可设 <code>error</code> 或仅 <code>warn</code>；生产不能长期只 warn 而不处理坏数据。</li><li>Schema Validation 不等价于查询索引，也不会替代应用层授权、金额精度和跨文档业务规则。</li><li>上线新校验前先扫描存量违规文档，分批修复并观察，直接提高验证级别可能让正常写入突然失败。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>为订单集合写校验器，要求 <code>tenantId</code>、<code>orderId</code>、<code>status</code>、<code>total</code> 必填，状态只能取白名单值。</li><li>在测试集合验证缺字段、错误类型、负数金额与未知状态都被拒绝。</li><li>对存量数据运行审计查询，输出违规数量与抽样，再决定 error/warn 切换窗口。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：把校验器写得过死会阻碍兼容升级；<code>additionalProperties: false</code> 只有在明确禁止滚动发布新字段时才使用。</blockquote>
 <p><strong>验收证据：</strong> 能写出可读的 <code>$jsonSchema</code> 并用 4 个坏样本证明约束生效。 证据包括校验器定义、拒绝错误、审计查询与回滚到宽松模式的条件。</p>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 滚动发布下的 Schema 演进与双读双写"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 滚动发布下的 Schema 演进与双读双写</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
 <p>生产不会在同一秒升级所有应用。新增字段时先让旧版本忽略、新版本兼容双格式；删除或改名要经过“写新旧—读新旧—统计旧字段流量—停止写旧—清理”的 Expand-and-Contract 流程。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>新增可选字段风险最低，但必须有默认值策略与回填队列；大集合一次性全量回填会压垮 IO，应分批限速并记录断点。</li><li>字段改名不能只做数据库 rename，因为滚动期间旧进程仍写旧名；应同时接受两种读法，待旧流量归零后再收缩。</li><li>索引变更也要兼容发布，大集合建索引要评估资源窗口，后台建索引选项随版本变化，应以当前官方文档为准。</li><li>每个迁移都应有可观测指标：新旧字段计数、解析失败、队列积压与回滚开关，而不是凭日志感觉完成。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>写一个把 <code>amount</code> 拆分到 <code>amountMinor</code> 与 <code>currency</code> 的迁移计划，明确双写与兼容读。</li><li>批处理每 500 条写 checkpoint，并在压力上限或错误率超阈值时暂停。</li><li>模拟旧实例回滚，确认它仍能读到兼容格式且不会写坏新字段。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：禁止直接改名后立刻让所有服务切换；发布队列里混跑版本是常态，迁移脚本必须能暂停、续跑和回滚。</blockquote>
 <p><strong>验收证据：</strong> 能逐阶段说明数据格式、读路径、写路径和退出条件。 验收需要迁移前后抽样、双写差异计数与一次安全回滚演练。</p>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 乐观锁、版本号与并发条件更新"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 乐观锁、版本号与并发条件更新</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
 <p>MongoDB 单文档更新原子，不代表业务动作自动串行。两个请求同时读到版本 3，再各自写回版本 4，后写者会覆盖前者；乐观锁用 <code>version</code> 作为 filter 条件，把冲突变成可检测的失败。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>读取文档时带出 <code>version</code>，更新 filter 同时匹配 <code>_id</code> 与 <code>version</code>，update 中 <code>$inc: {version: 1}</code>。</li><li><code>modifiedCount === 0</code> 表示版本已变或对象已流转，不是数据库坏掉；应用应重读、判断业务状态并有限次重试。</li><li>版本号只解决更新丢失，不保证多个不同文档自动一致；跨文档库存、余额、订单状态仍需幂等键与事务/补偿。</li><li>高冲突文档会造成重试风暴，应减少热点、拆分计数或改成原子 <code>$inc</code>，不要无限循环重试。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>把 <code>UPDATE x SET v=v+1 WHERE id=? AND version=?</code> 结构映射为条件 <code>updateOne</code>。</li><li>并发执行两个相同版本更新，记录只有一条 <code>modifiedCount=1</code>。</li><li>加入 3 次指数退避重试与业务状态复核，验证第三次失败会进入冲突告警。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：版本号类型与起点必须统一，字符串 <code>&quot;10&quot;</code> 和数字 <code>10</code> 的排序/比较会造成隐性错误；过滤器还缺租户 ID 时可能越权更新。</blockquote>
 <p><strong>验收证据：</strong> 能证明并发冲突被检测且不会覆盖后写数据，并说明重试上限。 提交两个并发请求的结果、最终版本号与应用日志中的冲突处理。</p>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 变更历史、幂等键与 Outbox 事件"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 变更历史、幂等键与 Outbox 事件</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
 <p>“改完当前文档”与“告诉下游发生过什么”是两份责任。审计历史应只追加、带操作者、时间、前后快照摘要和关联 ID；异步事件不能先写数据库再发送 MQ 而没有任何补偿。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>同一文档内嵌有限条最近历史可加速页面，但完整审计应落独立集合或对象存储，避免主文档持续增长。</li><li>Outbox 把业务修改与待发事件放在同一事务或同一原子边界中，随后由投递器批量发送并记录状态。</li><li>消费端以 <code>eventId</code> 或业务幂等键建唯一索引，重复发送必须返回同一结果而不是重复扣款。</li><li>审计记录不能包含密码、令牌、完整证件号；敏感字段需脱敏、加密或只保存不可逆摘要。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>为订单状态变化写一条 history，包含 <code>orderId</code>、<code>from</code>、<code>to</code>、<code>actorId</code>、<code>occurredAt</code>、<code>requestId</code>。</li><li>设计 outbox 文档与状态字段，演示发送超时后重试仍只产生一次下游效果。</li><li>给下游集合建立唯一幂等索引，并验证重复事件不会重复记账。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要用日志文件代替审计账本；日志会被轮转且格式不保证持久。也不要让审计历史无限嵌入主文档导致 16MB 事故。</blockquote>
 <p><strong>验收证据：</strong> 能说清原子写入边界、重复投递与审计保留期，并给出可恢复状态机。 验收证据包括一条 outbox、一次重试、唯一索引冲突统计与历史查询结果。</p>
@@ -328,36 +328,36 @@ html[data-theme="dark"] .mgd_btn { color:#06130c; }
 <section class="stage-banner" id="stage-3"><h2>阶段三：进阶——聚合管道、索引与 explain 证据（第 13–18 课）</h2></section>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 聚合管道：按阶段思考数据流"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 聚合管道：按阶段思考数据流</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <p>聚合管道像流水线，每个阶段接收上一阶段文档并输出新文档。<code>$match</code> 过滤、<code>$project</code> 定形、<code>$group</code> 聚合、<code>$unwind</code> 展开数组、<code>$lookup</code> 关联；顺序会显著影响扫描量与内存。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>管道阶段顺序不是语法自由：先过滤和投影再分组/关联，通常能减少后续文档数与字段体积。</li><li><code>$group</code> 的 <code>_id</code> 就是分组键，累计器 <code>$sum</code>、<code>$avg</code>、<code>$min</code>、<code>$max</code> 等必须作用在明确数值或计数上。</li><li><code>$unwind</code> 会把一个数组拆成多行，数组长度为 0 时默认丢弃该文档，需要 <code>preserveNullAndEmptyArrays</code> 时先想清业务口径。</li><li>大聚合受 <code>allowDiskUse</code>、内存限制与索引影响；输出超过 16MB 的单个聚合结果文档会失败，应使用 <code>$merge</code>/<code>$out</code> 或分批。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>从订单样本写“已支付订单按客户汇总金额”的 4 阶段管道。</li><li>把 <code>$match</code> 提前与放在 <code>$group</code> 后做对比，记录输入/输出文档数与耗时。</li><li>用 <code>$project</code> 去掉大数组后再 <code>$lookup</code>，比较内存和执行统计。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：管道没有隐式排序，<code>$group</code> 不保证每组顺序；分页或窗口计算必须显式 <code>$sort</code> 并使用稳定键。</blockquote>
 <p><strong>验收证据：</strong> 能画出阶段输入输出，用样本证明过滤下推确实减少处理量。 提交管道 JSON、各阶段统计和一条边界数据，说明空数组与 null 如何被处理。</p>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 分组、展开与关联：把计算口径写清"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 分组、展开与关联：把计算口径写清</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
 <p>复杂聚合最常见的 Bug 不是语法，而是重复计数。数组 <code>$unwind</code> 后再 <code>$sum</code> 会把父级金额按子项复制；先确定粒度，再做关联或累计，才能避免报表金额虚高。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>在管道前段写注释化 <code>sourceRowKind</code> 或用 <code>$project</code> 记录展开前后标记，保证团队理解一行代表订单还是订单项。</li><li><code>$lookup</code> 的结果是数组，按业务可能为空、一个或多个；后续 <code>$unwind</code> 要处理空数组和重复匹配。</li><li><code>$lookup</code> 的 <code>pipeline</code> 形式可带匹配条件与投影，避免拉回整份大文档；被关联字段必须有合适索引。</li><li><code>$facet</code> 可以在同一输入生成多个统计分支，但各分支会各自计算，不能因为“只扫一次”就忽略内存成本。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>用两组订单项验证 <code>$unwind</code> 后直接求和为何金额翻倍，再把合计移到展开前。</li><li>给 <code>$lookup</code> 加 <code>pipeline: [{$match:...}, {$project:...}]</code>，只取需要的客户字段。</li><li>测试关联为空、关联一条、关联重复三条的三种输出，确认口径和去重规则。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：关联后不去重或不在正确粒度计数会造成报表与账务不一致；若需要多个一对多关联，应拆成 <code>$facet</code> 或预聚合，避免笛卡尔爆炸。</blockquote>
 <p><strong>验收证据：</strong> 能用一份图表注明每阶段文档粒度和数量，避免重复计数。 证据包括父订单原始金额、展开后的行数与聚合后的金额核对。</p>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 explain(&quot;executionStats&quot;)：抓 COLLSCAN 与低效管道"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> explain("executionStats")：抓 COLLSCAN 与低效管道</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
 <p><code>explain</code> 不是性能装饰，而是证据工具。对查询使用 <code>explain(&quot;executionStats&quot;)</code>，重点看 winning plan 是否 <code>COLLSCAN</code>、扫描文档数 <code>totalDocsExamined</code> 与返回数 <code>nReturned</code> 的差距、索引键扫描和排序是否使用内存。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>查询只返回 10 条却扫描 100 万条，说明缺少高选择性索引或条件无法使用索引；不要只看耗时，因为缓存和机器噪声会误导。</li><li><code>IXSCAN</code> 后再 <code>FETCH</code> 是常见路径，索引键数、过滤掉的比例与 <code>totalKeysExamined</code> 能解释是否真正缩小范围。</li><li>管道中 <code>$match</code> 和 <code>$sort</code> 能否使用索引要看位置、表达式与类型；对字段做函数计算通常让索引失效。</li><li>生产 diagnosis 要针对真实分布与时间窗，开发库只有 10 条数据时全表扫描也很快，绝不代表上线安全。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>准备 10 万条合成订单，分别执行无索引状态查询与 <code>{tenantId, status, createdAt}</code> 复合索引查询。</li><li>对比 <code>totalDocsExamined/nReturned</code>、是否 <code>COLLSCAN</code>、是否出现 blocking sort。</li><li>把结果写入调优记录，并增加一个类型不匹配的查询证明隐式转换或分支过滤问题。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要仅在 shell 输出里截一张 <code>explain</code> 图就宣布优化完成；查询参数、数据分布、MongoDB 版本与缓存状态都会影响执行计划。</blockquote>
 <p><strong>验收证据：</strong> 能直接指出 winning plan 的证据，并用扫描比说明索引有效。 保留优化前后 explain 摘要、数据量、索引定义和返回结果一致性校验。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 单字段、复合、多键、唯一与稀疏索引"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 单字段、复合、多键、唯一与稀疏索引</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
 <p>索引是排序后的键与文档位置映射，能减少扫描但会增加写入、磁盘与缓存成本。单字段索引适合简单高选择条件；复合索引按最左前缀支持多种查询；数组字段会生成多键索引，同一文档不会被多个相同索引键重复计数。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>唯一索引用于业务幂等键与自然键，空值、嵌套路径和多键组合的唯一性语义要用样本测试。</li><li>部分索引只覆盖满足 <code>partialFilterExpression</code> 的文档，可显著缩小审计/待处理状态索引；查询必须带上兼容过滤条件才容易命中。</li><li>稀疏索引只跳过缺字段文档，但 <code>{field: null}</code> 会匹配缺字段并可能无法利用；多数新项目优先评估部分索引。</li><li>索引越多写放大越高。上线前列出现有查询模板、字段顺序、重复索引与长期未使用索引，再做增删。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>为“按租户+状态+时间”列表建复合索引，用三种查询验证最左前缀。</li><li>为 <code>requestId</code> 建唯一索引并注入重复写入，确认错误码与幂等处理。</li><li>给 <code>status: &quot;PENDING&quot;</code> 建部分索引，比较它与全量索引的大小和 explain。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：多键索引与唯一索引组合不能保证数组元素级全局唯一；不要把数组索引当外键或跨文档约束。</blockquote>
 <p><strong>验收证据：</strong> 能根据查询模板选择索引类型，并解释每个索引的写入成本。 提交 <code>getIndexes()</code>、索引大小、命中计划与重复键错误样本。</p>
@@ -365,18 +365,18 @@ html[data-theme="dark"] .mgd_btn { color:#06130c; }
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 ESR 黄金排序法与复合索引设计"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> ESR 黄金排序法与复合索引设计</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
 <blockquote class="callout">配图占位 <code>P-236</code>：聚合管道早过滤下推与复合索引等值-排序-范围三段顺序图（目标文件 <code>assets/illustrations/mongodb-document-db-course/02-mongo-esr-index-pipeline.webp</code>）</blockquote>
 <p>ESR 指 Equality、Sort、Range：常见单表查询中，等值过滤字段在前，排序字段居中，范围字段在后。它来自索引扫描与排序方式，不是对所有查询都成立的死规则；多等值字段之间顺序常可由基数与复用查询决定。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>等值条件把扫描范围缩到连续区间，排序字段在后有机会直接满足顺序，范围字段最后避免其后的键失去定位价值。</li><li>当查询没有排序、排序方向混合或范围条件很多时，要回到实际 explain；不能机械地把所有字段套成 E-S-R。</li><li>同一索引可服务多个查询的最左前缀，索引字段顺序要覆盖高频组合，少建“每个字段一条”的重复索引。</li><li>多键数组放在复合索引中会改变边界，范围与排序能力受限；需要与 <code>$elemMatch</code> 和实际数据验证。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>为 <code>{tenantId: E, status: E, createdAt: S, amount: R}</code> 写索引并验证查询计划。</li><li>构造缺少 <code>tenantId</code>、只按 <code>createdAt</code>、只按 <code>amount</code> 的三种查询，判断是否命中。</li><li>把 ESR 顺序故意改成 R-S-E，记录扫描数与 blocking sort 变化。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：ESR 不解决低选择性字段问题；若 95% 文档都是同一状态，它不能把扫描量降下来，可能需要改变模型、分片或时间窗口查询。</blockquote>
 <p><strong>验收证据：</strong> 能结合查询日志解释为什么选择该顺序，并给出至少两个被同一索引覆盖的查询。 验收包含索引定义、三类查询的 explain、扫描比与写放大评估。</p>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 TTL、部分、隐藏与通配索引的取舍"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> TTL、部分、隐藏与通配索引的取舍</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
 <p>生命周期与查询模式不同，索引策略也不同。TTL 索引按日期字段由后台任务删除过期文档，不保证精确秒级；部分索引只覆盖需要的子集；隐藏索引可先关闭优化器可见性做验证；通配索引适合不可预知字段但容易膨胀且选择性较弱。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>TTL 字段必须是支持的日期类型，过期清理是后台异步过程；不能把 TTL 当合规删除证明，敏感数据仍需显式擦除与审计。</li><li>部分索引在查询不带对应过滤时可能用不上，文档必须满足表达式，写法随版本与类型变化，应查阅官方文档。</li><li>隐藏索引可用于评估删除风险，但隐藏不等于删除，也不能替代完整回滚与压测。</li><li>通配索引适合多租户动态属性和探索查询，不适合高频精确业务键；字段路径无限增长会造成索引键爆炸。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>为会话集合设置 24 小时 TTL，观察过期文档数量与清理延迟，并记录业务允许的时间误差。</li><li>隐藏一个候选索引运行关键查询，比较计划与耗时，再决定保留或删除。</li><li>对动态属性集合限制字段白名单，说明为什么没有直接对任意用户输入建通配索引。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：TTL 删除不会触发你想象的同步通知，也不能按租户定制不同保留期；多保留策略应在建模时拆集合或另设清理任务。</blockquote>
 <p><strong>验收证据：</strong> 能区分 TTL 清理与业务删除，并说明索引隐藏、部分与通配的成本。 证据包含 TTL 配置、清理延迟样本、隐藏索引前后计划和动态字段白名单。</p>
@@ -385,36 +385,36 @@ html[data-theme="dark"] .mgd_btn { color:#06130c; }
 <section class="stage-banner" id="stage-4"><h2>阶段四：深入——WiredTiger、副本、事务、变更流与分片（第 19–24 课）</h2></section>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 WiredTiger 缓存、检查点与 journal"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> WiredTiger 缓存、检查点与 journal</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
 <p>WiredTiger 是 MongoDB 的存储引擎。它用内存缓存承载热页、日志（journal）保证崩溃恢复，并周期性做 checkpoint。缓存不是越大越好，数据库需要给文件系统缓存、索引构建与压缩留空间。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>数据先进入缓存并写 journal，再按检查点落盘；未刷盘的脏页与 journal 决定崩溃恢复范围。</li><li>缓存压力会触发淘汰，热点索引和大聚合争抢内存，表现为延迟抖动；需要看 cache dirty、pages evicted、checkpoint 时间。</li><li>写入突发、长事务和大量索引构建会增加脏页与恢复时间，容量规划必须包含 journal 与磁盘 IO。</li><li>备份要包含一致的数据文件与 journal；复制文件系统时随意拷贝活文件不能替代受支持的快照或备份方案。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>在本地实例读取 <code>db.serverStatus().wiredTiger.cache</code>，记录 bytes currently in cache 与 dirty。</li><li>用慢查询/大聚合制造缓存压力，观察 page faults、evictions 和延迟变化。</li><li>写一份容量表，列出数据、索引、工作集、检查点与 journal 的磁盘预算。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要为了“命中率 100%”把缓存撑满整机；内存不足会导致 OOM、文件系统缓存萎缩和检查点失败。</blockquote>
 <p><strong>验收证据：</strong> 能解释一次写入从缓存、journal 到 checkpoint 的路径，并指出可观测指标。 提交指标快照、压力前后对比和容量预算，明确哪些值依赖工作集而非文档总大小。</p>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 副本集选举、读写关注与故障切换"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 副本集选举、读写关注与故障切换</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
 <p>副本集通过多个成员保存同一数据：一个 Primary 接收写，Secondaries 复制 oplog。多数派投票选出新 Primary，因此 3 成员容忍 1 台故障，2 成员不能自动容忍任一成员失效。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li><code>writeConcern: {w:&quot;majority&quot;, j:true}</code> 表示多数成员确认并落 journal，延迟更高但降低故障丢写窗口。</li><li><code>readConcern: &quot;majority&quot;</code> 与读偏好一起控制能读到哪些已复制数据；<code>secondaryPreferred</code> 可能读到旧数据，不能用于刚写后强一致读。</li><li>复制延迟、优先级、隐藏成员与投票权影响切换与读能力；维护时不能让所有投票成员同时下线。</li><li>故障切换不是零中断，驱动要正确处理重试写、事务重试与服务发现，业务还需幂等。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>用 3 成员本地副本集启动，查看 <code>rs.status()</code> 的 Primary/Secondary 与复制延迟。</li><li>停掉一个 Secondary，验证读写继续；再停一个成员观察 Primary 失去多数后的写行为。</li><li>让应用带 majority 写关注并插入带幂等键的数据，模拟连接重试。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：<code>w:1</code> 加上单节点 Primary 重启仍可能丢最后一段写；读从库也不等于扩容免费，副本会占用同样存储与 IO。</blockquote>
 <p><strong>验收证据：</strong> 能根据业务选择 writeConcern/readConcern，并演练一次安全故障切换。 证据包括成员角色、oplog 时间、写关注与故障窗口内的写入结果。</p>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 多文档事务的代价、重试与边界"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 多文档事务的代价、重试与边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
 <p>MongoDB 支持跨文档/跨集合事务，但事务不是让任意规模系统自动 ACID 的魔法。它会持有锁与快照、增加 oplog 和网络往返，长事务会放大冲突、缓存压力与恢复成本。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>事务内的读写使用 session，提交与中止必须处理 <code>TransientTransactionError</code>、<code>UnknownTransactionCommitResult</code> 等可重试类别，并按官方规则重试整个事务。</li><li>先尽量用单文档原子性或幂等状态机解决问题；真正需要“余额扣减+流水+订单”原子边界时再用事务。</li><li>事务超时、文档数、锁等待与写冲突要设上限，热点账户或库存应通过原子条件更新与拆分热点避免。</li><li>事务外的副作用（发邮件、调第三方、写外部系统）不能在事务内直接做，应与 Outbox 或补偿机制衔接。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>把转账实现为两个账户更新与一条流水写入的 session 事务。</li><li>注入一个临时错误，确认事务中止后三条数据都未生效，并验证重试幂等。</li><li>并发更新同一账户制造写冲突，记录重试次数并在超限后告警。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：事务提交结果不确定时不能直接当成失败回滚；应重试 commit 或读取事务状态，避免重复扣款。</blockquote>
 <p><strong>验收证据：</strong> 能说明事务边界、重试分类和副作用处理，并用数据证明失败的原子性。 提交事务日志摘要、冲突样本、重试次数与最终账实核对。</p>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 Change Streams、Resume Token 与下游幂等"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> Change Streams、Resume Token 与下游幂等</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Change Streams 监听集合、数据库或集群的 oplog 变更，适合触发搜索同步、缓存失效、审计和数据管道。它依赖副本集/分片集群的复制机制，不是单节点上的“消息队列替代品”。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>每个 change event 带 <code>_id</code>、操作类型、namespace、文档键和 cluster time；恢复依赖 resume token，token 必须与检查点一起持久化。</li><li>断线后从上次 token 恢复，历史窗口受 oplog 保留时间限制；长时间停机可能让 token 失效，需要全量对账与重新初始化。</li><li>下游处理应先写幂等表或唯一键，再确认 checkpoint；先推进 token 后处理事件会在崩溃时永久漏数据。</li><li>更新事件的 <code>fullDocument</code> 可用性取决于配置，删除事件通常只有键；消费者需要更新前后语义与乱序规则。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>监听 orders 集合，插入/更新/删除各产生一个事件并打印 <code>operationType</code> 与 <code>documentKey</code>。</li><li>把 resume token 与业务处理结果写在同一检查点逻辑中，模拟断线后从 token 继续。</li><li>给下游接收器加唯一事件 ID，重复投递两次仍只有一条业务记录。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：oplog 窗口不是无限备份；下游积压监控缺失会让系统在恢复时被迫全量重建。</blockquote>
 <p><strong>验收证据：</strong> 能画出事件到下游的确认顺序，并解释何时需要全量对账。 提交一条 resume token、恢复后的首事件、下游去重结果与 oplog 窗口估算。</p>
@@ -422,18 +422,18 @@ html[data-theme="dark"] .mgd_btn { color:#06130c; }
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 分片架构、mongos 与均衡器"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 分片架构、mongos 与均衡器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <blockquote class="callout">配图占位 <code>P-237</code>：副本集一主多从选主与按哈希片键分散写入多片簇架构图（目标文件 <code>assets/illustrations/mongodb-document-db-course/03-mongo-replicaset-sharding.webp</code>）</blockquote>
 <p>分片把集合按片键切成多个 shard，mongos 负责路由，config server 保存元数据与 chunk 分布。分片解决容量与写吞吐扩展，但也增加路由、跨分片查询、事务与运维复杂度，不是所有集合都该分片。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>未分片集合仍落在 primary shard；分片前要确认数据增长、单节点容量或写热点已经超出现有架构承载。</li><li>chunk 迁移由 balancer 做，写入倾斜、查询模式和片键选择会引发迁移风暴与局部热点。</li><li>跨分片查询需要 scatter-gather，结果合并与排序在 mongos；没有片键的高频查询可能访问所有 shard。</li><li>分片键一经选择影响长期路由，改片键/reshard 操作复杂且有资源成本，必须先压测、评估并保留回滚方案。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>画出 client→mongos→config servers→shards 的请求路径，标出读写与元数据查询。</li><li>用 2 个 shard 教学环境比较按租户查询与不带租户查询的 shard 命中数。</li><li>开启/观察 balancer 与 chunk 分布，记录一次写入风暴时的 CPU、磁盘和延迟。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不能在业务低峰用“先分片再说”绕过建模与索引问题；无索引的慢查询会被分散到更多节点，运维成本反而放大。</blockquote>
 <p><strong>验收证据：</strong> 能解释 mongos 不存业务数据、config server 保存元数据、balancer 搬 chunk 三件事。 验收包含集群拓扑、查询路由证据、chunk 分布和容量/故障假设。</p>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 片键选择：哈希分散与范围局部性"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 片键选择：哈希分散与范围局部性</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <p>片键决定文档写到哪里。单调递增 <code>_id</code> 或时间戳会把新写全部压到一个 chunk 的热点，导致“分了很多片但只有一片在忙”；哈希片键把值打散，范围片键保留时间局部性但需要处理热点。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>单调递增片键的写热点可通过 hashed shard key、复合片键或预分片缓解，但哈希会牺牲相邻范围查询的局部性。</li><li>复合片键常把租户/业务实体与时间或哈希字段组合，既保留查询定向又分散增长；顺序与基数必须符合主要查询。</li><li>高基数不等于好片键：若查询从不带该字段，所有查询都会广播；低基数则 chunk 少、分散差。</li><li>Zone sharding 可按地域/租户把数据固定到 shard，但引入容量规划与故障域约束，需确认数据驻留合规。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>比较 <code>{createdAt: 1}</code>、<code>{tenantId: 1, createdAt: 1}</code>、<code>{tenantId: &quot;hashed&quot;}</code> 在写入与按租户查询上的差异。</li><li>用 3 个租户、单租户 80% 流量的样本测试 chunk 分布，识别热点。</li><li>为单租户大客户设计拆分实体键或 zone 策略，并写明查询必须带哪些字段。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：直接选择 <code>{_id: &quot;hashed&quot;}</code> 能让写入均匀，却可能让“按订单号查单”变成全 shard 广播；片键必须服务核心访问路径。</blockquote>
 <p><strong>验收证据：</strong> 能根据写入增长与查询模式选出片键，并用分布样本证明不会只热一个 shard。 提交候选片键矩阵、路由命中数、chunk 分布与回滚/reshard 成本。</p>
@@ -442,54 +442,54 @@ html[data-theme="dark"] .mgd_btn { color:#06130c; }
 <section class="stage-banner" id="stage-5"><h2>阶段五：精通——安全、性能、备份与项目收官（第 25–30 课）</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="第 25 课 认证、RBAC、TLS 与 27017 公网红线"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-core">【零基础必修】</span> 认证、RBAC、TLS 与 27017 公网红线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
 <p>MongoDB 默认端口 27017 一旦裸露公网，就会被自动化扫描、弱口令尝试和数据勒索。上线必须启用认证、按环境隔离网络、最小权限授权、TLS 或受控私网，并关闭不必要的管理入口。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>为应用、备份、监控、只读分析建立不同账号，角色只授予所需数据库与集合操作；禁止所有服务共用管理员。</li><li>网络层先限制安全组/防火墙到应用子网，再配置 TLS；仅靠复杂密码不能抵御端口扫描、重放和凭证泄露。</li><li>管理员操作应通过堡垒机、短期凭证和审计记录，连接串不能提交到 Git，也不能出现在日志/截图里。</li><li>定期轮换密码、证书与密钥，删除离职账号和过期 token；认证开启前先验证现有用户和启动参数，避免把自己锁在外面。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>在隔离实验环境创建 <code>app_rw</code> 只能读写业务集合、<code>backup_ro</code> 只能读备份所需视图的账号。</li><li>用错误密码、无角色账号、非授权数据库分别尝试连接/写入，确认被拒绝并记录审计。</li><li>检查监听地址与防火墙，确保 27017 不从公网可达；保存证书有效期与轮换负责人。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要以“内网所以安全”为理由省略认证；横向移动一旦发生，无认证数据库会成为最容易复制的一块数据。</blockquote>
 <p><strong>验收证据：</strong> 能证明应用账号无法越权、端口不对公网开放，并有凭证轮换与审计路径。 提交脱敏的监听信息、角色权限矩阵、拒绝日志与证书到期提醒。</p>
 </div></article>
 <article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="第 26 课 慢查询、profiler 与连接池调优"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-core">【核心必学】</span> 慢查询、profiler 与连接池调优</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
 <p>性能问题要先定位是数据库、网络、应用反序列化还是查询计划。MongoDB 的慢查询日志、database profiler、<code>currentOp</code>、<code>serverStatus</code> 与驱动指标要一起看；只盯 CPU 往往找不到根因。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>profiler 级别和生产数据会影响性能、日志量与敏感字段，不能用最高级别长期常开；应按受控窗口采样并脱敏。</li><li>连接池的大小要结合应用实例数、MongoDB 连接处理与数据库并发；无限新建连接会耗尽内存和调度资源。</li><li>批量查询要避免 N+1，改用 <code>$in</code>、聚合或缓存时仍要防超大数组和热点；连接超时、服务器选择超时分开诊断。</li><li>调优后用同一数据分布、并发与缓存条件复测 P50/P95/P99，不能只报平均值。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>给慢查询开启短时 profiler，按 <code>millis</code>、<code>planSummary</code>、<code>nreturned</code> 汇总最差模板。</li><li>修正一条 COLLSCAN 和一个 N+1 查询，分别记录数据库扫描与网络往返变化。</li><li>压测 20/50/100 并发，观察连接等待、GC/池阻塞和数据库排队，选出不抖动的配置。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要只增加连接池大小来“解决慢”；下游已经饱和时更多并发只会把延迟放大并引发雪崩。</blockquote>
 <p><strong>验收证据：</strong> 能把慢查询定位到计划/网络/应用层，并给出改动前后延迟分布。 证据包含 profiler 摘要、查询模板、连接池配置与压力曲线。</p>
 </div></article>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="第 27 课 备份、恢复、升级与撕裂写保护"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-core">【核心必学】</span> 备份、恢复、升级与撕裂写保护</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
 <p>备份的目标是可恢复，不是文件存在于某个盘。MongoDB 备份分为逻辑导出（mongodump/restore）与快照/物理方案；副本集要有一致时间点，分片集群要考虑所有分片与 config server 的一致性。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>备份前确认数据库版本、拓扑、认证、oplog 窗口、加密与保留策略；恢复目标版本可能需要中间版本升级或工具兼容。</li><li>mongodump 对小库简单，但超大库恢复慢且索引/数据会重建；物理快照恢复快，必须遵守官方一致性步骤，不能在脏写时随意拷贝。</li><li>定期做空环境恢复演练，核对文档数、集合索引、用户角色、唯一约束与抽样哈希；没有恢复演练不能声称有备份。</li><li>升级前阅读官方兼容矩阵、备份并测试驱动；副本集滚动升级一次只动一个成员，确认健康后再继续。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>导出一个小型集合，删除测试集合后恢复，比较文档数、索引与 20 条抽样哈希。</li><li>写一份 RPO/RTO 表：备份频率、保留期、恢复耗时与可接受数据丢失窗口。</li><li>模拟一个版本升级前的回滚检查，记录旧驱动与新服务器兼容性。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：备份文件不能和源数据库放在同一故障域且使用同一权限；勒索或误删会同时带走。</blockquote>
 <p><strong>验收证据：</strong> 能在新环境恢复并验证数据、索引、角色和业务查询，且说明 RPO/RTO。 提交恢复日志、抽样校验、备份加密/异地副本与升级回滚清单。</p>
 </div></article>
 <article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="core" data-title="第 28 课 NoSQL 注入与用户可控查询对象"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-core">【核心必学】</span> NoSQL 注入与用户可控查询对象</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
 <p>MongoDB 注入不一定长成 SQL 字符串，用户提交的 JSON 对象可能把查询操作符变成 <code>$ne</code>、<code>$gt</code>、<code>$where</code>，或者利用类型混淆绕过条件。防护核心是让用户输入永远保持“值”的身份，绝不能直接成为查询结构。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>登录/鉴权查询要把字符串校验后显式放入 <code>{username: String(input.username), passwordHash: ...}</code>，不要直接 <code>find(req.body)</code>。</li><li>写接口对字段名、操作符和嵌套深度做白名单与类型转换；拒绝原型污染键、<code>$</code> 开头操作符和超深对象。</li><li>查询 JSON 解析后仍要做 schema 校验与参数化模板；正则模式要转义用户输入并限制长度，避免 ReDoS 与全表扫描。</li><li>日志里记录拒绝原因与请求 ID，不要记录密码、token 或完整证件内容，避免把注入尝试变成新的数据泄露。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>构造 <code>{username: {&quot;$ne&quot;: null}}</code> 一类输入，证明原样传入会扩大匹配，改用 <code>String()</code> 与白名单后失效。</li><li>给 API 加 JSON Schema/类型检查，拒绝对象式用户名、未知操作符、超长正则和嵌套超限。</li><li>用 Mongoose/驱动层参数化模板与最小权限账号双重验证，检查拒绝日志已脱敏。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：只用字符串拼接把 <code>$where</code> 当高级功能是典型的注入入口；生产通常不应启用 <code>$where</code>，更不能用它处理用户表达式。</blockquote>
 <p><strong>验收证据：</strong> 能用恶意输入样本证明查询不再把用户对象当操作符，且应用日志不泄露敏感数据。 证据包含攻击样本、拒绝状态码、回归正常请求与权限审计结果。</p>
 </div></article>
 <article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="第 29 课 敏感字段、字段级加密与合规保留"><div class="lesson-head"><h3 class="lesson-title">第 29 课 <span class="badge badge-core">【核心必学】</span> 敏感字段、字段级加密与合规保留</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
 <p>数据库安全不仅是登录认证。手机号、证件、支付标识、健康信息等敏感字段要有分类、访问审计、脱敏展示、密钥管理和保留/删除策略；字段级加密解决的是数据在使用边界和存储中的暴露问题，不是取代网络隔离。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>先做数据分类与最小化，能不存就不存；需要检索的字段与必须保密的字段分开，盲索引/确定性索引会泄露频率，不能随意建。</li><li>客户端字段级加密/查询加密涉及密钥服务、KMS、驱动版本与访问策略，密钥丢失可能让数据永久不可读，必须先演练恢复。</li><li>掩码、脱敏视图与审计账号按角色分离；导出、备份和日志同样遵守保留与删除要求。</li><li>合规删除要覆盖主集合、副本、备份、搜索索引和缓存，并保存删除任务回执；TTL 清理不等于法律意义上的立即删除。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>列出 PII 字段清单与访问角色，给出“需要展示/需要检索/禁止明文”的处理方式。</li><li>在实验环境为敏感字段设计掩码查询，确认普通分析账号无法读取原值。</li><li>写一份删除请求 SOP，包含副本确认、备份保留例外与下游同步完成证据。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要为了支持模糊搜索把全量敏感明文复制到日志或搜索索引；加密字段无法直接范围查询时，应改变业务需求而不是降低保护。</blockquote>
 <p><strong>验收证据：</strong> 能完成数据分类、角色隔离、加密/脱敏方案与可审计的删除流程。 提交字段矩阵、KMS/密钥恢复流程、脱敏样例和下游删除回执。</p>
 </div></article>
 <article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="plus" data-title="第 30 课 项目收官：电商、内容与日志三套模型"><div class="lesson-head"><h3 class="lesson-title">第 30 课 <span class="badge badge-plus">【进阶精通】</span> 项目收官：电商、内容与日志三套模型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
 <p>最后把前 29 课拼成可运行设计。电商重点是库存/订单状态与幂等，内容重点是读多写少、评论增长和全文/热度排序，日志/事件重点是批量写、TTL、Bucket 与下游分析。三套模型共享同一条原则：按读路径和增长边界建模。</p>
-<p><strong>先把机制拆开。</strong></p>
+<p><strong>先把机制拆开</strong></p>
 <ul><li>电商用订单主文档内嵌有界订单项，商品与用户引用；库存用原子条件更新，跨文档支付用幂等键、事务或 Outbox，不以一个巨大订单文档解决全部一致性。</li><li>内容系统把文章正文、作者引用、评论分集合与热度缓存分层，唯一 slug 与发布状态建索引；评论分页按游标而不是深 skip。</li><li>日志/事件采用 Bucket 或时序集合，批量写、少字段、TTL/归档与聚合索引分离；绝不为每条报文建索引，也不把 user_id/request_id 塞进无限基数标签。</li><li>验收必须包含容量估算、索引清单、故障注入、备份恢复和权限矩阵；能用测量结果说明何时应迁移到 ClickHouse/时序/搜索系统。</li></ul>
-<p><strong>落地顺序。</strong></p>
+<p><strong>落地顺序</strong></p>
 <ol><li>选一套业务写完整模型卡：集合、字段类型、增长上限、索引、权限、保留与事件。</li><li>准备 1 万条模拟数据，运行列表、详情、聚合、分页和故障重试五个场景。</li><li>写出“继续用 MongoDB”与“迁出到专用系统”的触发阈值，附成本和数据迁移风险。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：项目报告不能只贴 CRUD 代码；没有容量、索引和故障证据，就无法证明设计能上线。</blockquote>
 <p><strong>验收证据：</strong> 能交付可复现模型、关键查询 explain、容量表、安全矩阵与恢复演练。 证据中应包含正常/峰值/故障三类数据，并明确仍未验证的真实硬件与生产负载。</p>

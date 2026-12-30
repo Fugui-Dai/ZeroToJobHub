@@ -1,8 +1,8 @@
 # 第 71 课：美式英语 vs 英式英语（核心差异对照）
 
 ### 先回答最关键的问题：**本教程默认使用的是【美式英语（US）】！**
-- **为什么默认选美式？** 软件开发官方文档、北美科技圈、全球大多数国际会议和教程视频都以**美式拼写与美音（General American）**为主，对新手来说**先固定学透一套（美式）**最省力、最不容易混！
-- **那遇到英国、欧洲、澳洲客户怎么办？** 别慌——核心语法 95% 一样，只需要认得下面这 **4 组高频差异**，就能无缝听懂英式英语！
+- **为什么默认选美式？** 软件开发官方文档、北美科技圈、全球大多数国际会议和教程视频都以**美式拼写与美音（General American）**为主，对新手来说**先固定学透一套（美式）**最省力、最不容易混。
+- **那遇到英国、欧洲、澳洲客户怎么办？** 别慌——核心语法 95% 一样，只需要认得下面这 **4 组高频差异**，就能无缝听懂英式英语。
 
 ---
 
@@ -16,11 +16,11 @@
 | **单 `l`**<br>vs **双 `l`** | `canceled` / `traveled` / `labeling` | `cancelled` / `travelled` / `labelling` | 已取消 / 旅行过 / 贴标 |
 | **其它高频** | `catalog` / `program` / `check` / `gray` / `license` | `catalogue` / `programme` / `cheque` / `grey` / `licence` | 目录 / 程序 / 支票 / 灰 / 执照 |
 
-*(小提示：写同一份英文简历或合同，**从头到尾统一用美式或统一用英式**，不要一半写 `color` 一半写 `cancelled`！)*
+*(小提示：写同一份英文简历或合同，**从头到尾统一用美式或统一用英式**，不要一半写 `color` 一半写 `cancelled`)*
 
 ---
 
-### 二、高频用词差异（16 组出国 / 外贸最容易懵！）
+### 二、高频用词差异（16 组出国 / 外贸最容易懵）
 
 | 中文 | 美式英语（US） | 英式英语（UK） | 防坑提醒 |
 | :--- | :--- | :--- | :--- |
@@ -30,20 +30,20 @@
 | 买单（餐厅） | `check` | `bill` | — |
 | 堂食还是打包 | `For here or to go?` | `Eat in or take away?` | — |
 | 休假 / 假期 | `vacation` | `holiday` | — |
-| 货车 / 卡车 | `truck` | `lorry` | 外贸物流常见！ |
+| 货车 / 卡车 | `truck` | `lorry` | 外贸物流常见。 |
 | 停车场 | `parking lot` | `car park` | — |
-| 排队 | `line` | `queue`（读 `/kjuː/`） | 软件队列也叫 `queue`！ |
+| 排队 | `line` | `queue`（读 `/kjuː/`） | 软件队列也叫 `queue`。 |
 | 手机 | `cell phone` | `mobile (phone)` | — |
-| 邮编 | `ZIP code` | `postcode` | 外贸填地址必分！ |
+| 邮编 | `ZIP code` | `postcode` | 外贸填地址必分。 |
 | 洗手间 | `restroom / bathroom` | `toilet / loo` | — |
 | 垃圾 | `trash / garbage` | `rubbish` | — |
 | 秋天 | `fall` | `autumn` | — |
-| **楼层（超大坑！）** | **`1st floor` = 1 楼** | **`ground floor` = 1 楼**<br>**`1st floor` = 2 楼！** | 在英国订房别搞错楼层！ |
+| **楼层（超大坑）** | **`1st floor` = 1 楼** | **`ground floor` = 1 楼**<br>**`1st floor` = 2 楼！** | 在英国订房别搞错楼层。 |
 | 药店 | `pharmacy / drugstore` | `chemist` | — |
 
 ---
 
-### 三、美音 vs 英音核心音标差异（10 个天天见！）
+### 三、美音 vs 英音核心音标差异（10 个天天见）
 
 | 单词 | 美音（US，本手册标准） | 英音（UK） | 听感一句话区别 |
 | :--- | :--- | :--- | :--- |
@@ -56,7 +56,7 @@
 | `data`（数据） | `/ˈdeɪ.tə/` | `/ˈdeɪ.tə/`（偶见 `/ˈdɑː.tə/`） | 美音夹心 `t` 像轻 `d` |
 | `route`（路线/路由） | `/ruːt/`（也读 `/raʊt/`） | `/ruːt/` | — |
 | `privacy`（隐私） | `/ˈpraɪ.və.si/` | `/ˈprɪv.ə.si/` | 美音“艾”，英音短“伊” |
-| `garage`（车库） | `/ɡəˈrɑːʒ/` | `/ˈɡær.ɑːʒ/` | 重音位置不同！ |
+| `garage`（车库） | `/ɡəˈrɑːʒ/` | `/ˈɡær.ɑːʒ/` | 重音位置不同。 |
 
 ---
 
@@ -70,8 +70,8 @@
 # 第 72 课：精选 120 个 4 领域核心词（全美音音标 + 重音 + 搭配）
 
 > **使用窍门**：
-> - 所有音标均为**美式发音（US IPA）**，找 **`ˈ`** 看重音大哥在哪个音节前面，找 **`ː`** 看哪里拉长（忘了符号随时回查第 8 课！）。
-> - 在离线 HTML 版中开启顶部 **`🔊 朗读`**，点击表格里任意英文单词即可听美音朗读！
+> - 所有音标均为**美式发音（US IPA）**，找 **`ˈ`** 看重音大哥在哪个音节前面，找 **`ː`** 看哪里拉长（忘了符号随时回查第 8 课）。
+> - 在离线 HTML 版中开启顶部 **`🔊 朗读`**，点击表格里任意英文单词即可听美音朗读。
 > - **记住原则：读音 + 中文 + 右侧高频搭配一起记，绝不干背单个词！**
 
 ---
@@ -85,7 +85,7 @@
 | `available` | `/əˈveɪ.lə.bəl/` | 形容词 · 有空的/可用的 | `Are you available?` |
 | `because` | `/bɪˈkɑːz/` | 连词 · 因为 | `because of the delay` |
 | `believe` | `/bɪˈliːv/` | 动词 · 相信 | `I believe so.` |
-| `business` | `/ˈbɪz.nəs/` | 名词 · 生意/商务（2 拍！） | `business trip`（出差） |
+| `business` | `/ˈbɪz.nəs/` | 名词 · 生意/商务（2 拍） | `business trip`（出差） |
 | `comfortable` | `/ˈkʌm.fər.tə.bəl/` | 形容词 · 舒服的/自如的 | `comfortable with English` |
 | `decide` | `/dɪˈsaɪd/` | 动词 · 决定 | `decide to leave` |
 | `different` | `/ˈdɪf.ər.ənt/` | 形容词 · 不同的 | `different from` |
@@ -97,8 +97,8 @@
 | `favorite` | `/ˈfeɪ.vər.ɪt/` | 形容词 · 最喜欢的 | `my favorite tool` |
 | `important` | `/ɪmˈpɔːr.tənt/` | 形容词 · 重要的 | `an important meeting` |
 | `instead` | `/ɪnˈsted/` | 副词 · 反而/替代 | `try Option B instead` |
-| `interesting` | `/ˈɪn.trə.stɪŋ/` | 形容词 · 有趣的（常 3 拍！） | `an interesting point` |
-| `knowledge` | `/ˈnɑː.lɪdʒ/` | 名词 · 知识（`k` 不发音！） | `hands-on knowledge` |
+| `interesting` | `/ˈɪn.trə.stɪŋ/` | 形容词 · 有趣的（常 3 拍） | `an interesting point` |
+| `knowledge` | `/ˈnɑː.lɪdʒ/` | 名词 · 知识（`k` 不发音） | `hands-on knowledge` |
 | `minute` | `/ˈmɪn.ɪt/` | 名词 · 分钟 | `wait a minute` |
 | `necessary` | `/ˈnes.ə.ser.i/` | 形容词 · 必要的 | `if necessary` |
 | `probably` | `/ˈprɑː.bə.bli/` | 副词 · 大概/可能 | `probably tomorrow` |
@@ -128,13 +128,13 @@
 | `confirm` | `/kənˈfɜːrm/` | 动词 · 确认 | `confirm the order` |
 | `contract` | `/ˈkɑːn.trækt/` | 名词 · 合同 | `draft a contract` |
 | `customer` | `/ˈkʌs.tə.mər/` | 名词 · 顾客/客户 | `customer support` |
-| `customs` | `/ˈkʌs.təmz/` | 名词 · 海关（必加 `s`！） | `customs clearance`（清关） |
+| `customs` | `/ˈkʌs.təmz/` | 名词 · 海关（必加 `s`） | `customs clearance`（清关） |
 | `delivery` | `/dɪˈlɪv.ər.i/` | 名词 · 交付/发货 | `on-time delivery` |
 | `deposit` | `/dɪˈpɑː.zɪt/` | 名词 · 定金/押金 | `30% deposit` |
 | `discount` | `/ˈdɪs.kaʊnt/` | 名词 · 折扣 | `bulk discount`（大宗折扣） |
 | `export` | `/ˈek.spɔːrt/` (名) / `/ɪkˈspɔːrt/` (动) | 出口/导出 | `export license` |
 | `factory` | `/ˈfæk.tər.i/` | 名词 · 工厂 | `factory price` |
-| `freight` | `/freɪt/` | 名词 · 货运/运费（`gh` 不发音！） | `sea freight`（海运） |
+| `freight` | `/freɪt/` | 名词 · 货运/运费（`gh` 不发音） | `sea freight`（海运） |
 | `inquiry` | `/ˈɪn.kwər.i/` | 名词 · 询盘/询问 | `reply to an inquiry` |
 | `inspection` | `/ɪnˈspek.ʃən/` | 名词 · 验货/检查 | `final inspection` |
 | `invoice` | `/ˈɪn.vɔɪs/` | 名词 · 发票 | `commercial invoice` |
@@ -166,15 +166,15 @@
 | `destination` | `/ˌdes.təˈneɪ.ʃən/` | 名词 · 目的地 | `final destination` |
 | `emergency` | `/ɪˈmɜːr.dʒən.si/` | 名词 · 紧急情况 | `emergency room (ER)` |
 | `exchange` | `/ɪksˈtʃeɪndʒ/` | 动词/名词 · 兑换/换货 | `exchange rate`（汇率） |
-| `flight` | `/flaɪt/` | 名词 · 航班（`gh` 不发音！） | `connecting flight` |
+| `flight` | `/flaɪt/` | 名词 · 航班（`gh` 不发音） | `connecting flight` |
 | `grocery` | `/ˈɡroʊ.sər.i/` | 名词 · 杂货/超市 | `grocery store` |
-| `hotel` | `/hoʊˈtel/` | 名词 · 酒店（重音在后！） | `book a hotel` |
+| `hotel` | `/hoʊˈtel/` | 名词 · 酒店（重音在后） | `book a hotel` |
 | `insurance` | `/ɪnˈʃʊr.əns/` | 名词 · 保险 | `health / travel insurance` |
 | `luggage` | `/ˈlʌɡ.ɪdʒ/` | 名词 · 行李（不可数） | `carry-on luggage` |
 | `passport` | `/ˈpæs.pɔːrt/` | 名词 · 护照 | `renew a passport` |
 | `pharmacy` | `/ˈfɑːr.mə.si/` | 名词 · 药店 | `nearest pharmacy` |
 | `prescription` | `/prɪˈskrɪp.ʃən/` | 名词 · 处方 | `prescription medicine` |
-| `receipt` | `/rɪˈsiːt/` | 名词 · 小票/收据（`p` 不发音！） | `keep the receipt` |
+| `receipt` | `/rɪˈsiːt/` | 名词 · 小票/收据（`p` 不发音） | `keep the receipt` |
 | `refund` | `/ˈriː.fʌnd/` (名) / `/rɪˈfʌnd/` (动) | 退款 | `full refund`（全额退款） |
 | `reservation` | `/ˌrez.ərˈveɪ.ʃən/` | 名词 · 预订 | `make a reservation` |
 | `restaurant` | `/ˈres.tər.ɑːnt/` | 名词 · 餐厅 | `book a restaurant` |
@@ -222,4 +222,4 @@
 | `repository` | `/rɪˈpɑː.zə.tɔːr.i/` | 名词 · 代码仓库（简 `repo`） | `clone the repository` |
 | `variable` | `/ˈver.i.ə.bəl/` | 名词 · 变量 | `environment variable` |
 
-*(彩蛋复习：遇到这 120 词之外的任何新词，记得用第 8 课的 **“3 步查音标法”** —— 查剑桥词典看 **`ˈ` 和 `ː`**、点小喇叭听 **`US` 美音**、连同周围搭配整句收进卡片！)*
+*(彩蛋复习：遇到这 120 词之外的任何新词，记得用第 8 课的 **“3 步查音标法”** —— 查剑桥词典看 **`ˈ` 和 `ː`**、点小喇叭听 **`US` 美音**、连同周围搭配整句收进卡片)*

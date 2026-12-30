@@ -75,7 +75,7 @@ javac -version  # 预期包含：javac 21.x.x
 
 ### 第 3 课 `【零基础必修】` 变量、8 大基本类型与 `BigDecimal` 算钱铁律
 
-变量就像带标签的储物盒，Java 是强类型语言，每个盒子在造出来时就规定好能放什么尺寸的东西。8 大基本类型分为 4 类：整数（`byte`、`short`、`int`、`long`，默认用 `int`，超 21 亿用 `long` 且末尾加 `L`）、小数（`float`、`double`）、单字符（`char`）和真假（`boolean`）。**但只要涉及钱、积分、税率，绝对禁止用 `double`！**因为电脑用二进制存小数，就像十进制写不尽 `1/3` 一样，二进制写不尽 `0.1`，会凭空差出几厘钱。算钱必须请出财务专用算盘 **`BigDecimal`**，并且构造时**一定要传字符串**！
+变量就像带标签的储物盒，Java 是强类型语言，每个盒子在造出来时就规定好能放什么尺寸的东西。8 大基本类型分为 4 类：整数（`byte`、`short`、`int`、`long`，默认用 `int`，超 21 亿用 `long` 且末尾加 `L`）、小数（`float`、`double`）、单字符（`char`）和真假（`boolean`）。**但只要涉及钱、积分、税率，绝对禁止用 `double`！**因为电脑用二进制存小数，就像十进制写不尽 `1/3` 一样，二进制写不尽 `0.1`，会凭空差出几厘钱。算钱必须请出财务专用算盘 **`BigDecimal`**，并且构造时**一定要传字符串**。
 
 ```java
 import java.math.BigDecimal;
@@ -141,7 +141,7 @@ public class FlowDemo {
 
 ### 第 6 课 `【零基础必修】` 方法、重载与值传递真相
 
-方法就是把一段反复要干的活封装成“一键微波炉”——给它原料（参数），它按流程加热并端出成品（返回值）。**重载（Overload）**则是同一个名字的微波炉支持不同规格的食材，比如 `pay(int cents)` 和 `pay(BigDecimal yuan)`，靠参数个数或类型区分。至于面试必问的“值传递”，大白话讲：**Java 里永远只有值传递！**传基本类型是复印一张纸，改复印件不影响原件；传对象时，复印的是“家门钥匙（引用地址）”，方法里拿着复制的钥匙进门把沙发换了（改属性），外面看得到；但如果在方法里把复制的钥匙扔掉换了把新房钥匙（`p = new Person()`），外面你手里那把旧钥匙丝毫不受影响！
+方法就是把一段反复要干的活封装成“一键微波炉”——给它原料（参数），它按流程加热并端出成品（返回值）。**重载（Overload）**则是同一个名字的微波炉支持不同规格的食材，比如 `pay(int cents)` 和 `pay(BigDecimal yuan)`，靠参数个数或类型区分。至于面试必问的“值传递”，大白话讲：**Java 里永远只有值传递！**传基本类型是复印一张纸，改复印件不影响原件；传对象时，复印的是“家门钥匙（引用地址）”，方法里拿着复制的钥匙进门把沙发换了（改属性），外面看得到；但如果在方法里把复制的钥匙扔掉换了把新房钥匙（`p = new Person()`），外面你手里那把旧钥匙丝毫不受影响。
 
 ```java
 public class PassByValueDemo {
@@ -212,11 +212,11 @@ public class PolyDemo {
 }
 ```
 
-**新手最容易踩的坑**：为了少写两行复用代码，强行让毫不相干的类去 `extends` 父类（比如让 `OrderService` 继承 `DateUtils`），导致父类一改全线炸裂；记住：**只有真正满足“A 是 B 的一种（is-a）”时才用继承，工具复用一律靠组合或静态方法**。
+**新手最容易踩的坑**：为了少写两行复用代码，强行让毫不相干的类去 `extends` 父类（比如让 `OrderService` 继承 `DateUtils`），导致父类一改全线效果显著；记住：**只有真正满足“A 是 B 的一种（is-a）”时才用继承，工具复用一律靠组合或静态方法**。
 
 ### 第 9 课 `【核心必学】` 现代 Java 特性：`record` 与 `sealed` 类
 
-老派 Java 最被人吐槽的就是“写个只存 3 个字段的数据包，要写 60 行 `private` 字段、构造方法、`getter`、`equals`、`hashCode` 和 `toString`”。JDK 17/21 的 **`record`（记录类）**彻底终结了这种体力活——它就像一张不可篡改的“快递电子面单”，一行代码编译器自动帮你生成全套方法且天生不可变。再配合 **`sealed`（密封类/接口）**，相当于在公司门口贴告示：“本公司只承认 `Alipay` 和 `WechatPay` 两种支付方式，闲人免进”，以后写 `switch` 时编译器就能帮你盯紧有没有漏掉某个分支！
+老派 Java 最被人吐槽的就是“写个只存 3 个字段的数据包，要写 60 行 `private` 字段、构造方法、`getter`、`equals`、`hashCode` 和 `toString`”。JDK 17/21 的 **`record`（记录类）**彻底终结了这种体力活——它就像一张不可篡改的“快递电子面单”，一行代码编译器自动帮你生成全套方法且天生不可变。再配合 **`sealed`（密封类/接口）**，相当于在公司门口贴告示：“本公司只承认 `Alipay` 和 `WechatPay` 两种支付方式，闲人免进”，以后写 `switch` 时编译器就能帮你盯紧有没有漏掉某个分支。
 
 ```java
 sealed interface PayResult permits PayOk, PayFail {}
@@ -239,7 +239,7 @@ public class RecordDemo {
 
 ### 第 10 课 `【核心必学】` `equals()` 与 `hashCode()` 必须成对重写铁律
 
-把 `HashMap` / `HashSet` 想象成一座大图书馆：`hashCode()` 决定这本书应该放进**哪一排书架（桶号）**，而 `equals()` 是走到那一排书架后，一本本翻开核对**是不是同一本书**。Java 强制规定：**如果两个对象 `equals()` 相等，它们的 `hashCode()` 必须完全相同**。如果你只重写了 `equals()` 却忘了重写 `hashCode()`，就会出现极其灵异的事故：两本内容一模一样的书，因为默认按内存地址算出的书架号不同，找书时压根没去那个书架找，直接返回 `null`！
+把 `HashMap` / `HashSet` 想象成一座大图书馆：`hashCode()` 决定这本书应该放进**哪一排书架（桶号）**，而 `equals()` 是走到那一排书架后，一本本翻开核对**是不是同一本书**。Java 强制规定：**如果两个对象 `equals()` 相等，它们的 `hashCode()` 必须完全相同**。如果你只重写了 `equals()` 却忘了重写 `hashCode()`，就会出现极其灵异的事故：两本内容一模一样的书，因为默认按内存地址算出的书架号不同，找书时压根没去那个书架找，直接返回 `null`。
 
 ```java
 import java.util.*;
@@ -263,7 +263,7 @@ class UserKey {
 
 **新手最容易踩的坑**：一是只改 `equals` 不改 `hashCode` 导致 `HashSet` 去重失效；二是把放进 `HashMap` 当 Key 的对象字段后来又改了值，导致 `hashCode` 变了，对象彻底在集合里“失联”且引发内存泄漏。日常写数据 Key 首选 `record`（不可变且自动成对生成）。
 
-### 第 11 课 `【核心必学】` 异常处理最佳实践（绝不空 `catch` 吞错！）
+### 第 11 课 `【核心必学】` 异常处理最佳实践（绝不空 `catch` 吞错）
 
 程序跑在真实世界里，网络会断、文件会丢、用户会瞎输，异常机制就是给代码装上“急诊分诊台”。Java 把异常分成三类：`Error`（像内存彻底爆了，救不了别硬拦）、**受检异常**（如 `IOException`，编译器逼你必须处理）和 **非受检 `RuntimeException`**（如参数非法 `IllegalArgumentException`）。处理文件、数据库连接等外部资源时，一定要用 **`try-with-resources`** 语法，它就像商场自动感应门——不管里面正常走出来还是摔跤抛异常，出门时都会自动帮你把资源关严实，绝不漏句柄。
 
@@ -377,9 +377,9 @@ public class StreamDemo {
 
 **新手最容易踩的坑**：一是把 `Optional` 当成普通字段塞进实体类或方法参数里，反而多此一举——`Optional` 的最佳位置**仅仅是方法返回值**；二是拿到 `Optional` 不做判断直接调 `.get()`，空的照样抛 `NoSuchElementException`，请用 `.orElse(...)` / `.orElseThrow(...)`。
 
-### 第 16 课 `【核心必学】` 日期时间新标准：`java.time`（告别老 `Date` / `SimpleDateFormat`！）
+### 第 16 课 `【核心必学】` 日期时间新标准：`java.time`（告别老 `Date` / `SimpleDateFormat`）
 
-Java 早期自带的 `Date` 和 `SimpleDateFormat` 是出了名的设计黑历史：月份居然从 0 开始（`11` 代表 12 月！），而且 `SimpleDateFormat` 内部偷偷改共享成员变量，**在多线程下绝对线程不安全**，高并发时格式化出来的年份会串成别人的！从 JDK 8 起的 **`java.time`** 包彻底重做了时间体系，所有对象都像 `String` 一样**不可变且天生线程安全**：本地日期用 `LocalDate`，本地日期时间用 `LocalDateTime`，跨时区时间戳用 `Instant`，格式化统一用 **`DateTimeFormatter`**。
+Java 早期自带的 `Date` 和 `SimpleDateFormat` 是出了名的设计黑历史：月份居然从 0 开始（`11` 代表 12 月），而且 `SimpleDateFormat` 内部偷偷改共享成员变量，**在多线程下绝对线程不安全**，高并发时格式化出来的年份会串成别人的！从 JDK 8 起的 **`java.time`** 包彻底重做了时间体系，所有对象都像 `String` 一样**不可变且天生线程安全**：本地日期用 `LocalDate`，本地日期时间用 `LocalDateTime`，跨时区时间戳用 `Instant`，格式化统一用 **`DateTimeFormatter`**。
 
 ```java
 import java.time.*;
@@ -396,7 +396,7 @@ public class TimeDemo {
 }
 ```
 
-**新手最容易踩的坑**：调了 `now.plusDays(7);` 却忘了拿变量接住返回值，以为 `now` 自己已经加了 7 天！因为 `java.time` 对象全是不可变的，所有加减方法都会返回一个**新对象**；另一个大坑是在 `DateTimeFormatter` 里把年份写成大写的 `YYYY`（周历年），年底跨周时会莫名其妙多出一年，记住永远用小写 **`yyyy`**！
+**新手最容易踩的坑**：调了 `now.plusDays(7);` 却忘了拿变量接住返回值，以为 `now` 自己已经加了 7 天！因为 `java.time` 对象全是不可变的，所有加减方法都会返回一个**新对象**；另一个大坑是在 `DateTimeFormatter` 里把年份写成大写的 `YYYY`（周历年），年底跨周时会莫名其妙多出一年，记住永远用小写 **`yyyy`**。
 
 ### 第 17 课 `【核心必学】` 文件 IO、`Path/Files` 与 UTF-8 编码
 
@@ -444,7 +444,7 @@ public class ConcurrencyDemo {
 
 ### 第 19 课 `【进阶精通】` 线程池 `ThreadPoolExecutor` 与 JDK 21 虚拟线程（Virtual Threads）
 
-每来一个请求就 `new Thread()`，就像餐厅每来一桌客人就临时招一个厨师、吃完再辞退——招聘和辞退开销极大，客流一猛直接破产（OOM）。**线程池**就是养一支固定人数的厨师团队（核心线程数）+ 排队区（有界队列），人手可控。但传统平台线程 1:1 绑定操作系统线程，几千个就吃光内存。**JDK 21 的王炸特性“虚拟线程（Virtual Threads）”**像极轻量的“影分身”，由 JVM 调度，遇到查数据库/调 HTTP 等阻塞 IO 时自动把底座平台线程让给别人干活，单机轻松扛起数十万并发 IO！
+每来一个请求就 `new Thread()`，就像餐厅每来一桌客人就临时招一个厨师、吃完再辞退——招聘和辞退开销极大，客流一猛直接破产（OOM）。**线程池**就是养一支固定人数的厨师团队（核心线程数）+ 排队区（有界队列），人手可控。但传统平台线程 1:1 绑定操作系统线程，几千个就吃光内存。**JDK 21 的核心主力特性“虚拟线程（Virtual Threads）”**像极轻量的“影分身”，由 JVM 调度，遇到查数据库/调 HTTP 等阻塞 IO 时自动把底座平台线程让给别人干活，单机轻松扛起数十万并发 IO！
 
 ```java
 import java.util.concurrent.*;
@@ -462,11 +462,11 @@ public class VirtualThreadDemo {
 }
 ```
 
-**新手最容易踩的坑**：传统线程池切忌无脑调 `Executors.newFixedThreadPool`（队列默认无界 `Integer.MAX_VALUE`，任务积压直接撑爆堆内存）或 `newCachedThreadPool`（线程数无上限）；生产自定义请显式 `new ThreadPoolExecutor(...)` 配有界队列。高并发 IO 场景在 JDK 21+ 直接优先用虚拟线程，且**不要去池化虚拟线程**（用完即弃）。
+**新手最容易踩的坑**：传统线程池切忌直接调 `Executors.newFixedThreadPool`（队列默认无界 `Integer.MAX_VALUE`，任务积压直接撑爆堆内存）或 `newCachedThreadPool`（线程数无上限）；生产自定义请显式 `new ThreadPoolExecutor(...)` 配有界队列。高并发 IO 场景在 JDK 21+ 直接优先用虚拟线程，且**不要去池化虚拟线程**（用完即弃）。
 
 ### 第 20 课 `【进阶精通】` `CompletableFuture` 异步编排
 
-做饭时如果傻傻等米饭煮熟 30 分钟后再开始切菜炒菜，全家都要饿晕；正确做法是电饭煲按下煮饭的同时去炒菜，两边都好了再一起端上桌。在 Java 里，**`CompletableFuture`** 就是这套“并行做饭 + 汇总上菜”的编排指挥官：查用户余额、查优惠券、查库存三个互不依赖的远程接口同时发出去，最后用 `thenCombine` 或 `allOf` 把结果拼到一起，接口响应时间从 `200+200+200=600ms` 瞬间压到 `200ms`！
+做饭时如果傻傻等米饭煮熟 30 分钟后再开始切菜炒菜，全家都要饿晕；正确做法是电饭煲按下煮饭的同时去炒菜，两边都好了再一起端上桌。在 Java 里，**`CompletableFuture`** 就是这套“并行做饭 + 汇总上菜”的编排指挥官：查用户余额、查优惠券、查库存三个互不依赖的远程接口同时发出去，最后用 `thenCombine` 或 `allOf` 把结果拼到一起，接口响应时间从 `200+200+200=600ms` 瞬间压到 `200ms`。
 
 ```java
 import java.util.concurrent.*;
@@ -486,7 +486,7 @@ public class AsyncDemo {
 
 **新手最容易踩的坑**：所有 `supplyAsync` 都不传自定义线程池，全挤在 JVM 默认公用的 `ForkJoinPool.commonPool()` 里——这个公共池线程数极少（约等于 CPU 核数），一旦里面跑了慢 SQL 或慢 HTTP，全系统的并行流和异步任务会一起被堵死！IO 密集异步务必传入专用线程池或虚拟线程执行器。
 
-### 第 21 课 `【核心必学】` 反射、注解与动态代理（Spring/MyBatis 的魔法底座！）
+### 第 21 课 `【核心必学】` 反射、注解与动态代理（Spring/MyBatis 的魔法底座）
 
 初学者学到 Spring 的 `@Autowired`、`@Transactional` 和 MyBatis 只写接口就能查库，总觉得像变魔术。撕开魔术幕布，底座就三件套：**注解（Annotation）**是贴在类或方法上的“便利贴标签”（本身不干活）；**反射（Reflection）**是程序运行时的“X 光透视镜”，能照出任意类的字段、方法和便利贴并动态调用；**动态代理（Proxy）**则是“明星经纪人”——你以为你在直接调用目标方法，其实先经过了经纪人，它在方法前后偷偷帮你开了事务、打了日志、查了缓存。
 
@@ -515,7 +515,7 @@ public class ReflectDemo {
 
 ### 第 22 课 `【进阶精通】` JVM 内存结构（堆/栈/元空间）与双亲委派类加载
 
-理解 JVM 内存，拿一家书房类比最清楚：**堆（Heap）**是大家共用的大仓库，几乎所有 `new` 出来的对象都堆在这儿，也是垃圾回收的主战场；**虚拟机栈（Stack）**是每个线程私有的“工作桌面”，每次调方法就放上一张“任务便签（栈帧）”记着局部变量，方法结束便签立刻撕掉；**元空间（Metaspace）**存的是类的图纸（类元数据），用的是本地内存。至于**双亲委派机制**，就是“遇事先问老领导”：你要加载 `java.lang.String`，子加载器绝不自己瞎加载，先一层层汇报给最顶级的启动类加载器，防止黑客自己写个山寨 `String` 类偷换核心库！
+理解 JVM 内存，拿一家书房类比最清楚：**堆（Heap）**是大家共用的大仓库，几乎所有 `new` 出来的对象都堆在这儿，也是垃圾回收的主战场；**虚拟机栈（Stack）**是每个线程私有的“工作桌面”，每次调方法就放上一张“任务便签（栈帧）”记着局部变量，方法结束便签立刻撕掉；**元空间（Metaspace）**存的是类的图纸（类元数据），用的是本地内存。至于**双亲委派机制**，就是“遇事先问老领导”：你要加载 `java.lang.String`，子加载器绝不自己瞎加载，先一层层汇报给最顶级的启动类加载器，防止黑客自己写个山寨 `String` 类偷换核心库。
 
 ```java
 public class JvmMemDemo {
@@ -534,7 +534,7 @@ public class JvmMemDemo {
 
 ### 第 23 课 `【进阶精通】` GC 垃圾回收直觉（`G1` / `ZGC`）与 OOM 排查
 
-C/C++ 程序员要自己手动 `free` 回收内存，忘还就漏、多还就崩；Java 的 **GC（垃圾回收器）**像自动保洁阿姨，从栈变量、静态变量这些“根节点（GC Roots）”顺藤摸瓜，**连不上的对象就是没人要的垃圾**，定期清走。JDK 21 默认用 **G1 GC**（把大堆切成一块块小格子，优先扫垃圾最多的格子，兼顾吞吐和低停顿）；如果对延迟极其苛刻（如金融撮合、实时网关），可以直接开启 **分代 ZGC（`-XX:+UseZGC -XX:+ZGenerational`）**，停顿时间能压到亚毫秒级！
+C/C++ 程序员要自己手动 `free` 回收内存，忘还就漏、多还就崩；Java 的 **GC（垃圾回收器）**像自动保洁阿姨，从栈变量、静态变量这些“根节点（GC Roots）”顺藤摸瓜，**连不上的对象就是没人要的垃圾**，定期清走。JDK 21 默认用 **G1 GC**（把大堆切成一块块小格子，优先扫垃圾最多的格子，兼顾吞吐和低停顿）；如果对延迟极其苛刻（如金融撮合、实时网关），可以直接开启 **分代 ZGC（`-XX:+UseZGC -XX:+ZGenerational`）**，停顿时间能压到亚毫秒级。
 
 ```bash
 # 生产启动必加的“事发黑匣子”参数：发生 OOM 时自动把堆快照存盘，方便事后复盘
@@ -552,7 +552,7 @@ jstat -gcutil <PID> 1000 5   # 每秒看一次老年代占用率与 Full GC 次�
 
 ### 第 24 课 `【进阶精通】` CLI 记账工具（`record` + `BigDecimal` + `Files` + `JUnit 5`）
 
-纸上谈兵千遍，不如亲手把前 23 课的精华拧成一根绳！这个通关项目不依赖任何花哨框架，只用纯正 JDK 21 核心库打造一个**命令行记账本**：用 **`record`** 建不可变账目模型，用 **`BigDecimal`**（字符串构造）杜绝差 1 分钱，用 **`java.time.LocalDate`** 记日期，用 **`Files` + UTF-8 CSV** 持久化到磁盘，支持 `add` 记一笔、`list` 查明细、`sum` 算总支出。下面给你可直接编译运行的完整骨架，练完再给它补上 5 条 JUnit 5 单测（覆盖负数拦截、小数精度、空文件汇总）！
+纸上谈兵千遍，不如亲手把前 23 课的精华拧成一根绳！这个通关项目不依赖任何花哨框架，只用纯正 JDK 21 核心库打造一个**命令行记账本**：用 **`record`** 建不可变账目模型，用 **`BigDecimal`**（字符串构造）杜绝差 1 分钱，用 **`java.time.LocalDate`** 记日期，用 **`Files` + UTF-8 CSV** 持久化到磁盘，支持 `add` 记一笔、`list` 查明细、`sum` 算总支出。下面给你可直接编译运行的完整骨架，练完再给它补上 5 条 JUnit 5 单测（覆盖负数拦截、小数精度、空文件汇总）。
 
 ```java
 import java.math.BigDecimal;
@@ -652,21 +652,21 @@ try (var exec = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()
     }
 }
 ```
-> **⚠️ 避坑**：金额必须用 `new BigDecimal("0.1")` **字符串构造**（别传 `double 0.1`！）；虚拟线程内警惕旧版 `synchronized` 包裹长阻塞 IO 导致载体线程钉住（Pinning，JDK 24+ 已极大改进）。
+> **⚠️ 避坑**：金额必须用 `new BigDecimal("0.1")` **字符串构造**（别传 `double 0.1`）；虚拟线程内警惕旧版 `synchronized` 包裹长阻塞 IO 导致载体线程钉住（Pinning，JDK 24+ 已极大改进）。
 
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点
 1. 重写 `equals()` 就**必须同时重写 `hashCode()`**，否则放进 `HashMap/HashSet` 里找都找不到！集合遍历删除元素必用 `Iterator.remove()` 或 `removeIf()`。
-2. 处理文件、流、JDBC 连接一律套 **`try-with-resources`** 自动关闭，别赌自己记得在 `finally` 里写 `close()`！
+2. 处理文件、流、JDBC 连接一律套 **`try-with-resources`** 自动关闭，别赌自己记得在 `finally` 里写 `close()`。
 3. JDK 21 新项目果断拥抱 **`record` DTO + `sealed interface` + `switch` 模式匹配**，代码减半且编译器帮你防漏分支。
 
 ### 二、新人最常「交学费」常见问题与排查顺序
 > ⚠️ 常见问题：拿 `==` 比较 `String`/`Integer`（128 以外全错）、拿 `double` 算钱差 1 分、在 `for-each` 循环里删集合报 `ConcurrentModificationException`。排查顺序：① 字符串用 `Objects.equals`，金额用 `BigDecimal(String)`；② 遍历删除改用 `Iterator.remove` 或 `removeIf`；③ 空指针用 `Optional` 和边界早返回封口。
 
 ### 三、随身工具箱与老手组合口诀
-- IntelliJ IDEA（Ctrl+Alt+V 提取变量、Stream Trace 可视化看流步骤！）
-- JShell（JDK 自带交互式验证小语法，不用建项目建 `main`！）
+- IntelliJ IDEA（Ctrl+Alt+V 提取变量、Stream Trace 可视化看流步骤）
+- JShell（JDK 自带交互式验证小语法，不用建项目建 `main`）
 - JMH（Java 官方微基准压测工具，避免仅用 `currentTimeMillis` 估算性能）
 
 > **组合用法口诀**：JDK 21 LTS 编写 → 优先 `record` / `List.of` 减少可变状态 → `IDE 警告清零 + JUnit 5` 覆盖空值、负数、并发边界。

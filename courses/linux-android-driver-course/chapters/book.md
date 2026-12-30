@@ -682,7 +682,7 @@ Perfetto 可将 ftrace、进程、内存与系统服务时间轴对齐，定位�
 
 ### 第 30 课 `【进阶精通】` Oops、Kernel Panic、KASAN、KCSAN、lockdep 与 crash
 
-内核错误工具解决不同问题。WARNING 表示检测到异常但系统可能继续；`WARN_ON` 常配合条件检查，`BUG_ON` 会让系统进入严重错误路径，现代代码应避免把可由用户触发的无效输入变成 BUG。Oops 常由空指针、非法地址或越界触发；Kernel Panic 是系统无法安全继续。`KASAN` 检测越界/use-after-free，`KCSAN` 检测数据竞争，lockdep 检测锁顺序与上下文错误，`crash`/kdump 类工具保存转储供离线分析。
+内核错误工具解决不同问题。WARNING 表示检测到异常但系统可能继续；`WARN_ON` 常配合条件检查，`BUG_ON` 会让系统进入严重错误路径，现代代码应不要把可由用户触发的无效输入变成 BUG。Oops 常由空指针、非法地址或越界触发；Kernel Panic 是系统无法安全继续。`KASAN` 检测越界/use-after-free，`KCSAN` 检测数据竞争，lockdep 检测锁顺序与上下文错误，`crash`/kdump 类工具保存转储供离线分析。
 
 | 工具 | 检测目标 | 代价与场景 |
 | :--- | :--- | :--- |
@@ -744,7 +744,7 @@ FFI 边界是审计重点：C 结构体的 layout、对齐与整数宽度要与 
 
 ### 第 33 课 `【进阶精通】` 量产板级 Bring-up SOP：从原理图到屏触音摄
 
-量产 bring-up 的目标不是“碰巧亮一次”，而是用可重复的证据把最小系统逐层推进。拿到板子后先冻结硬件版本、BOM、原理图页码、SoC 料号、DDR 容量、启动介质和拨码方式；把串口、电源输入、烧录口、复位键与测试点位置标在接线图上。每次只改一个变量，并记录镜像 hash、DTB hash、模块版本、接线与结果，避免把电源、线序和软件同时变化的偶然成功误当成稳定方案。
+量产 bring-up 的目标不是“碰巧亮一次”，而是用可重复的证据把最小系统逐层推进。拿到板子后先冻结硬件版本、BOM、原理图页码、SoC 料号、DDR 容量、启动介质和拨码方式；把串口、电源输入、烧录口、复位键与测试点位置标在接线图上。每次只改一个变量，并记录镜像 hash、DTB hash、模块版本、接线与结果，不要把电源、线序和软件同时变化的偶然成功误当成稳定方案。
 
 | 阶段 | 进入条件 | 必须通过的证据 | 失败时先看 |
 | :--- | :--- | :--- | :--- |
@@ -943,7 +943,7 @@ Android 侧定义版本化 AIDL 接口，例如打开/关闭采样、读取最�
 
 常用诊断顺序是：先看串口与完整 `dmesg`，再看 `/proc/device-tree`、`/sys/bus/*/devices`、`/sys/kernel/debug`；随后用 dynamic_debug、`tracepoint`、ftrace、`kprobe` 或 eBPF 观察运行时；内存错误交给 KASAN，并发错误交给 lockdep/KCSAN，死后证据交给 pstore/ramoops 或 crash dump，硬件信号交给 `logic analyzer`/`oscilloscope`。命令必须按目标内核配置调整，不在生产机盲目敲 debugfs 或 kgdb。
 
-### 附录 B 折叠自测：12 道驱动工程师基础题
+### 附录 B 参考问答：12 道驱动工程师基础题
 
 <details>
 <summary>1. 为什么硬中断中不能调用 msleep 或 mutex_lock？</summary>

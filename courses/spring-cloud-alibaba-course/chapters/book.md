@@ -1,200 +1,620 @@
 # Spring Cloud Alibaba 微服务与中间件实战教程
 
-本课专门补齐 ZeroToJobHub 对标国内 Java 就业班（黑马 / 尚硅谷体系）最核心的后半段硬实力：**Spring Cloud Alibaba 微服务全家桶 + 消息队列真收发 + Elasticsearch 搜索引擎 + XXL-JOB 分布式调度 + SkyWalking 链路追踪！**
+本课聚焦国内 Java 后端主流微服务栈：**Spring Cloud Alibaba 全家桶（Nacos / OpenFeign / Gateway / Sentinel / Seata）+ 消息队列（RabbitMQ / RocketMQ / Kafka）+ Elasticsearch + XXL-JOB + SkyWalking**。
 
 > **与项目内已有课程的衔接**：
 > - Java 核心与 MyBatis → **[Java 与 MyBatis（100 课）](../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html)**
 > - Servlet / Tomcat 原生桥 → **[JavaWeb 原生底座（22 课）](../java-web-servlet-course/JavaWeb_Servlet与Tomcat原生全套教程.html)**
 > - 单体企业后端 → **[Spring Boot（49 课）](../springboot-zero-to-job/SpringBoot从零到求职完整教程.html)**
 > - 底层原理与容量估算 → **[网络 / OS / MQ / 系统设计（24 课）](../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html)**
+>
+> **主流开发工具 / IDE**：推荐使用 **IntelliJ IDEA**（Community / Ultimate，配合 JDK 与 Maven）或 VS Code（Extension Pack for Java），勿用系统记事本编写代码。组件版本兼容矩阵与配置参数易随大版本更新，以 [Spring Cloud Alibaba 官方文档](https://sca.aliyun.com/) 最新说明为准。
+
+---
 
 ## 阶段一：微服务拆分与注册/配置/调用/网关（第 1–8 课）
 
-### 第 1 课：单体 vs 微服务（别一上来就盲拆 20 个服务！）`【零基础必修】`
-**大白话类比**：单体应用＝一家全能大饭店（所有菜在一个厨房炒，沟通快、好部署）；微服务＝美食城里拆开的 10 个独立档口（川菜/饮品/收银各自独立扩容，但**多了一堆送餐协调、对账、掉线容错成本**！）。
-**诚实原则**：日活几千的小项目用单体 Spring Boot 绰绰有余！真到了“多团队并行发版、局部模块流量爆高需要单独扩容、故障不能连坐”时才上微服务。
+### 第 1 课：单体 vs 微服务与整体架构总览`【零基础必修】`
 
-**5 分钟练习**：说出微服务相比单体多出来的 2 个痛点（分布式事务、链路排障复杂度/网络延迟）。
+单体应用相当于一家中央厨房餐厅：所有菜品在同一进程内炒制，本地函数调用开销低、事务简单、部署容易；微服务相当于美食城里的多个独立档口：订单、商品、库存各自独立扩缩容，但额外引入了**网络延迟、注册发现、分布式事务、链路排障与运维成本**。
 
+**拆分边界判断**：日活较低、研发团队 1–5 人的业务优先采用**模块化单体（Modular Monolith）**；当出现多团队独立发版、局部模块流量突增需单独扩容、或核心与非核心业务必须故障隔离时，再按业务域（DDD 限界上下文）拆分。
 
-> **主流开发工具 / IDE**：推荐使用 **IntelliJ IDEA**（Community / Ultimate；配合 JDK，亦可用 VS Code），**勿用系统记事本编写代码**。
+#### 典型微服务拓扑图与多模块目录树
 
-### 第 2 课：版本对齐灾难预防（Spring Boot ↔ Cloud ↔ Alibaba）`【核心必学】`
-国内 Java 微服务第一道劝退坑就是**版本乱配报错启动不起来**！**铁律**：永远去 Spring Cloud Alibaba 官方 Wiki 的版本对照表核对三件套矩阵（`Spring Boot` ↔ `Spring Cloud` ↔ `Spring Cloud Alibaba`），并用父 `pom.xml` 的 `<dependencyManagement>` 锁死 BOM 版本，绝不随便给某个子模块升单独版本！
+```text
+                       [ Client / App / Web ]
+                                 │ HTTPS
+                                 ▼
+                       [ Nginx / Ingress ]
+                                 │ 内网转发
+                                 ▼
+                 [ Spring Cloud Gateway (鉴权/路由/限流) ]
+                    ├── /api/orders/** ──▶ [ order-service ]
+                    ├── /api/items/**  ──▶ [ item-service  ]
+                    └── /api/users/**  ──▶ [ user-service  ]
+                                 │
+      ┌──────────────┬───────────┼──────────┬──────────────┐
+      ▼              ▼           ▼          ▼              ▼
+  [ Nacos ]     [ Sentinel ]  [ MQ ]    [ MySQL/Redis ] [ ES ]
+  注册/配置       限流/熔断   异步/事务   主账本/缓存     搜索副库
+      └─────────────────── [ SkyWalking / Prometheus ] ───┘
+```
 
-**5 分钟练习**：牢记启动报 `NoSuchMethodError` 或 `ClassNotFoundException` 时第一反应查 `mvn dependency:tree` 版本矩阵！
+```text
+shop-cloud/
+├── pom.xml                  # 父工程：统一锁死 Boot / Cloud / Alibaba BOM 版本
+├── shop-common/             # 公共 DTO、错误码、UserContext、幂等注解（无业务库）
+├── shop-api/                # OpenFeign 客户端接口与 Fallback 契约模块
+├── shop-gateway/            # 统一网关（WebFlux，不含 JDBC 依赖）
+├── order-service/           # 订单域服务（独立库）
+├── item-service/            # 商品域服务（独立库 + ES 同步）
+└── deploy/compose.yaml      # 本地中间件编排
+```
 
-### 第 3 课：Nacos 服务注册与发现（告别写死 IP 端口！）`【核心必学】`
-以前订单服务调商品服务写死 `http://127.0.0.1:8081/item`——商品扩容 3 台或换 IP 直接瘫痪！**Nacos** 像“动态通讯录黄页”：启动时主动打卡报上名号与健康心跳，调用方只需按服务名 `http://item-service` 拉列表并经 **LoadBalancer** 轮询/负载均衡！
+**最小练习**：列出微服务相比单体增加的 3 项固有成本（网络超时与部分失败、跨库事务一致性、分布式链路排障）。
 
-> ⚠️ **安全红线**：生产 Nacos 控制台**严禁开公网且必须开启鉴权**（改掉默认弱口令 `nacos/nacos`！历史上大量企业因 Nacos 裸奔公网被入侵！）。
+---
 
-**5 分钟练习**：画出“Provider 启动注册 → 心跳续约 → Consumer 拉取本地缓存列表 → 负载均衡调用”的 4 步图。
+### 第 2 课：版本对齐与父 `pom.xml` BOM 锁死`【核心必学】`
+
+Spring Cloud Alibaba 生态启动失败的首要原因是 `Spring Boot` ↔ `Spring Cloud` ↔ `Spring Cloud Alibaba` 三者版本矩阵不匹配（典型报错 `NoSuchMethodError`、`ClassNotFoundException`、`IncompatibleClassChangeError`）。
+
+```xml
+<!-- 父工程 pom.xml：具体版本号须以官方 Wiki 版本矩阵为准 -->
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-dependencies</artifactId>
+      <version>${spring-boot.version}</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.cloud</groupId>
+      <artifactId>spring-cloud-dependencies</artifactId>
+      <version>${spring-cloud.version}</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.alibaba.cloud</groupId>
+      <artifactId>spring-cloud-alibaba-dependencies</artifactId>
+      <version>${spring-cloud-alibaba.version}</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
+```
+
+**排错命令**：怀疑依赖冲突时执行 `mvn dependency:tree -Dincludes=org.springframework.*`，定位是哪个传递依赖把版本拉偏；子模块引入三件套依赖时**不写 `<version>`**，统一由父 POM 管控。
+
+**最小练习**：在本地任意 Maven 工程演练 `mvn dependency:tree` 查找某个框架的实际生效版本。
+
+---
+
+### 第 3 课：Nacos 服务注册与发现`【核心必学】`
+
+服务之间写死 `http://127.0.0.1:8081` 在扩容或容器重启换 IP 后会立即失效。**Nacos** 充当动态服务通讯录：Provider 启动后按服务名上报地址并发送健康心跳；Consumer 拉取实例列表缓存到本地，经 **Spring Cloud LoadBalancer** 轮询调用。
+
+| 模式 | 适用对象 | 一致性协议 | 特点 |
+| :--- | :--- | :--- | :--- |
+| AP（临时实例，默认） | 常规无状态业务微服务 | Distro | 心跳超时自动摘除，强调高可用 |
+| CP（持久化实例） | 关键固定节点或元数据 | Raft | 实例离线不主动删除，强调强一致 |
+
+```yaml
+spring:
+  application:
+    name: order-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        namespace: ${NACOS_NS:dev-ns-id}   # 按 dev/test/prod 强制隔离
+        group: SHOP_GROUP
+        username: ${NACOS_USER}
+        password: ${NACOS_PASS}
+```
+
+> **安全红线**：生产 Nacos 控制台**严禁暴露公网且必须开启鉴权**，替换默认弱口令（`nacos/nacos`），配置独立内网安全组与强密钥（`nacos.core.auth.plugin.nacos.token.secret.key`）。
+
+**最小练习**：画出“Provider 启动注册 → 心跳续约 → Consumer 拉取与本地缓存 → LoadBalancer 选节点调用”4 步流程。
+
+---
 
 ### 第 4 课：Nacos 配置中心与动态热刷新`【核心必学】`
-把 20 个微服务的活动开关、限流阈值、公共数据源集中放进 Nacos（按 `Namespace` 隔开 dev/test/prod、`Group` 分业务、`DataId` 分文件），配合 `@RefreshScope` 改个开关**免重启秒生效**！
-*(记住：**真密码与 API Key 仍需加密或通过 K8s Secret/环境变量注入，不裸奔明文配置表！**)*
 
-**5 分钟练习**：设计一个“dev / test / prod”三环境清晰的 Nacos Namespace 划分方案。
+将多服务的业务开关、限流阈值与公共配置收口到 Nacos，按 **三元组隔离**：`Namespace`（环境：dev/test/prod）→ `Group`（业务线/团队）→ `DataId`（服务/文件，如 `order-service-prod.yaml`）。
+
+```yaml
+spring:
+  config:
+    import:
+      - optional:nacos:common-redis.yaml?group=SHOP_GROUP
+      - optional:nacos:${spring.application.name}-${spring.profiles.active}.yaml?group=SHOP_GROUP
+```
+
+```java
+@Component
+@RefreshScope
+@ConfigurationProperties(prefix = "shop.feature")
+public class FeatureProps {
+    private boolean flashSaleEnabled = false;
+    private int maxOrderItems = 20;
+    // getter / setter 略
+}
+```
+
+> **凭证安全**：数据库真实密码、支付私钥与 API Key 通过 K8s Secret、环境变量或加密插件注入，不以明文存入共享配置中心。
+
+**最小练习**：为一家包含 3 个服务的项目设计 `Namespace / Group / DataId` 命名规范表。
+
+---
 
 ### 第 5 课：OpenFeign 声明式远程调用与超时重试`【核心必学】`
-不用手写丑陋的 `RestTemplate` 拼 URL！写一个带 `@FeignClient("item-service")` 的接口，调用远端就像调用本地 Service 一样丝滑！
-**生产 3 项必配**：① 连接超时与读取超时（**绝不无限等！**）；② **写操作接口慎开自动重试**（防非幂等扣两次钱！）；③ 开启底层连接池（Apache HttpClient / OkHttp）代替默认 JDK 裸连接！
 
-**5 分钟练习**：解释为什么 `POST /order/deduct` 扣款接口如果开了 Feign 盲重试会出资损灾难。
+OpenFeign 让远程 HTTP 调用以 Java 接口形式声明。生产环境需重点配置**连接池、明确超时、以及写接口禁用盲目重试**。
+
+```java
+@FeignClient(
+    name = "item-service",
+    contextId = "itemClient",
+    fallbackFactory = ItemClientFallbackFactory.class
+)
+public interface ItemClient {
+    @GetMapping("/internal/items/{id}")
+    ItemDTO getById(@PathVariable("id") Long id);
+}
+```
+
+```yaml
+spring:
+  cloud:
+    openfeign:
+      httpclient:
+        hc5:
+          enabled: true            # 启用连接池，替代默认 JDK 裸 URLConnection
+          max-connections: 200
+          max-connections-per-route: 50
+      client:
+        config:
+          default:
+            connect-timeout: 1500  # 连接超时 1.5s
+            read-timeout: 3000     # 读取超时 3s（严禁无超时）
+```
+
+**错误写法 vs 正确写法**：
+- ✗ 对 `POST /internal/accounts/deduct`（扣款）开启 Feign 自动重试 → 下游超时但实际已扣款，重试触发二次资损。
+- ✓ 写接口默认不重试，必须保证下游支持**幂等键（`requestId` 唯一约束）**；仅对纯读接口（`GET`）在确认无雪崩风险时开启有限次退避重试。
+
+**最小练习**：说明为什么读超时发生后，下游事务可能实际上已经提交成功。
+
+---
 
 ### 第 6 课：Spring Cloud Gateway 统一网关（路由 / 鉴权 / 跨域）`【核心必学】`
-Gateway 是整个微服务的**唯一大门保安**（基于 WebFlux 异步非阻塞 Netty，**不要在过滤器中执行阻塞式 JDBC 查库**）：
-- **路由谓词（Predicates）**：按路径 `/api/order/**` → `lb://order-service` 动态转发；
-- **全局过滤器（GlobalFilter）**：统一 **JWT 验签**、把解析出的 `userId` 放进受信任内部请求头往下传、统一日志与耗时统计、统一 CORS 跨域配置！
 
-> ⚠️ **致命安全坑**：下游内部服务必须**屏蔽公网直访**，防止攻击者绕过 Gateway 伪造请求头 `X-User-Id: 1` 冒充管理员！
+Gateway 基于 **Spring WebFlux + Netty** 非阻塞异步事件循环，是微服务系统的唯一外部入口。**禁止在网关过滤器里执行同步 JDBC 查库或阻塞式 IO**，否则少量慢请求即可占满 Netty EventLoop 线程导致全站瘫痪。
 
-**5 分钟练习**：写出一条 `Path=/api/orders/**` 配 `StripPrefix=1` 的 Gateway 转发前后路径结果。
+```java
+@Component
+public class AuthGlobalFilter implements GlobalFilter, Ordered {
+    @Override
+    public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        // 先剔除外部可能伪造的内部身份头
+        ServerHttpRequest.Builder req = exchange.getRequest().mutate()
+            .headers(h -> { h.remove("X-User-Id"); h.remove("X-User-Role"); });
+
+        String token = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+        if (isPublicPath(exchange.getRequest().getURI().getPath())) {
+            return chain.filter(exchange.mutate().request(req.build()).build());
+        }
+        Claims claims = verifyJwtOrNull(token);
+        if (claims == null) {
+            exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+            return exchange.getResponse().setComplete();
+        }
+        req.header("X-User-Id", claims.getSubject());
+        return chain.filter(exchange.mutate().request(req.build()).build());
+    }
+
+    @Override
+    public int getOrder() { return -100; }
+}
+```
+
+> **致命安全边界**：下游微服务必须处于**内网隔离状态（禁用公网直访）**，同时网关必须先剥离客户端自带的 `X-User-Id` 再写入验签后的真实值，防止伪造管理员头越权。
+
+**最小练习**：给定规则 `Path=/api/orders/**` 与 `StripPrefix=1`，写出外部请求 `/api/orders/1001` 转发到 `order-service` 时的实际路径（`/orders/1001`）。
+
+---
 
 ### 第 7 课：微服务统一认证与内部透传（JWT + ThreadLocal）`【核心必学】`
-Gateway 验签成功后透传用户信息 → 各微服务通过 MVC `Interceptor` 写入 `ThreadLocal` 上下文 → **务必在 `afterCompletion` 中调用 `ThreadLocal.remove()`！**（否则线程池复用导致**A 用户拿到 B 用户的身份串号！**）。
 
-**5 分钟练习**：解释为什么 Tomcat 线程池环境下 `ThreadLocal` 用完不 `remove()` 会同时造成“内存泄漏 + 串号”。
+下游服务通过 Spring MVC `HandlerInterceptor` 从受信任的内部请求头提取 `userId` 存入 `ThreadLocal`，供 Service 层读取，同时必须在请求结束后强制清理。
+
+```java
+public final class UserContext {
+    private static final ThreadLocal<Long> HOLDER = new ThreadLocal<>();
+    public static void set(Long userId) { HOLDER.set(userId); }
+    public static Long get() { return HOLDER.get(); }
+    public static void clear() { HOLDER.remove(); }
+}
+
+public class UserContextInterceptor implements HandlerInterceptor {
+    @Override
+    public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object h) {
+        String uid = req.getHeader("X-User-Id");
+        if (uid != null && !uid.isBlank()) {
+            UserContext.set(Long.parseLong(uid));
+        }
+        return true;
+    }
+
+    @Override
+    public void afterCompletion(HttpServletRequest req, HttpServletResponse res, Object h, Exception ex) {
+        UserContext.clear();  // 防止 Tomcat 线程池复用引发身份串号与内存泄漏
+    }
+}
+```
+
+**易错点**：跨线程（`@Async`、线程池、CompletableFuture）时 `ThreadLocal` 不会自动传播，需显式传递 `userId` 参数或使用阿里巴巴 `TransmittableThreadLocal`（并在任务 `finally` 中清理）。
+
+**最小练习**：解释为什么 `afterCompletion` 比只放在 Controller 末尾更安全（抛出异常时同样会执行清理）。
+
+---
 
 ### 第 8 课：Docker Compose 一键拉起微服务依赖底座`【核心必学】`
-开发机不用手动装 5 个笨重安装包！用一份 `compose.yaml` 一键起 `MySQL + Redis + Nacos + RabbitMQ + Elasticsearch`（给每个容器设 `mem_limit` 内存上限防吃爆笔记本内存！详见 **[Docker 课](../docker-devops-course/零基础到云原生运维与Docker全能实战教程.html)**）。
 
-**5 分钟练习**：列出本地笔记本跑 5 个 Java 微服务中间件时最该注意的硬件资源项（`mem_limit` 与容器启动健康检查顺序）。
+本地联调建议用 `compose.yaml` 编排中间件，配置 `mem_limit` 限制内存占用并声明 `healthcheck`（依赖服务先就绪再启上游，详情见 **[Docker 课](../docker-devops-course/零基础到云原生运维与Docker全能实战教程.html)**）。
+
+```yaml
+services:
+  nacos:
+    image: nacos/nacos-server:v2.4.3
+    ports:
+      - "127.0.0.1:8848:8848"  # 仅绑定本机回环，不对外网暴露
+    environment:
+      MODE: standalone
+      NACOS_AUTH_ENABLE: "true"
+      NACOS_AUTH_TOKEN: ${NACOS_AUTH_TOKEN}
+      NACOS_AUTH_IDENTITY_KEY: ${NACOS_ID_KEY}
+      NACOS_AUTH_IDENTITY_VALUE: ${NACOS_ID_VALUE}
+    mem_limit: 768m
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    command: ["redis-server", "--requirepass", "${REDIS_PASS}"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASS}", "ping"]
+      interval: 5s
+      retries: 10
+    mem_limit: 256m
+```
+
+**最小练习**：检查本地同时起 MySQL + Redis + Nacos + RabbitMQ + ES 时，如何把端口安全限制在 `127.0.0.1` 并估算总 `mem_limit`。
+
+---
 
 ## 阶段二：稳定性、分布式事务与消息队列实战（第 9–15 课）
 
 ### 第 9 课：Sentinel 限流、熔断与热点参数保护`【核心必学】`
-保护下游不被突发流量冲垮的“智能电闸”：
-- **QPS 限流**（直接快速失败 / Warm Up 预热 / 排队等待）；
-- **熔断降级**（慢调用比例 / 异常比例超阈值 → 跳闸返回友好兜底，半开探测恢复）；
-- **热点参数限流**（专门拦住抢购同一个爆款 `skuId` 的疯狂流量！）；
-- **流控规则持久化**：默认规则放内存重启就丢，生产需同步至 Nacos 持久化！
 
-**5 分钟练习**：为“商品详情查接口”设计一个 Sentinel 熔断后的友好兜底返回值。
+Sentinel 围绕资源保护提供四类规则：
+- **流控规则（QPS / 并发线程数）**：快速失败、Warm Up 预热、排队等待。
+- **熔断降级**：慢调用比例、异常比例、异常数达到阈值后跳闸（`OPEN`），冷却后进入 `HALF_OPEN` 探测。
+- **热点参数限流**：针对爆款 `skuId` 等高频单一参数单独限速。
+- **规则持久化**：控制台修改默认仅存内存，重启丢失；生产须接入 Nacos 数据源持久化。
+
+```java
+@SentinelResource(
+    value = "itemDetail",
+    blockHandler = "itemDetailBlocked",
+    fallback = "itemDetailFallback"
+)
+public ItemVO getDetail(Long skuId) {
+    return itemClient.getById(skuId).toVO();
+}
+
+public ItemVO itemDetailBlocked(Long skuId, BlockException ex) {
+    return ItemVO.degraded(skuId, "当前访问繁忙，请稍后再试");
+}
+```
+
+**区分 `blockHandler` 与 `fallback`**：`blockHandler` 专门接管 Sentinel 限流/熔断抛出的 `BlockException`；`fallback` 处理业务代码自身抛出的运行时异常。
+
+**最小练习**：为商品详情查询设计一个“命中熔断后返回只读基础缓存或提示”的降级方案。
+
+---
 
 ### 第 10 课：Seata 分布式事务（AT vs TCC vs 最终一致性）`【进阶精通】`
-单机 `@Transactional` 管不住跨“订单库 + 库存库 + 账户库”的三个独立微服务！
-- **Seata AT 模式**：无侵入，靠 `undo_log` 自动反向回滚补偿（**中小并发强一致好上手，但有全局锁吞吐损耗**）；
-- **TCC 模式**：手写 Try（预留）/ Confirm（确认）/ Cancel（释放），性能高但代码繁琐；
-- **最大努力 / 最终一致性（大厂高并发首选！）**：**本地消息表 / RocketMQ 事务消息 + 消费端幂等！**
 
-> ⚠️ **选型提醒**：高并发秒杀核心链路尽量别套全局分布式强锁（AT 锁会打崩 TPS），改用“预扣 + 异步消息最终一致”！
+跨独立数据库（订单库、库存库、账户库）的写操作无法靠单个 `@Transactional` 保证原子性。常见方案选型：
 
-**5 分钟练习**：对比 AT 模式（易上手锁偏重）与“本地事务 + MQ 最终一致性”（高并发稳健）各自适合的场景。
+| 方案 | 一致性 | 侵入性 | 吞吐性能 | 适用场景 |
+| :--- | :--- | :--- | :--- | :--- |
+| Seata AT | 强（基于全局锁） | 低（依赖 `undo_log`） | 中低（锁竞争重） | 低并发后台管理、内部审批流 |
+| Seata TCC | 强/最终 | 高（手写 Try/Confirm/Cancel） | 高 | 资金/额度严控核心链路 |
+| Outbox 本地消息表 / MQ 事务消息 | 最终一致 | 中 | 高 | 电商下单、发券、积分等高并发主流方案 |
 
-### 第 11 课：RabbitMQ 真实战：交换机、RoutingKey 与死信队列`【核心必学】`
-掌握 4 种 Exchange：`Direct`（精准路由）、`Topic`（通配符 `#`/`*`）、`Fanout`（广播扇出，下单同时通知积分/短信/统计）、`Headers`。
-**常见延迟任务方案**：`TTL（消息过期时间） + DLX（死信交换机）`——或直接用官方延迟插件，实现 **“订单 15 分钟未支付自动取消并回滚库存！”**
+> **金额精度约束**：订单与账户扣款字段在 Java 侧统一使用 **`BigDecimal`**，数据库使用 **`DECIMAL(12, 2)`** 或整数“分”，严禁用 `float`/`double` 参与资金计算。
 
-**5 分钟练习**：画出“创建订单 → 发 15 分钟延迟消息 → 到期进死信队列 → 消费者查库仍未支付则关单还库存”的闭环图。
+**最小练习**：对比 Seata AT 与“本地事务写 Outbox + MQ 异步投递 + 消费端幂等”在秒杀下单场景下的性能差异。
 
-### 第 12 课：RocketMQ / Kafka 工程核心配置差异`【核心必学】`
-- **RabbitMQ**：灵活路由 + 延迟任务顺手，吞吐万级；
-- **RocketMQ**：国内电商金融重镇（原生延迟档位 + 半事务消息 Half Message 保障“扣库存与发消息”原子一致）；
-- **Kafka**：日志/点击流/CDC 变更数据采集百万级吞吐王！
-**共同底线**：**手动 ACK/Commit + 唯一业务 ID 幂等防重 + 死信兜底告警**！
+---
 
-**5 分钟练习**：解释什么是 RocketMQ 的“半事务消息（Half Message）”二次确认流程。
+### 第 11 课：RabbitMQ 实战：交换机、RoutingKey 与死信延迟关单`【核心必学】`
 
-### 第 13 课：Elasticsearch 搜索引擎核心原理（倒排索引！）`【核心必学】`
-为什么 MySQL `LIKE '%白色运动鞋%'` 在千万级商品表上慢到爆炸？因为 B+ 树索引对前导 `%` 失效，只能全表扫！
-**ES（Elasticsearch）大白话类比**：书后面的**索引词汇表**（倒排索引）——“白色 → [商品 3, 18, 92]”、“运动鞋 → [商品 3, 45, 92]”，配合 **IK 中文分词器** 秒出交集高亮与按相关度打分！
+四种常用交换机：`Direct`（精确匹配 RoutingKey）、`Topic`（`#` 匹配多词、`*` 匹配单词）、`Fanout`（广播给所有绑定队列）、`Headers`（按消息头属性路由）。
 
-**5 分钟练习**：记住铁律：**MySQL 存交易真相（强事务），ES 只做搜索加速副库（可重建！绝不拿 ES 当唯一主库！）**。
+“下单 15 分钟未支付自动关单”常用 **TTL + DLX（死信交换机）** 或官方延迟插件实现：
+
+```java
+@Configuration
+public class OrderDelayMqConfig {
+    @Bean public DirectExchange orderDelayEx() { return new DirectExchange("order.delay.ex"); }
+    @Bean public DirectExchange orderDlxEx() { return new DirectExchange("order.dlx.ex"); }
+
+    @Bean
+    public Queue orderDelayQueue() {
+        return QueueBuilder.durable("order.delay.q")
+            .ttl(15 * 60 * 1000)
+            .deadLetterExchange("order.dlx.ex")
+            .deadLetterRoutingKey("order.close")
+            .build();
+    }
+
+    @Bean public Queue orderCloseQueue() { return QueueBuilder.durable("order.close.q").build(); }
+
+    @Bean
+    public Binding delayBind() {
+        return BindingBuilder.bind(orderDelayQueue()).to(orderDelayEx()).with("order.created");
+    }
+
+    @Bean
+    public Binding dlxBind() {
+        return BindingBuilder.bind(orderCloseQueue()).to(orderDlxEx()).with("order.close");
+    }
+}
+```
+
+**避坑点**：只靠队列级别 TTL 如果每条消息过期时间不同，会出现**队头阻塞**（前面的长 TTL 消息未到期，后面的短 TTL 消息也无法出队）。可变延迟时间需改用官方 `rabbitmq_delayed_message_exchange` 插件或 RocketMQ 延迟档位。
+
+**最小练习**：写出消费者收到 `order.close` 消息后的 3 步幂等关单动作（查库确认仍为 `UNPAID` → 条件更新 `WHERE status='UNPAID'` → 发库存回补）。
+
+---
+
+### 第 12 课：RocketMQ / Kafka 核心配置差异与不丢不重底线`【核心必学】`
+
+| 维度 | RabbitMQ | RocketMQ | Kafka |
+| :--- | :--- | :--- | :--- |
+| 定位强项 | 灵活路由、企业通知 | 国内电商/金融、原生半事务消息 | 日志/埋点/CDC 流计算高吞吐 |
+| 典型单机吞吐 | 万级 TPS | 十万级 TPS | 百万级 TPS |
+| 延迟消息 | TTL+DLX / 插件 | 原生支持 | 需外部时间轮/旁路调度 |
+
+**消息可靠投递三件套**：
+1. **生产不丢**：开启 Confirm 确认（Kafka `acks=all` + `enable.idempotence=true`）+ 失败落 Outbox 定时补偿。
+2. **Broker 不丢**：队列与消息持久化、多副本刷盘。
+3. **消费不丢不重**：**关闭自动提交（手动 ACK/Commit）** + 业务表唯一键（`event_id`）实现幂等消费 + 超过重试次数进死信队列告警人工介入。
+
+**最小练习**：按顺序描述 RocketMQ 半事务消息流程（发 Half 消息 → 执行本地事务 → 二次 Commit/Rollback → 异常回查事务状态）。
+
+---
+
+### 第 13 课：Elasticsearch 搜索引擎核心原理（倒排索引）`【核心必学】`
+
+MySQL B+ 树索引对前导模糊查询 `LIKE '%白色运动鞋%'` 无法定位前缀，导致千万级表全表扫描。Elasticsearch 底层 Lucene 通过**倒排索引**建立“词项 → 文档 ID 列表”映射，配合 IK 中文分词器与 BM25 评分快速完成关键词召回与高亮。
+
+**核心边界**：MySQL / PostgreSQL 保存交易真相（强 ACID 事务）；ES 仅作为**可随时重建的派生搜索副库**，禁止替代关系库保存唯一账本数据。深入语法与调优见 [《Elasticsearch / OpenSearch 深入》](../elasticsearch-opensearch-course/Elasticsearch与OpenSearch搜索和日志分析深入教程.html)。
+
+**最小练习**：举例说明哪些字段适合放 MySQL，哪些查询需求适合引流到 ES。
+
+---
 
 ### 第 14 课：ES 实战：Mapping、DSL 查询与 MySQL 增量同步`【进阶精通】`
-记住 `keyword`（**不分词**，精准筛选状态/品牌/分类）vs `text`（**分词**，搜标题正文）；掌握 `bool`（`must` / `filter` **不参与打分可缓存提速！** / `should`）组合查询；
-**同步 MySQL → ES 主流三法**：① 双写（易不一致，慎用）；② 业务改库发 **MQ 异步更新**；③ **Canal 监听 MySQL Binlog**（彻底解耦业务代码，大厂最爱！）。
 
-**5 分钟练习**：区分“商品分类 ID”和“商品详细介绍正文”在 ES Mapping 里分别该用 `keyword` 还是 `text`。
+- `keyword`：不分词，用于精确筛选（状态、品牌、类目）、排序、聚合。
+- `text`：按分词器切词，用于标题与正文模糊检索。
+- `bool.filter`：不计算 `_score`，自动命中 Bitset 缓存加速；`bool.must` 参与打分。
 
-### 第 15 课：Canal 与多级缓存同步策略（防雪崩/双删陷阱）`【进阶精通】`
-配合 Redis（热数据）+ Caffeine（本地进程内极速缓存）+ MySQL + ES 组成多级读写架构；当发现冷门老商品改价后页面还显示旧价时，排查思路：**Binlog/MQ 是否积压 → ES refresh_interval → 本地缓存/Redis TTL 是否未清**。
+MySQL → ES 三种同步方案对比：
 
-**5 分钟练习**：画出“读请求：Caffeine 本地 → Redis 分布式 → MySQL 落库”的三级读取漏斗。
+| 方案 | 耦合度 | 一致性 | 推荐度 |
+| :--- | :--- | :--- | :--- |
+| 业务同步双写 | 高 | 差（ES 抖动易丢） | 仅 Demo |
+| 业务发 MQ / Outbox 异步写 | 中 | 好（可削峰聚合） | 推荐 |
+| Canal / Debezium 监听 Binlog | 极低 | 好（配合 `version_type=external` 防乱序） | 大型项目首选 |
+
+**最小练习**：说明商品 `category_id` 与 `title` 在 ES Mapping 中分别应选 `keyword` 还是 `text`。
+
+---
+
+### 第 15 课：Canal 与多级缓存同步策略（防雪崩/穿透/击穿）`【进阶精通】`
+
+常见三级读取链路：`Caffeine 本地进程缓存（微秒级） → Redis 分布式缓存（毫秒级） → MySQL 落库`。
+
+| 缓存异常 | 现象 | 防护方案 |
+| :--- | :--- | :--- |
+| 穿透 | 查询根本不存在的 ID 直击 DB | 缓存短 TTL 空值或前置布隆过滤器 |
+| 击穿 | 单个热点 key 过期瞬间涌入并发 | 互斥锁回源或热点逻辑过期异步刷新 |
+| 雪崩 | 大批 key 同时过期或 Redis 宕机 | 基础 TTL 加随机抖动 + 多级缓存 + 限流降级 |
+
+**价格/状态未更新排查顺序**：① 查 Canal/MQ 是否消费积压；② 查 ES `refresh_interval`；③ 查 Redis key TTL 与各节点 Caffeine 是否收到失效广播（Redis Pub/Sub 或 MQ 广播）。
+
+**最小练习**：画出三级缓存的读路径与更新数据库后的缓存失效路径。
+
+---
 
 ## 阶段三：调度、可观测性与大型项目拆解（第 16–22 课）
 
-### 第 16 课：XXL-JOB 分布式定时任务（告别单机 `@Scheduled` 重复跑！）`【核心必学】`
-单体用 `@Scheduled` 没问题；微服务一扩容 4 台机器，凌晨 2 点的对账脚本会被**同时执行 4 遍（发 4 份券！）**！
-**XXL-JOB**（调度中心 + 执行器集群）完美解决：**路由策略（轮询/故障转移/分片广播！）+ 失败告警 + 日志溯源 + 手动补跑重算**！
+### 第 16 课：XXL-JOB 分布式定时任务`【核心必学】`
 
-**5 分钟练习**：用“分片广播”思路设计一个把 100 万待处理账单平均切给 4 台机器同时跑的方案（`id % shardTotal == shardIndex`）。
+单机 `@Scheduled` 在服务水平扩容至 4 个实例后，会对同一批账单重复执行 4 次。**XXL-JOB** 将调度中心与执行器分离，支持路由策略（轮询/故障转移/分片广播）、失败重试告警与任务日志溯源。
+
+```java
+@XxlJob("dailyReconcileHandler")
+public void reconcile() {
+    int shardIndex = XxlJobHelper.getShardIndex();
+    int shardTotal = XxlJobHelper.getShardTotal();
+    // 4 台实例各领 1/4 数据并行对账，互不重复
+    List<Long> orderIds = orderMapper.findPendingIdsByShard(shardIndex, shardTotal, 500);
+    for (Long id : orderIds) {
+        reconcileService.verifyOne(id);
+    }
+    XxlJobHelper.handleSuccess("分片 " + shardIndex + "/" + shardTotal + " 完成 " + orderIds.size() + " 条");
+}
+```
+
+**易错点**：任务处理器内部仍需保证幂等（手动补跑或故障转移重试时不会重复发券或重复扣款）。
+
+**最小练习**：写出 `id % shardTotal == shardIndex` 分片 SQL，说明新增节点扩容后的边界注意点。
+
+---
 
 ### 第 17 课：分布式链路追踪（SkyWalking / OpenTelemetry）`【核心必学】`
-一次下单请求穿越 `Gateway → 订单 → 商品 → 库存 → MQ → 积分` 耗时 3.5 秒，到底是谁慢了？
-给每个入口请求发一个全局唯一 **`traceId`** 沿所有日志和 HTTP/MQ 头透传！打开 **SkyWalking / Jaeger / Tempo** 一眼看到甘特瀑布图：哪条 SQL 或哪台 Redis 卡了 3.2 秒无处遁形！
 
-**5 分钟练习**：说出日志（Logs）、指标（Metrics · Prometheus/Grafana）、链路（Traces · SkyWalking/OTel）三支柱各自回答什么问题。
+可观测性三大支柱：
+- **Logs（日志）**：记录单次事件的上下文细节。
+- **Metrics（指标）**：记录系统宏观聚合数值（QPS、错误率、P99、CPU）。
+- **Traces（链路）**：用一个全局 **`traceId`**（推荐 W3C `traceparent` 标准）串联一次请求穿越的所有网关、RPC、SQL 与 MQ 节点，以瀑布图定位慢跳点。
+
+```yaml
+# 日志模板中打印 MDC 中的 traceId / spanId，方便按链路一键 grep 日志
+logging:
+  pattern:
+    console: "%d{ISO8601} %-5level [%X{traceId:-},%X{spanId:-}] %logger{36} - %msg%n"
+```
+
+**最小练习**：说明网关生成或透传 `traceId` 后，为何异步线程与 MQ 消费端需要手动将 `traceId` 写入消息头与 MDC。
+
+---
 
 ### 第 18 课：Prometheus + Grafana 监控报警与压测入门`【进阶精通】`
-盯核心 **黄金四信号（Golden Signals）**：**延迟（P95/P99，别只看平均耗时！）、流量（QPS）、错误率（5xx 比例）、饱和度（CPU/内存/连接池/GC）**！
 
-**5 分钟练习**：解释为什么“平均响应 50ms”可能掩盖了“1% 的大客户每次都在等 8 秒超时”（**长尾 P99 延迟！**）。
+监控核心盯住 **黄金四信号（Golden Signals）**：
+1. **延迟（Latency）**：盯 **P95 / P99** 分位值，而非平均响应时间（均值会掩盖少数超慢请求）。
+2. **流量（Traffic）**：QPS / TPS、MQ 入队速率。
+3. **错误率（Errors）**：HTTP 5xx、业务错误码异常陡增、RPC 超时比例。
+4. **饱和度（Saturation）**：CPU、JVM 堆与 GC 停顿、数据库连接池活跃占比、磁盘空间。
 
-### 第 19 课：拆解尚硅谷/黑马级大型商城/外卖项目共性架构`【核心必学】`
-把《苍穹外卖》《黑马点评》《谷粒商城》《尚医通》拆开看，核心都是这 **6 块通用积木**：
-1. 后台 RBAC 权限管理（用户/角色/菜单/操作日志）；
-2. 商品/内容 SPU/SKU 模型 + **ES 搜索**；
-3. 购物车（未登录本地/Redis → 登录后合并）+ 优惠券规则引擎；
-4. 订单状态机 + **延迟关单（MQ）** + 支付回调**验签与幂等**；
-5. 高并发秒杀/抢券（**Redis Lua + 限流 + 异步落单**）；
-6. 报表统计 + 对象存储 OSS/MinIO + 定时对账（XXL-JOB）。
+**压测纪律**：只压测自有授权测试/预发环境，严禁对第三方或生产库无隔离直接打流；每次调优记录“改动前 vs 改动后”的 P99 与错误率数据。
 
-**5 分钟练习**：选 1 个你最想写进简历的项目场景，把上述 6 块积木画出属于你自己的精简 MVP 3 块。
+**最小练习**：计算假设 99 次请求耗时 20ms、1 次请求耗时 5000ms 时的平均值（约 69.8ms）与 P99（5000ms）。
 
-### 第 20 课：支付回调验签、对账与防资损铁律`【核心必学】`
-接微信/支付宝等真实支付时牢记 4 条：**① 绝不信前端说“我付好了”**；**② 后端收到回调必验官方签名与金额一致性**；**③ 回调可能重复发 N 次，必须幂等处理**；**④ 每天凌晨跑定时对账脚本核对本地订单状态与支付平台账单！**
+---
 
-**5 分钟练习**：找出“前端支付成功跳回页面后顺便调后端 `/api/markPaid?orderId=123`”的致命漏洞（任何人都能直接调接口白嫖订单！）。
+### 第 19 课：拆解大型电商/外卖项目 6 块通用积木`【核心必学】`
 
-### 第 21 课：微服务的 CI/CD 与灰度发布思路`【进阶精通】`
-代码合入 `main` → Maven 单测 + 镜像构建推私库 → 先发 **10% 灰度实例（Canary）** 盯监控错误率和 P99 10 分钟 → 稳了再全量滚动替换，异常 10 秒切回旧镜像版本！
+主流企业级 Java 实战项目（商城、外卖、点评、预约系统）均可拆解为 6 个通用模块：
+1. **RBAC 权限与审计**：用户 / 角色 / 菜单权限 + 操作审计日志。
+2. **商品与内容模型**：SPU/SKU 多规格模型 + Elasticsearch 检索。
+3. **购物车与营销规则**：Redis 存储未登录/登录购物车合并 + 优惠券校验。
+4. **订单状态机与支付**：状态流转表 + MQ 延迟关单 + 支付回调验签与幂等。
+5. **高并发抢购**：Redis Lua 原子预扣 + Sentinel 热点限流 + 异步落单。
+6. **报表与基础设施**：对象存储 OSS/MinIO + XXL-JOB 定时对账与汇总。
 
-**5 分钟练习**：列出发版同时改“数据库删字段 + 改代码”时为什么必须分两步（先兼容旧代码加新字段上线，稳定后再删旧字段！）。
+**最小练习**：选 1 个业务场景，裁剪出只需 3 块积木即可跑通的 MVP 闭环。
 
-### 第 22 课：AI Agent 辅助写微服务时的 5 大防坑检查`【核心必学】`
-1. 检查父子 `pom.xml` 有没有被 AI 塞进冲突版本号；
-2. 检查 Feign / MQ / 数据库有没有配**超时、幂等、手动 ACK 与事务回滚**；
-3. 检查 Gateway 与内部服务有没有**屏蔽直访防伪造头**；
-4. 检查 `ThreadLocal` 有没有在 `finally`/`afterCompletion` 里 `remove()`；
-5. 检查 Nacos / 支付 / ES 密钥有没有误写死进仓库。
+---
 
-**5 分钟练习**：用本课第 22 课当你的 `AGENTS.md` 补充条款，派给 AI 写微服务模块时贴进去！
+### 第 20 课：支付回调验签、对账与防资损规范`【核心必学】`
+
+接入第三方支付（微信支付/支付宝等）必须落实 4 条资金安全规范：
+1. **不信任前端返回**：前端跳回“支付成功页”仅作展示，订单状态变更唯一依据是服务端收到官方异步回调或主动查单 API。
+2. **严格验签与核对金额**：验证官方签名防止伪造回调，同时核对回调金额与数据库订单应付金额（分或 `BigDecimal` 精确相等）。
+3. **回调幂等处理**：同一笔支付可能收到多次回调，靠 `WHERE status = 'UNPAID'` 乐观状态条件 + 唯一流水号表 `UNIQUE(channel_trade_no)` 拦截重复入账。
+4. **T+1 定时对账**：每日拉取支付平台官方账单与本地流水逐笔核对，输出差异告警（掉单、长短款）。
+
+**最小练习**：解释为什么 `POST /api/orders/markPaid?orderId=123` 供前端直接调用属于严重安全漏洞。
+
+---
+
+### 第 21 课：微服务的 CI/CD 与灰度发布流程`【进阶精通】`
+
+标准发布流水线：`代码合并 main → Maven 构建与测试 → 构建不可变 Docker 镜像推送私库 → 部署 10% 灰度实例（Canary）观察 P99/5xx → 分批全量滚动发布 → 异常回滚上一镜像标签`。
+
+**数据库变更零停机规范（Expand-and-Contract）**：
+- 禁止在同一发版窗口内“删旧列 + 上新代码”（滚动期间旧实例仍在查旧列会报错）。
+- 正确步骤：① 先加新列/双写并发布兼容新旧逻辑的代码 → ② 回填历史数据并切换读取新列 → ③ 稳定后再发版删除旧列。
+
+**最小练习**：按 Expand-and-Contract 三步设计“把 `user.name` 拆为 `first_name` / `last_name`”的发布计划。
+
+---
+
+### 第 22 课：AI 辅助编写微服务时的 5 项代码审查清单`【核心必学】`
+
+1. 父子 `pom.xml` 是否引入了与 BOM 冲突的显式 `<version>`。
+2. Feign / MQ / DB 调用是否显式配置超时、手动 ACK、幂等键与事务回滚。
+3. Gateway 是否先剥离外部伪造身份头，下游是否禁止公网直访。
+4. `ThreadLocal` 上下文是否在 `afterCompletion` / `finally` 中调用 `remove()`。
+5. Nacos、数据库、Redis、支付与 ES 凭证是否均走环境变量/Secret，无明文硬编码。
+
+**最小练习**：把以上 5 条整理进项目根目录 `AGENTS.md` 作为 AI 协作约束。
+
+---
 
 ## 阶段四：微服务求职深挖（第 23–24 课）
 
 ### 第 23 课：Spring Cloud Alibaba 高频面试 10 问速通`【求职考证】`
-重点吃透：Nacos AP/CP 模式与心跳原理、OpenFeign 负载均衡与超时、Gateway 工作原理与异步防阻塞、Sentinel 滑动窗口与熔断三态、Seata AT/TCC/最终一致选型、RabbitMQ 消息不丢不重保序、ES 倒排索引与同步、XXL-JOB 分片、SkyWalking traceId 透传、支付幂等对账！
 
-**5 分钟练习**：不看稿用 30 秒讲清“Nacos 挂了怎么办 / MQ 重复消费怎么办 / 分布式事务怎么选”。
+| # | 高频问题 | 核心答题框架 |
+| :--- | :--- | :--- |
+| 1 | Nacos AP 与 CP 区别 | 临时实例走 Distro（可用优先、心跳摘除）；持久化走 Raft（强一致） |
+| 2 | OpenFeign 调用过程与超时 | 动态代理 → LoadBalancer 选节点 → 连接池 HTTP；必配连接/读超时，写接口慎重试 |
+| 3 | Gateway 为何不能写阻塞 JDBC | 基于 Netty/WebFlux 少数 EventLoop 线程，阻塞会冻结所有并发请求 |
+| 4 | Sentinel 熔断三态 | `CLOSED` → 达慢调用/异常阈值 → `OPEN`（快速失败）→ 冷却后 `HALF_OPEN` 探测 |
+| 5 | 分布式事务选型 | AT（低侵入但全局锁重）、TCC（高性能但代码繁琐）、Outbox+MQ（高并发最终一致） |
+| 6 | RabbitMQ 延迟关单 | TTL+DLX 需防队头阻塞；动态延迟选延迟插件或 RocketMQ |
+| 7 | MQ 重复消费怎么处理 | 业务唯一键（`event_id`）+ 幂等表/状态机条件更新 |
+| 8 | MySQL → ES 同步 | 优先 Canal/Debezium CDC 或 Outbox MQ，配 `version_type=external` 防乱序 |
+| 9 | XXL-JOB 怎么防重复跑 | 调度中心单点触发 + 分片广播 `id % shardTotal == shardIndex` + 业务幂等 |
+| 10 | 支付回调防资损 | 验签 + 核金额 + 唯一流水幂等 + T+1 对账，不信前端跳转 |
 
-### 第 24 课：毕业实战路线：怎么把项目做出“黑马/尚硅谷级”说服力？`【求职考证】`
-不用一次手敲 30 个微服务！选 **3 个核心服务（网关 + 订单 + 商品/任务）+ MySQL + Redis + RabbitMQ + ES（可选）**，配 `docker-compose.yml` 一键起、跑通 k6/JMeter 压测前后对比、录 2 分钟演示 GIF 并写出完整的 **`AGENTS.md` + 自动化测试 + 3 层追问笔记**！（可先参考本仓库新建的 **[TaskHub 全栈毕业项目](../../projects/taskhub-fullstack/README.md)** 体验完整闭环！）
+**最小练习**：限时 30 秒口述“Nacos 宕机短时间内服务能否继续调用”（Consumer 有本地缓存列表，存量节点可继续通，但无法感知新上下线变更）。
 
-**5 分钟练习**：写下你的 3 服务精简架构图和 1 个核心压测/优化目标。
+---
+
+### 第 24 课：毕业实战路线：3 服务精简闭环`【求职考证】`
+
+不需要堆砌 20 个空壳微服务。用 **3 个业务清晰的真实服务（Gateway + Order + Item）+ MySQL + Redis + RabbitMQ + Docker Compose** 即可完整展示架构能力（可参考仓库工程 **[TaskHub 全栈毕业项目](../../projects/taskhub-fullstack/README.md)**）。
+
+验收证据清单：
+- 一键可启动的 `compose.yaml`（含健康检查、内存上限、仅绑定内网端口）。
+- 完整压测前后 P99 / QPS 对比报告（注明硬件配置与样本量）。
+- Outbox 消息投递 + 消费端幂等防重验证记录。
+- 清晰 `README.md` 与 `AGENTS.md`。
+
+**最小练习**：画出个人作品的 3 服务架构图与 1 项量化性能目标。
+
+---
 
 ## 附录
 
 ### 附录 A：Spring Cloud Alibaba 全家桶职责速查
-| 组件 | 职责 | 替代的老旧组件 |
-| :--- | :--- | :--- |
-| **Nacos** | 注册中心 + 配置中心 | Eureka + Config |
-| **OpenFeign** | 声明式 HTTP 远程调用 | RestTemplate / Ribbon |
-| **Gateway** | 统一路由、鉴权、跨域网关 | Zuul 1.x |
-| **Sentinel** | 限流、熔断、热点保护 | Hystrix（已停更） |
-| **Seata** | 分布式事务（AT / TCC / Saga） | 手写复杂补偿 |
-| **XXL-JOB** | 分布式定时任务调度 | 单机 `@Scheduled` |
-| **SkyWalking** | 分布式链路追踪 | Zipkin / 人工翻日志 |
 
-### 附录 B：微服务高频故障排查清单
-| 症状 | 优先检查 |
-| :--- | :--- |
-| 服务调用报 `503 Service Unavailable` | Nacos 实例是否注册且健康、服务名大小写是否匹配 |
-| 改了配置没生效 | 是否加了 `@RefreshScope`、Namespace 是否选错 |
-| 消息疯狂重复执行 | 是否未手动 ACK、未加异常重试上限、消费端缺少幂等键 |
-| 接口偶发串号 | `ThreadLocal` 是否忘了 `remove()`、Nginx/Gateway 头是否被绕过 |
+| 组件 | 职责 | 替代的传统组件 |
+| :--- | :--- | :--- |
+| **Nacos** | 注册中心 + 配置中心 | Eureka + Spring Cloud Config |
+| **OpenFeign** | 声明式 HTTP 远程调用 | RestTemplate + Ribbon |
+| **Gateway** | 统一路由、鉴权、限流网关 | Zuul 1.x |
+| **Sentinel** | 限流、熔断、热点保护 | Hystrix（已停更） |
+| **Seata** | 分布式事务（AT / TCC / Saga） | 手写跨库补偿 |
+| **XXL-JOB** | 分布式定时任务调度 | 单机 `@Scheduled` |
+| **SkyWalking** | 分布式链路追踪 | 人工跨机查日志 |
+
+### 附录 B：微服务高频故障排查表
+
+| 症状 | 常见根因 | 排查动作 |
+| :--- | :--- | :--- |
+| `503 Service Unavailable` | 注册中心无健康实例或服务名大小写不匹配 | 核对 Nacos `Namespace`/`Group`/实例健康状态 |
+| 配置修改未生效 | 未加 `@RefreshScope` 或环境 `Namespace` 错误 | 检查 `spring.config.import` 路径与控制台发布命名空间 |
+| 启动报 `NoSuchMethodError` | Boot / Cloud / Alibaba 版本冲突 | 跑 `mvn dependency:tree` 核对父 POM BOM |
+| 消息重复触发业务 | 未手动 ACK、无幂等键或无限重试 | 加 `event_id` 唯一约束与死信队列 |
+| 偶发用户身份串号 | `ThreadLocal` 未 `remove()` 或网关未剔除伪造头 | 核查 `afterCompletion` 与 Gateway 剥离逻辑 |
+| Feign 频繁级联超时 | 默认超时不当 + 自动重试放大雪崩 | 配置合理连接/读超时，非幂等写接口关重试 |
 
 ### 附录 C：Spring Cloud Gateway 路由 + 限流 + Nacos 隔离配置模板
 
@@ -206,12 +626,12 @@ spring:
     nacos:
       discovery:
         server-addr: ${NACOS_ADDR:127.0.0.1:8848}
-        namespace: ${NACOS_NS:dev-namespace-id} # 环境强制隔离！
+        namespace: ${NACOS_NS:dev-namespace-id} # 环境强制隔离
         group: SHOP_GROUP
     gateway:
       httpclient:
         connect-timeout: 1500
-        response-timeout: 5s # 严禁无超时无限挂死
+        response-timeout: 5s # 明确超时边界
       routes:
         - id: order-service
           uri: lb://order-service
@@ -262,7 +682,7 @@ print("滑动窗口 t=1:", sw.allow(1.0))                         # 旧记录过
 ```
 
 **预期输出**：`[True, True, True, True, True, False, False]`；`t=1 再试 True`；`[True, True, True, False]`；`滑动窗口 t=1: True`。
-**失败路径**：不设限流 → 突发打爆下游 503；窗口按固定整分钟切（漏掉跨分钟双倍流量）→用滑动窗口；只限流不熔断 → 下游已死还反复打（见下）。**配置落点**：Sentinel 规则（流控 QPS/线程数）**要持久化到 Nacos 数据源**，不要只在控制台点、重启就丢（**Sentinel 规则持久化**）。
+**失败路径**：不设限流 → 突发打爆下游 503；窗口按固定整分钟切（漏掉跨分钟双倍流量）→ 用滑动窗口；只限流不熔断 → 下游已死还反复打。**配置落点**：Sentinel 规则（流控 QPS/线程数）需持久化到 Nacos 数据源，避免仅存控制台重启丢失。
 
 **实验 3：熔断器三态状态机 `CLOSED → OPEN → HALF_OPEN → CLOSED`**
 
@@ -287,10 +707,10 @@ print("冷却后 HALF_OPEN 成功:", cb.call(2.5,True), cb.state)               
 print("恢复后再调:", cb.call(3.0,True), cb.state)                             # OK CLOSED
 ```
 
-**预期输出**：`连续失败3 -> OPEN`；`CLOSED 3连败: ['FAIL', 'FAIL', 'FAIL'] OPEN`；`OPEN 冷却中: FAIL OPEN`；`冷却后 HALF_OPEN 成功: OK CLOSED`（过程中打印 探测成功 -> CLOSED）。
-**失败路径**：阈值太低→刚抖就熔断；冷却期还调下游→打垮；HALF_OPEN 探测失败→必须回 OPEN（别直接放行）；没有熔断→雪崩。状态机要线程安全/原子更新。
+**预期输出**：`连续失败3 -> OPEN`；`CLOSED 3连败: ['FAIL', 'FAIL', 'FAIL'] OPEN`；`OPEN 冷却中: FAIL OPEN`；`冷却后 HALF_OPEN 成功: OK CLOSED`（过程中打印 `探测成功 -> CLOSED`）。
+**失败路径**：阈值太低导致抖动即熔断；冷却期仍继续调下游加剧过载；`HALF_OPEN` 探测失败未回 `OPEN`。状态机实现须保证线程安全/原子更新。
 
-**实验 4：SQLite 本地事务 + Outbox 消息表 + 幂等消费（替代“画个 Seata 图就完事”）**
+**实验 4：SQLite 本地事务 + Outbox 消息表 + 幂等消费**
 
 ```python
 import sqlite3
@@ -313,67 +733,68 @@ consume(); consume()
 print('consumed count:', c.execute('select count(*) from consumed').fetchone()[0])
 ```
 
-**预期输出**：`事务内订单+outbox: PAID 1`；`消费成功 evt-1`；第二次 `consume()` 无 PENDING → `consumed count: 1`（不重复）。
-**失败路径**：只改订单、另起连接写 MQ（无同一事务）→ 中间崩订单已 PAID 消息丢 → 永远对不上（用 Outbox）；消费端 `INSERT` 无唯一键→重复消费发两次券→**幂等消费** `consumed(event_id PK)` `INSERT OR IGNORE`；outbox 必须和业务同一本地事务提交。
+**预期输出**：`事务内订单+outbox: PAID 1`；`消费成功 evt-1`；第二次 `consume()` 无 PENDING → `consumed count: 1`。
+**失败路径**：改订单后另起连接直接发 MQ（不在同一事务）易导致订单已 `PAID` 但消息丢失；消费端无唯一键则重复消息导致重复发券。
 
 **实验 4b：线上微服务排查清单（Nacos / Sentinel / Gateway / TraceId）**
 
 | 症状 | 排查步骤 |
 |---|---|
-| 服务找不到实例 | Nacos 命名空间/Group/集群是否一致；看「服务列表→实例数」；健康检查是否 **临时实例→失联心跳** |
-| 规则改了没生效/重启丢 | Sentinel 规则是否**持久化**到 Nacos 数据源（datasource 配置） |
-| 网关 404/500 | Gateway 路由 predicate/path 是否匹配；StripPrefix；**鉴权透传** header（token）有没有丢；白名单 |
-| 一个请求一条链查不动 | header 带 **TraceId**（W3C traceparent）、日志 MDC、Sleuth/Micrometer tracing + Zipkin/SkyWalking 全链路串联 |
-| 反复重启/级联雪崩 | Nacos 健康、Sentinel 熔断/降级规则、线程池/超时/重试全链路；看 metrics |
-| 配置读不到 | Nacos namespace/group/dataId 三元组 + 环境 profile 别搞错 |
+| 服务找不到实例 | Nacos 命名空间/Group/集群是否一致；健康检查是否临时实例心跳失联 |
+| 规则改了没生效/重启丢 | Sentinel 规则是否持久化到 Nacos 数据源（`datasource` 配置） |
+| 网关 404/500 | Gateway 路由 `predicate`/`path`/`StripPrefix`；鉴权透传 header 有没有丢；白名单 |
+| 单请求全链路难定位 | header 带 `TraceId`（W3C `traceparent`）、日志 MDC、Micrometer Tracing + SkyWalking |
+| 反复重启/级联雪崩 | Nacos 健康、Sentinel 熔断/降级规则、线程池/超时/重试全链路、Prometheus metrics |
+| 配置读不到 | Nacos `namespace`/`group`/`dataId` 三元组与 active profile |
 
 #### D3 常见翻车排查表
 
 | 症状 | 根因 | 排查命令/方法 | 正确修复 |
 |---|---|---|---|
 | 突发流量把服务打挂 | 无限流 | 看 QPS、线程数；看 Sentinel 规则 | 令牌桶/滑动窗口，超限 429 |
-| 下游挂了还把上游拖死 | 无熔断 | 连续失败→看熔断状态 | CLOSED→OPEN→HALF_OPEN，冷却+探测 |
+| 下游挂了还把上游拖死 | 无熔断 | 连续失败→看熔断状态 | `CLOSED→OPEN→HALF_OPEN`，冷却+探测 |
 | 订单改了消息丢 | 非同一事务 | 比订单状态 vs 消息表 | 本地事务写 Outbox 再异步发 |
-| 同一消息消费两次 | 无幂等 | 查 consumed 表/日志 | event_id 唯一键 INSERT OR IGNORE |
-| 改规则重启丢失 | Sentinel 未持久化 | 看 datasource 配置 | 规则持久化 Nacos |
+| 同一消息消费两次 | 无幂等 | 查 `consumed` 表/日志 | `event_id` 唯一键 `INSERT OR IGNORE` |
+| 改规则重启丢失 | Sentinel 未持久化 | 看 `datasource` 配置 | 规则持久化 Nacos |
 | 链路查不到 TraceId | 没透传/没接入 | 看 header 与 MDC | 网关把 TraceId 透传全链路 |
 
 #### D4 验收自测题（4 题，先答再看）
 
 <details>
 <summary>1. 令牌桶 vs 滑动窗口怎么选？被限流返回什么码？</summary>
-令牌桶允许突发（桶内 token 一次性放）、平滑补令牌；滑动窗口严格按近 N 秒计数。超限返回 **429 Too Many Requests**（可带 Retry-After）。脚本结果：容量5连发7→前5 True后2 False；滑动1秒3次第4 False。
+令牌桶允许突发（桶内 token 一次性放）、平滑补令牌；滑动窗口严格按近 N 秒计数。超限返回 **429 Too Many Requests**（可带 `Retry-After`）。脚本结果：容量 5 连发 7 → 前 5 True 后 2 False；滑动 1 秒 3 次第 4 False。
 </details>
 
 <details>
 <summary>2. 熔断器三态流转？冷却期为什么 FAST_FAIL？</summary>
-CLOSED 连续失败达阈值→OPEN（直接 fast-fail，不打下游）；到冷却时间→HALF_OPEN 放1个试探，成功→CLOSED、失败→回 OPEN。fast-fail 保护下游不被继续打爆。
+`CLOSED` 连续失败达阈值 → `OPEN`（直接 fast-fail，不打下游）；到冷却时间 → `HALF_OPEN` 放 1 个试探，成功 → `CLOSED`、失败 → 回 `OPEN`。fast-fail 保护下游不被继续打爆。
 </details>
 
 <details>
 <summary>3. 为什么用 Outbox 能解决“订单已支付但消息丢失”？</summary>
-把“改订单状态”和“insert outbox 消息”放同一本地事务，要么都成；异步 relay 用 outbox→MQ（至少一次）。消费端：`consumed(event_id PK)` + INSERT OR IGNORE 做幂等消费，重复消息不重复发券。这也叫最终一致性。
+把“改订单状态”和“insert outbox 消息”放同一本地事务，要么都成；异步 relay 用 outbox→MQ（至少一次）。消费端：`consumed(event_id PK)` + `INSERT OR IGNORE` 做幂等消费，重复消息不重复发券，实现最终一致性。
 </details>
 
 <details>
 <summary>4. 微服务排查清单最少记哪 4 项？</summary>
-① Nacos 注册中心/命名空间+Group 隔离；② Sentinel 规则**持久化**；③ Gateway 路由+鉴权**透传** header；④ **TraceId** 全链路（traceparent/MDC/SkyWalking）。还要看健康检查、超时重试、熔断降级。
+① Nacos 注册中心/命名空间+Group 隔离；② Sentinel 规则持久化；③ Gateway 路由+鉴权透传 header；④ TraceId 全链路（`traceparent`/MDC/SkyWalking）。
 </details>
-
 
 ## 实战要点与随身工具箱
 
-### 一、核心实战 3 条关键要点
-1. 别为了凑微服务数量把 3 人团队项目拆 12 个服务！先模块化单体跑通业务，真有独立扩缩容/多团队边界再拆。
-2. Nacos / Sentinel / Gateway 生产铁律：**开启 Nacos 鉴权并隔离内网**（史上大量配置泄漏！）；所有 Feign 调用必设**明确连接/读取超时 + 退避慎用多层重试**。
-3. Seata AT 模式能解决部分简单跨库，但高并发核心交易尽量避开长锁，优先上 **Outbox 本地消息表 + 下游幂等**。
+### 一、核心实战 3 条要点
+1. 先模块化单体跑通业务，确认需要独立扩缩容或多团队解耦再拆微服务，不盲目追求服务数量。
+2. Nacos 开启鉴权并隔离内网；所有 OpenFeign 调用显式配置连接/读取超时，非幂等写接口禁用自动重试。
+3. 高并发核心交易链路优先采用 **Outbox 本地消息表 + 消费端幂等**，减少全局分布式锁带来的吞吐损耗。
 
-### 二、新人最常「交学费」常见问题与排查顺序
-> ⚠️ 常见问题：Nacos 没配 namespace/group 隔离导致测试流量打到生产、Feign 默认超时太短引发级联重试雪崩、Sentinel 规则重启丢失。排查顺序：① 立刻核查服务注册中心 IP 与命名空间；② 调大下游连接/读取超时并关非幂等接口自动重试；③ 规则持久化到 Nacos/数据库。
+### 二、常见问题排查顺序
+1. 跨环境串流 → 核对 Nacos `Namespace`/`Group` 与实例 IP。
+2. 级联雪崩 → 调优连接/读超时，关闭非幂等自动重试，检查 Sentinel 熔断规则。
+3. 规则重启丢失 → 核查 Sentinel Nacos 数据源持久化配置。
 
-### 三、随身工具箱与老手组合口诀
-- SkyWalking / OpenTelemetry（一图定位跨服务慢调用发生在哪一跳）
-- Sentinel Dashboard（可视化限流、降级与热点参数规则）
-- Spring Cloud LoadBalancer + k6（灰度验证与网关压测）
+### 三、随身工具箱与组合用法
+- SkyWalking / OpenTelemetry：定位跨服务慢调用与异常跳点。
+- Sentinel Dashboard：管理限流、降级与热点参数规则。
+- Spring Cloud LoadBalancer + k6：灰度验证与网关压测。
 
-> **组合用法口诀**：启动前核验 Nacos Namespace → Gateway 统一鉴权与限流 → 链路故障开 TraceId 沿「网关→服务A→服务B」定位首个变慢节点。
+> **组合流程**：核验 Nacos Namespace → Gateway 统一鉴权与限流 → 异常时按 `traceId` 沿「网关 → 服务 A → 服务 B」定位首个变慢节点。

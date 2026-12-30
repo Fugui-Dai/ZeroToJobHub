@@ -1,248 +1,682 @@
-# 本地大模型部署与高并发推理服务：Ollama / vLLM / SGLang / 量化与压测
+# 本地大模型部署与高并发推理服务：Ollama / vLLM / SGLang / 量化与压测（24 课 + 3 附录）
 
-> **官方开源直链**（适配基线：`Ollama · llama.cpp · vLLM · SGLang · AWQ/GGUF/FP8` · 核验 `2026-12`）：[Ollama 官网](https://ollama.com/) · [vLLM 官方文档](https://docs.vllm.ai/) · [SGLang 文档](https://docs.sglang.ai/) · [llama.cpp 仓库](https://github.com/ggml-org/llama.cpp)
-> *安全红线：**严禁**把 Ollama `11434` 或 vLLM `8000` 端口无鉴权裸奔到公网（会被白嫖算力挖矿或窃取对话！）；一律前置认证网关 + 限流 + 内网隔离！*
+> **官方开源直链**（适配基线：`Ollama · llama.cpp · vLLM · SGLang · AWQ/GGUF/FP8` · 核验 `2026-12`，具体参数与显存占用以官方最新文档为准）：[Ollama 官网](https://ollama.com/) · [vLLM 官方文档](https://docs.vllm.ai/) · [SGLang 文档](https://docs.sglang.ai/) · [llama.cpp 仓库](https://github.com/ggml-org/llama.cpp)
+>
+> **安全与合规红线**：严禁将 Ollama `11434`、vLLM `8000` 或 SGLang `30000` 端口无鉴权暴露至公网；统一绑定 `127.0.0.1` 或内网私有子网，前置认证网关 + 限流；API Key 严禁硬编码入库或写进 Dockerfile；模型权重优先 `.safetensors` 或官方可信 GGUF，拒绝加载来源不明的 `.pkl` / `.ckpt` 文件及未经源码审查的 `trust_remote_code=True`。
 
-> **前置**：建议先学 [《PyTorch 与 RAG 工程化》](../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html) 或 [《GPU 并行与 AI Infra》](../gpu-cuda-triton-infra/GPU并行计算_CUDA_Triton与分布式训练AI_Infra教程.html)。从“笔记本跑个隐私模型”到“公司集群扛住 200 并发低延迟出字”，本课打通 **推理工程最后一公里**！
+> **前置知识与本课定位**：建议先学 [《PyTorch 与 RAG 工程化》](../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html) 或 [《GPU 并行与 AI Infra》](../gpu-cuda-triton-infra/GPU并行计算_CUDA_Triton与分布式训练AI_Infra教程.html)。覆盖从个人笔记本离线部署到生产集群高并发低延迟推理服务的完整工程闭环。
 
 ## 阶段一：显存、带宽与推理核心指标（第 1–5 课）
 
-### 第 1 课 `【核心必学】` 决定推理速度的两个物理瓶颈：`Prefill`（算力）vs `Decode`（显存带宽！）
-- **大白话类比**：大模型回答问题分两步——**Prefill（预填充）** 像一口气速读完你发来的 5000 字合同，拼的是 GPU 的“大脑算力（TFLOPS）”；**Decode（逐字解码）** 像提笔一个字一个字写回复，每写 1 个字都要把几十 GB 权重从显存搬进计算核心过一遍，拼的是“高速公路宽度（显存带宽 GB/s）”。
-- **核心原理与指标**：
-  - **`TTFT`（Time To First Token，首字延迟）**：由 Prefill 主导，属于 Compute-bound（算力瓶颈），输入越长 TTFT 越久。
-  - **`TPOT`（Time Per Output Token）与 `tok/s`**：由 Decode 主导，单请求时属于 Memory-bandwidth-bound（显存带宽瓶颈）；例如 8GB 权重的模型跑在 1000 GB/s 带宽卡上，理论单流极限约 `1000 / 8 ≈ 125 tok/s`。
-- **工程要点**：买卡部署推理绝不能只看纸面 TFLOPS 算力！很多算力标得很高但显存带宽砍半的显卡，单人对话吐字速度惨不忍睹；显存容量 + 显存带宽才是推理选卡第一硬指标。
+### 第 1 课 `【核心必学】` 决定推理速度的两个物理瓶颈：`Prefill`（算力）vs `Decode`（显存带宽）
 
+- **大白话类比**：LLM 生成回复分两阶段——**Prefill（预填充）** 像一口气通读整份 5000 字合同，瓶颈在于计算核心算力（TFLOPS）；**Decode（逐字解码）** 像每写 1 个字就把整套几十 GB 权重从显存搬进计算核心算一遍，单请求瓶颈在于**显存带宽（GB/s）**。
+- **核心性能指标定义**：
+  - **`TTFT`（Time To First Token，首字延迟）**：由 Prefill 主导，属 **Compute-bound**；输入 Prompt 越长，TTFT 越高。
+  - **`TPOT`（Time Per Output Token）与 `tok/s`**：由 Decode 主导，低并发下属 **Memory-bandwidth-bound**。
+  - **单流 Decode 理论上限估算**：`理论最大 tok/s ≈ 显存带宽(GB/s) / 实际活跃模型权重(GB)`（扣除约 20%–35% 实际利用率损耗）。
+
+| 显卡型号（示例） | 显存容量 | 标称显存带宽 | 8B `Q4` (~5 GB) 理论单流极限 | 8B `FP16` (~16 GB) 理论单流极限 | 定位 |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| RTX 4060 Ti 16G | 16 GB | ~288 GB/s | ~57 tok/s | 几乎装不下/极紧 | 个人入门本地推理 |
+| RTX 3090 / 4090 | 24 GB | ~936–1008 GB/s | ~187–200 tok/s | ~58–63 tok/s | 开发测试 / 轻量内网 |
+| L40S | 48 GB | ~864 GB/s | ~172 tok/s | ~54 tok/s | 高性价比企业 FP8 推理 |
+| A100 80GB | 80 GB | ~1935–2039 GB/s | ~380+ tok/s | ~120 tok/s | 大模型多并发 |
+| H100 SXM 80GB | 80 GB | ~3350 GB/s | — | ~200+ tok/s | 高吞吐旗舰 FP8/FP16 |
+
+*(注：具体硬件规格与实测吞吐受驱动、算子实现、序列长度与并发影响，以厂商规格表和压测为准)*
 
 #### 本地大模型推理服务分层架构
 
 ```text
-客户端 (OpenAI 兼容 API) ──► 推理网关 (鉴权/限流) ──► 推理引擎 (Ollama / vLLM / SGLang)
-                                                        ├──► KV Cache 与连续批处理 (Continuous Batching)
-                                                        └──► 量化权重 (GGUF / AWQ / GPTQ) ──► GPU 显存
+客户端 (OpenAI 兼容 API / SDK / WebUI)
+        │  HTTPS + Bearer Token + 请求体长度校验
+        ▼
+推理网关 (Nginx / Envoy / APISIX / LiteLLM)
+        ├── 鉴权 / 按租户限流 (RPM/TPM) / max_tokens 硬上限 / 日志脱敏 / 断连透传
+        ▼
+推理引擎 (Ollama / vLLM / SGLang)
+        ├── 调度层：Continuous Batching + Chunked Prefill + Prefix Caching / RadixAttention
+        ├── 显存层：PagedAttention KV Cache 块表 + CUDA Graph
+        └── 模型层：量化权重 (.safetensors / FP8 / AWQ / GGUF) ──► GPU 显存 (VRAM)
 ```
 
+- **主流开发工具 / IDE 与可观测工具**：
+  - **IDE**：**PyCharm** 或 **VS Code（Python / Remote-SSH / Jupyter 扩展）**（勿用系统记事本编写代码）。
+  - **显卡与推理监控**：**`nvtop` / `nvidia-smi dmon`**、**`DCGM Exporter`**、**Prometheus + Grafana**、**Weights & Biases / TensorBoard**（评估量化前后精度回归）。
+- **常用诊断 CLI 速查表（Linux / NVIDIA）**：
 
-> **主流开发工具 / IDE**：推荐使用 **PyCharm** 或 **VS Code（Python / Jupyter 扩展）**，**勿用系统记事本编写代码**。
+| 命令 | 作用 | 关键关注字段 |
+| :--- | :--- | :--- |
+| `nvidia-smi dmon -s um -d 1` | 每秒采样显存与利用率 | `sm`（算力%）、`mem`（带宽%）、`fb`（已用显存 MB） |
+| `nvidia-smi topo -m` | 查看多卡互联拓扑 | `NV*` 表示 NVLink，`SYS/NODE` 表示慢速跨桥 PCIe |
+| `ss -tlnp \| grep -E '11434\|8000\|30000'` | 排查推理端口监听地址 | 必须为 `127.0.0.1` 或内网 IP，禁 `0.0.0.0` 裸露公网 |
+| `nvtop` | 交互式实时 GPU 监控 | 多卡负载均衡与单进程显存泄漏 |
+| `du -sh ~/.cache/huggingface/hub/*` | 查看本地权重磁盘占用 | 避免反复下载撑爆系统盘 |
 
 ### 第 2 课 `【核心必学】` 交互计算器：模型权重 + `KV Cache` 显存估算
-- **大白话类比**：部署前不算显存就像买家具不量门宽——模型权重只是“客厅沙发”，你还得给系统开销、推理激活值，以及随并发人数不断膨胀的 **KV Cache（餐桌椅子）** 留出充足空间。
-- **核心估算公式**：总显存 $\approx \text{权重显存} \times 1.15 + \text{单并发 KV Cache} \times \text{并发数}$。动手在下方交互工具里调大参数量、量化位宽、上下文长度与并发数，直观感受显存红线在哪里爆表。
+
+- **显存组成公式**：`总显存(GB) ≈ 权重显存 × 1.15 + 单并发 KV Cache × 并发数 + CUDA Graph/激活缓冲`。
+- 其中 `1.15` 系数预留了运行时开销与安全冗余。动手调节下方交互计算器，观察参数量、量化位宽、上下文长度与并发数对显存红线的影响：
+
 <!-- WIDGET:llm_vram_kv_calc -->
-- **工程要点**：就算算出来“刚好占满 23.8GB / 24GB”，生产也绝对跑不稳！必须预留 10%–15% 显存给 CUDA Context、临时激活张量和突发长请求，否则第一个高峰流量就能把服务打崩。
+
+- **容量安全边界**：计算结果达到 `23.8 GB / 24 GB` 属于高危配置，生产环境必须保留 **10%–15% 显存裕度** 以防 CUDA 上下文、临时张量与突发长请求触发 OOM。
 
 ### 第 3 课 `【核心必学】` 个人电脑 vs 生产集群选型对照
-- **大白话类比**：个人在笔记本上跑离线助手，图的是“拧钥匙就走”的家用代步车（Ollama / llama.cpp）；公司给几百个员工或线上用户供服务，必须上能同时拉 100 人的高铁动车组（vLLM / SGLang）。
-- **核心选型矩阵**：
-| 场景 | 首选引擎 | 核心优势 |
-| :--- | :--- | :--- |
-| 个人笔记本 / 离线隐私助手 | **Ollama / LM Studio / llama.cpp** | 一条命令即跑、GGUF CPU+GPU 混跑 |
-| 公司高并发生产 API 服务 | **vLLM** | PagedAttention、Continuous Batching、OpenAI 兼容 |
-| 重前缀复用（Agent/RAG/结构化输出） | **SGLang** | RadixAttention 树形前缀缓存、极快 JSON 约束解码 |
-- **工程要点**：很多小团队图省事直接把 Ollama 搬上公司服务器当生产 API，一旦并发超过 10 人，吞吐崩盘、排队超时全找上门；超过 5 个稳定并发用户就请果断切到 vLLM 或 SGLang。
+
+| 业务场景 | 首选引擎 | 核心优势 | 局限 |
+| :--- | :--- | :--- | :--- |
+| 个人笔记本 / 离线隐私助手 | **Ollama / LM Studio / llama.cpp** | 安装即跑、GGUF CPU+GPU 混跑、低门槛 | 高并发排队明显、无精细 KV 分页 |
+| 企业高并发通用 API 服务 | **vLLM** | PagedAttention、Continuous Batching、OpenAI 兼容、生态最广 | 配置项多、仅限 Linux/GPU 为主 |
+| 强前缀复用（多轮 Agent / RAG / JSON） | **SGLang** | RadixAttention 树形前缀缓存、压缩状态机约束解码 | 对特定模型/硬件支持需核验最新文档 |
+| 端侧/嵌入式 ARM / Android / 苹果 | **llama.cpp / MLX / ExecuTorch** | 零 Python 依赖、跨平台编译、低内存占用 | 无大规模批处理调度 |
+
+- **迁移阈值**：稳定并发用户超过 `5–8` 人，或需要严格 P95 TTFT / 限流 / 监控指标时，即应从 Ollama 切换至 vLLM 或 SGLang。
 
 ### 第 4 课 `【核心必学】` 认识 `KV Cache`：为什么上下文拉到 128K 会爆显存？
-- **大白话类比**：没有 KV Cache，写第 1000 个字时模型得把前 999 个字重新精读一遍，慢如蜗牛；有了 KV Cache 相当于把每层读过的笔记全存进显存。但如果你同时接待 32 个客人、每个客人都塞 128K 长小说，笔记本纸张瞬间就把显卡撑爆。
-- **核心原理**：单条请求 KV Cache 字节数 $= 2 \times \text{层数} \times \text{KV头数} \times d_{\text{head}} \times \text{序列长度} \times \text{精度字节}$。现代模型普遍采用 **GQA（分组查询注意力）** 或 **MLA（多头潜在注意力）**，以及推理引擎的 **FP8 KV Cache 量化**，能将缓存体积直接砍掉 4–8 倍。
-- **工程要点**：启动服务时不要仅因模型卡写着“支持 128K”就随手把 `--max-model-len` 拉满！业务 99% 的对话都在 8K–16K 以内，把上限设成 `16384` 能把并发承载力直接翻好几倍。
+
+- **物理公式**：`单请求 KV Cache (字节) = 2 × 层数(L) × KV头数(H_kv) × 头维度(d_head) × 序列长度(T) × 精度字节(FP16=2, FP8=1)`。
+- **典型模型 KV Cache 显存对照（纯手算示例，假设 `L=32, H_kv=8, d_head=128, FP16`，即典型的 8B GQA 架构）**：
+  - 每 Token KV Cache 字节 = `2 × 32 × 8 × 128 × 2 = 131,072 B = 128 KB/token`。
+
+| 上下文长度 `T` | 1 并发 KV Cache | 16 并发 KV Cache | 64 并发 KV Cache |
+| :--- | ---: | ---: | ---: |
+| `4,096` (4K) | `0.5 GB` | `8.0 GB` | `32.0 GB` |
+| `16,384` (16K) | `2.0 GB` | `32.0 GB` | `128.0 GB` |
+| `131,072` (128K) | `16.0 GB` | `256.0 GB` | `1024.0 GB` |
+
+- **工程压缩手段**：① 按业务真实长度下调 `--max-model-len`（如 `16384` 而非盲目拉满 `131072`）；② 优先选用 **GQA / MLA** 架构模型；③ 开启 **`--kv-cache-dtype fp8`**（需硬件支持并经业务 Eval 验证无明显精度损失，显存再减半）。
 
 ### 第 5 课 `【核心必学】` MoE（混合专家）模型显存真相
-- **大白话类比**：MoE 模型（比如总参数 32B、每 Token 激活 3B）就像一座藏书 32 万册的图书馆，每次只派 3 个管理员取书。出书速度快如 3B 小模型，但你依然得租下能摆得下**全部 32 万册书**的场馆（显存）！
-- **核心原理**：MoE 在每个前馈层（FFN）中维护多个专家子网络，路由器根据当前 Token 动态挑选 Top-K 专家参与计算。因此 **Decode 阶段只搬运活跃专家权重**，受显存带宽限制远小于同等总参的稠密模型，吐字速度非常惊艳。
-- **工程要点**：别再看“Active 3B”就误以为 8GB 显存能塞下！装不下时如果被迫把专家卸载（Offload）到系统内存跑 PCIe 搬运，速度会瞬间断崖式掉到每秒 2–3 个字，彻底失去 MoE 速度优势。
+
+- **架构原理**：MoE（如总参 32B / 激活 3B）在每个 FFN 层维护多个专家网络，Router 为每个 Token 动态选中 Top-K 专家计算。
+- **容量与速度解耦**：
+  - **Decode 吞吐**：仅搬运被激活专家权重，速度接近小模型。
+  - **总显存占用**：Router 随时可能路由至任意专家，因此 **全部总参数权重仍须完整驻留显存**。
+- **常见误区**：误以为“Active 3B”能塞进 8GB 显卡；一旦触发 CPU/内存 Offload 经 PCIe 搬运，吐字速度会骤降至 `2–5 tok/s`。
 
 ## 阶段二：个人端秒跑——Ollama 与 `llama.cpp`（第 6–9 课）
 
-### 第 6 课 `【核心必学】` Ollama 安装与 3 条常用命令
-- **大白话类比**：Ollama 就是大模型界的 Docker——把底层 `llama.cpp` 编译、GGUF 权重下载、对话模板和 OpenAI 兼容接口全封成几条命令，新手 3 分钟就能在本机跑起完全断网的私有大模型。
-- **核心命令**：
-```bash
-ollama serve                          # 启动本地服务（默认仅监听 127.0.0.1:11434）
-ollama pull qwen3:8b                  # 拉取量化模型（按显存选 4B/8B/14B/32B）
-ollama run qwen3:8b                   # 终端交互对话（输入 /bye 退出）
-ollama ps                             # 查看当前驻留显存的模型与 GPU/CPU 切分比例
-```
-- **工程要点**：跑完发现吐字巨慢？立刻执行 `ollama ps` 检查 `PROCESSOR` 列！如果显示 `50% CPU / 50% GPU`，说明显存装不下已溢到内存，应换小一号尺寸或调小上下文长度，争取 `100% GPU`。
+### 第 6 课 `【核心必学】` Ollama 安装与常用管理命令
 
-### 第 7 课 `【核心必学】` `GGUF` 量化等级怎么选（`Q4_K_M` 黄金甜点！）
-- **大白话类比**：量化就像把无损 RAW 照片压成高质量 JPG——从 `FP16`（每个参数 2 字节）压到 `4-bit`（约 0.55 字节），显存直砍 70%，吐字提速 2–3 倍，而肉眼日常对话几乎察觉不到智商下降。
-- **核心选型梯度**：
-  - **`FP16 / BF16`（~2B/参）**：原始全精度，仅显存充裕时使用。
-  - **`Q8_0`（~1.05B/参）**：几乎无损，代码/数学严苛场景首选。
-  - **`Q4_K_M`（~0.6B/参）**：**黄金甜点位**！K-Quant 混合精度给关键层留更高位宽，性价比无敌。
-  - **`Q2_K / IQ2`（~0.35B/参）**：幻觉与逻辑崩坏急剧增加，宁可换小一档参数的 `Q4_K_M`，也别硬塞大模型的 `Q2_K`！
-- **工程要点**：拉取社区 GGUF 时只认准官方发布者或知名量化机构（如官方仓库、Unsloth/Bartowski 等可信源），核对文件 SHA256，不下载来历不明的魔改镜像。
+```bash
+ollama serve                # 启动本地服务（默认仅监听 127.0.0.1:11434）
+ollama pull qwen3:8b        # 拉取量化模型（标签以官方模型库最新名称为准）
+ollama run qwen3:8b         # 终端交互对话（输入 /bye 退出）
+ollama list                 # 查看本地已缓存模型及磁盘体积
+ollama ps                   # 查看常驻显存模型及 GPU/CPU 拆分比例
+ollama rm old-model:tag     # 清理不再使用的模型释放磁盘
+```
+
+- **性能自检第一步**：吐字变慢先执行 `ollama ps`，核对 `PROCESSOR` 列。若出现 `50% CPU / 50% GPU`，说明显存溢出到内存，应换小一档参数或减小上下文长度（`num_ctx`），力争 `100% GPU`。
+- **OpenAI 兼容调用测试（本机 `127.0.0.1`）**：
+
+```bash
+curl -s http://127.0.0.1:11434/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{"model":"qwen3:8b","messages":[{"role":"user","content":"用一句话解释KV Cache"}],"temperature":0.2}'
+```
+
+- **自定义 Modelfile 示例（固定系统提示与上下文窗口）**：
+
+```text
+FROM qwen3:8b
+PARAMETER temperature 0.2
+PARAMETER num_ctx 8192
+SYSTEM """你是简洁严谨的运维助手。未知事实直接说明不确定，不要编造命令参数。"""
+```
+
+创建命令：`ollama create ops-assistant -f Modelfile`；运行：`ollama run ops-assistant`。
+
+- **`llama.cpp` 直接运行 GGUF（适合精确调层与排查）**：
+
+```bash
+# -ngl 99 尽量将所有层卸载至 GPU；-c 8192 限制上下文；-b 512 批处理大小
+./llama-server -m ./models/qwen-8b-q4_k_m.gguf \
+  -ngl 99 -c 8192 --host 127.0.0.1 --port 8080 --api-key "$LLAMA_API_KEY"
+```
+
+*(参数随 `llama.cpp` 最新版本调整，以官方 README 为准；务必保持 `--host 127.0.0.1`)*
+
+### 第 7 课 `【核心必学】` `GGUF` 量化等级怎么选（`Q4_K_M` 甜点位）
+
+| 量化等级 | 约每参字节 | 8B 模型体积 | 质量与速度特征 | 建议场景 |
+| :--- | ---: | ---: | :--- | :--- |
+| `FP16 / BF16` | ~2.0 B | ~16 GB | 原始无损，吞吐较慢 | 显存富余的基准对比 |
+| `Q8_0` | ~1.05 B | ~8.5 GB | 近乎无损 | 代码/数学/严谨抽取 |
+| `Q6_K` | ~0.80 B | ~6.5 GB | 精度极高 | 显存介于 8B Q8 与 Q4 之间 |
+| **`Q4_K_M`** | **~0.60 B** | **~5.0 GB** | **显存/速度/质量综合最优** | **绝大多数个人本地部署首选** |
+| `Q3_K_M` | ~0.48 B | ~4.0 GB | 复杂推理开始掉点 | 仅极端受限时临时应急 |
+| `Q2_K / IQ2` | ~0.35 B | ~3.0 GB | 幻觉与逻辑崩坏显著增加 | 不推荐（宁可换更小参数的 `Q4_K_M`） |
+
+- **供应链安全**：仅从官方发行源或知名可信量化仓库下载 `.gguf` 文件，核验 SHA256；拒绝来历不明的魔改模型包。
 
 ### 第 8 课 `【核心必学】` Ollama 环境变量与局域网安全
-- **大白话类比**：Ollama 默认只给本机回环地址 `127.0.0.1` 开门，安全省心；一旦你为了局域网共享把它改成 `0.0.0.0`，相当于拆了大门门锁——没配鉴权反向代理的话，公网扫描器几分钟内就能找到并白嫖你的显卡！
-- **核心环境变量与安全配置**：
+
 ```bash
-# 常用性能调优变量（放在 systemd 或启动环境中）
-OLLAMA_MAX_LOADED_MODELS=1        # 防止多模型常驻挤爆显存
-OLLAMA_NUM_PARALLEL=4             # 单模型允许的最大并发槽位
-OLLAMA_CONTEXT_LENGTH=8192        # 按需控制上下文，避免 KV Cache 虚高
-# 保持默认 OLLAMA_HOST=127.0.0.1:11434，如需对外一律前置 Nginx/Caddy + Bearer 鉴权 + 防火墙白名单
+# 推荐配置（systemd / 启动环境变量）
+OLLAMA_HOST=127.0.0.1:11434       # 保持默认回环监听，禁止裸设 0.0.0.0
+OLLAMA_MAX_LOADED_MODELS=1        # 防止多模型同时驻留挤爆显存
+OLLAMA_NUM_PARALLEL=4             # 并发槽位（每槽都会分走一份 KV Cache）
+OLLAMA_CONTEXT_LENGTH=8192        # 按需控制上下文，抑制 KV Cache 膨胀
+OLLAMA_KEEP_ALIVE=5m              # 闲置 5 分钟自动卸载释放显存
 ```
-- **工程要点**：在 Docker 里 `-p 11434:11434` 会直接绕过宿主机部分 UFW 防火墙规则暴露公网！务必写成 `-p 127.0.0.1:11434:11434`，彻底锁死暴露面。
+
+- **Docker 暴露公网经典陷阱**：
+
+| 错误写法 | 风险 | 正确写法 |
+| :--- | :--- | :--- |
+| `docker run -p 11434:11434 ollama/ollama` | Docker 会直接写 iptables 绕过部分 UFW 防火墙规则，将 `11434` 裸露公网 | `docker run -p 127.0.0.1:11434:11434 ollama/ollama`（对外经鉴权反向代理） |
+| 写死 `OLLAMA_HOST=0.0.0.0:11434` | 扫描器数分钟内发现并盗刷算力 | 绑定 `127.0.0.1` 或内网网卡 + Nginx Bearer 鉴权 + IP 白名单 |
 
 ### 第 9 课 `【核心必学】` Apple Silicon 统一内存与 Windows/Linux 显卡实测边界
-- **大白话类比**：Mac 的统一内存（Unified Memory）像把客厅和卧室打通成 64GB/128GB 大通间，能轻松摆下 70B 大模型；而独立显卡（如 RTX 4090 / H100）虽然房间小（24GB/80GB），但装修的是超宽高速通道（1000–3350 GB/s 带宽），吞吐与并发显著高于消费级笔记本。
-- **核心硬件规律**：
-  - **Apple Silicon（M Pro/Max/Ultra）**：强项在大内存跑 32B–70B 本地单人写码/隐私助手，弱项在 Prefill 算力与高并发吞吐。
-  - **NVIDIA GPU（CUDA 生态）**：强项在 Tensor Core 算力、FlashAttention、FP8 与 vLLM/SGLang 生产引擎全套支持。
-- **工程要点**：在 Mac 上留给 GPU 的默认上限约为系统内存的 75%，别把 64GB 内存机器塞进 60GB 模型导致系统频繁 Swap；Windows 笔记本则警惕核显与独显切换、笔记本散热撞功耗墙降频。
+
+| 平台 | 优势 | 短板 / 常见坑 |
+| :--- | :--- | :--- |
+| **Apple Silicon (M Pro/Max/Ultra)** | 统一内存容量大（36–192GB），可单机跑 32B–70B 量化模型，功耗低静音 | Prefill 算力弱于同价独显、并发吞吐低；系统默认约 75% 内存供 GPU，超限引发 Swap 卡死 |
+| **Linux + NVIDIA GPU** | CUDA/FlashAttention/FP8/vLLM/SGLang 完整生产栈 | 驱动与 CUDA 版本错配、无 NVLink 多卡 TP 通信瓶颈 |
+| **Windows + NVIDIA GPU** | 消费级开发体验友好 | 笔记本核显独显切换、散热功耗墙降频；生产 vLLM 建议在 Linux 或 WSL2 容器运行 |
 
 ## 阶段三：生产推理双王——`vLLM` 与 `SGLang`（第 10–17 课）
 
-### 第 10 课 `【核心必学】` PagedAttention 革命：像操作系统虚拟内存管 KV Cache！
-- **大白话类比**：传统推理引擎给每个请求预留一大块连续显存，就像餐厅不管客人来几个人都直接包下一张 20 人大圆桌，结果 60%–80% 的座位空着浪费；vLLM 的 **PagedAttention** 像操作系统分页内存，把 KV Cache 切成固定小块（Block，如每块 16 个 Token），客人吃一页给一页，物理上不必连续！
-- **核心原理**：通过维护逻辑块到物理块的映射表（Block Table），彻底消灭外部碎片与过度预留浪费，同时天然支持 **Copy-on-Write 前缀共享**（比如 Beam Search 或共享 System Prompt 只存一份物理块），让有效并发吞吐飙升数倍至十倍以上。
-- **工程要点**：启动 vLLM 时留意 `--gpu-memory-utilization`（默认 `0.90`），它会一次性把 90% 显存划归 KV Cache 池，不要误以为这是内存泄漏！如果同一张卡还跑着 Embedding 模型，务必下调到 `0.70` 避免抢显存 OOM。
+### 第 10 课 `【核心必学】` PagedAttention 革命：像操作系统虚拟内存管 KV Cache
 
-### 第 11 课 `【核心必学】` Continuous Batching（连续批处理）：告别干等最慢那条！
-- **大白话类比**：老式静态批处理（Static Batching）像固定发车的旅游大巴——8 个人同时上车，7 个人 5 秒就答完了，还得干坐着等第 8 个人写完 3000 字长文才能发下一班车；**Continuous Batching** 则是地铁站台，每一步解码（Iteration）谁到站谁立刻下车，新请求马上升车补位！
-- **核心原理**：结合 **Chunked Prefill（分块预填充）**，把超长 Prompt 切成小块穿插在 Decode 步中执行，既不让长输入把正在吐字的在线用户卡顿几秒，又能把 GPU 的计算单元和显存带宽同时喂饱。
-- **工程要点**：压测时如果发现单人延迟极低但 32 并发下 TPOT 抖动很大，检查是否开启了 `--enable-chunked-prefill` 并合理调优 `--max-num-batched-tokens`，可明显平滑尾延迟。
+- **痛点**：传统连续预留 KV 显存导致外部碎片与大量未用空间浪费（利用率常低于 30%–40%）。
+- **PagedAttention 原理图**：
+
+```text
+请求 A 逻辑 KV 序列: [Block 0][Block 1][Block 2]
+                         │        │        │    (Block Table 逻辑→物理映射)
+                         ▼        ▼        ▼
+GPU 物理 KV 显存池:   [P7] ... [P2] ... [P14] ... [P3 (空闲)] [P9 (与请求B共享前缀!)]
+```
+
+- **常见误解纠偏**：vLLM 启动后 `nvidia-smi` 显示显存占满 `90%`（默认 `--gpu-memory-utilization 0.90`）**并非内存泄漏**，而是主动预分配 KV Cache 块池。若同一张卡需共存 Embedding / Reranker 服务，应将主模型下调至 `0.65–0.75` 并留足共存缓冲。
+
+### 第 11 课 `【核心必学】` Continuous Batching（连续批处理）
+
+- **对比**：静态批处理需等本批最慢请求生成完毕才能接新请求；**Continuous Batching（Iteration-level Scheduling）** 在每生成一个 Token 后动态剔除已完成请求并补入等待队列新请求。
+- **Chunked Prefill**：将超长 Prompt 的 Prefill 拆分为多个小 chunk 与 Decode 步混批调度（`--enable-chunked-prefill`），避免一条 16K 长输入把正在流式吐字的在线用户阻塞数秒。
+- **调优参数**：压测并发时 TPOT 尾延迟抖动大，优先检查 `--enable-chunked-prefill` 与 `--max-num-batched-tokens`（如 `2048` / `4096`）。
+- **静态批处理 vs Continuous Batching 调度时序对比图**：
+
+```text
+静态批处理（Static Batching — 短请求被迫陪等长请求）:
+时间步:  t1  t2  t3  t4  t5  t6  t7  t8
+请求 A:  [■   ■   ■  IDLE IDLE IDLE IDLE]  (t3 已结束，槽位空转!)
+请求 B:  [■   ■   ■   ■   ■   ■   ■   ■]
+请求 C:  [        排队等待至 t8 结束后才能进场...         ]
+
+连续批处理（Continuous Batching — 到站即下，空槽即补）:
+时间步:  t1  t2  t3  t4  t5  t6  t7  t8
+请求 A:  [■   ■   ■]                       (t3 结束即释放)
+请求 C:              [■   ■   ■   ■   ■]   (t4 立刻补位，GPU 持续满载!)
+请求 B:  [■   ■   ■   ■   ■   ■   ■   ■]
+```
 
 ### 第 12 课 `【核心必学】` 一条命令起生产级 OpenAI 兼容 vLLM 服务
-- **大白话类比**：vLLM 直接把模型包装成标准的 `/v1/chat/completions` 接口，前端和后端代码连一行 SDK 都不需要改，只要把 `base_url` 指向你的内网 vLLM 地址即可无缝平替云端大模型。
-- **核心启动命令**：
+
 ```bash
-python -m vllm.entrypoints.openai.api_server \
-  --model Qwen/Qwen3-8B-FP8 \
+export VLLM_API_KEY="replace-with-strong-random-key"  # 实际部署从密钥管理服务注入，禁入 Git
+
+vllm serve Qwen/Qwen3-8B-FP8 \
   --served-model-name qwen3-8b \
   --max-model-len 16384 \
   --gpu-memory-utilization 0.90 \
   --enable-prefix-caching \
+  --enable-chunked-prefill \
   --host 127.0.0.1 \
   --port 8000 \
   --api-key "$VLLM_API_KEY"
 ```
-- **工程要点**：务必显式指定 `--served-model-name`（方便客户端解耦本地目录路径）、`--host 127.0.0.1` 与 `--api-key`；不要把真实密钥硬编码进 Dockerfile 或启动脚本推到 Git！
+
+*(注：新版 vLLM 提供 `vllm serve` CLI，亦兼容 `python -m vllm.entrypoints.openai.api_server`；具体参数以官方最新文档为准)*
+
+- **客户端无缝对接（Python OpenAI SDK）**：
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://127.0.0.1:8000/v1",
+    api_key=os.environ["VLLM_API_KEY"],
+)
+resp = client.chat.completions.create(
+    model="qwen3-8b",
+    messages=[{"role": "user", "content": "解释 Continuous Batching"}],
+    max_tokens=256,
+    temperature=0.2,
+)
+print(resp.choices[0].message.content)
+```
+
+- **Docker Compose 生产级 vLLM 模板（锁内网 + 持久化缓存 + 显存共享内存 `--ipc=host`）**：
+
+```yaml
+services:
+  vllm:
+    image: vllm/vllm-openai:latest   # 生产环境应锁定精确版本号或 SHA256 digest
+    restart: unless-stopped
+    ipc: host                        # 多卡 NCCL 通信必需共享内存
+    ports:
+      - "127.0.0.1:8000:8000"        # 严禁写成 "8000:8000"
+    environment:
+      - VLLM_API_KEY=${VLLM_API_KEY} # 从外部 .env 或密钥服务注入，禁入 Git
+    volumes:
+      - /data/models:/models:ro
+      - /data/vllm-cache:/root/.cache
+    command: >
+      --model /models/Qwen3-8B-FP8
+      --served-model-name qwen3-8b
+      --max-model-len 16384
+      --gpu-memory-utilization 0.90
+      --enable-prefix-caching
+      --enable-chunked-prefill
+      --api-key ${VLLM_API_KEY}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+```
+
+*(注：镜像 tag 与参数请核验 [vLLM 官方文档](https://docs.vllm.ai/) 最新版本)*
 
 ### 第 13 课 `【核心必学】` SGLang `RadixAttention`：多轮 Agent 与 RAG 前缀缓存
-- **大白话类比**：在多轮对话、Agent 工具调用和 RAG 问答里，成百上千次请求的前半段（系统提示词 + 历史记录 + 公共知识库）几乎一模一样。**SGLang 的 RadixAttention** 把这些历史 KV Cache 整理成一棵“前缀树（Radix Tree）”，新请求进来顺着树枝秒命中缓存，直接跳过冗长的 Prefill 重算！
-- **核心原理与启动**：搭配压缩有限状态机（Compressed FSM）做零开销结构化输出（强制严格输出 JSON Schema），比传统逐 Token 正则掩码快得多：
+
+- **Radix Tree 复用机制**：将历次请求的 KV Cache 组织为前缀树；多轮对话历史、共享 System Prompt、RAG 公共制度文档均可在树上 O(前缀长度) 直接命中复用，大幅压低 Prefill 延迟与计算开销。
+- **启动示例（仅监听本机回环，生产配密钥与反代）**：
+
 ```bash
-python -m sglang.launch_server --model-path Qwen/Qwen3-8B-FP8 --host 127.0.0.1 --port 30000
+python -m sglang.launch_server \
+  --model-path Qwen/Qwen3-8B-FP8 \
+  --host 127.0.0.1 \
+  --port 30000 \
+  --context-length 16384 \
+  --api-key "$SGLANG_API_KEY"
 ```
-- **工程要点**：想吃满前缀缓存命中率，**不要在 System Prompt 第一行放置动态时间戳（如 `当前时间：12:03:45`）**！开头差一个字就会让整棵前缀树全部失效，动态变量一律放到最后的用户消息里。
+
+- **核心启动与前缀缓存命中优化**：
+  - 静态内容（系统角色、工具 JSON Schema、固定业务规则、公共 RAG 规范）严格放在 Prompt 最前方，动态内容（时间戳、请求 ID、当前用户提问）全部放在最后一条 `user` 消息中。
+  - **SGLang 常用关键启动参数速查表（参数名以 [SGLang 官方文档](https://docs.sglang.ai/) 最新版本为准）**：
+
+| 参数 | 作用 | 调优建议 |
+| :--- | :--- | :--- |
+| `--model-path` | 本地 `.safetensors` 或 HF 仓库 ID | 生产优先本地预下载路径 + 锁版本 |
+| `--tp-size` | 张量并行卡数 | NVLink 同机按 `2/4/8` 设置 |
+| `--mem-fraction-static` | 分配给权重 + KV 池的显存比例 | 类似 vLLM 利用率，默认约 `0.85–0.90`，共卡部署须下调 |
+| `--context-length` | 最大支持上下文长度 | 按业务真实 P99 设置，禁盲拉满 `131072` |
+| `--kv-cache-dtype` | KV Cache 量化精度 | 支持硬件可测 `fp8_e5m2`（显存减半，须跑 Eval） |
+| `--host 127.0.0.1` | 绑定监听地址 | 默认仅监听本机回环，禁裸露公网 |
+
+| 错误写法 | 后果 | 正确写法 |
+| :--- | :--- | :--- |
+| System Prompt 首行写入 `当前时间：2026-12-29 14:22:03` | 每次请求第 1 个块就失效，整棵前缀树命中率跌至 0% | 静态规范/工具定义/公共知识放最前，**动态时间/用户 ID 移至末尾 user 消息** |
+
+- **前缀缓存命中率自检代码（OpenAI SDK 检查 `prompt_tokens_details`）**：
+
+```python
+# 发送两次共享长前缀、仅末尾提问不同的请求，对比 cached_tokens 与 TTFT 差异
+for q in ["总结第1条", "总结第2条"]:
+    r = client.chat.completions.create(
+        model="qwen3-8b",
+        messages=[
+            {"role": "system", "content": LONG_STATIC_POLICY_TEXT},
+            {"role": "user", "content": q},
+        ],
+        max_tokens=128,
+    )
+    print(q, "usage=", r.usage)
+```
 
 ### 第 14 课 `【核心必学】` 张量并行（TP）vs 流水线并行（PP）
-- **大白话类比**：一张 24GB 卡装不下 70B 大模型，必须多卡合体。**张量并行（TP）** 像 4 个厨师同时切同一盘菜，每切一刀都要对一眼进度，快但高度依赖卡间高速互联（NVLink）；**流水线并行（PP）** 像食堂打菜流水线，1 号卡算 1–20 层、2 号卡算 21–40 层，通信少但单请求延迟略高。
-- **核心选型命令**：
-  - 同机多卡（有 NVLink 或高速 PCIe）：首选 `--tensor-parallel-size 4`（2/4/8 等 2 的幂次，需整除注意力头数）。
-  - 跨机器节点扩容：机内用 TP，机间才结合 `--pipeline-parallel-size`。
-- **工程要点**：没有 NVLink 的消费级多卡（如四张普通 PCIe 卡）强开 TP=4 时，可能因为 AllReduce 通信阻塞反而不如双卡跑量化模型快；启动前先用 `nvidia-smi topo -m` 看清卡间拓扑！
+
+- **选型原则**：
+  - **TP（Tensor Parallelism）**：同机高速互联（NVLink）首选 `--tensor-parallel-size 2/4/8`（须整除注意力 KV 头数与隐藏维度），延迟最低。
+  - **PP（Pipeline Parallelism）**：跨机节点扩容或低带宽互联时，采用机内 TP + 机间 PP。
+- **启动前必查拓扑**：
+
+```bash
+nvidia-smi topo -m
+```
+
+若输出显示 `NODE` / `SYS` / 普通 PCIe 无 `NV*` 直连，消费级四卡强开 `TP=4` 可能因每层 AllReduce 通信阻塞反不如双卡量化方案。
 
 ### 第 15 课 `【核心必学】` 投机采样（Speculative Decoding）与结构化 JSON 输出
-- **大白话类比**：**投机采样**像“实习生打草稿 + 教授一眼批改”——小草稿模型（或内置 Eagle/MTP 头）飞快连猜 5 个词，大模型只花 1 次前向的时间并行核验这 5 个词，对的直接收下、错的从出错处改掉。**数学上严格保证输出概率分布与原大模型完全一致，零掉点却提速 1.5×–2.5×！**
-- **核心原理与约束解码**：结构化输出（`response_format={"type": "json_schema", ...}`）在采样阶段利用语法状态机把非法字符的 Logits 掩码成 $-\infty$，保证 100% 产出合法 JSON，告别正则清洗失败。
-- **工程要点**：投机采样在**低并发**（显存带宽空闲、算力富余）时提速最爽；但在极高并发、GPU 算力本身已被打满时，草稿验证反而增加额外算力开销，压测确认收益后再开！
+
+- **投机采样（Speculative Decoding）**：由小草稿模型（或内置 MTP / Eagle 投机头）先快速预测 `K` 个 Token，主模型一次前向并行核验，接受正确前缀并在首个分歧点修正。**严格保持输出概率分布数学等价（无损）**，低并发下常提速 `1.5×–2.5×`。
+- **适用边界**：极高并发下 GPU 计算单元已被打满，草稿与核验开销可能抵消收益，上线前必用真实并发分布 A/B 压测。
+- **结构化 JSON 输出**：通过 `response_format={"type": "json_schema", ...}` 结合引导解码状态机（FSM/xgrammar），采样阶段将非法语法 Token 的 logit 掩码为 `-inf`，保障 100% 合法 JSON。
+- **结构化输出 OpenAI 兼容调用示例**：
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key=os.environ["VLLM_API_KEY"])
+schema = {
+    "type": "object",
+    "properties": {
+        "severity": {"type": "string", "enum": ["low", "medium", "high"]},
+        "summary": {"type": "string"},
+    },
+    "required": ["severity", "summary"],
+    "additionalProperties": False,
+}
+resp = client.chat.completions.create(
+    model="qwen3-8b",
+    messages=[{"role": "user", "content": "日志显示数据库连接池满，返回JSON告警"}],
+    response_format={"type": "json_schema", "json_schema": {"name": "alert", "schema": schema}},
+    temperature=0.0,
+)
+print(resp.choices[0].message.content)
+```
+
+- **常见坑**：开启严格 Schema 约束后，仍须给请求设置 `max_tokens` 与 JSON 解析 `try/except`，以防触达 `max_tokens` 截断导致半截 JSON。
 
 ### 第 16 课 `【核心必学】` 量化家族选型：`FP8` / `AWQ` / `GPTQ` / `EXL2` / `NVFP4`
-- **大白话类比**：不同量化格式就像不同年代的影音编码——新显卡原生支持硬件解码的格式效率最高，老显卡则要选软件反量化开销低的格式。
-- **核心选型口诀**：
-  - **Hopper / Blackwell / Ada 新卡（H100/L40S/4090/B200）**：首选 **`FP8`**（硬件原生 Tensor Core 加速，几乎零精度损失，吞吐和显存双赢！）；Blackwell 可评估 `NVFP4`。
-  - **Ampere 及消费级卡（A100/3090/A10）高并发**：首选 **`AWQ`（INT4）**，保护 1% 显著权重通道，比老式 GPTQ 掉点更少且反量化内核极快。
-- **工程要点**：绝对不要凭“论文里说只掉 0.2%”就直接上生产！量化对**代码生成、长上下文指令遵循、复杂 JSON 输出**的掉点往往远大于通用选择题基准，上线前必跑你自己的业务 Eval 集。
+
+| 格式 | 位宽 | 硬件亲和度 | 特点与适用场景 |
+| :--- | :--- | :--- | :--- |
+| **`FP8`** | 8-bit 浮点 | Ada / Hopper / Blackwell（4090 / L40S / H100 / B200） | 原生 Tensor Core 加速，几乎无损，新卡首选 |
+| **`NVFP4`** | 4-bit 浮点 | Blackwell（B200 等） | 极高吞吐与显存压缩，需核验引擎支持与精度 |
+| **`AWQ`** | 4-bit 整数 | Ampere / 消费级（A100 / A10 / 3090） | 保护约 1% 显著权重通道，反量化核快 |
+| **`GPTQ`** | 4-bit 整数 | 广泛支持 | 成熟生态，但部分模型掉点略高于 AWQ |
+| **`GGUF`** | 2–8 bit 混合 | CPU / Apple Silicon / 混跑 | `llama.cpp` 与 `Ollama` 标准格式 |
+
+- **验收红线**：量化模型必须跑业务专属 Eval 集（重点测 **代码生成、长上下文遵循、复杂 JSON 结构化抽取**），不可仅凭公开选择题榜单数字放行。
 
 ### 第 17 课 `【核心必学】` 生产接入网关：流式 SSE、超时取消与客户端断连释放
-- **大白话类比**：用户发了一个让模型写 5000 字报告的请求，3 秒后嫌慢直接关掉了网页。如果你的网关没把断连信号传给 vLLM，GPU 仍会继续消耗 40 秒算力把没人看的 5000 字写完，活活把后面排队的真用户堵死！
-- **核心网关铁律**：
-  - 流式接口走 SSE（`text/event-stream`），在 Nginx 层关闭缓冲：`proxy_buffering off; proxy_cache off;` 否则流式退化成一整坨卡死返回。
-  - 后端服务监听 `request.is_disconnected()`（FastAPI）或 `ctx.Done()`（Go），客户端一断开立即 Abort 上游推理请求释放 KV Cache 槽位。
-  - 统一在网关层做 API Key 鉴权、按租户限流（RPM/TPM）与审计日志。
-- **工程要点**：反向代理默认 `proxy_read_timeout 60s` 经常在超长 Prefill 或深度思考模型（Reasoning）还没吐出首字时提前掐断连接，需按业务合理放宽超时并定期发 SSE 注释心跳保活。
+
+- **Nginx 流式反向代理关键配置**：
+
+```nginx
+location /v1/ {
+    proxy_pass http://127.0.0.1:8000/v1/;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_buffering off;          # 必须关闭缓冲，否则 SSE 流式退化为整块卡顿
+    proxy_cache off;
+    proxy_read_timeout 300s;      # 兼顾长 Prefill 与深度思考模型首字等待
+    chunked_transfer_encoding on;
+}
+```
+
+- **断连取消（Abort Propagation）**：网关与业务后端监听客户端断开信号（FastAPI `request.is_disconnected()` / Go `ctx.Done()`），立即断开上游流请求，让 vLLM/SGLang 立刻释放 KV Cache 槽位并停止空烧 GPU。
+- **常见网关错误 vs 正确配置**：
+
+| 网关问题 | 症状 | 正确处理 |
+| :--- | :--- | :--- |
+| 未关 Nginx 缓冲 | SSE 流式输出等 10 秒一次性吐完 | 加 `proxy_buffering off; proxy_cache off;` 与 `X-Accel-Buffering: no` |
+| 超时过短（默认 60s） | 长 Prefill 或思考模型报 `504 Gateway Timeout` | 按业务放宽 `proxy_read_timeout 300s` 并定期发 `: ping\n\n` 心跳 |
+| 未透传断连取消 | 用户关页面后 GPU 仍持续计算数十秒 | 后端异步流生成器 `try ... finally` 显式关闭上游 HTTP 响应 |
+| 无单请求输入限长 | 一条 10 万字垃圾请求打崩 KV Cache | 网关按字节/Token 预拦截超长请求并返回 `413` |
 
 ## 阶段四：压测、显存急救与成本账本（第 18–24 课）
 
-### 第 18 课 `【核心必学】` 自建 GPU vs 买商用 API：算清盈亏平衡点！
-- **大白话类比**：买显卡自建像“自己买车养车位+买保险”，调云端 API 像“按里程打网约车”。如果你每天只在早晚高峰打两趟车、半夜车库空着吃灰，买车绝对血亏；只有 24 小时连轴跑或车上拉的是绝密合同不能让外人碰，自建才划算。
-- **核心算账维度**：
-  - 选 **商用 API**：流量波峰波谷悬殊、探索期需求未定型、日均调用量低、缺专职 AI Infra 运维人手。
-  - 选 **自建 vLLM/SGLang**：强数据合规不出内网/金融政务场景、7×24 高并发持续高利用率（>50%）、或跑自研私有微调模型（LoRA）。
-- **工程要点**：算自建账时别只拿“显卡折旧 ÷ 理论满载吞吐”忽悠老板！真实成本必须算进：机房电费、闲时冗余（至少留 2× 峰值余量 + 双机高可用）以及工程师运维人力成本。
+### 第 18 课 `【核心必学】` 自建 GPU vs 买商用 API：算清盈亏平衡点
 
-### 第 19 课 `【核心必学】` 正确压测大模型（别只看 QPS，看 4 个核心指标！）
-- **大白话类比**：压测大模型不能拿测普通网页的 `ab` 跑个平均 QPS 交差——同样是 10 QPS，回答 10 个字和回答 2000 个字对 GPU 的压力差了 200 倍！
-- **核心压测 4 指标与命令**：盯死 **`TTFT P95`**（首字等待，互动聊天建议 < 1.5s）、**`TPOT P95`**（吐字间隔，人眼舒适区 ≥ 20–30 tok/s，即 < 35–50ms/tok）、**`Output tok/s`**（集群总有效吞吐）与 **错误/超时率**。
-```bash
-# 使用 vLLM 官方基准压测工具按真实输入/输出分布施压
-vllm bench serve --model Qwen/Qwen3-8B-FP8 --dataset-name random \
-  --random-input-len 1024 --random-output-len 256 --request-rate 8 --num-prompts 200
+| 评估维度 | 商用大模型 API | 自建 vLLM / SGLang 集群 |
+| :--- | :--- | :--- |
+| **流量形态** | 潮汐波动大、低日活、探索验证期 | 7×24 持续高利用率（`> 50%`） |
+| **数据合规** | 可接受脱敏后合规出网 | 涉密/金融/医疗/政务严格内网不出域 |
+| **模型定制** | 仅需通用旗舰能力 | 跑私有 LoRA/微调模型或可控低成本小模型 |
+| **真实总成本 (TCO)** | 按实际 Token 付费，无闲置损耗 | 含折旧/租金 + 机房电费 + **2× 冗余双活** + 运维人力 |
+
+- **盈亏平衡手算公式（纯 Python 标准库模板，填入当前真实报价计算）**：
+
+```python
+def monthly_breakeven_tokens_m(
+    gpu_monthly_cost_cny: float,  # 单节点月租金/折旧+电费(含冗余双活)
+    ops_cost_cny: float,          # 分摊月运维人力成本
+    api_price_per_m_tok: float,   # 商用API混合每百万Token单价(元)
+) -> float:
+    return (gpu_monthly_cost_cny + ops_cost_cny) / api_price_per_m_tok
+
+print("盈亏平衡月调用量(百万Token):", round(monthly_breakeven_tokens_m(20000, 10000, 4.0), 1))
 ```
-- **工程要点**：压测样本绝不能用同一句 `"你好"` 重复发 500 次！如果开启了 Prefix Caching，你会测出虚假的十倍高吞吐；务必用贴近线上真实分布的随机或脱敏历史 Prompt 压测。
+
+*(注：以上数字仅为算账公式占位示例，实际云卡租金与 API 单价以各厂商最新官方价格表为准)*
+
+### 第 19 课 `【核心必学】` 正确压测大模型（4 大核心指标）
+
+- **禁区**：禁用 `ab` 测平均 QPS，也禁用重复相同 `"你好"` 测吞吐（命中前缀缓存会产生虚高十倍假数据）。
+- **四项核心验收指标**：
+  1. **`TTFT P50 / P95`**：首字延迟（交互聊天建议 P95 `< 1.5 s`）。
+  2. **`TPOT P50 / P95`**：每生成 Token 间隔（舒适区 `< 35–50 ms/tok`，即 `≥ 20–30 tok/s`）。
+  3. **`Output tok/s`**：集群有效总输出吞吐。
+  4. **错误率 / 超时率 / 抢占驱逐次数（Preemptions）**。
+- **vLLM 官方压测 CLI（参数以当前安装版本为准）**：
+
+```bash
+vllm bench serve \
+  --model Qwen/Qwen3-8B-FP8 \
+  --base-url http://127.0.0.1:8000 \
+  --dataset-name random \
+  --random-input-len 1024 \
+  --random-output-len 256 \
+  --request-rate 8 \
+  --num-prompts 200
+```
+
+- **轻量化流式 TTFT / TPOT 并发压测脚本骨架（仅需 `httpx`，或替换 `openai` SDK）**：
+
+```python
+import asyncio
+import json
+import os
+import time
+import httpx
+
+async def one_req(client: httpx.AsyncClient, url: str, api_key: str, prompt: str):
+    t0 = time.perf_counter()
+    first_t = None
+    tokens = 0
+    async with client.stream(
+        "POST", url,
+        headers={"Authorization": f"Bearer {api_key}"},
+        json={"model": "qwen3-8b", "stream": True, "max_tokens": 128,
+              "messages": [{"role": "user", "content": prompt}]},
+        timeout=60.0,
+    ) as r:
+        r.raise_for_status()
+        async for line in r.aiter_lines():
+            if not line.startswith("data: ") or line == "data: [DONE]":
+                continue
+            chunk = json.loads(line[6:])
+            delta = chunk["choices"][0]["delta"].get("content", "")
+            if delta:
+                if first_t is None:
+                    first_t = time.perf_counter()
+                tokens += 1
+    end_t = time.perf_counter()
+    ttft = (first_t - t0) if first_t else (end_t - t0)
+    tpot = ((end_t - first_t) / max(1, tokens - 1)) if first_t and tokens > 1 else 0.0
+    return ttft, tpot, tokens
+```
+
+*(压测时务必用不同长度与内容的随机脱敏 Prompt，并记录 P50 / P95 / P99 分位数与错误率)*
 
 ### 第 20 课 `【核心必学】` CUDA OOM 与启动慢 4 招急救
-- **大白话类比**：vLLM 启动半天卡住或半夜 OOM 报警，九成不是显卡坏了，而是你给模型画了太大的“显存大饼”或每次重启都在从零编译计算图。
-- **标准急救 4 招**：
-  1. **砍大饼**：按真实业务把 `--max-model-len` 从 `131072` 压到 `16384` 或 `32768`。
-  2. **双量化**：权重上 `FP8 / AWQ`，KV Cache 开启 `--kv-cache-dtype fp8`（显存再省近一半）。
-  3. **控并发与利用率**：调小 `--max-num-seqs` 与 `--gpu-memory-utilization 0.85` 留足安全气囊。
-  4. **提速冷启动**：预下载权重到本地 NVMe 盘、持久化 `TORCH_COMPILE` / CUDA Graph 缓存目录，减少容器重启耗时。
-- **工程要点**：看到 OOM 日志先看发生在 **模型加载期**（权重都放不下 → 需量化或多卡 TP）还是 **KV Cache 初始化期 / 运行期**（需降 `max-model-len` 或调低并发数），对症下药别瞎改参数。
 
-### 第 21 课 `【核心必学】` LoRA 多适配器热加载（一卡服务几十个专属小模型！）
-- **大白话类比**：一家 SaaS 公司服务 30 个行业客户，每个客户都微调了专属话术模型。如果部署 30 份完整 8B 模型得买十几张卡；用 **Multi-LoRA 热加载**，显卡里只放 1 份共享底座，来哪个客户的请求就毫秒级套上对应几十 MB 的 LoRA 外套！
-- **核心启动参数**：
+先定位 OOM 发生阶段再动手：
+
+| 发生阶段 | 根因 | 急救措施 |
+| :--- | :--- | :--- |
+| **模型加载阶段 OOM** | 权重本身超过单卡可用显存 | 切换 `FP8 / AWQ / INT4` 量化，或加大 `--tensor-parallel-size` |
+| **KV 初始化/Profiling 阶段** | `--max-model-len` 过大或其它进程占显存 | 下调 `--max-model-len`（如 `16384`）、查 `nvidia-smi` 清孤儿进程、降 `--gpu-memory-utilization 0.85` |
+| **运行高峰期抢占/OOM** | 并发过多或突发超长输出 | 开 `--kv-cache-dtype fp8`、限流 `--max-num-seqs`、网关强制限制 `max_tokens` |
+| **容器冷启动过慢（>3 min）** | 在线拉权重或每次重新编译 CUDA Graph/Inductor | 权重预置本地 NVMe、挂载持久化编译缓存卷 |
+
+- **排障命令清单（按顺序执行）**：
+
 ```bash
-python -m vllm.entrypoints.openai.api_server \
-  --model Qwen/Qwen3-8B-FP8 \
-  --enable-lora --max-loras 8 --max-lora-rank 32 \
-  --lora-modules finance=/models/lora-fin legal=/models/lora-law
+# 1. 查看是谁占着 GPU 显存（常有上次崩溃残留的僵尸 python 进程）
+nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv
+
+# 2. 若启动报 NCCL 超时或卡死，排查容器共享内存与网络接口
+df -h /dev/shm          # Docker 默认 64MB 太小，必须配 --ipc=host 或 --shm-size=8g
+
+# 3. 检查本地权重是否为完整的 .safetensors 分片，防残缺下载
+ls -lh /models/Qwen3-8B-FP8/*.safetensors /models/Qwen3-8B-FP8/config.json
 ```
-  - 请求时只需把 `model` 字段传 `"finance"` 或 `"legal"`，同一 Batch 甚至能混跑不同 LoRA 请求。
-- **工程要点**：开启 Multi-LoRA 会额外占用一部分显存缓冲并带来轻微吞吐损耗，务必根据最大 Adapter 的真实秩合理设置 `--max-lora-rank`（不要盲目设 128），并按业务隔离好各租户的权限路由。
+
+### 第 21 课 `【核心必学】` LoRA 多适配器热加载（单卡服务多租户）
+
+```bash
+vllm serve Qwen/Qwen3-8B-FP8 \
+  --enable-lora \
+  --max-loras 8 \
+  --max-lora-rank 32 \
+  --lora-modules finance=/models/lora-fin legal=/models/lora-law \
+  --host 127.0.0.1 --port 8000 --api-key "$VLLM_API_KEY"
+```
+
+- 客户端通过 `model="finance"` 或 `model="legal"` 动态路由，同一 Batch 可混跑不同适配器。按实际最大秩设置 `--max-lora-rank`（避免盲设 `128` 浪费缓冲显存），并在网关校验租户对指定 LoRA 名称的访问权限。
 
 ### 第 22 课 `【核心必学】` 监控看板（`/metrics` 接入 Prometheus + Grafana）
-- **大白话类比**：没装监控面板跑推理集群，就像蒙着眼睛开高速——等客服打电话说“系统卡死了”，早在 20 分钟前 KV Cache 就已经爆满排队雪崩了。
-- **核心必盯指标**（vLLM 原生暴露 `/metrics`）：
-  - `vllm:num_requests_waiting`：排队等待数（持续 > 0 就是扩容或限流预警！）。
-  - `vllm:gpu_cache_usage_perc`：KV Cache 使用率（逼近 90%–100% 即将触发抢占驱逐 Preemption，延迟会指数飙升）。
-  - `vllm:prefix_cache_hit_rate`：前缀缓存命中率（验证你的 Prompt 模板设计是否生效）。
-  - `vllm:time_to_first_token_seconds` & `vllm:time_per_output_token_seconds`：真实线上 P95/P99 延迟。
-- **工程要点**：别忘了同时用 `DCGM Exporter` 监控 GPU 温度、ECC 显存纠错计数和功耗！硬件降频或显存静默坏块往往最先体现在这里。
 
-### 第 23 课 `【核心必学】` 安全部署清单（无裸端口、模型哈希校验、防提示词炸弹长文本）
-- **大白话类比**：暴露在公网的无鉴权推理端口，半小时内就会变成全网黑产的“免费算力提款机”；而就算加了鉴权，不限制输入和输出长度，一个恶意用户发一条 10 万字垃圾文本也能把你的显卡拖到窒息。
-- **上线前 5 条安全红线**：
-  1. **端口锁内网**：引擎一律绑定 `127.0.0.1` 或内网私有子网，绝不直出公网。
-  2. **入口强约束**：网关强制校验输入最大 Token 数与 `max_tokens` 硬上限（如 `<= 4096`），防长文本 DoS 炸弹。
-  3. **权重验真**：只用 `.safetensors`，生产镜像固化哈希版本，禁用陌生仓库 `trust_remote_code`。
-  4. **租户隔离**：区分不同业务线 API Key 配额与前缀缓存隔离，防侧信道信息泄露。
-  5. **日志脱敏**：记录耗时与 Token 统计即可，严禁把用户敏感对话原文明文打印到公共日志系统。
-- **工程要点**：上线后须从外部机器顺手测一下目标 IP 的 `11434 / 8000 / 30000` 端口是否真被防火墙挡死，别凭“我记得配了安全组”拍胸脯。
+必配告警核心指标（vLLM 原生暴露 `/metrics`，指标名以当前版本文档为准）：
+
+| 指标名 | 含义 | 告警参考阈值 |
+| :--- | :--- | :--- |
+| `vllm:num_requests_waiting` | 排队等待数 | 持续 `> 0` 说明容量吃紧，触发扩容或限流 |
+| `vllm:gpu_cache_usage_perc` | KV Cache 池占用率 | `> 0.85` 预警，`→ 1.0` 即将触发抢占驱逐 |
+| `vllm:prefix_cache_hit_rate` | 前缀缓存命中率 | 显著偏低时排查动态 Prompt 位置 |
+| `vllm:time_to_first_token_seconds` | 首字延迟分布 | 盯 P95 / P99 是否超 SLA |
+| `vllm:time_per_output_token_seconds` | 解码间隔分布 | 盯 P95 是否超过 `50 ms` |
+| **DCGM GPU 硬件指标** | 温度 / 功耗 / ECC 纠错 | 温度撞墙降频或 ECC 不可纠错立即摘流 |
+
+### 第 23 课 `【核心必学】` 安全部署清单（上线前逐项勾验）
+
+1. **网络隔离**：推理引擎绑定 `127.0.0.1` 或内网私有子网；上线后从外部公网 IP 实测 `11434 / 8000 / 30000` 均不可达。
+2. **认证与配额**：网关强制 API Key / mTLS 鉴权，配置按租户 RPM/TPM 限流、输入 Token 硬上限与 `max_tokens <= 4096`（防长文本 DoS）。
+3. **供应链验真**：权重优先 `.safetensors`，固定镜像 digest 与模型 commit hash，禁用未审计的 `trust_remote_code=True`。
+4. **缓存与租户隔离**：敏感租户需评估 Prefix Cache 侧信道风险（按需隔离或关闭跨租户共享）。
+5. **日志脱敏**：只记延迟、状态码与 Token 数，严禁明文打印用户敏感 Prompt/回复。
+- **FastAPI 网关层断连取消 + 限长保护最小模板**：
+
+```python
+import os
+import httpx
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import StreamingResponse
+
+app = FastAPI()
+VLLM_URL = "http://127.0.0.1:8000/v1/chat/completions"
+MAX_INPUT_CHARS = 16000
+MAX_OUT_TOKENS = 2048
+
+@app.post("/api/chat")
+async def chat_proxy(req: Request):
+    body = await req.json()
+    text_len = sum(len(str(m.get("content", ""))) for m in body.get("messages", []))
+    if text_len > MAX_INPUT_CHARS:
+        raise HTTPException(status_code=413, detail="输入过长，已拦截")
+    body["max_tokens"] = min(int(body.get("max_tokens", 512)), MAX_OUT_TOKENS)
+    body["stream"] = True
+
+    async def gen():
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            async with client.stream(
+                "POST", VLLM_URL,
+                headers={"Authorization": f"Bearer {os.environ['VLLM_API_KEY']}"},
+                json=body,
+            ) as resp:
+                async for chunk in resp.aiter_bytes():
+                    if await req.is_disconnected():
+                        break  # 客户端断开立即退出上下文，关闭上游连接释放 KV 槽位
+                    yield chunk
+
+    return StreamingResponse(gen(), media_type="text/event-stream")
+```
 
 ### 第 24 课 `【核心必学】` 毕业实战：压测对比 Ollama vs vLLM 同模型 16 并发表现
-- **大白话类比**：听实战讲一百遍“vLLM 高并发优于 Ollama”，不如亲手在同一台机器、同一个模型上打一组 1 并发与 16 并发对照实验，把数字做成表格写进简历和架构评审文档！
-- **核心验收步骤**：
-  1. 选定同一 7B/8B 级别模型，分别用 Ollama（`Q4_K_M`）与 vLLM（`AWQ/FP8`）仅绑定 `127.0.0.1` 启动。
-  2. 在 `concurrency = 1` 与 `concurrency = 16` 两档压力下，发送 64 条 512 输入 / 256 输出的随机请求。
-  3. 同步用 `nvidia-smi dmon` 记录显存峰值，整理对比表：`TTFT P50/P95`、`TPOT P95`、`Total Output tok/s` 与成功完成率。
-- **工程要点**：不要让两套引擎**同时**驻留在同一张显卡里互相抢显存压测！先停掉 Ollama 确认显存清零后再起 vLLM，并各自预热 5 条请求避开冷启动抖动，数据才经得起推敲。
 
-## 附录 A：快速经验公式
-- **权重显存（GB）≈ 参数量(B) × 每参数字节数 × 1.15**（FP16=`2B`，FP8/INT8=`1B`，INT4=`0.55B`）。
+1. **控制变量**：选同一 7B/8B 级模型，依次单独启动 Ollama（`Q4_K_M`）与 vLLM（`AWQ/FP8`），确认前一个完全退出且 `nvidia-smi` 显存归零后再启动后者。
+2. **预热与采样**：各发 5 条预热请求避开冷启动抖动，随后在 `concurrency=1` 与 `concurrency=16` 下各发送 64 条分布一致的随机请求（输入 512 / 输出 256 Token）。
+3. **交付对比表**：
 
-## 附录 B：配套衔接
-- 测评与防护 → [《MCP/A2A 与 Agent 测评》](../mcp-a2a-agent-evals-course/MCP_A2A协议与AI_Agent测评工程_Evals_Tracing_Guardrails教程.html)
-- 底层并行 → [《GPU / CUDA / Triton》](../gpu-cuda-triton-infra/GPU并行计算_CUDA_Triton与分布式训练AI_Infra教程.html)
+| 引擎 / 并发 | 显存峰值 (GB) | TTFT P50 / P95 (ms) | TPOT P95 (ms) | 总输出吞吐 (tok/s) | 成功率 |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Ollama (`c=1`) | 实测填写 | 实测填写 | 实测填写 | 实测填写 | % |
+| Ollama (`c=16`) | 实测填写 | 实测填写 | 实测填写 | 实测填写 | % |
+| vLLM (`c=1`) | 实测填写 | 实测填写 | 实测填写 | 实测填写 | % |
+| vLLM (`c=16`) | 实测填写 | 实测填写 | 实测填写 | 实测填写 | % |
+
+## 附录 A：快速经验公式与纯 Python 显存估算脚本
+
+- **权重显存粗估**：`GB ≈ 参数量(B) × 每参字节 × 1.15`（`FP16=2`，`FP8/INT8=1`，`INT4≈0.55`）。
+- **KV Cache 粗估（标准库可跑）**：
+
+```python
+def kv_cache_gb(layers, kv_heads, head_dim, seq_len, batch, dtype_bytes=2):
+    # 2 代表 K 与 V 两份矩阵
+    bytes_total = 2 * layers * kv_heads * head_dim * seq_len * batch * dtype_bytes
+    return bytes_total / (1024 ** 3)
+
+# 示例：8B GQA (32层, 8 KV头, dim=128), 16并发, 16K上下文, FP16 vs FP8
+print("FP16 KV (GB):", round(kv_cache_gb(32, 8, 128, 16384, 16, 2), 2))
+print("FP8  KV (GB):", round(kv_cache_gb(32, 8, 128, 16384, 16, 1), 2))
+```
+
+*(预期输出：`FP16 KV (GB): 32.0`；`FP8 KV (GB): 16.0`。实际值还受 PagedAttention 块对齐影响)*
+
+- **常用模型权重 + 单并发 8K KV 显存速查参考表（纯粗估，实际以实测为准）**：
+
+| 模型规模（近似） | 量化格式 | 仅权重 × 1.15 | 常见适用显卡起步 |
+| :--- | :--- | ---: | :--- |
+| `7B / 8B` | `Q4_K_M / AWQ` | `~5.1 GB` | 8–12 GB（个人）/ 24 GB（并发） |
+| `7B / 8B` | `FP8` | `~9.2 GB` | 16–24 GB |
+| `14B` | `Q4_K_M / AWQ` | `~8.9 GB` | 16–24 GB |
+| `32B` | `Q4_K_M / AWQ` | `~20.2 GB` | 24 GB（紧）/ 48 GB（稳） |
+| `32B` | `FP8` | `~36.8 GB` | 48 GB（如 L40S）/ 80 GB |
+| `70B / 72B` | `AWQ / INT4` | `~45.0 GB` | 2×48 GB 或 1×80 GB（并发受限） |
+| `70B / 72B` | `FP8` | `~82.8 GB` | 2×80 GB（TP=2） |
+
+- **常见 TP/PP 并行部署决策速查表**：
+
+| 硬件拓扑 | 模型需求 | 推荐配置 | 核心风险 |
+| :--- | :--- | :--- | :--- |
+| 单卡 24GB（3090/4090） | 8B `FP8/AWQ`、14B `AWQ` | `TP=1` | 上下文开过大导致 KV Cache OOM |
+| 双卡 24GB（PCIe 无 NVLink） | 32B `AWQ` | 先测 `TP=2` vs 单卡小模型 | 跨 PCIe AllReduce 通信拖慢 Decode |
+| 单机 2–8× H100/A100 NVLink | 70B `FP8` / 巨型 MoE | `TP=2 / 4 / 8`（须整除 KV 头数） | 注意 `ipc: host` 共享内存与 NCCL 超时 |
+| 跨机多节点 | 几百 B 级旗舰 MoE | 机内 `TP=8` + 机间 `PP`（或 EP） | 网络带宽与调度器尾延迟放大 |
+
+## 附录 B：配套衔接与常见 Bug / 事故排障清单
+
+| 典型故障 | 根因 | 排查命令 / 手段 | 修复方案 |
+| :--- | :--- | :--- | :--- |
+| 外部扫描器白嫖 GPU | Ollama/vLLM 绑 `0.0.0.0` 或 Docker `-p 11434:11434` | `ss -tlnp` / 外网端口探测 | 绑 `127.0.0.1` + 反代鉴权 + 防火墙 |
+| 流式输出卡死变整包返回 | Nginx 开启了默认 `proxy_buffering` | 抓包看响应是否按块到达 | 设 `proxy_buffering off; proxy_cache off;` |
+| GPU 空转却持续高占用 | 客户端断连未取消上游推理 | 查网关日志与 `num_requests_running` | 透传 `is_disconnected()` 立即 Abort |
+| SGLang/vLLM 缓存命中率为 0% | System Prompt 首部放时间戳/随机 ID | 查 `prefix_cache_hit_rate` | 静态放头、动态变量放 user 消息末尾 |
+| `ollama` 吐字掉到 3 tok/s | 显存不足溢到 CPU 内存 | `ollama ps` 查 `PROCESSOR` | 换小一号模型或减 `num_ctx` |
+| 并发一高延迟指数爆炸 | `gpu_cache_usage_perc` 逼近 100% 触发抢占 | 查 Prometheus 抢占与 KV 指标 | 限 `max-model-len`、开 FP8 KV、扩容 |
+
+- 测评与防护衔接 → [《MCP/A2A 与 Agent 测评》](../mcp-a2a-agent-evals-course/MCP_A2A协议与AI_Agent测评工程_Evals_Tracing_Guardrails教程.html)
+- 底层并行衔接 → [《GPU / CUDA / Triton》](../gpu-cuda-triton-infra/GPU并行计算_CUDA_Triton与分布式训练AI_Infra教程.html)
 
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点
-1. 别只看总参数猜显存！MoE（混合专家）虽快但**仍需显存装得下全部权重**；上下文开 `128K` 并发一上来，**KV Cache 分分钟吃光显存比权重还大**，按真实业务调小 `--max-model-len`！
-2. 个人笔记本跑 `GGUF` 直接选 **`Q4_K_M`**（质量速度甜点），生产集群高并发且共享系统前缀/RAG 场景优先对比 **vLLM（开 prefix caching）与 SGLang（RadixAttention）**。
-3. 绝对禁把 `11434` / `8000` 裸露公网，也务必设单请求 `max_tokens` 与超时断连取消（用户关网页别继续白烧你几千块一张的 GPU！）。
+
+1. 显存估算必须同时算清 **全部权重（含 MoE 全部专家）+ 并发 KV Cache + 10%–15% 运行缓冲**，按业务真实长度下调 `--max-model-len`。
+2. 个人本地 `GGUF` 默认选 **`Q4_K_M`**；生产多并发服务按场景对比 **vLLM（开 prefix caching）与 SGLang（RadixAttention）**。
+3. 严禁裸露 `11434 / 8000 / 30000` 公网端口，网关层必配鉴权、`max_tokens` 上限与客户端断连取消。
 
 ### 二、常见事故复盘与排查顺序
-> ⚠️ 典型事故：Ollama/vLLM 默认绑定 `0.0.0.0` 无鉴权放公网被人白嫖跑崩、显存没算 KV Cache 一开长上下文直接 OOM、只测单人 token/s 就以为能扛 50 并发。排查顺序：① 立刻防火墙封端口并加内网代理鉴权；② 显存算清「权重 + KV Cache + 激活开销」并调低 `max-model-len`；③ 用真实并发压测盯 TTFT 与 TPOT。
 
-### 三、随身工具箱与老手组合口诀
-- vLLM / SGLang bench_serving（精准压测 TTFT/TPOT/吞吐，非普通 ab）
-- Ollama + Open WebUI（局域网安全隔离部署轻量助手）
-- Prometheus + Grafana（盯死 `gpu_cache_usage_perc` 与排队数！）
+> 典型事故：Docker 映射裸露端口遭盗刷；忽略并发 KV Cache 导致长上下文高峰 OOM；仅用单流 `tok/s` 评估吞吐误判集群容量。排查顺序：① 防火墙封端口并验证外网不可达；② 对照 `nvidia-smi` / `ollama ps` / `gpu_cache_usage_perc` 定位瓶颈阶段；③ 用贴近真实分布的并发压测核验 TTFT/TPOT P95。
 
-> **组合用法口诀**：选量化模型先核验官方来源与显存预算 → 单机体验用 Ollama，高并发服务用 vLLM/SGLang → 必测并发下的 TTFT/吞吐/显存峰值三指标。
+### 三、随身工具箱与组合口诀
+
+- **压测与显存观测**：`vllm bench serve` / SGLang bench + `nvidia-smi dmon` / `nvtop` / `nvidia-smi topo -m`
+- **监控与网关**：Prometheus + Grafana + DCGM Exporter + Nginx/APISIX/LiteLLM
+- **轻量本地界面**：Ollama + Open WebUI（局域网严格隔离鉴权）
+
+> **组合口诀**：核验权重来源与显存预算 → 单机用 Ollama，多并发用 vLLM/SGLang → 必测并发 TTFT P95 / TPOT P95 / 总吞吐 / 显存峰值。

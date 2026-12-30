@@ -1,7 +1,7 @@
 # 第 17 课：正在发生的事（现在进行时）
 
 ### 核心公式：`【谁】 + 【am / is / are】 + 【动作-ing】`
-动作尾巴加上 **`-ing`**，就可以和 `am / is / are` 牵手，表示**此时此刻正在发生**（或**最近这一阵子正在忙**）！
+动作尾巴加上 **`-ing`**，就可以和 `am / is / are` 牵手，表示**此时此刻正在发生**（或**最近这一阵子正在忙**）。
 - 平时习惯（第 11 课）：`I **write** code every day.`
 - 此时此刻（第 17 课）：`I **am writing** code right now.`
 - 常用暗号：`now`、`right now`、`at the moment`（眼下）、`currently`（当前）。
@@ -17,7 +17,7 @@
 - `**Are** you waiting for the payment?` ｜ `**Is** it raining?`
 
 ### 加 `-ing` 的 3 条拼写规矩
-1. 大多直接加：`work → working`、`check → checking`、`fix → **fixing**`（`w/x/y` 不双写！）
+1. 大多直接加：`work → working`、`check → checking`、`fix → **fixing**`（`w/x/y` 不双写）
 2. 末尾不发音 `e` 扔掉再加：`write → **writing**`、`make → **making**`、`save → **saving**`
 3. 1 拍三明治短音词双写尾字母：`run → **running**`、`ship → **shipping**`、`get → **getting**`、`sit → **sitting**`、`stop → **stopping**`
 
@@ -44,24 +44,24 @@
 3. 辅音 + `y` 变 `ied`：`replied / tried`
 4. 1 拍三明治短音词双写：`shipped / stopped / planned`
 
-> **发音秘密**：只有词尾本来是 **`t / d`** 时，`-ed` 才多念一拍 `/ɪd/`（`tes-**ted**`、`up-da-**ted**`、`nee-**ded**`）。其它时候轻粘一个短 `t / d`：`worked`（1 拍 `work-t`）、`shipped`（`ship-t`）、`fixed`（`fix-t`）！
+> **发音秘密**：只有词尾本来是 **`t / d`** 时，`-ed` 才多念一拍 `/ɪd/`（`tes-**ted**`、`up-da-**ted**`、`nee-**ded**`）。其它时候轻粘一个短 `t / d`：`worked`（1 拍 `work-t`）、`shipped`（`ship-t`）、`fixed`（`fix-t`）。
 
 ### 三、最常用的 32 个不规则变化（分组记）
 - **日常万能**：`go→went`、`come→came`、`do→did`、`have→had`、`see→saw`、`say→said`（读 `/sed/`）、`know→knew`、`think→thought`、`take→took`、`give→gave`
 - **外贸职场**：`buy→bought`、`sell→sold`、`pay→paid`、`send→sent`、`get→got`、`make→made`、`meet→met`、`tell→told`、`speak→spoke`、`find→found`
-- **软件出行**：`write→wrote`、`read→read`（拼写不变，读 **`/red/`**！）、`run→ran`、`build→built`、`leave→left`、`fly→flew`、`eat→ate`、`drink→drank`、`forget→forgot`、`lose→lost`
+- **软件出行**：`write→wrote`、`read→read`（拼写不变，读 **`/red/`**）、`run→ran`、`build→built`、`leave→left`、`fly→flew`、`eat→ate`、`drink→drank`、`forget→forgot`、`lose→lost`
 - **4 个躺平不变王**：`put→put`、`cost→cost`、`cut→cut`、`set→set`
 
-### 四、否定 & 提问：保镖变 **`didn't / Did`**（抢走过去，后面变原形！）
+### 四、否定 & 提问：保镖变 **`didn't / Did`**（抢走过去，后面变原形）
 - 肯定：`I **sent** the invoice yesterday.`
-- 否定：`I **didn't send** it yesterday.`（❌ 别说 `didn't sent`！）
-- 提问：`**Did** you **fix** the bug?`（❌ 别说 `Did you fixed`！）→ `Yes, I did.` / `No, I didn't.`
+- 否定：`I **didn't send** it yesterday.`（❌ 别说 `didn't sent`）
+- 提问：`**Did** you **fix** the bug?`（❌ 别说 `Did you fixed`）→ `Yes, I did.` / `No, I didn't.`
 
 ---
 
 # 第 19 课：将来打算做的事（`will` vs `be going to`）
 
-两者后面**都接光秃秃的动作原形**（不加 `-s / -ed / to`）！
+两者后面**都接光秃秃的动作原形**（不加 `-s / -ed / to`）。
 
 | 句型 | 什么时候用 | 高频真句子 |
 | :---: | :--- | :--- |
@@ -79,7 +79,7 @@
 
 ### 一秒区分：老照片 vs 一座桥
 - **第 18 课（`I sent...`）** = 老照片（只管过去翻篇的事，`yesterday / last week`）。
-- **第 20 课（`I have sent...`）** = **连接过去和现在的桥**（重点在**现在的结果、经历、或到现在还在继续**！）。
+- **第 20 课（`I have sent...`）** = **连接过去和现在的桥**（重点在**现在的结果、经历、或到现在还在继续**）。
 
 ### 公式：`【谁】 + 【have / has】 + 【动作的“完成体”（过去分词）】`
 - `I / you / we / they` → **`have`**（`'ve`）｜ `he / she / it` → **`has`**（`'s`）
@@ -87,12 +87,12 @@
   `do→**done**`、`send→**sent**`、`make→**made**`、`pay→**paid**`、`buy→**bought**`、`find→**found**`、`lose→**lost**`、`read→**read**`（`/red/`）、`see→**seen**`、`write→**written**`、`take→**taken**`、`eat→**eaten**`、`get→**gotten**`（美）/ `got`（英）、`go→**gone**`（去了没回） vs `be→**been**`（去过已回）。
 
 ### 3 个核心画面
-1. **现在的结果**：`I've **fixed** the bug.`（现在好了！）｜ `We've **shipped** your order.` ｜ `I've **just** sent the email.` ｜ `Have you paid **yet**?` → `Not yet.`
+1. **现在的结果**：`I've **fixed** the bug.`（现在好了）｜ `We've **shipped** your order.` ｜ `I've **just** sent the email.` ｜ `Have you paid **yet**?` → `Not yet.`
 2. **曾经的经历**：`I've **been to** Tokyo.` ｜ `Have you **ever** used Docker?` ｜ `I've **never** seen this error.`
 3. **从过去一直到现在**：`for` + 一段时间（`for 3 years`）；`since` + 起点（`since 2023`）。
    - 对比：`I **worked** here for 3 years.`（不干了） vs `I'**ve worked** here for 3 years.`（**现在还在干！**）
 
-> **【全课铁律防坑！】绝不和已关门的过去时间连用！**
+> **【全课铁律防坑。】绝不和已关门的过去时间连用！**
 > ❌ `I have sent the invoice yesterday.` → ✅ `I **sent** the invoice yesterday.` 或 `I'**ve sent** the invoice.`
 
 ---
@@ -129,10 +129,10 @@
 3. **不按套路变的冠军王**：`good/well → **better / the best**`、`bad → **worse / the worst**`、`much/many → **more / the most**`、`little → **less / the least**`、`far → **farther/further**`。
 
 ### 4 个地道句型 & 3 大坑
-- `Can you make it **a little cheaper**?`（外贸砍价！）｜ `**much faster**`（快得多）
-- `**as** fast **as**`（一样快，中间原形！）｜ `**not as** expensive **as** I thought`
-- `one of the **best tools**`（……之一，尾巴必加 `s`！）｜ `**less** expensive`
-- **3 大坑**：① ❌ `more cheaper`（绝不双重叠加）｜ ② ❌ `very cheaper`（必须用 **`much / a lot cheaper`**）｜ ③ ❌ `best developer`（漏了 `the`！）
+- `Can you make it **a little cheaper**?`（外贸砍价）｜ `**much faster**`（快得多）
+- `**as** fast **as**`（一样快，中间原形）｜ `**not as** expensive **as** I thought`
+- `one of the **best tools**`（……之一，尾巴必加 `s`）｜ `**less** expensive`
+- **3 大坑**：① ❌ `more cheaper`（绝不双重叠加）｜ ② ❌ `very cheaper`（必须用 **`much / a lot cheaper`**）｜ ③ ❌ `best developer`（漏了 `the`）
 
 ---
 
@@ -143,10 +143,10 @@
 
 ### 10 个“中文能数、英文不能数”的大坑王
 1. **`information`**（`a piece of information`）｜ 2. **`advice`**（`a piece of advice`）
-3. **`news`**（假复数！`The **news is** good.`）｜ 4. **`money`**（`dollars` 能数，`money` 不能）
-5. **`time`**（时间不能数；“次数”能数 `3 times`）｜ 6. **`work`**（职位要用 **`job`**！）
+3. **`news`**（假复数。`The **news is** good.`）｜ 4. **`money`**（`dollars` 能数，`money` 不能）
+5. **`time`**（时间不能数；“次数”能数 `3 times`）｜ 6. **`work`**（职位要用 **`job`**）
 7. **`luggage`**（行李；`bags` 能数）｜ 8. **`equipment`**（设备；`machines` 能数）
-9. **`software / code / feedback`**（软件/代码/反馈都不可数！`ten lines of code`）｜ 10. **`stock`**（库存）
+9. **`software / code / feedback`**（软件/代码/反馈都不可数。`ten lines of code`）｜ 10. **`stock`**（库存）
 
 ### 数量词速查表
 
@@ -169,7 +169,7 @@
 1. **寒暄破冰**：`How's it going?` → `Pretty good, thanks! How about you?` ｜ `What do you do?`（问职业）｜ `It's my first time here.`
 2. **餐厅点餐买单**：`A table for two, please.` ｜ `I'd like a coffee, please.` ｜ `For here or to go?`（堂食还是打包？）｜ `Could I have the check, please?`（英音 `bill`）｜ `Do you take credit cards?`
 3. **商店购物退换**：`I'm just looking, thank you.` ｜ `Do you have this in a larger size?` ｜ `Is it on sale?` ｜ `Can you make it a little cheaper?` ｜ `I'd like to return this. It doesn't work.` ｜ `Here is my receipt.`
-4. **问路、打车、机场酒店**：`Excuse me, where is the nearest subway station?`（搭话用 `Excuse me`，道歉才用 `Sorry`！）｜ `How long does it take?` ｜ `I have a reservation under Lin.` ｜ `What time is check-out?` ｜ 海关：`Business.` / `Tourism.` ｜ `For five days.`
+4. **问路、打车、机场酒店**：`Excuse me, where is the nearest subway station?`（搭话用 `Excuse me`，道歉才用 `Sorry`）｜ `How long does it take?` ｜ `I have a reservation under Lin.` ｜ `What time is check-out?` ｜ 海关：`Business.` / `Tourism.` ｜ `For five days.`
 5. **看病与急事**：`I lost my passport / wallet.` ｜ `I don't feel well. I have a fever / a headache.` ｜ `Where is the nearest pharmacy / hospital?` ｜ `I'm allergic to peanuts.`
 6. **电话与视频会议**：`Hello, this is Lin speaking.`（不说 `I am`）｜ `May I speak to Mr. Smith?` ｜ `Sorry, I missed that. Could you repeat it?` ｜ `Could you speak a little more slowly?` ｜ `Could you send me an email with the details?` ｜ `I'll get back to you by Friday.`
 
