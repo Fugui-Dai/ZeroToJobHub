@@ -3,7 +3,7 @@
 
 > **权威免费起步资源**：[Python 官方文档](https://docs.python.org/zh-cn/3/) · [MDN Web Docs 入门](https://developer.mozilla.org/zh-CN/docs/Learn_web_development) · [VS Code 官网](https://code.visualstudio.com/) · [CS50 哈佛计算机导论公开课](https://cs50.harvard.edu/)
 >
-> **前置知识**：若对文件扩展名、路径、压缩包还不熟悉，先阅读 [《电脑硬件与基础操作》](../computer-basics-first-mile/零基础电脑与数字素养先导课_第一公里必修.html)；学完本课后，你可以无痛衔接到 [《Python 零基础到求职》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html)、[《HTML/CSS/JS 前端基础》](../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html)、[《Java SE 核心语言》](../java-core-se-course/Java_SE核心语言零基础到进阶_JDK21教程.html) 或 [《C 语言零基础》](../c-zero-to-job/index.html)。
+> **前置知识**：完全零基础友好，会基本电脑文件操作即可；学完本课后，你可以无痛衔接到 [《Python 零基础到求职》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html)、[《HTML/CSS/JS 前端基础》](../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html)、[《Java SE 核心语言》](../java-core-se-course/Java_SE核心语言零基础到进阶_JDK21教程.html) 或 [《C 语言零基础》](../c-zero-to-job/index.html)。
 
 ## 阶段一：破除恐惧——电脑到底是怎么听懂人话的？（第 1–4 课）
 

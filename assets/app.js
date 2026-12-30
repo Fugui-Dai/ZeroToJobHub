@@ -475,9 +475,9 @@
       code: `<span class="c">// 婉拒加需求，但给替代方案</span>\n<span class="s">"I'd love to help, though my plate is full this week."</span>\n<span class="s">"Could we revisit this on Monday, or narrow the scope?"</span>\n\n<span class="c">// 确认对齐</span>\n<span class="s">"Just to make sure we're on the same page..."</span>`,
     },
     {
-      id: "eff", label: "效率", slug: "office-python-excel-auto-course", tag: "Office · Excel / Python",
+      id: "eff", label: "效率", slug: "data-analysis-excel-bi", tag: "Data · Excel / SQL / BI",
       title: "XLOOKUP 告别脆弱 VLOOKUP",
-      desc: "涵盖 Excel 公式、批量处理表格/PDF/邮件与 Python 办公自动化，零基础直达提效。",
+      desc: "涵盖 Excel 公式、SQL 查询、Pandas 清洗与 BI 自动化看板，零基础直达数据提效。",
       code: `<span class="c">// 左侧查右侧、找不到自带兜底文案</span>\n=<span class="f">XLOOKUP</span>(A2, 员工表!B:B, 员工表!E:E, <span class="s">"未找到"</span>)\n\n<span class="c">// 多条件汇总（比手拉透视表更快）</span>\n=<span class="f">SUMIFS</span>(销售额, 区域, <span class="s">"华东"</span>, 月份, <span class="s">"12月"</span>)`,
     },
   ];
@@ -907,7 +907,7 @@
     } else {
       document.getElementById("heroHeading").textContent = "开始学习";
       document.getElementById("heroSub").textContent = `${s.totalCourses} 门教程 · 24 种语言 · ${s.totalLessons.toLocaleString()} 节正课`;
-      resumeBtn.onclick = () => openReader(coursesBySlug.has("computer-basics-first-mile") ? "computer-basics-first-mile" : CATALOG.courses[0].slug);
+      resumeBtn.onclick = () => openReader(coursesBySlug.has("cli-terminal-shell-foundation") ? "cli-terminal-shell-foundation" : CATALOG.courses[0].slug);
     }
   };
 
@@ -950,7 +950,7 @@
     const lastSlug = getLastSlug();
     const cont = (lastSlug && coursesBySlug.get(lastSlug))
       || historyList.map((x) => coursesBySlug.get(x)).find(Boolean)
-      || CATALOG.courses.find((c) => c.slug === "computer-basics-first-mile")
+      || CATALOG.courses.find((c) => c.slug === "cli-terminal-shell-foundation")
       || CATALOG.courses[0];
     const contDone = Math.min(getDoneCount(cont), cont.lessons);
     const contPct = cont.lessons ? Math.round((contDone / cont.lessons) * 100) : 0;

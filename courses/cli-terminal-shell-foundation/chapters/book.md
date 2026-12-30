@@ -1,7 +1,7 @@
 # 命令行终端与开发环境通用基础：Win / macOS / Linux（24 课 + 2 附录）
 
 
-> **前置知识**：建议先完成 [《电脑硬件与基础操作》](../computer-basics-first-mile/零基础电脑与数字素养先导课_第一公里必修.html)。无论后续学习 Python、Go、Java、前端、Docker、Linux、嵌入式还是各类 AI CLI，绝大多数零基础入门卡点集中在**路径、`PATH`、权限、编码、端口、虚拟环境与包管理器**。本教材提供 Windows PowerShell、macOS zsh 与 Linux bash 的三端对照与可直接核验的常用命令；各系统工具参数以官方最新文档为准。
+> **前置知识**：无需编程基础，会使用系统文件夹与浏览器即可起步。无论后续学习 Python、Go、Java、前端、Docker、Linux、嵌入式还是各类 AI CLI，绝大多数零基础入门卡点集中在**路径、`PATH`、权限、编码、端口、虚拟环境与包管理器**。本教材提供 Windows PowerShell、macOS zsh 与 Linux bash 的三端对照与可直接核验的常用命令；各系统工具参数以官方最新文档为准。
 
 ## 地基准备：工具选择、常用目录与核心术语表
 

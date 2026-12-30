@@ -28,6 +28,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 - Fixed active favorite star (`#ff9f0a` / `#1d1d1f`, `8.19:1`) and completed mind-map badge (`#047857` / `#fff`, `5.48:1`) contrast failures.
 - Removed mismatched background image preview from theme `a` (极简纯白) swatch card.
 
+## [1.0.10] - 2026-12-30
+
+### Highlights
+- **Scale & Verified Baseline**: `360` courses (`IT=218`, `hobby=142`), `11,645` lessons, `43` flat single-level tracks across 8 domains, `71` roadmaps (`360/360` coverage, `71/71` starting from `零基础`), `678` HTML files, `97.18 MB` courses footprint.
+- **Taxonomy Consolidation (Plan A)**: Merged `76 → 43` clean, short-titled single-level tracks (3–14 courses each, zero 1–2 course orphan tracks) and moved misgrouped tracks (`前沿科学`, `Web3`, desktop GUI) into their proper domains.
+- **Course Pruning (26 Courses Removed Cleanly)**:
+  - Removed `电脑与办公` (7 courses incl. `个人网络安全、隐私保护与防骗常识`), `土木与建筑` (5 courses), `前沿科学通识` (7 courses), and `机械·模具与数控` (7 courses; retained 3 electrician/PLC/new-energy courses under `强电与工控`).
+  - Removed all associated covers, thumbnails, illustration folders, origin entries (`course-origins.json` `total=324`), cross-course prereq links, and updated affected roadmaps; repo-wide orphan/remnant scan = `0`.
+- **Repeated Lesson-Top Deduplication**: Stripped `699` repeated template paragraphs/tables across 14 courses (9 product/business/UI + 5 mobile courses; kept once on Lesson 1 only, `-0.48 MB`) and restored `programming-zero-primer`'s inline illustration (`01-ipo-variable-box.webp`).
+- **Verification**: `scripts/verify_hub.py` passed (`EXIT 0`, `678` HTML files, `360/360` unique `doneKey`s, `0` external scripts, `0` gstatic, `17/17` read-only mirrors intact).
+
 ## [1.0.9] - 2026-12-30
 
 ### Highlights
