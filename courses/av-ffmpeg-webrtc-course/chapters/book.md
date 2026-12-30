@@ -1,5 +1,6 @@
 # 音视频工程基础：FFmpeg、流媒体与 WebRTC（40 课 + 4 附录）
 
+
 >
 > **权威资料入口**（适配基线：`FFmpeg 7.x · WebRTC · HLS/SRT`，核验日期 `2026-12`）：[FFmpeg 官方文档](https://ffmpeg.org/documentation.html)、[WebRTC 官方入口](https://webrtc.org/)、[MDN WebRTC API](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API)、[MDN Media Source Extensions](https://developer.mozilla.org/en-US/docs/Web/API/Media_Source_Extensions_API)。具体版本行为和命令行选项以所装版本的 `ffmpeg -h full` 与官方文档为准。
 >
@@ -9,7 +10,9 @@
 
 ### 第 1 课 `【零基础必修】` 音视频工程全景图：从现场采集到观众屏幕到底跑着哪几层？
 
-先把“音视频系统”拆成一条可观察的流水线，而不是背一堆产品名。一次直播或通话可以画成六层：**采集层**把镜头、麦克风或屏幕内容变成原始采样；**编码层**压缩视频帧与音频样点；**封装层**把两条或多条压缩流装进 MP4、FLV、TS 等容器；**传输层**用 RTMP、SRT、RTP 或 HTTP 搬运字节；**媒体服务层**完成转码、切片、录制、鉴权与分发；**播放与体验层**负责解封装、解码、音画同步、渲染和 `QoE` 统计。短视频、车载投屏、安防回传的模块名称不同，但“原始信号 → 压缩数据 → 协议包 → 解码还原”的核心链条相同。
+先把“音视频系统”拆成一条可观察的流水线，而不是背一堆产品名。一次直播或通话可以画成六层：**采集层**把镜头、麦克风或屏幕内容变成原始采样；**编码层**压缩视频帧与音频样点；**封装层**把两条或多条压缩流装进 MP4、FLV、TS 等容器；**传输层**用 RTMP、SRT、RTP 或 HTTP 搬运字节；**媒体服务层**完成转码、切片、录制、鉴权与分发；**播放与体验层**负责解封装、解码、音画同步、渲染和 `QoE` 统计。
+
+短视频、车载投屏、安防回传的模块名称不同，但“原始信号 → 压缩数据 → 协议包 → 解码还原”的核心链条相同。
 
 | 场景 | 关键约束 | 常见组合 | 首要指标 |
 | --- | --- | --- | --- |
@@ -33,6 +36,7 @@
   → QoE 埋点与日志闭环
 ```
 
+
 > **工程口径**：延迟不是一个点的参数，而是采集缓冲、编码帧队列、网络排队、服务器转码、播放器缓冲之和。供应商宣称“200ms 延迟”时，必须问清测试分辨率、帧率、网络、播放器缓冲和统计百分位，否则数字不可比较。
 
 
@@ -42,7 +46,9 @@
 
 **容器**解决“几条流、时间轴、索引和元数据怎样装在一起”，**编码**解决“某一条视频或音频怎样压缩”。同一个 H.264 流既可能装进 MP4，也可能装进 `MPEG-TS`；同一个 `.mp4` 后缀里也可能装 H.264、HEVC、AV1 或不同像素格式。改后缀不等于转封装，真正换容器通常用 `ffmpeg -i in -c copy out`，但必须确认目标容器支持源编码、时间戳和附加数据格式。
 
-MP4 基于 ISO Base Media File Format，文件由 `ftyp`、`moov`、`mdat` 等 box 组成。`moov` 如果有完整索引却排在文件尾部，普通 HTTP 渐进播放器可能要先跳到末尾取它；`-movflags +faststart` 会把 `moov` 前置，提升边下载边播速度。`fMP4` 把媒体切成带索引的 fragment，常用于 `HLS`/`DASH` 的低延迟切片与 CMAF 体系，不能简单把它当成“多了一个字母的普通 MP4”。
+MP4 基于 ISO Base Media File Format，文件由 `ftyp`、`moov`、`mdat` 等 box 组成。`moov` 如果有完整索引却排在文件尾部，普通 HTTP 渐进播放器可能要先跳到末尾取它；`-movflags +faststart` 会把 `moov` 前置，提升边下载边播速度。
+
+`fMP4` 把媒体切成带索引的 fragment，常用于 `HLS`/`DASH` 的低延迟切片与 CMAF 体系，不能简单把它当成“多了一个字母的普通 MP4”。
 
 `MKV` 用 EBML 结构，可容纳很多编码与字幕；`WebM` 是面向 Web 的受限组合，视频通常为 `VP9` 或 AV1，音频通常为 Opus/Vorbis。`FLV` 是早期 Flash 时代形成的简单流式容器，当前多用于 RTMP 生态和 HTTP-FLV；`MPEG-TS` 使用固定 188 字节包，抗截断、适合广播与 RTP 链路，但包开销比纯文件封装大。`AVI` 是较老的 RIFF 结构，现代网络点播兼容性和高效时间戳能力较弱。
 
@@ -62,7 +68,9 @@ MP4 基于 ISO Base Media File Format，文件由 `ftyp`、`moov`、`mdat` 等 b
 
 屏幕最终合成常用 `RGB24` 或 `RGBA`，每像素分别记录红、绿、蓝，`RGBA` 还带透明度。工程编码更常把亮度与色度分开记为 YUV：人眼对亮度细节更敏感，对色度细节相对没那么敏感，因此可以降低色度采样。4:4:4 每个像素都有完整 Y/U/V，4:2:2 横向减半，4:2:0 的每 2×2 像素共享一组色度，能明显节省体积，但红色细线、彩文字和边缘可能出现染色或清晰度损失。
 
-`Planar` 是三个平面分开存放，`Packed` 是分量交错存放。`NV12` 先放完整 Y 平面，再按 U/V 交错放一个色度平面；`NV21` 则把色度顺序换成 V/U。它们都是常见半平面格式，Android 相机、硬件解码器和 GPU 纹理交换接口经常出现，却不能被 FFmpeg 或某平台任意当作同一种格式。最常见的 8-bit 4:2:0 平面格式是 `YUV420P`；播放器兼容导出通常明确写 `-pix_fmt yuv420p`。
+`Planar` 是三个平面分开存放，`Packed` 是分量交错存放。`NV12` 先放完整 Y 平面，再按 U/V 交错放一个色度平面；`NV21` 则把色度顺序换成 V/U。它们都是常见半平面格式，Android 相机、硬件解码器和 GPU 纹理交换接口经常出现，却不能被 FFmpeg 或某平台任意当作同一种格式。
+
+最常见的 8-bit 4:2:0 平面格式是 `YUV420P`；播放器兼容导出通常明确写 `-pix_fmt yuv420p`。
 
 `Bit Depth` 决定每个分量的量化级数：8 bit 每分量 256 级，10 bit 每分量 1024 级，对暗部色带、渐变天空和高动态范围更友好，但压缩数据与设备支持要求更高。`Color Range` 说明 Y 使用哪一段码值：`Limited Range` 将 8-bit 的 Y 限定在约 16–235，`Full Range` 使用约 0–255。把 Limited/Full 标错会造成发灰或死黑，不能只靠转码“修正”，应先核对元数据和链路是否一致。
 
@@ -130,11 +138,13 @@ ffprobe -v error -show_entries format=duration,size,bit_rate:stream=index,codec_
 ffmpeg -hide_banner -i input.mp4 -c:v libx264 -crf 23 -preset medium -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart output.mp4
 ```
 
+
 ```text
 目标视频码率(Mbps) + 音频码率(Mbps)
 预计体积(MB) ≈ 总码率 × 时长(秒) ÷ 8
 平均随机进入等待(秒) ≈ GOP帧数 ÷ fps ÷ 2
 ```
+
 
 实验验收不看“命令跑完”，而看五个证据：输出文件存在；`ffprobe` 中的时长、分辨率、像素格式与编码符合目标；画面没有错误色偏；声音与画面可辨同步；日志没有未解释的错误。若目标是网页兼容，至少核对 H.264、`yuv420p` 和 AAC；若是无损换箱，核对流数量和编码名未变化。把这些检查写进团队运行手册，比口口相传可靠。
 
@@ -144,7 +154,9 @@ ffmpeg -hide_banner -i input.mp4 -c:v libx264 -crf 23 -preset medium -pix_fmt yu
 
 `ffmpeg` 负责转换与处理，`ffprobe` 负责读取结构、流参数与包/帧信息，`ffplay` 是基于 SDL 的轻量播放器。安装前先确认三件事：来源可信、版本可查询、构建配置包含目标协议和编解码器。Windows 可用官方文档列出的发行构建或包管理器，macOS 可用 Homebrew，Debian/Ubuntu 可用发行版仓库；生产环境不要把不明来源的静态二进制直接塞进镜像，也不要假定各发行版默认构建的许可证和外部库完全一致。
 
-安装后先看版本与构建配置，再看具体编码器。`ffmpeg -hide_banner -version` 会显示版本与 libav* 组成；`-buildconf` 展示编译开关，可确认 `--enable-gpl`、`--enable-libx264`、`--enable-libx265`、`--enable-ffnvcodec` 等是否启用。不同平台的选项名可能因版本变化，执行前用 `ffmpeg -h encoder=libx264`、`ffmpeg -h muxer=hls` 或 `-h full` 查本机能力，比复制网络旧命令可靠。
+安装后先看版本与构建配置，再看具体编码器。`ffmpeg -hide_banner -version` 会显示版本与 libav* 组成；`-buildconf` 展示编译开关，可确认 `--enable-gpl`、`--enable-libx264`、`--enable-libx265`、`--enable-ffnvcodec` 等是否启用。
+
+不同平台的选项名可能因版本变化，执行前用 `ffmpeg -h encoder=libx264`、`ffmpeg -h muxer=hls` 或 `-h full` 查本机能力，比复制网络旧命令可靠。
 
 | 工具 | 核心职责 | 典型只读命令 | 不该误用 |
 | --- | --- | --- | --- |
@@ -162,6 +174,7 @@ ffprobe -v error -show_format -show_streams -of json input.mp4
 ffprobe -v error -select_streams v:0 -show_entries packet=pts_time,dts_time,flags,size -of csv=p=0 input.mp4
 ffplay -hide_banner -i input.mp4
 ```
+
 
 遇到“安装成功却找不到 x264”“NVENC 不可用”“协议未找到”，先区分是命令不存在、构建没有启用、驱动/设备不在容器内，还是许可证策略不允许。把 `ffmpeg -version`、`-buildconf` 和相关编码器帮助保存到故障报告里；不要建议用户随手下载未知 DLL 或用破解授权构建。课程后续所有实验只处理自有或授权素材，并优先在项目目录内输出结果。
 
@@ -206,6 +219,7 @@ ffmpeg -i source.mov -c:v libx265 -preset medium -crf 28 -pix_fmt yuv420p -tag:v
 ffmpeg -i source.mov -c:v libsvtav1 -crf 35 -preset 8 -pix_fmt yuv420p -c:a libopus -b:a 128k av1.webm
 ```
 
+
 工程验收需记录编码器版本，因为同名编码器跨版本也可能改变默认值与率失真表现。对含音乐、对白、掌声和噪声的音频分别测试，对运动、渐变、字幕和暗场分别测视频。涉及商业发布时，法务应核对软件许可证、编码器分发条款、专利池/平台条款与最新许可文本；技术测试通过不代表授权自动成立。
 
 ### 第 10 课 `【核心必学】` 码率控制与画质评估：CBR、VBR、ABR、CRF、QP、2-pass、PSNR/SSIM/VMAF
@@ -244,13 +258,16 @@ ffmpeg -i input.mp4 -map 0:v:0 -map 0:a:0 -c copy -f tee \
   '[f=flv:onfail=ignore]rtmp://127.0.0.1/live/test|[f=mpegts]archive.ts'
 ```
 
+
 无损操作也有边界：时间戳 discontinuity、负数时间、编辑列表、字幕转换、HDR side data、旋转矩阵与轨道语言标签都必须检查。操作后用 `ffprobe` 比较流数量、编码 profile、分辨率、帧率、时长与首尾时间戳；对敏感媒体，保留源文件并输出到新路径。看到 `Non-monotonous DTS` 不要盲目加 `-fflags +genpts` 掩盖问题，应先判断上游是否有坏时间戳或拼接边界。
 
 ### 第 12 课 `【核心必学】` 复杂滤镜图实战：filter_complex、scale/crop/pad/overlay/drawtext/subtitles 与 amix/loudnorm
 
 简单滤镜管一条流，`-vf`/`-af` 适合链式处理；**`-filter_complex`** 用标签把多输入、多分支和多输出连接起来。每个处理节点读取指定 pad、写出指定 pad，不能随意把音频接到视频标签。画面通常先从 `yuv420p` 转成滤镜需要的格式，处理后再决定编码像素格式；缩放要明确宽高、保持宽高比、填充还是裁切，避免非整数尺寸造成编码器失败。
 
-常用视频滤镜各司其职：`scale` 改分辨率，`crop` 裁区域，`pad` 在画布补边，`overlay` 合成前景和背景，`drawtext` 烧动态文字，`subtitles` 或 `ass` 烧字幕文件。`overlay` 默认持续到某输入结束，应设 `shortest=1` 或 `eof_action` 明确结束策略。`drawtext` 必须提供可用字体文件和 `textfile`/转义，字体缺字会显示方框；生产字幕优先用字库授权清晰、时间轴可控的独立字幕轨或 ASS，只有必须烧录时才栅格化。
+常用视频滤镜各司其职：`scale` 改分辨率，`crop` 裁区域，`pad` 在画布补边，`overlay` 合成前景和背景，`drawtext` 烧动态文字，`subtitles` 或 `ass` 烧字幕文件。`overlay` 默认持续到某输入结束，应设 `shortest=1` 或 `eof_action` 明确结束策略。
+
+`drawtext` 必须提供可用字体文件和 `textfile`/转义，字体缺字会显示方框；生产字幕优先用字库授权清晰、时间轴可控的独立字幕轨或 ASS，只有必须烧录时才栅格化。
 
 音频用 `aresample` 统一采样率，`amix` 混合多路，`loudnorm` 按目标响度处理。`amix` 的 `normalize` 会影响各输入权重：关闭归一化时必须自己降低增益防削波，开启则可能让单路整体变小。`loudnorm` 使用 EBU R128 体系，网络/广播目标常见 -16 至 -23 LUFS，具体按平台；单遍动态模式适合实时，双遍可先测 `input_i`、`input_tp`、`input_lra`，再按测量值做更稳定线性处理，但素材和版本要匹配。
 
@@ -269,6 +286,7 @@ ffmpeg -i voice.wav -i music.wav -filter_complex \
 ffmpeg -i voice.wav -af loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null -
 ffmpeg -i voice.wav -af loudnorm=I=-16:TP=-1.5:LRA=11 -ar 48000 output.wav
 ```
+
 
 滤镜链可维护性比“写在一行”更重要。复杂任务把图分段命名，先输出中间帧检查尺寸与 alpha，再测音频峰值，最后编码。滤镜顺序会改变结果：先裁再缩与先缩再裁不同，先混音再降采样可能浪费算力，色彩空间转换放置不当会影响色域。日志说某滤镜不存在，通常是本机构建未启用对应功能，不要假设所有发行构建都带 `subtitles` 或 `drawtext`。
 
@@ -295,6 +313,7 @@ ffmpeg -hide_banner -h encoder=h264_nvenc
 # NVIDIA 硬编兼容基线；可用时仍需检查驱动、像素格式和输出质量
 ffmpeg -i input.mp4 -c:v h264_nvenc -preset p4 -tune hq -b:v 4M -maxrate 5M -bufsize 10M -pix_fmt yuv420p -c:a aac -b:a 128k output.mp4
 ```
+
 
 硬件路径验收必须包含“软件回退是否可用、设备忙时怎样排队、设备丢失后怎样重建、CPU 占用与温度、功耗、输出码流互操作性”。不要把“编码快”误写成“同样码率画质等同软件编码”，也不要把特定显卡上的成功当作全型号保证。车载与移动端还要考虑帧 surface 生命周期、纹理共享和相机/显示时序，后面第 32 课会继续展开。
 
@@ -330,6 +349,7 @@ ffmpeg -hide_banner -re -i input.mp4 -map 0:v:0 -map 0:a:0? \
   -f flv rtmp://127.0.0.1/live/test
 ```
 
+
 最后建立自己的参数基线：列清目标设备、分辨率、帧率、内容类型、最大码率、GOP、预设、编码器版本和实测结果。每次改一个维度，重跑同一测试集。这样别人问“为什么用 CRF 22 而不是 20”“为什么关键帧两秒”时，能拿出质量、体积、时延和兼容性证据，而不是凭感觉。
 
 ## 阶段三：进阶——流媒体协议、直播点播架构与 DRM 防盗链（第 15–22 课）
@@ -344,6 +364,7 @@ RTMP 基于 TCP，原版主要用于 FLV 风格音视频与命令交互；**`RTM
 采集/预处理 → 视频编码 + 音频编码 → RTMP(S)/SRT/WHIP 上行
 → 源站鉴权、录制、转码 → 切片/FLV/WebRTC 分发 → CDN → 播放器
 ```
+
 
 RTMP 的优点是生态成熟、命令简单、软件支持广；限制是 TCP 队头阻塞、连接成本与原版编码集合较旧。若公开分发是 HTTP-FLV，浏览器不能像 RTSP 那样直接吃裸流，通常由 MSE + FLV 解复用器在 JS 中处理；移动端与 CDN 兼容需实测。RTMPS 只保护客户端到终结 TLS 的链路，CDN 回源与录制介质仍需单独设计访问控制与加密，且证书、时钟和 SNI 错配是常见故障。
 
@@ -370,7 +391,7 @@ HLS 把媒体切成可缓存的小段，用 `.m3u8` 播放列表描述顺序。�
 | 低延迟 | `LL-HLS` 扩展 | low-latency DASH 扩展 |
 | 工程难点 | 主清单、字幕/音轨、缓存键 | Representation、时序、播放器兼容 |
 
-清单中的 `BANDWIDTH`、`AVERAGE-BANDWIDTH`、分辨率、codecs 应准确，虚标会让 ABR 选层失真。点播清单常见结束标记，直播清单随时间滚动并保留一定窗口；滚动窗口管理不当会让慢播放器请求已删除片段，出现连续 404。CDN 应避免错误缓存错误响应和动态鉴权响应，长视频需验证 Range 请求、分片一致性、跨域 CORS 与跨域隔离要求。
+清单中的 `BANDWIDTH`、`AVERAGE-BANDWIDTH`、分辨率、codecs 应准确，虚标会让 ABR 选层失真。点播清单常见结束标记，直播清单随时间滚动并保留一定窗口；滚动窗口管理不当会让慢播放器请求已删除片段，出现连续 404。CDN 应避免错误缓存错误响应和动态鉴权响应，长视频需验证 Range 请求、分片一致性、跨域 CORS（跨域资源共享） 与跨域隔离要求。
 
 ```text
 #EXTM3U
@@ -385,13 +406,16 @@ seg-001.m4s
 #EXT-X-ENDLIST
 ```
 
+
 FFmpeg 可以把合法输入切成 HLS，但 `-hls_time` 只是期望时长，真正的边界通常围绕关键帧，所以不保证每片精确等于参数。应先统一 GOP 和帧率，再检查实际清单中的 `#EXTINF`、初始化段、每片时长与总时长。低延迟链路还要算清单刷新、Part 时长、播放器起播缓冲与 CDN 回源，不应承诺“上 LL-HLS 就必然低于一秒”。
 
 ### 第 17 课 `【核心必学】` 低延迟贡献与安防流：SRT、RIST、RTSP、RTP、RTCP 与 SDP
 
 `SRT` 是面向不可靠网络的低延迟传输协议，核心包括 ARQ 选择性重传、发送端缓冲、时间戳与带宽/延迟参数。它常用于远距离现场回传、赛事与演播室，在丢包和抖动可控、足够冗余延迟下比较稳定。`RIST` 是另一套面向专业媒体贡献的协议族，结合 RTP 生态提供重传/纠错与聚合等模式。两者都不是“无视带宽”的压缩，参数如延迟窗口、MTU、加密与重传队列决定代价。
 
-`RTSP` 是控制协议，使用 `DESCRIBE`、`SETUP`、`PLAY`、`PAUSE`、`TEARDOWN` 等方法协商和操作媒体会话；常见监控摄像机通过 RTSP 控制，实际 RTP 数据可以走 UDP 或 TCP interleaved。`RTP` 承载带时间戳、序列号、payload type 的媒体包；`RTCP` 通过 SR/RR 等报告交换统计、同步信息与反馈；`SDP` 用文本描述媒体方向、地址、端口、payload 映射、时钟与属性。WebRTC 也使用 SDP 和 RTP/RTCP 语义，但还叠加 ICE、DTLS-SRTP、SCTP 等机制。
+`RTSP` 是控制协议，使用 `DESCRIBE`、`SETUP`、`PLAY`、`PAUSE`、`TEARDOWN` 等方法协商和操作媒体会话；常见监控摄像机通过 RTSP 控制，实际 RTP 数据可以走 UDP 或 TCP interleaved。`RTP` 承载带时间戳、序列号、payload type 的媒体包；`RTCP` 通过 SR/RR 等报告交换统计、同步信息与反馈；`SDP` 用文本描述媒体方向、地址、端口、payload 映射、时钟与属性。
+
+WebRTC 也使用 SDP 和 RTP/RTCP 语义，但还叠加 ICE、DTLS-SRTP、SCTP 等机制。
 
 | 协议 | 角色 | 可靠性/传输 | 典型位置 |
 | --- | --- | --- | --- |
@@ -409,6 +433,7 @@ RTP 的序列号能发现丢包和乱序，时间戳基于媒体时钟而非墙�
 ffprobe -v error -rtsp_transport tcp -show_streams -of json "rtsp://127.0.0.1:8554/live"
 ffmpeg -hide_banner -rtsp_transport tcp -i "rtsp://127.0.0.1:8554/live" -t 20 -c copy "authorized-sample.mkv"
 ```
+
 
 调 SRT/RIST 时先测可用带宽、基础 RTT、丢包率、抖动和 MTU，再决定端到端冗余。传大帧或加密会扩大包尺寸，隧道/VPN 封装还可能分片。监控链路要配置认证、网络隔离与最小权限，默认关闭公网管理口；RTSP 的 URL 若含账号密码，不要写进日志、工单或 Git。延迟目标应与安全、稳定和恢复窗口一起验收。
 
@@ -434,6 +459,7 @@ ffmpeg -i master.mp4 -map 0:v:0 -vf scale=1280:720:force_original_aspect_ratio=d
 ffmpeg -i master.mp4 -map 0:v:0 -vf scale=854:480:force_original_aspect_ratio=decrease -c:v libx264 -preset medium -b:v 1200k -maxrate 1320k -bufsize 1800k -g 120 -keyint_min 120 -sc_threshold 0 -pix_fmt yuv420p v480.mp4
 ```
 
+
 验收矩阵应包含 5Mbps、2Mbps、800kbps 与高丢包/高抖动条件，记录起播时间、实际表示、切换次数、rebuffer、码率浪费和最低可看画质。音频常见按较低码率单档，若为多语言/多音轨则单独对齐时间。不要把同一 GOP 参数复制到 25/30/60fps 却不改帧数，否则切片秒数不一致，切层仍会失败。
 
 ### 第 19 课 `【核心必学】` 本地一键实验平台：nginx、SRS、ZLMediaKit、MediaMTX 与 OBS 推拉闭环
@@ -457,6 +483,7 @@ ffmpeg -i master.mp4 -map 0:v:0 -vf scale=854:480:force_original_aspect_ratio=de
 ffmpeg -hide_banner -re -f lavfi -i testsrc2=size=640x360:rate=30 -f lavfi -i sine=frequency=1000:sample_rate=48000 -t 60 -c:v libx264 -preset veryfast -tune zerolatency -g 60 -keyint_min 60 -sc_threshold 0 -pix_fmt yuv420p -c:a aac -b:a 96k -f flv rtmp://127.0.0.1/live/test
 ffprobe -v error -show_streams -of json rtmp://127.0.0.1/live/test
 ```
+
 
 实验报告不要只写“成功”。至少列出软件版本、协议/端口、关键配置、推流参数、拉流方式、首帧时间、端到端近似延迟、断网恢复时间、CPU/内存和失败日志。这样换到生产时才能判断瓶颈来自软件、编码、网络还是播放器。工具跑起来只是开始，可观察、可复现并懂得边界才是工程能力。
 
@@ -483,13 +510,16 @@ ffprobe -v error -show_streams -of json rtmp://127.0.0.1/live/test
 超时：若 3 尚未到且播放时限已到，隐藏/丢弃并请求关键帧或降档
 ```
 
+
 实验应模拟随机丢包、突发丢包、乱序、延迟抖动和带宽限速，而不只是“拔网线”。记录恢复率、首帧、卡顿、码率、RTT 与延迟分布；对授权测试内容观察字幕、人脸和运动是否受损。生产设置要给重传与抖动缓冲预算上限，避免弱网恢复机制反而把延迟越积越高。
 
 ### 第 21 课 `【核心必学】` 内容安全与授权边界：EXT-X-KEY、AES-128、SAMPLE-AES、CENC 与主流 DRM
 
 内容保护分三个不同层次：传输安全用 HTTPS/TLS 防止链路窃听；访问控制用 **`auth token`**、短期签名 **`signed URL`**、Cookie/会话与地域/设备策略限制谁能请求；版权保护用加密和密钥管理保护媒体本体。三者不能互相替代。只有 HTTPS 没有授权可能被直接转发；只有签名 URL 也不代表视频内容被加密；授出 token 的同一观众仍可能尝试外传，因此要结合短有效期、设备并发限制、水印与日志审计。
 
-HLS 的 **`EXT-X-KEY`** 可声明加密方法和密钥获取 URI，常见 **`AES-128`** 对媒体段整体加密；**`SAMPLE-AES`** 以样本/奈尔古长度为单位加密，适配某些编码内负载并在商业 DRM 中被扩展。DASH/ISO BMFF 常见 **`CENC`**（Common Encryption）保护方案，把受保护样本映射到 `pssh`、密钥 ID 与加密信息。`Widevine`、`FairPlay`、`PlayReady` 是不同 DRM 系统与许可生态，浏览器/平台和打包工具支持不同，不能写成“换成某个名字就能全平台播放”。
+HLS 的 **`EXT-X-KEY`** 可声明加密方法和密钥获取 URI，常见 **`AES-128`** 对媒体段整体加密；**`SAMPLE-AES`** 以样本/奈尔古长度为单位加密，适配某些编码内负载并在商业 DRM 中被扩展。DASH/ISO BMFF 常见 **`CENC`**（Common Encryption）保护方案，把受保护样本映射到 `pssh`、密钥 ID 与加密信息。
+
+`Widevine`、`FairPlay`、`PlayReady` 是不同 DRM 系统与许可生态，浏览器/平台和打包工具支持不同，不能写成“换成某个名字就能全平台播放”。
 
 | 层次 | 机制 | 解决的问题 | 不能解决的问题 |
 | --- | --- | --- | --- |
@@ -512,6 +542,7 @@ HLS 的 **`EXT-X-KEY`** 可声明加密方法和密钥获取 URI，常见 **`AES
 [ ] 是否禁止下载/破解/绕过教学，并告知合法使用范围
 ```
 
+
 ### 第 22 课 `【核心必学】` FFmpeg LGPL vs GPL、--enable-nonfree 与编解码 patent 商用合规红线
 
 FFmpeg 项目本身提供不同许可证配置下的构建，但具体二进制是否 LGPL、GPL 或含 nonfree 组件，要看其实际编译开关、启用库与分发文本，不能只看“FFmpeg 是开源”就得出结论。一般来说，启用 `--enable-gpl` 并静态/动态组合 GPL 组件会要求遵守 GPL 条款；某些外部库或驱动选项与再分发条件相关，`--enable-nonfree` 明确会让生成的组合不再可按 FFmpeg 的自由软件许可再分发。这里只建立风险识别框架，法律结论必须由律师和最新许可文本确认。
@@ -532,6 +563,7 @@ ffmpeg -hide_banner -version
 ffmpeg -hide_banner -buildconf
 ffmpeg -hide_banner -L
 ```
+
 
 生产流水线应有构建来源、哈希、许可证清单、第三方组件清单、启用配置和升级记录。禁止通过修改日志、移除版权声明、下载不明二进制或声称“开源等于零许可”来规避。若需分发，先让法务审查 FFmpeg 构建、各库链接方式、标准许可与目标平台规则；若不确定，可将高风险转码放在受控服务端并核实云端条款，但这也不是自动免责。最终以律师与最新官方许可文本为准。
 
@@ -574,13 +606,18 @@ avcodec_free_context(&dec);
 avformat_close_input(&fmt);
 ```
 
+
 工程上要把“成功打开输入”“成功找到流”“成功打开编解码器”“成功写出 trailer”作为不同阶段记录，因为失败时资源释放责任不同。用 AddressSanitizer/Valgrind 等工具检查泄漏与越界时，也必须遵守项目环境和工具许可。最小闭环先用纯 C 读取、解码、打印参数、释放，不急于把滤镜、音频和线程一次塞满。
 
 ### 第 24 课 `【进阶精通】` C 解封装与软硬件解码骨架：AVFormatContext、AVCodecContext、AVPacket、AVFrame 与 SwsContext/SwrContext
 
-核心对象有明确生命周期。**`AVFormatContext`** 保存输入/输出容器与流；`avformat_open_input` 成功后由 FFmpeg 创建或填充，最终用 `avformat_close_input`。**`AVCodecContext`** 用 `avcodec_alloc_context3` 创建，再由 `avcodec_parameters_to_context` 从流参数初始化，最后 `avcodec_open2`。**`AVPacket`** 持有压缩数据及其 timestamp，读循环中每次读取后都应 `av_packet_unref`；**`AVFrame`** 持有解码后的原始媒体，通常由引用计数管理，处理完后 `av_frame_unref`。
+核心对象有明确生命周期。**`AVFormatContext`** 保存输入/输出容器与流；`avformat_open_input` 成功后由 FFmpeg 创建或填充，最终用 `avformat_close_input`。**`AVCodecContext`** 用 `avcodec_alloc_context3` 创建，再由 `avcodec_parameters_to_context` 从流参数初始化，最后 `avcodec_open2`。
 
-`av_read_frame` 成功返回后，packet 属于调用者；返回 `AVERROR_EOF` 表示输入结束，其他负值要记录并区分网络错误、截断和参数错误。解码不是“送一个包必须出一帧”：`avcodec_send_packet` 可能返回 `AVERROR(EAGAIN)`，也可能一个包触发延迟帧；`avcodec_receive_frame` 可能返回 `EAGAIN` 或 EOF。标准循环是先发送当前包，再持续接收所有可用帧；输入结束后给解码器发送 NULL packet 进入 drain，再接收尾部帧。
+**`AVPacket`** 持有压缩数据及其 timestamp，读循环中每次读取后都应 `av_packet_unref`；**`AVFrame`** 持有解码后的原始媒体，通常由引用计数管理，处理完后 `av_frame_unref`。
+
+`av_read_frame` 成功返回后，packet 属于调用者；返回 `AVERROR_EOF` 表示输入结束，其他负值要记录并区分网络错误、截断和参数错误。解码不是“送一个包必须出一帧”：`avcodec_send_packet` 可能返回 `AVERROR(EAGAIN)`，也可能一个包触发延迟帧；`avcodec_receive_frame` 可能返回 `EAGAIN` 或 EOF。
+
+标准循环是先发送当前包，再持续接收所有可用帧；输入结束后给解码器发送 NULL packet 进入 drain，再接收尾部帧。
 
 SwsContext 处理视频转换，创建前要从源帧与目标尺寸/像素格式协商，转换时传源地址与行跨度，输出后明确目标色彩属性。SwrContext 处理采样率、布局和格式，复杂配置要用 `swr_alloc_set_opts2` 或当前推荐 API，处理结束后还要 drain 重采样器缓冲的尾部音频。音频布局在新版 FFmpeg 迁移到 `AVChannelLayout`，不要继续硬编码已废弃字段。
 
@@ -610,15 +647,20 @@ while (1) {
 /* 再调用 avcodec_send_packet(dec, NULL)，并循环 receive_frame 直到 EOF */
 ```
 
+
 `SwsContext` 的源参数要来自真实帧（包括宽度、像素格式、矩阵、range），不是想当然写 `yuv420p`。目标是传给编码器或平台的 `NV12`、`RGBA` 时，要核算 stride/行对齐，硬件帧还要经过下载/映射。若只改分辨率不改格式，也仍要明确是否需要色彩空间转换。`SwrContext` 同理，声道数不等于布局语义；未知布局要查清再转换。
 
 错误处理应列出 context、API、返回值四字符错误与可读 `av_strerror`，并在 allocation 失败时安全释放。不要把 `AVPacket` 的 data 当长期缓存：它可能指向 demuxer 内部缓冲，unref 后失效。需要异步使用应引用或复制到项目自己的 ownership 结构。解码帧也不能在 GPU 上传前释放。最小编译实验只在具备 FFmpeg 开发包时由用户环境执行，本课不要求自动编译。
 
 ### 第 25 课 `【进阶精通】` 音画同步终极解密：AV_TIME_BASE、time_base、PTS/DTS、AV Sync 与 audio master
 
-时间基是“整数刻度对应多少秒”。`libavutil` 定义 **`AV_TIME_BASE`**，通常为 1,000,000，表示 FFmpeg 某些全局时间值以微秒为刻度；每个 `AVStream.time_base` 与 codec packet/frame 的时间基可能不同，不能把不同上下文中的 PTS 直接相减。换算公式是时间秒数等于 timestamp 乘以该时间基的分子再除以分母。分辨率和帧率无法替代时间基，编辑器产出的可变帧率流尤其如此。
+时间基是“整数刻度对应多少秒”。`libavutil` 定义 **`AV_TIME_BASE`**，通常为 1,000,000，表示 FFmpeg 某些全局时间值以微秒为刻度；每个 `AVStream.time_base` 与 codec packet/frame 的时间基可能不同，不能把不同上下文中的 PTS 直接相减。
 
-PTS 是显示时间，DTS 是解码时间。含 B-frame 时，图像必须按参考关系解码，却按另一顺序显示，所以 DTS 可早于/不同于 PTS。packet 的 time_base 通常来自 stream，解码 frame 的 `best_effort_timestamp` 或 `pts` 需按 frame 的 time_base 解释。编码器还会延迟若干帧，不能因为首帧 PTS 是 0 就认为采集与显示无延迟。零时间戳、负 PTS、不连续时间戳与 wrap 都要在 demux 后检查。
+换算公式是时间秒数等于 timestamp 乘以该时间基的分子再除以分母。分辨率和帧率无法替代时间基，编辑器产出的可变帧率流尤其如此。
+
+PTS 是显示时间，DTS 是解码时间。含 B-frame 时，图像必须按参考关系解码，却按另一顺序显示，所以 DTS 可早于/不同于 PTS。packet 的 time_base 通常来自 stream，解码 frame 的 `best_effort_timestamp` 或 `pts` 需按 frame 的 time_base 解释。
+
+编码器还会延迟若干帧，不能因为首帧 PTS 是 0 就认为采集与显示无延迟。零时间戳、负 PTS、不连续时间戳与 wrap 都要在 demux 后检查。
 
 `AV Sync` 是把音频和视频都映射到同一主时钟。常见 `audio master` 以正在播放的音频时钟为基准：音频设备按采样率稳定推进；视频帧 PTS 早于主时钟过多就丢帧，稍晚就等多一会儿，落后超过阈值则追赶。人耳对音频变速、爆音和断点非常敏感，人眼对单帧延迟相对容忍，所以以音频为主时钟较常见；无音频或视频主导场景可用外部/视频时钟。目标是可感知的 `lip sync` 容差内稳定，不是每帧绝对同时。
 
@@ -631,6 +673,7 @@ if video_delta < LATE_THRESHOLD: 丢当前帧或跳帧追赶
 else: 正常显示
 ```
 
+
 | 问题 | 常见根因 | 检查 |
 | --- | --- | --- |
 | 一两秒后越差越多 | 时间基混用/音频时钟跟错 | 打印各流 PTS、实际采样推进 |
@@ -642,9 +685,13 @@ WebRTC/播放器/FFmpeg 播放器对同步的做法不同，但核心都是统�
 
 ### 第 26 课 `【进阶精通】` WebRTC 核心 API 与信令流：getUserMedia、RTCPeerConnection、RTCDataChannel 与 Offer/Answer
 
-浏览器侧先用 **`getUserMedia`** 请求摄像头/麦克风约束，得到 `MediaStreamTrack`。约束不是命令，设备可能拒绝、降级或不满足；应检查实际 `track.getSettings()`，处理权限拒绝、设备占用和用户停止共享。**`RTCPeerConnection`** 管理 ICE、DTLS、SRTP、编解码协商和收发轨道。它不会自动找到双方：应用要通过自己的信令服务交换 SDP 与 ICE candidate，信令可用 WebSocket，但协议选择不是 WebRTC 标准强制。
+浏览器侧先用 **`getUserMedia`** 请求摄像头/麦克风约束，得到 `MediaStreamTrack`。约束不是命令，设备可能拒绝、降级或不满足；应检查实际 `track.getSettings()`，处理权限拒绝、设备占用和用户停止共享。**`RTCPeerConnection`** 管理 ICE、DTLS、SRTP、编解码协商和收发轨道。
 
-呼叫方创建 Offer，设置本地描述，经信令送给被叫；被叫设置远端描述，创建 Answer 并送回；双方接收 answer 后完成协商。**`Trickle ICE`** 表示 candidate 发现一个就发一个，而不是等全部收集完；对端需在 remote description 就绪后正确加入 candidate，并处理早到 candidate 的排队。Offer/Answer 会受协商状态、重复调用、 glare 和轨道方向影响，不能把信令当简单字符串互转而不管理会话 ID。
+它不会自动找到双方：应用要通过自己的信令服务交换 SDP 与 ICE candidate，信令可用 WebSocket，但协议选择不是 WebRTC 标准强制。
+
+呼叫方创建 Offer，设置本地描述，经信令送给被叫；被叫设置远端描述，创建 Answer 并送回；双方接收 answer 后完成协商。**`Trickle ICE`** 表示 candidate 发现一个就发一个，而不是等全部收集完；对端需在 remote description 就绪后正确加入 candidate，并处理早到 candidate 的排队。
+
+Offer/Answer 会受协商状态、重复调用、 glare 和轨道方向影响，不能把信令当简单字符串互转而不管理会话 ID。
 
 **`RTCDataChannel`** 复用已建立的 SCTP over DTLS 传输，提供可靠/不可靠、有序/无序等属性，适合游戏指令、白板和控制消息，不经过媒体转码器。数据通道是否可靠由 channel 配置决定，仍受拥塞和最大消息大小影响；大文件不应一次塞几十 MB，应分块、流控并加应用层校验。`SCTP` 建立与复用由浏览器管理，但应用必须明确 ordered/maxRetransmits/maxPacketLifeTime 等语义。
 
@@ -668,13 +715,16 @@ sendSignal("offer", pc.localDescription);
 // 收到 candidate 后：await pc.addIceCandidate(candidate)
 ```
 
+
 生产信令应是权威会话管理：鉴权、房间/角色校验、转交白名单字段、幂等重连、超时与清理；不能把任意 candidate/SDP 消息广播给所有人。SDP 暴露媒体能力、网络候选与 ICE 凭证，需最小化日志与访问范围。HTTPS 是 getUserMedia 的安全上下文要求之一，本地开发可有受控例外，线上必须使用安全传输。页面关闭时停止本地 track、关闭 peer 与 data channel，否则相机灯和数据连接会残留。
 
 ### 第 27 课 `【进阶精通】` NAT 穿透实战：ICE、STUN、TURN、coturn、Trickle ICE 与候选类型
 
 终端常在 NAT 后，内网地址不能直接被对端访问。**ICE** 收集多种候选并成对检测连通性：**`host candidate`** 是本地接口地址，`srflx` 是经 **`STUN`** 观察到映射后的服务器反射地址，`relay` 是经 **`TURN`** 分配的中继地址。候选没有“找到一个就成功”，连接检查会在组合对中选可用路径；ICE 状态从 checking 到 connected/completed，失败时才进入 failed。候选类型优先级、网络切换和同网段路径都会影响最终选择。
 
-`Symmetric NAT` 可能对每个目标映射不同公网端口，使 STUN 预测的端口无法被外部直接访问；企业防火墙也可能只允许 443/TCP 或阻止 UDP。此时 TURN 中继是可靠兜底。TURN 需要认证、带宽与近端部署，媒体经 relay 会增加成本和时延，所以不能因为想省钱就把 TURN 全删掉。`Trickle ICE` 让候选渐进交换，减少等待全部收集的时间；但如果应用在 ICE 尚未完成时误判失败或丢弃早到候选，表面上“有 Trickle”反而更难连通。
+`Symmetric NAT` 可能对每个目标映射不同公网端口，使 STUN 预测的端口无法被外部直接访问；企业防火墙也可能只允许 443/TCP 或阻止 UDP。此时 TURN 中继是可靠兜底。TURN 需要认证、带宽与近端部署，媒体经 relay 会增加成本和时延，所以不能因为想省钱就把 TURN 全删掉。
+
+`Trickle ICE` 让候选渐进交换，减少等待全部收集的时间；但如果应用在 ICE 尚未完成时误判失败或丢弃早到候选，表面上“有 Trickle”反而更难连通。
 
 `coturn` 是常见开源 TURN/STUN 服务。生产配置应使用长期密钥生成的短期 HMAC 凭证、限制 realm/端口/允许转发范围、限制配额与日志敏感信息、强制 TLS 时正确配置证书和时钟。UDP/TCP/TLS 中继端口范围、防火墙、云安全组、Docker NAT 与公网 IP/内网 IP 映射必须一致。不要让未授权公网用户匿名开放中继，否则会被当作流量代理。本课不提供任何公网扫描或未经授权的渗透步骤。
 
@@ -705,6 +755,7 @@ pc.onconnectionstatechange = () => {
   console.log("PC", pc.connectionState);
 };
 ```
+
 
 排障用 `chrome://webrtc-internals` 或等价工具观察：双方收集到哪些候选、pair 是否 survived、ICE state、DTLS/transport state、selected candidate pair、发送/接收字节和 RTT。公网始终黑屏先确认是信令未到、候选为空、权限/证书失败还是 ICE pair 没通；再检查服务器公网地址、端口范围、凭证时间和时钟。不要只看 `new RTCPeerConnection` 对象是否创建成功，那只是准备阶段。
 
@@ -737,6 +788,7 @@ stats.forEach((report) => {
   }
 });
 ```
+
 
 真实排障要看时间序列：丢包率、RTT、抖动、发送码率、编码目标码率、帧率/QP、NACK 发送/重传、PLI/FIR、Jitter Buffer 延迟与可用带宽。单点截图无法说明拥塞。网络模拟应在自有测试环境限制上下行、加入延迟和丢包，观察算法能否收敛，而不是在用户真实网络人为制造故障。浏览器编码器的码率调整、Simulcast 开关与平台实现有关，应用层不能假设每个浏览器的内部策略完全一致。
 
@@ -771,6 +823,7 @@ console.log(track.getSettings());
 console.log(track.getCapabilities());
 ```
 
+
 能力对象要动态查询：不是每台设备都支持全部约束，浏览器可能忽略或调整请求。测试必须在实际扬声器/麦克风、耳机、蓝牙耳机和会议设备上做双讲、远近讲、敲击和背景音乐测试，记录发送/接收电平、回声指标、丢包和抖动。录音测试仅使用同意参与者的语音或程序生成信号，不在用户不知情时采集。3A 的目标是可懂、自然、低疲劳，而不是把波形压成一条直线。
 
 ### 第 30 课 `【进阶精通】` 多人会议架构演进：Mesh、MCU、SFU、Simulcast、SVC 与 LiveKit/mediasoup
@@ -798,6 +851,7 @@ const transceiver = pc.addTransceiver(videoTrack, {
 // 生产代码通常由 SFU SDK 完成 encodings、scalabilityMode 与码率上限协商；
 // 不在客户端写死某个厂商私有参数，并检查 negotiate 后实际发送层。
 ```
+
 
 评估会议架构要测大房网络拓扑、每用户 uplink/downlink、服务器 CPU、转发带宽、同房人数、切层延迟、丢包、首帧和音画体验。SFU 的新参与者常见首帧慢，往往是没有关键帧。可合理使用 PLI/FIR，但不能每秒给所有发布者刷关键帧；可让新订阅等待下一个 GOP、缓存关键帧或按需请求。权限与会话生命周期同样关键：静音不等于停止采集，踢人、屏幕共享停止、角色变更和录制同意都要在媒体控制面生效。
 
@@ -828,15 +882,22 @@ if (typeof VideoDecoder !== "undefined") {
 }
 ```
 
+
 学习路线建议先掌握 WebRTC API 与 SFU，再按问题引入新标准：需要简化推流入口时看 WHIP/WHEP，需要浏览器内编解码时看 WebCodecs，需要 QUIC datagram 时看 WebTransport。每个方案都要做安全上下文、浏览器矩阵、资源清理、拥塞控制、错误回退与服务端可运维性评估。不要把新名字当性能保证，也不要从未经许可的受保护流中尝试提取或转发媒体。
 
 ### 第 32 课 `【进阶精通】` 移动端音视频原生管线：MediaCodec、MediaMuxer/MediaExtractor、音频 API、OpenGL ES/EGL 与 Media3
 
-Android 视频硬件路径以 **`MediaCodec`** 为核心：它接受输入缓冲或 Surface，输出解码帧到 Surface/缓冲，编码时接收原始帧并产出压缩码流。配置必须匹配 MIME、profile、宽高、帧率、bitrate mode、关键帧间隔与颜色格式，实际支持通过 `MediaCodecList`/`CodecCapabilities` 查询。不同 SoC 对分辨率对齐、B 帧、码控、低延迟和颜色格式支持不同；不要把某一台旗舰机测试通过写成全设备保证。`MediaExtractor` 从容器读取轨道与压缩样本，**`MediaMuxer`** 把编码后的视频/音频样本按时间戳封装，常与 MediaCodec 组成录制管线。
+Android 视频硬件路径以 **`MediaCodec`** 为核心：它接受输入缓冲或 Surface，输出解码帧到 Surface/缓冲，编码时接收原始帧并产出压缩码流。配置必须匹配 MIME、profile、宽高、帧率、bitrate mode、关键帧间隔与颜色格式，实际支持通过 `MediaCodecList`/`CodecCapabilities` 查询。
 
-音频有多个层次的 API：**`AudioRecord`** 从麦克风采集 PCM，**`AudioTrack`** 播放 PCM；`AAudio` 提供更低延迟的原生 C API，**`Oboe`** 为 Android 低延迟音频提供跨 API 封装并根据设备选择实现。录放设备有采样率、格式、声道掩码、性能模式与 callback 线程约束。蓝牙耳机、免提和普通扬声器延迟差异很大，音频时钟也会漂移；录制视频时若以系统时钟简单拼帧，长时间可能逐渐不同步，需要跟踪音频实际帧数并与视频 PTS 对齐。
+不同 SoC 对分辨率对齐、B 帧、码控、低延迟和颜色格式支持不同；不要把某一台旗舰机测试通过写成全设备保证。`MediaExtractor` 从容器读取轨道与压缩样本，**`MediaMuxer`** 把编码后的视频/音频样本按时间戳封装，常与 MediaCodec 组成录制管线。
 
-图形侧用 **`OpenGL ES`** 做 YUV 纹理/Shader 缩放、合成滤镜与离屏渲染，**`EGL`** 管理显示/离屏 surface 与上下文，**`SurfaceTexture`** 连接的 BufferQueue 可把相机或 MediaCodec 输出当外部纹理，实现零拷或减少 CPU 拷贝的 GPU 管线。Surface 有生命周期与背压：消费太慢会掉帧，context 只能在正确线程访问，帧纹理更新时间戳要对应源 PTS。直接把 camera texture 配置错色彩/矩阵会产生绿边、旋转或倒置，不能靠随意改 Shader 数字掩盖。
+音频有多个层次的 API：**`AudioRecord`** 从麦克风采集 PCM，**`AudioTrack`** 播放 PCM；`AAudio` 提供更低延迟的原生 C API，**`Oboe`** 为 Android 低延迟音频提供跨 API 封装并根据设备选择实现。录放设备有采样率、格式、声道掩码、性能模式与 callback 线程约束。
+
+蓝牙耳机、免提和普通扬声器延迟差异很大，音频时钟也会漂移；录制视频时若以系统时钟简单拼帧，长时间可能逐渐不同步，需要跟踪音频实际帧数并与视频 PTS 对齐。
+
+图形侧用 **`OpenGL ES`** 做 YUV 纹理/Shader 缩放、合成滤镜与离屏渲染，**`EGL`** 管理显示/离屏 surface 与上下文，**`SurfaceTexture`** 连接的 BufferQueue 可把相机或 MediaCodec 输出当外部纹理，实现零拷或减少 CPU 拷贝的 GPU 管线。
+
+Surface 有生命周期与背压：消费太慢会掉帧，context 只能在正确线程访问，帧纹理更新时间戳要对应源 PTS。直接把 camera texture 配置错色彩/矩阵会产生绿边、旋转或倒置，不能靠随意改 Shader 数字掩盖。
 
 播放与媒体会话通常用 **`ExoPlayer`**（当前作为 **`Media3`** 的 `androidx.media3.exoplayer` 等模块）处理 HLS/DASH、缓冲、字幕、音轨和 DRM 授权扩展；FFmpeg 可用于某些软件解码扩展，但官方支持矩阵、许可证与包体需核对。`FFmpegKit` 社区项目历史上提供移动端 FFmpeg 封装，但维护状态、发布渠道、ABI、许可证和是否仍适合新项目必须查最新官方资料，不能把旧教程里的依赖版本原样抄进生产。目标设备既有系统硬解，也有 FFmpeg 自定义管线，要按能力路由并保留回退。
 
@@ -860,6 +921,7 @@ val encoder = codecList.findEncoderForFormat(
 // MediaCodec 使用完成后必须按状态机 stop/release；
 // MediaMuxer 先添加轨道，收到 codec config 后才能 start，写完 stop/release。
 ```
+
 
 Android 原生的完整链路还要申请最小权限、尊重前后台与录音/相机指示、处理音频焦点和路由变化、在 `onPause`/surface 销毁时安全暂停、防止编码器输出 Surface 泄漏，并用系统性能工具观察帧调度。iOS 对应 VideoToolbox/AVFoundation、音频单元/AVAudioEngine、Metal/MetalKit 等，不应把 Android 名词硬套。工程验收至少覆盖主流芯片、横竖屏旋转、热插拔耳机、后台切换、低电量和长时间录制；这些环节最易暴露厂商差异。
 
@@ -902,6 +964,7 @@ function reportPlaybackDelta(previous, current) {
 }
 ```
 
+
 报表要把平均值和分位数并列：均值会被大量好体验掩盖少数严重失败；P95/P99 能暴露长尾，却也可能受样本量小的噪声影响。按设备、地区、ISP、清晰度、网络和版本分层，并标记样本数；发生内容切换或发布时做对比而不是把不同版本混在一起。优化也要以目标函数取舍：为了降低 100ms TTFF 若造成 10% 用户更常卡顿，整体体验可能更差。
 
 ### 第 34 课 `【进阶精通】` 全链路排障武器库：ffprobe、webrtc-internals、Wireshark 与 Perfetto
@@ -928,15 +991,20 @@ ffprobe -v error -select_streams v:0 -read_intervals "%+#50" \
 # 示例过滤器由工程环境决定，不抓无关主机和服务
 ```
 
+
 报告应写清“现象、复现步骤、时间线、证据、假设、已排除项、下一步”。只贴 5 张截图不够，至少提供软件/编码器版本、会话或文件 ID、精确时间、输入输出参数、网络条件和日志。对偶发问题保留环形缓冲与最小采样，不要默认开启高开销全量 trace。工具权限也要最小化：诊断文件、抓包和 trace 可能包含敏感信息，按数据分级保存并在问题关闭后清理。
 
 ### 第 35 课 `【进阶精通】` 高频故障排查矩阵：绿屏、花屏、色偏、无声、音画不同步、首帧慢、公网黑屏与泄漏
 
-绿屏/花屏先分清是解码错误、像素格式错、GPU 纹理错还是丢包。常见证据是 `ffprobe` 中的 `pix_fmt`/profile/level、只有特定设备、日志中的解码错误或 Surface 格式。颜色发灰/过黑多为 `Color Range`、矩阵或位深不匹配；全绿则更像 YUV 纹理只绑定了一个平面、stride/对齐错或 Shader 格式错。先保存原始合法文件并在参考播放器复现，再换软件解码、关闭滤镜、下载硬件帧到 CPU，逐层缩小范围。不要靠把 `yuv420p` 改成 `yuv444p` 掩盖设备不兼容。
+绿屏/花屏先分清是解码错误、像素格式错、GPU 纹理错还是丢包。常见证据是 `ffprobe` 中的 `pix_fmt`/profile/level、只有特定设备、日志中的解码错误或 Surface 格式。颜色发灰/过黑多为 `Color Range`、矩阵或位深不匹配；全绿则更像 YUV 纹理只绑定了一个平面、stride/对齐错或 Shader 格式错。
+
+先保存原始合法文件并在参考播放器复现，再换软件解码、关闭滤镜、下载硬件帧到 CPU，逐层缩小范围。不要靠把 `yuv420p` 改成 `yuv444p` 掩盖设备不兼容。
 
 没声音要查轨道是否存在、是否被 `-an`/映射排除、音量/静音、采样格式、声道布局、音频焦点、路由与平台权限；不同播放器可能因 web 自动播放策略先静音，必须处理用户手势和播放状态。音画不同步要查源 PTS/DTS、起始偏移、B 帧、转码时 `-copyts`/滤镜、音频采样时钟与播放器缓冲；转码重采样若丢尾帧或音轨延迟标记错误也会同步漂移。修复应统一时间基、保留首个有效时间戳并明确音视频偏移，而不是对单轨固定加 500ms 做临时偏移。
 
-首帧慢要拆成 DNS/TLS/连接、清单/分片、鉴权、CDN 回源、首个关键帧、解码初始化与首帧渲染；短 GOP、正确缓存、起播低档、并行下载音频/视频与预连接能改善，但过度预取浪费用户流量。WebRTC 公网黑屏按信令、`getUserMedia` 权限、SDP 轨道、候选、ICE pair、TURN relay、DTLS、编解码和远端 `ontrack` 逐项查；必须读状态机，不能只向双方 log“connection 对象创建”。内存泄漏常见于每次 reconnect 都新建页面上下文/纹理/MediaCodec 未释放、`ontrack` 回调累积、Surface/Buffer 队列不回收、定时器未清理。
+首帧慢要拆成 DNS/TLS/连接、清单/分片、鉴权、CDN 回源、首个关键帧、解码初始化与首帧渲染；短 GOP、正确缓存、起播低档、并行下载音频/视频与预连接能改善，但过度预取浪费用户流量。WebRTC 公网黑屏按信令、`getUserMedia` 权限、SDP 轨道、候选、ICE pair、TURN relay、DTLS、编解码和远端 `ontrack` 逐项查；必须读状态机，不能只向双方 log“connection 对象创建”。
+
+内存泄漏常见于每次 reconnect 都新建页面上下文/纹理/MediaCodec 未释放、`ontrack` 回调累积、Surface/Buffer 队列不回收、定时器未清理。
 
 | 症状 | 第一证据 | 高概率原因 | 低风险修正 |
 | --- | --- | --- | --- |
@@ -956,6 +1024,7 @@ ffprobe -v error -select_streams v:0 -read_intervals "%+#50" \
 4 用最小可复现样例做单变量变化
 5 修复后回归原场景与边界设备
 ```
+
 
 每条修复都要有回归用例，但项目规则若禁止新增测试文件，就使用手动清单或临时验证脚本且不留在仓库。不要修改不相关课程或脚本绕过故障。对这个课程而言，错误处理原则同样适用于文档：无法运行真实 FFmpeg/设备的内容要诚实标注“需环境实测”，不能把未验证结果包装为已通过。
 
@@ -986,13 +1055,18 @@ ffprobe -v error -select_streams v:0 -read_intervals "%+#50" \
       CDN / 边缘分发 / QoE 管道
 ```
 
+
 限流和降级要预先定义：新连接限速、单用户并发上限、转码档位裁剪、低峰批处理、非核心功能关闭、录制投递重试和死信。每个请求有超时、重试上限、幂等键与熔断，不能让故障在层间无限放大。鉴权 token、签名 URL 与下载保护贯穿全链，但用户隐私与平台合规不能因“监控”无限扩张。用 chaos/故障演练只在自有测试环境进行，观察 QoE 长尾而不是只看服务器在线率。
 
 ### 第 37 课 `【进阶精通】` 跨领域串联：音视频编码管线 × Bluetooth/Wi-Fi × 车载投屏低延迟链路
 
-音视频体验并不只由 FFmpeg 决定。无线链路提供的带宽、抖动、丢包和唤醒时延，会直接改变编码目标码率、缓冲、帧调度和恢复策略。Wi-Fi 受信道竞争、漫游、信道切换和电源管理影响，蓝牙经典/低功耗链路在吞吐、时延、连接间隔和共存上约束更明显。蓝牙音频有 A2DP/LC3 等传输与编解码路径，蓝牙网络则可能是低带宽 PAN；不能把 WebRTC 视频硬塞进不匹配的蓝牙数据链路并期待低延迟。无线侧选型可延伸阅读 [《蓝牙 BLE 与 Wi-Fi 无线互联开发实战》](../bluetooth-wifi-wireless-course/蓝牙BLE与WiFi无线互联开发实战_含Android专题教程.html)。
+音视频体验并不只由 FFmpeg 决定。无线链路提供的带宽、抖动、丢包和唤醒时延，会直接改变编码目标码率、缓冲、帧调度和恢复策略。Wi-Fi 受信道竞争、漫游、信道切换和电源管理影响，蓝牙经典/低功耗链路在吞吐、时延、连接间隔和共存上约束更明显。蓝牙音频有 A2DP/LC3 等传输与编解码路径，蓝牙网络则可能是低带宽 PAN；不能把 WebRTC 视频硬塞进不匹配的蓝牙数据链路并期待低延迟。
 
-Android 端要把相机/音频采集、MediaCodec/Media3、网络栈和系统路由联动起来，权限、生命周期和后台限制会影响管线：[《Android 应用开发入门到 Jetpack Compose 实战》](../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html) 提供应用层基础。车载投屏（Android Auto/CarPlay/CarLife/HiCar 等不同生态）常采用投影/协商/硬件解码/显示子系统协同，安全域、启动时序、分辨率/触控和音频焦点都有额外约束；不能把手机直播的“能播即可”直接复制进车机。可参考 [《车载互联投屏开发》](../car-projection-dev-course/车载互联投屏开发_AndroidAuto_CarPlay_CarLife_HiCar教程.html)。
+无线侧选型可延伸阅读 [《蓝牙 BLE 与 Wi-Fi 无线互联开发实战》](../bluetooth-wifi-wireless-course/蓝牙BLE与WiFi无线互联开发实战_含Android专题教程.html)。
+
+Android 端要把相机/音频采集、MediaCodec/Media3、网络栈和系统路由联动起来，权限、生命周期和后台限制会影响管线：[《Android 应用开发入门到 Jetpack Compose 实战》](../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html) 提供应用层基础。
+
+车载投屏（Android Auto/CarPlay/CarLife/HiCar 等不同生态）常采用投影/协商/硬件解码/显示子系统协同，安全域、启动时序、分辨率/触控和音频焦点都有额外约束；不能把手机直播的“能播即可”直接复制进车机。可参考 [《车载互联投屏开发》](../car-projection-dev-course/车载互联投屏开发_AndroidAuto_CarPlay_CarLife_HiCar教程.html)。
 
 跨域调试应画两条时间轴：媒体时间轴记录采集、编码、发送、到达、解码、显示；无线时间轴记录连接间隔、重传、漫游、Wi-Fi 省电、蓝牙调度与系统调度。只在一个时间轴上看“平均延迟”会错过突发抖动。对于车载，必须保证媒体卡顿不会阻塞驾驶相关操作，音频焦点、倒车/提示音、系统通知和安全关键画面优先级不能因视频编码线程抢占；任何涉及车辆安全的功能需遵循整车厂功能安全、网络安全和认证要求，本课不替代专业评估。
 
@@ -1004,7 +1078,9 @@ Android 端要把相机/音频采集、MediaCodec/Media3、网络栈和系统路
 | 车载显示/安全域 | 帧率和同步约束 | 系统 trace、日志 | 优先级、降级、隔离 |
 | 网络并发 | 调度与功耗 | 无线/CPU trace | 分时、缓存、上限 |
 
-与信令/控制通道结合时，WebSocket 可承载房间、状态、offer/answer 等低延迟消息，但不自动保证媒体质量；[《WebSocket 实时双向通信》](../websocket-realtime-course/WebSocket实时双向通信_RFC6455到高并发集群精通教程.html) 的可靠性与重连思路可作为控制面补充。媒体数据仍应按 UDP/RTP、SRT 或 HTTP 分片选择合适路径。无线条件变化时，应让编码器/ABR 降档、限制重传窗口、优先保音频和控制消息，而不是在一个缓冲区无限积压。
+与信令/控制通道结合时，WebSocket 可承载房间、状态、offer/answer 等低延迟消息，但不自动保证媒体质量；[《WebSocket 实时双向通信》](../websocket-realtime-course/WebSocket实时双向通信_RFC6455到高并发集群精通教程.html) 的可靠性与重连思路可作为控制面补充。
+
+媒体数据仍应按 UDP/RTP、SRT 或 HTTP 分片选择合适路径。无线条件变化时，应让编码器/ABR 降档、限制重传窗口、优先保音频和控制消息，而不是在一个缓冲区无限积压。
 
 ```text
 采集 → 预处理/编码 → QoS 策略 → 无线/车载链路 → 解码/显示
@@ -1012,15 +1088,20 @@ Android 端要把相机/音频采集、MediaCodec/Media3、网络栈和系统路
      编码目标码率 ← 带宽/丢包/时延反馈 ← 无线/系统/QoE 监测
 ```
 
+
 跨团队验收要统一时间源和统计口径：手机、车机、服务器可能时钟不同，不能用墙钟直接相减；用单调时钟、同源时间戳或校准。测试必须包含信号弱、切换网络、音频路由改变、屏幕旋转/分屏、系统负载和来电打断。交付证据应区分“媒体管线正确”“无线链路可接受”“车载集成认证通过”三类，避免技术模块通过就宣称整车合规。
 
 ### 第 38 课 `【进阶精通】` 本地一键转码 + HLS/fMP4 自适应切片 + 合规 signed URL 验证端到端实验
 
 这一课把所有基础串成一个可运行、可重复的本地实验。输入必须是自有或明确授权的视频；输出放在项目临时目录，不覆盖源文件。目标不是“生产最复杂配置”，而是用最少参数观察：多档转码、统一时间基/关键帧、fMP4 初始化段、HLS 主清单与子清单、签名访问、播放器拉取和 QoE 记录。服务端可用静态文件服务器加自写短期签名中间件，也可以用本地媒体服务；不要为了实验暴露公网或使用别人的媒体。
 
-先确认源参数与目标 GOP。设源帧率 30fps，GOP 两秒则 60 帧；三档视频分别编码，音频统一抽取一份或每个变体同一 AAC 轨。`-sc_threshold 0` 禁止场景变化额外插关键帧，`-keyint_min` 与 `-g` 对齐，`fp`/`movflags`/HLS 分段参数按本机构建核对。`fMP4` HLS 通常需要指定 `-hls_segment_type fmp4`、初始化段命名与 playlist 生成；FFmpeg 版本的选项与生成的行为要以 `-h muxer=hls` 验证，不盲目复制路径。生成后必须检查 `EXT-X-MAP` 是否指向真实 init 文件、每档关键帧边界是否一致。
+先确认源参数与目标 GOP。设源帧率 30fps，GOP 两秒则 60 帧；三档视频分别编码，音频统一抽取一份或每个变体同一 AAC 轨。`-sc_threshold 0` 禁止场景变化额外插关键帧，`-keyint_min` 与 `-g` 对齐，`fp`/`movflags`/HLS 分段参数按本机构建核对。
 
-签名 URL 实验只做合规访问控制：本地服务收到请求后校验资源路径、短期过期时间、会话/用途和 HMAC；验证要用恒定时间比较，拒绝过期/篡改/越权路径。密钥只从本地环境文件或测试配置安全注入，不写进示例命令或 Git。签名 URL 不能当 DRM，实验也不含绕过保护；它只是让学习者看见“内容清单和分片也不能裸奔”。浏览器跨域、Range、缓存和清单刷新要按实际需求配置，不能无条件 `Access-Control-Allow-Origin: *` 运行在公网。
+`fMP4` HLS 通常需要指定 `-hls_segment_type fmp4`、初始化段命名与 playlist 生成；FFmpeg 版本的选项与生成的行为要以 `-h muxer=hls` 验证，不盲目复制路径。生成后必须检查 `EXT-X-MAP` 是否指向真实 init 文件、每档关键帧边界是否一致。
+
+签名 URL 实验只做合规访问控制：本地服务收到请求后校验资源路径、短期过期时间、会话/用途和 HMAC；验证要用恒定时间比较，拒绝过期/篡改/越权路径。密钥只从本地环境文件或测试配置安全注入，不写进示例命令或 Git。签名 URL 不能当 DRM，实验也不含绕过保护；它只是让学习者看见“内容清单和分片也不能裸奔”。
+
+浏览器跨域、Range、缓存和清单刷新要按实际需求配置，不能无条件 `Access-Control-Allow-Origin: *` 运行在公网。
 
 ```bash
 # 1) 对合法源生成三档独立视频（示例；目标码率按测试内容调整）
@@ -1034,6 +1115,7 @@ ffmpeg -i authorized.mp4 -map 0:a:0? -c:a aac -b:a 128k -ar 48000 -vn audio.m4a
 ffmpeg -i v720.mp4 -i audio.m4a -map 0:v:0 -map 1:a:0? -c copy -hls_segment_type fmp4 -hls_time 4 -hls_playlist_type vod -hls_segment_filename "720/seg_%03d.m4s" 720/index.m3u8
 ```
 
+
 ```text
 验收顺序：
 合法源与授权 -> 体检 -> 各档编码 -> 音频统一 -> fMP4/HLS 切片
@@ -1041,15 +1123,20 @@ ffmpeg -i v720.mp4 -i audio.m4a -map 0:v:0 -map 1:a:0? -c copy -hls_segment_type
 -> QoE 记录 -> 过期/篡改 access 拒绝 -> 清理临时实验产物
 ```
 
+
 实验报告包含命令版本、实际生成文件、`ffprobe` 结果、清单关键字段、不同网络条件下的实际表示与 TTFF/rebuffer、签名服务验证结果。没有真实播放器或服务端环境时，只报告静态生成与文本校验，不声称已通过浏览器或真机；课程任务本身不要求打开浏览器或下载外部素材。所有临时脚本/输出若不属于交付，应清理出仓库，不能新增测试文件或触碰非白名单路径。
 
 ### 第 39 课 `【进阶精通】` 毕业架构实战：推流、转码、ABR、低延迟连麦、SFU/TURN 与 QoE 中台
 
 请为一个虚拟合规直播产品设计音视频中台：创作者用浏览器或 OBS 推自有内容；观众可看低延迟直播与回看；连麦嘉宾通过 WebRTC 接入；系统支持多终端、弱网、监控和审计。先写约束：目标延迟、并发、清晰度、地区、设备、带宽成本、是否录制、数据保留与许可证。然后画三张图：控制面（登录、房间、权限、配置、计费、通知）、媒体面（入口、转码、SFU/混流、CDN、TURN、录制）、数据面（日志、指标、QoE、告警、审计）。如果三张图混在一起，排障和扩缩容会互相牵连。
 
-直播主路径可设计为：WHIP/RTMP/SRT 受控入口 → 鉴权与录制/转码 → H.264/HEVC 按终端生成 ABR Ladder → HLS/LL-HLS 或 WebRTC 分发；连麦入房走 SFU，经路由将节目混流/转推给直播分发；严格 NAT 走 TURN relay。不是所有路径都必须同一协议：可以用网关把媒体标准化，但每增加一次转码会增加延迟、成本和画质代际风险。源内容受 DRM/版权约束时只能使用获授权工具并记录密钥权限，不能自行绕过。控制 API 通过 HTTPS，实时信令可用 WebSocket，均需鉴权、幂等、重连和过期清理。
+直播主路径可设计为：WHIP/RTMP/SRT 受控入口 → 鉴权与录制/转码 → H.264/HEVC 按终端生成 ABR Ladder → HLS/LL-HLS 或 WebRTC 分发；连麦入房走 SFU，经路由将节目混流/转推给直播分发；严格 NAT 走 TURN relay。不是所有路径都必须同一协议：可以用网关把媒体标准化，但每增加一次转码会增加延迟、成本和画质代际风险。
 
-容量与容灾要写数字模型。假设峰值观看 100 万、平均 2Mbps、CDN 边缘命中 98%，回源约 40Gbps，但长尾/新内容需要更高冗余；转码集群按每小时新增内容、档位和硬件吞吐算；SFU 按房间人数、上/下行复制比与最坏 Simulcast 层算；TURN 预留 relay 比例和跨区带宽。所有数字标明是假设或估算，不假装真实业务数据。SLO 包含入口成功率、TTFF P95、rebuffer 比例、WebRTC 建连成功率、ICE 失败率、转码排队时间和录制完整率。
+源内容受 DRM/版权约束时只能使用获授权工具并记录密钥权限，不能自行绕过。控制 API 通过 HTTPS，实时信令可用 WebSocket，均需鉴权、幂等、重连和过期清理。
+
+容量与容灾要写数字模型。假设峰值观看 100 万、平均 2Mbps、CDN 边缘命中 98%，回源约 40Gbps，但长尾/新内容需要更高冗余；转码集群按每小时新增内容、档位和硬件吞吐算；SFU 按房间人数、上/下行复制比与最坏 Simulcast 层算；TURN 预留 relay 比例和跨区带宽。所有数字标明是假设或估算，不假装真实业务数据。
+
+SLO 包含入口成功率、TTFF P95、rebuffer 比例、WebRTC 建连成功率、ICE 失败率、转码排队时间和录制完整率。
 
 ```text
 ┌────────────── 控制面（HTTPS/WS）──────────────┐
@@ -1067,6 +1154,7 @@ ffmpeg -i v720.mp4 -i audio.m4a -map 0:v:0 -map 1:a:0? -c copy -hls_segment_type
 └────────────────────────────────────────────────┘
 ```
 
+
 验收单按角色写：产品确认延迟/清晰度/互动；客户端确认权限、首帧、切层、弱网、清理；服务端确认鉴权、源站、转码幂等、录制；网络确认 CDN/TURN；SRE 确认容量、告警、回滚、数据保留；法务确认素材、软件许可证、编码专利、隐私与 DRM。每个验收项有可复现步骤和证据，不以“演示时没出问题”代替。发生故障时按预案降级：关闭高档/非关键录制、限新连接、保已连接会话、切备用区、回滚配置、发出用户可理解提示。
 
 ```text
@@ -1080,6 +1168,7 @@ ffmpeg -i v720.mp4 -i audio.m4a -map 0:v:0 -map 1:a:0? -c copy -hls_segment_type
 [ ] 安全：token、签名、最小权限、密钥、隐私删除
 [ ] 测试：本地、弱网、设备矩阵、发布/回滚
 ```
+
 
 这份方案的优秀标准不是组件最多，而是每条链路都有输入/输出、时间预算、所有权、失败策略和验收证据。选择 SFU 还是 MCU、HLS 还是 DASH、是否启用某编码，都要回到场景与终端事实。无法实测的结论应明确标注“假设待验证”，这正符合资深工程师对复杂媒体系统的诚实态度。
 
@@ -1102,9 +1191,13 @@ ffmpeg -i v720.mp4 -i audio.m4a -map 0:v:0 -map 1:a:0? -c copy -hls_segment_type
 
 第一问可答：“容器组织流、时间轴和索引，编码决定单条流怎样压缩，后缀只是文件名的一部分。排查先用 `ffprobe` 看 `format_name/codec_name/pix_fmt`，兼容转封装用 `-c copy`，改变分辨率或烧字幕必须重编码，并检查流映射、时长、时间戳和播放器支持。”第二问要补：“`NV12`/`NV21` 色度顺序不同，Limited/Full Range 与 BT.601/709/2020 必须匹配，10-bit 不自动等于正确 HDR；看源元数据、硬件下载和 Shader/YUV 转换。”第三问答出 GOP 与 CPU/带宽/首帧/切层权衡，给出按帧率或秒设 keyframe interval 的方法。
 
-FFmpeg 深问题可要求现场写：先 `ffprobe -v error -show_streams`，再 `ffmpeg -i in -map 0:v:0 -map 0:a? -c:v libx264 -crf 23 -preset medium -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart out.mp4`；强调不同构建的编码器名称、yuv420p 目标与成功输出校验。滤镜题要能解释 filter graph 标签、`scale/crop/pad/overlay/amix` 顺序和最短输入策略。码率题要区分编码器 ABR 与流媒体 ABR Ladder，讨论 VBV、buffsize、峰值和指标必须对齐参考。
+FFmpeg 深问题可要求现场写：先 `ffprobe -v error -show_streams`，再 `ffmpeg -i in -map 0:v:0 -map 0:a? -c:v libx264 -crf 23 -preset medium -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart out.mp4`；强调不同构建的编码器名称、yuv420p 目标与成功输出校验。
 
-WebRTC 题应画出信令交换 Offer/Answer 与 Trickle candidate，说明 `getUserMedia` 权限、RTCPeerConnection 状态、STUN 反射候选与 TURN relay，处理 TURN 失败/凭证/防火墙；媒体安全是 DTLS-SRTP/SRTCP，弱网用 NACK/PLI/FIR/FEC 与 TWCC/GCC 估算 BWE。数据通道是 SCTP over DTLS，不是把任意大 blob 一次发。架构题无标准答案，应主动问清人数、延迟、设备、上行和成本，再比较 Mesh、MCU、SFU、Simulcast/SVC。QoE 题强调分位指标、分段埋点、单调时钟与长尾，最后讲合规和可运维性。
+滤镜题要能解释 filter graph 标签、`scale/crop/pad/overlay/amix` 顺序和最短输入策略。码率题要区分编码器 ABR 与流媒体 ABR Ladder，讨论 VBV、buffsize、峰值和指标必须对齐参考。
+
+WebRTC 题应画出信令交换 Offer/Answer 与 Trickle candidate，说明 `getUserMedia` 权限、RTCPeerConnection 状态、STUN 反射候选与 TURN relay，处理 TURN 失败/凭证/防火墙；媒体安全是 DTLS-SRTP/SRTCP，弱网用 NACK/PLI/FIR/FEC 与 TWCC/GCC 估算 BWE。
+
+数据通道是 SCTP over DTLS，不是把任意大 blob 一次发。架构题无标准答案，应主动问清人数、延迟、设备、上行和成本，再比较 Mesh、MCU、SFU、Simulcast/SVC。QoE 题强调分位指标、分段埋点、单调时钟与长尾，最后讲合规和可运维性。
 
 ```text
 面试前自检（能够用证据回答，而不是只背词）：
@@ -1115,6 +1208,7 @@ WebRTC 题应画出信令交换 Offer/Answer 与 Trickle candidate，说明 `get
 [ ] 能基于 QoE 指标提出降级与回归方案
 [ ] 能说明 LGPL/GPL、patent 与内容授权边界
 ```
+
 
 求职表达要实事求是：不会的版本细节可以说“我需要在目标版本用 `-h` 和最小样例确认”，这比硬编错误参数更专业。可展示合法自建实验：一份 HLS/ABR 小工程、一个不破解任何 DRM 的 WebRTC 本地连接、一个 `libav*` 读解封装骨架和 QoE 说明；不要上传公司私有媒体、用户数据或伪造性能数据。证书只是能力证据的一部分，最终仍需通过现场设计、代码阅读、排障和合规判断。
 
@@ -1253,7 +1347,9 @@ Annex-B 用起始码分隔 NALU，MP4 通常要求带长度前缀的样本和 `a
 
 下面的脚本只依赖 Python 标准库，保留为单文件 `av_budget_lab.py`。它**不调用子进程、不自动安装软件、不生成或覆盖媒体**，只做透明计算并打印下一组 `ffmpeg`/`ffprobe` 命令供你在本机验证。Python 侧可在任意有 Python 3 的环境运行；真实 FFmpeg 命令必须在本机安装 FFmpeg、准备自有/授权输入文件后执行，课程构建环境不能替代真实媒体与目标设备测试。
 
-使用示例：`python av_budget_lab.py --width 1920 --height 1080 --fps 30 --pix-fmt yuv420p --seconds 120 --video-mbps 4 --audio-kbps 128 --gop-seconds 2 --input authorized.mp4 --output out.mp4`。其中原始体积按色度/位深公式估算，压缩体积按目标视频/音频码率加 3% 容器开销估算；GOP 平均值假设随机入房落在均匀区间，最大值仍是一个完整 GOP。它们用于预算与面试推导，不替代编码器日志、VBR 实测或 QoE 测试。
+使用示例：`python av_budget_lab.py --width 1920 --height 1080 --fps 30 --pix-fmt yuv420p --seconds 120 --video-mbps 4 --audio-kbps 128 --gop-seconds 2 --input authorized.mp4 --output out.mp4`。
+
+其中原始体积按色度/位深公式估算，压缩体积按目标视频/音频码率加 3% 容器开销估算；GOP 平均值假设随机入房落在均匀区间，最大值仍是一个完整 GOP。它们用于预算与面试推导，不替代编码器日志、VBR 实测或 QoE 测试。
 
 ```python
 #!/usr/bin/env python3
@@ -1406,6 +1502,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 ```
 
+
 建议把三个阶梯都跑一遍：把时长改为 60/600/3600 秒观察存储线性增长；把色度改为 `RGB24` 与 `YUV420P` 对比未压缩码率；把 GOP 改为 1/2/4 秒观察平均首帧等待。然后再用真实命令做一组实测，把实际文件大小与估算差异记下来，思考差异来自 VBR、音频、容器还是码率控制。不要在仓库里留下临时脚本或测试文件；若任务要求静态交付，可把脚本放在用户指定的合法实验目录或文档片段中。
 
 ### 附录 D 可直接复用的 3 套工程模板
@@ -1487,6 +1584,7 @@ done
 # 可在此用已验证的数据写 master.m3u8；不要使用未核实的 BANDWIDTH/CODECS。
 echo "转码完成。请基于 JSON/清单实测值生成 master.m3u8，并在目标设备验证首帧、切层和音画同步。"
 ```
+
 
 该模板没有把 `BANDWIDTH` 和 `CODECS` 写死在主清单里，因为真实值应来自本次编码结果、profile/level 与音频 MIME。生产发布应在校验后写主清单，设置 CDN 缓存键、鉴权与日志，不要把音频与视频路径混成不同时间轴；也不要为了“看起来干净”用未经验证的 `rm -rf` 自动清空输出目录。若未来使用商业编码器或硬件转码，先核对许可证与 device 可用性。
 
@@ -1592,11 +1690,14 @@ done:
 }
 ```
 
+
 实际工程还要处理发送 `EAGAIN` 时先取空已有帧、流时间基为 0、pkt 属于非视频流、硬件帧下载、软件像素转换与线程同步。`frame->pts` 可能为空，日志里同时打印 `AV_NOPTS_VALUE` 场景。不要把 `err` 打印给不可信终端，也不要对受保护内容尝试绕过。最小闭环通过后，再逐步加入 `SwsContext`、`SwrContext`、滤镜图和编码器，每一步都验证内存与时间戳。
 
 #### 模板 ③ coturn 短期 HMAC 凭证与 RTCPeerConnection Trickle ICE 骨架
 
-coturn 不是“公共免费中继”，生产必须限制身份、配额、端口和日志。下面配置启用长期共享密钥生成临时 REST 风格凭证，TLS 证书路径按你的域名与服务账号替换；`static-auth-secret` 必须从受控 secret 文件注入，绝不能写进仓库、命令行历史或聊天。`lt-cred-mech` 与 `use-auth-secret` 的组合、配置项名称和可用性随 coturn 版本变化，上线前用官方文档和独立测试环境验证。公网 UFW/安全组要放行配置的 STUN/TURN UDP/TCP/TLS 与 relay 端口范围，并限制管理接口。
+coturn 不是“公共免费中继”，生产必须限制身份、配额、端口和日志。下面配置启用长期共享密钥生成临时 REST（按资源路径操作的常见接口风格） 风格凭证，TLS 证书路径按你的域名与服务账号替换；`static-auth-secret` 必须从受控 secret 文件注入，绝不能写进仓库、命令行历史或聊天。
+
+`lt-cred-mech` 与 `use-auth-secret` 的组合、配置项名称和可用性随 coturn 版本变化，上线前用官方文档和独立测试环境验证。公网 UFW/安全组要放行配置的 STUN/TURN UDP/TCP/TLS 与 relay 端口范围，并限制管理接口。
 
 ```ini
 # turnserver.conf（模板；密钥和证书使用部署系统注入）
@@ -1622,6 +1723,7 @@ user-quota=12
 total-quota=1200
 max-bps=3000000
 ```
+
 
 凭证只能由服务端签发。下面的 Node.js 路由骨架把用户名设为 `过期时间:用户ID`，密码用共享密钥对完整用户名做 HMAC-SHA1 后 Base64；这是 coturn REST 凭证构造约定，不是用来保存用户密码。输出只给当前已登录会话，有效期建议控制在分钟级；生产还要鉴权、限流、审计、密钥轮换和错误脱敏。
 
@@ -1660,6 +1762,7 @@ function requireAuthenticatedSession(_req, res, next) {
   next();
 }
 ```
+
 
 浏览器端先建立信令 WebSocket，再取短期 TURN 凭证与本地媒体。远端描述到达前收到的 candidate 必须排队，设置 `setRemoteDescription` 后再依次加入；本端的 `onicecandidate` 每次立即发送，体现 Trickle ICE。页面退出要关闭 peer、停止 track 和关闭信令，生产需加入信令鉴权、房间隔离、重连退避、会话 ID、超时与错误状态展示。
 
@@ -1731,13 +1834,16 @@ window.addEventListener("pagehide", () => {
 });
 ```
 
+
 这份骨架故意没有把 `static-auth-secret`、TLS 私钥、会话 Cookie 或房间 token 放进浏览器。`turns` 需要正确域名证书和可信时钟；TURN 中继失败率应分别看候选未收集、pair 未通、DTLS 失败和拒绝错误。正式部署还要设置 coturn 运行用户/文件权限、进程守护、日志脱敏、指标、容量与多区切换，并通过自有终端验证 UDP、TCP/TLS 和严格受限网络三类路径。
 
 ## 实战要点与随身工具箱
 
 ### 绝招一：先做“三秒体检”，建立可复现的媒体账本
 
-拿到任何音视频问题，先别改参数。第一步完整记录来源、版本和输入：`ffmpeg -version`、`ffmpeg -buildconf`；第二步用 `ffprobe -v error -show_format -show_streams -of json` 保存容器、流、像素、采样和时长；第三步用参考播放器验证输入是否本身异常。把这三步写成工单固定字段，能减少一半“换电脑就复现不了”的争论。工具要来自可信渠道，日志中的 token、路径、用户和设备标识要按组织规则脱敏。
+拿到任何音视频问题，先别改参数。第一步完整记录来源、版本和输入：`ffmpeg -version`、`ffmpeg -buildconf`；第二步用 `ffprobe -v error -show_format -show_streams -of json` 保存容器、流、像素、采样和时长；第三步用参考播放器验证输入是否本身异常。
+
+把这三步写成工单固定字段，能减少一半“换电脑就复现不了”的争论。工具要来自可信渠道，日志中的 token、路径、用户和设备标识要按组织规则脱敏。
 
 手里常备六个诊断维度：**流是否存在**（轨道与 `-map`）、**参数是否兼容**（codec/profile/pix_fmt）、**时间是否正确**（PTS/DTS/time_base）、**网络是否可达**（ICE/RTT/丢包）、**性能是否够**（decode/render/encode 耗时）、**许可是否合法**（素材/软件/专利/隐私）。每次只改一个维度，记录修改前后差异。不要同时关硬件、换编码器、改 GOP、加滤镜，最后虽然好了却不知道根因。
 
@@ -1747,6 +1853,7 @@ ffmpeg -hide_banner -version
 ffprobe -v error -show_format -show_streams -of json input.mp4
 ffprobe -v error -select_streams v:0 -show_entries packet=pts_time,dts_time,flags,size -of csv=p=0 input.mp4
 ```
+
 
 针对 WebRTC，体检还要变成状态机证据：是否有权限、是否有 local/remote SDP、是否收到 candidate、ICE 是否 connected、DTLS 是否 connected、远端是否 `ontrack`、RTP 是否持续增长、BWE 是否足够。用 `getStats` 或诊断页看连续时间序列，不能把“能创建 RTCPeerConnection”当“通话成功”。所有中继凭证短期化，日志脱敏，测试只用授权终端。
 
@@ -1763,6 +1870,7 @@ ffmpeg -hide_banner -i input.mp4 -map 0:v:0 -map 0:a:0? \
   -c:a aac -b:a 128k -movflags +faststart output.mp4
 ffprobe -v error -show_streams -show_format -of json output.mp4
 ```
+
 
 工程上把“执行成功”“产物存在”“参数正确”“播放正确”“QoE 可接受”分开验收。命令退出码 0 只证明进程结束，不证明设备一定能播；测试视频无花屏也不证明弱网不卡。把每次实测参数、文件哈希、大小、时长、TTFF/rebuffer 和设备结果归档，才能形成团队基线。商业发布前让法务审核 FFmpeg 构建、第三方库、编码标准/`patent`、平台政策和素材许可，结论以最新官方文本与律师意见为准。
 
@@ -1782,6 +1890,7 @@ ffprobe -v error -show_streams -show_format -of json output.mp4
 4 验收复盘：目标设备、弱网、边界与法务合规
 ```
 
+
 ### 一招验真：用一个合法小实验验证整条链路
 
 给自己出一道能证明理解题：取一段自己拍摄、时长 30 秒的 1080p/30fps 视频，先保存 `ffprobe` JSON；生成一档 720p 与一档 360p H.264/AAC，固定 60 帧 GOP 并关闭场景切换增插关键帧；生成 HLS 分片和主清单；确认各档关键帧边界、`EXT-X-MAP`、音频与视频时间轴；用本地短期签名服务保护清单与分片；在自有终端用限速网络观察起播、切层、卡顿和延迟；最后故意提交过期签名验证拒绝。全程不触碰公网、不处理未授权素材、不绕过任何 DRM、不新增仓库测试文件。
@@ -1797,6 +1906,7 @@ ffprobe -v error -show_streams -show_format -of json output.mp4
 [ ] 我遵守 LGPL/GPL、patent、平台与内容版权红线
 [ ] 我能在不打开未授权流、不绕过 DRM 的前提下完成实验
 ```
+
 
 
 ### 零基础常见名词与缩写速查表

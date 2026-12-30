@@ -1,5 +1,6 @@
 # Maven 与 Gradle 构建工具实战（Java / Kotlin 专属）（20 课 + 3 附录 + 模板速查）
 
+
 > **课程拆分说明**：因为 **Git 是全语言通用技能**，而 Maven / Gradle 主要服务 **Java / Kotlin / Android** 生态，现已拆分为独立课程！通用 Git 请看 [《Git 版本控制实战》](../maven-gradle-build-course/Maven与Gradle构建工具实战_Java与Kotlin教程.html)。
 
 ## 阶段一：构建工具与 Maven 核心（第 1–10 课）
@@ -54,11 +55,14 @@ Maven 下载过的 jar 包并不会每次重新从网上拉，而是会存进你
 </settings>
 ```
 
+
 **新手最容易踩的坑**：一是把 `<mirrorOf>` 盲写成 `*`，结果把公司内部私服也一并劫持到公网镜像，导致拉不到公司内部包（正确做法是写 `central` 或 `*,!internal-repo`）；二是中途断网留下残缺的 `.lastUpdated` 文件导致死活不重下，删掉对应版本目录再执行 `mvn clean compile -U` 即可强刷复活。
 
 ### 第 4 课 `【核心必学】` Maven 三套生命周期与高频命令
 
-Maven 把构建动作拆成了三条互相独立的流水线：**`clean`**（把上次的 `target/` 扫干净）、**`default`**（核心打包流水线：`validate → compile → test → package → verify → install → deploy`）和 **`site`**（生成站点文档）。这就像洗车流水线：只要你敲后半段的 **`mvn package`**，它会自动把前面的 `compile` 和 `test` 全部顺次跑完，不用你一个个手动敲。
+Maven 把构建动作拆成了三条互相独立的流水线：**`clean`**（把上次的 `target/` 扫干净）、**`default`**（核心打包流水线：`validate → compile → test → package → verify → install → deploy`）和 **`site`**（生成站点文档）。
+
+这就像洗车流水线：只要你敲后半段的 **`mvn package`**，它会自动把前面的 `compile` 和 `test` 全部顺次跑完，不用你一个个手动敲。
 
 ```bash
 mvn clean compile              # 清理旧产物并重新编译主代码
@@ -67,6 +71,7 @@ mvn clean package              # 清理 + 编译 + 跑测试 + 打出 target/*.j
 mvn clean package -DskipTests  # 临时跳过跑测试快速打包（正式发布前严禁跳过！）
 mvn clean install              # 打包并安装到本地 .m2 仓库，供本机其他模块引用
 ```
+
 
 **新手最容易踩的坑**：分不清 `-DskipTests` 和 `-Dmaven.test.skip=true`——前者还会编译测试代码只是不跑，后者连测试代码都不编译，结果测试类早改报错了自己全不知道；更致命的是把跳测试当成日常习惯，把低级 Bug 直接打进上线包。
 
@@ -91,16 +96,20 @@ mvn clean install              # 打包并安装到本地 .m2 仓库，供本机
 </dependency>
 ```
 
+
 **新手最容易踩的坑**：忘记给 JUnit、Mockito 或测试辅助库加 `<scope>test</scope>`，结果不小心在主业务代码 `src/main/java` 里误 import 了测试包里的类，或者把几十 MB 测试框架全打进了线上生产包。
 
 ### 第 6 课 `【核心必学】` 排错绝技：依赖冲突与 `mvn dependency:tree`
 
-Java 后端最经典的灵异事故：本地编译一片绿灯，一启动或调某个接口瞬间抛出 **`NoSuchMethodError`** 或 **`NoClassDefFoundError`**！90% 的真相就是**传递依赖冲突**：你的项目直接引入了 A 和 B，A 偷偷带进了 `guava 33.0`，B 偷偷带进了老掉牙的 `guava 18.0`，Maven 按“路径最短优先 + 声明靠前优先”选错了老版本！别瞎删仓库重装，一条 **`mvn dependency:tree`** 就像给依赖拍 X 光片，3 秒抓出真凶，再用 `<exclusions>` 剔除老包或在 `<dependencyManagement>` 统一锁死版本。
+Java 后端最经典的灵异事故：本地编译一片绿灯，一启动或调某个接口瞬间抛出 **`NoSuchMethodError`** 或 **`NoClassDefFoundError`**！90% 的真相就是**传递依赖冲突**：你的项目直接引入了 A 和 B，A 偷偷带进了 `guava 33.0`，B 偷偷带进了老掉牙的 `guava 18.0`，Maven 按“路径最短优先 + 声明靠前优先”选错了老版本！
+
+别瞎删仓库重装，一条 **`mvn dependency:tree`** 就像给依赖拍 X 光片，3 秒抓出真凶，再用 `<exclusions>` 剔除老包或在 `<dependencyManagement>` 统一锁死版本。
 
 ```bash
 # 精准过滤查看到底是谁把冲突包（例如 jackson）拉进了项目，-Dverbose 能看到被覆盖的旧版本
 mvn dependency:tree -Dverbose -Dincludes=com.fasterxml.jackson.core:*
 ```
+
 ```xml
 <!-- 从捣乱的依赖里把老旧传递依赖精准剔除 -->
 <dependency>
@@ -115,6 +124,7 @@ mvn dependency:tree -Dverbose -Dincludes=com.fasterxml.jackson.core:*
   </exclusions>
 </dependency>
 ```
+
 
 **新手最容易踩的坑**：发现冲突后，不去排除源头老包，而是在本地 IDE 里手动改库顺序糊弄过关——结果自己电脑跑起来了，代码一上测试服务器照样当场 `NoSuchMethodError` 炸机。
 
@@ -139,10 +149,12 @@ mvn dependency:tree -Dverbose -Dincludes=com.fasterxml.jackson.core:*
   </dependencies>
 </dependencyManagement>
 ```
+
 ```bash
 # 只构建 order-service 及其依赖的上游模块（-am = also-make），大型项目提速神器！
 mvn clean package -pl order-service -am -DskipTests
 ```
+
 
 **新手最容易踩的坑**：在父工程里把子模块用的库错写进了 `<dependencies>` 而不是 `<dependencyManagement>`，导致本来完全不需要数据库的纯工具子模块也被迫背上了一堆 MySQL 和 Spring 依赖！记住：父工程统一管版本一律放 `<dependencyManagement>`。
 
@@ -159,11 +171,14 @@ mvn wrapper:wrapper -Dmaven=3.9.9
 .\mvnw.cmd clean verify  # Windows PowerShell
 ```
 
+
 **新手最容易踩的坑**：把 `.mvn/wrapper/maven-wrapper.properties` 误加进了 `.gitignore` 没提交进仓库，或者在 Linux/macOS 上提交 `./mvnw` 时忘了保留可执行权限（`git update-index --chmod=+x mvnw`），导致 CI 报 `Permission denied`。
 
 ### 第 9 课 `【核心必学】` 可执行 Fat Jar（Spring Boot Maven Plugin）
 
-新手第一次敲 `mvn package` 打出 `app.jar`，兴冲冲去跑 `java -jar target/app.jar`，结果当场泼冷水：`no main manifest attribute` 或 `NoClassDefFoundError`！因为普通 jar 包里**只装了你自己写的 `.class` 文件，压根没把你依赖的第三方 jar 装进去**。而生产部署最流行的 **Fat Jar（胖包 / 可执行 Uber Jar）**就像一套“拎包入住精装房”，借助 `spring-boot-maven-plugin`（或纯 Java 项目的 `maven-shade-plugin`），把你的代码、入口 `Main-Class` 清单和全部依赖一次性打包成单个自包含 jar，拷到任何装有 JDK 21 的服务器上 `java -jar` 一行秒启。
+新手第一次敲 `mvn package` 打出 `app.jar`，兴冲冲去跑 `java -jar target/app.jar`，结果当场泼冷水：`no main manifest attribute` 或 `NoClassDefFoundError`！因为普通 jar 包里**只装了你自己写的 `.class` 文件，压根没把你依赖的第三方 jar 装进去**。
+
+而生产部署最流行的 **Fat Jar（胖包 / 可执行 Uber Jar）**就像一套“拎包入住精装房”，借助 `spring-boot-maven-plugin`（或纯 Java 项目的 `maven-shade-plugin`），把你的代码、入口 `Main-Class` 清单和全部依赖一次性打包成单个自包含 jar，拷到任何装有 JDK 21 的服务器上 `java -jar` 一行秒启。
 
 ```xml
 <!-- 在 pom.xml 的 <build><plugins> 中加入可执行胖包插件（Spring Boot 示例） -->
@@ -177,10 +192,12 @@ mvn wrapper:wrapper -Dmaven=3.9.9
   </executions>
 </plugin>
 ```
+
 ```bash
 mvn clean package
 java -jar target/demo-app-1.0.0.jar   # 预期：直接启动应用，无需手动拼 -cp classpath
 ```
+
 
 **新手最容易踩的坑**：打完胖包后，看到 `target/` 里同时躺着 `demo.jar`（几十 MB）和 `demo.jar.original`（几十 KB），一不小心把不能独立运行的 `.original` 拷到线上去跑，直接报找不到主类！另外如果是给别的模块当依赖库的普通二方包，**绝对不要**打成 Spring Boot 胖包（否则别的工程引不进里面的类）。
 
@@ -196,6 +213,7 @@ mvn clean compile -U
 mvn clean deploy
 ```
 
+
 **新手最容易踩的坑**：上线前把带着 `-SNAPSHOT` 的依赖直接带进了生产环境！万一明天同事顺手推了个不兼容的新快照，下次紧急热修复重新打包时直接把线上炸穿。铁律：**任何发往生产的分支，严禁残留 `SNAPSHOT` 依赖**（可用 `maven-enforcer-plugin` 在 CI 自动拦截）。
 
 ## 阶段二：Gradle Kotlin DSL 与排错实战（第 11–20 课）
@@ -209,6 +227,7 @@ mvn clean deploy
 # 1) 传统 Spring Boot/Cloud 企业后端、追求极简零学习成本 → 优先 Maven
 # 2) Android、Kotlin、KMP、大型多模块或需要复杂定制构建流水线 → 闭眼选 Gradle (Kotlin DSL)
 ```
+
 
 **新手最容易踩的坑**：写 Gradle 时被网上的十年前老博客误导，还在盲目混用老旧的 Groovy 语法（`build.gradle` 无类型补全、报错难排查）；新项目请统一选用带完整 IDE 自动补全和编译期类型检查的 **Kotlin DSL（`build.gradle.kts`）**。
 
@@ -238,6 +257,7 @@ dependencies {
 tasks.test { useJUnitPlatform() }
 ```
 
+
 **新手最容易踩的坑**：忘了在 `build.gradle.kts` 里写 `tasks.test { useJUnitPlatform() }`！缺了这一行，哪怕你引了 JUnit 5 并写了 20 个 `@Test` 方法，跑 `./gradlew test` 也会静悄悄 0 测试通过，让你误以为测试全过了。
 
 ### 第 13 课 `【核心必学】` `./gradlew` Wrapper 铁律
@@ -254,11 +274,14 @@ tasks.test { useJUnitPlatform() }
 ./gradlew wrapper --gradle-version 8.12 --distribution-type bin
 ```
 
+
 **新手最容易踩的坑**：看到 IDE 报错就自己去手动改全局环境变量换本机 Gradle 版本，结果跟项目插件要求越改越不兼容；记住先看 `gradle/wrapper/gradle-wrapper.properties` 里的 `distributionUrl` 和对应插件兼容矩阵，统一通过 Wrapper 运行。
 
 ### 第 14 课 `【核心必学】` `implementation` vs `api` vs `compileOnly` vs `testImplementation`
 
-这是 Gradle 最体现工程智慧的设计之一！假设模块 A 依赖 B，B 依赖工具库 C：在 B 的 `build.gradle.kts` 里，如果用 **`implementation`** 引 C，就相当于告诉外界“C 是我内部干活的工具，A 你看不见也别直接用它”——好处巨大：以后 C 升级改实现，只需重编 B，不用牵连重编 A，大型项目增量编译提速数倍！只有当 B 的对外公开方法签名里**直接暴露了 C 的类**时，才用 **`api`**（需要 `java-library` 插件）。而 **`compileOnly`** 对应 Maven 的 `provided`（如 Lombok），**`testImplementation`** 对应 `test`。
+这是 Gradle 最体现工程智慧的设计之一！假设模块 A 依赖 B，B 依赖工具库 C：在 B 的 `build.gradle.kts` 里，如果用 **`implementation`** 引 C，就相当于告诉外界“C 是我内部干活的工具，A 你看不见也别直接用它”——好处巨大：以后 C 升级改实现，只需重编 B，不用牵连重编 A，大型项目增量编译提速数倍！
+
+只有当 B 的对外公开方法签名里**直接暴露了 C 的类**时，才用 **`api`**（需要 `java-library` 插件）。而 **`compileOnly`** 对应 Maven 的 `provided`（如 Lombok），**`testImplementation`** 对应 `test`。
 
 ```kotlin
 plugins { `java-library` }
@@ -270,6 +293,7 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.0")
 }
 ```
+
 
 **新手最容易踩的坑**：从老项目抄来过时且早已废弃的 `compile(...)` 写法，在 Gradle 8+ 里直接报语法错误 `Unresolved reference: compile`！直接记住：**90% 业务依赖首选 `implementation`，千万别滥用 `api` 破坏模块边界**。
 
@@ -287,6 +311,7 @@ jackson = "2.18.2"
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
 ```
+
 ```kotlin
 // 在任意子模块的 build.gradle.kts 中丝滑引用（支持点号自动补全！）
 dependencies {
@@ -294,6 +319,7 @@ dependencies {
     testImplementation(libs.junit.jupiter)
 }
 ```
+
 
 **新手最容易踩的坑**：在 `libs.versions.toml` 里给别名写了中横线（如 `jackson-databind`），在 Kotlin 脚本里却忘了**中横线会自动变成点号**（`libs.jackson.databind`），写减号直接报语法错；改完 `.toml` 后记得在 IDEA/Android Studio 里点一下 **Sync Gradle** 刷新生成提示。
 
@@ -308,6 +334,7 @@ dependencies {
 # 精准审讯单个冲突包（例如 jackson-databind）的来龙去脉：
 ./gradlew :api:dependencyInsight --dependency jackson-databind --configuration runtimeClasspath
 ```
+
 ```kotlin
 // 在 build.gradle.kts 中排除某个依赖带进来的旧子包
 dependencies {
@@ -316,6 +343,7 @@ dependencies {
     }
 }
 ```
+
 
 **新手最容易踩的坑**：直接在根工程敲 `./gradlew dependencies`，结果多模块工程只打印了空的根项目依赖树！查具体子模块一定要带模块前缀（如 `:app:dependencies` 或 `:api:dependencies`）。
 
@@ -331,10 +359,12 @@ org.gradle.caching=true
 org.gradle.configuration-cache=true
 org.gradle.jvmargs=-Xmx2g -XX:+UseParallelGC
 ```
+
 ```bash
 # 想知道到底哪个任务拖慢了构建？加 --profile 生成本地可视化耗时报告！
 ./gradlew clean build --profile
 ```
+
 
 **新手最容易踩的坑**：一遇到小问题就条件反射敲 `./gradlew clean build`，每次都把辛苦攒下的增量编译成果全删干净从零重编，白白把 3 秒的增量构建拖成 2 分钟！正常开发直接跑 `./gradlew build` 或 `./gradlew test`，只有真怀疑缓存脏了才偶尔加 `clean`。
 
@@ -359,9 +389,10 @@ android {
 }
 ```
 
+
 **新手最容易踩的坑**：一是项目路径带中文或空格，Windows 下 CMake/Ninja 调用链直接报莫名其妙的找不到文件错；二是本机没通过 Android Studio SDK Manager 安装对应版本的 **NDK** 和 **CMake**，或者忘了配置 `abiFilters` 把 `x86`、`armeabi-v7a` 等全塞进包里导致 APK 暴涨几十 MB。
 
-### 第 19 课 `【核心必学】` CI/CD 依赖缓存与锁版本复现
+### 第 19 课 `【核心必学】` CI/CD（自动化测试与发布流水线） 依赖缓存与锁版本复现
 
 本地能跑只是第一步，代码推上 GitHub Actions / GitLab CI 自动流水线才是真战场。如果每次跑 CI 都是全新空白容器，每次都重下 500MB Maven/Gradle 依赖，一次构建要耗 8 分钟！工程老手做 CI 必抓两件事：**第一件「缓存依赖目录」**（把 `~/.m2/repository` 或 `~/.gradle/caches` 按 `pom.xml`/`gradle/libs.versions.toml` 的文件哈希做缓存，下次跑直接 30 秒过关）；**第二件「严格锁死版本」**（绝不写 `1.2.+` 这种动态漂移版本，确保今天能编过的代码，两年后回滚依然 100% 比特级复现）。
 
@@ -382,6 +413,7 @@ jobs:
       - run: ./gradlew check --no-daemon       # CI 一次性环境加 --no-daemon 省内存
 ```
 
+
 **新手最容易踩的坑**：在依赖版本里图省事写动态通配符（例如 `"com.squareup.okhttp3:okhttp:4.+"`），结果某天半夜上游发了个带 Bug 的新版，你一行代码没改，CI 突然全红！记住：**依赖版本号永远写死精确版本，升级交给 Renovate / Dependabot 提 PR 走测试**。
 
 ### 第 20 课 `【进阶精通】` 亲手排查 1 次依赖版本冲突并跑通 `./gradlew check`
@@ -399,6 +431,7 @@ jobs:
 ./gradlew dependencyInsight --dependency jackson-databind --configuration runtimeClasspath
 ./gradlew clean check --info    # check 会一并触发 test 与各类静态检查任务
 ```
+
 
 **新手最容易踩的坑**：只跑了 `./gradlew assemble`（只打产物、**不跑任何测试和静态检查**）就宣布构建通过！记住 Gradle 里的验收黄金命令永远是 **`./gradlew check`** 或 **`./gradlew build`**，Maven 里则是 **`mvn clean verify`**。
 
@@ -456,6 +489,7 @@ tasks.register('hello') {  // 自定义任务 hello
 }
 ```
 
+
 ```kotlin
 // build.gradle.kts（Kotlin DSL）—— 与上面等价，差别在语法与类型
 plugins {
@@ -487,6 +521,7 @@ tasks.register("hello") {
     }
 }
 ```
+
 
 #### 二、逐项差异速查表
 
@@ -536,6 +571,7 @@ android { compileSdk compileSdk }      // 注意：名字相同容易绕晕，�
 dependencies { implementation "androidx.room:room-runtime:$roomVersion" }  // 双引号才能插值
 ```
 
+
 ```kotlin
 // Kotlin DSL
 val compileSdkVersion: Int by extra(34)        // by extra：把值托管到 extra 属性里
@@ -545,6 +581,7 @@ val roomVersion: String by extra("2.6.1")
 android { compileSdk = compileSdkVersion }     // 读出来直接用，带类型
 dependencies { implementation("androidx.room:room-runtime:$roomVersion") }
 ```
+
 
 > **更推荐的做法**：别用 `ext`/`extra` 到处传变量，直接上**版本目录** `gradle/libs.versions.toml`，两种 DSL 都支持，而且 IDE 能补全：
 
@@ -556,10 +593,12 @@ room = "2.6.1"                                            # 版本只写一次�
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }  # version.ref 指向上面的键
 ```
 
+
 ```kotlin
 // 两种 DSL 写法完全一样
 dependencies { implementation(libs.room.runtime) }        // libs.<别名>，IDE 能补全、改版本不用动代码
 ```
+
 
 #### 五、多模块 `settings.gradle` 的对照
 
@@ -569,11 +608,13 @@ rootProject.name = 'demo'                              // 根工程名
 include ':app', ':core', ':feature:login'              // 三个模块：:feature:login 对应磁盘 feature/login/
 ```
 
+
 ```kotlin
 // settings.gradle.kts
 rootProject.name = "demo"                              // 双引号
 include(":app", ":core", ":feature:login")             // 括号 + 逗号，模块路径写法完全一致
 ```
+
 
 注意：`settings` 文件与各模块的 `build` 文件**必须成对切换**（`settings.gradle.kts` 配 `build.gradle.kts`），只改一半会出现「模块找不到」的怪错。
 
@@ -620,11 +661,13 @@ include(":app", ":core", ":feature:login")             // 括号 + 逗号，模�
   </dependencies>
 </project>
 ```
+
 ```bash
 mvn clean test -DskipTests=false              # 清理并跑单测
 mvn dependency:tree -Dincludes=com.fasterxml* # 精准定位依赖冲突谁拉进来的！
 mvn package -DskipTests                       # 快速打 Jar（提交 CI 前必须跑测试！）
 ```
+
 
 ### 2. Gradle Kotlin DSL（`build.gradle.kts`）核心结构
 ```kotlin
@@ -643,11 +686,13 @@ dependencies {
 tasks.test { useJUnitPlatform() }
 application { mainClass.set("com.example.Main") }
 ```
+
 ```bash
 ./gradlew --version                           # 优先用 Wrapper！团队零版本差异
 ./gradlew check --info                        # 构建 + 完整测试校验
 ./gradlew dependencies --configuration runtimeClasspath
 ```
+
 
 ### 3. Gradle Groovy DSL（`build.gradle`）同款结构
 
@@ -667,6 +712,7 @@ dependencies {
 tasks.named('test') { useJUnitPlatform() }
 application { mainClass = 'com.example.Main' }
 ```
+
 
 和上面第 2 节逐行对照看：结构完全一样，差别只在括号、引号和 `=`。**Android 项目里 `app` 模块的完整双版本（含签名、多渠道、packaging）**见 [《Android 应用开发入门到 Jetpack Compose 实战》](../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html) 的**附录 D**。
 

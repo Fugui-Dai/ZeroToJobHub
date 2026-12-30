@@ -1,5 +1,6 @@
 # 数据结构与算法思维：AI 时代笔试与性能判断力
 
+
 在 AI 时代，学习数据结构与算法的核心目的有二：
 1. **笔试与技术面试仍将其作为基础筛选**（中大厂开发岗与远程岗普遍考察）；
 2. **建立审查 AI 生成代码的复杂度直觉**：AI 常给出小样本正常、**大样本直接超时（`O(n²)`）** 的嵌套循环或边界遗漏实现。
@@ -45,7 +46,7 @@ Big-O 只描述随输入规模 `N` 增长的趋势，忽略常数系数与低次
 
 <details>
 <summary>深度追问：`for i in range(n)` 内嵌套 `list.pop(0)` 的真实复杂度是多少？</summary>
-是 <strong><code>O(n²)</code></strong> 而非 <code>O(n)</code>：动态数组弹出首元素需将后续所有元素左移一格（<code>O(n)</code>）。频繁头部出队应换 <code>collections.deque.popleft()</code>（<code>O(1)</code>）。
+是 <strong>`O(n²)`</strong> 而非 `O(n)`：动态数组弹出首元素需将后续所有元素左移一格（`O(n)`）。频繁头部出队应换 `collections.deque.popleft()`（`O(1)`）。
 </details>
 
 #### 算法与数据结构知识全景与工具选型
@@ -120,7 +121,7 @@ groups: dict[str, list[str]] = defaultdict(list)
 
 <details>
 <summary>深度追问：为何哈希表查找是“均摊 O(1)”，最坏可能退化成什么？</summary>
-大量键发生严重哈希碰撞时会退化为 <code>O(n)</code>；Java 8+ 在单桶链表过长且表容量达标时树化为红黑树以保底 <code>O(log n)</code>。
+大量键发生严重哈希碰撞时会退化为 `O(n)`；Java 8+ 在单桶链表过长且表容量达标时树化为红黑树以保底 `O(log n)`。
 </details>
 
 ### 第 4 课：双指针（相向 / 同向快慢）`【核心必学】`
@@ -242,7 +243,7 @@ def range_add(n: int, updates: list[tuple[int, int, int]]) -> list[int]:
 
 <details>
 <summary>深度追问：如果同时存在“高频单点修改”和“高频区间求和”，前缀和还适用吗？</summary>
-不适用（每次修改需重算后续 <code>O(n)</code>），应升级为 <strong>树状数组（Fenwick Tree）</strong> 或 <strong>线段树</strong>（查询与修改均为 <code>O(log n)</code>）。
+不适用（每次修改需重算后续 `O(n)`），应升级为 **树状数组（Fenwick Tree）** 或 **线段树**（查询与修改均为 `O(log n)`）。
 </details>
 
 ### 第 7 课：链表（指针操作与虚拟头节点）`【核心必学】`
@@ -304,7 +305,7 @@ def remove_nth_from_end(head: ListNode | None, n: int) -> ListNode | None:
 
 <details>
 <summary>深度追问：LRU 缓存淘汰算法底层由哪两种结构组合而成？</summary>
-<strong>哈希表（<code>O(1)</code> 定位节点）+ 双向链表（<code>O(1)</code> 移至表头/淘汰表尾）</strong>。
+<strong>哈希表（`O(1)` 定位节点）+ 双向链表（`O(1)` 移至表头/淘汰表尾）</strong>。
 </details>
 
 ### 第 8 课：栈、单调栈与单调队列`【核心必学】`
@@ -503,6 +504,8 @@ class MedianFinder:
 Python `heapq` **仅提供小顶堆**。**易错点**：往堆里塞 `(priority, node_obj)` 时，若优先级相等会尝试比较两个 `node_obj` 触发 `TypeError`；可改为 `(priority, tie_breaker_seq, node_obj)`。
 
 ### 第 14 课：回溯算法（带状态撤销的枚举）`【核心必学】`
+
+> **大白话类比**：回溯就是**走迷宫**——选一条岔路走下去并做记号；走到死胡同就退回上一个路口**擦掉记号（撤销状态）**，再换下一条岔路试。
 
 ```text
 子集/组合去重决策树（先排序 [1, 1, 2]）：
@@ -768,6 +771,8 @@ def coin_change_min(coins: list[int], amount: int) -> int:
 | 完全背包（排列数） | **容量正序** | 内层物品 | 计顺序（如 `[1,2]` ≠ `[2,1]`） |
 
 ### 第 21 课：双序列 DP 与 LIS（编辑距离 / 最长递增子序列）`【进阶精通】`
+
+> **大白话直觉**：① **LIS（最长递增子序列）**＝在一排高矮不一的积木里挑出尽量多的积木，保持从左到右越来越高（不要求紧挨着）；② **编辑距离**＝把单词 A 改写成单词 B，最少要做几次「增 / 删 / 改」字母，是拼写纠错和代码 diff 的底层原理。
 
 ```python
 from bisect import bisect_left

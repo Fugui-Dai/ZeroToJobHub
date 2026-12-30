@@ -15,7 +15,7 @@ HUB = Path(__file__).resolve().parent.parent
 MANIFEST = json.loads((HUB / "data" / "courses.manifest.json").read_text(encoding="utf-8"))
 RT_THEME_LINK = (
     '<!-- ZTJH_THEME_START -->\n'
-    '<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=4" />\n'
+    '<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />\n'
     '<!-- ZTJH_THEME_END -->'
 )
 ACCENT_OVERRIDE_RE = re.compile(

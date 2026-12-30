@@ -28,6 +28,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 - Fixed active favorite star (`#ff9f0a` / `#1d1d1f`, `8.19:1`) and completed mind-map badge (`#047857` / `#fff`, `5.48:1`) contrast failures.
 - Removed mismatched background image preview from theme `a` (极简纯白) swatch card.
 
+## [1.0.9] - 2026-12-30
+
+### Highlights
+- **Scale & Verified Baseline**: `386` courses (`IT=237`, `hobby=149`), `12,425` lessons (`+16` expanded lessons in Java SE `24→34` & Kotlin `26→32`), `76` flat single-level categories, `72` roadmaps (`386/386` coverage, `72/72` starting from `零基础`), `726` HTML files, `103.67 MB` courses footprint.
+- **UI & Reader Overhaul**: Precision Docs default themes (`G · 极光白纸` / `H · 曜石深空`), reader prev/next vs continuous scroll switch, detailed card layout, inline `.webp` illustration embedding across lessons (`340 / 340` disk-to-HTML parity, including recovered illustrations in `computer-basics-first-mile` & `java-core-se-course`), removal of redundant bottom galleries & gambling/card courses.
+- **11-Notebook Textbook Benchmark & 40 Core Courses Upgrade (`T1–T12`)**:
+  - Produced 11 independent non-overwriting benchmark plans covering Java SE, C++/Qt 6/LVGL, Kotlin, Mobile, Frontend/WeChat, Python, Go/Redis, Database/SQL, Git/SVN/GitLab, AI Agent/Local LLM, and Software Testing.
+  - Upgraded 40 core benchmark courses with concise learning coordinates, standardized 4-column comparison tables, enclosed ASCII architecture/flow box diagrams, and modern API/security corrections while stripping all robotic boilerplate from the remaining 328 general courses (`-10.46 MB` noise removed).
+- **Roadmap & Release Verification**: Prepended zero-base prerequisites (`cli-terminal-shell-foundation`, `html-css-js-foundation`) to `go-cloud-native-microservices` and `wechat-ecosystem-fullpath`; `scripts/release_check.py` & `scripts/verify_hub.py` passed `100%` (`0` external scripts, `0` gstatic, `386/386` unique `doneKey`s, `17/17` read-only mirrors intact).
+
 ## [1.0.3] - 2026-12-29
 
 ### Highlights

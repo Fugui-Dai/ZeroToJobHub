@@ -1,11 +1,12 @@
 # 现代 API 架构与跨语言通信：REST / gRPC / GraphQL / WebSocket（22 课 + 2 附录）
 
+
 > **官方规范与参考文档**：[OpenAPI 规范](https://www.openapis.org/) · [gRPC 官方文档](https://grpc.io/docs/) · [Protobuf 指南](https://protobuf.dev/) · [GraphQL 官网](https://graphql.org/learn/) · [MDN Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
 > *安全提示：所有对外及内网 API 默认启用 HTTPS/TLS，校验身份与对象归属（防 IDOR/BOLA），设置超时、限流与最大请求体上限，不依赖“内网免鉴权”假设。规范与工具版本变化较快，涉及具体参数以官方最新文档为准。*
 
 > **前置知识与本课定位**：请先掌握 [《网络 / OS / 系统设计》](../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html) 及任一后端语言基础。
 
-> **主流开发工具与调试环境**：接口契约与代码编写使用 **VS Code（OpenAPI / Protobuf / GraphQL 扩展）** 或 **JetBrains 系列（IntelliJ IDEA / GoLand / WebStorm）**，不用系统记事本。联调与契约门禁配合 **Postman / Bruno**、**grpcurl**、**buf**、**Spectral** 与 **oasdiff**。
+> **主流开发工具与调试环境**：接口契约与代码编写使用 **VS Code（OpenAPI / Protobuf / GraphQL（按需点菜查询的接口语言） 扩展）** 或 **JetBrains 系列（IntelliJ IDEA / GoLand / WebStorm）**，不用系统记事本。联调与契约门禁配合 **Postman / Bruno**、**grpcurl**、**buf**、**Spectral** 与 **oasdiff**。
 
 ## 阶段一：选型全景与 REST 工程进阶（第 1–7 课）
 

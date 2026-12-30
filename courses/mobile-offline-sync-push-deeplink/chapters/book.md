@@ -1,8 +1,8 @@
 # 移动端离线优先同步、厂商推送与唤端深链安全实战
 
+
 以 Local-First 为起点，把本地库、事务 Outbox、幂等、游标、冲突、墓碑、安全存储和生物识别讲成可恢复的数据系统；再进入 APNs、FCM、国内厂商通道聚合、通知合规与后台调度，最后落到 Universal Links、App Links、URL Scheme 风险、口令归因和登录回跳安全。
 
-<div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议具备 Android 或 iOS 应用基础，了解本地数据库、网络请求、页面生命周期与基础加密概念 · 零基础可边学边补</span></div></div>
 
 <!-- WIDGET:mobile_push_sync_lab -->
 
@@ -492,13 +492,13 @@ Android App Links 需要 intent-filter 声明 `autoVerify`、目标 HTTPS 域名
 设计 OAuth/OIDC 或自有登录的深链回跳，使用 PKCE/一次性 code、校验 redirect URI 与 state，避免把 token 暴露给劫持目标。 本课的目标不是罗列 API，而是能独立判断方案是否适配、识别关键依赖、构造可复现实验，并把结果沉淀为团队可复用的验收规则。
 
 #### 原理与判断框架
-登录回跳是高风险入口，必须把目标 URI 约束到应用自有、已注册的 HTTPS 或验证链接，服务端短时一次性授权码换 token；state/nonce 绑定会话，PKCE 防拦截。App 收到后只在安全存储保存令牌并按账号隔离，不使用开放 `returnUrl` 任意跳转。
+登录回跳是高风险入口，必须把目标 URI 约束到应用自有、已注册的 HTTPS 或验证链接，服务端短时一次性授权码换 token；state/nonce 绑定会话，PKCE（防授权码拦截校验机制） 防拦截。App 收到后只在安全存储保存令牌并按账号隔离，不使用开放 `returnUrl` 任意跳转。
 
 #### 操作路径
 为登录流程列出开始 URL、state、PKCE verifier、服务端回调、App 回跳、code 交换、账号绑定和失败重试，标记哪些值绝不进入日志。
 
 #### 红线与常见误区
-把 access token 直接放在深链、允许任意 redirect、复用一次性 code、state 不校验、成功回跳没验证账号，会造成令牌泄露和登录 CSRF。
+把 access token 直接放在深链、允许任意 redirect、复用一次性 code、state 不校验、成功回跳没验证账号，会造成令牌泄露和登录 CSRF（跨站请求伪造）。
 
 #### 验收与迁移
 授权码短时一次性并绑定客户端，回跳 URI 白名单严格，令牌只进安全存储和认证头，失败可回到可恢复登录页。
@@ -640,7 +640,7 @@ Local-First 允许离线写入并先落本地事务，再由持久 Outbox 与服
 | :--- | :--- | :--- |
 | **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
 | **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
-| **`PKCE`** | Proof Key for Code Exchange | 给手机端/前端 OAuth 登录加的一次一密防拦截保护 |
+| **`PKCE`** | Proof Key for Code Exchange | 给手机端/前端 OAuth（第三方授权登录框架） 登录加的一次一密防拦截保护 |
 | **`URI`** | Uniform Resource Identifier | 统一资源标识符（URL 是最常见的一种） |
 | **`HTTP/2`** | HTTP version 2 | 支持多路复用的升级版网页协议，同连接可并行传多个资源 |
 | **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |

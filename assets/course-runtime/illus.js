@@ -1,4 +1,4 @@
-/* ZeroToJobHub shared illustration lightbox script (A6: zoom, pan, keyboard nav). */
+/* ZeroToJobHub shared illustration lightbox script (supports static & dynamic inline figures). */
 (function () {
   var lb = document.getElementById("ztjhIllusLb");
   var im = document.getElementById("ztjhIllusLbImg");
@@ -6,9 +6,7 @@
   if (!lb || !im || !cp || lb.dataset.bound) return;
   lb.dataset.bound = "1";
 
-  var cards = [].slice.call(document.querySelectorAll(".ztjh-illus-card[data-ztjh-zoom]"));
-  if (!cards.length) return;
-
+  var cards = [];
   var idx = 0, scale = 1, tx = 0, ty = 0;
   var dragging = false, sx = 0, sy = 0, moved = false;
 
@@ -23,20 +21,28 @@
   hint.textContent = "滚轮/双击缩放 · 拖拽平移 · ←/→ 切换 · Esc 关闭";
 
   lb.appendChild(counter);
-  if (cards.length > 1) { lb.appendChild(prevBtn); lb.appendChild(nextBtn); }
+  lb.appendChild(prevBtn);
+  lb.appendChild(nextBtn);
   lb.appendChild(hint);
 
+  function getCards() {
+    return [].slice.call(document.querySelectorAll("[data-ztjh-zoom]"));
+  }
   function applyTransform() {
     im.style.transform = "translate3d(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px,0) scale(" + scale.toFixed(2) + ")";
     im.classList.toggle("is-zoomed", scale > 1.05);
   }
   function resetView() { scale = 1; tx = 0; ty = 0; applyTransform(); }
   function showAt(i) {
+    cards = getCards();
+    if (!cards.length) return;
     idx = (i + cards.length) % cards.length;
     var el = cards[idx];
     im.src = el.getAttribute("data-ztjh-zoom") || "";
     cp.textContent = el.getAttribute("data-ztjh-cap") || "";
     counter.textContent = (idx + 1) + " / " + cards.length;
+    prevBtn.style.display = cards.length > 1 ? "" : "none";
+    nextBtn.style.display = cards.length > 1 ? "" : "none";
     resetView();
     lb.classList.add("open");
   }
@@ -46,8 +52,12 @@
     resetView();
   }
 
-  cards.forEach(function (el, i) {
-    el.addEventListener("click", function () { showAt(i); });
+  document.addEventListener("click", function (e) {
+    var target = e.target && e.target.closest ? e.target.closest("[data-ztjh-zoom]") : null;
+    if (!target || lb.contains(target)) return;
+    cards = getCards();
+    var i = cards.indexOf(target);
+    if (i !== -1) showAt(i);
   });
   prevBtn.addEventListener("click", function (e) { e.stopPropagation(); showAt(idx - 1); });
   nextBtn.addEventListener("click", function (e) { e.stopPropagation(); showAt(idx + 1); });

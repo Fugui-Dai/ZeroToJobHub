@@ -1,5 +1,6 @@
 # 非程序员办公自动化：Excel 公式 + Python 批处理表格、PDF 与邮件（28 课 + 3 附录）
 
+
 > **边界与合规/安全提示**：所有批量重命名、修改、覆盖或删除脚本执行前，**必须先完整备份原始文件目录**；严禁把邮箱密码、SMTP 授权码或 API Key 硬编码进脚本或发到群聊（统一放入 `.env` 并使用邮箱独立授权码）；严禁双击打开或启用来源不明的带宏表格（`.xlsm`）及陌生脚本；严守公司数据保密红线，**不得把薪资表、客户名单、身份证号或未公开财报上传到公网在线转换/AI 网站**。
 > **主流开发工具 / IDE**：VS Code（搭配 Python / Excel Viewer 插件）或 PyCharm（勿用系统记事本编写代码）。
 
@@ -13,7 +14,9 @@
 | --- | --- | --- |
 | 单表几千行、偶尔算一次汇总/透视 | **Excel 公式 + 数据透视表** | 改数实时重算，发给老板同事零门槛打开 |
 | 固定格式多表合并、去空行/逆透视、每周点一下刷新 | **Power Query（内置）** | 免写代码，保留清洗步骤，换文件点“全部刷新”即可 |
-| 几十上百个文件批量重命名、拆表、合并、套 Word/PDF 模板、群发邮件、跨天定时任务 | **Python 自动化** | Excel 公式做不到文件系统、PDF 解析和带附件发信，数据超 10 万行时 `pandas` 比公式快几十倍 |
+| 几十上百个文件批量重命名、拆表、合并、套 Word/PDF 模板、群发邮件、跨天定时任务 | **Python 自动化** | Excel 公式做不到批量改文件名、解析 PDF 和带附件发信；数据超 10 万行时 `pandas`（Python 里专门处理大表格的“超级 Excel 引擎”）比公式快几十倍 |
+
+> **零基础名词先读一遍**：**数据透视表**＝不用写公式、靠鼠标拖拽就能自动分组汇总的看板工具；**Power Query**＝Excel/WPS 内置的“自动清洗流水线”，录一次步骤以后换表点刷新就重做；**脚本（`.py`）**＝写给电脑按顺序执行的自动化操作清单。
 | 对接飞书/钉钉/企微群通知与审批流 | Python + Webhook / API | 可衔接 [《飞书/钉钉/企微二次开发》](../feishu-dingtalk-wecom-dev-course/飞书钉钉企业微信二次开发与办公自动化实战教程.html) |
 
 > **实操口诀**：先用 Excel 跑通逻辑并人工核对 10 条样本结果，确定口径稳定、每月重复且超过 15 分钟的手工活，再交给 Python 固化成脚本。
@@ -101,7 +104,7 @@
 
 系统全局装一堆包很容易版本冲突。每个办公自动化项目都建独立文件夹与 `venv` 隔离环境。更多跨平台 Python 基础语法可衔接 [《Python 零基础到就业》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html)。
 
-```text
+```bash
 # Windows (PowerShell)
 mkdir E:\office-auto
 cd E:\office-auto
@@ -117,7 +120,15 @@ source .venv/bin/activate
 pip install openpyxl pandas python-docx pypdf pdfplumber matplotlib python-dotenv
 ```
 
-**VS Code 必做设置**：安装 `Python` 与 `Excel Viewer` 插件；打开项目文件夹后按 `Ctrl + Shift + P` → 输入 `Python: Select Interpreter` → 选中带 `.venv` 的解释器。这样每次点右上角“运行”都不会报错 `ModuleNotFoundError`。
+
+**新手名词秒懂**：
+- **`venv`（虚拟环境）**：给每个项目单独准备一个“独立工具箱”，避免装新包把旧项目弄坏。
+- **`pip`（包管理器）**：Python 的“应用商店”，敲 `pip install 包名` 就会自动联网下载现成功能块。
+- **常用包各干什么**：`openpyxl` 读写 `.xlsx`（能保留样式和公式）；`pandas` 批量分析大表格；`python-docx` 套 Word 模板；`pypdf`/`pdfplumber` 拆合和提取 PDF 文字；`matplotlib` 画统计图；`python-dotenv` 安全读取 `.env` 里的配置/密码。
+- **激活成功标志**：运行激活命令后，终端提示符最前面会出现绿色的 `(.venv)` 字样。
+- **Windows 报错「在此系统上禁止运行脚本」怎么办？** 这是 PowerShell 默认安全策略拦住了 `Activate.ps1`，在终端执行一次 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`（只对当前用户生效），输入 `Y` 回车后重新激活即可。
+
+**VS Code 必做设置**：安装 `Python` 与 `Excel Viewer` 插件；打开项目文件夹后按 `Ctrl + Shift + P` → 输入 `Python: Select Interpreter` → 选中带 `.venv` 的解释器。这样每次点右上角“运行”都不会报错 `ModuleNotFoundError`（找不到刚装的包）。
 
 ### 第 8 课 `【零基础必修】` 给办公自动化立规矩：项目目录结构、原始备份与 `.env` 保密
 
@@ -135,6 +146,11 @@ office-auto/
 └── main.py          # 业务脚本
 ```
 
+
+> **两个零基础最常卡壳的细节**：
+> 1. **怎么新建 `.env` 文件？** Windows 资源管理器直接右键新建可能不让留空文件名，建议在 **VS Code 左侧文件栏**点“新建文件”，直接输入 `.env` 回车即可；若在文件夹里看不到它，在资源管理器「查看 → 显示 → 隐藏的项目」里勾选即可。
+> 2. **什么是 `SMTP 授权码`？** 它**不是你的邮箱登录密码**，而是邮箱网页版「设置 → 安全/POP3/SMTP」里单独生成的一串 16 位随机码，专门给脚本发邮件用，随时可作废，更安全。
+
 `.env` 示例（绝不要把真实密码写进 `.py` 文件）：
 
 ```ini
@@ -145,9 +161,10 @@ SMTP_AUTH_CODE=YOUR_APP_AUTH_CODE_HERE
 TEST_RECEIVER=my_test_inbox@example.com
 ```
 
+
 ### 第 9 课 `【核心必学】` `pathlib` 批量扫描文件夹、按后缀分类与安全归档
 
-用 Python 内置 `pathlib` 代替老旧的字符串拼路径，Win/macOS 斜杠差异自动处理：
+用 Python 自带的 **`pathlib`（管文件夹和路径的现代化小工具）** 代替容易写错斜杠的字符串拼接，Windows 的 `\` 和 macOS 的 `/` 会自动适配；下面代码里的 `shutil.copy2` 含义是**“复制文件并保留原修改时间”**（初学阶段只复制、不移动/不删原文件，心里最踏实）。
 
 ```python
 from pathlib import Path
@@ -174,11 +191,12 @@ for file in src_dir.iterdir():
         print(f"已归档: {file.name} -> {target}")
 ```
 
+
 > **安全细节**：`~$` 开头的隐藏文件是 Word/Excel 打开时产生的临时锁文件，批处理脚本**必须跳过它**，否则后续 `openpyxl` 读取会直接崩溃。
 
 ### 第 10 课 `【核心必学】` 批量重命名铁律：先 Dry-Run 干跑预览映射表，再一键执行
 
-批量改 300 个发票文件名一旦正则写错，人工恢复能哭半天。铁律：**永远先把“旧名 → 新名”打印或导出 CSV 核对，确认无误再传 `--apply` 真正改名**。
+批量改 300 个发票文件名一旦规则写错，人工恢复能哭半天。铁律：**先做一次 Dry-Run（干跑预演：只打印“旧名 → 新名”预览表，绝不真正动你的文件）**，肉眼确认前几条没毛病后，再把脚本最后一行里的 `apply=False` 改成 `apply=True` 重新运行，才会真正执行改名。
 
 ```python
 import csv
@@ -218,6 +236,7 @@ def batch_rename(folder: Path, prefix: str, apply: bool = False) -> None:
 batch_rename(Path("data_backup/发票原件"), prefix="2026Q1_报销发票", apply=False)
 ```
 
+
 ### 第 11 课 `【核心必学】` 写一份撤销脚本（Rollback JSON）：改错文件名 1 秒还原
 
 只要上一课保存了 `rename_undo_xxxx.json`，改错名就能安全倒序还原：
@@ -239,6 +258,7 @@ def rollback(undo_json: Path) -> None:
 
 # rollback(Path("logs/rename_undo_20260401_103000.json"))
 ```
+
 
 > **提示**：同样思路也适用于批量移动和归档——永远留下 `(src, dst)` 的 JSON 清单，这比事后找 IT 恢复回收站靠谱一百倍。
 
@@ -266,11 +286,13 @@ ws["C5"].number_format = '#,##0.00'
 wb.save("output/2026年04月_月报.xlsx")
 ```
 
+
+> **新手速懂**：`data_only=True` ＝只看 Excel 算好的“最终答案”，**绝对不要用这个模式保存文件**，否则原本的 `=SUM(...)` 公式会被永久覆盖成死数字！所以上面代码老老实实读两遍：第一遍只读值、第二遍改模板并保存新文件。
 > **经典大坑**：用 `openpyxl` 写入新公式（如 `ws["D2"] = "=B2*C2"`）后保存，它**不会**替你计算公式值；下次别人若直接用 `data_only=True` 读取会拿到 `None`，除非先用 Excel 打开保存一次缓存值。
 
 ### 第 13 课 `【核心必学】` 多 Sheet 与多工作簿合并：统一表头并打上来源标签
 
-分公司发来 12 张格式一致的销售表，合并时一定要多加一列 **`来源文件`** 和 **`来源Sheet`**，出问题 10 秒追溯到责任人：
+分公司发来 12 张格式一致的销售表，合并时一定要多加一列 **`来源文件`** 和 **`来源Sheet`**（工作表标签名），出问题 10 秒追溯到责任人。下面三个关键参数先看懂：① `sheet_name=None` ＝一次性把这个文件里的**全部工作表**都读进来；② `dtype={"工号": str}` ＝强制把工号当文字读，**保住前导零 `0012` 不丢**；③ `ignore_index=True` ＝合并后重新从 `0` 排好行号。
 
 ```python
 from pathlib import Path
@@ -298,9 +320,10 @@ def merge_excels(folder: Path, out_file: Path) -> pd.DataFrame:
 merge_excels(Path("data_raw/门店月报"), Path("output/全国月报合并.xlsx"))
 ```
 
+
 ### 第 14 课 `【核心必学】` 按部门/门店一键拆表，保留样式、数字格式与自动列宽
 
-按“部门”拆成多个独立 `.xlsx` 文件，并自动估算中英文混合列宽（中文按 2 格宽度算）：
+按“门店/部门”一键拆成多个独立 `.xlsx` 文件，并自动美化表头、估算中英文混合列宽（中文比英文胖，按 2 格算）。代码中 `ws.freeze_panes = "A2"` ＝**冻结第 1 行表头**（往下翻滚动条时表头始终固定可见）；`ws.auto_filter.ref` ＝**给第 1 行自动加上筛选下拉小箭头**。运行完去 `output/按门店拆分/` 文件夹查看成果！
 
 ```python
 from pathlib import Path
@@ -340,9 +363,10 @@ for store, group in df.groupby("门店", dropna=False):
     wb.save(fp)
 ```
 
+
 ### 第 15 课 `【核心必学】` `pandas` 入门：读大表、清洗空值/空格/重复行与类型转换
 
-把 `pandas.DataFrame` 想象成“放在内存里的超快 Excel 表格”，没有卡顿的滚动条，10 万行清洗不到 1 秒：
+把 `pandas.DataFrame` 想象成“放在内存里的超快 Excel 表格”，没有卡顿的滚动条，10 万行清洗不到 1 秒。代码里的 `errors="coerce"` 非常贴心：遇到填错的“假日期”（比如写成 `2026/13/45` 或 `待定`）**不会直接崩溃报错**，而是悄悄变成空白标记 `NaT`，方便下一步单独挑出存进 `异常日期明细.xlsx` 交回业务员核对。
 
 ```python
 import pandas as pd
@@ -369,9 +393,10 @@ df = df.sort_values("下单日期").drop_duplicates(subset=["订单号"], keep="
 print("清洗后行数:", len(df), "总金额:", round(df["金额"].sum(), 2))
 ```
 
+
 ### 第 16 课 `【核心必学】` 多表 `merge` 汇总对账：比 `VLOOKUP` 快百倍的差异定位
 
-财务月底最痛的“系统导出的订单金额 vs 银行实际到账金额”核对，用 `outer` 外连接加 `indicator=True` 一次抓出三种差异：
+财务月底最痛的“系统导出的订单金额 vs 银行实际到账金额”核对，用 **`how="outer"`（全外连接：左边有右边没有、右边有左边没有、两边都有的单号全都不漏留下来）** 搭配 **`indicator=True`（自动新增 `_merge` 列标明这单是“两边都有 `both`”“只在 ERP `left_only`”还是“只在银行 `right_only`”）**，一次抓出全部三种差异：
 
 ```python
 import pandas as pd
@@ -393,6 +418,7 @@ diff = check[(check["_merge"] != "both") | (check["差额"].abs() > 0.01)]
 diff.to_excel("output/月度对账差异清单.xlsx", index=False)
 print(f"核对总数 {len(check)}，异常 {len(diff)} 笔。")
 ```
+
 
 > **对账铁律**：`merge` 前**必须**先检查主键是否唯一或先 `groupby` 汇总！否则一边有 2 条同单号、另一边有 3 条，连接后会炸出 `2 × 3 = 6` 条，金额翻倍翻到怀疑人生。
 
@@ -423,13 +449,14 @@ for offset, row in summary.iterrows():
 wb.save("output/本周高层周报_已美化.xlsx")
 ```
 
+
 ---
 
 ## 阶段四：Word、PDF 与可视化周报自动生成（第 18–22 课）
 
 ### 第 18 课 `【核心必学】` `python-docx` 套模板批量生成合同、通知书与在职证明
 
-核心技巧：在 Word 模板里放英文占位符（如 `{{NAME}}`、`{{SALARY}}`），**注意在 Word 里整段一次性输入占位符**，别输一半改字体颜色——Word 底层会把同一个词拆成多个 `run`，导致 `replace` 匹配不到。
+核心技巧：在 Word 模板里放英文占位符（如 `{{NAME}}`、`{{SALARY}}`），**注意在 Word 里整段一次性输入占位符**，别输一半改字体颜色——Word 底层会把同一个词拆成多个 `run`（文字碎片），导致 `replace` 匹配不到。**保险写法**：先在记事本敲好 `{{NAME}}` 再复制粘贴进 Word，然后统一调字号加粗。
 
 ```python
 from pathlib import Path
@@ -468,9 +495,10 @@ for _, r in roster.iterrows():
     )
 ```
 
+
 ### 第 19 课 `【核心必学】` `pypdf` 批量合并、拆分、提取页面与加防伪文字水印
 
-处理合同扫描包和归档附件时，`pypdf` 能省掉大量付费 PDF 工具开销：
+处理合同扫描包和归档附件时，`pypdf` 能省掉大量付费 PDF 工具开销。**小细节**：代码里的 `"wb"` 表示“按**二进制原样写入**（Write Binary）”，PDF、图片、Excel 都不是纯文本，必须带 `b` 才不会损坏文件；若遇到带打开密码的加密 PDF，需先调用 `reader.decrypt("密码")`。
 
 ```python
 from pathlib import Path
@@ -503,9 +531,10 @@ with open("output/已加水印归档包.pdf", "wb") as f:
     watermarked.write(f)
 ```
 
+
 ### 第 20 课 `【核心必学】` `pdfplumber` 提取电子版 PDF 中的表格与关键字段
 
-**先区分真假电子 PDF**：能用鼠标拖选复制文字的叫“电子版 PDF”，`pdfplumber` 可直接无损抽表；纯拍照扫描出来的“图片型 PDF”抽出来是空的，必须走本地离线 OCR（切勿把敏感合同扔到公网 OCR 网站！）。
+**3 秒区分真假电子 PDF**：打开 PDF 用鼠标拖一下文字——**能拖出蓝色选区并复制**的叫“电子版 PDF”，`pdfplumber` 可直接无损抽表；**拖不动、只能整张画个框**的是“图片型扫描件”，抽出来是空的，必须先走本地离线 OCR（文字识别，切勿把敏感合同扔到公网 OCR 网站！）。
 
 ```python
 import pdfplumber
@@ -529,6 +558,7 @@ if rows:
 else:
     print("未提取到表格，可能是无边框表格或纯图片扫描件。")
 ```
+
 
 > **进阶小技巧**：若 PDF 表格没有竖线边框，在 `extract_tables(table_settings={"vertical_strategy": "text", "horizontal_strategy": "text"})` 中切到文本对齐策略，准确率会大幅上升。
 
@@ -564,6 +594,7 @@ ws.add_image(XLImage(chart_path), "E3")
 wb.save("output/本周高层周报_含图版.xlsx")
 ```
 
+
 ### 第 22 课 `【进阶精通】` `openpyxl` 原生图表与条件格式：导出可继续交互编辑的报表
 
 嵌入 PNG 图片适合发邮件和微信，但如果老板想在 Excel 里改一个数、柱子立刻跟着动，就改用 `openpyxl` **原生图表 + 条件格式（红绿标色）**：
@@ -595,13 +626,16 @@ ws.add_chart(chart, "E18")
 wb.save("output/本周高层周报_原生图表.xlsx")
 ```
 
+
 ---
 
 ## 阶段五：安全邮件、定时运行与端到端实战闭环（第 23–28 课）
 
 ### 第 23 课 `【核心必学】` `smtplib` + `email` 安全发信：授权码、SSL 端口与附件封装
 
-三大安全规则：**用邮箱客户端独立授权码（不是登录密码）**、**走 SSL/TLS 加密端口（常用 `465`）**、**凭据全走 `.env`**。
+三大安全规则：**用邮箱客户端独立授权码（不是登录密码）**、**走 SSL/TLS 加密端口（常用 `465` 直接加密，部分邮箱用 `587` 搭配 `starttls`）**、**凭据全走 `.env`**。
+
+> **高频报错 `535 Authentication failed` 怎么办？** 99% 是你把“邮箱网页登录密码”填进了 `SMTP_AUTH_CODE`——去邮箱网页设置里重新生成一个独立授权码（无空格）粘贴进 `.env` 保存再跑即可。
 
 ```python
 import mimetypes
@@ -636,6 +670,7 @@ def send_email(msg: EmailMessage) -> None:
         smtp.send_message(msg)
 ```
 
+
 ### 第 24 课 `【核心必学】` 个性化批量发邮件：限速退避、测试收件箱预览与防群发事故
 
 工资条或客户账单发错一次就是严重事故！群发脚本必须内置三道保险栓：**`DRY_RUN` 只生成 `.eml` 草稿供双击预览** → **`TEST_MODE` 全部重定向发到自己测试邮箱** → **真实发送加 `time.sleep(2–5)` 限速防封号**。
@@ -646,7 +681,7 @@ import time
 from pathlib import Path
 import pandas as pd
 
-MODE = "DRY_RUN"  # 可选: "DRY_RUN" | "TEST" | "PROD"
+MODE = "DRY_RUN"  # 第一次必用 DRY_RUN 看 .eml 草稿 -> 改 TEST 发给自己 -> 确认无误再改 PROD 真发
 test_addr = os.environ["TEST_RECEIVER"]
 draft_dir = Path("output/邮件草稿")
 draft_dir.mkdir(parents=True, exist_ok=True)
@@ -672,6 +707,7 @@ for idx, row in recipients.iterrows():
         time.sleep(3)  # 限速，避免触发 SMTP 频控封禁
 ```
 
+
 ### 第 25 课 `【进阶精通】` 跨平台定时任务：Windows 任务计划程序与 macOS `cron` 自动跑脚本
 
 脚本写好了还要人每天早上 9 点去点运行，就不算全自动：
@@ -686,13 +722,16 @@ for idx, row in recipients.iterrows():
 
 **macOS / Linux `cron`**：终端执行 `crontab -e`，加入下面一行（每周一 08:30 执行并记录输出）：
 
+> **`cron` 5 个时间格大白话翻译**：`分(30)  时(8)  日(*)  月(*)  周几(1)` —— `*` 代表“每次都执行”，`1` 代表周一，合起来就是**“每周一早上 8:30 准时运行”**。
+
 ```cron
 30 8 * * 1 cd /Users/you/office-auto && /Users/you/office-auto/.venv/bin/python main.py >> logs/cron.log 2>&1
 ```
 
+
 ### 第 26 课 `【进阶精通】` 工程化护栏：异常日志 `logging`、失败重试与断点续跑清单
 
-无人值守跑脚本最怕“报错静默吞掉”和“跑到第 48 封断网，重跑导致前 47 个人收了两封邮件”：
+无人值守跑脚本最怕“报错静默吞掉”和“跑到第 48 封断网，重跑导致前 47 个人收了两封邮件”。**大白话理解**：`logging` 相当于给脚本装个“行车记录仪”，每跑一步都在 `logs/run.log` 里记一行类似 `2026-04-01 08:30:02 [INFO] 已发送给 3/50` 的记录；`sent_done.json` 就是“已完成花名册”（断点续跑），重跑时自动跳过名单里已发过的人。
 
 ```python
 import json
@@ -720,11 +759,14 @@ def mark_done(task_id: str) -> None:
 # try: ... mark_done(task_id) except Exception as e: logging.exception("失败 %s", task_id)
 ```
 
+
 > **提示**：如果需要把“脚本完成/异常告警”主动推到团队聊天群，可对接 [《飞书/钉钉/企微二次开发》](../feishu-dingtalk-wecom-dev-course/飞书钉钉企业微信二次开发与办公自动化实战教程.html)；如需合法合规地自动拉取公开网页报表数据，务必先阅读 [《合法数据采集与自动化》](../web-scraping-compliance-course/合法数据采集与自动化_Playwright_Scrapy与合规红线教程.html)。
 
 ### 第 27 课 `【进阶精通】` 交付给不懂代码的同事：双击 `.bat` / `.command` 启动器与参数配置表
 
 同事没有 VS Code，也不懂终端命令。把可变参数（月份、税率、阈值、模式）抽成一张简单的 `配置表.xlsx`，再提供一个双击即跑的启动脚本：
+
+> **脚本里两个看不懂的暗码翻译**：`chcp 65001` ＝切换终端为 `UTF-8` 防止中文变乱码；`cd /d "%~dp0"` ＝**自动把工作目录切到这个 `.bat` 文件所在的文件夹**（不加这一行，双击运行经常会找不到 `data_raw/` 文件夹！）。
 
 Windows `一键生成月报.bat`（放项目根目录，编码选 UTF-8 / ANSI 无乱码）：
 
@@ -743,6 +785,7 @@ echo 运行结束，请查看 output 文件夹和 logs\run.log。
 pause
 ```
 
+
 macOS `一键生成月报.command`（赋予可执行权限 `chmod +x`）：
 
 ```bash
@@ -752,11 +795,12 @@ cd "$(dirname "$0")"
 echo "运行结束，请查看 output 文件夹。"
 ```
 
+
 > **交付习惯**：配一页 5 行《使用说明》：① 把新表丢进 `data_raw/`；② 确认没有用 Excel 打开目标文件；③ 双击启动脚本；④ 打开 `output/` 抽查 3 条数字；⑤ 异常发 `logs/run.log` 截图。
 
 ### 第 28 课 `【核心必学】` 综合实战闭环：月度销售多表合并 → 清洗核对 → 报表图表 → PDF → 邮件草稿
 
-把前面 27 课串成一条标准化的端到端月报流水线：
+把前面 27 课串成一条标准化的端到端月报流水线。**第一次跑通验收建议**：先新建 2 个各含 3 行假数据的测试门店表，把整个流程跑通并逐个双击检查生成的 Excel、图表、PDF 和 `.eml` 草稿，确认无误后再换进真实业务数据。
 
 ```text
 data_raw/门店销售/*.xlsx  +  data_raw/财务回款.xlsx
@@ -773,6 +817,7 @@ data_raw/门店销售/*.xlsx  +  data_raw/财务回款.xlsx
          │
          ▼ [6. 安全发信] 默认 DRY_RUN 输出 .eml 草稿 -> 人工抽查 -> 切 PROD + 限速 + 断点续跑
 ```
+
 
 **上线前核对骨架代码（`pipeline.py`）**：
 
@@ -801,6 +846,7 @@ def run_monthly_pipeline(month_tag: str, send_mode: str = "DRY_RUN") -> None:
     # dispatch_emails(send_mode=send_mode, report_dir=out_dir / "04_门店分表")
     logging.info("流水线执行完毕 [mode=%s]，请复核 %s", send_mode, out_dir)
 ```
+
 
 ---
 
@@ -846,7 +892,6 @@ def run_monthly_pipeline(month_tag: str, send_mode: str = "DRY_RUN") -> None:
 - [ ] 群发邮件前已完成 `DRY_RUN`（抽查 `.eml`）→ `TEST`（发自己测试箱）两轮验证，且 `PROD` 开启限速与断点续跑。
 - [ ] 定时任务已配置正确的工作目录（“起始于”）并完成至少一次手动试跑与日志检查。
 
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -859,15 +904,3 @@ def run_monthly_pipeline(month_tag: str, send_mode: str = "DRY_RUN") -> None:
 | **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
 | **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
 | **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
-
-
-### 精通级毕业验收项目与交付标准（非程序员办公自动化：Excel 公式 + Python 批处理表格、PDF 与邮件（28 课 + 3 附录））
-
-- **综合实战任务**：完成一份可复用的标准化文档/环境操作包（含备份、路径核对与快捷键清单）。核心检验术语：`CSV`、`SSL`、`OCR`、`API`。
-- **安全与边界红线**：软件一律从官网下载，保留原始备份防覆盖丢失。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 新机器按步骤可 10 分钟内复现操作，无路径报错或文件乱码 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只在自己电脑凭记忆点点点，换设备或发给同事就打不开/乱码 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -1,5 +1,6 @@
 # 正则表达式与编译原理入门：Lexer / Parser / AST 实战（22 课 + 2 附录）
 
+
 > **权威参考与工具**：[MDN 正则表达式指南](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions) · [Crafting Interpreters](https://craftinginterpreters.com/) · [Tree-sitter 官网](https://tree-sitter.github.io/tree-sitter/) · [Python `re` / `ast` 官方文档](https://docs.python.org/3/library/ast.html)（API 与语法细节以官方最新文档为准）。
 > **主流开发工具 / IDE**：VS Code（内置正则查找替换、AST/语法插件）、PyCharm 或 IntelliJ IDEA、本地 Python 3 / Node.js 终端；在线辅助校验可使用 regex101 与 AST Explorer。勿用系统记事本编写代码。
 > **安全红线**：防范 **ReDoS 正则灾难性回溯** 与 **`eval()` 任意代码执行（RCE）**——严禁将用户提交的不受控正则直接交给回溯型引擎（NFA）执行，也严禁使用 `eval()`/`exec()` 解析用户输入的表达式。
@@ -419,7 +420,7 @@ class Parser:
 | 代码格式化 | Prettier / Ruff format / `gofmt` | 解析成语法树，再按统一宽度与缩进重新打印 |
 | 静态检查 | ESLint / Ruff / Semgrep | 遍历 AST 匹配危险节点（如禁用 `eval`、SQL 拼接） |
 | 语法转译 | Babel / TypeScript / SWC | 将新语法 AST 节点改写为兼容旧环境的 AST 节点 |
-| 代码检索与 RAG | Tree-sitter | 按完整函数/类 AST 边界切块，避免机械按行数截断 |
+| 代码检索与 RAG（先查本地资料再让大模型作答） | Tree-sitter | 按完整函数/类 AST 边界切块，避免机械按行数截断 |
 
 ### 第 15 课 `【进阶精通】` 遍历 AST：访问者模式与安全沙箱求值
 
@@ -559,7 +560,7 @@ Codemod 标准流程：小范围样本试跑 → `git diff` 人工抽查注释/�
 | --- | --- | --- | --- |
 | 1 | 线上 CPU 100% 卡死 | 嵌套量词引发 ReDoS | 改写去嵌套、限制长度、换 RE2 |
 | 2 | 两段引号被吞成一段 | 贪婪 `.*` | 改用否定字符类 `[^"]*` 或 `.*?` |
-| 3 | HTML/JSON 边界 Bug 不断 | 正则无栈无法解析嵌套 | 换 DOM Parser / `json.loads` / AST |
+| 3 | HTML/JSON 边界 Bug 不断 | 正则无栈无法解析嵌套 | 换 DOM（网页文档结构树） Parser / `json.loads` / AST |
 | 4 | 公式接口被远程命令执行 | 使用 `eval()` 解析用户输入 | 改用 AST 白名单求值器 |
 | 5 | 跨语言拷贝正则报错或结果不对 | 断言/反向引用/命名组语法差异 | 对照跨语言表并补边界用例 |
 | 6 | 多行文本 `^$` 失效或前缀误判 | 漏 `re.M` 或误用 `re.match` | 传 `re.M`，整串校验用 `re.fullmatch` |
@@ -744,22 +745,22 @@ print('fullmatch abc =>', bool(re.fullmatch(r'abc', 'abcX'))) # False（整串�
 
 <details>
 <summary>1. ReDoS 为什么 `(a+)+$` 会卡死？如何修复？</summary>
-嵌套量词对连续 <code>a</code> 产生指数级拆分组合：本机实测 n16 0.0095s → n22 0.5090s（每 +2 约 ×4.5）；线性 <code>^a+$</code> n100000 仅 0.0021s。修复：去嵌套量词、限制输入长度、使用线性引擎或子进程超时隔离。
+嵌套量词对连续 `a` 产生指数级拆分组合：本机实测 n16 0.0095s → n22 0.5090s（每 +2 约 ×4.5）；线性 `^a+$` n100000 仅 0.0021s。修复：去嵌套量词、限制输入长度、使用线性引擎或子进程超时隔离。
 </details>
 
 <details>
 <summary>2. Lexer 如何处理 `12 + foo * (3 - 4) / 2.5` 与非法字符 `@`？</summary>
-逐字符扫描归类 NUM/ID/OP 并跳过空白。遇 <code>@</code> 在原索引处立即抛 <code>SyntaxError: 非法字符 '@' at 4</code>，不可静默忽略。
+逐字符扫描归类 NUM/ID/OP 并跳过空白。遇 `@` 在原索引处立即抛 `SyntaxError: 非法字符 '@' at 4`，不可静默忽略。
 </details>
 
 <details>
 <summary>3. 递归下降如何表达 `* /` 优先于 `+ -` 以及括号递归？</summary>
-三层函数：<code>expr = term (('+'|'-') term)*</code> → <code>term = factor (('*'|'/') factor)*</code> → <code>factor = NUM | '(' expr ')'</code>。缺 <code>)</code> 立即抛 <code>SyntaxError</code>。
+三层函数：`expr = term (('+'|'-') term)*` → `term = factor (('*'|'/') factor)*` → `factor = NUM | '(' expr ')'`。缺 `)` 立即抛 `SyntaxError`。
 </details>
 
 <details>
 <summary>4. 贪婪/懒惰、`re.M`、`match` vs `fullmatch` 的差异是什么？</summary>
-<code>&lt;.*&gt;</code> 返回 <code>&lt;a&gt;&lt;b&gt;</code>，<code>&lt;.*?&gt;</code> 返回 <code>['&lt;a&gt;','&lt;b&gt;']</code>；<code>re.M</code> 让 <code>^$</code> 按行匹配；<code>re.match</code> 只匹配前缀，整串校验须用 <code>re.fullmatch</code>；<code>findall</code> 含捕获组时返回元组，可改 <code>(?:...)</code>。
+`&lt;.*&gt;` 返回 `&lt;a&gt;&lt;b&gt;`，`&lt;.*?&gt;` 返回 `['&lt;a&gt;','&lt;b&gt;']`；`re.M` 让 `^$` 按行匹配；`re.match` 只匹配前缀，整串校验须用 `re.fullmatch`；`findall` 含捕获组时返回元组，可改 `(?:...)`。
 </details>
 
 ## 实战要点与随身工具箱

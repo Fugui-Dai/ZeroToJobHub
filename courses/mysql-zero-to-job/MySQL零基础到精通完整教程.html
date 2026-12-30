@@ -360,7 +360,7 @@
     .tok-num { color: #b91c1c !important; }
   }
 </style><!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
 </head>
 <body>
@@ -1597,6 +1597,8 @@ systemctl stop mysqld      # 停止（线上极度慎用！）</code></pre></div
 <details class="quiz-answer"><summary>点击查看参考答案</summary><div class="quiz-body"><p>选索引更快由 <strong>优化器</strong> 负责；检查表级权限主要在 <strong>执行器</strong>（连接时先确认身份和全局/连接权限）执行前完成。</p></div></details>
 <hr class="divider">
 <section class="lesson-header" id="lesson-26" data-lesson="26"><label class="lesson-check" title="标记本课已完成"><input type="checkbox" data-lesson-cb="26" onchange="toggleLesson(26, this.checked)"><span class="check-box"></span></label><h3 class="lesson-title">第 26 课：事务——怎么保证转账不会出错</h3></section>
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/mysql-zero-to-job/02-isolation-levels.webp" data-ztjh-cap="事务四大隔离级别与脏/幻读"><img src="../../assets/illustrations/mysql-zero-to-job/02-isolation-levels.webp" alt="事务四大隔离级别与脏/幻读" loading="lazy" decoding="async" /><figcaption>事务四大隔离级别与脏/幻读</figcaption></figure>
+
 <p><strong>本课目标</strong>：吃透 ACID、三种并发读异常和四种隔离级别，用白话在面试中讲明白。</p>
 <h4>1. 什么是事务（Transaction）？</h4>
 <p>小明给小红转 100 块，包含两步：① 小明扣 100；② 小红加 100。</p>
@@ -1634,6 +1636,8 @@ WHERE id = 10 AND stock &gt; 0 AND version = 3;
 <details class="quiz-answer"><summary>点击查看参考答案</summary><div class="quiz-body"><p>会看到 <strong>100</strong>！因为 RR 模式下 MVCC 沿用的是事务 A 第一次查询时生成的 <code class="inline-code">ReadView</code> 快照，不受事务 B 后来提交的影响。</p></div></details>
 <hr class="divider">
 <section class="lesson-header" id="lesson-28" data-lesson="28"><label class="lesson-check" title="标记本课已完成"><input type="checkbox" data-lesson-cb="28" onchange="toggleLesson(28, this.checked)"><span class="check-box"></span></label><h3 class="lesson-title">第 28 课：索引原理——查百万数据只需 0.01 秒</h3></section>
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/mysql-zero-to-job/01-bplus-tree-index.webp" data-ztjh-cap="MySQL InnoDB B+树索引结构"><img src="../../assets/illustrations/mysql-zero-to-job/01-bplus-tree-index.webp" alt="MySQL InnoDB B+树索引结构" loading="lazy" decoding="async" /><figcaption>MySQL InnoDB B+树索引结构</figcaption></figure>
+
 <p><strong>本课目标</strong>：用“字典目录”彻底看懂 <strong>B+ 树</strong>，掌握回表、覆盖索引、联合索引和最左前缀原则。</p>
 <h4>1. 索引是什么？为什么选 B+ 树？</h4>
 <p>没有索引查数据 = <strong>把一本书从第 1 页翻到最后一页（全表扫描）</strong>。<br>加上索引 = <strong>先查书前面的目录，直接翻到第 382 页</strong>。</p>
@@ -1751,6 +1755,8 @@ SET GLOBAL long_query_time = 1;  -- 超过 1 秒的 SQL 就会被记下来（重
 <details class="quiz-answer"><summary>点击查看参考答案</summary><div class="quiz-body"><p><strong>B！</strong> A 在索引列上套了函数 <code class="inline-code">DATE(...)</code>，会导致索引失效变成全表扫描。</p></div></details>
 <hr class="divider">
 <section class="lesson-header" id="lesson-30" data-lesson="30"><label class="lesson-check" title="标记本课已完成"><input type="checkbox" data-lesson-cb="30" onchange="toggleLesson(30, this.checked)"><span class="check-box"></span></label><h3 class="lesson-title">第 30 课：三大日志——防断电丢数据的保险箱</h3></section>
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/mysql-zero-to-job/03-redo-undo-log.webp" data-ztjh-cap="MySQL Redo/Undo 日志与持久性"><img src="../../assets/illustrations/mysql-zero-to-job/03-redo-undo-log.webp" alt="MySQL Redo/Undo 日志与持久性" loading="lazy" decoding="async" /><figcaption>MySQL Redo/Undo 日志与持久性</figcaption></figure>
+
 <p><strong>本课目标</strong>：用大白话记住 <code class="inline-code">Undo Log</code>、<code class="inline-code">Redo Log</code>、<code class="inline-code">Binlog</code> 三本账本各自干嘛、怎么打配合。</p>
 <h4>1. 三大日志一张表秒懂</h4>
 <div class="table-wrap"><table><thead><tr><th style="text-align:left">日志名</th><th style="text-align:left">归谁管</th><th style="text-align:left">形象比喻</th><th style="text-align:left">核心作用</th></tr></thead><tbody><tr><td style="text-align:left"><strong><code class="inline-code">Undo Log</code></strong></td><td style="text-align:left">InnoDB</td><td style="text-align:left"><strong>后悔药 / 时光草稿</strong></td><td style="text-align:left">① 事务出错时<strong>回滚撤回</strong>；② 配合 <strong>MVCC</strong> 提供历史旧版本快照</td></tr><tr><td style="text-align:left"><strong><code class="inline-code">Redo Log</code></strong></td><td style="text-align:left">InnoDB</td><td style="text-align:left"><strong>防断电急救小黑本</strong></td><td style="text-align:left">改数据时先顺序飞快记一笔再写硬盘（WAL 预写日志）。就算突然断电，重启后照小黑本补写，<strong>保证持久性（D）不丢数据！</strong></td></tr><tr><td style="text-align:left"><strong><code class="inline-code">Binlog</code></strong></td><td style="text-align:left">Server 层</td><td style="text-align:left"><strong>全量记账归档本</strong></td><td style="text-align:left">记录所有数据变更逻辑，用来 <strong>① 主从复制同步</strong>；<strong>② 误删数据按时间点恢复（PITR）</strong></td></tr></tbody></table></div>
@@ -2052,22 +2058,6 @@ EXPLAIN SELECT id, pay_amount FROM orders_big WHERE user_id = 888;</code></pre><
 <div class="table-wrap"><table><thead><tr><th style="text-align:left">阶段</th><th style="text-align:center">周次</th><th style="text-align:left">要学什么</th><th style="text-align:left">关键目标</th></tr></thead><tbody><tr><td style="text-align:left"><strong>第 1 关</strong></td><td style="text-align:center">第 1～6 周</td><td style="text-align:left"><strong>Linux 深度运维</strong>（文件系统、权限、磁盘 LVM、网络排障、防火墙、<code class="inline-code">systemd</code>）+ <strong>Shell/Python 脚本</strong></td><td style="text-align:left">能独立写定时备份与巡检告警脚本</td></tr><tr><td style="text-align:left"><strong>第 2 关</strong></td><td style="text-align:center">第 7～14 周</td><td style="text-align:left"><strong>吃透本教程全部 42 课</strong>，在虚拟机里亲手搭<strong>一主两从 + GTID 复制 + PITR 误删恢复演练</strong></td><td style="text-align:left">能独立排查慢查询、死锁、主从延迟、磁盘爆满</td></tr><tr><td style="text-align:left"><strong>第 3 关</strong></td><td style="text-align:center">第 15～20 周</td><td style="text-align:left"><strong>监控与高可用</strong>：Prometheus + Grafana + <code class="inline-code">mysqld_exporter</code>、Orchestrator/MGR、Percona XtraBackup</td><td style="text-align:left">搭出完整可视化监控大盘与故障自动切换演练</td></tr><tr><td style="text-align:left"><strong>第 4 关</strong></td><td style="text-align:center">第 21～24 周+</td><td style="text-align:left"><strong>云数据库与多引擎</strong>：阿里云 RDS/PolarDB、Redis 哨兵/集群、PostgreSQL 基础、考证了解（如官方认证）</td><td style="text-align:left">投递初级运维、云技术支持、DBA 助理过渡</td></tr></tbody></table></div>
 <blockquote class="callout"><p><strong>写在最后</strong>：零基础学技术，最怕“一开始想全部学会”。只要你每天推进 1 小步、亲手敲代码、遇报错不慌张，坚持 3 个月后回头看，你会惊讶自己居然已经掌握了这么多！加油！</p></blockquote>
   </article>
-
-<!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（3 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/mysql-zero-to-job/01-bplus-tree-index.webp" data-ztjh-cap="MySQL InnoDB B+树索引结构"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/mysql-zero-to-job/01-bplus-tree-index.webp" alt="MySQL InnoDB B+树索引结构" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>MySQL InnoDB B+树索引结构</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/mysql-zero-to-job/02-isolation-levels.webp" data-ztjh-cap="事务四大隔离级别与脏/幻读"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/mysql-zero-to-job/02-isolation-levels.webp" alt="事务四大隔离级别与脏/幻读" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">02</span><span>事务四大隔离级别与脏/幻读</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/mysql-zero-to-job/03-redo-undo-log.webp" data-ztjh-cap="MySQL Redo/Undo 日志与持久性"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/mysql-zero-to-job/03-redo-undo-log.webp" alt="MySQL Redo/Undo 日志与持久性" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">03</span><span>MySQL Redo/Undo 日志与持久性</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
 <!-- ZTJH_MASTER_END_START -->
 <style>.ztjh-me-wrap{box-sizing:border-box;width:100%;padding:0 20px 28px;margin-top:32px;clear:both;font-family:system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif}.ztjh-me-card{background:linear-gradient(180deg,#fffbf2 0%,#ffffff 100%);color:#1e293b;border:1px solid #f0d7a8;border-left:5px solid #d97706;border-radius:14px;padding:24px 26px;box-shadow:0 8px 26px rgba(15,23,42,.06);line-height:1.72;text-align:left}.ztjh-me-badge{display:inline-block;padding:2px 10px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:12px;font-weight:700;margin-bottom:8px;letter-spacing:.02em}.ztjh-me-h2{margin:0 0 14px;font-size:21px;line-height:1.35;font-weight:800;color:#0f172a;border:none;padding:0}.ztjh-me-blk{margin-top:16px}.ztjh-me-h3{margin:0 0 8px;font-size:15.5px;font-weight:800;color:#92400e;border:none;padding:0}.ztjh-me-ol,.ztjh-me-ul{margin:0;padding-left:22px;font-size:14.5px}.ztjh-me-ol li,.ztjh-me-ul li{margin:6px 0}.ztjh-me-card code{background:#f1f5f9;color:#0f172a;padding:1px 6px;border-radius:5px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.ztjh-me-callout{margin-top:8px;padding:11px 14px;border-radius:10px;font-size:14.2px}.ztjh-me-warn{background:#fef2f2;border:1px solid #fecaca;color:#7f1d1d}.ztjh-me-tip{background:#f0f9ff;border:1px solid #bae6fd;color:#0c4a6e}.ztjh-me-ok{background:#ecfdf5;border:1px solid #a7f3d0;color:#064e3b}html[data-theme='sepia'] .ztjh-me-card{background:#fbf5e6;border-color:#d8c398;color:#2e2518}html[data-theme='dark'] .ztjh-me-card,html.dark .ztjh-me-card,body.theme-dark .ztjh-me-card{background:linear-gradient(180deg,#1e1b16 0%,#111827 100%);color:#e2e8f0;border-color:#78350f;border-left-color:#f59e0b}html[data-theme='dark'] .ztjh-me-h2,html.dark .ztjh-me-h2,body.theme-dark .ztjh-me-h2{color:#fef3c7}html[data-theme='dark'] .ztjh-me-h3,html.dark .ztjh-me-h3,body.theme-dark .ztjh-me-h3{color:#fcd34d}html[data-theme='dark'] .ztjh-me-badge,html.dark .ztjh-me-badge,body.theme-dark .ztjh-me-badge{background:#451a03;color:#fde68a}html[data-theme='dark'] .ztjh-me-card code,html.dark .ztjh-me-card code,body.theme-dark .ztjh-me-card code{background:#1e293b;color:#93c5fd}html[data-theme='dark'] .ztjh-me-warn,html.dark .ztjh-me-warn,body.theme-dark .ztjh-me-warn{background:rgba(127,29,29,.28);border-color:#7f1d1d;color:#fecaca}html[data-theme='dark'] .ztjh-me-tip,html.dark .ztjh-me-tip,body.theme-dark .ztjh-me-tip{background:rgba(12,74,110,.32);border-color:#0369a1;color:#bae6fd}html[data-theme='dark'] .ztjh-me-ok,html.dark .ztjh-me-ok,body.theme-dark .ztjh-me-ok{background:rgba(6,78,59,.3);border-color:#047857;color:#a7f3d0}.ztjh-me-wrap{padding:0}.ztjh-me-inner{max-width:100%}@media print{.ztjh-me-wrap{padding:0!important;margin-top:18px;break-inside:avoid}.ztjh-me-card{box-shadow:none}}</style><section class="ztjh-me-wrap" id="ztjhMasterSection" aria-label="老师傅压箱底实战手册"><div class="ztjh-me-inner"><div class="ztjh-me-card"><span class="ztjh-me-badge">师父真传 · MySQL 8.4/9.7 LTS（42 课）</span><h2 class="ztjh-me-h2">老师傅压箱底：实战绝招与随身工具箱</h2><div class="ztjh-me-blk"><h3 class="ztjh-me-h3">一、一线老师傅 3 条保命 / 提效绝招</h3><ol class="ztjh-me-ol"><li>联合索引 <code>(a, b, c)</code> 牢记最左前缀法则，范围查询（<code>&gt;</code>, <code>&lt;</code>, <code>BETWEEN</code>）后的索引列会失效；遇到 <code>WHERE phone = 138000...</code>（字符串列传数字！）会触发<strong>隐式类型转换直接全表扫描</strong>。</li><li>线上千万级大表改字段加索引，<strong>先查版本并评估 <code>pt-osc</code> / <code>gh-ost</code> 无锁变更</strong>，绝不要高峰期盲敲 <code>ALTER TABLE</code> 锁死整张订单表！</li><li>字符集一律 <strong><code>utf8mb4</code></strong>（老 <code>utf8</code> 存 Emoji 必报错），排序用键集游标 <code>WHERE id &gt; last_id LIMIT 20</code> 替代 <code>LIMIT 1000000, 20</code>。</li></ol></div><div class="ztjh-me-blk"><h3 class="ztjh-me-h3">二、新人最常「交学费」翻车复盘 &amp; 标准救火顺序</h3><div class="ztjh-me-callout ztjh-me-warn">翻车现场：百万大表直接 <code>ALTER TABLE</code> 锁死业务、<code>UPDATE</code> 忘写 <code>WHERE</code> 覆盖全表、深度分页 <code>LIMIT 1000000, 10</code> 拖垮 CPU。救火顺序：① 立刻 <code>SHOW PROCESSLIST</code> 找阻塞事务/长查询并谨慎 <code>KILL</code>；② 大表变更改用 <code>gh-ost</code> / <code>pt-online-schema-change</code>；③ 误操作立刻止写并用 <code>binlog2sql</code> 或备份做 PITR 恢复。</div></div><div class="ztjh-me-blk"><h3 class="ztjh-me-h3">三、随身工具箱与老手组合口诀</h3><ul class="ztjh-me-ul"><li>EXPLAIN ANALYZE + pt-query-digest（精确看慢 SQL 实际扫描行数与聚合报告）</li><li>gh-ost / pt-online-schema-change（大表在线无锁 DDL）</li><li>DBeaver / DataGrip（可视化查看索引、执行计划与数据导出）</li></ul><div class="ztjh-me-callout ztjh-me-tip"><strong>组合用法口诀：</strong>写 SQL 必带 <code>WHERE</code> 限行 → 慢查必先看 <code>EXPLAIN</code> 的 <code>type / key / rows / Extra</code> → 建联合索引严格遵守最左前缀与覆盖索引原则。</div></div></div></div></section>
 <!-- ZTJH_MASTER_END_END -->
@@ -2256,5 +2246,14 @@ onScroll();
 <!-- ZTJH_ORDER_START -->
 <script src="../../assets/course-runtime/lesson_order_badges.js"></script>
 <!-- ZTJH_ORDER_END -->
+
+<!-- ZTJH_ILLUS_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
+<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
+  <img id="ztjhIllusLbImg" src="" alt="" />
+  <p id="ztjhIllusLbCap"></p>
+</div>
+<script src="../../assets/course-runtime/illus.js?v=2"></script>
+<!-- ZTJH_ILLUS_END -->
 </body>
 </html>

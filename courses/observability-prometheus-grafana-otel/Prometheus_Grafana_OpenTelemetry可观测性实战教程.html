@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("obp_otl_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -330,29 +328,30 @@ service:
 <section class="stage-banner" id="stage-8"><h2>附录 C：32 个生产推演与验收题</h2></section>
 <ol><li><strong>三支柱关联演练</strong>：给自己的示例服务制造一次可控 500，分别记录指标曲线、带 trace_id 的日志和完整链路，要求从告警入口在两次跳转内到达具体异常 Span。若任一数据源只能靠人工猜时间关联，补充稳定字段与链接。验收还要检查敏感字段没有进入标签或 Span 属性。</li><li><strong>RED 仪表评审</strong>：按服务画出请求速率、错误率和延迟分布，说明每张图能支持什么动作；再模拟流量下降但错误率升高，确认仪表不会因“请求少”而被误读为恢复。为无数据、目标失联与真实零请求设计三种不同提示。</li><li><strong>基数压力推演</strong>：把 user_id 临时作为测试标签，仅在高基数风险演练环境观察序列增长；随后改为日志字段并用受控聚合替代。记录增长率、查询延迟和内存变化，证明删除高基数标签比事后加磁盘更能保护系统。</li><li><strong>业务指标验收</strong>：为“提交订单”定义开始、成功、失败、超时和重试事件，避免一次重试被统计成多次成功。把业务指标与技术延迟放在同一版本标签下，验证一次模拟发布回滚能区分新旧版本且没有无限版本序列。</li><li><strong>采集故障演练</strong>：停止一个目标的 exporter，确认 <code>up=0</code> 与最近样本陈旧可见，业务查询不是简单返回 0。给抓取失败和数据缺失建立告警，恢复 exporter 后验证时间线与告警自动恢复，不能用永久手工静默掩盖。</li><li><strong>调查记录规范</strong>：回放一个慢请求事故，把时间、命令、查询、假设和被排除项写入时间线。要求每个结论指向至少一条事实证据，推测单独标记；结束后检查是否漏掉最近变更、依赖和权限因素，并把可复用命令补进 Runbook。</li><li><strong>Pull 可达性推演</strong>：从 Prometheus 所在网络检查 DNS、端口、TLS 和认证，说明为何其他机器能访问不代表 Prometheus 能抓取。模拟目标实例漂移与服务发现延迟，验证标签未混入已销毁实例的陈旧值，并在目标页核对最终标签。</li><li><strong>Relabel 安全评审</strong>：设计一个可从外网抓取的测试 endpoint，验证 sample limit、标签长度和抓取超时能阻止异常输入放大。去掉不必要的来源标签，保留 service/env/cluster 等有限身份；确认任何凭据都没有写在配置明文或 URL 查询串里。</li><li><strong>指标类型回归</strong>：制造进程重启、负值、空窗口和乱序样本，检查 Counter 的 rate、Gauge 的当前值与 Histogram 分桶是否各自正确。记录类型迁移前后的并行校验结果，确保旧告警不会因突然改名失去数据。</li><li><strong>PromQL 边界测试</strong>：分别运行 rate、irate、increase 和 sum by，对同一段带重置的测试数据比较结果；再使分母为 0，确认查询没有产生误导性比例。为每个查询写明窗口、数据延迟与空值策略，禁止直接 <code>or vector(0)</code>。</li><li><strong>P99 溯源演练</strong>：让 100 个请求中仅一个持续 2 秒，确认低流量时 P99 的跳动能被请求量解释；再将 Exemplar 跳到对应 Trace，定位慢依赖。检查桶边界和跨实例聚合顺序，必要时调整桶或改为 tail sampling，而不是删除分位图。</li><li><strong>规则变更评审</strong>：复制一条 CPU 告警到测试服务，先观察历史数据并验证 <code>for</code> 能否过滤毛刺，再决定是否上线。记录规则 owner、Runbook、恢复条件和通知对象；若无人能在收到后采取行动，就留在 Dashboard 或 Ticket，不进入 Pager。</li><li><strong>长期存储取舍</strong>：比较本地 Prometheus、Thanos 与 VictoriaMetrics 的查询路径、去重和对象存储生命周期，重点写清团队能维护哪一种故障模式。用一次跨区域查询测延迟与成本，并检查数据驻留与访问控制，避免只按“能存更久”选型。</li><li><strong>日志脱敏门禁</strong>：构造包含密码、Token、手机号和换行注入的请求，确认应用日志在产生端已清除或令牌化敏感值，后端扫描也没有命中。保留一条可关联的错误事件但去掉原始请求体；若发现历史泄露，执行凭据轮换和副本清理，而不是只改仪表遮罩。</li><li><strong>跨支柱接力</strong>：从一次业务失败事件追踪到 Metrics、Trace、Logs 与部署版本，要求四者使用一致的 service、env、version 和关联 ID。检查异步线程与队列是否传播上下文；关联 ID 只用于搜索，不作为认证令牌。</li><li><strong>Loki 流设计</strong>：为测试服务审查每个标签，删除 request_id、user_id 和瞬时 Pod 后缀；把这些维度放到正文结构化字段。测量标签变更前后的流数量、写入和查询延迟，确认低基数选择器仍能覆盖 service/env/level 的主要调查需求。</li><li><strong>LogQL 成本测试</strong>：对同一错误查询分别运行 15 分钟、1 天与 7 天窗口，记录扫描量、耗时和结果数；将稳定调查转为指标或录制查询。正则查询只匹配必要错误族，并限制解析失败与正文敏感字段暴露。</li><li><strong>日志风暴演练</strong>：在隔离环境让测试服务短时输出大量 DEBUG，观察采集器磁盘、队列和丢弃计数，确认不会拖垮宿主或挤掉 ERROR。验收后调整等级、采样和保留策略，保留关键错误与审计事件的完整性。</li><li><strong>审计越权验证</strong>：用两个测试租户账号分别查询日志和 Trace，尝试通过标签、查询参数与导出路径读取对方数据。确认存储和数据源同时实施隔离，敏感导出需要额外权限；审计日志能记录谁查询、导出和改保留策略。</li><li><strong>OTel 资源规范</strong>：为两个服务设置明确的 service.name/version/env，故意让自动埋点包含动态 URL 与 SQL 文本，检查基数与隐私后净化属性。验证 SDK 升级前后指标单位和 Span 状态没有改变，也不要把用户身份放入 resource。</li><li><strong>传播链断开演练</strong>：在 HTTP 调用、线程池和消息队列中分别故意断开 TraceContext，确认调用图出现断点；修复传播后重放同一场景。检查外部请求头是否被错误信任为身份，确认日志不输出完整凭据。</li><li><strong>Collector 背压</strong>：让测试后端短时不可用，观察内存限制、队列、批处理和重试；确认应用不会同步阻塞、关键指标能降级而不静默丢光。恢复后核对重复发送与顺序，调整 exporter 超时和批量。</li><li><strong>慢 Span 定位</strong>：构造服务 A 调 B、B 又串行调 C 和 D 的请求，确认调用图能标出最长依赖和等待；再注入重试，验证 Span 能区分首次和重试。单条 Trace 只作线索，还要回看指标影响面。</li><li><strong>Exemplar 断点定位</strong>：从 Histogram 查询到 Exemplar 点再到 Trace 和同 trace_id 日志，逐层检查 SDK、抓取、存储、数据源与权限。若无法跳转，保留原始指标与 Trace 并定位缺哪层，不能生成假 trace ID。</li><li><strong>看板无障碍评审</strong>：在浅色、深色主题与窄屏中审查自己的看板，确认文字对比、单位、无数据说明和可点击下钻都清楚。让未参与的人自行回答影响、开始时间和下一步，发现歧义就改布局和 Runbook 链接。</li><li><strong>SLO 可重算</strong>：从指标和日志抽样重算一次 SLI，核对排除规则、失败定义、窗口与时延；若数字不一致，先修正数据或公式。演练错误预算接近零时，展示发布审批和可靠性改进如何联动，不能删失败样本让图变绿。</li><li><strong>分组收敛</strong>：让 50 个测试实例同时触发同一服务告警，检查 Alertmanager 是否生成一个可行动事件；再制造两个不同根因，确认没有被过度合并。通知中只带必要上下文和 Runbook，不带敏感标签。</li><li><strong>抑制与静默审计</strong>：同时触发数据库根因和五个派生告警，验证抑制关系；创建一条有到期时间的维护静默，到期后确认通知恢复。导出审计记录，说明创建者、原因、范围和结束时间。</li><li><strong>燃烧率回放</strong>：用短暂抖动、慢消耗和快速增长三段测试数据运行多窗口规则，记录触发与恢复时间。调整阈值后重新比较误报和漏报，确认通知能让值班者判断是观察、工单还是立即止血。</li><li><strong>告警卫生周报</strong>：统计一周唯一事件、重复消息、误报、无人响应与无 Runbook 的规则，选出三条删除或重构。每条修改都有 owner 和复核日期，不能以减少告警为名义隐藏真实用户风险。</li><li><strong>成本压测</strong>：按指标序列、日志字节和 Trace Span 三个维度估算增长，模拟流量翻倍后检查采集器、存储和查询瓶颈。设置预算与保留策略，证明关键 SLO 和审计数据在降级时仍优先保留。</li><li><strong>毕业答辩</strong>：演示一次从 SLO 告警到 RED/USE、日志、Trace、最近变更、止血与复盘的全过程；故意引入抓取失败证明不会误报恢复。最后由同伴仅凭 Runbook 复现排查，记录所有无法复现的步骤并修正。</li></ol>
 <section class="stage-banner" id="stage-9"><h2>附录 D：可观测性上线复核模板</h2></section>
-<h3 id="sec-9-417" class="sub-h3">1. 先签数据契约</h3>
+<h3 id="sec-9-419" class="sub-h3">1. 先签数据契约</h3>
 <p>每个服务在接入前写一页数据契约：服务名是什么，哪个团队负责，CPU/内存/请求/依赖的预期变化是什么，哪些指标代表用户成功，哪些字段属于敏感数据，保留多久，谁能查询和导出，值班表在哪里。契约不是形式文档，而是之后修改埋点、规则和看板的依据。若业务方说“用户成功”与开发者说“请求成功”不是同一事件，必须先统一定义；否则所有漂亮的绿色面板都可能失真。</p>
 <p>契约还要标记数据延迟与缺失容忍度。支付确认可能延迟数秒，批处理可能延迟数分钟，抓取失败可能让最新样本消失；监控系统必须区分“尚未到达”“确实为零”“采集损坏”和“业务失败”。为每种状态设计查询和提示后，再确定阈值。阈值不是凭感觉选一个 80% 或 1 秒，而是由历史基线、业务影响、误报代价与检测目标共同推导，并保留版本和复核日期。</p>
-<h3 id="sec-9-423" class="sub-h3">2. 指标、日志、链路各留最小闭环</h3>
+<h3 id="sec-9-425" class="sub-h3">2. 指标、日志、链路各留最小闭环</h3>
 <p>指标侧至少保留 RED 与关键资源饱和度：请求速率、错误比例、延迟分布、队列/连接池/磁盘等；标签使用有限且统一的 service、env、cluster、version、method、status class。任何可能无限增长的 ID 都先评估是否应留在日志或 Trace。高频业务事件不要只放在不可聚合的日志里，低频诊断细节不要为了能在指标里看到而塞进标签。指标名与单位形成团队词表，旧查询迁移前并行采集。</p>
 <p>日志侧统一 JSON 或 logfmt 基础字段，保留时间、级别、服务、环境、事件、结果、错误类别和关联 ID；禁止整段请求体与原始凭据。正文可以给人读，但筛选和聚合依赖稳定字段。采样信息必须显式写入，否则下游会把采样后的错误数误当全量。日志等级和保留策略由具体事件决定，健康检查、静态资源等低价值高频日志可去重或降级。</p>
 <p>链路侧统一服务资源和语义属性，Span 名称用低基数模板，例如路由模板而不是包含订单号的完整 URL。跨 HTTP、线程池与消息队列传播上下文，错误和重试要能在调用图中体现。采样既要控制成本，也要确保错误、慢请求和关键流程有代表性；Exemplar 数量受限并去掉敏感属性。最后用一次真实请求证明三路数据能在同一时间线互相跳转。</p>
-<h3 id="sec-9-431" class="sub-h3">3. 告警规则必须经过回放</h3>
+<h3 id="sec-9-433" class="sub-h3">3. 告警规则必须经过回放</h3>
 <p>每条规则在进入 Pager 前用历史数据回放，至少覆盖正常基线、短暂毛刺、持续变坏与数据缺失四种情形。正常时不应反复叫醒，短暂毛刺应被持续条件或燃烧率组合过滤，持续变坏要足够快地被发现，数据缺失应进入单独的采集故障通知而不是把指标当零值。回放结果、规则版本、误报和漏报都留档，阈值调整也要走评审。</p>
 <p>告警注解写清服务、用户影响、当前值、阈值、持续时间、可能原因、第一查询、Runbook 与升级路径。不要写“请检查系统”等空话；也不要暴露用户 ID、Token 或内部密钥。分组按服务与根因设计，根因告警抑制派生告警，静默必须带有到期时间与审批。所有权随服务归属变化更新，已下线的测试告警立即删除。</p>
-<h3 id="sec-9-437" class="sub-h3">4. 值班 Runbook 的固定骨架</h3>
+<h3 id="sec-9-439" class="sub-h3">4. 值班 Runbook 的固定骨架</h3>
 <p>Runbook 先写“用户看到什么”和“影响判断”，再列只读取证命令或仪表链接，然后按严重度给出止血选项、风险与回滚，最后规定何时升级和不做什么。命令要带必要参数与命名空间/环境确认，不能把破坏性操作放在最容易复制的位置。每个步骤写预期输出，异常时转到哪个分支，避免值班者在高压下自行发明操作。</p>
 <p>例如慢请求 Runbook 可依次看延迟与请求量、最近部署、依赖 Span、数据库连接池和资源饱和度；若错误预算快速燃烧，先回滚最近高风险变更或切流止血，再保留 Trace 与日志样本。恢复后再验证端到端 SLO、错误预算消耗停止、采集链没有空洞。处理完成后补充误报/漏报和行动项，不把“监控恢复绿色”当作全部结束。</p>
-<h3 id="sec-9-443" class="sub-h3">5. 安全、成本与复盘</h3>
+<h3 id="sec-9-445" class="sub-h3">5. 安全、成本与复盘</h3>
 <p>每月做敏感字段抽查：从原始事件、传输队列、存储、查询界面和导出文件五处确认密码、Token、证件与私钥没有泄露。权限按角色最小化，临时排障提权有到期与审计；租户隔离要在数据源和查询层都验证。第三方采集与备份符合地域、合同与保留要求，删除流程覆盖复制和索引。</p>
 <p>成本按指标序列、日志字节、Span 数量、查询和副本拆分，预测业务翻倍后的增长率。优化先减少无用高基数与重复数据，再调整采样、保留与冷热分层；不能删除关键错误、审计和 SLO 证据。每月列出费用最高与增长最快的三项，指定 owner 做改进，并在下一个周期比较成本、查询速度和事故证据完整性。</p>
 <p>复盘同时看技术故障和组织流程：检测是否够快、告警是否行动化、Runbook 是否可执行、权限和变更门禁是否有效、数据是否支持结论。每项改进行动要有负责人、截止日期与验收指标，下一次演练必须验证关闭。只有把契约、数据、告警、值班、成本与复盘连成闭环，可观测性才从“安装工具”变成真正的工程能力。</p>
-<h3 id="sec-9-451" class="sub-h3">6. 六类错误查询对照</h3>
-<p>第一类是“把 Counter 当当前状态”：直接画累计请求数，发布后看似一直上涨，重启时又断崖归零；应改为每秒速率并说明窗口。第二类是“分位聚合顺序错误”：先算每实例 P99 再求平均，结果不是全局 P99；应先用桶速率按 <code>le</code> 聚合，再用分位函数。第三类是“用空值洗掉故障”：分母无流量或抓取失败时用 <code>or vector(0)</code> 补零，告警被自动恢复；应区分无流量、无数据和真实错误。第四类是“窗口小于抓取周期”：短窗口样本不足，rate 画面锯齿或突然消失；窗口要覆盖多个抓取间隔并考虑采集延迟。第五类是“标签维度不一致”：分子按 service、分母按 instance，除法产生大量空匹配；应先统一聚合维度与过滤条件。第六类是“日志选择器过宽”：在 7 天范围扫描全部服务再用宽泛正则，既慢又容易命中敏感内容；应先用低基数标签缩小，再用结构化字段精确过滤。</p>
-<h3 id="sec-9-455" class="sub-h3">7. 最终交付验收表</h3>
+<h3 id="sec-9-453" class="sub-h3">6. 六类错误查询对照</h3>
+<p>第一类是“把 Counter 当当前状态”：直接画累计请求数，发布后看似一直上涨，重启时又断崖归零；应改为每秒速率并说明窗口。第二类是“分位聚合顺序错误”：先算每实例 P99 再求平均，结果不是全局 P99；应先用桶速率按 <code>le</code> 聚合，再用分位函数。第三类是“用空值洗掉故障”：分母无流量或抓取失败时用 <code>or vector(0)</code> 补零，告警被自动恢复；应区分无流量、无数据和真实错误。</p>
+<p>第四类是“窗口小于抓取周期”：短窗口样本不足，rate 画面锯齿或突然消失；窗口要覆盖多个抓取间隔并考虑采集延迟。第五类是“标签维度不一致”：分子按 service、分母按 instance，除法产生大量空匹配；应先统一聚合维度与过滤条件。第六类是“日志选择器过宽”：在 7 天范围扫描全部服务再用宽泛正则，既慢又容易命中敏感内容；应先用低基数标签缩小，再用结构化字段精确过滤。</p>
+<h3 id="sec-9-459" class="sub-h3">7. 最终交付验收表</h3>
 <p>验收时逐项勾选并附证据：指标命名、单位、类型、窗口、标签与基数上限；日志格式、脱敏、采样、保留、租户权限与删除流程；Trace 资源属性、上下文传播、采样、Span 属性与 Exemplar；每条 Pager 的 owner、用户影响、回放结果、Runbook、分组、抑制和升级；每张看板的数据源、无数据提示、时间一致性和可下钻路径；Collector、Prometheus、日志与链路后端的容量、背压、降级和恢复；每月成本与安全复核负责人。任何一项没有证据就标记为“未完成”，而不是用口头承诺补齐。</p>
 <p>最后做一次“新人能否独立值班”的桌面演练：只给告警通知、看板和 Runbook，不给原作者提示，观察其能否在限定时间内判断影响、找到证据、选择安全止血动作、保留现场并升级。记录卡住的位置，优先改善信息和权限，而不是责怪值班者。可观测性工程的最终产品不是一套软件，而是一支能在未知故障面前快速形成共同事实、做出可逆决策的团队。</p>
-<h3 id="sec-9-461" class="sub-h3">8. 五分钟值班交接卡</h3>
+<h3 id="sec-9-465" class="sub-h3">8. 五分钟值班交接卡</h3>
 <p>交班者只写可验证事实，不写模糊印象。第一分钟确认当前是否有未恢复事件，列出时间、影响、已做动作、下一次更新和升级人；第二分钟确认数据链健康，包括抓取目标、日志采集、Trace 后端、Collector 丢弃与查询延迟，避免因采集断流导致“无告警”误判；第三分钟列最近变更，覆盖发布、配置、证书、云资源、告警阈值和静默窗口；第四分钟交接仍在观察的 SLO 燃烧率与错误预算，说明为什么没有升级；第五分钟确认权限、联系人和未完成行动项。每项都指向看板、Runbook 或工单编号，不依赖口头记忆。</p>
 <p>交接完成后，接班者用自己的账号验证至少一条只读查询和一条告警路由，确保权限与联系人有效。若交接中暴露未知静默、无主规则或敏感字段，应立新工单并设置优先级，不在共享聊天里粘贴敏感样本。下一班结束时回看预测是否准确，把偏差写回容量、SLO 或告警规则，让每次交接都提高团队证据质量，而不是制造一份没人阅读的长报告。</p>
 <p>交接卡只保存有证据的状态：没有验证的阈值调整、未关闭的静默和口头承诺都不能写成“已解决”。交班者应明确列出下一次最早复核时间、触发升级的数值和必须避免的破坏性操作；接班者复述后双方确认。若同一个问题连续跨过多个班次仍未收敛，就把它升级为有负责人的改进项目，重新检查采样、查询、规则或系统变更是否缺失，而不是不断复制同一条待办。值班记录留在受控位置，按数据分类限制访问与保留期限，既能支持复盘，也不会成为新的敏感信息泄露面。</p>
@@ -360,33 +359,24 @@ service:
 <p>建议每季度组织一次只看外部输出的桌面演练：参与者不能直接登录应用或数据库，只能使用指标、日志、链路、变更记录和 Runbook 回答影响、时间、范围与下一步。演练结束后检查哪些问题靠猜测、哪些跳转失效、哪些权限过宽，并把修正落实到具体配置或流程。这样既能验证工具链，也能训练团队在信息不完整时保持诚实、记录假设并主动升级，而不是因工具看起来先进就跳过证据。</p>
 <p>每次演练至少保留一页结论：哪些判断被证据支持，哪些盲区仍未知，哪位负责人何时补齐，下一次如何验证。结论文档不得包含 Token、真实用户隐私或完整内部地址，必要时只保留受控链接。</p>
 <section class="stage-banner" id="stage-10"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-10-477" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-10-481" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>先看用户 RED，再看资源 USE；CPU 高不一定是故障，错误预算烧得快才是优先调查对象。</li><li>告警只让值班者做三件事：判断影响、按 Runbook 执行、升级；做不到其中任一件，就不要直接进 Pager。</li><li>日志先脱敏后采集，Trace 先限属性和采样，指标先审基数；可观测性系统的账单与安全风险都来自失控的输入。</li></ol>
-<h3 id="sec-10-482" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-10-486" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <blockquote class="callout">常见问题：服务错误量暴增，告警系统却收到 300 条实例级告警，值班者在聊天刷屏中错过真正的数据库故障；恢复后还把日志时间窗扩到 7 天导致 Loki 查询把系统拖慢。排查顺序：① 先看服务级 SLO 与最近变更，按服务/告警名分组；② 用根因告警抑制派生，从 Exemplar 跳到 Trace、再用 trace_id 查日志；③ 先恢复用户可用性，后调采样/保留与规则，避免边救火边改观测链。</blockquote>
-<h3 id="sec-10-485" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-10-489" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Prometheus + Alertmanager：指标、规则、分组、抑制与升级。</li><li>Grafana + Loki + Tempo/Jaeger：统一看板、日志与链路关联。</li><li>OpenTelemetry SDK + Collector：统一埋点、传播、批处理、脱敏与多后端导出。</li></ul>
 <blockquote class="callout">组合用法口诀：指标看趋势、日志看细节、链路看因果；先确认影响，再收敛告警，最后用证据复盘。所有采集都问：是否必要、是否敏感、基数多大、保留多久、谁有权看。</blockquote>
-<h3 id="sec-10-493" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-10-497" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>SLO</code></strong></td><td>Service Level Objective</td><td>团队内部的稳定性目标（比 SLA 留缓冲）</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>SLI</code></strong></td><td>Service Level Indicator</td><td>衡量稳定性的具体指标（成功率、P99 延迟）</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>TSDB</code></strong></td><td>Time-Series Database</td><td>时序数据库：专存监控和传感器这类带时间数据</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>SaaS</code></strong></td><td>Software as a Service</td><td>软件即服务：按月/年订阅的云端软件</td></tr><tr><td><strong><code>SSH</code></strong></td><td>Secure Shell</td><td>加密远程登录协议，运维安全连进 Linux 服务器敲命令</td></tr></tbody></table></div>
-<h3 id="sec-10-513" class="sub-h3">精通级毕业验收项目与交付标准（可观测性工程：Prometheus、Grafana、Loki 与 OpenTelemetry 实战（32 课 + 2 附录））</h3>
+<h3 id="sec-10-517" class="sub-h3">精通级毕业验收项目与交付标准（可观测性工程：Prometheus、Grafana、Loki 与 OpenTelemetry 实战（32 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：交付一套声明式部署包（Dockerfile / Compose / CI 或 K8s 清单）与告警/回滚剧本。核心检验术语：<code>SLO</code>、<code>P99</code>、<code>SDK</code>、<code>SLI</code>。</li><li><strong>安全与边界红线</strong>：云资源启用最小权限与预算告警（FinOps 防账单爆表）。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>提交代码可自动构建验证，新版本健康检查失败时可秒级回滚</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>用 <code>latest</code> 标签裸奔上线，不设资源限制和探针导致雪崩</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_PLACEHOLDER_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
-  <div class="ztjh-ph-head">
-    <h2>待补图解占位（3 张 · 可交由豆包生成）</h2>
-    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
-  </div>
-  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-253"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-253</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/observability-prometheus-grafana-otel/01-otel-three-pillars.webp</span></div><figcaption class="ztjh-ph-cap">应用埋点经 OpenTelemetry Collector 汇聚到指标、日志、链路存储并关联展示</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-254"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-254</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/observability-prometheus-grafana-otel/02-prometheus-pull-histogram.webp</span></div><figcaption class="ztjh-ph-cap">Prometheus 周期拉取目标指标并用 Histogram 分桶估算 P99 的示意</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-255"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-255</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/observability-prometheus-grafana-otel/03-alertmanager-dedup-slo.webp</span></div><figcaption class="ztjh-ph-cap">海量告警经分组、抑制和静默收敛为少数可行动值班通知</figcaption></figure></div>
-</section>
-<!-- ZTJH_PLACEHOLDER_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "obp_otl_v1", "total": 32};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "obp_otl_v1", "total": 32, "doneKey": "obp_otl_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

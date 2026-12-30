@@ -1,5 +1,6 @@
 # 全屋智能与低代码 IoT 中枢：Home Assistant、ESPHome、Zigbee2MQTT、Node-RED 与 Matter 实战（26 课 + 3 附录）
 
+
 > **课程衔接**：硬件接线与 MQTT 原理见 [物联网 IoT 全链路](../iot-internet-of-things-course/物联网IoT_全链路零基础到工程教程.html) 与 [智能硬件·UV·开关·Android 控制](../iot-smart-control-camera-uv-android-course/物联网智能硬件与Android手机控制实战_摄像头_紫外线_安全联锁与开关教程.html)；无线协议底层对比见 [短距与广域无线协议全景](../wireless-lpwan-nfc-uwb-rf-course/短距与广域无线协议全景_NFC_UWB_Thread_Matter_LoRa教程.html)。
 
 > **强电与安全红线**：`220V / 380V` 强电接线须由持应急管理部特种作业操作证人员执行，施工严格遵守“停电 → 验电（先验好笔→测无电→复测笔）→ 接地 → 挂牌上锁（LOTO）→ 防护”。无证学习者仅操作 `3.3V / 5V / 12V` 低压直流开发板与通过 **3C 认证** 的成品智能插座/开关。软件版本、容器标签及集成字段以各项目官方最新文档为准。
@@ -61,7 +62,7 @@ BLE 温湿度/门锁 ───────► ESP32 Bluetooth Proxy ────
 | 树莓派 4 / 5 | 4–8W | USB-SATA SSD | 轻量入门 | 避免长期高频写劣质 TF 卡 |
 | NAS Docker | 按整机 | SSD 池 | 已有 7×24 NAS | 核实 USB 透传稳定性 |
 
-**典型错误 vs 正确做法**：长期跑在无牌 TF 卡且无备份 → 改 SSD + 异地备份；笔记本合盖休眠 → 关闭休眠并绑静态 DHCP；协调器直插 USB 3.0 口 → 用 **1–1.5 m USB 2.0 延长线**拉离机身避 2.4GHz 干扰。
+**典型错误 vs 正确做法**：长期跑在无牌 TF 卡且无备份 → 改 SSD + 异地备份；笔记本合盖休眠 → 关闭休眠并绑静态 DHCP（路由器自动发 IP 的机制）；协调器直插 USB 3.0 口 → 用 **1–1.5 m USB 2.0 延长线**拉离机身避 2.4GHz 干扰。
 
 **实操**：确定部署主机、静态 IP（如 `192.168.1.50`）、USB 协调器数与备份盘。
 
@@ -331,7 +332,7 @@ sensor:
 
 | 滤波器 | 解决的问题 | 注意事项 |
 | :--- | :--- | :--- |
-| `filter_out: nan` | 偶发 I2C 读失败产生的空值 | 建议放最前，防脏值污染均值 |
+| `filter_out: nan` | 偶发 I2C（双线短距芯片通信总线） 读失败产生的空值 | 建议放最前，防脏值污染均值 |
 | `median` | 去除单次毛刺飞点（如电压/距离尖峰） | 对周期性异常脉冲比均值更稳 |
 | `sliding_window_moving_average` | 平滑小幅噪声 | `window_size` 过大导致响应迟钝 |
 | `delta` + `heartbeat` | 兼顾快速响应与数据库瘦身 | 适合温度、湿度、照度与电量 |

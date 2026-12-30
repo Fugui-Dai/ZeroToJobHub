@@ -1,5 +1,6 @@
 # 英文技术文档与论文速读：高效读懂 Docs、GitHub 与 AI 论文（24 课 + 3 附录）
 
+
 > **边界与使用提示**：本课面向需要直接阅读官方文档、GitHub 仓库、RFC/Design Doc、报错堆栈与 AI/CS 英文论文的开发者与学习者，目标是**建立无需逐句翻译的高速信息提取能力**。如基础语法与常用高频词仍薄弱，建议配合 [《实用英语（72 课）》](../practical-english-course/英语零基础到职场精通完整教程_1至72课.html) 同步巩固。本课所有英文术语、句例与模板均为通用工程与学术规范，阅读具体项目文档或论文时仍须结合其版本、前提假设与实验配置核实。
 
 ## 阶段一：心法与核心词义——打通技术英文的“词根地基”（第 1–5 课）
@@ -64,7 +65,7 @@
 | `build` | 建造 | 构建/编译打包（名词为构建产物/版本） | `Reproduce the issue on a fresh production build.` |
 | `run` | 跑步 | 运行/执行进程、任务或测试 | `Run the migration script before starting the server.` |
 | `host` | 主持 | 托管、作为宿主机/服务端承载 | `You can self-host this service via Docker.` |
-| `mount` | 攀登 | 挂载文件系统/磁盘；前端组件渲染到 DOM | `The volume is mounted read-only at /data.` |
+| `mount` | 攀登 | 挂载文件系统/磁盘；前端组件渲染到 DOM（网页文档结构树） | `The volume is mounted read-only at /data.` |
 | `flush` | 冲洗/脸红 | 刷新缓冲区、把内存待写数据强刷到磁盘/网络 | `Flush pending logs before the process exits.` |
 | `dispatch` | 派遣 | 分发/派发事件、Action 或任务到处理器 | `Dispatch the job to the worker queue.` |
 | `emit` | 散发 | 触发并向外发送事件/信号/指标 | `The stream emits an error event on timeout.` |
@@ -511,7 +512,6 @@ Attached minimal snippet below. Workaround: serialize refresh with a mutex.
    ____________________________________________________________
 ```
 
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -519,15 +519,3 @@ Attached minimal snippet below. Workaround: serialize refresh with a mutex.
 | **`SaaS`** | Software as a Service | 软件即服务：按月/年订阅的云端软件 |
 | **`MVP`** | Minimum Viable Product | 最小可行产品：花最少成本先做出核心能用版本去验证 |
 | **`从句`** | Clause | 嵌入大句子里当成分的小句子（定语/状语/名词性从句） |
-
-
-### 精通级毕业验收项目与交付标准（英文技术文档与论文速读：高效读懂 Docs、GitHub 与 AI 论文（24 课 + 3 附录））
-
-- **综合实战任务**：围绕一个真实工作/生活场景录制或撰写 1 套完整英文对话/文档并自纠发音与语法。核心检验术语：`SaaS`、`MVP`、`从句`。
-- **安全与边界红线**：以实际沟通清晰达成目标为准，避免盲目追求生僻词。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 关键信息准确无歧义，能自然替换至少 3 种常见表达变体 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 死背中文翻译逐词拼句，忽略时态、连读和礼貌语气分层 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

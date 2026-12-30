@@ -1,5 +1,6 @@
 # 车载互联投屏开发：Android Auto / CarPlay / CarLife+ / HiCar（36 课 + 3 附录）
 
+
 > **安全与合规铁律**：不得逆向破解车机私有协议、伪造或绕过 MFi/平台授权，不得绕过行驶中视频播放或交互限制，不得入侵实车 CAN 总线。授权品类、MFi 要求、SDK、API 等级与审核政策以各平台官方最新文档为准。所有实车调试都应由专职副驾操作，驾驶员不得看日志、点录屏或改代码。先修 Android 基础可读 [《Android Framework》](../android-framework-course/android_framework_course.html)，iOS 基础读 [《Apple 开发》](../apple-dev-course/apple_dev_course.html)，无线链路读 [《蓝牙与 Wi-Fi》](../bluetooth-wifi-wireless-course/蓝牙BLE与WiFi无线互联开发实战_含Android专题教程.html)，原生座舱对照 [《AAOS》](../android-automotive-aaos-course/Android_Automotive_OS_AAOS车载座舱系统开发实战教程.html)，商店提交再接 [《App 与 PC 上架》](../app-pc-store-publishing-course/App与PC软件上架发布全流程实战_GooglePlay_AppStore_华米OV_Win_macOS教程.html)。
 
 ## 阶段一：零基础破冰——车载投屏真相、防分心法规与底层链路（第 1–6 课）
@@ -189,13 +190,16 @@ class HomeScreen(carContext: CarContext) : Screen(carContext) {
 }
 ```
 
+
 调试时可暂时放宽 Host 以连接 DHU，但不能把测试后门带入生产；默认校验应只接受平台 Store 签名 Host。`ScreenManager.push/pop` 要对应真实用户任务层级：从首页到详情再到确认，完成或返回后及时 pop，不保留重复屏幕。重建 Screen 时从 Repository 重新取状态，不能依赖被系统回收的 ViewModel 内存。
 
 生命周期还涉及 Activity 进入后台、手机锁屏、USB 拔出、通话抢占与车辆熄火。Service 收到会话结束应释放监听器、定位和音频资源；恢复时先显示可操作的安全页面，再异步加载数据。若失败无法恢复，使用标准模板提示用户重新连接，而不是弹出手机端 Activity 或发送大量通知。
 
 ### 第 9 课 `【核心必学】` 模板体系：List、Grid、Pane、Message 与导航/地点模板
 
-模板是驾驶安全的 UI 合约。Host 决定字体、触摸热区、输入和布局，应用只选择允许的模板与内容。常用模板包括 `ListTemplate`、`GridTemplate`、`PaneTemplate`、`MessageTemplate`、`PlaceListMapTemplate` 与 `RoutePreviewNavigationTemplate`。部分名称属于旧版或特定 API 等级，新项目必须先核对官方当前模板表、替代项与 `CarAppApiLevel`，不能直接复制旧教程。
+模板是驾驶安全的 UI 合约。Host 决定字体、触摸热区、输入和布局，应用只选择允许的模板与内容。常用模板包括 `ListTemplate`、`GridTemplate`、`PaneTemplate`、`MessageTemplate`、`PlaceListMapTemplate` 与 `RoutePreviewNavigationTemplate`。
+
+部分名称属于旧版或特定 API 等级，新项目必须先核对官方当前模板表、替代项与 `CarAppApiLevel`，不能直接复制旧教程。
 
 | 模板 | 适用任务 | 设计要点 |
 | :--- | :--- | :--- |
@@ -222,6 +226,7 @@ fun buildPlaces(carContext: CarContext, places: List<Place>): Template {
         .build()
 }
 ```
+
 
 模板不是越高级越好。导航前应让用户确认目的地的关键信息；充电场景先显示距离、兼容接口和可用状态；音乐只保留播放与队列必要信息；长说明放到停车后的手机页面或不可驾驶时操作的地方。截图评审时从“驾驶员安全带/手套/强光/颠簸”视角检查，而不是在大屏上展示最复杂页面。
 
@@ -252,6 +257,7 @@ val data = repository.snapshot().take(maxRowsPerPage)
 if (dataChanged(data)) invalidate()
 ```
 
+
 资源要提供日夜两套语义色、合适的对比度、可缩放矢量图和内容描述。测试时在 DHU 切换 `night mode`，检查焦点、禁用态、图标和错误信息仍可辨识。不要把 `CarColor` 当品牌换肤工具，也不要通过透明控件隐藏不符合模板规则的操作。
 
 `Flow Limits` 是安全契约：触发后 Host 可能阻断模板、限制后续操作或结束会话。记录触发原因（步骤、刷新时间、输入或视频），修复信息架构；不要改基准时钟、批量延迟刷新、把多页折成超长列表或在日志里回避统计。最终把每个页面用步骤计数、刷新频率与控件类型记入设计评审表。
@@ -279,6 +285,7 @@ if (dataChanged(data)) invalidate()
 </service>
 ```
 
+
 实现时把“业务状态、播放控制、车机展示”分层：Repository 保存队列与收藏，Controller 负责任务与错误，Car Screen/Service 只把状态翻译为当前模板。媒体控制要遵守 `AudioFocus` 并处理电话、导航播报与用户暂停；消息发送要有幂等 ID，重连后不重复。若平台已经弃用某类消息模板，应迁移到官方推荐的通知/语音或停车路径，不能用普通 Activity 覆盖。
 
 ### 第 12 课 `【核心必学】` 不用买车：DHU 桌面车机模拟器与 D-Pad、Rotary、日夜模式
@@ -292,13 +299,16 @@ adb forward tcp:5277 tcp:5277
 adb logcat | Select-String "CarApp|DHU|AndroidAuto"
 ```
 
+
 DHU 测试至少覆盖键盘 `D-Pad`、触控、旋转控制器 `Rotary`（若目标车机支持）、返回/主页、日夜 `night mode`、来电打断、导航播报、手机锁屏与拔线。每一步记录起点屏幕、操作数、是否出现不可用控件、焦点是否丢失、返回后是否回到正确页面。不能只点最顺利路径。
 
 模板的焦点顺序通常由 Host 决定，但应用应避免动态重排导致焦点跳走。列表加载新数据时保留当前选中项；收到刷新后不要把用户正在读的第一个页面换掉。`D-Pad` 环境不可依赖精确坐标，触控环境也不能只保留极小按钮。测试日志使用构建号、Host 版本、手机系统、连接方式和屏幕配置，并对账号、位置和消息内容脱敏。
 
 DHU 需要开发者模式和 Android Auto 测试配置；不要从第三方下载改包版“解锁模拟器”，不要伪造生产 Host 签名。若 DHU 成功但实车失败，下一步应记录车机固件、OEM 型号、USB/无线模式、模板 API 等级和 Host 日志，走官方/OEM 支持，而不是修改车辆系统。
 
-为了让模拟器结果可复现，建立固定测试脚本：每一步从哪个模板开始、使用触控还是 `D-Pad`/`Rotary`、数据是离线缓存还是实时、是否发生来电或导航播报、预期焦点与返回位置。每轮测试保存构建哈希、DHU 版本、手机系统、屏幕比例与通过结果。只截“最终页面”不足以证明过程安全；应记录步骤计数、刷新触发、模板错误和恢复路径。发现模板不兼容时，对同一 `CarAppApiLevel` 提供官方允许的简单降级，不通过减少内容字号、隐藏入口或自绘像素规避。
+为了让模拟器结果可复现，建立固定测试脚本：每一步从哪个模板开始、使用触控还是 `D-Pad`/`Rotary`、数据是离线缓存还是实时、是否发生来电或导航播报、预期焦点与返回位置。每轮测试保存构建哈希、DHU 版本、手机系统、屏幕比例与通过结果。只截“最终页面”不足以证明过程安全；应记录步骤计数、刷新触发、模板错误和恢复路径。
+
+发现模板不兼容时，对同一 `CarAppApiLevel` 提供官方允许的简单降级，不通过减少内容字号、隐藏入口或自绘像素规避。
 
 ### 第 13 课 `【核心必学】` Google Play 车载审核、certification 与常见拒审点
 
@@ -329,6 +339,7 @@ test_matrix:
   phone_call_interrupt: "待实测"
 ```
 
+
 提审备注要说明如何进入车载入口、支持哪些模板、哪些功能仅停车、如何处理位置与账号，以及测试车辆/Host 不可用时能提供的视频。审核员无法从手机桌面找到 Car App、测试账号过期、品类描述与实际功能不一致，都是可预防问题。若被拒，先读 Policy Center 原文、保留构建号与设备证据，再事实化申诉，不换包名重复提交。
 
 ## 阶段三：进阶——Apple CarPlay 与国产三大生态实战（第 14–21 课）
@@ -353,11 +364,14 @@ CarPlay 不是申请一个普通 iOS 权限就能显示界面。应用必须属�
 <true/>
 ```
 
+
 不获批时，正确做法是调整品类或先做 iPhone 端、CarPlay 模拟器原型与文档验证，而不是越狱、重签名、注入 dylib、改车机固件或抓取 Apple 私有服务。实车接入还需车机/MFi 合作，App 代码不能替代硬件认证。学习时把“手机 App 权限”和“车机/配件认证”分成两条责任链，沟通和排期会清晰得多。
 
 ### 第 15 课 `【核心必学】` CarPlay 生命周期：SceneDelegate、CPTemplateApplicationScene 与 CPInterfaceController
 
-CarPlay 界面由独立 scene 生命周期驱动。`CPTemplateApplicationScene` 代表 CarPlay 显示场景，`CPTemplateApplicationSceneDelegate` 接收连接/断开回调，并给出 `CPInterfaceController`。Controller 负责模板栈、根模板、push/pop、present/dismiss 与导航会话。它与 iPhone 主屏幕的 UIWindow、UIScene 分开，不应假设 CarPlay 页面与手机页面同时可见或有相同尺寸。
+CarPlay 界面由独立 scene 生命周期驱动。`CPTemplateApplicationScene` 代表 CarPlay 显示场景，`CPTemplateApplicationSceneDelegate` 接收连接/断开回调，并给出 `CPInterfaceController`。Controller 负责模板栈、根模板、push/pop、present/dismiss 与导航会话。
+
+它与 iPhone 主屏幕的 UIWindow、UIScene 分开，不应假设 CarPlay 页面与手机页面同时可见或有相同尺寸。
 
 | 对象 | 作用 | 工程要求 |
 | :--- | :--- | :--- |
@@ -390,6 +404,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 }
 ```
 
+
 示例只展示连接骨架，Scene 配置键、类名与 delegate 签名要以当前 CarPlay 文档为准。实际应用要在连接后读取共享状态，但不要从手机端直接跨线程操作 UIKit 对象；用明确队列/main actor 更新状态。断开后停止高频刷新、取消定位订阅与音频请求，再在重连时从持久化恢复。
 
 测试要覆盖手机锁屏、切换账号、导航中接电话、无线连接丢失、模板 push 后 App 进入后台以及两个 scene 同时存活。不要让车机模板依赖手机页面中的临时弹窗；CarPlay 用户看不到手机 UI，若重要状态只在手机提示，应转为合规模板或音频反馈。也不能通过隐藏/伪造 scene 生命周期来维持无限后台任务。
@@ -421,6 +436,7 @@ let list = CPListTemplate(
 interfaceController?.pushTemplate(list, animated: true, completion: nil)
 ```
 
+
 代码中的数量与文案是演示，车型能力、POI 数量和是否可在行驶中搜索要查官方文档。模板语义决定了页面层级：不要用 `CPInformationTemplate` 伪装自由 WebView，也不要在 `CPGridTemplate` 里放营销视频或复杂动画。搜索中用户输入长句时应由系统模板处理，App 不自行创建键盘；结果仅显示相关项与距离等短信息。
 
 数据模型应保持平台中立：一个 `ChargerSummary` 只含名称、距离、可用数量、兼容接口与状态，再由各生态薄壳翻译为模板。网络慢时先展示缓存并明确更新时间，结果变化不自动抢焦点。Apple 审核会看模板类别与真实业务是否一致，过度设计无法弥补信息架构问题。
@@ -442,6 +458,7 @@ maneuver.symbolImage = UIImage(systemName: "arrow.turn.up.right")
 navigationSession.add([maneuver])
 ```
 
+
 真实项目要先确认地图数据、路线计算、定位和导航语音的授权及类别规则。`CPManeuver` 的指令应短、可播报、与地图和当前定位一致；每条指令有稳定 ID，重复重算不导致播报跳变。到达、偏航、重新规划、取消、电话抢占与连接断开都要有状态和幂等处理。回放测试要把高速出口、连续匝道、隧道定位丢失与多语言播报纳入。
 
 安全方面，不允许在车机模板中展示大段路书、复杂路口图片或诱导点击的推荐；也不能通过本地缓存伪造实时路况。导航语音与音乐、电话的音频焦点冲突按平台规则处理。错误状态应说清“路线计算失败，是否重试”，不要弹无限重算或让屏幕反复刷新。
@@ -450,7 +467,9 @@ navigationSession.add([maneuver])
 
 ### 第 18 课 `【核心必学】` Wireless CarPlay、AirPlay 与 CarPlay Ultra 演进概览
 
-`Wireless CarPlay` 通常先用蓝牙完成发现、配对与身份协商，再建立 Wi-Fi 等高速链路承载 CarPlay 会话；有线方案则涉及 USB 与 Apple 认证体系。`AirPlay` 是 Apple 的媒体投送技术，和 CarPlay 生态有关联但不应理解为“任何 App 都能用 AirPlay API 把任意 UI 投到车机”。车机端由授权 Host 管理，App 开发者只通过 CarPlay Framework 提供允许的模板与媒体。
+`Wireless CarPlay` 通常先用蓝牙完成发现、配对与身份协商，再建立 Wi-Fi 等高速链路承载 CarPlay 会话；有线方案则涉及 USB 与 Apple 认证体系。`AirPlay` 是 Apple 的媒体投送技术，和 CarPlay 生态有关联但不应理解为“任何 App 都能用 AirPlay API 把任意 UI 投到车机”。
+
+车机端由授权 Host 管理，App 开发者只通过 CarPlay Framework 提供允许的模板与媒体。
 
 | 概念 | 作用 | 不能做什么 |
 | :--- | :--- | :--- |
@@ -496,6 +515,7 @@ acceptance:
   vehicle: "pending"
 ```
 
+
 双端 SDK 最常见的坑是版本矩阵而不是 API 难。手机升级、车机固件和 SDK 之间可能有三方兼容范围，必须建版本组合表；升级一方前先在台架复测。初始化失败要可观测但不能记录账号令牌、精确轨迹或原始音频。无网络时区分“缓存地图/音乐可用”和“必须在线”的功能，避免车机不断重试耗电。
 
 如果合作未获批准，不要用 ADB 安装未知 Host、修改车厂签名或伪造 VIN。可以先用平台中立的 `CarNavigationAdapter` 与本地数据模型实现产品核心，再等授权薄壳接入；这样不会因为某个生态排期阻塞整体开发。
@@ -525,6 +545,7 @@ class HiCarAdapter(private val bridge: CarSessionBridge) {
     fun onDestroy() = bridge.disconnect("service_destroyed")
 }
 ```
+
 
 示例不是 HiCar API 调用。实际实现要关注音频路由、卡片状态更新频率、账号登录、位置授权与分布式数据是否落盘。连接手机与车机后，业务层应收到标准化 `connected/ready/degraded/disconnected` 状态，而不是直接把 SDK 回调散落到 UI。用户在车机中选择设备、关闭蓝牙/Wi-Fi或删除配对时，App 必须停止后续尝试并清理敏感缓存。
 
@@ -556,6 +577,7 @@ class HiCarAdapter(private val bridge: CarSessionBridge) {
 }
 ```
 
+
 JSON 是项目能力清单示意，不是 Carlink 标准报文。实现时要向联盟或 OEM 索要 SDK 版本、支持的手机系统、车机基线、签名/证书、应用声明、测试工具和问题反馈渠道。多品牌适配的核心是能力协商：同一业务只声明实际支持的功能，车机不支持时显示基础列表或音频，不能把未知字段强塞给 Host。
 
 安全上，国产互联生态经常涉及设备身份、账号、位置、媒体与车辆展示能力。只申请业务必要权限，不采集与卡片无关的通讯录、图库、短信或车辆诊断数据；埋点字段最小化并尊重关闭个性化。商业上，签约与测试周期要放在项目计划早期，不要等 App 功能完成才开始找生态入口。最终交付包含版本矩阵、授权文档、测试记录和撤包/回滚流程，而不只是一个 APK。
@@ -578,6 +600,7 @@ sealed interface LinkState {
     data class Failed(val reason: String) : LinkState
 }
 ```
+
 
 | 状态 | 允许动作 | 退出条件/超时 | 关键日志 |
 | :--- | :--- | :--- | :--- |
@@ -604,6 +627,7 @@ sealed interface LinkState {
       关键指标：capture_ts -> encode_done -> receive -> render
 ```
 
+
 `keyframe` / `IDR` 是可独立解码的完整画面，丢帧或新订阅者加入时通常需要等待 IDR 才能恢复。过多 IDR 会抬高峰值带宽，过少则丢包后长时间花屏。`bitrate` 要随信道质量、动作复杂度、`thermal` 与 `battery` 状态调整，而不是永远追求最高码率。分辨率、帧率、量化参数、关键帧间隔与传输重传之间是系统工程取舍。
 
 | 延迟来源 | 观察方式 | 优化原则 |
@@ -622,6 +646,7 @@ on_packet_loss:
   else if decoder_cannot_recover: request_idr_with_cooldown
   if queue_delay > stale_frame_threshold: drop_expired_frames
 ```
+
 
 安全上，不得通过关闭签名/证书、修改车辆 Host 或使用未授权抓屏获取视频。应用能做的优化是减少不必要重绘、选择合适的编码档位、处理网络反馈、在不可恢复时显示稳定状态而非无限花屏。性能实验必须使用公开测试素材与授权设备，记录环境并避免把真实通知、车牌或聊天画面写入抓包。
 
@@ -658,6 +683,7 @@ val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSI
     .build()
 ```
 
+
 代码是 Android 结构示意，属性、API 与 CarPlay 路由要按平台当前文档实现。验收矩阵覆盖短导航、连续播报、来电、拒绝麦克风权限、拔线、耳机/车机输出与语音取消。日志不能保存原始音频、唤醒词片段或联系人姓名；隐私说明要准确描述麦克风用途、处理位置与保留时间。
 
 ### 第 25 课 `【进阶精通】` 交互与屏幕碎片化：touchscreen、Rotary、D-Pad、DPI 与 night mode
@@ -686,6 +712,7 @@ fun rowLimit(host: HostProfile): Int =
     if (host.largeScreen) minOf(6, host.recommendedRows) else 4
 ```
 
+
 示例只是能力抽象，不是 Car App Library 的 Host API。屏宽大不代表可以塞更多信息；行驶中一屏仍应只保留当前任务。对 800×480、宽屏、圆角和小 DPI 设备分别截图评审，检查标题、副标题、距离单位、长路名与翻译。长文本先截成短摘要并提供停车后的详情，不能用极小字号硬塞。
 
 `night mode` 要与系统状态联动，不要仅根据本机时间猜测。切换时避免高亮闪屏、图片白底突然刺眼或颜色缓存不更新。图片本身也要准备暗色适配，地图和广告尤其容易违背主题。焦点测试要从首页到深层再返回，确认每一步焦点可见且不会跳回第一项。
@@ -699,6 +726,7 @@ fun rowLimit(host: HostProfile): Int =
 ```text
 $GPRMC,例如时间,状态,纬度,半球,经度,半球,速度,航向,日期,磁偏角,模式*校验
 ```
+
 
 上面只是 NMEA 语句格式示意，坐标值、校验和与可用字段必须以当前 GPS/NMEA 标准和 OEM 接口为准。解析器要验证校验和、时间戳、定位质量、卫星数与异常跳变。`dead reckoning` 根据速度、航向和时间外推位置，误差会随时间增长，因此需要地图匹配、陀螺仪、多源观测和置信度；不要把它宣传成“永不漂移”。
 
@@ -742,6 +770,7 @@ fun budget(mode: ThermalMode) = when (mode) {
 }
 ```
 
+
 参数仅为策略示意，不是所有设备保证值。降低负载优先级应是减少不必要动画与分辨率/帧率、合并网络请求、关闭 debug 采集，并告知用户“已降低画质以保持稳定”；不得关闭热保护或让系统持续高功耗。恢复策略要带迟滞，避免温度在阈值附近振荡导致画面忽明忽暗。
 
 `battery` 管理还要考虑充电口/无线充电、车内高温和电池老化。不要在测试中通过 root 修改温控阈值或伪造温度；使用平台合法电量/热状态和实验室环境记录。验收做 1–2 小时连续车程（停车/合规道路）、导航+音乐+语音组合，记录外壳温度（遵守安全）、电量、丢帧、重连与音频中断。生产埋点只收匿名性能计数，并经用户同意，不上传轨迹明细。
@@ -764,6 +793,7 @@ sealed interface CarCommand {
     data object PauseAudio : CarCommand
 }
 ```
+
 
 Core 输出粗粒度、可序列化的 `UiState`：状态版本、会话、允许动作、页面摘要、位置质量、音频焦点与驾驶状态。适配器只能调用 Core 暴露的命令，不能绕过驾驶策略直接打开页面。一个 Action 在执行前由 Core 做能力与状态校验，例如“行驶中请求自由输入”返回 `RequiresParked`，车机薄壳据此选择语音或提示。
 
@@ -789,6 +819,7 @@ adb pull /data/misc/perfetto-traces/session.pftrace
 adb logcat -v threadtime | Select-String "CarApp|Session|AudioFocus|LinkState"
 xcrun xctrace record --template "Time Profiler" --attach "YourApp"
 ```
+
 
 命令文件名、权限与 trace 模板要按设备系统版本调整。一个有效问题单至少包含：复现步骤、构建号、手机/系统、车机/Host 固件、连接方式、屏幕模式、时间同步方式、trace/日志、错误码与是否可稳定复现。`crash` 时要保存堆栈与符号表映射（mapping/dSYM），必要时在“设置”或车载界面显示安全错误，不弹包含敏感路径的调试文本。
 
@@ -834,6 +865,7 @@ xcrun xctrace record --template "Time Profiler" --attach "YourApp"
 }
 ```
 
+
 架构上把隐私策略与业务状态绑定：进入导航才启动定位，退出/驻车后停止；打开语音才激活麦克风，禁用权限时仍可使用非语音功能。埋点使用字段白名单，禁止把完整消息、通讯录、原始坐标和车牌作为分析属性。第三方地图、语音、崩溃 SDK 要纳入数据清单，区域传输与保留策略以合同/法律要求为准。
 
 安全评审要问：谁能从服务端查询某辆车轨迹；撤销权限后多久停采；删除账号后备份何时清理；客服能否看到原始音频；日志是否会因异常把 token 打出来。发生数据泄露时停用相关流、保留证据、评估影响并按法律/合同通知。严禁通过读取未授权车机总线、导出其他乘客数据、监听未触发麦克风或伪造授权来“实现功能”。
@@ -870,6 +902,7 @@ test_campaign:
     - "one_hour_thermal_run"
 ```
 
+
 路测前检查手机电量、固定支架、线缆、散热、车机固件、配对环境与紧急停止流程。测试中由副驾操作/记录，驾驶员只看正常道路并保持注意力；不能在行驶中读 logcat、切换工程菜单、录屏后检查画面或输入命令。需要复现复杂故障时，先停车到安全地点或使用封闭场地。乘客录音/录像要告知并遵守隐私要求，车牌、住址、联系人等必须脱敏。
 
 问题证据包含时间线、构建号、设备、连接、网络、温度、复现步骤、日志与视频引用；严重度要区分“安全阻断”“核心路径失败”“体验退化”。温度数据可通过合规车内传感器/测试设备记录，遵守实验安全，不使用侵入式 CAN 工具。禁止为了“测得通过”篡改温控、车速、GNSS 或 Host 状态；不能把软件版本伪装成未获批设备。
@@ -896,6 +929,7 @@ adb shell dumpsys audio | Select-String "focus|duck|route"
 adb shell dumpsys connectivity | Select-String "Wifi|Bluetooth"
 adb logcat -v threadtime | Select-String "CarApp|Session|MediaCodec|AudioFocus"
 ```
+
 
 命令只是取证入口，不同 Android 版本字段可能变化。日志应包含单调时间、会话 ID、模板名、错误码与队列深度，不包含原始音频、完整位置和账号 token。`crash` 排障保存堆栈、mapping/dSYM、设备/固件与温度状态；不要在现场重复大量操作制造崩溃。
 
@@ -935,6 +969,7 @@ change_control:
   sdk_upgrade_requires_regression: true
   head_unit_firmware_upgrade_owner: "Tier1"
 ```
+
 
 分辨率不是唯一兼容项。同一车机可能在白天/夜间、触控/旋钮、USB/无线、手机高温、不同系统语言下表现不同；同一个生态也可能因 OEM 定制而缺少某些模板。兼容矩阵要包含手机型号/系统、车机硬件、固件、区域、连接、屏幕、输入、音频配置和实验结果，不能用“Android Auto 通用”覆盖所有车型。
 
@@ -976,6 +1011,7 @@ class NavigationCore(
 }
 ```
 
+
 共享层放导航计算、充电排序、音乐队列、权限策略、错误映射、缓存与数据模型；平台层实现 CarAppService/Screen 或 AAOS Activity/Service/Vehicle 接口。模板库可跨 Android 平台复用一部分对象，但必须分别编译、签名和测试。若 AAOS 需要车辆属性，不能从 Android Auto 侧直接复用 `CarHardwareManager` 假设，也不能让手机端薄壳调用车机私有权限。
 
 工程上建议多模块：`core-model`、`core-domain`、`core-policy`、`adapter-carapp`、`app-phone`、`app-automotive`。CI 对共享模块跑纯 JVM 测试，对两个平台分别打包与静态检查；依赖注入按 flavor 提供端口。禁止为了“复用”把手机隐私权限、位置采集或 ADB 调试逻辑带进车机版本。
@@ -1008,6 +1044,7 @@ system:
     metrics: ["crash_free", "p95_template_latency", "audio_interruptions"]
     forbidden_fields: ["raw_audio", "contact_list", "precise_track_history"]
 ```
+
 
 业务流建议：手机完成登录与偏好；车机首页显示“继续播放”和“附近充电站”；点充电站进入少量结果，按距离、接口与可用状态排序；整车续航不足以到达时用短提示给出沿途备选，不播放长广告；确认后调用各平台导航能力。充电价格与实时空闲由服务端加密返回并带更新时间，离线时明确使用缓存，禁止伪造“空闲”。
 
@@ -1147,6 +1184,7 @@ class ChargerScreen(private val context: CarContext) : Screen(context) {
 }
 ```
 
+
 ```swift
 // CarPlay：SceneDelegate + CPListTemplate 结构示意
 import CarPlay
@@ -1175,6 +1213,7 @@ final class ChargingCarPlaySceneDelegate: UIResponder,
 }
 ```
 
+
 ```kotlin
 // 多平台共享业务契约：平台薄壳将命令映射到各自模板/SDK
 interface CarNavigationAdapter {
@@ -1191,12 +1230,14 @@ sealed interface CarCommand {
 }
 ```
 
+
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <automotiveApp>
     <uses name="template" />
 </automotiveApp>
 ```
+
 
 模板使用顺序：先建纯 Kotlin 的导航/充电/播放领域模型和策略，再实现 Android Auto 与 CarPlay 薄壳；连接官方 SDK 前先完成 DHU/Xcode 模拟器；进入台架前验证音频焦点、热控、定位失锁与隐私；最后按任务单的官方授权和认证流程提交。若只能拿到模拟器结果，应在验收单明确标注实车与特定车型尚未验证。
 
@@ -1222,7 +1263,9 @@ sealed interface CarCommand {
 
 ### 四、一招验真：带徒弟做跨平台演练
 
-给徒弟一个“音乐 + 充电站导航”需求，要求在两个小时内涵盖：Android Auto 与 CarPlay 的入口及权限差异；一套领域模型与两条薄壳；列出一个行驶中禁用的功能及合规替代；画一遍蓝牙/配对到 Wi-Fi/TLS 重连状态；给出一个 Flow 检查结果与修复；说明高温、定位失锁和电话打断如何降级；列出实车测试安全负责人和脱敏要求。评审者随机删除 WiFi、拒绝麦克风、触发 5 步限制并关闭 GPS，观察方案是否仍保持安全、可恢复、无敏感数据泄露。能做到这些，才算真正掌握车载互联投屏，而不是只会点亮一块屏。
+给徒弟一个“音乐 + 充电站导航”需求，要求在两个小时内涵盖：Android Auto 与 CarPlay 的入口及权限差异；一套领域模型与两条薄壳；列出一个行驶中禁用的功能及合规替代；画一遍蓝牙/配对到 Wi-Fi/TLS 重连状态；给出一个 Flow 检查结果与修复；说明高温、定位失锁和电话打断如何降级；列出实车测试安全负责人和脱敏要求。
+
+评审者随机删除 WiFi、拒绝麦克风、触发 5 步限制并关闭 GPS，观察方案是否仍保持安全、可恢复、无敏感数据泄露。能做到这些，才算真正掌握车载互联投屏，而不是只会点亮一块屏。
 
 
 

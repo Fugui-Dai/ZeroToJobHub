@@ -1,5 +1,6 @@
 # 影视后期声音设计、人声修音降噪、配乐音效与达标响度混音实战（32 课 + 3 附录）
 
+
 > 官方文档基线（核验 2026-12-28）：[ITU-R BS.1770 响度测量标准](https://www.itu.int/rec/R-REC-BS.1770) · [EBU R128 响度建议](https://tech.ebu.ch/publications/r128) · [Adobe Audition 用户指南](https://helpx.adobe.com/audition/user-guide.html) · [Blackmagic Fairlight 文档](https://www.blackmagicdesign.com/products/davinciresolve/fairlight)
 
 > [!WARNING] 商业合规红线：商用配乐、音效库、采样与人声素材必须核查授权范围与投放渠道，严禁使用未授权热门歌曲或盗版音源；未经书面授权不得克隆他人声音、伪造新闻采访或商业代言；涉及旁白与数字人声音须遵守平台标识与《生成式人工智能服务管理暂行办法》及广告法规定。

@@ -1,5 +1,6 @@
 # 业务后端核心实战：支付对账 / 异步任务 / Webhook / 导入导出 / 时区与多租户
 
+
 > *合规提示：涉及真实资金的系统严禁跳过**服务端金额复算、回调签名验真、沙箱联调与每日对账**；前端传入的价格、折扣与“支付成功”状态一律不可信。支付平台 SDK、API 版本与加密细节变化频繁，接入时请以官方最新文档为准。*
 
 > **前置知识与本课定位**：请先掌握任意一门后端语言、SQL 与 [《认证授权》](../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html)。本课聚焦真实业务上线必踩的高代价工程模式：资金精度、状态机、防超卖、异步重试、Webhook、大导出、深分页、软删除、时区与多租户隔离。
@@ -76,6 +77,8 @@ print(split_discount_cents([1000, 1000, 1000], 100))
 标准目录骨架：`api/`（接口层）、`service/`（业务编排与状态机）、`domain/`（实体与枚举）、`infra/`（DB / MQ / 三方支付 Adapter）、`jobs/`（定时查单补偿与对账任务）。
 
 ### 第 2 课 `【核心必学】` 订单状态机设计（杜绝已取消订单变已支付）
+
+> **大白话理解**：订单状态机就是**严格的单行道**——只允许“待支付 → 已支付 → 已发货 → 已完成”，数据库更新语句必须带 `WHERE status = 'PENDING_PAY'` 条件，杜绝回调延迟把已取消订单改回已支付。
 
 ```text
                ┌────────(超时关单 / 用户取消)────────► CLOSED
@@ -419,7 +422,7 @@ def verify_with_rotation(raw_body: bytes, timestamp: str, sig_header: str, secre
 
 ### 第 16 课 `【核心必学】` 导出 50 万行 Excel 为什么把后端 OOM？
 
-同步执行 `SELECT * FROM orders` 把 50 万行全拽进内存并构造完整 DOM `.xlsx` 对象树，单次即可吃掉数 GB 触发容器 OOM Kill。
+同步执行 `SELECT * FROM orders` 把 50 万行全拽进内存并构造完整 DOM（网页文档结构树） `.xlsx` 对象树，单次即可吃掉数 GB 触发容器 OOM Kill。
 
 **生产导出 4 步**：① 异步任务返回 `202`；② 键集游标（`WHERE id > last_id ORDER BY id LIMIT 2000`）分批拉取并流式写 CSV 或 Streaming XLSX（如 EasyExcel / `openpyxl` `write_only=True`）；③ 上传对象存储 OSS/S3 返回短时预签名下载链接（如 24h）；④ **防 CSV 公式注入**。
 

@@ -1,5 +1,6 @@
 # Adobe After Effects（AE）零基础到动效包装、跟踪抠像与表达式精通
 
+
 > *安全与硬件提示：严禁破解安装包与盗版插件；AE 是著名“吃内存大户”，推荐 **`32GB` 内存起步** + 单独高速 SSD 作**磁盘缓存（Disk Cache）**！*
 
 > **前置知识与本课定位**：建议先懂 [《Adobe PS》](../adobe-photoshop-course/Adobe_Photoshop_PS_零基础到商业修图与海报精通教程.html) 图层/蒙版概念或 [《Adobe PR》](../adobe-premiere-pro-course/Adobe_Premiere_Pro_PR_专业视频剪辑与调色教程.html) 基础时间线。**别拿 AE 剪整条 30 分钟长片！** AE 是做 **酷炫片头、文字标题动画、MG 扁平动效、HUD 科技感包装、画面跟踪贴字、绿幕抠像与导出 Lottie 网页动效** 的王者。

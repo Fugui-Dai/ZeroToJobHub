@@ -1,5 +1,6 @@
 # GitHub 工具、搜索协作、供应链安全与开源贡献
 
+
 从 GitHub 仓库页面、安全下载、许可证、Issue 与 Watch 起步，掌握高级搜索、Discussions、Projects、Wiki、CC Switch、Magpie 与 Orca 等效率工具；再深入 Releases、GPG/SSH 签名、Packages、Pages、gh CLI、Dependabot、Secret Scanning、CodeQL、Rulesets 与开源贡献礼仪。重点是用证据判断项目可信度，而不是看到 Star 多就下载。
 
 ## 阶段一｜零基础（第 1–5 课）
@@ -21,6 +22,7 @@
                      ├──► Actions (CI/CD 自动化)
                      └──► 供应链安全 (Dependabot / Secret Scanning / CodeQL)
 ```
+
 
 > **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
 
@@ -350,7 +352,9 @@
 
 仓库可信度至少看六个证据：项目属于官方组织或可追溯作者，最近提交和发布仍活跃，Issue 与安全报告有回应，许可证清楚，Release 有稳定说明和校验，构建与测试可在干净环境复现。Star 只说明曾受关注，不证明当前无恶意代码；Fork 数、下载量和徽章也可能被伪造。下载工具优先从项目 README 指向的官方 Releases 进入，核对附件名称、发布时间、校验值或签名，再决定是否在隔离环境试用。涉及系统驱动、全局钩子、管理员权限、自动更新和 API Key 的工具，风险等级要单独提高。
 
-GitHub 官方功能可这样分工：Issue 记录待解决工作，Pull Request 承载变更与评审，Actions 执行构建和检查，Releases 发布固定制品与说明，Packages 管理包，Pages 发布静态内容，Discussions 进行社区交流，Projects 组织状态，Wiki 承载可持续维护的说明，Security 页面集中展示依赖、秘密和代码扫描。知识不要复制到四处；让每种信息只有一个主入口，其余位置只链接。官方文档应作为命令和行为的第一依据，博客、视频和模型摘要用于建立问题地图，不能代替版本化文档。
+GitHub 官方功能可这样分工：Issue 记录待解决工作，Pull Request 承载变更与评审，Actions 执行构建和检查，Releases 发布固定制品与说明，Packages 管理包，Pages 发布静态内容，Discussions 进行社区交流，Projects 组织状态，Wiki 承载可持续维护的说明，Security 页面集中展示依赖、秘密和代码扫描。
+
+知识不要复制到四处；让每种信息只有一个主入口，其余位置只链接。官方文档应作为命令和行为的第一依据，博客、视频和模型摘要用于建立问题地图，不能代替版本化文档。
 
 ### 附录 B：14 道折叠自测
 
@@ -370,7 +374,9 @@ GitHub 官方功能可这样分工：Issue 记录待解决工作，Pull Request 
 
 #### 三、常见失误复盘与排查顺序
 
-Dependabot、Secret Scanning、CodeQL、Rulesets 与签名各有边界，组合起来才是防线：依赖更新需要测试，秘密泄露要立即吊销，静态扫描要修根因，分支规则要有受控例外，Action 必须固定可信版本并最小授权。发现异常时先撤销 token、停用高风险工作流、保存日志，再清理与恢复。开源贡献和团队维护都要保留善意但明确边界：对新人给可执行的反馈，对安全漏洞走私密报告，对不切实际的催促给出范围与决定。可信协作不是永远说好，而是让证据、决定和后果都能追踪。
+Dependabot、Secret Scanning、CodeQL、Rulesets 与签名各有边界，组合起来才是防线：依赖更新需要测试，秘密泄露要立即吊销，静态扫描要修根因，分支规则要有受控例外，Action 必须固定可信版本并最小授权。发现异常时先撤销 token、停用高风险工作流、保存日志，再清理与恢复。
+
+开源贡献和团队维护都要保留善意但明确边界：对新人给可执行的反馈，对安全漏洞走私密报告，对不切实际的催促给出范围与决定。可信协作不是永远说好，而是让证据、决定和后果都能追踪。
 
 
 ### 零基础常见名词与缩写速查表

@@ -1,5 +1,6 @@
 # 商业摄影布光、影视运镜构图与分镜视听语言实战（32 课 + 3 附录）
 
+
 > 官方文档基线（核验 2026-12-28）：[ARRI 官方技术与教育资源](https://www.arri.com/en/learn-help/learn-help-camera-system) · [Sony 电影摄影机官方资料](https://www.sony.com/electronics/cinema-lines) · [Blackmagic Design 官方资料](https://www.blackmagicdesign.com/) · [Aputure 布光学习中心](https://www.aputure.com/)
 
 > [!WARNING] 商业合规红线：商业拍摄必须核查场地许可、肖像授权、音乐与素材版权；涉及影棚大功率灯具时要核对回路负载、散热、防烫与消防通道，禁止私拉乱接与无人值守高温灯具；绿幕、道具与食品展示不得伪造真实功效或误导消费者，商业外包需写清定金、修改轮次、器材损坏责任与源文件归属。

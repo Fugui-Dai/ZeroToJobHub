@@ -1,5 +1,6 @@
 # 强化学习（RL）与大模型后训练对齐：SFT / RLHF / DPO / GRPO（20 课 + 4 附录）
 
+
 > **合规与安全边界**：后训练对齐严禁用于绕过安全护栏、诱导违法有害输出或伪造测评刷榜；下载开源基座模型优先使用 `.safetensors` 格式并核查模型许可证与数据集授权；API Key 与实验平台 Token（如 `WANDB_API_KEY`、`HF_TOKEN`）严禁硬编码进代码仓库。
 
 > **前置知识与本课定位**：请先具备 [《Python 基础》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html)、[《数理逻辑桥接课》](../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html) 与 [《Transformer 与 HF》](../transformer-huggingface-course/Transformer架构深解与HuggingFace_transformers实战教程.html)。
@@ -140,7 +141,7 @@ for t in (0.3, 0.7, 1.0, 1.5):
 | 维度 | 错误写法 | 正确写法 |
 | :--- | :--- | :--- |
 | **Loss 计算范围** | `labels = input_ids.clone()`（连用户提问和系统提示一起算 loss） | 仅保留 Assistant 段 Token，其余全部填 `-100`（`completion_only`） |
-| **知识注入预期** | 靠 500 条 SFT 强塞全新专业数据库知识 | 新事实优先走 **RAG**；SFT 负责激活能力、规范格式与领域语气 |
+| **知识注入预期** | 靠 500 条 SFT 强塞全新专业数据库知识 | 新事实优先走 **RAG（先查本地资料再让大模型作答）**；SFT 负责激活能力、规范格式与领域语气 |
 | **EOS 结束符** | 数据末尾漏拼 `tokenizer.eos_token` | 严格用 `apply_chat_template(..., add_generation_prompt=False)` 保留完整结束符 |
 
 - **经验参数参考（具体随数据量与模型规模调整，以实验为准）**：LoRA 微调 7B/8B 常见 `lr = 1e-4 ~ 2e-4`、`epochs = 2–3`；全参微调常见 `lr = 1e-5 ~ 2e-5`。

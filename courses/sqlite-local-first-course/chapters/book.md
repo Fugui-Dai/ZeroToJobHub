@@ -1,5 +1,11 @@
 # SQLite 嵌入式数据库与 Local-First 应用实战：WAL / FTS5 / 备份与 Web Wasm
 
+> **一分钟学习坐标**
+> - **现行基线**：使用当前受支持 SQLite 3；STRICT 表与 PRAGMA 能力以实际 sqlite_version() 为准。
+> - **主线范围**：连接初始化 → STRICT 表 → WAL 写入
+> - **完成证据**：
+> - **边界提醒**：本地数据也要备份、加密或最小收集；跨设备同步涉及个人信息时遵守授权、删除和隐私要求。
+
 > **官方直链**（适配基线：`SQLite 3.45+ · WAL · FTS5 · Strict Tables` · 核验 `2026-12`，参数细节以官方最新文档为准）：[SQLite 官网](https://www.sqlite.org/) · [WAL 模式详解](https://www.sqlite.org/wal.html) · [Litestream 实时 S3 备份](https://litestream.io/)
 >
 > **跨课衔接**：需要多机并发写入、复杂行锁或异地多活时，可迁移至 [《PostgreSQL》](../postgresql-course/postgresql_complete_course.html) 或 [《MySQL》](../mysql-zero-to-job/MySQL零基础到精通完整教程.html)。
@@ -512,7 +518,7 @@ find /backup -name "app-clean-*.db" -mtime +14 -delete
 
 ### 第 17 课 `【核心必学】` `Litestream` 实时流式容灾备份至 S3/OSS/R2
 
-开源工具 **Litestream** 作为轻量旁路守护进程（常以 `systemd` 服务托管），持续监听 WAL 文件变更并秒级异步流式复制至 S3 / Cloudflare R2 / 阿里云 OSS，使单机 SQLite 具备接近秒级 RPO 的灾备能力。
+开源工具 **Litestream** 作为轻量旁路守护进程（常以 `systemd` 服务托管），持续监听 WAL 文件变更并秒级异步流式复制至 S3 / Cloudflare R2 / 阿里云 OSS，使单机 SQLite 具备接近秒级 RPO（故障时最多容忍丢多久的数据） 的灾备能力。
 
 ```yaml
 # /etc/litestream.yml（凭证通过系统环境变量注入，不写入文件）
@@ -642,7 +648,10 @@ def migrate(conn: sqlite3.Connection) -> None:
                 raise
 ```
 
-需重建表结构变更列约束时，按官方重建模式执行：`PRAGMA foreign_keys = OFF;` → 事务内建 `notes_new` → `INSERT INTO notes_new SELECT ... FROM notes` → `DROP TABLE notes` → `ALTER TABLE notes_new RENAME TO notes` → 重建索引与触发器 → `PRAGMA foreign_key_check;` → `PRAGMA foreign_keys = ON;`。注意：Python `sqlite3.executescript()` 会隐式提交挂起事务，因此生产迁移用逐条 `execute()` 包裹在显式 `BEGIN IMMEDIATE ... COMMIT` 中；升级前先 `VACUUM INTO` 备份原库。
+
+需重建表结构变更列约束时，按官方重建模式执行：`PRAGMA foreign_keys = OFF;` → 事务内建 `notes_new` → `INSERT INTO notes_new SELECT ... FROM notes` → `DROP TABLE notes` → `ALTER TABLE notes_new RENAME TO notes` → 重建索引与触发器 → `PRAGMA foreign_key_check;` → `PRAGMA foreign_keys = ON;`。
+
+注意：Python `sqlite3.executescript()` 会隐式提交挂起事务，因此生产迁移用逐条 `execute()` 包裹在显式 `BEGIN IMMEDIATE ... COMMIT` 中；升级前先 `VACUUM INTO` 备份原库。
 
 **最小练习**：向 `MIGRATIONS` 追加版本 3（新增 `updated_at INTEGER` 列并建索引）。
 
@@ -721,6 +730,7 @@ with closing(init_note_engine()) as conn:
     print(search_notes(conn, "VACUUM"))
 ```
 
+
 **最小练习**：验证 `UPDATE` 和 `DELETE` 主表记录后，旧关键词不再出现在 `notes_fts` 检索结果中。
 
 ---
@@ -792,3 +802,106 @@ with closing(init_note_engine()) as conn:
 | **独立交付** | `EXPLAIN` 无意外全表扫描，真实在临时库完成一次备份→恢复核对 | 只能照抄例题，换个需求或输入就卡住 |
 | **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 盲目加冗余索引拖慢写入，或从没实际测过备份文件能不能恢复 |
 | **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
+
+## 专题精修：SQLite 本地优先的关键判据与可复现验收
+
+### 现行基线
+
+- 使用当前受支持 SQLite 3；STRICT 表与 PRAGMA 能力以实际 sqlite_version() 为准。
+
+### 版本与高风险纠偏
+
+- PRAGMA foreign_keys=ON 必须在每个连接设置，不是数据库文件的一次性全局开关。
+- STRICT 不是把 SQLite 变成服务端数据库；真实类型约束要逐列声明，并在旧库迁移前备份。
+- WAL 允许读写并发但只有一个写者；不要把它误解为多进程任意并发写，checkpoint 与 busy_timeout 要纳入验收。
+
+### 易混概念对照
+
+| 易混概念 A | 易混概念 B | 核心区别 | 实战取舍 |
+| :--- | :--- | :--- | :--- |
+| rollback journal | WAL | 回滚日志写时让读者等待，WAL 让读写可并发但同库仍单写者 | 本地并发先设计单写队列 |
+| 类型亲和 | STRICT | 普通表可做亲和转换，STRICT 表严格拒绝不匹配类型 | 新表能否迁移需用实际版本试验 |
+
+### 术语核对
+
+| 术语 | 英文全称 | 工程含义 |
+| :--- | :--- | :--- |
+| STRICT | SQLite strict typing mode | 限制列只能存声明的数据类型 |
+| WAL | Write-Ahead Logging | 写前日志提高并发读写能力 |
+| PRAGMA | SQLite engine setting | 查询或设置连接级引擎行为 |
+| foreign_keys | PRAGMA foreign key switch | 每连接开启后外键才执行 |
+| EXPLAIN QUERY PLAN | SQLite query planner output | 显示索引选择的查询计划 |
+
+### 结构、内存与执行链图解
+
+#### 连接初始化
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 连接初始化                                                                     │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 打开本地数据库文件                                                      │
+│                                       ▼                                        │
+│ [处理] 执行 PRAGMA foreign_keys=ON                                             │
+│                                       ▼                                        │
+│ [处理] 设置 busy_timeout                                                       │
+│                                       ▼                                        │
+│ [输出] 确认 journal_mode=WAL                                                   │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### STRICT 表
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ STRICT 表                                                                      │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 声明列类型为 INT/INTEGER/REAL/TEXT/BLOB/ANY                             │
+│                                       ▼                                        │
+│ [处理] 插入值按声明类型严格检查                                                │
+│                                       ▼                                        │
+│ [处理] 不匹配则报错而非静默亲和转换                                            │
+│                                       ▼                                        │
+│ [输出] 迁移前验证旧表兼容性                                                    │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### WAL 写入
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ WAL 写入                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 写事务追加到 -wal                                                       │
+│                                       ▼                                        │
+│ [处理] 读者读取已提交快照                                                      │
+│                                       ▼                                        │
+│ [处理] checkpoint 把页写回主库                                                 │
+│                                       ▼                                        │
+│ [输出] 繁忙时设置超时与重试                                                    │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 索引计划
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 索引计划                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] WHERE 条件匹配索引前导列                                                │
+│                                       ▼                                        │
+│ [处理] EXPLAIN QUERY PLAN 看 SEARCH                                            │
+│                                       ▼                                        │
+│ [处理] 避免 SCAN 全表与表达式失配                                              │
+│                                       ▼                                        │
+│ [输出] 覆盖索引减少回表                                                        │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 真实报错与修复
+
+- **datatype mismatch**：核对 STRICT 表声明与实际绑定类型；不要静默关闭严格模式。
+- **database is locked**：缩短事务、开启 WAL、设置 busy_timeout，并让写入串行化。
+
+> [!WARNING]
+> **安全与合规边界**：本地数据也要备份、加密或最小收集；跨设备同步涉及个人信息时遵守授权、删除和隐私要求。

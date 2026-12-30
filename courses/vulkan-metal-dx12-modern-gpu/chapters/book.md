@@ -1,5 +1,6 @@
 # 现代显式图形 API：Vulkan / Metal / DX12 / WebGPU（28 课 + 2 附录）
 
+
 > **官方文档基线**：[Khronos Vulkan](https://www.khronos.org/vulkan/) · [Apple Metal](https://developer.apple.com/metal/) · [Microsoft Direct3D 12](https://learn.microsoft.com/en-us/windows/win32/direct3d12/directx-12-programming-guide) · [W3C WebGPU](https://www.w3.org/TR/webgpu/)
 > *学习安全与合规提醒*：图形 API 与驱动行为必须以对应版本规范、验证层和官方文档为准；调试工具、驱动 Beta 和显卡厂商工具只从官方渠道获取。不要抓取未授权商业游戏内容，不伪造 GPU 型号、帧时或带宽数据；移动端 GPU 行为要真机验证。
 

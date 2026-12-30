@@ -1,5 +1,6 @@
 # 大厂系统设计 10 大经典案例白板实战
 
+
 > 官方文档直链（100% 离线正文只把链接作为参考，不加载外部资源）：[AWS 架构中心](https://aws.amazon.com/architecture/) · [Google Cloud 架构框架](https://cloud.google.com/architecture/framework) · [Redis 文档](https://redis.io/docs/latest/) · [Apache Kafka 文档](https://kafka.apache.org/documentation/)
 >
 > 版本基线：系统设计四步框架 · 容量估算 · 一致性、缓存、消息与多地域；前置建议：了解一门后端语言、数据库、缓存、消息队列与基本网络概念；不要求做过超大规模系统

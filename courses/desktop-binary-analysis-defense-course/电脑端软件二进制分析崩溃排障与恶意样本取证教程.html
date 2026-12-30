@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("rev_desktop_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -55,7 +53,7 @@
 <blockquote class="callout callout-warning"><strong>合法与防御边界声明</strong>：本课程严格服务于<strong>自有桌面软件编译调试、线上崩溃转储排障、蓝队隔离沙箱恶意样本取证（威胁情报与 YARA 检测）以及软件正向安全加固</strong>。严禁将任何二进制分析技术用于商业软件破解、注册机制作、绕过 DRM/授权限制或未经授权的漏洞挖掘与攻击。</blockquote>
 <blockquote class="callout"><strong>主流开发与分析工具</strong>：Ghidra / IDA Free / GDB / LLDB / WinDbg / radare2（Rizin）+ VS Code（编写 Python/C 辅助脚本，仅限自有或授权样本）。下载官方工具后先用 <code>sha256sum</code> / <code>Get-FileHash</code> 核验官方 Releases <code>SHA256</code>（参数与版本特性以官方最新文档为准）。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：桌面端三大可执行文件深度解剖（第 1–6 课）</h2></section>
-<h3 id="sec-1-8" class="sub-h3">三大平台可执行容器总览对比表</h3>
+<h3 id="sec-1-9" class="sub-h3">三大平台可执行容器总览对比表</h3>
 <div class="table-wrap"><table><thead><tr><th>维度</th><th>Windows PE</th><th>Linux ELF</th><th>macOS Mach-O</th></tr></thead><tbody><tr><td>文件魔数（Hex）</td><td><code>4D 5A</code> (<code>MZ</code>) + <code>50 45 00 00</code> (<code>PE\0\0</code>)</td><td><code>7F 45 4C 46</code> (<code>\x7fELF</code>)</td><td><code>CF FA ED FE</code> (64B LE) / <code>CA FE BA BE</code> (Fat)</td></tr><tr><td>关键头部结构</td><td>DOS / COFF / Optional Header</td><td>ELF Header + Program/Section Headers</td><td>Mach Header + Load Commands</td></tr><tr><td>代码与只读数据节</td><td><code>.text</code> / <code>.rdata</code></td><td><code>.text</code> / <code>.rodata</code></td><td><code>__TEXT,__text</code> / <code>__TEXT,__cstring</code></td></tr><tr><td>全局读写数据节</td><td><code>.data</code></td><td><code>.data</code> / <code>.bss</code></td><td><code>__DATA,__data</code> / <code>__DATA,__bss</code></td></tr><tr><td>动态链接表</td><td>IAT / INT / EAT</td><td><code>.plt</code> / <code>.got</code> / <code>.got.plt</code> / <code>.dynsym</code></td><td><code>__la_symbol_ptr</code> / bind opcodes</td></tr><tr><td>签名与元数据</td><td>Authenticode (<code>DataDirectory[4]</code>)</td><td>发行版 GPG / ELF <code>.note.gnu.build-id</code></td><td><code>LC_CODE_SIGNATURE</code> + Notarization</td></tr><tr><td>系统自带只读工具</td><td><code>dumpbin</code>、<code>sigcheck</code></td><td><code>readelf</code>、<code>objdump</code>、<code>nm</code></td><td><code>otool</code>、<code>lipo</code>、<code>codesign</code>、<code>nm</code></td></tr></tbody></table></div>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 Windows PE 文件全景：DOS 头、NT 头与节区布局"><div class="lesson-head"><h3 class="lesson-title">第 1 课 Windows PE 文件全景：DOS 头、NT 头与节区布局 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
 <p>PE（Portable Executable）是 Windows <code>.exe</code>/<code>.dll</code>/<code>.sys</code> 的标准容器：</p>
@@ -399,38 +397,24 @@ gcc -O2 -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,
 <p>本地代码处于用户可控环境，分析人员最终可在运行时观察或篡改；核心鉴权、数据与算力须放在受控服务端。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-481" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-482" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>读二进制先抓两头</strong>：从导入 API 与引用字符串 XREF 切入核心模块，避免从第 1 行汇编顺序盲读。</li><li><strong>工具来源严格验签</strong>：仅用官网或官方 GitHub Releases 免费正版并校验 <code>SHA256</code>，远离不明第三方“破解汉化工具包”。</li><li><strong>发版三件套同步归档</strong>：每次正式发布归档“产物哈希 + 独立符号文件 PDB/DWARF + 编译加固参数清单”。</li></ol>
-<h3 id="sec-6-487" class="sub-h3">二、新人常见失误与排障顺序</h3>
+<h3 id="sec-6-488" class="sub-h3">二、新人常见失误与排障顺序</h3>
 <div class="table-wrap"><table><thead><tr><th>现象</th><th>常见真因</th><th>排查顺序</th></tr></thead><tbody><tr><td>内部敏感样本误传公开沙箱</td><td>未区分“查哈希”与“传原文件”</td><td>立即上报安全团队评估泄露面 → 轮换涉及凭据 → 改用内网隔离沙箱</td></tr><tr><td>YARA 上线后误报隔离正常业务</td><td>条件过宽（单短字符串/无魔数约束）</td><td>立即撤回规则并恢复误判文件 → 增加魔数/大小/组合特征 → 白名单回归验证</td></tr><tr><td>WinDbg <code>!analyze -v</code> 只显示裸偏移</td><td><code>.pdb</code> 缺失或 <code>GUID+Age</code> 不匹配</td><td>跑 <code>lmvm</code> 核对模块符号匹配状态 → 修正 <code>.sympath</code> 指向对应构建版本</td></tr><tr><td><code>readelf</code> 发现 <code>GNU_STACK</code> 可执行</td><td>编译链接引入 <code>-z execstack</code> 或遗留汇编缺 <code>.note.GNU-stack</code></td><td>排查构建脚本与内嵌汇编源，恢复非执行栈保护</td></tr></tbody></table></div>
-<h3 id="sec-6-496" class="sub-h3">三、随身工具箱</h3>
+<h3 id="sec-6-497" class="sub-h3">三、随身工具箱</h3>
 <p><code>Ghidra</code> · <code>GNU Binutils (readelf/objdump/addr2line/c++filt)</code> · <code>WinDbg / GDB / LLDB</code> · <code>Sysinternals ProcMon / Sigcheck</code> · <code>Wireshark</code> · <code>YARA</code> · <code>VS Code</code></p>
 <blockquote class="callout"><strong>标准工作流口诀</strong>：算哈希验签名 → 看头节与熵值 → 隔离快照观测行为 → 归档符号与加固编译 → YARA 白名单回归上线。</blockquote>
-<h3 id="sec-6-503" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-504" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>ELF</code></strong></td><td>Executable and Linkable Format</td><td>Linux / Android 可执行程序与 <code>.so</code> 动态库格式</td></tr><tr><td><strong><code>SHA256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对下载文件完整性</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>Mach-O</code></strong></td><td>Mach Object</td><td>macOS / iOS 可执行程序与动态库格式</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr><tr><td><strong><code>MD5</code></strong></td><td>Message-Digest Algorithm 5</td><td>老旧指纹算法，易碰撞伪造，禁用于密码或安全签名</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>GUI</code></strong></td><td>Graphical User Interface</td><td>图形界面：有窗口、按钮和图标，用鼠标点击操作</td></tr><tr><td><strong><code>EDR</code></strong></td><td>Endpoint Detection and Response</td><td>装在终端电脑上的行为监控与威胁响应工具</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr><tr><td><strong><code>URL</code></strong></td><td>Uniform Resource Locator</td><td>统一资源定位符，就是浏览器地址栏里完整的网址</td></tr><tr><td><strong><code>Git</code></strong></td><td>Git</td><td>分布式版本控制工具：记录代码历史、支持分支协作和回滚</td></tr></tbody></table></div>
-<h3 id="sec-6-522" class="sub-h3">精通级毕业验收项目与交付标准（电脑端软件二进制分析、崩溃排障与恶意样本取证（Windows / Linux / macOS））</h3>
+<h3 id="sec-6-523" class="sub-h3">精通级毕业验收项目与交付标准（电脑端软件二进制分析、崩溃排障与恶意样本取证（Windows / Linux / macOS））</h3>
 <ul><li><strong>综合实战任务</strong>：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。核心检验术语：<code>ELF</code>、<code>SHA256</code>、<code>API</code>、<code>Mach-O</code>。</li><li><strong>安全与边界红线</strong>：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>结论必须有地址、字节、报文或日志证据支撑，区分事实与推断</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>凭工具猜结果就下结论，跳过哈希保全与环境隔离</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（1 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/desktop-binary-analysis-defense-course/01-overview-concept.webp" data-ztjh-cap="跨平台桌面软件结构剖析安全实验台"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/desktop-binary-analysis-defense-course/01-overview-concept.webp" alt="跨平台桌面软件结构剖析安全实验台" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>跨平台桌面软件结构剖析安全实验台</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "rev_desktop_v1", "total": 26};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "rev_desktop_v1", "total": 26, "doneKey": "rev_desktop_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

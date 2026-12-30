@@ -1,5 +1,6 @@
 # 实时图形渲染与 Shader 编程入门：WebGL / GLSL / Vulkan（28 课 + 2 附录）
 
+
 > **权威免费学习与规范**：[The Book of Shaders（互动神站）](https://thebookofshaders.com/) · [MDN WebGL](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API) · [MDN WebGPU](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API) · [Khronos Vulkan](https://www.vulkan.org/)
 > *定位说明：打通 **游戏 TA 技术美术、Web3D、Unity/Cocos 特效与车载仪表炫酷动效** 的底层图形钥匙！*
 

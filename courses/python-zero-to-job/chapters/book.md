@@ -1,5 +1,11 @@
 # Python 零基础到后端、自动化与 AI 工程完整教程（Win / macOS / Linux 三端）
 
+> **一分钟学习坐标**
+> - **现行基线**：以 python.org 当前稳定 Python 3 版本及团队锁定版本为基线；环境优先 venv 或 uv，启用现代类型标注与路径对象。教学主线覆盖 Python 3.10+ 的结构化模式匹配，CPython 3.13 的 free-threaded 能力仍按实验构建与生态兼容性单独评估。
+> - **主线范围**：CPython 解释执行链 → 现代环境到可复现项目 → 标量、运算与模式匹配
+> - **完成证据**：服务端不会空转，连接超时可结束，线程与进程输出完成且日志带超时与错误分类。
+> - **边界提醒**：只从 python.org、PyPI 与官方编辑器渠道安装软件，禁止破解脚本。网络请求必须设置 timeout 并保留 TLS 校验，密钥经环境变量或密钥服务注入；抓取行为遵守 robots、服务条款、隐私与速率限制。不打印真实 QQ、邮箱、手机号、Cookie 或令牌。
+
 Python 语法接近自然英语，同时在**办公自动化、Web 后端、数据分析、合规采集、AI 大模型与 Agent 工程**五个方向具备成熟的生态。本课程覆盖 Windows / macOS / Linux 三端环境搭建、核心语法、工程化规范、FastAPI 后端、并发、测试、部署与求职高频考点。
 
 > **跨课衔接**：完成本课后，可继续学习 **[AI Agent 开发（72 课）](../ai-agent-course/AI_Agent_零基础到就业全套教程.html)**、**[AI Agent 工具实战使用（36 课）](../ai-agent-usage-guide/AI_Agent_与编程工具实战使用全套教程.html)**、**[PostgreSQL](../postgresql-course/postgresql_complete_course.html)** 与 **[Docker](../docker-devops-course/零基础到云原生运维与Docker全能实战教程.html)**。
@@ -10,9 +16,49 @@ Python 语法接近自然英语，同时在**办公自动化、Web 后端、数�
 
 ## 阶段一：三端环境、虚拟环境与入门语法（第 1–7 课）
 
-### 第 1 课：Python 定位、执行链路与现代工程目录结构`【零基础必修】`
+### 第 1 课：Python 能帮你做什么？3 分钟跑通第一行代码 `【零基础必修】`
 
-如果把 C/C++ 比作手工调校的高性能跑车（执行快、控制细、上手门槛高），Python 就是随身工具包里的多功能刀：语法简洁，擅长用少量代码调度底层由 C/Rust 编写的高性能库（如 NumPy、PyTorch、Pydantic、Ruff）。
+学编程最怕一上来背一堆名词，却不知道这门语言能干嘛。其实你只要把 Python 当成电脑里的“智能瑞士军刀”：别人点鼠标干 2 小时的重复活，它几行英文般的指令 2 秒干完。先看 **3 个普通人立刻用得上的例子**：
+
+1. **办公与账单自动化**：文件夹里躺着 100 份 Excel 报销单，Python 3 秒汇总总金额并生成新表（顺便给 500 张照片批量按日期重命名）。
+2. **搭建 Web 接口与小工具**：用 `FastAPI` 几分钟写出一个“待办清单后端接口”，手机、网页、小程序都能来存取数据。
+3. **数据分析与 AI 工程**：清洗几万行销售表出图，或者几行代码接入大模型 API，做自动总结文档、知识库问答（Agent）。
+
+> **防误导提示**：所谓“3 天学会 Python 月入过万”属于营销噱头。语法只是工具入口，岗位核心考核的是**问题拆解、工程结构、数据库/网络基础、排错能力与业务理解**。
+
+#### 第一步：3 分钟跑通你的第一段 Python 代码
+
+假设你已按第 2 课装好 Python（macOS/Linux 通常敲 `python3`，Windows 通常敲 `python`）。新建一个文件 `hello.py`，填入下面 4 行：
+
+```python
+print("你好，Python！")
+cups = 3
+price = 18
+print(f"买 {cups} 杯咖啡一共 {cups * price} 元")
+```
+
+打开终端，进入文件所在目录，执行：
+
+```bash
+python hello.py
+# macOS / Linux 若提示找不到命令，改用：python3 hello.py
+```
+
+#### 预期输出
+
+```text
+你好，Python！
+买 3 杯咖啡一共 54 元
+```
+
+看到这两行字，你就已经完成“写代码 → 让电脑执行 → 拿到结果”的完整闭环了！
+
+#### 新手最容易踩的 2 个报错现场
+
+- **报错 1**：`'python' 不是内部或外部命令`（Windows）或 `command not found: python`（macOS/Linux）。
+  - **原因与解决**：安装时没勾选 `Add python.exe to PATH`，或者系统命令叫 `python3`。别慌，第 2 课会一步步装好。
+- **报错 2**：`SyntaxError: invalid character '（' (U+FF08)`。
+  - **原因与解决**：写代码时切成了中文输入法，把 `()` 或 `""` 打成了全角 `（）` / `“”`。切回英文半角符号重试即可。
 
 | 适用场景 | 典型技术栈 | 备注 |
 | :--- | :--- | :--- |
@@ -22,21 +68,29 @@ Python 语法接近自然英语，同时在**办公自动化、Web 后端、数�
 | 合规公开数据采集 | `httpx`、`selectolax`、`Scrapy`、`Playwright` | 须遵守 `robots.txt` 与法规红线 |
 | AI 工程与 Agent | `httpx`、`openai` SDK、`PyTorch`、`LangGraph` | 胶水编排、结构化输出、评测 |
 
-> **防误导提示**：所谓“3 天学会 Python 月入过万”属于营销噱头。语法只是工具入口，岗位核心考核的是**问题拆解、工程结构、数据库/网络基础、排错能力与业务理解**。
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 工程规范（选读）</summary>
 
-#### CPython 解释器执行链路与工程目录树
+如果把 C/C++ 比作手工调校的高性能跑车（执行快、控制细、上手门槛高），Python 就是随身工具包里的多功能刀：语法简洁，擅长用少量代码调度底层由 C/Rust 编写的高性能库（如 NumPy、PyTorch、Pydantic、Ruff）。
+
+#### CPython 解释器执行链路
 
 最常用的官方解释器是 **CPython**，其执行流程为：
 
 ```text
-源码 (.py) ──词法/语法分析──▶ 抽象语法树 (AST) ──编译──▶ 字节码 (.pyc, 存 __pycache__/)
-                                                              │
-                                                              ▼
-                                                  CPython 虚拟机 (PVM) 逐条执行
-                                                  （存在 GIL：多线程适合 IO，多进程适合 CPU）
+源码 (.py) ──词法/语法分析──▶ 抽象语法树 (AST)
+                                  │
+                                  ▼  编译
+                       字节码 (.pyc, 存 __pycache__/)
+                                  │
+                                  ▼
+                  CPython 虚拟机 (PVM) 逐条执行
+            （含 GIL：多线程适合 IO，多进程适合 CPU）
 ```
 
-现代 Python 工程推荐使用 `src/` 布局，避免本地测试误导入未安装的根目录文件：
+#### 现代 Python 工程目录树
+
+真正做项目时，推荐使用 `src/` 布局，避免本地测试误导入未安装的根目录文件：
 
 ```text
 my-python-app/
@@ -55,29 +109,27 @@ my-python-app/
 ```
 
 **核心术语速查**：
+
 - **解释器（Interpreter）**：读取 `.py` 文件并执行代码的程序（即 `python` / `python3`）。
 - **包（Package）**：包含 `.py` 模块和（通常）`__init__.py` 的目录。
 - **虚拟环境（Virtual Environment）**：为单个项目隔离出来的独立 Python 副本与第三方库目录。
 - **依赖锁文件（Lockfile）**：精确记录每个直接/间接依赖版本号的文件，防止“我电脑上能跑，服务器报错”。
 
+</details>
+
 **最小练习**：列出 2 件日常需要重复手工执行的电脑操作，标注输入文件格式与期望输出结果。
 
 ---
 
-### 第 2 课：Windows / macOS / Linux 三端安装与虚拟环境（`venv` / `uv`）`【零基础必修】`
+### 第 2 课：Windows / macOS / Linux 三端安装与虚拟环境（`venv` / `uv`） `【零基础必修】`
 
-直接往系统全局 Python 安装第三方包，很容易出现 A 项目要求 `pydantic==1.10`、B 项目要求 `pydantic==2.x` 的版本冲突。工程规范是：**一个项目一个独立虚拟环境**。
+刚装完 Python 的新手常遇到“装了 B 项目，结果 A 项目突然跑不起来了”——根因是两个项目共用同一个全局仓库，一个要 `pydantic==1.10`，另一个要 `pydantic==2.x`，版本直接打架。
 
-#### 包管理工具对比
+解决办法就像**给每个项目单独建一个工具箱（虚拟环境 `.venv`）**，各装各的包，互不干扰。
 
-| 工具 | 速度 | 管理 Python 版本 | 锁文件 | 适用建议 |
-| :--- | :--- | :--- | :--- | :--- |
-| `venv` + `pip` | 慢 | 否（依赖系统预装） | 需手动 `pip freeze` | 零额外安装、学习理解原理 |
-| `uv`（Astral） | 极快（Rust 实现） | 是（`uv python install`） | 内置 `uv.lock` | 现役新项目首选 |
-| `conda` / `mamba` | 中 | 是（含 C/CUDA 库） | `environment.yml` | 传统生信/复杂二进制科学计算 |
+#### 最小安装与初始化步骤
 
-三端安装要点：
-- **Windows**：从 `python.org` 安装时勾选 **`Add python.exe to PATH`**，或终端执行 `winget install Python.Python.3.12`。
+- **Windows**：从 `python.org` 安装时务必勾选 **`Add python.exe to PATH`**，或终端执行 `winget install Python.Python.3.12`。
 - **macOS**：使用 `brew install python`，不要修改或卸载系统自带 Python。
 - **Linux（Ubuntu/Debian）**：执行 `sudo apt update && sudo apt install -y python3 python3-venv python3-pip`。
 
@@ -91,9 +143,34 @@ uv add httpx pydantic
 uv run python -c "import httpx, pydantic; print(httpx.__version__, pydantic.__version__)"
 ```
 
-> **Windows PowerShell 排错**：激活 `.venv\Scripts\Activate.ps1` 若报“禁止运行脚本”，仅对当前用户开启本地签名策略：`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`（不要设为 `Unrestricted`）。在 IDE 中同时按 `Ctrl+Shift+P` → `Python: Select Interpreter`，选中当前项目的 `.venv`。
+#### 预期输出
 
-**错误写法 vs 正确写法**：
+```text
+0.28.1 2.10.4
+```
+
+*(实际版本号会随安装时间略微更新；只要打印出两个空格分隔的版本号且没有红色报错，就说明虚拟环境和依赖都就绪了！)*
+
+#### 新手最容易踩的 2 个报错现场
+
+- **报错 1（Windows PowerShell）**：激活 `.venv\Scripts\Activate.ps1` 时提示“禁止运行脚本”。
+  - **解决**：仅对当前用户开启本地签名策略：`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`（不要设为 `Unrestricted`）。
+- **报错 2**：明明 `pip install` 成功了，运行时却报 `ModuleNotFoundError`。
+  - **原因与解决**：编辑器没选中当前项目的 `.venv`。在 VS Code 中按 `Ctrl+Shift+P` → `Python: Select Interpreter`，选中 `.venv` 里的 Python 即可。
+
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 工程规范（选读）</summary>
+
+#### 包管理工具对比
+
+| 工具 | 速度 | 管理 Python 版本 | 锁文件 | 适用建议 |
+| :--- | :--- | :--- | :--- | :--- |
+| `venv` + `pip` | 慢 | 否（依赖系统预装） | 需手动 `pip freeze` | 零额外安装、学习理解原理 |
+| `uv`（Astral） | 极快（Rust 实现） | 是（`uv python install`） | 内置 `uv.lock` | 现役新项目首选 |
+| `conda` / `mamba` | 中 | 是（含 C/CUDA 库） | `environment.yml` | 传统生信/复杂二进制科学计算 |
+
+#### 错误写法 vs 正确写法
+
 ```bash
 # ✗ 错误：直接装进系统全局环境，无版本锁定
 pip install fastapi uvicorn
@@ -105,22 +182,19 @@ pip install "fastapi>=0.115,<1" "uvicorn>=0.30,<1"
 pip freeze > requirements.txt
 ```
 
+</details>
+
 **最小练习**：用上方命令生成器在空目录创建 `.venv`，激活后运行 `python -m pip list`，确认仅含基础包。
 
 ---
 
-### 第 3 课：变量、数据类型、金额精度、f-string 与输入输出`【零基础必修】`
+### 第 3 课：变量、数据类型、金额精度、f-string 与输入输出 `【零基础必修】`
 
-变量可以理解为“贴在数据对象上的标签”。Python 是**动态强类型**语言：变量无需事先声明类型，但不会随意把数字和字符串隐式拼在一起相加。
+变量可以理解为“贴在数据对象上的标签”。很多人写财务小脚本时直接写 `0.1 + 0.2`，结果算出来居然不是 `0.3`——因为电脑底层用二进制存小数，就像十进制写不尽 `1/3` 一样。算钱必须用 `Decimal`，并且数字外面一定要加引号！
 
-| 类型 | 示例 | 可变性 | 典型用途 |
-| :--- | :--- | :--- | :--- |
-| `int` | `42`, `-7`, `1_000_000` | 不可变 | 计数、ID、以“分”存储的金额 |
-| `float` | `3.14`, `0.1` | 不可变 | 科学测量/比率（**禁止用于财务算钱**） |
-| `Decimal` | `Decimal("19.90")` | 不可变 | 财务金额精确十进制计算 |
-| `str` | `"阿明"`, `'ok'` | 不可变 | 文本、JSON 字段、路径名称 |
-| `bool` | `True`, `False` | 不可变 | 条件开关（`bool` 是 `int` 子类） |
-| `None` | `None` | 不可变 | 表示“空/缺失值”，用 `is None` 判断 |
+#### 最小可跑示例
+
+保存为 `vars_demo.py` 并运行 `python vars_demo.py`：
 
 ```python
 from decimal import Decimal
@@ -128,15 +202,29 @@ from decimal import Decimal
 name = "阿明"
 age = 22
 print(f"{name} 今年 {age} 岁")           # f-string 格式化
-print(f"占比: {2 / 3:.2%}")              # 输出: 占比: 66.67%
-print(f"序号: {7:04d}")                  # 输出: 序号: 0007
+print(f"占比: {2 / 3:.2%}")              # 保留两位百分比
+print(f"序号: {7:04d}")                  # 左侧补 0 至 4 位
 
 # 金额计算对比：float 二进制浮点有精度误差
-print(0.1 + 0.2)                         # 0.30000000000000004
-print(Decimal("0.1") + Decimal("0.2"))   # 0.3
+print(0.1 + 0.2)
+print(Decimal("0.1") + Decimal("0.2"))
 ```
 
-**错误写法 vs 正确写法**：
+#### 预期输出
+
+```text
+阿明 今年 22 岁
+占比: 66.67%
+序号: 0007
+0.30000000000000004
+0.3
+```
+
+#### 新手最容易踩的 2 个报错现场
+
+- **坑 1**：`input()` 拿到的永远是字符串，直接 `age + 1` 会报 `TypeError: can only concatenate str (not "int") to str`。
+- **坑 2**：用 `float` 算钱差几厘钱，或者用 `name == None` 判断空值（正确写法是 `is None`）。
+
 ```python
 # ✗ 错误 1：input() 返回字符串，直接 +1 报 TypeError
 age = input("年龄: ")
@@ -159,11 +247,29 @@ if name is None:
     pass
 ```
 
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 工程规范（选读）</summary>
+
+Python 是**动态强类型**语言：变量无需事先声明类型，但不会随意把数字和字符串隐式拼在一起相加。
+
+| 类型 | 示例 | 可变性 | 典型用途 |
+| :--- | :--- | :--- | :--- |
+| `int` | `42`, `-7`, `1_000_000` | 不可变 | 计数、ID、以“分”存储的金额 |
+| `float` | `3.14`, `0.1` | 不可变 | 科学测量/比率（**禁止用于财务算钱**） |
+| `Decimal` | `Decimal("19.90")` | 不可变 | 财务金额精确十进制计算 |
+| `str` | `"阿明"`, `'ok'` | 不可变 | 文本、JSON 字段、路径名称 |
+| `bool` | `True`, `False` | 不可变 | 条件开关（`bool` 是 `int` 子类） |
+| `None` | `None` | 不可变 | 表示“空/缺失值”，用 `is None` 判断 |
+
+**为什么 `Decimal("0.1")` 必须传字符串？** 如果写成 `Decimal(0.1)`，括号里的 `0.1` 会先被当成 `float` 产生二进制误差，再传进 `Decimal` 就已经晚了。也可以直接存整数“分”（如 1990 代表 19.90 元），运算最快且零误差。
+
+</details>
+
 **最小练习**：编写 BMI 计算脚本（`bmi = weight / (height ** 2)`），处理非法非数字输入并用 `f"{bmi:.1f}"` 保留一位小数。
 
 ---
 
-### 第 4 课：条件判断、缩进规则与循环控制`【零基础必修】`
+### 第 4 课：条件判断、缩进规则与循环控制 `【零基础必修】`
 
 Python 不使用 `{}` 花括号界定代码块，统一采用 **4 个空格缩进**。分支与循环覆盖 `if / elif / else`、`for ... in ...`、`range(start, stop, step)`、`while`、`break`、`continue` 以及循环的 `else` 子句（仅当循环未被 `break` 打断时执行）。
 
@@ -187,6 +293,16 @@ for s in scores:
         break
 else:
     print("全部成绩合法")
+```
+
+**预期输出**：
+
+```text
+第 1 位: 58 -> C
+第 2 位: 72 -> B
+第 3 位: 91 -> A
+第 4 位: 84 -> B
+全部成绩合法
 ```
 
 **错误写法 vs 正确写法**：
@@ -214,14 +330,14 @@ process(user)
 
 ---
 
-### 第 5 课：四大核心容器（`list` / `tuple` / `dict` / `set`）`【零基础必修】`
+### 第 5 课：四大核心容器（`list` / `tuple` / `dict` / `set`） `【零基础必修】`
 
-| 容器 | 语法示例 | 有序 | 可变 | 可重复 | 查找复杂度 | 典型场景 |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `list` | `[1, 2, 3]` | 是 | 是 | 是 | `in` 为 `O(n)` | 顺序清单、结果集 |
-| `tuple` | `(10, 20)` | 是 | 否 | 是 | `in` 为 `O(n)` | 坐标、多返回值、字典键 |
-| `dict` | `{"id": 1}` | 是（3.7+ 插入序） | 是 | 键不可重复 | 按键查 `O(1)` | 索引表、JSON 对象、计数器 |
-| `set` | `{"a", "b"}` | 否 | 是 | 否 | `in` 为 `O(1)` | 去重、白名单校验、交并差集 |
+| 容器 | 示例 | 特性（有序 / 可变 / 可重复） | 查找复杂度 | 典型场景 |
+| :--- | :--- | :--- | :--- | :--- |
+| `list` | `[1, 2, 3]` | 有序 · 可变 · 可重复 | `in` 为 `O(n)` | 顺序清单、结果集 |
+| `tuple` | `(10, 20)` | 有序 · 不可变 · 可重复 | `in` 为 `O(n)` | 坐标、多返回值、字典键 |
+| `dict` | `{"id": 1}` | 插入序(3.7+) · 可变 · 键唯一 | 按键 `O(1)` | 索引表、JSON 对象、计数器 |
+| `set` | `{"a", "b"}` | 无序 · 可变 · 元素唯一 | `in` 为 `O(1)` | 去重、白名单、交并差集 |
 
 **引用与拷贝**：`b = a` 只增加了一个指向同一列表对象的标签，修改 `b` 会同步改动 `a`。浅拷贝使用 `a.copy()` 或 `a[:]`；包含嵌套列表/字典时使用 `copy.deepcopy(a)`。
 
@@ -235,6 +351,13 @@ counts = Counter(items)                  # Counter({3: 3, 2: 2, 1: 1})
 
 user = {"id": 1, "name": "A"}
 role = user.get("role", "guest")         # 键不存在时安全返回默认值
+print(unique_ordered, counts, role)
+```
+
+**预期输出**：
+
+```text
+[1, 2, 3] Counter({3: 3, 2: 2, 1: 1}) guest
 ```
 
 **错误写法 vs 正确写法**：
@@ -261,7 +384,7 @@ if user_id in blocked_set:
 
 ---
 
-### 第 6 课：推导式、切片与迭代工具（地道 Python 写法）`【核心必学】`
+### 第 6 课：推导式、切片与迭代工具（地道 Python 写法） `【核心必学】`
 
 推导式（Comprehension）把“建空容器 → 循环 → 过滤 → 追加”压缩成可读的一行表达式；切片语法 `seq[start:stop:step]` 统一适用于 `list`、`tuple` 和 `str`（左闭右开）。
 
@@ -279,6 +402,13 @@ reversed_str = "hello"[::-1] # "olleh"
 
 # 大数据量求和时用生成器表达式 (...) 而非列表 [...]，避免分配整块内存
 total_sq = sum(x * x for x in range(1_000_000))
+print(evens, active_names, reversed_str, total_sq)
+```
+
+**预期输出**：
+
+```text
+[0, 4, 8, 12, 16] {1: 'A'} olleh 333332833333500000
 ```
 
 **可读性约束**：推导式最多嵌套 1 层，且不把带副作用的函数调用（如发网络请求、写文件）塞进推导式；超过 80 字符或含复杂分支时拆回普通 `for` 循环。
@@ -287,7 +417,7 @@ total_sq = sum(x * x for x in range(1_000_000))
 
 ---
 
-### 第 7 课：函数、参数传递、类型标注（Type Hints）与作用域`【核心必学】`
+### 第 7 课：函数、参数传递、类型标注（Type Hints）与作用域 `【核心必学】`
 
 函数遵循“单一职责、输入明确、返回明确”原则。现代 Python（3.10+）支持 `X | Y` 联合类型与内置容器泛型（`list[str]`、`dict[str, int]`），配合 `mypy` / `pyright` / `Pylance` 可在运行前提前发现类型错误。
 
@@ -325,6 +455,13 @@ def add_item(item: str, box: list[str] | None = None) -> list[str]:
         box = []
     box.append(item)
     return box
+print(add_item("a"), add_item("b"))
+```
+
+**预期输出（修复后）**：
+
+```text
+['a'] ['b']
 ```
 
 **LEGB 作用域查找顺序**：Local（函数内）→ Enclosing（外层嵌套函数）→ Global（模块顶层）→ Built-in（内置名称如 `len`、`list`）。不要把自定义变量命名为 `list`、`dict`、`str`、`id`、`type`，以免遮蔽内置函数。
@@ -335,7 +472,7 @@ def add_item(item: str, box: list[str] | None = None) -> list[str]:
 
 ## 阶段二：工程基础、文件自动化与面向对象（第 8–14 课）
 
-### 第 8 课：模块、包、导入机制与 `if __name__ == "__main__":``【核心必学】`
+### 第 8 课：模块、包、导入机制与 `if __name__ == "__main__":` `【核心必学】`
 
 把代码拆成职责清晰的模块（单个 `.py` 文件）与包（含 `__init__.py` 的目录），可显著降低维护成本。Python 导入时会执行目标模块的顶层代码，因此可独立运行的脚本入口须包裹在 `if __name__ == "__main__":` 内。
 
@@ -354,6 +491,12 @@ if __name__ == "__main__":
     main()
 ```
 
+**预期输出**（执行 `PYTHONPATH=src python -m my_app.main`）：
+
+```text
+alice@example.com
+```
+
 **常见导入坑点**：
 - **循环导入（Circular Import）**：`a.py` 顶层 import `b.py`，`b.py` 顶层又 import `a.py`。解法是把共用数据结构抽到第三模块 `types.py` 或 `models.py`。
 - **脚本名冲突**：把测试文件命名为 `json.py` 或 `httpx.py` 会遮蔽标准库/第三方库，运行直接报 `AttributeError: partially initialized module`。
@@ -362,7 +505,7 @@ if __name__ == "__main__":
 
 ---
 
-### 第 9 课：跨平台路径 `pathlib` 与 UTF-8 文件读写`【核心必学】`
+### 第 9 课：跨平台路径 `pathlib` 与 UTF-8 文件读写 `【核心必学】`
 
 `pathlib.Path` 用 `/` 运算符自动适配 Windows（`\`）与 macOS/Linux（`/`），取代繁琐且易错的 `os.path.join` 字符串拼接。
 
@@ -386,6 +529,12 @@ with target.open("r", encoding="utf-8") as f:
             print(line.rstrip())
 ```
 
+**预期输出**（假设目录内仅生成了 `notes.txt`）：
+
+```text
+找到 0 个 md 文件，共 0 字节
+```
+
 **错误写法 vs 正确写法**：
 ```python
 # ✗ 错误 1：硬编码反斜杠路径 + Windows 未传 encoding 默认使用 GBK
@@ -403,7 +552,7 @@ with p.open("r", encoding="utf-8") as f:
 
 ---
 
-### 第 10 课：JSON、CSV 与办公表格自动化（Excel 批处理）`【核心必学】`
+### 第 10 课：JSON、CSV 与办公表格自动化（Excel 批处理） `【核心必学】`
 
 结构化数据交换优先用标准库 `json`、`csv`，Excel 批处理使用 `openpyxl`（保样式/公式）或 `pandas`/`polars`（大表聚合清洗）。
 
@@ -428,6 +577,15 @@ Path("summary.json").write_text(
 )
 ```
 
+**预期输出**（生成 `summary.json` 示例）：
+
+```json
+{
+  "餐饮": "128.50",
+  "交通": "36.00"
+}
+```
+
 **关键参数备忘**：
 - `json.dumps(..., ensure_ascii=False)`：保留可读中文，不转义成 `\uXXXX`。
 - `open(..., newline="", encoding="utf-8-sig")`：读写供 Windows Excel 打开的 CSV 时带 BOM，防止中文乱码与多余空行。
@@ -437,7 +595,7 @@ Path("summary.json").write_text(
 
 ---
 
-### 第 11 课：异常捕获、`logging` 日志与 IDE 断点调试`【核心必学】`
+### 第 11 课：异常捕获、`logging` 日志与 IDE 断点调试 `【核心必学】`
 
 工程代码用**具体异常类型**处理可预见错误，用 `logging` 模块替代散落各处的 `print()`（可按级别过滤、带时间戳、写入轮转文件）。
 
@@ -460,6 +618,12 @@ def read_config(path: Path) -> str | None:
     except PermissionError:
         logger.exception("无权限读取配置文件: %s", path)
         raise
+```
+
+**预期输出**（当目标文件不存在时）：
+
+```text
+2026-12-26 18:30:01,120 WARNING [__main__] 配置文件不存在: config.toml
 ```
 
 **错误写法 vs 正确写法**：
@@ -486,7 +650,7 @@ except (TimeoutError, ConnectionError) as exc:
 
 ---
 
-### 第 12 课：面向对象、`@dataclass`、`Pydantic` 与魔术方法`【核心必学】`
+### 第 12 课：面向对象、`@dataclass`、`Pydantic` 与魔术方法 `【核心必学】`
 
 | 建模方式 | 适用场景 | 运行时校验 | 序列化 JSON |
 | :--- | :--- | :--- | :--- |
@@ -513,13 +677,19 @@ u = UserPayload.model_validate({"name": "阿明", "age": "22"})  # 自动校验�
 print(item, u.model_dump())
 ```
 
+**预期输出**：
+
+```text
+Lesson(title='FastAPI 入门', minutes=30, done=False) {'name': '阿明', 'age': 22}
+```
+
 **常见魔术方法**：`__repr__`（调试可读表示）、`__len__`（支持 `len(obj)`）、`__enter__/__exit__`（支持 `with` 管理资源）。
 
 **最小练习**：定义一个不可变 `@dataclass` `Expense(category, amount_cents, note="")`，并编写 `UserPayload` 测试非法年龄抛 `ValidationError`。
 
 ---
 
-### 第 13 课：正则表达式与文本清洗实战`【核心必学】`
+### 第 13 课：正则表达式与文本清洗实战 `【核心必学】`
 
 正则表达式适合提取格式规整的日志字段（IP、日期、状态码、错误号），**不适合硬解析复杂嵌套 HTML 或 JSON**（HTML 用 `selectolax`/`BeautifulSoup`，JSON 用 `json`）。
 
@@ -538,7 +708,13 @@ LOG_RE = re.compile(r"(?P<date>\d{4}-\d{2}-\d{2})\s+(?P<level>INFO|WARN|ERROR)\s
 line = "2026-12-26 ERROR timeout talking to db"
 m = LOG_RE.search(line)
 if m:
-    print(m.groupdict())   # {'date': '2026-12-26', 'level': 'ERROR', 'msg': 'timeout talking to db'}
+    print(m.groupdict())
+```
+
+**预期输出**：
+
+```text
+{'date': '2026-12-26', 'level': 'ERROR', 'msg': 'timeout talking to db'}
 ```
 
 **性能与安全防坑**：复杂正则含嵌套量词如 `(a+)+$` 在特定输入下会触发指数级回溯（ReDoS，CPU 100% 卡死）。高频匹配务必用 `re.compile()` 预编译并避免嵌套量词。
@@ -547,7 +723,7 @@ if m:
 
 ---
 
-### 第 14 课：装饰器、生成器（`yield`）与上下文管理器`【进阶精通】`
+### 第 14 课：装饰器、生成器（`yield`）与上下文管理器 `【进阶精通】`
 
 - **装饰器**：在不修改原函数内部代码的前提下，外包一层计时、重试、鉴权或缓存（`functools.lru_cache`）逻辑；使用 `@functools.wraps(fn)` 保留原函数名与文档字符串。
 - **生成器（`yield`）**：按需逐条产出结果，处理 10 GB 日志文件仅占几 MB 内存。
@@ -591,7 +767,7 @@ def step(name: str):
 
 ## 阶段三：网络、Web 后端、并发与测试（第 15–21 课）
 
-### 第 15 课：HTTP 客户端 `httpx` / `requests` 与合规采集底线`【核心必学】`
+### 第 15 课：HTTP 客户端 `httpx` / `requests` 与合规采集底线 `【核心必学】`
 
 `httpx` 支持同步/异步双模式、HTTP/2 以及连接/读取/写入/连接池四段细粒度超时，是现代 Python 调 API 的主力客户端。
 
@@ -615,13 +791,16 @@ data = requests.get("https://api.example.com/status").json()
 # ✓ 正确：显式 timeout + raise_for_status() + 复用 Client 连接池
 ```
 
-**合规底线**：抓取公开网页前必须检查 `robots.txt` 与服务条款（ToS），控制低并发与请求间隔，遵守《个人信息保护法》（PIPL）；严禁绕过登录墙、付费墙、验证码或采集非公开个人隐私（系统展开详见 [《合法数据采集与自动化》](../web-scraping-compliance-course/合法数据采集与自动化_Playwright_Scrapy与合规红线教程.html)）。
+**合规底线**：
+
+- 抓取公开网页前必须检查 `robots.txt` 与服务条款（ToS），控制低并发与请求间隔，遵守《个人信息保护法》（PIPL）。
+- 严禁绕过登录墙、付费墙、验证码或采集非公开个人隐私（系统展开详见 [《合法数据采集与自动化》](../web-scraping-compliance-course/合法数据采集与自动化_Playwright_Scrapy与合规红线教程.html)）。
 
 **最小练习**：给 `fetch_json` 增加 `429` 退避等待（优先读取响应头 `Retry-After`）与 `5xx` 最多 2 次重试。
 
 ---
 
-### 第 16 课：FastAPI 现代后端入门（自带 OpenAPI/Swagger 文档）`【核心必学】`
+### 第 16 课：FastAPI 现代后端入门（自带 OpenAPI/Swagger 文档） `【核心必学】`
 
 FastAPI 基于 ASGI（`uvicorn`）与 `Pydantic`，用类型标注同时实现请求校验、序列化与 `/docs` 交互文档。
 
@@ -662,11 +841,21 @@ def delete_todo(todo_id: int) -> dict[str, int]:
 
 启动开发服务：`uvicorn main:app --reload --port 8000`；访问 `http://127.0.0.1:8000/docs` 即可调试接口。
 
+**预期输出（终端启动日志）**：
+
+```text
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process using WatchFiles
+INFO:     Application startup complete.
+```
+
+访问 `http://127.0.0.1:8000/health` 返回 JSON：`{"status":"ok"}`。
+
 **最小练习**：补充 `PATCH /todos/{todo_id}` 更新标题接口，并测试传空标题时 FastAPI 返回的 `422` 响应结构。
 
 ---
 
-### 第 17 课：连接 SQLite / PostgreSQL（参数化查询与防 SQL 注入）`【核心必学】`
+### 第 17 课：连接 SQLite / PostgreSQL（参数化查询与防 SQL 注入） `【核心必学】`
 
 SQL 注入是 Web 安全高危漏洞。SQL 引擎需要区分“指令结构”与“用户输入数据”，必须通过**参数化占位符**（SQLite 用 `?`，PostgreSQL/SQLAlchemy 用 `:name` 或 `%s`）或 ORM 传递业务参数。
 
@@ -687,7 +876,7 @@ conn.execute("SELECT id, email FROM users WHERE email = ?", (user_email,))
 
 ---
 
-### 第 18 课：并发三选一：多线程 / 多进程 / `asyncio``【进阶精通】`
+### 第 18 课：并发三选一：多线程 / 多进程 / `asyncio` `【进阶精通】`
 
 | 任务类型 | 瓶颈特征 | 推荐方案 | 原因 |
 | :--- | :--- | :--- | :--- |
@@ -719,7 +908,7 @@ async def fetch_all(urls: list[str]) -> list[int]:
 
 ---
 
-### 第 19 课：自动化测试（`pytest`）与代码质量门禁（`ruff`）`【核心必学】`
+### 第 19 课：自动化测试（`pytest`）与代码质量门禁（`ruff`） `【核心必学】`
 
 `pytest` 让测试用例以 `test_` 开头并直接使用原生 `assert` 断言；`ruff`（Rust 实现）在毫秒级完成 Lint 检查与代码格式化，替代传统的 `flake8`、`black` 与 `isort` 组合。
 
@@ -749,11 +938,18 @@ mypy src/             # 静态类型校验
 pytest -q             # 运行测试套件
 ```
 
+**预期输出（全部通过示例）**：
+
+```text
+All checks passed!
+3 passed in 0.03s
+```
+
 **最小练习**：在 `pyproject.toml` 中添加 `[tool.ruff]` 规则集（如 `line-length = 100`、`select = ["E", "F", "I", "B"]`）。
 
 ---
 
-### 第 20 课：配置安全、`.env` 与 API Key 管理`【核心必学】`
+### 第 20 课：配置安全、`.env` 与 API Key 管理 `【核心必学】`
 
 密钥（API Key、数据库密码、JWT Secret）硬编码进源码或提交到 Git，属于高危泄漏事故——哪怕事后删除提交，历史 commit 记录仍可被扫描工具抓取。
 
@@ -779,7 +975,7 @@ settings = Settings()
 
 ---
 
-### 第 21 课：定时任务、命令行工具（`argparse` / `typer`）与打包分发`【进阶精通】`
+### 第 21 课：定时任务、命令行工具（`argparse` / `typer`）与打包分发 `【进阶精通】`
 
 自动化脚本加上命令行参数与 `--dry-run` 预演模式，能大幅降低误删/误改文件的风险。
 
@@ -806,6 +1002,13 @@ if __name__ == "__main__":
     main()
 ```
 
+**预期输出**（假设 `./demo` 下有 `a.txt` 与 `b.txt`，执行 `python rename.py --dir ./demo --prefix 2026_ --dry-run`）：
+
+```text
+a.txt -> 2026_a.txt
+b.txt -> 2026_b.txt
+```
+
 **分发方式选型**：
 - **开发者用户**：打包为 Wheel 并通过 `uvx` 或 `pipx` 一键运行，不污染全局环境。
 - **非技术桌面用户**：`PyInstaller --onefile` 生成单文件可执行程序（不是交叉编译，须分别在 Windows / macOS / Linux 目标系统构建）。
@@ -817,19 +1020,22 @@ if __name__ == "__main__":
 
 ## 阶段四：数据、AI 工程衔接与求职（第 22–26 课）
 
-### 第 22 课：数据分析三件套鸟瞰（NumPy / Pandas / Matplotlib）`【看方向选学】`
+### 第 22 课：数据分析三件套鸟瞰（NumPy / Pandas / Matplotlib） `【看方向选学】`
 
 ```text
 原始 CSV / Excel / SQL
        │
        ▼
-  NumPy（底层连续内存数组 / 向量化矩阵计算，替代慢速 Python for 循环）
+  NumPy（底层连续内存数组 / 向量化矩阵计算，
+         替代慢速 Python for 循环）
        │
        ▼
-  Pandas / Polars（带列名与索引的二维表：缺失值清洗、groupby 透视、merge 关联）
+  Pandas / Polars（带列名与索引的二维表：
+         缺失值清洗、groupby 透视、merge 关联）
        │
        ▼
-  Matplotlib / Seaborn（柱状图、折线图、箱线图：按业务问题选图，禁用误导性 3D 饼图）
+  Matplotlib / Seaborn（柱状图 / 折线图 / 箱线图：
+         按业务问题选图，禁用误导性 3D 饼图）
 ```
 
 ```python
@@ -845,13 +1051,21 @@ report = (
 print(report.head(10))
 ```
 
+**预期输出**（示例销售汇总表）：
+
+```text
+  category   amount
+0      数码  12500.0
+1      日用   4320.5
+```
+
 **选型要点**：数据量在几百 MB 以内用 `Pandas` 生态最全；单机数 GB 大表且追求低内存与多线程提速时优先选 `Polars`。
 
 **最小练习**：梳理销售表清洗 3 步（检查空值与重复行 → 修正数据类型与异常负值 → 按月与品类分组汇总）。
 
 ---
 
-### 第 23 课：Python 对接大模型 API 与 AI 工程衔接`【核心必学】`
+### 第 23 课：Python 对接大模型 API 与 AI 工程衔接 `【核心必学】`
 
 调用 LLM HTTP 接口与普通业务 API 一样，核心工程防线包括：**明确超时、指数退避重试（针对 `429`/`5xx`）、Token 上限预算、Pydantic 结构化输出校验、以及密钥走环境变量**。
 
@@ -890,7 +1104,7 @@ async def post_with_backoff(
 
 ---
 
-### 第 24 课：Linux 部署、Docker 化与反向代理`【进阶精通】`
+### 第 24 课：Linux 部署、Docker 化与反向代理 `【进阶精通】`
 
 容器化部署 Python Web 应用遵循三原则：**轻量基础镜像（`slim`）、依赖层与代码层分离（利用构建缓存）、非 root 用户运行**。
 
@@ -918,7 +1132,7 @@ CMD ["uvicorn", "src.my_app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ---
 
-### 第 25 课：Python 求职高频考点清单`【求职考证】`
+### 第 25 课：Python 求职高频考点清单 `【求职考证】`
 
 | 考点 | 核心回答要点 |
 | :--- | :--- |
@@ -935,7 +1149,7 @@ CMD ["uvicorn", "src.my_app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ---
 
-### 第 26 课：毕业实战与作品集路线`【求职考证】`
+### 第 26 课：毕业实战与作品集路线 `【求职考证】`
 
 简历上 1 个可运行、可复现的工程项目优于 10 个零散 Demo。推荐二选一落地：
 1. **自动化日志/账单分析 + FastAPI 看板**：CSV/日志导入（流式读取 + `Decimal` 汇总）→ SQLite/PostgreSQL 参数化存储 → FastAPI 分页查询与聚合接口 → `Dockerfile` + `README`。
@@ -1080,6 +1294,19 @@ if __name__ == "__main__":
 
 运行测试：`python -m unittest test_notes -v`；启动服务：`uvicorn app:app --reload --port 8000`（打开 `http://127.0.0.1:8000/docs`）。
 
+**预期输出（测试通过示例）**：
+
+```text
+test_create_then_list (test_notes.NotesApiTest) ... ok
+test_delete_missing_returns_404 (test_notes.NotesApiTest) ... ok
+test_empty_title_rejected (test_notes.NotesApiTest) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.042s
+
+OK
+```
+
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条要点
@@ -1119,3 +1346,270 @@ if __name__ == "__main__":
 | **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
 | **`PIPL`** | Personal Information Protection Law | 《个人信息保护法》：处理个人隐私的中国法律红线 |
 | **`PATH`** | 环境变量 PATH | 系统查找可执行命令的目录清单；报“找不到命令”常因没加进它 |
+
+## 专题精修：Python 全栈基础的关键判据与可复现验收
+
+### 现行基线
+
+- 以 python.org 当前稳定 Python 3 版本及团队锁定版本为基线；环境优先 venv 或 uv，启用现代类型标注与路径对象。教学主线覆盖 Python 3.10+ 的结构化模式匹配，CPython 3.13 的 free-threaded 能力仍按实验构建与生态兼容性单独评估。
+
+### 版本与高风险纠偏
+
+- Guido van Rossum 创建 Python；安装页勾选项是 Add python.exe to PATH，IDE 指集成开发环境。
+- CPython 中 GIL 限制同一进程内多个线程并行执行 Python 字节码：线程适合 I/O 并发，CPU 密集型任务优先多进程；Python 3.13 free-threaded 构建需要单独验证。
+- dict 自 Python 3.7 起保持插入顺序；dict/set 的键或元素必须可哈希，list、dict、set 不能直接作为键。
+- for 循环不创建块级作用域，循环变量在循环结束后仍留在当前函数或模块作用域。
+- 两个整数做整除精确写为 `90 // 20 == 4`，结果仍是 int；出现 float 操作数时才得到浮点结果。
+- 文本模式 open(..., encoding="utf-8").read(10) 读取 10 个字符；二进制模式 read(10) 才按 10 个字节读取。
+- 正则字符范围写 [a-zA-Z]，不能写包含多余 ASCII 符号区间的错误范围；裸 except 会捕获 KeyboardInterrupt 与 SystemExit，应捕获具体异常。
+
+### 易混概念对照
+
+| 易混概念 A | 易混概念 B | 核心区别 | 实战取舍 |
+| :--- | :--- | :--- | :--- |
+| list | tuple | list 可增删且不可哈希，适合同类元素的动态序列 | tuple 结构固定、元素可哈希时可作为 dict 键。 |
+| == 值相等 | is 身份相同 | == 调用 __eq__ 比较值，is 比较是否同一对象 | 单例与 None 才通常用 is。 |
+| sorted() | list.sort() | sorted 接受任意可迭代对象并返回新列表 | list.sort 只作用于 list、原地修改并返回 None。 |
+| 多线程并发 | 多进程并行 | 线程共享进程内存，适合等待型 I/O | 进程隔离内存并可跨 CPU 核执行，代价是序列化与启动成本。 |
+| def | async def | def 可被同步调用或返回 awaitable | async def 调用产生协程对象，必须在事件循环中 await 或调度。 |
+
+### 术语核对
+
+| 术语 | 英文全称 | 工程含义 |
+| :--- | :--- | :--- |
+| CPython | CPython Reference Interpreter | 最常用的 Python 官方解释器实现 |
+| GIL | Global Interpreter Lock | CPython 解释器内的全局互斥锁 |
+| REPL | Read-Eval-Print Loop | 逐行读取、执行并显示结果的交互环境 |
+| MRO | Method Resolution Order | 多继承时按 C3 线性化寻找方法的顺序 |
+| PEP | Python Enhancement Proposal | Python 语言与工程演进提案 |
+| venv | Virtual Environment | 隔离解释器与第三方包的本地目录环境 |
+
+### 最小验证命令
+
+```bash
+python --version
+# 预期：显示项目约定的 Python 3 版本
+python -m venv .venv
+# 预期：生成隔离环境目录且无报错
+python -m unittest -q
+# 预期：输出 Ran N tests 与 OK
+python -m compileall -q src
+# 预期：语法编译通过且无错误输出
+```
+
+### 操作顺序与通过证据
+
+1. **隔离环境**：用 `python -m venv .venv` 或 `uv venv` 创建环境，安装依赖后运行 `python --version` 与 `python -m pip list`。 通过证据：解释器路径位于项目环境，依赖清单可复现且没有写入系统全局目录。
+2. **验证作用域与容器**：运行包含 for 循环、嵌套 list 和 sorted(key=...) 的最小脚本，再分别打印循环后变量、原列表与新列表。 通过证据：循环变量保留末值，原列表未被 sorted 修改，新列表顺序符合 key 与 reverse=False。
+3. **验证文件与异常**：用 with open 读取 UTF-8 文本前 10 个字符，并故意触发 FileNotFoundError，记录异常链与清理动作。 通过证据：读取数量按字符计，异常类型明确，文件句柄退出后已关闭。
+4. **验证并发与网络**：分别启动 socket 服务端与客户端，关闭连接观察空字节退出；用线程处理 I/O 等待，用进程池处理 CPU 任务并比较耗时。 通过证据：服务端不会空转，连接超时可结束，线程与进程输出完成且日志带超时与错误分类。
+
+### 工具链选择
+
+| 工具链 | 验证动作 | 通过证据 |
+| :--- | :--- | :--- |
+| PyCharm Community | 官方免费版创建 venv，配置项目解释器 | Run 窗口输出脚本结果，解释器路径在项目内 |
+| VS Code + Python 扩展 | 选择解释器后运行 `python -m unittest -q` | Problems 与测试面板结果一致 |
+| uv | `uv sync` 后运行 `uv run python --version` | 环境由 uv.lock 复现，无全局污染 |
+| CPython CLI | `python -m compileall -q src` | 退出码 0，无语法错误 |
+
+### 结构、内存与执行链图解
+
+#### CPython 解释执行链
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ CPython 解释执行链                                                             │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] python 启动器定位解释器与 main.py                                       │
+│                                       ▼                                        │
+│ [处理] 词法与语法分析生成 AST                                                  │
+│                                       ▼                                        │
+│ [处理] 编译为字节码并形成 code object                                          │
+│                                       ▼                                        │
+│ [输出] CPython 求值循环执行，模块对象缓存到 sys.modules                        │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 现代环境到可复现项目
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 现代环境到可复现项目                                                           │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] uv 或 python -m venv 创建独立环境                                       │
+│                                       ▼                                        │
+│ [处理] pyproject.toml 声明依赖与工具                                           │
+│                                       ▼                                        │
+│ [处理] 锁文件固定解析结果                                                      │
+│                                       ▼                                        │
+│ [输出] 测试与 compileall 产出验收记录                                          │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 标量、运算与模式匹配
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 标量、运算与模式匹配                                                           │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 变量名绑定到对象引用                                                    │
+│                                       ▼                                        │
+│ [处理] // 对整数返回 int，对 float 返回 float                                  │
+│                                       ▼                                        │
+│ [处理] 显式转换与 isinstance 收窄类型                                          │
+│                                       ▼                                        │
+│ [输出] match...case 按结构与守卫分支                                           │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 五大容器的模型
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 五大容器的模型                                                                 │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] list 可变有序并可嵌套                                                   │
+│                                       ▼                                        │
+│ [处理] tuple 固定结构且可哈希时才可作键                                        │
+│                                       ▼                                        │
+│ [处理] str 是 Unicode 码点序列                                                 │
+│                                       ▼                                        │
+│ [输出] set 去重、dict 保存有序键值；按访问模式选择                             │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### sorted 与原地 sort
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ sorted 与原地 sort                                                             │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] sorted 接受任意可迭代对象                                               │
+│                                       ▼                                        │
+│ [处理] key 计算比较键且 reverse 默认 False                                     │
+│                                       ▼                                        │
+│ [处理] sorted 返回新 list                                                      │
+│                                       ▼                                        │
+│ [输出] list.sort 原地修改并返回 None                                           │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 文件句柄与异常边界
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 文件句柄与异常边界                                                             │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] with open 进入上下文管理                                                │
+│                                       ▼                                        │
+│ [处理] 文本解码或二进制读取按模式解释                                          │
+│                                       ▼                                        │
+│ [处理] 业务异常沿调用栈传播                                                    │
+│                                       ▼                                        │
+│ [输出] finally 或上下文退出释放句柄并记录原因                                  │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 类、MRO 与数据模型
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 类、MRO 与数据模型                                                             │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 实例字典保存对象属性                                                    │
+│                                       ▼                                        │
+│ [处理] __lt__/__eq__ 等魔术方法绑定运算符语义                                  │
+│                                       ▼                                        │
+│ [处理] C3 MRO 决定多继承查找顺序                                               │
+│                                       ▼                                        │
+│ [输出] abc.ABC 与 Protocol 表达抽象契约                                        │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### GIL 下的并发与并行
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ GIL 下的并发与并行                                                             │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] I/O 等待时线程让出执行机会                                              │
+│                                       ▼                                        │
+│ [处理] 线程池处理网络/磁盘并发                                                 │
+│                                       ▼                                        │
+│ [处理] multiprocessing 或 ProcessPoolExecutor 跨进程利用多核                   │
+│                                       ▼                                        │
+│ [输出] 队列传递数据并测量延迟、CPU 与内存                                      │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### TCP Socket 字节流
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ TCP Socket 字节流                                                              │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 服务端 bind/listen 后 accept                                            │
+│                                       ▼                                        │
+│ [处理] recv 返回字节串，空字节表示对端正常关闭                                 │
+│                                       ▼                                        │
+│ [处理] 按长度前缀拆分粘包或半包                                                │
+│                                       ▼                                        │
+│ [输出] 超时、上下文管理与异常分支共同退出                                      │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 正则与 HTTP 客户端
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 正则与 HTTP 客户端                                                             │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] re.match 锚定开头，search 扫描任意位置                                  │
+│                                       ▼                                        │
+│ [处理] findall 返回 list，Match 与 None 需区分                                 │
+│                                       ▼                                        │
+│ [处理] httpx/requests 显式 timeout 与会话复用                                  │
+│                                       ▼                                        │
+│ [输出] raise_for_status、TLS 校验与脱敏日志构成交付证据                        │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 可运行案例：GIL、容器与异常闭环
+
+```python
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
+
+scores = [88, 72, 95]
+ordered = sorted(scores, key=lambda value: value, reverse=False)
+assert scores == [88, 72, 95]
+assert ordered == [72, 88, 95]
+
+def square(value: int) -> int:
+    return value * value
+
+if __name__ == "__main__":
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        print(list(pool.map(square, [2, 3, 4])))
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        print(list(pool.map(square, [5, 6])))
+```
+
+**预期结果**：脚本分别输出 [4, 9, 16] 与 [25, 36]，断言通过；sorted 未改动原 scores 列表。真实 I/O 与 CPU 任务应以计时和 profiler 验证并发收益。
+
+### 真实报错与修复
+
+- **TypeError: list indices must be integers or slices, not tuple**：嵌套列表用 my_list[1][1]；[1, 1] 仅适用于 NumPy 等支持元组索引的数组。
+- **TypeError: unhashable type: 'list'**：dict 键与 set 元素必须可哈希；改成 tuple 或不可变值，避免把可变容器直接作键。
+- **IndentationError: expected an indented block**：检查冒号后缩进；同时检查是否误把 Java/JavaScript 花括号带进 Python。
+- **requests.exceptions.ReadTimeout**：请求设置合理 timeout、连接重试与业务总时限；生产禁止用 verify=False 逃避证书错误。
+
+### 老工程师的边界提醒
+
+- f-string 可直接控制宽度和精度，例如 f"{price:.2f}"；字符串格式化不改变数值本身的二进制浮点误差。
+- 装饰器使用 functools.wraps 保留被包装函数的元信息，并以 *args、**kwargs 转发参数。
+- 包目录可用 PEP 420 命名空间包，但业务包仍需清晰设置 __all__ 与公开导入边界。
+- Socket 是 TCP 字节流，没有天然消息边界；必须约定长度前缀、分隔符或应用层协议。
+
+> [!WARNING]
+> **安全与合规边界**：只从 python.org、PyPI 与官方编辑器渠道安装软件，禁止破解脚本。网络请求必须设置 timeout 并保留 TLS 校验，密钥经环境变量或密钥服务注入；抓取行为遵守 robots、服务条款、隐私与速率限制。不打印真实 QQ、邮箱、手机号、Cookie 或令牌。

@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ai_vidcons_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -56,7 +54,7 @@
     <h1 id="top" class="book-title">AI 视频角色一致性、换装与动作复刻实战</h1>
 <blockquote class="callout"><strong>官方工具与文档直链</strong>（适配基线：<code>2026 I2V · ComfyUI / IP-Adapter / ControlNet / LoRA</code> · 核验 <code>2026-12</code>）：<a href="https://docs.comfy.org/" target="_blank" rel="noopener noreferrer">ComfyUI 官方文档</a> · <a href="https://huggingface.co/" target="_blank" rel="noopener noreferrer">Hugging Face 模型库</a> · <a href="https://www.capcut.cn/" target="_blank" rel="noopener noreferrer">剪映官网</a> · <a href="https://www.blackmagicdesign.com/cn/products/davinciresolve" target="_blank" rel="noopener noreferrer">DaVinci Resolve 官网</a><br /><strong>合规与肖像权红线</strong>：未经本人书面授权，严禁使用真实明星、同事或他人照片进行换脸、仿声、换装或商业带货。商业成片须核查所用平台与开源权重商用协议、字体/音乐/音效许可，并按平台规则显式标注“AI 生成内容”。模型权重优先 <code>.safetensors</code>，拒绝来源不明的 <code>.ckpt / .pkl</code>。</blockquote>
 <blockquote class="callout"><strong>定位与前置</strong>：紧接 <a href="../ai-video-generation-course/AI生成视频_零基础到商业工作流教程.html">《AI 生成视频》</a> 与 <a href="../comfyui-workflow-mastery/ComfyUI_零基础到商业节点工作流与API自动化教程.html">《ComfyUI 节点工作流》</a>，解决一个核心工程问题：<strong>跨 10 个镜头如何让同一角色脸型不变、上衣裤子不漂移、动作听指挥，并在需要换装时做到只换衣服不动脸？</strong> 各平台界面、节点名与参数范围迭代较快，具体选项以官方最新文档为准。</blockquote>
-<h3 id="sec-0-7" class="sub-h3">零基础术语与环境准备（开课前速览）</h3>
+<h3 id="sec-0-8" class="sub-h3">零基础术语与环境准备（开课前速览）</h3>
 <ul><li><strong>主流开发工具 / IDE</strong>：维护角色资产卡 JSON、分镜 CSV/YAML、批处理脚本与 FFmpeg 命令时，使用 <strong>VS Code / Cursor / PyCharm</strong>，勿用系统记事本编写配置（易混入中文标点导致 JSON 解析报错）。</li><li><strong>常用高频术语速查</strong>：</li></ul>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>大白话含义</th><th>在一致性流程中的作用</th></tr></thead><tbody><tr><td><strong>I2V（Image-to-Video）</strong></td><td>图生视频：喂入高清首帧再让画面动起来</td><td>把“定妆审核”前置到低成本静图阶段</td></tr><tr><td><strong>Character Anchor（角色锚点）</strong></td><td>一段跨镜头禁止改动的固定描述词</td><td>防止第 2 镜把“米白针织衫”猜成“白毛衣”</td></tr><tr><td><strong>Three-View（三视图）</strong></td><td>浅灰纯底的正面/侧面/背面全身定妆照</td><td>给模型提供 360° 结构参考，防转身穿帮</td></tr><tr><td><strong>IP-Adapter / Redux</strong></td><td>免训练的图像特征参考模块</td><td>直接从定妆照锁脸、锁色板与画风</td></tr><tr><td><strong>DWPose</strong></td><td>从实拍视频提取人体/手部骨骼关键点</td><td>1:1 复刻真实走位、转身、挥手动作</td></tr><tr><td><strong>Inpainting（局部重绘）</strong></td><td>用蒙版只涂抹局部区域重新生成</td><td>固定人脸与身材，仅替换上衣或裤子</td></tr><tr><td><strong>Foley（拟音）</strong></td><td>脚步声、衣料摩擦、杯盘轻响等动作音</td><td>打破“无声 AI 画面一眼假”的塑料感</td></tr></tbody></table></div>
 <h4 class="sub-h4">AI 视频角色一致性工作流全景</h4>
@@ -112,21 +110,10 @@
 #widget-storyboard_prompt_builder th{background:#0f172a!important}
 
 }
-#widget-storyboard_prompt_builder html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+html[data-theme="dark"] #widget-storyboard_prompt_builder{background:#0f172a!important;color:#e2e8f0!important}
 
 
-#widget-storyboard_prompt_builder{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
-html[data-theme='dark'] #widget-storyboard_prompt_builder .wrap,html[data-theme='dark'] #widget-storyboard_prompt_builder .card,html[data-theme='dark'] #widget-storyboard_prompt_builder .panel,html[data-theme='dark'] #widget-storyboard_prompt_builder .box,html[data-theme='dark'] #widget-storyboard_prompt_builder .step,html[data-theme='dark'] #widget-storyboard_prompt_builder .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
-html[data-theme='dark'] #widget-storyboard_prompt_builder .res,html[data-theme='dark'] #widget-storyboard_prompt_builder .detail,html[data-theme='dark'] #widget-storyboard_prompt_builder .out,html[data-theme='dark'] #widget-storyboard_prompt_builder .note,html[data-theme='dark'] #widget-storyboard_prompt_builder .result,html[data-theme='dark'] #widget-storyboard_prompt_builder .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
-html[data-theme='dark'] #widget-storyboard_prompt_builder .sub,html[data-theme='dark'] #widget-storyboard_prompt_builder label,html[data-theme='dark'] #widget-storyboard_prompt_builder small,html[data-theme='dark'] #widget-storyboard_prompt_builder p{color:#cbd5e1!important}
-html[data-theme='dark'] #widget-storyboard_prompt_builder h3,html[data-theme='dark'] #widget-storyboard_prompt_builder h4,html[data-theme='dark'] #widget-storyboard_prompt_builder b,html[data-theme='dark'] #widget-storyboard_prompt_builder strong{color:#f1f5f9!important}
-html[data-theme='dark'] #widget-storyboard_prompt_builder input,html[data-theme='dark'] #widget-storyboard_prompt_builder select,html[data-theme='dark'] #widget-storyboard_prompt_builder textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
-html[data-theme='dark'] #widget-storyboard_prompt_builder button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
-html[data-theme='dark'] #widget-storyboard_prompt_builder .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
-html[data-theme='dark'] #widget-storyboard_prompt_builder .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
-html[data-theme='dark'] #widget-storyboard_prompt_builder code{background:#0f172a!important;color:#7dd3fc!important}
-html[data-theme='dark'] #widget-storyboard_prompt_builder table,html[data-theme='dark'] #widget-storyboard_prompt_builder th,html[data-theme='dark'] #widget-storyboard_prompt_builder td{border-color:#334155!important;color:#e2e8f0!important}
-html[data-theme='dark'] #widget-storyboard_prompt_builder th{background:#0f172a!important}</style>
+#widget-storyboard_prompt_builder{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}</style>
 <div class="wrap">
   <h3>AI 视频锁脸/锁穿搭/单一运镜分镜提示词生成器</h3>
   <div class="grid">
@@ -198,6 +185,8 @@ gen();
 <p><code>full body front view, standing straight, arms relaxed slightly away from sides, plain light gray studio background, even soft diffused lighting, crisp focus, natural proportions, [角色锚点词]</code></p>
 <ul><li><strong>通过质检 5 标准</strong>：</li></ul>
 <ol><li>双脚完整入镜且左右鞋款式对称（不切脚踝）。</li><li>十根手指数量正常、关节自然无粘连。</li><li>发型长度、刘海分缝与脸型自然耐看。</li><li>裤长/裙长与鞋面衔接符合设定（明确盖脚踝或露脚踝）。</li><li>确认正面通过后，再以该正面图为参考补齐 <strong>45° 侧、90° 正侧与背面三视图</strong>（背面重点核实发梢长度、领口后片与包带走向）。</li></ol>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/ai-video-consistency-course/01-character-turnaround-sheet.webp" data-ztjh-cap="角色三视图参考图标准模板"><img src="../../assets/illustrations/ai-video-consistency-course/01-character-turnaround-sheet.webp" alt="角色三视图参考图标准模板" loading="lazy" decoding="async" /><figcaption>角色三视图参考图标准模板</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 锁死衣服与裤子的 4 维度提示词细节"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 锁死衣服与裤子的 4 维度提示词细节</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
 <p>模糊词“休闲上衣、蓝色裤子”在不同镜头会被自由发挥成短袖、衬衫、短裤或阔腿裤。每套服装须同时锁定 4 个维度：</p>
@@ -211,7 +200,7 @@ gen();
 <div class="table-wrap"><table><thead><tr><th>参考目标</th><th>裁切与输入建议</th><th>推荐权重起点</th><th>常见翻车表现</th></tr></thead><tbody><tr><td><strong>锁面部特征</strong></td><td>肩部以上正面特写（无遮挡、无强侧光）</td><td><code>0.60–0.80</code>（FaceID 分支）</td><td><code>&gt;0.95</code> 变僵尸贴图脸难以转头微笑；<code>&lt;0.45</code> 跨镜变脸</td></tr><tr><td><strong>锁服装样式与配色</strong></td><td>去头颈后的纯服装全身/平铺图</td><td><code>0.55–0.75</code></td><td>混入人脸会互相干扰；背景太杂会把墙纸带进新图</td></tr><tr><td><strong>仅借色调与布光氛围</strong></td><td>电影剧照/参考色调图（<code>style</code> 模式）</td><td><code>0.40–0.60</code></td><td>过高会把参考图里的多余物体或文字搬进画面</td></tr></tbody></table></div>
 <p><strong>双分支拆分法</strong>：脸部参考图与服装参考图分开输入两个分支，既保住五官神似，又允许在换装镜头里只替换衣服分支而不动脸。</p>
 <p><strong>一致性策略选型对比矩阵（按项目量级选成本最低的方案）</strong>：</p>
-<div class="table-wrap"><table><thead><tr><th>业务场景</th><th>推荐锁脸/锁衣组合</th><th>预估准备成本</th><th>跨镜稳定性</th></tr></thead><tbody><tr><td><strong>一次性 1–2 条样片 / 灵感验证</strong></td><td>固定锚点词 + 云端“主体参考/首尾帧”</td><td>10 分钟</td><td>中高</td></tr><tr><td><strong>单套穿搭 5–10 镜广告短片</strong></td><td>三视图 + <code>IP-Adapter</code> 双分支 + <code>DWPose</code></td><td>1–2 小时</td><td>高</td></tr><tr><td><strong>固定虚拟 IP 连载 20+ 条视频</strong></td><td>专属角色 LoRA + 换装 Inpainting + 资产卡</td><td>半天数据清洗 + 训练</td><td>极高</td></tr><tr><td><strong>真实电商服装/商品精修</strong></td><td><strong>抠图保护原商品像素 + 仅重绘背景/模特</strong></td><td>按 SKU 流水线</td><td>最高（文字 Logo 零失真）</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>业务场景</th><th>推荐锁脸/锁衣组合</th><th>预估准备成本</th><th>跨镜稳定性</th></tr></thead><tbody><tr><td><strong>一次性 1–2 条样片 / 灵感验证</strong></td><td>固定锚点词 + 云端“主体参考/首尾帧”</td><td>10 分钟</td><td>中高</td></tr><tr><td><strong>单套穿搭 5–10 镜广告短片</strong></td><td>三视图 + <code>IP-Adapter</code> 双分支 + <code>DWPose</code></td><td>1–2 小时</td><td>高</td></tr><tr><td><strong>固定虚拟 IP 连载 20+ 条视频</strong></td><td>专属角色 LoRA（轻量微调大模型的插件补丁） + 换装 Inpainting + 资产卡</td><td>半天数据清洗 + 训练</td><td>极高</td></tr><tr><td><strong>真实电商服装/商品精修</strong></td><td><strong>抠图保护原商品像素 + 仅重绘背景/模特</strong></td><td>按 SKU 流水线</td><td>最高（文字 Logo 零失真）</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 本地进阶 B：专属角色/服装 LoRA 什么时候该练？"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 本地进阶 B：专属角色/服装 LoRA 什么时候该练？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <p>同一原创虚拟 IP 或品牌模特计划连续生产 <strong>20 条以上视频</strong>时，训练专属 LoRA 的长期一致性与可控度明显优于纯参考图。</p>
@@ -220,6 +209,8 @@ gen();
 <p><strong>训练集打标（Caption）正反示例对照</strong>：</p>
 <div class="table-wrap"><table><thead><tr><th>训练图内容</th><th>错误打标（会把衣物/背景焊死）</th><th>正确打标（可自由换装换景）</th></tr></thead><tbody><tr><td>林小满穿红裙站在咖啡馆窗前，半身侧笑</td><td><code>linxm_char, portrait</code></td><td><code>linxm_char, 25yo east asian woman, shoulder-length black straight hair, wearing a crimson midi dress, standing beside a cafe window, soft afternoon side light, waist-up three-quarter view, gentle smile</code></td></tr><tr><td>林小满穿运动卫衣在浅灰棚拍全身站立</td><td><code>linxm_char, full body</code></td><td><code>linxm_char, 25yo east asian woman, shoulder-length black straight hair, wearing a heather gray hoodie and black joggers, white sneakers, plain light gray studio background, full body front view, even soft lighting</code></td></tr></tbody></table></div>
 <blockquote class="callout"><strong>合规底线</strong>：训练集严禁混入未获得本人书面授权的真实明星、网红或路人照片。</blockquote>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/ai-video-consistency-course/02-virtual-tryon-lighting-match.webp" data-ztjh-cap="换装前后光影一致性对比"><img src="../../assets/illustrations/ai-video-consistency-course/02-virtual-tryon-lighting-match.webp" alt="换装前后光影一致性对比" loading="lazy" decoding="async" /><figcaption>换装前后光影一致性对比</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 想固定人物但“自由换衣服/裤子”：Mask 局部重绘与虚拟试穿"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 想固定人物但“自由换衣服/裤子”：Mask 局部重绘与虚拟试穿</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
 <p><strong>电商/穿搭高频流程（不动脸、不动身材、只换服装）</strong>：</p>
@@ -240,6 +231,8 @@ gen();
 <p>需要精准完成“低头看手机 → 抬头微笑看镜头”或“侧身背对 → 转身正视”这类确定过渡时，不要仅传首帧盲抽。</p>
 <p><strong>首尾帧 3 项一致约束</strong>：</p>
 <ol><li>首帧与尾帧必须保持<strong>同一服装、同一配饰位置、同一机位焦段与近似色温</strong>（若首帧阴天冷光、尾帧夕阳暖光，中间过渡会剧烈闪烁变色）。</li><li>两帧间的动作跨度控制在 <strong><code>3–5 秒</code> 自然可完成的范围</strong>，避免首帧坐着喝茶、尾帧已经在马路对面狂奔。</li><li>均通过第 11 课 5 项静图质检后再送入首尾帧节点。</li></ol>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/ai-video-consistency-course/04-first-last-frame-interp.webp" data-ztjh-cap="首尾帧平滑过渡镜头示意"><img src="../../assets/illustrations/ai-video-consistency-course/04-first-last-frame-interp.webp" alt="首尾帧平滑过渡镜头示意" loading="lazy" decoding="async" /><figcaption>首尾帧平滑过渡镜头示意</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 1:1 动作复刻：用手机拍 5 秒自己，喂 DWPose / Depth"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 1:1 动作复刻：用手机拍 5 秒自己，喂 <code>DWPose</code> / <code>Depth</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <p>特定手势、转身节奏与走秀步态靠文字极难精准传达，最快方案是用实拍参考视频驱动骨骼。</p>
@@ -250,6 +243,8 @@ gen();
 ffmpeg -ss 00:00:02 -t 4 -i raw_action.mp4 \
   -vf &quot;scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,fps=24&quot; \
   -an -c:v libx264 -crf 18 ref_pose_4s.mp4</code></pre></div>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/ai-video-consistency-course/03-pose-skeleton-transfer.webp" data-ztjh-cap="姿态骨架驱动动作复刻对照"><img src="../../assets/illustrations/ai-video-consistency-course/03-pose-skeleton-transfer.webp" alt="姿态骨架驱动动作复刻对照" loading="lazy" decoding="async" /><figcaption>姿态骨架驱动动作复刻对照</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 运镜克制铁律：一个镜头只干一件事"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 运镜克制铁律：一个镜头只干一件事</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>写法</th><th>提示词示例</th><th>预期稳定性</th></tr></thead><tbody><tr><td><strong>正确（单动作 + 单运镜）</strong></td><td><code>character walks steadily forward along quiet street, slow tracking shot forward, gentle breeze in hair, steady camera</code></td><td>高，服装与脸型稳定</td></tr><tr><td><strong>错误（复合剧烈运动）</strong></td><td><code>running while jumping and spinning around waving coffee cup, camera orbits 360 degrees then zooms into extreme close-up</code></td><td>低，极易拉成橡皮扭曲畸变</td></tr></tbody></table></div>
@@ -408,38 +403,24 @@ print(&quot;禁用词命中:&quot;, [w for w in [&quot;红裙&quot;,&quot;眼镜
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-8"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-8-549" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-8-550" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>跨 10 镜保持“同一张脸 + 同一套衣服裤子”：<strong>浅灰纯底全身三视图 + 原封不动复用的 4 维度角色锚点词</strong>；双人对话拆成正反打单镜，避免强行同框串脸。</li><li>送入 I2V 前放大至 <code>200%</code> 核查<strong>手指、鞋款、包带连通性、眼神高光与接触阴影</strong>；单镜仅给 <strong>1 个动作 + 1 个克制运镜</strong>。</li><li>后期消除“AI 塑料感”：<strong>剪掉首尾 <code>0.2–0.5s</code> 僵硬停顿帧 + 叠加 3 层声音（底噪/拟音/合规 BGM）+ 统一调色 + <code>2%–4%</code> 胶片颗粒。</strong></li></ol>
-<h3 id="sec-8-554" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-8-555" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout callout-warning"><strong>典型事故</strong>：抽卡数十次每次换脸换装、双人同框串脸、复杂动作出现多指变形、未经授权使用真人照片换脸带货踩法律红线。<br /><strong>排查顺序</strong>：① 退回先定静态正/侧/背三视图与 4 维度服装锚点；② 换装改局部 Mask 重绘而非整图重抽；③ 复杂镜头拆成 <code>3–5 秒</code> 单一运镜短镜并核查授权与 AI 标识。</blockquote>
-<h3 id="sec-8-558" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-8-559" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li><strong>ComfyUI + DWPose / IP-Adapter</strong>：本地精细锁脸与复刻真实手机动作</li><li><strong>FFmpeg</strong>：无损裁剪僵帧、提取尾帧、预处理 <code>DWPose</code> 驱动视频</li><li><strong>剪映 / DaVinci Resolve</strong>：剪辑节奏、3 层音效铺层与统一电影色调</li><li><strong>Photoshop</strong>：无字底图精确贴回高清矢量 Logo，杜绝文字乱码</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：先锁人物定妆三视图与服装文字锚点 → 首尾帧 + DWPose 控制动作 → 后期统一调色、加微颗粒胶片感与自然环境音去塑料味（严禁未经授权真人换脸）。</blockquote>
-<h3 id="sec-8-567" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-8-568" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>LoRA</code></strong></td><td>Low-Rank Adaptation</td><td>低秩微调：只改一小部分外挂参数，大幅省显存</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>TTS</code></strong></td><td>Text-to-Speech</td><td>文字转语音合成技术</td></tr><tr><td><strong><code>SKU</code></strong></td><td>Stock Keeping Unit</td><td>最小库存单位（如“红色 L 码”算一个 SKU）</td></tr><tr><td><strong><code>PR</code></strong></td><td>Pull Request</td><td>合并请求：提交代码前请队友审查改动再合入主分支</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>FPS</code></strong></td><td>Frames Per Second</td><td>每秒画面帧数：越高越顺滑（常见 30/60/120 帧）</td></tr><tr><td><strong><code>CSV</code></strong></td><td>Comma-Separated Values</td><td>逗号分隔纯文本表格，Excel 和代码都能直接读写</td></tr><tr><td><strong><code>GPU</code></strong></td><td>Graphics Processing Unit</td><td>图形处理器（显卡），专管画面渲染、视频编解码和 AI 并行计算</td></tr></tbody></table></div>
-<h3 id="sec-8-584" class="sub-h3">精通级毕业验收项目与交付标准（AI 视频角色一致性、换装与动作复刻实战）</h3>
+<h3 id="sec-8-585" class="sub-h3">精通级毕业验收项目与交付标准（AI 视频角色一致性、换装与动作复刻实战）</h3>
 <ul><li><strong>综合实战任务</strong>：交付一组风格/角色一致的商业级样张或短片分镜（附参数卡、抽卡成本与授权清单）。核心检验术语：<code>JSON</code>、<code>LoRA</code>、<code>YAML</code>、<code>API</code>。</li><li><strong>安全与边界红线</strong>：严禁未经书面授权真人换脸/仿声，按平台规则标注 AI 标识。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>同一主体跨多张/多镜头不严重漂移，无明显畸变、乱码文字与闪烁</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>无参数记录靠玄学抽卡，忽略分辨率、色域与商用版权风险</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（4 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/ai-video-consistency-course/01-character-turnaround-sheet.webp" data-ztjh-cap="角色三视图参考图标准模板"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/ai-video-consistency-course/01-character-turnaround-sheet.webp" alt="角色三视图参考图标准模板" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>角色三视图参考图标准模板</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/ai-video-consistency-course/02-virtual-tryon-lighting-match.webp" data-ztjh-cap="换装前后光影一致性对比"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/ai-video-consistency-course/02-virtual-tryon-lighting-match.webp" alt="换装前后光影一致性对比" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">02</span><span>换装前后光影一致性对比</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/ai-video-consistency-course/03-pose-skeleton-transfer.webp" data-ztjh-cap="姿态骨架驱动动作复刻对照"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/ai-video-consistency-course/03-pose-skeleton-transfer.webp" alt="姿态骨架驱动动作复刻对照" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">03</span><span>姿态骨架驱动动作复刻对照</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/ai-video-consistency-course/04-first-last-frame-interp.webp" data-ztjh-cap="首尾帧平滑过渡镜头示意"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/ai-video-consistency-course/04-first-last-frame-interp.webp" alt="首尾帧平滑过渡镜头示意" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">04</span><span>首尾帧平滑过渡镜头示意</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "ai_vidcons_v1", "total": 23};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "ai_vidcons_v1", "total": 23, "doneKey": "ai_vidcons_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

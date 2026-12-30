@@ -1,5 +1,6 @@
 # Android 启动全链路、init.rc 与 AVB 2.0 安全启动实战（28 课 + 3 附录）
 
+
 > 官方文档基线（核验 `2026-12-28`）：[AOSP 启动流程](https://source.android.com/docs/core/architecture/bootloader) · [Android init](https://source.android.com/docs/core/architecture/init) · [AVB 2.0](https://source.android.com/docs/security/features/verifiedboot/avb) · [A/B 系统更新](https://source.android.com/docs/core/ota/ab)
 
 > 安全与学习边界：串口、Bootloader 解锁、fastboot、分区写入、熔丝和密钥操作只能用于自有或明确授权的开发板与模拟器。操作前确认供电、电平、目标槽位、镜像哈希与官方恢复包，禁止对未知设备写入镜像或修改熔丝。不得为缩短启动或绕过错误而在量产关闭 Verified Boot、dm-verity 或 SELinux。
@@ -20,7 +21,7 @@
 
 - 典型顺序是 BootROM、早期固件/SPL、U-Boot 或 ABL、Kernel 与 initramfs、first stage init、second stage init、Zygote、SystemServer、SystemUI/Launcher。
 - 每一级都有不同职责：硬件初始化、验证与加载镜像、挂载分区、启动关键服务、创建 Java 运行时和拉起系统服务。
-- 排障先看“最远到达哪一级”，不要从头盲目换镜像；有串口、pstore、UART 和 fastboot 时先保存现场。
+- 排障先看“最远到达哪一级”，不要从头盲目换镜像；有串口、pstore、UART（双线异步串口通信） 和 fastboot 时先保存现场。
 - 具体芯片可能增加 TF-A、OP-TEE、SPL 或厂商安全固件，名称和顺序必须按 BSP 文档确认。
 
 落地时按下面的最小闭环执行。

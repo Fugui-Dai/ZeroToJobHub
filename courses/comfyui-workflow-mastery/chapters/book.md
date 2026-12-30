@@ -1,5 +1,6 @@
 # ComfyUI 零基础到商业节点工作流与 API 自动化实战
 
+
 > **安全红线**：模型优先只下载 **`.safetensors`** 格式，拒绝来历不明的 **`.ckpt` / `.pkl`**（Python Pickle 反序列化可执行任意代码）；安装陌生第三方 Custom Node 等同运行对方 Python 脚本，安装前须核查开源仓库与依赖；默认端口 `8188` 无登录鉴权，**禁止加 `--listen 0.0.0.0` 直接裸露到公网**。商用项目须核验模型权重许可证、肖像权授权与素材版权，并按平台规则标注“AI 生成”标识。
 
 > **前置知识与本课定位**：零基础友好（若需深入理解去噪与扩散数学原理，可配合 [《扩散模型与 AI 图像生成工程》](../diffusion-image-ai-course/扩散模型与AI图像生成工程_Diffusion_Flux_ControlNet教程.html)）。ComfyUI 把图像与视频生成拆解为透明可编程的节点图——省显存、每张成图自带完整 JSON 工作流可复现，还能导出 `API Format` 无缝接入生产后端。节点名、参数范围与插件版本迭代较快，具体选项以官方文档与插件仓库最新说明为准。
@@ -55,7 +56,7 @@ Load Checkpoint / UNET + DualCLIP + VAE
 | **无独显 / 核显** | 官方 ComfyUI Cloud / 按小时租用云 GPU | 避免强行纯 CPU 推理，单图耗时动辄数十分钟 |
 | **`6–8 GB VRAM`** | SD 1.5、SDXL FP8 / Lightning、Flux GGUF Q4 量化 | 开启 `--lowvram`，单张输出 `batch_size=1`，避免大分辨率直出 |
 | **`12–16 GB VRAM`** | SDXL 全套 ControlNet、Flux FP8、轻量化视频工作流 | 个人开发者与副业接单的甜点性价比档位 |
-| **`24 GB+ VRAM`** | Flux 原生/多 LoRA、Wan 等开源视频工作流、本地 LoRA 微调 | 工作室与商业交付主力档位 |
+| **`24 GB+ VRAM`** | Flux 原生/多 LoRA（轻量微调大模型的插件补丁）、Wan 等开源视频工作流、本地 LoRA 微调 | 工作室与商业交付主力档位 |
 
 **硬件预算优先级**：**NVIDIA 显存容量（VRAM） > NVMe 固态硬盘速度与容量（模型动辄数十至数百 GB） > 系统内存（建议 32GB 起，防 CPU offload 爆内存） > CPU 核心数**。
 

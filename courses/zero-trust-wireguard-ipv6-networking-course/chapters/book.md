@@ -1,5 +1,6 @@
 # 零信任内网组网与远程安全访问实战：WireGuard、Tailscale、IPv6、ACL 与合规基线（24 课 + 3 附录）
 
+
 > **合规与安全红线**：本课程所有组网、隧道、ACL 与防火墙配置仅限自有或经明确书面授权的家庭/企业合法内网管理；严禁用于绕过企业安全审计策略、非法跨境接入或未授权渗透。客户端参数与协议版本细节以 WireGuard / Tailscale / Headscale 官方最新文档为准。
 
 > **课程衔接**：底层抓包与取证衔接 [Wireshark 网络抓包与流量分析](../wireshark-network-forensics-course/网络抓包与流量取证实战_Wireshark_PCAP教程.html)；物联网与安防内网隔离衔接 [全屋智能 HA·Node-RED](../smarthome-ha-esphome-nodered-course/全屋智能与低代码IoT中枢_HomeAssistant_ESPHome_NodeRED与Matter实战教程.html) 与 [安防监控 RTSP/ONVIF](../iot-nvr-rtsp-onvif-frigate-course/物联网安防监控与视频接入实战_RTSP_ONVIF_GB28181与Frigate教程.html)。

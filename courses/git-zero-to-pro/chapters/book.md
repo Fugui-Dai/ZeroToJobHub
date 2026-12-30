@@ -1,82 +1,190 @@
 # Git 版本控制零基础到团队协作与急救精通（24 课 + 2 附录）
 
+> **一分钟学习坐标**
+> - **现行基线**：以 Git 2.23+ 现代命令为教学主线：switch/restore、main、ed25519 与 Fine-grained PAT。
+> - **主线范围**：四状态流转 → 创建仓库 → 分支合并
+> - **完成证据**：ssh -T 或受保护推送成功，不在仓库出现令牌
+> - **边界提醒**：只操作自有或授权仓库；禁止把 PAT、SSH 私钥、口令写入文件或命令日志；不执行未经确认的 reset --hard、强推和清除数据命令。
+
 > **权威官方文档与工具**：[Git 官网与 Pro Git 中文免费电子书](https://git-scm.com/book/zh/v2) · [GitHub Docs](https://docs.github.com/zh) · [Conventional Commits 提交规范](https://www.conventionalcommits.org/zh-hans/) · [Git 官网下载](https://git-scm.com/downloads)
 >
-> **为什么把 Git 单独拆成 24 课独立专精？** 过去把 Git 和 Java 构建工具 Maven/Gradle 混在一起，导致学 Python、前端、AI 或写作的新手不知从哪看起！**Git 是所有软件、科研与数字创作的“时光机与防丢底座”**，学会本课后可无缝衔接 [《GitHub 开源实用工具与工作流》](../github-tools-mastery/GitHub开源神器_CCSwitch_Magpie_Orca教程.html) 与 [《CI/CD 自动化流水线》](../cicd-github-actions-ansible-course/CICD自动化流水线与Ansible_GitHubActions_GitLabCI教程.html)。
+> **为什么把 Git 单独拆成 24 课独立专精？** 过去把 Git 和 Java 构建工具 Maven/Gradle 混在一起，导致学 Python、前端、AI 或写作的新手不知从哪看起！**Git 是所有软件、科研与数字创作的“时光机与防丢底座”**，学会本课后可无缝衔接 [《GitHub 开源实用工具与工作流》](../github-tools-mastery/GitHub开源神器_CCSwitch_Magpie_Orca教程.html) 与 [《CI/CD（自动化测试与发布流水线） 自动化流水线》](../cicd-github-actions-ansible-course/CICD自动化流水线与Ansible_GitHubActions_GitLabCI教程.html)。
 > **安全红线**：**永远不要把 `.env`、API Key、私钥或密码提交进仓库！** 公共共享分支严禁 `git push --force`（如须强推自己的私有 PR 分支，也请使用更安全的 `--force-with-lease`）。
 
 ## 阶段一：零基础入门——把 Git 当作单机游戏存档点（第 1–5 课）
 
 ### 第 1 课 `【零基础必修】` 为什么不能再靠 `最终版_v2_打死不改版.zip` 管理文件？
 
-> **大白话类比**：没用 Git 前，你每改一版就要复制一份文件夹，硬盘里很快躺着 `毕业论文_终稿`、`毕业论文_真终稿`、`毕业论文_老板说再改一次`；用了 Git 以后，你只保留**唯一一个干净文件夹**，但背后多了一台**精确到每一行文字的时光机**——谁、在什么时候、改了哪一行、为什么改、随时退回任意历史节点，全部自动记账。
+**① 生活痛点**：桌面躺着 `毕业论文_终稿`、`毕业论文_真终稿`、`毕业论文_老板说再改一次`，某天改崩了想退回上周五那版，翻遍十几个压缩包却完全不知道哪份才是对的。
 
-- **分布式架构到底“分布”在哪？**
-  - 早期集中式工具（如 SVN）离开公司内网服务器就几乎没法提交历史；
-  - Git 是**分布式**的：你电脑里隐藏的 `.git` 文件夹就保存着**完整历史档案**，坐飞机断网也能随时新建分支、提交存档、查看变更；等有网了再把新存档同步到 GitHub / GitLab / Gitee（远程仓库）。
-- **哪些人最值得学 Git？**
-  - 不只是程序员！科研写 LaTeX 论文、产品写需求文档、作家改长篇小说、运维管配置文件、甚至设计师管轻量化文本脚本，只要是以**文本文件为主**的创作，Git 都适合做版本管理与防丢失（大视频/PSD 则须配合 `.gitignore` 或 Git LFS，第 21 课详讲）。
-- **新手常见误区**：很多人把 **Git**（你本机装的版本控制工具）和 **GitHub**（微软旗下的在线代码托管网站）混为一谈。一句话记住：**Git 像照相机，GitHub 像放照片的云相册**；就算不用 GitHub，你依然可以用 Git。
-- **3 分钟动手小练**：打开你电脑里任意一个旧课程或工作文件夹，数一下有没有名字里带 `backup`、`最终`、`改` 的重复文件。想一想：如果下周三把某段代码改崩了，你现在能 5 秒定位到上周五那版吗？
+> **大白话类比**：用了 Git 以后，你只保留**唯一一个干净文件夹**，但背后多了一台**精确到每一行文字的时光机**——谁、在什么时候、改了哪一行、为什么改、随时退回任意历史节点，全部自动记账。
+
+**② 最小可动手步骤**（不动代码，先建立体感）：
+1. 打开你电脑里任意一个旧课程或工作文件夹。
+2. 数一数里面有没有名字带 `backup`、`最终`、`改`、`v2` 的重复文件。
+3. 记住下面这张对比表，并把 **Git（本地工具）** 和 **GitHub（云端网站）** 分开。
+
+**③ 你会看到什么（预期对比结果）**：
+
+```text
+没用 Git：                          用了 Git：
+  项目_v1/                           my-project/        (唯一干净目录)
+  项目_v2_终稿/                        ├── README.md
+  项目_v3_真终稿/                      └── .git/        (完整历史档案)
+```
+
+| 对比维度 | 手动复制文件夹 / zip | Git 版本控制 |
+| :--- | :--- | :--- |
+| 退回上周五那版 | 靠文件名猜 | 一条命令精确回到任意存档点 |
+| 看清改了哪一行 | 肉眼挨行对比 | 自动高亮新增/删除的每一行 |
+| 断网能不能存档 | 能 | **能！**（完整历史就在本地 `.git/`） |
+
+**④ 新手最常踩的 2 个困惑现场**：
+- **困惑 A**：把 **Git** 和 **GitHub** 当成同一个东西，以为没注册 GitHub 就不能用 Git。→ **改哪里**：记住 **Git 像照相机，GitHub 像放照片的云相册**；完全断网、不注册任何网站，你照样能用 Git 给本机项目做版本存档。
+- **困惑 B**：打算把几 GB 的视频素材、PSD 源文件和数据库导出包也全部丢进 Git。→ **改哪里**：Git 专为**文本文件**设计；大二进制文件应写进 `.gitignore` 或改用 Git LFS（详见第 5、21 课）。
+
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 进阶规范（选读）</summary>
+
+- **分布式架构到底“分布”在哪？** 早期集中式工具（如 SVN）离开公司内网服务器就几乎没法提交历史；Git 是**分布式**的，你电脑里隐藏的 `.git` 文件夹就保存着**完整历史档案**，坐飞机断网也能新建分支、提交存档、查看变更；等有网了再把新存档同步到 GitHub / GitLab / Gitee（远程仓库）。
+- **哪些人最值得学 Git？** 不只是程序员！科研写 LaTeX 论文、产品写需求文档、作家改长篇小说、运维管配置文件，只要是以文本文件为主的创作，都适合用 Git 做版本管理与防丢失。
+- **下一步衔接**：明白 Git 解决什么问题后，第 2 课立刻把它装到你电脑上，并做好一次性的身份配置。
+
+</details>
 
 ### 第 2 课 `【零基础必修】` 安装 Git 与 3 条必做初始化配置
 
+**① 生活痛点**：刚装好 Git 兴冲冲想存第一个档，结果终端直接甩出一串英文红字 `Author identity unknown`，或者莫名其妙被关进黑底白字的 Vim 界面怎么按键盘都退不出来。
+
 先去官网下载正版安装器，避免使用来源不明的第三方修改版：
-- **Windows**：安装 [Git for Windows](https://git-scm.com/downloads)（安装向导一路默认即可，附带超好用的 **Git Bash** 终端；默认编辑器建议选 VS Code 或 Nano，免得误入 Vim 出不来）；
-- **macOS**：终端敲 `xcode-select --install` 或 `brew install git`；
+- **Windows**：安装 [Git for Windows](https://git-scm.com/downloads)（安装向导一路默认即可，附带好用的 **Git Bash**；默认编辑器建议选 VS Code 或 Nano，免得误入 Vim 出不来）。
+- **macOS**：终端敲 `xcode-select --install` 或 `brew install git`。
 - **Linux（Ubuntu/Debian）**：`sudo apt update && sudo apt install -y git`。
 
-安装完打开终端，检查版本号并执行这 **5 条一次性全局配置**（写入 `~/.gitconfig`）：
+**② 最小可动手步骤**（安装完打开终端，依次执行）：
+1. 检查版本号，确认 `git` 已在环境变量 `PATH` 中生效。
+2. 写入全局作者名与邮箱（会永久记录进每一次提交）。
+3. 设置默认分支名为 `main` 及换行符/拉取习惯，最后列出核对。
 
 ```bash
-git --version                                  # 确认安装成功，例如 git version 2.4x+
-git config --global user.name "你的名字"        # 提交作者名（会永久写进 commit 记录！）
-git config --global user.email "you@example.com" # 作者邮箱（想关联 GitHub 绿点请填同一邮箱）
-git config --global init.defaultBranch main    # 新建仓库默认主分支统一叫 main（现代规范）
-git config --global core.autocrlf input        # macOS/Linux 用 input；Windows 建议配合 .gitattributes 统一 LF
-git config --global pull.rebase false          # 初学者默认 merge 更直观，进阶熟悉后再改 true
-git config --global --list                     # 核对刚才写入的全部配置
+# 1. 确认安装成功
+git --version
+
+# 2. 设置提交作者名与邮箱（想关联 GitHub 绿点请填同一邮箱）
+git config --global user.name "你的名字"
+git config --global user.email "you@example.com"
+
+# 3. 现代默认规范：主分支叫 main，初学者默认 merge 拉取
+git config --global init.defaultBranch main
+# macOS/Linux 用 input；Windows 建议配合 .gitattributes 统一 LF
+git config --global core.autocrlf input
+git config --global pull.rebase false
+
+# 4. 核对刚才写入的全部配置
+git config --global --list
 ```
 
-- **常见翻车与急救**：
-  1. 忘记设置 `user.name` 或 `user.email`，第一次 `git commit` 会直接报 `Author identity unknown` 拒绝提交；
-  2. 如果某天突然误进了 Vim 黑色编辑界面动弹不得，先按 `Esc` 退出插入模式，再输入 **`:q!`** 回车即可安全退出不保存（或改用 `git config --global core.editor "code --wait"` 把默认编辑器换成 VS Code）。
-- **3 分钟动手小练**：运行 `git config --global --list`，亲眼确认 `user.name`、`user.email` 与 `init.defaultBranch=main` 已生效。
+**③ 预期输出（你会看到什么，本机实跑节选）**：
+
+```text
+git version 2.53.0.windows.3
+user.name=你的名字
+user.email=you@example.com
+init.defaultbranch=main
+core.autocrlf=input
+pull.rebase=false
+```
+
+*(版本号因你安装时间而异，只要显示 `git version 2.x` 且能看到你填入的 `user.name`、`user.email` 即配置成功！)*
+
+**④ 新手最常踩的 2 个报错现场**：
+- **报错 A**：第一次 `git commit` 报 `Author identity unknown`。→ **改哪里**：忘了配全局身份；补敲上面第 2 步的 `user.name` 和 `user.email` 两行即可。
+- **报错 B**：突然误入 Vim 黑色编辑界面动弹不得，按 `Ctrl+C` 也退不出。→ **改哪里**：先按 **`Esc`** 退出插入模式，再盲输 **`:q!`** 回车安全退出（或提前运行 `git config --global core.editor "code --wait"` 把默认编辑器换成 VS Code）。
+
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 进阶规范（选读）</summary>
+
+- **这些配置存在哪？** 加了 `--global` 的配置会写进你个人主目录下的 **`~/.gitconfig`** 纯文本文件，以后你电脑上所有仓库默认共用它；某个公司项目想单独换工作邮箱，可在该项目目录内不加 `--global` 再执行一次。
+- **为什么主分支改叫 `main`？** 现代 GitHub/GitLab 新建仓库默认主分支已统一为 `main`，提前配好 `init.defaultBranch main` 可避免本地叫 `master`、远程叫 `main` 的对不上号。
+- **下一步衔接**：工具装好、名片印好了，第 3 课用一张超市结账图把 Git 的 3 个核心区域彻底刻进脑海。
+
+</details>
 
 ### 第 3 课 `【零基础必修】` 一张图彻底搞懂三大区域：工作区 / 暂存区 / 本地仓库
 
-很多初学者死背几十条 Git 命令还是晕头转向，本质上是没建立**“三大区域 + 远程仓库”**的心理地图。把提交流程想象成**去超市买菜结账**：
+**① 生活痛点**：背了几十条 Git 命令还是晕头转向，每次改完代码都要靠百度：“我到底该先 `add` 还是先 `commit`？为什么刚改的文件没存进去？”
 
-1. **工作区（Working Directory）**：你正在编辑的普通项目文件夹——就像超市货架与你刚拿在手里的菜，随时可以改动、写错、重做；
-2. **暂存区（Staging Area / Index）**：准备这一次一起打包结账的**“购物车”**（执行 `git add` 就是把某几个改好的文件放进购物车，不想一起提交的先留在手上）；
-3. **本地仓库（Local Repository / `.git`）**：结完账打印出来的**永久小票存档**（执行 `git commit` 就是把购物车里的内容定格为一个带哈希编号的永久快照）；
-4. **远程仓库（Remote Repository）**：GitHub / GitLab / Gitee 云端金库（`git push` 把本地小票同步到云端，`git fetch / pull` 把别人的同步下来）。
+本质上是没建立**“三大区域 + 远程仓库”**的心理地图。把提交流程想象成**去超市买菜结账**：
 
-- **为什么 Git 非要多设计一个“暂存区”？**
-  - 真实开发场景里，你一下午同时**修复了登录页 Bug**、又**顺手改了一半首页样式**，还**加了个临时调试打印文件**。如果没有暂存区，全打包成一个提交以后没法单独回滚！有了暂存区，你可以**分两次放车**：第 1 次 `git add login.py && git commit -m "fix: 修复登录空指针"`，第 2 次继续完善首页再提交，历史清清爽爽。
+1. **工作区（Working Directory）**：你正在编辑的普通项目文件夹——就像超市货架与拿在手里的菜，随时可改可重做。
+2. **暂存区（Staging Area / Index）**：准备这一次一起结账的**“购物车”**（`git add` 就是把文件放进购物车）。
+3. **本地仓库（Local Repository / `.git`）**：结完账打印出来的**永久小票存档**（`git commit` 定格成带哈希编号的永久快照）。
+4. **远程仓库（Remote Repository）**：GitHub / GitLab / Gitee 云端金库（`git push` 同步到云端，`git fetch / pull` 拉取队友改动）。
+
+**② 最小可动手步骤**（拿张纸跟着画 1 分钟）：
+1. 横排画 4 个方框：**工作区 → 暂存区 → 本地仓库 → 远程仓库**。
+2. 在从左往右的 3 个箭头上分别写上：**`git add`**、**`git commit`**、**`git push`**。
+3. 在从右往左的箭头上记下：**`git fetch / pull`**（远程→本地）和 **`git restore`**（放弃工作区未提交修改）。
+
+**③ 你会看到什么（预期流转图与 4 种文件状态）**：
+
+```text
+ [工作区] ──git add──> [暂存区] ──git commit──> [本地仓库] ──git push──> [远程]
+   编辑中               购物车                   永久快照                 云端
+```
+
 - **文件生命周期 4 种状态速查**：
   - `Untracked`（未跟踪）：刚新建的文件，Git 从没管过它；
   - `Modified`（已修改）：跟踪过的文件改了内容，但还没放进购物车；
   - `Staged`（已暂存）：已 `git add` 进购物车，随时等 `commit`；
   - `Committed`（已提交）：安全落盘进 `.git` 历史库。
-- **3 分钟动手小练**：拿纸画 4 个方框（工作区 → 暂存区 → 本地仓库 → 远程仓库），不用看笔记，在箭头上写出 `add`、`commit`、`push`、`restore`、`fetch` 各自对应的方向。
+
+**④ 新手最常踩的 2 个困惑现场**：
+- **困惑 A**：改完文件直接敲 `git commit`，提示 `no changes added to commit`。→ **改哪里**：你把菜拿在了手里，却忘了放进购物车！先 `git add 文件名`，再 `git commit`。
+- **困惑 B**：以为敲了 `git add` 文件就已经永久存档了，接着又改坏了覆盖掉。→ **改哪里**：只有 **`git commit`** 才会打印永久小票写进 `.git`；写完一个小段落就尽快完成 `add → commit`。
+
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 进阶规范（选读）</summary>
+
+- **为什么 Git 非要多设计一个“暂存区”？** 真实开发里，你一下午可能同时**修复了登录页 Bug**、又**顺手改了一半首页样式**，还加了临时调试打印。没有暂存区就只能全混成一坨提交，以后没法单独回滚；有了暂存区，你可以**分两次放车**：第 1 次 `git add login.py && git commit -m "fix: 修复登录空指针"`，第 2 次完善首页再提交，历史清清爽爽。
+- **下一步衔接**：心里有了这张地图，第 4 课马上在一个全新空文件夹里亲手敲通每天用 50 次的核心 5 连招！
+
+</details>
 
 ### 第 4 课 `【零基础必修】` 每天用 50 次的核心 5 连招：`init / status / add / commit / log`
 
 打开终端，在一个**全新的空文件夹**里亲手敲通这 5 条天天要用的黄金命令：
 
 ```bash
-mkdir my-first-git && cd my-first-git          # 新建并进入实验目录
-git init                                       # 1. 初始化仓库（生成隐藏 .git 目录，别手删！）
-echo "# Hello Git" > README.md                 # 创建第 1 个文件
-git status                                     # 2. 查看现状（新手最该狂敲的安全雷达！）
-git add README.md                              # 3. 放进暂存区（购物车）
-git status --short                             # 简洁版状态：A 代表新加入暂存区
-git commit -m "docs: 初始化项目说明"            # 4. 正式生成永久存档点（-m 后写清做了什么）
-echo "第二行学习记录" >> README.md             # 继续修改文件
-git add README.md                              # 再次暂存改动
-git commit -m "docs: 追加第一天学习记录"        # 生成第 2 个存档点
-git log --oneline --graph --decorate           # 5. 一眼看清简洁时间线与分支指针
+# 1. 新建并进入空实验目录，初始化仓库（生成隐藏 .git 目录，别手删！）
+mkdir my-first-git && cd my-first-git
+git init -b main
+# 2. 创建第 1 个文件并查看状态（新手最该狂敲的安全雷达！）
+echo "# Hello Git" > README.md
+git status
+# 3. 放进暂存区（购物车），简洁版状态：A 代表新加入暂存区
+git add README.md
+git status --short
+# 4. 正式生成永久存档点（-m 后写清做了什么）
+git commit -m "docs: 初始化项目说明"
+# 5. 再改一次并提交，最后用简洁时间线查看历史
+echo "第二行学习记录" >> README.md
+git add README.md
+git commit -m "docs: 追加第一天学习记录"
+git log --oneline --graph --decorate
+```
+
+**预期输出（本机实跑节选，你的哈希值会不同）**：
+
+```text
+Initialized empty Git repository in .../my-first-git/.git/
+A  README.md
+[main (root-commit) 3f69997] docs: 初始化项目说明
+ 1 file changed, 1 insertion(+)
+ create mode 100644 README.md
+[main c392116] docs: 追加第一天学习记录
+* c392116 (HEAD -> main) docs: 追加第一天学习记录
+* 3f69997 docs: 初始化项目说明
 ```
 
 - **怎么读懂 `git status --short` 两个字母暗号？**
@@ -129,13 +237,21 @@ Thumbs.db
 - **现代推荐分支命令（用 `git switch` 替代容易混淆的旧 `checkout`）**：
 
 ```bash
-git branch -a                    # 查看本地所有分支（带 * 的是你当前所在的分支）与远程分支
-git switch -c feat/login         # 一条命令：新建 feat/login 分支并立刻切过去
-git switch main                  # 安全切回 main 主分支
-git branch -m old-name new-name  # 给分支重命名
-git branch -d feat/login         # 合并完成后安全删除已用完的分支（未合并会贴心拦截！）
-git branch -D feat/trash         # 确定彻底放弃该分支未合并改动时才用大写 -D 强删
+# 查看本地所有分支（带 * 的是当前分支）与远程分支
+git branch -a
+# 一条命令：新建 feat/login 分支并立刻切过去
+git switch -c feat/login
+# 安全切回 main 主分支
+git switch main
+# 给分支重命名
+git branch -m old-name new-name
+# 合并完成后安全删除（未合并会贴心拦截！）
+git branch -d feat/login
+# 确定彻底放弃未合并改动时，才用大写 -D 强删
+git branch -D feat/trash
 ```
+
+**预期输出（节选）**：`git switch -c feat/login` 输出 `Switched to a new branch 'feat/login'`；`git branch -a` 显示 `* feat/login` 和 `  main`。
 
 - **常见翻车**：人在 `main` 上吭哧吭哧写了一下午新功能才发现忘建分支了！怎么救？**只要还没 commit**，直接运行 `git switch -c feat/my-work`，所有未提交改动会原封不动跟你带进新分支。
 - **3 分钟动手小练**：在实验仓敲 `git switch -c feat/hello`，改一行文字提交后再敲 `git switch main`，打开文件看看刚刚那行字是不是瞬间“消失”了（它仍保存在原分支的提交记录中）。
@@ -148,10 +264,14 @@ git branch -D feat/trash         # 确定彻底放弃该分支未合并改动时
 2. **3-Way Merge（三方合并）**：在你开发期间，队友也往 `main` 提交了新功能，两边各自长出分叉。Git 会自动找到两人的**共同祖先（Merge Base）**，把两边相对于共同祖先的改动整合起来，并生成一个新的 **Merge Commit（拥有 2 个父节点）**。
 
 ```bash
-git switch main                        # 1. 先切到“想接收改动的目标分支”！（方向别搞反！）
-git merge feat/login                   # 2. 把 feat/login 合并进来（默认允许 Fast-Forward）
-git merge --no-ff feat/login -m "merge: 合并登录功能"  # 强制保留分支合并弧线，方便以后整块回滚！
-git log --oneline --graph --all        # 直观查看直线 vs 分叉菱形合并图
+# 1. 先切到“想接收改动的目标分支”！（方向别搞反！）
+git switch main
+# 2. 把 feat/login 合并进来（默认允许 Fast-Forward）
+git merge feat/login
+# 可选：强制保留分支合并弧线，方便以后整块回滚！
+git merge --no-ff feat/login -m "merge: 合并登录功能"
+# 3. 直观查看直线 vs 分叉菱形合并图
+git log --oneline --graph --all
 ```
 
 - **何时选 `--no-ff`？** 当一个功能分支包含 5–6 条细碎提交、未来上线出问题想一眼看出“这 5 条全属于登录功能”时，用 `--no-ff` 留一个合并节点，复盘极其清晰。
@@ -185,14 +305,20 @@ timeout = 60              # 这一段是【正在合并进来分支】写的内�
 真实职场天天上演这一幕：你正在 `feat/pay` 分支里改了 6 个文件，代码还满屏红波浪线跑不通；突然需要切去修复线上紧急故障时，**不要为了切分支而提交未完成的临时 commit。** 把半成品暂时塞进 Git 的 **临时抽屉 `stash`** 就行：
 
 ```bash
-git stash push -u -m "支付表单写到一半"    # -u 极其重要！连同【新建未跟踪文件】一起收进抽屉！
-git status                                 # 瞬间变干净！可以安心切分支修线上 Bug 了
+# -u 极其重要！连同【新建未跟踪文件】一起收进抽屉
+git stash push -u -m "支付表单写到一半"
+# 瞬间变干净！可以安心切分支修线上 Bug 了
+git status
 git switch main && git switch -c hotfix/home
 # ...修好线上 Bug、测试、提交并合并回 main...
-git switch feat/pay                        # 回到原来的开发分支
-git stash list                             # 查看抽屉里存了哪几抽屉（stash@{0}, stash@{1}...）
-git stash pop                              # 取出最近 1 份改动并自动删掉这条抽屉记录
+git switch feat/pay
+# 查看抽屉清单（stash@{0}, stash@{1}...）
+git stash list
+# 取出最近 1 份改动并自动删掉这条抽屉记录
+git stash pop
 ```
+
+**预期输出（本机实跑节选）**：`Saved working directory and index state On feat/login: 支付表单写到一半` → `git stash list` 显示 `stash@{0}: On feat/login: 支付表单写到一半` → `git stash pop` 恢复改动并打印 `Dropped refs/stash@{0}`。
 
 - **`pop` vs `apply` 的区别**：
   - `git stash pop`：恢复改动 **+ 同时删除抽屉记录**（日常最常用）；
@@ -236,8 +362,10 @@ pick m0n1o2p style: 调整缩进
 改成下面这样保存退出：
 ```text
 pick a1b2c3d feat: 新增用户搜索接口骨架
-squash d4e5f6g wip: 调试打印        # squash（简写 s）：并入上一条并允许重写提交说明
-fixup h7i8j9k fix: 修错别字         # fixup（简写 f）：并入上一条并直接丢弃这条废话说明！
+# squash（简写 s）：并入上一条并允许重写提交说明
+squash d4e5f6g wip: 调试打印
+# fixup（简写 f）：并入上一条并直接丢弃这条废话说明！
+fixup h7i8j9k fix: 修错别字
 fixup m0n1o2p style: 调整缩进
 ```
 
@@ -254,14 +382,19 @@ fixup m0n1o2p style: 调整缩进
 > **大白话类比**：**公钥（`.pub`）** 像你寄给银行保险箱的“锁头”，随便公开给 GitHub/GitLab 装上；**私钥（无 `.pub`）** 像只留在你钱包里的“唯一钥匙”，**打死绝不发给任何人、绝不上传网盘或仓库！**
 
 ```bash
-ssh-keygen -t ed25519 -C "you@example.com"     # 生成现代高安全 ed25519 密钥对（一路回车即可，可设口令）
-cat ~/.ssh/id_ed25519.pub                      # 复制这整行 ssh-ed25519 AAA... 到 GitHub Settings -> SSH keys
-ssh -T git@github.com                          # 验证连通：看到 "Hi 用户名! You've successfully authenticated" 即成功！
+# 生成现代高安全 ed25519 密钥对（一路回车即可，可设口令）
+ssh-keygen -t ed25519 -C "you@example.com"
+# 复制输出的整行 ssh-ed25519 AAA... 到 GitHub Settings -> SSH keys
+cat ~/.ssh/id_ed25519.pub
+# 验证连通：看到 "Hi 用户名! You've successfully authenticated" 即成功
+ssh -T git@github.com
 
 # 常用远程仓库操作
-git clone git@github.com:user/repo.git         # 把远程项目完整克隆到本地
-git remote -v                                  # 查看当前仓库绑定了哪些远程地址（默认叫 origin）
-git remote add origin git@github.com:u/r.git   # 给本地新建的仓库绑上远程地址
+git clone git@github.com:user/repo.git
+# 查看当前仓库绑定了哪些远程地址（默认叫 origin）
+git remote -v
+# 给本地新建的仓库绑上远程地址
+git remote add origin git@github.com:u/r.git
 ```
 
 - **常见翻车**：① 不小心把**不带 `.pub` 的私钥**贴到了 GitHub 甚至聊天群（立刻删除本地旧密钥重新生成并吊销）；② 公司内网防火墙屏蔽 22 端口导致 `Connection timed out`，可改用 GitHub 官方支持的 HTTPS + Personal Access Token（PAT）或 443 端口 SSH 配置（以官方 Docs 为准）。
@@ -331,10 +464,13 @@ git remote add origin git@github.com:u/r.git   # 给本地新建的仓库绑上�
 
 - **正式发版务必打语义化版本标签（SemVer：`主版本.次版本.修订号`）**：
   ```bash
-  git tag -a v1.0.0 -m "首个正式稳定发布版"   # -a 创建带作者/时间/说明的附注标签（推荐）
-  git tag -l "v1.*"                           # 查询 v1 系列标签
-  git push origin v1.0.0                      # push 默认不推标签！必须显式推标签。
-  git checkout v1.0.0                         # 临时切到历史版本查阅（会进入 detached HEAD，查看完切回 main）
+  # -a 创建带作者/时间/说明的附注标签（推荐）
+  git tag -a v1.0.0 -m "首个正式稳定发布版"
+  git tag -l "v1.*"
+  # push 默认不推标签！必须显式推送
+  git push origin v1.0.0
+  # 临时切到历史版本查阅（会进入 detached HEAD，查看完切回 main）
+  git checkout v1.0.0
   ```
 - **3 分钟动手小练**：把你以前写过的 3 条含糊提交信息（如 `update`、`改bug`、`搞定了`），按 `<type>(<scope>): <简述>` 格式改写一遍。
 
@@ -368,8 +504,10 @@ git add forgotten.txt
 git commit --amend --no-edit     # 无痛并入刚刚那条未推送的 commit！
 
 # 场景 B：已经 push 到 main 的某条 commit 导致线上报错
-git revert abc1234               # 新增一条“反向抵消”的提交，历史完全安全可追溯！
-git push origin main             # 正常推送，不需要任何 --force！
+# 新增一条“反向抵消”的提交，历史完全安全可追溯！
+git revert abc1234
+# 正常推送，不需要任何 --force！
+git push origin main
 ```
 
 - **生死提醒**：`git revert` 是“写一笔红字冲账发票”，`git reset --hard` 是“直接撕掉账本最后一页”——团队共享账本绝对不能撕页！
@@ -403,7 +541,8 @@ git log --oneline -3                     # 亲眼确认失踪的代码全部满�
 1. **`git cherry-pick <hash>`（只抄 1 条修复，不要整棵树）**：开发分支 `dev` 上攒了 20 条还没测完的新功能，其中**只有 1 条 `fix: 紧急修复订单算错`**需要立刻上线到 `main`：
    ```bash
    git switch main
-   git cherry-pick 8a4b2c1    # 把这一条修复单独精准复制到 main 顶端！（若冲突一样 3 步法解决）
+   # 把这一条修复单独精准复制到 main 顶端！（若冲突一样 3 步法解决）
+   git cherry-pick 8a4b2c1
    ```
 2. **`git bisect`（100 次提交里 7 步精准揪出 Bug 元凶）**：上个月 `v1.0.0` 好好的，今天跑挂了，中间隔了 **128 次提交**——难道要一个个 checkout 测 128 遍？用二分查找只需测 **`7` 次（log₂ 128 = 7）！**
    ```bash
@@ -445,9 +584,25 @@ git log --oneline -3                     # 亲眼确认失踪的代码全部满�
 | **`Commit`** | 根 `Tree` 哈希 + **父 `Commit` 哈希** + 作者/时间戳 + 提交说明 | 每次 commit 构成一条不可篡改的**有向无环图（DAG）** |
 
 ```bash
-git cat-file -t HEAD      # 查看对象类型 -> 输出：commit
-git cat-file -p HEAD      # 亲眼拆开最新 Commit 里面装了什么！（tree / parent / author / message）
-git ls-tree HEAD          # 查看根 Tree 里记录了哪些文件与 Blob 哈希
+# 查看对象类型 -> 输出：commit
+git cat-file -t HEAD
+# 亲眼拆开最新 Commit 里面装了什么！（tree / parent / author / message）
+git cat-file -p HEAD
+# 查看根 Tree 里记录了哪些文件与 Blob 哈希
+git ls-tree HEAD
+```
+
+**预期输出（本机实跑节选）**：
+
+```text
+commit
+tree 659a2ccb793f97e2097a6c6063e991567ddd4c77
+parent 3f699975684e03832a03cd7d0fe5dfd854e5e682
+author Demo <demo@example.com> 1798599407 +0800
+committer Demo <demo@example.com> 1798599407 +0800
+
+docs: 追加第一天学习记录
+100644 blob 62c5fc15c47ee5492d1debc6d5c45f8bb6b37e2b	README.md
 ```
 
 - **为什么改了半年前一条旧提交，后面所有提交哈希全变了？**
@@ -465,12 +620,13 @@ git ls-tree HEAD          # 查看根 Tree 里记录了哪些文件与 Blob 哈�
 - **跨团队同步最佳实践**：本地 `.git/hooks/` **不会随 `git push` 共享给队友！** 实际工程里通常使用 **[pre-commit](https://pre-commit.com/)**（Python/通用）或 **Husky + lint-staged**（Node/前端）把钩子配置放进仓库根目录受版本管理：
 
 ```yaml
-# 示例：.pre-commit-config.yaml（配置后全员运行一次 pre-commit install 即生效）
+# .pre-commit-config.yaml（配置后全员运行一次 pre-commit install 即生效）
 repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.21.2
     hooks:
-      - id: gitleaks     # 每次 git commit 自动扫描有没有不小心硬编码的 API Key / 私钥！
+      # 每次 git commit 自动扫描有没有硬编码的 API Key / 私钥
+      - id: gitleaks
 ```
 
 - **提醒**：虽然 `git commit --no-verify` 能临时跳过钩子，但**严禁把它当成绕过安全检查的坏习惯**；服务端 CI 也必须再挂一层相同安全扫描兜底！
@@ -521,14 +677,15 @@ repos:
 
 ```powershell
 mkdir git-lab; cd git-lab
-git init -b main                         # 建仓库，主分支叫 main
-Set-Content README.md '# Git 入门'       # 写一个文件（相当于记事本）
-git status --short                        # ?? README.md → 还没被 Git 跟踪（问号）
-git add README.md                         # 放入暂存区（候车室）
-git status --short                        # A  README.md → 已暂存(待提交)
-git commit -m "初始提交：添加 README"     # 提交成为快照
-Add-Content README.md '第二行'; git add README.md; git commit -m "第二课：追加一行"
-git log --oneline --graph --all           # 看提交图
+git init -b main
+Set-Content README.md '# Git 入门'
+git status --short                        # ?? README.md（未跟踪）
+git add README.md
+git status --short                        # A  README.md（已暂存）
+git commit -m "初始提交：添加 README"
+Add-Content README.md '第二行'; git add README.md
+git commit -m "第二课：追加一行"
+git log --oneline --graph --all
 ```
 **预期输出（本机实跑节选）**：`Initialized empty Git repository in .../.git/` → `?? README.md` → `A  README.md` → `[main (root-commit) 26e6c13] 初始提交：添加 README` → `[main e12c7db] 第二课：追加一行` → 两行图 `* e12c7db 第二课：追加一行 / * 26e6c13 初始提交：添加 README`。
 **失败路径**：忘 `git init` 就 commit → `not a git repository`；文件没 add 就 commit → 空提交；写错文件名 → 什么都没提交。先 `git status` 看清“问号 vs A”。
@@ -536,15 +693,15 @@ git log --oneline --graph --all           # 看提交图
 **实验 2：分支冲突制造与手动解决（看 `<<<<<<<` / `=======` / `>>>>>>>`）**
 
 ```powershell
-git switch -c feature                  # 建并切到 feature 分支
+git switch -c feature
 # 把 README 的“第二行”改成“这行将被 feature 改” → add → commit
-git switch main                        # 切回 main
+git switch main
 # 把同一行改成“这行将被 main 改” → add → commit
-git merge feature                      # 合并 feature → 冲突！
-git status --short                      # UU README.md   (both modified)
-Get-Content README.md                   # 看冲突标记
-# <<<<<<< HEAD / 这行将被 main 改 / ======= / 这行将被 feature 改 / >>>>>>> feature
-# 手动改成想要的结果 → git add README.md → git commit -m "解决冲突：合并 feature"
+git merge feature                         # 触发冲突！
+git status --short                        # UU README.md (both modified)
+Get-Content README.md                     # 查看冲突标记
+# 标记：<<<<<<< HEAD / ... / ======= / ... / >>>>>>> feature
+# 手动改成想要的结果 → git add → git commit -m "解决冲突"
 ```
 **预期输出（实跑）**：`Auto-merging README.md`、`CONFLICT (content): Merge conflict in README.md`、`Automatic merge failed; fix conflicts and then commit the result.`；`git status --short` 显示 `UU README.md`；文件里 `<<<<<<< HEAD`（你的当前分支）→`=======`→`>>>>>>> feature`（对方）。解决后 `git log --oneline --graph --all` 出现菱形 merge 行。
 **失败路径**：只看冲突慌/直接 `git merge --abort` 放弃 → 先打开文件找三行标记；**必须删掉标记行**、留下合并后内容 → `git add` → commit；漏删 `=======` 会留在源码里。
@@ -563,15 +720,22 @@ Get-Content README.md                   # 看冲突标记
 **实验 4：`reflog` 找回误删提交 + `.gitignore` 误提交 `.env` 密钥处置红线**
 
 ```powershell
-git reset --hard HEAD~1         # 模拟误删最后一个提交 → HEAD is now at 3a1eceb 待撤销的提交
-git reflog -4                   # 3a1eceb HEAD@{0}: reset: moving to HEAD~1
-                                # 46b27f2 HEAD@{1}: revert: Revert "待撤销的提交"
-                                # 3a1eceb HEAD@{2}: commit: 待撤销的提交
-git reset --hard 'HEAD@{1}'     # 按 reflog 找回 → 回到 46b27f2 Revert ...
-git log --oneline -1            # 46b27f2 Revert "待撤销的提交"
+# 模拟误删最后一个提交 → HEAD is now at 3a1eceb 待撤销的提交
+git reset --hard HEAD~1
+git reflog -4
+# 3a1eceb HEAD@{0}: reset: moving to HEAD~1
+# 46b27f2 HEAD@{1}: revert: Revert "待撤销的提交"
+# 3a1eceb HEAD@{2}: commit: 待撤销的提交
+# 按 reflog 找回 → 回到 46b27f2 Revert ...
+git reset --hard 'HEAD@{1}'
+git log --oneline -1
 ```
 **实跑输出**：`git reflog -4` 能看到被删 commit 的 `HEAD@{1}`，`git reset --hard 'HEAD@{1}'` 后 `git log` 恢复。
-**`.env` 误提交**：`git add -f .env` → commit `20a376f 误提交 .env` → `git rm --cached .env`（输出 `rm '.env'`）→ 写 `.gitignore` 含 `.env` → commit `d767598`；`git ls-files .env` 报 `error: pathspec '.env' did not match any file(s) known to git`。**但 `git rm --cached` 只从索引删，历史里还在**（`git log --all -- .env` 还能看到）——**一旦推送，必须立刻轮换密钥（当作已泄露）；光删文件不够！** 并检查 `git log -p`/泄露扫描。**红线**：永远不要把 `.env`/私钥进 Git；push 之后立刻换 key，通知安全。
+
+**`.env` 误提交处置（实跑）**：
+- 先执行 `git add -f .env` → commit `20a376f 误提交 .env` → `git rm --cached .env`（输出 `rm '.env'`）→ 写 `.gitignore` 含 `.env` → commit `d767598`。
+- `git ls-files .env` 报 `error: pathspec '.env' did not match any file(s) known to git`。
+- **关键红线**：`git rm --cached` 只从索引删，历史里明文还在（`git log --all -- .env` 还能看到）——**一旦推送，必须立刻轮换密钥（当作已泄露）；光删文件不够！** 永远不要把 `.env`/私钥提交进 Git。
 
 #### C3 常见翻车排查表
 
@@ -593,7 +757,11 @@ git log --oneline -1            # 46b27f2 Revert "待撤销的提交"
 
 <details>
 <summary>2. 合并冲突长什么样？怎么解决？</summary>
-`CONFLICT (content): Merge conflict in README.md` / `UU README.md`；文件有 `<<<<<<< HEAD`（当前分支）→`=======`→`>>>>>>> feature`（对方）。把三行标记删掉、留合并后的文本 → `git add README.md` → `git commit`。不要直接 merge --abort 除非放弃。
+
+`CONFLICT (content): Merge conflict in README.md` / `UU README.md`；文件里有 `<<<<<<< HEAD`（当前分支）→ `=======` → `>>>>>>> feature`（对方）。
+
+把三行标记删掉、留合并后的文本 → `git add README.md` → `git commit`。
+
 </details>
 
 <details>
@@ -655,3 +823,229 @@ git log --oneline -1            # 46b27f2 Revert "待撤销的提交"
 | **独立交付** | 能稳定区分“真实业务缺陷”与“脆弱用例/环境抖动” | 只能照抄例题，换个需求或输入就卡住 |
 | **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 盲目堆一堆依赖固定 `sleep` 的脆测试，失败了没人信 |
 | **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
+
+## 专题精修：Git 分支、远程与恢复的关键判据与可复现验收
+
+### 现行基线
+
+- 以 Git 2.23+ 现代命令为教学主线：switch/restore、main、ed25519 与 Fine-grained PAT。
+
+### 版本与高风险纠偏
+
+- Ubuntu/Debian 用 sudo apt install git；现代命令主讲 git switch 与 git restore，checkout/reset 只作兼容解释并默认使用 main。
+- git diff a.txt b.txt 会分别比较两个文件相对暂存区的改动；任意两文件对比用 git diff --no-index a.txt b.txt。
+- 合并冲突解决后先 git add，再直接 git commit；合并期间给 commit 传路径会报 fatal: cannot do a partial commit during a merge。
+- 删除已合并分支用 git branch -d，仅确认放弃未合并历史才用 -D；误操作先查 reflog，不用盲目 reset --hard。
+- GitHub 密码登录已废弃；HTTPS 用最小权限、设过期时间的 Fine-grained PAT，禁止 Classic PAT 全权限，令牌不进仓库或日志。
+- SSH 可管理多账号：ssh-keygen -t ed25519 并为每个 Host 配 ~/.ssh/config 与 IdentityFile，不再说 SSH 只能单账号。
+- clone 已自动创建 origin；remote 属于仓库级配置。项目根 .gitignore 随库共享，全局 core.excludesfile 使用正斜杠并位于用户目录。
+- IDEA 状态色：红=未跟踪、绿=已暂存新增、蓝=已修改；冲突用三栏合并，不凭颜色猜状态。
+- GitFlow 的分支名是 develop；--no-ff 保留拓扑、--squash 压成单提交、rebase 重写为线性历史，适用边界不能混讲。
+- 把文件四种状态画成 Untracked→Staged→Unmodified→Modified；操作前后用 status/diff 验证。
+
+### 易混概念对照
+
+| 易混概念 A | 易混概念 B | 核心区别 | 实战取舍 |
+| :--- | :--- | :--- | :--- |
+| switch | restore | switch 只管理分支切换，restore 处理工作区或暂存区文件恢复 | 职责分开可减少 checkout 的双重误操作 |
+| --no-ff | --squash | no-ff 保留分支拓扑合并提交，squash 把若干提交聚成一个线性结果 | 审计拓扑与整洁历史按团队政策选择 |
+| merge | rebase | merge 保留真实分叉结构，rebase 重放提交改写父链和哈希 | 已共享历史不做无协调的重写 |
+| git diff | --no-index | 普通 diff 对照提交/工作区/索引，--no-index 可直接比较两个路径 | 排查误用先写出命令比较的两个对象 |
+
+### 术语核对
+
+| 术语 | 英文全称 | 工程含义 |
+| :--- | :--- | :--- |
+| Git | distributed version control system | 每个克隆都含完整提交历史 |
+| index | staging area | 下一次提交的候选快照 |
+| origin | default remote name | clone 时自动配置的远程别名 |
+| reflog | reference log | 本地引用移动历史与恢复线索 |
+| PAT | Personal Access Token | 最小权限、可过期的远程认证凭据 |
+| Fast-forward | linear ref movement | 目标提交是当前提交祖先时仅移动引用 |
+
+### 最小验证命令
+
+```bash
+git switch -c feature/demo
+# 预期：创建并切换到新分支
+git diff --no-index a.txt b.txt
+# 预期：按文件比较 a.txt 与 b.txt
+git reflog -5
+# 预期：显示最近引用移动，为误操作恢复提供线索
+```
+
+### 操作顺序与通过证据
+
+1. **恢复文件**：用 git restore 与 git restore --staged 分别处理工作区与暂存区 通过证据：git status 显示目标区域恢复
+2. **解决合并冲突**：编辑冲突文件，git add 标记已解决，然后直接 git commit 不带文件名 通过证据：merge 提交成功且包含完整冲突解决
+3. **远程认证**：生成 ed25519 并用 ~/.ssh/config 管理账号，或创建最小权限 Fine-grained PAT 通过证据：ssh -T 或受保护推送成功，不在仓库出现令牌
+
+### 结构、内存与执行链图解
+
+#### 四状态流转
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 四状态流转                                                                     │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 工作区新建产生 Untracked                                                │
+│                                       ▼                                        │
+│ [处理] git add 把快照送入 Staged                                               │
+│                                       ▼                                        │
+│ [处理] commit 后成为 Unmodified                                                │
+│                                       ▼                                        │
+│ [输出] 继续编辑变为 Modified                                                   │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 创建仓库
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 创建仓库                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] git config 设置身份和默认分支                                           │
+│                                       ▼                                        │
+│ [处理] git init 建立 .git 对象库                                               │
+│                                       ▼                                        │
+│ [处理] git add 计算 blob 并写索引                                              │
+│                                       ▼                                        │
+│ [输出] git commit 建立 tree 与 commit                                          │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 分支合并
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 分支合并                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 分支引用指向提交图                                                      │
+│                                       ▼                                        │
+│ [处理] 目标变化生成新提交拓扑                                                  │
+│                                       ▼                                        │
+│ [处理] 三方合并发现冲突                                                        │
+│                                       ▼                                        │
+│ [输出] 标记解决并提交完整合并                                                  │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 冲突提交
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 冲突提交                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] MERGE_HEAD 标记合并状态                                                 │
+│                                       ▼                                        │
+│ [处理] 编辑冲突达到期望结果                                                    │
+│                                       ▼                                        │
+│ [处理] git add 把它们标记 resolved                                             │
+│                                       ▼                                        │
+│ [输出] 直接 git commit 无路径参数                                              │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 远程协作
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 远程协作                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] Fine-grained PAT 或 SSH 证明身份                                        │
+│                                       ▼                                        │
+│ [处理] push 发送缺失对象                                                       │
+│                                       ▼                                        │
+│ [处理] PR 执行评审与检查                                                       │
+│                                       ▼                                        │
+│ [输出] merge/squash/rebase 选择策略                                            │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### SSH 多账号
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ SSH 多账号                                                                     │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 生成 ed25519 私钥与公钥                                                 │
+│                                       ▼                                        │
+│ [处理] Host 别名匹配仓库域名                                                   │
+│                                       ▼                                        │
+│ [处理] IdentityFile 选择对应私钥                                               │
+│                                       ▼                                        │
+│ [输出] known_hosts 校验远端指纹                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 恢复路径
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 恢复路径                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 提交与引用先后被 reflog 记录                                            │
+│                                       ▼                                        │
+│ [处理] 确认目标提交和未提交改动                                                │
+│                                       ▼                                        │
+│ [处理] restore 恢复文件区域                                                    │
+│                                       ▼                                        │
+│ [输出] reset --hard 仅在确认丢失边界后使用                                     │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 合并策略
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 合并策略                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] --no-ff 始终保留 merge commit                                           │
+│                                       ▼                                        │
+│ [处理] --squash 合并内容为单个新提交                                           │
+│                                       ▼                                        │
+│ [处理] rebase 重放提交改写哈希                                                 │
+│                                       ▼                                        │
+│ [输出] 公共历史避免任意强推                                                    │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### GitFlow
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ GitFlow                                                                        │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] main 保存发布版本                                                       │
+│                                       ▼                                        │
+│ [处理] develop 集成日常开发                                                    │
+│                                       ▼                                        │
+│ [处理] feature/release/hotfix 分工                                             │
+│                                       ▼                                        │
+│ [输出] 多版本并行时才值得承担复杂度                                            │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 现代工作流
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 现代工作流                                                                     │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 短生命周期分支                                                          │
+│                                       ▼                                        │
+│ [处理] 小提交持续集成                                                          │
+│                                       ▼                                        │
+│ [处理] PR 评审后合入 main                                                      │
+│                                       ▼                                        │
+│ [输出] GitHub Flow 或 Trunk-Based 快速部署                                     │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 真实报错与修复
+
+- **fatal: cannot do a partial commit during a merge**：冲突文件全部 git add 后执行无路径 git commit。
+- **Permission denied (publickey)**：检查 Host/IdentityFile、ssh-agent 与远端注册的公钥，不在仓库写私钥。
+
+> [!WARNING]
+> **安全与合规边界**：只操作自有或授权仓库；禁止把 PAT、SSH 私钥、口令写入文件或命令日志；不执行未经确认的 reset --hard、强推和清除数据命令。

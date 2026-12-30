@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ai_spk_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -55,7 +53,7 @@
 <blockquote class="callout callout-warning"><strong>伦理与合规红线</strong>：严禁未经当事人明确书面授权克隆他人声音用于诈骗、冒充亲友、恶搞造谣或商业配音侵权；涉音隐私音频需做脱敏、限期清理或本地离线处理；对外发布的 AI 合成语音应按平台与法规要求显著标识。模型参数、API 规范与开源许可证以官方最新文档为准。</blockquote>
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：建议先了解 <a href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">《Python 基础》</a> 与 <a href="../av-ffmpeg-webrtc-course/音视频工程基础_FFmpeg_流媒体与WebRTC教程.html">《音视频 FFmpeg/WebRTC》</a>。本教材覆盖车载语音、智能客服、播客字幕与实时语音对话的核心工程链路。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>地基准备：工程目录、工具链与核心术语表</h2></section>
-<h3 id="sec-1-8" class="sub-h3">典型本地离线语音处理工程目录</h3>
+<h3 id="sec-1-9" class="sub-h3">典型本地离线语音处理工程目录</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">speech-pipeline/
 ├── pyproject.toml              # faster-whisper / silero-vad / jiwer / numpy
 ├── data/
@@ -70,9 +68,9 @@
 ├── demo/
 │   └── web_speech_demo.html    # 浏览器原生 Web Speech API 测试页
 └── outputs/                    # 转写文本与质检报告（定期清理）</code></pre></div>
-<h3 id="sec-1-27" class="sub-h3">主流开发工具与调试软件</h3>
+<h3 id="sec-1-28" class="sub-h3">主流开发工具与调试软件</h3>
 <div class="table-wrap"><table><thead><tr><th>工具</th><th>适用场景</th><th>推荐用法</th></tr></thead><tbody><tr><td><strong>VS Code（Python / Jupyter 扩展）</strong> 或 <strong>PyCharm</strong></td><td>编写 Python 音频处理、ASR/TTS 流水线与评测脚本</td><td>配合虚拟环境 <code>.venv</code> 隔离依赖，勿用系统记事本编写代码</td></tr><tr><td><strong>FFmpeg / <code>ffprobe</code></strong></td><td>格式检测、重采样至 <code>16kHz</code> 单声道、声道分离与响度归一</td><td>批处理前先用 <code>ffprobe</code> 校验原参数</td></tr><tr><td><strong>Audacity</strong></td><td>可视化查看波形爆音（削波）、静音底噪与频谱图</td><td>定位 VAD 误切、混响与双声道串音</td></tr><tr><td><strong>Postman / <code>wscat</code> / 浏览器 DevTools</strong></td><td>调试 WebSocket / WebRTC 信令与音频分包延迟</td><td>逐段打印首包时间戳定位 TTFB</td></tr></tbody></table></div>
-<h3 id="sec-1-36" class="sub-h3">核心术语对照表</h3>
+<h3 id="sec-1-37" class="sub-h3">核心术语对照表</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>大白话定义</th><th>常见取值 / 指标</th></tr></thead><tbody><tr><td><strong>采样率（Sample Rate）</strong></td><td>每秒钟对声音波形采样的次数</td><td>语音模型多用 <code>16000 Hz</code>（16kHz），电话 <code>8kHz</code></td></tr><tr><td><strong>位深（Bit Depth）</strong></td><td>每个采样点记录振幅的精细程度</td><td><code>16-bit PCM</code>（取值范围 -32768..32767）</td></tr><tr><td><strong>STFT / 梅尔频谱</strong></td><td>把波形切短窗做频谱变换，并按人耳听觉压缩频率轴</td><td>窗长 <code>25ms</code>、步长 <code>10ms</code>、80/128 Mel Bins</td></tr><tr><td><strong>VAD（语音活动检测）</strong></td><td>区分每一帧是“人声”还是“静音/稳态噪声”</td><td>常见留白 padding <code>200–300ms</code></td></tr><tr><td><strong>ASR / TTS</strong></td><td>语音转文字 / 文字转语音</td><td>离线转写、流式识别、流式合成</td></tr><tr><td><strong>WER / CER</strong></td><td>英文词错率 / 中文字错率</td><td><code>(S + D + I) / N</code>，越低越好</td></tr><tr><td><strong>AEC（回声消除）</strong></td><td>从麦克风信号中减去扬声器正在播放的声音</td><td>防止 AI 听到自己声音自打断</td></tr><tr><td><strong>TTFB（首包延迟）</strong></td><td>用户说完到听见 AI 第一个声音的耗时</td><td>实时对话目标通常控制在 <code>300–600ms</code></td></tr><tr><td><strong>Barge-in（实时打断）</strong></td><td>AI 播报过程中用户插话时立刻停止播放并切回倾听</td><td>依赖 AEC + VAD + 播放缓冲清空</td></tr></tbody></table></div>
 <hr />
 <section class="stage-banner" id="stage-2"><h2>阶段一：语音特征与 ASR 识别（第 1–7 课）</h2></section>
@@ -90,6 +88,8 @@
 <blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>PyCharm</strong> 或 <strong>VS Code（Python / Jupyter 扩展）</strong>，勿用系统记事本编写代码。</blockquote>
 <ul><li><strong>典型错误 vs 正确做法</strong>：</li></ul>
 <div class="table-wrap"><table><thead><tr><th>典型错误</th><th>正确做法</th></tr></thead><tbody><tr><td>模型按 <code>16kHz</code> 训练却直接传入 <code>48kHz</code> 采样点</td><td>训练与推理前严格校验采样率、窗长、Hop Length 与 Mel 维度完全一致</td></tr><tr><td>直接把立体声两个声道强行丢弃右声道</td><td>若为双轨分录（坐席/客户）应拆成两路独立单声道分别转写</td></tr></tbody></table></div>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/speech-ai-asr-tts-course/01-waveform-vs-mel-spec.webp" data-ztjh-cap="声波波形图 vs 梅尔频谱图质感对比"><img src="../../assets/illustrations/speech-ai-asr-tts-course/01-waveform-vs-mel-spec.webp" alt="声波波形图 vs 梅尔频谱图质感对比" loading="lazy" decoding="async" /><figcaption>声波波形图 vs 梅尔频谱图质感对比</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 VAD 语音活动检测：别把 2 小时静音都塞进大模型"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> <code>VAD</code> 语音活动检测：别把 2 小时静音都塞进大模型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p><code>VAD</code>（Voice Activity Detection）站在 ASR 入口处做毫秒级人声门控。使用轻量模型（如 <code>Silero VAD</code>）将长音频过滤为有效语音片段，有两个直接工程收益：</p>
@@ -216,6 +216,8 @@ def normalize_to_16k_mono(src: Path, dst: Path) -&gt; None:
     ]
     subprocess.run(cmd, check=True)</code></pre></div>
 <blockquote class="callout callout-warning">安全提示：调用外部 <code>ffmpeg</code>/<code>ffprobe</code> 时一律使用参数列表（<code>subprocess.run([...])</code>），禁止使用 <code>shell=True</code> 拼接用户上传的文件名，防止命令注入。</blockquote>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/speech-ai-asr-tts-course/02-mic-pop-filter-setup.webp" data-ztjh-cap="电容麦与防喷罩正确距离示意"><img src="../../assets/illustrations/speech-ai-asr-tts-course/02-mic-pop-filter-setup.webp" alt="电容麦与防喷罩正确距离示意" loading="lazy" decoding="async" /><figcaption>电容麦与防喷罩正确距离示意</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 远场唤醒与噪声抑制（Wake Word / AEC）"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 远场唤醒与噪声抑制（<code>Wake Word</code> / <code>AEC</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
 <p>车载、客厅音箱与厨房家电等远场环境同时面临路噪、风噪、音乐外放与混响。前端音频链路（AFE, Audio Front-End）通常由三模块串联：</p>
@@ -410,36 +412,22 @@ def scan_transcript(items: list[dict]) -&gt; list[dict]:
 <ol><li>上线前核查是否保存了音频采集知情告知与脱敏定时清理机制。</li><li>语音克隆类功能是否具备本人书面授权留存与活体随机口令验证。</li><li>对外发布 AI 合成语音是否已明确标注来源。</li><li>评测集是否覆盖否定词、金额、电话号、专有名词与真实噪声环境。</li><li>实时语音链路是否实现客户端清缓冲 + 服务端取消生成的并发闭环。</li></ol>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-605" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-606" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>识别率下降时，先检查音频采样率/声道/前置静音（统一 <code>16kHz 单声道 16-bit PCM</code>）与 VAD 静音切段，避免把包含大段空白的录音直接送入模型诱发幻觉复读。</li><li>实时对话体验由端到端流式决定：VAD 端点检测 + 流式 ASR + LLM 首句短切送流式 TTS + 随时可打断（Barge-in）并立即清空本地播放缓冲区。</li><li>严守合规红线：未经本人书面授权不得克隆他人声音，对外发布须显著标识 AI 合成语音。</li></ol>
-<h3 id="sec-6-611" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-6-612" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：采样率搞混（16kHz 与 48kHz 错配）、双声道通话强行丢单轨漏掉一半对话、VAD 截断过激吞掉句尾字、未获本人授权克隆声音触发法律与诈骗风险。排查顺序：① <code>ffprobe</code> 校验采样率/声道/位深；② Audacity 检视波形与声道分离状态，调宽 VAD padding；③ 涉及声纹与克隆必须留存本人书面授权凭证。</blockquote>
-<h3 id="sec-6-615" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-6-616" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><strong><code>faster-whisper</code> / <code>FunASR</code></strong>：开源高速离线与流式中英文 ASR 工具</li><li><strong><code>Silero VAD</code></strong>：轻量级人声活动检测，过滤长静音并防幻觉</li><li><strong><code>Audacity</code> + <code>FFmpeg</code></strong>：波形检视、降噪拆轨与 <code>16kHz</code> 格式统一</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：输入音频统一 <code>ffprobe</code> 验格式 → <code>ffmpeg</code> 重采样与响度归一 → VAD 留足首尾缓冲 → 除 WER/CER 外单独验收金额、否定词与热词 → 实时链路持续监控 TTFB 首包延迟。</blockquote>
-<h3 id="sec-6-624" class="sub-h3">精通级毕业验收项目与交付标准（语音 AI 工程：ASR 识别、TTS 合成与实时语音对话）</h3>
+<h3 id="sec-6-625" class="sub-h3">精通级毕业验收项目与交付标准（语音 AI 工程：ASR 识别、TTS 合成与实时语音对话）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（2 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/speech-ai-asr-tts-course/01-waveform-vs-mel-spec.webp" data-ztjh-cap="声波波形图 vs 梅尔频谱图质感对比"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/speech-ai-asr-tts-course/01-waveform-vs-mel-spec.webp" alt="声波波形图 vs 梅尔频谱图质感对比" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>声波波形图 vs 梅尔频谱图质感对比</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/speech-ai-asr-tts-course/02-mic-pop-filter-setup.webp" data-ztjh-cap="电容麦与防喷罩正确距离示意"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/speech-ai-asr-tts-course/02-mic-pop-filter-setup.webp" alt="电容麦与防喷罩正确距离示意" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">02</span><span>电容麦与防喷罩正确距离示意</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "ai_spk_v1", "total": 23};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "ai_spk_v1", "total": 23, "doneKey": "ai_spk_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

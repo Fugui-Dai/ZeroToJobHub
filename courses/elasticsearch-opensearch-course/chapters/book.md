@@ -1,5 +1,6 @@
 # Elasticsearch / OpenSearch 搜索与日志分析深入：倒排索引 / 分词 / BM25 / 向量混合
 
+
 > **官方直链**（适配基线：`Elasticsearch 8.x/9.x · OpenSearch 2.x/3.x` · 核验 `2026-12`，参数与许可细则以官方最新文档为准）：[Elasticsearch 官方文档](https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html) · [OpenSearch 官方文档](https://opensearch.org/docs/latest/)
 >
 > **跨课衔接**：基础通识见 [《消息队列与搜索引擎通识》](../mq-search-distributed/分布式消息队列与搜索引擎_Kafka_RabbitMQ_RocketMQ_ES教程.html)；与关系库/向量库选型对比见 [《NoSQL、对象存储与海量存储》](../nosql-storage-sharding-course/NoSQL_对象存储与海量数据架构_MongoDB_S3_时序_向量_分库分表教程.html)。ES/OpenSearch 是**派生检索库**，不替代 MySQL/PostgreSQL 保存唯一交易账本。
@@ -12,7 +13,9 @@
 
 ### 第 1 课 `【核心必学】` 倒排索引原理与核心术语映射
 
-MySQL `WHERE title LIKE '%降噪%'` 无法利用 B+ 树前缀定位，只能逐行扫描。Elasticsearch 底层 Lucene 采用**倒排索引（Inverted Index）**建立“词项 → 文档 ID 列表”：好比书后索引页，想查“降噪”直接翻到页码列表 `[1, 2]`，不用从第 1 页读到最后一页。在词典前挂内存 **`FST`（有限状态转换器）** 压缩前缀加速词项定位，用 **`Roaring Bitmap`** 压缩文档 ID 集合并做快速交/并集，对数值、时间与地理范围使用 **`BKD 树`** 索引。
+MySQL `WHERE title LIKE '%降噪%'` 无法利用 B+ 树前缀定位，只能逐行扫描。Elasticsearch 底层 Lucene 采用**倒排索引（Inverted Index）**建立“词项 → 文档 ID 列表”：好比书后索引页，想查“降噪”直接翻到页码列表 `[1, 2]`，不用从第 1 页读到最后一页。
+
+在词典前挂内存 **`FST`（有限状态转换器）** 压缩前缀加速词项定位，用 **`Roaring Bitmap`** 压缩文档 ID 集合并做快速交/并集，对数值、时间与地理范围使用 **`BKD 树`** 索引。
 
 ```text
 正排（MySQL 行存储）          倒排索引（Lucene / ES）
@@ -21,6 +24,7 @@ doc 2: 索尼 降噪 蓝牙   ──▶    "耳机" ──▶ [doc 1]
                                "索尼" ──▶ [doc 2]
 查询 "降噪" AND "耳机"  ──▶    Bitmap[1,2] ∩ Bitmap[1] = [doc 1]
 ```
+
 
 #### ES ↔ 关系数据库术语对照表
 
@@ -48,6 +52,7 @@ Query Then Fetch（默认搜索两阶段，假设 from=0, size=10, 3 个分片�
   阶段 2 Fetch ：协调节点归并排序选出全局 Top 10 → 按 _id 批量回分片拉取 _source 正文
 ```
 
+
 `Query Then Fetch` 解释了为何 `from: 50000, size: 10` 会拖垮集群：协调节点必须在内存中汇聚 `分片数 × 50,010` 条排序键。
 
 ```bash
@@ -57,6 +62,7 @@ curl -s -X POST "http://localhost:9200/_analyze" -H 'Content-Type: application/j
   "text": "Sony WH-1000XM5 Noise Canceling"
 }'
 ```
+
 
 **最小练习**：用 `_analyze` 对比 `"北京市朝阳区"` 在 `standard` 分词器下的切分粒度，并解释为何默认分词对中文查“朝阳”易误召回或失准。
 
@@ -99,6 +105,7 @@ PUT /products_v1
 }
 ```
 
+
 #### 错误写法 vs 正确写法
 
 | 场景 | 错误写法 | 正确写法 |
@@ -125,6 +132,7 @@ ES 倒排索引段不可变，**字段类型与主分片数创建后无法原地
 回滚预案：保留 v1 至少 7 天，异常时原子把 alias 指回 products_v1
 ```
 
+
 ```json
 POST /_reindex?wait_for_completion=false&requests_per_second=1500&slices=auto
 {
@@ -139,6 +147,7 @@ POST /_reindex?wait_for_completion=false&requests_per_second=1500&slices=auto
 }
 ```
 
+
 - `wait_for_completion=false` 返回异步 `task_id`，用 `GET /_tasks/<task_id>` 轮询进度，避免客户端 HTTP 超时断连。
 - `requests_per_second` 对源集群限速，防止全量扫盘打满生产 IO；`slices=auto` 按源主分片并发拉取。
 
@@ -151,6 +160,7 @@ POST /_aliases
   ]
 }
 ```
+
 
 迁移大索引期间可临时将目标索引设 `refresh_interval: -1`、`number_of_replicas: 0` 加速写入；完成条数核对（`GET /products_v2/_count`）后再恢复 `refresh_interval: 1s` 和 `number_of_replicas: 1`。
 
@@ -173,12 +183,14 @@ POST /_aliases
 </properties>
 ```
 
+
 远程热更新接口必须满足三项契约：响应编码为 UTF-8 纯文本、每行一词、HTTP 响应头返回 **`Last-Modified` 和/或 `ETag`**（IK 插件默认每 60 秒发 `HEAD` 请求探测变化，无变更则不拉全文）。
 
 ```bash
 curl -s -X POST "http://localhost:9200/_analyze" -H 'Content-Type: application/json' \
   -d '{"analyzer":"ik_max_word","text":"无线主动降噪耳机"}'
 ```
+
 
 **搜索框输入联想（前缀补全）**：对商品标题子字段可配 `edge_ngram`（写入 `edge_ngram`，查询用 `standard`/`ik_smart`）替代性能差的通配符查询。
 
@@ -213,6 +225,7 @@ POST /products_read/_search
   }
 }
 ```
+
 
 #### 两个高频逻辑陷阱
 
@@ -257,6 +270,7 @@ POST /products_read/_search
 }
 ```
 
+
 加 `modifier: "log1p"` 与 `max_boost` 可防止爆款商品以压倒性销量碾压文本完全无关的搜索词。调试打分来源时可在请求体加 `"explain": true`（仅限开发调试，生产禁开）。
 
 ---
@@ -291,6 +305,7 @@ POST /products_read/_search
 }
 ```
 
+
 - 纯聚合统计务必加 `"size": 0` 免传原始文档。
 - 国内业务 `date_histogram` 须显式传 `"time_zone": "+08:00"`，否则按 UTC 零点切天会导致北京时间 0–8 点归入前一天。
 - 多节点 `terms` 聚合默认是近似值（各分片取本地 Top N 汇总）；需要遍历全量分组结果时改用 **`composite`** 聚合配合 `after_key` 分页，禁止把高基数字段（如 `user_id`、`trace_id`）直接丢进无限制 `terms` 引发 `TOO_MANY_BUCKETS` 熔断。
@@ -320,6 +335,7 @@ PUT /kb_chunks_v1
 }
 ```
 
+
 ```json
 POST /kb_chunks_v1/_search
 {
@@ -344,6 +360,7 @@ POST /kb_chunks_v1/_search
   }
 }
 ```
+
 
 #### 向量内存粗算参考（1,000 万条 × 1024 维，未计 HNSW 图边开销）
 
@@ -370,6 +387,7 @@ POST /kb_chunks_v1/_search
                                                              后台合并碎片小段 + 物理清除标记删除文档 (Merge)
 ```
 
+
 - **`index.translog.durability`**：默认 `request`（每次写请求强制 `fsync`，防断电丢已确认数据）；高吞吐且可容忍秒级窗口丢失的非核心日志可评估 `async`（配 `sync_interval: 5s`），核心搜索索引保持 `request`。
 - **`refresh_interval`**：日志类或大批量导数场景调至 `30s` 甚至 `-1`，减少小段生成与 Merge CPU 消耗。
 
@@ -381,6 +399,7 @@ PUT /app-logs-2026/_settings
   }
 }
 ```
+
 
 禁止在常规业务写入时逐条附带 `?refresh=true`，否则每秒产生数百微型 Segment，迅速耗尽磁盘 IOPS 与 Merge 线程。
 
@@ -398,6 +417,7 @@ curl -s -X POST "http://localhost:9200/_bulk" -H "Content-Type: application/x-nd
 {"doc":{"price_cents":89900}}
 '
 ```
+
 
 **Python 客户端检查部分失败与 429 退避示例**：
 ```python
@@ -429,6 +449,7 @@ def safe_bulk_index(es: Elasticsearch, actions: list[dict], max_retries: int = 3
     return permanent_failed
 ```
 
+
 **易错点**：`_bulk` 外层返回 HTTP `200 OK` 不代表全部文档写入成功，须检查响应 JSON 中的 `"errors": true` 并逐条排查失败项（OpenSearch 对应使用 `opensearch-py` 客户端，勿混用 ES 8+ 客户端）。注意写 NDJSON 文件末尾必须保留一个换行符 `\n`，否则最后一条静默丢失或报解析错误。
 
 ---
@@ -453,6 +474,7 @@ POST /_search
   "search_after": [ 19900, 482 ]
 }
 ```
+
 
 每次响应最后一条记录的 `"sort"` 数组原样作为下一页的 `"search_after"` 入参；导出结束后调用 `DELETE /_pit`（传入 `{"id": "..."}`）及时释放快照引用，避免阻碍过期 Segment 合并回收磁盘。不通过无限调大 `index.max_result_window` 绕过保护。
 
@@ -494,6 +516,7 @@ PUT /_cluster/settings
 }
 ```
 
+
 关闭 `search.allow_expensive_queries` 后，集群会自动拦截前导通配符、无索引字段脚本查询与未优化正则查询。
 
 ---
@@ -512,6 +535,7 @@ PUT /_cluster/settings
                                                            (定时按 updated_at 兜底对账)
 ```
 
+
 **乱序覆盖防护（并发迟到消息）**：异步消费写入时传递业务表 `version`（或毫秒 `updated_at`）并设 `version_type=external`，ES 只接受版本号严格更大的更新，自动拒绝更旧版本的迟到消息并返 `409 Conflict`（业务层视为幂等跳过）。同时统一使用源表主键作 ES `_id` 保证重放幂等。
 
 ```json
@@ -523,6 +547,7 @@ PUT /products_v1/_doc/1001?version=1735200000500&version_type=external
   "status": "ON_SALE"
 }
 ```
+
 
 ---
 
@@ -565,6 +590,7 @@ POST /products_v2/_search
 }
 ```
 
+
 核心索引推荐设 `"dynamic": "strict"`（拒绝未定义字段）或 `"dynamic": false`（仅保存 `_source` 不建索引）。单索引字段总数硬上限默认 `1000`（`index.mapping.total_fields.limit`），不可控动态 KV 属性优先改用 `flattened` 或数组 `{k, v}` 模型。
 
 ---
@@ -581,6 +607,7 @@ Data Stream 面向追加写时序数据（日志、指标、链路），底层�
                           └── Delete (满 90 天整块物理删除, 零逐行 IO)
 ```
 
+
 ```json
 PUT /_ilm/policy/logs_90d_policy
 {
@@ -593,6 +620,7 @@ PUT /_ilm/policy/logs_90d_policy
   }
 }
 ```
+
 
 避免用 `DELETE BY QUERY` 逐行删除过期日志（仅标 `.del` 位图不立即释放磁盘，且触发巨量 Merge）；用 ILM 按滚动周期整块释放底层索引。
 
@@ -619,6 +647,7 @@ curl -s "http://localhost:9200/_cat/allocation?v"
 curl -s "http://localhost:9200/_cat/nodes?v&h=name,heap.percent,ram.percent,cpu,load_1m,node.role"
 ```
 
+
 磁盘水位阈值（默认）：超 **`85%` 低水位**停止向该节点分配新分片；超 **`90%` 高水位**尝试迁出已有分片；超 **`95%` 洪水线**集群自动将索引锁为只读（`read_only_allow_delete`）。
 
 ---
@@ -636,6 +665,7 @@ curl -s "http://localhost:9200/_cat/nodes?v&h=name,heap.percent,ram.percent,cpu,
 curl -s "http://localhost:9200/_cat/shards?v&s=store:desc&h=index,shard,prirep,docs,store,node" | head -n 20
 ```
 
+
 ---
 
 ### 第 18 课 `【核心必学】` JVM 堆配置与关键 `elasticsearch.yml` 参数
@@ -648,9 +678,11 @@ curl -s "http://localhost:9200/_cat/shards?v&s=store:desc&h=index,shard,prirep,d
 -Xmx30g
 ```
 
+
 ```bash
 grep -i "compressed ordinary object pointers" /var/log/elasticsearch/*.log
 ```
+
 
 #### 生产宿主机必备内核与配置参数表
 
@@ -662,7 +694,7 @@ grep -i "compressed ordinary object pointers" /var/log/elasticsearch/*.log
 | `bootstrap.memory_lock` | `true` | 禁止 OS 将 JVM 堆交换到 Swap |
 | `vm.max_map_count`（Linux） | `262144` | 满足 Lucene `mmap` 大量分片文件句柄映射 |
 | `vm.swappiness`（Linux） | `1` | 尽量避免换出热内存页 |
-| `xpack.security.enabled` | `true` | 强制开启身份认证与 RBAC |
+| `xpack.security.enabled` | `true` | 强制开启身份认证与 RBAC（基于角色的权限控制） |
 | `xpack.security.http.ssl.enabled` | `true` | 强制 HTTPS/TLS 加密 |
 
 ---
@@ -683,6 +715,7 @@ curl -s -X PUT "http://localhost:9200/_all/_settings" -H 'Content-Type: applicat
   -d '{"index.blocks.read_only_allow_delete": null}'
 ```
 
+
 ---
 
 ### 第 20 课 `【核心必学】` 慢查询日志、断路器与 `profile: true`
@@ -695,6 +728,7 @@ PUT /products_read/_settings
 }
 ```
 
+
 ```json
 POST /products_read/_search
 {
@@ -703,6 +737,7 @@ POST /products_read/_search
 }
 ```
 
+
 阅读 `profile` 输出重点关注 `breakdown.create_weight`、`advance` 与 `match` 耗时（单位纳秒）。常见断路器类型：`parent`（总堆内存 95% 保护）、`request`（单次请求聚合内存）、`fielddata`（误对 `text` 字段排序/聚合膨胀）。触发 `circuit_breaking_exception` 时定位并取消失控任务，勿盲目调大阈值：
 
 ```bash
@@ -710,6 +745,7 @@ POST /products_read/_search
 curl -s "http://localhost:9200/_tasks?detailed=true&actions=*search"
 curl -s -X POST "http://localhost:9200/_tasks/<node_id>:<task_id>/_cancel"
 ```
+
 
 ---
 
@@ -735,6 +771,7 @@ POST /_security/api_key
   }
 }
 ```
+
 
 API Key 的 `encoded` 值仅返回一次，须注入密钥管理服务（Vault/KMS）或受控环境变量，禁止提交进代码仓库。
 
@@ -783,6 +820,7 @@ POST /_snapshot/prod_s3_backup/products-snap-2026.12.26/_restore
 }
 ```
 
+
 ---
 
 ### 第 24 课 `【核心必学】` 综合实战：商品搜索索引生产脚本
@@ -807,6 +845,7 @@ PUT /shop_products_v1
 }
 ```
 
+
 ```json
 POST /shop_products/_search
 {
@@ -830,6 +869,7 @@ POST /shop_products/_search
   "sort": [ "_score", { "sales": "desc" }, { "sku_id": "asc" } ]
 }
 ```
+
 
 在 `sort` 末尾追加唯一决胜字段 `sku_id: asc`，既保证同分商品翻页顺序稳定，也为无缝接入 `search_after` 做准备；前端渲染 `highlight` 片段前注意做 XSS 转义，仅放行预期的高亮标签。
 

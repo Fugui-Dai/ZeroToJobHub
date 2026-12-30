@@ -488,7 +488,7 @@
   // ZeroToJobHub cross-origin (file:// & http://) theme & keyboard bridge
   if (window.parent && window.parent !== window && !window.__ZTJH_MSG_BRIDGE__) {
     window.__ZTJH_MSG_BRIDGE__ = true;
-    var ALLOWED_UI = { a: 1, b: 1, c: 1, d: 1, e: 1, f: 1, g: 1, h: 1 };
+    var ALLOWED_UI = { g: 1, h: 1 };
     window.addEventListener("message", function (ev) {
       if (ev.source !== window.parent) return;
       var msg = ev.data;

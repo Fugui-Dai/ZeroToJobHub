@@ -1,5 +1,6 @@
 # Android HAL、AIDL、SELinux 与 Project Treble 实战（30 课 + 3 附录）
 
+
 > 官方文档基线（核验 `2026-12-28`）：[AOSP HAL 架构](https://source.android.com/docs/core/architecture/hal) · [Stable AIDL](https://source.android.com/docs/core/architecture/aidl/stable-aidl) · [VINTF](https://source.android.com/docs/core/architecture/vintf) · [Android SELinux](https://source.android.com/docs/security/features/selinux)
 
 > 安全与学习边界：全部练习限定在 AOSP 源码、Cuttlefish/模拟器和自有授权开发板。不得为通过演示而在量产版本启用 SELinux Permissive、删除 neverallow、放宽必需权限或绕过 VINTF 校验。修改系统镜像前先备份 target-files 与官方恢复包。
@@ -421,7 +422,7 @@ SELinux 对文件、字符设备、Binder 服务和系统属性使用不同类�
 
 先把核心机制拆开。
 
-- 设备节点通常是 `chr_file`，访问前还要经过 DAC、设备节点标签和系统服务层的能力检查。
+- 设备节点通常是 `chr_file`，访问前还要经过 DAC（数字转模拟电压输出）、设备节点标签和系统服务层的能力检查。
 - 属性要由属性上下文和属性权限共同约束，`set_prop` 还会触发属性变更事件与 init 规则。
 - Binder 服务需要调用域到服务类型、以及注册域到 service manager 的规则，方向不可写反。
 - Unix 域套接字、文件描述符传递、跨域共享内存各有 tclass 与所有权要求，排查时要记录具体操作。
@@ -513,6 +514,7 @@ service vendor.demo-hal /vendor/bin/hw/vendor.demo-service
 on property:sys.boot_completed=1
     start vendor.demo-hal
 ```
+
 
 > 配图占位 `P-325`：定义 AIDL 接口、生成 Stub/Proxy、实现 HAL 服务、注册 VINTF 并配置 SELinux 策略的闭环（目标文件 `assets/illustrations/android-hal-aidl-selinux-treble/03-custom-aidl-hal-pipeline.webp`）
 
@@ -843,7 +845,9 @@ Binder 事务有大小与拷贝成本，大缓冲区应通过稳定文件描述�
 
 ### 三、随身工具箱与组合口诀
 
-工具箱包括 AOSP 源码与目标分支文档、Cuttlefish/模拟器、`service list`、`dumpsys`、`logcat`、`dmesg`、`ls -Z`/`ps -Z`、`getenforce`、VINTF/兼容性检查工具、CTS 与 VTS 定向模块、Perfetto 和可回滚的 target-files。组合口诀：先分边界，再定接口；版本冻结，矩阵对齐；标签先行，最小放行；常开 Enforcing，拒绝要回归；模拟器先证，量产不偷懒。
+工具箱包括 AOSP 源码与目标分支文档、Cuttlefish/模拟器、`service list`、`dumpsys`、`logcat`、`dmesg`、`ls -Z`/`ps -Z`、`getenforce`、VINTF/兼容性检查工具、CTS 与 VTS 定向模块、Perfetto 和可回滚的 target-files。
+
+组合口诀：先分边界，再定接口；版本冻结，矩阵对齐；标签先行，最小放行；常开 Enforcing，拒绝要回归；模拟器先证，量产不偷懒。
 
 
 ### 零基础常见名词与缩写速查表

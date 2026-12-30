@@ -1,8 +1,14 @@
 # HTML5 语义化与浏览器基础：文档结构 / 表单 / 无障碍 / DevTools 与 SEO（18 课 + 3 附录）
 
+> **一分钟学习坐标**
+> - **现行基线**：以 WHATWG HTML Living Standard 与当前浏览器稳定版为基线；页面先保证语义结构、键盘可用和移动视口正确，再叠样式与脚本。编辑器名称统一写作 VS Code，注意 V、S、空格与 C 的正确顺序；样式优先用外部 CSS，交互优先用 addEventListener。
+> - **主线范围**：HTML 解析到 DOM 节点树 → HTML5 语义化页面骨架 → 块级 / 行内 / 行内块三模式
+> - **完成证据**：键盘可完成全流程，错误可被读屏定位，Console 无异常，非法输入在服务端仍会被拒绝。
+> - **边界提醒**：不得把密码、令牌或真实用户数据写进示例与日志；表单校验前后端都要做，输出到页面前按纯文本处理，禁止把不可信字符串直接拼成 HTML。代码与素材须自有或获授权，键盘可达性和无障碍检查不得跳过。
+
 > **大厂零冗余三课分工（方案 B · 零重复）**：本课专攻 **① HTML5 语义化骨架、表单、无障碍、SEO 与浏览器解析**。
 > - **CSS 盒模型、Flexbox / Grid、响应式与 60fps 动效** → [② CSS 现代布局精通](../css-modern-layout-course/CSS现代布局零基础到Flex_Grid响应式与动效精通教程.html)
-> - **JavaScript 语法、闭包、异步 `async/await`、DOM 与防抖节流** → [③ JavaScript 核心编程](../javascript-core-course/现代JavaScript核心编程_ES6_异步_DOM_事件循环教程.html)
+> - **JavaScript 语法、闭包、异步 `async/await`、DOM（网页文档结构树） 与防抖节流** → [③ JavaScript 核心编程](../javascript-core-course/现代JavaScript核心编程_ES6_异步_DOM_事件循环教程.html)
 >
 > **版本基线**：`HTML Living Standard · WCAG 2.2 · Chrome DevTools`（新属性如 `popover`、`closedby` 等浏览器兼容性与规范细节易变，请以 MDN / WHATWG 官方最新文档及 Can I Use 为准）。
 >
@@ -35,9 +41,17 @@ my-html-site/
 
 ## 阶段一：网页骨架与文档基础（第 1–5 课）
 
-### 第 1 课 `【零基础必修】` 第一个 HTML5 网页与 VS Code 实时预览
+### 第 1 课 `【零基础必修】` 3 分钟做出第一个能点的网页
 
-在 VS Code 新建 `index.html`，输入 `!` 按 `Tab`/`Enter`，Emmet 会展开标准 HTML5 骨架。四个核心部件缺一不可：`<!doctype html>`（声明现代标准模式，防止浏览器退回怪异模式算错盒模型）、`<html lang="zh-CN">`（声明主语言，供读屏器选发音、搜索引擎判语种、翻译工具识别源语言）、`<head>`（元数据区，不直接渲染进页面正文）、`<body>`（用户可见与可交互内容）。
+#### ① 痛点 / 画面感
+
+你打开过无数网页，但从没亲手造过一个。好消息是：**做网页不需要装任何复杂软件**，也不用先背一堆英文缩写——只要会新建一个文本文件、双击它，浏览器就能把你的第一行代码变成真正能看的页面。
+
+#### ② 最小可跑步骤（1-2-3）
+
+1. 在桌面新建文件夹 `my-first-web`（全小写英文、别带空格），在 VS Code（或任意纯文本编辑器）里新建文件 `index.html`。
+2. 完整复制下面这段代码粘进去，按 `Ctrl+S` 保存。
+3. 找到刚才的 `index.html`，**直接双击**，用 Chrome 或 Edge 打开它。
 
 ```html
 <!doctype html>
@@ -49,16 +63,39 @@ my-html-site/
 </head>
 <body>
   <main>
-    <h1>你好，HTML5</h1>
-    <p>不写 CSS，浏览器也会按文档语义给出默认层级与间距。</p>
+    <h1>你好，这是我的第一个网页</h1>
+    <p>没有写任何样式，浏览器也会自动把标题加粗放大、留出上下间距。</p>
+    <button type="button" onclick="alert('点到了！你的网页跑通了！')">点我试试</button>
   </main>
 </body>
 </html>
 ```
 
+#### ③ 预期效果 / 输出
+
+- **浏览器标签页标题**：显示 `我的第一个网页`。
+- **页面正文**：白底黑字，第一行是大号加粗标题「你好，这是我的第一个网页」，下面一行普通正文，再下面是一个灰色圆角按钮「点我试试」。
+- **点击按钮后**：浏览器顶部会弹出提示框，显示「点到了！你的网页跑通了！」。点「确定」就能关掉。
+
+> **恭喜！** 看到这个画面，你已经跨过零基础最难的一步。先记住一个极简分工：**HTML 搭骨架（有什么内容）**、**CSS 管颜值（长什么样）**、**JS 管互动（点了怎么变）**。
+
+#### ④ 新手报错现场（先避开这两个坑）
+
+- **坑 1：双击打开却看到一屏幕代码，不是网页？**
+  Windows 默认隐藏文件后缀，你以为叫 `index.html`，实际是 `index.html.txt`。打开文件夹「查看 → 文件扩展名」，把末尾的 `.txt` 删掉再双击。
+- **坑 2：中文变成「浣犲ソ」或一堆问号乱码？**
+  检查 `<head>` 里是否漏写了 `<meta charset="utf-8" />`，并看 VS Code 右下角编码是否为 `UTF-8`（不是 `GBK`/`GB2312`）。
+
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 工程规范（选读）</summary>
+
+**Emmet 快捷生成骨架**：在 VS Code 新建 `index.html` 后，输入 `!` 再按 `Tab` 或 `Enter`，Emmet（编辑器内置的缩写补全插件）会自动展开标准 HTML5 骨架。
+
+**四个骨架部件为什么缺一不可**：
+
 | 骨架部件 | 缺失后果 | 检查点 |
 | :--- | :--- | :--- |
-| `<!doctype html>` | 触发 Quirks Mode（怪异模式），表格与盒模型尺寸偏差 | 必须位于文件第 1 行第 1 列，前面不可有 BOM 或注释 |
+| `<!doctype html>` | 触发 Quirks Mode（怪异模式），表格与盒模型尺寸偏差 | 必须位于文件第 1 行第 1 列，前面不可有 BOM（字节序标记）或注释 |
 | `lang="zh-CN"` | 英文读屏器按英文音标硬读中文 | 英文页写 `en`，简体中文写 `zh-CN` |
 | `<meta charset="utf-8" />` | 中文变成乱码（如 `浣犲ソ`） | 放在 `<head>` 前 1024 字节内，且文件保存编码为 UTF-8（无 BOM） |
 | `<meta name="viewport" ...>` | 手机端按 980px 桌面宽度缩小渲染，文字小到看不清 | 移动端适配起点，不可随意写 `user-scalable=no`（损害无障碍缩放） |
@@ -85,42 +122,47 @@ my-html-site/
 </html>
 ```
 
-**实操练习**：启动 Live Server 打开 `index.html`，临时删除 `<meta charset="utf-8" />` 观察中文变化，再恢复并打开 `F12 → Elements` 确认 `document.compatMode` 为 `"CSS1Compat"`（标准模式）。
+**进阶验证练习**：用 Live Server 打开 `index.html`，临时删掉 `<meta charset="utf-8" />` 观察中文变化，再恢复并打开 `F12 → Console` 输入 `document.compatMode`，确认返回 `"CSS1Compat"`（标准模式）。
 
-#### 网页运行全景架构（HTML / CSS / JS 三层分工）
+**底层全景：浏览器把网址变成画面经历了什么**
 
 ```text
-用户输入 URL ──► DNS 解析 ──► TCP/TLS 建连 ──► HTTP GET 下载 HTML 字节流
-                                                        │
-                         ┌──────────────────────────────┴───────────────────────────────┐
-                         ▼                                                              ▼
-              解析 HTML 构建 DOM 树                                        预加载扫描器提前发现资源
-         ┌───────────────┼───────────────┐                                     ┌────────┴────────┐
-         ▼               ▼               ▼                                     ▼                 ▼
-     遇到 CSS 阻塞   遇到普通 JS 阻塞  defer/async 并行                    图片/字体/模块       样式表
-         │               │               │
-         ▼               └──────┬────────┘
-     构建 CSSOM 树              ▼
-         └──────────► 合成 Render Tree ──► Layout（计算几何）──► Paint（绘制像素）──► Composite（GPU 拼装）
+输入 URL -> DNS 解析 -> TCP/TLS 建连 -> HTTP GET 下载 HTML
+                          |
+       +------------------+------------------+
+       v                                     v
+解析 HTML 构建 DOM 树              预加载扫描器提前发现资源
+  |-- 遇 CSS 阻塞 -> 构建 CSSOM        |-- 图片 / 字体 / 模块
+  |-- 遇普通 JS 阻塞                   |-- 样式表
+  |-- defer/async 并行下载
+       v
+合成 Render Tree -> Layout(算几何) -> Paint(画像素) -> Composite(GPU 拼装)
 ```
+
+术语对照：`DNS`（域名转 IP）、`TCP/TLS`（建连与加密）、`HTTP`（网页传输规则）、`DOM`/`CSSOM`（HTML 与 CSS 解析后的树形结构）、`GPU`（显卡合成加速）。首课只需有个模糊印象，第 15 课会再串起来讲。
+
+</details>
 
 ### 第 2 课 `【零基础必修】` 语义化标签（告别满屏全写 `<div>`）
 
-全部用 `<div>` 堆出来的页面（俗称 `div soup`）肉眼看似能显示，但机器完全丢失结构角色：读屏器无法用快捷键跳到主内容区，搜索引擎分不清正文与页脚导航，维护者也要靠猜 `class` 名理解区块。
+#### ① 痛点 / 画面感
 
-| 标签 | 角色定位（类比） | 常见误区 |
-| :--- | :--- | :--- |
-| `<header>` | 页面或某篇文章的头部（门头招牌、标题、导语） | 一页允许多个（`<article>` 内部也可自带 `<header>`） |
-| `<nav>` | **主要**导航链接组（目录/主菜单/面包屑） | 并非所有链接组都要包 `<nav>`；页脚零散友情链接可直接用 `<ul>` |
-| `<main>` | 全页**唯一**核心主内容（客厅主体） | 同一文档只放一个可见 `<main>`，且勿嵌套进 `<header>`/`<footer>`/`<article>` |
-| `<article>` | 可独立分发、订阅、转发的完整内容（帖子、新闻、商品卡） | 勿用于包裹纯装饰背景框 |
-| `<section>` | 带有**明确主题标题**的章节分组 | 没标题、只为加边框或 Flex 排列的盒子用 `<div>` |
-| `<aside>` | 与主内容弱相关的侧栏、目录提示、延伸阅读 | 勿将核心正文塞进 `<aside>` |
-| `<footer>` | 页脚版权、备案、联系方式或文章末尾元信息 | 同样可出现在 `<article>` 内部 |
+满屏都写 `<div>`（俗称 `div soup`），人眼看着好像能显示，但机器完全迷路：就像一栋大楼所有房间门牌都写着「房间」，读屏器跳不到正文，搜索引擎分不清导航和版权，你自己两周后也要靠猜 `class` 名找区块。
 
-**典型博客页语义骨架（可直接运行）**：
+#### ② 最小可跑步骤（1-2-3）
+
+1. 新建 `semantic.html`，粘贴下面的博客页面骨架并保存。
+2. 双击打开，先看裸页面长什么样。
+3. 按 `F12` 切到 `Elements`，展开右侧 `Accessibility` 子面板点各个区域。
 
 ```html
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>语义化博客骨架</title>
+</head>
 <body>
   <header>
     <a href="./index.html">前端工程笔记</a>
@@ -154,9 +196,18 @@ my-html-site/
     <p>© 2026 前端工程笔记</p>
   </footer>
 </body>
+</html>
 ```
 
-**错误写法 vs 正确写法（跳转 vs 动作）**：
+#### ③ 预期效果 / 输出
+
+- **页面画面**：从上到下依次显示站点链接、带圆点的 3 个导航项、大标题与日期、小标题正文、延伸阅读列表、底部版权行。
+- **F12 → Accessibility 面板**：能清晰看到 `banner`（`<header>`）、`navigation`（`<nav>`）、`main`（`<main>`）、`article`、`complementary`（`<aside>`）、`contentinfo`（`<footer>`）这些地标角色——换成纯 `<div>` 全都消失。
+
+#### ④ 新手报错现场（跳转 vs 动作）
+
+- **坑 1：用 `<div>` 或无 `href` 的 `<a>` 冒充按钮** — 键盘按 `Tab` 根本聚焦不到，按 `Enter`/`Space` 也没反应。
+- **坑 2：一个页面塞了好几个可见 `<main>`** — 主内容地标只能有 1 个，不要把 `<main>` 嵌套进 `<header>`/`<footer>`/`<article>`。
 
 ```html
 <!-- 错误：用 div 冒充按钮（无法 Tab 聚焦、按 Enter/Space 无响应） -->
@@ -169,58 +220,87 @@ my-html-site/
 <button type="button" id="open-modal-btn">打开弹窗</button>
 ```
 
-**决策口诀**：先确定角色选语义标签；确实无语义仅做布局/样式钩子时，才退回 `<div>`（块级容器）和 `<span>`（行内容器）。
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 工程规范（选读）</summary>
+
+| 标签 | 角色定位（类比） | 常见误区 |
+| :--- | :--- | :--- |
+| `<header>` | 页面或某篇文章的头部（门头招牌、标题、导语） | 一页允许多个（`<article>` 内部也可自带 `<header>`） |
+| `<nav>` | **主要**导航链接组（目录/主菜单/面包屑） | 并非所有链接组都要包 `<nav>`；页脚零散友情链接可直接用 `<ul>` |
+| `<main>` | 全页**唯一**核心主内容（客厅主体） | 同一文档只放一个可见 `<main>`，且勿嵌套进 `<header>`/`<footer>`/`<article>` |
+| `<article>` | 可独立分发、订阅、转发的完整内容（帖子、新闻、商品卡） | 勿用于包裹纯装饰背景框 |
+| `<section>` | 带有**明确主题标题**的章节分组 | 没标题、只为加边框或 Flex 排列的盒子用 `<div>` |
+| `<aside>` | 与主内容弱相关的侧栏、目录提示、延伸阅读 | 勿将核心正文塞进 `<aside>` |
+| `<footer>` | 页脚版权、备案、联系方式或文章末尾元信息 | 同样可出现在 `<article>` 内部 |
+
+**决策口诀**：先确定角色选语义标签；确实无语义、仅做布局或样式钩子时，才退回 `<div>`（块级容器）和 `<span>`（行内容器）。
+
+</details>
 
 ### 第 3 课 `【零基础必修】` 标题层级、文本语义、列表与引用
 
-`<h1>`–`<h6>` 负责**文档大纲层级**，视觉字号归 ② CSS 控制。每页通常只设 1 个 `<h1>`，向下按 `h2 → h3 → h4` 逐级嵌套，不可为了“小一点”直接从 `h1` 跳到 `h4`。
+#### ① 痛点 / 画面感
 
-| 标签 | 语义用途 | 视觉默认 vs 真实含义 |
-| :--- | :--- | :--- |
-| `<strong>` / `<b>` | 重要警示 vs 纯排版加粗 | `<strong>` 会被读屏器强调语气，关键字/风险提醒用 `<strong>` |
-| `<em>` / `<i>` | 语意重音 vs 术语/外文/斜体装饰 | 改变句子重点用 `<em>` |
-| `<mark>` | 搜索结果或审阅高亮片段 | 与当前任务相关的高亮 |
-| `<code>` / `<pre>` | 行内代码 / 保留空格换行的预格式化块 | 代码块组合 `<pre><code class="language-html">...</code></pre>` |
-| `<kbd>` / `<samp>` | 键盘输入 / 程序输出 | `<kbd>Ctrl</kbd>+<kbd>S</kbd>` |
-| `<time datetime="">` | 机器可读日期时间 | ISO 8601 格式（如 `2026-12-28T10:30+08:00`） |
-| `<abbr title="">` | 缩略词全称说明 | `<abbr title="Content Security Policy">CSP</abbr>` |
-| `<ul>` / `<ol>` / `<dl>` | 无序列表 / 有序步骤 / 术语键值定义 | 术语表、订单详情“键-值”对优先用 `<dl><dt><dd>` |
+写文档时最常犯的错，是把 `<h1>`–`<h6>` 当成「字号选择器」——觉得 `<h2>` 太大就直接用 `<h4>`。结果大纲跳级、读屏软件播报结构错乱。**正确分工**：HTML 标题管大纲层级，字体大小交给 CSS 管。
 
-**可运行示例（菜谱与术语卡片）**：
+#### ② 最小可跑步骤（1-2-3）
+
+1. 新建 `recipe.html`，把下面的番茄炒蛋菜谱粘进去并保存。
+2. 双击用浏览器打开，对比不同标签的默认排版。
+3. 试着把 `<h2>步骤</h2>` 改成 `<h4>步骤</h4>`，看页面大纲怎么断层，再改回来。
 
 ```html
-<article>
-  <h1>番茄炒蛋</h1>
-  <dl>
-    <dt>预计用时</dt>
-    <dd><time datetime="PT15M">15 分钟</time></dd>
-    <dt>难度</dt>
-    <dd>入门</dd>
-  </dl>
-  <section>
-    <h2>食材</h2>
-    <ul>
-      <li>番茄 2 个</li>
-      <li>鸡蛋 3 个</li>
-    </ul>
-  </section>
-  <section>
-    <h2>步骤</h2>
-    <ol>
-      <li>蛋液加少许盐打散。</li>
-      <li>热油炒熟鸡蛋盛出，再炒番茄出汁后合并翻炒。</li>
-    </ol>
-  </section>
-  <figure>
-    <blockquote cite="https://example.com/notes">
-      <p>火候控制在中小火，番茄才容易出沙。</p>
-    </blockquote>
-    <figcaption>—— 摘自《家常菜火候记录》</figcaption>
-  </figure>
-</article>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>番茄炒蛋菜谱</title>
+</head>
+<body>
+  <article>
+    <h1>番茄炒蛋</h1>
+    <dl>
+      <dt>预计用时</dt>
+      <dd><time datetime="PT15M">15 分钟</time></dd>
+      <dt>难度</dt>
+      <dd>入门</dd>
+    </dl>
+    <section>
+      <h2>食材</h2>
+      <ul>
+        <li>番茄 2 个</li>
+        <li>鸡蛋 3 个</li>
+      </ul>
+    </section>
+    <section>
+      <h2>步骤</h2>
+      <ol>
+        <li>蛋液加少许盐打散。</li>
+        <li>热油炒熟鸡蛋盛出，再炒番茄出汁后合并翻炒。</li>
+      </ol>
+    </section>
+    <figure>
+      <blockquote cite="https://example.com/notes">
+        <p>火候控制在中小火，番茄才容易出沙。</p>
+      </blockquote>
+      <figcaption>—— 摘自《家常菜火候记录》</figcaption>
+    </figure>
+  </article>
+</body>
+</html>
 ```
 
-**错误写法 vs 正确写法**：
+#### ③ 预期效果 / 输出
+
+- **标题层次**：最大的 `<h1>`「番茄炒蛋」，下面两个同级中号 `<h2>`「食材」「步骤」。
+- **三种列表效果**：「预计用时 / 15 分钟」呈**名词+缩进解释**；「食材」自动带**实心圆点**；「步骤」自动带 **1. / 2. 编号**。
+- **引用区块**：火候提示语自动整体向右缩进，与普通段落区分开。
+
+#### ④ 新手报错现场（跳级标题与 `<br><br>`）
+
+- **坑 1：为了字小一点直接从 `<h1>` 跳到 `<h4>`** — 破坏文档大纲，搜索引擎与读屏用户都会迷失层级。
+- **坑 2：用 `<br><br>` 代替段落** — 无法选中整段、样式难调，也不符合语义；每段独立用 `<p>` 包裹。
 
 ```html
 <!-- 错误：跳级使用标题且用 <br><br> 模拟段落 -->
@@ -234,6 +314,24 @@ my-html-site/
 <p>第一段内容</p>
 <p>第二段内容</p>
 ```
+
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 工程规范（选读）</summary>
+
+每页通常只设 1 个 `<h1>`，向下按 `h2 → h3 → h4` 逐级嵌套。常用行内语义标签对照如下：
+
+| 标签 | 语义用途 | 视觉默认 vs 真实含义 |
+| :--- | :--- | :--- |
+| `<strong>` / `<b>` | 重要警示 vs 纯排版加粗 | `<strong>` 会被读屏器强调语气，关键字/风险提醒用 `<strong>` |
+| `<em>` / `<i>` | 语意重音 vs 术语/外文/斜体装饰 | 改变句子重点用 `<em>` |
+| `<mark>` | 搜索结果或审阅高亮片段 | 与当前任务相关的高亮 |
+| `<code>` / `<pre>` | 行内代码 / 保留空格换行的预格式化块 | 代码块组合 `<pre><code class="language-html">...</code></pre>` |
+| `<kbd>` / `<samp>` | 键盘输入 / 程序输出 | `<kbd>Ctrl</kbd>+<kbd>S</kbd>` |
+| `<time datetime="">` | 机器可读日期时间 | ISO 8601 格式（如 `2026-12-28T10:30+08:00`） |
+| `<abbr title="">` | 缩略词全称说明 | `<abbr title="Content Security Policy">CSP</abbr>` |
+| `<ul>` / `<ol>` / `<dl>` | 无序列表 / 有序步骤 / 术语键值定义 | 术语表、订单详情“键-值”对优先用 `<dl><dt><dd>` |
+
+</details>
 
 ### 第 4 课 `【零基础必修】` 超链接、锚点与路径铁律
 
@@ -507,7 +605,13 @@ HTML5 内置零 JS 约束校验（Constraint Validation）：`required`（必填
 <div id="help-tip" popover>点击外部或按 Esc 键自动关闭。</div>
 ```
 
-`<dialog>` 原生模态弹窗：配合 JS 调用 `dialog.showModal()` 后，浏览器自动提供**顶层渲染（不受 `z-index` 干扰）**、**背景遮罩 `::backdrop`**、**焦点约束与 `Esc` 关闭**、以及背景节点惰性隔离。使用 `popover` / `dialog` 前在 Can I Use 核对目标用户浏览器下限。
+**`<dialog>` 原生模态弹窗**：配合 JS 调用 `dialog.showModal()` 后，浏览器自动提供以下原生能力：
+
+- **顶层渲染**（不受 `z-index` 干扰）
+- **背景遮罩** `::backdrop`
+- **焦点约束与 `Esc` 关闭**，以及背景节点惰性隔离
+
+使用 `popover` / `dialog` 前，建议先在 Can I Use 核对目标用户的浏览器版本下限。
 
 ## 阶段三：浏览器底层、无障碍与 SEO 元信息（第 11–15 课）
 
@@ -588,10 +692,10 @@ HTML5 内置零 JS 约束校验（Constraint Validation）：`required`（必填
 `<script>` 默认会**立即暂停 HTML 解析**去下载并执行，放在 `<head>` 会拖慢首屏白屏时间：
 
 ```text
-HTML 解析： ███████                               ██████████
-default：           [下载 JS][执行 JS]
-defer：     ███████[并行下载]█████████████████████[按序执行]  (DOMContentLoaded 前)
-async：     ███████[并行下载][下完即执行]████████             (不保顺序，可能打断解析)
+HTML 解析: [====]                           [======]
+default:         [下载 JS][执行 JS]
+defer:     [====][并行下载================][按序执行] (DOMContentLoaded 前)
+async:     [====][并行下载][下完即执行][===]           (不保顺序，可能打断)
 ```
 
 | 写法 | 阻塞 HTML 解析 | 执行顺序 | 适用场景 |
@@ -605,7 +709,9 @@ async：     ███████[并行下载][下完即执行]█████
 1. **XSS 防御**：禁止把用户输入或接口不可信文本拼进 HTML 字符串（`innerHTML`、`document.write`、React `dangerouslySetInnerHTML`、Vue `v-html`）。纯文本一律用 `textContent` / 框架默认插值；确需渲染富文本必须经过白名单消毒器（如 DOMPurify）并由服务端同步清洗。
 2. **CSP（内容安全策略）**：通过 HTTP 响应头限制脚本、样式、图片与请求来源，降低 XSS 成功后外传数据或加载恶意脚本的概率。
    ```text
-   Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+   Content-Security-Policy:
+     default-src 'self'; script-src 'self';
+     object-src 'none'; base-uri 'self'; frame-ancestors 'none'
    ```
 3. **第三方隔离 `iframe sandbox`**：嵌入不可信页面时先去掉所有权限，再按最小需要白名单放开：
    ```html
@@ -786,17 +892,17 @@ HTML 到 DOM 的解析链路决定了多个常见“玄学现象”的根因：
 
 <details>
 <summary>1. 图片在本机能显示，发给同事或上线后变成裂图？</summary>
-检查是否误写本地绝对路径（<code>C:\Users\...\a.png</code>）或大小写不一致（Windows 不区分大小写，Linux 服务器严格区分）。统一改用全小写英文短横线文件名 + 相对路径（<code>./assets/images/logo.webp</code>）。
+检查是否误写本地绝对路径（`C:\Users\...\a.png`）或大小写不一致（Windows 不区分大小写，Linux 服务器严格区分）。统一改用全小写英文短横线文件名 + 相对路径（`./assets/images/logo.webp`）。
 </details>
 
 <details>
 <summary>2. 点击表单里一个普通“取消/重置”按钮，页面直接刷新提交了？</summary>
-<code>&lt;form&gt;</code> 内的 <code>&lt;button&gt;</code> 默认为 <code>type="submit"</code>。所有辅助按钮必须显式写 <code>type="button"</code>。
+`&lt;form&gt;` 内的 `&lt;button&gt;` 默认为 `type="submit"`。所有辅助按钮必须显式写 `type="button"`。
 </details>
 
 <details>
 <summary>3. 后端接口收不到某个输入框的值？</summary>
-核查是否漏写 <code>name="..."</code> 属性或误加了 <code>disabled</code>。<code>id</code> 只服务 <code>label</code>、CSS 和 JS，表单提交只认 <code>name</code>。
+核查是否漏写 `name="..."` 属性或误加了 `disabled`。`id` 只服务 `label`、CSS 和 JS，表单提交只认 `name`。
 </details>
 
 <details>
@@ -806,22 +912,22 @@ HTML 规范禁止交互元素互相嵌套，浏览器解析时会强制把内层
 
 <details>
 <summary>5. 中文网页打开显示“浣犲ソ”或方块乱码？</summary>
-同时检查两处：① <code>&lt;head&gt;</code> 开头是否有 <code>&lt;meta charset="utf-8" /&gt;</code>；② VS Code 右下角文件编码是否为 <code>UTF-8</code>（而非 GBK/GB2312）；③ 服务端响应头 <code>Content-Type</code> 是否带 <code>charset=utf-8</code>。
+同时检查两处：① `&lt;head&gt;` 开头是否有 `&lt;meta charset="utf-8" /&gt;`；② VS Code 右下角文件编码是否为 `UTF-8`（而非 GBK/GB2312）；③ 服务端响应头 `Content-Type` 是否带 `charset=utf-8`。
 </details>
 
 <details>
 <summary>6. 页面明明写了响应式 CSS，手机上还是像缩小的桌面网页？</summary>
-90% 是漏写了 <code>&lt;meta name="viewport" content="width=device-width, initial-scale=1" /&gt;</code>，导致手机浏览器按约 980px 虚拟视口缩放。
+90% 是漏写了 `&lt;meta name="viewport" content="width=device-width, initial-scale=1" /&gt;`，导致手机浏览器按约 980px 虚拟视口缩放。
 </details>
 
 <details>
-<summary>7. 双击本地 HTML 文件时，为什么 <code>fetch</code> 请求失败或根路径 <code>/logo.png</code> 裂图？</summary>
-<code>file://</code> 协议没有域名根目录概念，且受浏览器的同源与跨域安全限制。改用 VS Code Live Server 或 <code>npx vite</code> 通过本地 HTTP 预览。
+<summary>7. 双击本地 HTML 文件时，为什么 `fetch` 请求失败或根路径 `/logo.png` 裂图？</summary>
+`file://` 协议没有域名根目录概念，且受浏览器的同源与跨域安全限制。改用 VS Code Live Server 或 `npx vite` 通过本地 HTTP 预览。
 </details>
 
 <details>
-<summary>8. 为什么 <code>&lt;p&gt;</code> 里的样式突然失效，Elements 里多出空 <code>&lt;p&gt;&lt;/p&gt;</code>？</summary>
-<code>&lt;p&gt;</code> 内部误嵌套了 <code>&lt;div&gt;</code>、<code>&lt;ul&gt;</code> 或 <code>&lt;h2&gt;</code> 等块级元素，浏览器自动提前闭合了 <code>&lt;p&gt;</code>。改用 <code>&lt;div&gt;</code> 作外层容器。
+<summary>8. 为什么 `&lt;p&gt;` 里的样式突然失效，Elements 里多出空 `&lt;p&gt;&lt;/p&gt;`？</summary>
+`&lt;p&gt;` 内部误嵌套了 `&lt;div&gt;`、`&lt;ul&gt;` 或 `&lt;h2&gt;` 等块级元素，浏览器自动提前闭合了 `&lt;p&gt;`。改用 `&lt;div&gt;` 作外层容器。
 </details>
 
 ### 附录 C Chrome DevTools HTML / 表单 / 无障碍排障表
@@ -877,7 +983,7 @@ HTML 规范禁止交互元素互相嵌套，浏览器解析时会强制把内层
 | **`CSRF`** | Cross-Site Request Forgery | 跨站请求伪造：坏网站借已登录浏览器偷发请求 |
 | **`CLS`** | Cumulative Layout Shift | 累积布局偏移：加载时元素乱跳的程度（越接近 0 越好） |
 | **`CDN`** | Content Delivery Network | 内容分发网络：把静态资源缓存到离用户最近的节点加速 |
-| **`BOM`** | Bill of Materials | 物料清单：造产品所需的全部零件规格与数量表 |
+| **`BOM`** | Byte Order Mark / Browser Object Model | ① HTML 文件开头隐藏的字节序标记（保存选无 BOM UTF-8）；② JS 里指浏览器对象模型 |
 | **`SHA256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对下载文件完整性 |
 
 
@@ -891,3 +997,240 @@ HTML 规范禁止交互元素互相嵌套，浏览器解析时会强制把内层
 | **独立交付** | 浏览器零控制台报错，桌面与手机均无横向溢出，键盘可基本操作 | 只能照抄例题，换个需求或输入就卡住 |
 | **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只画了“有数据”的理想图，一断网或输入空值就白屏 |
 | **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
+
+## 专题精修：HTML / CSS / JavaScript 基础的关键判据与可复现验收
+
+### 现行基线
+
+- 以 WHATWG HTML Living Standard 与当前浏览器稳定版为基线；页面先保证语义结构、键盘可用和移动视口正确，再叠样式与脚本。编辑器名称统一写作 VS Code，注意 V、S、空格与 C 的正确顺序；样式优先用外部 CSS，交互优先用 addEventListener。
+
+### 版本与高风险纠偏
+
+- 编辑器名称按官方写法使用 VS Code；格式化只统一空格、缩进与换行，不代替语义检查。
+- 块级元素独占一行且可设宽高；行内元素跟随文字流；行内块元素既参与行内排列又可设宽高，三种模式必须对照验证。
+- 现代事件监听使用 addEventListener；不要依赖 HTML 内联 onclick，也不要覆盖同名 onclick 属性造成监听丢失。
+- header/nav/main/article/section/footer 描述内容角色，不是“用了就自动高排名”；标题层级、label、alt 与键盘顺序仍要人工验收。
+- 不要把密钥或用户令牌写进 HTML/JavaScript；本地预览只是开发环境，不是生产部署。
+
+### 易混概念对照
+
+| 易混概念 A | 易混概念 B | 核心区别 | 实战取舍 |
+| :--- | :--- | :--- | :--- |
+| 语义标签 | 只堆 div | 语义标签提供地标、键盘与读屏语义 | 布局容器仍可用 div，但不能用 div 替代所有内容含义。 |
+| 块级元素 | 行内元素 | 块级元素独占一行且接受宽高 | 行内元素参与文字流，宽高通常不由自身直接决定，视觉需求可用 inline-block 或布局容器实现。 |
+| VS Code 格式化 | 正确性验证 | 格式化只修外观 | 语法、可访问性、表单行为与响应式效果必须靠检查器和真实交互验证。 |
+| addEventListener | 内联 onclick | addEventListener 可添加多个监听、成组移除并处理捕获 | 内联 onclick 混入 HTML 且容易被覆盖。 |
+| 本地 file:// | 本地 HTTP 服务 | file:// 的模块、fetch 与跨文件规则更严格 | 教学验收用本地 HTTP 服务模拟站点边界，但上线仍需 HTTPS 与服务器配置。 |
+
+### 术语核对
+
+| 术语 | 英文全称 | 工程含义 |
+| :--- | :--- | :--- |
+| HTML | HyperText Markup Language | 用标签描述内容结构与含义 |
+| DOM | Document Object Model | 浏览器把 HTML 解析成可查询、可修改的节点树 |
+| CSSOM | CSS Object Model | 浏览器把样式规则解析成计算样式对象 |
+| A11y | Accessibility | 让键盘、读屏和辅助技术也能完成任务 |
+| SEO | Search Engine Optimization | 让搜索引擎正确发现、理解并索引页面 |
+| DevTools | Browser Developer Tools | 浏览器内置的元素、网络、控制台和性能面板 |
+
+### 最小验证命令
+
+```bash
+python -m http.server 8000
+# 预期：终端出现 Serving HTTP on ...，浏览器访问本地地址可打开页面
+node --check demo.js
+# 预期：无输出且退出码为 0，表示脚本语法通过
+code --version
+# 预期：输出 VS Code 版本、提交号和平台架构
+DevTools → Elements → Styles
+# 预期：勾选/修改样式后页面即时反馈，Console 无未捕获异常
+```
+
+### 操作顺序与通过证据
+
+1. **准备编辑器与浏览器**：在 VS Code 打开空目录，安装官方编辑器后按 Shift+Alt+F 格式化当前文件；启动本地 HTTP 服务并在浏览器打开页面。 通过证据：页面显示 Hello；源代码缩进统一；终端显示 HTTP 200。
+2. **搭出语义骨架**：依次写 header/nav/main/article/section/footer，只保留一个 main，并用 h1–h6 形成不缺级的标题树。 通过证据：DevTools Elements 中地标清晰，Lighthouse 的文档结构项无明显缺标题。
+3. **实测三种显示模式**：创建 span、div、button/input 或 img，分别设置 display: block/inline/inline-block，在 Styles 面板临时开关。 通过证据：能解释每行排布、基线位置、宽高和 margin 生效差异，截图带设备尺寸。
+4. **验证表单与键盘路径**：用 Tab 从首个输入走到提交按钮，提交空值与错误格式，观察 label、焦点和错误提示；再用 addEventListener 统一处理。 通过证据：键盘可完成全流程，错误可被读屏定位，Console 无异常，非法输入在服务端仍会被拒绝。
+
+### 工具链选择
+
+| 工具链 | 验证动作 | 通过证据 |
+| :--- | :--- | :--- |
+| VS Code | 打开文件后 Shift+Alt+F；查看 Problems 面板 | 格式统一，Problems 显示可解释的语法问题 |
+| Browser DevTools | Elements 改样式，Console 看异常，Network 看状态码 | 改动即时可见，无未捕获异常或 404 |
+| 本地静态服务器 | `python -m http.server 8000` | HTTP 200 且模块、相对路径按站点规则加载 |
+| 命令行语法检查 | `node --check demo.js` | 退出码 0；只检查 JS 语法，不代替浏览器行为验收 |
+
+### 结构、内存与执行链图解
+
+#### HTML 解析到 DOM 节点树
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ HTML 解析到 DOM 节点树                                                         │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] HTTP 响应字节按编码解码                                                 │
+│                                       ▼                                        │
+│ [处理] 分词器识别标签与文本                                                    │
+│                                       ▼                                        │
+│ [处理] 构建节点树并修正非法嵌套                                                │
+│                                       ▼                                        │
+│ [输出] 脚本/样式与资源加载后进入交互                                           │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### HTML5 语义化页面骨架
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ HTML5 语义化页面骨架                                                           │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] header：页眉/品牌与导航                                                 │
+│                                       ▼                                        │
+│ [处理] nav：主要链接地标                                                       │
+│                                       ▼                                        │
+│ [处理] main：唯一主体内容                                                      │
+│                                       ▼                                        │
+│ [输出] article/section + footer：独立内容、分区与页脚                          │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 块级 / 行内 / 行内块三模式
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 块级 / 行内 / 行内块三模式                                                     │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] block：独占一行，width/height 与垂直外边距生效                          │
+│                                       ▼                                        │
+│ [处理] inline：跟随文字基线，宽高设置不直接生效                                │
+│                                       ▼                                        │
+│ [处理] inline-block：对外像文字、对内可设宽高                                  │
+│                                       ▼                                        │
+│ [输出] DevTools Computed 验证 display 与盒模型                                 │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### VS Code 保存到 DevTools 验证闭环
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ VS Code 保存到 DevTools 验证闭环                                               │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] VS Code 格式化并保存文件                                                │
+│                                       ▼                                        │
+│ [处理] 本地服务刷新或热加载                                                    │
+│                                       ▼                                        │
+│ [处理] DevTools Elements 临时调样式                                            │
+│                                       ▼                                        │
+│ [输出] 把确认后的规则写回 CSS 并重新验证                                       │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 表单提交与浏览器约束校验
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 表单提交与浏览器约束校验                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] label 关联 input 并说明输入目的                                         │
+│                                       ▼                                        │
+│ [处理] required/type/pattern 做基础约束                                        │
+│                                       ▼                                        │
+│ [处理] submit 事件统一校验与阻止非法提交                                       │
+│                                       ▼                                        │
+│ [输出] 服务端再次校验并返回可读错误                                            │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 点击事件传播路径
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 点击事件传播路径                                                               │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 用户触发 button 或 input                                                │
+│                                       ▼                                        │
+│ [处理] 捕获阶段从 window 向目标下降                                            │
+│                                       ▼                                        │
+│ [处理] 目标阶段执行 addEventListener                                           │
+│                                       ▼                                        │
+│ [输出] 冒泡阶段配合 delegation 与 preventDefault                               │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 无障碍树与键盘检查
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 无障碍树与键盘检查                                                             │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] DOM 提供语义角色与可访问名称                                            │
+│                                       ▼                                        │
+│ [处理] 浏览器生成无障碍树交给读屏                                              │
+│                                       ▼                                        │
+│ [处理] Tab 顺序与焦点样式验证                                                  │
+│                                       ▼                                        │
+│ [输出] 错误信息通过 aria-describedby 关联                                      │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 样式计算到首屏绘制
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 样式计算到首屏绘制                                                             │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] HTML 生成 DOM                                                           │
+│                                       ▼                                        │
+│ [处理] CSS 生成 CSSOM 并计算层叠                                               │
+│                                       ▼                                        │
+│ [处理] 布局计算盒尺寸与位置                                                    │
+│                                       ▼                                        │
+│ [输出] 合成并绘制首屏，脚本避免阻塞关键资源                                    │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 可运行案例：语义表单最小闭环
+
+```html
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>基础闭环</title>
+</head>
+<body>
+  <main>
+    <form id="profile">
+      <label for="name">姓名</label>
+      <input id="name" name="name" required>
+      <button type="submit">保存</button>
+    </form>
+    <p id="result" role="status">等待提交</p>
+  </main>
+  <script defer src="./demo.js"></script>
+</body>
+</html>
+```
+
+**预期结果**：本地服务打开后，Tab 能聚焦输入框和按钮；空值提交出现浏览器必填提示；填写姓名后状态区显示“已接收：姓名”，Console 无异常。
+
+### 真实报错与修复
+
+- **SyntaxError: Unexpected token '<'**：通常把 HTML 当 JavaScript 执行或资源路径写错；查看 Network 的 Content-Type，并用 node --check 检查纯 JS 文件。
+- **button 默认提交导致页面刷新**：button 在表单内默认 type=submit；非提交按钮显式 type=button，提交逻辑中阻止默认行为后再校验。
+- **脚本报 Cannot read properties of null**：DOM 尚未生成或选择器拼错；把 defer 用在普通模块脚本或等 DOMContentLoaded，并核对 id/class。
+- **页面 404 或 styles.css 未生效**：重置网络过滤后检查 Network 状态与请求 URL；相对路径以当前 HTML 文件位置为基准，不要只改缓存。
+
+### 老工程师的边界提醒
+
+- 格式化后先看语义树再调样式：只有先确认 DOM 的角色、标题层级、表单 label 与键盘路径，视觉修改才可维护。
+- DevTools 的临时改动不会自动回写源码；把验证通过的规则手动落到 CSS 后，刷新页面再复验一次。
+- display 是 CSS 渲染模式，不是标签永久属性：同一标签可随布局需要切换 block/inline-block，但不能破坏焦点与语义。
+- 响应式检查至少覆盖 320px 窄屏、常见手机和桌面宽度，并用键盘完成同一路径。
+
+> [!WARNING]
+> **安全与合规边界**：不得把密码、令牌或真实用户数据写进示例与日志；表单校验前后端都要做，输出到页面前按纯文本处理，禁止把不可信字符串直接拼成 HTML。代码与素材须自有或获授权，键盘可达性和无障碍检查不得跳过。

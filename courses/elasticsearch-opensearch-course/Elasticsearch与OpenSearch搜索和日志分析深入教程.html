@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dev_es_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -56,7 +54,8 @@
 <hr />
 <section class="stage-banner" id="stage-1"><h2>阶段一：原理、Mapping 与中文分词（第 1–8 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 倒排索引原理与核心术语映射"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 倒排索引原理与核心术语映射</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>MySQL <code>WHERE title LIKE &#x27;%降噪%&#x27;</code> 无法利用 B+ 树前缀定位，只能逐行扫描。Elasticsearch 底层 Lucene 采用<strong>倒排索引（Inverted Index）</strong>建立“词项 → 文档 ID 列表”：好比书后索引页，想查“降噪”直接翻到页码列表 <code>[1, 2]</code>，不用从第 1 页读到最后一页。在词典前挂内存 <strong><code>FST</code>（有限状态转换器）</strong> 压缩前缀加速词项定位，用 <strong><code>Roaring Bitmap</code></strong> 压缩文档 ID 集合并做快速交/并集，对数值、时间与地理范围使用 <strong><code>BKD 树</code></strong> 索引。</p>
+<p>MySQL <code>WHERE title LIKE &#x27;%降噪%&#x27;</code> 无法利用 B+ 树前缀定位，只能逐行扫描。Elasticsearch 底层 Lucene 采用<strong>倒排索引（Inverted Index）</strong>建立“词项 → 文档 ID 列表”：好比书后索引页，想查“降噪”直接翻到页码列表 <code>[1, 2]</code>，不用从第 1 页读到最后一页。</p>
+<p>在词典前挂内存 <strong><code>FST</code>（有限状态转换器）</strong> 压缩前缀加速词项定位，用 <strong><code>Roaring Bitmap</code></strong> 压缩文档 ID 集合并做快速交/并集，对数值、时间与地理范围使用 <strong><code>BKD 树</code></strong> 索引。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">正排（MySQL 行存储）          倒排索引（Lucene / ES）
 doc 1: 华为 降噪 耳机   ──▶    &quot;降噪&quot; ──▶ [doc 1, doc 2]   (Term Dictionary + Posting List)
 doc 2: 索尼 降噪 蓝牙   ──▶    &quot;耳机&quot; ──▶ [doc 1]
@@ -82,6 +81,8 @@ curl -s -X POST &quot;http://localhost:9200/_analyze&quot; -H &#x27;Content-Type
 }&#x27;</code></pre></div>
 <p><strong>最小练习</strong>：用 <code>_analyze</code> 对比 <code>&quot;北京市朝阳区&quot;</code> 在 <code>standard</code> 分词器下的切分粒度，并解释为何默认分词对中文查“朝阳”易误召回或失准。</p>
 <hr />
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/elasticsearch-opensearch-course/01-inverted-index-book.webp" data-ztjh-cap="搜索引擎倒排索引书本比喻"><img src="../../assets/illustrations/elasticsearch-opensearch-course/01-inverted-index-book.webp" alt="搜索引擎倒排索引书本比喻" loading="lazy" decoding="async" /><figcaption>搜索引擎倒排索引书本比喻</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 Mapping 设计与字段类型选型表"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> Mapping 设计与字段类型选型表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>字段类型</th><th>是否分词</th><th>适用场景</th><th>注意事项</th></tr></thead><tbody><tr><td><code>text</code></td><td>是</td><td>标题、正文模糊搜索</td><td>不可直接用于精确聚合或排序</td></tr><tr><td><code>keyword</code></td><td>否</td><td>订单号、状态码、品牌、标签</td><td>精确过滤、排序与 <code>terms</code> 聚合（长文本配 <code>ignore_above</code>）</td></tr><tr><td><code>integer</code> / <code>long</code></td><td>否</td><td>金额“分”、计数、ID</td><td><strong>金额推荐整数“分”或 <code>scaled_float</code>，避免 <code>float</code> 浮点误差</strong></td></tr><tr><td><code>scaled_float</code></td><td>否</td><td>带固定小数位的数值（如 <code>scaling_factor: 100</code>）</td><td>底层以整数压缩存储，无浮点精度漂移</td></tr><tr><td><code>date</code></td><td>否</td><td>时间戳、发布时间</td><td>统一 ISO-8601 UTC 或 epoch millis</td></tr><tr><td><code>wildcard</code></td><td>否</td><td>订单号、链路 ID 等短字符串中缀/后缀匹配</td><td>索引略膨胀，不用于长正文</td></tr><tr><td><code>nested</code></td><td>内部独立</td><td>需保持对象内字段关联关系的 JSON 数组</td><td>防数组扁平化误匹配</td></tr><tr><td><code>flattened</code></td><td>否</td><td>不可控动态扩展 KV 属性</td><td>防 Mapping Explosion 字段爆炸</td></tr><tr><td><code>dense_vector</code></td><td>否</td><td>RAG 向量检索（HNSW）</td><td>评估开启 <code>int8_hnsw</code> 量化降内存</td></tr></tbody></table></div>
@@ -490,21 +491,10 @@ POST /products_v2/_search
 #widget-es_shard_calc_lab th{background:#0f172a!important}
 
 }
-#widget-es_shard_calc_lab html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+html[data-theme="dark"] #widget-es_shard_calc_lab{background:#0f172a!important;color:#e2e8f0!important}
 
 
-#widget-es_shard_calc_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
-html[data-theme='dark'] #widget-es_shard_calc_lab .wrap,html[data-theme='dark'] #widget-es_shard_calc_lab .card,html[data-theme='dark'] #widget-es_shard_calc_lab .panel,html[data-theme='dark'] #widget-es_shard_calc_lab .box,html[data-theme='dark'] #widget-es_shard_calc_lab .step,html[data-theme='dark'] #widget-es_shard_calc_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
-html[data-theme='dark'] #widget-es_shard_calc_lab .res,html[data-theme='dark'] #widget-es_shard_calc_lab .detail,html[data-theme='dark'] #widget-es_shard_calc_lab .out,html[data-theme='dark'] #widget-es_shard_calc_lab .note,html[data-theme='dark'] #widget-es_shard_calc_lab .result,html[data-theme='dark'] #widget-es_shard_calc_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
-html[data-theme='dark'] #widget-es_shard_calc_lab .sub,html[data-theme='dark'] #widget-es_shard_calc_lab label,html[data-theme='dark'] #widget-es_shard_calc_lab small,html[data-theme='dark'] #widget-es_shard_calc_lab p{color:#cbd5e1!important}
-html[data-theme='dark'] #widget-es_shard_calc_lab h3,html[data-theme='dark'] #widget-es_shard_calc_lab h4,html[data-theme='dark'] #widget-es_shard_calc_lab b,html[data-theme='dark'] #widget-es_shard_calc_lab strong{color:#f1f5f9!important}
-html[data-theme='dark'] #widget-es_shard_calc_lab input,html[data-theme='dark'] #widget-es_shard_calc_lab select,html[data-theme='dark'] #widget-es_shard_calc_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
-html[data-theme='dark'] #widget-es_shard_calc_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
-html[data-theme='dark'] #widget-es_shard_calc_lab .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
-html[data-theme='dark'] #widget-es_shard_calc_lab .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
-html[data-theme='dark'] #widget-es_shard_calc_lab code{background:#0f172a!important;color:#7dd3fc!important}
-html[data-theme='dark'] #widget-es_shard_calc_lab table,html[data-theme='dark'] #widget-es_shard_calc_lab th,html[data-theme='dark'] #widget-es_shard_calc_lab td{border-color:#334155!important;color:#e2e8f0!important}
-html[data-theme='dark'] #widget-es_shard_calc_lab th{background:#0f172a!important}</style>
+#widget-es_shard_calc_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}</style>
 <div class="wrap">
   <h3>Elasticsearch / OpenSearch 主分片与 JVM 堆规划器</h3>
   <div class="grid">
@@ -534,6 +524,8 @@ function calc(){
 curl -s &quot;http://localhost:9200/_cat/nodes?v&amp;h=name,heap.percent,ram.percent,cpu,load_1m,node.role&quot;</code></pre></div>
 <p>磁盘水位阈值（默认）：超 <strong><code>85%</code> 低水位</strong>停止向该节点分配新分片；超 <strong><code>90%</code> 高水位</strong>尝试迁出已有分片；超 <strong><code>95%</code> 洪水线</strong>集群自动将索引锁为只读（<code>read_only_allow_delete</code>）。</p>
 <hr />
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/elasticsearch-opensearch-course/02-cluster-shard-replica.webp" data-ztjh-cap="ES/搜索集群分片与副本分布示意"><img src="../../assets/illustrations/elasticsearch-opensearch-course/02-cluster-shard-replica.webp" alt="ES/搜索集群分片与副本分布示意" loading="lazy" decoding="async" /><figcaption>ES/搜索集群分片与副本分布示意</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 单分片甜点区（10 GB – 50 GB）"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 单分片甜点区（<code>10 GB – 50 GB</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>失衡形态</th><th>症状特征</th><th>治理方式</th></tr></thead><tbody><tr><td><strong>分片过多（Oversharding）</strong></td><td>大量 10MB–500MB 小分片，堆内存长期 &gt;75%、频繁 GC、Cluster State 同步慢</td><td>ILM 增大 rollover 阈值、使用 <code>_shrink</code> 缩减分片或 <code>_reindex</code> 合并索引</td></tr><tr><td><strong>分片过大（Undersharding）</strong></td><td>单分片 &gt; 100GB，单查询延迟高、节点宕机恢复耗时数小时</td><td>通过 <code>_split</code> 扩容分片（要求目标分片数是原分片整数倍）或新建索引 <code>_reindex</code></td></tr></tbody></table></div>
@@ -548,7 +540,7 @@ curl -s &quot;http://localhost:9200/_cat/nodes?v&amp;h=name,heap.percent,ram.per
 -Xmx30g</code></pre></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">grep -i &quot;compressed ordinary object pointers&quot; /var/log/elasticsearch/*.log</code></pre></div>
 <h4 class="sub-h4">生产宿主机必备内核与配置参数表</h4>
-<div class="table-wrap"><table><thead><tr><th>配置 / 内核参数</th><th>示例值</th><th>作用</th></tr></thead><tbody><tr><td><code>cluster.name</code></td><td><code>prod-search</code></td><td>防止误加入其他集群</td></tr><tr><td><code>node.roles</code></td><td><code>[data_hot, ingest]</code></td><td>区分 Master / Data / Ingest 职责</td></tr><tr><td><code>network.host</code></td><td><code>10.0.1.15</code></td><td>仅绑定内网网卡，禁用公网裸露</td></tr><tr><td><code>bootstrap.memory_lock</code></td><td><code>true</code></td><td>禁止 OS 将 JVM 堆交换到 Swap</td></tr><tr><td><code>vm.max_map_count</code>（Linux）</td><td><code>262144</code></td><td>满足 Lucene <code>mmap</code> 大量分片文件句柄映射</td></tr><tr><td><code>vm.swappiness</code>（Linux）</td><td><code>1</code></td><td>尽量避免换出热内存页</td></tr><tr><td><code>xpack.security.enabled</code></td><td><code>true</code></td><td>强制开启身份认证与 RBAC</td></tr><tr><td><code>xpack.security.http.ssl.enabled</code></td><td><code>true</code></td><td>强制 HTTPS/TLS 加密</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>配置 / 内核参数</th><th>示例值</th><th>作用</th></tr></thead><tbody><tr><td><code>cluster.name</code></td><td><code>prod-search</code></td><td>防止误加入其他集群</td></tr><tr><td><code>node.roles</code></td><td><code>[data_hot, ingest]</code></td><td>区分 Master / Data / Ingest 职责</td></tr><tr><td><code>network.host</code></td><td><code>10.0.1.15</code></td><td>仅绑定内网网卡，禁用公网裸露</td></tr><tr><td><code>bootstrap.memory_lock</code></td><td><code>true</code></td><td>禁止 OS 将 JVM 堆交换到 Swap</td></tr><tr><td><code>vm.max_map_count</code>（Linux）</td><td><code>262144</code></td><td>满足 Lucene <code>mmap</code> 大量分片文件句柄映射</td></tr><tr><td><code>vm.swappiness</code>（Linux）</td><td><code>1</code></td><td>尽量避免换出热内存页</td></tr><tr><td><code>xpack.security.enabled</code></td><td><code>true</code></td><td>强制开启身份认证与 RBAC（基于角色的权限控制）</td></tr><tr><td><code>xpack.security.http.ssl.enabled</code></td><td><code>true</code></td><td>强制 HTTPS/TLS 加密</td></tr></tbody></table></div>
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 集群红黄绿健康态与防脑裂"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 集群红黄绿健康态与防脑裂</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
@@ -676,38 +668,24 @@ POST /_snapshot/prod_s3_backup/products-snap-2026.12.26/_restore
 <div class="table-wrap"><table><thead><tr><th>错误做法</th><th>正确做法</th></tr></thead><tbody><tr><td>将精确过滤/状态/时间放进 <code>bool.must</code></td><td>放进 <code>bool.filter</code>（不算分、命中缓存）</td></tr><tr><td>对 <code>text</code> 字段做 <code>terms</code> 聚合或排序</td><td>改用 <code>keyword</code> 或多字段 <code>.raw</code></td></tr><tr><td><code>from: 50000</code> 深翻页或调大 <code>max_result_window</code></td><td>使用 <code>search_after + PIT</code></td></tr><tr><td>放任 <code>dynamic: true</code> 接收任意动态键</td><td>设 <code>dynamic: strict</code> + <code>nested</code>/<code>flattened</code></td></tr><tr><td>每次单条写加 <code>?refresh=true</code></td><td>使用 <code>_bulk</code>（<code>5–15 MB</code>/批）并保持合理 <code>refresh_interval</code></td></tr><tr><td>价格字段用 <code>float</code></td><td>统一使用整数“分”或 <code>scaled_float</code></td></tr><tr><td><code>cp</code>/<code>rsync</code> 运行中数据目录做备份</td><td>使用 Snapshot API 备份至 S3/OSS</td></tr><tr><td>2 台 Master 节点凑高可用</td><td>奇数 3 台及以上起步</td></tr><tr><td><code>-Xmx32g</code> 越过指针压缩临界线</td><td>设为 <code>30g</code> 或 <code>31g</code> 以保留 Compressed OOPs</td></tr></tbody></table></div>
 <ul><li>与关系库/向量库选型对比 → <a href="../nosql-storage-sharding-course/NoSQL_对象存储与海量数据架构_MongoDB_S3_时序_向量_分库分表教程.html">《NoSQL、对象存储与海量存储》</a></li></ul>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-871" class="sub-h3">一、核心实战 3 条要点</h3>
+<h3 id="sec-6-911" class="sub-h3">一、核心实战 3 条要点</h3>
 <ol><li>单分片控制在 <code>10–50 GB</code>；JVM 堆 ≤ 物理内存 50% 且 ≤ <code>31 GB</code>（保持指针压缩与 OS Page Cache）。</li><li>首日建索引即写显式 Mapping（设 <code>dynamic: strict</code>）并挂 <code>Alias</code>，后续字段变更通过 <code>_reindex</code> + 原子切别名零停机完成。</li><li>精确过滤入 <code>bool.filter</code>，深度翻页用 <code>search_after + PIT</code>，严禁公网裸露 <code>9200</code>（强制内网 + TLS + 最小权限 API Key）。</li></ol>
-<h3 id="sec-6-876" class="sub-h3">二、常见问题排查顺序</h3>
+<h3 id="sec-6-916" class="sub-h3">二、常见问题排查顺序</h3>
 <ol><li>集群异常（<code>Yellow</code>/<code>Red</code>）→ 先查 <code>/_cluster/health</code> 与 <code>/_cluster/allocation/explain</code>。</li><li>节点高 CPU / OOM → 查 <code>_tasks?detailed=true</code>、慢查询日志与是否存在通配符前导匹配/高基数聚合。</li><li>数据不一致 → 核对 <code>_bulk</code> 响应 <code>&quot;errors&quot;</code> 字段、CDC/MQ 延迟及 <code>version_type=external</code>。</li></ol>
-<h3 id="sec-6-881" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-6-921" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><code>Elasticvue</code> / <code>Kibana Dev Tools</code>：调试 DSL、查看 <code>_analyze</code> 分词结果。</li><li><code>Rally</code>：官方 ES 基准压测工具。</li><li><code>_cat/shards</code> &amp; <code>_cat/nodes?v</code>：快速核查分片分布、红黄绿健康与堆水位。</li></ul>
 <blockquote class="callout"><strong>组合流程</strong>：显式 Mapping + Alias → ILM 滚动冷热索引 → 慢词/慢查询必查 <code>_analyze</code> 与 <code>profile: true</code>。</blockquote>
-<h3 id="sec-6-889" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-929" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>BM25</code></strong></td><td>Best Matching 25</td><td>经典关键词相关性打分算法</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>HNSW</code></strong></td><td>Hierarchical Navigable Small World</td><td>向量库最常用的高速近邻搜索索引</td></tr><tr><td><strong><code>GC</code></strong></td><td>Garbage Collection</td><td>垃圾回收：自动清理无用内存，太频繁会卡顿</td></tr><tr><td><strong><code>S3</code></strong></td><td>Simple Storage Service</td><td>对象存储协议标准，用来存图片、视频和备份</td></tr><tr><td><strong><code>NoSQL</code></strong></td><td>Not Only SQL</td><td>非关系型数据库统称（Redis/MongoDB 等）</td></tr><tr><td><strong><code>CDC</code></strong></td><td>Change Data Capture</td><td>变更数据捕获：盯数据库日志实时同步改动到下游</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>XSS</code></strong></td><td>Cross-Site Scripting</td><td>跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作</td></tr><tr><td><strong><code>UTF-8</code></strong></td><td>Unicode Transformation Format 8-bit</td><td>全球通用文字编码，保存文本和代码默认选它防中文乱码</td></tr></tbody></table></div>
-<h3 id="sec-6-909" class="sub-h3">精通级毕业验收项目与交付标准（Elasticsearch / OpenSearch 搜索与日志分析深入：倒排索引 / 分词 / BM25 / 向量混合）</h3>
+<h3 id="sec-6-949" class="sub-h3">精通级毕业验收项目与交付标准（Elasticsearch / OpenSearch 搜索与日志分析深入：倒排索引 / 分词 / BM25 / 向量混合）</h3>
 <ul><li><strong>综合实战任务</strong>：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：<code>JVM</code>、<code>API</code>、<code>BM25</code>、<code>HTTP</code>。</li><li><strong>安全与边界红线</strong>：内网隔离部署，设内存上限与防雪崩随机过期。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把缓存当唯一真相来源，或自动提交位移导致故障丢消息</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（1 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/elasticsearch-opensearch-course/01-inverted-index-book.webp" data-ztjh-cap="搜索引擎倒排索引书本比喻"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/elasticsearch-opensearch-course/01-inverted-index-book.webp" alt="搜索引擎倒排索引书本比喻" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>搜索引擎倒排索引书本比喻</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "dev_es_v1", "total": 24};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "dev_es_v1", "total": 24, "doneKey": "dev_es_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

@@ -1,5 +1,6 @@
 # Godot 4 开源独立游戏开发（28 课 + 2 附录）
 
+
 > **官方文档基线**：[Godot 官网](https://godotengine.org/) · [Godot 4 文档](https://docs.godotengine.org/en/stable/) · [Godot 下载](https://godotengine.org/download/)
 > *学习安全与合规提醒*：只从 Godot 官网与官方文档获取编辑器、导出模板和插件；MIT 许可不等于可以盗用素材、字体和音乐，第三方资源仍要逐项核对许可证。导出平台要求、Web 共享缓冲头与商店规则以官方最新文档为准。
 

@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("gfx_gl_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -168,6 +166,8 @@ if (!ok) {
 <p>想给 3D 箱子或矩形贴照片，用轻便的单头文件库 <strong><code>stb_image.h</code></strong> 读出像素数组，再走 <code>glGenTextures → glBindTexture → glTexImage2D → glGenerateMipmap</code> 上传显存。</p>
 <ul><li><strong>3 个必踩坑点</strong>：</li></ul>
 <ol><li><strong>贴图倒着显示！</strong> 常规 PNG/JPG 坐标原点在<strong>左上角</strong>，OpenGL 纹理 <code>UV (0,0)</code> 在<strong>左下角</strong> → 加载前一行加 <strong><code>stbi_set_flip_vertically_on_load(true)</code></strong> 瞬间摆正。</li><li><strong>画面斜切拉花条纹！</strong> OpenGL 默认按 <strong>4 字节行对齐</strong> 读取内存；遇到宽度不是 4 倍数的 RGB 3 通道图片时，必须先调 <strong><code>glPixelStorei(GL_UNPACK_ALIGNMENT, 1)</code></strong>。</li><li><strong>过滤与环绕配对</strong>：远看闪烁锯齿 → 开启 <code>GL_LINEAR_MIPMAP_LINEAR</code>（缩小过滤）与 <code>GL_LINEAR</code>（放大过滤）；UV 超出 <code>[0,1]</code> 边缘出黑边 → 设为 <code>GL_CLAMP_TO_EDGE</code>。</li></ol>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/opengl-es-graphics-course/03-texture-wrap-repeat-clamp.webp" data-ztjh-cap="纹理环绕模式 Repeat/Mirror/Clamp 对比"><img src="../../assets/illustrations/opengl-es-graphics-course/03-texture-wrap-repeat-clamp.webp" alt="纹理环绕模式 Repeat/Mirror/Clamp 对比" loading="lazy" decoding="async" /><figcaption>纹理环绕模式 Repeat/Mirror/Clamp 对比</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 多纹理单元（GL_TEXTURE0 / sampler2D）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 多纹理单元（<code>GL_TEXTURE0</code> / <code>sampler2D</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
 <p>一张材质经常同时需要 <strong>漫反射底图 + 法线凹凸图 + 高光/水印贴图</strong>，怎么同时绑给同一个 Shader 而不互相覆盖？靠 <strong>纹理单元槽位（<code>GL_TEXTURE0 .. GL_TEXTURE15</code>）</strong>。</p>
@@ -186,6 +186,8 @@ glUniform1i(locWatermark, 1);</code></pre></div>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 3D 摄像机（glm::lookAt + perspective）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 3D 摄像机（<code>glm::lookAt</code> + <code>perspective</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
 <p>别手写 4×4 透视投影矩阵给自己找罪受——直接上 C++ 图形标准数学库 <strong><code>GLM</code></strong>（纯头文件，拷进工程就能用），牢记 <strong>MVP 三步左乘链</strong>：</p>
 <ul><li><strong><code>Model</code>（模型矩阵）</strong>：把物体摆到世界里哪儿、转多少度、放多大（顺序：<code>缩放 → 旋转 → 平移</code>）；</li><li><strong><code>View</code>（视图矩阵）</strong>：<code>glm::lookAt(eye, target, up)</code>，本质是把整个世界反着移到眼睛前面。</li><li><strong><code>Projection</code>（投影矩阵）</strong>：<code>glm::perspective(glm::radians(45.0f), w/(float)h, 0.1f, 100.0f)</code>，制造“近大远小”！</li><li><strong>深度精度坑</strong>：<code>near</code> 近裁剪面<strong>不要设为 <code>0.0001f</code></strong>； 深度缓冲在近处是非线性分布的，<code>near</code> 设太小会让远处墙面疯狂闪烁打架（<strong>Z-Fighting</strong>），一般取 <code>0.1f</code> 最稳妥。</li></ul>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/opengl-es-graphics-course/01-3d-coordinate-spaces.webp" data-ztjh-cap="3D 坐标空间变换流水线示意"><img src="../../assets/illustrations/opengl-es-graphics-course/01-3d-coordinate-spaces.webp" alt="3D 坐标空间变换流水线示意" loading="lazy" decoding="async" /><figcaption>3D 坐标空间变换流水线示意</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 深度测试（GL_DEPTH_TEST）、面剔除与透明混合"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 深度测试（<code>GL_DEPTH_TEST</code>）、面剔除与透明混合</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <p>3D 物体一转起来“后面的人穿到前面脸上了”？三个状态开关一次搞定：</p>
@@ -208,6 +210,8 @@ glUniform1i(locWatermark, 1);</code></pre></div>
 <p>Android 上跑 GL 渲染有两条主流路线，选错会让后期接播放器/录像苦不堪言：</p>
 <div class="table-wrap"><table><thead><tr><th>方案</th><th>优缺点</th><th>最适合场景</th></tr></thead><tbody><tr><td><strong><code>GLSurfaceView</code></strong></td><td>官方封装好 EGL + 独立线程；但灵活性差、多窗口共享纹理麻烦</td><td>简单 3D 展示、静态滤镜预览（静态图务必设 <code>WHEN_DIRTY</code> 省电）</td></tr><tr><td><strong>自建 <code>EGLThread</code> + <code>SurfaceView</code>/<code>TextureView</code></strong></td><td>完全掌控上下文创建/共享、帧节奏与 <strong><code>eglPresentationTimeANDROID</code></strong> 时间戳</td><td><strong>视频播放器、相机预览录屏、美颜直播、车机多屏共享纹理！</strong></td></tr></tbody></table></div>
 <ul><li><strong>生死铁律</strong>：一个 <code>EGLContext</code> 同一时刻只能绑定（<code>eglMakeCurrent</code>）到一个线程！<strong>绝不要在 Android 主线程（UI 线程）直接调 <code>glBindTexture</code> / <code>glDrawArrays</code></strong>——轻则静默无效，重则画面撕裂闪退。</li></ul>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/opengl-es-graphics-course/02-view-frustum-culling.webp" data-ztjh-cap="视锥体裁剪示意"><img src="../../assets/illustrations/opengl-es-graphics-course/02-view-frustum-culling.webp" alt="视锥体裁剪示意" loading="lazy" decoding="async" /><figcaption>视锥体裁剪示意</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 相机/视频零拷贝利器：SurfaceTexture + samplerExternalOES"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 相机/视频零拷贝利器：<code>SurfaceTexture</code> + <code>samplerExternalOES</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Android CameraX / Camera2 或 <code>MediaCodec</code> 硬解出来的视频帧，多半是硬件私有的 YUV 格式——如果傻乎乎每帧转 RGB 拷贝回 CPU 再 <code>glTexImage2D</code> 上传，4K 视频直接卡死发烫。</p>
@@ -320,38 +324,24 @@ void main() {
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-351" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-352" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>黑屏排查固定 5 查：① 绑定了正确的 VAO/VBO/Shader？② <code>uniform</code> 名称拼对且启用了 <code>glUseProgram</code>？③ 面剔除（<code>GL_CULL_FACE</code>）把顶点绕序反的面全剔光了？④ 矩阵 MVP 乘反了？⑤ <strong>循环查 <code>glGetError()</code>！</strong></li><li>移动端 OpenGL ES 性能红线：警惕 <strong>TBDR 架构高开销的 <code>glReadPixels</code> 回读、过度 Alpha 混合层叠、频繁 <code>glFlush</code>/切换 Shader 状态</strong>；纹理尺寸与压缩格式优先 <strong><code>ASTC/ETC2</code></strong>。</li><li>安卓切后台/旋转屏幕 EGL Context 可能丢失！渲染器必须具备完整资源重建能力。</li></ol>
-<h3 id="sec-7-356" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-7-357" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <blockquote class="callout">⚠️ 常见问题：绑定状态机顺序错（没绑 VAO/着色器程序就 draw）导致画面全黑且静默无错、纹理解压没按 4 字节对齐斜切花屏、忘了 <code>glDelete*</code> 泄漏显存。排查顺序：① 每次核心调用后插 <code>glGetError()</code> 或开 Debug Output 回调抓第一条错误；② 用 RenderDoc 抓单帧查看顶点输入/纹理/帧缓冲每一步；③ 异常纹理补 <code>glPixelStorei(GL_UNPACK_ALIGNMENT, 1)</code>。</blockquote>
-<h3 id="sec-7-359" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-360" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>RenderDoc（移动/桌面 OpenGL ES 截帧调试工具）</li><li>Android GPU Inspector (AGI)（看高通/Mali 真实 GPU Tile 与带宽瓶颈）</li><li>GLM（C++ 标准矩阵向量数学库，别手写易错的 4×4 透视投影）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：把渲染封装成显式状态检查 → 用 RenderDoc 单帧回放排查黑屏 → Android EGL 销毁务必与上下文线程对齐。</blockquote>
-<h3 id="sec-7-367" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-368" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>FPS</code></strong></td><td>Frames Per Second</td><td>每秒画面帧数：越高越顺滑（常见 30/60/120 帧）</td></tr><tr><td><strong><code>MVP</code></strong></td><td>Minimum Viable Product</td><td>最小可行产品：花最少成本先做出核心能用版本去验证</td></tr><tr><td><strong><code>JNI</code></strong></td><td>Java Native Interface</td><td>让 Java/Kotlin 与 C/C++ 原生库互相调用的桥梁</td></tr><tr><td><strong><code>sRGB</code></strong></td><td>Standard RGB</td><td>网页和普通屏幕最通用的标准色域</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>NDK</code></strong></td><td>Native Development Kit</td><td>在 Android 里编译 C/C++ 原生库的工具包</td></tr><tr><td><strong><code>HMI</code></strong></td><td>Human-Machine Interface</td><td>工业设备上的触摸屏人机界面</td></tr><tr><td><strong><code>HDR</code></strong></td><td>High Dynamic Range</td><td>高动态范围：亮处不过曝、暗处有细节的画面标准</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>GPU</code></strong></td><td>Graphics Processing Unit</td><td>图形处理器（显卡），专管画面渲染、视频编解码和 AI 并行计算</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
-<h3 id="sec-7-385" class="sub-h3">精通级毕业验收项目与交付标准（OpenGL 与 OpenGL ES 跨平台图形开发实战）</h3>
+<h3 id="sec-7-386" class="sub-h3">精通级毕业验收项目与交付标准（OpenGL 与 OpenGL ES 跨平台图形开发实战）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一个渲染/Shader/联机同步演示并附帧耗时或丢包延迟测试对比数据。核心检验术语：<code>FPS</code>、<code>MVP</code>、<code>JNI</code>、<code>sRGB</code>。</li><li><strong>安全与边界红线</strong>：严格做服务端权威校验防基础作弊，遵循跨端发布规范。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>开启图形校验层/抓帧工具无致命告警，弱网/高帧率下行为可预测</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>忽略 GPU 资源屏障或只在局域网 0 延迟测联机同步</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（3 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/opengl-es-graphics-course/01-3d-coordinate-spaces.webp" data-ztjh-cap="3D 坐标空间变换流水线示意"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/opengl-es-graphics-course/01-3d-coordinate-spaces.webp" alt="3D 坐标空间变换流水线示意" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>3D 坐标空间变换流水线示意</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/opengl-es-graphics-course/02-view-frustum-culling.webp" data-ztjh-cap="视锥体裁剪示意"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/opengl-es-graphics-course/02-view-frustum-culling.webp" alt="视锥体裁剪示意" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">02</span><span>视锥体裁剪示意</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/opengl-es-graphics-course/03-texture-wrap-repeat-clamp.webp" data-ztjh-cap="纹理环绕模式 Repeat/Mirror/Clamp 对比"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/opengl-es-graphics-course/03-texture-wrap-repeat-clamp.webp" alt="纹理环绕模式 Repeat/Mirror/Clamp 对比" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">03</span><span>纹理环绕模式 Repeat/Mirror/Clamp 对比</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "gfx_gl_v1", "total": 25};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "gfx_gl_v1", "total": 25, "doneKey": "gfx_gl_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

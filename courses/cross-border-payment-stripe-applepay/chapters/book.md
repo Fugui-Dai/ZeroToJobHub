@@ -1,5 +1,6 @@
 # 出海支付与订阅内购全链路：Stripe / Apple Pay / StoreKit 2 / Google Play / PayPal
 
+
 本课面向准备出海的独立站、SaaS 与移动 App 开发者，从收单角色、PCI-DSS 与金额精度出发，逐步完成 Stripe、PayPal、Apple Pay、App Store IAP、Google Play Billing、订阅、风控、退款、拒付、税务与多方分账。全程用状态机、幂等、验签和对账把“能收款”升级为可审计的结算系统。
 
 > 图解占位标记：P-220 `01-global-card-payment-actors.webp`：全球卡支付参与方与清分链路

@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dev_sqlite_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -45,6 +43,7 @@
 <div class="toc-stage-only"><a href="#stage-4" class="toc-stage-link">附录 A：避坑与常见报错排查表</a></div>
 <div class="toc-stage-only"><a href="#stage-5" class="toc-stage-link">附录 B：配套衔接</a></div>
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">实战要点与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">专题精修：SQLite 本地优先的关键判据与可复现验收</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -52,6 +51,7 @@
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-zero">零基础</span><span class="pr-text"><strong>前置：</strong>无需基础，单文件即可练习 SQL · SQLite 3.45+ · WAL · FTS5 · Strict</span></div></div>
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-sqlite_pragma_lab">🛠 SQLite 生产必备 PRAGMA 配置生成器</a></div>
     <h1 id="top" class="book-title">SQLite 嵌入式数据库与 Local-First 应用实战：WAL / FTS5 / 备份与 Web Wasm</h1>
+<blockquote class="callout"><strong>一分钟学习坐标</strong><br />- <strong>现行基线</strong>：使用当前受支持 SQLite 3；STRICT 表与 PRAGMA 能力以实际 sqlite_version() 为准。<br />- <strong>主线范围</strong>：连接初始化 → STRICT 表 → WAL 写入<br />- <strong>完成证据</strong>：<br />- <strong>边界提醒</strong>：本地数据也要备份、加密或最小收集；跨设备同步涉及个人信息时遵守授权、删除和隐私要求。</blockquote>
 <blockquote class="callout"><strong>官方直链</strong>（适配基线：<code>SQLite 3.45+ · WAL · FTS5 · Strict Tables</code> · 核验 <code>2026-12</code>，参数细节以官方最新文档为准）：<a href="https://www.sqlite.org/" target="_blank" rel="noopener noreferrer">SQLite 官网</a> · <a href="https://www.sqlite.org/wal.html" target="_blank" rel="noopener noreferrer">WAL 模式详解</a> · <a href="https://litestream.io/" target="_blank" rel="noopener noreferrer">Litestream 实时 S3 备份</a><br /><strong>跨课衔接</strong>：需要多机并发写入、复杂行锁或异地多活时，可迁移至 <a href="../postgresql-course/postgresql_complete_course.html">《PostgreSQL》</a> 或 <a href="../mysql-zero-to-job/MySQL零基础到精通完整教程.html">《MySQL》</a>。<br /><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>DataGrip / DBeaver</strong>、<strong>DB Browser for SQLite</strong> 或 <strong>VS Code（SQL/YAML 扩展）</strong>，勿用系统记事本编写 SQL 与配置。</blockquote>
 <hr />
 <section class="stage-banner" id="stage-1"><h2>阶段一：破除偏见与起手必开 PRAGMA（第 1–8 课）</h2></section>
@@ -125,21 +125,10 @@ COMMIT;</code></pre></div>
 #widget-sqlite_pragma_lab th{background:#0f172a!important}
 
 }
-#widget-sqlite_pragma_lab html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+html[data-theme="dark"] #widget-sqlite_pragma_lab{background:#0f172a!important;color:#e2e8f0!important}
 
 
-#widget-sqlite_pragma_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
-html[data-theme='dark'] #widget-sqlite_pragma_lab .wrap,html[data-theme='dark'] #widget-sqlite_pragma_lab .card,html[data-theme='dark'] #widget-sqlite_pragma_lab .panel,html[data-theme='dark'] #widget-sqlite_pragma_lab .box,html[data-theme='dark'] #widget-sqlite_pragma_lab .step,html[data-theme='dark'] #widget-sqlite_pragma_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
-html[data-theme='dark'] #widget-sqlite_pragma_lab .res,html[data-theme='dark'] #widget-sqlite_pragma_lab .detail,html[data-theme='dark'] #widget-sqlite_pragma_lab .out,html[data-theme='dark'] #widget-sqlite_pragma_lab .note,html[data-theme='dark'] #widget-sqlite_pragma_lab .result,html[data-theme='dark'] #widget-sqlite_pragma_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
-html[data-theme='dark'] #widget-sqlite_pragma_lab .sub,html[data-theme='dark'] #widget-sqlite_pragma_lab label,html[data-theme='dark'] #widget-sqlite_pragma_lab small,html[data-theme='dark'] #widget-sqlite_pragma_lab p{color:#cbd5e1!important}
-html[data-theme='dark'] #widget-sqlite_pragma_lab h3,html[data-theme='dark'] #widget-sqlite_pragma_lab h4,html[data-theme='dark'] #widget-sqlite_pragma_lab b,html[data-theme='dark'] #widget-sqlite_pragma_lab strong{color:#f1f5f9!important}
-html[data-theme='dark'] #widget-sqlite_pragma_lab input,html[data-theme='dark'] #widget-sqlite_pragma_lab select,html[data-theme='dark'] #widget-sqlite_pragma_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
-html[data-theme='dark'] #widget-sqlite_pragma_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
-html[data-theme='dark'] #widget-sqlite_pragma_lab .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
-html[data-theme='dark'] #widget-sqlite_pragma_lab .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
-html[data-theme='dark'] #widget-sqlite_pragma_lab code{background:#0f172a!important;color:#7dd3fc!important}
-html[data-theme='dark'] #widget-sqlite_pragma_lab table,html[data-theme='dark'] #widget-sqlite_pragma_lab th,html[data-theme='dark'] #widget-sqlite_pragma_lab td{border-color:#334155!important;color:#e2e8f0!important}
-html[data-theme='dark'] #widget-sqlite_pragma_lab th{background:#0f172a!important}</style>
+#widget-sqlite_pragma_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}</style>
 <div class="wrap">
   <h3>SQLite 生产安全 PRAGMA 初始化配置生成器</h3>
   <div class="opts">
@@ -213,6 +202,8 @@ PRAGMA wal_checkpoint(PASSIVE);</code></pre></div>
 <p><strong>运维红线</strong>：开启 WAL 后同目录生成的 <code>app.db-wal</code> 与 <code>app.db-shm</code> 存放尚未合并进主库的最新已提交事务，<strong>禁止手动删除或单独只拷贝 <code>app.db</code></strong>。</p>
 <p><strong>最小练习</strong>：查询 <code>PRAGMA journal_mode;</code> 确认返回字符串 <code>wal</code>。</p>
 <hr />
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/sqlite-local-first-course/01-wal-log-flow.webp" data-ztjh-cap="SQLite WAL 模式：写操作先进入日志，再按检查点回写数据库"><img src="../../assets/illustrations/sqlite-local-first-course/01-wal-log-flow.webp" alt="SQLite WAL 模式：写操作先进入日志，再按检查点回写数据库" loading="lazy" decoding="async" /><figcaption>SQLite WAL 模式：写操作先进入日志，再按检查点回写数据库</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 动态类型陷阱与 STRICT 强类型表"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 动态类型陷阱与 <code>STRICT</code> 强类型表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
 <p>传统 SQLite 采用动态类型亲和性（Type Affinity），向 <code>INTEGER</code> 列插入 <code>&quot;二十八&quot;</code> 不会报错，易导致后续 <code>SUM</code>、排序和范围过滤结果失真。SQLite 3.37+ 提供表级 <strong><code>STRICT</code></strong> 关键字强制拦截错误类型。</p>
@@ -439,7 +430,7 @@ find /backup -name &quot;app-clean-*.db&quot; -mtime +14 -delete</code></pre></d
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 Litestream 实时流式容灾备份至 S3/OSS/R2"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> <code>Litestream</code> 实时流式容灾备份至 S3/OSS/R2</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>开源工具 <strong>Litestream</strong> 作为轻量旁路守护进程（常以 <code>systemd</code> 服务托管），持续监听 WAL 文件变更并秒级异步流式复制至 S3 / Cloudflare R2 / 阿里云 OSS，使单机 SQLite 具备接近秒级 RPO 的灾备能力。</p>
+<p>开源工具 <strong>Litestream</strong> 作为轻量旁路守护进程（常以 <code>systemd</code> 服务托管），持续监听 WAL 文件变更并秒级异步流式复制至 S3 / Cloudflare R2 / 阿里云 OSS，使单机 SQLite 具备接近秒级 RPO（故障时最多容忍丢多久的数据） 的灾备能力。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-yaml"># /etc/litestream.yml（凭证通过系统环境变量注入，不写入文件）
 dbs:
   - path: /var/lib/myapp/app.db
@@ -528,7 +519,8 @@ def migrate(conn: sqlite3.Connection) -&gt; None:
             except Exception:
                 conn.execute(&quot;ROLLBACK;&quot;)
                 raise</code></pre></div>
-<p>需重建表结构变更列约束时，按官方重建模式执行：<code>PRAGMA foreign_keys = OFF;</code> → 事务内建 <code>notes_new</code> → <code>INSERT INTO notes_new SELECT ... FROM notes</code> → <code>DROP TABLE notes</code> → <code>ALTER TABLE notes_new RENAME TO notes</code> → 重建索引与触发器 → <code>PRAGMA foreign_key_check;</code> → <code>PRAGMA foreign_keys = ON;</code>。注意：Python <code>sqlite3.executescript()</code> 会隐式提交挂起事务，因此生产迁移用逐条 <code>execute()</code> 包裹在显式 <code>BEGIN IMMEDIATE ... COMMIT</code> 中；升级前先 <code>VACUUM INTO</code> 备份原库。</p>
+<p>需重建表结构变更列约束时，按官方重建模式执行：<code>PRAGMA foreign_keys = OFF;</code> → 事务内建 <code>notes_new</code> → <code>INSERT INTO notes_new SELECT ... FROM notes</code> → <code>DROP TABLE notes</code> → <code>ALTER TABLE notes_new RENAME TO notes</code> → 重建索引与触发器 → <code>PRAGMA foreign_key_check;</code> → <code>PRAGMA foreign_keys = ON;</code>。</p>
+<p>注意：Python <code>sqlite3.executescript()</code> 会隐式提交挂起事务，因此生产迁移用逐条 <code>execute()</code> 包裹在显式 <code>BEGIN IMMEDIATE ... COMMIT</code> 中；升级前先 <code>VACUUM INTO</code> 备份原库。</p>
 <p><strong>最小练习</strong>：向 <code>MIGRATIONS</code> 追加版本 3（新增 <code>updated_at INTEGER</code> 列并建索引）。</p>
 <hr />
 </div></article>
@@ -608,38 +600,85 @@ with closing(init_note_engine()) as conn:
 <section class="stage-banner" id="stage-5"><h2>附录 B：配套衔接</h2></section>
 <ul><li>多机并发、行锁事务与分布式副本 → <a href="../postgresql-course/postgresql_complete_course.html">《PostgreSQL》</a> · <a href="../mysql-zero-to-job/MySQL零基础到精通完整教程.html">《MySQL》</a></li></ul>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-746" class="sub-h3">一、核心实战 3 条要点</h3>
+<h3 id="sec-6-756" class="sub-h3">一、核心实战 3 条要点</h3>
 <ol><li>每次建立生产连接均执行连接级 <code>PRAGMA</code>（<code>synchronous=NORMAL</code>、<code>foreign_keys=ON</code>、<code>busy_timeout=5000</code>），库文件持久化开启 <code>journal_mode=WAL</code>，新表一律加 <code>STRICT</code>，金额使用 <code>INTEGER</code> 分值。</li><li>在线备份只用 <code>.backup</code> 或 <code>VACUUM INTO</code>（配合 <code>Litestream</code> 流式备份至 S3/OSS/R2），禁止直接 <code>cp</code> 运行中的主库文件。</li><li>批量写入包入同一事务（每 5k–10k 行提交）；数据库置于本地盘（禁放 NFS/SMB），写事务使用 <code>BEGIN IMMEDIATE</code>。</li></ol>
-<h3 id="sec-6-751" class="sub-h3">二、常见问题排查顺序</h3>
+<h3 id="sec-6-761" class="sub-h3">二、常见问题排查顺序</h3>
 <ol><li>并发锁报错 → 核查 <code>PRAGMA journal_mode;</code>（须为 <code>wal</code>）、<code>busy_timeout</code> 及是否存在长事务/锁升级。</li><li>外键脏数据 → 核查是否在事务外执行 <code>PRAGMA foreign_keys = ON;</code>。</li><li>查询慢或文件膨胀 → 跑 <code>EXPLAIN QUERY PLAN</code> 查 <code>SCAN</code> 全表扫描，按需建索引与执行 <code>PRAGMA optimize;</code>。</li></ol>
-<h3 id="sec-6-756" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-6-766" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><code>Litestream</code>：WAL 秒级异步容灾备份至对象存储。</li><li><code>DB Browser for SQLite</code> / <code>Datasette</code>：可视化浏览与数据看板发布。</li><li><code>sqlite3</code> CLI：<code>.schema</code> / <code>.backup</code> / <code>EXPLAIN QUERY PLAN</code> / <code>PRAGMA integrity_check</code>。</li></ul>
 <blockquote class="callout"><strong>组合流程</strong>：本地/单机 SaaS 用 SQLite WAL + <code>STRICT</code> → 关键词搜索优先内置 FTS5 → 定期 <code>VACUUM INTO</code> 快照并跑 <code>integrity_check</code> 验真。</blockquote>
-<h3 id="sec-6-764" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-774" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>WAL</code></strong></td><td>Write-Ahead Logging</td><td>预写日志：改数据前先写顺序日志，防断电丢数据</td></tr><tr><td><strong><code>S3</code></strong></td><td>Simple Storage Service</td><td>对象存储协议标准，用来存图片、视频和备份</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr><tr><td><strong><code>Wasm</code></strong></td><td>WebAssembly</td><td>浏览器里接近原生速度运行的二进制代码格式</td></tr><tr><td><strong><code>SaaS</code></strong></td><td>Software as a Service</td><td>软件即服务：按月/年订阅的云端软件</td></tr><tr><td><strong><code>SSD</code></strong></td><td>Solid State Drive</td><td>固态硬盘：无机械转动部件，读写快静音，系统和软件首选装它上面</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>BM25</code></strong></td><td>Best Matching 25</td><td>经典关键词相关性打分算法</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>RTT</code></strong></td><td>Round-Trip Time</td><td>往返耗时：请求从发出到收到回复的毫秒数</td></tr><tr><td><strong><code>RPO</code></strong></td><td>Recovery Point Objective</td><td>灾备时最多允许丢多久的数据</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr></tbody></table></div>
-<h3 id="sec-6-784" class="sub-h3">精通级毕业验收项目与交付标准（SQLite 嵌入式数据库与 Local-First 应用实战：WAL / FTS5 / 备份与 Web Wasm）</h3>
+<h3 id="sec-6-794" class="sub-h3">精通级毕业验收项目与交付标准（SQLite 嵌入式数据库与 Local-First 应用实战：WAL / FTS5 / 备份与 Web Wasm）</h3>
 <ul><li><strong>综合实战任务</strong>：针对一张典型业务表完成建模、索引设计、执行计划解读与备份恢复演练。核心检验术语：<code>WAL</code>、<code>S3</code>、<code>JSON</code>、<code>CLI</code>。</li><li><strong>安全与边界红线</strong>：线上改表与删改前先核对 WHERE 条件并在低峰期留回滚方案。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td><code>EXPLAIN</code> 无意外全表扫描，真实在临时库完成一次备份→恢复核对</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>盲目加冗余索引拖慢写入，或从没实际测过备份文件能不能恢复</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（1 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/sqlite-local-first-course/01-wal-log-flow.webp" data-ztjh-cap="SQLite WAL 读写并发流程"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/sqlite-local-first-course/01-wal-log-flow.webp" alt="SQLite WAL 读写并发流程" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>SQLite WAL 读写并发流程</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+<section class="stage-banner" id="stage-7"><h2>专题精修：SQLite 本地优先的关键判据与可复现验收</h2></section>
+<h3 id="sec-7-807" class="sub-h3">现行基线</h3>
+<ul><li>使用当前受支持 SQLite 3；STRICT 表与 PRAGMA 能力以实际 sqlite_version() 为准。</li></ul>
+<h3 id="sec-7-811" class="sub-h3">版本与高风险纠偏</h3>
+<ul><li>PRAGMA foreign_keys=ON 必须在每个连接设置，不是数据库文件的一次性全局开关。</li><li>STRICT 不是把 SQLite 变成服务端数据库；真实类型约束要逐列声明，并在旧库迁移前备份。</li><li>WAL 允许读写并发但只有一个写者；不要把它误解为多进程任意并发写，checkpoint 与 busy_timeout 要纳入验收。</li></ul>
+<h3 id="sec-7-817" class="sub-h3">易混概念对照</h3>
+<div class="table-wrap"><table><thead><tr><th>易混概念 A</th><th>易混概念 B</th><th>核心区别</th><th>实战取舍</th></tr></thead><tbody><tr><td>rollback journal</td><td>WAL</td><td>回滚日志写时让读者等待，WAL 让读写可并发但同库仍单写者</td><td>本地并发先设计单写队列</td></tr><tr><td>类型亲和</td><td>STRICT</td><td>普通表可做亲和转换，STRICT 表严格拒绝不匹配类型</td><td>新表能否迁移需用实际版本试验</td></tr></tbody></table></div>
+<h3 id="sec-7-824" class="sub-h3">术语核对</h3>
+<div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>STRICT</td><td>SQLite strict typing mode</td><td>限制列只能存声明的数据类型</td></tr><tr><td>WAL</td><td>Write-Ahead Logging</td><td>写前日志提高并发读写能力</td></tr><tr><td>PRAGMA</td><td>SQLite engine setting</td><td>查询或设置连接级引擎行为</td></tr><tr><td>foreign_keys</td><td>PRAGMA foreign key switch</td><td>每连接开启后外键才执行</td></tr><tr><td>EXPLAIN QUERY PLAN</td><td>SQLite query planner output</td><td>显示索引选择的查询计划</td></tr></tbody></table></div>
+<h3 id="sec-7-834" class="sub-h3">结构、内存与执行链图解</h3>
+<h4 class="sub-h4">连接初始化</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
+│ 连接初始化                                                                     │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 打开本地数据库文件                                                      │
+│                                       ▼                                        │
+│ [处理] 执行 PRAGMA foreign_keys=ON                                             │
+│                                       ▼                                        │
+│ [处理] 设置 busy_timeout                                                       │
+│                                       ▼                                        │
+│ [输出] 确认 journal_mode=WAL                                                   │
+└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h4 class="sub-h4">STRICT 表</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
+│ STRICT 表                                                                      │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 声明列类型为 INT/INTEGER/REAL/TEXT/BLOB/ANY                             │
+│                                       ▼                                        │
+│ [处理] 插入值按声明类型严格检查                                                │
+│                                       ▼                                        │
+│ [处理] 不匹配则报错而非静默亲和转换                                            │
+│                                       ▼                                        │
+│ [输出] 迁移前验证旧表兼容性                                                    │
+└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h4 class="sub-h4">WAL 写入</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
+│ WAL 写入                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 写事务追加到 -wal                                                       │
+│                                       ▼                                        │
+│ [处理] 读者读取已提交快照                                                      │
+│                                       ▼                                        │
+│ [处理] checkpoint 把页写回主库                                                 │
+│                                       ▼                                        │
+│ [输出] 繁忙时设置超时与重试                                                    │
+└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h4 class="sub-h4">索引计划</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
+│ 索引计划                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] WHERE 条件匹配索引前导列                                                │
+│                                       ▼                                        │
+│ [处理] EXPLAIN QUERY PLAN 看 SEARCH                                            │
+│                                       ▼                                        │
+│ [处理] 避免 SCAN 全表与表达式失配                                              │
+│                                       ▼                                        │
+│ [输出] 覆盖索引减少回表                                                        │
+└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h3 id="sec-7-900" class="sub-h3">真实报错与修复</h3>
+<ul><li><strong>datatype mismatch</strong>：核对 STRICT 表声明与实际绑定类型；不要静默关闭严格模式。</li><li><strong>database is locked</strong>：缩短事务、开启 WAL、设置 busy_timeout，并让写入串行化。</li></ul>
+<blockquote class="callout callout-warning"><strong>安全与合规边界</strong>：本地数据也要备份、加密或最小收集；跨设备同步涉及个人信息时遵守授权、删除和隐私要求。</blockquote>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "dev_sqlite_v1", "total": 22};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "dev_sqlite_v1", "total": 22, "doneKey": "dev_sqlite_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

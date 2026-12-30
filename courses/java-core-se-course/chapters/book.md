@@ -1,25 +1,77 @@
-# Java SE 核心语言零基础到进阶（JDK 21 LTS）（24 课 + 2 附录）
+# Java SE 核心语言零基础到进阶（JDK 21 LTS）（34 课 + 2 附录）
+
+> **一分钟学习坐标**
+> - **现行基线**：JDK 21 LTS；JDK 9+ 已移除 tools.jar，JDK 11+ 不再需要生成独立 JRE，现代项目无需手工配置 CLASSPATH。
+> - **主线范围**：编译到运行双栏 → JDK / JRE / JVM → 栈 / 堆 / 元空间
+> - **完成证据**：
+> - **边界提醒**：
 
 > **课程拆分说明**：本课**只讲纯净的 Java SE 语言核心**（不含 MyBatis/Spring）。想学数据库持久层请接 [《MyBatis 与 MyBatis-Plus 实战》](../mybatis-plus-orm-course/MyBatis与MyBatisPlus实战精通教程.html)；想看 100 课一站式老合集请看 [《Java 与 MyBatis（100 课合集）》](../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html)。建议先完成 [《命令行与环境基础》](../cli-terminal-shell-foundation/命令行终端与开发环境通用基础_Win_macOS_Linux教程.html)。
 
 ## 阶段一：三端环境与基础语法（第 1–6 课）
 
-### 第 1 课 `【零基础必修】` JDK、JRE、JVM 与一次编译到处运行
+### 第 1 课 `【零基础必修】` 3 分钟跑通第一个 Java 程序（Hello World）
 
-很多人刚学 Java 就被 JDK、JRE、JVM 三个缩写劝退。用生活类比说明：**JVM（Java 虚拟机）就像各地通用的“同声传译员”**，Windows、macOS、Linux 三国语言不通，但你写好的 `.java` 源码先经 `javac` 翻译成统一的“国际标准乐谱”——`.class` 字节码，只要电脑上装了对应系统的 JVM，它就能把同一份 `.class` 现场演奏出来，这就是“一次编译，到处运行”。而 **JRE** 是“传译员 + 基础词典（运行时类库）”，**JDK** 则是开发者的全套工具箱（包含 JRE 以及 `javac` 编译器、调试器等），写代码装 JDK 就够了。
+刚学 Java 最怕一上来被 `JDK`、`JRE`、`JVM` 三个英文缩写吓退。其实你根本不用先背概念——写完一个 Java 程序，电脑只干两件事：
+
+1. **翻译（编译）**：用 `javac` 把你写的 `.java` 文件，翻译成机器能懂的 `.class` 文件。
+2. **执行（运行）**：用 `java` 命令把这份 `.class` 跑起来，屏幕上打印结果。
+
+#### 第一步：写下你的第一个 Java 文件
+
+先确认电脑已装好 JDK 21（若尚未安装，直接跳看第 2 课）。新建一个纯文本文件，**严格命名为 `Hello.java`**，粘贴下面 5 行：
 
 ```java
-// 保存为 Hello.java，终端执行：javac Hello.java && java Hello
 public class Hello {
     public static void main(String[] args) {
-        System.out.println("你好，JDK 21！"); // 预期输出：你好，JDK 21！
+        System.out.println("你好，JDK 21！");
     }
 }
 ```
 
-**新手最容易踩的坑**：文件名和 `public class` 类名大小写不一致（例如文件叫 `hello.java` 但类写 `public class Hello`），或者运行 `java Hello.class` 多加了 `.class` 后缀，都会立刻报 `ClassNotFoundException` 或编译失败；记住编译带 `.java`，运行只写类名 `java Hello`。
+打开终端，进入 `Hello.java` 所在文件夹，依次执行这两条命令（Windows PowerShell / macOS / Linux 通用）：
 
-#### JDK 版本演进与标准 Java 工程目录结构
+```bash
+javac Hello.java
+java Hello
+```
+
+#### 预期输出
+
+```text
+你好，JDK 21！
+```
+
+同时你会发现文件夹里多出了一个 `Hello.class`——那就是 `javac` 帮我们翻译好的中间文件（字节码）。
+
+#### 新手最容易踩的 2 个报错现场
+
+- **报错 1**：文件名写成 `hello.java`，但代码里写的是 `public class Hello`（大小写不一致）。
+  - **报错信息**：`error: class Hello is public, should be declared in a file named Hello.java`。
+  - **解决**：文件名必须和 `public class` 后面的类名**一字不差、大小写完全一致**。
+- **报错 2**：运行时手滑多加了 `.class` 后缀（敲成 `java Hello.class`）。
+  - **报错信息**：`错误: 找不到或无法加载主类 Hello.class`。
+  - **解决**：记住口诀——**编译带 `.java`，运行只写类名 `java Hello`**！
+
+> **主流开发工具 / IDE**：推荐使用 **IntelliJ IDEA**（Community / Ultimate；配合 JDK，亦可用 VS Code），**勿用系统记事本编写代码**。
+
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 工程规范（选读）</summary>
+
+#### JDK、JRE、JVM 到底是什么关系？
+
+用生活类比：**JVM（Java 虚拟机）就像各地通用的“同声传译员”**。Windows、macOS、Linux 语言不通，但 `javac` 先把 `.java` 翻译成统一的“国际标准乐谱”——`.class` 字节码；只要电脑装了对应系统的 JVM，就能演奏同一份 `.class`，这就是“一次编译，到处运行”。
+
+- **JRE**：传译员 + 基础词典（运行时类库）
+- **JDK**：开发者的全套工具箱（包含 JRE + `javac` 编译器 + 调试器等），写代码装 JDK 就够了
+
+```text
+JDK (开发工具包: javac / jdb / jar)
+ └── JRE (运行环境: 核心类库 java.lang / java.util / java.io)
+      └── JVM (虚拟机: 类加载 → 字节码执行/JIT → GC 垃圾回收)
+```
+
+#### JDK 版本演进速查（JDK 8 ~ JDK 25）
 
 | 版本 | 类型 | 核心特征 |
 | --- | --- | --- |
@@ -28,6 +80,8 @@ public class Hello {
 | JDK 17 | LTS | `record`、`sealed` 类、文本块、Switch 模式匹配预览 |
 | JDK 21 | 主流 LTS | **虚拟线程（Virtual Threads）**、记录模式、序列化集合 |
 | JDK 25 | 新一代 LTS | 持续演进，生产采用前核查 Spring/中间件官方支持矩阵 |
+
+#### 标准 Maven / Gradle 工程目录树
 
 ```text
 my-java-app/
@@ -38,23 +92,22 @@ my-java-app/
     └── test/java/com/example/     # 单元测试源码
 ```
 
+#### 核心术语速查
 
-#### Java 平台三层体系与基础名词对照
+- **字节码（`.class`）**：`javac` 编译出的跨平台中间指令。
+- **`Classpath`**：JVM 查找类文件的搜索路径。
+- **堆（Heap）vs 栈（Stack）**：`new` 出来的对象放在堆，方法里的局部变量放在栈。
+- **值传递铁律**：Java 所有参数均为值传递（对象传递的是引用地址的拷贝）。
 
-```text
-JDK (开发工具包: javac / jdb / jar)
- └── JRE (运行环境: 核心类库 java.lang / java.util / java.io)
-      └── JVM (虚拟机: 类加载 ClassLoader → 字节码执行/JIT → GC 垃圾回收)
-```
-
-- **核心术语速查**：**字节码（`.class`）** = `javac` 编译出的跨平台中间指令；**`Classpath`** = JVM 查找类的路径；**对象（堆 Heap）vs 局部变量（栈 Stack）**；**值传递铁律** = Java 所有参数均为值传递（对象传递的是引用地址的拷贝）。
-
-
-> **主流开发工具 / IDE**：推荐使用 **IntelliJ IDEA**（Community / Ultimate；配合 JDK，亦可用 VS Code），**勿用系统记事本编写代码**。
+</details>
 
 ### 第 2 课 `【零基础必修】` 三端安装 JDK 21 LTS（Win / macOS / Linux）
 
-选 JDK 版本就像买家用电器：别追半年就停更的尝鲜版，企业生产和面试统一认准 **LTS（长期支持版）**，目前主流黄金基线就是 **JDK 21 LTS**。你可以把它理解成给电脑装上“Java 发电站”和“总闸（环境变量 `PATH` 与 `JAVA_HOME`）”，系统只有通过 `PATH` 才能在任意目录下找到 `java` 和 `javac` 命令。三端推荐直接用官方包管理器一键安装，最省心也不易下错版本：
+刚跑通概念，下一步是把 Java 装进电脑。企业生产和面试统一认准 **JDK 21 LTS（长期支持版）**——就像买家电选主流耐用型号，别追半年就停更的尝鲜版。
+
+#### 最小安装与验证步骤
+
+三端推荐直接用官方包管理器一键安装，最省心也不易下错版本：
 
 ```bash
 # Windows (PowerShell 管理员模式)
@@ -67,34 +120,96 @@ brew install --cask temurin@21
 sudo apt update && sudo apt install -y openjdk-21-jdk
 
 # 安装完毕后务必「重新打开」终端，验证版本号：
-java -version   # 预期包含：openjdk version "21.x.x"
-javac -version  # 预期包含：javac 21.x.x
+java -version
+javac -version
 ```
 
-**新手最容易踩的坑**：安装完没关闭重启旧终端，敲 `java -version` 依然提示“不是内部或外部命令”；或者旧电脑里残留了 JDK 8，导致 `JAVA_HOME` 指向旧路径、IDE 和命令行版本打架。排查时 Windows 跑 `where java`、macOS/Linux 跑 `which -a java` 一眼锁定冲突。
+**预期输出**（小版本号随安装日期可能更新）：
+
+```text
+openjdk version "21.0.5" 2024-10-15 LTS
+OpenJDK Runtime Environment Temurin-21.0.5+11 (build 21.0.5+11-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.5+11 (mixed mode, sharing)
+javac 21.0.5
+```
+
+*(只要看到 `21.x.x` 就说明成功！)*
+
+#### 新手最容易踩的 2 个报错现场
+
+- **报错 1**：装完没关掉旧终端，敲 `java -version` 依然提示“不是内部或外部命令”。
+  - **解决**：关闭并重新打开终端窗口，让新的环境变量生效。
+- **报错 2**：旧电脑里残留了 JDK 8，导致命令行和 IDE 版本打架。
+  - **解决**：Windows 跑 `where java`、macOS/Linux 跑 `which -a java` 一眼锁定多版本冲突路径，清理旧 `JAVA_HOME` 即可。
+
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 工程规范（选读）</summary>
+
+- **`JAVA_HOME`**：指向 JDK 的安装根目录（如 `C:\Program Files\Eclipse Adoptium\jdk-21.x`）。
+- **`PATH`**：加入 `%JAVA_HOME%\bin`（macOS/Linux 为 `$JAVA_HOME/bin`），这样任意目录都能直接调用 `java`、`javac`、`jshell`，Maven / Gradle / IDEA 也会自动识别。
+
+</details>
 
 ### 第 3 课 `【零基础必修】` 变量、8 大基本类型与 `BigDecimal` 算钱铁律
 
-变量就像带标签的储物盒，Java 是强类型语言，每个盒子在造出来时就规定好能放什么尺寸的东西。8 大基本类型分为 4 类：整数（`byte`、`short`、`int`、`long`，默认用 `int`，超 21 亿用 `long` 且末尾加 `L`）、小数（`float`、`double`）、单字符（`char`）和真假（`boolean`）。**但只要涉及钱、积分、税率，绝对禁止用 `double`！**因为电脑用二进制存小数，就像十进制写不尽 `1/3` 一样，二进制写不尽 `0.1`，会凭空差出几厘钱。算钱必须请出财务专用算盘 **`BigDecimal`**，并且构造时**一定要传字符串**。
+变量就像带标签的储物盒：Java 要求每个盒子在造出来时就写明能放什么东西（强类型）。
+
+**先记住全书第一条财务铁律**：只要涉及钱、积分、税率，**绝对禁止用 `double`！**因为二进制写不尽 `0.1`，算账会凭空差出几厘钱——算钱必须用 **`BigDecimal`**，并且数字外面**一定要加双引号**。
+
+#### 最小可跑示例
+
+保存为 `MoneyDemo.java`，依次运行 `javac MoneyDemo.java` 和 `java MoneyDemo`：
 
 ```java
 import java.math.BigDecimal;
 
 public class MoneyDemo {
     public static void main(String[] args) {
-        System.out.println(0.1 + 0.2); // 灾难输出：0.30000000000000004
+        System.out.println(0.1 + 0.2);
         BigDecimal price = new BigDecimal("0.1");
         BigDecimal fee = new BigDecimal("0.2");
-        System.out.println(price.add(fee)); // 精确输出：0.3
+        System.out.println(price.add(fee));
     }
 }
 ```
 
-**新手最容易踩的坑**：虽然用了 `BigDecimal`，却手滑写成 `new BigDecimal(0.1)`（传了 `double` 数字而非 `"0.1"` 字符串），结果把二进制误差原封不动带进了对象里，打印出来是 `0.10000000000000000555...`；记死：**金额构造永远带双引号，或用 `BigDecimal.valueOf(0.1)`**。
+#### 预期输出
+
+```text
+0.30000000000000004
+0.3
+```
+
+#### 新手最容易踩的 2 个报错现场
+
+- **坑 1**：用了 `BigDecimal`，却手滑写成 `new BigDecimal(0.1)`（没加双引号，传了 `double`）。
+  - **后果**：二进制误差原封不动带进了对象里，打印出来是 `0.10000000000000000555...`！
+  - **解决**：金额构造永远带双引号 `new BigDecimal("0.1")`，或用 `BigDecimal.valueOf(0.1)`。
+- **坑 2**：给 `long` 类型赋值超大整数（如手机号 `13800138000`）忘了加末尾 `L`，编译报错 `integer number too large`。正确写法是 `long phone = 13800138000L;`。
+
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 工程规范（选读）</summary>
+
+Java 的 8 大基本类型分为 4 类：
+
+| 分类 | 类型 | 说明与常用场景 |
+| :--- | :--- | :--- |
+| 整数 | `byte`、`short`、`int`、`long` | 默认用 `int`，超 21 亿用 `long` 且末尾加 `L` |
+| 浮点小数 | `float`、`double` | 仅用于测量/科学计算，**严禁用于财务算钱** |
+| 单字符 | `char` | 单个 Unicode 字符，用单引号如 `'A'` |
+| 布尔真假 | `boolean` | 只有 `true` / `false` |
+
+**进阶建议**：数据库中存储金额也常使用“整数分”（`long amountCents = 1990L` 代表 19.90 元），计算无误差且性能最高。
+
+</details>
 
 ### 第 4 课 `【零基础必修】` `String` 不可变、`equals()` vs `==` 与 `StringBuilder`
 
-在 Java 里，`String` 是一张“过塑封死的纸条”——一旦创建内容就不能原地修改，执行 `s = s + "a"` 时会在内存中创建新字符串对象再切换引用。如果你在 `for` 循环里拼一万次字符串，就会造出一万张废纸把内存拖慢，此时必须换用“可反复擦写的白板” **`StringBuilder`**。另一个头号考题是比相等：`==` 比较的是“两张纸条是不是同一张物理纸（内存地址）”，而 `equals()` 才是“逐字核对上面写的内容一不一样”。
+在 Java 里，`String` 是一张“过塑封死的纸条”——一旦创建内容就不能原地修改，执行 `s = s + "a"` 时会在内存中创建新字符串对象再切换引用。
+
+如果在 `for` 循环里拼一万次字符串，就会造出一万张废纸拖慢内存，此时必须换用“可反复擦写的白板” **`StringBuilder`**。
+
+另一个头号考题是比相等：`==` 比的是**内存地址（是不是同一张物理纸）**，而 `equals()` 才是**逐字核对内容一不一样**。
 
 ```java
 import java.util.Objects;
@@ -109,16 +224,32 @@ public class StringDemo {
 
         StringBuilder sb = new StringBuilder();
         for (int i = 1; i <= 3; i++) sb.append("第").append(i).append("项 ");
-        System.out.println(sb.toString());        // 预期输出：第1项 第2项 第3项
+        System.out.println(sb.toString());
     }
 }
 ```
 
-**新手最容易踩的坑**：写 `userInput.equals("admin")` 时，如果用户没传参导致 `userInput` 是 `null`，程序当场抛出 `NullPointerException` 崩溃。养成条件反射：要么把确定非空的字面量放左边 `"admin".equals(userInput)`，要么直接上 `Objects.equals(a, b)`。
+**预期输出**：
+
+```text
+false
+true
+true
+第1项 第2项 第3项 
+```
+
+**新手最容易踩的坑**：
+
+- 写 `userInput.equals("admin")` 时，如果用户没传参导致 `userInput` 是 `null`，程序当场抛出 `NullPointerException` 崩溃。
+- **养成条件反射**：把确定非空的字面量放左边 `"admin".equals(userInput)`，或者直接用 `Objects.equals(a, b)`。
 
 ### 第 5 课 `【零基础必修】` 流程控制（含现代 `switch` 表达式）与数组
 
-程序默认从上往下一条道走到黑，流程控制就是给它装上“红绿灯（`if/else`）”、“分岔路口（`switch`）”和“跑圈计时器（`for` / `while`）”。数组 `int[]` 则是一排连号的快递柜，长度一旦定好就不能伸缩，靠从 `0` 开始的下标瞬间开柜。在 JDK 21 中，最爽的升级是**现代 `switch` 表达式**：用箭头 `->` 直接返回值，彻底消灭了传统 `switch` 忘写 `break` 导致把下面所有分支全顺带执行一遍（贯穿 Bug）的历史顽疾。
+程序默认从上往下一条道走到黑，流程控制就是给它装上“红绿灯（`if/else`）”、“分岔路口（`switch`）”和“跑圈计时器（`for` / `while`）”。
+
+数组 `int[]` 则是一排连号的快递柜，长度定好后不能伸缩，靠从 `0` 开始的下标瞬间开柜。
+
+在 JDK 21 中，**现代 `switch` 表达式**用箭头 `->` 直接返回值，彻底消灭了传统 `switch` 忘写 `break` 导致的贯穿 Bug。
 
 ```java
 public class FlowDemo {
@@ -132,16 +263,32 @@ public class FlowDemo {
         int[] scores = {92, 88, 95};
         int sum = 0;
         for (int s : scores) sum += s;
-        System.out.println("折扣=" + discount + "%，总分=" + sum); // 预期：折扣=85%，总分=275
+        System.out.println("折扣=" + discount + "%，总分=" + sum);
     }
 }
 ```
 
-**新手最容易踩的坑**：数组下标越界 `ArrayIndexOutOfBoundsException`！一个长度为 3 的数组，合法下标只有 `0、1、2`，写 `for (int i = 0; i <= scores.length; i++)` 多了个 `=` 就会踩空报错；只读遍历时优先用增强 `for (int s : scores)`，根本不给下标出错的机会。
+**预期输出**：
+
+```text
+折扣=85%，总分=275
+```
+
+**新手最容易踩的坑**：
+
+- 数组下标越界 `ArrayIndexOutOfBoundsException`！长度为 3 的数组合法下标只有 `0、1、2`，写 `i <= scores.length` 多了个 `=` 就会踩空报错。
+- 只读遍历时优先用增强 `for (int s : scores)`，根本不给下标出错的机会。
 
 ### 第 6 课 `【零基础必修】` 方法、重载与值传递真相
 
-方法就是把一段反复要干的活封装成“一键微波炉”——给它原料（参数），它按流程加热并端出成品（返回值）。**重载（Overload）**则是同一个名字的微波炉支持不同规格的食材，比如 `pay(int cents)` 和 `pay(BigDecimal yuan)`，靠参数个数或类型区分。至于面试必问的“值传递”，大白话讲：**Java 里永远只有值传递！**传基本类型是复印一张纸，改复印件不影响原件；传对象时，复印的是“家门钥匙（引用地址）”，方法里拿着复制的钥匙进门把沙发换了（改属性），外面看得到；但如果在方法里把复制的钥匙扔掉换了把新房钥匙（`p = new Person()`），外面你手里那把旧钥匙丝毫不受影响。
+方法就是把一段反复要干的活封装成“一键微波炉”——给它原料（参数），它按流程加热并端出成品（返回值）。
+
+**重载（Overload）**则是同名方法支持不同规格的参数，比如 `pay(int cents)` 和 `pay(BigDecimal yuan)`，靠参数个数或类型区分。
+
+**面试必问的值传递**：Java 里**永远只有值传递**！
+
+- 传基本类型：复印一张纸，改复印件不影响原件。
+- 传对象：复印的是“家门钥匙（引用地址）”——拿复制的钥匙进门换沙发（改属性）外面看得到，但把局部钥匙换成新房钥匙（`p = new Person()`）完全不影响外面。
 
 ```java
 public class PassByValueDemo {
@@ -152,18 +299,30 @@ public class PassByValueDemo {
     public static void main(String[] args) {
         int[] data = {10, 20};
         tryChange(data);
-        System.out.println(data[0]); // 预期输出：99（绝不是 1！）
+        System.out.println(data[0]);
     }
 }
+```
+
+**预期输出**：
+
+```text
+99
 ```
 
 **新手最容易踩的坑**：误以为在方法里写 `user = new User("新名字")` 能把调用方的变量换掉，结果外部变量还是原来的旧对象。想要“换新对象”给外部，老老实实通过 `return` 返回新对象让调用方接收。
 
 ## 阶段二：面向对象与现代 Java 建模（第 7–11 课）
 
+> **承上启下**：阶段一掌握了变量、字符串、流程控制和方法；从这一课开始，我们把零散代码打包成“现实世界里的对象”，这是看懂 Spring / MyBatis 代码的必备地基。
+
 ### 第 7 课 `【核心必学】` 类、对象、封装、构造方法与 `static`
 
-如果把盖房子当成写程序，**类（Class）就是建筑图纸，对象（Object）是用这张图纸真实盖出来的每一栋房子**。**封装**就是把水电管线藏在墙里（字段设为 `private`），只留标准开关（`public` 方法）给外面按，避免别人乱改数据（比如把银行余额直接改成 `-9999`）。**构造方法**是交房时的初始化流程，而 **`static`（静态）**属于整个小区的公共设施（如小区大门门牌号），挂在“类”本身上，不需要先造一栋房子就能直接用 `ClassName.xxx` 访问。
+如果把盖房子当成写程序，**类（Class）就是建筑图纸，对象（Object）是用图纸真实盖出来的每一栋房子**。
+
+- **封装**：把字段设为 `private`（水电藏墙里），只留 `public` 方法开关，避免余额被外部直接改成 `-9999`。
+- **构造方法**：交房时的初始化流程。
+- **`static`（静态）**：挂在“类”本身上的公共设施，不用先 `new` 对象就能用 `ClassName.xxx` 访问。
 
 ```java
 public class Account {
@@ -182,16 +341,25 @@ public class Account {
         Account a = new Account("小李", 500);
         a.deposit(200);
         System.out.println(a.owner + " 余额(分)=" + a.balanceCents + "，总开户=" + Account.getTotalCount());
-        // 预期输出：小李 余额(分)=700，总开户=1
     }
 }
+```
+
+**预期输出**：
+
+```text
+小李 余额(分)=700，总开户=1
 ```
 
 **新手最容易踩的坑**：在 `static` 静态方法（比如 `main`）里直接访问非静态的实例变量，编译器马上红线报错 `non-static variable cannot be referenced from a static context`——因为静态方法启动时可能还没 `new` 出任何对象，不知道你要读哪栋房子的属性。
 
 ### 第 8 课 `【核心必学】` 继承、多态、抽象类 vs `interface` 接口
 
-**继承（`extends`）**是“父子血缘关系”，比如 `Dog extends Animal`，但 Java 只允许单继承（一个亲爹）；而 **接口（`interface`）**是“职业技能证书”，一个人只能有一个亲爹，却可以同时考驾照、电工证、英语六级（多实现 `implements`）。**多态**则是大老板发号施令：“所有能发通知的组件，立刻发送！”至于底下具体是发短信、发邮件还是钉钉，调用方压根不用 `if/else` 操心。架构界有条铁律：**组合优于继承，优先面向接口编程**——能靠注入接口完成的功能，尽量别拉出四五层深继承树把自己绕晕。
+**继承（`extends`）**是“父子血缘关系”，Java 只允许单继承（一个亲爹）；而 **接口（`interface`）**是“职业技能证书”，可以同时多实现 `implements`。
+
+**多态**则是老板只喊一句“发通知！”，具体走短信、邮件还是钉钉，调用方不用写一堆 `if/else` 操心。
+
+架构界铁律：**组合优于继承，优先面向接口编程**——能靠注入接口完成的功能，尽量别拉出四五层深继承树把自己绕晕。
 
 ```java
 interface Notifier {
@@ -206,17 +374,28 @@ class EmailNotifier implements Notifier {
 public class PolyDemo {
     static void alert(Notifier n, String text) { n.send(text); } // 只依赖接口
     public static void main(String[] args) {
-        alert(new SmsNotifier(), "服务器恢复");   // 预期：[短信] 服务器恢复
-        alert(new EmailNotifier(), "账单已生成"); // 预期：[邮件] 账单已生成
+        alert(new SmsNotifier(), "服务器恢复");
+        alert(new EmailNotifier(), "账单已生成");
     }
 }
 ```
 
-**新手最容易踩的坑**：为了少写两行复用代码，强行让毫不相干的类去 `extends` 父类（比如让 `OrderService` 继承 `DateUtils`），导致父类一改全线效果显著；记住：**只有真正满足“A 是 B 的一种（is-a）”时才用继承，工具复用一律靠组合或静态方法**。
+**预期输出**：
+
+```text
+[短信] 服务器恢复
+[邮件] 账单已生成
+```
+
+**新手最容易踩的坑**：为了少写两行复用代码，强行让毫不相干的类去 `extends` 父类（比如让 `OrderService` 继承 `DateUtils`），导致父类一改全线受牵连；记住：**只有真正满足“A 是 B 的一种（is-a）”时才用继承，工具复用一律靠组合或静态方法**。
 
 ### 第 9 课 `【核心必学】` 现代 Java 特性：`record` 与 `sealed` 类
 
-老派 Java 最被人吐槽的就是“写个只存 3 个字段的数据包，要写 60 行 `private` 字段、构造方法、`getter`、`equals`、`hashCode` 和 `toString`”。JDK 17/21 的 **`record`（记录类）**彻底终结了这种体力活——它就像一张不可篡改的“快递电子面单”，一行代码编译器自动帮你生成全套方法且天生不可变。再配合 **`sealed`（密封类/接口）**，相当于在公司门口贴告示：“本公司只承认 `Alipay` 和 `WechatPay` 两种支付方式，闲人免进”，以后写 `switch` 时编译器就能帮你盯紧有没有漏掉某个分支。
+老派 Java 常被吐槽：“写个只存 3 个字段的数据包，要手写 60 行 `private` 字段、构造方法、`getter`、`equals`、`hashCode` 和 `toString`。”
+
+JDK 17/21 的 **`record`（记录类）**彻底终结了这种体力活——它像一张不可篡改的“快递电子面单”，一行代码自动生成全套方法。
+
+再配合 **`sealed`（密封类/接口）**，相当于在门口贴告示：“本业务只承认 `PayOk` 和 `PayFail` 两种结果”，写 `switch` 时编译器能帮你盯紧有没有漏掉分支。
 
 ```java
 sealed interface PayResult permits PayOk, PayFail {}
@@ -230,16 +409,27 @@ public class RecordDemo {
             case PayOk ok   -> "支付成功：" + ok.orderId() + "，金额(分)=" + ok.cents();
             case PayFail f  -> "支付失败：" + f.reason();
         };
-        System.out.println(msg); // 预期输出：支付成功：ORD-1001，金额(分)=9900
+        System.out.println(msg);
     }
 }
+```
+
+**预期输出**：
+
+```text
+支付成功：ORD-1001，金额(分)=9900
 ```
 
 **新手最容易踩的坑**：习惯性去敲 `ok.getOrderId()` 找 getter，结果编译报错——`record` 的访问器直接叫**字段同名方法**（`ok.orderId()`），没有 `get` 前缀；同时 `record` 字段天生 `final`，想“修改”必须 `new` 一个新实例。
 
 ### 第 10 课 `【核心必学】` `equals()` 与 `hashCode()` 必须成对重写铁律
 
-把 `HashMap` / `HashSet` 想象成一座大图书馆：`hashCode()` 决定这本书应该放进**哪一排书架（桶号）**，而 `equals()` 是走到那一排书架后，一本本翻开核对**是不是同一本书**。Java 强制规定：**如果两个对象 `equals()` 相等，它们的 `hashCode()` 必须完全相同**。如果你只重写了 `equals()` 却忘了重写 `hashCode()`，就会出现极其灵异的事故：两本内容一模一样的书，因为默认按内存地址算出的书架号不同，找书时压根没去那个书架找，直接返回 `null`。
+把 `HashMap` / `HashSet` 想象成一座大图书馆：
+
+- **`hashCode()`** 决定这本书放进**哪一排书架（桶号）**。
+- **`equals()`** 是走到那一排书架后，翻开核对**是不是同一本书**。
+
+Java 强制规定：**如果两个对象 `equals()` 相等，它们的 `hashCode()` 必须完全相同**。只重写 `equals()` 忘了 `hashCode()`，找书时压根没去那个书架，直接返回 `null`。
 
 ```java
 import java.util.*;
@@ -256,16 +446,28 @@ class UserKey {
     public static void main(String[] args) {
         Map<UserKey, String> map = new HashMap<>();
         map.put(new UserKey(7L), "架构师");
-        System.out.println(map.get(new UserKey(7L))); // 预期输出：架构师
+        System.out.println(map.get(new UserKey(7L)));
     }
 }
+```
+
+**预期输出**：
+
+```text
+架构师
 ```
 
 **新手最容易踩的坑**：一是只改 `equals` 不改 `hashCode` 导致 `HashSet` 去重失效；二是把放进 `HashMap` 当 Key 的对象字段后来又改了值，导致 `hashCode` 变了，对象彻底在集合里“失联”且引发内存泄漏。日常写数据 Key 首选 `record`（不可变且自动成对生成）。
 
 ### 第 11 课 `【核心必学】` 异常处理最佳实践（绝不空 `catch` 吞错）
 
-程序跑在真实世界里，网络会断、文件会丢、用户会瞎输，异常机制就是给代码装上“急诊分诊台”。Java 把异常分成三类：`Error`（像内存彻底爆了，救不了别硬拦）、**受检异常**（如 `IOException`，编译器逼你必须处理）和 **非受检 `RuntimeException`**（如参数非法 `IllegalArgumentException`）。处理文件、数据库连接等外部资源时，一定要用 **`try-with-resources`** 语法，它就像商场自动感应门——不管里面正常走出来还是摔跤抛异常，出门时都会自动帮你把资源关严实，绝不漏句柄。
+程序跑在真实世界里，网络会断、文件会丢、用户会瞎输，异常机制就是给代码装上“急诊分诊台”：
+
+- **`Error`**：内存彻底爆了这类严重故障，别硬拦。
+- **受检异常**（如 `IOException`）：编译器强制你必须处理。
+- **非受检 `RuntimeException`**（如 `IllegalArgumentException`）：参数或逻辑错误。
+
+处理文件、数据库连接等外部资源时，一定要用 **`try-with-resources`**——像商场自动感应门，不管正常走出还是摔跤抛异常，出门都会自动关严实。
 
 ```java
 import java.io.*;
@@ -278,7 +480,7 @@ public class TryResourceDemo {
     }
     public static void main(String[] args) {
         try (var reader = new BufferedReader(new StringReader("8080"))) {
-            System.out.println("合法端口=" + parsePort(reader.readLine())); // 预期：合法端口=8080
+            System.out.println("合法端口=" + parsePort(reader.readLine()));
         } catch (IOException | IllegalArgumentException e) {
             System.err.println("配置读取失败: " + e.getMessage()); // 绝不空 catch！
         }
@@ -286,13 +488,24 @@ public class TryResourceDemo {
 }
 ```
 
+**预期输出**：
+
+```text
+合法端口=8080
+```
+
 **新手最容易踩的坑**：为了消除红色波浪线，顺手写下 `catch (Exception e) {}`（空块把报错生吞了），或者只写 `e.printStackTrace()` 后继续往下执行，结果程序表面没崩、数据全错，半夜排查日志一条线索都没有！记住：**抓到异常要么记录完整堆栈并做降级，要么包装成业务异常往上抛**。
 
 ## 阶段三：集合、泛型、函数式与 IO（第 12–17 课）
 
+> **承上启下**：前面学会了用类与对象建模，接下来学习装下成千上万个对象的“弹性容器”（集合框架），以及优雅处理数据、时间与文件的日常工具。
+
 ### 第 12 课 `【核心必学】` `List` 选型：`ArrayList` vs `LinkedList`
 
-数组长度定死了不好用，Java 集合框架里的 `List` 就是“会自动扩容的弹性清单”。面试常问 `ArrayList` 和 `LinkedList` 怎么选，很多老教材背口诀说“查多用 ArrayList，增删多用 LinkedList”——**现实工程里 95% 以上场景都该直接选 `ArrayList`！**生活类比：`ArrayList` 是紧紧挨在一起的一排座位，CPU 缓存顺手就能一整排读进来，随机找第 500 号快如闪电；`LinkedList` 像玩寻宝游戏，每个节点只写着下一个节点在哪，哪怕要在中间插一个元素，光走到中间就得一步步跳过去，内存还更碎。
+数组长度定死了不好用，`List` 就是“会自动扩容的弹性清单”。面试常问 `ArrayList` 和 `LinkedList` 怎么选——**现实工程里 95% 以上场景都该直接选 `ArrayList`！**
+
+- **`ArrayList`**：紧紧挨在一起的一排座位，CPU 缓存顺手读一整排，随机查第 500 号快如闪电。
+- **`LinkedList`**：像寻宝游戏，每个节点只写着下一个在哪，中间插删光寻路就慢，内存还更碎。
 
 ```java
 import java.util.*;
@@ -302,16 +515,29 @@ public class ListDemo {
         List<String> tasks = new ArrayList<>(List.of("写代码", "摸鱼", "发版"));
         tasks.removeIf(t -> t.equals("摸鱼")); // 安全删除元素标准写法
         tasks.add("复盘");
-        System.out.println(tasks); // 预期输出：[写代码, 发版, 复盘]
+        System.out.println(tasks);
     }
 }
 ```
 
-**新手最容易踩的坑**：一边用 `for (String t : tasks)` 遍历，一边在循环体里调用 `tasks.remove(t)`，当场炸出 `ConcurrentModificationException`！遍历删除务必用 **`tasks.removeIf(...)`** 或显式 `Iterator.remove()`；另外 `List.of(...)` 创建的是不可变列表，直接 `.add()` 会报 `UnsupportedOperationException`。
+**预期输出**：
+
+```text
+[写代码, 发版, 复盘]
+```
+
+**新手最容易踩的坑**：
+
+- 一边用 `for (String t : tasks)` 遍历一边调用 `tasks.remove(t)`，当场炸出 `ConcurrentModificationException`！务必改用 **`tasks.removeIf(...)`** 或显式 `Iterator.remove()`。
+- `List.of(...)` 创建的是不可变列表，直接 `.add()` 会报 `UnsupportedOperationException`。
 
 ### 第 13 课 `【核心必学】` `HashMap` 底层原理与并发坑
 
-`HashMap` 是 Java 程序员最常用的键值集合，你可以把它想象成“一排带编号的储物柜（数组）”。存一对 `key -> value` 时，先算 `key` 的哈希值决定放几号柜；如果不同 key 撞到了同一个柜子（哈希冲突），就在柜子里挂成一串**链表**；JDK 8+ 很聪明，当同一柜子里挂超过 8 个元素且总柜子数达到 64 时，会自动把链表升级成**红黑树**，防止查找退化成慢吞吞的逐个翻找。**但务必记住：普通 `HashMap` 完全不是线程安全的！**多线程同时往里塞数据，轻则数据被默默覆盖丢失，重则触发诡异异常。
+`HashMap` 是 Java 最常用的键值集合，像“一排带编号的储物柜（数组）”。
+
+存 `key -> value` 时先算哈希值定柜号；撞柜（哈希冲突）就挂成**链表**；JDK 8+ 当同一柜子超过 8 个元素且总柜子达到 64 时，自动升级成**红黑树**防止查找变慢。
+
+**切记**：普通 `HashMap` **不是线程安全的**，多线程同时写入会丢数据或触发异常。
 
 ```java
 import java.util.concurrent.ConcurrentHashMap;
@@ -321,16 +547,29 @@ public class MapDemo {
         var counter = new ConcurrentHashMap<String, Integer>();
         counter.merge("click", 1, Integer::sum); // 原子累加，线程安全！
         counter.merge("click", 1, Integer::sum);
-        System.out.println("点击次数=" + counter.get("click")); // 预期输出：点击次数=2
+        System.out.println("点击次数=" + counter.get("click"));
     }
 }
 ```
 
-**新手最容易踩的坑**：一是在多线程场景（比如 Spring Controller 里的成员变量缓存）直接用普通 `HashMap`，并发一高数据就丢，必须换 **`ConcurrentHashMap`**；二是先 `if (map.containsKey(k))` 再 `map.put(k, map.get(k) + 1)`，这两步合起来不原子，改用 `merge` 或 `compute` 一步到位。
+**预期输出**：
+
+```text
+点击次数=2
+```
+
+**新手最容易踩的坑**：
+
+- 在多线程场景（如 Spring Controller 成员变量缓存）直接用普通 `HashMap`，必须换 **`ConcurrentHashMap`**。
+- 先 `if (map.containsKey(k))` 再 `map.put(k, map.get(k) + 1)` 两步不原子，改用 `merge` 或 `compute` 一步到位。
 
 ### 第 14 课 `【核心必学】` 泛型（类型擦除）与 PECS（`? extends` / `? super`）
 
-泛型 `<T>` 就像给快递箱贴上“仅限生鲜”或“仅限图书”的标签：以前没有泛型时，`List` 什么都能塞，取出来再强转，一不小心把书塞进生鲜箱，运行时当场 `ClassCastException`。用了 `List<String>`，编译器在写代码阶段就帮你拦住错类型。但要明白 **类型擦除**：泛型标签主要给编译器看，编译成 `.class` 后会被擦成 `Object`。至于看着唬人的通配符，记一句 **PECS 口诀（Producer Extends, Consumer Super）**：只往外**读（生产）**数据用 `? extends Number`，只往里**写（消费）**数据用 `? super Integer`。
+泛型 `<T>` 像给快递箱贴“仅限生鲜”或“仅限图书”的标签：没有泛型时，`List` 什么都能塞，取出强转容易在运行时炸出 `ClassCastException`。
+
+**类型擦除**：泛型标签主要给编译器看，编译成 `.class` 后会被擦成 `Object`。
+
+通配符记一句 **PECS 口诀（Producer Extends, Consumer Super）**：只往外**读（生产）**用 `? extends Number`，只往里**写（消费）**用 `? super Integer`。
 
 ```java
 import java.util.*;
@@ -343,17 +582,28 @@ public class GenericDemo {
         return total;
     }
     public static void main(String[] args) {
-        System.out.println(sum(List.of(10, 20, 30)));     // 预期：60.0
-        System.out.println(sum(List.of(1.5, 2.5)));       // 预期：4.0
+        System.out.println(sum(List.of(10, 20, 30)));
+        System.out.println(sum(List.of(1.5, 2.5)));
     }
 }
+```
+
+**预期输出**：
+
+```text
+60.0
+4.0
 ```
 
 **新手最容易踩的坑**：以为 `Integer` 是 `Number` 的子类，所以 `List<Integer>` 就能直接传给要求 `List<Number>` 的参数，结果编译直接报错！因为泛型默认不支持协变（否则别人往你的整数列表里塞个小数就乱套了），必须按读写需求加上 `? extends` 或 `? super`。
 
 ### 第 15 课 `【核心必学】` Lambda、`Stream API` 与 `Optional`
 
-传统处理集合总要写一堆 `for` 循环、建临时列表、写 `if` 过滤。**Lambda** 让你可以把“一小段行为”当参数直接传进去，而 **`Stream API`** 就像工厂流水线：原料进场 → 筛选（`filter`）→ 加工变形（`map`）→ 打包出厂（`toList()`），代码读起来像英语句子一样直白。**`Optional`** 则是“可能为空的礼盒”，逼调用方拆盒前先想好没东西时怎么办，减少满天飞的空指针。
+传统处理集合总要写一堆 `for` 循环和临时列表。**Lambda** 可以把“一小段行为”当参数传进去。
+
+**`Stream API`** 像工厂流水线：原料进场 → 筛选（`filter`）→ 变形（`map`）→ 打包出厂（`toList()`），读起来像英语句子。
+
+**`Optional`** 则是“可能为空的礼盒”，逼调用方拆盒前先想好没东西时怎么办。
 
 ```java
 import java.util.*;
@@ -369,17 +619,32 @@ public class StreamDemo {
                 .filter(s -> s.length() > 3)
                 .map(String::toUpperCase)
                 .toList(); // JDK 16+ 简洁终止操作
-        System.out.println(clean); // 预期：[ALICE, VIP_BOB]
-        System.out.println(findVip(list).orElse("无VIP")); // 预期：VIP_bob
+        System.out.println(clean);
+        System.out.println(findVip(list).orElse("无VIP"));
     }
 }
 ```
 
-**新手最容易踩的坑**：一是把 `Optional` 当成普通字段塞进实体类或方法参数里，反而多此一举——`Optional` 的最佳位置**仅仅是方法返回值**；二是拿到 `Optional` 不做判断直接调 `.get()`，空的照样抛 `NoSuchElementException`，请用 `.orElse(...)` / `.orElseThrow(...)`。
+**预期输出**：
+
+```text
+[ALICE, VIP_BOB]
+VIP_bob
+```
+
+**新手最容易踩的坑**：
+
+- `Optional` 的最佳位置**仅仅是方法返回值**，别塞进实体类字段或方法参数。
+- 拿到 `Optional` 别直接调 `.get()`（空的照样抛 `NoSuchElementException`），改用 `.orElse(...)` / `.orElseThrow(...)`。
 
 ### 第 16 课 `【核心必学】` 日期时间新标准：`java.time`（告别老 `Date` / `SimpleDateFormat`）
 
-Java 早期自带的 `Date` 和 `SimpleDateFormat` 是出了名的设计黑历史：月份居然从 0 开始（`11` 代表 12 月），而且 `SimpleDateFormat` 内部偷偷改共享成员变量，**在多线程下绝对线程不安全**，高并发时格式化出来的年份会串成别人的！从 JDK 8 起的 **`java.time`** 包彻底重做了时间体系，所有对象都像 `String` 一样**不可变且天生线程安全**：本地日期用 `LocalDate`，本地日期时间用 `LocalDateTime`，跨时区时间戳用 `Instant`，格式化统一用 **`DateTimeFormatter`**。
+老版 `Date` 和 `SimpleDateFormat` 是著名的历史坑：月份从 0 开始，且**多线程下绝对不安全**，高并发格式化会串年份！
+
+从 JDK 8 起的 **`java.time`** 彻底重做了时间体系，所有对象**不可变且天生线程安全**：
+
+- 本地日期用 `LocalDate`，本地日期时间用 `LocalDateTime`
+- 跨时区时间戳用 `Instant`，格式化统一用 **`DateTimeFormatter`**
 
 ```java
 import java.time.*;
@@ -391,16 +656,28 @@ public class TimeDemo {
         LocalDateTime now = LocalDateTime.of(2026, 12, 26, 18, 30);
         LocalDateTime deadline = now.plusDays(7); // 返回新对象，原 now 不变
         System.out.println("开始=" + now.format(FMT) + "，截止=" + deadline.format(FMT));
-        // 预期：开始=2026-12-26 18:30，截止=2027-01-02 18:30
     }
 }
 ```
 
-**新手最容易踩的坑**：调了 `now.plusDays(7);` 却忘了拿变量接住返回值，以为 `now` 自己已经加了 7 天！因为 `java.time` 对象全是不可变的，所有加减方法都会返回一个**新对象**；另一个大坑是在 `DateTimeFormatter` 里把年份写成大写的 `YYYY`（周历年），年底跨周时会莫名其妙多出一年，记住永远用小写 **`yyyy`**。
+**预期输出**：
+
+```text
+开始=2026-12-26 18:30，截止=2027-01-02 18:30
+```
+
+**新手最容易踩的坑**：
+
+- 调了 `now.plusDays(7);` 忘了接返回值！`java.time` 对象不可变，加减操作都会返回**新对象**。
+- `DateTimeFormatter` 里误写大写 `YYYY`（周历年），年底跨周会莫名多一年——永远用小写 **`yyyy`**。
 
 ### 第 17 课 `【核心必学】` 文件 IO、`Path/Files` 与 UTF-8 编码
 
-老式 Java 读个小文件要套三四层 `FileInputStream`、`InputStreamReader`、`BufferedReader`，写完手都酸。现代 Java（NIO.2）提供了 **`Path` + `Files`** 黄金组合：`Path` 是精确的地址门牌号（自动适配 Windows `\` 和 Linux `/`），`Files` 是一键搬运工。小文本直接 `Files.readString` / `Files.writeString`，超大文件（几个 G 的日志）则用 `Files.lines()` 按行流式读取，绝不一口气撑爆内存。**切记：读写文本一律显式指定 `StandardCharsets.UTF_8`！**
+老式 Java 读文件要套三四层流，现代 Java（NIO.2）用 **`Path` + `Files`** 黄金组合：
+
+- **`Path`**：自动适配 Windows `\` 和 Linux `/` 的地址门牌号。
+- **小文件**：`Files.readString` / `Files.writeString`。
+- **大日志**：`Files.lines()` 按行流式读取，绝不撑爆内存。**一律显式传 `StandardCharsets.UTF_8`！**
 
 ```java
 import java.nio.charset.StandardCharsets;
@@ -411,20 +688,38 @@ public class FileDemo {
         Path file = Path.of("demo_notes.txt");
         Files.writeString(file, "第一行：Java 21\n第二行：UTF-8 不乱码\n", StandardCharsets.UTF_8);
         try (var lines = Files.lines(file, StandardCharsets.UTF_8)) {
-            lines.forEach(System.out::println); // 预期逐行打印两行中文，且自动关闭流
+            lines.forEach(System.out::println);
         }
         Files.deleteIfExists(file);
     }
 }
 ```
 
-**新手最容易踩的坑**：一是用 `Files.lines()` 没包在 `try-with-resources` 里，底层文件句柄一直占着，Windows 下后面删文件直接报错被占用；二是硬拼 `"C:\\dir\\" + name` 路径且不传 UTF-8，换台电脑中文全变“锟斤拷”，用 `Path.of("dir", name)` + `StandardCharsets.UTF_8` 彻底免疫。
+**预期输出**：
+
+```text
+第一行：Java 21
+第二行：UTF-8 不乱码
+```
+
+**新手最容易踩的坑**：
+
+- `Files.lines()` 没包在 `try-with-resources` 里，文件句柄一直占着，Windows 下删文件直接报错被占用。
+- 硬拼 `"C:\\dir\\" + name` 且不传 UTF-8，换台电脑中文变“锟斤拷”。用 `Path.of("dir", name)` + `StandardCharsets.UTF_8` 彻底免疫。
 
 ## 阶段四：并发编程、JVM 与工程进阶（第 18–24 课）
 
+> **承上启下**：前面写的都是单线程顺序程序。真正上线后，成百上千个用户会同时请求你的服务——这一阶段带你搞定并发安全、JDK 21 虚拟线程、JVM 排查与完整 CLI 项目。
+
 ### 第 18 课 `【进阶精通】` 线程安全三要素、原子类、`synchronized` 与 `ReentrantLock`
 
-多线程就像多个厨师共用同一口锅和同一张账本：如果不定规矩，就会撞出**三大并发顽疾**——**原子性**（`count++` 包含读、加、写三步，两个人同时读到 10 都写回 11，少算一次）、**可见性**（A 改了数据还在自己 CPU 缓存里，B 根本看不见）、**有序性**（指令重排）。解决工具按轻重排个队：简单计数直接上无锁的 **`AtomicInteger`**（底层靠硬件 CAS 一次搞定）；代码块互斥用 **`synchronized`**（JVM 自动加锁解锁，省心）；需要可中断、超时等锁或公平锁时，再请出 **`ReentrantLock`**。
+多线程就像多个厨师共用同一口锅和账本，不定规矩就会撞出**三大并发顽疾**：
+
+- **原子性**：`count++` 分读、加、写三步，两人同时读到 10 都写回 11，少算一次。
+- **可见性**：A 改了数据还在 CPU 缓存里，B 根本看不见。
+- **有序性**：指令重排导致执行顺序出人意料。
+
+**工具按轻重选**：简单计数用无锁 **`AtomicInteger`**；代码块互斥用 **`synchronized`**；需要超时/可中断锁再上 **`ReentrantLock`**。
 
 ```java
 import java.util.concurrent.atomic.AtomicInteger;
@@ -435,16 +730,26 @@ public class ConcurrencyDemo {
         Runnable task = () -> { for (int i = 0; i < 10_000; i++) safeCount.incrementAndGet(); };
         Thread t1 = new Thread(task), t2 = new Thread(task);
         t1.start(); t2.start(); t1.join(); t2.join();
-        System.out.println("精确结果=" + safeCount.get()); // 必然输出：精确结果=20000
+        System.out.println("精确结果=" + safeCount.get());
     }
 }
+```
+
+**预期输出**：
+
+```text
+精确结果=20000
 ```
 
 **新手最容易踩的坑**：用了 `ReentrantLock` 的 `lock()` 却把 `unlock()` 写在普通代码末尾而没放进 `finally` 块——一旦中间抛了异常，这把锁就永远解不开，后面所有线程全死等卡死！记死：**`lock()` 紧跟 `try { ... } finally { lock.unlock(); }`**。
 
 ### 第 19 课 `【进阶精通】` 线程池 `ThreadPoolExecutor` 与 JDK 21 虚拟线程（Virtual Threads）
 
-每来一个请求就 `new Thread()`，就像餐厅每来一桌客人就临时招一个厨师、吃完再辞退——招聘和辞退开销极大，客流一猛直接破产（OOM）。**线程池**就是养一支固定人数的厨师团队（核心线程数）+ 排队区（有界队列），人手可控。但传统平台线程 1:1 绑定操作系统线程，几千个就吃光内存。**JDK 21 的核心主力特性“虚拟线程（Virtual Threads）”**像极轻量的“影分身”，由 JVM 调度，遇到查数据库/调 HTTP 等阻塞 IO 时自动把底座平台线程让给别人干活，单机轻松扛起数十万并发 IO！
+每来一个请求就 `new Thread()`，像餐厅每来一桌客人就临时招个厨师——开销极大，客流一猛直接 OOM。
+
+**线程池**养一支固定团队 + 排队区；但传统平台线程 1:1 绑定操作系统线程，几千个就吃光内存。
+
+**JDK 21 虚拟线程（Virtual Threads）**像极轻量的“影分身”，遇阻塞 IO 自动让出底座平台线程，单机轻松扛数十万并发 IO！
 
 ```java
 import java.util.concurrent.*;
@@ -456,17 +761,28 @@ public class VirtualThreadDemo {
                 Thread.sleep(50); // 模拟网络 IO 阻塞，不霸占 OS 线程
                 return "完成于 " + Thread.currentThread();
             });
-            System.out.println(f.get()); // 预期包含：VirtualThread[#...]
+            System.out.println(f.get());
         }
     }
 }
 ```
 
-**新手最容易踩的坑**：传统线程池切忌直接调 `Executors.newFixedThreadPool`（队列默认无界 `Integer.MAX_VALUE`，任务积压直接撑爆堆内存）或 `newCachedThreadPool`（线程数无上限）；生产自定义请显式 `new ThreadPoolExecutor(...)` 配有界队列。高并发 IO 场景在 JDK 21+ 直接优先用虚拟线程，且**不要去池化虚拟线程**（用完即弃）。
+**预期输出**（编号随机）：
+
+```text
+完成于 VirtualThread[#21]/runnable@ForkJoinPool-1-worker-1
+```
+
+**新手最容易踩的坑**：
+
+- 传统线程池切忌直接调 `Executors.newFixedThreadPool`（队列默认无界 `Integer.MAX_VALUE`，积压撑爆内存）或 `newCachedThreadPool`（线程无上限）；请显式 `new ThreadPoolExecutor(...)` 配有界队列。
+- JDK 21+ 高并发 IO 优先用虚拟线程，且**不要池化虚拟线程**（用完即弃）。
 
 ### 第 20 课 `【进阶精通】` `CompletableFuture` 异步编排
 
-做饭时如果傻傻等米饭煮熟 30 分钟后再开始切菜炒菜，全家都要饿晕；正确做法是电饭煲按下煮饭的同时去炒菜，两边都好了再一起端上桌。在 Java 里，**`CompletableFuture`** 就是这套“并行做饭 + 汇总上菜”的编排指挥官：查用户余额、查优惠券、查库存三个互不依赖的远程接口同时发出去，最后用 `thenCombine` 或 `allOf` 把结果拼到一起，接口响应时间从 `200+200+200=600ms` 瞬间压到 `200ms`。
+做饭时别傻等米饭熟了再切菜；电饭煲煮饭的同时去炒菜，两边都好了一起上桌。
+
+**`CompletableFuture`** 就是 Java 的“并行编排指挥官”：同时查余额、优惠券、库存，再用 `thenCombine` 或 `allOf` 汇总，把 `200+200+200=600ms` 压到 `200ms`。
 
 ```java
 import java.util.concurrent.*;
@@ -479,16 +795,26 @@ public class AsyncDemo {
                 .thenCombine(scoreFuture, (u, s) -> u + " | 积分:" + s)
                 .exceptionally(ex -> "降级数据: " + ex.getMessage())
                 .join();
-        System.out.println(summary); // 预期输出：用户:小王 | 积分:980
+        System.out.println(summary);
     }
 }
 ```
 
-**新手最容易踩的坑**：所有 `supplyAsync` 都不传自定义线程池，全挤在 JVM 默认公用的 `ForkJoinPool.commonPool()` 里——这个公共池线程数极少（约等于 CPU 核数），一旦里面跑了慢 SQL 或慢 HTTP，全系统的并行流和异步任务会一起被堵死！IO 密集异步务必传入专用线程池或虚拟线程执行器。
+**预期输出**：
+
+```text
+用户:小王 | 积分:980
+```
+
+**新手最容易踩的坑**：`supplyAsync` 不传自定义线程池时全挤在 `ForkJoinPool.commonPool()`（线程数约等于 CPU 核数）。里面一旦跑慢 SQL 或慢 HTTP，全系统会被堵死！IO 密集异步务必传入专用线程池或虚拟线程执行器。
 
 ### 第 21 课 `【核心必学】` 反射、注解与动态代理（Spring/MyBatis 的魔法底座）
 
-初学者学到 Spring 的 `@Autowired`、`@Transactional` 和 MyBatis 只写接口就能查库，总觉得像变魔术。撕开魔术幕布，底座就三件套：**注解（Annotation）**是贴在类或方法上的“便利贴标签”（本身不干活）；**反射（Reflection）**是程序运行时的“X 光透视镜”，能照出任意类的字段、方法和便利贴并动态调用；**动态代理（Proxy）**则是“明星经纪人”——你以为你在直接调用目标方法，其实先经过了经纪人，它在方法前后偷偷帮你开了事务、打了日志、查了缓存。
+初学者看 Spring 的 `@Autowired`、`@Transactional` 总觉得像变魔术，撕开幕布底座就三件套：
+
+- **注解（Annotation）**：贴在类/方法上的“便利贴标签”（本身不干活）。
+- **反射（Reflection）**：运行时的“X 光透视镜”，能读取任意类的字段、方法与便利贴并动态调用。
+- **动态代理（Proxy）**：“明星经纪人”——在目标方法前后偷偷帮你开事务、打日志、查缓存。
 
 ```java
 import java.lang.annotation.*;
@@ -506,16 +832,29 @@ public class ReflectDemo {
         if (m.isAnnotationPresent(AuditLog.class)) {
             System.out.println("[拦截标签] " + m.getAnnotation(AuditLog.class).value());
         }
-        m.invoke(new ReflectDemo()); // 预期先打印 [拦截标签] 扣款操作，再打印 执行真实扣款...
+        m.invoke(new ReflectDemo());
     }
 }
+```
+
+**预期输出**：
+
+```text
+[拦截标签] 扣款操作
+执行真实扣款...
 ```
 
 **新手最容易踩的坑**：自定义注解时忘了加 `@Retention(RetentionPolicy.RUNTIME)`！Java 注解默认保留策略是 `CLASS`，运行起来后就被 JVM 丢掉了，反射调用 `getAnnotation(...)` 永远返回 `null`，排查半天还以为反射坏了。
 
 ### 第 22 课 `【进阶精通】` JVM 内存结构（堆/栈/元空间）与双亲委派类加载
 
-理解 JVM 内存，拿一家书房类比最清楚：**堆（Heap）**是大家共用的大仓库，几乎所有 `new` 出来的对象都堆在这儿，也是垃圾回收的主战场；**虚拟机栈（Stack）**是每个线程私有的“工作桌面”，每次调方法就放上一张“任务便签（栈帧）”记着局部变量，方法结束便签立刻撕掉；**元空间（Metaspace）**存的是类的图纸（类元数据），用的是本地内存。至于**双亲委派机制**，就是“遇事先问老领导”：你要加载 `java.lang.String`，子加载器绝不自己瞎加载，先一层层汇报给最顶级的启动类加载器，防止黑客自己写个山寨 `String` 类偷换核心库。
+拿一家书房类比 JVM 内存最清楚：
+
+- **堆（Heap）**：大家共用的大仓库，几乎所有 `new` 出来的对象都在这儿，也是垃圾回收主战场。
+- **虚拟机栈（Stack）**：每个线程私有的“工作桌面”，每次调方法放一张栈帧便签记局部变量，返回即撕掉。
+- **元空间（Metaspace）**：存类的图纸（元数据），用本地内存。
+
+**双亲委派机制**就是“遇事先问老领导”：加载 `java.lang.String` 时先逐层汇报给顶级启动类加载器，防止山寨 `String` 偷换核心库。
 
 ```java
 public class JvmMemDemo {
@@ -524,17 +863,31 @@ public class JvmMemDemo {
         long maxMb = rt.maxMemory() / (1024 * 1024);
         long freeMb = rt.freeMemory() / (1024 * 1024);
         System.out.println("堆最大可用(MB)=" + maxMb + "，当前空闲(MB)=" + freeMb);
-        System.out.println("String 加载器=" + String.class.getClassLoader()); // null 代表顶级引导加载器
-        System.out.println("本类加载器=" + JvmMemDemo.class.getClassLoader()); // AppClassLoader
+        System.out.println("String 加载器=" + String.class.getClassLoader());
+        System.out.println("本类加载器=" + JvmMemDemo.class.getClassLoader());
     }
 }
 ```
 
-**新手最容易踩的坑**：分不清 `StackOverflowError` 和 `OutOfMemoryError` 的根因——写了个没出口的死递归把线程桌面叠穿，报的是**栈溢出** `StackOverflowError`；往 `static List` 里死命塞对象不释放把大仓库塞满，报的才是**堆内存溢出** `OutOfMemoryError: Java heap space`。
+**预期输出**（内存数值随机器不同）：
+
+```text
+堆最大可用(MB)=4096，当前空闲(MB)=240
+String 加载器=null
+本类加载器=jdk.internal.loader.ClassLoaders$AppClassLoader@3fee733d
+```
+
+**新手最容易踩的坑**：分不清这两种溢出报错的根因——
+
+- **`StackOverflowError`（栈溢出）**：写了没出口的死递归，把线程“桌面”叠穿。
+- **`OutOfMemoryError: Java heap space`（堆溢出）**：往 `static List` 死命塞对象不释放，把大仓库塞满。
 
 ### 第 23 课 `【进阶精通】` GC 垃圾回收直觉（`G1` / `ZGC`）与 OOM 排查
 
-C/C++ 程序员要自己手动 `free` 回收内存，忘还就漏、多还就崩；Java 的 **GC（垃圾回收器）**像自动保洁阿姨，从栈变量、静态变量这些“根节点（GC Roots）”顺藤摸瓜，**连不上的对象就是没人要的垃圾**，定期清走。JDK 21 默认用 **G1 GC**（把大堆切成一块块小格子，优先扫垃圾最多的格子，兼顾吞吐和低停顿）；如果对延迟极其苛刻（如金融撮合、实时网关），可以直接开启 **分代 ZGC（`-XX:+UseZGC -XX:+ZGenerational`）**，停顿时间能压到亚毫秒级。
+Java 的 **GC（垃圾回收器）**像自动保洁阿姨：从栈变量、静态变量等“根节点（GC Roots）”出发，**连不上的对象就是垃圾**，定期回收。
+
+- **G1 GC**（JDK 21 默认）：把大堆切成小格子，优先扫垃圾最多的格子，兼顾吞吐与低停顿。
+- **分代 ZGC**（`-XX:+UseZGC -XX:+ZGenerational`）：延迟极苛刻场景首选，停顿压到亚毫秒级。
 
 ```bash
 # 生产启动必加的“事发黑匣子”参数：发生 OOM 时自动把堆快照存盘，方便事后复盘
@@ -552,7 +905,11 @@ jstat -gcutil <PID> 1000 5   # 每秒看一次老年代占用率与 Full GC 次�
 
 ### 第 24 课 `【进阶精通】` CLI 记账工具（`record` + `BigDecimal` + `Files` + `JUnit 5`）
 
-纸上谈兵千遍，不如亲手把前 23 课的精华拧成一根绳！这个通关项目不依赖任何花哨框架，只用纯正 JDK 21 核心库打造一个**命令行记账本**：用 **`record`** 建不可变账目模型，用 **`BigDecimal`**（字符串构造）杜绝差 1 分钱，用 **`java.time.LocalDate`** 记日期，用 **`Files` + UTF-8 CSV** 持久化到磁盘，支持 `add` 记一笔、`list` 查明细、`sum` 算总支出。下面给你可直接编译运行的完整骨架，练完再给它补上 5 条 JUnit 5 单测（覆盖负数拦截、小数精度、空文件汇总）。
+把前 23 课的精华拧成一根绳——不用任何框架，用纯 JDK 21 做一个**命令行记账本**：
+
+- **`record`** 建模账目 + **`BigDecimal`**（字符串构造）杜绝差 1 分钱
+- **`java.time.LocalDate`** 记日期 + **`Files` + UTF-8 CSV** 存盘
+- 支持 `add` 记一笔、`sum` 算总支出，练完可再补 5 条 JUnit 5 单测。
 
 ```java
 import java.math.BigDecimal;
@@ -594,7 +951,241 @@ public class LedgerCli {
 }
 ```
 
+**预期输出**（先执行 `javac LedgerCli.java`，再依次记账并汇总）：
+
+```bash
+java LedgerCli add 午餐 28.50
+java LedgerCli add 咖啡 18.00
+java LedgerCli sum
+```
+
+```text
+已记账: 2026-12-26,午餐,28.50
+已记账: 2026-12-26,咖啡,18.00
+总支出: 46.50
+```
+
 **新手最容易踩的坑**：记账备注里用户一旦输入英文逗号 `,`（例如 `"午餐,加鸡腿"`），直接 `split(",")` 会把整行 CSV 切错位！进阶练习时要学会校验输入或改用 JSON/转义处理，并且为 `args.length < 3` 与非数字金额做好友好提示，别让用户看到一屏红色堆栈。
+
+## 阶段五：语法补全、内存模型、网络与工程化（第 25–34 课）
+
+### 第 25 课 `【进阶精通】` 运算符、短路求值与边界表达式
+
+运算符 (Operator) 是告诉 JVM“对两个值做什么动作”的符号。一元运算符只处理一个操作数，例如 `!ok`、`++i`；二元运算符处理两个操作数，例如 `a + b`；三元条件运算符 `条件 ? 值1 : 值2` 用来在两个结果之间选择一个。大白话类比：一元像按一个开关，二元像把两份材料放进机器，三元像分岔路口。
+
+新手最容易混淆 `i++` 与 `++i`：前者先交出旧值再加一，后者先加一再交出结果。表达式里同时出现多个自增、赋值和短路运算时，可读性会迅速下降，生产代码应拆成有名字的局部变量。`&&` 与 `||` 具有短路特性：左侧结果已能决定整体结果时，右侧不会执行；`&` 与 `|` 即使作为布尔运算也不会短路。
+
+```java
+int count = 3;
+System.out.println(count++); // 3
+System.out.println(++count); // 5
+boolean ok = count > 4 || risky(); // 左侧为 true，risky() 不执行
+String label = ok ? "通过" : "重试";
+```
+
+**验证与预期**：用 JDK 21 编译运行，前两行输出 `3`、`5`；方法 `risky()` 若未被调用就不打印。把 `||` 改成 `|` 后 `risky()` 会被执行，借此理解“短路不是可选项，而是程序控制流的一部分”。涉及除零、空值和金额时，先用 `Objects.requireNonNull`、整数除法与 `BigDecimal` 明确边界，不用复杂表达式炫技。
+
+### 第 26 课 `【进阶精通】` 数组：连续存储、默认值、二维结构与越界
+
+数组 (Array) 是长度固定、元素类型一致、在内存中连续排列的对象。类比一排等宽储物柜：只要知道首地址和下标，就能按固定偏移找到第 n 个格子。一维数组保存线性数据，二维数组本质是“数组的数组”，适合矩阵、表格行或棋盘。
+
+```text
+数组引用变量 ──▶ 堆对象：int[] { [0]=10, [1]=20, [2]=30 }
+                        长度 3（创建后固定）
+           访问 a[2]：按元素宽度计算偏移，超界触发 ArrayIndexOutOfBoundsException
+```
+
+新建 `new int[3]` 后元素获得默认值 `0`，对象数组默认是 `null`；局部变量本身未初始化则不能使用。数组长度用 `a.length` 获取，没有 `length()`。复制数组应使用 `Arrays.copyOf` 或 `System.arraycopy`，直接赋值 `b = a` 只复制引用，两个变量会指向同一块堆对象。
+
+```java
+int[] scores = {88, 92, 75};
+int[] same = scores;          // 仍是同一数组
+int[] copy = Arrays.copyOf(scores, 5); // 新数组，后两位为 0
+scores[0] = 100;
+System.out.println(same[0]);  // 100
+System.out.println(copy[0]);  // 88
+```
+
+**验证与预期**：上述输出依次为 `100` 与 `88`。循环必须写 `i < a.length`，访问 `a[a.length]` 会立即报数组越界，而不是自动扩容。二维数组声明为 `int[][] matrix = new int[2][3]`，遍历时先理解每一行；需要动态增删元素时改用 `ArrayList`，不要反复复制大数组。
+
+### 第 27 课 `【进阶精通】` 强、软、弱、虚四种引用与回收语义
+
+引用 (Reference) 决定了对象怎样被 GC 看见。Java 提供四种强度：强引用、软引用、弱引用和虚引用。大白话类比：强引用像手里抓着钥匙，软引用像“内存紧张时才交还的备用钥匙”，弱引用像“随时可能被收走的便条”，虚引用用于在对象被回收时接收通知。
+
+| 对比项 | 强引用 | 软引用 | 弱引用 | 虚引用 |
+| :--- | :--- | :--- | :--- | :--- |
+| 触发/存什么 | 普通变量直接指向对象 | `SoftReference<T>` 包住对象 | `WeakReference<T>` 包住对象 | `PhantomReference<T>` 配合队列 |
+| 回收倾向 | 只要可达就保留 | 内存紧张时可回收 | 下一次 GC 可回收 | 仅用于回收通知，不能取回对象 |
+| 常见用途 | 普通业务对象 | 缓存候选（并非可靠缓存） | `WeakHashMap`、观察者引用 | 资源清理与可达性监控 |
+
+```java
+Object strong = new Object();
+SoftReference<Object> soft = new SoftReference<>(new byte[1024 * 1024]);
+WeakReference<Object> weak = new WeakReference<>(new Object());
+ReferenceQueue<Object> queue = new ReferenceQueue<>();
+PhantomReference<Object> phantom = new PhantomReference<>(new Object(), queue);
+```
+
+**验证与预期**：调用 `soft.get()`、`weak.get()` 可能得到对象，也可能得到 `null`，不要依赖 GC 的精确时机；虚引用 `get()` 永远返回 `null`。缓存要做容量上限、过期时间和指标监控，不能用“软引用一定不会 OOM”当安全承诺；敏感凭据应显式清空、设置有效期限并避免长期驻留内存。
+
+### 第 28 课 `【进阶精通】` 网络编程：IP、端口、TCP/UDP 与 HttpClient
+
+网络通信先看三要素：地址、端口和协议。IP (Internet Protocol) 地址标识主机，端口标识主机上的程序入口，协议规定双方怎样说。`IPv4` 地址有 32 位，通常写成 `192.0.2.10`；端口是 0–65535 的整数，服务端绑定端口，客户端连接“IP + 端口”。大白话类比：IP 是楼，端口是房间，协议是敲门和收发物品的规则。
+
+| 对比项 | TCP | UDP |
+| :--- | :--- | :--- |
+| 连接与顺序 | 面向连接、保证字节流顺序 | 无连接、报文独立、不保证顺序 |
+| 场景 | HTTP/SMTP、文件传输 | DNS、实时音视频、轻量探测 |
+| 代价 | 握手、重传和拥塞控制 | 应用自行处理丢包、重排与重复 |
+
+```java
+HttpClient client = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofSeconds(5))
+        .build();
+HttpRequest request = HttpRequest.newBuilder(
+                URI.create("https://example.com/"))
+        .timeout(Duration.ofSeconds(10))
+        .GET()
+        .build();
+HttpResponse<String> response = client.send(request,
+        HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+System.out.println(response.statusCode());
+```
+
+**验证与预期**：在允许访问外网的开发环境，`statusCode()` 应为 HTTP 状态码，例如 `200`；若离线、DNS 失败或超时，应捕获 `IOException`、`InterruptedException` 并打印可定位信息，不把异常吞成空白。Socket 编程要设置连接与读取超时、限制报文大小并关闭资源；只能测试自有或明确授权的服务，不扫描、攻击或绕过未授权系统。
+
+### 第 29 课 `【进阶精通】` JUnit 5 单元测试：断言、夹具与边界用例
+
+单元测试 (Unit Test) 是用自动化代码验证“一个可解释的单元在给定输入下是否得到预期输出”。JUnit 5 是 Java 主流测试框架，核心是测试方法、断言、生命周期和测试运行器。类比：它不是替程序“感觉没问题”，而是把验收条件写成可反复执行的证据。
+
+```java
+class PriceCalculatorTest {
+    private PriceCalculator calculator;
+
+    @BeforeEach
+    void setUp() {
+        calculator = new PriceCalculator();
+    }
+
+    @Test
+    void shouldRejectNegativeAmount() {
+        assertThrows(IllegalArgumentException.class,
+                () -> calculator.add(new BigDecimal("-1")));
+        assertEquals(new BigDecimal("12.30"),
+                calculator.add(new BigDecimal("0.10")));
+    }
+}
+```
+
+**验证与预期**：在 Maven/Gradle 项目执行 `mvn test` 或 `gradle test`，测试通过时应看到测试总数与 `BUILD SUCCESSFUL`/等价成功状态；失败时先读断言期望值、实际值和堆栈定位。测试数据与生产数据分离，不访问真实支付、客户库或外网；每条断言对应明确业务边界，不用“只打印结果”冒充自动化验证。
+
+### 第 30 课 `【进阶精通】` volatile、JMM 与可见性边界
+
+JMM (Java Memory Model) 规定线程如何通过主内存、工作内存和同步动作观察共享变量。每个线程可能缓存变量副本，编译器与处理器也可能重排序；没有同步时，一个线程写入的新值不保证另一个线程立刻看见。`volatile` 提供可见性和禁止特定重排序，但不保证“读—改—写”复合操作原子性。
+
+```text
+线程 A 工作内存：flag=false ──写──▶ 主内存 flag（volatile 写发布）
+线程 B 工作内存：读到 flag=true ◀──读── 主内存（volatile 读获取）
+约束：A 在写 flag 之前的可见写入，对读到新 flag 的 B 可见
+不保证：count++ 的读取、计算、写回三步同时完成
+```
+
+```java
+public class StopFlag {
+    private volatile boolean running = true;
+    public void stop() { running = false; }
+    public void run() {
+        while (running) {
+            // 执行可中断的工作
+        }
+    }
+}
+```
+
+**验证与预期**：设置停止标志后，另一线程最终应退出循环；但若计数 `count++` 被多个线程执行，结果仍可能少算，必须用锁或原子类。不要用 `Thread.sleep` 猜同步时机，也不要把 `volatile` 当数据库事务；共享状态应尽量缩小作用域并写清可见性约定。
+
+### 第 31 课 `【进阶精通】` CAS、AtomicInteger 与 LongAdder
+
+CAS (Compare-And-Swap) 是一条原子指令语义：只有内存值仍等于预期旧值时，才把它替换为新值；否则返回失败并重试。类比：柜台取号时先核对当前号码再更新，若被别人抢先更新就重新读取。`AtomicInteger` 封装了 CAS 循环，`LongAdder` 在高竞争统计场景把计数分散到多个单元再汇总。
+
+```java
+AtomicInteger requests = new AtomicInteger();
+int current;
+do {
+    current = requests.get();
+} while (!requests.compareAndSet(current, current + 1));
+System.out.println(requests.incrementAndGet());
+```
+
+**验证与预期**：多线程累加同一 `AtomicInteger` 后总数应一致；CAS 失败不是异常，而是并发冲突后的正常重试。高并发写多读少可考虑 `LongAdder`，但读取瞬时值时它不是强一致快照。CAS 还存在 ABA 风险，涉及对象状态时要用版本号、不可变对象或锁，不要仅凭“无锁”就断言更快。
+
+### 第 32 课 `【进阶精通】` 反射机制与 Class 对象的内存位置
+
+反射 (Reflection) 让程序在运行时读取类、方法、字段、构造器并创建对象或调用方法。不要混淆两个东西：`Class` 对象本体是堆中的对象，类元数据（方法字节码、字段结构、运行时常量池等）位于 Metaspace（元空间，JDK 8+ 取代永久代）。大白话类比：Class 对象是“类在程序里的身份证”，元空间保存“类的详细档案”。
+
+```text
+堆 Heap：Class<Order> 对象 ──引用──▶ 类的元数据描述
+元空间 Metaspace（本地内存）：字段表、方法表、字节码、常量结构
+调用链：Class.forName/对象.getClass() → 获取 Method/Field → invoke → 目标对象
+```
+
+```java
+Class<?> type = Class.forName("java.lang.String");
+Method length = type.getMethod("length");
+Object value = length.invoke("Java");
+System.out.println(value); // 2
+```
+
+**验证与预期**：运行输出 `2`；找不到类或方法会抛出受检异常，需明确处理。反射绕过编译器检查但不应绕过权限、审计或输入校验；框架需要它，业务热路径应评估缓存和性能成本，并限制可加载类名与调用范围，防止不可信输入操控反射入口。
+
+### 第 33 课 `【进阶精通】` 注解：元数据、保留策略与运行时读取
+
+注解 (Annotation) 是给代码附加的结构化元数据，本身不直接改变程序行为；需要编译器、框架或反射读取后才产生效果。`@Retention` 决定保留到源码、字节码还是运行时，`@Target` 限制可标注的位置。类比：标签贴在包裹上，标签不会自动执行，但物流系统读取标签后决定怎么分拣。
+
+```java
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.METHOD)
+public @interface Audit {
+    String action();
+    boolean required() default true;
+}
+
+public class Service {
+    @Audit(action = "create-order")
+    public void create() { }
+}
+```
+
+**验证与预期**：通过 `method.getAnnotation(Audit.class)` 能读到 `action`；若保留策略不是 `RUNTIME`，反射读取会得到 `null`。注解值应只放静态元数据，不放密码或客户隐私；自定义注解处理器要限制扫描范围，注解不能替代参数校验与权限检查。
+
+### 第 34 课 `【进阶精通】` 动态代理：调用链、JDK 接口代理与边界
+
+代理 (Proxy) 在调用者和目标对象之间增加一层“接待员”，用于统一记录日志、事务、权限、重试或耗时统计。静态代理手写类，JDK 动态代理在运行时生成实现指定接口的代理类；CGLIB 等字节码方案可代理类，但受 final、构造器和框架配置限制。
+
+```text
+调用者 ──▶ Proxy 对象（拦截方法名/参数）
+              │ InvocationHandler.invoke
+              ├─ 前置：鉴权/日志/计时
+              ├─ 目标方法反射调用目标对象
+              └─ 后置：事务提交/异常转换/指标
+```
+
+```java
+InvocationHandler handler = (proxy, method, args) -> {
+    long start = System.nanoTime();
+    try {
+        return method.invoke(target, args);
+    } finally {
+        System.out.println(method.getName() + " ns="
+                + (System.nanoTime() - start));
+    }
+};
+Service proxy = (Service) Proxy.newProxyInstance(
+        Service.class.getClassLoader(),
+        new Class<?>[]{Service.class}, handler);
+```
+
+**验证与预期**：调用代理接口时目标方法执行，同时打印方法名与耗时；若目标方法抛异常，应保留原始原因并在统一层转换或记录，不能静默吞掉。代理层必须有超时、拒绝策略和可观测性；不要用代理绕过授权、篡改审计或隐藏真实调用链。
 
 ## 附录
 ### 附录 A 现代 Java 21 核心速查
@@ -627,6 +1218,12 @@ public class Main {
         System.out.printf("area = %.2f%n", area(new Circle(3)));
     }
 }
+```
+
+**预期输出**：
+
+```text
+area = 28.27
 ```
 
 ### 2. 集合 Stream、金额 `BigDecimal` 与 `try-with-resources`
@@ -662,7 +1259,9 @@ try (var exec = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()
 3. JDK 21 新项目果断拥抱 **`record` DTO + `sealed interface` + `switch` 模式匹配**，代码减半且编译器帮你防漏分支。
 
 ### 二、新人最常「交学费」常见问题与排查顺序
-> ⚠️ 常见问题：拿 `==` 比较 `String`/`Integer`（128 以外全错）、拿 `double` 算钱差 1 分、在 `for-each` 循环里删集合报 `ConcurrentModificationException`。排查顺序：① 字符串用 `Objects.equals`，金额用 `BigDecimal(String)`；② 遍历删除改用 `Iterator.remove` 或 `removeIf`；③ 空指针用 `Optional` 和边界早返回封口。
+> ⚠️ **常见问题**：拿 `==` 比较 `String`/`Integer`（128 以外全错）、拿 `double` 算钱差 1 分、在 `for-each` 循环里删集合报 `ConcurrentModificationException`。
+>
+> **排查顺序**：① 字符串用 `Objects.equals`，金额用 `BigDecimal(String)`；② 遍历删除改用 `Iterator.remove` 或 `removeIf`；③ 空指针用 `Optional` 和边界早返回封口。
 
 ### 三、随身工具箱与老手组合口诀
 - IntelliJ IDEA（Ctrl+Alt+V 提取变量、Stream Trace 可视化看流步骤）
@@ -695,3 +1294,234 @@ try (var exec = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()
 | **独立交付** | 能画出调用与事务边界，模拟下游超时仍保证账/状态一致 | 只能照抄例题，换个需求或输入就卡住 |
 | **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 把事务包住远程 HTTP 调用导致长锁拖垮连接池 |
 | **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
+
+## 专题精修：Java的关键判据与可复现验收
+
+### 现行基线
+
+- JDK 21 LTS；JDK 9+ 已移除 tools.jar，JDK 11+ 不再需要生成独立 JRE，现代项目无需手工配置 CLASSPATH。
+
+### 版本与高风险纠偏
+
+- 金额使用 BigDecimal，不用 double；日期时间优先 java.time，不把线程不安全的 SimpleDateFormat 放进共享静态字段。
+- Class 对象本体位于堆，类元数据位于 Metaspace；JDK 8+ 不再使用永久代。
+- public class 的文件名必须与类名一致；一个 .java 文件可以有其他非 public class。
+
+### 术语核对
+
+| 术语 | 英文全称 | 工程含义 |
+| :--- | :--- | :--- |
+| JDK | Java Development Kit | Java 开发工具包 |
+| JVM | Java Virtual Machine | Java 虚拟机 |
+| JMM | Java Memory Model | Java 内存模型 |
+| GC | Garbage Collection | 垃圾回收 |
+| CAS | Compare-And-Swap | 比较并交换 |
+| JUnit | Java Unit Testing | Java 单元测试框架 |
+
+### 最小验证命令
+
+```bash
+java -version
+# 预期：openjdk version "21.x" 或等价 JDK 21 输出
+javac -version
+# 预期：javac 21.x
+mvn test
+# 预期：测试总数、失败 0，最终显示 BUILD SUCCESS（若项目使用 Maven）
+```
+
+### 结构、内存与执行链图解
+
+#### 编译到运行双栏
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 编译到运行双栏                                                                 │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 源码 .java 与包声明                                                     │
+│                                       ▼                                        │
+│ [处理] javac 编译与类型检查                                                    │
+│                                       ▼                                        │
+│ [处理] .class 字节码与常量池                                                   │
+│                                       ▼                                        │
+│ [输出] java 启动、JVM 加载并执行                                               │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### JDK / JRE / JVM
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ JDK / JRE / JVM                                                                │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] JDK：开发工具与编译器                                                   │
+│                                       ▼                                        │
+│ [处理] javac/jshell/jpackage 等工具                                            │
+│                                       ▼                                        │
+│ [处理] JVM：解释、JIT 与运行时                                                 │
+│                                       ▼                                        │
+│ [输出] 类库与执行环境                                                          │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 栈 / 堆 / 元空间
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 栈 / 堆 / 元空间                                                               │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 栈：线程栈帧与局部变量                                                  │
+│                                       ▼                                        │
+│ [处理] 堆：new 对象、数组、Class 对象本体                                      │
+│                                       ▼                                        │
+│ [处理] 元空间：类结构、方法字节码与常量                                        │
+│                                       ▼                                        │
+│ [输出] GC：可达性判断与回收                                                    │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 基本类型与转换
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 基本类型与转换                                                                 │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 8 种基本类型与字节宽度                                                  │
+│                                       ▼                                        │
+│ [处理] 自动提升与显式强转                                                      │
+│                                       ▼                                        │
+│ [处理] 溢出/精度损失检查                                                       │
+│                                       ▼                                        │
+│ [输出] BigDecimal 与字符串输出                                                 │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 方法调用栈帧
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 方法调用栈帧                                                                   │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 调用点压入参数                                                          │
+│                                       ▼                                        │
+│ [处理] 新栈帧保存局部变量与返回地址                                            │
+│                                       ▼                                        │
+│ [处理] 方法执行与异常传播                                                      │
+│                                       ▼                                        │
+│ [输出] 返回/异常展开并释放栈帧                                                 │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 数组连续内存
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 数组连续内存                                                                   │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 引用变量在栈或对象字段                                                  │
+│                                       ▼                                        │
+│ [处理] 堆中连续元素区与 length                                                 │
+│                                       ▼                                        │
+│ [处理] 下标边界检查                                                            │
+│                                       ▼                                        │
+│ [输出] 共享引用、ArrayStore 与越界风险                                         │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Throwable 层次
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Throwable 层次                                                                 │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] Throwable 根                                                            │
+│                                       ▼                                        │
+│ [处理] Error 与 Exception 分支                                                 │
+│                                       ▼                                        │
+│ [处理] RuntimeException 与受检异常                                             │
+│                                       ▼                                        │
+│ [输出] 捕获、恢复、finally 与 try-with-resources                               │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Collection / Map 全景
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Collection / Map 全景                                                          │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] Collection 接口                                                         │
+│                                       ▼                                        │
+│ [处理] List/Set 实现与顺序语义                                                 │
+│                                       ▼                                        │
+│ [处理] Map 键值结构与并发容器                                                  │
+│                                       ▼                                        │
+│ [输出] 按访问模式、并发与迭代要求选型                                          │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### JMM 内存可见性
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ JMM 内存可见性                                                                 │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 线程工作内存副本                                                        │
+│                                       ▼                                        │
+│ [处理] volatile 读写发布/获取                                                  │
+│                                       ▼                                        │
+│ [处理] 锁与 happens-before                                                     │
+│                                       ▼                                        │
+│ [输出] 原子类仅保证单变量原子操作                                              │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 线程池与虚拟线程
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 线程池与虚拟线程                                                               │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 任务提交入口                                                            │
+│                                       ▼                                        │
+│ [处理] 队列与核心/最大线程                                                     │
+│                                       ▼                                        │
+│ [处理] 借出线程执行后归还                                                      │
+│                                       ▼                                        │
+│ [输出] 拒绝策略、监控与虚拟线程适用边界                                        │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### IO 流分类树
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ IO 流分类树                                                                    │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 字节流 InputStream/OutputStream                                         │
+│                                       ▼                                        │
+│ [处理] 字符流 Reader/Writer 与编码                                             │
+│                                       ▼                                        │
+│ [处理] 缓冲/转换/对象流                                                        │
+│                                       ▼                                        │
+│ [输出] Path/Files 与现代资源关闭                                               │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 动态代理调用链
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 动态代理调用链                                                                 │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 调用者与接口                                                            │
+│                                       ▼                                        │
+│ [处理] Proxy 拦截与 InvocationHandler                                          │
+│                                       ▼                                        │
+│ [处理] 目标对象反射调用                                                        │
+│                                       ▼                                        │
+│ [输出] 日志、事务、异常转换与权限边界                                          │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+> [!WARNING]
+> **安全与合规边界**：

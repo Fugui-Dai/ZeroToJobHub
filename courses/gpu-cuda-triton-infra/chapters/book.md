@@ -1,5 +1,6 @@
 # GPU 并行计算、CUDA / Triton 与分布式训练 AI Infra（20 课 + 3 附录）
 
+
 > **前置知识与本课定位**：请先具备 [《Python 基础》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html)、[《C 语言》](../c-zero-to-job/index.html)（概念）与 [《PyTorch 与 AI 工程化》](../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html)。本教材覆盖从单卡显存模型、CUDA / Triton 算子融合到多卡 DDP / FSDP 分布式训练与推理引擎调优的完整工程链路；软件版本、显卡算力指标与依赖参数以 NVIDIA / PyTorch 官方最新文档为准。
 
 ## 地基准备：目录结构、工具链与核心术语表

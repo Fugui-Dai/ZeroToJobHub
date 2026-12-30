@@ -1,5 +1,6 @@
 # 物联网安防监控与视频接入实战：RTSP、ONVIF、GB28181、MediaMTX 与 Frigate 本地 AI（24 课 + 3 附录）
 
+
 > *隐私与合规红线：**仅限接入自有或经明确书面授权的合法摄像机，严禁扫描、破解、窃窥他人监控或将弱口令摄像机暴露公网！** 公共/半公共区域须依法张贴醒目监控提示并妥善设定录像保留期。*
 
 > **课程衔接**：端侧小板摄像头见 [ESP32-CAM 视觉图传与 AI 语音小智](../esp32-cam-ai-voice-xiaozhi-course/ESP32_CAM视觉图传与AI语音智能体_小智类实战精讲教程.html)；音视频底层编解码衔接 [音视频工程基础：FFmpeg 与 WebRTC](../av-ffmpeg-webrtc-course/音视频工程基础_FFmpeg_流媒体与WebRTC教程.html)；全屋联动衔接 [全屋智能 HA·ESPHome·Node-RED](../smarthome-ha-esphome-nodered-course/全屋智能与低代码IoT中枢_HomeAssistant_ESPHome_NodeRED与Matter实战教程.html)。

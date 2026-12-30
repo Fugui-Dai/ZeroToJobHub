@@ -1,5 +1,6 @@
 # Windows 系统底层机制、安全日志与应急取证实战
 
+
 > **合法与防御边界声明**：本课程严格服务于**Windows 桌面运维排障、企业蓝队 SOC 告警研判、数字取证与应急响应（DFIR）以及自有主机安全加固**。所有排查命令均针对本人所有或获得正式书面授权的 Windows 主机与隔离实验虚拟机执行。
 
 > **主流开发与分析工具**：**VS Code**（编辑 PowerShell/Sigma/YARA 脚本）配合官方 **Sysinternals Suite / Sysmon / PowerShell / Volatility 3**（仅限授权环境）。下载官方工具后先用 `Get-FileHash` / `Get-AuthenticodeSignature` 校验官方签名与 `SHA256`（参数与版本特性以官方最新文档为准）。

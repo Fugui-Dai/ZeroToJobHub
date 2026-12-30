@@ -1,5 +1,6 @@
 # 多模态大模型架构与视觉基础模型精通：ViT、CLIP、VLM、SAM 与视频/原生多模态理解（32 课 + 3 附录）
 
+
 > **多模态数据隐私与安全边界**：视觉与视频数据天然携带高度敏感的生物特征与环境信息。在采集、标注、微调与线上推理全链路中，必须严格遵守四条工程红线：（1）**生物特征与人脸隐私合规**——禁止未经授权采集、建库或识别个人人脸、声纹、车牌及身份证件信息，生产日志中的原始图像须执行脱敏裁剪与短周期自动销毁；（2）**图文数据集版权与来源合规**——训练与评测集须核验开源协议（CC-BY、MIT 等），严禁将受版权保护的付费图库、未授权商业文档直接混入商业模型权重；（3）**GUI 与文档场景的视觉提示词注入防线**——截图、网页与 PDF 内的微小隐形文字可能诱导 VLM 执行越权操作，所有外部视觉输入须视为不可信数据并与高危动作执行严格隔离；（4）**医疗与安全攸关场景的人类监督**——多模态模型存在语言先验覆盖视觉事实的固有限制，在影像辅助诊断、工业质检与自动驾驶等安全攸关任务中，严禁完全无人值守自动决策，必须保留置信度拒答与人工复核闭环。
 
 ## 阶段一：零基础——视觉序列化与视觉基础模型基石（第 1–6 课）
@@ -20,13 +21,15 @@
 
 下方内置「多模态 VLM 参数与排障工具」。在接下来的 32 课中，每当你遇到高分辨率显存爆表、架构选型纠结或视觉幻觉排查时，都可以随时回到这里做实时推演：
 
-- **标签 1（动态分辨率 Token 与显存预算）**：自由切换 AnyRes 动态切图与原生动态分辨率（NaViT / Qwen2.5-VL），调节分辨率 `W × H`、Patch 尺寸（14 或 16）、2×2 空间合并与视频帧数，直观看到视觉 Token 数、LLM KV Cache 显存占用与 Prefill 延迟预警如何随参数剧烈变化。
+- **标签 1（动态分辨率 Token 与显存预算）**：自由切换 AnyRes 动态切图与原生动态分辨率（NaViT / Qwen2.5-VL），调节分辨率 `W × H`、Patch 尺寸（14 或 16）、2×2 空间合并与视频帧数，直观看到视觉 Token 数、LLM KV Cache（大模型推理时的历史记忆缓存） 显存占用与 Prefill 延迟预警如何随参数剧烈变化。
 - **标签 2（VLM 架构选型矩阵）**：针对文档 OCR、GUI 屏幕点击、长视频问答、端侧低延迟、开放词汇分割五大高频落地场景，一键比对最优编码器、分辨率策略、连接器与训练配方。
 - **标签 3（视觉幻觉与定位排障器）**：对照真实线上五类典型故障现象（小字读错、坐标漂移、共现幻觉、多图串扰、4K OOM），直接查阅根因诊断与代码级修复方案。
 
 <!-- WIDGET:vlm_arch_lab -->
 
-为了在后续 31 课中保持工程直觉，请先建立一个贯穿全书的核心张量视角：对现代 VLM 而言，图像不再是「宽 × 高 × 3 的像素矩阵」，而是一段占用上下文窗口的 **视觉 Token 序列**。如果一张 1920×1080 的屏幕截图以 Patch = 14 且不做任何空间压缩直接送入大模型，它会产生 `(1920 ÷ 14) × (1080 ÷ 14) ≈ 137 × 77 = 10,549` 个视觉 Token——这相当于在模型面前一次性摊开一篇一万多字的中文长文！如何在「保留高频视觉细节」与「控制 Token 序列长度与计算复杂度」之间取得精妙平衡，正是从 ViT 到 Qwen2.5-VL、InternVL 与 SAM 2 演进的真正主线。
+为了在后续 31 课中保持工程直觉，请先建立一个贯穿全书的核心张量视角：对现代 VLM 而言，图像不再是「宽 × 高 × 3 的像素矩阵」，而是一段占用上下文窗口的 **视觉 Token 序列**。如果一张 1920×1080 的屏幕截图以 Patch = 14 且不做任何空间压缩直接送入大模型，它会产生 `(1920 ÷ 14) × (1080 ÷ 14) ≈ 137 × 77 = 10,549` 个视觉 Token——这相当于在模型面前一次性摊开一篇一万多字的中文长文！
+
+如何在「保留高频视觉细节」与「控制 Token 序列长度与计算复杂度」之间取得精妙平衡，正是从 ViT 到 Qwen2.5-VL、InternVL 与 SAM 2 演进的真正主线。
 
 
 > **主流开发工具 / IDE**：推荐使用 **PyCharm** 或 **VS Code（Python / Jupyter 扩展）**，**勿用系统记事本编写代码**。
@@ -66,6 +69,7 @@ attn = nn.MultiheadAttention(embed_dim=256, num_heads=8, batch_first=True)
 out_vit, attn_weights = attn(tokens, tokens, tokens)
 # out_vit: [2, 256, 256], attn_weights: [2, 256, 256] (全图任意两点相关性矩阵)
 ```
+
 
 需要特别清醒的是：放弃硬编码的局部归纳偏置是有代价的。2020 年 Dosovitskiy 等人在原版 ViT 论文中证明，如果只在 128 万张图的 ImageNet-1K 上从零训练，纯 ViT 的泛化表现甚至弱于同算力的 ResNet，因为模型连「相邻像素更相关」都要靠样本自己悟出来；只有当预训练数据规模突破 1 亿至 3 亿张（JFT-300M / WebImageText），或者配合强正则化、知识蒸馏与自监督掩码任务时，Transformer 摆脱手工假设束缚后的表达上限才会彻底反超 CNN。
 
@@ -139,6 +143,7 @@ class PatchEmbed2D(nn.Module):
         pos = self.interpolate_pos_embed(x, h_p, w_p)
         return x + pos                       # [B, 577, 1024]
 ```
+
 
 请务必记住这个基准数字：在 CLIP ViT-L/14@336（LLaVA-1.5 的经典视觉底座）中，`336 ÷ 14 = 24`，单张图恰好产生 `24 × 24 = 576` 个空间视觉 Token（加上 `[CLS]` 共 577 个）。多模态工程里频繁出现的「576 Token」和「256 Token（经 2×2 合并后的 32×32÷4）」正是从这里算出来的。
 
@@ -218,6 +223,7 @@ class ViTBlock(nn.Module):
         return x
 ```
 
+
 ### 第 5 课 `【核心必学】` 层级化与混合视觉主干：Swin Transformer 移位窗口、ConvNeXt 与 EVA-CLIP
 
 标准 ViT（又称「柱状 / Isotropic ViT」）从第 1 层到第 24 层始终维持同一个固定分辨率的特征图（如 16×16 或 24×24）。这种设计在做全图语义分类与图文检索时非常干脆，但在面对**小目标检测、密集像素分割（如 Grounding DINO、SAM 2）以及高分辨率密集文档**时有两个明显硬伤：一是缺乏多尺度特征金字塔（FPN 所需的 `1/4, 1/8, 1/16, 1/32` 分层分辨率），二是高分辨率下全局注意力太慢。
@@ -226,7 +232,9 @@ class ViTBlock(nn.Module):
 
 #### 1. Swin Transformer：局部窗口 + 移位窗口（Shifted Window）
 Swin 把全局注意力限制在互不重叠的 `M × M` 局部窗口内（典型 `M = 7` 或 `12`）。这样每个窗口只有 `M²` 个 Token，全图计算复杂度从二次方 `O((H·W)²)` 骤降为**线性 `O(M² · H · W)`**。
-但纯局部窗口会切断相邻窗口之间的信息流通，Swin 的神来之笔在于奇数层与偶数层交替使用**常规窗口（W-MSA）**和**向右下平移 `⌊M/2⌋` 格的移位窗口（SW-MSA）**，配合循环移位（Cyclic Shift）和掩码（Attention Mask），既不增加任何窗口数量，又让跨窗口边界的特征在两层内完成信息融合。同时，在每个阶段之间用 **Patch Merging**（把相邻 2×2 特征拼接后线性降维）构建出 `1/4 → 1/8 → 1/16 → 1/32` 的金字塔特征，使其成为 Grounding DINO 等开放词汇检测器的经典底座。
+但纯局部窗口会切断相邻窗口之间的信息流通，Swin 的神来之笔在于奇数层与偶数层交替使用**常规窗口（W-MSA）**和**向右下平移 `⌊M/2⌋` 格的移位窗口（SW-MSA）**，配合循环移位（Cyclic Shift）和掩码（Attention Mask），既不增加任何窗口数量，又让跨窗口边界的特征在两层内完成信息融合。
+
+同时，在每个阶段之间用 **Patch Merging**（把相邻 2×2 特征拼接后线性降维）构建出 `1/4 → 1/8 → 1/16 → 1/32` 的金字塔特征，使其成为 Grounding DINO 等开放词汇检测器的经典底座。
 
 #### 2. ConvNeXt：用现代 Transformer 配方重塑纯卷积
 ConvNeXt 的核心发现打破了「CNN 天生不如 Transformer」的迷思。它以 ResNet-50 为起点，系统性地引入了 ViT/Swin 的现代训练与微结构设计：
@@ -304,6 +312,7 @@ class DualVisionFusion(nn.Module):
         return self.projector(fused)  # [B, Hs*Ws, llm_dim]
 ```
 
+
 切记工程细节：拼接两个不同预训练体系的特征前，**必须分别做 LayerNorm（或 RMSNorm）**，否则 DINOv2 与 CLIP 特征范数相差数倍，下游投影层会几乎完全忽略范数较小的那一路视觉特征。
 
 ## 阶段二：入门——图文对比对齐与 VLM 三大支柱（第 7–13 课）
@@ -357,6 +366,7 @@ class CLIPLoss(nn.Module):
         return 0.5 * (loss_i2t + loss_t2i)
 ```
 
+
 在多卡分布式训练中，CLIP 对 **Batch Size 高度敏感**（OpenAI 原论文使用高达 32,768 的全球 Batch Size）。为什么？因为负样本越少、越容易区分，模型只要学会粗略颜色差异就能把损失降到零；只有成千上万个负样本同台竞争时，模型才会被逼着学会细粒度概念。因此在 DDP 训练中必须使用带梯度回传的 `all_gather` 汇聚所有 GPU 的图像与文本特征后再计算全局相似度矩阵。
 
 ### 第 8 课 `【核心必学】` SigLIP 革命：Sigmoid 成对损失如何打破 Batch Size 魔咒并改写 VLM 底座
@@ -408,6 +418,7 @@ class SigLIPLoss(nn.Module):
         return loss
 ```
 
+
 补充最新演进：后续的 **SigLIP-SO400M**（Shape-Optimized 400M 参数架构）以及 **SigLIP 2** 进一步融合了多语言支持、局部自蒸馏与图像描述生成损失（Captioning Loss），使得视觉编码器不仅能做全局检索，还具备出色的细粒度定位与 OCR 感知力。
 
 ### 第 9 课 `【核心必学】` 零样本分类、跨模态图文检索与 Prompt Ensembling 实战技巧
@@ -452,6 +463,7 @@ def zero_shot_predict(model, image_tensor, classifier_weights, temperature=100.0
     logits = temperature * (img_emb @ classifier_weights)            # [B, num_classes]
     return logits.softmax(dim=-1)
 ```
+
 
 在中文电商、内容审核或素材库检索中，推荐直接使用开源多语言 **SigLIP / Chinese-CLIP / Jina-CLIP-v2**，并注意定期用业务点击日志收集「困难负样本」微调投影层（LoRA 即可），通常能把 Top-1 召回再拉高 8%–15%。
 
@@ -513,6 +525,7 @@ class MinimalVLMForward(nn.Module):
         return text_embeds  # [1, L, D_llm]，直接送入 LLM Decoder
 ```
 
+
 **易错点警示**：在构造训练 `labels` 时，**所有视觉占位符 Token 与用户提问 Token 的 label 必须全部置为 `-100`**，只让 `assistant` 生成的文本响应参与 `CrossEntropyLoss` 计算。另外，LLM 内部是因果注意力（Causal Mask）——如果你把一张图放在提问前面，视觉 Token 内部只能看到「靠左上方的其他视觉 Token」而看不到右下角，之所以依然能理解全图，是因为视觉编码器内部已经做过全图双向注意力交互；更进阶的架构（如 PaliGemma）甚至会在 LLM 的 Prefix 视觉区段专门启用**双向前缀注意力（Prefix-LM）**来进一步强化跨模态理解。
 
 ### 第 12 课 `【进阶精通】` 视觉连接器（Connector）四派对比：Linear/MLP、Q-Former、Perceiver Resampler 与 Pixel Shuffle
@@ -571,6 +584,7 @@ class PixelShuffleProjector(nn.Module):
         x = x.permute(0, 1, 3, 2, 4, 5).reshape(B, (h_p // r) * (w_p // r), D * r * r)
         return self.mlp(x)  # [B, N/4, llm_dim]
 ```
+
 
 ### 第 13 课 `【核心必学】` 多阶段 VLM 训练配方：对齐预训练、高分中训练与视觉指令微调
 
@@ -654,6 +668,7 @@ def split_into_anyres_tiles(img: Image.Image, tile_size=448, max_tiles=12):
     return tiles, (rows, cols)
 ```
 
+
 在 InternVL 系列中，每张 `448×448` 的 Tile 经 `Patch=14` 得到 `32×32 = 1,024` 个 Patch，再经过第 12 课的 **2×2 Pixel Shuffle** 压缩为 **256 个视觉 Token**。因此一张 6 块切图 + 1 块缩略图的 A4 文档总计仅占用 `7 × 256 = 1,792` 个 Token，在清晰度与显存之间拿到了极佳平衡。
 
 ### 第 15 课 `【进阶精通】` 原生动态分辨率与 2D-RoPE / M-RoPE：NaViT、Qwen2-VL 与 Qwen2.5-VL
@@ -705,6 +720,7 @@ def smart_resize(height, width, factor=28, min_pixels=256 * 28 * 28, max_pixels=
 # 示例: 1920x1080 截图 -> 对齐至约 1260x728 -> 仅需 (1260/28)*(728/28) = 45*26 = 1170 Tokens
 ```
 
+
 ### 第 16 课 `【进阶精通】` 视觉 Token 压缩与剪枝：Pixel Shuffle、Token Merging 与 SlowFast 降本增效
 
 哪怕用上了原生动态分辨率，多模态推理在生产环境中最大的成本刺客依然是 **视觉 Token 序列过长**。因为 LLM 解码器是自回归的，在 Prefill 阶段需要为全部 `M` 个视觉 Token 计算一次完整的 `7B/72B` 模型前向传播并写入 KV Cache——一张 2,500 Token 的截图，光在首字延迟（TTFT）上的计算量就相当于输入一整页密集代码文档。
@@ -750,6 +766,7 @@ def fastv_prune_visual_tokens(hidden_states, attn_scores_text_to_vis, vis_start,
     suffix = hidden_states[:, vis_end:, :]
     return torch.cat([prefix, kept_vis, suffix], dim=1), topk_idx_sorted
 ```
+
 
 特别注意代码中的 `torch.sort(topk_idx).values`：**剪枝后务必恢复视觉 Token 原本的升序空间排列**，并同步截取对应的 `position_ids`（如果是 M-RoPE），否则二维空间拓扑关系会被彻底打乱。
 
@@ -806,6 +823,7 @@ def denormalize_bbox_safe(norm_box, orig_w, orig_h, scale_mode="direct",
     return [x1, y1, x2, y2]
 ```
 
+
 工程调试金标准：每次接入新 VLM 做 Grounding 时，先写一段脚本把模型输出框直接画在原图上并检查四角边缘目标，以及极宽图（16:9）与极长图（9:19.5）上的偏移方向——**90% 的「模型定位不准」都源自预处理 `CenterCrop` 或 `Letterbox` 忘了同步逆变换导致的！**
 
 ### 第 19 课 `【进阶精通】` GUI Agent 与屏幕理解：桌面/移动端截图点击定位与安全确认闭环
@@ -848,6 +866,7 @@ def guard_gui_action(action: dict, target_label: str = "") -> dict:
             return {"execute": False, "require_human_confirm": False, "reason": "非法越界坐标已拦截"}
     return {"execute": True, "require_human_confirm": False, "reason": "safe"}
 ```
+
 
 ### 第 20 课 `【核心必学】` 多图交错输入与视觉思维链（Visual CoT）：对比 5 张图不张冠李戴
 
@@ -926,6 +945,7 @@ def grounded_sam2_pipeline(image, text_prompt, gdino_model, sam2_predictor, box_
     return masks, boxes, phrases
 ```
 
+
 ### 第 23 课 `【进阶精通】` 视频理解 VLM：时间采样 FPS、3D 时空切块与小时级长视频 KV 压缩
 
 把静态图像理解升级到视频理解，本质上是把二维空间张量 `[B, C, H, W]` 升级成三维时空张量 `[B, C, T, H, W]`。这立刻引出了一个比 4K 大图更凶猛的维度灾难：**哪怕只有 10 分钟、30 FPS 的 720p 视频，也包含 `18,000` 帧！** 如果每帧只算 256 个视觉 Token，整段视频就是 **460 万个 Token**，远超绝大多数 LLM 的上下文窗口。
@@ -962,6 +982,7 @@ class TubeletPatchEmbed3D(nn.Module):
         return x.flatten(2).transpose(1, 2)
 ```
 
+
 ### 第 24 课 `【进阶精通】` 原生多模态与统一 Omni 架构：离散视觉 Tokenizer vs 连续 Patch 融合
 
 前面我们讨论的所有 VLM（LLaVA、Qwen2.5-VL、InternVL），本质上都属于 **「组合式（Modular / Compositional）架构」**：视觉塔、连接器、LLM 各自独立预训练，再用胶水拼在一起。它虽然工程性价比极高，但存在固有局限——**只能「看懂」图像，却不能用同一个模型直接原生「输出」图像或音频波形**，且特征压缩前先经过冻结视觉塔，可能在极早期丢失跨模态细微耦合。
@@ -977,7 +998,9 @@ class TubeletPatchEmbed3D(nn.Module):
 | 预训练算力门槛 | 极高（数万卡级，多模态梯度冲突难稳） | 极高 | 相对友好（可复用开源 ViT 与 LLM） |
 
 **为什么早期纯离散 VQ-VAE 模型（如 Chameleon）在 OCR 与细粒度理解上明显打不过 Qwen2.5-VL？**
-核心局限是 **矢量量化压缩损失（Vector Quantization Bottleneck）**：把一个包含复杂笔画和渐变纹理的 `16×16×3 = 768` 维连续像素块强行映射到码本里唯一一个整数 ID（例如 14 比特信息量），就像用 8 色画笔临摹蒙娜丽莎——高频微文字和锐利边缘直接被量化噪声吞噬了。因此，近年最新的原生多模态架构（如双编码器混合、连续视觉特征理解支路 + 扩散生成支路、多尺度残差量化等）都在努力兼顾「理解用连续无损特征、生成用高质扩散/离散解码」的双优平衡。
+核心局限是 **矢量量化压缩损失（Vector Quantization Bottleneck）**：把一个包含复杂笔画和渐变纹理的 `16×16×3 = 768` 维连续像素块强行映射到码本里唯一一个整数 ID（例如 14 比特信息量），就像用 8 色画笔临摹蒙娜丽莎——高频微文字和锐利边缘直接被量化噪声吞噬了。
+
+因此，近年最新的原生多模态架构（如双编码器混合、连续视觉特征理解支路 + 扩散生成支路、多尺度残差量化等）都在努力兼顾「理解用连续无损特征、生成用高质扩散/离散解码」的双优平衡。
 
 ### 第 25 课 `【核心必学】` 视觉幻觉取证与治理：语言先验主导、共现偏见、POPE 与 VCD/DPO 缓解
 
@@ -1019,6 +1042,7 @@ def visual_contrastive_logits(logits_orig, logits_noisy, alpha=1.0, beta=0.1):
     cd_logits = cd_logits.masked_fill(cutoff_mask, float("-inf"))
     return cd_logits
 ```
+
 
 ### 第 26 课 `【核心必学】` 高效微调 VLM：LoRA 冻结策略、数据格式与显存预算精算
 
@@ -1101,6 +1125,7 @@ def safe_preprocess_image(raw_bytes: bytes, max_pixels: int = 1280 * 28 * 28) ->
             img = img.resize((max(28, int(w * scale)), max(28, int(h * scale))), Image.BICUBIC)
         return img.copy()
 ```
+
 
 请重点记住代码里的两处保命细节：`ImageOps.exif_transpose`（防竖拍躺倒）和 **透明 PNG 叠白底而非直接 `.convert("RGB")`**（很多电子发票/签名/Logo 是黑字透明底，直接转 RGB 会变成黑底黑字全黑一片）。
 
@@ -1197,6 +1222,7 @@ def process_document_page(raw_bytes: bytes, vlm_client, orig_w: int, orig_h: int
     }
 ```
 
+
 ### 第 32 课 `【求职考证】` 多模态 / VLM 算法工程师高频面试 10 问（含完整标准答法）
 
 以下 10 道题目高度浓缩了大厂多模态与视觉基础模型岗位的真实高频追问，覆盖张量推导、架构对比、训练配方、幻觉取证与生产推理。先自己闭卷口述 1 分钟，再展开核对得分要点。
@@ -1217,7 +1243,9 @@ def process_document_page(raw_bytes: bytes, vlm_client, orig_w: int, orig_h: int
 
 CLIP 在 `B×B` 相似度矩阵上分别按行（图搜文）和按列（文搜图）做 Softmax 交叉熵，分母必须汇聚全局 Batch 所有负样本，因此在多卡分布式训练中需要 `all_gather` 全局特征且高度依赖超大 Batch Size（如 32K）。
 
-SigLIP 彻底去掉全局 Softmax 分母，改用逐对独立的 Sigmoid 二分类损失：`-(1/B) · Σ log(σ(y_{ij} · (t · I_i·T_jᵀ + b)))`，正对 `y=+1`、负对 `y=-1`。其中**可学习负偏置 `b`（常初始化为 -10）**用来抵消高度失衡的正负比例 `1 : (B-1)`。工程收益：对 Batch Size 极不敏感（4K 即可强收敛）、支持分块异步算 Loss 省显存、且更容忍一图多正确描述。
+SigLIP 彻底去掉全局 Softmax 分母，改用逐对独立的 Sigmoid 二分类损失：`-(1/B) · Σ log(σ(y_{ij} · (t · I_i·T_jᵀ + b)))`，正对 `y=+1`、负对 `y=-1`。其中**可学习负偏置 `b`（常初始化为 -10）**用来抵消高度失衡的正负比例 `1 : (B-1)`。
+
+工程收益：对 Batch Size 极不敏感（4K 即可强收敛）、支持分块异步算 Loss 省显存、且更容忍一图多正确描述。
 
 </details>
 
@@ -1282,7 +1310,9 @@ SAM 采用「重型图像编码器（只跑一次）+ 稀疏/密集提示编码�
 <details>
 <summary>点击展开标准答法与加分点</summary>
 
-LLM 主干占模型 80%–90% 参数，量化收益最大且冗余度高，耐受 INT4；而 **Projector 参数量仅几 MB**（省不了多少显存），却承担着把连续视觉特征对齐到 LLM 词嵌入分布的唯一桥梁职责，极易因数值离散化导致分布偏移与语义塌缩；ViT 也常含 Outlier 通道，INT4 易破坏 OCR 小字特征。因此端侧/训练最优实践是 **LLM 4-bit + ViT FP16/INT8 + Projector 强制 FP16/BF16**。
+LLM 主干占模型 80%–90% 参数，量化收益最大且冗余度高，耐受 INT4；而 **Projector 参数量仅几 MB**（省不了多少显存），却承担着把连续视觉特征对齐到 LLM 词嵌入分布的唯一桥梁职责，极易因数值离散化导致分布偏移与语义塌缩；ViT 也常含 Outlier 通道，INT4 易破坏 OCR 小字特征。
+
+因此端侧/训练最优实践是 **LLM 4-bit + ViT FP16/INT8 + Projector 强制 FP16/BF16**。
 
 </details>
 
@@ -1339,7 +1369,7 @@ LLM 主干占模型 80%–90% 参数，量化收益最大且冗余度高，耐�
 1. **「先看原图再信模型」调试铁律**：遇到任何 OCR 错字、漏检、框偏移，第一件事永远是把**真正送进 `vision_tower` 之前那张经过 Resize/Crop/RGB 转换后的最终图像**落盘保存并肉眼看一眼！一半以上的线上玄学 Bug 都是 EXIF 没转正、透明 PNG 变全黑或 `CenterCrop` 把表头切掉了。
 2. **「黑图盲测法」识破伪高分**：每次构建内部评测集，顺手把所有图片换成纯黑矩阵跑一遍。哪道题不看图都能稳拿高分，就赶紧从评测集里剔除或改写，否则你的指标一直在奖励「会猜题的语言模型」而不是「看得懂图的 VLM」。
 3. **「双路混合」是性价比最高的设计模式**：检索粗筛用 SigLIP 双塔（毫秒级），细粒度理解推理用动态高分 VLM（秒级），像素级抠图追踪用 Grounding DINO + SAM 2（零样本精准边界）——永远不要强求一个单一模型把三条赛道的活全包了。
-4. **Prefill 成本控死在 `max_pixels`**：线上网关须将 `max_pixels` 当成硬限流阀写入配置中心，并与业务 SLA 强绑定；对于普通多轮对话，宁愿在首轮让用户「按需点选区域放大」，也绝不放任一张 8K 全景长图毫无保护地冲垮整组 GPU。
+4. **Prefill 成本控死在 `max_pixels`**：线上网关须将 `max_pixels` 当成硬限流阀写入配置中心，并与业务 SLA（服务可用性承诺） 强绑定；对于普通多轮对话，宁愿在首轮让用户「按需点选区域放大」，也绝不放任一张 8K 全景长图毫无保护地冲垮整组 GPU。
 
 ### 典型事故复盘
 

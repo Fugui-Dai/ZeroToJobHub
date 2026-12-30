@@ -1,14 +1,58 @@
 # Flutter 与 Dart 3 跨平台应用开发实战（40 课 + 3 附录）
 
+> **一分钟学习坐标**
+> - **现行基线**：以当前 Flutter stable 与 Dart 稳定版官方兼容矩阵为准；Dart 使用空安全与当前 lints，路由/状态/平台通道按项目固定版本。Flutter 升级前查看 breaking changes 与平台最低版本。
+> - **主线范围**：Dart 到 Flutter 启动 → Widget 配置树 → Element 生命周期树
+> - **完成证据**：静态检查/测试通过，产物可启动且权限与资源正确。
+> - **边界提醒**：只从 Flutter/Dart 与各平台官方渠道安装 SDK，不用第三方镜像或来源不明驱动。API Key 与用户隐私不得放进客户端明文；平台权限最小化。逆向或抓包仅限自有/明确授权目标。
+
 > 本课程面向零基础到高级工程师：先建立 Dart 3 语言与 Widget 布局地基，再进入状态、路由、网络、存储与并发，随后深挖三棵树、Impeller、自绘、原生桥接和 FFI，最后完成性能、测试、多环境发布与求职冲刺。易变的 SDK 版本、审核政策和社区分支均在正文提示“以官方最新文档为准”，不把示例包装成跨版本不变保证。
 
 ## 阶段一：零基础破冰——认识 Flutter 与 Dart 3 语言地基（第 1–8 课）
 
 ### 第 1 课 `【零基础必修】` Flutter 为什么能一套代码画出高一致性多端 UI
 
-跨平台开发的核心矛盾不是“能不能写一次”，而是同一套业务逻辑在不同系统上能否得到一致、可解释且可维护的界面。Flutter 使用 Dart 编写业务与界面，通过自绘引擎把 Widget 描述转换成 LayerTree，再由 Skia 或 Impeller 交给 GPU。Android、iOS、Web、桌面端提供的是窗口、输入法、GPU 上下文和原生能力入口，最终的布局规则、绘制顺序与动画时钟由 Flutter 尽量统一，因此同一个小屏断点不会在两端突然变成完全不同的尺寸语义。
+做移动 App 最头疼的，不是写不出界面，而是 Android 和 iOS 写两套代码后——改个圆角、调个行高，两边永远对不齐。**Flutter 用一套 Dart 代码直接把界面画到屏幕像素上**，让同一个页面在不同手机上看起来几乎一模一样。
 
-这不代表 Flutter 可以消灭平台差异。状态栏、返回手势、字体字形、通知权限、后台限制、签名上架和原生 SDK 仍然必须逐端验证。选择技术栈时应比较团队能力、交互复杂度、包体、原生能力占比和长期维护成本，而不是只看“是否跨平台”。站内可对照 [Android 应用开发](../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html)、[Apple / iOS 开发](../apple-dev-course/apple_dev_course.html) 与 [HarmonyOS ArkTS](../harmonyos-arkts-course/HarmonyOS鸿蒙ArkTS零基础到原生应用实战教程.html)。
+#### 最小可动手步骤（1-2-3）
+
+1. 打开官方在线沙盒 `dartpad.dev`（或本地 Flutter 工程的 `lib/main.dart`）。
+2. 把下面这段最小代码粘贴进去：
+   ```dart
+   import 'package:flutter/material.dart';
+
+   void main() {
+     // runApp 把根 Widget 挂到平台提供的根视图上
+     runApp(const MaterialApp(home: HelloPage()));
+   }
+
+   class HelloPage extends StatelessWidget {
+     const HelloPage({super.key});
+
+     @override
+     Widget build(BuildContext context) {
+       // build 只描述当前状态下的界面，不应在这里发起重复网络请求
+       return const Scaffold(
+         body: Center(child: Text('一套 Dart 代码，多端统一渲染')),
+       );
+     }
+   }
+   ```
+
+3. 点击 **Run**（运行）。
+
+**预期现象**：屏幕正中央会出现一行居中文字：`一套 Dart 代码，多端统一渲染`。
+
+#### 新手最常踩的 2 个坑
+
+- **坑 1：把“自绘”误解为“不用做平台适配”**。状态栏、返回手势、通知权限、签名上架仍要逐端在真机上验收。
+- **坑 2：在 `build()` 里直接发网络请求**。`build()` 会随状态变化反复调用，接口写在这里会导致疯狂重复请求；网络请求应放进 `initState()` 或状态层。
+
+<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）</summary>
+
+Flutter 通过自绘引擎把 `Widget`（界面配置）转换成 `LayerTree`，再交给 Skia 或 Impeller 调用 GPU 绘制。Android、iOS、Web、桌面端只负责提供窗口、输入法、GPU 上下文与原生能力入口。
+
+**技术选型横向对比**（站内可对照 [Android 应用开发](../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html)、[Apple / iOS 开发](../apple-dev-course/apple_dev_course.html) 与 [HarmonyOS ArkTS](../harmonyos-arkts-course/HarmonyOS鸿蒙ArkTS零基础到原生应用实战教程.html)）：
 
 | 维度 | Flutter | React Native | 原生 Android/iOS | HarmonyOS ArkTS |
 | --- | --- | --- | --- | --- |
@@ -34,30 +78,7 @@ Widget Tree ──► Element Tree ──► RenderObject Tree
                  └────────────── 屏幕像素 ◄───────────────┘
 ```
 
-```dart
-import 'package:flutter/material.dart';
-
-void main() {
-  // runApp 把根 Widget 挂到平台提供的根视图上
-  runApp(const MaterialApp(home: HelloPage()));
-}
-
-class HelloPage extends StatelessWidget {
-  const HelloPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    // build 只描述当前状态下的界面，不应在这里发起重复网络请求
-    return const Scaffold(
-      body: Center(child: Text('一套 Dart 代码，多端统一渲染')),
-    );
-  }
-}
-```
-
-重点提醒：初学阶段不要把“自绘”误解为“无需平台适配”。先建立最小可运行闭环，再学习 Widget、Element、RenderObject 的职责边界。验收时至少在一台 Android 真机和一台 iOS 真机核对字体缩放、安全区、返回行为和弱网表现。
-
-#### Flutter 三层架构与标准工程目录结构
+**Flutter 三层架构与标准工程目录结构**
 
 ```text
 ┌──────────────────────────────────────────────────────────┐
@@ -85,11 +106,44 @@ my_flutter_app/
 ├── android/  ios/  web/ # 各平台原生壳工程（权限/签名/图标在此配置）
 ```
 
+</details>
+
 ### 第 2 课 `【零基础必修】` 三端安装、flutter doctor 逐项体检与工程目录
 
-安装 Flutter 不是把压缩包解压就结束，而是同时准备 Flutter SDK、Dart、Android SDK/工具链、Xcode（macOS）以及目标设备。Windows 与 Linux 可以开发 Android、Web 和桌面应用，但 iOS 编译与签名必须在 macOS 上完成。下载后先把 `flutter/bin` 加入 PATH，再执行 `flutter doctor -v`；它会逐项报告 Android toolchain、Xcode、Chrome、Connected device 与 VS Code 插件，先修阻断项，不要带着红色叉号直接创建项目。
+装 Flutter 最容易让人泄气的，就是解完压缩包兴冲冲敲命令，终端却甩出一排红叉：`cmdline-tools component is missing`、`No devices connected`。别盲目重装，用自带的体检命令 `flutter doctor -v` 一次只修一项。
 
-国内网络可以按官方文档配置 `PUB_HOSTED_URL` 与 `FLUTTER_STORAGE_BASE_URL` 镜像。镜像属于构建环境变量，不应硬编码到业务代码；如果公司有制品仓库，应结合可信证书与依赖审计。首次运行执行 `flutter pub get`、`flutter devices`、`flutter create`，确认依赖解析和设备识别都正常。
+#### 最小可动手步骤（1-2-3）
+
+1. 把解压后的 `flutter/bin` 加入系统 `PATH`（Windows/Linux 可做 Android/Web/桌面；**编译签名 iOS 必须在 macOS**），**重开终端**执行体检：
+   ```powershell
+   flutter --version
+   flutter doctor -v
+   ```
+
+2. 创建第一个最小项目（只保留当前目标平台，减少首次排障面）：
+   ```powershell
+   flutter create --platforms=android,ios,web flutter_hello
+   cd flutter_hello
+   ```
+
+3. 查看已连接设备/模拟器，并启动应用：
+   ```powershell
+   flutter devices
+   flutter run -d <device-id>
+   ```
+
+**预期输出 / 现象**：
+
+- `flutter doctor` 中你要跑的目标平台（如 Chrome 或 Android toolchain）变成绿色 `[✓]`。
+- `flutter devices` 打印至少 1 台可用设备及其 ID。
+- 启动后屏幕出现经典 **Flutter Demo 计数器页面**，点击右下角 `+` 按钮，中间数字从 `0` 变成 `1`。
+
+#### 新手最常踩的 2 个坑
+
+- **坑 1：SDK 路径含中文或空格**。例如放到 `D:\下载\Flutter 教程\` 会导致 Gradle/Dart 构建莫名失败，务必放在纯英文路径（如 `D:\dev\flutter`）。
+- **坑 2：首次 `pub get` 或 Gradle 一直卡死**。国内网络可按官方文档在环境变量配置 `PUB_HOSTED_URL` 与 `FLUTTER_STORAGE_BASE_URL` 镜像（不要硬编码进业务代码）。
+
+<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 | 体检项 | 典型问题 | 处理顺序 | 验收信号 |
 | --- | --- | --- | --- |
@@ -114,27 +168,59 @@ FlutterProject/
 └── analysis_options.yaml        # Lint 与静态分析规则
 ```
 
-```powershell
-# 先确认 SDK 与命令入口
-flutter --version
-flutter doctor -v
+项目能运行后，记得立刻检查 `.gitignore` 是否已屏蔽签名文件与本地缓存产物，再做第一次不含密钥的代码提交。
 
-# 创建项目并只保留当前目标平台，减少首次排障面
-flutter create --platforms=android,ios,web flutter_hello
-cd flutter_hello
-
-# 查看设备并运行；设备序列号应来自 flutter devices 的实测输出
-flutter devices
-flutter run -d <device-id>
-```
-
-重点提醒：SDK 路径尽量不含中文、空格与临时目录；`flutter doctor` 的问题一次只修一项并重跑。Android license、JDK 和 Gradle 是不同层，别靠反复删除缓存碰运气。项目能运行后立刻提交一份不含密钥的基线检查，确认 `.gitignore` 已屏蔽签名文件与本地产物。
+</details>
 
 ### 第 3 课 `【零基础必修】` Dart 3 基础：空安全、late、final 与 const
 
-Dart 的空安全把“可能为空”写进类型系统。`String` 表示一定非空，`String?` 才允许 null；访问可空值前必须判空、使用 `??` 提供默认值，或在有证据时用 `!` 断言。`!` 不是转换魔法，它只是把运行期风险提前到语义层，使用错了仍会在 null 时抛异常。`late` 适合推迟到首次访问再初始化或由框架回调赋值的字段，但读取未初始化的 late 变量会报错。
+刚从动态语言转过来的新手，写 Dart 最常撞上两面墙：一个是运行时炸出 `Null check operator used on a null value`（乱加 `!` 赌非空失败），另一个是 `LateInitializationError`（承诺“待会儿再赋值”结果忘了）。搞懂这四个关键词，就能在写代码时避开 80% 的崩溃。
 
-`final` 是运行时只赋值一次，`const` 是编译期常量；`const` 构造要求所有参数也能在编译期确定。Widget 构造函数广泛使用 `const`，目的是让相同实例可被复用并减少无意义的 Element 更新。类型推断可以减少噪声，但公开 API、跨层数据和集合元素建议显式标注类型，避免 `dynamic` 悄悄绕过检查。
+#### 最小可动手步骤（1-2-3）
+
+1. 打开 `dartpad.dev`（或新建 `demo.dart` 文件）。
+2. 运行下面这段代码，观察可空类型 `String?`、`??` 兜底与 `const`/`late final` 的配合：
+   ```dart
+   class Profile {
+     const Profile({required this.id, required this.nickname});
+
+     final String id;
+     final String nickname;
+   }
+
+   String normalizeName(String? raw) {
+     // 条件表达式与 trim 组合，避免对 null 直接调用方法
+     return raw?.trim().isNotEmpty == true ? raw!.trim() : '未命名用户';
+   }
+
+   void main() {
+     const profile = Profile(id: 'u-1', nickname: '小岚');
+     late final Profile loaded;
+     loaded = profile;
+
+     // loaded 已确定初始化后再读取
+     print(normalizeName(null));
+     print(loaded.nickname);
+   }
+   ```
+
+3. 尝试把 `loaded = profile;` 注释掉再跑一次，亲眼看看 `LateInitializationError` 长什么样。
+
+**预期输出**：
+
+```text
+未命名用户
+小岚
+```
+
+#### 新手最常踩的 2 个坑
+
+- **坑 1：到处写 `!` 掩盖空值风险**。`!` 不是“变非空魔法”，它只是把编译器闭嘴——一旦接口真返回 `null`，App 当场闪退。优先用 `?.`、`?? '默认值'` 或显式判空。
+- **坑 2：把 `late` 当“懒加载缓存”**。`late` 只表示“我保证读取前会赋值”，如果初始化可能失败或被跳过，请改用可空类型 `T?` 显式判断。
+
+<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）</summary>
+
+`final` 是运行期只赋值一次，`const` 是编译期常量（要求所有构造参数也都能在编译期确定）。Widget 大量使用 `const` 构造，可以让相同实例被复用，减少无意义的 Element 更新。公开 API 建议显式标注类型，避免 `dynamic` 悄悄绕过检查。
 
 | 写法 | 能否为空 | 赋值时机 | 使用边界 |
 | --- | --- | --- | --- |
@@ -156,31 +242,7 @@ String? 原始可空值 ── ?? '未命名' ──► 非空 String
   └── 失败分支：抛 FormatException / 返回错误模型
 ```
 
-```dart
-class Profile {
-  const Profile({required this.id, required this.nickname});
-
-  final String id;
-  final String nickname;
-}
-
-String normalizeName(String? raw) {
-  // 条件表达式、?? 与 trim 组合，避免对 null 直接调用方法
-  return raw?.trim().isNotEmpty == true ? raw!.trim() : '未命名用户';
-}
-
-void main() {
-  const profile = Profile(id: 'u-1', nickname: '小岚');
-  late final Profile loaded;
-  loaded = profile;
-
-  // loaded 已确定初始化后再读取
-  print(normalizeName(null));
-  print(loaded.nickname);
-}
-```
-
-重点提醒：不要用 `!` 掩盖接口契约不清。外部 JSON、路由参数、平台回调和缓存都必须把校验写出来。`late` 也不等于“懒加载缓存”，如果初始化可能失败或需要释放资源，应使用显式可空字段加状态机，避免错误堆栈里只看到“LateInitializationError”。
+</details>
 
 ### 第 4 课 `【零基础必修】` 面向对象精要：构造函数、factory、mixin 与扩展方法
 
@@ -360,7 +422,9 @@ int doneCount(Iterable<Task> tasks) =>
 
 ### 第 7 课 `【零基础必修】` 异步地基：Event Loop、Future、Completer 与 Zone
 
-Dart 单线程的“单线程”指每个 Isolate 的主事件循环一次执行一个事件，不是所有工作都串行阻塞。同步代码执行完后，微任务队列先清空，再处理事件队列中的定时器、I/O 回调与平台消息。`Future` 表示未来的一次结果，`async/await` 让异步流程看起来像同步，但在 `await` 前后的代码执行时机不同，持有 `BuildContext` 时要用 `mounted` 或生命周期保护。
+Dart 单线程的“单线程”指每个 Isolate 的主事件循环一次执行一个事件，不是所有工作都串行阻塞。同步代码执行完后，微任务队列先清空，再处理事件队列中的定时器、I/O 回调与平台消息。
+
+`Future` 表示未来的一次结果，`async/await` 让异步流程看起来像同步，但在 `await` 前后的代码执行时机不同，持有 `BuildContext` 时要用 `mounted` 或生命周期保护。
 
 `Completer` 适合把回调式 API、平台事件或取消信号桥接成 Future，必须保证每个 Completer 最终只完成一次，并处理超时与错误。`Zone` 可以观察未捕获异步错误、绑定诊断上下文或记录日志，常见于启动期全局兜底；它不是业务异常处理器，不能把可恢复错误悄悄吞掉。错误处理要区分可重试、可展示和必须上报三类。
 
@@ -423,9 +487,13 @@ void main() {
 
 ### 第 8 课 `【零基础必修】` Stream、StreamController 与单播/广播防泄漏
 
-`Future` 交付一次结果，`Stream` 交付 0 到多次事件。单订阅 Stream 通常只能有一个监听者，适合“本页面正在加载”的任务流；`broadcast` 广播流允许多个监听者，适合登录态、设备连接和全局消息，但它不会为后来订阅者重放旧事件，而且监听者必须各自取消订阅。`StreamController` 是生产事件的入口，要明确 `sync`、`onListen`、`onCancel` 与 `close` 的语义。
+`Future` 交付一次结果，`Stream` 交付 0 到多次事件。单订阅 Stream 通常只能有一个监听者，适合“本页面正在加载”的任务流；`broadcast` 广播流允许多个监听者，适合登录态、设备连接和全局消息，但它不会为后来订阅者重放旧事件，而且监听者必须各自取消订阅。
 
-手工管理 `StreamController` 最常见的事故是页面退出后资源没释放：计时器仍向 controller 添加事件，异步 `onDone` 再更新已销毁的 State。应该在 `initState` 绑定事件、在 `dispose` 取消 StreamSubscription、关闭 controller，并处理 `add` 前 `isClosed`。团队可以把多条数据流组合成派生流，但组合后同样需要释放上游。
+`StreamController` 是生产事件的入口，要明确 `sync`、`onListen`、`onCancel` 与 `close` 的语义。
+
+手工管理 `StreamController` 最常见的事故是页面退出后资源没释放：计时器仍向 controller 添加事件，异步 `onDone` 再更新已销毁的 State。
+
+应该在 `initState` 绑定事件、在 `dispose` 取消 StreamSubscription、关闭 controller，并处理 `add` 前 `isClosed`。团队可以把多条数据流组合成派生流，但组合后同样需要释放上游。
 
 | 类型 | 监听者数量 | 是否重放历史 | 典型用途 | 释放动作 |
 | --- | ---: | --- | --- | --- |
@@ -477,15 +545,22 @@ class PriceTicker {
 }
 ```
 
+
 重点提醒：广播流不缓存最新值，页面晚订阅时可能什么都收不到；需要当前值就用状态源或 `StreamController.broadcast` 配合显式初始快照。不要为了方便到处使用全局单一写入口，事件流一旦闭环不清，调试时很难判断谁改了状态。
 
 ## 阶段二：入门——Widget 布局、主题、表单与交互组件（第 9–15 课）
 
 ### 第 9 课 `【核心必学】` StatelessWidget、StatefulWidget 生命周期与 BuildContext
 
-`StatelessWidget` 只根据构造参数和继承的环境描述界面，没有可变内部状态；`StatefulWidget` 本身仍不可变，真正的可变数据放在对应的 `State` 对象中。框架创建 Element 时调用 `createState`，随后依次经历 `initState`、`didChangeDependencies`、多次 `build`、必要时 `didUpdateWidget`，最后在节点永久移除时调用 `dispose`。异步回调、动画和子订阅都必须在 `dispose` 取消，否则会在页面退出后继续占用资源。
+`StatelessWidget` 只根据构造参数和继承的环境描述界面，没有可变内部状态；`StatefulWidget` 本身仍不可变，真正的可变数据放在对应的 `State` 对象中。
 
-`BuildContext` 不是全局变量，而是 Element 在树上的位置句柄。它可以向上查找 Theme、MediaQuery、Router 与 Provider，所以必须在正确作用域使用；在 `await` 之后，原来的页面可能已经被移除，先用 `if (!context.mounted) return;` 再读上下文。把 `BuildContext` 缓存进单例或长生命周期对象是危险设计，因为对象可能比 Element 活得更久。
+框架创建 Element 时调用 `createState`，随后依次经历 `initState`、`didChangeDependencies`、多次 `build`、必要时 `didUpdateWidget`，最后在节点永久移除时调用 `dispose`。
+
+异步回调、动画和子订阅都必须在 `dispose` 取消，否则会在页面退出后继续占用资源。
+
+`BuildContext` 不是全局变量，而是 Element 在树上的位置句柄。它可以向上查找 Theme、MediaQuery、Router 与 Provider，所以必须在正确作用域使用；在 `await` 之后，原来的页面可能已经被移除，先用 `if (!context.mounted) return;` 再读上下文。
+
+把 `BuildContext` 缓存进单例或长生命周期对象是危险设计，因为对象可能比 Element 活得更久。
 
 | 阶段 | 调用时机 | 适合做什么 | 不适合做什么 |
 | --- | --- | --- | --- |
@@ -509,6 +584,7 @@ StatefulWidget（不可变配置）
         │
         └── dispose ◄── 路由退出 / 父节点移除
 ```
+
 
 ```dart
 class CounterPage extends StatefulWidget {
@@ -558,13 +634,16 @@ class _CounterPageState extends State<CounterPage> {
 }
 ```
 
+
 重点提醒：`setState` 只应该包住状态赋值和必要的小范围逻辑，不要在回调里更新已销毁 State；`initState` 不能可靠读取依赖祖先的 InheritedWidget，需要时放到 `didChangeDependencies` 并做幂等保护。判断生命周期问题优先看“创建与释放是否成对”，再考虑性能优化。
 
 ### 第 10 课 `【核心必学】` 布局第一铁律：约束向下、尺寸向上、父级定位置
 
 Flutter 布局不是 CSS 那种“元素自己决定一切”，而是父 Widget 把 `BoxConstraints` 向下传，子组件在允许范围内选择尺寸并回报，父组件再决定把子组件放在哪里。约束包含最小/最大宽高；当最大值是 infinity 时，某些组件无法确定尺寸就会报错。理解这条因果链，比背诵“加 Expanded 就好”更能处理复杂页面。
 
-常见的黄黑条 `RenderFlex overflowed` 表示 Row/Column 主轴的子项总尺寸超过可用空间，不是“手机太窄”这么简单。可能是固定宽过大、未换行长文本、把可滚动组件放进无界主轴，或嵌套过深。诊断时从报错指出的 Row/Column 向下找，确认谁是固定尺寸、谁是弹性项，再决定用 `Expanded`、`Flexible`、`ConstrainedBox` 或改变滚动方向。
+常见的黄黑条 `RenderFlex overflowed` 表示 Row/Column 主轴的子项总尺寸超过可用空间，不是“手机太窄”这么简单。可能是固定宽过大、未换行长文本、把可滚动组件放进无界主轴，或嵌套过深。
+
+诊断时从报错指出的 Row/Column 向下找，确认谁是固定尺寸、谁是弹性项，再决定用 `Expanded`、`Flexible`、`ConstrainedBox` 或改变滚动方向。
 
 | 约束状态 | 典型来源 | 子组件行为 | 处理方式 |
 | --- | --- | --- | --- |
@@ -588,6 +667,7 @@ Flutter 布局不是 CSS 那种“元素自己决定一切”，而是父 Widget
                  ▼
 最终 RenderBox 位置与绘制区域
 ```
+
 
 ```dart
 class SafeCardRow extends StatelessWidget {
@@ -619,6 +699,7 @@ class SafeCardRow extends StatelessWidget {
 }
 ```
 
+
 重点提醒：`Expanded` 只能在有限主轴方向上分配剩余空间；把 `ListView` 直接放进 `Column` 会触发 “Vertical viewport was given unbounded height”，应先给它有限高度或使用 `SliverFillRemaining`。修复溢出后还要用大字号、窄屏和长翻译三组数据回归，否则只是让样例凑巧通过。
 
 ### 第 11 课 `【核心必学】` Row、Column、Stack、弹性布局与 LayoutBuilder
@@ -645,6 +726,7 @@ LayoutBuilder(maxWidth)
               ▼
        只在约束跨档时重排，保留同一份业务数据
 ```
+
 
 ```dart
 class AdaptiveWorkspace extends StatelessWidget {
@@ -681,13 +763,18 @@ class NavigationPanel extends StatelessWidget {
 }
 ```
 
+
 重点提醒：`Flexible` 默认 `fit: FlexFit.loose`，允许子组件小于分配空间；`Expanded` 等于 `FlexFit.tight`，会强制填满。响应式不是每个组件都写 `LayoutBuilder`，而是让外层布局先划清容器，再让内部组件按内容自然尺寸工作，避免约束层层打架。
 
 ### 第 12 课 `【核心必学】` 高性能长列表：ListView.builder 与 Sliver 全家桶
 
-滚动列表一旦超过几十项，就不应把所有子 Widget 一次性塞进 `Column`。`ListView.builder` 按需构建可见项，回收屏幕外 Element；将 `itemExtent`、`prototypeItem` 或 `itemBuilder` 设计得足够稳定，可以进一步减少测量成本。列表项要有稳定身份键，数据源变化应通知正确的插入/删除/更新范围，避免每来一条消息就全列表重建。
+滚动列表一旦超过几十项，就不应把所有子 Widget 一次性塞进 `Column`。`ListView.builder` 按需构建可见项，回收屏幕外 Element；将 `itemExtent`、`prototypeItem` 或 `itemBuilder` 设计得足够稳定，可以进一步减少测量成本。
 
-`Sliver` 是可以在 `CustomScrollView` 中协同滚动的片段。`SliverAppBar` 做折叠头部，`SliverGrid` 做网格，`SliverList`/`SliverGrid` 承接动态数据，`SliverToBoxAdapter` 放固定内容，`SliverFillRemaining` 处理空状态或底部占位。把普通 `ListView` 嵌套到 `Column` 经常触发无界高度，改用 Sliver 能同时解决布局与视觉一体化。
+列表项要有稳定身份键，数据源变化应通知正确的插入/删除/更新范围，避免每来一条消息就全列表重建。
+
+`Sliver` 是可以在 `CustomScrollView` 中协同滚动的片段。`SliverAppBar` 做折叠头部，`SliverGrid` 做网格，`SliverList`/`SliverGrid` 承接动态数据，`SliverToBoxAdapter` 放固定内容，`SliverFillRemaining` 处理空状态或底部占位。
+
+把普通 `ListView` 嵌套到 `Column` 经常触发无界高度，改用 Sliver 能同时解决布局与视觉一体化。
 
 | 方案 | 构建策略 | 适合 | 注意 |
 | --- | --- | --- | --- |
@@ -704,6 +791,7 @@ CustomScrollView（抢占一个滚动位置）
  ├── SliverGrid.builder（图片/商品）
  └── SliverFillRemaining（无数据时的空状态）
 ```
+
 
 ```dart
 class MessageList extends StatelessWidget {
@@ -738,11 +826,16 @@ class MessageList extends StatelessWidget {
 }
 ```
 
+
 重点提醒：`ListView.builder` 的 builder 可能在一帧内被调用多次，必须是无副作用的纯构建逻辑；滚动位置、分页游标和去重任务放状态层。列表项使用 `Expanded` 时只能放在其内部 Row/Column，不能把 `Expanded` 直接传给 `ListView.itemBuilder`，否则会出现 ParentDataWidget 错误。
 
 ### 第 13 课 `【核心必学】` 互动实验室：约束传递、Key 复用与刷新诊断
 
-这一课把前两节的抽象规则变成可操作的离线实验。约束实验室让你选择四种父容器和四种子组件，系统依据父级给出的约束和子组件需求，展示是否出现 `RenderFlex overflowed`、`Vertical viewport was given unbounded height` 或 ParentDataWidget 错误，并给出最小修复代码。不要只记结论，重点观察“父级给了什么约束、子级为什么无法完成布局”这条因果链。
+这一课把前两节的抽象规则变成可操作的离线实验。
+
+约束实验室让你选择四种父容器和四种子组件，系统依据父级给出的约束和子组件需求，展示是否出现 `RenderFlex overflowed`、`Vertical viewport was given unbounded height` 或 ParentDataWidget 错误，并给出最小修复代码。
+
+不要只记结论，重点观察“父级给了什么约束、子级为什么无法完成布局”这条因果链。
 
 三棵树与 Key 演练器模拟三个彩色方块的 `State` 计数。无 Key 时交换或头部插入会暴露 Element 按位置复用，计数看似跟着位置走而不是跟着业务项走；切到 `ValueKey` 后，框架可以按 key 匹配旧节点并搬运状态。`GlobalKey` 不是修复这个问题的常用默认答案，它成本更高，通常只用于跨父级保留状态、访问节点或迁移整棵子树。
 
@@ -767,6 +860,7 @@ State:          [红计数,绿计数,蓝计数]
 旧 Element: 按 key 找到并移动对应 Element 与 State
 结果：每个业务项带着自己的 State 一起走
 ```
+
 
 ```dart
 List<Widget> buildTiles(List<Item> items, {required bool useKey}) {
@@ -794,11 +888,14 @@ class Tile extends StatefulWidget {
 }
 ```
 
+
 重点提醒：用工具验证预测，再回到真实代码核对约束树与 Element 日志。不要把“加 key”当万能药：状态放在全局容器里却靠 `UniqueKey` 强行保留旧节点，会制造内存泄漏和全局刷新。验收标准是你能不看答案解释一次交换为什么错位，以及 ValueKey 为什么让 State 跟随正确项。
 
 ### 第 14 课 `【核心必学】` 表单校验、键盘遮挡、SafeArea 与无障碍国际化
 
-表单不是几个 `TextFormField` 堆起来，而是输入、校验、提交、防重复、错误恢复和可访问性的完整状态机。`Form` 与 `GlobalKey<FormState>` 负责集中校验，验证器返回 `null` 表示通过、返回文案表示错误；异步提交期间按钮禁用，失败后保留用户输入并定位出错字段。键盘弹出会压缩可用高度，长表单必须可滚动，提交按钮不能被底部手势区遮住。
+表单不是几个 `TextFormField` 堆起来，而是输入、校验、提交、防重复、错误恢复和可访问性的完整状态机。`Form` 与 `GlobalKey<FormState>` 负责集中校验，验证器返回 `null` 表示通过、返回文案表示错误；异步提交期间按钮禁用，失败后保留用户输入并定位出错字段。
+
+键盘弹出会压缩可用高度，长表单必须可滚动，提交按钮不能被底部手势区遮住。
 
 无障碍从设计开始：给图标按钮可读语义，给文本设置足够对比度，不用颜色作为唯一状态；`Semantics` 可补充 label、hint、按钮角色与合并策略，但优先级应放在正确使用原生按钮和文本上。国际化使用 `l10n` 与 `arb` 资源文件，支持 `RTL` 从右到左布局时要用 start/end 代替死板的 left/right，测试阿拉伯语等长文案能否换行。
 
@@ -823,6 +920,7 @@ class Tile extends StatefulWidget {
 布局：MediaQuery.viewInsets.bottom + SafeArea
       └── scrollPadding / 可滚动容器承接键盘压缩
 ```
+
 
 ```dart
 class LoginForm extends StatefulWidget {
@@ -889,13 +987,16 @@ class _LoginFormState extends State<LoginForm> {
 }
 ```
 
+
 重点提醒：`TextEditingController`、`FocusNode` 和动画控制器都要释放；错误文案应来自 `arb` 而不是拼接英文。国际化目录名、语言代码和占位符必须在资源生成命令中核验，不能凭经验猜一个 `.arb` 自动生效。无障碍验收应使用真实读屏或 `Semantics` 检查器，而不是只看截图。
 
 ### 第 15 课 `【核心必学】` ThemeData、Material 3、Cupertino 与暗色模式
 
 Flutter 的主题是上下文驱动的设计令牌集合。`ThemeData` 管理 Material 的颜色、字体、组件形状与状态色；Material 3 通过 `ColorScheme` 和 `useMaterial3` 统一视觉语义。暗色模式不是把背景刷黑，而是同时调整对比度、图标、分割线、禁用态与图片遮罩，保证正文、次要文本和按钮在换肤后仍可读。
 
-同一套业务可以在平台原生质感上做差异：Android/Web 多用 Material，iOS 可使用 `Cupertino` 组件或按平台定制导航与触感，但不要为了“看起来像 iOS”复制两套业务逻辑。主题应通过 `Theme.of(context)` 读取，颜色从 `colorScheme` 派生；团队还应把品牌色、间距和圆角集中管理，避免每个页面写 `Color(0x...)`。
+同一套业务可以在平台原生质感上做差异：Android/Web 多用 Material，iOS 可使用 `Cupertino` 组件或按平台定制导航与触感，但不要为了“看起来像 iOS”复制两套业务逻辑。主题应通过 `Theme.of(context)` 读取，颜色从 `colorScheme` 派生；
+
+团队还应把品牌色、间距和圆角集中管理，避免每个页面写 `Color(0x...)`。
 
 | 主题层 | 作用 | 推荐来源 | 常见错误 |
 | --- | --- | --- | --- |
@@ -919,6 +1020,7 @@ Theme.of(context).colorScheme
  ├── onSurface         → 正文
  └── errorContainer    → 可恢复错误区
 ```
+
 
 ```dart
 class FlutterTheme {
@@ -965,13 +1067,16 @@ class AppRoot extends StatelessWidget {
 }
 ```
 
+
 重点提醒：颜色对比度、字号缩放和暗色图片要一起测；`Cupertino` 适配是体验优化，不应让路由、鉴权和数据层出现平台分叉。`ThemeMode.system` 跟随系统变化时，页面若把颜色缓存在状态里要及时响应，最佳做法是统一从上下文读取主题令牌。
 
 ## 阶段三：进阶——状态管理、路由、网络存储与并发（第 16–23 课）
 
 ### 第 16 课 `【核心必学】` 基础共享状态：InheritedWidget、InheritedModel 与监听器
 
-状态管理的起点不是第三方库，而是理解“谁持有状态、谁依赖状态、变化影响多大范围”。`InheritedWidget` 把数据放在树上，后代通过 `dependOnInheritedWidgetOfExactType` 建立依赖；父级更新后，依赖者会重建。`InheritedModel` 进一步把依赖按 aspect 分组，适合一个大容器里只有部分字段变化；`InheritedNotifier` 则把 `Listenable` 的变化转成依赖刷新。
+状态管理的起点不是第三方库，而是理解“谁持有状态、谁依赖状态、变化影响多大范围”。`InheritedWidget` 把数据放在树上，后代通过 `dependOnInheritedWidgetOfExactType` 建立依赖；父级更新后，依赖者会重建。
+
+`InheritedModel` 进一步把依赖按 aspect 分组，适合一个大容器里只有部分字段变化；`InheritedNotifier` 则把 `Listenable` 的变化转成依赖刷新。
 
 `ChangeNotifier` 提供添加/移除监听和 `notifyListeners`，`ValueListenableBuilder` 只监听一个 `ValueListenable<T>`，适合局部小状态。监听器必须在 `dispose` 或组件退出时移除。共享状态越大，重建范围越难控制；先用最小所有权模型，确认确实存在跨页面同步后再引入全局容器。
 
@@ -995,6 +1100,7 @@ changeNotifier.notifyListeners()
       └── 所有依赖 Element.markNeedsBuild()
           （粒度靠拆分 Scope / aspect 控制）
 ```
+
 
 ```dart
 class CartController extends ChangeNotifier {
@@ -1033,11 +1139,16 @@ class CartBadge extends StatelessWidget {
 }
 ```
 
+
 重点提醒：`ChangeNotifier` 本身不是线程安全容器，也不应该被当成全局单例无限堆积；每次 `notifyListeners` 都会遍历监听者。若页面只关心一个字段，把字段拆成独立 `ValueNotifier` 或使用选择器，比让整页监听整对象更稳定。
 
 ### 第 17 课 `【核心必学】` 状态管理全景选型：Provider、Riverpod 与 Bloc/Cubit
 
-`Provider` 的优点是与 Flutter 树集成简单、学习成本低，但依赖 `BuildContext`，大型项目中容易形成多层嵌套和运行时找不到 Provider 的问题。Riverpod 把依赖关系声明成 provider，可声明编译期能力、自动释放、组合与覆盖，`ConsumerWidget` 负责在 build 中订阅；`Notifier` 管理同步状态，`AsyncNotifier` 管理异步加载/提交状态。Bloc/Cubit 则以事件或方法驱动单向数据流，适合需要严格审计状态变迁的团队。
+`Provider` 的优点是与 Flutter 树集成简单、学习成本低，但依赖 `BuildContext`，大型项目中容易形成多层嵌套和运行时找不到 Provider 的问题。
+
+Riverpod 把依赖关系声明成 provider，可声明编译期能力、自动释放、组合与覆盖，`ConsumerWidget` 负责在 build 中订阅；`Notifier` 管理同步状态，`AsyncNotifier` 管理异步加载/提交状态。
+
+Bloc/Cubit 则以事件或方法驱动单向数据流，适合需要严格审计状态变迁的团队。
 
 没有“绝对最好”的库。一个页面只有局部表单，`setState` 更清晰；跨路由共享登录态和缓存，Riverpod 的依赖注入与自动释放更省心；复杂流程需要事件回放和团队规范，Bloc 的状态机更容易治理。关键是统一所有权、错误模型和测试方式，不要在同一个页面同时混用五种状态方案。
 
@@ -1061,6 +1172,7 @@ Repository ──► Dio / 本地缓存
 ref.read(provider.notifier).refresh()
 禁止 UI 直接修改内部列表
 ```
+
 
 ```dart
 final notesProvider =
@@ -1101,11 +1213,14 @@ class NotesPage extends ConsumerWidget {
 }
 ```
 
+
 重点提醒：Riverpod 的 `ref.watch` 放在 build 中订阅，事件回调里用 `ref.read` 取一次性引用；不要为了省事把所有状态放进一个巨大的 `StateNotifier`。`AsyncNotifier` 刷新时要保留旧数据的策略应由产品决定，直接把页面闪成 loading 只是最容易写，不一定是最佳体验。
 
 ### 第 18 课 `【核心必学】` go_router：StatefulShellRoute 保活与深度链接
 
-路由不是“页面跳转函数集合”，而是可被系统、通知、浏览器和外部链接进入的状态机。`go_router` 用声明式路由表和 `GoRouterState` 表达路径参数、查询参数与重定向。登录守卫应在 redirect 中基于统一认证状态做纯判断，避免在页面 build 里偷偷 `Navigator.push`；外部 Deep Link（App Links / Universal Links）要验证来源、参数和未登录回跳路径。
+路由不是“页面跳转函数集合”，而是可被系统、通知、浏览器和外部链接进入的状态机。`go_router` 用声明式路由表和 `GoRouterState` 表达路径参数、查询参数与重定向。登录守卫应在 redirect 中基于统一认证状态做纯判断，避免在页面 build 里偷偷 `Navigator.push`；
+
+外部 Deep Link（App Links / Universal Links）要验证来源、参数和未登录回跳路径。
 
 `StatefulShellRoute` 适合底部导航的多个分支，每个分支有独立导航栈，切换 tab 时保留滚动位置和局部状态。分支 shell 应该很薄，只负责导航壳和徽标，不要把业务数据复制一份到每个 tab。Web 端还要验证 URL 刷新可恢复，不能只在内存里的 go 调用能跑。
 
@@ -1129,6 +1244,7 @@ GoRouter.redirect
                     └── branch 2：我的栈
 返回键只在当前 branch 内 pop，根返回退出应用
 ```
+
 
 ```dart
 GoRouter buildRouter(Ref ref) {
@@ -1188,13 +1304,16 @@ GoRouter buildRouter(Ref ref) {
 }
 ```
 
+
 重点提醒：Deep Link 是不可信输入，路径 ID 也要校验长度与格式；Android intent-filter、iOS Associated Domains 和 Web 服务器回退页要在平台侧配置。`StatefulShellRoute` 保活的是分支 Element/Route 状态，不代表数据永远新鲜，返回 tab 时仍应让缓存按过期策略检查。
 
 ### 第 19 课 `【核心必学】` dio 工业级封装：拦截器、Token Refresh 锁与 WebSocket
 
 网络层要统一处理超时、错误映射、鉴权、重试边界、取消和日志脱敏。`dio` 的拦截器可以把这些横切逻辑收拢到客户端，但不要把业务判断塞进全局拦截器：401 可能需要刷新令牌，403 通常应直接提示权限不足，网络超时和服务器业务错误也要区分。请求取消用 `CancelToken`，页面退出时取消未完成请求，避免旧结果覆盖新状态。
 
-并发 401 是经典事故：十个请求同时失败，如果每个都去刷新 Token，会触发旋转失效与风暴。`Token Refresh` 必须做 single-flight 锁：第一个失败请求负责刷新，其他请求等待同一个 Future，刷新成功后重放原请求一次，失败则清理会话。实时连接可评估 `WebSocket`，但它有独立的重连状态机与心跳，不要伪装成普通 GET；站内可衔接 [《WebSocket 实战》](../websocket-realtime-course/WebSocket实时双向通信_RFC6455到高并发集群精通教程.html)。
+并发 401 是经典事故：十个请求同时失败，如果每个都去刷新 Token，会触发旋转失效与风暴。`Token Refresh` 必须做 single-flight 锁：第一个失败请求负责刷新，其他请求等待同一个 Future，刷新成功后重放原请求一次，失败则清理会话。
+
+实时连接可评估 `WebSocket`，但它有独立的重连状态机与心跳，不要伪装成普通 GET；站内可衔接 [《WebSocket 实战》](../websocket-realtime-course/WebSocket实时双向通信_RFC6455到高并发集群精通教程.html)。
 
 | 问题 | 错误做法 | 正确策略 | 验收 |
 | --- | --- | --- | --- |
@@ -1220,6 +1339,7 @@ AuthInterceptor
 
 独立连接：WebSocket（连接/心跳/序列/重连/离线队列）
 ```
+
 
 ```dart
 class AuthInterceptor extends Interceptor {
@@ -1255,11 +1375,14 @@ class AuthInterceptor extends Interceptor {
 }
 ```
 
+
 重点提醒：刷新请求本身不能再经过同一个 AuthInterceptor，否则刷新接口返回 401 会无限递归；要设独立 Dio 或跳过标记。业务错误码即使 HTTP 200 也要统一映射，重试只对幂等请求或服务端明确可安全重放的接口开放。日志必须默认脱敏，不要靠上线前记得删 `print`。
 
 ### 第 20 课 `【核心必学】` Freezed、json_serializable、build_runner 与依赖注入
 
-数据模型的生产力来自“生成可维护的样板，而不是生成黑盒”。`json_serializable` 根据类和注解生成 `fromJson/toJson`，`Freezed` 生成不可变模型、联合类型、`copyWith` 与值相等；`build_runner` 执行代码生成。生成文件应纳入构建可复现策略，字段命名与未知字段策略要明确，外部 JSON 缺字段、类型错误不能被静默吞掉。
+数据模型的生产力来自“生成可维护的样板，而不是生成黑盒”。`json_serializable` 根据类和注解生成 `fromJson/toJson`，`Freezed` 生成不可变模型、联合类型、`copyWith` 与值相等；`build_runner` 执行代码生成。
+
+生成文件应纳入构建可复现策略，字段命名与未知字段策略要明确，外部 JSON 缺字段、类型错误不能被静默吞掉。
 
 依赖注入解决“高层依赖抽象、低层提供实现”。`GetIt` 是轻量服务定位器，`Injectable` 配合代码生成注册依赖；它们在运行时按类型取对象，边界不清晰时会隐藏依赖关系。UI 页面优先通过 Provider/Widget 树注入状态，网络、数据库和平台服务可在启动入口集中注册，测试用 fake 覆盖，严禁在业务深处藏全局可变单例。
 
@@ -1286,6 +1409,7 @@ JSON Map ──fromJson──► 不可变模型 ──► UI State
             异常/缺字段 ──► FormatException 或错误对象
 ```
 
+
 ```dart
 part 'note.g.dart';
 
@@ -1310,11 +1434,14 @@ Future<void> configureDependencies() async {
 }
 ```
 
+
 重点提醒：`build_runner` 生成失败时先读第一个根异常，不要连续盲跑 `build_runner delete` 把生成文件全删；生成命令应固定在工作流，不应要求每个新人靠记忆执行。`GetIt` 类型注册冲突要在启动测试就暴露，服务必须在测试 teardown 重置，避免单例污染下一组用例。
 
 ### 第 21 课 `【核心必学】` 本地持久化选型：SharedPreferencesAsync、安全存储与 sqflite
 
-本地持久化要按数据性质选工具。小量偏好设置可用 `SharedPreferencesAsync`，它把旧同步 API 升级为异步读写，减少启动阻塞；密码、令牌和私钥材料应放平台安全存储，不能写普通偏好或 SQLite 明文；结构化列表与事务查询使用 `sqflite` 或 Drift，后者提供类型安全查询与迁移，Hive/Isar 等方案需核对维护活跃度、平台支持和加密策略。
+本地持久化要按数据性质选工具。小量偏好设置可用 `SharedPreferencesAsync`，它把旧同步 API 升级为异步读写，减少启动阻塞；密码、令牌和私钥材料应放平台安全存储，不能写普通偏好或 SQLite 明文；
+
+结构化列表与事务查询使用 `sqflite` 或 Drift，后者提供类型安全查询与迁移，Hive/Isar 等方案需核对维护活跃度、平台支持和加密策略。
 
 文件缓存要用 `path_provider` 获取应用沙箱目录，原子写入时先写临时文件再 rename，避免进程被杀产生半个 JSON。数据库升级必须有 schema version 与顺序迁移，测试从旧版本升级；缓存要设过期、容量和清理策略，不要把服务器完整数据永久塞进设备。敏感数据还要考虑备份与截图策略。
 
@@ -1335,6 +1462,7 @@ Future<void> configureDependencies() async {
 启动顺序：
 路径解析 → 打开数据库/迁移 → 读取最小首屏状态 → 其余延迟加载
 ```
+
 
 ```dart
 class NoteDatabase {
@@ -1371,11 +1499,14 @@ final prefs = SharedPreferencesAsync();
 Future<void> saveTheme(bool dark) => prefs.setBool('dark_mode', dark);
 ```
 
+
 重点提醒：`SharedPreferencesAsync` 的异步 API 不要和旧同步缓存混用同一 key；数据库事务内不要 `await` 网络或弹窗，否则锁占很久。Token 刷新后先持久化再发新请求，退出登录要按数据库、安全存储、内存缓存和后台任务顺序清除，避免残留会话。
 
 ### 第 22 课 `【核心必学】` Dart 并发进阶：Isolate、Isolate.run 与端口通信
 
-Dart 主 Isolate 承担 UI 与事件循环，重 CPU 的 JSON 解析、图片处理、加密或大规模排序会阻塞帧。`Isolate` 拥有独立内存堆和执行线程，不能共享普通对象；`Isolate.run` 适合一次性计算，`compute` 是 Flutter 的简便入口，`SendPort` 与 `ReceivePort` 用于长期双向消息。传消息时会复制可发送对象，超大对象复制本身也昂贵，应分块、传引用路径或使用共享内存方案。
+Dart 主 Isolate 承担 UI 与事件循环，重 CPU 的 JSON 解析、图片处理、加密或大规模排序会阻塞帧。`Isolate` 拥有独立内存堆和执行线程，不能共享普通对象；
+
+`Isolate.run` 适合一次性计算，`compute` 是 Flutter 的简便入口，`SendPort` 与 `ReceivePort` 用于长期双向消息。传消息时会复制可发送对象，超大对象复制本身也昂贵，应分块、传引用路径或使用共享内存方案。
 
 不要把每个小函数都扔进 Isolate。创建和通信有固定成本，任务太短反而更慢；应先在 Profile 模式确认 UI 卡顿来自 CPU，再按任务粒度切分。Isolate 内错误必须通过 Future/端口返回，取消要通过显式消息协议，不能让用户退出后后台还无限工作。Web 平台对 Isolate 的支持受浏览器能力影响，需单独验证。
 
@@ -1396,6 +1527,7 @@ Dart 主 Isolate 承担 UI 与事件循环，重 CPU 的 JSON 解析、图片处
    │                                     │
    └── 退出：发送 stop 并 await 清理 ───►
 ```
+
 
 ```dart
 Future<int> parseInBackground(String payload) {
@@ -1431,6 +1563,7 @@ Future<void> longLivedWorker() async {
 }
 ```
 
+
 重点提醒：可发送对象并非任意闭包和平台对象；测试时要用数据量与真实设备验证复制成本。`compute`/`Isolate.run` 的回调不能捕获整个 State 或 BuildContext。长驻 Worker 要有队列上限、超时、取消和退出协议，否则会把一次性能优化变成新的资源泄漏。
 
 ### 第 23 课 `【核心必学】` 生态插件避坑、WebView 安全与 Biometric 生物识别
@@ -1463,6 +1596,7 @@ WebView
      └── 未知 scheme/JS bridge 调用 → 拒绝并记录
 ```
 
+
 ```dart
 Future<bool> canUseBiometric(LocalAuthentication auth) async {
   final available = await auth.canCheckBiometrics;
@@ -1489,15 +1623,20 @@ bool allowedNavigation(Uri uri) {
 }
 ```
 
+
 重点提醒：生物识别不是密码替代品的免责牌，设备被越狱、密钥被导出或用户换手机后，服务端必须能吊销会话。WebView 的安全配置不能只靠前端拦截，原生端也要校验 bridge 参数与返回类型；插件升级要跑原生构建、权限拒绝和冷启动回归，不能只跑 Dart 单元测试。
 
 ## 阶段四：深入——三棵树、Impeller 渲染、自定义绘制与原生桥接（第 24–32 课）
 
 ### 第 24 课 `【进阶精通】` 三棵树核心原理：Widget、Element、RenderObject 与 RenderBox
 
-Flutter 把“配置”和“运行时实例”分开。`Widget Tree` 是不可变配置树，描述你希望界面长什么样；每次父级重建都会生成新的 Widget 实例，但 Element 可以复用旧节点。`Element Tree` 保存生命周期、上下文和子树关系，负责比较新旧 Widget 并决定更新、插入、移动或删除。RenderObject Tree 才真正做布局、绘制和命中测试；常见的盒子协议实现是 `RenderBox`。
+Flutter 把“配置”和“运行时实例”分开。`Widget Tree` 是不可变配置树，描述你希望界面长什么样；每次父级重建都会生成新的 Widget 实例，但 Element 可以复用旧节点。`Element Tree` 保存生命周期、上下文和子树关系，负责比较新旧 Widget 并决定更新、插入、移动或删除。
 
-`Widget.canUpdate(oldWidget, newWidget)` 判断是否可以复用 Element：运行时类型相同，并且 key 相同。更新时框架把新配置交给旧 Element，而不是把整棵树销毁；只有类型或 key 不匹配才卸载旧子树并创建新子树。理解这点就能解释为什么改变 key 会重置 State、为什么提取 `const` 子 Widget 能减少无意义更新。
+RenderObject Tree 才真正做布局、绘制和命中测试；常见的盒子协议实现是 `RenderBox`。
+
+`Widget.canUpdate(oldWidget, newWidget)` 判断是否可以复用 Element：运行时类型相同，并且 key 相同。更新时框架把新配置交给旧 Element，而不是把整棵树销毁；只有类型或 key 不匹配才卸载旧子树并创建新子树。
+
+理解这点就能解释为什么改变 key 会重置 State、为什么提取 `const` 子 Widget 能减少无意义更新。
 
 | 树 | 节点性质 | 主要职责 | 生命周期 | 常见观察 |
 | --- | --- | --- | --- | --- |
@@ -1522,6 +1661,7 @@ RenderObject Tree ── 标记 layout/paint，必要时重算
 若类型或 key 改变：
 canUpdate=false → 卸载旧 E1 → 创建新 Element → 新 RenderObject
 ```
+
 
 ```dart
 class PriceText extends StatelessWidget {
@@ -1562,11 +1702,16 @@ class _PricePageState extends State<PricePage> {
 }
 ```
 
+
 重点提醒：不要试图从业务代码里“手动修改 RenderObject”来绕开框架；绝大多数问题应在 Widget/状态层解决。用 DevTools 的 Widget Rebuild Stats 和 Element 高亮观察，而不是只凭打印猜测。知道三棵树不等于能解释 Key，下一课要把复用身份讲透。
 
 ### 第 25 课 `【进阶精通】` Key 全家桶：ValueKey、ObjectKey、UniqueKey 与 GlobalKey
 
-Key 的唯一目的，是告诉 Element 在重建时“这两个 Widget 是不是同一个身份”。`ValueKey<T>` 用值相等判断身份，适合业务 ID；`ObjectKey` 用对象身份比较，适合没有稳定业务字段但对象引用稳定的场景；`UniqueKey` 每次构造都认为不相等，会导致旧 Element 被卸载、新 Element 被创建，常用于强制重置一个短暂动画或编辑器，而不是常规列表。`GlobalKey` 在整棵树范围内唯一，能保留跨父级移动的状态并访问 BuildContext，但成本高且让树结构更难推理。
+Key 的唯一目的，是告诉 Element 在重建时“这两个 Widget 是不是同一个身份”。`ValueKey<T>` 用值相等判断身份，适合业务 ID；`ObjectKey` 用对象身份比较，适合没有稳定业务字段但对象引用稳定的场景；
+
+`UniqueKey` 每次构造都认为不相等，会导致旧 Element 被卸载、新 Element 被创建，常用于强制重置一个短暂动画或编辑器，而不是常规列表。
+
+`GlobalKey` 在整棵树范围内唯一，能保留跨父级移动的状态并访问 BuildContext，但成本高且让树结构更难推理。
 
 常见误区是给列表加随机 `UniqueKey()`：这会让每次刷新都全量销毁重建，动画重置、TextInput 丢焦点、滚动抖动。另一个误区是 `GlobalKey` 滥用导致重复 key 异常或跨页面挂载冲突。只有确实需要“同一个 State 跨父级搬家”或“从外部触发某个全局节点动作”时才考虑 GlobalKey，并优先寻找局部状态提升方案。
 
@@ -1589,6 +1734,7 @@ GlobalKey.shared       → 全局唯一实例 → 可迁移，但只能挂一处
 2. 移动到新位置：找到匹配 key 的旧 Element
 3. 卸载并新建：没有匹配身份
 ```
+
 
 ```dart
 class EditableRows extends StatefulWidget {
@@ -1632,13 +1778,18 @@ class EditableRowTileState extends State<EditableRowTile> {
 }
 ```
 
+
 重点提醒：Key 唯一性只在同一父级列表内要求，`GlobalKey` 则在整棵树中必须唯一；复制 `GlobalKey` 或把它放进多个分支会触发框架异常。强制刷新前先问“状态是不是放错层了”，列表业务项的身份应由 ID 决定，不要用列表下标或 `DateTime.now()`。
 
 ### 第 26 课 `【进阶精通】` CustomMultiChildLayout、Offstage 与 RepaintBoundary
 
-当 Row/Column/Stack 无法表达复杂关系时，可以用自定义布局。Flutter 中常用的是 `CustomMultiChildLayout` + `MultiChildLayoutDelegate`：delegate 在 `performLayout` 中通过 `layoutChild` 计算每个槽位尺寸，再用 `positionChild` 指定坐标。这属于自定义布局协议而非随意的 class 名；`CustomLayout` 是概念称呼，写代码要使用当前 SDK 真实提供的 API 并核对版本。
+当 Row/Column/Stack 无法表达复杂关系时，可以用自定义布局。Flutter 中常用的是 `CustomMultiChildLayout` + `MultiChildLayoutDelegate`：delegate 在 `performLayout` 中通过 `layoutChild` 计算每个槽位尺寸，再用 `positionChild` 指定坐标。
 
-`Offstage` 保留子树布局但不绘制、不命中测试，适合切换隐藏但仍想保持某些状态的元素；`Opacity(0)` 仍可能参与绘制与合成，`Visibility` 则可通过 `maintainState`、`maintainAnimation` 等参数精确控制是否保留状态、动画和语义。`RepaintBoundary` 把子树绘制隔离到独立图层，能避免父级动画触发大范围重绘，但过多图层会增加内存和合成成本，应只包住真正高频或昂贵区域。
+这属于自定义布局协议而非随意的 class 名；`CustomLayout` 是概念称呼，写代码要使用当前 SDK 真实提供的 API 并核对版本。
+
+`Offstage` 保留子树布局但不绘制、不命中测试，适合切换隐藏但仍想保持某些状态的元素；`Opacity(0)` 仍可能参与绘制与合成，`Visibility` 则可通过 `maintainState`、`maintainAnimation` 等参数精确控制是否保留状态、动画和语义。
+
+`RepaintBoundary` 把子树绘制隔离到独立图层，能避免父级动画触发大范围重绘，但过多图层会增加内存和合成成本，应只包住真正高频或昂贵区域。
 
 | 方案 | 是否布局 | 是否绘制 | 是否命中测试 | 保留 State | 适用 |
 | --- | --- | --- | --- | --- | --- |
@@ -1659,6 +1810,7 @@ CustomMultiChildLayout
 各槽位尺寸 + 位置都由 delegate 明确决定
 误差：忘记 layoutChild 会导致子项没有 size 或断言
 ```
+
 
 ```dart
 class StackedHeaderLayout extends StatelessWidget {
@@ -1710,11 +1862,14 @@ class PreviewPane extends StatelessWidget {
 }
 ```
 
+
 重点提醒：`performLayout` 必须是纯布局计算，不要在里面发网络、读文件或创建控制器；所有子项只能布局一次，否则会触发断言或重复计算。`Offstage` 不等于释放资源，隐藏子树仍然占内存；`RepaintBoundary` 不是“加了就快”，要通过 DevTools 的 raster/repaint 数据比较后保留。
 
 ### 第 27 课 `【进阶精通】` CustomPainter、CustomPaint 与 Canvas 自绘
 
-当现成 Widget 难以表达仪表盘、波形、复杂图表或游戏化背景时，可以用 `CustomPainter` + `CustomPaint` 直接通过 `Canvas` 绘制。`paint` 负责画线、路径、圆弧和文字，`shouldRepaint` 决定旧 painter 是否必须重绘；图片、动画和状态变化越频繁，越要控制重绘范围。绘制文字时还要处理 `TextPainter` 的布局与文本方向，不能直接假设字体宽度。
+当现成 Widget 难以表达仪表盘、波形、复杂图表或游戏化背景时，可以用 `CustomPainter` + `CustomPaint` 直接通过 `Canvas` 绘制。`paint` 负责画线、路径、圆弧和文字，`shouldRepaint` 决定旧 painter 是否必须重绘；
+
+图片、动画和状态变化越频繁，越要控制重绘范围。绘制文字时还要处理 `TextPainter` 的布局与文本方向，不能直接假设字体宽度。
 
 自绘不是越底层越好。图表若能由可访问的 Widget、语义标签和普通布局实现，优先可维护方案；需要高性能粒子、波形或动态仪表，再把绘制集中到 painter。`RepaintBoundary` 隔离重绘，缓存路径与 `Path`/`Picture` 时注意内存上限；颜色从主题读取，不要硬编码只在浅色模式好看的白底。
 
@@ -1738,6 +1893,7 @@ CustomPaint(painter: GaugePainter(value))
                       ▼
                RepaintBoundary 局部栅格化
 ```
+
 
 ```dart
 class GaugePainter extends CustomPainter {
@@ -1794,13 +1950,18 @@ class Gauge extends StatelessWidget {
 }
 ```
 
+
 重点提醒：`shouldRepaint` 返回 false 只有在旧 painter 与新 painter 像素等价时才安全；如果 painter 依赖主题、尺寸或文本宽度，比较字段要完整。Canvas 中大量 `save/restore` 要成对，文字与路径要测试小屏、高 DPI 和 RTL，别把无障碍与本地化留到最后补。
 
 ### 第 28 课 `【进阶精通】` Impeller、线程模型、Shader Jank 与 FragmentProgram
 
-渲染帧经历构建 Widget/Element、布局、绘制、合成到栅格化。`UI Thread` 主要处理 Dart 与框架的构建和图层生成，`Raster Thread` 把 LayerTree 真正转成 GPU 指令；两者通过线程流水线协作，但大量同步等待仍会造成一帧超时。Skia 与 Impeller 是渲染后端的演化：Impeller 通过预编译着色器和更稳定的管线减少运行时编译抖动，iOS 与 `Impeller Android` 的默认/可用状态随版本变化，必须以当前 SDK 和官方文档核验。
+渲染帧经历构建 Widget/Element、布局、绘制、合成到栅格化。`UI Thread` 主要处理 Dart 与框架的构建和图层生成，`Raster Thread` 把 LayerTree 真正转成 GPU 指令；两者通过线程流水线协作，但大量同步等待仍会造成一帧超时。
 
-`Shader Jank` 经常来自首次使用某材质或效果时现场编译着色器，表现为前几帧突然卡顿。根治思路包括升级到支持更稳定着色器管线的后端、减少不必要的 saveLayer/滤镜/复杂阴影、预热关键绘制、拆分昂贵层和用 Profile 模式确认曲线；不要拿 Debug 帧率判断。自定义 Shader 可用 `FragmentProgram` 从资源加载 GLSL 片段程序，再以 `Shader` 设置 uniform 并绘制到 Canvas，但每个平台支持格式与限制要核对。
+Skia 与 Impeller 是渲染后端的演化：Impeller 通过预编译着色器和更稳定的管线减少运行时编译抖动，iOS 与 `Impeller Android` 的默认/可用状态随版本变化，必须以当前 SDK 和官方文档核验。
+
+`Shader Jank` 经常来自首次使用某材质或效果时现场编译着色器，表现为前几帧突然卡顿。根治思路包括升级到支持更稳定着色器管线的后端、减少不必要的 saveLayer/滤镜/复杂阴影、预热关键绘制、拆分昂贵层和用 Profile 模式确认曲线；不要拿 Debug 帧率判断。
+
+自定义 Shader 可用 `FragmentProgram` 从资源加载 GLSL 片段程序，再以 `Shader` 设置 uniform 并绘制到 Canvas，但每个平台支持格式与限制要核对。
 
 | 观察点 | 可能原因 | UI Thread 证据 | Raster Thread 证据 | 处理 |
 | --- | --- | --- | --- | --- |
@@ -1825,6 +1986,7 @@ Profile 真机 → 录帧时间线 → 找首次绘制/滤镜节点
         ├── saveLayer → 缩小范围/移除 blur
         └── 纹理上传 → 图片按目标尺寸解码
 ```
+
 
 ```dart
 class ShaderWarmup extends StatefulWidget {
@@ -1856,11 +2018,14 @@ Future<FragmentProgram> loadProgram() async {
 }
 ```
 
+
 重点提醒：Impeller 不等于“所有卡顿消失”，阴影、模糊、超采样、复杂裁剪仍会让 Raster Thread 超时。用 Profile 模式抓帧并同时看 UI/Raster 两段，不要把 Dart 代码微优化当成渲染瓶颈的默认答案。自定义 Shader 的统一变量名与类型必须和资源程序严格匹配，缺少 uniform 会在运行时直接报错。
 
 ### 第 29 课 `【进阶精通】` 原生通道大全：MethodChannel、EventChannel 与 Pigeon
 
-Flutter 与原生系统通信有三类常见通道。`MethodChannel` 是一问一答式方法调用，适合启动原生页面、获取设备信息；`EventChannel` 是原生向 Dart 的事件流，适合传感器/状态订阅；`BasicMessageChannel` 传原始消息，适合双向协议或简单 JSON。通道调用跨线程和编解码，不能把大文件或高频音视频帧塞进去，更不能阻塞平台主线程。
+Flutter 与原生系统通信有三类常见通道。`MethodChannel` 是一问一答式方法调用，适合启动原生页面、获取设备信息；`EventChannel` 是原生向 Dart 的事件流，适合传感器/状态订阅；`BasicMessageChannel` 传原始消息，适合双向协议或简单 JSON。
+
+通道调用跨线程和编解码，不能把大文件或高频音视频帧塞进去，更不能阻塞平台主线程。
 
 `Pigeon` 通过代码生成类型安全的消息接口和编解码器，减少字符串方法名、手写 Maps 与类型漂移。无论是否用 Pigeon，都要处理未实现、错误码、取消、版本不匹配和生命周期；Channel 的 name、方法名属于契约，不能随意重命名。原生代码里的异常要转换为可理解的错误，不要让 Dart 只收到空指针或崩溃。
 
@@ -1883,6 +2048,7 @@ EventChannel 订阅 ────────────────► 原生�
 Pigeon：
 接口定义 → 生成 Dart + Kotlin/Swift 代码 → 类型检查 → 编解码
 ```
+
 
 ```dart
 class DeviceBridge {
@@ -1908,11 +2074,14 @@ class DeviceBridge {
 }
 ```
 
+
 重点提醒：Channel 调用不是无成本函数，跨端往返可能阻塞 UI 帧；频繁数据要批处理、节流或改用专用平台视图/纹理。平台异常码要分“参数错误、权限拒绝、未实现、系统失败”，Dart 侧不要把所有错误都 catch 成空字符串。Pigeon 的生成文件与原生工程要同版本更新，避免接口契约悄悄漂移。
 
 ### 第 30 课 `【进阶精通】` PlatformView、AndroidView、UiKitView 与 Texture
 
-完全用 Flutter 重写地图、相机、播放器和支付 SDK 往往不划算。`PlatformView` 可以在 Flutter 树里嵌入原生视图：Android 使用 `AndroidView`/平台视图注册，iOS 使用 `UiKitView`，它们有各自的合成、手势和性能成本。混合渲染会出现焦点、键盘、透明背景、裁剪和手势冲突，必须逐端验收，而不是只在模拟器里看到一个矩形。
+完全用 Flutter 重写地图、相机、播放器和支付 SDK 往往不划算。`PlatformView` 可以在 Flutter 树里嵌入原生视图：Android 使用 `AndroidView`/平台视图注册，iOS 使用 `UiKitView`，它们有各自的合成、手势和性能成本。
+
+混合渲染会出现焦点、键盘、透明背景、裁剪和手势冲突，必须逐端验收，而不是只在模拟器里看到一个矩形。
 
 `Texture` 是另一条路线：原生侧把视频/相机帧写入外部纹理，Flutter 只绘制一个纹理 Widget。它避免嵌入整棵原生视图，适合高帧率媒体画面，但手势、叠加 UI、生命周期和纹理释放仍由你协调。选择 PlatformView 还是 Texture，要看是否需要原生控件交互、是否需要保持原生渲染精度，以及团队是否能承担双端调试成本。
 
@@ -1936,6 +2105,7 @@ PlatformView
 Flutter 树 ──► 原生视图实例 → 合成器 → 手势/焦点事件回调
    风险：销毁时机、键盘、透明/裁剪、跨平台行为差异
 ```
+
 
 ```dart
 class NativeMapView extends StatelessWidget {
@@ -1968,13 +2138,18 @@ class VideoTexture extends StatelessWidget {
 }
 ```
 
+
 重点提醒：PlatformView 的创建与销毁必须成对，页面退出要停止相机、播放器和传感器；Android/iOS 的合成模式与手势竞争可能在低端机放大。不要用 PlatformView 承载普通按钮或文本，那会让跨平台 UI 一致性白白付出原生桥接成本。
 
 ### 第 31 课 `【进阶精通】` dart:ffi、ffigen、jnigen、Wasm 与 OHOS 新边界
 
-当 Dart Channel 吞吐或延迟不够时，`dart:ffi` 可以直接调用 C ABI 动态库，适合图像处理、算法库、硬件 SDK 的薄封装。`ffigen` 从 C 头文件生成 Dart FFI 绑定，减少手写符号与结构体偏移的误差；`jnigen` 用于生成 Java/Kotlin 绑定，适合复用 JVM 生态。FFI 绕过 Dart 安全边界，必须管理内存所有权、空指针、线程与异常，错误释放会造成崩溃或泄漏。
+当 Dart Channel 吞吐或延迟不够时，`dart:ffi` 可以直接调用 C ABI 动态库，适合图像处理、算法库、硬件 SDK 的薄封装。`ffigen` 从 C 头文件生成 Dart FFI 绑定，减少手写符号与结构体偏移的误差；`jnigen` 用于生成 Java/Kotlin 绑定，适合复用 JVM 生态。
 
-Flutter Web 可以通过 `Wasm` 目标运行 Dart 编译产物，但浏览器能力、第三方插件和 JS 互操作有边界，不能假设移动端包原样可跑。HarmonyOS 上的 Flutter `OHOS` 生态可能来自官方或社区/厂商分支，API 对齐、引擎版本、插件维护和发布流程随项目变化，必须核对所用仓库 release 与许可证，不能把“能编译”当作长期可维护保证。
+FFI 绕过 Dart 安全边界，必须管理内存所有权、空指针、线程与异常，错误释放会造成崩溃或泄漏。
+
+Flutter Web 可以通过 `Wasm` 目标运行 Dart 编译产物，但浏览器能力、第三方插件和 JS 互操作有边界，不能假设移动端包原样可跑。
+
+HarmonyOS 上的 Flutter `OHOS` 生态可能来自官方或社区/厂商分支，API 对齐、引擎版本、插件维护和发布流程随项目变化，必须核对所用仓库 release 与许可证，不能把“能编译”当作长期可维护保证。
 
 | 边界 | 入口 | 生成/封装 | 优势 | 红线 |
 | --- | --- | --- | --- | --- |
@@ -1998,6 +2173,7 @@ Dart 业务
 OHOS：先确认 SDK/引擎 release → 构建插件 → 真机回归 → 许可证审计
 ```
 
+
 ```dart
 typedef NativeAdd = Int32 Function(Int32 a, Int32 b);
 typedef DartAdd = int Function(int a, int b);
@@ -2013,13 +2189,18 @@ Future<int> addWithNative(int a, int b) {
 // jnigen 的目标是生成 Java/Kotlin 调用边界，不要把反射字符串散落业务层
 ```
 
+
 重点提醒：FFI 代码要把原生崩溃当作可能事件，先写最小 smoke test 和越界/空值负例；不要把 Dart 字符串指针直接交给原生长期保存。升级 Flutter 或 Android 16 KB 页对齐策略时，重新检查原生 `.so` 的构建产物与打包配置；OHOS 分支尤其要固定来源、版本和补丁，禁止混用不明二进制。
 
 ### 第 32 课 `【进阶精通】` Flutter 3.24/3.27/3.29 演进与 Android 16 KB 对齐
 
-版本演进不是背发布日期，而是理解升级会改变哪些契约。`Flutter 3.24`、`Flutter 3.27`、`Flutter 3.29` 分别带来 Dart/框架、Impeller、平台工具链和插件兼容方面的持续变化；不同小版本的具体 API 与默认值必须看对应 release notes 和迁移指南。生产升级应拆成“Dart/Flutter SDK、Gradle/AGP、原生插件、测试基线”四层，先在 CI 和真机矩阵验证，再切换团队锁定版本。
+版本演进不是背发布日期，而是理解升级会改变哪些契约。`Flutter 3.24`、`Flutter 3.27`、`Flutter 3.29` 分别带来 Dart/框架、Impeller、平台工具链和插件兼容方面的持续变化；不同小版本的具体 API 与默认值必须看对应 release notes 和迁移指南。
 
-Android 16 KB page size 是原生库对齐与打包适配问题，不是 Dart 层开关。应用若含自定义 `.so`、FFI 或依赖原生 SDK，需要确认库的 ELF 对齐、打包配置和目标设备系统要求；16 KB 适配与兼容旧设备的策略以 Android/Flutter 官方文档为准，不能简单等同于“把 targetSdk 改大”。同一次升级还要检查 Impeller Android、相机/地图 PlatformView、插件空安全和隐私权限。
+生产升级应拆成“Dart/Flutter SDK、Gradle/AGP、原生插件、测试基线”四层，先在 CI 和真机矩阵验证，再切换团队锁定版本。
+
+Android 16 KB page size 是原生库对齐与打包适配问题，不是 Dart 层开关。应用若含自定义 `.so`、FFI 或依赖原生 SDK，需要确认库的 ELF 对齐、打包配置和目标设备系统要求；16 KB 适配与兼容旧设备的策略以 Android/Flutter 官方文档为准，不能简单等同于“把 targetSdk 改大”。
+
+同一次升级还要检查 Impeller Android、相机/地图 PlatformView、插件空安全和隐私权限。
 
 | 升级层 | 主要风险 | 先做什么 | 验收 |
 | --- | --- | --- | --- |
@@ -2039,6 +2220,7 @@ Android 16 KB page size 是原生库对齐与打包适配问题，不是 Dart �
    ├── Profile 真机矩阵（低端/新系统/16 KB 设备）
    └── 灰度发布 + 可回滚版本
 ```
+
 
 ```dart
 class RuntimeCapabilities {
@@ -2063,13 +2245,16 @@ String renderPolicy(RuntimeCapabilities caps) {
 // 对含 FFI 的原生库再执行 ELF/页对齐检查，不能只验证 Dart 单元测试
 ```
 
+
 重点提醒：升级前先锁定当前可回滚构建；不要在周五把 SDK、Gradle、插件和业务功能一起升级。版本常量与平台差异应集中在能力层，UI 不应到处写 `if (isNewVersion)`。商店与设备验收要覆盖旧系统、新系统、16 KB 设备、权限拒绝和后台恢复，报告只写实测结论，不写“理论上支持”。
 
 ## 阶段五：精通——性能剖析、测试工程化、多环境发布与求职（第 33–40 课）
 
 ### 第 33 课 `【进阶精通】` DevTools 性能剖析：重建、帧耗时、内存与图片
 
-性能优化的第一步是测量，不是把 `setState` 改小或到处加 `const`。Flutter DevTools 的 Widget Rebuild Stats 能显示某次交互哪些 Widget 重建、重建次数与耗时；Performance 页面能区分 UI 与 Raster 帧耗时；Memory 页面可观察堆增长、快照和泄漏对象。必须用 `--profile` 在真机测核心路径，Debug 模式的断言、慢速构建和未优化编译会制造假问题。
+性能优化的第一步是测量，不是把 `setState` 改小或到处加 `const`。Flutter DevTools 的 Widget Rebuild Stats 能显示某次交互哪些 Widget 重建、重建次数与耗时；Performance 页面能区分 UI 与 Raster 帧耗时；
+
+Memory 页面可观察堆增长、快照和泄漏对象。必须用 `--profile` 在真机测核心路径，Debug 模式的断言、慢速构建和未优化编译会制造假问题。
 
 帧预算随刷新率变化，60Hz 约 16.7ms，120Hz 约 8.3ms，但真正的目标不是“偶尔一帧快”，而是交互期间持续稳定。常见根因包括列表项全量重建、图片按原图解码、动画触发整棵树重绘、主线程解析大 JSON、同步平台通道和 shader/滤镜抖动。内存问题要看对象引用链与图片缓存，不要只看一次 `usedMemory` 数字。
 
@@ -2093,6 +2278,7 @@ Flutter DevTools（Profile 真机）
         ▼
 只改一个变量 → 复测同一路径 → 记录前后 p50/p95 与掉帧
 ```
+
 
 ```dart
 class CoverImage extends StatelessWidget {
@@ -2124,13 +2310,18 @@ class CoverImage extends StatelessWidget {
 }
 ```
 
+
 重点提醒：先定义用户可感知路径和数字基线，再优化；不要在生产环境启用 Repaint Rainbow 或详细调试打印。每次只改一个变量并复测，优化后检查冷启动、长列表、切后台和低端机，防止把性能问题从 UI Thread 推到内存或 Raster Thread。
 
 ### 第 34 课 `【进阶精通】` 测试金字塔：mocktail、WidgetTester、Golden Test 与集成测试
 
-单元测试验证纯逻辑和状态转换，速度快、定位准；Widget 测试用 `WidgetTester` 驱动界面、点击、输入和 `pump`，断言可见文本、路由和语义；`Golden Test` 比较渲染截图，能发现布局/颜色/字体回归，但对平台字体、渲染器和基准图维护很敏感；`integration_test` 在模拟器或真机跑完整路径，用来验证真实插件、权限和导航集成。金字塔不是禁止端到端测试，而是把大量逻辑放在更快的层。
+单元测试验证纯逻辑和状态转换，速度快、定位准；Widget 测试用 `WidgetTester` 驱动界面、点击、输入和 `pump`，断言可见文本、路由和语义；`Golden Test` 比较渲染截图，能发现布局/颜色/字体回归，但对平台字体、渲染器和基准图维护很敏感；
 
-异步 Widget 测试要用 `await tester.pump()` 推进一帧，定时器用 `pumpAndSettle` 前确认没有无限动画；图片、网络和平台通道要使用 fake。`mocktail` 通过 `when`/`verify` 替代手写 mock，重点断言行为契约，不要把实现细节全写死。Golden 基准要按平台/渲染器分组，升级 Impeller 或字体后显式更新并人工审查 diff。
+`integration_test` 在模拟器或真机跑完整路径，用来验证真实插件、权限和导航集成。金字塔不是禁止端到端测试，而是把大量逻辑放在更快的层。
+
+异步 Widget 测试要用 `await tester.pump()` 推进一帧，定时器用 `pumpAndSettle` 前确认没有无限动画；图片、网络和平台通道要使用 fake。`mocktail` 通过 `when`/`verify` 替代手写 mock，重点断言行为契约，不要把实现细节全写死。
+
+Golden 基准要按平台/渲染器分组，升级 Impeller 或字体后显式更新并人工审查 diff。
 
 | 测试层 | 工具 | 速度 | 覆盖内容 | 失败时 |
 | --- | --- | --- | --- | --- |
@@ -2150,6 +2341,7 @@ class CoverImage extends StatelessWidget {
 ────────────────────────────────────────
 越往上越真实，也越慢、越容易受环境影响
 ```
+
 
 ```dart
 testWidgets('提交空标题显示错误，输入后允许保存', (WidgetTester tester) async {
@@ -2184,11 +2376,14 @@ final repo = FakeNotes();
 when(() => repo.load()).thenAnswer((_) async => <String>['A']);
 ```
 
+
 重点提醒：测试里不要依赖 `Future.delayed` 的随眠时间，使用可控 fake clock 或 `pump`；截图基准不能跨平台无条件复用。集成测试要覆盖权限拒绝、离线、返回键和冷启动，不要只测“成功路径”。每个线上 bug 修复后补一条能在旧代码上失败、在新代码上通过的回归测试。
 
 ### 第 35 课 `【进阶精通】` Flavor、--dart-define 与 Melos Monorepo
 
-多环境配置应在构建时注入，而不是在源码里维护一堆 `if (isProd)`。`Flavor` 可以区分 dev/staging/prod 的包名、应用名、签名、图标和原生资源；`--dart-define` 适合传递非秘密的构建参数或读取 `String.fromEnvironment`。服务端密钥绝不能硬编码进 Dart、配置文件或命令行日志；真正秘密应由后端签发短期凭据或安全通道下发，移动端只能保存最小会话材料。
+多环境配置应在构建时注入，而不是在源码里维护一堆 `if (isProd)`。`Flavor` 可以区分 dev/staging/prod 的包名、应用名、签名、图标和原生资源；`--dart-define` 适合传递非秘密的构建参数或读取 `String.fromEnvironment`。
+
+服务端密钥绝不能硬编码进 Dart、配置文件或命令行日志；真正秘密应由后端签发短期凭据或安全通道下发，移动端只能保存最小会话材料。
 
 项目变大后，多个 package 共享设计系统、网络层和领域模型，`Melos` 可以管理 `Monorepo`：统一脚本、依赖版本、变更影响范围和发布流程。Monorepo 不是把全部代码堆进一个目录，而是明确 package 边界、依赖方向、测试矩阵和版本策略。每个包应只暴露必要 API，避免从子包深层路径随意导入内部实现。
 
@@ -2212,6 +2407,7 @@ Monorepo
 
 禁止：feature_notes 深层 import core_network/src/internal.dart
 ```
+
 
 ```dart
 class AppConfig {
@@ -2238,11 +2434,14 @@ class AppConfig {
 const config = AppConfig.fromEnvironment();
 ```
 
+
 重点提醒：不要把 `--dart-define` 当成密钥保险箱，APK/IPA 可被逆向；即使字符串被混淆也只是增加成本，不是保密。Flavor 的包名、Bundle ID、签名、推送证书和深链域名必须成套核对，防止测试包覆盖正式包或把消息推到错误环境。Monorepo 依赖环要在 CI 直接失败。
 
 ### 第 36 课 `【进阶精通】` 包体瘦身与安全：tree-shake、混淆与延迟组件
 
-包体优化先看构成：图片/字体、原生 SDK、ABI、未使用图标和调试符号。Flutter 发布构建会做 `tree-shake` 消除未使用 Dart/图标分支，但动态图标映射可能让优化失效或运行期缺图标；`--obfuscate` 与 `--split-debug-info` 能增加逆向成本并把符号表分离保存，符号表必须加密归档、按版本保留，丢失后无法准确还原线上堆栈。
+包体优化先看构成：图片/字体、原生 SDK、ABI、未使用图标和调试符号。Flutter 发布构建会做 `tree-shake` 消除未使用 Dart/图标分支，但动态图标映射可能让优化失效或运行期缺图标；
+
+`--obfuscate` 与 `--split-debug-info` 能增加逆向成本并把符号表分离保存，符号表必须加密归档、按版本保留，丢失后无法准确还原线上堆栈。
 
 `Deferred Components` 可以把部分 Dart 代码和资源拆成按需下载的延迟组件，适合体积很大的功能包；但它增加部署、下载、更新和失败降级复杂度，且平台支持/商店政策必须核对。安全不能只靠混淆：证书固定、越狱/Root 检测、密钥安全存储和服务端鉴权要组合使用，任何客户端判断都可被绕过，不能把“防逆向”当作授权安全的唯一边界。
 
@@ -2266,6 +2465,7 @@ const config = AppConfig.fromEnvironment();
 --analyze-size 对比 → 真机冷启动/下载/失败降级 → 商店检查
 ```
 
+
 ```dart
 // 动态 IconData 可能阻止 tree-shake；尽量使用 const 图标或显式保留列表
 const allowedIcons = <String, IconData>{
@@ -2288,6 +2488,7 @@ Future<void> loadOptionalModule() async {
   }
 }
 ```
+
 
 重点提醒：混淆后必须用同一份符号表验证线上堆栈还原流程，不能只把符号文件丢进某个私有目录。体积优化要报告真实下载大小、安装大小和冷启动影响，不能只看 APK 文件变小。客户端安全措施只能提高攻击成本，真正的令牌吊销、权限判断和数据保护必须在服务端闭环。
 
@@ -2321,6 +2522,7 @@ Future<void> loadOptionalModule() async {
      是 → 小范围灰度 → 监控 → 可回退
 ```
 
+
 ```dart
 Future<void> bootstrapMonitoring() async {
   // 先尊重隐私同意，再初始化采集 SDK
@@ -2344,13 +2546,20 @@ String safeEventName(String raw) {
 }
 ```
 
+
 重点提醒：监控 SDK 自身也可能崩溃或耗电，初始化应延迟、采样可配置、关闭时真正停止。推送点击要验证目标 URL/路由，避免恶意 payload 打开任意页面。Shorebird 等热更新需要产品、法务和商店账号负责人共同确认当前政策，课程只给风险边界，不给规避审核的操作建议。
 
 ### 第 38 课 `【进阶精通】` 双端签名打包、密钥冷备与商店提审
 
-Android 发布包是 `.aab`（Google Play 常用）或 `.apk`（分发渠道/测试），iOS 是 `.ipa`。发布前要锁定版本号/构建号、Flavor、签名配置、依赖锁文件、图标与隐私清单；签名密钥、Keystore 密码、Apple 证书和 Provisioning Profile 不能进入 Git、日志或公开制品。密钥建议放入受控密钥管理/硬件安全模块，至少离线加密备份并明确离职交接和轮换流程。
+Android 发布包是 `.aab`（Google Play 常用）或 `.apk`（分发渠道/测试），iOS 是 `.ipa`。发布前要锁定版本号/构建号、Flavor、签名配置、依赖锁文件、图标与隐私清单；
 
-iOS 的 Bundle ID、签名证书、Provisioning Profile、Capabilities 与 App Store Connect 记录必须一致；Android 要检查 applicationId、签名、minSdk/targetSdk、ABI、16 KB 原生库、权限和隐私数据安全表。跨平台 UI 一致不等于商店规则一致，提审前应逐项核对截图、隐私政策、账号注销、测试账号、权限理由和内容政策。站内可衔接 [《App 与 PC 软件上架》](../app-pc-store-publishing-course/App与PC软件上架发布全流程实战_GooglePlay_AppStore_华米OV_Win_macOS教程.html)。
+签名密钥、Keystore 密码、Apple 证书和 Provisioning Profile 不能进入 Git、日志或公开制品。密钥建议放入受控密钥管理/硬件安全模块，至少离线加密备份并明确离职交接和轮换流程。
+
+iOS 的 Bundle ID、签名证书、Provisioning Profile、Capabilities 与 App Store Connect 记录必须一致；Android 要检查 applicationId、签名、minSdk/targetSdk、ABI、16 KB 原生库、权限和隐私数据安全表。
+
+跨平台 UI 一致不等于商店规则一致，提审前应逐项核对截图、隐私政策、账号注销、测试账号、权限理由和内容政策。
+
+站内可衔接 [《App 与 PC 软件上架》](../app-pc-store-publishing-course/App与PC软件上架发布全流程实战_GooglePlay_AppStore_华米OV_Win_macOS教程.html)。
 
 | 平台 | 产物 | 核心身份 | 必查 | 失败代价 |
 | --- | --- | --- | --- | --- |
@@ -2371,6 +2580,7 @@ iOS 的 Bundle ID、签名证书、Provisioning Profile、Capabilities 与 App S
 
 失败回滚：停止灰度 → 修正配置 → 新构建号提交（不覆盖历史制品）
 ```
+
 
 ```dart
 class ReleaseInfo {
@@ -2402,11 +2612,16 @@ void main() {
 }
 ```
 
+
 重点提醒：签名密钥丢失通常意味着无法给旧应用发更新，必须提前做离线备份和权限隔离；不要用聊天工具传 keystore。构建号只能递增，灰度前保留可回退的前一版。提审失败先读具体 guideline/code，不要靠重复提交碰运气；所有商店政策以提交当日官方页面为准。
 
 ### 第 39 课 `【进阶精通】` 毕业通关实战：Offline-First 记账/待办 App
 
-毕业项目要验证“离线可用、状态一致、双主题、可测试、可发布”五件事。以待办/记账 App 为例：`Riverpod` 管会话与页面状态，`go_router` 管 Shell 底栏和详情深链，`Drift` 或 `sqflite` 管本地事务，`dio` 管同步与服务端错误，`Golden Test` 固定关键页面像素，`Flavor` 区分开发/预发/生产。所有写操作先落本地事务，再入同步队列；网络失败不丢用户输入，冲突策略可解释。
+毕业项目要验证“离线可用、状态一致、双主题、可测试、可发布”五件事。
+
+以待办/记账 App 为例：`Riverpod` 管会话与页面状态，`go_router` 管 Shell 底栏和详情深链，`Drift` 或 `sqflite` 管本地事务，`dio` 管同步与服务端错误，`Golden Test` 固定关键页面像素，`Flavor` 区分开发/预发/生产。
+
+所有写操作先落本地事务，再入同步队列；网络失败不丢用户输入，冲突策略可解释。
 
 验收不是看首页漂亮，而是逐条演练边界：飞行模式新增、重启恢复、重复点击不重复记账、401 并发刷新只执行一次、删除后撤销、切后台恢复、权限拒绝、长列表滚动、深浅主题。同步采用请求 ID/幂等键与版本号，服务端去重；本地队列按时间/依赖顺序处理，失败要指数退避并可手动重试。不要把业务数据直接塞进 UI Widget 的 State。
 
@@ -2434,6 +2649,7 @@ TodoNotifier
 
 同步状态：idle → syncing → synced / retryable_error / conflict
 ```
+
 
 ```dart
 class TodoRepository {
@@ -2476,6 +2692,7 @@ class SyncScheduler {
 }
 ```
 
+
 重点提醒：离线优先的难点是冲突与可解释，不是 SQLite 建表；每次写操作都要能回答“本地是否成功、服务端是否确认、失败后谁重试”。Golden 测试要固定主题、字体缩放和屏幕尺寸；不要把随机 ID/时间放进截图。完成验收清单后记录一条真实失败案例的恢复链路，才能证明架构不是演示品。
 
 ### 第 40 课 `【求职考证】` Flutter 高级工程师面试 12 连问
@@ -2510,6 +2727,7 @@ class SyncScheduler {
 落地（小改动 → 回归测试 → 灰度与回滚）
 ```
 
+
 ```text
 面试问题回答模板（以“列表卡顿”为例）
        S：现象与指标（滚动 p95、UI/Raster 哪边超）
@@ -2521,6 +2739,7 @@ class SyncScheduler {
 不能说：加个 const 就好了 / 我猜是屏幕太小
 应该说：我在 Profile 真机看到哪一帧、哪个线程、什么证据
 ```
+
 
 ```dart
 class InterviewAnswer<T> {
@@ -2553,6 +2772,7 @@ const listJank = InterviewAnswer<String>(
 );
 ```
 
+
 重点提醒：面试中遇到不确定的版本细节，明确说“以项目锁定版本和官方 release notes 为准”，比编造参数更可信。准备两段真实项目复盘：一次性能定位、一次跨端发布事故，说清楚你的证据、选择和回滚。能把机制讲给新人听懂，才是高级工程师的沟通能力。
 
 ## 附录
@@ -2581,6 +2801,7 @@ sealed      封闭类型族，switch 可穷尽
 extension type  静态语义包装，仍需运行时校验
 ```
 
+
 ```powershell
 flutter --version
 flutter doctor -v
@@ -2593,6 +2814,7 @@ flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
 flutter build ipa --release --obfuscate --split-debug-info=build/symbols
 flutter pub run build_runner build --delete-conflicting-outputs
 ```
+
 
 ### 附录 B 12 道折叠自测问答（零基础到 Impeller、并发、测试与发布）
 
@@ -2709,6 +2931,7 @@ Future<void> loadLargePayload(String rawJson) async {
 }
 ```
 
+
 #### C-2 CustomPainter 绘制进度环
 
 ```dart
@@ -2768,6 +2991,7 @@ class ProgressRing extends StatelessWidget {
 }
 ```
 
+
 #### C-3 Dio Token Refresh 单飞模板
 
 ```dart
@@ -2826,19 +3050,32 @@ class AuthInterceptor extends Interceptor {
 }
 ```
 
+
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点
 
-第一条是“把生命周期当账本”：谁创建 controller、StreamSubscription、定时器、原生播放器和数据库，就在同一层写出 dispose/close，并在页面离开、热重启、后台恢复三种场景复查。第二条是“状态只允许一个写入口”：UI 事件调用 Notifier/ViewModel 方法，Repository 决定本地与远端顺序，Widget 只读状态，禁止回调里到处直接改共享对象。第三条是“性能结论必须带证据”：保存设备型号、构建模式、滚动路径和修改前后帧数据，不拿 Debug 截图上的一句“感觉快了”交差。
+第一条是“把生命周期当账本”：谁创建 controller、StreamSubscription、定时器、原生播放器和数据库，就在同一层写出 dispose/close，并在页面离开、热重启、后台恢复三种场景复查。
+
+第二条是“状态只允许一个写入口”：UI 事件调用 Notifier/ViewModel 方法，Repository 决定本地与远端顺序，Widget 只读状态，禁止回调里到处直接改共享对象。
+
+第三条是“性能结论必须带证据”：保存设备型号、构建模式、滚动路径和修改前后帧数据，不拿 Debug 截图上的一句“感觉快了”交差。
 
 ### 二、新人最常「交学费」常见问题与排查顺序
 
-最常见的翻车是 `await` 后直接用 `BuildContext` 弹 SnackBar，导致页面已卸载；标准救火是先写 `if (!context.mounted) return;`，再检查异步请求是否必须保留结果。第二类是列表换序后输入框串行，排查顺序是确认业务 ID、加 `ValueKey`、移除随机 `UniqueKey`、回归滚动与焦点。第三类是升级 Flutter 后相机/地图白屏或掉帧，先固定 SDK 与插件版本，复现到最小工程，记录 UI/Raster 时间线和平台日志，再决定回退还是升级插件，绝不在主分支盲改。
+最常见的翻车是 `await` 后直接用 `BuildContext` 弹 SnackBar，导致页面已卸载；标准救火是先写 `if (!context.mounted) return;`，再检查异步请求是否必须保留结果。第二类是列表换序后输入框串行，排查顺序是确认业务 ID、加 `ValueKey`、移除随机 `UniqueKey`、回归滚动与焦点。
+
+第三类是升级 Flutter 后相机/地图白屏或掉帧，先固定 SDK 与插件版本，复现到最小工程，记录 UI/Raster 时间线和平台日志，再决定回退还是升级插件，绝不在主分支盲改。
 
 ### 三、随身工具箱与老手组合口诀
 
-工具箱应包含 `flutter doctor -v`、`flutter analyze`、`flutter test --coverage`、`flutter test integration_test`、DevTools（Widget Rebuild Stats / Performance / Memory）、`flutter pub outdated`、`--analyze-size`、符号表归档脚本和双端真机矩阵。口诀是：“先约束、后样式；先本地、后同步；先身份、后 key；先测量、后优化；先灰度、后全量。”每条口诀都要能落成一条验收命令或一个可复现案例，不是贴在墙上的装饰。
+工具箱必备清单：
+
+- **环境与质量**：`flutter doctor -v`、`flutter analyze`、`flutter pub outdated`
+- **测试与回归**：`flutter test --coverage`、`flutter test integration_test`
+- **性能与发布**：DevTools（Rebuild Stats / Performance / Memory）、`--analyze-size`、符号表归档脚本与双端真机矩阵
+
+口诀是：“先约束、后样式；先本地、后同步；先身份、后 key；先测量、后优化；先灰度、后全量。”每条口诀都要能落成一条验收命令或一个可复现案例，不是贴在墙上的装饰。
 
 
 ### 零基础常见名词与缩写速查表
@@ -2859,3 +3096,242 @@ class AuthInterceptor extends Interceptor {
 | **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
 | **`DPI`** | Dots Per Inch | 鼠标灵敏度，或印刷/图像每英寸点数 |
 | **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
+
+## 专题精修：Flutter / Dart的关键判据与可复现验收
+
+### 现行基线
+
+- 以当前 Flutter stable 与 Dart 稳定版官方兼容矩阵为准；Dart 使用空安全与当前 lints，路由/状态/平台通道按项目固定版本。Flutter 升级前查看 breaking changes 与平台最低版本。
+
+### 版本与高风险纠偏
+
+- Widget 是不可变配置，不是长期可变对象；状态在 State/ViewModel/状态管理中维护。
+- setState 只应触发当前 State 重建；跨页面/全局状态不要滥用 setState 或把一切塞进顶层。
+- Hot Reload 保留 State，不保证重新执行 main/initState；初始化逻辑变更要用 Hot Restart 验证。
+- 平台通道参数必须可序列化并处理平台异常，不能在 Dart 中假设原生调用永远成功。
+
+### 易混概念对照
+
+| 易混概念 A | 易混概念 B | 核心区别 | 实战取舍 |
+| :--- | :--- | :--- | :--- |
+| Widget | Element | Widget 是短期不可变配置 | Element 是树中持久挂载对象，负责复用与生命周期。 |
+| Element | RenderObject | Element 连接配置与渲染 | RenderObject 真正计算布局、绘制和命中测试。 |
+| setState | Hot Reload | setState 触发运行时重建 | Hot Reload 向运行进程注入代码并通常保留状态。 |
+| Future | Stream | Future 表示一次异步结果 | Stream 表示多次事件序列，取消和背压边界要分别处理。 |
+| Platform Channel | 纯 Dart API | 纯 Dart 跨平台一致 | 平台通道调用原生能力，必须处理序列化、线程、权限与异常。 |
+
+### 术语核对
+
+| 术语 | 英文全称 | 工程含义 |
+| :--- | :--- | :--- |
+| Dart | Dart Language | Flutter 使用的编程语言 |
+| Widget | Flutter Widget | 不可变的界面配置描述 |
+| Element | Element Tree | Widget 与渲染对象之间的挂载节点 |
+| RenderObject | Render Object | 负责布局、绘制与命中的渲染对象 |
+| BuildContext | Build Context | 元素树中的位置与依赖上下文 |
+| Hot Reload | Hot Reload | 保留状态快速注入代码变更的开发模式 |
+
+### 最小验证命令
+
+```bash
+flutter --version
+# 预期：输出 Flutter stable 与 Dart 版本
+flutter doctor -v
+# 预期：列出 Android/iOS/桌面工具链与异常项
+flutter pub get
+# 预期：依赖解析成功并生成锁文件
+flutter test
+# 预期：测试全部通过
+flutter build apk --debug
+# 预期：生成 debug APK（需平台工具链）
+```
+
+### 操作顺序与通过证据
+
+1. **检查 Flutter 工具链**：运行 `flutter doctor -v`，按提示修复 Android SDK/JDK/Xcode/桌面编译器；只装官方工具。 通过证据：Flutter stable/Dart 版本明确，目标平台 doctor 无阻断问题。
+2. **验证三棵树**：建立 StatefulWidget，在 build 打印或使用 DevTools Widget Inspector；点击按钮 setState 观察 Widget/Element/RenderObject 变化。 通过证据：配置树重建但可复用的 Element/State 保持，界面状态正确。
+3. **验证异步与平台通道**：创建 Future/Stream 小样例并接 MethodChannel；模拟平台异常与取消/销毁。 通过证据：`flutter test` 通过，页面销毁后不再 setState 或泄漏订阅。
+4. **构建回归**：运行 `flutter analyze`、`flutter test` 和目标平台 debug/release 构建；记录版本与产物。 通过证据：静态检查/测试通过，产物可启动且权限与资源正确。
+
+### 工具链选择
+
+| 工具链 | 验证动作 | 通过证据 |
+| :--- | :--- | :--- |
+| Flutter SDK (stable) | `flutter --version` | 输出 stable 与 Dart 版本 |
+| Android 工具链 | `flutter doctor -v` | Android toolchain 正常，**JDK 与 Gradle 兼容** |
+| VS Code / Android Studio Flutter | Flutter 扩展与 Device 列表 | 可运行到模拟器/自有设备 |
+| DevTools | flutter run 后打开 Widget Inspector/Memory | 能观察三棵树和重建/内存 |
+
+### 结构、内存与执行链图解
+
+#### Dart 到 Flutter 启动
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Dart 到 Flutter 启动                                                           │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] main() 与 runApp                                                        │
+│                                       ▼                                        │
+│ [处理] Widget 配置树                                                           │
+│                                       ▼                                        │
+│ [处理] Element 挂载                                                            │
+│                                       ▼                                        │
+│ [输出] RenderObject 布局绘制                                                   │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Widget 配置树
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Widget 配置树                                                                  │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] MaterialApp/Root Widget                                                 │
+│                                       ▼                                        │
+│ [处理] 页面与布局 Widget                                                       │
+│                                       ▼                                        │
+│ [处理] 有状态 StatefulWidget                                                   │
+│                                       ▼                                        │
+│ [输出] 不可变配置参与 rebuild                                                  │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Element 生命周期树
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Element 生命周期树                                                             │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] Element 挂载父节点                                                      │
+│                                       ▼                                        │
+│ [处理] updateChild/didUpdateWidget                                             │
+│                                       ▼                                        │
+│ [处理] 复用或替换子树                                                          │
+│                                       ▼                                        │
+│ [输出] 卸载时释放 State/监听                                                   │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### RenderObject 管线
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ RenderObject 管线                                                              │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] constraints 传入                                                        │
+│                                       ▼                                        │
+│ [处理] performLayout 计算尺寸                                                  │
+│                                       ▼                                        │
+│ [处理] paint 生成 layer/指令                                                   │
+│                                       ▼                                        │
+│ [输出] hitTest 处理触控                                                        │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### setState 到重绘
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ setState 到重绘                                                                │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 事件修改 State                                                          │
+│                                       ▼                                        │
+│ [处理] setState 标记 dirty                                                     │
+│                                       ▼                                        │
+│ [处理] 下一帧 rebuild Widget                                                   │
+│                                       ▼                                        │
+│ [输出] Element/RenderObject 按需更新                                           │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Dart 事件循环
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Dart 事件循环                                                                  │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] main isolate 启动                                                       │
+│                                       ▼                                        │
+│ [处理] microtask 先执行                                                        │
+│                                       ▼                                        │
+│ [处理] event queue 处理 I/O/定时                                               │
+│                                       ▼                                        │
+│ [输出] Future/Stream 回调继续                                                  │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Platform Channel
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Platform Channel                                                               │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] Dart MethodChannel 编码                                                 │
+│                                       ▼                                        │
+│ [处理] 平台线程处理 MethodCall                                                 │
+│                                       ▼                                        │
+│ [处理] 返回/异常编码回 Dart                                                    │
+│                                       ▼                                        │
+│ [输出] 资源与线程边界清理                                                      │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 发布构建
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 发布构建                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] flutter pub get 锁依赖                                                  │
+│                                       ▼                                        │
+│ [处理] 资源与 AOT 编译                                                         │
+│                                       ▼                                        │
+│ [处理] 各平台签名与混淆                                                        │
+│                                       ▼                                        │
+│ [输出] 包体/崩溃/权限回归                                                      │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 可运行案例：Widget/Element/RenderObject 最小三树案例
+
+```text
+class CounterPage extends StatefulWidget {
+  const CounterPage({super.key});
+  @override
+  State<CounterPage> createState() => _CounterPageState();
+}
+
+class _CounterPageState extends State<CounterPage> {
+  int count = 0;
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: TextButton(
+          onPressed: () => setState(() => count++),
+          child: Text('count = $count'),
+        ),
+      ),
+    );
+  }
+}
+```
+
+**预期结果**：页面显示 count = 0；点击后 State 保留并触发 build，Widget 配置树更新，Element 复用 State，RenderObject 重新布局绘制。Widget Inspector 可观察对应树。
+
+### 真实报错与修复
+
+- **setState() called after dispose()**：检查异步回调与 StreamSubscription；在 dispose 取消，或改为更上层 Controller 持有状态。
+- **A RenderFlex overflowed by ... pixels**：检查无界约束、Expanded/Flexible、SingleChildScrollView/ListView 与文本缩放；不要只缩小固定尺寸。
+- **MissingPluginException**：重新执行平台构建并核对插件注册、目标平台实现和版本；Hot Reload 不会注册新原生插件。
+- **type 'Null' is not a subtype of type ...**：启用 Dart 空安全并为平台通道/Mock 数据做运行时校验，不要用 ! 猜值。
+
+### 老工程师的边界提醒
+
+- Widget 配置树不是 Element 树也不是 RenderObject 树；三棵树分别解决“配置、挂载、布局绘制”。
+- StatefulWidget 的 State 在 Element 生命周期内复用；Keys 用于同层子树身份识别，不是万能性能开关。
+- Future/Stream 的生命周期由页面/Controller 管理；dispose 必须取消订阅，避免迟来回调。
+- 平台通道的参数/返回只使用可序列化类型，原生线程与主线程边界按插件文档处理。
+
+> [!WARNING]
+> **安全与合规边界**：只从 Flutter/Dart 与各平台官方渠道安装 SDK，不用第三方镜像或来源不明驱动。API Key 与用户隐私不得放进客户端明文；平台权限最小化。逆向或抓包仅限自有/明确授权目标。

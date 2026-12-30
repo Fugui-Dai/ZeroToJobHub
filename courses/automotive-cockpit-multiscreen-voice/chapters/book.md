@@ -1,5 +1,6 @@
 # 智能座舱多屏、多音区、语音与 2 秒快启实战（28 课 + 3 附录）
 
+
 > 官方文档基线（核验 `2026-12-28`）：[Android Automotive 官方文档](https://source.android.com/docs/automotive/start/what_automotive) · [Automotive Audio](https://source.android.com/docs/automotive/audio) · [多显示屏](https://source.android.com/docs/automotive/start/display) · [Android for Cars](https://developer.android.com/training/cars)
 
 > 安全与学习边界：所有多屏、音频、语音、倒车影像与休眠测试只允许在模拟器、虚拟座舱或明确授权且安全隔离的研发台架进行。严禁在真实车辆行驶中注入显示/音频/语音/车辆状态，严禁让娱乐屏故障影响仪表、警示或倒车画面。测试麦克风/摄像头/乘员数据必须使用授权素材并保护隐私。
@@ -41,7 +42,7 @@
 
 | 模块 | 典型架构定位 | 关键指标 |
 | --- | --- | --- |
-| 仪表/HUD 域 | QNX / RTOS 高实时硬隔离 | 冷启 ≤ 2 s、功能安全 ASIL-B |
+| 仪表/HUD 域 | QNX / RTOS（实时操作系统） 高实时硬隔离 | 冷启 ≤ 2 s、功能安全 ASIL-B |
 | 中控/副驾娱乐域 | Android Automotive OS (AAOS) | 多屏异步渲染、多音区并发 |
 | 语音链路 | 端侧唤醒/降噪 + 云端/本地大模型 | 首字响应、打断成功率 |
 
@@ -95,6 +96,7 @@ val options = ActivityOptions.makeBasic().apply {
 startActivity(intent, options.toBundle())
 // 随后需检查实际 Task/Display、可见性和错误回调，不能以 startActivity 无异常当成功
 ```
+
 
 验收证据：提交启动参数、Task/Display 证据、拒绝日志和跨屏状态/输入回归。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
 
@@ -756,7 +758,9 @@ Policy 决定逻辑路由/焦点/设备，HAL/DSP 把逻辑流映射到 PCM、�
 
 ### 三、随身工具箱与组合口诀
 
-工具箱包括 Automotive 模拟器/Cuttlefish、DisplayManager/AudioManager、AudioFocus/AudioZone 查询、dumpsys car_service/audio/SurfaceFlinger、Perfetto/atrace、授权多通道测试音频、虚拟摄像头/RVC 信号、热/电源仿真、早启日志与统一时钟。口诀：娱乐可崩，安全不停；显示看角色，音频看优先级；先查域和路由，再调增益；回读真实状态，首帧不造假；两秒看 P99，休眠重握手。
+工具箱包括 Automotive 模拟器/Cuttlefish、DisplayManager/AudioManager、AudioFocus/AudioZone 查询、dumpsys car_service/audio/SurfaceFlinger、Perfetto/atrace、授权多通道测试音频、虚拟摄像头/RVC 信号、热/电源仿真、早启日志与统一时钟。
+
+口诀：娱乐可崩，安全不停；显示看角色，音频看优先级；先查域和路由，再调增益；回读真实状态，首帧不造假；两秒看 P99，休眠重握手。
 
 ### 零基础常见名词与缩写速查表
 

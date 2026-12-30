@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ai_infra_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -54,7 +52,7 @@
     <h1 id="top" class="book-title">GPU 并行计算、CUDA / Triton 与分布式训练 AI Infra（20 课 + 3 附录）</h1>
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：请先具备 <a href="../python-zero-to-job/Python_零基础到后端自动化与AI教程.html">《Python 基础》</a>、<a href="../c-zero-to-job/index.html">《C 语言》</a>（概念）与 <a href="../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html">《PyTorch 与 AI 工程化》</a>。本教材覆盖从单卡显存模型、CUDA / Triton 算子融合到多卡 DDP / FSDP 分布式训练与推理引擎调优的完整工程链路；软件版本、显卡算力指标与依赖参数以 NVIDIA / PyTorch 官方最新文档为准。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>地基准备：目录结构、工具链与核心术语表</h2></section>
-<h3 id="sec-1-6" class="sub-h3">典型算子与分布式训练工程目录树</h3>
+<h3 id="sec-1-7" class="sub-h3">典型算子与分布式训练工程目录树</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">ai-infra-lab/
 ├── pyproject.toml              # 依赖锁（torch / triton / transformers）
 ├── configs/
@@ -70,9 +68,9 @@
 ├── profiles/                   # nsys-rep / torch.profiler json 轨迹目录（加入 .gitignore）
 └── scripts/
     └── health_check.sh         # 开训前 NCCL / ECC / 显存健康巡检脚本</code></pre></div>
-<h3 id="sec-1-26" class="sub-h3">主流开发工具、IDE 与性能剖析器</h3>
+<h3 id="sec-1-27" class="sub-h3">主流开发工具、IDE 与性能剖析器</h3>
 <div class="table-wrap"><table><thead><tr><th>工具</th><th>适用场景</th><th>推荐用法</th></tr></thead><tbody><tr><td><strong>VS Code</strong>（Python / C++ / Jupyter / Remote-SSH 扩展）</td><td>远程连接 Linux GPU 服务器写 Triton/PyTorch/CUDA</td><td>通过 Remote-SSH 直连训练机，禁止用系统记事本改代码</td></tr><tr><td><strong>PyCharm</strong></td><td>本地调试复杂 Python 训练框架与依赖管理</td><td>配合远程解释器映射 conda/uv 环境</td></tr><tr><td><strong>Nsight Systems (<code>nsys</code>)</strong></td><td>查看 CPU 线程、GPU Kernel、NCCL 通信全景时间轴</td><td>抓取 3–5 个训练步定位空洞与通信阻塞</td></tr><tr><td><strong>Nsight Compute (<code>ncu</code>)</strong></td><td>剖析单个 CUDA/Triton Kernel 的带宽、寄存器与 Warp 效率</td><td>只对热点 Kernel 抓指标，避免全模型采集过慢</td></tr><tr><td><strong><code>nvtop</code> / <code>nvidia-smi dmon</code></strong></td><td>终端实时盯多卡显存、功耗、温度、PCIe/NVLink 吞吐</td><td>SSH 多屏并排监控训练健康状态</td></tr></tbody></table></div>
-<h3 id="sec-1-36" class="sub-h3">核心术语对照表</h3>
+<h3 id="sec-1-37" class="sub-h3">核心术语对照表</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>大白话定义</th><th>工程关注指标</th></tr></thead><tbody><tr><td><strong>SM（Streaming Multiprocessor）</strong></td><td>GPU 内部的独立“车间”，包含算术核心、Tensor Core、调度器与 SRAM</td><td>SM 占用率（Occupancy）</td></tr><tr><td><strong>HBM（High Bandwidth Memory）</strong></td><td>显卡主显存，容量大（如 24GB/80GB）但访问延迟达数百周期</td><td>显存带宽利用率（GB/s）</td></tr><tr><td><strong>SRAM / Shared Memory</strong></td><td>SM 片上高速小缓存，容量 KB–MB 级，带宽远高于 HBM</td><td>片上数据复用率、Bank Conflict</td></tr><tr><td><strong>Kernel</strong></td><td>一次由 CPU 发起、在 GPU 上成千上万线程并行执行的函数</td><td>启动开销（Launch Overhead）与时长</td></tr><tr><td><strong>算术强度（Arithmetic Intensity）</strong></td><td>每从 HBM 搬运 1 字节数据所执行的浮点运算次数（FLOPs/Byte）</td><td>对比硬件拐点判断瓶颈类型</td></tr><tr><td><strong>MFU（Model FLOPS Utilization）</strong></td><td>模型实际有效算力 ÷ 显卡标称峰值算力</td><td>大模型训练真实效率口径</td></tr><tr><td><strong>NCCL</strong></td><td>NVIDIA 多卡/多机集合通信库（AllReduce、AllGather 等）</td><td>通信带宽与等待气泡时间</td></tr><tr><td><strong>RDMA（IB / RoCE v2）</strong></td><td>跨机网卡直读远端显存/内存，绕过 CPU 多次拷贝</td><td>跨机延迟与尾延迟</td></tr></tbody></table></div>
 <hr />
 <section class="stage-banner" id="stage-2"><h2>阶段一：GPU 硬件架构与性能瓶颈（第 1–6 课）</h2></section>
@@ -90,6 +88,8 @@
 <blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>PyCharm</strong> 或 <strong>VS Code（Python / Jupyter 扩展）</strong>，搭配 Linux 远程 SSH 连接 GPU 节点，勿用系统记事本编写代码。</blockquote>
 <ul><li><strong>典型错误 vs 正确做法</strong>：</li></ul>
 <div class="table-wrap"><table><thead><tr><th>典型错误</th><th>正确做法</th></tr></thead><tbody><tr><td>在 Python <code>for</code> 循环里逐元素读取 <code>.item()</code> 到 CPU 判断</td><td>全程保持 Tensor 在 GPU 上做向量化切片、掩码与归约</td></tr><tr><td>每次小矩阵运算都 <code>.cpu().numpy()</code> 转回主机</td><td>仅在日志采样或最终落盘阶段同步回 CPU</td></tr></tbody></table></div>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/gpu-cuda-triton-infra/01-cpu-vs-gpu-factory.webp" data-ztjh-cap="CPU 少量大核 vs GPU 海量小核比喻"><img src="../../assets/illustrations/gpu-cuda-triton-infra/01-cpu-vs-gpu-factory.webp" alt="CPU 少量大核 vs GPU 海量小核比喻" loading="lazy" decoding="async" /><figcaption>CPU 少量大核 vs GPU 海量小核比喻</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 显存层级：HBM（大仓库） vs SRAM（手边草稿纸）"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 显存层级：<code>HBM</code>（大仓库） vs <code>SRAM</code>（手边草稿纸）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>显存体系呈金字塔结构，越靠近计算单元速度越快、容量越小：</p>
@@ -213,6 +213,8 @@ __global__ void matmul_tiled(const float* A, const float* B, float* C, int M, in
     }
 }</code></pre></div>
 <p>两次 <code>__syncthreads()</code> 缺一不可：第一次保证计算前数据已就位，第二次保证下一轮覆盖前旧数据已算完。</p>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/gpu-cuda-triton-infra/02-gpu-memory-hierarchy.webp" data-ztjh-cap="GPU 显存与片上高速缓存搬运比喻"><img src="../../assets/illustrations/gpu-cuda-triton-infra/02-gpu-memory-hierarchy.webp" alt="GPU 显存与片上高速缓存搬运比喻" loading="lazy" decoding="async" /><figcaption>GPU 显存与片上高速缓存搬运比喻</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 Triton：用类 Python 写出接近手写 CUDA 的高性能算子"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> <code>Triton</code>：用类 Python 写出接近手写 CUDA 的高性能算子</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
 <p>手写原生 CUDA C++ 需要手动管理线程索引、共享内存分配、同步屏障与 Bank Conflict。<strong>OpenAI Triton</strong> 将编程粒度提升到 <strong>Block（分块张量）</strong> 级别，编译器自动完成合并访存、向量化与寄存器调度，适合快速实现融合算子。</p>
@@ -439,36 +441,22 @@ export NCCL_DEBUG=INFO
 export TORCH_NCCL_ASYNC_ERROR_HANDLING=1</code></pre></div>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-654" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-655" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>在 PyTorch 里测 GPU 耗时必须先 Warmup 预热并调用 <code>torch.cuda.synchronize()</code>，否则测到的是 CPU 异步压队列的假耗时。</li><li>先用 <code>Nsight Systems</code> / <code>PyTorch Profiler</code> 判断任务属于算力受限（Compute-Bound）还是显存带宽受限（Memory-Bound）；多数逐元素小算子卡在带宽搬运，优先考虑算子融合或 <code>torch.compile</code>。</li><li>多卡训练无报错卡死时，优先检查 Docker <code>/dev/shm</code>（启动参数加 <code>--shm-size=16g</code>）、网卡防火墙与 <code>NCCL_SOCKET_IFNAME</code>，并用 <code>NCCL_DEBUG=INFO</code> 抓阻塞 rank。</li></ol>
-<h3 id="sec-6-660" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-6-661" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：只看 <code>GPU-Util 100%</code> 忽视 DataLoader 饿死或通信空等；Triton/CUDA 忘记边界掩码 <code>mask</code> 静默越界踩坏显存；多卡训练未做异常节点隔离导致整晚算力空转。排查顺序：① <code>nvidia-smi dmon</code> 与 Profiler 分清算力/带宽/CPU/通信四类瓶颈；② 用非整除尺寸验证 Kernel 掩码与数值误差；③ 多卡设 <code>NCCL_DEBUG=INFO</code> 核对超时 rank。</blockquote>
-<h3 id="sec-6-664" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-6-665" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><strong>NVIDIA Nsight Systems / Compute</strong>：透视 Kernel 启动空洞与带宽利用</li><li><strong><code>nvtop</code> / <code>nvidia-smi dmon</code></strong>：终端实时监控多卡算力、显存与功耗</li><li><strong>Triton</strong>：用类 Python 语法编写融合 GPU Kernel，开发与迭代效率显著高于手写原生 CUDA</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：先 Profiling 算清算术强度（Roofline），再决定融合算子或调精度 → Kernel 开发先用小尺寸及非整除长度与 FP32 参考结果比对最大误差 → 持续监控 PCIe/NVLink、<code>/dev/shm</code> 与显存碎片。</blockquote>
-<h3 id="sec-6-673" class="sub-h3">精通级毕业验收项目与交付标准（GPU 并行计算、CUDA / Triton 与分布式训练 AI Infra）</h3>
+<h3 id="sec-6-674" class="sub-h3">精通级毕业验收项目与交付标准（GPU 并行计算、CUDA / Triton 与分布式训练 AI Infra）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（2 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/gpu-cuda-triton-infra/01-cpu-vs-gpu-factory.webp" data-ztjh-cap="CPU 少量大核 vs GPU 海量小核比喻"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/gpu-cuda-triton-infra/01-cpu-vs-gpu-factory.webp" alt="CPU 少量大核 vs GPU 海量小核比喻" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>CPU 少量大核 vs GPU 海量小核比喻</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/gpu-cuda-triton-infra/02-gpu-memory-hierarchy.webp" data-ztjh-cap="GPU 显存与片上高速缓存搬运比喻"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/gpu-cuda-triton-infra/02-gpu-memory-hierarchy.webp" alt="GPU 显存与片上高速缓存搬运比喻" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">02</span><span>GPU 显存与片上高速缓存搬运比喻</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "ai_infra_v1", "total": 23};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "ai_infra_v1", "total": 23, "doneKey": "ai_infra_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

@@ -1,5 +1,6 @@
 # ClickHouse 列式存储与实时 OLAP 实战：MergeTree、物化视图、副本分片与平台治理（30 课 + 2 附录）
 
+
 > **官方文档基线**（核验 `2026-12`）：[ClickHouse Docs](https://clickhouse.com/docs) · [MergeTree](https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree) · [Materialized View](https://clickhouse.com/docs/sql-reference/statements/create/view) · [System Tables](https://clickhouse.com/docs/operations/system-tables)
 
 > **安全与容灾红线**：不要将 HTTP/Native/Keeper 端口裸露公网，不用默认无密码用户；批量写入必须可背压、可去重，Keeper/副本/备份分开演练。FINAL、TTL 与 mutation 都是异步语义，不能当作实时强一致事务承诺。
@@ -43,6 +44,7 @@ OLTP 数据库擅长按主键读/写一条完整业务记录，行式存储把�
 ```
 
 
+
 > **主流开发工具 / IDE**：推荐使用 **PyCharm** 或 **VS Code（Python / Jupyter 扩展）**，**勿用系统记事本编写代码**。
 
 ### 第 2 课 `【零基础必修】` ClickHouse 的由来、OLAP 边界与本地环境
@@ -52,7 +54,7 @@ ClickHouse 源于 Yandex 对海量网站分析与实时报表的需求，后来�
 **先把机制拆开**
 
 - 本地学习优先用官方 Docker 镜像和 `clickhouse-client`，明确版本、数据目录、HTTP/Native 端口和用户权限。
-- 默认用户与无密码端口不能直接暴露公网；即使练习也要只绑定回环地址，生产启用 TLS、RBAC 与网络隔离。
+- 默认用户与无密码端口不能直接暴露公网；即使练习也要只绑定回环地址，生产启用 TLS、RBAC（基于角色的权限控制） 与网络隔离。
 - 用 `SELECT version()`、`system.databases` 与系统表了解实例，再通过 `CREATE TABLE`、`INSERT`、`SELECT` 建立最小闭环。
 - 分析系统要围绕不可变事件与可重算聚合设计，业务修改应通过 CDC/批次或可追踪的更正事件进入，而不是幻想高频 UPDATE。
 
@@ -556,7 +558,7 @@ Projection 让同一底层数据按另一种排序/聚合更易查询；minmax�
 
 - RBAC 给每租户或服务最小库/表权限，敏感管理员走受控账号；连接池和密钥不能用共享超级用户。
 - 行策略/可查询视图把 tenant_id 固定，但要确认底层表权限不能绕过；应用层过滤只是第一层，不是唯一层。
-- 配额要限制查询内存、并发、结果大小、扫描量和写入速率；租户真的很大时应独立表/集群或明确 SLA。
+- 配额要限制查询内存、并发、结果大小、扫描量和写入速率；租户真的很大时应独立表/集群或明确 SLA（服务可用性承诺）。
 - 隔离还要覆盖备份、TTL、冷热分层与成本归属，租户删除需跨明细、物化视图、字典、对象归档和缓存执行。
 
 **落地顺序**
@@ -734,7 +736,7 @@ ClickHouse 不是不删除，而是把 UPDATE/DELETE 实现为后台重写 Part 
 
 <details>
 <summary>insert_quorum 越高越好吗？</summary>
-不是。高 quorum 降低已确认写丢失窗口但增加延迟和可用性约束；要与 RPO、副本数、网络和幂等写入匹配。
+不是。高 quorum 降低已确认写丢失窗口但增加延迟和可用性约束；要与 RPO（故障时最多容忍丢多久的数据）、副本数、网络和幂等写入匹配。
 </details>
 
 <details>
@@ -779,7 +781,9 @@ query_log 提供结果级指标，ProfileEvents/processors profile 能细分读�
 
 ### 三、随身工具箱与组合口诀
 
-工具箱用 `clickhouse-client`、`EXPLAIN indexes=1`、`system.query_log`、`system.parts`、`system.merges`、`system.replicas`、`system.clusters`、Keeper 指标、受控备份/恢复、对象存储 TTL 策略与版本化 Schema。口诀：列少读、批大写、键先定、分区稳、去重有版本、物料有水位、发布先演练、副本不等于备份。带徒弟时让他分别制造一次小 Part、一次低效查询与一次恢复缺口，并用原始指标复盘到根因，才算从“会写 SQL”走到“能守平台”。
+工具箱用 `clickhouse-client`、`EXPLAIN indexes=1`、`system.query_log`、`system.parts`、`system.merges`、`system.replicas`、`system.clusters`、Keeper 指标、受控备份/恢复、对象存储 TTL 策略与版本化 Schema。
+
+口诀：列少读、批大写、键先定、分区稳、去重有版本、物料有水位、发布先演练、副本不等于备份。带徒弟时让他分别制造一次小 Part、一次低效查询与一次恢复缺口，并用原始指标复盘到根因，才算从“会写 SQL”走到“能守平台”。
 
 完成标准：按列扫描有证据，写入有界且可背压，聚合有水位和对账，副本有队列，备份能恢复，发布有回滚。
 

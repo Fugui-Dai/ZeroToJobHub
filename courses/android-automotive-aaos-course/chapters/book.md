@@ -1,5 +1,6 @@
 # Android Automotive OS（AAOS）车载座舱系统开发实战（40 课 + 3 附录）
 
+
 > **行车安全红线**：本课所有 VHAL 注入、CAN 解析与性能实验只允许在 `automotive_emulator`、`emulated` 台架、Cuttlefish 或明确授权的开发板/隔离 HIL 环境进行。严禁在真实道路车辆上绕过 `CarUxRestrictions`、解除行驶中视频或输入限制、向实车 CAN 注入报文、篡改制动/转向/动力网关。实际实现必须以目标 Android Automotive 版本、车厂规范和供应商文档为准。软件架构可先衔接 [《Android Framework》](../android-framework-course/android_framework_course.html)、[《AOSP/BSP》](../android-aosp-bsp-rk-allwinner/Android_AOSP源码编译_刷机与瑞芯微RK_全志BSP实战教程.html)、[《Linux 驱动》](../linux-android-driver-course/Linux内核与Android驱动开发实战_字符设备_DTS_I2C_HAL教程.html)、[《车载投屏》](../car-projection-dev-course/车载互联投屏开发_AndroidAuto_CarPlay_CarLife_HiCar教程.html) 与 [《QNX/Hypervisor》](../autosar-qnx-hypervisor-course/车载QNX_Hypervisor与AUTOSAR_CP_AP架构实战教程.html)。
 
 ## 阶段一：零基础破冰——智能座舱全景与零硬件仿真起步（第 1–6 课）
@@ -34,13 +35,13 @@
 
 `Snapdragon` 与 `RK3588M` 在课程中代表两类学习路径：前者常见于成熟车企与供应商方案，后者常用于国产化、研发板与方案评估。不能按消费级跑分判断车规适配，车规还涉及温度范围、长期供货、内存 ECC 或错误检测、启动时间、显示通道、虚拟化支持、工具链和安全认证。芯片名称也不是软件接口：上层仍通过标准 `VHAL` 与 `CarService` 访问车辆能力。
 
-学习环境与量产环境要分开。开发板提供 UART、CAN 收发器、调试口和可刷机系统，便于理解链路；量产件通常关闭调试、启用安全启动与签名校验。做实验前先确认板卡授权、供电、散热和隔离条件。任何“把实车报文读出来再写回去”的教程都超出合法台架范围，本课不会提供。
+学习环境与量产环境要分开。开发板提供 UART（双线异步串口通信）、CAN 收发器、调试口和可刷机系统，便于理解链路；量产件通常关闭调试、启用安全启动与签名校验。做实验前先确认板卡授权、供电、散热和隔离条件。任何“把实车报文读出来再写回去”的教程都超出合法台架范围，本课不会提供。
 
 对架构师而言，硬件选型要反向验证软件目标：多屏分辨率与刷新率是否满足图形带宽，音频输入输出是否支持独立 zone，摄像头输入能否在倒车时限内启动，虚拟化是否满足仪表隔离，OTA 双槽空间是否足够。下一课解释为什么这些角色常由 Hypervisor 协同，而不是全部塞进一个 Android 进程。
 
 ### 第 3 课 `【零基础必修】` 为什么仪表常跑 QNX、中控跑 AAOS：Hypervisor、Gunyah、KVM 与 VirtIO
 
-座舱内有“体验丰富”和“实时可靠”两类需求。AAOS 生态适合地图、媒体、应用商店与复杂 UI；QNX 或 RTOS 常见于仪表、实时提示和快速启动路径。把两者放在同一 SoC 上可节省硬件，但必须通过 `Hypervisor` 做 CPU、内存、中断、显示与设备隔离。某个娱乐应用崩溃不应阻塞仪表安全提示，这是虚拟化架构的核心动机之一。
+座舱内有“体验丰富”和“实时可靠”两类需求。AAOS 生态适合地图、媒体、应用商店与复杂 UI；QNX 或 RTOS（实时操作系统） 常见于仪表、实时提示和快速启动路径。把两者放在同一 SoC 上可节省硬件，但必须通过 `Hypervisor` 做 CPU、内存、中断、显示与设备隔离。某个娱乐应用崩溃不应阻塞仪表安全提示，这是虚拟化架构的核心动机之一。
 
 | 技术 | 角色 | 学习重点 |
 | :--- | :--- | :--- |
@@ -74,7 +75,9 @@
 
 安全边界也在这里建立：驾驶状态和用户隐私策略由系统统一判定，应用不能自行改“我已停车”或关闭限制；保留底层台架调试命令只供授权开发环境。后面先跑通模拟器，再逐层学习 AIDL VHAL、CarService、电源与看门狗。
 
-排障时把一次用户动作写成链路编号会在后续所有模块复用：用户意图记录 id、Car API 请求记录目标区域与值、CarService 记录权限/状态、VHAL 记录接收与错误、MCU/总线记录实际执行、回调再带着同一 id 或时间戳返回。哪一段缺失，问题就在哪一段。跨层日志不得记录密码和敏感个人数据，只记录脱敏标识。这样既能快速定位，也能在现场复盘时区分应用误报、服务拒绝、硬件延迟和安全策略，而不是把所有异常都归咎于“Android 卡了”。
+排障时把一次用户动作写成链路编号会在后续所有模块复用：用户意图记录 id、Car API 请求记录目标区域与值、CarService 记录权限/状态、VHAL 记录接收与错误、MCU/总线记录实际执行、回调再带着同一 id 或时间戳返回。哪一段缺失，问题就在哪一段。跨层日志不得记录密码和敏感个人数据，只记录脱敏标识。
+
+这样既能快速定位，也能在现场复盘时区分应用误报、服务拒绝、硬件延迟和安全策略，而不是把所有异常都归咎于“Android 卡了”。
 
 ### 第 5 课 `【零基础必修】` 零硬件上手：automotive_emulator、Cuttlefish、emulated 与 VHAL simulator
 
@@ -89,7 +92,10 @@
 5. 同时观察 App 回调、UX 限制与日志，再冷启动复现
 ```
 
-常见命令可能因 SDK 版本不同而变化。先通过 Android Studio Device Manager 或官方 `sdkmanager`、`avdmanager` 文档创建 Automotive 设备，再用 `adb devices`、`adb shell getprop ro.build.characteristics` 等确认目标。若使用 Cuttlefish，要按 AOSP 官方主机依赖与启动脚本操作，不要混用手机 AVD 配置。课程示例中的 `<propertyId>`、`<areaId>` 都是占位符，执行前必须查当前系统定义。
+
+常见命令可能因 SDK 版本不同而变化。先通过 Android Studio Device Manager 或官方 `sdkmanager`、`avdmanager` 文档创建 Automotive 设备，再用 `adb devices`、`adb shell getprop ro.build.characteristics` 等确认目标。
+
+若使用 Cuttlefish，要按 AOSP 官方主机依赖与启动脚本操作，不要混用手机 AVD 配置。课程示例中的 `<propertyId>`、`<areaId>` 都是占位符，执行前必须查当前系统定义。
 
 建议建立“模拟器实验守则”：只连接本机 emulator；命令输出保存到独立日志；不把实验命令贴到真实车机；每次改变属性后恢复或重启模拟器；观察系统是否真的接受值，而不是只看命令退出码。若系统提示权限不足，先确认 shell 权限、userdebug 环境和属性访问策略，不要试图生产环境绕过权限。
 
@@ -187,6 +193,7 @@ val car = Car.createCar(
 // 生命周期结束时：car.disconnect()
 ```
 
+
 权限分两层：Android 通用权限/签名权限决定应用能否使用某类车控 API，OEM 与用户授权决定当前用户能否操作具体车辆功能。`CarAppPermission` 或厂商权限名称会随版本/车型变化；不要向用户申请无关危险权限，也不要用 `adb` 提高权限来掩盖正式应用权限设计。后台任务、常驻服务和第三方应用应遵循最小权限。
 
 | 操作 | 应用责任 | 系统责任 |
@@ -214,6 +221,7 @@ val initial = propertyManager.getFloatProperty(prop, area)
 // 写入前检查 config.minValue / maxValue 与当前可用性
 ```
 
+
 车速等传感器可能连续上报，100 ms 一次回调足以让主线程频繁重组。应用应把属性读取和领域状态更新放到受控线程/协程，合并重复值，只把业务相关的变化送到 UI。`onChangeEvent` 防抖不是掩盖系统延迟：若需要验证控制结果，仍要保留请求、实际状态、时间戳和错误码，不能用定时器把“写入请求已接受”改写成“车窗已关闭”。
 
 双向控制要避免反馈环路。用户设置 22℃，系统先返回请求值，随后又收到实际硬件缓慢收敛的多次回调；界面不应在每个回调再发一次写请求。采用状态机区分 userIntent、reportedValue、pendingTarget，并在超时/错误时恢复可信状态。多屏同时操作时，以车端属性变化为单一事实源，而不是每个 Activity 各存一份。
@@ -235,6 +243,7 @@ adb shell cmd car_service get-property-value <propertyId> <areaId>
 adb shell cmd car_service set-property-value <propertyId> <areaId> <value>
 adb shell cmd car_service inject-vhal-event <propertyId> <areaId> <value>
 ```
+
 
 执行前确认 `adb devices` 只有预期模拟器或授权开发板，不要把生产车机接入个人电脑。注入车速和档位会触发驾驶状态与 UX 限制，适合验证界面如何收紧，而不是寻找解禁办法。测试结束恢复原始值并检查后台服务、日志和用户状态，避免残留“行驶中”让后续测试全部被限制。
 
@@ -270,7 +279,7 @@ CPMS 测试要在模拟器或授权 HIL 模拟电源事件，记录进入/退出
 | 看门狗误伤 | 合理后台任务被错归因 | 保留指标与调用栈，评审进程责任，不盲目加白名单 |
 | 用户切换 | 旧用户后台继续采样 | 监听用户生命周期，停止旧用户任务并释放资源 |
 
-CarWatchdog 的设计目标是保护系统和用户数据，不是单纯惩罚进程。应用应提供“优雅退出”：暂停订阅、flush 必要的小批量状态、取消网络、关闭文件；持续关键服务则要明确 SLA、可恢复状态与系统批准的通知机制。把日志写到持久分区前先问它是否有助诊断，以及保留多少天。
+CarWatchdog 的设计目标是保护系统和用户数据，不是单纯惩罚进程。应用应提供“优雅退出”：暂停订阅、flush 必要的小批量状态、取消网络、关闭文件；持续关键服务则要明确 SLA（服务可用性承诺）、可恢复状态与系统批准的通知机制。把日志写到持久分区前先问它是否有助诊断，以及保留多少天。
 
 调试时用性能工具量化唤醒次数、写入字节、主线程阻塞和失败率；在 emulator 上模拟高频回调而不是等待实车。若系统报告 I/O overuse，先保存告警上下文再停止高频写入，修复后复测。车辆电源、看门狗和安全限制都属于系统策略，这一阶段先学会“尊重系统”，下一阶段再进入多音区、EVS、多屏与驾驶分心。
 
@@ -280,7 +289,9 @@ CarWatchdog 的设计目标是保护系统和用户数据，不是单纯惩罚�
 
 ### 第 15 课 `【核心必学】` 行车防分心红线：CarDrivingStateManager、CarUxRestrictions 与 Distraction Optimization
 
-车载 UI 的首要指标不是停留时长，而是让驾驶员把注意力留在道路上。`CarDrivingStateManager` 汇总档位、车速和车型规则得到驾驶状态；`CarUxRestrictionsManager` 与 `CarUxRestrictions` 把“是否行驶、是否受限制”转成对应用可见的约束，例如禁止视频、限制长文本输入、控制内容长度与交互复杂度。`Distraction Optimization`（DO）相关流程就是对这类视觉和操作负担做设计、评审与验证。
+车载 UI 的首要指标不是停留时长，而是让驾驶员把注意力留在道路上。`CarDrivingStateManager` 汇总档位、车速和车型规则得到驾驶状态；`CarUxRestrictionsManager` 与 `CarUxRestrictions` 把“是否行驶、是否受限制”转成对应用可见的约束，例如禁止视频、限制长文本输入、控制内容长度与交互复杂度。
+
+`Distraction Optimization`（DO）相关流程就是对这类视觉和操作负担做设计、评审与验证。
 
 | 状态/需求 | 系统应有行为 | 应用应有行为 |
 | :--- | :--- | :--- |
@@ -301,6 +312,7 @@ fun onDrivingStateChanged(state: Int) {
     renderReadonlyModeWhenRestricted(state)
 }
 ```
+
 
 产品评审常用“驾驶员能否在 2 秒内完成”衡量操作负担，但它不是可任意自证的法规标准。设置页、语音、物理旋钮、副驾屏、后排屏职责不同；副驾可以看视频时不代表主驾区域也允许，系统可能使用 occupant zone 与 display 绑定判定。测试要在模拟器切换 P/D/R 与速度，验证界面在未知、服务重连和用户切换后仍保持限制。
 
@@ -329,6 +341,7 @@ fun onDrivingStateChanged(state: Int) {
   -> 路由到允许的输出组
   -> 安全事件到来时让出焦点与显示
 ```
+
 
 测试要覆盖多应用竞争、音量键目标、蓝牙/电话切换、导航播报、后排独立媒体、用户切换与输出设备掉线。`AudioControl HAL` 的调试只能在模拟器或授权台架上进行，真实车辆音频路由牵涉告警与法规要求。下一课是更强的时限场景：挂倒挡后，影像必须在完整 Android 启动之前尽快到达屏幕。
 
@@ -368,7 +381,9 @@ EVS 不是给普通 App 增加权限就能复制的功能。量产系统需要�
 
 ### 第 19 课 `【核心必学】` 多屏异显 MUMD：ActivityView、TaskView、CarLauncher 与 CarSystemUI
 
-Multi-display / Multi-user display（`MUMD`）不是简单把同一个 Activity 复制到副驾屏。每块显示屏有 displayId、尺寸、密度、安全区和用户/乘员绑定；系统需要决定哪个 Activity/Task 显示在哪个 display，以及驾驶限制、焦点和音频如何协同。早期资料会看到 `ActivityView`，现代系统更常用 `TaskView` 及配套 Shell 能力承载跨显示任务；两者都要求正确的系统权限与兼容处理。
+Multi-display / Multi-user display（`MUMD`）不是简单把同一个 Activity 复制到副驾屏。每块显示屏有 displayId、尺寸、密度、安全区和用户/乘员绑定；系统需要决定哪个 Activity/Task 显示在哪个 display，以及驾驶限制、焦点和音频如何协同。
+
+早期资料会看到 `ActivityView`，现代系统更常用 `TaskView` 及配套 Shell 能力承载跨显示任务；两者都要求正确的系统权限与兼容处理。
 
 | 层次 | 关键对象 | 责任 |
 | :--- | :--- | :--- |
@@ -387,6 +402,7 @@ display-role 与 task 绑定检查
 后排屏   -> 后排乘员或访客 -> 耳机 AudioZone
 仪表屏   -> 安全仪表进程/服务 -> 受保护显示通道
 ```
+
 
 多屏布局还要防止“屏幕切换导致 Intent 劫持”：显式指定组件和用户，使用系统批准任务启动方式，不导出不必要 Activity。测试覆盖热插拔/启动顺序、分辨率变化、主驾屏关闭、后排独立操作和用户切换。下一课聚焦仪表与 HUD：它们显示车速、告警和导航提示，安全等级与错误处理要求高于普通中控卡片。
 
@@ -450,6 +466,7 @@ HUD 不是把仪表整屏镜像上去，而是选择少量、高价值、短时�
 </service>
 ```
 
+
 媒体集成要与 `CarAudio` 的 zone、focus 与用户隔离一致；导航集成要处理定位权限、离线地图、传感器失效和过期路线。应用发布还要检查商店或 OEM 白名单、签名、隐私政策和最小 SDK。车载生态的“少而稳”来自系统约束，而不是 UI 开发者不断挑战限制。下一阶段将走入系统与硬件之间：CAN、以太网、诊断、SELinux、功能安全和量产测试。
 
 ## 阶段四：深入——车载总线、以太网、诊断遥测与车规安全合规（第 23–32 课）
@@ -466,13 +483,16 @@ HUD 不是把仪表整屏镜像上去，而是选择少量、高价值、短时�
 | MOST | 多媒体网络历史方案 | 信息娱乐 | 新项目多以以太网替代，存量要查具体版本 |
 | FlexRay | 时间触发、确定性较高 | 动力与底盘 | 娱乐域不得直接接入或注入 |
 
-`DBC` 是常见 CAN 数据库格式，用于定义 message、signal、长度、字节序、缩放、偏移、枚举与发送节点。DBC 不是协议标准本身，也不是所有车型唯一接口文档。解析信号必须带版本、校验范围与未知值处理；例如车速缩放错误会把低速显示成高速，Byte Order 或 bit start 错会把相邻信号读成任意数。量产 VHAL 网关应由 MCU/车控团队提供权威解码，而不是让 Android App 自己拿 DBC 解析实车帧。
+`DBC` 是常见 CAN 数据库格式，用于定义 message、signal、长度、字节序、缩放、偏移、枚举与发送节点。DBC 不是协议标准本身，也不是所有车型唯一接口文档。解析信号必须带版本、校验范围与未知值处理；例如车速缩放错误会把低速显示成高速，Byte Order 或 bit start 错会把相邻信号读成任意数。
+
+量产 VHAL 网关应由 MCU/车控团队提供权威解码，而不是让 Android App 自己拿 DBC 解析实车帧。
 
 ```text
 信号链示意（概念，不是可直接实车发送的 DBC 文件）
 BusFrame(versioned DBC) -> MCU decode -> range/rate/safety policy
   -> VHAL VehiclePropValue -> CarService -> App
 ```
+
 
 在授权 HIL 台架上，CANoe/CANalyzer 可以记录帧、信号和 ECU 响应，帮助定位“App 请求—网关—执行器—VHAL”时间线。实验必须与真实车辆网络物理隔离，不能连接陌生车载 OBD 口进行写报文、重放或刷写。安全关键总线更不允许娱乐域越权写入。下一课用 Linux 的 `SocketCAN` 在虚拟总线上学习报文和简单网关映射，全程不碰实车。
 
@@ -488,6 +508,7 @@ sudo ip link set up vcan0
 cansend vcan0 123#0102030405060708
 candump -L vcan0
 ```
+
 
 示例帧内容只是教材字节，不代表任何车型的车速或控制命令。实际网关会将总线物理层接入 MCU、SPI/UART 外设或车载以太网；MCU 负责收发、时间戳、信号解码、范围校验、去抖、默认值、故障状态与安全策略，再通过受控共享内存/串口协议送给 VHAL。Android 侧不能绕过 MCU 直接访问车辆 CAN 控制器，尤其不能把娱乐域网络与安全关键网络混在一起。
 
@@ -525,6 +546,7 @@ SOME/IP 把能力建成服务（Service/Instance/Method/Event），但服务 ID�
   "unreliable": { "port": 30502 }
 }
 ```
+
 
 上面的数字是教材占位，不是实际车型服务。`DoIP` 常用于车辆诊断，涉及车辆发现、路由激活、诊断消息与安全访问；只可在授权测试 ECU/台架按车厂流程执行，不能通过公网开放或绕过安全访问。TSN 也需要交换机与端点统一时间同步和 QoS 配置，不能只在 Android 设置一个 socket 优先级就宣称具备确定性。
 
@@ -564,6 +586,7 @@ Android 用 SELinux 强制访问控制把服务、HAL、设备节点和文件按
 adb shell getenforce
 adb shell dmesg | grep -E "avc: +denied|selinux"
 ```
+
 
 应通过 `audit2allow` 等工具辅助理解拒绝，但生成建议不是自动正确答案；要人工确认域、路径、接口、所有权与攻击面。车载环境常将不同服务拆成独立域并限制调试/proc/设备访问，防止娱乐应用触及车辆控制。VINTF manifest 与 compatibility matrix、`checkvintf`/构建检查共同确保升级时 HAL 接口仍匹配；自定义属性也要经过版本化。
 
@@ -620,6 +643,7 @@ adb shell cat /proc/uptime
 adb shell logcat -b events -v monotonic | grep -E "boot_progress|wm_on_create"
 ```
 
+
 汽车倒车影像的启动时限通常是极严格 KPI，课程中以“约 2 秒目标”说明架构压力，但具体数值、开始/结束定义与法规要求要以车厂规范为准，不能散布统一承诺。优化方法包括：关键路径只启动 EVS 所需服务；让 MCU/硬件安全域保证基础显示；音频/网络/数据库异步恢复；监测掉帧和首帧；设置超时降级。不能用延迟初始化安全告警、伪造启动日志或关闭错误检查换速度。
 
 测试应在低温、反复重启、升级后首次启动、用户切换、存储老化与网络差等组合场景进行，记录首次可交互、首帧、服务 ready 与用户可操作。部分设备支持 `Hibernation`，但可靠性和唤醒源必须单独验证。下一课将这些能力与软件升级闭环结合。
@@ -643,6 +667,7 @@ adb shell logcat -b events -v monotonic | grep -E "boot_progress|wm_on_create"
 adb shell update_engine_client --help
 adb shell update_engine_client --status
 ```
+
 
 `Garage Mode` 是熄火后的受控后台窗口，可以用作下载/安装时机，但不能确保永远有足够时间，也不能让 OTA 在电量低、温度异常或用户拒绝时硬推。应用级热更新不能替代整车 A/B 与签名体系；娱乐 App 也不应私自从未知服务器下载并替换 APK。生产车上的分区操作、刷写与回滚演练必须在授权台架，不得在用户车辆上尝试。
 
@@ -669,6 +694,7 @@ source/build id -> VINTF/matrix -> test suite version
   -> 模块结果 -> waiver rationale -> fix commit -> rerun result
 ```
 
+
 测试通过也不等于功能安全或整车法规全部通过；它只是兼容性证据的一部分。量产还要联合 HIL、实车试验、EMC、温升、功能安全和网络安全流程。下一阶段学习如何用 Perfetto、atrace、日志和台架工具把多域时间线统一，并进入量产架构与面试。
 
 ## 阶段五：精通——联合剖析、事故复盘与架构师实战（第 33–40 课）
@@ -692,6 +718,7 @@ adb shell atrace -t 8 -b 16384 sched freq am wm gfx view binder_driver \
   -o /data/local/tmp/aaos_trace.txt
 adb pull /data/local/tmp/aaos_trace.txt
 ```
+
 
 `CarBugreportManager` 采集的系统快照可能包含 VIN、用户路径、日志、定位和账号标识，不应自动上传或公开分享。先确认收集目的、授权与保留期限，再脱敏和加密传输；只在模拟器/授权台架使用车辆 bugreport 功能。调试时给每条用户操作分配 request id，从 UI 到 VHAL 到 MCU 保持可追踪；时钟偏差要记录，不能靠手工猜顺序。
 
@@ -735,6 +762,7 @@ adb pull /data/local/tmp/aaos_trace.txt
                          CAN/以太网网关          CarService/VHAL
                               +------ 受控跨域通信 ---+
 ```
+
 
 `SA8295P` 与 `RK3588M` 的差异不仅是算力，还要看摄像头/显示接口数量、虚拟化支持、长期供货、车规认证、工具链与音频 DSP。架构师不能被“芯片跑分”牵引，应先量化多屏分辨率/刷新、360 环视通道、音频 zone、启动时限、功耗/散热和软件生态，再做硬件 BOM。EVS 是否由 SoC 快启、仪表是否在 QNX、语音模型在端还是云，都是产品与成本取舍。
 
@@ -785,6 +813,7 @@ fault_value: "STATUS_UNAVAILABLE"
 owner: "vehicle-platform"
 ```
 
+
 DO/HMI 评审要邀请系统安全、驾驶员分心、旋转/语音输入、多屏与区域负责人，逐项检查“驻车允许、行驶禁用、未知状态保守、倒车优先”。DBC 变更需要影响分析：新旧信号兼容、总线负载、丢帧、版本矩阵、OTA 顺序和回滚。法规团队关注 CSMS/SUMS、数据最小化、事故审计和可更新证据；他们不是上线前的盖章部门，应在需求阶段参与。
 
 沟通时用可验证产物代替形容词：版本号、信号 ID、字段 schema、时序图、单元/台架结果、限制条件。不能把未经确认的 CAN 信号写成“大概 0x123”；不能用“市场要求”绕开安全评审。下一课把这些原则落在一个完整系统设计题目中。
@@ -808,6 +837,7 @@ DO/HMI 评审要邀请系统安全、驾驶员分心、旋转/语音输入、多
    -> 倒挡/安全事件 -> 暂停媒体与视频 -> EVS/安全提示优先
 ```
 
+
 领域模型把 `PropertyId`、`AreaId`、单位、范围封装为类型，不让 UI 直接拼字符串；显示层把 m/s 转 km/h，并在数据 stale/不可用时显示“—”。HVAC 需要当前用户权限和目标座位确认，物理反馈回来才更新持久状态。音频以导航播报、安全提示、电话、媒体建立优先级，所有 AudioFocus 变化都记录前后状态；EVS/倒车触发时让出非必要音视频。
 
 故障设计包括：CarService 断开时显示不可用并禁用写操作；传感器值超出物理范围时丢弃并告警；回调乱序用时间戳/状态过滤；用户切换时停止旧用户订阅；网络不可用时本地控制不依赖云端。测试同时在 emulator 注入 P/R/N/D、速度、温度、夜间模式，观察 UI、音频与日志。绝不把模拟代码部署到真实车辆进行制动、转向或总线实验。下一课给出完整验收单。
@@ -828,6 +858,7 @@ adb shell cmd car_service help
 # 解析本版本属性/区域 ID 后再注入，禁止把占位符直接用于真车
 # adb shell cmd car_service inject-vhal-event "$PROP_ID" "$AREA_ID" "$VALUE"
 ```
+
 
 | 验收项 | 输入 | 期望 | 证据 |
 | :--- | :--- | :--- | :--- |
@@ -993,6 +1024,7 @@ class SafeClimateController(
 }
 ```
 
+
 模板 1 的关键不是类名，而是顺序：确认 property config 和区域 → 注册订阅 → 校验值 → 请求写入 → 等待实际回调；`close()` 必须释放，UI 不应把 `setFloatProperty` 返回 true 当作物理执行完成。示例中的 config API 字段和权限需按实际版本编译验证。
 
 ```jsonc
@@ -1014,6 +1046,7 @@ class SafeClimateController(
 }
 ```
 
+
 模板 2 用于审查“属性、类型、权限、区域、范围、变化模式、初始值、测试标记”是否齐全；真正放入 `FakeVehicleHardware` 或 `DefaultConfig.json` 前，要从目标 `VehiclePropertyIds`/AIDL 常量解析数值 ID，并补齐 `DefaultVehicleHal`、VINTF、SELinux 与客户端测试。禁止仅在测试配置里加字段就宣称量产可用。
 
 ```bash
@@ -1034,13 +1067,16 @@ adb shell cmd car_service get-property-value "$VHAL_PROPERTY_ID" "$VHAL_AREA_ID"
 adb shell cmd car_service inject-vhal-event "$VHAL_PROPERTY_ID" "$VHAL_AREA_ID" "$VHAL_VALUE"
 ```
 
+
 模板 3 用双重条件保证不会误把测试命令发往普通设备；测试结束要恢复属性并检查 CarService、UX 限制与回调。若真车出现异常，应保存现象并按车厂授权流程处理，绝不能用脚本绕过生产安全设置。
 
 ## 实战要点与随身工具箱
 
 ### 一、实战经验四条保命提效绝招
 
-第一，先确认“这是哪一层”的问题。UI 不更新可能是 CarService 没就绪、VHAL 没 config、权限不足、区域错误、MCU 未反馈或系统故意限制，绝不能用延迟、轮询或本地假状态掩盖。第二，把属性做成强类型领域契约：propertyId、areaId、类型、单位、范围、时间戳和错误码缺一不可，尤其是车窗和空调，控错区域比崩溃更危险。第三，所有行车限制、AudioFocus、EVS 和 Watchdog 策略都服从系统与整车安全，不为演示效果破例。第四，任何 VHAL 注入只在本机模拟器或明确授权的隔离台架，脚本先检查环境，命令输出与恢复过程全部留档。
+第一，先确认“这是哪一层”的问题。UI 不更新可能是 CarService 没就绪、VHAL 没 config、权限不足、区域错误、MCU 未反馈或系统故意限制，绝不能用延迟、轮询或本地假状态掩盖。第二，把属性做成强类型领域契约：propertyId、areaId、类型、单位、范围、时间戳和错误码缺一不可，尤其是车窗和空调，控错区域比崩溃更危险。
+
+第三，所有行车限制、AudioFocus、EVS 和 Watchdog 策略都服从系统与整车安全，不为演示效果破例。第四，任何 VHAL 注入只在本机模拟器或明确授权的隔离台架，脚本先检查环境，命令输出与恢复过程全部留档。
 
 ### 二、新人最常交学费的常见失误复盘与排查顺序
 

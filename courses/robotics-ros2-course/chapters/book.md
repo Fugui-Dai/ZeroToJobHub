@@ -1,5 +1,6 @@
 # 机器人与 ROS 2 具身智能零基础到实战教程
 
+
 现代机器人软件工程的通用中间件是 **ROS 2（Robot Operating System 2）**。它不是传统意义上的操作系统（如 Linux 或 Windows），而是运行在 Ubuntu Linux 等宿主系统之上的**机器人通信框架、工具链与标准生态**，用于把激光雷达、相机、IMU、导航规划、机械臂控制与底层电机驱动解耦并连接为可观测、可复用的分布式系统。
 
 > **与项目内已有课程的衔接**：底盘电机驱动与单片机电控 → **[嵌入式全套（100 课）](../embedded-course/embedded_course.html)**；ROS 2 核心编程 → **[C++（108 课）](../cpp-zero-to-job/cpp_full_course.html)** 与 **[Python（26 课）](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html)**；网络通信 → **[网络与 OS 课](../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html)**。
@@ -45,7 +46,7 @@
 
 | 典型错误 | 正确做法 |
 | :--- | :--- |
-| 用上位机 Python 直接高频输出 PWM 控制电机 | 上位机 ROS 2 发 `/cmd_vel` 目标速度，底层 MCU（C/RTOS）做 1kHz 闭环 PID |
+| 用上位机 Python 直接高频输出 PWM（脉宽调制调速/调压） 控制电机 | 上位机 ROS 2 发 `/cmd_vel` 目标速度，底层 MCU（C/RTOS）做 1kHz 闭环 PID |
 | 未做急停硬断电，仅在代码里写 `if stop: return` | 急停按钮串入电机驱动使能/供电回路，软件死机时仍可拍停 |
 
 **实操任务**：列出目标机器人（如两轮差速巡检车）的 4 个传感器、1 个主控算力板、2 个执行器，并分别标注其接口协议（USB / Ethernet / UART / CAN）。

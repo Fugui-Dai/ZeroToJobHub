@@ -1,5 +1,6 @@
 # 品牌视觉（VI）、商业包装结构与印刷工艺落地实战（32 课 + 3 附录）
 
+
 > 官方文档基线（核验 2026-12-28）：[Adobe InDesign 用户指南](https://helpx.adobe.com/indesign/user-guide.html) · [Adobe Illustrator 用户指南](https://helpx.adobe.com/illustrator/user-guide.html) · [Pantone 官方](https://www.pantone.com/) · [ISO 标准目录](https://www.iso.org/standards.html)
 
 > [!WARNING] 商业合规红线：品牌与包装项目必须核查商标、字体、图片、插画与模板授权，不得盗用他人品牌识别或伪造认证标志；食品、美妆、电子等标签要遵守适用法规和真实标注要求。印刷前坚持打样签样，片场和工厂涉及用电、刀具、化学品与设备操作时遵守现场安全制度；商业外包写清定金、修改轮次、源文件归属与授权范围。

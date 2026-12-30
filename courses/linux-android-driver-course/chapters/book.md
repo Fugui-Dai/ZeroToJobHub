@@ -1,6 +1,7 @@
 # Linux 内核与 Android 驱动开发实战：字符设备 / DTS / I2C / SPI / 屏显与 HAL（40 课 + 3 附录）
 
-> **实验与安全红线**：所有模块加载、内核配置修改、设备树覆盖和调试命令只允许在 QEMU、隔离虚拟机或个人学习开发板上执行，禁止直接在生产服务器或主力工作机上加载未经审查的模块。CAN 与车载总线只能在隔离 `vcan` 或断电的个人实验台验证，严禁接入真实道路车辆安全网关，也不提供实车报文注入方法。基础可先衔接 [《C 语言》](../c-zero-to-job/index.html)、[《Linux Ubuntu》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html)、[《Framework》](../android-framework-course/android_framework_course.html)、[《AOSP/RK/全志》](../android-aosp-bsp-rk-allwinner/Android_AOSP源码编译_刷机与瑞芯微RK_全志BSP实战教程.html)、[《系统移植与 OTA》](../android-porting-rom-ota-course/Android_Linux系统移植与ROM定制实战_裁剪_签名_OTA教程.html) 与 [《AAOS》](../android-automotive-aaos-course/Android_Automotive_OS_AAOS车载座舱系统开发实战教程.html)。内核接口与 Android KMI 规则会随版本变化，应以目标内核分支和官方文档为准。
+
+> **实验与安全红线**：所有模块加载、内核配置修改、设备树覆盖和调试命令只允许在 QEMU、隔离虚拟机或个人学习开发板上执行，禁止直接在生产服务器或主力工作机上加载未经审查的模块。CAN 与车载总线只能在隔离 `vcan` 或断电的个人实验台验证，严禁接入真实道路车辆安全网关，也不提供实车报文注入方法。基础可先衔接 [《C 语言》](../c-zero-to-job/index.html)、[《Linux Ubuntu》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html)、[《Framework》](../android-framework-course/android_framework_course.html)、[《AOSP/RK/全志》](../android-aosp-bsp-rk-allwinner/Android_AOSP源码编译_刷机与瑞芯微RK_全志BSP实战教程.html)、[《系统移植与 OTA》](../android-aosp-bsp-rk-allwinner/Android_AOSP源码编译_刷机与瑞芯微RK_全志BSP实战教程.html) 与 [《AAOS》](../android-automotive-aaos-course/Android_Automotive_OS_AAOS车载座舱系统开发实战教程.html)。内核接口与 Android KMI 规则会随版本变化，应以目标内核分支和官方文档为准。
 
 ## 阶段一：零基础破冰——内核全景、实验台与首个 `.ko`（第 1–6 课）
 
@@ -33,7 +34,7 @@ Android 又增加 GKI/KMI、Vendor Module、AIDL HAL、init rc、SELinux 与 VIN
 | :--- | :--- | :--- |
 | QEMU `virt` + 自编内核 | 字符设备、platform、DTS、并发与 Oops | 可快照恢复，硬件寄存器模型有限 |
 | 隔离 Linux 虚拟机 | 外部模块编译流程、设备模型与日志 | 与宿主机隔离，不能验证真实总线电气 |
-| 个人 `RK3588`/全志开发板 | I2C、SPI、GPIO、IRQ、显示与 Android 启动 | 可测真实引脚，但必须核对板卡电源与电平 |
+| 个人 `RK3588`/全志开发板 | I2C（双线短距芯片通信总线）、SPI、GPIO、IRQ、显示与 Android 启动 | 可测真实引脚，但必须核对板卡电源与电平 |
 | 串口、逻辑分析仪与示波器 | 启动日志、时序、电平和波形 | 比只看 printk 更接近硬件事实 |
 
 个人板通常从 `U-Boot` 启动。U-Boot 可用 `FIT` 镜像封装内核、设备树与资源，并通过签名摘要校验镜像完整性；它负责初始化必要硬件并把控制权交给内核，但每一级启动链、分区和镜像格式都以具体平台为准。学习时应先备份原厂镜像和串口日志，确认串口电平匹配 USB-TTL，再准备可恢复启动介质，不把“能烧录”当作“能安全调试”。
@@ -78,11 +79,15 @@ MODULE_LICENSE("GPL");
 MODULE_DESCRIPTION("Minimal QEMU learning module");
 ```
 
-在隔离环境中用内核构建系统生成 `.ko`，检查 `modinfo`、依赖和 vermagic。加载前只使用 `insmod` 指向明确路径，或把模块放入实验 rootfs 的标准目录后由 `modprobe` 解析依赖；`lsmod` 看引用计数，`rmmod` 仅在无使用者时卸载，`dmesg` 核对成功或失败。`modprobe` 若找不到模块，应先查 `/lib/modules/$(uname -r)`、`modules.dep` 与实验环境，而不是修改运行中主机的系统目录。
+
+在隔离环境中用内核构建系统生成 `.ko`，检查 `modinfo`、依赖和 vermagic。加载前只使用 `insmod` 指向明确路径，或把模块放入实验 rootfs 的标准目录后由 `modprobe` 解析依赖；`lsmod` 看引用计数，`rmmod` 仅在无使用者时卸载，`dmesg` 核对成功或失败。
+
+`modprobe` 若找不到模块，应先查 `/lib/modules/$(uname -r)`、`modules.dep` 与实验环境，而不是修改运行中主机的系统目录。
 
 ```makefile
 obj-m += hello_drv.o
 ```
+
 
 ```bash
 # 必须在已配置好的目标内核源码/构建输出目录中执行
@@ -94,6 +99,7 @@ lsmod | grep hello_drv
 sudo rmmod hello_drv
 dmesg | tail -n 20
 ```
+
 
 最初练习的目标不是让屏幕出现一句话，而是建立可重复闭环：备份配置、编译、校验 vermagic、加载、观察日志、卸载、再次加载并确认无泄漏。任何 Oops、WARNING、锁告警或异常引用计数都应停止，保存串口日志与模块哈希后分析。
 
@@ -129,6 +135,7 @@ struct list_head *pos = &demo->node;
 struct demo_device *found = container_of(pos, struct demo_device, node);
 ```
 
+
 `list_head` 是双向循环链表节点，先 `INIT_LIST_HEAD`，再在明确锁或串行化规则下 `list_add`/`list_del`，遍历时使用内核提供的安全宏；删除后不得再次操作旧节点。多个线程可能并发遍历时，需要锁、RCU 或所有权转移设计，不能假设链表会自己同步。
 
 `kfifo` 提供单生产者单消费者环形缓冲的常用实现：创建时校验元素大小与乘积溢出，生产/消费者必须遵守其约定；满或空时的行为由 API 返回决定，不能忽略。跨越用户态的数据仍要做安全检查，kfifo 只解决内核内部缓冲，不是权限校验。
@@ -151,6 +158,7 @@ struct demo_device *found = container_of(pos, struct demo_device, node);
 obj-$(CONFIG_DEMO_DRIVER) += demo_driver.o
 ```
 
+
 ```text
 config DEMO_DRIVER
         tristate "Demo learning driver for QEMU"
@@ -158,6 +166,7 @@ config DEMO_DRIVER
         help
           Educational driver used only in an isolated lab kernel.
 ```
+
 
 内核通常用 `EXPORT_SYMBOL_GPL(foo)` 导出给 GPL 兼容模块，但它不是公开 API 的替代品。Android GKI 设备应查目标分支的 KMI symbol list、ABI 规则和模块签名要求，供应商模块只依赖允许列表；不要为通过编译而把内部符号加入导出表或修改核心 ABI。
 
@@ -207,6 +216,7 @@ err_region:
 }
 ```
 
+
 真实驱动应在 `probe` 内保存每设备私有结构，不把多个实例共享到同一个全局变量。`open` 获取引用，`release` 逆序释放；移除模块时必须确保没有新打开与新请求，可使用锁、原子计数、`completion` 或框架注销顺序。`copy_to_user/copy_from_user` 必须检查返回长度与错误码。
 
 用户态通过 `/dev/name` 访问时，节点权限由设备管理器与 SELinux/权限策略决定，不能随手 `chmod 777`。Uevent、sysfs 与 ioctl 的命名和返回码要稳定、文档化。先用 QEMU 验证重复 open、并发 read/write、卸载时仍有句柄等路径，再把这些资源接入标准子系统。
@@ -229,6 +239,7 @@ if (len > buffer_size)
 if (copy_from_user(buffer, user_arg, len))
         return -EFAULT;
 ```
+
 
 `poll` 把驱动等待队列挂到 `poll_table`，返回 `EPOLLIN/EPOLLOUT/EPOLLERR` 等掩码；上层可经 `epoll` 同时监听多个 fd。等待队列不等于自动保证数据安全：唤醒后要在锁下重新检查条件，处理虚假唤醒与 `-ERESTARTSYS`。`fasync` 适合少量进程异步通知，不应在中断中执行复杂工作或无限制分配。
 
@@ -294,6 +305,7 @@ static irqreturn_t demo_thread_fn(int irq, void *data)
 }
 ```
 
+
 先用 QEMU 的可注入中断或虚拟设备验证：中断风暴被限流、关闭时不会唤醒已释放队列、remove 后不再访问设备寄存器。上下文是否允许睡眠是最先需要检查的约束，不能依赖“测试时没崩”。
 
 ### 第 12 课 `【核心必学】` 互动实验室：上下文锁合规与 DTS Probe 诊断
@@ -326,6 +338,7 @@ demo_sensor: sensor@48 {
 };
 ```
 
+
 `platform_driver` 通过 `.driver.of_match_table` 匹配节点，`probe(struct platform_device *pdev)` 中获得 `pdev->dev`，再用 `of_property_read_*` 或遍历子节点读取参数。资源获取失败要返回真实错误码，例如 `-EPROBE_DEFER` 表示依赖的时钟/regulator 尚未就绪，内核可在后续重试；把所有失败都返回 `-ENODEV` 会丢失重试机会。
 
 ```c
@@ -344,6 +357,7 @@ static struct platform_driver demo_driver = {
         },
 };
 ```
+
 
 排查时先确认正确 DTB 真被启动，再看 `/sys/firmware/devicetree/base`、`/sys/bus/platform/devices`、驱动绑定状态与 `dmesg`。不要仅因为“改了 DTS 文件”就认为板子用了新 DTB；镜像分区、FIT、U-Boot 环境和设备树覆盖都可能导致加载旧版本。
 
@@ -367,6 +381,7 @@ ret = clk_prepare_enable(clk);
 if (ret)
         return ret;
 ```
+
 
 资源释放应按相反顺序，优先使用 `devm_*` 并在 remove 时处理异步 IRQ 与工作。若 probe 返回 `-EPROBE_DEFER`，日志应说明缺哪项依赖；不要手工在 late init 强行注册绕过时钟/电源顺序。QEMU 可用 DT 与简单虚拟 GPIO/时钟验证语义，真实频率、电压与上升时间仍以个人开发板、示波器和原理图为准。
 
@@ -398,6 +413,7 @@ static int demo_read_reg(struct i2c_client *client, u8 reg, u8 *value)
         return ret == ARRAY_SIZE(msgs) ? 0 : (ret < 0 ? ret : -EIO);
 }
 ```
+
 
 读多字节时要确认设备是否自动递增寄存器地址，写入配置后是否需要固定延时。带电源和 GPIO 的设备应先让 regulator/gpiod 就绪，若芯片还在内部复位，任何读寄存器都会失败。`i2c_transfer` 成功只说明控制器完成事务处理，仍需检查返回值；实际是否 ACK、信号是否完整要用逻辑分析仪与示波器核验。
 
@@ -434,9 +450,10 @@ static int demo_spi_read(struct spi_device *spi, u8 reg, u8 *val)
 }
 ```
 
+
 `regmap` 适合有大量寄存器且顺序访问的器件：配置寄存器位宽、值位宽、可读/可写范围、最大寄存器、volatile 寄存器与缓存策略，再由 regmap 负责 I2C/SPI 传输。不要把易变状态错误缓存，也不要让寄存器表与数据手册不一致。调试时降速、抓四路波形、检查片选是否在消息间正确拉高，再逐步提高频率。
 
-### 第 17 课 `【核心必学】` UART、TTY、serdev 与 IIO 传感器框架
+### 第 17 课 `【核心必学】` UART（双线异步串口通信）、TTY、serdev 与 IIO 传感器框架
 
 UART 驱动可以分为控制器驱动和外围协议驱动。控制器的字节流通过 `TTY` 层成为 `/dev/tty*`；若外设固定挂在某个 UART 上并遵循协议（如 GPS、蓝牙或传感器），设备树可用 `serdev` 描述，让设备驱动直接管理串口收发，避免用户态抢走控制字节。选择 `/dev/tty` 还是 serdev 取决于是否已有专用内核子系统与并发协议需求。
 
@@ -449,6 +466,7 @@ UART 驱动可以分为控制器驱动和外围协议驱动。控制器的字节
         };
 };
 ```
+
 
 `serdev` 驱动在 probe 注册设备，按协议解析 framing、校验与超时；关闭时必须取消接收/写回调和定时器，避免回调访问已释放结构。TTY 的 termios、流控、break、超时与 tty_port 生命周期复杂，不要为了一个传感器协议自己重写整个串口栈。
 
@@ -476,9 +494,10 @@ input_report_key(input, BTN_TOUCH, down);
 input_sync(input);
 ```
 
+
 触摸屏需处理按下、抬起、多指 slot、坐标范围和重复帧，错误 slot 会造成“粘手指”或触点跳变。设备树中的 `compatible`、中断 GPIO、regulator 与复位要与硬件一致。QEMU/开发板上用 `getevent -lt` 观察原始事件，若只有第一帧再补帧完整性检查，而不是在上层偷偷过滤。
 
-### 第 19 课 `【核心必学】` PWM、LED、power_supply、fuel gauge 与 Thermal
+### 第 19 课 `【核心必学】` PWM（脉宽调制调速/调压）、LED、power_supply、fuel gauge 与 Thermal
 
 板级子系统把常见电源与外设能力标准化。PWM/背光/LED 负责亮度与状态；`power_supply` 汇总 charger、battery 与 `fuel gauge` 电量计状态；Thermal 框架让传感器温度、温控 trip point 与 cooling device 协作。驱动职责是准确上报与响应事件，不是把异常电量或过温值改得“看起来正常”。
 
@@ -492,7 +511,9 @@ input_sync(input);
 
 Thermal 驱动需要与硬件数据手册的阈值和采样频率匹配，读取失败不能上报一个任意“安全值”掩盖问题。电量计驱动通常通过 I2C/SPI 周期读取寄存器，使用 delayed work 或框架轮询，注意 suspend/resume 与 `power_supply_changed`。QEMU 可用虚拟设备验证状态机，真实温升与电流只能在限压限流、有人看护的个人开发板验证。
 
-电源与热管理的难点是跨驱动协调。充电器、电量计和电池驱动可能分别注册 `power_supply`，上层通过属性匹配形成供电拓扑；每个驱动只能声明自己真实掌握的数据，缺失项以框架约定表示不可用。温度越界时 Thermal core 决定降频或关断，驱动需要正确注册 trip 与 cooling 能力并处理更新失败，而不能自行把最高温锁死在阈值以下。调试时记录每次采样、状态变化与调用来源，检查 suspend 后 delayed work 是否被错误冻结，以及 remove 时是否取消通知，避免向已释放的框架对象推送状态。
+电源与热管理的难点是跨驱动协调。充电器、电量计和电池驱动可能分别注册 `power_supply`，上层通过属性匹配形成供电拓扑；每个驱动只能声明自己真实掌握的数据，缺失项以框架约定表示不可用。温度越界时 Thermal core 决定降频或关断，驱动需要正确注册 trip 与 cooling 能力并处理更新失败，而不能自行把最高温锁死在阈值以下。
+
+调试时记录每次采样、状态变化与调用来源，检查 suspend 后 delayed work 是否被错误冻结，以及 remove 时是否取消通知，避免向已释放的框架对象推送状态。
 
 ### 第 20 课 `【核心必学】` 存储与高速总线：MMC/eMMC、UFS 与 PCIe 全景
 
@@ -532,6 +553,7 @@ ip -details link show vcan0
 candump vcan0
 ```
 
+
 SocketCAN 驱动把收发帧交给内核网络栈与 can-dev 核心，错误计数、bus-off、恢复与收发锁必须正确。学习阶段只用 `vcan` 或断开总线的 CAN 收发器实验板，不提供任何实车网关、安全控制器或道路车辆的注入步骤。Type-C 与 CAN 都涉及功能安全，不能因为引脚电平看似正确就忽略保护与规范。
 
 ### 第 22 课 `【核心必学】` 网络设备驱动：MDIO、PHY、net_device、NAPI 与 sk_buff
@@ -548,7 +570,9 @@ SocketCAN 驱动把收发帧交给内核网络栈与 can-dev 核心，错误计�
 
 先验证 `ethtool -S` 统计、`ip link` 状态与中断计数，再分析 NAPI 预算和 ring。`sk_buff` 分配要检查返回值，传给上层后不能再释放或改写；DMA 映射长度与方向要与硬件描述符一致。QEMU 的网络设备或虚拟 PHY 可验证大部分状态机，真实信号完整性仍需个人开发板和仪器。
 
-收发路径必须明确缓冲 ownership。RX 阶段设备 DMA 写入的 slot 在完成信息到达前不能被 CPU 重用；NAPI 获得 budget 后逐个确认描述符，映射或同步数据，构造 `sk_buff` 并交给协议栈，最后才把 slot 归还硬件。TX reclaim 要在确认设备已完成 DMA 后才能解除映射与释放对象，遇到 queue stop、link down 或 remove 时还要唤醒等待者并清理残留请求。统计 counters 应与驱动状态一致，carrier 只在真实链路建立后开启；通过注入丢包、超时与重复中断验证不会重复访问同一缓冲。
+收发路径必须明确缓冲 ownership。RX 阶段设备 DMA 写入的 slot 在完成信息到达前不能被 CPU 重用；NAPI 获得 budget 后逐个确认描述符，映射或同步数据，构造 `sk_buff` 并交给协议栈，最后才把 slot 归还硬件。TX reclaim 要在确认设备已完成 DMA 后才能解除映射与释放对象，遇到 queue stop、link down 或 remove 时还要唤醒等待者并清理残留请求。
+
+统计 counters 应与驱动状态一致，carrier 只在真实链路建立后开启；通过注入丢包、超时与重复中断验证不会重复访问同一缓冲。
 
 ## 阶段四：深入——多媒体、DMA、HAL、安全与内核排障（第 23–32 课）
 
@@ -562,6 +586,7 @@ if (!ret) { /* handle mapping failure */ }
 /* 将返回的 DMA segments 写入设备描述符 */
 dma_unmap_sg(dev, sgt->sgl, sgt->nents, DMA_FROM_DEVICE);
 ```
+
 
 | 概念 | 解决的问题 | 关键约束 |
 | :--- | :--- | :--- |
@@ -589,7 +614,9 @@ DRM/KMS 管理显示控制器、CRTC、plane、connector 与 encoder，用户态
 
 QEMU 的 `virtio-gpu` 或简单虚拟显示可验证 DRM 框架流程，但不能替代真实 DSI 信号。显示异常还应确认系统是否选择了正确 DTB、panel compatible 是否匹配、pinctrl 与 regulator 是否成功、时钟频率是否在面板允许范围。
 
-atomic commit 时先验证所有 plane、format、connector 状态组合是否合法，再把修改提交给硬件；任何一步失败都要恢复旧状态，不能留下只切换了一半的时钟或电源。连接器 detect 与 HPD 可能在任意时刻发生，需要锁、pending 状态和去抖；remove 时注销 connector、清理工作并停止扫描。测试应覆盖无显示器启动、热插拔、分辨率切换、suspend/resume 和进程异常退出，并同时查看 KMS 状态与示波器上的 lane/背光时序。
+atomic commit 时先验证所有 plane、format、connector 状态组合是否合法，再把修改提交给硬件；任何一步失败都要恢复旧状态，不能留下只切换了一半的时钟或电源。连接器 detect 与 HPD 可能在任意时刻发生，需要锁、pending 状态和去抖；remove 时注销 connector、清理工作并停止扫描。
+
+测试应覆盖无显示器启动、热插拔、分辨率切换、suspend/resume 和进程异常退出，并同时查看 KMS 状态与示波器上的 lane/背光时序。
 
 ### 第 25 课 `【进阶精通】` 音频子系统：ALSA、ASoC 与 DAPM 动态电源路径
 
@@ -599,7 +626,9 @@ ALSA 提供 PCM、control、DAPM 与声卡注册，ASoC 把 SoC 侧 Platform/CPU
 
 调试路由时不要一次性打开所有 widget，而应沿着实际播放/录音路径逐项检查。多声卡、多 PCM 与 suspend 后的路由恢复要在个人板测试；热插拔耳机检测要 debounce，避免中断抖动造成状态来回切换。驱动日志可多，但寄存器 dump 不得包含用户录音内容或密钥。
 
-ASoC Machine 驱动要让时钟、Codec、CPU DAI 与板级连接一一对应；DAI link 的 format、rate 与 channel 约束必须与硬件能力一致。`DAPM` route 不是装饰信息，它决定路径上的 mixer、电源和偏置何时开启，漏掉一条 route 常表现为录音全零或播放无输出。排查时先检查声卡注册和 PCM 参数，再按 DAPM 状态逐节点核对，同时用时钟计数与寄存器读回证明 Codec 确实上电。停止 PCM 后要恢复低功耗状态，避免麦克风偏置或功放长期开启。
+ASoC Machine 驱动要让时钟、Codec、CPU DAI 与板级连接一一对应；DAI link 的 format、rate 与 channel 约束必须与硬件能力一致。`DAPM` route 不是装饰信息，它决定路径上的 mixer、电源和偏置何时开启，漏掉一条 route 常表现为录音全零或播放无输出。
+
+排查时先检查声卡注册和 PCM 参数，再按 DAPM 状态逐节点核对，同时用时钟计数与寄存器读回证明 Codec 确实上电。停止 PCM 后要恢复低功耗状态，避免麦克风偏置或功放长期开启。
 
 ### 第 26 课 `【进阶精通】` V4L2、videobuf2、media controller 与 Camera ISP
 
@@ -614,7 +643,9 @@ V4L2 是视频采集/输出子系统，`videobuf2` 管理 MMAP、USERPTR、DMABU
 
 使用 `media controller` 拓扑图与 `v4l2-ctl` 读取连接、格式和队列状态，再逐步启动 sensor、CSI、ISP 与输出节点。驱动必须保证 stop/remove 时停止硬件并回收缓冲，失败后不留半启动状态。高分辨率与高帧率会放大 DMA/cache 问题，先在个人开发板低分辨率验证，再逐步增加负载和监控 SMMU fault。
 
-`videobuf2` 队列中的每个 buffer 都有明确状态，驱动不能在用户仍持有或硬件仍写入时提前归还。start streaming 要按 pipeline 顺序启用各节点并确认每一步成功；任何节点失败都按逆序关闭，同时取消已排队的 buffer。帧完成时记录 sequence、timestamp 与错误标志，丢帧和超时要可统计，不能用旧帧冒充新帧。关闭相机后检查 DMA-BUF 引用、fence 与 IRQ 是否全部释放，并在低内存和客户端突然退出时重复验证。
+`videobuf2` 队列中的每个 buffer 都有明确状态，驱动不能在用户仍持有或硬件仍写入时提前归还。start streaming 要按 pipeline 顺序启用各节点并确认每一步成功；任何节点失败都按逆序关闭，同时取消已排队的 buffer。帧完成时记录 sequence、timestamp 与错误标志，丢帧和超时要可统计，不能用旧帧冒充新帧。
+
+关闭相机后检查 DMA-BUF 引用、fence 与 IRQ 是否全部释放，并在低内存和客户端突然退出时重复验证。
 
 ### 第 27 课 `【进阶精通】` 从 /dev 到 AIDL HAL：VINTF、SELinux、CTS 与 VTS
 
@@ -628,12 +659,14 @@ interface IDemoLed {
 }
 ```
 
+
 ```text
 # 只在个人开发板审阅策略差异；不要直接复制到量产 neverallow
 adb shell dmesg | grep 'avc: denied'
 adb shell getenforce
 adb shell dumpsys android.hardware.demo.IDemoLed/default
 ```
+
 
 HAL 服务要处理 binder death、多客户端并发、权限校验与资源重置；AIDL 返回类型和 callback 要有生命周期约束。VINTF manifest 声明提供的接口，framework compatibility matrix 决定允许范围。`CTS` 检查 Android 兼容性，`VTS` 检查 vendor/HAL 与系统接口，两者都不能替代驱动自身的并发和故障注入测试。
 
@@ -657,6 +690,7 @@ static ssize_t demo_value_show(struct device *dev,
 }
 ```
 
+
 `sysfs_emit` 负责安全格式化到 PAGE_SIZE 缓冲，读取时仍需锁保护数据；写属性要解析边界、避免 TOCTOU，并在设备移除时清理属性组。debugfs 文件权限、目录创建与递归删除要匹配生命周期，不能把敏感寄存器或用户数据永久暴露。
 
 检查路径时应明确 ABI：sysfs 属性名变更可能破坏用户态；debugfs 可随内核变化，但也要避免滥用。工具可写 `/sys/class/...`、`/sys/kernel/debug/...`，但 Android 需同时考虑 SELinux 与厂商分区规则。先做最小只读观测，再开放受控写操作。
@@ -673,6 +707,7 @@ echo 'module demo_driver +p' | sudo tee /sys/kernel/debug/dynamic_debug/control
 ls /sys/kernel/debug/tracing/events
 echo function_graph | sudo tee /sys/kernel/debug/tracing/current_tracer
 ```
+
 
 追踪前先定义问题：是中断风暴、长时间关中断、调度延迟、锁等待还是 DMA 超时。先低开销记录事件，再逐步扩大字段。kprobe/eBPF 不应在生产直接打补丁式执行未知脚本；需要 load 权限、符号和内核配置，且事件回调不能阻塞或访问已释放对象。
 
@@ -699,9 +734,12 @@ dmesg -wH
 cat /sys/fs/pstore/console-ramoops-0
 ```
 
+
 KASAN 报错要沿 first bad access 与 call stack 找最先发生的错误，不要只修后续崩溃点。KCSAN 报告提示竞态，但需结合锁和 memory ordering 判断。lockdep 可能报告尚未真实触发的循环锁顺序，这是设计缺陷，不是“误报”。崩溃转储要按版本和 ABI 保存未 strip 符号，且限制访问。
 
-排障时先固定可复现程序与内核 hash，再判断错误属于访问、并发、资源还是硬件。KASAN 报告中的 access size、shadow 对应对象和 free stack 要一起读；KCSAN 要确认两个访问是否至少一个为普通写，以及同步是否被优化器或屏障遗漏；lockdep 要列出每条已持锁路径，寻找真实反向顺序。修复后用同一负载回归，而不是换成更慢的时间延迟来“避开”。若只有一次随机崩溃，先加强 pstore 与串口抓取，保留现场后再尝试缩小变量。
+排障时先固定可复现程序与内核 hash，再判断错误属于访问、并发、资源还是硬件。KASAN 报告中的 access size、shadow 对应对象和 free stack 要一起读；KCSAN 要确认两个访问是否至少一个为普通写，以及同步是否被优化器或屏障遗漏；lockdep 要列出每条已持锁路径，寻找真实反向顺序。
+
+修复后用同一负载回归，而不是换成更慢的时间延迟来“避开”。若只有一次随机崩溃，先加强 pstore 与串口抓取，保留现场后再尝试缩小变量。
 
 ### 第 31 课 `【进阶精通】` pstore/ramoops、kgdb、JTAG 与逻辑分析仪/示波器
 
@@ -722,6 +760,7 @@ zcat /proc/config.gz 2>/dev/null | grep -E 'PSTORE|RAMOOPS|KGDB|KASAN' || true
 ls -la /sys/fs/pstore 2>/dev/null || true
 ```
 
+
 调查顺序通常是先保存串口与 pstore，再用 trace/符号定位软件，最后用逻辑分析仪/示波器验证硬件。不要在未确认目标目录前执行会停止 CPU 的 kgdb 或 JTAG 操作；这些工具只用于个人开发板。
 
 ### 第 32 课 `【进阶精通】` Rust for Linux：类型安全驱动与 bindgen 工具边界
@@ -738,7 +777,9 @@ Rust for Linux 在特定内核分支和子系统提供 Rust 模块基础设施�
 
 Rust 驱动仍必须遵守内核上下文规则：不能在原子上下文睡眠，DMA 缓冲生命周期必须与硬件一致，不能因为使用 Rust 就跳过 KASAN、lockdep 与硬件测试。初学者可把 Rust 用于用户态协议解析、测试数据生成或受支持的 char/platform 驱动，并通过保留 C ABI 边界与既有工具链集成。
 
-FFI 边界是审计重点：C 结构体的 layout、对齐与整数宽度要与 Rust 侧一致，不能把裸指针安全性寄托在命名相似上；从 C 回调进入 Rust 时必须验证对象存活，返回给内核的引用不能泄露为静态生命周期。需要处理错误的 C 函数返回值要映射成明确结果，panic 跨越 FFI 边界可能终止内核，应使用目标树支持的异常策略并避免在原子路径做可能分配或 panic 的操作。代码评审同时检查 Rust 业务逻辑与 unsafe 适配层，任何 `unsafe` 都要说明由谁满足前置条件。
+FFI 边界是审计重点：C 结构体的 layout、对齐与整数宽度要与 Rust 侧一致，不能把裸指针安全性寄托在命名相似上；从 C 回调进入 Rust 时必须验证对象存活，返回给内核的引用不能泄露为静态生命周期。需要处理错误的 C 函数返回值要映射成明确结果，panic 跨越 FFI 边界可能终止内核，应使用目标树支持的异常策略并避免在原子路径做可能分配或 panic 的操作。
+
+代码评审同时检查 Rust 业务逻辑与 unsafe 适配层，任何 `unsafe` 都要说明由谁满足前置条件。
 
 ## 阶段五：精通——量产点亮 SOP、安全编码与毕业实战（第 33–40 课）
 
@@ -756,7 +797,9 @@ FFI 边界是审计重点：C 结构体的 layout、对齐与整数宽度要与 
 
 先在个人开发板确认输入电源限流与极性，再打开可调电源，禁止把未知板卡直接接入高电流电源。上电前检查 3.3 V、1.8 V 等器件耐压与 UART 电平；USB-TTL 的 TX/RX 交叉、共地和电压域必须先核实。万用表只能证明静态电压，示波器才能确认上电斜率、复位释放和启动瞬间掉压；逻辑分析仪用于 I2C/SPI 数字帧，不能代替电源完整性测量。
 
-启动链通常从 SoC 内部 ROM 到 SPL、U-Boot、内核、ramdisk 与 Android。`U-Boot` 阶段先确认串口、DDR、eMMC/UFS 与网络/USB 下载；`FIT` 镜像把内核、DTB、ramdisk 等装入带校验的容器，打包后应核对配置节点和镜像 hash，而不是只改文件名。若日志停在 DDR，优先查电源、主时钟与 DDR training，不要先怪 Android HAL。若 U-Boot 能进但内核无日志，核对 bootargs、加载地址、FIT 配置、串口节点与 earlycon。
+启动链通常从 SoC 内部 ROM 到 SPL、U-Boot、内核、ramdisk 与 Android。`U-Boot` 阶段先确认串口、DDR、eMMC/UFS 与网络/USB 下载；`FIT` 镜像把内核、DTB、ramdisk 等装入带校验的容器，打包后应核对配置节点和镜像 hash，而不是只改文件名。
+
+若日志停在 DDR，优先查电源、主时钟与 DDR training，不要先怪 Android HAL。若 U-Boot 能进但内核无日志，核对 bootargs、加载地址、FIT 配置、串口节点与 earlycon。
 
 点亮屏、触、音、摄时遵循“控制器 probe → 供电与时钟 → 复位 → 总线探测 → 子系统节点 → 用户态组件”的顺序。屏幕先核对背光和视频时序，触摸先读芯片 ID 与中断，音频先看 DAI/Codec 路由和时钟，相机先确认 sensor ID、MIPI lane 与 media link。每步保存原始日志、原理图网络名、DTS 提交和示波器/逻辑分析仪截图，最终形成可交给测试团队的版本化 SOP。
 
@@ -767,6 +810,7 @@ cat /proc/device-tree/compatible
 zcat /proc/config.gz 2>/dev/null | grep -E 'CONFIG_I2C|CONFIG_SPI' | head
 dmesg | grep -Ei 'probe|defer|i2c|panel|codec|sensor'
 ```
+
 
 阶段出口不是“九张照片都亮”，而是任何人按记录都能复现，且能说明每项异常属于供电、启动、总线、驱动还是用户态。稳定后再进入功耗、热、休眠唤醒、长稳与温循；先让一个子系统通过，再叠加第二个，出现回归时可快速缩小变量。
 
@@ -788,7 +832,9 @@ I2C NACK 要先确认控制器已经产生合法 SCL/SDA 波形。地址 7 位�
 
 DTS `compatible` 要从驱动匹配表、绑定文档与 DTB 三处交叉确认。把 DTB 反编译到临时目录，检查目标节点是否真被打包、phandle 是否指向正确 supplier、pinctrl 默认状态是否存在。不要只比较源码文件名；多个 DTSI 叠加、overlay 未应用或 bootloader 加载了旧 DTB，都会让源码看起来正确而上板不生效。
 
-休眠问题必须区分系统 suspend、runtime PM 与设备单独 reset。先禁止新请求、停止定时器与工作队列、同步在途 IRQ，再逐项保存寄存器并关闭时钟/regulator；恢复严格反向执行。不要在持 mutex 时等待 completion，也不要在原子上下文睡等；用 lockdep、`dmesg -wH`、唤醒源统计和最短复现脚本证明顺序。DMA 问题则先确认缓冲区在 CPU 与设备写入阶段之间的所有权，再核对 IOMMU 映射、fence 与 CPU cache 同步，不能靠扩大延时掩盖竞态。
+休眠问题必须区分系统 suspend、runtime PM 与设备单独 reset。先禁止新请求、停止定时器与工作队列、同步在途 IRQ，再逐项保存寄存器并关闭时钟/regulator；恢复严格反向执行。不要在持 mutex 时等待 completion，也不要在原子上下文睡等；用 lockdep、`dmesg -wH`、唤醒源统计和最短复现脚本证明顺序。
+
+DMA 问题则先确认缓冲区在 CPU 与设备写入阶段之间的所有权，再核对 IOMMU 映射、fence 与 CPU cache 同步，不能靠扩大延时掩盖竞态。
 
 ### 第 35 课 `【进阶精通】` 上游合入、checkpatch 与 ABI/KMI 长期维护
 
@@ -799,6 +845,7 @@ DTS `compatible` 要从驱动匹配表、绑定文档与 DTB 三处交叉确认�
 ./scripts/checkpatch.pl --strict path/to/my_driver.c
 make O="$BUILD" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- W=1 my_driver.o
 ```
+
 
 一个合格补丁应把“为什么需要、硬件行为是什么、如何测试、失败路径如何处理”写清楚。寄存器字段以位定义和宏表达，所有硬件访问使用正确屏障；资源优先使用 `devm_*`，但 devm 只解决正常解绑时的释放，不能替代运行时停止硬件、同步 DMA、吊销用户态引用与撤销 sysfs。错误路径用 `goto` 标签逐层回滚，标签名称说明动作，避免多份释放逻辑。
 
@@ -818,7 +865,9 @@ Android GKI 通过稳定 `KMI` 让供应商模块与不同 GKI 内核版本兼�
 
 ### 第 36 课 `【进阶精通】` RK3588、全志与高通座舱的平台差异
 
-平台差异不等于复制另一套驱动。应用和硬件抽象应尽量通过标准子系统、DTS 与 HAL 隔离；SoC 专属部分封装在 clock、reset、power-domain、pinctrl、PHY 或厂商固件接口后面。比较平台时看启动链、设备树模型、时钟/电源域、DMA/IOMMU、显示音频相机管线、内核分支和 Android 合规接口，而不是只记 GPIO 编号。可衔接 [《AOSP/RK/全志》](../android-aosp-bsp-rk-allwinner/Android_AOSP源码编译_刷机与瑞芯微RK_全志BSP实战教程.html) 与 [《AAOS》](../android-automotive-aaos-course/Android_Automotive_OS_AAOS车载座舱系统开发实战教程.html)。
+平台差异不等于复制另一套驱动。应用和硬件抽象应尽量通过标准子系统、DTS 与 HAL 隔离；SoC 专属部分封装在 clock、reset、power-domain、pinctrl、PHY 或厂商固件接口后面。比较平台时看启动链、设备树模型、时钟/电源域、DMA/IOMMU、显示音频相机管线、内核分支和 Android 合规接口，而不是只记 GPIO 编号。
+
+可衔接 [《AOSP/RK/全志》](../android-aosp-bsp-rk-allwinner/Android_AOSP源码编译_刷机与瑞芯微RK_全志BSP实战教程.html) 与 [《AAOS》](../android-automotive-aaos-course/Android_Automotive_OS_AAOS车载座舱系统开发实战教程.html)。
 
 | 维度 | `RK3588` 常见学习视角 | 全志常见学习视角 | 高通座舱常见视角 |
 | :--- | :--- | :--- | :--- |
@@ -869,6 +918,7 @@ Call Trace:
  ksys_read
 ```
 
+
 这段日志表明内核态读 0xD0 附近地址发生页错误，访问常常来自空基址加结构体成员偏移；`demo_read+0x3c` 是当前模块附近的主要线索，下一步应在个人实验环境用对应 `ko` 反汇编和源码确认是哪个指针为空。还要注意 `O` 等 taint 标志可能意味着外部模块或非标准环境已污染内核；先还原精确镜像、模块 hash 与复现步骤，再判断是否真是驱动自身错误。
 
 `sleeping function called from invalid context` 表示某条可睡眠函数在原子上下文被调用，常见于硬中断/tasklet/spinlock 临界区里执行 `msleep`、互斥锁、同步等待或某些分配。日志会给出上下文标志和调用栈；修复不是换一个更粗的锁，而是重新设计工作边界：硬中断只确认事件并调度线程化 IRQ/workqueue，把 I2C、DMA 等待和睡眠操作放到可睡眠上下文，并用 lockdep 验证依赖。
@@ -895,7 +945,9 @@ Kernel Panic 可能发生在中断、RCU stall、内存耗尽、关键任务失�
 
 IIO 适合输出带单位/比例的标准测量值，字符设备可提供模式切换、校准与原始寄存器读取。字符 ioctl 只复制固定大小结构，长度与枚举值在复制后校验；poll 相关等待队列在 remove 时唤醒并返回明确状态。不要同时让 IIO 和字符口各自持有一套不一致的缓存；它们可以共享同一私有设备对象，但所有修改经统一锁与状态机。
 
-Android 侧定义版本化 AIDL 接口，例如打开/关闭采样、读取最近有效值与订阅回调。HAL 服务由 init 启动，设备节点使用专用 SELinux type，VINTF 清单声明接口。回调必须考虑客户端死亡与多订阅者，进程退出时释放文件描述符并取消内核异步持有；不能把内核指针或裸 fd 跨 binder 进程传递。看到 `avc: denied` 时补充最小 allow 并复核 `neverallow`，绝不将系统切到 permissive。
+Android 侧定义版本化 AIDL 接口，例如打开/关闭采样、读取最近有效值与订阅回调。HAL 服务由 init 启动，设备节点使用专用 SELinux type，VINTF 清单声明接口。回调必须考虑客户端死亡与多订阅者，进程退出时释放文件描述符并取消内核异步持有；不能把内核指针或裸 fd 跨 binder 进程传递。
+
+看到 `avc: denied` 时补充最小 allow 并复核 `neverallow`，绝不将系统切到 permissive。
 
 最终演示给出四份证据：一是 DTS 与寄存器时序波形；二是 `/sys/bus/iio`、字符节点与 Android HAL 的真实读数；三是 KASAN、lockdep、并发/suspend/remove 压测日志；四是故障注入结果，包括拔掉电源、制造 NACK、杀死 HAL 客户端与重复加载卸载。若读数无效，接口应返回错误或标为不可用，不能输出伪造的“正常值”。通过后再整理成一页架构图、运行步骤和已知限制，便于评审复现。
 
@@ -1054,6 +1106,7 @@ static const struct file_operations demo_fops = {
 };
 ```
 
+
 ```c
 /* 模板 2：platform_driver + DTS + gpiod + threaded IRQ 骨架 */
 static irqreturn_t demo_irq(int irq, void *data)
@@ -1096,6 +1149,7 @@ static int demo_probe(struct platform_device *pdev)
 }
 ```
 
+
 ```c
 /* 模板 3：I2C + regmap 传感器最小骨架 */
 static const struct regmap_config demo_regmap = {
@@ -1133,6 +1187,7 @@ static int demo_probe(struct i2c_client *client)
 }
 ```
 
+
 ```make
 # 目标内核源码树内的 Kconfig 片段示例
 config DEMO_SENSOR
@@ -1144,6 +1199,7 @@ config DEMO_SENSOR
 # 对应 Makefile 片段：使用 Tab 缩进
 obj-$(CONFIG_DEMO_SENSOR) += demo_sensor.o
 ```
+
 
 ## 实战要点与随身工具箱
 

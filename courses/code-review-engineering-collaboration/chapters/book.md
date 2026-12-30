@@ -1,5 +1,6 @@
 # 代码评审、分支策略、语义化版本与 ADR：高质量工程协作
 
+
 把 Code Review 从格式挑刺提升为共同承担正确性、边界、安全、可维护性与交付风险。课程覆盖小粒度 PR、建设性评语、Conventional Commits、SemVer、Trunk-Based / GitHub Flow / GitFlow 取舍、Issue 与看板、RFC/ADR、技术债、跨团队交接、无指责复盘与质量度量。工具参数与平台菜单以官方文档为准。
 
 ## 阶段一｜零基础（第 1–5 课）

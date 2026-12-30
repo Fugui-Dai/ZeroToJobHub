@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("pcap_forensics_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -293,7 +291,7 @@ tshark -r sample.pcap -q -z expert,warn</code></pre></div>
 <p>批量处理多个文件时建议循环调用并附带来源文件名，便于后续在 VS Code 或 Python pandas 中关联分析。</p>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 内网基础协议排查：ARP、DHCP、ICMP 与 SMB 文件共享"><div class="lesson-head"><h3 class="lesson-title">第 15 课 内网基础协议排查：ARP、DHCP、ICMP 与 SMB 文件共享 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="table-wrap"><table><thead><tr><th>协议</th><th>关键端口/EtherType</th><th>取证核心字段与过滤语</th><th>异常识别线索</th></tr></thead><tbody><tr><td>ARP</td><td><code>0x0806</code></td><td><code>arp.duplicate-address-detected</code>、<code>arp.opcode == 2</code></td><td>同一网关 IP 对应两个不同 MAC，提示冲突或 ARP 欺骗</td></tr><tr><td>DHCP</td><td><code>UDP 67/68</code></td><td><code>dhcp.option.hostname</code>、<code>dhcp.hw.mac_addr</code></td><td>将可疑内网 IP 反向绑定到具体主机名与网卡 MAC</td></tr><tr><td>ICMP</td><td>IP Proto <code>1</code></td><td><code>icmp.type</code>、<code>icmp.code</code>、<code>data.len</code></td><td>正常 Ping 载荷小（32–64B）；持续超大或高频变异载荷需排查隧道</td></tr><tr><td>SMB2/3</td><td><code>TCP 445</code></td><td><code>smb2.cmd</code>、<code>smb2.tree</code>、<code>smb2.filename</code></td><td>访问 <code>IPC$</code>/<code>ADMIN$</code>/<code>C$</code>、短期遍历共享或批量写入新扩展名文件</td></tr><tr><td>Kerberos/NBNS</td><td><code>TCP/UDP 88</code>, <code>UDP 137</code></td><td><code>kerberos.CNameString</code>、<code>nbns.name</code></td><td>补充定位发起连接时的域账号或主机名</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>协议</th><th>关键端口/EtherType</th><th>取证核心字段与过滤语</th><th>异常识别线索</th></tr></thead><tbody><tr><td>ARP</td><td><code>0x0806</code></td><td><code>arp.duplicate-address-detected</code>、<code>arp.opcode == 2</code></td><td>同一网关 IP 对应两个不同 MAC，提示冲突或 ARP 欺骗</td></tr><tr><td>DHCP（路由器自动发 IP 的机制）</td><td><code>UDP 67/68</code></td><td><code>dhcp.option.hostname</code>、<code>dhcp.hw.mac_addr</code></td><td>将可疑内网 IP 反向绑定到具体主机名与网卡 MAC</td></tr><tr><td>ICMP</td><td>IP Proto <code>1</code></td><td><code>icmp.type</code>、<code>icmp.code</code>、<code>data.len</code></td><td>正常 Ping 载荷小（32–64B）；持续超大或高频变异载荷需排查隧道</td></tr><tr><td>SMB2/3</td><td><code>TCP 445</code></td><td><code>smb2.cmd</code>、<code>smb2.tree</code>、<code>smb2.filename</code></td><td>访问 <code>IPC$</code>/<code>ADMIN$</code>/<code>C$</code>、短期遍历共享或批量写入新扩展名文件</td></tr><tr><td>Kerberos/NBNS</td><td><code>TCP/UDP 88</code>, <code>UDP 137</code></td><td><code>kerberos.CNameString</code>、<code>nbns.name</code></td><td>补充定位发起连接时的域账号或主机名</td></tr></tbody></table></div>
 <p>常见 ICMP Type/Code 速查：<code>8/0</code>（Echo Request），<code>0/0</code>（Echo Reply），<code>3/3</code>（Port Unreachable），<code>3/4</code>（Fragmentation Needed / PMTUD 关键包，误封会导致“小包通大包卡死”！），<code>11/0</code>（TTL Exceeded）。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 移动 App 隐私合规流量审计实战（只审你自己的 App）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 移动 App 隐私合规流量审计实战（只审你自己的 App） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
@@ -322,7 +320,7 @@ alert http $HOME_NET any -&gt; $EXTERNAL_NET any (msg:&quot;LAB HTTP suspicious 
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：蓝队 PCAP 应急取证全流程演练与面试通关（第 19–24 课）</h2></section>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 蓝队 PCAP 取证标准 6 步 SOP（从拿到文件到输出 IOC）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 蓝队 PCAP 取证标准 6 步 SOP（从拿到文件到输出 IOC） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="table-wrap"><table><thead><tr><th>步骤</th><th>目标</th><th>关键工具 / 命令</th><th>产出物</th><th>常见避坑</th></tr></thead><tbody><tr><td>1. 留指纹与总览</td><td>验文件完整性与时间范围</td><td><code>sha256sum</code>、<code>capinfos</code>、<code>io,phs</code>、<code>conv,ip</code></td><td>文件哈希、总包数、异常协议</td><td>未先留存只读原件哈希</td></tr><tr><td>2. 锁定涉事主机</td><td>把 IP 映射回 MAC 与主机名</td><td><code>dhcp</code>、<code>nbns</code>、<code>kerberos</code>、<code>arp</code></td><td>终端资产身份表</td><td>多台主机共用 NAT 出口时未区分源端口</td></tr><tr><td>3. 梳理外部域名</td><td>收集全量外连目标</td><td><code>tshark</code> 联合提取 DNS + TLS SNI + HTTP Host</td><td>去重域名与 IP 清单</td><td>只看 DNS 忽略了直连 IP 或缓存命中</td></tr><tr><td>4. 还原流与载荷</td><td>看明文会话并提取文件</td><td><code>Follow Stream</code>、<code>Export Objects</code></td><td>可疑 URL/命令/落地文件 <code>SHA256</code></td><td>直接在宿主机打开导出的可疑文件</td></tr><tr><td>5. 串联 UTC 时间线</td><td>明确因果先后顺序</td><td>统一 <code>frame.time_utc</code> 排序</td><td>按秒对齐的攻击/异常时间线</td><td>混用本地时区与服务器 UTC</td></tr><tr><td>6. 产出防御清单</td><td>支撑封禁、查杀与规则落地</td><td>汇总表 + Suricata/Zeek/防火墙策略</td><td>IOC 清单与 1 页报告</td><td>把正常云服务 CDN 共享 IP 一刀切封死</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>步骤</th><th>目标</th><th>关键工具 / 命令</th><th>产出物</th><th>常见避坑</th></tr></thead><tbody><tr><td>1. 留指纹与总览</td><td>验文件完整性与时间范围</td><td><code>sha256sum</code>、<code>capinfos</code>、<code>io,phs</code>、<code>conv,ip</code></td><td>文件哈希、总包数、异常协议</td><td>未先留存只读原件哈希</td></tr><tr><td>2. 锁定涉事主机</td><td>把 IP 映射回 MAC 与主机名</td><td><code>dhcp</code>、<code>nbns</code>、<code>kerberos</code>、<code>arp</code></td><td>终端资产身份表</td><td>多台主机共用 NAT（内网多设备共用公网 IP 转换） 出口时未区分源端口</td></tr><tr><td>3. 梳理外部域名</td><td>收集全量外连目标</td><td><code>tshark</code> 联合提取 DNS + TLS SNI + HTTP Host</td><td>去重域名与 IP 清单</td><td>只看 DNS 忽略了直连 IP 或缓存命中</td></tr><tr><td>4. 还原流与载荷</td><td>看明文会话并提取文件</td><td><code>Follow Stream</code>、<code>Export Objects</code></td><td>可疑 URL/命令/落地文件 <code>SHA256</code></td><td>直接在宿主机打开导出的可疑文件</td></tr><tr><td>5. 串联 UTC 时间线</td><td>明确因果先后顺序</td><td>统一 <code>frame.time_utc</code> 排序</td><td>按秒对齐的攻击/异常时间线</td><td>混用本地时区与服务器 UTC</td></tr><tr><td>6. 产出防御清单</td><td>支撑封禁、查杀与规则落地</td><td>汇总表 + Suricata/Zeek/防火墙策略</td><td>IOC 清单与 1 页报告</td><td>把正常云服务 CDN 共享 IP 一刀切封死</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 常见抓包排障实战案例 1：为什么接口突然报 502 / 超时？"><div class="lesson-head"><h3 class="lesson-title">第 20 课 常见抓包排障实战案例 1：为什么接口突然报 502 / 超时？ <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
 <p>在网关（Nginx）前后端同时抓取测试流量，对照时间线排查：</p>
@@ -384,38 +382,24 @@ alert http $HOME_NET any -&gt; $EXTERNAL_NET any (msg:&quot;LAB HTTP suspicious 
 <p>先计算原始 PCAP 哈希 → 通过 <code>Export Objects</code> 导出到断网隔离目录 → <code>file</code> 查真实魔数并计算 <code>SHA256</code> → 仅做静态分析与情报查询，绝不在宿主机执行。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-501" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-502" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>先鸟瞰，再下钻</strong>：先跑 <code>capinfos</code>、<code>Protocol Hierarchy</code>、<code>Conversations</code> 与 <code>tshark</code> 扫全量 DNS/SNI，再用精准过滤器定位少数可疑流。</li><li><strong>生产 <code>tcpdump</code> 固定携带安全选项</strong>：<code>-nn -s 0</code> 配合 <code>-c</code> 或 <code>-C/-W</code> 磁盘上限与 <code>not port 22</code> 排除规则，抓完即停。</li><li><strong>排障优先看 <code>tcp.analysis.flags</code> 与 <code>tls.alert_message</code></strong>：TCP 性能瓶颈与 TLS 握手失败原因大多直接明文标注在协议告警字段中。</li></ol>
-<h3 id="sec-6-507" class="sub-h3">二、新人常见失误与排障顺序</h3>
+<h3 id="sec-6-508" class="sub-h3">二、新人常见失误与排障顺序</h3>
 <div class="table-wrap"><table><thead><tr><th>现象</th><th>常见真因</th><th>排查顺序</th></tr></thead><tbody><tr><td>抓包瞬间吃满服务器磁盘</td><td>未加过滤条件与 <code>-C/-W</code>/<code>-c</code> 上限</td><td>立刻 <code>Ctrl+C</code> 或 <code>pkill -INT tcpdump</code> → 移走/清理临时大 pcap → 核查业务服务恢复</td></tr><tr><td>过滤后界面一片空白</td><td>混用 BPF 与 Display Filter 或大小写错误</td><td>检查输入框底色是否绿色 → 右键详情字段 <code>Apply as Filter</code></td></tr><tr><td>看不到本机 <code>127.0.0.1</code> 流量</td><td>选错物理网卡</td><td>切换到 Loopback 回环接口重新捕获</td></tr><tr><td>导出文件打开提示损坏</td><td>抓包丢包或 <code>tcpdump</code> 截断了包长</td><td>核查 <code>capinfos</code> 与 <code>Expert Info</code> 是否有缺失分段，重抓时加 <code>-s 0</code></td></tr></tbody></table></div>
-<h3 id="sec-6-516" class="sub-h3">三、随身工具箱</h3>
+<h3 id="sec-6-517" class="sub-h3">三、随身工具箱</h3>
 <p><code>Wireshark</code> · <code>tshark</code> · <code>capinfos</code> / <code>editcap</code> · <code>tcpdump</code> · <code>Zeek</code> · <code>Suricata</code> · <code>VS Code</code></p>
 <blockquote class="callout"><strong>标准工作流口诀</strong>：留哈希验 <code>capinfos</code> → 统计会话定范围 → DNS/SNI 扫外连 → <code>Follow Stream</code> / <code>Export Objects</code> 验真相 → 输出 UTC 时间线与防御规则。</blockquote>
-<h3 id="sec-6-523" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-524" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>UDP</code></strong></td><td>User Datagram Protocol</td><td>快速无连接协议：低延迟不保必达，适合音视频和游戏</td></tr><tr><td><strong><code>SHA256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对下载文件完整性</td></tr><tr><td><strong><code>ICMP</code></strong></td><td>Internet Control Message Protocol</td><td>网络诊断控制协议，<code>ping</code> 命令靠它探活</td></tr><tr><td><strong><code>SSH</code></strong></td><td>Secure Shell</td><td>加密远程登录协议，运维安全连进 Linux 服务器敲命令</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>RTT</code></strong></td><td>Round-Trip Time</td><td>往返耗时：请求从发出到收到回复的毫秒数</td></tr><tr><td><strong><code>ARP</code></strong></td><td>Address Resolution Protocol</td><td>局域网里查询某个 IP 对应网卡硬件地址的协议</td></tr><tr><td><strong><code>NAT</code></strong></td><td>Network Address Translation</td><td>网络地址转换：让多台设备共用一个公网 IP 上网</td></tr><tr><td><strong><code>MTU</code></strong></td><td>Maximum Transmission Unit</td><td>单个网络包最大字节数，设错会导致打不开网页或断流</td></tr></tbody></table></div>
-<h3 id="sec-6-543" class="sub-h3">精通级毕业验收项目与交付标准（网络抓包与流量取证实战：Wireshark / TCP-IP / HTTP / TLS / PCAP）</h3>
+<h3 id="sec-6-544" class="sub-h3">精通级毕业验收项目与交付标准（网络抓包与流量取证实战：Wireshark / TCP-IP / HTTP / TLS / PCAP）</h3>
 <ul><li><strong>综合实战任务</strong>：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。核心检验术语：<code>TCP</code>、<code>TLS</code>、<code>DNS</code>、<code>HTTP</code>。</li><li><strong>安全与边界红线</strong>：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>结论必须有地址、字节、报文或日志证据支撑，区分事实与推断</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>凭工具猜结果就下结论，跳过哈希保全与环境隔离</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（1 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/wireshark-network-forensics-course/01-overview-concept.webp" data-ztjh-cap="网络数据包沿光纤流过透明检视镜"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/wireshark-network-forensics-course/01-overview-concept.webp" alt="网络数据包沿光纤流过透明检视镜" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>网络数据包沿光纤流过透明检视镜</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "pcap_forensics_v1", "total": 26};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "pcap_forensics_v1", "total": 26, "doneKey": "pcap_forensics_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

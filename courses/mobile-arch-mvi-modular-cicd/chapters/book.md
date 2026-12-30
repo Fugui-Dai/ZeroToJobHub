@@ -1,8 +1,13 @@
 # 移动应用架构演进：MVI、多模块组件化与 Fastlane CI/CD
 
+> **一分钟学习坐标**
+> - **现行基线**：现代 Android 项目以 Kotlin 2.x、AGP/Gradle/JDK 兼容矩阵、ViewModel/StateFlow、KSP、Gradle Version Catalog、ViewBinding/Compose 与 R8 为主线；发布走正式签名、Analyze APK、MavenCentral Central Portal/JitPack 的官方流程。
+> - **主线范围**：MVC→MVP→MVVM→MVI 演进 → MVI 单向状态流 → 模块化依赖边界
+> - **完成证据**：包体变化有解释，发布坐标、版本标签和签名校验通过。
+> - **边界提醒**：签名 keystore、口令、CI Token 和用户数据只在受控环境/密钥管理中使用；不把 secrets 写入仓库、日志或截图。发布第三方库要核对许可证与供应链来源；逆向/安全测试仅限自有或明确授权应用。
+
 从状态架构演进开始，说明 Intent、不可变 UiState 与一次性 Effect 如何在旋转、异步和恢复中保持可预测；接着建立适度 Clean 分层、壳工程/业务/契约/基础模块和自动化防环，最后落到 Fastlane 签名、GitHub Actions、内测分发、符号归档、质量门禁、灰度与紧急回滚。
 
-<div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议具备任一原生移动开发基础与 Git 经验，了解页面生命周期、异步任务、依赖管理和基本 CI 概念 · 零基础可边学边补</span></div></div>
 
 <!-- WIDGET:mobile_arch_lab -->
 
@@ -503,7 +508,7 @@ PR 无秘密且权限最小，生产需要环境审批，并发不会重复发�
 #### 验收与迁移
 评审者能从不含本地秘密的 runner 构建可追溯内测包，触发质量门、验证状态与组件边界、关闭开关回退、还原一条符号化崩溃并列出负责人。
 
-> 图解占位 `P-322`：打标、单测构建、安全签名注入、上传内测并归档符号表的移动 CI/CD 流水线。目标文件 `assets/illustrations/mobile-arch-mvi-modular-cicd/03-fastlane-mobile-cicd.webp`；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。
+> 图解占位 `P-322`：打标、单测构建、安全签名注入、上传内测并归档符号表的移动 CI/CD（自动化测试与发布流水线） 流水线。目标文件 `assets/illustrations/mobile-arch-mvi-modular-cicd/03-fastlane-mobile-cicd.webp`；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。
 
 ### 附录 A：MVC、MVP、MVVM、MVI 与组件分层模板
 
@@ -666,3 +671,236 @@ CI 只需拉取已有证书和描述文件；创建/撤销与成员管理应留�
 | **独立交付** | 在真机或模拟器验证前后台切换、旋转/弱网、权限被拒不崩溃 | 只能照抄例题，换个需求或输入就卡住 |
 | **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只在模拟器 Wi-Fi 下测一遍，真机弱网或拒绝权限就闪退 |
 | **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
+
+## 专题精修：移动端架构 / 模块化 / CI-CD的关键判据与可复现验收
+
+### 现行基线
+
+- 现代 Android 项目以 Kotlin 2.x、AGP/Gradle/JDK 兼容矩阵、ViewModel/StateFlow、KSP、Gradle Version Catalog、ViewBinding/Compose 与 R8 为主线；发布走正式签名、Analyze APK、MavenCentral Central Portal/JitPack 的官方流程。
+
+### 版本与高风险纠偏
+
+- MVC/MVP/MVVM/MVI 不是“谁更新”，而是状态归属、依赖方向和可测试边界；新界面优先 StateFlow 单向数据流。
+- KSP 不等于 APT；新 Kotlin 注解处理优先 KSP + KotlinPoet，仍要核对库是否支持。
+- JCenter 已停服；新发布优先 MavenCentral/Sonatype Central Portal 或 JitPack 的官方发布流程，并验证坐标/签名/GPG。
+- 正式签名密钥、口令与 CI Secret 不入仓库；debug/release 构建类型与签名配置分离。
+- KTS 是 Kotlin 脚本，Android KTX 是扩展库；MVVM 不写作 MMVM，Retrofit 不写作 Retrofifit。
+
+### 易混概念对照
+
+| 易混概念 A | 易混概念 B | 核心区别 | 实战取舍 |
+| :--- | :--- | :--- | :--- |
+| MVVM | MVI | MVVM 强调 ViewModel 状态 | MVI 强调 Intent/State 单向不可变闭环，适合复杂交互但不要过度封装。 |
+| KSP | APT/KAPT | KSP 直接处理 Kotlin 符号 | KAPT 走 Java 注解处理兼容层。选择取决于生态支持与构建验证。 |
+| MavenCentral | JitPack | MavenCentral 有完整发布/验证/签名流程 | JitPack 按 Git 仓库即时构建，适合快速分发但仍需审查构建与权限。 |
+| Debug 签名 | Release 正式签名 | debug 签名只供本机调试 | release 必须由安全环境注入正式密钥并保护口令。 |
+| 模块化 | 单纯多 module | 模块化要有依赖方向、接口边界与独立测试 | 只拆目录不划依赖仍会产生循环耦合。 |
+
+### 术语核对
+
+| 术语 | 英文全称 | 工程含义 |
+| :--- | :--- | :--- |
+| MVC | Model-View-Controller | 模型-视图-控制器 |
+| MVP | Model-View-Presenter | 模型-视图-展示者 |
+| MVVM | Model-View-ViewModel | 状态驱动界面的架构模式 |
+| MVI | Model-View-Intent | Intent→State→View 单向架构 |
+| KSP | Kotlin Symbol Processing | 替代部分 APT 的 Kotlin 代码生成 |
+| AAB | Android App Bundle | Google Play 发布格式 |
+| CI/CD | Continuous Integration / Continuous Delivery | 持续集成与持续交付 |
+
+### 最小验证命令
+
+```bash
+gradlew.bat test
+# 预期：单元/集成测试通过
+gradlew.bat assembleRelease
+# 预期：release APK/AAB 构建成功（签名从安全环境注入）
+gradlew.bat bundleRelease
+# 预期：生成 app-release.aab
+Android Studio → Build → Analyze APK
+# 预期：查看 DEX、资源、原生库和包体
+```
+
+### 操作顺序与通过证据
+
+1. **画清架构边界**：选定 MVVM 或 MVI，写清 UI Intent、ViewModel State、Repository/接口与模块依赖方向。 通过证据：一次界面状态变化能追溯 Intent→State→UI。
+2. **接入 KSP 与测试**：把注解处理器切到支持的 KSP 版本，跑构建和单元测试；对比生成代码和构建日志。 通过证据：KSP 任务成功，测试通过，未引入 APT 兼容冲突。
+3. **构建正式候选包**：在 CI/本机安全环境注入签名，运行 test + assembleRelease/bundleRelease；不在控制台打印 Secret。 通过证据：生成 release 产物，签名校验与哈希记录可追溯。
+4. **执行发布前审计**：Analyze APK 审计 DEX/资源/so，检查隐私权限、第三方许可证与依赖；按 Central Portal/JitPack 官方流程发布库。 通过证据：包体变化有解释，发布坐标、版本标签和签名校验通过。
+
+### 工具链选择
+
+| 工具链 | 验证动作 | 通过证据 |
+| :--- | :--- | :--- |
+| Gradle Wrapper + Version Catalog | `gradlew.bat test` | 依赖版本集中可追踪，测试成功 |
+| KSP 处理器 | `gradlew.bat assembleDebug` 日志出现 KSP 任务 | 生成代码进入编译且无 APT 冲突 |
+| Android Studio Analyze APK | Build → Analyze APK | 可审计 DEX/资源/so |
+| Central Portal / JitPack | 官方发布凭据与仓库标签 | 发布坐标可被消费，签名/校验可追踪 |
+
+### 结构、内存与执行链图解
+
+#### MVC→MVP→MVVM→MVI 演进
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ MVC→MVP→MVVM→MVI 演进                                                          │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] MVC：Controller 管输入但 View 易耦合                                    │
+│                                       ▼                                        │
+│ [处理] MVP：Presenter 与 View 接口分离                                         │
+│                                       ▼                                        │
+│ [处理] MVVM：ViewModel 暴露状态                                                │
+│                                       ▼                                        │
+│ [输出] MVI：Intent→State→View 单向闭环                                         │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### MVI 单向状态流
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ MVI 单向状态流                                                                 │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] UI 发送 Intent                                                          │
+│                                       ▼                                        │
+│ [处理] Reducer 合并旧 State 与 Intent                                          │
+│                                       ▼                                        │
+│ [处理] 生成不可变新 State                                                      │
+│                                       ▼                                        │
+│ [输出] View 只订阅 State 渲染                                                  │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 模块化依赖边界
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 模块化依赖边界                                                                 │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] app 组合层                                                              │
+│                                       ▼                                        │
+│ [处理] feature 模块依赖 core/domain                                            │
+│                                       ▼                                        │
+│ [处理] data/network 模块实现接口                                               │
+│                                       ▼                                        │
+│ [输出] 禁止 feature 反向依赖 app                                               │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### KSP 代码生成
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ KSP 代码生成                                                                   │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] KSP 读取 Kotlin 符号                                                    │
+│                                       ▼                                        │
+│ [处理] 处理器生成 Kotlin/Java 源码                                             │
+│                                       ▼                                        │
+│ [处理] 编译器编译生成代码                                                      │
+│                                       ▼                                        │
+│ [输出] 测试验证生成结果与增量构建                                              │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### CI 构建与签名
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ CI 构建与签名                                                                  │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] CI 拉取固定依赖                                                         │
+│                                       ▼                                        │
+│ [处理] Gradle test/assemble                                                    │
+│                                       ▼                                        │
+│ [处理] 签名配置从 Secret 注入                                                  │
+│                                       ▼                                        │
+│ [输出] 上传受控产物与校验和                                                    │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Analyze APK 包体审计
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Analyze APK 包体审计                                                           │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 构建 release 产物                                                       │
+│                                       ▼                                        │
+│ [处理] Analyze APK 查看 DEX/资源/so                                            │
+│                                       ▼                                        │
+│ [处理] 定位重复库、未压缩资源和无用代码                                        │
+│                                       ▼                                        │
+│ [输出] R8/资源压缩后回归                                                       │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### MavenCentral Central Portal 发布
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ MavenCentral Central Portal 发布                                               │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] Maven Publication 与坐标                                                │
+│                                       ▼                                        │
+│ [处理] 生成 sources/javadoc/元数据                                             │
+│                                       ▼                                        │
+│ [处理] 签名并上传 Central Portal                                               │
+│                                       ▼                                        │
+│ [输出] 等待验证与发布                                                          │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### JitPack 发布与消费
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ JitPack 发布与消费                                                             │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 推送干净版本标签                                                        │
+│                                       ▼                                        │
+│ [处理] JitPack 按坐标构建                                                      │
+│                                       ▼                                        │
+│ [处理] 消费者验证依赖与日志                                                    │
+│                                       ▼                                        │
+│ [输出] 仅作为受控分发渠道                                                      │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 可运行案例：MVI Intent→State 与模块边界
+
+```text
+sealed interface CounterIntent {
+    data object Increment : CounterIntent
+    data object Reset : CounterIntent
+}
+
+data class CounterState(val value: Int = 0)
+
+fun reduce(state: CounterState, intent: CounterIntent): CounterState =
+    when (intent) {
+        CounterIntent.Increment -> state.copy(value = state.value + 1)
+        CounterIntent.Reset -> CounterState()
+    }
+
+// ViewModel 只暴露 StateFlow<CounterState>，UI 发送 Intent；Reducer 可纯函数单测。
+```
+
+**预期结果**：reduce(CounterState(), Increment) 得到 value=1，Reset 得到 0；单元测试无需 Android 设备即可验证。模块依赖图应显示 app→feature→domain，feature 之间不得反向依赖。
+
+### 真实报错与修复
+
+- **Duplicate class ... found in modules**：定位重复 group/artifact 或 fat jar，统一通过版本目录/exclude 处理；不要简单删除依赖不查明来源。
+- **KSP failed / Processor not found**：核对 KSP 版本与 Kotlin 版本、processor classpath 和生成源码任务；清理构建后重跑。
+- **SigningConfig storeFile not found**：签名文件路径由安全环境注入，核对 CI Secret/路径权限；不要把 keystore 与口令提交仓库。
+- **Failed to publish: Unauthorized / 401**：检查 Central Portal Token/用户名、发布权限与签名；不要在日志输出 Secret，必要时轮换令牌。
+
+### 老工程师的边界提醒
+
+- 架构图要标出状态所有权和依赖方向，而不是只列类名。
+- MVI 的 Intent 不是 Android Intent；它是 UI 行为事件，Reducer 生成不可变新 State。
+- 模块化的验收是禁止反向依赖与独立测试，不是仅有多个 build.gradle.kts。
+- 发布流程把签名、版本、校验和与 Secret 分离；任何密钥泄露都要轮换。
+
+> [!WARNING]
+> **安全与合规边界**：签名 keystore、口令、CI Token 和用户数据只在受控环境/密钥管理中使用；不把 secrets 写入仓库、日志或截图。发布第三方库要核对许可证与供应链来源；逆向/安全测试仅限自有或明确授权应用。

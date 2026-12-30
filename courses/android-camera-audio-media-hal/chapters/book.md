@@ -1,10 +1,13 @@
 # Android Camera、Audio 与 Codec2 多媒体 HAL 实战（30 课 + 3 附录）
 
+
 > 官方文档基线（核验 `2026-12-28`）：[AOSP Camera HAL3](https://source.android.com/docs/core/camera/camera3) · [Android Audio](https://source.android.com/docs/core/audio) · [Codec2](https://source.android.com/docs/media/codec2) · [SurfaceFlinger 与 HWC](https://source.android.com/docs/graphics)
 
 > 安全与学习边界：摄像头、麦克风、录屏、位置与用户媒体内容只允许在自有或明确授权设备、测试素材与授权台架处理。不得绕过隐私指示、录音提示、权限或安全视频路径；调试日志必须脱敏，不得保存真实乘员影像、语音或密钥。涉及车辆倒车/环视时，任何测试都不得影响真实车辆驾驶。
 
-多媒体问题之所以难，是数据要在摄像头传感器、ISP、HAL、Binder、共享缓冲区、音频混音器、编解码器、SurfaceFlinger、HWComposer 和屏幕之间多次换手。任何一个环节的格式、Stride、对齐、时间戳、Fence、路由或缓冲区所有权不对，都可能表现成绿屏、紫屏、无声、掉帧或口型不同步。本课从一张全栈地图开始，逐步进入 Camera HAL3、AudioFlinger/AudioPolicy、Codec2 与零拷贝显示，最后用 dumpsys、Perfetto 和分层实验定位问题。
+多媒体问题之所以难，是数据要在摄像头传感器、ISP、HAL、Binder、共享缓冲区、音频混音器、编解码器、SurfaceFlinger、HWComposer 和屏幕之间多次换手。任何一个环节的格式、Stride、对齐、时间戳、Fence、路由或缓冲区所有权不对，都可能表现成绿屏、紫屏、无声、掉帧或口型不同步。
+
+本课从一张全栈地图开始，逐步进入 Camera HAL3、AudioFlinger/AudioPolicy、Codec2 与零拷贝显示，最后用 dumpsys、Perfetto 和分层实验定位问题。
 
 <!-- WIDGET:acm_media_lab -->
 
@@ -184,6 +187,7 @@ ops.configure_streams = demo_configure_streams;
 ops.process_capture_request = demo_process_request;
 // initialize/configure/process/flush 的错误必须可区分，不能返回模糊的 OK
 ```
+
 
 验收证据：提交生命周期图、配置失败与中途关闭测试、资源归还计数。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
 
@@ -795,7 +799,9 @@ Fence 表示缓冲区生产/消费的同步完成点，消费者等待写入完�
 
 ### 三、随身工具箱与组合口诀
 
-工具箱包括 Cuttlefish/模拟器、Camera2 最小测试、AudioTrack/AAudio 测试音、MediaCodec 最小解析、Perfetto、dumpsys media.camera/media.audio_flinger/media.audio_policy/audio/SurfaceFlinger、logcat 限流、帧/缓冲导出工具与授权测试素材。口诀：先算 stride，再查色彩；先等 Fence，再谈花屏；音频看路由，图像看时间；硬解不绕安全，合成看截止；多屏先隔离，倒车先首帧。
+工具箱包括 Cuttlefish/模拟器、Camera2 最小测试、AudioTrack/AAudio 测试音、MediaCodec 最小解析、Perfetto、dumpsys media.camera/media.audio_flinger/media.audio_policy/audio/SurfaceFlinger、logcat 限流、帧/缓冲导出工具与授权测试素材。
+
+口诀：先算 stride，再查色彩；先等 Fence，再谈花屏；音频看路由，图像看时间；硬解不绕安全，合成看截止；多屏先隔离，倒车先首帧。
 
 
 ### 零基础常见名词与缩写速查表

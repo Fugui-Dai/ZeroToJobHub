@@ -1,9 +1,10 @@
 # 物联网硬件量产、产测工装与全球认证实战：SRRC、3C/CCC、CE、FCC、BQB 与 IP 防护（24 课 + 3 附录）
 
+
 > **官方权威查询入口**（法规动态更新，费用与细则以最新官方文件及具备资质实验室为准 · 核验 `2026-12`）：[国家认监委 CNCA](https://www.cnca.gov.cn/) · [Bluetooth SIG 官网](https://www.bluetooth.com/) · [FCC OET](https://www.fcc.gov/oet) · [欧盟 CE/RED 指南](https://single-market-economy.ec.europa.eu/)
 > *合规红线：严禁伪造认证标志、借用他人证书、修改认证后射频功率或绕过强电安规测试。*
 
-> **课程衔接**：PCB 布局与 EMC 滤波细节见 [硬件原理图、KiCad PCB 与 EMC](../pcb-kicad-emc-hardware-design-course/硬件原理图_KiCad_PCB设计_SIPI与EMC抗干扰实战教程.html)；端侧一机一密与安全 OTA 见 [IoT 云平台·EMQX·安全 OTA](../iot-cloud-emqx-ota-platform-course/IoT云平台_EMQX集群_ThingsBoard与安全差分OTA工程实战教程.html)。
+> **课程衔接**：PCB 布局与 EMC 滤波细节见 [硬件原理图、KiCad PCB 与 EMC](../pcb-kicad-emc-hardware-design-course/硬件原理图_KiCad_PCB设计_SIPI与EMC抗干扰实战教程.html)；端侧一机一密与安全 OTA 见 [IoT 云平台·EMQX·安全 OTA](../mqtt-protocol-zero-to-master-course/MQTT协议零基础到精通_QoS_MQTT5_TLS与四端实战教程.html)。
 
 ## 阶段一：原型 vs 商品 & 全球认证全景（第 1–5 课）
 

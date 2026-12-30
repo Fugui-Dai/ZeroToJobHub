@@ -1,5 +1,6 @@
 # 企业级安全工程与合法防守：SecOps / 云安全 / 合规（24 课 + 3 附录）
 
+
 > **权威安全标准与参考文档**：[OWASP Top 10](https://top10.owasp.org/) · [OWASP ASVS 应用安全验证标准](https://owasp.org/www-project-application-security-verification-standard/) · [NIST 网络安全框架](https://www.nist.gov/cyberframework) · [CIS Benchmarks](https://www.cisecurity.org/cis-benchmarks)
 > **合规红线**：本课程限定于**合法防守、架构加固与合规治理视角**，不含未授权扫描、入侵利用、木马制作或绕过鉴权内容；全部实验必须在自有资产或取得书面授权的隔离测试环境执行。
 > **前置知识与课程衔接**：日常防骗与个人口令安全见 [《个人网络安全与防骗》](../cybersecurity-privacy-course/个人网络安全_隐私保护与防骗常识教程.html)；Web 漏洞入门见 [《Web 安全防护与 OWASP 靶场》](../web-security-owasp-lab-course/Web安全防护与OWASP_Top10合法靶场实战教程.html)；底层运维衔接 [《Linux》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html) 与 [《K8s 与 SRE》](../kubernetes-sre-course/Kubernetes_CICD与SRE可观测性实战教程.html)。
@@ -458,7 +459,7 @@ response:
 | **Tier 1（常规业务库）** | `≤ 2 h` | `≤ 15 min` | 主从热备 + 定时快照 + 异地不可变副本 |
 | **Tier 2（内部工具/文档）** | `≤ 24 h` | `≤ 24 h` | 每日全量加密备份至异地对象存储 |
 
-### 第 20 课 `【核心必学】` 漏洞响应（`SRC` / 协同披露）与 CVSS SLA
+### 第 20 课 `【核心必学】` 漏洞响应（`SRC` / 协同披露）与 CVSS SLA（服务可用性承诺）
 
 | CVSS 严重度 | 典型影响 | 建议响应 / 修复 SLA |
 | :--- | :--- | :--- |

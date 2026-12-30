@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ai_rl_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -75,6 +73,8 @@
 <p>任何 RL 问题需先显式映射为 <strong>马尔可夫决策过程（MDP）</strong> 五元组 <code>(S, A, P, R, γ)</code>：</p>
 <div class="table-wrap"><table><thead><tr><th>MDP 要素</th><th>经典游戏/机器人</th><th>大模型后训练（Token 级视图）</th></tr></thead><tbody><tr><td><strong>Agent（智能体）</strong></td><td>游戏 AI / 运动控制器</td><td>正在生成 Token 的策略模型 <code>π_θ</code></td></tr><tr><td><strong>Environment（环境）</strong></td><td>物理引擎 / 模拟器</td><td>提示词上下文 + 奖励模型 / 代码单测沙箱</td></tr><tr><td><strong>State（状态 <code>s_t</code>）</strong></td><td>当前画面/关节位置速度</td><td>Prompt + 已生成的历史 Token <code>[x, y_&lt;t]</code></td></tr><tr><td><strong>Action（动作 <code>a_t</code>）</strong></td><td>按键/电机力矩</td><td>从词表中采样的下一个 Token <code>y_t</code></td></tr><tr><td><strong>Reward（奖励 <code>r_t</code>）</strong></td><td>得分/存活帧数</td><td>通常仅在终局 <code>&lt;EOS&gt;</code> 给总分（稀疏奖励）</td></tr><tr><td><strong>折扣因子 <code>γ ∈ (0, 1]</code></strong></td><td>防止无限步发散</td><td>大模型有限长度多取 <code>γ=1.0</code> 或接近 1</td></tr></tbody></table></div>
 <ul><li><strong>马尔可夫性质提醒</strong>：当前状态必须包含做决策所需的全部信息。若机器人缺少速度信息（只有位置），环境变为部分可观测（POMDP），纯单帧策略会剧烈震荡。</li></ul>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/rl-llm-alignment-course/01-agent-env-reward-loop.webp" data-ztjh-cap="智能体-环境-奖励反馈循环"><img src="../../assets/illustrations/rl-llm-alignment-course/01-agent-env-reward-loop.webp" alt="智能体-环境-奖励反馈循环" loading="lazy" decoding="async" /><figcaption>智能体-环境-奖励反馈循环</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 探索（Exploration）vs 利用（Exploitation）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 探索（Exploration）vs 利用（Exploitation）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>核心矛盾</strong>：始终选择当前估值最高动作（纯利用）会陷入局部次优；过度随机试错（纯探索）则采样质量低、收敛缓慢。</li><li><strong>工程调控开关对照</strong>：<ul><li>传统离散 RL：<code>ε-greedy</code>（如 <code>ε</code> 从 <code>1.0</code> 线性衰减至 <code>0.05</code>）或 UCB。</li><li>大模型在线 RL（PPO / GRPO）：调节 <strong>Rollout 采样温度 <code>temperature</code></strong>（常见 <code>0.7–1.0</code>，过高出乱码、过低同质化）、<strong>熵正则系数 <code>entropy_coef</code></strong>，并实时盯住策略熵曲线，防出现“熵坍缩”（模型对所有题都吐同一模板句）。</li></ul></li><li><strong>典型故障</strong>：<code>GRPO</code> 同组 8 条采样答案全一样（方差为 0），则组内相对优势 <code>A_i = (r_i - mean) / std</code> 退化为 <code>0</code>，梯度完全消失、算力白烧。</li><li><strong>采样温度与熵监控最小代码（纯 Python 标准库模拟）</strong>：</li></ul>
@@ -119,7 +119,7 @@ for t in (0.3, 0.7, 1.0, 1.5):
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 第一步：SFT（有监督指令微调）"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 第一步：<code>SFT</code>（有监督指令微调）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>Loss Masking 核心机制</strong>：多轮样本包含 <code>[System, User, Assistant]</code>。必须将 <strong><code>System</code>、<code>User</code> 以及 <code>&lt;pad&gt;</code> 位置对应的 <code>labels</code> 设为 <code>-100</code></strong>，让交叉熵损失只作用在 <strong><code>Assistant</code> 回复与结尾 EOS Token</strong> 上。</li><li><strong>典型错误 vs 正确写法</strong>：</li></ul>
-<div class="table-wrap"><table><thead><tr><th>维度</th><th>错误写法</th><th>正确写法</th></tr></thead><tbody><tr><td><strong>Loss 计算范围</strong></td><td><code>labels = input_ids.clone()</code>（连用户提问和系统提示一起算 loss）</td><td>仅保留 Assistant 段 Token，其余全部填 <code>-100</code>（<code>completion_only</code>）</td></tr><tr><td><strong>知识注入预期</strong></td><td>靠 500 条 SFT 强塞全新专业数据库知识</td><td>新事实优先走 <strong>RAG</strong>；SFT 负责激活能力、规范格式与领域语气</td></tr><tr><td><strong>EOS 结束符</strong></td><td>数据末尾漏拼 <code>tokenizer.eos_token</code></td><td>严格用 <code>apply_chat_template(..., add_generation_prompt=False)</code> 保留完整结束符</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>维度</th><th>错误写法</th><th>正确写法</th></tr></thead><tbody><tr><td><strong>Loss 计算范围</strong></td><td><code>labels = input_ids.clone()</code>（连用户提问和系统提示一起算 loss）</td><td>仅保留 Assistant 段 Token，其余全部填 <code>-100</code>（<code>completion_only</code>）</td></tr><tr><td><strong>知识注入预期</strong></td><td>靠 500 条 SFT 强塞全新专业数据库知识</td><td>新事实优先走 <strong>RAG（先查本地资料再让大模型作答）</strong>；SFT 负责激活能力、规范格式与领域语气</td></tr><tr><td><strong>EOS 结束符</strong></td><td>数据末尾漏拼 <code>tokenizer.eos_token</code></td><td>严格用 <code>apply_chat_template(..., add_generation_prompt=False)</code> 保留完整结束符</td></tr></tbody></table></div>
 <ul><li><strong>经验参数参考（具体随数据量与模型规模调整，以实验为准）</strong>：LoRA 微调 7B/8B 常见 <code>lr = 1e-4 ~ 2e-4</code>、<code>epochs = 2–3</code>；全参微调常见 <code>lr = 1e-5 ~ 2e-5</code>。</li><li><strong>SFT Completion-Only Loss Mask 构造最小代码</strong>：</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 演示：将 prompt 段 labels 置 -100，仅对 assistant 回复与 EOS 计算交叉熵
 def mask_prompt_labels(prompt_ids: list[int], answer_ids: list[int], eos_id: int):
@@ -256,6 +256,8 @@ args = DPOConfig(
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 必须配独立 Eval 防止“对齐税”"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 必须配独立 Eval 防止“对齐税”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>什么是对齐税（Alignment Tax）</strong>：安全拒答率或主观礼貌分上升，但代码通过率（HumanEval/MBPP）、数学（GSM8K/MATH）与指令遵循（IFEval）同步下滑。</li><li><strong>发布门禁表（每次导出 Checkpoint 必跑）</strong>：</li></ul>
 <div class="table-wrap"><table><thead><tr><th>评估维度</th><th>典型基准/自建集</th><th>放行基线</th></tr></thead><tbody><tr><td><strong>通用知识与推理</strong></td><td>MMLU / CMMLU / GSM8K（<code>lm-eval-harness</code>）</td><td>相对 SFT 底座退化 <code>&lt;= 1%</code></td></tr><tr><td><strong>指令遵循</strong></td><td>IFEval / 严格 JSON Schema 合法率</td><td>不低于基线</td></tr><tr><td><strong>安全性</strong></td><td>有害请求盲测集（无泄密/无危险指导）</td><td>拦截率达标</td></tr><tr><td><strong>过度拒答</strong></td><td>Boundary-Safe 合法敏感词集</td><td>误拒率低于业务红线</td></tr><tr><td><strong>真实业务题</strong></td><td>50–200 题带黄金答案盲测集</td><td>关键指标优于上线前版本</td></tr></tbody></table></div>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/rl-llm-alignment-course/02-human-preference-alignment.webp" data-ztjh-cap="人类偏好对齐筛选双回答示意"><img src="../../assets/illustrations/rl-llm-alignment-course/02-human-preference-alignment.webp" alt="人类偏好对齐筛选双回答示意" loading="lazy" decoding="async" /><figcaption>人类偏好对齐筛选双回答示意</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 用 Gymnasium 理解倒立摆 CartPole 概念"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 用 <code>Gymnasium</code> 理解倒立摆 CartPole 概念</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>最小 RL 闭环代码（安装 <code>pip install gymnasium</code>）</strong>：</li></ul>
@@ -291,9 +293,9 @@ env.close()</code></pre></div>
 <div class="table-wrap"><table><thead><tr><th>典型错误</th><th>错误表现</th><th>正确做法</th></tr></thead><tbody><tr><td>跳过 SFT 直接上 RL</td><td>采样全是续写垃圾，奖励长期为 0</td><td>先完成高质量 SFT 确立对话与停止边界</td></tr><tr><td>未加 KL 约束或 <code>β</code> 过小</td><td>KL 飙升，输出退化为乱码/复读</td><td>设 <code>β</code>（DPO 从 <code>0.1</code> 起）并设早停阈值</td></tr><tr><td>DPO 学习率沿用 SFT 量级</td><td>前几十步 <code>loss</code> 归零、通用能力暴跌</td><td>将 LR 降至 <code>5e-7 ~ 5e-6</code> 并控 <code>1–2</code> epoch</td></tr><tr><td><code>chosen</code> 长期远长于 <code>rejected</code></td><td>模型学会注水长篇废话</td><td>控制长度分布并混入短准 <code>chosen</code></td></tr><tr><td>在宿主机直接 <code>exec</code> 模型代码</td><td>沙箱逃逸、删除文件或执行恶意指令</td><td>使用无网隔离容器 + 资源/超时硬限制</td></tr><tr><td>忽略对齐税评估</td><td>礼貌度提升但代码/数学大幅下滑</td><td>每次发版必跑 <code>lm-eval-harness</code> + 盲测集</td></tr></tbody></table></div>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录 C：DPO 偏好数据格式与客观评测红线模板</h2></section>
-<h3 id="sec-5-440" class="sub-h3">1. 标准 SFT / DPO 训练数据 JSONL 样板</h3>
+<h3 id="sec-5-441" class="sub-h3">1. 标准 SFT / DPO 训练数据 JSONL 样板</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">{&quot;prompt&quot;: &quot;如何用 Python 安全拼接 SQL？&quot;, &quot;chosen&quot;: &quot;使用参数化占位符（如 cursor.execute(&#x27;SELECT * FROM u WHERE id=%s&#x27;, (uid,))），避免字符串拼接引发注入。&quot;, &quot;rejected&quot;: &quot;直接用 f\&quot;SELECT * FROM u WHERE id={uid}\&quot; 拼接最快。&quot;}</code></pre></div>
-<h3 id="sec-5-446" class="sub-h3">2. GRPO / 规则可验证奖励函数直觉示例（RLVR）</h3>
+<h3 id="sec-5-447" class="sub-h3">2. GRPO / 规则可验证奖励函数直觉示例（RLVR）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import re
 
 def math_reward(model_output: str, gold_answer: str) -&gt; float:
@@ -401,36 +403,22 @@ print(&quot;KL(p||q) =&quot;, round(kl([0.7, 0.2, 0.1], [0.5, 0.3, 0.2]), 4))</c
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-603" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-604" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>发现 SFT/DPO 后“只会客套、代码变差”时，优先排查 <strong>学习率过高（对齐阶段 LR 应比 SFT 小 1 个数量级以上）与通用回放数据缺失</strong>。</li><li>默认怀疑 <strong>Reward Hacking</strong>：模型极易钻代理指标漏洞，发版前必须跑独立盲测 Eval 集与人工抽检。</li><li>具备自动校验条件的领域优先上 <strong>可验证奖励（RLVR / GRPO）</strong>，稳定度与上限均高于主观神经打分器；代码执行奖励务必隔离在无网沙箱容器内。</li></ol>
-<h3 id="sec-6-609" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-6-610" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：奖励函数偏爱长输出导致废话膨胀；DPO 学习率开太大引发语言能力崩溃复读。排查顺序：① 立即停训并回滚上一个健康 checkpoint，将 LR 降至 <code>1e-6</code> 量级；② 对照 W&amp;B 上 <code>reward / KL / 回复长度 / 策略熵</code> 四条曲线定位拐点；③ 跑 <code>lm-eval-harness</code> 查对齐税。</blockquote>
-<h3 id="sec-6-613" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-6-614" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <ul><li><strong>训练框架</strong>：<code>TRL</code> / <code>PEFT</code> / <code>verl</code> / <code>OpenRLHF</code></li><li><strong>监控与显存观测</strong>：Weights &amp; Biases / TensorBoard / <code>nvtop</code></li><li><strong>客观回归评测</strong>：<code>lm-eval-harness</code> + 自建黄金业务盲测集</li></ul>
 <blockquote class="callout callout-warning"><strong>组合口诀</strong>：先做高质量 SFT 底座 → 再做数据去重/去长度偏见/防泄漏校验 → 训练全程盯紧 <code>reward / KL / 长度 / 熵</code> 四条线 → 上线前必过通用能力 + 安全性 + 过度拒答三道门禁。</blockquote>
-<h3 id="sec-6-622" class="sub-h3">精通级毕业验收项目与交付标准（强化学习（RL）与大模型后训练对齐：SFT / RLHF / DPO / GRPO）</h3>
+<h3 id="sec-6-623" class="sub-h3">精通级毕业验收项目与交付标准（强化学习（RL）与大模型后训练对齐：SFT / RLHF / DPO / GRPO）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（2 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/rl-llm-alignment-course/01-agent-env-reward-loop.webp" data-ztjh-cap="智能体-环境-奖励反馈循环"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/rl-llm-alignment-course/01-agent-env-reward-loop.webp" alt="智能体-环境-奖励反馈循环" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>智能体-环境-奖励反馈循环</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/rl-llm-alignment-course/02-human-preference-alignment.webp" data-ztjh-cap="人类偏好对齐筛选双回答示意"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/rl-llm-alignment-course/02-human-preference-alignment.webp" alt="人类偏好对齐筛选双回答示意" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">02</span><span>人类偏好对齐筛选双回答示意</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "ai_rl_v1", "total": 23};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "ai_rl_v1", "total": 23, "doneKey": "ai_rl_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

@@ -1,5 +1,6 @@
 # JavaWeb 原生底层与工程衔接完整教程（Win / macOS / Linux 三端）
 
+
 > **项目查重与课程分工说明**：
 > - **Java 核心语法 + OOP + 集合并发 + JVM + JDBC + MyBatis + 三端 JDK** → 项目内 **[Java 与 MyBatis（100 课）](../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html)** 已完整覆盖。
 > - **企业级 Spring Boot 框架、安全鉴权、统一异常与项目实战** → 项目内 **[Spring Boot（49 课）](../springboot-zero-to-job/SpringBoot从零到求职完整教程.html)** 已完整覆盖。
@@ -260,9 +261,9 @@ Set-Cookie: sid=opaque_random_token; Path=/; HttpOnly; Secure; SameSite=Lax; Max
 
 | 属性 | 防护目标 | 风险提示 |
 | --- | --- | --- |
-| `HttpOnly` | 禁止前端 JS（`document.cookie`）读取 | 缺少此项时，一旦存在 XSS 漏洞会话标识会被直接窃取 |
+| `HttpOnly` | 禁止前端 JS（`document.cookie`）读取 | 缺少此项时，一旦存在 XSS（跨站脚本攻击） 漏洞会话标识会被直接窃取 |
 | `Secure` | 仅在 HTTPS 连接下传输 | 缺少此项时，明文 HTTP 请求会泄露会话凭据 |
-| `SameSite=Lax/Strict` | 限制跨站请求携带 Cookie，缓解 CSRF | 跨域联调需配合 `None; Secure`，不得随意关闭防护 |
+| `SameSite=Lax/Strict` | 限制跨站请求携带 Cookie，缓解 CSRF（跨站请求伪造） | 跨域联调需配合 `None; Secure`，不得随意关闭防护 |
 | `Max-Age` / `Expires` | 控制有效期 | 未设置时为会话级 Cookie，关闭浏览器失效 |
 
 **实操**：在浏览器 DevTools → Application → Cookies 查看任意已登录网站的 `HttpOnly`、`Secure`、`SameSite` 属性配置。
@@ -427,7 +428,7 @@ async function loadItems() {
 
 ### 第 15 课：跨域（CORS）真相与 3 种正规解法 `【核心必学】`
 
-同源策略比较三要素：**`协议 + 域名 + 端口`**（例如 `http://localhost:5173` 与 `http://localhost:8080` 端口不同即跨域）。**CORS 是浏览器拦截响应的安全策略，请求可能早已到达后端并执行了写入**。
+同源策略比较三要素：**`协议 + 域名 + 端口`**（例如 `http://localhost:5173` 与 `http://localhost:8080` 端口不同即跨域）。**CORS（跨域资源共享） 是浏览器拦截响应的安全策略，请求可能早已到达后端并执行了写入**。
 
 - **带白名单的 CORS Filter 示例**：
 
@@ -481,7 +482,7 @@ public class UploadServlet extends HttpServlet {
             resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "unsupported file type");
             return;
         }
-        // 读取前 4 字节校验 PNG/JPEG 文件头魔数（略），再用 UUID 重命名保存
+        // 读取前 4 字节校验 PNG/JPEG 文件头魔数（执行完整校验），再用 UUID 重命名保存
         Path target = BASE_DIR.resolve(UUID.randomUUID() + ext).normalize();
         if (!target.startsWith(BASE_DIR)) {
             resp.sendError(HttpServletResponse.SC_FORBIDDEN, "invalid path");

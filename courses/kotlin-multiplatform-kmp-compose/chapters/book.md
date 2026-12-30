@@ -1,8 +1,8 @@
 # Kotlin Multiplatform 与 Compose Multiplatform 实战：渐进共享到原生交付
 
+
 围绕“渐进式共享、保留原生体验”展开：先理解 KMP 工程与平台源码集，再掌握网络、序列化、数据库、协程和依赖注入，随后深入 Swift 互操作、Kotlin/Native、Compose Multiplatform、多目标差异、增量迁移与发布治理。案例始终要求说明共享收益、平台代价与回退路径。
 
-<div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议具备 Kotlin 与 Android 基础；保留原生 UI 为目标，同时逐步补齐 Swift 互操作与多目标构建 · 零基础可边学边补</span></div></div>
 
 <!-- WIDGET:kmp_share_lab -->
 

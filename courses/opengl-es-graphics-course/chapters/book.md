@@ -1,5 +1,6 @@
 # OpenGL 与 OpenGL ES 跨平台图形开发实战（22 课 + 2 附录）
 
+
 > **官方规范与权威学习文档**：[Khronos OpenGL 规范](https://www.khronos.org/opengl/) · [OpenGL ES 官方文档](https://www.khronos.org/opengles/) · [LearnOpenGL（经典神站）](https://learnopengl.com/) · [Android OpenGL ES 指南](https://developer.android.com/develop/ui/views/graphics/opengl/about-opengl) · [RenderDoc 抓帧调试](https://renderdoc.org/)
 > *定位说明：衔接 [《实时图形渲染与 Shader》](../graphics-shader-webgl-course/实时图形渲染与Shader编程入门_WebGL_GLSL_Vulkan教程.html)（侧重数学与片元创意），本课专门分步拆解 **工程里的 OpenGL 3.3+ Core Profile 状态机、跨平台 C++ 窗口加载与 Android OpenGL ES 3.x / EGL / 视频相机纹理实战！***
 

@@ -1,5 +1,11 @@
 # SQL 数据库查询零基础到复杂报表与窗口函数精通（24 课 + 2 附录）
 
+> **一分钟学习坐标**
+> - **现行基线**：以当前受支持 MySQL 8.0/8.4 为基线；认证采用 caching_sha2_password，应用代码固定字符集并验证实际版本。
+> - **主线范围**：安装与安全入口 → 数据类型选择 → 五类 SQL
+> - **完成证据**：一个会话等待锁，提交后按隔离级别看到确定结果
+> - **边界提醒**：只在自有或获授权数据库练习；禁止弱口令 root、明文 -p 密码、公网裸露 3306、未备份 DROP/批量 UPDATE，以及记录敏感明文。
+
 > **权威免费标准与演练资源**：[SQLite 官方 SQL 语法文档](https://www.sqlite.org/lang.html) · [PostgreSQL 官方文档（中文）](https://www.postgresql.org/docs/current/sql.html) · [SQLBolt 交互入门](https://sqlbolt.com/) · [Mode SQL Tutorial](https://mode.com/sql-tutorial/)
 >
 > **课程定位与分工**：很多新手被 MySQL / PostgreSQL 的安装、主从复制、权限运维吓退，**SQL（结构化查询语言）本身只需 1 周就能上手，而且在 MySQL / PostgreSQL / SQLite / Oracle / Hive / ClickHouse 里 85% 语法通用！** 本课聚焦纯粹的“查数、算报表、多表关联、窗口函数与写快 SQL”，全书围绕同一套**迷你电商数据库（`users` / `products` / `orders` / `order_items` / `user_logins`）**演练，学完后可无缝进入 [《SQLite 本地数据库》](../sqlite-local-first-course/SQLite嵌入式数据库与LocalFirst应用实战教程.html)、[《MySQL》](../mysql-zero-to-job/MySQL零基础到精通完整教程.html)、[《PostgreSQL》](../postgresql-course/postgresql_complete_course.html) 或 [《Excel 与 BI 数据分析》](../data-analysis-excel-bi/数据分析与办公自动化_Excel_SQL_Pandas_BI教程.html)。
@@ -8,33 +14,38 @@
 
 ### 第 1 课 `【零基础必修】` 数据库表就是“能装几亿行、多人同时不卡的超级 Excel”
 
-> **大白话类比**：Excel 一个工作簿（Workbook）≈ **数据库（Database）**；里面的每张 Sheet 表 ≈ **数据表（Table）**；每一列 ≈ **字段（Column）**，必须固定数据类型（不能同一列一会儿写数字、一会儿写“待定”）；每一行 ≈ **记录（Row）**。只不过 Excel 超过 50 万行就卡死，两人同时改还容易覆盖；而数据库里 SQL 一条指令就能在几十毫秒内，从几千万行数据里精准筛出你要的结果。
+**① 生活痛点**：Excel 表一超过 50 万行就卡死转圈，两个人同时改还容易互相覆盖；老板一句“把上个月买过耳机的客户导出来”，你得写 `VLOOKUP` 折腾半小时。
+
+> **大白话类比**：Excel 一个工作簿（Workbook）≈ **数据库（Database）**；里面的每张 Sheet ≈ **数据表（Table）**；每一列 ≈ **字段（Column）**，必须固定数据类型（不能同一列一会儿写数字、一会儿写“待定”）；每一行 ≈ **记录（Row）**。SQL 一条指令就能在几十毫秒内，从几千万行数据里精准筛出结果。
 
 #### 本课贯穿始终的迷你电商样例库
 
-为了让你每学一课都能亲手跑通结果，我们用最常见的电商业务设计 4 张核心表（第 18 课再补一张 `user_logins` 活跃日志表）：
+为了让你每学一课都能亲手跑通结果，我们设计 4 张核心表（第 18 课再补 `user_logins`）：
 
 | 表名 | 业务含义 | 关键字段（主键加粗） |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `users` | 用户表 | **`id`**, `name`, `city`, `phone`, `tier`, `created_at` |
 | `products` | 商品表 | **`id`**, `title`, `category`, `price`, `stock`, `sales` |
 | `orders` | 订单主表 | **`id`**, `user_id`, `status`, `amount`, `created_at` |
 | `order_items` | 订单明细表 | **`id`**, `order_id`, `product_id`, `qty`, `unit_price` |
 
-- **零安装 3 秒练手秘诀**：不用先折腾安装 MySQL 服务！打开终端用本机自带的 Python + `sqlite3` 即可在内存或单文件里建表敲 SQL：
+**② 最小可动手步骤**（零安装，用本机自带 Python + `sqlite3` 或 DB Browser for SQLite 即可跑）：
+1. 建一张简化商品表 `products`（明确每一列的类型与默认值）。
+2. 用一条批量 `INSERT` 插入 5 条样例商品。
+3. 执行 `SELECT` 查出所有商品，确认数据已安全入库。
 
 ```sql
--- 1. 建一张简化商品表（SQLite / PostgreSQL / MySQL 通用写法）
+-- 1. 建表（SQLite / PostgreSQL / MySQL 通用写法）
 CREATE TABLE products (
-  id       INTEGER PRIMARY KEY,   -- 唯一编号（主键）
-  title    TEXT    NOT NULL,      -- 商品名，不允许为空
-  category TEXT    NOT NULL,      -- 类目：数码 / 家居 / 图书
+  id       INTEGER PRIMARY KEY,     -- 唯一编号（主键）
+  title    TEXT    NOT NULL,        -- 商品名，不允许为空
+  category TEXT    NOT NULL,        -- 类目：数码 / 家居 / 图书
   price    DECIMAL(10, 2) NOT NULL, -- 单价，金额别用 FLOAT
-  stock    INTEGER DEFAULT 0,     -- 库存默认 0
-  sales    INTEGER DEFAULT 0      -- 累计销量默认 0
+  stock    INTEGER DEFAULT 0,       -- 库存默认 0
+  sales    INTEGER DEFAULT 0        -- 累计销量默认 0
 );
 
--- 2. 插入 5 条样例商品（批量 INSERT 一条搞定）
+-- 2. 插入 5 条样例商品
 INSERT INTO products (id, title, category, price, stock, sales) VALUES
   (1, '无线降噪耳机',   '数码', 299.00, 120, 860),
   (2, '机械键盘 87 键', '数码', 249.00,  65, 520),
@@ -42,75 +53,138 @@ INSERT INTO products (id, title, category, price, stock, sales) VALUES
   (4, '无线充电底座',   '数码',  89.00,  40, 390),
   (5, 'SQL 实战手册',   '图书',  68.00, 200, 610);
 
--- 3. 查出所有商品，确认数据已入库
+-- 3. 查出所有商品，确认入库
 SELECT id, title, category, price, sales FROM products;
 ```
 
-- **三种数据库小差异提示**：SQL 里关键字**不区分大小写**（`select` 和 `SELECT` 一样），但业内约定关键字大写、表名列名小写更易读；**每条 SQL 末尾务必加分号 `;`**。自增主键方面，SQLite 用 `INTEGER PRIMARY KEY`，MySQL 用 `INT PRIMARY KEY AUTO_INCREMENT`，PostgreSQL 推荐 `INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY`。
-- **新手常见误区**：以为 SQL 和 Python 一样要“写循环逐行查找”。SQL 是**声明式语言**——你只需要告诉数据库“**我要什么结果**”，数据库优化器会自动挑最快的路径帮你算出来。
-- **随堂小练**：仿照 `products`，自己写出 `users` 表的 `CREATE TABLE` 语句，包含 `id`、`name`、`city`、`phone`（允许为空，方便后面练 `NULL`）和 `created_at` 五个字段，并插入 4 条不同城市的用户。
+**③ 预期输出（你会看到什么，SQLite 实跑）**：
 
+| id | title | category | price | sales |
+| :---: | :--- | :---: | :---: | :---: |
+| 1 | 无线降噪耳机 | 数码 | 299 | 860 |
+| 2 | 机械键盘 87 键 | 数码 | 249 | 520 |
+| 3 | 保温咖啡杯 | 家居 | 79 | 1450 |
+| 4 | 无线充电底座 | 数码 | 89 | 390 |
+| 5 | SQL 实战手册 | 图书 | 68 | 610 |
 
-#### 关系型数据库基础术语速查
+**④ 新手最常踩的 2 个报错/困惑现场**：
+- **报错 A**：`syntax error near ...`。→ **改哪里**：90% 是漏了语句末尾英文分号 `;`，或输入法在中文状态下误打了全角逗号 `，` / 单引号 `‘’`。
+- **困惑 B**：以为 SQL 和 Python 一样要“写循环一行行找”。→ **改哪里**：SQL 是**声明式语言**——你只管告诉数据库“**我要什么结果**”，优化器会自动挑最快路径算出来。
 
-- **数据库（DB）→ 表（Table）→ 行（Row/记录）→ 列（Column/字段）**；**主键（PK）** 唯一标识一行，**外键（FK）** 关联另一张表的主键，**事务（ACID）** 保证一组读写要么全成功要么全回滚，**范式（1NF–3NF）** 用于减少数据冗余与更新异常。
+- **随堂小练**：仿照 `products`，写出 `users` 表的 `CREATE TABLE` 语句，包含 `id`、`name`、`city`、`phone`（允许为空，方便后面练 `NULL`）和 `created_at` 五个字段，并插入 4 条不同城市的用户。
 
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 进阶规范（选读）</summary>
 
-> **主流开发工具 / IDE**：推荐使用 **DataGrip / DBeaver** 或 **VS Code（SQL/YAML 扩展）**，**勿用系统记事本编写 SQL 与配置**。
+- **三种数据库小差异**：SQL 关键字不区分大小写，业内约定关键字大写、表名列名小写。自增主键：SQLite 用 `INTEGER PRIMARY KEY`，MySQL 用 `INT PRIMARY KEY AUTO_INCREMENT`，PostgreSQL 推荐 `INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY`。
+- **关系型数据库基础术语速查**：**DB → 表（Table）→ 行（Row）→ 列（Column）**；**主键（PK）** 唯一标识一行，**外键（FK）** 关联另一张表的主键，**事务（ACID）** 保证一组读写要么全成功要么全回滚，**范式（1NF–3NF）** 用于减少数据冗余与更新异常。
+- **主流开发工具 / IDE**：推荐 **DataGrip / DBeaver** 或 **VS Code（SQL 扩展）**，**勿用系统记事本编写 SQL 与配置**。
+- **下一步衔接**：建好表有了数据，第 2 课立刻学每天敲得最多的核心查询骨架 `SELECT ... FROM ...`。
+
+</details>
 
 ### 第 2 课 `【零基础必修】` 最核心的查询骨架：`SELECT ... FROM ...` 与去重 `DISTINCT`
 
+**① 生活痛点**：一张商品表里塞了 40 列字段，汇报时运营同事只想看“商品名、九折价、累计销售额”——你顺手敲了 `SELECT *`，结果满屏滚动看不清，线上还会把数据库拖慢。
+
 > **大白话类比**：把 `SELECT ... FROM ...` 想象成在 Excel 里**只隐藏你不关心的列，只留要发给老板的那几列**，再顺手给表头改个中文名方便汇报。
 
+**② 最小可动手步骤**（接着第 1 课建好的 `products` 表运行）：
+1. 在 `SELECT` 后明确列出要看的列，并用 `AS` 起别名、做四则运算。
+2. 末尾加 `LIMIT 3`，养成“探查大表先限制行数”的安全习惯。
+3. 用 `SELECT DISTINCT category` 查出有哪些不重复的商品类目。
+
 ```sql
--- 基础查询：指定列名 + 起别名 AS + 计算表达式 + 限制返回行数
+-- 指定列名 + 起别名 AS + 计算表达式 + 限制返回行数
 SELECT
   id,
-  title                       AS 商品名称,       -- AS 给输出列起别名（AS 可省略，但写了更清晰）
-  price                       AS 单价,
-  ROUND(price * 0.9, 2)       AS 九折活动价,     -- 直接在查询里做四则运算与四舍五入
-  price * sales               AS 累计销售额      -- 衍生指标不用提前存表里
+  title                 AS 商品名称,   -- AS 起别名（可省略，写了更清晰）
+  price                 AS 单价,
+  ROUND(price * 0.9, 2) AS 九折活动价, -- 直接在查询里做四则运算
+  price * sales         AS 累计销售额  -- 衍生指标不用提前存表里
 FROM products
-LIMIT 3;                                         -- 探查大表时务必先 LIMIT，防止卡死客户端
+LIMIT 3;                               -- 探查大表必加 LIMIT，防卡死
 ```
 
-- **为什么老司机严禁生产环境写 `SELECT *`？**
-  1. **浪费网络与内存**：一张表可能有 40 列，甚至包含几 MB 的富文本详情或 JSON 字段，而你只想要 `id` 和 `title`。
-  2. **破坏“覆盖索引”**：当查询的列全部都在索引里时，数据库根本不用回表读整行数据，速度能快 5–10 倍；`SELECT *` 直接断送这个优化。
-  3. **埋下程序崩溃隐患**：表以后新增一列或调整列顺序，依赖位置下标读取数据的代码会瞬间错位。
-- **去重查询 `DISTINCT`**：想知道用户分布在哪些不重复的城市，或有哪些商品类目：
+**③ 预期输出（SQLite 实跑）**：
+
+| id | 商品名称 | 单价 | 九折活动价 | 累计销售额 |
+| :---: | :--- | :---: | :---: | :---: |
+| 1 | 无线降噪耳机 | 299 | 269.1 | 257140 |
+| 2 | 机械键盘 87 键 | 249 | 224.1 | 129480 |
+| 3 | 保温咖啡杯 | 79 | 71.1 | 114550 |
 
 ```sql
--- 单列去重：返回 ['数码', '家居', '图书']（3 行）
+-- 单列去重
 SELECT DISTINCT category FROM products;
+-- 预期输出：3 行 -> 数码 / 家居 / 图书
 
--- 多列组合去重：统计出现过的「城市 + 会员等级」组合（不是只对 city 去重！）
+-- 多列组合去重：统计出现过的「城市 + 会员等级」组合（不是只对 city 去重）
 SELECT DISTINCT city, tier FROM users;
 ```
 
-- **常见踩坑**：`DISTINCT` 作用在它后面**所有列组成的整行**上，不是只对第一列生效。另外，`DISTINCT` 不能写在第二列前面（`SELECT id, DISTINCT city` 是语法错误）。
-- **方言提示**：中文别名虽然在 SQLite / MySQL / PostgreSQL 里大多支持，但生产代码尽量用英文下划线别名（如 `discount_price`），带空格或关键字的别名在 PostgreSQL / SQLite 里要用双引号 `"my alias"`，MySQL 默认用反引号 `` `my alias` ``。字符串字面量则**三大数据库一律用单引号 `'数码'`**。
+**④ 新手最常踩的 2 个报错/困惑现场**：
+- **报错 A**：写 `SELECT id, DISTINCT category FROM products;` 直接报错。→ **改哪里**：`DISTINCT` 必须紧跟在 `SELECT` 后面，且**作用于后面所有列组成的整行**，不能只修饰某一列。
+- **困惑 B**：觉得写 `SELECT *` 省事。→ **改哪里**：老司机严禁生产环境用 `SELECT *`（浪费内存网络、破坏覆盖索引、加列时下标读取程序直接错位）。
+
 - **随堂小练**：从 `products` 查出 `title`、`price` 和每件商品的“库存总货值”（`price * stock`，别名 `stock_value`），只看前 5 行；再用 `DISTINCT` 查出 `orders` 表里有哪些不同的订单状态 `status`。
+
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 进阶规范（选读）</summary>
+
+- **为什么生产严禁 `SELECT *`**：① 表可能有 40 列含大 JSON/富文本，只取 2 列能省 90% 流量；② 查询列全在索引里时可走“覆盖索引”免回表，快 5–10 倍；③ 增删列不破坏程序依赖。
+- **方言提示**：生产代码别名尽量用英文下划线（如 `discount_price`）；带空格的别名在 PG / SQLite 用双引号 `"my alias"`，MySQL 默认反引号 `` `my alias` ``。字符串字面量三大库**一律用单引号 `'数码'`**。
+- **下一步衔接**：学会“挑列”后，第 3 课学怎么“挑行”——以及 SQL 头号新手巨坑 `NULL`。
+
+</details>
 
 ### 第 3 课 `【零基础必修】` 条件筛选：`WHERE`、`IN`、`BETWEEN`、`LIKE` 与 `NULL` 陷阱
 
+**① 生活痛点**：老板让你导出“没填手机号的用户”或“非已取消订单”，你自信写了 `WHERE phone = NULL` 或 `WHERE status != 'cancelled'`，结果查出来一片空白，连空状态的行也全蒸发了！
+
 > **大白话类比**：`WHERE` 就是 Excel 表头的**筛选漏斗**。一行数据只要满足条件，就留下；不满足，立刻丢掉。
+
+**② 最小可动手步骤**（接着 `products` 表执行）：
+1. 组合使用 `IN`、`BETWEEN`、`LIKE` 筛出价格在 50–300 之间且以“无线”开头的有货商品。
+2. 核对下方的 2 行真实结果。
+3. 记住查空值只能用 **`IS NULL` / `IS NOT NULL`**。
 
 ```sql
 -- 组合筛选：IN 离散集合、BETWEEN 闭区间、LIKE 模糊匹配
 SELECT id, title, category, price
 FROM products
-WHERE category IN ('数码', '家居')     -- 等价于 category = '数码' OR category = '家居'
-  AND price BETWEEN 50 AND 300         -- 闭区间！等价于 price >= 50 AND price <= 300
-  AND title LIKE '无线%'               -- % 匹配 0 个或多个任意字符；_ 匹配恰好 1 个字符
+WHERE category IN ('数码', '家居')  -- 等价于 category='数码' OR category='家居'
+  AND price BETWEEN 50 AND 300      -- 闭区间！含 50 和 300
+  AND title LIKE '无线%'            -- % 匹配任意字符；_ 匹配 1 个字符
   AND stock > 0;
 ```
 
-- **优先级大坑：`AND` 比 `OR` 结合更紧密！**
-  - 错写法：`WHERE category = '数码' OR category = '家居' AND price < 100` → 实际会被解析成 `数码 OR (家居 AND <100)`，把 299 元的数码耳机也放进来了。
-  - 对写法：**只要混用 `AND` 和 `OR`，一律加括号**：`WHERE (category = '数码' OR category = '家居') AND price < 100`。
-- **SQL 头号新手巨坑——`NULL` 与三值逻辑（Three-Valued Logic）**：
-  在 SQL 里，`NULL` 不是 `0`，也不是空字符串 `''`，而是**“未知 / 未填写”**。任何值与 `NULL` 做 `=`, `!=`, `<`, `>` 比较，结果既不是 `TRUE` 也不是 `FALSE`，而是 **`UNKNOWN`**，而 `WHERE` **只保留结果为 `TRUE` 的行**。
+**③ 预期输出（SQLite 实跑）**：
+
+| id | title | category | price |
+| :---: | :--- | :---: | :---: |
+| 1 | 无线降噪耳机 | 数码 | 299 |
+| 4 | 无线充电底座 | 数码 | 89 |
+
+```sql
+-- 正确查出「未填手机号」的用户
+SELECT id, name FROM users WHERE phone IS NULL;
+
+-- 正确查出「非已取消」的订单（若 status 可能为 NULL，要显式包上）
+SELECT id, status FROM orders
+WHERE status != 'cancelled' OR status IS NULL;
+```
+
+**④ 新手最常踩的 2 个报错/困惑现场**：
+- **困惑 A**：混用 `AND` 和 `OR` 没加括号，写 `WHERE category = '数码' OR category = '家居' AND price < 100`，把 299 元数码耳机也漏进来了。→ **改哪里**：`AND` 优先级高于 `OR`，**只要混用一律加括号**：`WHERE (category = '数码' OR category = '家居') AND price < 100`。
+- **困惑 B**：用 `WHERE phone = NULL` 永远查出 0 行。→ **改哪里**：SQL 里 `NULL` 代表“未知”，任何 `= / !=` 比较都返回 `UNKNOWN`（不被 `WHERE` 保留）；**一律改写为 `IS NULL` / `IS NOT NULL`**。
+
+- **随堂小练**：查出 `users` 表里 `city` 在 `'北京'` 或 `'上海'` 且 `phone IS NOT NULL` 的用户；再想想 `WHERE status NOT IN ('cancelled', 'refunded')` 在 `status` 有 `NULL` 值时会漏掉什么行。
+
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 进阶规范（选读）</summary>
+
+- **`NULL` 与三值逻辑（Three-Valued Logic）真值表**：在 SQL 里 `NULL` 不是 `0` 也不是 `''`，`WHERE` **只保留 `TRUE` 的行**。
 
 | 表达式 | 求值结果 | `WHERE` 会保留吗？ |
 | --- | --- | --- |
@@ -121,28 +195,24 @@ WHERE category IN ('数码', '家居')     -- 等价于 category = '数码' OR c
 | `TRUE OR UNKNOWN` | `TRUE` | ✅ 保留 |
 | `phone IS NULL` | `TRUE`（若为空） | ✅ 保留 |
 
-```sql
--- 正确查出「未填手机号」的用户
-SELECT id, name FROM users WHERE phone IS NULL;
+- **`LIKE` 性能红线与大小写差异**：`'无线%'`（前缀匹配）能走索引；`'%无线%'` 或 `'%耳机'` 会全表扫描。SQLite 的 `LIKE` 对英文默认不区分大小写，PostgreSQL 区分（用 `ILIKE` 不区分），MySQL 取决于排序规则（常见 `utf8mb4_0900_ai_ci` 不区分）。
+- **下一步衔接**：学会“挑列 + 挑行”，第 4 课学怎么“排序与分页”，并提前避开百万数据深分页炸弹。
 
--- 正确查出「非已取消」的订单（注意：如果 status 可能为 NULL，要显式包上 OR status IS NULL）
-SELECT id, status FROM orders WHERE status != 'cancelled' OR status IS NULL;
-```
-
-- **`LIKE` 性能红线与大小写差异**：`'无线%'`（前缀匹配）能利用索引；`'%无线%'`（左右都带 `%`）或 `'%耳机'`（左模糊）会导致全表扫描。另外 **SQLite 的 `LIKE` 对英文默认不区分大小写，PostgreSQL 的 `LIKE` 区分大小写**（PG 不区分大小写用 `ILIKE`），MySQL 则取决于排序规则（常见 `utf8mb4_0900_ai_ci` 不区分）。
-- **随堂小练**：查出 `users` 表里 `city` 在 `'北京'` 或 `'上海'` 且 `phone IS NOT NULL` 的用户；再想想 `WHERE status NOT IN ('cancelled', 'refunded')` 在 `status` 有 `NULL` 值时会漏掉什么行。
+</details>
 
 ### 第 4 课 `【零基础必修】` 排序与分页：`ORDER BY`、`LIMIT`、`OFFSET` 与深分页陷阱
 
 > **大白话类比**：排序就是点 Excel 列的“降序排列”；分页就是电商 App 往下刷商品列表——每页只拿 20 条，翻第 3 页就跳过前 40 条。
 
 ```sql
--- 多字段排序：先按销量降序，销量相同时再按价格升序，最后用 id 兜底保证顺序稳定
+-- 多字段排序：先按销量降序，销量相同再按价格升序，最后用 id 兜底
 SELECT id, title, sales, price
 FROM products
 ORDER BY sales DESC, price ASC, id ASC
-LIMIT 2 OFFSET 2;              -- 跳过前 2 行（第 1 页），取第 2 页的 2 行
+LIMIT 2 OFFSET 2; -- 跳过前 2 行（第 1 页），取第 2 页的 2 行
 ```
+
+**预期输出（SQLite 实跑）**：按销量降序完整顺序是 `1450 / 860 / 610 / 520 / 390`，跳过前 2 名后返回第 3、4 名：`(5, 'SQL 实战手册', 610, 68)` 与 `(2, '机械键盘 87 键', 520, 249)`。
 
 - **为什么末尾最好补一个唯一列（如 `id ASC`）？** 如果两件商品销量恰好一样，数据库不保证它们每次返回顺序完全一致。翻页时第 1 页末尾出现过的商品，可能会在第 2 页再次出现，或者干脆漏掉！加上唯一主键 `id` 后，分页顺序就 100% 确定了。
 - **`NULL` 排在最前还是最后？** SQLite 与 MySQL 默认 `ASC` 时把 `NULL` 放最前、`DESC` 时放最后；**PostgreSQL 恰好相反**（`ASC` 默认放最后）。PG / SQLite 3.30+ 可以显式写 `ORDER BY price ASC NULLS LAST` 来统一行为。
@@ -154,7 +224,7 @@ LIMIT 2 OFFSET 2;              -- 跳过前 2 行（第 1 页），取第 2 页�
 -- 第 1 页
 SELECT id, title, price FROM products ORDER BY id ASC LIMIT 20;
 
--- 第 2 页（假设第 1 页最后一条 id = 20），直接从索引定位，翻到第 5 万页依然只要 1 毫秒！
+-- 第 2 页（上一页末条 id = 20），走索引定位，翻第 5 万页也只要 1 毫秒
 SELECT id, title, price
 FROM products
 WHERE id > 20
@@ -174,21 +244,23 @@ LIMIT 20;
 INSERT INTO users (name, city, phone, tier, created_at)
 VALUES ('赵六', '杭州', NULL, 'normal', '2026-12-01');
 
--- 2. 安全 UPDATE 三步法：先 SELECT 核对 -> 包进事务 -> 执行并确认受影响行数
-SELECT id, title, price FROM products WHERE category = '图书';   -- 先确认只命中目标行！
+-- 2. 安全 UPDATE 三步法：先 SELECT 核对 -> 包进事务 -> 核对行数
+SELECT id, title, price FROM products WHERE category = '图书';
 
 BEGIN;
 UPDATE products
 SET price = ROUND(price * 0.8, 2),
     stock = stock - 1
-WHERE id = 5 AND stock >= 1;   -- 带上 stock >= 1 防超卖！
--- 核对受影响行数为 1 后再 COMMIT；如果不对立刻 ROLLBACK！
+WHERE id = 5 AND stock >= 1;   -- 带上 stock >= 1 防超卖
+-- 核对受影响行数为 1 后再 COMMIT；如果不对立刻 ROLLBACK
 COMMIT;
 
--- 3. 安全 DELETE：同样先 SELECT，且优先考虑「软删除」（UPDATE status/deleted_at）
-SELECT id, status FROM orders WHERE status = 'cancelled' AND created_at < '2025-01-01';
+-- 3. 安全 DELETE：同样先 SELECT，优先考虑「软删除」
+SELECT id, status FROM orders
+WHERE status = 'cancelled' AND created_at < '2025-01-01';
 -- 确认无误后再删：
-DELETE FROM orders WHERE status = 'cancelled' AND created_at < '2025-01-01';
+DELETE FROM orders
+WHERE status = 'cancelled' AND created_at < '2025-01-01';
 ```
 
 - **软删除 vs 硬删除**：业务核心表（用户、订单、商品）通常**不真删行**，而是增加 `is_deleted`（0/1）或 `deleted_at` 时间戳列，用 `UPDATE` 标记删除，这样万一误操作或要财务审计，数据永远还在。
@@ -204,13 +276,13 @@ DELETE FROM orders WHERE status = 'cancelled' AND created_at < '2025-01-01';
 
 ```sql
 SELECT
-  COUNT(*)                  AS 总订单行数,        -- 统计所有行（哪怕整行某些列是 NULL）
-  COUNT(amount)             AS 有金额订单数,      -- 自动跳过 amount 为 NULL 的行
-  COUNT(DISTINCT user_id)   AS 下单用户数_UV,     -- 去重统计！电商最核心的 UV 指标
-  COALESCE(SUM(amount), 0)  AS 总金额_GMV,        -- 没有匹配行时 SUM 返回 NULL，用 COALESCE 兜底成 0
-  ROUND(AVG(amount), 2)     AS 客单价_不含NULL,   -- AVG 同样忽略 NULL，分母是「非 NULL 行数」！
-  MAX(amount)               AS 最大单笔金额,
-  MIN(amount)               AS 最小单笔金额
+  COUNT(*)                 AS 总订单行数,      -- 含 NULL 行
+  COUNT(amount)            AS 有金额订单数,    -- 跳过 amount 为 NULL
+  COUNT(DISTINCT user_id)  AS 下单用户数_UV,   -- 去重统计用户数
+  COALESCE(SUM(amount), 0) AS 总金额_GMV,      -- 无匹配行兜底为 0
+  ROUND(AVG(amount), 2)    AS 客单价_不含NULL, -- 分母忽略 NULL
+  MAX(amount)              AS 最大单笔金额,
+  MIN(amount)              AS 最小单笔金额
 FROM orders
 WHERE status = 'paid';
 ```
@@ -227,16 +299,16 @@ WHERE status = 'paid';
 > **大白话类比**：统计全校各班成绩时，**`WHERE` 是分组前先刷掉缺考同学**（针对原始每一行），**`GROUP BY` 是按班级分堆**，**`HAVING` 是算完每班平均分后，只留下均分 ≥ 85 的优秀班级**（针对分完组之后的汇总指标）。
 
 ```sql
--- 统计「已支付」订单中，总成交额 >= 200 元且至少下了 2 单的活跃用户
+-- 统计「已支付」订单中，总成交额 >= 200 且至少下了 2 单的用户
 SELECT
   user_id,
-  COUNT(*)                  AS order_cnt,
-  SUM(amount)               AS total_gmv,
-  ROUND(AVG(amount), 2)     AS avg_order_amount
+  COUNT(*)              AS order_cnt,
+  SUM(amount)           AS total_gmv,
+  ROUND(AVG(amount), 2) AS avg_order_amount
 FROM orders
-WHERE status = 'paid'             -- ① 分组前过滤：先踢掉未支付/已取消订单
-GROUP BY user_id                  -- ② 按用户分堆
-HAVING SUM(amount) >= 200         -- ③ 分组后过滤：只留成交额达标的用户组
+WHERE status = 'paid'        -- ① 分组前过滤：先踢掉未支付/已取消
+GROUP BY user_id             -- ② 按用户分堆
+HAVING SUM(amount) >= 200    -- ③ 分组后过滤：只留成交额达标组
    AND COUNT(*) >= 2
 ORDER BY total_gmv DESC;
 ```
@@ -271,8 +343,8 @@ SELECT
   id,
   price * sales AS gmv          -- 别名 gmv 在第 ⑤ 步才诞生！
 FROM products
-WHERE gmv > 10000               -- ❌ 错！第 ② 步执行 WHERE 时，gmv 还不存在！
-ORDER BY gmv DESC;              -- ✅ 对！第 ⑦ 步执行 ORDER BY 时，gmv 已经算好了！
+WHERE gmv > 10000          -- ❌ 错！执行 WHERE 时 gmv 还不存在
+ORDER BY gmv DESC;         -- ✅ 对！执行 ORDER BY 时已算好
 
 -- 正确写法：在 WHERE 里写原表达式，或者先包一层子查询/CTE
 SELECT id, price * sales AS gmv
@@ -281,12 +353,18 @@ WHERE price * sales > 10000
 ORDER BY gmv DESC;
 ```
 
-- **这个顺序还能一次性解释 4 大经典困惑**：① 为什么 `WHERE` 里不能用 `SUM()`？因为 `GROUP BY` 在第 ③ 步还没开始。② 为什么窗口函数不能写在 `WHERE` 里？因为窗口函数也在第 ⑤ 步 `SELECT` 才算。③ 为什么 `ORDER BY` 里能用别名？因为它在第 ⑦ 步。④ 为什么 `LIMIT` 不改变 `SUM()` 的结果？因为 `LIMIT` 在最后第 ⑧ 步才切行数。
+- **这个顺序还能一次性解释 4 大经典困惑**：
+  1. 为什么 `WHERE` 里不能用 `SUM()`？因为 `GROUP BY` 在第 ③ 步还没开始。
+  2. 为什么窗口函数不能写在 `WHERE` 里？因为窗口函数也在第 ⑤ 步 `SELECT` 才算。
+  3. 为什么 `ORDER BY` 里能用别名？因为它在第 ⑦ 步。
+  4. 为什么 `LIMIT` 不改变 `SUM()` 的结果？因为 `LIMIT` 在最后第 ⑧ 步才切行数。
 - **随堂小练**：不看表格，尝试口述 SQL 的 8 步执行顺序；并解释为什么“先查 `SELECT * FROM products WHERE sales > 500 LIMIT 2`”和“把 `ORDER BY sales DESC` 加上再 `LIMIT 2`”含义完全不同。
 
 ### 第 9 课 `【核心必学】` 互动工具——SQL 四大 JOIN 结果可视化对比器
 
-多表关联是 SQL 从“单表筛选”跃升到“业务报表”的第一道分水岭！先用下方互动对比器点一点 **`INNER JOIN`、`LEFT JOIN`、`RIGHT JOIN`、`FULL OUTER JOIN`**，直观看看左表 `users`（含从未下单的王五）与右表 `orders`（含孤儿订单 103）如何配对、哪些行被保留、哪些单元格会补上 `NULL`：
+多表关联是 SQL 从“单表筛选”跃升到“业务报表”的第一道分水岭！
+
+先用下方互动对比器点一点 **`INNER JOIN`、`LEFT JOIN`、`RIGHT JOIN`、`FULL OUTER JOIN`**，直观看看左表 `users`（含从未下单的王五）与右表 `orders`（含孤儿订单 103）如何配对、哪些行被保留、哪些单元格会补上 `NULL`：
 
 <!-- WIDGET:sql_join_viz -->
 
@@ -298,7 +376,7 @@ SELECT u.id, u.name, o.id AS oid, o.amount
 FROM users u
 INNER JOIN orders o ON u.id = o.user_id;
 
--- 2. LEFT JOIN：保留全部用户，没下单的用户订单列补 NULL（查沉默用户神器！）
+-- 2. LEFT JOIN：保留全部用户，没下单的用户订单列补 NULL
 SELECT u.id, u.name, o.id AS oid, o.amount
 FROM users u
 LEFT JOIN orders o ON u.id = o.user_id;
@@ -308,7 +386,7 @@ SELECT u.id, u.name, o.id AS oid, o.amount
 FROM users u
 RIGHT JOIN orders o ON u.id = o.user_id;
 
--- 4. CROSS JOIN：生成「所有城市 × 所有商品类目」完整组合骨架（防报表缺行）
+-- 4. CROSS JOIN：生成「所有城市 × 所有商品类目」完整组合骨架
 SELECT c.city, p.category
 FROM (SELECT DISTINCT city FROM users) c
 CROSS JOIN (SELECT DISTINCT category FROM products) p;
@@ -322,7 +400,7 @@ CROSS JOIN (SELECT DISTINCT category FROM products) p;
 > **大白话类比**：把 `LEFT JOIN` 想象成“**先让左表所有员工全员到场，再给每人配发对应的报销单**”。条件写在 **`ON`** 里，决定“哪张报销单能配给员工”（没配上的员工照样在场，报销单位置空着）；条件写在 **`WHERE`** 里，是配完之后“**再把不符合条件的人直接赶出会场**”！
 
 ```sql
--- ✅ 正确：查「每个用户」及他的「已支付」订单金额（没付过钱的用户照样保留！）
+-- ✅ 正确：查每个用户及已支付订单（没付过钱的用户照样保留）
 SELECT
   u.id,
   u.name,
@@ -331,13 +409,13 @@ SELECT
 FROM users u
 LEFT JOIN orders o
   ON u.id = o.user_id
- AND o.status = 'paid';    -- 右表过滤写在 ON 里！没匹配到的用户 o.* 为 NULL，不会被删掉
+ AND o.status = 'paid';   -- 右表过滤写在 ON 里，不删未匹配用户
 
--- ❌ 错误：把右表条件放进 WHERE，悄悄把 LEFT JOIN 退化成了 INNER JOIN！
+-- ❌ 错误：右表条件放进 WHERE，把 LEFT JOIN 退化成了 INNER JOIN
 SELECT u.id, u.name, o.id AS paid_order_id, o.amount
 FROM users u
 LEFT JOIN orders o ON u.id = o.user_id
-WHERE o.status = 'paid';   -- 未下单用户的 o.status 是 NULL，NULL = 'paid' 为 UNKNOWN，整行被踢掉！
+WHERE o.status = 'paid';  -- NULL = 'paid' 为 UNKNOWN，整行被踢掉
 ```
 
 - **排查“从未下单 / 从未支付的沉默用户”黄金模板**：
@@ -372,13 +450,13 @@ FROM orders
 WHERE status = 'paid'
 GROUP BY user_id;
 
--- 2. 条件聚合（行转列透视）：一条 SQL 横排看清每个城市的各状态订单数与 GMV
+-- 2. 条件聚合（行转列透视）：一条 SQL 看清各城市各状态订单与 GMV
 SELECT
   u.city,
   COUNT(o.id) AS 总订单数,
   SUM(CASE WHEN o.status = 'paid'      THEN 1 ELSE 0 END) AS 已支付单数,
   SUM(CASE WHEN o.status = 'cancelled' THEN 1 ELSE 0 END) AS 已取消单数,
-  SUM(CASE WHEN o.status = 'paid'      THEN o.amount ELSE 0 END) AS 已支付GMV
+  SUM(CASE WHEN o.status = 'paid' THEN o.amount ELSE 0 END) AS 已支付GMV
 FROM users u
 LEFT JOIN orders o ON u.id = o.user_id
 GROUP BY u.city;
@@ -398,7 +476,8 @@ GROUP BY u.city;
 -- 1. UNION ALL：直接上下拼接（不去重、不排序、极快！）
 SELECT id, amount, '在线库' AS source FROM orders WHERE status = 'paid'
 UNION ALL
-SELECT id, amount, '模拟补单' AS source FROM (SELECT 999 AS id, 88.00 AS amount);
+SELECT id, amount, '模拟补单' AS source
+FROM (SELECT 999 AS id, 88.00 AS amount);
 
 -- 2. 集合差/交（找两份名单的差异）：SQLite / PG 原生支持 EXCEPT / INTERSECT
 -- 例如：买过数码的用户 - 买过家居的用户
@@ -440,7 +519,7 @@ SELECT id, title, price
 FROM products
 WHERE price > (SELECT AVG(price) FROM products);
 
--- 2. 相关子查询 + EXISTS：查出至少有一笔「已支付」订单的用户（半连接，找到 1 条就停！）
+-- 2. 相关子查询 + EXISTS：至少有 1 笔已支付订单的用户（找到即停）
 SELECT u.id, u.name
 FROM users u
 WHERE EXISTS (
@@ -457,7 +536,8 @@ WHERE NOT EXISTS (
 ```
 
 - **SQL 第二大隐藏地雷——`NOT IN` 遇上 `NULL` 整句归零！**
-  假设 `orders` 表里只要混进 **哪怕 1 笔 `user_id IS NULL` 的异常脏数据**，`WHERE u.id NOT IN (1, 2, NULL)` 就会被数据库展开成 `u.id != 1 AND u.id != 2 AND u.id != NULL`。因为 `u.id != NULL` 恒为 `UNKNOWN`，整个 `AND` 表达式永远无法为 `TRUE`，结果直接返回 **0 行**，而且没有任何报错。
+  - 假设 `orders` 表混进哪怕 1 笔 `user_id IS NULL` 脏数据，`WHERE u.id NOT IN (1, 2, NULL)` 会展开成 `u.id != 1 AND u.id != 2 AND u.id != NULL`。
+  - 因为 `u.id != NULL` 恒为 `UNKNOWN`，整个 `AND` 表达式永远无法为 `TRUE`，结果直接返回 **0 行** 且没有任何报错。
   - **保命规则**：排查“不在名单里”一律改写为 **`NOT EXISTS`** 或 **`LEFT JOIN ... WHERE right.id IS NULL`**。
 - **`EXISTS` vs `IN` 怎么选？** 现代优化器（PG / MySQL 8+ / SQLite）在无 `NULL` 时常会把两者重写成类似的半连接；直观记忆是：子查询结果集很小（如 `IN ('paid','refunded')` 或几十行配置表）用 `IN` 最清爽；子查询是大表且存在索引关联列时用 `EXISTS` 更安全且不会踩 `NULL` 坑。
 - **随堂小练**：用 `products` 写一条标量子查询，找出“销量低于同表平均销量、但单价高于同表平均单价”的商品；再把“查询从未买过数码类商品的用户”分别用 `NOT EXISTS` 写出来。
@@ -467,7 +547,7 @@ WHERE NOT EXISTS (
 > **大白话类比**：嵌套 4 层的子查询就像“套娃里的俄罗斯小说”，别人读代码要从最里面往外倒着看；而 **`WITH`（CTE，Common Table Expression）** 就像写菜谱：**第一步切菜 → 第二步调汁 → 第三步下锅**，每一步都起一个好懂的名字，最后 `SELECT` 一眼读完。
 
 ```sql
--- 多步串联 CTE：先算每个用户的已支付 GMV，再打标签，再统计各标签人数与收入占比
+-- 多步串联 CTE：先算每个用户的已支付 GMV，再打标签，再汇总报表
 WITH paid_orders AS (
   -- 第 1 步：只留已支付订单，并按用户汇总
   SELECT user_id, SUM(amount) AS gmv
@@ -476,7 +556,7 @@ WITH paid_orders AS (
   GROUP BY user_id
 ),
 user_tiers AS (
-  -- 第 2 步：给用户分层（可以直接引用上一步的 paid_orders！）
+  -- 第 2 步：给用户分层（直接引用上一步的 paid_orders）
   SELECT
     user_id,
     gmv,
@@ -484,10 +564,7 @@ user_tiers AS (
   FROM paid_orders
 )
 -- 第 3 步：输出最终汇总报表
-SELECT
-  tier_label,
-  COUNT(*) AS user_cnt,
-  SUM(gmv) AS tier_gmv
+SELECT tier_label, COUNT(*) AS user_cnt, SUM(gmv) AS tier_gmv
 FROM user_tiers
 GROUP BY tier_label;
 ```
@@ -496,13 +573,15 @@ GROUP BY tier_label;
 - **加分彩蛋——`WITH RECURSIVE`（递归 CTE）造连续日期表**：报表里如果某天一单都没有，直接 `GROUP BY dt` 会漏掉那一天。用递归 CTE 就能零依赖生成连续 7 天日历：
 
 ```sql
--- SQLite 生成 2026-12-01 至 2026-12-07 的连续日期（MySQL/PG 语法类似，日期加减改用 INTERVAL）
+-- SQLite 生成 2026-12-01 至 2026-12-07 连续日期
+-- （MySQL/PG 语法类似，日期加减改用 INTERVAL）
 WITH RECURSIVE days(dt) AS (
   SELECT '2026-12-01'
   UNION ALL
   SELECT date(dt, '+1 day') FROM days WHERE dt < '2026-12-07'
 )
 SELECT dt FROM days;
+-- 预期输出：7 行，从 2026-12-01 依次到 2026-12-07
 ```
 
 - **常见误区**：MySQL 8+ / PG 12+ 默认会把只引用一次的简单 CTE 自动内联优化，但若你在一条 SQL 里反复引用超大 CTE 多次，务必用 `EXPLAIN` 确认是否发生重复扫描；**不要忘记 `WITH` 后面多个 CTE 之间用逗号 `,` 分隔，最后一个 CTE 后面不加逗号直接接主 `SELECT`！**
@@ -513,18 +592,27 @@ SELECT dt FROM days;
 > **大白话类比**：`GROUP BY` 像把全班 50 个同学的成绩单**碾成 1 张纸**“班级平均分”，每个同学原本的名字和分数都没了；而**窗口函数 `OVER (PARTITION BY ...)`** 像在每个同学的成绩单旁边**额外贴一张便利贴**，写上“你所在班级的平均分、总分、以及你比平均分高多少”——**50 行明细完完整整一行不少！**
 
 ```sql
--- 同行展示：每个商品的价格 + 所属类目平均价 + 与类目均价的差值 + 占类目总销量的比例
+-- 同行展示：价格 + 所属类目均价 + 价差 + 占类目总销量百分比
 SELECT
-  id,
-  title,
-  category,
-  price,
+  id, title, category, price,
   ROUND(AVG(price) OVER (PARTITION BY category), 2) AS cat_avg_price,
-  ROUND(price - AVG(price) OVER (PARTITION BY category), 2) AS diff_from_avg,
-  ROUND(sales * 100.0 / SUM(sales) OVER (PARTITION BY category), 1) AS cat_sales_pct
+  ROUND(price - AVG(price) OVER (PARTITION BY category), 2)
+    AS diff_from_avg,
+  ROUND(sales * 100.0 / SUM(sales) OVER (PARTITION BY category), 1)
+    AS cat_sales_pct
 FROM products
 ORDER BY category, price DESC;
 ```
+
+**预期输出（SQLite 实跑，5 行完整保留无折叠）**：
+
+| id | title | category | price | cat_avg_price | diff_from_avg | cat_sales_pct |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: |
+| 5 | SQL 实战手册 | 图书 | 68 | 68.0 | 0.0 | 100.0 |
+| 3 | 保温咖啡杯 | 家居 | 79 | 79.0 | 0.0 | 100.0 |
+| 1 | 无线降噪耳机 | 数码 | 299 | 212.33 | 86.67 | 48.6 |
+| 2 | 机械键盘 87 键 | 数码 | 249 | 212.33 | 36.67 | 29.4 |
+| 4 | 无线充电底座 | 数码 | 89 | 212.33 | -123.33 | 22.0 |
 
 - **窗口函数的万能语法骨架**：
   `函数名(参数) OVER ( [PARTITION BY 分组列] [ORDER BY 排序列] [ROWS/RANGE 窗口范围] )`
@@ -550,20 +638,32 @@ ORDER BY category, price DESC;
 -- 高频王牌需求：取出「每个类目销量 Top-2」的商品
 WITH ranked AS (
   SELECT
-    id,
-    category,
-    title,
-    sales,
-    ROW_NUMBER() OVER (PARTITION BY category ORDER BY sales DESC, id ASC) AS rn,
-    RANK()       OVER (PARTITION BY category ORDER BY sales DESC)         AS rk,
-    DENSE_RANK() OVER (PARTITION BY category ORDER BY sales DESC)         AS drk
+    id, category, title, sales,
+    ROW_NUMBER() OVER (
+      PARTITION BY category ORDER BY sales DESC, id ASC
+    ) AS rn,
+    RANK() OVER (
+      PARTITION BY category ORDER BY sales DESC
+    ) AS rk,
+    DENSE_RANK() OVER (
+      PARTITION BY category ORDER BY sales DESC
+    ) AS drk
   FROM products
 )
 SELECT category, title, sales, rn, rk, drk
 FROM ranked
-WHERE rn <= 2                     -- 必须放在外层 WHERE！
+WHERE rn <= 2  -- 必须放在外层 WHERE！
 ORDER BY category, rn;
 ```
+
+**预期输出（SQLite 实跑）**：
+
+| category | title | sales | rn | rk | drk |
+| :---: | :--- | :---: | :---: | :---: | :---: |
+| 图书 | SQL 实战手册 | 610 | 1 | 1 | 1 |
+| 家居 | 保温咖啡杯 | 1450 | 1 | 1 | 1 |
+| 数码 | 无线降噪耳机 | 860 | 1 | 1 | 1 |
+| 数码 | 机械键盘 87 键 | 520 | 2 | 2 | 2 |
 
 - **别忘了加次级排序列（Tie-breaker）！** 用 `ROW_NUMBER()` 取 Top-N 或去重时，如果两行 `sales` 一模一样，不加 `, id ASC` 每次运行拿到的“第 1 名”可能会随机互换；加上唯一列 `id` 后，结果就 100% 可复现。
 - **延伸利器——`NTILE(n)` 分桶**：想把全站用户按总消费均分成 4 档（前 25% 叫顶级、最后 25% 叫普通），写 `NTILE(4) OVER (ORDER BY gmv DESC)` 一行搞定。
@@ -587,7 +687,7 @@ WITH daily_gmv AS (
 SELECT
   dt,
   gmv,
-  -- 1. 取上一期（前一条有订单的日期）GMV，无上一期时用 COALESCE 兜底为 0
+  -- 1. 取上一期 GMV，无上一期时兜底为 0
   LAG(gmv, 1, 0) OVER (ORDER BY dt) AS prev_gmv,
   -- 2. 环比增长率（%）注意 NULLIF 防除 0！
   ROUND((gmv - LAG(gmv, 1) OVER (ORDER BY dt)) * 100.0
@@ -597,7 +697,7 @@ SELECT
     ORDER BY dt
     ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
   ) AS running_gmv,
-  -- 4. 近 3 行滑动总和（把 2 PRECEDING 改成 6 PRECEDING 就是经典 7 日移动汇总！）
+  -- 4. 近 3 行滑动总和（2 改 6 即经典 7 日移动汇总）
   SUM(gmv) OVER (
     ORDER BY dt
     ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
@@ -620,10 +720,11 @@ ORDER BY dt;
 > **核心灵感**：如果一个人 `12-01, 12-02, 12-03` 连续登录，排序行号是 `1, 2, 3`。你把「登录日期 − 行号」算一下，会发现三天算出的**锚点日期竟然完全相同**（都是 `11-30`）！一旦中间断了一天变成 `12-05`（行号 `4`），锚点日期立刻跳成 `12-01`！再按 `(user_id, anchor)` 分组 `HAVING COUNT(*) >= 3` 一秒出答案。
 
 ```sql
--- SQLite 通用写法（MySQL 8+ 把 date(login_date, -rn || ' day') 换为 DATE_SUB(login_date, INTERVAL rn DAY)；
--- PostgreSQL 换为 login_date::date - rn）
+-- SQLite 通用写法（MySQL 8+ 换 DATE_SUB(login_date, INTERVAL rn DAY)；
+-- PostgreSQL 换 login_date::date - rn）
 WITH dedup_logins AS (
-  SELECT DISTINCT user_id, login_date FROM user_logins  -- 必须先去重！防止同日登录 3 次被误判
+  -- 必须先去重！防止同日登录 3 次被误判
+  SELECT DISTINCT user_id, login_date FROM user_logins
 ),
 numbered AS (
   SELECT
@@ -661,11 +762,15 @@ SELECT
   f.first_dt AS 新增日期,
   COUNT(DISTINCT f.user_id) AS 当日新增人数,
   COUNT(DISTINCT l.user_id) AS 次日留存人数,
-  ROUND(COUNT(DISTINCT l.user_id) * 100.0 / NULLIF(COUNT(DISTINCT f.user_id), 0), 1) AS 次日留存率_pct
+  ROUND(
+    COUNT(DISTINCT l.user_id) * 100.0
+    / NULLIF(COUNT(DISTINCT f.user_id), 0), 1
+  ) AS 次日留存率_pct
 FROM first_login f
 LEFT JOIN user_logins l
   ON f.user_id = l.user_id
- AND l.login_date = date(f.first_dt, '+1 day')   -- MySQL 用 DATE_ADD；PG 用 f.first_dt + 1
+ -- MySQL 用 DATE_ADD；PG 用 f.first_dt + 1
+ AND l.login_date = date(f.first_dt, '+1 day')
 GROUP BY f.first_dt
 ORDER BY f.first_dt;
 ```
@@ -680,15 +785,18 @@ ORDER BY f.first_dt;
 > **大白话类比**：建表就像设计快递柜的格子尺寸。格子选小了放不下、选错了会把玻璃杯摔碎（金额丢精度），而且一旦塞满几百万个包裹再改格子，停机搬家成本极高。
 
 ```sql
--- 一份接近生产规范的订单表 DDL（PostgreSQL / MySQL 8+ 通用理念，SQLite 也完全可运行）
+-- 接近生产规范的订单表 DDL（PostgreSQL / MySQL 8+ / SQLite 通用）
 CREATE TABLE orders (
-  id          INTEGER PRIMARY KEY,                          -- 主键：唯一且非空
-  order_no    VARCHAR(32) NOT NULL UNIQUE,                  -- 业务单号唯一约束，防重复下单
-  user_id     INTEGER NOT NULL REFERENCES users(id),        -- 外键引用（SQLite 需 PRAGMA foreign_keys=ON 才生效）
-  status      VARCHAR(16) NOT NULL DEFAULT 'pending'
-              CHECK (status IN ('pending','paid','cancelled','refunded')), -- CHECK 拦截非法状态脏值
-  amount_cents BIGINT NOT NULL CHECK (amount_cents >= 0),   -- 整数「分」存钱，绝对零精度误差！
-  created_at  VARCHAR(19) NOT NULL                          -- 生产 PG 用 TIMESTAMPTZ；MySQL 用 DATETIME(3)
+  id           INTEGER PRIMARY KEY,         -- 主键：唯一且非空
+  order_no     VARCHAR(32) NOT NULL UNIQUE, -- 业务单号唯一，防重单
+  user_id      INTEGER NOT NULL REFERENCES users(id),
+  status       VARCHAR(16) NOT NULL DEFAULT 'pending'
+               CHECK (status IN (
+                 'pending','paid','cancelled','refunded'
+               )),                          -- CHECK 拦截非法脏状态
+  amount_cents BIGINT NOT NULL
+               CHECK (amount_cents >= 0),   -- 整数「分」存钱零误差
+  created_at   VARCHAR(19) NOT NULL         -- PG 用 TIMESTAMPTZ
 );
 ```
 
@@ -712,19 +820,19 @@ CREATE TABLE orders (
 
 ```sql
 -- 原子转账/库存扣减演示（含 SAVEPOINT 局部回滚）
-BEGIN;                                                     -- 开启事务（MySQL 也支持 START TRANSACTION）
+BEGIN; -- 开启事务（MySQL 也支持 START TRANSACTION）
 
 UPDATE accounts SET balance_cents = balance_cents - 10000
-WHERE user_id = 1 AND balance_cents >= 10000;              -- 防透支条件直接写进 WHERE！
+WHERE user_id = 1 AND balance_cents >= 10000; -- 防透支写进 WHERE
 
 UPDATE accounts SET balance_cents = balance_cents + 10000
 WHERE user_id = 2;
 
-SAVEPOINT after_transfer;                                  -- 打一个存档点
+SAVEPOINT after_transfer; -- 打存档点
 INSERT INTO audit_log(msg) VALUES ('transfer 100 yuan');
--- 若日志写入失败或不需要，可只回滚到存档点：ROLLBACK TO SAVEPOINT after_transfer;
+-- 日志失败可局部回滚：ROLLBACK TO SAVEPOINT after_transfer;
 
-COMMIT;                                                    -- 全部检查无误，一次性生效！
+COMMIT; -- 全部无误，一次性生效
 ```
 
 - **高并发必知**：如果两个请求同时抢最后 1 件库存，单靠程序“先 `SELECT stock` 看到 1 → 再 `UPDATE stock = 0`”一定会超卖！正确做法是把判断放进原子 `UPDATE` 里（`WHERE id = 1 AND stock >= 1`），并检查**受影响行数是否等于 1**（等于 0 就说明被别人抢走了，立刻 `ROLLBACK` 提示售罄）。
@@ -769,10 +877,10 @@ DROP INDEX IF EXISTS idx_users_phone;
 -- MySQL 8+:    EXPLAIN SELECT ...  （或 EXPLAIN ANALYZE SELECT ... 实跑耗时）
 -- PostgreSQL:  EXPLAIN ANALYZE SELECT ...
 
--- 重点盯住以下信号词：
--- ✅ 好信号：SEARCH ... USING INDEX（SQLite）/ ref, range, const（MySQL）/ Index Scan（PG）
--- ❌ 坏信号：SCAN <table>（SQLite 全表扫描）/ ALL（MySQL）/ Seq Scan（PG）
--- ⚠️ 警报词：USE TEMP B-TREE FOR ORDER BY / Using filesort / Using temporary（说明触发了重排序）
+-- 重点盯住信号词：
+-- ✅ 好：SEARCH...USING INDEX / ref,range,const / Index Scan
+-- ❌ 坏：SCAN <table>（全表扫描）/ ALL / Seq Scan
+-- ⚠️ 警报：USE TEMP B-TREE FOR ORDER BY / Using filesort
 
 EXPLAIN QUERY PLAN
 SELECT id, amount, created_at
@@ -804,17 +912,27 @@ import sqlite3
 
 conn = sqlite3.connect(":memory:")
 conn.execute("CREATE TABLE users(id INT, name TEXT, role TEXT)")
-conn.execute("INSERT INTO users VALUES (1, 'admin', 'superuser'), (2, 'zhangsan', 'user')")
+conn.execute(
+    "INSERT INTO users VALUES "
+    "(1, 'admin', 'superuser'), (2, 'zhangsan', 'user')"
+)
 
 user_input = "' OR '1'='1"   # 经典注入载荷！
 
-# ❌ 灾难写法：f-string / 字符串拼接 —— 直接篡改 WHERE 语义，恒为 TRUE，拖走全库！
+# ❌ 灾难写法：字符串拼接篡改 WHERE 语义，拖走全库！
 bad_sql = f"SELECT id, name, role FROM users WHERE name = '{user_input}'"
 print("拼接结果(全库泄露!):", conn.execute(bad_sql).fetchall())
 
-# ✅ 安全写法：参数化占位符（预编译绑定）—— 输入被严格当成普通字符串，返回空列表！
+# ✅ 安全写法：参数化占位符，输入严格当成纯文本
 safe_sql = "SELECT id, name, role FROM users WHERE name = ?"
 print("参数化结果(安全):", conn.execute(safe_sql, (user_input,)).fetchall())
+```
+
+**预期输出（Python 3 实跑）**：
+
+```text
+拼接结果(全库泄露!): [(1, 'admin', 'superuser'), (2, 'zhangsan', 'user')]
+参数化结果(安全): []
 ```
 
 - **三大主流驱动的占位符写法对照**：
@@ -826,9 +944,12 @@ print("参数化结果(安全):", conn.execute(safe_sql, (user_input,)).fetchall
 
 ```python
 ALLOWED_SORT = {"price": "price", "sales": "sales", "id": "id"}
-sort_col = ALLOWED_SORT.get(user_sort_param, "id")   # 不在白名单里一律回退默认值！
+sort_col = ALLOWED_SORT.get(user_sort_param, "id") # 越界回退默认值
 direction = "DESC" if user_dir_param == "desc" else "ASC"
-sql = f"SELECT id, title, price FROM products ORDER BY {sort_col} {direction} LIMIT ?"
+sql = (
+    f"SELECT id, title, price FROM products "
+    f"ORDER BY {sort_col} {direction} LIMIT ?"
+)
 ```
 
 - **随堂小练**：检查一句代码 `sql = "SELECT * FROM orders WHERE status = '%s'" % req_status` 为什么看似用了 `%s` 却依然有 SQL 注入漏洞？应该如何正确改写？
@@ -846,10 +967,12 @@ CREATE TABLE products (
   id INTEGER PRIMARY KEY, title TEXT, category TEXT, price DECIMAL(10,2)
 );
 CREATE TABLE orders (
-  id INTEGER PRIMARY KEY, user_id INTEGER, status TEXT, amount DECIMAL(10,2), created_at TEXT
+  id INTEGER PRIMARY KEY, user_id INTEGER,
+  status TEXT, amount DECIMAL(10,2), created_at TEXT
 );
 CREATE TABLE order_items (
-  id INTEGER PRIMARY KEY, order_id INTEGER, product_id INTEGER, qty INTEGER, unit_price DECIMAL(10,2)
+  id INTEGER PRIMARY KEY, order_id INTEGER,
+  product_id INTEGER, qty INTEGER, unit_price DECIMAL(10,2)
 );
 
 INSERT INTO users VALUES
@@ -885,7 +1008,7 @@ WHERE status = 'paid'
 GROUP BY created_at
 ORDER BY dt;
 
--- ============ 报表 2：每个类目销量 Top-2 商品（严格剔除已取消订单！） ============
+-- ============ 报表 2：每个类目销量 Top-2（剔除已取消） ============
 WITH paid_items AS (
   SELECT oi.product_id, oi.qty
   FROM order_items oi
@@ -898,10 +1021,13 @@ prod_sales AS (
   GROUP BY p.category, p.id, p.title
 ),
 ranked AS (
-  SELECT *, ROW_NUMBER() OVER (PARTITION BY category ORDER BY total_qty DESC, id ASC) AS rn
+  SELECT *, ROW_NUMBER() OVER (
+    PARTITION BY category ORDER BY total_qty DESC, id ASC
+  ) AS rn
   FROM prod_sales
 )
-SELECT category, title, total_qty, rn FROM ranked WHERE rn <= 2 ORDER BY category, rn;
+SELECT category, title, total_qty, rn
+FROM ranked WHERE rn <= 2 ORDER BY category, rn;
 
 -- ============ 报表 3：注册但从未完成支付的沉默用户 ============
 SELECT u.id, u.name, u.city, u.created_at
@@ -917,21 +1043,31 @@ WITH daily AS (
 SELECT
   dt,
   gmv,
-  SUM(gmv) OVER (ORDER BY dt ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS rolling_7_gmv,
+  SUM(gmv) OVER (
+    ORDER BY dt ROWS BETWEEN 6 PRECEDING AND CURRENT ROW
+  ) AS rolling_7_gmv,
   ROUND((gmv - LAG(gmv, 1) OVER (ORDER BY dt)) * 100.0
         / NULLIF(LAG(gmv, 1) OVER (ORDER BY dt), 0), 1) AS dod_pct
 FROM daily
 ORDER BY dt;
 
--- ============ 报表 5：建立联合索引并验证 EXPLAIN QUERY PLAN ============
-CREATE INDEX idx_orders_user_status_dt ON orders(user_id, status, created_at);
+-- ============ 报表 5：联合索引并验证 EXPLAIN QUERY PLAN ============
+CREATE INDEX idx_orders_user_status_dt
+ON orders(user_id, status, created_at);
 EXPLAIN QUERY PLAN
 SELECT id, amount, created_at
 FROM orders
 WHERE user_id = 1 AND status = 'paid'
 ORDER BY created_at DESC;
--- 预期看到：SEARCH orders USING INDEX idx_orders_user_status_dt (user_id=? AND status=?)
+-- 预期：SEARCH orders USING INDEX idx_orders_user_status_dt
 ```
+
+**5 张报表关键实跑结果验收（SQLite）**：
+- **报表 1**（首尾）：`2026-12-01` → 2 单、UV=2、GMV=627、ARPPU=313.5；`2026-12-07` → 1 单、GMV=159。
+- **报表 2**（Top-2）：`图书/SQL 实战(2)`；`家居/台灯(2)、保温杯(1)`；`数码/无线耳机(2)、充电底座(2)`。
+- **报表 3**（沉默用户）：仅 1 行 **`(5, '钱七', '深圳', '2026-12-03')`**。
+- **报表 4**（7 日滑动）：`12-01` 累计 `627`（环比 `None`）→ `12-07` 累计 **`1558`**（环比 `+78.7%`）。
+- **报表 5**（执行计划）：`SEARCH orders USING INDEX idx_orders_user_status_dt (user_id=? AND status=?)`。
 
 - **留给你的进阶挑战**：① 给这套 SQL 补上报表 6：“各城市已支付总 GMV 与占全站总 GMV 的百分比（提示：用 `SUM(gmv) OVER ()` 一行算出全站总分母，注意 SQLite 乘 `100.0` 防整数除法）”；② 如果某一天全站 0 成交，`daily` 会漏掉这一天，试着用第 14 课的 `WITH RECURSIVE` 连续日期表 `LEFT JOIN` 补齐 0，再做真正的自然日 7 日滑动。
 
@@ -963,45 +1099,109 @@ ORDER BY created_at DESC;
 先把下面整段保存 `sql_lab.py`，`python -X utf8 sql_lab.py` 一键跑（建表+数据+4 个实验全包含）：
 
 ```python
-# sql_lab.py — 只用 Python 内置 sqlite3（零安装）搭迷你业务库：用户/订单/订单项
+# sql_lab.py — 用 Python 内置 sqlite3（零安装）搭迷你业务库
 import sqlite3
 c = sqlite3.connect(":memory:")
 c.executescript("""
 CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT);
-CREATE TABLE orders(id INTEGER PRIMARY KEY, user_id INTEGER, created_at TEXT, amount_cents INTEGER);
-CREATE TABLE order_items(id INTEGER PRIMARY KEY, order_id INTEGER, product TEXT, qty INTEGER, unit_price_cents INTEGER);
+CREATE TABLE orders(
+  id INTEGER PRIMARY KEY, user_id INTEGER,
+  created_at TEXT, amount_cents INTEGER
+);
+CREATE TABLE order_items(
+  id INTEGER PRIMARY KEY, order_id INTEGER,
+  product TEXT, qty INTEGER, unit_price_cents INTEGER
+);
 INSERT INTO users VALUES(1,'张三'),(2,'李四'),(3,'王五');
-INSERT INTO orders VALUES(1,1,'2026-12-01',3000),(2,1,'2026-12-15',5000),(3,2,'2026-12-02',2000),(4,2,'2026-11-20',4000),(5,3,'2026-12-05',1000);
-INSERT INTO order_items VALUES(1,1,'鼠标',2,500),(2,1,'键盘',1,2000),(3,2,'显示器',1,5000),(4,3,'鼠标',2,500),(5,3,'键盘',1,1000),(6,4,'显示器',1,4000),(7,5,'耳机',1,1000);
+INSERT INTO orders VALUES
+  (1,1,'2026-12-01',3000),(2,1,'2026-12-15',5000),
+  (3,2,'2026-12-02',2000),(4,2,'2026-11-20',4000),
+  (5,3,'2026-12-05',1000);
+INSERT INTO order_items VALUES
+  (1,1,'鼠标',2,500),(2,1,'键盘',1,2000),
+  (3,2,'显示器',1,5000),(4,3,'鼠标',2,500),
+  (5,3,'键盘',1,1000),(6,4,'显示器',1,4000),(7,5,'耳机',1,1000);
 """)
 
-print("== ① JOIN 重复行放大金额 ==")   # 订单1 的 amount=3000，被它 2 行订单项 JOIN 成 2 行 → SUM 变 6000
-rows=c.execute("SELECT o.id, o.amount_cents, COUNT(*) cnt, SUM(o.amount_cents) s FROM orders o JOIN order_items oi ON oi.order_id=o.id GROUP BY o.id").fetchall()
-print(rows)
-print("错误总金额:", c.execute("SELECT SUM(o.amount_cents) FROM orders o JOIN order_items oi ON oi.order_id=o.id").fetchone()[0], "应为:", c.execute("SELECT SUM(amount_cents) FROM orders").fetchone()[0])
-print("修复(先去重/子查询):", c.execute("SELECT SUM(amount) FROM (SELECT o.id, MAX(o.amount_cents) amount FROM orders o JOIN order_items oi ON oi.order_id=o.id GROUP BY o.id)").fetchone()[0])
+print("== ① JOIN 重复行放大金额 ==")
+sql_dup = """
+SELECT o.id, o.amount_cents, COUNT(*) cnt, SUM(o.amount_cents) s
+FROM orders o JOIN order_items oi ON oi.order_id = o.id
+GROUP BY o.id
+"""
+print(c.execute(sql_dup).fetchall())
+bad_sum = c.execute(
+    "SELECT SUM(o.amount_cents) FROM orders o "
+    "JOIN order_items oi ON oi.order_id = o.id"
+).fetchone()[0]
+real_sum = c.execute("SELECT SUM(amount_cents) FROM orders").fetchone()[0]
+print("错误总金额:", bad_sum, "应为:", real_sum)
+fix_sql = (
+    "SELECT SUM(amount) FROM ("
+    "SELECT o.id, MAX(o.amount_cents) amount "
+    "FROM orders o JOIN order_items oi ON oi.order_id = o.id "
+    "GROUP BY o.id)"
+)
+print("修复(先去重/子查询):", c.execute(fix_sql).fetchone()[0])
 
-print("== ② WHERE vs HAVING ==") # WHERE 在分组前筛行；HAVING 在 GROUP BY 后筛组
-print(c.execute("SELECT u.name, SUM(o.amount_cents) total FROM users u JOIN orders o ON o.user_id=u.id GROUP BY u.id HAVING total>3000").fetchall())
-try: c.execute("SELECT u.name, SUM(o.amount_cents) total FROM users u JOIN orders o ON o.user_id=u.id WHERE SUM(o.amount_cents)>3000 GROUP BY u.id")
-except Exception as e: print("WHERE 里用聚合函数 →", type(e).__name__, str(e))
+print("== ② WHERE vs HAVING ==")
+sql_hv = (
+    "SELECT u.name, SUM(o.amount_cents) total "
+    "FROM users u JOIN orders o ON o.user_id = u.id "
+    "GROUP BY u.id HAVING total > 3000"
+)
+print(c.execute(sql_hv).fetchall())
+try:
+    c.execute(
+        "SELECT u.name, SUM(o.amount_cents) total "
+        "FROM users u JOIN orders o ON o.user_id = u.id "
+        "WHERE SUM(o.amount_cents) > 3000 GROUP BY u.id"
+    )
+except Exception as e:
+    print("WHERE 里用聚合函数 →", type(e).__name__, str(e))
 
 print("== ③ 窗口函数：ROW_NUMBER / SUM OVER / LAG ==")
-for r in c.execute("SELECT user_id, id, amount_cents, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY amount_cents DESC) rn FROM orders ORDER BY user_id, rn").fetchall(): print("RN",r)
-for r in c.execute("SELECT user_id, id, SUM(amount_cents) OVER (PARTITION BY user_id ORDER BY created_at) run FROM orders ORDER BY user_id, created_at").fetchall(): print("RUN",r)
-for r in c.execute("SELECT user_id, id, amount_cents, amount_cents - COALESCE(LAG(amount_cents) OVER (PARTITION BY user_id ORDER BY created_at),0) diff FROM orders ORDER BY user_id, created_at").fetchall(): print("LAG",r)
+sql_rn = (
+    "SELECT user_id, id, amount_cents, "
+    "ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY amount_cents DESC) rn "
+    "FROM orders ORDER BY user_id, rn"
+)
+for r in c.execute(sql_rn).fetchall():
+    print("RN", r)
+sql_run = (
+    "SELECT user_id, id, "
+    "SUM(amount_cents) OVER (PARTITION BY user_id ORDER BY created_at) run "
+    "FROM orders ORDER BY user_id, created_at"
+)
+for r in c.execute(sql_run).fetchall():
+    print("RUN", r)
+sql_lag = (
+    "SELECT user_id, id, amount_cents, "
+    "amount_cents - COALESCE("
+    "LAG(amount_cents) OVER (PARTITION BY user_id ORDER BY created_at), 0"
+    ") diff FROM orders ORDER BY user_id, created_at"
+)
+for r in c.execute(sql_lag).fetchall():
+    print("LAG", r)
 
 print("== ④ EXPLAIN QUERY PLAN：加索引前后 ==")
-print("before:", c.execute("EXPLAIN QUERY PLAN SELECT * FROM orders WHERE user_id=1 ORDER BY created_at").fetchall())
-c.execute("CREATE INDEX idx_orders_user_created ON orders(user_id, created_at)")
-print("after: ", c.execute("EXPLAIN QUERY PLAN SELECT * FROM orders WHERE user_id=1 ORDER BY created_at").fetchall())
+eqp = (
+    "EXPLAIN QUERY PLAN SELECT * FROM orders "
+    "WHERE user_id = 1 ORDER BY created_at"
+)
+print("before:", c.execute(eqp).fetchall())
+c.execute(
+    "CREATE INDEX idx_orders_user_created ON orders(user_id, created_at)"
+)
+print("after: ", c.execute(eqp).fetchall())
 ```
 
 **预期输出（本机 Python 3 实跑，照抄）**
 
 ```text
 == ① JOIN 重复行放大金额 ==
-[(1, 3000, 2, 6000), (2, 5000, 1, 5000), (3, 2000, 2, 4000), (4, 4000, 1, 4000), (5, 1000, 1, 1000)]
+[(1, 3000, 2, 6000), (2, 5000, 1, 5000), (3, 2000, 2, 4000),
+ (4, 4000, 1, 4000), (5, 1000, 1, 1000)]
 错误总金额: 20000 应为: 15000
 修复(先去重/子查询): 15000
 == ② WHERE vs HAVING ==
@@ -1014,8 +1214,9 @@ RUN ... RUN (1,2,8000) / RUN (2,3,6000) / RUN (3,5,1000)
 LAG ... LAG (1,2,5000,2000) / LAG (2,3,2000,-2000)
 == ④ EXPLAIN QUERY PLAN：加索引前后 ==
 before: [(3,0,0,'SCAN orders'),(14,0,0,'USE TEMP B-TREE FOR ORDER BY')]
-after:  [(4,0,0,'SEARCH orders USING INDEX idx_orders_user_created (user_id=?)')]
+after:  [(4,0,0,'SEARCH orders USING INDEX idx_orders_user_created')]
 ```
+*(完整 `after` 末尾带 `(user_id=?)`)*
 （第③段全量 14 行见你本机输出；重点是 RN/RUN/LAG 每行语义）
 
 **失败路径**：① 把 `orders.amount_cents` 和 `order_items` 多行 JOIN 后直接求和 → 3000 变 6000、全表 20000 应为15000；必须先在子查询按 order 去重（或别对主表金额 SUM）；② `WHERE SUM(...)>3000` 报 `misuse of aggregate`——聚合先把 WHERE 筛完才能按组分 HAVING；③ `LAG` 第一个分区首个为 NULL 用 COALESCE 补0；④ 没建索引前 `SCAN orders` + 临时排序，建 `(user_id, created_at)` 后 `SEARCH ... USING INDEX`。
@@ -1047,12 +1248,18 @@ WHERE 在分组前对行筛（不能看到聚合值）；HAVING 在 GROUP BY 之
 
 <details>
 <summary>3. 用窗口函数写「每用户金额前 2 的订单」/累计/环比。</summary>
-`ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY amount_cents DESC) rn` 子查询取 rn<=2；累计 `SUM(amount_cents) OVER (PARTITION BY user_id ORDER BY created_at)`；环比 `amount - COALESCE(LAG(amount) OVER (... ),0)`。
+
+- 前 2 名：`ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY amount_cents DESC) rn`，外层取 `rn <= 2`。
+- 累计 / 环比：`SUM(amount_cents) OVER (...)` 与 `amount - COALESCE(LAG(amount) OVER (...), 0)`。
+
 </details>
 
 <details>
 <summary>4. `EXPLAIN QUERY PLAN` 看到 SCAN orders 说明什么？怎么变 SEARCH？</summary>
-SCAN = 全表扫描（+TEMP B-TREE FOR ORDER BY）；建 `CREATE INDEX idx_orders_user_created ON orders(user_id, created_at)` 后应看到 `SEARCH orders USING INDEX ... (user_id=?)`。WHERE user_id 等值在前接 ORDER BY created_at，复合索引顺序要对。
+
+- `SCAN` = 全表扫描（加临时排序）。
+- 建 `idx_orders_user_created ON orders(user_id, created_at)` 后变为 `SEARCH ... USING INDEX`，等值列 `user_id` 在前。
+
 </details>
 
 
@@ -1084,3 +1291,253 @@ SCAN = 全表扫描（+TEMP B-TREE FOR ORDER BY）；建 `CREATE INDEX idx_order
 | **独立交付** | `EXPLAIN` 无意外全表扫描，真实在临时库完成一次备份→恢复核对 | 只能照抄例题，换个需求或输入就卡住 |
 | **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 盲目加冗余索引拖慢写入，或从没实际测过备份文件能不能恢复 |
 | **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
+
+## 专题精修：MySQL SQL 查询与事务的关键判据与可复现验收
+
+### 现行基线
+
+- 以当前受支持 MySQL 8.0/8.4 为基线；认证采用 caching_sha2_password，应用代码固定字符集并验证实际版本。
+
+### 版本与高风险纠偏
+
+- 禁止 Softonic 下载站、激活绕过、mysql -p明文密码、--initialize-insecure 后保留空 root 密码；图形客户端选 DBeaver Community、MySQL Workbench 或正版 DataGrip。
+- MySQL 单行注释 -- 后必须有空格；SELECT DATABASE() 为单数；列名歧义时用反引号，固定字符串用单引号，ANSI 别名用双引号。
+- DECIMAL 每 9 位十进制约占 4 字节，金额与账务不用 FLOAT/DOUBLE；DATETIME 在 MySQL 5.6.4+ 占 5 字节，另设小数秒字节。
+- CHAR(255) 是 255 字符；VARCHAR 的 65,535 字节受整行共享限制；BLOB 是二进制字节而不是短文本；大文件放对象存储，表里存 URL。
+- 补 JSON、TINYBLOB/BLOB、INT(11) 显示宽度废弃说明；DQL 是 Data Query Language，COMMIT/ROLLBACK/SAVEPOINT 属 TCL 而非 DCL。
+- MySQL 8 已移除 GRANT ... IDENTIFIED BY，先 CREATE USER 再 GRANT；caching_sha2_password 是默认认证方向，mysql_native_password 已过时。
+- DQL 执行顺序为 FROM → JOIN/ON → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT；书写顺序不等于执行顺序。
+- 逻辑条件 id>=1 OR id<=3 恒真；限定列表用 IN 或正确 AND；LIMIT 偏移从 0 起，返回第 32、33 行用 OFFSET 31。
+- 六大约束要命名；CHECK 用 AND 不用已废弃 &&；显式外键写 REFERENCES 主表字段，InnoDB 不支持 SET DEFAULT 级联动作。
+- MySQL 没有 FULL OUTER JOIN，需 LEFT JOIN UNION 去重 RIGHT JOIN；全外结果含交集；UNION 去重，UNION ALL 保留重复且通常更快。
+- NOT IN 子查询含 NULL 可能返回空集，优先验证 NOT EXISTS；FROM 后子查询是派生表；ON 与 WHERE 不要把外连接过滤条件放反。
+- COUNT(*) 与 COUNT(1) 都统计行，COUNT(列) 才跳过 NULL；TRIM 用 TRIM('a' FROM col)，格式化用 FORMAT(x,2)，聚合条件放 HAVING 且在 ORDER BY 前。
+- NOW()、DATE_FORMAT(date,fmt)、DATEDIFF 不可拼错；24 小时制用 %H、分钟用 %i；AVG 算平均，不能拿 COUNT(age) 冒充。
+- 事务用 ACID；隔离级别不是越高越好，像教室隔墙越厚越隔离但并发越低；MySQL 8 查询 @@transaction_isolation。
+- InnoDB REPEATABLE READ 的快照读靠 MVCC，当前读靠 Next-Key Lock 降低幻读；InnoDB 独立表空间为 .ibd，8.0 不再使用 .frm。
+- InnoDB 现代版本支持压缩、只读表空间与 R-Tree；索引遵循 B+Tree 最左前缀，用 EXPLAIN 验证覆盖索引和函数索引。
+- 六类常见失效包括前导 %、OR 未全索引、破坏最左前缀、索引列运算、对索引列套函数、隐式类型转换；CRUD 的 R 是 Retrieve，D 是 Delete。
+
+### 易混概念对照
+
+| 易混概念 A | 易混概念 B | 核心区别 | 实战取舍 |
+| :--- | :--- | :--- | :--- |
+| CHAR | VARCHAR | CHAR 固定长度字符，VARCHAR 变长且长度受行字节上限影响 | 存放固定代码与变长名称要分开评估 |
+| DECIMAL | DOUBLE | DECIMAL 精确十进制，DOUBLE 二进制近似浮点 | 金额、税率和账务求和优先 DECIMAL |
+| COUNT(*) | COUNT(col) | 前者统计结果行，后者忽略 col 为 NULL 的行 | 统计覆盖率先写清分子分母与空值口径 |
+| UNION | UNION ALL | UNION 去重通常需排序，UNION ALL 直接拼接并保留重复 | 只有明确要集合去重时才用 UNION |
+| 快照读 | 当前读 | 普通 SELECT 常走 MVCC 快照，锁定读与更新读取最新可见版本并加锁 | 排查并发时要区分语句类型与隔离级别 |
+
+### 术语核对
+
+| 术语 | 英文全称 | 工程含义 |
+| :--- | :--- | :--- |
+| RDBMS | Relational Database Management System | 用表、约束和事务管理关系数据的系统 |
+| DDL | Data Definition Language | CREATE/ALTER/DROP 定义结构 |
+| DML | Data Manipulation Language | INSERT/UPDATE/DELETE 操作行 |
+| DQL | Data Query Language | SELECT 读取结果集 |
+| TCL | Transaction Control Language | COMMIT/ROLLBACK/SAVEPOINT 控制事务 |
+| MVCC | Multi-Version Concurrency Control | 快照读按版本可见性工作 |
+
+### 最小验证命令
+
+```bash
+mysql -u root -p
+# 预期：交互输入密码后出现 mysql>，命令历史不保存明文口令
+SELECT VERSION(), DATABASE();
+# 预期：返回受支持版本与当前数据库名
+SELECT @@transaction_isolation;
+# 预期：返回当前事务隔离级别，MySQL 8 不用旧 @@tx_isolation
+```
+
+### 操作顺序与通过证据
+
+1. **安全连接**：从官方渠道安装 MySQL 和 DBeaver Community/MySQL Workbench，使用 mysql -u root -p 通过证据：不把密码写进 -p 参数或脚本；SHOW DATABASES 成功
+2. **验证执行顺序**：对含 WHERE、GROUP BY、HAVING、ORDER BY、LIMIT 的查询执行 EXPLAIN 通过证据：EXPLAIN 显示访问路径，结果与执行顺序模型一致
+3. **验证事务锁**：两个会话分别更新同一行，在 COMMIT 前观察阻塞与版本读 通过证据：一个会话等待锁，提交后按隔离级别看到确定结果
+
+### 结构、内存与执行链图解
+
+#### 安装与安全入口
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 安装与安全入口                                                                 │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 官方安装包与受支持版本                                                  │
+│                                       ▼                                        │
+│ [处理] 初始化后立即设置强密码                                                  │
+│                                       ▼                                        │
+│ [处理] mysql -u root -p 交互认证                                               │
+│                                       ▼                                        │
+│ [输出] DBeaver/Workbench 查看连接                                              │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 数据类型选择
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 数据类型选择                                                                   │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 整数按范围选 TINYINT 至 BIGINT                                          │
+│                                       ▼                                        │
+│ [处理] 金额用 DECIMAL 避免二进制浮点误差                                       │
+│                                       ▼                                        │
+│ [处理] 文本区分 CHAR/VARCHAR/TEXT                                              │
+│                                       ▼                                        │
+│ [输出] 二进制 BLOB 与大对象 URL 分离                                           │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 五类 SQL
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 五类 SQL                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] DDL 定义表和索引                                                        │
+│                                       ▼                                        │
+│ [处理] DML 增改删数据                                                          │
+│                                       ▼                                        │
+│ [处理] DQL 查询结果集                                                          │
+│                                       ▼                                        │
+│ [输出] DCL 授权、TCL 提交回滚                                                  │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### DQL 执行
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ DQL 执行                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] FROM/JOIN 形成候选行                                                    │
+│                                       ▼                                        │
+│ [处理] WHERE 过滤原始行                                                        │
+│                                       ▼                                        │
+│ [处理] GROUP BY 与 HAVING 聚合筛选                                             │
+│                                       ▼                                        │
+│ [输出] SELECT/DISTINCT/ORDER/LIMIT 输出                                        │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 约束与设计
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 约束与设计                                                                     │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 主键标识一行                                                            │
+│                                       ▼                                        │
+│ [处理] 唯一与非空约束守住事实                                                  │
+│                                       ▼                                        │
+│ [处理] 外键约束引用完整性                                                      │
+│                                       ▼                                        │
+│ [输出] 三范式为基线，冗余由查询证据决定                                        │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 连接与集合
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 连接与集合                                                                     │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] INNER JOIN 保留匹配                                                     │
+│                                       ▼                                        │
+│ [处理] LEFT/RIGHT JOIN 保留一侧                                                │
+│                                       ▼                                        │
+│ [处理] UNION 去重、UNION ALL 留重复                                            │
+│                                       ▼                                        │
+│ [输出] MySQL 全外用左右连接组合模拟                                            │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### NULL 与子查询
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ NULL 与子查询                                                                  │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 标量查询返回单值                                                        │
+│                                       ▼                                        │
+│ [处理] 列子查询用于 IN/EXISTS                                                  │
+│                                       ▼                                        │
+│ [处理] 含 NULL 的 NOT IN 需警惕                                                │
+│                                       ▼                                        │
+│ [输出] NOT EXISTS 逐行判断存在性                                               │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 事务隔离
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 事务隔离                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] START TRANSACTION 建立边界                                              │
+│                                       ▼                                        │
+│ [处理] 快照读读取可见版本                                                      │
+│                                       ▼                                        │
+│ [处理] 当前读写锁并生成新版本                                                  │
+│                                       ▼                                        │
+│ [输出] COMMIT 持久化或 ROLLBACK 回退                                           │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### MVCC 与锁
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ MVCC 与锁                                                                      │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] undo 链保留旧版本                                                       │
+│                                       ▼                                        │
+│ [处理] Read View 判定快照可见性                                                │
+│                                       ▼                                        │
+│ [处理] Next-Key 组合记录与间隙锁                                               │
+│                                       ▼                                        │
+│ [输出] 死锁由数据库回滚并重试                                                  │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### InnoDB 索引
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ InnoDB 索引                                                                    │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] B+Tree 根与内部页定位范围                                               │
+│                                       ▼                                        │
+│ [处理] 叶子页串联并保存行或主键                                                │
+│                                       ▼                                        │
+│ [处理] 聚簇索引叶子保存整行                                                    │
+│                                       ▼                                        │
+│ [输出] 二级索引通过主键回表                                                    │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### EXPLAIN 失效排查
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ EXPLAIN 失效排查                                                               │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 确认索引列与查询谓词                                                    │
+│                                       ▼                                        │
+│ [处理] 检查前导 % 和函数运算                                                   │
+│                                       ▼                                        │
+│ [处理] 检查 OR、最左前缀和类型转换                                             │
+│                                       ▼                                        │
+│ [输出] 用 EXPLAIN 的 key/rows/Extra 复核                                       │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 真实报错与修复
+
+- **Unknown column '列名1'**：单引号会变字符串常量；引用真实标识符按方言使用反引号或标准双引号。
+- **Unknown system variable 'tx_isolation'**：MySQL 8 改用 SELECT @@transaction_isolation；同时核对实际服务版本。
+
+> [!WARNING]
+> **安全与合规边界**：只在自有或获授权数据库练习；禁止弱口令 root、明文 -p 密码、公网裸露 3306、未备份 DROP/批量 UPDATE，以及记录敏感明文。

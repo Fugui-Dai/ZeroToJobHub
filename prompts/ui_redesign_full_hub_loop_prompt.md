@@ -1,32 +1,40 @@
-# ZeroToJobHub 全站 UI 重构（GitHub × Linear × Vercel 级）长循环提示词
+# ZeroToJobHub 全站 UI / 排版 / 404 课格式统一（v9.0）1 小时级长循环提示词
 
-> 用途：直接复制给 AI 执行 1 小时级「扫描 → 重构 → 校验 → 精修 → 复扫」闭环；配套方案见 [UI_REDESIGN_PLAN_2026-12-30.md](../docs/UI_REDESIGN_PLAN_2026-12-30.md)。
+> 用途：配合 `/goal` 挂机执行多轮「取证扫描 → 精准重构 → 校验 → 精修 → 复扫」闭环。  
+> 配套蓝图：[UI_REDESIGN_PLAN_2026-12-30.md](../docs/UI_REDESIGN_PLAN_2026-12-30.md)
 
 ```text
-请对 E:\ZeroToJobHub 全站（总门户 index.html + 全部 404 门课程 HTML）执行「大厂工程级 UI 推倒重构 + 全站课程阅读页格式统一」的多轮扫描、重构、验证与精修闭环。
+请对 E:\ZeroToJobHub（v1.0.8：index.html 总门户 + 404 门课程 HTML + 50 个一级分类 + 333 个离线互动小工具）执行「GitHub × Linear × Vercel × Stripe Docs 级 UI、排版、字体、配色、背景、图形与 404 课格式全面统一」的多轮深度闭环重构。
 
-【视觉目标】
-打造如 GitHub (Primer / Docs)、Linear、Vercel、Stripe Docs 般大气、克制、清晰、久读护眼的 v8.0 "Precision Docs" 设计系统：
-1. 字体：现代无衬线中文/西文混排（SF Pro / Segoe UI Variable / PingFang SC / HarmonyOS Sans SC / MiSans / Noto Sans SC / Microsoft YaHei UI），代码、计数（tabular-nums）、快捷键与路径统一使用等宽字体栈；正文 16px / 行高 1.78，标题负字距 -0.025em ~ -0.035em，Windows 下取消中文斜体发虚。
-2. 配色与 8 套主题：默认日间 G「极光白纸」（#f6f8fa 画布 / #ffffff 纸面 / #d0d7de 发丝线 / #0969da 主色）；默认夜间 H「曜石深空」（#0d1117 画布 / #161b22 纸面 / #30363d 发丝线 / #58a6ff 主色，避免 OLED 纯黑长文眩光）；全部 8 套主题（g/a/b/c 浅色、h/d/e/f 深色）在 styles.v4.css、unified-theme.css、app.js 三端 100% 同步，且每组主字/次字/弱字/主色/按钮文字均通过 WCAG AA >= 4.5:1 数学校验。
-3. 背景与图形：默认采用极简精密建筑坐标网格（纯 CSS 32px 发丝网格 + 边缘径向渐隐 + 顶部单点柔和极光晕），零噪点大图、零花哨动画干扰；卡片采用 hairline 边框 + 克制分层柔影 + 精确悬停高亮，动效统一 140-220ms cubic-bezier(0.22, 1, 0.36, 1)，严格支持 prefers-reduced-motion 与 prefers-reduced-transparency。
-4. 首页 index.html：重构顶栏（56px 精简导航 + Ctrl+K 命令触发器）、Hero 橱窗、实时统计条、断点续读 Bento、交互式代码预览窗、八大领域矩阵、课程海报轨、学习路线卡片、书架网格/列表/看板、侧栏导航、设置/备份/笔记弹窗与阅读壳；收拢过于抢眼的灵动岛/重型滤镜，保留全部现有功能与 DOM ID。
-5. 全部 404 门课程页格式统一：
-   - 重构 shared runtime（course.css、unified-theme.css、illus.css、course.js）：统一顶栏（嵌入阅读器自动收紧 44px）、左侧可折叠目录（活跃项竖条高亮、搜索、进度条）、舒适阅读主栏（max-width 840px）、课程标题区、阶段分割带、清爽课程卡片、GitHub Dark 风格代码块（行号/语言标签/复制反馈）、GitHub Alert 风格提示框、精细表格、折叠问答、图解画廊与灯箱、移动端抽屉、打印样式，并新增顶部 2px 实时阅读进度细线。
-   - 在 unified-theme.css?v=3 中加入结构级统一覆写规则，无缝统一 17 门 scratch 只读镜像副本（兼容 data-theme / class="dark" / body.theme-dark）与 independent 页面（practical-english-course），做到点进 404 门任何一门都像同一套大厂官方技术文档。
+【设计目标】
+1. 排版与字号纪律（Typography & Layout）：
+   - 门户建立清晰字号阶梯，彻底清零所有 <11px（9.5px/10px/10.5px）极小难读文字；章节垂直间距放宽至 44px，卡片网格与留白呼吸匀称；所有主卡片统一 1px 发丝边框 + 16px 圆角 + 分层极柔阴影。
+   - 合并并清理重复 CSS 选择器（如重复的 .back-top-btn / .topbar），移除旧式塑料高光与冗余动效。
+   - 课程阅读页正文保持 16px / 1.78 行高与舒适阅读宽度，标题层次、表格留白、代码块、提示框与移动端 390px 排版清晰舒展。
+2. 配色、背景与 8 套主题：
+   - 默认日间 G「极光白纸」（#f6f8fa / #ffffff / #d0d7de / #0969da）；默认夜间 H「曜石深空」（#0d1117 / #161b22 / #30363d / #58a6ff）。
+   - 全 8 套主题（g/a/b/c 浅、h/d/e/f 深）及 sepia 在 styles.v4.css、unified-theme.css、app.js 三端 1:1 同步，所有前后景对比度通过 WCAG AA >= 4.5:1。
+   - 背景采用纯 CSS 36px 精密建筑坐标网格 + 柔和单点极光晕（零噪点大图、零 GPU 负担）。
+3. 图形与视觉细节：
+   - 为首页「八大学科领域」矩阵补充 8 枚风格统一的极简线性 SVG 专属图标（100% 离线内联，零外链）。
+   - 全站暗色代码块统一为标准 GitHub Dark Default 语法高亮（底色 #0d1117，最低对比度 >= 6.0:1）。
+   - 全站 404/404 门课程统一配备 2px 顶部实时滚动阅读进度细线。
+4. 404 门课程页安全大一统（含 17 门只读镜像副本 + practical-english-course）：
+   - 在 unified-theme.css?v=5 中统一 --topbar-h: 52px（嵌入 iframe 时 44px）与 --sidebar-w: 296px，严格区分 9 门 position: fixed 顶栏镜像课与 8 门 position: sticky 镜像课，绝不造成第 1 课标题被顶栏遮挡。
+   - 同步升级 practical-english-course 排版与暗色兼容，保持其进度键与交互 100% 不变。
+5. 333 个离线小工具移动端适配：
+   - 扫描并批量安全补齐缺失的 <meta name="viewport" content="width=device-width, initial-scale=1.0" />，清理旧色残留。
 
-【硬性安全与质量红线】
-1. 绝不修改/移动/删除 C:\Users\11154\.gemini\antigravity\scratch 原始目录；绝不丢失或覆盖工作区已有 book.md 正文修改、widgets 互动工具、doneKey 进度键与安全/合规/医疗/法律/金融警告。
-2. 100% 离线可用：零外部 CDN <script>、零在线字体外链、零断链。
-3. 严禁打开任何网页或浏览器（屏幕隐私），全部校验通过无界面终端脚本完成（Python WCAG 对比度审计、CSS 括号/变量/死选择器扫描、node --check、镜像与独立课程覆盖率检查、release_check.py、verify_hub.py）。
-4. 严禁自动执行 git commit / git push，全部改动保留在工作区等待人工验收。
+【硬性安全红线】
+1. 绝不修改/移动/删除 C:\Users\11154\.gemini\antigravity\scratch 原始目录；绝不丢失任何课程正文、安全/医疗/法律/金融警告与 doneKey 进度键。
+2. 100% 离线可用：零外部 CDN <script>、零在线字体、零坏链。
+3. 严禁打开任何网页或浏览器（屏幕隐私），全程通过无界面 Python/Node 终端脚本完成所有审计与验证。
+4. 严禁自动执行 git commit / git push，改动保留在工作区等待人工验收。
 
-【多轮闭环流程】
-- Round 1（基线扫描）：盘点 404 门课程样式接入情况、8 主题对比度缺口、styles.v4.css 与 unified-theme.css 冲突点。
-- Round 2（门户重构）：升级 index.html、assets/styles.v4.css 与 assets/app.js（THEMES、排版、Hero、预览窗、域名矩阵、卡片）。
-- Round 3（课程页大一统）：升级 course.css、unified-theme.css、illus.css、course.js，修复 apply_unified_theme.py 并同步全部 404/404 课程（含 practical-english-course）。
-- Round 4（深度巡检与精修）：用 Python 脚本逐项排查 WCAG AA 对比度（全 8 主题 × 前后景组合）、CSS 旧色残留、硬编码冲突样式、未闭合括号、未定义 CSS 变量、响应式断点溢出风险，发现任何问题立即回修并复扫直至 0 阻塞项。
-- Round 5（总构建与验收）：运行 python -B scripts/release_check.py，确保 catalog、?v= content hash、CSS 括号、5 份 JS 语法、404/404 体检全部 PASS，最后输出详实的量化前后对比与改动文件清单。
-
-如果想挂机跑满更长时间（例如 1 小时多轮深度打磨），建议在聊天框配合 /goal 使用本提示词。
+【5 轮闭环流程】
+- Round 1（基线取证）：扫描 font-size 分布与 <11px 文字、重复 CSS 选择器、17 门镜像 fixed/sticky 与尺寸差异、333 个 widget viewport 缺口、WCAG 对比度。
+- Round 2（门户排版与图形重构）：升级 styles.v4.css（排版节奏、清零 <11px、统一卡片/边框/返回顶部）与 app.js（8 大域专属 SVG 线性图标、排版细节）。
+- Round 3（404 课与 333 小工具大一统）：升级 unified-theme.css?v=5 与 course.css，执行 apply_unified_theme.py 同步 404/404，安全补齐 231 个小工具 viewport 并清理旧色。
+- Round 4（多维度复扫与精修）：用 Python 校验 <11px=0、0.5px=0、transition:all=0、重复选择器=0、80+ 组 WCAG AA >= 4.5:1、404/404 v5 覆盖与进度条覆盖、333/333 viewport 覆盖。
+- Round 5（总构建与验收）：运行 python -B scripts/release_check.py，确认 catalog、hash、CSS/JS 语法、verify_hub.py 全部 PASS，输出量化前后对比报告。
 ```

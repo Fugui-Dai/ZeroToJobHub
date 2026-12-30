@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("aaos_car_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -66,11 +64,11 @@
 <p>现代座舱通常不是一个芯片包办全部职责。中控与娱乐域追求图形、音频、AI 与多屏算力，常使用 <code>Snapdragon</code> 座舱平台（如培训资料常见的 SA8155P、SA8295P）或 <code>RK3588M</code> 等车规/车规项目定制方案；实时控制、电源时序、CAN 收发与故障降级往往由 MCU 或安全岛承担。具体芯片料号、核数、GPU、ISP、AI 算力和量产资质必须以供应商数据手册与车型 BOM 为准。</p>
 <div class="table-wrap"><table><thead><tr><th>角色</th><th>常见职责</th><th>不应越界承担的责任</th></tr></thead><tbody><tr><td>座舱 SoC</td><td>Android 图形、多屏、多音区、语音、摄像头合成</td><td>直接替代制动/转向等安全关键控制器</td></tr><tr><td>MCU / 安全岛</td><td>上下电时序、看门狗、总线网关、车灯或车身控制</td><td>运行大型娱乐 App 或任意联网服务</td></tr><tr><td>Hypervisor</td><td>把 QNX/RTOS 与 AAOS 分区隔离，分配 CPU/内存/外设</td><td>用普通应用逻辑保证功能安全完整性</td></tr><tr><td>独立安全芯片/网关</td><td>安全启动、消息认证、隔离网络</td><td>为娱乐域提供无限车辆控制权限</td></tr></tbody></table></div>
 <p><code>Snapdragon</code> 与 <code>RK3588M</code> 在课程中代表两类学习路径：前者常见于成熟车企与供应商方案，后者常用于国产化、研发板与方案评估。不能按消费级跑分判断车规适配，车规还涉及温度范围、长期供货、内存 ECC 或错误检测、启动时间、显示通道、虚拟化支持、工具链和安全认证。芯片名称也不是软件接口：上层仍通过标准 <code>VHAL</code> 与 <code>CarService</code> 访问车辆能力。</p>
-<p>学习环境与量产环境要分开。开发板提供 UART、CAN 收发器、调试口和可刷机系统，便于理解链路；量产件通常关闭调试、启用安全启动与签名校验。做实验前先确认板卡授权、供电、散热和隔离条件。任何“把实车报文读出来再写回去”的教程都超出合法台架范围，本课不会提供。</p>
+<p>学习环境与量产环境要分开。开发板提供 UART（双线异步串口通信）、CAN 收发器、调试口和可刷机系统，便于理解链路；量产件通常关闭调试、启用安全启动与签名校验。做实验前先确认板卡授权、供电、散热和隔离条件。任何“把实车报文读出来再写回去”的教程都超出合法台架范围，本课不会提供。</p>
 <p>对架构师而言，硬件选型要反向验证软件目标：多屏分辨率与刷新率是否满足图形带宽，音频输入输出是否支持独立 zone，摄像头输入能否在倒车时限内启动，虚拟化是否满足仪表隔离，OTA 双槽空间是否足够。下一课解释为什么这些角色常由 Hypervisor 协同，而不是全部塞进一个 Android 进程。</p>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 为什么仪表常跑 QNX、中控跑 AAOS：Hypervisor、Gunyah、KVM 与 VirtIO"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【零基础必修】</span> 为什么仪表常跑 QNX、中控跑 AAOS：Hypervisor、Gunyah、KVM 与 VirtIO</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<p>座舱内有“体验丰富”和“实时可靠”两类需求。AAOS 生态适合地图、媒体、应用商店与复杂 UI；QNX 或 RTOS 常见于仪表、实时提示和快速启动路径。把两者放在同一 SoC 上可节省硬件，但必须通过 <code>Hypervisor</code> 做 CPU、内存、中断、显示与设备隔离。某个娱乐应用崩溃不应阻塞仪表安全提示，这是虚拟化架构的核心动机之一。</p>
+<p>座舱内有“体验丰富”和“实时可靠”两类需求。AAOS 生态适合地图、媒体、应用商店与复杂 UI；QNX 或 RTOS（实时操作系统） 常见于仪表、实时提示和快速启动路径。把两者放在同一 SoC 上可节省硬件，但必须通过 <code>Hypervisor</code> 做 CPU、内存、中断、显示与设备隔离。某个娱乐应用崩溃不应阻塞仪表安全提示，这是虚拟化架构的核心动机之一。</p>
 <div class="table-wrap"><table><thead><tr><th>技术</th><th>角色</th><th>学习重点</th></tr></thead><tbody><tr><td><code>Gunyah</code></td><td>面向嵌入式虚拟化的 Hypervisor 技术路线</td><td>分区、内存隔离、设备分配与车规集成；以目标平台文档为准</td></tr><tr><td><code>KVM</code></td><td>Linux 内核虚拟化机制</td><td>VM 调度、设备模拟、权限边界；不能等同于完整车规安全认证</td></tr><tr><td><code>VirtIO</code></td><td>虚拟机与宿主机之间标准化虚拟设备接口</td><td>共享块设备、网络、串口或输入通道的队列与所有权</td></tr><tr><td>QNX 仪表域</td><td>实时仪表与安全显示</td><td>启动时延、显示通道占用、故障降级与受控通信</td></tr><tr><td>AAOS 娱乐域</td><td>中控、副驾、后排和后视应用</td><td>生命周期、车辆属性订阅、多用户与 OTA</td></tr></tbody></table></div>
 <p><code>VirtIO</code> 是设备虚拟化接口，不是“任何跨域消息都随便共享内存”。共享通道需要明确的数据所有者、消息格式、访问控制、超时与版本兼容；安全关键信号不能依赖无认证的普通文件或 socket。Hypervisor 能隔开故障域，也不自动证明上层软件满足功能安全。系统架构要定义每个分区能访问哪些显示、音频、摄像头和网络资源。</p>
 <p>还要区分“启动快”的几种方案。仪表域可提前启动并接管显示，娱乐域异步启动；倒车影像可能由 MCU/独立渲染链路或 EVS 快启路径显示，避免等待 Android 桌面。此类设计必须经过整车时序、故障注入和法规验证，不能在用户车上通过杀进程、改系统属性或绕安全限制来测试。可结合站内《QNX/Hypervisor》课程补齐虚拟化基础。</p>
@@ -82,7 +80,8 @@
 <p>一次车窗控制至少包含六个阶段：界面确认用户意图；CarPropertyManager 带正确 AreaId 和值发出请求；CarService 校验权限与当前用户/电源状态；VHAL 返回是否接受或异步结果；MCU/车身模块执行并反馈物理状态；属性变化回调驱动界面更新。UI 必须等真实反馈，不能只因为本地开关点了一下就宣称车窗已关闭。</p>
 <p>属性有只读/可写、变化频率、区域类型和权限差异。车速是高频率只读信号，车内温度可能按座位区域变化，车窗只对某个门有效，全局设置不能乱套区域。系统还会因车型配置缺少某个属性，因此每次接入都要检查 CarPropertyConfig，而不是假定模拟器支持的属性在量产车上都存在。</p>
 <p>安全边界也在这里建立：驾驶状态和用户隐私策略由系统统一判定，应用不能自行改“我已停车”或关闭限制；保留底层台架调试命令只供授权开发环境。后面先跑通模拟器，再逐层学习 AIDL VHAL、CarService、电源与看门狗。</p>
-<p>排障时把一次用户动作写成链路编号会在后续所有模块复用：用户意图记录 id、Car API 请求记录目标区域与值、CarService 记录权限/状态、VHAL 记录接收与错误、MCU/总线记录实际执行、回调再带着同一 id 或时间戳返回。哪一段缺失，问题就在哪一段。跨层日志不得记录密码和敏感个人数据，只记录脱敏标识。这样既能快速定位，也能在现场复盘时区分应用误报、服务拒绝、硬件延迟和安全策略，而不是把所有异常都归咎于“Android 卡了”。</p>
+<p>排障时把一次用户动作写成链路编号会在后续所有模块复用：用户意图记录 id、Car API 请求记录目标区域与值、CarService 记录权限/状态、VHAL 记录接收与错误、MCU/总线记录实际执行、回调再带着同一 id 或时间戳返回。哪一段缺失，问题就在哪一段。跨层日志不得记录密码和敏感个人数据，只记录脱敏标识。</p>
+<p>这样既能快速定位，也能在现场复盘时区分应用误报、服务拒绝、硬件延迟和安全策略，而不是把所有异常都归咎于“Android 卡了”。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 零硬件上手：automotive_emulator、Cuttlefish、emulated 与 VHAL simulator"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【零基础必修】</span> 零硬件上手：automotive_emulator、Cuttlefish、emulated 与 VHAL simulator</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <p>没有车机硬件也能学习大部分应用层与系统调试。Android Studio 的 Automotive 系统镜像、<code>automotive_emulator</code> 与 Cuttlefish 提供可配置的虚拟设备；<code>emulated</code> 环境和 <code>VHAL simulator</code> 让车速、档位、空调、灯光等属性通过测试接口变化。它们适合学习，不代表真车 CAN 时序、供电和温升行为。</p>
@@ -92,7 +91,8 @@
 3. 查看 dumpsys car_service --services CarPropertyService
 4. 仅在模拟器内用 get/set/inject 命令改变属性
 5. 同时观察 App 回调、UX 限制与日志，再冷启动复现</code></pre></div>
-<p>常见命令可能因 SDK 版本不同而变化。先通过 Android Studio Device Manager 或官方 <code>sdkmanager</code>、<code>avdmanager</code> 文档创建 Automotive 设备，再用 <code>adb devices</code>、<code>adb shell getprop ro.build.characteristics</code> 等确认目标。若使用 Cuttlefish，要按 AOSP 官方主机依赖与启动脚本操作，不要混用手机 AVD 配置。课程示例中的 <code>&lt;propertyId&gt;</code>、<code>&lt;areaId&gt;</code> 都是占位符，执行前必须查当前系统定义。</p>
+<p>常见命令可能因 SDK 版本不同而变化。先通过 Android Studio Device Manager 或官方 <code>sdkmanager</code>、<code>avdmanager</code> 文档创建 Automotive 设备，再用 <code>adb devices</code>、<code>adb shell getprop ro.build.characteristics</code> 等确认目标。</p>
+<p>若使用 Cuttlefish，要按 AOSP 官方主机依赖与启动脚本操作，不要混用手机 AVD 配置。课程示例中的 <code>&lt;propertyId&gt;</code>、<code>&lt;areaId&gt;</code> 都是占位符，执行前必须查当前系统定义。</p>
 <p>建议建立“模拟器实验守则”：只连接本机 emulator；命令输出保存到独立日志；不把实验命令贴到真实车机；每次改变属性后恢复或重启模拟器；观察系统是否真的接受值，而不是只看命令退出码。若系统提示权限不足，先确认 shell 权限、userdebug 环境和属性访问策略，不要试图生产环境绕过权限。</p>
 <p>模拟器也有价值边界。启动失败可能是 AVD 图形驱动、镜像损坏或内存不足；VHAL 没响应可能是配置未包含属性或命令语法变化。先确认 car_service 与 CarPropertyService 是否启动，再检查模拟器日志和 dumpsys，逐层排除“应用代码问题”与“系统镜像问题”。下一课的交互工具会帮助建立 <code>AreaId</code> 与行车限制直觉。</p>
 </div></article>
@@ -369,6 +369,7 @@ html[data-theme="dark"] {
 
 <div class="acl-lab" id="acl_app">
   <header class="acl-head">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <div>
       <span class="acl-kicker">OFFLINE AAOS LAB</span>
       <h3 id="acl_title">行车防分心与 VehicleProperty 台架生成器</h3>
@@ -825,13 +826,14 @@ adb shell cmd car_service inject-vhal-event &lt;propertyId&gt; &lt;areaId&gt; &l
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 CarWatchdog、CarWatchdogService 与 I/O overuse 闪存保护"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> CarWatchdog、CarWatchdogService 与 I/O overuse 闪存保护</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
 <p>车机生命周期长、存储是 eMMC/UFS，长期高频写日志会缩短寿命。<code>CarWatchdog</code> 与 <code>CarWatchdogService</code> 关注进程响应、性能/I/O 行为；<code>I/O overuse</code> 指某进程在一段时间内写入量异常，被系统统计并限制或上报。具体阈值、豁免和白名单随版本/OEM 不同，不能用“把应用加入白名单”当默认解决方案。</p>
 <div class="table-wrap"><table><thead><tr><th>风险</th><th>常见根因</th><th>正确修复</th></tr></thead><tbody><tr><td>主线程卡顿/超时</td><td>同步磁盘、binder 阻塞、锁竞争</td><td>移到后台、批量合并、减少主线程 I/O</td></tr><tr><td>日志洪泛</td><td>高频车速回调每次打印大 JSON</td><td>限频/采样、级别控制、环形缓冲</td></tr><tr><td>I/O overuse</td><td>每秒写数据库、重复下载与上传</td><td>批写、WAL 调优、缓存、可见时同步</td></tr><tr><td>看门狗误伤</td><td>合理后台任务被错归因</td><td>保留指标与调用栈，评审进程责任，不盲目加白名单</td></tr><tr><td>用户切换</td><td>旧用户后台继续采样</td><td>监听用户生命周期，停止旧用户任务并释放资源</td></tr></tbody></table></div>
-<p>CarWatchdog 的设计目标是保护系统和用户数据，不是单纯惩罚进程。应用应提供“优雅退出”：暂停订阅、flush 必要的小批量状态、取消网络、关闭文件；持续关键服务则要明确 SLA、可恢复状态与系统批准的通知机制。把日志写到持久分区前先问它是否有助诊断，以及保留多少天。</p>
+<p>CarWatchdog 的设计目标是保护系统和用户数据，不是单纯惩罚进程。应用应提供“优雅退出”：暂停订阅、flush 必要的小批量状态、取消网络、关闭文件；持续关键服务则要明确 SLA（服务可用性承诺）、可恢复状态与系统批准的通知机制。把日志写到持久分区前先问它是否有助诊断，以及保留多少天。</p>
 <p>调试时用性能工具量化唤醒次数、写入字节、主线程阻塞和失败率；在 emulator 上模拟高频回调而不是等待实车。若系统报告 I/O overuse，先保存告警上下文再停止高频写入，修复后复测。车辆电源、看门狗和安全限制都属于系统策略，这一阶段先学会“尊重系统”，下一阶段再进入多音区、EVS、多屏与驾驶分心。</p>
 <p>看门狗治理还要进入代码评审：任何循环、同步 binder、数据库事务和 logcat 输出都要问最坏频率与数据量；用户不可见日志采用采样和滚动缓冲，重要故障只保留脱敏摘要。进程被系统限制后应能恢复最关键状态而不是无限重启风暴。用授权台架模拟高负载、低存储和反复休眠，观察应用是否主动退让。把“不要把车机 eMMC 当无限日志盘”写成团队规则，比事故后争辩谁加了白名单更有效。</p>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：进阶——多音区、EVS 环视、多屏多用户与防分心 UI（第 15–22 课）</h2></section>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 行车防分心红线：CarDrivingStateManager、CarUxRestrictions 与 Distraction Optimization"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 行车防分心红线：CarDrivingStateManager、CarUxRestrictions 与 Distraction Optimization</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>车载 UI 的首要指标不是停留时长，而是让驾驶员把注意力留在道路上。<code>CarDrivingStateManager</code> 汇总档位、车速和车型规则得到驾驶状态；<code>CarUxRestrictionsManager</code> 与 <code>CarUxRestrictions</code> 把“是否行驶、是否受限制”转成对应用可见的约束，例如禁止视频、限制长文本输入、控制内容长度与交互复杂度。<code>Distraction Optimization</code>（DO）相关流程就是对这类视觉和操作负担做设计、评审与验证。</p>
+<p>车载 UI 的首要指标不是停留时长，而是让驾驶员把注意力留在道路上。<code>CarDrivingStateManager</code> 汇总档位、车速和车型规则得到驾驶状态；<code>CarUxRestrictionsManager</code> 与 <code>CarUxRestrictions</code> 把“是否行驶、是否受限制”转成对应用可见的约束，例如禁止视频、限制长文本输入、控制内容长度与交互复杂度。</p>
+<p><code>Distraction Optimization</code>（DO）相关流程就是对这类视觉和操作负担做设计、评审与验证。</p>
 <div class="table-wrap"><table><thead><tr><th>状态/需求</th><th>系统应有行为</th><th>应用应有行为</th></tr></thead><tbody><tr><td>驻车 P</td><td>可提供完整交互，但仍服从用户与区域策略</td><td>恢复被限制的输入/视频前重新检查当前状态</td></tr><tr><td>行驶 D/N</td><td>收紧视觉内容、禁用高负担任务</td><td>暂停视频、简化列表、使用语音或大触控目标</td></tr><tr><td>倒车 R</td><td>后视/EVS 优先，限制非必要 UI</td><td>立即让出屏幕与音频，不抢倒车画面</td></tr><tr><td>系统状态未知</td><td>采取更保守策略并提示</td><td>不缓存旧“已驻车”结论，不自行判定解锁</td></tr></tbody></table></div>
 <p>资料里常把防分心评估链路简称为 <code>UXRE</code>；缩写、组件名和政策细节可能随 Android 版本与 OEM 规范变化。真正可靠的不是记住某个开关，而是理解三层职责：车辆信号由 VHAL/CarService 提供；驾驶与限制策略由系统统一计算；应用通过监听和新版 Car App Library/Template API，或符合权限的系统 UI 约束来响应。普通第三方应用通常不能直接隐藏系统警示或取消限制。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">kotlin</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-kotlin">// 伪代码：只展示“监听并遵守”的结构，具体回调 API 以目标 SDK 为准
@@ -872,7 +874,8 @@ fun onDrivingStateChanged(state: Int) {
 <p>测试矩阵至少包含首次开机、创建用户、切换、锁屏、删除、访客恢复和系统用户重启。观察旧用户 socket、SQLite、音频会话与通知是否残留。只有明确数据所有权与生命周期，多用户才真正隔离。下一课处理更可见的硬件形态：一块 SoC 如何驱动中控、副驾、后排和仪表多块不同尺寸的屏幕。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 多屏异显 MUMD：ActivityView、TaskView、CarLauncher 与 CarSystemUI"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 多屏异显 MUMD：ActivityView、TaskView、CarLauncher 与 CarSystemUI</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Multi-display / Multi-user display（<code>MUMD</code>）不是简单把同一个 Activity 复制到副驾屏。每块显示屏有 displayId、尺寸、密度、安全区和用户/乘员绑定；系统需要决定哪个 Activity/Task 显示在哪个 display，以及驾驶限制、焦点和音频如何协同。早期资料会看到 <code>ActivityView</code>，现代系统更常用 <code>TaskView</code> 及配套 Shell 能力承载跨显示任务；两者都要求正确的系统权限与兼容处理。</p>
+<p>Multi-display / Multi-user display（<code>MUMD</code>）不是简单把同一个 Activity 复制到副驾屏。每块显示屏有 displayId、尺寸、密度、安全区和用户/乘员绑定；系统需要决定哪个 Activity/Task 显示在哪个 display，以及驾驶限制、焦点和音频如何协同。</p>
+<p>早期资料会看到 <code>ActivityView</code>，现代系统更常用 <code>TaskView</code> 及配套 Shell 能力承载跨显示任务；两者都要求正确的系统权限与兼容处理。</p>
 <div class="table-wrap"><table><thead><tr><th>层次</th><th>关键对象</th><th>责任</th></tr></thead><tbody><tr><td>显示硬件</td><td>中控、副驾、后排、仪表</td><td>分辨率、触控、方向、时延与独立刷新</td></tr><tr><td>系统显示管理</td><td>DisplayManager / display area</td><td>创建逻辑显示区域、分配显示与安全区</td></tr><tr><td>任务承载</td><td><code>ActivityView</code> / <code>TaskView</code>、ActivityTaskManager</td><td>在目标显示启动/嵌入任务、处理生命周期</td></tr><tr><td>桌面与系统 UI</td><td><code>CarLauncher</code>、<code>CarSystemUI</code></td><td>分配每屏内容、状态栏、通知与限制</td></tr><tr><td>应用</td><td>Activity、多窗口、用户隔离</td><td>不假设自己是唯一屏幕或拥有任意 display 权限</td></tr></tbody></table></div>
 <p><code>CarLauncher</code> 与 <code>CarSystemUI</code> 是系统级组件，普通应用不应通过未公开 API 把界面投射到任意屏幕。车厂需要定义屏幕角色、可启动包、默认任务和安全优先级。副驾播放视频时，驾驶员屏幕应保持简化；后排游戏不能触发驾驶员分心限制误判，也不能把账号数据带到错误座位。投屏/虚拟显示调试要验证触摸坐标准确、旋转、键盘输入、焦点与锁屏。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">display-role 与 task 绑定检查
@@ -913,7 +916,8 @@ fun onDrivingStateChanged(state: Int) {
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课 CAN/CAN-FD、LIN、MOST、FlexRay 与 DBC 信号矩阵"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-plus">【进阶精通】</span> CAN/CAN-FD、LIN、MOST、FlexRay 与 DBC 信号矩阵</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <p>座舱 SoC 只是车辆电子的一部分。车灯、车门、空调、动力、底盘与传感器通过多种总线连接，由网关按权限和时序交换信号。经典 CAN 适合实时广播与低成本控制，<code>CAN-FD</code> 以更灵活的数据段速率和更大的负载提升带宽；<code>LIN</code> 常用于成本敏感的座椅、雨刮和车窗子网；<code>MOST</code> 曾用于多媒体环形网络；<code>FlexRay</code> 提供时间触发与冗余能力，常见于底盘/动力等高确定性场景。新架构则大量采用 <code>Automotive Ethernet</code>。</p>
 <div class="table-wrap"><table><thead><tr><th>总线</th><th>典型特点</th><th>常见用途</th><th>学习边界</th></tr></thead><tbody><tr><td>CAN</td><td>多主广播、仲裁与错误检测</td><td>车身、空调、灯光状态</td><td>不把 ID 当固定语义；依赖 DBC/矩阵版本</td></tr><tr><td>CAN-FD</td><td>可变速率、较大载荷</td><td>网关与更高带宽控制</td><td>需确认收发器、MCU 和网关均支持</td></tr><tr><td>LIN</td><td>单主多从、低成本</td><td>座椅、车窗本地模块</td><td>非安全关键功能的网关设计仍需车厂批准</td></tr><tr><td>MOST</td><td>多媒体网络历史方案</td><td>信息娱乐</td><td>新项目多以以太网替代，存量要查具体版本</td></tr><tr><td>FlexRay</td><td>时间触发、确定性较高</td><td>动力与底盘</td><td>娱乐域不得直接接入或注入</td></tr></tbody></table></div>
-<p><code>DBC</code> 是常见 CAN 数据库格式，用于定义 message、signal、长度、字节序、缩放、偏移、枚举与发送节点。DBC 不是协议标准本身，也不是所有车型唯一接口文档。解析信号必须带版本、校验范围与未知值处理；例如车速缩放错误会把低速显示成高速，Byte Order 或 bit start 错会把相邻信号读成任意数。量产 VHAL 网关应由 MCU/车控团队提供权威解码，而不是让 Android App 自己拿 DBC 解析实车帧。</p>
+<p><code>DBC</code> 是常见 CAN 数据库格式，用于定义 message、signal、长度、字节序、缩放、偏移、枚举与发送节点。DBC 不是协议标准本身，也不是所有车型唯一接口文档。解析信号必须带版本、校验范围与未知值处理；例如车速缩放错误会把低速显示成高速，Byte Order 或 bit start 错会把相邻信号读成任意数。</p>
+<p>量产 VHAL 网关应由 MCU/车控团队提供权威解码，而不是让 Android App 自己拿 DBC 解析实车帧。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">信号链示意（概念，不是可直接实车发送的 DBC 文件）
 BusFrame(versioned DBC) -&gt; MCU decode -&gt; range/rate/safety policy
   -&gt; VHAL VehiclePropValue -&gt; CarService -&gt; App</code></pre></div>
@@ -1217,33 +1221,25 @@ adb shell cmd car_service inject-vhal-event &quot;$VHAL_PROPERTY_ID&quot; &quot;
 <p>模板 3 用双重条件保证不会误把测试命令发往普通设备；测试结束要恢复属性并检查 CarService、UX 限制与回调。若真车出现异常，应保存现象并按车厂授权流程处理，绝不能用脚本绕过生产安全设置。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-1040" class="sub-h3">一、实战经验四条保命提效绝招</h3>
-<p>第一，先确认“这是哪一层”的问题。UI 不更新可能是 CarService 没就绪、VHAL 没 config、权限不足、区域错误、MCU 未反馈或系统故意限制，绝不能用延迟、轮询或本地假状态掩盖。第二，把属性做成强类型领域契约：propertyId、areaId、类型、单位、范围、时间戳和错误码缺一不可，尤其是车窗和空调，控错区域比崩溃更危险。第三，所有行车限制、AudioFocus、EVS 和 Watchdog 策略都服从系统与整车安全，不为演示效果破例。第四，任何 VHAL 注入只在本机模拟器或明确授权的隔离台架，脚本先检查环境，命令输出与恢复过程全部留档。</p>
-<h3 id="sec-7-1044" class="sub-h3">二、新人最常交学费的常见失误复盘与排查顺序</h3>
+<h3 id="sec-7-1074" class="sub-h3">一、实战经验四条保命提效绝招</h3>
+<p>第一，先确认“这是哪一层”的问题。UI 不更新可能是 CarService 没就绪、VHAL 没 config、权限不足、区域错误、MCU 未反馈或系统故意限制，绝不能用延迟、轮询或本地假状态掩盖。第二，把属性做成强类型领域契约：propertyId、areaId、类型、单位、范围、时间戳和错误码缺一不可，尤其是车窗和空调，控错区域比崩溃更危险。</p>
+<p>第三，所有行车限制、AudioFocus、EVS 和 Watchdog 策略都服从系统与整车安全，不为演示效果破例。第四，任何 VHAL 注入只在本机模拟器或明确授权的隔离台架，脚本先检查环境，命令输出与恢复过程全部留档。</p>
+<h3 id="sec-7-1080" class="sub-h3">二、新人最常交学费的常见失误复盘与排查顺序</h3>
 <p>常见翻车包括：把 m/s 当 km/h 直接显示；用模糊座位区控制车窗；忽略 property config 导致量产车型属性不存在；在主线程收到高频车速回调并每秒写日志；CarService 尚未就绪就强取 manager；App 销毁忘记 disconnect/unregister；多音区播放抢占安全提示；倒车时应用还抢屏幕；Garage Mode 里无上限同步；把 <code>set-property-value</code> 或 <code>inject-vhal-event</code> 发往真实车辆；为了让演示“能继续”提供绕过分心限制的隐藏开关；为了权限方便修改 SELinux <code>neverallow</code> 或关闭安全验证。</p>
 <p>排查顺序是：先确认是否涉及真实车辆；如涉及，立即停止台架之外的写入，保留现场与日志并联系车厂安全流程。软件侧按 UI 意图、CarService、VHAL config、属性回调、MCU/总线时间线逐层定位；修复后先在 emulator 回归 P/R/N/D、越界、断连和权限拒绝，再进入授权 HIL。不要先改系统或扩大权限，根因通常藏在状态机、区域、时序和接口契约。</p>
-<h3 id="sec-7-1050" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-1086" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <ul><li>仿真与车端调试：Android Studio Automotive AVD、<code>automotive_emulator</code>、Cuttlefish、<code>dumpsys car_service</code>、<code>cmd car_service help</code>、CarBugreportManager。</li><li>性能与观测：Perfetto、<code>atrace</code>、logcat 限流、CPU/GPU/内存/I/O/温度、HIL 时间同步。</li><li>总线与网络：授权台架 CANoe/CANAnalyzer、隔离 <code>SocketCAN</code>/vcan、vsomeip 实验网络、Automotive Ethernet/TSN 配置审查。</li><li>平台与供应链：AIDL/HIDL VHAL、VINTF、SELinux、CTS/CTS-V/ATS/VTS、Virtual A/B、SBOM 与签名。</li><li>组合口诀：安全域先隔离，属性区域要强类型；先订阅再读初值，写入等真实反馈；限制只服从不解禁，注入只在台架做；快启先保倒车，更新先验签可回滚。</li></ul>
-<h3 id="sec-7-1058" class="sub-h3">四、一招验真：带徒弟做架构走查</h3>
+<h3 id="sec-7-1094" class="sub-h3">四、一招验真：带徒弟做架构走查</h3>
 <p>让徒弟在面对任意 AAOS 产品或题目时，十分钟内画出两条图并经受三类追问。第一条图是数据流：VHAL/CarService → Car API → 座舱模块 → 多屏/音频/输入，标出单位、AreaId、频率、权限、缓存、错误和时序。第二条图是安全/信任边界：哪些是 QM 娱乐域，哪些可能关联 ASIL，Tick 哪些服务运行在 HSUM，Hypervisor/安全岛如何隔离，诊断与 OTA 从哪里进入，谁能访问麦克风、摄像头与车辆控制。</p>
 <p>三类追问是：“车辆状态未知时怎么办？”“App、CarService 或网络断开时谁降级？”“请给出模拟器/授权台架的复现与证据，以及哪些结果尚未实车验证？”答不出时不要用“行业通用”搪塞，应回到官方 API、config、接口文档和可复现实验。能画清边界、遵守行车安全、提供证据并诚实说明未验证项，才具备量产座舱工程师的判断力。</p>
-<h3 id="sec-7-1066" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-1102" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>MCU</code></strong></td><td>Microcontroller Unit</td><td>单片机/微控制器（如 STM32/ESP32）</td></tr><tr><td><strong><code>AAOS</code></strong></td><td>Android Automotive OS</td><td>直接跑在车机硬件上的车载 Android 系统</td></tr><tr><td><strong><code>CAN</code></strong></td><td>Controller Area Network</td><td>汽车和工业里抗干扰强、多设备共享的总线</td></tr><tr><td><strong><code>OTA</code></strong></td><td>Over-The-Air Update</td><td>空中无线升级：远程给设备推送新固件</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>AIDL</code></strong></td><td>Android Interface Definition Language</td><td>Android 跨进程调用服务的接口定义语言</td></tr><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>SOME/IP</code></strong></td><td>Scalable service-Oriented MiddlewarE over IP</td><td>车载以太网服务通信中间件协议</td></tr><tr><td><strong><code>SoC</code></strong></td><td>System on Chip</td><td>片上系统：一颗芯片集成 CPU/GPU/NPU 等模块</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>DoIP</code></strong></td><td>Diagnostics over IP</td><td>跑在车载以太网上的高速诊断协议</td></tr><tr><td><strong><code>UDS</code></strong></td><td>Unified Diagnostic Services</td><td>汽车故障诊断标准协议（读故障码/刷 ECU）</td></tr><tr><td><strong><code>UART</code></strong></td><td>Universal Async. Receiver/Transmitter</td><td>双线串口（TX 发 / RX 收），打日志接模块必用</td></tr></tbody></table></div>
-  <!-- ZTJH_PLACEHOLDER_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
-  <div class="ztjh-ph-head">
-    <h2>待补图解占位（6 张 · 可交由豆包生成）</h2>
-    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
-  </div>
-  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-028"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-028</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/android-automotive-aaos-course/01-aaos-vhal-car-bus.webp</span></div><figcaption class="ztjh-ph-cap">AAOS 智能座舱架构：中控应用 → CarService → VHAL → CAN 总线示意</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-029"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-029</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/android-automotive-aaos-course/02-multi-display-cockpit-zones.webp</span></div><figcaption class="ztjh-ph-cap">多屏协同智能座舱布局（仪表盘 / 中控 / 副驾娱乐 / 后排）示意</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-030"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-030</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/android-automotive-aaos-course/03-driver-distraction-safety.webp</span></div><figcaption class="ztjh-ph-cap">行车防分心状态机（驻车完整交互 vs 行车精简大按钮）示意</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-094"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-094</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/android-automotive-aaos-course/04-cpms-garage-deep-sleep.webp</span></div><figcaption class="ztjh-ph-cap">AAOS 电源状态机：点火 ON 到熄火、Garage Mode 静默更新、Deep Sleep / Hibernation 与蓄电池保护</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-095"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-095</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/android-automotive-aaos-course/05-evs-rearview-fast-boot.webp</span></div><figcaption class="ztjh-ph-cap">挂入 R 档后 EVS 绕过完整桌面快速直通倒车摄像头与 360 环视合成画面</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-096"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-096</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/android-automotive-aaos-course/06-car-ethernet-someip-hypervisor.webp</span></div><figcaption class="ztjh-ph-cap">CAN-FD / LIN 经 MCU 与 SOME/IP 车载以太网连接 Hypervisor，隔离 QNX 仪表域与 AAOS 娱乐域</figcaption></figure></div>
-</section>
-<!-- ZTJH_PLACEHOLDER_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "aaos_car_v1", "total": 43};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "aaos_car_v1", "total": 43, "doneKey": "aaos_car_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

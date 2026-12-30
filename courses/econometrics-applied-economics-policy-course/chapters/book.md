@@ -1,5 +1,6 @@
 # 计量经济学、实证研究设计与产业/公共政策评估实战（32 课 + 3 附录）
 
+
 > **研究诚信与政策中立边界**：实证计量是检验假说的证据工具，而非为预设结论“跑出星号”的修饰术。本课程恪守三大研究伦理底线：（1）**杜绝规格搜索（Specification Search）与 P-hacking**：严禁悄悄更换控制变量、样本区间、缩尾阈值或工具变量只汇报显著结果，必须如实报告基准回归与稳健性全貌；（2）**可复现与局限透明**：所有实证报告均应保留数据清洗日志、变量字典与复现脚本，坦诚披露外推范围、未观测混杂风险与标准误假设边界；（3）**政策中立与零投资建议声明**：课程案例（最低工资、碳税、高铁开通、产业补贴、宏观序列等）仅用于方法教学与政策评估框架训练，不构成任何证券、汇率、商品或房地产的投资与交易建议。
 
 ---
@@ -69,7 +70,7 @@
 | 数据结构 | 索引符号 | 典型示例 | 核心变异来源 | 头号统计陷阱 |
 | --- | --- | --- | --- | --- |
 | 横截面数据（Cross-Sectional） | `i = 1,…,N` | 2024 年全国 10,000 名居民收入与学历问卷 | 不同个体之间的横向差异 | 异方差、遗漏个体能力/禀赋 |
-| 时间序列数据（Time-Series） | `t = 1,…,T` | 1995–2025 年月度 CPI、M2、工业增加值 | 同一经济体随时间的纵向演进 | 非平稳单位根、伪回归、自相关 |
+| 时间序列数据（Time-Series） | `t = 1,…,T` | 1995–2025 年月度 CPI（居民消费价格指数）、M2、工业增加值 | 同一经济体随时间的纵向演进 | 非平稳单位根、伪回归、自相关 |
 | 面板数据（Panel / Longitudinal） | `(i, t)` | 300 个地级市 2010–2024 年 GDP 与环保投资 | 既有横向个体差异，又有纵向时间演进 | 序列相关、未聚类 SE、交错政策负权重 |
 
 此外，在微观政策评估中还会遇到**混合截面（Pooled Cross-Sections）**：例如每年都随机抽 5,000 户家庭做消费调查，但今年抽到的不是去年同一批家庭。它比单期截面多了一层时间维度，可用于基础 DID，但不能对个体做差分或加个体固定效应 `αᵢ`。
@@ -595,6 +596,7 @@ reg y x, vce(robust)   /* HC1 */
 reg y x, vce(hc3)      /* HC3 */
 ```
 
+
 ---
 
 ### 第 13 课 `【核心必学】` 序列相关与聚类稳健标准误：为什么漏掉聚类会让 SE 缩水一半
@@ -607,7 +609,9 @@ reg y x, vce(hc3)      /* HC3 */
 
 `SE_cluster / SE_naive ≈ √[1 + (m − 1) · ρ_x · ρ_u]`
 
-其中 `m` 是平均每组样本数，`ρ_x` 和 `ρ_u` 分别是解释变量与误差项的组内相关系数。只要 `ρ_u = 0.05`、组内政策变量 `ρ_x = 1.0`、每组 `m = 100` 人，真实标准误就是普通 SE 的 **`√(1 + 99 × 0.05) ≈ 2.44` 倍**！漏掉聚类会让你的 t 值虚高两倍多，满屏都是伪造的三颗星。Bertrand, Duflo & Mullainathan (2004) 的经典模拟表明：在状态层面 DID 回归中若不按州聚类，名义 5% 检验的真实误报率会飙升至 **45%**。
+其中 `m` 是平均每组样本数，`ρ_x` 和 `ρ_u` 分别是解释变量与误差项的组内相关系数。只要 `ρ_u = 0.05`、组内政策变量 `ρ_x = 1.0`、每组 `m = 100` 人，真实标准误就是普通 SE 的 **`√(1 + 99 × 0.05) ≈ 2.44` 倍**！漏掉聚类会让你的 t 值虚高两倍多，满屏都是伪造的三颗星。
+
+Bertrand, Duflo & Mullainathan (2004) 的经典模拟表明：在状态层面 DID 回归中若不按州聚类，名义 5% 检验的真实误报率会飙升至 **45%**。
 
 **黄金实践准则**：
 1. **聚类层级对齐处理分配层级（Abadie et al., 2023）**：政策在哪个层级分配（省份、城市、学校、行业），标准误就至少聚类到哪一层。
@@ -635,12 +639,14 @@ print(f"HC1（未聚类）: SE={m_hc1.bse['treat']:.3f}, t={m_hc1.tvalues['treat
 print(f"City 聚类稳健: SE={m_clu.bse['treat']:.3f}, t={m_clu.tvalues['treat']:.2f}, p={m_clu.pvalues['treat']:.4f}")
 ```
 
+
 等价 Stata 命令：
 ```stata
 reg y treat, vce(cluster city_id)
 * 纯时间序列 Newey-West（HAC）：
 newey y x1 x2, lag(4)
 ```
+
 
 ---
 
@@ -694,6 +700,7 @@ theory = true_b1 * (1.0 / (1.0 + 0.64))
 print(f"真实无误差 β1 = {b_true:.3f} | 含噪衰减 β1 = {b_noisy:.3f} | 理论衰减值 = {theory:.3f}")
 ```
 
+
 ---
 
 ### 第 15 课 `【进阶精通】` 工具变量（IV）与两阶段最小二乘（2SLS）：相关性、排他性与弱工具陷阱
@@ -738,12 +745,14 @@ print(f"一阶段 F 统计量 = {fs.tvalues['z'] ** 2:.1f}（远超 10 / 23 门�
 print(f"2SLS 估计 β1 = {iv.params['x_endog']:.3f}, SE = {iv.std_errors['x_endog']:.3f}（逼近真实 1.200）")
 ```
 
+
 等价 Stata 命令：
 ```stata
 ivregress 2sls y (x_endog = z), vce(robust) first
 estat firststage
 * 或使用更强大的 ivreghdfe y (x_endog = z), absorb(city year) cluster(city)
 ```
+
 
 ---
 
@@ -792,6 +801,7 @@ print(f"FE β_x = {m_fe.params['x']:.3f} (SE={m_fe.std_errors['x']:.3f})  <-- �
 print(f"RE β_x = {m_re.params['x']:.3f} (SE={m_re.std_errors['x']:.3f})  <-- 被 αi 严重拉偏")
 ```
 
+
 等价 Stata 命令：
 ```stata
 xtset id year
@@ -801,6 +811,7 @@ xtreg y x, re
 estimates store re_mod
 hausman fe_mod re_mod
 ```
+
 
 ---
 
@@ -842,11 +853,13 @@ print(twfe.summary.tables[1])
 print("Within R2 =", round(twfe.rsquared_within, 4))
 ```
 
+
 等价 Stata 命令：
 ```stata
 * 强烈推荐安装 reghdfe（ssc install reghdfe, replace）
 reghdfe y x control1 control2, absorb(city_id year) vce(cluster city_id)
 ```
+
 
 ---
 
@@ -904,6 +917,7 @@ did_g4_post = (clean_att.loc[4, 4:].mean() - clean_att.loc[4, :3].mean()) - (
 print(f"真实全样本 ATT = {true_att:.3f} | 污染 TWFE 系数 = {twfe.params['treated']:.3f} | 晚批干净 DID = {did_g4_post:.3f}")
 ```
 
+
 等价 Stata 命令：
 ```stata
 * Bacon 分解查看坏对照组权重
@@ -913,6 +927,7 @@ csdid y control1, ivar(id) time(year) gvar(first_treat) method(dripw)
 csdid_estat event
 csdid_plot
 ```
+
 
 ---
 
@@ -929,7 +944,9 @@ csdid_plot
 | **Probit** | 标准正态分布 CDF | 概率严格落在 `(0, 1)`，潜变量直觉清晰 | 同上，且需注意边际效应计算 |
 
 **头号解读错误：把 Logit 原始系数直接说成“概率增加 X%”！**
-在 Logit/Probit 中，原始系数 `β̂ⱼ` 反映的是**潜变量索引（或对数几率 Log-Odds）**的变化。要回答“多读 1 年书，就业概率提高几个百分点？”，必须计算 **平均边际效应（AME, Average Marginal Effect）**——即先算出每个样本点处的偏导 `f(Xᵢβ̂) · β̂ⱼ`，再对全部样本取平均。对于连续变量，经验换算上 `Logit 系数 ≈ 1.6 × Probit 系数 ≈ 4 × LPM 系数`（在 `P = 0.5` 附近）。
+在 Logit/Probit 中，原始系数 `β̂ⱼ` 反映的是**潜变量索引（或对数几率 Log-Odds）**的变化。要回答“多读 1 年书，就业概率提高几个百分点？”，必须计算 **平均边际效应（AME, Average Marginal Effect）**——即先算出每个样本点处的偏导 `f(Xᵢβ̂) · β̂ⱼ`，再对全部样本取平均。
+
+对于连续变量，经验换算上 `Logit 系数 ≈ 1.6 × Probit 系数 ≈ 4 × LPM 系数`（在 `P = 0.5` 附近）。
 
 ```python
 import numpy as np
@@ -955,12 +972,14 @@ print("Logit AME (平均边际效应):", {k: round(v, 4) for k, v in zip(["edu",
 print("Probit AME (平均边际效应):", {k: round(v, 4) for k, v in zip(["edu", "train"], probit.get_margeff().margeff)})
 ```
 
+
 等价 Stata 命令：
 ```stata
 reg employed edu train, vce(robust)
 logit employed edu train, vce(robust)
 margins, dydx(*)   /* 计算 AME */
 ```
+
 
 > **面板二元模型提示**：在固定效应 Logit 中若强行加几千个个体虚拟变量，会出现**附随参数偏倚（Incidental Parameters Problem）**导致估计严重不一致！短面板下优先用 **LPM + TWFE + 聚类 SE** 作为主基准，并以 **Conditional Logit / Correlated Random Effects (CRE) Probit** 做稳健性核对。
 
@@ -980,7 +999,9 @@ Heckman (1979) 的两步手术刀：
 **实战底线**：Heckman 方程虽然理论上仅凭 Probit 非线性即可识别，但在实务中**必须尽量放入一个排他性约束变量（Exclusion Restriction）**——它强力影响“是否参与（第一阶段）”，但不直接决定“工资高低（第二阶段）”，例如“家中是否有 6 岁以下学龄前幼儿”（存在争议需谨慎论证）。否则 `λᵢ` 与 `Xᵢ` 会高度共线，两步法反而炸掉标准误。
 
 **场景 B：归并/堆积截断（Censoring）→ Tobit 模型**
-例如家庭慈善捐款额、商业医疗保险保费、企业当年新增研发支出：很多人选择“捐 0 元”，导致因变量在左端点 **`Y = 0`** 处出现一座尖锐的堆积峰。此时 `E[Y|X]` 是折线而非直线，直接 OLS 会系统性压低斜率。**Tobit 模型**利用潜变量 `Y* = Xβ + u`、`Y = max(0, Y*)` 做极大似然估计，并用正态分布同时刻画“是否超过 0”和“超过 0 后取多大值”。*注意*：Tobit 对异方差与非正态非常敏感，涉及大量零值的出口/贸易额问题，近年经济学界更偏好使用 **PPML（Poisson Pseudo-Maximum Likelihood）**！
+例如家庭慈善捐款额、商业医疗保险保费、企业当年新增研发支出：很多人选择“捐 0 元”，导致因变量在左端点 **`Y = 0`** 处出现一座尖锐的堆积峰。此时 `E[Y|X]` 是折线而非直线，直接 OLS 会系统性压低斜率。**Tobit 模型**利用潜变量 `Y* = Xβ + u`、`Y = max(0, Y*)` 做极大似然估计，并用正态分布同时刻画“是否超过 0”和“超过 0 后取多大值”。
+
+*注意*：Tobit 对异方差与非正态非常敏感，涉及大量零值的出口/贸易额问题，近年经济学界更偏好使用 **PPML（Poisson Pseudo-Maximum Likelihood）**！
 
 等价 Stata 与 Python 思路参考：
 ```stata
@@ -991,6 +1012,7 @@ tobit charity_amt income age, ll(0) vce(robust)
 * 现代大量零值替代方案（需 ssc install ppmlhdfe）
 ppmlhdfe export_val ln_gdp dist, absorb(exporter year) cluster(pair_id)
 ```
+
 
 ---
 
@@ -1031,12 +1053,14 @@ diff_reg = sm.OLS(np.diff(rw1), sm.add_constant(np.diff(rw2))).fit()
 print(f"差分后回归 R2 = {diff_reg.rsquared:.3f}, t = {diff_reg.tvalues[1]:.2f}, p = {diff_reg.pvalues[1]:.4f}（回归真相！）")
 ```
 
+
 等价 Stata 命令：
 ```stata
 dfuller rw1, lags(2) trend
 dfuller D.rw1, lags(2)
 kpss rw1
 ```
+
 
 ---
 
@@ -1075,6 +1099,7 @@ lb = acorr_ljungbox(fit.resid, lags=[10], return_df=True)
 print("残差 Ljung-Box Q(10) p =", round(float(lb["lb_pvalue"].iloc[0]), 4))
 ```
 
+
 等价 Stata 命令：
 ```stata
 ac y
@@ -1083,6 +1108,7 @@ arima y, arima(1,0,1)
 estat ic
 wntestq resid, lags(10)
 ```
+
 
 ---
 
@@ -1125,6 +1151,7 @@ irf = res.irf(6)
 print("x 冲击对 y 的第 1–4 期响应:", np.round(irf.irfs[1:5, 1, 0], 3))
 ```
 
+
 等价 Stata 命令：
 ```stata
 varsoc x y, maxlag(6)
@@ -1133,6 +1160,7 @@ vargranger
 irf create m1, set(myirf) step(12) replace
 irf graph oirf, impulse(x) response(y)
 ```
+
 
 ---
 
@@ -1177,11 +1205,13 @@ ecm = sm.OLS(dy, sm.add_constant(np.column_stack([ect_lag, dx]))).fit()
 print(f"长期均衡斜率 ≈ {ols_lr.params[1]:.3f} | 短期弹性 ≈ {ecm.params[2]:.3f} | 误差修正 γ ≈ {ecm.params[1]:.3f}")
 ```
 
+
 等价 Stata 命令：
 ```stata
 vecrank y x, trend(constant) lags(2)
 vec y x, trend(constant) rank(1) lags(2)
 ```
+
 
 ---
 
@@ -1218,11 +1248,13 @@ print(f"收益一阶自相关 = {corr_r:.3f}（近乎白噪声）| 平方收益�
 print("理论长期无条件方差 =", round(omega / (1 - alpha - beta), 3))
 ```
 
+
 等价 Python `arch` 库与 Stata 命令：
 ```stata
 arch r_series, arch(1) garch(1)
 predict cond_var, variance
 ```
+
 （Python 中调用 `arch.arch_model(r_series, vol='Garch', p=1, q=1).fit()` 即可一键估计）
 
 ---
@@ -1267,6 +1299,7 @@ d = err_ar ** 2 - err_rw ** 2
 dm_t = d.mean() / (d.std(ddof=1) / np.sqrt(len(d)))
 print(f"损失差均值 d̄={d.mean():.3f}, DM t 近似={dm_t:.2f}")
 ```
+
 
 ---
 
@@ -1337,6 +1370,7 @@ dwl2 = 0.5 * (t2 ** 2) * eps * base_pq
 print(f"DWL(10%)={dwl1:.1f} vs DWL(20%)={dwl2:.1f}（放大 {dwl2/dwl1:.1f} 倍！）")
 ```
 
+
 ---
 
 ### 第 29 课 `【核心必学】` 精读与复现顶刊实证论文：稳健性、安慰剂与 Oster 边界
@@ -1374,12 +1408,14 @@ b_star, delta_star = oster_approx(b_s, r_s, b_l, r_l)
 print(f"Oster 边界区间: [{b_star}, {b_l}] | 拉归零所需 δ* = {delta_star}")
 ```
 
+
 等价 Stata 命令：
 ```stata
 * 安装：ssc install psacalc, replace
 psacalc beta edu, rmax(0.415)
 psacalc delta edu, rmax(0.415)
 ```
+
 
 ---
 
@@ -1450,6 +1486,7 @@ print(f"TWFE 估计效应      = {twfe.params['hsr']:.4f} (Cluster SE={twfe.std_
 print(f"干净 2016 队列 DID = {clean_did:.4f} | 真实 2016 队列效应 = {df.loc[(df['g']==2016)&(df['hsr']==1), 'eff_true'].mean():.4f}")
 print(f"事前平行趋势检验 (2010->2013 差值) = {pre_diff:+.4f}（接近 0 则平行趋势可信）")
 ```
+
 
 **第四步：政策解释与 CBA 警示**
 即使验证了高铁对地级市服务业就业有 `+6%` 左右的正向拉动，切记把**空间再分配（虹吸效应）**与**全国净增量**区分开！很多时候沿线中小站点的客流增长可能伴随着非沿线县城的萎缩。同时必须核算动辄每公里数亿元的建设成本、年化运营亏损、社会贴现率（3% vs 7%）与地方债务可持续性，这才是超越单篇回归表的完整政策分析水准。
@@ -1621,7 +1658,6 @@ print(f"事前平行趋势检验 (2010->2013 差值) = {pre_diff:+.4f}（接近 
 
 </details>
 
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -1631,15 +1667,3 @@ print(f"事前平行趋势检验 (2010->2013 差值) = {pre_diff:+.4f}（接近 
 | **`NPV`** | Net Present Value | 净现值：未来收益折现减成本，>0 才划算 |
 | **`CSV`** | Comma-Separated Values | 逗号分隔纯文本表格，Excel 和代码都能直接读写 |
 | **`幸存者偏差`** | Survivorship Bias | 只看到成功露面的极少数案例，忘了失败沉默的大多数 |
-
-
-### 精通级毕业验收项目与交付标准（计量经济学、实证研究设计与政策评估（32 课 + 3 附录））
-
-- **综合实战任务**：挑一个近期真实宏观或行业事件，用供需/激励/周期/机会成本四视角写 1 页分析备忘录。核心检验术语：`GDP`、`CPI`、`NPV`、`CSV`。
-- **安全与边界红线**：客观科普框架，不作任何资产买卖喊单或行情预测。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 明确区分事实数据、机制推断与待观察反证信号 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 用单因果口号解释复杂经济现象，把相关性误当成因果性 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

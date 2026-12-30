@@ -1,5 +1,6 @@
 # 推荐系统、搜索排序与计算广告算法实战：召回、粗排、精排、重排与多任务学习（32 课 + 3 附录）
 
+
 > **算法伦理、隐私与合规边界**：依据《互联网信息服务算法推荐管理规定》与《个人信息保护法》，工业搜广推系统必须守住三条红线：① **反信息茧房与多样性保障**：不得利用沉迷机制无节制诱导连续消费，必须在重排层设置类目/作者打散窗口与跨兴趣探索流量；② **禁止价格歧视与大数据杀熟**：电商与本地生活排序定价模型严禁根据用户画像、设备型号、消费能力对相同商品实施差异化提价；③ **最小必要采集与用户知情选择权**：敏感特征严格脱敏并遵循最小必要原则，前端必须提供便捷的个性化推荐关闭按钮（一键切换至时间流/热门非个性化榜）与兴趣标签增删管理入口。
 
 ---
@@ -122,13 +123,16 @@ print("item_cat  bucket:", hash_feature("item_cat", "100"))
 print("watch_cnt bucket:", log_bucket(125.0))
 ```
 
+
 > **工程提示**：不要用 Python 内置 `hash()` 做线上线下特征哈希！因为 Python 3 默认开启 `PYTHONHASHSEED` 随机化，每次重启进程同一字符串的哈希值都会变，直接导致灾难性的训推不一致。务必使用带固定盐值的确定性哈希（如 `MurmurHash3`、`FarmHash` 或 `MD5` 截断）。
 
 ### 第 5 课 `【核心必学】` 离线指标为什么会撒谎？AUC、GAUC、LogLoss、NDCG 与线上北极星
 
 新手最困惑的一件事莫过于：**“我的新模型离线 AUC 涨了 +0.5%，老板兴高采烈推上线，结果线上 CTR 跌了 1.8%！”** 这不是玄学，而是全局 AUC 的数学定义本身存在盲区。
 
-设正样本集合 `P`、负样本集合 `N`，**全局 AUC** 衡量的是“随机抽一个正样本和一个负样本，模型给正样本打分高于负样本的概率”。在推荐系统里，不同用户的点击率天生悬殊：重度老用户随手点（基线 CTR = 40%），新用户只看不点（基线 CTR = 2%）。**哪怕模型根本不懂个性化排序，只要学会“老用户打高分、新用户打低分”，全局 AUC 就能刷得很高！** 但在真正线上刷新时，我们只关心**同一个用户内部**的候选物品谁排前面，从不需要拿张三的物品和李四的物品比高低。
+设正样本集合 `P`、负样本集合 `N`，全局 AUC 衡量的是“随机抽一个正样本和一个负样本，模型给正样本打分高于负样本的概率”。在推荐系统里，不同用户的点击率天生悬殊：重度老用户随手点（基线 CTR = 40%），新用户只看不点（基线 CTR = 2%）。哪怕模型根本不懂个性化排序，只要学会“老用户打高分、新用户打低分”，全局 AUC 就能刷得很高！
+
+ 但在真正线上刷新时，我们只关心同一个用户内部的候选物品谁排前面，从不需要拿张三的物品和李四的物品比高低。
 
 **GAUC（Group AUC）** 正是为修复这一缺陷而生——它先分别计算每个用户 `u` 内部的正负样本 AUC，再按曝光量或点击量做加权平均：
 
@@ -161,6 +165,7 @@ auc_a, auc_b = calc_auc(y_a, s_a), calc_auc(y_b, s_b)
 gauc = (len(y_a) * auc_a + len(y_b) * auc_b) / (len(y_a) + len(y_b))
 print(f"全局 AUC = {global_auc:.3f} (虚高骗人！) | GAUC = {gauc:.3f} (真实全是排反！)")
 ```
+
 
 运行这段代码，你会看到令人警醒的结果：**两个用户内部的排序全部错误（GAUC = 0.000），但全局 AUC 却高达 0.500**；如果用户数更多、正负比差异更大，全局 AUC 甚至能轻松飙到 0.75 以上。
 
@@ -239,6 +244,7 @@ def compute_swing_sim(user_items: dict, alpha: float = 1.0, top_k: int = 10) -> 
     }
 ```
 
+
 **矩阵分解（MF）与 Pairwise BPR 损失**：协同过滤只能匹配有历史共现的物品，为了学到隐含语义向量，矩阵分解将用户 `u` 和物品 `i` 映射到同一 `d` 维隐空间。由于推荐系统多为隐式反馈（没点不代表讨厌，只是没看到），**BPR（Bayesian Personalized Ranking）** 放弃点对点拟合 0/1，转而优化**成对偏序关系**——让用户点击过的正样本 `i` 得分高于随机采样的未点击负样本 `j`：
 `Loss_BPR = - mean( log( σ( score(u, i) - score(u, j) ) ) )`
 这正是从经典推荐迈向现代向量召回的理论桥梁。
@@ -255,6 +261,7 @@ def compute_swing_sim(user_items: dict, alpha: float = 1.0, top_k: int = 10) -> 
       L2 Normalize (e_u)                  L2 Normalize (e_i)
             └────────── 仅在塔顶做点积 ⟨e_u, e_i⟩ ──────────┘
 ```
+
 
 为什么双塔可在 `10ms` 内检索 `1 亿` 物品？因为**物理时空完全解耦**：
 1. **离线阶段**：把 1 亿条物品全部过一遍 Item Tower，算出 1 亿个 `128 维` 向量，灌入近似最近邻检索库（**ANN**，如 **FAISS IVF-PQ** 或 **HNSW** 图索引）；
@@ -305,6 +312,7 @@ class TwoTowerModel(nn.Module):
         return loss, logits
 ```
 
+
 **ANN 选型小贴士**：
 - `HNSW`（分层可导航小世界图）：召回精度极高（Recall@100 可达 98%+）、延迟低至 3ms，但内存占用较大（1 亿 128 维 FP32 约需 50–80GB，开启 SQ8 量化可省一半以上）；
 - `IVF-PQ`（倒排乘积量化）：内存极省，适合十亿级超大规模，但极端长尾召回精度略低于 HNSW，且需定期重训练聚类中心。
@@ -354,6 +362,7 @@ class MultiInterestComiRec(nn.Module):
         interests = torch.bmm(weights, seq_emb)               # [B, K, D]
         return F.normalize(interests, p=2, dim=-1)
 ```
+
 
 **多兴趣上线检索与融合细节**：假设 User Tower 输出 `K=4` 个兴趣向量，线上向 HNSW 并行发起 4 次 Top-M 检索，得到 `4 × M` 条候选后，按“单兴趣内余弦分 + 兴趣权重先验”执行贪心去重合并。若直接对 4 个向量取最大分合并，强主兴趣往往会把次兴趣挤出榜外——因此工程上建议为每个兴趣头保留至少 **10%–20% 的保底配额**，让“冷门副爱好”也能持续得到试探与刷新。
 
@@ -436,6 +445,7 @@ def prerank_distill_loss(
     return alpha * loss_kd + (1.0 - alpha) * loss_hard
 ```
 
+
 **粗排评估金指标**：除了常规 GAUC，粗排团队每天盯得最紧的是 **Recall@TopN_vs_Rank（精排前 50 名里有百分之多少被粗排成功放行了）**。只要粗排把精排最喜欢的 Top-50 留住 92% 以上，整个漏斗就已经非常接近“用精排全扫 3,000 条”的效果。
 
 ---
@@ -496,6 +506,7 @@ class CrossLayerV2(nn.Module):
         return x0 * self.u(self.v(xl)) + xl
 ```
 
+
 ### 第 15 课 `【核心必学】` 用户行为序列建模：DIN 目标注意力、DIEN 与 SIM 超长万级序列
 
 在电商和短视频场景，过去很长一段时间里，工程师都是把用户最近点击的 50 个商品 Embedding **直接求平均（Mean Pooling）**。这会产生一个荒谬的结果：无论候选物品是“机械键盘”还是“婴儿推车”，喂给精排的用户历史向量都是完全一样的！历史信息被无差别稀释了。
@@ -528,6 +539,7 @@ class DINAttention(nn.Module):
         weighted_sum = torch.bmm(weights.unsqueeze(1), seq_emb).squeeze(1)   # [B, D]
         return weighted_sum
 ```
+
 
 **演进到 DIEN 与超长终身序列（SIM / TWIN）**：
 - **DIEN**：人的兴趣会随时间漂移。DIEN 用 GRU 抽取序列兴趣演化状态，并配合 AUGRU（带注意力更新门的 GRU）与辅助损失让模型预测“下一个点击”。
@@ -576,6 +588,7 @@ class MMoELayer(nn.Module):
             task_inputs.append(fused)
         return task_inputs
 ```
+
 
 **多任务工程要点**：如果主任务 `pCTR` 样本数是全量 100 万，而稀疏任务 `pShare` 只有 5,000 个正样本，直接在 `Loss = L_ctr + L_share` 里等权相加，稀疏任务会被主任务梯度淹没。务必使用动态梯度权重平衡（如 **GradNorm** 或不确定性加权）并对各任务塔设置独立的学习率裁剪或 Warmup。
 
@@ -669,6 +682,7 @@ raw_pred = 0.3448
 print("未纠偏概率:", round(raw_pred, 4), "-> 纠偏还原真实概率:", round(correct_neg_sampling(raw_pred, 0.1), 4))
 ```
 
+
 ---
 
 ## 阶段四：深入——重排多样性、搜索 LTR、计算广告 eCPM 与冷启动（第 21–26 课）
@@ -729,6 +743,7 @@ def mmr_rerank(candidates, sim_matrix, top_k=5, lam=0.7):
     return selected
 ```
 
+
 ### 第 23 课 `【核心必学】` 搜索排序与 Learning-to-Rank：QP 意图理解、BM25+语义双路与 LambdaMART
 
 搜索与推荐最大的分水岭是那短短几个字的 **Query（查询词）**。完整的工业搜索链路在漏斗最前端多出了一座极其关键的大山——**QP（Query Processing，查询理解）**：
@@ -781,6 +796,7 @@ class BudgetPacingPID:
         return max(self.min_alpha, min(self.max_alpha, current_alpha * (1.0 + delta)))
 ```
 
+
 ### 第 25 课 `【进阶精通】` 原生广告与自然内容混排：动态广告位、体验折损与全局收益最优
 
 早年信息流采用**固定广告坑位**（比如死板地每 5 条硬塞 1 条广告，第 5、10、15 位永远是广告）。这种做法浪费巨大：有些用户此刻购物意图极强，且这条原生广告质量超高，连看两屏插两条他根本不反感；而另一些用户刚点进来寻找放松、且候选广告相关度极低，硬插一条直接把人吓跑导致次日留存暴跌。
@@ -830,6 +846,7 @@ def dynamic_blend_feed(organic_list, ads_list, total_slots=10, min_gap=3, ad_loa
     return result
 ```
 
+
 **混排实验的双重考核红线**：任何抬高 `ad_load_coeff` 换收入的实验，都必须同时监控 **Ad Load（广告占比）、人均总时长、次日留存、单位 DAUs 广告总收入（ARPU）**；如果出现“eCPM 涨了但次留跌导致总长期 LTV 为负”，哪怕本季度账面好看也必须果断回退。
 
 ### 第 26 课 `【核心必学】` 冷启动与探索利用（EE）：多模态表征、流量扶持与 UCB/Thompson/LinUCB
@@ -873,6 +890,7 @@ def select_arm_thompson(successes, failures):
             best_arm = i
     return best_arm
 ```
+
 
 ---
 
@@ -990,6 +1008,7 @@ def select_arm_thompson(successes, failures):
    ▼
 总计 P99 耗时 ≈ 57ms（距离 80ms SLA 保留 23ms 高峰抖动缓冲）
 ```
+
 
 **配套闭环数据飞轮**：客户端真实曝光/时长/互动埋点 → Kafka → Flink 实时Join 线上特征快照（Log-and-Wait，彻底杜绝训推不一致）→ ① 一路送入分钟级在线学习 PS 更新热门/冷启 Embedding；② 一路落盘 HDFS 供天级全量重训与离线 A/B 评估。
 

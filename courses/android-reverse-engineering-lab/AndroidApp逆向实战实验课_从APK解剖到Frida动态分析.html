@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("rev_android_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -190,7 +188,7 @@ strings -n 6 demo_src/lib/arm64-v8a/libnative.so | grep -Ei &quot;http|key|token
 # 3. 全局检索 jadx 输出代码中的 URL
 grep -rn --include=&quot;*.java&quot; -E &quot;https?://[a-zA-Z0-9./_-]+&quot; out_jadx | head -n 25</code></pre></div>
 <h4 class="sub-h4">误报甄别表：区分“正常公开客户端标识” vs “真正高危泄露密钥”</h4>
-<div class="table-wrap"><table><thead><tr><th>字符串示例</th><th>风险等级</th><th>判断依据</th></tr></thead><tbody><tr><td><code>https://api.example.com/v1</code></td><td>低（公开端点）</td><td>接口地址本身不是秘密，安全靠服务端鉴权</td></tr><tr><td>第三方统计/推送公开 <code>AppID</code> / Firebase 客户端配置</td><td>低–中</td><td>需核查是否绑定包名+签名 SHA1 白名单与限流规则</td></tr><tr><td>云服务 <code>AK/SK</code>、数据库密码、JWT 对称签名私钥、支付商户私钥</td><td><strong>严重</strong></td><td>绝不可出现在客户端 APK/SO 中，须立即吊销并迁回服务端</td></tr><tr><td>测试/预发布内网域名（<code>dev-admin.internal</code>）</td><td>中</td><td>易暴露内部拓扑，发布前应通过构建风味剔除</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>字符串示例</th><th>风险等级</th><th>判断依据</th></tr></thead><tbody><tr><td><code>https://api.example.com/v1</code></td><td>低（公开端点）</td><td>接口地址本身不是秘密，安全靠服务端鉴权</td></tr><tr><td>第三方统计/推送公开 <code>AppID</code> / Firebase 客户端配置</td><td>低–中</td><td>需核查是否绑定包名+签名 SHA1 白名单与限流规则</td></tr><tr><td>云服务 <code>AK/SK</code>、数据库密码、JWT（自带签名的电子通行证令牌） 对称签名私钥、支付商户私钥</td><td><strong>严重</strong></td><td>绝不可出现在客户端 APK/SO 中，须立即吊销并迁回服务端</td></tr><tr><td>测试/预发布内网域名（<code>dev-admin.internal</code>）</td><td>中</td><td>易暴露内部拓扑，发布前应通过构建风味剔除</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 原生层 .so：什么时候必须离开 Java 世界"><div class="lesson-head"><h3 class="lesson-title">第 12 课 原生层 <code>.so</code>：什么时候必须离开 Java 世界 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
 <p>看到 <code>System.loadLibrary(&quot;native&quot;)</code> 或 <code>native</code> 修饰方法时，关键实现已转入 ELF 格式 <code>.so</code> 库。JNI 注册存在两种方式：</p>
@@ -226,6 +224,7 @@ adb logcat -c &amp;&amp; adb logcat --pid=$(adb shell pidof com.example.demo)</c
 <p>排障提示：分析自有 App 时同时检查日志中是否误打了 Token、手机号、完整请求体或异常堆栈路径（属常见移动安全缺陷）。</p>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 Frida 入门：装好、连上、跑起第一段 5 行脚本"><div class="lesson-head"><h3 class="lesson-title">第 15 课 Frida 入门：装好、连上、跑起第一段 5 行脚本 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<blockquote class="callout callout-tip"><strong>大白话类比</strong>：<strong>Frida</strong> 的 Hook（钩子）就像给正在运行的 App 函数接上<strong>“三通听诊器”</strong>——不用改源码重打包，就能在授权调试自己的演示包时，实时看到某个函数收到了什么参数、返回了什么值。</blockquote>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">宿主机 (frida CLI / VS Code)
    │  USB / adb forward (TCP 27042)
    ▼
@@ -414,13 +413,13 @@ done</code></pre></div>
 <p>属于 <code>RESILIENCE</code> 纵深辅助层，用于提高篡改成本；绝不能替代 <code>STORAGE</code>、<code>CRYPTO</code>、<code>AUTH</code>、<code>NETWORK</code> 与服务端鉴权等根本控制。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-622" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-625" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ul><li><strong>先搜字符串与 Manifest，再跟代码</strong>：<code>strings.xml</code>、URL、权限与导出组件是最快定位核心业务与风险面的入口。</li><li><strong>单变量验证并保留基线</strong>：每次修改或 Hook 只验证一个假设，记录输入/输出证据与对应哈希。</li><li><strong>构建脚本化与 CI 门禁</strong>：把签名核验、明文开关检查、<code>apkid</code> 与密钥扫描固化到发布流水线。</li></ul>
-<h3 id="sec-6-628" class="sub-h3">二、新人常见失误与排障顺序</h3>
+<h3 id="sec-6-631" class="sub-h3">二、新人常见失误与排障顺序</h3>
 <div class="table-wrap"><table><thead><tr><th>现象</th><th>常见真因</th><th>排查顺序</th></tr></thead><tbody><tr><td><code>INSTALL_FAILED_UPDATE_INCOMPATIBLE</code></td><td>新旧包签名证书不一致</td><td>确认测试数据可清理后 <code>adb uninstall &lt;pkg&gt;</code> → 重新安装</td></tr><tr><td>Frida 连不上或闪退</td><td><code>frida-server</code> 版本/架构不匹配</td><td>核对 <code>frida --version</code> 与设备 <code>getprop ro.product.cpu.abi</code></td></tr><tr><td>Hook 不生效</td><td>类名混淆、重载写错或逻辑在 <code>.so</code></td><td>枚举已加载类与方法签名 → 检查是否含 <code>native</code> 声明</td></tr><tr><td>抓包只见 <code>CONNECT</code> 隧道</td><td>未配置调试信任用户 CA 或触发 Pinning</td><td>检查 <code>src/debug/</code> 网络安全配置与代理 IP <code>10.0.2.2:8080</code></td></tr><tr><td>回编译后安装闪退</td><td>smali <code>.registers</code> 不足或签名方案缺 v2</td><td>对照原方法寄存器数 → 确认先 <code>zipalign</code> 后 <code>apksigner</code></td></tr></tbody></table></div>
-<h3 id="sec-6-638" class="sub-h3">三、随身工具箱</h3>
+<h3 id="sec-6-641" class="sub-h3">三、随身工具箱</h3>
 <p><code>jadx</code> · <code>apktool</code> · <code>frida-tools</code> · <code>objection</code> · <code>mitmproxy</code> · <code>APKiD</code> · <code>MobSF</code> · <code>adb</code> · <code>aapt2</code> · <code>apksigner</code> · <code>zipalign</code> · <code>Ghidra</code> · <code>VS Code</code> · 隔离快照 AVD。</p>
-<h3 id="sec-6-642" class="sub-h3">四、动手验收标准</h3>
+<h3 id="sec-6-645" class="sub-h3">四、动手验收标准</h3>
 <p>对本人编写且无源码参照的演示 APK，能在 60 分钟内完成：① 包体结构、ABI、签名与 Manifest 暴露清单；② 定位一处硬编码测试配置；③ 用 Frida 观测关键方法入参返回值并附命令输出；④ 输出 3 条对应 OWASP MASVS 的加固修复项。</p>
 <section class="stage-banner" id="stage-7"><h2>新增互动实验与配图说明</h2></section>
 <p>本课保留原 24 课正文结构不变，新增 APK 结构签名、导出组件与明文流量、隐私权限最小化三合一线下核对。工具只用于本人或书面授权应用，不提供签名绕过、重打包规避或未授权测试步骤。课堂配图：后续新增豆包占位图 <code>P-307</code> 对应 APK 目录、清单权限、DEX、原生库和签名文件审计要点，见页面底部占位卡。</p>
@@ -651,38 +650,15 @@ html:not([data-theme]) .arl-card{background:#f8fafc;border-color:#e2e8f0}
 })();
 </script>
 </div>
-<h3 id="sec-7-653" class="sub-h3">精通级毕业验收项目与交付标准（Android App 逆向实战实验课：从 APK 解剖到 Frida 动态分析）</h3>
+<h3 id="sec-7-656" class="sub-h3">精通级毕业验收项目与交付标准（Android App 逆向实战实验课：从 APK 解剖到 Frida 动态分析）</h3>
 <ul><li><strong>综合实战任务</strong>：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>结论必须有地址、字节、报文或日志证据支撑，区分事实与推断</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>凭工具猜结果就下结论，跳过哈希保全与环境隔离</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（1 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/android-reverse-engineering-lab/01-overview-concept.webp" data-ztjh-cap="合法合规 App 安装包安全体检解剖台"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/android-reverse-engineering-lab/01-overview-concept.webp" alt="合法合规 App 安装包安全体检解剖台" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>合法合规 App 安装包安全体检解剖台</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-<!-- ZTJH_PLACEHOLDER_START -->
-<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
-  <div class="ztjh-ph-head">
-    <h2>待补图解占位（1 张 · 可交由豆包生成）</h2>
-    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
-  </div>
-  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-307"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-307</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/android-reverse-engineering-lab/04-apk-structure-audit.webp</span></div><figcaption class="ztjh-ph-cap">APK 解包目录、清单权限、DEX、原生库与签名文件的合规审计要点</figcaption></figure></div>
-</section>
-<!-- ZTJH_PLACEHOLDER_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "rev_android_v1", "total": 26};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "rev_android_v1", "total": 26, "doneKey": "rev_android_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

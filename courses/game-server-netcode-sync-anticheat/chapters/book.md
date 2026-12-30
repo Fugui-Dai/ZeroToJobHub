@@ -1,5 +1,6 @@
 # 游戏联机服务器：同步、预测、反外挂与权威架构（30 课 + 2 附录）
 
+
 > **官方文档基线**：[QUIC RFC 9000](https://www.rfc-editor.org/rfc/rfc9000) · [Valve Source 联机](https://developer.valvesoftware.com/wiki/Source_Multiplayer_Networking) · [Valve 延迟补偿](https://developer.valvesoftware.com/wiki/Lag_Compensation) · [Microsoft PlayFab 文档](https://learn.microsoft.com/en-us/gaming/playfab/)
 > *学习安全与合规提醒*：反外挂内容只用于自有项目防御、授权渗透测试与合法研究，不编写作弊器、注入器或绕过保护工具。伤害、掉落、货币、经验和胜负必须由权威服务端裁决；日志与遥测遵守隐私最小化，不记录密码、支付凭证等敏感信息。
 
@@ -317,7 +318,7 @@
 
 **实操**：写一份上线检查表，覆盖协议版本、端口与 TLS、容量、监控、备份、回滚、隐私和客服流程，标出未完成项。
 
-**常见误区**：只测办公室千兆局域网就宣布上线，真实弱网和 NAT 环境全面失败；没有协议/配置回滚，事故时只能停服。
+**常见误区**：只测办公室千兆局域网就宣布上线，真实弱网和 NAT（内网多设备共用公网 IP 转换） 环境全面失败；没有协议/配置回滚，事故时只能停服。
 
 ### 第 30 课 `【求职考证】` 作品集：可复现的对局服务器与网络问题复盘
 

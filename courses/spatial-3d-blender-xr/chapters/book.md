@@ -1,5 +1,6 @@
 # 空间计算、Blender 3D 建模与数字孪生 / OpenXR 入门（30 课 + 2 附录）
 
+
 > **官方免费下载与权威文档**：[Blender 官网](https://www.blender.org/) · [Khronos glTF 规范](https://www.khronos.org/gltf/) · [OpenXR 标准官网](https://www.khronos.org/openxr/) · [Three.js 文档](https://threejs.org/docs/)
 > *健康与安全提醒：佩戴 VR/AR 头显务必留出无障碍物理活动空间、注意防晕动休息（每 20–30 分钟摘下远眺）；Blender 100% 永久免费开源，绝不需要从陌生网站找“破解版”！*
 

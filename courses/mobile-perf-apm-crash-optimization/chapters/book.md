@@ -1,8 +1,8 @@
 # 移动端性能优化、稳定性与 APM 治理：从启动和逐帧到线上止损
 
+
 以用户任务为中心，先建立启动、逐帧、内存、耗电、流量和包体的测量模型，再进入 Perfetto、Instruments、ANR、OOM 与符号化排障，最终把端侧 APM、隐私、质量预算、灰度止损和事故复盘连成治理闭环。所有参数与阈值都要求在固定设备和版本上重新验证。
 
-<div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议完成 Android 或 iOS 应用开发基础，理解主线程、生命周期、权限、网络和本地存储 · 零基础可边学边补</span></div></div>
 
 <!-- WIDGET:mobile_apm_lab -->
 

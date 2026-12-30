@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("tsb_iot_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -401,7 +399,7 @@ html[data-theme="dark"] .tsb_btn { color:#06130c; }
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 高可用、复制、备份与恢复演练"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 高可用、复制、备份与恢复演练</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <p>不同 TSDB 的 HA 语义不同：Prometheus 多副本抓取+远程存储/Alertmanager 集群、VictoriaMetrics 集群复制、Timescale PostgreSQL 流复制/PITR、TDengine 副本。无论哪种，备份必须独立于副本并可恢复。</p>
 <p><strong>先把机制拆开</strong></p>
-<ul><li>明确 RPO/RTO：监控缺失几分钟能否接受？告警历史/审计需要多久？选择同步/异步复制、备份频率与保留。</li><li>备份要覆盖配置、schema/规则、Alertmanager 状态/静默（合规需要时）与数据；恢复后验证查询、标签、告警与权限。</li><li>Prometheus 本地 TSDB snapshot 不等同于跨节点高可用；远程写/长期存储与本地回放要设计重复/缺失。</li><li>演练包含单节点宕机、磁盘损坏、误删时间窗、网络分区和升级回滚，记录实际 RTO 与数据缺口。</li></ul>
+<ul><li>明确 RPO/RTO：监控缺失几分钟能否接受？告警历史/审计需要多久？选择同步/异步复制、备份频率与保留。</li><li>备份要覆盖配置、schema/规则、Alertmanager 状态/静默（合规需要时）与数据；恢复后验证查询、标签、告警与权限。</li><li>Prometheus 本地 TSDB snapshot 不等同于跨节点高可用；远程写/长期存储与本地回放要设计重复/缺失。</li><li>演练包含单节点宕机、磁盘损坏、误删时间窗、网络分区和升级回滚，记录实际 RTO（故障后多久必须恢复） 与数据缺口。</li></ul>
 <p><strong>落地顺序</strong></p>
 <ol><li>画 HA 拓扑和 RPO/RTO 表，列出每类组件的故障域。</li><li>从备份恢复到隔离环境，验证最近 1 小时查询与告警规则。</li><li>停一个节点/制造网络分区，确认服务读写与恢复动作。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要因为复制成功就省略 PITR/备份；CSD 与逻辑误删会复制，且监控系统本身的恢复常被安排在真正事故之后才想起。</blockquote>
@@ -518,33 +516,25 @@ html[data-theme="dark"] .tsb_btn { color:#06130c; }
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-713" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-7-714" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，标签预算先于建库：无界用户/请求/路径一律不进常规 label，入口 relabel/代码评审兜底。第二，Counter/Gauge/Histogram 类型与查询配对，rate 窗口至少覆盖多个 scrape，缺失不补零。第三，聚合层只保留可合并状态，迟到、重复、watermark 与重算写进任务；告警要有 owner/runbook/抑制。第四，Prometheus/TSDB 自身也要有 watchdog、备份恢复和容量告警，别让监控先失明。</p>
-<h3 id="sec-7-717" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-718" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车：把 user_id/request_id 塞 label 后内存爆炸；只有一个 Prometheus 且磁盘满；rate 窗口太短导致告警抖动；缺失填 0 漏报；rollup 只存 avg 后无法回算；Alertmanager 抑制规则覆盖真正告警；备份没恢复过。救火先确认 series/scrape/存储/告警链路哪一环异常，冻结高基数写入与昂贵查询，保留 system/query/alert 证据，按场景降级到原始/聚合口径，恢复后对账并补标签/容量/恢复门禁。</p>
-<h3 id="sec-7-721" class="sub-h3">三、随身工具箱与组合口诀</h3>
-<p>工具箱：Prometheus/Grafana/Alertmanager、exporter、<code>promtool</code>、VictoriaMetrics/Timescale/TDengine 官方客户端、series/query 指标、query_log、连续聚合/保留策略、快照/备份恢复、备份对账脚本与 runbook。口诀：标签有界，类型要对；先看序列，再谈机器；缺失要真，均值要权；告警可行动，静默会到期；备份要恢复，迁移要双跑。带徒弟验真时让他注入一个高基数标签和一个 30% 缺失窗口，能解释内存/告警曲线并以数据证明修复才合格。</p>
+<h3 id="sec-7-722" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<p>工具箱：Prometheus/Grafana/Alertmanager、exporter、<code>promtool</code>、VictoriaMetrics/Timescale/TDengine 官方客户端、series/query 指标、query_log、连续聚合/保留策略、快照/备份恢复、备份对账脚本与 runbook。</p>
+<p>口诀：标签有界，类型要对；先看序列，再谈机器；缺失要真，均值要权；告警可行动，静默会到期；备份要恢复，迁移要双跑。带徒弟验真时让他注入一个高基数标签和一个 30% 缺失窗口，能解释内存/告警曲线并以数据证明修复才合格。</p>
 <p>完成标准：标签有预算，样本类型正确，降采样可合并，告警可行动，存储可恢复，迁移有对账。</p>
-<h3 id="sec-7-728" class="sub-h3">零基础常见名词与缩写速查表</h3>
-<div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>TSDB</code></strong></td><td>Time-Series Database</td><td>时序数据库：专存监控和传感器这类带时间数据</td></tr><tr><td><strong><code>RTO</code></strong></td><td>Recovery Time Objective</td><td>灾备时要求多久内恢复服务</td></tr><tr><td><strong><code>RPO</code></strong></td><td>Recovery Point Objective</td><td>灾备时最多允许丢多久的数据</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>QPS</code></strong></td><td>Queries Per Second</td><td>每秒请求/查询数，衡量系统压力</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>WAL</code></strong></td><td>Write-Ahead Logging</td><td>预写日志：改数据前先写顺序日志，防断电丢数据</td></tr><tr><td><strong><code>SLO</code></strong></td><td>Service Level Objective</td><td>团队内部的稳定性目标（比 SLA 留缓冲）</td></tr><tr><td><strong><code>Kubernetes</code></strong></td><td>Kubernetes (K8s)</td><td>大规模容器集群调度、自愈与滚动升级平台</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>gRPC</code></strong></td><td>gRPC Remote Procedure Call</td><td>高性能服务间调用框架，微服务内部常用</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr></tbody></table></div>
-<h3 id="sec-7-748" class="sub-h3">精通级毕业验收项目与交付标准（时序数据库与高基数治理：Prometheus、TimescaleDB、TDengine 与 VictoriaMetrics 实战（28 课 + 2 附录））</h3>
+<h3 id="sec-7-731" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>TSDB</code></strong></td><td>Time-Series Database</td><td>时序数据库：专存监控和传感器这类带时间数据</td></tr><tr><td><strong><code>RTO</code></strong></td><td>Recovery Time Objective</td><td>灾备时要求多久内恢复服务</td></tr><tr><td><strong><code>RPO</code></strong></td><td>Recovery Point Objective</td><td>灾备时最多允许丢多久的数据</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>QPS</code></strong></td><td>Queries Per Second</td><td>每秒请求/查询数，衡量系统压力</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>WAL</code></strong></td><td>Write-Ahead Logging</td><td>预写日志：改数据前先写顺序日志，防断电丢数据</td></tr><tr><td><strong><code>SLO</code></strong></td><td>Service Level Objective</td><td>团队内部的稳定性目标（比 SLA 留缓冲）</td></tr><tr><td><strong><code>Kubernetes</code></strong></td><td>Kubernetes (K8s)</td><td>大规模容器集群调度、自愈与滚动升级平台</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>gRPC</code></strong></td><td>gRPC（高性能内部服务远程调用协议） Remote Procedure Call</td><td>高性能服务间调用框架，微服务内部常用</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr></tbody></table></div>
+<h3 id="sec-7-751" class="sub-h3">精通级毕业验收项目与交付标准（时序数据库与高基数治理：Prometheus、TimescaleDB、TDengine 与 VictoriaMetrics 实战（28 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：<code>TSDB</code>、<code>RTO</code>、<code>RPO</code>、<code>P95</code>。</li><li><strong>安全与边界红线</strong>：内网隔离部署，设内存上限与防雪崩随机过期。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把缓存当唯一真相来源，或自动提交位移导致故障丢消息</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_PLACEHOLDER_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
-  <div class="ztjh-ph-head">
-    <h2>待补图解占位（2 张 · 可交由豆包生成）</h2>
-    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
-  </div>
-  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-243"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-243</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/timeseries-db-prometheus-timescale/01-tsdb-cardinality-explosion.webp</span></div><figcaption class="ztjh-ph-cap">低基数设备标签稳定索引 vs 高基数随机 ID 标签引发内存爆炸对比图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-244"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-244</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/timeseries-db-prometheus-timescale/02-tsdb-chunk-rollup-retention.webp</span></div><figcaption class="ztjh-ph-cap">实时秒级热块→分钟级降采样聚合→过期自动淘汰滚动时间窗</figcaption></figure></div>
-</section>
-<!-- ZTJH_PLACEHOLDER_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "tsb_iot_v1", "total": 30};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "tsb_iot_v1", "total": 30, "doneKey": "tsb_iot_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

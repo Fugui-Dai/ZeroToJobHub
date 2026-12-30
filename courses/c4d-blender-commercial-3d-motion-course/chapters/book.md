@@ -1,5 +1,6 @@
 # 商业三维视觉与动态设计：C4D / Blender 电商产品渲染、材质灯光与 MG 动效包装（32 课 + 3 附录）
 
+
 > 官方文档基线（核验 2026-12-28）：[Maxon Cinema 4D 官方](https://www.maxon.net/en/cinema-4d) · [Cinema 4D 官方文档](https://help.maxon.net/c4d/) · [Blender 官方网站](https://www.blender.org/) · [Blender 官方手册](https://docs.blender.org/manual/en/latest/)
 
 > [!WARNING] 商业合规红线：商业三维项目必须核查模型、贴图、HDRI、字体、音乐与品牌 Logo 授权，不得直接拆解他人付费模型或冒用品牌商标；不得伪造产品结构、容量或材质效果做虚假宣传。渲染农场与外包需写清算力计费、文件保密、定金、修改轮次与源文件归属，使用客户 CAD/样品数据须遵守保密约定。

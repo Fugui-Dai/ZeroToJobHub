@@ -135,6 +135,14 @@ def insert_block(html_text: str, block: str, is_mirror: bool, slug: str) -> str:
 
 
 def main() -> None:
+    import sys
+    if "--force-legacy-gallery" not in sys.argv:
+        print(
+            "[GUARD] ZeroToJobHub has migrated all illustrations inline into lesson bodies "
+            "(no bottom gallery sections). Refusing to overwrite with legacy bottom gallery. "
+            "Pass --force-legacy-gallery only if you intentionally want the old bottom gallery."
+        )
+        return
     captions = load_captions()
     updated = 0
     total_imgs = 0

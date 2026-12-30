@@ -1,5 +1,6 @@
 # 无人机原理、合规飞行、航拍与开源飞控教程
 
+
 > **主流开发工具 / IDE**：**QGroundControl / Mission Planner**（地面站校准、航点规划、日志下载）+ **VS Code（PlatformIO / Python `pymavlink` / `MAVSDK`）** + **PX4 Flight Review**（`.ulg` 日志分析）。版本与参数名以 PX4 / ArduPilot 官方最新文档为准。
 
 无人机（UAV，Unmanned Aerial Vehicle）融合了**空气动力学、嵌入式飞控、传感器融合、无线通信、航拍美学与航空法规**。系统掌握后，可覆盖合规航拍、行业巡检测绘以及 **PX4 / ArduPilot 开源飞控与自主飞行研发**。

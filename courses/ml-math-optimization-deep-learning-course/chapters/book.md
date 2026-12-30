@@ -1,5 +1,6 @@
 # 深度学习数学与优化算法精讲：线性代数、概率信息论、反向传播、归一化与现代优化器（32 课 + 3 附录）
 
+
 > **学习与实验边界**：所有代码示例均使用纯 Python、NumPy 或标准 PyTorch（CPU 即可验证绝大多数数值与梯度性质，涉及 FP16/BF16 与显存的章节提供硬件无关的数值等价演示）。阅读时建议配合每课的「数值手算例」与「可运行验证脚本」亲手改动参数观察梯度与 Loss 变化，严禁跳过代码验证只背结论。
 
 ---
@@ -253,6 +254,7 @@ params_lora = 128 * r + r * 128
 print(f"相对重构误差: {rel_err:.4f} | 参数量: {params_full} -> {params_lora} (节省 {(1 - params_lora/params_full)*100:.1f}%)")
 ```
 
+
 ---
 
 ### 第 6 课 `【零基础必修】` 导数、偏导、梯度、雅可比矩阵与海森矩阵直觉
@@ -276,7 +278,9 @@ print(f"相对重构误差: {rel_err:.4f} | 参数量: {params_full} -> {params_
 
 #### 2. 为什么实际训练几乎不直接求完整海森矩阵？
 
-海森矩阵给出局部二阶泰勒展开：`L(θ + δ) ≈ L(θ) + ∇Lᵀδ + 0.5 × δᵀ H δ`。如果能求逆 `H⁻¹`，牛顿法一步就能跳到二次曲面碗底。但对一个拥有 `N = 10⁸` 参数的网络，完整海森矩阵有 `N² = 10¹⁶` 个元素（按 FP32 算需要 4000 万 GB 显存）。所以现代深度学习采用**只算一阶梯度的反向传播**，再辅以 **AdamW 的对角二阶矩近似** 或 **Muon/Shampoo 的分块曲率近似**。
+海森矩阵给出局部二阶泰勒展开：`L(θ + δ) ≈ L(θ) + ∇Lᵀδ + 0.5 × δᵀ H δ`。如果能求逆 `H⁻¹`，牛顿法一步就能跳到二次曲面碗底。但对一个拥有 `N = 10⁸` 参数的网络，完整海森矩阵有 `N² = 10¹⁶` 个元素（按 FP32 算需要 4000 万 GB 显存）。
+
+所以现代深度学习采用**只算一阶梯度的反向传播**，再辅以 **AdamW 的对角二阶矩近似** 或 **Muon/Shampoo 的分块曲率近似**。
 
 不过，我们依然可以用 PyTorch 计算小函数的精确梯度和海森矩阵，用来直觉化判断某一点是极小值（特征值全正）、极大值（全负）还是鞍点（有正有负）：
 
@@ -304,6 +308,7 @@ x_vec = torch.tensor([1.0, 2.0])
 jac = torch.autograd.functional.jacobian(vec_fn, x_vec)
 print("雅可比矩阵 J (2x2):\n", jac)
 ```
+
 
 阶段一收官！现在你手里已经握住了深度学习的几何语言（向量、余弦、矩阵变换、秩、SVD）和微积分指南针（梯度、雅可比、海森）。接下来阶段二，我们把视角切换成**不确定性与信息度量**，彻底打通概率论、交叉熵、KL 散度与自动微分。
 
@@ -353,6 +358,7 @@ for T in [0.3, 1.0, 2.0, 5.0]:
     ent = -np.sum(p * np.log(p + 1e-12))
     print(f"T={T:3.1f} | p={np.round(p, 4)} | 熵 H={ent:.4f} nats")
 ```
+
 
 你可以回到第 1 课参数工具的「标签页 2」，拖拉温度滑块 `T` 观察概率柱状图与熵 `H(Q)` 的联动变化。
 
@@ -409,6 +415,7 @@ print("MAP 权重 L2 范数:", round(np.linalg.norm(w_map), 4), "| 最大绝对�
 print("MAP 一次项系数（真实值 2.0）:", round(w_map[1], 4))
 ```
 
+
 记住这个一一对应关系：**loss 函数来自似然假设 `P(y|x,θ)`，正则项来自先验假设 `P(θ)`**。
 
 ---
@@ -453,6 +460,7 @@ print(f"H(P)={H_P:.5f}, KL(P||Q)={FKL:.5f}, 两者之和={H_P + FKL:.5f}")
 print(f"H(P,Q)={CE_PQ:.5f} (严格相等!), PPL={PPL:.3f}")
 print(f"前向 KL={FKL:.5f} vs 反向 KL={RKL:.5f} (明显不对称!)")
 ```
+
 
 ---
 
@@ -499,6 +507,7 @@ loss_clip = 0.5 * (F.cross_entropy(sim, labels) + F.cross_entropy(sim.T, labels)
 print("对称 InfoNCE Loss:", round(loss_clip.item(), 4))
 ```
 
+
 注意 InfoNCE 里**温度 `τ` 极其敏感**：`τ` 太小会让难负样本梯度极端尖锐，太大则拉不开正负样本距离（CLIP 将 `ln(1/τ)` 设为可学习标量并裁剪上限为 `ln(100)`，防止梯度爆炸）。
 
 ---
@@ -536,6 +545,7 @@ print("x.grad (应为 6+2=8):", x.grad.item())
 # 验证非叶节点默认不保留 grad，节省显存
 print("中间节点 a.grad:", a.grad)  # None
 ```
+
 
 工程里最常见的内存泄漏 Bug 就是把带计算图的张量直接 `losses.append(loss)` 存进列表！正确做法永远是 `losses.append(loss.item())` 或 `loss.detach()`。
 
@@ -609,6 +619,7 @@ print("db 最大误差:", np.max(np.abs(db_np - b_t.grad.numpy())))
 print("dX 最大误差:", np.max(np.abs(dX_np - X_t.grad.numpy())))
 ```
 
+
 当你亲手跑出 `1e-16` 量级的误差时，反向传播对你来说就不再是黑魔法，而是清清楚楚的矩阵算术。
 
 ---
@@ -654,6 +665,7 @@ for dt in [torch.float32, torch.float16, torch.bfloat16]:
     print(f"{str(dt):14s} | 1.0 - 1e-3 = {(w - upd).item():.6f} | 100000 = {big.item()}")
 ```
 
+
 ---
 
 ## 阶段三：进阶——激活初始化、梯度稳定、归一化与泛化力学（第 14–20 课）
@@ -692,6 +704,7 @@ d = 4096
 h_swiglu = int(round((8 * d / 3) / 256) * 256)  # 向上/就近对齐 256 利于 TensorCore
 print(f"d={d} -> 标准FFN(4d) 参数={8*d*d:,} | SwiGLU(h={h_swiglu}) 参数={3*d*h_swiglu:,}")
 ```
+
 
 ---
 
@@ -741,6 +754,7 @@ for mode in ["bad_small", "bad_large", "xavier", "kaiming"]:
     print(f"{mode:10s} | 40 层 ReLU 后激活 std = {probe_variance(mode):.6e}")
 ```
 
+
 运行结果：`bad_small` 衰减成 `0`，`bad_large` 炸成 `10¹²`，`xavier` 缩水到 `10⁻⁶`，只有 **`kaiming`** 经过 40 层后标准差依然稳定停在 **`1.0` 附近**。
 
 ---
@@ -781,6 +795,7 @@ cos_val = torch.dot(g_orig, g_val) / (g_orig.norm() * g_val.norm())
 print(f"按范数裁剪: {g_norm.tolist()} | 与原梯度余弦相似度={cos_norm.item():.6f}")
 print(f"按值裁剪:   {g_val.tolist()} | 与原梯度余弦相似度={cos_val.item():.6f}")
 ```
+
 
 **易错细节**：在 AMP 混合精度训练中，**必须在 `scaler.unscale_(optimizer)` 之后、`scaler.step(optimizer)` 之前**执行 `clip_grad_norm_`，否则你裁剪的是被放大 65536 倍的假梯度，导致裁剪阈值失效。
 
@@ -845,6 +860,7 @@ print("LN 输出均值/方差:", round(ln(x)[0, 0].mean().item(), 4), round(ln(x
 print("RMS 输出均方根:", round(rms(x)[0, 0].pow(2).mean().sqrt().item(), 4))
 ```
 
+
 ---
 
 ### 第 18 课 `【进阶精通】` 损失地形几何：鞍点、极小值平坦度（Sharp vs Flat）与批大小噪声尺度
@@ -891,6 +907,7 @@ rayleigh = torch.dot(v, hv).item()
 print(f"参数量 N={flat_g.numel()} | 单次 HVP 估计的曲率方向导数 vᵀHv = {rayleigh:.4f}")
 ```
 
+
 ---
 
 ### 第 19 课 `【核心必学】` 正则化力学：Dropout 反向缩放、解耦权重衰减、标签平滑与 Mixup
@@ -933,6 +950,7 @@ print("极自信 Hard CE:", round(F.cross_entropy(logits, target, label_smoothin
 print("极自信 Smooth(0.1) CE:", round(F.cross_entropy(logits, target, label_smoothing=0.1).item(), 6))
 ```
 
+
 注意最后两行：标签平滑会让极自信样本的 Loss 维持在一个温和的正下界（防止权重继续疯长），所以**开了标签平滑后训练 Loss 的绝对数值偏高是完全正常的，看验证集 Acc/ECE 才是裁判！**
 
 ---
@@ -958,7 +976,9 @@ print("极自信 Smooth(0.1) CE:", round(F.cross_entropy(logits, target, label_s
 
 #### 3. 顿悟现象（Grokking）
 
-在小型算法任务（如模运算 `a + b mod 97`）上训练 Transformer 时，经常看到一类典型现象：训练准确率在第 500 步就达到 100%，而测试准确率连续 5,000 步死卡在 1% 随机水平；但只要**保持 Weight Decay 继续训练**，某一步测试准确率会像开窍了一样突然垂直拉升到 100%！数学根因是：**记忆解参数范数大、泛化解参数范数小**，权重衰减持续侵蚀记忆电路，逼迫模型最终重构出简洁通用的代数结构。
+在小型算法任务（如模运算 `a + b mod 97`）上训练 Transformer 时，经常看到一类典型现象：训练准确率在第 500 步就达到 100%，而测试准确率连续 5,000 步死卡在 1% 随机水平；但只要**保持 Weight Decay 继续训练**，某一步测试准确率会像开窍了一样突然垂直拉升到 100%！
+
+数学根因是：**记忆解参数范数大、泛化解参数范数小**，权重衰减持续侵蚀记忆电路，逼迫模型最终重构出简洁通用的代数结构。
 
 ```python
 import numpy as np
@@ -981,6 +1001,7 @@ for P in [5, 15, 30, 60, 180]:
     mse_te = np.mean((Z_te @ alpha - y_te) ** 2)
     print(f"特征维度 P={P:3d} (N={N_train}) | 测试 MSE = {mse_te:8.4f}")
 ```
+
 
 看到 `P = 30` 恰好撞上 `N_train = 30` 时测试 MSE 猛然爆表，而 `P = 180` 时又奇迹般降回低位了吗？这就是现代深度学习为什么「越大越好训」的底层数理缩影。
 
@@ -1031,6 +1052,7 @@ for B in [4, 16, 64, 256, 1024]:
         cos_list.append(np.dot(g_hat, g_true) / (np.linalg.norm(g_hat) * np.linalg.norm(g_true)))
     print(f"B={B:4d} | 平均梯度方向余弦相似度 = {np.mean(cos_list):.4f}")
 ```
+
 
 ---
 
@@ -1084,6 +1106,7 @@ for m in ["sgd", "mom", "nag"]:
     print(f"{m:4s} | 50 步后 Loss = {run_opt(m):.6f}")
 ```
 
+
 ---
 
 ### 第 23 课 `【核心必学】` 自适应优化器演进：AdaGrad → RMSProp → Adam 偏差修正 → 为什么 AdamW 完胜 L2-Adam
@@ -1136,6 +1159,7 @@ def build_adamw_groups(model, lr=3e-4, wd=0.1, betas=(0.9, 0.95)):
     ], lr=lr, betas=betas, eps=1e-8)
 ```
 
+
 ---
 
 ### 第 24 课 `【进阶精通】` 现代大模型优化器前沿：Adafactor、8-bit AdamW、Lion 与 Muon 矩阵正交化直觉
@@ -1186,6 +1210,7 @@ print(f"正交化前条件数 σ_max/σ_min = {(s_before[0]/s_before[-1]).item()
 print(f"正交化后条件数 σ_max/σ_min = {(s_after[0]/s_after[-1]).item():.2f} (几乎全平!)")
 ```
 
+
 工程实践中，Muon 通常**只用于隐藏层的 2D 线性权重矩阵**，而 `Embedding`、输出头 `lm_head` 与 1D `Norm/bias` 参数依然交给 AdamW 处理。
 
 ---
@@ -1232,6 +1257,7 @@ def wsd_lr(step, total_steps, warmup_steps, decay_steps, max_lr=3e-4, min_lr=0.0
 for s in [0, 50, 100, 500, 850, 1000]:
     print(f"step={s:4d} | Cosine LR={cosine_with_warmup_lr(s, 1000, 100):.6f} | WSD LR={wsd_lr(s, 1000, 100, 200):.6f}")
 ```
+
 
 ---
 
@@ -1291,6 +1317,7 @@ max_diff = max((g1 - p.grad).abs().max().item() for g1, p in zip(grads_full, mod
 print(f"梯度累积与全批最大误差（应 ~1e-7）: {max_diff:.2e}")
 ```
 
+
 ---
 
 ## 阶段五：精通——缩放律、注意力稳定、排障取证与手写引擎（第 27–32 课）
@@ -1333,6 +1360,7 @@ for name, N_b, D_t in [("Chinchilla-7B", 7, 0.14), ("Llama3-8B超训", 8, 15.0),
     print(f"{name:16s} | 总算力={fl:.2e} FLOPs | 512卡预计={d:6.2f} 天")
 ```
 
+
 **核心启示**：**训练看总算力 `6ND`，推理看参数量 `N`！** 所以如果一个模型将被调用数十亿次，用比 Chinchilla 多 10 倍的数据去「过度训练」一个 8B 小模型，往往比训练一个 70B 大模型划算百倍。
 
 ---
@@ -1373,6 +1401,7 @@ print("宽度  | SP Δh 均值 | μP Δh 均值")
 for w in [256, 1024, 4096]:
     print(f"{w:4d}  | {measure_step_delta(w, False):10.4f} | {measure_step_delta(w, True):10.4f}")
 ```
+
 
 运行输出里你会亲眼看到：宽度从 `256` 扩到 `4096`（放大 16 倍），SP 的 `Δh` 猛涨 **4 倍**（按 `√width` 发散）；而 μP 只是把隐藏层学习率乘了个 `base_width / width`，`Δh` 居然**纹丝不动地稳在常数附近！**
 
@@ -1427,6 +1456,7 @@ extreme = torch.tensor([-200.0, -30.0, 0.0, 30.0, 200.0])
 print("Soft-cap(30) 后:", [round(v, 3) for v in (cap * torch.tanh(extreme / cap)).tolist()])
 ```
 
+
 ---
 
 ### 第 30 课 `【核心必学】` 真实训练病症取证排障：Loss Spike、NaN 定位、死神经元与泛化鸿沟
@@ -1465,6 +1495,7 @@ def attach_nan_watch(model: nn.Module):
 # 用完记得移除钩子: for h in handles: h.remove()
 print("轻量 NaN 监视钩子定义完成，可在 1 秒内定位首个爆数值叶子层。")
 ```
+
 
 建议每次新写模型架构后，强制先跑 **「Overfit 1 Batch 冒烟测试」**：只拿 1 个 8 样本的 mini-batch 训 100 步。**如果连 8 条样本都背不到 `Loss < 0.01`，绝对不要浪费一分钟去跑全量数据集！**
 
@@ -1600,6 +1631,7 @@ for epoch in range(1, 121):
         print(f"Epoch {epoch:3d} | XOR CE Loss = {avg_loss.data:.5f}")
 ```
 
+
 跑完上面这段纯 Python 代码，你会看到 `Epoch 1` 的 `0.7+` 一路顺滑降到 `Epoch 120` 的 `0.01` 以下！你刚刚在零外部依赖下亲手复现了整个深度学习时代的发动机心脏。
 
 ---
@@ -1613,7 +1645,9 @@ for epoch in range(1, 121):
 <details>
 <summary>点击展开参考答案</summary>
 
-在 SGD 中，损失加 L2 正则 `0.5λ‖θ‖²` 等价于权重衰减 `θ ← (1 - ηλ)θ - ηg`。但在 Adam 中，L2 项 `λθ` 会混入梯度 `g` 一起进入一阶矩 `mₜ` 和二阶矩 `√vₜ` 分母中。梯度历史幅值大的参数，其 `√vₜ` 也大，导致施加的 L2 惩罚反而被严重缩小，且权重衰减系数与学习率强耦合。AdamW 将权重衰减解耦，直接乘在参数本体上 `θ ← (1 - ηλ)θ - η m̂ₜ/(√v̂ₜ + ε)`，使各维参数承受统一尺度的收缩正则，显著提升泛化性与超参可迁移性。
+在 SGD 中，损失加 L2 正则 `0.5λ‖θ‖²` 等价于权重衰减 `θ ← (1 - ηλ)θ - ηg`。但在 Adam 中，L2 项 `λθ` 会混入梯度 `g` 一起进入一阶矩 `mₜ` 和二阶矩 `√vₜ` 分母中。梯度历史幅值大的参数，其 `√vₜ` 也大，导致施加的 L2 惩罚反而被严重缩小，且权重衰减系数与学习率强耦合。
+
+AdamW 将权重衰减解耦，直接乘在参数本体上 `θ ← (1 - ηλ)θ - η m̂ₜ/(√v̂ₜ + ε)`，使各维参数承受统一尺度的收缩正则，显著提升泛化性与超参可迁移性。
 
 </details>
 
@@ -1640,7 +1674,9 @@ for epoch in range(1, 121):
 <details>
 <summary>点击展开参考答案</summary>
 
-① 不用 BatchNorm：变长序列与多卡/小 micro-batch 场景下，BN 依赖跨样本批统计量，`train()` 与 `eval()` 的 `running_mean/var` 极易失配且与梯度累积不等价。② 用 Pre-LN 取代 Post-LN：Pre-LN 把归一化放在残差分支内 `x + F(Norm(x))`，保留了无阻碍的恒等梯度高速通道，深层网络无需极端苛刻的 Warmup 即可稳定收敛。③ 用 RMSNorm 取代 LayerNorm：实验表明均值平移贡献微弱，真正核心是范数重缩放，砍掉减均值归约既保持精度又节省显存带宽与计算延迟。
+① 不用 BatchNorm：变长序列与多卡/小 micro-batch 场景下，BN 依赖跨样本批统计量，`train()` 与 `eval()` 的 `running_mean/var` 极易失配且与梯度累积不等价。② 用 Pre-LN 取代 Post-LN：Pre-LN 把归一化放在残差分支内 `x + F(Norm(x))`，保留了无阻碍的恒等梯度高速通道，深层网络无需极端苛刻的 Warmup 即可稳定收敛。
+
+③ 用 RMSNorm 取代 LayerNorm：实验表明均值平移贡献微弱，真正核心是范数重缩放，砍掉减均值归约既保持精度又节省显存带宽与计算延迟。
 
 </details>
 
@@ -1765,6 +1801,7 @@ def audit_optimizer_setup(model, optimizer):
     if missing:
         print("缺失示例:", missing[:5])
 ```
+
 
 ### 典型事故复盘
 

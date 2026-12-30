@@ -1,8 +1,8 @@
 # React Native + Expo 与新架构实战：从零基础到可发布商业应用
 
+
 以 TypeScript 与 Expo 为主轴，从项目组织、路由、布局、长列表和原生能力，进入 Hermes、JSI、Fabric、TurboModules 与 Expo Modules API，最后落到性能排障、内存、EAS 构建、合规热更新、升级迁移、符号化与商业架构。所有实验均可离线完成，示例强调同版本、同设备和可复现证据。
 
-<div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议具备 TypeScript/React 基础；从核心概念起步并逐步进入原生模块、构建和发布 · 零基础可边学边补</span></div></div>
 
 <!-- WIDGET:rn_arch_lab -->
 
@@ -488,7 +488,7 @@ Expo Modules API 提供统一的模块声明、异步函数和平台实现入口
 ### 第 28 课：与 Web 共享代码的边界：共享什么，隔离什么 `【进阶精通】`
 
 #### 场景与目标
-识别可在 Web 与 React Native 共享的纯 TypeScript 领域逻辑，同时隔离 DOM、路由、存储、样式和平台生命周期。 本课的目标不是罗列 API，而是能独立判断方案是否适配、识别关键依赖、构造可复现实验，并把结果沉淀为团队可复用的验收规则。
+识别可在 Web 与 React Native 共享的纯 TypeScript 领域逻辑，同时隔离 DOM（网页文档结构树）、路由、存储、样式和平台生命周期。 本课的目标不是罗列 API，而是能独立判断方案是否适配、识别关键依赖、构造可复现实验，并把结果沉淀为团队可复用的验收规则。
 精通不是掌握更多术语，而是能在冲突目标之间做可解释的取舍。要能定义质量标准、拆分责任边界、设计观测与止损机制，并把方案交给别人复现。最终产物应包含决策记录、自动化门禁、发布策略和复盘证据，而不是只留下个人经验。
 
 #### 原理与判断框架

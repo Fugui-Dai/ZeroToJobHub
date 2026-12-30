@@ -1,6 +1,7 @@
 # 野外蜂窝 IoT 与离网太阳能低功耗实战：4G Cat.1、NB-IoT、LoRaWAN、电池与 AT 指令（24 课 + 3 附录）
 
-> **课程衔接**：短距/广域协议理论对比见 [NFC/UWB/Thread/Matter/LoRa 全景](../wireless-lpwan-nfc-uwb-rf-course/短距与广域无线协议全景_NFC_UWB_Thread_Matter_LoRa教程.html)；云端平台接入见 [IoT 云平台·EMQX·安全 OTA](../iot-cloud-emqx-ota-platform-course/IoT云平台_EMQX集群_ThingsBoard与安全差分OTA工程实战教程.html)。
+
+> **课程衔接**：短距/广域协议理论对比见 [NFC/UWB/Thread/Matter/LoRa 全景](../wireless-lpwan-nfc-uwb-rf-course/短距与广域无线协议全景_NFC_UWB_Thread_Matter_LoRa教程.html)；云端平台接入见 [IoT 云平台·EMQX·安全 OTA](../mqtt-protocol-zero-to-master-course/MQTT协议零基础到精通_QoS_MQTT5_TLS与四端实战教程.html)。
 
 ## 阶段一：无 Wi-Fi 无市电场景选型（第 1–5 课）
 
@@ -440,7 +441,7 @@ def pack_telemetry(ts: int, temp_c: float, humi_pct: float, bat_mv: int) -> byte
 
 ### 第 20 课 `【核心必学】` 差分 OTA 在蜂窝网络上的实战铁律
 
-通过 `4G Cat.1` 或 `NB-IoT` 远程升级时，全量下发 `1–2MB` 固件包既消耗大量流量费，也大幅拉长射频开机时间、增加电池耗尽与变砖风险（详见 [IoT 云平台·EMQX·安全 OTA](../iot-cloud-emqx-ota-platform-course/IoT云平台_EMQX集群_ThingsBoard与安全差分OTA工程实战教程.html)）。
+通过 `4G Cat.1` 或 `NB-IoT` 远程升级时，全量下发 `1–2MB` 固件包既消耗大量流量费，也大幅拉长射频开机时间、增加电池耗尽与变砖风险（详见 [IoT 云平台·EMQX·安全 OTA](../mqtt-protocol-zero-to-master-course/MQTT协议零基础到精通_QoS_MQTT5_TLS与四端实战教程.html)）。
 
 | OTA 防护规则 | 工程做法 |
 | :--- | :--- |

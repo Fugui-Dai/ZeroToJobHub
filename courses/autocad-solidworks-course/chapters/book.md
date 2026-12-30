@@ -1,5 +1,6 @@
 # AutoCAD 2D 与 SolidWorks 3D 机械绘图零基础到出图实战（32 课 + 3 附录）
 
+
 > **权威标准与官方文档直链**（适配基线：`GB/T 14689 · GB/T 14690 · GB/T 17450 · GB/T 4457–4458 · GB/T 1182 · ISO 128 · ISO 2768 · ASME Y14.5` · 核验 `2026-12`）：[Autodesk AutoCAD 官方帮助文档](https://help.autodesk.com/view/ACD/) · [SOLIDWORKS 官方在线帮助](https://help.solidworks.com/) · [国家标准全文公开系统（GB/T 机械制图）](https://openstd.samr.gov.cn/) · [ISO 国际标准目录](https://www.iso.org/)
 
 > [!WARNING]

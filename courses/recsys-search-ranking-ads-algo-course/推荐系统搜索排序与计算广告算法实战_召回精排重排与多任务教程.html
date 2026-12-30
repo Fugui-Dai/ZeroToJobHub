@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ai_rec_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -1448,7 +1446,8 @@ print(&quot;watch_cnt bucket:&quot;, log_bucket(125.0))</code></pre></div>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 离线指标为什么会撒谎？AUC、GAUC、LogLoss、NDCG 与线上北极星"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 离线指标为什么会撒谎？AUC、GAUC、LogLoss、NDCG 与线上北极星</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <p>新手最困惑的一件事莫过于：<strong>“我的新模型离线 AUC 涨了 +0.5%，老板兴高采烈推上线，结果线上 CTR 跌了 1.8%！”</strong> 这不是玄学，而是全局 AUC 的数学定义本身存在盲区。</p>
-<p>设正样本集合 <code>P</code>、负样本集合 <code>N</code>，<strong>全局 AUC</strong> 衡量的是“随机抽一个正样本和一个负样本，模型给正样本打分高于负样本的概率”。在推荐系统里，不同用户的点击率天生悬殊：重度老用户随手点（基线 CTR = 40%），新用户只看不点（基线 CTR = 2%）。<strong>哪怕模型根本不懂个性化排序，只要学会“老用户打高分、新用户打低分”，全局 AUC 就能刷得很高！</strong> 但在真正线上刷新时，我们只关心<strong>同一个用户内部</strong>的候选物品谁排前面，从不需要拿张三的物品和李四的物品比高低。</p>
+<p>设正样本集合 <code>P</code>、负样本集合 <code>N</code>，全局 AUC 衡量的是“随机抽一个正样本和一个负样本，模型给正样本打分高于负样本的概率”。在推荐系统里，不同用户的点击率天生悬殊：重度老用户随手点（基线 CTR = 40%），新用户只看不点（基线 CTR = 2%）。哪怕模型根本不懂个性化排序，只要学会“老用户打高分、新用户打低分”，全局 AUC 就能刷得很高！</p>
+<p>但在真正线上刷新时，我们只关心同一个用户内部的候选物品谁排前面，从不需要拿张三的物品和李四的物品比高低。</p>
 <p><strong>GAUC（Group AUC）</strong> 正是为修复这一缺陷而生——它先分别计算每个用户 <code>u</code> 内部的正负样本 AUC，再按曝光量或点击量做加权平均：</p>
 <p><code>GAUC = ∑_u (w_u × AUC_u) ÷ ∑_u w_u</code>（其中仅保留既有正样本又有负样本的活跃用户，权重 <code>w_u</code> 常取用户曝光数 <code>impressions_u</code>）</p>
 <p>下面用一段纯 Python 代码直观演示“模型只会区分用户活跃度，不会排物品”时，AUC 如何严重虚高而 GAUC 立刻揭穿真相：</p>
@@ -2111,28 +2110,19 @@ def select_arm_thompson(successes, failures):
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
 <ol><li><strong>永远先看全链路穿透，再卷精排网络</strong>：团队连续花两个月把精排从 DCN 换成复杂注意力只涨了 0.1% CTR，结果拉一次“全库穿透评估”发现：因为粗排冷启配额误杀，35% 的高完播新视频根本没进精排！修一个粗排配置收益顶得上半年的模型重构。</li><li><strong>线上 80ms 延迟里，特征拉取往往比模型前向更慢</strong>：别只会优化 PyTorch 算子，先给 Redis/KV 特征查询加上本地 LRU 热缓存、压缩序列化协议（Protobuf/FlatBuffers）与超时降级熔断。</li><li><strong>小改动也要保留可回滚快照</strong>：任何新特征上线都必须带上独立的动态开关（Feature Flag），一旦大盘指标波动，30 秒内切回关闭状态，绝不靠回滚镜像慢腾腾发版。</li><li><strong>把负反馈当成比点赞贵 10 倍的黄金信号</strong>：用户主动点“不感兴趣”的成本远高于随手点赞，它往往是留存崩盘的先行指标，务必在实时流里快速响应。</li></ol>
-<h3 id="sec-7-1116" class="sub-h3">典型事故复盘</h3>
+<h3 id="sec-7-1135" class="sub-h3">典型事故复盘</h3>
 <blockquote class="callout"><strong>真实典型案例——“多目标模型一上线，大盘人均时长涨了 4%，但 7 日留存暴跌 1.2%”</strong><br />某团队在多目标融分里大幅调高了“绝对观看时长”权重并上线了新版本。第 1 周看报喜一片：人均时长涨了 +4.1%！但两周后复盘 7 日留存却莫名下滑。深入下钻切片才发现：<strong>模型偷偷倾向于大量推荐 15 分钟以上且开头留钩子的超长合集视频</strong>——用户虽然被迫多看了几分钟，但信息密度极低、刷两条就累了，次日打开 App 的意愿剧降。<br /><strong>复盘根治措施</strong>：① 将绝对时长目标替换为消除长度混杂偏置的 <strong>D2Q 相对分位数</strong>；② 融分中新增“有效完播”与“滑走快退惩罚”；③ 建立实验上线硬门禁：<strong>时长涨必须伴随次留/7 留不跌且负反馈率不恶化</strong>，才允许推全。</blockquote>
-<h3 id="sec-7-1124" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-1143" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>AUC</code></strong></td><td>Area Under ROC Curve</td><td>分类模型区分能力分（0.5 瞎猜，越接近 1 越好）</td></tr><tr><td><strong><code>HNSW</code></strong></td><td>Hierarchical Navigable Small World</td><td>向量库最常用的高速近邻搜索索引</td></tr><tr><td><strong><code>LLM</code></strong></td><td>Large Language Model</td><td>大语言模型，擅长理解和生成文字与代码</td></tr><tr><td><strong><code>PID</code></strong></td><td>Process ID</td><td>操作系统给每个正在运行的程序分配的唯一进程编号</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>ROI</code></strong></td><td>Return on Investment</td><td>投入产出比：花 1 块钱投入最终净赚回多少</td></tr><tr><td><strong><code>QPS</code></strong></td><td>Queries Per Second</td><td>每秒请求/查询数，衡量系统压力</td></tr><tr><td><strong><code>BM25</code></strong></td><td>Best Matching 25</td><td>经典关键词相关性打分算法</td></tr><tr><td><strong><code>SLA</code></strong></td><td>Service Level Agreement</td><td>对外承诺的服务可用率合同（如 <code>99.9%</code>）</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>IPS</code></strong></td><td>Intrusion Prevention System</td><td>入侵防御系统：发现攻击流量直接在线拦截</td></tr><tr><td><strong><code>LRU</code></strong></td><td>Least Recently Used</td><td>最近最少使用缓存淘汰策略</td></tr><tr><td><strong><code>HBM</code></strong></td><td>High Bandwidth Memory</td><td>堆叠在 AI 芯片旁的超高带宽显存</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr></tbody></table></div>
-<h3 id="sec-7-1144" class="sub-h3">精通级毕业验收项目与交付标准（推荐系统、搜索排序与计算广告算法：召回、粗排、精排与多任务学习（32 课 + 3 附录））</h3>
+<h3 id="sec-7-1163" class="sub-h3">精通级毕业验收项目与交付标准（推荐系统、搜索排序与计算广告算法：召回、粗排、精排与多任务学习（32 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。核心检验术语：<code>AUC</code>、<code>HNSW</code>、<code>LLM</code>、<code>PID</code>。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_PLACEHOLDER_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
-  <div class="ztjh-ph-head">
-    <h2>待补图解占位（3 张 · 可交由豆包生成）</h2>
-    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
-  </div>
-  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-452"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-452</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/recsys-search-ranking-ads-algo-course/01-recsys-four-stage-funnel.webp</span></div><figcaption class="ztjh-ph-cap">工业推荐漏斗：百万物品池经多路召回、粗排、精排到重排打散全链路图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-453"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-453</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/recsys-search-ranking-ads-algo-course/02-two-tower-din-mmoe-arch.webp</span></div><figcaption class="ztjh-ph-cap">双塔召回、用户行为序列注意力（DIN）与多目标专家门控（MMoE/PLE）架构图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-454"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-454</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/recsys-search-ranking-ads-algo-course/03-ads-ecpm-rerank-diversity.webp</span></div><figcaption class="ztjh-ph-cap">内容推荐与计算广告 eCPM 混排、多样性打散与冷启动探索平衡图</figcaption></figure></div>
-</section>
-<!-- ZTJH_PLACEHOLDER_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "ai_rec_v1", "total": 35};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "ai_rec_v1", "total": 35, "doneKey": "ai_rec_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

@@ -1,5 +1,6 @@
 # MyBatis 与 MyBatis-Plus 实战精通（22 课 + 3 附录）
 
+
 > **安全红线**：动态表名或排序列须先通过严格白名单映射，所有业务输入值一律使用 **`#{}`** 预编译占位符，严禁直接拼接 **`${}`** 引发 SQL 注入。版本参数以 [MyBatis 官方文档](https://mybatis.org/mybatis-3/) 与 [MyBatis-Plus 官方文档](https://baomidou.com/) 最新说明为准。
 >
 > **课程衔接**：先修 Java 语言请看 [《Java SE 核心语言》](../java-core-se-course/Java_SE核心语言零基础到进阶_JDK21教程.html)；整合 Spring Boot 请看 [《Spring Boot 实战》](../springboot-zero-to-job/SpringBoot从零到求职完整教程.html)；原 100 课合集保留在 [《Java 与 MyBatis（100 课合集）》](../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html)。

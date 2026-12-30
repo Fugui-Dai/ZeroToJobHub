@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("be_biz_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -59,7 +57,7 @@
 <blockquote class="callout callout-warning"><strong>前置知识与本课定位</strong>：请先掌握任意一门后端语言、SQL 与 <a href="../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html">《认证授权》</a>。本课聚焦真实业务上线必踩的高代价工程模式：资金精度、状态机、防超卖、异步重试、Webhook、大导出、深分页、软删除、时区与多租户隔离。</blockquote>
 <blockquote class="callout"><strong>主流开发工具与工程环境</strong>：代码与 SQL 迁移编写使用 <strong>VS Code（REST Client / SQLTools / Docker / Git 扩展）</strong> 或 <strong>JetBrains 系列（IntelliJ IDEA / GoLand / DataGrip）</strong>，不用系统记事本。联调与调度配合 <strong>Stripe CLI / 微信支付沙箱</strong>、<strong>Temporal / BullMQ / XXL-JOB</strong> 与 <strong>dbmate / Flyway</strong>。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：资金、订单状态机与防超卖（第 1–6 课）</h2></section>
-<h3 id="sec-1-10" class="sub-h3">核心业务工程术语与类比速查</h3>
+<h3 id="sec-1-11" class="sub-h3">核心业务工程术语与类比速查</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>大白话定义与类比</th><th>核心防线</th></tr></thead><tbody><tr><td><strong>最小货币单位</strong></td><td>不存 <code>19.90 元</code>，直接存整数 <code>1990 分</code>，规避二进制浮点误差</td><td><code>BIGINT</code> + <code>currency</code> 字段</td></tr><tr><td><strong>CAS 乐观锁</strong></td><td>改状态时附带“必须还是上一个状态”条件，防止乱序覆盖</td><td><code>WHERE order_no=? AND status=&#x27;PENDING_PAY&#x27;</code></td></tr><tr><td><strong>双录不可变流水</strong></td><td>类似银行纸质存折，只准追加新行、不准擦改旧记录</td><td><code>ledger_entries</code>（禁 <code>UPDATE / DELETE</code>）</td></tr><tr><td><strong>死信队列（DLQ）</strong></td><td>重试耗尽仍失败的消息转入“异常隔离筐”，告警后人工排查重放</td><td>独立队列 + 监控 + 重放脚本</td></tr><tr><td><strong>防腐层（Adapter）</strong></td><td>把微信/Stripe 等第三方私有字段包在独立模块内，防止污染核心订单代码</td><td>统一内部领域接口</td></tr><tr><td><strong>键集游标分页</strong></td><td>记住上一页末条的 <code>(created_at, id)</code> 书签向后翻，拒绝深度 <code>OFFSET</code></td><td>联合索引范围扫描</td></tr></tbody></table></div>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 金钱存储铁律：禁用 float / double 算钱"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 金钱存储铁律：禁用 <code>float / double</code> 算钱</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
 <p>IEEE-754 二进制浮点无法精确表示十进制小数 <code>0.1</code> 与 <code>0.2</code>，计算 <code>0.1 + 0.2</code> 得到 <code>0.30000000000000004</code>。累加一万笔退款与分摊后，财务对账必然出现分角差额。</p>
@@ -100,6 +98,7 @@ print(split_discount_cents([1000, 1000, 1000], 100))</code></pre></div>
 <p>标准目录骨架：<code>api/</code>（接口层）、<code>service/</code>（业务编排与状态机）、<code>domain/</code>（实体与枚举）、<code>infra/</code>（DB / MQ / 三方支付 Adapter）、<code>jobs/</code>（定时查单补偿与对账任务）。</p>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 订单状态机设计（杜绝已取消订单变已支付）"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 订单状态机设计（杜绝已取消订单变已支付）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<blockquote class="callout callout-tip"><strong>大白话理解</strong>：订单状态机就是<strong>严格的单行道</strong>——只允许“待支付 → 已支付 → 已发货 → 已完成”，数据库更新语句必须带 <code>WHERE status = &#x27;PENDING_PAY&#x27;</code> 条件，杜绝回调延迟把已取消订单改回已支付。</blockquote>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">               ┌────────(超时关单 / 用户取消)────────► CLOSED
                │                                        ▲
   PENDING_PAY ─┴─(验签 + 核金额 + CAS 成功)──► PAID ──► SHIPPED ──► COMPLETED
@@ -170,21 +169,10 @@ return 1       -- 预扣成功，后续投递 MQ 异步落库建单</code></pre>
 #widget-payment_webhook_lab th{background:#0f172a!important}
 
 }
-#widget-payment_webhook_lab html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+html[data-theme="dark"] #widget-payment_webhook_lab{background:#0f172a!important;color:#e2e8f0!important}
 
 
-#widget-payment_webhook_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
-html[data-theme='dark'] #widget-payment_webhook_lab .wrap,html[data-theme='dark'] #widget-payment_webhook_lab .card,html[data-theme='dark'] #widget-payment_webhook_lab .panel,html[data-theme='dark'] #widget-payment_webhook_lab .box,html[data-theme='dark'] #widget-payment_webhook_lab .step,html[data-theme='dark'] #widget-payment_webhook_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
-html[data-theme='dark'] #widget-payment_webhook_lab .res,html[data-theme='dark'] #widget-payment_webhook_lab .detail,html[data-theme='dark'] #widget-payment_webhook_lab .out,html[data-theme='dark'] #widget-payment_webhook_lab .note,html[data-theme='dark'] #widget-payment_webhook_lab .result,html[data-theme='dark'] #widget-payment_webhook_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
-html[data-theme='dark'] #widget-payment_webhook_lab .sub,html[data-theme='dark'] #widget-payment_webhook_lab label,html[data-theme='dark'] #widget-payment_webhook_lab small,html[data-theme='dark'] #widget-payment_webhook_lab p{color:#cbd5e1!important}
-html[data-theme='dark'] #widget-payment_webhook_lab h3,html[data-theme='dark'] #widget-payment_webhook_lab h4,html[data-theme='dark'] #widget-payment_webhook_lab b,html[data-theme='dark'] #widget-payment_webhook_lab strong{color:#f1f5f9!important}
-html[data-theme='dark'] #widget-payment_webhook_lab input,html[data-theme='dark'] #widget-payment_webhook_lab select,html[data-theme='dark'] #widget-payment_webhook_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
-html[data-theme='dark'] #widget-payment_webhook_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
-html[data-theme='dark'] #widget-payment_webhook_lab .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
-html[data-theme='dark'] #widget-payment_webhook_lab .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
-html[data-theme='dark'] #widget-payment_webhook_lab code{background:#0f172a!important;color:#7dd3fc!important}
-html[data-theme='dark'] #widget-payment_webhook_lab table,html[data-theme='dark'] #widget-payment_webhook_lab th,html[data-theme='dark'] #widget-payment_webhook_lab td{border-color:#334155!important;color:#e2e8f0!important}
-html[data-theme='dark'] #widget-payment_webhook_lab th{background:#0f172a!important}</style>
+#widget-payment_webhook_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}</style>
 <div class="wrap">
   <h3>支付订单状态机 &amp; 回调幂等模拟器</h3>
   <p class="sub">亲手点“重复回调 / 篡改金额 / 掉单主动查单 / 取消后才来支付通知”，看后端 CAS 怎么护住钱袋子。</p>
@@ -424,7 +412,7 @@ def verify_with_rotation(raw_body: bytes, timestamp: str, sig_header: str, secre
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：大文件导入导出、报表与搜索体验（第 16–19 课）</h2></section>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 导出 50 万行 Excel 为什么把后端 OOM？"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 导出 50 万行 Excel 为什么把后端 OOM？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>同步执行 <code>SELECT * FROM orders</code> 把 50 万行全拽进内存并构造完整 DOM <code>.xlsx</code> 对象树，单次即可吃掉数 GB 触发容器 OOM Kill。</p>
+<p>同步执行 <code>SELECT * FROM orders</code> 把 50 万行全拽进内存并构造完整 DOM（网页文档结构树） <code>.xlsx</code> 对象树，单次即可吃掉数 GB 触发容器 OOM Kill。</p>
 <p><strong>生产导出 4 步</strong>：① 异步任务返回 <code>202</code>；② 键集游标（<code>WHERE id &gt; last_id ORDER BY id LIMIT 2000</code>）分批拉取并流式写 CSV 或 Streaming XLSX（如 EasyExcel / <code>openpyxl</code> <code>write_only=True</code>）；③ 上传对象存储 OSS/S3 返回短时预签名下载链接（如 24h）；④ <strong>防 CSV 公式注入</strong>。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def sanitize_csv_cell(value: object) -&gt; str:
     &quot;&quot;&quot;防止 Excel 打开 =CMD|... 等恶意公式触发代码执行。&quot;&quot;&quot;
@@ -605,9 +593,9 @@ func (r *OrderRepo) GetByOrderNo(ctx context.Context, tc TenantCtx, orderNo stri
 <section class="stage-banner" id="stage-7"><h2>附录 B：配套阅读</h2></section>
 <ul><li><a href="../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html">《分布式系统深入》</a></li><li><a href="../company-finance-accounting-course/公司财务_会计报表与创业财税合规教程.html">《公司财务与创业财税》</a></li></ul>
 <section class="stage-banner" id="stage-8"><h2>附录 C：可运行阶梯实验与验收指南（含失败路径）</h2></section>
-<h3 id="sec-8-662" class="sub-h3">C1 诚实证据边界声明</h3>
+<h3 id="sec-8-665" class="sub-h3">C1 诚实证据边界声明</h3>
 <ul><li>以下 4 个实验仅依赖 <strong>Python 3 标准库（<code>sqlite3 / hmac / hashlib / json</code>）</strong>，可直接复制运行。</li><li>它们不是生产级实现：未接入真实支付平台官方 SDK、公网 HTTPS、证书轮换、异步队列与监控告警。真实资金系统必须遵循平台官方文档并完成沙箱联调与对账演练。</li></ul>
-<h3 id="sec-8-667" class="sub-h3">C2 阶梯实验（整数分 → 幂等 → 验签 → 对账）</h3>
+<h3 id="sec-8-670" class="sub-h3">C2 阶梯实验（整数分 → 幂等 → 验签 → 对账）</h3>
 <p><strong>实验 1：用 <code>float</code> 算钱丢分复现</strong></p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">print(&quot;0.1 + 0.2 =&quot;, 0.1 + 0.2)                  # 0.30000000000000004
 print(&quot;0.1 + 0.2 == 0.3 ?&quot;, (0.1 + 0.2) == 0.3)  # False
@@ -669,9 +657,9 @@ paid 状态 -&gt; 1
 漏单(本地有平台无): [&#x27;C&#x27;]
 多单(平台有本地无): [&#x27;D&#x27;]
 金额不符: [&#x27;B&#x27;]</code></pre></div>
-<h3 id="sec-8-741" class="sub-h3">C3 常见踩坑排查表</h3>
+<h3 id="sec-8-744" class="sub-h3">C3 常见踩坑排查表</h3>
 <div class="table-wrap"><table><thead><tr><th>症状</th><th>根因</th><th>排查方向</th><th>修复措施</th></tr></thead><tbody><tr><td>对账差 1 分钱</td><td>使用 <code>float</code> 算钱</td><td>复现 <code>0.1+0.2</code> 并查字段类型</td><td>改 <code>BIGINT</code> 分或 <code>DECIMAL</code> + <code>currency</code></td></tr><tr><td>重复回调发两次券</td><td>无唯一键幂等约束</td><td>查 <code>webhook_events</code> 索引</td><td><code>event_id UNIQUE</code> / <code>ON CONFLICT DO NOTHING</code></td></tr><tr><td>伪造回调变成已支付</td><td>漏验签或后验签</td><td>检查 <code>hmac.compare_digest</code> 顺序</td><td>先验签 → 核金额 → 幂等 → CAS 改状态</td></tr><tr><td>回调超时触发重试风暴</td><td>同步执行慢业务逻辑</td><td>查看回调耗时日志</td><td>落库去重秒回 <code>200</code>，后台异步消费</td></tr><tr><td>对账只比总额漏单</td><td>正负差异相互抵消</td><td>按 <code>order_no</code> 集合求差</td><td>输出漏单/多单/金额差三类清单</td></tr><tr><td>多租户串数</td><td>SQL 漏 <code>tenant_id</code></td><td>审计 WHERE 与回归用例</td><td>全链路强制 <code>tenant_id</code> + 越权单测</td></tr></tbody></table></div>
-<h3 id="sec-8-752" class="sub-h3">C4 验收题（4 题，先作答再展开）</h3>
+<h3 id="sec-8-755" class="sub-h3">C4 验收题（4 题，先作答再展开）</h3>
 <details class="qa-box">
 <summary>1. <code>0.1 + 0.2 == 0.3</code> 为什么是 False？生产该怎么存钱？</summary><div class='qa-body'>
 <p>二进制浮点无法精确表示 0.1/0.2。生产使用最小货币单位整数（分）<code>BIGINT</code> 或 <code>DECIMAL</code> 并同时记录 <code>currency</code>，零小数位币种（如日元）单独处理换算。</p>
@@ -690,38 +678,24 @@ paid 状态 -&gt; 1
 </div></details>
 <hr />
 <section class="stage-banner" id="stage-9"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-9-778" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-9-781" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>资金代码默认存整数分 <code>BIGINT</code> + <code>currency</code>；价格服务端重算；支付回调严格执行「验签 → 核金额 → CAS 状态机 → 查单补偿 → T+1 对账」。</li><li>Webhook 验签必须读取<strong>未解析原始字节流 <code>raw_body</code></strong>，落库去重秒回 <code>200</code> 再异步执行业务，并做好 SSRF 防护与双密钥轮换。</li><li>大表导出走游标流式写 CSV/XLSX 上传 OSS，转义 <code>= + - @</code> 防公式注入；全栈时间统一存 <strong><code>UTC</code></strong>。</li></ol>
-<h3 id="sec-9-783" class="sub-h3">二、新人高频故障与排查顺序</h3>
+<h3 id="sec-9-786" class="sub-h3">二、新人高频故障与排查顺序</h3>
 <blockquote class="callout">⚠️ 典型事故：支付回调漏验签/漏防重入造成重复发券或伪造入账；本地时间入库跨时区账期错乱；十万行 Excel 全放内存导致 OOM。排查顺序：① 支付回调补齐「验签 → 核金额 → 幂等锁 → 不可变流水」；② 时间统一改 <code>UTC</code>；③ 导入导出改异步流式读写。</blockquote>
-<h3 id="sec-9-786" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-9-789" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><strong>Stripe CLI</strong> / 微信支付沙箱（本地转发事件回调与验签联调）</li><li><strong>Temporal</strong> / <strong>BullMQ</strong> / <strong>XXL-JOB</strong>（可靠分布式延迟任务与编排）</li><li><code>dbmate</code> / <strong>Flyway</strong>（版本化管理财务与订单 Schema 迁移）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：涉及资金与权益必配不可变流水表与每日对账脚本 → Webhook 秒回 <code>200</code> 后异步消费 → 多租户查询统一强制 <code>tenant_id</code>。</blockquote>
-<h3 id="sec-9-794" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-9-797" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>CSV</code></strong></td><td>Comma-Separated Values</td><td>逗号分隔纯文本表格，Excel 和代码都能直接读写</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>SSRF</code></strong></td><td>Server-Side Request Forgery</td><td>服务端请求伪造：诱骗服务器访问自己内网地址</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>SKU</code></strong></td><td>Stock Keeping Unit</td><td>最小库存单位（如“红色 L 码”算一个 SKU）</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>QPS</code></strong></td><td>Queries Per Second</td><td>每秒请求/查询数，衡量系统压力</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr><tr><td><strong><code>WebSocket</code></strong></td><td>WebSocket</td><td>一次握手后双方随时互相发消息的双向长连接</td></tr><tr><td><strong><code>S3</code></strong></td><td>Simple Storage Service</td><td>对象存储协议标准，用来存图片、视频和备份</td></tr><tr><td><strong><code>REST</code></strong></td><td>Representational State Transfer</td><td>最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE）</td></tr><tr><td><strong><code>K8s</code></strong></td><td>Kubernetes</td><td>容器编排系统：自动管大规模容器扩缩容与自愈</td></tr></tbody></table></div>
-<h3 id="sec-9-814" class="sub-h3">精通级毕业验收项目与交付标准（业务后端核心实战：支付对账 / 异步任务 / Webhook / 导入导出 / 时区与多租户）</h3>
+<h3 id="sec-9-817" class="sub-h3">精通级毕业验收项目与交付标准（业务后端核心实战：支付对账 / 异步任务 / Webhook / 导入导出 / 时区与多租户）</h3>
 <ul><li><strong>综合实战任务</strong>：针对本课核心场景设计完整契约与状态机（含幂等、权限归属、对账或限流方案）。核心检验术语：<code>CSV</code>、<code>API</code>、<code>SSRF</code>、<code>OOM</code>。</li><li><strong>安全与边界红线</strong>：涉及资金与身份严格保留可追溯审计流水。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>任何重试、越权参数或部分失败都不会造成重复扣费或越权泄密</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只靠前端隐藏按钮防越权，或未做唯一幂等键防并发重放</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（1 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/backend-business-patterns-course/01-overview-concept.webp" data-ztjh-cap="支付对账与异步可靠订单处理流水线"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/backend-business-patterns-course/01-overview-concept.webp" alt="支付对账与异步可靠订单处理流水线" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>支付对账与异步可靠订单处理流水线</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "be_biz_v1", "total": 24};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "be_biz_v1", "total": 24, "doneKey": "be_biz_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

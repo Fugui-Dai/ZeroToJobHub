@@ -1,5 +1,6 @@
 # STM32 裸机、HAL/LL 与 FreeRTOS 固件开发精通：时钟 DMA、外设总线、低功耗与 IAP 升级（32 课 + 3 附录）
 
+
 > **硬件与电气安全边界**：嵌入式实验与量产调试必须严格遵守低压直流实验台安全规范。1）**严禁使用普通示波器地夹、ST-Link/J-Link 或 USB 调试器直接探测未隔离的市电交流（AC 220V/110V）及强电高压母线**，调试强电驱动板必须使用高压差分探头与隔离变压器；2）**锂电池实验须配保护板（BMS）与限流稳压电源**，严禁短路、反接、过充或穿刺电池，调试电机/功率板先限流再满载；3）**做好防静电（ESD）与焊接安全**：佩戴接地防静电手环操作暴露芯片，电烙铁/热风枪使用后断电归位并保持通风，避免无铅/含铅焊烟吸入；4）Bootloader、Flash 选项字节与读保护（RDP）实验务必在自有开发板上验证，切勿在未确认恢复方案前锁死 SWD 调试接口。
 
 ## 阶段一：零基础筑基——Cortex-M 架构、内存映射、时钟树与现代工具链（第 1–6 课）
@@ -12,11 +13,13 @@
 
 <!-- WIDGET:stm32_rtos_lab -->
 
-第一个标签页是 **PWM 定时器与 UART 波特率误差计算器**。点击预设“F4 电机 20 kHz @168MHz”，你会立刻看到 `PSC = 0`、`ARR = 8399` 时计数时钟达 168 MHz、最小脉宽分辨率约 6 ns、等效位宽高达 13.04 bit；而切到“F1 舵机 50 Hz @72MHz”时，`PSC = 71`、`ARR = 19999` 刚好让每个计数刻度等于 1 μs，舵机 1.5 ms 中位就是直观的 `CCR = 1500`。下方的 USART BRR 计算器会直观提醒你：当 APB 时钟较低而目标波特率飙升到 921600 bps 时，OVER16 模式的相对误差可能突破 1.5%，随时触发 `FE`（帧错误）乱码。
+第一个标签页是 **PWM 定时器与 UART 波特率误差计算器**。点击预设“F4 电机 20 kHz @168MHz”，你会立刻看到 `PSC = 0`、`ARR = 8399` 时计数时钟达 168 MHz、最小脉宽分辨率约 6 ns、等效位宽高达 13.04 bit；而切到“F1 舵机 50 Hz @72MHz”时，`PSC = 71`、`ARR = 19999` 刚好让每个计数刻度等于 1 μs，舵机 1.5 ms 中位就是直观的 `CCR = 1500`。
 
-第二个标签页是 **FreeRTOS 堆/栈与低功耗续航估算器**。切换“F103C8 (20KB SRAM) 精简节点”与“F407 (128KB SRAM) 工业控制”，你会清楚看到为什么小容量 MCU 上乱开 4 KB 任务栈或滥用队列会快速耗尽 Heap；再把休眠电流从 6.5 μA 改成 80 μA，续航条会立刻报警——很多野外节点并非软件逻辑耗电，而是某一个忘记配置的浮空 GPIO 在默默漏电。
+下方的 USART BRR 计算器会直观提醒你：当 APB 时钟较低而目标波特率飙升到 921600 bps 时，OVER16 模式的相对误差可能突破 1.5%，随时触发 `FE`（帧错误）乱码。
 
-第三个标签页是 **HardFault / I2C / DMA 故障取证决策树与 CFSR 解码器**。遇到崩溃时切忌第一时间重启，输入 `0x00008200` 试试，它能秒级拆解出 `PRECISERR + BFARVALID`，告诉你崩溃现场的精确非法地址就躺在 `SCB->BFAR` 寄存器里。学会用这套工具化思维，你就已经领先绝大多数只会抄例程的初学者了。
+第二个标签页是 **FreeRTOS 堆/栈与低功耗续航估算器**。切换“F103C8 (20KB SRAM) 精简节点”与“F407 (128KB SRAM) 工业控制”，你会清楚看到为什么小容量 MCU 上乱开 4 KB 任务栈或滥用队列会快速耗尽 Heap；再把休眠电流从 6.5 μA 改成 80 μA，续航条会立刻报警——很多野外节点并非软件逻辑耗电，而是某一个忘记配置的浮空 GPIO（芯片通用输入输出引脚） 在默默漏电。
+
+第三个标签页是 **HardFault / I2C（双线短距芯片通信总线） / DMA 故障取证决策树与 CFSR 解码器**。遇到崩溃时切忌第一时间重启，输入 `0x00008200` 试试，它能秒级拆解出 `PRECISERR + BFARVALID`，告诉你崩溃现场的精确非法地址就躺在 `SCB->BFAR` 寄存器里。学会用这套工具化思维，你就已经领先绝大多数只会抄例程的初学者了。
 
 ### 第 2 课 `【零基础必修】` STM32 产品家族与 ARM Cortex-M 内核全景
 
@@ -86,7 +89,10 @@ SECTIONS
 }
 ```
 
-作为合格的固件工程师，每次编译完都要学会用 `arm-none-eabi-size` 看一眼三个核心数字：`text`（代码+只读常量，占 Flash）、`data`（有非零初值的全局变量，同时占 Flash 和 SRAM）、`bss`（初值为 0 的全局变量，只占 SRAM）。如果在函数里声明了一个 `const uint8_t lut[4096]` 却漏写了 `const`，它就会从只读 Flash 悄悄搬进宝贵的 SRAM 里，白白吃掉 4 KB 内存！而在 H7 上做 DMA 时，使用 `__attribute__((section(".dma_buf")))` 配合链接脚本将缓冲精确锁进非 Cache 的 AXI SRAM / SRAM1，是从根源上杜绝疑难杂症的标准工程做法。
+
+作为合格的固件工程师，每次编译完都要学会用 `arm-none-eabi-size` 看一眼三个核心数字：`text`（代码+只读常量，占 Flash）、`data`（有非零初值的全局变量，同时占 Flash 和 SRAM）、`bss`（初值为 0 的全局变量，只占 SRAM）。如果在函数里声明了一个 `const uint8_t lut[4096]` 却漏写了 `const`，它就会从只读 Flash 悄悄搬进宝贵的 SRAM 里，白白吃掉 4 KB 内存！
+
+而在 H7 上做 DMA 时，使用 `__attribute__((section(".dma_buf")))` 配合链接脚本将缓冲精确锁进非 Cache 的 AXI SRAM / SRAM1，是从根源上杜绝疑难杂症的标准工程做法。
 
 ### 第 4 课 `【零基础必修】` 启动文件全流程解析：上电第一条指令到进入 main
 
@@ -133,6 +139,7 @@ LoopFillZerobss:
   bl    main                /* 5. 正式跳入用户 C 代码世界 */
   b     .                   /* 若 main 返回，原地死循环兜底 */
 ```
+
 
 看清了这段流程，以下三个常见问题可直接理清：
 - **为什么 `int g_flag = 5;` 上电确实是 5，而 `int g_buf[100];` 一定是 0？** 因为 `Reset_Handler` 在跳进 `main` 前替你搬运了 `.data` 并清零了 `.bss`。如果某些关键变量希望**软复位后不丢失**（例如崩溃现场日志、重启次数计数器），可以把它们放进标有 `(NOLOAD)` 的 `.noinit` 段，启动代码不去清零它，上电后就能读到上一次复位前的遗留现场。
@@ -189,6 +196,7 @@ target_link_options(stm32_node PRIVATE
 )
 ```
 
+
 上述编译选项里有三把工程利器值得死记：
 - `-ffunction-sections -fdata-sections` 配合链接参数 `-Wl,--gc-sections`：把每个函数和全局变量放进独立段，链接时自动剔除所有未被调用的死代码，Flash 体积往往直接瘦身 30%–50%；
 - `-Wl,-Map=build/stm32_node.map,--cref`：生成内存分布地图文件，一旦 SRAM 或 Flash 爆了，打开 `.map` 按体积排序一眼就能揪出哪个缓冲或库函数吃掉了空间；
@@ -207,7 +215,7 @@ GPIO 并非理想的数字开关。每个 STM32 IO 引脚内部都由一对互�
 
 | GPIO 模式 | 内部开关状态 | 能否主动输出高电平 | 典型应用场景 | 电气与低功耗注意点 |
 | :--- | :--- | :--- | :--- | :--- |
-| 推挽输出 (PP) | P-MOS 与 N-MOS 交替导通 | 能（强驱动拉高/拉低） | LED、蜂鸣器、SPI、UART TX、PWM | **严禁两颗芯片推挽输出直接对连**，高低对冲会短路发热 |
+| 推挽输出 (PP) | P-MOS 与 N-MOS 交替导通 | 能（强驱动拉高/拉低） | LED、蜂鸣器、SPI（四线高速芯片通信总线）、UART TX、PWM | **严禁两颗芯片推挽输出直接对连**，高低对冲会短路发热 |
 | 开漏输出 (OD) | 禁用 P-MOS，仅保留 N-MOS | 不能（高电平呈高阻态） | I2C (SCL/SDA)、单总线、线与中断、电平转换 | **必须外接上拉电阻**（I2C 典型 2.2–4.7 kΩ）；支持“FT”耐 5V 引脚做 3.3V→5V 兼容 |
 | 上/下拉输入 (PU/PD) | 接通内部 40 kΩ 弱电阻 | 输入模式 | 机械按键、浮空信号防抖 | 强干扰长线场景不可仅靠内部弱电阻，须外加 4.7–10 kΩ 硬上拉 |
 | 浮空输入 (Floating) | 上下全断开，直连施密特触发器 | 输入模式 | 外部已确定有驱动源的信号 | **悬空引脚电压处于半高不定区，MOS 直通漏电可达数百 μA！** |
@@ -279,6 +287,7 @@ SCB_InvalidateDCache_by_Addr((uint32_t *)dma_rx_buf, sizeof(dma_rx_buf));
 process_frame(dma_rx_buf, sizeof(dma_rx_buf));
 ```
 
+
 **路线 B（大型工业项目更推荐）**：在链接脚本中划出一段 32 KB 的 `.dma_nocache` 专用段（位于 AXI SRAM 或 SRAM1/2），并在系统启动时用 **MPU（内存保护单元）**将该区域属性设为 `Non-Cacheable / Shareable`（`TEX=1, C=0, B=0`）。之后放进这个段的所有 DMA 缓冲无需手动刷 Cache，代码更干净、永无漏调隐患。注意：若用路线 A，绝对不要让 DMA 缓冲与普通变量共享同一条 32 字节 Cache Line，否则 `Invalidate` 会顺手把相邻普通变量的修改一起抹掉。
 
 ### 第 11 课 `【核心必学】` 定时器全家桶：PSC/ARR/PWM、死区互补与编码器接口
@@ -316,6 +325,7 @@ HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc_dma_buf, 256);
 HAL_TIM_Base_Start(&htim3);
 ```
 
+
 影响 STM32 ADC 真实精度的五个隐藏杀手（12 位标称值往往只有 9–10 位有效位 ENOB）：
 1. **源阻抗与采样时间（Sampling Time）不匹配**：ADC 内部有个采样保持电容（通常约 4–8 pF），必须留足充电时间。当外部接 100 kΩ 分压电阻测电池电压时，若采样周期仍沿用默认的 2.5 个 ADC 时钟，读数会严重偏低且受上一个通道残余电荷串扰！遇到高阻源必须把 `SamplingTime` 拉长到 47.5–640.5 周期，并在输入端并联 10–100 nF 储荷电容。
 2. **`VREF+` 基准电压漂移**：普通开发板直接把 3.3V LDO 当作 `VDDA/VREF+`，LDO 满载跌压 50 mV 就会导致所有 ADC 读数凭空漂移 1.5%！更稳妥的做法是使用外部基准芯片（如 REF3030），或者**同时采集内部基准通道 `VREFINT`**，利用出厂写入 Flash 的校准值 `VREFINT_CAL` 实时反算真实的 `VDDA`：
@@ -335,7 +345,9 @@ HAL_TIM_Base_Start(&htim3);
 
 **看门狗最致命的工程误区，叫“假喂狗”**：错误做法是在最高优先级定时器中断或独立任务中无条件执行 `HAL_IWDG_Refresh(&hiwdg)`。结果业务主循环和通信任务早就死锁了，喂狗中断却还在勤勤恳恳地每 500 ms 喂一次狗，导致设备彻底“植物人化”永远不重启！
 
-正确的**多任务健康度聚合喂狗模型**是：由专门的监控任务（最低优先级，确保 CPU 没被高优先级任务饿死）维护一个位掩码 `g_alive_mask`。传感任务、控制任务、通信任务各自完成一轮真实业务循环后才置位对应的心跳 bit；只有当所有关键业务 bit 全部齐聚时，监控任务才执行真正的硬件喂狗并清零掩码！此外，量产系统复位后第一时间应读取 `RCC->CSR`（复位原因寄存器）并立即清除标志（`RMVF`），把“上电复位 / 看门狗复位 / 软件复位 / 欠压复位”记入非易失日志——这样现场设备偶尔重启一次，你一眼就能分辨是用户断电还是固件死机。
+正确的**多任务健康度聚合喂狗模型**是：由专门的监控任务（最低优先级，确保 CPU 没被高优先级任务饿死）维护一个位掩码 `g_alive_mask`。传感任务、控制任务、通信任务各自完成一轮真实业务循环后才置位对应的心跳 bit；只有当所有关键业务 bit 全部齐聚时，监控任务才执行真正的硬件喂狗并清零掩码！
+
+此外，量产系统复位后第一时间应读取 `RCC->CSR`（复位原因寄存器）并立即清除标志（`RMVF`），把“上电复位 / 看门狗复位 / 软件复位 / 欠压复位”记入非易失日志——这样现场设备偶尔重启一次，你一眼就能分辨是用户断电还是固件死机。
 
 ## 阶段三：工业总线、外设协议与数字信号处理（第 14–20 课）
 
@@ -381,6 +393,7 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart) {
   }
 }
 ```
+
 
 此外还有两个常踩的工程暗坑：
 1. **发送端 `TX` 同样别用阻塞式 `printf`**：在业务主循环或高频任务里调阻塞 `HAL_UART_Transmit(..., 1000)` 会卡死数十毫秒。量产日志应统一写入 TX RingBuffer，由 DMA 按队列逐段发出。
@@ -431,6 +444,7 @@ void bsp_i2c_bus_recover(GPIO_TypeDef *scl_port, uint16_t scl_pin,
 }
 ```
 
+
 ### 第 16 课 `【核心必学】` SPI 高速驱动：CPOL/CPHA、片选时序与 Flash/屏幕 DMA
 
 与 I2C 的“精致脆弱”相反，**SPI（Serial Peripheral Interface）**是推挽全双工的“肌肉型”高速总线，轻松跑在 10–50 MHz（QSPI/OSPI 更可达 100 MHz+），是外部 NOR Flash（W25Qxx）、TFT/OLED 屏、SD 卡、高精度 IMU 和 ADC 的绝对主力。
@@ -475,7 +489,9 @@ STM32 中存在两代控制器：**经典 bxCAN**（F1/F4，最高 1 Mbps，单�
 - **CDC 吞吐优化**：不要每个字节调 `CDC_Transmit_FS`，把数据积攒成 64 字节（Full-Speed 单包 MPS）或 512 字节整数批发送，并检查返回值为 `USBD_BUSY` 时排队重试而不是丢弃。
 
 **RS-485 Modbus RTU 工程铁律**：
-RS-485 是**半双工差分总线**，同一时刻只能有一个节点拉高 `DE/RE` 方向脚发送，发完必须**立刻切回接收态**！新手最致命的 Bug 是：调用 `HAL_UART_Transmit_DMA` 后不等最后一比特真正离开芯片就拉低 `DE` 引脚，把帧尾的 CRC16 直接截断！正确做法是在 UART **`TC`（Transmission Complete，发送移位完成）中断**里而不是 `TXE` 或 DMA `TC` 里切回接收方向（许多新版 STM32 甚至自带硬件 `RS485 DE` 引脚自动提前/延后控制，强烈推荐优先启用）。同时牢记 Modbus RTU 的 **3.5 字符帧间静默规则**与 **CRC16（多项式 `0xA001` 反向查表法）**，切勿直接手写低效双层循环算 CRC。
+RS-485 是**半双工差分总线**，同一时刻只能有一个节点拉高 `DE/RE` 方向脚发送，发完必须**立刻切回接收态**！新手最致命的 Bug 是：调用 `HAL_UART_Transmit_DMA` 后不等最后一比特真正离开芯片就拉低 `DE` 引脚，把帧尾的 CRC16 直接截断！正确做法是在 UART **`TC`（Transmission Complete，发送移位完成）中断**里而不是 `TXE` 或 DMA `TC` 里切回接收方向（许多新版 STM32 甚至自带硬件 `RS485 DE` 引脚自动提前/延后控制，强烈推荐优先启用）。
+
+同时牢记 Modbus RTU 的 **3.5 字符帧间静默规则**与 **CRC16（多项式 `0xA001` 反向查表法）**，切勿直接手写低效双层循环算 CRC。
 
 ### 第 19 课 `【进阶精通】` 传感器信号滤波与闭环控制：滑动平均、中值、LPF 与 PID
 
@@ -518,6 +534,7 @@ float pid_update(pid_t *p, float setpoint, float meas, float dt) {
   return out;
 }
 ```
+
 
 调参顺序口诀：**“先关 I 和 D，单调 P 到微微振荡再打 6 折；再加 I 消除稳态静差；最后仅在需要抑制超调时小心翼翼加一点 D（并对 D 项串一级低通滤波）”**。如果是定频加热片这种大惯性系统，PI 往往比 PID 更稳；如果用带 FPU 的 F4/G4，可以直接写 `float`，无 FPU 的 F1 则建议缩放为 `int32_t` 定点数（如乘 1000）避免软浮点拖垮周期。
 
@@ -570,6 +587,7 @@ void vControlTask(void *arg) {
 }
 ```
 
+
 **全课程最关键的一条 FreeRTOS 生死线**：`configMAX_SYSCALL_INTERRUPT_PRIORITY`（以及 CubeMX 里的数值版 `configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY`，常设为 `5`）。
 FreeRTOS 为了实现关中断临界区，**并不会用 `PRIMASK` 暴力关闭全部中断**，而是利用 Cortex-M 独有的 `BASEPRI` 寄存器**只屏蔽优先级数值 ≥ 5（逻辑更低）的中断**！这带来以下中断优先级分区规则（以 STM32 16 级优先级 `0..15` 为例）：
 
@@ -610,6 +628,7 @@ void vDspTask(void *arg) {
   }
 }
 ```
+
 
 队列传大结构体（如 1 KB 图像/音频块）时切忌直接“值拷贝 1 KB 进队列”，正确做法是**只往队列里传递静态缓冲池的指针（4 字节）**，消费完毕后再把缓冲指针归还给空闲池（Zero-Copy 零拷贝模式），同时规避高频动态 `malloc`。
 
@@ -653,6 +672,7 @@ size_t free_bytes = free_words * sizeof(StackType_t);
 LOG_I("NetTask stack min free = %u B", (unsigned)free_bytes);
 ```
 
+
 顺便记住：调用标准库 `printf` / `snprintf`（尤其带 `%f` 浮点格式化）通常会占用 800–1500 Bytes 栈空间，小栈任务勿随意使用浮点打印。此外，若想实现极致确定性，高安全项目还可使用 `configSUPPORT_STATIC_ALLOCATION = 1` 全静态分配，让链接器在**编译期**就帮你锁死所有 SRAM 用量。
 
 ### 第 26 课 `【核心必学】` 软件定时器与中断下半部（Deferred ISR Processing）
@@ -679,6 +699,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
   }
 }
 ```
+
 
 ## 阶段五：低功耗设计、Bootloader IAP、崩溃取证与量产工程化（第 27–32 课）
 
@@ -749,6 +770,7 @@ void boot_jump_to_app(uint32_t app_addr) {
 }
 ```
 
+
 注意：App 工程**必须**同步完成两处修改：① 链接脚本 `FLASH ORIGIN` 改为 `0x0800C000`；② 在 `SystemInit()` 或 `main()` 第一行重设 `SCB->VTOR = 0x0800C000U`（并保持按 512 字节/向量表大小对齐）后再开启中断。
 
 ### 第 29 课 `【进阶精通】` HardFault 与量产崩溃取证：CFSR/HFSR/BFAR 与堆栈回溯
@@ -785,6 +807,7 @@ __attribute__((naked)) void HardFault_Handler(void) {
   );
 }
 ```
+
 
 拿到 `pc = 0x08004A2C`、`cfsr = 0x00008200`、`bfar = 0x00000014` 后，三秒破案：
 1. 查 CFSR（可直接丢进第 1 课实验室解码）：`0x00008200` = `PRECISERR`（精确数据访问错误）+ `BFARVALID`（BFAR 有效）；
@@ -827,63 +850,65 @@ __attribute__((naked)) void HardFault_Handler(void) {
 下面 10 道题目覆盖了近两年芯片原厂、新能源三电、机器人与工业自动化企业常考真题，建议先独立思考 30 秒再展开参考答案自检。
 
 <details>
-<summary><strong>Q1：为什么不能在中断服务程序（ISR）里调用 `HAL_Delay()` 或带阻塞的 FreeRTOS API？</strong></summary>
+<summary>**Q1：为什么不能在中断服务程序（ISR）里调用 `HAL_Delay()` 或带阻塞的 FreeRTOS API？**</summary>
 
 `HAL_Delay()` 依赖全局滴答 `uwTick` 自增，而 `uwTick` 在 SysTick 中断里更新；若当前 ISR 的抢占优先级高于或等于 SysTick，CPU 永远不会切进 SysTick，系统当场永久死锁。同理，ISR 没有独立的任务上下文与 TCB，无法被调度器挂起进入 Blocked 状态，因此在 ISR 中必须只使用不阻塞、后缀带 `FromISR` 的快速 API（并检查 `pxHigherPriorityTaskWoken` 触发 `portYIELD_FROM_ISR`）。
 </details>
 
 <details>
-<summary><strong>Q2：STM32 上 `volatile` 关键字到底解决了什么问题？它能不能替代互斥锁或关中断实现原子性？</strong></summary>
+<summary>**Q2：STM32 上 `volatile` 关键字到底解决了什么问题？它能不能替代互斥锁或关中断实现原子性？**</summary>
 
 `volatile` 只告诉编译器“该变量的值可能被硬件寄存器或中断意外修改，**禁止将其优化缓存在 CPU 寄存器里，也禁止重排/删除对它的读写**”。它**绝对不能**保证原子性！例如 `g_cnt++` 编译后仍是 `LDR → ADD → STR` 三条指令，即使加了 `volatile`，多线程或主循环+ISR 并发执行依然会产生竞态丢失更新，必须配合原子操作（`LDREX/STREX` / `BSRR`）、关中断临界区或 Mutex。
 </details>
 
 <details>
-<summary><strong>Q3：什么是优先级反转？FreeRTOS 的 Mutex 是如何解决的？二值信号量为什么不行？</strong></summary>
+<summary>**Q3：什么是优先级反转？FreeRTOS 的 Mutex 是如何解决的？二值信号量为什么不行？**</summary>
 
 低优先级任务 `L` 持有共享锁时，高优先级任务 `H` 等锁阻塞；此时不相关但优先级居中的任务 `M` 持续抢占 `L`，导致 `L` 无法释放锁、`H` 被间接饿死。FreeRTOS 的 **Mutex 内置优先级继承机制**：当 `H` 等锁时内核临时把 `L` 抬升至 `H` 的优先级，阻断 `M` 的抢占，让 `L` 快速释放锁后恢复原优先级。普通二值信号量没有“持有者归属”概念，也不支持优先级继承，故不能防止反转。
 </details>
 
 <details>
-<summary><strong>Q4：解释 `configMAX_SYSCALL_INTERRUPT_PRIORITY` 的含义与违规后果。</strong></summary>
+<summary>**Q4：解释 `configMAX_SYSCALL_INTERRUPT_PRIORITY` 的含义与违规后果。**</summary>
 
 FreeRTOS 通过写 Cortex-M 的 `BASEPRI` 寄存器实现临界区屏蔽，它只屏蔽逻辑优先级数值 `≥ configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY`（如 `5..15`）的中断，保证高优先级实时中断（`0..4`）完全零延迟抖动。若在 `0..4` 的中断里违规调用了 `xxxFromISR()`，内核临界区根本挡不住它打断链表操作，会立刻引发内核就绪链表损坏、随机断言失败或 HardFault。
 </details>
 
 <details>
-<summary><strong>Q5：STM32H7 启用 D-Cache 后，DMA 传输为什么经常读到旧数据或发出错数据？如何彻底解决？</strong></summary>
+<summary>**Q5：STM32H7 启用 D-Cache 后，DMA 传输为什么经常读到旧数据或发出错数据？如何彻底解决？**</summary>
 
 CPU 访问内存先经 D-Cache，而 DMA 绕过 Cache 直接读写物理 SRAM，造成缓存与内存不一致。两条根治法：① 手动维护（缓冲按 32 字节 Cache Line 对齐且不与普通变量混行）：DMA TX 启动前 `SCB_CleanDCache_by_Addr`，DMA RX 完成后 CPU 读取前 `SCB_InvalidateDCache_by_Addr`；② 用 **MPU** 将专用 DMA 内存段设为 `Non-Cacheable` 属性（推荐）。此外务必避开普通 DMA 无法直达的 DTCM/CCMRAM。
 </details>
 
 <details>
-<summary><strong>Q6：如何处理 UART 高速不定长数据接收不丢包？只开 IDLE 中断就够了吗？</strong></summary>
+<summary>**Q6：如何处理 UART 高速不定长数据接收不丢包？只开 IDLE 中断就够了吗？**</summary>
 
 标准量产方案是 **`IDLE` 空闲线中断 + DMA Circular 循环接收 + 软件 RingBuffer + 帧状态机解析**，并同时处理 DMA 半满/全满事件防止超长帧覆盖，以及在 `HAL_UART_ErrorCallback` 中清除 `ORE/FE` 错误标志并重新拉起 DMA。光靠 IDLE 不够，因为线路毛刺或对端分片可能导致一帧触发两次 IDLE 或两帧粘连，必须由协议状态机 + CRC 做最终帧边界切分。
 </details>
 
 <details>
-<summary><strong>Q7：I2C 总线偶尔把 SDA 永久拉低死锁，原因是什么？软件上怎么自动救活？</strong></summary>
+<summary>**Q7：I2C 总线偶尔把 SDA 永久拉低死锁，原因是什么？软件上怎么自动救活？**</summary>
 
 常发生在主机异常复位或断电时，从机恰好正在输出 ACK 或数据位 `0`，导致从机内部状态机死等主机 SCL 脉冲而不释放 SDA。上电初始化 I2C 外设前先读 SDA 电平；若为低，将 SCL/SDA 切为开漏 GPIO，向 SCL 连续发出最多 **9 个时钟脉冲**迫使从机吐完残余位，再补发一个完整的 `STOP` 条件（SCL 高时 SDA 低→高），最后再初始化硬件 I2C。
 </details>
 
 <details>
-<summary><strong>Q8：在 32 位 STM32 上，片内 `CCMRAM`（F4）和 `DTCM`（H7）有什么特殊限制？</strong></summary>
+<summary>**Q8：在 32 位 STM32 上，片内 `CCMRAM`（F4）和 `DTCM`（H7）有什么特殊限制？**</summary>
 
 它们紧贴 CPU 内核数据总线，提供零等待超高速读写，最适合放高频控制变量、实时查找表、任务栈或中断向量；但**普通通用 DMA1/DMA2 无法直接通过总线矩阵访问 CCMRAM（F4）或部分 DTCM**，若把 UART/ADC/SPI 的 DMA 缓冲误放进去会导致传输错误（`TE`）或数据全零，必须通过链接脚本确认 DMA 缓冲落在 SRAM1/SRAM2/AXI SRAM 中。
 </details>
 
 <details>
-<summary><strong>Q9：设计 Bootloader 跳转到 App 时，最容易漏掉哪几个关键动作？</strong></summary>
+<summary>**Q9：设计 Bootloader 跳转到 App 时，最容易漏掉哪几个关键动作？**</summary>
 
 按顺序核查 6 项：① 校验 App 首字 MSP 落入合法 SRAM、次字 `Reset_Handler` 的 bit0 为 `1`（Thumb）；② `__disable_irq()`、停 SysTick、清空所有 `NVIC->ICER`/`ICPR` 使能与挂起位；③ 反初始化 Bootloader 用过的时钟/外设/DMA；④ 调用 `__set_MSP()` 并设置 `SCB->VTOR = APP_ADDR`；⑤ 执行 `__DSB(); __ISB();` 内存屏障后再跳入 `Reset_Handler`；⑥ 确保 App 工程自身的链接脚本起始地址已同步偏移至 `APP_ADDR`。
 </details>
 
 <details>
-<summary><strong>Q10：产品现场偶发 HardFault 重启，没有仿真器在线，你如何精准定位到出错的那一行 C 代码？</strong></summary>
+<summary>**Q10：产品现场偶发 HardFault 重启，没有仿真器在线，你如何精准定位到出错的那一行 C 代码？**</summary>
 
-提前在 `HardFault_Handler` 部署汇编桩（判断 `EXC_RETURN` bit2 提取 MSP 或 PSP），将入栈的 `PC/LR` 及 `SCB->CFSR / HFSR / BFAR / MMFAR` 转存进 `.noinit` 不清零 RAM 段（或 RTC Backup 寄存器）。复位后系统通过串口或云端上报该崩溃快照，再用对应版本的 `.elf` 执行 `arm-none-eabi-addr2line -e app.elf -f -p <PC>` 即可直接还原出源码文件名、函数与精确行号，并结合 CFSR 位判定是空指针、非对齐访问、栈溢出还是除零错误。
+提前在 `HardFault_Handler` 部署汇编桩（判断 `EXC_RETURN` bit2 提取 MSP 或 PSP），将入栈的 `PC/LR` 及 `SCB->CFSR / HFSR / BFAR / MMFAR` 转存进 `.noinit` 不清零 RAM 段（或 RTC Backup 寄存器）。
+
+复位后系统通过串口或云端上报该崩溃快照，再用对应版本的 `.elf` 执行 `arm-none-eabi-addr2line -e app.elf -f -p <PC>` 即可直接还原出源码文件名、函数与精确行号，并结合 CFSR 位判定是空指针、非对齐访问、栈溢出还是除零错误。
 </details>
 
 ## 附录

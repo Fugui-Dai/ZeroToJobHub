@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ai_dlo_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -1553,7 +1551,8 @@ print(f&quot;相对重构误差: {rel_err:.4f} | 参数量: {params_full} -&gt; 
 <p>沿任意单位方向 <code>u</code> 移动的瞬时变化率（方向导数）为 <code>D_u L = ∇L · u = ‖∇L‖₂ × cos(θ)</code>。显然：</p>
 <ul><li>当 <code>θ = 0°</code>（沿 <code>∇L</code> 方向），上升最快。</li><li>当 <code>θ = 180°</code>（沿 <code>-∇L</code> 方向），<strong>下降最快</strong>。</li><li>当 <code>θ = 90°</code>（沿等高线切线方向），函数值变化率为 <code>0</code>——所以梯度永远垂直于等高线。</li></ul>
 <h4 class="sub-h4">2. 为什么实际训练几乎不直接求完整海森矩阵？</h4>
-<p>海森矩阵给出局部二阶泰勒展开：<code>L(θ + δ) ≈ L(θ) + ∇Lᵀδ + 0.5 × δᵀ H δ</code>。如果能求逆 <code>H⁻¹</code>，牛顿法一步就能跳到二次曲面碗底。但对一个拥有 <code>N = 10⁸</code> 参数的网络，完整海森矩阵有 <code>N² = 10¹⁶</code> 个元素（按 FP32 算需要 4000 万 GB 显存）。所以现代深度学习采用<strong>只算一阶梯度的反向传播</strong>，再辅以 <strong>AdamW 的对角二阶矩近似</strong> 或 <strong>Muon/Shampoo 的分块曲率近似</strong>。</p>
+<p>海森矩阵给出局部二阶泰勒展开：<code>L(θ + δ) ≈ L(θ) + ∇Lᵀδ + 0.5 × δᵀ H δ</code>。如果能求逆 <code>H⁻¹</code>，牛顿法一步就能跳到二次曲面碗底。但对一个拥有 <code>N = 10⁸</code> 参数的网络，完整海森矩阵有 <code>N² = 10¹⁶</code> 个元素（按 FP32 算需要 4000 万 GB 显存）。</p>
+<p>所以现代深度学习采用<strong>只算一阶梯度的反向传播</strong>，再辅以 <strong>AdamW 的对角二阶矩近似</strong> 或 <strong>Muon/Shampoo 的分块曲率近似</strong>。</p>
 <p>不过，我们依然可以用 PyTorch 计算小函数的精确梯度和海森矩阵，用来直觉化判断某一点是极小值（特征值全正）、极大值（全负）还是鞍点（有正有负）：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
 
@@ -1992,7 +1991,8 @@ print(&quot;极自信 Smooth(0.1) CE:&quot;, round(F.cross_entropy(logits, targe
 <h4 class="sub-h4">2. 现代双下降（Double Descent）</h4>
 <ul><li><strong>欠参数区（参数量 <code>P &lt; 样本量 N</code>）</strong>：遵循经典 U 型曲线，随着 <code>P</code> 接近 <code>N</code>（刚好能强行插值拟合全部带噪训练点），模型被迫用极其扭曲剧烈的高频曲线去穿过每一个噪声点，<strong>测试误差在 <code>P ≈ N</code> 处达到尖峰爆炸</strong>。</li><li><strong>过参数区（<code>P ≫ N</code>）</strong>：有无穷多组解都能做到训练误差为 0。此时梯度下降与权重衰减发挥<strong>隐式正则化（最小范数偏好）</strong>，从无数个零误差解中自动挑出最平滑的那一条，<strong>测试误差再次下降，甚至远低于经典甜蜜点！</strong></li></ul>
 <h4 class="sub-h4">3. 顿悟现象（Grokking）</h4>
-<p>在小型算法任务（如模运算 <code>a + b mod 97</code>）上训练 Transformer 时，经常看到一类典型现象：训练准确率在第 500 步就达到 100%，而测试准确率连续 5,000 步死卡在 1% 随机水平；但只要<strong>保持 Weight Decay 继续训练</strong>，某一步测试准确率会像开窍了一样突然垂直拉升到 100%！数学根因是：<strong>记忆解参数范数大、泛化解参数范数小</strong>，权重衰减持续侵蚀记忆电路，逼迫模型最终重构出简洁通用的代数结构。</p>
+<p>在小型算法任务（如模运算 <code>a + b mod 97</code>）上训练 Transformer 时，经常看到一类典型现象：训练准确率在第 500 步就达到 100%，而测试准确率连续 5,000 步死卡在 1% 随机水平；但只要<strong>保持 Weight Decay 继续训练</strong>，某一步测试准确率会像开窍了一样突然垂直拉升到 100%！</p>
+<p>数学根因是：<strong>记忆解参数范数大、泛化解参数范数小</strong>，权重衰减持续侵蚀记忆电路，逼迫模型最终重构出简洁通用的代数结构。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
 
 # 用极简随机特征回归演示「插值阈值 P ≈ N」处的误差尖峰（双下降缩影）
@@ -2472,7 +2472,8 @@ for epoch in range(1, 121):
 <h4 class="sub-h4">1. 为什么 AdamW 普遍比「Adam + L2 正则」泛化更好？</h4>
 <details class="qa-box">
 <summary>点击展开参考答案</summary><div class='qa-body'>
-<p>在 SGD 中，损失加 L2 正则 <code>0.5λ‖θ‖²</code> 等价于权重衰减 <code>θ ← (1 - ηλ)θ - ηg</code>。但在 Adam 中，L2 项 <code>λθ</code> 会混入梯度 <code>g</code> 一起进入一阶矩 <code>mₜ</code> 和二阶矩 <code>√vₜ</code> 分母中。梯度历史幅值大的参数，其 <code>√vₜ</code> 也大，导致施加的 L2 惩罚反而被严重缩小，且权重衰减系数与学习率强耦合。AdamW 将权重衰减解耦，直接乘在参数本体上 <code>θ ← (1 - ηλ)θ - η m̂ₜ/(√v̂ₜ + ε)</code>，使各维参数承受统一尺度的收缩正则，显著提升泛化性与超参可迁移性。</p>
+<p>在 SGD 中，损失加 L2 正则 <code>0.5λ‖θ‖²</code> 等价于权重衰减 <code>θ ← (1 - ηλ)θ - ηg</code>。但在 Adam 中，L2 项 <code>λθ</code> 会混入梯度 <code>g</code> 一起进入一阶矩 <code>mₜ</code> 和二阶矩 <code>√vₜ</code> 分母中。梯度历史幅值大的参数，其 <code>√vₜ</code> 也大，导致施加的 L2 惩罚反而被严重缩小，且权重衰减系数与学习率强耦合。</p>
+<p>AdamW 将权重衰减解耦，直接乘在参数本体上 <code>θ ← (1 - ηλ)θ - η m̂ₜ/(√v̂ₜ + ε)</code>，使各维参数承受统一尺度的收缩正则，显著提升泛化性与超参可迁移性。</p>
 </div></details>
 <h4 class="sub-h4">2. 为什么交叉熵损失等价于最小化 KL 散度？前向 KL 和反向 KL 有什么本质区别？</h4>
 <details class="qa-box">
@@ -2487,7 +2488,8 @@ for epoch in range(1, 121):
 <h4 class="sub-h4">4. 为什么现代 LLM（Llama / Qwen）普遍用 RMSNorm + Pre-LN 取代 BatchNorm / Post-LN？</h4>
 <details class="qa-box">
 <summary>点击展开参考答案</summary><div class='qa-body'>
-<p>① 不用 BatchNorm：变长序列与多卡/小 micro-batch 场景下，BN 依赖跨样本批统计量，<code>train()</code> 与 <code>eval()</code> 的 <code>running_mean/var</code> 极易失配且与梯度累积不等价。② 用 Pre-LN 取代 Post-LN：Pre-LN 把归一化放在残差分支内 <code>x + F(Norm(x))</code>，保留了无阻碍的恒等梯度高速通道，深层网络无需极端苛刻的 Warmup 即可稳定收敛。③ 用 RMSNorm 取代 LayerNorm：实验表明均值平移贡献微弱，真正核心是范数重缩放，砍掉减均值归约既保持精度又节省显存带宽与计算延迟。</p>
+<p>① 不用 BatchNorm：变长序列与多卡/小 micro-batch 场景下，BN 依赖跨样本批统计量，<code>train()</code> 与 <code>eval()</code> 的 <code>running_mean/var</code> 极易失配且与梯度累积不等价。② 用 Pre-LN 取代 Post-LN：Pre-LN 把归一化放在残差分支内 <code>x + F(Norm(x))</code>，保留了无阻碍的恒等梯度高速通道，深层网络无需极端苛刻的 Warmup 即可稳定收敛。</p>
+<p>③ 用 RMSNorm 取代 LayerNorm：实验表明均值平移贡献微弱，真正核心是范数重缩放，砍掉减均值归约既保持精度又节省显存带宽与计算延迟。</p>
 </div></details>
 <h4 class="sub-h4">5. Kaiming 初始化和 Xavier 初始化的公式差异与推导依据是什么？</h4>
 <details class="qa-box">
@@ -2533,9 +2535,9 @@ for epoch in range(1, 121):
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-1743" class="sub-h3">绝招 1：新模型上线前的「4 步冒烟检查清单」</h3>
+<h3 id="sec-7-1779" class="sub-h3">绝招 1：新模型上线前的「4 步冒烟检查清单」</h3>
 <ol><li><strong>第 0 步初始 Loss 校验</strong>：<code>C</code> 分类任务开训第 0 步 Loss 必须严丝合缝贴近 <code>-ln(1/C) = ln(C)</code>（如 10 分类 ≈ <code>2.3026</code>，32000 词表 LLM ≈ <code>10.3735</code>）。若偏离超过 20%，立刻查初始化方差与输出头。</li><li><strong>1-Batch 过拟合校验</strong>：固定 1 个 8 样本批跑 100 步，必须把 Loss 压到 <code>&lt; 0.01</code>。压不下去 100% 是代码/梯度断流 Bug。</li><li><strong>梯度与参数范数比率监控</strong>：健康的 AdamW 训练中，每层 <code>‖ΔW‖ ÷ ‖W‖</code>（单步相对更新率）通常落在 <code>1e-4 ~ 1e-2</code> 之间。</li><li><strong>BF16 优先策略</strong>：在 Ampere（A100/3090/4090）及以上显卡上，优先使用 <code>bfloat16</code>，避免 FP16 的 <code>GradScaler</code> 复杂度；但损失函数和归一化内部强制转 <code>.float()</code>。</li></ol>
-<h3 id="sec-7-1750" class="sub-h3">绝招 2：参数组与学习率一键体检脚本</h3>
+<h3 id="sec-7-1786" class="sub-h3">绝招 2：参数组与学习率一键体检脚本</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def audit_optimizer_setup(model, optimizer):
     &quot;&quot;&quot;开训前 1 秒体检：防漏参数、防 Norm/Bias 被误权重衰减&quot;&quot;&quot;
     opt_params = {p for g in optimizer.param_groups for p in g[&quot;params&quot;]}
@@ -2549,7 +2551,7 @@ for epoch in range(1, 121):
     print(f&quot;漏传优化器参数数: {len(missing)} | 被误加 WD 的 1D 参数数: {len(bad_wd)}&quot;)
     if missing:
         print(&quot;缺失示例:&quot;, missing[:5])</code></pre></div>
-<h3 id="sec-7-1768" class="sub-h3">典型事故复盘</h3>
+<h3 id="sec-7-1805" class="sub-h3">典型事故复盘</h3>
 <details class="qa-box">
 <summary>案例 1：分类准确率死卡 10%——在 nn.CrossEntropyLoss 前多套了一层 Softmax</summary><div class='qa-body'>
 <p><strong>现象</strong>：10 分类 ResNet 训练 30 个 Epoch，Loss 卡在 <code>2.18</code> 纹丝不动，验证准确率永远停在 <code>10%</code> 随机水平。 <strong>根因</strong>：模型 <code>forward()</code> 结尾写了 <code>return torch.softmax(x, dim=-1)</code>，而训练循环又调用 <code>nn.CrossEntropyLoss()</code>。输入被双重指数压缩到 <code>[0, 1]</code> 区间，有效 logits 差值被抹平，梯度直接衰减至正常值的 1/10 以下，且永远无法把正确类概率推到 1。 <strong>修复</strong>：删掉 <code>forward()</code> 中的 <code>softmax</code>，直接返回 raw logits 给 <code>F.cross_entropy</code>。修正后 2 个 Epoch 内准确率冲上 <code>86%</code>。</p>
@@ -2562,23 +2564,14 @@ for epoch in range(1, 121):
 <summary>案例 3：断点续训后第 1 步瞬间飙出巨大 Loss Spike——漏存 Scheduler 与 GradScaler 状态</summary><div class='qa-body'>
 <p><strong>现象</strong>：大模型预训练到第 20,000 步因集群抢占中断，从 Checkpoint 恢复后 Loss 从 <code>2.35</code> 一秒炸回 <code>5.80</code>，且后续无法完全恢复。 <strong>根因</strong>：恢复脚本只加载了 <code>model.state_dict()</code> 和 <code>optimizer.state_dict()</code>，漏掉了 <code>scheduler.state_dict()</code> 和随机数种子（以及 DataLoader 的采样进度）。重启时学习率直接退回初始设置，或再次撞上刚才已经看过的坏批次。 <strong>修复</strong>：Checkpoint 必须原子化保存 <code>{model, optimizer, scheduler, scaler, step, rng_state}</code> 六件套，恢复时严格核对打印的 <code>current_lr</code> 与中断前一致。</p>
 </div></details>
-<h3 id="sec-7-1798" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-1835" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>LLM</code></strong></td><td>Large Language Model</td><td>大语言模型，擅长理解和生成文字与代码</td></tr><tr><td><strong><code>LoRA</code></strong></td><td>Low-Rank Adaptation</td><td>低秩微调：只改一小部分外挂参数，大幅省显存</td></tr><tr><td><strong><code>MAE</code></strong></td><td>Mean Absolute Error</td><td>平均绝对误差，预测值和真实值平均差多少</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr><tr><td><strong><code>RLHF</code></strong></td><td>RL from Human Feedback</td><td>用人类偏好打分微调大模型，让回答更安全贴合需求</td></tr><tr><td><strong><code>RAG</code></strong></td><td>Retrieval-Augmented Generation</td><td>检索增强生成：先搜私域资料再让 AI 照着答，少瞎编</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>NLP</code></strong></td><td>Natural Language Processing</td><td>自然语言处理：让电脑理解、翻译和生成人类语言</td></tr><tr><td><strong><code>HBM</code></strong></td><td>High Bandwidth Memory</td><td>堆叠在 AI 芯片旁的超高带宽显存</td></tr><tr><td><strong><code>DAG</code></strong></td><td>Directed Acyclic Graph</td><td>有向无环图：任务按依赖排开且不能形成死循环</td></tr><tr><td><strong><code>GPU</code></strong></td><td>Graphics Processing Unit</td><td>图形处理器（显卡），专管画面渲染、视频编解码和 AI 并行计算</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
-  <!-- ZTJH_PLACEHOLDER_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
-  <div class="ztjh-ph-head">
-    <h2>待补图解占位（3 张 · 可交由豆包生成）</h2>
-    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
-  </div>
-  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-443"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-443</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/ml-math-optimization-deep-learning-course/01-autograd-backprop-chain-rule.webp</span></div><figcaption class="ztjh-ph-cap">计算图前向传播与梯度沿链式法则反向回传及激活值缓存图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-444"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-444</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/ml-math-optimization-deep-learning-course/02-optimizer-landscape-adamw-cosine.webp</span></div><figcaption class="ztjh-ph-cap">损失地形等高线上 SGD 动量与 AdamW 自适应步长及余弦学习率衰减轨迹图</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-445"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-445</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/ml-math-optimization-deep-learning-course/03-normalization-bn-ln-rmsnorm.webp</span></div><figcaption class="ztjh-ph-cap">BatchNorm、LayerNorm 与 RMSNorm 在三维张量切片上的归一化维度对照图</figcaption></figure></div>
-</section>
-<!-- ZTJH_PLACEHOLDER_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "ai_dlo_v1", "total": 35};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "ai_dlo_v1", "total": 35, "doneKey": "ai_dlo_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

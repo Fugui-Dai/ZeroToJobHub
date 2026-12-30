@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ai_vllm_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -46,6 +44,7 @@
 <div class="toc-stage-only"><a href="#stage-5" class="toc-stage-link">附录 A：快速经验公式与纯 Python 显存估算脚本</a></div>
 <div class="toc-stage-only"><a href="#stage-6" class="toc-stage-link">附录 B：配套衔接与常见 Bug / 事故排障清单</a></div>
 <div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">实战要点与随身工具箱</a></div>
+<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">专题精修：本地大模型推理与服务的关键判据与可复现验收</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -53,6 +52,7 @@
     <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-adv">进阶</span><span class="pr-text"><strong>前置：</strong>需掌握 PyTorch/RAG 与 Linux 基础 · Ollama · vLLM · SGLang · GGUF/FP8</span></div><div class="pr-links"><a class="pr-link" href="../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html">先学：PyTorch 与 RAG →</a></div></div>
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-llm_vram_kv_calc">🛠 大模型显存（权重 + KV Cache）实时估算器</a></div>
     <h1 id="top" class="book-title">本地大模型部署与高并发推理服务：Ollama / vLLM / SGLang / 量化与压测（24 课 + 3 附录）</h1>
+<blockquote class="callout"><strong>一分钟学习坐标</strong><br />- <strong>现行基线</strong>：以当前受支持 CUDA、Ollama、vLLM、SGLang 版本为准；Ollama 面向本地开发，生产高并发按吞吐与显存证据选型。<br />- <strong>主线范围</strong>：671B / 蒸馏 → 量化预算 → WSL2 CUDA<br />- <strong>完成证据</strong>：wsl --shutdown 重启后 systemctl is-active ollama 为 active<br />- <strong>边界提醒</strong>：不从第三方中转站发送密钥或隐私；服务默认只监听本机，远程访问加 TLS 与鉴权；模型权重核验来源，生产做好显存与并发保护。</blockquote>
 <blockquote class="callout"><strong>官方开源直链</strong>（适配基线：<code>Ollama · llama.cpp · vLLM · SGLang · AWQ/GGUF/FP8</code> · 核验 <code>2026-12</code>，具体参数与显存占用以官方最新文档为准）：<a href="https://ollama.com/" target="_blank" rel="noopener noreferrer">Ollama 官网</a> · <a href="https://docs.vllm.ai/" target="_blank" rel="noopener noreferrer">vLLM 官方文档</a> · <a href="https://docs.sglang.ai/" target="_blank" rel="noopener noreferrer">SGLang 文档</a> · <a href="https://github.com/ggml-org/llama.cpp" target="_blank" rel="noopener noreferrer">llama.cpp 仓库</a><br /><strong>安全与合规红线</strong>：严禁将 Ollama <code>11434</code>、vLLM <code>8000</code> 或 SGLang <code>30000</code> 端口无鉴权暴露至公网；统一绑定 <code>127.0.0.1</code> 或内网私有子网，前置认证网关 + 限流；API Key 严禁硬编码入库或写进 Dockerfile；模型权重优先 <code>.safetensors</code> 或官方可信 GGUF，拒绝加载来源不明的 <code>.pkl</code> / <code>.ckpt</code> 文件及未经源码审查的 <code>trust_remote_code=True</code>。</blockquote>
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：建议先学 <a href="../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html">《PyTorch 与 RAG 工程化》</a> 或 <a href="../gpu-cuda-triton-infra/GPU并行计算_CUDA_Triton与分布式训练AI_Infra教程.html">《GPU 并行与 AI Infra》</a>。覆盖从个人笔记本离线部署到生产集群高并发低延迟推理服务的完整工程闭环。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：显存、带宽与推理核心指标（第 1–5 课）</h2></section>
@@ -99,21 +99,10 @@
 #widget-llm_vram_kv_calc th{background:#0f172a!important}
 
 }
-#widget-llm_vram_kv_calc html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+html[data-theme="dark"] #widget-llm_vram_kv_calc{background:#0f172a!important;color:#e2e8f0!important}
 
 
-#widget-llm_vram_kv_calc{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
-html[data-theme='dark'] #widget-llm_vram_kv_calc .wrap,html[data-theme='dark'] #widget-llm_vram_kv_calc .card,html[data-theme='dark'] #widget-llm_vram_kv_calc .panel,html[data-theme='dark'] #widget-llm_vram_kv_calc .box,html[data-theme='dark'] #widget-llm_vram_kv_calc .step,html[data-theme='dark'] #widget-llm_vram_kv_calc .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
-html[data-theme='dark'] #widget-llm_vram_kv_calc .res,html[data-theme='dark'] #widget-llm_vram_kv_calc .detail,html[data-theme='dark'] #widget-llm_vram_kv_calc .out,html[data-theme='dark'] #widget-llm_vram_kv_calc .note,html[data-theme='dark'] #widget-llm_vram_kv_calc .result,html[data-theme='dark'] #widget-llm_vram_kv_calc .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
-html[data-theme='dark'] #widget-llm_vram_kv_calc .sub,html[data-theme='dark'] #widget-llm_vram_kv_calc label,html[data-theme='dark'] #widget-llm_vram_kv_calc small,html[data-theme='dark'] #widget-llm_vram_kv_calc p{color:#cbd5e1!important}
-html[data-theme='dark'] #widget-llm_vram_kv_calc h3,html[data-theme='dark'] #widget-llm_vram_kv_calc h4,html[data-theme='dark'] #widget-llm_vram_kv_calc b,html[data-theme='dark'] #widget-llm_vram_kv_calc strong{color:#f1f5f9!important}
-html[data-theme='dark'] #widget-llm_vram_kv_calc input,html[data-theme='dark'] #widget-llm_vram_kv_calc select,html[data-theme='dark'] #widget-llm_vram_kv_calc textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
-html[data-theme='dark'] #widget-llm_vram_kv_calc button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
-html[data-theme='dark'] #widget-llm_vram_kv_calc .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
-html[data-theme='dark'] #widget-llm_vram_kv_calc .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
-html[data-theme='dark'] #widget-llm_vram_kv_calc code{background:#0f172a!important;color:#7dd3fc!important}
-html[data-theme='dark'] #widget-llm_vram_kv_calc table,html[data-theme='dark'] #widget-llm_vram_kv_calc th,html[data-theme='dark'] #widget-llm_vram_kv_calc td{border-color:#334155!important;color:#e2e8f0!important}
-html[data-theme='dark'] #widget-llm_vram_kv_calc th{background:#0f172a!important}</style>
+#widget-llm_vram_kv_calc{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}</style>
 <div class="wrap">
   <h3>大模型推理显存估算器（权重 + KV Cache 粗算）</h3>
   <div class="grid">
@@ -149,7 +138,7 @@ function calc(){
 <ul><li><strong>迁移阈值</strong>：稳定并发用户超过 <code>5–8</code> 人，或需要严格 P95 TTFT / 限流 / 监控指标时，即应从 Ollama 切换至 vLLM 或 SGLang。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 认识 KV Cache：为什么上下文拉到 128K 会爆显存？"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 认识 <code>KV Cache</code>：为什么上下文拉到 128K 会爆显存？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>物理公式</strong>：<code>单请求 KV Cache (字节) = 2 × 层数(L) × KV头数(H_kv) × 头维度(d_head) × 序列长度(T) × 精度字节(FP16=2, FP8=1)</code>。</li><li><strong>典型模型 KV Cache 显存对照（纯手算示例，假设 <code>L=32, H_kv=8, d_head=128, FP16</code>，即典型的 8B GQA 架构）</strong>：<ul><li>每 Token KV Cache 字节 = <code>2 × 32 × 8 × 128 × 2 = 131,072 B = 128 KB/token</code>。</li></ul></li></ul>
+<ul><li><strong>物理公式</strong>：<code>单请求 KV Cache (字节) = 2 × 层数(L) × KV头数(H_kv) × 头维度(d_head) × 序列长度(T) × 精度字节(FP16=2, FP8=1)</code>。</li><li><strong>典型模型 KV Cache（大模型推理时的历史记忆缓存） 显存对照（纯手算示例，假设 <code>L=32, H_kv=8, d_head=128, FP16</code>，即典型的 8B GQA 架构）</strong>：<ul><li>每 Token KV Cache 字节 = <code>2 × 32 × 8 × 128 × 2 = 131,072 B = 128 KB/token</code>。</li></ul></li></ul>
 <div class="table-wrap"><table><thead><tr><th>上下文长度 <code>T</code></th><th>1 并发 KV Cache</th><th>16 并发 KV Cache</th><th>64 并发 KV Cache</th></tr></thead><tbody><tr><td><code>4,096</code> (4K)</td><td><code>0.5 GB</code></td><td><code>8.0 GB</code></td><td><code>32.0 GB</code></td></tr><tr><td><code>16,384</code> (16K)</td><td><code>2.0 GB</code></td><td><code>32.0 GB</code></td><td><code>128.0 GB</code></td></tr><tr><td><code>131,072</code> (128K)</td><td><code>16.0 GB</code></td><td><code>256.0 GB</code></td><td><code>1024.0 GB</code></td></tr></tbody></table></div>
 <ul><li><strong>工程压缩手段</strong>：① 按业务真实长度下调 <code>--max-model-len</code>（如 <code>16384</code> 而非盲目拉满 <code>131072</code>）；② 优先选用 <strong>GQA / MLA</strong> 架构模型；③ 开启 <strong><code>--kv-cache-dtype fp8</code></strong>（需硬件支持并经业务 Eval 验证无明显精度损失，显存再减半）。</li></ul>
 </div></article>
@@ -433,7 +422,7 @@ ls -lh /models/Qwen3-8B-FP8/*.safetensors /models/Qwen3-8B-FP8/config.json</code
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 监控看板（/metrics 接入 Prometheus + Grafana）"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 监控看板（<code>/metrics</code> 接入 Prometheus + Grafana）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
 <p>必配告警核心指标（vLLM 原生暴露 <code>/metrics</code>，指标名以当前版本文档为准）：</p>
-<div class="table-wrap"><table><thead><tr><th>指标名</th><th>含义</th><th>告警参考阈值</th></tr></thead><tbody><tr><td><code>vllm:num_requests_waiting</code></td><td>排队等待数</td><td>持续 <code>&gt; 0</code> 说明容量吃紧，触发扩容或限流</td></tr><tr><td><code>vllm:gpu_cache_usage_perc</code></td><td>KV Cache 池占用率</td><td><code>&gt; 0.85</code> 预警，<code>→ 1.0</code> 即将触发抢占驱逐</td></tr><tr><td><code>vllm:prefix_cache_hit_rate</code></td><td>前缀缓存命中率</td><td>显著偏低时排查动态 Prompt 位置</td></tr><tr><td><code>vllm:time_to_first_token_seconds</code></td><td>首字延迟分布</td><td>盯 P95 / P99 是否超 SLA</td></tr><tr><td><code>vllm:time_per_output_token_seconds</code></td><td>解码间隔分布</td><td>盯 P95 是否超过 <code>50 ms</code></td></tr><tr><td><strong>DCGM GPU 硬件指标</strong></td><td>温度 / 功耗 / ECC 纠错</td><td>温度撞墙降频或 ECC 不可纠错立即摘流</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>指标名</th><th>含义</th><th>告警参考阈值</th></tr></thead><tbody><tr><td><code>vllm:num_requests_waiting</code></td><td>排队等待数</td><td>持续 <code>&gt; 0</code> 说明容量吃紧，触发扩容或限流</td></tr><tr><td><code>vllm:gpu_cache_usage_perc</code></td><td>KV Cache 池占用率</td><td><code>&gt; 0.85</code> 预警，<code>→ 1.0</code> 即将触发抢占驱逐</td></tr><tr><td><code>vllm:prefix_cache_hit_rate</code></td><td>前缀缓存命中率</td><td>显著偏低时排查动态 Prompt 位置</td></tr><tr><td><code>vllm:time_to_first_token_seconds</code></td><td>首字延迟分布</td><td>盯 P95 / P99 是否超 SLA（服务可用性承诺）</td></tr><tr><td><code>vllm:time_per_output_token_seconds</code></td><td>解码间隔分布</td><td>盯 P95 是否超过 <code>50 ms</code></td></tr><tr><td><strong>DCGM GPU 硬件指标</strong></td><td>温度 / 功耗 / ECC 纠错</td><td>温度撞墙降频或 ECC 不可纠错立即摘流</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 安全部署清单（上线前逐项勾验）"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 安全部署清单（上线前逐项勾验）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li><strong>网络隔离</strong>：推理引擎绑定 <code>127.0.0.1</code> 或内网私有子网；上线后从外部公网 IP 实测 <code>11434 / 8000 / 30000</code> 均不可达。</li><li><strong>认证与配额</strong>：网关强制 API Key / mTLS 鉴权，配置按租户 RPM/TPM 限流、输入 Token 硬上限与 <code>max_tokens &lt;= 4096</code>（防长文本 DoS）。</li><li><strong>供应链验真</strong>：权重优先 <code>.safetensors</code>，固定镜像 digest 与模型 commit hash，禁用未审计的 <code>trust_remote_code=True</code>。</li><li><strong>缓存与租户隔离</strong>：敏感租户需评估 Prefix Cache 侧信道风险（按需隔离或关闭跨租户共享）。</li><li><strong>日志脱敏</strong>：只记延迟、状态码与 Token 数，严禁明文打印用户敏感 Prompt/回复。</li></ol>
@@ -494,38 +483,142 @@ print(&quot;FP8  KV (GB):&quot;, round(kv_cache_gb(32, 8, 128, 16384, 16, 1), 2)
 <div class="table-wrap"><table><thead><tr><th>典型故障</th><th>根因</th><th>排查命令 / 手段</th><th>修复方案</th></tr></thead><tbody><tr><td>外部扫描器白嫖 GPU</td><td>Ollama/vLLM 绑 <code>0.0.0.0</code> 或 Docker <code>-p 11434:11434</code></td><td><code>ss -tlnp</code> / 外网端口探测</td><td>绑 <code>127.0.0.1</code> + 反代鉴权 + 防火墙</td></tr><tr><td>流式输出卡死变整包返回</td><td>Nginx 开启了默认 <code>proxy_buffering</code></td><td>抓包看响应是否按块到达</td><td>设 <code>proxy_buffering off; proxy_cache off;</code></td></tr><tr><td>GPU 空转却持续高占用</td><td>客户端断连未取消上游推理</td><td>查网关日志与 <code>num_requests_running</code></td><td>透传 <code>is_disconnected()</code> 立即 Abort</td></tr><tr><td>SGLang/vLLM 缓存命中率为 0%</td><td>System Prompt 首部放时间戳/随机 ID</td><td>查 <code>prefix_cache_hit_rate</code></td><td>静态放头、动态变量放 user 消息末尾</td></tr><tr><td><code>ollama</code> 吐字掉到 3 tok/s</td><td>显存不足溢到 CPU 内存</td><td><code>ollama ps</code> 查 <code>PROCESSOR</code></td><td>换小一号模型或减 <code>num_ctx</code></td></tr><tr><td>并发一高延迟指数爆炸</td><td><code>gpu_cache_usage_perc</code> 逼近 100% 触发抢占</td><td>查 Prometheus 抢占与 KV 指标</td><td>限 <code>max-model-len</code>、开 FP8 KV、扩容</td></tr></tbody></table></div>
 <ul><li>测评与防护衔接 → <a href="../mcp-a2a-agent-evals-course/MCP_A2A协议与AI_Agent测评工程_Evals_Tracing_Guardrails教程.html">《MCP/A2A 与 Agent 测评》</a></li><li>底层并行衔接 → <a href="../gpu-cuda-triton-infra/GPU并行计算_CUDA_Triton与分布式训练AI_Infra教程.html">《GPU / CUDA / Triton》</a></li></ul>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-665" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-671" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>显存估算必须同时算清 <strong>全部权重（含 MoE 全部专家）+ 并发 KV Cache + 10%–15% 运行缓冲</strong>，按业务真实长度下调 <code>--max-model-len</code>。</li><li>个人本地 <code>GGUF</code> 默认选 <strong><code>Q4_K_M</code></strong>；生产多并发服务按场景对比 <strong>vLLM（开 prefix caching）与 SGLang（RadixAttention）</strong>。</li><li>严禁裸露 <code>11434 / 8000 / 30000</code> 公网端口，网关层必配鉴权、<code>max_tokens</code> 上限与客户端断连取消。</li></ol>
-<h3 id="sec-7-671" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-7-677" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：Docker 映射裸露端口遭盗刷；忽略并发 KV Cache 导致长上下文高峰 OOM；仅用单流 <code>tok/s</code> 评估吞吐误判集群容量。排查顺序：① 防火墙封端口并验证外网不可达；② 对照 <code>nvidia-smi</code> / <code>ollama ps</code> / <code>gpu_cache_usage_perc</code> 定位瓶颈阶段；③ 用贴近真实分布的并发压测核验 TTFT/TPOT P95。</blockquote>
-<h3 id="sec-7-675" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-681" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <ul><li><strong>压测与显存观测</strong>：<code>vllm bench serve</code> / SGLang bench + <code>nvidia-smi dmon</code> / <code>nvtop</code> / <code>nvidia-smi topo -m</code></li><li><strong>监控与网关</strong>：Prometheus + Grafana + DCGM Exporter + Nginx/APISIX/LiteLLM</li><li><strong>轻量本地界面</strong>：Ollama + Open WebUI（局域网严格隔离鉴权）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：核验权重来源与显存预算 → 单机用 Ollama，多并发用 vLLM/SGLang → 必测并发 TTFT P95 / TPOT P95 / 总吞吐 / 显存峰值。</blockquote>
-<h3 id="sec-7-684" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-690" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>vLLM</code></strong></td><td>vLLM</td><td>高并发开源大模型推理引擎</td></tr><tr><td><strong><code>SGLang</code></strong></td><td>Structured Generation Language</td><td>主打高吞吐与结构化输出的大模型推理引擎</td></tr><tr><td><strong><code>Ollama</code></strong></td><td>Ollama</td><td>本地一行命令运行开源大模型的工具</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>CUDA</code></strong></td><td>Compute Unified Device Architecture</td><td>英伟达显卡并行计算平台</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>RAG</code></strong></td><td>Retrieval-Augmented Generation</td><td>检索增强生成：先搜私域资料再让 AI 照着答，少瞎编</td></tr><tr><td><strong><code>PCIe</code></strong></td><td>Peripheral Component Interconnect Express</td><td>主板上的高速扩展通道，显卡和高速固态硬盘都插在这里</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>LoRA</code></strong></td><td>Low-Rank Adaptation</td><td>低秩微调：只改一小部分外挂参数，大幅省显存</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr></tbody></table></div>
-<h3 id="sec-7-704" class="sub-h3">精通级毕业验收项目与交付标准（本地大模型部署与高并发推理服务：Ollama / vLLM / SGLang / 量化与压测）</h3>
+<h3 id="sec-7-710" class="sub-h3">精通级毕业验收项目与交付标准（本地大模型部署与高并发推理服务：Ollama / vLLM / SGLang / 量化与压测）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。核心检验术语：<code>vLLM</code>、<code>SGLang</code>、<code>Ollama</code>、<code>P95</code>。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（1 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/local-llm-vllm-sglang-course/01-overview-concept.webp" data-ztjh-cap="本地私有主机运行大模型并发推理"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/local-llm-vllm-sglang-course/01-overview-concept.webp" alt="本地私有主机运行大模型并发推理" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>本地私有主机运行大模型并发推理</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+<section class="stage-banner" id="stage-8"><h2>专题精修：本地大模型推理与服务的关键判据与可复现验收</h2></section>
+<h3 id="sec-8-723" class="sub-h3">现行基线</h3>
+<ul><li>以当前受支持 CUDA、Ollama、vLLM、SGLang 版本为准；Ollama 面向本地开发，生产高并发按吞吐与显存证据选型。</li></ul>
+<h3 id="sec-8-727" class="sub-h3">版本与高风险纠偏</h3>
+<ul><li>DeepSeek-R1 满血是 671B MoE、每 token 激活约 37B，不是 660B；1.5B/7B/14B/32B 蒸馏模型基于 Qwen/Llama 稠密基座，架构和资源需求不同。</li><li>deepseek-r1:1.5b 的 Q4 约 1.1 GB，通常 2–4 GB 显存即可，甚至可 CPU 8 GB 内存运行；10–12 GB 显存适合更大的 7B/8B/14B 量化。</li><li>WSL2 systemd 需 /etc/wsl.conf 中 [boot] systemd=true；systemd Environment 不展开 PATH=$PATH，要写明确路径。</li><li>Ubuntu 24.04 Python 3.12 直接全局 pip 会遇 PEP 668；用 python3 -m venv 或 uv 建立环境。</li><li>Ollama Python 参数是 client.chat(model=..., messages=[...])；多轮必须传 st.session_state['message']，客户端用 client 不是 clent。</li><li>OpenAI SDK 连本地 Ollama 使用 base_url=http://localhost:11434/v1 且必须传 api_key='ollama' 占位，不写真实密钥。</li><li>OLLAMA_MODELS 可把模型目录迁到容量充足的盘；Windows 修改后重启服务并核对新目录与下载日志。</li><li>1M tokens 约等于 150–170 万中文字符，价格与模型名以官方最新页面为准；不写死历史单价或 50–70 万这种错换算。</li></ul>
+<h3 id="sec-8-738" class="sub-h3">易混概念对照</h3>
+<div class="table-wrap"><table><thead><tr><th>易混概念 A</th><th>易混概念 B</th><th>核心区别</th><th>实战取舍</th></tr></thead><tbody><tr><td>Ollama</td><td>vLLM</td><td>Ollama 适合低门槛本地调用，vLLM 侧重连续批处理与高吞吐</td><td>本地原型与生产并发不能直接等价</td></tr><tr><td>满血 MoE</td><td>蒸馏小模型</td><td>满血 R1 为 671B MoE 激活约 37B，小模型是稠密蒸馏产物</td><td>名字相同不等于同一参数架构</td></tr><tr><td>venv</td><td>全局 pip</td><td>venv 隔离项目依赖并规避 PEP 668，全局 pip 易破坏系统 Python</td><td>服务部署固定锁文件与环境</td></tr></tbody></table></div>
+<h3 id="sec-8-746" class="sub-h3">术语核对</h3>
+<div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>MoE</td><td>Mixture of Experts</td><td>参数总量与每 token 激活量不同</td></tr><tr><td>Quantization</td><td>low-bit weight representation</td><td>以更低位数存权重、降低显存</td></tr><tr><td>WSL2</td><td>Windows Subsystem for Linux 2</td><td>在 Windows 上运行 Linux 与 CUDA 环境</td></tr><tr><td>systemd</td><td>Linux service manager</td><td>托管 Ollama 后台服务</td></tr><tr><td>OLLAMA_MODELS</td><td>model storage environment variable</td><td>改变本地权重目录</td></tr><tr><td>PEP 668</td><td>externally managed environment</td><td>阻止直接污染系统 Python</td></tr></tbody></table></div>
+<h3 id="sec-8-757" class="sub-h3">最小验证命令</h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">ollama --version
+# 预期：输出当前 Ollama 版本
+systemctl status ollama
+# 预期：Linux/systemd 环境显示 active (running)
+python3 -m venv .venv
+# 预期：创建隔离虚拟环境并避免 PEP 668 冲突</code></pre></div>
+<h3 id="sec-8-768" class="sub-h3">操作顺序与通过证据</h3>
+<ol><li><strong>显存预算</strong>：先确认 GPU 架构、显存和量化等级，再选 1.5B/7B/14B 或生产服务 通过证据：nvidia-smi 与模型实际加载日志一致</li><li><strong>本地 API</strong>：启动 Ollama，向 localhost:11434/v1 发送最小 chat 请求并传 api_key=ollama 通过证据：返回 JSON 且多轮 messages 含历史</li><li><strong>WSL 服务</strong>：确认 /etc/wsl.conf 的 [boot] systemd=true，写明确 PATH 的服务单元 通过证据：wsl --shutdown 重启后 systemctl is-active ollama 为 active</li></ol>
+<h3 id="sec-8-774" class="sub-h3">结构、内存与执行链图解</h3>
+<h4 class="sub-h4">671B / 蒸馏</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
+│ 671B / 蒸馏                                                                    │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 671B MoE 保存大量专家参数                                               │
+│                                       ▼                                        │
+│ [处理] 每 token 仅激活 37B 子集                                                │
+│                                       ▼                                        │
+│ [处理] 蒸馏小模型是稠密基座训练                                                │
+│                                       ▼                                        │
+│ [输出] 显存估算看权重位数和运行时开销                                          │
+└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h4 class="sub-h4">量化预算</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
+│ 量化预算                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 参数数量乘每参数位数                                                    │
+│                                       ▼                                        │
+│ [处理] Q4 权重约 0.5–0.65 byte/参数                                            │
+│                                       ▼                                        │
+│ [处理] 加 KV cache 与上下文缓冲                                                │
+│                                       ▼                                        │
+│ [输出] 用实际加载日志校准                                                      │
+└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h4 class="sub-h4">WSL2 CUDA</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
+│ WSL2 CUDA                                                                      │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] Windows NVIDIA 驱动暴露 GPU                                             │
+│                                       ▼                                        │
+│ [处理] WSL2 内确认 CUDA 可见                                                   │
+│                                       ▼                                        │
+│ [处理] 磁盘解压 .tar.zst 或包管理安装                                          │
+│                                       ▼                                        │
+│ [输出] ollama serve 检查模型加载                                               │
+└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h4 class="sub-h4">systemd 服务</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
+│ systemd 服务                                                                   │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] wsl.conf 开启 systemd=true                                              │
+│                                       ▼                                        │
+│ [处理] 单元文件写绝对 PATH                                                     │
+│                                       ▼                                        │
+│ [处理] OLLAMA_MODELS 指定持久目录                                              │
+│                                       ▼                                        │
+│ [输出] systemctl enable/status 验证                                            │
+└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h4 class="sub-h4">本地 API</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
+│ 本地 API                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] Ollama 监听 127.0.0.1:11434                                             │
+│                                       ▼                                        │
+│ [处理] OpenAI 兼容路径 /v1                                                     │
+│                                       ▼                                        │
+│ [处理] 应用传 model 与 messages                                                │
+│                                       ▼                                        │
+│ [输出] Chatbox/Cherry Studio 连接测试                                          │
+└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h4 class="sub-h4">Python 会话</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
+│ Python 会话                                                                    │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 输入追加 user 消息                                                      │
+│                                       ▼                                        │
+│ [处理] client.chat 发送完整 messages                                           │
+│                                       ▼                                        │
+│ [处理] assistant 内容写回会话                                                  │
+│                                       ▼                                        │
+│ [输出] 显示或持久化状态                                                        │
+└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h4 class="sub-h4">开发 / 生产</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
+│ 开发 / 生产                                                                    │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 开发机优先 Ollama                                                       │
+│                                       ▼                                        │
+│ [处理] 多并发比较 vLLM/SGLang                                                  │
+│                                       ▼                                        │
+│ [处理] 按模型架构测 TTFT/吞吐                                                  │
+│                                       ▼                                        │
+│ [输出] 结合显存和 SLA 灰度                                                     │
+└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h4 class="sub-h4">模型路由</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
+│ 模型路由                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 模型别名映射实际权重                                                    │
+│                                       ▼                                        │
+│ [处理] 本地与远端网关分流                                                      │
+│                                       ▼                                        │
+│ [处理] 超时、重试与降级                                                        │
+│                                       ▼                                        │
+│ [输出] 用量和失败率监控                                                        │
+└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h3 id="sec-8-904" class="sub-h3">真实报错与修复</h3>
+<ul><li><strong>TypeError: chat() got an unexpected keyword argument 'modle'</strong>：改用 model= 与 messages=，核对 SDK 版本。</li><li><strong>externally-managed-environment</strong>：不要加破坏系统保护参数，创建 venv 或使用 uv。</li></ul>
+<blockquote class="callout callout-warning"><strong>安全与合规边界</strong>：不从第三方中转站发送密钥或隐私；服务默认只监听本机，远程访问加 TLS 与鉴权；模型权重核验来源，生产做好显存与并发保护。</blockquote>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "ai_vllm_v1", "total": 24};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "ai_vllm_v1", "total": 24, "doneKey": "ai_vllm_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

@@ -1,5 +1,11 @@
 # HarmonyOS 鸿蒙 ArkTS 原生开发全链路深挖（40 课 + 4 附录）
 
+> **一分钟学习坐标**
+> - **现行基线**：HarmonyOS NEXT/API 12+ 以纯 Stage 模型 + ArkTS/ArkUI 为主线，FA 模型只作历史背景。DevEco Studio 只从华为开发者官网 https://developer.huawei.com/consumer/cn/deveco-studio/ 获取，不采用 hmxt.org 或第三方镜像。
+> - **主线范围**：Stage 应用启动链路 → ArkUI 声明式构建 → 状态驱动渲染
+> - **完成证据**：生成 HAP，页面生命周期、通知与权限行为符合预期。
+> - **边界提醒**：只从华为官网安装 DevEco Studio 和 SDK；不填真实账号密码、AppSecret、签名口令到教程源码。通知、位置、网络等权限遵循最小必要并尊重用户拒绝；不得发布未充分测试的签名包。
+
 >
 > **阅读方法**：先看架构图和对照表，再敲代码，最后用“踩坑与验证”检查边界。不要只背装饰器名称，要能说清楚状态归属、刷新范围、线程隔离和失败后的降级路径。
 
@@ -8,9 +14,13 @@
 ### 第 1 课 `【零基础必修】` HarmonyOS NEXT / HMOS 全景：纯血鸿蒙与兼容安卓时代有何不同
 
 #### 核心讲解
-HarmonyOS NEXT（常与 HMOS 生态语境一起出现）不是“在安卓上换一层桌面”，而是以 ArkTS、ArkUI、Stage 模型、方舟编译器和分布式软总线为核心的原生应用体系。它不再把旧安卓 APK 当成目标产物，而用 HAP、HSP、HAR 组成模块化工程，通过 UIAbility 与 WindowStage 承载界面，通过元服务、万能卡片和实况窗延伸到系统入口。对初学者来说，首先要把“系统、应用模型、语言、界面框架、分发形态”分开理解，别把 ArkTS 当成普通 TypeScript，也别把 HarmonyOS 的 Ability 直接等同于安卓 Activity。
+HarmonyOS NEXT（常与 HMOS 生态语境一起出现）不是“在安卓上换一层桌面”，而是以 ArkTS、ArkUI、Stage 模型、方舟编译器和分布式软总线为核心的原生应用体系。它不再把旧安卓 APK 当成目标产物，而用 HAP、HSP、HAR 组成模块化工程，通过 UIAbility 与 WindowStage 承载界面，通过元服务、万能卡片和实况窗延伸到系统入口。
 
-与 Android、iOS、Flutter 比较时，要避免“谁绝对更好”的口号。Android 的 Java/Kotlin 生态成熟、设备覆盖广；iOS 的 Swift/SwiftUI 与硬件系统整合紧密；Flutter 擅长一套 Dart 代码复用界面。HarmonyOS ArkTS 的优势在于原生 Stage 模型、分布式数据对象、跨端接续与鸿蒙设备协同，但团队要承担新的 SDK、签名、审核和设备测试成本。做选型时应按目标用户、团队技能、原生能力依赖和长期维护成本打分。可对照站内 [Android 应用开发](../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html) 与 [Apple / iOS 开发](../apple-dev-course/apple_dev_course.html)。
+对初学者来说，首先要把“系统、应用模型、语言、界面框架、分发形态”分开理解，别把 ArkTS 当成普通 TypeScript，也别把 HarmonyOS 的 Ability 直接等同于安卓 Activity。
+
+与 Android、iOS、Flutter 比较时，要避免“谁绝对更好”的口号。Android 的 Java/Kotlin 生态成熟、设备覆盖广；iOS 的 Swift/SwiftUI 与硬件系统整合紧密；Flutter 擅长一套 Dart 代码复用界面。HarmonyOS ArkTS 的优势在于原生 Stage 模型、分布式数据对象、跨端接续与鸿蒙设备协同，但团队要承担新的 SDK、签名、审核和设备测试成本。
+
+做选型时应按目标用户、团队技能、原生能力依赖和长期维护成本打分。可对照站内 [Android 应用开发](../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html) 与 [Apple / iOS 开发](../apple-dev-course/apple_dev_course.html)。
 
 | 维度 | HarmonyOS 原生 | Android 原生 | iOS 原生 | Flutter |
 | :--- | :--- | :--- | :--- | :--- |
@@ -32,6 +42,7 @@ HarmonyOS NEXT（常与 HMOS 生态语境一起出现）不是“在安卓上换
         ├── 元服务 / 万能卡片 / 实况窗
         └── 分布式软总线 / 接续
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -57,6 +68,7 @@ struct Index {
 }
 ```
 
+
 #### 踩坑与验证
 - 不要把“兼容安卓”当成 HarmonyOS NEXT 的默认能力；项目从第一天就按 Stage 模型、HAP 模块与 ArkTS 规则设计。
 - 看到 `any`、动态属性或对象展开报错时，先补类型模型，不要用忽略规则掩盖问题。
@@ -76,10 +88,13 @@ struct Index {
 └──────────────────────────────────────────────────────────┘
 ```
 
+
 ### 第 2 课 `【零基础必修】` DevEco Studio 安装、模拟器、真机签名与 ohpm / hvigor 工程目录
 
 #### 核心讲解
-DevEco Studio 是鸿蒙开发的一站式 IDE，内含编辑器、Previewer、Emulator、ArkUI Inspector、Profiler、SDK 与签名向导。安装路径、SDK 路径和工程路径尽量只用英文、数字、短横线，避免中文、空格与超深层目录。首次打开工程时，工具会通过 `ohpm` 解析依赖，通过 `hvigor` 执行构建、打包与多模块编排；二者分别类似 npm 和 Gradle，但配置语法与任务模型并不相同。遇到同步失败，应先检查 SDK 版本、ohpm 仓库地址、网络代理和 `oh-package-lock.json5` 是否一致，而不是反复删除整个工程。
+DevEco Studio 是鸿蒙开发的一站式 IDE，内含编辑器、Previewer、Emulator、ArkUI Inspector、Profiler、SDK 与签名向导。安装路径、SDK 路径和工程路径尽量只用英文、数字、短横线，避免中文、空格与超深层目录。首次打开工程时，工具会通过 `ohpm` 解析依赖，通过 `hvigor` 执行构建、打包与多模块编排；二者分别类似 npm 和 Gradle，但配置语法与任务模型并不相同。
+
+遇到同步失败，应先检查 SDK 版本、ohpm 仓库地址、网络代理和 `oh-package-lock.json5` 是否一致，而不是反复删除整个工程。
 
 | 目录或文件 | 作用 | 新手易错点 |
 | :--- | :--- | :--- |
@@ -108,6 +123,7 @@ HarmonyOSProject/
 └── oh-package-lock.json5
 ```
 
+
 #### ArkTS 示例
 ```typescript
 // entry/src/main/ets/pages/Index.ets
@@ -133,6 +149,7 @@ struct Index {
 }
 ```
 
+
 #### 踩坑与验证
 - Previewer 正常不代表真机权限、签名和后台能力正常；模拟器也不等于所有厂商设备。
 - 依赖升级后要提交锁文件，并在干净机器上重新执行构建，确认不是本机缓存“碰巧成功”。
@@ -141,7 +158,9 @@ struct Index {
 ### 第 3 课 `【零基础必修】` app.json5 与 module.json5 清单逐项拆解
 
 #### 核心讲解
-`app.json5` 描述整个应用，`module.json5` 描述某一个 HAP/HSP/HAR 模块，两者不是重复配置。应用级字段负责 `bundleName`、版本、图标、应用名称等全局身份；模块级字段负责模块名、类型、设备类型、入口 abilities、权限 `requestPermissions`、页面入口与路由表。一个工程可以有 `entry` 主模块、若干 `features/*` 业务模块和 `commons/*` 基础模块，但每个模块都要清楚自己暴露什么、依赖什么、能不能被其他应用拉起。清单里最危险的是过度声明权限、把 `exported` 打开却没有校验调用方，以及把敏感信息硬编码成常量。
+`app.json5` 描述整个应用，`module.json5` 描述某一个 HAP/HSP/HAR 模块，两者不是重复配置。应用级字段负责 `bundleName`、版本、图标、应用名称等全局身份；模块级字段负责模块名、类型、设备类型、入口 abilities、权限 `requestPermissions`、页面入口与路由表。
+
+一个工程可以有 `entry` 主模块、若干 `features/*` 业务模块和 `commons/*` 基础模块，但每个模块都要清楚自己暴露什么、依赖什么、能不能被其他应用拉起。清单里最危险的是过度声明权限、把 `exported` 打开却没有校验调用方，以及把敏感信息硬编码成常量。
 
 | 文件 | 必看字段 | 设计检查 |
 | :--- | :--- | :--- |
@@ -168,6 +187,7 @@ features/editor/module.json5
   └── 依赖 commons/model、commons/storage
 ```
 
+
 #### ArkTS 示例
 ```typescript
 // EntryAbility.ets：从上下文读取应用与模块信息，便于启动日志和排障。
@@ -183,6 +203,7 @@ export default class EntryAbility extends UIAbility {
   }
 }
 ```
+
 
 #### 踩坑与验证
 - `bundleName` 是应用身份，不是显示名称；上架后随意修改会影响升级、签名与服务端绑定。
@@ -215,6 +236,7 @@ ArkTS 的语法与 TypeScript 相似，但强调静态类型、显式结构和�
 编译器提前发现字段缺失、类型不匹配和漏判空值
 ```
 
+
 #### ArkTS 示例
 ```typescript
 // 用一个可验证的数据模型练习接口、空安全与错误处理。
@@ -242,6 +264,7 @@ if (target !== null) {
 }
 ```
 
+
 #### 踩坑与验证
 - 变量未初始化就参与计算，会被 ArkTS 的严格检查拦住；先定义默认值或在分支中完整赋值。
 - `null` 与 `undefined` 不要混用；接口中明确字段是否可选，再在使用前统一收窄。
@@ -250,7 +273,9 @@ if (target !== null) {
 ### 第 5 课 `【零基础必修】` ArkTS 与 TypeScript 致命语法差异红线
 
 #### 核心讲解
-TypeScript 允许很多运行时灵活写法，ArkTS 为了让编译期优化、内存布局和跨设备性能更可控，放宽了许多动态行为。最常见的红线包括 `arkts-no-any-unknown`（禁止滥用 any/unknown）、`arkts-no-obj-literals`（对象字面量与类型声明要显式可检查）、`arkts-no-destruct`（解构赋值限制）、禁止 `for..in` 遍历对象、禁止动态增删属性、禁止用未初始化成员逃避构造校验。它们不是“编译器故意为难你”，而是在要求数据结构和类型边界提前写清楚。站内 [《TypeScript 零基础到类型体操与工程实战》](../typescript-language-course/TypeScript零基础到类型体操与工程实战教程.html) 可以补足接口、泛型和联合类型基础，但迁移到 ArkTS 时必须重新过一遍规则。
+TypeScript 允许很多运行时灵活写法，ArkTS 为了让编译期优化、内存布局和跨设备性能更可控，放宽了许多动态行为。最常见的红线包括 `arkts-no-any-unknown`（禁止滥用 any/unknown）、`arkts-no-obj-literals`（对象字面量与类型声明要显式可检查）、`arkts-no-destruct`（解构赋值限制）、禁止 `for..in` 遍历对象、禁止动态增删属性、禁止用未初始化成员逃避构造校验。
+
+它们不是“编译器故意为难你”，而是在要求数据结构和类型边界提前写清楚。站内 [《TypeScript 零基础到类型体操与工程实战》](../typescript-language-course/TypeScript零基础到类型体操与工程实战教程.html) 可以补足接口、泛型和联合类型基础，但迁移到 ArkTS 时必须重新过一遍规则。
 
 | TS 常见写法 | ArkTS 处理 | 推荐改写 |
 | :--- | :--- | :--- |
@@ -272,6 +297,7 @@ ArkTS 编译检查：类型、字段、初始化、结构必须可静态证明
             ▼
 先建模 ──► 再写函数 ──► 编译器帮你排除运行时惊喜
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -302,6 +328,7 @@ const profile: Profile = new ProfileModel('u-1', '小林', true);
 const label: string = profile.active ? profile.displayName : '已停用';
 ```
 
+
 #### 踩坑与验证
 - 不要用 `// @ts-ignore`、`any` 或“万能断言”越过 ArkTS 诊断；它们只会把问题推迟到运行时。
 - 从 TS 迁移时建立一张“错误规则 → 数据模型 → 正确写法”映射表，逐文件消除问题。
@@ -310,7 +337,9 @@ const label: string = profile.active ? profile.displayName : '已停用';
 ### 第 6 课 `【零基础必修】` 资源系统 $r、深浅色模式、多语言国际化与 Hello 卡片闭环
 
 #### 核心讲解
-资源系统的作用是把界面文案、颜色、尺寸和图片从业务代码里分离。默认资源放在 `resources/base`，深色模式放 `resources/dark`，英文放 `resources/en_US`，不同限定词目录使用同名资源 key 时，系统会按当前语言、深浅色和屏幕能力自动选择。代码用 `$r('app.string.xxx')`、`$r('app.color.xxx')` 引用，而不是到处硬编码 `#FFFFFF` 或中文文案。一个“Hello 卡片”虽然简单，却包含完整闭环：资源声明 → 页面引用 → 深浅色切换 → 多语言文字长度适配 → Previewer/模拟器验证。
+资源系统的作用是把界面文案、颜色、尺寸和图片从业务代码里分离。默认资源放在 `resources/base`，深色模式放 `resources/dark`，英文放 `resources/en_US`，不同限定词目录使用同名资源 key 时，系统会按当前语言、深浅色和屏幕能力自动选择。代码用 `$r('app.string.xxx')`、`$r('app.color.xxx')` 引用，而不是到处硬编码 `#FFFFFF` 或中文文案。
+
+一个“Hello 卡片”虽然简单，却包含完整闭环：资源声明 → 页面引用 → 深浅色切换 → 多语言文字长度适配 → Previewer/模拟器验证。
 
 | 资源类型 | 目录示例 | ArkUI 引用 | 适配合规 |
 | :--- | :--- | :--- | :--- |
@@ -333,6 +362,7 @@ const label: string = profile.active ? profile.displayName : '已停用';
                  ▼
 ArkUI 页面自动显示对应资源
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -363,6 +393,7 @@ struct Index {
 }
 ```
 
+
 #### 踩坑与验证
 - `color.json` 中同名 key 只在对应限定词目录中生效；缺 key 会出现编译或资源查找错误。
 - 英文、德文长文案与最大字号会撑爆固定高度卡片；给容器使用最小高度、换行和弹性布局。
@@ -373,7 +404,9 @@ struct Index {
 ### 第 7 课 `【核心必学】` Stage 模型三剑客：AbilityStage、UIAbility、WindowStage 与 EntryAbility 生命周期
 
 #### 核心讲解
-Stage 模型把应用进程、Ability 与窗口舞台分层：`AbilityStage` 是模块级生命周期入口，`UIAbility` 是一次可被系统调度的能力实例，`WindowStage` 是窗口与页面内容的承载者。用户点击图标时，系统依次走 `onCreate`、`onWindowStageCreate`、`onForeground`，切到后台走 `onBackground`，退出时走 `onWindowStageDestroy` 与 `onDestroy`。单实例被再次拉起时会触发 `onNewWant`，而不是重新创建整个 Ability；因此聊天、支付回调、深链跳转必须在 `onNewWant` 中解析新参数并做幂等处理。窗口创建后可用 `window.getLastWindow` 获取当前窗口，设置沉浸式布局、状态栏颜色或避让键盘，但窗口能力受系统版本与设备形态限制。
+Stage 模型把应用进程、Ability 与窗口舞台分层：`AbilityStage` 是模块级生命周期入口，`UIAbility` 是一次可被系统调度的能力实例，`WindowStage` 是窗口与页面内容的承载者。用户点击图标时，系统依次走 `onCreate`、`onWindowStageCreate`、`onForeground`，切到后台走 `onBackground`，退出时走 `onWindowStageDestroy` 与 `onDestroy`。
+
+单实例被再次拉起时会触发 `onNewWant`，而不是重新创建整个 Ability；因此聊天、支付回调、深链跳转必须在 `onNewWant` 中解析新参数并做幂等处理。窗口创建后可用 `window.getLastWindow` 获取当前窗口，设置沉浸式布局、状态栏颜色或避让键盘，但窗口能力受系统版本与设备形态限制。
 
 | 回调 / API | 触发时机 | 适合做的事 |
 | :--- | :--- | :--- |
@@ -404,6 +437,7 @@ onCreate ──► onWindowStageCreate ──► loadContent('pages/Index')
              onWindowStageDestroy ──► onDestroy
 ```
 
+
 #### ArkTS 示例
 ```typescript
 // EntryAbility.ets：加载首个页面，并监听窗口尺寸与前台状态。
@@ -432,6 +466,7 @@ export default class EntryAbility extends UIAbility {
   }
 }
 ```
+
 
 #### 踩坑与验证
 - 不要在 `onCreate` 里做网络请求阻塞首屏；把它放进页面的 loading 状态，保证冷启动可交互。
@@ -465,6 +500,7 @@ export default class EntryAbility extends UIAbility {
                 明确错误码并安全回退
 ```
 
+
 #### ArkTS 示例
 ```typescript
 import { common, Want } from '@kit.AbilityKit';
@@ -496,6 +532,7 @@ async function openDetail(context: common.UIAbilityContext, raw: Want): Promise<
 }
 ```
 
+
 #### 踩坑与验证
 - 不要传递完整数据库对象、图片二进制或登录凭证；用短 id 和受控字段重新查询。
 - 隐式跳转可能没有匹配应用，必须处理拒绝、用户取消和异常分支，不能让按钮永久 loading。
@@ -504,7 +541,9 @@ async function openDetail(context: common.UIAbilityContext, raw: Want): Promise<
 ### 第 9 课 `【核心必学】` @Entry / @Component、声明式 build() 规则与链式属性顺序坑
 
 #### 核心讲解
-`@Entry` 标记页面入口，一个页面文件通常只有一个入口组件；`@Component` 声明可复用的结构组件。`build()` 里只能写可描述的 UI 结构，不应直接发网络请求、写复杂循环、创建大对象或修改全局状态。组件的状态字段由装饰器声明，界面通过数据变化自动重建；局部状态尽量留在组件内部，跨层状态再用 `@Provide/@Consume` 或 V2 的 Provider/Consumer。链式属性并非“想写哪就写哪”：组件属性、通用属性、事件和子组件内容要按 API 文档的顺序与作用域使用，事件放在合理的属性链末尾，避免把业务逻辑藏进构造参数。
+`@Entry` 标记页面入口，一个页面文件通常只有一个入口组件；`@Component` 声明可复用的结构组件。`build()` 里只能写可描述的 UI 结构，不应直接发网络请求、写复杂循环、创建大对象或修改全局状态。组件的状态字段由装饰器声明，界面通过数据变化自动重建；局部状态尽量留在组件内部，跨层状态再用 `@Provide/@Consume` 或 V2 的 Provider/Consumer。
+
+链式属性并非“想写哪就写哪”：组件属性、通用属性、事件和子组件内容要按 API 文档的顺序与作用域使用，事件放在合理的属性链末尾，避免把业务逻辑藏进构造参数。
 
 | 元素 | 作用 | 常见误区 |
 | :--- | :--- | :--- |
@@ -526,6 +565,7 @@ async function openDetail(context: common.UIAbilityContext, raw: Want): Promise<
                  ▼
          界面由状态计算结果，而非手动改 DOM
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -561,6 +601,7 @@ struct Index {
 }
 ```
 
+
 #### 踩坑与验证
 - `build()` 应保持纯描述；网络、文件、定位和权限申请都放到事件处理函数或服务层。
 - 事件里调用 `async` 方法时，注意异常捕获与 `loading` 状态，否则用户会重复点击。
@@ -569,7 +610,9 @@ struct Index {
 ### 第 10 课 `【核心必学】` 六大基础容器与 GridCol 栅格：Column、Row、Stack、Flex、GridRow/GridCol、RelativeContainer
 
 #### 核心讲解
-布局先选主轴：`Column` 竖排、`Row` 横排、`Stack` 层叠、`Flex` 弹性排列，`RelativeContainer` 用锚点关系描述复杂定位，`GridRow` 与 `GridCol` 提供响应式栅格。`GridRow` 声明屏幕宽度对应的列数，`GridCol` 声明某个子项在不同断点占几列，从而让卡片在手机、折叠屏和平板间自动重排。布局时要区分“内容尺寸”和“容器约束”：固定宽高最容易在长文案与字体放大时被裁剪，合理使用百分比、弹性权重、最小尺寸和换行比堆固定数值更可靠。`Stack` 的层级顺序尤其重要，后放入的子项在上层，遮罩不能挡住主操作。
+布局先选主轴：`Column` 竖排、`Row` 横排、`Stack` 层叠、`Flex` 弹性排列，`RelativeContainer` 用锚点关系描述复杂定位，`GridRow` 与 `GridCol` 提供响应式栅格。`GridRow` 声明屏幕宽度对应的列数，`GridCol` 声明某个子项在不同断点占几列，从而让卡片在手机、折叠屏和平板间自动重排。
+
+布局时要区分“内容尺寸”和“容器约束”：固定宽高最容易在长文案与字体放大时被裁剪，合理使用百分比、弹性权重、最小尺寸和换行比堆固定数值更可靠。`Stack` 的层级顺序尤其重要，后放入的子项在上层，遮罩不能挡住主操作。
 
 | 容器 | 主轴 / 关系 | 常见用途 | 关键属性 |
 | :--- | :--- | :--- | :--- |
@@ -588,6 +631,7 @@ struct Index {
 │ 卡片 B (span 4)│          同一个 GridRow/GridCol
 └───────────────┘          随屏幕约束自动重排
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -620,6 +664,7 @@ struct Dashboard {
 }
 ```
 
+
 #### 踩坑与验证
 - 给 `Text` 固定高度，长文案或大字号会直接裁剪；优先让文本决定高度，容器只限制最大宽度。
 - `Stack` 中的全屏遮罩必须放在最后并正确设置 `hitTestBehavior`，否则会挡住底层按钮。
@@ -649,6 +694,7 @@ Tabs 页面
       ├── 语义标签：按钮/输入/图片
       └── 状态：错误文案 + 颜色 + 图标
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -691,6 +737,7 @@ struct EditPanel {
 }
 ```
 
+
 #### 踩坑与验证
 - `Tabs` 的 `index` 与业务状态要同步；切换 Tab 后不要把表单草稿重置。
 - 输入事件可能高频触发，网络搜索要防抖并取消过时请求，保存按钮要有防重复提交。
@@ -699,7 +746,9 @@ struct EditPanel {
 ### 第 12 课 `【核心必学】` 长列表基石：List + ForEach、LazyForEach、IDataSource 与稳定 key
 
 #### 核心讲解
-短列表可以直接 `List + ForEach`，但商品流、聊天记录和搜索结果可能有上千条。ArkUI 的 `LazyForEach` 只创建当前可视区附近的子项，配合 `IDataSource` 的数据变更通知实现增量刷新。关键设计有三件事：稳定且唯一的 `key`、正确的 `cachedCount`、数据源变更时只通知受影响范围。`key` 用索引会导致删除或排序后组件身份错乱、输入框内容串行；`cachedCount` 太小会滚动空白，太大又失去内存收益。列表项要尽量轻，避免在 `build()` 里做排序、格式化日期或创建大对象。
+短列表可以直接 `List + ForEach`，但商品流、聊天记录和搜索结果可能有上千条。ArkUI 的 `LazyForEach` 只创建当前可视区附近的子项，配合 `IDataSource` 的数据变更通知实现增量刷新。关键设计有三件事：稳定且唯一的 `key`、正确的 `cachedCount`、数据源变更时只通知受影响范围。
+
+`key` 用索引会导致删除或排序后组件身份错乱、输入框内容串行；`cachedCount` 太小会滚动空白，太大又失去内存收益。列表项要尽量轻，避免在 `build()` 里做排序、格式化日期或创建大对象。
 
 | 方案 | 创建时机 | 适用规模 | 主要风险 |
 | :--- | :--- | :--- | :--- |
@@ -721,6 +770,7 @@ LazyForEach
    │ 插入/删除/更新只通知 listener
 数据变化（listener.onDataReloaded / onDataAdd / onDataDelete）
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -777,6 +827,7 @@ struct TaskList {
 }
 ```
 
+
 #### 踩坑与验证
 - 用索引作为 key 时，删除第 1 条后原第 2 条可能复用错组件；始终用业务 id。
 - 数据源修改后没有通知 listener，界面会“数据变了但不刷新”；反之全量重载会丢滚动位置。
@@ -785,7 +836,9 @@ struct TaskList {
 ### 第 13 课 `【核心必学】` WaterFlow 瀑布流与新一代 Repeat 懒加载复用实战
 
 #### 核心讲解
-`WaterFlow` 适合图片高度不一致的瀑布流、推荐流和卡片墙，每个子项由 `FlowItem` 包裹，可通过列模板控制不同宽度下的列数。`Repeat` 是面向高性能复用场景的新声明式迭代能力，通过 `each` 生成节点、`key` 标识身份、`templateId` 配合模板复用，减少频繁创建与销毁。`WaterFlow` 和 `Repeat` 解决的是不同层次的问题：前者负责布局，后者负责节点复用；具体 API 组合在不同 API 版本下有差异，必须按项目 SDK 与华为官方最新文档核对。不要把 `Repeat` 当成“语法更短的 ForEach”，没有稳定 key 和正确数据源时，同样会出现错位刷新。
+`WaterFlow` 适合图片高度不一致的瀑布流、推荐流和卡片墙，每个子项由 `FlowItem` 包裹，可通过列模板控制不同宽度下的列数。`Repeat` 是面向高性能复用场景的新声明式迭代能力，通过 `each` 生成节点、`key` 标识身份、`templateId` 配合模板复用，减少频繁创建与销毁。
+
+`WaterFlow` 和 `Repeat` 解决的是不同层次的问题：前者负责布局，后者负责节点复用；具体 API 组合在不同 API 版本下有差异，必须按项目 SDK 与华为官方最新文档核对。不要把 `Repeat` 当成“语法更短的 ForEach”，没有稳定 key 和正确数据源时，同样会出现错位刷新。
 
 | 能力 | 解决什么问题 | 关键点 | 边界 |
 | :--- | :--- | :--- | :--- |
@@ -804,6 +857,7 @@ WaterFlow（3 列 / 2 列 / 1 列随断点变化）
 │       └── Repeat 只保留窗口附近节点，按 key 复用模板
 └── FlowItem(key=card-4) ...
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -846,6 +900,7 @@ struct PhotoFeed {
 // }).key((item: PhotoCard) => item.id)
 ```
 
+
 #### 踩坑与验证
 - `WaterFlow` 的列宽变化时检查最宽卡片是否被压缩变形；图片使用固定宽高比或占位图。
 - `Repeat` 的 `key` 必须跨刷新保持稳定；分页追加时不要重新生成所有 id。
@@ -856,7 +911,9 @@ struct PhotoFeed {
 ### 第 14 课 `【核心必学】` 状态管理 V1：@State、@Prop、@Link、@Provide/@Consume、@Observed/@ObjectLink 与 @Watch
 
 #### 核心讲解
-状态管理 V1 用装饰器表达数据归属：`@State` 是组件自己的状态，`@Prop` 是父到子的单向拷贝，`@Link` 是父子双向共享的引用，`@Provide` 与 `@Consume` 用于跨多层透传，`@Observed + @ObjectLink` 监听被观察类实例的属性变化，`@Watch` 在状态变化时执行副作用。使用 V1 时最重要的是明确“谁能修改这份状态”：子组件只应该通过事件请求父组件改变数据，跨层共享不要把业务对象当全局变量。`@Watch` 回调应当轻量，避免在监听里再次同步修改被监听字段导致循环刷新；需要防抖、异步请求或校验时，把动作放到服务层并记录最后一次请求序号。
+状态管理 V1 用装饰器表达数据归属：`@State` 是组件自己的状态，`@Prop` 是父到子的单向拷贝，`@Link` 是父子双向共享的引用，`@Provide` 与 `@Consume` 用于跨多层透传，`@Observed + @ObjectLink` 监听被观察类实例的属性变化，`@Watch` 在状态变化时执行副作用。
+
+使用 V1 时最重要的是明确“谁能修改这份状态”：子组件只应该通过事件请求父组件改变数据，跨层共享不要把业务对象当全局变量。`@Watch` 回调应当轻量，避免在监听里再次同步修改被监听字段导致循环刷新；需要防抖、异步请求或校验时，把动作放到服务层并记录最后一次请求序号。
 
 | 装饰器 | 数据方向 | 初始化 / 约束 | 典型场景 |
 | :--- | :--- | :--- | :--- |
@@ -879,6 +936,7 @@ ObservedUser（@Observed）
         ▼
    @Watch('onCountChanged') 只做轻量副作用
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -927,6 +985,7 @@ struct ParentPage {
 }
 ```
 
+
 #### 踩坑与验证
 - `@Prop` 的修改只在子组件本地生效，不会回写父组件；需要双向同步时明确使用 `@Link` 或把事件抛给父组件。
 - `@State` 默认只观察第一层赋值，嵌套对象深层变化在 V1 下需要 `@Observed/@ObjectLink`。
@@ -935,7 +994,9 @@ struct ParentPage {
 ### 第 15 课 `【核心必学】` 状态管理 V2：@ComponentV2、@Local、@Param、@Once、@Event、Provider/Consumer、@ObservedV2、@Trace、@Computed、@Monitor
 
 #### 核心讲解
-状态管理 V2 把“可观察属性、参数、事件、派生值和监听”拆得更细：`@ComponentV2` 声明 V2 组件，`@Local` 管理组件内部状态，`@Param` 接收父组件参数，`@Once` 让参数只在首次接收时同步，`@Event` 声明回调，`@Provider/@Consumer` 跨层共享，`@ObservedV2 + @Trace` 标记可观察类及属性，`@Computed` 缓存派生值，`@Monitor` 监听一个或多个属性变化。V2 的优势是依赖追踪更细，视图读取哪个属性就只订阅哪个属性；但它不是“把 V1 装饰器逐个换名”那么简单，参数是否可变、对象由谁持有、事件是否触发刷新都要重新设计。迁移时优先从新页面或独立模块开始，不要一次性重写全工程。
+状态管理 V2 把“可观察属性、参数、事件、派生值和监听”拆得更细：`@ComponentV2` 声明 V2 组件，`@Local` 管理组件内部状态，`@Param` 接收父组件参数，`@Once` 让参数只在首次接收时同步，`@Event` 声明回调，`@Provider/@Consumer` 跨层共享，`@ObservedV2 + @Trace` 标记可观察类及属性，`@Computed` 缓存派生值，`@Monitor` 监听一个或多个属性变化。
+
+V2 的优势是依赖追踪更细，视图读取哪个属性就只订阅哪个属性；但它不是“把 V1 装饰器逐个换名”那么简单，参数是否可变、对象由谁持有、事件是否触发刷新都要重新设计。迁移时优先从新页面或独立模块开始，不要一次性重写全工程。
 
 | 场景 | V1 常见写法 | V2 推荐写法 | 迁移重点 |
 | :--- | :--- | :--- | :--- |
@@ -963,6 +1024,7 @@ struct ParentPage {
           ▼
    子组件 @Param / @Consumer 只订阅真正读取的属性
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -1018,6 +1080,7 @@ struct NotePage {
 }
 ```
 
+
 #### 踩坑与验证
 - `@Once` 只解决“首帧外部参数”，不要把它当成“永远不更新”的借口；需要持续同步时去掉 `@Once`。
 - `@Computed` 里不要发网络请求或写状态，它应只根据依赖返回纯计算结果。
@@ -1044,6 +1107,7 @@ struct NotePage {
        判断：对象由谁持有？谁修改？谁只读？
 ```
 
+
 <!-- WIDGET:arkts_state_sim -->
 
 #### ArkTS 示例
@@ -1069,6 +1133,7 @@ struct StateHint {
 }
 ```
 
+
 #### 踩坑与验证
 - 以“数据所有权”为第一判断，不要因为 V2 更新就直接把所有装饰器替换。
 - 工具只给出选型建议，最终仍要检查父组件是否传引用、子组件是否越权修改和监听是否重入。
@@ -1077,7 +1142,9 @@ struct StateHint {
 ### 第 17 课 `【核心必学】` 应用级与页面级状态：LocalStorage、AppStorage、AppStorageV2、PersistentStorage 与 PersistenceV2
 
 #### 核心讲解
-页面内状态解决一个页面的交互，应用级状态解决跨页面共享。V1 中 `LocalStorage` 属于页面或 UIAbility 范围，`AppStorage` 是进程内全局，`PersistentStorage` 把选定键持久化；V2 中对应考虑 `AppStorageV2` 与 `PersistenceV2`。选型先问三个问题：数据需要跨页面吗？杀进程后还要保留吗？它是否能被多个页面并发修改？内存级状态适合选中项、临时草稿；持久化状态适合用户偏好、上次阅读位置等可序列化数据。不要把大列表、凭据或数据库连接对象塞进全局状态，更不要在多个页面直接修改同一份复杂对象。
+页面内状态解决一个页面的交互，应用级状态解决跨页面共享。V1 中 `LocalStorage` 属于页面或 UIAbility 范围，`AppStorage` 是进程内全局，`PersistentStorage` 把选定键持久化；V2 中对应考虑 `AppStorageV2` 与 `PersistenceV2`。
+
+选型先问三个问题：数据需要跨页面吗？杀进程后还要保留吗？它是否能被多个页面并发修改？内存级状态适合选中项、临时草稿；持久化状态适合用户偏好、上次阅读位置等可序列化数据。不要把大列表、凭据或数据库连接对象塞进全局状态，更不要在多个页面直接修改同一份复杂对象。
 
 | 能力 | 生命周期 | 适用数据 | 风险 |
 | :--- | :--- | :--- | :--- |
@@ -1095,6 +1162,7 @@ struct StateHint {
 杀进程重启 ──────────────────────────────┘
       └── 需要的少量偏好仍在，复杂数据回到数据库查询
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -1125,6 +1193,7 @@ struct SettingsPage {
 }
 ```
 
+
 #### 踩坑与验证
 - `AppStorage` 只活在进程里；需要重启保留时用持久化能力，并在首次启动处理缺省值。
 - 持久化对象要小、可序列化、可迁移，字段变化要提供版本兼容或清理策略。
@@ -1133,7 +1202,9 @@ struct SettingsPage {
 ### 第 18 课 `【核心必学】` UI 复用全家桶：@Builder、@LocalBuilder、@BuilderParam、WrappedBuilder、@Styles、@Extend 与 AttributeModifier
 
 #### 核心讲解
-UI 复用不是把所有代码塞进一个巨大的 `build()`。`@Builder` 把一段 UI 结构封装成可调用函数，`@LocalBuilder` 更强调组件内部的局部构建，`@BuilderParam` 接收父组件传入的插槽，`WrappedBuilder` 用于跨组件传递构建器，`@Styles` 与 `@Extend` 用于复用样式，`AttributeModifier` 可把动态属性变化集中管理。复用的判断标准是“结构是否稳定、状态是否独立、事件是否清晰”：只抽样式时用样式工具，抽一段卡片时用 builder，需要父组件决定内容时用 BuilderParam，不要把交互逻辑偷偷藏在通用样式里。
+UI 复用不是把所有代码塞进一个巨大的 `build()`。`@Builder` 把一段 UI 结构封装成可调用函数，`@LocalBuilder` 更强调组件内部的局部构建，`@BuilderParam` 接收父组件传入的插槽，`WrappedBuilder` 用于跨组件传递构建器，`@Styles` 与 `@Extend` 用于复用样式，`AttributeModifier` 可把动态属性变化集中管理。
+
+复用的判断标准是“结构是否稳定、状态是否独立、事件是否清晰”：只抽样式时用样式工具，抽一段卡片时用 builder，需要父组件决定内容时用 BuilderParam，不要把交互逻辑偷偷藏在通用样式里。
 
 | 工具 | 复用对象 | 适用场景 | 注意点 |
 | :--- | :--- | :--- | :--- |
@@ -1154,6 +1225,7 @@ CardShell（通用壳）
         ├── @Extend：组件专属属性
         └── AttributeModifier：运行时动态属性
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -1201,6 +1273,7 @@ struct ReusePage {
 }
 ```
 
+
 #### 踩坑与验证
 - Builder 参数是对象时要注意引用与刷新；父组件传入新对象才会触发相应更新。
 - `@BuilderParam` 的默认内容和外部内容都要测试，避免插槽为空时布局塌陷。
@@ -1209,7 +1282,9 @@ struct ReusePage {
 ### 第 19 课 `【核心必学】` 现代路由体系：Navigation、NavPathStack、NavDestination、拦截器与返回栈治理
 
 #### 核心讲解
-新项目优先使用 `Navigation + NavPathStack + NavDestination`，而不是继续堆旧式全局 `router`。`Navigation` 是导航容器，`NavPathStack` 管理路径与参数，`NavDestination` 描述具体目的页；二者配合可以实现栈式跳转、分栏、返回回调、转场动画和拦截逻辑。路由参数要可序列化、可重建，不要把 View、函数闭包和数据库游标塞进路径。深链、通知与外部拉起也应该先映射为同一套路径和参数模型，再进入导航栈，避免“点击进入是一套页面、分享进入是另一套状态”。返回栈治理要明确首页、详情、编辑、确认页的层级，处理重复点击和登录失效回退。
+新项目优先使用 `Navigation + NavPathStack + NavDestination`，而不是继续堆旧式全局 `router`。`Navigation` 是导航容器，`NavPathStack` 管理路径与参数，`NavDestination` 描述具体目的页；二者配合可以实现栈式跳转、分栏、返回回调、转场动画和拦截逻辑。
+
+路由参数要可序列化、可重建，不要把 View、函数闭包和数据库游标塞进路径。深链、通知与外部拉起也应该先映射为同一套路径和参数模型，再进入导航栈，避免“点击进入是一套页面、分享进入是另一套状态”。返回栈治理要明确首页、详情、编辑、确认页的层级，处理重复点击和登录失效回退。
 
 | 对象 / 方法 | 职责 | 建议 |
 | :--- | :--- | :--- |
@@ -1227,6 +1302,7 @@ struct ReusePage {
 保存成功 → popToName('detail') → [home, detail]
 登录失效 → 拦截 → 清栈到 login（参数携带 returnPath）
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -1267,6 +1343,7 @@ struct Index {
 }
 ```
 
+
 #### 踩坑与验证
 - 跳转前校验路由名与参数；不存在 destination 时不要让页面静默空白。
 - 连续点击按钮会重复压入相同页面，入栈前做防抖或检查栈顶。
@@ -1275,7 +1352,9 @@ struct Index {
 ### 第 20 课 `【核心必学】` 网络通信三件套：ohos.net.http、rcp 拦截封装与 WebSocket 实时链路
 
 #### 核心讲解
-普通请求优先用 `@kit.NetworkKit` 的 `ohos.net.http`，它支持 GET/POST、超时、请求头和响应码；中大型项目需要统一拦截器、重试、鉴权、取消和日志时，可以评估 `rcp`（Remote Communication Kit）并核对当前 SDK 提供的能力。实时聊天、协同编辑和行情推送则考虑 `WebSocket`，它需要连接状态机、心跳、断线重连、消息排序和幂等处理，不能把 socket 当成“永不失败的函数调用”。无论哪种方式，都要明确超时、TLS、证书校验、隐私授权和取消策略，避免请求在页面退出后仍更新 UI。协议细节可衔接 [《WebSocket 实时双向通信》](../websocket-realtime-course/WebSocket实时双向通信_RFC6455到高并发集群精通教程.html)。
+普通请求优先用 `@kit.NetworkKit` 的 `ohos.net.http`，它支持 GET/POST、超时、请求头和响应码；中大型项目需要统一拦截器、重试、鉴权、取消和日志时，可以评估 `rcp`（Remote Communication Kit）并核对当前 SDK 提供的能力。实时聊天、协同编辑和行情推送则考虑 `WebSocket`，它需要连接状态机、心跳、断线重连、消息排序和幂等处理，不能把 socket 当成“永不失败的函数调用”。
+
+无论哪种方式，都要明确超时、TLS、证书校验、隐私授权和取消策略，避免请求在页面退出后仍更新 UI。协议细节可衔接 [《WebSocket 实时双向通信》](../websocket-realtime-course/WebSocket实时双向通信_RFC6455到高并发集群精通教程.html)。
 
 | 能力 | 适合场景 | 必做控制 | 常见坑 |
 | :--- | :--- | :--- | :--- |
@@ -1294,6 +1373,7 @@ struct Index {
                          ├── 心跳与序号
                          └── 幂等消费 / 断点补拉
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -1327,6 +1407,7 @@ async function loadNotes(): Promise<NoteDto[]> {
 // 并在断开后按指数退避重连；消息协议必须服务端与客户端共同定义。
 ```
 
+
 #### 踩坑与验证
 - 超时、404、500、断网与用户取消是不同状态；UI 不能全部显示“加载失败”。
 - WebSocket 重连后要从服务端确认最后消息序号并做幂等去重，不能盲目重发写操作。
@@ -1335,7 +1416,9 @@ async function loadNotes(): Promise<NoteDto[]> {
 ### 第 21 课 `【核心必学】` 本地持久化全家桶：Preferences、RelationalStore/RdbStore、KVStore/DistributedKVStore 与 FileIo
 
 #### 核心讲解
-持久化先分层：少量键值偏好用 `Preferences`；结构化查询、事务和索引用 `RelationalStore`，通过 `RdbStore` 执行 SQL；跨设备同步的键值数据可评估 `KVStore` 与 `DistributedKVStore`；大文件、导出包和附件用应用沙箱内的 `FileIo`。选择前要明确数据量、查询方式、一致性要求、是否需要跨设备以及隐私级别。用户偏好可以丢失后重建，但账本、草稿和同步游标必须有一致性策略。不要把 token 明文写 Preferences，不要在主线程做大数据写入；数据库升级要有版本迁移和失败回滚，文件写入应采用临时文件加原子替换，防止崩溃留下半个文件。
+持久化先分层：少量键值偏好用 `Preferences`；结构化查询、事务和索引用 `RelationalStore`，通过 `RdbStore` 执行 SQL；跨设备同步的键值数据可评估 `KVStore` 与 `DistributedKVStore`；大文件、导出包和附件用应用沙箱内的 `FileIo`。
+
+选择前要明确数据量、查询方式、一致性要求、是否需要跨设备以及隐私级别。用户偏好可以丢失后重建，但账本、草稿和同步游标必须有一致性策略。不要把 token 明文写 Preferences，不要在主线程做大数据写入；数据库升级要有版本迁移和失败回滚，文件写入应采用临时文件加原子替换，防止崩溃留下半个文件。
 
 | 方案 | 数据形态 | 适合内容 | 关键边界 |
 | :--- | :--- | :--- | :--- |
@@ -1354,6 +1437,7 @@ async function loadNotes(): Promise<NoteDto[]> {
                           ▼
 崩溃后校验：数据库能恢复、文件不半个、同步游标不丢
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -1384,6 +1468,7 @@ async function saveNote(store: relationalStore.RdbStore, note: NoteRow): Promise
 }
 ```
 
+
 #### 踩坑与验证
 - 所有 SQL 都用参数绑定或 ValuesBucket，不把外部字符串直接拼进 SQL。
 - 数据库升级要写版本迁移；失败时保留旧数据并回退，不要静默删库。
@@ -1392,7 +1477,9 @@ async function saveNote(store: relationalStore.RdbStore, note: NoteRow): Promise
 ### 第 22 课 `【核心必学】` ArkTS 并发编程：async/await、TaskPool、Worker、@Sendable、use shared 共享模块与 collections
 
 #### 核心讲解
-ArkTS 的 `async/await` 解决异步编排，但不在主线程做重 CPU 计算。`TaskPool` 适合一次性的可取消任务，`Worker` 适合长生命周期、需要独立消息循环的线程；跨线程对象要遵守 `@Sendable` 规则，共享模块中的可变状态需要更严格的隔离。`use shared` 是共享模块语境下的声明方式，`collections` 提供适合共享环境的高性能容器；不同 SDK 版本的支持范围与线程模型需按华为官方最新文档核对。并发设计的目标不是“把所有事都丢后台”，而是把解码、压缩、索引构建等重任务移走，把 UI 状态更新留在 ArkUI 主线程，并用背压、超时和取消防止任务堆积。
+ArkTS 的 `async/await` 解决异步编排，但不在主线程做重 CPU 计算。`TaskPool` 适合一次性的可取消任务，`Worker` 适合长生命周期、需要独立消息循环的线程；跨线程对象要遵守 `@Sendable` 规则，共享模块中的可变状态需要更严格的隔离。`use shared` 是共享模块语境下的声明方式，`collections` 提供适合共享环境的高性能容器；不同 SDK 版本的支持范围与线程模型需按华为官方最新文档核对。
+
+并发设计的目标不是“把所有事都丢后台”，而是把解码、压缩、索引构建等重任务移走，把 UI 状态更新留在 ArkUI 主线程，并用背压、超时和取消防止任务堆积。
 
 | 机制 | 适合任务 | 生命周期 | 风险 |
 | :--- | :--- | :--- | :--- |
@@ -1416,6 +1503,7 @@ ArkUI 主线程
 
 持续任务：Worker 消息循环 ──► 主线程只处理结果与进度
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -1442,6 +1530,7 @@ async function calculateTotal(): Promise<PriceSnapshot> {
 }
 ```
 
+
 #### 踩坑与验证
 - 不要把网络请求包装成 TaskPool 任务来“省事”；I/O 走异步 API，重计算才交给工作线程。
 - 给任务设置取消、超时与并发上限，避免列表滚动时创建几千个任务。
@@ -1452,7 +1541,9 @@ async function calculateTotal(): Promise<PriceSnapshot> {
 ### 第 23 课 `【进阶精通】` 动效与手势精通：animateTo、弹簧曲线、共享元素转场、Gesture 组合与滑动冲突
 
 #### 核心讲解
-动效的目标是解释状态变化，不是让界面“看起来很忙”。`animateTo` 适合显式状态过渡，弹簧曲线适合有物理感的回弹，共享元素转场把同一个对象的身份从列表带到详情，`Gesture` 组合可以处理点击、长按、拖拽、缩放与旋转。复杂手势要明确竞争关系：外层列表负责垂直滚动，内层卡片负责横向拖拽时，需要通过识别优先级、并发或互斥策略决定谁先响应，并给用户明确反馈。动画时长与幅度要尊重系统“减少动态效果”选项，避免高频动画占用主线程；对不可中断的转场要处理返回键和快速切换，使用状态机记录起点、目标与取消。
+动效的目标是解释状态变化，不是让界面“看起来很忙”。`animateTo` 适合显式状态过渡，弹簧曲线适合有物理感的回弹，共享元素转场把同一个对象的身份从列表带到详情，`Gesture` 组合可以处理点击、长按、拖拽、缩放与旋转。复杂手势要明确竞争关系：外层列表负责垂直滚动，内层卡片负责横向拖拽时，需要通过识别优先级、并发或互斥策略决定谁先响应，并给用户明确反馈。
+
+动画时长与幅度要尊重系统“减少动态效果”选项，避免高频动画占用主线程；对不可中断的转场要处理返回键和快速切换，使用状态机记录起点、目标与取消。
 
 | 能力 | 典型用途 | 关键约束 | 失效场景 |
 | :--- | :--- | :--- | :--- |
@@ -1472,6 +1563,7 @@ async function calculateTotal(): Promise<PriceSnapshot> {
                      ▼
 状态机：idle → tracking → settling → idle
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -1519,6 +1611,7 @@ struct MotionCard {
 }
 ```
 
+
 #### 踩坑与验证
 - 在同一帧连续多次 `animateTo` 修改同一属性，最后一次可能覆盖前面目标；用状态机控制动画归属。
 - 共享元素转场的 id 必须稳定；列表刷新重建节点时，旧 id 不能继续指向不存在的目标。
@@ -1527,7 +1620,9 @@ struct MotionCard {
 ### 第 24 课 `【进阶精通】` 自定义布局与底层节点：CustomLayout、onMeasureSize、onPlaceChildren、UIContext、NodeContainer 与 XComponent
 
 #### 核心讲解
-当 `Column/Row/Grid` 无法表达特殊排列时，使用 `CustomLayout` 接管测量与放置：`onMeasureSize` 根据父约束和子项测量尺寸返回自身大小，`onPlaceChildren` 决定每个子项的位置；二者必须遵守父容器的 padding、边界与可用约束，不能只假定屏幕原点。`UIContext` 提供组件上下文、字体缩放与窗口相关信息，`NodeContainer` 用于挂载节点树，`XComponent` 则是渲染画布、OpenGL/游戏或自定义绘制的入口。底层接口能力更强，也更容易产生布局泄漏、坐标错乱与生命周期问题：节点创建后要释放，绘制循环要随页面前后台暂停，自定义布局要用小数据单元测试测量边界。
+当 `Column/Row/Grid` 无法表达特殊排列时，使用 `CustomLayout` 接管测量与放置：`onMeasureSize` 根据父约束和子项测量尺寸返回自身大小，`onPlaceChildren` 决定每个子项的位置；二者必须遵守父容器的 padding、边界与可用约束，不能只假定屏幕原点。
+
+`UIContext` 提供组件上下文、字体缩放与窗口相关信息，`NodeContainer` 用于挂载节点树，`XComponent` 则是渲染画布、OpenGL/游戏或自定义绘制的入口。底层接口能力更强，也更容易产生布局泄漏、坐标错乱与生命周期问题：节点创建后要释放，绘制循环要随页面前后台暂停，自定义布局要用小数据单元测试测量边界。
 
 | 入口 | 作用 | 输入 / 输出 | 风险 |
 | :--- | :--- | :--- | :--- |
@@ -1553,6 +1648,7 @@ onPlaceChildren
   ├── 处理间距、换行、对齐
   └── 只放置不再测量
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -1594,6 +1690,7 @@ struct CustomFlowDemo {
 }
 ```
 
+
 #### 踩坑与验证
 - 测量阶段只计算尺寸，不启动网络、定时器或动画；否则布局阶段会产生不可预测的重入。
 - 自定义布局从 `bounds.minX/minY` 开始放置，父容器有 padding 时不能从 `(0,0)` 硬算。
@@ -1602,7 +1699,9 @@ struct CustomFlowDemo {
 ### 第 25 课 `【进阶精通】` 一次开发多端部署（Multi-device）：Breakpoint 断点、sm/md/lg、折叠屏与平板适配
 
 #### 核心讲解
-Multi-device 不是把手机页面简单拉宽，而是根据窗口宽度、方向、设备形态和输入方式改变信息架构。`Breakpoint` 断点把可用宽度分为 `sm`（小屏）、`md`（中屏/折叠屏展开）、`lg`（平板/桌面），再驱动 `GridRow/GridCol`、导航分栏和卡片列数。断点应由“内容需要多少空间”决定，而不是只判断设备型号；同一个设备旋转、分屏或连接外设后，布局要能动态切换。适配验收要覆盖手机竖屏、横屏、折叠屏开合、平板分栏、字体放大与键鼠焦点，不要只看 Previewer 的一个截图。
+Multi-device 不是把手机页面简单拉宽，而是根据窗口宽度、方向、设备形态和输入方式改变信息架构。`Breakpoint` 断点把可用宽度分为 `sm`（小屏）、`md`（中屏/折叠屏展开）、`lg`（平板/桌面），再驱动 `GridRow/GridCol`、导航分栏和卡片列数。断点应由“内容需要多少空间”决定，而不是只判断设备型号；同一个设备旋转、分屏或连接外设后，布局要能动态切换。
+
+适配验收要覆盖手机竖屏、横屏、折叠屏开合、平板分栏、字体放大与键鼠焦点，不要只看 Previewer 的一个截图。
 
 | 断点 | 常见窗口宽度 | 布局策略 | 交互原则 |
 | :--- | :--- | :--- | :--- |
@@ -1623,6 +1722,7 @@ Breakpoint（sm / md / lg）
         │
         └── 窗口变化时只重排布局，尽量保留业务状态
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -1661,6 +1761,7 @@ struct AdaptivePage {
 }
 ```
 
+
 #### 踩坑与验证
 - 用设备品牌判断断点会在分屏、折叠屏和旋转时失真；以窗口实际尺寸为准。
 - 折叠开合导致页面重建时，要保留选中项、滚动位置和编辑草稿。
@@ -1669,7 +1770,9 @@ struct AdaptivePage {
 ### 第 26 课 `【进阶精通】` 权限与隐私安全红线：requestPermissionsFromUser、ACL 权限、系统 Picker 与零 SDK 初始化
 
 #### 核心讲解
-权限申请必须遵循最小必要：能用系统 `PhotoViewPicker`、`DocumentViewPicker` 等零权限选择器完成的，不申请全盘或全相册权限；必须使用相机、麦克风、定位等能力时，在 `module.json5` 说明用途并通过 `requestPermissionsFromUser` 在用户操作上下文中申请。`ACL` 权限属于受限能力，需要额外声明、理由与审核边界，普通应用不能靠写一个权限名直接越过系统限制。隐私合规（Privacy）的核心是数据最小化、目的明确、用户可撤回和日志脱敏；第三方 SDK 必须等隐私弹窗获得同意后再初始化，不能一启动就把设备标识上传。权限被拒后要解释影响并提供降级路径。
+权限申请必须遵循最小必要：能用系统 `PhotoViewPicker`、`DocumentViewPicker` 等零权限选择器完成的，不申请全盘或全相册权限；必须使用相机、麦克风、定位等能力时，在 `module.json5` 说明用途并通过 `requestPermissionsFromUser` 在用户操作上下文中申请。
+
+`ACL` 权限属于受限能力，需要额外声明、理由与审核边界，普通应用不能靠写一个权限名直接越过系统限制。隐私合规（Privacy）的核心是数据最小化、目的明确、用户可撤回和日志脱敏；第三方 SDK 必须等隐私弹窗获得同意后再初始化，不能一启动就把设备标识上传。权限被拒后要解释影响并提供降级路径。
 
 | 场景 | 推荐方式 | 权限边界 | 用户拒绝后的降级 |
 | :--- | :--- | :--- | :--- |
@@ -1691,6 +1794,7 @@ struct AdaptivePage {
   └── 不初始化 SDK ──► 展示隐私说明 ──► 用户同意 ──► 再初始化
 ```
 
+
 #### ArkTS 示例
 ```typescript
 import { abilityAccessCtrl, common, Permissions } from '@kit.AbilityKit';
@@ -1707,6 +1811,7 @@ async function ensureCamera(context: common.UIAbilityContext): Promise<boolean> 
 }
 ```
 
+
 #### 踩坑与验证
 - 权限申请要绑定用户动作和具体目的；启动即索要相机、定位、通讯录会严重影响审核体验。
 - `ACL` 不是“万能白名单”，必须有真实业务、最小范围和审核材料；具体声明方式以华为官方最新文档为准。
@@ -1715,7 +1820,9 @@ async function ensureCamera(context: common.UIAbilityContext): Promise<boolean> 
 ### 第 27 课 `【进阶精通】` Web / WebView 混合容器与 javaScriptProxy 桥接安全
 
 #### 核心讲解
-`Web` 组件可以在 ArkUI 中承载网页，适合协议页面、活动页或已有 Web 系统；它也能通过 `javaScriptProxy` 向页面暴露受控的 ArkTS 对象。桥接是安全边界，不是“网页随便调用原生一切”。必须限制可加载的 Origin 白名单，禁止任意 URL 跳转、文件协议访问和未过滤的 `evaluateJavaScript`；暴露给 JavaScript 的方法只接受最小参数，逐项校验并在主线程处理 UI，耗时任务转交服务层。页面退出时要解除代理、停止加载并释放回调，防止泄漏。日志与监控要区分白屏、网络错误、证书错误和 JS 异常，不要用 `about:blank` 掩盖真实失败。
+`Web` 组件可以在 ArkUI 中承载网页，适合协议页面、活动页或已有 Web 系统；它也能通过 `javaScriptProxy` 向页面暴露受控的 ArkTS 对象。桥接是安全边界，不是“网页随便调用原生一切”。必须限制可加载的 Origin 白名单，禁止任意 URL 跳转、文件协议访问和未过滤的 `evaluateJavaScript`；暴露给 JavaScript 的方法只接受最小参数，逐项校验并在主线程处理 UI，耗时任务转交服务层。
+
+页面退出时要解除代理、停止加载并释放回调，防止泄漏。日志与监控要区分白屏、网络错误、证书错误和 JS 异常，不要用 `about:blank` 掩盖真实失败。
 
 | 风险 | 攻击面 | 防护动作 |
 | :--- | :--- | :--- |
@@ -1736,6 +1843,7 @@ ArkUI Web 组件
                          │
                          └── 释放代理、定时器与监听
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -1760,6 +1868,7 @@ struct SecureWebPage {
 }
 ```
 
+
 #### 踩坑与验证
 - 不要用 `evaluateJavaScript` 拼接未转义的用户输入；任何跨边界数据都要编码和校验。
 - `javaScriptProxy` 只暴露必要方法，敏感操作必须在 ArkTS 侧再次校验权限与来源。
@@ -1768,7 +1877,9 @@ struct SecureWebPage {
 ### 第 28 课 `【进阶精通】` 相机与音视频：Camera 预览拍照、AVPlayer、AudioRenderer 与后台焦点管理
 
 #### 核心讲解
-相机链路包含权限、设备枚举、预览会话、拍照/录像和资源释放；音视频播放包含媒体源、状态机、缓冲、音画同步、字幕与后台焦点。`Camera` 能力需要用户授权与合适的前后台策略，进入后台通常应停止预览和采集；`AVPlayer` 适合播放视频/音频，要监听准备、播放、暂停、完成和错误状态；`AudioRenderer` 更适合自己生产 PCM 数据或低延迟音频。设备切换、耳机拔出、来电打断、网络缓存不足都要有明确状态转换，不能只在 `onClick` 里写一个 `play()`。
+相机链路包含权限、设备枚举、预览会话、拍照/录像和资源释放；音视频播放包含媒体源、状态机、缓冲、音画同步、字幕与后台焦点。`Camera` 能力需要用户授权与合适的前后台策略，进入后台通常应停止预览和采集；`AVPlayer` 适合播放视频/音频，要监听准备、播放、暂停、完成和错误状态；`AudioRenderer` 更适合自己生产 PCM 数据或低延迟音频。
+
+设备切换、耳机拔出、来电打断、网络缓存不足都要有明确状态转换，不能只在 `onClick` 里写一个 `play()`。
 
 | 能力 | 典型用途 | 必做状态 | 释放动作 |
 | :--- | :--- | :--- | :--- |
@@ -1787,6 +1898,7 @@ struct SecureWebPage {
 
 AVPlayer：idle → prepared → playing → paused/ended/error
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -1816,6 +1928,7 @@ class AudioController {
 }
 ```
 
+
 #### 踩坑与验证
 - 相机预览 Surface 在页面退出或切后台没有释放，会导致下一次黑屏、耗电或系统拒绝。
 - 播放器只维护一个 `isPlaying` 布尔值无法覆盖缓冲、准备和错误状态；用状态机驱动按钮。
@@ -1824,7 +1937,9 @@ class AudioController {
 ### 第 29 课 `【进阶精通】` 后台任务、通知与推送：BackgroundTasks、WorkScheduler、notificationManager、实况窗与 Push Kit
 
 #### 核心讲解
-后台能力必须按系统规则使用：`BackgroundTasks`/任务调度能力适合用户可感知且被允许的短时任务，`WorkScheduler` 适合满足约束条件的延迟工作，`notificationManager` 负责本地通知与通知渠道，`Live View`（实况窗）用于持续展示配送、出行等用户正在关注的状态，`Push Kit` 负责服务端经华为通道下发通知或数据。后台执行不是“把 App 永驻后台”，系统会根据电量、网络、用户使用频次和权限限制任务。通知要有明确渠道、可关闭和去重；推送 payload 不能携带敏感明文，客户端要校验消息来源与过期时间。
+后台能力必须按系统规则使用：`BackgroundTasks`/任务调度能力适合用户可感知且被允许的短时任务，`WorkScheduler` 适合满足约束条件的延迟工作，`notificationManager` 负责本地通知与通知渠道，`Live View`（实况窗）用于持续展示配送、出行等用户正在关注的状态，`Push Kit` 负责服务端经华为通道下发通知或数据。
+
+后台执行不是“把 App 永驻后台”，系统会根据电量、网络、用户使用频次和权限限制任务。通知要有明确渠道、可关闭和去重；推送 payload 不能携带敏感明文，客户端要校验消息来源与过期时间。
 
 | 能力 | 触发方式 | 适合场景 | 约束 |
 | :--- | :--- | :--- | :--- |
@@ -1842,6 +1957,7 @@ class AudioController {
                      │
                      └── 所有入口都要去重、过期判断和隐私脱敏
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -1862,6 +1978,7 @@ async function publishReminder(title: string, content: string): Promise<void> {
 // 应以当前 SDK 的 Live View Kit / Push Kit 官方文档为准。
 ```
 
+
 #### 踩坑与验证
 - 不要靠后台常驻定时器追求“秒级同步”；遵守系统调度边界，必要时由服务端推送唤醒。
 - 通知 id、渠道和去重策略要稳定；重复推送不能把用户通知栏刷屏。
@@ -1870,7 +1987,9 @@ async function publishReminder(title: string, content: string): Promise<void> {
 ### 第 30 课 `【进阶精通】` 鸿蒙杀手锏：万能卡片、元服务、DistributedDataObject、Continuity 与 Handoff
 
 #### 核心讲解
-HarmonyOS 的差异化能力围绕“服务直达、多端协同、状态接续”展开。万能卡片由 `FormExtensionAbility` 和卡片 UI 组成，用户在桌面直接看到摘要并完成轻量操作；元服务（Atomic Service）强调免安装或轻量触达，但受系统入口与审核规则约束。`DistributedDataObject` 让受信任的多设备对象保持同步；`Continuity`/`Handoff` 实现跨设备接续，让用户在手机上开始的任务在平板或智慧屏继续。分布式能力不是“自动魔法”：设备必须登录同一账号或完成可信组网，权限、数据范围、冲突合并、离线恢复和隐私提示都要设计。
+HarmonyOS 的差异化能力围绕“服务直达、多端协同、状态接续”展开。万能卡片由 `FormExtensionAbility` 和卡片 UI 组成，用户在桌面直接看到摘要并完成轻量操作；元服务（Atomic Service）强调免安装或轻量触达，但受系统入口与审核规则约束。`DistributedDataObject` 让受信任的多设备对象保持同步；`Continuity`/`Handoff` 实现跨设备接续，让用户在手机上开始的任务在平板或智慧屏继续。
+
+分布式能力不是“自动魔法”：设备必须登录同一账号或完成可信组网，权限、数据范围、冲突合并、离线恢复和隐私提示都要设计。
 
 | 能力 | 作用 | 同步对象 | 关键边界 |
 | :--- | :--- | :--- | :--- |
@@ -1892,6 +2011,7 @@ HarmonyOS 的差异化能力围绕“服务直达、多端协同、状态接续�
          └── 撤销授权：立即停止同步并清除可见数据
 ```
 
+
 #### ArkTS 示例
 ```typescript
 import { distributedDataObject } from '@kit.ArkData';
@@ -1912,6 +2032,7 @@ function createDraftObject(context: Context): distributedDataObject.DataObject {
 }
 ```
 
+
 #### 踩坑与验证
 - 不要把所有本地对象都丢进分布式同步；只同步用户明确允许、体积小且可合并的状态。
 - 接续不是复制屏幕：目标设备要能重新建立页面、权限与资源，不能假设 surface 可直接迁移。
@@ -1920,7 +2041,9 @@ function createDraftObject(context: Context): distributedDataObject.DataObject {
 ### 第 31 课 `【进阶精通】` 原生开发与跨平台衔接：N-API / Node-API、16 KB 对齐意识、ArkUI-X 与 KMP
 
 #### 核心讲解
-需要复用 C/C++ 库、接入硬件或做高性能计算时，可以通过 NDK 和 N-API（Node-API）把原生能力暴露给 ArkTS。桥接层要设计清晰的类型、错误码、内存所有权和线程边界：ArkTS 对象不能随意在工作线程持有，C 侧分配的内存要明确释放，回调不能跨页面生命周期泄漏。原生库的 ABI、页面大小和打包架构要跟随目标平台和工具链；`16 KB` 是 Android NDK/系统兼容中常见的页大小意识，在 HarmonyOS 项目中应作为原生库对齐与依赖审计主题客观理解，具体强制要求以华为最新官方文档和设备工具链为准。跨平台层面，`ArkUI-X` 面向 ArkUI 生态跨平台复用，`KMP`（Kotlin Multiplatform）适合共享 Kotlin 业务逻辑；它们与 Flutter 一样都需要评估 UI、插件、调试和发布成本。
+需要复用 C/C++ 库、接入硬件或做高性能计算时，可以通过 NDK 和 N-API（Node-API）把原生能力暴露给 ArkTS。桥接层要设计清晰的类型、错误码、内存所有权和线程边界：ArkTS 对象不能随意在工作线程持有，C 侧分配的内存要明确释放，回调不能跨页面生命周期泄漏。原生库的 ABI、页面大小和打包架构要跟随目标平台和工具链；`16 KB` 是 Android NDK/系统兼容中常见的页大小意识，在 HarmonyOS 项目中应作为原生库对齐与依赖审计主题客观理解，具体强制要求以华为最新官方文档和设备工具链为准。
+
+跨平台层面，`ArkUI-X` 面向 ArkUI 生态跨平台复用，`KMP`（Kotlin Multiplatform）适合共享 Kotlin 业务逻辑；它们与 Flutter 一样都需要评估 UI、插件、调试和发布成本。
 
 | 路线 | 复用内容 | 适合团队 | 主要代价 |
 | :--- | :--- | :--- | :--- |
@@ -1944,6 +2067,7 @@ ArkTS 页面
 ArkUI-X / KMP / Flutter：按“共享逻辑还是共享 UI”做取舍
 ```
 
+
 #### ArkTS 示例
 ```typescript
 // ArkTS 侧：把原生能力封装成有边界、可测试的服务。
@@ -1964,6 +2088,7 @@ class NativeDigest {
 }
 ```
 
+
 #### 踩坑与验证
 - N-API 回调要确认页面仍存活，退出页面后取消任务并释放原生引用，避免悬空指针。
 - 每个原生库都要核对支持架构、ABI、页对齐与许可证；不要把某平台规则错误套成所有平台强制规则。
@@ -1972,7 +2097,9 @@ class NativeDigest {
 ### 第 32 课 `【进阶精通】` 模块化工程与安全混淆：HAP/HSP/HAR、App Pack、ArkGuard 与 obfuscation
 
 #### 核心讲解
-工程变大后要按稳定业务边界拆模块：`entry` 只做壳与装配，`features/*` 承载业务，`commons/*` 提供网络、数据库、设计和基础模型。HAP 是可安装的业务包，HSP 是运行时共享的动态包，HAR 是静态共享包；它们不能互相替代，拆分前要评估依赖方向、包体、版本兼容与团队协作成本。`App Pack` 是面向分发与上架的应用包集合，具体打包命令与产物结构以当前 DevEco 版本为准。发布阶段使用 `ArkGuard`（命令行与规则语境常写作 `arkguard`）做代码混淆（`obfuscation`），要保留反射、序列化、路由名、JNI/N-API 和系统回调所需名称；混淆不是加密，不能替代签名、传输安全和最小权限。
+工程变大后要按稳定业务边界拆模块：`entry` 只做壳与装配，`features/*` 承载业务，`commons/*` 提供网络、数据库、设计和基础模型。HAP 是可安装的业务包，HSP 是运行时共享的动态包，HAR 是静态共享包；它们不能互相替代，拆分前要评估依赖方向、包体、版本兼容与团队协作成本。`App Pack` 是面向分发与上架的应用包集合，具体打包命令与产物结构以当前 DevEco 版本为准。
+
+发布阶段使用 `ArkGuard`（命令行与规则语境常写作 `arkguard`）做代码混淆（`obfuscation`），要保留反射、序列化、路由名、JNI/N-API 和系统回调所需名称；混淆不是加密，不能替代签名、传输安全和最小权限。
 
 | 模块形态 | 何时复用 | 运行方式 | 适用场景 |
 | :--- | :--- | :--- | :--- |
@@ -1993,6 +2120,7 @@ entry（壳 + 页面装配）
 发布：ArkGuard / obfuscation → 真机验收 → AppGallery Connect
 ```
 
+
 #### ArkTS 示例
 ```typescript
 // commons/model/Note.ets：公共模块只放稳定模型与纯逻辑。
@@ -2012,6 +2140,7 @@ export class NoteService {
 }
 ```
 
+
 #### 踩坑与验证
 - 循环依赖会让构建与测试变慢，公共层不能反向依赖入口层。
 - 混淆后真机回归注册 Ability、路由名、JSON 字段、N-API 符号和 WebView 桥接，不能只看构建成功。
@@ -2022,7 +2151,9 @@ export class NoteService {
 ### 第 33 课 `【进阶精通】` 可观测与排障工具箱：HiLog、HiTrace、HiAppEvent 与 ArkUI Inspector
 
 #### 核心讲解
-线上问题不能靠“再点一次看看”。`HiLog` 负责结构化日志，`HiTrace` 负责跨调用链的时间片段，`HiAppEvent` 负责应用事件与异常上报，ArkUI Inspector 负责看真实节点树、属性和布局边界。日志要分级、带模块与请求 id，并严格脱敏；Trace 要根据耗时阈值采样，避免每帧都打点拖慢性能；AppEvent 要记录可聚合的事件码而不是整段用户正文。排障时先建立时间线：用户操作 → 页面生命周期 → 网络/数据库 → UI 刷新，再用节点树确认是数据没变、变了没刷新，还是布局把内容裁掉。UIAbility 的窗口事件和应用前后台事件也要进入统一时间线，才能区分慢业务、慢渲染和系统调度。
+线上问题不能靠“再点一次看看”。`HiLog` 负责结构化日志，`HiTrace` 负责跨调用链的时间片段，`HiAppEvent` 负责应用事件与异常上报，ArkUI Inspector 负责看真实节点树、属性和布局边界。日志要分级、带模块与请求 id，并严格脱敏；Trace 要根据耗时阈值采样，避免每帧都打点拖慢性能；AppEvent 要记录可聚合的事件码而不是整段用户正文。
+
+排障时先建立时间线：用户操作 → 页面生命周期 → 网络/数据库 → UI 刷新，再用节点树确认是数据没变、变了没刷新，还是布局把内容裁掉。UIAbility 的窗口事件和应用前后台事件也要进入统一时间线，才能区分慢业务、慢渲染和系统调度。
 
 | 工具 | 回答什么问题 | 数据粒度 | 使用边界 |
 | :--- | :--- | :--- | :--- |
@@ -2042,6 +2173,7 @@ export class NoteService {
           ▼
 定位：慢在 DB、慢在网络、状态未刷新，还是布局裁剪
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -2067,6 +2199,7 @@ async function openNote(id: string): Promise<void> {
 }
 ```
 
+
 #### 踩坑与验证
 - 只在失败分支打日志会缺少上下文；记录 id、版本、阶段和结果，但不记录隐私明文。
 - Trace 名称要短且稳定，方便聚合；不要把每次列表绘制的每个节点都打成线上事件。
@@ -2075,7 +2208,9 @@ async function openNote(id: string): Promise<void> {
 ### 第 34 课 `【进阶精通】` DevEco Profiler 深度调优：冷启动、掉帧、内存泄漏与并发线程竞争
 
 #### 核心讲解
-性能优化要先用证据定位瓶颈，再决定改代码。冷启动拆成进程创建、Ability 创建、窗口与首个页面、首屏数据和首帧；掉帧要看主线程长任务、布局层级、图片解码、离屏与阴影；内存泄漏看对象增长、事件监听未注销、页面销毁后仍被闭包持有；线程竞争看任务数量、队列堆积、锁等待与主线程同步等待。Profiler 的时间线要配合业务 Trace 标记，否则只有一串函数名无法判断哪个用户场景最严重。优化要设基线和目标，例如首屏 2 秒、滑动 P95 16.7ms、峰值内存下降 20%，每次只改一个变量并做前后对比。
+性能优化要先用证据定位瓶颈，再决定改代码。冷启动拆成进程创建、Ability 创建、窗口与首个页面、首屏数据和首帧；掉帧要看主线程长任务、布局层级、图片解码、离屏与阴影；内存泄漏看对象增长、事件监听未注销、页面销毁后仍被闭包持有；线程竞争看任务数量、队列堆积、锁等待与主线程同步等待。Profiler 的时间线要配合业务 Trace 标记，否则只有一串函数名无法判断哪个用户场景最严重。
+
+优化要设基线和目标，例如首屏 2 秒、滑动 P95 16.7ms、峰值内存下降 20%，每次只改一个变量并做前后对比。
 
 | 症状 | 先看指标 | 常见原因 | 修复方向 |
 | :--- | :--- | :--- | :--- |
@@ -2096,6 +2231,7 @@ async function openNote(id: string): Promise<void> {
               ▼
 只改一个关键变量 → 同设备、同数据、同网络复测
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -2119,6 +2255,7 @@ class RecentCache {
   }
 }
 ```
+
 
 #### 踩坑与验证
 - 不要用“感觉更流畅”当结案证据；记录设备、系统、数据量、构建类型和复测结果。
@@ -2154,6 +2291,7 @@ class RecentCache {
 越往下数量越多、越快、越可重复
 ```
 
+
 #### ArkTS 示例
 ```typescript
 // ohosTest/ets/test/NoteService.test.ets
@@ -2178,6 +2316,7 @@ export default function noteServiceTest(): void {
 }
 ```
 
+
 #### 踩坑与验证
 - 只写“成功路径”会漏掉空值、重复点击、权限拒绝、断网和数据迁移失败。
 - UI 测试不要用绝对坐标或易变的中文文案定位；使用稳定的组件 id/语义标识。
@@ -2186,7 +2325,9 @@ export default function noteServiceTest(): void {
 ### 第 36 课 `【进阶精通】` API 12 / 13 / 14 / 15 演进要点与版本兼容性迁移指南
 
 #### 核心讲解
-HarmonyOS 的 API 版本演进会带来新能力、行为调整、权限变化和废弃替代，不能把“在 Previewer 能运行”当成全版本兼容。项目要先确定 `compileSdkVersion`、`compatibleSdkVersion` 和目标设备版本，再把新 API 封装在能力检测与适配层：旧版本走稳定路径，新版本启用增强能力。API 12/13/14/15 的具体新增项会随 SDK Release Notes 变化，本课只训练迁移方法，不把未经当前工具验证的接口硬编码成承诺。迁移步骤包括盘点 API、收集警告、替换废弃接口、升级清单权限、跑回归与真机灰度；引入新 API 时还要准备降级开关，避免用户升级系统后旧功能突然不可用。
+HarmonyOS 的 API 版本演进会带来新能力、行为调整、权限变化和废弃替代，不能把“在 Previewer 能运行”当成全版本兼容。项目要先确定 `compileSdkVersion`、`compatibleSdkVersion` 和目标设备版本，再把新 API 封装在能力检测与适配层：旧版本走稳定路径，新版本启用增强能力。
+
+API 12/13/14/15 的具体新增项会随 SDK Release Notes 变化，本课只训练迁移方法，不把未经当前工具验证的接口硬编码成承诺。迁移步骤包括盘点 API、收集警告、替换废弃接口、升级清单权限、跑回归与真机灰度；引入新 API 时还要准备降级开关，避免用户升级系统后旧功能突然不可用。
 
 | 迁移环节 | 需要核对 | 证据 | 失败处理 |
 | :--- | :--- | :--- | :--- |
@@ -2207,6 +2348,7 @@ HarmonyOS 的 API 版本演进会带来新能力、行为调整、权限变化�
               ▼
        兼容测试矩阵：低版本、新版本、权限关闭、模拟器、真机
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -2236,6 +2378,7 @@ function renderLiveView(gate: VersionGate): string {
 }
 ```
 
+
 #### 踩坑与验证
 - 不要只在最新模拟器测试；至少保留一个最低支持版本设备或镜像跑主流程。
 - API 新增不等于所有设备都支持，版本判断与运行时能力检测要同时考虑。
@@ -2244,7 +2387,9 @@ function renderLiveView(gate: VersionGate): string {
 ### 第 37 课 `【进阶精通】` 签名证书、Profile 与 AppGallery Connect（AGC）提审避坑全流程
 
 #### 核心讲解
-上架链路从应用身份、签名证书、Profile、App Pack、隐私清单/权限说明、测试账号到 AppGallery Connect（AGC）提审逐步闭环。`.p12` 是签名密钥载体，`.cer` 是证书，`.p7b` 是证书链，Profile 把证书、设备与能力绑定；团队要托管密钥、限制下载权限并安排离职交接，不能把私钥提交仓库。提审前用发布构建验证安装、升级、崩溃、权限拒绝、隐私弹窗、账号注销和测试账号；应用图标、名称、隐私政策、权限理由与真实行为必须一致。站内 [《App 与 PC 软件上架》](../app-pc-store-publishing-course/App与PC软件上架发布全流程实战_GooglePlay_AppStore_华米OV_Win_macOS教程.html) 可对照多平台审核差异，但 HarmonyOS 的 Profile 与 AGC 字段仍以华为官方页面为准。
+上架链路从应用身份、签名证书、Profile、App Pack、隐私清单/权限说明、测试账号到 AppGallery Connect（AGC）提审逐步闭环。`.p12` 是签名密钥载体，`.cer` 是证书，`.p7b` 是证书链，Profile 把证书、设备与能力绑定；团队要托管密钥、限制下载权限并安排离职交接，不能把私钥提交仓库。
+
+提审前用发布构建验证安装、升级、崩溃、权限拒绝、隐私弹窗、账号注销和测试账号；应用图标、名称、隐私政策、权限理由与真实行为必须一致。站内 [《App 与 PC 软件上架》](../app-pc-store-publishing-course/App与PC软件上架发布全流程实战_GooglePlay_AppStore_华米OV_Win_macOS教程.html) 可对照多平台审核差异，但 HarmonyOS 的 Profile 与 AGC 字段仍以华为官方页面为准。
 
 | 对象 / 阶段 | 作用 | 常见拒绝原因 | 自检动作 |
 | :--- | :--- | :--- | :--- |
@@ -2268,6 +2413,7 @@ function renderLiveView(gate: VersionGate): string {
    隐私与权限自检            审核账号走查             灰度与崩溃监控
 ```
 
+
 #### ArkTS 示例
 ```typescript
 import { bundleManager } from '@kit.AbilityKit';
@@ -2281,6 +2427,7 @@ async function showBuildInfo(): Promise<string> {
 }
 ```
 
+
 #### 踩坑与验证
 - 私钥、密码和 Profile 原件不能进 Git、日志或截图；交接要有托管与撤销流程。
 - 审核账号必须能登录、有数据、能完成主流程，且不能依赖仅内网可访问的服务。
@@ -2289,7 +2436,9 @@ async function showBuildInfo(): Promise<string> {
 ### 第 38 课 `【进阶精通】` 架构复盘：大型鸿蒙商业 App 多模块分层模板
 
 #### 核心讲解
-大型项目不建议把所有页面、网络、数据库都塞进 `entry`。可按“入口壳 + 业务 features + 公共 commons + 可选能力 adapters”拆分：`entry` 只做初始化与页面装配，`features/notes`、`features/editor` 各自维护页面和用例，`commons/model` 放稳定领域类型，`commons/network` 封装请求与拦截，`commons/storage` 封装 RdbStore/Preferences，`adapters` 包住系统能力。依赖方向只能从外层指向内层，公共层不能引用具体 feature；跨 feature 通过明确接口或路由参数协作。架构不是目录游戏，要有构建约束、接口测试和代码评审规则，否则很快退化成多个“垃圾抽屉”。
+大型项目不建议把所有页面、网络、数据库都塞进 `entry`。可按“入口壳 + 业务 features + 公共 commons + 可选能力 adapters”拆分：`entry` 只做初始化与页面装配，`features/notes`、`features/editor` 各自维护页面和用例，`commons/model` 放稳定领域类型，`commons/network` 封装请求与拦截，`commons/storage` 封装 RdbStore/Preferences，`adapters` 包住系统能力。
+
+依赖方向只能从外层指向内层，公共层不能引用具体 feature；跨 feature 通过明确接口或路由参数协作。架构不是目录游戏，要有构建约束、接口测试和代码评审规则，否则很快退化成多个“垃圾抽屉”。
 
 | 层 | 职责 | 允许依赖 | 禁止依赖 |
 | :--- | :--- | :--- | :--- |
@@ -2313,6 +2462,7 @@ async function showBuildInfo(): Promise<string> {
               ▲
           adapters（系统能力适配）
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -2339,6 +2489,7 @@ export class LoadRecentNotes {
 }
 ```
 
+
 #### 踩坑与验证
 - 公共模块不要依赖具体业务，否则模块会变成“知道一切”的上帝对象。
 - 每个模块的公开入口要小，内部文件通过目录约定和评审保护，避免随手跨层引用。
@@ -2347,7 +2498,9 @@ export class LoadRecentNotes {
 ### 第 39 课 `【进阶精通】` 毕业通关实战：ArkTS + V2 状态 + Navigation + RdbStore + 断点 + 实况窗 / 卡片「多端个人知识笔记 App」
 
 #### 核心讲解
-毕业项目不追求功能数量，而是把关键边界连起来：`@ComponentV2` 与 `@ObservedV2/@Trace` 管笔记状态，`Navigation/NavDestination` 管首页、编辑、详情返回栈，`RdbStore` 保存结构化笔记，`Preferences` 保存主题，`Breakpoint` 在手机单栏和平板双栏间切换，卡片与实况窗展示“正在编辑/同步中”的轻量状态。需求先写验收单：新增、编辑、删除、搜索、离线打开、杀进程恢复、权限拒绝降级、深色和大字号、折叠屏重排、卡片刷新与失败提示。每个功能都要有失败路径，不能只做“点一下成功”。
+毕业项目不追求功能数量，而是把关键边界连起来：`@ComponentV2` 与 `@ObservedV2/@Trace` 管笔记状态，`Navigation/NavDestination` 管首页、编辑、详情返回栈，`RdbStore` 保存结构化笔记，`Preferences` 保存主题，`Breakpoint` 在手机单栏和平板双栏间切换，卡片与实况窗展示“正在编辑/同步中”的轻量状态。
+
+需求先写验收单：新增、编辑、删除、搜索、离线打开、杀进程恢复、权限拒绝降级、深色和大字号、折叠屏重排、卡片刷新与失败提示。每个功能都要有失败路径，不能只做“点一下成功”。
 
 | 里程碑 | 交付物 | 验收证据 | 失败路径 |
 | :--- | :--- | :--- | :--- |
@@ -2368,6 +2521,7 @@ export class LoadRecentNotes {
           ▼
 验收：离线可用、重启不丢、切后台恢复、失败可见、无明文日志
 ```
+
 
 #### ArkTS 示例
 ```typescript
@@ -2406,6 +2560,7 @@ struct EditorPage {
 }
 ```
 
+
 #### 踩坑与验证
 - 不要用卡片或实况窗承载完整正文；它们只展示最小状态，数据仍以主库为准。
 - 网络同步失败不能把本地草稿覆盖掉；用 revision/updatedAt 和冲突提示避免静默丢数据。
@@ -2414,7 +2569,9 @@ struct EditorPage {
 ### 第 40 课 `【求职考证】` 鸿蒙高级工程师高频面试 12 连问
 
 #### 核心讲解
-高级面试不会只问“会不会用某个装饰器”，而是追着你解释数据竞争、生命周期、刷新范围、存储一致性、性能证据和上架合规。回答采用“现象 → 机制 → 取舍 → 证据”四步：先给结论，再说明系统或语言层原因，最后补上如何验证、失败时怎么降级。遇到不确定的 API 版本，直接说明需要核对当前 SDK Release Notes，比编造签名更专业。下表的 12 个问题覆盖 ArkTS、ArkUI、Stage、状态、列表、并发、网络、持久化、性能、安全和分布式，建议每题准备一张图、一段代码和一次真实排查记录。
+高级面试不会只问“会不会用某个装饰器”，而是追着你解释数据竞争、生命周期、刷新范围、存储一致性、性能证据和上架合规。回答采用“现象 → 机制 → 取舍 → 证据”四步：先给结论，再说明系统或语言层原因，最后补上如何验证、失败时怎么降级。遇到不确定的 API 版本，直接说明需要核对当前 SDK Release Notes，比编造签名更专业。
+
+下表的 12 个问题覆盖 ArkTS、ArkUI、Stage、状态、列表、并发、网络、持久化、性能、安全和分布式，建议每题准备一张图、一段代码和一次真实排查记录。
 
 | 序号 | 面试问题 | 答题骨架 | 追问陷阱 |
 | :--- | :--- | :--- | :--- |
@@ -2439,6 +2596,7 @@ struct EditorPage {
                          └── 失败降级与回滚
 ```
 
+
 #### ArkTS 示例
 ```typescript
 // 被追问“为什么这样拆分”时，用接口说明取舍，而不是只背名词。
@@ -2461,6 +2619,7 @@ class SaveDraft {
   }
 }
 ```
+
 
 #### 踩坑与验证
 - 准备一个真实失败案例：讲清楚现象、如何定位、修复了什么、如何证明没有回归。
@@ -2531,6 +2690,7 @@ struct ThemeBadge {
 }
 ```
 
+
 #### C2 实验二：LazyForEach——1,000 条数据的稳定 key 与增量刷新
 
 目标：用 `IDataSource` 管理 1,000 条数据，执行首屏渲染、滚动、删除第 1 条、追加一条和重排；观察列表项输入框内容、内存与帧时间。验收点：删除后身份不串行、只触发受影响监听、滚动过程中不创建全部节点。失败时检查 `key` 是否使用 id、listener 是否注册/注销、`cachedCount` 是否过大，以及有没有在 build 中做排序。
@@ -2547,6 +2707,7 @@ class RowSource implements IDataSource {
 }
 ```
 
+
 #### C3 实验三：Navigation——深链、重复点击与返回栈
 
 目标：建立 `NavPathStack`，从首页进入详情、编辑和确认页；测试连续点击、系统返回、深链直达、登录失效清栈与保存后 `popToName`。验收点：任何时候返回栈唯一且首页可达，参数经过类型校验，目的页找不到时有错误页。排障时记录每次 push/pop 的 name、参数和栈长度，检查是否在点击事件里重复创建 stack。
@@ -2559,6 +2720,7 @@ class RouteGuard {
   }
 }
 ```
+
 
 #### C4 实验四：RdbStore + TaskPool——保存、事务与并发计算
 
@@ -2575,6 +2737,7 @@ async function previewWords(text: string): Promise<number> {
   return Number(await taskpool.execute(task));
 }
 ```
+
 
 #### C5 常见报错排障表
 
@@ -2655,3 +2818,236 @@ async function previewWords(text: string): Promise<number> {
 | **独立交付** | 在真机或模拟器验证前后台切换、旋转/弱网、权限被拒不崩溃 | 只能照抄例题，换个需求或输入就卡住 |
 | **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只在模拟器 Wi-Fi 下测一遍，真机弱网或拒绝权限就闪退 |
 | **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
+
+## 专题精修：HarmonyOS / ArkTS的关键判据与可复现验收
+
+### 现行基线
+
+- HarmonyOS NEXT/API 12+ 以纯 Stage 模型 + ArkTS/ArkUI 为主线，FA 模型只作历史背景。DevEco Studio 只从华为开发者官网 https://developer.huawei.com/consumer/cn/deveco-studio/ 获取，不采用 hmxt.org 或第三方镜像。
+
+### 版本与高风险纠偏
+
+- DevEco Studio 下载地址只能是华为开发者官网 `developer.huawei.com`，严禁写 hmxt.org 等非官方站点。
+- HarmonyOS NEXT 新项目使用纯 Stage 模型；FA 只用于老项目背景，不与 Stage 生命周期混讲。
+- ArkUI 状态变更必须走 @State/@Prop/@Link/@Provide/@Consume 或状态管理 v2 的对应装饰器，不要直接改未观测对象。
+- 应用密钥、账号标识与用户数据不要写进 ArkTS 源码；网络请求使用官方 HTTP/WebSocket 能力并加强证书与权限边界。
+
+### 易混概念对照
+
+| 易混概念 A | 易混概念 B | 核心区别 | 实战取舍 |
+| :--- | :--- | :--- | :--- |
+| Stage | FA | Stage 是 HarmonyOS NEXT 当前应用模型 | FA 是历史模型，不应把两者生命周期混用。 |
+| Preferences | RDB | Preferences 适合少量配置键值 | RDB 适合结构化查询、事务和关系数据。 |
+| @State | 普通对象字段 | 被装饰的状态才能触发 UI 依赖更新 | 普通字段变化不保证重渲染。 |
+| ArkTS | TypeScript | ArkTS 在 TypeScript 基础上增加 HarmonyOS 约束和类型能力 | 浏览器/Node 的任意动态写法不能直接照搬。 |
+| HAP | 第三方安装包 | HAP 必须按官方签名和发布流程构建 | 不从非官网下载工具或安装来路不明的包。 |
+
+### 术语核对
+
+| 术语 | 英文全称 | 工程含义 |
+| :--- | :--- | :--- |
+| ArkTS | Ark TypeScript | HarmonyOS 应用开发语言 |
+| ArkUI | Ark User Interface | 声明式 UI 框架 |
+| Stage | Stage Model | HarmonyOS NEXT 应用模型 |
+| UIAbility | UI Ability | 承载用户界面的 Ability 组件 |
+| Preferences | Preferences | 轻量键值持久化 |
+| RDB | RelationalStore Database | 本地关系型数据库 |
+
+### 最小验证命令
+
+```bash
+DevEco Studio → Create Project → Stage
+# 预期：生成 Stage 模型 ArkTS 工程
+hvigorw --version
+# 预期：输出当前工程 Hvigor 版本
+hvigorw assembleHap
+# 预期：编译成功并生成 .hap（命令以工程 wrapper/文档为准）
+DevEco Previewer/模拟器/自有设备运行
+# 预期：页面可交互，日志无未捕获异常
+```
+
+### 操作顺序与通过证据
+
+1. **安装官方 DevEco Studio**：从 `developer.huawei.com` 官网下载对应系统版本，完成 SDK/Node 环境初始化。 通过证据：DevEco 启动无 SDK 缺失提示，API 版本与工程匹配。
+2. **创建 Stage 工程**：选择 ArkTS Stage 模板，打开 EntryAbility 与 Index.ets，确认 @Entry/@Component 结构。 通过证据：Previewer 显示初始页面，工程能 Sync/Build。
+3. **连接状态、网络与持久化**：用 Mock 数据跑通 ArkUI 状态；再接 HTTP 和 Preferences/RDB，失败路径清晰提示。 通过证据：点击按钮状态更新，重启后设置仍在，网络错误不崩溃。
+4. **构建与真机验证**：用工程 wrapper 执行 `hvigorw assembleHap`，在自有设备/模拟器安装并核对权限弹窗。 通过证据：生成 HAP，页面生命周期、通知与权限行为符合预期。
+
+### 工具链选择
+
+| 工具链 | 验证动作 | 通过证据 |
+| :--- | :--- | :--- |
+| DevEco Studio | Help/About 与 SDK Manager | 版本来自 developer.huawei.com，SDK/API 匹配 |
+| Hvigor Wrapper | `hvigorw --version` | 工程版本与 DevEco 兼容 |
+| Previewer | Previewer 启动 @Preview | 无需真机即可检查 ArkUI 状态变化 |
+| 签名工具 | DevEco 自动签名或官方签名配置 | 自有设备安装成功，证书不入库 |
+
+### 结构、内存与执行链图解
+
+#### Stage 应用启动链路
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Stage 应用启动链路                                                             │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] EntryAbility onCreate                                                   │
+│                                       ▼                                        │
+│ [处理] onWindowStageCreate 加载页面                                            │
+│                                       ▼                                        │
+│ [处理] ArkUI 根组件构建                                                        │
+│                                       ▼                                        │
+│ [输出] onForeground/onBackground 切换                                          │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### ArkUI 声明式构建
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ ArkUI 声明式构建                                                               │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] build() 描述 UI                                                         │
+│                                       ▼                                        │
+│ [处理] 组件树创建                                                              │
+│                                       ▼                                        │
+│ [处理] 状态变量被读取并建立依赖                                                │
+│                                       ▼                                        │
+│ [输出] 状态变化触发最小重渲染                                                  │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 状态驱动渲染
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 状态驱动渲染                                                                   │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 事件修改 @State/状态模型                                                │
+│                                       ▼                                        │
+│ [处理] 依赖该状态的组件失效                                                    │
+│                                       ▼                                        │
+│ [处理] ArkUI 重新计算差异                                                      │
+│                                       ▼                                        │
+│ [输出] 界面更新并保留可复用组件                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Preferences 轻量存取
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Preferences 轻量存取                                                           │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] getPreferences 打开命名空间                                             │
+│                                       ▼                                        │
+│ [处理] put/get 字符串或基础值                                                  │
+│                                       ▼                                        │
+│ [处理] flush 持久化                                                            │
+│                                       ▼                                        │
+│ [输出] 启动恢复 UI 设置                                                        │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### RDB 关系数据
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ RDB 关系数据                                                                   │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] getRdbStore 打开数据库                                                  │
+│                                       ▼                                        │
+│ [处理] 执行建表/版本迁移                                                       │
+│                                       ▼                                        │
+│ [处理] 参数化 insert/query/update                                              │
+│                                       ▼                                        │
+│ [输出] 事务与资源释放                                                          │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### HTTP/WebSocket 网络
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ HTTP/WebSocket 网络                                                            │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] UI 发起异步请求                                                         │
+│                                       ▼                                        │
+│ [处理] HTTP/WebSocket 连接池与鉴权                                             │
+│                                       ▼                                        │
+│ [处理] 解析响应并校验业务状态                                                  │
+│                                       ▼                                        │
+│ [输出] 取消/超时后更新 UI                                                      │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 通知链路
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 通知链路                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 用户授权通知权限                                                        │
+│                                       ▼                                        │
+│ [处理] 构造 NotificationRequest                                                │
+│                                       ▼                                        │
+│ [处理] publish 投递通知                                                        │
+│                                       ▼                                        │
+│ [输出] 点击回调跳转并清理生命周期                                              │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 签名与 HAP 发布
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 签名与 HAP 发布                                                                │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] DevEco 配置应用签名                                                     │
+│                                       ▼                                        │
+│ [处理] Hvigor 编译与打包 HAP                                                   │
+│                                       ▼                                        │
+│ [处理] 真机安装验证权限与能力                                                  │
+│                                       ▼                                        │
+│ [输出] AppGallery Connect 合规提交                                             │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 可运行案例：Stage + ArkUI 状态 + Preferences
+
+```text
+@Entry
+@Component
+struct Index {
+  @State count: number = 0
+
+  build() {
+    Column({ space: 12 }) {
+      Text(`count = ${this.count}`)
+        .fontSize(24)
+      Button('加 1')
+        .onClick(() => { this.count += 1 })
+    }
+    .width('100%')
+    .padding(24)
+  }
+}
+```
+
+**预期结果**：Previewer/模拟器显示 count = 0；每次点击按钮文本递增。将 count 接入 Preferences 后，重启应用可恢复上次值；网络/RDB 示例应使用 Mock 或测试数据并处理错误。
+
+### 真实报错与修复
+
+- **Cannot find module '@ohos...' 或 API 不存在**：核对工程 API 版本、HarmonyOS NEXT SDK 与 import；不要照抄旧 API 9/FA 示例。
+- **Property change does not trigger UI update**：确认状态变量用了正确装饰器且对象层级的可观察性符合当前状态管理版本；不要直接改未观测嵌套字段。
+- **permission denied for notification / network**：核对 module.json5 权限声明与运行时用户授权，最小权限申请并解释用途。
+- **RdbStore SQL execution failed**：先核对表结构/版本迁移与参数化 SQL，再检查数据库关闭、事务和设备存储；不要拼接用户输入。
+
+### 老工程师的边界提醒
+
+- 把 ArkUI 看成“状态 → build 依赖 → 局部重渲染”，不要用命令式 DOM 思维频繁手动改控件属性。
+- Preferences 只存轻量设置；用户列表、消息和查询条件放 RDB 并做版本迁移。
+- 网络与 RDB 都放异步任务/数据层，UI 只渲染状态和错误；不要在主线程阻塞。
+- DevEco 下载、SDK 与签名资料只走华为官方渠道；非官网链接和来源不明的自动化工具全部视为供应链风险。
+
+> [!WARNING]
+> **安全与合规边界**：只从华为官网安装 DevEco Studio 和 SDK；不填真实账号密码、AppSecret、签名口令到教程源码。通知、位置、网络等权限遵循最小必要并尊重用户拒绝；不得发布未充分测试的签名包。

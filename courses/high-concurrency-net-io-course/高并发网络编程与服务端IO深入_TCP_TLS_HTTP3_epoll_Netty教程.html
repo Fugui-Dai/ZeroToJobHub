@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("be_netio_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -59,8 +57,8 @@
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：请先掌握 <a href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">《计算机网络、OS 与系统设计》</a> 及 <a href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">《Linux 基础》</a>。本课回答高并发服务端最核心的底层问题：一台 4 核 8G Linux 服务器如何稳定承载 10 万条长连接？压测时报错 <code>Cannot assign requested address</code>、<code>Too many open files</code> 或偶发 1–3 秒超时的物理根因是什么？参数与内核行为随发行版内核版本变化，生产变更前请以 Linux 内核与框架官方最新文档为准。</blockquote>
 <blockquote class="callout"><strong>主流开发工具与排查环境</strong>：代码与配置编写使用 <strong>VS Code（Remote-SSH / C++ / Go / Rust / Docker / YAML 扩展）</strong> 或 <strong>JetBrains 系列（IntelliJ IDEA / GoLand / CLion）</strong>，不用系统记事本。抓包与压测配合 <strong>Wireshark / tcpdump</strong>、<strong>wrk / k6</strong>、<strong>ss / nstat / ethtool</strong> 与 <strong>perf / async-profiler / pprof</strong>。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：TCP 内核状态机与连接调优（第 1–6 课）</h2></section>
-<h3 id="sec-1-8" class="sub-h3">零基础术语与硬件瓶颈速查表</h3>
-<div class="table-wrap"><table><thead><tr><th>术语</th><th>大白话定义与生活类比</th><th>核心观察命令 / 指标</th></tr></thead><tbody><tr><td><strong>fd（文件描述符）</strong></td><td>进程访问 Socket、磁盘文件、管道的整数编号，相当于医院窗口发给每条连接的排队号牌</td><td><code>ulimit -n</code> / <code>ls /proc/&lt;pid&gt;/fd | wc -l</code></td></tr><tr><td><strong>内核态 / 用户态</strong></td><td>CPU 的两种权限等级：业务代码在用户态运行，读写网卡和分配 Socket 必须切换到内核态</td><td><code>vmstat 1</code> 的 <code>us</code> / <code>sy</code> 列</td></tr><tr><td><strong>DMA（直接内存访问）</strong></td><td>网卡/磁盘硬件直接将数据搬进内存，无需 CPU 逐字节搬运的专用搬运通道</td><td><code>iostat -xz</code> / 网卡丢包计数</td></tr><tr><td><strong>RTT（往返时延）</strong></td><td>数据包从客户端出发到收到对端确认返回所需总时间，类似寄信并收到回执的天数</td><td><code>ping</code> / <code>ss -ti</code> 的 <code>rtt:</code> 字段</td></tr><tr><td><strong>BDP（带宽时延积）</strong></td><td>管道在途能容纳的数据总量（带宽 × RTT），相当于高速公路整段路面上同时行驶的货车总载重</td><td>决定 TCP 读写缓冲上限</td></tr><tr><td><strong>背压（Backpressure）</strong></td><td>下游处理不过来时向上游明确发出减速或拒绝信号，防止上游把内存缓冲挤爆</td><td>HTTP <code>429</code> / gRPC <code>RESOURCE_EXHAUSTED</code></td></tr></tbody></table></div>
+<h3 id="sec-1-9" class="sub-h3">零基础术语与硬件瓶颈速查表</h3>
+<div class="table-wrap"><table><thead><tr><th>术语</th><th>大白话定义与生活类比</th><th>核心观察命令 / 指标</th></tr></thead><tbody><tr><td><strong>fd（文件描述符）</strong></td><td>进程访问 Socket、磁盘文件、管道的整数编号，相当于医院窗口发给每条连接的排队号牌</td><td><code>ulimit -n</code> / <code>ls /proc/&lt;pid&gt;/fd | wc -l</code></td></tr><tr><td><strong>内核态 / 用户态</strong></td><td>CPU 的两种权限等级：业务代码在用户态运行，读写网卡和分配 Socket 必须切换到内核态</td><td><code>vmstat 1</code> 的 <code>us</code> / <code>sy</code> 列</td></tr><tr><td><strong>DMA（直接内存访问）</strong></td><td>网卡/磁盘硬件直接将数据搬进内存，无需 CPU 逐字节搬运的专用搬运通道</td><td><code>iostat -xz</code> / 网卡丢包计数</td></tr><tr><td><strong>RTT（往返时延）</strong></td><td>数据包从客户端出发到收到对端确认返回所需总时间，类似寄信并收到回执的天数</td><td><code>ping</code> / <code>ss -ti</code> 的 <code>rtt:</code> 字段</td></tr><tr><td><strong>BDP（带宽时延积）</strong></td><td>管道在途能容纳的数据总量（带宽 × RTT），相当于高速公路整段路面上同时行驶的货车总载重</td><td>决定 TCP 读写缓冲上限</td></tr><tr><td><strong>背压（Backpressure）</strong></td><td>下游处理不过来时向上游明确发出减速或拒绝信号，防止上游把内存缓冲挤爆</td><td>HTTP <code>429</code> / gRPC（高性能内部服务远程调用协议） <code>RESOURCE_EXHAUSTED</code></td></tr></tbody></table></div>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 从 C10K 到 C10M：限制并发的到底是什么？"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 从 C10K 到 C10M：限制并发的到底是什么？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
 <p>一台服务器处理并发连接时，CPU 算力很少是最先耗尽的资源。以“驿站同时接待 100 万名信使”作类比，最先卡住的通常是以下 4 个硬性资源账本：</p>
 <ol><li><strong>文件描述符上限（<code>ulimit -n</code> 与 <code>fs.file-max</code>）</strong>：Linux 抽象下每条 TCP Socket 占 1 个 fd。部分默认 Shell 软限制仅 <code>1024</code>，第 1025 条连接会直接触发 <code>EMFILE: Too many open files</code>。</li><li><strong>内核 Socket 收发缓冲区内存</strong>：每条空闲连接若默认占用 <code>8–16 KB</code> 收发缓冲，<code>100 万</code> 条空连接仅内核缓冲就耗掉 <strong><code>8–16 GB</code></strong> 物理内存，业务对象尚未分配就接近 OOM。</li><li><strong>线程栈内存与上下文切换风暴</strong>：“一连接一线程”模型下，单线程默认栈空间在 Linux 上常为 <code>1–8 MB</code>（JVM 默认约 <code>1 MB</code>），<code>1 万</code> 线程栈就要吃掉 <strong><code>10 GB</code></strong>，CPU 时间大量消耗在保存/恢复寄存器与刷新 L1/L2 缓存上。</li><li><strong>出站临时端口耗尽</strong>：服务作为客户端/反向代理高频连接同一个上游 <code>IP:Port</code> 时，受五元组 <code>(src_ip, src_port, dst_ip, dst_port, proto)</code> 限制。默认 <code>net.ipv4.ip_local_port_range</code> 约 <code>32768–60999</code>（仅约 <code>2.8 万</code> 个端口），短连接叠加 <code>TIME_WAIT</code> 会瞬间报 <code>Cannot assign requested address</code>。</li></ol>
@@ -340,21 +338,10 @@ if err := srv.Shutdown(ctx); err != nil { // ③ 停止接新连，等待存量�
 #widget-io_model_lab th{background:#0f172a!important}
 
 }
-#widget-io_model_lab html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+html[data-theme="dark"] #widget-io_model_lab{background:#0f172a!important;color:#e2e8f0!important}
 
 
-#widget-io_model_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
-html[data-theme='dark'] #widget-io_model_lab .wrap,html[data-theme='dark'] #widget-io_model_lab .card,html[data-theme='dark'] #widget-io_model_lab .panel,html[data-theme='dark'] #widget-io_model_lab .box,html[data-theme='dark'] #widget-io_model_lab .step,html[data-theme='dark'] #widget-io_model_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
-html[data-theme='dark'] #widget-io_model_lab .res,html[data-theme='dark'] #widget-io_model_lab .detail,html[data-theme='dark'] #widget-io_model_lab .out,html[data-theme='dark'] #widget-io_model_lab .note,html[data-theme='dark'] #widget-io_model_lab .result,html[data-theme='dark'] #widget-io_model_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
-html[data-theme='dark'] #widget-io_model_lab .sub,html[data-theme='dark'] #widget-io_model_lab label,html[data-theme='dark'] #widget-io_model_lab small,html[data-theme='dark'] #widget-io_model_lab p{color:#cbd5e1!important}
-html[data-theme='dark'] #widget-io_model_lab h3,html[data-theme='dark'] #widget-io_model_lab h4,html[data-theme='dark'] #widget-io_model_lab b,html[data-theme='dark'] #widget-io_model_lab strong{color:#f1f5f9!important}
-html[data-theme='dark'] #widget-io_model_lab input,html[data-theme='dark'] #widget-io_model_lab select,html[data-theme='dark'] #widget-io_model_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
-html[data-theme='dark'] #widget-io_model_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
-html[data-theme='dark'] #widget-io_model_lab .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
-html[data-theme='dark'] #widget-io_model_lab .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
-html[data-theme='dark'] #widget-io_model_lab code{background:#0f172a!important;color:#7dd3fc!important}
-html[data-theme='dark'] #widget-io_model_lab table,html[data-theme='dark'] #widget-io_model_lab th,html[data-theme='dark'] #widget-io_model_lab td{border-color:#334155!important;color:#e2e8f0!important}
-html[data-theme='dark'] #widget-io_model_lab th{background:#0f172a!important}</style>
+#widget-io_model_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}</style>
 <div class="wrap">
   <h3>并发连接内存 &amp; IO 模型对比估算器</h3>
   <p class="sub">直观感受为什么“一连接一线程 (BIO)”扛不住 10 万长连接，而 epoll / Go 协程轻松搞定。</p>
@@ -565,11 +552,11 @@ if __name__ == &quot;__main__&quot;:
     asyncio.run(main())</code></pre></div>
 <section class="stage-banner" id="stage-9"><h2>附录 D：五级阶梯通关实验（可跑 · 可验）</h2></section>
 <p>以下 4 个实验仅使用 Python 标准库，可按阶梯逐个运行验证：</p>
-<h3 id="sec-9-667" class="sub-h3">阶梯 1（零基础 → 入门）：算清 C10K 的缓冲内存账</h3>
+<h3 id="sec-9-668" class="sub-h3">阶梯 1（零基础 → 入门）：算清 C10K 的缓冲内存账</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">for conns, buf_kb in [(10_000, 8), (1_000_000, 8)]:
     print(conns, &quot;连接 ×&quot;, buf_kb, &quot;KB =&quot;, round(conns * buf_kb / 1024, 1), &quot;MB&quot;)</code></pre></div>
 <p>预期：<code>10000 × 8KB = 78.1 MB</code>；<code>1,000,000 × 8KB = 7812.5 MB</code>（说明为何 C10M 不能沿用一连接一线程与过大默认缓冲）。 <strong>验收</strong>：脱稿说明“C10K 最先遇到的 4 个资源瓶颈分别是什么”。</p>
-<h3 id="sec-9-677" class="sub-h3">阶梯 2（入门 → 进阶）：20 行 <code>selectors</code> 单线程 echo server</h3>
+<h3 id="sec-9-678" class="sub-h3">阶梯 2（入门 → 进阶）：20 行 <code>selectors</code> 单线程 echo server</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import selectors, socket
 sel = selectors.DefaultSelector()
 ls = socket.socket()
@@ -592,7 +579,7 @@ while True:
             else:
                 key.fileobj.sendall(data)</code></pre></div>
 <p><strong>验收</strong>：分别启动服务端与 <code>nc 127.0.0.1 9000</code> 完成双向回显；讲清单线程为何能同时维护多条连接，以及若把阻塞操作塞进 <code>recv</code> 分支会产生什么后果。</p>
-<h3 id="sec-9-705" class="sub-h3">阶梯 3（进阶 → 深入）：<code>asyncio.Semaphore</code> 限流与不阻塞事件循环</h3>
+<h3 id="sec-9-706" class="sub-h3">阶梯 3（进阶 → 深入）：<code>asyncio.Semaphore</code> 限流与不阻塞事件循环</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import asyncio, time
 
 async def worker(sem, i):
@@ -608,42 +595,28 @@ async def main():
 
 asyncio.run(main())</code></pre></div>
 <p>预期：20 个任务 / 并发 5 → 约 <code>0.04 s</code>（分 4 批 × 10ms）；将 <code>Semaphore(5)</code> 改为 <code>20</code> → 约 <code>0.01 s</code>。 <strong>验收</strong>：区分 <code>Semaphore</code> 与 TCP 全连接队列各自拦截的层次；解释为何同步 <code>time.sleep</code> 会冻结整个事件循环。</p>
-<h3 id="sec-9-727" class="sub-h3">阶梯 4（深入 → 精通）：交一份可复跑的压测对比报告</h3>
+<h3 id="sec-9-728" class="sub-h3">阶梯 4（深入 → 精通）：交一份可复跑的压测对比报告</h3>
 <p>用 <code>wrk</code> 或 <code>k6</code> 压测自有接口，记录并发数、持续时长、<strong>P99</strong>、错误率与实际 QPS；附上改动前后对照组（如启用 Keep-Alive 连接池、调整 backlog、关闭 Nagle 等）以及异常时 <code>ss -s</code> / <code>ss -lnt</code> 输出。 <strong>验收</strong>：一页以内 Markdown（含命令、原始输出、结论与未验证项）。无实测数据不要标记“高并发完成”。</p>
 <hr />
 <section class="stage-banner" id="stage-10"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-10-736" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-10-737" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>大量 <strong><code>TIME_WAIT</code></strong> 多由短连接未开启 Keep-Alive 连接池引发；大量 <strong><code>CLOSE_WAIT</code></strong> 属于代码漏调 <code>close()</code> 导致的 fd 泄漏，不可盲抄废弃的 <code>tcp_tw_recycle</code>。</li><li>Reactor / Netty EventLoop / Tokio <code>async</code> 线程中禁止执行同步 SQL、大锁、磁盘阻塞读写或 <code>sleep</code>，阻塞操作统一路由至独立业务池或 <code>spawn_blocking</code>。</li><li>发布滚更严格遵循 <code>置 /readyz 失败 → 等 LB 摘流 → 宽限等存量请求完成 → 关池退出</code>，避免发布窗口出现毛刺 502。</li></ol>
-<h3 id="sec-10-741" class="sub-h3">二、新人高频故障与排查顺序</h3>
+<h3 id="sec-10-742" class="sub-h3">二、新人高频故障与排查顺序</h3>
 <blockquote class="callout">⚠️ 典型事故：Netty 在 EventLoop 中执行同步查库导致全节点超时；仅放大应用 <code>backlog</code> 忽略 <code>somaxconn</code> 导致全连接溢出；长连接未设闲置超时与慢消费者水位导致内存缓慢爬升 OOM。排查顺序：① <code>ss -s</code> 与 <code>nstat -az</code> 确认队列溢出/<code>TIME_WAIT</code>/<code>CLOSE_WAIT</code>；② 用火焰图确认 EventLoop 是否被阻塞；③ 核查堆外内存与发送缓冲水位。</blockquote>
-<h3 id="sec-10-744" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-10-745" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><code>ss -s</code> / <code>ss -lnt</code> / <code>nstat</code>（毫秒级核查 TCP 状态、全连接队列溢出与重传）</li><li><code>wrk</code> / <code>k6</code>（关注 P95/P99 长尾延迟与拐点而非平均值）</li><li><code>tcpdump</code> + <strong>Wireshark</strong>（抓包还原重传、RST 与 TLS/HTTP/2 交互）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：先采集指标确认瓶颈（连接状态/队列/重传/延迟）→ 再优化连接池、零拷贝与背压边界 → 单变量阶梯压测验证 P99。</blockquote>
-<h3 id="sec-10-752" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-10-753" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>RTT</code></strong></td><td>Round-Trip Time</td><td>往返耗时：请求从发出到收到回复的毫秒数</td></tr><tr><td><strong><code>HTTP/2</code></strong></td><td>HTTP version 2</td><td>支持多路复用的升级版网页协议，同连接可并行传多个资源</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>UDP</code></strong></td><td>User Datagram Protocol</td><td>快速无连接协议：低延迟不保必达，适合音视频和游戏</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>mTLS</code></strong></td><td>Mutual TLS</td><td>双向 TLS：客户端和服务器互相验证证书</td></tr><tr><td><strong><code>gRPC</code></strong></td><td>gRPC Remote Procedure Call</td><td>高性能服务间调用框架，微服务内部常用</td></tr><tr><td><strong><code>QUIC</code></strong></td><td>Quick UDP Internet Connections</td><td>新一代快速加密传输协议，HTTP/3 的底座</td></tr><tr><td><strong><code>QPS</code></strong></td><td>Queries Per Second</td><td>每秒请求/查询数，衡量系统压力</td></tr><tr><td><strong><code>NAT</code></strong></td><td>Network Address Translation</td><td>网络地址转换：让多台设备共用一个公网 IP 上网</td></tr><tr><td><strong><code>HTTP/3</code></strong></td><td>HTTP version 3</td><td>跑在 QUIC（UDP）上的新一代网页协议，弱网更稳</td></tr></tbody></table></div>
-<h3 id="sec-10-772" class="sub-h3">精通级毕业验收项目与交付标准（高并发网络编程与服务端 IO 深入：TCP / TLS / HTTP/2・3 / epoll / Netty / io_uring）</h3>
+<h3 id="sec-10-773" class="sub-h3">精通级毕业验收项目与交付标准（高并发网络编程与服务端 IO 深入：TCP / TLS / HTTP/2・3 / epoll / Netty / io_uring）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次分布式故障演练设计（超时、丢包、节点宕机、队列积压）与恢复步骤。核心检验术语：<code>TCP</code>、<code>TLS</code>、<code>RTT</code>、<code>HTTP/2</code>。</li><li><strong>安全与边界红线</strong>：变更与演练先在隔离预发环境验证，保留逃生通道。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>明确量化 SLA/SLO/RPO/RTO 指标并给出可落地的熔断降级参数</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只画高大上架构图，出事时说不清先看哪条监控、怎么止损回滚</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（1 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/high-concurrency-net-io-course/01-overview-concept.webp" data-ztjh-cap="单线程多路复用接待员高效照看百桌"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/high-concurrency-net-io-course/01-overview-concept.webp" alt="单线程多路复用接待员高效照看百桌" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>单线程多路复用接待员高效照看百桌</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "be_netio_v1", "total": 24};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "be_netio_v1", "total": 24, "doneKey": "be_netio_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

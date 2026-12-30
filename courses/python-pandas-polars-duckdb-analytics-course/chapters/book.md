@@ -1,5 +1,11 @@
 # Python 现代数据分析栈精通：Pandas 2.x、Polars、DuckDB、Arrow 与 Parquet 大文件实战（32 课 + 3 附录）
 
+> **一分钟学习坐标**
+> - **现行基线**：Pandas 2.x 与 Python 3.11+ 组合处理单机表格，Polars/DuckDB 用于需要更高吞吐或 SQL 的本地分析；PySpark 3.x/4.x 生产主线使用 SparkSession 与 DataFrame/Spark SQL，RDD 作为底层基础与教学视角。Notebook 结果必须能固化为可重复脚本和依赖锁。
+> - **主线范围**：Notebook 到可复现脚本 → Pandas 清洗流水线 → 分组聚合到指标
+> - **完成证据**：numSlices 与分区符合设置，Action 只调用一次，结果与本地基线一致。
+> - **边界提醒**：分析数据必须合法授权并最小化身份字段；上传云端或 Notebook 分享前脱敏。数据结论注明样本、口径与不确定性，不用于医疗、金融等高风险决策的自动裁决；外部图表资源遵守许可证并固定版本。
+
 > **数据安全与工程规范**：
 > 1. **PII 脱敏先于探索**：严禁在 Jupyter / Marimo 笔记本或分享截图中直接打印未脱敏的手机号、身份证号、邮箱、银行卡号或精确住址；导出调试样本时一律执行哈希加盐（SHA-256）或掩码截断。
 > 2. **原始数据与凭据绝不入 Git**：在 `.gitignore` 中明确拦截 `*.csv`、`*.parquet`、`*.duckdb`、`*.xlsx`、`.env`、`*.pem` 与 S3/OSS 密钥文件；仓库只保留代码、锁文件、Schema 契约与脱敏合成的小样本 Fixture。
@@ -12,9 +18,42 @@
 
 ### 第 1 课 `【零基础必修】` 全景导览：单机 GB 级分析的现代三剑客
 
-过去十年，Python 数据分析的默认答案只有“装个 Pandas，调 `read_csv()`”。但随着电商日志、APP 埋点、交易流水动辄来到 2 GB 到 80 GB，传统 Pandas 暴露了三个致命短板：**单核执行、行式文本解析慢、Python `object` 字符串内存占用高**。与此同时，现代硬件已经完全变了——一台普通开发机或分析笔记本动辄拥有 8 到 16 核 CPU、16 到 64 GB 内存以及读写速度 3–7 GB/s 的 NVMe 固态硬盘。
+**① 先看一个生活痛点**：周一早上你拿到一份 8 GB 的电商订单 CSV，刚敲下 `pd.read_csv()`，笔记本风扇就疯狂起飞，几分钟后程序直接报错或被系统强杀（**OOM，内存溢出**）。问题往往不是电脑太旧，而是十年前的行式单核工具扛不住今天的体量了。
 
-现代 Python 数据分析栈之所以被称为“单机大杀器”，正是因为底层存储与计算引擎完成了代际升级：
+现代笔记本早已拥有 8–16 核 CPU、16–64 GB 内存和高速 NVMe 固态硬盘，只要换上 **Pandas 2.x + Polars + DuckDB** 这套“单机三剑客”（底层共享 Parquet 与 Arrow），一台普通电脑就能稳稳吞下千万行数据。
+
+**② 最小可动手步骤（1-2-3）**
+
+1. 在下方交互实验室把预设切到“5 千万行日志”，直观对比传统 Pandas `object` 字符串和现代 Arrow 列存的内存差距。
+2. 用本机任意 Python 环境（无需装任何新包）跑一行心算，验证“1,000 万行 × 10 列字符串光外壳就要吃多少内存”：
+
+```bash
+python -c "n=10_000_000; print('Pandas外壳(GB):', round(n*10*64/1024**3, 2), 'Arrow偏移(GB):', round(n*10*4.125/1024**3, 2))"
+```
+
+3. 扫一眼三剑客分工，心里先留个印象：**存盘用 Parquet、内存交换用 Arrow、兼容生态用 Pandas 2.x、多核清洗用 Polars、SQL 大查询用 DuckDB**。
+
+<!-- WIDGET:py_analytics_lab -->
+
+**③ 预期输出 / 你会看到什么**
+
+```text
+Pandas外壳(GB): 5.96 Arrow偏移(GB): 0.38
+```
+
+还没算字符串里真正的字符内容，传统 Pandas 的对象外壳与指针就已经吃掉了 **5.96 GB** 内存，而 Arrow 的连续偏移数组只要 **0.38 GB**。
+
+**④ 新手常见 1–2 个报错现场**
+
+- **报错 1**：`MemoryError` 或进程突然退出码 `137`（OOM Killer 强杀）→ 原因：一次性把大 CSV 全量读进 Pandas `object` 列。解决：改用 Parquet 惰性扫描（`pl.scan_parquet`）或 DuckDB SQL 直查。
+- **报错 2**：`ModuleNotFoundError: No module named 'polars'` → 原因：没在项目虚拟环境里运行或忘了装包。下一课用 `uv` 一次性锁死全部依赖。
+
+**⑤ 想深入了解原理 / 进阶规范（选读）**
+
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 进阶规范（选读）</summary>
+
+#### 现代单机分析五层架构表
 
 | 层次 | 代表组件 | 核心职责 | 解决的问题 |
 | --- | --- | --- | --- |
@@ -24,13 +63,11 @@
 | 多核计算层 | Polars（Rust + LazyFrame） | 表达力强、严格 Schema、多核与流式引擎 | 比传统 Pandas 快 5×–30×，无隐式 Index 对齐陷阱 |
 | 单机 OLAP 层 | DuckDB（SQL-on-Files） | 零服务进程、直查多文件、自动落盘防 OOM | 用现代 SQL 吞下大于本机 RAM 的本地或对象存储文件 |
 
-下面这个交互实验室把整门课的三个核心心智模型装在了一起：你可以直接估算 CSV 与 Parquet/Arrow 的体积和内存差距、按自己机器的 RAM 和数据体量选择引擎，并实时对照三引擎的等价写法。
-
-<!-- WIDGET:py_analytics_lab -->
+*(名词秒懂：**OLAP**＝分析型查询，扫海量历史数据做汇总；**PII**＝手机号/身份证等个人敏感信息，严禁明文打印或入 Git。)*
 
 #### 本课实验目录与学习路线
 
-建议在本地建立一个统一工作目录 `py-analytics-lab/`，把原始或合成数据放进 `data/`，分析模块放进 `src/`，导出报表放进 `reports/`。全书五个阶段采用“先搭基石、再精一门、然后横通、最后交付”的递进路径：
+建议建立统一工作目录 `py-analytics-lab/`：原始或合成数据放 `data/`，分析模块放 `src/`，导出报表放 `reports/`。
 
 1. **阶段一（第 1–6 课）**：搭建 `uv` 环境，掌握行存与列存、Arrow、Parquet 与选型边界。
 2. **阶段二（第 7–13 课）**：把存量最广的 Pandas 2.x 用对、用快、写得干净。
@@ -38,31 +75,30 @@
 4. **阶段四（第 21–26 课）**：用 DuckDB 直查文件、写现代 SQL、零拷贝联通 Python 与云存储。
 5. **阶段五（第 27–32 课）**：数据质量契约、内存剖析、自动 Excel/HTML/PDF 报表、交互可视化与 5,000 万行毕业实战。
 
-**动手清单**：先在上方实验室把预设切到“5 千万行日志”，观察 Pandas `object` 内存与 Arrow 内存的倍数差，记下你的本机 RAM 何时会触发 OOM。
+</details>
+
+> **衔接下一课**：知道了要换这套现代装备，第 2 课用 `uv` 三分钟搭出一个“同事拿过去就能原样跑通”的可复现工作台。
 
 ### 第 2 课 `【零基础必修】` 现代工程环境：`uv` 锁文件、Jupyter 与 Marimo 可复现工作流
 
-很多分析团队最大的隐形成本不是算法，而是“同事把 Notebook 发给我，我一运行就 `ImportError`、版本不兼容、或者跳过第 4 格跑出神秘 NaN”。现代 Python 工程推荐使用 **`uv`** 作为一体化包管理与虚拟环境工具：它用 Rust 编写，解析依赖和安装 wheel 通常比传统 `pip + venv` 快一个数量级，并自动维护跨平台可复现的 `uv.lock`。
+**① 先看一个生活痛点**：同事把 `.ipynb` 分析笔记发给你，你兴冲冲点“全部运行”，第一格就炸 `ImportError`；好不容易装完库，又因为对方删掉过某格变量导致下面跑出一堆神秘 `NaN`。
 
-#### 一步初始化可复现项目
+现代 Python 工程推荐用 **`uv`**（Rust 写的极速包与虚拟环境管家），自动维护跨平台可复现的 `uv.lock`，彻底告别“在我电脑上明明能跑”。
+
+**② 最小可动手步骤（1-2-3）**
+
+1. 在终端初始化项目并一次性装好核心栈：
 
 ```bash
-# 安装 uv（如已安装可跳过）或检查版本
 uv --version
-
-# 创建项目并初始化 pyproject.toml
 mkdir py-analytics-lab
 cd py-analytics-lab
 uv init --python 3.12
-
-# 一次性安装现代数据分析核心栈
 uv add pandas pyarrow polars duckdb pandera plotly altair openpyxl xlsxwriter
-
-# 开发与探索工具放入 dev 组，不污染生产运行镜像
 uv add --dev jupyterlab marimo ruff ipython memray
 ```
 
-安装完成后，把 `.gitignore` 写死，从第一天阻断数据与密钥误提交：
+2. 创建 `.gitignore`，第一天就挡住大文件与密钥误提交：
 
 ```text
 .venv/
@@ -76,6 +112,23 @@ reports/
 *.xlsx
 .env
 ```
+
+3. 把下面折叠区里的 `src/make_sample_data.py` 保存到本地，运行 `uv run python src/make_sample_data.py` 生成 100 万行脱敏合成订单（零 PII 风险）。
+
+**③ 预期输出 / 你会看到什么**
+
+- `uv --version` 会打印 `uv 0.x.x`；执行 `src/make_sample_data.py` 后，`data/` 目录下会新增 `orders_1m.csv` 与 `orders_1m.parquet` 两个文件，并打印各自的 MB 体积——同一份 100 万行数据，ZSTD 压缩的 Parquet 会明显小于 CSV。
+- *(说明：本环境未预装 `polars`/`duckdb`，不伪造具体字节数或生成耗时。)*
+
+**④ 新手常见 1–2 个报错现场**
+
+- **报错 1**：直接敲 `python src/make_sample_data.py` 报 `ModuleNotFoundError: No module named 'polars'` → 原因：跑到了系统全局 Python 里。解决：一律加前缀 **`uv run python ...`**。
+- **报错 2**：`git add .` 不小心把几 GB CSV 或 `.env` 密钥暂存进仓库 → 解决：先确认根目录已配置上方 `.gitignore` 再执行 Git 操作。
+
+**⑤ 想深入了解原理 / 进阶规范（选读）**
+
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 #### Jupyter vs Marimo：探索与交付如何分工
 
@@ -98,8 +151,6 @@ uv run marimo run notebooks/explore.py
 ```
 
 #### 生成可复现的 100 万行脱敏测试集
-
-为了不依赖外部下载，先用一份脚本生成一份贴近真实业务的订单 Parquet 与 CSV 对照样本（仅使用合成数据，零 PII 泄露风险）：
 
 ```python
 # src/make_sample_data.py
@@ -134,23 +185,62 @@ df = pl.DataFrame({
 
 df.write_csv(out_dir / "orders_1m.csv")
 df.write_parquet(out_dir / "orders_1m.parquet", compression="zstd")
-print("CSV 大小(MB):", round((out_dir / "orders_1m.csv").stat().st_size / 1024**2, 1))
-print("Parquet 大小(MB):", round((out_dir / "orders_1m.parquet").stat().st_size / 1024**2, 1))
+csv_mb = (out_dir / "orders_1m.csv").stat().st_size / 1024**2
+pq_mb = (out_dir / "orders_1m.parquet").stat().st_size / 1024**2
+print("CSV 大小(MB):", round(csv_mb, 1))
+print("Parquet 大小(MB):", round(pq_mb, 1))
 ```
 
-在终端执行 `uv run python src/make_sample_data.py`，你会立刻看到同一份 100 万行数据，ZSTD Parquet 比 CSV 小得多。
+</details>
+
+> **衔接下一课**：样本 CSV 和 Parquet 都躺在 `data/` 里了，为什么同样的数据存成 CSV 会同时拖垮速度和内存？下一课亲眼看它的“三重税”与前导零事故。
 
 ### 第 3 课 `【零基础必修】` 行存 vs 列存：为什么 CSV 会同时拖垮速度与内存
 
-CSV 是最容易用记事本打开的格式，却是大规模数据分析里最昂贵的格式。原因不在 Python 写得慢，而在**存储布局与类型信息的根本缺陷**。
+**① 先看一个生活痛点**：一张 50 列的订单 CSV，业务只问“各地区卖了多少钱”（只用 2 列），脚本却老老实实把 50 列全读进内存、把数字和日期重新当文字拆解一遍，还顺手把邮编 `"00823"` 悄悄吞成了 `823`！
 
-#### 行存（CSV / JSON）的三重税
-
-1. **全量字节扫描税**：假设一张表有 50 列，业务只问“按地区汇总订单金额”，只要用行存 CSV，CPU 就必须从头到尾扫描全部 50 列、寻找每一个逗号和换行符，跳过无用的 48 列也要付出等量的磁盘 I/O 与解析时间。
-2. **文本反序列化税**：磁盘上的 `2025-05-01 12:34:56` 是 19 个 ASCII 字符，磁盘上的 `1234.56` 是 7 个字符。每次读入都要重新跑字符串转浮点、日期解析、引号转义和编码校验；即便列里有 100 万个 `"华东"`，CSV 仍要逐行重复存储与解析。
-3. **无 Schema 与类型歧义税**：CSV 不记录类型元数据。前 10 万行某邮编或 SKU 全是数字，解析器猜它是 `int64`；第 100,001 行忽然冒出一个 `"0012A"`，要么直接报错中断，要么静默把整列退化成最耗内存的 `object` 字符串，甚至吞掉前导零（如 `"00823"` 变成 `823`）。
+CSV 虽好打开，却是大文件分析最昂贵的格式，因为它收**三重税**：① 全列字节扫描税（跳过无关列也要读）；② 文本反序列化税（每次重解析日期和数字）；③ 无 Schema 类型歧义税（易吞前导零或退化成 `object`）。
 
 > 🖼️ **配图占位（P-461）**：`assets/illustrations/python-pandas-polars-duckdb-analytics-course/01-row-vs-columnar-arrow-parquet.webp`（16:9）—— 行存逐条扫描与列存压缩读取及跨引擎零拷贝内存表对比图。
+
+**② 最小可动手步骤（1-2-3）**
+
+1. 在已装 `pandas` + `pyarrow` 的环境里，跑下面 6 行最小实验，亲眼看 CSV 如何吃掉邮编前导零：
+
+```python
+import io
+import pandas as pd
+
+csv_txt = "zip_code,amount\n00823,120.5\n00120,99.0\n"
+df_bad = pd.read_csv(io.StringIO(csv_txt))
+df_good = pd.read_csv(
+    io.StringIO(csv_txt), dtype={"zip_code": "string[pyarrow]"}
+)
+print("默认读入:", df_bad["zip_code"].tolist(), df_bad["zip_code"].dtype)
+print("指定类型:", df_good["zip_code"].tolist(), df_good["zip_code"].dtype)
+```
+
+2. 养成工程铁律：**CSV 只做外部交付或入库过渡，进入本地分析流程第一步立刻转成 Parquet**。
+3. 想要实测“只读 2 列聚合”的差距，可展开下方折叠区运行 `bench()` 对比脚本。
+
+**③ 预期输出 / 你会看到什么（本机 Python + Pandas 2.3.3 实测）**
+
+```text
+默认读入: [823, 120] int64
+指定类型: ['00823', '00120'] string
+```
+
+如果不显式指定 `string[pyarrow]`，`"00823"` 会安静地变成整数 `823`，且没有任何报错提醒。
+
+**④ 新手常见 1–2 个报错现场**
+
+- **报错/警告 1**：`DtypeWarning: Columns (x) have mixed types` → 原因：前 10 万行某 SKU 全是数字，第 100,001 行突然冒出 `"0012A"`，Pandas 只能退回最吃内存的 `object` 列。解决：显式传 `dtype` 并使用 `dtype_backend="pyarrow"`。
+- **报错 2**：运行 `bench()` 报 `FileNotFoundError: data/orders_1m.csv` → 原因：终端当前不在 `py-analytics-lab` 根目录，或忘了先跑第 2 课的数据生成脚本。
+
+**⑤ 想深入了解原理 / 进阶规范（选读）**
+
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 进阶规范（选读）</summary>
 
 #### 内存膨胀公式直觉
 
@@ -158,11 +248,11 @@ CSV 是最容易用记事本打开的格式，却是大规模数据分析里最�
 
 - **CSV 磁盘估算字节** ≈ N × (C_num × 10.5 + C_str × (L + 1.5) + 总列数)
 - **Pandas 传统 `object` 字符串内存字节** ≈ N × (C_num × 8 + C_str × (56 + L + 8))
-  （注：每个 Python `str` 对象自身带约 49–56 字节对象头，外加 8 字节指针槽位；如果字符串全是重复枚举值且未转 `category`，内存还会被重复分配）
+  （每个 Python `str` 对象自身带约 49–56 字节对象头 + 8 字节指针槽位；重复枚举值未转 `category` 时还会被重复分配）
 - **Arrow / Polars 连续列存内存字节** ≈ N × (C_num × 8.125 + C_str × (L + 4.125))
-  （注：每列额外带 1 bit 的有效性位图用于标记 Null，字符串列用连续字节缓冲区 + 32/64 位偏移量数组，CPU 缓存命中率极高）
+  （每列额外带 1 bit 有效性位图标记 Null，字符串用连续字节缓冲 + 偏移量数组，CPU 缓存命中率极高）
 
-用 1,000 万行、10 个平均 20 字节字符串列做心算：Pandas `object` 仅字符串对象头与指针就需要 10,000,000 × 10 × 64 ≈ 6.4 GB，还没算真正字符数据（再加 2 GB）！而 Arrow 连续缓冲总计只要约 2.4 GB，且字典编码后低基数列还能再缩小 5×–20×。
+用 1,000 万行、10 个平均 20 字节字符串列心算：Pandas `object` 仅对象头与指针就需约 6.4 GB（另加 2 GB 字符数据）；而 Arrow 连续缓冲总计只要约 2.4 GB，字典编码后低基数列还能再缩小 5×–20×。
 
 #### 实测对比：读 2 列聚合的耗时差距
 
@@ -187,15 +277,21 @@ bench("Parquet 惰性裁剪 2 列", lambda: (
 ))
 ```
 
-在普通 SSD 上，后者通常快出 **10×–30×**，且峰值内存只有前者的零头。工程纪律很简单：**CSV 只做外部交付或入库过渡，一旦进入本地分析流程，第一步立刻转为 Parquet。**
+*(典型现象：在普通 SSD 上，后者通常比前者快出数倍至十余倍，峰值内存大幅降低；具体秒数随硬件不同而异。)*
+
+</details>
+
+> **衔接下一课**：磁盘上我们选定了 Parquet 列存，那数据读进内存后，Pandas、Polars、DuckDB 之间怎么才能不互相“搬砖复制”？下一课认识统一标准 Apache Arrow。
 
 ### 第 4 课 `【零基础必修】` Apache Arrow：跨引擎零拷贝的列式内存标准
 
-在 Apache Arrow 诞生之前，不同数据分析工具各有各的内存排布：Pandas 基于 NumPy 二维数组加 Python 对象指针，Spark 用 JVM 行存 UnsafeRow，DuckDB 用自己的向量块，R 用另一种列结构。每次在 Python 里把数据从 DuckDB 交给 Pandas 或从 Spark 拉回本地，都要经历“序列化 → 传输 → 反序列化 → 重新分配内存”，往往占掉端到端耗时的一半以上。
+在 Apache Arrow 诞生之前，各数据分析工具各用各的内存排布：Pandas 基于 NumPy 与对象指针，Spark 用 JVM 行存，DuckDB 用自己的向量块。
+
+每次把数据从 DuckDB 交给 Pandas 或从 Spark 拉回本地，都要反复“序列化 → 传输 → 反序列化”，经常占掉一半以上耗时。
 
 **Apache Arrow** 定义了一套跨语言、语言无关的**列式内存布局规范（Columnar In-Memory Format）**：
 
-1. **连续定长缓冲 + 有效性位图（Validity Bitmap）**：每个数值列是按 64 字节对齐的连续内存块，天然适配 CPU SIMD（AVX2 / NEON）一条指令并行处理多个数值；Null 不再用 `NaN` 强行把整数转浮点，而是用独立的 1 bit/行位图标记。
+1. **连续定长缓冲 + 有效性位图（Validity Bitmap）**：每个数值列是按 64 字节对齐的连续内存块，天然适配 CPU **SIMD（单指令多数据，一条指令同时算多个数）**；Null 不再用 `NaN` 强行把整数转浮点，而是用独立的 1 bit/行位图标记。
 2. **偏移量数组存变长字符串与嵌套类型**：字符串列由 `offsets` 数组和一块连续 `data` 字节池组成，彻底消灭数百万个分散的 Python 对象指针与垃圾回收（GC）压力。
 3. **Arrow Flight 与 C Data Interface**：在同一进程内，Polars、DuckDB、PyArrow 和 Pandas 2.x 只要交换几个 C 结构体指针（描述缓冲区地址、长度、类型和释放回调），就能完成**零拷贝（Zero-Copy）**共享，10 GB 的表切换引擎只需微秒级。
 
@@ -288,7 +384,9 @@ for i in range(pf.num_row_groups):
 
 ### 第 6 课 `【零基础必修】` 引擎理性选型：Pandas、Polars、DuckDB 还是 Spark（别为 20GB 起集群）
 
-行业里最常见的过度设计，就是数据量明明只有 15 GB Parquet（或者 50 GB 原始 CSV），却急忙申请 Spark 集群、配 EMR、调 Executor OOM，每天花 15 分钟等集群冷启动和网络 Shuffle。事实上，在现代多核工作站或一台 64 GB 内存的云主机上，**DuckDB 与 Polars 处理 10–100 GB Parquet 的速度和成本往往远胜小规模 Spark 集群**（因为消除了网络传输、JVM 序列化和调度开销）。
+行业里最常见的过度设计，就是数据量明明只有 15 GB Parquet（或 50 GB 原始 CSV），却急忙申请 Spark 集群、配 EMR、调 Executor OOM，每天花 15 分钟等冷启动和 Shuffle。
+
+事实上，在现代多核工作站或 64 GB 内存云主机上，**DuckDB 与 Polars 处理 10–100 GB Parquet 往往远胜小规模 Spark 集群**（消除了网络传输、JVM 序列化和调度开销）。
 
 | 决策维度 | Pandas 2.x（PyArrow + CoW） | Polars（LazyFrame） | DuckDB（单机 OLAP） | Spark / Trino 集群 |
 | --- | --- | --- | --- | --- |
@@ -312,7 +410,9 @@ for i in range(pf.num_row_groups):
 
 ### 第 7 课 `【核心必学】` Pandas 2.x 核心进化：PyArrow 后端与 Copy-on-Write 彻底终结 SettingWithCopyWarning
 
-Pandas 1.x 存在三项典型限制：整数列一出现缺失值就强制变 `float64`（大 ID 甚至丢精度）、字符串全靠 Python `object` 吃爆内存、链式赋值动不动抛出难以排查的 `SettingWithCopyWarning`。Pandas 2.x 带来了两项里程碑升级：**PyArrow 类型后端**与 **Copy-on-Write（写时复制，CoW）**。
+Pandas 1.x 存在三项典型限制：整数列一出现缺失值就强制变 `float64`（大 ID 甚至丢精度）、字符串全靠 Python `object` 吃爆内存、链式赋值动不动抛出 `SettingWithCopyWarning`。
+
+Pandas 2.x 带来了两项里程碑升级：**PyArrow 类型后端**与 **Copy-on-Write（写时复制，CoW——读取时共享，真改写时才拷贝）**。
 
 ```python
 import pandas as pd
@@ -535,11 +635,16 @@ print(raw.dtypes)
 print(raw[["paid_at_utc", "paid_at_bj", "biz_date_bj"]])
 ```
 
-**缺失值三板斧**：先用 `df.isna().mean().sort_values(ascending=False)` 审查各列缺失率；再区分“真缺失（未发生）”“异常脏值（如 `-999`/`""`）”与“关联未命中”；最后在建模或报表前明确采用删除、业务默认填充或单独标记 `is_missing` 指示列，切忌盲目 `fillna(0)` 拉偏均值指标。
+**缺失值三板斧**：
+1. 先用 `df.isna().mean().sort_values(ascending=False)` 审查各列缺失率；
+2. 区分“真缺失（未发生）”“异常脏值（如 `-999`/`""`）”与“关联未命中”；
+3. 建模或报表前明确采用删除、业务默认填充或加 `is_missing` 指示列，切忌盲目 `fillna(0)` 拉偏均值。
 
 ### 第 12 课 `【核心必学】` Merge 与 Join 校验：validate="many_to_one" 与重复键爆炸审计
 
-如果只选一个会导致商业报表金额虚增翻倍、事后最难察觉的 Bug，那就是**多对多 Join 键重复爆炸（Fan-out Explosion）**。比如订单表 100 万行左关联用户维度表，你以为用户表每个 `user_id` 唯一，但维表里因为拉链表没过滤当前有效行，有 2 万个用户出现了 2 次——结果关联后变成 110 万行，总 GMV 虚增 10%，且代码完全不报错！
+如果只选一个会导致商业报表金额虚增翻倍、事后最难察觉的 Bug，那就是**多对多 Join 键重复爆炸（Fan-out Explosion）**。
+
+例如订单表 100 万行左关联用户维表，若拉链表漏过滤当前有效行导致 2 万用户重复出现 2 次——关联后会变成 110 万行，总 GMV 虚增 10%，且代码完全不报错！
 
 #### 把校验参数写死在每一条 `merge()` 里
 
@@ -585,7 +690,9 @@ print("关联覆盖分布:\n", merged["_merge"].value_counts(normalize=True))
 
 ### 第 13 课 `【核心必学】` 方法链工程化：用 .pipe() 与 .assign() 写出可读的生产分析管道
 
-混乱的 Notebook 里最常见的是 `df1`, `df2`, `df_tmp`, `df_final`, `df_final_v2`——谁也看不清中间哪一行悄悄改了过滤口径。现代 Pandas 推荐采用**函数式方法链（Method Chaining）**：把每一步清洗写成纯函数，用 `.pipe()`、`.assign()`、`.query()`、`.loc[]` 串联成自上而下的流水线，就像阅读一份清晰的菜谱。
+混乱的 Notebook 里最常见的是 `df1`, `df2`, `df_tmp`, `df_final`, `df_final_v2`——谁也看不清哪一行悄悄改了过滤口径。
+
+现代 Pandas 推荐**函数式方法链（Method Chaining）**：把每步清洗写成纯函数，用 `.pipe()`、`.assign()`、`.loc[]` 串联成自上而下的流水线。
 
 ```python
 import pandas as pd
@@ -672,7 +779,9 @@ print(num_summary)
 
 ### 第 15 课 `【核心必学】` DataFrame vs LazyFrame：读懂 .explain() 查询计划与谓词/投影下推
 
-如果只用 `pl.read_parquet()`（急切模式 `DataFrame`），你就只发挥了 Polars 一半的威力。真正让速度起飞、内存暴降的是 **`LazyFrame`**：用 `pl.scan_parquet()` / `pl.scan_csv()` 打开文件时，Polars **一行数据都不读**，而是先把你链式拼起来的所有 `filter`、`with_columns`、`group_by`、`join`、`select` 构建成一棵查询计划树，最后调用 `.collect()` 时由查询优化器统一改写再执行。
+如果只用 `pl.read_parquet()`（急切模式 `DataFrame`），就只发挥了 Polars 一半威力；真正提速省内存的是 **`LazyFrame`（惰性执行）**。
+
+用 `pl.scan_parquet()` 打开文件时，Polars **一行数据都不读**，而是先把 `filter`、`with_columns`、`group_by`、`select` 拼成查询计划树；最后调 `.collect()` 时再由优化器统一改写执行。
 
 > 🖼️ **配图占位（P-462）**：`assets/illustrations/python-pandas-polars-duckdb-analytics-course/02-polars-lazy-plan-pushdown.webp`（16:9）—— 惰性执行计划经谓词下推与投影裁剪后多线程并行流水线图。
 
@@ -710,7 +819,9 @@ result = lf.collect()
 print(result.head(6))
 ```
 
-学会读 `.explain(optimized=True)` 是区分普通使用者与性能高手的分水岭：盯紧 `PARQUET SCAN` 那一行里的 **`PROJECT x/y COLUMNS`**（是否真的裁剪了列）与 **`SELECTION: ...`**（过滤条件是否成功下推到扫描层）。如果发现 `SELECTION` 停在 `FILTER` 算子上方没下推下去，通常是前面插了一个无法下推的 Python UDF（`map_elements`）挡住了优化器。
+学会读 `.explain(optimized=True)` 是区分普通用户与高手的分水岭：盯紧 `PARQUET SCAN` 行里的 **`PROJECT x/y COLUMNS`**（是否裁剪列）与 **`SELECTION: ...`**（是否下推过滤）。
+
+如果 `SELECTION` 停在 `FILTER` 上方没下推，通常是前面插了无法下推的 Python **UDF（自定义函数 `map_elements`）** 挡住了优化器。
 
 ### 第 16 课 `【进阶精通】` 表达式四件套：with_columns、group_by、over() 窗口与 when/then/otherwise
 
@@ -762,7 +873,9 @@ print(summary.head(8))
 
 ### 第 17 课 `【进阶精通】` 嵌套类型（List / Struct / Array）与高速字符串正则清洗
 
-现实里的埋点日志、API 返回 JSON 和电商订单经常不是扁平二维表：一笔订单里有多个商品标签（`List`）、一个事件带着嵌套对象 `user: {city, level}`（`Struct`）、向量特征固定 128 维（`Array`）。传统 Pandas 处理这些结构只能塞进 `object` 列里用慢吞吞的 `apply(lambda d: d["city"])`，而 Polars 为它们提供了**一等原生列式嵌套类型**。
+现实里的埋点日志、API 返回 JSON 常不是扁平二维表：订单带多标签（`List`）、事件带嵌套对象（`Struct`）、向量固定 128 维（`Array`）。
+
+传统 Pandas 只能把它们塞进 `object` 列里用慢吞吞的 `apply(lambda d: d["city"])`，而 Polars 提供了**一等原生列式嵌套类型**。
 
 ```python
 import polars as pl
@@ -854,11 +967,15 @@ matched = trades.join_asof(
 print("ASOF 匹配结果:\n", matched)
 ```
 
-**防未来函数铁律**：量化回测、风控特征与用户行为归因中使用 `join_asof` 时，默认务必锁定 `strategy="backward"`，切忌误用 `"nearest"` 把未来几秒的报价/标签泄露到过去特征里。另外，Polars 1.x 起 `join(..., validate="m:1")` 同样支持键唯一性强制断言，养成习惯像 Pandas 一样每条维表关联都写上。
+**防未来函数铁律**：量化回测、风控特征与归因中使用 `join_asof` 时，默认锁定 `strategy="backward"`，切忌误用 `"nearest"` 把未来信息泄露到过去（**Look-ahead Bias**）。
+
+Polars 1.x 起 `join(..., validate="m:1")` 同样支持键唯一断言，养成习惯每条维表关联都写上。
 
 ### 第 19 课 `【进阶精通】` 超内存流式引擎：streaming=True 与 sink_parquet 落盘实战
 
-当你需要用一台 16 GB 内存的笔记本清洗 50 GB 的原始 CSV 或 Parquet 时，普通 `.collect()` 依然可能撞上 OOM。这时就轮到 Polars 的**流式执行引擎（Streaming Engine）**出场：它把大表切成一批批小 Batch（Morsel），逐批完成过滤、投影、映射、部分聚合，并直接用 **`sink_parquet()`** 写出磁盘，峰值内存可以稳定压在几百 MB 到 1–2 GB。
+用 16 GB 内存笔记本清洗 50 GB 原始 CSV/Parquet 时，普通 `.collect()` 仍可能 OOM。这时轮到 Polars 的**流式执行引擎（Streaming）**出场。
+
+它把大表切成一批批小块（**Morsel，数据分片**）逐批处理，并用 **`sink_parquet()`** 直接落盘，峰值内存可稳压在几百 MB 到 1–2 GB。
 
 ```python
 import polars as pl
@@ -953,6 +1070,8 @@ def heavy_transform_via_polars(pdf: pd.DataFrame) -> pd.DataFrame:
 ```
 
 把这段模式封装成一个适配器后，哪怕团队里还有老同事坚持用 Pandas 画图建模，核心计算瓶颈也已经悄悄提速了 10 倍。
+
+> **衔接下一阶段**：Polars 用 Python 表达式跑满了多核；如果你想直接用 **SQL** 对着几十个 GB 的文件开查、并获得超内存自动落盘能力，阶段四请出 DuckDB。
 
 ## 阶段四：深入——DuckDB 单机 OLAP 与 SQL-on-Files（第 21–26 课）
 
@@ -1119,7 +1238,9 @@ print(con.sql(pivot_sql))
 
 ### 第 24 课 `【进阶精通】` Python 无缝集成：零拷贝查询 Pandas / Polars / Arrow 并双向写回
 
-DuckDB 与 Python 生态的融合达到了“几乎无感”的程度：**只要你的作用域里有一个 Pandas DataFrame、Polars DataFrame 或 PyArrow Table 变量名，DuckDB SQL 就能直接 `FROM 变量名` 查询它**——背后走的是 Arrow / C Data Interface 零拷贝协议，不会把表先导出成 CSV 再读回来。
+DuckDB 与 Python 生态的融合几乎无感：**只要作用域里有 Pandas、Polars 或 PyArrow 变量名，DuckDB SQL 就能直接 `FROM 变量名` 查询它**。
+
+背后走的是 **Arrow / C Data Interface**（跨语言直接传内存指针的零拷贝协议），不会先把表导出成 CSV 再读回来。
 
 ```python
 import duckdb
@@ -1539,7 +1660,7 @@ if __name__ == "__main__":
     build_brief(args.input, args.output)
 ```
 
-> 提示：上例对所有外部字符串严格调用 `html.escape()` 防止 XSS 注入；若需要 PDF，可再结合 `weasyprint`（HTML → PDF）把同一份模板直出为可打印文档。
+> 提示：上例对所有外部字符串严格调用 `html.escape()` 防止 **XSS（跨站脚本注入）**；若需要 PDF，可结合 `weasyprint`（HTML → PDF）直出可打印文档。
 
 #### 三种常见零运维调度方式
 
@@ -1617,7 +1738,16 @@ print("已导出交互图：reports/gmv_trend.html 与 reports/amount_hist.html"
 
 #### 毕业综合实战：单机扛下 5,000 万行多文件电商日志湖
 
-把前面 31 课串成一条完整的生产级单机分析管道——模拟按月拆分的 5,000 万行事件日志（约 4–6 GB 未压缩 CSV 或 ~500 MB–1 GB ZSTD Parquet），实现**零 OOM 建湖 → 质量闸门 → 多维指标宽表 → 自动导出日报与交互图**：
+把前面 31 课串成一条生产级单机分析管道——模拟按月拆分的 5,000 万行事件日志（约 4–6 GB 未压缩 CSV 或 ~500 MB–1 GB ZSTD Parquet），走完 3 步闭环：
+
+1. **Step 1 分片建湖（`step1_generate_sharded_parquet`）**：按月生成 12 个 ZSTD Parquet 分片（首次体验可把 `rows_per_month` 改为 `500_000` 试跑，再拉满到 `4_200_000` ≈ 5,040 万行）。
+2. **Step 2 质量闸门与漏斗聚合（`step2_duckdb_quality_and_funnel`）**：DuckDB 配置 `memory_limit='8GB'` 与 `temp_directory` 自动落盘，先拦截负数/空值，再一次扫描算出月度 × 区域 `view/click/cart/pay` 漏斗与 GMV。
+3. **Step 3 指标衍生与导出（`step3_polars_kpis`）**：Polars 零拷贝接手漏斗宽表，用 `.over("event_month")` 算出 `ctr`、`cvr`、`aov` 与月度 `gmv_share`，落盘 Parquet 与 CSV 供日报使用。
+
+- **预期输出形态（需本地安装 `polars`、`duckdb`）**：终端依次打印各分片生成行数、`[DQ PASS] 扫描总量=... 行，异常金额=0` 与前 5 行 KPI 预览表（本机未预装 `polars`/`duckdb`，不伪造具体运行耗时与随机金额）。
+
+<details class="ztjh-deepdive">
+<summary>展开查看完整可运行毕业脚本 src/capstone_lakehouse.py</summary>
 
 ```python
 # src/capstone_lakehouse.py
@@ -1710,75 +1840,103 @@ if __name__ == "__main__":
     step3_polars_kpis(funnel_df)
 ```
 
+</details>
+
+
 #### 资深数据分析师 Python 栈面试 10 题
 
 <details>
 <summary>1. 为什么同样 1,000 万行含字符串的数据，CSV 转 Parquet 后体积小 5–10 倍，且 Pandas 读入后内存反而比磁盘 CSV 还大？</summary>
 
-Parquet 是列式存储，结合字典编码、游程编码（RLE）与 ZSTD 压缩，低基数重复字符串和排序时间列压缩比极高；且元数据存有 Row Group `min/max` 支持裁剪。传统 Pandas 读入 CSV 时，每格字符串都会分配独立的 Python `str` 对象（带约 49–56 字节对象头 + 8 字节指针），再加上解析缓冲，往往膨胀成原 CSV 的 2–4 倍。启用 `dtype_backend="pyarrow"` 或切到 Polars 连续缓冲可立降 60%–85% 内存。
+Parquet 是列式存储，结合字典编码、RLE 与 ZSTD 压缩，低基数重复字符串和排序时间列压缩比极高；且元数据存有 Row Group `min/max` 支持裁剪。
+
+传统 Pandas 读入 CSV 时，每格字符串都会分配独立的 Python `str` 对象（约 49–56 字节对象头 + 8 字节指针），常膨胀成原 CSV 的 2–4 倍。
+
+启用 `dtype_backend="pyarrow"` 或切到 Polars 连续缓冲可立降 60%–85% 内存。
 
 </details>
 
 <details>
 <summary>2. Apache Arrow 相比 Pickle、CSV 和 JSON 在跨引擎传递数据时到底强在哪里？</summary>
 
-Arrow 是语言无关的列式内存布局规范，使用连续定长缓冲区 + 独立 1 bit 有效性位图 + 字符串偏移数组，天然对齐 CPU SIMD 缓存。通过 C Data Interface，DuckDB、Polars、PyArrow 和 Pandas 2.x 之间只需交换内存指针即可实现零拷贝共享，省去序列化/反序列化与重复分配。Pickle 不仅慢、跨版本/语言不安全，还有任意代码执行风险。
+Arrow 是语言无关的列式内存布局规范：连续定长缓冲区 + 独立 1 bit 有效性位图 + 字符串偏移数组，天然对齐 CPU SIMD 缓存。
+
+通过 C Data Interface，DuckDB、Polars、PyArrow 与 Pandas 2.x 只需交换指针即可零拷贝共享；Pickle 慢、不跨语言，且有任意代码执行风险。
 
 </details>
 
 <details>
 <summary>3. Pandas 2.x 开启 Copy-on-Write（CoW）后，性能会变慢吗？它彻底消灭了什么 Bug？</summary>
 
-绝大多数读多写少场景不会变慢甚至更快，因为 CoW 采用“惰性复制”：切片时只共享引用，只有真正发生原地修改且引用计数 > 1 时才拷贝对应列块。它彻底消灭了“有时改原表、有时改副本”的模糊语义与 `SettingWithCopyWarning`，并让链式赋值 `df["a"][mask] = v` 确定报错，迫使代码统一用 `df.loc[mask, "a"] = v`。
+绝大多数读多写少场景不会变慢甚至更快，因为 CoW 采用“惰性复制”：切片时只共享引用，只有真写且引用计数 > 1 时才拷贝对应列块。
+
+它消灭了“有时改原表、有时改副本”的模糊语义与 `SettingWithCopyWarning`，让链式赋值确定报错，统一改用 `df.loc[mask, "a"] = v`。
 
 </details>
 
 <details>
 <summary>4. 什么情况下绝不能用 `df.iterrows()` 或 `df.apply(axis=1)`？如何重构？</summary>
 
-行数超过数万行时都应避免，因为它们在 Python 解释器里逐行装箱/回调，比 C/Arrow 向量化慢 50×–200×。条件分支改用 `np.where` / `np.select`（Polars 用 `when/then/otherwise`）；字符串与日期改用 `.str` / `.dt` 向量化方法；组内计算改用 `groupby().transform()` 或 Polars `.over()`；实在无法向量化且纯数值循环才考虑 Numba 或写成 DuckDB SQL。
+行数超过数万行时都应避免，因为它们在 Python 解释器里逐行装箱/回调，比 C/Arrow 向量化慢 50×–200×。
+
+- 条件分支改用 `np.where` / `np.select`（Polars 用 `when/then/otherwise`）；
+- 字符串与日期改用 `.str` / `.dt` 向量化方法；组内计算改用 `transform()` 或 `.over()`；
+- 无法向量化的纯数值循环才考虑 Numba 或 DuckDB SQL。
 
 </details>
 
 <details>
 <summary>5. 为什么 19 位雪花 ID 或订单号在 Pandas `merge` 后有时会末尾变零导致匹配错乱？</summary>
 
-旧版 Pandas 的 `int64` 不支持空值，左连接未命中产生 `NaN` 后，整列会被隐式强转成 `float64`。IEEE 754 双精度浮点只有 53 位有效尾数（约 15–17 位十进制精度），超过 2 的 53 次方就会丢失末位精度。解决办法：ID 统一保持为 `string[pyarrow]` 或可空整数 `Int64` / `int64[pyarrow]`，并禁止转浮点。
+旧版 Pandas 的 `int64` 不支持空值，左连接未命中产生 `NaN` 后，整列会隐式强转成 `float64`。
+
+IEEE 754 双精度只有 53 位有效尾数（约 15–17 位十进制精度），超过 2 的 53 次方就会丢末位精度。解决：ID 统一用 `string[pyarrow]` 或可空 `Int64` / `int64[pyarrow]`。
 
 </details>
 
 <details>
 <summary>6. 讲讲一次真实的 `merge` 重复键扇出爆炸排查思路，以及如何事前防御？</summary>
 
-事前必须在每条维表关联显式声明 `validate="many_to_one"`（Polars 为 `validate="m:1"`），并配合 `assert len(after) == len(before)` 与 `indicator=True` 监控未命中率。事后排查先对比关联前后行数与核心指标之和；再对右表关联键跑 `groupby(key).size() > 1` 定位重复键，常见根因是 SCD 拉链表忘了过滤 `is_current = true` 或去重窗口排序不唯一。
+- **事前防御**：每条维表关联显式声明 `validate="many_to_one"`（Polars 为 `validate="m:1"`），并加 `assert len(after) == len(before)` 与 `indicator=True`。
+- **事后排查**：对比关联前后行数与核心指标之和，再对右表键跑 `groupby(key).size() > 1`。常见根因是 **SCD 拉链表**（记录历史变更的维表）漏了 `is_current = true`。
 
 </details>
 
 <details>
 <summary>7. Polars `LazyFrame` 的 Predicate Pushdown 和 Projection Pushdown 分别是什么？什么操作会阻断下推？</summary>
 
-投影下推把末尾的 `select` 列裁剪推到扫描层，只读磁盘所需列；谓词下推把 `filter` 推到扫描层，利用 Parquet Row Group `min/max` 统计直接跳过无关块。阻断下推的常见元凶包括：在过滤前插入了自定义 Python UDF（`map_elements`）、对过滤列做了不可逆的复杂表达式计算，或提前调用 `.collect()` 人为切碎了查询计划。用 `lf.explain(optimized=True)` 一眼可查。
+- **投影下推**：把末尾 `select` 列裁剪推到扫描层，只读磁盘所需列；
+- **谓词下推**：把 `filter` 推到扫描层，利用 Row Group `min/max` 跳过无关块。
+
+阻断下推的元凶包括过滤前插入 `map_elements` Python UDF、对过滤列做不可逆计算或提前 `.collect()`。用 `lf.explain(optimized=True)` 一眼可查。
 
 </details>
 
 <details>
 <summary>8. 同样是单机分析 30 GB Parquet（本机 16 GB RAM），你会怎么在 Polars 和 DuckDB 之间选择？</summary>
 
-偏 SQL 团队或涉及大基数多表 `JOIN` / 全局 `ORDER BY` 时优先 DuckDB，因为它的 `memory_limit` + `temp_directory` 自动磁盘溢出极稳；偏 Python 链式表达式清洗、嵌套 `List`/`Struct` 与简单投影过滤时优先 Polars `scan_parquet(...).sink_parquet(...)` 流式落盘。两者可以通过 Arrow 零拷贝混用：DuckDB 做重度 SQL 聚合，结果直接 `.pl()` 交给 Polars 做下游特征加工。
+- **优先 DuckDB**：偏 SQL 团队或涉及大基数多表 `JOIN` / 全局 `ORDER BY`，它的 `memory_limit` + `temp_directory` 自动落盘极稳。
+- **优先 Polars**：偏 Python 链式表达式清洗、嵌套 `List`/`Struct` 与简单过滤投影，直接 `scan_parquet(...).sink_parquet(...)` 流式落盘。
+
+两者可通过 Arrow 零拷贝混用：DuckDB 重度聚合后直接 `.pl()` 交给 Polars 加工。
 
 </details>
 
 <details>
 <summary>9. 做 Hive 分区存储 Parquet 时，如果按 `user_id` 分区会发生什么？最佳实践是什么？</summary>
 
-按高基数列（如 `user_id`）分区会产生数十万个只有几 KB 的小文件，引发“小文件地狱”，文件系统元数据打开与 HTTP 请求开销远超数据扫描耗时，且极难压缩。最佳实践：只按低基数常用过滤键分区（如 `dt` 或 `year/month` + `region`），单个 Parquet 文件保持 64 MB–512 MB，写前按过滤列排序并启用 ZSTD 压缩。
+按高基数列（如 `user_id`）分区会产生数十万个几 KB 小文件，引发“小文件地狱”——元数据打开与 HTTP 请求开销远超扫描本身，且极难压缩。
+
+最佳实践：只按低基数高频过滤键（如 `dt` 或 `year/month` + `region`）分区，单文件 64–512 MB，写前排序并启 ZSTD。
 
 </details>
 
 <details>
 <summary>10. 在设计面向业务方的自动化日报管道时，除了代码跑通，你还会加哪三道防线？</summary>
 
-第一道：**数据质量闸门**（Pandera/DuckDB 校验主键唯一、空值率、枚举值域、行数环比漂移 > 30% 即阻断告警）；第二道：**幂等与原子写入**（按业务日期覆盖写入先写 `.tmp` 成功再 `os.replace`，失败重试不产生双倍数据或半损坏文件）；第三道：**安全与脱敏**（密钥走环境变量不入 Git，报告与日志中 PII 字段强制掩码或仅输出聚合指标）。
+1. **数据质量闸门**：Pandera/DuckDB 校验主键唯一、空值率、枚举值域与行数环比漂移（如 > 30% 即阻断告警）；
+2. **幂等与原子写入**：先写 `.tmp` 成功后再 `os.replace`，失败重试不留双倍或半截文件；
+3. **安全与脱敏**：密钥走环境变量不入 Git，报告与日志中 PII 强制掩码或仅输出聚合指标。
 
 </details>
 
@@ -1920,7 +2078,9 @@ Pandas 默认按 **Index 标签** 对齐相加，而非按行位置对齐。先 
 
 **现场还原**：某电商分析脚本把订单明细表（1,200 万行）左关联商品价格维表，脚本没加 `validate="many_to_one"` 也没有比对关联前后行数。上周数仓上线了商品改价历史记录，维表里 15% 的 SKU 出现了 2 条以上记录，导致订单金额被无声重复计入。
 
-**根因与修复**：给所有维表 `merge/join` 强制加上 `validate="many_to_one"`，并在 DuckDB / Polars 质量闸门里增加 `assert after_rows == before_rows`；对 SCD 拉链表显式限定 `WHERE is_current = true` 或用 `QUALIFY ROW_NUMBER() ... = 1` 去重后再关联。
+**根因与修复**：给所有维表 `merge/join` 强制加 `validate="many_to_one"`，并在 DuckDB / Polars 质量闸门增加 `assert after_rows == before_rows`。
+
+对 SCD 拉链表显式限定 `WHERE is_current = true` 或用 `QUALIFY ROW_NUMBER() ... = 1` 去重后再关联。
 
 </details>
 
@@ -1938,7 +2098,9 @@ Pandas 默认按 **Index 标签** 对齐相加，而非按行位置对齐。先 
 
 **现场还原**：一位分析新人为排查某批退款异常，把含明文手机号和收货地址的 `refund_debug.csv` 导出到项目根目录，并在 Jupyter 里打印了前 20 行输出，随后执行 `git add .` 推到了协作仓库，引发数据合规事故。
 
-**根因与修复**：1) 第一天就在 `.gitignore` 拦截 `*.csv`/`*.parquet`/`*.xlsx`/`data/`，并在提交前用 `pre-commit` 或 Git 钩子拦截大文件与敏感字段；2) Notebook 里一律对 PII 做掩码或加盐哈希，提交前使用 `nbstripout` 清空输出单元或迁移到纯代码 Marimo / `.py` 脚本。
+**根因与修复**：
+1. 第一天就在 `.gitignore` 拦截 `*.csv` / `*.parquet` / `*.xlsx` / `data/`，提交前用 `pre-commit` 钩子拦大文件与敏感字段；
+2. Notebook 里对 PII 强制掩码或加盐哈希，提交前用 `nbstripout` 清空输出或迁至 Marimo / `.py`。
 
 </details>
 
@@ -1947,7 +2109,9 @@ Pandas 默认按 **Index 标签** 对齐相加，而非按行位置对齐。先 
 
 **现场还原**：APP 后端日志按 UTC 写入 Parquet，旧报表脚本直接用 `.dt.date` 截取自然日，而业务方以为看到的是北京时间（UTC+8）。结果每天北京时间 00:00–07:59 的订单全部被错划到前一天，与财务银行对账天天差出一截。
 
-**根因与修复**：所有时间戳字段入湖时强制带明确时区（`UTC`），输出面向业务自然日指标时显式 `.dt.tz_convert("Asia/Shanghai").dt.date`（DuckDB 使用 `ts AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Shanghai'`），并在字段命名中体现口径（如 `paid_at_utc` vs `biz_date_bj`）。
+**根因与修复**：所有时间戳字段入湖时强制带明确时区（`UTC`），输出业务自然日指标时显式 `.dt.tz_convert("Asia/Shanghai").dt.date`。
+
+DuckDB 写法为 `ts AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Shanghai'`，并在字段名体现口径（如 `paid_at_utc` vs `biz_date_bj`）。
 
 </details>
 
@@ -1982,3 +2146,234 @@ Pandas 默认按 **Index 标签** 对齐相加，而非按行位置对齐。先 
 | **独立交付** | 口径唯一明确、可一键重跑复现，并写清结论的适用边界与反例 | 只能照抄例题，换个需求或输入就卡住 |
 | **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 直接拿均值下结论，忽略辛普森悖论、幸存者偏差与脏数据 |
 | **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
+
+## 专题精修：Python 数据分析的关键判据与可复现验收
+
+### 现行基线
+
+- Pandas 2.x 与 Python 3.11+ 组合处理单机表格，Polars/DuckDB 用于需要更高吞吐或 SQL 的本地分析；PySpark 3.x/4.x 生产主线使用 SparkSession 与 DataFrame/Spark SQL，RDD 作为底层基础与教学视角。Notebook 结果必须能固化为可重复脚本和依赖锁。
+
+### 版本与高风险纠偏
+
+- Pandas 去重用 drop_duplicates，不是 drop_duplicated；日期标准化首选 pd.to_datetime(errors="coerce") 后显式检查缺失。
+- plt.plot 绘制折线，plt.hist 才绘制直方图；多子图用 fig, axes 管理并调用 tight_layout。
+- Matplotlib 设置中文字体后同时设置 axes.unicode_minus=False，避免负号显示方框。
+- JSON 对象用 {}、数组用 []；已为字符串的数据不再重复 json.dumps；pyecharts 区间配置键是 label，不是拼写错误键。
+- 不要以 map 作为变量名覆盖内置函数；pyecharts 离线部署要配置本地 ECharts 资源并核验版本。
+- RDD 的 reduce/take/count 已是 Action，返回值不能再 .collect()；parallelize 的参数为 numSlices。现代 Spark 优先 DataFrame/Spark SQL。
+
+### 易混概念对照
+
+| 易混概念 A | 易混概念 B | 核心区别 | 实战取舍 |
+| :--- | :--- | :--- | :--- |
+| Pandas | Polars | Pandas 生态广并支持大量交互接口 | Polars 提供列式表达式与查询优化，应按数据规模和团队依赖选择。 |
+| drop_duplicates | 错误拼写 drop_duplicated | 只有 drop_duplicates 是 Pandas 方法 | 应指定 subset 与 keep 并核对重复行数量。 |
+| plt.plot | plt.hist | plot 展示有序点之间的趋势 | hist 对连续数值分箱统计频数，坐标轴语义不同。 |
+| DataFrame | RDD | DataFrame 带 schema 并经 Catalyst 优化 | RDD 是更底层对象与函数 API，新生产作业优先 DataFrame。 |
+| Action | Transformation | 转换构造惰性计划，Action 才触发计算 | Action 已返回结果时不能继续调用 collect。 |
+
+### 术语核对
+
+| 术语 | 英文全称 | 工程含义 |
+| :--- | :--- | :--- |
+| DataFrame | Two-dimensional Labeled Data Structure | 带行列标签的二维数据表 |
+| Series | Labeled One-dimensional Array | 带索引的一维数据列 |
+| PySpark | Python API for Apache Spark | 通过 Python 驱动 Spark 分布式计算的接口 |
+| RDD | Resilient Distributed Dataset | Spark 的底层容错分布式数据集抽象 |
+| DAG | Directed Acyclic Graph | Catalyst/Spark 将计算计划组织成有向无环图 |
+| ETL | Extract Transform Load | 抽取、转换、加载的数据处理流程 |
+
+### 最小验证命令
+
+```bash
+python -m pip install pandas matplotlib pyecharts pyspark
+# 预期：依赖安装完成，pip check 无冲突
+jupyter lab
+# 预期：浏览器本地启用 Notebook，服务端口按终端输出
+python analytics.py --input data/orders.csv --output dist/report.json
+# 预期：清洗与指标脚本退出码 0 并产生报告
+python -m unittest -q
+# 预期：清洗规则、日期转换和聚合结果测试通过
+```
+
+### 操作顺序与通过证据
+
+1. **隔离数据与依赖**：创建项目环境，固定输入文件哈希与随机种子，安装 Pandas、Matplotlib 与可选 Spark。 通过证据：`pip check` 通过，输入版本与输出目录可追溯。
+2. **复核清洗规则**：构造含重复订单、非法日期与缺失值的样本，运行去重与 pd.to_datetime。 通过证据：重复数与非法日期数能解释，异常值不被静默改成伪造日期。
+3. **复核图表与页面**：对同一样本分别输出直方图和折线图，再生成 pyecharts HTML 并断网打开。 通过证据：图表类型与问题匹配，中文和负号正常，标签键正确，离线资源可见。
+4. **验证 Spark 计算**：用小数据运行 SparkSession DataFrame 聚合，再对照纯 Python 结果。 通过证据：numSlices 与分区符合设置，Action 只调用一次，结果与本地基线一致。
+
+### 工具链选择
+
+| 工具链 | 验证动作 | 通过证据 |
+| :--- | :--- | :--- |
+| JupyterLab | 逐单元运行并 Restart & Run All | 从空内核重跑结果一致 |
+| Pandas + Matplotlib | `python analytics.py --input ...` | 清洗后指标与非交互图片生成 |
+| pyecharts | 断网打开生成 HTML | 本地资源加载，label 配置生效 |
+| Spark local / 集群 | `spark-submit` 或本地 Python 脚本 | 任务成功，DataFrame 结果与本机样本一致 |
+
+### 结构、内存与执行链图解
+
+#### Notebook 到可复现脚本
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Notebook 到可复现脚本                                                          │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] Notebook 探索假设与图表                                                 │
+│                                       ▼                                        │
+│ [处理] 抽取清洗函数到模块                                                      │
+│                                       ▼                                        │
+│ [处理] 参数化输入输出与随机种子                                                │
+│                                       ▼                                        │
+│ [输出] 脚本测试后生成固定产物                                                  │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Pandas 清洗流水线
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Pandas 清洗流水线                                                              │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 读取 CSV 并固定 dtype                                                   │
+│                                       ▼                                        │
+│ [处理] 去重与字段校验                                                          │
+│                                       ▼                                        │
+│ [处理] pd.to_datetime(errors=coerce)                                           │
+│                                       ▼                                        │
+│ [输出] 处理缺失/异常值并保存质量表                                             │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 分组聚合到指标
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 分组聚合到指标                                                                 │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 明确维度、度量与去重粒                                                  │
+│                                       ▼                                        │
+│ [处理] groupby/agg 计算指标                                                    │
+│                                       ▼                                        │
+│ [处理] 交叉表回查异常分组                                                      │
+│                                       ▼                                        │
+│ [输出] 导出 JSON/CSV 并版本化                                                  │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Matplotlib 图表选择
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Matplotlib 图表选择                                                            │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 先确认问题与变量类型                                                    │
+│                                       ▼                                        │
+│ [处理] 趋势用 plot，分布用 hist                                                │
+│                                       ▼                                        │
+│ [处理] 设置标题、单位、图例与负号                                              │
+│                                       ▼                                        │
+│ [输出] 保存 PNG/SVG 并检查标签                                                 │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### pyecharts 数据到页面
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ pyecharts 数据到页面                                                           │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] Python 数据转换为合法 JSON 结构                                         │
+│                                       ▼                                        │
+│ [处理] 配置 option 与 label 区间                                               │
+│                                       ▼                                        │
+│ [处理] 选择本地资源或官方支持方式                                              │
+│                                       ▼                                        │
+│ [输出] 输出 HTML 并离线打开验收                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### SparkSession 与 DataFrame
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ SparkSession 与 DataFrame                                                      │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 创建 SparkSession                                                       │
+│                                       ▼                                        │
+│ [处理] 读取数据形成 DataFrame                                                  │
+│                                       ▼                                        │
+│ [处理] Catalyst 优化执行计划                                                   │
+│                                       ▼                                        │
+│ [输出] Action 触发计算并收集受限结果                                           │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### RDD 与分区
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ RDD 与分区                                                                     │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] parallelize 或文本输入形成 RDD                                          │
+│                                       ▼                                        │
+│ [处理] map/flatMap/filter 定义转换                                             │
+│                                       ▼                                        │
+│ [处理] reduceByKey 按 key 汇聚                                                 │
+│                                       ▼                                        │
+│ [输出] numSlices 控制分区并观察任务                                            │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 本地到分布式取舍
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 本地到分布式取舍                                                               │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 单机数据规模与延迟预算                                                  │
+│                                       ▼                                        │
+│ [处理] Pandas/Polars/DuckDB 对照                                               │
+│                                       ▼                                        │
+│ [处理] 需要跨节点时选择 Spark                                                  │
+│                                       ▼                                        │
+│ [输出] 测量 shuffle、内存与输出正确性                                          │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 可运行案例：Pandas 清洗与 Spark DataFrame 对照
+
+```python
+import pandas as pd
+
+raw = pd.DataFrame({
+    "order_id": ["A1", "A1", "A2"],
+    "order_date": ["2026-01-02", "2026-01-02", "bad-date"],
+    "amount": [10.0, 10.0, 5.0],
+})
+clean = raw.drop_duplicates(subset=["order_id"]).copy()
+clean["order_date"] = pd.to_datetime(clean["order_date"], errors="coerce")
+summary = clean.groupby("order_date", dropna=False)["amount"].sum()
+print(clean.to_dict("records"))
+print(summary.to_dict())
+```
+
+**预期结果**：重复 A1 只保留一行；bad-date 转为 NaT 并进入缺失检查；聚合按日期汇总金额。上线前需把解析失败行写入质量表并决定拒绝或修正规则。
+
+### 真实报错与修复
+
+- **AttributeError: 'DataFrame' object has no attribute 'drop_duplicated'**：改为 drop_duplicates(subset=...)，并回归重复计数。
+- **KeyError: 'date'**：检查原始列名、去空白与 schema；使用映射而非盲改列名，缺失列显式报错。
+- **TypeError: reduce() takes 2 positional arguments**：检查 Spark Action 返回值；reduce 已是 Action，不再链式 collect。
+- **AnalyticsError: local ECharts asset missing**：核对离线资产路径与许可证，不依赖远程 CDN；页面加载失败时查看浏览器控制台与 Network。
+
+### 老工程师的边界提醒
+
+- 先定义事实粒度和去重主键，再计算比率；避免把不同粒度的表直接连接造成指标膨胀。
+- Notebook 是实验记录，不是部署单元；生产任务入口应是可测试脚本或调度作业。
+- 图表必须有单位、样本数量与时间范围；截断坐标轴和不标口径会误导结论。
+- Spark 调试先在小样本本地模式验证 schema 与聚合，再观察 shuffle、分区倾斜和失败任务日志。
+
+> [!WARNING]
+> **安全与合规边界**：分析数据必须合法授权并最小化身份字段；上传云端或 Notebook 分享前脱敏。数据结论注明样本、口径与不确定性，不用于医疗、金融等高风险决策的自动裁决；外部图表资源遵守许可证并固定版本。

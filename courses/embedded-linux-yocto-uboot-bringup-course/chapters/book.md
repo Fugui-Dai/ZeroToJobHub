@@ -1,5 +1,6 @@
 # 嵌入式 Linux 系统构建与 Bring-up：U-Boot、Buildroot/Yocto、根文件系统与 A/B OTA（32 课 + 3 附录）
 
+
 > **合规、开源许可与安全边界**：
 > 1. **GPLv2 / LGPL 开源合规与 SBOM 追踪**：Linux 内核、U-Boot 与 BusyBox 遵循 GPLv2（或 GPLv2-only），量产分发固件时必须履行对应源码提供义务（Written Offer 或源码包公开），并区分内核模块与用户态闭源业务程序的动态/静态链接边界；建议在构建管线中自动产出 **SPDX 2.3 / CycloneDX SBOM** 与许可证清册，降低商业合规风险。
 > 2. **安全启动、签名 OTA 与设备安全基准**：联网与工业设备量产前应参照 **EU CRA（欧盟网络弹性法案）** 与 **IEC 62443-4-2** 的基础安全基线设计：开启签名启动（Verified Boot / FIT 签名）、签名 OTA（RAUC/SWUpdate CMS/RSA/ECDSA）、最小权限服务、关闭调试串口/默认弱口令、禁用未加密 Telnet，并建立 CVE 漏洞响应机制。**严禁**将测试用私钥（`dev.key`）打入量产代码仓库或出货固件；任何密钥注入均应在受控产线 HSM/安全工位完成。
@@ -33,7 +34,7 @@
 
 ### 第 2 课 `【零基础必修】` MCU/RTOS 与嵌入式 Linux 的本质分水岭
 
-很多硬件和单片机工程师在立项时最容易纠结：“STM32H7 都能跑到 480 MHz 了，为什么还要上 Linux？” 判断标准从来不是主频有多高，而是**硬件是否具备 MMU（内存管理单元）**，以及**软件复杂度、并发隔离、网络协议栈与生态复用**是否跨过了 RTOS 的甜点区。
+很多硬件和单片机工程师在立项时最容易纠结：“STM32H7 都能跑到 480 MHz 了，为什么还要上 Linux？” 判断标准从来不是主频有多高，而是**硬件是否具备 MMU（内存管理单元）**，以及**软件复杂度、并发隔离、网络协议栈与生态复用**是否跨过了 RTOS（实时操作系统） 的甜点区。
 
 | 对比维度 | MCU + RTOS（FreeRTOS / Zephyr） | 嵌入式 Linux（ARM Cortex-A / RISC-V） |
 | :--- | :--- | :--- |
@@ -998,7 +999,7 @@ fi
 6. **点亮完整 U-Boot 与基础存储**：确认 `mmc info`、`sf probe`、`part list` 能识别板载 eMMC/SPI-NOR，测试冗余 Env 的 `saveenv` 断电重启保留。
 7. **点亮网口 PHY 与 TFTP**：验证 MDIO 总线读到 PHY ID、`link up`，配置静态 IP 后成功 `ping` 通开发机并用 `tftp` 拉取测试文件。
 8. **点亮最小 Linux 内核 + DTB**：加载裁剪后的内核与首版底板 `.dts`，借助 `earlycon` 确认顺利打印到挂载 rootfs 前的所有驱动日志且无异常 Panic/Oops。
-9. **挂载 RootFS（先 NFS/Initramfs 后本地 Flash）**：优先用 NFS 挂载验证用户态，再切到只读 SquashFS/eMMC，逐个测试 GPIO、I2C（`i2cdetect`）、SPI、USB、RTC、ADC、硬件看门狗与网口吞吐。
+9. **挂载 RootFS（先 NFS/Initramfs 后本地 Flash）**：优先用 NFS 挂载验证用户态，再切到只读 SquashFS/eMMC，逐个测试 GPIO、I2C（`i2cdetect`）、SPI、USB、RTC、ADC（模拟电压转数字读数）、硬件看门狗与网口吞吐。
 10. **输出《Rev A 硬件问题汇总单（Bring-up Report）》**：将所有飞线、电阻跳线、器件错贴、上拉缺失、DDR 时序异常和外设功耗实测记录完整反馈给硬件工程师，闭环进 Rev B 改版。
 
 **职业经验**：**硬件工程师和 BSP 工程师不是敌人**，一起拿着示波器和万用表查信号时，用波形和寄存器快照说话，永远比互相甩锅效率高十倍。
@@ -1148,76 +1149,76 @@ acme-gw-bsp/
 
 <details>
 <summary>点击查看参考答案</summary>
-<p><strong>结论：</strong>完整启动链为 BootROM → TPL/SPL（或 TF-A BL2）→ U-Boot Proper（及 BL31/OP-TEE）→ Linux Kernel（解析 DTB）→ 可选 Initramfs → PID 1（init/systemd）→ 业务进程。</p>
-<p><strong>关键点：</strong>上电时片外 DDR 尚未初始化，CPU 只能跑在片内极小的 SRAM 里（几十至几百 KB），塞不下动辄 1 MB 的完整 U-Boot。因此先由 TPL/SPL 在 SRAM 中初始化关键时钟、PMIC 并完成 DDR 训练与校准，内存就绪后再将完整 U-Boot 搬运至 DDR 跳转。</p>
+**结论：**完整启动链为 BootROM → TPL/SPL（或 TF-A BL2）→ U-Boot Proper（及 BL31/OP-TEE）→ Linux Kernel（解析 DTB）→ 可选 Initramfs → PID 1（init/systemd）→ 业务进程。
+**关键点：**上电时片外 DDR 尚未初始化，CPU 只能跑在片内极小的 SRAM 里（几十至几百 KB），塞不下动辄 1 MB 的完整 U-Boot。因此先由 TPL/SPL 在 SRAM 中初始化关键时钟、PMIC 并完成 DDR 训练与校准，内存就绪后再将完整 U-Boot 搬运至 DDR 跳转。
 </details>
 
 **Q2：上电后串口停在 `Starting kernel ...` 不动，你会按什么顺序排查？**
 
 <details>
 <summary>点击查看参考答案</summary>
-<p><strong>顺序排查：</strong>① 先核对 <code>bootargs</code> 中的 <code>console=</code> 设备名（如 <code>ttyS0</code> vs <code>ttyAMA0</code>）与波特率，排除“内核其实已启动但没打印”；② 追加 <code>earlycon</code> 获取极早期寄存器级输出，定位是否崩溃在驱动/内存初始化；③ 检查 <code>kernel_addr_r</code>、<code>fdt_addr_r</code>、<code>ramdisk_addr_r</code> 是否重叠；④ 检查 DTB 与硬件板卡是否匹配、<code>memory</code> 节点及 <code>reserved-memory</code> 是否冲突；⑤ 若偶发随机卡死，在 U-Boot 跑 <code>mtest</code> 验证 DDR 参数稳定性。</p>
+**顺序排查：**① 先核对 `bootargs` 中的 `console=` 设备名（如 `ttyS0` vs `ttyAMA0`）与波特率，排除“内核其实已启动但没打印”；② 追加 `earlycon` 获取极早期寄存器级输出，定位是否崩溃在驱动/内存初始化；③ 检查 `kernel_addr_r`、`fdt_addr_r`、`ramdisk_addr_r` 是否重叠；④ 检查 DTB 与硬件板卡是否匹配、`memory` 节点及 `reserved-memory` 是否冲突；⑤ 若偶发随机卡死，在 U-Boot 跑 `mtest` 验证 DDR 参数稳定性。
 </details>
 
 **Q3：`VFS: Unable to mount root fs` 的常见根因有哪些？为什么推荐 `PARTUUID=` 而不是 `/dev/mmcblk0p2`？**
 
 <details>
 <summary>点击查看参考答案</summary>
-<p><strong>根因：</strong>① <code>bootargs</code> 缺 <code>rootwait</code>，异步探测的 eMMC/SD/USB 尚未就绪；② 根文件系统类型（SquashFS/EROFS/ext4/UBIFS）误编成了 <code>=m</code> 模块且无 initramfs；③ 存储控制器 DTS 节点、pinmux、regulator 或时钟未使能；④ 分区编号漂移。</p>
-<p><strong>为何用 PARTUUID：</strong>在多块 MMC/TF 卡或内核小版本升级改变控制器探测顺序后，<code>/dev/mmcblk0</code> 与 <code>/dev/mmcblk1</code> 可能互换，而 GPT 分区的 <code>PARTUUID</code> 唯一固化在分区表里，永远不会漂移。</p>
+**根因：**① `bootargs` 缺 `rootwait`，异步探测的 eMMC/SD/USB 尚未就绪；② 根文件系统类型（SquashFS/EROFS/ext4/UBIFS）误编成了 `=m` 模块且无 initramfs；③ 存储控制器 DTS 节点、pinmux、regulator 或时钟未使能；④ 分区编号漂移。
+**为何用 PARTUUID：**在多块 MMC/TF 卡或内核小版本升级改变控制器探测顺序后，`/dev/mmcblk0` 与 `/dev/mmcblk1` 可能互换，而 GPT 分区的 `PARTUUID` 唯一固化在分区表里，永远不会漂移。
 </details>
 
 **Q4：U-Boot 环境变量为什么要做“冗余双写”？Linux 下的 `fw_setenv` 与 U-Boot 有何约束？**
 
 <details>
 <summary>点击查看参考答案</summary>
-<p>单份 Env 在 <code>saveenv</code> 或 OTA 切槽写入途中若突然掉电，会导致 CRC32 校验失败，U-Boot 会回退默认环境，轻则丢配置、重则切错启动槽无法启动。启用 <code>CONFIG_SYS_REDUNDAND_ENVIRONMENT=y</code> 后维护主备两份带单调递增世代标记的副本，每次只写旧副本，实现原子乒乓提交。</p>
-<p>Linux 用户态 <code>/etc/fw_env.config</code> 中的设备路径、偏移、大小和擦除块大小必须与 U-Boot 编译宏逐字节一致，否则写错位置会破坏邻近分区。</p>
+单份 Env 在 `saveenv` 或 OTA 切槽写入途中若突然掉电，会导致 CRC32 校验失败，U-Boot 会回退默认环境，轻则丢配置、重则切错启动槽无法启动。启用 `CONFIG_SYS_REDUNDAND_ENVIRONMENT=y` 后维护主备两份带单调递增世代标记的副本，每次只写旧副本，实现原子乒乓提交。
+Linux 用户态 `/etc/fw_env.config` 中的设备路径、偏移、大小和擦除块大小必须与 U-Boot 编译宏逐字节一致，否则写错位置会破坏邻近分区。
 </details>
 
 **Q5：为什么量产嵌入式设备推荐 FIT 镜像而不是分散的 `Image` + `.dtb` + `uInitrd`？签名的防坑点是什么？**
 
 <details>
 <summary>点击查看参考答案</summary>
-<p>FIT 用设备树描述语言把内核、多份 DTB、可选 initramfs 打包成单一镜像，实现原子配套更新、多硬件配置按名选择及统一哈希/签名校验。</p>
-<p><strong>核心防坑：</strong>必须签署整个 <code>configuration</code> 节点（而非只签单个 <code>kernel</code> 节点），否则攻击者可以实施“节点混拼攻击”——把合法内核与恶意修改过的 DTB 组合起来绕过校验。</p>
+FIT 用设备树描述语言把内核、多份 DTB、可选 initramfs 打包成单一镜像，实现原子配套更新、多硬件配置按名选择及统一哈希/签名校验。
+**核心防坑：**必须签署整个 `configuration` 节点（而非只签单个 `kernel` 节点），否则攻击者可以实施“节点混拼攻击”——把合法内核与恶意修改过的 DTB 组合起来绕过校验。
 </details>
 
 **Q6：Raw NAND/SPI-NOR 与 eMMC/SD 的文件系统选型有什么本质区别？为什么量产推荐只读根 + OverlayFS？**
 
 <details>
 <summary>点击查看参考答案</summary>
-<p>Raw Flash 无主控 FTL，必须面对擦除块、写前整块擦除、坏块与有限擦写寿命，因此不能直接用 ext4/FAT，应选用 UBIFS（NAND）、JFFS2（小容量 NOR）或 SquashFS（只读）。eMMC/SD 内置主控 FTL，可直接用 ext4、SquashFS、EROFS。</p>
-<p>即使 ext4 带日志，作为可写根目录长期频繁断电仍可能损坏元数据。将根文件系统做成只读 SquashFS/EROFS（断电零损坏），把需要持久化的业务数据独立放在 <code>/data</code>（仅必要子目录叠 OverlayFS 或 bind-mount），同时为日志设限额，才能兼顾防断电与 Flash 寿命。</p>
+Raw Flash 无主控 FTL，必须面对擦除块、写前整块擦除、坏块与有限擦写寿命，因此不能直接用 ext4/FAT，应选用 UBIFS（NAND）、JFFS2（小容量 NOR）或 SquashFS（只读）。eMMC/SD 内置主控 FTL，可直接用 ext4、SquashFS、EROFS。
+即使 ext4 带日志，作为可写根目录长期频繁断电仍可能损坏元数据。将根文件系统做成只读 SquashFS/EROFS（断电零损坏），把需要持久化的业务数据独立放在 `/data`（仅必要子目录叠 OverlayFS 或 bind-mount），同时为日志设限额，才能兼顾防断电与 Flash 寿命。
 </details>
 
 **Q7：Buildroot 和 Yocto Project 的核心差异是什么？各自适合什么团队和项目？**
 
 <details>
 <summary>点击查看参考答案</summary>
-<p>Buildroot 基于 Makefile + Kconfig，简单透明、编译快、资源占用低，适合 1–3 人小团队、固定硬件与小容量 Flash（SPI-NOR）的快速量产项目；缺陷是没有原生包级增量缓存、多 SKU 复用与合规 SBOM 偏弱。</p>
-<p>Yocto/OpenEmbedded 基于 BitBake + Layer/Recipe/MACHINE/DISTRO 分层，配合 <code>sstate-cache</code>、SDK/eSDK、<code>devtool</code> 及原生 <code>create-spdx</code>/<code>cve-check</code>，学习曲线陡、吃服务器资源，但最适合 3 人以上团队、多型号平台矩阵与 5–10 年长周期（如 EU CRA 合规）的工业/车载/医疗项目。</p>
+Buildroot 基于 Makefile + Kconfig，简单透明、编译快、资源占用低，适合 1–3 人小团队、固定硬件与小容量 Flash（SPI-NOR）的快速量产项目；缺陷是没有原生包级增量缓存、多 SKU 复用与合规 SBOM 偏弱。
+Yocto/OpenEmbedded 基于 BitBake + Layer/Recipe/MACHINE/DISTRO 分层，配合 `sstate-cache`、SDK/eSDK、`devtool` 及原生 `create-spdx`/`cve-check`，学习曲线陡、吃服务器资源，但最适合 3 人以上团队、多型号平台矩阵与 5–10 年长周期（如 EU CRA 合规）的工业/车载/医疗项目。
 </details>
 
 **Q8：如何设计一套“断电不砖、毒包自愈”的 A/B OTA 升级流程？**
 
 <details>
 <summary>点击查看参考答案</summary>
-<p>核心四要素：① 双槽位分区（A/B）+ 独立 <code>/data</code> 分区 + 冗余 U-Boot Env；② 运行 A 槽时将签名升级包（如 RAUC <code>.raucb</code>）静默写入 B 槽并校验哈希签名；③ 设置 <code>BOOT_ORDER="B A"</code>、<code>BOOT_B_LEFT=3</code> 后重启；④ 结合硬件看门狗与 <code>panic=5</code>，<strong>必须等待核心业务与网络健康自检通过后</strong>才执行 <code>mark-good</code>，否则连续失败 3 次自动切回完好 A 槽。</p>
+核心四要素：① 双槽位分区（A/B）+ 独立 `/data` 分区 + 冗余 U-Boot Env；② 运行 A 槽时将签名升级包（如 RAUC `.raucb`）静默写入 B 槽并校验哈希签名；③ 设置 `BOOT_ORDER="B A"`、`BOOT_B_LEFT=3` 后重启；④ 结合硬件看门狗与 `panic=5`，**必须等待核心业务与网络健康自检通过后**才执行 `mark-good`，否则连续失败 3 次自动切回完好 A 槽。
 </details>
 
 **Q9：如果客户反馈某台设备每周随机重启一次，既无串口又在异地，你怎么定位？**
 
 <details>
 <summary>点击查看参考答案</summary>
-<p>① 部署 <code>ramoops</code>/<code>pstore</code> 预留 1–2 MB DRAM，在下次启动时从 <code>/sys/fs/pstore/</code> 抓取热复位前的 Panic/Oops 堆栈并异步上报；② 检查硬件看门狗复位原因寄存器区分“软件 panic、看门狗超时、欠压掉电（BOR）还是过温保护”；③ 远程监控进程 RSS/FD 曲线排除 OOM Killer（看 <code>dmesg</code>/journal 历史）；④ 核对 eMMC 寿命寄存器与供电电源纹波。</p>
+① 部署 `ramoops`/`pstore` 预留 1–2 MB DRAM，在下次启动时从 `/sys/fs/pstore/` 抓取热复位前的 Panic/Oops 堆栈并异步上报；② 检查硬件看门狗复位原因寄存器区分“软件 panic、看门狗超时、欠压掉电（BOR）还是过温保护”；③ 远程监控进程 RSS/FD 曲线排除 OOM Killer（看 `dmesg`/journal 历史）；④ 核对 eMMC 寿命寄存器与供电电源纹波。
 </details>
 
 **Q10：面对 EU CRA 或 IEC 62443 审计，嵌入式 Linux 量产软件必须做到哪些基线动作？**
 
 <details>
 <summary>点击查看参考答案</summary>
-<p>① 安全启动与签名 OTA（eFuse 信任根 → 签名 FIT → dm-verity → 签名 RAUC/SWUpdate）；② 去除默认弱口令、测试账号与多余调试服务/端口，默认启用防火墙最小放行；③ 构建管线自动产出 <strong>SPDX SBOM</strong> 与 <strong>CVE 漏洞报告</strong>，并履行 GPLv2/LGPL 源码合规义务；④ 每台设备独立身份/密钥（产线置备至 TPM/TEE/受保护区），严禁量产仓库硬编码私钥。</p>
+① 安全启动与签名 OTA（eFuse 信任根 → 签名 FIT → dm-verity → 签名 RAUC/SWUpdate）；② 去除默认弱口令、测试账号与多余调试服务/端口，默认启用防火墙最小放行；③ 构建管线自动产出 **SPDX SBOM** 与 **CVE 漏洞报告**，并履行 GPLv2/LGPL 源码合规义务；④ 每台设备独立身份/密钥（产线置备至 TPM/TEE/受保护区），严禁量产仓库硬编码私钥。
 </details>
 
 ---

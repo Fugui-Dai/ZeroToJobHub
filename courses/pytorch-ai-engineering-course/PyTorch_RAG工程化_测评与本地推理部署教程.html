@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ai_eng_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -85,6 +83,8 @@ linear = torch.nn.Linear(16, 8).to(device)
 y = linear(x)
 print(device, y.shape, y.dtype)</code></pre></div>
 <ul><li><strong>高频报错 vs 修复</strong>：<code>RuntimeError: Expected all tensors to be on the same device</code> → 打印 <code>model_param.device</code> 与 <code>x.device</code>，将漏移的张量/模型 <code>.to(device)</code>；<code>Expected scalar type Long</code> → <code>CrossEntropyLoss</code> 的类别标签须为 <code>y.long()</code>。</li></ul>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/pytorch-ai-engineering-course/01-tensor-shape.webp" data-ztjh-cap="PyTorch 张量 Tensor 维度示意"><img src="../../assets/illustrations/pytorch-ai-engineering-course/01-tensor-shape.webp" alt="PyTorch 张量 Tensor 维度示意" loading="lazy" decoding="async" /><figcaption>PyTorch 张量 Tensor 维度示意</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 自动求导 autograd 与梯度清零坑"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 自动求导 <code>autograd</code> 与梯度清零坑</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>核心三步顺序（不可颠倒）</strong>：</li></ul>
@@ -105,6 +105,8 @@ for step, (bx, by) in enumerate(train_loader, start=1):
         opt.step()
         opt.zero_grad(set_to_none=True)</code></pre></div>
 <ul><li><strong>常见错误</strong>：做梯度累积时漏写 <code>/ accum_steps</code>（等价把学习率放大 <code>accum_steps</code> 倍），或在 <code>fp16</code> 老卡（T4/V100）上未配 <code>torch.amp.GradScaler()</code> 导致梯度下溢归零。</li></ul>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/pytorch-ai-engineering-course/02-forward-backward.webp" data-ztjh-cap="前向传播与反向传播梯度流"><img src="../../assets/illustrations/pytorch-ai-engineering-course/02-forward-backward.webp" alt="前向传播与反向传播梯度流" loading="lazy" decoding="async" /><figcaption>前向传播与反向传播梯度流</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 Dataset、DataLoader 与标准训练/验证循环"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> <code>Dataset</code>、<code>DataLoader</code> 与标准训练/验证循环</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>数据集切分铁律</strong>：严格划分 <strong>训练集（学规律）/ 验证集（调超参与早停）/ 测试集（密封终验）</strong>；<code>shuffle=True</code> 仅用于训练集。</li><li><strong>吞吐调优要点</strong>：CUDA 训练常用 <code>pin_memory=True</code> 加速 CPU→GPU 拷贝；Linux 下可设 <code>num_workers=2~8</code> 并行加载（Windows/Jupyter 下遇多进程报错时先降为 <code>num_workers=0</code> 排障）。</li><li><strong>完整可运行最小分类训练/评估模板</strong>：</li></ul>
@@ -143,6 +145,8 @@ for epoch in range(3):
             bx, by = bx.to(device), by.to(device)
             correct += (model(bx).argmax(dim=-1) == by).sum().item()
     print(f&quot;epoch={epoch+1} train_loss={tr_loss/len(train_loader):.4f} val_acc={correct/len(ds_val):.3f}&quot;)</code></pre></div>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/pytorch-ai-engineering-course/03-gpu-training-loop.webp" data-ztjh-cap="GPU 训练循环五步标准流程"><img src="../../assets/illustrations/pytorch-ai-engineering-course/03-gpu-training-loop.webp" alt="GPU 训练循环五步标准流程" loading="lazy" decoding="async" /><figcaption>GPU 训练循环五步标准流程</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 过拟合、欠拟合与正则化（早停 / Dropout / 学习率调度）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 过拟合、欠拟合与正则化（早停 / Dropout / 学习率调度）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>训练现象</th><th>诊断</th><th>对症措施</th></tr></thead><tbody><tr><td>训练 Loss 与验证 Loss 均高且停滞</td><td><strong>欠拟合</strong>（容量不足 / LR 过小 / 标签bug）</td><td>先做 <strong>1-batch 过拟合测试</strong>；放大网络容量、调大 LR、查标签对齐</td></tr><tr><td>训练 Loss 趋 0，验证 Loss 反升</td><td><strong>过拟合</strong>（死记硬背）</td><td>增补高质量数据、加 <code>weight_decay</code> / <code>Dropout</code>、数据增强、<strong>Early Stopping</strong></td></tr><tr><td>Loss 剧烈抖动或出现 <code>NaN</code></td><td>学习率过高 / 脏数据 / <code>fp16</code> 溢出</td><td>降 LR、启用 <code>clip_grad_norm_</code>、切 <code>bf16</code>、排查输入 <code>inf/nan</code></td></tr></tbody></table></div>
@@ -158,7 +162,7 @@ for epoch in range(3):
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 什么时候用 Prompt、RAG 还是微调（Fine-Tuning）？"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 什么时候用 Prompt、RAG 还是微调（Fine-Tuning）？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <p>严格按成本从低到高决策，禁止跳过前两层盲目微调：</p>
-<div class="table-wrap"><table><thead><tr><th>层次</th><th>方案</th><th>适用条件</th><th>成本与维护</th></tr></thead><tbody><tr><td><strong>第 1 层</strong></td><td><strong>Prompt + Few-Shot + 结构化输出</strong></td><td>通用总结、分类、信息抽取</td><td>极低（分钟级验证）</td></tr><tr><td><strong>第 2 层</strong></td><td><strong>RAG（混合检索 + 重排）</strong></td><td>私有文档、高频更新知识、<strong>必须可溯源引用</strong></td><td>低–中（改知识只需重建索引）</td></tr><tr><td><strong>第 3 层</strong></td><td><strong>LoRA / QLoRA 微调</strong></td><td>固定特定格式/领域术语、或大模型蒸馏给小模型降延迟</td><td>中–高（需高质量清洗样本与 Eval）</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>层次</th><th>方案</th><th>适用条件</th><th>成本与维护</th></tr></thead><tbody><tr><td><strong>第 1 层</strong></td><td><strong>Prompt + Few-Shot + 结构化输出</strong></td><td>通用总结、分类、信息抽取</td><td>极低（分钟级验证）</td></tr><tr><td><strong>第 2 层</strong></td><td><strong>RAG（混合检索 + 重排）</strong></td><td>私有文档、高频更新知识、<strong>必须可溯源引用</strong></td><td>低–中（改知识只需重建索引）</td></tr><tr><td><strong>第 3 层</strong></td><td><strong>LoRA（轻量微调大模型的插件补丁） / QLoRA 微调</strong></td><td>固定特定格式/领域术语、或大模型蒸馏给小模型降延迟</td><td>中–高（需高质量清洗样本与 Eval）</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="plus" data-title="第 9 课 LoRA / QLoRA 高效微调原理"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-plus">【进阶精通】</span> LoRA / QLoRA 高效微调原理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>原理拆解</strong>：冻结预训练权重 <code>W0</code>（shape <code>[d_out, d_in]</code>），旁路挂两个极瘦的低秩矩阵 <code>B ([d_out, r])</code> 与 <code>A ([r, d_in])</code>（秩 <code>r</code> 常取 <code>8/16/32</code>）。前向输出 <code>W0·x + (alpha/r) * B·A·x</code>。初始化 <code>A</code> 随机、<code>B</code> 全零，确保训练起点等价原模型；上线前 <code>merge_and_unload()</code> 合并进 <code>W0</code>，推理零额外开销。</li><li><strong>QLoRA 显存优势</strong>：基座权重以 <code>4-bit NF4</code> 量化冻结，仅用 <code>bf16</code> 训练约 0.5%–2% 的旁路 LoRA 参数并配分页 8-bit 优化器，让单张 16–24GB 消费级显卡即可跑通 7B/8B 微调实验（实际显存以 <code>seq_len</code> 与 <code>batch_size</code> 实测为准）。</li><li><strong>单卡微调显存组件对照表（以 7B/8B 级模型、短序列 <code>seq=1024</code> 为例，粗略数量级估算）</strong>：</li></ul>
@@ -512,36 +516,22 @@ print(&quot;正确：每步调用 optimizer.zero_grad(set_to_none=True)，各步
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-8"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-8-621" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-8-622" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>新训练任务第 1 步先跑 <strong>“1-Batch 过拟合测试”</strong>（取 8–16 条样本验证能否将 loss 压到接近 0）；压不下则必有代码/标签/LR/归一化错误。</li><li>推理与验证固定组合 <strong><code>model.eval()</code> + <code>with torch.inference_mode():</code></strong>；RAG 答错优先查 Top-5 召回原文是否包含依据，再改 Prompt。</li><li>支持硬件 <code>bf16</code> 的显卡训练优先 <code>torch.autocast(&quot;cuda&quot;, dtype=torch.bfloat16)</code>，稳定性明显优于 <code>fp16</code>。</li></ol>
-<h3 id="sec-8-627" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-8-628" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：忘写 <code>zero_grad()</code> 导致梯度爆炸；RAG 切块劈断表格导致检索零命中；权限在检索后过滤导致提示词注入泄密。排查顺序：① 单 batch 过拟合验证；② 打印 shape 与 <code>NaN/Inf</code>；③ RAG 分离评估 <code>Recall@k</code> 与 <code>Faithfulness</code>。</blockquote>
-<h3 id="sec-8-631" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-8-632" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <ul><li><strong>实验追踪与性能分析</strong>：Weights &amp; Biases / TensorBoard / MLflow + <code>torch.profiler</code> + <code>nvtop</code> / <code>nvidia-smi dmon</code></li><li><strong>RAG 评估框架</strong>：Ragas / TruLens + 自建 50 题黄金 JSONL</li><li><strong>开发 IDE</strong>：PyCharm / VS Code（Python / Jupyter 扩展）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：锁随机种子并过 1-batch 过拟合 → 盯 loss/梯度范数/显存 → RAG 先查召回再调 Prompt → 上线必验权限预过滤与 <code>.safetensors</code>。</blockquote>
-<h3 id="sec-8-640" class="sub-h3">精通级毕业验收项目与交付标准（PyTorch、RAG 工程化、测评与本地推理部署）</h3>
+<h3 id="sec-8-641" class="sub-h3">精通级毕业验收项目与交付标准（PyTorch、RAG 工程化、测评与本地推理部署）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（3 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/pytorch-ai-engineering-course/01-tensor-shape.webp" data-ztjh-cap="PyTorch 张量 Tensor 维度示意"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/pytorch-ai-engineering-course/01-tensor-shape.webp" alt="PyTorch 张量 Tensor 维度示意" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>PyTorch 张量 Tensor 维度示意</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/pytorch-ai-engineering-course/02-forward-backward.webp" data-ztjh-cap="前向传播与反向传播梯度流"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/pytorch-ai-engineering-course/02-forward-backward.webp" alt="前向传播与反向传播梯度流" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">02</span><span>前向传播与反向传播梯度流</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/pytorch-ai-engineering-course/03-gpu-training-loop.webp" data-ztjh-cap="GPU 训练循环五步标准流程"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/pytorch-ai-engineering-course/03-gpu-training-loop.webp" alt="GPU 训练循环五步标准流程" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">03</span><span>GPU 训练循环五步标准流程</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "ai_eng_v1", "total": 27};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "ai_eng_v1", "total": 27, "doneKey": "ai_eng_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

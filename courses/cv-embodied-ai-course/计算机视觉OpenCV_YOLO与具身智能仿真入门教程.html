@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("hw_cv_emb_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -135,6 +133,8 @@ objp[:, :2] = np.mgrid[0:pattern[0], 0:pattern[1]].T.reshape(-1, 2) * 0.025
 # map1, map2 = cv2.initUndistortRectifyMap(K, dist, None, K, img_size, cv2.CV_16SC2)
 # rectified = cv2.remap(frame, map1, map2, cv2.INTER_LINEAR)</code></pre></div>
 <ul><li><strong>常见坑点</strong>：误用棋盘格“黑白方块总数”代替“内角点行列数”（10×7 方格的内角点是 <code>9×6</code>）；标定过程中触碰镜头对焦环导致焦距改变（内参立刻作废）；实时流里循环调 <code>cv2.undistort()</code> 拖慢帧率，未缓存 <code>initUndistortRectifyMap</code>。</li></ul>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/cv-embodied-ai-course/03-camera-lens-distortion.webp" data-ztjh-cap="广角桶形畸变 vs 畸变校正对比"><img src="../../assets/illustrations/cv-embodied-ai-course/03-camera-lens-distortion.webp" alt="广角桶形畸变 vs 畸变校正对比" loading="lazy" decoding="async" /><figcaption>广角桶形畸变 vs 畸变校正对比</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 几何透视变换（鸟瞰图 IPM 与文档扫描）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 几何透视变换（鸟瞰图 IPM 与文档扫描）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>单应性（Homography）直觉</strong>：斜拍平面（桌面发票、路面车道线）会产生近大远小的透视变形。确定平面上 4 个非共线角点与目标标准矩形的 4 个对应点，即可求出 3×3 单应性矩阵 <code>M</code>，完成正投影拉直或俯视鸟瞰图（IPM）生成。</li><li><strong>角点排序防扭曲</strong>：手动或轮廓提取的 4 个点顺序可能错乱，导致输出画面折成“蝴蝶结”。标准排序法：<code>x+y</code> 最小为左上、最大为右下；<code>y-x</code> 最小为右上、最大为左下。</li></ul>
@@ -193,6 +193,8 @@ class LatestFrameReader:
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 四大任务分清：分类、检测、分割、姿态估计"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 四大任务分清：分类、检测、分割、姿态估计</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>任务类型</th><th>典型输出张量/结构</th><th>标注成本（相对）</th><th>算力开销（相对）</th><th>典型落地场景</th></tr></thead><tbody><tr><td><strong>图像分类</strong></td><td><code>[num_classes]</code> 整图概率</td><td>低（整图打 1 个标签）</td><td>低</td><td>产线有无/良品粗筛</td></tr><tr><td><strong>目标检测</strong></td><td><code>[N, 6]</code>（<code>x1,y1,x2,y2,conf,cls</code>）</td><td>中（矩形框）</td><td>中</td><td>安全帽、车流统计、货架盘点</td></tr><tr><td><strong>实例分割</strong></td><td>框 + <code>[N, H, W]</code> 像素级掩码</td><td>高（多边形轮廓）</td><td>较高</td><td>机械臂不规则工件抓取、缺陷面积计算</td></tr><tr><td><strong>姿态估计</strong></td><td>框 + <code>[N, K, 3]</code>（<code>x,y,vis</code> 关键点）</td><td>高（逐关节标点）</td><td>中偏高</td><td>动作规范分析、跌倒检测、工业表盘指针读数</td></tr></tbody></table></div>
 <ul><li><strong>选型原则</strong>：能用低维输出解决的业务绝不上高维任务。例如只判断零件是否缺失用分类即可；需要抓取扁平纸箱中心可用检测，需要避让异形管件边缘才上实例分割。</li></ul>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/cv-embodied-ai-course/01-det-seg-pose-compare.webp" data-ztjh-cap="目标检测/语义分割/姿态关键点对比"><img src="../../assets/illustrations/cv-embodied-ai-course/01-det-seg-pose-compare.webp" alt="目标检测/语义分割/姿态关键点对比" loading="lazy" decoding="async" /><figcaption>目标检测/语义分割/姿态关键点对比</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 YOLO 目标检测为什么这么火？"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> <code>YOLO</code> 目标检测为什么这么火？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>单阶段 vs 两阶段核心差异</strong>：两阶段检测器（如 Faster R-CNN）先通过 RPN 生成候选框，再逐框 RoI Pooling 分类回归，计算冗余；YOLO 将检测统一为网格级回归/分类，单次前向即可并行输出多尺度（<code>P3/8</code>, <code>P4/16</code>, <code>P5/32</code>）全部目标框，兼顾高吞吐与高精度。</li><li><strong>典型推理张量维度拆解（以 640×640、80 类为例）</strong>：<ul><li><code>P3</code> 特征图 <code>80×80</code>（负责小目标）= 6400 锚点</li><li><code>P4</code> 特征图 <code>40×40</code>（负责中目标）= 1600 锚点</li><li><code>P5</code> 特征图 <code>20×20</code>（负责大目标）= 400 锚点</li><li>合计 <code>8400</code> 个候选预测，经置信度阈值初筛 + <strong>NMS（非极大值抑制）</strong> 去重得到最终目标（部分端到端架构如 RT-DETR / 新一代无 NMS 头可省去后处理 NMS）。</li></ul></li><li><strong>商用开源许可证红线</strong>：Ultralytics YOLO 等生态中部分版本与模型采用 <strong><code>AGPL-3.0</code></strong> 强传染许可，若企业闭源商用分发或提供网络服务须核实是否需购买商业许可或改用 <strong><code>Apache-2.0 / MIT</code></strong> 协议替代（如 RT-DETR 官方实现、PP-YOLOE、YOLOX 等，具体以仓库最新 <code>LICENSE</code> 文件为准）。</li><li><strong>最小推理示例（API 以 Ultralytics 官方最新文档为准）</strong>：</li></ul>
@@ -274,6 +276,8 @@ def pixel_depth_to_3d(u: float, v: float, depth_m: float, K: np.ndarray) -&gt; n
          ▼
 [底层伺服 / 力控 / 急停]  200–1000 Hz（PID/阻抗控制 + 力矩/速度/软硬限位 + 硬件 E-stop）</code></pre></div>
 <ul><li><strong>关键区分</strong>：纯 LLM 仅处理离散符号；具身系统必须处理 <strong>连续物理量（毫秒级时延、接触摩擦力、刚度形变、传感器漂移）</strong>，任何高层幻觉都可能转化为物理碰撞。</li></ul>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/cv-embodied-ai-course/02-embodied-robot-grasp.webp" data-ztjh-cap="具身智能机械臂视觉抓取场景"><img src="../../assets/illustrations/cv-embodied-ai-course/02-embodied-robot-grasp.webp" alt="具身智能机械臂视觉抓取场景" loading="lazy" decoding="async" /><figcaption>具身智能机械臂视觉抓取场景</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 VLM 与 VLA（视觉-语言-动作）直觉"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> <code>VLM</code> 与 <code>VLA</code>（视觉-语言-动作）直觉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong><code>VLM</code> vs <code>VLA</code> 边界</strong>：<ul><li><code>VLM</code>（Visual-Language Model）：输入图像+文本，输出文本（场景描述、故障诊断、任务步骤 JSON），本身不直接发关节指令。</li><li><code>VLA</code>（Vision-Language-Action）：输入多视角图像 + 机器人本体状态（关节角/夹爪开合）+ 语言指令，端到端输出连续动作序列（Action Chunking，如未来 16 步增量末端位姿/关节角）。</li></ul></li><li><strong>理性评估边界</strong>：行业演示视频通常经过筛选或遥操作加速；真实量产落地目前仍受制于 <strong>长尾场景成功率（工业要求 99.5%–99.99%）、高频触觉/力控灵巧手硬件成熟度、以及真机高质量遥操作数据采集成本</strong>。</li></ul>
@@ -426,36 +430,22 @@ print(&quot;Z=2m 时 1像素误差对应横向误差 = %.4f m&quot; % (2 / 1000)
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-5-635" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-5-636" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>目标检测调优顺序固定为 <strong>数据质检 → 阈值/NMS 校准 → 难例回流 → 最后才改模型结构</strong>；重点补采真实机位的低光照、反光、运动模糊与遮挡负样本。</li><li>全链路守住两个变换：<strong>OpenCV <code>BGR</code> 转 <code>RGB</code></strong> 与 <strong>归一化坐标转像素坐标反画验真</strong>。</li><li>边缘端上线禁止直接裸跑 <code>.pt</code>：优先导出 <strong><code>ONNX</code></strong> 后经 <strong><code>TensorRT / OpenVINO / RKNN / NCNN</code></strong> 编译 FP16/INT8 引擎并做对齐验收。</li></ol>
-<h3 id="sec-5-641" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-5-642" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：YOLO 类别 ID 错位训练数小时全漏检；Sim2Real 未加域随机化与延迟建模导致真机抖动撞击。排查顺序：① 反画 20 张训练标注图肉眼确认框与 ID；② 检查视频流线程积压与 <code>BGR/RGB</code>；③ 真机上电前测急停、限位并从 10% 速度起步。</blockquote>
-<h3 id="sec-5-645" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-5-646" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><strong>标注与数据质检</strong>：CVAT / Label Studio</li><li><strong>模型结构与算子检查</strong>：Netron（查看 <code>.onnx</code> / <code>.engine</code> 输入输出张量形状与动态轴）</li><li><strong>开发调试与监控</strong>：PyCharm / VS Code + Jupyter + <code>nvtop</code> + TensorBoard / Weights &amp; Biases</li><li><strong>训练与部署基线</strong>：PyTorch / ONNX Runtime / TensorRT（商用注意核查许可证）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：先反画标注验数据 → 盯 <code>mAP@0.5:0.95</code> 与混淆矩阵补难例 → 导出引擎必做精度对齐 → 仿真到真机必加域随机化与硬件急停。</blockquote>
-<h3 id="sec-5-655" class="sub-h3">精通级毕业验收项目与交付标准（计算机视觉（OpenCV/YOLO）与具身智能仿真入门）</h3>
+<h3 id="sec-5-656" class="sub-h3">精通级毕业验收项目与交付标准（计算机视觉（OpenCV/YOLO）与具身智能仿真入门）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（3 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/cv-embodied-ai-course/01-det-seg-pose-compare.webp" data-ztjh-cap="目标检测/语义分割/姿态关键点对比"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/cv-embodied-ai-course/01-det-seg-pose-compare.webp" alt="目标检测/语义分割/姿态关键点对比" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>目标检测/语义分割/姿态关键点对比</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/cv-embodied-ai-course/02-embodied-robot-grasp.webp" data-ztjh-cap="具身智能机械臂视觉抓取场景"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/cv-embodied-ai-course/02-embodied-robot-grasp.webp" alt="具身智能机械臂视觉抓取场景" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">02</span><span>具身智能机械臂视觉抓取场景</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/cv-embodied-ai-course/03-camera-lens-distortion.webp" data-ztjh-cap="广角桶形畸变 vs 畸变校正对比"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/cv-embodied-ai-course/03-camera-lens-distortion.webp" alt="广角桶形畸变 vs 畸变校正对比" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">03</span><span>广角桶形畸变 vs 畸变校正对比</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "hw_cv_emb_v1", "total": 23};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "hw_cv_emb_v1", "total": 23, "doneKey": "hw_cv_emb_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

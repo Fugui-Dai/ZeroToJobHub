@@ -1,5 +1,6 @@
 # 游戏策划、数值经济、关卡与 3D 数学（28 课 + 2 附录）
 
+
 > **官方文档基线**：[Apple HIG 游戏](https://developer.apple.com/design/human-interface-guidelines/game-center) · [Microsoft 游戏开发](https://learn.microsoft.com/en-us/gaming/) · [Unity Learn](https://learn.unity.com/) · [GDConf 官网](https://gdconf.com/)
 > *学习安全与合规提醒*：数值与概率设计要透明、可解释，不制作虚假概率、暗黑诱导氪金、成瘾性无限奖励或误导性促销；面向未成年人遵守发行地区防沉迷、实名、时长、消费和年龄提示要求。概率公示、版号/备案和隐私政策以目标市场官方最新规定为准。
 

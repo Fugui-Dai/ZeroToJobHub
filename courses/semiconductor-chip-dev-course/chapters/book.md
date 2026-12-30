@@ -1,5 +1,6 @@
 # 半导体芯片开发、FPGA 与主流开发板实战教程（24 课 + 2 附录）
 
+
 > **官方下载、开源工具链与主流开发板权威文档直链**（适配基线：`Verilog / 开源 EDA / STM32 / ESP32 / RP2040 / 树莓派` · 核验 `2026-12`）：[Verilator 官网](https://veripool.org/verilator) · [Yosys 开源综合](https://yosyshq.net/yosys/) · [GTKWave 波形查看](https://gtkwave.sourceforge.net) · [KiCad PCB 设计](https://www.kicad.org) · [STM32 官方文档](https://www.st.com/en/microcontrollers-microprocessors/stm32-32-bit-arm-cortex-mcus.html) · [ESP-IDF 官方文档](https://docs.espressif.com/) · [Raspberry Pi / Pico 文档](https://www.raspberrypi.com/documentation/microcontrollers/) · [Arduino 官方文档](https://docs.arduino.cc/)
 > *安全与合规提示：一律从上述 `https://` 官网下载工具链；实验仅限低压直流（`3.3V / 5V / ≤ 24V`），严禁带电插拔、严禁触碰 `220V/380V` 强电，严格核对 `3.3V / 5V` IO 电平并做好防静电（ESD）接地。*
 
@@ -35,6 +36,7 @@
    ──► 晶圆探针测试 (CP) ──► 划片切割为裸芯 (Die)
    ──► 封装 (保护壳 + 焊球/引脚) ──► 成品测试 (FT) ──► 出厂贴片上板
 ```
+
 - **Fabless（无晶圆厂设计公司）**：专注架构、RTL 设计与版图交付（如苹果、高通、英伟达、海思）。
 - **Foundry（晶圆代工厂）**：重资产精密制造（如台积电、中芯国际、三星代工）。
 - **OSAT（封测厂）**：切割、打线/倒装焊与出厂老化测试（如日月光、长电科技）。
@@ -51,7 +53,9 @@
 
 #### 芯片成本直觉：晶圆面积与良率（Yield）关系
 
-一片 12 英寸（300 mm）晶圆面积约 `70,685 mm²`，造价固定且很高。一颗面积 `10 mm²` 的小型 MCU 在单片晶圆上可切出数千颗裸芯，即便晶圆存在十几个随机灰尘缺陷，**良率仍超过 99%**；而一颗面积 `600 mm²` 的大型 AI GPU 单片仅切出约百余颗，同样的缺陷数会导致更高比例报废。因此**大芯片单价随面积呈非线性陡升**，行业由此发展出 **Chiplet（芯粒）先进封装**，把大芯片拆成多颗高良率小芯粒拼装。
+一片 12 英寸（300 mm）晶圆面积约 `70,685 mm²`，造价固定且很高。一颗面积 `10 mm²` 的小型 MCU 在单片晶圆上可切出数千颗裸芯，即便晶圆存在十几个随机灰尘缺陷，**良率仍超过 99%**；而一颗面积 `600 mm²` 的大型 AI GPU 单片仅切出约百余颗，同样的缺陷数会导致更高比例报废。
+
+因此**大芯片单价随面积呈非线性陡升**，行业由此发展出 **Chiplet（芯粒）先进封装**，把大芯片拆成多颗高良率小芯粒拼装。
 
 ### 第 3 课 `【零基础必修】` 半导体家族树：MCU / MPU(SoC) / FPGA / ASIC / GPU
 
@@ -127,6 +131,7 @@ module counter #(
 endmodule
 ```
 
+
 | 典型错误 | 综合/仿真后果 | 正确做法 |
 | :--- | :--- | :--- |
 | 组合逻辑 `always @(*)` 漏写 `else` 或 `default` 分支 | 意外综合出**锁存器（Inferred Latch）**，引发严重毛刺与时序错误 | 为组合逻辑所有变量在块开头赋予默认值，或写全 `else`/`default` |
@@ -171,6 +176,7 @@ module traffic_fsm (
 endmodule
 ```
 
+
 #### 经典工程高频模块：上升沿检测 + 复位释放同步器
 
 **单比特边沿检测**（把按键或使能持续高电平变成仅持续 **1 个时钟周期** 的单脉冲）：
@@ -190,6 +196,7 @@ wire pos_edge = sig_d1 & ~sig_d2; // 仅在 0->1 那 1 拍拉高
 wire neg_edge = ~sig_d1 & sig_d2; // 仅在 1->0 那 1 拍拉高
 ```
 
+
 **异步复位、同步释放（Async-Assert, Sync-Deassert）**：纯异步复位在释放瞬间若恰好碰到时钟上升沿，不同触发器可能在不同拍退出复位造成系统崩溃。工程标准写法：
 
 ```verilog
@@ -201,6 +208,7 @@ end
 wire sys_rst_n = rst_sync[1];
 ```
 
+
 ### 第 10 课 `【进阶精通】` 跨时钟域（CDC）与亚稳态入门常识
 
 当信号从时钟域 A（或外部异步按键）直接进入不同频率/相位的时钟域 B，且在时钟沿极窄的**建立/保持窗口**内翻转时，触发器可能进入既非 `0` 也非 `1` 的**亚稳态（Metastability）**，导致随机逻辑错乱或死机。
@@ -210,6 +218,7 @@ wire sys_rst_n = rst_sync[1];
                                 ▲           ▲
                                 └── clk_B ──┘   (单比特慢信号两级同步打拍)
 ```
+
 ```verilog
 reg [1:0] sync_ff;
 always @(posedge clk_b or negedge rst_n) begin
@@ -218,6 +227,7 @@ always @(posedge clk_b or negedge rst_n) begin
 end
 wire synced_in = sync_ff[1];
 ```
+
 **多比特数据跨时钟域规则**：严禁对多比特总线（如 `8-bit` 数据）直接各自打两拍（各比特延迟不同会采出撕裂脏值）。应使用 **格雷码（相邻数仅 1 位翻转）** 配合 **异步 FIFO（Async FIFO）** 或握手协议（Handshake）。
 
 ---
@@ -247,6 +257,7 @@ gtkwave counter.vcd
 yosys -p "read_verilog counter.v; synth; stat"
 ```
 
+
 #### Verilator 高性能 C++ 仿真闭环示例（极简 `sim_main.cpp`）
 
 Verilator 将 Verilog 编译为原生 C++ 类，运行速度远高于解释型仿真器，是跑大型 SoC 与 RISC-V 仿真的主力：
@@ -270,11 +281,13 @@ int main(int argc, char** argv) {
     return 0;
 }
 ```
+
 ```bash
 # 一键编译并运行 Verilator C++ 仿真可执行文件
 verilator --cc --exe --build -Wall sim_main.cpp counter.v
 ./obj_dir/Vcounter
 ```
+
 
 #### 数字芯片常用补码与进制换算速查（8 位有符号整数）
 
@@ -320,6 +333,7 @@ module tb_counter;
     end
 endmodule
 ```
+
 
 #### 实战范例：可综合 UART 串口发送模块（`uart_tx.v`，8N1）
 
@@ -375,6 +389,7 @@ module uart_tx #(
 endmodule
 ```
 
+
 ### 第 13 课 `【进阶精通】` 综合、约束（Constraints）与时序收敛（STA）
 
 - **综合（Synthesis）**：把行为级 RTL 翻译为真实查找表（LUT）、触发器（FF）、DSP/BRAM 或标准工艺单元（Standard Cell）网表。
@@ -397,6 +412,7 @@ set_property -dict {PACKAGE_PIN H17 IOSTANDARD LVCMOS33} [get_ports led_out]
 
 # 时序余量判读: WNS (Worst Negative Slack) >= 0 且 TNS == 0 才算收敛!
 ```
+
 *(若想零成本体验真实 ASIC 从 RTL → GDSII 版图全流程，可了解开源社区工具 **OpenLane + Sky130 PDK**)*
 
 #### 时序违例修复与片上调试速查
@@ -414,6 +430,7 @@ set_property -dict {PACKAGE_PIN H17 IOSTANDARD LVCMOS33} [get_ports led_out]
    ──► 实现 / 布局布线 (Place & Route, 必查 STA Setup/Hold Slack ≥ 0!)
    ──► 生成比特流 (.bit/.fs) ──► JTAG 下载上板验证
 ```
+
 - **ASIC 数字后端流程**：Floorplan（布局规划）→ Power Grid（电源网）→ Placement → CTS（时钟树综合）→ Routing（布线）→ STA 时序签核 → DRC/LVS 物理规则与版图一致性验证 → 输出 GDSII 流片。
 - **模拟 IC（Analog）**：运算放大器、ADC/DAC、PLL 锁相环、电源管理（LDO/DC-DC）与射频（RF），聚焦晶体管级物理特性与 SPICE 仿真。
 
@@ -457,6 +474,7 @@ set_property -dict {PACKAGE_PIN H17 IOSTANDARD LVCMOS33} [get_ports led_out]
      GPIOA_ODR |= (1U << 5); // 置位 PA5 输出高电平 (地址随型号不同，须查 RM 参考手册)
      ```
 
+
 ### 第 19 课 `【核心必学】` Linux 单板机（树莓派等）vs 嵌入式 MCU 怎么选
 
 | 维度 | Linux 单板机（树莓派 / RK3588 等） | MCU（STM32 / ESP32 / RP2040） |
@@ -496,6 +514,7 @@ set_property -dict {PACKAGE_PIN H17 IOSTANDARD LVCMOS33} [get_ports led_out]
 | imm[11:5]  |  rs2   |  rs1   |funct3|imm[4:0]| opcode  |  S-type: SW / SB
 +------------+--------+--------+------+--------+---------+
 ```
+
 - **经典 5 级流水线**（CPU 体系结构面试高频）：**IF（取指）→ ID（译码读寄存器）→ EX（ALU 执行）→ MEM（访存）→ WB（写回寄存器堆）**；需进一步处理数据冒险（Forwarding 前递旁路）与控制冒险（分支刷新 Flush）。
 
 #### RTL / FPGA 工程排障 6 步清单
@@ -512,7 +531,7 @@ set_property -dict {PACKAGE_PIN H17 IOSTANDARD LVCMOS33} [get_ports led_out]
 | :--- | :--- | :--- |
 | **数字万用表** | 静态电压、通断短路、阻值 | 通电前测短路、测 `3.3V/5V` 供电是否正常 |
 | **USB 逻辑分析仪** | 高低电平协议时序与解码 | 抓取 `I2C` NACK、`SPI` 极性错位、`UART` 波特率偏差 |
-| **示波器** | 模拟波形质量、动态毛刺与纹波 | 检查晶振是否起振、电源纹波 `V_pp`、PWM 过冲与边沿畸变 |
+| **示波器** | 模拟波形质量、动态毛刺与纹波 | 检查晶振是否起振、电源纹波 `V_pp`、PWM（脉宽调制调速/调压） 过冲与边沿畸变 |
 
 ### 第 23 课 `【求职考证】` 半导体与硬件行业岗位地图（学历与路径诚实分析）
 

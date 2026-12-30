@@ -1,5 +1,6 @@
 # Tailwind CSS、设计系统与可访问组件库实战
 
+
 > 官方文档直链（离线正文仅作参考，不加载外部资源）：[Tailwind CSS 官方文档](https://tailwindcss.com/docs) · [WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/) · [WCAG 2.2 快速参考](https://www.w3.org/WAI/WCAG22/quickref/)
 >
 > 版本基线：`Tailwind CSS v4（CSS-first @theme 配置）· WAI-ARIA APG · WCAG 2.2`（Tailwind 配置指令、无头库 API 与浏览器支持边界易变，请以官方最新文档为准）。前置建议：已掌握 HTML/CSS、Flexbox/Grid 与至少一种组件框架（React / Vue）。
@@ -675,7 +676,7 @@ export function Icon({ name, size = 20, label, className, ...rest }: IconProps) 
 }
 ```
 
-**安全与 CSP 注意**：SVG Sprite 禁止来自不可信用户上传（SVG 本质可执行内联 `<script>` 造成 XSS）；`<use href="external.svg#id">` 受同源与 CSP 约束，离线场景优先内联精简 Sprite 或编译期构建组件。
+**安全与 CSP 注意**：SVG Sprite 禁止来自不可信用户上传（SVG 本质可执行内联 `<script>` 造成 XSS（跨站脚本攻击））；`<use href="external.svg#id">` 受同源与 CSP 约束，离线场景优先内联精简 Sprite 或编译期构建组件。
 
 **Storybook 矩阵标准**：每个公共组件至少覆盖 Default、Disabled、Loading、Error、Dark Theme、Long Text（长文案换行/截断）6 个稳定场景。
 

@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ext_javaweb_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -54,7 +52,7 @@
     <h1 id="top" class="book-title">JavaWeb 原生底层与工程衔接完整教程（Win / macOS / Linux 三端）</h1>
 <blockquote class="callout"><strong>项目查重与课程分工说明</strong>：<br />- <strong>Java 核心语法 + OOP + 集合并发 + JVM + JDBC + MyBatis + 三端 JDK</strong> → 项目内 <strong><a href="../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html">Java 与 MyBatis（100 课）</a></strong> 已完整覆盖。<br />- <strong>企业级 Spring Boot 框架、安全鉴权、统一异常与项目实战</strong> → 项目内 <strong><a href="../springboot-zero-to-job/SpringBoot从零到求职完整教程.html">Spring Boot（49 课）</a></strong> 已完整覆盖。<br />- <strong>本课定位</strong>：补齐两者之间最易缺失的底层原理桥——搞懂 <strong>HTTP → Tomcat → Servlet → Filter → Cookie/Session → MVC → AJAX/CORS → 安全防线 → Spring MVC 映射本质</strong>。版本、依赖坐标与 API 行为以 Tomcat / Jakarta EE / Spring 官方最新文档为准。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>地基准备：工程目录、工具链与核心术语表</h2></section>
-<h3 id="sec-1-9" class="sub-h3">传统 Maven WAR 工程标准目录树</h3>
+<h3 id="sec-1-10" class="sub-h3">传统 Maven WAR 工程标准目录树</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">javaweb-demo/
 ├── pom.xml                             # 声明 jakarta.servlet-api（scope=provided）与 Jackson
 └── src/main/
@@ -74,9 +72,9 @@
             ├── web.xml                       # 部署描述符（Jakarta EE 5+/6+）
             ├── classes/                      # 编译后的字节码（打包生成）
             └── lib/                          # 运行依赖 Jar（打包生成）</code></pre></div>
-<h3 id="sec-1-33" class="sub-h3">主流开发工具、IDE 与抓包调试工具</h3>
+<h3 id="sec-1-34" class="sub-h3">主流开发工具、IDE 与抓包调试工具</h3>
 <div class="table-wrap"><table><thead><tr><th>工具</th><th>适用场景</th><th>推荐用法</th></tr></thead><tbody><tr><td><strong>IntelliJ IDEA</strong></td><td>编写 Servlet/Filter、配置 Tomcat 调试、单步跟踪调用栈</td><td>用断点观察 <code>FilterChain</code> → <code>service()</code> → <code>doGet()</code> 完整栈帧，勿用记事本编写代码</td></tr><tr><td><strong>VS Code（Extension Pack for Java）</strong></td><td>轻量阅读代码与编辑 XML/HTML/JS</td><td>搭配 Maven 命令行编译调试</td></tr><tr><td><strong>Apache Tomcat 10.1 / 11</strong></td><td>Servlet 容器（对应 <code>jakarta.servlet.*</code>）</td><td>排障首看 <code>logs/catalina.out</code> 与 <code>logs/localhost.*.log</code></td></tr><tr><td><strong>浏览器 DevTools / <code>curl -v</code> / Postman</strong></td><td>观察原始 HTTP 状态码、请求头、<code>Set-Cookie</code> 与 302 跳转</td><td>接口报错先脱离前端页面用 <code>curl -i</code> 验证原始报文</td></tr></tbody></table></div>
-<h3 id="sec-1-42" class="sub-h3">核心术语对照表</h3>
+<h3 id="sec-1-43" class="sub-h3">核心术语对照表</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>大白话定义</th><th>对应 Spring Boot 概念</th></tr></thead><tbody><tr><td><strong>Servlet 容器（Tomcat）</strong></td><td>负责监听端口、解析 HTTP 报文、管理线程并调度 Java 类</td><td>内嵌 Tomcat</td></tr><tr><td><strong>Servlet</strong></td><td>接收 <code>HttpServletRequest</code> 并写出 <code>HttpServletResponse</code> 的处理器</td><td><code>@RestController</code></td></tr><tr><td><strong>Filter</strong></td><td>在请求进出 Servlet 前后执行的安检门链条</td><td><code>Filter</code>（位于 <code>DispatcherServlet</code> 之前）</td></tr><tr><td><strong>Listener</strong></td><td>监听应用或会话生命周期事件的回调钩子</td><td><code>ApplicationListener</code></td></tr><tr><td><strong>WAR 包</strong></td><td>遵循 <code>webapp/ + WEB-INF/</code> 规范的 Web 归档包</td><td>可执行 Fat JAR</td></tr><tr><td><strong>Cookie / Session</strong></td><td>浏览器保存的小键值 / 服务端保存的会话对象</td><td>Spring Session / 无状态 JWT</td></tr></tbody></table></div>
 <hr />
 <section class="stage-banner" id="stage-2"><h2>阶段一：HTTP 与 Tomcat 三端部署（第 1–6 课）</h2></section>
@@ -153,6 +151,8 @@ X-Trace-Id: a1b2c3d4e5f6
 <ul><li><strong>典型错误 vs 正确做法</strong>：</li></ul>
 <div class="table-wrap"><table><thead><tr><th>典型错误</th><th>正确做法</th></tr></thead><tbody><tr><td><code>private String currentUser;</code> 存在 Servlet 字段中</td><td>请求级状态一律放入方法局部变量、<code>request.setAttribute()</code> 或 <code>ThreadLocal</code>（<code>finally</code> 中清理）</td></tr><tr><td>在 <code>doGet</code> 里向非线程安全 <code>HashMap</code> 并发写入</td><td>无状态设计；若确需进程内缓存，改用 <code>ConcurrentHashMap</code></td></tr></tbody></table></div>
 <p><strong>实操</strong>：检查一段含类字段 <code>private int count = 0;</code> 的计数器 Servlet，解释高并发下 <code>count++</code> 为何丢失更新。</p>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/java-web-servlet-course/01-servlet-lifecycle.webp" data-ztjh-cap="Servlet 初始化-服务-销毁周期"><img src="../../assets/illustrations/java-web-servlet-course/01-servlet-lifecycle.webp" alt="Servlet 初始化-服务-销毁周期" loading="lazy" decoding="async" /><figcaption>Servlet 初始化-服务-销毁周期</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课：HttpServletRequest 与 HttpServletResponse 实战"><div class="lesson-head"><h3 class="lesson-title">第 6 课：<code>HttpServletRequest</code> 与 <code>HttpServletResponse</code> 实战 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
 <p>接收 JSON 并返回 JSON 的最小无状态 Servlet 示例（依赖 <code>jackson-databind</code>）：</p>
@@ -212,7 +212,7 @@ public class EchoServlet extends HttpServlet {
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课：Cookie（浏览器小纸条）与安全属性"><div class="lesson-head"><h3 class="lesson-title">第 8 课：Cookie（浏览器小纸条）与安全属性 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <p>HTTP 无状态，服务端通过响应头 <code>Set-Cookie</code> 下发小段键值，浏览器后续匹配域名与路径时自动在 <code>Cookie</code> 请求头回传。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">http</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-http">Set-Cookie: sid=opaque_random_token; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=86400</code></pre></div>
-<div class="table-wrap"><table><thead><tr><th>属性</th><th>防护目标</th><th>风险提示</th></tr></thead><tbody><tr><td><code>HttpOnly</code></td><td>禁止前端 JS（<code>document.cookie</code>）读取</td><td>缺少此项时，一旦存在 XSS 漏洞会话标识会被直接窃取</td></tr><tr><td><code>Secure</code></td><td>仅在 HTTPS 连接下传输</td><td>缺少此项时，明文 HTTP 请求会泄露会话凭据</td></tr><tr><td><code>SameSite=Lax/Strict</code></td><td>限制跨站请求携带 Cookie，缓解 CSRF</td><td>跨域联调需配合 <code>None; Secure</code>，不得随意关闭防护</td></tr><tr><td><code>Max-Age</code> / <code>Expires</code></td><td>控制有效期</td><td>未设置时为会话级 Cookie，关闭浏览器失效</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>属性</th><th>防护目标</th><th>风险提示</th></tr></thead><tbody><tr><td><code>HttpOnly</code></td><td>禁止前端 JS（<code>document.cookie</code>）读取</td><td>缺少此项时，一旦存在 XSS（跨站脚本攻击） 漏洞会话标识会被直接窃取</td></tr><tr><td><code>Secure</code></td><td>仅在 HTTPS 连接下传输</td><td>缺少此项时，明文 HTTP 请求会泄露会话凭据</td></tr><tr><td><code>SameSite=Lax/Strict</code></td><td>限制跨站请求携带 Cookie，缓解 CSRF（跨站请求伪造）</td><td>跨域联调需配合 <code>None; Secure</code>，不得随意关闭防护</td></tr><tr><td><code>Max-Age</code> / <code>Expires</code></td><td>控制有效期</td><td>未设置时为会话级 Cookie，关闭浏览器失效</td></tr></tbody></table></div>
 <p><strong>实操</strong>：在浏览器 DevTools → Application → Cookies 查看任意已登录网站的 <code>HttpOnly</code>、<code>Secure</code>、<code>SameSite</code> 属性配置。</p>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：Session（服务端储物柜）与分布式集群痛点"><div class="lesson-head"><h3 class="lesson-title">第 9 课：Session（服务端储物柜）与分布式集群痛点 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
@@ -224,6 +224,8 @@ public class EchoServlet extends HttpServlet {
 集群解法：节点 A / 节点 B ──► 共享 Redis（集中存 Session + TTL）  或  无状态签名 JWT</code></pre></div>
 <ul><li><strong>会话安全习惯</strong>：用户登录成功后调用 <code>oldSession.invalidate()</code> 并创建新 Session（防止<strong>会话固定攻击 Session Fixation</strong>）；密码修改或登出时立即销毁服务端会话。</li></ul>
 <p><strong>实操</strong>：对比“Redis 集中 Session”与“无状态 JWT”在“管理员立即踢人下线”这一需求上的实现难度差异。</p>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/java-web-servlet-course/02-session-cookie.webp" data-ztjh-cap="Cookie 与 Session 会话机制"><img src="../../assets/illustrations/java-web-servlet-course/02-session-cookie.webp" alt="Cookie 与 Session 会话机制" loading="lazy" decoding="async" /><figcaption>Cookie 与 Session 会话机制</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课：Filter（过滤器）全链路拦截（编码、日志、登录校验）"><div class="lesson-head"><h3 class="lesson-title">第 10 课：Filter（过滤器）全链路拦截（编码、日志、登录校验）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Filter 采用责任链模式（洋葱模型），请求进入顺序与响应返回顺序相反：</p>
@@ -254,6 +256,8 @@ public class AuthFilter implements Filter {
 }</code></pre></div>
 <ul><li><strong>常见踩坑</strong>：用 <code>@WebFilter</code> 注解注册多个 Filter 时执行顺序不保证可控；对顺序有严格要求（编码必须先于鉴权）时应在 <code>web.xml</code> 显式声明 <code>&lt;filter-mapping&gt;</code> 顺序。此外，<strong>忘记调用 <code>chain.doFilter(req, resp)</code> 会导致请求静默卡断并返回空白页</strong>。</li></ul>
 <p><strong>实操</strong>：指出上面代码中 <code>req.getSession(false)</code> 若写成 <code>req.getSession()</code> 会带来什么内存浪费。</p>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/java-web-servlet-course/03-filter-chain.webp" data-ztjh-cap="JavaWeb Filter 过滤器责任链"><img src="../../assets/illustrations/java-web-servlet-course/03-filter-chain.webp" alt="JavaWeb Filter 过滤器责任链" loading="lazy" decoding="async" /><figcaption>JavaWeb Filter 过滤器责任链</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课：Listener（监听器）与应用生命周期"><div class="lesson-head"><h3 class="lesson-title">第 11 课：Listener（监听器）与应用生命周期 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Filter 拦截<strong>请求</strong>，Listener 监听<strong>生命周期事件</strong>。常见接口为 <code>ServletContextListener</code>（应用启动/关闭）与 <code>HttpSessionListener</code>（会话创建/销毁）。</p>
@@ -330,7 +334,7 @@ public class AppContextListener implements ServletContextListener {
 <p><strong>实操</strong>：写出 <code>POST /api/items</code> 返回成功与参数校验失败（<code>400</code>）两组标准 JSON 报文。</p>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课：跨域（CORS）真相与 3 种正规解法"><div class="lesson-head"><h3 class="lesson-title">第 15 课：跨域（CORS）真相与 3 种正规解法 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>同源策略比较三要素：<strong><code>协议 + 域名 + 端口</code></strong>（例如 <code>http://localhost:5173</code> 与 <code>http://localhost:8080</code> 端口不同即跨域）。<strong>CORS 是浏览器拦截响应的安全策略，请求可能早已到达后端并执行了写入</strong>。</p>
+<p>同源策略比较三要素：<strong><code>协议 + 域名 + 端口</code></strong>（例如 <code>http://localhost:5173</code> 与 <code>http://localhost:8080</code> 端口不同即跨域）。<strong>CORS（跨域资源共享） 是浏览器拦截响应的安全策略，请求可能早已到达后端并执行了写入</strong>。</p>
 <ul><li><strong>带白名单的 CORS Filter 示例</strong>：</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">String origin = req.getHeader(&quot;Origin&quot;);
 List&lt;String&gt; allowList = List.of(&quot;http://localhost:5173&quot;, &quot;https://app.example.com&quot;);
@@ -369,7 +373,7 @@ public class UploadServlet extends HttpServlet {
             resp.sendError(HttpServletResponse.SC_BAD_REQUEST, &quot;unsupported file type&quot;);
             return;
         }
-        // 读取前 4 字节校验 PNG/JPEG 文件头魔数（略），再用 UUID 重命名保存
+        // 读取前 4 字节校验 PNG/JPEG 文件头魔数（执行完整校验），再用 UUID 重命名保存
         Path target = BASE_DIR.resolve(UUID.randomUUID() + ext).normalize();
         if (!target.startsWith(BASE_DIR)) {
             resp.sendError(HttpServletResponse.SC_FORBIDDEN, &quot;invalid path&quot;);
@@ -468,36 +472,22 @@ public class EncodingAndTraceFilter implements Filter {
 }</code></pre></div>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-650" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-651" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>学习 Servlet 的价值在于看清 <strong>Filter 链、Cookie/Session、请求转发 Forward vs 重定向 Redirect（302）</strong> 的完整 HTTP 边界，日后面对 Spring MVC 异常可直达根因。</li><li>中文乱码基本源于请求/响应编码不一致：在最前置 Filter 统一设 <code>UTF-8</code>，同时核查数据库 <code>utf8mb4</code> 与终端编码。</li><li>Jakarta EE 9+ 包名已由 <code>javax.servlet.*</code> 迁至 <code>jakarta.servlet.*</code>，混合老依赖包会触发 <code>ClassNotFoundException</code> 或 <code>NoClassDefFoundError</code>。</li></ol>
-<h3 id="sec-6-656" class="sub-h3">二、常见问题与排查顺序</h3>
+<h3 id="sec-6-657" class="sub-h3">二、常见问题与排查顺序</h3>
 <blockquote class="callout">典型问题：Servlet 类字段保存用户状态造成高并发串号、POST 中文乱码、Filter 遗漏 <code>chain.doFilter()</code> 引发白屏、鉴权 Filter 拦截了 CORS <code>OPTIONS</code> 预检请求。排查顺序：① 清理 Servlet/Filter 可变成员字段；② 核验前置 Filter 的编码与放行分支；③ 对照 <code>catalina.out</code> 异常首行与 <code>curl -i</code> 原始响应头定位层级。</blockquote>
-<h3 id="sec-6-660" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-6-661" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><strong>Apache Tomcat</strong>：核心日志必看 <code>logs/catalina.out</code> 与 <code>logs/localhost.*.log</code></li><li><strong><code>curl -i</code> / Postman</strong>：脱离前端直看原始 HTTP 状态码、<code>Set-Cookie</code> 与 <code>Location</code></li><li><strong>IntelliJ IDEA</strong>：单步跟踪 <code>FilterChain</code> → <code>DispatcherServlet</code> → Controller 调用栈</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：浏览器 DevTools Network 抓原报文 → 用 <code>curl -v</code> 单独复现接口与 Cookie/Header → 查看 Tomcat <code>catalina.out</code> 异常栈首行定位根因。</blockquote>
-<h3 id="sec-6-669" class="sub-h3">精通级毕业验收项目与交付标准（JavaWeb 原生底层教程（Tomcat / Servlet / MVC））</h3>
+<h3 id="sec-6-670" class="sub-h3">精通级毕业验收项目与交付标准（JavaWeb 原生底层教程（Tomcat / Servlet / MVC））</h3>
 <ul><li><strong>综合实战任务</strong>：构建一条可追溯的企业级业务链路（分层清晰、事务边界明确、异常补偿与审计日志）。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：关键依赖版本与配置外置，留存回滚与降级开关。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>能画出调用与事务边界，模拟下游超时仍保证账/状态一致</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把事务包住远程 HTTP 调用导致长锁拖垮连接池</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（3 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/java-web-servlet-course/01-servlet-lifecycle.webp" data-ztjh-cap="Servlet 初始化-服务-销毁周期"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/java-web-servlet-course/01-servlet-lifecycle.webp" alt="Servlet 初始化-服务-销毁周期" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>Servlet 初始化-服务-销毁周期</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/java-web-servlet-course/02-session-cookie.webp" data-ztjh-cap="Cookie 与 Session 会话机制"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/java-web-servlet-course/02-session-cookie.webp" alt="Cookie 与 Session 会话机制" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">02</span><span>Cookie 与 Session 会话机制</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/java-web-servlet-course/03-filter-chain.webp" data-ztjh-cap="JavaWeb Filter 过滤器责任链"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/java-web-servlet-course/03-filter-chain.webp" alt="JavaWeb Filter 过滤器责任链" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">03</span><span>JavaWeb Filter 过滤器责任链</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "ext_javaweb_v1", "total": 25};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "ext_javaweb_v1", "total": 25, "doneKey": "ext_javaweb_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

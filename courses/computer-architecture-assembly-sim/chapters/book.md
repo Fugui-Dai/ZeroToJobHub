@@ -1,5 +1,6 @@
 # 计算机组成原理、Cache、浮点陷阱与汇编直觉
 
+
 > 官方文档直链（100% 离线正文只把链接作为参考，不加载外部资源）：[Intel 64 与 IA-32 手册](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) · [Arm Architecture Reference Manual](https://developer.arm.com/documentation/ddi0487/latest/) · [IEEE 754 标准入口](https://standards.ieee.org/ieee/754/6210/) · [Linux perf 文档](https://perfwiki.github.io/main/)
 >
 > 版本基线：x86-64 / ARM64 入门级体系结构 · IEEE 754 · 多级缓存；前置建议：会一门语言并能读懂变量、函数、数组和循环；不要求硬件或汇编基础

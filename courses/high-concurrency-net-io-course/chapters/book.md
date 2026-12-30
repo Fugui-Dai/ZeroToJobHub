@@ -1,5 +1,6 @@
 # 高并发网络编程与服务端 IO 深入：TCP / TLS / HTTP/2・3 / epoll / Netty / io_uring
 
+
 > **前置知识与本课定位**：请先掌握 [《计算机网络、OS 与系统设计》](../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html) 及 [《Linux 基础》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html)。本课回答高并发服务端最核心的底层问题：一台 4 核 8G Linux 服务器如何稳定承载 10 万条长连接？压测时报错 `Cannot assign requested address`、`Too many open files` 或偶发 1–3 秒超时的物理根因是什么？参数与内核行为随发行版内核版本变化，生产变更前请以 Linux 内核与框架官方最新文档为准。
 
 > **主流开发工具与排查环境**：代码与配置编写使用 **VS Code（Remote-SSH / C++ / Go / Rust / Docker / YAML 扩展）** 或 **JetBrains 系列（IntelliJ IDEA / GoLand / CLion）**，不用系统记事本。抓包与压测配合 **Wireshark / tcpdump**、**wrk / k6**、**ss / nstat / ethtool** 与 **perf / async-profiler / pprof**。
@@ -15,7 +16,7 @@
 | **DMA（直接内存访问）** | 网卡/磁盘硬件直接将数据搬进内存，无需 CPU 逐字节搬运的专用搬运通道 | `iostat -xz` / 网卡丢包计数 |
 | **RTT（往返时延）** | 数据包从客户端出发到收到对端确认返回所需总时间，类似寄信并收到回执的天数 | `ping` / `ss -ti` 的 `rtt:` 字段 |
 | **BDP（带宽时延积）** | 管道在途能容纳的数据总量（带宽 × RTT），相当于高速公路整段路面上同时行驶的货车总载重 | 决定 TCP 读写缓冲上限 |
-| **背压（Backpressure）** | 下游处理不过来时向上游明确发出减速或拒绝信号，防止上游把内存缓冲挤爆 | HTTP `429` / gRPC `RESOURCE_EXHAUSTED` |
+| **背压（Backpressure）** | 下游处理不过来时向上游明确发出减速或拒绝信号，防止上游把内存缓冲挤爆 | HTTP `429` / gRPC（高性能内部服务远程调用协议） `RESOURCE_EXHAUSTED` |
 
 ### 第 1 课 `【核心必学】` 从 C10K 到 C10M：限制并发的到底是什么？
 

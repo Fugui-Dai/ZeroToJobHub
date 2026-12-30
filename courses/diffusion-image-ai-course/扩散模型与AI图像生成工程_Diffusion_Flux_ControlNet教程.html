@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ai_diff_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -53,7 +51,7 @@
     <h1 id="top" class="book-title">扩散模型与 AI 图像生成工程：Diffusion / Flux / ControlNet（20 课 + 2 附录）</h1>
 <blockquote class="callout"><strong>官方开源与文档直链</strong>：<a href="https://huggingface.co/docs/diffusers/index" target="_blank" rel="noopener noreferrer">Hugging Face Diffusers</a> · <a href="https://docs.comfy.org/" target="_blank" rel="noopener noreferrer">ComfyUI 官方文档</a> · <a href="https://www.blender.org/" target="_blank" rel="noopener noreferrer">Blender 配合 3D 控图</a><br /><strong>合规与伦理红线</strong>：未经本人书面授权严禁生成或篡改真实人物肖像、严禁换脸/仿声/商业带货、严禁伪造证件与侵权低俗内容；公开发布逼真 AI 合成图像须按平台及法规要求标注“AI 生成”标识；商业用途须逐条核对底层模型权重许可证（部分非商用协议禁止用于收费商业广告，以官方最新条款为准）。</blockquote>
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：使用可视化工作流可零基础上手；涉及原理部分建议搭配 <a href="../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html">《数理逻辑桥接课》</a> 与 <a href="../photo-video-editing-course/摄影拍照_手动调参与视频剪辑教程.html">《摄影曝光调色》</a>。本课所有参数范围、节点名与依赖版本会随生态迭代变化，实操时以官方最新文档为准。</blockquote>
-<h3 id="sec-0-7" class="sub-h3">零基础环境与术语准备（开课前速览）</h3>
+<h3 id="sec-0-8" class="sub-h3">零基础环境与术语准备（开课前速览）</h3>
 <ul><li><strong>主流开发工具与 IDE</strong>：编写 Python 推理脚本、YAML 训练配置与工作流 JSON 时，使用 <strong>VS Code / Cursor / PyCharm</strong>，勿用系统记事本修改配置（易混入中文引号或 BOM 编码导致解析失败）。</li><li><strong>最小本地环境检查</strong>：</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1) 查看 NVIDIA 显卡型号、显存容量与 CUDA 驱动版本
 nvidia-smi
@@ -97,6 +95,8 @@ python -c &quot;import torch; print(&#x27;torch:&#x27;, torch.__version__, &#x27
 <ul><li><code>x_t = sqrt(ᾱ_t) · x_0 + sqrt(1 - ᾱ_t) · ε</code>，其中 <code>ε ~ N(0, I)</code> 为标准高斯噪声，<code>ᾱ_t = Π(1 - β_i)</code>。</li><li>训练时<strong>不必真的循环加噪 500 步</strong>，通过上述闭式公式可一步跳到任意时间步 <code>t</code>，直接计算预测噪声 <code>ε_θ(x_t, t, c)</code> 与真实 <code>ε</code> 之间的均方误差（MSE Loss）。</li></ul>
 <p><strong>错误做法 vs 正确做法</strong>：</p>
 <div class="table-wrap"><table><thead><tr><th>维度</th><th>错误做法</th><th>正确做法</th></tr></thead><tbody><tr><td>理解去噪步数</td><td>以为步数越大画质越好，直接拉到 100 步</td><td>按采样器特性设在 20–30 步（蒸馏版 4–8 步），先锁 Seed 对比边际收益</td></tr><tr><td>排查构图崩坏</td><td>构图不对时反复微调后期细节词（如“8k、精致皮肤”）</td><td>早期高噪声步决定构图，应调整画幅比例、主体构图词或接入 ControlNet</td></tr></tbody></table></div>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/diffusion-image-ai-course/01-diffusion-denoising-steps.webp" data-ztjh-cap="扩散模型加噪到去噪渐进序列"><img src="../../assets/illustrations/diffusion-image-ai-course/01-diffusion-denoising-steps.webp" alt="扩散模型加噪到去噪渐进序列" loading="lazy" decoding="async" /><figcaption>扩散模型加噪到去噪渐进序列</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 为什么需要 Latent Diffusion（潜在空间）？"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 为什么需要 <code>Latent Diffusion</code>（潜在空间）？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p><strong>像素空间硬算的算力灾难</strong>：一张 <code>1024×1024×3</code> 彩图包含 <code>3,145,728</code> 个数值。如果去噪网络在原像素维度上跑 30 步自注意力，显存与计算量会随像素面积二次方暴涨，消费级显卡直接 OOM。</p>
@@ -132,6 +132,8 @@ if len(ids) &gt; 77:
 <div class="table-wrap"><table><thead><tr><th>实验编号</th><th>Seed</th><th>Steps</th><th>CFG / Guidance</th><th>Sampler + Scheduler</th><th>唯一改动项</th><th>结论</th></tr></thead><tbody><tr><td><code>EXP-01</code></td><td><code>202601</code></td><td><code>24</code></td><td><code>CFG 6.0</code></td><td><code>dpmpp_2m / karras</code></td><td>基线</td><td>构图自然，光影略平</td></tr><tr><td><code>EXP-02</code></td><td><code>202601</code></td><td><code>24</code></td><td><code>CFG 9.0</code></td><td><code>dpmpp_2m / karras</code></td><td>仅调 CFG</td><td>饱和度过高，边缘生硬</td></tr><tr><td><code>EXP-03</code></td><td><code>202601</code></td><td><code>24</code></td><td><code>CFG 4.5</code></td><td><code>dpmpp_2m / karras</code></td><td>仅调 CFG</td><td>肤色柔顺，略弱于主体强调</td></tr></tbody></table></div>
 <p><strong>错误做法 vs 正确做法</strong>：</p>
 <ul><li>错误做法：一次同时改提示词、换模型、拉高 CFG、换采样器，出好图后说不清起作用的是哪一项。</li><li>正确做法：锁死 <code>Seed + 分辨率 + 模型</code>，每轮仅改 1 个旋钮或 1 组词，并把成图与 JSON 元数据一并归档。</li></ul>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/diffusion-image-ai-course/03-cfg-scale-compare.webp" data-ztjh-cap="CFG 引导强度过低/适中/过高对比"><img src="../../assets/illustrations/diffusion-image-ai-course/03-cfg-scale-compare.webp" alt="CFG 引导强度过低/适中/过高对比" loading="lazy" decoding="async" /><figcaption>CFG 引导强度过低/适中/过高对比</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 架构演进：U-Net → DiT（Diffusion Transformer）与 Flow Matching"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 架构演进：U-Net → <code>DiT</code>（Diffusion Transformer）与 Flow Matching</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>对比维度</th><th>卷积 U-Net 时代（SD 1.5 / SDXL）</th><th>DiT + Flow Matching 时代（Flux / SD3 / 新一代视频基座）</th></tr></thead><tbody><tr><td><strong>骨干网络</strong></td><td>下采样/上采样卷积 + 跳跃连接 + 局部交叉注意力</td><td>将 Latent 切分为 Patch，全链路使用 Transformer 自注意力</td></tr><tr><td><strong>全局空间一致性</strong></td><td>长距离依赖弱，宽屏易出现双头、左右物体粘连</td><td>全局注意力打通全图，精确控制“左红右蓝、前实后虚”</td></tr><tr><td><strong>噪声轨迹</strong></td><td>曲线 DDPM/DDIM 扩散路径</td><td>Flow Matching 倾向直线速度场（Rectified Flow），少步更稳定</td></tr><tr><td><strong>文字渲染</strong></td><td>几乎不可用，字母乱拼</td><td>短英文标语清晰度显著提高，支持基础海报排版</td></tr><tr><td><strong>算力与生态</strong></td><td>参数小（0.9B–3.5B），LoRA/ControlNet 插件极丰富</td><td>参数大（8B–12B+），对显存/FP8 量化要求更高</td></tr></tbody></table></div>
@@ -170,6 +172,8 @@ for key in (&quot;prompt&quot;, &quot;workflow&quot;):
 <p><strong>为什么 <code>end_percent</code> 不要默认拉满 <code>1.0</code></strong>：最后 15%–20% 的低噪声步负责边缘光影过渡与自然材质纹理。若 ControlNet 控制全程介入到 <code>1.0</code>，画面常显得像生硬涂色画。提早放手让底座模型收尾，光影会明显更自然。</p>
 <p><strong>错误做法 vs 正确做法</strong>：</p>
 <ul><li>错误做法：直接把原图丢进 ControlNet 不预览中间控制图；或者多个 ControlNet 权重全拉到 <code>1.0</code> 互相打架。</li><li>正确做法：先接预览输出检查线稿/骨架是否干净无杂线；双 ControlNet 叠加时总和压在 <code>1.2–1.5</code> 左右，按主次分配权重。</li></ul>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/diffusion-image-ai-course/02-controlnet-3conditions.webp" data-ztjh-cap="ControlNet 线稿/深度/姿态三大控制对比"><img src="../../assets/illustrations/diffusion-image-ai-course/02-controlnet-3conditions.webp" alt="ControlNet 线稿/深度/姿态三大控制对比" loading="lazy" decoding="async" /><figcaption>ControlNet 线稿/深度/姿态三大控制对比</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 IP-Adapter 与角色/产品一致性"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> <code>IP-Adapter</code> 与角色/产品一致性</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>风格与角色迁移（IP-Adapter / Flux Redux）</strong>：用图像编码器（如 CLIP Vision）把参考图压缩为图像特征向量，与文本条件并行注入注意力层，不用训练模型即可借用画风、配色、材质或角色神态。</li><li><strong>权重与分支取舍</strong>：</li></ul>
@@ -381,38 +385,24 @@ print(&quot;pixel elements:&quot;, px, &quot;latent elements:&quot;, lat, &quot;
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-5-603" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-5-604" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>排查“出图灰蒙蒙 / 全黑 / 崩坏”先核对 4 项：<strong>① 模型与 VAE 是否配套；② 采样器/步数/CFG 是否匹配模型（如 Flux <code>CFG=1.0</code>）；③ 分辨率是否在训练原生范围且为 8/64 倍数；④ 提示词是否自相矛盾或超长截断。</strong></li><li>提升清晰度与手脚质量，统一走 <strong>原生分辨率定构图 → 局部重绘修瑕疵（<code>Denoise 0.45–0.60</code>）→ 低重绘（<code>0.20–0.35</code>）分块放大 + FaceDetailer</strong>，避免一步直出 4K。</li><li>权重只选 <strong><code>.safetensors</code></strong>，拒绝陌生 <code>.ckpt/.pkl</code>；商业项目核查基座模型许可证（如 Flux Schnell 与 Dev 授权边界不同，以官方最新条款为准）。</li></ol>
-<h3 id="sec-5-608" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-5-609" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout callout-warning"><strong>典型事故</strong>：加载来历不明 <code>.ckpt/.pkl</code> 引发反序列化安全风险；CFG 拉到 20 导致画面过饱和炸噪；将非商用模型或未授权肖像/商标投入商业广告收到侵权函。<br /><strong>排查顺序</strong>：① 清理非官方与 pickle 格式权重，仅保留已核验 SHA256 的 <code>.safetensors</code>；② 把 CFG 回归模型推荐区间并核对 VAE 与调度器；③ 商用发布前完成许可证、肖像权与 AI 标识复核。</blockquote>
-<h3 id="sec-5-612" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-5-613" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li><strong>ComfyUI</strong>：可视化检查 Latent、ControlNet 预处理器中间图与 API 自动化</li><li><strong>Hugging Face Diffusers</strong>：Python 推理服务集成、批量出图与自定义流水线</li><li><strong>ExifTool / Pillow PNG Info</strong>：提取图片内嵌参数与工作流 JSON 存档</li><li><strong>Photoshop / Figma</strong>：商品原图合成、矢量文字排版与印前校色</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：固定 <code>Seed + 采样器 + 步数 + CFG</code> 做单变量对比 → 构图先靠 ControlNet/线稿锁定再调光影质感 → 商用出图必过手部、文字、品牌水印与授权协议核查。</blockquote>
-<h3 id="sec-5-621" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-5-622" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>LoRA</code></strong></td><td>Low-Rank Adaptation</td><td>低秩微调：只改一小部分外挂参数，大幅省显存</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>SHA256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对下载文件完整性</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>SaaS</code></strong></td><td>Software as a Service</td><td>软件即服务：按月/年订阅的云端软件</td></tr><tr><td><strong><code>VRAM</code></strong></td><td>Video RAM</td><td>显存：决定本地能不能装下某个大模型/出图模型</td></tr><tr><td><strong><code>SSH</code></strong></td><td>Secure Shell</td><td>加密远程登录协议，运维安全连进 Linux 服务器敲命令</td></tr><tr><td><strong><code>LLM</code></strong></td><td>Large Language Model</td><td>大语言模型，擅长理解和生成文字与代码</td></tr><tr><td><strong><code>KOL</code></strong></td><td>Key Opinion Leader</td><td>关键意见领袖（垂直大 V/达人），擅长破圈种草</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>FPS</code></strong></td><td>Frames Per Second</td><td>每秒画面帧数：越高越顺滑（常见 30/60/120 帧）</td></tr></tbody></table></div>
-<h3 id="sec-5-641" class="sub-h3">精通级毕业验收项目与交付标准（扩散模型与 AI 图像生成工程：Diffusion / Flux / ControlNet）</h3>
+<h3 id="sec-5-642" class="sub-h3">精通级毕业验收项目与交付标准（扩散模型与 AI 图像生成工程：Diffusion / Flux / ControlNet）</h3>
 <ul><li><strong>综合实战任务</strong>：交付一组风格/角色一致的商业级样张或短片分镜（附参数卡、抽卡成本与授权清单）。核心检验术语：<code>LoRA</code>、<code>JSON</code>、<code>SHA256</code>、<code>API</code>。</li><li><strong>安全与边界红线</strong>：严禁未经书面授权真人换脸/仿声，按平台规则标注 AI 标识。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>同一主体跨多张/多镜头不严重漂移，无明显畸变、乱码文字与闪烁</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>无参数记录靠玄学抽卡，忽略分辨率、色域与商用版权风险</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（3 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/diffusion-image-ai-course/01-diffusion-denoising-steps.webp" data-ztjh-cap="扩散模型加噪到去噪渐进序列"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/diffusion-image-ai-course/01-diffusion-denoising-steps.webp" alt="扩散模型加噪到去噪渐进序列" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>扩散模型加噪到去噪渐进序列</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/diffusion-image-ai-course/02-controlnet-3conditions.webp" data-ztjh-cap="ControlNet 线稿/深度/姿态三大控制对比"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/diffusion-image-ai-course/02-controlnet-3conditions.webp" alt="ControlNet 线稿/深度/姿态三大控制对比" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">02</span><span>ControlNet 线稿/深度/姿态三大控制对比</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/diffusion-image-ai-course/03-cfg-scale-compare.webp" data-ztjh-cap="CFG 引导强度过低/适中/过高对比"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/diffusion-image-ai-course/03-cfg-scale-compare.webp" alt="CFG 引导强度过低/适中/过高对比" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">03</span><span>CFG 引导强度过低/适中/过高对比</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "ai_diff_v1", "total": 23};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "ai_diff_v1", "total": 23, "doneKey": "ai_diff_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

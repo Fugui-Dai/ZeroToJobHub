@@ -1,5 +1,6 @@
 # 摄影拍照、手动调参、调色与视频剪辑全流程教程（32 课 + 3 附录）
 
+
 > 官方文档基线（核验 2026-12-28）：[Adobe Lightroom 官方指南](https://helpx.adobe.com/lightroom-classic/help.html) · [DaVinci Resolve 官方手册](https://documents.blackmagicdesign.com/UserManuals/DaVinci_Resolve_User_Manual.pdf) · [剪映官方帮助中心](https://www.capcut.cn/)
 
 > [!WARNING] 商业合规红线：商业拍摄与剪辑必须核查字体、背景音乐、贴图模板与图库素材授权，区分个人学习和商用发布；拍摄人物、门店与商品需取得肖像权与场地授权，不得盗用他人作品冒充案例。商业外包写清定金、修改轮次、交付规格与源文件归属，交付时附授权清单与版本记录。

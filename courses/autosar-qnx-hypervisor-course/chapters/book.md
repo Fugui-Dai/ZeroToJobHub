@@ -1,5 +1,6 @@
 # 车载 QNX、Hypervisor 与 AUTOSAR（CP/AP）架构实战：一芯多屏 / SOME/IP / ASPICE（24 课 + 2 附录）
 
+
 > **课程分工**：中控娱乐应用/VHAL 开发见 [《AAOS 车载座舱系统开发》](../android-automotive-aaos-course/Android_Automotive_OS_AAOS车载座舱系统开发实战教程.html)；整车 `CAN/LIN` 与 ADAS 硬件基础见 [《汽车电子与智驾基础》](../automotive-electronics-adas/智能驾驶与汽车电子基础_CAN_LIN_AAOS与功能安全教程.html)；本课聚焦高算力座舱底层隔离、实时仪表域与跨域通信中间件。
 > **合规与安全红线**：`QNX`、`Vector DaVinci`、`EB tresos` 等属商业授权软件/工具链；本课仅讲通用架构原理、公开规范与开源替代学习路径，**禁止下载或传播盗版授权包与车企保密 `.arxml`/`.dbc` 工程**。任何未获 `ISO 26262` 认证的修改**禁止在真实上路车辆上测试**，实验仅限仿真环境与合规台架。
 > **版本说明**：QNX SDP、`AUTOSAR` R20-11/R22-11+、开源 `vsomeip` / `Fast DDS` 的接口与许可证政策随版本演进，以官方最新文档为准。

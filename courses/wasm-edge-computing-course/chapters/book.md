@@ -1,5 +1,6 @@
 # WebAssembly（Wasm）与边缘计算工程入门（28 课 + 2 附录）
 
+
 > **官方资料基线**（核验 `2026-12`）：[WebAssembly 官网](https://webassembly.org/) · [MDN WebAssembly](https://developer.mozilla.org/zh-CN/docs/WebAssembly) · [WASI](https://wasi.dev/) · [Component Model](https://component-model.bytecodealliance.org/) · [Wasmtime](https://wasmtime.dev/) · [Wasmer](https://wasmer.io/)
 > **学习边界**：本课聚焦 Wasm 字节码、运行时、WASI/Component 与边缘执行模型；Serverless 的计费、队列、webhook 与平台资源限制在 Serverless 专项中更深入，本课不把“能编译 wasm”当作“适合上线”。
 
@@ -15,7 +16,7 @@ WebAssembly 起初是为了让 C/C++/Rust 等语言能在浏览器中以接近�
 
 ### 第 1 课 `【零基础必修】` Wasm 不替代 JavaScript：它补的是计算与语言能力
 
-网页交互、DOM、网络请求和普通 CRUD 业务用 JavaScript/TypeScript 很合适；Wasm 是一个可移植的二进制指令格式，擅长把 Rust/C/C++/Go 等已编译语言的计算内核安全地搬到浏览器或运行时里。它不是 DOM 替代品，不能直接操作页面元素，仍需 JS 提供宿主接口；也不是所有的“性能提升”都来自 Wasm，普通数组 map/filter 用原生 JS 往往更快，因为不用跨边界复制。
+网页交互、DOM（网页文档结构树）、网络请求和普通 CRUD 业务用 JavaScript/TypeScript 很合适；Wasm 是一个可移植的二进制指令格式，擅长把 Rust/C/C++/Go 等已编译语言的计算内核安全地搬到浏览器或运行时里。它不是 DOM 替代品，不能直接操作页面元素，仍需 JS 提供宿主接口；也不是所有的“性能提升”都来自 Wasm，普通数组 map/filter 用原生 JS 往往更快，因为不用跨边界复制。
 
 Wasm 的主要价值出现在三类场景：CPU 密集且可批量处理的计算（图像滤镜、音视频编解码、加密、压缩、物理仿真、CAD 内核）；需要复用已有的 C/C++/Rust 库；需要强隔离的第三方插件或不可信代码沙箱。Web 端还要把模块下载、编译、内存与 Worker 考虑进去；一个小功能引入几百 KB 模块可能让首屏更慢，必须测加载与总成本。
 
@@ -38,7 +39,9 @@ Wasm 的二进制是平台无关的，运行时会把它编译/解释成本机�
 
 ### 第 3 课 `【核心必学】` 浏览器里跑第一个 Wasm：下载、实例化与调用
 
-浏览器通过 `WebAssembly.compileStreaming(fetch(url))` 或 `instantiateStreaming` 加载 `.wasm`，也可用 `WebAssembly.Module`/`Instance` 手动实例化。实例化时传入 imports 对象，模块导出函数/内存/全局变量由 exports 暴露。开发时可用 WAT 文本工具编译为 `.wasm`，并用 `WebAssembly.validate` 检查字节；生产不要手工拼接二进制，使用 Rust/C/AssemblyScript/WAT 工具链生成并锁定版本。
+浏览器通过 `WebAssembly.compileStreaming(fetch(url))` 或 `instantiateStreaming` 加载 `.wasm`，也可用 `WebAssembly.Module`/`Instance` 手动实例化。实例化时传入 imports 对象，模块导出函数/内存/全局变量由 exports 暴露。
+
+开发时可用 WAT 文本工具编译为 `.wasm`，并用 `WebAssembly.validate` 检查字节；生产不要手工拼接二进制，使用 Rust/C/AssemblyScript/WAT 工具链生成并锁定版本。
 
 实例化是异步的，错误要分别捕获网络、MIME/字节验证、import 不匹配和运行时 trap；页面可以有降级路径，但不要静默吞掉错误让用户以为计算成功。模块不需要每次调用都重新实例化，但实例内的内存/状态是否共享、不同任务是否需要隔离要明确；长期保存实例会保留内存，卸载或重载策略要考虑页面生命周期。
 
@@ -146,7 +149,9 @@ Wasmtime 与 Wasmer 是常见服务端 Wasm 运行时，提供 CLI、嵌入库�
 
 主线程负责输入响应、布局与绘制，长时间运行的滤镜、转码或特征提取会卡住页面；把 Wasm 放进 Web Worker 可以隔离 CPU 工作，但不会自动消除排队、复制和内存峰值。Worker 有自己的全局环境与事件循环，Wasm 实例通常属于创建它的线程；一个只在主线程实例化的模块不能因为消息发送就变成多线程模块。每个 Worker 若要执行模块，应按相同 imports 独立实例化，模块编译结果能否复用要依运行环境和缓存策略验证。
 
-音频场景先在麦克风/解码器后分块，再把 PCM 缓冲发送给 Worker；实时音频若必须在音频线程运行，就使用 AudioWorklet 的严格生命周期，不能用普通 Worker 的宽松时序假设代替。音视频编解码器要核对容器、采样格式、内存所有权和输出格式，转码一段大文件应分片并报告进度；算法可取消时设置代际编号，用户开始新任务后丢掉旧结果，避免迟到消息覆盖新画面。图像处理尽量放在 OffscreenCanvas/ImageBitmap 路径上，用 transferable 转移所有权，减少一次结构化克隆；但 transfer 后发送方不能再使用原缓冲，UI 必须同步更新状态。
+音频场景先在麦克风/解码器后分块，再把 PCM 缓冲发送给 Worker；实时音频若必须在音频线程运行，就使用 AudioWorklet 的严格生命周期，不能用普通 Worker 的宽松时序假设代替。音视频编解码器要核对容器、采样格式、内存所有权和输出格式，转码一段大文件应分片并报告进度；算法可取消时设置代际编号，用户开始新任务后丢掉旧结果，避免迟到消息覆盖新画面。
+
+图像处理尽量放在 OffscreenCanvas/ImageBitmap 路径上，用 transferable 转移所有权，减少一次结构化克隆；但 transfer 后发送方不能再使用原缓冲，UI 必须同步更新状态。
 
 吞吐测试要同时记录主线程长任务、Worker 队列等待、编码/解码、跨线程复制、Wasm 计算和最终绘制时间。只测 `performance.now()` 包住的一次函数调用，会漏掉首包下载、编译、线程启动与结果回传。峰值内存按“原图 + Worker 输入 + Wasm 线性内存 + 输出”估算，并限制并发任务数；Worker 错误、取消、页面隐藏和卸载都要释放对象并终止不再使用的工作者。否则用户反复上传大文件时，旧任务仍可能占着内存和 CPU。
 
@@ -328,7 +333,7 @@ Wasm 上线通常同时改变二进制、JS 胶水、类型声明、配置、宿
 | SIMD | Wasm 向量与目标工具链 | 特性支持、对齐、尾部、数值误差 | 小任务下载/边界成本倒挂 |
 | 发布 | 内容哈希、兼容矩阵、灰度与回滚 | 模块/胶水/配置/接口同版 | 缓存混版、旧实例读新格式 |
 
-## 附录 B：高频故障急救卡与 14 道 `<details>` 自测
+## 附录 B：高频故障急救卡与 14 道 可折叠自测
 
 | 现象 | 第一嫌疑 | 正确处置 |
 | :--- | :--- | :--- |
@@ -345,72 +350,72 @@ Wasm 上线通常同时改变二进制、JS 胶水、类型声明、配置、宿
 
 <details>
 <summary>1. Wasm 能替代 JavaScript 操作 DOM 吗？</summary>
-<p>不能直接替代。Wasm 只能调用宿主显式导入的函数；DOM、事件与页面布局仍由 JS/浏览器提供，通常由 JS 编排并把热点交给 Wasm。</p>
+不能直接替代。Wasm 只能调用宿主显式导入的函数；DOM、事件与页面布局仍由 JS/浏览器提供，通常由 JS 编排并把热点交给 Wasm。
 </details>
 
 <details>
 <summary>2. 为什么模块下载很快，首次点击仍慢？</summary>
-<p>首包还可能要验证、编译、实例化和初始化；冷启动与热调用必须分开测。大模块或首次初始化状态会产生额外延迟。</p>
+首包还可能要验证、编译、实例化和初始化；冷启动与热调用必须分开测。大模块或首次初始化状态会产生额外延迟。
 </details>
 
 <details>
 <summary>3. 传字符串为什么不能只给指针？</summary>
-<p>宿主还需知道字节长度、编码和内存所有权；Wasm 线性内存里的 UTF-8 字节不是 JS 字符串。空值、非法字节和释放也要约定。</p>
+宿主还需知道字节长度、编码和内存所有权；Wasm 线性内存里的 UTF-8 字节不是 JS 字符串。空值、非法字节和释放也要约定。
 </details>
 
 <details>
 <summary>4. 内存增长后旧 `Uint8Array` 为何失效？</summary>
-<p>增长可能替换底层 ArrayBuffer；旧视图不再对应有效内存。JS 应每次重新创建视图，不能长期缓存跨增长使用的旧视图。</p>
+增长可能替换底层 ArrayBuffer；旧视图不再对应有效内存。JS 应每次重新创建视图，不能长期缓存跨增长使用的旧视图。
 </details>
 
 <details>
 <summary>5. Wasm 沙箱能阻止代码访问网络吗？</summary>
-<p>能阻止未授予的宿主能力，但若宿主导出网络函数，模块就能在能力范围内使用。要限制接口、目标域名、凭据、配额并审计。</p>
+能阻止未授予的宿主能力，但若宿主导出网络函数，模块就能在能力范围内使用。要限制接口、目标域名、凭据、配额并审计。
 </details>
 
 <details>
 <summary>6. trap 后能当普通校验失败继续调用吗？</summary>
-<p>通常不能。trap 表示执行异常或不可达，实例可能不一致；宿主应记录证据、终止或重建实例，对外映射稳定错误码。</p>
+通常不能。trap 表示执行异常或不可达，实例可能不一致；宿主应记录证据、终止或重建实例，对外映射稳定错误码。
 </details>
 
 <details>
 <summary>7. Worker + Wasm 为什么还会 OOM？</summary>
-<p>Worker 只换线程不减少数据；原图、复制缓冲、线性内存、输出与排队任务会叠加。需要限额、分块、transferable 与及时释放。</p>
+Worker 只换线程不减少数据；原图、复制缓冲、线性内存、输出与排队任务会叠加。需要限额、分块、transferable 与及时释放。
 </details>
 
 <details>
 <summary>8. SIMD 一定比普通循环快吗？</summary>
-<p>不一定。小数据、分支、非对称格式、跨边界和编译特征都可能抵消收益；要确认生成指令并比较端到端结果。</p>
+不一定。小数据、分支、非对称格式、跨边界和编译特征都可能抵消收益；要确认生成指令并比较端到端结果。
 </details>
 
 <details>
 <summary>9. SharedArrayBuffer 为什么需要额外部署条件？</summary>
-<p>为防止侧信道，浏览器通常要求跨源隔离。网关、嵌入 iframe 和第三方资源都要一致配合，并应提供非共享降级。</p>
+为防止侧信道，浏览器通常要求跨源隔离。网关、嵌入 iframe 和第三方资源都要一致配合，并应提供非共享降级。
 </details>
 
 <details>
 <summary>10. WASI 模块为何仍可能读不到文件？</summary>
-<p>WASI 定义接口，不授予全部系统能力。运行时未预打开目录或权限不足就会拒绝；还要核对接口版本和路径语义。</p>
+WASI 定义接口，不授予全部系统能力。运行时未预打开目录或权限不足就会拒绝；还要核对接口版本和路径语义。
 </details>
 
 <details>
 <summary>11. Component Model 与普通 Wasm 模块区别是什么？</summary>
-<p>组件在核心模块上增加 WIT 世界、规范 ABI、类型组合与资源接口，便于跨语言组装；仍需管理接口版本和失败语义。</p>
+组件在核心模块上增加 WIT 世界、规范 ABI、类型组合与资源接口，便于跨语言组装；仍需管理接口版本和失败语义。
 </details>
 
 <details>
 <summary>12. 为何不能只设置一个外部等待超时？</summary>
-<p>调用方停止等待不代表 Wasm 停止执行，可能继续消耗 CPU 或占内存。需要运行时中断、销毁和隔离，并验证负载确实下降。</p>
+调用方停止等待不代表 Wasm 停止执行，可能继续消耗 CPU 或占内存。需要运行时中断、销毁和隔离，并验证负载确实下降。
 </details>
 
 <details>
 <summary>13. 服务端插件为何要清理实例状态？</summary>
-<p>复用实例可能保留全局变量、缓存和线性内存内容。跨租户复用会造成数据残留；应重置、隔离，trap 实例直接淘汰。</p>
+复用实例可能保留全局变量、缓存和线性内存内容。跨租户复用会造成数据残留；应重置、隔离，trap 实例直接淘汰。
 </details>
 
 <details>
 <summary>14. 什么时候最该决定“不上 Wasm”？</summary>
-<p>当瓶颈不是计算、收益未覆盖体积/边界成本、生态和调试成本高，或现有 JS/原生服务已满足性能与隔离需求时。</p>
+当瓶颈不是计算、收益未覆盖体积/边界成本、生态和调试成本高，或现有 JS/原生服务已满足性能与隔离需求时。
 </details>
 
 把自测做三轮。第一轮“字节边界”：写空字符串、非 UTF-8、长度乘法溢出、内存增长与 trap 样例；第二轮“隔离”：撤掉一个能力、触发无限循环和跨租户残留，确认模块无法工作或实例被淘汰；第三轮“上线”：比较冷/热、移动端/服务端目标、灰度版本和缓存混用。每轮保存模块哈希、工具链、运行时配置和最小输入，结果应能让别人复现。
@@ -435,7 +440,9 @@ Wasm 上线通常同时改变二进制、JS 胶水、类型声明、配置、宿
 
 ### 三、随身工具箱与老手组合口诀
 
-工具箱：浏览器 `WebAssembly.validate/compileStreaming/instantiateStreaming` 与 DevTools；`wasm-bindgen`/`wasm-pack` 或小工具 `wasm-tools`；Wasmtime/Wasmer CLI 与嵌入库；`wasm-opt`/Binaryen；`wasmtime`/运行时限额与中断 API；WAT 验证器、Wasm 反汇编/剖析工具；Worker/OffscreenCanvas；`SharedArrayBuffer` 与跨源隔离检查；内容哈希 CDN、版本清单、指标与坏模块回滚演练。具体命令和参数按锁定版本执行 `--help` 与[官方文档](https://webassembly.org/docs/)核对。
+工具箱：浏览器 `WebAssembly.validate/compileStreaming/instantiateStreaming` 与 DevTools；`wasm-bindgen`/`wasm-pack` 或小工具 `wasm-tools`；Wasmtime/Wasmer CLI 与嵌入库；`wasm-opt`/Binaryen；`wasmtime`/运行时限额与中断 API；WAT 验证器、Wasm 反汇编/剖析工具；Worker/OffscreenCanvas；`SharedArrayBuffer` 与跨源隔离检查；内容哈希 CDN、版本清单、指标与坏模块回滚演练。
+
+具体命令和参数按锁定版本执行 `--help` 与[官方文档](https://webassembly.org/docs/)核对。
 
 组合口诀：**JS 管编排，Wasm 管内核；契约先写清，复制要记账；Worker 隔离任务，能力按需开放；内存有上限，trap 要重建；版本同发布，数据能回滚。**
 

@@ -69,37 +69,27 @@
   const THEMES = [
     { id: "g", name: "极光白纸", tag: "日间默认", mode: "light", meta: "#f6f8fa", accent: "#0969da", bg: "linear-gradient(135deg,#ffffff 0%,#f6f8fa 62%,#eaeef2 100%)", img: "covers/bg-anime-day.jpg", thumbVeil: [0.74, 0.94] },
     { id: "h", name: "曜石深空", tag: "夜间默认", mode: "dark", meta: "#0d1117", accent: "#58a6ff", bg: "linear-gradient(135deg,#161b22 0%,#0d1117 65%,#0c2038 100%)", img: "covers/bg-anime-night.jpg", thumbVeil: [0.68, 0.90] },
-    { id: "a", name: "纯白极简", tag: "日间", mode: "light", meta: "#ffffff", accent: "#111827", img: "", bg: "linear-gradient(135deg,#ffffff 55%,#eef2f6 100%)" },
-    { id: "b", name: "护眼浅绿", tag: "日间", mode: "light", meta: "#eef4f0", accent: "#1a7f37", bg: "linear-gradient(135deg,#e3efe7,#eef4f0 55%,#d2e4d8)", img: "covers/bg-anime-day.jpg", thumbVeil: [0.72, 0.92] },
-    { id: "c", name: "清爽暖纸", tag: "日间", mode: "light", meta: "#f6f2ea", accent: "#1f5f8b", bg: "linear-gradient(135deg,#fffdf8,#f6f2ea 55%,#e6ddd0)", img: "covers/bg-anime-day.jpg", thumbVeil: [0.72, 0.92] },
-    { id: "d", name: "深海石墨", tag: "夜间", mode: "dark", meta: "#0f172a", accent: "#60a5fa", bg: "linear-gradient(135deg,#1e293b,#0f172a 60%,#172554)", img: "covers/bg-anime-night.jpg", thumbVeil: [0.68, 0.90] },
-    { id: "e", name: "极光蓝黑", tag: "夜间", mode: "dark", meta: "#08121e", accent: "#38bdf8", bg: "linear-gradient(135deg,#0f2033,#08121e 55%,#0c324a)", img: "covers/bg-anime-night.jpg", thumbVeil: [0.68, 0.90] },
-    { id: "f", name: "OLED 纯黑", tag: "夜间", mode: "dark", meta: "#000000", accent: "#58a6ff", bg: "linear-gradient(135deg,#111317,#000000 65%,#0a1929)", img: "covers/bg-anime-night.jpg", thumbVeil: [0.66, 0.90] },
   ];
   const themesById = new Map(THEMES.map((t) => [t.id, t]));
 
   const DEFAULT_PREFS = {
     uiTheme: "g",
-    lastLight: "g",
-    lastDark: "h",
     font: "sans",     // "sans" | "serif"
     size: "normal",   // "normal" | "large"
-    density: "clean", // "clean" | "full"
     hero: "show",     // "show" | "hide"
     scene: "off",     // "strong" | "soft" | "off" —— v7.0 Apple HIG 默认纯净素底保对比度
+    readerMode: "focus", // "focus" (上一节/下一节) | "scroll" (一直下滑连读)
   };
 
   const sanitizePrefs = (obj) => {
     const out = { ...DEFAULT_PREFS };
     if (obj && typeof obj === "object") {
       if (themesById.has(obj.uiTheme)) out.uiTheme = obj.uiTheme;
-      if (themesById.has(obj.lastLight)) out.lastLight = obj.lastLight;
-      if (themesById.has(obj.lastDark)) out.lastDark = obj.lastDark;
       if (["sans", "serif"].includes(obj.font)) out.font = obj.font;
       if (["normal", "large"].includes(obj.size)) out.size = obj.size;
-      if (["clean", "full"].includes(obj.density)) out.density = obj.density;
       if (["show", "hide"].includes(obj.hero)) out.hero = obj.hero;
       if (["strong", "soft", "off"].includes(obj.scene)) out.scene = obj.scene;
+      if (["focus", "scroll"].includes(obj.readerMode)) out.readerMode = obj.readerMode;
     }
     return out;
   };
@@ -151,7 +141,7 @@
   });
 
   // Compute strict intra-track learning order (topological prereqs -> 零基础/需先修/进阶 -> manifest order)
-  const LEVEL_RANK = { "零基础": 0, "需先修": 1, "进阶": 2 };
+  const LEVEL_RANK = { "零基础": 0, "入门": 0, "需先修": 1, "进阶": 2, "进阶深入": 2 };
   const CIRCLED_NUMS = ["", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"];
   const ordGlyph = (n) => (n >= 1 && n <= 20 ? CIRCLED_NUMS[n] : String(n));
   const trackOrderMap = new Map();
@@ -485,9 +475,9 @@
       code: `<span class="c">// 婉拒加需求，但给替代方案</span>\n<span class="s">"I'd love to help, though my plate is full this week."</span>\n<span class="s">"Could we revisit this on Monday, or narrow the scope?"</span>\n\n<span class="c">// 确认对齐</span>\n<span class="s">"Just to make sure we're on the same page..."</span>`,
     },
     {
-      id: "eff", label: "效率", slug: "office-wps-excel-word-ppt", tag: "Office · WPS / Excel",
+      id: "eff", label: "效率", slug: "office-python-excel-auto-course", tag: "Office · Excel / Python",
       title: "XLOOKUP 告别脆弱 VLOOKUP",
-      desc: "涵盖 Excel/WPS 公式、透视表、Word 排版与 PPT 表达，零基础直达办公提效。",
+      desc: "涵盖 Excel 公式、批量处理表格/PDF/邮件与 Python 办公自动化，零基础直达提效。",
       code: `<span class="c">// 左侧查右侧、找不到自带兜底文案</span>\n=<span class="f">XLOOKUP</span>(A2, 员工表!B:B, 员工表!E:E, <span class="s">"未找到"</span>)\n\n<span class="c">// 多条件汇总（比手拉透视表更快）</span>\n=<span class="f">SUMIFS</span>(销售额, 区域, <span class="s">"华东"</span>, 月份, <span class="s">"12月"</span>)`,
     },
   ];
@@ -646,7 +636,6 @@
     document.documentElement.setAttribute("data-theme", t.mode);
     document.documentElement.setAttribute("data-font", prefs.font);
     document.documentElement.setAttribute("data-size", prefs.size);
-    document.documentElement.setAttribute("data-density", prefs.density);
     document.documentElement.setAttribute("data-hero", prefs.hero);
     document.documentElement.setAttribute("data-scene", prefs.scene);
     const meta = document.getElementById("metaThemeColor");
@@ -658,9 +647,10 @@
     document.querySelectorAll("[data-set-theme]").forEach((b) => b.classList.toggle("active", b.dataset.setTheme === prefs.uiTheme));
     document.querySelectorAll("[data-set-font]").forEach((b) => b.classList.toggle("active", b.dataset.setFont === prefs.font));
     document.querySelectorAll("[data-set-size]").forEach((b) => b.classList.toggle("active", b.dataset.setSize === prefs.size));
-    document.querySelectorAll("[data-set-density]").forEach((b) => b.classList.toggle("active", b.dataset.setDensity === prefs.density));
     document.querySelectorAll("[data-set-hero]").forEach((b) => b.classList.toggle("active", b.dataset.setHero === prefs.hero));
     document.querySelectorAll("[data-set-scene]").forEach((b) => b.classList.toggle("active", b.dataset.setScene === prefs.scene));
+    document.querySelectorAll("[data-set-reader-mode]").forEach((b) => b.classList.toggle("active", b.dataset.setReaderMode === prefs.readerMode));
+    try { localStorage.setItem("hub_reader_mode_v1", prefs.readerMode || "focus"); } catch (_) {}
 
     if (syncTheme && readerOverlay.classList.contains("open")) applyThemeToIframe(t.mode);
     savePrefs();
@@ -676,30 +666,12 @@
 
   const toggleDayNight = () => {
     const cur = themesById.get(prefs.uiTheme) || THEMES[0];
-    if (cur.mode === "light") prefs.uiTheme = prefs.lastDark || "h";
-    else prefs.uiTheme = prefs.lastLight || "g";
+    prefs.uiTheme = cur.mode === "light" ? "h" : "g";
     applyPrefs(false);
     toast("已切换主题：" + (themesById.get(prefs.uiTheme)?.name || ""));
   };
   document.getElementById("themeBtn").addEventListener("click", toggleDayNight);
   document.getElementById("readerThemeBtn").addEventListener("click", toggleDayNight);
-
-  // Build Settings Theme Grid
-  const renderThemeGrid = () => {
-    document.getElementById("themeGrid").innerHTML = THEMES.map((t) => {
-      const veil = t.thumbVeil || (t.mode === "dark" ? [0.06, 0.62] : [0.04, 0.5]);
-      const overlay = t.mode === "dark"
-        ? `linear-gradient(165deg, rgba(4,8,18,${veil[0]}), rgba(4,8,18,${(veil[0] + veil[1]) / 2}) 62%, rgba(4,8,18,${veil[1]}))`
-        : `linear-gradient(165deg, rgba(255,255,255,${veil[0]}), rgba(255,255,255,${(veil[0] + veil[1]) / 2}) 62%, rgba(255,255,255,${veil[1]}))`;
-      const thumb = t.img ? `${overlay}, url('assets/${t.img}')` : t.bg;
-      return `<button type="button" class="theme-swatch ${prefs.uiTheme === t.id ? "active" : ""}" data-set-theme="${t.id}">
-        <div class="swatch-preview" style="background-image:${thumb};background-size:cover;background-position:center 45%"></div>
-        <span class="swatch-name"><i class="swatch-dot" style="background:${t.accent || "var(--accent)"}"></i>${t.id.toUpperCase()} · ${esc(t.name)}</span>
-        <span class="swatch-tag">${esc(t.tag)}</span>
-      </button>`;
-    }).join("");
-  };
-  renderThemeGrid();
 
   // Open / close settings
   const openSettings = () => {
@@ -720,7 +692,6 @@
       const t = themesById.get(id);
       if (t) {
         prefs.uiTheme = id;
-        if (t.mode === "light") prefs.lastLight = id; else prefs.lastDark = id;
         applyPrefs(false);
         toast("主题：" + t.name);
       }
@@ -730,12 +701,17 @@
     if (fb) { prefs.font = fb.dataset.setFont; applyPrefs(false); return; }
     const sb = e.target.closest("[data-set-size]");
     if (sb) { prefs.size = sb.dataset.setSize; applyPrefs(false); return; }
-    const db = e.target.closest("[data-set-density]");
-    if (db) { prefs.density = db.dataset.setDensity; applyPrefs(false); return; }
     const hb = e.target.closest("[data-set-hero]");
     if (hb) { prefs.hero = hb.dataset.setHero; applyPrefs(false); setView(activeView); return; }
     const scb = e.target.closest("[data-set-scene]");
     if (scb) { prefs.scene = scb.dataset.setScene; applyPrefs(false); return; }
+    const rmb = e.target.closest("[data-set-reader-mode]");
+    if (rmb) {
+      prefs.readerMode = rmb.dataset.setReaderMode;
+      applyPrefs(false);
+      toast(prefs.readerMode === "focus" ? "课程翻页：上一节 · 下一节" : "课程翻页：一直下滑连读");
+      return;
+    }
   });
   document.getElementById("resetSettingsBtn").addEventListener("click", () => {
     prefs = { ...DEFAULT_PREFS };
@@ -777,6 +753,7 @@
           uiTheme: prefs.uiTheme || "g",
           font: prefs.font || "sans",
           size: prefs.size || "normal",
+          readerMode: prefs.readerMode || "focus",
           adapter,
         }, "*");
       }
@@ -801,6 +778,28 @@
     if (!readerOverlay.classList.contains("open") || ev.source !== readerFrame.contentWindow) return;
     const msg = ev.data;
     if (!msg || typeof msg !== "object") return;
+    if (msg.type === "ztjh:readerMode" && (msg.mode === "focus" || msg.mode === "scroll")) {
+      prefs.readerMode = msg.mode;
+      try { localStorage.setItem("hub_reader_mode_v1", msg.mode); } catch (_) {}
+      document.querySelectorAll("[data-set-reader-mode]").forEach((b) => b.classList.toggle("active", b.dataset.setReaderMode === msg.mode));
+      savePrefs();
+      return;
+    }
+    if (msg.type === "ztjh:anchor" && msg.slug && msg.id) {
+      try {
+        const amap = JSON.parse(localStorage.getItem(LS_ANCHORS) || "{}");
+        if (amap && typeof amap === "object") {
+          amap[msg.slug] = {
+            id: String(msg.id),
+            title: String(msg.title || "").slice(0, 64),
+            y: typeof msg.y === "number" && msg.y >= 0 ? Math.round(msg.y) : 0,
+            at: Date.now(),
+          };
+          localStorage.setItem(LS_ANCHORS, JSON.stringify(amap));
+        }
+      } catch (_) {}
+      return;
+    }
     if (msg.type === "ztjh:progress") {
       invalidateDoneCache();
       if (typeof msg.delta === "number" && msg.delta !== 0) bumpActivity(msg.delta);
@@ -1057,13 +1056,24 @@
         }).join("")}</div>`
       : "";
 
-    // ⑤ 八大学科领域矩阵
+    // ⑤ 八大学科领域矩阵（配极简离线线性 SVG 图标）
+    const DOMAIN_ICONS = {
+      start: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8"/></svg>',
+      dev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+      client: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+      ai: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.3L19 10.2l-5.1 1.9L12 17.4l-1.9-5.3L5 10.2l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>',
+      hw: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.8"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>',
+      biz: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2.5 21 7.5 12 12.5 3 7.5 12 2.5"/><polyline points="3 12.5 12 17.5 21 12.5"/><polyline points="3 17 12 21.5 21 17"/></svg>',
+      finance: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="3" x2="12" y2="21"/><polyline points="4 17 8 10 12 14 16 8 20 12"/></svg>',
+      life: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>',
+    };
     const domCounts = s.domainCounts || {};
     const domainsHtml = DOMAINS.map((d) => {
       const cnt = domCounts[d.id] || CATALOG.courses.filter((c) => c.group === d.id).length;
       const [ca, cb] = DOMAIN_GRADIENTS[d.id] || [d.accent || "#0969da", "#0550ae"];
+      const ico = DOMAIN_ICONS[d.id] || DOMAIN_ICONS.dev;
       return `<button type="button" class="fl-dom-tile" style="--dc-a:${ca};--dc-b:${cb}" data-fl-dom="${esc(d.id)}">
-        <span class="fl-dom-cnt">${cnt} 门课程</span>
+        <span class="fl-dom-top"><span class="fl-dom-ico">${ico}</span><span class="fl-dom-cnt">${cnt} 门</span></span>
         <span class="fl-dom-title"><span>${esc(d.label)}</span><span aria-hidden="true">›</span></span>
       </button>`;
     }).join("");
@@ -1894,7 +1904,28 @@
     target.innerHTML = parts.join("") || `<div class="drawer-sec"><p class="drawer-p">暂无资料</p></div>`;
   };
 
+  const SS_ACTIVE_READ = "hub_active_read_v1";
+  const getSavedAnchor = (slug) => {
+    try {
+      const amap = JSON.parse(localStorage.getItem(LS_ANCHORS) || "{}");
+      const entry = amap && amap[slug];
+      if (entry && entry.id) return entry;
+    } catch (_) {}
+    return null;
+  };
+  const setReadHash = (slug, replace) => {
+    const targetHash = `#read=${slug}`;
+    if (location.hash === targetHash) return;
+    const base = location.href.split("#")[0];
+    try {
+      if (replace) history.replaceState({ read: slug }, "", base + targetHash);
+      else history.pushState({ read: slug }, "", base + targetHash);
+    } catch (_) {
+      try { location.hash = `read=${slug}`; } catch (__) {}
+    }
+  };
   let _readerLoadSeq = 0;
+  let _pendingRestore = null;
   const openReader = (slug, fromHistory, anchorId) => {
     const course = coursesBySlug.get(slug);
     if (!course) return;
@@ -1903,7 +1934,12 @@
     closeMobileSidebar();
     currentCourse = course;
     courseSelect.value = course.slug;
-    const targetHref = anchorId ? `${course.href}#${encodeURIComponent(anchorId)}` : course.href;
+    const savedAnchor = getSavedAnchor(course.slug);
+    const effectiveAnchor = anchorId || (savedAnchor ? savedAnchor.id : "");
+    _pendingRestore = (!anchorId && savedAnchor && savedAnchor.id)
+      ? { slug: course.slug, id: savedAnchor.id, y: typeof savedAnchor.y === "number" ? savedAnchor.y : 0 }
+      : (anchorId ? { slug: course.slug, id: anchorId, y: 0 } : null);
+    const targetHref = effectiveAnchor ? `${course.href}#${encodeURIComponent(effectiveAnchor)}` : course.href;
     openTabLink.href = targetHref;
     if (!courseDetailsLoaded) ensureCourseDetails(() => { if (currentCourse === course) buildExtrasMenu(course); });
     buildExtrasMenu(course);
@@ -1924,22 +1960,28 @@
     _readerLoadSeq += 1;
     readerFrame.src = targetHref;
     try { localStorage.setItem(LS_LAST, course.slug); } catch (_) {}
+    try { sessionStorage.setItem(SS_ACTIVE_READ, course.slug); } catch (_) {}
     pushHistory(course.slug);
-    if (!fromHistory && location.hash !== `#read=${course.slug}`) {
-      try { history.pushState({ read: course.slug }, "", `#read=${course.slug}`); } catch (_) {}
-    }
+    setReadHash(course.slug, !!fromHistory);
     renderStats(); renderSidebar();
   };
   const closeReader = (fromHistory) => {
     invalidateDoneCache();
     readerOverlay.classList.remove("open", "focus-mode", "loading");
     _readerLoadSeq += 1;
+    _pendingRestore = null;
     document.documentElement.classList.remove("reading");
     document.body.classList.remove("reading");
     setDrawerOpen(false);
     readerFrame.src = "about:blank";
+    try { sessionStorage.removeItem(SS_ACTIVE_READ); } catch (_) {}
     if (!fromHistory && location.hash.startsWith("#read=")) {
-      try { history.pushState(null, "", location.pathname + location.search + `#/${activeView}`); } catch (_) {}
+      const base = location.href.split("#")[0];
+      try {
+        history.pushState(null, "", base + `#/${activeView}`);
+      } catch (_) {
+        try { location.hash = `/${activeView}`; } catch (__) {}
+      }
     }
     renderStats();
     const newFinished = CATALOG.courses.filter((c) => c.lessons > 0 && getDoneCount(c) >= c.lessons).length;
@@ -1954,9 +1996,9 @@
     renderSidebar();
   };
   window.addEventListener("popstate", () => {
-    const hm = location.hash.match(/^#read=([a-z0-9-]+)$/);
+    const hm = decodeURIComponent(location.hash || "").match(/^#read=([a-z0-9_.-]+)/i);
     if (hm && coursesBySlug.has(hm[1])) openReader(hm[1], true);
-    else if (readerOverlay.classList.contains("open")) closeReader(true);
+    else if (readerOverlay.classList.contains("open") && location.hash.match(/^#\/(today|shelf|roadmap)$/)) closeReader(true);
   });
 
   readerFrame.addEventListener("load", () => {
@@ -1966,6 +2008,14 @@
     readerFrame.style.colorScheme = curMode;
     if (isReading) {
       if (syncTheme) applyThemeToIframe(curMode);
+      if (_pendingRestore && currentCourse && _pendingRestore.slug === currentCourse.slug) {
+        const pr = _pendingRestore;
+        try {
+          if (readerFrame.contentWindow) {
+            readerFrame.contentWindow.postMessage({ type: "ztjh:restore", id: pr.id, y: pr.y }, "*");
+          }
+        } catch (_) {}
+      }
       try {
         const idoc0 = readerFrame.contentDocument;
         if (idoc0 && idoc0.documentElement) {
@@ -2608,11 +2658,11 @@
     { kind: "cmd", icon: "★", title: "打开收藏夹", sub: `已收藏 ${favSet.size} 门课程`, run: () => { activeGroup = "favs"; activeTrack = "all"; setView("shelf"); renderGroupTabs(); renderTrackChips(); renderShelf(); } },
     { kind: "cmd", icon: "⚡", title: "只看零基础课程", sub: `筛选 ${zeroCountCache} 门零门槛起步课`, run: () => { activeGroup = "all"; activeTrack = "all"; activeLevel = "零基础"; setView("shelf"); renderGroupTabs(); renderTrackChips(); renderShelf(); } },
     { kind: "cmd", icon: "↻", title: "随机抽一门课", sub: "直接进入阅读器开始学", run: () => { const c = CATALOG.courses[Math.floor(Math.random() * CATALOG.courses.length)]; if (c) openReader(c.slug); } },
-    { kind: "cmd", icon: "⚙", title: "打开外观与设置", sub: "主题 / 字体 / 密度 / 备份", run: () => openSettings() },
+    { kind: "cmd", icon: "⚙", title: "打开外观与设置", sub: "外观 / 字体 / 翻页 / 备份", run: () => openSettings() },
     { kind: "cmd", icon: "⤓", title: "导出 / 导入备份", sub: "备份全部进度、收藏与笔记", run: () => backupModal.classList.add("open") },
     ...THEMES.map((t) => ({
       kind: "cmd", icon: "●", title: `切换主题：${t.name}`, sub: `${t.id.toUpperCase()} · ${t.tag}`,
-      run: () => { prefs.uiTheme = t.id; if (t.mode === "dark") prefs.lastDark = t.id; else prefs.lastLight = t.id; applyPrefs(false); toast(`已切换主题：${t.name}`); },
+      run: () => { prefs.uiTheme = t.id; applyPrefs(false); toast(`已切换主题：${t.name}`); },
     })),
   ];
   const renderCmdList = () => {
@@ -3303,19 +3353,43 @@
   renderSidebar();
   syncIslandIdle();
 
+  const initialReadSlug = (() => {
+    const decoded = decodeURIComponent(location.hash || "");
+    const rm = decoded.match(/^#read=([a-z0-9_.-]+)/i);
+    if (rm && coursesBySlug.has(rm[1])) return rm[1];
+    try {
+      const ss = sessionStorage.getItem(SS_ACTIVE_READ);
+      if (ss && coursesBySlug.has(ss) && !decoded.match(/^#\/(today|shelf|roadmap)$/)) return ss;
+    } catch (_) {}
+    return null;
+  })();
+
   const initialView = (() => {
     const m = location.hash.match(/^#\/(today|shelf|roadmap)$/);
     if (m) return m[1];
     return "today";
   })();
-  setView(initialView);
-  requestAnimationFrame(() => syncAllDroplets(true));
+
   window.addEventListener("hashchange", () => {
-    if (location.hash.startsWith("#read=")) return;
-    const m = location.hash.match(/^#\/(today|shelf|roadmap)$/);
+    const decoded = decodeURIComponent(location.hash || "");
+    const rm = decoded.match(/^#read=([a-z0-9_.-]+)/i);
+    if (rm && coursesBySlug.has(rm[1])) {
+      if (!readerOverlay.classList.contains("open") || currentCourse?.slug !== rm[1]) {
+        openReader(rm[1], true);
+      }
+      return;
+    }
+    const m = decoded.match(/^#\/(today|shelf|roadmap)$/);
     if (m && m[1] !== activeView) setView(m[1]);
   });
 
-  const m = location.hash.match(/^#read=([a-z0-9-]+)$/);
-  if (m && coursesBySlug.has(m[1])) openReader(m[1], true);
+  if (initialReadSlug) {
+    // Restore active course directly WITHOUT flashing today view or overwriting #read= hash
+    activeView = initialView;
+    setReadHash(initialReadSlug, true);
+    openReader(initialReadSlug, true);
+  } else {
+    setView(initialView);
+    requestAnimationFrame(() => syncAllDroplets(true));
+  }
 })();

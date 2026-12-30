@@ -1,5 +1,6 @@
 # 数据库零停机迁移、CDC 同步与备份容灾：从 DDL 锁到 PITR 的工程闭环（30 课 + 3 附录）
 
+
 > **官方文档基线**（核验 `2026-12`）：[Debezium](https://debezium.io/documentation/) · [PostgreSQL Backup/PITR](https://www.postgresql.org/docs/current/continuous-archiving.html) · [pgBackRest](https://pgbackrest.org/) · [MySQL Backup & Recovery](https://dev.mysql.com/doc/refman/8.4/en/backup-and-recovery.html) · [Percona XtraBackup](https://docs.percona.com/percona-xtrabackup/8.4/)
 
 > **安全与容灾红线**：DDL/在线工具/恢复/PITR 只在备份与演练环境验证后再上生产；严禁无备份直接删列、改大表或覆盖原故障实例。密钥与备份分离存放，迁移切换有唯一操作者和停止条件；没有恢复演练、没有对账、没有回滚数据方案，不得宣称零停机。
@@ -14,7 +15,7 @@
 
 ### 第 1 课 `【零基础必修】` 零停机迁移的目标：业务连续、数据一致与可回滚
 
-零停机不是‘数据库一直开着’就叫成功。目标是迁移期间关键业务可读写、数据在切换边界不丢不重、版本可回滚、故障有明确 RTO/RPO；有的系统允许短暂只读窗口，有的要求热升级，必须先定义 SLA。
+零停机不是‘数据库一直开着’就叫成功。目标是迁移期间关键业务可读写、数据在切换边界不丢不重、版本可回滚、故障有明确 RTO/RPO；有的系统允许短暂只读窗口，有的要求热升级，必须先定义 SLA（服务可用性承诺）。
 
 **先把机制拆开**
 
@@ -41,6 +42,7 @@
                                     │
                                     └──► 定时全备 + 增量日志归档 (支撑 PITR 时间点恢复)
 ```
+
 
 
 > **主流开发工具 / IDE**：推荐使用 **DataGrip / DBeaver** 或 **VS Code（SQL/YAML 扩展）**，**勿用系统记事本编写 SQL 与配置**。
@@ -450,7 +452,7 @@ MySQL 的 XtraBackup 类物理热备提供一致数据目录 baseline，binlog �
 - 备份前检查版本/引擎（InnoDB 等）、redo/binlog、GTID、加密与空间；备份后验证 prepare/check 与日志闭包，不只看到备份文件。
 - 恢复要指定明确停止位点（时间或 GTID，取决于工具/版本），先恢复到隔离实例/时间点，再校验业务和误操作边界。
 - binlog 归档连续且不被 PURGE 清掉，监控归档失败/延迟；备份和 binlog 应有保留/校验和/异地。
-- PITR 演练要模拟 DROP/DELETE 或错误 UPDATE，恢复后核对误操作前一行/事务与恢复点后的业务缺口，明确 RPO。
+- PITR 演练要模拟 DROP/DELETE 或错误 UPDATE，恢复后核对误操作前一行/事务与恢复点后的业务缺口，明确 RPO（故障时最多容忍丢多久的数据）。
 
 **落地顺序**
 
@@ -795,7 +797,9 @@ RPO 是最多可丢多少数据，RTO 是最多可停多久；它们由全量备
 
 ### 三、随身工具箱与组合口诀
 
-工具箱：迁移版本工具与历史表、官方 MySQL/PostgreSQL DDL 文档、pt-osc/gh-ost/CONCURRENTLY、备份工具（XtraBackup/pgBackRest/云原生）、binlog/WAL 归档与 PITR、Debezium/Schema Registry、对账/哈希/差分脚本、值班 runbook、监控/告警与回滚练习。口诀：先盘点再动手，先兼容后删除；锁超时要短，回填要断点；双写要幂等，CDC 要水位；备份要独立，恢复要空机；切换要灰度，回滚要带数据；宁停不脑裂，证据再放量。
+工具箱：迁移版本工具与历史表、官方 MySQL/PostgreSQL DDL 文档、pt-osc/gh-ost/CONCURRENTLY、备份工具（XtraBackup/pgBackRest/云原生）、binlog/WAL 归档与 PITR、Debezium/Schema Registry、对账/哈希/差分脚本、值班 runbook、监控/告警与回滚练习。
+
+口诀：先盘点再动手，先兼容后删除；锁超时要短，回填要断点；双写要幂等，CDC 要水位；备份要独立，恢复要空机；切换要灰度，回滚要带数据；宁停不脑裂，证据再放量。
 
 完成标准：变更可兼容，回填可续跑，CDC 可去重，切流可回滚，备份可空机恢复，RPO/RTO 可实测。
 

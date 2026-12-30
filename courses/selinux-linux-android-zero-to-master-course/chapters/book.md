@@ -1,5 +1,6 @@
 # SELinux 零基础到精通：Linux 强制访问控制、排障治理与 Android SEPolicy 实战（32 课 + 3 附录）
 
+
 | 维度 | 课程规格与约定 |
 | --- | --- |
 | 课程体量 | 5 大进阶阶段 · 32 节正课 · 3 份速查附录 · 实战要点工具箱 |
@@ -160,9 +161,12 @@ cat /sys/fs/selinux/avc/cache_stats
 sestatus
 ```
 
+
 <details><summary>思考题：为什么有时候策略明明改了，进程却似乎没立刻生效？</summary>
 
-常见原因有三个：① **只在磁盘改了 `.te` 或 `fcontext`，忘了重新编译加载模块（`semodule -i`）或没执行 `restorecon`**；② **进程启动时的域在 `execve` 阶段确定**，改动可执行文件标签后必须重启该服务进程才能完成新的域转换；③ **文件已打开的句柄（fd）缓存了部分检查状态**，重新挂载或重启服务是最可靠的验证方式。SELinux 策略加载时内核会自动递增策略序号（`seqno`）并刷新 AVC 缓存，因此通常不存在“AVC 缓存不失效”的 Bug。
+常见原因有三个：① **只在磁盘改了 `.te` 或 `fcontext`，忘了重新编译加载模块（`semodule -i`）或没执行 `restorecon`**；② **进程启动时的域在 `execve` 阶段确定**，改动可执行文件标签后必须重启该服务进程才能完成新的域转换；③ **文件已打开的句柄（fd）缓存了部分检查状态**，重新挂载或重启服务是最可靠的验证方式。
+
+SELinux 策略加载时内核会自动递增策略序号（`seqno`）并刷新 AVC 缓存，因此通常不存在“AVC 缓存不失效”的 Bug。
 </details>
 
 ---
@@ -175,11 +179,13 @@ SELinux 给系统里“万物”（进程、文件、目录、设备节点、Soc
 user : role : type : level
 ```
 
+
 示例（Linux 上的 Nginx 网页文件）：
 
 ```text
 system_u:object_r:httpd_sys_content_t:s0
 ```
+
 
 示例（Linux 上的 Nginx 工作进程）：
 
@@ -187,11 +193,13 @@ system_u:object_r:httpd_sys_content_t:s0
 system_u:system_r:httpd_t:s0
 ```
 
+
 示例（Android 上的第三方 App 进程）：
 
 ```text
 u:r:untrusted_app:s0:c185,c256,c512,c768
 ```
+
 
 #### 四元组逐字段含义解析
 
@@ -213,6 +221,7 @@ getfattr -n security.selinux /etc/passwd
 # 查看普通系统进程的上下文
 cat /proc/self/attr/current
 ```
+
 
 对于不支持 xattr 的伪文件系统（如 `proc`、`sysfs`、`tmpfs`）或某些网络共享文件系统（如旧版 NFS/CIFS/VFAT），上下文通常由挂载选项（如 `context=...`）或策略中的 `genfscon` 规则动态赋予。
 
@@ -254,6 +263,7 @@ setenforce 1
 cat /etc/selinux/config
 ```
 
+
 > **特别注意（RHEL 9+ / Fedora 37+ 变化）**：现代发行版已经逐步弃用仅靠 `/etc/selinux/config` 里写 `SELINUX=disabled` 的方式，彻底禁用往往还依赖内核启动参数 `selinux=0`。即便如此，在生产环境**不要去碰它**。
 
 #### 为什么说 `SELINUX=disabled` 是生产环境的“定时炸弹”？
@@ -282,9 +292,12 @@ semanage permissive -d httpd_t
 semanage permissive -l
 ```
 
+
 <details><summary>提醒：Android 手机或车机上能随便 setenforce 0 吗？</summary>
 
-在量产 `user` 构建的 Android 设备上，`setenforce 0` 是被严格禁止的（内核甚至可能在编译期关闭开发切换开关，且 SEPolicy 会拦截）。只有在工程调试用的 `userdebug` / `eng` 构建中，取得 `adb root` 后才允许临时 `setenforce 0` 验证问题归属。而且 **Android 策略提交前绝对禁止在 `.te` 文件中遗留 `permissive <domain>;`**——在 `user` 构建中这会直接触发构建失败或 CTS 安全测试不通过。
+在量产 `user` 构建的 Android 设备上，`setenforce 0` 是被严格禁止的（内核甚至可能在编译期关闭开发切换开关，且 SEPolicy 会拦截）。只有在工程调试用的 `userdebug` / `eng` 构建中，取得 `adb root` 后才允许临时 `setenforce 0` 验证问题归属。
+
+而且 **Android 策略提交前绝对禁止在 `.te` 文件中遗留 `permissive <domain>;`**——在 `user` 构建中这会直接触发构建失败或 CTS 安全测试不通过。
 </details>
 
 ---
@@ -309,6 +322,7 @@ ps -eZ | grep -E "nginx|httpd|sshd|mysqld"
 # 4. 查看正在监听的 TCP 端口及其所属进程上下文
 ss -tlnpZ
 ```
+
 
 #### 从输出中一眼读出“异常信号”
 
@@ -338,6 +352,7 @@ adb shell id -Z
 adb shell ps -AZ | grep -i camera
 adb shell ls -lZ /dev/binder /data/local/tmp
 ```
+
 
 至此，阶段一的 6 课全部结束。本阶段覆盖了“为什么被拦、内核怎么判、标签长什么样、模式红线在哪、怎么用 `-Z` 观测”。接下来进入阶段二，真正动手把 Linux 上最常见的线上故障全部干掉！
 
@@ -388,6 +403,7 @@ restorecon -RFv /srv/www/myapp
 semanage fcontext -l -C
 ```
 
+
 #### 善用 `-e`（equivalence，路径等价映射）省力十倍
 
 如果你的应用整体搬迁到了 `/data/www`（想完全复用 `/var/www` 下几十条官方默认子规则，包括静态目录、CGI、日志、缓存等），不需要一条条抄正则，一条 `-e` 搞定：
@@ -398,9 +414,12 @@ semanage fcontext -a -e /var/www /data/www
 restorecon -RFv /data/www
 ```
 
+
 <details><summary>坑点排查：为什么我写了 '/srv/www/app/*' 执行 restorecon 却没生效？</summary>
 
-因为 `semanage fcontext` 使用的是 **PCRE 正则表达式**，不是 Shell 通配符！在正则里，`/` 后面的 `*` 表示“零个或多个斜杠”，完全不是匹配任意文件名。正确覆盖“目录本身 + 其下任意层级子文件与子目录”的标准写法永远是 **`'/srv/www/app(/.*)?'`**。想确认正则写没写对，执行 `restorecon -nRFv /srv/www/app`（加 `-n` 预览不真正修改）即可一眼看出哪些文件会被重标。
+因为 `semanage fcontext` 使用的是 **PCRE 正则表达式**，不是 Shell 通配符！在正则里，`/` 后面的 `*` 表示“零个或多个斜杠”，完全不是匹配任意文件名。正确覆盖“目录本身 + 其下任意层级子文件与子目录”的标准写法永远是 **`'/srv/www/app(/.*)?'`**。
+
+想确认正则写没写对，执行 `restorecon -nRFv /srv/www/app`（加 `-n` 预览不真正修改）即可一眼看出哪些文件会被重标。
 </details>
 
 ---
@@ -444,6 +463,7 @@ ls -Z /etc/nginx/conf.d/site.conf
 # 恢复为 system_u:object_r:httpd_config_t:s0
 ```
 
+
 > **发布流水线建议**：任何涉及把构建产物放进 `/etc`、`/var/www`、`/srv`、`/usr/local/bin` 的 Ansible / Shell 部署脚本，都在末尾幂等地加上 `restorecon -RF`（或使用 `ansible.builtin.copy` 的 `setype` 参数），从此彻底告别“上次发版好好的，这次突然挂了”。
 
 ---
@@ -471,6 +491,7 @@ setsebool httpd_can_network_connect on
 # 5. 【生产标准】持久化修改（加 -P 写入策略库，重启保留）
 setsebool -P httpd_can_network_connect on
 ```
+
 
 > **提示**：执行 `setsebool -P` 通常会有 1–3 秒停顿，因为它正在重新编译并重载内核中的条件策略块，这是正常现象，切勿中途 `Ctrl+C` 打断。
 
@@ -518,6 +539,7 @@ semanage port -l | grep -w http_port_t
 semanage port -l | grep -E '\b(2222|8080|9000)\b'
 ```
 
+
 你会看到：`8080` 通常已经在 `http_cache_port_t` 中（或 `http_port_t`），而 `2222` 根本没在 `ssh_port_t` 名单里，落入了兜底类型 `unreserved_port_t`。
 
 #### 新增（`-a`）、修改（`-m`）与删除（`-d`）端口映射
@@ -540,6 +562,7 @@ semanage port -l -C
 # 案例 5：回滚删除某条自定义端口映射
 semanage port -d -t ssh_port_t -p tcp 2222
 ```
+
 
 #### 常见服务端口类型对照表
 
@@ -572,6 +595,7 @@ semanage fcontext -a -t httpd_sys_content_t '/srv/web/prod(/.*)?'
 restorecon -RFv /srv/web/prod
 ```
 
+
 #### 场景 B：Laravel / WordPress 无法写入 `uploads/`、`storage/` 或 `cache/`
 
 **切记不要把整个站点目录都改成 `httpd_sys_rw_content_t`！** 这样一旦某个上传插件有漏洞，攻击者就能直接覆盖你的 `index.php` 核心代码。正确的最小权限隔离是**“代码只读、数据可写”**：
@@ -588,12 +612,14 @@ semanage fcontext -a -t httpd_sys_rw_content_t '/srv/web/prod/storage(/.*)?'
 restorecon -RFv /srv/web/prod
 ```
 
+
 #### 场景 C：自定义日志目录 `/data/logs/nginx` 导致 Nginx 启动失败
 
 ```bash
 semanage fcontext -a -t httpd_log_t '/data/logs/nginx(/.*)?'
 restorecon -RFv /data/logs/nginx
 ```
+
 
 #### 场景 D：Nginx 反向代理到本机后端 `http://127.0.0.1:8088` 返回 `502 Bad Gateway`
 
@@ -606,6 +632,7 @@ setsebool -P httpd_can_network_connect on
 # 2. 若需进一步收紧或端口不在 http_port_t，可核对端口标签
 semanage port -l | grep -E '\b8088\b'
 ```
+
 
 #### Web 栈常用 SELinux 文件类型分工表
 
@@ -640,6 +667,7 @@ ls -Za /home/ops/.ssh
 restorecon -RFv /home/ops/.ssh
 ```
 
+
 如果公司把 `AuthorizedKeysFile` 迁到了自定义路径（例如 `/etc/ssh/authorized_keys/%u`），别忘了用 `semanage fcontext` 给它打上 `ssh_home_t` 或检查策略是否允许 `sshd_t` 读取。
 
 #### 案例 2：将 MySQL / MariaDB 数据目录迁到 `/data/mysql` 后无法启动
@@ -663,6 +691,7 @@ semanage fcontext -a -t mysqld_log_t '/data/logs/mysql(/.*)?'
 restorecon -RFv /data/logs/mysql
 ```
 
+
 #### 案例 3：NFS 挂载盘上的文件标签全是 `nfs_t`，服务拒绝读写
 
 NFSv3 默认不支持在服务端与客户端之间完整透传 SELinux 扩展属性，挂载到客户端后整块目录通常被统一标成 `nfs_t`。直接给 `httpd_t` 或 `mysqld_t` 写手写策略大可不必，官方已提供专门开关：
@@ -680,6 +709,7 @@ setsebool -P virt_use_nfs on
 # 如确定整块挂载盘专供单一服务使用，也可在 /etc/fstab 用 context= 挂载选项指定
 # 10.0.0.10:/export/web  /mnt/web  nfs  defaults,context="system_u:object_r:httpd_sys_content_t:s0"  0 0
 ```
+
 
 > **NFSv4.2 进阶提示**：在 RHEL 8/9 之间使用 NFSv4.2 时，内核已支持 **Labeled NFS（`security_label`）**，可在服务端与客户端间真实传递 `security.selinux` 上下文，从而不要把整块共享盘笼统放行给所有服务。
 
@@ -718,6 +748,7 @@ setsebool -P virt_use_nfs on
        └─ 验证业务功能完整 + 观察 10 分钟无新增预期外 AVC
 ```
 
+
 #### 阶段二常用排障命令速查对照表
 
 | 排查目标 | 推荐命令 | 注意事项 |
@@ -749,11 +780,13 @@ setsebool -P virt_use_nfs on
 type=AVC msg=audit(1735391204.112:842): avc:  denied  { read } for  pid=2140 comm="nginx" name="index.html" dev="nvme0n1p2" ino=1048921 scontext=system_u:system_r:httpd_t:s0 tcontext=unconfined_u:object_r:admin_home_t:s0 tclass=file permissive=0
 ```
 
+
 #### 真实 Android `logcat` 示例解剖
 
 ```text
 08-19 14:22:18.305   612   612 W hal_camera_defa: type=1400 audit(0.0:194): avc:  denied  { read write open } for  name="video99" dev="tmpfs" ino=18234 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:device:s0 tclass=chr_file permissive=0
 ```
+
 
 #### 逐字段字典对照表
 
@@ -781,6 +814,7 @@ ausearch -a 842
 # 绝招 2：直接按 inode 反查（配合 -xdev 限定在同一分区，速度快）
 find /srv -xdev -inum 1048921 -ls
 ```
+
 
 另外，也可以随时回到第 1 课嵌入的交互实验室「① AVC 日志逐字段解码器」，直接粘贴日志行自动高亮解析四元组和推荐修复命令。
 
@@ -821,6 +855,7 @@ sealert -a /var/log/audit/audit.log
 journalctl -k -g "avc:.*denied" --since "30 min ago"
 ```
 
+
 #### 读懂 `audit2why` 输出的 4 类典型结论
 
 1. **`Missing type enforcement (TE) allow rule`**：策略里真的缺少对应 `allow`，需先确认文件标签（`ls -Z`）是否本来就错了，确认标签无误后再考虑写 `.te`。
@@ -842,6 +877,7 @@ audit2allow -a -M mypol
 semodule -i mypol.pp
 ```
 
+
 这句话看似“优雅”，实际上是在给你的系统埋下极其隐蔽的越权隐患！
 
 #### 直接 `audit2allow -a -M` 的四大致命缺陷
@@ -851,6 +887,7 @@ semodule -i mypol.pp
    ```text
    allow httpd_t admin_home_t:file { read open getattr };
    ```
+
    这一句话直接**授权 Nginx 读取整台服务器管理员家目录里的所有文件（包括 SSH 私钥）**。
 3. **无视现成布尔值与端口体系**：遇到外连或非标端口，它往往生成宽泛的 `unreserved_port_t` 放行，而不是精确的 `semanage port` 或布尔开关。
 4. **可能生成跨服务越权组合**：某些宽泛权限（如 `dac_override`、`execmem`、`sys_admin`）一旦被机械复制进 `.te`，就等于拆掉了 SELinux 最核心的纵深防御。
@@ -863,6 +900,7 @@ ausearch -m avc -ts recent -c my_daemon | audit2allow -w -R
 
 # -w（why）先看解释；-R（reference）尝试生成更安全的官方接口宏而不是裸 allow
 ```
+
 
 #### 审核任何自动生成 `.te` 的 5 道红线（一票否决）
 
@@ -891,6 +929,7 @@ ausearch -m avc -ts recent -c my_daemon | audit2allow -w -R
 规则动词  源类型/属性  目标类型/属性 : 客体类别 { 权限列表 };
 ```
 
+
 #### 五大核心规则动词对照表
 
 | 规则动词 | 语义 | Linux / Android 典型用法 |
@@ -915,6 +954,7 @@ allow backup_t data_file_type:file { getattr open read };
 # 在规则中还可以使用减号排除个别例外（常见于 Android neverallow）
 neverallow { domain -init -system_server } system_data_file:dir write;
 ```
+
 
 #### 常见权限集与宏观缩写
 
@@ -978,6 +1018,7 @@ allow acme_agent_t acme_agent_log_t:file { getattr open append create };
 # 禁止写入二进制本身与配置目录——即使服务被攻破也无法自我持久化篡改！
 ```
 
+
 *(提示：在生产 RHEL 完整 Reference Policy 开发环境中，通常使用 `policy_module(acme_agent, 1.0.0)` 搭配 `domain_type()`、`files_type()`、`init_daemon_domain()` 等标准宏，避免手写冗长 `require {}` 块)*
 
 **2. 上下文文件 `acme_agent.fc`**：
@@ -988,6 +1029,7 @@ allow acme_agent_t acme_agent_log_t:file { getattr open append create };
 /var/lib/acme-agent(/.*)?             gen_context(system_u:object_r:acme_agent_data_t,s0)
 /var/log/acme-agent(/.*)?             gen_context(system_u:object_r:acme_agent_log_t,s0)
 ```
+
 
 注意第一行中间的 `--`：它表示只匹配**普通文件（regular file）**；`-d` 表示目录，`-l` 表示软链接，`-c` 表示字符设备。
 
@@ -1004,6 +1046,7 @@ interface(`acme_agent_read_data',`
     allow $1 acme_agent_data_t:file { getattr open read };
 ')
 ```
+
 
 > **架构设计准则**：不要为了省事直接让 `myapp_t` 复用 `initrc_t` 或 `unconfined_t`。哪怕从最小可用的一小份 `acme_agent.te` 开始，也能把服务牢牢关在自己的沙箱笼子里，后续通过 RPM / 配置管理持续迭代。
 
@@ -1030,6 +1073,7 @@ semodule -i acme_agent.pp
 restorecon -RFv /usr/local/bin/acme-agent /etc/acme-agent /var/lib/acme-agent /var/log/acme-agent
 ```
 
+
 #### 如果使用 Reference Policy 宏（`policy_module(...)`）
 
 在安装了 `selinux-policy-devel` 的 RHEL / Rocky / Fedora 开发机上，推荐使用官方 Makefile 一步编译：
@@ -1041,6 +1085,7 @@ dnf install -y selinux-policy-devel
 # 使用系统 Makefile 一键编译 .te + .fc + .if -> .pp
 make -f /usr/share/selinux/devel/Makefile acme_agent.pp
 ```
+
 
 #### 策略模块日常运维与回滚管理
 
@@ -1096,6 +1141,7 @@ semodule -c -E fix_all_99
 cat fix_all_99.cil
 ```
 
+
 典型的 CIL 规则长这样——括号前缀，读起来非常直白：
 
 ```lisp
@@ -1104,12 +1150,14 @@ cat fix_all_99.cil
 (neverallow untrusted_app vendor_file (file (execute)))
 ```
 
+
 你甚至可以直接写极短的 `.cil` 文件并通过 `semodule -i custom_rule.cil` 加载，而不必折腾 `.mod`/`.pp` 打包：
 
 ```bash
 # 验证并安装单文件 CIL（如仅需在测试环境临时调试一条规则）
 semodule -i my_minimal_rule.cil
 ```
+
 
 **但在正式团队协作中**，建议依然以 `.te` + `.fc`（Linux）或 AOSP 分层 `.te` + `*_contexts`（Android）作为唯一可信源码入库 Git，让 CIL 扮演底层中间表示与反审计工具的角色。
 
@@ -1139,6 +1187,7 @@ semodule -i my_minimal_rule.cil
 容器 B 挂载卷：system_u:object_r:container_file_t:s0:c307,c911
 ```
 
+
 内核在判定 `container_t` 能否读写 `container_file_t` 时，除了检查 TE 的 `allow` 规则，还要过一道 **MCS 约束（constraint）**：
 
 > 进程所携带的类别集合，**必须完整包含（dominate）**目标文件所携带的类别集合。
@@ -1156,6 +1205,7 @@ ps -eZ | grep -E "container_t|svirt_t"
 # 查看容器运行时给挂载卷打上的标签
 ls -Zd /data/app_a /data/app_b
 ```
+
 
 #### 单纯靠 Linux Namespace / Cgroup 够吗？为什么还需要 SELinux？
 
@@ -1205,6 +1255,7 @@ podman run -d --name web-2 \
 ls -Zd /data/pg-prod /data/shared-web
 ```
 
+
 #### 致命红线：绝对禁止对系统目录加 `:z` 或 `:Z`。
 
 ```bash
@@ -1215,7 +1266,10 @@ ls -Zd /data/pg-prod /data/shared-web
 # -v /home/ops:/work:Z
 ```
 
-如果你手滑执行了 `-v /etc:/etc:Z`，容器引擎会瞬间递归把宿主机 `/etc` 下的所有配置文件（`passwd`、`shadow`、`ssh/`）全部改标成 `container_file_t:s0:cX,cY`——宿主机上的 `sshd`、`systemd`、`sudo` 会当场大面积失效！如果真的不幸误操作，**立刻不要重启 SSH 断开现有 root 会话**，第一时间在当前终端执行 `restorecon -RFv /etc` 抢救。
+
+如果你手滑执行了 `-v /etc:/etc:Z`，容器引擎会瞬间递归把宿主机 `/etc` 下的所有配置文件（`passwd`、`shadow`、`ssh/`）全部改标成 `container_file_t:s0:cX,cY`——宿主机上的 `sshd`、`systemd`、`sudo` 会当场大面积失效！
+
+如果真的不幸误操作，**立刻不要重启 SSH 断开现有 root 会话**，第一时间在当前终端执行 `restorecon -RFv /etc` 抢救。
 
 <details><summary>容器踩坑：必须挂载 Docker/Podman socket（/var/run/docker.sock）时怎么办？</summary>
 
@@ -1256,6 +1310,7 @@ spec:
       persistentVolumeClaim:
         claimName: web-data-pvc
 ```
+
 
 #### Kubernetes SELinux 挂载优化：`SELinuxMount` 特性
 
@@ -1353,6 +1408,7 @@ set_prop(hal_acme_sensor_default, vendor_acme_prop)
 get_prop(hal_acme_sensor_default, vendor_acme_prop)
 ```
 
+
 #### Android 调试专属实用技巧
 
 1. **`file_contexts` 里匹配属性或路径注意正则转义**：文件名里的点号 `.` 要写成 `\.`，尤其是二进制路径与服务名。
@@ -1361,7 +1417,9 @@ get_prop(hal_acme_sensor_default, vendor_acme_prop)
 
 <details><summary>注意：Android 新版本对属性命名前缀有什么硬性规定？</summary>
 
-在 Treble 架构下，`vendor` 分区的策略定义的属性必须使用 `vendor.*`、`persist.vendor.*`、`ro.vendor.*`、`ctl.vendor.*` 等标准前缀，并且推荐用宏 **`vendor_internal_prop()`**（仅 vendor 内部可读可写）或 **`vendor_public_prop()`**（允许 system/app 受控读取）。如果直接声明无前缀或跨分区 `sys.*` 属性，编译期会被 `neverallow` 与属性校验脚本直接拦截。
+在 Treble 架构下，`vendor` 分区的策略定义的属性必须使用 `vendor.*`、`persist.vendor.*`、`ro.vendor.*`、`ctl.vendor.*` 等标准前缀，并且推荐用宏 **`vendor_internal_prop()`**（仅 vendor 内部可读可写）或 **`vendor_public_prop()`**（允许 system/app 受控读取）。
+
+如果直接声明无前缀或跨分区 `sys.*` 属性，编译期会被 `neverallow` 与属性校验脚本直接拦截。
 </details>
 
 ---
@@ -1374,6 +1432,7 @@ get_prop(hal_acme_sensor_default, vendor_acme_prop)
 libsepol.report_failure: neverallow on line 412 of system/sepolicy/public/domain.te
 (or line 12345 of policy.conf) violated by allow hal_camera_default system_data_file:file { read write open };
 ```
+
 
 很多初级工程师的第一反应是：“我去把 `system/sepolicy/public/domain.te` 第 412 行的 `neverallow` 删掉或者加个 `-hal_camera_default` 例外吧！”
 
@@ -1422,11 +1481,13 @@ allow parent_t child_t:process transition;
 allow child_t child_exec_t:file entrypoint;
 ```
 
+
 同时，还需要一条**自动触发规则**（否则父进程必须显式调用 `setexeccon()`）：
 
 ```text
 type_transition parent_t child_exec_t:process child_t;
 ```
+
 
 > **安全直觉**：这三条就像机场安检——① 你得拿得到登机牌（`execute`）；② 边检允许你从国内区切到国际区（`transition`）；③ 该登机口确实归目标航班使用（`entrypoint`）。缺任何一条，攻击者都无法任意把进程切进某个受限或高权域。
 
@@ -1447,6 +1508,7 @@ type_transition parent_t child_exec_t:process child_t;
 # 当 httpd_t 在类型为 var_log_t 的目录里创建新文件时，自动把新文件标为 httpd_log_t
 type_transition httpd_t var_log_t:file httpd_log_t;
 ```
+
 
 甚至还支持**按文件名精确匹配**（Named File Transition）：比如仅当创建名字恰好叫 `nginx.pid` 的文件时，自动打上 `httpd_var_run_t`。
 
@@ -1477,6 +1539,7 @@ seinfo -a port_type -x | grep http
 seinfo --permissive
 ```
 
+
 #### `sesearch`：像 SQL 一样精准查询全局规则
 
 ```bash
@@ -1495,6 +1558,7 @@ sesearch -A -s httpd_t -c capability -p dac_override
 # 5. 检查域转换链路：init_t 执行 httpd_exec_t 会变成什么域？
 sesearch -T -s init_t -t httpd_exec_t -c process
 ```
+
 
 #### Android 平台的对应审计工具
 
@@ -1515,7 +1579,7 @@ sesearch -T -s init_t -t httpd_exec_t -c process
 
 ---
 
-### 第 29 课 `【进阶精通】` CI/CD 策略检查、audit 性能调优与日志限速防雪崩
+### 第 29 课 `【进阶精通】` CI/CD（自动化测试与发布流水线） 策略检查、audit 性能调优与日志限速防雪崩
 
 把 SELinux 带进大规模生产集群时，有两个工程问题往往在“上线后第一周”暴露：**一是手工写 `.te` 没有自动化门禁，二是某个服务异常狂刷 `avc: denied` 把磁盘和 CPU 打满！**
 
@@ -1543,6 +1607,7 @@ auditctl -s
 # -b 8192：增大内存 backlog，避免突发尖峰丢事件
 # -r 200：每秒最多记录 200 条事件，超过限速丢弃并打一条速率限制提醒
 ```
+
 
 | 调优参数 | 文件位置 | 推荐生产起始值 | 工程作用 |
 | --- | --- | --- | --- |
@@ -1606,6 +1671,7 @@ auditctl -s
   ├─ 所有策略模块与 fcontext 写入 Ansible / Terraform / RPM，禁止手工漂移
   └─ 开启自动化巡检告警：任一节点偏离 Enforcing 立刻 P1 告警
 ```
+
 
 #### 应急回滚分级预案表（按影响范围最小化执行）
 
@@ -1795,6 +1861,7 @@ alias rconpreview='restorecon -nRFv'
 # 5. Android 一键抓取过滤后的 AVC 行
 alias adbsel='adb logcat -d -b all | grep "avc:.*denied"'
 ```
+
 
 ### 常见失误复盘
 

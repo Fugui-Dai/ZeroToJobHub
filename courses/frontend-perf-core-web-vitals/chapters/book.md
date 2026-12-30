@@ -1,5 +1,6 @@
 # 前端性能优化、Core Web Vitals 与 PWA 实战
 
+
 > 官方文档直链（100% 离线正文仅把链接作为参考，不加载外部资源）：[web.dev Core Web Vitals](https://web.dev/articles/vitals) · [Chrome Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) · [MDN Service Worker API](https://developer.mozilla.org/zh-CN/docs/Web/API/Service_Worker_API)
 >
 > 版本基线：`Core Web Vitals · HTTP 缓存 · Service Worker / PWA`（指标阈值与浏览器 API 支持度以官方最新文档为准）；前置建议：掌握 JavaScript、浏览器基础与常见构建工具。
@@ -162,7 +163,7 @@ try {
 | 指令 | 作用范围 | 优先级 | 典型用途 | 常见误用 |
 | :--- | :--- | :--- | :--- | :--- |
 | `<link rel="preload">` | 当前页关键资源 | 高 | 晚发现的 LCP 主图、首屏核心 `.woff2` | 预加载过多折叠下资源抢带宽 |
-| `<link rel="modulepreload">` | 当前页 ES 模块图 | 高 | 核心入口与依赖模块 | 忽略跨域 CORS 属性匹配 |
+| `<link rel="modulepreload">` | 当前页 ES 模块图 | 高 | 核心入口与依赖模块 | 忽略跨域 CORS（跨域资源共享） 属性匹配 |
 | `<link rel="prefetch">` | 未来可能跳转的下一页 | 低（空闲） | 详情页 JS chunk | 误用于当前页关键资源 |
 | `fetchpriority="high"` | 单个 `<img>`/`<link>` | 提示浏览器提权 | 首屏 LCP `<img>` 标签 | 所有图片都标 `high` 等于没标 |
 

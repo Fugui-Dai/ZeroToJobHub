@@ -1,5 +1,6 @@
 # 高频算法面试套路与母题通关
 
+
 > 官方文档直链（100% 离线正文只把链接作为参考，不加载外部资源）：[LeetCode 学习平台](https://leetcode.com/explore/) · [Python 官方文档](https://docs.python.org/3/) · [Java Collections 文档](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collection.html) · [MDN JavaScript 参考](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference)
 >
 > 版本基线：高频数据结构与算法模板 · Python / Java / JavaScript；前置建议：掌握一门语言的变量、循环、函数、数组与基础递归，不要求先刷过大量题目

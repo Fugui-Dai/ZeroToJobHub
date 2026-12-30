@@ -1,5 +1,6 @@
 # 计算机视觉（OpenCV/YOLO）与具身智能仿真入门（20 课 + 3 附录）
 
+
 > **合规与安全红线**：视觉采集与目标识别严禁用于非法偷拍、侵犯他人隐私或危险攻击用途；开源权重优先选择 `.safetensors` 或经核验的官方发布源，拒绝加载陌生 `.pkl`/`.pt` Pickle 文件；真机机械臂与移动机器人调试阶段必须具备独立硬件物理急停（E-stop）开关、软硬限位与安全围栏。
 
 > **前置知识与本课定位**：请先掌握 [《Python 基础》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html) 与 [《数理逻辑桥接课》](../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html)，后续衔接 [《PyTorch 与 AI 工程化》](../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html) 与 [《机器人 ROS 2》](../robotics-ros2-course/机器人与ROS2_具身智能实战教程.html)。

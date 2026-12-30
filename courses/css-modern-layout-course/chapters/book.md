@@ -1,5 +1,11 @@
 # CSS 现代布局零基础到 Flex / Grid 响应式与动效精通（24 课 + 2 附录）
 
+> **一分钟学习坐标**
+> - **现行基线**：以当前浏览器稳定版支持的 CSS 为基线：全局 box-sizing: border-box，一维用 Flexbox、二维用 Grid，组件自适应优先 @container，标题与小间距可用 clamp()。float 只保留文字环绕等历史/特殊用途，新页面布局不用它；雪碧图仅作历史方案了解，图标优先内联 SVG 或 SVG Sprite。
+> - **主线范围**：层叠与计算样式管线 → content-box 盒模型 → border-box 盒模型
+> - **完成证据**：同一组件随父容器改变，字号不超过边界，无横向滚动，SVG 图标清晰且可换色。
+> - **边界提醒**：样式来源须自有或获授权，字体、图标和图片遵守许可证；不要让焦点样式消失，不要把关键说明只放在颜色或动画中。动画避免闪烁、突然位移与无限高耗合成层，并支持 prefers-reduced-motion 降级。
+
 > **权威官方文档**：[MDN CSS 官方中文手册](https://developer.mozilla.org/zh-CN/docs/Web/CSS) · [web.dev Learn CSS](https://web.dev/learn/css) · [Can I Use 浏览器兼容性查询](https://caniuse.com/)
 >
 > **为什么把 CSS 布局单独拆成 24 课？** 过去把 HTML + CSS + JS 塞在同一本入门书里，新手写网页时 **80% 的崩溃都花在“元素怎么死活不居中、手机端怎么爆屏错位、样式为什么覆盖不掉”**！本课彻底告别过时的 `float` 清除浮动黑魔法，用现代 **Flexbox + CSS Grid + CSS 变量 + 响应式** 一气呵成打通前端视觉内功！所有示例均无需任何框架与外链，保存为 `.html` 文件双击即可离线查看效果。
@@ -8,17 +14,23 @@
 
 ### 第 1 课 `【零基础必修】` 一切皆盒子：彻底搞懂 `box-sizing: border-box`
 
-> **大白话类比**：网页上的每一个按钮、图片、段落都是一个**快递纸箱**——最里面是货物（`content`）、防撞泡沫是内边距（`padding`）、纸箱壁厚是边框（`border`）、箱子之间留的走廊是外边距（`margin`）。
+#### ① 痛点 / 画面感
 
-初学者最容易崩溃的瞬间是：“我明明写了 `width: 50%` 两个卡片并排，为什么第二张掉到下一行去了？”答案十有八九藏在默认盒模型 `content-box` 里。
+你一定遇到过这种抓狂瞬间：「我明明写了两个 `width: 50%` 的卡片并排，为什么第二张掉到下一行去了？」
 
-| 属性 | 默认 `content-box` 计算方式 | 现代 `border-box` 计算方式 |
-| --- | --- | --- |
-| `width: 200px` | 仅指货物宽度（不含泡沫与纸箱壁） | **最终总宽度**（货物 + 内边距 + 边框） |
-| 再加 `padding: 20px; border: 2px solid` | 实际占用 `200 + 40 + 4 = 244px` | 实际占用仍是 **`200px`**，内容区自动缩为 `156px` |
-| 两张 `width: 50%` 卡片加内边距 | 总宽超过 `100%`，立刻换行爆掉 | 总宽严格等于 `100%`，心算零出错 |
+把网页上的每个按钮、图片、段落都想象成一个**快递纸箱**：
+- 最里面是**货物**（`content`）
+- 防撞泡沫是**内边距**（`padding`）
+- 纸箱壁厚是**边框**（`border`）
+- 箱子之间的走廊是**外边距**（`margin`）
 
-#### 可直接运行的盒模型对比代码
+默认模式下，浏览器算宽度**只算货物不算纸箱壁和泡沫**，一加 `padding` 就会变胖撑破整行。
+
+#### ② 最小可跑步骤（1-2-3）
+
+1. 新建文件 `box-demo.html`，完整复制下方代码粘进去并保存。
+2. 双击 `box-demo.html`，用 Chrome 或 Edge 打开。
+3. 肉眼对比上下两个方框的总宽度。
 
 ```html
 <!doctype html>
@@ -55,26 +67,42 @@
 </html>
 ```
 
-#### 外边距折叠（Margin Collapse）避坑
+#### ③ 预期效果 / 输出
 
-> **避坑提醒**：普通文档流中，**上下相邻**的两个块级元素若分别写了 `margin-bottom: 20px` 和 `margin-top: 30px`，最终间距不是 `50px`，而是取最大值 **`30px`**！这就是著名的“外边距折叠”。另外，父子元素之间若父容器没有 `border` 或 `padding`，子元素的 `margin-top` 会“顶穿”父容器。
+- 浏览器里会出现上下两个圆角直角方框：
+  - **上面的蓝框**（`border-box`）：总宽度稳稳停在 **`240px`**，文字在里面安静居中留白。
+  - **下面的红框**（`content-box`）：明明也写了 `width: 240px`，但肉眼明显比蓝框**向右多凸出一大截（`48px`）**，实际总宽被撑到了 `288px`！
 
-- **标准救火方案**：布局内部间距优先使用父容器的 **`gap`**（Flex/Grid）或统一只写 **`margin-bottom`**（单方向间距原则），彻底告别折叠玄学。
-- **DevTools 排错**：按 F12 → 选中元素 → 点右侧 **Computed（计算样式）**，最上方会画出蓝/绿/黄/橙四色盒模型图，悬停数字就能实时在页面高亮 `content / padding / border / margin`。
+#### ④ 新手报错现场（先避开这两个坑）
 
-<details>
-<summary>小练习：把一个 300px 宽的卡片加 16px 内边距和 2px 边框，内容区还剩多少？</summary>
-在 `box-sizing: border-box` 下，内容区宽度 = `300 - 16*2 - 2*2 = 264px`。你可以在 Chrome DevTools 的 Computed 盒模型图中间蓝色区域直接验证数字 `264`。
-</details>
+- **坑 1：两个 `width: 50%` 卡片加了 `padding` 后换行掉下来**
+  原因就是忘了在 CSS 第一行写 `*, *::before, *::after { box-sizing: border-box; }`。加上后心算宽度永远零误差。
+- **坑 2：上下两个盒子分别写了 `margin-bottom: 20px` 和 `margin-top: 30px`，间距却不是 `50px` 而是 `30px`！**
+  这就是「外边距折叠（Margin Collapse）」。布局内部间距优先用父容器 **`gap`**，或统一只写单方向 `margin-bottom`。
 
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 工程规范（选读）</summary>
 
-#### CSS 渲染管线与样式文件组织结构
+| 属性 | 默认 `content-box` 计算方式 | 现代 `border-box` 计算方式 |
+| --- | --- | --- |
+| `width: 200px` | 仅指货物宽度（不含泡沫与纸箱壁） | **最终总宽度**（货物 + 内边距 + 边框） |
+| 再加 `padding: 20px; border: 2px solid` | 实际占用 `200 + 40 + 4 = 244px` | 实际占用仍是 **`200px`**，内容区自动缩为 `156px` |
+| 两张 `width: 50%` 卡片加内边距 | 总宽超过 `100%`，立刻换行爆掉 | 总宽严格等于 `100%`，心算零出错 |
+
+**外边距折叠补充**：父子元素之间，若父容器没有 `border` 或 `padding`，子元素的 `margin-top` 会「顶穿」父容器。
+
+**DevTools 排错**：按 `F12` → 选中元素 → 点右侧 **Computed（计算样式）**，最上方会画出蓝/绿/黄/橙四色盒模型图，悬停数字就能实时高亮 `content / padding / border / margin`。
+
+**小练习与答案**：把一个 `300px` 宽的卡片加 `16px` 内边距和 `2px` 边框，在 `box-sizing: border-box` 下内容区还剩多少？答案：`300 - 16*2 - 2*2 = 264px`（可在 DevTools Computed 蓝色区直接核验）。
+
+**CSS 渲染管线与样式文件组织结构**：
 
 ```text
-HTML + CSS ──► DOM + CSSOM ──► Render Tree ──► Layout (几何计算) ──► Paint (绘制) ──► Composite (合成)
+HTML + CSS -> DOM + CSSOM -> Render Tree
+           -> Layout(几何计算) -> Paint(绘制) -> Composite(合成)
 ```
 
-- **三大基础规则**：**层叠（Cascade）** 决定同属性冲突谁赢；**优先级（Specificity）** `!important > 内联 > #id > .class/属性/伪类 > 元素`；**盒模型** 全局统一 `*, *::before, *::after { box-sizing: border-box; }`。
+- **三大基础规则**：**层叠（Cascade）**决定同属性冲突谁赢；**优先级（Specificity）** `!important > 内联 > #id > .class/属性/伪类 > 元素`；**盒模型**全局统一 `*, *::before, *::after { box-sizing: border-box; }`。
 
 ```text
 styles/
@@ -84,20 +112,23 @@ styles/
 └── components.css       # 按钮、卡片、表单组件样式
 ```
 
+</details>
+
 ### 第 2 课 `【零基础必修】` 行内 vs 块级 vs 行内块：为什么 `<span>` 设宽高没反应？
 
-> **大白话类比**：`block` 像**大卡车**，一条车道独占一整行；`inline` 像**排队过桥的行人**，顺着文字一个个挨着走，你强行给行人塞个“固定占地 2 米宽”的牌子他根本不听；`inline-block` 则是**可停靠的小板凳**，既能并排坐，又能自定义长宽。
+#### ① 痛点 / 画面感
 
-很多新手给 `<a>` 链接或 `<span>` 标签写了 `width: 120px; height: 40px; margin-top: 20px;`，刷新页面纹丝不动，误以为浏览器坏了。原因是 `display` 默认值不同：
+给 `<a>` 链接或 `<span>` 标签写了 `width: 120px; height: 40px; margin-top: 20px;`，刷新页面却纹丝不动？不是浏览器坏了，是它们的「交通规则（`display`）」不一样：
 
-| `display` 类型 | 代表标签 | 能否并排 | `width / height` | 上下 `margin` | 典型场景 |
-| --- | --- | --- | --- | --- | --- |
-| `block` | `div / p / h1 / section / ul` | 否（独占一行） | 生效 | 生效 | 页面区块、文章段落、卡片容器 |
-| `inline` | `span / a / strong / em / code` | 是（随文本换行） | **无效** | **无效**（左右有效） | 文内高亮词、行内超链接 |
-| `inline-block` | `img / input / button`（近似） | 是 | 生效 | 生效 | 旧式徽章、图文混排小按钮 |
-| `inline-flex` | 自定义容器 | 是 | 生效 | 生效 | **现代首选**：带图标的徽章、胶囊按钮 |
+- **`block`** 像**大卡车**：独占一整行车道，宽高和上下间距都管用。
+- **`inline`** 像**排队过桥的行人**：顺着文字挨着走，你强行塞给他「占地 2 米宽」的牌子他根本不听。
+- **`inline-block` / `inline-flex`** 像**可停靠的小板凳**：既能并排坐，又能自定义长宽。
 
-#### 可直接运行的三态对比与徽章实战
+#### ② 最小可跑步骤（1-2-3）
+
+1. 新建 `display-demo.html`，完整复制下方代码保存。
+2. 双击用浏览器打开，对比红框 `<span>`、蓝底标签和深色 `● 在线` 胶囊。
+3. 打开 `F12` 鼠标悬停在红框上，确认它的宽度根本没变成 `140px`。
 
 ```html
 <!doctype html>
@@ -153,37 +184,41 @@ styles/
 </html>
 ```
 
-#### 隐藏细节：行内间隙与图片底部白边
+#### ③ 预期效果 / 输出
 
-- **神秘 4px 缝隙**：两个 `inline-block` 标签在 HTML 里换行书写，中间会出现一个小空格（HTML 把换行当空白符）；图片 `<img>` 默认是 `inline`，按文字基线对齐会导致底部莫名多出 3~4px 缝隙。
-- **根治方案**：图片统一重置 `img { display: block; max-width: 100%; }`；一排徽章或导航按钮改用父级 `display: flex; gap: 8px;`，比 `inline-block` 干净十倍。
+- **第一行红框**：紧贴「无效宽高 span」几个字的大小，既没有变宽成 `140px`，也没有撑高到 `44px`，上下间距也没推开任何文字。
+- **第二行**：两个蓝底圆角「标签 A」「标签 B」乖乖并排且宽度一致（`120px`）；旁边黑色胶囊「● 在线」圆点与文字稳稳垂直居中。
 
-<details>
-<summary>小练习：为什么 `<span>` 加 `padding-top: 20px` 能看到背景变高，但不会推开上一行文字？</summary>
-行内元素的垂直 `padding` 和 `border` 只会“画”出来，不参与行高（line-box）布局计算，所以容易盖住上下行文字。需要真实撑开空间时，改用 `display: inline-block` 或 `display: inline-flex`。
+#### ④ 新手报错现场（两个高频坑）
+
+- **坑 1：给 `<span>` 或 `<a>` 设宽高没反应** — 先看它默认是不是 `inline`，改用 `display: inline-block` 或更推荐的 `display: inline-flex`。
+- **坑 2：两个 `inline-block` 中间莫名有 `4px` 缝隙，或 `<img>` 底部多出一条白边** — HTML 换行被当成空格；图片默认按文字基线对齐。统一重置 `img { display: block; max-width: 100%; }`，并排按钮改用父级 `display: flex; gap: 8px;`。
+
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 工程规范（选读）</summary>
+
+| `display` 类型 | 代表标签 | 能否并排 | `width / height` | 上下 `margin` | 典型场景 |
+| --- | --- | --- | --- | --- | --- |
+| `block` | `div / p / h1 / section / ul` | 否（独占一行） | 生效 | 生效 | 页面区块、文章段落、卡片容器 |
+| `inline` | `span / a / strong / em / code` | 是（随文本换行） | **无效** | **无效**（左右有效） | 文内高亮词、行内超链接 |
+| `inline-block` | `img / input / button`（近似） | 是 | 生效 | 生效 | 旧式徽章、图文混排小按钮 |
+| `inline-flex` | 自定义容器 | 是 | 生效 | 生效 | **现代首选**：带图标的徽章、胶囊按钮 |
+
+**小练习与答案**：为什么 `<span>` 加 `padding-top: 20px` 能看到背景变高，却不推开上一行文字？因为行内元素的垂直 `padding` 和 `border` 只会「画」出来，不参与行高（line-box）布局计算，所以会盖住上下行文字；需撑开空间请改用 `inline-block` 或 `inline-flex`。
+
 </details>
 
 ### 第 3 课 `【零基础必修】` 选择器权重（Specificity）与 `!important` 戒断指南
 
-> **大白话类比**：两条 CSS 规则同时给同一个按钮上色，谁赢？就像**扑克牌比大小**——内联 `style=""` 是核心主力，`#id` 是 A，`.class / :hover / [attr]` 是 K，标签 `div / p` 是 2。先比最高档数量，同分再看“谁写在后面”。
+#### ① 痛点 / 画面感
 
-我们用三元组 `(A, B, C)` 来算权重：
-- **A 位**：ID 选择器（如 `#header`）的个数；
-- **B 位**：类选择器（`.btn`）、属性选择器（`[disabled]`）、伪类（`:hover`、`:focus`）的个数；
-- **C 位**：元素标签（`div`、`a`）和伪元素（`::before`）的个数。
+两条 CSS 规则同时给同一个按钮涂颜色，到底听谁的？把它想成**扑克牌比大小**：内联 `style=""` 是王牌，`#id` 是 A，`.class / :hover / [attr]` 是 K，标签 `div / p` 是 2。先比最高档谁多，同分再看「谁写在后面」。
 
-注意：**位与位之间不进位！** 写 100 个 `.class` 得到的 `(0, 100, 0)` 也打不过 1 个 `#id` 的 `(1, 0, 0)`。
+#### ② 最小可跑步骤（1-2-3）
 
-| 选择器写法 | 权重 `(A, B, C)` | 胜负评价 |
-| --- | --- | --- |
-| `div p span` | `(0, 0, 3)` | 弱，容易被任何类覆盖 |
-| `.btn` | `(0, 1, 0)` | **推荐主力**，扁平好维护 |
-| `.card .btn:hover` | `(0, 3, 0)` | 适中，注意尽量别叠超过 3 层 |
-| `#app .card .btn` | `(1, 2, 0)` | 过重，后续换主题/改状态极难覆盖 |
-| `style="color: red"` | 内联样式 | 几乎无敌，只留给 JS 动态计算坐标 |
-| `color: red !important` | 核武器 | **慎用！** 只有无障碍/工具类兜底才考虑 |
-
-#### 可直接运行的层叠优先级实战
+1. 新建 `specificity-demo.html`，复制下面代码并保存。
+2. 双击用浏览器打开，看两个按钮分别是什么颜色。
+3. 打开 `F12 → Styles`，观察 `.btn` 的蓝色背景是如何被划掉的。
 
 ```html
 <!doctype html>
@@ -224,11 +259,37 @@ styles/
 </html>
 ```
 
-> **避坑提醒**：`!important` 是毒药。你今天用 `!important` 临时救活一个按钮，下周改暗黑模式时发现覆盖不动，只能再加一个 `!important` + `#id` 叠 buff，三个月后全团队没人敢动这段 CSS。需要覆盖第三方库或历史样式时，先查 DevTools **Styles** 面板里“哪条规则把我的划线划掉了”，看清真实权重再精准调整。
+#### ③ 预期效果 / 输出
 
-<details>
-<summary>小练习：`.nav a.active` 与 `#nav a` 哪个权重更高？</summary>
-`.nav a.active` 是 `(0, 2, 1)`，而 `#nav a` 是 `(1, 0, 1)`。因为 A 位 `1 > 0`，所以 `#nav a` 获胜。这就是老手几乎不用 `#id` 写样式的原因。
+- 页面上会出现两个圆角白字按钮：**左边「主按钮」是蓝色**，**右边「危险按钮」是红色**。
+- 在 `F12 → Styles` 中点选右边的红色按钮，能看到 `.btn-danger` 的红色压住了 `.btn` 的蓝色（因为权重同为 `(0, 1, 0)`，后写的赢）。
+
+#### ④ 新手报错现场（权重战争）
+
+- **坑 1：写不动就猛加 `!important`** — 今天用它救活一个按钮，下周改暗黑模式就得叠 `#id` + `!important`，三个月后没人敢动这段 CSS。先在 `Styles` 面板找「哪条规则划掉了我的样式」。
+- **坑 2：习惯用 `#header .btn` 写样式** — 1 个 `#id` 的威力压过 100 个 `.class`，后续组件换肤极难覆盖。主力全用单层扁平 `.class`。
+
+<details class="ztjh-deepdive">
+<summary>想深入了解原理 / 工程规范（选读）</summary>
+
+用三元组 `(A, B, C)` 精确计算权重：
+- **A 位**：ID 选择器（`#header`）个数；
+- **B 位**：类（`.btn`）、属性（`[disabled]`）、伪类（`:hover`、`:focus`）个数；
+- **C 位**：元素标签（`div`、`a`）和伪元素（`::before`）个数。
+
+注意：**位与位之间不进位！** `(0, 100, 0)` 也打不过 `(1, 0, 0)`。
+
+| 选择器写法 | 权重 `(A, B, C)` | 胜负评价 |
+| --- | --- | --- |
+| `div p span` | `(0, 0, 3)` | 弱，容易被任何类覆盖 |
+| `.btn` | `(0, 1, 0)` | **推荐主力**，扁平好维护 |
+| `.card .btn:hover` | `(0, 3, 0)` | 适中，注意尽量别叠超过 3 层 |
+| `#app .card .btn` | `(1, 2, 0)` | 过重，后续换主题/改状态极难覆盖 |
+| `style="color: red"` | 内联样式 | 几乎无敌，只留给 JS 动态计算坐标 |
+| `color: red !important` | 核武器 | **慎用！** 只有无障碍/工具类兜底才考虑 |
+
+**小练习与答案**：`.nav a.active` `(0, 2, 1)` 与 `#nav a` `(1, 0, 1)` 哪个权重高？`#nav a` 获胜（A 位 `1 > 0`），这就是老手几乎不用 `#id` 写样式的原因。
+
 </details>
 
 ### 第 4 课 `【零基础必修】` 颜色、字体排印与相对单位（`px / rem / em / % / dvh`）
@@ -476,7 +537,9 @@ body {
 
 ### 第 7 课 `【核心必学】` `gap` 间距与 `flex-wrap` 自动换行
 
-早期写标签栏或商品列表时，通常要写 `.tag { margin-right: 8px; margin-bottom: 8px; }` 然后再写 `.tag:last-child { margin-right: 0; }`，一旦换行最右边依然歪掉。现代 Flexbox 原生支持 **`gap`**（可写 `gap: 12px` 或 `gap: 16px 8px` 分别控制行距与列距），**只在元素与元素之间留空，首尾干干净净**。
+早期写标签栏或商品列表时，通常要写 `.tag { margin-right: 8px; margin-bottom: 8px; }` 再补 `.tag:last-child { margin-right: 0; }`，一旦换行最右边依然歪掉。
+
+现代 Flexbox 原生支持 **`gap`**（可写 `gap: 12px` 或 `gap: 16px 8px` 分别控制行距与列距），**只在元素之间留空，首尾干干净净**。
 
 ```html
 <!doctype html>
@@ -620,7 +683,9 @@ body {
 
 > **大白话类比**：在 Flex 容器里，`margin: auto` 像一块**贪吃海绵**，会把那个方向上所有剩余的空白一口气吸干，从而把元素精准顶到另一端。
 
-以前做顶栏“左侧 Logo + 中间 3 个菜单 + 右侧登录/主题按钮”，初学者常常多包好几层 `<div>` 再用 `justify-content: space-between`。无需多层嵌套，直接给“想开始靠右的那个元素”加一句 **`margin-left: auto;`**（逻辑属性写法 **`margin-inline-start: auto;`**），代码瞬间少一半嵌套。
+以前做顶栏「左侧 Logo + 中间 3 个菜单 + 右侧登录/主题按钮」，初学者常常多包好几层 `<div>` 再用 `justify-content: space-between`。
+
+无需多层嵌套！直接给「想开始靠右的那个元素」加一句 **`margin-left: auto;`**（逻辑属性写法 **`margin-inline-start: auto;`**），代码瞬间少一半嵌套。
 
 ```html
 <!doctype html>
@@ -1373,7 +1438,7 @@ h1 { font-size: clamp(1.5rem, 1rem + 2.5vw, 3rem); }
 </html>
 ```
 
-> **避坑提醒**：`:has()` 威力巨大，但切忌写出 `* :has(*)` 这种无边界全局扫描选择器，否则 DOM 变动频繁时会有样式计算开销。尽量把 `:has()` 挂载在具体的类名容器上（如 `.card:has(...)`）。
+> **避坑提醒**：`:has()` 威力巨大，但切忌写出 `* :has(*)` 这种无边界全局扫描选择器，否则 DOM（网页文档结构树） 变动频繁时会有样式计算开销。尽量把 `:has()` 挂载在具体的类名容器上（如 `.card:has(...)`）。
 
 <details>
 <summary>小练习：用 `inset` 属性把全屏弹窗遮罩层原本的 5 行定位代码精简成 2 行。</summary>
@@ -1586,12 +1651,16 @@ html[data-theme="dark"] .glass-header {
 
 ### 第 24 课 `【进阶精通】` 纯手写一个响应式“个人作品集 + 日夜主题”页面
 
-把前面 23 课的全部绝招融会贯通！下面是一份**零框架、零外链、双击即运行**的完整单文件作品集源码，它同时集齐了：
-1. 全局 `box-sizing: border-box` 与语义化日夜双主题 CSS 变量（含 `color-scheme`）；
-2. `sticky` 玻璃拟态吸顶 Flex 导航栏（`margin-left: auto` 推右 + `overflow-x: clip` 不失效）；
-3. 桌面 Bento Grid 主视觉 Hero（`clamp()` 流体大标题）；
-4. `repeat(auto-fit, minmax(min(260px, 100%), 1fr))` 零媒体查询响应式作品卡片墙（`aspect-ratio: 16 / 9` + `grid-template-rows: auto auto 1fr auto` 底部链接齐平）；
-5. `transform / opacity` 60fps 悬停上浮 + `prefers-reduced-motion` 无障碍兜底 + 手机 `375px` 零横向溢出。
+把前面 23 课的绝招融会贯通！本课提供一份**零框架、零外链、双击即运行**的单文件作品集 `portfolio.html`。
+
+**预期画面与包含模块**：
+1. 顶部 `sticky` 玻璃拟态 Flex 导航栏（左侧品牌 + 右侧 `margin-left: auto` 推右的日/夜切换按钮）。
+2. 中间移动优先 Bento Hero（桌面 2:1 双栏，手机自动单列，`clamp()` 流体大标题）。
+3. 下方零媒体查询作品卡片墙（`auto-fit + minmax(min(260px, 100%), 1fr)` + `16:9` 封面 + 底部链接齐平）。
+4. `transform / opacity` 60fps 悬停上浮 + `prefers-reduced-motion` 无障碍兜底 + 语义化日夜双主题（含 `color-scheme`）。
+
+<details class="ztjh-deepdive">
+<summary>展开完整单文件源码（portfolio.html，复制保存后双击打开）</summary>
 
 ```html
 <!doctype html>
@@ -1784,6 +1853,8 @@ html[data-theme="dark"] .glass-header {
 </html>
 ```
 
+</details>
+
 #### 你的通关验收清单
 
 - [ ] 把上面完整代码保存为 `portfolio.html`，双击打开并点击右上角「切换日/夜」，背景、卡片、滚动条全部同步变色；
@@ -1834,7 +1905,8 @@ html[data-theme="dark"] .glass-header {
                 overflow-wrap: anywhere; }
   .flex-text-bad { flex: 1 1 auto; }                     /* ✗ 反例：故意不写 min-width:0 */
   .flex-bad-box { display: flex; gap: 12px; border: 1px dashed #dc2626; padding: 8px; }
-  /* ↑ 把长 URL 放进 .flex-text-bad，会撑破整行（横向溢出）；.flex-text 加了 min-width:0 就不会 */
+  /* ↑ 长 URL 放进 .flex-text-bad 会撑破整行（横溢）；
+       .flex-text 加了 min-width: 0 就不会 */
 
   /* ② Grid 自适应卡片墙：自动换列，一行能放 220px 宽的卡就尽量放 */
   .cards { display: grid; gap: 12px;
@@ -1965,3 +2037,233 @@ auto-fit 会按容器宽度尽量放 220px 的列并自动换列（手机 1 列�
 | **独立交付** | 浏览器零控制台报错，桌面与手机均无横向溢出，键盘可基本操作 | 只能照抄例题，换个需求或输入就卡住 |
 | **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只画了“有数据”的理想图，一断网或输入空值就白屏 |
 | **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
+
+## 专题精修：CSS 现代布局的关键判据与可复现验收
+
+### 现行基线
+
+- 以当前浏览器稳定版支持的 CSS 为基线：全局 box-sizing: border-box，一维用 Flexbox、二维用 Grid，组件自适应优先 @container，标题与小间距可用 clamp()。float 只保留文字环绕等历史/特殊用途，新页面布局不用它；雪碧图仅作历史方案了解，图标优先内联 SVG 或 SVG Sprite。
+
+### 版本与高风险纠偏
+
+- 定位属性按英文方位词正确拼写 bottom；top/right/bottom/left 只有配合非 static 的 position 才按预期偏移。
+- float 在现代页面只用于文字环绕等特殊场景；栏目并排交给 Flexbox，二维页面交给 Grid，不要继续用 clearfix 搭整页。
+- HTTP/2+ 下减少请求数不再是首要目标；图标优先 SVG/SVG Sprite，可缩放、可访问且支持多色，PNG 雪碧图只作历史知识。
+- 媒体查询看视口，@container 看组件父容器；可复用卡片应按容器宽度做响应式，而不是绑定整个屏幕。
+- clamp(min, preferred, max) 用于流体排版并保留上下界；不要用它替代布局系统，也不要产生不可读的过小字号。
+
+### 易混概念对照
+
+| 易混概念 A | 易混概念 B | 核心区别 | 实战取舍 |
+| :--- | :--- | :--- | :--- |
+| content-box | border-box | content-box 的声明宽高不含 padding/border | border-box 把它们算在声明宽高内，现代项目通常全局采用后者（图片等特例除外）。 |
+| Flexbox | CSS Grid | Flexbox 面向一维内容伸缩与对齐 | Grid 面向二维行列和区域安排，复杂卡片整体与卡片内部可组合使用。 |
+| position: relative | transform: translate | relative 保留原文档流位置并影响绝对定位包含块 | transform 通常只改变视觉盒子，可能建立新的包含块与合成层。 |
+| float | Flex/Grid | float 原本服务文字环绕，需清理浮动 | Flex/Grid 有明确的轴、间隙和空间分配，现代栏目布局优先它们。 |
+| @media | @container | 媒体查询依据视口或设备能力 | 容器查询依据组件父容器尺寸，可让同一组件在不同列宽下真正复用。 |
+
+### 术语核对
+
+| 术语 | 英文全称 | 工程含义 |
+| :--- | :--- | :--- |
+| CSSOM | CSS Object Model | 浏览器解析样式后形成的计算样式结构 |
+| Flexbox | Flexible Box Layout | 按主轴与交叉轴分配一维弹性空间的布局模型 |
+| Grid | CSS Grid Layout | 同时控制行列与区域的二维布局模型 |
+| Container Query | CSS Container Queries | 按父容器可用尺寸切换后代样式 |
+| DPR | Device Pixel Ratio | 设备像素与 CSS 像素的数量比 |
+| SVG | Scalable Vector Graphics | 可缩放、可继承颜色且支持多色细节的矢量图形格式 |
+
+### 最小验证命令
+
+```bash
+python -m http.server 8000
+# 预期：本地服务启动，页面刷新可看到样式更新
+DevTools → Elements → Computed
+# 预期：能查看 width/height、padding、border 与 box-sizing 的计算结果
+DevTools → Layout
+# 预期：打开 Flex/Grid 叠加线后可看到主轴、交叉轴与网格区域
+DevTools → Styles → :hov
+# 预期：强制 :hover/:focus 状态并核对 position 定位参照
+```
+
+### 操作顺序与通过证据
+
+1. **建立可预测盒模型**：在全局重置中设置 box-sizing: border-box，使用 DevTools Computed 对照 padding 与 border；给可收缩子项加 min-width: 0。 通过证据：声明 width 与最终可见宽度一致，长词或图片不会无故撑破 Grid/Flex 轨道。
+2. **画出一维与二维轴**：创建一个 Flex 导航和 Grid 卡片墙，打开 DevTools Layout 叠加线，写出主轴、交叉轴与行列区域。 通过证据：Flex 对齐方向与方向词一致，Grid 在窄屏自动重排且无需绝对定位。
+3. **核对 position 参照**：建立 relative 父容器与 absolute 子元素，分别改 top/right/bottom/left 并记录参照边界；逐字核对方位属性的正确拼写。 通过证据：子元素始终相对正确包含块定位，离开该父容器不会意外挂到 body。
+4. **完成组件级响应式**：给卡片容器设置 container 与 @container，用 clamp() 设标题区间，并在 320px、600px、1200px 宽度验收。 通过证据：同一组件随父容器改变，字号不超过边界，无横向滚动，SVG 图标清晰且可换色。
+
+### 工具链选择
+
+| 工具链 | 验证动作 | 通过证据 |
+| :--- | :--- | :--- |
+| Chrome/Edge DevTools | Layout 面板打开 Flex/Grid 叠加层 | 主交叉轴、轨道名与区域可视化 |
+| Firefox Grid Inspector | 检查命名网格区域与对齐 | 能复现关键断点与可访问顺序 |
+| Stylelint | 项目已配置时运行 `npm run lint:css` | 无阻断性语法/规范错误，结果来自项目锁定配置 |
+| 本地静态服务 | `python -m http.server 8000` | 跨多宽度刷新一致，无 404 |
+
+### 结构、内存与执行链图解
+
+#### 层叠与计算样式管线
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 层叠与计算样式管线                                                             │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 作者/用户代理规则按来源排序                                             │
+│                                       ▼                                        │
+│ [处理] 层叠、!important 与 specificity 竞争                                    │
+│                                       ▼                                        │
+│ [处理] 继承和 var() 展开                                                       │
+│                                       ▼                                        │
+│ [输出] Computed 中得到最终计算值                                               │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### content-box 盒模型
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ content-box 盒模型                                                             │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] content：width/height 只指内容区                                        │
+│                                       ▼                                        │
+│ [处理] padding 加在内容区外                                                    │
+│                                       ▼                                        │
+│ [处理] border 再向外增加                                                       │
+│                                       ▼                                        │
+│ [输出] 可见宽度 = content + padding + border                                   │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### border-box 盒模型
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ border-box 盒模型                                                              │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] width/height 包含 content/padding/border                                │
+│                                       ▼                                        │
+│ [处理] Grid/Flex 分配的轨道更容易预测                                          │
+│                                       ▼                                        │
+│ [处理] 内容区由 padding/border 反推                                            │
+│                                       ▼                                        │
+│ [输出] min-width: 0 处理长内容溢出                                             │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Flexbox 主轴与交叉轴
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Flexbox 主轴与交叉轴                                                           │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] flex-direction 决定主轴方向                                             │
+│                                       ▼                                        │
+│ [处理] justify-content 分配主轴                                                │
+│                                       ▼                                        │
+│ [处理] align-items 对齐交叉轴                                                  │
+│                                       ▼                                        │
+│ [输出] flex-basis/grow/shrink 决定伸缩与换行                                   │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Grid 行列与区域
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Grid 行列与区域                                                                │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] grid-template-columns/rows 定义轨道                                     │
+│                                       ▼                                        │
+│ [处理] fr 分配剩余空间                                                         │
+│                                       ▼                                        │
+│ [处理] grid-area 把项目放入二维区域                                            │
+│                                       ▼                                        │
+│ [输出] minmax/auto-fit 做可重复卡片布局                                        │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### position 参照与包含块
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ position 参照与包含块                                                          │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] static：正常文档流                                                      │
+│                                       ▼                                        │
+│ [处理] relative：保留原位并相对自身偏移                                        │
+│                                       ▼                                        │
+│ [处理] absolute：相对最近非 static 祖先的 padding box                          │
+│                                       ▼                                        │
+│ [输出] fixed/sticky：按视口或滚动约束定位                                      │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 组件容器查询闭环
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 组件容器查询闭环                                                               │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 父容器声明 container-type: inline-size                                  │
+│                                       ▼                                        │
+│ [处理] @container 读取父容器可用宽度                                           │
+│                                       ▼                                        │
+│ [处理] 子组件在宽/窄布局间切换                                                 │
+│                                       ▼                                        │
+│ [输出] 容器变化触发重新计算而不只看 viewport                                   │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 流体字号 clamp 与可读性
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 流体字号 clamp 与可读性                                                        │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] min 设最低可读尺寸                                                      │
+│                                       ▼                                        │
+│ [处理] preferred 用 vw/百分比随宽度变化                                        │
+│                                       ▼                                        │
+│ [处理] max 设桌面最大尺寸                                                      │
+│                                       ▼                                        │
+│ [输出] 缩放字体与长内容后验证截断和行高                                        │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 可运行案例：响应式卡片容器闭环
+
+```html
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.6 system-ui; }
+  .cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  .card { container-type: inline-size; padding: 1rem; border: 1px solid #bbb; }
+  .card h2 { margin: 0 0 .5rem; font-size: clamp(1.125rem, 2vw + 1rem, 1.5rem); }
+  @container (min-width: 26rem) { .card { display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; } }
+</style>
+<section class="cards">
+  <article class="card"><h2>盒模型</h2><p>border-box 让轨道宽度可预测。</p></article>
+  <article class="card"><h2>容器查询</h2><p>组件随父容器宽度重排。</p></article>
+</section>
+```
+
+**预期结果**：320px 下卡片单列且无横向滚动；容器达到阈值后卡片内部转为两列；标题在最小/最大字号之间连续变化；Computed 显示 box-sizing 为 border-box。
+
+### 真实报错与修复
+
+- **元素的 width 比设置值大**：检查 box-sizing、padding、border 和子内容最小尺寸；先看 Computed 盒模型再改 width，不要反复猜像素。
+- **position: absolute 跑到页面顶部**：最近非 static 祖先不存在或定位层级选错；给预期父元素设 position: relative 并确认包含块。
+- **Grid 子项把轨道撑爆**：默认 min-width:auto 会采用内容最小尺寸；设置 min-width: 0 或 minmax(0, 1fr)，同时检查图片 max-width: 100%。
+- **position 方位属性被浏览器忽略**：浏览器只识别 bottom 等标准方位名；DevTools Styles 中划掉的属性就是无效声明，修正后再观察实际偏移。
+
+### 老工程师的边界提醒
+
+- 布局验收同时记录视口宽度、容器宽度、字体缩放和截图；只看桌面 Chrome 不能证明移动端可读。
+- Grid 的可访问顺序由 DOM 决定；grid-area 视觉重排不得与 Tab 顺序冲突。
+- 动画优先 transform 与 opacity 可减少布局计算，但不能用 will-change 无上限常驻；用 Performance 面板确认合成层收益。
+- SVG 要有 title/aria-hidden 与合理 viewBox；装饰性图标不重复朗读，可交互图标仍应放在语义 button 中。
+
+> [!WARNING]
+> **安全与合规边界**：样式来源须自有或获授权，字体、图标和图片遵守许可证；不要让焦点样式消失，不要把关键说明只放在颜色或动画中。动画避免闪烁、突然位移与无限高耗合成层，并支持 prefers-reduced-motion 降级。

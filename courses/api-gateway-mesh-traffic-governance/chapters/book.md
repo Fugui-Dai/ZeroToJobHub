@@ -1,5 +1,6 @@
 # API 网关、Service Mesh 与流量治理：限流熔断、灰度染色、xDS 与零信任
 
+
 本课从南北向与东西向流量、L4/L7 代理和网关选型起步，逐步实现动态路由、四类限流、分布式 Redis Lua、重试预算、熔断隔离、BFF、金丝雀、蓝绿、影子流量、全链路染色、Envoy xDS 与 Service Mesh。最后回到成本、安全、变更治理和“何时不要上 Mesh”的冷静选型。
 
 > 图解占位标记：P-226 `01-api-gateway-edge-pipeline.webp`：外部请求经 TLS/WAF、API 网关到下游服务的入口管线
@@ -28,7 +29,7 @@
 
 #### 工程推演：把它放进真实系统
 
-浏览器经 HTTPS 到边缘负载均衡，再进 API 网关完成 JWT 初验、限流与路由，订单服务通过 gRPC 调库存服务。支付回调走单独入口并限制请求体大小，再验签后进入内网。把支付验签完全交给通用网关会增加职责与审计风险，协议细节应留在拥有该能力的服务或专用适配层。
+浏览器经 HTTPS 到边缘负载均衡，再进 API 网关完成 JWT 初验、限流与路由，订单服务通过 gRPC（高性能内部服务远程调用协议） 调库存服务。支付回调走单独入口并限制请求体大小，再验签后进入内网。把支付验签完全交给通用网关会增加职责与审计风险，协议细节应留在拥有该能力的服务或专用适配层。
 
 #### 红线与反例
 
@@ -529,7 +530,7 @@ Envoy 数据面通过 xDS API 从控制面接收 Listener、Route、Cluster、En
 
 1. 验证 snapshot 版本、ADS 一致更新、ACK/NACK 可观测和控制面回滚。
 
-2. 节点证书与 RBAC 只允许订阅所需资源，Secret 不解码到日志。
+2. 节点证书与 RBAC（基于角色的权限控制） 只允许订阅所需资源，Secret 不解码到日志。
 
 3. 演练控制面不可用、部分节点拒绝和证书到期，已有流量仍稳定。
 
@@ -1068,7 +1069,7 @@ TLS 新建、长连接、慢客户端、响应缓冲、WAF、日志与请求包�
 | :--- | :--- | :--- |
 | **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
 | **`mTLS`** | Mutual TLS | 双向 TLS：客户端和服务器互相验证证书 |
-| **`WAF`** | Web Application Firewall | 网站应用防火墙，拦截 SQL 注入、XSS 等恶意请求 |
+| **`WAF`** | Web Application Firewall | 网站应用防火墙，拦截 SQL 注入、XSS（跨站脚本攻击） 等恶意请求 |
 | **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
 | **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
 | **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |

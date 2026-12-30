@@ -1,5 +1,6 @@
 # Spring Cloud Alibaba 微服务与中间件实战教程
 
+
 本课聚焦国内 Java 后端主流微服务栈：**Spring Cloud Alibaba 全家桶（Nacos / OpenFeign / Gateway / Sentinel / Seata）+ 消息队列（RabbitMQ / RocketMQ / Kafka）+ Elasticsearch + XXL-JOB + SkyWalking**。
 
 > **与项目内已有课程的衔接**：

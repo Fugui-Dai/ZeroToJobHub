@@ -1,5 +1,6 @@
 # 扩散模型与 AI 图像生成工程：Diffusion / Flux / ControlNet（20 课 + 2 附录）
 
+
 > **官方开源与文档直链**：[Hugging Face Diffusers](https://huggingface.co/docs/diffusers/index) · [ComfyUI 官方文档](https://docs.comfy.org/) · [Blender 配合 3D 控图](https://www.blender.org/)
 > **合规与伦理红线**：未经本人书面授权严禁生成或篡改真实人物肖像、严禁换脸/仿声/商业带货、严禁伪造证件与侵权低俗内容；公开发布逼真 AI 合成图像须按平台及法规要求标注“AI 生成”标识；商业用途须逐条核对底层模型权重许可证（部分非商用协议禁止用于收费商业广告，以官方最新条款为准）。
 

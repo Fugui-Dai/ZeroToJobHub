@@ -1,5 +1,6 @@
 # 网络抓包与流量取证实战：Wireshark / TCP-IP / HTTP / TLS / PCAP
 
+
 > **合法与授权边界声明**：网络抓包（Packet Capture）**仅限在本人拥有的电脑/测试手机、自有开发服务器、本地隔离实验网或持有明确书面授权的企业排障/蓝队应急网络中开展**。严禁未经授权监听他人局域网、公共 Wi-Fi 或非授权网络流量。
 
 > **主流开发与分析工具**：Wireshark / `tshark` / `tcpdump` + VS Code（分析导出的 JSON/CSV 与编写只读解析脚本）。下载官方安装包后先校验官方公布的 `SHA256`（参数与版本特性以官方最新文档为准）。
@@ -332,7 +333,7 @@ tshark -r sample.pcap -q -z expert,warn
 | 协议 | 关键端口/EtherType | 取证核心字段与过滤语 | 异常识别线索 |
 | :--- | :--- | :--- | :--- |
 | ARP | `0x0806` | `arp.duplicate-address-detected`、`arp.opcode == 2` | 同一网关 IP 对应两个不同 MAC，提示冲突或 ARP 欺骗 |
-| DHCP | `UDP 67/68` | `dhcp.option.hostname`、`dhcp.hw.mac_addr` | 将可疑内网 IP 反向绑定到具体主机名与网卡 MAC |
+| DHCP（路由器自动发 IP 的机制） | `UDP 67/68` | `dhcp.option.hostname`、`dhcp.hw.mac_addr` | 将可疑内网 IP 反向绑定到具体主机名与网卡 MAC |
 | ICMP | IP Proto `1` | `icmp.type`、`icmp.code`、`data.len` | 正常 Ping 载荷小（32–64B）；持续超大或高频变异载荷需排查隧道 |
 | SMB2/3 | `TCP 445` | `smb2.cmd`、`smb2.tree`、`smb2.filename` | 访问 `IPC$`/`ADMIN$`/`C$`、短期遍历共享或批量写入新扩展名文件 |
 | Kerberos/NBNS | `TCP/UDP 88`, `UDP 137` | `kerberos.CNameString`、`nbns.name` | 补充定位发起连接时的域账号或主机名 |
@@ -397,7 +398,7 @@ alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"LAB HTTP suspicious test use
 | 步骤 | 目标 | 关键工具 / 命令 | 产出物 | 常见避坑 |
 | :--- | :--- | :--- | :--- | :--- |
 | 1. 留指纹与总览 | 验文件完整性与时间范围 | `sha256sum`、`capinfos`、`io,phs`、`conv,ip` | 文件哈希、总包数、异常协议 | 未先留存只读原件哈希 |
-| 2. 锁定涉事主机 | 把 IP 映射回 MAC 与主机名 | `dhcp`、`nbns`、`kerberos`、`arp` | 终端资产身份表 | 多台主机共用 NAT 出口时未区分源端口 |
+| 2. 锁定涉事主机 | 把 IP 映射回 MAC 与主机名 | `dhcp`、`nbns`、`kerberos`、`arp` | 终端资产身份表 | 多台主机共用 NAT（内网多设备共用公网 IP 转换） 出口时未区分源端口 |
 | 3. 梳理外部域名 | 收集全量外连目标 | `tshark` 联合提取 DNS + TLS SNI + HTTP Host | 去重域名与 IP 清单 | 只看 DNS 忽略了直连 IP 或缓存命中 |
 | 4. 还原流与载荷 | 看明文会话并提取文件 | `Follow Stream`、`Export Objects` | 可疑 URL/命令/落地文件 `SHA256` | 直接在宿主机打开导出的可疑文件 |
 | 5. 串联 UTC 时间线 | 明确因果先后顺序 | 统一 `frame.time_utc` 排序 | 按秒对齐的攻击/异常时间线 | 混用本地时区与服务器 UTC |

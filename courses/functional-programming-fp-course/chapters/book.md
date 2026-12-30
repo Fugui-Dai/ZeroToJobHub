@@ -1,5 +1,6 @@
 # 函数式编程思维与多语言务实落地
 
+
 > 官方文档直链（100% 离线正文只把链接作为参考，不加载外部资源）：[TypeScript 手册](https://www.typescriptlang.org/docs/) · [Rust Book](https://doc.rust-lang.org/book/) · [Kotlin 官方文档](https://kotlinlang.org/docs/home.html) · [React 官方文档](https://react.dev/learn)
 >
 > 版本基线：函数式核心概念 · TypeScript / Python / Java / Rust / Go 工程实践；前置建议：会一门语言的函数、数组与基本错误处理，不要求先学 Haskell 或抽象代数

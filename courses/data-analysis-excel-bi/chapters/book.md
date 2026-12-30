@@ -1,5 +1,6 @@
 # 数据分析与办公自动化：Excel / SQL / Pandas / BI 实战（22 课 + 2 附录）
 
+
 > **前置知识与定位**：会基础电脑操作和四则运算即可从阶段一开始。阶段二覆盖日常表格分析；阶段三建议配合 [《MySQL》](../mysql-zero-to-job/MySQL零基础到精通完整教程.html) 或 [《PostgreSQL》](../postgresql-course/postgresql_complete_course.html)；阶段四建议先完成 [《Python 零基础》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html) 与 [《数理逻辑桥接课》](../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html)。
 
 ## 阶段一：数据分析思维与脏数据清洗（第 1–5 课）

@@ -1,5 +1,6 @@
 # 车载 CAN FD、LIN、UDS、DoIP 与 SOME/IP 协议实战（30 课 + 3 附录）
 
+
 > 官方文档基线（核验 `2026-12-28`）：[Linux SocketCAN 文档](https://docs.kernel.org/networking/can.html) · [linux-can/can-utils](https://github.com/linux-can/can-utils) · [AUTOSAR Classic Platform](https://www.autosar.org/standards/classic-platform/) · [COVESA vsomeip](https://github.com/COVESA/vsomeip)
 
 > 安全与学习边界：全部总线、诊断与以太网实验只允许在 `vcan0`、vsomeip 虚拟网络、模拟器或明确授权且与实车机械/电气隔离的研发台架进行。严禁在实车行驶中注入未知帧、发送 UDS 写/复位/安全访问、改变制动/转向/动力/气囊等控制状态，或连接来历不明车辆。真实车辆问题应停止写入并按车厂授权诊断流程处理。

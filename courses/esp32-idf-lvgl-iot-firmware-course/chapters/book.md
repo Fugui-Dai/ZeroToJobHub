@@ -1,5 +1,11 @@
 # ESP32-S3/C6、ESP-IDF 与 LVGL 物联网产品固件实战：配网、安全 OTA、GUI 与量产（32 课 + 3 附录）
 
+> **一分钟学习坐标**
+> - **现行基线**：以 ESP-IDF 当前稳定分支与目标芯片对应的官方工具链为准，LVGL 版本随项目锁定在 8.4 或 9.x，禁止把两个大版本的 API 混用。显示启用 DMA 与单/双缓冲前先计算 heap_caps 可用内存和帧缓冲上限。
+> - **主线范围**：ESP-IDF 交叉编译到烧录 → 芯片内存布局 → LVGL 单/双显示缓冲
+> - **完成证据**：屏幕显示 Hello LVGL，运行中无 stack overflow 或 DMA timeout。
+> - **边界提醒**：只对自有或明确授权开发板烧录；USB、供电、屏幕排线和传感器接线先断电检查电压与极性，禁止强电/车载实车操作。不要伪造认证或绕过安全启动；调试日志不得泄露 Wi‑Fi 密码、令牌或用户数据。
+
 >
 > **安全、射频与量产合规边界**：
 > 1. **eFuse 不可逆与密钥安全**：ESP32 系列的安全启动（Secure Boot v2）公钥摘要、Flash 加密密钥与禁用下载模式等 eFuse 位一旦熔断**物理不可逆**，误操作可永久锁死芯片。私钥、设备 mTLS 私钥与 NVS 加密密钥严禁提交进 Git 仓库或写在聊天/邮件中，开发阶段务必使用 Development 模式验证，量产密钥须离线加密保存或交由 HSM/产线密钥服务器管理。
@@ -18,7 +24,7 @@
 - **ESP32-S3 开发板（推荐 N8R8 或 N16R8）**：8 MB 或 16 MB Flash + 8 MB Octal PSRAM，双核 Xtensa LX7，原生 USB 与 LCD/CAM 并口，负责跑 LVGL 彩屏面板、语音/传感器汇总与复杂 UI 交互。
 - **ESP32-C6 开发板（推荐 N4 或 N8）**：RISC-V 主核 + LP 低功耗核，原生支持 Wi-Fi 6、BLE 5.3 与 IEEE 802.15.4（Thread / Zigbee），负责低功耗传感节点、Matter 生态接入与无线通信实验。
 
-如果你手里只有一块 ESP32-S3 开发板和一块常见的 2.4"/3.5" SPI 彩屏（如 ST7789 / ILI9341 / ILI9488，带或不带 I2C 电容触摸 CST816/GT911），也完全能跑通阶段一、二、三、四、五的核心实战。
+如果你手里只有一块 ESP32-S3 开发板和一块常见的 2.4"/3.5" SPI（四线高速芯片通信总线） 彩屏（如 ST7789 / ILI9341 / ILI9488，带或不带 I2C（双线短距芯片通信总线） 电容触摸 CST816/GT911），也完全能跑通阶段一、二、三、四、五的核心实战。
 
 **最小可用实验台清单：**
 
@@ -162,7 +168,10 @@ menu "BSP Sensor Configuration"
 endmenu
 ```
 
-在代码里直接引用自动生成的宏 `CONFIG_BSP_SENSOR_POLL_MS`，就能把硬件引脚、默认服务器地址、采样周期全部变成可配置项。配合 Git 协作时，**黄金规矩是只提交 `sdkconfig.defaults` 而不提交自动生成的 `sdkconfig`**（把 `sdkconfig` 和 `build/` 写进 `.gitignore`）。如果还要同时支持 S3 和 C6 两种硬件，可以维护 `sdkconfig.defaults.esp32s3` 和 `sdkconfig.defaults.esp32c6`，切换目标时 `idf.py` 会自动合并对应默认项。
+
+在代码里直接引用自动生成的宏 `CONFIG_BSP_SENSOR_POLL_MS`，就能把硬件引脚、默认服务器地址、采样周期全部变成可配置项。配合 Git 协作时，**黄金规矩是只提交 `sdkconfig.defaults` 而不提交自动生成的 `sdkconfig`**（把 `sdkconfig` 和 `build/` 写进 `.gitignore`）。
+
+如果还要同时支持 S3 和 C6 两种硬件，可以维护 `sdkconfig.defaults.esp32s3` 和 `sdkconfig.defaults.esp32c6`，切换目标时 `idf.py` 会自动合并对应默认项。
 
 日常高频命令闭环如下（注意：`set-target` 会清空旧的 `sdkconfig` 与 `build/`）：
 
@@ -174,6 +183,7 @@ idf.py build                         # 增量编译 bootloader、分区表与 ap
 idf.py -p COM5 flash monitor         # 烧录并打开串口监视器（自动解码 Backtrace）
 idf.py size-components               # 分析哪个组件吃掉了最多 IRAM/DRAM/Flash
 ```
+
 
 ### 第 5 课 `【核心必学】` 内存架构深水区：IRAM、DRAM、RTC、PSRAM 与 Flash XIP 陷阱
 
@@ -206,6 +216,7 @@ void log_memory_watermark(const char *stage) {
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
 }
 ```
+
 
 **四个实用内存黄金习惯：**
 
@@ -240,6 +251,7 @@ storage,    data, spiffs,   0x520000, 0x2d0000,
 coredump,   data, coredump, 0x7f0000, 0x10000,
 ```
 
+
 算一笔清楚的账：`0x20000` 是 64 KB 的整数倍；`0x280000` = 2.5 MB，足以容纳带 LVGL + TLS + Wi-Fi + BLE + MQTT 的大型业务固件并留出 30%+ 迭代空间；`0x2a0000` 依然是 64 KB 整数倍；`storage` 约 2.8 MB（在 IDF 中 SubType 可写 `spiffs` 或实际挂载为 LittleFS）用于存图标、语音提示音或离线配置文件；最后 `0x7f0000` 放 64 KB `coredump`，正好顶满 `0x800000`（8 MB）。
 
 在 `sdkconfig.defaults` 中启用自定义分区表并指定总容量：
@@ -250,6 +262,7 @@ CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 CONFIG_PARTITION_TABLE_FILENAME="partitions.csv"
 ```
+
 
 **工程提醒：** 产品一旦量产发货，**分区表几乎是终身不可在线修改的**（尤其是 `ota_0`/`ota_1` 的起始偏移和大小）。量产前务必对着第 1 课实验室的规划器把每个槽多留 30%–50% 冗余，宁可花几毛钱从 4 MB 升到 8 MB，也别半年后因为加一个加密库装不下而被迫返工。
 
@@ -298,6 +311,7 @@ void start_app_tasks(void) {
 }
 ```
 
+
 **两条双核关键规则：**
 
 1. **绝不拿“关闭中断”当双核互斥锁**：单核上 `portDISABLE_INTERRUPTS()` 能保护临界区，但双核上另一个核依然在并发改写同一变量。跨核短临界区必须使用自旋锁 `portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;` 配合 `taskENTER_CRITICAL(&mux)` / `taskEXIT_CRITICAL(&mux)`；普通任务级共享资源优先用 `SemaphoreHandle_t`（Mutex）或消息队列解耦。
@@ -345,6 +359,7 @@ void publish_env(float temp_c, float rh) {
 }
 ```
 
+
 **工程细节提醒：** `esp_event_loop_create_default()` 内部运行在一个独立的系统事件任务（`sys_evt`，默认优先级 20、跑在 Core 0）上。**绝对不要在事件回调里做耗时的 HTTP 请求、大文件写入或长延时**——否则会阻塞后续 Wi-Fi 断线重连和 IP 获取事件！正确做法是事件回调里只做状态更新或向业务队列发一条轻消息，耗时操作交给专门的 worker 任务。
 
 在日志方面，坚持用 `ESP_LOGE` / `ESP_LOGW` / `ESP_LOGI` / `ESP_LOGD` / `ESP_LOGV` 分级打印，并养成三个量产级好习惯：
@@ -391,6 +406,7 @@ esp_err_t nvs_load_target_temp(int16_t *out_temp_x10) {
 }
 ```
 
+
 **开机初始化标准写法与防掉电建议：** 每次启动调用 `nvs_flash_init()` 时，如果碰到 `ESP_ERR_NVS_NO_FREE_PAGES` 或 `ESP_ERR_NVS_NEW_VERSION_FOUND`，开发阶段可以擦除重建；但**商业量产阶段严禁直接 `nvs_flash_erase()`**——那会把用户的配网凭据和出厂校准值全抹掉！更稳的做法是把“出厂只读校准区（`fctry`）”与“用户运行时读写区（`nvs`）”拆成两个独立分区。同时记住 SPI Flash 单扇区寿命通常约 10 万次擦写：对于每分钟变化一次的统计值，先在内存中防抖聚合，每小时或关机前再落盘。
 
 ### 第 10 课 `【核心必学】` ESP-IDF 5.x 新版外设驱动：gptimer、i2c_master、spi_master、adc、rmt
@@ -400,11 +416,11 @@ esp_err_t nvs_load_target_temp(int16_t *out_temp_x10) {
 | 外设 | IDF 5.x 推荐头文件 | 工程实战要点 |
 | --- | --- | --- |
 | 通用定时器 | `driver/gptimer.h` | 替代旧 `timer.h`，分辨率微秒级，回调注意 `IRAM_ATTR` |
-| PWM / 背光调光 | `driver/ledc.h` | 屏幕背光常用 2–5 kHz、10-bit 占空比，避开电感啸叫频段 |
+| PWM（脉宽调制调速/调压） / 背光调光 | `driver/ledc.h` | 屏幕背光常用 2–5 kHz、10-bit 占空比，避开电感啸叫频段 |
 | I2C 主机 | `driver/i2c_master.h` | 一条总线句柄下挂多个设备句柄（触摸、温湿度、RTC），内置总线恢复 |
 | SPI 主机 | `driver/spi_master.h` | 屏幕与 Flash 共享 DMA，务必配好 `max_transfer_sz` |
-| UART | `driver/uart.h` | 用事件队列 `uart_driver_install` 接不定长帧（如 RS485、雷达模块） |
-| ADC 模数转换 | `esp_adc/adc_oneshot.h` / `adc_continuous.h` | **必做曲线校准**（`adc_cali_create_scheme_*`），否则电池电压误差可达 100 mV+ |
+| UART（双线异步串口通信） | `driver/uart.h` | 用事件队列 `uart_driver_install` 接不定长帧（如 RS485、雷达模块） |
+| ADC（模拟电压转数字读数） 模数转换 | `esp_adc/adc_oneshot.h` / `adc_continuous.h` | **必做曲线校准**（`adc_cali_create_scheme_*`），否则电池电压误差可达 100 mV+ |
 | RMT 远程收发 | `driver/rmt_tx.h` / `rmt_rx.h` | 硬件精确波形驱动 WS2812B 彩灯、红外遥控收发，零 CPU 占空比 |
 
 以新版 **`i2c_master`** 读取温湿度传感器为例，接口简洁且自带超时保护：
@@ -435,6 +451,7 @@ esp_err_t sensor_i2c_init(int sda_io, int scl_io, uint8_t addr) {
     return i2c_master_bus_add_device(s_bus, &dev_cfg, &s_dev);
 }
 ```
+
 
 另一个高频问题：**ADC2 与 Wi-Fi 冲突**。在初代 ESP32、S2、S3 上，ADC2 通道在 Wi-Fi 开启期间可能被射频内部占用而读数异常或返回 `ESP_ERR_TIMEOUT`；因此**电池分压检测与热敏电阻引脚务必优先画在 ADC1 通道上**，并搭配 100 nF 并联滤波电容做多次中值/均值采样。
 
@@ -473,6 +490,7 @@ esp_err_t audio_i2s_tx_init(int bclk, int ws, int dout, uint32_t sample_rate) {
 }
 ```
 
+
 **2. `esp_lcd` 统一显示抽象层：**
 
 不要自己手写几十行寄存器初始化和 SPI 发字节循环。乐鑫的 `esp_lcd` 组件把总线层（`esp_lcd_panel_io_spi` / `i80` / `rgb`）与屏幕 IC 驱动层（ST7789 / ILI9341 / ST7701 / GT911）彻底分离。好处是当你后期因为缺货把 ST7789 换成 ST7796 时，上层 LVGL 代码几乎一行不用改，只需替换一行 `esp_lcd_new_panel_*()`。
@@ -486,6 +504,7 @@ esp_err_t audio_i2s_tx_init(int bclk, int ws, int dout, uint32_t sample_rate) {
 ```text
 Guru Meditation Error: Core 0 panic'ed (Cache disabled but cached memory region accessed).
 ```
+
 
 平时开发好好的，为什么一到用户点“保存设置（写 NVS）”或“开始 OTA 升级（擦写 Flash）”时重启？
 
@@ -517,6 +536,7 @@ static void IRAM_ATTR button_isr_handler(void *arg) {
 }
 ```
 
+
 ### 第 13 课 `【核心必学】` 现场排障利器：Guru Meditation、Core Dump 与 Backtrace 解码
 
 程序在办公室从来不崩，装到客户家里三天重启一次——没有事后取证能力的固件团队只能靠猜。ESP-IDF 给了两套定位工具：**串口 Backtrace 实时解码**和 **Flash Core Dump 离线尸检**。
@@ -531,6 +551,7 @@ EXCVADDR: 0x00000014
 Backtrace: 0x42008a3c:0x3fcb41a0 0x42009122:0x3fcb41d0 0x4037c511:0x3fcb4200
 ```
 
+
 - **`LoadProhibited` / `StoreProhibited`** + **`EXCVADDR` 接近 `0x00000000`**：典型空指针解引用（例如结构体指针是 `NULL`，访问其偏移 `0x14` 的字段）。
 - **`InstrFetchProhibited`**：函数指针被踩坏或野指针跳转。
 - **`Stack protection fault` / `canary watchpoint triggered`**：任务栈溢出踩爆了哨兵值，把对应任务栈加倍再查有没有大局部数组（如 `char buf[4096]` 写在函数栈上）。
@@ -543,6 +564,7 @@ Backtrace: 0x42008a3c:0x3fcb41a0 0x42009122:0x3fcb41d0 0x4037c511:0x3fcb4200
 xtensa-esp32s3-elf-addr2line -pfiaC -e build/smart_panel.elf 0x42008a3c 0x42009122
 ```
 
+
 **3. 商业现场必备：把 Core Dump 存进 Flash 并在重连后上报：**
 
 在分区表中留出第 6 课提到的 64 KB `coredump` 分区，并在 `sdkconfig.defaults` 开启：
@@ -553,11 +575,13 @@ CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
 CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
 ```
 
+
 设备重启后，先读取 `esp_core_dump_image_check()` 确认有未上传的崩溃记录，在联网成功后分片上报到你自己的运维后台（或研发用串口读出），再用：
 
 ```bash
 idf.py coredump-info --core dumped.bin build/smart_panel.elf
 ```
+
 
 你就能像连着 JTAG 调试器一样看到崩溃时的**全部线程调用栈、寄存器快照与局部变量**！**关键提醒：** 每次对外发布正式固件版本时，务必连同对应的 `.elf` 符号文件与版本号一起归档保存——没有匹配 `.elf`，现场抓回的 Core Dump 就是天书。
 
@@ -565,7 +589,7 @@ idf.py coredump-info --core dumped.bin build/smart_panel.elf
 
 ### 第 14 课 `【核心必学】` Wi-Fi 状态机、指数退避重连与信道扫描优化
 
-“开发板在工位能连路由器”离商业标准差得远：真实家庭环境里有双频合一路由器、穿墙弱信号、DHCP 租约抖动、半夜路由器自动重启。商业固件里的 Wi-Fi 模块必须是**带状态机、退避重连、原因码诊断和事件解耦的坚固组件**。
+“开发板在工位能连路由器”离商业标准差得远：真实家庭环境里有双频合一路由器、穿墙弱信号、DHCP（路由器自动发 IP 的机制） 租约抖动、半夜路由器自动重启。商业固件里的 Wi-Fi 模块必须是**带状态机、退避重连、原因码诊断和事件解耦的坚固组件**。
 
 **1. 完整生命周期与指数退避重连：**
 
@@ -609,6 +633,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t base,
 }
 ```
 
+
 **2. 提升首连速度与抗干扰的三招：**
 
 - **区分快速扫描与全信道扫描**：如果已知用户路由器信道，或刚从 Deep Sleep 醒来，`wifi_config.sta.scan_method = WIFI_FAST_SCAN`；如果周围有多个同名 AP（Mesh 组网），量产固件应使用 `WIFI_ALL_CHANNEL_SCAN` 并设 `sort_method = WIFI_CONNECT_AP_BY_SIGNAL`，自动连信号最强节点。
@@ -649,6 +674,7 @@ CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
 CONFIG_BT_NIMBLE_MAX_CONNECTIONS=2
 ```
 
+
 NimBLE 的核心抽象为：**Service（服务）→ Characteristic（特征）→ Access Callback（读写回调）**。下面的片段展示了一个用于读取/上报温湿度数据的精简 GATT 服务定义：
 
 ```c
@@ -686,6 +712,7 @@ static const struct ble_gatt_svc_def gatt_svcs[] = {
 };
 ```
 
+
 **工程注意事项：**
 
 - **Coexistence（Wi-Fi 与 BLE 共存）**：ESP32 只有一根 2.4 GHz 射频天线，Wi-Fi 和 BLE 是时分复用的。大量扫 BLE 或高频 Notify 时必须开启 `CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y`，并合理拉大 BLE 连接间隔（如 30–50 ms），否则 Wi-Fi 延迟和丢包会飙升。
@@ -707,7 +734,9 @@ static const struct ble_gatt_svc_def gatt_svcs[] = {
 | **ESP32-C6** | Wi-Fi 6 + BLE 5.3 + 802.15.4 | 单芯片 Matter-over-Wi-Fi 或 Matter-over-Thread 节点、Zigbee 节点 |
 | **ESP32-H2** | BLE 5.3 + 802.15.4 | 极致省电的 Matter-over-Thread / Zigbee 电池终端 |
 
-在工程落地中，乐鑫提供官方 **`esp-matter`** 与 **`esp-zigbee-sdk`**。需要提前有心理预期：**Matter 协议栈占用空间较大**（Flash 占用常见 1.5–2 MB 以上，加双区 OTA 至少需要 **4 MB 起步、推荐 8 MB Flash**），而且商业认证必须向 CSA 联盟申请厂商 ID（VID/PID）并为每台设备烧录合法的 DAC 认证证书链。学习阶段可以用 `esp-matter` 的 `light` 或 `temperature_sensor` 示例配合开源 Home Assistant 局域网体验完整入网流程。
+在工程落地中，乐鑫提供官方 **`esp-matter`** 与 **`esp-zigbee-sdk`**。需要提前有心理预期：**Matter 协议栈占用空间较大**（Flash 占用常见 1.5–2 MB 以上，加双区 OTA 至少需要 **4 MB 起步、推荐 8 MB Flash**），而且商业认证必须向 CSA 联盟申请厂商 ID（VID/PID）并为每台设备烧录合法的 DAC（数字转模拟电压输出） 认证证书链。
+
+学习阶段可以用 `esp-matter` 的 `light` 或 `temperature_sensor` 示例配合开源 Home Assistant 局域网体验完整入网流程。
 
 ### 第 18 课 `【核心必学】` 健壮的物联网上云：MQTT 5 / WebSocket 与 esp_crt_bundle TLS 校验
 
@@ -776,6 +805,7 @@ esp_mqtt_client_handle_t mqtt_start_secure(const char *uri, const char *client_i
 }
 ```
 
+
 **三个生产级稳定性细节：**
 
 1. **TLS 必须有准确系统时间**：校验证书有效期前，务必先通过 **SNTP（`esp_sntp`）** 同步 UTC 时间，否则刚上电时时钟停在 1970 年，证书校验必报过期/尚未生效。
@@ -811,6 +841,7 @@ void enter_timed_deep_sleep(uint32_t seconds) {
 }
 ```
 
+
 **实测降不下来功耗的四大元凶：**
 
 1. **开发板自带的 USB-UART 芯片与电源 LED**：很多 DevKit 板载的电源灯和串口桥静态漏电高达 3–8 mA！测真功耗必须拆掉或用裸模组最小系统板测。
@@ -831,6 +862,7 @@ ESP32 的 2.4 GHz 射频功放在 TX 校准与发射时会在微秒级内拉出 
 ```text
 Brownout detector was triggered
 ```
+
 
 **严禁的错误“修复”：** 网上不少帖子教你在 `menuconfig` 里关掉 `CONFIG_ESP_BROWNOUT_DET` 了事。**这是典型的掩耳盗铃！** 关掉欠压保护后，电压跌坑会导致 Flash 读写出错、NVS 扇区损坏甚至 CPU 跑飞死机，比安全重启危险十倍。
 
@@ -860,6 +892,7 @@ void log_last_reset_reason(void) {
     }
 }
 ```
+
 
 把这条计数存入 `RTC_DATA_ATTR` 或定期随心跳上报到你自己的运维后台。某批次产品一旦 `ESP_RST_BROWNOUT` 比例突增，不用拆机寄回就能提前锁定是电源适配器缩水、焊接虚焊还是低温电池内阻老化。
 
@@ -915,6 +948,7 @@ void init_ui_with_port(esp_lcd_panel_io_handle_t io_handle,
     }
 }
 ```
+
 
 **版本差异提示（LVGL 8 vs 9）：** `esp_lvgl_port` 同时兼容 v8 与 v9；在 **LVGL v9** 中显示对象类型由 `lv_disp_t` 演进为 `lv_display_t`，`flush_cb` 回调签名改为 `(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map)`，且不再需要用户手动定义全局 `lv_disp_draw_buf_t`。新建项目前务必核对 `idf_component.yml` 中 `lvgl/lvgl` 与 `esp_lvgl_port` 的主版本匹配。
 
@@ -990,6 +1024,7 @@ void build_env_card(lv_obj_t *parent, lv_obj_t **out_temp_lbl) {
 }
 ```
 
+
 **2. 中文字库裁剪（节省 Flash 空间）：**
 
 完整思源黑体包含几万汉字，直接转成 4-bit 抗锯齿 C 数组轻松突破 **15–25 MB**，根本塞不进 8 MB Flash。商业产品一律采用 **按需字符集裁剪**：
@@ -1039,6 +1074,7 @@ static void encoder_read_cb(lv_indev_drv_t *drv, lv_indev_data_t *data) {
 }
 ```
 
+
 **按键与编码器工程细节：** 旋钮产品界面一定要清晰画出 **聚焦态边框（`LV_STATE_FOCUSED`）** 和 **编辑态高亮（`LV_STATE_EDITED`）**，否则用户转动旋钮根本不知道当前在调温度还是调风速。另外，若设备同时有触摸屏和实体按键，别让触摸和按键共用阻塞式轮询任务，统一走 `esp_lvgl_port` 的输入定时周期（典型 20–30 ms）即可既跟手又省 CPU。
 
 ### 第 26 课 `【进阶精通】` 60 FPS 调优与 7×24 长期运行内存泄漏排查
@@ -1069,6 +1105,7 @@ ESP_LOGI("ui_perf", "lv_free=%u lv_frag=%u%% int_free=%u psram_free=%u",
          (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
 ```
 
+
 判断标准很干净：**热身 10 次切页后，连续再切 500 次，`internal_free`、`psram_free`、`lv_free` 必须拉成一条水平直线**。只要呈现哪怕每次少 64 字节的阶梯下降，就立刻用 `ESP_HEAP_TRACING` 抓出分配堆栈并消灭它！同时注意：商业产品中建议把 LVGL 内部内存池（`LV_MEM_CUSTOM=1`）切换到走 `heap_caps_malloc`（或 PSRAM 池），这样就不需要死守一块固定的静态数组。
 
 ## 阶段五：安全 OTA、芯片加密加固、产线烧录与综合结课（第 27–32 课）
@@ -1092,6 +1129,7 @@ ESP_LOGI("ui_perf", "lv_free=%u lv_frag=%u%% int_free=%u psram_free=%u",
 CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
 CONFIG_BOOTLOADER_APP_ANTI_ROLLBACK=y
 ```
+
 
 ```c
 #include "esp_https_ota.h"
@@ -1132,6 +1170,7 @@ esp_err_t ota_perform_https(const char *url) {
     return ret;
 }
 ```
+
 
 **四个量产级 OTA 细节：**
 
@@ -1184,6 +1223,7 @@ dev_cert,file,string,certs/00001_cert.pem
 dev_key,file,string,certs/00001_key.pem
 ```
 
+
 ```bash
 # 生成 16 KB (0x4000) 的出厂只读 NVS 分区镜像
 python $IDF_PATH/components/nvs_flash/nvs_partition_generator/nvs_partition_gen.py \
@@ -1192,6 +1232,7 @@ python $IDF_PATH/components/nvs_flash/nvs_partition_generator/nvs_partition_gen.
 # 如需加密（配合离线 nvs_keys）：
 # ... encrypt fctry_00001.csv fctry_00001_enc.bin 0x4000 --keygen --keyfile nvs_keys_00001.bin
 ```
+
 
 **工程隔离妙招：** 固件程序 `app` 只负责读 `fctry` 分区（只读权限 `NVS_READONLY`），用户运行期的 Wi-Fi 账密和设置全写在独立的 `nvs` 分区。这样即使用户“长按 10 秒恢复出厂设置”清空 `nvs`，设备的**出厂序列号、配网 PoP 和身份证书丝毫不会丢失**。
 
@@ -1237,6 +1278,7 @@ smart_panel/
 └── main/main.c               # 仅负责初始化顺序与事件总线串联
 ```
 
+
 **2. 关键启动时序与双核任务表（避免开机卡顿或竞争）：**
 
 | 顺序 | 模块 | 绑核 | 关键职责与验收点 |
@@ -1259,7 +1301,9 @@ smart_panel/
 
 <details>
 <summary>1. ESP32-S3 的 IRAM、DRAM、PSRAM、Flash XIP 各自用途是什么？为什么剩余 6 MB PSRAM 仍可能报 malloc 失败？</summary>
-IRAM 存放需在 Flash Cache 关闭时运行的指令（如 ISR 与擦写路径）；DRAM 存放堆/栈与所有硬件 DMA 必需的内部缓冲；PSRAM 容量大但速度较慢且多数外设不能直接做 DMA；Flash XIP 通过 I/D-Cache 原地执行代码。若申请指定了 `MALLOC_CAP_INTERNAL` 或 `MALLOC_CAP_DMA`（如 Wi-Fi/BLE/TLS 缓冲或 SPI DMA 描述符），或者内部连续块碎片化，哪怕 PSRAM 还剩 6 MB 也会分配失败。排查应看 `heap_caps_get_largest_free_block(MALLOC_CAP_DMA)`。
+IRAM 存放需在 Flash Cache 关闭时运行的指令（如 ISR 与擦写路径）；DRAM 存放堆/栈与所有硬件 DMA 必需的内部缓冲；PSRAM 容量大但速度较慢且多数外设不能直接做 DMA；Flash XIP 通过 I/D-Cache 原地执行代码。若申请指定了 `MALLOC_CAP_INTERNAL` 或 `MALLOC_CAP_DMA`（如 Wi-Fi/BLE/TLS 缓冲或 SPI DMA 描述符），或者内部连续块碎片化，哪怕 PSRAM 还剩 6 MB 也会分配失败。
+
+排查应看 `heap_caps_get_largest_free_block(MALLOC_CAP_DMA)`。
 </details>
 
 <details>
@@ -1401,3 +1445,226 @@ Secure Boot v2 校验固件数字签名，防刷入篡改/盗版固件；Flash E
 | **`RAM`** | Random Access Memory | 运行内存（内存条）：程序干活时的临时桌面，断电数据清空 |
 | **`I2C`** | Inter-Integrated Circuit | 两根线（SDA/SCL）挂多颗传感器的短距总线 |
 | **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
+
+## 专题精修：ESP-IDF / LVGL的关键判据与可复现验收
+
+### 现行基线
+
+- 以 ESP-IDF 当前稳定分支与目标芯片对应的官方工具链为准，LVGL 版本随项目锁定在 8.4 或 9.x，禁止把两个大版本的 API 混用。显示启用 DMA 与单/双缓冲前先计算 heap_caps 可用内存和帧缓冲上限。
+
+### 版本与高风险纠偏
+
+- “双缓冲”是两份显示缓冲交替传输，不等于两份帧缓冲；LVGL 的单/双缓冲模式与全屏帧缓冲要分开画图。
+- PSRAM 容量大不等于所有缓冲区都能放：DMA 可用内存和 PSRAM 边界须按目标芯片官方内存表核对。
+- 屏幕刷新中禁止修改正在 DMA 读取的 buffer；flush_cb 要用 lv_display_flush_ready 报告完成。
+- 非授权硬件不烧写、不接高压/强电；开发板 USB 调试和屏幕排线操作先断电防短路。
+
+### 易混概念对照
+
+| 易混概念 A | 易混概念 B | 核心区别 | 实战取舍 |
+| :--- | :--- | :--- | :--- |
+| 显示缓冲 | 完整帧缓冲 | 显示缓冲只供 flush_cb 暂存/传输部分区域 | 完整帧缓冲需要整屏字节预算，二者数量和用途不同。 |
+| 内部 RAM | PSRAM | 内部 RAM 适合中断、DMA 强约束和小栈 | PSRAM 容量大可放缓存，但延迟、带宽和芯片限制必须核对。 |
+| LVGL 8.x | LVGL 9.x | v9 使用 lv_screen_active()/lv_display_t 等新 API | 旧教程的 lv_scr_act()/lv_disp_drv_t 不能无脑照抄。 |
+| 轮询刷新 | LVGL 无效区域刷新 | 轮询全屏会浪费 CPU/总线 | LVGL 只渲染 invalid area，但 flush_cb 仍需正确报告传输完成。 |
+| 任务栈 | 堆 | 任务栈由 FreeRTOS 任务持有并用于调用帧 | 堆用于动态分配。栈溢出不会因为剩余 heap 多而自动消失。 |
+
+### 术语核对
+
+| 术语 | 英文全称 | 工程含义 |
+| :--- | :--- | :--- |
+| LVGL | Light and Versatile Graphics Library | 嵌入式轻量图形库 |
+| ESP-IDF | Espressif IoT Development Framework | 乐鑫官方物联网 SDK |
+| PSRAM | Pseudo Static RAM | 片外扩展内存 |
+| DMA | Direct Memory Access | 外设与内存直接搬运数据的机制 |
+| DLI | Display Line Interaction | 按扫描线/区域触发的显示刷新机制 |
+| Kconfig | Kernel Configuration | ESP-IDF 功能与内存编译配置 |
+
+### 最小验证命令
+
+```bash
+idf.py --version
+# 预期：输出当前 ESP-IDF 版本及工具链信息
+idf.py set-target esp32s3
+# 预期：提示 Build directory set to project/target
+idf.py build
+# 预期：编译、链接成功并生成 firmware.bin
+idf.py -p COMx flash monitor
+# 预期：烧录成功并出现应用启动日志
+```
+
+### 操作顺序与通过证据
+
+1. **安装并锁定 ESP-IDF**：使用 Espressif 官方安装器激活环境，确认目标芯片和 Python 环境；只使用官方工具链。 通过证据：`idf.py --version` 输出预期版本，`idf.py doctor` 无关键错误。
+2. **配置目标与 Kconfig**：执行 `idf.py set-target esp32s3`，在 menuconfig 确认 PSRAM、CPU 频率、Flash 和 LVGL 版本。 通过证据：生成 sdkconfig 且目标/容量与实物开发板一致。
+3. **编译最小 LVGL 界面**：按锁定版本调用 screen/label API，设置显示缓冲大小并实现 flush_cb。 通过证据：`idf.py build` 成功生成 firmware.bin。
+4. **烧录并检查内存**：只对自有开发板执行 `idf.py -p COMx flash monitor`，记录 heap_caps 与帧率/刷新日志。 通过证据：屏幕显示 Hello LVGL，运行中无 stack overflow 或 DMA timeout。
+
+### 工具链选择
+
+| 工具链 | 验证动作 | 通过证据 |
+| :--- | :--- | :--- |
+| ESP-IDF 官方安装器 | `idf.py --version` | 工具链、Python 与目标芯片组件完整 |
+| VS Code ESP-IDF 扩展 | Palette → ESP-IDF: Doctor Command | Doctor 能识别 IDF 路径、编译器与目标 |
+| CMake + Ninja（由 IDF 包装） | `idf.py build` | 生成 build/ 下 firmware.elf 与 bin |
+| LVGL 8.4 / 9.x 二选一 | 查看 managed_components 的版本与头文件 | 项目锁死一个主版本，API 无混用 |
+
+### 结构、内存与执行链图解
+
+#### ESP-IDF 交叉编译到烧录
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ ESP-IDF 交叉编译到烧录                                                         │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] CMake 与 sdkconfig 生成                                                 │
+│                                       ▼                                        │
+│ [处理] xtensa/riscv GCC 交叉编译                                               │
+│                                       ▼                                        │
+│ [处理] 链接器生成 firmware.elf/.bin                                            │
+│                                       ▼                                        │
+│ [输出] esptool 写入已授权开发板                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 芯片内存布局
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 芯片内存布局                                                                   │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] Flash 保存只读代码与资源                                                │
+│                                       ▼                                        │
+│ [处理] IRAM 保存中断/高频代码                                                  │
+│                                       ▼                                        │
+│ [处理] DRAM 保存任务栈与核心堆                                                 │
+│                                       ▼                                        │
+│ [输出] PSRAM 保存大块帧缓冲与媒体缓存                                          │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### LVGL 单/双显示缓冲
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ LVGL 单/双显示缓冲                                                             │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 显示驱动获取 buffer                                                     │
+│                                       ▼                                        │
+│ [处理] LVGL 渲染无效区域                                                       │
+│                                       ▼                                        │
+│ [处理] flush_cb 启动 DMA 传输                                                  │
+│                                       ▼                                        │
+│ [输出] 传输完成回调 flush_ready 后再复用                                       │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 无效区域渲染管线
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 无效区域渲染管线                                                               │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 输入/定时器改变对象树                                                   │
+│                                       ▼                                        │
+│ [处理] 计算 dirty rectangle                                                    │
+│                                       ▼                                        │
+│ [处理] 按图层裁剪与混合                                                        │
+│                                       ▼                                        │
+│ [输出] 只把变化区域提交显示驱动                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 任务栈与堆预算
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 任务栈与堆预算                                                                 │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 启动任务创建                                                            │
+│                                       ▼                                        │
+│ [处理] 每任务栈上限由 Kconfig/创建参数决定                                     │
+│                                       ▼                                        │
+│ [处理] 运行期 heap_caps 统计剩余                                               │
+│                                       ▼                                        │
+│ [输出] 溢出或碎片触发重启/降级                                                 │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 触摸/编码器输入链路
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 触摸/编码器输入链路                                                            │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 设备 I2C/ADC 采样                                                       │
+│                                       ▼                                        │
+│ [处理] 输入设备读取坐标或增量                                                  │
+│                                       ▼                                        │
+│ [处理] 按对象树命中控件                                                        │
+│                                       ▼                                        │
+│ [输出] 事件回调更新状态与重绘                                                  │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### UI 线程与定时器
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ UI 线程与定时器                                                                │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] esp_timer/LVGL tick 产生                                                │
+│                                       ▼                                        │
+│ [处理] lv_timer_handler 到期运行                                               │
+│                                       ▼                                        │
+│ [处理] UI 更新对象树                                                           │
+│                                       ▼                                        │
+│ [输出] 跨任务修改 UI 必须加锁或统一投递                                        │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 帧缓冲内存预算
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 帧缓冲内存预算                                                                 │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 确定分辨率与像素格式                                                    │
+│                                       ▼                                        │
+│ [处理] 计算单帧字节数                                                          │
+│                                       ▼                                        │
+│ [处理] 乘缓冲数量并加 DMA 对齐                                                 │
+│                                       ▼                                        │
+│ [输出] 与可用内部 RAM/PSRAM 比较后再启用                                       │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 可运行案例：LVGL 9.x 最小标签与缓冲预算
+
+```text
+lv_obj_t *label = lv_label_create(lv_screen_active());
+lv_label_set_text(label, "Hello LVGL");
+lv_obj_center(label);
+
+/* 预算示例：320x240 RGB565，单显示缓冲 = 320*240*2 = 153600 字节 */
+/* 若双缓冲则两份共 307200 字节；启用前先用 heap_caps 检查可用内存 */
+```
+
+**预期结果**：LVGL 9.x 项目编译成功，屏幕中心显示 Hello LVGL；日志中单缓冲预算约 150 KB、双缓冲约 300 KB，与实际 heap_caps 对比后再决定。LVGL 8.x 使用 lv_scr_act() 替代 lv_screen_active()。
+
+### 真实报错与修复
+
+- **Guru Meditation Error: Core 0 panic'ed (Stack protection fault)**：查看 backtrace 与实际任务栈配置；增加栈后仍须削减递归/大局部数组，别只靠盲加 1KB。
+- **E (xxx) esp_lcd_panel_io_spi: spi transmit timeout**：核对 DMA 通道、时钟、引脚和传输长度；检查 buffer 对齐与是否在传输中复用。
+- **LVGL API 未定义：lv_scr_act / lv_disp_drv_t**：确认组件是 LVGL 8.x 还是 9.x，再选择对应 API；不要用宏掩盖大版本差异。
+- **esp_heap_caps_malloc 返回 NULL**：打印 heap_caps_get_free_size(MALLOC_CAP_INTERNAL/SPIRAM)，缩小缓冲或启用 PSRAM，并检查碎片和对齐。
+
+### 老工程师的边界提醒
+
+- 先用量化公式算帧缓冲：宽 × 高 × 每像素字节 × 缓冲数；再对照内部 RAM 与 PSRAM 能力，不凭“有 8MB 内存”拍脑袋。
+- 只在 flush 完成回调后释放显示 buffer；DMA 仍在读取时修改 buffer 会产生撕裂或花屏。
+- UI 更新统一到一个任务或用锁保护 lv_timer_handler 与控件操作；不要在多个 FreeRTOS 任务里直接改对象树。
+- 日志里记录可用 heap、最大连续块、任务高水位和 flush 耗时，定位问题比只看总剩余量准确。
+
+> [!WARNING]
+> **安全与合规边界**：只对自有或明确授权开发板烧录；USB、供电、屏幕排线和传感器接线先断电检查电压与极性，禁止强电/车载实车操作。不要伪造认证或绕过安全启动；调试日志不得泄露 Wi‑Fi 密码、令牌或用户数据。

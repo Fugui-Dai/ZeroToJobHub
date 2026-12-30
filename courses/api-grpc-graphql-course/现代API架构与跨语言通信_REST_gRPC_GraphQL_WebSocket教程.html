@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dev_api_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -53,9 +51,9 @@
     <h1 id="top" class="book-title">现代 API 架构与跨语言通信：REST / gRPC / GraphQL / WebSocket（22 课 + 2 附录）</h1>
 <blockquote class="callout"><strong>官方规范与参考文档</strong>：<a href="https://www.openapis.org/" target="_blank" rel="noopener noreferrer">OpenAPI 规范</a> · <a href="https://grpc.io/docs/" target="_blank" rel="noopener noreferrer">gRPC 官方文档</a> · <a href="https://protobuf.dev/" target="_blank" rel="noopener noreferrer">Protobuf 指南</a> · <a href="https://graphql.org/learn/" target="_blank" rel="noopener noreferrer">GraphQL 官网</a> · <a href="https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events" target="_blank" rel="noopener noreferrer">MDN Server-Sent Events</a><br /><em>安全提示：所有对外及内网 API 默认启用 HTTPS/TLS，校验身份与对象归属（防 IDOR/BOLA），设置超时、限流与最大请求体上限，不依赖“内网免鉴权”假设。规范与工具版本变化较快，涉及具体参数以官方最新文档为准。</em></blockquote>
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：请先掌握 <a href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">《网络 / OS / 系统设计》</a> 及任一后端语言基础。</blockquote>
-<blockquote class="callout"><strong>主流开发工具与调试环境</strong>：接口契约与代码编写使用 <strong>VS Code（OpenAPI / Protobuf / GraphQL 扩展）</strong> 或 <strong>JetBrains 系列（IntelliJ IDEA / GoLand / WebStorm）</strong>，不用系统记事本。联调与契约门禁配合 <strong>Postman / Bruno</strong>、<strong>grpcurl</strong>、<strong>buf</strong>、<strong>Spectral</strong> 与 <strong>oasdiff</strong>。</blockquote>
+<blockquote class="callout"><strong>主流开发工具与调试环境</strong>：接口契约与代码编写使用 <strong>VS Code（OpenAPI / Protobuf / GraphQL（按需点菜查询的接口语言） 扩展）</strong> 或 <strong>JetBrains 系列（IntelliJ IDEA / GoLand / WebStorm）</strong>，不用系统记事本。联调与契约门禁配合 <strong>Postman / Bruno</strong>、<strong>grpcurl</strong>、<strong>buf</strong>、<strong>Spectral</strong> 与 <strong>oasdiff</strong>。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：选型全景与 REST 工程进阶（第 1–7 课）</h2></section>
-<h3 id="sec-1-11" class="sub-h3">核心术语与生活类比速查</h3>
+<h3 id="sec-1-12" class="sub-h3">核心术语与生活类比速查</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>大白话定义与类比</th><th>常见落地载体</th></tr></thead><tbody><tr><td><strong>契约（Contract）</strong></td><td>前后端或微服务之间事先签好的“接货清单”，写死字段名、类型、必填与错误码</td><td><code>openapi.yaml</code> / <code>.proto</code> / <code>schema.graphql</code></td></tr><tr><td><strong>幂等（Idempotency）</strong></td><td>同一操作执行 1 次和重复执行 10 次，对业务状态产生的最终结果完全一致</td><td><code>Idempotency-Key</code> / 唯一键约束</td></tr><tr><td><strong>背压与限流</strong></td><td>超过承载阈值时明确返回 <code>429</code> 要求调用方放缓，防止下游雪崩</td><td>Token Bucket / <code>Retry-After</code> 头</td></tr><tr><td><strong>BFF（服务于前端的后端）</strong></td><td>面向 Web / iOS / 小程序各自定制数据聚合的薄层，屏蔽内网多微服务细节</td><td>Node / Go 聚合网关</td></tr><tr><td><strong>序列化</strong></td><td>把内存中的对象结构压成可跨网络传输的字节流（JSON 文本或 Protobuf 二进制）</td><td>JSON / Protobuf / MessagePack</td></tr></tbody></table></div>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 没有最好的协议，只有最适合场景的协议"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 没有最好的协议，只有最适合场景的协议</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
 <p>选通信协议好比寄货选交通工具：给全球客户寄标准包裹用<strong>标准快递（REST + JSON）</strong>，仓库之间内部高频转运集装箱用<strong>专线货运高铁（gRPC + Protobuf）</strong>，前端界面按需挑字段拼盘用<strong>自助餐（GraphQL）</strong>，AI 打字机单向逐字输出用<strong>单向广播（SSE）</strong>，多人对战或在线聊天室才架<strong>双向对讲机（WebSocket）</strong>。</p>
@@ -352,6 +350,8 @@ buf generate  # 依据 buf.gen.yaml 一键生成 Go / Java / Python / TS 强类�
   rpc LiveTranslate(stream AudioFrame) returns (stream TextFrame);
 }</code></pre></div>
 <p><strong>常见避坑</strong>：gRPC 默认单条消息上限常为 <strong><code>4 MB</code></strong>。禁止在 Unary RPC 中一次性吐出几十 MB 导出结果；大载荷应采用 Server/Client Streaming 分块传输（推荐每块 <code>64 KB–256 KB</code>）并配合流控背压。</p>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/api-grpc-graphql-course/01-rest-vs-grpc.webp" data-ztjh-cap="REST vs gRPC 通信模型对比"><img src="../../assets/illustrations/api-grpc-graphql-course/01-rest-vs-grpc.webp" alt="REST vs gRPC 通信模型对比" loading="lazy" decoding="async" /><figcaption>REST vs gRPC 通信模型对比</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="plus" data-title="第 11 课 Deadline 超时传递与拦截器（Interceptor）"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-plus">【进阶精通】</span> Deadline 超时传递与拦截器（Interceptor）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
 <p>客户进店声明“5 秒后上菜”，前台花去 3 秒整理菜单后，后厨剩余可用时间只剩 <strong>2 秒</strong>。gRPC 会通过 HTTP/2 请求头 <code>grpc-timeout</code> 自动递减并透传绝对截止时间；超时后上游发送 <code>RST_STREAM / CANCEL</code> 帧，下游通过取消上下文立即终止无效 SQL，避免空烧算力。</p>
@@ -442,6 +442,8 @@ SELECT id, name, avatar_url FROM users WHERE id = 102;
 SELECT id, title, author_id FROM articles ORDER BY id DESC LIMIT 50;
 SELECT id, name, avatar_url FROM users WHERE tenant_id = $1 AND id = ANY($2);</code></pre></div>
 <p><strong>Query Cost 复杂度估算规则示例</strong>：对标量字段记 <code>0</code> 分，对象字段记 <code>1</code> 分，列表字段按 <code>limit × 子字段分值</code> 相乘。若恶意请求查询 <code>users(first: 100) { posts(first: 100) { comments(first: 100) { body } } }</code>，预计展开 <code>1,000,000</code> 个节点，在执行 Resolver 前即被网关按 <code>cost &gt; maxCost(500)</code> 直接拒绝返回错误。</p>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/api-grpc-graphql-course/02-graphql-query-tree.webp" data-ztjh-cap="GraphQL 按需字段查询树"><img src="../../assets/illustrations/api-grpc-graphql-course/02-graphql-query-tree.webp" alt="GraphQL 按需字段查询树" loading="lazy" decoding="async" /><figcaption>GraphQL 按需字段查询树</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 GraphQL 缓存难题 vs REST 天然 HTTP 缓存"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> GraphQL 缓存难题 vs REST 天然 HTTP 缓存</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
 <p>REST 的 <code>GET /v1/products/42</code> 自带规范 URL 与 <code>Cache-Control</code> / <code>ETag</code>，浏览器、Nginx 与全球 CDN 可零回源命中。GraphQL 多数请求走 <code>POST /graphql</code> 将查询体藏在 Body 内，传统 CDN 无法直接识别与缓存。</p>
@@ -621,6 +623,8 @@ curl -i -X POST http://127.0.0.1:8080/v1/todos \
   -H &quot;Content-Type: application/json&quot; \
   -d &#x27;{&quot;title&quot;:&quot;Verify OpenAPI contract&quot;}&#x27;</code></pre></div>
 <hr />
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/api-grpc-graphql-course/03-schema-contract.webp" data-ztjh-cap="前后端接口契约 Schema 流程"><img src="../../assets/illustrations/api-grpc-graphql-course/03-schema-contract.webp" alt="前后端接口契约 Schema 流程" loading="lazy" decoding="async" /><figcaption>前后端接口契约 Schema 流程</figcaption></figure>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 A：5 种协议极简速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A：5 种协议极简速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
@@ -661,38 +665,24 @@ query SafeOrderCard($id: ID!) {
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-5-782" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-5-783" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>对外发布的接口即合同：只增可选字段、不删不改旧语义；64 位雪花整数 ID 在 JSON 中一律序列化为字符串防 JS 精度截断。</li><li>Protobuf 已废弃字段编号与名称用 <code>reserved</code> 永久锁死，CI 接入 <code>buf breaking</code> 拦截破坏性变更。</li><li>GraphQL 对外服务必须同时配置查询深度限制、复杂度配额、Per-Request <code>DataLoader</code> 与生产禁用未授权内省。</li></ol>
-<h3 id="sec-5-787" class="sub-h3">二、新人高频故障与排查顺序</h3>
+<h3 id="sec-5-788" class="sub-h3">二、新人高频故障与排查顺序</h3>
 <blockquote class="callout">⚠️ 典型事故：GraphQL 嵌套查询打垮 DB、gRPC 修改字段编号导致老客户端错位解码、WebSocket 缺心跳积攒僵尸连接、K8s L4 转发导致 gRPC 流量粘死在单 Pod。排查顺序：① Protobuf 检查 tag 编号与 <code>buf breaking</code>；② GraphQL 检查深度/Cost 与 <code>DataLoader</code> 生命周期；③ WS 核查 Ping/Pong 与退避重连；④ gRPC 确认使用 L7 代理或客户端负载均衡。</blockquote>
-<h3 id="sec-5-790" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-5-791" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><code>buf</code>（现代 Protobuf Lint、破坏性变更拦截与多语言代码生成）</li><li><code>grpcurl</code> / <strong>Postman</strong> / <strong>Bruno</strong>（免写客户端快速调试 gRPC 与 REST）</li><li><code>Spectral</code> / <code>oasdiff</code> / <code>openapi-typescript</code>（契约校验、兼容性比对与类型生成）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：对外生态优先 REST/OpenAPI → 内网高性能微服务优先 gRPC/Protobuf → 接口变更先过 <code>oasdiff</code> / <code>buf breaking</code> 契约门禁再上线。</blockquote>
-<h3 id="sec-5-798" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-5-799" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>gRPC</code></strong></td><td>gRPC Remote Procedure Call</td><td>高性能服务间调用框架，微服务内部常用</td></tr><tr><td><strong><code>GraphQL</code></strong></td><td>GraphQL</td><td>前端按需声明返回字段的查询接口规范</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>REST</code></strong></td><td>Representational State Transfer</td><td>最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE）</td></tr><tr><td><strong><code>WebSocket</code></strong></td><td>WebSocket</td><td>一次握手后双方随时互相发消息的双向长连接</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>CDN</code></strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户最近的节点加速</td></tr><tr><td><strong><code>HTTP/2</code></strong></td><td>HTTP version 2</td><td>支持多路复用的升级版网页协议，同连接可并行传多个资源</td></tr><tr><td><strong><code>UUID</code></strong></td><td>Universally Unique Identifier</td><td>随机生成的全局唯一编号，多机生成也不易撞车</td></tr><tr><td><strong><code>SSRF</code></strong></td><td>Server-Side Request Forgery</td><td>服务端请求伪造：诱骗服务器访问自己内网地址</td></tr><tr><td><strong><code>CORS</code></strong></td><td>Cross-Origin Resource Sharing</td><td>浏览器同源安全放行规则，前后端不同域名常报它</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>QPS</code></strong></td><td>Queries Per Second</td><td>每秒请求/查询数，衡量系统压力</td></tr></tbody></table></div>
-<h3 id="sec-5-818" class="sub-h3">精通级毕业验收项目与交付标准（现代 API 架构与跨语言通信：REST / gRPC / GraphQL / WebSocket）</h3>
+<h3 id="sec-5-819" class="sub-h3">精通级毕业验收项目与交付标准（现代 API 架构与跨语言通信：REST / gRPC / GraphQL / WebSocket）</h3>
 <ul><li><strong>综合实战任务</strong>：针对本课核心场景设计完整契约与状态机（含幂等、权限归属、对账或限流方案）。核心检验术语：<code>gRPC</code>、<code>GraphQL</code>、<code>HTTP</code>、<code>JSON</code>。</li><li><strong>安全与边界红线</strong>：涉及资金与身份严格保留可追溯审计流水。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>任何重试、越权参数或部分失败都不会造成重复扣费或越权泄密</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只靠前端隐藏按钮防越权，或未做唯一幂等键防并发重放</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（3 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/api-grpc-graphql-course/01-rest-vs-grpc.webp" data-ztjh-cap="REST vs gRPC 通信模型对比"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/api-grpc-graphql-course/01-rest-vs-grpc.webp" alt="REST vs gRPC 通信模型对比" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>REST vs gRPC 通信模型对比</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/api-grpc-graphql-course/02-graphql-query-tree.webp" data-ztjh-cap="GraphQL 按需字段查询树"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/api-grpc-graphql-course/02-graphql-query-tree.webp" alt="GraphQL 按需字段查询树" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">02</span><span>GraphQL 按需字段查询树</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/api-grpc-graphql-course/03-schema-contract.webp" data-ztjh-cap="前后端接口契约 Schema 流程"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/api-grpc-graphql-course/03-schema-contract.webp" alt="前后端接口契约 Schema 流程" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">03</span><span>前后端接口契约 Schema 流程</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "dev_api_v1", "total": 25};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "dev_api_v1", "total": 25, "doneKey": "dev_api_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

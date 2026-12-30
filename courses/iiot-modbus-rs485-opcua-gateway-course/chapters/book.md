@@ -1,10 +1,11 @@
 # 工业物联网 IIoT 与边缘网关实战：RS-485、Modbus RTU/TCP、OPC UA 与断网续传（26 课 + 3 附录）
 
+
 > **工业与强电安全红线**：
 > - **未经工厂设备管理员明确书面授权与安全交底，严禁向真实产线 PLC、电表、变频器或阀门执行 Modbus 写入指令（`0x05 / 0x06 / 0x0F / 0x10`）**；实验一律先在本地软件模拟器或离线沙盒完成。
 > - `220V / 380V` 强电配电柜接线与改造须由持应急管理部特种作业操作证人员执行，严格遵循“停电 → 验电（先验好笔→测无电→复测笔）→ 接地 → 挂牌上锁（LOTO）→ 防护”。涉及版本变更的工具参数与协议细节以各官方最新文档为准。
 
-> **课程衔接**：电气控制与 PLC 编程见 [工业自动化 PLC、变频伺服与 SCADA](../industrial-automation-plc-scada-vfd-course/工业自动化PLC_变频伺服_HMI与SCADA实战教程.html)；云端集群接入衔接 [IoT 云平台、EMQX 与安全 OTA](../iot-cloud-emqx-ota-platform-course/IoT云平台_EMQX集群_ThingsBoard与安全差分OTA工程实战教程.html)。
+> **课程衔接**：电气控制与 PLC 编程见 [工业自动化 PLC、变频伺服与 SCADA](../industrial-plc-newenergy/工业自动化PLC与新能源_光伏储能BMS充电桩全景教程.html)；云端集群接入衔接 [IoT 云平台、EMQX 与安全 OTA](../mqtt-protocol-zero-to-master-course/MQTT协议零基础到精通_QoS_MQTT5_TLS与四端实战教程.html)。
 
 ## 阶段一：工业现场与 RS-485 物理层规范（第 1–6 课）
 

@@ -1,5 +1,6 @@
 # 商业智能（BI）与数据可视化精通：Tableau / Power BI / Superset、看板设计与数据叙事（32 课 + 3 附录）
 
+
 > **与现有课程的分工**：① 想练会计三表业财融合、预算滚动预测、量本利与 `RPA` 自动化 → [《业财融合与财务 BP 实战》](../finance-bp-powerbi-rpa-course/业财融合与财务BP实战_经营分析_PowerBI_DAX_RPA教程.html)；② 想从零学 Excel 函数、透视表与基础 Python 报表 → [《数据分析 Excel/SQL/BI》](../data-analysis-excel-bi/数据分析与办公自动化_Excel_SQL_Pandas_BI教程.html)；③ 想深挖列式数据库内核、物化视图与实时数仓 → [《ClickHouse 列式存储与实时 OLAP 实战》](../clickhouse-olap-realtime-analytics/ClickHouse_列式存储与实时OLAP实战教程.html)；④ 想专项攻坚 **通用 BI 工程、跨工具语义层建模、图表设计诚信与高管看板叙事** → **就是本课！**  
 > **可视化诚信与权限合规边界**：① **严禁视觉操纵**：柱状图与条形图禁止截断非零基线，禁止用双轴刻意凑重合制造虚假相关性，禁止不等距直方图分箱与 3D 透视饼图夸大份额；② **无障碍底线**：任何对外或跨部门看板不得仅靠红/绿颜色传递状态（必须兼容色觉障碍群体并满足对比度要求）；③ **数据隔离与隐私保护**：本课全部案例使用**脱敏教学模拟数据**；真实企业共享看板必须启用 **行级安全（`RLS`）**、最小权限原则与 **PII（手机号/身份证/住址/工资等个人敏感信息）脱敏掩码**，严禁将未脱敏客户明细或经营底表导出上传至公网不明工具。
 
@@ -1131,6 +1132,7 @@ SELECT
 FROM dwd_users;
 ```
 
+
 **僵尸看板下线机制（资产生命周期管理）：**
 
 每季度跑一次 BI 门户访问日志审计，执行三阶清理：**① 标记**：连续 90 天零访问（或上游已停更）的看板自动挂上醒目横幅 `本看板即将于 30 天后归档，如需保留请联系数据团队`；**② 归档**：无人认领满 30 天移入 `Archive` 存档区并暂停定时刷新任务（立刻省下大量集群算力与存储费）；**③ 销毁**：再观察 60 天后彻底清理冗余副本。
@@ -1269,7 +1271,9 @@ FROM dwd_users;
 
 <details>
 <summary>7. 怎么确保多部门共用同一份看板时，销售 A 绝对看不到销售 B 的客户与毛利？</summary>
-不能靠“隐藏页面”或“前端默认选自己”（极易绕过）。必须在语义层/模型层实施 **行级安全（RLS）**：将用户邮箱与授权范围映射表关联到维度表（如 Power BI 中 `USERPRINCIPALNAME()` 绑定 `DimSalesRep`、Tableau 绑定 Entitlement Table、Superset 配置 RLS 规则及 Embedded Guest Token）。验收时绝不用 Admin 账号测试，必须用普通受限账号覆盖图表、悬停 Tooltip、下拉筛选候选值以及“导出 CSV/Excel”四条通道实测零越权。
+不能靠“隐藏页面”或“前端默认选自己”（极易绕过）。必须在语义层/模型层实施 **行级安全（RLS）**：将用户邮箱与授权范围映射表关联到维度表（如 Power BI 中 `USERPRINCIPALNAME()` 绑定 `DimSalesRep`、Tableau 绑定 Entitlement Table、Superset 配置 RLS 规则及 Embedded Guest Token）。
+
+验收时绝不用 Admin 账号测试，必须用普通受限账号覆盖图表、悬停 Tooltip、下拉筛选候选值以及“导出 CSV/Excel”四条通道实测零越权。
 </details>
 
 <details>

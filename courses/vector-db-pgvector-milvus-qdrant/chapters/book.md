@@ -1,5 +1,6 @@
 # AI 时代向量数据库与混合检索实战：pgvector / Qdrant / Milvus 的召回、过滤、内存与容灾（28 课 + 2 附录）
 
+
 > **官方文档基线**（核验 `2026-12`）：[pgvector](https://github.com/pgvector/pgvector) · [Qdrant Docs](https://qdrant.tech/documentation/) · [Milvus Docs](https://milvus.io/docs) · [PostgreSQL](https://www.postgresql.org/docs/)
 
 > **安全红线**：检索前必须落实租户、ACL、删除状态与敏感字段过滤；不得把跨租户候选交给模型或精排。向量、embedding 版本、快照与密钥都要受权限和备份保护；模型/索引升级必须可回滚。

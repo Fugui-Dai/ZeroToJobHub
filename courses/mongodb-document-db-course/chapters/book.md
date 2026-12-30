@@ -1,5 +1,6 @@
 # MongoDB 8.x 文档数据库实战：从 BSON 建模到副本、分片与安全运维（30 课 + 3 附录）
 
+
 > **官方文档基线**（核验 `2026-12`）：[MongoDB Manual](https://www.mongodb.com/docs/manual/) · [MongoDB Shell](https://www.mongodb.com/docs/mongodb-shell/) · [Aggregation Pipeline](https://www.mongodb.com/docs/manual/reference/operator/aggregation-pipeline/) · [WiredTiger](https://www.mongodb.com/docs/manual/core/wiredtiger/)
 
 > **安全红线**：严禁无密码把 `27017` 暴露公网；生产必须启用认证、最小权限、网络隔离与 TLS/私网保护。不要把密码、密钥或客户数据写进日志、截图、课程代码；删除、备份恢复、升级和分片变更先在隔离环境验证。
@@ -39,6 +40,7 @@ MongoDB 存的是 BSON 文档而不是“没有结构的 JSON 字符串”。BSO
 ```text
 Client Driver ──► mongos 路由 (分片集群) ──► Replica Set (Primary 写 + Secondary 复制读) ──► WiredTiger 存储引擎
 ```
+
 
 - 概念映射：**Database → Collection（集合，对应表）→ Document（BSON 文档，对应行）→ Field（字段，对应列）**。
 
@@ -462,7 +464,7 @@ WiredTiger 是 MongoDB 的存储引擎。它用内存缓存承载热页、日志
 
 ### 第 21 课 `【核心必学】` 多文档事务的代价、重试与边界
 
-MongoDB 支持跨文档/跨集合事务，但事务不是让任意规模系统自动 ACID 的魔法。它会持有锁与快照、增加 oplog 和网络往返，长事务会放大冲突、缓存压力与恢复成本。
+MongoDB 支持跨文档/跨集合事务，但事务不是让任意规模系统自动 ACID（事务原子/一致/隔离/持久四大铁律） 的魔法。它会持有锁与快照、增加 oplog 和网络往返，长事务会放大冲突、缓存压力与恢复成本。
 
 **先把机制拆开**
 
@@ -550,7 +552,7 @@ Change Streams 监听集合、数据库或集群的 oplog 变更，适合触发�
 
 ## 阶段五：精通——安全、性能、备份与项目收官（第 25–30 课）
 
-### 第 25 课 `【零基础必修】` 认证、RBAC、TLS 与 27017 公网红线
+### 第 25 课 `【零基础必修】` 认证、RBAC（基于角色的权限控制）、TLS 与 27017 公网红线
 
 MongoDB 默认端口 27017 一旦裸露公网，就会被自动化扫描、弱口令尝试和数据勒索。上线必须启用认证、按环境隔离网络、最小权限授权、TLS 或受控私网，并关闭不必要的管理入口。
 
@@ -797,7 +799,9 @@ deleteMany 的宽 filter、错误租户条件或误连生产会造成不可逆�
 
 ### 三、随身工具箱与组合口诀
 
-工具箱用 `mongosh`、Compass、`mongostat/mongotop`（以当前版本工具为准）、`rs.status()`、`sh.status()`、profiler、`explain`、mongodump/mongorestore、受控快照与云备份、密钥/证书管理、版本兼容矩阵。组合口诀：先定边界，再定索引；先看计划，再改参数；副本保可用，备份保恢复；事务要幂等，分片看片键；日志用桶，敏感要分类。带徒弟验真时，让他在没有生产权限的隔离环境重现一次 COLLSCAN、一次冲突更新和一次从备份恢复，能讲清每一步证据才算真正掌握。
+工具箱用 `mongosh`、Compass、`mongostat/mongotop`（以当前版本工具为准）、`rs.status()`、`sh.status()`、profiler、`explain`、mongodump/mongorestore、受控快照与云备份、密钥/证书管理、版本兼容矩阵。组合口诀：先定边界，再定索引；先看计划，再改参数；副本保可用，备份保恢复；事务要幂等，分片看片键；日志用桶，敏感要分类。
+
+带徒弟验真时，让他在没有生产权限的隔离环境重现一次 COLLSCAN、一次冲突更新和一次从备份恢复，能讲清每一步证据才算真正掌握。
 
 完成标准：模型有边界，查询有计划，副本有容错，事务有幂等，分片有片键，上线有最小权限，备份能恢复，故障能复盘。
 

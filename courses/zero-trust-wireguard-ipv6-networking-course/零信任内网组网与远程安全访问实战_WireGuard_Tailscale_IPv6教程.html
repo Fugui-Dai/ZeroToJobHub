@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ops_ztwg_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -56,7 +54,7 @@
 <blockquote class="callout callout-warning"><strong>合规与安全红线</strong>：本课程所有组网、隧道、ACL 与防火墙配置仅限自有或经明确书面授权的家庭/企业合法内网管理；严禁用于绕过企业安全审计策略、非法跨境接入或未授权渗透。客户端参数与协议版本细节以 WireGuard / Tailscale / Headscale 官方最新文档为准。</blockquote>
 <blockquote class="callout"><strong>课程衔接</strong>：底层抓包与取证衔接 <a href="../wireshark-network-forensics-course/网络抓包与流量取证实战_Wireshark_PCAP教程.html">Wireshark 网络抓包与流量分析</a>；物联网与安防内网隔离衔接 <a href="../smarthome-ha-esphome-nodered-course/全屋智能与低代码IoT中枢_HomeAssistant_ESPHome_NodeRED与Matter实战教程.html">全屋智能 HA·Node-RED</a> 与 <a href="../iot-nvr-rtsp-onvif-frigate-course/物联网安防监控与视频接入实战_RTSP_ONVIF_GB28181与Frigate教程.html">安防监控 RTSP/ONVIF</a>。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>地基准备：配置目录、工具链与核心术语表</h2></section>
-<h3 id="sec-1-8" class="sub-h3">典型零信任组网与防火墙配置目录</h3>
+<h3 id="sec-1-9" class="sub-h3">典型零信任组网与防火墙配置目录</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">zerotrust-net/
 ├── wireguard/
 │   ├── wg0.hub.conf.example    # 中心节点配置模板（私钥仅放远端 /etc/wireguard/，禁止入库）
@@ -69,9 +67,9 @@
 └── runbooks/
     ├── lost-device.md          # 丢失手机/员工离职应急吊销清单
     └── vlan-matrix.md          # 主网/IoT/访客三网段隔离矩阵</code></pre></div>
-<h3 id="sec-1-25" class="sub-h3">主流开发工具与官方客户端</h3>
+<h3 id="sec-1-26" class="sub-h3">主流开发工具与官方客户端</h3>
 <div class="table-wrap"><table><thead><tr><th>工具</th><th>适用场景</th><th>安全用法</th></tr></thead><tbody><tr><td><strong>VS Code</strong></td><td>编辑 <code>wg0.conf</code>、<code>policy.hujson</code>、<code>nftables.conf</code> 与 YAML</td><td>勿用系统记事本编辑（防止 BOM/CRLF 导致 Linux 服务解析失败）</td></tr><tr><td><strong>WireGuard 官方客户端</strong></td><td>Win / macOS / Linux / iOS / Android 点对点加密隧道</td><td>仅从官方渠道下载，私钥本机生成，避免第三方网页生成器</td></tr><tr><td><strong>Tailscale / Headscale</strong></td><td>自动 NAT 穿透、身份认证与 ACL 网格组网</td><td>启用多因素认证（MFA）与密钥过期策略</td></tr><tr><td><strong><code>ss -tulpn</code> / <code>wg show</code> / <code>nft</code></strong></td><td>审计本机监听端口、隧道握手时间与防火墙策略</td><td>每次变更配置后必跑核验</td></tr></tbody></table></div>
-<h3 id="sec-1-34" class="sub-h3">核心术语对照表</h3>
+<h3 id="sec-1-35" class="sub-h3">核心术语对照表</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>大白话定义</th><th>关键特征</th></tr></thead><tbody><tr><td><strong>零信任（Zero Trust）</strong></td><td>不因设备在局域网内就默认信任，每次访问都验身份与权限</td><td>最小权限 + 持续审计 + 加密传输</td></tr><tr><td><strong>控制平面 vs 数据平面</strong></td><td>控制平面分发公钥与策略；数据平面直传真实加密业务流量</td><td>Headscale 只做控制面，数据端到端加密</td></tr><tr><td><strong>CGNAT</strong></td><td>运营商将多户家庭共享在同一公网 IPv4 后的大内网</td><td>地址段 <code>100.64.0.0/10</code>，传统端口映射失效</td></tr><tr><td><strong>MTU（最大传输单元）</strong></td><td>单次网络包可承载的最大字节数</td><td>隧道封装占用头开销，常需调至 <code>1380–1420</code></td></tr><tr><td><strong>Subnet Router（子网路由）</strong></td><td>替身后无法装客户端的老设备（IPC/PLC）代理内网路由</td><td>需配合 ACL 精准限制目标 IP 与端口</td></tr><tr><td><strong>ULA（IPv6 唯一本地地址）</strong></td><td>类似 IPv4 私网的 IPv6 地址（<code>fc00::/7</code>，常用 <code>fd00::/8</code>）</td><td>稳定不随宽带重拨变化</td></tr></tbody></table></div>
 <hr />
 <section class="stage-banner" id="stage-2"><h2>阶段一：告别“公网映射端口”时代（第 1–5 课）</h2></section>
@@ -86,10 +84,10 @@
       background:var(--bg); color:var(--tx); border:1px solid var(--bd); border-radius:14px; padding:16px; max-width:1020px; margin:0 auto; line-height:1.55; box-sizing:border-box;
     }
 #widget-zerotrust_subnet_acl_lab .zt_root *{ box-sizing:border-box; }
-@media (prefers-color-scheme: dark){#widget-zerotrust_subnet_acl_lab html:not([data-theme="light"]) .zt_root{ --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8; --ac:#60a5fa; --ac-s:rgba(59,130,246,.2); --ok:#34d399; --ok-s:rgba(16,185,129,.16); }
+@media (prefers-color-scheme: dark){html:not([data-theme="light"]) #widget-zerotrust_subnet_acl_lab .zt_root{ --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8; --ac:#60a5fa; --ac-s:rgba(59,130,246,.2); --ok:#34d399; --ok-s:rgba(16,185,129,.16); }
 
     }
-#widget-zerotrust_subnet_acl_lab html[data-theme="dark"] .zt_root, #widget-zerotrust_subnet_acl_lab .dark .zt_root{ --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8; --ac:#60a5fa; --ac-s:rgba(59,130,246,.2); --ok:#34d399; --ok-s:rgba(16,185,129,.16); }
+html[data-theme="dark"] #widget-zerotrust_subnet_acl_lab .zt_root, .dark #widget-zerotrust_subnet_acl_lab .zt_root{ --bg:#0f172a; --card:#1e293b; --surf:#162032; --bd:#334155; --tx:#f1f5f9; --mu:#94a3b8; --ac:#60a5fa; --ac-s:rgba(59,130,246,.2); --ok:#34d399; --ok-s:rgba(16,185,129,.16); }
 #widget-zerotrust_subnet_acl_lab .zt_tt{ margin:0; font-size:16px; font-weight:700; }
 #widget-zerotrust_subnet_acl_lab .zt_sub{ margin:2px 0 12px; font-size:12px; color:var(--mu); }
 #widget-zerotrust_subnet_acl_lab .zt_tabs{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; border-bottom:1px solid var(--bd); padding-bottom:10px; }
@@ -105,18 +103,7 @@
 #widget-zerotrust_subnet_acl_lab .zt_chk{ display:flex; gap:8px; margin:7px 0; font-size:13px; cursor:pointer; }
 
   
-#widget-zerotrust_subnet_acl_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}
-html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab .wrap,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab .card,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab .panel,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab .box,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab .step,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
-html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab .res,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab .detail,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab .out,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab .note,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab .result,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
-html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab .sub,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab label,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab small,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab p{color:#cbd5e1!important}
-html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab h3,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab h4,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab b,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab strong{color:#f1f5f9!important}
-html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab input,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab select,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
-html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
-html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab .step.active{background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}
-html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab .step.done{background:rgba(16,185,129,.18)!important;border-color:#34d399!important}
-html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab code{background:#0f172a!important;color:#7dd3fc!important}
-html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab table,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab th,html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab td{border-color:#334155!important;color:#e2e8f0!important}
-html[data-theme='dark'] #widget-zerotrust_subnet_acl_lab th{background:#0f172a!important}</style>
+#widget-zerotrust_subnet_acl_lab{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}</style>
 <div class="zt_root" id="zt_app">
   <h3 class="zt_tt">零信任组网 WireGuard / Tailscale 配置与暴露面自检</h3>
   <p class="zt_sub">所有密钥与地址均为安全占位符，仅用于自有或授权网络管理。</p>
@@ -465,31 +452,22 @@ tailscale ping --c 5 &lt;peer-name&gt;</code></pre></div>
 <div class="table-wrap"><table><thead><tr><th>对比项</th><th>IPv4</th><th>IPv6</th></tr></thead><tbody><tr><td>地址长度</td><td>32 位（点分十进制）</td><td>128 位（冒号十六进制）</td></tr><tr><td>局域网邻居解析</td><td>ARP</td><td>ICMPv6 NDP（不可全禁 ICMPv6）</td></tr><tr><td>私网 / 局部地址</td><td><code>10.0.0.0/8</code> / <code>172.16.0.0/12</code> / <code>192.168.0.0/16</code></td><td><code>fd00::/8</code>（ULA）与 <code>fe80::/10</code>（链路本地）</td></tr><tr><td>家宽常见形态</td><td>CGNAT <code>100.64.0.0/10</code>（无公网）</td><td>直接下发 <code>/56</code> 或 <code>/60</code> 公网前缀</td></tr><tr><td>NAT 依赖</td><td>常见多层 NAT，远程需打洞或中继</td><td>默认端到端公网可达，必须依赖状态防火墙保护</td></tr></tbody></table></div>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-574" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-575" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>关闭路由器 UPnP 与一切业务公网端口映射，改用 WireGuard / Tailscale 加密隧道接入内网。</li><li>开启 IPv6 宽带后第一时间核验防火墙处于默认拒入状态，并保留必要 ICMPv6，不要误以为“无公网 IPv4 即安全”。</li><li>遇到“握手成功且能 <code>ping</code> 通、但网页与 SSH 大输出卡死”，优先将隧道 MTU 调至 <code>1380–1420</code> 验证。</li></ol>
-<h3 id="sec-7-580" class="sub-h3">二、常见问题与排查顺序</h3>
+<h3 id="sec-7-581" class="sub-h3">二、常见问题与排查顺序</h3>
 <blockquote class="callout">典型问题：远程改防火墙忘放行管理隧道导致锁死；IPv6 误全禁 ICMPv6 断网；忘记及时吊销遗失设备的 VPN 节点与私钥。排查顺序：① <code>ss -tulpn</code> 确认暴露面；② <code>wg show</code> 核验最新握手时间与 <code>transfer</code> 字节计数；③ 逐段核查 ACL、<code>ip_forward</code> 与 <code>MTU</code>；④ 紧急事件先吊销节点再轮换应用密码。</blockquote>
-<h3 id="sec-7-584" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-7-585" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><strong>WireGuard / Tailscale / Headscale</strong>：轻量零信任远程组网方案</li><li><strong><code>ss -tulpn</code> + <code>wg show</code></strong>：监听面审计与隧道握手诊断</li><li><strong><code>ufw</code> / <code>nftables</code></strong>：主机级双栈防火墙最终兜底</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：关掉映射留隧道 → 网段避开 <code>192.168.1</code> → IPv6 留 ICMP 拒入站 → MTU 先试 <code>1380–1420</code> → 标签 ACL 管权限。</blockquote>
-<h3 id="sec-7-593" class="sub-h3">精通级毕业验收项目与交付标准（零信任内网组网与远程安全访问实战：WireGuard、Tailscale、IPv6、ACL 与合规基线（24 课 + 3 附录））</h3>
+<h3 id="sec-7-594" class="sub-h3">精通级毕业验收项目与交付标准（零信任内网组网与远程安全访问实战：WireGuard、Tailscale、IPv6、ACL 与合规基线（24 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：独立完成一台 Linux 测试机的安全加固、网络排障与服务反向代理/TLS 部署清单。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：操作前备份配置（如 <code>sshd_config</code>），保留备用会话防失联。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出复现命令与日志证据，定位 DNS/端口/权限/证书任一常见故障</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>遇到报错就盲目 <code>chmod 777</code> 或关防火墙，留下致命安全洞</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_PLACEHOLDER_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
-  <div class="ztjh-ph-head">
-    <h2>待补图解占位（3 张 · 可交由豆包生成）</h2>
-    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
-  </div>
-  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-668"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-668</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/zero-trust-wireguard-ipv6-networking-course/01-zero-trust-tunnel-vs-port-forward.webp</span></div><figcaption class="ztjh-ph-cap">零信任加密隧道（零公网暴露端口）vs 危险路由器端口映射对比</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-669"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-669</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/zero-trust-wireguard-ipv6-networking-course/02-three-vlan-home-office-network.webp</span></div><figcaption class="ztjh-ph-cap">家庭/工作室三网段隔离（主网 / IoT 监控 / 访客 Wi-Fi）</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-670"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-670</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/zero-trust-wireguard-ipv6-networking-course/03-ipv6-firewall-icmp-principle.webp</span></div><figcaption class="ztjh-ph-cap">IPv6 公网直达时代“默认拒入 + 保留必要邻居发现”防火墙原则</figcaption></figure></div>
-</section>
-<!-- ZTJH_PLACEHOLDER_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "ops_ztwg_v1", "total": 27};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "ops_ztwg_v1", "total": 27, "doneKey": "ops_ztwg_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("iot_btwifi_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -343,6 +341,7 @@ html[data-theme="dark"] .bwl-btn { color: #04101a; }
 
 <section class="bwl-lab" id="bwl_app" aria-labelledby="bwl_title">
   <header class="bwl-head">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <div>
       <span class="bwl-kicker">OFFLINE WIRELESS LAB</span>
       <h3 id="bwl_title">无线协议选型、Android 权限与 BLE 吞吐实验室</h3>
@@ -712,6 +711,8 @@ SNR_dB ≈ 有用信号功率_dBm - noise floor_dBm</code></pre></div>
 <p>蓝牙采用跳频来对抗窄带干扰，<code>AFH</code>（Adaptive Frequency Hopping）会避开持续质量差的频点；Adaptive Frequency Hopping 不是“完全不会冲突”，Wi-Fi 帧仍可能在时间上撞到当前蓝牙时隙。Android 与芯片商通常决定物理层跳频，应用开发者能做的是减少无意义的高频扫描、批量广播和并发连接，避免自己把空口打满。</p>
 <p>信道规划也不只服务 Wi-Fi。若一个房间同时部署多个 2.4GHz AP 和大量 BLE 网关，应由网络负责人统一勘测，而不是每个厂商自行选信道。调查时记录 AP 的频宽、中心信道、发射功率和 BLE 连接间隔，再换到 5GHz/6GHz 做对照；最终报告应同时包含 <code>throughput</code>、<code>jitter</code>、<code>packet loss</code> 与重连次数，而非只写“干扰有点大”。</p>
 <p>现场优化应保留前后对照：同一位置、同一终端、同一业务时长，分别记录默认配置与调整后的数据。更改 AP 信道会影响所有客户端，必须先在隔离测试环境评估；移动端只能观察系统公开指标与端到端质量，不能为了“看起来更快”擅自切换他人网络或注入无线帧。若发现微波炉启动时固定丢包，可记录时间、距离与频段，用 5GHz 或错峰任务验证因果，并避免把相关性直接写成结论。</p>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/bluetooth-wifi-wireless-course/01-wifi-24g-vs-5g-walls.webp" data-ztjh-cap="2.4GHz 穿墙远 vs 5GHz 速率快距离短对比"><img src="../../assets/illustrations/bluetooth-wifi-wireless-course/01-wifi-24g-vs-5g-walls.webp" alt="2.4GHz 穿墙远 vs 5GHz 速率快距离短对比" loading="lazy" decoding="async" /><figcaption>2.4GHz 穿墙远 vs 5GHz 速率快距离短对比</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 稳定连接第一法则：超时、reconnect 与指数 backoff"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【零基础必修】</span> 稳定连接第一法则：超时、reconnect 与指数 backoff</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <p>无线链路的“消失”往往没有明确断开事件：设备还在，但用户走进电梯、设备电量耗尽、路由器切换或 Android 进入省电状态。优秀应用不假设 <code>onConnectionStateChange</code> 一定及时到达，而是设计“连接、发现服务、订阅、可用、失联、重试、放弃”的状态机，每个状态有超时、日志和资源清理。</p>
@@ -818,7 +819,7 @@ enqueue { writeCharacteristic(commandCharacteristic, commandBytes) }</code></pre
 <div class="table-wrap"><table><thead><tr><th>模式</th><th>谁提供网络</th><th>适用</th><th>关键限制</th></tr></thead><tbody><tr><td>STA</td><td>路由器/AP</td><td>上云、大带宽、正常局域网</td><td>依赖已有网络</td></tr><tr><td>SoftAP</td><td>设备自身</td><td>首次配置、临时直连</td><td>信道、功耗、连接数和平台能力</td></tr><tr><td>LocalOnlyHotspot</td><td>Android 系统临时热点</td><td>本机与附近设备本地通信</td><td>不代表互联网，凭据与回调需按官方 API</td></tr><tr><td>Wi-Fi Direct</td><td>设备协商 Group Owner</td><td>相机传图、无路由投屏</td><td><code>GO Negotiation</code>、生命周期与厂商差异</td></tr></tbody></table></div>
 <p>Wi-Fi Direct 的 <code>Group Owner</code> 类似小型 AP，其他设备为 Client。Android <code>WifiP2pManager</code> 的发现、连接、群组信息、频道/动作回调都需要正确生命周期与运行时权限，用户拒绝位置/附近设备权限时不能绕过。设备名与服务发现可能泄露信息，应最小化广播名称与可见时长；长期无连接时应关闭发现和群组，避免电池消耗与隐私暴露。</p>
 <p><code>WPS</code> 曾用于简化配网，但历史上存在安全和实现风险，现代产品应核对平台/路由器最新建议，优先采用受保护的扫描二维码、带认证的配网或用户手动输入。应用不能通过强制 PIN、解析路由器 WPS 或伪造 P2P 身份绕过用户授权。所有直连方案都要设计退出、清理群组和恢复路由，避免用户离开页面后手机仍绑定临时网络。</p>
-<p>临时网络的用户界面要明确区分“直连设备”与“可上网”。LocalOnlyHotspot 不承诺互联网，业务若只需传文件可正常工作；若后续还要访问云端，应在设备/系统边界提供转接或重新加入家庭网络，而不是静默把用户流量绑到无互联网热点后显示模糊的失败。P2P 群组的 IP、DHCP、名称解析与服务发现也因厂商而异，应用应优先使用系统推荐流程与协商结果，记录失败时的 group owner、状态码与网络能力。</p>
+<p>临时网络的用户界面要明确区分“直连设备”与“可上网”。LocalOnlyHotspot 不承诺互联网，业务若只需传文件可正常工作；若后续还要访问云端，应在设备/系统边界提供转接或重新加入家庭网络，而不是静默把用户流量绑到无互联网热点后显示模糊的失败。P2P 群组的 IP、DHCP（路由器自动发 IP 的机制）、名称解析与服务发现也因厂商而异，应用应优先使用系统推荐流程与协商结果，记录失败时的 group owner、状态码与网络能力。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 mDNS、NSD、DNS-SD、Wi-Fi Aware 与 Wi-Fi RTT"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> mDNS、NSD、DNS-SD、Wi-Fi Aware 与 Wi-Fi RTT</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
 <p>设备连上同一局域网后，常常不知道对方 IP 地址，于是使用 <code>mDNS</code>、<code>NSD</code> 与 <code>DNS-SD</code> 做零配置发现。DNS-SD 定义服务类型、实例名与服务记录，mDNS 在本地链路组播解析，Android 的 <code>NsdManager</code> 提供发现、注册与解析回调。实现时要给服务实例一个稳定随机 ID，不在 TXT 记录中泄露授权令牌，并处理多网卡、IPv4/IPv6 与代理缓存。</p>
@@ -885,10 +886,13 @@ scanner.startScan(listOf(filter), settings, scanCallback)</code></pre></div>
 <p>上面只是 API 结构示意，正式代码还要处理权限、蓝牙开关、扫描回调生命周期与超时。扫描不是越久越好：后台高占空比会耗电并受系统限制；频繁启停也可能触发扫描节流，常见资料会提到 30 秒内 5 次扫描窗口，但系统版本与后台/前台策略会变化，应以目标 Android 官方文档实测为准。发现目标或超时后及时 <code>stopScan</code>，再发起有界连接。</p>
 <div class="table-wrap"><table><thead><tr><th>配置</th><th>适合场景</th><th>注意</th></tr></thead><tbody><tr><td>低延迟扫描</td><td>用户在前台主动寻找设备</td><td>耗电高，必须有超时</td></tr><tr><td>平衡/低功耗扫描</td><td>周期性后台任务（若政策允许）</td><td>延迟更高，系统策略可能过滤</td></tr><tr><td>服务 UUID 过滤</td><td>已知业务服务</td><td>对端广播必须包含该 UUID 或可按 Android 规则匹配</td></tr><tr><td>扩展广播</td><td>广播数据较多、多广播集</td><td>需系统与芯片支持，不要假设所有 Android 设备一致</td></tr></tbody></table></div>
 <p>广播端不要发送敏感配置或令牌。设备名、厂商数据与服务数据最小化；需要长期身份时考虑协议规定的绑定与隐私机制。扫描回调里的 RSSI 仅用于过滤和趋势，不应直接驱动支付、解锁等高风险操作。用户关闭 App 后是否允许后台扫描，要在权限说明与系统政策内明确回答。</p>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/bluetooth-wifi-wireless-course/02-ble-broadcast-devices.webp" data-ztjh-cap="低功耗蓝牙 BLE 周边广播生活场景"><img src="../../assets/illustrations/bluetooth-wifi-wireless-course/02-ble-broadcast-devices.webp" alt="低功耗蓝牙 BLE 周边广播生活场景" loading="lazy" decoding="async" /><figcaption>低功耗蓝牙 BLE 周边广播生活场景</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="plus" data-title="第 26 课 BluetoothGatt 串行队列与 status 133 / GATT_ERROR 根治"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-plus">【进阶精通】</span> BluetoothGatt 串行队列与 status 133 / GATT_ERROR 根治</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
 <p><code>BluetoothGattCallback</code> 接收连接状态、服务发现、读写、描述符、MTU 与通知回调。<code>onServicesDiscovered</code>、<code>onMtuChanged</code>、<code>onCharacteristicChanged</code> 等回调很可能在不同线程触发，而 Android <code>BluetoothGatt</code> 对同一事务内的并发操作并不保证可组合。若在一个回调里同时发多个读/写/描述符请求，后发操作可能返回 <code>false</code> 或触发不可预测错误。</p>
-<p>正确做法是建立单一 <code>BLE Queue</code> / <code>Operation Queue</code>：每个操作包含类型、目标、参数、超时与完成回调；同一时间只允许一个 GATT 操作在途，收到对应回调或超时后关闭/清理，再发下一个。连接使用 <code>TRANSPORT_LE</code> 明确传输类型（公开 API 支持时），扫描结束再连接，失败释放旧 GATT，避免同时保留多个未关闭的 <code>BluetoothGatt</code>。<code>status 133</code> 是常见泛化错误，可能与连接时序、并发、资源耗尽、信号或厂商实现相关，不能只靠“重试魔法”。</p>
+<p>正确做法是建立单一 <code>BLE Queue</code> / <code>Operation Queue</code>：每个操作包含类型、目标、参数、超时与完成回调；同一时间只允许一个 GATT 操作在途，收到对应回调或超时后关闭/清理，再发下一个。连接使用 <code>TRANSPORT_LE</code> 明确传输类型（公开 API 支持时），扫描结束再连接，失败释放旧 GATT，避免同时保留多个未关闭的 <code>BluetoothGatt</code>。</p>
+<p><code>status 133</code> 是常见泛化错误，可能与连接时序、并发、资源耗尽、信号或厂商实现相关，不能只靠“重试魔法”。</p>
 <div class="table-wrap"><table><thead><tr><th>症状</th><th>优先检查</th><th>修复方向</th></tr></thead><tbody><tr><td><code>status 133</code> / <code>GATT_ERROR</code></td><td>是否扫描未完就连接、是否并发操作、旧 gatt 是否 close</td><td>串行队列、stopScan 后连接、失败释放并限次退避</td></tr><tr><td>回调线程混乱</td><td>UI 更新是否直接写 View/State</td><td>回调转主线程或受控状态流，队列逻辑保持线程安全</td></tr><tr><td>服务发现后读写失败</td><td>是否过早取句柄、缓存是否失效</td><td>等待发现完成，检查 <code>Service Changed</code>，重新发现</td></tr><tr><td>MTU 请求成功但发送失败</td><td>应用包是否超过 <code>mtu - 3</code></td><td>按协商后 MTU 分片并处理回调乱序</td></tr></tbody></table></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">queue.push(connect)
 queue.push(discoverServices)
@@ -906,7 +910,8 @@ onCallbackOrTimeout -&gt; queue.finishCurrent() -&gt; queue.next()</code></pre><
 <p>后台退场要有确定路径：停止广播、清理订阅、关闭连接、释放 GATT Server、撤销不需要的 CDM 关联。若产品确实需要持续连接，应提供清晰通知与用户开关，并说明电池影响；Android 的后台政策持续收紧，“加一个前台服务就永久保活”不是工程设计。</p>
 </div></article>
 <article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="plus" data-title="第 28 课 经典 BluetoothSocket、音频路由与后台保活"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-plus">【进阶精通】</span> 经典 BluetoothSocket、音频路由与后台保活</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
-<p>经典蓝牙在 Android 上常通过 <code>BluetoothSocket</code> 进行 RFCOMM 字节流通信。发起连接通常使用 <code>createRfcommSocketToServiceRecord</code>，服务端通过 <code>listenUsingRfcommWithServiceRecord</code> 监听；两端必须匹配 UUID、设备已配对或按流程配对，并且有 <code>BLUETOOTH_CONNECT</code> 等适用权限。Socket 的流是字节流，应用要自己实现帧长、校验、超时与断线清理，不能把一次 <code>read()</code> 当完整业务包。</p>
+<p>经典蓝牙在 Android 上常通过 <code>BluetoothSocket</code> 进行 RFCOMM 字节流通信。发起连接通常使用 <code>createRfcommSocketToServiceRecord</code>，服务端通过 <code>listenUsingRfcommWithServiceRecord</code> 监听；两端必须匹配 UUID、设备已配对或按流程配对，并且有 <code>BLUETOOTH_CONNECT</code> 等适用权限。</p>
+<p>Socket 的流是字节流，应用要自己实现帧长、校验、超时与断线清理，不能把一次 <code>read()</code> 当完整业务包。</p>
 <p>音频路由是另一套系统能力。A2DP、HFP/HSP 的连接、焦点、麦克风与通话语义由系统通信栈和音频策略管理，普通 App 不能任意把通话或系统音乐绕过路由。应用可通过公开 AudioManager/MediaSession 等 API 响应设备变化并声明使用场景，但需尊重其他应用与用户选择。把“蓝牙耳机已连接”误当“当前媒体一定输出到耳机”，常在车载或来电时产生错误。</p>
 <p>后台保活要区分用户明确需求与滥用。<code>Doze</code> 会推迟网络、同步和普通任务，<code>App Standby</code> 会限制长期未使用 App 的资源；需要在设备连接期间持续工作的合规场景可使用 <code>Foreground Service</code>，并声明 <code>connectedDevice</code> 类型与相应权限/通知。即使有前台服务，系统仍会管理电量、蓝牙可用性与厂商策略，不应关闭电池优化、滥用自启动或持续 GPS 来强行保活。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">xml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-xml">&lt;service
@@ -941,7 +946,8 @@ connectivityManager.requestNetwork(request, callback)
 <article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="plus" data-title="第 32 课 Android / Linux Wi-Fi 全栈：wpa_supplicant、wificond 与 cfg80211"><div class="lesson-head"><h3 class="lesson-title">第 32 课 <span class="badge badge-plus">【进阶精通】</span> Android / Linux Wi-Fi 全栈：wpa_supplicant、wificond 与 cfg80211</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Wi-Fi 从应用到物理层可沿“Framework/Connectivity → Wi-Fi 服务 → HAL/守护进程 → 内核 → 驱动/固件”理解。Android 的 <code>SupplicantState</code> 是 WPA supplicant 状态在 Framework 中的投影，例如断开、扫描、认证、关联与完成；<code>wpa_supplicant</code> 负责 Station 的认证与密钥协商，<code>hostapd</code> 常负责 AP/热点侧认证，<code>wificond</code> 与 <code>WifiHAL</code> 是 Android 管理接口/厂商适配的重要组成。Linux 桌面发行版组合不同，但核心概念相通。</p>
 <div class="table-wrap"><table><thead><tr><th>层次</th><th>Android/Linux 名词</th><th>说明</th></tr></thead><tbody><tr><td>Framework</td><td>WifiManager、ConnectivityManager、SupplicantState</td><td>App 能观察的状态与网络请求</td></tr><tr><td>守护进程/服务</td><td>wpa_supplicant、hostapd、wificond</td><td>STA/AP 认证、扫描与系统接口</td></tr><tr><td>HAL/厂商</td><td>WifiHAL、nl80211 接口封装</td><td>不同芯片厂商实现差异大</td></tr><tr><td>内核</td><td>cfg80211、mac80211、驱动</td><td>配置管理、MAC 802.11 子系统与硬件驱动</td></tr><tr><td>射频/固件</td><td>PHY、固件、校准参数</td><td>信道、功率、速率与认证能力</td></tr></tbody></table></div>
-<p><code>nl80211</code> 是 Linux/Android 常见的用户空间与内核无线配置接口，<code>cfg80211</code> 提供配置管理框架，<code>mac80211</code> 是许多软 MAC 驱动使用的内核框架。应用开发者通常不直接发 nl80211 命令，也不应获取根权限篡改系统无线配置；根因分析由平台/驱动工程师在授权设备上进行。继续深入可结合 <a href="../android-framework-course/android_framework_course.html">《Android Framework》</a> 与 <a href="../linux-android-driver-course/Linux内核与Android驱动开发实战_字符设备_DTS_I2C_HAL教程.html">《Linux 内核与 Android 驱动》</a>。</p>
+<p><code>nl80211</code> 是 Linux/Android 常见的用户空间与内核无线配置接口，<code>cfg80211</code> 提供配置管理框架，<code>mac80211</code> 是许多软 MAC 驱动使用的内核框架。应用开发者通常不直接发 nl80211 命令，也不应获取根权限篡改系统无线配置；根因分析由平台/驱动工程师在授权设备上进行。</p>
+<p>继续深入可结合 <a href="../android-framework-course/android_framework_course.html">《Android Framework》</a> 与 <a href="../linux-android-driver-course/Linux内核与Android驱动开发实战_字符设备_DTS_I2C_HAL教程.html">《Linux 内核与 Android 驱动》</a>。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 仅限自有开发机/授权的只读排障示例，不同发行版命令可用性不同
 ip link
 iw dev
@@ -951,7 +957,8 @@ logcat -b all -s WifiService wpa_supplicant</code></pre></div>
 </div></article>
 <article class="lesson-card" id="lesson-33" data-lesson="lesson-33" data-tag="plus" data-title="第 33 课 2.4GHz 共存：AFH、PTA 与空口协同"><div class="lesson-head"><h3 class="lesson-title">第 33 课 <span class="badge badge-plus">【进阶精通】</span> 2.4GHz 共存：AFH、PTA 与空口协同</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-33" /><span>已学完</span></label></div><div class="lesson-body">
 <p>手机、手表、耳机和 IoT 设备常把 Wi-Fi、Classic 与 BLE 集成在同一芯片或同一机壳内，多个无线模块共享天线与频谱，于是发生 <code>coexistence</code>。典型冲突是 2.4GHz Wi-Fi 正在高速传数据，BLE 还要频繁广播/连接，二者同时发射会互相饱和接收。芯片通常通过时分仲裁、优先级和模式协调降低冲突，而不是让应用各自“调到最大功率”。</p>
-<p><code>AFH</code>（Adaptive Frequency Hopping）是蓝牙自适应跳频，会根据信道质量避开被 Wi-Fi/其他干扰长期占用的频点；<code>PTA</code>（Packet Traffic Arbitration）是 Wi-Fi 与蓝牙共处理器之间按优先级、时隙和业务类型协调收发的机制，可能由硬件、固件和平台策略一起实现。不同芯片的 PTA 线、共存策略与 Android 版本差异很大，App 只能看到吞吐、延迟与断连结果，不能直接控制仲裁器。</p>
+<p><code>AFH</code>（Adaptive Frequency Hopping）是蓝牙自适应跳频，会根据信道质量避开被 Wi-Fi/其他干扰长期占用的频点；<code>PTA</code>（Packet Traffic Arbitration）是 Wi-Fi 与蓝牙共处理器之间按优先级、时隙和业务类型协调收发的机制，可能由硬件、固件和平台策略一起实现。</p>
+<p>不同芯片的 PTA 线、共存策略与 Android 版本差异很大，App 只能看到吞吐、延迟与断连结果，不能直接控制仲裁器。</p>
 <div class="table-wrap"><table><thead><tr><th>工作负载</th><th>结果</th><th>调和策略</th></tr></thead><tbody><tr><td>Wi-Fi 大文件 + BLE 高频通知</td><td>BLE 延迟、丢包或连接变慢</td><td>降低扫描/广播占空比，批量传输或错峰</td></tr><tr><td>音频通话 + 2.4GHz 视频</td><td>音频卡顿、Wi-Fi 降速</td><td>优先保障语音，必要时 Wi-Fi 切 5GHz</td></tr><tr><td>BLE 配网 + 手机切网</td><td>配网中断、回调丢失</td><td>配网期间限制后台大流量并设计断点</td></tr><tr><td>多设备近距并发</td><td>空口拥塞与重传</td><td>减少无意义广播，增大 Connection Interval，分时</td></tr></tbody></table></div>
 <p>调优要从业务优先级出发：通话/控制往往优先时延，固件升级优先稳定吞吐，电池传感优先低占空比。Wi-Fi 大流量并不总是“越高越优”，后台同步若挤占语音链路应被限速。Android 应用可使用官方网络 API、Job 调度和权限范围内线程管理，不能使用 root、私有 ioctl 或伪造管理帧操纵共存。</p>
 <p>测试应在“Wi-Fi 空闲、Wi-Fi 满载、蓝牙音频播放、BLE 高频通知、距离增加、电量变化”组合下记录 <code>throughput</code>、<code>jitter</code>、<code>packet loss</code> 与 battery。若只在单一场景测到好看数字，无法证明共存设计正确。修改固件或 Wi-Fi 参数后要重新跑认证/互操作基线，避免为了一个场景牺牲其他关键业务。</p>
@@ -990,7 +997,7 @@ sudo tcpdump -i any -w authorized-lab.pcap</code></pre></div>
 <p>安全评审要从“未绑定设备能做什么”开始：能否改固件、读位置、控制锁、写 Wi-Fi 凭据？管理命令应要求绑定与授权，失败重试要限速，错误消息不能泄露密钥/内部状态。配对数字必须由用户明确比较，不能自动点“同意”；设备缺少防 MITM 能力时，应降低权限并说明风险，而不是默默接受。</p>
 <p>对 Wi-Fi，目标 AP/客户端使用 WPA2/WPA3 安全配置、关闭过时协议、正确部署 PMF 与企业证书；对 BLE，优先现代安全连接与隐私地址；对公网更新，固件包签名验证并防止降级。漏洞修复后要做回归：协议互操作、旧用户升级、回滚、抓包确认安全模式未被降级。所有验证仅在自有设备授权范围内进行。</p>
 </div></article>
-<h3 id="sec-5-701" class="sub-h3">安全加固发布验收清单</h3>
+<h3 id="sec-5-716" class="sub-h3">安全加固发布验收清单</h3>
 <p>安全加固不应停在“已打补丁”四个字。发布前至少验证：已绑定用户与未绑定用户权限不同；固件包签名错误时拒绝升级；配对/服务变化后旧密钥不可复用；日志不打印 Wi-Fi 口令、Token 或完整设备隐私标识；系统版本与固件版本可追溯；安全公告有负责人和用户升级路径。若产品使用第三方 SDK，应获取其版本、漏洞响应与隐私说明，并在 SBOM/依赖清单中登记。</p>
 <article class="lesson-card" id="lesson-38" data-lesson="lesson-38" data-tag="plus" data-title="第 38 课 量产合规与全球认证：SIG、QDID、FCC、SRRC、CE"><div class="lesson-head"><h3 class="lesson-title">第 38 课 <span class="badge badge-plus">【进阶精通】</span> 量产合规与全球认证：SIG、QDID、FCC、SRRC、CE</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-38" /><span>已学完</span></label></div><div class="lesson-body">
 <p>无线设备从开发板到量产要经过射频、协议、安全、电磁兼容与法规认证。使用 Bluetooth SIG 规范与认证流程时，需要确认会员身份、产品列表与 <code>QDID</code>（Qualification Design ID）或后续官方体系中的设计证明；具体认证路径、费用和声明形式可能变化，应通过 Bluetooth SIG 官方渠道核对。QDID 不是“通用通行证”，不同地区还要求 FCC、SRRC、CE 等各自合规评估。</p>
@@ -1287,48 +1294,27 @@ class BleOperationQueue(
 <p>实际产品要在 <code>onUnavailable/onLost</code>、异常和 <code>finally</code> 中释放回调与绑定，并保存/恢复原进程绑定；若只需单 socket 走目标网络，优先使用 <code>network.socketFactory</code> 避免全局影响。系统密码、SSID 与 Network 对象不得写入日志。该模板展示生命周期，不替代 Android 各版本权限、UI 与厂商回归。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-1115" class="sub-h3">一、实战经验四条保命提效绝招</h3>
+<h3 id="sec-7-1140" class="sub-h3">一、实战经验四条保命提效绝招</h3>
 <p>第一，先拿 nRF Connect 或设备厂商工具证明硬件和广播本身正常，再排自己 App；硬件不通时不要改 GATT 代码。第二，所有 GATT 读写描述符进入单一串行队列，连接、发现、MTU、订阅、命令各有超时与清理，断开时清空队列并关闭旧 gatt。第三，Wi-Fi 只“连上”还不够，请求的目标 Network 必须明确交给 socket 或受控进程绑定，退出时注销 NetworkCallback 并恢复绑定。第四，任何低功耗/后台保活方案都要用息屏、Doze、厂商省电和真实电池数据验收。</p>
-<h3 id="sec-7-1119" class="sub-h3">二、常见事故复盘与排查顺序</h3>
-<p>常见事故包括：Android 12+ 只写 Manifest 不做运行时申请导致静默扫不到；10 秒内反复 startScan/stopScan 触发节流；一个回调里并发发 read、write、descriptor 导致 status 133；MTU 请求未成功却按 247 分片；旧 gatt 没有 close 导致后续连接耗尽；Wi-Fi 用 4G 跑业务却以为是热点没网；BLE 配网把密码写日志；固件没有签名校验；2.4GHz 扫描占空比过高导致音频卡顿；拿未知来源 HCI 日志或恶意脚本“排障”造成隐私泄露。止损先停止重试和扩大泄露面，保留脱敏证据，再按权限 → 广播 → HCI → GATT → 应用队列/Wi-Fi 绑定逐层定位，每次只改一个变量并回归。</p>
-<h3 id="sec-7-1123" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-1144" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<p>常见事故包括：Android 12+ 只写 Manifest 不做运行时申请导致静默扫不到；10 秒内反复 startScan/stopScan 触发节流；一个回调里并发发 read、write、descriptor 导致 status 133；MTU 请求未成功却按 247 分片；旧 gatt 没有 close 导致后续连接耗尽；Wi-Fi 用 4G 跑业务却以为是热点没网；BLE 配网把密码写日志；固件没有签名校验；2.4GHz 扫描占空比过高导致音频卡顿；拿未知来源 HCI 日志或恶意脚本“排障”造成隐私泄露。</p>
+<p>止损先停止重试和扩大泄露面，保留脱敏证据，再按权限 → 广播 → HCI → GATT → 应用队列/Wi-Fi 绑定逐层定位，每次只改一个变量并回归。</p>
+<h3 id="sec-7-1150" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <ul><li>BLE：nRF Connect、官方调试固件、HCI snoop、Wireshark、Android Bluetooth/GATT 日志、自有外设日志。</li><li>Wi-Fi：Android dumpsys/网络回调、<code>iperf3</code>、授权环境抓包、AP 管理数据、Linux <code>iw</code>/<code>ip</code> 与驱动日志。</li><li>工程：状态机图、错误码表、Operation Queue、DFU 验签与回滚、NetworkCallback 生命周期、真机功耗仪与认证记录。</li><li>组合口诀：先看权限再扫描，先停扫描再连接；一次一个 GATT 操作，MTU 不超再三字节；Wi-Fi 连上要绑定，退出回调要释放；抓包脱敏限自有，漏洞只修不攻击。</li></ul>
-<h3 id="sec-7-1130" class="sub-h3">四、一招验真：带徒弟做端到端演练</h3>
-<p>给一套“手机通过 BLE 给设备配网”的模拟环境：让徒弟在 Android 12+ 与旧系统分别生成权限申请，模拟 BluetoothLeScanner 找到设备、串行完成 discover/MTU/CCCD、发送加密 Wi-Fi 配置、设备连接路由器、手机通过 NetworkCallback 绑定目标网络，再人为断电、拒绝权限、制造 status 133 与弱信号。要求每条失败路径都有明确 UI、日志字段、超时、退避、资源释放与恢复方式；最后用真机或诚实标注“未硬件验证”，并让另一名同事按 Runbook 复现。能说清证据边界、做出可回滚修复，才是真正掌握无线互联。</p>
-<h3 id="sec-7-1136" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-1157" class="sub-h3">四、一招验真：带徒弟做端到端演练</h3>
+<p>给一套“手机通过 BLE 给设备配网”的模拟环境：让徒弟在 Android 12+ 与旧系统分别生成权限申请，模拟 BluetoothLeScanner 找到设备、串行完成 discover/MTU/CCCD、发送加密 Wi-Fi 配置、设备连接路由器、手机通过 NetworkCallback 绑定目标网络，再人为断电、拒绝权限、制造 status 133 与弱信号。</p>
+<p>要求每条失败路径都有明确 UI、日志字段、超时、退避、资源释放与恢复方式；最后用真机或诚实标注“未硬件验证”，并让另一名同事按 Runbook 复现。能说清证据边界、做出可回滚修复，才是真正掌握无线互联。</p>
+<h3 id="sec-7-1165" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>BLE</code></strong></td><td>Bluetooth Low Energy</td><td>低功耗蓝牙：手环、门锁、小程序配网常用</td></tr><tr><td><strong><code>MTU</code></strong></td><td>Maximum Transmission Unit</td><td>单个网络包最大字节数，设错会导致打不开网页或断流</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>UUID</code></strong></td><td>Universally Unique Identifier</td><td>随机生成的全局唯一编号，多机生成也不易撞车</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr><tr><td><strong><code>RTT</code></strong></td><td>Round-Trip Time</td><td>往返耗时：请求从发出到收到回复的毫秒数</td></tr><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>Passkey</code></strong></td><td>Passkey（通行密钥）</td><td>用指纹/面容替代密码的防钓鱼登录技术</td></tr><tr><td><strong><code>UDP</code></strong></td><td>User Datagram Protocol</td><td>快速无连接协议：低延迟不保必达，适合音视频和游戏</td></tr><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>EDR</code></strong></td><td>Endpoint Detection and Response</td><td>装在终端电脑上的行为监控与威胁响应工具</td></tr><tr><td><strong><code>DHCP</code></strong></td><td>Dynamic Host Configuration Protocol</td><td>路由器自动给连网设备分配 IP 地址的管家</td></tr><tr><td><strong><code>Zigbee</code></strong></td><td>Zigbee</td><td>低功耗智能家居网状无线协议，断外网可本地联动</td></tr></tbody></table></div>
-<h3 id="sec-7-1156" class="sub-h3">精通级毕业验收项目与交付标准（蓝牙（Classic / BLE）与 Wi-Fi 开发实战（含 Android）（40 课 + 4 附录））</h3>
+<h3 id="sec-7-1185" class="sub-h3">精通级毕业验收项目与交付标准（蓝牙（Classic / BLE）与 Wi-Fi 开发实战（含 Android）（40 课 + 4 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：搭建一条端到端音视频处理/传输验证链路并记录码率、延迟、同步偏差与兼容设备表。核心检验术语：<code>BLE</code>、<code>MTU</code>、<code>API</code>、<code>UUID</code>。</li><li><strong>安全与边界红线</strong>：遵守音视频版权、肖像权与直播合规标识要求。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>在不同浏览器/移动端播放无严重音画不同步、破音或黑屏</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只测单一格式和本机网卡，遇弱网丢包或编码不支持就全挂</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（2 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/bluetooth-wifi-wireless-course/01-wifi-24g-vs-5g-walls.webp" data-ztjh-cap="2.4GHz 穿墙远 vs 5GHz 速率快距离短对比"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/bluetooth-wifi-wireless-course/01-wifi-24g-vs-5g-walls.webp" alt="2.4GHz 穿墙远 vs 5GHz 速率快距离短对比" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>2.4GHz 穿墙远 vs 5GHz 速率快距离短对比</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/bluetooth-wifi-wireless-course/02-ble-broadcast-devices.webp" data-ztjh-cap="低功耗蓝牙 BLE 周边广播生活场景"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/bluetooth-wifi-wireless-course/02-ble-broadcast-devices.webp" alt="低功耗蓝牙 BLE 周边广播生活场景" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">02</span><span>低功耗蓝牙 BLE 周边广播生活场景</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-<!-- ZTJH_PLACEHOLDER_START -->
-<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
-  <div class="ztjh-ph-head">
-    <h2>待补图解占位（3 张 · 可交由豆包生成）</h2>
-    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
-  </div>
-  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-100"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-100</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/bluetooth-wifi-wireless-course/03-gatt-serial-queue-state.webp</span></div><figcaption class="ztjh-ph-cap">Android GATT 串行操作队列与 BLE 外设分层服务、特征值和状态机示意</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-101"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-101</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/bluetooth-wifi-wireless-course/04-ble-provision-wifi-flow.webp</span></div><figcaption class="ztjh-ph-cap">BLE 低功耗配网三阶段：手机传递配置、设备连接路由器、建立高速数据与云端同步链路</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-102"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-102</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/bluetooth-wifi-wireless-course/05-wifi-bt-coexistence-pta.webp</span></div><figcaption class="ztjh-ph-cap">Wi-Fi 与蓝牙共用射频天线的 PTA 时间切片仲裁与错峰通行示意</figcaption></figure></div>
-</section>
-<!-- ZTJH_PLACEHOLDER_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "iot_btwifi_v1", "total": 44};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "iot_btwifi_v1", "total": 44, "doneKey": "iot_btwifi_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

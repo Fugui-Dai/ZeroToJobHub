@@ -1,8 +1,16 @@
 # C# 与 .NET 零基础到求职完整教程（Win / macOS / Linux 三端）
 
-现代 **.NET（跨平台版）** 支持 **Windows、macOS、Linux** 三大操作系统，广泛用于 **企业 Web API、云原生微服务、工业上位机、桌面应用与 Unity 3D 游戏开发**。老资料中常见“C# 只能跑在 Windows”的说法仅适用于已停止新特性演进的 `.NET Framework 4.x`；新项目应统一采用现代跨平台 `.NET`（具体 LTS 支持周期以微软官网最新文档为准）。
+> **一分钟学习坐标**
+> - **现行基线**：使用当前 .NET LTS 与 C# 稳定版本；启用 nullable 引用类型检查、异步取消、dotnet test 与依赖审计。
+> - **主线范围**：编译到执行 → 托管内存 → async 状态机
+> - **完成证据**：
+> - **边界提醒**：
 
-> **与项目内已有课程的分工衔接**：学完本课掌握 C# 核心语法、OOP、LINQ 与异步后，可直接衔接 **[Unity 3D 游戏开发（52 课）](../unity-3d-course/Unity3D_零基础到求职完整教程.html)** 或 **[MySQL](../mysql-zero-to-job/MySQL零基础到精通完整教程.html) / [PostgreSQL](../postgresql-course/postgresql_complete_course.html)** 推进全栈与游戏求职。
+现代 **.NET（跨平台版）** 支持 **Windows、macOS、Linux** 三大操作系统，广泛用于 **企业 Web API、云原生微服务、工业上位机、桌面应用与 Unity 3D 游戏开发**。
+
+老资料中常见“C# 只能跑在 Windows”的说法，仅适用于已停止新特性演进的 `.NET Framework 4.x`。新项目统一采用现代跨平台 `.NET`（具体 LTS 长期支持周期以微软官网最新文档为准）。
+
+> **学习衔接提示**：学完本课掌握 C# 核心语法、OOP、LINQ 与异步后，可直接衔接 **[Unity 3D 游戏开发（52 课）](../unity-3d-course/Unity3D_零基础到求职完整教程.html)**，或搭配 **[MySQL](../mysql-zero-to-job/MySQL零基础到精通完整教程.html)** / **[PostgreSQL](../postgresql-course/postgresql_complete_course.html)** 推进全栈与游戏求职。
 
 ## 地基准备：工程目录、工具链与核心术语表
 
@@ -10,20 +18,20 @@
 
 ```text
 TaskLedger/
-├── TaskLedger.sln                  # 解决方案总索引（或新式 .slnx）
-├── .gitignore                      # 必须忽略 bin/、obj/、*.user、appsettings.Local.json
-├── global.json                     # 可选：锁定团队统一 SDK 大版本
-├── Dockerfile                      # 多阶段构建 Linux 容器镜像
+├── TaskLedger.sln                 # 解决方案总索引（或新式 .slnx）
+├── .gitignore                     # 忽略 bin/、obj/、*.user 等产物
+├── global.json                    # 可选：锁定团队统一 SDK 大版本
+├── Dockerfile                     # 多阶段构建 Linux 容器镜像
 ├── src/TaskLedger.Api/
-│   ├── TaskLedger.Api.csproj       # 目标框架与 NuGet 依赖清单
-│   ├── Program.cs                  # 应用入口、DI 注册、中间件管道与路由
-│   ├── appsettings.json            # 非敏感默认配置（密码/Key 严禁写入）
-│   ├── Endpoints/                  # Minimal API 路由模块
-│   ├── Models/                     # record DTO 与 EF Core 实体
-│   └── Data/AppDbContext.cs        # EF Core 数据库上下文
+│   ├── TaskLedger.Api.csproj      # 目标框架与 NuGet 依赖清单
+│   ├── Program.cs                 # 入口、DI 注册、中间件与路由
+│   ├── appsettings.json           # 非敏感配置（严禁写入密钥）
+│   ├── Endpoints/                 # Minimal API 路由模块
+│   ├── Models/                    # record DTO 与 EF Core 实体
+│   └── Data/AppDbContext.cs       # EF Core 数据库上下文
 └── tests/TaskLedger.Tests/
-    ├── TaskLedger.Tests.csproj     # xUnit 测试项目
-    └── DiscountServiceTests.cs     # 单元测试用例
+    ├── TaskLedger.Tests.csproj    # xUnit 测试项目
+    └── DiscountServiceTests.cs    # 单元测试用例
 ```
 
 ### 主流 IDE 与跨平台工具
@@ -52,46 +60,126 @@ TaskLedger/
 
 ### 第 1 课：C#、.NET、CLR 与 NuGet 到底是什么？`【零基础必修】`
 
-```text
-源代码 (.cs) ──► Roslyn 编译器 ──► 程序集 (.dll, 内含中间语言 IL)
+搜 C# 教程时，新手最容易被一堆名词劝退：一会儿是 `.NET Framework 4.8`，一会儿是 `.NET Core`，一会儿又是 `.NET 8` 和 `CLR`——不知道该装哪个，也怕学了老古董。
+
+其实记住一条主线就通透了：**C# 是你写的语言，.NET SDK 是帮你编译运行的工具箱，CLR 是真正跑代码的发动机，NuGet 是现成零件仓库**。
+
+#### 动手理清（1-2-3 最小闭环）
+
+1. 看懂下面这张“源码到屏幕输出”的 3 步流水线：
+   ```text
+   源代码 (.cs) ──► Roslyn 编译器 ──► 程序集 (.dll, 内含中间语言 IL)
                                             │
                                             ▼
                          CLR 运行时 (JIT 即时编译 + GC 自动内存回收)
                                             │
                                             ▼
                              Windows / macOS / Linux 机器指令
-```
+   ```
 
-- **分工关系**：C# 是编写业务逻辑的语言；.NET SDK 提供编译器、基础类库（BCL）与 `dotnet` 命令；CLR 负责跨平台运行、类型安全校验与垃圾回收；NuGet 负责分发第三方库。
-- **版本选型提示**：老教材中的 `.NET Framework 4.x` 仅限 Windows；新项目统一选择现代跨平台 **.NET 8 / .NET 10 等官方 LTS 版本**（具体生命周期以 `dot.net` 官网为准）。
+2. 顺着箭头大声复述一遍：我写 `.cs` → 编译器打包成 `.dll` → CLR 把它翻译给当前系统执行。
+3. 记住今天的选型结论：新项目**只认现代跨平台 `.NET 8` / `.NET 10` 等 LTS 长期支持版**。
 
-**实操**：对照上方流程图，用一句话复述“C# 源码”“IL 中间语言”和“CLR”各自的职责。
+**预期现象**：以后看到 `dotnet`、`*.csproj`、`NuGet` 报错时，你立刻能定位是“语言语法写错了”“缺工具包”还是“第三方依赖没拉下来”。
+
+#### 新手最常踩的 2 个坑
+
+- **坑 1：把 `.NET Framework 4.x` 当成现代 `.NET`**。前者只能跑 Windows，装错了连 Mac/Linux 部署都做不到。
+- **坑 2：以为只有装几个 GB 的 Visual Studio 才能写 C#**。其实只要装了轻量级 `.NET SDK`，在 VS Code 和终端里就能编译运行跨平台 C# 程序。
+
+<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）</summary>
+
+- **Roslyn**：微软开源的 C# 编译器平台，除了把 `.cs` 编成 IL 中间语言，还负责 IDE 里的实时报错红线与重构提示。
+- **JIT（Just-In-Time 即时编译）**：CLR 不会一次性把整包程序全翻译成机器码，而是用到哪段代码才即时翻译，兼顾跨平台分发与运行速度。
+- **GC（垃圾回收）**：你不再使用的对象会由 CLR 自动回收内存，大大减少 C/C++ 那种手动 `free` 忘释放导致的内存泄漏。
+- **生命周期核验**：具体 LTS 支持结束时间以 `dot.net` 官网最新说明为准。
+
+</details>
 
 ### 第 2 课：Windows / macOS / Linux 三端安装 .NET 与 IDE 选择 `【零基础必修】`
 
-- **Windows**：PowerShell 运行 `winget install Microsoft.DotNet.SDK.8`（或从 `dot.net` 下载安装器）。推荐 Visual Studio Community 或 VS Code + C# Dev Kit。
-- **macOS**：`brew install --cask dotnet-sdk`；Apple Silicon 芯片注意选择 **Arm64** 构建。推荐 JetBrains Rider 或 VS Code + C# Dev Kit。
-- **Linux（Ubuntu/Debian）**：`sudo apt-get update && sudo apt-get install -y dotnet-sdk-8.0`（或使用微软官方 `dotnet-install.sh`）。
-- **验证**：重开终端执行 `dotnet --info`，确认 `SDKs installed` 列表包含目标版本。
+环境搭建最怕装完兴冲冲敲命令，终端却冷冷回你一句 `dotnet: command not found`（找不到命令）。按下面 3 步做完，10 分钟内跑通第一行 `Hello, World!`。
+
+#### 最小可动手步骤（1-2-3）
+
+1. **按系统安装 .NET SDK 8**：
+   - **Windows**：PowerShell 运行 `winget install Microsoft.DotNet.SDK.8`（或从 `dot.net` 下载官方安装包）。
+   - **macOS**：`brew install --cask dotnet-sdk`（Apple Silicon 芯片确认选 **Arm64** 版本）。
+   - **Linux（Ubuntu/Debian）**：`sudo apt-get update && sudo apt-get install -y dotnet-sdk-8.0`。
+2. **验证安装**：**关闭旧终端并新开一个**，输入 `dotnet --info`。
+3. **创建并运行第一个程序**：使用下方离线命令生成器切换你的系统，或直接运行：
+   ```bash
+   dotnet new console -n HelloApp
+   cd HelloApp
+   dotnet run
+   ```
+
+**预期输出**：
+
+- 执行 `dotnet --info` 时能看到类似片段（出现 `8.0.xxx` 即成功）：
+  ```text
+  .NET SDK:
+   Version:   8.0.4xx
+   Commit:    ...
+  ```
+
+- 执行 `dotnet run` 后控制台打印：
+  ```text
+  Hello, World!
+  ```
 
 <!-- WIDGET:dotnet_cli_gen -->
 
-- **三端路径陷阱**：Linux/macOS 文件名严格区分大小写（`User.cs` ≠ `user.cs`），路径分隔符为 `/`。拼接文件路径统一使用 `Path.Combine("data", "items.json")`，避免硬编码反斜杠 `\`。
+#### 新手最常踩的 2 个坑
 
-**实操**：使用上方生成器切换你的操作系统，创建并运行 `HelloApp`。
+- **坑 1：装完 SDK 没重开终端**。旧终端还没读到新的 `PATH` 环境变量，重开即可。
+- **坑 2：硬编码反斜杠路径与大小写混用**。Windows 不区分文件名大小写，但 Linux/macOS 严格区分（`User.cs` ≠ `user.cs`）；拼接路径统一用 `Path.Combine("data", "items.json")`，别写 `"data\\items.json"`。
+
+<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）</summary>
+
+- **IDE 怎么选**：Windows 桌面/企业开发优先 **Visual Studio Community**；三端通用且偏爱强重构选 **JetBrains Rider**；轻量开发或 SSH 连容器选 **VS Code + C# Dev Kit**。
+- **多版本 SDK 共存**：机器上可同时安装 .NET 8 与 .NET 10；用 `dotnet --list-sdks` 查看全部版本，在项目根目录放一个 `global.json` 即可锁定团队统一大版本。
+
+</details>
 
 ### 第 3 课：看懂 `.sln` / `.csproj` 与 `dotnet run` 生命周期 `【零基础必修】`
 
-```xml
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-  </PropertyGroup>
-</Project>
+刚建好的 `HelloApp` 目录里多出了 `.csproj`、`bin/` 和 `obj/`，新手常心里发毛：“这些文件哪个能改？哪个能删？”记住一个铁律：**你只改 `.cs` 和 `.csproj`，`bin/` 和 `obj/` 随时能删、也绝不能提交进 Git**。
+
+#### 最小可动手步骤（1-2-3）
+
+1. 打开 `HelloApp/HelloApp.csproj`，确认核心字段如下：
+   ```xml
+   <Project Sdk="Microsoft.NET.Sdk">
+     <PropertyGroup>
+       <OutputType>Exe</OutputType>
+       <TargetFramework>net8.0</TargetFramework>
+       <ImplicitUsings>enable</ImplicitUsings>
+       <Nullable>enable</Nullable>
+     </PropertyGroup>
+   </Project>
+   ```
+
+2. 修改 `Program.cs` 为 `Console.WriteLine("你好，.NET 跨平台！");`，保存文件。
+3. 在 `HelloApp` 目录执行 `dotnet new gitignore`（自动忽略编译产物），然后执行 `dotnet run`。
+
+**预期输出**：
+
+```text
+你好，.NET 跨平台！
 ```
+
+同时目录内会自动生成 `.gitignore`（包含 `bin/` 与 `obj/` 规则）。
+
+#### 新手最常踩的 2 个坑
+
+- **坑 1：把 `bin/` 和 `obj/` 提交进 Git**。这俩文件夹是每次编译生成的临时二进制产物，动辄几十 MB，会污染代码仓库并制造无数冲突。
+- **坑 2：改了 `.csproj` 依赖包却没还原**。手动往 `.csproj` 添加 NuGet 包后，若提示找不到命名空间，先跑一次 `dotnet restore`。
+
+<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）</summary>
+
+- `<ImplicitUsings>enable</ImplicitUsings>`：自动帮你引入 `System`、`System.Collections.Generic` 等高频命名空间，少写几行顶部 `using`。
+- `<Nullable>enable</Nullable>`：开启编译器空值安全检查，第 8 课会重点演练。
 
 | 高频命令 | 作用 | 常用参数 |
 | --- | --- | --- |
@@ -101,20 +189,18 @@ TaskLedger/
 | `dotnet watch run` | 文件改动后自动热重载重启（开发调试） | `--no-hot-reload` |
 | `dotnet test` | 运行解决方案内所有单元测试项目 | `--no-build` |
 
-- **Git 卫生**：初始化仓库即执行 `dotnet new gitignore`，确保 `bin/` 和 `obj/` 编译产物不进入版本控制。
-
-**实操**：打开新建项目的 `.csproj` 文件，核验 `<TargetFramework>` 与 `<Nullable>` 是否已启用。
+</details>
 
 ### 第 4 课：变量、强类型、`var`、值类型与引用类型 `【零基础必修】`
 
-C# 是**静态强类型**语言。`var` 只是编译期类型推断（编译后类型固定不变，不同于 JS 动态变量）。
+C# 是**静态强类型**语言。`var` 只是让编译器帮你推断类型（一旦推断完成，类型就固定不变，不像 JavaScript 可以一会儿存数字一会儿存文字）。
 
 | 分类 | 常见类型 | 赋值/传参语义 | 适用场景 |
 | --- | --- | --- | --- |
 | **值类型** | `int`、`long`、`double`、`decimal`、`bool`、`struct` | 拷贝完整数值副本（改副本不影响原变量） | 数值、日期、轻量不可变坐标 |
 | **引用类型** | `class`、`record`、`List<T>`、`Dictionary<K,V>`、`string` | 拷贝对象引用地址（注：`string` 本身不可变） | 业务实体、集合、服务对象 |
 
-- **金额精度红线**：严禁用 `float`/`double` 表示金额或税率；二进制浮点会产生 `0.1 + 0.2 == 0.30000000000000004` 误差。货币与财务计算必须使用十进制 **`decimal`**（字面量带 `m` 后缀：`0.1m + 0.2m == 0.3m`）。
+- **金额精度红线**：严禁用 `float`/`double` 表示金额或税率；二进制浮点会产生 `0.1 + 0.2 == 0.30000000000000004` 误差。货币与财务计算必须使用十进制 **`decimal`**（数字末尾加 `m`：`0.1m + 0.2m == 0.3m`）。
 
 ```csharp
 string name = "林工";
@@ -124,13 +210,20 @@ decimal total = price * count;
 Console.WriteLine($"用户 {name}，合计 {total:F2} 元");
 ```
 
-**实操**：在控制台分别打印 `0.1 + 0.2` 与 `0.1m + 0.2m` 对比二进制浮点与十进制精度的差异。
+**预期输出**：
+
+```text
+用户 林工，合计 59.70 元
+```
+
+**实操**：在控制台分别打印 `0.1 + 0.2` 与 `0.1m + 0.2m`，亲眼对比二进制浮点与十进制精度的差异。
 
 ### 第 5 课：流程控制、数组与方法签名 `【零基础必修】`
 
-掌握 `if/else`、模式匹配 `switch` 表达式、`for/foreach/while`，以及 `ref`/`out` 参数修饰符。
+掌握 `if/else`、模式匹配 `switch` 表达式、`for/foreach/while`，以及 `ref`/`out`（让方法顺带“吐出”多个结果）参数修饰符。
 
 ```csharp
+int score = 86;
 // 现代 switch 表达式
 string grade = score switch {
     >= 90 => "优秀",
@@ -138,6 +231,7 @@ string grade = score switch {
     >= 0  => "待补考",
     _     => "分数非法"
 };
+Console.WriteLine($"成绩评级：{grade}");
 
 // 安全解析外部输入（严禁直接 int.Parse 导致异常崩溃）
 Console.Write("请输入数量：");
@@ -146,6 +240,14 @@ if (int.TryParse(Console.ReadLine(), out int qty) && qty > 0) {
 } else {
     Console.WriteLine("输入无效，请输入正整数。");
 }
+```
+
+**预期输出**（假设输入 `5`）：
+
+```text
+成绩评级：及格
+请输入数量：5
+有效数量：5
 ```
 
 - **典型错误 vs 正确做法**：
@@ -163,15 +265,22 @@ if (int.TryParse(Console.ReadLine(), out int qty) && qty > 0) {
 
 ### 第 6 课：类、属性、构造与 `record`（少写样板代码）`【零基础必修】`
 
-- **属性（Property）** 封装读写控制与校验逻辑；**`record`** 自动生成值相等比较（`Equals`）、`GetHashCode`、`ToString()` 与 `with` 非破坏性复制，非常适合 DTO、事件消息与配置对象：
+- **属性（Property）** 封装读写控制与校验逻辑；**`record`** 自动生成按值相等比较（`Equals`）、`GetHashCode`、`ToString()` 与 `with` 非破坏性复制，非常适合 DTO（数据传参对象）、事件消息与配置对象：
 
 ```csharp
 public record ProductDto(string Sku, string Name, decimal Price);
 
 var p1 = new ProductDto("KB-01", "机械键盘", 299m);
 var p2 = p1 with { Price = 269m };
-Console.WriteLine(p1 == new ProductDto("KB-01", "机械键盘", 299m)); // True（按值相等）
-Console.WriteLine(p2); // ProductDto { Sku = KB-01, Name = 机械键盘, Price = 269 }
+Console.WriteLine(p1 == new ProductDto("KB-01", "机械键盘", 299m));
+Console.WriteLine(p2);
+```
+
+**预期输出**：
+
+```text
+True
+ProductDto { Sku = KB-01, Name = 机械键盘, Price = 269 }
 ```
 
 - **常见失误**：将类成员全部写成 `public` 裸字段会丧失后续校验、数据绑定与序列化兼容能力。
@@ -180,7 +289,7 @@ Console.WriteLine(p2); // ProductDto { Sku = KB-01, Name = 机械键盘, Price =
 
 ### 第 7 课：继承、多态、接口（Interface）与依赖倒置 `【核心必学】`
 
-- **抽象类（`abstract class`）** 表达“是什么”（共享状态与公共骨架代码，单一继承）；**接口（`interface`）** 表达“能做什么”（能力契约，可多实现，便于依赖注入与单元测试替身）。
+- **抽象类（`abstract class`）** 表达“是什么”（共享状态与公共骨架代码，只能单继承）；**接口（`interface`）** 表达“能做什么”（能力契约，可多实现，方便依赖注入和写测试替身）。
 
 ```csharp
 public interface INotifier {
@@ -195,19 +304,32 @@ public sealed class ConsoleNotifier : INotifier {
 }
 ```
 
+调用 `await new ConsoleNotifier().SendAsync("lin@demo.com", "欢迎加入");` 的**预期输出**：
+
+```text
+[To lin@demo.com] 欢迎加入
+```
+
 - **设计边界**：仅在确实存在多种实现、外部依赖隔离或测试替换需求时抽接口，避免为单个纯工具函数堆叠无意义抽象层。
 
 **实操**：为 `INotifier` 再编写一个 `EmailNotifier` 桩实现并比较调用方代码变化。
 
 ### 第 8 课：可空引用类型（Nullable）与防 `NullReferenceException` `【核心必学】`
 
-启用 `<Nullable>enable</Nullable>` 后，编译器在编译期执行空值流分析：`string` 表示“非空契约”，`string?` 表示“可能为 `null`，使用前必须判空”。
+在 `.csproj` 启用 `<Nullable>enable</Nullable>` 后，编译器会在你写代码时做空值检查：`string` 表示“承诺非空”，`string?` 表示“可能为 `null`，用之前必须先判空”。
 
 ```csharp
 string? rawHost = Environment.GetEnvironmentVariable("APP_HOST");
 string host = string.IsNullOrWhiteSpace(rawHost) ? "127.0.0.1" : rawHost;
-int? portLen = rawHost?.Length;   // 空条件运算符
-string fallback = rawHost ?? "localhost"; // 空合并运算符
+int? portLen = rawHost?.Length;           // 空条件运算符：左侧为空则直接得 null
+string fallback = rawHost ?? "localhost"; // 空合并运算符：左侧为空则取默认值
+Console.WriteLine($"host={host}, len={portLen}, fallback={fallback}");
+```
+
+**预期输出**（未设置 `APP_HOST` 时）：
+
+```text
+host=127.0.0.1, len=, fallback=localhost
 ```
 
 - **典型错误 vs 正确做法**：
@@ -234,7 +356,7 @@ string fallback = rawHost ?? "localhost"; // 空合并运算符
 
 ### 第 10 课：委托、`Func`/`Action` 与 Lambda 表达式 `【核心必学】`
 
-委托用于将方法作为参数传递。现代 C# 统一优先使用内置泛型委托：`Action<T>`（无返回值）与 `Func<T, TResult>`（有返回值），配合 Lambda 表达式 `(x) => ...`。
+**委托**就是“把方法当参数传给另一个方法”。现代 C# 统一优先使用内置泛型委托：`Action<T>`（无返回值）与 `Func<T, TResult>`（有返回值），配合 Lambda 匿名函数 `(x) => ...`。
 
 ```csharp
 static List<T> Filter<T>(IEnumerable<T> items, Func<T, bool> predicate) {
@@ -246,6 +368,13 @@ static List<T> Filter<T>(IEnumerable<T> items, Func<T, bool> predicate) {
 }
 
 var evens = Filter(new[] { 1, 2, 3, 4, 5, 6 }, n => n % 2 == 0);
+Console.WriteLine(string.Join(", ", evens));
+```
+
+**预期输出**：
+
+```text
+2, 4, 6
 ```
 
 - **闭包注意**：在 `for` 循环中把外部可变变量直接捕获进延时执行的委托时，需在循环体内声明局部副本，避免所有回调共享循环结束后的最终值。
@@ -253,6 +382,8 @@ var evens = Filter(new[] { 1, 2, 3, 4, 5, 6 }, n => n % 2 == 0);
 **实操**：调用上面 `Filter` 方法筛选出长度大于 4 的字符串集合。
 
 ### 第 11 课：LINQ 集合查询（类似 SQL 处理内存数据）`【核心必学】`
+
+LINQ 让你像写 SQL 一样，用链式代码筛选、排序和转换列表数据：
 
 ```csharp
 var topAdults = users
@@ -263,13 +394,13 @@ var topAdults = users
     .ToList(); // 直到 ToList()/Count()/foreach 时才真正遍历执行
 ```
 
-- **延迟执行（Deferred Execution）陷阱**：对一个未物化的 `IEnumerable<T>` 在外层循环反复调用 `.Count()`、`.Any()` 与 `foreach`，每次都会重新完整计算甚至重复触发数据库/文件遍历。需要多次消费时先调用 `.ToList()` 或 `.ToArray()` 物化；判断“是否有元素”优先用 `.Any()` 而不是 `.Count() > 0`。
+- **延迟执行（Deferred Execution）陷阱**：对一个还没物化的 `IEnumerable<T>`（可以理解成“待执行的查询配方，而不是结果列表”）在外层反复调 `.Count()`、`.Any()` 与 `foreach`，每次都会重新完整跑一遍。需要多次消费时先调用 `.ToList()` 或 `.ToArray()` 存下来；判断“有没有元素”优先用 `.Any()` 而不是 `.Count() > 0`。
 
 **实操**：用 LINQ 对一组订单 `Order(Id, Amount)` 计算均值，并筛出大于均值的前 3 笔订单。
 
 ### 第 12 课：异常处理、资源释放 `using` 与日志 `【核心必学】`
 
-文件流、数据库连接、网络句柄等实现了 `IDisposable` 的非托管资源，统一使用 `using` 声明确保离开作用域（含抛异常分支）立即释放：
+文件流、数据库连接、网络句柄等实现了 `IDisposable` 的外部资源，统一用 `using` 声明，确保离开作用域（哪怕中途抛异常）也能立刻关闭释放：
 
 ```csharp
 using var reader = new StreamReader(path, Encoding.UTF8);
@@ -281,7 +412,7 @@ while ((line = await reader.ReadLineAsync()) is not null) {
 
 - **异常处理红线**：
   - 禁止编写空的 `catch (Exception) { }` 或返回 `null` 静默吞错；
-  - 仅捕获能明确恢复或需要补充上下文日志的特定异常，向上重抛保留原始堆栈时必须写 `throw;`（禁止写 `throw ex;`，否则会丢失原栈帧）。
+  - 仅捕获能明确恢复或需要补充上下文日志的特定异常，向上重抛保留原始堆栈时必须写 `throw;`（禁止写 `throw ex;`，否则会丢失原报错行号）。
 
 **实操**：改写一段使用 `try/catch/finally` 手动调用 `Close()` 的文件读取代码为 `using var` 写法。
 
@@ -291,7 +422,7 @@ while ((line = await reader.ReadLineAsync()) is not null) {
 
 ### 第 13 课：`async / await` 异步编程精髓（不卡界面、高吞吐）`【核心必学】`
 
-- **核心语义**：`async/await` 针对 **IO 密集型** 操作（数据库、HTTP、磁盘读写），在等待响应期间释放当前线程池线程去服务其他请求；它不会凭空创建新线程。**CPU 密集型**重计算才考虑 `Task.Run` 并注意限流。
+- **核心语义**：`async/await` 针对 **IO 密集型** 操作（数据库、HTTP、磁盘读写），在等响应期间释放当前线程池线程去服务其他请求；**它不会凭空多开新线程**。**CPU 密集型**重计算才考虑 `Task.Run` 并注意限流。
 
 ```csharp
 public async Task<(string A, string B)> FetchBothAsync(
@@ -303,12 +434,14 @@ public async Task<(string A, string B)> FetchBothAsync(
 }
 ```
 
+**预期现象**：如果 `/a` 耗时 300ms、`/b` 耗时 500ms，上述 `Task.WhenAll` 总耗时约 **500ms**（而不是串行 `await` 的 800ms）。
+
 - **三项关键规范**：
   1. 全链路 `async Task` 异步到底，避免调用 `.Result` / `.Wait()` 阻塞线程（UI/旧容器易死锁，高并发引发线程池饥饿）；
   2. 除 UI 事件处理器外禁止写 `async void`（未捕获异常无法被调用方 `try/catch`，直接导致进程崩溃）；
-  3. 生产 `HttpClient` 严禁在每次请求中 `using var c = new HttpClient()`（导致端口耗尽 `TIME_WAIT`），统一经 **`IHttpClientFactory`** 注入复用。
+  3. 生产 `HttpClient` 严禁在每次请求中 `using var c = new HttpClient()`（导致出站端口耗尽堆积 `TIME_WAIT`），统一经 **`IHttpClientFactory`** 注入复用。
 
-- **`IHttpClientFactory` 类型化客户端规范注册**：
+<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）：IHttpClientFactory 与避坑</summary>
 
 ```csharp
 // Program.cs
@@ -323,13 +456,13 @@ public sealed class WeatherClient(HttpClient http) {
 }
 ```
 
-- **典型错误 vs 正确做法**：
-
 | 典型错误 | 正确做法 |
 | --- | --- |
 | `var data = GetDataAsync().Result;` 同步阻塞异步方法 | 所在方法改为 `async Task` 并一路 `await` 传递 `CancellationToken` |
-| 后台队列无上限堆叠 `Task.Run(...)` | 使用有界 `System.Threading.Channels.Channel<T>` 实现背压限流 |
+| 后台队列无上限堆叠 `Task.Run(...)` | 使用有界 `Channel<T>` 实现背压限流（队列满了让写入方稍等，防爆内存） |
 | 未对外部查询参数执行 `Uri.EscapeDataString` | 对拼入 URL 的动态参数做编码，防参数注入与解析报错 |
+
+</details>
 
 **实操**：解释 `Task.WhenAll(t1, t2)` 与依次 `await t1; await t2;` 在总耗时上的差异。
 
@@ -352,7 +485,7 @@ var loaded = JsonSerializer.Deserialize<List<ProductDto>>(
     await File.ReadAllTextAsync(filePath, Encoding.UTF8), options);
 ```
 
-- **常见踩坑**：`System.Text.Json` 默认**大小写敏感**，且仅序列化公共属性（不包含裸字段）；联调前端 camelCase 字段时统一配置 `PropertyNamingPolicy = JsonNamingPolicy.CamelCase`。
+- **常见踩坑**：`System.Text.Json` 默认**区分大小写**，且只序列化公共属性（不序列化裸字段）；联调前端 camelCase（小驼峰）字段时统一配置 `PropertyNamingPolicy = JsonNamingPolicy.CamelCase`。
 
 **实操**：对比将 `products.json` 保存到当前工作目录与 `AppContext.BaseDirectory` 在不同启动路径下的行为差异。
 
@@ -378,15 +511,19 @@ app.Run();
 public record CreateTodoReq(string Title);
 ```
 
-- **中间件管道顺序**：顺序直接决定行为。全局异常捕获放最外层，认证（`UseAuthentication`）必须在授权（`UseAuthorization`）之前；生产环境不得开启 `UseDeveloperExceptionPage()` 防止泄露源码路径与堆栈。
+**预期输出**：启动后请求 `GET /api/health` 返回 HTTP `200`，JSON 正文为 `{"status":"ok"}`；`POST /api/todos` 传空标题时返回 HTTP `400` 校验错误。
+
+- **中间件管道顺序**：顺序直接决定行为。全局异常捕获放最外层，认证（`UseAuthentication`，“你是谁”）必须在授权（`UseAuthorization`，“你能干嘛”）之前；生产环境不得开启 `UseDeveloperExceptionPage()` 防止泄露源码路径与堆栈。
 
 **实操**：列出从收到 HTTP 请求到返回响应依次经过的 5 个标准中间件节点。
 
 ### 第 16 课：依赖注入（DI）、配置系统与环境变量 `【核心必学】`
 
+**依赖注入（DI）**说白了就是“对象需要什么依赖，别自己在里面 `new`，交给框架容器统一创建并塞进来”。选择正确的生命周期至关重要：
+
 | 生命周期 | 创建时机 | 典型服务 | 风险禁忌 |
 | --- | --- | --- | --- |
-| **`Singleton`** | 全局唯一实例 | 只读配置、无状态工具、`MemoryCache` | 不可注入 `Scoped`/`Transient` 可变服务（Captive Dependency） |
+| **`Singleton`** | 全局唯一实例 | 只读配置、无状态工具、`MemoryCache` | 不可注入 `Scoped`/`Transient` 可变服务（Captive Dependency：短命对象被长命对象关着不放） |
 | **`Scoped`** | 每个 HTTP 请求一份 | EF Core `DbContext`、工作单元 | 不可直接跨后台 `Task.Run` 共享，会随请求结束提前释放 |
 | **`Transient`** | 每次解析新建一份 | 轻量无状态处理器 | 避免持有需长期释放的大对象 |
 
@@ -396,10 +533,10 @@ public record CreateTodoReq(string Title);
 
 ### 第 17 课：EF Core（ORM）连接 SQLite / PostgreSQL / MySQL `【核心必学】`
 
-EF Core 将 C# LINQ 翻译为参数化 SQL，天然防 SQL 注入。
+**ORM（对象关系映射）**让你用 C# 代码操作数据库表。EF Core 会把 LINQ 翻译为参数化 SQL，天然防 SQL 注入。
 
 ```csharp
-// 只读列表查询：使用 AsNoTracking() 关闭变更跟踪降低内存，Select 投影避免整行拉取
+// 只读列表查询：AsNoTracking() 关闭变更跟踪降内存，Select 投影只拿需要的列
 var list = await db.Orders
     .AsNoTracking()
     .Where(o => o.UserId == currentUserId)
@@ -410,10 +547,10 @@ var list = await db.Orders
     .ToListAsync(ct);
 ```
 
-- **高频 N+1 陷阱**：先查 100 条订单，再在 `foreach` 里逐条读取未加载的关联表属性，会瞬间发 101 条 SQL。解决办法是使用 `.Include(...)` 预加载或直接使用 `.Select(...)` 投影所需字段。
+- **高频 N+1 陷阱**：先查 100 条订单，再在 `foreach` 里逐条读取未加载的关联表属性，会瞬间发出 101 条 SQL 拖垮数据库。解决办法是使用 `.Include(...)` 预加载或直接用 `.Select(...)` 投影所需字段。
 - **迁移常用命令**：`dotnet ef migrations add InitSchema` → `dotnet ef database update`（生产库建议生成 SQL 脚本审核后执行，而非应用启动时盲目自动迁移）。
 
-- **`AppDbContext` 实体映射与幂等 SQL 导出示例**：
+<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）：AppDbContext 映射与幂等 SQL</summary>
 
 ```csharp
 using Microsoft.EntityFrameworkCore;
@@ -442,14 +579,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 dotnet ef migrations script --idempotent -o migrate.sql
 ```
 
+</details>
+
 **实操**：解释 `.AsNoTracking()` 为什么只适用于只读查询而不适用于需要直接修改并 `SaveChanges()` 的实体。
 
 ### 第 18 课：鉴权基础（JWT / Cookie）与参数校验 `【进阶精通】`
 
-接口安全基线：
-1. **入参校验**：采用 DataAnnotations / FluentValidation 校验长度、范围与枚举值，异常统一返回 RFC 7807 `ProblemDetails`。
+接口安全三条底线，缺一条都可能出事故：
+
+1. **入参校验**：采用 DataAnnotations / FluentValidation 校验长度、范围与枚举值，异常统一返回 RFC 7807 `ProblemDetails`（标准化的 JSON 错误格式）。
 2. **密码哈希**：使用 ASP.NET Core Identity PasswordHasher、Argon2 或 BCrypt（自带随机盐与慢哈希），严禁使用 MD5 / SHA-1 / SHA-256 直存密码。
-3. **身份与归属校验（防 IDOR）**：仅验证 JWT 有效只证明“你是已登录用户”；更新或删除业务数据时 SQL 条件必须叠加归属主体（如 `o.Id == id && o.OwnerId == userId`）。
+3. **身份与归属校验（防 IDOR 越权）**：仅验证 JWT 有效只证明“你是已登录用户”；更新或删除业务数据时，SQL 条件必须叠加归属主体（如 `o.Id == id && o.OwnerId == userId`），防止改个 URL 里的 ID 就删掉别人的账单。
 
 **实操**：对照画出“带 Bearer Token 请求 → 验签 → 读取 `Claim` 用户 ID → 校验资源归属 → 返回 403/200”五步流程。
 
@@ -467,10 +607,18 @@ public class DiscountTests {
 }
 ```
 
+**预期输出**（执行 `dotnet test` 时）：
+
+```text
+已通过! - 失败: 0，通过: 2，已跳过: 0，总计: 2
+```
+
 - **结构化日志写法**：使用 `logger.LogInformation("User {UserId} paid {Amount}", userId, amount);` 保留字段模板，便于检索聚合与防范日志注入；避免用 `$""` 字符串插值直接拼接用户输入。
 - **测试隔离原则**：单元测试不连真实公网或生产数据库，通过内存替身或接口 Fake 保证毫秒级可重复执行。
 
-- **有界异步队列 `Channel<T>`（常见后台解耦模式）**：
+<details class="ztjh-deepdive"><summary>想深入了解原理 / 进阶规范（选读）：Channel、Span 与全局异常拦截</summary>
+
+- **有界异步队列 `Channel<T>`（后台解耦与背压）**：
 
 ```csharp
 using System.Threading.Channels;
@@ -485,12 +633,12 @@ await foreach (var job in channel.Reader.ReadAllAsync(ct)) {
 }
 ```
 
-- **高频 `Span<T>` 零分配切片思路**：在日志解析、协议拆包热路径中，使用 `ReadOnlySpan<char>` 替代频繁 `string.Split()` / `Substring()` 可消除大量临时字符串堆分配：
+- **`ReadOnlySpan<char>` 零分配切片思路**：在日志解析、协议拆包热路径中，替代频繁 `string.Split()` / `Substring()` 可消除大量临时字符串堆分配：
 
 ```csharp
 ReadOnlySpan<char> line = "2026-12-26|OK|42ms".AsSpan();
 int sep = line.IndexOf('|');
-ReadOnlySpan<char> datePart = line[..sep]; // 零额外堆内存分配
+ReadOnlySpan<char> datePart = line[..sep]; // "2026-12-26"，零额外堆内存分配
 ```
 
 - **典型错误 vs 正确做法**：
@@ -527,6 +675,8 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
 
 注册方式：`builder.Services.AddExceptionHandler<GlobalExceptionHandler>();` + `app.UseExceptionHandler();`。
 
+</details>
+
 **实操**：为 `ApplyDiscount` 补一条负数金额抛 `ArgumentOutOfRangeException` 的测试设计。
 
 ---
@@ -535,7 +685,9 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
 
 ### 第 20 课：C# 衔接 Unity 3D 开发必知差异 `【看方向选学】`
 
-Unity 底层使用 C#，但脚本由引擎主循环驱动：继承 `MonoBehaviour`（`Awake`/`Start`/`Update`/`OnDestroy`）。高频注意点：避免在每帧 `Update()` 内频繁 `new` 字符串、闭包或临时集合，否则引发 GC 抖动掉帧。进阶衔接 **[Unity 3D（52 课）](../unity-3d-course/Unity3D_零基础到求职完整教程.html)**。
+Unity 底层使用 C#，但脚本不再从 `Main()` 启动，而是由引擎主循环驱动：继承 `MonoBehaviour`（核心生命周期方法 `Awake` / `Start` / `Update` / `OnDestroy`）。
+
+**高频注意点**：避免在每帧执行的 `Update()` 内频繁 `new` 字符串、闭包或临时集合，否则会触发 GC 回收造成画面卡顿掉帧。进阶衔接 **[Unity 3D（52 课）](../unity-3d-course/Unity3D_零基础到求职完整教程.html)**。
 
 **实操**：对比普通控制台 `Main()` 入口与 Unity `MonoBehaviour` 的对象生命周期控制方。
 
@@ -558,7 +710,7 @@ Unity 底层使用 C#，但脚本由引擎主循环驱动：继承 `MonoBehaviou
 | --- | --- | --- | --- |
 | 框架依赖（默认） | 需预装对应 .NET 运行时 | 小（数 MB） | 统一运维底座的多服务主机 |
 | 自包含单文件（`--self-contained true`） | 无需预装运行时 | 较大（数十 MB） | 客户机离线分发 CLI/小工具 |
-| 多阶段 Docker 镜像 | 仅需容器运行时 | 精简可控 | 云端微服务与 CI/CD 交付 |
+| 多阶段 Docker 镜像 | 仅需容器运行时 | 精简可控 | 云端微服务与 CI/CD（自动化测试与发布流水线）交付 |
 
 ```dockerfile
 # 多阶段构建示例 Dockerfile（以微软官方 MCR 镜像标签为准）
@@ -581,7 +733,7 @@ ENTRYPOINT ["dotnet", "TaskLedger.Api.dll"]
 
 ### 第 23 课：高频面试考点与性能避坑清单 `【求职考证】`
 
-1. 值类型 vs 引用类型、装箱拆箱（Boxing/Unboxing）带来的堆分配与 GC 压力。
+1. 值类型 vs 引用类型、装箱拆箱（Boxing/Unboxing：值类型转 `object` 时额外搬上堆内存）带来的分配与 GC 压力。
 2. GC 分代机制（Gen 0 / Gen 1 / Gen 2）与大对象堆（LOH，默认 ≥85000 字节）。
 3. `async/await` 编译器状态机本质与“Task 不等于新开线程”。
 4. DI 三种生命周期（Singleton/Scoped/Transient）及 Captive Dependency 危害。
@@ -592,9 +744,10 @@ ENTRYPOINT ["dotnet", "TaskLedger.Api.dll"]
 
 ### 第 24 课：毕业实战项目规划与求职作品集 `【求职考证】`
 
-构建 **《个人任务与账单追踪 Web API》** 作为可运行作品：
-- 功能闭环：用户注册/登录（安全密码哈希 + JWT）、账单 CRUD（强制 `decimal` 金额与归属权校验）、EF Core + SQLite/PostgreSQL 迁移、LINQ 分页与聚合统计、全局 `ProblemDetails` 异常拦截。
-- 工程交付：xUnit 核心单测（含金额边界与越权用例）、多阶段 Dockerfile、`README.md` 附启动命令/环境变量表/接口样例与已知限制。
+构建 **《个人任务与账单追踪 Web API》** 作为可运行求职作品，按两大里程碑交付：
+
+- **功能闭环**：用户注册/登录（安全密码哈希 + JWT）、账单 CRUD（强制 `decimal` 金额与归属权校验）、EF Core + SQLite/PostgreSQL 迁移、LINQ 分页与聚合统计、全局 `ProblemDetails` 异常拦截。
+- **工程交付**：xUnit 核心单测（含金额边界与越权用例）、多阶段 Dockerfile、`README.md` 附启动命令、环境变量表、接口样例与已知限制。
 
 **实操**：列出该项目最小 MVP 的 5 个 REST 接口（方法 + 路径 + 鉴权要求）。
 
@@ -663,7 +816,6 @@ ENTRYPOINT ["dotnet", "TaskLedger.Api.dll"]
 
 > **组合用法口诀**：开启 `<Nullable>enable</Nullable>` 将空引用拦在编译期 → DI 注册严格区分 `Singleton/Scoped/Transient` → 敏感配置走环境变量 → `dotnet test` 自动回归验证。
 
-
 ### 精通级毕业验收项目与交付标准（C# 与 .NET 零基础到求职完整教程）
 
 - **综合实战任务**：构建一条可追溯的企业级业务链路（分层清晰、事务边界明确、异常补偿与审计日志）。要求用大白话准确解释本课核心概念并能独立演示。
@@ -674,3 +826,170 @@ ENTRYPOINT ["dotnet", "TaskLedger.Api.dll"]
 | **独立交付** | 能画出调用与事务边界，模拟下游超时仍保证账/状态一致 | 只能照抄例题，换个需求或输入就卡住 |
 | **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 把事务包住远程 HTTP 调用导致长锁拖垮连接池 |
 | **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
+
+## 专题精修：C# / .NET的关键判据与可复现验收
+
+### 现行基线
+
+- 使用当前 .NET LTS 与 C# 稳定版本；启用 nullable 引用类型检查、异步取消、dotnet test 与依赖审计。
+
+### 版本与高风险纠偏
+
+- 避免 async void（事件处理器除外），异步方法返回 Task。
+- 不要滥用 .Result/.Wait() 在异步链路造成死锁。
+- 连接字符串与密钥放环境变量或密钥管理，不写进源码。
+
+### 术语核对
+
+| 术语 | 英文全称 | 工程含义 |
+| :--- | :--- | :--- |
+| CLR | Common Language Runtime | 公共语言运行时 |
+| IL | Intermediate Language | 中间语言 |
+| JIT | Just-In-Time Compilation | 即时编译 |
+| DI | Dependency Injection | 依赖注入 |
+| LINQ | Language Integrated Query | 语言集成查询 |
+| LTS | Long-Term Support | 长期支持版 |
+
+### 最小验证命令
+
+```bash
+dotnet --info
+# 预期：输出 .NET SDK/运行时版本
+dotnet build
+# 预期：构建成功、0 个错误
+dotnet test
+# 预期：测试通过并显示总计/失败数
+```
+
+### 结构、内存与执行链图解
+
+#### 编译到执行
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 编译到执行                                                                     │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] C# 源码                                                                 │
+│                                       ▼                                        │
+│ [处理] Roslyn 编译为 IL/程序集                                                 │
+│                                       ▼                                        │
+│ [处理] CLR 加载与 JIT                                                          │
+│                                       ▼                                        │
+│ [输出] 机器码执行                                                              │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 托管内存
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 托管内存                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 栈：值类型与局部变量                                                    │
+│                                       ▼                                        │
+│ [处理] 托管堆：对象/数组                                                       │
+│                                       ▼                                        │
+│ [处理] GC 分代与可达性                                                         │
+│                                       ▼                                        │
+│ [输出] IDisposable 与资源释放                                                  │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### async 状态机
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ async 状态机                                                                   │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] async 方法调用                                                          │
+│                                       ▼                                        │
+│ [处理] Task 状态与续体                                                         │
+│                                       ▼                                        │
+│ [处理] I/O 等待与同步上下文                                                    │
+│                                       ▼                                        │
+│ [输出] 异常传播、取消与超时                                                    │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### DI 请求管线
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ DI 请求管线                                                                    │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 应用启动与容器                                                          │
+│                                       ▼                                        │
+│ [处理] 中间件/路由                                                             │
+│                                       ▼                                        │
+│ [处理] 服务解析与作用域                                                        │
+│                                       ▼                                        │
+│ [输出] 响应/释放作用域                                                         │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### LINQ 与数据
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ LINQ 与数据                                                                    │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] IEnumerable 延迟执行                                                    │
+│                                       ▼                                        │
+│ [处理] 表达式树/IQueryable                                                     │
+│                                       ▼                                        │
+│ [处理] 数据库查询翻译                                                          │
+│                                       ▼                                        │
+│ [输出] 物化、跟踪与性能                                                        │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 类型与可空性
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 类型与可空性                                                                   │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 引用类型与值类型                                                        │
+│                                       ▼                                        │
+│ [处理] nullable 标注                                                           │
+│                                       ▼                                        │
+│ [处理] 模式匹配/record                                                         │
+│                                       ▼                                        │
+│ [输出] 序列化 DTO 边界                                                         │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 测试与诊断
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 测试与诊断                                                                     │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 单元测试/集成测试                                                       │
+│                                       ▼                                        │
+│ [处理] 日志与 Activity                                                         │
+│                                       ▼                                        │
+│ [处理] dotnet dump/性能计数                                                    │
+│                                       ▼                                        │
+│ [输出] 回归与发布                                                              │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 发布与安全
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 发布与安全                                                                     │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 配置与环境                                                              │
+│                                       ▼                                        │
+│ [处理] NuGet 依赖与签名                                                        │
+│                                       ▼                                        │
+│ [处理] 容器/部署与健康检查                                                     │
+│                                       ▼                                        │
+│ [输出] 认证、授权与审计                                                        │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+> [!WARNING]
+> **安全与合规边界**：

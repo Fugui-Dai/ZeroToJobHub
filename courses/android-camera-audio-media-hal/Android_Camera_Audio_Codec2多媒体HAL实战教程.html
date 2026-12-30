@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("acm_hal_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -55,7 +53,8 @@
     <h1 id="top" class="book-title">Android Camera、Audio 与 Codec2 多媒体 HAL 实战（30 课 + 3 附录）</h1>
 <blockquote class="callout">官方文档基线（核验 <code>2026-12-28</code>）：<a href="https://source.android.com/docs/core/camera/camera3" target="_blank" rel="noopener noreferrer">AOSP Camera HAL3</a> · <a href="https://source.android.com/docs/core/audio" target="_blank" rel="noopener noreferrer">Android Audio</a> · <a href="https://source.android.com/docs/media/codec2" target="_blank" rel="noopener noreferrer">Codec2</a> · <a href="https://source.android.com/docs/graphics" target="_blank" rel="noopener noreferrer">SurfaceFlinger 与 HWC</a></blockquote>
 <blockquote class="callout callout-warning">安全与学习边界：摄像头、麦克风、录屏、位置与用户媒体内容只允许在自有或明确授权设备、测试素材与授权台架处理。不得绕过隐私指示、录音提示、权限或安全视频路径；调试日志必须脱敏，不得保存真实乘员影像、语音或密钥。涉及车辆倒车/环视时，任何测试都不得影响真实车辆驾驶。</blockquote>
-<p>多媒体问题之所以难，是数据要在摄像头传感器、ISP、HAL、Binder、共享缓冲区、音频混音器、编解码器、SurfaceFlinger、HWComposer 和屏幕之间多次换手。任何一个环节的格式、Stride、对齐、时间戳、Fence、路由或缓冲区所有权不对，都可能表现成绿屏、紫屏、无声、掉帧或口型不同步。本课从一张全栈地图开始，逐步进入 Camera HAL3、AudioFlinger/AudioPolicy、Codec2 与零拷贝显示，最后用 dumpsys、Perfetto 和分层实验定位问题。</p>
+<p>多媒体问题之所以难，是数据要在摄像头传感器、ISP、HAL、Binder、共享缓冲区、音频混音器、编解码器、SurfaceFlinger、HWComposer 和屏幕之间多次换手。任何一个环节的格式、Stride、对齐、时间戳、Fence、路由或缓冲区所有权不对，都可能表现成绿屏、紫屏、无声、掉帧或口型不同步。</p>
+<p>本课从一张全栈地图开始，逐步进入 Camera HAL3、AudioFlinger/AudioPolicy、Codec2 与零拷贝显示，最后用 dumpsys、Perfetto 和分层实验定位问题。</p>
 <div class="widget-embed" id="widget-acm_media_lab"><style>
 :root {
   color-scheme: light;
@@ -167,6 +166,7 @@ html[data-theme="dark"] .acm_btn { color: #260810; }
 
 <div class="acm_lab" id="acm_media_lab">
   <header class="acm_head">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <div>
       <span class="acm_tag">OFFLINE MEDIA HAL LAB</span>
       <h3>帧缓冲估算、媒体链路查询与花屏无声定位器</h3>
@@ -827,32 +827,24 @@ ops.process_capture_request = demo_process_request;
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-787" class="sub-h3">一、三条保命提效绝招</h3>
+<h3 id="sec-7-791" class="sub-h3">一、三条保命提效绝招</h3>
 <p>第一，先画“生产者—缓冲区—消费者”与时间戳/Fence，再改格式或分辨率；多媒体问题多数是契约错，不是 API 不会用。第二，Camera、Audio、Media 各自用一条帧/track 时间线串日志，别把所有异常归成“系统卡”。第三，安全提示、倒车画面和隐私采集优先于娱乐体验，任何时候都不拿关闭权限、安全路径或热保护换演示效果。</p>
-<h3 id="sec-7-791" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-795" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车包括把 width 当 stride、NV12/NV21 写反、忽略颜色范围、未等 Fence、在实时音频回调打日志、把大画面塞 Binder、忘记释放 Surface、静音时只调音量、忽略多流带宽、用假画面掩盖摄像头缺失。排查顺序是：确认授权场景与截止时间；冻结格式/缓冲/路由和完整日志；从时间线找最早错误；一次只改一个契约；回归正常、边界、设备断开、热态和 user 构建。</p>
-<h3 id="sec-7-795" class="sub-h3">三、随身工具箱与组合口诀</h3>
-<p>工具箱包括 Cuttlefish/模拟器、Camera2 最小测试、AudioTrack/AAudio 测试音、MediaCodec 最小解析、Perfetto、dumpsys media.camera/media.audio_flinger/media.audio_policy/audio/SurfaceFlinger、logcat 限流、帧/缓冲导出工具与授权测试素材。口诀：先算 stride，再查色彩；先等 Fence，再谈花屏；音频看路由，图像看时间；硬解不绕安全，合成看截止；多屏先隔离，倒车先首帧。</p>
-<h3 id="sec-7-800" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-799" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<p>工具箱包括 Cuttlefish/模拟器、Camera2 最小测试、AudioTrack/AAudio 测试音、MediaCodec 最小解析、Perfetto、dumpsys media.camera/media.audio_flinger/media.audio_policy/audio/SurfaceFlinger、logcat 限流、帧/缓冲导出工具与授权测试素材。</p>
+<p>口诀：先算 stride，再查色彩；先等 Fence，再谈花屏；音频看路由，图像看时间；硬解不绕安全，合成看截止；多屏先隔离，倒车先首帧。</p>
+<h3 id="sec-7-806" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>PCM</code></strong></td><td>Pulse Code Modulation</td><td>未压缩原始数字音频（最保真但体积大）</td></tr><tr><td><strong><code>HDR</code></strong></td><td>High Dynamic Range</td><td>高动态范围：亮处不过曝、暗处有细节的画面标准</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>APK</code></strong></td><td>Android Package</td><td>Android 应用安装包（<code>.apk</code>）</td></tr><tr><td><strong><code>AOSP</code></strong></td><td>Android Open Source Project</td><td>谷歌开源的 Android 底层源码</td></tr><tr><td><strong><code>AIDL</code></strong></td><td>Android Interface Definition Language</td><td>Android 跨进程调用服务的接口定义语言</td></tr><tr><td><strong><code>GPU</code></strong></td><td>Graphics Processing Unit</td><td>图形处理器（显卡），专管画面渲染、视频编解码和 AI 并行计算</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
-<h3 id="sec-7-819" class="sub-h3">精通级毕业验收项目与交付标准（Android Camera、Audio 与 Codec2 多媒体 HAL 实战（30 课 + 3 附录））</h3>
+<h3 id="sec-7-825" class="sub-h3">精通级毕业验收项目与交付标准（Android Camera、Audio 与 Codec2 多媒体 HAL 实战（30 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：<code>HAL</code>、<code>PCM</code>、<code>HDR</code>、<code>P99</code>。</li><li><strong>安全与边界红线</strong>：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>换版本或异常断连时能凭日志证据迅速定位属于哪一层责任</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_PLACEHOLDER_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
-  <div class="ztjh-ph-head">
-    <h2>待补图解占位（3 张 · 可交由豆包生成）</h2>
-    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
-  </div>
-  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-329"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-329</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/android-camera-audio-media-hal/01-camera-hal3-pipeline.webp</span></div><figcaption class="ztjh-ph-cap">传感器光线经 ISP、V4L2 与 Camera HAL3 多路流输出预览、拍照和录像</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-330"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-330</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/android-camera-audio-media-hal/02-audioflinger-tinyalsa-path.webp</span></div><figcaption class="ztjh-ph-cap">多应用音轨经 AudioPolicy 路由、AudioFlinger 混音、Audio HAL 到扬声器的完整路径</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-331"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-331</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/android-camera-audio-media-hal/03-gralloc-hwc-zero-copy.webp</span></div><figcaption class="ztjh-ph-cap">解码器写入共享缓冲区，经 SurfaceFlinger 图层合成和 HWComposer 直送屏幕的零拷贝链路</figcaption></figure></div>
-</section>
-<!-- ZTJH_PLACEHOLDER_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "acm_hal_v1", "total": 32};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "acm_hal_v1", "total": 32, "doneKey": "acm_hal_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

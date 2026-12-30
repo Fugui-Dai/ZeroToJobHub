@@ -1,5 +1,6 @@
 # 时序数据库与高基数治理：Prometheus、TimescaleDB、TDengine 与 VictoriaMetrics 实战（28 课 + 2 附录）
 
+
 > **官方文档基线**（核验 `2026-12`）：[Prometheus Docs](https://prometheus.io/docs/) · [TimescaleDB Docs](https://docs.timescale.com/) · [TDengine Docs](https://docs.tdengine.com/) · [VictoriaMetrics Docs](https://docs.victoriametrics.com/) · [InfluxDB Docs](https://docs.influxdata.com/)
 
 > **安全与正确性红线**：高基数字段不得进入常规 label；监控端口/API 不裸露公网，启用认证、网络隔离与最小权限。缺失不补零、Counter 不直接求和、保留删除前先完成聚合；备份与 HA 必须分别演练。
@@ -502,7 +503,7 @@ TSDB 的容量由活跃序列、每序列样本速率、保留/复制、索引�
 - 明确 RPO/RTO：监控缺失几分钟能否接受？告警历史/审计需要多久？选择同步/异步复制、备份频率与保留。
 - 备份要覆盖配置、schema/规则、Alertmanager 状态/静默（合规需要时）与数据；恢复后验证查询、标签、告警与权限。
 - Prometheus 本地 TSDB snapshot 不等同于跨节点高可用；远程写/长期存储与本地回放要设计重复/缺失。
-- 演练包含单节点宕机、磁盘损坏、误删时间窗、网络分区和升级回滚，记录实际 RTO 与数据缺口。
+- 演练包含单节点宕机、磁盘损坏、误删时间窗、网络分区和升级回滚，记录实际 RTO（故障后多久必须恢复） 与数据缺口。
 
 **落地顺序**
 
@@ -721,7 +722,9 @@ Counter 用 rate/increase 且处理重置；Gauge 用 avg/min/max 等；Histogra
 
 ### 三、随身工具箱与组合口诀
 
-工具箱：Prometheus/Grafana/Alertmanager、exporter、`promtool`、VictoriaMetrics/Timescale/TDengine 官方客户端、series/query 指标、query_log、连续聚合/保留策略、快照/备份恢复、备份对账脚本与 runbook。口诀：标签有界，类型要对；先看序列，再谈机器；缺失要真，均值要权；告警可行动，静默会到期；备份要恢复，迁移要双跑。带徒弟验真时让他注入一个高基数标签和一个 30% 缺失窗口，能解释内存/告警曲线并以数据证明修复才合格。
+工具箱：Prometheus/Grafana/Alertmanager、exporter、`promtool`、VictoriaMetrics/Timescale/TDengine 官方客户端、series/query 指标、query_log、连续聚合/保留策略、快照/备份恢复、备份对账脚本与 runbook。
+
+口诀：标签有界，类型要对；先看序列，再谈机器；缺失要真，均值要权；告警可行动，静默会到期；备份要恢复，迁移要双跑。带徒弟验真时让他注入一个高基数标签和一个 30% 缺失窗口，能解释内存/告警曲线并以数据证明修复才合格。
 
 完成标准：标签有预算，样本类型正确，降采样可合并，告警可行动，存储可恢复，迁移有对账。
 
@@ -742,7 +745,7 @@ Counter 用 rate/increase 且处理重置；Gauge 用 avg/min/max 等；Histogra
 | **`SLO`** | Service Level Objective | 团队内部的稳定性目标（比 SLA 留缓冲） |
 | **`Kubernetes`** | Kubernetes (K8s) | 大规模容器集群调度、自愈与滚动升级平台 |
 | **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
-| **`gRPC`** | gRPC Remote Procedure Call | 高性能服务间调用框架，微服务内部常用 |
+| **`gRPC`** | gRPC（高性能内部服务远程调用协议） Remote Procedure Call | 高性能服务间调用框架，微服务内部常用 |
 | **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
 
 

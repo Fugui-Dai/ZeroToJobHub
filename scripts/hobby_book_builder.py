@@ -144,6 +144,14 @@ def format_inline(raw: str) -> str:
         lambda m: stash(f'<span class="formula-inline">{html.escape(_clean_latex_expr(m.group(1)))}</span>'),
         text,
     )
+    # Preserve safe intentional inline formatting tags (e.g. <br> inside tables) without unescaping HTML tutorial code
+    text = re.sub(r"<br\s*/?>", lambda _: stash("<br />"), text, flags=re.I)
+    text = re.sub(
+        r"<(strong|b|em|i|code)>([^<\n]+)</\1>",
+        lambda m: stash(f"<{m.group(1).lower()}>{html.escape(m.group(2), quote=False)}</{m.group(1).lower()}>"),
+        text,
+        flags=re.I,
+    )
     text = html.escape(text, quote=False)
 
     def repl_link(m: re.Match[str]) -> str:
@@ -181,8 +189,42 @@ def strip_badges(title: str) -> str:
     return re.sub(r"\s+", " ", t).strip()
 
 
+_ROOT_THEME_SEL_RE = re.compile(
+    r"^(?P<head>"
+    r"(?:html|body|:root)(?:\[[^\]]+\]|\.[A-Za-z0-9_-]+|:not\([^)]*\)|:root)*"
+    r"|\[data-(?:theme|ui-theme)[^\]]*\]"
+    r"|\.(?:dark|theme-dark|theme-light)(?=\s|>|$)"
+    r")(?P<rest>.*)$"
+)
+
+
+def _rewrite_widget_selector(s: str, scope: str) -> str:
+    """Keep html/body/:root/[data-theme] qualifiers BEFORE #widget-<id> so dark mode actually matches."""
+    if s in ("body", "html", ":root"):
+        return scope
+    if s.startswith("body ") or s.startswith("html ") or s.startswith(":root "):
+        return f"{scope} {s.split(' ', 1)[1].strip()}"
+    m = _ROOT_THEME_SEL_RE.match(s)
+    if m:
+        head = m.group("head").strip()
+        rest = m.group("rest").strip()
+        # Only hoist when head carries a theme/state qualifier (not plain html/body/:root)
+        if head not in ("html", "body", ":root"):
+            # Collapse redundant trailing "body" right after html[data-theme="..."]
+            if rest == "body":
+                rest = ""
+            elif rest.startswith("body "):
+                rest = rest[5:].strip()
+            elif rest.startswith("body>"):
+                rest = rest[4:].strip()
+            if rest:
+                return f"{head} {scope} {rest}"
+            return f"{head} {scope}"
+    return f"{scope} {s}"
+
+
 def _scope_css_block(css_text: str, scope: str) -> str:
-    """Prefix CSS selectors inside a widget stylesheet so global body/button/h3 rules never leak."""
+    """Prefix CSS selectors inside a widget stylesheet so global rules never leak while preserving theme selectors."""
     out: list[str] = []
     i = 0
     n = len(css_text)
@@ -192,6 +234,8 @@ def _scope_css_block(css_text: str, scope: str) -> str:
             out.append(css_text[i:])
             break
         header = css_text[i:brace].strip()
+        # Strip leading comments from selector header if any
+        header_clean = re.sub(r"/\*[\s\S]*?\*/", "", header).strip()
         # Find matching closing brace
         depth = 1
         j = brace + 1
@@ -202,77 +246,88 @@ def _scope_css_block(css_text: str, scope: str) -> str:
                 depth -= 1
             j += 1
         body = css_text[brace + 1 : j - 1]
-        if header.startswith("@media") or header.startswith("@supports"):
-            out.append(f"{header}{{{_scope_css_block(body, scope)}}}")
-        elif header.startswith("@"):
-            out.append(f"{header}{{{body}}}")
+        if header_clean.startswith("@media") or header_clean.startswith("@supports"):
+            out.append(f"{header_clean}{{{_scope_css_block(body, scope)}}}")
+        elif header_clean.startswith("@"):
+            out.append(f"{header_clean}{{{body}}}")
         else:
             sels = []
-            for raw_sel in header.split(","):
+            for raw_sel in header_clean.split(","):
                 s = raw_sel.strip()
                 if not s:
                     continue
-                if s in ("body", "html", ":root"):
-                    sels.append(scope)
-                elif s.startswith("body ") or s.startswith("html "):
-                    sels.append(f"{scope} {s.split(' ', 1)[1]}")
-                else:
-                    sels.append(f"{scope} {s}")
-            out.append(f"{', '.join(sels)}{{{body}}}")
+                sels.append(_rewrite_widget_selector(s, scope))
+            if sels:
+                out.append(f"{', '.join(sels)}{{{body}}}")
         i = j
     return "\n".join(out)
 
 
 def normalize_widget_html(raw: str, wid: str) -> str:
-    """Unwrap standalone <!doctype html> widgets, scope CSS under #widget-<wid>, and add dark-mode rules."""
+    """Unwrap standalone <!doctype html> widgets, scope CSS under #widget-<wid>, and add fallback dark-mode rules."""
     low = raw.lower()
     if "<!doctype" not in low and "<html" not in low:
-        return raw
+        return re.sub(r"<h1(\b[^>]*)>([\s\S]*?)</h1>", r"<h2\1>\2</h2>", raw, flags=re.I)
     scope = f"#widget-{wid}"
+    raw_css_parts: list[str] = []
     styles: list[str] = []
     head_m = re.search(r"(?is)<head\b[^>]*>(.*?)</head>", raw)
     if head_m:
         for sm in re.finditer(r"(?is)<style\b[^>]*>(.*?)</style>", head_m.group(1)):
+            raw_css_parts.append(sm.group(1))
             styles.append(_scope_css_block(sm.group(1), scope))
     body_m = re.search(r"(?is)<body\b[^>]*>(.*?)</body>", raw)
     body_html = body_m.group(1).strip() if body_m else raw
+    # Demote widget <h1> to <h2> so each course page keeps a single semantic <h1>
+    body_html = re.sub(r"<h1(\b[^>]*)>([\s\S]*?)</h1>", r"<h2\1>\2</h2>", body_html, flags=re.I)
     # Scope any inline <style> left inside body too
-    body_html = re.sub(
-        r"(?is)<style\b[^>]*>(.*?)</style>",
-        lambda m: f"<style>{_scope_css_block(m.group(1), scope)}</style>",
-        body_html,
-    )
-    dark_css = (
-        f"{scope}{{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}}\n"
-        f"html[data-theme='dark'] {scope} .wrap,html[data-theme='dark'] {scope} .card,"
-        f"html[data-theme='dark'] {scope} .panel,html[data-theme='dark'] {scope} .box,"
-        f"html[data-theme='dark'] {scope} .step,html[data-theme='dark'] {scope} .calc-box{{"
-        "background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}\n"
-        f"html[data-theme='dark'] {scope} .res,html[data-theme='dark'] {scope} .detail,"
-        f"html[data-theme='dark'] {scope} .out,html[data-theme='dark'] {scope} .note,"
-        f"html[data-theme='dark'] {scope} .result,html[data-theme='dark'] {scope} .summary{{"
-        "background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}\n"
-        f"html[data-theme='dark'] {scope} .sub,html[data-theme='dark'] {scope} label,"
-        f"html[data-theme='dark'] {scope} small,html[data-theme='dark'] {scope} p{{"
-        "color:#cbd5e1!important}\n"
-        f"html[data-theme='dark'] {scope} h3,html[data-theme='dark'] {scope} h4,"
-        f"html[data-theme='dark'] {scope} b,html[data-theme='dark'] {scope} strong{{"
-        "color:#f1f5f9!important}\n"
-        f"html[data-theme='dark'] {scope} input,html[data-theme='dark'] {scope} select,"
-        f"html[data-theme='dark'] {scope} textarea{{"
-        "background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}\n"
-        f"html[data-theme='dark'] {scope} button:not(.primary){{"
-        "background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}\n"
-        f"html[data-theme='dark'] {scope} .step.active{{"
-        "background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}\n"
-        f"html[data-theme='dark'] {scope} .step.done{{"
-        "background:rgba(16,185,129,.18)!important;border-color:#34d399!important}\n"
-        f"html[data-theme='dark'] {scope} code{{"
-        "background:#0f172a!important;color:#7dd3fc!important}\n"
-        f"html[data-theme='dark'] {scope} table,html[data-theme='dark'] {scope} th,html[data-theme='dark'] {scope} td{{"
-        "border-color:#334155!important;color:#e2e8f0!important}\n"
-        f"html[data-theme='dark'] {scope} th{{background:#0f172a!important}}"
-    )
+    def _scope_inline(m):
+        raw_css_parts.append(m.group(1))
+        return f"<style>{_scope_css_block(m.group(1), scope)}</style>"
+    body_html = re.sub(r"(?is)<style\b[^>]*>(.*?)</style>", _scope_inline, body_html)
+
+    combined_css = "\n".join(raw_css_parts)
+    has_native_dark = bool(re.search(
+        r"data-theme\s*=\s*['\"]?dark|prefers-color-scheme\s*:\s*dark|\.theme-dark\b|html\.dark\b",
+        combined_css,
+        re.I,
+    ))
+    base_css = f"{scope}{{border-radius:12px;overflow:hidden;padding:0;margin:0;background:transparent}}"
+    if has_native_dark:
+        # Widget ships its own dark palette — do NOT stomp its custom tokens/badges with !important slate overrides.
+        dark_css = base_css
+    else:
+        dark_css = (
+            f"{base_css}\n"
+            f"html[data-theme='dark'] {scope} .wrap,html[data-theme='dark'] {scope} .card,"
+            f"html[data-theme='dark'] {scope} .panel,html[data-theme='dark'] {scope} .box,"
+            f"html[data-theme='dark'] {scope} .step,html[data-theme='dark'] {scope} .calc-box{{"
+            "background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}\n"
+            f"html[data-theme='dark'] {scope} .res,html[data-theme='dark'] {scope} .detail,"
+            f"html[data-theme='dark'] {scope} .out,html[data-theme='dark'] {scope} .note,"
+            f"html[data-theme='dark'] {scope} .result,html[data-theme='dark'] {scope} .summary{{"
+            "background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}\n"
+            f"html[data-theme='dark'] {scope} .sub,html[data-theme='dark'] {scope} label,"
+            f"html[data-theme='dark'] {scope} small,html[data-theme='dark'] {scope} p{{"
+            "color:#cbd5e1!important}\n"
+            f"html[data-theme='dark'] {scope} h3,html[data-theme='dark'] {scope} h4,"
+            f"html[data-theme='dark'] {scope} b,html[data-theme='dark'] {scope} strong{{"
+            "color:#f1f5f9!important}\n"
+            f"html[data-theme='dark'] {scope} input,html[data-theme='dark'] {scope} select,"
+            f"html[data-theme='dark'] {scope} textarea{{"
+            "background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}\n"
+            f"html[data-theme='dark'] {scope} button:not(.primary){{"
+            "background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}\n"
+            f"html[data-theme='dark'] {scope} .step.active{{"
+            "background:rgba(14,165,233,.2)!important;border-color:#38bdf8!important}\n"
+            f"html[data-theme='dark'] {scope} .step.done{{"
+            "background:rgba(16,185,129,.18)!important;border-color:#34d399!important}\n"
+            f"html[data-theme='dark'] {scope} code{{"
+            "background:#0f172a!important;color:#7dd3fc!important}\n"
+            f"html[data-theme='dark'] {scope} table,html[data-theme='dark'] {scope} th,html[data-theme='dark'] {scope} td{{"
+            "border-color:#334155!important;color:#e2e8f0!important}\n"
+            f"html[data-theme='dark'] {scope} th{{background:#0f172a!important}}"
+        )
     style_tag = f"<style>{''.join(styles)}\n{dark_css}</style>\n"
     return style_tag + body_html
 
@@ -355,11 +410,12 @@ def parse_markdown(md_text: str, widgets_map: dict[str, str]) -> tuple[str, list
             i += 1
             continue
 
-        # Raw <details> / </details> passthrough for collapsible Q&A and checklists
+        # Raw <details> / </details> passthrough for collapsible Q&A, checklists, and deep-dive blocks
         if re.match(r"^<details\b", stripped, re.I):
             in_details = True
-            # Check if summary is on same line or next
-            out.append('<details class="qa-box">')
+            cm = re.search(r'class=["\']([^"\']+)["\']', stripped, re.I)
+            dcls = cm.group(1) if cm else "qa-box"
+            out.append(f'<details class="{html.escape(dcls)}">')
             rest = re.sub(r"^<details[^>]*>", "", stripped, flags=re.I).strip()
             if rest:
                 sm = re.match(r"^<summary>(.*?)</summary>(.*)$", rest, re.I)
@@ -994,9 +1050,6 @@ hr {{ border: none; border-top: 1px solid var(--border); margin: 24px 0; }}
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -1180,46 +1233,6 @@ hr {{ border: none; border-top: 1px solid var(--border); margin: 24px 0; }}
     if (window.innerWidth <= 900) document.body.classList.remove("sidebar-open-mobile");
   }});
 
-  // Export / Import
-  document.getElementById("exportBtn").addEventListener("click", () => {{
-    const data = {{
-      course: "{prefix}",
-      exportedAt: new Date().toISOString(),
-      done: [...doneSet],
-      theme: document.documentElement.getAttribute("data-theme"),
-      fontSize: fontSize
-    }};
-    const blob = new Blob([JSON.stringify(data, null, 2)], {{ type: "application/json" }});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "{prefix}_progress.json"; a.click();
-    URL.revokeObjectURL(url);
-  }});
-  const importFile = document.getElementById("importFile");
-  document.getElementById("importBtn").addEventListener("click", () => importFile.click());
-  importFile.addEventListener("change", (e) => {{
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {{
-      try {{
-        const obj = JSON.parse(String(reader.result || "{{}}"));
-        if (Array.isArray(obj.done)) {{
-          const clean = obj.done.filter((x) => typeof x === "string" && /^lesson-\\d+$/.test(x));
-          doneSet = new Set(clean);
-          saveDone();
-          if (obj.theme === "dark" || obj.theme === "light") applyTheme(obj.theme);
-          if (typeof obj.fontSize === "number" && obj.fontSize >= 13 && obj.fontSize <= 22) {{ fontSize = obj.fontSize; applyFont(); }}
-          updateProgress();
-          applyFilter();
-          alert("进度已成功导入：" + doneSet.size + " 课已完成");
-        }}
-      }} catch (err) {{ alert("导入失败：JSON 格式无效"); }}
-    }};
-    reader.readAsText(f);
-    e.target.value = "";
-  }});
-
   // Shortcuts & Back to top
   document.addEventListener("keydown", (e) => {{
     if (e.key === "/" && document.activeElement !== searchInput && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) {{
@@ -1317,7 +1330,7 @@ def build_course(course_dir: Path, standalone: bool = False, export_md: bool = F
             r"<style>\s*:root\s*\{\s*color-scheme:\s*light;.*?</style>",
             anti_fouc
             + f'<link rel="stylesheet" href="{rt_rel}/course.css" />\n'
-            f'<!-- ZTJH_THEME_START -->\n<link rel="stylesheet" href="{rt_rel}/unified-theme.css?v=2" />\n<!-- ZTJH_THEME_END -->',
+            f'<!-- ZTJH_THEME_START -->\n<link rel="stylesheet" href="{rt_rel}/unified-theme.css?v=8" />\n<!-- ZTJH_THEME_END -->',
             html_doc,
             count=1,
             flags=re.S,
@@ -1325,7 +1338,7 @@ def build_course(course_dir: Path, standalone: bool = False, export_md: bool = F
         course_cfg = json.dumps({"prefix": cfg["storage_prefix"], "total": lesson_count}, ensure_ascii=False)
         html_doc = re.sub(
             r"<script>\s*\(function\(\)\s*\{\s*const LS_DONE\s*=.*?</script>",
-            f'<script>window.ZTJH_COURSE = {course_cfg};</script>\n<script src="{rt_rel}/course.js?v=2"></script>',
+            f'<script>window.ZTJH_COURSE = {course_cfg};</script>\n<script src="{rt_rel}/course.js?v=7"></script>',
             html_doc,
             count=1,
             flags=re.S,

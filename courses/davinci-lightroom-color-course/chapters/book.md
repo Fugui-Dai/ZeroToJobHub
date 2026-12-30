@@ -1,5 +1,6 @@
 # DaVinci Resolve 达芬奇与 Lightroom Classic 专业调色实战
 
+
 > **官方直链**（适配基线：`DaVinci Resolve 19/20 Free · Lightroom Classic` · 核验 `2026-12`）：[DaVinci Resolve 官网（免费版）](https://www.blackmagicdesign.com/cn/products/davinciresolve) · [Adobe Lightroom 官网](https://www.adobe.com/cn/products/photoshop-lightroom-classic.html) · [开源替代 Darktable](https://www.darktable.org/)
 > *提示：达芬奇**免费版几乎囊括 95% 调色与专业剪辑功能且无水印**，对零基础学习极其友好！*
 

@@ -1,5 +1,6 @@
 # 微信支付与支付宝支付全端接入实战：手机端 / 电脑端 / 回调验签 / 退款与对账（32 课 + 2 附录）
 
+
 > 课程定位：帮想给自己的 网站（PC 端）、手机 H5、微信小程序、支付宝小程序、Android / iOS App 或桌面 PC 客户端 接通 微信支付（API v3）与支付宝支付 的开发者，一次吃透 ① 商户准入与安全密钥 → ② 电脑端收银（微信 `Native` 扫码 / 支付宝电脑网站 & 当面付） → ③ 手机端收银（`JSAPI` / `H5` / `APP` / 手机网站支付） → ④ 异步回调验签解密与幂等防双发 → ⑤ 查单关单、原路退款、掉单补偿与每日平账 → ⑥ 统一多渠道支付网关架构。  
 > 与现有课程的分工：① 订单状态机/Webhook/对账通识 → [《业务后端核心实战》](../backend-business-patterns-course/业务后端核心实战_支付对账_异步任务_Webhook_导出_多租户教程.html)；② 小程序端开发 → [《微信小程序与云开发》](../wechat-miniprogram-cloud/微信小程序与微信云开发零基础到上线教程.html)；③ iOS/安卓上架支付规范 → [《App 与 PC 软件上架实战》](../app-pc-store-publishing-course/App与PC软件上架发布全流程实战_GooglePlay_AppStore_华米OV_Win_macOS教程.html)。  
 > 资金安全与合规红线：绝不碰任何“个人收款码挂机监听 / 免签代收 / 跑分聚合 / 灰产通道”（极易冻卡、洗钱牵连与刑事风险！）；所有商户密钥、私钥、`APIv3Key` 严禁写入前端/App/Git；具体接口字段与费率规则请以 [微信支付官方文档](https://pay.weixin.qq.com/doc/v3/merchant/4012062524) 与 [支付宝开放平台文档](https://open.alipay.com/develop/manage) 最新公告为准！
@@ -630,7 +631,7 @@ PaymentProvider
 | **`CSV`** | Comma-Separated Values | 逗号分隔纯文本表格，Excel 和代码都能直接读写 |
 | **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
 | **`WebSocket`** | WebSocket | 一次握手后双方随时互相发消息的双向长连接 |
-| **`WAF`** | Web Application Firewall | 网站应用防火墙，拦截 SQL 注入、XSS 等恶意请求 |
+| **`WAF`** | Web Application Firewall | 网站应用防火墙，拦截 SQL 注入、XSS（跨站脚本攻击） 等恶意请求 |
 | **`SSH`** | Secure Shell | 加密远程登录协议，运维安全连进 Linux 服务器敲命令 |
 
 

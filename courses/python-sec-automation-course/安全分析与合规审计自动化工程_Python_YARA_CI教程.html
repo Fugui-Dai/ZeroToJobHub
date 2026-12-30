@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("py_sec_auto_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -85,7 +83,8 @@
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 数据模型、JSON / Markdown / SARIF 与退出码"><div class="lesson-head"><h3 class="lesson-title">第 5 课 数据模型、JSON / Markdown / SARIF 与退出码 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li>结果模型至少包含工具版本、规则版本、扫描时间、输入标识、文件哈希、发现类型、严重度、置信度、证据摘要、修复建议和脱敏状态。字段稳定后，CI、工单和报表才能自动消费。</li><li>JSON 适合机器处理，Markdown 适合评审，SARIF 适合代码扫描平台。三种输出必须来自同一内部结果模型，避免不同格式字段不一致；生成前验证 JSON 可序列化且不含敏感原文。</li><li>退出码遵循明确契约：无阻断发现返回 0，存在策略阻断返回 2，参数或工具错误返回 1。警告和低风险可按策略返回 0 但在摘要中显示，不能把所有发现都变成同一错误。</li><li>结果去重按“规则、文件、位置、证据指纹”进行，合并重复命中但保留计数。增量模式与基线模式必须记录基线版本，不能通过隐藏结果来伪造零发现。</li><li>报告写入前验证目标路径在授权输出目录内，使用原子写入避免中断产生半文件。日志与报告分离，日志只记录运行状态和脱敏计数。</li><li>自检：设计一次扫描的 JSON 与 SARIF 最小字段，并说明参数错误、扫描发现高危、只有低危和内部异常四种情况的退出码与输出位置。</li></ul>
 <p>报告器要可测试且保持确定性，字段排序和路径格式统一，便于 diff 与回归。对敏感项目设置报告保留期限和访问控制，避免安全工具积累新的敏感数据仓库。所有规则建议都提供可操作修复，例如升级版本、移除密钥、调整编译选项或补充测试，而不是只输出“发现风险”。</p>
-<p>为了让多种消费者安全复用结果，还应定义版本化 schema 和兼容策略：新增字段保持可选，删除或改变语义时提升主版本，并在发布前用固定样例验证 JSON、Markdown 与 SARIF 的关键字段一致。每条发现携带稳定指纹、规则版本、输入摘要、置信度、严重度和脱敏状态，证据正文限制长度，完整内容留在受控证据库。报告目录默认拒绝符号链接和路径穿越，临时文件使用受限权限，完成后原子替换并记录哈希。失败路径同样要有稳定输出：解析错误、超时、策略阻断和部分文件不可读分别进入状态字段，不能悄悄跳过文件后报告成功。日志只写计数、耗时和关联 ID，避免把秘密、原始命令行或个人信息复制到第二个系统。</p>
+<p>为了让多种消费者安全复用结果，还应定义版本化 schema 和兼容策略：新增字段保持可选，删除或改变语义时提升主版本，并在发布前用固定样例验证 JSON、Markdown 与 SARIF 的关键字段一致。每条发现携带稳定指纹、规则版本、输入摘要、置信度、严重度和脱敏状态，证据正文限制长度，完整内容留在受控证据库。</p>
+<p>报告目录默认拒绝符号链接和路径穿越，临时文件使用受限权限，完成后原子替换并记录哈希。失败路径同样要有稳定输出：解析错误、超时、策略阻断和部分文件不可读分别进入状态字段，不能悄悄跳过文件后报告成功。日志只写计数、耗时和关联 ID，避免把秘密、原始命令行或个人信息复制到第二个系统。</p>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：入门完成多格式静态体检与检测规则编排（第 6–12 课）</h2></section>
 <p>报告模型和退出码属于稳定接口，必须版本化并写测试：无阻断为 0，策略阻断为 2，工具错误为 1。三种格式由同一结果生成，写入前校验路径、编码、原子替换和脱敏；不能让报告器自己再次拼接不可信文本或泄露异常堆栈。</p>
@@ -132,7 +131,8 @@
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 Sigma 规则转译与校验：把检测逻辑做成可移植规则"><div class="lesson-head"><h3 class="lesson-title">第 12 课 Sigma 规则转译与校验：把检测逻辑做成可移植规则 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li>Sigma 用 YAML 描述日志来源、选择字段、条件、时间窗、误报说明和严重度。自动化流程先解析 YAML、验证必需字段与类型，再按目标平台转译为查询，不能把任意字符串直接拼进查询语言。</li><li>字段映射维护“通用字段到平台字段”的受控字典，例如用户、进程、命令行、源 IP 和目标资源。映射缺失时报告待处理，不擅自猜测或生成宽泛查询。</li><li>条件构建使用结构化 AST 或成熟转换器，对字段值做正确转义和类型转换；禁止把不可信 YAML 内容直接执行或插入 Shell。规则中的正则和通配符设置复杂度与长度限制。</li><li>校验覆盖语法、字段存在、时间窗、严重度、日志来源、误报说明和 MITRE ATT&amp;CK 映射。发布前在本地合成日志上跑正例、反例和边界样例，确认规则不会把所有正常登录都命中。</li><li>转译产物包含源规则版本、目标平台、生成时间、字段映射版本和校验哈希；目标平台语法变化后重新生成和回归，不手工改一份后失去来源追踪。</li><li>自检：把一个“多次失败后成功”的检测需求拆成字段、条件、时间窗、分组、阈值和误报条件，说明如何转译并验证，而不是只给一条模糊关键词。</li></ul>
 <p>Sigma 规则是检测意图，不是现成告警。团队需要定义日志完整性和时钟同步前提，确认目标平台能提供所需字段。规则发布先观察命中量和误报，再决定是否自动建单；对身份、主机和资源只记录必要标识，避免检测系统复制大量个人数据。</p>
-<p>转译器还应保留可审计中间表示：解析 YAML 后生成受限 AST，逐项验证字段类型、条件组合、时间窗、分组键和阈值，再由目标后端渲染查询。每个字段映射带数据类型、时区、空值语义和版本，遇到未知字段直接失败并指出缺失项，不生成宽泛匹配。输出包含源规则摘要、目标平台、转换器版本和映射摘要，便于从告警反查生成链。测试至少覆盖一个正例、一个近似正常行为和畸形输入，确认超时、正则复杂度和日志缺失时不会拖垮平台。规则同步接口使用只读凭据、大小限制与速率限制，审批后发布并保留上一版本；生产告警只引用规则 ID 与脱敏字段，原始日志继续留在受控平台。</p>
+<p>转译器还应保留可审计中间表示：解析 YAML 后生成受限 AST，逐项验证字段类型、条件组合、时间窗、分组键和阈值，再由目标后端渲染查询。每个字段映射带数据类型、时区、空值语义和版本，遇到未知字段直接失败并指出缺失项，不生成宽泛匹配。输出包含源规则摘要、目标平台、转换器版本和映射摘要，便于从告警反查生成链。测试至少覆盖一个正例、一个近似正常行为和畸形输入，确认超时、正则复杂度和日志缺失时不会拖垮平台。</p>
+<p>规则同步接口使用只读凭据、大小限制与速率限制，审批后发布并保留上一版本；生产告警只引用规则 ID 与脱敏字段，原始日志继续留在受控平台。</p>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：进阶把工具接入 CI、日志与威胁情报流程（第 13–19 课）</h2></section>
 <p>Sigma 转译要验证 YAML 结构、必需字段、字段映射、时间窗、严重度和误报说明，禁止把不可信内容拼进查询或命令。目标规则包含源版本、映射版本和校验哈希，发布前用合成日志验证正例、反例与边界；数据源缺失时规则不能沉默。</p>
@@ -239,7 +239,8 @@
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 STIX / TAXII 与 IOC 归一化去重：情报要可追溯、可过期"><div class="lesson-head"><h3 class="lesson-title">第 19 课 STIX / TAXII 与 IOC 归一化去重：情报要可追溯、可过期 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li>威胁情报可能来自 STIX/TAXII、CSV、日志和内部告警。先定义统一 IOC 模型：类型、值、规范化形式、来源、置信度、首次/最后见到、有效期、关联活动、处理限制和证据链接。</li><li>归一化按类型处理：域名转小写并去除尾点，IP 使用标准库解析为地址对象，URL 解析协议/主机/端口/路径，哈希校验长度与十六进制，邮箱与文件名避免误当作域名。</li><li>去重不能只做字符串相等：同一 IP 的不同写法、同一域名的大小写、URL 参数噪声和带上下文的文件路径需要规范化；合并时保留所有来源与冲突的置信度，不覆盖历史。</li><li>导入前验证 STIX 对象类型、必填字段、时间、关系引用和模式语法；TAXII 连接使用 HTTPS、认证、分页、超时和响应大小限制。不可信情报包不直接执行模式或生成高权限阻断。</li><li>情报有生命周期：到期、撤销、置信度下降或来源不可信时停止匹配。匹配只产生告警线索，不自动封禁关键身份或删除数据；高风险动作需要人工审批和回滚。</li><li>自检：把域名、IP、URL、文件哈希和邮箱五类 IOC 的规范化、校验、去重、过期和误报条件写成表，说明如何处理冲突来源。</li></ul>
 <p>情报平台要把“观察到的指标”和“恶意结论”分开。一个 IP 可能是共享 CDN，一个域名可能已被重新注册，哈希也可能对应正常文件；匹配结果必须结合资产、时间窗和行为。敏感情报按许可和访问级别存储，不向公共日志输出内部来源、受害者信息或未公开指标。</p>
-<p>自动化导入流程还要限制数据量与处理成本：流式解析、单对象和总包大小上限、关系深度上限、分页超时、重试退避和去重缓存都应有明确默认值。每条指标保留来源、采集时间、置信度、有效期、处理限制和原始对象引用，冲突时追加来源而不是覆盖旧结论；过期或撤销的指标转为历史状态，避免继续触发封禁。匹配引擎按资产和时间窗计算上下文，输出可解释的命中原因与误报反馈入口。高风险处置如封禁身份、隔离主机或删除数据必须进入人工审批，自动步骤仅做告警聚合、富化和可回滚的限流。测试使用本地合成 STIX 包与模拟 TAXII 服务，验证证书、分页、超时、畸形引用和大包拒绝，不连接未授权外部系统。</p>
+<p>自动化导入流程还要限制数据量与处理成本：流式解析、单对象和总包大小上限、关系深度上限、分页超时、重试退避和去重缓存都应有明确默认值。每条指标保留来源、采集时间、置信度、有效期、处理限制和原始对象引用，冲突时追加来源而不是覆盖旧结论；过期或撤销的指标转为历史状态，避免继续触发封禁。匹配引擎按资产和时间窗计算上下文，输出可解释的命中原因与误报反馈入口。</p>
+<p>高风险处置如封禁身份、隔离主机或删除数据必须进入人工审批，自动步骤仅做告警聚合、富化和可回滚的限流。测试使用本地合成 STIX 包与模拟 TAXII 服务，验证证书、分页、超时、畸形引用和大包拒绝，不连接未授权外部系统。</p>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：深入异步编排、富化与可观测检测工程（第 20–25 课）</h2></section>
 <p>STIX/TAXII 导入前验证对象类型、时间、关系、模式和许可，连接使用 HTTPS、认证、分页、超时与响应上限。IOC 按类型规范化、合并来源、保留冲突、设置有效期；匹配只产生线索，不自动封禁身份，域名/IP 要结合共享基础设施与时间窗复核。</p>
@@ -281,7 +282,8 @@
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="第 25 课 检测即代码：规则版本、测试、部署、漂移与回滚"><div class="lesson-head"><h3 class="lesson-title">第 25 课 检测即代码：规则版本、测试、部署、漂移与回滚 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li>把 Sigma、YARA、AST 规则、字段映射和策略配置放入版本库，使用代码评审、测试、发布记录和负责人。每条规则有 ID、目的、数据源、严重度、误报条件、样例、有效期和映射关系。</li><li>CI 验证语法、字段存在、规则冲突、重复 ID、超时和样例结果；发布前在隔离环境回放正反例。生产部署记录规则包版本、签名或哈希、目标平台和生效时间。</li><li>规则与工具分开版本化：解析器升级、字段映射变化和阈值调整都可能改变结果，必须能复现某次告警使用的完整版本组合。回滚只回退规则或配置，不删除原始证据。</li><li>漂移检测定期比较线上规则、仓库版本、数据源字段和日志覆盖；发现未登记规则或失效数据源时告警。删除规则先停用观察，再确认无依赖后移除。</li><li>监控规则命中量、误报反馈、超时、解析失败、更新时间和负责人；规则长期无数据或高噪声时进入复核。对外发布只分享经过审查的规则摘要，不包含内部资产和敏感指标。</li><li>自检：为一条 Sigma 规则设计仓库目录、测试样本、CI 校验、发布记录、线上漂移检查和回滚步骤。</li></ul>
 <p>检测即代码把安全知识转成可维护资产，但规则多不等于防护强。每条规则都要能回答“防什么行为、依赖哪些日志、如何误报、谁负责、何时复核”。与威胁模型和事故复盘联动，把真实缺口转成规则或控制改进，同时防止为了覆盖率堆叠低质量规则。</p>
-<p>发布流程还应支持灰度与自动回退：新规则先进入观察模式，与旧版本并行统计命中差异、误报反馈、执行时间和数据覆盖，再按范围逐步启用。每次部署写入规则包摘要、字段映射版本、目标环境、批准人和生效时间；漂移检测发现线上规则与仓库不一致时先告警并保留当前证据，不直接覆盖未知规则。删除或降级前确认依赖的仪表盘、工单和响应剧本，更新文档并保留历史版本。性能测试限制单条规则、批次和总扫描时长，防止复杂正则或大样本拖垮节点；超时与解析失败进入独立指标，不能当作无命中。所有测试样本来自自有合成数据或明确授权资产，仓库不得包含真实密钥、客户日志和未脱敏告警。</p>
+<p>发布流程还应支持灰度与自动回退：新规则先进入观察模式，与旧版本并行统计命中差异、误报反馈、执行时间和数据覆盖，再按范围逐步启用。每次部署写入规则包摘要、字段映射版本、目标环境、批准人和生效时间；漂移检测发现线上规则与仓库不一致时先告警并保留当前证据，不直接覆盖未知规则。删除或降级前确认依赖的仪表盘、工单和响应剧本，更新文档并保留历史版本。</p>
+<p>性能测试限制单条规则、批次和总扫描时长，防止复杂正则或大样本拖垮节点；超时与解析失败进入独立指标，不能当作无命中。所有测试样本来自自有合成数据或明确授权资产，仓库不得包含真实密钥、客户日志和未脱敏告警。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段五：精通作品集、面试与交付闭环（第 26–30 课）</h2></section>
 <p>检测规则、字段映射、阈值和策略进入版本库，有 ID、目的、数据源、严重度、误报、样例、负责人和有效期。CI 验证语法与正反例，发布记录版本、哈希、目标平台和生效时间；线上漂移检测发现未登记规则或失效数据源，回滚不删除原始证据。</p>
@@ -373,32 +375,24 @@
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-585" class="sub-h3">一、实战经验 3 条保命绝招</h3>
+<h3 id="sec-7-595" class="sub-h3">一、实战经验 3 条保命绝招</h3>
 <p>第一，所有自动化工具坚持“只读输入、限额解析、脱敏输出、最小权限”，任何异常都安全停止，不把未知文件交给主进程或生产环境。第二，安全门禁先在观察模式跑通基线和误报，再阻断本次新增高危；存量债务分批治理，不用“全量红”逼团队绕过工具。第三，每条规则、每次事故和每个误报都沉淀成可运行测试与版本记录，让工具一年后仍然可信，而不是只留下无法维护的脚本。</p>
-<h3 id="sec-7-589" class="sub-h3">二、常见失误复盘：五种最常见的自动化事故</h3>
-<p>第一种是密钥扫描器把真实密钥原文打印到公开 CI 日志，造成二次泄露；第二种是 ZIP 扫描直接 <code>extractall()</code>，被路径穿越或压缩炸弹打穿磁盘；第三种是异步任务无限并发，把内部资产 API 或情报服务打挂；第四种是日志拼接换行，用户输入伪造了审计事件；第五种是规则发布不做正反例回归，上线后大量误报导致团队关闭整个检测。排查顺序：先停任务和阻断泄露、保全最小证据，再吊销轮换、限制入口，修复根因并补测试，最后观察回归后再恢复自动动作。</p>
-<h3 id="sec-7-593" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-599" class="sub-h3">二、常见失误复盘：五种最常见的自动化事故</h3>
+<p>第一种是密钥扫描器把真实密钥原文打印到公开 CI 日志，造成二次泄露；第二种是 ZIP 扫描直接 <code>extractall()</code>，被路径穿越或压缩炸弹打穿磁盘；第三种是异步任务无限并发，把内部资产 API 或情报服务打挂；第四种是日志拼接换行，用户输入伪造了审计事件；第五种是规则发布不做正反例回归，上线后大量误报导致团队关闭整个检测。</p>
+<p>排查顺序：先停任务和阻断泄露、保全最小证据，再吊销轮换、限制入口，修复根因并补测试，最后观察回归后再恢复自动动作。</p>
+<h3 id="sec-7-605" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 Python 标准库骨架、PE/ELF/APK 解析器、<code>yara-python</code>、Sigma 转译与校验、STIX/TAXII 客户端、SARIF、Bandit/Semgrep、依赖扫描、结构化日志、异步限速和本地 mock SOAR。组合口诀：先定合法输入与输出契约，流式解析并设上限；规则数据化、检测有正反例；异步有限速、写操作要幂等；日志结构化并防注入，告警只补证据不越权；所有结果脱敏，所有阻断可回滚。</p>
-<h3 id="sec-7-598" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-610" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>APK</code></strong></td><td>Android Package</td><td>Android 应用安装包（<code>.apk</code>）</td></tr><tr><td><strong><code>SBOM</code></strong></td><td>Software Bill of Materials</td><td>软件物料清单：列出程序用到的全部第三方依赖和版本</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>ELF</code></strong></td><td>Executable and Linkable Format</td><td>Linux / Android 可执行程序与 <code>.so</code> 动态库格式</td></tr><tr><td><strong><code>AST</code></strong></td><td>Abstract Syntax Tree</td><td>抽象语法树：编译器把代码拆成的树状结构</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>CSV</code></strong></td><td>Comma-Separated Values</td><td>逗号分隔纯文本表格，Excel 和代码都能直接读写</td></tr><tr><td><strong><code>SOAR</code></strong></td><td>Security Orchestration &amp; Response</td><td>把安全封禁与工单流程写成剧本自动执行</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>SIEM</code></strong></td><td>Security Info. &amp; Event Management</td><td>日志集中收集与告警关联安全分析平台</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr></tbody></table></div>
-<h3 id="sec-7-618" class="sub-h3">精通级毕业验收项目与交付标准（安全分析与合规审计自动化工程：Python / 二进制解析 / YARA / CI 流水线（30 课 + 2 附录））</h3>
+<h3 id="sec-7-630" class="sub-h3">精通级毕业验收项目与交付标准（安全分析与合规审计自动化工程：Python / 二进制解析 / YARA / CI 流水线（30 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：仅在自有/授权本地靶场完成一次「漏洞复现 → 根因定位 → 最小修复 → 回归验证」报告。核心检验术语：<code>APK</code>、<code>SBOM</code>、<code>JSON</code>、<code>ELF</code>。</li><li><strong>安全与边界红线</strong>：严禁对未授权目标执行扫描、渗透或攻击。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>附可复现证据与修复前后对比，不留新绕过口</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只靠扫描器导出报告不验证，或只在前端做假拦截</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_PLACEHOLDER_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-ph-sec" id="ztjh-placeholders" aria-label="待补配图占位清单">
-  <div class="ztjh-ph-head">
-    <h2>待补图解占位（4 张 · 可交由豆包生成）</h2>
-    <span>总清单与提示词见 docs/DOUBAO_IMAGE_PLACEHOLDERS_2026-12-28.md · 放回 WebP 后重跑脚本自动替换</span>
-  </div>
-  <div class="ztjh-ph-grid"><figure class="ztjh-ph-card" data-ph-id="P-013"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-013</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/python-sec-automation-course/01-sec-pipeline-overview.webp</span></div><figcaption class="ztjh-ph-cap">Python 安全自动化巡检、解析与告警报告流水线示意</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-014"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-014</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/python-sec-automation-course/02-ci-security-gate.webp</span></div><figcaption class="ztjh-ph-cap">CI/CD 安全门禁：高危阻断与低危告警分级拦截示意</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-015"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-015</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/python-sec-automation-course/03-safe-sandbox-isolation.webp</span></div><figcaption class="ztjh-ph-cap">隔离沙箱内执行可疑样本自动化分析与脱敏导出示意</figcaption></figure><figure class="ztjh-ph-card" data-ph-id="P-304"><div class="ztjh-ph-canvas"><span class="ztjh-ph-id">P-304</span><span class="ztjh-ph-badge">占位图 · 待豆包生成（16:9）</span><span class="ztjh-ph-path">assets/illustrations/python-sec-automation-course/04-soar-enrichment-pipeline.webp</span></div><figcaption class="ztjh-ph-cap">告警接入、情报富化、误报聚合、分级建单与人工审批的 SOAR 自动化流水线</figcaption></figure></div>
-</section>
-<!-- ZTJH_PLACEHOLDER_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "py_sec_auto_v1", "total": 32};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "py_sec_auto_v1", "total": 32, "doneKey": "py_sec_auto_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

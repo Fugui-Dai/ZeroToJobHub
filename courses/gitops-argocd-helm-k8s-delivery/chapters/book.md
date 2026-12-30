@@ -1,5 +1,6 @@
 # GitOps 与 Kubernetes 声明式交付：Helm、Kustomize、Argo CD 和密钥安全
 
+
 > 本课只在自己的测试仓库、集群和密钥系统中操作。GitOps 的价值是让期望状态可审阅、可回滚、可审计，不是把全部生产秘密放进 Git，也不是让机器人无条件自动删除资源。
 
 ## 阶段一：零基础 GitOps 原则与 Helm 基础（第 1–6 课）
@@ -58,6 +59,7 @@ helm template orders ./chart -f environments/staging/values.yaml > rendered.yaml
 helm upgrade --install orders ./chart -f environments/staging/values.yaml --dry-run=server
 ```
 
+
 这些命令在授权测试环境执行，真实发布仍受 GitOps 审批。渲染输出进入制品或审计归档，检查是否包含 Secret 明文；diff 中特别关注删除、替换、命名空间变化和不可变字段。失败时不要把 `--force` 当常规修复，它可能重建资源并造成数据或连接中断。
 
 验收保存“输入版本、Chart 版本、values、渲染清单、校验和、审核人、集群上下文”证据。排查事故时先比较期望与实际，再决定回滚、禁用自动同步或暂停控制器；只有确认安全后才清理最终器或强制同步。
@@ -102,7 +104,7 @@ Helm 强项是发行包、版本依赖、参数与生命周期 Hook；Kustomize 
 验收从构建到 prod 保存完整链路：commit、workflow、镜像 digest、SBOM、签名、扫描、测试证据、配置提交、审批和同步结果。任何一环只有“成功”截屏而没有机器可读制品标识，都不足以证明部署的是同一版本。
 
 ### 第 12 课 `【核心必学】` Kubernetes Secret 与 Base64：编码不是加密
-Kubernetes Secret 的 YAML `data` 只是 Base64 编码，能够直接解码；`stringData` 会在提交时转换，同样不是秘密保护。Secret 存储在 etcd 时是否加密取决于集群 encryption at rest 与 KMS 配置，RBAC 控制谁能读取，节点与 Pod 权限决定运行时暴露。把 Secret YAML 放入 Git 会让任何有仓库/历史/镜像/备份权限的人获得凭据。
+Kubernetes Secret 的 YAML `data` 只是 Base64 编码，能够直接解码；`stringData` 会在提交时转换，同样不是秘密保护。Secret 存储在 etcd 时是否加密取决于集群 encryption at rest 与 KMS 配置，RBAC（基于角色的权限控制） 控制谁能读取，节点与 Pod 权限决定运行时暴露。把 Secret YAML 放入 Git 会让任何有仓库/历史/镜像/备份权限的人获得凭据。
 
 有限场景可用 Sealed Secrets 或 SOPS 对密文加密后再提交，但要管理解密私钥、集群范围、轮换与提交历史风险；更理想是 External Secrets 从 Vault/KMS/云 Secrets Manager 拉取到集群 Secret，Git 只保存引用与策略。无论哪种方案，应用只读挂载或环境变量仍可能被进程、调试或日志泄露，优先短期凭据与最小权限。
 
@@ -337,13 +339,17 @@ GitOps 可以快速重建集群内声明资源，但外部账户、DNS、证书�
 
 ### 1. 发布前十分钟检查
 
-先确认目标集群、namespace、Application/Project 与 Git revision，不能用终端当前上下文代替人工确认。读取渲染后的清单，重点看镜像 digest、资源请求限制、探针、Service selector、Ingress/Gateway 主机名、Secret 引用、存储声明、RBAC 和命名空间。再比较 live diff，任何删除、替换、 prune 与 cluster-scoped 资源都单独标记，说明原因、数据影响和恢复方式。若 diff 中出现无法解释的字段或秘密值，立即停止发布。
+先确认目标集群、namespace、Application/Project 与 Git revision，不能用终端当前上下文代替人工确认。读取渲染后的清单，重点看镜像 digest、资源请求限制、探针、Service selector、Ingress/Gateway 主机名、Secret 引用、存储声明、RBAC 和命名空间。
+
+再比较 live diff，任何删除、替换、 prune 与 cluster-scoped 资源都单独标记，说明原因、数据影响和恢复方式。若 diff 中出现无法解释的字段或秘密值，立即停止发布。
 
 确认变更窗口、审批人、发布 owner、观察指标、停止阈值和回滚命令。回滚必须包括应用、配置、流量与数据四部分：应用回滚到上一 digest，配置回滚到兼容值，流量按入口逐步切回，数据库只有在兼容或恢复预案下处理。检查旧镜像仍可拉取、证书有效、容量足够、备份可恢复、密钥未过期。发布前不要靠临时提高权限或关闭策略来“先上线”，那会把可逆问题变成安全事故。
 
 ### 2. 同步不成功时先分哪一层
 
-看到 OutOfSync 或 Degraded，先区分是 Git 中没有变更、渲染失败、控制器不能读取仓库、目标集群认证失败、准入策略拒绝，还是资源已经创建但健康检查未过。查看 Application 的 source revision 与 render error，再查看 sync result 和 Kubernetes Event；不要一上来点强制同步。渲染失败多是 values、模板或 Kustomize patch 问题；认证失败查项目绑定与短期令牌；准入拒绝保留策略原因并修复清单，禁止绕过策略验证后宣称发布成功。
+看到 OutOfSync 或 Degraded，先区分是 Git 中没有变更、渲染失败、控制器不能读取仓库、目标集群认证失败、准入策略拒绝，还是资源已经创建但健康检查未过。查看 Application 的 source revision 与 render error，再查看 sync result 和 Kubernetes Event；不要一上来点强制同步。
+
+渲染失败多是 values、模板或 Kustomize patch 问题；认证失败查项目绑定与短期令牌；准入拒绝保留策略原因并修复清单，禁止绕过策略验证后宣称发布成功。
 
 资源已存在但不同步时检查属主引用、标签、API 默认化与其他控制器写入。健康失败则沿 Pod/Job/Service/外部 Secret 依赖查探针、镜像、权限和网络，不能用 Sync Wave 或“同步成功”代替业务可用性。若确认是坏版本，优先暂停自动同步、回滚到上一条已验证提交或受控切流；保留当前的 Git、事件和 live 状态供复盘。
 

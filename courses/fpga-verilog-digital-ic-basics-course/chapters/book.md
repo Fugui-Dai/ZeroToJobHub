@@ -1,5 +1,6 @@
 # FPGA 与 Verilog/SystemVerilog 数字逻辑开发实战：FSM、跨时钟域 CDC、时序收敛与 AXI（32 课 + 3 附录）
 
+
 > **课程定位**：这是一门面向嵌入式工程师、电子/自动化/计算机专业学生与准数字 IC 前端工程师的 **RTL 硬件工程实战课**。它不把 Verilog 当成另一门“语法怪异的 C 语言”，而是从真实硅片结构（LUT、FF、BRAM、DSP48、时钟树）出发，系统讲解并行思维、可综合编码规范、FSM 与流水线、跨时钟域 CDC / 格雷码异步 FIFO、静态时序分析 STA 与 XDC/SDC 约束，直到 AXI4 总线、Verilator 极速仿真与上板 ILA 调试闭环。前置建议先了解基础电路与二进制概念（可先读 [《低压电子电路基础》](../electronics-circuits-foundation/电子电路与电工基础_芯片单片机物联网无人机必修.html) 或 [《半导体芯片与开发板》](../semiconductor-chip-dev-course/半导体芯片开发_FPGA与主流开发板教程.html)）。
 
 > **实验与工具合规边界**：本课程所有语法与工程流程优先兼容 **100% 合法开源工具链**（`Verilator`、`Icarus Verilog`、`Yosys`、`nextpnr`、`GTKWave`）与各厂商官方免费/正版授权版本（如 AMD Vivado ML Standard 免费版、Intel Quartus Prime Lite、Lattice Radiant/Diamond 授权、高云 Gowin EDA、安路 TD 合法授权），**严禁使用破解软件、非授权 License 或盗版 IP 核**。上板硬件实验仅限低压直流开发板（常见 `3.3V / 5V / 12V` USB 或稳压适配器供电），**接线前务必核对原理图与 XDC/约束文件中的 `IOSTANDARD` 与目标 Bank 供电电压（`1.2V / 1.5V / 1.8V / 2.5V / 3.3V`）**，禁止将 `5V` 信号直连 `3.3V` 或 `1.8V` FPGA 引脚，以免永久击穿 IO Bank；带电严禁拔插 FMC / PMOD / 排线接口。
@@ -13,7 +14,9 @@
 
 初次接触 FPGA 时（现场可编程门阵列，Field-Programmable Gate Array），容易产生两种极端印象：要么把它当成“贵一点的 STM32 单片机”，要么觉得它是“只有资深数字 IC 博士才能碰的神秘黑盒”。其实用一句大白话就能讲清 FPGA 的位置：**单片机是“一条流水线按顺序执行软件指令”，而 FPGA 是“一块空白的乐高数字电路底板，你用硬件描述语言把专用的电路结构直接焊出来”**。
 
-举个最直观的例子：你要同时采集 16 路超声波回波、对 4 路高清视频流做实时边缘检测，或者以 100 MHz 的固定节奏产生精准相移 PWM 波形。CPU 或 MCU 只能靠定时器中断和任务调度轮流伺候，路数一多就会抖动、丢拍；FPGA 则可以在硅片内部同时摆出 16 套独立计数器、4 条独立视频流水线，它们共享或各自拥有时钟心跳，**每个时钟上升沿全部并行推进一次，彼此互不抢占**。这就是硬件在确定性延迟（Deterministic Latency）和并行吞吐（Parallel Throughput）上不可替代的价值。
+举个最直观的例子：你要同时采集 16 路超声波回波、对 4 路高清视频流做实时边缘检测，或者以 100 MHz 的固定节奏产生精准相移 PWM（脉宽调制调速/调压） 波形。CPU 或 MCU 只能靠定时器中断和任务调度轮流伺候，路数一多就会抖动、丢拍；FPGA 则可以在硅片内部同时摆出 16 套独立计数器、4 条独立视频流水线，它们共享或各自拥有时钟心跳，**每个时钟上升沿全部并行推进一次，彼此互不抢占**。
+
+这就是硬件在确定性延迟（Deterministic Latency）和并行吞吐（Parallel Throughput）上不可替代的价值。
 
 本课程共 **5 个阶段、32 课 + 3 个速查附录**，沿着一条真实工业级交付主线推进：
 1. **阶段一（第 1–6 课）**：建立硬件并行直觉，拆解 FPGA 内部硅片资源，跑通“RTL → 仿真 → 综合 → 布局布线 → STA → 比特流”全链路，夯实补码与定点数算术；
@@ -39,6 +42,7 @@ a = b;
 b = tmp; // 执行完后 a 和 b 完成交换
 ```
 
+
 再看 Verilog 的可综合时序逻辑：
 
 ```verilog
@@ -49,7 +53,10 @@ always @(posedge clk) begin
 end
 ```
 
-在 FPGA 芯片里，这段 Verilog 综合出来的并不是“先算第一行再算第二行”，而是**两颗并排放置的 D 触发器（Flip-Flop）**：触发器 A 的输入端 `D` 连着触发器 B 的输出端 `Q`，触发器 B 的 `D` 连着 A 的 `Q`，两颗触发器的时钟脚 `CK` 接在同一根全局时钟线上。时钟上升沿到达时，两颗触发器同时采样对方“上升沿之前那一刻的旧值”，于是不需要任何中间变量 `tmp`，`a` 与 `b` 就完成了物理交换。
+
+在 FPGA 芯片里，这段 Verilog 综合出来的并不是“先算第一行再算第二行”，而是**两颗并排放置的 D 触发器（Flip-Flop）**：触发器 A 的输入端 `D` 连着触发器 B 的输出端 `Q`，触发器 B 的 `D` 连着 A 的 `Q`，两颗触发器的时钟脚 `CK` 接在同一根全局时钟线上。
+
+时钟上升沿到达时，两颗触发器同时采样对方“上升沿之前那一刻的旧值”，于是不需要任何中间变量 `tmp`，`a` 与 `b` 就完成了物理交换。
 
 再看更典型的差异——**`if / else` 和 `for` 循环在硬件里是什么**：
 - 软件里的 `if / else` 是**跳转分支**，CPU 同一时刻只执行其中一个分支；硬件里的 `if / else`（组合逻辑）通常是把两个分支的电路**全部造出来**，再用一个**多路选择器（MUX）**挑出最终送往输出的那一路。
@@ -105,6 +112,7 @@ iverilog -g2012 -o sim.out rtl/my_top.sv tb/tb_my_top.sv
 vvp sim.out
 gtkwave wave.vcd
 ```
+
 
 Windows 用户若不便使用 WSL2 编译，可以直接从 YosysHQ 官方 GitHub Releases 下载 **`OSS CAD Suite`** 便携压缩包，解压后一条命令就能同时拥有上述全部开源 EDA 工具，无需破解、无需注册、零版权风险。
 
@@ -168,6 +176,7 @@ module fx_mul_q15 (
 endmodule
 ```
 
+
 > **工程约束**：永远不要直接粗暴写 `prod[30:15]` 来代替饱和处理！一旦 `(-1.0) × (-1.0) = +1.0` 超出 `Q1.15` 上限，直接截断会翻转成 **`-1.0` 最大负数**，在音频里就是一声刺耳的“啪”爆音，在电机控制里就是直接反转飞车。
 
 ---
@@ -210,6 +219,7 @@ module counter_en #(
 endmodule
 ```
 
+
 ### 第 8 课 `【核心必学】` 阻塞赋值 `=` 与非阻塞赋值 `<=` 铁律：彻底消灭仿真竞争
 
 如果整门课程只能背两条编码铁律，其中一条一定是**阻塞赋值 `=` 与非阻塞赋值 `<=` 的严格分工**。把它们混用，会导致前仿真波形看起来“偶尔对、有时错”，不同仿真器甚至跑出完全不同的结果（Race Condition 仿真竞争）。
@@ -233,6 +243,7 @@ always_ff @(posedge clk) begin
     q2 <= q1; // 用时钟沿之前旧的 q1 更新 q2，稳稳实现 2 拍延迟！
 end
 ```
+
 
 请刻在工位显示器边框上的 **Cummings 黄金四准则（可综合 RTL 铁律）**：
 1. **时序逻辑（`always_ff @(posedge clk ...)`）内部，一律只用非阻塞赋值 `<=`**。
@@ -286,6 +297,7 @@ always_comb begin
 end
 ```
 
+
 这里还要额外夸一下 SystemVerilog 的 **`always_comb`** 相对传统 `always @(*)` 的三大优势：
 1. 自动把函数内部读到的信号也加入敏感列表，不会漏信号；
 2. 仿真器在 `t = 0` 时刻会自动触发计算一次，避免初始未知态 `X`；
@@ -325,6 +337,7 @@ module reset_sync (
     assign rst_sync = sync_ff[1];
 endmodule
 ```
+
 
 > **资源优化建议**：数据通路寄存器（例如 64 位乘法流水线的中间拍、图像像素移位缓存）如果带着合法的 `valid` 指示信号一路推进，**其实根本不需要连全局复位线**！只复位控制通路（FSM、计数器、`valid`、读写指针），能显著降低复位信号的高扇出（Fanout），让时序轻松收敛。
 
@@ -366,6 +379,7 @@ module multi_ch_acc #(
     endgenerate
 endmodule
 ```
+
 
 写参数化代码时，**三大隐蔽位宽与符号位陷阱**几乎每个人都会踩中一次：
 1. **无符号与有符号混合运算**：Verilog 规范规定，只要表达式里混入了**任何一个无符号操作数**（比如无符号的 `1'b1`、`8'd5` 或普通的 `logic [7:0]`），整个表达式会**全部按无符号数重新解释**！负数会被解释为大整数。解法：运算前统一用 `$signed(...)` 或全部声明 `signed`。
@@ -429,6 +443,7 @@ module tb_counter_en;
 endmodule
 ```
 
+
 当仿真周期达到百万拍甚至要模拟整帧 `1920×1080` 视频流时，传统事件驱动仿真器（Icarus/ModelSim）会运行较慢。这时就轮到 **`Verilator`** 登场了：它把你的 RTL 直接编译成高度优化的 **C++ 周期精确模型（Cycle-Accurate Model）**，速度常比普通仿真器快 **10～100 倍**，还能直接无缝对接 OpenCV、Python 或 C 参考模型。
 
 ```bash
@@ -438,6 +453,7 @@ verilator --cc --exe --build --trace-fst -Wall -j 0 \
 ./obj_dir/Vcounter_en
 gtkwave wave.fst
 ```
+
 
 ### 第 13 课 `【核心必学】` 外设 RTL 迷你实战：UART 收发、SPI 主机、按键消抖与 PWM
 
@@ -500,6 +516,7 @@ module uart_tx #(
     end
 endmodule
 ```
+
 
 ---
 
@@ -568,7 +585,10 @@ module pkt_ctrl_fsm (
 endmodule
 ```
 
-关于**编码策略**：FPGA 里触发器（FF）资源相对充裕而组合逻辑相对珍贵，因此 **状态数 ≤ 16 时，首选 One-Hot（独热码，每个状态占 1 颗 FF，状态译码只需看单个 bit，组合逻辑极浅、Fmax 极高）**；在 ASIC 或极省寄存器的小型 CPLD/状态数很大的场合，则多用 Binary（二进制编码）或 Gray 码。另外，面向航天、工控高可靠场景，一定要保留 `default: next_state = S_IDLE;` 并配合厂商 `safe_recovery` 属性，防止单粒子翻转（SEU）把 FSM 卡死在非法编码里。
+
+关于**编码策略**：FPGA 里触发器（FF）资源相对充裕而组合逻辑相对珍贵，因此 **状态数 ≤ 16 时，首选 One-Hot（独热码，每个状态占 1 颗 FF，状态译码只需看单个 bit，组合逻辑极浅、Fmax 极高）**；在 ASIC 或极省寄存器的小型 CPLD/状态数很大的场合，则多用 Binary（二进制编码）或 Gray 码。
+
+另外，面向航天、工控高可靠场景，一定要保留 `default: next_state = S_IDLE;` 并配合厂商 `safe_recovery` 属性，防止单粒子翻转（SEU）把 FSM 卡死在非法编码里。
 
 ### 第 15 课 `【进阶精通】` 流水线、吞吐量与延迟：`valid/ready` 反压与 Skid Buffer 滑移缓冲
 
@@ -630,6 +650,7 @@ module skid_buffer #(
 endmodule
 ```
 
+
 ### 第 16 课 `【核心必学】` 片上存储设计：Distributed LUTRAM、BRAM 推断模板、真双口与 ROM 初始化
 
 写存储数组时，FPGA 综合器会根据你的代码写法，把它映射到三种完全不同的物理硬件：
@@ -667,6 +688,7 @@ module sdp_bram #(
 endmodule
 ```
 
+
 - **真双口 BRAM（True Dual-Port）**：A 口和 B 口各自都能读能写、甚至挂在不同时钟域上；**注意碰撞规则**：两个端口同时写同一地址时，数据是不确定的，必须靠上层协议避开。
 - **ROM 初始化**：使用 `$readmemh("sin_lut.hex", mem);` 放在 `initial` 块里，Vivado/Quartus/Yosys 均会在比特流生成时直接把查找表初值烧进 BRAM 配置位，上电零耗时立即可用。
 
@@ -700,6 +722,7 @@ module dds_nco #(
     assign lut_addr = phase_acc[PHASE_W-1 -: LUT_W]; // 取最高 LUT_W 位查表
 endmodule
 ```
+
 
 ### 第 18 课 `【核心必学】` 时钟资源铁律：MMCM/PLL、BUFG 全局时钟树与禁用 LUT 分频
 
@@ -738,6 +761,7 @@ always_ff @(posedge clk_100m) begin
     else if (ce_1mhz) slow_state <= next_slow_state; // 综合器自动连进 FF 的 CE 引脚！
 end
 ```
+
 
 ### 第 19 课 `【进阶精通】` 高速 IO 基础：IDDR/ODDR、ISERDES/OSERDES 与差分 LVDS
 
@@ -820,6 +844,7 @@ module cdc_pulse_sync (
 endmodule
 ```
 
+
 ### 第 23 课 `【核心必学】` 多比特 CDC 王者：格雷码异步 FIFO 原理与空满判定数学
 
 如果你敢把一个 8 位二进制计数器直接挂到两级触发器（2-FF）上跨时钟域，马上就能见识到诡异的硬件鬼故事：**当计数从 `0111`（7）跳变到 `1000`（8）时，4 个比特同时翻转！** 由于走线延迟总有几十皮秒差别，接收时钟沿极有可能采到 `1111`（15）或 `0000`（0），产生彻头彻尾的假地址。
@@ -848,6 +873,7 @@ assign rbin_next  = rbin + (rinc & ~rempty);
 assign rgray_next = (rbin_next >> 1) ^ rbin_next;
 assign rempty_val = (rgray_next == rq2_wptr);
 ```
+
 
 > **异步 FIFO 深度估算心法**：记住本课第 1 课互动工具里的公式——写端突发 `B` 个字、期间耗时 `T_burst = B / f_wr`、同期读端吃走 `T_burst × f_rd`，那么最小缓冲深度 `D_min = ceil(B - T_burst × f_rd)`，再向上取最近的 **`2^N`** 并叠加 2-FF 同步带来的“假满/延迟释放”余量。若长期平均写速率大于读速率，FIFO 加到月球大也一定会溢出！
 
@@ -918,6 +944,7 @@ set_output_delay -clock [get_clocks sys_clk] -max 2.5 [get_ports {dac_data[*]}]
 set_output_delay -clock [get_clocks sys_clk] -min -0.5 [get_ports {dac_data[*]}]
 ```
 
+
 **例外约束的 3 条关键红线**：
 1. **绝不滥用 `set_false_path`**：初学者一看见红字违例就随手加一句 `set_false_path` 把报告“刷绿”。这等于**把火警烟雾报警器电池抠掉，然后宣布火灾已经扑灭**！真正能加 `set_false_path` 的只有纯静态配置信号、LED 灯、按键等绝对不依赖单拍同步的物理路径。
 2. **格雷码异步 FIFO 指针推荐用 `set_max_delay -datapath_only` 而非裸 `set_false_path`**：
@@ -926,6 +953,7 @@ set_output_delay -clock [get_clocks sys_clk] -min -0.5 [get_ports {dac_data[*]}]
    set_max_delay -datapath_only -from [get_cells u_fifo/wptr_gray_reg[*]] \
        -to [get_cells u_fifo/wq1_rptr_reg[*]] 4.000
    ```
+
    写上这句话（数值通常 ≤ 较快时钟的 1 个周期），既告诉工具不要算跨时钟相位关系，又狠狠卡住了总线内部各比特间的最大偏斜（Skew）。
 3. **`set_multicycle_path` 必成对使用**：如果你确认某条路径每 2 拍才采样一次，写 `-setup 2` 时通常必须配 `-hold 1`，否则工具会把 Hold 检查误移一整拍导致严重报错或误放行。
 
@@ -989,6 +1017,7 @@ always_ff @(posedge aclk) begin
     end
 end
 ```
+
 
 ### 第 29 课 `【进阶精通】` SoC FPGA 的 PS+PL 协同：Zynq / PolarFire / Gowin SoC 与 AXI DMA
 
@@ -1074,7 +1103,9 @@ reg 在 Verilog-2001 中只表示“可在 always/initial 过程块中被赋值�
 
 <details>
 <summary>第 8 题：手写 STA 的 Setup Slack 与 Hold Slack 公式！把时钟降频能修复 Hold 违例吗？</summary>
-Setup Slack = (Tclk + Skew - Uncertainty) - (Tco + Tlogic + Troute + Tsu)；Hold Slack = (Tco_min + Tlogic_min + Troute_min) - (Th + Skew + Uncertainty)。降频绝对修不好 Hold 违例！因为 Hold 校验针对同一个时钟捕获沿，公式中完全不包含时钟周期 Tclk；修 Hold 违例要靠消除过大时钟偏斜（统一 BUFG）、修好 CDC/RDC，或由后端/布线工具适当拉长过短数据路径。
+Setup Slack = (Tclk + Skew - Uncertainty) - (Tco + Tlogic + Troute + Tsu)；Hold Slack = (Tco_min + Tlogic_min + Troute_min) - (Th + Skew + Uncertainty)。降频绝对修不好 Hold 违例！
+
+因为 Hold 校验针对同一个时钟捕获沿，公式中完全不包含时钟周期 Tclk；修 Hold 违例要靠消除过大时钟偏斜（统一 BUFG）、修好 CDC/RDC，或由后端/布线工具适当拉长过短数据路径。
 </details>
 
 <details>
@@ -1119,6 +1150,7 @@ report_cdc -details
 report_clock_interaction
 ```
 
+
 ```bash
 # --- 合法开源工具链高频命令 ---
 verilator --lint-only -Wall --top-module top rtl/*.sv
@@ -1128,6 +1160,7 @@ yosys -p "read_verilog -sv rtl/*.sv; synth_ice40 -top top -json top.json"
 nextpnr-ice40 --up5k --package sg48 --json top.json --pcf pin.pcf --asc top.asc
 gtkwave wave.fst
 ```
+
 
 ### 附录 C AXI4 / AXI4-Lite / AXI4-Stream 信号与握手规则速查
 
@@ -1168,7 +1201,7 @@ gtkwave wave.fst
 | **`DMA`** | Direct Memory Access | 直接内存访问：不占 CPU 直接外设↔内存搬数据 |
 | **`SoC`** | System on Chip | 片上系统：一颗芯片集成 CPU/GPU/NPU 等模块 |
 | **`ADC`** | Analog-to-Digital Converter | 模数转换器：把连续电压值转成数字 |
-| **`SPI`** | Serial Peripheral Interface | 比 I2C 更快但多用线的同步总线，屏幕/Flash 常用 |
+| **`SPI`** | Serial Peripheral Interface | 比 I2C（双线短距芯片通信总线） 更快但多用线的同步总线，屏幕/Flash 常用 |
 | **`ROM`** | Read-Only Memory | 只读存储器：断电不丢数据的固定存储 |
 | **`PWM`** | Pulse Width Modulation | 脉宽调制：靠快速开关调灯亮度/电机转速/舵机 |
 | **`UART`** | Universal Async. Receiver/Transmitter | 双线串口（TX 发 / RX 收），打日志接模块必用 |

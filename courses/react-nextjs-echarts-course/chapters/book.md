@@ -1,5 +1,6 @@
 # Next.js App Router 全栈与 ECharts 数据可视化看板教程
 
+
 > 官方文档直链（离线正文仅作参考，不加载外部资源）：[Next.js 官方文档](https://nextjs.org/docs) · [React 官方文档](https://react.dev/learn) · [Apache ECharts 文档](https://echarts.apache.org/handbook/zh/get-started/)
 >
 > 版本基线：`React 19 · Next.js App Router（缓存与 fetch 默认语义随主版本变化，以官方最新文档为准）· ECharts 5/6`；前置建议：已掌握 React 核心 Hooks、TypeScript 与基础 HTTP 概念。
@@ -31,7 +32,7 @@
 
 ### 第 1 课：Next.js 的定位与最小 App Router 工程`【零基础必修】`
 
-Next.js 在 React 之上提供文件路由、嵌套布局、SSR、Server Components、数据缓存、Server Actions、Route Handlers 与部署构建。App Router 以 `src/app/`（或 `app/`）为路由入口：
+Next.js 在 React 之上提供文件路由、嵌套布局、SSR（服务端提前渲染出 HTML）、Server Components、数据缓存、Server Actions、Route Handlers 与部署构建。App Router 以 `src/app/`（或 `app/`）为路由入口：
 
 ```text
 my-dashboard/
@@ -812,7 +813,7 @@ console.error(JSON.stringify({
 | Server Component | 服务端 | DB、私钥、最小 DTO 投影 | 禁直接用 `useState`/`window` |
 | Client Component | 浏览器 + SSR 预渲染 | 事件、effect、ECharts | 严禁导入 `server-only` 或泄露秘密 |
 | Server Action | 服务端公开入口 | 表单/变更写入 | 重验会话、授权、Zod、幂等、金额重算 |
-| `route.ts` | 标准 HTTP | REST / Webhook / SSE | 明确状态码、`Cache-Control` 与签名校验 |
+| `route.ts` | 标准 HTTP | REST（按资源路径操作的常见接口风格） / Webhook / SSE | 明确状态码、`Cache-Control` 与签名校验 |
 | `middleware.ts` | 边缘/前置请求 | 重定向 / 安全头 / 预检 | **不可作唯一鉴权边界** |
 | `revalidateTag` | 缓存失效 | 按数据标签刷新 | 读写对称、事务成功后再调用 |
 

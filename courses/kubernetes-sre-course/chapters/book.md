@@ -1,5 +1,6 @@
 # Kubernetes、CI/CD 与 SRE 可观测性实战（24 课 + 2 附录）
 
+
 > **前置知识与本课定位**：请先完成 [《Docker 与云原生运维》](../docker-devops-course/零基础到云原生运维与Docker全能实战教程.html) 与 [《Linux 基础》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html)。如果说 Docker 是“单个集装箱”，**Kubernetes (K8s)** 就是“全自动调度的超级港口”，**SRE 可观测性** 则是港口 24 小时不眠的雷达监控与应急指挥中心。
 
 ## 阶段一：零基础 · K8s 全景与本地实验集群（第 1–4 课）
@@ -76,12 +77,13 @@ helm upgrade --install order-api ./chart -f values-prod.yaml --atomic
 helm rollback order-api 1
 ```
 
+
 ### 第 12 课 `【核心必学】` 互动工具——K8s Pod 异常状态秒查与救火路径器
 遇到 `Pending`、`CrashLoopBackOff`、`ImagePullBackOff`、`OOMKilled` 别慌，直接点下方状态立刻看排查顺序：
 
 <!-- WIDGET:k8s_pod_triage -->
 
-### 第 13 课 `【进阶精通】` RBAC 最小权限与 `NetworkPolicy` 微隔离
+### 第 13 课 `【进阶精通】` RBAC（基于角色的权限控制） 最小权限与 `NetworkPolicy` 微隔离
 - 给每个业务分配专属低权 `ServiceAccount` 并关闭不必要的自动挂载 Token（`automountServiceAccountToken: false`），绝不给业务 Pod 绑 `cluster-admin`。
 - 生产集群默认一切 Pod 互通风险极大：用 **`NetworkPolicy`** 画好网络白名单（例如：只有带 `app=order-api` 标签的 Pod 才允许连 `5432` 数据库端口，前端静态 Pod 绝对禁止直连数据库！）。
 
@@ -131,7 +133,9 @@ helm rollback order-api 1
 套用附录 C 的生产级 YAML 模板，在本地 `kind` 集群完成 4 步实操：① `kubectl apply` 部署 2 副本服务与 PDB；② 验证 `readinessProbe` 就绪后流转正常；③ 故意把镜像 Tag 改成一个不存在的错误版本号模拟发布失败，观察旧副本依然稳稳提供服务零宕机；④ 用 `kubectl describe pod` 定位 `ImagePullBackOff` 并用一条 `kubectl rollout undo` 秒级回滚恢复健康。
 
 ### 第 25 课 `【核心必学】` Pod 生命周期：从调度、容器启动到终止的全过程
-Pod 被 API Server 创建后先等待调度器分配节点，再拉取镜像、创建沙箱和容器；启动后容器可能 Running，但只有存活探针通过、readiness 通过并进入 Service Endpoint 才会接流量。删除时 Pod 进入 Terminating，节点发送终止信号、执行 preStop、等待优雅期，再 SIGKILL；强删只会移除 API 对象，节点上的容器和存储可能仍未清理。理解阶段必须同时看 status、conditions、events 与容器状态，不能只看 `STATUS=Running`。
+Pod 被 API Server 创建后先等待调度器分配节点，再拉取镜像、创建沙箱和容器；启动后容器可能 Running，但只有存活探针通过、readiness 通过并进入 Service Endpoint 才会接流量。删除时 Pod 进入 Terminating，节点发送终止信号、执行 preStop、等待优雅期，再 SIGKILL；强删只会移除 API 对象，节点上的容器和存储可能仍未清理。
+
+理解阶段必须同时看 status、conditions、events 与容器状态，不能只看 `STATUS=Running`。
 
 Pod 内共享网络命名空间与卷，但容器进程、文件系统和资源限制各自独立；initContainer 适合初始化依赖，sidecar 可处理代理或采集。初始化失败会阻塞主容器，sidecar 退出可能影响整个 Pod（具体受版本和重启策略影响）。应用要处理 SIGTERM、停止接收新请求、完成在途工作并设置合理 terminationGracePeriodSeconds，配合 preStop 与 Service 摘流；否则滚动更新会丢连接或重复执行任务。
 
@@ -147,9 +151,13 @@ HTTP/TCP/exec/gRPC 探针要根据协议选择，timeout、period、failureThres
 *(配图占位 `P-262`：Pod 启动/就绪/存活探针与 requests/limits 驱逐分级图，见页面底部占位卡。)*
 
 ### 第 27 课 `【核心必学】` requests、limits 与 QoS：CPU 节流为什么比没限额更慢
-requests 是调度器为 Pod 预留的资源承诺，CPU 通常按可压缩资源控制权重，memory 是不可压缩资源，超限可能被 OOMKilled。limits 约束容器上限；CPU 超 limit 会被内核节流，而不是立即杀死，因此 limit 设得过低、应用并发高时，Pod 看似 Running 却响应很慢。memory limit 过低会 OOM，过高可能让节点压力大；requests 过小会过度超卖，导致节点 CPU/内存竞争。
+requests 是调度器为 Pod 预留的资源承诺，CPU 通常按可压缩资源控制权重，memory 是不可压缩资源，超限可能被 OOMKilled。limits 约束容器上限；CPU 超 limit 会被内核节流，而不是立即杀死，因此 limit 设得过低、应用并发高时，Pod 看似 Running 却响应很慢。
 
-QoS 分 Guaranteed、Burstable、BestEffort：requests 与 limits 全相等通常 Guaranteed，至少一个设置但不全相等为 Burstable，全未设置为 BestEffort。节点内存压力时驱逐有优先级，但这不是 SLA 保证；Guaranteed 也可能因节点故障或系统保留被影响。CPU limit 是否设置要结合运行时线程/GC/延迟测试，避免低 limit 造成不必要节流；运行时堆上限要小于容器 memory limit，并给非堆、栈、缓存和 page cache 留空间。
+memory limit 过低会 OOM，过高可能让节点压力大；requests 过小会过度超卖，导致节点 CPU/内存竞争。
+
+QoS 分 Guaranteed、Burstable、BestEffort：requests 与 limits 全相等通常 Guaranteed，至少一个设置但不全相等为 Burstable，全未设置为 BestEffort。节点内存压力时驱逐有优先级，但这不是 SLA（服务可用性承诺） 保证；Guaranteed 也可能因节点故障或系统保留被影响。
+
+CPU limit 是否设置要结合运行时线程/GC/延迟测试，避免低 limit 造成不必要节流；运行时堆上限要小于容器 memory limit，并给非堆、栈、缓存和 page cache 留空间。
 
 验收构造 CPU 密集型服务，比较不同 limit 下 throttling、P50/P99、吞吐与错误：有时放宽或调整 requests 比盲目加副本更有效。记录指标 `container_cpu_cfs_throttled_periods`、内存工作集、OOM 事件和调度余量。不要只看“实际 CPU 没到 limit”就否认节流，短窗口峰值仍可能触发；所有建议以压测和容量证据为准。
 
@@ -168,9 +176,11 @@ nodeSelector 选择节点标签，affinity 可表达必须/偏好匹配与反亲
 验收在一个可用区不可调度、节点标签错配、扩容需求超过节点数时观察 Pending 与事件，修正拓扑与容量。设计评审用实际节点/域表证明 3 副本能承受单节点或单 AZ 故障，而不是只看 replicas=3；记录调度约束、资源 requests、维护窗口和回退，避免高可用配置反而阻断恢复。
 
 ### 第 30 课 `【核心必学】` Ingress 与 Gateway API：入口抽象的能力和权限边界
-Ingress 以 HTTP/HTTPS 主机/路径规则表达入口，具体路由、TLS、重写和负载均衡由 Ingress Controller 实现，不同控制器对注解、超时、WAF、HTTPRoute 支持差异大。它适合基础路径分流，但跨 namespace、团队权限、TCP/UDP、流量拆分和扩展字段标准化较弱。Gateway API 以 GatewayClass、Gateway、HTTPRoute 等角色分工，网关平台团队管理入口与监听，应用团队管理自己的 Route，更适合多租户与扩展，但需要集群 CRD/控制器与兼容版本支持。
+Ingress 以 HTTP/HTTPS 主机/路径规则表达入口，具体路由、TLS、重写和负载均衡由 Ingress Controller 实现，不同控制器对注解、超时、WAF、HTTPRoute 支持差异大。它适合基础路径分流，但跨 namespace、团队权限、TCP/UDP、流量拆分和扩展字段标准化较弱。
 
-两者都不是安全边界本身：TLS 终止、客户端证书、认证、限流、WAF、真实源 IP 与 Header 清洗要明确由谁处理，后端 Service 与 NetworkPolicy 仍要限制可达。Host/SNI 不匹配、证书自动管理与 HTTP→HTTPS 重定向、WebSocket/gRPC 超时、路径重写与 CORS 要测试；入口 Controller 资源与配置错误可能影响整个集群。迁移时并行运行会带来 DNS/证书/规则冲突，要有所有权和回滚。
+Gateway API 以 GatewayClass、Gateway、HTTPRoute 等角色分工，网关平台团队管理入口与监听，应用团队管理自己的 Route，更适合多租户与扩展，但需要集群 CRD/控制器与兼容版本支持。
+
+两者都不是安全边界本身：TLS 终止、客户端证书、认证、限流、WAF、真实源 IP 与 Header 清洗要明确由谁处理，后端 Service 与 NetworkPolicy 仍要限制可达。Host/SNI 不匹配、证书自动管理与 HTTP→HTTPS 重定向、WebSocket/gRPC 超时、路径重写与 CORS（跨域资源共享） 要测试；入口 Controller 资源与配置错误可能影响整个集群。迁移时并行运行会带来 DNS/证书/规则冲突，要有所有权和回滚。
 
 验收为同一服务设计 TLS 终止、路径路由、灰度权重和访问日志，比较 Ingress 与 Gateway API 的角色、可移植性、变更权限与故障定位。不要把一个带宽泛注解的 Ingress 当万能防火墙，也不要让任意 namespace 自建 Gateway 监听生产入口；资源配额、准入与审计必须同时定义。
 
@@ -186,26 +196,34 @@ StatefulSet 提供稳定身份、序号与 PVC 模板，不保证数据库主从
 ### 第 32 课 `【核心必学】` NetworkPolicy：从默认互通到最小东西向隔离
 Kubernetes 默认常允许 Pod 之间互通，NetworkPolicy 通过 pod/namespace/ipBlock 选择和 ingress/egress 规则限制流量，但依赖 CNI 支持与执行；策略未生效时会出现“YAML 看着拒绝、流量仍通”。策略是允许列表叠加：某个 Pod 被任一策略选中后，默认变为拒绝未允许方向，多个策略的允许取并集，而不是按顺序覆盖。DNS、健康检查、监控采集、网关和数据库都要显式允许。
 
-namespace 标签、Pod 标签、端口与协议要准确，Ingress Controller/Service NAT 与 sidecar 可能改变源 IP，不能只按客户端 Pod IP 写死。Egress 限制能降低数据外传，但域名需要 DNS 解析与 IP 变化策略；默认拒绝应先在观察/审计环境梳理流量，再分批上线，确保管理面、日志和备份不被切断。网络策略不能替代认证，也不能保护非 Pod 的外部数据库连接。
+namespace 标签、Pod 标签、端口与协议要准确，Ingress Controller/Service NAT（内网多设备共用公网 IP 转换） 与 sidecar 可能改变源 IP，不能只按客户端 Pod IP 写死。Egress 限制能降低数据外传，但域名需要 DNS 解析与 IP 变化策略；默认拒绝应先在观察/审计环境梳理流量，再分批上线，确保管理面、日志和备份不被切断。网络策略不能替代认证，也不能保护非 Pod 的外部数据库连接。
 
 验收在隔离测试命名空间验证允许服务、拒绝未授权 namespace、DNS、监控和出口路径，抓取策略命中/CNI 日志与连接结果。策略变更进入 Git，带 Rollback；关键服务不要同时在多 namespace 添加矛盾规则。真实事故先确认是否策略导致，再临时最小放行并审计，不删除全部 NetworkPolicy 后忘记恢复。
 
 ### 第 33 课 `【核心必学】` RBAC 最小权限：ServiceAccount、Role 与 ClusterRole 的边界
 RBAC 区分用户/组/ServiceAccount、Role/ClusterRole 与 RoleBinding/ClusterRoleBinding，权限是动作 + 资源 + API group + namespace 的组合，默认无权限，但聚合/默认角色可能很宽。应用 ServiceAccount 只应读取自己的 ConfigMap/Secret（如需）和必要资源，不能默认暴露 `list/get secrets`；CI 发布身份不能拥有创建 ClusterRoleBinding、读取所有 namespace Secret 或删除节点的能力。
 
-`create` Pod 权限在能挂载任意 ServiceAccount/卷的集群里可能间接提升到高权限，`escalate`、`bind`、`impersonate`、`*` 资源/动作尤其危险。Role 只作用 namespace，ClusterRole 可被绑定为 namespace 权限或集群权限，先理解绑定范围；内置 ClusterRole 如 cluster-admin 不随意绑定普通用户。审计 RBAC 时结合 `kubectl auth can-i --as`（仅在授权测试集群）与 API 审计，不用只读 YAML 猜效果。
+`create` Pod 权限在能挂载任意 ServiceAccount/卷的集群里可能间接提升到高权限，`escalate`、`bind`、`impersonate`、`*` 资源/动作尤其危险。Role 只作用 namespace，ClusterRole 可被绑定为 namespace 权限或集群权限，先理解绑定范围；内置 ClusterRole 如 cluster-admin 不随意绑定普通用户。
+
+审计 RBAC 时结合 `kubectl auth can-i --as`（仅在授权测试集群）与 API 审计，不用只读 YAML 猜效果。
 
 验收创建只读、部署、应用运行、数据库访问与平台管理员测试身份，做允许和拒绝用例。ServiceAccount Token 要限制自动挂载、有效期/受众，集群升级也要检查短令牌与投影卷兼容。离职/过期绑定清理有负责人；不要把宽泛 kubeconfig 存进 Git 或共享浏览器。
 
 ### 第 34 课 `【核心必学】` Pod Security Standards 与容器运行时：非 root、只读与能力收缩
-Kubernetes Pod Security Standards 以 Privileged/Baseline/Restricted 分级约束特权、hostPath、hostNetwork、能力、非 root、seccomp/AppArmor/SELinux 等；通过 namespace label/准入使用时要确认集群版本和支持控制方式。Restricted 不是完美安全，而是基线：应用仍需镜像信任、漏洞修复、运行时检测和 NetworkPolicy。不要把 securityContext 当作装饰，它会影响文件权限、端口、日志卷与数据库启动。
+Kubernetes Pod Security Standards 以 Privileged/Baseline/Restricted 分级约束特权、hostPath、hostNetwork、能力、非 root、seccomp/AppArmor/SELinux 等；通过 namespace label/准入使用时要确认集群版本和支持控制方式。
 
-非 root `runAsNonRoot` 要求镜像文件和运行用户匹配，`allowPrivilegeEscalation=false`、drop ALL capabilities、readOnlyRootFilesystem 与 tmp 卷可以降低攻击面，但某些应用需要特定 UID、端口或本地缓存，不能一刀切造成大量 CrashLoop。hostNetwork/hostPID/privileged 只在明确系统组件、最小节点与审批下使用；seccomp 默认配置可减少系统调用风险，但需要验证兼容性。
+Restricted 不是完美安全，而是基线：应用仍需镜像信任、漏洞修复、运行时检测和 NetworkPolicy。不要把 securityContext 当作装饰，它会影响文件权限、端口、日志卷与数据库启动。
+
+非 root `runAsNonRoot` 要求镜像文件和运行用户匹配，`allowPrivilegeEscalation=false`、drop ALL capabilities、readOnlyRootFilesystem 与 tmp 卷可以降低攻击面，但某些应用需要特定 UID、端口或本地缓存，不能一刀切造成大量 CrashLoop。
+
+hostNetwork/hostPID/privileged 只在明确系统组件、最小节点与审批下使用；seccomp 默认配置可减少系统调用风险，但需要验证兼容性。
 
 验收在测试 namespace 应用 Baseline/Restricted，确认违规 Pod 准入被拒、合法非 root 服务可用、日志卷和探针路径正常。检查镜像以 root 运行、特权容器、hostPath 与可疑能力清单位。/etc/passwd、CA、临时目录挂载要按最小权限；修复后再做渗透/越权验证，不能为通过门禁而关闭安全策略或改为 privileged。
 
 ### 第 35 课 `【核心必学】` 四大故障手册：CrashLoop、OOM、ImagePull 与 Pending
-CrashLoopBackOff 看 `kubectl describe pod` 的 Last State/ExitCode/Events，再看 `kubectl logs --previous`，区分配置错误、依赖不可用、启动命令/权限与探针误杀；退出码 137 常是 OOM 或强制杀，但需看 reason/cgroup 与事件，不能只凭数字。OOMKilled 核对 memory limit、requests、运行时堆、缓存与并发，先降流/回滚，再修限额或泄漏。ImagePullBackOff 查镜像名/digest、仓库地址、imagePullSecrets、节点网络/DNS、架构与仓库配额；不要把凭据打进日志。
+CrashLoopBackOff 看 `kubectl describe pod` 的 Last State/ExitCode/Events，再看 `kubectl logs --previous`，区分配置错误、依赖不可用、启动命令/权限与探针误杀；退出码 137 常是 OOM 或强制杀，但需看 reason/cgroup 与事件，不能只凭数字。
+
+OOMKilled 核对 memory limit、requests、运行时堆、缓存与并发，先降流/回滚，再修限额或泄漏。ImagePullBackOff 查镜像名/digest、仓库地址、imagePullSecrets、节点网络/DNS、架构与仓库配额；不要把凭据打进日志。
 
 Pending 先看 scheduler Events：requests 是否超过节点余量、污点/容忍、nodeSelector/亲和、PVC 是否绑定、拓扑/资源配额；有时是节点不可用或 StorageClass 无 provisioner。排查从只读 `get/describe/events/logs` 开始，诊断容器网络用受控临时 Pod 并限制权限与命名空间。不要在不知原因时 delete node、清空所有 Evicted Pod 或强制调度有状态工作负载。
 
@@ -311,6 +329,7 @@ spec:
       app: order-api
 ```
 
+
 **常用救火命令速查（只读排查优先）**：
 
 ```bash
@@ -320,12 +339,17 @@ kubectl logs <pod-name> --previous --tail=100
 kubectl rollout undo deployment/order-api
 ```
 
+
 ## 附录 D：12 个生产级验证工单（K8s 深挖）
 
 ### D1. Pod 生命周期与优雅终止工单
-在隔离 namespace 部署一个能记录请求开始/结束并支持 SIGTERM 的服务，设置 3 副本、readiness、preStop 与合理的 terminationGracePeriodSeconds。用持续负载观察滚动更新，要求新 Pod 就绪前不接流量，旧 Pod 进入 Terminating 后停止接新请求并完成在途请求，客户端无 5xx、无中断。取证包包含 Pod conditions、container status、Events、Endpoint 变化、应用日志、请求 tracing 和客户端错误统计。
+在隔离 namespace 部署一个能记录请求开始/结束并支持 SIGTERM 的服务，设置 3 副本、readiness、preStop 与合理的 terminationGracePeriodSeconds。用持续负载观察滚动更新，要求新 Pod 就绪前不接流量，旧 Pod 进入 Terminating 后停止接新请求并完成在途请求，客户端无 5xx、无中断。
 
-再注入 initContainer 失败、readiness 永久失败和应用忽略 SIGTERM 三种异常。前者确认主容器不启动且事件明确，中间确认流量不进入坏 Pod 而不反复重启，后者在超时后被终止但会丢在途请求，记录为何需要修应用而不是延长所有优雅期。检查 finalizer 与悬挂资源，确认普通删除不会留下孤儿卷或网络。工单必须写清验收阈值、观察窗和失败时回滚方法；不能用 `kubectl delete --force` 制造表面成功。最后将探针、生命周期和客户端结果写入 Runbook，并让下一位值班者据此复现。
+取证包包含 Pod conditions、container status、Events、Endpoint 变化、应用日志、请求 tracing 和客户端错误统计。
+
+再注入 initContainer 失败、readiness 永久失败和应用忽略 SIGTERM 三种异常。前者确认主容器不启动且事件明确，中间确认流量不进入坏 Pod 而不反复重启，后者在超时后被终止但会丢在途请求，记录为何需要修应用而不是延长所有优雅期。检查 finalizer 与悬挂资源，确认普通删除不会留下孤儿卷或网络。
+
+工单必须写清验收阈值、观察窗和失败时回滚方法；不能用 `kubectl delete --force` 制造表面成功。最后将探针、生命周期和客户端结果写入 Runbook，并让下一位值班者据此复现。
 
 ### D2. 探针误配与雪崩防护工单
 构造一个依赖外部数据库的测试服务：初始配置把数据库检查放入 liveness，并让数据库短时超时。预期所有健康 Pod 被同时重启，形成雪崩。随后把 liveness 改成只判断本地事件循环/死锁，readiness 才表达是否可接流量，并加 startup 保护慢启动；重新注入依赖故障后，应只摘除未就绪副本，进程不必全部重启。确认 Kubernetes 不会把依赖恢复自动等同于应用就绪，需由 readiness 和重试正确过渡。
@@ -333,7 +357,9 @@ kubectl rollout undo deployment/order-api
 记录探针请求的耗时、频率、失败阈值、超时与日志，证明探针不会打爆业务或数据库，也评估它自身故障时的影响。对零副本、全部未就绪、探针端口错误、证书或非 root 权限错误分别演练；检查 Service Endpoint 与错误率。工单验收要求同时有正常启动、依赖抖动、恢复、进程死锁与滚动升级证据。修复后增加探针失败率/重启循环告警与 Runbook，不能为了通过演练把 liveness 改成永远返回 200，也不能删掉 readiness 让坏 Pod 接流量。
 
 ### D3. QoS、CPU 节流与内存 OOM 工单
-用 CPU 密集型测试服务分别设置低 CPU limit、合理 limit 和不设 limit，在相同负载下记录吞吐、P50/P99、container_cpu_cfs_throttled_periods、节点 CPU 和错误。解释为什么 CPU 超限会被节流而 memory 超限会 OOMKilled；检查 requests 如何影响调度与 HPA 百分比。故意让运行时堆接近或超过容器 memory limit，确认 OOM 退出码、Last State、Events 与日志，再把堆、非堆和缓存预算调到安全余量。
+用 CPU 密集型测试服务分别设置低 CPU limit、合理 limit 和不设 limit，在相同负载下记录吞吐、P50/P99、container_cpu_cfs_throttled_periods、节点 CPU 和错误。解释为什么 CPU 超限会被节流而 memory 超限会 OOMKilled；检查 requests 如何影响调度与 HPA 百分比。
+
+故意让运行时堆接近或超过容器 memory limit，确认 OOM 退出码、Last State、Events 与日志，再把堆、非堆和缓存预算调到安全余量。
 
 建立四种测试 Pod：requests=limits 的 Guaranteed、部分设置的 Burstable、无设置的 BestEffort 及内存超限 Pod。在隔离节点施加压力并观察调度/驱逐，但不要把测试等同于真实 SLA；记录哪些行为依赖 kubelet、内核、运行时和版本。工单目标是证明“调大 limits”不是万能修复：CPU 需判断并发/节流，内存需判断泄漏/堆配置，同时保证数据库连接不被扩容打满。验收包含指标、事件、应用日志与用户延迟，不只看 Pod 是否 Running。
 
@@ -343,29 +369,43 @@ kubectl rollout undo deployment/order-api
 在同一服务配置 PDB，模拟节点 drain 和滚动升级。`minAvailable` 过严会阻塞排空，过松会丢容量；验证正常时维护受保护，单节点故障时仍需靠多副本和跨域调度保证可用。执行一次计划维护，证明管理员知道如何在审批下临时调整 PDB，并在结束后恢复。验收包含 HPA 事件、副本曲线、PDB 状态、Endpoints、客户端错误和容量预算，最后写清何时改副本、何时改资源、何时扩依赖以及何时人工接管。
 
 ### D5. 高可用拓扑与反亲和工单
-准备至少三个带明确 zone/node 标签的测试节点（或用同理可验证的实验集群模拟），部署三副本服务并设置 topologySpreadConstraints 或 podAntiAffinity。用 `kubectl get pods -o wide` 与节点标签证明副本分散到不同失败域；故意把节点或域标记为不可调度，确认仍有容量并记录调度事件。再设置 required 反亲和但只提供两个可用节点，观察第三个 Pod Pending，说明硬约束如何降低可用性。
+准备至少三个带明确 zone/node 标签的测试节点（或用同理可验证的实验集群模拟），部署三副本服务并设置 topologySpreadConstraints 或 podAntiAffinity。用 `kubectl get pods -o wide` 与节点标签证明副本分散到不同失败域；故意把节点或域标记为不可调度，确认仍有容量并记录调度事件。
+
+再设置 required 反亲和但只提供两个可用节点，观察第三个 Pod Pending，说明硬约束如何降低可用性。
 
 评估 preferred 软约束在资源不足时的退化、maxSkew 与滚动升级临时多出一个 Pod 的影响、PDB 与 drain 的配合。对有状态本地盘服务演练拓扑限制与卷绑定失败，证明不能简单照搬无状态反亲和。最终工单要列出节点/域清单、资源 requests、调度策略、单域容量、维护步骤和放弃条件；验收不是“没有 Pending”这一瞬间，而是故障域丢失时 SLO 仍保持，并能解释重建时 Pod 去哪里以及数据是否可用。
 
 ### D6. Ingress 迁移 Gateway API 工单
 选择一个测试入口，记录现网 Ingress 的主机、路径、TLS 证书、重定向、超时、重写、WebSocket/gRPC 与真实源 IP 行为。搭建兼容版本的 Gateway API 控制器与 Gateway/HTTPRoute，按最小权限划分 Gateway 管理者与 Route 拥有者。并行期间使用不同测试 Host 或端口，避免 DNS/证书/规则冲突；逐项对比路由结果、状态码、Header、证书、日志与后端 Endpoint。
 
-测试 Host/SNI 不匹配、证书错误、路径重写、跨 namespace 引用、无权限团队创建 Route 与删除 Gateway 的影响。确认 Gateway listener 的 allowedRoutes、TLS secret 引用和 namespace 权限不会形成越权，HTTP→HTTPS 不循环，客户端真实 IP 只信任已知代理。迁移按健康检查、内部流量、少量公网、全量推进，每一步有回退 Host/网关的明确方法。工单验收必须列 Ingress 控制器注解差异和 Gateway API 版本/CRD 要求；不要只比较 YAML 行数，也不要删除旧入口后才首次验证证书与长连接。
+测试 Host/SNI 不匹配、证书错误、路径重写、跨 namespace 引用、无权限团队创建 Route 与删除 Gateway 的影响。确认 Gateway listener 的 allowedRoutes、TLS secret 引用和 namespace 权限不会形成越权，HTTP→HTTPS 不循环，客户端真实 IP 只信任已知代理。
+
+迁移按健康检查、内部流量、少量公网、全量推进，每一步有回退 Host/网关的明确方法。工单验收必须列 Ingress 控制器注解差异和 Gateway API 版本/CRD 要求；不要只比较 YAML 行数，也不要删除旧入口后才首次验证证书与长连接。
 
 ### D7. 有状态存储恢复工单
-以隔离集群中的测试数据库/队列为对象，使用 StorageClass 动态供给 PVC 与 StatefulSet，记录卷访问模式、拓扑、回收策略、加密、快照与备份实现。检查 StorageClass 参数与云盘实际能力，特别是 RWO 卷跨节点重建、WaitForFirstConsumer、扩容、快照恢复和删除命名空间的行为。故意让 Pod 漂移到不同节点，观察 Multi-Attach/Volume attach 失败，明确单可用区卷与高可用的差异。
+以隔离集群中的测试数据库/队列为对象，使用 StorageClass 动态供给 PVC 与 StatefulSet，记录卷访问模式、拓扑、回收策略、加密、快照与备份实现。检查 StorageClass 参数与云盘实际能力，特别是 RWO 卷跨节点重建、WaitForFirstConsumer、扩容、快照恢复和删除命名空间的行为。
 
-生成一致备份后，在另一个 namespace/集群恢复数据，启动应用并核对记录数、校验和与事务。测试 PVC 删除、StatefulSet 缩容再扩容、滚动更新和 quorum 恢复，确认不会因 partition/updateStrategy 同时重启多数节点。记录 RPO/RTO、快照与备份费用、访问权限和加密密钥依赖。工单结论要明确哪些资源受 GitOps 管理、哪些数据不在 Git 中、恢复时谁审批密钥与网络入口，不能把 StatefulSet 或 StorageClass 误称为自动数据库高可用。
+故意让 Pod 漂移到不同节点，观察 Multi-Attach/Volume attach 失败，明确单可用区卷与高可用的差异。
+
+生成一致备份后，在另一个 namespace/集群恢复数据，启动应用并核对记录数、校验和与事务。测试 PVC 删除、StatefulSet 缩容再扩容、滚动更新和 quorum 恢复，确认不会因 partition/updateStrategy 同时重启多数节点。记录 RPO/RTO、快照与备份费用、访问权限和加密密钥依赖。
+
+工单结论要明确哪些资源受 GitOps 管理、哪些数据不在 Git 中、恢复时谁审批密钥与网络入口，不能把 StatefulSet 或 StorageClass 误称为自动数据库高可用。
 
 ### D8. NetworkPolicy 隔离与 DNS 工单
 在测试 namespace 部署前端、后端、数据库、监控采集器和 DNS，先应用默认拒绝策略，再按团队最小允许逐项打开流量。验证前端只能访问后端端口，后端只能访问数据库与必要 DNS，未授权 namespace 被拒，监控仍能抓取、健康探针可用。记录 CNI/策略命中或日志与连接结果，说明 NetworkPolicy 的默认行为与多策略并集语义，确保不是只写 YAML 就宣称生效。
 
-演练 DNS 被意外阻断、Ingress 源 IP 与 Pod IP 不一致、sidecar/Service NAT、出口访问外部 API、节点到 Pod 的管理流量。对 egress 使用 DNS 名称与动态 IP 时，要有可维护方案与日志，不要把所有出口永久开放。验收包含允许/拒绝矩阵、抓包或连接证据、故障时最小放行和回滚。确认网络策略只影响支持的网络层，应用认证、数据库授权和 TLS 仍必须独立存在；删除策略会被审计且不会长期停用整个集群隔离。
+演练 DNS 被意外阻断、Ingress 源 IP 与 Pod IP 不一致、sidecar/Service NAT、出口访问外部 API、节点到 Pod 的管理流量。对 egress 使用 DNS 名称与动态 IP 时，要有可维护方案与日志，不要把所有出口永久开放。验收包含允许/拒绝矩阵、抓包或连接证据、故障时最小放行和回滚。
+
+确认网络策略只影响支持的网络层，应用认证、数据库授权和 TLS 仍必须独立存在；删除策略会被审计且不会长期停用整个集群隔离。
 
 ### D9. RBAC 正负向授权工单
-创建应用 ServiceAccount、只读开发者、namespace 发布者、平台管理员与 CI 角色，为每个角色写预期矩阵。用授权环境中的 `kubectl auth can-i` 和实际 API 请求测试：应用不能读其他 Secret、开发者不能改 RoleBinding、发布者不能读所有 namespace Secret、CI 不能创建 ClusterRoleBinding 或进入特权 Pod。特别检查 create Pod、attach/exec、port-forward、impersonate、escalate/bind 等容易被低估的权限，确认不会形成提权链。
+创建应用 ServiceAccount、只读开发者、namespace 发布者、平台管理员与 CI 角色，为每个角色写预期矩阵。用授权环境中的 `kubectl auth can-i` 和实际 API 请求测试：应用不能读其他 Secret、开发者不能改 RoleBinding、发布者不能读所有 namespace Secret、CI 不能创建 ClusterRoleBinding 或进入特权 Pod。
 
-检查默认 ServiceAccount token 自动挂载、云端工作负载身份、Secret 与 ConfigMap 的访问，测试过期身份和离职账号是否撤销。审计所有 ClusterRoleBinding、通配符与高权限组，按最小权限修复；修复期间用测试证明业务仍能运行。验收记录身份、namespace、动作、资源和允许/拒绝结果，并抽查 API 审计日志能否追溯。不要把 kubeconfig 放入仓库、日志或聊天，也不要以“UI 看不到按钮”当权限控制；RBAC 与入口/WAF/NetworkPolicy 各自边界必须说清。
+特别检查 create Pod、attach/exec、port-forward、impersonate、escalate/bind 等容易被低估的权限，确认不会形成提权链。
+
+检查默认 ServiceAccount token 自动挂载、云端工作负载身份、Secret 与 ConfigMap 的访问，测试过期身份和离职账号是否撤销。审计所有 ClusterRoleBinding、通配符与高权限组，按最小权限修复；修复期间用测试证明业务仍能运行。验收记录身份、namespace、动作、资源和允许/拒绝结果，并抽查 API 审计日志能否追溯。
+
+不要把 kubeconfig 放入仓库、日志或聊天，也不要以“UI 看不到按钮”当权限控制；RBAC 与入口/WAF/NetworkPolicy 各自边界必须说清。
 
 ### D10. Pod Security Standards 工单
 在测试 namespace 从 Baseline 到 Restricted 逐步收紧准入，准备故意违规的 root、privileged、hostNetwork、hostPath、额外 capabilities 与未限制 seccomp Pod，确认被拒绝并保留清晰策略原因。再部署合法非 root 服务，设置 runAsNonRoot、allowPrivilegeEscalation=false、capabilities drop ALL、readOnlyRootFilesystem、seccomp 与必要 tmp/日志卷，验证探针、证书、文件权限和运行时正常。不要用强制 privileged 或关闭策略解决镜像缺陷。
@@ -375,19 +415,27 @@ kubectl rollout undo deployment/order-api
 ### D11. 四大故障的可重复演练工单
 分别创建 CrashLoopBackOff、OOMKilled、ImagePullBackOff 与 Pending 四个测试 Pod，要求每个故障都有独立原因：错误启动命令、低于运行时的 memory limit、错误私有镜像凭据/架构、requests 超节点余量或未绑定 PVC。值班者只能按 `get→describe→events→logs --previous→检查对象/Scheduler/PVC` 的只读路线定位，记录第一条证据、误判点和最安全的止血动作；不得一开始就删除节点或强制调度。
 
-恢复后验证 Deployment 滚动、Endpoints、PDB、探针、日志、指标与资源事件都正常，并保留失败对象日志直到复盘完成。对 OOM 讨论内存 limit、JVM/运行时非堆和并发泄漏；对 ImagePull 讨论 digest、imagePullSecrets、仓库配额、节点 DNS/网络与架构；对 Pending 讨论 requests、污点/容忍、亲和、配额、PVC 与拓扑。验收由未见答案者仅凭事件输出根因和下一步，不能只看 STATUS 名称。最后把命令、判断树、误区和回滚写进 Runbook。
+恢复后验证 Deployment 滚动、Endpoints、PDB、探针、日志、指标与资源事件都正常，并保留失败对象日志直到复盘完成。对 OOM 讨论内存 limit、JVM/运行时非堆和并发泄漏；对 ImagePull 讨论 digest、imagePullSecrets、仓库配额、节点 DNS/网络与架构；对 Pending 讨论 requests、污点/容忍、亲和、配额、PVC 与拓扑。
+
+验收由未见答案者仅凭事件输出根因和下一步，不能只看 STATUS 名称。最后把命令、判断树、误区和回滚写进 Runbook。
 
 ### D12. 综合发布事故毕业工单
-在隔离集群搭建完整服务栈：入口 Ingress/Gateway、Deployment/Rollout、三副本跨域、探针、requests/limits、HPA、PDB、PVC 状态服务、NetworkPolicy、最小 RBAC、Pod Security 与 Metrics/Logs/Traces。建立正常基线后，连续注入坏镜像、探针误杀、CPU limit 节流、数据库连接/迁移异常与未授权网络访问。每个事件都要保留 Git revision、YAML 渲染、集群事件、指标曲线、日志、Trace、Endpoint、回滚和恢复时间。
+在隔离集群搭建完整服务栈：入口 Ingress/Gateway、Deployment/Rollout、三副本跨域、探针、requests/limits、HPA、PDB、PVC 状态服务、NetworkPolicy、最小 RBAC、Pod Security 与 Metrics/Logs/Traces。建立正常基线后，连续注入坏镜像、探针误杀、CPU limit 节流、数据库连接/迁移异常与未授权网络访问。
+
+每个事件都要保留 Git revision、YAML 渲染、集群事件、指标曲线、日志、Trace、Endpoint、回滚和恢复时间。
 
 第一原则是先止血，再沿生命周期与控制面证据定位根因；坏版本不应接流量，Health 不以单点绿色代替 SLO，扩缩和 Store 资源不能把数据库打满，策略不能被为通过门禁而关闭。结束后输出无指责复盘，涵盖检测、响应、恢复、容量、安全与文档五类行动项，每个有 owner、期限和验证方式。最后由同伴依据 Runbook 重现一次故障并检查证据，才算达到 36 课加厚后的生产级交接标准。
 
 ## 附录 E：生产 YAML 审阅模板
 
 ### E1. 工作负载与滚动策略
-先确认对象类型：无状态用 Deployment，持续身份与存储用 StatefulSet，短任务用 Job/CronJob，需要复杂发布用 Rollout；不要为了“高级”把无状态服务改成有状态。检查 replicas、selector、labels、template、image digest、command/args、port、serviceAccountName、restartPolicy 与 terminationGracePeriodSeconds。selector 一旦创建通常不可变，标签必须与 Pod template 匹配，image 禁止只用可漂移 tag。
+先确认对象类型：无状态用 Deployment，持续身份与存储用 StatefulSet，短任务用 Job/CronJob，需要复杂发布用 Rollout；不要为了“高级”把无状态服务改成有状态。检查 replicas、selector、labels、template、image digest、command/args、port、serviceAccountName、restartPolicy 与 terminationGracePeriodSeconds。
 
-滚动策略要明确 maxUnavailable/maxSurge、minReadySeconds、progressDeadlineSeconds 与回滚命令，评估升级时额外占用的 CPU、内存、数据库连接和 PDB。Deployment 不管理数据迁移，坏 schema 可能让“回滚镜像”也失败；迁移遵循兼容顺序并单独备份。检查 CronJob 并发策略、错过调度、超时与重试，避免多个实例重复副作用。审阅结果以渲染后的最终 YAML 为准，附上资源 owner、变更窗口、监控查询和回退步骤；任何没有清楚退出路径的对象都不得进入生产。
+selector 一旦创建通常不可变，标签必须与 Pod template 匹配，image 禁止只用可漂移 tag。
+
+滚动策略要明确 maxUnavailable/maxSurge、minReadySeconds、progressDeadlineSeconds 与回滚命令，评估升级时额外占用的 CPU、内存、数据库连接和 PDB。Deployment 不管理数据迁移，坏 schema 可能让“回滚镜像”也失败；迁移遵循兼容顺序并单独备份。
+
+检查 CronJob 并发策略、错过调度、超时与重试，避免多个实例重复副作用。审阅结果以渲染后的最终 YAML 为准，附上资源 owner、变更窗口、监控查询和回退步骤；任何没有清楚退出路径的对象都不得进入生产。
 
 ### E2. 生命周期与健康检查
 启动慢的服务必须考虑 startupProbe，防止 liveness 在预热阶段不断杀容器；readiness 决定 Pod 是否进入 Service/Endpoint，可检查本地依赖与启动完成标志，但不要执行昂贵、会改变状态或依赖所有下游的业务操作；liveness 只检查本进程是否进入不可恢复死锁/崩溃，不应因数据库短暂抖动杀全部副本。探针端口、路径、Host、TLS、认证、超时、周期、失败阈值和初始延迟要与真实代码版本匹配。
@@ -397,7 +445,9 @@ kubectl rollout undo deployment/order-api
 ### E3. requests、limits 与运行时
 每个长期 Pod 应定义 CPU/内存 requests，limits 的取舍依据压测与 SLO：CPU 超 limit 会被节流而不一定重启，过低会让延迟和吞吐恶化；内存超 limit 会 OOM，堆与非堆、线程栈、缓存和 page cache 要放在容器预算内。核对 QoS 类别、节点可分配资源、系统保留与超卖程度，确认调度后不会因多个大 Pod 同时启动把节点压垮。数据库连接池、线程数与副本扩缩联动，HPA 目标利用率不能建立在错误 requests 上。
 
-读取容器级 CPU throttling、working set、缺页、OOM、重启和请求延迟，而不是只看生产利用率均值。JVM/Go/Node/Python/数据库有各自内存与 GC/线程模型，优化以运行时指标为依据；不要盲目照抄“80% requests”或固定 limit。验收包含资源压力、单 Pod 峰值、滚动更新瞬时双份资源、HPA 扩容和节点维护。修改限额后观察长窗口再宣布完成，并保存前后结果；若扩容只是把数据库连接或存储 IO 打满，应先解决容量链路而不是继续加副本。
+读取容器级 CPU throttling、working set、缺页、OOM、重启和请求延迟，而不是只看生产利用率均值。JVM/Go/Node/Python/数据库有各自内存与 GC/线程模型，优化以运行时指标为依据；不要盲目照抄“80% requests”或固定 limit。验收包含资源压力、单 Pod 峰值、滚动更新瞬时双份资源、HPA 扩容和节点维护。
+
+修改限额后观察长窗口再宣布完成，并保存前后结果；若扩容只是把数据库连接或存储 IO 打满，应先解决容量链路而不是继续加副本。
 
 ### E4. 调度、拓扑与中断
 列出节点标签、污点/容忍、可用区、节点池与容量，对照 nodeSelector/affinity/anti-affinity/topologySpreadConstraints，确认约束在正常、扩容、节点维护和单域故障时都能满足。preferred 允许降级，required 硬约束可能让 Pod Pending；反亲和要确保足够候选节点并评估滚动升级额外 Pod。priorityClass 只留给有明确业务价值的系统/关键组件，避免抢占饿死其他租户。
@@ -407,26 +457,40 @@ PDB 保护自愿中断，但要与副本数、minAvailable/maxUnavailable、HPA 
 ### E5. Service、Ingress 与 Gateway
 Service 的 selector、targetPort、port、protocol、type、sessionAffinity 与 EndpointSlice 必须匹配；headless Service 与 ClusterIP 语义不同，StatefulSet 稳定 DNS 要验证。Ingress 或 Gateway API 的 Host/SNI、路径、TLS secret、重定向、超时、重写、WebSocket/gRPC、请求体限制和真实客户端 IP 要与证书与后端协议一致。入口资源由平台团队还是应用团队管理、跨 namespace 引用与允许路由、资源配额和准入要明确。
 
-安全上不能在入口处泄露管理路径、允许任意 Host 路由或信任客户端伪造的 Forwarded 头；TLS 终止位置、后端重加密、WAF/限流和日志归属写进架构。迁移 Ingress 到 Gateway API 先影子验证路由/证书/长连接，按流量分批切换并可回退，不同控制器注解不可假设兼容。验收包含未授权 namespace、错误证书、路径冲突、后端未就绪、超时和访问日志。Service 和入口只是流量规则，NetworkPolicy、认证与后端 RBAC 仍要独立提供纵深，不能用单一网关宣称全部安全。
+安全上不能在入口处泄露管理路径、允许任意 Host 路由或信任客户端伪造的 Forwarded 头；TLS 终止位置、后端重加密、WAF/限流和日志归属写进架构。迁移 Ingress 到 Gateway API 先影子验证路由/证书/长连接，按流量分批切换并可回退，不同控制器注解不可假设兼容。验收包含未授权 namespace、错误证书、路径冲突、后端未就绪、超时和访问日志。
+
+Service 和入口只是流量规则，NetworkPolicy、认证与后端 RBAC 仍要独立提供纵深，不能用单一网关宣称全部安全。
 
 ### E6. 存储、数据与回收
 逐项确认卷类型、StorageClass、访问模式、绑定模式、拓扑、容量与扩容、回收策略、加密密钥、快照/备份、复制和恢复点。RWO 本地/云盘通常不能在多节点同时挂，Pod 漂移会等待挂载或数据不可达；StatefulSet 稳定身份不等于数据库高可用，主从、quorum、复制延迟和脑裂必须由应用/数据系统设计。PVC 模板、namespace 删除、finalizer、云盘生命周期和备份保留要一起评审。
 
-初始化容器/启动脚本不可在高可用副本上重复破坏数据，迁移需幂等、锁与兼容 schema。检查临时目录、日志卷、只读根文件系统、fsGroup/权限、磁盘空间/inode 和容量告警；数据恢复要在另一个 namespace 或集群实测并核对校验和。回收策略为 Delete 的核心数据必须有独立备份与 prevent_destroy/删除保护，但保护也可能阻碍合法清理，需要有审批和演练流程。验收输出恢复 RPO/RTO、备份加密/权限、失败时影响范围及 owner，禁止在未验证卷拓扑和恢复的情况下承诺高可用。
+初始化容器/启动脚本不可在高可用副本上重复破坏数据，迁移需幂等、锁与兼容 schema。检查临时目录、日志卷、只读根文件系统、fsGroup/权限、磁盘空间/inode 和容量告警；数据恢复要在另一个 namespace 或集群实测并核对校验和。回收策略为 Delete 的核心数据必须有独立备份与 prevent_destroy/删除保护，但保护也可能阻碍合法清理，需要有审批和演练流程。
+
+验收输出恢复 RPO/RTO、备份加密/权限、失败时影响范围及 owner，禁止在未验证卷拓扑和恢复的情况下承诺高可用。
 
 ### E7. NetworkPolicy、RBAC 与 Pod Security
-先画 Pod 之间的允许矩阵：入口、应用、数据库、缓存、DNS、监控、日志、备份与外部 API，再为 ingress/egress 写最小策略。确认 CNI 支持 NetworkPolicy、实际源 IP/NAT/sidecar 语义与多策略并集，测试未授权 namespace 被拒绝、DNS 与探针可用；策略不能替代应用认证、TLS 或数据库授权。RBAC 按身份和 namespace 最小授权，特别审计 create Pod、exec、port-forward、Secrets、impersonate、escalate/bind 等高影响动作及 ClusterRoleBinding。
+先画 Pod 之间的允许矩阵：入口、应用、数据库、缓存、DNS、监控、日志、备份与外部 API，再为 ingress/egress 写最小策略。确认 CNI 支持 NetworkPolicy、实际源 IP/NAT/sidecar 语义与多策略并集，测试未授权 namespace 被拒绝、DNS 与探针可用；策略不能替代应用认证、TLS 或数据库授权。
 
-Pod Security Standards 与非 root、禁止提权、capabilities drop、只读根文件系统、seccomp/AppArmor/SELinux 配套，但不要为通过策略而使用 privileged。检查镜像来源、漏洞、运行时检测、ServiceAccount token 自动挂载与云工作负载身份；敏感 Secret 不进入 Git/日志/环境快照。验收用正负向测试证明合法服务可运行、越权被拒、策略不是只存在 YAML 而未生效，记录错误原因、审计与最小应急放行。任何长期白名单、豁免或 cluster-admin 绑定都需负责人和到期时间。
+RBAC 按身份和 namespace 最小授权，特别审计 create Pod、exec、port-forward、Secrets、impersonate、escalate/bind 等高影响动作及 ClusterRoleBinding。
+
+Pod Security Standards 与非 root、禁止提权、capabilities drop、只读根文件系统、seccomp/AppArmor/SELinux 配套，但不要为通过策略而使用 privileged。检查镜像来源、漏洞、运行时检测、ServiceAccount token 自动挂载与云工作负载身份；敏感 Secret 不进入 Git/日志/环境快照。
+
+验收用正负向测试证明合法服务可运行、越权被拒、策略不是只存在 YAML 而未生效，记录错误原因、审计与最小应急放行。任何长期白名单、豁免或 cluster-admin 绑定都需负责人和到期时间。
 
 ### E8. 可观测性与回滚闭环
-为每个工作负载定义用户 RED、资源 USE、业务成功/失败、Pod 重启、OOM/节流、探针、Deployment/Rollout、PDB、存储容量、NetworkPolicy 拒绝与入口状态指标；日志含 service/env/version/trace_id 且脱敏，Trace 属性不含秘密，Sample/Exemplar 配置可信。告警要基于 SLO 与可行动条件，附 Runbook、owner、分组和抑制；无数据、抓取失败和全部未就绪不能显示为健康。
+为每个工作负载定义用户 RED、资源 USE、业务成功/失败、Pod 重启、OOM/节流、探针、Deployment/Rollout、PDB、存储容量、NetworkPolicy 拒绝与入口状态指标；日志含 service/env/version/trace_id 且脱敏，Trace 属性不含秘密，Sample/Exemplar 配置可信。
 
-发布流保留渲染 YAML、镜像 digest、Git commit、审批、事件、同步与 rollout 状态；回滚先暂停扩大、切流或撤流量，再恢复上一兼容制品，数据库按备份/兼容方案处理。回滚后验证 Endpoint、探针、指标、日志、业务成功、队列与数据一致性，不能只看到 Pod Running。每次演练记录最早信号、检测/恢复时间、误报、缺失数据和行动项；由不同角色按 Runbook 重建现场并核对证据。审阅通过的标志是团队能在故障前预测影响、故障中安全止血、故障后证明修复，而不是 YAML 字段看起来“齐全”。
+告警要基于 SLO 与可行动条件，附 Runbook、owner、分组和抑制；无数据、抓取失败和全部未就绪不能显示为健康。
+
+发布流保留渲染 YAML、镜像 digest、Git commit、审批、事件、同步与 rollout 状态；回滚先暂停扩大、切流或撤流量，再恢复上一兼容制品，数据库按备份/兼容方案处理。回滚后验证 Endpoint、探针、指标、日志、业务成功、队列与数据一致性，不能只看到 Pod Running。每次演练记录最早信号、检测/恢复时间、误报、缺失数据和行动项；由不同角色按 Runbook 重建现场并核对证据。
+
+审阅通过的标志是团队能在故障前预测影响、故障中安全止血、故障后证明修复，而不是 YAML 字段看起来“齐全”。
 
 ## 附录 F：加厚课程交付记录模板
 
-每次完成 K8s 生产深挖或演练，都提交一页可复核记录。第一部分写范围与版本：集群版本、运行时、CNI、入口控制器、指标后端、实验 namespace 和镜像 digest；明确指出只覆盖测试集群还是已验证生产节选。第二部分写测试矩阵：探针、QoS、调度、HPA/PDB、Gateway、存储、网络策略、RBAC 与 Pod Security 哪些做了正负向，哪些只做静态审阅，哪些尚未验证。第三部分贴事实证据：关键事件、状态码、Endpoint、CPU 节流、内存/OOM、恢复时间、数据校验与越权拒绝，不粘贴 Token 或完整敏感日志。
+每次完成 K8s 生产深挖或演练，都提交一页可复核记录。第一部分写范围与版本：集群版本、运行时、CNI、入口控制器、指标后端、实验 namespace 和镜像 digest；明确指出只覆盖测试集群还是已验证生产节选。第二部分写测试矩阵：探针、QoS、调度、HPA/PDB、Gateway、存储、网络策略、RBAC 与 Pod Security 哪些做了正负向，哪些只做静态审阅，哪些尚未验证。
+
+第三部分贴事实证据：关键事件、状态码、Endpoint、CPU 节流、内存/OOM、恢复时间、数据校验与越权拒绝，不粘贴 Token 或完整敏感日志。
 
 第四部分写结论与残余风险：哪些问题已修复，哪些依赖集群版本、CNI 或云盘能力，哪些只能在生产维护窗口验证；禁止把“本地 kind 通过”夸大成生产全链路证明。第五部分写行动项：负责人、截止时间、下一次验证方法和回退方式。最后由非执行者按清单抽查一条正向与一条负向场景，确认结果可复现，并将新增经验回写 Runbook、告警与发布策略。这样的记录既是课程加厚的验收凭据，也是团队从会使用 kubectl 走向能承担 K8s 生产责任的证据。
 
@@ -474,8 +538,8 @@ Pod Security Standards 与非 root、禁止提权、capabilities drop、只读�
 | **`Kubernetes`** | Kubernetes (K8s) | 大规模容器集群调度、自愈与滚动升级平台 |
 | **`HTTPS`** | HTTP Secure | 加了 TLS 锁的加密网页协议，防窃听防篡改 |
 | **`GitOps`** | GitOps | 把线上 K8s 配置全放进 Git，改仓库自动同步部署 |
-| **`gRPC`** | gRPC Remote Procedure Call | 高性能服务间调用框架，微服务内部常用 |
-| **`WAF`** | Web Application Firewall | 网站应用防火墙，拦截 SQL 注入、XSS 等恶意请求 |
+| **`gRPC`** | gRPC（高性能内部服务远程调用协议） Remote Procedure Call | 高性能服务间调用框架，微服务内部常用 |
+| **`WAF`** | Web Application Firewall | 网站应用防火墙，拦截 SQL 注入、XSS（跨站脚本攻击） 等恶意请求 |
 
 
 ### 精通级毕业验收项目与交付标准（Kubernetes、CI/CD 与 SRE 可观测性实战（36 课 + 6 附录））

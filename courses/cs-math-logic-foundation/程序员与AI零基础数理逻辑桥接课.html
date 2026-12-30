@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("base_math_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -182,7 +180,7 @@
 0.2₁₀ = 0.00110011001100110...₂（无限循环）</code></pre></div>
 <p>遵循 <strong>IEEE 754</strong> 标准的 64 位双精度浮点数（Python <code>float</code>、JS <code>Number</code>、C/Java <code>double</code>）只有 53 位有效尾数，必须截断舍入；两个略带舍入误差的数字相加，结果变成 <code>0.30000000000000004</code>。</p>
 <p><strong>工程替代铁律</strong>：</p>
-<div class="table-wrap"><table><thead><tr><th>场景</th><th>错误做法</th><th>正确做法</th></tr></thead><tbody><tr><td>电商价格、工资、税务、账务</td><td>用 <code>float</code> 存元并用 <code>==</code> 判断相等</td><td><strong>方案 1</strong>：全部乘 100 存最小整数单位“分”（如 <code>19.90 元</code> 存整数 <code>1990</code>）&lt;br&gt;<strong>方案 2</strong>：用精确十进制库（Python <code>Decimal(&quot;0.1&quot;)</code>、Java <code>BigDecimal</code>）</td></tr><tr><td>物理/图形/科学计算比较</td><td><code>if x == 0.3:</code></td><td>使用误差容限：<code>abs(x - 0.3) &lt; 1e-9</code></td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>场景</th><th>错误做法</th><th>正确做法</th></tr></thead><tbody><tr><td>电商价格、工资、税务、账务</td><td>用 <code>float</code> 存元并用 <code>==</code> 判断相等</td><td><strong>方案 1</strong>：全部乘 100 存最小整数单位“分”（如 <code>19.90 元</code> 存整数 <code>1990</code>）<br /><strong>方案 2</strong>：用精确十进制库（Python <code>Decimal(&quot;0.1&quot;)</code>、Java <code>BigDecimal</code>）</td></tr><tr><td>物理/图形/科学计算比较</td><td><code>if x == 0.3:</code></td><td>使用误差容限：<code>abs(x - 0.3) &lt; 1e-9</code></td></tr></tbody></table></div>
 <p><strong>IEEE 754 内部结构与“大数吃小数”现象</strong>：64 位双精度浮点由 <strong>1 位符号位 + 11 位指数位 + 52 位尾数位</strong>构成（隐含 1 位整数位，共约 15–17 位十进制有效精度）。若往 <code>1e16</code>（一亿亿）上直接加 <code>1.0</code>，由于指数差距超过了尾数精度窗口，加法结果仍等于 <code>1e16</code>，<code>+1.0</code> 会被静默吞掉。在累加百万条极小数（如神经网络梯度或财务分项汇总）时，优先使用 <code>math.fsum()</code> 或高精度十进制类型。</p>
 <hr />
 </div></article>
@@ -210,7 +208,7 @@
 NOT (A OR  B)  ===  (NOT A) AND (NOT B)</code></pre></div>
 <p><strong>易犯错误 vs 正确重写</strong>：</p>
 <ul><li><strong>错误取反</strong>：把 <code>!(is_logged_in &amp;&amp; is_vip)</code> 误写成 <code>!is_logged_in &amp;&amp; !is_vip</code>（漏掉了“已登录但非 VIP”的情形）。</li><li><strong>正确展开</strong>：<code>!is_logged_in || !is_vip</code>（即“未登录，或者没有 VIP”）。</li></ul>
-<p><strong>可读性技巧</strong>：超过 3 层的否定判断，先用德摩根律把 <code>NOT</code> 推到最里层，或拆成带业务含义的中间布尔变量（如 <code>is_eligible = is_logged_in and is_vip and not is_banned</code>）。</p>
+<p><strong>可读性技巧</strong>：<strong>大白话记牢</strong>：否定括号里的 <strong>“且”变“或”，“或”变“且”</strong>！例如“不是既高又富”＝“不够高，或者不够富”。超过 3 层的否定判断，先用德摩根律把 <code>NOT</code> 推到最里层，或拆成带业务含义的中间布尔变量（如 <code>is_eligible = is_logged_in and is_vip and not is_banned</code>）。</p>
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 集合直觉：SQL 的 JOIN 就是画韦恩图"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 集合直觉：SQL 的 <code>JOIN</code> 就是画韦恩图</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
@@ -223,7 +221,7 @@ NOT (A OR  B)  ===  (NOT A) AND (NOT B)</code></pre></div>
 <p>数学里的 <code>y = f(x)</code> 对应程序里的<strong>纯函数（Pure Function）</strong>：</p>
 <ol><li>相同输入必然得到相同输出；</li><li>不偷偷修改外部全局变量、文件或数据库（无副作用）。</li></ol>
 <p><strong>对比</strong>：纯函数极易复现与写单元测试；依赖全局状态的隐式函数，在并发或多线程下容易产生难以排查的偶发 Bug。</p>
-<p><strong>哈希映射（Hash Map / Python <code>dict</code> / JS <code>Map</code>）</strong>：通过哈希函数把任意键（如用户名字符串）映射为数组槽位索引，实现接近 <code>O(1)</code> 的极速键值检索，是缓存、索引与 JSON 对象解析的基础。</p>
+<p><strong>哈希映射（Hash Map / Python <code>dict</code> / JS <code>Map</code>）</strong>：通过哈希函数把任意键（如用户名字符串）映射为数组槽位索引，实现接近 <code>O(1)</code>（大白话：不管里面存 10 条还是 100 万条，查找几乎都一样快）的极速键值检索，是缓存、索引与 JSON 对象解析的基础。</p>
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 指数爆炸与大 O 复杂度直觉"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 指数爆炸与大 <code>O</code> 复杂度直觉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
@@ -280,7 +278,7 @@ def common_fast(list_a, list_b):
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：线性代数直觉（AI、游戏与图形学的钥匙）（第 15–18 课）</h2></section>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 向量：把现实万物变成一串数字"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 向量：把现实万物变成一串数字</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<ul><li><strong>几何视角</strong>：<code>[3, 4]</code> 表示在二维平面上向右 3 步、向上 4 步的有向箭头，长度（模长）为 <code>√(3² + 4²) = 5</code>。</li><li><strong>数据/AI 视角</strong>：把一个对象的多个数值特征按固定顺序打包，就是特征向量。例如一套房子可表示为 <code>[面积 95, 房间数 3, 距地铁 0.6]</code>；在 <strong>AI 大模型与 RAG 检索</strong>中，文本经 Embedding 模型映射成高维向量（如 1024 或 1536 维），<strong>语义相近的句子在高维空间里方向与距离更接近</strong>。</li></ul>
+<ul><li><strong>几何视角</strong>：<code>[3, 4]</code> 表示在二维平面上向右 3 步、向上 4 步的有向箭头，长度（模长）为 <code>√(3² + 4²) = 5</code>。</li><li><strong>数据/AI 视角</strong>：把一个对象的多个数值特征按固定顺序打包，就是特征向量。例如一套房子可表示为 <code>[面积 95, 房间数 3, 距地铁 0.6]</code>；在 <strong>AI 大模型与 RAG 检索</strong>中，文本经 <strong>Embedding（语义嵌入：把句子翻译成一串数字坐标的翻译官）</strong> 模型映射成高维向量（如 1024 或 1536 维），<strong>语义相近的句子在高维空间里方向与距离更接近</strong>。</li></ul>
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 点积与余弦相似度（AI 语义检索核心）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 点积与余弦相似度（AI 语义检索核心）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
@@ -387,38 +385,21 @@ print(&quot;Monte Carlo pi:&quot;, round(4 * inside / n, 4))</code></pre></div>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-534" class="sub-h3">一、核心实战 3 条要点</h3>
+<h3 id="sec-7-535" class="sub-h3">一、核心实战 3 条要点</h3>
 <ol><li><strong>金额与浮点比较边界</strong>：金额计算使用最小整数单位（分）或 <code>Decimal</code>/<code>BigDecimal</code>；普通浮点比较使用 <code>abs(a - b) &lt; 1e-9</code>；位运算掩码判零务必加括号 <code>(flags &amp; MASK) != 0</code>。</li><li><strong>复杂条件先化简再落代码</strong>：遇嵌套否定 <code>!(a &amp;&amp; (b || !c))</code>，应用德摩根律展开或拆成命名清晰的中间布尔变量，减少维护误判。</li><li><strong>统计结论先查基率与分位数</strong>：看性能指标同时看 <code>P50 / P95 / P99</code> 而非单一均值；看阳性率/报警率先画 1,000 人列联表确认假阳性比例。</li></ol>
-<h3 id="sec-7-539" class="sub-h3">二、高频失误排查顺序</h3>
+<h3 id="sec-7-540" class="sub-h3">二、高频失误排查顺序</h3>
 <blockquote class="callout">典型失误：取反条件漏改运算符（把 <code>!(a &amp;&amp; b)</code> 误写成 <code>!a &amp;&amp; !b</code>），或拿浮点数直接 <code>==</code> 判等引发偶发逻辑偏差。<br />排查顺序：① 列出真值表核对全部 4 种布尔组合边界；② 替换金额为整数分/<code>Decimal</code>，浮点判等改误差容限；③ 代入极小边界样本（<code>0</code>、<code>1</code>、负数、空集）手工验算一遍再跑程序验证。</blockquote>
-<h3 id="sec-7-543" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-7-544" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><code>Desmos</code> / <code>GeoGebra</code>（拖动参数滑块直观查看函数曲线、指数爆炸与斜率变化）</li><li>Python REPL（随手验算进制转换、位运算、真值表与蒙特卡洛概率模拟）</li><li><code>WolframAlpha</code>（核对代数化简与导数公式）</li></ul>
 <blockquote class="callout"><strong>组合使用流</strong>：遇模糊条件先画真值表或韦恩图 → 涉复杂度与概率先代入 <code>n = 10 / 1,000 / 1,000,000</code> 估算量级 → 编写业务计算前先手推边界算例再用脚本交叉校验。</blockquote>
 <h3 id="sec-7-551" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>SaaS</code></strong></td><td>Software as a Service</td><td>软件即服务：按月/年订阅的云端软件</td></tr><tr><td><strong><code>GPIO</code></strong></td><td>General-Purpose Input/Output</td><td>单片机通用引脚，用来读按钮或控灯/继电器</td></tr><tr><td><strong><code>幸存者偏差</code></strong></td><td>Survivorship Bias</td><td>只看到成功露面的极少数案例，忘了失败沉默的大多数</td></tr></tbody></table></div>
-<h3 id="sec-7-560" class="sub-h3">精通级毕业验收项目与交付标准（程序员与 AI 数理逻辑基础（24 课））</h3>
-<ul><li><strong>综合实战任务</strong>：针对一个真实卡点写出「问题拆解 → 决策依据 → 7 天最小行动 → 复盘记录」。核心检验术语：<code>SaaS</code>、<code>GPIO</code>、<code>幸存者偏差</code>。</li><li><strong>安全与边界红线</strong>：遇到持续情绪低谷或严重睡眠问题及时寻求专业支持（12356）。</li></ul>
-<div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>能用书面事实与反例说清为什么选 A 不选 B，而非凭情绪拍板</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>停留在摘抄概念和画大饼清单，没有可量化的验证动作</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（1 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/cs-math-logic-foundation/01-overview-concept.webp" data-ztjh-cap="离散逻辑门、集合韦恩图与思维积木桥"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/cs-math-logic-foundation/01-overview-concept.webp" alt="离散逻辑门、集合韦恩图与思维积木桥" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>离散逻辑门、集合韦恩图与思维积木桥</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "base_math_v1", "total": 26};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "base_math_v1", "total": 26, "doneKey": "base_math_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

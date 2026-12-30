@@ -1,5 +1,6 @@
 # JVM 深入、GC 调优与 Java 并发内核
 
+
 > 官方文档直链（100% 离线正文只把链接作为参考，不加载外部资源）：[OpenJDK 项目](https://openjdk.org/) · [Java 虚拟机规范](https://docs.oracle.com/javase/specs/jvms/se21/html/index.html) · [HotSpot GC Tuning Guide](https://docs.oracle.com/en/java/javase/21/gctuning/) · [Java 21 API](https://docs.oracle.com/en/java/javase/21/docs/api/)
 >
 > 版本基线：HotSpot JVM · G1 / ZGC / Parallel GC · Java 21 并发语义；前置建议：掌握 Java 基础语法、类与对象、线程基本用法，能读简单字节码和命令行日志

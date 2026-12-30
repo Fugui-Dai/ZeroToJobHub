@@ -1,5 +1,6 @@
 # Transformer 架构深解与 Hugging Face transformers 实战（24 课 + 3 附录）
 
+
 > **前置纠偏与定位**：准确术语为 **`Transformer`**（底层神经网络架构）与 **`transformers`**（Hugging Face 开源模型库），不是 “transform 框架”。前置基础：[《Python 基础》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html)、[《数理逻辑桥接课》](../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html) 与 [《PyTorch 与 AI 工程化》](../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html)。
 >
 > **安全与合规红线**：权重一律优先 **`.safetensors`**（拒绝来源不明的 `.bin`/`.pt`/`.pkl` 反序列化执行风险）；生产环境锁定 `revision` commit hash，默认禁用未经源码审查的 `trust_remote_code=True`；`HF_TOKEN`、`WANDB_API_KEY` 等凭证禁止硬编码入库；商用前核验模型与微调数据集许可证（以官方仓库最新 `LICENSE` 为准）。
@@ -43,7 +44,7 @@
 
 | 架构家族 | 注意力掩码 | 代表模型 | 强项任务 | 选型要点 |
 | :--- | :--- | :--- | :--- | :--- |
-| **Encoder-Only** | 双向可见 | BERT / RoBERTa / BGE | 分类、NER、向量 Embedding、Reranker | RAG 检索与重排首选专用双向模型 |
+| **Encoder-Only** | 双向可见 | BERT / RoBERTa / BGE | 分类、NER、向量 Embedding、Reranker | RAG（先查本地资料再让大模型作答） 检索与重排首选专用双向模型 |
 | **Decoder-Only** | 因果单向（仅看前文） | GPT / Llama / Qwen / DeepSeek | 通用对话、代码、推理、Agent | 预训练目标统一，Scaling Law 最强 |
 | **Encoder-Decoder** | 编码双向 + 解码交叉 | T5 / BART / Whisper | 翻译、摘要、语音转写 | 强输入输出映射任务经典结构 |
 
@@ -368,6 +369,8 @@ print(repr(rendered))  # 用 repr() 看清隐藏换行符 \n 与特殊结束符 
 
 ### 第 17 课 `【核心必学】` `pipeline()` 极速原型验证
 
+> **大白话理解**：`pipeline()` 是 Hugging Face 打包好的**“一键傻瓜家电”**——你只管说任务类型（比如情感分析 `sentiment-analysis`）和模型名，分词、前向推理、结果解码全替你串好了，3 行代码就能先验证效果。
+
 ```python
 from transformers import pipeline
 
@@ -411,6 +414,8 @@ for i, seq in enumerate(outs):
 
 ### 第 19 课 `【进阶精通】` `Trainer` + `bf16` + 梯度累积
 
+> **三个名词 10 秒懂**：① `Trainer`＝把训练循环封装好的自动流水线；② `bf16`＝半精度浮点数（显存占用几乎减半，现代显卡更快）；③ **梯度累积**＝显存一次塞不下 32 条数据时，每次塞 2 条连跑 16 步“攒够一车”再更新一次参数，效果等价！
+
 ```python
 from transformers import TrainingArguments
 
@@ -432,7 +437,7 @@ args = TrainingArguments(
 
 *(注：参数名以当前安装的 `transformers` 官方最新文档为准)*
 
-### 第 20 课 `【进阶精通】` `PEFT` LoRA 微调与合并权重导出
+### 第 20 课 `【进阶精通】` `PEFT` LoRA（轻量微调大模型的插件补丁） 微调与合并权重导出
 
 ```python
 from peft import LoraConfig, get_peft_model

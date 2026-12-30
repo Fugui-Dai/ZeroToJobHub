@@ -9,8 +9,9 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ext_ros2_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=2" />
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=8" />
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +21,6 @@
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
   <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="exportBtn" title="导出进度">⬇ 导出</button>
-  <button type="button" class="ctrl-btn ctrl-hide-sm" id="importBtn" title="导入进度">⬆ 导入</button>
-  <input type="file" id="importFile" accept=".json" style="display:none" />
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -71,7 +69,7 @@
 <h4 class="sub-h4">核心物理量与单位换算表（REP-103 国际标准）</h4>
 <div class="table-wrap"><table><thead><tr><th>物理量</th><th>ROS 2 约定单位</th><th>常见换算与量级参考</th><th>常见错误</th></tr></thead><tbody><tr><td>长度 / 位移</td><td>米（<code>m</code>）</td><td><code>1 m = 100 cm = 1000 mm</code></td><td>把激光雷达毫米值直接当米写入</td></tr><tr><td>角度</td><td>弧度（<code>rad</code>）</td><td><code>1 rad ≈ 57.2958°</code>；<code>π rad = 180°</code></td><td>把 <code>90°</code> 直接传入三角函数或四元数接口</td></tr><tr><td>线速度</td><td>米/秒（<code>m/s</code>）</td><td>室内巡检车常用 <code>0.2–0.8 m/s</code></td><td>把 <code>km/h</code> 当 <code>m/s</code>（差 3.6 倍）</td></tr><tr><td>角速度</td><td>弧度/秒（<code>rad/s</code>）</td><td><code>1 rad/s ≈ 9.55 rpm</code></td><td>把 <code>deg/s</code> 当 <code>rad/s</code> 导致转向猛甩</td></tr><tr><td>时间戳</td><td>秒 + 纳秒（<code>sec, nanosec</code>）</td><td>仿真须统一使用 <code>use_sim_time:=true</code></td><td>混用系统墙钟与仿真时钟导致 TF 过期</td></tr></tbody></table></div>
 <p><strong>核心概念速查（扫地机器人映射）</strong>：感知器 = 顶部 LiDAR / 沿墙红外 / 悬崖跌落传感器 / 轮速编码器；大脑 = 嵌入式 Linux 主控跑建图与覆盖路径规划；执行器 = 左右驱动轮电机、主刷电机、边刷电机与风机。</p>
-<div class="table-wrap"><table><thead><tr><th>典型错误</th><th>正确做法</th></tr></thead><tbody><tr><td>用上位机 Python 直接高频输出 PWM 控制电机</td><td>上位机 ROS 2 发 <code>/cmd_vel</code> 目标速度，底层 MCU（C/RTOS）做 1kHz 闭环 PID</td></tr><tr><td>未做急停硬断电，仅在代码里写 <code>if stop: return</code></td><td>急停按钮串入电机驱动使能/供电回路，软件死机时仍可拍停</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>典型错误</th><th>正确做法</th></tr></thead><tbody><tr><td>用上位机 Python 直接高频输出 PWM（脉宽调制调速/调压） 控制电机</td><td>上位机 ROS 2 发 <code>/cmd_vel</code> 目标速度，底层 MCU（C/RTOS）做 1kHz 闭环 PID</td></tr><tr><td>未做急停硬断电，仅在代码里写 <code>if stop: return</code></td><td>急停按钮串入电机驱动使能/供电回路，软件死机时仍可拍停</td></tr></tbody></table></div>
 <p><strong>实操任务</strong>：列出目标机器人（如两轮差速巡检车）的 4 个传感器、1 个主控算力板、2 个执行器，并分别标注其接口协议（USB / Ethernet / UART / CAN）。</p>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：坐标系 TF 与“左右手规则”（机器人第一道必过关）"><div class="lesson-head"><h3 class="lesson-title">第 2 课：坐标系 TF 与“左右手规则”（机器人第一道必过关）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
@@ -132,6 +130,8 @@ ros2 run tf2_tools view_frames</code></pre></div>
 <div class="table-wrap"><table><thead><tr><th>传感器</th><th>测量物理量</th><th>优势</th><th>局限与盲区</th><th>ROS 2 标准消息类型</th></tr></thead><tbody><tr><td><strong>2D 激光雷达（LiDAR）</strong></td><td>水平截面距离与角度</td><td>黑暗稳定、精度高（cm 级）、算力开销小</td><td>漏检悬空桌面、玻璃门、深色吸光面、低矮地毯</td><td><code>sensor_msgs/msg/LaserScan</code></td></tr><tr><td><strong>3D 激光雷达</strong></td><td>三维点云 <code>(x,y,z,intensity)</code></td><td>全向立体障碍感知，室外强光可靠</td><td>价格与功耗较高，雨雾灰尘会产生噪点</td><td><code>sensor_msgs/msg/PointCloud2</code></td></tr><tr><td><strong>IMU（6轴/9轴）</strong></td><td>线加速度 + 角速度（+磁力计）</td><td>频率高（100–1000Hz），抗瞬时遮挡</td><td>积分漂移明显，磁力计怕铁皮与高压线</td><td><code>sensor_msgs/msg/Imu</code></td></tr><tr><td><strong>RGB-D 深度相机</strong></td><td>彩色图 + 逐像素深度图</td><td>识别语义类别与悬空/低矮障碍</td><td>室外强光（红外结构光）失效、玻璃反光</td><td><code>sensor_msgs/msg/Image</code> + <code>CameraInfo</code></td></tr><tr><td><strong>轮速编码器</strong></td><td>电机转角与转速脉冲</td><td>成本极低、响应快</td><td>打滑、胎压变化会引发累计里程漂移</td><td><code>nav_msgs/msg/Odometry</code></td></tr></tbody></table></div>
 <p><strong>工程融合方案</strong>：单靠轮速计转弯易打滑漂移，单靠 IMU 双重积分几秒就飞出数十米。常规移动机器人采用 <strong><code>robot_localization</code> 包的扩展卡尔曼滤波（EKF）</strong> 融合轮速线速度 + IMU 角速度/航向，输出稳定平滑的 <code>odom -&gt; base_link</code> 里程计。</p>
 <p><strong>排障清单</strong>：① 检查雷达扫描频率（<code>ros2 topic hz /scan</code> 是否达标 10Hz）；② 确认 <code>Imu</code> 静止时 Z 轴线加速度约 <code>+9.81 m/s²</code>（判断坐标系朝向与单位）；③ 深度相机需核对 <code>camera_info</code> 焦距与畸变参数非全零。</p>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/robotics-ros2-course/02-robot-lidar-camera-fov.webp" data-ztjh-cap="移动机器人激光雷达与深度相机视野"><img src="../../assets/illustrations/robotics-ros2-course/02-robot-lidar-camera-fov.webp" alt="移动机器人激光雷达与深度相机视野" loading="lazy" decoding="async" /><figcaption>移动机器人激光雷达与深度相机视野</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课：正运动学（FK）vs 逆运动学（IK）"><div class="lesson-head"><h3 class="lesson-title">第 5 课：正运动学（FK）vs 逆运动学（IK）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>正运动学（FK，Forward Kinematics）</strong>：已知各关节角度 <code>q = [q1, q2, ..., qn]</code>，通过连杆变换矩阵（如 DH 参数或 URDF 链）连乘求末端执行器位姿 <code>T = (x, y, z, roll, pitch, yaw)</code>。结果<strong>唯一且计算极快</strong>。</li><li><strong>逆运动学（IK，Inverse Kinematics）</strong>：已知目标抓取位姿 <code>T_target</code>，反解关节角 <code>q</code>。可能出现三种情况：① <strong>无解</strong>（超出工作空间臂展）；② <strong>多解</strong>（如肘部朝上/朝下均可到达同一点）；③ <strong>奇异点（Singularity）</strong>（雅可比矩阵降秩，末端微小移动需关节无限大速度）。</li></ul>
@@ -355,6 +355,8 @@ check_urdf /tmp/my_bot.urdf</code></pre></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 保存当前 slam_toolbox 建好的地图
 ros2 run nav2_map_server map_saver_cli -f ~/maps/office_map</code></pre></div>
 <div class="table-wrap"><table><thead><tr><th>典型错误</th><th>正确做法</th></tr></thead><tbody><tr><td>建图时原地急转或高速猛冲导致地图重影错位</td><td>保持低速匀速（线速 <code>≤ 0.3 m/s</code>，角速 <code>≤ 0.5 rad/s</code>）缓慢移动，多走闭环路径</td></tr><tr><td>长走廊特征极少，2D 雷达建图滑移缩水</td><td>辅助融入可靠轮速/IMU，或在两侧适当增加临时不对称特征物</td></tr></tbody></table></div>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/robotics-ros2-course/03-slam-mapping-concept.webp" data-ztjh-cap="SLAM 同步定位与建图概念示意"><img src="../../assets/illustrations/robotics-ros2-course/03-slam-mapping-concept.webp" alt="SLAM 同步定位与建图概念示意" loading="lazy" decoding="async" /><figcaption>SLAM 同步定位与建图概念示意</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="plus" data-title="第 15 课：Nav2 自主导航栈（全局规划 vs 局部避障）"><div class="lesson-head"><h3 class="lesson-title">第 15 课：Nav2 自主导航栈（全局规划 vs 局部避障）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
 <p><strong>Nav2（Navigation2）</strong> 是 ROS 2 的标准自主导航框架，底层用 <strong>Behavior Tree（行为树）</strong> 编排任务流（规划 → 跟踪 → 失败后原地旋转/倒车/清图恢复）：</p>
@@ -376,6 +378,8 @@ ros2 run nav2_map_server map_saver_cli -f ~/maps/office_map</code></pre></div>
 ros2 control list_controllers
 ros2 topic echo --once /joint_states</code></pre></div>
 <p><strong>安全边界</strong>：真机首次下发 MoveIt 轨迹前，必须在 RViz2 中先点击 <code>Plan</code> 预览动画路径确认无穿桌与奇异翻转，速度缩放因子（<code>Velocity Scaling</code>）先调至 <code>0.1</code>（10%），确认安全后再点击 <code>Execute</code>。</p>
+
+<figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/robotics-ros2-course/01-robot-6dof-arm-joints.webp" data-ztjh-cap="六轴机械臂关节自由度与坐标系"><img src="../../assets/illustrations/robotics-ros2-course/01-robot-6dof-arm-joints.webp" alt="六轴机械臂关节自由度与坐标系" loading="lazy" decoding="async" /><figcaption>六轴机械臂关节自由度与坐标系</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课：机器人视觉与手眼标定（看得到 ≠ 抓得准）"><div class="lesson-head"><h3 class="lesson-title">第 17 课：机器人视觉与手眼标定（看得到 ≠ 抓得准）<span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
 <p>从图像像素 <code>(u, v)</code> + 深度 <code>Z</code> 还原相机坐标系 3D 点 <code>(X_c, Y_c, Z_c)</code>（针孔相机模型）：</p>
@@ -431,38 +435,24 @@ ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=true map:
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-5-652" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-5-653" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li>ROS 2 联调收不到话题，80% 源自 3 个原因：<strong>① <code>ROS_DOMAIN_ID</code> 不一致；② 局域网/防火墙拦截了 DDS 组播；③ QoS 不匹配（<code>RELIABLE</code> 订阅者收不到 <code>BEST_EFFORT</code> 发布者，雷达与相机最常见）</strong>。</li><li>坚持 <strong><code>Simulation First</code></strong>（Gazebo / Isaac Sim / MuJoCo 跑通逻辑再上真机）；真机首次自主运行<strong>手悬物理急停按钮上方、低速限幅起步</strong>。</li><li>TF 坐标树（<code>map → odom → base_link → laser_frame</code>）任意一环符号接反或时间戳不同步，都会引发建图重影或打转；调试先用 <code>view_frames</code> 与 <code>tf2_echo</code> 逐级核查。</li></ol>
-<h3 id="sec-5-657" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-5-658" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout">常见故障：TF 父子方向接反或时间戳不同步导致障碍物出现在机器人后方、QoS 不匹配导致静默收不到话题、真机无急停失控碰撞。排查顺序：① <code>ros2 topic info -v</code> 查 QoS 与 <code>ROS_DOMAIN_ID</code>；② <code>view_frames</code> 与 <code>use_sim_time</code> 查断链和时钟源；③ 动作首测架空低速、手不离物理急停。</blockquote>
-<h3 id="sec-5-660" class="sub-h3">三、常用工具与排查顺序</h3>
+<h3 id="sec-5-661" class="sub-h3">三、常用工具与排查顺序</h3>
 <ul><li><strong>Foxglove Studio</strong>：现代化 ROS 2 3D/曲线/录像可视化调试面板，比原生 RViz2 更易复盘 <code>.mcap</code>/bag。</li><li><strong><code>ros2 doctor</code> / <code>ros2 topic hz</code> / <code>rqt_tf_tree</code></strong>：通信断流、掉帧与坐标异常三板斧。</li><li><strong>Gazebo / Isaac Sim / MuJoCo</strong>：低成本验证规划与控制逻辑。</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：先 <code>ros2 topic list/info -v/hz</code> 验数据流与 QoS → RViz2/Foxglove 核查 TF 树与单位（米/弧度，右手系）→ 仿真验证通过后再低速空场真机试跑。</blockquote>
-<h3 id="sec-5-668" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-5-669" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>PID</code></strong></td><td>Proportional-Integral-Derivative</td><td>自动控制经典算法（仅控制课；OS 课指进程号）</td></tr><tr><td><strong><code>LTS</code></strong></td><td>Long-Term Support</td><td>长期支持稳定版，生产项目优先选它</td></tr><tr><td><strong><code>MCU</code></strong></td><td>Microcontroller Unit</td><td>单片机/微控制器（如 STM32/ESP32）</td></tr><tr><td><strong><code>XML</code></strong></td><td>eXtensible Markup Language</td><td>尖括号成对标签的结构化数据格式（Android 布局常用）</td></tr><tr><td><strong><code>VLM</code></strong></td><td>Vision-Language Model</td><td>视觉语言多模态模型：既能看图又能答问</td></tr><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr><tr><td><strong><code>CAN</code></strong></td><td>Controller Area Network</td><td>汽车和工业里抗干扰强、多设备共享的总线</td></tr><tr><td><strong><code>UART</code></strong></td><td>Universal Async. Receiver/Transmitter</td><td>双线串口（TX 发 / RX 收），打日志接模块必用</td></tr><tr><td><strong><code>RTOS</code></strong></td><td>Real-Time Operating System</td><td>实时操作系统，保证关键任务准点响应</td></tr><tr><td><strong><code>PWM</code></strong></td><td>Pulse Width Modulation</td><td>脉宽调制：靠快速开关调灯亮度/电机转速/舵机</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr></tbody></table></div>
-<h3 id="sec-5-688" class="sub-h3">精通级毕业验收项目与交付标准（机器人与 ROS 2 具身智能零基础到实战教程）</h3>
+<h3 id="sec-5-689" class="sub-h3">精通级毕业验收项目与交付标准（机器人与 ROS 2 具身智能零基础到实战教程）</h3>
 <ul><li><strong>综合实战任务</strong>：在台架完成最小硬件/仿真闭环（供电测量 → 驱动通信 → 异常看门狗 → 文档与 BOM）。核心检验术语：<code>YAML</code>、<code>PID</code>、<code>LTS</code>、<code>MCU</code>。</li><li><strong>安全与边界红线</strong>：无人机室内调试必先拆桨；强电/高压严守隔离与持证红线。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>连续运行稳定无复位，断电上电可恢复，实测关键波形/电压留痕</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>未测供电短路就直上电烧板，或忽略上拉/电平匹配/共地</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-  <!-- ZTJH_ILLUS_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css" />
-<section class="ztjh-illus-sec" id="ztjh-illustrations" aria-label="本课图解速览">
-  <div class="ztjh-illus-head">
-    <h2>本课图解速览（3 张）</h2>
-    <span>离线本地高清图 · 点击任意图片可放大查看</span>
-  </div>
-  <div class="ztjh-illus-grid"><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/robotics-ros2-course/01-robot-6dof-arm-joints.webp" data-ztjh-cap="六轴机械臂关节自由度与坐标系"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/robotics-ros2-course/01-robot-6dof-arm-joints.webp" alt="六轴机械臂关节自由度与坐标系" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">01</span><span>六轴机械臂关节自由度与坐标系</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/robotics-ros2-course/02-robot-lidar-camera-fov.webp" data-ztjh-cap="移动机器人激光雷达与深度相机视野"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/robotics-ros2-course/02-robot-lidar-camera-fov.webp" alt="移动机器人激光雷达与深度相机视野" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">02</span><span>移动机器人激光雷达与深度相机视野</span></figcaption></figure><figure class="ztjh-illus-card" data-ztjh-zoom="../../assets/illustrations/robotics-ros2-course/03-slam-mapping-concept.webp" data-ztjh-cap="SLAM 同步定位与建图概念示意"><div class="ztjh-illus-imgwrap"><img src="../../assets/illustrations/robotics-ros2-course/03-slam-mapping-concept.webp" alt="SLAM 同步定位与建图概念示意" loading="lazy" decoding="async"></div><figcaption><span class="ztjh-illus-idx">03</span><span>SLAM 同步定位与建图概念示意</span></figcaption></figure></div>
-</section>
-<div class="ztjh-illus-lb" id="ztjhIllusLb" role="dialog" aria-modal="true" aria-label="图解放大预览">
-  <img id="ztjhIllusLbImg" src="" alt="" />
-  <p id="ztjhIllusLbCap"></p>
-</div>
-<script src="../../assets/course-runtime/illus.js"></script>
-<!-- ZTJH_ILLUS_END -->
-</main>
+  </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "ext_ros2_v1", "total": 24};</script>
-<script src="../../assets/course-runtime/course.js?v=2"></script>
+<script>window.ZTJH_COURSE = {"prefix": "ext_ros2_v1", "total": 24, "doneKey": "ext_ros2_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
+<script src="../../assets/course-runtime/course.js?v=7"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>
 <!-- ZTJH_HL_END -->

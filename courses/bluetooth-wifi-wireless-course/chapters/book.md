@@ -1,5 +1,6 @@
 # 蓝牙（Classic / BLE）与 Wi-Fi 无线互联开发实战（含 Android 专题）（40 课 + 4 附录）
 
+
 > **安全与时效边界**：所有漏洞章节只解释公开成因、影响与升级加固，不提供破解、伪造地址、窃听、绕过权限或攻击他人设备的代码；抓包必须在自有设备、授权网络或实验环境中进行。不同国家/地区的频段、发射功率、认证和 Android API 要求会变化，必须以各国法规及各平台官方最新文档为准。Android 基础可参考 [《Android 应用开发》](../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html) 与 [《Android Framework》](../android-framework-course/android_framework_course.html)，低速设备业务可衔接 [《物联网 IoT 全链路》](../iot-internet-of-things-course/物联网IoT_全链路零基础到工程教程.html)，协议栈底层可继续学习 [《Linux 内核与 Android 驱动》](../linux-android-driver-course/Linux内核与Android驱动开发实战_字符设备_DTS_I2C_HAL教程.html)。
 
 ## 阶段一：零基础破冰——无线射频直觉、协议全景与选型逻辑（第 1–6 课）
@@ -325,7 +326,7 @@ Wi-Fi Direct 的 `Group Owner` 类似小型 AP，其他设备为 Client。Androi
 
 `WPS` 曾用于简化配网，但历史上存在安全和实现风险，现代产品应核对平台/路由器最新建议，优先采用受保护的扫描二维码、带认证的配网或用户手动输入。应用不能通过强制 PIN、解析路由器 WPS 或伪造 P2P 身份绕过用户授权。所有直连方案都要设计退出、清理群组和恢复路由，避免用户离开页面后手机仍绑定临时网络。
 
-临时网络的用户界面要明确区分“直连设备”与“可上网”。LocalOnlyHotspot 不承诺互联网，业务若只需传文件可正常工作；若后续还要访问云端，应在设备/系统边界提供转接或重新加入家庭网络，而不是静默把用户流量绑到无互联网热点后显示模糊的失败。P2P 群组的 IP、DHCP、名称解析与服务发现也因厂商而异，应用应优先使用系统推荐流程与协商结果，记录失败时的 group owner、状态码与网络能力。
+临时网络的用户界面要明确区分“直连设备”与“可上网”。LocalOnlyHotspot 不承诺互联网，业务若只需传文件可正常工作；若后续还要访问云端，应在设备/系统边界提供转接或重新加入家庭网络，而不是静默把用户流量绑到无互联网热点后显示模糊的失败。P2P 群组的 IP、DHCP（路由器自动发 IP 的机制）、名称解析与服务发现也因厂商而异，应用应优先使用系统推荐流程与协商结果，记录失败时的 group owner、状态码与网络能力。
 
 ### 第 19 课 `【核心必学】` mDNS、NSD、DNS-SD、Wi-Fi Aware 与 Wi-Fi RTT
 
@@ -455,6 +456,7 @@ val settings = ScanSettings.Builder()
 scanner.startScan(listOf(filter), settings, scanCallback)
 ```
 
+
 上面只是 API 结构示意，正式代码还要处理权限、蓝牙开关、扫描回调生命周期与超时。扫描不是越久越好：后台高占空比会耗电并受系统限制；频繁启停也可能触发扫描节流，常见资料会提到 30 秒内 5 次扫描窗口，但系统版本与后台/前台策略会变化，应以目标 Android 官方文档实测为准。发现目标或超时后及时 `stopScan`，再发起有界连接。
 
 | 配置 | 适合场景 | 注意 |
@@ -470,7 +472,9 @@ scanner.startScan(listOf(filter), settings, scanCallback)
 
 `BluetoothGattCallback` 接收连接状态、服务发现、读写、描述符、MTU 与通知回调。`onServicesDiscovered`、`onMtuChanged`、`onCharacteristicChanged` 等回调很可能在不同线程触发，而 Android `BluetoothGatt` 对同一事务内的并发操作并不保证可组合。若在一个回调里同时发多个读/写/描述符请求，后发操作可能返回 `false` 或触发不可预测错误。
 
-正确做法是建立单一 `BLE Queue` / `Operation Queue`：每个操作包含类型、目标、参数、超时与完成回调；同一时间只允许一个 GATT 操作在途，收到对应回调或超时后关闭/清理，再发下一个。连接使用 `TRANSPORT_LE` 明确传输类型（公开 API 支持时），扫描结束再连接，失败释放旧 GATT，避免同时保留多个未关闭的 `BluetoothGatt`。`status 133` 是常见泛化错误，可能与连接时序、并发、资源耗尽、信号或厂商实现相关，不能只靠“重试魔法”。
+正确做法是建立单一 `BLE Queue` / `Operation Queue`：每个操作包含类型、目标、参数、超时与完成回调；同一时间只允许一个 GATT 操作在途，收到对应回调或超时后关闭/清理，再发下一个。连接使用 `TRANSPORT_LE` 明确传输类型（公开 API 支持时），扫描结束再连接，失败释放旧 GATT，避免同时保留多个未关闭的 `BluetoothGatt`。
+
+`status 133` 是常见泛化错误，可能与连接时序、并发、资源耗尽、信号或厂商实现相关，不能只靠“重试魔法”。
 
 | 症状 | 优先检查 | 修复方向 |
 | :--- | :--- | :--- |
@@ -487,6 +491,7 @@ queue.push(writeDescriptor(cccd))
 queue.push(writeCharacteristic(command))
 onCallbackOrTimeout -> queue.finishCurrent() -> queue.next()
 ```
+
 
 队列必须区分“连接生命周期”和“普通操作”：断开时清空未执行命令并通知调用方，不能继续向失效 GATT 写。每个操作设置超时与唯一 ID，防止旧回调误完成新操作。日志记录状态码、耗时、重试次数和 MTU，不记录密钥和完整隐私数据。`onCharacteristicChanged` 回调要复制数据并转入业务流，避免持有协议栈缓冲；高并发业务再由应用层限流、合并和背压。
 
@@ -509,7 +514,9 @@ onCallbackOrTimeout -> queue.finishCurrent() -> queue.next()
 
 ### 第 28 课 `【进阶精通】` 经典 BluetoothSocket、音频路由与后台保活
 
-经典蓝牙在 Android 上常通过 `BluetoothSocket` 进行 RFCOMM 字节流通信。发起连接通常使用 `createRfcommSocketToServiceRecord`，服务端通过 `listenUsingRfcommWithServiceRecord` 监听；两端必须匹配 UUID、设备已配对或按流程配对，并且有 `BLUETOOTH_CONNECT` 等适用权限。Socket 的流是字节流，应用要自己实现帧长、校验、超时与断线清理，不能把一次 `read()` 当完整业务包。
+经典蓝牙在 Android 上常通过 `BluetoothSocket` 进行 RFCOMM 字节流通信。发起连接通常使用 `createRfcommSocketToServiceRecord`，服务端通过 `listenUsingRfcommWithServiceRecord` 监听；两端必须匹配 UUID、设备已配对或按流程配对，并且有 `BLUETOOTH_CONNECT` 等适用权限。
+
+Socket 的流是字节流，应用要自己实现帧长、校验、超时与断线清理，不能把一次 `read()` 当完整业务包。
 
 音频路由是另一套系统能力。A2DP、HFP/HSP 的连接、焦点、麦克风与通话语义由系统通信栈和音频策略管理，普通 App 不能任意把通话或系统音乐绕过路由。应用可通过公开 AudioManager/MediaSession 等 API 响应设备变化并声明使用场景，但需尊重其他应用与用户选择。把“蓝牙耳机已连接”误当“当前媒体一定输出到耳机”，常在车载或来电时产生错误。
 
@@ -521,6 +528,7 @@ onCallbackOrTimeout -> queue.finishCurrent() -> queue.next()
     android:foregroundServiceType="connectedDevice"
     android:exported="false" />
 ```
+
 
 产品的 `battery` 设计应把“连接时延—耗电”写清：间歇同步、通知订阅、BLE 连接参数、前台服务通知与用户暂停按钮共同作用。息屏测试和 Android 14–16 后台类型审核应在多个厂商真机进行，记录被系统杀掉的日志与恢复路径。用户离开设备、主动断开或长时间无任务后，应终止强连接并让设备回到低功耗广播状态。
 
@@ -545,6 +553,7 @@ connectivityManager.requestNetwork(request, callback)
 // 在 onAvailable(network) 后按业务需要：
 // connectivityManager.bindProcessToNetwork(network) 或 network.socketFactory
 ```
+
 
 绑定前要确认该 Network 具有 `NET_CAPABILITY_INTERNET` 等业务所需能力；IoT 本地热点可能没有互联网，不能强制要求上网能力再报“无网”。切换后应记录回调顺序，释放时在 `finally` 中 `unregisterNetworkCallback` 与恢复旧绑定。不要通过断开其他 App 网络、频繁弹出系统 UI、构建恶意建议或伪造 Captive Portal 来抢网；用户拒绝就是明确结果。
 
@@ -591,7 +600,9 @@ Wi-Fi 从应用到物理层可沿“Framework/Connectivity → Wi-Fi 服务 → 
 | 内核 | cfg80211、mac80211、驱动 | 配置管理、MAC 802.11 子系统与硬件驱动 |
 | 射频/固件 | PHY、固件、校准参数 | 信道、功率、速率与认证能力 |
 
-`nl80211` 是 Linux/Android 常见的用户空间与内核无线配置接口，`cfg80211` 提供配置管理框架，`mac80211` 是许多软 MAC 驱动使用的内核框架。应用开发者通常不直接发 nl80211 命令，也不应获取根权限篡改系统无线配置；根因分析由平台/驱动工程师在授权设备上进行。继续深入可结合 [《Android Framework》](../android-framework-course/android_framework_course.html) 与 [《Linux 内核与 Android 驱动》](../linux-android-driver-course/Linux内核与Android驱动开发实战_字符设备_DTS_I2C_HAL教程.html)。
+`nl80211` 是 Linux/Android 常见的用户空间与内核无线配置接口，`cfg80211` 提供配置管理框架，`mac80211` 是许多软 MAC 驱动使用的内核框架。应用开发者通常不直接发 nl80211 命令，也不应获取根权限篡改系统无线配置；根因分析由平台/驱动工程师在授权设备上进行。
+
+继续深入可结合 [《Android Framework》](../android-framework-course/android_framework_course.html) 与 [《Linux 内核与 Android 驱动》](../linux-android-driver-course/Linux内核与Android驱动开发实战_字符设备_DTS_I2C_HAL教程.html)。
 
 ```bash
 # 仅限自有开发机/授权的只读排障示例，不同发行版命令可用性不同
@@ -601,13 +612,16 @@ nmcli device status
 logcat -b all -s WifiService wpa_supplicant
 ```
 
+
 排障时从用户现象向上追：无法打开 Wi-Fi 是权限/服务/硬件开关；能看到 SSID 但连不上可能是认证、密钥、PMF/企业证书或 AP 策略；连上无网应检查 DHCP、DNS、Captive Portal 与路由；频繁 disassoc 则看信号、干扰、驱动日志与漫游。不要简单把“连接失败”归为 App，也不要用非公开 API 替换系统网络栈。
 
 ### 第 33 课 `【进阶精通】` 2.4GHz 共存：AFH、PTA 与空口协同
 
 手机、手表、耳机和 IoT 设备常把 Wi-Fi、Classic 与 BLE 集成在同一芯片或同一机壳内，多个无线模块共享天线与频谱，于是发生 `coexistence`。典型冲突是 2.4GHz Wi-Fi 正在高速传数据，BLE 还要频繁广播/连接，二者同时发射会互相饱和接收。芯片通常通过时分仲裁、优先级和模式协调降低冲突，而不是让应用各自“调到最大功率”。
 
-`AFH`（Adaptive Frequency Hopping）是蓝牙自适应跳频，会根据信道质量避开被 Wi-Fi/其他干扰长期占用的频点；`PTA`（Packet Traffic Arbitration）是 Wi-Fi 与蓝牙共处理器之间按优先级、时隙和业务类型协调收发的机制，可能由硬件、固件和平台策略一起实现。不同芯片的 PTA 线、共存策略与 Android 版本差异很大，App 只能看到吞吐、延迟与断连结果，不能直接控制仲裁器。
+`AFH`（Adaptive Frequency Hopping）是蓝牙自适应跳频，会根据信道质量避开被 Wi-Fi/其他干扰长期占用的频点；`PTA`（Packet Traffic Arbitration）是 Wi-Fi 与蓝牙共处理器之间按优先级、时隙和业务类型协调收发的机制，可能由硬件、固件和平台策略一起实现。
+
+不同芯片的 PTA 线、共存策略与 Android 版本差异很大，App 只能看到吞吐、延迟与断连结果，不能直接控制仲裁器。
 
 | 工作负载 | 结果 | 调和策略 |
 | :--- | :--- | :--- |
@@ -677,6 +691,7 @@ btmon
 sudo tcpdump -i any -w authorized-lab.pcap
 ```
 
+
 `adb bugreport` 与抓包可能包含账号、位置、设备标识和业务流量，不能上传公共网盘；收集前做最小化与脱敏，测试结束删除敏感原始文件。分析时先统一时钟、标注扫描/连接/写 CCCD/固件升级时间线，再对照 API 日志和 HCI 状态码。不要一开始就修改底层参数；没有证据的调参只会制造更多变量。
 
 常见误区是把 `tcpdump` 看不到加密内容当成“没通信”，或只看手机日志而忽略外设端。BLE 问题至少对齐手机 App、Android 系统、HCI、外设日志四层；Wi-Fi 问题对齐 App NetworkCallback、系统网络、DHCP/DNS、抓包与 AP。每次修复只改变一个因素并重新测量，才能把根因写进复盘。
@@ -723,6 +738,7 @@ certification_flow:
   -> certificate_and_label -> MP_build_freeze -> production_audit
 ```
 
+
 认证排期要与产品计划并行，不能等 App 上架前一周才开始。硬件改天线、换屏蔽罩、升发射功率、修改射频前端或使用不同模块都可能影响测试。量产阶段还要控制物料一致性、烧录固件、MAC/证书准备和测试夹具；测试命令仅用于工厂/授权环境，不对外发布后门。产品页面宣传“Wi-Fi 7/Bluetooth 6”时必须与最终认证能力和固件实际支持一致。
 
 ### 第 39 课 `【进阶精通】` 毕业通关架构：BLE 配网 + 串行队列 + DFU + Wi-Fi 绑定
@@ -747,6 +763,7 @@ start_provision(scene)
   -> bindSelectedNetwork()
   -> ready / safeRollback()
 ```
+
 
 跨机型验收至少覆盖 Android 12 与 16、不同蓝牙芯片、Wi-Fi 仅 2.4GHz 路由器、双频合一、隐藏 SSID、弱网、来电打断、息屏、权限撤销、蓝牙/Wi-Fi 开关和电量低。性能指标包括配网 P50/P95 成功时间、GATT 命令超时率、133 重试成功率、DFU 断点恢复率、后台 30 分钟存活与耗电。所有失败都要能解释并回到安全状态，不能让用户看到永远旋转的对话框。
 
@@ -794,6 +811,7 @@ adb logcat -s BluetoothGatt BluetoothLeScanner WifiService
 ip link
 iw dev
 ```
+
 
 速查表不能代替版本化证据。每次提交问题单应附：设备型号、Android/Linux 版本、厂商构建号、App 版本、权限状态、操作时间线、期望/实际结果、RSSI/SNR 或网络状态、最小日志与复现步骤。涉及密钥、密码、Token、位置和设备标识的字段必须脱敏，外部抓包前确认授权范围。
 
@@ -925,6 +943,7 @@ for index, item in enumerate(parse_adv(TEACHING_RAW)):
         index, item["len"], item["type"], item["data"]))
 ```
 
+
 ```python
 def split_payload(total_bytes: int, mtu: int, dle_payload_cap: int = 247):
     """ATT 普通使用 MTU-3；再受教学用 DLE 载荷上限约束。"""
@@ -944,6 +963,7 @@ def split_payload(total_bytes: int, mtu: int, dle_payload_cap: int = 247):
 for mtu_value in (23, 247, 517):
     print("RESULT", split_payload(100, mtu_value))
 ```
+
 
 ```python
 def estimate_throughput(mtu: int, phy: str, interval_ms: float,
@@ -969,6 +989,7 @@ for phy_name in ("1M", "2M", "Coded"):
     print("RESULT", phy_name,
           estimate_throughput(247, phy_name, 15.0, 4))
 ```
+
 
 ```python
 def evaluate_connection_interval(interval_ms: float, slave_latency: int,
@@ -996,6 +1017,7 @@ def evaluate_connection_interval(interval_ms: float, slave_latency: int,
 print("RESULT", evaluate_connection_interval(30.0, 0, 2000.0))
 print("RESULT", evaluate_connection_interval(30.0, 4, 150.0))
 ```
+
 
 **本机验收方法与输出解释**：将四段按顺序合并为 `ble_mtu_lab.py` 后，用标准库 Python 3 执行。广播示例应解出 Flags `06`、名称 `4d7950686f6e65`（MyPhone）与 16 位服务 `0d18`（小端 0x180D）；100 字节在 MTU 23/247/517 下分别约需 5/1/1 包。吞吐模型在 MTU 247、15ms、每事件 4 包下，调度上限约 520.5 kbps，Coded 假设 PHY 上限约 87.5 kbps，因此取较小值；它是带 0.7 效率假设的数量级估算。连接参数示例中 30ms、Latency 0、Timeout 150ms 因余量不足标记 RISK，而 2000ms 示例有充足余量。
 
@@ -1046,6 +1068,7 @@ class BleOperationQueue(
 }
 ```
 
+
 模板只表达“一次只有一个操作在途”。生产实现还需为每次操作加超时、连接代次、取消、线程调度、错误映射和资源生命周期；回调不能直接执行在任意线程更新 UI。断线时应停止后续命令并完成所有等待中的 Deferred/Callback，而不是永久挂起。
 
 #### D2 Android 12–16 蓝牙/Wi-Fi 权限声明片段
@@ -1071,6 +1094,7 @@ class BleOperationQueue(
 <uses-permission
     android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
 ```
+
 
 `neverForLocation` 只在产品确实不把附近设备/Wi-Fi 信息用于推断物理位置时使用，并须满足目标 API 官方声明规则。Android 10–11 与 12+ 要做版本分支和运行时请求；定位、附近 Wi-Fi、通知与前台服务权限分别按实际功能申请。权限片段不是绕过政策或后台限制的通用钥匙。
 
@@ -1109,6 +1133,7 @@ class WifiSession(
 }
 ```
 
+
 实际产品要在 `onUnavailable/onLost`、异常和 `finally` 中释放回调与绑定，并保存/恢复原进程绑定；若只需单 socket 走目标网络，优先使用 `network.socketFactory` 避免全局影响。系统密码、SSID 与 Network 对象不得写入日志。该模板展示生命周期，不替代 Android 各版本权限、UI 与厂商回归。
 
 ## 实战要点与随身工具箱
@@ -1119,7 +1144,9 @@ class WifiSession(
 
 ### 二、常见事故复盘与排查顺序
 
-常见事故包括：Android 12+ 只写 Manifest 不做运行时申请导致静默扫不到；10 秒内反复 startScan/stopScan 触发节流；一个回调里并发发 read、write、descriptor 导致 status 133；MTU 请求未成功却按 247 分片；旧 gatt 没有 close 导致后续连接耗尽；Wi-Fi 用 4G 跑业务却以为是热点没网；BLE 配网把密码写日志；固件没有签名校验；2.4GHz 扫描占空比过高导致音频卡顿；拿未知来源 HCI 日志或恶意脚本“排障”造成隐私泄露。止损先停止重试和扩大泄露面，保留脱敏证据，再按权限 → 广播 → HCI → GATT → 应用队列/Wi-Fi 绑定逐层定位，每次只改一个变量并回归。
+常见事故包括：Android 12+ 只写 Manifest 不做运行时申请导致静默扫不到；10 秒内反复 startScan/stopScan 触发节流；一个回调里并发发 read、write、descriptor 导致 status 133；MTU 请求未成功却按 247 分片；旧 gatt 没有 close 导致后续连接耗尽；Wi-Fi 用 4G 跑业务却以为是热点没网；BLE 配网把密码写日志；固件没有签名校验；2.4GHz 扫描占空比过高导致音频卡顿；拿未知来源 HCI 日志或恶意脚本“排障”造成隐私泄露。
+
+止损先停止重试和扩大泄露面，保留脱敏证据，再按权限 → 广播 → HCI → GATT → 应用队列/Wi-Fi 绑定逐层定位，每次只改一个变量并回归。
 
 ### 三、随身工具箱与组合口诀
 
@@ -1130,7 +1157,9 @@ class WifiSession(
 
 ### 四、一招验真：带徒弟做端到端演练
 
-给一套“手机通过 BLE 给设备配网”的模拟环境：让徒弟在 Android 12+ 与旧系统分别生成权限申请，模拟 BluetoothLeScanner 找到设备、串行完成 discover/MTU/CCCD、发送加密 Wi-Fi 配置、设备连接路由器、手机通过 NetworkCallback 绑定目标网络，再人为断电、拒绝权限、制造 status 133 与弱信号。要求每条失败路径都有明确 UI、日志字段、超时、退避、资源释放与恢复方式；最后用真机或诚实标注“未硬件验证”，并让另一名同事按 Runbook 复现。能说清证据边界、做出可回滚修复，才是真正掌握无线互联。
+给一套“手机通过 BLE 给设备配网”的模拟环境：让徒弟在 Android 12+ 与旧系统分别生成权限申请，模拟 BluetoothLeScanner 找到设备、串行完成 discover/MTU/CCCD、发送加密 Wi-Fi 配置、设备连接路由器、手机通过 NetworkCallback 绑定目标网络，再人为断电、拒绝权限、制造 status 133 与弱信号。
+
+要求每条失败路径都有明确 UI、日志字段、超时、退避、资源释放与恢复方式；最后用真机或诚实标注“未硬件验证”，并让另一名同事按 Runbook 复现。能说清证据边界、做出可回滚修复，才是真正掌握无线互联。
 
 
 

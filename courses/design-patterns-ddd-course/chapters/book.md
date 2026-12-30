@@ -1,5 +1,6 @@
 # 设计模式、安全重构与领域驱动设计 DDD 实战
 
+
 > 官方文档直链（100% 离线正文只把链接作为参考，不加载外部资源）：[Refactoring Guru 设计模式](https://refactoring.guru/design-patterns) · [Martin Fowler 重构目录](https://martinfowler.com/books/refactoring.html) · [Martin Fowler 文章库](https://martinfowler.com/) · [Microsoft 架构模式](https://learn.microsoft.com/azure/architecture/patterns/)
 >
 > 版本基线：GoF 23 模式务实精讲 · 安全小步重构 · DDD 战略与战术设计；前置建议：掌握至少一门面向对象语言的类、接口、组合与基础测试；理解 Git 和简单数据库事务

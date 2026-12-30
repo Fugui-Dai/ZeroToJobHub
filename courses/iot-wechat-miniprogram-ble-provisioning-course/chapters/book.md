@@ -1,5 +1,6 @@
 # 微信小程序控制智能硬件实战：BLE 配网、GATT 协议、分包传输与商业绑定交付（24 课 + 3 附录）
 
+
 > *隐私与安全红线：小程序须按微信官方要求披露隐私保护指引并获用户同意后才调用蓝牙/定位权限；配网结束后设备须关闭无鉴权配网广播，严禁明文泄露用户 Wi-Fi 密码或管理员凭证。*
 
 > **课程衔接**：蓝牙底层理论见 [蓝牙（Classic / BLE）与 Wi-Fi 无线互联](../bluetooth-wifi-wireless-course/蓝牙BLE与WiFi无线互联开发实战_含Android专题教程.html)；Android 原生控端见 [智能硬件·UV·开关·Android 控制](../iot-smart-control-camera-uv-android-course/物联网智能硬件与Android手机控制实战_摄像头_紫外线_安全联锁与开关教程.html)。

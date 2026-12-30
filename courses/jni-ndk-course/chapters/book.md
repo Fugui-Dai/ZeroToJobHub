@@ -1,12 +1,20 @@
 # JNI 与 Android NDK 跨语言原生开发：Java/Kotlin ↔ C/C++（40 课 + 3 附录）
 
+> **一分钟学习坐标**
+> - **现行基线**：以当前稳定 JDK、Android Gradle Plugin 与 NDK 兼容表锁定工具链；原生模块用 CMake/ndk-build 明确 ABI，目标 Android 15 时核对 16KB page size 的对齐与依赖库兼容。
+> - **主线范围**：Java/Kotlin 到 JNI 桥接 → 静态注册 → 动态 RegisterNatives
+> - **完成证据**：对齐符合目标要求，APK 内 .so 齐全，应用可启动。
+> - **边界提醒**：只构建和调试自有/授权应用；原生代码启用 ASan/UBSan 做自有样例检查，禁止向生产设备注入或 Hook 未授权进程。API Key/签名密钥不得写入 .so 或日志；16KB 兼容性以官方工具和目标真机验证为准。
+
 > **前置与边界**：JNI 不是独立语言。建议先完成 [《Kotlin 基础》](../kotlin-zero-to-job/Kotlin_零基础到精通与跨平台实战教程.html)、[《C 语言》](../c-zero-to-job/index.html) 与 [《C++》](../cpp-zero-to-job/cpp_full_course.html)，写过 Android 应用后衔接 [《Android 应用开发》](../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html)。本课的 Frida、anti-debug、so 加固等内容只用于自有应用的可靠性测试、合法安全审计与产品防篡改，不用于绕过他人访问控制、制作外挂、破解商业软件或规避 DRM。
 
 ## 阶段一：零基础破冰——认识 JNI/NDK 与第一个 Native 调用（第 1–6 课）
 
 ### 第 1 课 `【零基础必修】` JNI 与 Android NDK 是什么，何时才值得用
 
-JNI（Java Native Interface）是 JVM 提供的跨语言约定，让 Java/Kotlin 可以调用 native 函数，也让 native 代码访问 Java 对象、字段和方法。Android NDK（Native Development Kit）则是 Android 上编译 C/C++、使用系统 native API 和打包 `.so` 的工具集合。两者不是同义词：JNI 定义“怎么跨界调用”，NDK 定义“在 Android 上怎么编译、链接、调试和发布”。
+JNI（Java Native Interface）是 JVM 提供的跨语言约定，让 Java/Kotlin 可以调用 native 函数，也让 native 代码访问 Java 对象、字段和方法。Android NDK（Native Development Kit）则是 Android 上编译 C/C++、使用系统 native API 和打包 `.so` 的工具集合。
+
+两者不是同义词：JNI 定义“怎么跨界调用”，NDK 定义“在 Android 上怎么编译、链接、调试和发布”。
 
 | 方案 | 适合场景 | 不适合或高风险场景 |
 | :--- | :--- | :--- |
@@ -53,6 +61,7 @@ android {
 }
 ```
 
+
 环境验收分四步：确认 `ANDROID_NDK_HOME` 或项目配置指向预期目录；在干净构建目录编译一个最小库；用 `unzip -l` 检查 APK 内 `lib/<abi>/*.so`；在对应设备或模拟器加载并调用。不要把“CMake configure 成功”当成 ABI 正确，还要检查实际 ELF 架构、依赖库和动态加载结果。
 
 ### 第 3 课 `【零基础必修】` 第一个 JNI Hello World：Kotlin external 到 C
@@ -68,6 +77,7 @@ object NativeBridge {
 }
 ```
 
+
 ```c
 #include <jni.h>
 
@@ -81,6 +91,7 @@ Java_com_example_jnidemo_NativeBridge_stringFromNative(
 }
 ```
 
+
 `JNIEXPORT` 保证符号可导出，`JNICALL` 匹配平台调用约定，`JNIEnv*` 是当前线程访问 JVM 的入口，`jobject thiz` 在 Kotlin `object` 静态方法和实例方法上有细微差别，需要按实际声明验证。`NewStringUTF` 接收 Modified UTF-8，不应拿普通 UTF-8 字符串随意越过边界；本课的简单 ASCII 输出只用于验证链路。
 
 ```cmake
@@ -89,6 +100,7 @@ project(nativebridge LANGUAGES C)
 add_library(nativebridge SHARED nativebridge.c)
 target_link_libraries(nativebridge log)
 ```
+
 
 构建后常见失败依次是：库名与 `loadLibrary` 不一致、ABI 未打进 APK、符号名编码错误、启动线程没有 `JNIEnv`、或者 native 返回了无效引用。先用 `nm -D`/`llvm-nm` 看导出，再用 `adb logcat` 看 `UnsatisfiedLinkError` 具体方法名，不要靠改 `System.loadLibrary` 猜测。第一次成功的目标是“可加载、可调用、可记录错误”，不是一次写很多接口。
 
@@ -118,6 +130,7 @@ Java_com_example_jnidemo_NativeBridge_add(
 }
 ```
 
+
 `extern "C"` 禁止 C++ 编译器修饰导出符号，JNI 入口必须使用；内部辅助函数可以正常参与 C++ 重载与命名空间。把 JNI 边界做成很薄的一层：入口负责转换类型和捕获 C++ 异常，核心算法接收 `std::span`、结构体或裸指针并返回明确的错误码。不要让 `std::string`、`std::vector` 等 C++ ABI 对象直接跨 Java 边界，也不要让异常越过 `extern "C"` 导出函数。
 
 C/C++ 风格只是语法入口，真正边界规则一致：所有 JNI 调用检查异常；区分局部/全局引用作用域；数组和字符串的获取必须成对释放；native 线程不能保存其他线程的 `JNIEnv*`。掌握这一层后，静态注册或动态注册都只是“入口如何找到函数”的差别。
@@ -145,6 +158,7 @@ adb shell setprop debug.checkjni 1
 adb shell am force-stop com.example.jnidemo
 adb logcat -s checked_jni:D AndroidRuntime:E
 ```
+
 
 不要把 CheckJNI 当成性能环境：它会额外检查、降低速度，也不保证发现所有内存错误。它的价值是快速指出边界使用错误；native 越界、UAF、数据竞争仍需要 Sanitizer、代码审查与测试。
 
@@ -188,6 +202,7 @@ JNIEXPORT void JNICALL JNI_OnUnload(JavaVM* vm, void*) {
     (void)vm;
 }
 ```
+
 
 `JNI_OnLoad` 返回 JNI 版本，失败应记录可诊断日志并返回 `JNI_ERR`，绝不能留下未处理的挂起异常继续运行。`JNI_OnUnload` 在库被卸载前处理全局缓存与轻量清理，但不要把它当作可靠退出钩子承担所有数据落盘。动态注册表的方法签名必须与 Kotlin/Java 完全一致，失败多来自包路径、签名或函数指针类型。
 
@@ -233,7 +248,10 @@ Java_com_example_jnidemo_NativeBuffer_sum(JNIEnv* env, jclass,
 }
 ```
 
-`DirectByteBuffer` 可把 native 地址映射为 Java 可访问缓冲区，`NewDirectByteBuffer(env, address, capacity)` 创建对象时不会替你管理 `free`，所有权必须清楚：谁分配、谁释放、Java 对象被 GC 后 native 是否还能使用。若 native 分配并交给 Java，通常需要原生 owner 对象或 Java `Cleaner` 回调；不要返回局部数组地址。
+
+`DirectByteBuffer` 可把 native 地址映射为 Java 可访问缓冲区，`NewDirectByteBuffer(env, address, capacity)` 创建对象时不会替你管理 `free`，所有权必须清楚：谁分配、谁释放、Java 对象被 GC 后 native 是否还能使用。
+
+若 native 分配并交给 Java，通常需要原生 owner 对象或 Java `Cleaner` 回调；不要返回局部数组地址。
 
 `GetPrimitiveArrayCritical` 可能禁用 GC，适合一两行复制或 SIMD，不适合等待 I/O、调用 Java 回调、分配另一个 JNI 对象。临界区中若再调用 `GetStringUTFChars`/`FindClass`，死锁或运行时错误会随设备时序出现。需要高频计算时，优先使用 DirectByteBuffer 或 native 分配的内存池，并明确容量、偏移、对齐和并发读写。
 
@@ -261,6 +279,7 @@ void callTick(JNIEnv* env, jclass bridge, jmethodID tick, jlong value) {
     }
 }
 ```
+
 
 `GetStaticMethodID` 的签名必须严格区分静态与实例方法，错误签名会返回 `nullptr` 并挂起 `NoSuchMethodError`。缓存 `jmethodID` 是合法优化，但 `jmethodID` 不是 JVM 对象，不需要 `DeleteLocalRef`；缓存的 `jclass`/`jobject` 若要跨调用或线程保留，则必须是 `NewGlobalRef`。类和成员变化、插件卸载、异常返回后都不能继续使用过期状态。
 
@@ -292,6 +311,7 @@ Java_com_example_jnidemo_NativeBridge_makeMany(
 }
 ```
 
+
 典型错误包括：把局部 `jclass` 保存到静态变量导致下载后失效；在循环里创建大量 `jstring` 未 `DeleteLocalRef`；把弱全局当强引用直接调用导致空/失效；全局引用只增不减形成 native leak。`PushLocalFrame`/`PopLocalFrame` 适合批量创建，但 frame 内的引用在 Pop 后全部失效，不能把返回值当局部引用继续使用。
 
 设计缓存时把“强持有”与“弱观察”分开：需要保持回调对象就创建 `NewGlobalRef` 并登记清理；只想观察缓存可用 `NewWeakGlobalRef`，每次使用前提升。所有创建点都要有退出路径和计数器，至少在测试构建统计 global/local 数量变化，配合 LSan/ASan 验证无泄漏、无悬挂。
@@ -318,6 +338,7 @@ static void release(JNIEnv*, jclass, jlong raw) {
 }
 ```
 
+
 `jlong` 是整数，不是引用；它不会触发 GC，也不替你清理 native 内存。把指针 reinterpret_cast 成 `jlong` 前要确认 64 位环境与对齐；不要从 Java 端任意伪造地址传入 `release`，否则会释放任意内存。生产接口应有非零校验、生命周期状态或通过 native registry 查找句柄，必要时采用 opaque token 而不是裸指针。
 
 RAII guard 应用于字符串、数组、global ref 和句柄：构造获取、析构释放，避免异常/提前返回遗漏。不要在析构函数抛出异常；native 回调若需要 Java 异常，应捕获 C++ 异常并在安全点 `ThrowNew`。`shared_ptr` 不能解决循环引用，也不能代替线程同步；跨线程共享对象的字段仍要锁或 immutable 设计。
@@ -340,6 +361,7 @@ static jstring safeCall(JNIEnv* env, jobject target, jmethodID id) {
     return value;
 }
 ```
+
 
 `ExceptionOccurred` 返回当前异常对象，需要时可提升为 local/global ref、读取类型与消息，最终 `DeleteLocalRef`；`ExceptionDescribe` 只适合本地调试，不应把完整 Java 堆栈或敏感参数写入线上日志。`ExceptionClear` 后可以从 JNI 默认返回值中恢复，但 Java 调用方已经收不到原因，必须设置可识别错误码或重新抛出。
 
@@ -369,6 +391,7 @@ void* worker(void* raw) {
 }
 ```
 
+
 `pthread` 生命周期尤其危险：如果 `pthread_join` 前对象已销毁，或者析构时仍被后台线程执行，会触发 UAF。用 `std::thread` 时明确 `join()`/`detach()` 策略，detach 不代表资源自动安全。`std::atomic` 适合计数器/标志，但“原子整数正确”不等于整个对象线程安全；多个字段需要一致快照时用 mutex、RCU 或 message passing。
 
 所有 native worker 应支持停止信号、超时与可观测状态。不要在持有 JNI 临界数组指针时等待线程；不要在 `JNI_OnUnload` 后继续访问 JVM。用 TSan 或压力测试验证数据竞争，确保 Detach 在每条退出路径执行，并把 attach 次数与线程 ID 记录到诊断指标。
@@ -397,6 +420,7 @@ target_compile_features(jnidemo PRIVATE cxx_std_20)
 target_link_libraries(jnidemo PRIVATE android log)
 ```
 
+
 Gradle 中用 `externalNativeBuild.cmake.path` 指向 CMake，用 `cppFlags`/`arguments` 统一配置；不要把绝对路径、个人 SDK 路径或调试开关写死在源文件。`ndk-build` 项目要检查 `APP_ABI`、`APP_STL`、`APP_PLATFORM` 与 `LOCAL_LDLIBS`，`Android.bp` 项目要遵守 Soong 的模块依赖和平台 ABI 规则。切换构建系统前先保存当前产物的 ABI、符号、哈希和行为基线。
 
 CMake 支持 `find_package`/`target_link_libraries` 的可传递依赖，但第三方库若只提供 `.a/.so` 而没有 header、ABI 与许可证清单，就让工程变得不可复现。先建立 `third_party/` 清单与 SHA-256，再决定源码集成还是 Prefab。最后在干净环境删除 `.cxx`、`build` 后重新生成，确认不是靠本机缓存“碰巧成功”。
@@ -421,6 +445,7 @@ android {
     }
 }
 ```
+
 
 `abiFilters` 过滤进入 Gradle 产物的 ABI，依赖 AAR 可能有自己的 native 库，最终 APK/Bundle 要对 `lib/` 下实际文件逐项检查。`Split APK` 可按 ABI 或屏幕等维度拆分，减小单包下载；AAB 会让商店按设备分发。`extractNativeLibs=false` 让库以未压缩形式直接从 APK 映射，通常改善启动/加载，但会增长下载体积；`useLegacyPackaging` 与旧式解包方式相关，不应把它当成“兼容所有设备”的万能开关。
 
@@ -449,6 +474,7 @@ __attribute__((visibility("default")))
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) { return JNI_VERSION_1_6; }
 ```
 
+
 ```text
 # libjnidemo.map（示例）
 {
@@ -459,11 +485,13 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) { return JNI_VERSION_1_6; }
 };
 ```
 
+
 ```cmake
 target_compile_options(jnidemo PRIVATE -fvisibility=hidden)
 target_link_options(jnidemo PRIVATE
     "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/libjnidemo.map")
 ```
+
 
 发布保留两份符号信息：设备上的 stripped `.so` 用于减小包体，CI 归档的 `unstripped` `.so`/调试符号按版本、ABI、构建号保存，供 tombstone/Simpleperf 符号化。strip 后不能再用它做精确行号溯源；把 unstripped 文件上传公共 CDN 既泄露内部符号，也可能暴露商业逻辑。符号归档要有访问控制、保留期限和与安装包哈希的映射。
 
@@ -483,12 +511,14 @@ target_link_options(jnidemo PRIVATE
 -Wl,-z,max-page-size=16384
 ```
 
+
 `flexpage` 是工具链中与 flexible page size 支持相关的术语/选项说明，并不代表任何旧库或任意链接器参数都自动安全。`max-page-size` 只影响链接结果的一部分，压缩包、ELF 程序头、依赖 `.so`、原生库加载方式与 bundle 都必须一起检查。用 NDK 自带 `llvm-readelf -lW libjnidemo.so` 查看每个 `LOAD` 段的 `Align`：若仍看到 `0x1000`，继续查 CMake 参数是否传给最终链接、是否有预编译库未替换、是否被 strip/重打包工具破坏。
 
 ```bash
 $NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf \
   -lW app/build/intermediates/merged_native_libs/release/out/lib/arm64-v8a/libjnidemo.so
 ```
+
 
 测试必须放到支持 16 KB 页的设备/模拟器与发布 ABI 上，验证启动、加载 `dlopen`、媒体/OpenGL 及第三方 SDK。不要为通过检查把所有 `.so` 强行覆盖，也不要把 `16 KB` 仅当成商店文本要求：加载器看到的实际 ELF 才是事实。CI 把 `llvm-readelf` 结果、ABI 与最终 APK/Bundle 哈希归档，NDK 升级时批量扫描所有依赖。
 
@@ -508,6 +538,7 @@ if (handle != nullptr) {
 }
 ```
 
+
 `LD_PRELOAD` 在桌面常用于注入替换库，Android 上的系统加载、应用沙箱与安全策略会限制它；安全课程只讨论自有测试环境中定位依赖和保护机制，不把预加载用于劫持他人进程。`dlsym` 返回的函数指针类型必须与 ABI 一致，符号名带 `Java_`/动态注册语义时要查正确版本。`dlclose` 后代码和全局对象可能失效，任何仍存活的函数指针或对象都不能继续使用。
 
 `SoLoader` 和 `ReLinker` 等加载器可处理多 dex、不同设备命名空间与依赖顺序问题，但会改变加载顺序和错误提示。使用前确认版本、初始化时机、依赖清单与权限；不要把“换加载器”当作修复错误签名的办法。若库加载失败，记录 `dlerror()`、目标 ABI、已装版本和依赖哈希；可降级功能应给用户明确提示，不要无提示吞错。
@@ -521,6 +552,7 @@ if (handle != nullptr) {
 __android_log_print(ANDROID_LOG_WARN, "JniDemo",
                     "load failed code=%d abi=%s", error_code, "arm64");
 ```
+
 
 Kotlin/Java 侧签名、类或回调方法若被 R8/ProGuard 重命名，native 的 `FindClass`、`GetMethodID`、`GetFieldID` 与静态符号会失效。保留规则要精确到需要反射/跨语言的类和方法，并同时保留参数与返回值；`@Keep` 只是工具识别入口，仍要检查最终 mapping 和实际包。保留全部类会拖累包体和混淆效果，保留不足则线上出现 `NoSuchMethodError`。
 
@@ -537,6 +569,7 @@ if (base == MAP_FAILED) return nullptr;
 // 由明确 owner 维护生命周期，使用 munmap(base, bytes) 释放
 ```
 
+
 共享内存不能自动解决并发。生产者与消费者要约定 offset、length、stride、对齐、fence/timestamp 与所有权，避免 ABA、双重 munmap、文件描述符泄漏和跨进程 UAF。Java `DirectByteBuffer`、`AHardwareBuffer`、媒体编解码器输出和 native 内存池可能各有锁定/释放规则；先把“谁写、谁读、何时结束”画成状态机，再选 API。
 
 安全上不要把共享映射直接交给不受信任模块无限期使用；使用长度上限、边界检查、密钥隔离与失效回调。测试包含大尺寸、并发读写、异常关闭、进程被杀和 API 不支持时的降级。目标是减少复制而非引入隐性竞态；若数据量不大，稳定的数组/缓冲区接口更简单可维护。
@@ -545,7 +578,9 @@ if (base == MAP_FAILED) return nullptr;
 
 ### 第 23 课 `【进阶精通】` ANativeWindow、AHardwareBuffer、EGL、OpenGL ES 与 Vulkan
 
-图形/相机/视频链路的 native 边界围绕缓冲区和显示目标。`ANativeWindow` 表示可提交图像的原生窗口；`AHardwareBuffer`（Java 层常称 `HardwareBuffer`）表示可被 GPU/媒体硬件共享的图形缓冲；`EGL` 连接窗口、surface 与上下文，`OpenGL ES`/Vulkan 负责渲染。它们可以通过共享纹理、外部内存或同步 fence 交换数据，具体导入/同步 API 随版本与驱动不同，必须按官方文档验证。
+图形/相机/视频链路的 native 边界围绕缓冲区和显示目标。`ANativeWindow` 表示可提交图像的原生窗口；`AHardwareBuffer`（Java 层常称 `HardwareBuffer`）表示可被 GPU/媒体硬件共享的图形缓冲；`EGL` 连接窗口、surface 与上下文，`OpenGL ES`/Vulkan 负责渲染。
+
+它们可以通过共享纹理、外部内存或同步 fence 交换数据，具体导入/同步 API 随版本与驱动不同，必须按官方文档验证。
 
 | 对象 | 作用 | 所有权/同步重点 |
 | :--- | :--- | :--- |
@@ -576,13 +611,16 @@ if (result) {
 }
 ```
 
+
 音频回调应尽量无锁、无分配、无阻塞、无日志，使用预分配环形缓冲区；在回调中调用 JNI 或获取大锁会造成欠载。媒体编解码器 buffer 大小和时间戳单位需严格核对，`INFO_OUTPUT_FORMAT_CHANGED`/`BUFFER_FLAG_END_OF_STREAM` 等状态不能忽略。硬解因设备而异，需在无硬件或格式不支持时准备软件路径与清晰失败。
 
 Native 对象生命周期要与 Activity/Surface 分开管理：暂停、锁屏、耳机拔出、来电、分辨率变化、应用进入后台都触发 stop/flush/release。音频焦点、麦克风权限与隐私由 Java/Kotlin 先处理，native 只接收已授权且已配置的参数。验收关注延迟、欠载次数、CPU、功耗、音画同步和长时间运行稳定性，而不是只看单次播放成功。
 
 ### 第 25 课 `【进阶精通】` ACameraManager、ASensorManager、AAssetManager、ALooper 与 AInputEvent
 
-NDK 提供相机、传感器、资产、事件循环与输入事件等平台入口。`ACameraManager` 枚举/打开相机并管理设备状态；`ASensorManager`/`ASensorEventQueue` 获取传感器事件；`AAssetManager` 读取 APK 内压缩/未压缩资产；`ALooper` 管理文件描述符和消息回调；`AInputEvent` 表达触摸/按键等输入。使用前先判断是否真的需要 native：多数业务的 Java/Kotlin API 更易测试，native 适合已有引擎/低延迟管线。
+NDK 提供相机、传感器、资产、事件循环与输入事件等平台入口。`ACameraManager` 枚举/打开相机并管理设备状态；`ASensorManager`/`ASensorEventQueue` 获取传感器事件；`AAssetManager` 读取 APK 内压缩/未压缩资产；`ALooper` 管理文件描述符和消息回调；`AInputEvent` 表达触摸/按键等输入。
+
+使用前先判断是否真的需要 native：多数业务的 Java/Kotlin API 更易测试，native 适合已有引擎/低延迟管线。
 
 资产读取要处理 `AAsset_getLength64`、分块读取、压缩资产随机访问限制与关闭。相机要处理权限、打开失败、设备被占用、分辨率格式、旋转/时间戳、后台释放。传感器要设置合适采样率并在 pause/stop 时注销，避免后台耗电与隐私问题。`ALooper` 回调线程不能执行长任务或访问已销毁窗口；fd 注册/移除必须成对，防止 epoll 泄漏。
 
@@ -590,7 +628,9 @@ NDK 提供相机、传感器、资产、事件循环与输入事件等平台入�
 
 ### 第 26 课 `【进阶精通】` Binder NDK 与 libbinder_ndk
 
-`Binder NDK` 允许 native 服务/客户端通过稳定 C/C++ 接口使用 Binder 机制，`libbinder_ndk` 提供 `AIBinder`、`AStatus`、`AParcel` 等基础。它常见于 AOSP 平台服务、供应商接口或明确需要原生进程通信的工程；普通应用若没有系统权限/平台环境，不应声称可以直接冒充系统 Binder 服务。先参考 [《Android Framework》](../android-framework-course/android_framework_course.html) 理解 Binder 线程池与事务模型。
+`Binder NDK` 允许 native 服务/客户端通过稳定 C/C++ 接口使用 Binder 机制，`libbinder_ndk` 提供 `AIBinder`、`AStatus`、`AParcel` 等基础。它常见于 AOSP 平台服务、供应商接口或明确需要原生进程通信的工程；普通应用若没有系统权限/平台环境，不应声称可以直接冒充系统 Binder 服务。
+
+先参考 [《Android Framework》](../android-framework-course/android_framework_course.html) 理解 Binder 线程池与事务模型。
 
 | 层次 | 关注点 | 红线 |
 | :--- | :--- | :--- |
@@ -626,9 +666,12 @@ void gray_row(const uint8_t* r, const uint8_t* g, const uint8_t* b,
 }
 ```
 
+
 示例系数不是通用色彩标准；真实灰度需确定 BT.601/709、线性/伽马、舍入、alpha 与设备色彩空间。用随机数据、边界值、非对齐长度比较 SIMD 与标量结果，再测吞吐/耗电。仅对 arm64/armv7 编译，x86 需要独立实现或标量 fallback，并在运行时按 ABI/CPU 能力选择。
 
-`@FastNative`/`@CriticalNative` 是 Android 对受控 native 方法的调用优化标注，能减少部分 JNI 边界开销，但有严格签名和运行时限制；`CriticalNative` 不能接收普通对象、不能调用 JNI、不能抛 Java 异常，且需满足目标 API/注解与调用约定。不要把它加到普通 `JNIEnv*` 方法上“碰运气提速”。先用 Simpleperf 找出真实热点，再考虑薄接口、批量缓冲与 SIMD；否则优化只增加复杂度和兼容风险。
+`@FastNative`/`@CriticalNative` 是 Android 对受控 native 方法的调用优化标注，能减少部分 JNI 边界开销，但有严格签名和运行时限制；`CriticalNative` 不能接收普通对象、不能调用 JNI、不能抛 Java 异常，且需满足目标 API/注解与调用约定。
+
+不要把它加到普通 `JNIEnv*` 方法上“碰运气提速”。先用 Simpleperf 找出真实热点，再考虑薄接口、批量缓冲与 SIMD；否则优化只增加复杂度和兼容风险。
 
 ### 第 28 课 `【进阶精通】` ASan、HWASan、UBSan、TSan、LSan 与 GWP-ASan
 
@@ -640,6 +683,7 @@ target_compile_options(jnidemo PRIVATE
     -fsanitize=address,undefined -fno-omit-frame-pointer)
 target_link_options(jnidemo PRIVATE -fsanitize=address,undefined)
 ```
+
 
 ASan 与 HWASan 通常不能在同一进程随意叠加；TSan 与 ASan 也可能要求不同构建。Android 工程需让 app 包装/运行库和所有 native 目标使用兼容 sanitizer 运行时；报告“只给某个 `.so` 加了 ASan”往往在加载阶段就失败。提前为 sanitizer 建独立 Gradle/CMake 变体、专属设备、符号和阈值，测试结束后归档脱敏报告并定位第一处非法访问。
 
@@ -657,19 +701,23 @@ llvm-symbolizer --obj=libjnidemo.so <runtime_address>
 llvm-addr2line -e libjnidemo.so -f -C <runtime_address>
 ```
 
+
 `ndk-stack` 用目录中的符号匹配栈帧，`addr2line`/`llvm-symbolizer` 可针对单个地址做内联、文件与行号还原。要确认是 PIE/ASLR 的相对地址还是实际地址，按工具与栈格式计算偏移；版本、ABI、编译优化、LTO 与 strip 都会影响结果。不要拿旧版 `.so` 解释新版崩溃，也不要把未脱敏 tombstone 上传公共问题单。
 
 线上可接入 `Breakpad` 或 `Crashpad` 生成 minidump/symbol 记录，再由受控服务上传。客户端应先取得用户授权、限制频率与大小、过滤敏感路径/令牌，并尊重商店隐私政策。Crash 上报器自身要尽量少依赖业务状态、避免递归崩溃；启动时设置好 handler 与版本信息。测试用人工可控错误或独立测试库触发真实路径，确认报告能对应符号并验证失败时不会阻塞主流程。
 
 ### 第 30 课 `【进阶精通】` LLDB、Simpleperf 与 Perfetto 联合分析
 
-性能问题分为 CPU 热点、锁竞争、内存分配、掉帧和 I/O 等待。`LLDB` 用于断点、变量、调用栈与 native crash 复现；`Simpleperf` 采样 CPU 与调用链生成火焰图；`Perfetto` 跟踪系统/应用 timeline、线程调度、binder、GPU、帧与用户自定义 trace。三者配合：先用 Perfetto 看“什么时候慢”，再用 Simpleperf 看“哪些函数耗时”，最后用 LLDB 深入某个不可解释路径。
+性能问题分为 CPU 热点、锁竞争、内存分配、掉帧和 I/O 等待。`LLDB` 用于断点、变量、调用栈与 native crash 复现；`Simpleperf` 采样 CPU 与调用链生成火焰图；`Perfetto` 跟踪系统/应用 timeline、线程调度、binder、GPU、帧与用户自定义 trace。
+
+三者配合：先用 Perfetto 看“什么时候慢”，再用 Simpleperf 看“哪些函数耗时”，最后用 LLDB 深入某个不可解释路径。
 
 ```bash
 # 具体路径和参数以 NDK/设备版本为准
 simpleperf record -p <pid> --call-graph fp -g --duration 10
 simpleperf report --sort symbol --call-graph
 ```
+
 
 采样需要在可调试或满足权限的测试构建上，Release 性能最终还要用接近发布的优化构建复测。火焰图要读“宽而深的栈”，区分单次异常与稳定热点；不要用 Debug 未优化结果决定所有 C++ 重构。LLDB attach 前确认进程生命周期、权限和会暂停线程的影响，避免在关键交互造成超时。
 
@@ -690,6 +738,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
 }
 ```
 
+
 构建 fuzz target 时与 ASan/UBSan 结合，保证目标函数可重复、无真实文件写入、无网络和私有数据；用小型 corpus 提供合法样例，再覆盖截断、长度溢出、嵌套深度、未知 tag。运行要有时间/内存上限，崩溃输入自动保存并去重。Fuzzing 发现的是“可触发路径”，还要判断是否可被外部输入到达、是否影响发布，再写回归测试。
 
 JNI 层本身不是可靠输入校验器：`jint`/数组长度来自 Java，也可能被异常状态或并发修改影响；解析器必须再次验证边界。不要为追求覆盖率在 fuzz 目标里调用 camera/network 等外部副作用 API。CI 可以按 nightly 或 PR 限制时长运行，保存最小化 crash 与符号版本；修复后用 sanitizer 重跑，而非仅加一个 `if` 掩盖根因。
@@ -705,6 +754,7 @@ target_compile_options(jnidemo PRIVATE
 target_link_options(jnidemo PRIVATE -Wl,-z,relro,-z,now)
 ```
 
+
 `JNI obfuscation` 可用于隐藏自有接口名称、降低符号泄露；`so 加固` 可能包含完整性校验、反篡改与分段保护。它们不能替代边界检查、输入验证和密钥不进客户端。加固后必须重新签名、验证 ABI/16 KB/符号归档，并确认异常恢复；过度混淆会让崩溃难以定位、无障碍/兼容性和性能回归也更难发现。只处理自有安装包，不协助绕过他人的 license、DRM、签名或商店审核。
 
 `anti-debug` 与 `Frida` 只从自有应用测试与防御角度讨论：安全团队可以在受控测试包上使用调试器/Frida 验证自有接口、重放风险和数据保护措施；生产策略应评估误报、用户支持、隐私与无障碍，不要把检测结果作为唯一阻断手段。不要提供绕过第三方检测、注入他人进程、隐藏作弊或盗版工具的方法。真正防线是服务端授权、最小权限、密钥保护、代码完整性、威胁建模与安全更新。
@@ -713,7 +763,9 @@ target_link_options(jnidemo PRIVATE -Wl,-z,relro,-z,now)
 
 ### 第 33 课 `【进阶精通】` Rust、UniFFI、jni-rs、Kotlin Native 与跨平台选型
 
-新 native 核心不一定要用 C++。`Rust` 提供所有权、`Result` 和较少的内存安全类缺陷，但仍需处理 FFI 边界、panic 策略、线程、ABI 和平台库。`UniFFI` 用接口定义生成多语言绑定，适合 Kotlin/Swift/Python 共用逻辑；`jni-rs` 直接读写 JNI，适合已有 Android 专用接口。`Kotlin Native` 可把 Kotlin 编译到 native，但仍要学习 C 互操作、内存模型与平台工具链。
+新 native 核心不一定要用 C++。`Rust` 提供所有权、`Result` 和较少的内存安全类缺陷，但仍需处理 FFI 边界、panic 策略、线程、ABI 和平台库。`UniFFI` 用接口定义生成多语言绑定，适合 Kotlin/Swift/Python 共用逻辑；`jni-rs` 直接读写 JNI，适合已有 Android 专用接口。
+
+`Kotlin Native` 可把 Kotlin 编译到 native，但仍要学习 C 互操作、内存模型与平台工具链。
 
 | 方案 | 适合 | 代价与边界 |
 | :--- | :--- | :--- |
@@ -743,6 +795,7 @@ target_compile_options(appnative PRIVATE
     -fvisibility=hidden -fstack-protector-strong)
 ```
 
+
 示例只表示目标名，不代表这些库已自动可用。实际项目要用 `add_subdirectory`、Imported Target 或 Prefab 传入正确的 include、abi、link 选项；不同 ABI 可能使用不同 neon/x86 编译路径。解码/图像输入必须检查 packet size、帧 stride、色彩格式和错误返回，OpenCV 的 Mat 与 Android Bitmap/HardwareBuffer 之间要明确拷贝与 owner。
 
 瘦身先用真实功能 profile 找出未使用模块和调试符号，再裁剪 protocol/codec/filter、语言与模型；不要删除硬解 fallback 或法律要求。测试覆盖 H.264/H.265/AAC、损坏码流、横竖屏、硬件解码器缺失、热插拔和低内存。最终应用应能说明每个原生库的来源、哈希、符号归档和许可证义务，而不是只看 APK 小了。
@@ -756,6 +809,7 @@ target_compile_options(appnative PRIVATE
 add_library(appinference SHARED inference_bridge.cpp)
 target_link_libraries(appinference PRIVATE llm onnxruntime android log)
 ```
+
 
 推理 API 与算子支持随版本变化，必须 pin 源码/二进制版本和模型哈希。模型权重、tokenizer、提示模板与配置是一套版本化资产；输出格式变化要使缓存兼容策略更新。KV cache/输入 token 占用需在创建 session 时验证，超过内存预算要返回明确错误；多线程数、线程优先级、散热和功耗需实测。量化可能有质量退化，建立固定评测集与最低质量门禁。
 
@@ -791,6 +845,7 @@ for so in dist/lib/*/*.so; do
 sha256sum dist/lib/*/*.so > native-artifacts.sha256
 ```
 
+
 门禁动作包括：拒绝缺少 NDK 版本字段的构建缓存；检查 APK/AAB 中缺失 ABI；`llvm-readelf` 找到非 `0x4000` `LOAD` 对齐即阻断或明确豁免；`nm -D` 发现意外导出内部符号；sanitizer 报告、crash/tombstone、性能基准超过阈值；unstripped 符号未按构建号上传归档。豁免需要责任人、版本和到期日，不能永久忽略。
 
 CI 缓存要有输入哈希，禁止把包含私钥、用户数据或调试证书的目录缓存为公共制品；构建秘密只在保护环境注入，日志脱敏。Windows/macOS/Linux runner 的路径与换行差异要固定，二进制产物按哈希而不是“最新构建”引用。发布后用实际设备安装升级、调用 JNI、检查 16 KB 页和第三方 SDK；将测试结果与商店/OTA 包关联，保留可回滚的上一稳定版本和完整证据链。
@@ -825,6 +880,7 @@ target_link_options(imagenative PRIVATE
 target_link_libraries(imagenative PRIVATE android log)
 ```
 
+
 验收单包括：所有 JNI 方法签名与 Kotlin 声明一致；空指针、0 长度、超长、负 stride、异常调用和重复 close 有明确结果；SIMD 与标量输出在所有边界长度一致；用 HWASan/ASan 跑损坏输入与并发；`llvm-readelf` 检查 `LOAD` 对齐，符号表只导出预期入口；真实设备矩阵验证耗时、功耗和低内存；归档 unstripped `.so`、SBOM、哈希、许可证与测试报告。
 
 性能结果不要只报“快了 N 倍”。提供平台、CPU 核、图像尺寸、线程数、是否 NEON、输入是否驻留缓存和 baseline；用 Perfetto/Simpleperf 验证瓶颈，并记录电量/发热。安全加固不能破坏可维护性：把校验放在边界、核心算法纯函数化、输出写入有上限、异常路径清空 native 资源。最后让另一名同事按 README 在干净环境重建并复跑，才算毕业。
@@ -850,7 +906,9 @@ target_link_libraries(imagenative PRIVATE android log)
 
 ### 附录 A JNI 类型描述符、三大引用表、CMake 与安全编译一页速查
 
-附录 A 把最容易在评审现场被追问的映射关系集中放在一页。真正写代码时不要靠记忆猜描述符：先用第 6 课的离线实验室生成，再用 `javap -s` 对照 Kotlin/Java 编译产物。`JNINativeMethod` 的 `signature` 不是 C 函数原型，而是 JVM 方法描述符；对象类型用 `L包/路径/类;`，数组在元素描述符前加 `[`，方法要带参数括号与返回类型，构造方法名是 `<init>` 且返回 `V`。包名里的点必须换成分号包围的斜杠，漏掉末尾分号会让 `RegisterNatives` 返回 `JNI_ERR`，而不是“稍微慢一点”的提示。
+附录 A 把最容易在评审现场被追问的映射关系集中放在一页。真正写代码时不要靠记忆猜描述符：先用第 6 课的离线实验室生成，再用 `javap -s` 对照 Kotlin/Java 编译产物。`JNINativeMethod` 的 `signature` 不是 C 函数原型，而是 JVM 方法描述符；对象类型用 `L包/路径/类;`，数组在元素描述符前加 `[`，方法要带参数括号与返回类型，构造方法名是 `<init>` 且返回 `V`。
+
+包名里的点必须换成分号包围的斜杠，漏掉末尾分号会让 `RegisterNatives` 返回 `JNI_ERR`，而不是“稍微慢一点”的提示。
 
 | JVM/Kotlin 类型 | 描述符 | JNI C/C++ 类型 | 典型签名 | 使用提醒 |
 | --- | --- | --- | --- | --- |
@@ -1032,6 +1090,7 @@ extern "C" JNIEXPORT void JNICALL JNI_OnUnload(JavaVM* vm, void*) {
 }
 ```
 
+
 这段骨架故意把类缓存、局部引用清理和 `ExceptionCheck` 放在一个最小可审阅路径里。真正项目还应在 `JNI_OnUnload` 停止后台线程、释放全局引用和注册表；对 `RegisterNatives` 失败做分项日志，避免把“加载成功但方法未注册”带到运行期。
 
 #### C-2 含 16 KB 对齐、hidden 与 version script 的 `CMakeLists.txt`
@@ -1064,6 +1123,7 @@ set_target_properties(jni_template PROPERTIES
 find_library(log-lib log REQUIRED)
 target_link_libraries(jni_template PRIVATE android ${log-lib})
 ```
+
 
 `exports.map` 的最小动态注册白名单可以写成 `{ global: JNI_OnLoad; local: *; };`。如果还使用 `Java_com_example_*` 静态注册，必须把这些精确入口加入 global 列表；不要把 `local:*` 误配成“所有函数都隐藏”，否则注册会失败。最终以 `llvm-readelf -lW` 和 `--dyn-syms` 检查产物，不能以 CMake 选项存在作为证据。
 
@@ -1100,25 +1160,34 @@ done
 exit "$status"
 ```
 
+
 脚本中的阈值是 `0x4000`，并逐条检查每个 `LOAD` 段；它不替代 `zipalign`、APK/App Bundle 打包检查、依赖库检查和真机回归。CI 中建议同时保存命令输出、`.so` 的 SHA-256、ABI、NDK 版本和构建号，回归失败时才能定位究竟是哪个输入变了。
 
 ## 实战要点与随身工具箱
 
 ### 一、常见失误复盘：崩溃现场十分钟止血顺序
 
-先把“现象”写成可复现事实：ABI、设备/系统版本、App 版本、是否 `extractNativeLibs`、是否带 sanitizer、触发输入和最小化步骤。然后按固定顺序隔离：1）从 tombstone 取信号、线程、库名、偏移和 Build ID；2）用同版本 unstripped `.so` 做 `ndk-stack`/`llvm-symbolizer`，确认是第一现场还是二次崩溃；3）打开 CheckJNI 与 `libc++_shared` 约束，先排除引用溢出、挂起异常、跨线程 `JNIEnv`；4）用 ASan/HWASan（设备支持时）或 `MALLOC_CHECK_` 之外的工具复现 UAF/越界，TSan 单独查竞态；5）修复后用同一输入、同一边界、同一 ABI 重跑并归档。不要只“加一个 try/catch”，JNI 的 Java 异常不会替你在 C++ 自动返回，C++ 异常也不应跨越 JNI 边界。
+先把“现象”写成可复现事实：ABI、设备/系统版本、App 版本、是否 `extractNativeLibs`、是否带 sanitizer、触发输入和最小化步骤。然后按固定顺序隔离：1）从 tombstone 取信号、线程、库名、偏移和 Build ID；2）用同版本 unstripped `.so` 做 `ndk-stack`/`llvm-symbolizer`，确认是第一现场还是二次崩溃；3）打开 CheckJNI 与 `libc++_shared` 约束，先排除引用溢出、挂起异常、跨线程 `JNIEnv`；4）用 ASan/HWASan（设备支持时）或 `MALLOC_CHECK_` 之外的工具复现 UAF/越界，TSan 单独查竞态；5）修复后用同一输入、同一边界、同一 ABI 重跑并归档。
+
+不要只“加一个 try/catch”，JNI 的 Java 异常不会替你在 C++ 自动返回，C++ 异常也不应跨越 JNI 边界。
 
 ### 二、一招验真：JNI 性能四本账
 
-第一本是**跨界账**：一次 native 调用能否传整块数据，而不是在 Kotlin 循环里逐像素调用；第二本是**查找账**：`FindClass`、`GetFieldID`、`GetMethodID`、`GetStaticMethodID` 是否在热路径里反复查找；第三本是**拷贝账**：`GetByteArrayElements`、`GetStringUTFChars`、`DirectByteBuffer`、`mmap` 哪一层发生了复制或锁页；第四本是**同步账**：锁、原子操作、线程 attach、回调 Java 是否让主线程等待。优化前先保存 baseline 的 CPU、wall time、内存峰值、帧时间和电量，再用 Simpleperf/Perfetto 验证瓶颈。NEON 加速只占其中一格，若瓶颈是跨界或锁，向量化只会让错误更快发生。
+第一本是**跨界账**：一次 native 调用能否传整块数据，而不是在 Kotlin 循环里逐像素调用；第二本是**查找账**：`FindClass`、`GetFieldID`、`GetMethodID`、`GetStaticMethodID` 是否在热路径里反复查找；第三本是**拷贝账**：`GetByteArrayElements`、`GetStringUTFChars`、`DirectByteBuffer`、`mmap` 哪一层发生了复制或锁页；第四本是**同步账**：锁、原子操作、线程 attach、回调 Java 是否让主线程等待。
+
+优化前先保存 baseline 的 CPU、wall time、内存峰值、帧时间和电量，再用 Simpleperf/Perfetto 验证瓶颈。NEON 加速只占其中一格，若瓶颈是跨界或锁，向量化只会让错误更快发生。
 
 ### 三、上线前 16 KB 与 ABI 发布清单
 
-先固定 ABI 矩阵与 Gradle `abiFilters`，清理陈旧 native 产物后从干净目录构建。逐个检查最终 APK/AAB 中的 `.so`：`llvm-readelf -lW` 的每个 `LOAD` 对齐是否为 `0x4000`，`DT_NEEDED` 是否都能在目标设备找到，`libc++_shared` 是否只带一份且由一致的工具链生成，version script 是否只暴露白名单入口。保留每个 ABI 的 unstripped 符号、`Build ID`、SHA-256、NDK/CMake/AGP 版本、许可证和 SBOM；在 Android 15/16 16 KB 设备或模拟器上做启动、相机、媒体、长稳和崩溃回归。最后用 strip 后的发布包复测，确认“验证的是实际发布物”，不是另一份调试产物。
+先固定 ABI 矩阵与 Gradle `abiFilters`，清理陈旧 native 产物后从干净目录构建。逐个检查最终 APK/AAB 中的 `.so`：`llvm-readelf -lW` 的每个 `LOAD` 对齐是否为 `0x4000`，`DT_NEEDED` 是否都能在目标设备找到，`libc++_shared` 是否只带一份且由一致的工具链生成，version script 是否只暴露白名单入口。
+
+保留每个 ABI 的 unstripped 符号、`Build ID`、SHA-256、NDK/CMake/AGP 版本、许可证和 SBOM；在 Android 15/16 16 KB 设备或模拟器上做启动、相机、媒体、长稳和崩溃回归。最后用 strip 后的发布包复测，确认“验证的是实际发布物”，不是另一份调试产物。
 
 ### 四、随身工具箱与交付记录
 
-随身命令只负责取证和复现：`llvm-readelf -lW` 看段对齐，`llvm-readelf --dyn-syms` 看导出符号，`llvm-nm`/`llvm-objdump` 看符号与反汇编，`ndk-stack -sym`/`llvm-symbolizer` 还原地址，`adb shell cmd package` 与设备日志确认安装/加载路径，`simpleperf` 与 `perfetto` 记录时间线。交付记录至少写：输入版本、ABI、NDK 版本、是否 sanitizer、结果摘要、失败样本、修复提交、回归证据和未验证边界。工具箱的目标不是把“看起来能跑”包装成结论，而是让同事在干净机器上按记录重放同一结果；如果无法重放，结论只能写成待验证风险。
+随身命令只负责取证和复现：`llvm-readelf -lW` 看段对齐，`llvm-readelf --dyn-syms` 看导出符号，`llvm-nm`/`llvm-objdump` 看符号与反汇编，`ndk-stack -sym`/`llvm-symbolizer` 还原地址，`adb shell cmd package` 与设备日志确认安装/加载路径，`simpleperf` 与 `perfetto` 记录时间线。
+
+交付记录至少写：输入版本、ABI、NDK 版本、是否 sanitizer、结果摘要、失败样本、修复提交、回归证据和未验证边界。工具箱的目标不是把“看起来能跑”包装成结论，而是让同事在干净机器上按记录重放同一结果；如果无法重放，结论只能写成待验证风险。
 
 
 
@@ -1133,6 +1202,7 @@ Kotlin / Java 层 ──(批量 Buffer / 避免循环高频跨界)──▶ JNI 
                                                         ▼
                   打包门禁：abiFilters 锁定 → llvm-readelf -lW 校验 16 KB 段对齐 → APK/AAB 交付
 ```
+
 
 
 ### 零基础常见名词与缩写速查表
@@ -1165,3 +1235,237 @@ Kotlin / Java 层 ──(批量 Buffer / 避免循环高频跨界)──▶ JNI 
 | **独立交付** | 换版本或异常断连时能凭日志证据迅速定位属于哪一层责任 | 只能照抄例题，换个需求或输入就卡住 |
 | **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界 |
 | **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
+
+## 专题精修：JNI / Android NDK的关键判据与可复现验收
+
+### 现行基线
+
+- 以当前稳定 JDK、Android Gradle Plugin 与 NDK 兼容表锁定工具链；原生模块用 CMake/ndk-build 明确 ABI，目标 Android 15 时核对 16KB page size 的对齐与依赖库兼容。
+
+### 版本与高风险纠偏
+
+- Ubuntu 包管理使用 apt，不要在 Ubuntu 安装 RedHat 的 yum；NDK 只装 Android SDK Manager 中的官方版本。
+- JNIEnv 不能跨线程直接缓存；工作线程经 JavaVM->AttachCurrentThread 获取，退出时对称 DetachCurrentThread。
+- 局部引用在 native 返回时释放，长循环创建的大对象要局部 DeleteLocalRef；长期持有对象用 NewGlobalRef 并成对 DeleteGlobalRef。
+- Android 15 及新设备按官方要求验证 16KB 页对齐；不能只改一个 CMake flag 就宣称兼容，需检查所有 .so 与依赖。
+- 异常不能穿过 JNI 边界任意传播；检查 ExceptionCheck，异常时清理引用并返回安全值。
+
+### 易混概念对照
+
+| 易混概念 A | 易混概念 B | 核心区别 | 实战取舍 |
+| :--- | :--- | :--- | :--- |
+| 局部引用 | 全局引用 | LocalRef 只在当前 native 调用/线程上下文有效 | 需要跨调用/跨线程长期保存时新建 GlobalRef 并成对释放。 |
+| 静态注册 | 动态注册 | 静态注册依赖导出符号命名 | 动态注册由 JNI_OnLoad/RegisterNatives 显式绑定，便于控制符号与混淆边界。 |
+| AttachCurrentThread | 直接使用缓存的 JNIEnv | 每个线程的 JNIEnv 不同，原生线程必须 Attach 后取得 | 缓存主线程 JNIEnv 到工作线程是未定义行为。 |
+| 16KB 对齐 | 普通 4KB 对齐 | 新设备可能要求 16KB | 只改某个库仍会被另一个未对齐依赖破坏，必须逐个检查 ELF LOAD segment。 |
+| CMake | ndk-build | CMake 是 Android 官方常见原生构建入口 | ndk-build 兼容旧项目，但不应混用生成流程。 |
+
+### 术语核对
+
+| 术语 | 英文全称 | 工程含义 |
+| :--- | :--- | :--- |
+| JNI | Java Native Interface | Java/Kotlin 调用本地代码的接口 |
+| NDK | Native Development Kit | Android 本地 C/C++ 工具链 |
+| ABI | Application Binary Interface | CPU/调用约定的二进制接口 |
+| JNIEnv | JNI Environment Pointer | 线程相关的 JNI 函数表 |
+| CMake | Cross-platform Make | NDK 工程常见原生构建器 |
+| 16 KB Page | 16 KB Memory Page Size | Android 15 新设备可要求的内存页对齐 |
+
+### 最小验证命令
+
+```bash
+java -version
+# 预期：输出 JDK LTS 版本
+gradlew.bat externalNativeBuildDebug
+# 预期：CMake/NDK 编译成功并生成各 ABI .so
+gradlew.bat assembleDebug
+# 预期：APK 打包成功且 lib/<abi>/ 下包含 .so
+llvm-readelf -l app/build/intermediates/.../libxxx.so
+# 预期：LOAD 段对齐显示 0x4000 或符合目标要求（16KB）
+```
+
+### 操作顺序与通过证据
+
+1. **核对 NDK 与构建器**：在 Android Studio SDK Manager 安装与 AGP 兼容的 NDK/CMake，检查 JDK 与 Gradle。 通过证据：`gradlew.bat -v` 与 SDK Manager 中的版本一致，CMake 可执行。
+2. **建立静态/动态注册样例**：声明一个 native 方法，先在 Java 侧加载 .so 并调用；再用 JNI_OnLoad 动态注册并记录签名。 通过证据：两种方式均能返回预期值；错误签名时有明确日志/异常。
+3. **验证线程和引用**：创建原生线程 AttachCurrentThread，循环创建/释放引用，返回后 DetachCurrentThread；检查日志与泄漏工具。 通过证据：线程正常退出，未出现 JNI DETECTED ERROR 或引用表溢出。
+4. **检查 16KB 与打包**：编译 arm64-v8a 等目标，运行 readelf 检查所有 .so 的 LOAD 对齐，并安装到模拟器/自有设备。 通过证据：对齐符合目标要求，APK 内 .so 齐全，应用可启动。
+
+### 工具链选择
+
+| 工具链 | 验证动作 | 通过证据 |
+| :--- | :--- | :--- |
+| Android Studio + SDK Manager | SDK Tools 中 NDK/CMake 版本 | 版本与 AGP 兼容 |
+| CMake + Ninja | `gradlew.bat externalNativeBuildDebug` | Native build 成功生成 .so |
+| LLVM readelf/nm | `llvm-readelf -l` / `llvm-nm` | 可查看 LOAD 对齐和导出符号 |
+| Ubuntu 构建容器/CI | `apt --version`；不要用 yum | 能安装 NDK 依赖与官方交叉工具链 |
+
+### 结构、内存与执行链图解
+
+#### Java/Kotlin 到 JNI 桥接
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Java/Kotlin 到 JNI 桥接                                                        │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] Java/Kotlin 声明 native 方法                                            │
+│                                       ▼                                        │
+│ [处理] System.loadLibrary 加载 .so                                             │
+│                                       ▼                                        │
+│ [处理] JNI 符号查找与动态注册                                                  │
+│                                       ▼                                        │
+│ [输出] JNIEnv 调用 native 实现并返回                                           │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 静态注册
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 静态注册                                                                       │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] Java 类/方法名与签名                                                    │
+│                                       ▼                                        │
+│ [处理] JNIEXPORT 导出 JNIEXPORT                                                │
+│                                       ▼                                        │
+│ [处理] JNIEXPORT 依赖符号命名规则                                              │
+│                                       ▼                                        │
+│ [输出] 匹配失败时 JNI_OnLoad/日志核对                                          │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 动态 RegisterNatives
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 动态 RegisterNatives                                                           │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] JNINativeMethod 方法表                                                  │
+│                                       ▼                                        │
+│ [处理] JNI_OnLoad 获取 JNIEnv                                                  │
+│                                       ▼                                        │
+│ [处理] FindClass 并 RegisterNatives                                            │
+│                                       ▼                                        │
+│ [输出] 返回 JNI_VERSION_1_6 或约定版本                                         │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 局部/全局引用生命周期
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 局部/全局引用生命周期                                                          │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] native 调用创建 LocalRef                                                │
+│                                       ▼                                        │
+│ [处理] 函数返回 JNI 自动释放 LocalRef                                          │
+│                                       ▼                                        │
+│ [处理] 全局缓存用 NewGlobalRef                                                 │
+│                                       ▼                                        │
+│ [输出] 退出/卸载时 DeleteGlobalRef                                             │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 线程 Attach/Detach
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 线程 Attach/Detach                                                             │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] JavaVM->AttachCurrentThread                                             │
+│                                       ▼                                        │
+│ [处理] 线程本地 JNIEnv                                                         │
+│                                       ▼                                        │
+│ [处理] 执行 JNI 调用                                                           │
+│                                       ▼                                        │
+│ [输出] Attach 过的线程 DetachCurrentThread                                     │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### JNI 异常与资源清理
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ JNI 异常与资源清理                                                             │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 调用 Java 方法后 ExceptionCheck                                         │
+│                                       ▼                                        │
+│ [处理] 异常分支释放局部/全局引用                                               │
+│                                       ▼                                        │
+│ [处理] 返回默认值或把异常留给 Java                                             │
+│                                       ▼                                        │
+│ [输出] 日志记录类名/方法名                                                     │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### CMake/NDK 构建
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ CMake/NDK 构建                                                                 │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] CMakeLists 配置 target 与 ABI                                           │
+│                                       ▼                                        │
+│ [处理] NDK 交叉编译器生成 .so                                                  │
+│                                       ▼                                        │
+│ [处理] Gradle 打包到 APK                                                       │
+│                                       ▼                                        │
+│ [输出] 符号/对齐/依赖检查                                                      │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 16KB 页对齐发布检查
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ 16KB 页对齐发布检查                                                            │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ [触发] 确认目标页大小要求                                                      │
+│                                       ▼                                        │
+│ [处理] 链接器/ELF 对齐设置                                                     │
+│                                       ▼                                        │
+│ [处理] 检查每个 .so 的 PT_LOAD alignment                                       │
+│                                       ▼                                        │
+│ [输出] 真机安装与运行验证                                                      │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 可运行案例：动态注册与线程 Attach 检查
+
+```text
+static jint add(JNIEnv* env, jobject, jint a, jint b) {
+    return a + b;
+}
+
+static const JNINativeMethod methods[] = {
+    {"add", "(II)I", (void*) add}
+};
+
+JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
+    JNIEnv* env = nullptr;
+    if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) return JNI_ERR;
+    jclass cls = env->FindClass("com/example/NativeBridge");
+    if (!cls) return JNI_ERR;
+    if (env->RegisterNatives(cls, methods, 1) != 0) return JNI_ERR;
+    return JNI_VERSION_1_6;
+}
+```
+
+**预期结果**：Java/Kotlin 的 NativeBridge.add(2,3) 返回 5；JNI_OnLoad 成功注册方法，日志无 UnsatisfiedLinkError。另建原生线程时应 AttachCurrentThread，完成后 DetachCurrentThread。
+
+### 真实报错与修复
+
+- **JNI ERROR (app bug): accessed stale Local Reference**：不要跨 native 调用保存 LocalRef；需要持有时 NewGlobalRef，并在专用清理路径 DeleteGlobalRef。
+- **JNI DETECTED ERROR IN APPLICATION: thread ... not attached**：原生线程先 AttachCurrentThread 获取 JNIEnv，退出 Detach；不要在子线程复用主线程 JNIEnv。
+- **java.lang.UnsatisfiedLinkError: No implementation found for ...**：核对 `System.loadLibrary` 名称、ABI、JNIEXPORT 符号或 RegisterNatives 签名，解压 APK 检查 .so。
+- **Relocation overflow / LOAD segment alignment 0x1000**：检查目标 16KB 页要求、链接器参数与所有依赖 .so；用 readelf 逐个核对，不要只看主库。
+
+### 老工程师的边界提醒
+
+- 把 Java 调用、JNI 符号、线程 Attach、引用生命周期、异常检查和 CMake 打包画成一条链，任何一段断开都会出现 UnsatisfiedLinkError 或崩溃。
+- LocalRef 不是永久句柄；跨调用持有必须 NewGlobalRef，并安排 DeleteGlobalRef。
+- JNIEnv 是线程相关的；JavaVM 可跨线程保存，但 JNIEnv 必须 Attach 后获取。
+- 16KB 页对齐需要检查 APK 中每个原生库及其依赖，不只看自己的 target。
+
+> [!WARNING]
+> **安全与合规边界**：只构建和调试自有/授权应用；原生代码启用 ASan/UBSan 做自有样例检查，禁止向生产设备注入或 Hook 未授权进程。API Key/签名密钥不得写入 .so 或日志；16KB 兼容性以官方工具和目标真机验证为准。
