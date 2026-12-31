@@ -653,6 +653,28 @@ export NCCL_DEBUG=INFO
 export TORCH_NCCL_ASYNC_ERROR_HANDLING=1
 ```
 
+#### R3 定向补强 · gpu-cuda-triton-infra
+
+##### 反适用边界：什么时候不要用
+高 occupancy 不代表更快：带宽、寄存器、共享内存、分支 warp divergence 都限制性能；小 kernel 可能被启动开销击败。CPU 端 `cudaDeviceSynchronize` 到处加会失去异步，但去掉后必须管理 stream、事件与缓冲区生命周期；Triton 不是无代价 Python，block/warp 配置与硬件架构相关。不要用 benchmark 默认缓存结果或只跑大 batch 宣称普适，安全关键数值的 NaN、边界与确定性要先核对。一个简单矩阵乘改用官方 cuBLAS/PyTorch 内核，通常比重写更快。
+
+##### 最小实践闭环：一个小 kernel 的三类瓶颈
+只实现逐元素加或缩放，先与官方库/CPU 小样例核对结果，再扫不同大小和 block 配置。用厂商官方 profiler 看内存带宽、warp stall 与寄存器，不只看 runtime；分别缩小数据、增加 block、改共享内存，记录一个瓶颈改善是否让另一个指标恶化。完成证据包括 GPU/驱动/库版本、正确性边界（NaN/越界）、冷热计时、反复取中位数、内存传输是否计入、CPU fallback 与 Triton/CUDA 对照；没有兼容 GPU 时只做静态检查与纸面资源分析并明确未实测。
+
+##### 闭卷自测
+<details class="qa-box">
+<summary>1. 为什么第一次运行明显慢？</summary>
+<p>包含编译、模块加载与缓存冷启动；性能应区分预热后稳定态和首次成本。</p>
+</details>
+<details class="qa-box">
+<summary>2. 合并访存为什么重要？</summary>
+<p>相邻线程访问连续地址可更好利用 cache line/带宽；随机跨步会增事务数，但实际以硬件和 profiler 为准。</p>
+</details>
+<details class="qa-box">
+<summary>3. 共享内存越多越好吗？</summary>
+<p>不。它挤占 SM 资源并可能降低 occupancy，还可能 bank conflict；按算法分块测。</p>
+</details>
+
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点

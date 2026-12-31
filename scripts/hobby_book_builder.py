@@ -1330,8 +1330,8 @@ def build_course(course_dir: Path, standalone: bool = False, export_md: bool = F
             r"<style>\s*:root\s*\{\s*color-scheme:\s*light;.*?</style>",
             anti_fouc
             + f'<link rel="stylesheet" href="{rt_rel}/course.css?v=11" />\n'
-            f'<!-- ZTJH_THEME_START -->\n<link rel="stylesheet" href="{rt_rel}/unified-theme.css?v=16" />\n'
-            f'<script src="{rt_rel}/reader-chrome.js?v=11" defer></script>\n<!-- ZTJH_THEME_END -->',
+            f'<!-- ZTJH_THEME_START -->\n<link rel="stylesheet" href="{rt_rel}/unified-theme.css?v=17" />\n'
+            f'<script src="{rt_rel}/reader-chrome.js?v=12" defer></script>\n<!-- ZTJH_THEME_END -->',
             html_doc,
             count=1,
             flags=re.S,

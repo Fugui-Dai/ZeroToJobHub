@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("linux_drv_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -55,6 +55,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">1991–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">再强大的芯片和屏幕，没有驱动程序翻译指令也只是一块沉默的石头；Linux 设备模型与设备树（DTS）架构让硬件接入井然有序。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>再强大的芯片和屏幕，没有驱动程序翻译指令也只是一块沉默的石头；Linux 设备模型与设备树（DTS）架构让硬件接入井然有序。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>V4L2/ALSA/DRM 等子系统支撑手机与车机；Android GKI 推进内核与厂商驱动模块解耦。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1991+</span><span class="ztjh-origin-ev">Linux 内核确立字符/块/网络三大设备模型</span></li><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">ARM 嵌入式引入 Device Tree 解耦板级代码</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">V4L2/ALSA/DRM 等子系统支撑手机与车机</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">Android GKI 推进内核与厂商驱动模块解耦</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>吃透 I2C/SPI/GPIO 与中断调试，就能让真实电路板听你的指令活起来。</p>
   </div>
@@ -1252,19 +1254,34 @@ config DEMO_SENSOR
 
 # 对应 Makefile 片段：使用 Tab 缩进
 obj-$(CONFIG_DEMO_SENSOR) += demo_sensor.o</code></pre></div>
+<h4 class="sub-h4">R3 定向补强 · linux-android-driver-course</h4>
+<h5 class="sub-h5">结构图解：从引脚到应用请求</h5>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌──────────────────────────┐
+│ 应用/框架：权限与业务     │
+│          │               │
+│          ▼               │
+│ HAL 接口：设备语义        │
+│          │               │
+│          ▼               │
+│ 内核驱动：寄存器/中断/锁  │
+│          │               │
+│          ▼               │
+│ 总线与硬件：供电、时序    │
+└──────────────────────────┘</code></pre></div>
+<p>这张图用于定位责任：应用不应直接写寄存器，驱动也不懂付费业务。中断上半部只确认硬件并清来源，耗时处理放工作队列；共享缓冲区要写清所有权、缓存一致性、超时与取消。休眠前后要停流、保存必要状态、释放引脚占用；设备树描述板级连接，不把频繁变化的策略散落在多个 DTS。SELinux 与权限决定谁可打开节点，但并非替代驱动内部长度与生命周期校验。调试先看时钟、供电、复位、引脚复用，再查寄存器与后续管线，不把申请不到中断一律当驱动源码问题。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-1205" class="sub-h3">一、先把问题分层，再动手改代码</h3>
+<h3 id="sec-7-1224" class="sub-h3">一、先把问题分层，再动手改代码</h3>
 <p>任何 bring-up 都按“电、时钟/复位、总线、驱动、用户态”顺序推进。先量关键电源与复位时序，再确认 UART 能启动；I2C NACK 不先改 probe，而是先用逻辑分析仪确认地址和 ACK；probe 没进入就更不该怀疑寄存器读写。每层都留下可重复证据，任何“改一下就好了”都要能解释改变了哪个物理量或时序，否则只是偶然成功。一招验真：同时改变软件与接线后，必须恢复到原始硬件状态并只用已解释的最小变量复现结果，才算排除环境偶然性。</p>
-<h3 id="sec-7-1209" class="sub-h3">二、锁不是保护代码，而是保护不变量</h3>
+<h3 id="sec-7-1228" class="sub-h3">二、锁不是保护代码，而是保护不变量</h3>
 <p>写锁前先用一句话写出不变量：例如“sample 与配置在同一锁下原子更新”“设备对象在 open 到 release 间保持引用”。再按执行上下文选锁：硬 IRQ 与进程共享用 spinlock 的 irqsave，进程长操作和可能睡眠用 mutex，读多写少指针表才考虑 RCU。持锁期间不 copy_to_user、不等待硬件、不获取外层锁；lockdep 报环就调整设计，绝不静默关掉。常见失误复盘时把调用栈、已持锁、等待锁与中断状态画在同一时间线上，通常比盯着最后一行报错更快找到环。</p>
-<h3 id="sec-7-1213" class="sub-h3">三、资源生命周期按反向栈清理</h3>
+<h3 id="sec-7-1232" class="sub-h3">三、资源生命周期按反向栈清理</h3>
 <p>probe/open/start 每成功一步，就在脑中登记“必须停止或释放什么”。remove/close/error 按相反顺序执行：禁止新请求、停止硬件、关 IRQ、同步 work/timer、等 DMA、唤醒等待者、解除映射、释放对象。devm 能减少普通资源泄漏，但无法知道你的硬件是否仍在 DMA；因此先停止设备，再让 devm 或显式代码释放。对 suspend 同样适用，恢复顺序必须与关闭反向且每步可失败回滚。</p>
-<h3 id="sec-7-1217" class="sub-h3">四、证据闭环：日志、工具与硬件一起说话</h3>
+<h3 id="sec-7-1236" class="sub-h3">四、证据闭环：日志、工具与硬件一起说话</h3>
 <p>软件证据用串口全日志、<code>dmesg -wH</code>、ftrace、KASAN、lockdep 与 pstore；总线证据用 <code>logic analyzer</code>；电源和模拟质量用 <code>oscilloscope</code>；CPU 早期卡死才在个人开发板用 JTAG/kgdb。每轮只改变一个变量并保存镜像与 DTB hash。修复后用最小复现、并发/故障注入和长时间运行验证，结论写成“证据支持什么、还不能证明什么”，这样交接后别人也能复现，而不是只相信一句“已经好了”。</p>
-<h3 id="sec-7-1222" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-1241" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>DMA</code></strong></td><td>Direct Memory Access</td><td>直接内存访问：不占 CPU 直接外设↔内存搬数据</td></tr><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>I2C</code></strong></td><td>Inter-Integrated Circuit</td><td>两根线（SDA/SCL）挂多颗传感器的短距总线</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>GPIO</code></strong></td><td>General-Purpose Input/Output</td><td>单片机通用引脚，用来读按钮或控灯/继电器</td></tr><tr><td><strong><code>SPI</code></strong></td><td>Serial Peripheral Interface</td><td>比 I2C 更快但多用线的同步总线，屏幕/Flash 常用</td></tr><tr><td><strong><code>AIDL</code></strong></td><td>Android Interface Definition Language</td><td>Android 跨进程调用服务的接口定义语言</td></tr><tr><td><strong><code>UART</code></strong></td><td>Universal Async. Receiver/Transmitter</td><td>双线串口（TX 发 / RX 收），打日志接模块必用</td></tr><tr><td><strong><code>SoC</code></strong></td><td>System on Chip</td><td>片上系统：一颗芯片集成 CPU/GPU/NPU 等模块</td></tr><tr><td><strong><code>CAN</code></strong></td><td>Controller Area Network</td><td>汽车和工业里抗干扰强、多设备共享的总线</td></tr><tr><td><strong><code>PWM</code></strong></td><td>Pulse Width Modulation</td><td>脉宽调制：靠快速开关调灯亮度/电机转速/舵机</td></tr><tr><td><strong><code>eBPF</code></strong></td><td>Extended Berkeley Packet Filter</td><td>不改内核源码就在 Linux 内核里抓监控/限流</td></tr><tr><td><strong><code>PCM</code></strong></td><td>Pulse Code Modulation</td><td>未压缩原始数字音频（最保真但体积大）</td></tr></tbody></table></div>
-<h3 id="sec-7-1242" class="sub-h3">精通级毕业验收项目与交付标准（Linux 内核与 Android 驱动开发实战：字符设备 / DTS / I2C / SPI / 屏显与 HAL（40 课 + 3 附录））</h3>
+<h3 id="sec-7-1261" class="sub-h3">精通级毕业验收项目与交付标准（Linux 内核与 Android 驱动开发实战：字符设备 / DTS / I2C / SPI / 屏显与 HAL（40 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：<code>DMA</code>、<code>HAL</code>、<code>I2C</code>、<code>API</code>。</li><li><strong>安全与边界红线</strong>：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>换版本或异常断连时能凭日志证据迅速定位属于哪一层责任</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

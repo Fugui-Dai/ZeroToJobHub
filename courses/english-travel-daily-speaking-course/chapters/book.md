@@ -561,6 +561,31 @@ Travel Insurance Co. & Policy No.: _________________
 - Please charge my card in the LOCAL currency, not my home currency.
 ```
 
+#### R3 定向补强 · english-travel-daily-speaking-course
+
+##### 反适用边界：什么时候不要用
+短语表不能保证听懂当地回答；对方可能带口音、说方言或引用当地规则，改用确认、复述和现场官方信息。翻译应用离线不了、隐私政策不明或误译紧急信息时，不依赖它；护照、医疗和支付数据不让陌生人代操作。手势在不同文化含义不同，直接肢体接触有同意问题；遇到危险/骚扰，简洁求助与联系官方，不练“委婉”。
+
+##### 工具清单与学习方法
+工具清单：经审核的双语词典官方离线包、地图/交通官网、自制短句卡与本人录音回放。学习方法用“目的—关键名词—确认”小段，先听再复述并请求重复，假学习是默背长对话却不练没听懂。
+
+##### 最小实践闭环：一段失败可恢复的出行对话
+用虚构行程练“问路、确认站台、支付拒绝、错过末班”。每段只允许三到四个功能句，录下自己声音与伙伴扮演不同口音，要求对方改变计划或信息；练习用“Sorry, did you say…?”“Could you write it down?”“Where is the official counter?”。完成证据包括场景卡、录音、听懂比例、改用笔写的场景、费用/安全兜底和一次复盘；不得公开真实行程或同伴住址。
+
+##### 闭卷自测
+<details class="qa-box">
+<summary>1. 没听清价格时怎么问？</summary>
+<p>“Could you please show me the price in writing?” 比假装听懂安全，尤其涉及额外收费。</p>
+</details>
+<details class="qa-box">
+<summary>2. 对方说“maybe”就是答应吗？</summary>
+<p>不。约定要确认具体时间、地点、费用与必要凭证；模糊回答不能视作确认。</p>
+</details>
+<details class="qa-box">
+<summary>3. 如何拒绝过度热情邀请？</summary>
+<p>直接说“No, thank you. I’m not comfortable with that.” 并离开到有其他人的地方，不需编长理由。</p>
+</details>
+
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |

@@ -649,6 +649,25 @@ public class EncodingAndTraceFilter implements Filter {
 }
 ```
 
+#### R3 定向补强 · java-web-servlet-course
+
+##### 反适用边界：什么时候不要用
+Servlet 实例通常由容器共享，不能把一个请求的用户名写进成员变量；改用请求参数、方法局部变量或明确无状态组件。过滤器适合认证、字符集与统一响应头的横切处理，业务分支不应全塞进 `Filter`。请求体先读一次后没有保留，后续解析只能得到空内容；包装器要限制读取长度，避免恶意大包进入内存。只用一次 JSON 接口的页面不必引入完整 MVC，现代 Spring Web 可使用函数式端点。`sendRedirect` 与 `forward` 不是样式差别：前者让浏览器发新请求、地址栏改变，后者留在服务端传递请求属性；需要 POST 后的幂等结果就用重定向并核对会话消息。
+
+##### 闭卷自测：容器与请求边界
+<details class="qa-box">
+<summary>1. 为什么单例 Servlet 的 `request` 字段会串用户？</summary>
+<p>多个容器线程共用同一实例，字段被并发覆盖。请求对象属于单次处理，必须作为参数传入方法。</p>
+</details>
+<details class="qa-box">
+<summary>2. `doGet` 已向响应写内容，再 `sendRedirect` 会怎样？</summary>
+<p>提交响应后不能再改状态与头，可能抛 `IllegalStateException`。应在写正文前决定转发或重定向，并立即返回。</p>
+</details>
+<details class="qa-box">
+<summary>3. 会话超时与注销有什么区别？</summary>
+<p>超时由容器清理且客户端旧 ID 失效；主动注销应让服务端会话失效并清理应用保存的关联状态，按策略删受控 Cookie。仅让前端忘掉令牌不等于服务端注销。</p>
+</details>
+
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点

@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("vkm_gpu_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -55,6 +55,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2014–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">随着 CPU 多核与移动 GPU 普及，OpenGL 式的隐式状态机越来越难压榨硬件。Apple、Microsoft 与 Khronos 先后推进更显式、可预测的图形接口，WebGPU 又把类似能力带入浏览器。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>随着 CPU 多核与移动 GPU 普及，OpenGL 式的隐式状态机越来越难压榨硬件。 Apple、Microsoft 与 Khronos 先后推进更显式、可预测的图形接口，WebGPU 又把类似能力带入浏览器。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>Khronos 发布 Vulkan 1.0，跨平台显式图形 API 形成主流路线；WebGPU 随主流浏览器逐步可用，浏览器获得新的 GPU 计算与渲染接口。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2014</span><span class="ztjh-origin-ev">Apple 发布 Metal，为 Apple 平台提供更直接的 GPU 接口</span></li><li><span class="ztjh-origin-yr">2015</span><span class="ztjh-origin-ev">Microsoft 发布 Direct3D 12，显式命令列表与管线状态进入 Windows 生态</span></li><li><span class="ztjh-origin-yr">2016</span><span class="ztjh-origin-ev">Khronos 发布 Vulkan 1.0，跨平台显式图形 API 形成主流路线</span></li><li><span class="ztjh-origin-yr">2023</span><span class="ztjh-origin-ev">WebGPU 随主流浏览器逐步可用，浏览器获得新的 GPU 计算与渲染接口</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>现代引擎和移动端优化都绕不开命令录制、管线状态、资源绑定与同步；建立跨 API 的统一心智，比背四套 API 名字更能迁移到真实渲染工程。</p>
   </div>
@@ -339,25 +341,56 @@ root.querySelector("#vkm_run-perf").addEventListener("click",function(){
 <ol><li>作品不要求覆盖四套完整引擎，但应有一个真实可运行后端和清晰架构，最好再有一个第二后端共享抽象</li><li>证据包括帧图、抓帧、同步说明、性能基线、失败案例和未支持特性</li><li>代码可读性与诚实边界比 API 名词数量更重要</li></ol>
 <p><strong>实操</strong>：整理一个最小渲染器 README、截图/抓帧说明、帧时间与包体记录、三项已知限制和一段 5 分钟架构讲解。</p>
 <p><strong>常见误区</strong>：复制示例代码却无法解释任何一行同步；宣传“支持四 API”但三个只是空壳，面试一问就穿。</p>
+<h4 class="sub-h4">R3 定向补强 · vulkan-metal-dx12-modern-gpu</h4>
+<h5 class="sub-h5">反适用边界：什么时候不要用</h5>
+<p>已有引擎的简单 2D 游戏改用其渲染层，不必为学习 API 自造跨平台后端。Vulkan/Metal/DX12 的概念相近但命令编码、资源状态、内存与同步模型不同，不能逐 API 机械翻译；Vulkan validation 没报也非内存安全证明，驱动各有差异。小数据频繁 buffer 上传不如批处理，命令不一定按提交顺序在 GPU 完成；无界 fence 等待会卡主线程。</p>
+<h5 class="sub-h5">结构图解：显式管线与同步</h5>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────┐
+│ 资源：布局/状态/内存     │
+│          │             │
+│          ▼             │
+│ 管线：shader/绑定/渲染   │
+│          │             │
+│          ▼             │
+│ 队列提交 → 阶段屏障      │
+│          │             │
+│          ▼             │
+│ fence/semaphore → 回收   │
+└────────────────────────┘</code></pre></div>
+<h5 class="sub-h5">最小实践闭环：验证层驱动的最小三角形</h5>
+<p>选择 Vulkan 为学习目标，用 validation layers 与官方 SDK 检查描述符、动态状态、内存映射和同步；先不做五 API 移植。给每帧资源加唯一序号，故意删除一个 barrier 或错误生命周期，记录验证与设备丢失，修正后验证多帧安全回收。完成证据包括 GPU 捕获、验证层零危险错误（若有驱动警告单列）、image layout/buffer barrier、fence 与帧数、窗口缩放与最小设备结果；未在 Metal/DX12 实测不写“已验证跨平台”。</p>
+<h5 class="sub-h5">闭卷自测</h5>
+<details class="qa-box">
+<summary>1. 命令缓冲区提交后能立即改其引用的资源吗？</summary><div class='qa-body'>
+<p>&lt;p&gt;不。GPU 可能仍在执行；按同步和资源生命周期延迟修改/回收。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>2. 一个 render pass 内为什么切换纹理布局代价大？</summary><div class='qa-body'>
+<p>&lt;p&gt;需要依赖/屏障保持访问正确，并可能打断合并。尽量按 pass 分组并减少不必要转换。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>3. 验证层通过就代表快吗？</summary><div class='qa-body'>
+<p>&lt;p&gt;不。它检查 API 使用合法性，不评价管线、带宽与占用；需 GPU 捕获和真实设备测量。&lt;/p&gt;</p>
+</div></details>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A：OpenGL ES 与现代显式 API 对比表</h2></section>
 <div class="table-wrap"><table><thead><tr><th>维度</th><th>OpenGL ES</th><th>Vulkan</th><th>Metal</th><th>Direct3D 12</th><th>WebGPU</th></tr></thead><tbody><tr><td>状态与管线</td><td>驱动隐式管理多</td><td>PSO 显式</td><td>PSO 显式</td><td>PSO 显式</td><td>Pipeline 描述显式但由浏览器校验</td></tr><tr><td>命令提交</td><td>较直接</td><td>CommandBuffer + Queue</td><td>CommandBuffer + Queue</td><td>CommandList + Queue</td><td>CommandEncoder 提交</td></tr><tr><td>同步</td><td>驱动承担较多</td><td>Fence/Semaphore/Barrier</td><td>Fence/Event/Barrier</td><td>Fence/Event/Barrier</td><td>由实现映射，语义较受约束</td></tr><tr><td>内存</td><td>驱动主导</td><td>应用显式分配</td><td>应用/Metal 堆模型</td><td>应用显式堆/资源</td><td>浏览器托管更多</td></tr><tr><td>多线程录制</td><td>受上下文限制</td><td>命令池并行</td><td>Encoder 并行</td><td>CommandList 并行</td><td>前端编码器并行受限</td></tr><tr><td>平台</td><td>跨平台移动/桌面</td><td>跨平台原生</td><td>Apple 平台</td><td>Windows/Xbox</td><td>浏览器</td></tr><tr><td>排障</td><td>状态检查</td><td>Validation Layers</td><td>Metal Validation</td><td>Debug Layer</td><td>浏览器开发工具/校验</td></tr></tbody></table></div>
 <p>共同心智是“资源依赖—命令录制—提交执行—同步回收”，不要机械按名字翻译代码。</p>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-328" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-366" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>先画依赖再选原语：Fence 管 CPU 可见完成，Semaphore/Event 管提交或队列间等待，Barrier 管资源读写与阶段可见性，不能互相替代。</li><li>PSO 卡顿要提前裁剪变体并预热；全量编译会严重拉长启动时间。变体表必须有注册、淘汰和缓存失效规则。</li><li>移动端先盯 TBDR 的通道切换与 load/store，再谈合批；抓帧和验证层只看第一条根因，不要用全屏障掩盖错误。</li></ol>
-<h3 id="sec-7-334" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-7-372" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <blockquote class="callout">⚠️ 常见失误复盘：没等 Fence 就重建命令缓冲，漏了交换链 Semaphore，花屏后又在所有资源之间塞全屏障，最后性能和正确性一起崩。排查顺序是打开验证层锁定第一处非法状态，画清资源与队列依赖，再只补最小屏障并复测。</blockquote>
-<h3 id="sec-7-338" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-376" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Vulkan Validation Layers / Metal Validation / D3D12 Debug Layer（开发期查非法状态与同步）</li><li>RenderDoc、PIX 或平台 GPU 调试器（查看事件、管线、资源和障碍）</li><li>GPU 厂商官方性能工具（目标设备上的 GPU 时间、带宽与热降频信息）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：能力查询 → 最小管线与命令 → 验证层零错误 → 抓帧画依赖 → 单变量同步/带宽优化 → 目标设备复测。</blockquote>
 <blockquote class="callout"><strong>合规与责任底线</strong>：图形 API 与驱动行为必须以对应版本规范、验证层和官方文档为准；调试工具、驱动 Beta 和显卡厂商工具只从官方渠道获取。不要抓取未授权商业游戏内容，不伪造 GPU 型号、帧时或带宽数据；移动端 GPU 行为要真机验证。</blockquote>
-<h3 id="sec-7-349" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-387" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>WebGPU</code></strong></td><td>WebGPU</td><td>WebGL 的现代升级版，兼顾 3D 渲染和浏览器计算</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>HDR</code></strong></td><td>High Dynamic Range</td><td>高动态范围：亮处不过曝、暗处有细节的画面标准</td></tr><tr><td><strong><code>FPS</code></strong></td><td>Frames Per Second</td><td>每秒画面帧数：越高越顺滑（常见 30/60/120 帧）</td></tr><tr><td><strong><code>GPU</code></strong></td><td>Graphics Processing Unit</td><td>图形处理器（显卡），专管画面渲染、视频编解码和 AI 并行计算</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
-<h3 id="sec-7-362" class="sub-h3">附：Vulkan / Metal / DirectX 12 核心概念横向对照表</h3>
+<h3 id="sec-7-400" class="sub-h3">附：Vulkan / Metal / DirectX 12 核心概念横向对照表</h3>
 <div class="table-wrap"><table><thead><tr><th>底层概念</th><th>Vulkan（跨平台）</th><th>DirectX 12（Windows/Xbox）</th><th>Metal（Apple 全家桶）</th><th>一句话大白话</th></tr></thead><tbody><tr><td><strong>GPU 逻辑设备</strong></td><td><code>VkDevice</code></td><td><code>ID3D12Device</code></td><td><code>MTLDevice</code></td><td>跟显卡打交道的总句柄，用来创建一切资源</td></tr><tr><td><strong>命令缓冲</strong></td><td><code>VkCommandBuffer</code></td><td><code>ID3D12GraphicsCommandList</code></td><td><code>MTLCommandBuffer</code></td><td>先在 CPU 把“要画什么”录成清单，再整批交给 GPU</td></tr><tr><td><strong>命令队列</strong></td><td><code>VkQueue</code></td><td><code>ID3D12CommandQueue</code></td><td><code>MTLCommandQueue</code></td><td>显卡接收并排队执行渲染/计算任务的工作线</td></tr><tr><td><strong>管线状态对象</strong></td><td><code>VkPipeline</code></td><td><code>ID3D12PipelineState</code></td><td><code>MTLRenderPipelineState</code></td><td>提前编译好的 Shader + 混合/深度配置，减少运行时卡顿</td></tr><tr><td><strong>资源屏障/同步</strong></td><td><code>VkImageMemoryBarrier</code></td><td><code>D3D12_RESOURCE_BARRIER</code></td><td>隐式跟踪 / <code>MTLFence</code></td><td>明确告诉 GPU“先写完贴图再读”，否则画面花屏闪烁</td></tr><tr><td><strong>着陆交换链</strong></td><td><code>VkSwapchainKHR</code></td><td><code>IDXGISwapChain</code></td><td><code>CAMetalLayer</code></td><td>双/三缓冲轮流显示画面，防撕裂</td></tr></tbody></table></div>
 <p><strong>现代底层图形 API 必查 3 个排障开关</strong>：① 开发期必开 Validation Layer（Vulkan）/ Debug Layer（DX12）/ Metal API Validation，90% 黑屏和闪退会直接报出违规行；② 使用 RenderDoc / PIX / Xcode GPU Frame Capture 逐 DrawCall 抓帧核对输入纹理与深度缓冲；③ 先测通“清屏纯色 → 三角形 → 贴图矩形 → 深度测试”，一次只加一个复杂度。</p>
-<h3 id="sec-7-376" class="sub-h3">精通级毕业验收项目与交付标准（现代显式图形 API：Vulkan / Metal / DX12 / WebGPU（28 课 + 2 附录））</h3>
+<h3 id="sec-7-414" class="sub-h3">精通级毕业验收项目与交付标准（现代显式图形 API：Vulkan / Metal / DX12 / WebGPU（28 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：完成一个渲染/Shader/联机同步演示并附帧耗时或丢包延迟测试对比数据。核心检验术语：<code>API</code>、<code>WebGPU</code>、<code>IDE</code>、<code>HDR</code>。</li><li><strong>安全与边界红线</strong>：严格做服务端权威校验防基础作弊，遵循跨端发布规范。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>开启图形校验层/抓帧工具无致命告警，弱网/高帧率下行为可预测</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>忽略 GPU 资源屏障或只在局域网 0 延迟测联机同步</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

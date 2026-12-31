@@ -838,6 +838,25 @@ function isUser(v: unknown): v is User {
 | 线上出现 `Cannot read properties of undefined` | 使用 `as`/`!` 或后端脏 JSON 未经运行期校验 | 搜全仓 `as `、`!`、`any` 与接口层 | 边界接 `unknown` + Zod/守卫，`tsconfig` 开 `noUncheckedIndexedAccess` |
 | 启用 `NodeNext` 后相对导入报红 | 缺失显式 `.js` 扩展名 | 查 `tsconfig.json` `moduleResolution` | 相对路径改写 `.js` 或前端项目改用 `"Bundler"` |
 
+#### R3 定向补强 · typescript-language-course
+
+##### 反适用边界：什么时候不要用
+TypeScript 编译通过只证明静态类型约束通过，不证明网络返回的对象符合接口。解析 JSON 或第三方消息时先用 `unknown` 接收，再由 Schema 或手写守卫逐字段确认；一个 `as User` 只是压住编译器，不会创造字段。一次性的几行脚本可改用 JavaScript，并靠测试锁定行为；已有 JavaScript 项目若暂时无法迁移，可改用 JSDoc 加 `checkJs`，不必为了“全 TS”引入批量 `any`。高度动态的插件配置也应限制入口边界，而不是在业务核心滥用条件类型体操。
+
+##### 闭卷自测：三次判断
+<details class="qa-box">
+<summary>1. `type A = { id: string }` 能直接接收 `fetch` 的返回值吗？</summary>
+<p>不能。先声明 `const raw: unknown = await response.json()`，校验 `id` 是字符串后再返回 `A`。删掉一个字段、传错类型与畸形 JSON 都应进入错误分支。</p>
+</details>
+<details class="qa-box">
+<summary>2. 为什么支付状态用可辨识联合，而不是所有字段都可选？</summary>
+<p>可辨识联合把状态与必要数据绑定：`paid` 必须带交易号，`failed` 必须带原因，`pending` 可不带。分支里切换 `status` 就能获得收窄；全可选结构迫使每处重复判断字段是否为空。</p>
+</details>
+<details class="qa-box">
+<summary>3. `keyof T`、`typeof value` 各取什么？</summary>
+<p>`keyof T` 取类型 T 的公开键名联合；`typeof value` 取已有值的静态类型。二者常组合为 `keyof typeof map` 来约束配置键，但不会运行对象来验证键确实存在。</p>
+</details>
+
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点

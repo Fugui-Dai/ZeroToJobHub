@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("hw_elx_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -55,6 +55,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">1999–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">当智能网关、机器人、摄像头与车机需要完整网络栈与多进程生态时，经过高度裁剪、断电抗损坏与原子升级加固的嵌入式 Linux 成为绝对主力。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>当智能网关、机器人、摄像头与车机需要完整网络栈与多进程生态时，经过高度裁剪、断电抗损坏与原子升级加固的嵌入式 Linux 成为绝对主力。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>设备树（Device Tree）解耦硬件描述与 ARM Linux 内核代码；只读 OverlayFS、RAUC/SWUpdate A/B 原子升级与 SPDX SBOM 成为法规标配。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1999–2000s</span><span class="ztjh-origin-ev">U-Boot 与 BusyBox 诞生，奠定精简引导与最小根文件系统骨架</span></li><li><span class="ztjh-origin-yr">2006–2010</span><span class="ztjh-origin-ev">Buildroot 与 Yocto Project 成型，解决交叉编译与可复现量产构建难题</span></li><li><span class="ztjh-origin-yr">2011–2015</span><span class="ztjh-origin-ev">设备树（Device Tree）解耦硬件描述与 ARM Linux 内核代码</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">只读 OverlayFS、RAUC/SWUpdate A/B 原子升级与 SPDX SBOM 成为法规标配</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>贯通 U-Boot/DTS/内核 Bring-up、Buildroot/Yocto 配方及防砖 A/B OTA，胜任资深嵌入式系统工程师。</p>
   </div>
@@ -2064,9 +2066,14 @@ ls -la /sys/fs/pstore/</code></pre></div>
 <article class="lesson-card" id="lesson-35" data-lesson="lesson-35" data-tag="core" data-title="附录 C：开源合规与量产发布前核对清单"><div class="lesson-head"><h3 class="lesson-title">附录 C：开源合规与量产发布前核对清单</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-35" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>检查类别</th><th>必须确认项</th><th>未通过风险</th></tr></thead><tbody><tr><td><strong>GPLv2 / LGPL</strong></td><td>确认内核/U-Boot/BusyBox 改动源码归档完整，已备 Written Offer 或公开下载途径</td><td>商业诉讼、产品下架、客户法务拒收</td></tr><tr><td><strong>SBOM 与 CVE</strong></td><td>本版固件已同步导出 SPDX JSON 与 <code>cve-check</code> 报告，高危漏洞已修补或有书面缓解说明</td><td>无法通过 EU CRA 及大客户安全准入</td></tr><tr><td><strong>私钥管理</strong></td><td>确认量产镜像与 Git 仓库中<strong>零</strong>测试私钥（<code>dev.key</code>）或硬编码凭证</td><td>整批设备被伪造固件接管</td></tr><tr><td><strong>存储与断电</strong></td><td><code>/</code> 已设为只读（SquashFS/EROFS），Env 已启用冗余双写，随机断电压测 ≥ 100 次通过</td><td>现场批量无法启动、售后成本爆表</td></tr><tr><td><strong>A/B 与看门狗</strong></td><td>毒包未 <code>mark-good</code> 可在 <code>bootlimit</code> 次后自动回滚；业务死锁能触发硬件看门狗复位</td><td>一次误发 OTA 导致全量设备失联</td></tr><tr><td><strong>调试与符表</strong></td><td>生产版本已移除无认证 Shell/弱口令，CI 已归档未 strip <code>vmlinux</code> 与业务符号表</td><td>物理口泄露或线上崩溃无法定位</td></tr></tbody></table></div>
 <hr />
+<h4 class="sub-h4">R3 定向补强 · embedded-linux-yocto-uboot-bringup-course</h4>
+<h5 class="sub-h5">反适用边界：什么时候不要用</h5>
+<p>随机复制的 Yocto layer、bootloader 环境与 kernel 分支未必适配实际开发板；有现成 SDK 且只做应用时先固定厂商版本，不必追主线重写启动链。不要长期关闭开机验证、SELinux 或打开调试串口 root 来让板子跑起来，改用正确设备树、分区与签名并保留恢复。串口能打印不等于内核已稳定：DDR、时钟、电源、存储与 DTB 版本需逐层确认。厂商二进制许可和 GPL 源码义务与系统可启动是两件事；修改分区表前无恢复镜像可能变砖。</p>
+<h5 class="sub-h5">最小实践闭环：先在 QEMU/官方可恢复板启动</h5>
+<p>选课程支持的目标，固定 layer、内核、U-Boot 与工具链提交，记录每层差异。先让串口/日志到用户态，再启用存储、网络和一个服务；故意放错 DTB 节点或 rootfs 路径，确认错误发生在哪阶段并从已知好镜像恢复。完成证据包括 manifest 锁定、构建哈希、启动日志、分区表、内核/DTB 匹配、服务健康、重启两轮和恢复时间；有真实板才做硬件测试，否则在 QEMU 仅验证模拟设备并明确 GPIO/电源未覆盖，不把镜像烧进日常设备。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-7-1289" class="sub-h3">常见故障复盘：5 个量产案例</h3>
+<h3 id="sec-7-1297" class="sub-h3">常见故障复盘：5 个量产案例</h3>
 <ol><li><strong>“改了 <code>/etc/systemd/system</code> 里的配置，升级完 B 槽却没生效！”</strong></li></ol>
 <p><strong>复盘</strong>：团队图省事把整个 <code>/etc</code> 做成了持久化 OverlayFS（<code>upperdir</code> 放 <code>/data</code>）。旧系统曾经改过一次某个 <code>.service</code> 文件，结果 OTA 升级到新固件后，<code>upperdir</code> 里的旧版本永远“盖”在了 <code>lowerdir</code> 的新版本上面！<strong>做法</strong>：让 <code>/etc</code> 保持 100% 只读，业务动态配置统一放 <code>/data/etc/</code> 或仅对极少数运行时文件（如 <code>machine-id</code>、Wi-Fi 密码）做软链/精确 bind-mount。</p>
 <ol><li><strong>“工厂样机 10 台全正常，量产第一批 500 台有 30 台启动随机卡死！”</strong></li></ol>
@@ -2077,9 +2084,9 @@ ls -la /sys/fs/pstore/</code></pre></div>
 <p><strong>复盘</strong>：只对 FIT 里的 <code>kernel</code> 子节点做了哈希签名，忘了签整个 <code>configuration</code> 节点，渗透工程师替换了里面的 DTB 注入了恶意 <code>bootargs</code> 参数 <code>init=/bin/sh</code>。<strong>做法</strong>：永远签整个 <code>configuration</code> 节点，并核实 U-Boot <code>bootdelay</code> 与物理串口保护策略。</p>
 <ol><li><strong>“半年后客户报了一个 OpenSSL 高危漏洞，团队花了两周才查清哪些型号用了受影响版本！”</strong></li></ol>
 <p><strong>复盘</strong>：没有做 CI 自动归档 <code>buildhistory</code>、<code>SPDX</code> 和 <code>manifest</code> 清单，靠翻聊天记录猜当时编译时拉的是哪个 commit。<strong>做法</strong>：从第一天起就把 <code>create-spdx</code> 与 <code>cve-check</code> 写进 CI，每个出货版本号永久绑定一套不可变的构建清单与未 strip 符号表。</p>
-<h3 id="sec-7-1306" class="sub-h3">随身物理工具箱清单（BSP 工程师背包常备）</h3>
+<h3 id="sec-7-1314" class="sub-h3">随身物理工具箱清单（BSP 工程师背包常备）</h3>
 <ul><li><strong>电平自适应 USB-TTL 调试器</strong>（支持 <strong>1.8 V / 3.3 V</strong> 切换，带独立 GND/TX/RX 杜邦线，最好带隔离保护防止烧电脑 USB 口）。</li><li><strong>带限流显示的桌面可调直流稳压电源</strong>（首次上电必开限流保护）。</li><li><strong>入门级逻辑分析仪（24 MHz–100 MHz，8 通道）</strong>：抓 I2C、SPI、UART 时序和 <code>RESET</code>/<code>PWR_EN</code> 上电先后顺序的常用工具。</li><li><strong>万用表（带通断蜂鸣与二极管档）</strong>：量对地阻值、供电电压与串口电平。</li><li><strong>工业级 MicroSD 卡 + 读卡器 + 网线直连转接头</strong>：随时切回 SD 启动救砖、搭建桌面 TFTP/NFS 独立子网。</li></ul>
-<h3 id="sec-7-1315" class="sub-h3">精通级毕业验收项目与交付标准（嵌入式 Linux 系统构建与 Bring-up：U-Boot、Buildroot/Yocto、根文件系统与 A/B OTA（32 课 + 3 附录））</h3>
+<h3 id="sec-7-1323" class="sub-h3">精通级毕业验收项目与交付标准（嵌入式 Linux 系统构建与 Bring-up：U-Boot、Buildroot/Yocto、根文件系统与 A/B OTA（32 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：在台架完成最小硬件/仿真闭环（供电测量 → 驱动通信 → 异常看门狗 → 文档与 BOM）。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：无人机室内调试必先拆桨；强电/高压严守隔离与持证红线。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>连续运行稳定无复位，断电上电可恢复，实测关键波形/电压留痕</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>未测供电短路就直上电烧板，或忽略上拉/电平匹配/共地</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

@@ -1,0 +1,148 @@
+# ZeroToJobHub 项目全景与课程编写黄金标准
+
+> **唯一常驻规范（Single Source of Truth）** · 生效基线：`2026-12-31`  
+> 本文汇总了从 **11 份有道云笔记标杆**、全站统一阅读器 `v9.0`、六层语义重点着色体系及多次新手防迷路整理中确立的所有项目级标准。**今后任何新建课程、修订正文、调整分类或委派子代理 / DeepSeek 批量施工，均以本文为验收基准。**
+
+---
+
+## 一、项目全景与现行基线
+
+| 维度 | 现行实时基线（以 `data/catalog.json` 为准） |
+|---|---|
+| 项目定位 | **100% 纯静态、零外部依赖、可完全离线使用**的「零基础到精通」系统化学习门户 |
+| 课程规模 | **358 门课程**（`340` 门原生课 + `18` 门镜像/数据驱动课；`IT=215`, `hobby=143`） |
+| 正课总数 | **11,599 节正课**，总包约 **96.88 MB** |
+| 分类与路线 | **42 个一级扁平分类**（`start=23`, `dev=110`, `client=41`, `ai=38`, `hw=26`, `biz=40`, `finance=19`, `life=61`） · **71 条全闭环学习路线** |
+| 起源与版本卡 | **358 / 358** 门已覆盖（`data/course-origins.json` + `scripts/inject_origins.py`） |
+| 离线图解 | 正文内联 **329 张** WebP 图解（`assets/illustrations/` 磁盘共 **345 张**） |
+| 统一运行时 | `unified-theme.css?v=17` · `reader-chrome.js?v=12` · `course.css?v=11` · `course.js?v=10` |
+
+> **教学灵魂**：同时具备**大学教材的体系完整性**与**20 年一线老师傅的实战直觉**——让完全零基础的成年学习者既看得懂、跑得通、不迷路，又学到现代生产基线而非过时八股。
+
+---
+
+## 二、课程正文 9 大黄金法则（源自有道云笔记标杆）
+
+写任何一门新课或重构老课，**必须同时满足以下 9 条**，禁止空话套话、跳步或“以后再讲”：
+
+### 1. 一眼看懂的脉络总览（不要全藏进折叠块）
+每门课开篇必须说清 **5 件事**：
+- **是什么**（一句话定义 + 大白话生活类比）
+- **为什么叫这个名字 / 版本号**（如 `HTML5` 为什么是 `5`、为什么没有 `HTML6`；`ES6 = ES2015`；`Python 2 vs 3`；`JDK LTS` 周期）
+- **发展脉络 / 现行基线**（历史关键节点时间轴 + 明确标注当前主流推荐/LTS 版本）
+- **体系组成与分支**（如 Java SE / EE / ME、ESP32 S3 / C3 / C6 怎么选）
+- **什么时候不要用它（反适用边界）**：与“是什么”成对写清**不适用场景及替代方案**（防新手“手里有锤子看啥都像钉子”，如小项目硬上微服务、复杂 HTML 用正则解析、用 `float` 算钱）
+- **核心特点与组件关系**
+
+> 对应机制：`data/course-origins.json` 的 `lead`、`timeline`、`version_why`、`diff_vs_prev`、`why_now` 字段。
+
+### 2. 术语中英双标 + 前置冷知识顺手补齐
+- 每个核心缩写首次出现必须写清：**`英文缩写 (英文全称) 中文大白话`**（如 `JVM (Java Virtual Machine) Java 虚拟机`、`DOM (Document Object Model) 网页文档结构树`）。
+- 涉及底层概念时顺带补齐小白常卡壳的基础常识（如 `bit`/`byte` 换算、`1KB=1024B`、进制、端序、常见接口定义），**严禁默认读者已经懂了**。
+
+### 3. 手把手编号步骤 + 每步验证命令与预期输出
+- 安装、配置、命令行操作一律用 **`1 / 2 / 3 / 4`** 编号分步写清（路径、环境变量、勾选框讲透）。
+- **每一步必附验证命令与预期终端输出**，并用明确颜色标出历史包袱与高频坑（如“老 JDK 8 需配 `CLASSPATH` / `tools.jar`，现代 JDK 11+/21 已废弃，勿再手配”）。
+
+### 4. 易混淆概念单独对比成节 / 成表
+- 凡新手必混的概念（`public class` vs `class`、`==` vs `equals`、`GET` vs `POST`、`浅拷贝` vs `深拷贝`、`进程` vs `线程`、`HTML5` vs `HTML 4/XHTML`、`TCP` vs `UDP`），必须单开对比小节或表格，**每条差异单独成行、直给结论**。
+
+### 5. 抽象流程、内存分区与架构演进必配结构化框图
+- 编译/执行流程、请求链路、内存空间（栈/堆/元空间/方法区）、协议握手、分层架构等抽象机制，必配清晰的 ASCII/SVG 框图或离线 WebP 图解。
+- **每个框里必须写清「存什么、何时分配/释放/触发」**，严禁在图里留“以后再讲”的悬空坑。
+- **涉及工程/系统类课程时，必补「架构分层职责 + 从小到大的演进路径」**（例如 `单机 → 分层 → 模块化单体 → 分布式/微服务`，以及客户端/前端/后端 `MVC / MVP / MVVM / MVI / Clean / DDD`、数据层 `DAO / Mapper / Repository` 与对象 `Entity / DTO / VO` 选型对比与适用边界，标清**触发升级的真实瓶颈**，防止新手过度设计）。
+
+### 6. 先跑通 3 分钟正反馈 + 真实报错现场 + 综合小案例收尾
+- 开篇尽早给出**可复制即跑的最小示例**，让新手 3 分钟看到结果。
+- 必列 **2–3 个真实报错原文 + 触发原因 + 修复动作**。
+- 工具/语言类课尽量用小案例闭环，并说明**标准库 vs 框架的现代取舍**（例如现代 C++ / Qt 6 优先标准库容器与智能指针）。
+
+### 7. 老师傅避坑口诀与安全红线
+- 拒绝“多练习、多总结”等废话；必须给出**真实命令、关键参数、行内口诀、踩坑现场与顺手工具**。
+- 主动拆穿营销噱头与死胡同（如“7 天速成”“局部减脂”“`float` 算钱”“API Key 贴进仓库”“保本高息/挂名法人/带电接线”）。
+
+### 8. 图解卫生：宁缺毋滥，图随正文
+- **严禁为了凑数量塞图或留空白占位卡片**（`.ztjh-ph-sec`）。
+- 每张图必须放在**直接对应的主题课节**正文里（禁止全堆在 `lesson-1` 或页面底部“图解速览”）；图注统一用**清晰中文**，无重复图。
+
+### 9. 导师四件套闭环：学习方法 + 经验技巧 + 工具清单 + 实战项目
+- **学习方法与路径**：写清推荐先后顺序、练习配比（看少练多/费曼输出/间隔复习）与假学习陷阱。
+- **老师傅经验与技巧**：给真实口诀、快捷键、排错直觉与「弯路 → 稳妥做法」。
+- **工具软件清单**：表格列清用途、推荐免费/开源工具与**官方正版渠道**（禁破解/不明下载站），标出已过时不推荐工具。
+- **最小实战项目闭环**：每个大主题/阶段必配 **1 个真实痛点小项目**（含 MVP 3–5 条功能、覆盖知识点、目录骨架、**可核验完成证据**与进阶加分项），绝不停在零散知识点清单。
+
+---
+
+## 三、六层语义重点着色与 Callout 规范
+
+详见：[semantic_emphasis_color_system_prompt.md](file:///E:/ZeroToJobHub/prompts/semantic_emphasis_color_system_prompt.md)  
+实现位置：`assets/course-runtime/unified-theme.css?v=17` + `assets/course-runtime/reader-chrome.js?v=12`（全站 358 门课自动生效，无需逐篇手动写 inline style）。
+
+| 层级 | `data-ztjh-sem` | 浅色 / 深色 / 米黄 | 语义用途 | 克制要求 |
+|---|---|---|---|---|
+| ① **墨黑加粗** | *(默认)* | `#0f172a` / `#f0f6fc` / `#2f2618` | 普通重点、步骤标题、常规术语 | **占比保持 85–95%**，绝不花哨 |
+| ② **警示深红** | `danger` | `#b91c1c` / `#ff7b72` / `#9f1239` | 安全/合规红线、严禁、不可逆、永久删除、`--force`/`rm -rf`/`SQL 注入`/`XSS`/`CSRF`、触电/爆仓/死锁/`\bOOM\b` | 短领起词可配极淡红底；使用词边界防误伤 |
+| ③ **深琥珀棕** | `warn` | `#9a5200` / `#e3b341` / `#8a4b00` | 常见误区、踩坑、注意：、易错、已废弃、兼容边界、报错排查 | 与致命红区分：红=不能碰，琥珀=容易错 |
+| ④ **森林翠绿** | `tip` | `#116329` / `#56d364` / `#1f6234` | 最佳实践、推荐、正确做法、口诀、一句话看懂、`LTS`、防呆 | 传达「这样做最稳」 |
+| ⑤ **精准钴蓝** | `concept` | `#0550ae` / `#79c0ff` / `#1e4e79` | 大白话类比、核心框架、定义：、原理：、本质：、简称/全称 | 与主色 `--ztjh-accent` 统一 |
+| ⑥ **深靛紫** | `meta` | `#6639ba` / `#d2a8ff` / `#5b2c8a` | 为什么叫这个名字、和前代区别、现行基线、面试高频、思考自测 | 呼应有道云笔记紫红区分风格 |
+
+- **长句克制**：`> 30` 字的长加粗句子默认保持墨黑加粗（除明确红线标题外），不把整段涂成亮色。
+- **提示框统一**：`.callout-danger`（红）/ `.callout-warn/.callout-pit/.callout-warning`（琥珀）/ `.callout-tip/.callout-try`（绿）/ `.callout-gist/.callout-goal/.callout-note`（蓝）/ `.callout-quiz/.callout-task`（紫）。
+- **悬停说明**：不在每节课顶部塞图例卡片，统一用原生 `title` 属性提示。
+
+---
+
+## 四、阅读器体验与结构卫生标准
+
+1. **统一阅读器外壳 v9.0**：全站 358 门课统一 `52px`/`44px` 毛玻璃顶栏、`296px` 侧边栏、**与首页 1:1 一致的正文容器宽度 `max-width: 1280px`**（桌面左右 `36px` / `≤1280px` `28px` / `≤900px` `14px`）。**不添加**右侧竖线章节圆点锚点栏。
+2. **专注模式零重复**：
+   - `一分钟学习坐标` / `大厂零冗余分工` / `环境与工具清单` 等开篇区块由 `.ztjh-preamble` 自动托管，**只在第 1 节显示**。
+   - `实战要点与随身工具箱` 等收尾区块由 `.ztjh-postamble` 自动托管，**只在最后一节显示**。
+   - 打印模式（`@media print`）完整恢复全部内容。
+3. **选读默认展开**：`<details class="ztjh-deepdive">`（「选读」）默认带 `open`；仅测验答案框（`.qa-box`）保持默认折叠。
+4. **按内容动态合并碎章**：不设死板“几课合并”，看内容连贯性——合并拆成 `上/中/下` 的同主题短课、微小相邻附录及重复知识点（用 `hr.ztjh-merge-sep` 分隔）。
+5. **结构严格一致**：原生课必须满足 **`lesson-card 数量 == TOC 链接数量 == window.ZTJH_COURSE.total`**，零空课节卡片，零真实重复 DOM `id`，`chapters/book.md` 附录字母集合与主 HTML 一致。
+
+---
+
+## 五、新手防迷路：分类与排序铁律
+
+1. **绝不放劝退大杂烩在前面**：已移除 `编程入门与程序思维` 与 `计基与面试`（解散并入对应领域）；**开发组（`dev`）第 1 个分类直达 `Web 前端`**。
+2. **分类内部严格排队**：所有分类按 **`零基础 → 入门 → 主线进阶 → 压轴 / 专项 / 镜像合集`** 排序（避免进阶桌面课、SELinux、FPGA/芯片、私教开店运营挡在大众零基础前面）。
+3. **前置等级强一致**：`courses.manifest.json` 的 `prereq_level` / `prereq_note` 必须与课程 HTML `.prereq-card` 徽章完全同步；**全部 71 条学习路线均须以 `零基础` 课程起步**。
+4. **不为了拆而拆**：维持约 **42 个一级扁平分类** 的清爽粒度，优先修排序与标签，避免过度碎片化。
+
+---
+
+## 六、工程安全边界与验收清单
+
+- **18 门镜像 / 数据驱动课保护红线**（17 门 `scratch` 镜像 + `practical-english-course`）：内含 133–639 KB 动态渲染 JS 数据，**严禁用正则批量改写其正文/JS 或剥离内联脚本**；统一外观与语义着色一律走 `unified-theme.css` + `reader-chrome.js`。
+- **缓存版本同步**：修改运行时 CSS/JS 后，同步更新全部 358 门课 HTML 及 `scripts/apply_unified_theme.py`、`scripts/hobby_book_builder.py`、`scripts/sync_courses.py` 的 `?v=` 版本号。
+- **发布/验收必跑命令**：
+  1. `node --check assets/course-runtime/reader-chrome.js`（与改动过的 JS 文件）
+  2. `python scripts/build_catalog.py`（并同步 `index.html` 中 `catalog.js?v=<hash>` 与静态数字）
+  3. `python scripts/verify_hub.py`（须返回 **`PASS`**）
+- **协作安全**：未经用户当次明确指令，**严禁自动 `git commit` / `git push`**、**严禁编写/遗留测试文件**、**严禁主动打开网页或浏览器**。
+
+---
+
+## 七、参考标杆索引
+
+### 11 份有道云笔记标杆分析（`docs/`）
+- [TEXTBOOK_UPGRADE_PLAN_FROM_YOUDAO_NOTES_2026-12-30.md](file:///E:/ZeroToJobHub/docs/TEXTBOOK_UPGRADE_PLAN_FROM_YOUDAO_NOTES_2026-12-30.md)（Java 基础）
+- [CPP_QT_LVGL_NOTE_BENCHMARK_2026-12-30.md](file:///E:/ZeroToJobHub/docs/CPP_QT_LVGL_NOTE_BENCHMARK_2026-12-30.md)（C / C++ / Qt / LVGL）
+- [KOTLIN_NOTE_BENCHMARK_2026-12-30.md](file:///E:/ZeroToJobHub/docs/KOTLIN_NOTE_BENCHMARK_2026-12-30.md)（Kotlin）
+- [MOBILE_NOTE_BENCHMARK_2026-12-30.md](file:///E:/ZeroToJobHub/docs/MOBILE_NOTE_BENCHMARK_2026-12-30.md)（移动端）
+- [FRONTEND_NOTE_BENCHMARK_2026-12-30.md](file:///E:/ZeroToJobHub/docs/FRONTEND_NOTE_BENCHMARK_2026-12-30.md)（前端）
+- [PYTHON_NOTE_BENCHMARK_2026-12-30.md](file:///E:/ZeroToJobHub/docs/PYTHON_NOTE_BENCHMARK_2026-12-30.md)（Python）
+- [GO_NOTE_BENCHMARK_2026-12-30.md](file:///E:/ZeroToJobHub/docs/GO_NOTE_BENCHMARK_2026-12-30.md)（Go）
+- [DATABASE_NOTE_BENCHMARK_2026-12-30.md](file:///E:/ZeroToJobHub/docs/DATABASE_NOTE_BENCHMARK_2026-12-30.md)（数据库）
+- [VCS_GIT_SVN_NOTE_BENCHMARK_2026-12-30.md](file:///E:/ZeroToJobHub/docs/VCS_GIT_SVN_NOTE_BENCHMARK_2026-12-30.md)（版本控制 / Git / SVN）
+- [AGENT_LLM_NOTE_BENCHMARK_2026-12-30.md](file:///E:/ZeroToJobHub/docs/AGENT_LLM_NOTE_BENCHMARK_2026-12-30.md)（Agent / LLM）
+- [SOFTWARE_TESTING_NOTE_BENCHMARK_2026-12-30.md](file:///E:/ZeroToJobHub/docs/SOFTWARE_TESTING_NOTE_BENCHMARK_2026-12-30.md)（软件测试）
+
+### 可复用专项提示词（`prompts/`）
+- [semantic_emphasis_color_system_prompt.md](file:///E:/ZeroToJobHub/prompts/semantic_emphasis_color_system_prompt.md)（六层语义重点着色）
+- [origin_version_history_upgrade_prompt.md](file:///E:/ZeroToJobHub/prompts/origin_version_history_upgrade_prompt.md)（命名来源与版本演进补强）
+- [deepseek_textbook_autoloop_prompt.md](file:///E:/ZeroToJobHub/prompts/deepseek_textbook_autoloop_prompt.md)（DeepSeek 自主轮询施工提示词）

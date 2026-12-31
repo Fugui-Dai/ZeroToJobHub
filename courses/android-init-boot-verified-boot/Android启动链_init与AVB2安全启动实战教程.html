@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("abv_avb_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -55,6 +55,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2008–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">Android 启动长期依赖 init、Zygote 与 SystemServer 的多级接力；移动支付、OTA 和车载安全又推动 dm-verity、AVB 2.0、A/B 槽位与回滚索引，把“能开机”升级为“只启动受信任且可恢复的系统”。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>Android 启动长期依赖 init、Zygote 与 SystemServer 的多级接力；移动支付、OTA 和车载安全又推动 dm-verity、AVB 2. 0、A/B 槽位与回滚索引，把“能开机”升级为“只启动受信任且可恢复的系统”。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>动态分区、A/B 与 Virtual A/B 把更新、回滚和启动器协作系统化；启动性能、pstore/ramoops 证据链与量产安全门禁进一步成熟。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2008</span><span class="ztjh-origin-ev">Android 1.0 确立 init、Zygote 与 SystemServer 的用户态启动主线</span></li><li><span class="ztjh-origin-yr">2016–2017</span><span class="ztjh-origin-ev">dm-verity 与 AVB 2.0 随 Android 版本推进，强化镜像完整性与防降级</span></li><li><span class="ztjh-origin-yr">2019–2021</span><span class="ztjh-origin-ev">动态分区、A/B 与 Virtual A/B 把更新、回滚和启动器协作系统化</span></li><li><span class="ztjh-origin-yr">2022–至今</span><span class="ztjh-origin-ev">启动性能、pstore/ramoops 证据链与量产安全门禁进一步成熟</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>启动链横跨硬件、内核、init、框架与显示，只有按阶段取证和设计可回滚验证，才能定位卡 Logo 与 Bootloop 而不破坏安全。</p>
   </div>
@@ -840,17 +842,35 @@ on property:sys.boot_completed=1
 <summary>14. 量产启动安全交付前必须核对哪些开关？</summary><div class='qa-body'>
 <p>AVB/验证启动、dm-verity、Enforcing SELinux、正式密钥、rollback index、槽位状态、构建指纹和恢复方案。</p>
 </div></details>
+<h4 class="sub-h4">R3 定向补强 · android-init-boot-verified-boot</h4>
+<h5 class="sub-h5">反适用边界：什么时候不要用</h5>
+<p>自用测试机才可解锁并刷写；公司、他人和支付设备不能用测试便利绕过锁定。验证启动不是把 bootloader 锁上就万无一失，安全启动链还依赖厂商签名、设备状态与回滚保护。不要长期设置 <code>androidboot.veritymode=eio</code> 或关闭 AVB 来让系统启动，改用正确重建 vbmeta、分区与签名，再恢复强制模式。移除 dm-verity 会牺牲系统完整性，若只验证工程修改，应先声明威胁并保留收尾。Fastboot 刷写错误槽位或分区大小可永久变砖，不能照搬未知设备命令。</p>
+<h5 class="sub-h5">结构图解：信任从硬件到系统</h5>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌──────────────────────────┐
+│ 硬件根/ROM → Bootloader  │
+│          │               │
+│          ▼               │
+│ 验 boot/vbmeta 签名链    │
+│          │               │
+│          ▼               │
+│ init 挂载 → dm-verity    │
+│          │               │
+│          ▼               │
+│ 用户态服务与回滚索引     │
+└──────────────────────────┘</code></pre></div>
+<h5 class="sub-h5">最小实践闭环：可恢复的启动验证</h5>
+<p>只在有恢复镜像、明确型号和可解锁的测试设备上做最小 boot 修改，保存原始分区哈希与官方恢复路径。构建时记录公钥、AVB 算法、rollback index 和分区大小，验证篡改 ramdisk 后设备拒绝或进入明确恢复状态；重新签名未篡改版本应能启动。完成证据包括设备状态、签名验证输出、分区表、失败后恢复成功的证据、锁回后启动与数据影响；若不能承担清数据或变砖风险，只审镜像并做离线签名验证，不刷真实手机。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-758" class="sub-h3">一、三条保命提效绝招</h3>
+<h3 id="sec-7-782" class="sub-h3">一、三条保命提效绝招</h3>
 <p>第一，遇到黑屏先找最远日志，不在没有层级判断时一次换三个镜像；串口、pstore、dmesg、logcat 各看它能覆盖的那一段。第二，任何启动改动先写恢复路径和证据方案，确认槽位、签名和 userdata 影响后再写入。第三，AVB、dm-verity、SELinux 与 A/B 回滚必须作为发布门禁，不能用“先能开机再说”换取短期效率。</p>
-<h3 id="sec-7-762" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-786" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车包括 5V 串口误接低电压板、fstab 与动态分区不匹配、错槽镜像、关闭 verity、测试密钥、init.rc 属性循环、oneshot 服务无限重启、只看 boot_completed 宣告可用、为优化启动延迟倒车或安全服务。排查顺序是：先切断自动重试并保存现场；确认供电与最早日志；核对槽位、签名和分区；单变量修复后用相同条件冷启动多次；最后恢复安全模式与量产验证。</p>
-<h3 id="sec-7-766" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-790" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括授权串口、picocom/终端日志、adb、fastboot（只读优先）、avbtool、模拟器/Cuttlefish、pstore/ramoops、dmesg、logcat、tombstone 符号化、Perfetto 与 bootchart、A/B 槽位查询和可恢复镜像。口诀：先看最早层，再谈根因；每次改一项，日志按时间；签名护启动，哈希护只读；双槽能回滚，量产不宽松；首帧要真实，倒车先保底。</p>
-<h3 id="sec-7-770" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-794" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>UART</code></strong></td><td>Universal Async. Receiver/Transmitter</td><td>双线串口（TX 发 / RX 收），打日志接模块必用</td></tr><tr><td><strong><code>SoC</code></strong></td><td>System on Chip</td><td>片上系统：一颗芯片集成 CPU/GPU/NPU 等模块</td></tr><tr><td><strong><code>PID</code></strong></td><td>Proportional-Integral-Derivative</td><td>自动控制经典算法（仅控制课；OS 课指进程号）</td></tr><tr><td><strong><code>OTA</code></strong></td><td>Over-The-Air Update</td><td>空中无线升级：远程给设备推送新固件</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>GND</code></strong></td><td>Ground（地线 / 0V）</td><td>电路参考零电位，模块互联常需共地</td></tr><tr><td><strong><code>AOSP</code></strong></td><td>Android Open Source Project</td><td>谷歌开源的 Android 底层源码</td></tr><tr><td><strong><code>AIDL</code></strong></td><td>Android Interface Definition Language</td><td>Android 跨进程调用服务的接口定义语言</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
-<h3 id="sec-7-788" class="sub-h3">精通级毕业验收项目与交付标准（Android 启动全链路、init.rc 与 AVB 2.0 安全启动实战（28 课 + 3 附录））</h3>
+<h3 id="sec-7-812" class="sub-h3">精通级毕业验收项目与交付标准（Android 启动全链路、init.rc 与 AVB 2.0 安全启动实战（28 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：<code>SELinux</code>、<code>HAL</code>、<code>UART</code>、<code>SoC</code>。</li><li><strong>安全与边界红线</strong>：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>换版本或异常断连时能凭日志证据迅速定位属于哪一层责任</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

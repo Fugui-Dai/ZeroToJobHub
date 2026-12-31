@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ckh_olp_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -55,6 +55,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2000s–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">Yandex 为海量网站分析探索列式实时分析引擎，把列裁剪、向量化执行与 MergeTree 合并思想结合起来，解决传统 OLTP 数据库难以承受的宽表聚合。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>Yandex 为海量网站分析探索列式实时分析引擎，把列裁剪、向量化执行与 MergeTree 合并思想结合起来，解决传统 OLTP 数据库难以承受的宽表聚合。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>MergeTree、物化视图与 SQL 分析生态持续成熟；云服务、商业支持与实时分析生态扩展。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">Yandex 为海量分析场景开始自研列式引擎</span></li><li><span class="ztjh-origin-yr">2016</span><span class="ztjh-origin-ev">ClickHouse 开源发布，实时 OLAP 进入更多团队视野</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">MergeTree、物化视图与 SQL 分析生态持续成熟</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">云服务、商业支持与实时分析生态扩展</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>理解列存、排序键、Parts、物化视图与副本恢复，才能把亿级聚合做得快且可运维。</p>
   </div>
@@ -548,19 +550,23 @@ html[data-theme="dark"] .ckh_btn { color:#06130c; }
 <summary>多租户只加 tenant_id 过滤够吗？</summary><div class='qa-body'>
 <p>不够。需要 RBAC/视图/行策略、资源配额、备份与删除隔离；应用层过滤可绕过，且大租户会挤占小租户资源。</p>
 </div></details>
+<h4 class="sub-h4">R3 定向补强 · clickhouse-olap-realtime-analytics</h4>
+<h5 class="sub-h5">官方工具清单</h5>
+<ul><li><strong><code>clickhouse-client</code> 与官方 SQL Playground/示例数据</strong>：核对排序键、分区、物化视图和聚合精度；生产凭据不写进查询历史。</li><li><strong>官方 <code>EXPLAIN</code>、<code>system.query_log</code> 与 ProfileEvents</strong>：看读取行、块、内存与合并，不只对比一次秒数；查询日志可能含原文，先脱敏。</li><li><strong>ClickHouse 官方备份与 <code>clickhouse-local</code></strong>：本地文件离线验证和恢复；确认表引擎支持一致的备份方式。</li><li><strong>Grafana 官方 ClickHouse 插件或原生可视化</strong>：看时间范围、采样与缓存声明，不把不同过滤条件曲线直接相减。</li><li><strong>官方监控与系统表</strong>：观察分区、merge 队列、复制延迟与磁盘，版本和云服务限制以官方最新文档为准。</li></ul>
+<p>列式分析适合大量追加和少数维度聚合，不适合逐行更新与跨行强事务。先按常见过滤排序键裁剪块，再考虑物化视图预聚合；每加视图都核对源数据迟到、去重与回填成本。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-773" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-7-784" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，先问“查询要读哪些列、哪些分区、哪些 granule”，再选排序键与分区；不要先建表再靠调参救火。第二，写入必须批量、可背压、可幂等重放，<code>system.parts</code>/<code>system.merges</code> 是比“没有报错”更早的报警。第三，实时正确性靠版本、watermark、物化视图对账与迟到处理，不靠 FINAL 包治百病。第四，Keeper、副本、独立备份分层治理，恢复演练通过前不要说系统可容灾。</p>
-<h3 id="sec-7-777" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-788" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车：单条 INSERT 打爆 Part；按 user_id 分 1 万个区；用 ORDER BY 展示排序；把所有列都加 Zstd 导致 CPU 饱和；Kafka→ClickHouse 重放产生重复；物化视图改 SQL 后历史仍错；Keeper 掉线造成副本只读；误把副本当备份。救火先查 <code>system.query_log</code>/<code>system.parts</code>/<code>system.merges</code>/<code>system.replicas</code> 与磁盘/Keeper 指标，按“确认影响窗口→暂停写入/调整批次→保留坏 Part 与日志→修复结构与口径→全量对账→恢复流量”的顺序处理。</p>
-<h3 id="sec-7-781" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-792" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱用 <code>clickhouse-client</code>、<code>EXPLAIN indexes=1</code>、<code>system.query_log</code>、<code>system.parts</code>、<code>system.merges</code>、<code>system.replicas</code>、<code>system.clusters</code>、Keeper 指标、受控备份/恢复、对象存储 TTL 策略与版本化 Schema。</p>
 <p>口诀：列少读、批大写、键先定、分区稳、去重有版本、物料有水位、发布先演练、副本不等于备份。带徒弟时让他分别制造一次小 Part、一次低效查询与一次恢复缺口，并用原始指标复盘到根因，才算从“会写 SQL”走到“能守平台”。</p>
 <p>完成标准：按列扫描有证据，写入有界且可背压，聚合有水位和对账，副本有队列，备份能恢复，发布有回滚。</p>
-<h3 id="sec-7-790" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-801" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>CDC</code></strong></td><td>Change Data Capture</td><td>变更数据捕获：盯数据库日志实时同步改动到下游</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>OLAP</code></strong></td><td>Online Analytical Processing</td><td>分析型查询：扫海量历史数据做汇总报表</td></tr><tr><td><strong><code>OLTP</code></strong></td><td>Online Transaction Processing</td><td>交易型数据库：扛下单/扣款等高频小事务</td></tr><tr><td><strong><code>RBAC</code></strong></td><td>Role-Based Access Control</td><td>基于角色的权限控制：权限挂角色，人进角色</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>UUID</code></strong></td><td>Universally Unique Identifier</td><td>随机生成的全局唯一编号，多机生成也不易撞车</td></tr><tr><td><strong><code>SLO</code></strong></td><td>Service Level Objective</td><td>团队内部的稳定性目标（比 SLA 留缓冲）</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>WAL</code></strong></td><td>Write-Ahead Logging</td><td>预写日志：改数据前先写顺序日志，防断电丢数据</td></tr><tr><td><strong><code>SSD</code></strong></td><td>Solid State Drive</td><td>固态硬盘：无机械转动部件，读写快静音，系统和软件首选装它上面</td></tr><tr><td><strong><code>SLA</code></strong></td><td>Service Level Agreement</td><td>对外承诺的服务可用率合同（如 <code>99.9%</code>）</td></tr></tbody></table></div>
-<h3 id="sec-7-810" class="sub-h3">精通级毕业验收项目与交付标准（ClickHouse 列式存储与实时 OLAP 实战：MergeTree、物化视图、副本分片与平台治理（30 课 + 2 附录））</h3>
+<h3 id="sec-7-821" class="sub-h3">精通级毕业验收项目与交付标准（ClickHouse 列式存储与实时 OLAP 实战：MergeTree、物化视图、副本分片与平台治理（30 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：<code>TTL</code>、<code>CDC</code>、<code>TLS</code>、<code>OLAP</code>。</li><li><strong>安全与边界红线</strong>：内网隔离部署，设内存上限与防雪崩随机过期。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把缓存当唯一真相来源，或自动提交位移导致故障丢消息</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

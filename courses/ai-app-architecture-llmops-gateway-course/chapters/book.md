@@ -432,6 +432,30 @@ CREATE INDEX idx_threads_tenant_user ON threads (tenant_id, user_id, updated_at 
 
 - **工程提示**：流式输出时**不要每吐出一个 Token 就执行一次数据库 `UPDATE`**。1,000 个并发流同时每秒写库 30 次会把 PostgreSQL IOPS 瞬间打满。正确做法是在内存或 Redis 缓冲当前流文本，仅在「开始占位（`INSERT status='streaming'`）」「每个完整工具阶段结束」以及「流最终结束/中止（`UPDATE status='completed/stopped'`）」时落盘 PostgreSQL。
 
+#### Checkpointer 选型：MemorySaver 与 PostgresSaver
+
+`MemorySaver` 适合单进程原型与测试：状态只放在当前 Python 进程内，进程退出、重启或转发到另一个实例后就无法恢复。`PostgresSaver` 把 LangGraph 的 checkpoint 写入 PostgreSQL，适合需要跨进程重启、横向扩容、审计与保留策略的生产服务；代价是数据库连接、初始化、迁移、权限和清理责任。
+
+```python
+# 内存原型态：只适合本地测试；进程一退出，会话状态即丢失。
+from langgraph.checkpoint.memory import MemorySaver
+
+checkpointer = MemorySaver()
+graph = builder.compile(checkpointer=checkpointer)
+```
+
+```python
+# 生产持久化态：连接串来自密钥环境，不在源码中硬编码账号密码。
+import os
+from langgraph.checkpoint.postgres import PostgresSaver
+
+with PostgresSaver.from_conn_string(os.environ["DATABASE_URL"]) as checkpointer:
+    checkpointer.setup()
+    graph = builder.compile(checkpointer=checkpointer)
+```
+
+选择判据不是“哪个更高级”，而是恢复边界：单次演示可用 `MemorySaver`；只要要求重启可恢复、多副本共享、保留审计记录或按时清理用户数据，就必须验证 `PostgresSaver` 的 schema 初始化、租户隔离、备份恢复与 retention，并通过真实重启测试证明 checkpoint 可读。
+
 ### 第 10 课 `【核心必学】` 多步工具调用循环与幂等性设计：如何防止重试导致重复扣款与重复发邮件
 
 现代 AI 应用的核心价值在于调用业务工具（查库存、创建工单、发起退款、发送通知邮件）。但在网络波动、上游超时或用户连续狂点按钮的真实生产环境里，多步 Tool Calling 循环隐藏着两大致命风险：**一是失控死循环（模型反复调用同一个报错工具直到耗尽预算）；二是副作用重放（上游超时后 BFF 自动重试，结果给客户发了两封道歉邮件或退了两次款）。**
@@ -1509,6 +1533,11 @@ server {
 | **Prompt Caching 命中率** | < 40%（长前缀业务） | 骤降 > 25 个百分点 | 检查近期发布是否把动态时间戳/变量插到了 Prompt 头部 |
 | **Tool Schema 解析失败率** | > 1% | > 3% | 若处于 Prompt 灰度则立刻自动回滚 Canary；否则核查上游快照变更 |
 | **僵尸预占流水数（>10m）** | > 10 笔 | > 100 笔 | 核查 BFF 是否发生 OOM 重启或数据库结算死锁，立即执行 Reaper 扫尾 |
+
+#### R3 定向补强 · ai-app-architecture-llmops-gateway-course
+
+##### 反适用边界：什么时候不要用
+只有一个模型、一个团队和少量调用时改用应用内薄封装即可，不必先部署模型网关、向量库、代理编排和复杂 AB 平台。网关不能弥补缺失的评测：没有固定问题集与拒答基线，切换便宜模型只是降低可见质量。不是所有请求都适合长缓存，身份相关与更新频繁的答案会过期；也不是所有内容都适合 embedding，精确金额和权限判断应查结构化来源。流式输出提高感知速度，却会让失败发生在一部分文本已展示之后，界面必须明确取消和重新生成的状态。不要把日志系统变成对话归档库，敏感内容应最小化与受控留存。
 
 ## 实战要点与随身工具箱
 

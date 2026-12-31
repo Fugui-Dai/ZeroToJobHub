@@ -335,8 +335,8 @@ def inject_unified_theme(dst_file: Path, dry_run: bool) -> bool:
     """Idempotently inject shared unified-theme.css right before </head>."""
     snippet = (
         '\n<!-- ZTJH_THEME_START -->\n'
-        '<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />\n'
-        '<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>\n'
+        '<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />\n'
+        '<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>\n'
         '<!-- ZTJH_THEME_END -->\n'
     )
     text = dst_file.read_text(encoding="utf-8")

@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("vdb_rag_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -55,6 +55,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2010s–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">深度学习让文本、图片和行为被表示为高维向量，传统关键词索引难以高效完成语义近邻检索；pgvector、Qdrant、Milvus 等分别从数据库扩展、专用引擎和分布式平台路线发展。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>深度学习让文本、图片和行为被表示为高维向量，传统关键词索引难以高效完成语义近邻检索；pgvector、Qdrant、Milvus 等分别从数据库扩展、专用引擎和分布式平台路线发展。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>RAG 与大模型应用带动向量数据库和混合检索需求；pgvector、Qdrant、Milvus 等生态分化，成本与过滤成为选型关键。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">word2vec 与深度学习推动向量表示普及</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">HNSW、IVF、PQ 等 ANN 索引进入工程实践</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">RAG 与大模型应用带动向量数据库和混合检索需求</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">pgvector、Qdrant、Milvus 等生态分化，成本与过滤成为选型关键</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>学会距离度量、ANN 索引、过滤、量化、删除同步与成本核算，才能让 RAG 检索既准又不泄密。</p>
   </div>
@@ -533,18 +535,39 @@ html[data-theme="dark"] .vdb_btn { color:#06130c; }
 <summary>向量库备份恢复后只核对 point 数够吗？</summary><div class='qa-body'>
 <p>不够。还要核对 embedding model/维度/metric、payload、权限、索引/量化参数、alias 与金丝雀查询，确保删除和越权仍正确。</p>
 </div></details>
+<h4 class="sub-h4">R3 定向补强 · vector-db-pgvector-milvus-qdrant</h4>
+<h5 class="sub-h5">反适用边界：什么时候不要用</h5>
+<p>一万条带权限的文档且已有 PostgreSQL，改用 <code>pgvector</code> 加事务过滤通常比新部署向量集群简单；百万级多租户高召回并发才比较 Milvus/Qdrant 的分布式运维成本。向量相似不是事实正确，低相似阈值也可能无答案；金额、日期与精确编号优先关键词或结构化过滤。不要为每条记录无限加元数据索引，也不要把删除当立即消失，重建、压缩与版本别名要有过渡。嵌入模型换了维度或语义分布，旧向量不能悄悄混用。</p>
+<h5 class="sub-h5">官方工具清单</h5>
+<ul><li><strong>pgvector 官方 README 与 PostgreSQL 执行计划</strong>：核对距离算子、HNSW/IVFFlat 与过滤先后；版本需与数据库匹配。</li><li><strong>Qdrant 官方 Web UI/API 与快照</strong>：查看 payload filter、分片、版本与恢复结果。</li><li><strong>Milvus 官方 Attu/监控</strong>：核对集合 schema、index、加载状态和段，向量库没有索引加载就不能查询。</li><li><strong>所用 embedding 模型的官方模型卡</strong>：记录版本、维度、许可证与归一化要求，不混模型查询。</li><li><strong>固定召回评估集与 OpenTelemetry</strong>：同时测召回率、延迟和重排后命中，数据以官方最新文档为准。</li></ul>
+<h5 class="sub-h5">学习方法与结构图解</h5>
+<p>先人工标注 30 个“问题→可接受文档”，再改模型参数；假学习是挑三条看起来相近的结果就宣布有效。每个实验保存切块、embedding 版本、过滤条件和 top-k，分别观察召回与最终答案。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌──────────────────────────┐
+│ 问题 → 权限/时效过滤     │
+│          │               │
+│          ▼               │
+│ 向量/关键词候选 → 合并   │
+│          │               │
+│          ▼               │
+│ 重排 → 去重/版本校验     │
+│          │               │
+│          ▼               │
+│ 带来源片段 → 无答案阈值  │
+└──────────────────────────┘</code></pre></div>
+<h5 class="sub-h5">最小实践闭环：可控版本的小型知识库</h5>
+<p>只做“检索返回片段与来源”而不接生成模型，先验证检索。用带租户和有效期的虚构制度，更新一条后保留旧版本，再删除必须不可见。完成证据包括 schema、向量维度与距离、索引参数、无过滤/有过滤对照、召回评估表、删除传播、模型切换回滚；若换维度必须新建集合并重嵌入，不可用零填充。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-715" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-7-747" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，先用 Flat 建 Recall 基线，再调 ANN；没有真实相关文档标注，任何参数都只是猜。第二，所有检索在进入向量计算前落实 tenant/ACL/删除状态，过滤条件缺失应报错而非默认查全库。第三，内存按向量+图+payload+副本+构建+OS 余量算峰值，不能只按 N×D×4。第四，更新模型/索引走新 collection/版本和 alias，保留原始向量与重排路径，禁止原地糊改。</p>
-<h3 id="sec-7-719" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-751" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车：用户提交的对象直接进过滤条件；高选择性过滤后 ANN 返回全被滤掉；模型升级混用维度；HNSW 删除后召回下降却无真空/重建；混合检索把跨租户候选交给 rerank；已删除文档仍在缓存或 Prompt；备份只存向量不存 ACL。救火先暂停相关检索/答案生成并保留 query/source/version，核对源真相与 ACL，清索引/缓存/下游，恢复服务后跑删除与越权回归，最后补固定评估和安全门禁。</p>
-<h3 id="sec-7-723" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-755" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱：pgvector 的 <code>EXPLAIN (ANALYZE, BUFFERS)</code>、Qdrant/ Milvus 的搜索调试与状态 API、Recall@k 脚本、向量/索引大小统计、snapshot/restore、alias 切换、删除/权限对账、rrf/rerank 日志与离线评估集。口诀：先归一，再检索；先过滤，再近邻；先基线，再 ANN；新模型，新索引；新版本，可回滚；删不动，不算删。带徒弟验真时让他故意把 ACL 过滤去掉，系统必须拒绝或返回空，而不是靠口头保证‘Prompt 会注意’。</p>
 <p>完成标准：有 Flat 基线，有真实评估，有强制过滤，有内存预算，有版本回滚，有删除回执，有恢复演练。</p>
-<h3 id="sec-7-730" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-762" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>HNSW</code></strong></td><td>Hierarchical Navigable Small World</td><td>向量库最常用的高速近邻搜索索引</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>BM25</code></strong></td><td>Best Matching 25</td><td>经典关键词相关性打分算法</td></tr><tr><td><strong><code>SSD</code></strong></td><td>Solid State Drive</td><td>固态硬盘：无机械转动部件，读写快静音，系统和软件首选装它上面</td></tr><tr><td><strong><code>SLA</code></strong></td><td>Service Level Agreement</td><td>对外承诺的服务可用率合同（如 <code>99.9%</code>）</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>WAL</code></strong></td><td>Write-Ahead Logging</td><td>预写日志：改数据前先写顺序日志，防断电丢数据</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>RTO</code></strong></td><td>Recovery Time Objective</td><td>灾备时要求多久内恢复服务</td></tr><tr><td><strong><code>RBAC</code></strong></td><td>Role-Based Access Control</td><td>基于角色的权限控制：权限挂角色，人进角色</td></tr><tr><td><strong><code>RAG</code></strong></td><td>Retrieval-Augmented Generation</td><td>检索增强生成：先搜私域资料再让 AI 照着答，少瞎编</td></tr><tr><td><strong><code>QPS</code></strong></td><td>Queries Per Second</td><td>每秒请求/查询数，衡量系统压力</td></tr><tr><td><strong><code>LLM</code></strong></td><td>Large Language Model</td><td>大语言模型，擅长理解和生成文字与代码</td></tr><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr></tbody></table></div>
-<h3 id="sec-7-750" class="sub-h3">精通级毕业验收项目与交付标准（AI 时代向量数据库与混合检索实战：pgvector / Qdrant / Milvus 的召回、过滤、内存与容灾（28 课 + 2 附录））</h3>
+<h3 id="sec-7-782" class="sub-h3">精通级毕业验收项目与交付标准（AI 时代向量数据库与混合检索实战：pgvector / Qdrant / Milvus 的召回、过滤、内存与容灾（28 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：<code>HNSW</code>、<code>P95</code>、<code>BM25</code>、<code>SSD</code>。</li><li><strong>安全与边界红线</strong>：内网隔离部署，设内存上限与防雪崩随机过期。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把缓存当唯一真相来源，或自动提交位移导致故障丢消息</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("py_sec_auto_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -55,6 +55,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2000s–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">安全分析师每天面对成千上万条告警、日志文件与 IOC 指标，纯靠人工复制粘贴早已崩溃；Python 凭借丰富库成为安全自动化胶水语言。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>安全分析师每天面对成千上万条告警、日志文件与 IOC 指标，纯靠人工复制粘贴早已崩溃；Python 凭借丰富库成为安全自动化胶水语言。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>SOAR 剧本联动与威胁情报 API 自动化兴起；AI 辅助生成解析脚本，人负责复核与判断。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">Perl/Python 脚本替代重复手工排查</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">Scapy/Requests/Pandas 普及流量与日志分析</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">SOAR 剧本联动与威胁情报 API 自动化兴起</span></li><li><span class="ztjh-origin-yr">当下</span><span class="ztjh-origin-ev">AI 辅助生成解析脚本，人负责复核与判断</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>把 2 小时的重复日志筛选压成 3 秒脚本，专注真正危险的异常线索。</p>
   </div>
@@ -385,18 +387,23 @@
 <summary>12. 为什么检测规则要做漂移检查？</summary><div class='qa-body'>
 <p>日志字段、平台语法、数据源和负责人会变化，线上规则可能失效或被手工修改；版本比对和覆盖监控能发现沉默规则。</p>
 </div></details>
+<h4 class="sub-h4">R3 定向补强 · python-sec-automation-course</h4>
+<h5 class="sub-h5">反适用边界：什么时候不要用</h5>
+<p>合法告警筛选与资产盘点可自动读日志，扫描外部 IP、爆破口令、窃取令牌或绕过访问控制不在课程边界。用 <code>eval</code> 解析配置、shell 字符串拼参数或把密钥写进环境示例都会把自动化变成新漏洞；改用 JSON/受控 schema、参数数组和密钥服务。一次性人工核对三条日志时直接查看即可，不必造调度平台；高风险动作（封禁账号、删除文件、改防火墙）必须先生成待审计划并设置范围、回滚与速率。锁文件与依赖源需要校验，但扫描出 CVE 后还要看是否触及代码路径，不凭版本号自动升级生产。</p>
+<h5 class="sub-h5">最小实践闭环：只读异常登录摘要器</h5>
+<p>用合成日志做输入，按时间窗统计重复失败、来源与目标账号，但输出仅显示必要字段并遮去 IP 尾段/个人标识。实现输入大小上限、UTF-8 错误策略、无命令执行和只读报告；把一次时间解析错误列出来源行而不是静默丢弃。完成证据包括正常/缺失/乱序/含恶意字符串的日志结果、内存与运行上限、无真实凭据和网络副作用、重复运行的稳定结果、报告访问权限以及建议人工核对的下一步。若需要自动封禁，只输出建议与工单，不直接改真实系统。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-595" class="sub-h3">一、实战经验 3 条保命绝招</h3>
+<h3 id="sec-7-603" class="sub-h3">一、实战经验 3 条保命绝招</h3>
 <p>第一，所有自动化工具坚持“只读输入、限额解析、脱敏输出、最小权限”，任何异常都安全停止，不把未知文件交给主进程或生产环境。第二，安全门禁先在观察模式跑通基线和误报，再阻断本次新增高危；存量债务分批治理，不用“全量红”逼团队绕过工具。第三，每条规则、每次事故和每个误报都沉淀成可运行测试与版本记录，让工具一年后仍然可信，而不是只留下无法维护的脚本。</p>
-<h3 id="sec-7-599" class="sub-h3">二、常见失误复盘：五种最常见的自动化事故</h3>
+<h3 id="sec-7-607" class="sub-h3">二、常见失误复盘：五种最常见的自动化事故</h3>
 <p>第一种是密钥扫描器把真实密钥原文打印到公开 CI 日志，造成二次泄露；第二种是 ZIP 扫描直接 <code>extractall()</code>，被路径穿越或压缩炸弹打穿磁盘；第三种是异步任务无限并发，把内部资产 API 或情报服务打挂；第四种是日志拼接换行，用户输入伪造了审计事件；第五种是规则发布不做正反例回归，上线后大量误报导致团队关闭整个检测。</p>
 <p>排查顺序：先停任务和阻断泄露、保全最小证据，再吊销轮换、限制入口，修复根因并补测试，最后观察回归后再恢复自动动作。</p>
-<h3 id="sec-7-605" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-613" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 Python 标准库骨架、PE/ELF/APK 解析器、<code>yara-python</code>、Sigma 转译与校验、STIX/TAXII 客户端、SARIF、Bandit/Semgrep、依赖扫描、结构化日志、异步限速和本地 mock SOAR。组合口诀：先定合法输入与输出契约，流式解析并设上限；规则数据化、检测有正反例；异步有限速、写操作要幂等；日志结构化并防注入，告警只补证据不越权；所有结果脱敏，所有阻断可回滚。</p>
-<h3 id="sec-7-610" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-618" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>APK</code></strong></td><td>Android Package</td><td>Android 应用安装包（<code>.apk</code>）</td></tr><tr><td><strong><code>SBOM</code></strong></td><td>Software Bill of Materials</td><td>软件物料清单：列出程序用到的全部第三方依赖和版本</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>ELF</code></strong></td><td>Executable and Linkable Format</td><td>Linux / Android 可执行程序与 <code>.so</code> 动态库格式</td></tr><tr><td><strong><code>AST</code></strong></td><td>Abstract Syntax Tree</td><td>抽象语法树：编译器把代码拆成的树状结构</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>CSV</code></strong></td><td>Comma-Separated Values</td><td>逗号分隔纯文本表格，Excel 和代码都能直接读写</td></tr><tr><td><strong><code>SOAR</code></strong></td><td>Security Orchestration &amp; Response</td><td>把安全封禁与工单流程写成剧本自动执行</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>SIEM</code></strong></td><td>Security Info. &amp; Event Management</td><td>日志集中收集与告警关联安全分析平台</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr></tbody></table></div>
-<h3 id="sec-7-630" class="sub-h3">精通级毕业验收项目与交付标准（安全分析与合规审计自动化工程：Python / 二进制解析 / YARA / CI 流水线（30 课 + 2 附录））</h3>
+<h3 id="sec-7-638" class="sub-h3">精通级毕业验收项目与交付标准（安全分析与合规审计自动化工程：Python / 二进制解析 / YARA / CI 流水线（30 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：仅在自有/授权本地靶场完成一次「漏洞复现 → 根因定位 → 最小修复 → 回归验证」报告。核心检验术语：<code>APK</code>、<code>SBOM</code>、<code>JSON</code>、<code>ELF</code>。</li><li><strong>安全与边界红线</strong>：严禁对未授权目标执行扫描、渗透或攻击。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>附可复现证据与修复前后对比，不留新绕过口</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只靠扫描器导出报告不验证，或只在前端做假拦截</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

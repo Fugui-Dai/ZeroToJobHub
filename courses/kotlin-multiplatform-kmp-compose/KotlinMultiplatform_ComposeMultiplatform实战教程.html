@@ -9,9 +9,10 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("kmp_cmp_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -52,6 +53,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2017–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">Kotlin Multiplatform 沿渐进式共享路线发展，让网络、数据、并发和领域逻辑通过 Kotlin 复用到多个目标，同时保留平台原生界面；Compose Multiplatform 进一步扩展共享界面的选择。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>Kotlin Multiplatform 沿渐进式共享路线发展，让网络、数据、并发和领域逻辑通过 Kotlin 复用到多个目标，同时保留平台原生界面；Compose Multiplatform 进一步扩展共享界面的选择。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>KMP 在 Android 与现代移动工程生态中的关注和应用显著提升；Kotlin 2.0 引入 K2 编译器，Compose 编译器与 Kotlin 版本协同继续完善。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2017</span><span class="ztjh-origin-ev">Kotlin Multiplatform 项目公开，多目标源码共享和 expect/actual 机制开始成形</span></li><li><span class="ztjh-origin-yr">2021</span><span class="ztjh-origin-ev">Compose Multiplatform 持续推进，声明式共享 UI 扩展多平台开发选择</span></li><li><span class="ztjh-origin-yr">2023</span><span class="ztjh-origin-ev">KMP 在 Android 与现代移动工程生态中的关注和应用显著提升</span></li><li><span class="ztjh-origin-yr">2024</span><span class="ztjh-origin-ev">Kotlin 2.0 引入 K2 编译器，Compose 编译器与 Kotlin 版本协同继续完善</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>原生体验与跨端复用不必二选一。掌握共享边界、Gradle source set、Swift 互操作和发布成本，才能在存量 App 中渐进落地而不牺牲平台质量。</p>
   </div>
@@ -942,8 +945,12 @@ html:not([data-theme]) {
 <summary>14. 共享模块给包体带来哪些成本？</summary><div class='qa-body'>
 <p>Kotlin/Native 运行时、依赖库、导出符号、framework 链接方式和多架构切片都会影响包体；还应测冷启动与高频跨语言转换成本。</p>
 </div></details>
+<h4 class="sub-h4">R3 定向补强 · kotlin-multiplatform-kmp-compose</h4>
+<h5 class="sub-h5">最小实践闭环：共享规则，不共享整个应用</h5>
+<p>做一个“停车时长与费用预估”小交付：共享模块只保留时间区间计算、计价规则和输入校验，不依赖 Android Context、iOS UIKit 或网络框架。Android 用 Compose、iOS 用对应界面分别显示同一组输入错误；平台分别注入当前时区和费用单位。先为跨午夜、免费前 15 分钟、超过封顶价三个边界写共享测试，再让两端只映射界面事件。</p>
+<p>完成证据包括共享模块的公开 API、两个端的失败截图或文字记录、一个平台特有能力的适配器说明、关闭一端后另一端仍可构建的记录。若 Apple 目标的构建只能在 macOS 上完成，就如实标为未验证，不能用 Android 成功替代。不要把每个页面都塞进 Compose Multiplatform；只统一确实稳定的规则和展示模型，原生导航、相机与系统授权留在各自平台。</p>
 </div></article>
-<h3 id="sec-5-624" class="sub-h3">实战要点与随身工具箱</h3>
+<h3 id="sec-5-631" class="sub-h3">实战要点与随身工具箱</h3>
 <p>下面把三条现场绝招、常见失误复盘与随身工具箱收口成可直接执行的手册；遇到线上故障先固定证据，再按边界止损。</p>
 <h4 class="sub-h4">实战要点一：KMP 常见问题：能编译但 Swift 一调就卡</h4>
 <p>先别怀疑 Swift 语法，先查四件事：阻塞调用是不是放在主线程、Swift 取消有没有传到 Kotlin Job、Flow 是否有多个订阅未释放、回调闭包是否强引用页面。用最小宿主工程记录调用线程、对象地址、开始/取消/完成时间，问题通常会在三分钟内现形。</p>
@@ -954,15 +961,16 @@ html:not([data-theme]) {
 <h4 class="sub-h4">实战要点三：Swift 互操作发布核验单</h4>
 <p>发布前至少核对：framework 的架构与 Debug/Release、公开头是否只暴露稳定面、Swift 错误映射、取消传播、Flow 订阅清理、主线程回调和二进制版本号。用没有本地缓存的 CI 产物接入示例宿主，执行真实登录、列表、详情、离线与取消路径。</p>
 <p>符号文件、Kotlin 与 Xcode 版本、依赖锁和最终 framework 校验值要一起归档。出现随机崩溃时，保留 Swift 堆栈、Kotlin/Native 符号、设备与操作时序，先隔离是对象生命周期、线程还是 Git/构建产物混用；不要通过全局 try/catch 吞异常或关闭崩溃采集。</p>
-<h3 id="sec-5-647" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-5-654" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr><tr><td><strong><code>Wasm</code></strong></td><td>WebAssembly</td><td>浏览器里接近原生速度运行的二进制代码格式</td></tr><tr><td><strong><code>UUID</code></strong></td><td>Universally Unique Identifier</td><td>随机生成的全局唯一编号，多机生成也不易撞车</td></tr><tr><td><strong><code>PR</code></strong></td><td>Pull Request</td><td>合并请求：提交代码前请队友审查改动再合入主分支</td></tr><tr><td><strong><code>JDK</code></strong></td><td>Java Development Kit</td><td>Java 开发工具包（含编译器和运行时）</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>SQL</code></strong></td><td>Structured Query Language</td><td>结构化查询语言：跟关系型数据库查数改数的通用语言</td></tr><tr><td><strong><code>Git</code></strong></td><td>Git</td><td>分布式版本控制工具：记录代码历史、支持分支协作和回滚</td></tr></tbody></table></div>
-<h3 id="sec-5-662" class="sub-h3">精通级毕业验收项目与交付标准（Kotlin Multiplatform + Compose Multiplatform 实战（28 课 + 2 附录 + 3 节老师傅压箱底））</h3>
+<h3 id="sec-5-669" class="sub-h3">精通级毕业验收项目与交付标准（Kotlin Multiplatform + Compose Multiplatform 实战（28 课 + 2 附录 + 3 节老师傅压箱底））</h3>
 <ul><li><strong>综合实战任务</strong>：交付一个含列表/详情/离线缓存/权限降级与错误重试的最小可用移动端功能模块。核心检验术语：<code>API</code>、<code>JVM</code>、<code>Wasm</code>、<code>UUID</code>。</li><li><strong>安全与边界红线</strong>：遵循各平台商店审核、隐私弹窗与敏感数据加密要求。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>在真机或模拟器验证前后台切换、旋转/弱网、权限被拒不崩溃</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只在模拟器 Wi-Fi 下测一遍，真机弱网或拒绝权限就闪退</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "kmp_cmp_v1", "total": 30};</script>
+<script>window.ZTJH_COURSE = {"prefix": "kmp_cmp_v1", "total": 30, "doneKey": "kmp_cmp_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

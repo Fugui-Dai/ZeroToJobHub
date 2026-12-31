@@ -9,9 +9,10 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("mpa_opt_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -52,6 +53,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2000s–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">移动应用从单机工具发展为依赖网络、多媒体、后台与多厂商系统的复杂产品，用户启动、帧率、ANR、OOM、耗电和线上崩溃逐渐需要统一指标、符号化与发布门禁。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>移动应用从单机工具发展为依赖网络、多媒体、后台与多厂商系统的复杂产品，用户启动、帧率、ANR、OOM、耗电和线上崩溃逐渐需要统一指标、符号化与发布门禁。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>Google Play Console 的 Android vitals 提供崩溃、ANR 与渲染等质量信号；高刷新率、温控、隐私最小化与端侧 APM 采样让性能治理更强调分层证据。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">智能手机普及后，设备性能、内存限制和崩溃报告逐步成为移动工程质量核心</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">移动崩溃聚合、性能监控与灰度发布平台扩展，符号化成为定位线上堆栈的关键环节</span></li><li><span class="ztjh-origin-yr">2017</span><span class="ztjh-origin-ev">Google Play Console 的 Android vitals 提供崩溃、ANR 与渲染等质量信号</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">高刷新率、温控、隐私最小化与端侧 APM 采样让性能治理更强调分层证据</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>优化不能只靠一次截图或平均帧率。只有把用户任务、同条件测量、符号化、采样隐私、质量预算和止损回滚串成闭环，性能工作才会持续有效。</p>
   </div>
@@ -903,8 +906,28 @@ html:not([data-theme]) {
 <summary>15. 灰度发布为什么必须准备回滚路径？</summary><div class='qa-body'>
 <p>商店二进制无法瞬间撤回，远程开关、服务端兼容和旧版本行为决定能否及时止损；没有回滚验证，问题只能等用户更新。</p>
 </div></details>
+<h4 class="sub-h4">R3 定向补强 · mobile-perf-apm-crash-optimization</h4>
+<h5 class="sub-h5">反适用边界：什么时候不要用</h5>
+<p>只在主线程搬走 2ms 小函数通常没有用户收益，反而增加线程切换与竞态；先看启动、卡顿或耗电是否达到影响阈值。不要用一次模拟器冷启动结果决定低端机体验，也不要让 APM SDK 在每个复选框点击时同步上报日志，导致观测工具本身拖慢应用，频繁诊断改用采样批次上报。崩溃聚合样本不足时不能断言版本已稳定；崩溃率下降也可能只是某机型不再启动，应同时看活跃设备与启动量。内存告警不是让你定期 <code>GC()</code>，而是定位图片、缓存、线程或句柄释放问题。</p>
+<h5 class="sub-h5">官方工具清单</h5>
+<ul><li><strong>Android Studio Profiler / Xcode Instruments（官方）</strong>：看主线程调用、分配和能耗，先保存时间范围再比较。</li><li><strong>Jetpack Macrobenchmark / Baseline Profiles 官方指南</strong>：在可重复条件下测启动与滚动，并验证配置是否真的进入产物。</li><li><strong>Firebase Crashlytics 或同类崩溃平台官方文档</strong>：按构建号、系统、设备聚合；安装 ID 与个人数据按最小化原则处理。</li><li><strong>Android vitals / App Store Connect 指标</strong>：用真实版本分布核对实验室结论；样本不足明确标为不足。</li><li><strong>符号文件与构建号映射</strong>：发布构建保存对应 mapping/debug symbols，隐私政策说明采集范围。</li></ul>
+<h5 class="sub-h5">结构图解：启动慢的分解</h5>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌──────────────────────────────┐
+│ 点图标                       │
+│    │                          │
+│    ▼                          │
+│ 进程创建→Application→首屏    │
+│    │              │           │
+│    ▼              ▼           │
+│ 初始化阻塞      布局/数据     │
+│          │                    │
+│          ▼                    │
+│ 可交互 → 同设备对照与回滚    │
+└──────────────────────────────┘</code></pre></div>
+<h5 class="sub-h5">最小实践闭环：一次首屏启动改造</h5>
+<p>选一个天气页，先分阶段打点“进程开始、Application 返回、首帧、数据可操作”，保存冷启动与暖启动的 P50/P95。若发现首屏等待定位权限或远程天气才显示，先将静态骨架改为不依赖定位、权限拒绝也能用的城市选择，再在后台刷新；减少一个初始化 SDK 前先确认功能不是必须同步。完成证据包括同设备五次以上原始值、主线程 Trace、包体和内存代价、低端机结果及回退开关；同时复测崩溃与 ANR，不能把启动数字改善建立在丢失数据上。</p>
 </div></article>
-<h3 id="sec-5-652" class="sub-h3">实战要点与随身工具箱</h3>
+<h3 id="sec-5-683" class="sub-h3">实战要点与随身工具箱</h3>
 <p>下面把三条现场绝招、常见失误复盘与随身工具箱收口成可直接执行的手册；遇到线上故障先固定证据，再按边界止损。</p>
 <h4 class="sub-h4">实战要点一：线上突然崩溃飙升，先做这三步</h4>
 <p>第一步先确认影响面和版本边界：是单版本、单系统、单厂商、单页面还是全量；同时核对崩溃/ANR/OOM 是否被口径变化误报。第二步停止继续放量或关闭最近新增功能开关，必要时回滚到已验证制品，先保护用户数据。第三步才做符号化和复现，保留版本、mapping/dSYM、设备、时间线和最近操作。</p>
@@ -915,15 +938,16 @@ html:not([data-theme]) {
 <h4 class="sub-h4">实战要点三：发布前 APM 与隐私核验单</h4>
 <p>核对每个发布包的版本/构建号、符号归档、mapping/dSYM、采样率、队列上限、离线缓存期限、隐私同意门禁和第三方 SDK 清单。确认崩溃、ANR、启动、帧、内存与网络事件都能按版本下钻，同时没有采集账号密码、完整请求正文、手机号和不必要设备号。</p>
 <p>再演练四个动作：拒绝隐私同意后零采集、崩溃后重启只上报一次、弱网时队列有限不耗光磁盘、超门禁时停止灰度并回滚。性能治理的终点不是看板漂亮，而是能在用户受影响前发现问题，并在事故中快速止损和恢复。</p>
-<h3 id="sec-5-675" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-5-706" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>ANR</code></strong></td><td>Application Not Responding</td><td>Android 主线程卡死弹出“应用无响应”</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>APM</code></strong></td><td>Application Performance Monitoring</td><td>应用性能监控：定位慢接口、崩溃和资源瓶颈</td></tr><tr><td><strong><code>UUID</code></strong></td><td>Universally Unique Identifier</td><td>随机生成的全局唯一编号，多机生成也不易撞车</td></tr><tr><td><strong><code>FPS</code></strong></td><td>Frames Per Second</td><td>每秒画面帧数：越高越顺滑（常见 30/60/120 帧）</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>GC</code></strong></td><td>Garbage Collection</td><td>垃圾回收：自动清理无用内存，太频繁会卡顿</td></tr><tr><td><strong><code>DAG</code></strong></td><td>Directed Acyclic Graph</td><td>有向无环图：任务按依赖排开且不能形成死循环</td></tr><tr><td><strong><code>WebP</code></strong></td><td>Web Picture Format</td><td>体积小加载快的现代网页图片格式</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>GPU</code></strong></td><td>Graphics Processing Unit</td><td>图形处理器（显卡），专管画面渲染、视频编解码和 AI 并行计算</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
-<h3 id="sec-5-695" class="sub-h3">精通级毕业验收项目与交付标准（移动端性能优化、稳定性与 APM 崩溃治理（30 课 + 2 附录 + 3 节老师傅压箱底））</h3>
+<h3 id="sec-5-726" class="sub-h3">精通级毕业验收项目与交付标准（移动端性能优化、稳定性与 APM 崩溃治理（30 课 + 2 附录 + 3 节老师傅压箱底））</h3>
 <ul><li><strong>综合实战任务</strong>：交付一个含列表/详情/离线缓存/权限降级与错误重试的最小可用移动端功能模块。核心检验术语：<code>API</code>、<code>ANR</code>、<code>SDK</code>、<code>OOM</code>。</li><li><strong>安全与边界红线</strong>：遵循各平台商店审核、隐私弹窗与敏感数据加密要求。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>在真机或模拟器验证前后台切换、旋转/弱网、权限被拒不崩溃</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只在模拟器 Wi-Fi 下测一遍，真机弱网或拒绝权限就闪退</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "mpa_opt_v1", "total": 32};</script>
+<script>window.ZTJH_COURSE = {"prefix": "mpa_opt_v1", "total": 32, "doneKey": "mpa_opt_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

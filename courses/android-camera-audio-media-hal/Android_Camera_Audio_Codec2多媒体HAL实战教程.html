@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("acm_hal_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -55,6 +55,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2014–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">移动设备同时要求相机多流、低延迟音频和硬件视频零拷贝。Camera HAL3、AudioFlinger/AudioPolicy、Codec2、Gralloc/AHardwareBuffer 与 HWC 逐步形成以缓冲区、时间戳和同步 Fence 为核心的跨组件流水线。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>移动设备同时要求相机多流、低延迟音频和硬件视频零拷贝。 Camera HAL3、AudioFlinger/AudioPolicy、Codec2、Gralloc/AHardwareBuffer 与 HWC 逐步形成以缓冲区、时间戳和同步 Fence 为核心的跨组件流水线。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>Codec2 组件模型与 AIDL 多媒体 HAL 逐步进入新平台；多摄像头、多屏合成与零拷贝显示成为座舱和移动量产重点。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2014</span><span class="ztjh-origin-ev">Android 5.0 Camera2 与 Camera HAL3 提供请求/结果和多流模型</span></li><li><span class="ztjh-origin-yr">2017</span><span class="ztjh-origin-ev">Android 8.0 引入 Treble 与 AHardwareBuffer 跨进程图形缓冲能力</span></li><li><span class="ztjh-origin-yr">2019–2021</span><span class="ztjh-origin-ev">Codec2 组件模型与 AIDL 多媒体 HAL 逐步进入新平台</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">多摄像头、多屏合成与零拷贝显示成为座舱和移动量产重点</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>花屏、绿屏、无声和掉帧都能追到格式、Stride、Fence、路由或时钟；掌握全栈缓冲区契约才能从根因修复。</p>
   </div>
@@ -837,18 +839,35 @@ ops.process_capture_request = demo_process_request;
 <summary>15. 多媒体性能交付最重要的指标是什么？</summary><div class='qa-body'>
 <p>不是单次平均帧率，而是场景截止时间、P95/P99 延迟、丢帧/xrun、热状态、功耗和故障降级是否同时满足。</p>
 </div></details>
+<h4 class="sub-h4">R3 定向补强 · android-camera-audio-media-hal</h4>
+<h5 class="sub-h5">反适用边界：什么时候不要用</h5>
+<p>相机不是打开权限就拿到原始缓冲；仍需按 Camera2/CameraX 能力查询、正确会话与模板配置，不能照抄某芯片的私有 HAL 参数到另一设备，跨设备适配改用公开能力查询。音频低延迟也不能靠无限缩小缓冲：过小会欠载破音，过大增加通话延迟，必须测设备最短周期与时钟漂移。不要用全局暂停、独占麦克风或绕过隐私指示器“优化体验”；后台录音、相机指示和权限由平台强制。媒体编解码器输出缓冲必须按时间戳、裁剪、旋转与色彩空间解释，仅凭宽高相等不能复制数据；遇到异常帧应丢弃并同步，不能把上一帧伪装新数据。</p>
+<h5 class="sub-h5">结构图解：带时间戳的媒体管线</h5>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────┐
+│ 相机/麦克风 → 驱动缓冲 │
+│          │             │
+│          ▼             │
+│ HAL 会话 → 时间戳/格式 │
+│          │             │
+│          ▼             │
+│ 编解码/音视频同步       │
+│          │             │
+│          ▼             │
+│ 输出队列→释放缓冲/回调  │
+└────────────────────────┘</code></pre></div>
+<p>缓冲所有权必须在生产者、HAL、编解码器和显示之间唯一；客户端取消后要归还或回收，防池耗尽。工厂测试与公开 API 权限不同，不应把工厂接口当普通能力。排障先确认数据有无、格式、时间戳与时钟源，再定位锁与背压；性能记录同时含丢帧、延迟和功耗。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-791" class="sub-h3">一、三条保命提效绝招</h3>
+<h3 id="sec-7-813" class="sub-h3">一、三条保命提效绝招</h3>
 <p>第一，先画“生产者—缓冲区—消费者”与时间戳/Fence，再改格式或分辨率；多媒体问题多数是契约错，不是 API 不会用。第二，Camera、Audio、Media 各自用一条帧/track 时间线串日志，别把所有异常归成“系统卡”。第三，安全提示、倒车画面和隐私采集优先于娱乐体验，任何时候都不拿关闭权限、安全路径或热保护换演示效果。</p>
-<h3 id="sec-7-795" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-817" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车包括把 width 当 stride、NV12/NV21 写反、忽略颜色范围、未等 Fence、在实时音频回调打日志、把大画面塞 Binder、忘记释放 Surface、静音时只调音量、忽略多流带宽、用假画面掩盖摄像头缺失。排查顺序是：确认授权场景与截止时间；冻结格式/缓冲/路由和完整日志；从时间线找最早错误；一次只改一个契约；回归正常、边界、设备断开、热态和 user 构建。</p>
-<h3 id="sec-7-799" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-821" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 Cuttlefish/模拟器、Camera2 最小测试、AudioTrack/AAudio 测试音、MediaCodec 最小解析、Perfetto、dumpsys media.camera/media.audio_flinger/media.audio_policy/audio/SurfaceFlinger、logcat 限流、帧/缓冲导出工具与授权测试素材。</p>
 <p>口诀：先算 stride，再查色彩；先等 Fence，再谈花屏；音频看路由，图像看时间；硬解不绕安全，合成看截止；多屏先隔离，倒车先首帧。</p>
-<h3 id="sec-7-806" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-828" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>PCM</code></strong></td><td>Pulse Code Modulation</td><td>未压缩原始数字音频（最保真但体积大）</td></tr><tr><td><strong><code>HDR</code></strong></td><td>High Dynamic Range</td><td>高动态范围：亮处不过曝、暗处有细节的画面标准</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>APK</code></strong></td><td>Android Package</td><td>Android 应用安装包（<code>.apk</code>）</td></tr><tr><td><strong><code>AOSP</code></strong></td><td>Android Open Source Project</td><td>谷歌开源的 Android 底层源码</td></tr><tr><td><strong><code>AIDL</code></strong></td><td>Android Interface Definition Language</td><td>Android 跨进程调用服务的接口定义语言</td></tr><tr><td><strong><code>GPU</code></strong></td><td>Graphics Processing Unit</td><td>图形处理器（显卡），专管画面渲染、视频编解码和 AI 并行计算</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
-<h3 id="sec-7-825" class="sub-h3">精通级毕业验收项目与交付标准（Android Camera、Audio 与 Codec2 多媒体 HAL 实战（30 课 + 3 附录））</h3>
+<h3 id="sec-7-847" class="sub-h3">精通级毕业验收项目与交付标准（Android Camera、Audio 与 Codec2 多媒体 HAL 实战（30 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：<code>HAL</code>、<code>PCM</code>、<code>HDR</code>、<code>P99</code>。</li><li><strong>安全与边界红线</strong>：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>换版本或异常断连时能凭日志证据迅速定位属于哪一层责任</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

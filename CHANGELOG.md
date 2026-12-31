@@ -28,6 +28,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 - Fixed active favorite star (`#ff9f0a` / `#1d1d1f`, `8.19:1`) and completed mind-map badge (`#047857` / `#fff`, `5.48:1`) contrast failures.
 - Removed mismatched background image preview from theme `a` (极简纯白) swatch card.
 
+## [1.0.12] - 2026-12-31
+
+### Added
+- **Standalone Course**: added `led-matrix-marquee-rgb-course` (`LED 变色灯带与街边门头跑马灯/广告屏实战`, `20 课 + 2 附录`) inside `cat-iot` and attached to `esp32-ai-voice-maker-pro` roadmap — covering RGB/WS2812B/SK6812/WS2815/**COB RGBIC**, `FastLED 3.10.x` (`RMT5` & S3 16-way parallel), **`WLED`** zero-code web flashing, **Huidu `HD-WF2 / HD-WF4`** ESP32-S3 controller boards, `MAX7219` + `16×16` CJK fonts, `P10/P5/P4/P2.5/P1.8`, `HUB75 / HUB75E` (`LCD_CAM + GDMA`, `ICN2038S/FM6126A/ICN2053`, `3840Hz` PWM), safe `ESP32-S3 N16R8` pinout avoiding `GPIO 35/36/37`, 2 Wi-Fi projects, `5V` high-current wiring safety, and `220V` electrician redlines.
+- **6-Layer Semantic Emphasis & Callout System** (`unified-theme.css?v=17`, `reader-chrome.js?v=12`, `prompts/semantic_emphasis_color_system_prompt.md`): keeps `~93.7%` bold text crisp ink bold while highlighting `danger` (red), `warn` (amber), `tip` (green), `concept` (blue), and `meta` (violet) across Light / Dark / Sepia / Print modes — including idempotent `MutationObserver` support for all `18` dynamic mirror/data-driven courses and unified callout styling.
+- **Permanent Authoring Standards & Templates**: added `docs/COURSE_AUTHORING_STANDARD.md` (9 Golden Rules incl. anti-use boundary, architecture evolution `MVC/MVP/MVVM/MVI`, `DAO/Mapper/Repository` & `Entity/DTO/VO`), `docs/YOUDAO_NOTE_TEMPLATE.md` (1-page template + Java before/after sample + CLI ledger project), and synced `AGENTS.md` to live baseline.
+- **Standalone Track `软件测试` (`cat-qa-testing`)**: split software testing out of `cat-git-qa` (`Git 与协作`, `5` courses) and grouped all `4` QA/testing courses (`software-testing-automation-course`, `api-load-testing-k6-jmeter-pytest`, `mobile-app-qa-appium-maestro-perf`, `frontend-testing-playwright-vitest`) together (`42 → 43` tracks).
+
+### Changed
+- **Beginner-First Taxonomy & Ordering Cleanup**:
+  - Removed `programming-zero-primer` (`①编程入门与程序思维`) and dissolved `cat-cs-foundation` (`入门与计基` / `计基与面试`), routing all `8` courses to natural domain tracks so `dev` now opens directly on **`Web 前端`**.
+  - Reordered `11` tracks strictly from `零基础 → 入门 → 主线进阶 → 压轴/专项` (`cat-english`, `cat-java-jvm`, `cat-backend-arch`, `cat-olap-mq`, `cat-linux-cloud`, `cat-git-qa`, `cat-mobile-desktop`, `cat-ai-model`, `cat-circuits-embedded`, `cat-iot`, `cat-pilates-posture`), reassigned global `order` `1..359`, and fixed `prereq_level` badges on `c-zero-to-job` (`零基础`) and `mobile-app-qa-appium-maestro-perf` (`入门`).
+- **Round 2 & Round 3 Full-Hub Content Polish (PM Audited `PASS`)**:
+  - Populated `version_why` & `diff_vs_prev` across `359/359` courses in `data/course-origins.json` (`0` markdown leaks, `0` Mad-Libs template phrases after R2 rework).
+  - Closed `922` mentor-standard gaps across `328` native courses (`dontuse`, `method`, `tools`, `project`, `quiz`, `diagram0`), keeping `329/329` inline WebP illustrations, `72/72` open `ztjh-deepdive` blocks, `18/18` mirrors/data-driven courses untouched, and total size at **`98.78 MB`**.
+
 ## [1.0.11] - 2026-12-31
 
 ### Added

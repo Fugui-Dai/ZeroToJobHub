@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("acd_sip_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -55,6 +55,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">1986–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">车内控制从 CAN 短帧广播发展到 CAN FD 与 LIN 分层，诊断从 K-line 演进到 ISO-TP/UDS，高带宽传感器和域控制器又推动 DoIP 与 SOME/IP 车载以太网，形成确定性总线与面向服务网络并存的架构。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>车内控制从 CAN 短帧广播发展到 CAN FD 与 LIN 分层，诊断从 K-line 演进到 ISO-TP/UDS，高带宽传感器和域控制器又推动 DoIP 与 SOME/IP 车载以太网，形成确定性总线与面向服务网络并存的架构。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>ISO-TP 与 UDS 逐步成为统一诊断传输和会话服务基石；车载以太网、DoIP、SOME/IP-SD 与面向服务架构在域控制器落地。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1986</span><span class="ztjh-origin-ev">Bosch 公开发布 CAN，为车载多节点实时通信奠定基础</span></li><li><span class="ztjh-origin-yr">1991</span><span class="ztjh-origin-ev">CAN 2.0 规范形成，标准帧、扩展帧与仲裁机制广泛采用</span></li><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">ISO-TP 与 UDS 逐步成为统一诊断传输和会话服务基石</span></li><li><span class="ztjh-origin-yr">2010s–至今</span><span class="ztjh-origin-ev">车载以太网、DoIP、SOME/IP-SD 与面向服务架构在域控制器落地</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>DBC 位序、诊断 NRC、DoIP 分帧和 SOME/IP 版本/TTL 任一错误都会让网关语义失真，必须按层验证并守住台架安全边界。</p>
   </div>
@@ -966,17 +968,34 @@ Service ID | Method/Event ID | Length | Client ID | Session ID
 <summary>15. 本课程允许在什么环境做总线与诊断测试？</summary><div class='qa-body'>
 <p>只允许 <code>vcan0</code>、虚拟网络、模拟器或明确授权且安全隔离的研发台架，严禁实车行驶中注入。</p>
 </div></details>
+<h4 class="sub-h4">R3 定向补强 · automotive-can-uds-doip-someip</h4>
+<h5 class="sub-h5">反适用边界：什么时候不要用</h5>
+<p>任何 CAN 读写只限断电台架、模拟 ECU 或明确授权的研发设备；道路车辆、他人车辆和生产总线绝不注入、重放、刷写或“试一下”，测试需求改用隔离台架。UDS 的 27 安全访问用于合法诊断服务授权，不等于整车网络安全，更不能以破解真实车辆为练习。CAN ID 相同不表示同一信号，DBC 版本与字节序/缩放必须匹配；把另一个车型报文直接重放可能触发执行器。SOME/IP 的 RPC、事件订阅和序列化超出 CAN，DoIP 也仍需网关、会话与诊断防火墙，不能把某层加密当全链路信任。</p>
+<h5 class="sub-h5">结构图解：诊断请求的协议层次</h5>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌──────────────────────────┐
+│ 测试仪 → DoIP/SOME-IP    │
+│          │               │
+│          ▼               │
+│ 网关路由/访问控制        │
+│          │               │
+│          ▼               │
+│ UDS 服务 → 会话/安全/超时 │
+│          │               │
+│          ▼               │
+│ ISO-TP/CAN 帧 → 模拟 ECU │
+└──────────────────────────┘</code></pre></div>
+<p>仿真先设总线速率、负载与超时，观察 NRC 0x78 等待、响应挂起和会话退出；请求要与预期响应配对并防重放。诊断日志记录车辆标识时最小化，开发工具不得造成总线持续洪泛。课程实验必须能物理断开车辆，用隔离电源与收发器，且不开放远程控制真实执行器。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-823" class="sub-h3">一、三条保命提效绝招</h3>
+<h3 id="sec-7-845" class="sub-h3">一、三条保命提效绝招</h3>
 <p>第一，把接口、字节、位和物理量分四列记录，任何总线问题先确认“这一帧到底是什么”，再谈业务。第二，任何写/复位/例程都先问资产、车辆状态、授权与停止条件；虚拟台架默认白名单，不提供实车注入捷径。第三，诊断和网关都以单一契约表管理 DBC、DID、DTC、服务 ID 与超时，变更必须同步所有消费者和测试。</p>
-<h3 id="sec-7-827" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-849" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车包括 Intel/Motorola 写反、把 DBC 当 ECU 规范、忽略 DLC 映射、流控/序号丢失仍拼帧、物理/功能寻址混用、清 DTC 掩盖故障、DoIP 按 recv 分帧、SOME/IP 忽略版本和 TTL、把测试脚本误连实车。排查顺序是：立即停止发送并确认未连接实车；保存原始帧、DBC、接口和版本；按物理/链路/传输/业务四层定位；只修一个契约；最后在隔离虚拟环境回归正常、超时、越权和故障路径。</p>
-<h3 id="sec-7-831" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-853" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 Linux <code>vcan0</code>、<code>ip link</code>、can-utils、python-can、虚拟 ISO-TP/DoIP 节点、vsomeip/隔离网络、DBC lint 与黄金帧、UDS NRC 表、协议分析器、时间同步与 HIL 联锁。口诀：先分域，再连台架；位序先确认，DLC 不瞎猜；诊断先会话，响应看 SID；DoIP 按长度，SOME 看 TTL；网关做隔离，实车不注入。</p>
-<h3 id="sec-7-836" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-858" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>CAN</code></strong></td><td>Controller Area Network</td><td>汽车和工业里抗干扰强、多设备共享的总线</td></tr><tr><td><strong><code>DoIP</code></strong></td><td>Diagnostics over IP</td><td>跑在车载以太网上的高速诊断协议</td></tr><tr><td><strong><code>SOME/IP</code></strong></td><td>Scalable service-Oriented MiddlewarE over IP</td><td>车载以太网服务通信中间件协议</td></tr><tr><td><strong><code>UDS</code></strong></td><td>Unified Diagnostic Services</td><td>汽车故障诊断标准协议（读故障码/刷 ECU）</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>LIN</code></strong></td><td>Local Interconnect Network</td><td>汽车低速控制器（车窗/雨刷）用便宜单线总线</td></tr><tr><td><strong><code>VLAN</code></strong></td><td>Virtual Local Area Network</td><td>虚拟局域网：用软件把交换机拆成多个隔离小网段</td></tr><tr><td><strong><code>UDP</code></strong></td><td>User Datagram Protocol</td><td>快速无连接协议：低延迟不保必达，适合音视频和游戏</td></tr><tr><td><strong><code>AAOS</code></strong></td><td>Android Automotive OS</td><td>直接跑在车机硬件上的车载 Android 系统</td></tr><tr><td><strong><code>OTA</code></strong></td><td>Over-The-Air Update</td><td>空中无线升级：远程给设备推送新固件</td></tr><tr><td><strong><code>MTU</code></strong></td><td>Maximum Transmission Unit</td><td>单个网络包最大字节数，设错会导致打不开网页或断流</td></tr><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>MCU</code></strong></td><td>Microcontroller Unit</td><td>单片机/微控制器（如 STM32/ESP32）</td></tr></tbody></table></div>
-<h3 id="sec-7-856" class="sub-h3">精通级毕业验收项目与交付标准（车载 CAN FD、LIN、UDS、DoIP 与 SOME/IP 协议实战（30 课 + 3 附录））</h3>
+<h3 id="sec-7-878" class="sub-h3">精通级毕业验收项目与交付标准（车载 CAN FD、LIN、UDS、DoIP 与 SOME/IP 协议实战（30 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：<code>CAN</code>、<code>DoIP</code>、<code>SOME/IP</code>、<code>UDS</code>。</li><li><strong>安全与边界红线</strong>：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>换版本或异常断连时能凭日志证据迅速定位属于哪一层责任</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

@@ -783,6 +783,20 @@ print('consumed count:', c.execute('select count(*) from consumed').fetchone()[0
 ① Nacos 注册中心/命名空间+Group 隔离；② Sentinel 规则持久化；③ Gateway 路由+鉴权透传 header；④ TraceId 全链路（`traceparent`/MDC/SkyWalking）。
 </details>
 
+#### R3 定向补强 · spring-cloud-alibaba-course
+
+##### 反适用边界：什么时候不要用
+一个团队维护、可单进程部署的业务，先做模块化和可观测单体，通常比立即引入注册中心、网关、配置中心与多条 RPC 更容易保证一致性。只有存在独立扩容、独立发布或清晰所有权边界时才拆服务；拆了服务也不等于必须同时上 Sentinel、Seata 与消息队列，每增加一个基础组件都增加故障模式。Seata 不替业务补齐重复请求、对账和补偿，跨服务流程要先判断能否使用本地事务、幂等消息或可接受最终一致。旧教程中的 Hystrix 链路应改用仍受维护的方案，版本与维护状态以官方支持矩阵为准。
+
+##### 官方工具清单：先定位再扩展
+- **Spring Cloud Alibaba 官方版本说明与 BOM**：先对齐 Spring Boot、Spring Cloud、JDK 和支持的组件，不复制过期依赖表。
+- **Nacos 官方控制台与健康端点**：核对实例注册、配置版本和监听关系；密钥放受控配置源并限制命名空间权限。
+- **Spring Boot Actuator + Micrometer**：观察线程池、HTTP 延迟、重试与熔断状态，日志只作辅助。
+- **Sentinel 官方控制台**：先明确限流入口和拒绝后的用户语义，再调阈值，不用一次抖动生成永久规则。
+- **OpenTelemetry/厂商追踪后端**：把一个请求跨网关、服务和消息的 Trace ID 串起来，避免逐台猜日志。
+
+版本与免费额度以各项目官方最新文档为准。
+
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条要点

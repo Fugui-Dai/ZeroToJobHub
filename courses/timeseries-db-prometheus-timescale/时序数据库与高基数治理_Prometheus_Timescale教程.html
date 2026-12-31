@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("tsb_iot_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -55,6 +55,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2000s–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">监控、IoT 和业务遥测持续产生高频时间戳样本，传统关系表在写入、索引、压缩和过期清理上成本高，Prometheus、TimescaleDB、TDengine、VictoriaMetrics 等由此形成不同技术路线。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>监控、IoT 和业务遥测持续产生高频时间戳样本，传统关系表在写入、索引、压缩和过期清理上成本高，Prometheus、TimescaleDB、TDengine、VictoriaMetrics 等由此形成不同技术路线。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>TimescaleDB、TDengine、VictoriaMetrics 等围绕 SQL、IoT 与兼容性分化；高基数治理、长期保留与云原生可观测成为核心问题。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2000s</span><span class="ztjh-origin-ev">监控与工业遥测推动专用时序存储探索</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">Prometheus、InfluxDB 等监控时序生态兴起</span></li><li><span class="ztjh-origin-yr">2010s–2020s</span><span class="ztjh-origin-ev">TimescaleDB、TDengine、VictoriaMetrics 等围绕 SQL、IoT 与兼容性分化</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">高基数治理、长期保留与云原生可观测成为核心问题</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>掌握时序模型、PromQL、降采样和标签预算，才能避免高基数爆炸并让告警与历史数据真正可用。</p>
   </div>
@@ -526,19 +528,37 @@ html[data-theme="dark"] .tsb_btn { color:#06130c; }
 <summary>告警静默为什么也要审计？</summary><div class='qa-body'>
 <p>永久/过宽静默会让真实事故被隐藏；需有到期、审批、owner 与变更记录，并监控静默覆盖的关键告警。</p>
 </div></details>
+<h4 class="sub-h4">R3 定向补强 · timeseries-db-prometheus-timescale</h4>
+<h5 class="sub-h5">官方工具清单</h5>
+<ul><li><strong>Prometheus 官方文档与内置 Expression Browser</strong>：核对抓取目标、标签基数、<code>rate</code> 窗口与缺席数据，先看原始序列。</li><li><strong>Alertmanager 官方文档</strong>：分组、抑制与静默只减少噪声，不替代阈值与恢复条件；通知路由用测试接收端。</li><li><strong>TimescaleDB 官方工具与 PostgreSQL 执行计划</strong>：检查 hypertable、压缩、连续聚合与保留策略，按版本确认可用能力。</li><li><strong>OpenTelemetry Collector 官方指标文档</strong>：采集属性不写用户名、设备序列号等高基数字段；同时看导出被拒与延迟。</li></ul>
+<h5 class="sub-h5">结构图解：时间序列的写、存、读</h5>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────┐
+│ 设备/服务 → 采集与时间戳   │
+│             │              │
+│             ▼              │
+│ 有限标签 → 短期原始数据    │
+│             │              │
+│             ▼              │
+│ 降采样/压缩 → 长期聚合     │
+│             │              │
+│             ▼              │
+│ 查询与告警：窗口、缺席、恢复│
+└────────────────────────────┘</code></pre></div>
+<h5 class="sub-h5">最小实践闭环：机房温度与延迟看板</h5>
+<p>采集两个传感器和一个接口延迟，故意制造离线、时钟偏差和重复上报。先定义事件时间与迟到窗口，再按一分钟聚合并保留原始七日、长期聚合。完成证据包括写入速率、样本计数、数据缺口与查询 SQL/表达式、降采样后口径差异、设备离线告警恢复和下钻能回到原始记录；计数用 <code>rate</code> 前先确认是计数器与重置规则，温度等仪表值不能用重置函数。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-714" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-7-741" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，标签预算先于建库：无界用户/请求/路径一律不进常规 label，入口 relabel/代码评审兜底。第二，Counter/Gauge/Histogram 类型与查询配对，rate 窗口至少覆盖多个 scrape，缺失不补零。第三，聚合层只保留可合并状态，迟到、重复、watermark 与重算写进任务；告警要有 owner/runbook/抑制。第四，Prometheus/TSDB 自身也要有 watchdog、备份恢复和容量告警，别让监控先失明。</p>
-<h3 id="sec-7-718" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-745" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车：把 user_id/request_id 塞 label 后内存爆炸；只有一个 Prometheus 且磁盘满；rate 窗口太短导致告警抖动；缺失填 0 漏报；rollup 只存 avg 后无法回算；Alertmanager 抑制规则覆盖真正告警；备份没恢复过。救火先确认 series/scrape/存储/告警链路哪一环异常，冻结高基数写入与昂贵查询，保留 system/query/alert 证据，按场景降级到原始/聚合口径，恢复后对账并补标签/容量/恢复门禁。</p>
-<h3 id="sec-7-722" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-749" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱：Prometheus/Grafana/Alertmanager、exporter、<code>promtool</code>、VictoriaMetrics/Timescale/TDengine 官方客户端、series/query 指标、query_log、连续聚合/保留策略、快照/备份恢复、备份对账脚本与 runbook。</p>
 <p>口诀：标签有界，类型要对；先看序列，再谈机器；缺失要真，均值要权；告警可行动，静默会到期；备份要恢复，迁移要双跑。带徒弟验真时让他注入一个高基数标签和一个 30% 缺失窗口，能解释内存/告警曲线并以数据证明修复才合格。</p>
 <p>完成标准：标签有预算，样本类型正确，降采样可合并，告警可行动，存储可恢复，迁移有对账。</p>
-<h3 id="sec-7-731" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-758" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>TSDB</code></strong></td><td>Time-Series Database</td><td>时序数据库：专存监控和传感器这类带时间数据</td></tr><tr><td><strong><code>RTO</code></strong></td><td>Recovery Time Objective</td><td>灾备时要求多久内恢复服务</td></tr><tr><td><strong><code>RPO</code></strong></td><td>Recovery Point Objective</td><td>灾备时最多允许丢多久的数据</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>QPS</code></strong></td><td>Queries Per Second</td><td>每秒请求/查询数，衡量系统压力</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>WAL</code></strong></td><td>Write-Ahead Logging</td><td>预写日志：改数据前先写顺序日志，防断电丢数据</td></tr><tr><td><strong><code>SLO</code></strong></td><td>Service Level Objective</td><td>团队内部的稳定性目标（比 SLA 留缓冲）</td></tr><tr><td><strong><code>Kubernetes</code></strong></td><td>Kubernetes (K8s)</td><td>大规模容器集群调度、自愈与滚动升级平台</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>gRPC</code></strong></td><td>gRPC（高性能内部服务远程调用协议） Remote Procedure Call</td><td>高性能服务间调用框架，微服务内部常用</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr></tbody></table></div>
-<h3 id="sec-7-751" class="sub-h3">精通级毕业验收项目与交付标准（时序数据库与高基数治理：Prometheus、TimescaleDB、TDengine 与 VictoriaMetrics 实战（28 课 + 2 附录））</h3>
+<h3 id="sec-7-778" class="sub-h3">精通级毕业验收项目与交付标准（时序数据库与高基数治理：Prometheus、TimescaleDB、TDengine 与 VictoriaMetrics 实战（28 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：<code>TSDB</code>、<code>RTO</code>、<code>RPO</code>、<code>P95</code>。</li><li><strong>安全与边界红线</strong>：内网隔离部署，设内存上限与防雪崩随机过期。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把缓存当唯一真相来源，或自动提交位移导致故障丢消息</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

@@ -9,9 +9,10 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("mos_pdl_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -52,6 +53,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2009–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">移动网络不稳定、进程随时被回收，推动 Local-First 本地事实源、持久 Outbox 与增量同步；系统推送、厂商通道和安全 HTTPS 深链则共同承担触达与唤端。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>移动网络不稳定、进程随时被回收，推动 Local-First 本地事实源、持久 Outbox 与增量同步；系统推送、厂商通道和安全 HTTPS 深链则共同承担触达与唤端。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>Firebase Cloud Messaging 发布，跨平台推送接入进一步统一；Local-First、离线队列与多厂商推送聚合成为移动端云同步和通知治理的重要实践。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2009</span><span class="ztjh-origin-ev">Apple 推出面向 iPhone 的推送通知服务，系统级通知触达逐步普及</span></li><li><span class="ztjh-origin-yr">2015</span><span class="ztjh-origin-ev">iOS Universal Links 与 Android App Links 相关机制出现，HTTPS 域名校验成为安全唤端基础</span></li><li><span class="ztjh-origin-yr">2016</span><span class="ztjh-origin-ev">Firebase Cloud Messaging 发布，跨平台推送接入进一步统一</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">Local-First、离线队列与多厂商推送聚合成为移动端云同步和通知治理的重要实践</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>用户不等待网络，也不一定愿意授权通知。只有把本地事务、幂等冲突、推送网关、安全存储和深链鉴权一起设计，离线与唤端才不会制造丢稿、泄露和错误账号路由。</p>
   </div>
@@ -905,8 +908,28 @@ html:not([data-theme]) {
 <summary>14. 剪贴板口令归因为什么必须由用户主动触发？</summary><div class='qa-body'>
 <p>剪贴板可能含密码和验证码，后台静默读取会暴露隐私并触发系统提示；用户主动粘贴后也只能解析匹配业务格式并在服务端验证时效、去重和归属。</p>
 </div></details>
+<h4 class="sub-h4">R3 定向补强 · mobile-offline-sync-push-deeplink</h4>
+<h5 class="sub-h5">官方工具清单</h5>
+<ul><li><strong>Android Room 官方文档</strong>：定义本地表、迁移与可观察查询；不要用内存 List 冒充重启后仍存在的待办。</li><li><strong>WorkManager 官方文档</strong>：约束联网、重试与唯一任务；指纹或服务端幂等键负责最终去重。</li><li><strong>FCM 官方消息文档</strong>：通知用于提醒，数据消息要说明优先级；推送丢失后由打开页面时的增量同步补齐。</li><li><strong>Android App Links / iOS Universal Links 官方指南</strong>：集中验证域名、路径和参数白名单，不解析任意 URL 自动跳转。</li><li><strong>网络检查与数据库 Inspector</strong>：核对真实请求、唯一约束与同步游标，不以“发出请求”当“已经确认”。</li></ul>
+<p>平台行为以官方最新文档为准。</p>
+<h5 class="sub-h5">结构图解：同步状态与失败出口</h5>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌──────────────────────────┐
+│ 本地修改：记录+操作 ID   │
+│          │               │
+│          ▼               │
+│ 待上传：受网络约束重试   │
+│          │               │
+│          ▼               │
+│ 服务端：事务+幂等接收    │
+│          │               │
+│          ▼               │
+│ 回执：更新版本并清待办   │
+└──────────────────────────┘</code></pre></div>
+<p>若收到 409，先拉取冲突版本并保留用户可见差异；收到 401 停止循环等待重新认证。深链只允许已校验域名与已知路由，进入前检查会话和资源权限。</p>
+<h5 class="sub-h5">最小实践闭环：草稿笔记同步</h5>
+<p>实现新建、修改、删除三种离线操作，断网各做一次，杀掉进程再联网。服务端以 <code>操作 ID</code> 唯一约束在事务中去重，再返回新版本；客户端只在回执提交后清待办。完成证据包括同步前数据库行、重放同一操作的响应、后台被系统停止后的恢复、两份设备修改同一笔记的冲突处理，以及一条恶意深链被拒绝的记录。</p>
 </div></article>
-<h3 id="sec-5-613" class="sub-h3">实战要点与随身工具箱</h3>
+<h3 id="sec-5-644" class="sub-h3">实战要点与随身工具箱</h3>
 <p>下面把三条现场绝招、常见失误复盘与随身工具箱收口成可直接执行的手册；遇到线上故障先固定证据，再按边界止损。</p>
 <h4 class="sub-h4">实战要点一：离线队列反复发不出去，先查这五处</h4>
 <p>先看 Outbox 是否与业务同事务写入，再看调度器能否在杀进程后恢复；随后查网络错误分类、幂等键、认证刷新和每实体并发。不要一上来把线程池调大，许多事故源于队列中一个永久校验错误阻塞了同一实体的后续操作。</p>
@@ -917,15 +940,16 @@ html:not([data-theme]) {
 <h4 class="sub-h4">实战要点三：推送与深链线上核验单</h4>
 <p>推送侧核对设备 token 注册和轮换、账号路由解绑、同意/退订、通知通道、免打扰、平台凭证、回执与限额；确认交易通知、营销通知和静默数据触发边界。任何通知点击都只提供入口，最终内容必须重新认证同步，锁屏载荷不含敏感长文。</p>
 <p>深链侧用真实 HTTPS 域名检查 AASA/assetlinks 的可达性、内容类型、证书、包名/签名或 Team ID、路径白名单；分别测试已安装、未安装、验证失败、冷启动、未登录、账号不匹配和资源不存在。Scheme 仅留受控辅助入口，登录回跳使用短时代码、PKCE/state 与严格 redirect 白名单。</p>
-<h3 id="sec-5-636" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-5-667" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>PKCE</code></strong></td><td>Proof Key for Code Exchange</td><td>给手机端/前端 OAuth（第三方授权登录框架） 登录加的一次一密防拦截保护</td></tr><tr><td><strong><code>URI</code></strong></td><td>Uniform Resource Identifier</td><td>统一资源标识符（URL 是最常见的一种）</td></tr><tr><td><strong><code>HTTP/2</code></strong></td><td>HTTP version 2</td><td>支持多路复用的升级版网页协议，同连接可并行传多个资源</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>SHA-256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对安装包是否被篡改</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>OIDC</code></strong></td><td>OpenID Connect</td><td>在 OAuth 2.0 之上提供身份认证的现代登录协议</td></tr><tr><td><strong><code>OAuth</code></strong></td><td>Open Authorization</td><td>第三方授权协议（如微信/GitHub 登录而不交出密码）</td></tr><tr><td><strong><code>GC</code></strong></td><td>Garbage Collection</td><td>垃圾回收：自动清理无用内存，太频繁会卡顿</td></tr><tr><td><strong><code>CSRF</code></strong></td><td>Cross-Site Request Forgery</td><td>跨站请求伪造：坏网站借已登录浏览器偷发请求</td></tr></tbody></table></div>
-<h3 id="sec-5-656" class="sub-h3">精通级毕业验收项目与交付标准（移动端离线同步、推送与唤端深链安全（28 课 + 2 附录 + 3 节老师傅压箱底））</h3>
+<h3 id="sec-5-687" class="sub-h3">精通级毕业验收项目与交付标准（移动端离线同步、推送与唤端深链安全（28 课 + 2 附录 + 3 节老师傅压箱底））</h3>
 <ul><li><strong>综合实战任务</strong>：交付一个含列表/详情/离线缓存/权限降级与错误重试的最小可用移动端功能模块。核心检验术语：<code>API</code>、<code>HTTPS</code>、<code>PKCE</code>、<code>URI</code>。</li><li><strong>安全与边界红线</strong>：遵循各平台商店审核、隐私弹窗与敏感数据加密要求。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>在真机或模拟器验证前后台切换、旋转/弱网、权限被拒不崩溃</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只在模拟器 Wi-Fi 下测一遍，真机弱网或拒绝权限就闪退</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "mos_pdl_v1", "total": 30};</script>
+<script>window.ZTJH_COURSE = {"prefix": "mos_pdl_v1", "total": 30, "doneKey": "mos_pdl_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

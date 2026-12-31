@@ -1201,6 +1201,25 @@ Service proxy = (Service) Proxy.newProxyInstance(
 
 #### 附录 C：JDK 21 LTS 可直接编译运行的核心代码模板
 
+#### R3 定向补强 · java-core-se-course
+
+##### 反适用边界：什么时候不要用
+`BigDecimal` 用于金额并不表示可以默认 `equals` 比较，标度不同会得到 false；比较数值用 `compareTo`，除法必须给标度和舍入规则。虚拟线程适合大量阻塞等待的 I/O，不替 CPU 密集计算提速；CPU 核数仍是并行上限，限并发后才有价值。动态代理只能围绕接口生成代理，普通类需要字节码方案或直接重构，不能把反射代理当装饰器万能替代。`record` 是不可变载体，不适合需要 ORM 可变属性与无参构造的旧框架实体；流式数据用 Stream 表达短管线，需要索引、提前终止或复杂状态时改用普通循环更清楚。
+
+##### 闭卷自测：三个故障现场
+<details class="qa-box">
+<summary>1. `List.of(...)` 后调用 `sort` 为什么抛异常？</summary>
+<p>`List.of` 返回结构不可变集合，修改操作直接拒绝。需要排序时复制到可变集合，例如 `new ArrayList<>(source)`，不能捕获异常后继续使用原对象。</p>
+</details>
+<details class="qa-box">
+<summary>2. `try-with-resources` 中关闭资源失败，原业务异常会怎样？</summary>
+<p>原异常保留，关闭异常作为 suppressed 挂在它下面。诊断时检查两个异常，不能只打印 `getMessage()`；资源关闭顺序与声明相反。</p>
+</details>
+<details class="qa-box">
+<summary>3. `ConcurrentHashMap` 能否避免“先查后改”的复合竞争？</summary>
+<p>不能自动避免。两个线程可能同时查到 null。计数用 `merge`/`compute`，业务流程用锁或数据库原子更新，并说明回调内再更新同一映射会带来的限制。</p>
+</details>
+
 ### 1. `record` + `sealed interface` + `switch` 模式匹配（现代 Java 丝滑写法）
 ```java
 sealed interface Shape permits Circle, Rect {}

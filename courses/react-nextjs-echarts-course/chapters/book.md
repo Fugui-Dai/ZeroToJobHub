@@ -881,6 +881,17 @@ Action 是公开 HTTP 入口，客户端可任意构造请求体；身份来自�
 | ECharts Tooltip 出现 XSS 弹框 | 自定义 `formatter` 把不可信字段拼成 HTML | 代码审查 `formatter` 与 `dangerouslySetInnerHTML` | 设 `renderMode: "richText"` 或对所有动态文本严格 HTML 转义 |
 | `env` 密钥在前端能被 F12 搜到 | 误加了 `NEXT_PUBLIC_` 前缀或整对象透传 | 搜索构建产物 `.next/static/` | 移除 `NEXT_PUBLIC_`，数据库/密钥模块首行加 `import "server-only"` |
 
+#### R3 定向补强 · react-nextjs-echarts-course
+
+##### 官方工具清单：从框架到图表逐层定位
+- **Next.js CLI 与 dev overlay**：官方脚手架用于版本对齐，错误叠层用于定位 Server/Client 边界；先看终端里的原始错误，再处理叠层。
+- **React DevTools**：检查组件树、Server Component payload 与 hydration 警告；涉及 ECharts 的实例只在 Client Component 中查看。
+- **Chrome DevTools Network/Elements**：确认请求是由服务端发出还是浏览器发出、缓存响应来自哪一层，并检查图表容器最终尺寸。
+- **ECharts 官方示例与 `echartsInstance.getOption()`**：先核对当前 option 合并结果，再用 `resize()`、`dispose()` 管生命周期，不靠重复随机初始化试错。
+- **Lighthouse 与 React Profiler**：分别记录首屏与交互成本；图表引起的长任务看 Performance 火焰图，不用平均耗时掩盖偶发卡顿。
+
+以官方最新文档为准；Next.js、React 与 ECharts 的小版本行为不同，升级前应在一个可回退分支中用实际锁文件验证。
+
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点

@@ -1479,6 +1479,17 @@ function ingestTextMessage(conn, bytes) {
 ```
 
 
+#### R3 定向补强 · websocket-realtime-course
+
+##### 官方工具清单：验证握手、帧与关闭原因
+- **RFC 6455 与 IANA WebSocket 状态码注册表（官方）**：核对 Sec-WebSocket-Key 校验、掩码、分片、Ping/Pong 与关闭码，不能只记 1000。
+- **浏览器 DevTools Network 的 WS Messages**：查看自有测试连接的握手、帧方向与关闭；不要粘贴生产 Cookie 到第三方工具。
+- **Postman/Insomnia 官方 WebSocket 客户端**：用两条会话验证广播与定向发送，保存可复现消息及 JSON Schema。
+- **Autobahn 测试套件（官方开源）**：针对协议边界做互操作检查；它不能证明业务授权和业务幂等。
+- **k6 或框架官方 WebSocket 测试能力**：分别记录连接数、消息率、慢消费者与内存；版本支持以各项目官方文档为准。
+
+排障顺序是先看握手状态，再看帧是否完整、应用层认证是否过期，最后看扇出与背压。对慢客户端设置队列上限并在超限时以明确原因关闭，不能用无限内存 Buffer 持久“保活”。
+
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点

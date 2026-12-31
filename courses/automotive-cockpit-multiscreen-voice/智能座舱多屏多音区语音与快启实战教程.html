@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("cmv_hmi_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -55,6 +55,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2017–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">座舱从多个 ECU 各自驱动屏幕和音响，演进为一芯多屏、多音区、语音助手与倒车环视融合。安全仪表、娱乐域、音频优先级、麦克风阵列和 2 秒倒车快启逐渐成为系统隔离与时序工程问题。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>座舱从多个 ECU 各自驱动屏幕和音响，演进为一芯多屏、多音区、语音助手与倒车环视融合。 安全仪表、娱乐域、音频优先级、麦克风阵列和 2 秒倒车快启逐渐成为系统隔离与时序工程问题。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>多音区语音、Early RVC/AVM 与座舱域控制器集成成为竞争重点；安全隔离、STR 快速唤醒、分心合规与统一性能观测走向量产门禁。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2017</span><span class="ztjh-origin-ev">Google 发布 Android Automotive OS，推动座舱统一软件平台</span></li><li><span class="ztjh-origin-yr">2020 前后</span><span class="ztjh-origin-ev">AAOS 进入量产车型，多屏、车辆属性和音频区域能力加速完善</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">多音区语音、Early RVC/AVM 与座舱域控制器集成成为竞争重点</span></li><li><span class="ztjh-origin-yr">2022–至今</span><span class="ztjh-origin-ev">安全隔离、STR 快速唤醒、分心合规与统一性能观测走向量产门禁</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>座舱体验必须建立在安全域隔离、多音区可解释优先级和真实首帧截止时间上，不能用假画面、假状态或娱乐优先换演示效果。</p>
   </div>
@@ -901,18 +903,36 @@ startActivity(intent, options.toBundle())
 <summary>14. 现场灰度数据可以上传乘员语音来解决偶发问题吗？</summary><div class='qa-body'>
 <p>不可以。必须最小化、脱敏并取得授权，默认不上传原始语音/影像；应依赖错误类别和授权复现环境。</p>
 </div></details>
+<h4 class="sub-h4">R3 定向补强 · automotive-cockpit-multiscreen-voice</h4>
+<h5 class="sub-h5">反适用边界：什么时候不要用</h5>
+<p>多屏不是把手机页面复制四份；驾驶位内容必须遵守当地驾驶分心、可见性与触控限制，不能以“车主同意”去掉安全边界。乘客屏可看视频也不代表可访问支付令牌或司机通话，改用每座席角色与独立隐私上下文。语音低置信度不应执行开门、解锁、付款等高风险指令，车外语音尤其要防录音重放；语音助手不能因一次“连说两次”就变成身份认证。AR-HUD 文字太多、动画闪烁和延迟会抢占注意力，仪表告警不能放在会遮挡的安全区域。资源紧张时娱乐不能抢占倒车影像、警告音和制动相关显示。</p>
+<h5 class="sub-h5">结构图解：座席、语音与安全仲裁</h5>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────┐
+│ 座席身份/用户限制       │
+│          │             │
+│          ▼             │
+│ 语音/触控/投影意图      │
+│          │             │
+│          ▼             │
+│ 车辆状态与安全策略      │
+│          │             │
+│          ▼             │
+│ 分区显示/音频/执行确认  │
+└────────────────────────┘</code></pre></div>
+<h5 class="sub-h5">最小实践闭环：双屏媒体控制原型</h5>
+<p>在桌面或官方模拟环境做“驾驶位只看状态、后排可点播、声音按区域输出”，不连接真实车辆执行。输入包含低置信度语音、儿童误点、网络断开与倒车影像优先级。完成证据包括座席权限矩阵、音频焦点切换、来电/导航打断与恢复、内容不跨用户泄露、投影仅在停车条件允许、失败不独占麦克风或摄像头；没有车规台架就明确为交互原型，不做实车验证或风险认证。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-750" class="sub-h3">一、三条保命提效绝招</h3>
+<h3 id="sec-7-774" class="sub-h3">一、三条保命提效绝招</h3>
 <p>第一，先画资源/安全域与截止时间，再画功能流程；娱乐故障、显示 HAL 死、功放断、摄像头缺失、STR 失败五件事都要提前有降级。第二，音频用优先级矩阵和三层路由表，显示用角色白名单；任何“让普通应用直接上仪表/高权限音频”的方案立即否决。第三，倒车/语音/多屏验收只看真实、同步、有效的结果和 P99，不用最快一次或假画面掩盖失败。</p>
-<h3 id="sec-7-754" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-778" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车包括普通通知覆盖仪表、副驾视频全屏抢焦点、安全提示被娱乐音量压住、AudioPolicy 与 DSP 映射不一致、AEC 参考延迟错、语音低置信度误执行、Early RVC 先显示旧帧/绿屏、2 秒只统计进程启动、STR 后复用旧 Surface、热控降频拖垮倒车。排查顺序是：确认是否涉及真实车辆并立即停止危险注入；冻结用户动作/HAL/显示/音频/温度时间线；确认故障边界与受影响安全功能；回退到已知良好配置或安全降级；单变量修复后跑完整多场景回归。</p>
-<h3 id="sec-7-758" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-782" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 Automotive 模拟器/Cuttlefish、DisplayManager/AudioManager、AudioFocus/AudioZone 查询、dumpsys car_service/audio/SurfaceFlinger、Perfetto/atrace、授权多通道测试音频、虚拟摄像头/RVC 信号、热/电源仿真、早启日志与统一时钟。</p>
 <p>口诀：娱乐可崩，安全不停；显示看角色，音频看优先级；先查域和路由，再调增益；回读真实状态，首帧不造假；两秒看 P99，休眠重握手。</p>
-<h3 id="sec-7-764" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-788" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>ASR</code></strong></td><td>Automatic Speech Recognition</td><td>语音转文字技术</td></tr><tr><td><strong><code>TTS</code></strong></td><td>Text-to-Speech</td><td>文字转语音合成技术</td></tr><tr><td><strong><code>LLM</code></strong></td><td>Large Language Model</td><td>大语言模型，擅长理解和生成文字与代码</td></tr><tr><td><strong><code>PCM</code></strong></td><td>Pulse Code Modulation</td><td>未压缩原始数字音频（最保真但体积大）</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>SoC</code></strong></td><td>System on Chip</td><td>片上系统：一颗芯片集成 CPU/GPU/NPU 等模块</td></tr><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>OCR</code></strong></td><td>Optical Character Recognition</td><td>光学字符识别：把图片/扫描 PDF 文字转成可复制文本</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>RTOS</code></strong></td><td>Real-Time Operating System</td><td>实时操作系统，保证关键任务准点响应</td></tr><tr><td><strong><code>RAM</code></strong></td><td>Random Access Memory</td><td>运行内存（内存条）：程序干活时的临时桌面，断电数据清空</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr></tbody></table></div>
-<h3 id="sec-7-784" class="sub-h3">精通级毕业验收项目与交付标准（智能座舱多屏、多音区、语音与 2 秒快启实战（28 课 + 3 附录））</h3>
+<h3 id="sec-7-808" class="sub-h3">精通级毕业验收项目与交付标准（智能座舱多屏、多音区、语音与 2 秒快启实战（28 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：<code>HAL</code>、<code>P99</code>、<code>ASR</code>、<code>TTS</code>。</li><li><strong>安全与边界红线</strong>：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>换版本或异常断连时能凭日志证据迅速定位属于哪一层责任</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

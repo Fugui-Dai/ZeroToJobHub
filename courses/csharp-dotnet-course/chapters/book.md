@@ -798,6 +798,22 @@ ENTRYPOINT ["dotnet", "TaskLedger.Api.dll"]
 | `MSB` SDK 版本找不到 | `global.json` 锁定了未安装版本 | 执行 `dotnet --list-sdks` 对齐本机版本 |
 | `Address already in use` | 端口被旧进程占用 | 关闭旧终端、按 PID 清理或改 `launchSettings.json` 端口 |
 
+#### R3 定向补强 · csharp-dotnet-course
+
+##### 闭卷自测：对象、异步与资源
+<details class="qa-box">
+<summary>1. `record` 的值相等是否说明对象不可变？</summary>
+<p>不。位置记录生成初值属性和按值比较，但若带可变集合或可变字段，引用内部仍能改。真正不可变要使用只读成员，并明确集合是否复制。</p>
+</details>
+<details class="qa-box">
+<summary>2. 为什么事件处理器适合 `async void`，普通业务方法不适合？</summary>
+<p>事件签名需要 void，只能由事件循环观察异常；普通业务用 `async Task`，调用者才能等待并捕获异常。`async void` 逃出的异常通常直接终止进程或进程级上下文。</p>
+</details>
+<details class="qa-box">
+<summary>3. `using` 释放的是托管堆对象吗？</summary>
+<p>它调用 `IDisposable.DisposeAsync`/`Dispose`，及时释放文件句柄、连接或本机资源；对象本身仍由 GC 回收。关闭不等于异步取消，长操作还要传取消令牌。</p>
+</details>
+
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点

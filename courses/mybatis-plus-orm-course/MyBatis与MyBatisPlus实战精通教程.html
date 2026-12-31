@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dev_mb_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -54,6 +54,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2001–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">在全自动 ORM 难以驾驭复杂多表 SQL 的背景下，iBATIS（后改名 MyBatis）选择“让 SQL 回归开发者掌控”，在国内企业圈大行其道。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>在全自动 ORM 难以驾驭复杂多表 SQL 的背景下，iBATIS（后改名 MyBatis）选择“让 SQL 回归开发者掌控”，在国内企业圈大行其道。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>MyBatis-Plus 兴起，补齐 CRUD 零样板效率；成为国内 Java 政企与电商后端主流持久层。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2001</span><span class="ztjh-origin-ev">iBATIS 诞生，主打 SQL 与代码解耦映射</span></li><li><span class="ztjh-origin-yr">2010</span><span class="ztjh-origin-ev">项目迁移并更名为 MyBatis</span></li><li><span class="ztjh-origin-yr">2016+</span><span class="ztjh-origin-ev">MyBatis-Plus 兴起，补齐 CRUD 零样板效率</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">成为国内 Java 政企与电商后端主流持久层</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>既享有开发提速，又能精准调优每一条慢 SQL，是 Java 后端必会技能。</p>
   </div>
@@ -587,18 +589,36 @@ userMapper.update(null,
             .eq(User::getId, userId)
             .set(User::getRemark, null)
 );</code></pre></div>
+<h4 class="sub-h4">R3 定向补强 · mybatis-plus-orm-course</h4>
+<h5 class="sub-h5">反适用边界：什么时候不要用</h5>
+<p>MyBatis-Plus 能生成日常 CRUD，不等于适合复杂报表、批量对账和数据库特有查询；这些场景改用可审查 SQL，或换更顺手的查询工具，避免用多个条件构造器硬拼。<code>${}</code> 会原样插入字符串，排序字段、表名等即使来自前端也必须白名单映射；普通值继续用预编译参数。逻辑删除不是所有历史表的必选项：流水账、审计和唯一键常需保留真实状态，不能默认所有表都加。<code>saveOrUpdate</code> 也无法替代业务幂等键；网络重试前先让数据库唯一约束与事务边界说明“只发生一次”。</p>
+<h5 class="sub-h5">最小实践闭环：订单备注修改</h5>
+<p>从一个现有详情接口开始，先写出现有 SQL 与影响行数，再增加“仅草稿可改备注、修改人记入历史”的用例。把查询、唯一条件更新和历史写入放在同一事务，通过带旧版本号的条件更新防并发覆盖；影响 0 行时返回可辨认的冲突，不先查再改制造窗口。完成证据包括实际生成 SQL、隔离级别前提、两人同时保存的结果、回滚日志，以及普通查询的 N+1 检查；还要记录批处理是否真的合批，不能只凭代码里出现 <code>saveBatch</code> 就断言性能。</p>
+<h5 class="sub-h5">闭卷自测：SQL 与事务</h5>
+<details class="qa-box">
+<summary>1. 为什么先查询再判断“状态=草稿”有并发风险？</summary><div class='qa-body'>
+<p>&lt;p&gt;查完到更新之间另一事务可能已改动，因此条件必须进入更新语句，再检查影响行数。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>2. 同类方法自调用为什么可能绕过 <code>@Transactional</code>？</summary><div class='qa-body'>
+<p>&lt;p&gt;代理入口之外的自调用不经过新代理，默认拦截不到。应调用独立 Bean 的公开方法，并核对传播行为。&lt;/p&gt;</p>
+</div></details>
+<details class="qa-box">
+<summary>3. <code>selectOne</code> 遇到多条为何不能靠 <code>limit 1</code> 掩盖？</summary><div class='qa-body'>
+<p>&lt;p&gt;这通常说明唯一性假设失效。应修正查询条件或模型约束，留下断言，否则会静默改错对象。&lt;/p&gt;</p>
+</div></details>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-800" class="sub-h3">一、核心实战 3 条要点</h3>
+<h3 id="sec-6-822" class="sub-h3">一、核心实战 3 条要点</h3>
 <ol><li>业务参数一律走 <code>#{}</code> 预编译占位符；动态 <code>&lt;if test&gt;</code> 中数值类型不写 <code>!= &#x27;&#x27;</code>。</li><li><code>updateById()</code> 默认跳过 <code>null</code> 字段，需置空列改用 <code>LambdaUpdateWrapper.set(col, null)</code>。</li><li>注册 <code>PaginationInnerInterceptor</code> 严禁全表无分页 <code>selectList(null)</code>，生产关闭 <code>StdOutImpl</code> 与二级缓存。</li></ol>
-<h3 id="sec-6-805" class="sub-h3">二、常见问题排查顺序</h3>
+<h3 id="sec-6-827" class="sub-h3">二、常见问题排查顺序</h3>
 <ol><li>分页查全表 / <code>total=0</code> → 检查 <code>MybatisPlusInterceptor</code> Bean 是否注册且顺序正确（多租户在前、分页在后）。</li><li><code>status=0</code> 查出全表 → 检查 XML <code>&lt;if test&gt;</code> 是否误写 <code>!= &#x27;&#x27;</code>。</li><li>更新 <code>null</code> 无效 → 改为 <code>LambdaUpdateWrapper.set(col, null)</code>。</li></ol>
-<h3 id="sec-6-810" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-6-832" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><code>MyBatisX</code> 插件：IDEA 中 Mapper 接口 ↔ XML 双向跳转与快捷生成。</li><li><code>p6spy</code>：开发/测试环境打印带真实参数与耗时的 SQL（勿直接用于生产高并发）。</li><li><code>MyBatis-Plus Generator</code>：按表结构生成 Entity / Mapper / Service 骨架。</li></ul>
 <blockquote class="callout"><strong>组合流程</strong>：单表用 <code>LambdaQueryWrapper</code> 防列名拼错 → 复杂连表写 XML + <code>ResultMap</code> → 上线前对真实 SQL 执行 <code>EXPLAIN</code> 验证索引。</blockquote>
-<h3 id="sec-6-818" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-840" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>XML</code></strong></td><td>eXtensible Markup Language</td><td>尖括号成对标签的结构化数据格式（Android 布局常用）</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>CRUD</code></strong></td><td>Create, Read, Update, Delete</td><td>增、删、改、查，业务软件最基本的四种操作</td></tr><tr><td><strong><code>UUID</code></strong></td><td>Universally Unique Identifier</td><td>随机生成的全局唯一编号，多机生成也不易撞车</td></tr><tr><td><strong><code>ORM</code></strong></td><td>Object-Relational Mapping</td><td>对象关系映射：用代码对象操作数据库少手写 SQL</td></tr><tr><td><strong><code>JDK</code></strong></td><td>Java Development Kit</td><td>Java 开发工具包（含编译器和运行时）</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>SQL</code></strong></td><td>Structured Query Language</td><td>结构化查询语言：跟关系型数据库查数改数的通用语言</td></tr><tr><td><strong><code>MySQL</code></strong></td><td>MySQL</td><td>最常用的开源关系型数据库之一</td></tr><tr><td><strong><code>URL</code></strong></td><td>Uniform Resource Locator</td><td>统一资源定位符，就是浏览器地址栏里完整的网址</td></tr><tr><td><strong><code>PostgreSQL</code></strong></td><td>PostgreSQL</td><td>功能极强的开源关系型数据库</td></tr></tbody></table></div>
-<h3 id="sec-6-835" class="sub-h3">精通级毕业验收项目与交付标准（MyBatis 与 MyBatis-Plus 实战精通）</h3>
+<h3 id="sec-6-857" class="sub-h3">精通级毕业验收项目与交付标准（MyBatis 与 MyBatis-Plus 实战精通）</h3>
 <ul><li><strong>综合实战任务</strong>：构建一条可追溯的企业级业务链路（分层清晰、事务边界明确、异常补偿与审计日志）。核心检验术语：<code>XML</code>、<code>IDE</code>、<code>CRUD</code>、<code>UUID</code>。</li><li><strong>安全与边界红线</strong>：关键依赖版本与配置外置，留存回滚与降级开关。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>能画出调用与事务边界，模拟下游超时仍保证账/状态一致</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把事务包住远程 HTTP 调用导致长锁拖垮连接池</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

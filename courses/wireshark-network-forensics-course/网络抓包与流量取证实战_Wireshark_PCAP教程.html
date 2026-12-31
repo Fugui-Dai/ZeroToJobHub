@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("pcap_forensics_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -54,6 +54,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">1998–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">网络请求看不见摸不着，丢包、重传或异常木马流量常让人束手无策；Gerald Combs 开源 Ethereal（后名 Wireshark），成了网络的 X 光机。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>网络请求看不见摸不着，丢包、重传或异常木马流量常让人束手无策；Gerald Combs 开源 Ethereal（后名 Wireshark），成了网络的 X 光机。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>成为网络排障、安全分析与教学事实工具；配合 TLS 解密与流量取证定位隐蔽通信。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1998</span><span class="ztjh-origin-ev">Ethereal 首个版本发布，可视化抓包解析</span></li><li><span class="ztjh-origin-yr">2006</span><span class="ztjh-origin-ev">因商标原因更名为 Wireshark，社区持续壮大</span></li><li><span class="ztjh-origin-yr">2010s</span><span class="ztjh-origin-ev">成为网络排障、安全分析与教学事实工具</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">配合 TLS 解密与流量取证定位隐蔽通信</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>口头吵“前端还是后端锅”没用，一张抓包图 3 分钟锁定真相。</p>
   </div>
@@ -392,18 +394,26 @@ alert http $HOME_NET any -&gt; $EXTERNAL_NET any (msg:&quot;LAB HTTP suspicious 
 <p>统一会话唯一标识符 <code>uid</code>，可将 <code>conn.log</code> 与 <code>dns.log</code>、<code>ssl.log</code>、<code>http.log</code>、<code>files.log</code> 精确关联。</p>
 <ol><li><strong>发现可疑明文 HTTP 下载文件后，正确的取证处置顺序是什么？</strong></li></ol>
 <p>先计算原始 PCAP 哈希 → 通过 <code>Export Objects</code> 导出到断网隔离目录 → <code>file</code> 查真实魔数并计算 <code>SHA256</code> → 仅做静态分析与情报查询，绝不在宿主机执行。</p>
+<h4 class="sub-h4">R3 定向补强 · wireshark-network-forensics-course</h4>
+<h5 class="sub-h5">反适用边界：什么时候不要用</h5>
+<p>只在自己网络、受控靶场或明确获准的事件中抓包；公司访客 Wi-Fi、校园网、邻居网络和第三方服务都不因“能连上”就可捕获。不要为了取证在共享交换口无限镜像全部流量，改用最小过滤、授权与保留期。TLS 加密包没有明文并不代表毫无价值：DNS、IP、SNI、流量形状还能暴露关系；反过来，能看见包也不证明应用执行了动作。抓包不能替代主机时间线与身份日志，SYN 重传可能是传输问题而非攻击。在线抓包易丢，不能把缺包解释为用户设备没发。</p>
+<h5 class="sub-h5">学习方法与官方工具清单</h5>
+<p>先提出可证伪问题，再决定在哪里抓。假学习是套一个 <code>http.request</code> 过滤看到请求就结束；应让客户端、中间点和服务端时钟尽量对齐，解释一次缺失是因为缓冲丢包、未嗅探路径还是确实没发。</p>
+<ul><li><strong>Wireshark 官方显示过滤与 TLS 文档</strong>：保存原始 pcap，再复制过滤视图；密钥日志只限测试样本，不收集他人会话。</li><li><strong>tshark/tcpdump 官方资料</strong>：命令行捕获设置 snaplen、环形文件与时间戳，限制接口和端口。</li><li><strong>Zeek 官方日志</strong>：从自有流量提取连接、DNS、HTTP 元数据，理解字段与解密无关。</li><li><strong>NTP/主机日志与证据哈希</strong>：时间偏差会改变因果顺序；交付前记录权限、采集人与 SHA-256。</li></ul>
+<h5 class="sub-h5">最小实践闭环：一次测试下载中断</h5>
+<p>在本地实验网络让服务端间歇延迟，客户端连接自有测试站点。中途在某网卡抓包，限制容量，同时记录客户端与服务端日志。从 DNS、握手、请求、响应、重传和 TCP 关闭逐步验证中断层；故意在抓包点丢失一段，与完整记录对照，不把缺失当异常。完成证据包括 pcap 哈希、时间偏差、过滤命令、成功/失败请求、重传与 RTT、排除 TLS 或 DNS 假设、只含测试载荷的脱敏副本及结论置信度。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-502" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-517" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>先鸟瞰，再下钻</strong>：先跑 <code>capinfos</code>、<code>Protocol Hierarchy</code>、<code>Conversations</code> 与 <code>tshark</code> 扫全量 DNS/SNI，再用精准过滤器定位少数可疑流。</li><li><strong>生产 <code>tcpdump</code> 固定携带安全选项</strong>：<code>-nn -s 0</code> 配合 <code>-c</code> 或 <code>-C/-W</code> 磁盘上限与 <code>not port 22</code> 排除规则，抓完即停。</li><li><strong>排障优先看 <code>tcp.analysis.flags</code> 与 <code>tls.alert_message</code></strong>：TCP 性能瓶颈与 TLS 握手失败原因大多直接明文标注在协议告警字段中。</li></ol>
-<h3 id="sec-6-508" class="sub-h3">二、新人常见失误与排障顺序</h3>
+<h3 id="sec-6-523" class="sub-h3">二、新人常见失误与排障顺序</h3>
 <div class="table-wrap"><table><thead><tr><th>现象</th><th>常见真因</th><th>排查顺序</th></tr></thead><tbody><tr><td>抓包瞬间吃满服务器磁盘</td><td>未加过滤条件与 <code>-C/-W</code>/<code>-c</code> 上限</td><td>立刻 <code>Ctrl+C</code> 或 <code>pkill -INT tcpdump</code> → 移走/清理临时大 pcap → 核查业务服务恢复</td></tr><tr><td>过滤后界面一片空白</td><td>混用 BPF 与 Display Filter 或大小写错误</td><td>检查输入框底色是否绿色 → 右键详情字段 <code>Apply as Filter</code></td></tr><tr><td>看不到本机 <code>127.0.0.1</code> 流量</td><td>选错物理网卡</td><td>切换到 Loopback 回环接口重新捕获</td></tr><tr><td>导出文件打开提示损坏</td><td>抓包丢包或 <code>tcpdump</code> 截断了包长</td><td>核查 <code>capinfos</code> 与 <code>Expert Info</code> 是否有缺失分段，重抓时加 <code>-s 0</code></td></tr></tbody></table></div>
-<h3 id="sec-6-517" class="sub-h3">三、随身工具箱</h3>
+<h3 id="sec-6-532" class="sub-h3">三、随身工具箱</h3>
 <p><code>Wireshark</code> · <code>tshark</code> · <code>capinfos</code> / <code>editcap</code> · <code>tcpdump</code> · <code>Zeek</code> · <code>Suricata</code> · <code>VS Code</code></p>
 <blockquote class="callout"><strong>标准工作流口诀</strong>：留哈希验 <code>capinfos</code> → 统计会话定范围 → DNS/SNI 扫外连 → <code>Follow Stream</code> / <code>Export Objects</code> 验真相 → 输出 UTC 时间线与防御规则。</blockquote>
-<h3 id="sec-6-524" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-539" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>UDP</code></strong></td><td>User Datagram Protocol</td><td>快速无连接协议：低延迟不保必达，适合音视频和游戏</td></tr><tr><td><strong><code>SHA256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对下载文件完整性</td></tr><tr><td><strong><code>ICMP</code></strong></td><td>Internet Control Message Protocol</td><td>网络诊断控制协议，<code>ping</code> 命令靠它探活</td></tr><tr><td><strong><code>SSH</code></strong></td><td>Secure Shell</td><td>加密远程登录协议，运维安全连进 Linux 服务器敲命令</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>RTT</code></strong></td><td>Round-Trip Time</td><td>往返耗时：请求从发出到收到回复的毫秒数</td></tr><tr><td><strong><code>ARP</code></strong></td><td>Address Resolution Protocol</td><td>局域网里查询某个 IP 对应网卡硬件地址的协议</td></tr><tr><td><strong><code>NAT</code></strong></td><td>Network Address Translation</td><td>网络地址转换：让多台设备共用一个公网 IP 上网</td></tr><tr><td><strong><code>MTU</code></strong></td><td>Maximum Transmission Unit</td><td>单个网络包最大字节数，设错会导致打不开网页或断流</td></tr></tbody></table></div>
-<h3 id="sec-6-544" class="sub-h3">精通级毕业验收项目与交付标准（网络抓包与流量取证实战：Wireshark / TCP-IP / HTTP / TLS / PCAP）</h3>
+<h3 id="sec-6-559" class="sub-h3">精通级毕业验收项目与交付标准（网络抓包与流量取证实战：Wireshark / TCP-IP / HTTP / TLS / PCAP）</h3>
 <ul><li><strong>综合实战任务</strong>：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。核心检验术语：<code>TCP</code>、<code>TLS</code>、<code>DNS</code>、<code>HTTP</code>。</li><li><strong>安全与边界红线</strong>：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>结论必须有地址、字节、报文或日志证据支撑，区分事实与推断</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>凭工具猜结果就下结论，跳过哈希保全与环境隔离</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

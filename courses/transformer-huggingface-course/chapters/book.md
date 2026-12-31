@@ -631,6 +631,31 @@ with safe_open("./models/qwen2.5-0.5b/model.safetensors", framework="pt", device
 | `7B–8B` | 1–2 | 16–32 | 32 | `1e-4 ~ 2e-4` | `16 / 32` | `1024–2048` |
 | `14B–32B` (QLoRA) | 1 | 32 | 32 | `5e-5 ~ 1e-4` | `16 / 32` | `1024–2048` |
 
+#### R3 定向补强 · transformer-huggingface-course
+
+##### 反适用边界：什么时候不要用
+Transformer 不是所有表格/时间序列的默认选择；样本少、解释要求高或时延极低时改用树模型/线性模型/规则。换模型不能靠复制 pipeline 名称：tokenizer、max length、特殊 token、padding side、attention mask 与标签映射必须配套；截断掉结论再让分类器判断会错。生成任务里模型“流畅”不是事实，解码温度不解决知识错误；闭源权重和训练数据许可证要查，不能只看到 `open` 就商用。微调不总胜过检索/提示；小类别改动优先评测提示与规则。
+
+##### 官方工具清单
+- **Hugging Face Transformers/Trainer 官方文档**：核对任务头、logits、labels、eval 模式与 generation 配置；库版本以官方当前文档和锁文件为准。
+- **Datasets 官方文档**：保持切分不泄漏，检查重复样本、标签分布和去标识，不直接加载来源不明脚本。
+- **Evaluate/项目官方指标实现**：宏/微平均、阈值与校准明确，训练集指标不作为泛化结论。
+- **Safetensors/官方模型卡与许可证**：核对权重格式、来源、许可、数据和限制；不加载陌生 `pickle` 权重。
+
+##### 闭卷自测
+<details class="qa-box">
+<summary>1. `model.eval()` 就关闭梯度了吗？</summary>
+<p>不。eval 切 Dropout/BN 等行为；推理还应在 `torch.no_grad` 或 `inference_mode`，否则计算图与内存仍增。</p>
+</details>
+<details class="qa-box">
+<summary>2. 为什么不能把所有句子截到 512 token？</summary>
+<p>重要证据可能在末尾。应分块/滑窗或选择支持长上下文并验证；截断率要作数据质量指标。</p>
+</details>
+<details class="qa-box">
+<summary>3. 数据集随机切分可能泄漏什么？</summary>
+<p>同一人的多段、重复文档或近重复样本跨训练测试，模型记住即可高分。应分组/时间去重切分并报告外部测试。</p>
+</details>
+
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点

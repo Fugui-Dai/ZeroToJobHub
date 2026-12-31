@@ -620,6 +620,20 @@ print("正确：每步调用 optimizer.zero_grad(set_to_none=True)，各步 grad
 `optimizer.state_dict()`、`scheduler.state_dict()`、`epoch/step` 与随机状态（若用 fp16 还需 `scaler.state_dict()`）。丢掉优化器状态会导致续训初期梯度步长失衡。
 </details>
 
+#### R3 定向补强 · pytorch-ai-engineering-course
+
+##### 反适用边界：什么时候不要用
+先把张量搬上 GPU、把训练循环包成框架，不等于工程完成；数据加载、随机种子、切分配置、验证集与 checkpoint schema 才是可复现基础。`cuda()` 不是所有设备管理，CPU/多卡模型必须明确设备与 dtype；`.item()` 在循环里会同步 GPU，精度转换要在正确边界。不要看 GPU 利用率 100% 就说高效，数据瓶颈、等待和重复计算都可能隐藏其中；小数据实验改用更简单 NumPy/线性模型更快。梯度累积不等于增大 batch 的归一化效应，学习率与 BN 要重新核对，恢复训练还需保存优化器、调度器和随机状态。
+
+##### 官方工具清单
+- **PyTorch 官方 Profiler、Autograd、Distributed 与 checkpoint 文档**：定位算子、内存与通信，检查裁剪、损失缩放和设备映射；版本以官方当前稳定文档为准。
+- **TensorBoard 或 PyTorch 官方日志方案**：记录 loss、指标、样本与配置，不把密钥/原始用户文本写入事件文件。
+- **`torch.utils.data` 官方 DataLoader**：核对 worker seed、持久 worker 状态与锁页内存，不用巨大 batch 导致 OOM。
+- **`torchinfo`/模型摘要工具与测试框架官方用法**：核对参数形状、参数量和前向/反向，工具不是正确性的替代。
+- **锁文件、模型哈希与数据版本清单**：发布产物包含预处理、tokenizer、标签映射和评估脚本，便于回退。
+
+先用小批次 overfit sanity check 验证代码能学，再逐项扩数据；每次只改一个变量，保存配置与原始日志。
+
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点

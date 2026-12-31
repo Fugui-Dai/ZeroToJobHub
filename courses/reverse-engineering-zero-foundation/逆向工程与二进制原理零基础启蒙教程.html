@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("rev_zero_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -54,6 +54,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">1980s–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">为了分析老旧软件兼容性、定位闭源崩溃原因及研究恶意样本，安全与系统工程师发展出了逆向分析技术——一切务必严守授权与法律边界。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>为了分析老旧软件兼容性、定位闭源崩溃原因及研究恶意样本，安全与系统工程师发展出了逆向分析技术——一切务必严守授权与法律边界。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>NSA 开源 Ghidra，大幅降低学习与研究门槛；合法授权下的脆弱性审计、取证与 AI 辅助分析兴起。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">1980s</span><span class="ztjh-origin-ev">反汇编器与调试器用于兼容排障与早期分析</span></li><li><span class="ztjh-origin-yr">1990s+</span><span class="ztjh-origin-ev">IDA Pro 等交互分析工具确立行业标准</span></li><li><span class="ztjh-origin-yr">2019</span><span class="ztjh-origin-ev">NSA 开源 Ghidra，大幅降低学习与研究门槛</span></li><li><span class="ztjh-origin-yr">2020s</span><span class="ztjh-origin-ev">合法授权下的脆弱性审计、取证与 AI 辅助分析兴起</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>只用于学习、合法授权与防御取证，看透二进制世界如何真正运行。</p>
   </div>
@@ -415,16 +417,23 @@ readelf -S ./hello_debug</code></pre></div>
 <p>编译器会执行函数内联（Inlining）与常量折叠，把函数体直接融进调用方甚至提前算出结果。</p>
 <ol><li><strong>哪两项隔离措施是分析来源不明文件前的最低要求？</strong></li></ol>
 <p>在<strong>禁用共享与剪贴板、断开公网/仅主机模式（Host-Only）且提前打好快照的独立虚拟机</strong>内只读初筛，绝不在日常宿主机双击运行。</p>
+<h4 class="sub-h4">R3 定向补强 · reverse-engineering-zero-foundation</h4>
+<h5 class="sub-h5">反适用边界：什么时候不要用</h5>
+<p>只分析自己编译的程序、公开恶意样本（隔离研究）或有明确授权的文件；不要绕过软件许可、DRM、付费内容、别人设备或反欺诈系统，需要互操作时改用官方文档、公开协议或供应商书面授权。字符串表和反汇编看到的不一定是程序实际执行分支，不能据一个“可疑 API”下结论。遇到加壳或反调试并不等于恶意，先确认来源与授权；商业软件自动分析可能违反许可，公开样本也可能带真实数据。简单性能问题先用源码与火焰图，不需要逆向。</p>
+<h5 class="sub-h5">官方工具清单</h5>
+<ul><li><strong>Ghidra 官方项目与发布说明</strong>：用于自有样本静态分析，记录版本、架构、加载基址与符号；Java 环境按官方要求。</li><li><strong>x64dbg/WinDbg 与 GNU binutils 官方资料</strong>：在隔离测试机动态观察自有程序，快照后运行，不下载来源不明调试插件。</li><li><strong>文件与哈希工具（官方/系统工具）</strong>：先测 SHA-256、PE/ELF/Mach-O 头与导入表，保留原始副本，禁止在宿主机打开可疑样本。</li><li><strong>strings/objdump/readelf 等官方工具</strong>：从已知格式开始，注意压缩/编码字符串未必可直接阅读。</li></ul>
+<h5 class="sub-h5">最小实践闭环：分析自己的小校验器</h5>
+<p>写一个只读取自有配置、打印错误码的 C 小程序，分别生成开启/关闭优化、符号剥离与加密配置版本。先用静态列表预测每条错误路径，再在隔离调试器验证一个输入；记录地址、调用、参数与预期不符处。完成证据包括哈希、样本来源、只读报告、控制流图、两个输入的分支追踪、推测被证伪的记录和补齐符号对照；不要修改真实软件许可检查。目标是理解行为并给出修补建议，不是获取他人凭据。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-461" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-475" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>拿自己写的 10 行 C 代码做对照实验</strong>：遇不懂的指令或优化现象，直接用 <code>gcc -O0/-O2</code> 或 <code>godbolt.org</code> 实时对比（勿上传涉密源码）。</li><li><strong>先魔数与指纹，后深入读码</strong>：<code>file</code> + <code>sha256sum</code> + <code>strings</code>（Windows 补 <code>-el</code>）全程不执行文件即可建立准确第一判断。</li><li><strong>严守法律与环境双边界</strong>：仅在自有/授权目标上练习，拒绝不明网盘“破解工具合集”，所有陌生样本仅入断网快照虚拟机。</li></ol>
-<h3 id="sec-6-467" class="sub-h3">二、新人常见失误与排障顺序</h3>
+<h3 id="sec-6-481" class="sub-h3">二、新人常见失误与排障顺序</h3>
 <div class="table-wrap"><table><thead><tr><th>现象</th><th>常见真因</th><th>排查顺序</th></tr></thead><tbody><tr><td>宿主机误双击来路不明文件</td><td>未建立隔离虚拟机习惯</td><td>立刻断网隔离 → 在另一台干净设备改密并吊销凭据 → 全面核查或重装系统</td></tr><tr><td>看到满屏 <code>FUN_0010xxxx</code> 以为坏了</td><td>Release 版正常 <code>strip</code> 剥离了符号</td><td>从 <code>strings</code> 与导入 API 的 XREF 入手逐个重命名推导</td></tr><tr><td><code>strings</code> 搜不到预期中文</td><td>未扫描 UTF-16LE 宽字符</td><td>Windows 目标改用 <code>strings -el</code> 或在 Ghidra Defined Strings 检索</td></tr><tr><td>一上来啃大型商业加壳软件卡死</td><td>跳过基础直接选错练手目标</td><td>回到自建 10 行 C 小程序或开源演示样本建立正反馈</td></tr></tbody></table></div>
-<h3 id="sec-6-476" class="sub-h3">三、随身工具箱</h3>
+<h3 id="sec-6-490" class="sub-h3">三、随身工具箱</h3>
 <p><code>Compiler Explorer (godbolt.org)</code> · <code>GNU Binutils (file/sha256sum/strings/readelf/objdump -M intel)</code> · <code>VirtualBox / VMware 快照隔离环境</code> · <code>Ghidra</code> · <code>VS Code</code></p>
 <blockquote class="callout callout-warning"><strong>标准工作流口诀</strong>：立红线打快照 → 自写小例看编译 → <code>file</code>/<code>sha256</code>/<code>strings</code> 摸底 → 静动结合画导图。</blockquote>
-<h3 id="sec-6-483" class="sub-h3">精通级毕业验收项目与交付标准（逆向工程与二进制原理零基础启蒙：核心名词、编译透视与合法安全边界）</h3>
+<h3 id="sec-6-497" class="sub-h3">精通级毕业验收项目与交付标准（逆向工程与二进制原理零基础启蒙：核心名词、编译透视与合法安全边界）</h3>
 <ul><li><strong>综合实战任务</strong>：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>结论必须有地址、字节、报文或日志证据支撑，区分事实与推断</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>凭工具猜结果就下结论，跳过哈希保全与环境隔离</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

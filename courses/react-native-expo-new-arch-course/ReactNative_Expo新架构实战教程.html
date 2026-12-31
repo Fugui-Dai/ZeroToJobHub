@@ -9,9 +9,10 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("rne_arc_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=16" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=11" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
 <!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -52,6 +53,8 @@
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2015–至今</span></summary>
   <div class="ztjh-origin-body">
     <p class="ztjh-origin-lead">React Native 把 React 组件模型带入原生移动视图，Expo 持续把项目创建、原生构建、配置与更新收口为工具链，新架构则围绕 JSI、Fabric 与 TurboModules 重构跨语言边界。</p>
+    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>React Native 把 React 组件模型带入原生移动视图，Expo 持续把项目创建、原生构建、配置与更新收口为工具链，新架构则围绕 JSI、Fabric 与 TurboModules 重构跨语言边界。</p>
+    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>Expo 的云构建、更新与开发工具链逐步汇入 EAS 工作流；React Native 0.76 默认启用新架构，JSI、Fabric、TurboModules 成为主流迁移目标。</p>
     <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2015</span><span class="ztjh-origin-ev">React Native 由 Meta 开源发布，逐步形成 JavaScript 驱动原生视图的跨端路线</span></li><li><span class="ztjh-origin-yr">2019</span><span class="ztjh-origin-ev">Hermes JavaScript 引擎开源，面向移动端启动与内存优化持续演进</span></li><li><span class="ztjh-origin-yr">2021</span><span class="ztjh-origin-ev">Expo 的云构建、更新与开发工具链逐步汇入 EAS 工作流</span></li><li><span class="ztjh-origin-yr">2024</span><span class="ztjh-origin-ev">React Native 0.76 默认启用新架构，JSI、Fabric、TurboModules 成为主流迁移目标</span></li></ol>
     <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>现代项目既要懂 React/TypeScript 业务开发，也要能处理原生线程、构建签名、OTA 合规、升级和崩溃符号，才能把跨端效率真正变成稳定交付。</p>
   </div>
@@ -949,8 +952,26 @@ html:not([data-theme]) {
 <summary>15. 什么时候应该放弃跨端而改用原生双端？</summary><div class='qa-body'>
 <p>当深度硬件/系统能力、极致平台体验、复杂自绘或成熟原生团队价值显著高于共享成本，并且原型证据显示跨端边界已成为主要风险时。</p>
 </div></details>
+<h4 class="sub-h4">R3 定向补强 · react-native-expo-new-arch-course</h4>
+<h5 class="sub-h5">反适用边界：什么时候不要用</h5>
+<p>新架构的 Fabric/TurboModules 不会把 web 思维原样搬到手机上有效：高频动画仍应改用原生驱动能力或成熟的动画/渲染库，不应每帧通过 JS 重算整棵组件树。Expo 托管流程适合快速得到一致构建，但依赖未接入的新原生产物或受限企业签名时，改用 development build/原生工程，不能只写 <code>expo start</code> 就假定 native 改动已生效。小工具只用一个平台 API 时无需引入完整状态框架；服务端数据缓存与界面瞬时状态分开，离线缓存必须带版本、过期时间和用户隔离。</p>
+<h5 class="sub-h5">结构图解：一次离线读取经过什么</h5>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌──────────────────────────┐
+│ 界面：加载/空/旧数据     │
+│          │               │
+│          ▼               │
+│ 查询层：缓存命中与失效   │
+│          │               │
+│          ▼               │
+│ SQLite：用户隔离记录     │
+│          │ 有网络        │
+│          ▼               │
+│ 原生网络 → 校验 → 合并   │
+└──────────────────────────┘</code></pre></div>
+<h5 class="sub-h5">最小实践闭环：离线消息列表</h5>
+<p>只做“列表、详情、标记已读”三项。断网后从本地读取，展示最后更新时间；用户标记已读时写本地操作并保留唯一 ID，联网后重试直到服务端确认。服务端版本更新时先比较修改时间，不能用响应整体覆盖尚未上传的本地操作。完成证据包括飞行模式操作记录、强杀重启后的数据、两次响应重放只生效一次的服务端状态，以及旧 schema 打开后的迁移或安全重建结果。</p>
 </div></article>
-<h3 id="sec-5-685" class="sub-h3">实战要点与随身工具箱</h3>
+<h3 id="sec-5-709" class="sub-h3">实战要点与随身工具箱</h3>
 <p>下面把三条现场绝招、常见失误复盘与随身工具箱收口成可直接执行的手册；遇到线上故障先固定证据，再按边界止损。</p>
 <h4 class="sub-h4">实战要点一：现场排障：先分 JS、UI 还是原生</h4>
 <p>看到掉帧时先固定同一设备、同一列表、同一网络与同一构建，再记录一次操作的时间线。先看 JS 长任务是否和尖刺重叠，再看图片解码、布局提交和原生绘制节点；不要让“再加一个 memo”成为条件反射。</p>
@@ -961,15 +982,16 @@ html:not([data-theme]) {
 <h4 class="sub-h4">实战要点三：EAS 构建与热更新上线核验单</h4>
 <p>每次发布前核对：提交与分支是否唯一、依赖锁文件是否变化、Expo SDK/RN/运行时版本是否匹配、环境变量是否对应目标环境、签名凭证是否来自正确角色、Android/iOS 原生差异是否已经进入配置插件、mapping/dSYM 与 JS source map 是否归档。</p>
 <p>发布热更新采用小批灰度，先观察启动、崩溃、页面入口、网络错误和关键业务指标，再扩大范围。回滚不是删除证据，而是固定上一份已知良好制品并记录原因。只要本次变化涉及原生依赖、隐私权限、核心用途、支付规则或商店审核敏感功能，就停止 OTA 讨论，改走完整构建与提审。</p>
-<h3 id="sec-5-708" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-5-732" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>DOM</code></strong></td><td>Document Object Model</td><td>浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面</td></tr><tr><td><strong><code>URI</code></strong></td><td>Uniform Resource Identifier</td><td>统一资源标识符（URL 是最常见的一种）</td></tr><tr><td><strong><code>OTA</code></strong></td><td>Over-The-Air Update</td><td>空中无线升级：远程给设备推送新固件</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
-<h3 id="sec-5-723" class="sub-h3">精通级毕业验收项目与交付标准（React Native + Expo 新架构实战（32 课 + 2 附录 + 3 节老师傅压箱底））</h3>
+<h3 id="sec-5-747" class="sub-h3">精通级毕业验收项目与交付标准（React Native + Expo 新架构实战（32 课 + 2 附录 + 3 节老师傅压箱底））</h3>
 <ul><li><strong>综合实战任务</strong>：交付一个含列表/详情/离线缓存/权限降级与错误重试的最小可用移动端功能模块。核心检验术语：<code>API</code>、<code>SDK</code>、<code>JSON</code>、<code>DOM</code>。</li><li><strong>安全与边界红线</strong>：遵循各平台商店审核、隐私弹窗与敏感数据加密要求。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>在真机或模拟器验证前后台切换、旋转/弱网、权限被拒不崩溃</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只在模拟器 Wi-Fi 下测一遍，真机弱网或拒绝权限就闪退</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "rne_arc_v1", "total": 34};</script>
+<script>window.ZTJH_COURSE = {"prefix": "rne_arc_v1", "total": 34, "doneKey": "rne_arc_v1_done"};</script>
+<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

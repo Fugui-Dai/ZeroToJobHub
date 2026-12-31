@@ -415,6 +415,21 @@ NetworkPolicy 设计从业务调用图开始：先标出每个工作负载必须
 
 官方入口：Kubernetes 安全文档 `https://kubernetes.io/docs/concepts/security/`、Pod Security Standards `https://kubernetes.io/docs/concepts/security/pod-security-standards/`、Network Policies `https://kubernetes.io/docs/concepts/services-networking/network-policies/`、Docker Security `https://docs.docker.com/engine/security/`、CNCF 软件供应链安全资源 `https://github.com/cncf/tag-security`、CIS Benchmarks `https://www.cisecurity.org/cis-benchmarks`。云厂商元数据与会话令牌细节以当前官方文档为准。
 
+#### R3 定向补强 · cloud-k8s-container-security-defense
+
+##### 反适用边界：什么时候不要用
+镜像扫描全绿不代表运行时安全：供应链、配置、挂载与网络权限仍可能暴露。小团队不必先引入一整套策略引擎与安全网格，改用最小 RBAC、非 root、只读根文件系统和必要网络策略即可；策略审计模式可以观察，但长期只告警等于没有边界。不要在生产集群运行来路不明镜像或用宽泛特权容器“方便调试”，临时排障也应受限时凭据。Kubernetes Secret 默认不是加密保险箱，按威胁改用外部密钥系统与严格 RBAC；日志、监控与备份也要验证权限，避免采集侧泄露。
+
+##### 官方工具清单
+- **Kubernetes 官方 RBAC、NetworkPolicy、Pod Security 文档**：验证能力而非只写 YAML；版本与弃用以官方文档为准。
+- **镜像扫描与 SBOM 工具官方文档（Trivy/Grype 等）**：记录扫描源、漏洞数据库时间和忽略理由，不能把所有 HIGH 无条件阻断。
+- **Kyverno/OPA Gatekeeper 官方策略文档**：先在隔离集群审计，再限制真实违规；准入失败要给可操作信息。
+- **Falco/eBPF 运行检测官方文档**：只在自己集群做模拟，不采集不必要载荷，规则误报有负责人。
+- **云厂商官方审计日志与密钥服务**：核对集群管理面、节点和镜像仓库动作。
+
+##### 最小实践闭环：一服务最小权限
+部署教学服务，从可写根容器与宽 RBAC 起，逐步改镜像摘要、非 root、只读挂载、最小 ServiceAccount、网络只放必要上游。完成证据包括允许与拒绝对照、Pod 逃逸式错误配置被准入阻止、秘密不出现在 env 与日志、运行告警样例、策略上线评估与回滚；若不能验证运行时攻击，只做静态加固，不声称可防全部入侵。
+
 ## 实战要点与随身工具箱
 
 ### 一、核心实战 3 条关键要点

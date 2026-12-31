@@ -310,6 +310,44 @@
 
 **常见误区**：复制示例代码却无法解释任何一行同步；宣传“支持四 API”但三个只是空壳，面试一问就穿。
 
+#### R3 定向补强 · vulkan-metal-dx12-modern-gpu
+
+##### 反适用边界：什么时候不要用
+已有引擎的简单 2D 游戏改用其渲染层，不必为学习 API 自造跨平台后端。Vulkan/Metal/DX12 的概念相近但命令编码、资源状态、内存与同步模型不同，不能逐 API 机械翻译；Vulkan validation 没报也非内存安全证明，驱动各有差异。小数据频繁 buffer 上传不如批处理，命令不一定按提交顺序在 GPU 完成；无界 fence 等待会卡主线程。
+
+##### 结构图解：显式管线与同步
+```text
+┌────────────────────────┐
+│ 资源：布局/状态/内存     │
+│          │             │
+│          ▼             │
+│ 管线：shader/绑定/渲染   │
+│          │             │
+│          ▼             │
+│ 队列提交 → 阶段屏障      │
+│          │             │
+│          ▼             │
+│ fence/semaphore → 回收   │
+└────────────────────────┘
+```
+
+##### 最小实践闭环：验证层驱动的最小三角形
+选择 Vulkan 为学习目标，用 validation layers 与官方 SDK 检查描述符、动态状态、内存映射和同步；先不做五 API 移植。给每帧资源加唯一序号，故意删除一个 barrier 或错误生命周期，记录验证与设备丢失，修正后验证多帧安全回收。完成证据包括 GPU 捕获、验证层零危险错误（若有驱动警告单列）、image layout/buffer barrier、fence 与帧数、窗口缩放与最小设备结果；未在 Metal/DX12 实测不写“已验证跨平台”。
+
+##### 闭卷自测
+<details class="qa-box">
+<summary>1. 命令缓冲区提交后能立即改其引用的资源吗？</summary>
+<p>不。GPU 可能仍在执行；按同步和资源生命周期延迟修改/回收。</p>
+</details>
+<details class="qa-box">
+<summary>2. 一个 render pass 内为什么切换纹理布局代价大？</summary>
+<p>需要依赖/屏障保持访问正确，并可能打断合并。尽量按 pass 分组并减少不必要转换。</p>
+</details>
+<details class="qa-box">
+<summary>3. 验证层通过就代表快吗？</summary>
+<p>不。它检查 API 使用合法性，不评价管线、带宽与占用；需 GPU 捕获和真实设备测量。</p>
+</details>
+
 ## 附录 A：OpenGL ES 与现代显式 API 对比表
 
 | 维度 | OpenGL ES | Vulkan | Metal | Direct3D 12 | WebGPU |
