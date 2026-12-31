@@ -265,19 +265,34 @@ def _scope_css_block(css_text: str, scope: str) -> str:
 
 def normalize_widget_html(raw: str, wid: str) -> str:
     """Unwrap standalone <!doctype html> widgets, scope CSS under #widget-<wid>, and add fallback dark-mode rules."""
-    low = raw.lower()
+    scripts: list[str] = []
+
+    def _protect_script(match: re.Match[str]) -> str:
+        token = f"<!--__ZTJH_SCRIPT_BLOCK_{len(scripts)}__-->"
+        scripts.append(match.group(0))
+        return token
+
+    protected = re.sub(r"(?is)<script\b[^>]*>.*?</script>", _protect_script, raw)
+
+    def _restore_scripts(html_text: str) -> str:
+        for index, script in enumerate(scripts):
+            html_text = html_text.replace(f"<!--__ZTJH_SCRIPT_BLOCK_{index}__-->", script)
+        return html_text
+
+    low = protected.lower()
     if "<!doctype" not in low and "<html" not in low:
-        return re.sub(r"<h1(\b[^>]*)>([\s\S]*?)</h1>", r"<h2\1>\2</h2>", raw, flags=re.I)
+        out = re.sub(r"<h1(\b[^>]*)>([\s\S]*?)</h1>", r"<h2\1>\2</h2>", protected, flags=re.I)
+        return _restore_scripts(out)
     scope = f"#widget-{wid}"
     raw_css_parts: list[str] = []
     styles: list[str] = []
-    head_m = re.search(r"(?is)<head\b[^>]*>(.*?)</head>", raw)
+    head_m = re.search(r"(?is)<head\b[^>]*>(.*?)</head>", protected)
     if head_m:
         for sm in re.finditer(r"(?is)<style\b[^>]*>(.*?)</style>", head_m.group(1)):
             raw_css_parts.append(sm.group(1))
             styles.append(_scope_css_block(sm.group(1), scope))
-    body_m = re.search(r"(?is)<body\b[^>]*>(.*?)</body>", raw)
-    body_html = body_m.group(1).strip() if body_m else raw
+    body_m = re.search(r"(?is)<body\b[^>]*>(.*?)</body>", protected)
+    body_html = body_m.group(1).strip() if body_m else protected
     # Demote widget <h1> to <h2> so each course page keeps a single semantic <h1>
     body_html = re.sub(r"<h1(\b[^>]*)>([\s\S]*?)</h1>", r"<h2\1>\2</h2>", body_html, flags=re.I)
     # Scope any inline <style> left inside body too
@@ -329,7 +344,7 @@ def normalize_widget_html(raw: str, wid: str) -> str:
             f"html[data-theme='dark'] {scope} th{{background:#0f172a!important}}"
         )
     style_tag = f"<style>{''.join(styles)}\n{dark_css}</style>\n"
-    return style_tag + body_html
+    return _restore_scripts(style_tag + body_html)
 
 
 def split_table_row(line: str) -> list[str]:
@@ -741,7 +756,7 @@ def build_html_document(
     prereq_html = build_prereq_banner(cfg.get("slug", ""))
 
     w_btns_html = ""
-    if widget_buttons:
+    if widget_buttons and cfg.get("show_tool_bar", True):
         links = "".join(
             f'<a class="tool-pill" href="#widget-{html.escape(wid)}">🛠 {html.escape(label)}</a>'
             for wid, label in widget_buttons
@@ -1358,6 +1373,12 @@ def build_course(course_dir: Path, standalone: bool = False, export_md: bool = F
             count=1,
             flags=re.S,
         )
+        if re.search(r'<code\b[^>]*class=["\'][^"\']*\blang-html-demo\b', html_doc, re.I):
+            html_doc = html_doc.replace(
+                "<!-- ZTJH_ORDER_END -->",
+                f'<!-- ZTJH_ORDER_END -->\n<script src="{rt_rel}/html_demo_live.js"></script>',
+                1,
+            )
     out_html = course_dir / f"{cfg['output_basename']}.html"
     out_html.write_text(html_doc, encoding="utf-8")
 

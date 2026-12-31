@@ -1,4 +1,4 @@
-# MyBatis 与 MyBatis-Plus 实战精通（22 课 + 3 附录）
+# MyBatis 与 MyBatis-Plus 核心实战（22 课 + 3 附录）
 
 
 > **安全红线**：动态表名或排序列须先通过严格白名单映射，所有业务输入值一律使用 **`#{}`** 预编译占位符，严禁直接拼接 **`${}`** 引发 SQL 注入。版本参数以 [MyBatis 官方文档](https://mybatis.org/mybatis-3/) 与 [MyBatis-Plus 官方文档](https://baomidou.com/) 最新说明为准。
@@ -975,26 +975,6 @@ userMapper.update(null,
 <p>这通常说明唯一性假设失效。应修正查询条件或模型约束，留下断言，否则会静默改错对象。</p>
 </details>
 
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条要点
-1. 业务参数一律走 `#{}` 预编译占位符；动态 `<if test>` 中数值类型不写 `!= ''`。
-2. `updateById()` 默认跳过 `null` 字段，需置空列改用 `LambdaUpdateWrapper.set(col, null)`。
-3. 注册 `PaginationInnerInterceptor` 严禁全表无分页 `selectList(null)`，生产关闭 `StdOutImpl` 与二级缓存。
-
-### 二、常见问题排查顺序
-1. 分页查全表 / `total=0` → 检查 `MybatisPlusInterceptor` Bean 是否注册且顺序正确（多租户在前、分页在后）。
-2. `status=0` 查出全表 → 检查 XML `<if test>` 是否误写 `!= ''`。
-3. 更新 `null` 无效 → 改为 `LambdaUpdateWrapper.set(col, null)`。
-
-### 三、随身工具箱与组合用法
-- `MyBatisX` 插件：IDEA 中 Mapper 接口 ↔ XML 双向跳转与快捷生成。
-- `p6spy`：开发/测试环境打印带真实参数与耗时的 SQL（勿直接用于生产高并发）。
-- `MyBatis-Plus Generator`：按表结构生成 Entity / Mapper / Service 骨架。
-
-> **组合流程**：单表用 `LambdaQueryWrapper` 防列名拼错 → 复杂连表写 XML + `ResultMap` → 上线前对真实 SQL 执行 `EXPLAIN` 验证索引。
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -1010,15 +990,3 @@ userMapper.update(null,
 | **`MySQL`** | MySQL | 最常用的开源关系型数据库之一 |
 | **`URL`** | Uniform Resource Locator | 统一资源定位符，就是浏览器地址栏里完整的网址 |
 | **`PostgreSQL`** | PostgreSQL | 功能极强的开源关系型数据库 |
-
-
-### 精通级毕业验收项目与交付标准（MyBatis 与 MyBatis-Plus 实战精通）
-
-- **综合实战任务**：构建一条可追溯的企业级业务链路（分层清晰、事务边界明确、异常补偿与审计日志）。核心检验术语：`XML`、`IDE`、`CRUD`、`UUID`。
-- **安全与边界红线**：关键依赖版本与配置外置，留存回滚与降级开关。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 能画出调用与事务边界，模拟下游超时仍保证账/状态一致 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 把事务包住远程 HTTP 调用导致长锁拖垮连接池 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

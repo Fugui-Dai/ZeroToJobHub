@@ -1,12 +1,14 @@
-# 现代前端构建与工程化：Webpack 5 / Vite / Monorepo / 微前端（52 课 + 附录）
+# 现代前端构建与工程化（22 课 + 附录）
 
 
 > **课程定位**：从零打通 **Webpack 5 核心五大件、工程化拆分、代码分割与缓存、手写 Loader/Plugin、构建性能调优、Module Federation** 及 **Webpack vs Vite vs Rspack 选型**。  
 > **官方权威入口**：[Webpack 官方文档](https://webpack.js.org/) · [Webpack 中文文档](https://webpack.docschina.org/) · [Node.js LTS 官网](https://nodejs.org/)（版本易变项以官方最新文档为准）。
 
-## 第一篇：Webpack 5 前端工程化构建（第 1–24 课）
+## 第一篇：Webpack 5 前端工程化构建（第 1–22 课）
 
-### 第 1 课 为什么现代前端离不开打包构建工具？ `【零基础必修】`
+### 第 1 课 为什么现代前端离不开打包构建工具？等 2 个连续主题
+
+#### 1. 为什么现代前端离不开打包构建工具？
 
 - **大白话与类比**：浏览器原生看不懂 TypeScript、JSX、SCSS，若页面直接发起数百个零碎 `.js` 请求既受并发与往返延迟拖累，又容易出现作用域冲突。 Webpack 相当于**前端产物装配线**：把源码、样式、图片、字体按依赖关系翻译、剔除死代码、压缩混淆并输出带内容指纹哈希的静态产物（`dist/`）。
 
@@ -23,7 +25,7 @@
 
 **推荐开发环境**：VS Code / WebStorm（启用 ESLint / Prettier / TypeScript 扩展）、Node.js LTS、pnpm（锁定锁文件防供应链漂移）、Chrome DevTools。
 
-### 第 2 课 环境安装与第一个最小打包 `【零基础必修】`
+#### 2. 环境安装与第一个最小打包
 
 安装 Node.js LTS 后，零配置文件即可完成最小闭环构建：
 
@@ -48,7 +50,9 @@ npx webpack --mode production
 
 **供应链安全提示**：团队项目务必提交 `package-lock.json` 或 `pnpm-lock.yaml`，CI 使用 `npm ci` / `pnpm install --frozen-lockfile`，定期执行 `npm audit` 核查高危依赖，切勿安装来历不明的第三方 Loader/Plugin。
 
-### 第 3 课 核心五大概念一次记牢 `【零基础必修】`
+### 第 2 课 核心五大概念一次记牢等 3 个连续主题
+
+#### 1. 核心五大概念一次记牢
 
 | 概念 | 大白话职责 | 常见配置项 |
 | :--- | :--- | :--- |
@@ -58,13 +62,13 @@ npx webpack --mode production
 | **Plugin（扩展插件）** | 挂载到构建生命周期做全局处理 | `plugins: [new ...()]` |
 | **Mode（模式）** | 切换开发/生产内置优化默认值 | `'development' \| 'production' \| 'none'` |
 
-### 第 4 课 互动实验：构建流水线与 Loader 倒序执行 `【零基础必修】`
+#### 2. 互动实验：构建流水线与 Loader 倒序执行
 
 切换下方模拟器的 `Loader / Plugin` 阶段与执行顺序，直观理解模块从源码进入流水线并产出 `dist/` 的完整过程：
 
 <!-- WIDGET:webpack_pipeline_lab -->
 
-### 第 5 课 依赖图（Dependency Graph）、Module、Chunk 与 Bundle `【核心必学】`
+#### 3. 依赖图（Dependency Graph）、Module、Chunk 与 Bundle
 
 用厨房备餐类比三者关系：
 - **Module（原材料）**：源码中每一个被 `import` / `require` 引用的文件（`.ts`、`.css`、`.png` 各算一个模块）；
@@ -82,7 +86,9 @@ src/index.js (Module) ─┬─► import ./App.tsx (Module)
 
 ---
 
-### 第 6 课 自动生成 HTML 与清理旧产物：`HtmlWebpackPlugin` & `clean: true` `【核心必学】`
+### 第 3 课 自动生成 HTML 与清理旧产物：`HtmlWebpackPlugin` & `clean: true等 2 个连续主题
+
+#### 1. 自动生成 HTML 与清理旧产物：`HtmlWebpackPlugin` & `clean: true
 
 生产产物文件名携带动态哈希（如 `main.a1b2c3d4.js`），每次手动改 HTML 引用极易出错：
 - Webpack 5 内置 `output: { clean: true }`，每次构建前自动清空旧 `dist/`，无需再安装老旧的 `clean-webpack-plugin`；
@@ -107,7 +113,7 @@ module.exports = {
 };
 ```
 
-### 第 7 课 处理 CSS / SCSS / PostCSS 与自动浏览器前缀 `【核心必学】`
+#### 2. 处理 CSS / SCSS / PostCSS 与自动浏览器前缀
 
 - `use` 数组**严格从右到左（从下到上）执行**。
 - `sass-loader` 将 SCSS 编译为 CSS → `postcss-loader` 配 `autoprefixer` 补齐兼容前缀 → `css-loader` 解析 `@import` 与 `url()` → 开发环境用 `style-loader` 注入 `<style>`，生产环境改为 `MiniCssExtractPlugin.loader` 抽离独立 CSS 文件（支持并行下载与独立强缓存，避免首屏无样式闪烁）。
@@ -130,7 +136,10 @@ use: ['sass-loader', 'css-loader', 'style-loader']
 // 正确：从右到左依次编译 SCSS -> 补前缀 -> 解析依赖 -> 注入/抽离
 use: [isProd ? MiniCssExtractPlugin.loader : 'style-loader', 'css-loader', 'postcss-loader', 'sass-loader']
 ```
-### 第 8 课 图片与字体资源：Webpack 5 内置 Asset Modules `【核心必学】`
+
+### 第 4 课 图片与字体资源：Webpack 5 内置 Asset Modules等 2 个连续主题
+
+#### 1. 图片与字体资源：Webpack 5 内置 Asset Modules
 
 Webpack 5 内置 4 类资源模块，替代了过时的 `file-loader` / `url-loader` / `raw-loader`：
 
@@ -150,7 +159,7 @@ Webpack 5 内置 4 类资源模块，替代了过时的 `file-loader` / `url-loa
 }
 ```
 
-### 第 9 课 Babel / SWC 转译现代 JS、JSX 与 TypeScript `【核心必学】`
+#### 2. Babel / SWC 转译现代 JS、JSX 与 TypeScript
 
 - **性能优化规则**：JS/TS rule 必须加上 `exclude: /node_modules/` 与 `include: path.resolve(__dirname, 'src')`，避免重复扫描已编译的第三方依赖。
 - **类型检查解耦**：`ts-loader` 默认在编译主线程同步做类型检查，大型项目易拖慢构建。常见工程方案是用 `babel-loader` 或 Rust 编写的 `swc-loader` 仅做快速转译，同时在独立进程/CI 运行 `tsc --noEmit`（或 `fork-ts-checker-webpack-plugin`）。
@@ -173,7 +182,9 @@ Webpack 5 内置 4 类资源模块，替代了过时的 `file-loader` / `url-loa
 }
 ```
 
-### 第 10 课 本地开发服务器：`webpack-dev-server`、HMR 与代理解决跨域 `【核心必学】`
+### 第 5 课 本地开发服务器：`webpack-dev-server`、HMR 与代理解决跨域等 3 个连续主题
+
+#### 1. 本地开发服务器：`webpack-dev-server`、HMR 与代理解决跨域
 
 ```javascript
 // webpack.dev.js 片段
@@ -196,7 +207,7 @@ devServer: {
 - **环境边界**：`devServer.proxy` 仅在本地开发阶段有效；上线静态产物后失效，生产环境须依靠 Nginx 同源反向代理或后端正确配置 CORS 白名单。
 - **线上 History 路由兜底**：Nginx 配置 `try_files $uri $uri/ /index.html;`。
 
-### 第 11 课 SourceMap 选型：定位准确且不泄露源码 `【核心必学】`
+#### 2. SourceMap 选型：定位准确且不泄露源码
 
 | `devtool` 配置 | 构建速度 | 适用环境 | 说明 |
 | :--- | :--- | :--- | :--- |
@@ -205,7 +216,7 @@ devServer: {
 | `nosources-source-map` | 慢 | 生产受限排查 | 仅映射文件名与行列号，不含源码正文 |
 | `eval-source-map` / `source-map`（公网直出） | 中/慢 | **禁止上生产** | 直接暴露完整源码与目录结构 |
 
-### 第 12 课 环境变量区分与工程配置拆分（`webpack-merge`） `【核心必学】`
+#### 3. 环境变量区分与工程配置拆分（`webpack-merge`）
 
 将配置拆为 `webpack.common.js`（共享入口/规则/别名）、`webpack.dev.js`（HMR/SourceMap/代理）、`webpack.prod.js`（压缩/抽离/分包/指纹），通过 `webpack-merge` 合并，防止环境差异漂移。
 
@@ -231,7 +242,9 @@ module.exports = merge(common, {
 
 ---
 
-### 第 13 课 3 种哈希缓存：`hash` / `chunkhash` / `contenthash` `【核心必学】`
+### 第 6 课 3 种哈希缓存：`hash` / `chunkhash` / `contenthash等 2 个连续主题
+
+#### 1. 3 种哈希缓存：`hash` / `chunkhash` / `contenthash
 
 配合 Nginx `Cache-Control: public, max-age=31536000, immutable`，选对哈希粒度才能避免一次发版让全站缓存失效：
 
@@ -241,7 +254,7 @@ module.exports = merge(common, {
 | `[chunkhash]` | 同一个逻辑 Chunk | 同一入口提取的 JS 与 CSS 互相牵连失效 | 仅限未抽离独立 CSS 的场景 |
 | `[contenthash]` | 单个输出文件自身内容 | **仅 CSS 哈希变化，JS 稳稳命中强缓存** | 生产环境 JS/CSS/静态资源唯一首选 |
 
-### 第 14 课 代码分割（Code Splitting）与 `splitChunks` 实战 `【核心必学】`
+#### 2. 代码分割（Code Splitting）与 `splitChunks` 实战
 
 避免将后台管理系统的重型图表、富文本编辑器与 Excel 导出全部塞进首屏 `main.js`：
 1. 路由与重弹窗使用动态 `import()` 懒加载；
@@ -283,7 +296,9 @@ optimization: {
 }
 ```
 
-### 第 15 课 Tree Shaking（摇树除死代码）生效的 4 个条件 `【进阶精通】`
+### 第 7 课 Tree Shaking（摇树除死代码）生效的 4 个条件等 2 个连续主题
+
+#### 1. Tree Shaking（摇树除死代码）生效的 4 个条件
 
 剔除 `import { add } from './math'` 中未使用的导出，须同时满足：
 1. 使用静态 **ES Modules（`import` / `export`）**——CommonJS `require()` 属动态引用，无法静态分析剔除；
@@ -301,7 +316,7 @@ optimization: {
 { "sideEffects": ["*.css", "*.scss", "*.less", "./src/polyfills.ts"] }
 ```
 
-### 第 16 课 压缩 JS / CSS 与 `webpack-bundle-analyzer` 体积体检 `【核心必学】`
+#### 2. 压缩 JS / CSS 与 `webpack-bundle-analyzer` 体积体检
 
 先测量再优化。接入 `webpack-bundle-analyzer` 生成矩形树图后，常见体积问题如下：
 
@@ -321,7 +336,9 @@ optimization: {
 }
 ```
 
-### 第 17 课 构建提速 5 项手段：缓存、缩窄范围与原生编译器 `【进阶精通】`
+### 第 8 课 构建提速 5 项手段：缓存、缩窄范围与原生编译器等 3 个连续主题
+
+#### 1. 构建提速 5 项手段：缓存、缩窄范围与原生编译器
 
 按投入产出比从高到低依次推进：
 1. **持久化文件系统缓存**：`cache: { type: 'filesystem', buildDependencies: { config: [__filename] } }`，使二次冷构建显著提速；
@@ -330,7 +347,7 @@ optimization: {
 4. **替换转译器**：评估以 Rust 实现的 `swc-loader` 或 Go 实现的 `esbuild-loader` 替代较慢的 `babel-loader`；
 5. **评估平滑迁移 `Rspack`**：存量 Webpack 大型工程可按兼容度逐步迁移，实际收益以本机基准测试为准。
 
-### 第 18 课 路径解析（`resolve.alias`）、`externals` 与 Polyfill `【核心必学】`
+#### 2. 路径解析（`resolve.alias`）、`externals` 与 Polyfill
 
 - **路径别名双端同步**：在 `webpack.common.js` 配置 `alias: { '@': path.resolve(__dirname, 'src') }` 后，务必在 `tsconfig.json` 同步配置 `paths`，否则 IDE 跳转与 `tsc` 检查会报错：
 
@@ -350,7 +367,7 @@ optimization: {
 
 ---
 
-### 第 19 课 Webpack 完整打包生命周期 `【进阶精通】`
+#### 3. Webpack 完整打包生命周期
 
 > **大白话类比**：Webpack 打包就像**工厂组装车间**——先看图纸备齐规则（初始化）→ 各工位插件挂号排队（挂载）→ 从入口零件一路拆解翻译并画清依赖网（编译）→ 打包分箱优化体积（封装）→ 最后把成品吐进 `dist/` 目录（输出）。
 
@@ -365,7 +382,9 @@ optimization: {
 ⑥ 完成   (done) ：汇总耗时、产物体积、警告与错误并执行收尾钩子
 ```
 
-### 第 20 课 手写最小自定义 Loader（同步与异步） `【进阶精通】`
+### 第 9 课 手写最小自定义 Loader（同步与异步）等 2 个连续主题
+
+#### 1. 手写最小自定义 Loader（同步与异步）
 
 Loader 本质是接收源码字符串或 Buffer、返回处理后结果的普通函数。**不可写成箭头函数**（否则丢失 Webpack 注入的 `this` 上下文，无法调用 `this.getOptions()` 与 `this.async()`）。
 
@@ -389,7 +408,7 @@ module.exports.asyncExample = function asyncLoader(source) {
 
 Loader 应保持单一职责，多步转换通过 `use` 数组串联复用。
 
-### 第 21 课 手写最小自定义 Plugin（Tapable 钩子） `【进阶精通】`
+#### 2. 手写最小自定义 Plugin（Tapable 钩子）
 
 Plugin 通过 `apply(compiler)` 挂载到 `Tapable` 生命周期钩子，具备修改全局输出产物的能力：
 
@@ -418,7 +437,9 @@ class BundleSizeGuardPlugin {
 module.exports = BundleSizeGuardPlugin;
 ```
 
-### 第 22 课 跨应用微前端：Module Federation（模块联邦） `【进阶精通】`
+### 第 10 课 跨应用微前端：Module Federation（模块联邦）等 2 个连续主题
+
+#### 1. 跨应用微前端：Module Federation（模块联邦）
 
 Webpack 5 的 `ModuleFederationPlugin` 支持多个独立部署应用在浏览器运行时动态共享组件与依赖：
 
@@ -451,7 +472,7 @@ new ModuleFederationPlugin({
 
 **运行期风险控制**：将 `react` / `react-dom` 设为 `singleton: true` 防止双份实例导致 Hooks 报错；远程 `remoteEntry.js` 属运行期供应链依赖，须锁定可信域名并配置 ErrorBoundary 降级与超时处理。
 
-### 第 23 课 Webpack 5 vs Vite vs Rspack 企业选型 `【核心必学】`
+#### 2. Webpack 5 vs Vite vs Rspack 企业选型
 
 | 工具 | 开发冷启动 | 生态兼容性 | 典型适用场景 |
 | :--- | :--- | :--- | :--- |
@@ -461,7 +482,9 @@ new ModuleFederationPlugin({
 
 具体插件兼容列表与最新能力以各自官方文档为准。
 
-### 第 24 课 毕业实战：生产级 React + TS + Webpack 5 脚手架验收 `【求职考证】`
+### 第 11 课 毕业实战：生产级 React + TS + Webpack 5 脚手架验收等 2 个连续主题
+
+#### 1. 毕业实战：生产级 React + TS + Webpack 5 脚手架验收
 
 脱离黑盒模板，按以下 8 项验收：
 1. 拆分 `webpack.common.js` / `webpack.dev.js` / `webpack.prod.js` 并用 `webpack-merge` 合并；
@@ -475,9 +498,9 @@ new ModuleFederationPlugin({
 
 ---
 
-## 第二篇：Vite、Monorepo 与微前端实战（第 25–52 课）
+##### 第二篇：Vite、Monorepo 与微前端实战（第 25–52 课）
 
-### 第 25 课：原生 ES Modules 如何改变前端构建史`【零基础必修】`
+#### 2. 原生 ES Modules 如何改变前端构建史
 
 **大白话与类比**：在 ES Modules（ESM）普及前，浏览器没有统一的模块语法，开发者靠 CommonJS 或全局变量拼接脚本。ESM 相当于给每个文件装上**标准插头（`export`）与插座（`import`）**：依赖关系在运行前即可被静态分析出来，模块默认运行在独立严格作用域中，不再污染 `window`。
 
@@ -501,7 +524,9 @@ new ModuleFederationPlugin({
 静态 import 形成可分析依赖图，动态 import 返回 Promise 并拆出异步边界；循环依赖会带来初始化时序问题，应通过拆分共享模块消除环路。
 </details>
 
-### 第 26 课：为什么传统打包器要全量打包`【零基础必修】`
+### 第 12 课 为什么传统打包器要全量打包等 3 个连续主题
+
+#### 1. 为什么传统打包器要全量打包
 
 Webpack 类工具启动开发服务器时，会从入口出发遍历依赖图、转换并合并成可加载 chunk，再启动监听服务。项目规模扩大到数千模块时，冷启动必须承担全图解析与转换成本；虽然增量缓存和并行构建能缓解二次改动，但“先全量装配再开服务”的结构决定了冷启动开销随代码量增长。
 
@@ -522,7 +547,7 @@ Webpack 类工具启动开发服务器时，会从入口出发遍历依赖图、
 传统管线先解析依赖图再构建可服务产物；缓存、增量编译和并行转换决定冷启动，不能只盯服务器启动进程本身。
 </details>
 
-### 第 27 课：Vite 开发服务器：esbuild 预构建与按需 ESM`【零基础必修】`
+#### 2. Vite 开发服务器：esbuild 预构建与按需 ESM
 
 Vite 开发期执行两项关键工作：
 1. **依赖预构建（optimizeDeps）**：将 `node_modules` 中的 CommonJS / UMD 依赖以及包含数百个内部小文件的 ESM 库（如 `lodash-es`）合并预构建为浏览器可直接消费的单文件 ESM 缓存（默认放在 `node_modules/.vite`），消除瀑布式请求；
@@ -542,7 +567,7 @@ pnpm dev --force
 开发服务器依赖预构建缓存与浏览器原生 ESM；缓存键受配置、锁文件与依赖变化影响，异常时优先查看 optimizeDeps 调试日志。
 </details>
 
-### 第 28 课：Vite 生产构建：Rollup/Rolldown 思路`【零基础必修】`
+#### 3. Vite 生产构建：Rollup/Rolldown 思路
 
 开发与生产是目标截然不同的两条管线：
 
@@ -561,7 +586,7 @@ pnpm dev --force
 开发优化的是启动、按需与 HMR，生产优化的是传输、缓存、正确性与部署；用各自产物和指标验证，不混用结论。
 </details>
 
-#### 2026 构建演进：Vite 8 / Rolldown 与 Webpack 5 的边界
+##### 2026 构建演进：Vite 8 / Rolldown 与 Webpack 5 的边界
 
 - 2026 年构建工具的演进线中，**Vite 8 / Rolldown** 值得持续关注：Rolldown 试图把开发时的快速预构建与生产打包统一到更快的 Rust 工具链，但具体 Vite 8 的发布状态、插件兼容、配置迁移与 chunk 行为要以 vite.dev 和 rolldown.rs 官方文档为准。
 - 正在维护的 Webpack 5 工程不必因为新工具出现就立刻重写；大型遗留项目仍可能依赖 Webpack Loader、Module Federation、复杂 DLL 或特定资源规则。
@@ -569,7 +594,10 @@ pnpm dev --force
 - 选型按交付风险判断：新项目优先评估 Vite + Rollup/Rolldown 生态，旧项目先量出冷启动、HMR、生产构建、产物体积和第三方插件兼容成本，再决定迁移。
 - 迁移不是只换一个命令：CSS Modules、环境变量、静态资源 URL、CommonJS/ESM 互操作、source map、浏览器 targets 和 CI 缓存都要回归。
 - 保留 Webpack 5 时也要锁住版本、验证 Node.js LTS 与 TypeScript 6/7 兼容，清理已废弃的 Loader 和未维护插件；工具没有“自动过时”，只有是否适合当前工程约束。
-### 第 29 课：Vite 配置、脚本与最小工程骨架`【核心必学】`
+
+### 第 13 课 Vite 配置、脚本与最小工程骨架等 2 个连续主题
+
+#### 1. Vite 配置、脚本与最小工程骨架
 
 ```typescript
 // vite.config.ts：最小生产可用配置骨架
@@ -615,7 +643,7 @@ export default defineConfig({
 配置与依赖锁定是构建输入；脚本对应可执行的验证动作，避免只留 dev 和 build 而漏掉类型检查与产物预览。
 </details>
 
-### 第 30 课：Vite/Unplugin 插件钩子：开发与构建双阶段`【核心必学】`
+#### 2. Vite/Unplugin 插件钩子：开发与构建双阶段
 
 Vite 插件兼容 Rollup 核心钩子（`resolveId`、`load`、`transform`），并扩展了开发专有钩子（`configureServer`、`handleHotUpdate`）。使用 `apply: 'serve' | 'build'` 可限定作用阶段，避免开发与生产行为隐性分叉。
 
@@ -647,7 +675,9 @@ export function virtualBuildInfoPlugin(version: string): Plugin {
 插件是构建管线节点，必须声明执行环境与结果；缓存依赖文件内容和配置，错误让构建失败而不是输出坏产物。
 </details>
 
-### 第 31 课：静态资源：public、import、URL 与内联阈值`【核心必学】`
+### 第 14 课 静态资源：public、import、URL 与内联阈值等 2 个连续主题
+
+#### 1. 静态资源：public、import、URL 与内联阈值
 
 | 资源存放方式 | URL 行为 | 内容哈希指纹 | 内联优化 | 适用场景 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -664,7 +694,7 @@ export function virtualBuildInfoPlugin(version: string): Plugin {
 public 保持路径不参与哈希优化，import 资源参与依赖图；生产长期缓存优先内容指纹，稳定外部路径才放 public。
 </details>
 
-### 第 32 课：Vite 环境变量与客户端泄露红线`【核心必学】`
+#### 2. Vite 环境变量与客户端泄露红线
 
 Vite 仅将匹配 `envPrefix`（默认 `VITE_`）的变量替换进客户端产物。**任何以 `VITE_` 开头的变量都会明文打包进浏览器 JS，对所有用户完全公开。**
 
@@ -682,7 +712,9 @@ Vite 仅将匹配 `envPrefix`（默认 `VITE_`）的变量替换进客户端产�
 决定安全的是是否进入客户端，不是变量名听起来是否敏感；公开 key 即使设计可公开也要限域、限额和可轮换。
 </details>
 
-### 第 33 课：HMR 模块图、缓存与状态边界`【核心必学】`
+### 第 15 课 HMR 模块图、缓存与状态边界等 3 个连续主题
+
+#### 1. HMR 模块图、缓存与状态边界
 
 HMR 更新模块时，框架插件尽量保留组件内部状态，但模块顶层创建的定时器、全局事件监听和 WebSocket 连接不会自动回收，反复热更新会造成重复触发与内存泄漏：
 
@@ -704,7 +736,7 @@ if (import.meta.hot) {
 HMR 更新模块并沿接受边界传播；副作用生命周期不清会造成重复，生产更新仍靠构建与缓存版本。
 </details>
 
-### 第 34 课：别名、TS Paths 与依赖预构建失效`【核心必学】`
+#### 2. 别名、TS Paths 与依赖预构建失效
 
 `resolve.alias` 与 `tsconfig.json` 的 `paths` 必须指向同一真实路径，避免运行时解析与类型检查分叉。在 Monorepo 中，直接用 alias 绕过本地包的 `package.json` `exports` 去读 `src/`，容易掩盖“构建产包时漏掉文件或导出路径错误”的问题。
 
@@ -723,7 +755,7 @@ HMR 更新模块并沿接受边界传播；副作用生命周期不清会造成�
 开发与生产解析必须尽量一致；alias 是路径映射不是包 API，优先用 workspace 包入口，调试缓存要先确认输入变化。
 </details>
 
-### 第 35 课：构建目标、Legacy 与 Polyfill 边界`【核心必学】`
+#### 3. 构建目标、Legacy 与 Polyfill 边界
 
 - 区分两件不同的事：**语法转译**（`build.target`，如把可选链 `?.` 转成旧语法）与 **API Polyfill**（如为老浏览器补齐 `structuredClone` 或 `Array.prototype.at`）。 盲目兼容过旧浏览器会显著放大包体积并拖慢现代设备解析速度；目标范围应依据真实产品埋点的浏览器分布数据确定。
 
@@ -732,7 +764,9 @@ HMR 更新模块并沿接受边界传播；副作用生命周期不清会造成�
 语法转译与 API Polyfill 是两件事；目标由用户与合同决定，polyfill 要按实际缺口、加载范围与性能验证。
 </details>
 
-### 第 36 课：Rspack、SWC、Oxc 与 Biome 的工具链演进`【核心必学】`
+### 第 16 课 Rspack、SWC、Oxc 与 Biome 的工具链演进等 3 个连续主题
+
+#### 1. Rspack、SWC、Oxc 与 Biome 的工具链演进
 
 | 工具 | 语言实现 | 定位 | 迁移核查重点 |
 | :--- | :--- | :--- | :--- |
@@ -748,7 +782,7 @@ HMR 更新模块并沿接受边界传播；副作用生命周期不清会造成�
 工具迁移先验证规则等价与产物行为，再比速度；生态兼容、调试、缓存和回滚成本与基准跑分同样重要。
 </details>
 
-### 第 37 课：pnpm 内容寻址存储与硬链接机制`【核心必学】`
+#### 2. pnpm 内容寻址存储与硬链接机制
 
 pnpm 在全局存储（content-addressable store）中对相同版本的包只存一份实体文件，各项目 `node_modules` 通过硬链接 + 符号链接构造严格的依赖树：
 - **省磁盘**：多个项目共用同一份依赖字节，而非复制多份；
@@ -768,7 +802,7 @@ save-exact=true
 内容寻址减少重复内容，node_modules 链接表达依赖；构建/运行依赖必须显式声明，部署不能假设开发机链接自动存在。
 </details>
 
-### 第 38 课：`workspace:*` 协议与本地包版本边界`【核心必学】`
+#### 3. workspace:*` 协议与本地包版本边界
 
 ```yaml
 # pnpm-workspace.yaml
@@ -807,7 +841,9 @@ packages:
 内部依赖仍要有包合同；workspace 解析不等于无边界源码共享，公开发布要考虑版本替换和 peer 合同。
 </details>
 
-### 第 39 课：Monorepo 任务图、包边界与增量影响`【核心必学】`
+### 第 17 课 Monorepo 任务图、包边界与增量影响等 2 个连续主题
+
+#### 1. Monorepo 任务图、包边界与增量影响
 
 **允许的无环依赖方向（DAG）**：
 
@@ -828,7 +864,7 @@ apps/admin      ──► packages/auth ──► packages/utils
 允许依赖必须无环且表达领域所有权；增量任务基于真实输入，公共包变更影响所有消费者，不能只看当前目录。
 </details>
 
-### 第 40 课：Turborepo 任务管道与哈希输入`【核心必学】`
+#### 2. Turborepo 任务管道与哈希输入
 
 ```json
 // turbo.json：声明任务依赖图、输入哈希与产物输出
@@ -864,14 +900,16 @@ apps/admin      ──► packages/auth ──► packages/utils
 任务图决定顺序，缓存键决定能否复用；所有可影响结果的输入与输出都要声明，环境秘密不进入可共享缓存日志。
 </details>
 
-### 第 41 课：远程缓存与 CI 产物治理`【核心必学】`
+### 第 18 课 远程缓存与 CI 产物治理等 2 个连续主题
+
+#### 1. 远程缓存与 CI 产物治理
 
 远程缓存权限设计基线：
 - **本地开发者**：只读团队缓存（减少误上传污染）；
 - **可信主分支 CI**：读写权限，仅构建后上传可信产物；
 - **外部 fork PR CI**：完全隔离或禁止读写私有缓存（防止缓存投毒与数据泄露）。
 
-#### 红线
+##### 红线
 
 严禁将包含用户数据、私钥或未脱敏日志的文件放入共享构建缓存；缓存必须设计为“随时可清空并从源码完整重建”。
 
@@ -885,7 +923,8 @@ apps/admin      ──► packages/auth ──► packages/utils
 
 - 治理上把缓存分层：依赖安装缓存与编译产物缓存分开，构建产物带 manifest/内容哈希；远程缓存服务设置访问控制、存储配额、过期清理和审计，CI 使用短期凭证，禁止把缓存桶公开到互联网。 缓存失效策略要能手动清某个版本，升级 Node/loader 时自动失效；失败时优先回退为冷构建而不是发布可疑旧产物。
 - 验收产出是一张缓存键和失效表，并做一次演练：同一输入应命中、改配置应失效、污染缓存能定位并清理；错误做法是缓存整个 `node_modules` 或把生产构建缓存共享给 PR 环境导致密钥/环境标记泄露。
-### 第 42 课：ESLint Flat Config 与规则分层`【核心必学】`
+
+#### 2. ESLint Flat Config 与规则分层
 
 ```javascript
 // eslint.config.js：Flat Config 显式数组分层示例
@@ -917,7 +956,9 @@ export default tseslint.config(
 配置层表达运行环境与文件范围；自动修复优先，阻断规则要稳定高价值，警告需有清零或降级策略。
 </details>
 
-### 第 43 课：Prettier、Biome 与格式化边界`【核心必学】`
+### 第 19 课 Prettier、Biome 与格式化边界等 2 个连续主题
+
+#### 1. Prettier、Biome 与格式化边界
 
 格式化工具只管缩进、引号、分号与换行；ESLint 只管逻辑缺陷与未用变量。两者同时管控同一规则会导致相互改写死循环（使用 Prettier 时配合 `eslint-config-prettier` 关闭冲突格式规则）。全库一次性格式化须单独提交并避免混入业务功能 PR，防止 diff 无法评审。
 
@@ -931,7 +972,8 @@ export default tseslint.config(
 
 - 格式化边界要尊重语言和工具链：TypeScript/JavaScript 交给格式化器，类型错误交给 `tsc`，潜在逻辑错误交给 ESLint/Biome lint，安全/依赖问题交给专门扫描；不要让格式化器“修复”所有 lint 问题导致语义变化。
 - 团队约定写入 `CONTRIBUTING` 和 CI，版本锁定，升级格式化器会改变大量文件时单独提交并记录原因。 验收产出是一份工具链职责表：谁负责格式、类型、lint、测试和构建，配置文件在哪、CI 跑什么命令、如何一键修复；错误做法是格式化与逻辑混在一起，或各人用不同插件导致每次保存都改全文件。
-### 第 44 课：Husky、lint-staged 与提交门禁`【核心必学】`
+
+#### 2. Husky、lint-staged 与提交门禁
 
 ```json
 // package.json 中的 lint-staged 分层
@@ -956,7 +998,9 @@ export default tseslint.config(
 本地钩子优化反馈速度，CI 保障完整可复验；暂存文件检查不是全仓正确性，绕过要有权限和记录。
 </details>
 
-### 第 45 课：微前端的核心问题：JS 沙箱与运行时隔离`【核心必学】`
+### 第 20 课 微前端的核心问题：JS 沙箱与运行时隔离等 3 个连续主题
+
+#### 1. 微前端的核心问题：JS 沙箱与运行时隔离
 
 多个独立子应用共处同一浏览器页面时，易互相污染 `window` 全局属性、原型方法、未清理的 `setInterval` 及全局错误监听。qiankun 类框架利用 `Proxy` 或快照做 JS 沙箱，用于**防止意外冲突**。
 
@@ -967,7 +1011,7 @@ export default tseslint.config(
 沙箱目标是限制共享全局副作用，不是完全安全隔离；第三方不受信代码应进跨域 iframe，普通团队模块优先显式 API。
 </details>
 
-### 第 46 课：CSS 隔离、路由与跨应用通信`【核心必学】`
+#### 2. CSS 隔离、路由与跨应用通信
 
 跨应用通信避免直接共享可变全局 Store，改用有版本与来源校验的消息契约：
 
@@ -989,7 +1033,7 @@ CSS 隔离强度由弱到强：BEM/前缀约定 → CSS Modules / scoped → Sha
 跨应用通信用最小公开合同并避免共享内部对象；路由所有权唯一，CSS 隔离按信任与成本选择，订阅必须可释放。
 </details>
 
-### 第 47 课：iframe、qiankun 与 Module Federation 的取舍`【核心必学】`
+#### 3. iframe、qiankun 与 Module Federation 的取舍
 
 | 方案 | 隔离强度 | 独立部署 | 共享依赖效率 | 典型痛点 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -1003,7 +1047,9 @@ CSS 隔离强度由弱到强：BEM/前缀约定 → CSS Modules / scoped → Sha
 隔离越强通常集成体验成本越高；远程代码加载需版本与完整性控制，内部页面模块多数可先共享包和路由而非微前端。
 </details>
 
-### 第 48 课：何时不该上微前端`【核心必学】`
+### 第 21 课 何时不该上微前端等 2 个连续主题
+
+#### 1. 何时不该上微前端
 
 **判断准则**：微前端解决的是**组织规模与独立发布节奏**问题，不是单纯的代码体积问题。若存在以下情况，优先使用普通 Monorepo 包 + 路由懒加载：
 - 前端团队总人数少，共用同一套发布节奏；
@@ -1020,7 +1066,8 @@ CSS 隔离强度由弱到强：BEM/前缀约定 → CSS Modules / scoped → Sha
 
 - 如果必须用，先定义最小治理：子应用注册、路由、生命周期、共享依赖版本、样式隔离、通信契约、错误隔离、鉴权和部署回滚；不要让每个子应用自带一套 React/Vue 和全局 CSS。 用基座做统一登录、导航和监控，子应用独立构建产物、版本可追踪；对不可用子应用有降级页。
 - 验收产出是一张“收益 vs 成本”决策表和一个小型 PoC：构建时间、首屏体积、独立发布、故障隔离、回滚时间；错误做法是只有两个页面就上微前端、基座和子应用共享可变全局状态，或把性能问题归咎于“微前端天生慢”却不测共享依赖和加载顺序。
-### 第 49 课：Module Federation 与运行时共享依赖`【核心必学】`
+
+#### 2. Module Federation 与运行时共享依赖
 
 远程子应用加载属于运行时网络请求，必须具备超时、错误边界与降级页面，避免单一子应用挂掉导致整个主壳白屏：
 
@@ -1059,7 +1106,9 @@ export function DashboardHost() {
 共享依赖优先框架单例和明确公开库，业务状态不共享；远程加载要有版本、超时、失败隔离与可观测，任何远程故障都可降级。
 </details>
 
-### 第 50 课：Monorepo + 微前端的发布与可观测性`【核心必学】`
+### 第 22 课 Monorepo + 微前端的发布与可观测性等 3 个连续主题
+
+#### 1. Monorepo + 微前端的发布与可观测性
 
 “同处一个 Git 仓库”不等于线上可以原子化同时替换所有用户浏览器中的子应用。共享设计系统或通信契约升级须遵循**兼容窗口发布波次**：
 1. 先发布向后兼容的新版共享包 `@repo/ui` 与 `@repo/contracts`；
@@ -1072,7 +1121,7 @@ export function DashboardHost() {
 仓库原子性不等于线上原子性；先在兼容窗口内升级生产与消费，使用契约测试、灰度、版本指标和独立回滚。
 </details>
 
-### 第 51 课：Electron 与 Tauri 桌面打包入门`【核心必学】`
+#### 2. Electron 与 Tauri 桌面打包入门
 
 | 对比维度 | Electron | Tauri |
 | :--- | :--- | :--- |
@@ -1086,7 +1135,7 @@ export function DashboardHost() {
 Electron 一致性与控制力高但成本大，Tauri 更轻但依赖系统 WebView；桌面安全重点是 renderer 隔离、IPC 校验、最小权限、签名与自动更新。
 </details>
 
-### 第 52 课：毕业实战：把多包后台收敛为可维护工具链`【核心必学】`
+#### 3. 毕业实战：把多包后台收敛为可维护工具链
 
 场景：三个团队共用一套后台，包含 `ui`、`auth`、`charts`、`utils` 四个共享包，发版频繁冲突。落地验收清单：
 1. **目录与依赖图**：建立 `apps/*` 与 `packages/*`，画出无环依赖图并在 CI 阻止反向导入；
@@ -1102,7 +1151,7 @@ Electron 一致性与控制力高但成本大，Tauri 更轻但依赖系统 WebV
 
 > **配套实战工程**：[taskhub-fullstack](../../projects/taskhub-fullstack/README.md) 可直接运行。建议动手：拆解静态资源打包、缓存失效与首屏体积预算。
 
-#### Lv1｜零基础最小版（10 分钟跑通）
+##### Lv1｜零基础最小版（10 分钟跑通）
 
 **做什么**：读取多包后台的依赖关系，检测循环依赖并输出可执行的构建顺序，避免 CI 在随机顺序里反复失败。
 
@@ -1160,7 +1209,7 @@ try {
 
 **故意改错**：把 `tokens` 的依赖改成 `["ui-kit"]`，脚本以退出码 `1` 输出 `dependency cycle at tokens`；原因是两个共享包互相等待构建产物；修法：把公共 Token 下沉到无依赖基础包，再重建依赖图。
 
-#### Lv2｜进阶升级（正规大厂目录结构）
+##### Lv2｜进阶升级（正规大厂目录结构）
 
 ```text
 workbench-monorepo/
@@ -1216,7 +1265,7 @@ export default {
 };
 ```
 
-#### Lv3｜准上线加固门禁（5 项）
+##### Lv3｜准上线加固门禁（5 项）
 
 - **依赖与任务隔离**：锁文件与工作区协议固定版本，包声明完整 `exports`、类型和 `peerDependencies`；任务只声明真实输入输出，环境变量使用白名单，未声明依赖不能偷读根目录。
 - **缓存与可重复性**：远程缓存按锁文件与源码摘要失效，构建目录先清空；同一提交连续构建两次的文件摘要与 chunk 清单一致，禁止把本机路径写进产物。
@@ -1531,22 +1580,6 @@ Loader 负责单个文件的内容转换，在模块加载期从右到左执行�
 团队/发布边界未独立、页面强耦合或共享状态多时，包边界与路由模块化成本更低。
 </details>
 
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条要点
-1. 体积优化先运行 `webpack-bundle-analyzer` 定位大模块，避免盲目堆插件；优先治理全量日期库、工具库与重复版本依赖。
-2. Webpack 5 优先开启 `cache: { type: 'filesystem' }` 并严格为转译 Loader 配置 `include` / `exclude: /node_modules/`。
-3. 严守生产安全：禁止公网托管 `.map` 与向前端注入密钥；使用 `"sideEffects"` 时务必保留 `*.css` / `*.scss`。
-
-### 二、常见问题与排查顺序
-- **现象**：CSS 编译失败、生产上线样式丢失、Linux CI 路径报错、JS 体积不降反升。
-- **排查顺序**：① 读首个真实 `Module build failed` / `Module not found` 栈首行；② 检查 `use` 数组倒序、`sideEffects` 与路径大小写；③ 在本地执行 `npx webpack --mode production` 并用静态服务器脱离 `devServer` 核验产物。
-
-### 三、随身工具箱与工程口诀
-- 工具：`webpack-bundle-analyzer`、`webpack-merge`、`swc-loader` / `esbuild-loader`、`cache: { type: 'filesystem' }`、`Rspack`（存量巨型项目平滑提速评估）。
-- 口诀：先跑通最小 `entry → output` → 管紧 Loader 倒序与 `exclude` → 生产必配 `contenthash + splitChunks + analyzer` → 严守 `.map`、密钥与 lockfile 安全。
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -1565,15 +1598,3 @@ Loader 负责单个文件的内容转换，在模块加载期从右到左执行�
 | **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
 | **`Nginx`** | Nginx | 高性能网页服务器与反向代理网关 |
 | **`URL`** | Uniform Resource Locator | 统一资源定位符，就是浏览器地址栏里完整的网址 |
-
-
-### 精通级毕业验收项目与交付标准（Webpack 5 前端工程化构建（24 课））
-
-- **综合实战任务**：完成一次工程化构建优化：含类型校验、打包分析、首屏指标与自动化回归脚本。核心检验术语：`ESM`、`LTS`、`API`、`SPA`。
-- **安全与边界红线**：锁死依赖版本并核验生产产物不含源码映射敏感信息。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 产出优化前后对比数据（包体积/LCP/INP 或用例通过率） | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 盲目装一堆插件却说不清哪项改动真正降低了体积或耗时 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

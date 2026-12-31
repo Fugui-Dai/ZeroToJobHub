@@ -44,7 +44,6 @@
 <details class="toc-group"><summary class="toc-stage-head"><span>阶段五：实战——质量治理、自动化交付与毕业项目（第 27–32 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-27" data-tag="core"><a href="#lesson-27" class="toc-link"><span class="toc-dot" data-dot="lesson-27"></span><span class="toc-text">第 27 课 数据质量与 Schema 契约：Pandera 与 DuckDB 断言防漂移</span></a></li><li data-toc-id="lesson-28" data-tag="plus"><a href="#lesson-28" class="toc-link"><span class="toc-dot" data-dot="lesson-28"></span><span class="toc-text">第 28 课 内存剖析与分块 ETL：tracemalloc、memray 与 out-of-core 稳健模式</span></a></li><li data-toc-id="lesson-29" data-tag="core"><a href="#lesson-29" class="toc-link"><span class="toc-dot" data-dot="lesson-29"></span><span class="toc-text">第 29 课 自动化报表交付：openpyxl / xlsxwriter 多表精排 Excel 与样式模板</span></a></li><li data-toc-id="lesson-30" data-tag="core"><a href="#lesson-30" class="toc-link"><span class="toc-dot" data-dot="lesson-30"></span><span class="toc-text">第 30 课 HTML / PDF 简报生成、定时 CLI 任务与无头自动化调度</span></a></li><li data-toc-id="lesson-31" data-tag="plus"><a href="#lesson-31" class="toc-link"><span class="toc-dot" data-dot="lesson-31"></span><span class="toc-text">第 31 课 交互式探索可视化：Plotly 与 Altair 衔接 DuckDB / Polars 大结果集聚合</span></a></li><li data-toc-id="lesson-32" data-tag="career"><a href="#lesson-32" class="toc-link"><span class="toc-dot" data-dot="lesson-32"></span><span class="toc-text">第 32 课 毕业实战（5,000 万行电商日志本地数据湖）与资深数据分析师面试 10 题</span></a></li></ul></details>
 <details class="toc-group"><summary class="toc-stage-head"><span>附录</span><span class="toc-count">3</span></summary><ul class="toc-list"><li data-toc-id="lesson-33" data-tag="core"><a href="#lesson-33" class="toc-link"><span class="toc-dot" data-dot="lesson-33"></span><span class="toc-text">附录 A 引擎速查矩阵与语法对照表（Pandas 2.x / Polars / DuckDB）</span></a></li><li data-toc-id="lesson-34" data-tag="core"><a href="#lesson-34" class="toc-link"><span class="toc-dot" data-dot="lesson-34"></span><span class="toc-text">附录 B 常用数据类型、压缩编码与内存估算速算表</span></a></li><li data-toc-id="lesson-35" data-tag="core"><a href="#lesson-35" class="toc-link"><span class="toc-dot" data-dot="lesson-35"></span><span class="toc-text">附录 C 12 道综合自测题（含折叠解析）</span></a></li></ul></details>
 <div class="toc-stage-only"><a href="#stage-7" class="toc-stage-link">工程要点与常用工具</a></div>
-<div class="toc-stage-only"><a href="#stage-8" class="toc-stage-link">专题精修：Python 数据分析的关键判据与可复现验收</a></div>
     </nav>
   </aside>
   <main class="main" id="mainContent">
@@ -948,7 +947,7 @@ html[data-theme="dark"] .pdp_task_btn[aria-pressed="true"] {
 <p><strong>④ 新手常见 1–2 个报错现场</strong></p>
 <ul><li><strong>报错 1</strong>：<code>MemoryError</code> 或进程突然退出码 <code>137</code>（OOM Killer 强杀）→ 原因：一次性把大 CSV 全量读进 Pandas <code>object</code> 列。解决：改用 Parquet 惰性扫描（<code>pl.scan_parquet</code>）或 DuckDB SQL 直查。</li><li><strong>报错 2</strong>：<code>ModuleNotFoundError: No module named &#x27;polars&#x27;</code> → 原因：没在项目虚拟环境里运行或忘了装包。下一课用 <code>uv</code> 一次性锁死全部依赖。</li></ul>
 <p><strong>⑤ 想深入了解原理 / 进阶规范（选读）</strong></p>
-<details class="ztjh-deepdive" open>
+<details class="ztjh-deepdive">
 <summary>想深入了解原理 / 进阶规范（选读）</summary><div class='qa-body'>
 <h4 class="sub-h4">现代单机分析五层架构表</h4>
 <div class="table-wrap"><table><thead><tr><th>层次</th><th>代表组件</th><th>核心职责</th><th>解决的问题</th></tr></thead><tbody><tr><td>磁盘列存层</td><td>Parquet（ZSTD / 字典 / RLE）</td><td>分列压缩、统计信息裁剪、Hive 分区</td><td>替代慢而臃肿的 CSV，缩小 5×–10× 磁盘体积</td></tr><tr><td>内存交换层</td><td>Apache Arrow</td><td>跨语言零拷贝列式内存格式</td><td>消除 Pandas / Polars / DuckDB 互转时的序列化复制</td></tr><tr><td>兼容生态层</td><td>Pandas 2.x（PyArrow + CoW）</td><td>衔接 sklearn、statsmodels 与存量报表</td><td>告别 <code>SettingWithCopyWarning</code> 并大幅降低字符串内存</td></tr><tr><td>多核计算层</td><td>Polars（Rust + LazyFrame）</td><td>表达力强、严格 Schema、多核与流式引擎</td><td>比传统 Pandas 快 5×–30×，无隐式 Index 对齐陷阱</td></tr><tr><td>单机 OLAP 层</td><td>DuckDB（SQL-on-Files）</td><td>零服务进程、直查多文件、自动落盘防 OOM</td><td>用现代 SQL 吞下大于本机 RAM 的本地或对象存储文件</td></tr></tbody></table></div>
@@ -987,7 +986,7 @@ reports/
 <p><strong>④ 新手常见 1–2 个报错现场</strong></p>
 <ul><li><strong>报错 1</strong>：直接敲 <code>python src/make_sample_data.py</code> 报 <code>ModuleNotFoundError: No module named &#x27;polars&#x27;</code> → 原因：跑到了系统全局 Python 里。解决：一律加前缀 <strong><code>uv run python ...</code></strong>。</li><li><strong>报错 2</strong>：<code>git add .</code> 不小心把几 GB CSV 或 <code>.env</code> 密钥暂存进仓库 → 解决：先确认根目录已配置上方 <code>.gitignore</code> 再执行 Git 操作。</li></ul>
 <p><strong>⑤ 想深入了解原理 / 进阶规范（选读）</strong></p>
-<details class="ztjh-deepdive" open>
+<details class="ztjh-deepdive">
 <summary>想深入了解原理 / 进阶规范（选读）</summary><div class='qa-body'>
 <h4 class="sub-h4">Jupyter vs Marimo：探索与交付如何分工</h4>
 <div class="table-wrap"><table><thead><tr><th>维度</th><th>Jupyter Lab（<code>.ipynb</code>）</th><th>Marimo（<code>.py</code> 响应式笔记本）</th><th>生产 <code>.py</code> 脚本模块</th></tr></thead><tbody><tr><td>文件格式</td><td>JSON（Git diff 噪音大，常带大输出）</td><td>纯 Python 文件（Git diff 清晰）</td><td>纯 Python 文件（易测试、易调度）</td></tr><tr><td>执行顺序</td><td>任意乱序点击，极易产生隐式状态</td><td>有向无环图（DAG）自动按依赖重算</td><td>从入口函数线性执行，完全确定</td></tr><tr><td>适用阶段</td><td>一次性探索、教学演示、临时画图</td><td>可交互数据应用、团队共享分析仪表板</td><td>定时 ETL、自动日报、数据质量闸门</td></tr><tr><td>常见陷阱</td><td>删除旧单元格后残留变量继续影响结果</td><td>不能在不同单元格重复定义同名变量</td><td>缺少日志和参数化时难以排查失败日期</td></tr></tbody></table></div>
@@ -1062,7 +1061,7 @@ print(&quot;指定类型:&quot;, df_good[&quot;zip_code&quot;].tolist(), df_good
 <p><strong>④ 新手常见 1–2 个报错现场</strong></p>
 <ul><li><strong>报错/警告 1</strong>：<code>DtypeWarning: Columns (x) have mixed types</code> → 原因：前 10 万行某 SKU 全是数字，第 100,001 行突然冒出 <code>&quot;0012A&quot;</code>，Pandas 只能退回最吃内存的 <code>object</code> 列。解决：显式传 <code>dtype</code> 并使用 <code>dtype_backend=&quot;pyarrow&quot;</code>。</li><li><strong>报错 2</strong>：运行 <code>bench()</code> 报 <code>FileNotFoundError: data/orders_1m.csv</code> → 原因：终端当前不在 <code>py-analytics-lab</code> 根目录，或忘了先跑第 2 课的数据生成脚本。</li></ul>
 <p><strong>⑤ 想深入了解原理 / 进阶规范（选读）</strong></p>
-<details class="ztjh-deepdive" open>
+<details class="ztjh-deepdive">
 <summary>想深入了解原理 / 进阶规范（选读）</summary><div class='qa-body'>
 <h4 class="sub-h4">内存膨胀公式直觉</h4>
 <p>用纯 Unicode 估算一张 <code>N</code> 行、<code>C_num</code> 个数值列、<code>C_str</code> 个平均长度 <code>L</code> 字节的字符串列的表格：</p>
@@ -2245,7 +2244,7 @@ print(&quot;已导出交互图：reports/gmv_trend.html 与 reports/amount_hist.
 <p>把前面 31 课串成一条生产级单机分析管道——模拟按月拆分的 5,000 万行事件日志（约 4–6 GB 未压缩 CSV 或 ~500 MB–1 GB ZSTD Parquet），走完 3 步闭环：</p>
 <ol><li><strong>Step 1 分片建湖（<code>step1_generate_sharded_parquet</code>）</strong>：按月生成 12 个 ZSTD Parquet 分片（首次体验可把 <code>rows_per_month</code> 改为 <code>500_000</code> 试跑，再拉满到 <code>4_200_000</code> ≈ 5,040 万行）。</li><li><strong>Step 2 质量闸门与漏斗聚合（<code>step2_duckdb_quality_and_funnel</code>）</strong>：DuckDB 配置 <code>memory_limit=&#x27;8GB&#x27;</code> 与 <code>temp_directory</code> 自动落盘，先拦截负数/空值，再一次扫描算出月度 × 区域 <code>view/click/cart/pay</code> 漏斗与 GMV。</li><li><strong>Step 3 指标衍生与导出（<code>step3_polars_kpis</code>）</strong>：Polars 零拷贝接手漏斗宽表，用 <code>.over(&quot;event_month&quot;)</code> 算出 <code>ctr</code>、<code>cvr</code>、<code>aov</code> 与月度 <code>gmv_share</code>，落盘 Parquet 与 CSV 供日报使用。</li></ol>
 <ul><li><strong>预期输出形态（需本地安装 <code>polars</code>、<code>duckdb</code>）</strong>：终端依次打印各分片生成行数、<code>[DQ PASS] 扫描总量=... 行，异常金额=0</code> 与前 5 行 KPI 预览表（本机未预装 <code>polars</code>/<code>duckdb</code>，不伪造具体运行耗时与随机金额）。</li></ul>
-<details class="ztjh-deepdive" open>
+<details class="ztjh-deepdive">
 <summary>展开查看完整可运行毕业脚本 src/capstone_lakehouse.py</summary><div class='qa-body'>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># src/capstone_lakehouse.py
 from pathlib import Path
@@ -2556,148 +2555,10 @@ with tempfile.TemporaryDirectory() as tmp:
 <h3 id="sec-7-2307" class="sub-h3">精通级毕业验收项目与交付标准（Python 现代数据分析栈精通：Pandas 2.x、Polars、DuckDB、Arrow 与 Parquet 大文件实战（32 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：围绕一组真实/脱敏样本数据完成清洗、指标建模、可视化看板或实验检验报告。核心检验术语：<code>CSV</code>、<code>OOM</code>、<code>RAM</code>、<code>JSON</code>。</li><li><strong>安全与边界红线</strong>：严守用户隐私脱敏与数据最小可见原则。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>口径唯一明确、可一键重跑复现，并写清结论的适用边界与反例</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>直接拿均值下结论，忽略辛普森悖论、幸存者偏差与脏数据</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
-<section class="stage-banner" id="stage-8"><h2>专题精修：Python 数据分析的关键判据与可复现验收</h2></section>
-<h3 id="sec-8-2320" class="sub-h3">现行基线</h3>
-<ul><li>Pandas 2.x 与 Python 3.11+ 组合处理单机表格，Polars/DuckDB 用于需要更高吞吐或 SQL 的本地分析；PySpark 3.x/4.x 生产主线使用 SparkSession 与 DataFrame/Spark SQL，RDD 作为底层基础与教学视角。Notebook 结果必须能固化为可重复脚本和依赖锁。</li></ul>
-<h3 id="sec-8-2324" class="sub-h3">版本与高风险纠偏</h3>
-<ul><li>Pandas 去重用 drop_duplicates，不是 drop_duplicated；日期标准化首选 pd.to_datetime(errors="coerce") 后显式检查缺失。</li><li>plt.plot 绘制折线，plt.hist 才绘制直方图；多子图用 fig, axes 管理并调用 tight_layout。</li><li>Matplotlib 设置中文字体后同时设置 axes.unicode_minus=False，避免负号显示方框。</li><li>JSON 对象用 {}、数组用 []；已为字符串的数据不再重复 json.dumps；pyecharts 区间配置键是 label，不是拼写错误键。</li><li>不要以 map 作为变量名覆盖内置函数；pyecharts 离线部署要配置本地 ECharts 资源并核验版本。</li><li>RDD 的 reduce/take/count 已是 Action，返回值不能再 .collect()；parallelize 的参数为 numSlices。现代 Spark 优先 DataFrame/Spark SQL。</li></ul>
-<h3 id="sec-8-2333" class="sub-h3">易混概念对照</h3>
-<div class="table-wrap"><table><thead><tr><th>易混概念 A</th><th>易混概念 B</th><th>核心区别</th><th>实战取舍</th></tr></thead><tbody><tr><td>Pandas</td><td>Polars</td><td>Pandas 生态广并支持大量交互接口</td><td>Polars 提供列式表达式与查询优化，应按数据规模和团队依赖选择。</td></tr><tr><td>drop_duplicates</td><td>错误拼写 drop_duplicated</td><td>只有 drop_duplicates 是 Pandas 方法</td><td>应指定 subset 与 keep 并核对重复行数量。</td></tr><tr><td>plt.plot</td><td>plt.hist</td><td>plot 展示有序点之间的趋势</td><td>hist 对连续数值分箱统计频数，坐标轴语义不同。</td></tr><tr><td>DataFrame</td><td>RDD</td><td>DataFrame 带 schema 并经 Catalyst 优化</td><td>RDD 是更底层对象与函数 API，新生产作业优先 DataFrame。</td></tr><tr><td>Action</td><td>Transformation</td><td>转换构造惰性计划，Action 才触发计算</td><td>Action 已返回结果时不能继续调用 collect。</td></tr></tbody></table></div>
-<h3 id="sec-8-2343" class="sub-h3">术语核对</h3>
-<div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>DataFrame</td><td>Two-dimensional Labeled Data Structure</td><td>带行列标签的二维数据表</td></tr><tr><td>Series</td><td>Labeled One-dimensional Array</td><td>带索引的一维数据列</td></tr><tr><td>PySpark</td><td>Python API for Apache Spark</td><td>通过 Python 驱动 Spark 分布式计算的接口</td></tr><tr><td>RDD</td><td>Resilient Distributed Dataset</td><td>Spark 的底层容错分布式数据集抽象</td></tr><tr><td>DAG</td><td>Directed Acyclic Graph</td><td>Catalyst/Spark 将计算计划组织成有向无环图</td></tr><tr><td>ETL</td><td>Extract Transform Load</td><td>抽取、转换、加载的数据处理流程</td></tr></tbody></table></div>
-<h3 id="sec-8-2354" class="sub-h3">最小验证命令</h3>
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python -m pip install pandas matplotlib pyecharts pyspark
-# 预期：依赖安装完成，pip check 无冲突
-jupyter lab
-# 预期：浏览器本地启用 Notebook，服务端口按终端输出
-python analytics.py --input data/orders.csv --output dist/report.json
-# 预期：清洗与指标脚本退出码 0 并产生报告
-python -m unittest -q
-# 预期：清洗规则、日期转换和聚合结果测试通过</code></pre></div>
-<h3 id="sec-8-2367" class="sub-h3">操作顺序与通过证据</h3>
-<ol><li><strong>隔离数据与依赖</strong>：创建项目环境，固定输入文件哈希与随机种子，安装 Pandas、Matplotlib 与可选 Spark。 通过证据：<code>pip check</code> 通过，输入版本与输出目录可追溯。</li><li><strong>复核清洗规则</strong>：构造含重复订单、非法日期与缺失值的样本，运行去重与 pd.to_datetime。 通过证据：重复数与非法日期数能解释，异常值不被静默改成伪造日期。</li><li><strong>复核图表与页面</strong>：对同一样本分别输出直方图和折线图，再生成 pyecharts HTML 并断网打开。 通过证据：图表类型与问题匹配，中文和负号正常，标签键正确，离线资源可见。</li><li><strong>验证 Spark 计算</strong>：用小数据运行 SparkSession DataFrame 聚合，再对照纯 Python 结果。 通过证据：numSlices 与分区符合设置，Action 只调用一次，结果与本地基线一致。</li></ol>
-<h3 id="sec-8-2374" class="sub-h3">工具链选择</h3>
-<div class="table-wrap"><table><thead><tr><th>工具链</th><th>验证动作</th><th>通过证据</th></tr></thead><tbody><tr><td>JupyterLab</td><td>逐单元运行并 Restart &amp; Run All</td><td>从空内核重跑结果一致</td></tr><tr><td>Pandas + Matplotlib</td><td><code>python analytics.py --input ...</code></td><td>清洗后指标与非交互图片生成</td></tr><tr><td>pyecharts</td><td>断网打开生成 HTML</td><td>本地资源加载，label 配置生效</td></tr><tr><td>Spark local / 集群</td><td><code>spark-submit</code> 或本地 Python 脚本</td><td>任务成功，DataFrame 结果与本机样本一致</td></tr></tbody></table></div>
-<h3 id="sec-8-2383" class="sub-h3">结构、内存与执行链图解</h3>
-<h4 class="sub-h4">Notebook 到可复现脚本</h4>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
-│ Notebook 到可复现脚本                                                          │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] Notebook 探索假设与图表                                                 │
-│                                       ▼                                        │
-│ [处理] 抽取清洗函数到模块                                                      │
-│                                       ▼                                        │
-│ [处理] 参数化输入输出与随机种子                                                │
-│                                       ▼                                        │
-│ [输出] 脚本测试后生成固定产物                                                  │
-└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h4 class="sub-h4">Pandas 清洗流水线</h4>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
-│ Pandas 清洗流水线                                                              │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 读取 CSV 并固定 dtype                                                   │
-│                                       ▼                                        │
-│ [处理] 去重与字段校验                                                          │
-│                                       ▼                                        │
-│ [处理] pd.to_datetime(errors=coerce)                                           │
-│                                       ▼                                        │
-│ [输出] 处理缺失/异常值并保存质量表                                             │
-└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h4 class="sub-h4">分组聚合到指标</h4>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
-│ 分组聚合到指标                                                                 │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 明确维度、度量与去重粒                                                  │
-│                                       ▼                                        │
-│ [处理] groupby/agg 计算指标                                                    │
-│                                       ▼                                        │
-│ [处理] 交叉表回查异常分组                                                      │
-│                                       ▼                                        │
-│ [输出] 导出 JSON/CSV 并版本化                                                  │
-└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h4 class="sub-h4">Matplotlib 图表选择</h4>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
-│ Matplotlib 图表选择                                                            │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 先确认问题与变量类型                                                    │
-│                                       ▼                                        │
-│ [处理] 趋势用 plot，分布用 hist                                                │
-│                                       ▼                                        │
-│ [处理] 设置标题、单位、图例与负号                                              │
-│                                       ▼                                        │
-│ [输出] 保存 PNG/SVG 并检查标签                                                 │
-└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h4 class="sub-h4">pyecharts 数据到页面</h4>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
-│ pyecharts 数据到页面                                                           │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] Python 数据转换为合法 JSON 结构                                         │
-│                                       ▼                                        │
-│ [处理] 配置 option 与 label 区间                                               │
-│                                       ▼                                        │
-│ [处理] 选择本地资源或官方支持方式                                              │
-│                                       ▼                                        │
-│ [输出] 输出 HTML 并离线打开验收                                                │
-└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h4 class="sub-h4">SparkSession 与 DataFrame</h4>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
-│ SparkSession 与 DataFrame                                                      │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 创建 SparkSession                                                       │
-│                                       ▼                                        │
-│ [处理] 读取数据形成 DataFrame                                                  │
-│                                       ▼                                        │
-│ [处理] Catalyst 优化执行计划                                                   │
-│                                       ▼                                        │
-│ [输出] Action 触发计算并收集受限结果                                           │
-└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h4 class="sub-h4">RDD 与分区</h4>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
-│ RDD 与分区                                                                     │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] parallelize 或文本输入形成 RDD                                          │
-│                                       ▼                                        │
-│ [处理] map/flatMap/filter 定义转换                                             │
-│                                       ▼                                        │
-│ [处理] reduceByKey 按 key 汇聚                                                 │
-│                                       ▼                                        │
-│ [输出] numSlices 控制分区并观察任务                                            │
-└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h4 class="sub-h4">本地到分布式取舍</h4>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
-│ 本地到分布式取舍                                                               │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 单机数据规模与延迟预算                                                  │
-│                                       ▼                                        │
-│ [处理] Pandas/Polars/DuckDB 对照                                               │
-│                                       ▼                                        │
-│ [处理] 需要跨节点时选择 Spark                                                  │
-│                                       ▼                                        │
-│ [输出] 测量 shuffle、内存与输出正确性                                          │
-└────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h3 id="sec-8-2513" class="sub-h3">可运行案例：Pandas 清洗与 Spark DataFrame 对照</h3>
-<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import pandas as pd
-
-raw = pd.DataFrame({
-    &quot;order_id&quot;: [&quot;A1&quot;, &quot;A1&quot;, &quot;A2&quot;],
-    &quot;order_date&quot;: [&quot;2026-01-02&quot;, &quot;2026-01-02&quot;, &quot;bad-date&quot;],
-    &quot;amount&quot;: [10.0, 10.0, 5.0],
-})
-clean = raw.drop_duplicates(subset=[&quot;order_id&quot;]).copy()
-clean[&quot;order_date&quot;] = pd.to_datetime(clean[&quot;order_date&quot;], errors=&quot;coerce&quot;)
-summary = clean.groupby(&quot;order_date&quot;, dropna=False)[&quot;amount&quot;].sum()
-print(clean.to_dict(&quot;records&quot;))
-print(summary.to_dict())</code></pre></div>
-<p><strong>预期结果</strong>：重复 A1 只保留一行；bad-date 转为 NaT 并进入缺失检查；聚合按日期汇总金额。上线前需把解析失败行写入质量表并决定拒绝或修正规则。</p>
-<h3 id="sec-8-2532" class="sub-h3">真实报错与修复</h3>
-<ul><li><strong>AttributeError: 'DataFrame' object has no attribute 'drop_duplicated'</strong>：改为 drop_duplicates(subset=...)，并回归重复计数。</li><li><strong>KeyError: 'date'</strong>：检查原始列名、去空白与 schema；使用映射而非盲改列名，缺失列显式报错。</li><li><strong>TypeError: reduce() takes 2 positional arguments</strong>：检查 Spark Action 返回值；reduce 已是 Action，不再链式 collect。</li><li><strong>AnalyticsError: local ECharts asset missing</strong>：核对离线资产路径与许可证，不依赖远程 CDN；页面加载失败时查看浏览器控制台与 Network。</li></ul>
-<h3 id="sec-8-2539" class="sub-h3">老工程师的边界提醒</h3>
-<ul><li>先定义事实粒度和去重主键，再计算比率；避免把不同粒度的表直接连接造成指标膨胀。</li><li>Notebook 是实验记录，不是部署单元；生产任务入口应是可测试脚本或调度作业。</li><li>图表必须有单位、样本数量与时间范围；截断坐标轴和不标口径会误导结论。</li><li>Spark 调试先在小样本本地模式验证 schema 与聚合，再观察 shuffle、分区倾斜和失败任务日志。</li></ul>
-<blockquote class="callout callout-warning"><strong>安全与合规边界</strong>：分析数据必须合法授权并最小化身份字段；上传云端或 Notebook 分享前脱敏。数据结论注明样本、口径与不确定性，不用于医疗、金融等高风险决策的自动裁决；外部图表资源遵守许可证并固定版本。</blockquote>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
-<script>window.ZTJH_COURSE = {"prefix": "bd_pdp_v1", "total": 35, "doneKey": "bd_pdp_v1_done"};</script>
+<script>window.ZTJH_COURSE = {"prefix": "bd_pdp_v1", "total": 35};</script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

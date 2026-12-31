@@ -1964,56 +1964,6 @@ read target=var_t class=file hits=2
 
 ---
 
-## 实战要点与随身工具箱
-
-干了十几年 Linux 内核安全与 Android SEPolicy 评审，踩过的坑能装两卡车。收尾这一节不讲大道理，只留最值钱的“保命干货”。
-
-### 核心避坑铁律
-
-1. **“排障先看 `audit2why`，改标永远不用 `chcon`。”** 临时 `chcon` 是给自己埋下两周后的凌晨告警，把 `semanage fcontext -a` + `restorecon -RFv` 刻进肌肉记忆。
-2. **“能开单域宽容，绝不敲 `setenforce 0`。”** `semanage permissive -a <domain>` 能把排障爆炸半径锁死在 1 个服务内，排查完立刻 `-d` 回收，把这一步写进工单完成条件。
-3. **“宁可多花 5 分钟写专属类型，也绝不给 `default_t`、`admin_home_t` 或 `default_prop` 开 `allow`。”** 兜底类型就是安全防线的纸糊窗户，一旦开洞，后面所有人都会顺着这个洞往里塞权限。
-4. **“正则永远记 `(/.*)?`，`mv` 完永远补 `restorecon`。”** 一条正则少个括号，一条 `mv` 忘了重打标，占掉了日常线上 SELinux 故障的一半。
-5. **“Android `neverallow` 报错不是编译器刁难你，而是系统在救你的架构。”** 看到冲突先问自己“跨分区了吗？缺专属类型了吗？”，不要删除 AOSP 的 `neverallow` 护栏。
-
-### 随身工具箱
-
-把这 5 个极短的只读别名写进你个人跳板机或开发机的 `~/.bashrc`（生产变更前随时排查）：
-
-```bash
-# 1. 快速看最近 10 分钟的 AVC 并翻译原因
-alias avcwhy='ausearch -m avc -ts recent | audit2why'
-
-# 2. 快速按今日统计 AVC 拒绝排行榜
-alias avctop='aureport -a --summary'
-
-# 3. 巡检本机所有“非官方默认”的 SELinux 定制（fcontext / port / boolean / permissive）
-alias seldiff='echo "=== PERMISSIVE ==="; semanage permissive -l; echo "=== FCONTEXT ==="; semanage fcontext -l -C; echo "=== PORT ==="; semanage port -l -C; echo "=== BOOLEAN ==="; semanage boolean -l -C'
-
-# 4. 预览重打标影响面（只看结果不写入磁盘）
-alias rconpreview='restorecon -nRFv'
-
-# 5. Android 一键抓取过滤后的 AVC 行
-alias adbsel='adb logcat -d -b all | grep "avc:.*denied"'
-```
-
-
-### 常见失误复盘
-
-- **复盘一：一次 `podman run -v /var/log:/logs:Z` 引发的午夜惊魂**某同事想快速搭一套临时日志收集容器，顺手对宿主机 `/var/log` 加了大写 `:Z`。 几分钟后监控报警炸锅：宿主机 `rsyslogd`、`sshd`、`journald`、`nginx` 全部失去写日志权限，部分服务因为打开日志失败直接退出。
-- **现场救火**：万幸现有 SSH 会话未断，立刻停止该容器，执行 `restorecon -RFv /var/log` 把整棵日志目录恢复为系统默认类型，然后逐一重启受影响守护进程，业务 12 分钟恢复。  
-- **永久止血**：只在 `/var/log/my-app` 这类独立子目录做只读挂载 `:ro,z`；在 CI/CM 模板检查里直接拦截针对 `/`、`/etc`、`/var`、`/var/log`、`/home` 的 `:z`/`:Z` 挂载规则。
-
-- **复盘二：三年 `SELINUX=disabled` 的老数据库合规整改事故**某团队接到等保复测整改通知，要求周末把 40 台核心机器的 `SELINUX=disabled` 改成 `enforcing`。
-- 值班工程师改完 `/etc/selinux/config` 直接重启第一台备库，机器启动到一半卡死在挂载与系统服务启动阶段，SSH 完全连不上，只能进带外控制台（iLO/IPMI）挂单用户模式抢救。
-- **根本原因**：三年间系统升过无数包、写过百万个数据文件，全盘缺失 `security.selinux` 扩展属性，直接上 `Enforcing` 必然大面积失联。  
-- **标准补救**：带外改回 `Permissive` 并 `touch /.autorelabel`，先用备库完整跑通 48 分钟全盘重打标与 7 天零业务 AVC 观测后，才按滚动批次安全切换 `Enforcing`。
-
-- **复盘三：图省事直接 `audit2allow -a -M` 埋下的越权暗雷**某业务上线后静态文件报 `403`（本质是运维 `mv` 了 `/root/dist` 到 `/srv/www`），值班人员顺手敲了网上抄来的 `audit2allow -a -M fix && semodule -i fix.pp`。
-- 当时网站立刻恢复了，但半年后安全渗透测试时，红队利用一个轻微的 PHP 文件读取漏洞，不仅读走了网站配置，还**成功读取了 `/root/.ssh/` 和管理员备份脚本**——复盘 `semodule -c -E fix` 一看，赫然躺着一句 `allow httpd_t admin_home_t:file { read open getattr };`。
-- **教训**：**让业务“先跑起来”有 100 种办法，但安全工程只认最小权限那一种。** 掌握了本教程的排查闭环与审核清单，你就再也不会亲手给自己留这种定时炸弹。
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -2032,15 +1982,3 @@ alias adbsel='adb logcat -d -b all | grep "avc:.*denied"'
 | **`PR`** | Pull Request | 合并请求：提交代码前请队友审查改动再合入主分支 |
 | **`CI/CD`** | Continuous Integration / Delivery | 自动化构建、测试、打包与发布流水线 |
 | **`Ansible`** | Ansible | 免客户端批量配置多台服务器的自动化运维工具 |
-
-
-### 精通级毕业验收项目与交付标准（SELinux 零基础到精通：Linux 强制访问控制、排障治理与 Android SEPolicy 实战（32 课 + 3 附录））
-
-- **综合实战任务**：独立完成一台 Linux 测试机的安全加固、网络排障与服务反向代理/TLS 部署清单。核心检验术语：`SELinux`、`DAC`、`SSH`、`HAL`。
-- **安全与边界红线**：操作前备份配置（如 `sshd_config`），保留备用会话防失联。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 给出复现命令与日志证据，定位 DNS/端口/权限/证书任一常见故障 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 遇到报错就盲目开放所有用户写权限或关防火墙，留下致命安全洞 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

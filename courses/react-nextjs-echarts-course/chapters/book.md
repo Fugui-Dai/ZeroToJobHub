@@ -29,9 +29,9 @@
                      Server Action / Route Handler（二次鉴权 + Zod 校验 + 事务 + revalidateTag）
 ```
 
-## 阶段一：零基础 · App Router 文件与边界（第 1–5 课）
+## 阶段一：零基础 · App Router 文件与边界（第 1–4 课）
 
-### 第 1 课：Next.js 的定位与最小 App Router 工程`【零基础必修】`
+### 第 1 课 ：Next.js 的定位与最小 App Router 工程`【零基础必修】`
 
 Next.js 在 React 之上提供文件路由、嵌套布局、SSR（服务端提前渲染出 HTML）、Server Components、数据缓存、Server Actions、Route Handlers 与部署构建。App Router 以 `src/app/`（或 `app/`）为路由入口：
 
@@ -64,7 +64,10 @@ Next 不是替代 React，而是框架层；`public/` 与 `NEXT_PUBLIC_*` 变量
 
 - 升级到 Next.js 16 前，先核对 Node.js LTS、React 19.x、TypeScript 5/6/7 与 ECharts 客户端组件边界；图表组件需要 `"use client"`、动态导入或明确的服务端数据传递时，要验证水合警告、窗口对象访问和打包体积。
 - 不要只照抄 `next.config` 或某个补丁号：用 `next build`、路由回归、缓存命中测试和部署后的日志指标验收。 App Router 的缓存与重验证行为应按当前版本文档设计，旧 Pages Router 教程中的 `getServerSideProps` 写法不能直接混用到新工程。
-### 第 2 课：App Router 文件约定：page、layout、route 与私有目录`【零基础必修】`
+
+### 第 2 课 App Router 文件约定：page、layout、route 与私有目录等 2 个连续主题
+
+#### 1. App Router 文件约定：page、layout、route 与私有目录
 
 ```text
 src/app/
@@ -92,7 +95,7 @@ src/app/
 `(group)` 隐藏于 URL，`_folder` 彻底退出路由树；`page.tsx` 暴露 UI，`route.ts` 暴露 HTTP 方法。
 </details>
 
-### 第 3 课：嵌套 Layout、Route Groups 与状态保留`【零基础必修】`
+#### 2. 嵌套 Layout、Route Groups 与状态保留
 
 根 `layout.tsx` 渲染 `<html>` 与 `<body>`；子路由之间共享同一层 `layout.tsx` 时，导航切换**保留 Layout 实例与客户端状态**（如侧栏折叠态、搜索输入）。若切换账号或租户，须通过路由 key 或显式状态重置清空残留弹窗、列表与筛选缓存，防止跨身份脏数据闪现。
 
@@ -121,7 +124,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 禁止把用户专属数据放进服务端模块级全局变量（跨请求串号）；客户端 Layout 状态须绑定 `userId/tenantId` 边界。
 </details>
 
-### 第 4 课：loading、error、not-found 与错误恢复边界`【零基础必修】`
+### 第 3 课 ：loading、error、not-found 与错误恢复边界`【零基础必修】`
 
 `error.tsx` **必须标记 `'use client'`**，它本质是 React Error Boundary，只能捕获**子组件与同级 `page.tsx`** 的异常，无法捕获同级 `layout.tsx` 的错误（需在上一级 `layout` 外另设 `error.tsx` 或 `global-error.tsx`）。
 
@@ -156,7 +159,7 @@ export default function OrderError({
 `error.digest` 用于与服务端日志关联排障；避免直接渲染 `error.message` 暴露内部表名或密钥信息。
 </details>
 
-### 第 5 课：Server Components 与 Client Components 渲染边界`【核心必学】`
+### 第 4 课 ：Server Components 与 Client Components 渲染边界`【核心必学】`
 
 边界由 **import graph（导入图）** 决定，而非文件放哪个目录：
 - `'use client'` 是服务端到客户端的边界入口；**从它 import 的模块都会打进客户端 JS bundle**。
@@ -191,9 +194,11 @@ export default async function DashboardPage() {
 
 > 图解占位 `P-205`：服务端组件直连数据库与客户端交互岛边界示意图。目标文件 `assets/illustrations/react-nextjs-echarts-course/04-nextjs-rsc-client-boundary.webp`；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。
 
-## 阶段二：入门 · 数据、缓存、流与 Server Actions（第 6–11 课）
+## 阶段二：入门 · 数据、缓存、流与 Server Actions（第 5–7 课）
 
-### 第 6 课：Server Components 直连数据库与最小数据投影`【核心必学】`
+### 第 5 课 Server Components 直连数据库与最小数据投影等 2 个连续主题
+
+#### 1. Server Components 直连数据库与最小数据投影
 
 Server Component 直连 ORM 省去中间浏览器往返并隐藏数据库凭据，但**每次查询必须显式带身份与租户条件，且使用最小字段投影（Projection）**：
 
@@ -214,7 +219,7 @@ const order = await db.order.findFirst({
 隐藏 UI 按钮或客户端 `.filter()` 不算授权；服务端查询才是隐私与权限底线。
 </details>
 
-### 第 7 课：Client Components、状态与副作用边界`【核心必学】`
+#### 2. Client Components、状态与副作用边界
 
 - Client Component 仅承担浏览器交互：输入、弹层、图表、拖拽、`localStorage`、订阅。
 - 注意 SSR 阶段也会预渲染一次 Client Component 的 HTML，**直接访问 `window` / `document` 会报 `ReferenceError`**，浏览器 API 须放进 `useEffect` 或事件回调。
@@ -228,7 +233,9 @@ const order = await db.order.findFirst({
 外部库生命周期与 React 解耦；若需读取浏览器尺寸，先渲染稳定骨架尺寸避免水合失配（Hydration Mismatch）。
 </details>
 
-### 第 8 课：Props 序列化、`server-only` 与泄漏防线`【核心必学】`
+### 第 6 课 Props 序列化、`server-only` 与泄漏防线等 2 个连续主题
+
+#### 1. Props 序列化、`server-only` 与泄漏防线
 
 跨 Server → Client 的 Props 必须可序列化（避免传递类实例、数据库句柄、普通函数）。在所有含密钥/数据库查询的文件首行引入 **`import "server-only"`**：一旦被 Client Component 误导入，**构建期立即报错阻断**。
 
@@ -252,7 +259,7 @@ export interface OrderDTO {
 使用白名单 DTO 组装返回值，禁止把整张数据库实体对象直接透传进客户端。
 </details>
 
-### 第 9 课：fetch 缓存、动态渲染与请求去重`【核心必学】`
+#### 2. fetch 缓存、动态渲染与请求去重
 
 Next.js 不同主版本的 `fetch` 默认缓存语义发生过调整（请以当前项目对应官方文档为准）。无论默认行为如何，每个数据请求必须显式声明三维度：
 
@@ -270,7 +277,9 @@ React `cache()` 仅在**单次请求渲染树内**去重相同参数调用，**�
 带 Cookie / `Authorization` 的个性化结果不得进入无身份区分的共享缓存；显式声明胜过猜测框架默认值。
 </details>
 
-### 第 10 课：revalidatePath、revalidateTag 与 ISR 失效`【核心必学】`
+### 第 7 课 revalidatePath、revalidateTag 与 ISR 失效等 2 个连续主题
+
+#### 1. revalidatePath、revalidateTag 与 ISR 失效
 
 读写标签必须对称：读取时打细粒度 tag，写入成功后精确失效。
 
@@ -294,7 +303,7 @@ revalidateTag("products");
 在事务提交**成功之后**再调失效函数，避免数据库回滚但缓存已写入错误状态。
 </details>
 
-### 第 11 课：Streaming、Suspense 与渐进式首屏`【核心必学】`
+#### 2. Streaming、Suspense 与渐进式首屏
 
 `Suspense` 改变的是**交付顺序**（页头/KPI 概览先行，慢图表随后流式填回），不会让慢 SQL 本身变快。
 
@@ -325,9 +334,10 @@ export default function AnalyticsPage() {
 首屏核心 LCP 信息不应包裹在最慢边界里；流式 SSR 完成后客户端不要重复发起同一查询。
 </details>
 
-## 阶段三：进阶 · 写入、鉴权与基础设施（第 12–17 课）
+## 阶段三：进阶 · 写入、鉴权与基础设施（第 8–11 课）
 
-### 第 12 课：Server Actions 与表单写入边界`【核心必学】`
+### 第 8 课 ：Server Actions 与表单写入边界`【核心必学】`
+
 #### 核心内容
 
 **一句话：Server Actions 与表单写入边界。**
@@ -393,7 +403,8 @@ export async function createOrder(_prev: ActionState | null, formData: FormData)
 <summary>参考要点</summary>
 Server Action 返回值必须可序列化；切勿把 `FormData` 直接透传进 ORM `data` 对象（Mass Assignment 漏洞）。
 </details>
-### 第 13 课：Zod 运行时校验、`useActionState` 与表单状态`【核心必学】`
+
+### 第 9 课 ：Zod 运行时校验、`useActionState` 与表单状态`【核心必学】`
 
 TypeScript 编译后类型擦除，无法拦截恶意 POST 载荷。使用 React 19 `useActionState` 绑定 Server Action 并展示 `pending` 状态防止连点：
 
@@ -439,7 +450,9 @@ export function OrderForm({ skuId, idempotencyKey }: { skuId: string; idempotenc
 服务端 `.strict()` 拒绝未知字段；`pending` 禁用按钮只是体验优化，并发幂等仍靠数据库唯一键兜底。
 </details>
 
-### 第 14 课：Route Handlers、REST 与流式响应`【核心必学】`
+### 第 10 课 Route Handlers、REST 与流式响应等 2 个连续主题
+
+#### 1. Route Handlers、REST 与流式响应
 
 `route.ts` 用于第三方 Webhook、移动端 JSON API、文件下载或 SSE 流式输出：
 
@@ -474,7 +487,7 @@ export async function GET() {
 Route Handler 是开放 HTTP 接口，不可假设仅同源网页调用；状态码、限流、验签与日志脱敏缺一不可。
 </details>
 
-### 第 15 课：Middleware：边缘预检与不能承担的授权`【核心必学】`
+#### 2. Middleware：边缘预检与不能承担的授权
 
 Middleware 适合做**轻量重定向、语言协商、统一响应安全头**（CSP、HSTS、`X-Content-Type-Options: nosniff`、`Referrer-Policy`）。但不可将其当作**唯一鉴权防线**：
 - 匹配器（`matcher`）易遗漏路径或因框架升级产生差异；
@@ -503,7 +516,9 @@ export function middleware(req: NextRequest) {
 遵循纵深防御：Middleware 只做前置预检与安全头，敏感资源每次访问必在服务端数据层重新授权。
 </details>
 
-### 第 16 课：会话、Cookie、角色与站内授权模型`【核心必学】`
+### 第 11 课 会话、Cookie、角色与站内授权模型等 2 个连续主题
+
+#### 1. 会话、Cookie、角色与站内授权模型
 
 Cookie 基线：`HttpOnly`（防 JS XSS 读取）、`Secure`（仅 HTTPS）、`SameSite=Lax`（防多数跨站 CSRF）、明确过期与会话轮换。授权逻辑集中为纯策略函数供页面、Server Action 与 Route Handler 共同复用：
 
@@ -529,7 +544,7 @@ export function canEditOrder(
 身份与角色绝不来自请求体/查询参数；退出与切租户必须销毁服务端会话并清理客户端缓存。
 </details>
 
-### 第 17 课：数据库、Prisma/Drizzle 与事务一致性`【核心必学】`
+#### 2. 数据库、Prisma/Drizzle 与事务一致性
 
 跨表写入（订单创建 + 库存扣减 + 幂等日志）必须包在**数据库事务**内，配合唯一索引与条件更新防超卖：
 
@@ -553,9 +568,9 @@ await db.$transaction(async (tx) => {
 ORM 不自动解决竞态条件；并发安全靠数据库原子条件更新、唯一约束与事务隔离级别。
 </details>
 
-## 阶段四：深入 · ECharts、交互与大屏（第 18–23 课）
+## 阶段四：深入 · ECharts、交互与大屏（第 12–15 课）
 
-### 第 18 课：ECharts 架构与 React 挂载生命周期`【核心必学】`
+### 第 12 课 ：ECharts 架构与 React 挂载生命周期`【核心必学】`
 
 ECharts 是**命令式实例生命周期**，React 是声明式渲染。开发期 StrictMode 会执行“挂载 → 卸载 → 再挂载”，因此 `useEffect` 清理函数必须调用 **`chart.dispose()`**，且 `init` 前先校验容器非空。
 
@@ -607,7 +622,9 @@ export function EChartBox({ option, ariaLabel, className = "h-80 w-full" }: {
 SSR 仅输出带固定高度的空占位 `<div>`，避免水合尺寸闪烁；`init` 与 `setOption` 拆分可避免数据变化反复重建实例。
 </details>
 
-### 第 19 课：按需引入与 Tree Shaking`【核心必学】`
+### 第 13 课 按需引入与 Tree Shaking等 2 个连续主题
+
+#### 1. 按需引入与 Tree Shaking
 
 **错误写法**：`import * as echarts from "echarts"`（会把未使用的 3D/地图/漏斗/仪表盘全塞进客户端包，常见增加数百 KB 至 1MB+）。
 
@@ -631,7 +648,7 @@ export { echarts };
 动态切换的图表类型必须全部列在 `echarts.use([...])`；GeoJSON 地图数据改为按需异步加载。
 </details>
 
-### 第 20 课：ResizeObserver、容器尺寸与防抖`【核心必学】`
+#### 2. ResizeObserver、容器尺寸与防抖
 
 - 仅监听 `window.addEventListener("resize")` 无法响应**侧栏折叠、Tab 切换、拖拽分栏**。 须使用 `ResizeObserver` 监听图表容器并合并到 `requestAnimationFrame`（或轻量防抖），同时防御零尺寸警告（隐藏 Tab 中 `clientWidth === 0`）：
 
@@ -652,7 +669,9 @@ const ro = new ResizeObserver((entries) => {
 容器必须有确定高度（如 `h-80` 或 flex/grid 约束），避免百分比高度回退成 `0px` 导致图表不可见。
 </details>
 
-### 第 21 课：大数据量、降采样与渲染像素预算`【核心必学】`
+### 第 14 课 大数据量、降采样与渲染像素预算等 2 个连续主题
+
+#### 1. 大数据量、降采样与渲染像素预算
 
 一次向前端塞入 50 万个折线点会拖垮 JSON 序列化、内存与 GPU 绘制。处理策略按优先级递进：
 1. **服务端时间桶预聚合**：年视图返回日/周粒度，缩放至 1 小时再按分钟拉取细节。
@@ -675,7 +694,7 @@ const option = {
 视觉像素宽度通常仅 1000–2000px，向屏幕渲染 50 万个不可分辨的重合点纯属浪费算力。
 </details>
 
-### 第 22 课：暗黑主题、响应式与可访问图表`【核心必学】`
+#### 2. 暗黑主题、响应式与可访问图表
 
 Canvas 内部文字对读屏器与搜索引擎几乎不可见，须补齐三件套：
 1. **语义标题与一句话摘要**：如 `aria-label="2026 年 1–12 月营收走势，峰值在 11 月达 480 万"`。
@@ -688,7 +707,7 @@ Canvas 内部文字对读屏器与搜索引擎几乎不可见，须补齐三件�
 严禁把 ECharts `tooltip.formatter` 当 HTML 字符串直接拼入不可信用户输入（XSS 风险），优先设 `renderMode: "richText"` 或在自定义 formatter 中严格转义。
 </details>
 
-### 第 23 课：看板数据流、空态、权限与错误恢复`【核心必学】`
+### 第 15 课 ：看板数据流、空态、权限与错误恢复`【核心必学】`
 
 将筛选条件（时间范围、渠道、状态）放进 **URL SearchParams**（如 `?range=30d&channel=web`），天然支持刷新保留、分享复现与 Server Component 直接读取。
 
@@ -700,9 +719,11 @@ Canvas 内部文字对读屏器与搜索引擎几乎不可见，须补齐三件�
 导出 Excel/CSV 与下钻明细接口必须调用与看板视图**完全一致**的权限策略函数与租户过滤。
 </details>
 
-## 阶段五：精通 · SEO、性能、部署与毕业项目（第 24–28 课）
+## 阶段五：精通 · SEO、性能、部署与毕业项目（第 16–18 课）
 
-### 第 24 课：Metadata、sitemap、robots 与分享图`【核心必学】`
+### 第 16 课 Metadata、sitemap、robots 与分享图等 2 个连续主题
+
+#### 1. Metadata、sitemap、robots 与分享图
 
 ```tsx
 // src/app/reports/[slug]/page.tsx
@@ -730,7 +751,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 动态 `generateMetadata` 若查数据库，切勿将非公开草稿标题泄露给未授权爬虫。
 </details>
 
-### 第 25 课：图片、字体、脚本与 Next 性能预算`【核心必学】`
+#### 2. 图片、字体、脚本与 Next 性能预算
 
 | 资源 | 优化手段 | 常见误区 |
 | :--- | :--- | :--- |
@@ -745,7 +766,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 RSC 降低的是组件框架开销，但客户端图表库、大 JSON 与未裁剪图片仍会击穿性能预算。
 </details>
 
-### 第 26 课：Docker standalone、Nginx 与环境配置`【核心必学】`
+### 第 17 课 Docker standalone、Nginx 与环境配置等 2 个连续主题
+
+#### 1. Docker standalone、Nginx 与环境配置
 
 在 `next.config.ts` 中启用 `output: "standalone"`（具体配置项以官方最新文档为准），使用多阶段 Dockerfile 构建最小非 root 运行镜像：
 
@@ -779,7 +802,7 @@ CMD ["node", "server.js"]
 自托管与无服务器平台（如 Vercel）在缓存持久化、连接池与多实例 tag 失效方面行为不同，须按部署目标验证。
 </details>
 
-### 第 27 课：可观测性、错误日志与 SourceMap`【核心必学】`
+#### 2. 可观测性、错误日志与 SourceMap
 
 生产日志使用结构化 JSON，包含 `requestId`、`route`、`version`、`latencyMs` 与脱敏租户哈希，**严禁打印 Cookie、Token、密码、完整手机号/身份证或请求体秘密**。
 
@@ -803,7 +826,7 @@ console.error(JSON.stringify({
 客户端 ErrorBoundary 须上报采样异常并给用户可恢复界面，避免白屏无声失败。
 </details>
 
-### 第 28 课：毕业实战：全栈交互式数据看板`【核心必学】`
+### 第 18 课 ：毕业实战：全栈交互式数据看板`【核心必学】`
 
 完成交付物清单：
 1. **架构与安全边界图**：标明 RSC / Client 岛、`server-only`、Middleware、Action、Route Handler 与策略函数。
@@ -1024,22 +1047,7 @@ Action 是公开 HTTP 入口，客户端可任意构造请求体；身份来自�
 
 以官方最新文档为准；Next.js、React 与 ECharts 的小版本行为不同，升级前应在一个可回退分支中用实际锁文件验证。
 
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条关键要点
-1. **边界贴叶子**：数据库、私钥与投影查询锁在 Server Component + `server-only`；状态、事件与 ECharts 收敛到最小客户端岛。
-2. **授权与缓存带租户语义**：每条 Action、Route 与查询独立复验会话与所有权；私有数据禁公共缓存，读写对称用 tag 失效。
-3. **图表生命周期闭环**：`init` → `setOption` → `ResizeObserver`（跳过 0 尺寸）→ 卸载 `dispose`；大数据先聚合保尖峰，Canvas 外补等价数据表。
-
-### 二、常见问题与排查顺序
-高频踩坑：向客户端透传完整用户对象；把 Middleware 当唯一鉴权；Action 轻信前端金额；私有订单错配公共缓存；ECharts 漏 `dispose` 导致大屏卡死；`formatter` 拼 HTML 引发 XSS。
-
-- 排查顺序：**① 核验 HTML / RSC payload 与客户端 JS 是否含敏感字段 → ② 逐跳检查 Middleware → Action/Route → 数据层授权 → ③ 查缓存键、`revalidateTag` 与 `Cache-Control` → ④ 查 ECharts `dispose`、尺寸、点数与 Bundle → ⑤ 执行 `pnpm audit` 与越权/并发复测**。
-
-### 三、随身工具箱与组合口诀
-- **工具**：Next.js 官方文档、React DevTools Profiler、Chrome DevTools Network / Performance / Memory、Bundle Analyzer、ECharts 文档与 `pnpm audit`。
-- **组合口诀**：秘密留服务端，边界靠叶子；身份进缓存，失效按标签；图表有销毁，数据先聚合。
-
+## 附录
 
 ### 零基础常见名词与缩写速查表
 
@@ -1059,15 +1067,3 @@ Action 是公开 HTTP 入口，客户端可任意构造请求体；身份来自�
 | **`CSRF`** | Cross-Site Request Forgery | 跨站请求伪造：坏网站借已登录浏览器偷发请求 |
 | **`CLS`** | Cumulative Layout Shift | 累积布局偏移：加载时元素乱跳的程度（越接近 0 越好） |
 | **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
-
-
-### 精通级毕业验收项目与交付标准（Next.js App Router 全栈与 ECharts 数据可视化看板教程（28 课 + 2 附录））
-
-- **综合实战任务**：独立交付一个包含表单校验、加载/空/报错态与移动端适配的小型静态/前端页面。核心检验术语：`SSR`、`HTTP`、`XSS`、`API`。
-- **安全与边界红线**：上线前校验资源相对路径大小写与第三方脚本依赖。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 浏览器零控制台报错，桌面与手机均无横向溢出，键盘可基本操作 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只画了“有数据”的理想图，一断网或输入空值就白屏 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -1,11 +1,11 @@
-# Transformer 架构深解与 Hugging Face transformers 实战（24 课 + 3 附录）
+# Transformer 架构深解与 Hugging Face transformers 实战（13 课 + 3 附录）
 
 
 > **前置纠偏与定位**：准确术语为 **`Transformer`**（底层神经网络架构）与 **`transformers`**（Hugging Face 开源模型库），不是 “transform 框架”。前置基础：[《Python 基础》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html)、[《数理逻辑桥接课》](../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html) 与 [《PyTorch 与 AI 工程化》](../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html)。
 >
 > **安全与合规红线**：权重一律优先 **`.safetensors`**（拒绝来源不明的 `.bin`/`.pt`/`.pkl` 反序列化执行风险）；生产环境锁定 `revision` commit hash，默认禁用未经源码审查的 `trust_remote_code=True`；`HF_TOKEN`、`WANDB_API_KEY` 等凭证禁止硬编码入库；商用前核验模型与微调数据集许可证（以官方仓库最新 `LICENSE` 为准）。
 
-## 阶段一：Transformer 架构逐层拆解（第 1–9 课）
+## 阶段一：Transformer 架构逐层拆解（第 1–6 课）
 
 ### 第 1 课 `【核心必学】` 为什么 Transformer 取代了老式 RNN？
 
@@ -40,7 +40,9 @@
 
 - **主流开发工具 / IDE 与可观测工具**：推荐使用 **PyCharm** 或 **VS Code（Python / Jupyter 扩展）**（勿用系统记事本）；可视化注意力头可用 **BertViz**；训练过程用 **TensorBoard / Weights & Biases** 盯 loss 与梯度范数；显存观测用 **`nvtop` / `nvidia-smi dmon`**。
 
-### 第 2 课 `【核心必学】` 三大变体：Encoder-Only / Decoder-Only / Encoder-Decoder
+### 第 2 课 三大变体：Encoder-Only / Decoder-Only / Encoder-Decoder等 2 个连续主题
+
+#### 1. 三大变体：Encoder-Only / Decoder-Only / Encoder-Decoder
 
 | 架构家族 | 注意力掩码 | 代表模型 | 强项任务 | 选型要点 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -50,7 +52,7 @@
 
 - **误区纠偏**：做 RAG 向量召回时，不要直接拿未做对比学习的普通对话 Decoder 模型尾 Token 硬算余弦相似度，优先使用专门训练的双向 Embedding / Reranker 模型。
 
-### 第 3 课 `【核心必学】` Tokenization（BPE / SentencePiece）与词嵌入 `Embedding`
+#### 2. Tokenization（BPE / SentencePiece）与词嵌入 `Embedding
 
 - **工作原理**：文本 → 子词切词器（字节级 BPE / SentencePiece）→ 整数 `input_ids [B, T]` → `nn.Embedding(vocab_size, d_model)` 按行查表输出浮点张量 `[B, T, d_model]`。
 - **典型参数量估算**：若 `vocab_size = 151,936`、`d_model = 4,096`，仅词嵌入表参数量 = `151,936 × 4,096 ≈ 6.22 亿（0.62B）`；`BF16` 占用约 `1.24 GB`（若未做 `tie_word_embeddings` 共享，输出 `lm_head` 会再占一份相同大小）。
@@ -78,7 +80,9 @@ print("切块预览:", [tok.decode([i]) for i in ids])
 
 - **标准工程目录骨架**：`configs/`（训练 YAML）、`data/`（原始与模板化 JSONL）、`scripts/`（数据质检、SFT/LoRA、合并导出、评测脚本）、`models/`（仅存经 SHA256 核验的 `.safetensors` 本地缓存）。
 
-### 第 4 课 `【核心必学】` Scaled Dot-Product Self-Attention（互动实验）
+### 第 3 课 Scaled Dot-Product Self-Attention（互动实验）等 2 个连续主题
+
+#### 1. Scaled Dot-Product Self-Attention（互动实验）
 
 - **公式**：`Attention(Q, K, V) = softmax((Q · K^T) / √d_k) · V`。
 - **为何除以 `√d_k`**：若 `Q` 和 `K` 各分量近似均值为 0、方差为 1 的独立变量，点积 `Q · K^T` 的方差会放大为 `d_k`。当 `d_k = 128` 时，未缩放点积极易出现 `±25` 的极端值，经 Softmax 饱和成接近 `[1, 0, 0, ...]` 的硬分布，梯度趋近 0 无法更新；除以 `√d_k` 将方差重新拉回 `1`。
@@ -106,7 +110,7 @@ print("缩放后 softmax:", [round(p, 4) for p in softmax(scaled_scores)])
 
 *(输出规律：未缩放分布高度尖锐接近 `[0.9526, 0.0474, 0, 0]`，极端值易导致梯度趋零；除 `√128` 后分布恢复平滑可导)*
 
-### 第 5 课 `【核心必学】` 因果掩码（Causal Mask）与多头注意力（Multi-Head）
+#### 2. 因果掩码（Causal Mask）与多头注意力（Multi-Head）
 
 - **因果掩码（Causal Mask）**：在 `softmax` **之前**将分数矩阵上三角（未来位置 `j > i`）设为 **`-inf`**（或低精度安全极小值 `torch.finfo(dtype).min`），使 `exp(-inf) = 0`，严格阻断信息泄漏。
 - **典型 bug vs 正确写法**：
@@ -125,7 +129,7 @@ Q3(呀)   [   0        0         0        0   ]  ← 看全部历史
 
 - **常见掩码 Bug**：用 `float("-inf")` 与全行均为 `-inf` 的 Padding 查询行组合时，Softmax 算 `0 / 0` 会产出 **`NaN`**！修复方式：使用 `attention_mask` 只屏蔽 Key 侧，并在 Loss 计算时忽略 Query 为 pad 的位置（`ignore_index=-100`）。
 
-### 第 6 课 `【核心必学】` 位置编码进化：正弦位置编码 → RoPE 旋转位置编码
+### 第 4 课 `【核心必学】` 位置编码进化：正弦位置编码 → RoPE 旋转位置编码
 
 - **演进路径**：绝对正弦编码（难以长外推）→ 可学习绝对位置编码（固定最大长度）→ **RoPE（旋转位置编码）**（现代 LLM 绝对主流）。
 - **RoPE 机制**：将 `Q` 和 `K` 的每对相邻维度看作二维平面向量（或复数），按所在位置 `m` 旋转角度 `m · θ`。两点积满足 `(R_m q)^T (R_n k) = q^T R_(n-m) k`，内积仅取决于相对距离 `n - m`，兼具远程衰减与配合 `YaRN / NTK` 外推长上下文的能力。
@@ -150,7 +154,7 @@ def apply_rope_pair(x: torch.Tensor, pos: torch.Tensor, theta: float = 10000.0):
 
 *(工程提醒：不同模型交错排布不同——Llama/Qwen 常采用前后半切分 `rotate_half` 而非奇偶交错，手写复刻时须对照对应模型源码 `modeling_*.py`)*
 
-### 第 7 课 `【核心必学】` 残差连接、`RMSNorm` 与 `FFN / SwiGLU`
+### 第 5 课 `【核心必学】` 残差连接、`RMSNorm` 与 `FFN / SwiGLU`
 
 - **Pre-Norm + 残差主干**：`x = x + Attn(RMSNorm(x))`、`x = x + FFN(RMSNorm(x))`。相比早期 Post-Norm，Pre-Norm 保持了一条无阻碍直通残差高速公路，深层网络梯度稳定且不易崩盘。
 - **`RMSNorm`**：省去 LayerNorm 的减均值操作，只按均方根缩放：`y = x / sqrt(mean(x²) + eps) * gamma`，计算更省带宽且稳定性相当。
@@ -185,7 +189,9 @@ class SwiGLU(nn.Module):
 
 *(稳定性要点：`RMSNorm` 内部先 `.float()` 累加平方和再开方，避免 `fp16/bf16` 大激活值平方溢出成 `inf/NaN`)*
 
-### 第 8 课 `【进阶精通】` 现代提速黑科技：`KV Cache`、`GQA` 与 `FlashAttention`
+### 第 6 课 现代提速黑科技：`KV Cache`、`GQA` 与 `FlashAttention等 2 个连续主题
+
+#### 1. 现代提速黑科技：`KV Cache`、`GQA` 与 `FlashAttention
 
 | 技术 | 解决什么瓶颈 | 数学是否无损 | 工程生效阶段 |
 | :--- | :--- | :--- | :--- |
@@ -204,7 +210,7 @@ class SwiGLU(nn.Module):
 
 - **GQA 代码对齐写法**：在 `scaled_dot_product_attention` 中，PyTorch 2.5+ 原生支持 `enable_gqa=True`；旧版本需手动对 `k, v` 调用 `repeat_interleave(num_q_heads // num_kv_heads, dim=1)` 将 KV 头广播至与 Q 头一致。
 
-### 第 9 课 `【进阶精通】` 混合专家架构 `MoE`（为什么总参数巨大却很省算力？）
+#### 2. 混合专家架构 `MoE`（为什么总参数巨大却很省算力？）
 
 - **结构**：将单一稠密 FFN 替换为 `E` 个并行专家 FFN + 轻量门控 Router；每个 Token 仅激活得分最高的 Top-K 个专家（如 64 选 2 或 8）。
 - **显存与算力边界对照**：
@@ -212,9 +218,11 @@ class SwiGLU(nn.Module):
   - **显存占用 VRAM**：必须装下 **全部专家总权重**（不可按激活参数估算显卡容量）。
   - **训练难点**：Router 易出现负载不均（所有 Token 扎堆涌向少数专家），须配负载均衡辅助损失（Aux Loss）或无辅助偏置路由。
 
-## 阶段二：用 PyTorch 理解最小 Decoder Block（第 10–13 课）
+## 阶段二：用 PyTorch 理解最小 Decoder Block（第 7–8 课）
 
-### 第 10 课 `【核心必学】` 12 行核心自注意力代码直觉
+### 第 7 课 12 行核心自注意力代码直觉等 2 个连续主题
+
+#### 1. 12 行核心自注意力代码直觉
 
 ```python
 import torch
@@ -234,7 +242,7 @@ def causal_attention(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor) -> torch
 
 - **半精度稳定性提示**：手动在 `fp16` 下计算 Softmax 极易上溢出现 `NaN`，如必须手写，先转 `scores.float()` 做 Softmax 再转回原 `dtype`；更稳妥方式是直接用 `F.scaled_dot_product_attention`。
 
-### 第 11 课 `【核心必学】` 采样解码策略：`temperature`、`top_k`、`top_p`
+#### 2. 采样解码策略：`temperature`、`top_k`、`top_p
 
 | 任务场景 | 推荐参数组合 | 注意事项 |
 | :--- | :--- | :--- |
@@ -242,7 +250,9 @@ def causal_attention(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor) -> torch
 | 通用事实问答 / 摘要 | `do_sample=True, temperature=0.3–0.5, top_p=0.9` | 抑制胡编与僵硬重复 |
 | 创意写作 / 脑暴 | `do_sample=True, temperature=0.7–0.9, top_p=0.92, top_k=50` | 禁同时开 `temperature>1.5` 与 `top_p=1.0` |
 
-### 第 12 课 `【核心必学】` `Next Token Prediction` 与交叉熵损失
+### 第 8 课 Next Token Prediction` 与交叉熵损失等 2 个连续主题
+
+#### 1. Next Token Prediction` 与交叉熵损失
 
 - **手工实现（移位对齐）**：`logits[:, :-1, :]` 预测 `labels[:, 1:]`，`ignore_index=-100` 忽略 `<pad>` 与无需计算 loss 的提示词段。
 - **困惑度指标**：`PPL = exp(loss)`（`loss=0` 对应 `PPL=1`，越低说明模型对下文预测越准确）。
@@ -269,7 +279,7 @@ print(f"loss={loss.item():.4f}  PPL={torch.exp(loss).item():.2f}")
 | :--- | :--- | :--- |
 | 调用 HF `AutoModelForCausalLM(input_ids=x, labels=shifted_x)` 时自己先手动右移了一次 | HF 内部会**再次自动 shift 一位**，导致模型学成预测“下下个词” | 直接传与 `input_ids` 等长对齐的 `labels`（仅将不需要算 loss 位置置 `-100`） |
 
-### 第 13 课 `【核心必学】` 上下文窗与“大海捞针”衰减现象
+#### 2. 上下文窗与“大海捞针”衰减现象
 
 - **Lost in the Middle 效应**：模型对上下文 **开头与结尾** 关注度最高，中间长段信息召回率常显著下滑。
 - **三项工程对策**：
@@ -282,9 +292,11 @@ print(f"loss={loss.item():.4f}  PPL={torch.exp(loss).item():.2f}")
 
 工程策略是把上下文预算显式分配：保留最近对话、压缩历史摘要、先检索再精选片段、给每段来源和序号、将真正问题放近末尾，并在超限前截断。评测做不同长度（1K、10K、100K）和针位置（开头/中间/结尾）的检索/问答，记录准确率与延迟；只测最长长度会掩盖中间遗忘。验收给固定样本和失败样例；错误做法是“窗口够大所以全塞”、跨用户混入历史、或无脑截掉系统约束；上下文是预算，选择与排序比容量更关键。
 
-## 阶段三：Hugging Face `transformers` 全家桶实战（第 14–21 课）
+## 阶段三：Hugging Face `transformers` 全家桶实战（第 9–12 课）
 
-### 第 14 课 `【核心必学】` 生态全景：`Hub`、`transformers`、`datasets`、`accelerate`、`peft`、`trl`
+### 第 9 课 生态全景：`Hub`、`transformers`、`datasets`、`accelerate`、`peft`、`trl等 2 个连续主题
+
+#### 1. 生态全景：`Hub`、`transformers`、`datasets`、`accelerate`、`peft`、`trl
 
 ```text
 [Hugging Face Hub]  (模型仓库/数据集/Model Card/License/SHA256)
@@ -306,7 +318,7 @@ print(f"loss={loss.item():.4f}  PPL={torch.exp(loss).item():.2f}")
 pip install transformers datasets accelerate peft trl safetensors
 ```
 
-### 第 15 课 `【核心必学】` `AutoTokenizer` 与 `AutoModelForCausalLM` 黄金用法
+#### 2. AutoTokenizer` 与 `AutoModelForCausalLM` 黄金用法
 
 ```python
 import torch
@@ -353,7 +365,9 @@ model = AutoModelForCausalLM.from_pretrained("./models/qwen2.5-0.5b", local_file
 
 - **生产发版提醒**：将 `--revision` 替换为精确的 40 位 commit SHA（示例处仅写 `main` 演示），并在 CI 中核验下载目录仅含 `.safetensors` 与配置 JSON。
 
-### 第 16 课 `【核心必学】` `Chat Template` 对话模板配置要点
+### 第 10 课 Chat Template` 对话模板配置要点等 2 个连续主题
+
+#### 1. Chat Template` 对话模板配置要点
 
 - **核心规则**：一律使用模型自带 `tokenizer.apply_chat_template()`，严禁手动拼接 `"用户: ...\n助手:"`。
 - **训练 vs 推理开关对比**：
@@ -375,7 +389,7 @@ rendered = tok.apply_chat_template(messages, tokenize=False, add_generation_prom
 print(repr(rendered))  # 用 repr() 看清隐藏换行符 \n 与特殊结束符 <|im_end|> / <|eot_id|>
 ```
 
-### 第 17 课 `【核心必学】` `pipeline()` 极速原型验证
+#### 2. pipeline()` 极速原型验证
 
 > **大白话理解**：`pipeline()` 是 Hugging Face 打包好的**“一键傻瓜家电”**——你只管说任务类型（比如情感分析 `sentiment-analysis`）和模型名，分词、前向推理、结果解码全替你串好了，3 行代码就能先验证效果。
 
@@ -389,7 +403,7 @@ print(clf(["物流准时，包装完好。", "漏发配件，客服未回复。"
 
 - **适用边界**：`pipeline()` 适合立项验证与离线脚本；高并发在线 LLM 生成 API 请迁往 **vLLM / SGLang**。
 
-### 第 18 课 `【进阶精通】` `datasets` 与 `DataCollator` 批处理对齐
+### 第 11 课 `【进阶精通】` `datasets` 与 `DataCollator` 批处理对齐
 
 - **流式加载百 GB 语料**：`ds = load_dataset("...", split="train", streaming=True)`，底层基于 Arrow 不爆内存。
 - **Decoder-Only 批量推理左右补齐铁律**：
@@ -420,7 +434,9 @@ for i, seq in enumerate(outs):
 
 - **核心判据**：如果 `batch` 推理的答案明显劣于单条推理或出现乱码，立即检查 `padding_side`、`attention_mask` 是否传入、`pad_token_id` 是否设置。
 
-### 第 19 课 `【进阶精通】` `Trainer` + `bf16` + 梯度累积
+### 第 12 课 Trainer` + `bf16` + 梯度累积等 3 个连续主题
+
+#### 1. Trainer` + `bf16` + 梯度累积
 
 > **三个名词 10 秒懂**：① `Trainer`＝把训练循环封装好的自动流水线；② `bf16`＝半精度浮点数（显存占用几乎减半，现代显卡更快）；③ **梯度累积**＝显存一次塞不下 32 条数据时，每次塞 2 条连跑 16 步“攒够一车”再更新一次参数，效果等价！
 
@@ -445,7 +461,7 @@ args = TrainingArguments(
 
 *(注：参数名以当前安装的 `transformers` 官方最新文档为准)*
 
-### 第 20 课 `【进阶精通】` `PEFT` LoRA（轻量微调大模型的插件补丁） 微调与合并权重导出
+#### 2. PEFT` LoRA（轻量微调大模型的插件补丁） 微调与合并权重导出
 
 ```python
 from peft import LoraConfig, get_peft_model
@@ -480,15 +496,17 @@ model.print_trainable_parameters()
 - **典型参数搭配经验**：`lora_alpha` 常取 `r` 的 `2` 倍（即缩放系数 `alpha / r = 2.0`）；调整 `r` 时建议先固定 `alpha / r` 比例做消融实验。
 - **常见合并踩坑**：若在 `4-bit` 量化加载的 QLoRA 模型上直接调用 `merge_and_unload()`，会损失精度或报错；正确合并流程是先以 `BF16/FP16` 重新加载原始基座 → `PeftModel.from_pretrained(base, adapter_dir)` → `merge_and_unload()` → `save_pretrained(..., safe_serialization=True)`。
 
-### 第 21 课 `【核心必学】` 安全红线：`trust_remote_code` 与许可证审查
+#### 3. 安全红线：`trust_remote_code` 与许可证审查
 
 1. **权重格式红线**：只优先加载 `.safetensors`（纯张量、零代码执行风险），拒载来历不明的 `.bin / .pt / .pkl`；遗留权重显式传 `weights_only=True`。
 2. **`trust_remote_code=True` 风险**：等同于自动下载并执行第三方任意 `.py` 代码。尽量使用 `transformers` 原生内置架构；确需开启时必须固定 `revision` commit hash 并逐行人工审计仓库全部 `.py` 文件。
 3. **双重许可证核查**：同时检查 **基座模型 `License`**（如 Apache-2.0 / MIT vs 月活/商用限制条款）与 **微调数据集来源协议**。
 
-## 阶段四：排错、面试与毕业路线（第 22–24 课）
+## 阶段四：排错、面试与毕业路线（第 13 课）
 
-### 第 22 课 `【核心必学】` 显存 OOM 救急 5 板斧
+### 第 13 课 显存 OOM 救急 5 板斧等 3 个连续主题
+
+#### 1. 显存 OOM 救急 5 板斧
 
 按投入产出比从高到低依次执行：
 
@@ -502,7 +520,7 @@ model.print_trainable_parameters()
 
 - **运行中突发 OOM 排查**：若前 20 步正常、第 21 步突然 OOM，多半是某条超长脏样本混入，或评估循环漏写 `with torch.inference_mode():` 堆积计算图。
 
-### 第 23 课 `【求职考证】` Transformer 面试高频 6 连问
+#### 2. Transformer 面试高频 6 连问
 
 1. **为什么除以 `√d_k`？** → 控制点积方差为 `1`，防 Softmax 饱和梯度消失。
 2. **Causal Mask 为什么必须加在 Softmax 之前且填 `-inf`？** → 确保未来词权重严格为 `0` 且剩余历史权重和仍为 `1`，无分母信息泄漏。
@@ -511,7 +529,7 @@ model.print_trainable_parameters()
 5. **Pre-Norm 相比 Post-Norm 优势？** → 保留干净残差主干通道，深层网络梯度稳定、更易收敛。
 6. **LoRA 初始化为什么设 `B=0, A` 随机？** → 保证 `t=0` 时旁路增量 `B·A = 0`，训练起点严格等价原预训练模型，不破坏已有知识。
 
-### 第 24 课 `【进阶精通】` 用 50 行代码验证你的第一个 Mini-Transformer 前向流
+#### 3. 用 50 行代码验证你的第一个 Mini-Transformer 前向流
 
 ```python
 import torch
@@ -558,7 +576,7 @@ print("Output shape:", y.shape, "| loss:", round(loss.item(), 4), "| grad finite
 
 > **配套实战工程**：[ai-rag-eval-starter](../../projects/ai-rag-eval-starter/README.md) 可直接运行。建议动手：给本地模型回答加入检索、引用和知识库外拒答。
 
-#### 毕业最小交付（1 个能拿出手的作品）
+##### 毕业最小交付（1 个能拿出手的作品）
 
 **做什么**：先手算一个 4×4 因果自注意力矩阵，再用 Hugging Face 本地配置实例化微型 GPT-2，核对 logits 形状与掩码效果。
 
@@ -792,27 +810,6 @@ Transformer 不是所有表格/时间序列的默认选择；样本少、解释�
 <p>同一人的多段、重复文档或近重复样本跨训练测试，模型记住即可高分。应分组/时间去重切分并报告外部测试。</p>
 </details>
 
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条关键要点
-
-1. 加载 Hugging Face 模型先核对 **`tokenizer.pad_token`、`padding_side` 与 `chat_template`**，并对比单条推理与 batch 推理结果完全一致。
-2. 微调优先跑通 **`LoRA / QLoRA`** 并监控验证集曲线（配 `gradient_checkpointing=True` + `bf16=True` + `use_cache=False`），确认收益后再评估全参。
-3. 权重只认准 **`.safetensors` + 固定 `revision`**；上线商用前核查模型与数据集双方许可证。
-
-### 二、常见事故复盘与排查顺序
-
-> 典型事故：Tokenizer 左右 padding 反向导致 batch 输出乱码；手动移位叠加 HF 内部移位导致训练失真；盲开 `trust_remote_code=True` 引入供应链风险。排查顺序：① 对照单条 vs batch 输出；② 打印解码后的实际训练文本与 `labels != -100` 片段肉眼核验；③ 禁用未审计远程代码。
-
-### 三、随身工具箱与组合口诀
-
-- **模型下载与版本管理**：`huggingface-cli`（断点续传、校验哈希与锁定 `revision`）
-- **微调与对齐框架**：`PEFT` + `TRL` / `LLaMA-Factory` + `Accelerate`
-- **注意力可视化与监控**：BertViz + TensorBoard / Weights & Biases + `nvtop`
-
-> **组合口诀**：优先 `safetensors` + 锁 `revision` → 核验模板与左/右 padding → 批推理必带 `attention_mask` → 显存吃紧先开 `bf16` + 梯度检查点 + FlashAttention。
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -831,15 +828,3 @@ Transformer 不是所有表格/时间序列的默认选择；样本少、解释�
 | **`SHA256`** | Secure Hash Algorithm 256-bit | 安全哈希指纹算法，核对下载文件完整性 |
 | **`SGLang`** | Structured Generation Language | 主打高吞吐与结构化输出的大模型推理引擎 |
 | **`P95`** | 95th Percentile Latency | 95% 的请求都比它快，比平均值更能暴露卡顿 |
-
-
-### 精通级毕业验收项目与交付标准（Transformer 架构深解与 Hugging Face transformers 实战）
-
-- **综合实战任务**：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。核心检验术语：`LoRA`、`QLoRA`、`OOM`、`RAG`。
-- **安全与边界红线**：优先 `.safetensors` 权重，拒跑来源不明 `.pkl/.ckpt`。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 给出可复现随机种子、基线对比与误差分析（不只是刷单一高分） | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -1774,47 +1774,6 @@ timeline=drop-stale,drop-stale,drop-stale,wait,render,render,render,drop-late
 - 用自行生成或获授权的测试片，不拷贝电影。 ffprobe 查看流、时间基和关键帧，播放器记录包输入、解码帧 PTS 与合成时间；分别在暂停、网络慢和切轨时拖动十秒，核对目标偏差与恢复后的音画。 故意只保留一个关键帧并观察内存/解码，设置队列上限后验证背压。
 - 完成证据包括时间轴与时钟原点、B 帧样例、seek 误差、暂停不漂移、结束回退、资源释放和异常码流日志；没有硬件解码时明确测试范围。
 
-## 实战要点与随身工具箱
-
-做了十年音视频编解码与播放器内核架构，以下整理四次典型线上事故复盘与常用排障工具链。
-
-### 典型事故复盘
-
-1. **复盘一：某次发版后 10% 安卓老机型看 720p 竖屏视频集体出现「右侧 16 像素荧光绿边」**
-   - **现象与误判**：起初测试团队只测了标准 `1080×1920`（恰好是 16 整数倍）和旗舰机，上线后用户反馈一批 `540×960`（`540 ÷ 16 = 33.75`，非 16 整数倍）和 `720×1280` 在某联发科芯片机型上右侧出现一条刺眼绿线。
-   - **真相**：老机型在硬解 `540` 宽视频时硬件强行把 `stride` 向上对齐到 `576`（64 字节倍数），且某段自定义贴纸特效支路走的是 CPU `ByteBuffer` 读取模式，研发直接写了 `width = 540` 拷贝、忘了从 `MediaFormat` 读取 `KEY_STRIDE` 与 `KEY_CROP_RIGHT`，把行尾 `36` 字节全零 Padding 算成了鲜绿色。
-   - **实战铁律**：任何非 16/64 整数倍分辨率（尤其是 `540p`、`854×480`、`1080` 高度对 64 不整除 `1080 ÷ 64 = 16.875`）都是测试 Stride 对齐 Bug 的**天然试金石**！发布前必须用 `540×962` 这种刁钻测试片把硬解、软解、截屏和滤镜全链路跑一遍。
-
-2. **复盘二：短视频上线「下两条预渲染」优化后，首帧降了 90ms，但大盘黑屏率和 OOM 闪退暴涨 4 倍**
-   - **现象**：团队雄心勃勃想刷亮眼的 TTFF 指标，不管什么手机都在后台提前开 2 个硬解 `MediaCodec` 预渲染下面两条 1080p HEVC 视频。
-   - **真相**：中低端安卓手机芯片（如早期骁龙 6 系列/联发科 Helio）的底层硬件解码器全局实例配额只有 **2–3 路**（且系统微信视频通话、系统相册后台可能还占着 1 路）。后台 2 路预渲染 + 前台 1 路播放瞬间打满硬解硬件配额，用户稍微快滑一下，旧实例释放慢半拍，新实例直接报 `ERROR_INSUFFICIENT_RESOURCE` 导致彻底黑屏，甚至触发 `dmabuf` 显存 OOM 强杀。
-   - **实战铁律**：**预渲染必须严格按机型分级（高配 1 路、中低配 0 路只预加载字节）+ 维护进程级硬解实例单例注册表 + 硬解失败 100% 无缝降级软解兜底**。
-
-3. **复盘三：直播间开启「低延迟极限压榨」，把 VBV `bufsize` 设成 0.25 秒，结果主播一转身画面下半截集体糊成马赛克**
-   - **真相**：`bufsize` 设得比单个 IDR 关键帧体积还小，编码器刚编到屏幕中间就撞穿了 VBV 下溢红线，触发行级码控紧急把下半屏 QP 从 24 猛拽到 48，形成极其怪异的「上半屏超清、下半屏马赛克」撕裂感。
-   - **实战铁律**：即使做低延迟直播，`vbv-bufsize` 也绝不要小于 **0.8 秒（且必须大于最大单帧 IDR 预算的 2.5 倍）**；控延迟应该靠缩短 GOP、关闭 B 帧、压小 Lookahead 和采用动态追帧播放（1.05× 微倍速消抖），而不是拿 VBV 去扼杀编码器画质呼吸空间。
-
-4. **复盘四：用户上传 iPhone 杜比视界视频，服务端转码脚本漏写色域与色调映射，全站变成「阴间灰白画质」**
-   - **真相**：老转码脚本直接 `ffmpeg -i iphone_dv.mov -c:v libx264 -pix_fmt yuv420p out.mp4`，FFmpeg 默认只做了粗暴的 10-bit 到 8-bit 截断而**没有执行 HLG/PQ 色调映射和 BT.2020→BT.709 转换**，直接把 HDR 非线性码值原封不动塞进了 8-bit SDR 文件里。
-   - **实战铁律**：服务端转码流水线入口**第一关必须用 `ffprobe` 强检 CICP 三元组**；一旦检出 `smpte2084`（PQ）或 `arib-std-b67`（HLG），转 SDR 档位必须走 `libplacebo`（GPU/CPU BT.2390）或 `zscale + tonemap` 完整线性光管线，严禁裸转 `-pix_fmt yuv420p`。
-
-### 随身诊断工具箱与排查工作流
-
-遇到任何音视频疑难杂症，按「**看容器元数据 → 看码流 NALU 与帧结构 → 看画质指标 → 看端侧运行时状态**」四步法，95% 的问题都能在 15 分钟内水落石出：
-
-1. **码流与容器 X 光机**：
-   - `ffprobe -v error -show_format -show_streams -show_entries stream=codec_name,profile,level,pix_fmt,width,height,color_range,color_space,color_transfer,color_primaries,r_frame_rate input.mp4`：3 秒验明编码 Profile、10-bit 与 CICP 色彩三元组；
-   - `ffprobe -v error -select_streams v:0 -show_entries frame=pict_type,pts_time,pkt_dts_time,pkt_size,key_frame -of csv=p=0 input.mp4 | head -n 40`：肉眼核对 GOP 结构、IDR 间距、B 帧 PTS/DTS 错位与码率峰值脉冲；
-   - **Elecard StreamEye / YUView / CodecVisa / Bento4 (`mp4dump`)**：可视化逐块查看每个 CTU 的四叉树划分、运动矢量箭头、QP 热力图以及 MP4 `moov/stss/ctts` 原子偏移。
-2. **画质回归自动化武器**：
-   - `ffmpeg -i distorted.mp4 -i reference.mp4 -lavfi "libvmaf=model=version=vmaf_v0.6.1:n_threads=8:log_fmt=json:log_path=vmaf.json" -f null -`：编码参数改动上线前必跑 VMAF 与 BD-Rate 回归，用客观数字说服团队与老板。
-3. **端侧真机性能与内存法医**：
-   - **Android**：`adb shell dumpsys media.codec`（查硬解残留泄漏实例）、`adb shell dumpsys SurfaceFlinger --latency`（抓取 127 帧真实硬件 VSync 呈现时间分析 3:2 抖动）、Perfetto 系统级 Trace（一眼看穿 Demux/Decode/GPU/VSync 哪一环掉链子）；
-   - **iOS**：Xcode Instruments 搭配 **Core Animation / Metal System Trace / Allocations (VM: IOSurface)**，精准锁定纹理缓存泄漏与掉帧根因。
-
-愿这 32 课成为你案头常翻常新的工程字典——下次再面对一团花屏、一行绿边、一段发灰的 HDR，或是需要削掉最后 80 毫秒首帧延迟的硬仗时，你已不再面对黑盒，而是成竹在胸地直抵像素与比特的最深处。
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -1833,15 +1792,3 @@ timeline=drop-stale,drop-stale,drop-stale,wait,render,render,render,drop-late
 | **`LRU`** | Least Recently Used | 最近最少使用缓存淘汰策略 |
 | **`WebGPU`** | WebGPU | WebGL 的现代升级版，兼顾 3D 渲染和浏览器计算 |
 | **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
-
-
-### 精通级毕业验收项目与交付标准（视频编解码原理、播放器内核架构与端侧渲染（32 课 + 3 附录））
-
-- **综合实战任务**：搭建一条端到端音视频处理/传输验证链路并记录码率、延迟、同步偏差与兼容设备表。核心检验术语：`HEVC`、`HDR`、`H.264`、`AV1`。
-- **安全与边界红线**：遵守音视频版权、肖像权与直播合规标识要求。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 在不同浏览器/移动端播放无严重音画不同步、破音或黑屏 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只测单一格式和本机网卡，遇弱网丢包或编码不支持就全挂 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

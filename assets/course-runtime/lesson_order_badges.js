@@ -52,11 +52,15 @@
 
   function explicitStageLevelIndex(txt) {
     var t = (txt || "").trim();
-    if (/零基础|破冰|启蒙|地基|开篇|导学|前置准备|开机准备/.test(t)) return 0;
-    if (/入门|起步|上手|快速开始|必修|基础/.test(t)) return 1;
-    if (/进阶|提升|工程化|业务|协作/.test(t)) return 2;
-    if (/深入|底层|源码|原理|内核|架构|高级|攻坚|调优|安全|并发|分布式|框架/.test(t)) return 3;
-    if (/精通|毕业|通关|综合实战|终极|压轴|求职|面试|项目实战/.test(t)) return 4;
+    // Strip leading ordinal/badge glyphs and "阶段X：" prefix so only explicit tier labels match
+    t = t.replace(/^[①-⑳\d\s.、附]+/, "").trim();
+    t = t.replace(/^阶段\s*[一二三四五六七八九十百\d]+\s*[：:·\-—\/｜|]?\s*/, "").trim();
+    t = t.replace(/^第\s*[一二三四五六七八九十\d]+\s*阶段\s*[：:·\-—\/｜|]?\s*/, "").trim();
+    if (/^(?:零基础|破冰|启蒙|开机准备|前置准备|导学)/.test(t)) return 0;
+    if (/^(?:入门|起步|快速上手|快速开始)/.test(t)) return 1;
+    if (/^(?:进阶|提升)/.test(t)) return 2;
+    if (/^(?:深入|高级|底层原理|源码剖析|内核剖析|架构攻坚)/.test(t)) return 3;
+    if (/^(?:精通|终极|压轴|毕业通关|综合实战)/.test(t)) return 4;
     return -1;
   }
 
@@ -64,24 +68,68 @@
     var total = texts.length;
     if (!total) return [];
     var raw = texts.map(explicitStageLevelIndex);
-    // Keep explicit labels when ALL stages declare one and stay monotonically non-decreasing
     var allExplicit = raw.every(function (v) { return v >= 0; });
     var mono = true;
-    for (var i = 1; i < raw.length; i++) {
-      if (raw[i] < raw[i - 1]) { mono = false; break; }
+    var uniq = Object.create(null);
+    var uniqCount = 0;
+    for (var i = 0; i < raw.length; i++) {
+      if (i > 0 && raw[i] < raw[i - 1]) mono = false;
+      if (raw[i] >= 0 && !uniq[raw[i]]) { uniq[raw[i]] = 1; uniqCount++; }
     }
-    if (allExplicit && mono) {
+    // Only emit tier groupings when ALL study stages explicitly declare monotonic levels (>= 2 distinct tiers).
+    // Never force-label thematic / foundational courses positionally into 零基础→入门→进阶→深入→精通.
+    if (allExplicit && mono && uniqCount >= 2) {
       return raw.map(function (v) { return LEVELS[v]; });
     }
-    // Otherwise distribute smoothly along 零基础 → 入门 → 进阶 → 深入 → 精通
-    if (total === 1) return ["入门"];
-    if (total === 2) return ["入门", "进阶"];
-    if (total === 3) return ["入门", "进阶", "精通"];
-    if (total === 4) return ["零基础", "入门", "进阶", "精通"];
-    return texts.map(function (_, idx) {
-      var pos = Math.min(4, Math.floor((idx * 5) / total));
-      return LEVELS[pos];
+    return texts.map(function () { return ""; });
+  }
+
+  function syncFilterChips(tocNav) {
+    var filterRow = document.getElementById("filterRow");
+    if (!filterRow || !tocNav) return;
+    var items = tocNav.querySelectorAll("li[data-toc-id]");
+    if (!items.length) return;
+    var counts = Object.create(null);
+    items.forEach(function (li) {
+      var tag = li.getAttribute("data-tag") || "";
+      if (tag) counts[tag] = (counts[tag] || 0) + 1;
     });
+    var tierChips = Array.prototype.slice.call(filterRow.querySelectorAll(".filter-chip"));
+    var contentKeys = ["core", "plus", "career", "opt"];
+    var presentContent = contentKeys.filter(function (k) { return (counts[k] || 0) > 0; });
+    var showContentChips = presentContent.length >= 2;
+    var needReset = false;
+    tierChips.forEach(function (btn) {
+      var key = btn.getAttribute("data-filter") || "";
+      if (contentKeys.indexOf(key) === -1) return;
+      var visible = showContentChips && (counts[key] || 0) > 0;
+      btn.style.display = visible ? "" : "none";
+      if (!visible && btn.classList.contains("active")) needReset = true;
+    });
+    if (needReset) {
+      var allBtn = filterRow.querySelector('.filter-chip[data-filter="all"]');
+      if (allBtn) allBtn.click();
+    }
+  }
+
+  function getTierGroups(headEl) {
+    var cur = headEl && headEl.nextElementSibling;
+    var grps = [];
+    while (cur && !(cur.classList && cur.classList.contains("ztjh-tier-head"))) {
+      if (cur.tagName === "DETAILS") grps.push(cur);
+      cur = cur.nextElementSibling;
+    }
+    return grps;
+  }
+
+  function syncTierHeadState(headEl) {
+    if (!headEl) return;
+    var grps = getTierGroups(headEl);
+    var isOpen = grps.length > 0 && grps.some(function (g) { return Boolean(g.open); });
+    headEl.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    headEl.classList.toggle("is-collapsed", !isOpen);
+    var caret = headEl.querySelector(".ztjh-tier-caret");
+    if (caret) caret.textContent = isOpen ? "▾" : "▸";
   }
 
   function makeTierHead(label, code, metaText) {
@@ -90,6 +138,7 @@
     div.setAttribute("data-tier", label);
     div.setAttribute("role", "button");
     div.setAttribute("tabindex", "0");
+    div.setAttribute("aria-expanded", "false");
     div.title = "点击展开/收起「" + label + "」分组";
     var dot = document.createElement("span");
     dot.className = "ztjh-tier-dot";
@@ -99,19 +148,33 @@
     var meta = document.createElement("span");
     meta.className = "ztjh-tier-meta";
     meta.textContent = metaText || "";
+    var caret = document.createElement("span");
+    caret.className = "ztjh-tier-caret";
+    caret.setAttribute("aria-hidden", "true");
+    caret.textContent = "▸";
     div.appendChild(dot);
     div.appendChild(txt);
     if (metaText) div.appendChild(meta);
+    else caret.style.marginLeft = "auto";
+    div.appendChild(caret);
     var toggleTier = function () {
-      var cur = div.nextElementSibling;
-      var grps = [];
-      while (cur && !(cur.classList && cur.classList.contains("ztjh-tier-head"))) {
-        if (cur.tagName === "DETAILS") grps.push(cur);
-        cur = cur.nextElementSibling;
-      }
+      var grps = getTierGroups(div);
       if (!grps.length) return;
-      var shouldOpen = grps.some(function (g) { return !g.open; });
+      var lis = [];
+      grps.forEach(function (g) {
+        Array.prototype.push.apply(lis, g.querySelectorAll("li[data-toc-id]"));
+      });
+      var allHidden = lis.length > 0 && lis.every(function (li) { return li.classList && li.classList.contains("hidden"); });
+      var shouldOpen = allHidden || grps.some(function (g) { return !g.open; });
+      if (allHidden) {
+        var allChip = document.querySelector('#filterRow .filter-chip[data-filter="all"]');
+        if (allChip && !allChip.classList.contains("active")) allChip.click();
+      }
       grps.forEach(function (g) { g.open = shouldOpen; });
+      syncTierHeadState(div);
+      if (shouldOpen && grps[0] && grps[0].scrollIntoView) {
+        try { grps[0].scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {}
+      }
     };
     div.addEventListener("click", toggleTier);
     div.addEventListener("keydown", function (e) {
@@ -152,6 +215,8 @@
     ".ztjh-tier-dot{width:7px;height:7px;border-radius:999px;flex-shrink:0}" +
     ".ztjh-tier-label{flex-shrink:0}" +
     ".ztjh-tier-meta{margin-left:auto;font-size:10px;font-weight:600;opacity:.78;font-variant-numeric:tabular-nums}" +
+    ".ztjh-tier-caret{font-size:10px;line-height:1;opacity:.75;flex-shrink:0;margin-left:2px;transition:transform .14s ease}" +
+    ".ztjh-tier-head.is-collapsed .ztjh-tier-meta{opacity:.68}" +
     ".ztjh-th-l0{background:rgba(26,127,55,.10);color:#116329;border:1px solid rgba(26,127,55,.22)}.ztjh-th-l0 .ztjh-tier-dot{background:#1a7f37}" +
     ".ztjh-th-l1{background:rgba(14,116,144,.10);color:#0e7490;border:1px solid rgba(14,116,144,.22)}.ztjh-th-l1 .ztjh-tier-dot{background:#0e7490}" +
     ".ztjh-th-l2{background:rgba(9,105,218,.09);color:#0550ae;border:1px solid rgba(9,105,218,.22)}.ztjh-th-l2 .ztjh-tier-dot{background:#0969da}" +
@@ -212,7 +277,7 @@
     if (!container || container.querySelector(".ztjh-ladder-bar")) return;
     if (!stageMap) return;
     var activeLevels = LEVELS.filter(function (lvl) { return Boolean(stageMap[lvl]); });
-    if (!activeLevels.length) return;
+    if (activeLevels.length < 2) return;
     var bar = document.createElement("div");
     bar.className = "ztjh-ladder-bar";
     bar.setAttribute("role", "group");
@@ -275,6 +340,7 @@
     var tierCounts = Object.create(null);
     regularItems.forEach(function (item, idx) {
       var lv = assignedLevels[idx];
+      if (!lv) return;
       if (!tierCounts[lv]) tierCounts[lv] = { stages: 0, lessons: 0 };
       tierCounts[lv].stages++;
       tierCounts[lv].lessons += item.grp ? item.grp.querySelectorAll("li[data-toc-id]").length : 0;
@@ -304,7 +370,8 @@
           stageIdx++;
           sp.insertBefore(makeBadge(stageIdx, "ztjh-stage-ord"), sp.firstChild);
         }
-        var lvl = assignedLevels[regCursor++] || "进阶";
+        var lvl = assignedLevels[regCursor++] || "";
+        if (!lvl) return;
         var code = LEVEL_CODE[lvl] || "l2";
         if (grp) {
           grp.classList.add("ztjh-tier-group", "ztjh-tg-" + code);
@@ -325,6 +392,16 @@
       }
     });
     if (sidebar) addLadderBar(sidebar, stageMap);
+    syncFilterChips(tocNav);
+    Array.prototype.slice.call(tocNav.querySelectorAll(".ztjh-tier-head")).forEach(function (headEl) {
+      syncTierHeadState(headEl);
+      if (!headEl.getAttribute("data-ztjh-sync-bound")) {
+        headEl.setAttribute("data-ztjh-sync-bound", "1");
+        getTierGroups(headEl).forEach(function (g) {
+          g.addEventListener("toggle", function () { syncTierHeadState(headEl); });
+        });
+      }
+    });
 
     var seq = 0;
     items.forEach(function (li) {
@@ -357,7 +434,7 @@
           bStage++;
           h2.insertBefore(makeBadge(bStage, "ztjh-stage-ord"), h2.firstChild);
         }
-        var blvl = bannerLevels[bCursor++] || "进阶";
+        var blvl = bannerLevels[bCursor++] || "";
         if (blvl && !h2.querySelector(".ztjh-lvl-pill")) {
           h2.appendChild(makeLevelPill(blvl));
         }
@@ -548,4 +625,289 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountReadProgress);
   else setTimeout(mountReadProgress, 0);
+
+  // In-lesson vertical timeline navigator (only current active lesson, sits between sidebar & content)
+  var SEC_RAIL_CSS =
+    ".ztjh-sec-rail{position:fixed;top:calc(var(--topbar-h,52px) + 52px);left:304px;z-index:45;" +
+      "display:flex;flex-direction:column;max-height:calc(100dvh - var(--topbar-h,52px) - 88px);" +
+      "overflow-y:auto;overflow-x:visible;scrollbar-width:none;padding:8px 6px 8px 4px;" +
+      "user-select:none;transition:opacity .18s ease}" +
+    ".ztjh-sec-rail::-webkit-scrollbar{display:none}" +
+    ".ztjh-sec-rail.is-hidden{opacity:0;pointer-events:none;visibility:hidden}" +
+    ".ztjh-sr-inner{position:relative;display:flex;flex-direction:column;gap:14px;padding:2px 0}" +
+    ".ztjh-sr-track{position:absolute;left:7px;top:9px;bottom:9px;width:2px;border-radius:99px;" +
+      "background:var(--border,rgba(148,163,184,.38))}" +
+    ".ztjh-sr-fill{position:absolute;left:0;top:0;width:100%;height:0%;border-radius:99px;" +
+      "background:var(--accent,#0969da);transition:height .18s ease}" +
+    ".ztjh-sr-item{position:relative;display:flex;align-items:center;gap:8px;padding:0;margin:0;" +
+      "border:0;background:transparent;cursor:pointer;text-align:left;font:inherit;color:var(--muted,#64748b);line-height:1.25}" +
+    ".ztjh-sr-dot{position:relative;z-index:1;width:10px;height:10px;margin:0 3px;border-radius:999px;flex-shrink:0;" +
+      "background:var(--surface,#fff);border:2px solid rgba(100,116,139,.55);transition:transform .16s ease,background .16s ease,border-color .16s ease,box-shadow .16s ease}" +
+    ".ztjh-sr-item:hover .ztjh-sr-dot,.ztjh-sr-item:focus-visible .ztjh-sr-dot{transform:scale(1.22);border-color:var(--accent,#0969da)}" +
+    ".ztjh-sr-item.is-passed .ztjh-sr-dot{background:var(--accent,#0969da);border-color:var(--accent,#0969da);opacity:.72}" +
+    ".ztjh-sr-item.is-active .ztjh-sr-dot{width:12px;height:12px;margin:0 2px;background:var(--accent,#0969da);" +
+      "border-color:var(--accent,#0969da);box-shadow:0 0 0 4px var(--accent-soft,rgba(9,105,218,.16))}" +
+    ".ztjh-sr-label{font-size:11.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" +
+      "max-width:146px;opacity:.76;transition:opacity .15s ease,color .15s ease}" +
+    ".ztjh-sr-item.is-active .ztjh-sr-label{opacity:1;font-weight:700;color:var(--accent,#0969da)}" +
+    ".ztjh-sr-item:hover .ztjh-sr-label,.ztjh-sr-item:focus-visible .ztjh-sr-label{opacity:1;color:var(--text,#0f172a)}" +
+    ".ztjh-sec-rail.is-compact{padding:6px 4px;border-radius:999px}" +
+    ".ztjh-sec-rail.is-compact .ztjh-sr-label{display:none}" +
+    ".ztjh-sec-rail.is-compact .ztjh-sr-item:hover .ztjh-sr-label,.ztjh-sec-rail.is-compact .ztjh-sr-item:focus-visible .ztjh-sr-label{" +
+      "display:block;position:fixed;transform:translateX(20px);z-index:80;max-width:240px;opacity:1;" +
+      "padding:4px 9px;border-radius:7px;background:var(--surface,#fff);color:var(--text,#0f172a);" +
+      "border:1px solid var(--border,#dbe4ee);box-shadow:0 6px 18px rgba(15,23,42,.12);pointer-events:none}" +
+    ".ztjh-sec-rail.is-compact .ztjh-sr-item.is-active:hover .ztjh-sr-label{color:var(--accent,#0969da)}" +
+    "html[data-theme='dark'] .ztjh-sr-dot,body.theme-dark .ztjh-sr-dot,html.dark .ztjh-sr-dot{" +
+      "background:#0f172a;border-color:#64748b}" +
+    "html[data-theme='dark'] .ztjh-sec-rail.is-compact .ztjh-sr-item:hover .ztjh-sr-label," +
+    "body.theme-dark .ztjh-sec-rail.is-compact .ztjh-sr-item:hover .ztjh-sr-label," +
+    "html.dark .ztjh-sec-rail.is-compact .ztjh-sr-item:hover .ztjh-sr-label{" +
+      "background:#1e293b;color:#e2e8f0;border-color:#334155;box-shadow:0 8px 24px rgba(0,0,0,.45)}" +
+    ".ztjh-sr-item:focus-visible{outline:none}" +
+    "@media (max-width:1023px){.ztjh-sec-rail{display:none!important}}";
+
+  function mountSectionTimeline() {
+    if (!document.body || document.getElementById("ztjh-sec-rail")) return;
+    var isNative = Boolean(document.querySelector("article.lesson-card"));
+    if (!isNative && !document.querySelector("main.content, main.main, div.main, main")) return;
+
+    if (!document.getElementById("ztjh-sec-rail-css")) {
+      var st = document.createElement("style");
+      st.id = "ztjh-sec-rail-css";
+      st.textContent = SEC_RAIL_CSS;
+      (document.head || document.documentElement).appendChild(st);
+    }
+
+    var rail = document.createElement("nav");
+    rail.id = "ztjh-sec-rail";
+    rail.className = "ztjh-sec-rail is-hidden is-compact";
+    rail.setAttribute("aria-label", "当前章节时间轴导航");
+    var inner = document.createElement("div");
+    inner.className = "ztjh-sr-inner";
+    var track = document.createElement("div");
+    track.className = "ztjh-sr-track";
+    var fill = document.createElement("div");
+    fill.className = "ztjh-sr-fill";
+    track.appendChild(fill);
+    inner.appendChild(track);
+    rail.appendChild(inner);
+    document.body.appendChild(rail);
+
+    var curSig = "";
+    var curCard = null;
+    var curHeadings = [];
+    var curBtns = [];
+    var rafId = 0;
+
+    function getActiveCard() {
+      var cards = document.querySelectorAll("article.lesson-card");
+      if (cards.length) {
+        var best = null;
+        var bestDist = Infinity;
+        var anchorY = Math.min(window.innerHeight * 0.28, 220);
+        for (var i = 0; i < cards.length; i++) {
+          var c = cards[i];
+          if (c.classList.contains("hidden") || c.offsetParent === null) continue;
+          var r = c.getBoundingClientRect();
+          if (r.height <= 0) continue;
+          if (r.top <= anchorY && r.bottom >= anchorY) return c;
+          var dist = Math.min(Math.abs(r.top - anchorY), Math.abs(r.bottom - anchorY));
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = c;
+          }
+        }
+        return best;
+      }
+      return document.querySelector("main.content, main.main, div.main, main");
+    }
+
+    function cleanLabel(el, isStrongLead) {
+      var t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (isStrongLead) t = t.replace(/[：:]\s*$/, "").trim();
+      return t;
+    }
+
+    function collectHeadings(card) {
+      if (!card) return [];
+      var root = card.querySelector(".lesson-body") || card;
+      var seen = [];
+      var add = function (el, isStrong) {
+        if (!el || seen.indexOf(el) !== -1) return;
+        if (el.closest(".widget-embed, .code-block, .h5-demo-card, .ztjh-illus-sec, .ztjh-ord-hint, .prereq-card, .origin-card")) return;
+        var det = el.closest("details");
+        if (det && !det.open && el.tagName !== "SUMMARY") return;
+        var txt = cleanLabel(el, isStrong);
+        if (!txt || txt.length < 2) return;
+        seen.push(el);
+      };
+
+      if (isNative) {
+        var h4s = root.querySelectorAll("h4");
+        for (var i = 0; i < h4s.length; i++) add(h4s[i], false);
+        if (seen.length < 2) {
+          var h5s = root.querySelectorAll("h5");
+          for (var j = 0; j < h5s.length; j++) add(h5s[j], false);
+        }
+        // Include deepdive / fold summary markers when subheadings are sparse
+        if (seen.length < 3) {
+          var sums = root.querySelectorAll("details.ztjh-deepdive > summary, details.qa-box > summary, details > summary");
+          for (var k = 0; k < sums.length && seen.length < 14; k++) add(sums[k], false);
+        }
+        // Fallback: bold lead-in paragraphs like "**实操验收**：..."
+        if (seen.length < 2) {
+          var ps = root.querySelectorAll("p");
+          for (var m = 0; m < ps.length && seen.length < 12; m++) {
+            var p = ps[m];
+            var first = p.firstElementChild;
+            if (!first || first.tagName !== "STRONG") continue;
+            var ft = (first.textContent || "").replace(/\s+/g, " ").trim();
+            if (ft.length < 2 || ft.length > 22) continue;
+            var full = (p.textContent || "").trim();
+            if (full.indexOf(ft) === 0 && /^[：:]/.test(full.slice(ft.length).trim())) {
+              add(first, true);
+            }
+          }
+        }
+      } else {
+        // Mirror / non-native courses: scan h2/h3/h4 inside current main content
+        var mhs = root.querySelectorAll("h2, h3, h4");
+        for (var n = 0; n < mhs.length && seen.length < 16; n++) add(mhs[n], false);
+      }
+
+      // Sort strictly in document order
+      seen.sort(function (a, b) {
+        if (a === b) return 0;
+        var pos = a.compareDocumentPosition ? a.compareDocumentPosition(b) : 0;
+        return (pos & 4) ? -1 : ((pos & 2) ? 1 : 0);
+      });
+      return seen.length >= 2 ? seen : [];
+    }
+
+    function positionRail(card) {
+      if (window.innerWidth < 1024) {
+        rail.classList.add("is-hidden");
+        return false;
+      }
+      var sb = document.querySelector("#sidebar, aside.sidebar, nav.sidebar, .sidebar");
+      var sbRight = 0;
+      if (sb) {
+        var sr = sb.getBoundingClientRect();
+        if (sr.width > 0 && sr.right > 0 && sr.right < window.innerWidth - 200) sbRight = sr.right;
+      }
+      var railLeft = Math.max(8, Math.round(sbRight + 8));
+      rail.style.left = railLeft + "px";
+
+      var cardLeft = card ? card.getBoundingClientRect().left : (sbRight + 36);
+      var gap = cardLeft - railLeft;
+      var isWide = gap >= 180;
+      rail.classList.toggle("is-wide", isWide);
+      rail.classList.toggle("is-compact", !isWide);
+      return true;
+    }
+
+    function makeSig(card, hs) {
+      if (!card) return "";
+      var id = card.id || card.className || "main";
+      return id + "|" + hs.length + "|" + hs.map(function (h) { return (h.textContent || "").trim().slice(0, 12); }).join(",");
+    }
+
+    function rebuildForCard(card, hs) {
+      curCard = card;
+      curHeadings = hs;
+      curSig = makeSig(card, hs);
+      curBtns = [];
+      while (inner.children.length > 1) inner.removeChild(inner.lastChild);
+
+      if (!card || curHeadings.length < 2 || card.scrollHeight < 450) {
+        rail.classList.add("is-hidden");
+        return;
+      }
+
+      curHeadings.forEach(function (hEl, idx) {
+        var fullText = cleanLabel(hEl, hEl.tagName === "STRONG");
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ztjh-sr-item";
+        btn.setAttribute("data-sr-idx", String(idx));
+        btn.setAttribute("aria-label", fullText);
+        btn.title = fullText;
+
+        var dot = document.createElement("span");
+        dot.className = "ztjh-sr-dot";
+        dot.setAttribute("aria-hidden", "true");
+
+        var label = document.createElement("span");
+        label.className = "ztjh-sr-label";
+        label.textContent = fullText;
+
+        btn.appendChild(dot);
+        btn.appendChild(label);
+        var alignTip = function () {
+          if (!rail.classList.contains("is-compact")) { label.style.top = ""; return; }
+          var dr = dot.getBoundingClientRect();
+          label.style.top = Math.round(dr.top + dr.height / 2 - 12) + "px";
+        };
+        btn.addEventListener("mouseenter", alignTip);
+        btn.addEventListener("focus", alignTip);
+        btn.addEventListener("click", function () {
+          var det = hEl.tagName === "SUMMARY" ? hEl.parentElement : hEl.closest("details");
+          if (det && det.tagName === "DETAILS" && !det.open) det.open = true;
+          hEl.style.scrollMarginTop = "76px";
+          hEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        inner.appendChild(btn);
+        curBtns.push(btn);
+      });
+
+      if (positionRail(card)) rail.classList.remove("is-hidden");
+    }
+
+    function updateActive() {
+      rafId = 0;
+      if (window.innerWidth < 1024) {
+        rail.classList.add("is-hidden");
+        return;
+      }
+      var card = getActiveCard();
+      var hs = collectHeadings(card);
+      var sig = makeSig(card, hs);
+      if (sig !== curSig) rebuildForCard(card, hs);
+      else if (curHeadings.length >= 2 && card && card.scrollHeight >= 450) {
+        if (positionRail(card)) rail.classList.remove("is-hidden");
+      } else {
+        rail.classList.add("is-hidden");
+      }
+      if (!curBtns.length) return;
+
+      var anchorY = Math.min(window.innerHeight * 0.28, 220);
+      var activeIdx = 0;
+      for (var i = 0; i < curHeadings.length; i++) {
+        if (curHeadings[i].getBoundingClientRect().top <= anchorY + 12) activeIdx = i;
+        else break;
+      }
+      for (var j = 0; j < curBtns.length; j++) {
+        curBtns[j].classList.toggle("is-active", j === activeIdx);
+        curBtns[j].classList.toggle("is-passed", j < activeIdx);
+      }
+      var pct = curBtns.length > 1 ? (activeIdx / (curBtns.length - 1)) * 100 : 0;
+      fill.style.height = pct.toFixed(1) + "%";
+    }
+
+    function schedule() {
+      if (!rafId) rafId = requestAnimationFrame(updateActive);
+    }
+
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    document.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest(".toc-link, .filter-chip, .ztjh-ladder-btn, .nav-item, .nav-link, .toc-item")) {
+        setTimeout(schedule, 120);
+      }
+    });
+    setTimeout(schedule, 160);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountSectionTimeline);
+  else setTimeout(mountSectionTimeline, 0);
 })();

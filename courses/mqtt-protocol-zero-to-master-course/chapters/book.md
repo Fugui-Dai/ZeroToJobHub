@@ -1,4 +1,4 @@
-# MQTT 协议与 IoT 云平台 / EMQX / 安全 OTA 全链路（54 课 + 附录）
+# MQTT 协议与 IoT 云平台 / EMQX / 安全 OTA 全链路（26 课 + 附录）
 
 
 > **课程衔接**：物联网端到端实战见 [物联网 IoT 全链路](../iot-internet-of-things-course/物联网IoT_全链路零基础到工程教程.html) 与 [智能硬件·UV·开关·Android 控制](../iot-smart-control-camera-uv-android-course/物联网智能硬件与Android手机控制实战_摄像头_紫外线_安全联锁与开关教程.html)；百万连接集群与差分 OTA 见 [IoT 云平台·EMQX·安全 OTA](../mqtt-protocol-zero-to-master-course/MQTT协议零基础到精通_QoS_MQTT5_TLS与四端实战教程.html)。
@@ -43,9 +43,11 @@
 
 ---
 
-## 第一篇：MQTT 协议零基础到精通（QoS/5.0/TLS）（第 1–26 课）
+## 第一篇：MQTT 协议核心（QoS/5.0/TLS）（第 1–26 课）
 
-### 第 1 课 `【零基础必修】` MQTT 是什么？用「报社邮局」听懂发布/订阅
+### 第 1 课 MQTT 是什么？用「报社邮局」听懂发布/订阅等 2 个连续主题
+
+#### 1. MQTT 是什么？用「报社邮局」听懂发布/订阅
 
 HTTP 采用“客户端主动问、服务端被动答”的拉取模型，传感器与控制端直接耦合；**MQTT（Message Queuing Telemetry Transport）** 采用基于代理服务器的**发布/订阅（Pub/Sub）**解耦模型：
 - **空间解耦**：ESP32 发布到 `lab/01/telemetry` 时，无需知道订阅者 IP，甚至此时可以没有订阅者。
@@ -58,7 +60,7 @@ HTTP 采用“客户端主动问、服务端被动答”的拉取模型，传感
 
 **实操验证**：在实验台第 1 个 Tab 选中「`$SYS 系统主题坑`」，对照观察为什么订阅 `#` 不会匹配 `$SYS/broker/clients/connected`。
 
-### 第 2 课 `【零基础必修】` MQTT vs HTTP vs WebSocket：各干什么活？
+#### 2. MQTT vs HTTP vs WebSocket：各干什么活？
 
 | 维度 | HTTP/1.1 | WebSocket | MQTT 3.1.1 / 5.0 |
 | --- | :---: | :---: | :---: |
@@ -71,7 +73,8 @@ HTTP 采用“客户端主动问、服务端被动答”的拉取模型，传感
 | **典型场景** | REST（按资源路径操作的常见接口风格） 接口、固件下载、图片上传 | 网页聊天、实时协作看板 | 传感器上报、远程开关、弱网长连接 |
 
 - **流量粗算对比**（每分钟上报 1 次 `{"t":25.1}`，共 10 字节 JSON）：HTTP/1.1 文本请求头通常 150–400 字节，单次上行占 160–410 字节；MQTT 长连接复用同一 TCP 会话，一次 QoS 0 `PUBLISH`（Topic 14 字节 + Payload 10 字节 + 报头 4 字节）仅约 **28 字节**，在 4G/NB-IoT 计费与电池功耗上优势明显。
-### 第 3 课 `【零基础必修】` Topic 主题命名规范与 `+` / `#` 通配符铁律
+
+### 第 2 课 `【零基础必修】` Topic 主题命名规范与 `+` / `#` 通配符铁律
 
 Topic 以 `/` 分隔层级，**严格区分大小写**（`home/temp` ≠ `home/Temp`），UTF-8 编码，不含空字符 `\0`。通配符规则如下：
 1. **`+`（单层通配符）**：精确匹配**一个层级**，可出现在任意位置（如 `factory/+/meter/+/voltage`）。
@@ -91,7 +94,10 @@ Topic 以 `/` 分隔层级，**严格区分大小写**（`home/temp` ≠ `home/T
 | `#` | `$SYS/broker/uptime` | 否 | 规范豁免 `$` 开头系统主题 |
 
 - 推荐命名模板：`{tenant}/{site}/{device_type}/{device_id}/{direction}`，例如 `acme/sh01/uvbox/uv-001/telemetry`（设备上报）、`acme/sh01/uvbox/uv-001/state`（设备状态）、`acme/sh01/uvbox/uv-001/cmd/lamp`（平台下发）。
-### 第 4 课 `【核心必学】` Client ID 与 Keep Alive 心跳机制
+
+### 第 3 课 Client ID 与 Keep Alive 心跳机制等 2 个连续主题
+
+#### 1. Client ID 与 Keep Alive 心跳机制
 
 - **`client_id` 全局唯一**：同一个 Broker 内不允许两个活跃连接共用同一 `client_id`。若两台设备均写死 `"esp32"`，新连接上线会直接踢掉旧连接，旧连接触发重连又踢回新连接，形成每秒断连的“乒乓互踢”风暴（MQTT 5.0 断开原因码常为 `0x8E Session taken over`）。推荐格式：`{role}-{site}-{chip_mac_or_uuid}`，如 `dev-uvbox-a4cf1298be01`。
 - **Keep Alive 判定公式**：Broker 在超过 **`1.5 × Keep Alive`** 秒仍未收到该客户端的任何控制包（业务包或 `PINGREQ`）时，判定对端异常失联，关闭 TCP 并触发 LWT。例：`keepalive = 60` 秒时，Broker 最迟在 `90` 秒断开失联连接。
@@ -111,8 +117,9 @@ Client                    Broker
 | 4G / NB-IoT 电池低功耗节点 | `120–300 s` | 配合 NAT（内网多设备共用公网 IP 转换） 超时实测值，避免运营商静默断开会话 |
 | 后端消费 Worker | `30 s` | 内网带宽充足，尽快发现进程假死 |
 
-### 第 5 课 `【核心必学】` 用 Docker 跑通 Mosquitto + MQTTX 第一条消息
-#### 核心内容
+#### 2. 用 Docker 跑通 Mosquitto + MQTTX 第一条消息
+
+##### 核心内容
 
 **一句话：用 Docker 跑通 Mosquitto + MQTTX 第一条消息。**
 
@@ -175,14 +182,15 @@ docker compose up -d
 | --- | --- | --- |
 | 端口映射 | `"1883:1883"` 监听宿主机全网卡 | `"127.0.0.1:1883:1883"` 仅限本机回环 |
 | 认证开关 | `allow_anonymous true` | `allow_anonymous false` + `password_file` + `acl_file` |
-#### 核查与边界
+##### 核查与边界
 
 | 凭据保存 | 明文口令写进 `README.md` 或 Git | 仅保留示例占位符，真实口令由环境变量/秘钥管理注入 |
 
 打开 **MQTTX**，新建连接指向 `mqtt://127.0.0.1:1883`，用 `lab_sub` 订阅 `lab/+/hello`；再另建连接用 `lab_pub` 向 `lab/01/hello` 发布 `{"msg":"hi"}`，验证消息毫秒级送达。
 
 ---
-### 第 6 课 `【核心必学】` QoS 0 / 1 / 2 三级服务质量与幂等去重
+
+### 第 4 课 `【核心必学】` QoS 0 / 1 / 2 三级服务质量与幂等去重
 
 | 级别 | 投递语义 | 控制报文流程 | 适用场景 |
 | :---: | :--- | :--- | :--- |
@@ -230,7 +238,9 @@ def handle_cmd(raw_payload: bytes) -> None:
     execute_relay(data["action"])
 ```
 
-### 第 7 课 `【核心必学】` Retained 保留消息：状态快照与控制指令红线
+### 第 5 课 Retained 保留消息：状态快照与控制指令红线等 2 个连续主题
+
+#### 1. Retained 保留消息：状态快照与控制指令红线
 
 Broker 对每个完整 Topic **最多只存储 1 条 Retained 消息**。新订阅者一旦订阅匹配该 Topic，会立刻收到这条带有 `RETAIN=1` 标志的快照消息。
 
@@ -243,7 +253,7 @@ Broker 对每个完整 Topic **最多只存储 1 条 Retained 消息**。新订�
 | `iot/dev01/online`（在线态） | `retain=False` | `retain=True`（与 LWT 配合） | 监控页随时能看到最后已知在线/离线状态 |
 | `iot/dev01/cmd/lamp`（控制指令） | `retain=True` | **`retain=False` + TTL** | 若误开 Retain，设备半夜断电重启后会再次执行旧“开灯”指令 |
 
-### 第 8 课 `【核心必学】` LWT 遗嘱消息：设备异常掉线秒级感知
+#### 2. LWT 遗嘱消息：设备异常掉线秒级感知
 
 LWT（Last Will and Testament）在客户端发送 `CONNECT` 报文时连同 Topic、Payload、QoS、Retain 一并登记在 Broker。
 
@@ -266,7 +276,9 @@ client.will_set(
 client.publish(STATUS_TOPIC, json.dumps({"online": True}), qos=1, retain=True)
 ```
 
-### 第 9 课 `【核心必学】` Clean Start / Clean Session 与持久化会话
+### 第 6 课 Clean Start / Clean Session 与持久化会话等 2 个连续主题
+
+#### 1. Clean Start / Clean Session 与持久化会话
 
 MQTT 3.1.1 使用 `Clean Session` 布尔位；MQTT 5.0 将其拆分为两个独立控制量：**`Clean Start`（布尔）** 与 **`Session Expiry Interval`（秒）**，颗粒度更清晰。
 
@@ -278,7 +290,7 @@ MQTT 3.1.1 使用 `Clean Session` 布尔位；MQTT 5.0 将其拆分为两个独�
 
 **风险提示**：给成千上万台随机生成 `client_id` 的网页或手机设置超长 Session Expiry，会导致 Broker 离线队列堆积耗尽内存。Broker 侧应配置 `max_queued_messages` 与会话过期上限保护内存。
 
-### 第 10 课 `【进阶精通】` MQTT 协议报文逐字节解剖（14 种控制包与 VBI 编码）
+#### 2. MQTT 协议报文逐字节解剖（14 种控制包与 VBI 编码）
 
 MQTT 控制包由三部分构成：**Fixed Header（固定报头，≥2 字节）→ Variable Header（可变报头，按类型）→ Payload（载荷，按类型）**。
 
@@ -325,7 +337,10 @@ assert encode_vbi(64) == b"\x40"
 assert encode_vbi(321) == b"\xc1\x02"
 assert decode_vbi(b"\xc1\x02") == (321, 2)
 ```
-### 第 11 课 `【进阶精通】` 载荷设计规范：JSON vs Protobuf vs CBOR
+
+### 第 7 课 载荷设计规范：JSON vs Protobuf vs CBOR等 2 个连续主题
+
+#### 1. 载荷设计规范：JSON vs Protobuf vs CBOR
 
 | 格式 | 同一样本估算体积 | 人类可读 | 跨语言/调试成本 | 适用场景 |
 | --- | :---: | :---: | :---: | --- |
@@ -352,7 +367,7 @@ message SensorReport {
 
 ---
 
-### 第 12 课 `【核心必学】` 新项目优先 MQTT 5.0 的 5 个关键理由
+#### 2. 新项目优先 MQTT 5.0 的 5 个关键理由
 
 MQTT 5.0 已获 EMQX、Mosquitto 2、HiveMQ、`paho-mqtt` 2.x、`MQTT.js` 5.x 广泛支持（具体版本特性以官方最新文档为准）。对比 3.1.1，核心工程增强如下：
 
@@ -364,7 +379,9 @@ MQTT 5.0 已获 EMQX、Mosquitto 2、HiveMQ、`paho-mqtt` 2.x、`MQTT.js` 5.x �
 | **User Properties** | 追踪信息必须侵入业务载荷 | 报头级自定义 `key/value`（如 `trace_id`、`fw_ver`） |
 | **Shared Subscriptions** | 仅部分 Broker 私有扩展 | 标准协议语法 `$share/{group}/{filter}` |
 
-### 第 13 课 `【核心必学】` 共享订阅 `$share/{group}/{topic}` 水平扩容
+### 第 8 课 共享订阅 `$share/{group}/{topic}` 水平扩容等 2 个连续主题
+
+#### 1. 共享订阅 `$share/{group}/{topic}` 水平扩容
 
 普通订阅在多实例部署下会导致消息被**每个实例全量重复消费**；共享订阅让同组内的多个 Worker 共同分摊流量。
 
@@ -384,7 +401,7 @@ Worker-C (收 dev-03)
 - 不同组（`writers` 与 `alerters`）之间相互独立，各自都能拿到全量消息。
 - 常用分发策略：轮询（round-robin）或按 `client_id` 哈希粘性（视 Broker 支持而定，EMQX 支持配置负载均衡策略）。
 
-### 第 14 课 `【进阶精通】` 消息过期、Topic Alias 与 User Properties 代码实操
+#### 2. 消息过期、Topic Alias 与 User Properties 代码实操
 
 使用 `paho-mqtt` 2.x 的 `Properties` 对象设置 MQTT 5.0 报文元数据：
 
@@ -412,7 +429,9 @@ client.publish(
 
 - **Topic Alias 使用注意**：Alias 映射仅在**单次 TCP 会话内有效**，断线重连后必须重新绑定；同时注意 Broker 在 `CONNACK` 返回的 `TopicAliasMaximum` 上限（若为 `0`，表示服务端不支持或禁用别名）。
 
-### 第 15 课 `【进阶精通】` 请求/响应模式（Request-Response）
+### 第 9 课 请求/响应模式（Request-Response）等 2 个连续主题
+
+#### 1. 请求/响应模式（Request-Response）
 
 MQTT 5.0 在 `PUBLISH` 属性中原生提供了 `ResponseTopic` 与 `CorrelationData`（二进制关联 ID），实现异步 RPC：
 
@@ -434,7 +453,8 @@ client.publish("iot/dev01/req/config", json.dumps({"op": "get"}), qos=1, propert
 
 - 设备端处理完毕后，直接向 `msg.properties.ResponseTopic` 发布响应，并原样回传 `msg.properties.CorrelationData`，调用方据此把响应准确匹配回等待中的 Future/Promise。
 - **安全约束**：ACL 必须锁死每个客户端只能订阅自己的 `reply/{client_id}` 前缀，防止越权偷听其他用户的响应包，设备端还应校验 `ResponseTopic` 是否合法。
-### 第 16 课 `【进阶精通】` `$SYS` 系统主题监控 Broker 实时健康
+
+#### 2. $SYS` 系统主题监控 Broker 实时健康
 
 常用 `$SYS` 观测指标（以 Mosquitto 常见命名为例，EMQX 前缀/字段差异以官方最新文档为准）：
 
@@ -450,7 +470,8 @@ client.publish("iot/dev01/req/config", json.dumps({"op": "get"}), qos=1, propert
 
 ---
 
-### 第 17 课 `【核心必学】` Python 端实战（`paho-mqtt` 2.x 生产级骨架）
+### 第 10 课 `【核心必学】` Python 端实战（`paho-mqtt` 2.x 生产级骨架）
+
 #### 核心内容
 
 **一句话：Python 端实战（paho-mqtt 2.x 生产级骨架）。**
@@ -506,7 +527,7 @@ finally:
 
 #### 核查与边界
 
-### 第 18 课 `【核心必学】` Node.js / 浏览器 WebSocket MQTT 实战（`MQTT.js`）
+### 第 11 课 `【核心必学】` Node.js / 浏览器 WebSocket MQTT 实战（`MQTT.js`）
 
 浏览器沙箱禁止直接发起裸 TCP `1883`/`8883` 连接，必须通过 **MQTT over WebSocket**（调试 `ws://127.0.0.1:8083/mqtt`，生产 `wss://broker.example.com:8084/mqtt`，具体路径按 Broker 配置为准）。
 
@@ -550,7 +571,8 @@ client.on("error", (err) => console.error("MQTT error:", err.message));
 
 **错误做法 vs 正确做法**：浏览器前端代码中硬编码全局管理员账户密码（可从 DevTools/打包产物 1 秒提取）属于严重越权风险；正确做法是用户登录业务后端后，由后端签发**短期过期、绑定 `user_id` ACL 前缀**的临时凭据或 JWT（自带签名的电子通行证令牌）。
 
-### 第 19 课 `【核心必学】` ESP32 端实战（Arduino `PubSubClient` 非阻塞重连与三大深坑）
+### 第 12 课 `【核心必学】` ESP32 端实战（Arduino `PubSubClient` 非阻塞重连与三大深坑）
+
 #### 核心内容
 
 **一句话：ESP32 端实战（Arduino PubSubClient。**
@@ -613,7 +635,10 @@ void loopMqtt(const char* clientId, const char* user, const char* pass) {
   }
 }
 ```
-### 第 20 课 `【核心必学】` Android 端实战（Kotlin + Coroutines + 生命周期感知）
+
+### 第 13 课 Android 端实战（Kotlin + Coroutines + 生命周期感知）等 2 个连续主题
+
+#### 1. Android 端实战（Kotlin + Coroutines + 生命周期感知）
 
 Android 端严禁在主线程（`Main`）调用阻塞式 `connect()` 或 `publish()`（会触发 `NetworkOnMainThreadException` 或 ANR）。推荐分层架构：
 
@@ -644,7 +669,7 @@ class MqttRepository(private val scope: CoroutineScope) {
 
 ---
 
-### 第 21 课 `【核心必学】` TLS 加密（`8883`）与双向认证（mTLS）
+#### 2. TLS 加密（`8883`）与双向认证（mTLS）
 
 | 模式 | 谁校验谁 | 优点 | 典型场景 |
 | --- | :--- | :--- | :--- |
@@ -669,7 +694,9 @@ openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
 - **错误做法 vs 正确做法**：在 ESP32 或 Python 中开启 TLS 后图省事写 `setInsecure()` / `ssl.CERT_NONE`，虽然加密了通道，但攻击者用任意自签假证书即可实施中间人劫持并窃取账号密码。
 - 正确做法是预置受信根 CA，并确保证书 SAN（Subject Alternative Name）与连接域名/IP 严格匹配。
 
-### 第 22 课 `【核心必学】` Wireshark 抓包排障 MQTT（常用过滤表达式速查）
+### 第 14 课 Wireshark 抓包排障 MQTT（常用过滤表达式速查）等 2 个连续主题
+
+#### 1. Wireshark 抓包排障 MQTT（常用过滤表达式速查）
 
 在本机或测试镜像端口调试明文 `1883` 时，Wireshark 过滤栏可直接输入：
 
@@ -685,7 +712,7 @@ openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
 
 注：生产 TLS `8883` 流量为密文，Wireshark 无法直接解析载荷；若需在授权实验环境排查 TLS 握手失败，先过滤 `tls.alert_message` 看 `bad certificate`、`unknown ca` 或 `certificate expired`。
 
-### 第 23 课 `【核心必学】` Mosquitto 密码文件与 ACL 最小权限配置实战
+#### 2. Mosquitto 密码文件与 ACL 最小权限配置实战
 
 `config/acl.conf`（遵循默认拒绝原则，按账号模板 `%u` 或客户端 ID `%c` 动态隔离）：
 
@@ -710,7 +737,9 @@ pattern read  iot/%u/cmd/#
 
 验证上述 ACL：`dev01` 尝试向 `iot/dev02/cmd/lamp` 发布消息，或在 MQTT 3.1.1/5.0 下越权订阅 `iot/#`，均会被 Broker 拦截（MQTT 5.0 返回 `0x87 Not authorized`）。
 
-### 第 24 课 `【进阶精通】` 10 大经典故障与排障对照表
+### 第 15 课 10 大经典故障与排障对照表等 2 个连续主题
+
+#### 1. 10 大经典故障与排障对照表
 
 | 症状 | 常见 Reason Code / 特征 | 根因 | 排查动作 | 修复方案 |
 | --- | --- | --- | --- | --- |
@@ -725,7 +754,7 @@ pattern read  iot/%u/cmd/#
 | 连接被拒提示未授权 | `0x86` / `0x87` | 密码错或 ACL 不匹配 | 查 Broker 日志与 `acl.conf` | 核对用户名、口令与 Topic 层级 |
 | 断网恢复后收不到消息 | 在线但零入站 | `subscribe()` 未放进 `on_connect` | 查代码回调位置 | 每次重连成功回调内重订阅 |
 
-### 第 25 课 `【进阶精通】` 高可靠重连策略与重连风暴防护
+#### 2. 高可靠重连策略与重连风暴防护
 
 Broker 重启或机房网络闪断后，若 10 万台设备同时固定每 1 秒重试，瞬间并发 `CONNECT` 与 TLS 握手会把 Broker CPU 打满导致雪崩。
 
@@ -744,7 +773,9 @@ def next_reconnect_delay(attempt: int, base: float = 1.0, cap: float = 60.0) -> 
 
 Broker 端同步开启连接速率限制（EMQX Listener `max_conn_rate` / Mosquitto `max_connections`），并在连接成功后重置 `attempt = 0`。
 
-### 第 26 课 `【精通实战】` 毕业交付：1 页 MQTT 协议说明书模板
+### 第 16 课 毕业交付：1 页 MQTT 协议说明书模板等 2 个连续主题
+
+#### 1. 毕业交付：1 页 MQTT 协议说明书模板
 
 上线前把项目 MQTT 契约固化为单一文档，作为固件、后端与前端三端联合验收依据：
 
@@ -766,15 +797,15 @@ Broker 端同步开启连接速率限制（EMQX Listener `max_conn_rate` / Mosqu
 
 ---
 
-## 第二篇：IoT 云平台、EMQX 集群与安全差分 OTA（第 27–54 课）
+##### 第二篇：IoT 云平台、EMQX 集群与安全差分 OTA（第 27–54 课）
 
-### 第 27 课 `【零基础必修】` 做自己的 IoT 云平台到底难在哪？先算清容量与安全账
+#### 2. 做自己的 IoT 云平台到底难在哪？先算清容量与安全账
 
 为家里 5 台设备跑通单机 MQTT 只需几分钟；但要稳定托管 **10 万台以上跨地域、弱网频繁掉线、需防冒充与防错误升级** 的设备，核心难点集中在 **长连接维护、消息削峰、权限隔离、时序成本、反向控制可靠性与 OTA 回滚安全** 六个维度。
 
 **生活类比**：5 台设备像“家庭小邮局”，站长记在纸上就够；10 万台设备像“全国分拣中心”，必须配自动化分拣线（共享订阅 + 规则引擎）、身份证防伪核验（mTLS/一机一密）、立体冷热仓库（时序库分层）和错投拦截网（灰度熔断）。
 
-#### 企业级 IoT 云平台参考架构
+##### 企业级 IoT 云平台参考架构
 
 ```text
 [海量设备层] [接入与安全层] [消息与流处理层] [存储与业务应用层]
@@ -786,7 +817,7 @@ ESP32/4G 网关 ──MQTTS 8883─► LB / TLS 终结 ──► EMQX 集群 ─
 └── 监控 (Prometheus) └── 签名差分 OTA 服务 (HTTPS)
 ```
 
-#### 核心术语速查表
+##### 核心术语速查表
 
 | 术语 | 大白话定义 | 解决的核心问题 |
 | :--- | :--- | :--- |
@@ -796,7 +827,7 @@ ESP32/4G 网关 ──MQTTS 8883─► LB / TLS 终结 ──► EMQX 集群 ─
 | **设备影子（Shadow）** | 云端持久化保存设备的 `reported` 与 `desired` 状态 | 设备离线或休眠时仍可暂存期望配置 |
 | **差分 OTA（Delta）** | 仅下发新旧固件之间的差异补丁包而非完整镜像 | 大幅节省蜂窝流量与升级耗时 |
 
-#### 主流开发与压测工具
+##### 主流开发与压测工具
 
 | 工具 | 用途 | 使用建议 |
 | :--- | :--- | :--- |
@@ -812,7 +843,9 @@ ESP32/4G 网关 ──MQTTS 8883─► LB / TLS 终结 ──► EMQX 集群 ─
 
 **实操**：在估算器里将设备数从 `10000` 调至 `200000`，记录入站带宽、连接内存与 90 天压缩存储量的变化倍数。
 
-### 第 28 课 `【核心必学】` MQTT 5.0 相比 3.1.1 的 5 项关键升级
+### 第 17 课 MQTT 5.0 相比 3.1.1 的 5 项关键升级等 2 个连续主题
+
+#### 1. MQTT 5.0 相比 3.1.1 的 5 项关键升级
 
 新搭建的 IoT 平台应优先支持 **MQTT 5.0**，它修复了 3.1.1 在企业工程中的多个痛点：
 
@@ -826,7 +859,7 @@ ESP32/4G 网关 ──MQTTS 8883─► LB / TLS 终结 ──► EMQX 集群 ─
 
 **实操**：用一句话说明 `$share/ingest_grp/iot/+/telemetry` 在部署了 4 个 Go/Java 消费实例时，每条设备上行消息会被几个实例处理。
 
-### 第 29 课 `【核心必学】` 会话保持、Clean Start 与 QoS 端到端语义陷阱
+#### 2. 会话保持、Clean Start 与 QoS 端到端语义陷阱
 
 新手常误以为“用了 QoS 1 数据就刚好存一份”。实际情况是：**QoS 1（至少一次）只保证不丢，且在网络抖动时必然产生重复投递**。
 
@@ -838,7 +871,9 @@ ESP32/4G 网关 ──MQTTS 8883─► LB / TLS 终结 ──► EMQX 集群 ─
 
 **实操**：为“每秒电流采样”“漏水紧急告警”“远程解锁指令”三类业务分别选择 `QoS` 与 `Session Expiry` 建议值。
 
-### 第 30 课 `【核心必学】` 物联网三大协议横评：MQTT vs CoAP vs LwM2M
+### 第 18 课 物联网三大协议横评：MQTT vs CoAP vs LwM2M等 3 个连续主题
+
+#### 1. 物联网三大协议横评：MQTT vs CoAP vs LwM2M
 
 | 维度 | MQTT (5.0) | CoAP | LwM2M |
 | :--- | :--- | :--- | :--- |
@@ -850,7 +885,7 @@ ESP32/4G 网关 ──MQTTS 8883─► LB / TLS 终结 ──► EMQX 集群 ─
 
 **实操**：为“插电商业空气净化器（需毫秒级 App 控制）”和“十年电池寿命的 NB-IoT 燃气表”各自选择协议并说明两条理由。
 
-### 第 31 课 `【核心必学】` 一机一密与 mTLS 双向认证
+#### 2. 一机一密与 mTLS 双向认证
 
 规模化安全体系必须杜绝“全厂共用同一个硬编码密码”。
 
@@ -862,7 +897,7 @@ ESP32/4G 网关 ──MQTTS 8883─► LB / TLS 终结 ──► EMQX 集群 ─
 
 **实操**：在顶部实验室切到第 2 个 Tab，模拟一台设备尝试订阅 `#` 或向其他设备发布控制指令，验证 ACL 拦截效果。
 
-### 第 32 课 `【核心必学】` 物模型（TSL）与「设备影子（Device Shadow）」
+#### 3. 物模型（TSL）与「设备影子（Device Shadow）」
 
 **物模型（Thing Specification Language）** 用统一元数据定义一类设备的三要素：**属性（Properties，如当前温度）**、**服务（Services，如自检/校准命令）** 与 **事件（Events，如超温告警）**。
 
@@ -884,7 +919,9 @@ ESP32/4G 网关 ──MQTTS 8883─► LB / TLS 终结 ──► EMQX 集群 ─
 
 **实操**：写出当设备离线时连续被两位家人先后改为 `24℃` 与 `22℃` 后的最终 `desired`、`delta` 与 `version` 变化（体现只保留最新期望状态）。
 
-### 第 33 课 `【核心必学】` Docker 搭建 EMQX 5.x 与最小安全初始化
+### 第 19 课 Docker 搭建 EMQX 5.x 与最小安全初始化等 2 个连续主题
+
+#### 1. Docker 搭建 EMQX 5.x 与最小安全初始化
 
 ```yaml
 services:
@@ -912,7 +949,7 @@ services:
 
 **实操**：核查上例中 `${EMQX_ADMIN_PASS:?must_set_strong_pass}` 语法的作用（缺失强密码环境变量时直接阻止容器启动）。
 
-### 第 34 课 `【核心必学】` EMQX 认证与精细 ACL 规则实战（pub/sub 分离）
+#### 2. EMQX 认证与精细 ACL 规则实战（pub/sub 分离）
 
 EMQX 内置 ACL 文件规则支持 `${clientid}`、`${username}` 等占位符，实现用少量模板隔离十万级设备：
 
@@ -936,7 +973,9 @@ EMQX 内置 ACL 文件规则支持 `${clientid}`、`${username}` 等占位符，
 
 **实操**：解释为什么必须把“发布（`publish`）”和“订阅（`subscribe`）”分开授权，而不能图省事写 `all`（`pubsub`）。
 
-### 第 35 课 `【核心必学】` EMQX 规则引擎 SQL：零代码分流与过滤脏数据
+### 第 20 课 EMQX 规则引擎 SQL：零代码分流与过滤脏数据等 2 个连续主题
+
+#### 1. EMQX 规则引擎 SQL：零代码分流与过滤脏数据
 
 EMQX 内置规则引擎允许直接用类 SQL 语句过滤异常上报、提取上下线事件（`$events/client_disconnected`），并投递至 Kafka、PostgreSQL/TimescaleDB、TDengine 或 Webhook。
 
@@ -962,7 +1001,7 @@ WHERE
 
 **实操**：再写一条针对 `$events/client_disconnected` 事件的简单 SQL，提取 `clientid`、`reason` 与 `disconnected_at` 用于离线监控。
 
-### 第 36 课 `【进阶精通】` EMQX 集群、TLS 卸载与断线重连风暴防护
+#### 2. EMQX 集群、TLS 卸载与断线重连风暴防护
 
 当在线连接超过单节点舒适区（或需容忍单机宕机升级）时，部署 **无状态 LB（HAProxy / Nginx / 云 NLB）+ 至少 3 节点 EMQX 集群**（避免偶数节点脑裂）。
 
@@ -979,7 +1018,9 @@ WHERE
 
 **实操**：粗算 5 万台设备如果同时断网并在恢复后无退避地“每 3 秒齐刷刷发起 TLS 握手”，每秒会涌入多少次高开销非对称握手请求。
 
-### 第 37 课 `【进阶精通】` 多租户与主题隔离设计
+### 第 21 课 多租户与主题隔离设计等 3 个连续主题
+
+#### 1. 多租户与主题隔离设计
 
 做 SaaS 物联网平台同时服务多个客户（A 工厂、B 物业、C 门店）时，需要在接入层、消息层、存储层与 API 层实现全链路租户隔离：
 
@@ -989,7 +1030,7 @@ WHERE
 
 **实操**：对比 `iot/{dev_id}/...` 与 `t/{tenant_id}/d/{dev_id}/...` 在“按客户统计流量账单”与“单独封禁某欠费租户”两个运维场景下的效率差异。
 
-### 第 38 课 `【进阶精通】` 用 Prometheus + Grafana 盯住平台健康度
+#### 2. 用 Prometheus + Grafana 盯住平台健康度
 
 仅监控服务器 CPU/内存远不足以发现 IoT 业务故障。EMQX 原生暴露 `/api/v5/prometheus/stats` 指标，核心盯住以下 **6 组黄金指标**：
 
@@ -1004,7 +1045,7 @@ WHERE
 
 **实操**：将“ACL 拒绝数 5 分钟内突增 10 倍”关联到 1 个安全攻击假设与 1 个正常发版误操作假设，并给出各自第一步核查方法。
 
-### 第 39 课 `【零基础必修】` 自研后端 vs 开源 ThingsBoard 怎么选？
+#### 3. 自研后端 vs 开源 ThingsBoard 怎么选？
 
 | 维度 | ThingsBoard CE（社区开源版） | 自研栈（EMQX + Go/Java + 时序库） |
 | :--- | :--- | :--- |
@@ -1017,7 +1058,9 @@ WHERE
 
 **实操**：为“3 周内要向园区展示 200 盏路灯与环境监测的 PoC 项目”和“预期两年内接入 50 万台家用储能的商业平台”分别给出选型建议。
 
-### 第 40 课 `【核心必学】` ThingsBoard 规则链（Rule Chain）与告警防抖
+### 第 22 课 ThingsBoard 规则链（Rule Chain）与告警防抖等 3 个连续主题
+
+#### 1. ThingsBoard 规则链（Rule Chain）与告警防抖
 
 ThingsBoard 的规则链是可视化有向无环图，将消息流拆解为独立可复用的处理节点：
 
@@ -1032,7 +1075,7 @@ ThingsBoard 的规则链是可视化有向无环图，将消息流拆解为独�
 
 **实操**：设计“机柜温度连续 3 次采样 `> 70℃` 产生严重告警，回落至 `<= 65℃` 自动清除”的状态转换流程。
 
-### 第 41 课 `【核心必学】` 时序数据库选型：TDengine vs TimescaleDB vs InfluxDB
+#### 2. 时序数据库选型：TDengine vs TimescaleDB vs InfluxDB
 
 | 数据库 | 存储与模型特点 | 查询语言 | 适合团队 |
 | :--- | :--- | :--- | :--- |
@@ -1044,7 +1087,7 @@ ThingsBoard 的规则链是可视化有向无环图，将消息流拆解为独�
 
 **实操**：解释为什么把 `battery_voltage`（连续浮点）设为普通 `Field/Value` 而不是 `Tag`。
 
-### 第 42 课 `【核心必学】` 批量写入与削峰：凑批 Bulk Insert 替代单条 SQL
+#### 3. 批量写入与削峰：凑批 Bulk Insert 替代单条 SQL
 
 10,000 条/秒的上行遥测若逐条建立数据库事务执行 `INSERT`，仅网络往返与 WAL 刷盘就能耗尽数据库 IOPS。正确链路是 **消息队列缓冲 + 攒批写入**：
 
@@ -1071,7 +1114,9 @@ for msg in consumer:
 
 **实操**：按单次 `INSERT` 往返 `1 ms` vs 每批 `500` 条批量写 `3 ms` 对比 `10,000 msg/s` 所需的数据库连接并发开销。
 
-### 第 43 课 `【进阶精通】` 冷热分层与降采样（Retention & Downsampling）
+### 第 23 课 冷热分层与降采样（Retention & Downsampling）等 2 个连续主题
+
+#### 1. 冷热分层与降采样（Retention & Downsampling）
 
 查看 1 年前或 3 年前的趋势报表通常只需要小时或日级均值，保留 3 年的每秒原始记录会带来极高存储成本。
 
@@ -1096,11 +1141,11 @@ GROUP BY bucket, device_id;
 
 **实操**：为“每 10 秒上报一次的园区三相电表”设计三层保留策略，标注电量（单调递增）与功率（瞬时值）各应使用的聚合函数。
 
-### 第 44 课 `【进阶精通】` 反向控制闭环：异步三段式 ACK 状态机
+#### 2. 反向控制闭环：异步三段式 ACK 状态机
 
 远程控制设备绝不能在后端一调用 `MQTT Publish` 就立刻向用户返回“开灯成功”（这只代表消息发给了 Broker，不代表物理设备收到并执行了）。
 
-#### 异步三段式控制流程
+##### 异步三段式控制流程
 
 ```text
 [App] ──POST /cmd──► [后端服务]
@@ -1117,7 +1162,9 @@ GROUP BY bucket, device_id;
 
 **实操**：画出 `PENDING → APPLIED / REJECTED / TIMEOUT` 的状态流转图，并注明为什么 `TIMEOUT` 不能自动提示用户“操作失败且未执行”（设备可能已执行但回执丢包！）。
 
-### 第 45 课 `【核心必学】` 无安全校验 OTA 的风险与三道校验防线
+### 第 24 课 无安全校验 OTA 的风险与三道校验防线等 3 个连续主题
+
+#### 1. 无安全校验 OTA 的风险与三道校验防线
 
 通过明文 HTTP 下载未签名 `.bin` 固件直接刷入 Flash，一次 DNS/Wi-Fi 劫持即可让攻击者把整网设备刷成恶意节点或变砖。
 
@@ -1128,7 +1175,7 @@ GROUP BY bucket, device_id;
 
 **实操**：解释为什么“把 SHA-256 放在 MQTT 指令里一起下发”在没有数字签名的前提下仍不足以抵御平台或通道篡改。
 
-### 第 46 课 `【核心必学】` A/B 双分区（Ping-Pong OTA）与自动回滚机制
+#### 2. A/B 双分区（Ping-Pong OTA）与自动回滚机制
 
 ```text
 Flash: [Bootloader] | [Slot A: v1.0 (active)] | [Slot B: v1.1 (下载校验)] | [Data/NVS]
@@ -1142,7 +1189,7 @@ Flash: [Bootloader] | [Slot A: v1.0 (active)] | [Slot B: v1.1 (下载校验)] | 
 
 **实操**：操作顶部实验室的「OTA 灰度回滚演练」，触发“模拟异常”观察 5 阶段流转并记录自动回滚节点。
 
-### 第 47 课 `【进阶精通】` 差分 OTA（Delta / bsdiff）：节省蜂窝流量成本
+#### 3. 差分 OTA（Delta / bsdiff）：节省蜂窝流量成本
 
 - 对于 `1.8 MB` 的物联网固件，修复几行逻辑后如果对 10 万台 4G 设备全量推送，将产生 `180 GB` 蜂窝流量与漫长下载等待。 **差分升级（如 `bsdiff` / `mender-delta`）** 只计算旧版本 `vX` 到目标版本 `vY` 的差异补丁（通常仅几十至百余 KB），端侧结合当前分区数据流式还原并验签后写入备分区。
 
@@ -1152,7 +1199,9 @@ Flash: [Bootloader] | [Slot A: v1.0 (active)] | [Slot B: v1.1 (下载校验)] | 
 
 **实操**：粗算某 4G Cat.1 产品（5 万台、全量 `2 MB`、差分包平均 `120 KB`）每次版本迭代可节省的流量比例与 GB 数。
 
-### 第 48 课 `【进阶精通】` 灰度发布纪律：0.1% → 1% → 10% → 50% → 100%
+### 第 25 课 灰度发布纪律：0.1% → 1% → 10% → 50% → 100%等 4 个连续主题
+
+#### 1. 灰度发布纪律：0.1% → 1% → 10% → 50% → 100%
 
 禁止在周五晚间或无人值守时段直接向全量设备推送固件。标准灰度阶梯：
 
@@ -1167,7 +1216,7 @@ Flash: [Bootloader] | [Slot A: v1.0 (active)] | [Slot B: v1.1 (下载校验)] | 
 
 **实操**：补充一条“电池供电设备”在灰度观察期必须额外盯住的指标（如 24 小时平均电量掉速）。
 
-### 第 49 课 `【进阶精通】` 断电恢复与低电量拦截
+#### 2. 断电恢复与低电量拦截
 
 OTA 擦写 Flash 期间断电或低电量关机是导致返修的主要诱因。三项硬防线：
 1. **电量与供电预检**：设备端收到升级任务先查供电状态——电池供电且电量 `< 30%`（或异常高温/正在执行高危作业如加热、杀菌）时，拒绝开刷并返回 `DEFERRED` 原因。
@@ -1176,7 +1225,7 @@ OTA 擦写 Flash 期间断电或低电量关机是导致返修的主要诱因。
 
 **实操**：编写一段给手机 App 用户展示的友好固件升级前置提示文案（含保持通电、勿断网与预估时长）。
 
-### 第 50 课 `【进阶精通】` 签名私钥托管与 HSM/KMS 隔离
+#### 3. 签名私钥托管与 HSM/KMS 隔离
 
 固件签名私钥一旦泄露，攻击者就能签发任意受全网设备信任的恶意固件。
 
@@ -1187,11 +1236,11 @@ OTA 擦写 Flash 期间断电或低电量关机是导致返修的主要诱因。
 
 **实操**：列出 4 类绝对禁止提交进版本控制仓库的 IoT 平台敏感文件。
 
-### 第 51 课 `【进阶精通】` 全链路压测方法论
+#### 4. 全链路压测方法论
 
 压测必须在 **与生产隔离的独立压测集群** 进行（严禁从个人笔记本压打公网或第三方线上环境）。
 
-#### 压测步骤与 Linux 内核调优清单
+##### 压测步骤与 Linux 内核调优清单
 
 1. **阶梯加压**：`1k → 10k → 50k → 100k` 逐步建立长连接并保持稳态心跳与上报。
 2. **风暴注入**：模拟 `30%` 连接瞬时断开后在退避窗口内重连，观察 LB/EMQX CPU 尖峰与恢复时长。
@@ -1205,7 +1254,7 @@ sysctl fs.file-max net.core.somaxconn net.ipv4.ip_local_port_range
 
 **实操**：解释为什么压测 10 万长连接时，单台只有 1 个内网 IP 的压测机即使内存够用也无法向同一 `IP:8883` 发起 10 万个并发 TCP 连接。
 
-#### Lv1｜零基础最小版（10 分钟跑通）
+##### Lv1｜零基础最小版（10 分钟跑通）
 
 做什么：压测前先做 Python 3.12+ 容量预检，算清客户端临时端口、连接速率和重连风暴预算，避免一上来就把压测机自己的端口打满。
 
@@ -1269,7 +1318,7 @@ python soak_budget.py
 
 故意改错：把 `source_ips` 改成 `1`，结果变成 `ports_per_ip=50000` 并输出 `FAIL`。这不是内存不足，而是单个源 IP 的临时端口和四元组耗尽；修法是增加源 IP/网卡、扩大端口范围或降低并发，而不是把 `usable_ports` 改成无穷大。
 
-#### Lv2｜进阶升级（正规大厂分层结构）
+##### Lv2｜进阶升级（正规大厂分层结构）
 
 ```text
 mqtt-load-lab/
@@ -1310,7 +1359,7 @@ print([next_delay(n, 0.5, 20.0) for n in (1, 3, 8)])
 
 预期输出：`[True, False, False, True]`，以及 3 个均不超过 20.0 秒、随尝试次数增大上限的随机延迟。把 `retry_allowed` 对 4 和 5 返回 `True`，压测中就会看到连接数激增而在线数不涨。
 
-#### Lv3｜准上线加固（Production Readiness Gate）
+##### Lv3｜准上线加固（Production Readiness Gate）
 
 - 环境隔离：压测只打独立测试集群，使用单独域名、证书和账号；禁止从笔记本或测试脚本压打生产、第三方或公网 `8883`。
 - 资源与网络：多源 IP/网卡解决临时端口瓶颈，核查 `ulimit -n`、`fs.file-max`、`somaxconn` 与端口范围；压测机、Broker、监控网段隔离并保留回滚快照。
@@ -1322,7 +1371,9 @@ print([next_delay(n, 0.5, 20.0) for n in (1, 3, 8)])
 可测验收：① 5 万连接阶梯升压期间错误率低于 0.1% 且无端口耗尽；② 注入 30% 瞬断后 Broker 在预设恢复时间内回到稳态，无重连风暴。
 简历写法：设计 5 万 MQTT 连接压测方案，覆盖 30% 瞬断风暴，定位端口与重连瓶颈后把恢复时间压到 45 秒内、错误率控制在 0.1% 以下。
 
-### 第 52 课 `【核心必学】` 跨网/弱网与离线缓存补传（Store-and-Forward）
+### 第 26 课 跨网/弱网与离线缓存补传（Store-and-Forward）等 3 个连续主题
+
+#### 1. 跨网/弱网与离线缓存补传（Store-and-Forward）
 
 电梯、隧道、地下室与乡村偏远网关会频繁发生断网。端侧需采用 **持久化环形缓存 + 限速补传**，同时严格区分两类数据：
 - **历史遥测（允许滞后）**：带原始采样时间戳 `ts` 写盘，连网后按 `FIFO`（或最新优先）**限速补传**，入库时按原采样时间落盘而不覆盖当前最新状态。
@@ -1330,7 +1381,7 @@ print([next_delay(n, 0.5, 20.0) for n in (1, 3, 8)])
 
 **实操**：说明为什么后端看板收到一条 `ts` 为 3 小时前的补传温度数据时，应把它补进历史曲线而不是覆盖顶部“当前温度”卡片。
 
-### 第 53 课 `【进阶精通】` 一次经典 IoT 线上故障复盘模板
+#### 2. 一次经典 IoT 线上故障复盘模板
 
 复盘的目标是把单次故障转化为自动化防线，而非追责个人。标准 **复盘 5 问**：
 1. **影响面**：多少设备离线、持续多久、有无数据丢失或误控制？
@@ -1341,7 +1392,7 @@ print([next_delay(n, 0.5, 20.0) for n in (1, 3, 8)])
 
 **实操**：演练场景“清晨 8:00 全网 3 万台设备在 2 分钟内集体离线”，写出前 5 分钟最先排查的 3 项指标/组件。
 
-### 第 54 课 `【精通实战】` IoT 后端/平台架构师 6 大高频答辩题
+#### 3. IoT 后端/平台架构师 6 大高频答辩题
 
 1. **高并发接入**：从零设计支撑 **10 万台在线设备** 的接入、消息路由与时序存储架构（含 LB、EMQX、共享订阅、批量写与降采样）。
 2. **安全与吊销**：如何实现 **一机一密 / 一型一密** 并在单台硬件失窃泄露后秒级吊销而不影响其余设备？
@@ -1468,7 +1519,7 @@ print([next_delay(n, 0.5, 20.0) for n in (1, 3, 8)])
 | `0x97` | Quota exceeded | 触发单客户端连接/消息限流或离线队列配额上限 |
 | `0x99` | Payload format invalid | 开启载荷校验后上传了非约定格式报文 |
 
-## 工程要点与常用工具
+## 工程要点与常用工具（进阶补充）
 
 ### 一、3 条核心工程要点
 

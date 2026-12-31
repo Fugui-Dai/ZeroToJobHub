@@ -1,4 +1,4 @@
-# 车载 QNX、Hypervisor 与 AUTOSAR（CP/AP）架构实战：一芯多屏 / SOME/IP / ASPICE（24 课 + 2 附录）
+# 车载 QNX 与 AUTOSAR 架构实战（12 课 + 2 附录）
 
 
 > **课程分工**：中控娱乐应用/VHAL 开发见 [《AAOS 车载座舱系统开发》](../android-automotive-aaos-course/Android_Automotive_OS_AAOS车载座舱系统开发实战教程.html)；整车 `CAN/LIN` 与 ADAS 硬件基础见 [《汽车电子与智驾基础》](../automotive-electronics-adas/智能驾驶与汽车电子基础_CAN_LIN_AAOS与功能安全教程.html)；本课聚焦高算力座舱底层隔离、实时仪表域与跨域通信中间件。
@@ -36,9 +36,11 @@
 
 ---
 
-## 阶段一：汽车软件架构演进与 QNX 实时微内核（第 1–6 课）
+## 阶段一：汽车软件架构演进与 QNX 实时微内核（第 1–3 课）
 
-### 第 1 课 `【核心必学】` 一张图看懂车企招聘 JD 里的“四大金刚”分工
+### 第 1 课 一张图看懂车企招聘 JD 里的“四大金刚”分工等 2 个连续主题
+
+#### 1. 一张图看懂车企招聘 JD 里的“四大金刚”分工
 
 主机厂与 Tier 1 的座舱底层岗位常见 `Linux / Android / QNX / Hypervisor / AUTOSAR` 并列出现，它们并非互相替代，而是分层协作：
 
@@ -52,7 +54,7 @@
 
 **核验要点**：回答“为何现代车不能仅用单一 Android 承载全车功能”，需覆盖四个维度：**硬实时确定性**、**冷启动耗时（倒车影像通常 ≤ 2s）**、**故障隔离半径**、**功能安全认证成本（QM 与 ASIL 分离）**。
 
-### 第 2 课 `【核心必学】` 宏内核（Linux）vs 微内核（QNX）
+#### 2. 宏内核（Linux）vs 微内核（QNX）
 
 - **Linux 宏内核**：文件系统、网络栈、USB/块驱动与调度器均运行在同一内核态地址空间，吞吐效率高、生态完备，但某冷门驱动解引用空指针可引发整机 `Kernel Panic`。
 - **QNX 微内核**：内核仅保留 **线程调度 + 进程间通信（IPC）+ 中断分发**；文件系统、网卡驱动、音频驱动均为独立的**用户态进程**。音频驱动崩溃时仅需拉起该进程，仪表与报警进程持续运行。
@@ -65,7 +67,9 @@
 | IPC 切换开销 | 低（共享内核地址空间） | 相对高（依赖优化后的同步消息传递） |
 | 商业授权与生态 | 开源免费，应用生态极大 | 商业授权费高，车规认证生态成熟 |
 
-### 第 3 课 `【核心必学】` QNX `Neutrino` 核心机制：同步消息传递（`MsgSend/Receive/Reply`）
+### 第 2 课 QNX `Neutrino` 核心机制：同步消息传递（`MsgSend/Receive/Reply`）等 2 个连续主题
+
+#### 1. QNX `Neutrino` 核心机制：同步消息传递（`MsgSend/Receive/Reply`）
 
 QNX 进程间通信以同步 **客户端-服务端消息传递** 为骨架：
 
@@ -90,7 +94,7 @@ Client (优先级 60)                     Server (原优先级 10 -> 临时升�
 | `hogs -n` | 按 CPU 占用率实时排序进程 | 排查某个服务死循环抢占 CPU |
 | `tracelogger` / System Profiler | 抓取微内核级线程切换与中断时间线 | 精准分析实时抖动与优先级抢占 |
 
-### 第 4 课 `【核心必学】` QNX `Resource Manager`（资源管理器）与驱动思想
+#### 2. QNX `Resource Manager`（资源管理器）与驱动思想
 
 在 QNX 中编写外设驱动（类似 Linux 字符设备 `/dev/my_sensor`），通常实现为用户态 **`Resource Manager`**：
 
@@ -126,7 +130,9 @@ int main(void) {
 
 **高频大数据传输原则**：控制命令走 `MsgSend`/`devctl`；摄像头、显存、音频等大块数据走 **共享内存（`shm_open` + `mmap`）** 实现零拷贝，避免频繁跨进程复制字节流。
 
-### 第 5 课 `【核心必学】` QNX 启动流程与 `IFS`（Image File System）裁剪
+### 第 3 课 QNX 启动流程与 `IFS`（Image File System）裁剪等 2 个连续主题
+
+#### 1. QNX 启动流程与 `IFS`（Image File System）裁剪
 
 启动链：**`IPL → Startup → ProcNto（微内核）+ IFS（内存镜像文件系统）`**。`buildfile` 文本配方决定哪些核心程序进入上电直读 RAM 的 `IFS`：
 
@@ -158,7 +164,7 @@ int main(void) {
                                             ^ 安全域硬红线 ≤ 2s
 ```
 
-### 第 6 课 `【核心必学】` QNX 图形 `Screen` 子系统与零商业授权入门路径
+#### 2. QNX 图形 `Screen` 子系统与零商业授权入门路径
 
 QNX 仪表盘依赖 **`QNX Screen`** 显示合成子系统，支持多物理屏输出、硬件图层叠加（Hardware Overlay）与 OpenGL ES 加速。
 
@@ -169,9 +175,11 @@ QNX 仪表盘依赖 **`QNX Screen`** 显示合成子系统，支持多物理屏�
 
 ---
 
-## 阶段二：`Hypervisor` 一芯多屏虚拟化与硬隔离（第 7–11 课）
+## 阶段二：`Hypervisor` 一芯多屏虚拟化与硬隔离（第 4–5 课）
 
-### 第 7 课 `【核心必学】` 为什么“一芯多屏”离不开 `Hypervisor`？（Type-1 vs Type-2）
+### 第 4 课 为什么“一芯多屏”离不开 `Hypervisor`？（Type-1 vs Type-2）等 3 个连续主题
+
+#### 1. 为什么“一芯多屏”离不开 `Hypervisor`？（Type-1 vs Type-2）
 
 单颗车规高算力 SoC（如高通 `SA8155P / SA8295P`、芯驰 X9 等）同时驱动 3–5 块屏幕时，必须依靠 **`Hypervisor`** 建立 **空间隔离 + 时间隔离（FFI）**：
 
@@ -180,7 +188,7 @@ QNX 仪表盘依赖 **`QNX Screen`** 显示合成子系统，支持多物理屏�
 | **Type-1 裸金属** | 直接贴硬件运行（无宿主 OS） | **QNX Hypervisor**、Xen、ACRN、Gunyah | **量产适用**：延迟低、可信基小、强隔离 |
 | **Type-2 宿主型** | 运行在 Windows/Linux 之上 | VMware Workstation、VirtualBox | 仅限桌面开发仿真，不用于量产 |
 
-### 第 8 课 `【核心必学】` 资源切分实战：CPU 绑核、内存隔离与中断直通
+#### 2. 资源切分实战：CPU 绑核、内存隔离与中断直通
 
 座舱虚拟化配置本质上是静态资源硬切分（示意图配置概念）：
 
@@ -202,7 +210,7 @@ domains:
 
 **隔离铁律**：外设中“安全唯一器件”（倒车雷达、报警蜂鸣器）独占直通给安全域；昂贵大块器件（GPU、UFS/eMMC、显示控制器）通过 `virtio` 或厂商前后端框架（BE/FE）受控共享。
 
-### 第 9 课 `【核心必学】` 虚拟机间通信（`vIPC` / `Shared Memory` / `RPMsg`）
+#### 3. 虚拟机间通信（`vIPC` / `Shared Memory` / `RPMsg`）
 
 | 通信机制 | 适用数据形态 | 延迟 / 吞吐特性 | 工程注意 |
 | :--- | :--- | :--- | :--- |
@@ -237,7 +245,9 @@ int host_validate_msg(const vipc_hdr_t *hdr, uint32_t tokens_left) {
 }
 ```
 
-### 第 10 课 `【进阶精通】` GPU 与多屏显示虚拟化（硬件叠层方案）
+### 第 5 课 GPU 与多屏显示虚拟化（硬件叠层方案）等 2 个连续主题
+
+#### 1. GPU 与多屏显示虚拟化（硬件叠层方案）
 
 显示控制器（DPU）通过 **硬件图层叠层（Hardware Overlay）** 隔离安全显示与娱乐渲染：
 
@@ -251,7 +261,7 @@ int host_validate_msg(const vipc_hdr_t *hdr, uint32_t tokens_left) {
 
 **跨 VM 显示排障核对顺序**：① 帧同步机制（`Fence` / `VSync`）是否对齐；② 像素格式与行步幅对齐（`NV12` / `RGBA` / `Stride`）；③ 共享显存（`DMA-BUF`）的 Cache 刷新与生命周期释放时序（防显存慢泄漏）。
 
-### 第 11 课 `【进阶精通】` `Hypervisor` 启动时序与系统级 Crash 隔离演练
+#### 2. Hypervisor` 启动时序与系统级 Crash 隔离演练
 
 量产前在合规台架执行三项验收测试：
 1. **冷启动压测（Fast Boot）**：程控电源连续冷上电 100 次，记录从上电到 `QNX` 仪表首帧、倒车出图、`AAOS` 桌面就绪的 `P50 / P95 / Max`，核验安全域稳定 **`≤ 2 s`**。
@@ -260,9 +270,11 @@ int host_validate_msg(const vipc_hdr_t *hdr, uint32_t tokens_left) {
 
 ---
 
-## 阶段三：`AUTOSAR`（`CP` 与 `AP`）与 `SOME/IP` 中间件（第 12–18 课）
+## 阶段三：`AUTOSAR`（`CP` 与 `AP`）与 `SOME/IP` 中间件（第 6–9 课）
 
-### 第 12 课 `【核心必学】` 为什么汽车界要发明 `AUTOSAR`？（`CP` vs `AP`）
+### 第 6 课 为什么汽车界要发明 `AUTOSAR`？（`CP` vs `AP`）等 2 个连续主题
+
+#### 1. 为什么汽车界要发明 `AUTOSAR`？（`CP` vs `AP`）
 
 `AUTOSAR` 通过分层标准化解耦应用业务逻辑与底层芯片硬件，降低换芯重开发成本。
 
@@ -276,7 +288,7 @@ int host_validate_msg(const vipc_hdr_t *hdr, uint32_t tokens_left) {
 
 未来长期架构为 **`CP`（硬实时底层执行）+ `AP`（高算力服务决策）** 协同共生。
 
-### 第 13 课 `【核心必学】` `AUTOSAR CP` 经典四层架构
+#### 2. AUTOSAR CP` 经典四层架构
 
 ```text
 +-------------------------------------------------------+
@@ -308,7 +320,9 @@ int host_validate_msg(const vipc_hdr_t *hdr, uint32_t tokens_left) {
 
 接收路径沿相反顺序向上逐层解包并通过 `Rte_Read_*` 递交给应用 `SWC`。
 
-### 第 14 课 `【核心必学】` `AUTOSAR AP` 架构与核心功能集群（`ARA` 接口）
+### 第 7 课 AUTOSAR AP` 架构与核心功能集群（`ARA` 接口）等 2 个连续主题
+
+#### 1. AUTOSAR AP` 架构与核心功能集群（`ARA` 接口）
 
 | `ARA` 接口集群 | 核心职责 |
 | :--- | :--- |
@@ -328,7 +342,7 @@ int host_validate_msg(const vipc_hdr_t *hdr, uint32_t tokens_left) {
 | **Deadline Supervision（截止时间监督）** | 检查起止 Checkpoint 之间的耗时是否超过上限 | 算法推理超时、帧处理延迟超标 |
 | **Logical Supervision（逻辑流监督）** | 校验状态转移图是否严格按合法顺序跳转 | 状态机错乱、跳过安全联锁检查 |
 
-### 第 15 课 `【核心必学】` 车载以太网核心：`SOME/IP` 协议与 `SD` 服务发现
+#### 2. 车载以太网核心：`SOME/IP` 协议与 `SD` 服务发现
 
 `SOME/IP` 支持三种交互模式：**`Request/Response`**（方法调用）、**`Fire & Forget`**（单向指令通知）、**`Event`**（按需订阅，变化时才推送）。
 
@@ -359,7 +373,9 @@ HVAC Service (Server)                          Cockpit App (Client)
 | `14` | 1 B | `Message Type` | `0x00` Req、`0x01` ReqNoRet、`0x02` Notif、`0x80` Resp、`0x81` Err |
 | `15` | 1 B | `Return Code` | `0x00` OK，`0x01–0x0A` 各类调用错误码 |
 
-### 第 16 课 `【核心必学】` `DDS` vs `SOME/IP` 选型对比
+### 第 8 课 DDS` vs `SOME/IP` 选型对比等 2 个连续主题
+
+#### 1. DDS` vs `SOME/IP` 选型对比
 
 | 维度 | **`SOME/IP`** | **`DDS`（Data Distribution Service）** |
 | :--- | :--- | :--- |
@@ -373,14 +389,14 @@ DDS 是数据中心的发布/订阅中间件，强调强类型 Topic、QoS、发
 
 评估要同时考虑发现机制、延迟/抖动、可靠性语义、序列化、QoS、诊断、安全认证、资源占用和供应商支持。把典型消息做成原型，测启动发现风暴、丢包重连、优先级/隔离和多核负载；网关如需桥接，应明确 Topic/服务映射、权限和背压。错误做法是只看最大吞吐或把 SOME/IP 的 RPC 当广播用、在 DDS 中忽略 QoS 与发现域；验收应包含功能正确、时序预算和故障降级，而不是只证明两台机器能收发一条消息。
 
-### 第 17 课 `【进阶精通】` `AUTOSAR` 商业工具链全景与合规认知
+#### 2. AUTOSAR` 商业工具链全景与合规认知
 
 - **海外常见厂商**：**Vector**（`DaVinci Configurator/Developer`、`CANoe`）、**Elektrobit（`EB tresos`）**、**ETAS（`ISOLAR`）**。
 - **电子电气架构设计**：**PREEvision**（拓扑、信号矩阵与服务接口管理）。
 - **国产基础软件生态**：**普华基础软件、东软睿驰、经纬恒润、中科创达** 等。
 - **合规学习路径**：禁止从非官方渠道获取破解工具包；个人阶段掌握 `.arxml` 分层生成思想、`RTE/BSW/MCAL` 边界，并在 Linux 下通过 `vsomeip` + `Fast DDS` + `Wireshark` 实操打通协议本质。
 
-### 第 18 课 `【进阶精通】` 汽车安全通信 `SecOC`、`Secure Boot` 与跨域网关
+### 第 9 课 `【进阶精通】` 汽车安全通信 `SecOC`、`Secure Boot` 与跨域网关
 
 车载总线默认明文，防篡改与防重放依赖三道纵深防线：
 
@@ -400,9 +416,11 @@ SecOC 认证报文结构示意图:
 
 ---
 
-## 阶段四：`ASPICE` 流程、量产交付与面试突围（第 19–24 课）
+## 阶段四：`ASPICE` 流程、量产交付与面试突围（第 10–12 课）
 
-### 第 19 课 `【核心必学】` `ASPICE` V 模型与双向追溯
+### 第 10 课 ASPICE` V 模型与双向追溯等 2 个连续主题
+
+#### 1. ASPICE` V 模型与双向追溯
 
 汽车软件采用 **`ASPICE`**（常见入门门槛 `CL2` / 进阶 `CL3`）保证过程可重复与缺陷可追溯：
 
@@ -430,7 +448,7 @@ SYS.2 系统需求 ---------------------------------> SYS.5 系统验收测试
 | `SUP.8`（配置管理） | 版本基线可复现 | Git Tag、构建脚本、制品 SHA256 清单 |
 | `SUP.9`（问题解决管理） | 缺陷定位、闭环验证与回归 | 缺陷状态机、根因分析与回归通过记录 |
 
-### 第 20 课 `【核心必学】` 车规 `ISO 26262` 软件关键动作（`MISRA C` / `FFI` / 看门狗）
+#### 2. 车规 `ISO 26262` 软件关键动作（`MISRA C` / `FFI` / 看门狗）
 
 | 关键动作 | 具体要求 | 防护目标 |
 | :--- | :--- | :--- |
@@ -482,7 +500,9 @@ int32_t safe_mode(uint8_t cmd) {
 }
 ```
 
-### 第 21 课 `【进阶精通】` 车载系统“量产稳定性”排障三板斧
+### 第 11 课 车载系统“量产稳定性”排障三板斧等 2 个连续主题
+
+#### 1. 车载系统“量产稳定性”排障三板斧
 
 1. **启动耗时拆解（Fast Boot）**：从冷上电 `BootROM` 起分段记录 `IPL → DDR 初始化 → QNX IFS → 仪表首帧 → Hypervisor 拉起 Guest → AAOS 桌面` 的毫秒级打点，消除串行阻塞等待。
 2. **长期烤机内存治理**：执行 7×24 小时台架压测，周期采集 `QNX pidin mem` 与 `AAOS dumpsys meminfo`，定位缓慢泄漏句柄与显存。
@@ -497,7 +517,7 @@ int32_t safe_mode(uint8_t cmd) {
 | 跨 OS 日志时间 | `gPTP`（`IEEE 802.1AS`）/ 单调时钟 | 域间偏差可控（典型毫秒/亚毫秒级） |
 | 异常拉起恢复 | 注入 `Guest` 内核/GPU 崩溃 | 安全域零掉帧，娱乐域按 SLA 自动恢复 |
 
-### 第 22 课 `【进阶精通】` 零硬件迷你实战：开源 `vsomeip` 服务发现原型
+#### 2. 零硬件迷你实战：开源 `vsomeip` 服务发现原型
 
 在 Ubuntu 虚拟机内使用开源 `vsomeip`（需 CMake + Boost，构建选项以官方仓库最新文档为准）跑通一次完整 SOA 交互。以下为服务端 `vsomeip-service.json` 最小配置示意：
 
@@ -581,7 +601,9 @@ int main() {
 }
 ```
 
-### 第 23 课 `【进阶精通】` 车企 / Tier 1 底层与中间件面试高频 6 问
+### 第 12 课 车企 / Tier 1 底层与中间件面试高频 6 问等 2 个连续主题
+
+#### 1. 车企 / Tier 1 底层与中间件面试高频 6 问
 
 | 问题 | 核心答点（结论 + 机制 + 量产兜底） |
 | :--- | :--- |
@@ -592,7 +614,7 @@ int main() {
 | `SOME/IP-SD` 服务发现交互流程？ | `OfferService` / `FindService` → `SubscribeEventgroup` → `SubscribeAck` → 变化推送 `Event` |
 | `ASPICE` 双向追溯解决什么问题？ | 防止安全需求漏实现与未评审代码混入量产，确保每次变更可审计、可回归 |
 
-### 第 24 课 `【核心必学】` 车载底层架构师五级进阶总表
+#### 2. 车载底层架构师五级进阶总表
 
 | 阶段 | 里程碑 | 验收动作 |
 | :--- | :--- | :--- |
@@ -604,7 +626,7 @@ int main() {
 
 ---
 
-#### 毕业最小交付（1 个能拿出手的作品）
+##### 毕业最小交付（1 个能拿出手的作品）
 
 **做什么**：先在主机验证双 VM 共享内存的单写单读环形队列与 CPU/内存分区准入规则，再给出 QNX guest、AUTOSAR CP/AP 的证据目录；真实 QNX 启动与一芯多屏需授权板卡实测。
 

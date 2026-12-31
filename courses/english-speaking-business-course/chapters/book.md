@@ -1,11 +1,13 @@
-# 英语口语与职场商务沟通：开会、汇报、面试与邮件实战（28 课 + 3 附录）
+# 英语口语与职场商务沟通：开会、汇报、面试与邮件实战（16 课 + 3 附录）
 
 
 > **边界与使用提示**：本课面向**职场真实英文沟通场景**（站会、跨国会议、项目汇报、外企面试、谈薪、邮件与 Slack/Teams），核心目标是“**说清、得体、推进事情**”，而非背诵生硬的长难句模板。如基础词汇与句型仍吃力，建议搭配 [《实用英语（72 课）》](../practical-english-course/英语零基础到职场精通完整教程_1至72课.html) 同步打底。文中标注的 `CAPS` 为句子核心重音位置，斜杠 `/` 为自然停顿切分点，所有商务礼貌梯度均注明适用语境，严禁盲目套用硬性语气导致误解。
 
-## 阶段一：开口破冰——先做到说清、说稳、不卡死（第 1–5 课）
+## 阶段一：开口破冰——先做到说清、说稳、不卡死（第 1–3 课）
 
-### 第 1 课 `【零基础必修】` 开口卡壳三大根因：脑内中译英、完美主义语法、缺少句型积木
+### 第 1 课 开口卡壳三大根因：脑内中译英、完美主义语法、缺少句型积木等 2 个连续主题
+
+#### 1. 开口卡壳三大根因：脑内中译英、完美主义语法、缺少句型积木
 
 职场开口慢半拍，通常不是词汇量不够，而是输出管线在三个环节同时堵车：
 
@@ -17,7 +19,7 @@
 
 - **心法**：母语者也经常重说、停顿、用错介词；职场里让人焦躁的从来不是口音或小语法错误，而是**绕弯半天不说重点**。
 
-### 第 2 课 `【零基础必修】` 用简单词说清复杂事：高频万能动词替换表（Paraphrasing）
+#### 2. 用简单词说清复杂事：高频万能动词替换表（Paraphrasing）
 
 高级表达不是堆砌生僻词，而是**卡壳时能用最简单的 5 个动词（`get / make / keep / fix / cut / move / check`）兜底把意思讲明白**。
 
@@ -34,7 +36,9 @@
 
 - **绕词急救三招**：想不出名词时，说 **用途**（`the tool we use to track bugs`）、说 **反义**（`it's not stable yet`）、说 **例子**（`like the issue we hit last week`）。
 
-### 第 3 课 `【零基础必修】` 万能连接词与逻辑框架：让散碎句子立刻听起来专业
+### 第 2 课 万能连接词与逻辑框架：让散碎句子立刻听起来专业等 2 个连续主题
+
+#### 1. 万能连接词与逻辑框架：让散碎句子立刻听起来专业
 
 就算每句都是简单句，只要用对转场连接词，听众也会立刻觉得你条理清楚。
 
@@ -48,7 +52,7 @@
 
 - **避坑**：尽量少连续使用 `And... And... And...` 或只靠 `Actually` 开头（连续说 `Actually` 容易带出纠错对抗感）。
 
-### 第 4 课 `【零基础必修】` 缓冲句与填词救场：思考时怎么说才不冷场
+#### 2. 缓冲句与填词救场：思考时怎么说才不冷场
 
 被点名突然提问时，用沉默或拉长的 `uhhh...` 会让人觉得没听懂；用自然缓冲句买下 3–5 秒思考时间，反而显沉稳。
 
@@ -61,7 +65,7 @@
 | 说错重来 | `Sorry, / let me rephrase that.` | 干脆利落，不反复道歉 |
 | 话到嘴边忘了词 | `What's the word... / basically, it's the step where...` | 顺势切换到绕词描述 |
 
-### 第 5 课 `【零基础必修】` 结论先行（BLUF / PREP）：三句话讲完任何职场观点
+### 第 3 课 `【零基础必修】` 结论先行（BLUF / PREP）：三句话讲完任何职场观点
 
 西方职场沟通极忌讳铺垫两分钟才给答案。无论汇报还是答疑，默认套用 **PREP 四步或 BLUF（Bottom Line Up Front）**：
 
@@ -76,9 +80,11 @@ P / Point    （落回行动）── "So if we fix that by Thursday, we can shi
 | --- | --- |
 | `Yesterday I checked the logs and asked John, and John looked at the dashboard, and actually there was a problem...` | `Heads up — we have a **CHECKOUT issue**. / About 3% of retries fail. / John is patching it now, / and we'll confirm by 4 PM.` |
 
-## 阶段二：社交破冰与线上会议全流程（第 6–11 课）
+## 阶段二：社交破冰与线上会议全流程（第 4–6 课）
 
-### 第 6 课 `【核心必学】` 职场寒暄 Small Talk 与边界：开会前 2 分钟怎么自然接话
+### 第 4 课 职场寒暄 Small Talk 与边界：开会前 2 分钟怎么自然接话等 2 个连续主题
+
+#### 1. 职场寒暄 Small Talk 与边界：开会前 2 分钟怎么自然接话
 
 寒暄不是废话，而是确认对方情绪与打开沟通通道。**安全话题**：天气、周末、刚过的假期、刚结束的长会、出差/时差；**禁区话题**：年龄、薪资、婚育催问、外貌体重、政治宗教。
 
@@ -92,7 +98,8 @@ P / Point    （落回行动）── "So if we fix that by Thursday, we can shi
 
 - **避坑**：老外问 `How are you?` 通常只是打招呼，**别**展开讲 3 分钟感冒细节，一句 `Doing well, thanks! And you?` 即可。
 
-### 第 7 课 `【核心必学】` 自我介绍与 Elevator Pitch：30 秒 / 90 秒两套模板
+#### 2. 自我介绍与 Elevator Pitch：30 秒 / 90 秒两套模板
+
 **一句话：自我介绍与 Elevator Pitch：30 秒 / 90 秒两套模板。**
 
 - **30 秒会议/跨部门版**（公式：姓名 + 角色 + 本次对接点）：
@@ -103,7 +110,10 @@ P / Point    （落回行动）── "So if we fix that by Thursday, we can shi
 | 僵硬开场（避免） | 自然专业版（推荐） |
 | --- | --- |
 | `My name is Li Wei. I graduated in 2019. My hobby is reading.` | `I'm Wei — I focus on growth analytics, / mostly turning funnel data into pricing tests.` |
-### 第 8 课 `【核心必学】` 线上会议开场与破冰：主持、确认麦/屏幕、定议程
+
+### 第 5 课 线上会议开场与破冰：主持、确认麦/屏幕、定议程等 2 个连续主题
+
+#### 1. 线上会议开场与破冰：主持、确认麦/屏幕、定议程
 
 | 会议动作 | 直接能读的职场高频句 |
 | --- | --- |
@@ -114,7 +124,7 @@ P / Point    （落回行动）── "So if we fix that by Thursday, we can shi
 | 请某人接入发言 | `Alex, do you wanna kick us off?` / `Over to you, Priya.` |
 | 控制跑题 | `Good point — let's park that for a minute / and circle back after we finish item two.`（`park that` = 放到停车场待议） |
 
-### 第 9 课 `【核心必学】` 听不清、网络卡顿与礼貌打断：精准插话不失礼
+#### 2. 听不清、网络卡顿与礼貌打断：精准插话不失礼
 
 线上会议有半秒延迟，等所有人彻底沉默再开口往往轮不到你。学会用**低攻击性的切入信号**自然拿麦。
 
@@ -127,7 +137,9 @@ P / Point    （落回行动）── "So if we fix that by Thursday, we can shi
 | 没听懂缩写/概念 | `Just so I'm following — / what does "MQL" refer to in this context?` | 既不示弱，又能把定义锁实 |
 | 确认自己听对没 | `Let me make sure I got that right: / we're freezing scope on Friday, correct?` | 复述核心事实，避免会后各自理解不同 |
 
-### 第 10 课 `【核心必学】` 表达赞同、补充与温和异议：不硬怼也能坚持立场
+### 第 6 课 表达赞同、补充与温和异议：不硬怼也能坚持立场等 2 个连续主题
+
+#### 1. 表达赞同、补充与温和异议：不硬怼也能坚持立场
 
 直接说 `You're wrong.` 或 `I disagree.` 在欧美跨文化会议里攻击性极强。用“**肯定合理点 + 抛不同角度/数据**”的结构既坚定又体面。
 
@@ -140,7 +152,7 @@ P / Point    （落回行动）── "So if we fix that by Thursday, we can shi
 | **提出折中替代方案** | `What if we...?` / `One alternative could be...` | `What if we launch to 10% of users first, / and monitor for 24 hours?` |
 | **坚定守底线（不退让）** | `I hear you, / but given [constraint], / we can't commit to that.` | `I hear you, / but with two devs out, / we can't hit Monday.` |
 
-### 第 11 课 `【核心必学】` 会议收尾与推进 Action Items：定责任人、截止日与纪要
+#### 2. 会议收尾与推进 Action Items：定责任人、截止日与纪要
 
 没定下 **Who / What / When** 的会等于白开。会议最后 3 分钟一定要由你主动收口：
 
@@ -152,9 +164,11 @@ P / Point    （落回行动）── "So if we fix that by Thursday, we can shi
 | 确认遗漏项 | `Did I miss anything? / Any open questions before we drop?` |
 | 礼貌散会 | `Thanks everyone — / I'll send a quick summary in Slack/email. / Have a great rest of your day!` |
 
-## 阶段三：项目汇报、风险预警与演示 Q&A（第 12–16 课）
+## 阶段三：项目汇报、风险预警与演示 Q&A（第 7–9 课）
 
-### 第 12 课 `【核心必学】` 站会与周报口头汇报（Status Update）：绿灯/黄灯/红灯话术
+### 第 7 课 站会与周报口头汇报（Status Update）：绿灯/黄灯/红灯话术等 2 个连续主题
+
+#### 1. 站会与周报口头汇报（Status Update）：绿灯/黄灯/红灯话术
 
 日常站会控制在 60 秒以内，结构固定：**已完成（Yesterday）→ 进行中（Today）→ 卡点（Blockers）**。
 
@@ -164,7 +178,7 @@ P / Point    （落回行动）── "So if we fix that by Thursday, we can shi
 | 有风险需关注 | **At risk / Yellow** | `Quick update — we're **at risk** on the mobile build. / The payment SDK update introduced a crash on Android 12. / I'm isolating it now; / will confirm by EOD whether we need a 1-day slip.` |
 | 已阻塞/延期 | **Blocked / Off track / Red** | `We're currently **blocked** on legal sign-off. / Without that, / we can't push live. / Could someone help escalate to legal today?` |
 
-### 第 13 课 `【核心必学】` 进度延期与风险预警（Escalation）：早报坏消息并带方案
+#### 2. 进度延期与风险预警（Escalation）：早报坏消息并带方案
 
 职场上最忌讳 deadline 当天才说做不完。坏消息汇报四步法：**事实 → 影响 → 根因（简短不甩锅）→ 备选方案**。
 
@@ -175,7 +189,10 @@ P / Point    （落回行动）── "So if we fix that by Thursday, we can shi
 | --- | --- |
 | `It's not my fault, backend was late.` | `We're blocked on the backend endpoint; / here's how we can unblock it.` |
 | `Maybe it will be ready soon.` | `Best estimate is Thursday EOD — / I'll flag by noon if anything shifts.` |
-### 第 14 课 `【核心必学】` 英语图表与数据口播：趋势、占比、同比环比与归因
+
+### 第 8 课 英语图表与数据口播：趋势、占比、同比环比与归因等 2 个连续主题
+
+#### 1. 英语图表与数据口播：趋势、占比、同比环比与归因
 
 口播数据绝不是把表格从头念到尾，而是先说**最反常/最重要的一条趋势**，再给数字佐证。
 
@@ -188,7 +205,7 @@ P / Point    （落回行动）── "So if we fix that by Thursday, we can shi
 | 百分点 vs 百分比 | `percentage points` vs `percent` | `Margin rose **2 percentage points**, / from 20% to 22%.`（**别说错成 up 2%!**） |
 | 占比 / 归因 | `account for / make up`、`driven by / largely due to` | `Mobile **accounts for** 70% of traffic, / **driven by** the new app.` |
 
-### 第 15 课 `【核心必学】` 英文演示（Presentation）转场与引导：开场钩子、翻页、总结
+#### 2. 英文演示（Presentation）转场与引导：开场钩子、翻页、总结
 
 | 演示节点 | 自然不念稿的过渡句 |
 | --- | --- |
@@ -199,7 +216,7 @@ P / Point    （落回行动）── "So if we fix that by Thursday, we can shi
 | 引导讨论 | `Before I move on, / does this match what you're seeing on your end?` |
 | 收尾呼吁行动 | `To wrap up: / we're asking for green light on Phase 1. / Happy to take questions now.` |
 
-### 第 16 课 `【核心必学】` 演示后 Q&A 与商务电话救急：听不懂问题、不会答、记错人名怎么救
+### 第 9 课 `【核心必学】` 演示后 Q&A 与商务电话救急：听不懂问题、不会答、记错人名怎么救
 
 | 突发状况 | 现场救场句 |
 | --- | --- |
@@ -210,9 +227,11 @@ P / Point    （落回行动）── "So if we fix that by Thursday, we can shi
 | 电话信号极差 | `The line is really choppy on my end. / Could we switch to email / or hop on a video link?` |
 | 忘记对方名字 | `Remind me again how you spell your last name?`（比直接说“我忘了你叫啥”礼貌得多） |
 
-## 阶段四：外企/远程英文面试、谈薪与资源博弈（第 17–21 课）
+## 阶段四：外企/远程英文面试、谈薪与资源博弈（第 10–12 课）
 
-### 第 17 课 `【核心必学】` 英文面试高频开场题：Tell me about yourself / Why us / Weakness
+### 第 10 课 英文面试高频开场题：Tell me about yourself / Why us / Weakness等 2 个连续主题
+
+#### 1. 英文面试高频开场题：Tell me about yourself / Why us / Weakness
 
 | 面试题 | 答题策略与忌讳 | 高分骨架句 |
 | --- | --- | --- |
@@ -221,7 +240,7 @@ P / Point    （落回行动）── "So if we fix that by Thursday, we can shi
 | `What's your biggest weakness?` | 拒绝假缺点（`I work too hard.`），选**真实但非致命的短板 + 已采取的改进动作** | `Earlier in my career, / I tended to say yes to too many requests. / Now I track capacity weekly / and negotiate trade-offs upfront.` |
 | `Why are you leaving?` | **绝不抱怨前东家或前老板**，聚焦“向前看（追求更大影响/新方向）” | `I learned a lot there, / and now I'm looking for a role with [broader scope / stronger technical depth / global collaboration].` |
 
-### 第 18 课 `【核心必学】` 行为面试 STAR 回答法：把经历讲成有量化结果的英文故事
+#### 2. 行为面试 STAR 回答法：把经历讲成有量化结果的英文故事
 
 外企面试官常问 `Tell me about a time when...`，统一套用 **STAR** 结构，**把 60% 时间放在 A（Action，我具体做了什么）和 R（Result，量化结果与复盘）**，不要只说 `We did...`（要明确你的个人动作 `I did...`）。
 
@@ -244,7 +263,9 @@ R - Result (结果+反思，1–2 句)── "Drop-off fell by 12%, recovering r
 | 跨团队推动 | `influenced without authority` | `I framed the proposal around their top KPI...` |
 | 模糊需求破局 | `worked with ambiguity` | `I drafted a lightweight spec, got early buy-in, and iterated weekly...` |
 
-### 第 19 课 `【进阶精通】` 技术/业务深挖与反问面试官：展示判断力而不是背稿
+### 第 11 课 技术/业务深挖与反问面试官：展示判断力而不是背稿等 2 个连续主题
+
+#### 1. 技术/业务深挖与反问面试官：展示判断力而不是背稿
 
 | 环节 | 高分表达模板 |
 | --- | --- |
@@ -254,7 +275,7 @@ R - Result (结果+反思，1–2 句)── "Drop-off fell by 12%, recovering r
 | 反问：真实痛点 | `What's the biggest bottleneck / the team is trying to solve right now?` |
 | 反问：协作方式 | `How do decisions usually get made / when engineering and product disagree?` |
 
-### 第 20 课 `【进阶精通】` 英文谈薪（Salary Negotiation）与 Offer 沟通
+#### 2. 英文谈薪（Salary Negotiation）与 Offer 沟通
 
 **核心原则**：先确认对方有强烈录用意愿（拿到口头/书面 Offer 后），再谈具体包裹；报价始终用**市场价值与岗位影响**做锚点，不提“我房租贵/需要攒钱”。
 
@@ -266,7 +287,7 @@ R - Result (结果+反思，1–2 句)── "Drop-off fell by 12%, recovering r
 | 谈不了底薪时争取替代项 | `If base is capped, / could we look at a sign-on bonus, / equity, / or an earlier performance review?` |
 | 争取考虑时间 | `Thanks so much for putting this together. / Could I take until [Day] / to review the details and get back to you?` |
 
-### 第 21 课 `【进阶精通】` 婉拒需求、推脱额外工作与争取资源（Pushback & Buy-in）
+### 第 12 课 `【进阶精通】` 婉拒需求、推脱额外工作与争取资源（Pushback & Buy-in）
 
 职场成熟的标志不是“什么都答应”，而是**把拒绝变成一道优先级选择题**（Yes, if... / Either... or...）。
 
@@ -277,9 +298,11 @@ R - Result (结果+反思，1–2 句)── "Drop-off fell by 12%, recovering r
 | 拒绝不合理排期 | `That's impossible.` | `To hit Friday reliably, / we'd need to cut [X] / or pull in one extra engineer. / How should we proceed?` |
 | 向上争取资源 | `We need more headcount.` | `Adding one analyst would cut turnaround from 5 days to 1, / unlocking [Business Impact].` |
 
-## 阶段五：跨文化礼貌梯度、邮件 IM 与 21 天开口计划（第 22–28 课）
+## 阶段五：跨文化礼貌梯度、邮件 IM 与 21 天开口计划（第 13–16 课）
 
-### 第 22 课 `【进阶精通】` 跨文化礼貌梯度：Direct vs Indirect 与软化表达（Softening）
+### 第 13 课 跨文化礼貌梯度：Direct vs Indirect 与软化表达（Softening）等 2 个连续主题
+
+#### 1. 跨文化礼貌梯度：Direct vs Indirect 与软化表达（Softening）
 
 同样的需求，对直来直去的北美同事、偏含蓄的英式团队、或层级分明的跨国高层，语气软硬完全不同。
 
@@ -292,7 +315,7 @@ R - Result (结果+反思，1–2 句)── "Drop-off fell by 12%, recovering r
 
 - **四大高频软化器（Softeners）**：① `just`（`just checking in`）；② `a bit / slightly`（`a bit behind`）；③ `would / could / might`（替代 `must / need to`）；④ `seem to / tend to`（`there seems to be a mismatch`，避免直接指责对方出错）。
 
-### 第 23 课 `【进阶精通】` 英文商务邮件五段式：主题行、开场、核心诉求、截止日、结尾
+#### 2. 英文商务邮件五段式：主题行、开场、核心诉求、截止日、结尾
 
 ```text
 1. Subject  (主题行)  ── [Action Required] Q3 Budget Approval — Due Fri Oct 18
@@ -308,7 +331,10 @@ R - Result (结果+反思，1–2 句)── "Drop-off fell by 12%, recovering r
 | `[FYI]` | 仅供参考，无需回复 | 会议纪要、状态周报、信息同步 |
 | `[Urgent]` / `[Blocker]` | 真正紧急（严禁滥用） | 线上故障、当天必须解决的阻塞 |
 
-### 第 24 课 `【进阶精通】` 高频邮件模板：催进度、道歉、同步变更、跨部门求协助
+### 第 14 课 高频邮件模板：催进度、道歉、同步变更、跨部门求协助等 2 个连续主题
+
+#### 1. 高频邮件模板：催进度、道歉、同步变更、跨部门求协助
+
 **一句话：高频邮件模板：催进度、道歉、同步变更、跨部门求协助。**
 
 - **礼貌催进度（Follow-up）**：
@@ -319,7 +345,8 @@ R - Result (结果+反思，1–2 句)── "Drop-off fell by 12%, recovering r
   - `Hi all, / Quick heads-up that we're adjusting [Plan] from [Old] to [New], due to [Brief Reason]. / Impact: [What changes]. / Let me know by [Time] if this raises any concerns.`
 - **跨部门求协助（Cross-team Ask）**：
   - `Hi [Name], / Hope your week is going well. / We're working on [Goal] and could use your help with [Specific Ask, ~15 min]. / All context is linked below. / Would [Time Option] work on your end?`
-### 第 25 课 `【进阶精通】` Slack / Teams 即时沟通规范：简短、异步友好、少发“Hi”就消失
+
+#### 2. Slack / Teams 即时沟通规范：简短、异步友好、少发“Hi”就消失
 
 国际远程团队最反感的 IM 习惯之一是发一条 `Hi`，然后等对方回 `Hey` 才打正文（称为 **No-Hello 原则**）。
 
@@ -331,7 +358,9 @@ R - Result (结果+反思，1–2 句)── "Drop-off fell by 12%, recovering r
 
 - **常用办公缩写速懂**：`EOD`（今天下班前）、`EOW`（本周五前）、`ETA`（预计完成时间）、`OOO`（休假/不在办公室）、`LGTM`（Looks good to me）、`PTAL`（Please take a look）、`WFH`（居家办公）、`TBH`（说实话）。
 
-### 第 26 课 `【进阶精通】` 英文口语常见“中式直译”修正清单
+### 第 15 课 英文口语常见“中式直译”修正清单等 2 个连续主题
+
+#### 1. 英文口语常见“中式直译”修正清单
 
 | 中式直译（不自然或易误解） | 地道职场表达 | 说明 |
 | --- | --- | --- |
@@ -344,7 +373,7 @@ R - Result (结果+反思，1–2 句)── "Drop-off fell by 12%, recovering r
 | `I'm very busy, no time.` | `I'm a bit stretched right now.` | 更职业委婉 |
 | `Let's discuss about it.` | `Let's discuss it.` | `discuss` 及物动词，不加 `about` |
 
-### 第 27 课 `【进阶精通】` 用 AI / 录音自练口语的闭环：跟读、复述、模拟面试与纠错
+#### 2. 用 AI / 录音自练口语的闭环：跟读、复述、模拟面试与纠错
 
 没人陪练完全不是借口，把**单人开口训练**做成可核查的闭环：
 
@@ -353,7 +382,7 @@ R - Result (结果+反思，1–2 句)── "Drop-off fell by 12%, recovering r
 3. **回听自检两遍**：第一遍只数“卡壳/无意义 `um` 次数”和“结论是否在前 10 秒”；第二遍把磕绊的 2 句话改写顺。
 4. **二次重录（Retake）**：立刻再录一遍同题 60 秒，对比流畅度。同一主题说第 2–3 遍时，神经通路才真正固化。
 
-### 第 28 课 `【进阶精通】` 21 天职场开口训练计划：每天练一个高频场景，形成条件反射
+### 第 16 课 `【进阶精通】` 21 天职场开口训练计划：每天练一个高频场景，形成条件反射
 
 | 周期 | 每日主题（每天只攻克 1 题，录 60 秒） | 完成标志 |
 | --- | --- | --- |

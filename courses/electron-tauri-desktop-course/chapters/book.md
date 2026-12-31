@@ -1,12 +1,14 @@
-# Electron / Tauri 2 跨平台桌面开发：架构、IPC 安全、原生能力与打包签名（28 课 + 3 附录）
+# Electron / Tauri 2 跨平台桌面开发：架构、IPC 安全、原生能力与打包签名（15 课 + 3 附录）
 
 
 > **边界与合规/安全提示**：桌面客户端拥有高于浏览器的本地文件系统、进程启动与系统凭证访问权限。严禁在渲染层直接暴露 Node/Shell 原生权限，严禁加载未校验的远端可执行脚本或未签名的更新包；涉及用户文件、剪切板、诊断日志与本地数据库时，须遵循最小权限与本地优先脱敏原则。跨语言与前置基础可参考 [《TypeScript 核心语言》](../typescript-language-course/TypeScript零基础到类型体操与工程实战教程.html) 与 [《Rust 系统开发》](../rust-systems-course/Rust与内存安全系统开发实战教程.html)。
 > **主流开发工具 / IDE**：推荐使用 **VS Code（搭配 Volar / ESLint / rust-analyzer 插件）** 或 **RustRover / WebStorm**（勿用系统记事本编写代码）。
 
-## 阶段一：选型全景与桌面应用架构底座（第 1–5 课）
+## 阶段一：选型全景与桌面应用架构底座（第 1–3 课）
 
-### 第 1 课 `【零基础必修】` Electron vs Tauri 2 vs Qt 6：打包体积、内存与生态选型对比
+### 第 1 课 Electron vs Tauri 2 vs Qt 6：打包体积、内存与生态选型对比等 2 个连续主题
+
+#### 1. Electron vs Tauri 2 vs Qt 6：打包体积、内存与生态选型对比
 
 做跨平台桌面端不是“哪个火选哪个”，而是把渲染引擎成本、原生能力深度和团队技能栈摆到桌面上做工程权衡。下面这张对照表是立项评审的基准线：
 
@@ -22,7 +24,7 @@
 
 > **生产避坑**：如果你的产品目标用户运行在老旧 Windows 7 或内网无 WebView2 运行时的机器上，Electron 内置运行时更省心；若追求低内存常驻、小包分发且团队愿意维护少量 Rust 胶水代码，优先选 Tauri 2。
 
-### 第 2 课 `【零基础必修】` Electron 三层进程模型：Main / Preload / Renderer 职责边界
+#### 2. Electron 三层进程模型：Main / Preload / Renderer 职责边界
 
 Electron 本质上是“一个主协调进程 + 多个隔离的网页渲染进程”，中间靠受控的 Preload 脚本搭桥：
 
@@ -45,7 +47,9 @@ Electron 本质上是“一个主协调进程 + 多个隔离的网页渲染进�
 
 > **生产避坑**：永远不要把渲染进程当成“可以随便读磁盘的本地代码”。一旦 UI 引入的某个第三方富文本组件、Markdown 预览器或广告位出现 XSS（跨站脚本攻击），攻击者只能影响沙箱内的 DOM（网页文档结构树），无法穿透到主进程拿系统权限。
 
-### 第 3 课 `【零基础必修】` Tauri 2 核心架构：Rust Core + 系统 WebView + 前后端解耦
+### 第 2 课 Tauri 2 核心架构：Rust Core + 系统 WebView + 前后端解耦等 2 个连续主题
+
+#### 1. Tauri 2 核心架构：Rust Core + 系统 WebView + 前后端解耦
 
 Tauri 2 彻底移除了内置 Chromium 与 Node.js 运行时，改由操作系统原生 WebView 承担界面渲染，由编译为本地机器码的 Rust Core 掌管系统能力与权限校验：
 
@@ -64,7 +68,7 @@ Tauri 2 彻底移除了内置 Chromium 与 Node.js 运行时，改由操作系�
 
 > **生产避坑**：Linux 发行版上的 WebKitGTK 对部分新 CSS 特性（如复杂 `backdrop-filter` 与 WebGL 混合）表现与 Chromium 略有差异，跨端测试阶段必须在目标系统实机验收排版与字体回退。
 
-### 第 4 课 `【零基础必修】` 初始化跨平台工程：Electron Vite 与 Tauri 2 目录骨架
+#### 2. 初始化跨平台工程：Electron Vite 与 Tauri 2 目录骨架
 
 无论选哪条路线，第一天就要把**主逻辑、桥接层、前端 UI 与共享契约**物理隔离，避免后期代码缠成一团。
 
@@ -90,7 +94,7 @@ desktop-tauri/
 
 > **生产避坑**：在 Tauri 2 中把主要初始化逻辑放在 `src-tauri/src/lib.rs` 并暴露 `run()` 函数，`main.rs` 仅调用它——这是 Tauri 2 同时兼容桌面端与移动端编译入口的标准约定。
 
-### 第 5 课 `【核心必学】` 跨平台差异基线：macOS / Windows / Linux 路径、窗口与快捷键习惯
+### 第 3 课 `【核心必学】` 跨平台差异基线：macOS / Windows / Linux 路径、窗口与快捷键习惯
 
 跨平台最容易踩的不是内核 Bug，而是“在一个平台写爽了，到另一个平台处处别扭”。上线前对照以下基线做一次适配：
 
@@ -106,9 +110,11 @@ desktop-tauri/
 
 ---
 
-## 阶段二：Electron 安全铁律与类型安全 IPC（第 6–11 课）
+## 阶段二：Electron 安全铁律与类型安全 IPC（第 4–7 课）
 
-### 第 6 课 `【核心必学】` 安全铁律 #1：禁用 `nodeIntegration`、强制 `contextIsolation` 与 `sandbox`
+### 第 4 课 安全铁律 #1：禁用 `nodeIntegration`、强制 `contextIsolation` 与 `sandbox等 2 个连续主题
+
+#### 1. 安全铁律 #1：禁用 `nodeIntegration`、强制 `contextIsolation` 与 `sandbox
 
 Electron 安全漏洞绝大多数源于“为了图省事在渲染层直接 `require('fs')`”。创建 `BrowserWindow` 时必须锁定以下 `webPreferences` 基线：
 
@@ -137,7 +143,7 @@ export function createMainWindow(): BrowserWindow {
 
 > **生产避坑**：开启 `sandbox: true` 后，Preload 脚本里不能随便 `require` 任意第三方 npm 包，只允许使用 Electron 沙箱允许的少量内置能力与打包后的纯 JS 工具函数——这正是逼你保持 Preload 极简的好约束。
 
-### 第 7 课 `【核心必学】` 安全铁律 #2：CSP 内容安全策略、外链白名单与拦截 `will-navigate`
+#### 2. 安全铁律 #2：CSP 内容安全策略、外链白名单与拦截 `will-navigate
 
 即便关掉了 `nodeIntegration`，若允许窗口随意跳转到第三方页面或执行内联脚本，仍可能造成凭证窃取与钓鱼伪装。在主进程同时加上 CSP 响应头与导航拦截：
 
@@ -181,7 +187,9 @@ export function installSecurityGuards(): void {
 
 > **生产避坑**：调用 `shell.openExternal(url)` 前必须校验协议与域名白名单！不加校验直接把渲染层传来的字符串丢给 `openExternal`，在 Windows/macOS 上可能触发 `file:` 或自定义协议链式执行风险。
 
-### 第 8 课 `【核心必学】` Preload 桥梁设计：用 `contextBridge.exposeInMainWorld` 暴露最小 API
+### 第 5 课 Preload 桥梁设计：用 `contextBridge.exposeInMainWorld` 暴露最小 API等 2 个连续主题
+
+#### 1. Preload 桥梁设计：用 `contextBridge.exposeInMainWorld` 暴露最小 API
 
 Preload 的设计原则是**暴露“业务意图”，而不是暴露“底层能力”**。绝不能把 `ipcRenderer.invoke` 原封不动挂到 `window` 上，否则页面脚本能任意调用所有内部通道。
 
@@ -206,7 +214,7 @@ contextBridge.exposeInMainWorld('desktopApi', Object.freeze(desktopApi));
 
 > **生产避坑**：事件订阅函数务必返回取消订阅的 `cleanup` 闭包（如上例 `removeListener`），并且不要把 `Electron.IpcRendererEvent` 原对象透传给渲染层，否则渲染层会顺藤摸瓜拿到 `event.sender`。
 
-### 第 9 课 `【核心必学】` IPC 通信模式：`invoke/handle` 双向异步 vs `send/on` 单向通知
+#### 2. IPC 通信模式：`invoke/handle` 双向异步 vs `send/on` 单向通知
 
 Electron IPC 分为两类典型语义，混用会导致异常吞没或内存泄漏：
 
@@ -219,7 +227,7 @@ Electron IPC 分为两类典型语义，混用会导致异常吞没或内存泄�
 
 > **生产避坑**：在 `ipcMain.handle` 注册前先核验 `event.senderFrame?.url` 是否来自受信任的本地页面源，防止未来接入多标签页或 iframe 时被非预期子框架调用。
 
-### 第 10 课 `【核心必学】` 类型安全 IPC 封装：共享契约 Schema 与参数运行时校验
+### 第 6 课 `【核心必学】` 类型安全 IPC 封装：共享契约 Schema 与参数运行时校验
 
 TypeScript 的类型只在编译期生效，IPC 边界传输的是结构化克隆后的运行时数据。推荐用“通道常量 + Zod Schema”双保险：
 
@@ -257,7 +265,7 @@ export function registerNoteHandlers(saveToDb: (input: SaveNoteInput) => Promise
 
 > **生产避坑**：给所有字符串/数组字段加上 `.max()` 上限，防止渲染层异常死循环发来数百 MB 字符串把主进程内存撑爆。
 
-### 第 11 课 `【核心必学】` Electron 文件、对话框与协议安全：自定义 `app://` 协议防目录穿越
+### 第 7 课 `【核心必学】` Electron 文件、对话框与协议安全：自定义 `app://` 协议防目录穿越
 
 打包后避免直接用 `file://` 加载本地静态资源（`file://` 同源限制混乱且易受相对路径攻击），改用 `protocol.handle` 注册自定义 `app://` 协议并严格防目录穿越（`../`）：
 
@@ -285,9 +293,11 @@ export function registerAppProtocol(rendererDistDir: string): void {
 
 ---
 
-## 阶段三：Tauri 2 Commands 与 Capabilities 权限模型（第 12–17 课）
+## 阶段三：Tauri 2 Commands 与 Capabilities 权限模型（第 8–10 课）
 
-### 第 12 课 `【核心必学】` Tauri 2 `#[tauri::command]` 与异步状态管理 `tauri::State`
+### 第 8 课 Tauri 2 `#[tauri::command]` 与异步状态管理 `tauri::State等 2 个连续主题
+
+#### 1. Tauri 2 `#[tauri::command]` 与异步状态管理 `tauri::State
 
 Tauri 2 的每个后端接口都是一个带 `#[tauri::command]` 宏的 Rust 函数，共享连接池或配置通过 `tauri::State` 安全注入：
 
@@ -323,7 +333,7 @@ pub async fn get_note(id: String, state: State<'_, AppState>) -> Result<NoteDto,
 
 > **生产避坑**：只要命令内部涉及磁盘 IO、SQLite 查询或网络请求，就必须声明为 `async fn`（或在同步命令里用 `spawn_blocking`），否则会直接阻塞主线程导致整个桌面窗口无响应。
 
-### 第 13 课 `【核心必学】` 前端调用与事件双向通信：`invoke`、`listen` 与 `Channel` 流式输出
+#### 2. 前端调用与事件双向通信：`invoke`、`listen` 与 `Channel` 流式输出
 
 Tauri 2 除了传统的 `invoke` 与全局 `listen` 事件外，还引入了高性能的 **`Channel<T>`**，专门用于文件下载进度、AI Token 流式输出、日志尾部推送等高频单向流：
 
@@ -348,7 +358,9 @@ export async function runExportTask(
 
 > **生产避坑**：高频进度（如每秒上百次）切忌用全局 `app.emit()` 广播，改用 `Channel<T>` 点对点回传，避免无谓的 JSON 跨窗口广播开销。
 
-### 第 14 课 `【核心必学】` Tauri 2 Capabilities 权限系统：最小权限声明与 ACL 隔离
+### 第 9 课 Tauri 2 Capabilities 权限系统：最小权限声明与 ACL 隔离等 2 个连续主题
+
+#### 1. Tauri 2 Capabilities 权限系统：最小权限声明与 ACL 隔离
 
 Tauri 2 相比 Tauri 1 最大的安全升级就是 **Capabilities 声明式 ACL**：每个窗口默认零权限，必须显式列出允许调用的插件能力与作用域（scope）：
 
@@ -371,7 +383,7 @@ Tauri 2 相比 Tauri 1 最大的安全升级就是 **Capabilities 声明式 ACL*
 
 > **生产避坑**：永远不要为了省事给生产窗口写 `"fs:default"` 或 `"shell:allow-execute"` 无参数通配符；精确到子窗口（`"windows": ["settings"]`）和目录通配（`$APPDATA/reports/**`）才是 Capabilities 的正确用法。
 
-### 第 15 课 `【核心必学】` Rust 端错误处理与类型契约：`thiserror` 序列化给 TypeScript
+#### 2. Rust 端错误处理与类型契约：`thiserror` 序列化给 TypeScript
 
 把所有错误都 `.map_err(|e| e.to_string())` 会让前端只能靠正则匹配错误文案决定弹什么提示。生产项目推荐使用结构化错误枚举：
 
@@ -412,7 +424,9 @@ impl Serialize for AppError {
 
 > **生产避坑**：永远不要把数据库表结构、绝对磁盘路径或完整堆栈直接透传给 UI 提示框；原始错误写入本地滚动日志文件，向前端返回稳定的 `code` 与友好 `message`。
 
-### 第 16 课 `【核心必学】` 安全边界审计：拒绝任意 Shell 执行、路径规范化与 CSP 锁定
+### 第 10 课 安全边界审计：拒绝任意 Shell 执行、路径规范化与 CSP 锁定等 2 个连续主题
+
+#### 1. 安全边界审计：拒绝任意 Shell 执行、路径规范化与 CSP 锁定
 
 即使后端是内存安全的 Rust，只要开放了不加校验的文件路径或命令行参数，一样会出现命令注入与任意文件覆盖：
 
@@ -422,7 +436,7 @@ impl Serialize for AppError {
 
 > **生产避坑**：Tauri 的 `shell` 插件在 Windows 上打开 `.bat` / `.cmd` 时同样存在参数转义注入风险；只允许执行预编译、绝对路径可控且通过白名单验证的 Sidecar 二进制。
 
-### 第 17 课 `【核心必学】` 从 Electron 渐进迁移至 Tauri 2：Web 层复用与能力替换清单
+#### 2. 从 Electron 渐进迁移至 Tauri 2：Web 层复用与能力替换清单
 
 成熟项目不需要一次性推倒重写，可先抽离前端层里所有直接引用 `window.require` / `ipcRenderer` 的代码为统一的 `DesktopAdapter` 接口，再逐项替换实现：
 
@@ -438,9 +452,11 @@ impl Serialize for AppError {
 
 ---
 
-## 阶段四：原生系统能力与本地数据持久化（第 18–23 课）
+## 阶段四：原生系统能力与本地数据持久化（第 11–13 课）
 
-### 第 18 课 `【核心必学】` 本地 SQLite 嵌入式存储：WAL、迁移脚本与防多窗口写锁
+### 第 11 课 本地 SQLite 嵌入式存储：WAL、迁移脚本与防多窗口写锁等 2 个连续主题
+
+#### 1. 本地 SQLite 嵌入式存储：WAL、迁移脚本与防多窗口写锁
 
 桌面端本地数据存储首选 SQLite（深入原理与调优见 [《SQLite 与本地优先》](../sqlite-local-first-course/SQLite嵌入式数据库与LocalFirst应用实战教程.html)）。无论在 Electron 主进程还是 Tauri Rust 核心，连接建立时都必须执行这组生产 `PRAGMA`：
 
@@ -453,7 +469,7 @@ PRAGMA busy_timeout = 5000;         -- 遇锁等待 5 秒避免瞬时报错
 
 > **生产避坑**：多窗口桌面应用绝不能让每个窗口各自开直连写 SQLite！务必统一收敛到主进程 / Rust Core 的单个仓储服务（单一写队列），版本升级用 `PRAGMA user_version` 驱动幂等迁移脚本，并在迁移前自动备份 `.db` 文件。
 
-### 第 19 课 `【核心必学】` 文件系统与监听：安全读写应用目录、原子落盘与防数据损坏
+#### 2. 文件系统与监听：安全读写应用目录、原子落盘与防数据损坏
 
 桌面软件随时可能遇到笔记本断电、强杀进程或杀毒软件短暂占用文件。直接 `writeFileSync(configPath, json)` 一旦写到一半崩了，配置文件就会变成 0 字节导致下次打不开软件。标准做法是**原子落盘（写临时文件 → `fsync` → 原子重命名覆盖）**：
 
@@ -479,7 +495,9 @@ export async function writeFileAtomic(targetPath: string, content: string): Prom
 
 > **生产避坑**：Windows 下杀毒软件扫描或旧句柄未释放可能导致 `fs.rename` 偶发 `EPERM` / `EBUSY`，建议封装 3 次短间隔退避重试；同时将临时文件建在目标文件**同一目录**，保证在同一磁盘分区内完成原子移动。
 
-### 第 20 课 `【核心必学】` 多窗口管理：单实例锁、主/子窗口生命周期与窗口状态持久化
+### 第 12 课 多窗口管理：单实例锁、主/子窗口生命周期与窗口状态持久化等 2 个连续主题
+
+#### 1. 多窗口管理：单实例锁、主/子窗口生命周期与窗口状态持久化
 
 双击两次桌面图标不该弹出两个互抢数据库的进程。桌面应用启动第一件事是抢占**单实例锁（Single Instance Lock）**：
 
@@ -506,7 +524,7 @@ export function ensureSingleInstance(getMainWindow: () => BrowserWindow | null):
 
 > **生产避坑**：持久化窗口宽高与位置 `(x, y, width, height)` 后，下次启动必须校验该坐标是否仍在当前连接的任意显示器 `workArea` 范围内——用户拔掉外接副屏后直接按旧坐标恢复，窗口会跑到屏幕外面“凭空消失”。
 
-### 第 21 课 `【核心必学】` 系统托盘、应用菜单与上下文菜单跨平台适配
+#### 2. 系统托盘、应用菜单与上下文菜单跨平台适配
 
 托盘与菜单直接决定了桌面应用“像不像原生软件”：
 
@@ -516,7 +534,9 @@ export function ensureSingleInstance(getMainWindow: () => BrowserWindow | null):
 
 > **生产避坑**：在 macOS 上删除应用菜单中的“编辑（复制/粘贴/全选）”角色（`role: 'copy'` 等）会导致输入框内 `Cmd+C` / `Cmd+V` 失效！自定义菜单时务必保留标准 Edit 角色。
 
-### 第 22 课 `【核心必学】` 全局快捷键、原生通知、剪贴板与深色模式联动
+### 第 13 课 全局快捷键、原生通知、剪贴板与深色模式联动等 2 个连续主题
+
+#### 1. 全局快捷键、原生通知、剪贴板与深色模式联动
 
 系统级交互要遵循“克制且可撤销”的礼仪：
 
@@ -527,7 +547,7 @@ export function ensureSingleInstance(getMainWindow: () => BrowserWindow | null):
 
 > **生产避坑**：在 macOS 上发送原生通知或访问屏幕录制/辅助功能权限前，务必先检测系统授权状态并给出清晰引导文案，避免弹窗被拒绝后功能静默失效。
 
-### 第 23 课 `【进阶精通】` 桌面端 AI Sidecar 架构：挂载 Python / llama.cpp 子进程与健康回收
+#### 2. 桌面端 AI Sidecar 架构：挂载 Python / llama.cpp 子进程与健康回收
 
 想把本地模型推理（`llama.cpp`）、文档解析或 Python 自动化引擎（参考 [《Python 零基础到就业》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html)）打包进桌面端，主流方案是 **Sidecar（伴生子进程）架构**：
 
@@ -550,9 +570,11 @@ export function ensureSingleInstance(getMainWindow: () => BrowserWindow | null):
 
 ---
 
-## 阶段五：打包、代码签名、自动更新与性能监控（第 24–28 课）
+## 阶段五：打包、代码签名、自动更新与性能监控（第 14–15 课）
 
-### 第 24 课 `【核心必学】` 打包与安装器实战：`electron-builder` 与 Tauri Bundler（NSIS/DMG/AppImage）
+### 第 14 课 打包与安装器实战：`electron-builder` 与 Tauri Bundler（NSIS/DMG/AppImage）等 2 个连续主题
+
+#### 1. 打包与安装器实战：`electron-builder` 与 Tauri Bundler（NSIS/DMG/AppImage）
 
 打包脚本必须进版本库并可在 CI 中稳定复现，严禁依赖某台开发机桌面的手工拖拽打包：
 
@@ -585,7 +607,7 @@ linux:
 
 > **生产避坑**：macOS 发布的自动更新必须同时产出 **`zip`（更新器解压替换用）** 与 **`dmg`（首次安装分发用）**；Windows 推荐 `perMachine: false` 按当前用户目录安装，既减少 UAC 弹窗拦截，也降低更新权限失败率。
 
-### 第 25 课 `【核心必学】` Windows Authenticode 与 macOS Developer ID 代码签名 + 公证
+#### 2. Windows Authenticode 与 macOS Developer ID 代码签名 + 公证
 
 未签名的安装包在 Windows 会弹刺眼的 SmartScreen 拦截框，在 macOS 会直接提示“已损坏，无法打开”。签名流程如下：
 
@@ -600,7 +622,9 @@ CI 构建产物 (.exe/.msi/.app/.dmg)
 
 > **生产避坑**：签名时**务必附加 RFC 3161 时间戳服务器**。否则证书一旦到期，以前发布过的所有历史版本安装包都会突然变成“签名已失效”。另外证书私钥（`.pfx` / `.p12`）只能存在 CI 加密 Secret 或硬件密钥库中，绝不能提交进 Git 仓库。
 
-### 第 26 课 `【进阶精通】` 自动更新安全校验：签名验签、增量更新与灰度回滚防篡改
+### 第 15 课 自动更新安全校验：签名验签、增量更新与灰度回滚防篡改等 3 个连续主题
+
+#### 1. 自动更新安全校验：签名验签、增量更新与灰度回滚防篡改
 
 自动更新本质上是“让软件自动下载并执行一段远端代码”，一旦渠道被劫持后果极其严重。安全底线如下：
 
@@ -610,7 +634,7 @@ CI 构建产物 (.exe/.msi/.app/.dmg)
 
 > **生产避坑**：在用户正在编辑文档或写 SQLite 事务时，绝不能静默强制重启！统一采用“后台下载完成 → 校验通过 → 顶部非阻塞提示‘重启以应用更新’”，等用户确认或下次退出时替换。
 
-### 第 27 课 `【进阶精通】` 内存与冷启动性能优化：懒加载、WebView 复用与包体积裁剪
+#### 2. 内存与冷启动性能优化：懒加载、WebView 复用与包体积裁剪
 
 桌面端用户对“双击到看见首屏”的耗时极其敏感。按收益排序抓这四件事：
 
@@ -621,7 +645,7 @@ CI 构建产物 (.exe/.msi/.app/.dmg)
 
 > **生产避坑**：Rust 发布优化开启 `strip = true` 会剔除崩溃堆栈符号；上线前务必在 CI 把带符号的二进制或 PDB/dSYM 归档到私有符号库，便于事后还原线上崩溃栈。
 
-### 第 28 课 `【进阶精通】` 崩溃日志、离线诊断包、隐私合规与反恶意注入 Checklist
+#### 3. 崩溃日志、离线诊断包、隐私合规与反恶意注入 Checklist
 
 桌面客户端运行在千奇百怪的终端环境里，**可控的离线诊断包**是排障效率倍增器：
 
@@ -633,7 +657,7 @@ CI 构建产物 (.exe/.msi/.app/.dmg)
 
 ---
 
-#### 毕业最小交付（1 个能拿出手的作品）
+##### 毕业最小交付（1 个能拿出手的作品）
 
 **做什么**：做一个本地笔记桌面端的 IPC 安全内核：只允许白名单命令，拒绝目录穿越与畸形输入，并给出 Tauri 2 的落盘命令骨架。
 

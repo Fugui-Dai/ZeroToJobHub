@@ -24,9 +24,11 @@ Figma Variables (JSON) ──► Token 转换脚本 (CI 校验) ──► CSS Va
 业务页面 / 应用 ◄── 皮肤层 (Tailwind v4 @theme + cva) ◄── 无头行为层 (ARIA + 键盘 + 焦点机)
 ```
 
-## 阶段一：零基础 · Token、标尺与主题（第 1–5 课）
+## 阶段一：零基础 · Token、标尺与主题（第 1–3 课）
 
-### 第 1 课：从手写 CSS 到 Atomic CSS 的思维转换`【零基础必修】`
+### 第 1 课 从手写 CSS 到 Atomic CSS 的思维转换等 2 个连续主题
+
+#### 1. 从手写 CSS 到 Atomic CSS 的思维转换
 
 传统 BEM 把结构语义写进类名（如 `.order-card__price--danger`），原子类把单一视觉属性暴露为可组合工具（如 `text-sm font-semibold text-danger`）。Tailwind 扫描源码提取候选类，仅打包实际命中的规则。
 
@@ -55,7 +57,7 @@ Figma Variables (JSON) ──► Token 转换脚本 (CI 校验) ──► CSS Va
 
 <!-- WIDGET:token_scale_lab -->
 
-### 第 2 课：CSS Custom Properties 与三层 Design Token`【零基础必修】`
+#### 2. CSS Custom Properties 与三层 Design Token
 
 - **Primitive（基础层）**：色阶、间距、字体等原始值（如 `--p-blue-600`），与业务语义无关。
 - **Semantic（语义层）**：表达界面角色（如 `--bg-surface`、`--text-danger`、`--ring-focus`），是**明暗与多品牌切换的唯一接口**。
@@ -102,7 +104,9 @@ Figma Variables (JSON) ──► Token 转换脚本 (CI 校验) ──► CSS Va
 
 > 图解占位 `P-195`：基础色板→语义变量→组件样式三层 Design Token 映射图。目标文件 `assets/illustrations/tailwind-design-system-components/01-three-layer-design-tokens.webp`；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。
 
-### 第 3 课：间距、字号、圆角与阴影的标尺体系`【零基础必修】`
+### 第 2 课 间距、字号、圆角与阴影的标尺体系等 2 个连续主题
+
+#### 1. 间距、字号、圆角与阴影的标尺体系
 
 标尺把连续像素收束为离散节奏，通常以 `4px`（`0.25rem`）为最小原子格。
 
@@ -121,7 +125,7 @@ Figma Variables (JSON) ──► Token 转换脚本 (CI 校验) ──► CSS Va
 嵌套圆角遵循“外圆角 ≈ 内圆角 + 内边距”；标尺越少越易维持一致性。
 </details>
 
-### 第 4 课：暗黑模式不是简单反色`【零基础必修】`
+#### 2. 暗黑模式不是简单反色
 
 直接 `filter: invert(1)` 会破坏图片色相、降低阴影层次并导致高饱和亮色刺眼。合格的暗色模式需重新映射**表面亮度梯度**（越浮在上层的弹窗越亮）、**边框可见性**、**焦点环对比度**以及原生控件配色（`color-scheme`）。
 
@@ -153,7 +157,7 @@ Figma Variables (JSON) ──► Token 转换脚本 (CI 校验) ──► CSS Va
 暗底忌用纯黑 `#000` 配纯白 `#fff` 长文阅读；阴影弱化时改用 1px 亮灰边框与表面阶梯区分层级。
 </details>
 
-### 第 5 课：多品牌主题、密度与组件级覆盖`【核心必学】`
+### 第 3 课 ：多品牌主题、密度与组件级覆盖`【核心必学】`
 
 三类正交维度必须**独立挂载**，避免互相覆盖：
 
@@ -176,9 +180,51 @@ Figma Variables (JSON) ──► Token 转换脚本 (CI 校验) ──► CSS Va
 品牌/明暗控色系与字体，密度控高度与间距，组件级只作用于容器子树；严禁跨层相互篡改。
 </details>
 
-## 阶段二：入门 · Tailwind 工程与现代配置（第 6–11 课）
+#### 可视化速懂：零 CDN 离线模拟 4 张设计系统卡
 
-### 第 6 课：Tailwind v4 的 `@theme`、CSS 优先与扫描边界`【核心必学】`
+> 说明：下面全部用原生 CSS 等价模拟 Tailwind 类名的视觉效果，**零 CDN、离线可看**；真实项目仍应在构建阶段生成对应工具类，而不是手写这层模拟样式。
+
+```html-demo
+<style>
+  .p-4 { padding: 1rem; }
+  .bg-blue-600 { background: #2563eb; }
+  .text-white { color: #fff; }
+  .rounded-xl { border-radius: .75rem; }
+  .font-bold { font-weight: 700; }
+</style>
+<div class="p-4 bg-blue-600 text-white rounded-xl font-bold">Atomic CSS：一个类只做一件事</div>
+```
+
+```html-demo
+<style>
+  :root { --color-primary: #2563eb; --color-surface: #eff6ff; --radius-lg: 14px; --space-3: 12px; }
+  .token-card { padding: var(--space-3); background: var(--color-surface); border: 1px solid var(--color-primary); border-radius: var(--radius-lg); color: #1e3a8a; }
+</style>
+<div class="token-card">Semantic Token：颜色、间距、圆角都从变量来</div>
+```
+
+```html-demo
+<style>
+  .btn { border: 0; padding: 9px 14px; border-radius: 9px; background: #2563eb; color: #fff; cursor: pointer; }
+  .btn:hover { background: #1d4ed8; }
+  .btn:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+  .btn:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+</style>
+<button class="btn">hover / focus-visible</button>
+<button class="btn" disabled>disabled</button>
+```
+
+```html-demo
+<style>
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .tile { padding: 12px; border-radius: 10px; background: #dcfce7; color: #166534; }
+</style>
+<div class="grid"><div class="tile">响应式卡片 A</div><div class="tile">响应式卡片 B</div><div class="tile">响应式卡片 C</div></div>
+```
+
+## 阶段二：入门 · Tailwind 工程与现代配置（第 4–7 课）
+
+### 第 4 课 ：Tailwind v4 的 `@theme`、CSS 优先与扫描边界`【核心必学】`
 
 Tailwind v4 采用 CSS-first 配置（指令语法与版本变更以官方文档为准），直接用 `@theme` 把设计变量注册为工具类（同时暴露为 CSS 自定义属性）：
 
@@ -233,7 +279,9 @@ Tailwind CSS v4.x 的核心变化是 **Oxide** 新一代扫描与构建引擎，
 
 新项目把 token 层放在 `@theme`，再通过语义变量映射到组件主题；不要让组件直接依赖大量原始色号和魔法间距。迁移旧 v3 项目时，要先核对配置文件、插件、`@apply`、自定义 safelist 与第三方 UI 包，再比较 CSS 产物体积和暗色/亮色主题对比度。Oxide 并不自动解决设计系统治理：Token 命名、无障碍对比度、组件变体与版本化仍要有审查。验收时执行生产构建、检查输出 CSS 是否包含主题变量、键盘焦点和双主题渲染是否保持可用，不能只看开发服务器里类名有没有变色。
 
-### 第 7 课：移动优先断点与响应式组合`【核心必学】`
+### 第 5 课 移动优先断点与响应式组合等 2 个连续主题
+
+#### 1. 移动优先断点与响应式组合
 
 Tailwind 断点为 `min-width` 语义：无前缀类作用于所有屏幕（从 `0px` 起），`md:` / `lg:` 在视口达到阈值后**向上覆盖**。
 
@@ -253,7 +301,7 @@ Tailwind 断点为 `min-width` 语义：无前缀类作用于所有屏幕（从 
 先做单列可读与触控热区，再逐步放宽多列；页面级栅格用视口断点，独立组件用容器查询。
 </details>
 
-### 第 8 课：容器查询与组件自适应`【核心必学】`
+#### 2. 容器查询与组件自适应
 
 同一张统计卡片既可能放在 `240px` 窄侧栏，也可能放在 `640px` 主内容区。视口断点（`md:`）只看窗口宽度，无法感知父容器空间；容器查询（`@container`）让组件按**最近容器宽度**切换布局：
 
@@ -277,7 +325,9 @@ Tailwind 断点为 `min-width` 语义：无前缀类作用于所有屏幕（从 
 组件响应父容器而非窗口；仅在布局确实随容器分叉的边界声明 `@container`。
 </details>
 
-### 第 9 课：状态变体、`group` 与 `peer` 的边界`【核心必学】`
+### 第 6 课 状态变体、`group` 与 `peer` 的边界等 2 个连续主题
+
+#### 1. 状态变体、`group` 与 `peer` 的边界
 
 优先将样式直接绑定到真实语义状态（`aria-expanded`、`data-[state=open]`、`focus-visible`、`disabled`），而非单独维护一份容易失步的视觉 class：
 
@@ -302,7 +352,7 @@ Tailwind 断点为 `min-width` 语义：无前缀类作用于所有屏幕（从 
 ARIA/data 属性是唯一真实状态源，Tailwind 变体只做视觉投影。
 </details>
 
-### 第 10 课：`clsx`、`tailwind-merge` 与类名冲突治理`【核心必学】`
+#### 2. clsx`、`tailwind-merge` 与类名冲突治理
 
 `clsx` 负责按条件拼接字符串；`tailwind-merge` 识别 Tailwind 同一样式组（如 `px-4` 与 `px-0`），确保后者覆盖前者而非依赖 CSS 源表先后顺序：
 
@@ -328,7 +378,7 @@ export function cn(...inputs: ClassValue[]) {
 自定义 `@theme` 字体尺寸/颜色组若与默认命名重叠，需在 `extendTailwindMerge` 中同步注册组规则。
 </details>
 
-### 第 11 课：`cva` 与变体 API 设计`【核心必学】`
+### 第 7 课 ：`cva` 与变体 API 设计`【核心必学】`
 
 `cva`（`class-variance-authority`）将基础样式、语义变体、组合规则与默认值收敛为类型化 API：
 
@@ -379,9 +429,11 @@ export function Button({ intent, size, loading, className, disabled, children, .
 变体命名对齐业务语义（`intent`、`tone`、`density`），而非 CSS 属性名（`bgBlue`）。
 </details>
 
-## 阶段三：进阶 · 无头组件与可访问交互（第 12–17 课）
+## 阶段三：进阶 · 无头组件与可访问交互（第 8–10 课）
 
-### 第 12 课：无头组件：行为逻辑与视觉皮肤解耦`【核心必学】`
+### 第 8 课 无头组件：行为逻辑与视觉皮肤解耦等 2 个连续主题
+
+#### 1. 无头组件：行为逻辑与视觉皮肤解耦
 
 ```text
 ┌──────────────────────────────────────────────────────────┐
@@ -403,7 +455,7 @@ export function Button({ intent, size, loading, className, disabled, children, .
 
 > 图解占位 `P-196`：无头行为逻辑层与视觉皮肤层解耦的组件架构图。目标文件 `assets/illustrations/tailwind-design-system-components/02-headless-component-anatomy.webp`；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。
 
-### 第 13 课：Radix UI、React Aria 与 Ark UI 的选型`【核心必学】`
+#### 2. Radix UI、React Aria 与 Ark UI 的选型
 
 | 对比维度 | Radix UI | React Aria Components | Ark UI |
 | :--- | :--- | :--- | :--- |
@@ -420,7 +472,9 @@ export function Button({ intent, size, loading, className, disabled, children, .
 优先核验目标框架绑定、必须的 WAI-ARIA 键盘行为与长期维护成本，不看首页动效 demo。
 </details>
 
-### 第 14 课：shadcn/ui：源码复制而非黑盒依赖`【核心必学】`
+### 第 9 课 shadcn/ui：源码复制而非黑盒依赖等 3 个连续主题
+
+#### 1. shadcn/ui：源码复制而非黑盒依赖
 
 `shadcn/ui` 将组件源码直接写入你的仓库，**你同时获得完全控制权与维护升级责任**。底层依赖（如 Radix Primitives、`class-variance-authority`）仍存在于 `package.json`。
 
@@ -435,7 +489,7 @@ export function Button({ intent, size, loading, className, disabled, children, .
 源码入库即自担安全与 A11y 升级责任；无差异记录的复制件会在两次大版本迭代后失控。
 </details>
 
-### 第 15 课：焦点陷阱、初始焦点与焦点归还`【核心必学】`
+#### 2. 焦点陷阱、初始焦点与焦点归还
 
 模态 `Dialog` 打开与关闭的 4 个关键生命周期节点：
 1. **记录触发源**：打开前保存 `const opener = document.activeElement as HTMLElement | null`。
@@ -451,7 +505,7 @@ export function Button({ intent, size, loading, className, disabled, children, .
 优先复用原生 `<dialog>.showModal()` 或成熟无头库，避免手写漏洞百出的焦点陷阱。
 </details>
 
-### 第 16 课：Portal、层叠上下文与顶层弹层`【核心必学】`
+#### 3. Portal、层叠上下文与顶层弹层
 
 当按钮位于 `overflow: hidden` 或带 `transform` 的卡片内部时，局部子菜单会被裁切或被相邻卡片遮挡。Portal 把 DOM 挂载到 `document.body` 末尾（保留框架 Context 与合成事件冒泡），但须集中管理 `z-index` 层级 Token：
 
@@ -478,7 +532,7 @@ export function Button({ intent, size, loading, className, disabled, children, .
 层级是系统合同；Portal 只移动 DOM 节点，不自动处理滚动锁、焦点归还与 Escape 栈。
 </details>
 
-### 第 17 课：键盘模式：Escape、方向键与 roving tabindex`【核心必学】`
+### 第 10 课 ：键盘模式：Escape、方向键与 roving tabindex`【核心必学】`
 
 复合控件（Tabs、Toolbar、Menu、Listbox）采用 **roving tabindex**：整组只保留 **1 个** `Tab` 停靠点（当前项 `tabindex="0"`，其余 `tabindex="-1"`），组内靠方向键移动。
 
@@ -505,9 +559,11 @@ function moveTabIndex(keys: string[], currentIndex: number, key: string): number
 禁止给每个菜单项都设 `tabindex="0"`，否则键盘用户需要连续按十几次 Tab 才能离开导航组。
 </details>
 
-## 阶段四：深入 · 企业组件库工程（第 18–23 课）
+## 阶段四：深入 · 企业组件库工程（第 11–14 课）
 
-### 第 18 课：受控与非受控组件的状态合同`【核心必学】`
+### 第 11 课 受控与非受控组件的状态合同等 2 个连续主题
+
+#### 1. 受控与非受控组件的状态合同
 
 - **非受控**：调用方传 `defaultOpen` / `defaultValue`，组件内部持有状态。
 - **受控**：调用方传 `open` + `onOpenChange`（或 `value` + `onValueChange`），组件只发出变更请求，**最终状态以父级传入为准**。
@@ -543,7 +599,7 @@ export function useControllableState<T>({ value, defaultValue, onChange }: Contr
 同一组件生命周期内勿在受控与非受控之间切换（`value` 从 `undefined` 变具体值）；`defaultValue` 仅作初始值。
 </details>
 
-### 第 19 课：复合组件 Pattern 与 Context 边界`【核心必学】`
+#### 2. 复合组件 Pattern 与 Context 边界
 
 将 `Tabs` 拆成 `Tabs.Root`、`Tabs.List`、`Tabs.Trigger`、`Tabs.Content`，比塞进一个 20 个 prop 的大黑盒组件（`<Tabs items={[]} renderIcon={} headerExtra={} />`）灵活得多：
 
@@ -562,7 +618,7 @@ export function useControllableState<T>({ value, defaultValue, onChange }: Contr
 用 `useId()` 生成稳定唯一前缀，严禁靠数组下标或 DOM 顺序配对触发器与面板。
 </details>
 
-### 第 20 课：表单组件：Label、错误与校验时机`【核心必学】`
+### 第 12 课 ：表单组件：Label、错误与校验时机`【核心必学】`
 
 把可访问名称（`label`）、说明（`help`）与报错（`error`）用独立 ID 关联：
 
@@ -612,7 +668,9 @@ export function FormField({
 名称、提示、错误是三条独立语义关系；报错须用文字 + `aria-invalid` 双重表达，不得仅改边框色。
 </details>
 
-### 第 21 课：表格、排序、选择与虚拟滚动的设计系统接口`【核心必学】`
+### 第 13 课 表格、排序、选择与虚拟滚动的设计系统接口等 2 个连续主题
+
+#### 1. 表格、排序、选择与虚拟滚动的设计系统接口
 
 - **排序表头**：在 `<th scope="col" aria-sort="ascending | descending | none">` 内放 `<button type="button">` 触发排序，保证纯键盘可操作。
 - **三态勾选**：全选复选框须同步 `checkbox.indeterminate = selectedCount > 0 && selectedCount < total`（DOM 属性，无法仅靠 HTML 属性设置）。
@@ -633,7 +691,7 @@ export function FormField({
 批量操作条须明确“已选当前页 N 项”还是“跨页全量 M 项”，防止误删整表数据。
 </details>
 
-### 第 22 课：Drawer、Toast 与 Command 面板的反馈架构`【核心必学】`
+#### 2. Drawer、Toast 与 Command 面板的反馈架构
 
 按任务阻碍程度分级选择反馈容器：
 
@@ -652,7 +710,7 @@ export function FormField({
 关键错误绝不能在用户分心 4 秒后自动蒸发；不可用命令应显示禁用原因或引导权限入口。
 </details>
 
-### 第 23 课：图标规范、SVG Sprite 与 Storybook 文档`【核心必学】`
+### 第 14 课 ：图标规范、SVG Sprite 与 Storybook 文档`【核心必学】`
 
 统一图标 `viewBox` 网格（如 `0 0 24 24`）与 `strokeWidth`，颜色通过 `currentColor` 继承文字语义。
 
@@ -692,9 +750,11 @@ export function Icon({ name, size = 20, label, className, ...rest }: IconProps) 
 按钮已有文字时图标设为装饰性 `aria-hidden`；纯图标按钮在 `<button>` 上写 `aria-label`。
 </details>
 
-## 阶段五：精通 · 设计协作与发布治理（第 24–28 课）
+## 阶段五：精通 · 设计协作与发布治理（第 15–17 课）
 
-### 第 24 课：Figma Variables 与 Auto Layout 到前端 Token`【核心必学】`
+### 第 15 课 Figma Variables 与 Auto Layout 到前端 Token等 2 个连续主题
+
+#### 1. Figma Variables 与 Auto Layout 到前端 Token
 
 映射原则：**语义对语义，意图对约束**。Figma Auto Layout 的 `Gap` / `Padding` / `Fill` / `Hug` 对应 Flexbox/Grid 与容器宽度；Figma Variables 的 Mode（Light / Dark、Compact / Comfortable）对应 `[data-theme]` / `[data-density]`。
 
@@ -723,7 +783,7 @@ export function Icon({ name, size = 20, label, className, ...rest }: IconProps) 
 勿机械导出所有图层坐标；导出工具只搬运值，语义契约由设计与前端共同评审。
 </details>
 
-### 第 25 课：Token 同步流水线、版本与 PR 检查`【核心必学】`
+#### 2. Token 同步流水线、版本与 PR 检查
 
 ```text
 Figma Variables 导出 (JSON)
@@ -741,7 +801,9 @@ Figma Variables 导出 (JSON)
 单一事实源、可重复转换、差异可审阅；运行时永远只读取已构建的静态产物。
 </details>
 
-### 第 26 课：组件包打包、导出与 Tree Shaking`【核心必学】`
+### 第 16 课 组件包打包、导出与 Tree Shaking等 2 个连续主题
+
+#### 1. 组件包打包、导出与 Tree Shaking
 
 发布内部组件包时，避免把整套框架或全部图标打进消费端首屏 bundle：
 
@@ -773,7 +835,7 @@ Figma Variables 导出 (JSON)
 公开入口决定摇树边界与 API 稳定面；体积指标以真实消费端产物为准。
 </details>
 
-### 第 27 课：设计走查：把“感觉不对”变成可验证差异`【核心必学】`
+#### 2. 设计走查：把“感觉不对”变成可验证差异
 
 将主观评价拆解为可复现的工程工单：
 
@@ -787,7 +849,7 @@ Figma Variables 导出 (JSON)
 共性缺陷回流组件库或 Token 层修复，禁止在业务页面打 `!important` 补丁。
 </details>
 
-### 第 28 课：避免过度抽象与设计系统治理`【核心必学】`
+### 第 17 课 ：避免过度抽象与设计系统治理`【核心必学】`
 
 组件抽象遵循“**三次法则**”：同一模式在不同业务域稳定重复 3 次、语义合同一致时再进组件库；一次性活动页留在业务目录。
 
@@ -1006,22 +1068,7 @@ clsx 按条件组合类名字符串，tailwind-merge 识别同组冲突类并保
 ##### 最小实践闭环：给现有通知条做一次增量交付
 选取课程仓库中的 `Alert`，先列出商家需要的信息提示、成功、警告和危险四态，但只实现当前真正使用的前三态；把颜色映射到语义 Token，保留图标与文字的冗余表达。第二阶段接入关闭按钮和焦点返回，补键盘、200% 缩放及按钮名称检查；第三阶段生成组件清单并试打包一个业务页，确认未用变体可被裁剪。完成证据不是截图堆叠，而是一份最小发布包：变更说明、状态矩阵、键盘操作录屏或逐步记录、构建前后 CSS 体积，以及“没有采用某个变体”的取舍原因。
 
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条关键要点
-1. **改动自下而上**：先改 Token，再改组件，最后改页面；在业务页直接覆盖硬编码颜色，三个月后必然堆积十几种近似主色。
-2. **行为与皮肤分离**：禁用全部 CSS 仍可用键盘完成核心流程，说明无障碍与交互逻辑不依赖视觉表象。
-3. **公共组件四件套**：API 状态矩阵、键盘与读屏验收、Storybook 6 态场景、使用率与弃用记录。
-
-### 二、常见问题与排查顺序
-高频踩坑：动态拼接 Tailwind 类名导致线上丢样式；多个弹层各自监听全局 `keydown` 抢 `Escape`；只用红色表达错误；把活动页特例色塞进 global semantic；复制组件后从不审计安全与依赖更新。
-
-排查顺序：**① Elements 核验真实 DOM 属性（`aria-*`、`data-state`）与 Computed 变量 → ② 查构建 CSS 产物与 `@source` 扫描范围 → ③ 纯键盘与读屏树复现 → ④ 归因至 Token 层 / 皮肤层 / 行为层 → ⑤ 补充回归用例并更新组件文档**。
-
-### 三、随身工具箱与组合口诀
-- **工具**：Tailwind CSS 官方文档 & IntelliSense、Chrome DevTools Computed / Accessibility、Storybook、WCAG 对比度计算器、`pnpm audit` 与 Bundle Analyzer。
-- **组合口诀**：值进 Token，行为进无头，变体进 `cva`，合并进 `cn`，语义进 ARIA，稳定进文档。
-
+## 附录
 
 ### 零基础常见名词与缩写速查表
 
@@ -1040,15 +1087,3 @@ clsx 按条件组合类名字符串，tailwind-merge 识别同组冲突类并保
 | **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
 | **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
 | **`URL`** | Uniform Resource Locator | 统一资源定位符，就是浏览器地址栏里完整的网址 |
-
-
-### 精通级毕业验收项目与交付标准（Tailwind CSS、设计系统与可访问组件库实战（28 课 + 2 附录））
-
-- **综合实战任务**：独立交付一个包含表单校验、加载/空/报错态与移动端适配的小型静态/前端页面。核心检验术语：`ARIA`、`API`、`DOM`、`CSP`。
-- **安全与边界红线**：上线前校验资源相对路径大小写与第三方脚本依赖。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 浏览器零控制台报错，桌面与手机均无横向溢出，键盘可基本操作 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只画了“有数据”的理想图，一断网或输入空值就白屏 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

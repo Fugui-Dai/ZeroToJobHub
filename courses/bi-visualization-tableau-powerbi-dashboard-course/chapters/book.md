@@ -1,4 +1,4 @@
-# 商业智能（BI）与数据可视化精通：Tableau / Power BI / Superset、看板设计与数据叙事（32 课 + 3 附录）
+# 商业智能与数据可视化实战（32 课 + 3 附录）
 
 
 > **与现有课程的分工**：① 想练会计三表业财融合、预算滚动预测、量本利与 `RPA` 自动化 → [《业财融合与财务 BP 实战》](../finance-bp-powerbi-rpa-course/业财融合与财务BP实战_经营分析_PowerBI_DAX_RPA教程.html)；② 想从零学 Excel 函数、透视表与基础 Python 报表 → [《数据分析 Excel/SQL/BI》](../data-analysis-excel-bi/数据分析与办公自动化_Excel_SQL_Pandas_BI教程.html)；③ 想深挖列式数据库内核、物化视图与实时数仓 → [《ClickHouse 列式存储与实时 OLAP 实战》](../clickhouse-olap-realtime-analytics/ClickHouse_列式存储与实时OLAP实战教程.html)；④ 想专项攻坚 **通用 BI 工程、跨工具语义层建模、图表设计诚信与高管看板叙事** → **就是本课！**  

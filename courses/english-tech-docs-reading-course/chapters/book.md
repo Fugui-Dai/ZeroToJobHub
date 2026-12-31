@@ -1,9 +1,9 @@
-# 英文技术文档与论文速读：高效读懂 Docs、GitHub 与 AI 论文（24 课 + 3 附录）
+# 英文技术文档与论文速读：高效读懂 Docs、GitHub 与 AI 论文（12 课 + 3 附录）
 
 
 > **边界与使用提示**：本课面向需要直接阅读官方文档、GitHub 仓库、RFC/Design Doc、报错堆栈与 AI/CS 英文论文的开发者与学习者，目标是**建立无需逐句翻译的高速信息提取能力**。如基础语法与常用高频词仍薄弱，建议配合 [《实用英语（72 课）》](../practical-english-course/英语零基础到职场精通完整教程_1至72课.html) 同步巩固。本课所有英文术语、句例与模板均为通用工程与学术规范，阅读具体项目文档或论文时仍须结合其版本、前提假设与实验配置核实。
 
-## 阶段一：心法与核心词义——打通技术英文的“词根地基”（第 1–5 课）
+## 阶段一：心法与核心词义——打通技术英文的“词根地基”（第 1–3 课）
 
 ### 技术英文分流速读全景图
 
@@ -24,7 +24,9 @@
 | 契约边界词 | 决定代码能不能上线、会不会丢数据的条件词 | `unless`、`only if`、`at least once`、`best-effort` |
 | 主干优先 | 跳过形容词与插入语，先抓 `谁 + 做了什么 + 影响谁` | `The worker [running in background] drops expired jobs.` → `worker drops jobs` |
 
-### 第 1 课 `【零基础必修】` 为什么机器翻译仍替代不了直接读英文文档
+### 第 1 课 为什么机器翻译仍替代不了直接读英文文档等 2 个连续主题
+
+#### 1. 为什么机器翻译仍替代不了直接读英文文档
 
 翻译插件越来越强，但工程排障、读源码注释与跟踪前沿 AI 论文时，直接读英文原文依然有不可替代的效率与准确性优势：
 
@@ -37,7 +39,7 @@
 
 - **阅读心态**：读技术英文不是文学翻译，而是像编译器扫描代码——**跳过修饰，抓结构、抓状态、抓条件、抓输入输出**。
 
-### 第 2 课 `【零基础必修】` 高频技术词缀速记：前缀与后缀帮你猜出 60% 陌生词
+#### 2. 高频技术词缀速记：前缀与后缀帮你猜出 60% 陌生词
 
 技术词汇大多由拉丁/希腊词根拼接而成，认熟高频词缀就能在遇到长词时拆出含义：
 
@@ -56,7 +58,9 @@
 
 - **误判提醒**：看到 `in-` 别一律当否定（如 `inline` 内联、`ingest` 摄取、`inspect` 检查、`idempotent` 幂等），结合词性和上下文判断。
 
-### 第 3 课 `【零基础必修】` 一词多义核心动词表（上）：`build / run / host / mount / flush / dispatch`
+### 第 2 课 一词多义核心动词表（上）：`build / run / host / mount / flush / dispatch等 2 个连续主题
+
+#### 1. 一词多义核心动词表（上）：`build / run / host / mount / flush / dispatch
 
 日常英语里的熟词，进了软件工程语境往往彻底换义。下表列出读 Docs 常卡住的 10 个核心动词：
 
@@ -73,7 +77,7 @@
 | `resolve` | 下决心 | 解析（域名/路径/依赖）；让 Promise 完成 | `The bundler resolves aliases relative to src/.` |
 | `expose` | 暴露秘密 | 向外暴露端口、API 或内部接口 | `Only expose port 443 to the public internet.` |
 
-### 第 4 课 `【零基础必修】` 一词多义核心名词与动词（下）：`state / yield / mock / patch / stub / drain / lease / throttle`
+#### 2. 一词多义核心名词与动词（下）：`state / yield / mock / patch / stub / drain / lease / throttle
 
 | 英文词 | 技术语境核心含义 | 真实文档例句与辨析 |
 | --- | --- | --- |
@@ -88,7 +92,7 @@
 | `debounce` | 防抖（连续触发时只执行最后一次或静默后执行） | `Debounce search input by 300ms.` |
 | `stale` | 过期的/陈旧的（缓存或锁未及时刷新） | `Serve stale data while revalidating in the background.` |
 
-### 第 5 课 `【零基础必修】` 工程文档里的情态动词与语气词：`MUST / SHOULD / MAY / deprecated / experimental`
+### 第 3 课 `【零基础必修】` 工程文档里的情态动词与语气词：`MUST / SHOULD / MAY / deprecated / experimental`
 
 规范类文档（RFC、W3C、Kubernetes/AWS Docs）里的情态词不是普通礼貌用语，而是**严格合规等级**（源于 RFC 2119）：
 
@@ -110,9 +114,11 @@
 | 把 `at-least-once delivery` 当成“恰好送达一次” | 意为可能**重复投递**，消费端必须实现幂等去重 |
 | 看到 `deprecated` 以为明天就删掉报错 | 当前版本通常仍兼容，但新代码应切换至 `in favor of` 指定替代 API |
 
-## 阶段二：官方文档与报错排查速读（第 6–10 课）
+## 阶段二：官方文档与报错排查速读（第 4–6 课）
 
-### 第 6 课 `【核心必学】` 官方文档六大标准栏目速扫
+### 第 4 课 官方文档六大标准栏目速扫等 2 个连续主题
+
+#### 1. 官方文档六大标准栏目速扫
 
 面对陌生开源框架，不要从第一页顺序往下啃。按**当前目的**直接跳到对应栏目：
 
@@ -127,7 +133,7 @@
 
 - **速扫三问法**：读 Docs 首页时先定位三个答案：① `What problem does it solve?` ② `What is it NOT good for?`（`Non-goals / Limitations`） ③ 最小可运行示例（`Minimal working example`）。
 
-### 第 7 课 `【核心必学】` API Reference 与类型签名阅读：参数、返回值、异常与幂等说明
+#### 2. API Reference 与类型签名阅读：参数、返回值、异常与幂等说明
 
 读 API 参考文档时，按**固定扫描顺序**提取 5 类事实，跳过泛泛介绍：
 
@@ -141,7 +147,9 @@
 
 - **优先读取提示框**：文档中的 `Note:`、`Warning:`、`Caveat:`、`Gotcha:` 区块常记录最容易踩坑的隐含行为（如“分页游标 10 分钟失效”“回调可能乱序到达”）。
 
-### 第 8 课 `【核心必学】` RFC、ADR 与 Design Doc 阅读：先抓 `Context / Decision / Trade-offs`
+### 第 5 课 RFC、ADR 与 Design Doc 阅读：先抓 `Context / Decision / Trade-offs等 2 个连续主题
+
+#### 1. RFC、ADR 与 Design Doc 阅读：先抓 `Context / Decision / Trade-offs
 
 架构设计文档动辄数千词，按以下顺序扫读可大幅节省时间：
 
@@ -155,7 +163,7 @@
 
 - **速读示范句**：`"We opted for eventual consistency via an outbox table rather than two-phase commit to avoid cross-service locks."` → 决策是“用发件箱表换最终一致性”，放弃“两阶段提交”，理由是“避免跨服务锁阻塞”。
 
-### 第 9 课 `【核心必学】` 报错堆栈（Stack Trace）与日志关键词秒读
+#### 2. 报错堆栈（Stack Trace）与日志关键词秒读
 
 遇到整屏英文报错时，按**三点定位法**读堆栈，不从头逐行翻译：
 
@@ -190,7 +198,7 @@ Caused by: java.net.ConnectException: Connection refused            ← ① 真�
 | `Unexpected EOF` | 意外遇到文件/流结束 | JSON/包体被截断、连接被对端提前断开 |
 | `Deadlock detected` | 检测到死锁 | 事务加锁顺序冲突、互斥锁未释放 |
 
-### 第 10 课 `【核心必学】` 英文 Issue 与 PR 讨论排查：快速判断已知 Bug 与 Workaround
+### 第 6 课 `【核心必学】` 英文 Issue 与 PR 讨论排查：快速判断已知 Bug 与 Workaround
 
 在 GitHub Issues 搜报错后，不要从头通读所有楼层：
 
@@ -203,9 +211,11 @@ Caused by: java.net.ConnectException: Connection refused            ← ① 真�
 
 - **检索技巧**：搜索报错时去掉动态变量（具体路径、UUID、时间戳），只保留 **`报错固定句干 + 关键包名`**，搭配 `workaround` 或 `is:issue`。
 
-## 阶段三：GitHub 生态与长难句五步拆解法（第 11–14 课）
+## 阶段三：GitHub 生态与长难句五步拆解法（第 7–8 课）
 
-### 第 11 课 `【核心必学】` GitHub README、Release Notes 与开源协议核心条款速读
+### 第 7 课 GitHub README、Release Notes 与开源协议核心条款速读等 2 个连续主题
+
+#### 1. GitHub README、Release Notes 与开源协议核心条款速读
 
 评估开源项目是否适合引入生产，按 **README 4 格** 快速判断：
 1. **第一屏定位 + Badges**：项目解决什么问题？近期 commit 是否活跃？有无 Maintenance/Deprecated 提示？
@@ -221,7 +231,7 @@ Caused by: java.net.ConnectException: Connection refused            ← ① 真�
 | **AGPL v3** | `network interaction` / `remote access` | 网络服务也触发开源义务，SaaS 引入前须法务评估 |
 | **Source-Available (BSL/SSPL)** | `not OSI-approved` / `additional use grant` | 源码可见但非传统 OSI 开源，不得直接当竞争 SaaS 使用 |
 
-### 第 12 课 `【核心必学】` 长难句抓主干五步法：找主谓宾、剥修饰、拆从句
+#### 2. 长难句抓主干五步法：找主谓宾、剥修饰、拆从句
 
 技术文档与论文常把 35–50 个词塞进同一句。遇长句卡住时，机械走这五步：
 
@@ -251,7 +261,9 @@ Step 5 逐块回填修饰 ── 按先后顺序把“条件/方式/目的”挂
 - 极简主干：**`we partition the input sequence into blocks.`**（我们将输入序列切分成块）
 - 细节回填：无重叠的块 + 在各设备上独立处理。
 
-### 第 13 课 `【核心必学】` 技术英文五大高频句式
+### 第 8 课 技术英文五大高频句式等 2 个连续主题
+
+#### 1. 技术英文五大高频句式
 
 | 句式类型 | 识别标志词/结构 | 例句 | 直白译法/要点 |
 | --- | --- | --- | --- |
@@ -261,7 +273,7 @@ Step 5 逐块回填修饰 ── 按先后顺序把“条件/方式/目的”挂
 | **4. 比较与权衡** | `rather than / instead of / trade A for B / at the expense of` | `It prioritizes throughput at the expense of latency.` | 瞬间抓取舍：“牺牲延迟换吞吐” |
 | **5. `it` 形式主语** | `It is important/recommended/assumed that...` | `It is assumed that clocks are roughly synchronized.` | `It` 无实意，直接读 `that` 后的前提 |
 
-### 第 14 课 `【核心必学】` 技术博客与系统设计文章速读：跳过铺垫直奔约束与架构取舍
+#### 2. 技术博客与系统设计文章速读：跳过铺垫直奔约束与架构取舍
 
 工程博客（如高并发复盘、数据库迁移实战）使用 **Z 字结构跳读法**：
 1. **读标题 + TL;DR / Summary + 所有小标题**：快速搭出全文骨架。
@@ -269,9 +281,11 @@ Step 5 逐块回填修饰 ── 按先后顺序把“条件/方式/目的”挂
 3. **精读转折与踩坑段落**：盯紧 **`However / Unfortunately / The catch is / In practice / Lesson learned`** 后的实际边界条件。
 4. **略读冗长胶水代码**：代码仅扫注释与关键接口调用行。
 
-## 阶段四：学术论文三遍阅读法与 AI/ML 核心表达（第 15–19 课）
+## 阶段四：学术论文三遍阅读法与 AI/ML 核心表达（第 9–10 课）
 
-### 第 15 课 `【核心必学】` 论文三遍阅读法（Three-Pass Method）：快速筛→抓逻辑→深究复现
+### 第 9 课 论文三遍阅读法（Three-Pass Method）：快速筛→抓逻辑→深究复现等 3 个连续主题
+
+#### 1. 论文三遍阅读法（Three-Pass Method）：快速筛→抓逻辑→深究复现
 
 从第 1 页顺序逐字啃完参考文献效率极低。采用经典 **Three-Pass Method** 分配阅读深度：
 
@@ -281,7 +295,7 @@ Step 5 逐块回填修饰 ── 按先后顺序把“条件/方式/目的”挂
 | **第二遍：掌握骨架** | 理解核心方法、假设与实验结论 | 通读正文，核查每张 **Figure / Table 的坐标轴和图例**；暂跳过复杂证明，疑问边栏标 `?` | 工程选型或写综述通常到此已足够 |
 | **第三遍：深究复现** | 找漏洞、复现或改进 | 在脑中推导作者方案：每步追问“换个假设会怎样？漏了什么对照实验？” | 仅对核心参考或需复现论文执行 |
 
-### 第 16 课 `【核心必学】` Abstract 与 Introduction 精读：定位 `Problem / Gap / Contribution`
+#### 2. Abstract 与 Introduction 精读：定位 `Problem / Gap / Contribution
 
 顶会论文的 Abstract 和 Intro 普遍遵循四段式结构：
 
@@ -292,7 +306,7 @@ Step 5 逐块回填修饰 ── 按先后顺序把“条件/方式/目的”挂
 | **核心方法（Approach）** | `To address this, we propose...` / `Our key insight is...` | 作者提出的新机制 |
 | **贡献与效果（Contributions）** | `Our main contributions are:` / `Experiments show that ... outperforms ... by X%` | 核对是否有硬数字提升，而非模糊的 `significantly better` |
 
-### 第 17 课 `【进阶精通】` Method 与公式旁英文描述读法：符号、假设与直觉映射
+#### 3. Method 与公式旁英文描述读法：符号、假设与直觉映射
 
 读不动公式往往源于未把英文里的**符号定义和边界约束**对上号：
 
@@ -309,7 +323,9 @@ Step 5 逐块回填修饰 ── 按先后顺序把“条件/方式/目的”挂
 
 - **阅读顺序**：遇公式先读 `"where..."` 符号说明与 `"Intuitively,..."` 直觉句，核对输入输出张量维度是否自洽，再看推导细节。
 
-### 第 18 课 `【进阶精通】` Experiments、Ablation Study 与 Limitations：分辨真提升还是刷榜
+### 第 10 课 Experiments、Ablation Study 与 Limitations：分辨真提升还是刷榜等 2 个连续主题
+
+#### 1. Experiments、Ablation Study 与 Limitations：分辨真提升还是刷榜
 
 看论文实验不只看主表加粗数字，按 4 项审读：
 
@@ -325,7 +341,7 @@ Step 5 逐块回填修饰 ── 按先后顺序把“条件/方式/目的”挂
 | 看到 `outperforms SOTA by +0.3%` 就认为全面碾压 | 检查是否跑了多随机种子（`mean ± std`），0.3% 可能落在波动误差内 |
 | 看到推理速度 `2x faster` 就直接上线 | 核对对比基准是否用了相同量化精度（FP16 vs INT8）与 batch size |
 
-### 第 19 课 `【进阶精通】` AI/ML 与软件工程高频英文术语与论文套话对照
+#### 2. AI/ML 与软件工程高频英文术语与论文套话对照
 
 | 英文术语/论文套话 | 准确含义 |
 | --- | --- |
@@ -342,9 +358,11 @@ Step 5 逐块回填修饰 ── 按先后顺序把“条件/方式/目的”挂
 | `empirical evidence` | 经验证据（实验所得，区别于纯数学证明） |
 | `left for future work` | 本篇未解决，留给后续研究 |
 
-## 阶段五：从读懂到写出与脱词典阅读训练（第 20–24 课）
+## 阶段五：从读懂到写出与脱词典阅读训练（第 11–12 课）
 
-### 第 20 课 `【进阶精通】` 英文 Commit Message 规范：Conventional Commits 与祈使句写法
+### 第 11 课 英文 Commit Message 规范：Conventional Commits 与祈使句写法等 3 个连续主题
+
+#### 1. 英文 Commit Message 规范：Conventional Commits 与祈使句写法
 
 英文提交信息用**动词原形（祈使句）**开头，能直接接在 `"If applied, this commit will ___."` 后：
 
@@ -367,33 +385,28 @@ reuse the newly issued access token.
 
 - **结构原则**：Subject 行只写 **What**（改了什么）；Body 写 **Why**（根因与设计原因）与影响/回滚说明。
 
-### 第 21 课 `【进阶精通】` 英文 Issue 与 Bug Report 模板：写到维护者一眼能复现
+#### 2. 英文 Issue 与 Bug Report 模板：写到维护者一眼能复现
 
 ```markdown
-### Summary
-Token refresh returns 401 sporadically when two concurrent requests fire after expiry.
+## Summary
+Token refresh sometimes logs users out when two requests fail with 401 at the same time.
 
-### Environment
-- Package version: `sdk@2.4.1`
-- Runtime: Node.js 20.11 / Linux x64
+## Steps to reproduce
+1. Open two tabs and let both access tokens expire.
+2. Trigger one authenticated request in each tab.
+3. Observe that the second refresh invalidates the first tab's new token.
 
-### Steps to Reproduce
-1. Set token TTL to 5s.
-2. Fire two parallel `GET /profile` calls after expiry.
+## Expected
+Both requests wait for one refresh and reuse the same new access token.
 
-### Expected Behavior
-Only one refresh request is sent; both calls succeed with 200.
+## Actual
+The second request starts another refresh and one tab is logged out.
 
-### Actual Behavior
-The second refresh fails with `invalid_grant` and logs out the user.
-
-### Logs / Workaround
-Attached minimal snippet below. Workaround: serialize refresh with a mutex.
+## Environment
+App version, browser, API version, request IDs, and sanitized logs.
 ```
 
-- **用词要求**：避开情绪词（`broken / sucks`），使用中性精准词（`intermittently / unexpectedly / regression since v2.3`）。
-
-### 第 22 课 `【进阶精通】` 英文 PR 描述与 Code Review 评语：专业、对事不对人
+#### 3. 英文 PR 描述与 Code Review 评语：专业、对事不对人
 
 | Review 场景 | 生硬评语（避免） | 建设性评语（推荐） |
 | --- | --- | --- |
@@ -405,7 +418,9 @@ Attached minimal snippet below. Workaround: serialize refresh with a mutex.
 
 - **Reviewer 标签前缀**：`[nit]`（微小风格建议）、`[question]`（纯疑问探讨）、`[blocker]`（合并前必改）、`[suggestion]`（可选改进方案）。
 
-### 第 23 课 `【进阶精通】` 个人技术词表与语境卡片维护：不背孤立单词表
+### 第 12 课 个人技术词表与语境卡片维护：不背孤立单词表等 2 个连续主题
+
+#### 1. 个人技术词表与语境卡片维护：不背孤立单词表
 
 不要维护只有 `单词 → 中文` 的孤立列表。技术词应连同**固定搭配与真实语境句**一起记录：
 
@@ -419,7 +434,7 @@ Attached minimal snippet below. Workaround: serialize refresh with a mutex.
 
 - **淘汰机制**：某词条在文档中连续 3 次一眼读懂且能主动写对，移出复习队列，保持活跃卡片在 50–80 张以内。
 
-### 第 24 课 `【进阶精通】` 脱词典渐进阅读训练与 14 天技术英文提速计划
+#### 2. 脱词典渐进阅读训练与 14 天技术英文提速计划
 
 摆脱“每读两行就划词翻译”的依赖，执行**三色容忍度规则**：
 - **不影响理解主干的修饰词** → 直接跳过不查。
@@ -433,7 +448,7 @@ Attached minimal snippet below. Workaround: serialize refresh with a mutex.
 | **第 9–11 天（论文三遍法）** | 选 1 篇本领域 AI/系统论文做第一遍（鸟瞰）与第二遍（骨架+消融实验） | 能用 5 句白话讲清 Problem / Gap / Approach / 消融结论 |
 | **第 12–14 天（输出闭环）** | 仿写 3 条规范英文 Commit、1 份完整 Bug Report 与 3 条带前缀标签的 Code Review 评语 | 脱离划词插件，流畅直读熟悉领域官方文档核心章节 |
 
-#### 毕业最小交付（1 个能拿出手的作品）
+##### 毕业最小交付（1 个能拿出手的作品）
 
 **15分钟任务**：速读一段官方 README/RFC，拒绝整篇翻译，写一页五栏技术摘要。
 **照抄模板**：

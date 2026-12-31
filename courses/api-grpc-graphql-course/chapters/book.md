@@ -1,4 +1,4 @@
-# 现代 API 架构与跨语言通信：REST / gRPC / GraphQL / WebSocket（22 课 + 2 附录）
+# 现代 API 架构与跨语言通信（13 课 + 2 附录）
 
 
 > **官方规范与参考文档**：[OpenAPI 规范](https://www.openapis.org/) · [gRPC 官方文档](https://grpc.io/docs/) · [Protobuf 指南](https://protobuf.dev/) · [GraphQL 官网](https://graphql.org/learn/) · [MDN Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
@@ -8,7 +8,7 @@
 
 > **主流开发工具与调试环境**：接口契约与代码编写使用 **VS Code（OpenAPI / Protobuf / GraphQL（按需点菜查询的接口语言） 扩展）** 或 **JetBrains 系列（IntelliJ IDEA / GoLand / WebStorm）**，不用系统记事本。联调与契约门禁配合 **Postman / Bruno**、**grpcurl**、**buf**、**Spectral** 与 **oasdiff**。
 
-## 阶段一：选型全景与 REST 工程进阶（第 1–7 课）
+## 阶段一：选型全景与 REST 工程进阶（第 1–5 课）
 
 ### 核心术语与生活类比速查
 
@@ -56,7 +56,9 @@
 
 **常见避坑**：不要因跟风就把开放平台全改 gRPC，也不要为简单单端后台硬上 GraphQL。选型优先衡量长期维护、调试透明度与团队生态成本。
 
-### 第 2 课 `【核心必学】` RESTful 实用规范（别当教条派）
+### 第 2 课 RESTful 实用规范（别当教条派）等 2 个连续主题
+
+#### 1. RESTful 实用规范（别当教条派）
 
 REST 接口好比超市货架与收银小票：路径用清晰复数名词定位资源（`/v1/orders/{id}`），动作交给标准 HTTP 动词（`GET` 查、`POST` 建、`PATCH` 局部改、`DELETE` 删），出错时收银小票（统一错误体）写清机器码、人类提示和排查流水号。
 
@@ -84,8 +86,9 @@ REST 接口好比超市货架与收银小票：路径用清晰复数名词定位
 }
 ```
 
-### 第 3 课 `【核心必学】` 支付与下单生死线：幂等键（`Idempotency-Key`）
-#### 核心内容
+#### 2. 支付与下单生死线：幂等键（`Idempotency-Key`）
+
+##### 核心内容
 
 **一句话：用户进地铁弱网点“确认付款”，手机超时后自动或手动重发。**
 
@@ -119,7 +122,7 @@ CREATE TABLE idempotency_keys (
 CREATE INDEX idx_idem_expires ON idempotency_keys (expires_at);
 ```
 
-#### 排障顺序与常见避坑
+##### 排障顺序与常见避坑
 
 仅靠前端禁用提交按钮无法拦截代理重试、网络重传或脚本重放，幂等防线必须钉在服务端数据库唯一约束上；同时注意对同一 Key 携带不同请求体（SHA-256 不同）立即报警拒绝，且定期清理过期（如 24h 后）记录控制表体积。
 
@@ -154,7 +157,10 @@ async def handle_create_payment(
 ```
 
 **常见报错排查顺序**：出现偶发双扣款时，① 先查 `idempotency_keys` 表是否存在联合主键 `(user_id, idem_key)`；② 检查是否误把“查幂等表”和“插入业务订单”拆成两个事务导致并发穿透；③ 检查重试客户端是否每次重试都误重新生成了新的 UUID。
-### 第 4 课 `【核心必学】` 游标分页（Cursor）vs 偏移分页（Offset）
+
+### 第 3 课 游标分页（Cursor）vs 偏移分页（Offset）等 2 个连续主题
+
+#### 1. 游标分页（Cursor）vs 偏移分页（Offset）
 
 `LIMIT 100000, 20` 类似从 10 万页书第 1 页逐页数到第 10 万页再撕下 20 页，越翻越慢；翻页途中若头部插入新记录，下一页开头会出现重复项。游标分页类似夹一枚书签，直接从上一页末条记录的 `(created_at, id)` 精确向后读取。
 
@@ -178,7 +184,7 @@ LIMIT 21; -- 多取 1 条用于判断是否还有下一页 has_more，不返回�
 
 **常见避坑**：仅使用 `created_at` 单列做游标时，同一毫秒并发写入的多条订单会被截断漏掉；必须叠加唯一主键 `(created_at, id)` 并对客户端封装为不透明 `next_cursor` 字符串，防止前端擅自拼接内部排序字段。
 
-### 第 5 课 `【核心必学】` API 版本演化与向后兼容铁律
+#### 2. API 版本演化与向后兼容铁律
 
 已上线且存在多版本 App 并行流量的接口，好比通车高速公路：不能在夜间擅自拆除出口或将公里牌改成英里。
 
@@ -193,7 +199,7 @@ LIMIT 21; -- 多取 1 条用于判断是否还有下一页 has_more，不返回�
    ```
 4. **破坏性改动升主版本**：并行维护 `/v1/` 与 `/v2/`，并在 CI 中接入契约破坏检查阻止无意修改。
 
-### 第 6 课 `【核心必学】` `OpenAPI / Swagger` 契约先行
+### 第 4 课 `【核心必学】` `OpenAPI / Swagger` 契约先行
 
 前后端协作先合写 `openapi.yaml` 契约图纸，再由工具链自动生成前端 TypeScript 类型、服务端校验桩与 Mock 服务，实现并行开发并拦截偏离。
 
@@ -251,7 +257,7 @@ oasdiff breaking origin/main:openapi.yaml openapi.yaml --fail-on ERR
 
 **安全红线**：生产公网环境默认关闭 `/swagger-ui` 与未鉴权的 `/openapi.json`，避免向扫描器完整暴露内部路径、参数和管理员接口。内部文档应置于鉴权门户或 VPN 后。
 
-### 第 7 课 `【核心必学】` 限流（Rate Limit）、熔断与超时重试
+### 第 5 课 `【核心必学】` 限流（Rate Limit）、熔断与超时重试
 
 对外发起 HTTP/RPC 调用不设置超时，好比拨打占线电话却拒绝挂断，最终占满所有线路引发全站雪崩。
 
@@ -264,9 +270,11 @@ oasdiff breaking origin/main:openapi.yaml openapi.yaml --fail-on ERR
 
 ---
 
-## 阶段二：`gRPC` 与 `Protobuf` 强契约（第 8–13 课）
+## 阶段二：`gRPC` 与 `Protobuf` 强契约（第 6–8 课）
 
-### 第 8 课 `【核心必学】` 为什么内网微服务爱用 `gRPC`？
+### 第 6 课 为什么内网微服务爱用 `gRPC`？等 2 个连续主题
+
+#### 1. 为什么内网微服务爱用 `gRPC`？
 
 - JSON 好比全拼手写信件，每条数据反复传输 `"order_id":` 等键名；gRPC 基于 **HTTP/2 多路复用** 与 **Protobuf 二进制字段编号编码**，仅传递 varint 编号与紧凑载荷，体积通常比 JSON 小 50%–80%，跨多语言（Go / Java / Python / Rust / C++）可由同一份 `.proto` 文件生成强类型桩代码。
 
@@ -281,7 +289,8 @@ oasdiff breaking origin/main:openapi.yaml openapi.yaml --fail-on ERR
                                       ├─► Pod-B (Request 2, 5)
                                       └─► Pod-C (Request 3, 6)
 ```
-### 第 9 课 `【核心必学】` `Protobuf` 字段编号绝对不能乱改
+
+#### 2. Protobuf` 字段编号绝对不能乱改
 
 JSON 靠字段名映射，Protobuf 二进制线上格式只识别数字 **tag**（字段编号）。删除老字段 `3` 号再把 `3` 号分配给新字段，老服务发来的数据会被新服务错位解码而引发静默数据腐坏。
 
@@ -332,7 +341,9 @@ buf generate  # 依据 buf.gen.yaml 一键生成 Go / Java / Python / TS 强类�
 | 删除字段后复用该编号 | **高危不兼容** | 老客户端旧数据会落入新字段，必须加 `reserved` |
 | 将 `int32` 改为 `string` | **不兼容** | wire type 完全不同，解码失败 |
 
-### 第 10 课 `【核心必学】` gRPC 四种通信模式
+### 第 7 课 gRPC 四种通信模式等 2 个连续主题
+
+#### 1. gRPC 四种通信模式
 
 ```protobuf
 service MarketService {
@@ -349,8 +360,9 @@ service MarketService {
 
 **常见避坑**：gRPC 默认单条消息上限常为 **`4 MB`**。禁止在 Unary RPC 中一次性吐出几十 MB 导出结果；大载荷应采用 Server/Client Streaming 分块传输（推荐每块 `64 KB–256 KB`）并配合流控背压。
 
-### 第 11 课 `【进阶精通】` Deadline 超时传递与拦截器（Interceptor）
-#### 核心内容
+#### 2. Deadline 超时传递与拦截器（Interceptor）
+
+##### 核心内容
 
 **一句话：Deadline 超时传递与拦截器（Interceptor）。**
 
@@ -420,10 +432,13 @@ grpcurl -plaintext 127.0.0.1:9090 list shop.v1.OrderService
 | `ALREADY_EXISTS` / `ABORTED` | `409` | 唯一冲突或乐观锁冲突 | 视幂等设计决定 |
 | `RESOURCE_EXHAUSTED` | `429` | 触发限流/配额耗尽 | 指数退避后可重试 |
 | `DEADLINE_EXCEEDED` | `504` | 超过 Deadline 预算 | 仅对幂等操作有限重试 |
-#### 核查与边界
+##### 核查与边界
 
 | `UNAVAILABLE` | `503` | 依赖瞬时不可达/摘流 | 指数退避 + 抖动重试 |
-### 第 12 课 `【核心必学】` 浏览器怎么调 gRPC？（`gRPC-Web` / `Connect`）
+
+### 第 8 课 浏览器怎么调 gRPC？（`gRPC-Web` / `Connect`）等 2 个连续主题
+
+#### 1. 浏览器怎么调 gRPC？（`gRPC-Web` / `Connect`）
 
 浏览器 `fetch` API 无法自由操控底层 HTTP/2 Trailer 帧，因此前端无法直接调用原生 gRPC 端口。业界两种主流桥梁：
 - **`gRPC-Web` + Envoy**：浏览器发送兼容 HTTP/1.1 或 HTTP/2 的 `gRPC-Web` 帧，Envoy 网关负责协议转换为内网原生 gRPC。
@@ -431,7 +446,7 @@ grpcurl -plaintext 127.0.0.1:9090 list shop.v1.OrderService
 
 **务实分层**：多数团队保留“浏览器 ↔ BFF 走 REST/JSON（便于 F12 调试与 CDN 缓存），BFF ↔ 微服务集群走原生 gRPC”，即可同时兼顾前端效率与内网性能。
 
-### 第 13 课 `【核心必学】` JSON vs Protobuf 实事求是对比
+#### 2. JSON vs Protobuf 实事求是对比
 
 | 对比维度 | JSON（REST） | Protobuf（gRPC） |
 | :--- | :--- | :--- |
@@ -443,17 +458,20 @@ grpcurl -plaintext 127.0.0.1:9090 list shop.v1.OrderService
 
 ---
 
-## 阶段三：`GraphQL` 与实时推送（第 14–22 课）
+## 阶段三：`GraphQL` 与实时推送（第 9–13 课）
 
-### 第 14 课 `【核心必学】` `GraphQL` 解决什么痛点？
+### 第 9 课 GraphQL` 解决什么痛点？等 2 个连续主题
+
+#### 1. GraphQL` 解决什么痛点？
 
 - 移动端卡片只要“订单号 + 总价”，传统固定 REST 接口却返回 40 个冗余字段（**过度获取 Over-fetching**）；或者渲染首页需要连续发 5 次不同接口（**获取不足 Under-fetching**）。
 - GraphQL 通过单一入口（通常 `/graphql`）与强类型 Schema，允许客户端声明所需字段树，一次请求精准拼装。
 
 **选型红线**：仅在多端（Web / iOS / Android / 小程序）字段差异明显且聚合复杂时引入 GraphQL BFF。若只是单端后台 CRUD，强上 GraphQL 只会额外带来 N+1、权限拆解、查询复杂度防御与缓存难题。
 
-### 第 15 课 `【核心必学】` GraphQL 两大工程坑：`N+1` 与恶意深层查询
-#### 核心内容
+#### 2. GraphQL 两大工程坑：`N+1` 与恶意深层查询
+
+##### 核心内容
 
 **一句话：GraphQL 两大工程坑：N+1 与恶意深层查询。**
 
@@ -497,11 +515,14 @@ SELECT id, title, author_id FROM articles ORDER BY id DESC LIMIT 50;
 SELECT id, name, avatar_url FROM users WHERE tenant_id = $1 AND id = ANY($2);
 ```
 
-#### Query Cost 复杂度估算规则示例
+##### Query Cost 复杂度估算规则示例
 
 - 对标量字段记 `0` 分，对象字段记 `1` 分，列表字段按 `limit × 子字段分值` 相乘。
 - 若恶意请求查询 `users(first: 100) { posts(first: 100) { comments(first: 100) { body } } }`，预计展开 `1,000,000` 个节点，在执行 Resolver 前即被网关按 `cost > maxCost(500)` 直接拒绝返回错误。
-### 第 16 课 `【核心必学】` GraphQL 缓存难题 vs REST 天然 HTTP 缓存
+
+### 第 10 课 GraphQL 缓存难题 vs REST 天然 HTTP 缓存等 2 个连续主题
+
+#### 1. GraphQL 缓存难题 vs REST 天然 HTTP 缓存
 
 REST 的 `GET /v1/products/42` 自带规范 URL 与 `Cache-Control` / `ETag`，浏览器、Nginx 与全球 CDN 可零回源命中。GraphQL 多数请求走 `POST /graphql` 将查询体藏在 Body 内，传统 CDN 无法直接识别与缓存。
 
@@ -509,7 +530,8 @@ REST 的 `GET /v1/products/42` 自带规范 URL 与 `Cache-Control` / `ETag`，�
 - **持久化查询（APQ / Persisted Queries）**：构建期将查询语句哈希为固定 `sha256Hash` 并改走 `GET` 请求，让 CDN 恢复缓存能力，同时构成查询白名单防止任意恶意查询。
 - **下层缓存**：在数据访问层与 Resolver 后引入 Redis，配合 Apollo/Relay 客户端规范化缓存（`__typename + id`）。
 
-### 第 17 课 `【核心必学】` SSE：AI 大模型流式输出的黄金搭档
+#### 2. SSE：AI 大模型流式输出的黄金搭档
+
 **一句话：SSE：AI 大模型流式输出的黄金搭档。**
 
 - SSE（Server-Sent Events）基于纯标准 HTTP 长连接单向推送 UTF-8 文本流，天然穿越大多数企业代理与 WAF，浏览器内置 `EventSource` 支持借助 `Last-Event-ID` 断点续传（需带自定义 Header 时改用 `@microsoft/fetch-event-source` 或原生 `fetch` + `ReadableStream`）。
@@ -540,7 +562,8 @@ location /api/chat/stream {
     proxy_read_timeout 300s;   # 适当拉长空闲读超时，同时后端定期发 ": ping\n\n" 注释保活
 }
 ```
-### 第 18 课 `【核心必学】` `WebSocket` 心跳、重连与鉴权
+
+### 第 11 课 `【核心必学】` `WebSocket` 心跳、重连与鉴权
 
 WebSocket 是有状态双向长连接，生产落地需补齐 4 项基建：
 1. **Ping/Pong 心跳与 Idle 摘除**：每 `20–30s` 互发心跳，连续 2 次无响应主动关闭释放 fd 与内存。
@@ -576,7 +599,9 @@ conn.SetPongHandler(func(string) error {
 // 写侧独立 ticker 每 25 秒发送一次 Ping 帧（WriteControl/Mutex 串行写，禁并发 WriteMessage）
 ```
 
-### 第 19 课 `【核心必学】` Webhook 设计：给第三方发事件回调
+### 第 12 课 Webhook 设计：给第三方发事件回调等 2 个连续主题
+
+#### 1. Webhook 设计：给第三方发事件回调
 
 餐厅不用顾客每隔 3 秒跑柜台问“好了没”，而是发震动取餐器主动通知——但必须为每条回调加盖防伪火漆印（**HMAC-SHA256 签名**），并防止恶意 URL 探测内网（**SSRF**）。
 
@@ -604,7 +629,8 @@ def verify_webhook(secret: bytes, raw_body: bytes, timestamp: str, sig_header: s
 
 - **接收方 4 步与防 SSRF**：接收方验签后立即按 `event_id` 去重并在 2 秒内返回 `200 OK`，重逻辑交后台 Worker 异步执行。
 - 发送方发起用户填写的回调 URL 前，必须解析真实 DNS IP 并拦截 `127.0.0.0/8`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`、`169.254.169.254`（云元数据）及 IPv6 内网段，并禁用 HTTP 自动重定向。
-### 第 20 课 `【核心必学】` 统一 API 网关（鉴权/限流/审计/CORS）
+
+#### 2. 统一 API 网关（鉴权/限流/审计/CORS）
 
 让 20 个微服务各自手写 JWT 校验、限流、请求体限制和 CORS 必然造成策略分裂与漏防。统一 API 网关在入口层一站式收口：TLS 终结、统一鉴权、按租户/IP 令牌桶限流、最大请求体限制（防内存打爆）、生成并透传 `X-Request-Id / traceparent` 与审计日志。
 
@@ -639,7 +665,9 @@ return 1
 
 *(工程提醒：高 QPS 场景可用固定窗口计数或漏桶/令牌桶哈希结构进一步降低 Redis ZSet 内存开销，并以集群版 Redis 分片键避免热 Key)*
 
-### 第 21 课 `【求职考证】` API 架构面试高频 5 问
+### 第 13 课 API 架构面试高频 5 问等 2 个连续主题
+
+#### 1. API 架构面试高频 5 问
 
 | 面试问题 | 高分回答核心骨架 | 容易漏掉的加分点 |
 | :--- | :--- | :--- |
@@ -649,8 +677,9 @@ return 1
 | **GraphQL 如何防打爆？** | Per-Request `DataLoader` 消 N+1 + `depthLimit` + Cost 配额 | 生产禁未授权 Introspection；APQ 配合 CDN 缓存 |
 | **SSE 还是 WebSocket？** | 单向流优先 SSE（纯 HTTP、代理友好、自带重连） | 提及 Nginx `proxy_buffering off;` 与 WS Ticket 鉴权 |
 
-### 第 22 课 `【进阶精通】` 为待办接口编写 `OpenAPI` + `Idempotency-Key` 规范
-#### 核心内容
+#### 2. 为待办接口编写 `OpenAPI` + `Idempotency-Key` 规范
+
+##### 核心内容
 
 **一句话：为待办接口编写 OpenAPI + Idempotency-Key 规范。**
 
@@ -738,7 +767,7 @@ paths:
         '429': { description: Rate limited, headers: { Retry-After: { schema: { type: integer } } } }
 ```
 
-#### 核查与边界
+##### 核查与边界
 
 **联调与契约验收命令**：
 
@@ -753,7 +782,7 @@ curl -i -X POST http://127.0.0.1:8080/v1/todos \
 ```
 
 ---
-#### 毕业最小交付（1 个能拿出手的作品）
+##### 毕业最小交付（1 个能拿出手的作品）
 
 **做什么**：基于 Go HTTP 骨架先跑通带幂等键的订单 REST 接口，再把同一业务能力抽成 Protobuf/gRPC 与 GraphQL 契约，避免三种协议各写一套校验和错误码。
 
@@ -998,24 +1027,6 @@ query SafeOrderCard($id: ID!) {
 <p>查真实调用与版本窗口，先标记弃用并观测，旧版本停用后再删；不能只查本仓库引用。</p>
 </details>
 
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条关键要点
-1. 对外发布的接口即合同：只增可选字段、不删不改旧语义；64 位雪花整数 ID 在 JSON 中一律序列化为字符串防 JS 精度截断。
-2. Protobuf 已废弃字段编号与名称用 `reserved` 永久锁死，CI 接入 `buf breaking` 拦截破坏性变更。
-3. GraphQL 对外服务必须同时配置查询深度限制、复杂度配额、Per-Request `DataLoader` 与生产禁用未授权内省。
-
-### 二、新人高频故障与排查顺序
-> ⚠️ 典型事故：GraphQL 嵌套查询打垮 DB、gRPC 修改字段编号导致老客户端错位解码、WebSocket 缺心跳积攒僵尸连接、K8s L4 转发导致 gRPC 流量粘死在单 Pod。排查顺序：① Protobuf 检查 tag 编号与 `buf breaking`；② GraphQL 检查深度/Cost 与 `DataLoader` 生命周期；③ WS 核查 Ping/Pong 与退避重连；④ gRPC 确认使用 L7 代理或客户端负载均衡。
-
-### 三、随身工具箱与组合用法
-- `buf`（现代 Protobuf Lint、破坏性变更拦截与多语言代码生成）
-- `grpcurl` / **Postman** / **Bruno**（免写客户端快速调试 gRPC 与 REST）
-- `Spectral` / `oasdiff` / `openapi-typescript`（契约校验、兼容性比对与类型生成）
-
-> **组合口诀**：对外生态优先 REST/OpenAPI → 内网高性能微服务优先 gRPC/Protobuf → 接口变更先过 `oasdiff` / `buf breaking` 契约门禁再上线。
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -1034,15 +1045,3 @@ query SafeOrderCard($id: ID!) {
 | **`CORS`** | Cross-Origin Resource Sharing | 浏览器同源安全放行规则，前后端不同域名常报它 |
 | **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
 | **`QPS`** | Queries Per Second | 每秒请求/查询数，衡量系统压力 |
-
-
-### 精通级毕业验收项目与交付标准（现代 API 架构与跨语言通信：REST / gRPC / GraphQL / WebSocket）
-
-- **综合实战任务**：针对本课核心场景设计完整契约与状态机（含幂等、权限归属、对账或限流方案）。核心检验术语：`gRPC`、`GraphQL`、`HTTP`、`JSON`。
-- **安全与边界红线**：涉及资金与身份严格保留可追溯审计流水。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 任何重试、越权参数或部分失败都不会造成重复扣费或越权泄密 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只靠前端隐藏按钮防越权，或未做唯一幂等键防并发重放 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

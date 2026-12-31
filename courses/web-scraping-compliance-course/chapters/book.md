@@ -1,4 +1,4 @@
-# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线（26 课 + 3 附录）
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线（16 课 + 3 附录）
 
 > **一分钟学习坐标**
 > - **现行基线**：采集优先级为官方 API、RSS/Sitemap、清晰授权的静态页面，再考虑获得许可的浏览器自动化。requests/httpx 显式设置 timeout 与 TLS；Selenium 4.6+ 使用 Selenium Manager 管理驱动，Playwright 用于需要自动等待与网络拦截的新项目。不得降级到过时的 WebDriver 配置方案。
@@ -14,7 +14,7 @@
 
 ---
 
-## 阶段一：合规红线与合法采集决策树（第 1–5 课）
+## 阶段一：合规红线与合法采集决策树（第 1–4 课）
 
 ### 第 1 课 `【零基础必修】` 合法与违法的分界线：PIPL、数据安全法、反不正当竞争法与安全红线
 
@@ -74,7 +74,9 @@
 
 ---
 
-### 第 2 课 `【零基础必修】` 采集优先级决策树：官方 API → RSS/Sitemap → 静态解析 → 授权动态渲染
+### 第 2 课 采集优先级决策树：官方 API → RSS/Sitemap → 静态解析 → 授权动态渲染等 2 个连续主题
+
+#### 1. 采集优先级决策树：官方 API → RSS/Sitemap → 静态解析 → 授权动态渲染
 
 ```text
 拿到公开数据需求
@@ -93,7 +95,7 @@
 
 ---
 
-### 第 3 课 `【零基础必修】` 读懂 `robots.txt`、服务条款（ToS）与数据授权协议
+#### 2. 读懂 `robots.txt`、服务条款（ToS）与数据授权协议
 
 ```text
 # 典型 robots.txt 示例
@@ -116,7 +118,8 @@ Sitemap: /sitemap.xml
 
 ---
 
-### 第 4 课 `【零基础必修】` 自动化解析 `robots.txt`：请求前守门函数
+### 第 3 课 `【零基础必修】` 自动化解析 `robots.txt`：请求前守门函数
+
 #### 核心内容
 
 **一句话：自动化解析 robots.txt：请求前守门函数。**
@@ -168,7 +171,7 @@ class RobotsGuard:
 
 #### 核查与边界
 
-### 第 5 课 `【核心必学】` 伦理采集礼仪：真实 `User-Agent`、低并发与错峰窗口
+### 第 4 课 `【核心必学】` 伦理采集礼仪：真实 `User-Agent`、低并发与错峰窗口
 
 ```python
 POLITE_HEADERS = {
@@ -184,9 +187,11 @@ POLITE_HEADERS = {
 
 ---
 
-## 阶段二：HTTP 协议分析与结构化静态解析（第 6–11 课）
+## 阶段二：HTTP 协议分析与结构化静态解析（第 5–8 课）
 
-### 第 6 课 `【零基础必修】` DevTools Network 面板定位公开 JSON 接口
+### 第 5 课 DevTools Network 面板定位公开 JSON 接口等 2 个连续主题
+
+#### 1. DevTools Network 面板定位公开 JSON 接口
 
 打开浏览器 DevTools 的 **Network → Fetch/XHR** 面板，许多公开文档站本身直接调用无需鉴权的公开 JSON 接口。读结构化 JSON 省带宽且比 XPath 抠 HTML 稳定得多。
 
@@ -200,8 +205,10 @@ POLITE_HEADERS = {
 - 勿将 DevTools 中 “Copy as cURL” 导出的个人 `Cookie` 或 `Authorization` 头硬编码入库或提交至 Git。
 
 ---
-### 第 7 课 `【零基础必修】` `httpx` 客户端工程化：超时、连接池与退避重试
-#### 核心内容
+
+#### 2. httpx` 客户端工程化：超时、连接池与退避重试
+
+##### 核心内容
 
 **一句话：httpx 客户端工程化：超时、连接池与退避重试。**
 
@@ -270,9 +277,11 @@ class PoliteFetcher:
 
 ---
 
-#### 核查与边界
+##### 核查与边界
 
-### 第 8 课 `【核心必学】` JSON API 分页与游标协议
+### 第 6 课 JSON API 分页与游标协议等 2 个连续主题
+
+#### 1. JSON API 分页与游标协议
 
 | 分页方式 | 典型参数 | 增量友好度 | 常见隐患 |
 | :--- | :--- | :--- | :--- |
@@ -302,7 +311,9 @@ async def iter_cursor_pages(fetch_page, *, max_pages: int = 100):
 - 正确做法是回拨 **5 分钟重叠窗口**（`last_ts - 5min`），再靠数据库 `canonical_url` + `content_hash` 幂等去重；且所有分页循环均须设置 **`max_pages` 硬上限**与 **`seen_cursors` 环检测**。
 
 ---
-### 第 9 课 `【核心必学】` HTML 解析选型：`BeautifulSoup` / `selectolax` / `lxml`
+
+#### 2. HTML 解析选型：`BeautifulSoup` / `selectolax` / `lxml
+
 **一句话：BeautifulSoup / selectolax / lxml。**
 
 | 解析库 | 底层引擎 | 相对速度 | 容错性 | 推荐场景 |
@@ -330,7 +341,8 @@ def extract_public_links(html: str, base_url: str) -> list[dict]:
 - 优先匹配语义标签（`article`、`main`、`time[datetime]`、`meta[property="og:title"]`），避免依赖脆弱的深层结构路径（如 `div:nth-child(3) > div > span:nth-child(2)`）；提取正文前先剔除 `script`、`style`、`noscript`、`nav` 与 `footer` 节点防止噪声混入。
 
 ---
-### 第 10 课 `【核心必学】` RSS / Atom / Sitemap 增量发现
+
+### 第 7 课 `【核心必学】` RSS / Atom / Sitemap 增量发现
 
 使用 `Sitemap.xml` 或 RSS/Atom 订阅更新列表，可显著减少盲目递归抓取。解析外部不可信 XML 时使用 **`defusedxml`** 替代标准库 `xml.etree.ElementTree`，防范实体膨胀攻击（XXE / Billion Laughs）：
 
@@ -363,7 +375,7 @@ def parse_sitemap_urls(xml_text: str) -> tuple[list[str], list[tuple[str, str]]]
 
 ---
 
-### 第 11 课 `【核心必学】` URL 归一化、金额精度与 Schema 校验
+### 第 8 课 `【核心必学】` URL 归一化、金额精度与 Schema 校验
 
 同一篇文章常因 `#fragment` 锚点、`utm_source` 追踪参数或尾部斜杠差异产生多个 URL，入库前须做归一化并用 Pydantic 强校验：
 
@@ -402,9 +414,11 @@ class PublicDocument(BaseModel):
 
 ---
 
-## 阶段三：Playwright 授权浏览器自动化（第 12–16 课）
+## 阶段三：Playwright 授权浏览器自动化（第 9–10 课）
 
-### 第 12 课 `【核心必学】` Playwright 启用边界
+### 第 9 课 Playwright 启用边界等 2 个连续主题
+
+#### 1. Playwright 启用边界
 
 | 维度 | `httpx` 静态请求 | Playwright 无头浏览器 |
 | :--- | :--- | :--- |
@@ -421,7 +435,7 @@ Playwright 本质是可控真实浏览器（端到端测试用法详见 [《前�
 
 ---
 
-### 第 13 课 `【核心必学】` 异步 Playwright 骨架：上下文隔离与语义等待
+#### 2. 异步 Playwright 骨架：上下文隔离与语义等待
 
 **错误写法 vs 正确写法**：
 - ✗ 每页重启整个 Chromium 进程 + 写死 `await page.wait_for_timeout(5000)` + `wait_until="networkidle"`（带心跳的页面会超时）。
@@ -461,7 +475,9 @@ async def fetch_rendered_batch(urls: list[str], selector: str = "main", user_age
 
 ---
 
-### 第 14 课 `【核心必学】` 资源拦截节流：屏蔽图片/字体/媒体
+### 第 10 课 资源拦截节流：屏蔽图片/字体/媒体等 3 个连续主题
+
+#### 1. 资源拦截节流：屏蔽图片/字体/媒体
 
 仅提取文本或结构化数据时，拦截无关静态资源以降低双方带宽与内存压力：
 
@@ -483,7 +499,7 @@ async def attach_polite_route_filter(page) -> None:
 
 ---
 
-### 第 15 课 `【核心必学】` 授权登录态复用与凭证安全存储
+#### 2. 授权登录态复用与凭证安全存储
 
 仅针对企业自有后台或本人授权账号做日常巡检时，可使用 Playwright `storage_state`：
 
@@ -500,7 +516,7 @@ async def attach_polite_route_filter(page) -> None:
 
 ---
 
-### 第 16 课 `【核心必学】` 网页截图与 PDF 报表导出
+#### 3. 网页截图与 PDF 报表导出
 
 ```python
 # browser/report_export.py
@@ -518,9 +534,9 @@ async def export_report_pdf(page, output_path: str) -> None:
 
 ---
 
-## 阶段四：Scrapy 工程框架与礼貌限速（第 17–21 课）
+## 阶段四：Scrapy 工程框架与礼貌限速（第 11–13 课）
 
-### 第 17 课 `【核心必学】` Scrapy 核心架构与最小 Spider
+### 第 11 课 `【核心必学】` Scrapy 核心架构与最小 Spider
 
 ```text
 +---------------------------------------------------------------+
@@ -558,7 +574,9 @@ Scrapy 底层基于 Twisted 单线程事件循环，不在 `Spider.parse()` 中�
 
 ---
 
-### 第 18 课 `【核心必学】` 礼貌限速配置（`settings.py`）
+### 第 12 课 礼貌限速配置（`settings.py`）等 2 个连续主题
+
+#### 1. 礼貌限速配置（`settings.py`）
 
 ```python
 # my_crawler/settings.py
@@ -585,7 +603,7 @@ RETRY_HTTP_CODES = [429, 502, 503, 504]   # 明确排除 401/403
 
 ---
 
-### 第 19 课 `【核心必学】` 条件请求（`ETag` / `If-Modified-Since`）与本地缓存
+#### 2. 条件请求（`ETag` / `If-Modified-Since`）与本地缓存
 
 ```python
 # fetchers/conditional_get.py
@@ -613,7 +631,9 @@ async def fetch_if_changed(
 
 ---
 
-### 第 20 课 `【核心必学】` `Pipeline` 清洗管道、PII 脱敏与内容哈希去重
+### 第 13 课 Pipeline` 清洗管道、PII 脱敏与内容哈希去重等 2 个连续主题
+
+#### 1. Pipeline` 清洗管道、PII 脱敏与内容哈希去重
 
 ```python
 # my_crawler/pipelines.py
@@ -642,7 +662,7 @@ Scrapy 默认 `RFPDupeFilter` 仅在单次进程内存生效；跨运行增量�
 
 ---
 
-### 第 21 课 `【进阶精通】` 断点续传（`JOBDIR`）与任务分片
+#### 2. 断点续传（`JOBDIR`）与任务分片
 
 ```bash
 # 中断后复用同一 JOBDIR 可恢复调度队列与去重集合
@@ -660,9 +680,11 @@ scrapy crawl public_docs -s JOBDIR=state/public_docs_run_01
 - 断点不是万能的：如果中间改了 schema、去重规则或 cookie/登录态，旧队列可能无法复用；网页结构改变后必须清空状态重新跑。
 - 分片要避免重复抓取和漏抓，给分片编号和边界，记录已完成 ID/URL 的持久集合；失败重试有上限，遇到 403/429 要按 robots 和站点条款退避，不绕过验证码、付费墙或访问控制。 遵守授权、隐私和数据最小化，保存原始响应时脱敏并设保留期限。
 - 验收产出是一份分片清单和恢复演练记录：中断前完成数、重启后从哪继续、是否重复、最终去重结果；错误做法是无限并发、把登录 Cookie 共享到所有分片、或把断点文件提交到仓库泄露账号。
-## 阶段五：存储治理、反爬防守认知与合规项目模板（第 22–26 课）
 
-### 第 22 课 `【核心必学】` 主表 + 异常隔离表（Quarantine）与参数化入库
+## 阶段五：存储治理、反爬防守认知与合规项目模板（第 14–16 课）
+
+### 第 14 课 `【核心必学】` 主表 + 异常隔离表（Quarantine）与参数化入库
+
 #### 核心内容
 
 **一句话：主表 + 异常隔离表（Quarantine）与参数化入库。**
@@ -732,7 +754,9 @@ def upsert_doc(conn: sqlite3.Connection, doc: dict) -> None:
 
 #### 核查与边界
 
-### 第 23 课 `【核心必学】` 多目标入库与 RAG（先查本地资料再让大模型作答） 知识库切片
+### 第 15 课 多目标入库与 RAG（先查本地资料再让大模型作答） 知识库切片等 2 个连续主题
+
+#### 1. 多目标入库与 RAG（先查本地资料再让大模型作答） 知识库切片
 
 | 存储目标 | 适用规模与场景 | 典型优势 |
 | :--- | :--- | :--- |
@@ -744,7 +768,7 @@ def upsert_doc(conn: sqlite3.Connection, doc: dict) -> None:
 
 ---
 
-### 第 24 课 `【进阶精通】` 反爬与风控防守科普：遇阻即停原则
+#### 2. 反爬与风控防守科普：遇阻即停原则
 
 | 常见机制 | 防守目的 | 合规采集处理原则 |
 | :--- | :--- | :--- |
@@ -778,7 +802,9 @@ class ComplianceCircuitBreaker:
 
 ---
 
-### 第 25 课 `【进阶精通】` 可观测性指标与“软失败”告警
+### 第 16 课 可观测性指标与“软失败”告警等 2 个连续主题
+
+#### 1. 可观测性指标与“软失败”告警
 
 重点监控 4 项指标：
 - **状态码分布**：监控 `200 / 304 / 403 / 429 / 5xx` 占比；`403` 或 `429` 超过阈值（如 5%）自动熔断。
@@ -800,7 +826,7 @@ def is_soft_failure(text: str, min_length: int = 120) -> bool:
 
 ---
 
-### 第 26 课 `【进阶精通】` 合规采集项目标准目录模板
+#### 2. 合规采集项目标准目录模板
 
 ```text
 compliant-data-collector/
@@ -823,7 +849,7 @@ compliant-data-collector/
 
 > **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：只对自有 API 做授权自动化、限速与日志验证。
 
-#### 毕业最小交付（1 个能拿出手的作品）
+##### 毕业最小交付（1 个能拿出手的作品）
 
 **做什么**：离线跑通一个只采公开授权页面的合规采集器，自动执行域名白名单、robots、最小字段、联系方式脱敏和审计落盘，并演示 `429/Retry-After` 的有限退避。
 
@@ -1041,216 +1067,3 @@ print(decide_retry(429, 1, "2"))
 | **独立交付** | 异常输入返回明确 4xx/5xx，不泄堆栈；重启服务数据不丢 | 只能照抄例题，换个需求或输入就卡住 |
 | **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只在正常参数下跑通一次，忽略并发重复提交与空值边界 |
 | **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
-
-## 专题精修：合规采集与浏览器自动化的关键判据与可复现验收
-
-### 现行基线
-
-- 采集优先级为官方 API、RSS/Sitemap、清晰授权的静态页面，再考虑获得许可的浏览器自动化。requests/httpx 显式设置 timeout 与 TLS；Selenium 4.6+ 使用 Selenium Manager 管理驱动，Playwright 用于需要自动等待与网络拦截的新项目。不得降级到过时的 WebDriver 配置方案。
-
-### 版本与高风险纠偏
-
-- 先核验 robots.txt、服务条款、版权和个人信息边界，再选择官方 API；robots 是合规起点，不等于自动获得数据使用许可。
-- XPath 位置从 1 开始，Python 列表下标从 0 开始；浏览器复制的 XPath 往往脆弱，优先稳定语义属性。
-- 拼接基础 URL 使用 urllib.parse.urljoin，避免双斜杠；中文 CSV 供 Excel 打开时使用 utf-8-sig。
-- requests/httpx 必须设置 timeout、raise_for_status 和 TLS 校验；verify=False 不得进入生产默认配置。
-- Selenium 4 的 driver.close 只关闭当前窗口，结束时调用 driver.quit()；显式等待用 WebDriverWait，不靠固定长 sleep。
-- 复制 headless 参数时确认两个连字符为 ASCII --；选项写 options.add_argument("--headless=new") 并在当前浏览器版本验证。
-
-### 易混概念对照
-
-| 易混概念 A | 易混概念 B | 核心区别 | 实战取舍 |
-| :--- | :--- | :--- | :--- |
-| robots.txt | 数据使用许可 | robots 说明自动化访问范围 | 版权、数据库权、隐私与商业使用仍需单独核验。 |
-| requests | httpx | requests 生态成熟 | httpx 原生支持同步/异步与统一客户端，应按并发模型选择并都设置 timeout。 |
-| XPath | CSS Selector | XPath 可沿父子和文本轴查询，位置从 1 起 | CSS Selector 简洁但能力有限，二者都依赖结构稳定性。 |
-| Selenium | Playwright | Selenium 兼容旧浏览器与多语言生态 | Playwright 自带现代自动等待、网络拦截和多浏览器上下文。 |
-| close | quit | close 只关当前窗口，残留驱动进程 | quit 结束 WebDriver 会话与浏览器进程。 |
-
-### 术语核对
-
-| 术语 | 英文全称 | 工程含义 |
-| :--- | :--- | :--- |
-| robots.txt | Robots Exclusion Protocol | 站点声明爬虫可访问范围与抓取间隔的约定文件 |
-| XPath | XML Path Language | 按层级与谓词定位 XML/HTML 节点的查询语言 |
-| Session | Persistent HTTP Session | 复用连接、Cookie 与默认请求配置的客户端会话 |
-| TLS | Transport Layer Security | 为网络通信提供加密与证书身份验证的协议 |
-| DOM | Document Object Model | 浏览器解析页面后形成的节点对象树 |
-| E2E | End-to-End Testing | 从真实用户路径验证系统行为的测试方式 |
-
-### 最小验证命令
-
-```bash
-python --version
-# 预期：输出项目约定的 Python 3.11+ 或更新受支持版本
-python -m pip install "selenium>=4.6"
-# 预期：安装带 Selenium Manager 的现代版本
-python scraper.py --dry-run
-# 预期：只输出目标 URL、robots 结论与请求预算，不发数据写入
-python -m unittest -q
-# 预期：解析器、限速与失败分支测试通过
-```
-
-### 操作顺序与通过证据
-
-1. **做合规预检**：记录 robots、条款、API 文档、所需字段与允许频率；先运行不联网的配置校验。 通过证据：dry-run 输出目标、授权依据、最大请求数与停止条件，未越权。
-2. **跑官方 API 路径**：优先申请官方 API Key，使用环境变量注入，设置 timeout 与重试条件，分页保存原始页码。 通过证据：状态码 200，限流头被遵守，重复运行不产生重复记录。
-3. **实现解析与落盘**：用 urljoin、lxml/XPath 与字段校验构造记录，utf-8-sig 写 CSV。 通过证据：空节点被记录为缺失而非伪造，CSV 行列数一致，中文在 Excel 正常。
-4. **回归浏览器自动化**：用 Selenium 4 或 Playwright 登录自有/授权页面，显式等待目标元素，finally 释放驱动。 通过证据：错误截图仅含测试数据，driver.quit 后无残留浏览器进程。
-
-### 工具链选择
-
-| 工具链 | 验证动作 | 通过证据 |
-| :--- | :--- | :--- |
-| requests / httpx | `python scraper.py --dry-run` 后小样本运行 | timeout、TLS、限速和重试均有日志 |
-| lxml | 对本地固定 HTML 夹具运行 XPath 校验 | 字段缺失与异常编码可预测 |
-| Selenium 4 | `python -m pip show selenium` 查看版本 | 版本≥4.6，WebDriverWait 与 quit 生效 |
-| Playwright | `playwright install` 后运行自有页面用例 | browser/context 正常关闭 |
-
-### 结构、内存与执行链图解
-
-#### 采集授权决策树
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ 采集授权决策树                                                                 │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 确认目标数据与使用目的                                                  │
-│                                       ▼                                        │
-│ [处理] 查官方 API、RSS、Sitemap 与 robots                                      │
-│                                       ▼                                        │
-│ [处理] 评估版权、隐私、频率与登录边界                                          │
-│                                       ▼                                        │
-│ [输出] 取得许可后进入静态或浏览器采集                                          │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### HTTP 会话与重试
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ HTTP 会话与重试                                                                │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 构造 Session 与默认 UA                                                  │
-│                                       ▼                                        │
-│ [处理] urljoin 生成规范 URL                                                    │
-│                                       ▼                                        │
-│ [处理] 设置连接/读取 timeout 并校验状态码                                      │
-│                                       ▼                                        │
-│ [输出] 按 Retry-After 限速，记录失败分类                                       │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### XPath 与 DOM 解析
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ XPath 与 DOM 解析                                                              │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] lxml 解析响应字节与声明编码                                             │
-│                                       ▼                                        │
-│ [处理] XPath 从 1 定位节点集合                                                 │
-│                                       ▼                                        │
-│ [处理] 取文本、属性并校验缺失值                                                │
-│                                       ▼                                        │
-│ [输出] 保存原始 URL、选择器与抓取时间                                          │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### CSV 与断点续跑
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ CSV 与断点续跑                                                                 │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 规范化字段与日期                                                        │
-│                                       ▼                                        │
-│ [处理] 去重键保存已抓取 ID                                                     │
-│                                       ▼                                        │
-│ [处理] utf-8-sig 追加写入                                                      │
-│                                       ▼                                        │
-│ [输出] flush 后核对行列数与失败清单                                            │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### Selenium 4 生命周期
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ Selenium 4 生命周期                                                            │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] Selenium Manager 匹配浏览器驱动                                         │
-│                                       ▼                                        │
-│ [处理] options 配置 headless 与下载目录                                        │
-│                                       ▼                                        │
-│ [处理] WebDriverWait 等待可交互条件                                            │
-│                                       ▼                                        │
-│ [输出] finally 中 driver.quit 释放进程                                         │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### Playwright 自动等待
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ Playwright 自动等待                                                            │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 创建 browser/context/page                                               │
-│                                       ▼                                        │
-│ [处理] page.goto 与 locator 自动等待                                           │
-│                                       ▼                                        │
-│ [处理] 拦截非必要资源并记录响应                                                │
-│                                       ▼                                        │
-│ [输出] 结束关闭 context、browser                                               │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### 反滥用与隐私边界
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ 反滥用与隐私边界                                                               │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 只收集完成任务的最少字段                                                │
-│                                       ▼                                        │
-│ [处理] 不绕过验证码、登录或访问控制                                            │
-│                                       ▼                                        │
-│ [处理] 令牌和 Cookie 不写日志                                                  │
-│                                       ▼                                        │
-│ [输出] 提供删除、纠错与停止采集机制                                            │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-### 可运行案例：官方 API 优先的合规采集闭环
-
-```python
-import os
-import httpx
-
-BASE = "https://api.themoviedb.org/3/movie/popular"
-token = os.environ["TMDB_READ_TOKEN"]
-with httpx.Client(timeout=10.0, headers={"Authorization": f"Bearer {token}"}) as client:
-    response = client.get(BASE, params={"page": 1, "language": "zh-CN"})
-    response.raise_for_status()
-    items = response.json()["results"]
-print([{"tmdb_id": item["id"], "title": item["title"]} for item in items[:5]])
-```
-
-**预期结果**：终端输出前 5 条规范化记录；若令牌缺失立即失败，若 HTTP 状态错误由 raise_for_status 抛出，日志中不出现令牌。实际接口路径与字段以服务方现行文档为准。
-
-### 真实报错与修复
-
-- **requests.exceptions.SSLError**：核对系统时间、根证书与企业合法代理配置；不要关闭 TLS 校验掩盖问题。
-- **ElementNotInteractableException**：元素尚未可见/可点击或被遮挡；用 WebDriverWait 等待明确状态并检查 iframe 与焦点。
-- **JSONDecodeError**：先检查 Content-Type、空响应与错误页 HTML；只对确认的 JSON 响应解析并保留状态码。
-- **双斜杠 URL 导致 404**：用 urllib.parse.urljoin 合并基址与路径，记录最终请求地址。
-
-### 老工程师的边界提醒
-
-- 高频采集把限速、缓存、退避与去重放在同一边界，避免解析失败后快速重试形成流量冲击。
-- 浏览器自动化只处理公开允许或自有授权页面，不绕过验证码、付费墙、登录控制或反机器人保护。
-- CSV 中保留 source_url、fetched_at、schema_version 与错误字段，方便纠错和重放。
-- 页面结构变更时先对固定样本回放，再小流量上线；不要直接把浏览器复制的整条 XPath 当长期契约。
-
-> [!WARNING]
-> **安全与合规边界**：严禁绕过验证码、访问控制、付费墙、反爬保护或使用泄露凭证。只采集合法授权数据，遵守版权、个人信息、robots、服务条款、限速与删除要求；发现敏感字段立即停止并脱敏。Playwright/Selenium 仅用于自有或有明确授权的测试与审计环境。

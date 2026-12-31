@@ -6,7 +6,7 @@
 
 > **主流开发与分析工具**：Android Studio（AVD / SDK Build-Tools / APK Analyzer）、`jadx`、`apktool`、`frida-tools`、`mitmproxy` + VS Code（编写 Frida JS 与 Python 辅助脚本）。下载官方开源工具后先校验 Releases 公布的 `SHA256`（参数与版本特性以官方最新文档为准）。
 
-## 阶段一：零基础先把一个 APK 拆开（第 1–6 课）
+## 阶段一：零基础先把一个 APK 拆开（第 1–4 课）
 
 ### 第 1 课 逆向一个 App 到底在看什么？先把 3 个问题写在纸上 `【零基础必修】`
 
@@ -34,7 +34,9 @@ APK 到手（先算 sha256sum 留指纹）
 - **`JNI / .so`**：Java/Kotlin 调用 C/C++ 原生代码的桥接机制与共享库。
 - **`DBI / Frida`**：动态二进制插桩框架，在自有测试进程运行时挂载 JS 脚本观测调用与数据。
 
-### 第 2 课 零风险实验室：模拟器、快照与一张授权清单 `【零基础必修】`
+### 第 2 课 零风险实验室：模拟器、快照与一张授权清单等 2 个连续主题
+
+#### 1. 零风险实验室：模拟器、快照与一张授权清单
 
 | 组件 | 推荐方案 | 工程理由 |
 | :--- | :--- | :--- |
@@ -55,7 +57,7 @@ apktool --version
 > [!TIP]
 > 最佳实践是在 Android Studio 新建专用靶标工程，自行写入 `isVip`、`checkLicense()`、示例 AES/HMAC 封装与 `network_security_config.xml`，在有源码对照的前提下练透全流程。
 
-### 第 3 课 第一刀：`unzip` 加目录解剖，30 秒判断打包形态 `【核心必学】`
+#### 2. 第一刀：`unzip` 加目录解剖，30 秒判断打包形态
 
 ```bash
 # 先验证真实文件格式，不盲信 .apk 后缀
@@ -65,7 +67,7 @@ file demo.apk
 unzip -l demo.apk | head -n 45
 ```
 
-#### APK 标准目录结构与安全审计意义
+##### APK 标准目录结构与安全审计意义
 
 | 条目 | 实际格式 | 作用 | 安全/审计看点 |
 | :--- | :--- | :--- | :--- |
@@ -77,7 +79,7 @@ unzip -l demo.apk | head -n 45
 | `lib/<ABI>/*.so` | ELF 共享库 | 原生 C/C++ 代码与 SDK | 核查 ABI、16KB 页对齐及 JNI 导出函数 |
 | `META-INF/` | 签名文件（v1） | 旧版 JAR 签名摘要与证书 | 现代 APK 签名主体位于 v2/v3 签名块中 |
 
-#### 主流跨端/打包形态指纹表
+##### 主流跨端/打包形态指纹表
 
 | 目录特征 | 识别形态 | 审计主战场 |
 | :--- | :--- | :--- |
@@ -85,9 +87,11 @@ unzip -l demo.apk | head -n 45
 | `assets/index.android.bundle` | React Native | Hermes 字节码或 JS Bundle |
 | `lib/*/libil2cpp.so` + `global-metadata.dat` | Unity IL2CPP | C# 元数据与原生机器码 |
 | `assets/www/index.html` | Cordova / Capacitor / H5 混合 | 重点审计 WebView `addJavascriptInterface` 与 JS |
-| 极小 `classes.dex` + `libjiagu.so` / `libshell*.so` | 商业加固/壳 | 先确认自有或授权范围（见第 13 课） |
+| 极小 `classes.dex` + `libjiagu.so` / `libshell*.so` | 商业加固/壳 | 先确认自有或授权范围（见第 8 课） |
 
-### 第 4 课 `AndroidManifest.xml`：二进制 XML 怎么读，一行命令看全组件 `【核心必学】`
+### 第 3 课 AndroidManifest.xml`：二进制 XML 怎么读，一行命令看全组件等 2 个连续主题
+
+#### 1. AndroidManifest.xml`：二进制 XML 怎么读，一行命令看全组件
 
 ```bash
 # 1. 输出包名、版本号、启动入口、ABI、targetSdk 与权限列表
@@ -100,7 +104,7 @@ aapt2 dump xmltree demo.apk --file AndroidManifest.xml | head -n 80
 aapt2 dump permissions demo.apk
 ```
 
-#### `AndroidManifest.xml` 高风险配置核查表（自有 App 发版必检）
+##### `AndroidManifest.xml` 高风险配置核查表（自有 App 发版必检）
 
 | 属性 / 标签 | 风险值 | 潜在安全隐患 | 正确加固建议 |
 | :--- | :--- | :--- | :--- |
@@ -111,7 +115,7 @@ aapt2 dump permissions demo.apk
 | `FileProvider` `<paths>` | 含 `<root-path>` | 过度共享文件范围导致路径越界泄露 | 严格限定子目录并设置最小 `grantUriPermissions` |
 | `<meta-data>` | 敏感凭证值 | 硬编码私钥或高权限服务端 Key | 仅保留公开客户端标识，高权密钥移至服务端 |
 
-### 第 5 课 jadx 上手：把 dex 变成能读的 Java，搜索比通读重要 100 倍 `【核心必学】`
+#### 2. jadx 上手：把 dex 变成能读的 Java，搜索比通读重要 100 倍
 
 ```bash
 # CLI 反编译输出源码便于在 VS Code 全局检索
@@ -130,7 +134,7 @@ GUI 高效四快捷键：`Ctrl+Shift+F`（全局搜代码/资源/字符串）、
 
 > 自审提示：审计**你自己公司**的 Release 包时，优先向构建系统取回对应的 **`R8/ProGuard mapping.txt`**，可瞬间将混淆后的 `a.b.c()` 精准还原为原始类名与行号。
 
-### 第 6 课 apktool 上手：反编译成 smali 加资源，还要能编回去 `【核心必学】`
+### 第 4 课 apktool 上手：反编译成 smali 加资源，还要能编回去 `【核心必学】`
 
 ```bash
 # 解包 APK（默认同时解码资源与 smali）
@@ -138,7 +142,7 @@ apktool d demo.apk -o demo_src
 # 仅需文本资源：apktool d -s demo.apk -o demo_res
 # 仅需 smali 代码：apktool d -r demo.apk -o demo_smali
 
-# 回编译（产物未签名，须走第 10 课对齐与签名）
+# 回编译（产物未签名，须走第 7 课对齐与签名）
 apktool b demo_src -o demo_patched.apk
 ```
 
@@ -150,9 +154,9 @@ apktool b demo_src -o demo_patched.apk
 | `Invalid register` | 修改 smali 时使用超出 `.registers` 声明数量的寄存器 | 调大 `.registers` 或复用已有临时寄存器 |
 | 仅改了代码却卡在资源编译 | 不必要地解码重编了 `res/` | 解包加 `-r` 保留原始编译资源 |
 
-## 阶段二：读 smali、改一处、再装回去（第 7–13 课）
+## 阶段二：读 smali、改一处、再装回去（第 5–8 课）
 
-### 第 7 课 smali 十条指令速成：只看这十个就够读 80% 的代码 `【核心必学】`
+### 第 5 课 smali 十条指令速成：只看这十个就够读 80% 的代码 `【核心必学】`
 
 #### Smali 类型描述符速查表（读方法签名的钥匙）
 
@@ -182,7 +186,9 @@ goto :goto_end                   # 无条件跳转
 return v0                        # 返回基本类型（对象用 return-object，无返回用 return-void）
 ```
 
-### 第 8 课 Java 一行对 smali 五行：把 `Toast` 拆开看 `【核心必学】`
+### 第 6 课 Java 一行对 smali 五行：把 `Toast` 拆开看等 2 个连续主题
+
+#### 1. Java 一行对 smali 五行：把 `Toast` 拆开看
 
 ```java
 Toast.makeText(this, "欢迎回来", Toast.LENGTH_SHORT).show();
@@ -196,13 +202,13 @@ move-result-object v2
 invoke-virtual {v2}, Landroid/widget/Toast;->show()V
 ```
 
-#### 其他常见控制流对应 Smali 形态
+##### 其他常见控制流对应 Smali 形态
 
 - **`try { ... } catch (Exception e) { ... }`**：在方法体内通过 `:try_start_0` / `:try_end_0` 标签区间配合 `.catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0` 声明。
 - **匿名内部类 / Lambda 回调**：编译后生成 `MainActivity$1.smali` 或合成 `$$ExternalSyntheticLambda*` 类，定位按钮事件时注意顺着 `setOnClickListener` 的参数类型跳过去。
 - **阅读主旋律**：找常量锚点 → 看 `invoke-*` 实参寄存器 → 看 `move-result*` 接收值 → 看紧随其后的 `if-*` 分支去向。
 
-### 第 9 课 改一个开关：把 `if (isVip)` 改成恒真（自建演示 App） `【核心必学】`
+#### 2. 改一个开关：把 `if (isVip)` 改成恒真（自建演示 App）
 
 仅在**本人编写并拥有源码著作权**的演示 App 中验证静态逻辑改动效果：
 
@@ -223,7 +229,9 @@ public void onClick(View v) {
 > [!WARNING]
 > 本实验严禁用于任何他人商业 App。对非授权应用执行反编译修改、重打包或破坏技术保护措施存在明确民事侵权与刑事合规风险。
 
-### 第 10 课 重打包必须重签名：`zipalign` 加 `apksigner` 标准流程 `【核心必学】`
+### 第 7 课 重打包必须重签名：`zipalign` 加 `apksigner` 标准流程等 2 个连续主题
+
+#### 1. 重打包必须重签名：`zipalign` 加 `apksigner` 标准流程
 
 ```bash
 # 1. 生成本地测试签名密钥（仅限实验，严禁把私钥提交进 Git 仓库）
@@ -242,7 +250,7 @@ apksigner verify --verbose --print-certs demo_signed.apk
 adb install -r demo_signed.apk
 ```
 
-#### Android APK 签名方案对比表
+##### Android APK 签名方案对比表
 
 | 方案 | 覆盖范围 | 引入版本 | 安全与兼容说明 |
 | :--- | :--- | :--- | :--- |
@@ -253,7 +261,7 @@ adb install -r demo_signed.apk
 
 **顺序铁律**：必须**先 `zipalign`，后 `apksigner sign`**；反序执行会破坏 v2/v3 整包哈希导致拒装。
 
-### 第 11 课 资源与字符串：`resources.arsc` 是密钥的高发地 `【核心必学】`
+#### 2. 资源与字符串：`resources.arsc` 是密钥的高发地
 
 ```bash
 # 1. 查看明文字符串资源与网络配置
@@ -267,7 +275,7 @@ strings -n 6 demo_src/lib/arm64-v8a/libnative.so | grep -Ei "http|key|token|secr
 grep -rn --include="*.java" -E "https?://[a-zA-Z0-9./_-]+" out_jadx | head -n 25
 ```
 
-#### 误报甄别表：区分“正常公开客户端标识” vs “真正高危泄露密钥”
+##### 误报甄别表：区分“正常公开客户端标识” vs “真正高危泄露密钥”
 
 | 字符串示例 | 风险等级 | 判断依据 |
 | :--- | :--- | :--- |
@@ -276,7 +284,9 @@ grep -rn --include="*.java" -E "https?://[a-zA-Z0-9./_-]+" out_jadx | head -n 25
 | 云服务 `AK/SK`、数据库密码、JWT（自带签名的电子通行证令牌） 对称签名私钥、支付商户私钥 | **严重** | 绝不可出现在客户端 APK/SO 中，须立即吊销并迁回服务端 |
 | 测试/预发布内网域名（`dev-admin.internal`） | 中 | 易暴露内部拓扑，发布前应通过构建风味剔除 |
 
-### 第 12 课 原生层 `.so`：什么时候必须离开 Java 世界 `【核心必学】`
+### 第 8 课 原生层 `.so`：什么时候必须离开 Java 世界等 2 个连续主题
+
+#### 1. 原生层 `.so`：什么时候必须离开 Java 世界
 
 看到 `System.loadLibrary("native")` 或 `native` 修饰方法时，关键实现已转入 ELF 格式 `.so` 库。JNI 注册存在两种方式：
 1. **静态注册**：导出固定命名符号 `Java_包名_类名_方法名`（下划线转义为 `_1`），可用 `nm -D` 直接定位。
@@ -292,7 +302,7 @@ nm -D --defined-only lib/arm64-v8a/libnative.so | grep -E "Java_|JNI_OnLoad"
 
 > **Ghidra 分析提示**：打开 ARM64 `.so` 时选择 `AARCH64:LE:64:v8A`，在 `Data Type Manager` 导入 `jni.h` 类型库并把首参设为 `JNIEnv *`，伪代码中的 `(*param_1 + 0x538)` 会自动还原为清晰的 `FindClass` / `GetStringUTFChars`。
 
-### 第 13 课 为什么有的 APK 里没有代码？加固与脱壳认知 `【核心必学】`
+#### 2. 为什么有的 APK 里没有代码？加固与脱壳认知
 
 加固壳通过代理 `Application` 类在运行时将加密 DEX 解密加载至内存，静态 `jadx` 仅可见壳引导代码。
 
@@ -310,9 +320,11 @@ apkid demo.apk
 > [!WARNING]
 > 本课仅建立识别壳与评估投入的技术认知，不提供针对他人商业加壳软件的绕过或成品脱壳脚本。
 
-## 阶段三：动态分析：让 App 自己把答案说出来（第 14–20 课）
+## 阶段三：动态分析：让 App 自己把答案说出来（第 9–12 课）
 
-### 第 14 课 adb 五件套：不写一行代码也能看清 App 在干什么 `【核心必学】`
+### 第 9 课 adb 五件套：不写一行代码也能看清 App 在干什么等 2 个连续主题
+
+#### 1. adb 五件套：不写一行代码也能看清 App 在干什么
 
 ```bash
 # 基础状态与信息采集
@@ -331,7 +343,7 @@ adb logcat -c && adb logcat --pid=$(adb shell pidof com.example.demo)
 
 排障提示：分析自有 App 时同时检查日志中是否误打了 Token、手机号、完整请求体或异常堆栈路径（属常见移动安全缺陷）。
 
-### 第 15 课 Frida 入门：装好、连上、跑起第一段 5 行脚本 `【核心必学】`
+#### 2. Frida 入门：装好、连上、跑起第一段 5 行脚本
 
 > **大白话类比**：**Frida** 的 Hook（钩子）就像给正在运行的 App 函数接上**“三通听诊器”**——不用改源码重打包，就能在授权调试自己的演示包时，实时看到某个函数收到了什么参数、返回了什么值。
 
@@ -373,7 +385,7 @@ Java.perform(function () {
 frida -U -f com.example.demo -l first.js
 ```
 
-### 第 16 课 Hook Java 方法：打印参数、改返回值、看清调用栈 `【核心必学】`
+### 第 10 课 Hook Java 方法：打印参数、改返回值、看清调用栈 `【核心必学】`
 
 ```javascript
 // hook_java.js —— 覆盖重载、构造方法、返回观测与调用栈打印（仅限自有演示包）
@@ -413,7 +425,9 @@ Java.perform(function () {
 
 Hook 未生效排查顺序：① 类名/方法名被 R8 混淆（用 `Java.enumerateLoadedClasses` 确认真实名）；② 方法签名重载未匹配；③ 函数位于 Native `.so` 而非 Java 层；④ Spawn 时机过晚（改用 `-f` 模式）。
 
-### 第 17 课 Hook native 函数：`Interceptor.attach` 的用法与边界 `【核心必学】`
+### 第 11 课 Hook native 函数：`Interceptor.attach` 的用法与边界等 2 个连续主题
+
+#### 1. Hook native 函数：`Interceptor.attach` 的用法与边界
 
 ```javascript
 // hook_native.js —— 仅挂载本人演示包的导出 JNI 函数
@@ -442,7 +456,7 @@ if (addr === null) {
 - **跨回调传递状态用 `this`**：在 `onEnter` 将入参缓冲地址存到 `this.buf`，在 `onLeave` 安全读回输出值（线程独立，不会串扰）。
 - **高频函数避免重逻辑打印**：在 `malloc`/`strcmp` 这类热路径全量打日志会瞬间卡死 ANR。
 
-### 第 18 课 objection 一把梭：常见动作一条命令 `【核心必学】`
+#### 2. objection 一把梭：常见动作一条命令
 
 `objection` 封装了高频 Frida 只读枚举与自测动作（仅对自有/授权测试包使用）：
 
@@ -459,7 +473,9 @@ pip install objection
 objection -g com.example.demo explore
 ```
 
-### 第 19 课 抓包三件套：mitmproxy 加系统证书加证书固定绕过 `【核心必学】`
+### 第 12 课 抓包三件套：mitmproxy 加系统证书加证书固定绕过等 2 个连续主题
+
+#### 1. 抓包三件套：mitmproxy 加系统证书加证书固定绕过
 
 从 Android 7.0（API 24）起，App 默认只信任系统预置 CA 证书，不再默认信任用户安装的 CA 证书。
 
@@ -493,7 +509,7 @@ adb shell settings put global http_proxy :0
 > [!WARNING]
 > 仅可抓取本人账号与本人开发/授权测试 App 的流量。严禁在生产 Release 包中开启信任用户证书或禁用主机名校验（空 `X509TrustManager`）。
 
-### 第 20 课 从抓包到重放：把「一次请求」变成「一个可复现的实验」 `【核心必学】`
+#### 2. 从抓包到重放：把「一次请求」变成「一个可复现的实验」
 
 在自有测试接口抓到请求后，排查签名与防重放设计：
 
@@ -507,14 +523,16 @@ curl -X POST 'https://api-dev.example.com/v1/demo' \
   -d '{"item":"demo"}'
 ```
 
-#### 客户端签名设计防御核查要点
+##### 客户端签名设计防御核查要点
 
 - 客户端内嵌固定字符串做 `MD5(params + "static_salt")` **不等于真正身份认证**（本地算法与盐值均可被提取复现）。
 - 正确设计：依赖 **TLS 1.2/1.3 加密信道** + 服务端签发短期 Bearer/OAuth2 Token + 关键写操作附加 **`timestamp + nonce` 服务端防重放窗口** + 限流风控。
 
-## 阶段四：对抗认知、工程化与毕业实战（第 21–24 课）
+## 阶段四：对抗认知、工程化与毕业实战（第 13–14 课）
 
-### 第 21 课 反调试、反 Frida、root 检测：常见手段与「为什么防不住」 `【进阶精通】`
+### 第 13 课 反调试、反 Frida、root 检测：常见手段与「为什么防不住」等 2 个连续主题
+
+#### 1. 反调试、反 Frida、root 检测：常见手段与「为什么防不住」
 
 | 常见客户端检测项 | 检测对象 | 为何只能作为“辅助抬成本” |
 | :--- | :--- | :--- |
@@ -525,7 +543,9 @@ curl -X POST 'https://api-dev.example.com/v1/demo' \
 
 - 对照行业标准 **OWASP MASVS v2** 八大安全控制域建立移动安全全貌：**STORAGE（本地存储）、CRYPTO（密码学）、AUTH（认证会话）、NETWORK（网络传输）、PLATFORM（组件与 WebView）、CODE（代码质量与签名）、RESILIENCE（抗篡改辅助）、PRIVACY（隐私最小化）**。
 - 客户端检测属于 `RESILIENCE` 辅助层，绝不能替代前六层的架构防线。
-### 第 22 课 加固 App 的分析路线图：先判断，再决定要不要啃 `【进阶精通】`
+
+#### 2. 加固 App 的分析路线图：先判断，再决定要不要啃
+
 **一句话：面对加固 App，先判断目标再做选择，而不是默认“先脱壳”。**
 
 1. 用 `apkid` 与 `unzip -l` 判定是否存在加壳、混淆或重型 Native 保护。
@@ -540,7 +560,10 @@ curl -X POST 'https://api-dev.example.com/v1/demo' \
 - 面对多层加固，优先采用“外围证据”而不是无限对抗：检查 manifest 导出组件、WebView、存储、日志、证书固定和网络明文；对 native 库看符号、导入、字符串和打包特征；对反调试/root 检测判断是否造成误报或影响企业合规。
 - 动态分析前备份设备、关闭真实账号、限制网络；使用 Frida/objection 等工具时只附加授权测试进程，不编写窃取凭据、绕过支付或破坏他人系统的脚本。 分析结果写成修复建议：移除无用导出、收紧网络安全配置、加密敏感存储、修正证书固定、减少调试日志。
 - 验收产出是一份“静态发现 → 动态验证 → 合法性检查 → 防御修复”报告，明确未验证项和未绕过的高风险保护。
-### 第 23 课 工程化：apkid、MobSF 与一条批量体检流水线 `【核心必学】`
+
+### 第 14 课 工程化：apkid、MobSF 与一条批量体检流水线等 2 个连续主题
+
+#### 1. 工程化：apkid、MobSF 与一条批量体检流水线
 
 ```bash
 # 1. 本地 Docker 启动开源 MobSF（仅上传自有或授权测试包，严禁传往不明公网平台）
@@ -560,9 +583,9 @@ CI 门禁推荐必检项：
 - 无未声明的高危权限新增、无新增明文密钥命中（secret scanner）；
 - 面向现代 Android 的 Native `.so` 检查 `LOAD` 段对齐满足 `0x4000`（16KB 页对齐要求，具体以 Google Play 最新文档为准）。
 
-### 第 24 课 毕业实战：给你的 App 写一份「逆向视角」的分析报告 `【求职考证】`
+#### 2. 毕业实战：给你的 App 写一份「逆向视角」的分析报告
 
-#### Lv1｜零基础最小版（保留本节原实战）
+##### Lv1｜零基础最小版（保留本节原实战）
 
 以下原有代码、命令和验收标准继续作为 Lv1 主证据；保留原文不重复堆一套。
 
@@ -651,7 +674,7 @@ APP_GATE=PASS exported=3 unpermissioned_safe=1 secrets=0 target_sdk=35
 
 **故意改错看坑**：把 `.FileProvider` 的 `permission` 改成 `None` 后重跑，输出 `APP_GATE=FAIL` 并抛出 `AssertionError: ['unprotected_export:.FileProvider']`。原因是除桌面入口外，该组件没有权限保护却对外导出；修法：恢复签名级权限、改为 `exported=false`，或收窄为只接受显式且校验调用方的 Intent。
 
-#### Lv2｜进阶升级（正规大厂分层结构）
+##### Lv2｜进阶升级（正规大厂分层结构）
 
 ```text
 android-audit-workspace/
@@ -723,7 +746,7 @@ assert set(info["abis"]) == {"arm64-v8a", "armeabi-v7a"} and info["signed"] and 
 APK_PROFILE=PASS abis=2 signed=true suspicious=0 sha256_len=64
 ```
 
-#### Lv3｜准上线加固清单（Production Readiness Gate）
+##### Lv3｜准上线加固清单（Production Readiness Gate）
 
 - [ ] **授权与边界**：只审计自建、开源或取得书面授权的 App；不绕过应用授权、不做未授权注入或抓包；所有样本写清包名、版本、SHA256 与授权类型，演示只用合成或脱敏数据。
 - [ ] **配置隔离**：签名密钥、平台账号与抓包 CA 证书不进入仓库或报告，配置只保留 `.env.example` 与占位符；自建 App 的调试开关、日志开关与测试账号在发布构建中关闭。
@@ -738,7 +761,7 @@ APK_PROFILE=PASS abis=2 signed=true suspicious=0 sha256_len=64
 
 ## 附录与自测
 
-### 附录 A：官方文档与合法工具入口 `【核心必学】`
+### 附录 A：官方文档与合法工具入口
 
 | 工具 / 标准 | 用途 | 官方入口 |
 | :--- | :--- | :--- |
@@ -752,7 +775,7 @@ APK_PROFILE=PASS abis=2 signed=true suspicious=0 sha256_len=64
 | Android 官方 Tools | `aapt2`/`adb`/`apksigner`/`zipalign` | https://developer.android.com/tools |
 | OWASP MASVS | 移动应用安全验证标准 | https://mas.owasp.org/MASVS/ |
 
-### 附录 B：高频名词速查与自测 10 问 `【核心必学】`
+### 附录 B：高频名词速查与自测 10 问
 
 | 名词 | 一句话释义 |
 | :--- | :--- |
@@ -799,32 +822,6 @@ APK_PROFILE=PASS abis=2 signed=true suspicious=0 sha256_len=64
 ##### 最小实践闭环：分析自己的导出包
 - 做一个只对本机测试服务读取公开 JSON 的小 Android 应用，分别发布 debug 与 release 包。 先用官方 APK Analyzer/manifest 查看权限、组件导出、证书与网络配置；用 jadx/apktool（以其官方资料为准）核对类、资源与 native 库，再在模拟器观察自有网络请求。
 - 完成证据包括 APK 哈希与包名、每项权限理由、导出组件和 intent 直入、证书/网络安全配置、数据存储、第三方 SDK 去向、调试开关、重打包后的安装/升级与卸载验证；对 Frida 只演示定位自己函数，不绕过远程授权。 给出最小修复并验证旧用户数据迁移，所有测试对象归你所有。
-
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条关键要点
-
-- **先搜字符串与 Manifest，再跟代码**：`strings.xml`、URL、权限与导出组件是最快定位核心业务与风险面的入口。
-- **单变量验证并保留基线**：每次修改或 Hook 只验证一个假设，记录输入/输出证据与对应哈希。
-- **构建脚本化与 CI 门禁**：把签名核验、明文开关检查、`apkid` 与密钥扫描固化到发布流水线。
-
-### 二、新人常见失误与排障顺序
-
-| 现象 | 常见真因 | 排查顺序 |
-| :--- | :--- | :--- |
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | 新旧包签名证书不一致 | 确认测试数据可清理后 `adb uninstall <pkg>` → 重新安装 |
-| Frida 连不上或闪退 | `frida-server` 版本/架构不匹配 | 核对 `frida --version` 与设备 `getprop ro.product.cpu.abi` |
-| Hook 不生效 | 类名混淆、重载写错或逻辑在 `.so` | 枚举已加载类与方法签名 → 检查是否含 `native` 声明 |
-| 抓包只见 `CONNECT` 隧道 | 未配置调试信任用户 CA 或触发 Pinning | 检查 `src/debug/` 网络安全配置与代理 IP `10.0.2.2:8080` |
-| 回编译后安装闪退 | smali `.registers` 不足或签名方案缺 v2 | 对照原方法寄存器数 → 确认先 `zipalign` 后 `apksigner` |
-
-### 三、随身工具箱
-
-`jadx` · `apktool` · `frida-tools` · `objection` · `mitmproxy` · `APKiD` · `MobSF` · `adb` · `aapt2` · `apksigner` · `zipalign` · `Ghidra` · `VS Code` · 隔离快照 AVD。
-
-### 四、动手验收标准
-
-对本人编写且无源码参照的演示 APK，能在 60 分钟内完成：① 包体结构、ABI、签名与 Manifest 暴露清单；② 定位一处硬编码测试配置；③ 用 Frida 观测关键方法入参返回值并附命令输出；④ 输出 3 条对应 OWASP MASVS 的加固修复项。
 
 ## 新增互动实验与配图说明
 

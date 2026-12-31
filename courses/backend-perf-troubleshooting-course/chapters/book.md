@@ -1,4 +1,4 @@
-# 服务端性能调优、可观测性与线上排障实战：Profiling / GC / 慢 SQL / eBPF / 故障复盘
+# 服务端性能调优与线上排障（15 课 + 2 附录）
 
 
 > *排障铁律：**先止血（回滚 / 限流 / 降级），尽量留现场，再查根因，用量化指标说话，禁止凭直觉盲目重启销毁唯一证据。** 内核与剖析工具参数随版本演化，生产使用请以官方最新文档为准。*
@@ -7,7 +7,7 @@
 
 > **主流开发工具与观测栈**：代码与脚本编写使用 **VS Code（Remote-SSH / Go / Python / SQL 扩展）** 或 **IntelliJ IDEA / GoLand**，不用系统记事本。线上排障配套 **Prometheus / Grafana / Loki / OpenTelemetry**、**arthas / async-profiler**、**go tool pprof**、**py-spy**、**tcpdump / Wireshark** 与 **k6 / wrk**。
 
-## 阶段一：可观测性三支柱与 SLO（第 1–5 课）
+## 阶段一：可观测性三支柱与 SLO（第 1–3 课）
 
 ### 核心可观测性术语与指标口径速查
 
@@ -20,14 +20,16 @@
 | **STW（Stop-The-World）** | GC 垃圾回收期间暂停所有业务线程的停顿时间，类似商场关灯盘点暂停结账 | GC 日志 Pause Time |
 | **错误预算（Error Budget）** | 目标可用率之外允许消耗的失败额度（`99.9%` 每月约 `43.2 分钟`） | SLO 看板与发布冻结线 |
 
-### 第 1 课 `【核心必学】` 黄金四指标（Four Golden Signals）与 `RED / USE` 法
+### 第 1 课 黄金四指标（Four Golden Signals）与 `RED / USE` 法等 2 个连续主题
+
+#### 1. 黄金四指标（Four Golden Signals）与 `RED / USE` 法
 
 Grafana 大盘堆满 80 条曲线只会干扰判断。先用两组口诀建立最小有效视图：
 - **面向业务接口看 `RED`**：`Rate`（吞吐 QPS）、`Errors`（错误率，盯 `5xx` 与核心业务失败码）、`Duration`（延迟分布 **`P50 / P95 / P99`**，避免用均值掩盖长尾超时）。
 - **面向基础设施看 `USE`**：`Utilization`（利用率，CPU/磁盘占用%）、`Saturation`（排队饱和度，如 Run Queue / 连接池排队）、`Errors`（硬件/网络丢包与重传错误）。
 - **排查顺序**：先看 `RED` 判断用户受影响程度，再看 `USE` 定位首先触顶的资源。
 
-#### 线上性能调优与排障分层全景
+##### 线上性能调优与排障分层全景
 
 ```text
 可观测发现 (Metrics 指标 / Logs 日志 / Traces 链路)
@@ -39,7 +41,7 @@ Grafana 大盘堆满 80 条曲线只会干扰判断。先用两组口诀建立�
 单变量优化 ──► 阶梯压测复测 (P95/P99 对照) ──► 灰度放量 (1% → 10% → 100%)
 ```
 
-### 第 2 课 `【核心必学】` 互动演练：线上五大急诊故障诊断树
+#### 2. 互动演练：线上五大急诊故障诊断树
 
 | 急诊症状 | 第 1 步先看什么 | 关键破案命令 / 证据 |
 | :--- | :--- | :--- |
@@ -51,7 +53,7 @@ Grafana 大盘堆满 80 条曲线只会干扰判断。先用两组口诀建立�
 
 <!-- WIDGET:incident_triage_lab -->
 
-### 第 3 课 `【核心必学】` OpenTelemetry 统一接入：Metrics + Logs + Traces 串联
+### 第 2 课 `【核心必学】` OpenTelemetry 统一接入：Metrics + Logs + Traces 串联
 
 监控、日志与链路割裂时，定位一次慢请求要跨 3 个平台大海捞针。**OpenTelemetry（OTel）** 以 W3C **`traceparent`** 请求头在 `Nginx → 服务 A → Kafka → 服务 B → DB` 全链路透传统一 `trace_id`：
 
@@ -85,7 +87,9 @@ traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
                                    └─ 正常快请求 ──► 按 5% 概率采样写入
 ```
 
-### 第 4 课 `【核心必学】` Prometheus 指标避坑：禁止高基数 Label
+### 第 3 课 Prometheus 指标避坑：禁止高基数 Label等 2 个连续主题
+
+#### 1. Prometheus 指标避坑：禁止高基数 Label
 
 Prometheus 为每个唯一的 `(指标名 + Label 键值组合)` 在内存 TSDB 中维护一条独立时间序列。
 
@@ -117,7 +121,7 @@ histogram_quantile(0.99, sum by (le, route) (rate(http_request_duration_seconds_
  / sum(rate(http_requests_total[5m]))) > (14.4 * 0.001)
 ```
 
-### 第 5 课 `【核心必学】` SLI / SLO 与错误预算（Error Budget）：消灭无效半夜告警
+#### 2. SLI / SLO 与错误预算（Error Budget）：消灭无效半夜告警
 
 | 概念 | 定义与计算示例 | 决策动作 |
 | :--- | :--- | :--- |
@@ -156,9 +160,11 @@ groups:
 
 ---
 
-## 阶段二：火焰图、CPU 剖析与内存泄漏定位（第 6–11 课）
+## 阶段二：火焰图、CPU 剖析与内存泄漏定位（第 4–7 课）
 
-### 第 6 课 `【核心必学】` 看懂火焰图（FlameGraph）：一眼揪出吃光 CPU 的真凶
+### 第 4 课 看懂火焰图（FlameGraph）：一眼揪出吃光 CPU 的真凶等 2 个连续主题
+
+#### 1. 看懂火焰图（FlameGraph）：一眼揪出吃光 CPU 的真凶
 
 读图 3 条铁律：
 1. **Y 轴**：调用栈深度，最底层是入口，越向上越接近叶子函数。
@@ -184,7 +190,7 @@ groups:
 | `pthread_mutex_lock` / `sync.Mutex` | 高并发热点锁争抢 | 缩小临界区、改分片锁/无锁原子统计 |
 | `GC` / `malloc` / `runtime.gcBgMarkWorker` | 临时对象分配风暴 | 复用缓冲（`sync.Pool` / `ByteBuf`）、减少拼接 |
 
-### 第 7 课 `【核心必学】` Java 线上 CPU 飙高 5 步法、`arthas` 与 `async-profiler`
+#### 2. Java 线上 CPU 飙高 5 步法、`arthas` 与 `async-profiler
 
 ```bash
 # 传统 5 步快速抓现行：
@@ -205,7 +211,7 @@ thread -n 3                          # 查看当前最忙的 3 条线程栈
 trace com.example.OrderService pay   # 追踪单次调用内部各子方法毫秒耗时
 ```
 
-### 第 8 课 `【核心必学】` JVM 内存与 GC 调优真相（G1 / ZGC）
+### 第 5 课 `【核心必学】` JVM 内存与 GC 调优真相（G1 / ZGC）
 
 容器内 JVM 真实 RSS 占用：
 `Total RSS = Heap + Metaspace + Thread Stacks + CodeCache + DirectMemory`
@@ -240,7 +246,7 @@ cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.current
 
 **快速离线分析 HeapDump**：`jcmd <PID> GC.class_histogram` 先看占用前 20 的类；深入引用链使用 **Eclipse MAT** 打开 `.hprof` 查看 `Dominator Tree` 与 `Leak Suspects`。
 
-### 第 9 课 `【核心必学】` Go `pprof` 与 Goroutine 泄漏排查
+### 第 6 课 `【核心必学】` Go `pprof` 与 Goroutine 泄漏排查
 
 **安全红线**：`net/http/pprof` 只能绑定在内网回环地址 `127.0.0.1:6060` 或经内网鉴权网关访问，严禁直接暴露公网。
 
@@ -289,12 +295,14 @@ func safeQuery(ctx context.Context) error {
 }
 ```
 
-### 第 10 课 `【核心必学】` Python / Node.js 性能瓶颈真相（GIL / 事件循环阻塞）
+### 第 7 课 Python / Node.js 性能瓶颈真相（GIL / 事件循环阻塞）等 2 个连续主题
+
+#### 1. Python / Node.js 性能瓶颈真相（GIL / 事件循环阻塞）
 
 - **Python**：传统主流 CPython 受 **GIL（全局解释器锁）** 约束（留意最新自由线程实验/演进特性，以官方最新文档为准）。IO 密集用 `asyncio`，CPU 密集切多进程（`gunicorn -w`）、C/Rust 扩展或异步任务队列。线上零重启无侵入采样使用 **`py-spy top --pid <PID>`** 或 **`py-spy record -o profile.svg --pid <PID>`**。
 - **Node.js**：单线程事件循环怕同步重活——50 MB `JSON.parse`、灾难性回溯正则（**ReDoS**）、`pbkdf2Sync` 会冻结全部并发请求。重点监控 **`EventLoop Lag`**，重 CPU 计算迁移至 `Worker Threads` 或独立服务。
 
-### 第 11 课 `【核心必学】` 内存泄漏 vs 正常缓存增长：怎么区分？
+#### 2. 内存泄漏 vs 正常缓存增长：怎么区分？
 
 观察每次 Major/Full GC 结束后的**最低谷水位（Baseline）**：
 ```text
@@ -306,9 +314,9 @@ func safeQuery(ctx context.Context) error {
 
 ---
 
-## 阶段三：数据库、连接池与网络排障（第 12–17 课）
+## 阶段三：数据库、连接池与网络排障（第 8–11 课）
 
-### 第 12 课 `【核心必学】` 慢 SQL 黄金四步排查（`EXPLAIN ANALYZE`）
+### 第 8 课 `【核心必学】` 慢 SQL 黄金四步排查（`EXPLAIN ANALYZE`）
 
 *(注意：`EXPLAIN ANALYZE` 会真实执行 SQL，线上对 `UPDATE / DELETE` 慎用，优先在只读从库或测试副本执行 `SELECT` 分析)*
 
@@ -343,7 +351,9 @@ Execution Time: 0.19 ms
 
 *(核心指标：`Buffers: shared hit` 为内存命中，`read` 为磁盘读取；当 `Rows Removed by Filter` 远大于返回行数时，说明索引过滤性差或回表过多，需调整联合索引列顺序或考虑覆盖索引 `INCLUDE (...)`)*
 
-### 第 13 课 `【核心必学】` 数据库连接池大小的反直觉真相
+### 第 9 课 数据库连接池大小的反直觉真相等 2 个连续主题
+
+#### 1. 数据库连接池大小的反直觉真相
 
 把连接池从 `20` 调到 `500` 往往导致吞吐暴跌——4 核磁盘队列同时挤进 500 个争抢锁与 CPU 上下文的连接，反而比少量活跃并发慢得多。
 
@@ -358,7 +368,7 @@ Execution Time: 0.19 ms
 | **Transaction（推荐）** | **每笔事务提交/回滚后** | **极高** | 禁依赖跨事务会话级状态（如 `SET`、临时表）；预处理语句需注意版本支持（PgBouncer 1.21+ 支持，以官方最新文档为准） |
 | **Statement** | 单条语句结束 | 最高 | 不支持多语句显式事务，普通业务慎用 |
 
-### 第 14 课 `【核心必学】` 锁争用、死锁与长事务排查
+#### 2. 锁争用、死锁与长事务排查
 
 数据库 CPU 仅 5% 但接口全线 504，优先怀疑 **锁排队与 `idle in transaction`**（代码开启事务后去调慢速外部 HTTP 或报错漏回滚，导致长期持有行锁并阻塞清理）。
 
@@ -396,7 +406,7 @@ UPDATE orders SET status='PAID' WHERE id = 100
 
 *(排查抓手：① 对齐两条事务的 `HOLDS` 与 `WAITING` 主键集合，立刻定位锁顺序反转；② 业务层对被回滚的死锁错误码 `1213 / 40P01` 实施有界指数退避重试，或改造为批量按 ID 升序加锁)*
 
-### 第 15 课 `【核心必学】` Redis 抖动排查：大 Key / 热 Key / 阻塞命令
+### 第 10 课 `【核心必学】` Redis 抖动排查：大 Key / 热 Key / 阻塞命令
 
 Redis 主线程单线程执行命令，单条 3 秒慢命令即可让全站并发同时卡死。
 
@@ -464,7 +474,9 @@ curl -o /dev/null -s -w \
   https://api.example.com/healthz
 ```
 
-### 第 16 课 `【核心必学】` 磁盘 IO / inode 打满 / 句柄未释放与 Linux 四剑客
+### 第 11 课 磁盘 IO / inode 打满 / 句柄未释放与 Linux 四剑客等 2 个连续主题
+
+#### 1. 磁盘 IO / inode 打满 / 句柄未释放与 Linux 四剑客
 
 ```bash
 uptime && vmstat 1 5   # 关注 r (就绪队列)、sy (内核态)、wa (等磁盘 IO)
@@ -475,7 +487,7 @@ lsof +L1               # 检查已 rm 删除但仍被进程打开占用空间的
 
 若 `df -h` 提示 100% 但找不到大文件，多半是某 50 GB 日志被 `rm` 删除而进程仍未关闭句柄。安全释放做法是截断文件（`: > /proc/<pid>/fd/<fd>` 前先核对目标）或平滑重载日志句柄，而非单纯执行 `rm`。
 
-### 第 17 课 `【核心必学】` 系统调用与内核观测：`strace`、`tcpdump` 与 `eBPF` 入门
+#### 2. 系统调用与内核观测：`strace`、`tcpdump` 与 `eBPF` 入门
 
 - **`strace -p <PID> -T -tt -f`**（高 QPS 进程开销显著，仅在单台摘流故障机短期抓取后 `Ctrl+C`）：直接观察进程卡在 `read`、`futex` 锁还是反复 `stat`。
 - **`tcpdump -i any port 443 -nn -w cap.pcap`**：离线导入 **Wireshark** 分析重传、RST 与 TLS 握手异常。
@@ -513,9 +525,11 @@ sudo bpftrace -e 'tracepoint:syscalls:sys_enter_openat { @t[tid] = nsecs; } trac
 
 ---
 
-## 阶段四：优化方法论与容量规划（第 18–21 课）
+## 阶段四：优化方法论与容量规划（第 12–13 课）
 
-### 第 18 课 `【核心必学】` 不要过早优化：阿姆达尔定律与定量压测
+### 第 12 课 不要过早优化：阿姆达尔定律与定量压测等 3 个连续主题
+
+#### 1. 不要过早优化：阿姆达尔定律与定量压测
 
 若数据库查询占总耗时 `80%`，JSON 序列化占 `5%`，将序列化压缩到 `0 ms` 也只能让接口快 **`5%`**。优化闭环固定 4 步：
 1. 设定明确量化目标（如 P99 从 `800ms` 降至 `150ms`）。
@@ -528,7 +542,7 @@ sudo bpftrace -e 'tracepoint:syscalls:sys_enter_openat { @t[tid] = nsecs; } trac
 
 压测要固定环境、数据量、并发、预热和版本，记录 p50/p95/p99、吞吐、错误率和资源曲线；对比优化前后用同一负载和同一指标，不要拿不同机器/不同数据量的数字吹成绩。对小优化先做微基准但注意 JIT 预热和测量噪声，对系统优化用端到端基准验证。优化前写下假设和预期收益，优化后证明是否达到；如果收益低于成本就回滚。验收产出是一张热点排序表和优化前后对照；错误做法是“看到循环就改”“加了缓存一定更快”，结果引入复杂度却没有改善用户指标。
 
-### 第 19 课 `【核心必学】` 经典后端性能加速 6 板斧
+#### 2. 经典后端性能加速 6 板斧
 
 1. **消灭 `N+1` 查询**：循环 100 次查子表改写为 `WHERE id IN (...)`、`JOIN` 或 DataLoader 批量加载。
 2. **批量写 `Batch`**：1 万条写入按 `500 条/批` 事务提交，减少网络往返与日志刷盘次数。
@@ -537,9 +551,9 @@ sudo bpftrace -e 'tracepoint:syscalls:sys_enter_openat { @t[tid] = nsecs; } trac
 5. **非核心异步化**：短信、通知、报表丢入消息队列，缩短主链路延迟。
 6. **连接复用**：全面启用 HTTP Keep-Alive 与 DB 连接池，消灭重复握手开销。
 
-### 第 20 课 `【核心必学】` 全链路压测与容量拐点图
+#### 3. 全链路压测与容量拐点图
 
-#### Lv1｜零基础最小版（保留本节原实战）
+##### Lv1｜零基础最小版（保留本节原实战）
 
 以下原有代码、命令和验收标准继续作为 Lv1 主证据；保留原文不重复堆一套。
 
@@ -599,7 +613,7 @@ export default function () {
 - **预期输出**：终端显示 `order_list_ms p(95)<120`、`p(99)<250` 与 `http_req_failed rate<0.005` 均为 `✓`，并生成 JSON 摘要。
 - **故意改错看坑**：把阈值故意写成 `order_list_ms: ['p(99)<50']` 会看到 `thresholds on metrics 'order_list_ms' have been crossed`；原因是压测结果真实超线，修法是先查慢 SQL、锁等待和连接池，再重跑，严禁为了让红灯消失而放宽阈值。
 
-#### Lv2｜进阶升级（正规大厂分层结构）
+##### Lv2｜进阶升级（正规大厂分层结构）
 
 ```text
 order-api/
@@ -661,7 +675,7 @@ print("usage: python capacity_gate.py current.json baseline.json")
 CAPACITY_GATE=PASS
 ```
 
-#### Lv3｜准上线加固清单（Production Readiness Gate）
+##### Lv3｜准上线加固清单（Production Readiness Gate）
 
 - [ ] **密钥与数据隔离**：压测使用假订单、合成手机号和独立测试租户，凭据从环境变量注入且不入库。
 - [ ] **可观测**：每个请求带 `request_id`，记录 P50/P95/P99、连接池等待、慢 SQL 与下游超时，日志中脱敏用户字段。
@@ -674,7 +688,7 @@ CAPACITY_GATE=PASS
 
 简历量化表述：基于 k6 阶梯压测与自动容量门禁，将订单列表 P99 从 2.15s 降至 95ms，并以错误率与长尾双阈值阻断回归发布。
 
-### 第 21 课 `【核心必学】` 防止“优化引入更隐蔽的 Bug”
+### 第 13 课 `【核心必学】` 防止“优化引入更隐蔽的 Bug”
 
 - **引入缓存** → 必补脏读、穿透/击穿/雪崩与一致性方案。
 - **引入异步队列** → 必补丢消息、重复消费幂等与乱序处理。
@@ -688,9 +702,11 @@ CAPACITY_GATE=PASS
 
 上线时准备回滚开关和指标：错误率、延迟分位、GC、线程池队列、数据库连接、缓存命中、重复写入和业务成功率；灰度观察至少一个完整业务周期。优化提交要写清“改了什么假设、验证了哪些边界、如何回滚”，不要混在功能需求里悄悄上线。对缓存下线、批处理失败、重试风暴、锁超时和时钟变化做故障注入。验收产出是一份优化风险清单和前后对比：性能提升多少、正确性如何证明、最坏情况如何恢复；错误做法是只跑快乐路径基准就全量发布，或把“性能问题”当作可以跳过事务和权限检查的理由。
 
-## 阶段五：线上应急响应与无指责复盘（第 22–24 课）
+## 阶段五：线上应急响应与无指责复盘（第 14–15 课）
 
-### 第 22 课 `【核心必学】` 线上事故 15 分钟黄金止血 Runbook
+### 第 14 课 线上事故 15 分钟黄金止血 Runbook等 2 个连续主题
+
+#### 1. 线上事故 15 分钟黄金止血 Runbook
 
 1. **定影响面（1 min）**：确认影响范围（全站 / 单接口 / 单地域 / 是否受损核心支付下单）。
 2. **回滚最近变更（3 min）**：多数重大事故源自刚刚发布的变更，优先回滚而非线上试错。
@@ -698,7 +714,7 @@ CAPACITY_GATE=PASS
 4. **留现场再重启**：摘流节点先导出 `jstack` / `pprof` / 堆快照 / 慢日志与 `dmesg`，再行重启恢复。
 5. **周期同步**：每 10–15 分钟简短同步当前影响、止血措施与预计恢复时间。
 
-### 第 23 课 `【核心必学】` 无指责复盘（Blameless Postmortem）模板
+#### 2. 无指责复盘（Blameless Postmortem）模板
 
 追责个人只会诱发隐瞒风险；复盘应聚焦“为何系统与流程允许失误直接演变为事故”。文档 6 栏结构：
 1. **精确时间线**（发生 → 告警 → 介入 → 止血 → 彻底恢复）。
@@ -729,7 +745,7 @@ CAPACITY_GATE=PASS
   - [ ] DB 角色配置 `statement_timeout = 5s`，防单条慢查询拖垮连接池（@sre-owner，2027-01-03）
 ```
 
-### 第 24 课 `【核心必学】` 个人排障命令手册
+### 第 15 课 `【核心必学】` 个人排障命令手册
 
 将常用命令浓缩为单页卡片随时检索：
 - **主机资源**：`uptime`、`free -h`、`vmstat 1 5`、`iostat -xz 1 3`、`df -h`、`df -i`、`lsof +L1`、`dmesg -T`。
@@ -875,24 +891,6 @@ t = time.perf_counter(); conn.execute(q).fetchone(); print(round(time.perf_count
 
 ---
 
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条关键要点
-1. 应急顺序：`定范围 → 回滚/降级止血 → 留现场（Dump/抓包/日志）→ 重启查根因`，避免盲目重启毁灭唯一现场。
-2. Prometheus 禁放高基数 Label（`user_id / order_id`）；数据库连接池起点常为 `(CPU × 2) + 盘数`，多副本须算总连接乘法。
-3. 容器报 `Exit 137` 多因 cgroup OOM，JVM 使用 `-XX:MaxRAMPercentage=60~75` 为堆外与 OS 留出安全余量。
-
-### 二、新人高频故障与排查顺序
-> ⚠️ 典型事故：CPU 飙高直接重启容器导致现场丢失；调大数据库连接池到 500 反而压垮吞吐；`df -h` 有剩余却写失败未查 `df -i` 与 `lsof +L1`。排查顺序：① 摘流保留现场证据（`jstack/pprof`/GC 日志/`dmesg`）；② 回滚变更恢复服务；③ 用火焰图和 `EXPLAIN ANALYZE` 定位根因并做对照压测。
-
-### 三、随身工具箱与组合用法
-- `async-profiler` / `arthas` / `go tool pprof` / `py-spy`（低开销火焰图定位热点）
-- **OpenTelemetry** + **Grafana** + **Prometheus** + **Loki**（以 `trace_id` 一键串联指标、日志与瀑布图）
-- `dmesg` / `iostat -xz` / `strace` / `bpftrace`（系统调用与 eBPF 低侵入观测）
-
-> **组合口诀**：平时埋齐 `trace_id` 与黄金四指标 → 排障遵循「留现场 → 止血 → 定位 → 复盘」→ 调优必附前后压测数据。
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -911,15 +909,3 @@ t = time.perf_counter(); conn.execute(q).fetchone(); print(round(time.perf_count
 | **`TSDB`** | Time-Series Database | 时序数据库：专存监控和传感器这类带时间数据 |
 | **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
 | **`SLI`** | Service Level Indicator | 衡量稳定性的具体指标（成功率、P99 延迟） |
-
-
-### 精通级毕业验收项目与交付标准（服务端性能调优、可观测性与线上排障实战：Profiling / GC / 慢 SQL / eBPF / 故障复盘）
-
-- **综合实战任务**：完成一次分布式故障演练设计（超时、丢包、节点宕机、队列积压）与恢复步骤。核心检验术语：`GC`、`P99`、`SLO`、`PID`。
-- **安全与边界红线**：变更与演练先在隔离预发环境验证，保留逃生通道。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 明确量化 SLA/SLO/RPO/RTO 指标并给出可落地的熔断降级参数 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只画高大上架构图，出事时说不清先看哪条监控、怎么止损回滚 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

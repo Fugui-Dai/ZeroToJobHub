@@ -1,11 +1,13 @@
-# 数据工程、数仓与实时湖仓一体实战（54 课 + 附录）
+# 数据工程、数仓与实时湖仓一体实战（43 课 + 附录）
 
 
 > **前置知识与本课定位**：请先掌握 [《数据分析 Excel/SQL/Pandas》](../data-analysis-excel-bi/数据分析与办公自动化_Excel_SQL_Pandas_BI教程.html) 与基础 [《MySQL》](../mysql-zero-to-job/MySQL零基础到精通完整教程.html)、[《Linux》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html)。数据分析师聚焦指标解释与决策建议，**数据工程师负责构建稳定、幂等、可追溯且成本可控的数据管道与仓库**。版本相关参数与特性以各组件官方最新文档为准。
 
-## 第一篇：数据工程与数仓核心（Spark/Flink/Airflow/ClickHouse）（第 1–22 课）
+## 第一篇：数据工程与数仓核心（Spark/Flink/Airflow/ClickHouse）（第 1–43 课）
 
-### 第 1 课 `【核心必学】` OLTP（业务库）vs OLAP（分析库）
+### 第 1 课 OLTP（业务库）vs OLAP（分析库）等 2 个连续主题
+
+#### 1. OLTP（业务库）vs OLAP（分析库）
 
 **生活类比**：**OLTP（在线事务处理，如 MySQL/PostgreSQL）**像超市收银台，重点是毫秒级完成单笔扫码写入、高并发不排队；**OLAP（在线分析处理，如 ClickHouse/Snowflake/DuckDB）**像年度总账档案室，重点是快速扫描数亿张历史小票做聚合统计。
 
@@ -21,7 +23,7 @@
 
 > **主流开发工具 / IDE**：推荐使用 **DataGrip / DBeaver** 或 **VS Code（SQL / YAML / Python 扩展）**，不要用系统记事本编写 SQL 与调度配置。
 
-### 第 2 课 `【核心必学】` ETL vs ELT 与现代数据栈全景
+#### 2. ETL vs ELT 与现代数据栈全景
 
 - **传统 ETL（Extract → Transform → Load）**：抽取后先在独立计算集群清洗转换，再写入昂贵数仓。缺点是上游格式变更或脚本失败时，未留存原始数据需要重新拉取。
 - **现代 ELT（Extract → Load → Transform）**：利用低成本对象存储（S3/OSS/MinIO）先把原始数据原样落盘到贴源层（ODS），再通过 SQL 与 **`dbt`** 在仓库内按需建模转换，支持随时追溯与全量重算。
@@ -39,7 +41,9 @@
                                                    BI 看板 / 指标服务 / ML 特征
 ```
 
-### 第 3 课 `【核心必学】` 数仓经典四层架构（`ODS → DWD → DWS → ADS`）
+### 第 2 课 数仓经典四层架构（`ODS → DWD → DWS → ADS`）等 3 个连续主题
+
+#### 1. 数仓经典四层架构（`ODS → DWD → DWS → ADS`）
 
 **类比**：数仓分层对应餐厅后厨流程，避免客人点单后现洗泥巴土豆。
 
@@ -52,7 +56,7 @@
 
 **错误做法 vs 正确做法**：报表直接关联 6 张 ODS 裸表做复杂清洗与汇总，导致每个报表团队各自重写口径且数值冲突；应在 DWD 统一清洗、在 DWS 沉淀公共汇总表，再供 ADS 复用。
 
-### 第 4 课 `【核心必学】` 维度建模：事实表、维度表与星型模型
+#### 2. 维度建模：事实表、维度表与星型模型
 
 - **事实表（Fact Table）**：记录业务事件与可加度量值（金额、件数、时间），行数庞大、字段精简。按粒度分为事务事实表、周期快照事实表与累积快照事实表。
 - **维度表（Dimension Table）**：描述“谁、在哪、什么时候、买了什么”（用户、商品、门店、日期维表），提供 `WHERE` 过滤与 `GROUP BY` 分组属性。
@@ -65,7 +69,7 @@
 | `GMV_paid` | `status IN ('PAID','SHIPPED','DONE')` 且 `user_type != 'TEST'` 的订单实付分总和 | 数据平台组 | `2026-01-01` |
 | `Net_Revenue` | `GMV_paid - 已完成全额及部分退款金额` | 财务与数仓 | `2026-01-01` |
 
-### 第 5 课 `【核心必学】` 缓慢变化维（SCD Type 1 / Type 2 拉链表）
+#### 3. 缓慢变化维（SCD Type 1 / Type 2 拉链表）
 
 客户去年在上海、今年迁至深圳。若直接覆盖历史记录（**SCD Type 1**），重算去年华东业绩时会失真。使用 **SCD Type 2（拉链表）**保留变更区间：
 
@@ -109,7 +113,9 @@ WHERE t.user_id IS NULL OR t.city <> s.city;
 
 实际生产中通常先将每日变更快照写入新分区再原子替换，避免任务中途失败导致拉链表半新半旧。
 
-### 第 6 课 `【核心必学】` 现代文件格式：`Parquet` 与列式压缩
+### 第 3 课 现代文件格式：`Parquet` 与列式压缩等 2 个连续主题
+
+#### 1. 现代文件格式：`Parquet` 与列式压缩
 
 CSV 以纯文本逐行存储，查单列总额也需扫描全文。**Parquet** 按列组织数据并在每个 Row Group 头部保存 Min-Max 统计、字典编码与 RLE 编码：
 1. **高压缩比**：同列类型一致，10GB CSV 常见压缩至 1–2GB Parquet（常用 ZSTD 或 Snappy）；
@@ -125,7 +131,7 @@ s3://data-lake/ods/orders/
 └── dt=2026-12-26/part-001.parquet
 ```
 
-### 第 7 课 `【进阶精通】` 数据湖表格式（`Iceberg` / `Delta` / `Hudi`）
+#### 2. 数据湖表格式（`Iceberg` / `Delta` / `Hudi`）
 
 裸 Parquet 目录缺少事务保障：写入中途失败会残留半截脏文件，不支持并发读写隔离和行级 `UPDATE/DELETE`。湖仓表格式（如 Apache Iceberg）在 Parquet 上层增加轻量元数据清单（Metadata → Manifest List → Manifest File）：
 
@@ -161,7 +167,7 @@ CALL lake.system.expire_snapshots(
 CALL lake.system.rewrite_data_files(table => 'lake.dwd.orders');
 ```
 
-### 第 8 课 `【进阶精通】` `Apache Spark` 分布式批处理与数据倾斜治理
+### 第 4 课 `【进阶精通】` `Apache Spark` 分布式批处理与数据倾斜治理
 
 - **核心角色**：`Driver` 负责拆解执行计划（DAG）并调度任务；`Executor` 分布在不同节点执行具体 Task。
 - **懒加载与 Shuffle**：`filter`、`select` 属于窄依赖 Transformation（仅记录逻辑不立即计算）；`count`、`write` 等 Action 触发真正计算。一旦执行 `groupBy`、`join` 引发跨节点网络重分发（**Shuffle**），磁盘落盘与网络传输常占总耗时大头。
@@ -199,7 +205,7 @@ result = (
 | 输出目录出现数万个 KB 级小文件 | 分区数过多且未合并 | 写出前 `.coalesce(N)` 或启用 AQE 自动合并分区，目标单文件 128–256MB |
 | Shuffle Read/Write 暴涨 | 无必要的大表 JOIN 或反复 `distinct` | 提前做列裁剪与 `filter` 下推，小表显式广播 |
 
-### 第 9 课 `【进阶精通】` `Apache Flink` 实时流处理核心
+### 第 5 课 `【进阶精通】` `Apache Flink` 实时流处理核心
 
 **类比**：Spark 批处理像定时发车的货车；Flink 流处理像连续运转的传送带，事件到达即毫秒级计算。
 
@@ -241,7 +247,7 @@ GROUP BY window_start, window_end, region;
 
 **生产注意**：若某个 Kafka 分区长期无新数据流入（Idle Source），会拖住全局 Watermark 无法推进导致窗口永不触发，须开启空闲源超时检测（`table.exec.source.idle-timeout`）。
 
-### 第 10 课 `【核心必学】` 实时极速 OLAP：`ClickHouse`
+### 第 6 课 `【核心必学】` 实时极速 OLAP：`ClickHouse`
 
 ClickHouse 的高性能源于 `MergeTree` 引擎、主键稀疏索引、列式压缩及 SIMD 向量化执行。适合亿级行为分析、监控日志与实时经营看板。
 
@@ -283,7 +289,7 @@ FROM dws_orders_ch
 GROUP BY hour_ts, region;
 ```
 
-### 第 11 课 `【核心必学】` 增量同步与 CDC（`Debezium`）
+### 第 7 课 `【核心必学】` 增量同步与 CDC（`Debezium`）
 
 - 传统定时轮询 `SELECT * FROM orders WHERE updated_at > ?` 既给业务库增加查询压力，又无法捕获硬删除（`DELETE`）。
 - **CDC（Change Data Capture）**通过 Debezium 或 Flink CDC 直接读取 MySQL `binlog` 或 PostgreSQL 逻辑复制槽：
@@ -314,7 +320,9 @@ GROUP BY hour_ts, region;
 
 **关键参数提示**：尽量挂载只读从库减轻主库压力；金额列设为 `string` 或定点数防止 JSON 浮点精度丢失；Kafka 主题按 `order_id` 作为分区键以保证同一订单的增删改顺序。
 
-### 第 12 课 `【核心必学】` `Apache Airflow` DAG 任务编排与幂等性
+### 第 8 课 Apache Airflow` DAG 任务编排与幂等性等 2 个连续主题
+
+#### 1. Apache Airflow` DAG 任务编排与幂等性
 
 DAG（有向无环图）明确声明任务依赖、重试策略、SLA 告警与历史补数（Backfill）。**核心要求是幂等**：同一业务日期 `{{ ds }}` 重跑 1 次与重跑 10 次结果必须完全一致。
 
@@ -341,7 +349,7 @@ with DAG(
     ods_sync >> dbt_run
 ```
 
-### 第 13 课 `【核心必学】` `dbt`（SQL 工程化转换）
+#### 2. dbt`（SQL 工程化转换）
 
 `dbt` 将散落在调度界面文本框里的 SQL 转化为受 Git 管理的软件工程项目：支持 `{{ ref('模型名') }}` 自动解析依赖与血缘、内置质量测试、宏复用及文档站点生成。
 
@@ -365,7 +373,9 @@ WHERE user_id <> 'TEST'
 {% endif %}
 ```
 
-### 第 14 课 `【核心必学】` 数据质量 6 维度与防“静默脏数据”
+### 第 9 课 数据质量 6 维度与防“静默脏数据”等 3 个连续主题
+
+#### 1. 数据质量 6 维度与防“静默脏数据”
 
 任务报错易发现，**任务绿灯但写入错误结果（静默脏数据）**危害更大。每层产表后必须挂载自动化门禁断言：
 
@@ -378,7 +388,8 @@ WHERE user_id <> 'TEST'
 | **及时性** | 核心 ADS 表产出完成时间 | 08:30 前未就绪触发值班通知 |
 | **有效性** | 枚举值、字段格式与取值范围 | 负金额、非法状态值占比 > 0 拦截 |
 
-### 第 15 课 `【核心必学】` 数据血缘与元数据治理
+#### 2. 数据血缘与元数据治理
+
 **一句话：数据血缘与元数据治理。**
 
 - 当看板指标骤降时，依靠表级/字段级血缘（`dbt` / `OpenMetadata` / `DataHub`）可在数分钟内定位上游依赖表与近期变更提交。 **上游变更流程**：修改核心表字段类型或删除枚举前，先检索下游血缘消费清单，至少预留双写/过渡兼容期并书面通知下游负责人。
@@ -388,7 +399,9 @@ WHERE user_id <> 'TEST'
 
 - 落地可从调度器/ETL 框架自动采集边，再补业务语义和人工批准；表命名不稳定、动态 SQL 和直接脚本会制造断点，需要解析日志或约定入口。 验收做一次字段类型变化：能否列受影响模型、通知 owner、暂停下游并追溯上次正确分区。
 - 错误做法是把文档当唯一元数据、血缘只到表不到列、或追责时找不到运行版本；可靠治理要让“改这张源表会发生什么”可在几分钟内回答。 血缘查询应支持按运行 ID 下钻到实际读写的分区，而不是只给静态图谱。
-### 第 16 课 `【核心必学】` 数据安全与脱敏合规
+
+#### 3. 数据安全与脱敏合规
+
 **一句话：数据安全与脱敏合规。**
 
 1. **入仓即脱敏**：手机号、身份证、银行卡在 `ODS → DWD` 阶段执行掩码或加盐不可逆哈希（保留关联计数能力）；
@@ -400,14 +413,17 @@ WHERE user_id <> 'TEST'
 
 - 权限要能证明有效：行/列级访问、服务账户最小权限、临时审批和审计，分析师不能因为“方便”拿全库；生产数据导出要有水印或限额。 验收用普通角色、离职账户、异常查询和删除请求检查，保留访问记录；同时评估模型/第三方工具上传是否绕过管控。
 - 错误做法是只加密硬盘但分析员明文可查、复制生产库到个人电脑、或用一列姓名删除冒充脱敏；安全策略必须跟真实数据流和生命周期一致。 脱敏规则变更后要抽样验证重识别风险，并让数据目录中的敏感级别同步更新。
-### 第 17 课 `【进阶精通】` 云数仓成本优化 4 招
+
+### 第 10 课 云数仓成本优化 4 招等 4 个连续主题
+
+#### 1. 云数仓成本优化 4 招
 
 1. **分区裁剪**：`WHERE` 必带分区列原始比较条件。**错误**：`WHERE DATE_FORMAT(dt, '%Y-%m') = '2026-12'`（对分区列套函数会触发全表扫描）；**正确**：`WHERE dt >= '2026-12-01' AND dt < '2027-01-01'`。
 2. **列裁剪**：生产调度严禁 `SELECT *`，只读取实际消费列。
 3. **碎小文件合并（Compaction）**：高频写入产生大量 KB 级小文件会拖慢元数据检索与任务启动，定期合并为 128MB–512MB 文件。
 4. **冷热分层与弹性停机**：超过 1 年冷数据转存低频归档层，离线集群批处理结束后自动缩容休眠。
 
-### 第 18 课 `【核心必学】` 按数据规模的实用极简选型
+#### 2. 按数据规模的实用极简选型
 
 盲目在 TB 以下规模搭建 HDFS + Hive + Spark + ZooKeeper 会消耗大量运维人力。
 
@@ -417,7 +433,7 @@ WHERE user_id <> 'TEST'
 | `100 GB – 10 TB` | `ClickHouse`（或云托管数仓）+ `Python/dbt` + 轻量调度 | 性价比高、聚合响应快 |
 | `> 10 TB` / 高并发实时 | `Spark / Flink + Kafka + Iceberg` 湖仓体系 | 满足扩展性与批流统一 |
 
-### 第 19 课 `【核心必学】` `DuckDB`：单机嵌入式 OLAP 利器
+#### 3. DuckDB`：单机嵌入式 OLAP 利器
 
 无需启动服务端进程，`pip install duckdb` 后即可直接用标准 SQL 扫描本地 GB 级 Parquet/CSV 文件。
 
@@ -434,7 +450,8 @@ res = duckdb.sql("""
 print(res)
 ```
 
-### 第 20 课 `【核心必学】` 批流架构演进：Lambda vs Kappa
+#### 4. 批流架构演进：Lambda vs Kappa
+
 **一句话：批流架构演进：Lambda vs Kappa。**
 
 | 维度 | Lambda 架构 | Kappa 架构 |
@@ -448,7 +465,10 @@ print(res)
 
 - 设计要明确事件时间与处理时间、水位线、迟到数据、幂等和 exactly-once 的实际边界；批处理用于补历史或校对时，要能解释为何与流结果不同。
 - 验收对同一数据集走批/流路径，比较延迟、口径、重跑成本和故障恢复，记录迟到/重复样本；错误做法是宣称“端到端 exactly-once”却不交代 sink 事务，或实时层只给近似数却不标注；一致性口径应共享并自动校验。
-### 第 21 课 `【求职考证】` 数据工程师面试高频 5 问
+
+### 第 11 课 数据工程师面试高频 5 问等 2 个连续主题
+
+#### 1. 数据工程师面试高频 5 问
 
 1. **为什么分 `ODS → DWD → DWS → ADS` 四层？** 隔离源系统变更风险、复用公共清洗与汇总逻辑、统一指标口径、降低单条 SQL 复杂度。
 2. **怎么保证 ETL 重跑幂等？** 按业务日期分区覆盖写入（`DELETE + INSERT`、`INSERT OVERWRITE` 或 `MERGE`），严禁无条件盲目追加 `INSERT`。
@@ -456,7 +476,8 @@ print(res)
 4. **Flink Watermark 的作用是什么？** 追踪事件时间进展的逻辑时钟，平衡数据乱序容忍度与窗口触发延迟。
 5. **ClickHouse 的优势与禁区？** 列存+稀疏索引+向量化擅长海量聚合；不适合高并发单行事务更新与高频单条写入。
 
-### 第 22 课 `【进阶精通】` 用 DuckDB + Python 搭建迷你分层数仓
+#### 2. 用 DuckDB + Python 搭建迷你分层数仓
+
 **一句话：用 DuckDB + Python 搭建迷你分层数仓。**
 
 - 本地跑通四层闭环：① 将源 CSV 按 `dt` 分区转存 `ods/dt=YYYY-MM-DD/orders.parquet`（ODS）；② 用 DuckDB SQL 过滤测试单、按 `order_id` 去重、金额转为整数分并补齐维度（DWD）；③ 按日 × 品类汇总订单量与 GMV，采用覆写逻辑（DWS/ADS）；④ Python 断言连跑两次行数与金额完全一致、`order_id` 零重复、核心列零 NULL，输出经营指标 JSON。
@@ -466,9 +487,9 @@ print(res)
 
 - 示例验收：同一批订单重复导入两次，staging 用业务键+版本去重，raw 仍保留两份；事实表重算相同指标，并抽查退款/取消边界。 运行 `PRAGMA` 或查询统计检查 null、重复、行数和金额守恒；Parquet schema 变更要迁移而非静默改类型。
 - 错误做法是直接 `SELECT *` 覆盖原表、用浮点做精确金额、或只验证总数不验证维度；最终交付应包括 SQL/pipeline 文件、运行说明、数据字典和一次可复现重建。
-## 第二篇：实时数仓、数据湖仓一体与治理（Flink/Iceberg/dbt）（第 23–54 课）
+##### 第二篇：实时数仓、数据湖仓一体与治理（Flink/Iceberg/dbt）（第 23–54 课）
 
-### 第 23 课 `【核心必学】` 实验室总览与学习地图：用交互估算器看懂实时数仓全链路
+### 第 12 课 `【核心必学】` 实验室总览与学习地图：用交互估算器看懂实时数仓全链路
 
 做实时数仓和湖仓一体，常见选型失误是脱离业务需求堆叠组件：要么为 T+1 日报搭建全套实时栈，要么在大促高吞吐场景随意配置 TaskSlot 与 Checkpoint，导致小文件激增、RocksDB 磁盘写满与延迟飙升。
 
@@ -498,7 +519,7 @@ print(res)
 
 ---
 
-### 第 24 课 `【核心必学】` 架构演进四部曲：离线数仓 → Lambda → Kappa → 流批一体湖仓（Lakehouse）
+### 第 13 课 `【核心必学】` 架构演进四部曲：离线数仓 → Lambda → Kappa → 流批一体湖仓（Lakehouse）
 
 理解现代湖仓一体最好的方式，是看它究竟消灭了上一代架构的哪一种痛苦。过去十五年，企业数据架构大致经历了四次代际跃迁，每一次都是因为旧方案在**开发效率、口径一致性和运维成本**之间崩掉了。
 
@@ -541,7 +562,7 @@ Kappa 解决了双套代码的口径分裂，但它在真实企业里立刻撞�
 
 ---
 
-### 第 25 课 `【核心必学】` 实时延迟 vs 成本真相：为什么很多业务 T+1 批处理完胜亚秒级 Flink？
+### 第 14 课 `【核心必学】` 实时延迟 vs 成本真相：为什么很多业务 T+1 批处理完胜亚秒级 Flink？
 
 在数据平台评审会上，常见的未经评估需求是：“这个看板能不能做成实时的？最好秒级刷新！”如果你顺着说“没问题，上 Flink”，半年后往往会收获一份令人窒息的云账单和一个每周报警三次的 7×24 值班地狱。
 
@@ -573,7 +594,7 @@ Kappa 解决了双套代码的口径分裂，但它在真实企业里立刻撞�
 
 ---
 
-### 第 26 课 `【核心必学】` 现代湖仓技术栈全景拆解：对象存储 + 开放表格式 + 计算引擎 + 统一 Catalog
+### 第 15 课 `【核心必学】` 现代湖仓技术栈全景拆解：对象存储 + 开放表格式 + 计算引擎 + 统一 Catalog
 
 “湖仓一体”不是某一款单一软件，好像装了 Iceberg 就自动有了数仓能力。其实，现代湖仓是一种**存算彻底解耦、职责高度分层**的开放体系，由四个正交的核心层拼装而成：
 
@@ -609,7 +630,8 @@ Kappa 解决了双套代码的口径分裂，但它在真实企业里立刻撞�
 - **永远通过 Catalog 挂载的表名访问湖仓表，绝不绕过表格式裸扫底层 Parquet 路径。**
 
 ---
-### 第 27 课 `【核心必学】` 流处理与批处理底层差异：无界流、CDC 变更捕获与乱序迟到事件
+
+### 第 16 课 `【核心必学】` 流处理与批处理底层差异：无界流、CDC 变更捕获与乱序迟到事件
 
 批处理和流处理看似写的都是 `SELECT SUM(amount) FROM orders GROUP BY city`，但底层心智模型完全不同。把批处理的直觉直接搬到流上，几乎一定会写出漏数、重复或永远不出结果的 Bug。
 
@@ -647,7 +669,7 @@ Kappa 解决了双套代码的口径分裂，但它在真实企业里立刻撞�
 
 ---
 
-### 第 28 课 `【核心必学】` 四大开放表格式横评：Apache Iceberg、Delta Lake、Hudi 与 Paimon 怎么选
+### 第 17 课 `【核心必学】` 四大开放表格式横评：Apache Iceberg、Delta Lake、Hudi 与 Paimon 怎么选
 
 开放表格式（Open Table Format）是湖仓一体最激烈的竞技场。很多团队选型时容易被社区口号带偏，其实这四个主流项目都有极鲜明的**设计基因与甜点区**——选错并不会立刻挂掉，但会在半年后在写放大、读延迟、小文件或跨引擎锁定上付出十倍返工代价。
 
@@ -675,7 +697,7 @@ Kappa 解决了双套代码的口径分裂，但它在真实企业里立刻撞�
 
 ---
 
-### 第 29 课 `【核心必学】` Flink 运行时架构：JobManager、TaskManager、Slots、算子链与信用流控
+### 第 18 课 `【核心必学】` Flink 运行时架构：JobManager、TaskManager、Slots、算子链与信用流控
 
 在写 Flink 代码之前，必须把数据在集群里究竟怎么跑、内存怎么切、反压怎么传导彻底画在脑子里。Flink 是典型的**主从式流计算执行引擎**，运行时只有两类核心角色：
 
@@ -718,7 +740,7 @@ taskmanager.memory.network.max: 1024m
 
 ---
 
-### 第 30 课 `【核心必学】` 时间语义与水位线（Watermark）：BoundedOutOfOrderness 与空闲源停滞 Bug
+### 第 19 课 `【核心必学】` 时间语义与水位线（Watermark）：BoundedOutOfOrderness 与空闲源停滞 Bug
 
 - 水位线（Watermark）是整个流计算世界里最优雅、也最容易写出“半夜窗口死活不触发”Bug 的机制。
 - 一句话定义水位线：**水位线是一条跟着数据流一起流动的特殊时间戳记录 `Watermark(t)`，它向所有下游算子宣告——“根据我的估算，事件时间 ≤ t 的所有数据应该都已经到齐了，可以把结束时间 ≤ t 的窗口关门结算了。”**
@@ -777,7 +799,9 @@ CREATE TABLE ods_orders (
 - **排查口诀**：窗口不出数时，第一时间打开 Flink WebUI 的 **Watermarks** 标签页；如果看到数值是 `No Watermark` 或 `-9223372036854775808`（Long.MIN_VALUE），90% 是时间戳字段解析失败或某个分区 Idle 停滞；如果看到水位线直接跳到了几年后，90% 是混进了脏未来时间或把秒级时间戳当成了毫秒级。
 
 ---
-### 第 31 课 `【核心必学】` 窗口计算全家族：滚动、滑动、会话窗口、允许迟到与侧输出流（Side Output）
+
+### 第 20 课 `【核心必学】` 窗口计算全家族：滚动、滑动、会话窗口、允许迟到与侧输出流（Side Output）
+
 #### 核心内容
 
 **一句话：滚动、滑动、会话窗口、允许迟到与侧输出流（Side Output）。**
@@ -834,7 +858,8 @@ DataStream<OrderEvent> lateStream = result.getSideOutput(lateTag);
 ```
 
 ---
-### 第 32 课 `【核心必学】` 有状态计算与状态后端：HashMapStateBackend vs RocksDB 与 State TTL 防爆指南
+
+### 第 21 课 `【核心必学】` 有状态计算与状态后端：HashMapStateBackend vs RocksDB 与 State TTL 防爆指南
 
 - 实时数仓里超过一半的线上 OOM 和磁盘打满事故，根源只有四个字：**状态失控**。 做 `COUNT(DISTINCT user_id)`、`SUM`、`JOIN`、去重、模式匹配时，Flink 必须记住“之前来过什么”——这些记忆就是 **State（状态）**，而决定状态存在内存还是本地磁盘的组件就是 **State Backend（状态后端）**。
 
@@ -893,7 +918,8 @@ StateTtlConfig ttlConfig = StateTtlConfig.newBuilder(Time.hours(72))
 - 同时开启 `state.backend.incremental: true` 后，务必使用本地高速 NVMe SSD 挂载 RocksDB 数据目录，别把 RocksDB 放到共享网络盘（NFS）上自寻短见。
 
 ---
-### 第 33 课 `【进阶精通】` Checkpoint 与 Savepoint：Chandy-Lamport 屏障与反压下的非对齐检查点
+
+### 第 22 课 `【进阶精通】` Checkpoint 与 Savepoint：Chandy-Lamport 屏障与反压下的非对齐检查点
 
 Flink 能在节点随时宕机的云原生环境里保证状态不丢不重，靠的核心机制是 **Chandy-Lamport 分布式快照算法**。理解它的执行过程，你就懂了为什么 Checkpoint 超时几乎总是和反压绑在一起。
 
@@ -936,7 +962,8 @@ state.backend.incremental: true
 | 生命周期 | 作业正常取消时默认清理（建议设 `RETAIN_ON_CANCELLATION`） | 永久保留，必须由人或平台显式删除 |
 
 ---
-### 第 34 课 `【进阶精通】` 端到端 Exactly-Once 真相：两阶段提交（2PC）、Kafka 事务与下游幂等 Upsert
+
+### 第 23 课 `【进阶精通】` 端到端 Exactly-Once 真相：两阶段提交（2PC）、Kafka 事务与下游幂等 Upsert
 
 面试和方案评审里被滥用最狠的词莫过于 **“Exactly-Once（精准一次）”**。很多初学者以为在 `flink-conf.yaml` 里写了 `execution.checkpointing.mode: EXACTLY_ONCE`，下游数据库和报表就绝对不会重复收数据了——**大错特错！**
 
@@ -962,7 +989,7 @@ Checkpoint 只保证了 **Flink 算子内部状态** 在故障恢复时等价于
 
 ---
 
-### 第 35 课 `【核心必学】` Flink SQL、Temporal Join 与 Flink CDC：绕过 Kafka 直采 MySQL Binlog 入湖
+### 第 24 课 `【核心必学】` Flink SQL、Temporal Join 与 Flink CDC：绕过 Kafka 直采 MySQL Binlog 入湖
 
 过去要把 MySQL 里的业务表实时同步进数仓做宽表关联，链路冗长且易碎：`MySQL → Debezium → Kafka Connect → Kafka → Flink → Lakehouse`。每一个中间组件都意味着一套集群、一套监控、一份存储翻倍和一份故障概率。
 
@@ -1019,7 +1046,8 @@ LEFT JOIN dim_sku_versioned FOR SYSTEM_TIME AS OF o.order_time AS p
 
 ---
 
-### 第 36 课 `【核心必学】` Apache Iceberg 三层元数据树：Catalog → Metadata → Manifest List → Manifest → Data Files
+### 第 25 课 `【核心必学】` Apache Iceberg 三层元数据树：Catalog → Metadata → Manifest List → Manifest → Data Files
+
 #### 核心内容
 
 **一句话：Apache Iceberg 三层元数据树。**
@@ -1068,7 +1096,8 @@ LIMIT 10;
 ```
 
 ---
-### 第 37 课 `【核心必学】` 隐藏分区、分区演进与模式演进：不重写 1 字节历史数据完成 Schema 变更
+
+### 第 26 课 `【核心必学】` 隐藏分区、分区演进与模式演进：不重写 1 字节历史数据完成 Schema 变更
 
 在老 Hive 数仓时代，有两个让工程师连夜崩溃的噩梦：**改分区粒度**（比如从按天分区改按小时分区）和 **改列名/删列再加同名列**。Hive 里改一次分区等于新建一张表、停服双写、全量重写几百 TB 历史数据；而删列后重新加一个同名列，旧历史数据会静默“复活”出串列脏数据！
 
@@ -1122,7 +1151,8 @@ TBLPROPERTIES (
 ```
 
 ---
-### 第 38 课 `【进阶精通】` Copy-on-Write vs Merge-on-Read：Position Delete 与 Equality Delete 的读写权衡
+
+### 第 27 课 `【进阶精通】` Copy-on-Write vs Merge-on-Read：Position Delete 与 Equality Delete 的读写权衡
 
 - 在不可变对象存储上执行 `UPDATE` 或 `DELETE` 一行记录时，文件不能原地覆盖，Iceberg Format V2 提供了两种截然不同的物理策略：**写时复制（Copy-on-Write, CoW）** 和 **读时合并（Merge-on-Read, MoR）**。
 - 选错了模式，要么写入端被 IO 放大打爆，要么查询端被海量删除文件拖死。
@@ -1144,11 +1174,11 @@ TBLPROPERTIES (
 
 **实战规则**：
 - 如果你用 Flink 持续往 Iceberg MoR 表高频 Upsert，**绝对不能放任不管**！只要 Equality Delete 积累到数千个，Trino/Spark 查询该表可能会从 2 秒恶化到 5 分钟甚至 OOM。
-- 必须配套 **异步 Compaction 作业** 把 Equality Delete 定期吸收进基础 Parquet；或者对于**超高速主键更新（每秒上万次）的实时 ODS/DWD 层，直接切换使用第 18 课的 Apache Paimon**。
+- 必须配套 **异步 Compaction 作业** 把 Equality Delete 定期吸收进基础 Parquet；或者对于**超高速主键更新（每秒上万次）的实时 ODS/DWD 层，直接切换使用第 10 课的 Apache Paimon**。
 
 ---
 
-### 第 39 课 `【核心必学】` 时间旅行（Time Travel）、快照回滚与 WAP（Write-Audit-Publish）零脏数据发布
+### 第 28 课 `【核心必学】` 时间旅行（Time Travel）、快照回滚与 WAP（Write-Audit-Publish）零脏数据发布
 
 把表做成不可变快照树之后，数据工程迎来了一个过去想都不敢想的超能力：**像 Git 管理代码一样管理你的数据表！**
 
@@ -1195,7 +1225,7 @@ ALTER TABLE lake.dws.daily_gmv DROP BRANCH audit_20261228;
 
 ---
 
-### 第 40 课 `【进阶精通】` Apache Paimon LSM-Tree 流式湖仓：主键表、部分更新与 Changelog 产出机制
+### 第 29 课 `【进阶精通】` Apache Paimon LSM-Tree 流式湖仓：主键表、部分更新与 Changelog 产出机制
 
 如果说 Iceberg 是“为大规模分析读取和跨引擎共享而生的王者”，那么 **Apache Paimon**（源自 Flink Table Store）就是为了解决 Iceberg 最疼的那根刺——**高频流式 CDC 更新与实时数仓全链路 Changelog**——而诞生的 LSM-Tree 流式湖仓！
 
@@ -1243,7 +1273,8 @@ CREATE TABLE paimon_catalog.dwd.order_wide (
 ```
 
 ---
-### 第 41 课 `【核心必学】` 小文件治理与表维护四件套：Compaction、快照过期、孤儿文件清理与 Z-Order 聚类
+
+### 第 30 课 `【核心必学】` 小文件治理与表维护四件套：Compaction、快照过期、孤儿文件清理与 Z-Order 聚类
 
 - **小文件爆炸（Small File Problem）是湖仓一体上线半年后查询性能雪崩 10× 的头号元凶！** 回到第 1 课交互实验室就能算出真相：假设 16 个 Flink 并发任务每 30 秒提交一次 Checkpoint，每天就会写出 `16 × 2880 = 46,080` 个几百 KB 到几 MB 的微小 Parquet 文件！
 - 主要后果：
@@ -1292,7 +1323,8 @@ CALL lake.system.remove_orphan_files(
 
 ---
 
-### 第 42 课 `【核心必学】` 多引擎无缝互通实战：Flink 写入 → Trino / Spark / DuckDB / StarRocks / ClickHouse 直读
+### 第 31 课 `【核心必学】` 多引擎无缝互通实战：Flink 写入 → Trino / Spark / DuckDB / StarRocks / ClickHouse 直读
+
 **一句话：多引擎无缝互通实战。**
 
 开放表格式真正的威力，在于免去“为了跑不同查询，把同一份数据复制 5 份同步到 5 个存储里”的噩梦。在统一 REST Catalog + Apache Iceberg 之上，一套数据文件可以同时被不同特长的引擎按需零拷贝直读：
@@ -1333,7 +1365,9 @@ SELECT region, COUNT(*) FROM iceberg_prod.dwd.orders GROUP BY region;
 - ① 确保所有引擎读写的是同一份 **Iceberg Format Version（推荐 V2）** 与相同的 **时间戳时区语义（统一存 UTC `timestamptz`）**；② 压缩算法首选通用度最高的 **`zstd`**；③ 不要在多个引擎上同时对同一个热点分区并发做破坏性写操作（如 Compaction 与批 `INSERT OVERWRITE` 撞车），统一把维护调度集中在 Spark/管控侧。
 
 ---
-### 第 43 课 `【核心必学】` dbt 转换工程化实战：Staging → Intermediate → Marts、Jinja 宏与增量策略
+
+### 第 32 课 `【核心必学】` dbt 转换工程化实战：Staging → Intermediate → Marts、Jinja 宏与增量策略
+
 **一句话：dbt 转换工程化实战。**
 
 - 数据已经通过 Flink / CDC 稳定落进了 Iceberg 或 Paimon 湖仓，下一步就是把杂乱的原始表（ODS）加工成业务可直接消费的事实表、维度表和宽表（DWD / DWS / ADS）。
@@ -1394,7 +1428,9 @@ FROM staged
 > **核心秘籍**：增量逻辑里**不要写 `WHERE updated_at > (SELECT MAX(updated_at) FROM {{ this }})`** 这种严丝合缝的边界——只要有一条业务记录晚到 2 秒，它就永久漏掉了！永远加一段**重叠回看窗口（Lookback Window，如 1–3 天）**配合幂等 `merge` 或 `insert_overwrite`，既不漏数又支持任意重跑。
 
 ---
-### 第 44 课 `【核心必学】` dbt 测试断言、模型契约（Contract）、新鲜度与 Exposure 依赖血缘图
+
+### 第 33 课 `【核心必学】` dbt 测试断言、模型契约（Contract）、新鲜度与 Exposure 依赖血缘图
+
 #### 核心内容
 
 **一句话：dbt 测试断言、模型契约（Contract）、新鲜度与 Exposure。**
@@ -1460,7 +1496,8 @@ exposures:
 **工程纪律**：把 `dbt build --select state:modified+` 接进 GitHub Actions / GitLab CI——每次提 PR 时，先用独立沙箱 Schema 跑通被改动的模型及所有下游依赖测试，**测试全绿才允许合并主干！**
 
 ---
-### 第 45 课 `【核心必学】` 数据契约（Data Contract）：阻止后端静默改列名 / 删列的协作防火墙
+
+### 第 34 课 `【核心必学】` 数据契约（Data Contract）：阻止后端静默改列名 / 删列的协作防火墙
 
 每一个干过数据工程的人，都经历过那种令人血压飙升的周一早上：全公司经营看板全部飘红，查了两个小时发现——**业务后端发版时，顺手把订单表里的 `pay_amt` 改名成了 `paid_amount_cents`，而且没通知数据团队！**
 
@@ -1519,7 +1556,7 @@ servicelevels:
 
 ---
 
-### 第 46 课 `【核心必学】` 数据质量与可观测性：Great Expectations / Soda / Elementary 与断路器阻断
+### 第 35 课 `【核心必学】` 数据质量与可观测性：Great Expectations / Soda / Elementary 与断路器阻断
 
 静态测试（`not_null`、`unique`）能抓已知规则错误，但抓不住**未知异常**——比如今天上游支付渠道 SDK 发版漏报了苹果内购，导致总体订单量暴跌 35%，每一行数据都“非空且合法”，却是一场重大数据事故！
 
@@ -1541,7 +1578,7 @@ servicelevels:
 
 #### 必须把质检接入“断路器（Circuit Breaker）”模式
 
-只发报警不阻断发布，等于“看到着火了还在往火里泼油”。结合第 17 课的 WAP，把 **Soda / Elementary / dbt test** 放到发布闸门前：
+只发报警不阻断发布，等于“看到着火了还在往火里泼油”。结合第 10 课的 WAP，把 **Soda / Elementary / dbt test** 放到发布闸门前：
 
 ```yaml
 # SodaCL 数据质量断路器检查示例（checks/fct_orders.yml）
@@ -1561,7 +1598,7 @@ checks for fct_orders:
 
 ---
 
-### 第 47 课 `【核心必学】` 数据目录、血缘治理与合规删除：OpenLineage / DataHub 与 Iceberg GDPR/PIPL 被遗忘权
+### 第 36 课 `【核心必学】` 数据目录、血缘治理与合规删除：OpenLineage / DataHub 与 Iceberg GDPR/PIPL 被遗忘权
 
 当湖仓表从 50 张长到 5000 张后，企业马上会陷入“数据沼泽”——新人找不到权威 GMV 表是哪张、字段口径全靠找老员工私聊、更致命的是**一旦法务转来一条用户的 GDPR /《个人信息保护法》（PIPL）“被遗忘权”删除工单，没人知道这个人的手机号被同步到了哪 17 张派生表里！**
 
@@ -1606,7 +1643,7 @@ CALL lake.system.remove_orphan_files(
 
 ---
 
-### 第 48 课 `【进阶精通】` 湖仓权限管控与计算 FinOps：行列级脱敏、分区裁剪、冷热分层与 Spot 实例省钱
+### 第 37 课 `【进阶精通】` 湖仓权限管控与计算 FinOps：行列级脱敏、分区裁剪、冷热分层与 Spot 实例省钱
 
 湖仓一体最容易失控的两个地方，一个是**数据越权裸奔**，另一个是**云账单悄无声息翻倍**。把安全治理和 FinOps 成本护栏当作代码一样固化进平台，是资深工程师和普通开发者的分水岭。
 
@@ -1631,7 +1668,7 @@ CALL lake.system.remove_orphan_files(
 
 ---
 
-### 第 49 课 `【进阶精通】` Flink 反压与数据倾斜刑侦：FlameGraph、Hot-Key 加盐、两阶段聚合与 RocksDB I/O 排障
+### 第 38 课 `【进阶精通】` Flink 反压与数据倾斜刑侦：FlameGraph、Hot-Key 加盐、两阶段聚合与 RocksDB I/O 排障
 
 - 半夜告警“实时 GMV 延迟飙升到 25 分钟”，打开 Flink WebUI 一片刺眼的红——先别慌着盲目成倍调高并行度！ **如果是数据倾斜（Hot Key），你把并行度从 16 加到 128，还是只有那 1 个倒霉的 Task 在以一己之力扛住 80% 的流量，其余 127 个 Task 处于空闲等待。**
 
@@ -1669,7 +1706,7 @@ SET 'table.optimizer.distinct-agg.split.bucket-num' = '64';
 
 ---
 
-### 第 50 课 `【进阶精通】` 模式漂移与流作业零停机升级：Savepoint 状态兼容性、UID 固化与灰度切换
+### 第 39 课 `【进阶精通】` 模式漂移与流作业零停机升级：Savepoint 状态兼容性、UID 固化与灰度切换
 
 上线一个 Flink 实时作业只要一天，但**让它在未来两年里经历 50 次需求改动和字段新增、却始终不丢不重不清空历史状态**，考验的是完全不同维度的工程基本功。
 
@@ -1710,7 +1747,9 @@ env.fromSource(kafkaSource, wmStrategy, "orders-source")
 - **遇到上游 Schema Drift（字段漂移）怎么办？** 在 Flink CDC 3.0 Pipeline 中开启 `schema.change.behavior = EVOLVE`（只允许安全加列与类型加宽自动透传至 Paimon/Iceberg），同时把破坏性删列/改名拦截为告警挂起，绝不让一次上游加字段就把整条实时链路打挂。
 
 ---
-### 第 51 课 `【核心必学】` 实时数仓分层建模实战：基于 Paimon / Iceberg + StarRocks 的 ODS → DWD → DWS → ADS
+
+### 第 40 课 `【核心必学】` 实时数仓分层建模实战：基于 Paimon / Iceberg + StarRocks 的 ODS → DWD → DWS → ADS
+
 #### 核心内容
 
 **一句话：实时数仓分层建模实战。**
@@ -1751,7 +1790,8 @@ env.fromSource(kafkaSource, wmStrategy, "orders-source")
 3. **别在 ADS 层堆死计算逻辑**：ADS 尽量只是轻薄的查询视图或 StarRocks 异步物化视图（Materialized View），核心指标定义统一收敛在 **DWS + dbt 语义层（Semantic Layer）**，彻底消灭“同一个月活在市场部 PPT 和财务报表里差了 12%”的组织内耗。
 
 ---
-### 第 52 课 `【核心必学】` 实时与离线对账体系：如何用 SLA 误差容忍度验证流计算金额等于离线真值
+
+### 第 41 课 `【核心必学】` 实时与离线对账体系：如何用 SLA 误差容忍度验证流计算金额等于离线真值
 
 没有任何一个严肃的财务、电商或广告平台会“盲信”一条实时 Flink 流算出来的数字。**没有对账的实时数仓，就像没有校表器的仪表盘——你永远不知道它是不是已经悄悄偏了 2%。**
 
@@ -1803,7 +1843,7 @@ LIMIT 100;
 
 ---
 
-### 第 53 课 `【进阶精通】` 毕业实战：电商实时 GMV 大屏 + 离线湖仓一体端到端落地
+### 第 42 课 `【进阶精通】` 毕业实战：电商实时 GMV 大屏 + 离线湖仓一体端到端落地
 
 现在把前面 30 课的所有积木彻底拼成一座能扛生产流量的完整系统！假设我们要为一家日均 1000 万订单、峰值 5 万 EPS 的电商平台打造一套**“实时大屏 + 离线湖仓 + 质量治理”**端到端闭环。
 
@@ -1857,7 +1897,7 @@ GROUP BY window_end, region;
 
 
 - **步骤 ③（离线精算与 WAP 发布）**：每天凌晨 03:00，Spark + dbt 从 Paimon/Iceberg 归档层拉取近 3 天数据（覆盖延迟退款），写入 Iceberg 分支 `audit_YYYYMMDD`，跑通 `dbt test` + Soda 体积/金额异常断言后，`fast_forward` 原子切到 `main`。
-- **步骤 ④（对账与维护收官）**：06:00 运行第 30 课对账 SQL 核验 `|实时 net_gmv − 离线 net_gmv| ÷ 离线 net_gmv ≤ 0.01%`；每周/每日低谷用 Spot 集群执行 Iceberg `rewrite_data_files`、`rewrite_manifests`、`expire_snapshots` 与 `remove_orphan_files`。
+- **步骤 ④（对账与维护收官）**：06:00 运行第 19 课对账 SQL 核验 `|实时 net_gmv − 离线 net_gmv| ÷ 离线 net_gmv ≤ 0.01%`；每周/每日低谷用 Spot 集群执行 Iceberg `rewrite_data_files`、`rewrite_manifests`、`expire_snapshots` 与 `remove_orphan_files`。
 
 #### 3. 毕业验收打卡表（自己对照打勾）
 
@@ -1965,7 +2005,8 @@ print(advance_watermark({"committed": "2026-12-01"},
 简历示例：构建 WAP 湖仓发布与水位线门禁，月度坏数据上线为 0，关键大屏数据延迟稳定在 3 分钟内。
 
 ---
-### 第 54 课 `【求职考证】` 资深数据工程师 / 湖仓架构师面试高频 10 问
+
+### 第 43 课 `【求职考证】` 资深数据工程师 / 湖仓架构师面试高频 10 问
 
 下面 10 道题浓缩了一线团队 Staff Data Engineer / Lakehouse Architect 真实终面高频题。建议先遮住折叠答案自己口头讲 2 分钟，再展开核对得分点。
 
@@ -2306,26 +2347,6 @@ DQ3 非负(0=通过): 0
 - **ClickHouse / DuckDB**：海量宽表快速聚合与单机验证。
 - **Airflow / Dagster**：任务编排、重试与历史补数。
 
-
-### 零基础常见名词与缩写速查表
-
-| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
-| :--- | :--- | :--- |
-| **`OLAP`** | Online Analytical Processing | 分析型查询：扫海量历史数据做汇总报表 |
-| **`ETL`** | Extract, Transform, Load | 数据搬运三步：抽取 → 清洗加工 → 装入数仓 |
-| **`CDC`** | Change Data Capture | 变更数据捕获：盯数据库日志实时同步改动到下游 |
-| **`CSV`** | Comma-Separated Values | 逗号分隔纯文本表格，Excel 和代码都能直接读写 |
-| **`OLTP`** | Online Transaction Processing | 交易型数据库：扛下单/扣款等高频小事务 |
-| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
-| **`GMV`** | Gross Merchandise Volume | 成交总额流水，不等于真正到手的净利润 |
-| **`DAG`** | Directed Acyclic Graph | 有向无环图：任务按依赖排开且不能形成死循环 |
-| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
-| **`ELT`** | Extract, Load, Transform | 先装入数仓再用 SQL 加工清洗 |
-| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
-| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
-| **`SLA`** | Service Level Agreement | 对外承诺的服务可用率合同（如 `99.9%`） |
-| **`S3`** | Simple Storage Service | 对象存储协议标准，用来存图片、视频和备份 |
-
 ### 专项1·拓展附录
 ### 专项1·附录 A：Flink SQL / Iceberg / Paimon 核心生产参数速查表
 
@@ -2380,7 +2401,7 @@ ORDER BY content;
 
 ---
 
-## 工程要点与常用工具
+## 工程要点与常用工具（湖仓补充）
 
 1. **宁可先跑稳 1 个 Paimon 主键表 + 1 个 Iceberg 归档表，也别一口气上全套组件**：中小团队 20 人以下如果同时自建 ZooKeeper、Kafka、Flink、Spark、Iceberg、Hudi、Paimon、Trino 和 Airflow，90% 的精力都会烧在“升级兼容与故障排查”上。先跑通最小闭环，出现明确瓶颈后再引入下一层。
 2. **任何 SQL 变更先用 DuckDB 本地抽样跑通逻辑**：开发 dbt 模型或核对 Iceberg 快照差异时，用 DuckDB 挂着本地/测试桶 3 秒就能跑完几百万行逻辑验证，比提交一次 Yarn/K8s Spark 任务等 3 分钟启动快 60 倍。
@@ -2393,26 +2414,6 @@ ORDER BY content;
 - **复盘 3（高频 Upsert 写 Iceberg 放任 3 个月不管）**：团队用 Flink CDC 实时写 Iceberg MoR 表，忘了配定时 Compaction。三个月后单分区攒了 4 万个 Equality Delete 文件，分析师查一句 `SELECT COUNT(*)` 直接把 Trino 集群 128 GB 内存打爆 OOM。**教训**：写 MoR 不配 Compaction 等于埋定时炸弹；高频 CDC 更新层优先评估 Paimon 或第一时间上线异步合并流水线。
 - **复盘 4（没有 Data Contract 的周五发版）**：后端周五晚上把订单状态码 `PAID` 改成了整数 `2`，没通知数仓。实时大屏没报错，但周末两天 GMV 直线归零，值班排查一整天才发现是 `WHERE status = 'PAID'` 静默过滤掉了全部订单！**教训**：字段变更必须走 Data Contract + Schema Diff CI，同时为大屏核心指标挂上 **Volume 骤降 50% 自动电话告警**——**不报错的“静默脏数据”，永远比报错崩掉可怕十倍。**
 
-
-### 零基础常见名词与缩写速查表
-
-| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
-| :--- | :--- | :--- |
-| **`CDC`** | Change Data Capture | 变更数据捕获：盯数据库日志实时同步改动到下游 |
-| **`GMV`** | Gross Merchandise Volume | 成交总额流水，不等于真正到手的净利润 |
-| **`SLA`** | Service Level Agreement | 对外承诺的服务可用率合同（如 `99.9%`） |
-| **`S3`** | Simple Storage Service | 对象存储协议标准，用来存图片、视频和备份 |
-| **`GDPR`** | General Data Protection Regulation | 欧盟通用数据保护条例，出海欧洲必守隐私法 |
-| **`FinOps`** | Cloud Financial Operations | 云成本精细治理：看清钱花在哪、关掉闲置资源 |
-| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
-| **`REST`** | Representational State Transfer | 最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE） |
-| **`PIPL`** | Personal Information Protection Law | 《个人信息保护法》：处理个人隐私的中国法律红线 |
-| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
-| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
-| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
-| **`K8s`** | Kubernetes | 容器编排系统：自动管大规模容器扩缩容与自愈 |
-| **`NVMe`** | Non-Volatile Memory Express | 固态硬盘高速通信协议，比老式 SATA 快数倍 |
-
 ### 精通级毕业验收项目与交付标准（数据工程与数据仓库：Spark / Flink / Airflow / ClickHouse）
 
 - **综合实战任务**：围绕一组真实/脱敏样本数据完成清洗、指标建模、可视化看板或实验检验报告。核心检验术语：`OLAP`、`ETL`、`CDC`、`CSV`。
@@ -2423,3 +2424,29 @@ ORDER BY content;
 | **独立交付** | 口径唯一明确、可一键重跑复现，并写清结论的适用边界与反例 | 只能照抄例题，换个需求或输入就卡住 |
 | **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 直接拿均值下结论，忽略辛普森悖论、幸存者偏差与脏数据 |
 | **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
+
+### 零基础常见名词与缩写速查表
+
+| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
+| :--- | :--- | :--- |
+| **`OLAP`** | Online Analytical Processing | 分析型查询：扫海量历史数据做汇总报表 |
+| **`ETL`** | Extract, Transform, Load | 数据搬运三步：抽取 → 清洗加工 → 装入数仓 |
+| **`CDC`** | Change Data Capture | 变更数据捕获：盯数据库日志实时同步改动到下游 |
+| **`CSV`** | Comma-Separated Values | 逗号分隔纯文本表格，Excel 和代码都能直接读写 |
+| **`OLTP`** | Online Transaction Processing | 交易型数据库：扛下单/扣款等高频小事务 |
+| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
+| **`GMV`** | Gross Merchandise Volume | 成交总额流水，不等于真正到手的净利润 |
+| **`DAG`** | Directed Acyclic Graph | 有向无环图：任务按依赖排开且不能形成死循环 |
+| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
+| **`ELT`** | Extract, Load, Transform | 先装入数仓再用 SQL 加工清洗 |
+| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
+| **`TTL`** | Time To Live | 生存时间：网络包最多跳多少次，或缓存多久自动过期 |
+| **`SLA`** | Service Level Agreement | 对外承诺的服务可用率合同（如 `99.9%`） |
+| **`S3`** | Simple Storage Service | 对象存储协议标准，用来存图片、视频和备份 |
+| **`GDPR`** | General Data Protection Regulation | 欧盟通用数据保护条例，出海欧洲必守隐私法 |
+| **`FinOps`** | Cloud Financial Operations | 云成本精细治理：看清钱花在哪、关掉闲置资源 |
+| **`REST`** | Representational State Transfer | 最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE） |
+| **`PIPL`** | Personal Information Protection Law | 《个人信息保护法》：处理个人隐私的中国法律红线 |
+| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
+| **`K8s`** | Kubernetes | 容器编排系统：自动管大规模容器扩缩容与自愈 |
+| **`NVMe`** | Non-Volatile Memory Express | 固态硬盘高速通信协议，比老式 SATA 快数倍 |

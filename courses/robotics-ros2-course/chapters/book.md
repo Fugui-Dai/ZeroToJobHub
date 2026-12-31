@@ -11,9 +11,9 @@
 
 ---
 
-## 阶段一：机器人构成与核心直觉（第 1–6 课）
+## 阶段一：机器人构成与核心直觉（第 1–5 课）
 
-### 第 1 课：机器人三件套：感知 → 决策 → 执行（Sense-Plan-Act）`【零基础必修】`
+### 第 1 课 ：机器人三件套：感知 → 决策 → 执行（Sense-Plan-Act）`【零基础必修】`
 
 用人体系统类比机器人硬件与软件分层：
 - **感知（眼睛、耳朵、前庭）**：激光雷达（LiDAR）、RGB-D 深度相机、IMU（惯性测量单元）、轮速编码器、力矩传感器。
@@ -58,7 +58,7 @@
 
 **实操任务**：列出目标机器人（如两轮差速巡检车）的 4 个传感器、1 个主控算力板、2 个执行器，并分别标注其接口协议（USB / Ethernet / UART / CAN）。
 
-### 第 2 课：坐标系 TF 与“左右手规则”（机器人第一道必过关）`【核心必学】`
+### 第 2 课 ：坐标系 TF 与“左右手规则”（机器人第一道必过关）`【核心必学】`
 
 机器人身上每个部件都有独立参考系：全局地图 `map`、连续里程计 `odom`、底盘中心 `base_link`、雷达 `laser_frame`、相机 `camera_link`。**ROS 约定 REP-103 右手直角坐标系：`X` 向前、`Y` 向左、`Z` 向上**；绕轴正方向遵守右手螺旋定则（拇指指向轴正方向，四指弯曲方向为正旋转，绕 Z 轴逆时针 Yaw 为正）。
 
@@ -94,7 +94,7 @@ ros2 run tf2_tools view_frames
 
 **排障清单**：`tf2_echo` 报错 `Frame does not exist` → ① 确认 `static_transform_publisher` 是否存活；② 用 `view_frames` 查是否存在孤立子树；③ 确认节点 `use_sim_time` 参数一致。
 
-### 第 3 课：PID 控制大白话（让机器人走稳、停准、不抽搐）`【核心必学】`
+### 第 3 课 ：PID 控制大白话（让机器人走稳、停准、不抽搐）`【核心必学】`
 
 用“洗澡调水温”理解闭环控制公式：设定值 `r(t)`，实测反馈 `y(t)`，误差 `e(t) = r(t) - y(t)`：
 
@@ -144,7 +144,9 @@ struct PidController {
 | 在 `loop()` 里无固定周期 `dt`，用写死系数累加积分 | 使用定时器固定周期（如 100Hz/1kHz）并传入实测 `dt` |
 | 轮子被堵转后积分疯狂累加，松开瞬间猛冲 | 启用积分限幅与输出限幅，或堵转检测触发急停 |
 
-### 第 4 课：机器人常见传感器速查（LiDAR / IMU / 深度相机）`【核心必学】`
+### 第 4 课 机器人常见传感器速查（LiDAR / IMU / 深度相机）等 2 个连续主题
+
+#### 1. 机器人常见传感器速查（LiDAR / IMU / 深度相机）
 
 | 传感器 | 测量物理量 | 优势 | 局限与盲区 | ROS 2 标准消息类型 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -158,12 +160,12 @@ struct PidController {
 
 **排障清单**：① 检查雷达扫描频率（`ros2 topic hz /scan` 是否达标 10Hz）；② 确认 `Imu` 静止时 Z 轴线加速度约 `+9.81 m/s²`（判断坐标系朝向与单位）；③ 深度相机需核对 `camera_info` 焦距与畸变参数非全零。
 
-### 第 5 课：正运动学（FK）vs 逆运动学（IK）`【核心必学】`
+#### 2. 正运动学（FK）vs 逆运动学（IK）
 
 - **正运动学（FK，Forward Kinematics）**：已知各关节角度 `q = [q1, q2, ..., qn]`，通过连杆变换矩阵（如 DH 参数或 URDF 链）连乘求末端执行器位姿 `T = (x, y, z, roll, pitch, yaw)`。结果**唯一且计算极快**。
 - **逆运动学（IK，Inverse Kinematics）**：已知目标抓取位姿 `T_target`，反解关节角 `q`。可能出现三种情况：① **无解**（超出工作空间臂展）；② **多解**（如肘部朝上/朝下均可到达同一点）；③ **奇异点（Singularity）**（雅可比矩阵降秩，末端微小移动需关节无限大速度）。
 
-#### 平面 2 自由度机械臂解析算例
+##### 平面 2 自由度机械臂解析算例
 
 连杆长度 `L1 = 0.3 m`, `L2 = 0.3 m`，关节角 `θ1 = 0°`, `θ2 = 90°`（`π/2 rad`）：
 - **FK 计算**：
@@ -178,7 +180,7 @@ struct PidController {
 | IK 求解失败未判返回值，直接下发全零或上一次脏角度 | 检查求解成功标志、关节限位与最大单步跳变阈值 |
 | 忽略奇异点导致关节速度超限报错 | 使用带阻尼最小二乘（DLS）的数值求解器或 MoveIt 2 规划 |
 
-### 第 6 课：环境准备与为什么选 ROS 2（告别老旧 ROS 1）`【零基础必修】`
+### 第 5 课 ：环境准备与为什么选 ROS 2（告别老旧 ROS 1）`【零基础必修】`
 
 ROS 1 已正式 EOL（停止维护），新项目一律基于 **ROS 2 LTS 发行版**（以官方最新文档为准：Ubuntu 22.04 LTS 对应 **Humble Hawksbill**，Ubuntu 24.04 LTS 对应 **Jazzy Jalisco**）。
 
@@ -207,9 +209,11 @@ ros2 doctor --report | head -n 40
 
 ---
 
-## 阶段二：ROS 2 核心编程与仿真（第 7–15 课）
+## 阶段二：ROS 2 核心编程与仿真（第 6–12 课）
 
-### 第 7 课：ROS 2 计算图四大金刚（Node / Topic / Service / Action）`【核心必学】`
+### 第 6 课 ROS 2 计算图四大金刚（Node / Topic / Service / Action）等 2 个连续主题
+
+#### 1. ROS 2 计算图四大金刚（Node / Topic / Service / Action）
 
 | 机制 | 通信模式 | 适用场景 | 典型实例 |
 | :--- | :--- | :--- | :--- |
@@ -234,7 +238,7 @@ ros2 action list -t
 
 **实操任务**：设计送餐机器人的通信接口：选出至少 2 个 Topic（如 `/battery_state`、`/scan`）、1 个 Service（如 `/clear_costmap`）与 1 个 Action（如 `/go_to_table`），并写出消息/接口类型。
 
-### 第 8 课：QoS 服务质量（“话题发了却收不到”头号元凶）`【核心必学】`
+#### 2. QoS 服务质量（“话题发了却收不到”头号元凶）
 
 DDS 的 **QoS（Quality of Service）** 决定了节点之间如何投递消息。关键 4 个策略：
 1. **Reliability（可靠性）**：`RELIABLE`（丢包重传，保证到达，如指令/地图） vs `BEST_EFFORT`（尽力而为，不重传保低延迟，如雷达/相机高帧率流）。
@@ -242,7 +246,7 @@ DDS 的 **QoS（Quality of Service）** 决定了节点之间如何投递消息�
 3. **History & Depth（队列深度）**：`KEEP_LAST` 保留最近 `N` 条 vs `KEEP_ALL`。
 4. **Liveliness / Deadline**：监控发布者是否存活或按时发包。
 
-#### QoS 兼容性矩阵（发布者 vs 订阅者）
+##### QoS 兼容性矩阵（发布者 vs 订阅者）
 
 | 发布者（Publisher） | 订阅者（Subscriber） | 是否连通 | 说明 |
 | :--- | :--- | :---: | :--- |
@@ -268,7 +272,7 @@ sensor_qos = QoSProfile(
 # 或直接使用内置预设：from rclpy.qos import qos_profile_sensor_data
 ```
 
-### 第 9 课：工作空间、`colcon build` 与常用 CLI 体检命令`【核心必学】`
+### 第 7 课 ：工作空间、`colcon build` 与常用 CLI 体检命令`【核心必学】`
 
 标准 ROS 2 工作空间目录结构：
 ```text
@@ -309,7 +313,7 @@ ros2 bag play field_test --clock
 | 在 `src/` 目录下误执行 `colcon build`，导致目录污染 | 退回 `~/ros2_ws` 根目录执行；误建的 `build/install/log` 删净后重编 |
 | 编译成功但 `ros2 run` 提示 `Package not found` | 当前终端漏了 `source install/setup.bash` |
 
-### 第 10 课：用 Python (`rclpy`) / C++ (`rclcpp`) 写最小节点`【核心必学】`
+### 第 8 课 ：用 Python (`rclpy`) / C++ (`rclcpp`) 写最小节点`【核心必学】`
 
 工程分工规律：AI 视觉、脚本工具、高层业务调度常用 **`rclpy`**；高频闭环控制、点云滤波、路径规划与硬件驱动优先使用 **`rclcpp`**（避免 Python GIL 与 GC 抖动）。
 
@@ -383,7 +387,7 @@ int main(int argc, char** argv) {
 
 > 关键点：发布者 `queue_size=10` 是历史队列深度；`create_timer(1.0, ...)` 表示发布频率为 `1 Hz`；Python 新建节点后需在 `setup.py` 的 `console_scripts` 注册入口并 `colcon build`。
 
-### 第 11 课：Launch 启动文件与 YAML 参数管理`【核心必学】`
+### 第 9 课 ：Launch 启动文件与 YAML 参数管理`【核心必学】`
 
 系统包含十余个节点时，通过 Python `*.launch.py` 一键编排启动并外置 `params.yaml` 参数文件，实现**改限速、改雷达偏移、改 PID 无需重新编译**。
 
@@ -439,7 +443,7 @@ ros2 param set /drive_controller max_linear_vel 0.30
 | YAML 顶层节点名与 launch 中的 `name` 不一致，参数静默落回默认值 | 保证 YAML 首行与节点名（或使用 `/**` 通配）完全一致 |
 | `setup.py` / `CMakeLists.txt` 忘了 install `launch/` 和 `config/` 目录 | 确认构建规则将资源拷贝至 `share/<pkg>/` 后再执行 `colcon build` |
 
-### 第 12 课：URDF / Xacro 描述机器人身材与关节`【核心必学】`
+### 第 10 课 ：URDF / Xacro 描述机器人身材与关节`【核心必学】`
 
 **URDF（Unified Robot Description Format）** 用 XML 描述机器人的连杆（`link`：质量、惯量矩阵、外观 `visual`、碰撞体 `collision`）与关节（`joint`：`fixed` 固定 / `continuous` 连续旋转车轮 / `revolute` 有限角度舵机 / `prismatic` 平移滑轨）。**Xacro** 在 URDF 基础上增加宏定义、变量与数学表达式，消除大规模重复 XML。
 
@@ -479,7 +483,9 @@ check_urdf /tmp/my_bot.urdf
 | `<collision>` 直接引用几十万三角面的 CAD STL 文件导致仿真卡顿至 2 FPS | `<visual>` 用精细网格，`<collision>` 简化为长方体/圆柱体 |
 | `<inertial>` 填写全零或负值，Gazebo 加载后模型瞬间飞天或报错消失 | 按几何体公式计算真实正质量与惯量矩阵（`ixx/iyy/izz > 0`） |
 
-### 第 13 课：RViz2（透视机器人脑中世界）vs Gazebo（物理仿真）`【核心必学】`
+### 第 11 课 RViz2（透视机器人脑中世界）vs Gazebo（物理仿真）等 2 个连续主题
+
+#### 1. RViz2（透视机器人脑中世界）vs Gazebo（物理仿真）
 
 | 对比维度 | RViz2 | Gazebo / Isaac Sim / MuJoCo |
 | :--- | :--- | :--- |
@@ -490,7 +496,7 @@ check_urdf /tmp/my_bot.urdf
 
 **排查要点**：RViz2 启动后全黑或模型显示白色报错 → ① 检查左侧 `Global Options -> Fixed Frame` 是否设为存在且有数据的坐标系（如 `map` 或 `odom`）；② 确认模型 `robot_state_publisher` 节点已启动并发布 `/robot_description`；③ 订阅 `/scan` 时留意 RViz2 显示项中的 Reliability QoS 与发布者匹配。
 
-### 第 14 课：SLAM 建图与 AMCL 定位大白话（边走边画地图）`【核心必学】`
+#### 2. SLAM 建图与 AMCL 定位大白话（边走边画地图）
 
 **SLAM（Simultaneous Localization and Mapping，同步定位与建图）** 解决“鸡生蛋还是蛋生鸡”的问题：没有地图不知自己在哪，不知自己在哪就画不准地图。
 - **前端里程计与帧间匹配**：用轮速计+IMU 做初始位姿预测，再用相邻两帧激光雷达点云匹配修正位移。
@@ -509,7 +515,7 @@ ros2 run nav2_map_server map_saver_cli -f ~/maps/office_map
 | 建图时原地急转或高速猛冲导致地图重影错位 | 保持低速匀速（线速 `≤ 0.3 m/s`，角速 `≤ 0.5 rad/s`）缓慢移动，多走闭环路径 |
 | 长走廊特征极少，2D 雷达建图滑移缩水 | 辅助融入可靠轮速/IMU，或在两侧适当增加临时不对称特征物 |
 
-### 第 15 课：Nav2 自主导航栈（全局规划 vs 局部避障）`【进阶精通】`
+### 第 12 课 ：Nav2 自主导航栈（全局规划 vs 局部避障）`【进阶精通】`
 
 **Nav2（Navigation2）** 是 ROS 2 的标准自主导航框架，底层用 **Behavior Tree（行为树）** 编排任务流（规划 → 跟踪 → 失败后原地旋转/倒车/清图恢复）：
 
@@ -534,9 +540,11 @@ ros2 run nav2_map_server map_saver_cli -f ~/maps/office_map
 
 ---
 
-## 阶段三：机械臂、视觉与具身智能前沿（第 16–22 课）
+## 阶段三：机械臂、视觉与具身智能前沿（第 13–15 课）
 
-### 第 16 课：MoveIt 2 机械臂运动规划入门`【进阶精通】`
+### 第 13 课 MoveIt 2 机械臂运动规划入门等 2 个连续主题
+
+#### 1. MoveIt 2 机械臂运动规划入门
 
 **MoveIt 2** 是 ROS 2 操作臂运动规划标准框架，整合了：
 1. **URDF + SRDF**（语义机器人描述）：用 **MoveIt Setup Assistant** 配置规划组（`manipulator` / `gripper`）、预设姿态与**自碰撞禁用矩阵（ACM）**（跳过物理上永不碰撞的相邻关节检查以提速）。
@@ -551,7 +559,7 @@ ros2 topic echo --once /joint_states
 
 **安全边界**：真机首次下发 MoveIt 轨迹前，必须在 RViz2 中先点击 `Plan` 预览动画路径确认无穿桌与奇异翻转，速度缩放因子（`Velocity Scaling`）先调至 `0.1`（10%），确认安全后再点击 `Execute`。
 
-### 第 17 课：机器人视觉与手眼标定（看得到 ≠ 抓得准）`【进阶精通】`
+#### 2. 机器人视觉与手眼标定（看得到 ≠ 抓得准）
 
 从图像像素 `(u, v)` + 深度 `Z` 还原相机坐标系 3D 点 `(X_c, Y_c, Z_c)`（针孔相机模型）：
 
@@ -566,7 +574,9 @@ ros2 topic echo --once /joint_states
 
 **排查清单**：抓取偏差恒定 3–5 cm → ① 检查 depth 与 color 图是否开启硬件对齐（`align_depth.enable:=true`）；② 核查手眼标定采点是否覆盖不同俯仰/横滚姿态（至少 15–20 组）；③ 确认末端 TCP 工具偏移长度（指尖 vs 法兰中心）。
 
-### 第 18 课：Sim-to-Real 鸿沟（仿真 100 分，真机 30 分怎么办？）`【进阶精通】`
+### 第 14 课 Sim-to-Real 鸿沟（仿真 100 分，真机 30 分怎么办？）等 3 个连续主题
+
+#### 1. Sim-to-Real 鸿沟（仿真 100 分，真机 30 分怎么办？）
 
 | 差异来源 | 理想仿真假设 | 真实物理世界表现 | 工程缓解手段 |
 | :--- | :--- | :--- | :--- |
@@ -577,7 +587,7 @@ ros2 topic echo --once /joint_states
 
 **域随机化（Domain Randomization）要点**：在仿真训练（如 Isaac Gym / Isaac Lab / MuJoCo）期间随机采样物理参数、光照与外力扰动，迫使控制策略学习对环境变化不敏感的鲁棒行为，而不是过拟合单一理想环境。
 
-### 第 19 课：具身智能与 VLA 大模型鸟瞰（VLM + 动作控制）`【看方向选学】`
+#### 2. 具身智能与 VLA 大模型鸟瞰（VLM + 动作控制）
 
 具身智能（Embodied AI）正在从传统模块化流水线演进到**分层协同架构**：
 - **高层语义（VLM / VLA）**：视觉-语言-动作端到端模型理解自然语言指令（如“把蓝色马克杯放进灰色托盘”），输出目标物体位姿、子任务序列或低频动作块（Action Chunking，如 5–10 Hz）。
@@ -585,7 +595,7 @@ ros2 topic echo --once /joint_states
 
 **工程现实**：大模型存在幻觉与推理延迟（几十到数百毫秒），工业产线与家庭服务场景均采用**“AI 负责高层理解与泛化规划，确定性控制 + 安全护栏负责底层执行与兜底”**。
 
-### 第 20 课：硬件调试与现场安全 SOP（必查清单）`【零基础必修】`
+#### 3. 硬件调试与现场安全 SOP（必查清单）
 
 真机联调 5 步标准作业程序（SOP）：
 1. **急停就位**：按压并验证物理红色急停按钮能够真实切断电机动力供电，确保触手 1 秒可及。
@@ -594,7 +604,9 @@ ros2 topic echo --once /joint_states
 4. **线缆防护**：动力线与信号线分束扎带固定，预留关节最大转角余量，杜绝卷入车轮或被剪断。
 5. **电池合规**：LiPo 电池严禁过充/过放/穿刺；发现鼓包、异味、漏液或异常发热立即断电移至开阔防火处，按危废规范处置。
 
-### 第 21 课：机器人与具身智能求职方向全景`【求职考证】`
+### 第 15 课 机器人与具身智能求职方向全景等 2 个连续主题
+
+#### 1. 机器人与具身智能求职方向全景
 
 | 岗位方向 | 核心技术栈 | 重点考察项目 |
 | :--- | :--- | :--- |
@@ -606,9 +618,9 @@ ros2 topic echo --once /joint_states
 
 **切入策略**：根据既有基础（C++ / Python / 单片机）先深挖 1 条垂直路线，产出 **1 个可复现、有定量指标（如定位误差 cm、抓取成功率 %、帧率 Hz）的 GitHub 项目 + 演示录屏**，比同时浅尝 5 个方向更有竞争力。
 
-### 第 22 课：毕业实战路线：零硬件成本跑通第一个 ROS 2 导航仿真`【求职考证】`
+#### 2. 毕业实战路线：零硬件成本跑通第一个 ROS 2 导航仿真
 
-#### Lv1｜零基础最小版（10 分钟跑通）
+##### Lv1｜零基础最小版（10 分钟跑通）
 
 做什么：只开仿真，把建图、保存地图、Nav2 导航和话题验收串成一次可复现实验；最低环境为 Ubuntu 22.04 + ROS 2 Humble，磁盘预留 `≥ 30 GB`。
 
@@ -654,7 +666,7 @@ ros2 bag info ~/nav_run
 
 故意改错：在 Nav2 终端删掉 `use_sim_time:=true`，常报 `Extrapolation into the future` 或 TF 时间戳超前。原因是节点混用了墙上时钟与 Gazebo `/clock`；修法是把所有仿真节点统一设为 `use_sim_time:=true`，并确认 `/clock` 正在发布。
 
-#### Lv2｜进阶升级（正规大厂分层结构）
+##### Lv2｜进阶升级（正规大厂分层结构）
 
 ```text
 ros2-nav-guard/
@@ -703,7 +715,7 @@ if __name__ == "__main__":
 
 预期输出：`active: (0.15, -0.4)` 与 `expired: (0.0, 0.0)`。把 `lease_s` 改成 `-1` 后所有命令都会被拒绝，正是故意改错时应看到的保护行为。
 
-#### Lv3｜准上线加固（Production Readiness Gate）
+##### Lv3｜准上线加固（Production Readiness Gate）
 
 - 网络隔离：固定 `ROS_DOMAIN_ID`，跨机联调走隔离 VLAN；生产启用 DDS Security 与话题白名单，禁止把 DDS 发现端口无差别暴露到办公网。
 - 失效安全：急停、碰撞条和电机使能使用硬件回路；软件 `guard` 只做第二层限幅，超时、丢雷达或节点退出都必须输出零速。

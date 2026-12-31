@@ -1,9 +1,9 @@
-# 旅行与日常高频英语口语：机场、酒店、点餐、购物、就医与社交（28 课 + 3 附录）
+# 旅行与日常高频英语口语：机场、酒店、点餐、购物、就医与社交（16 课 + 3 附录）
 
 
 > **学习与使用提示**：本课覆盖出境自由行与海外日常生活的高频开口场景，坚持“**短句优先、礼貌清晰、能解决问题**”的原则。若基础词汇或拼读仍生疏，可搭配 [《实用英语（72 课）》](../practical-english-course/英语零基础到职场精通完整教程_1至72课.html) 打底；想练听清当地人的连读和快语速，可配合 [《英语听力与影子跟读》](../english-listening-shadowing-course/英语听力连读弱读与影子跟读专项教程.html)；出发前做签证、路线、保险与应急预案，可同步查阅 [《旅行规划与安全防坑》](../travel-planning-safety-course/旅行规划与安全防坑_路线预算出境证件与突发应急教程.html)。文中 `CAPS` 表示句子主重音，`/` 表示自然换气停顿，方括号内提供关键音标提示（IPA）。
 
-## 阶段一：行前救场与防误会基本功（第 1–4 课）
+## 阶段一：行前救场与防误会基本功（第 1–2 课）
 
 ### 零基础开口总图与发音礼貌地基
 
@@ -24,7 +24,9 @@
 | 意群停顿 `/` | 一次吐出 3–5 个词并换气，既防卡壳也让对方易跟上 | 一口气连读无停顿 | `Excuse me, / which gate / is for MU551?` |
 | 肯定与确认分离 | `Yes` 在柜台场景会被视为同意条款或附加收费；确认前必复述 | `Yes, yes.`（没听清仍点头） | `So the total is fifty dollars, right?` |
 
-### 第 1 课 `【零基础必修】` 听不懂、说不出的救场 8 句
+### 第 1 课 听不懂、说不出的救场 8 句等 2 个连续主题
+
+#### 1. 听不懂、说不出的救场 8 句
 
 没听懂却硬点头说 `Yes`，是出境沟通成本最高的失误。先把下面 8 句练成条件反射，把对话节奏拿回手里。
 
@@ -44,7 +46,7 @@
 | 没听懂租车或保险柜台快语速，笑着回 `Yes` | 误签每日高额附加保险或同意非免费改签 | 立刻说 `Sorry, could you write down the EXTRA fee?` |
 | 用 `No English!` 僵在原地 | 双方停止沟通，错过登机或改签窗口 | 说 `My English is limited. / Could you show me on the screen?` |
 
-### 第 2 课 `【零基础必修】` 数字、金额、小数与价格读法：`-teen` vs `-ty` 防踩坑
+#### 2. 数字、金额、小数与价格读法：`-teen` vs `-ty` 防踩坑
 
 把 `$15` 听成 `$50`，或把 `13` 号登机口听成 `30` 号，核心区分点在于**重音位置**与**尾音鼻音**。
 
@@ -65,7 +67,9 @@
 
 - **复述核验句**：`Just to double-check — / that's FIFTY, / five-zero dollars, / correct?`（只要涉及钱和登机口，强制加这一句）
 
-### 第 3 课 `【零基础必修】` 时间、日期、星期与航班号：美式 vs 英式表达
+### 第 2 课 时间、日期、星期与航班号：美式 vs 英式表达等 2 个连续主题
+
+#### 1. 时间、日期、星期与航班号：美式 vs 英式表达
 
 订票、约集合、赶末班车容易在“日期顺序”和“半点表达”上产生偏差。
 
@@ -80,7 +84,7 @@
 - **航班号读法**：航空公司两字码按字母读，数字通常逐位或两位一读，例如 `CA981` 读 `C-A-nine-eight-one`，`BA117` 读 `B-A-one-one-seven`。报给客服时放慢节奏并在字母与数字间停顿。
 - **典型错误**：写下 `05/08` 发给欧洲房东未写月份英文，对方按 8 月 5 日预留，实则要 5 月 8 日入住。统一写成 `May 8` 或 `08 May`。
 
-### 第 4 课 `【零基础必修】` 字母拼写与无线电拼读（NATO 字母表）
+#### 2. 字母拼写与无线电拼读（NATO 字母表）
 
 电话改签、酒店核对姓名、留邮箱时，`B/D/P/T`、`M/N`、`F/S` 在噪音下极易听混。用 `as in...`（就像……里的字母）报拼写可避免反复确认。
 
@@ -95,9 +99,11 @@
 - **真实拼写范例**：`"My last name is WANG — W as in Whiskey, A as in Alpha, N as in November, G as in Golf."`（完整 NATO 表见附录 A）
 - **邮箱常用词**：`@` 读 `at`，`.` 读 `dot`，`-` 读 `dash` 或 `hyphen`，`_` 读 `underscore`。例如 `li_ming@example.com` 读作 `L-I, underscore, M-I-N-G, at example dot com`。
 
-## 阶段二：机场全流程与入境应急（第 5–9 课）
+## 阶段二：机场全流程与入境应急（第 3–5 课）
 
-### 第 5 课 `【零基础必修】` 值机托运与行李超重
+### 第 3 课 值机托运与行李超重等 2 个连续主题
+
+#### 1. 值机托运与行李超重
 
 | 环节 | 工作人员常问 | 你的自然回应 |
 | --- | --- | --- |
@@ -118,7 +124,7 @@ Agent: Sure, just step aside and come back to this counter when you're ready.
 You:   Thanks, / give me just two minutes to repack.
 ```
 
-### 第 6 课 `【核心必学】` 安检与登机口高频问答
+#### 2. 安检与登机口高频问答
 
 安检区噪音大、指令短，记住高频名词即可快速听懂：`belt`（皮带）、`jacket`（外套）、`laptop`（电脑）、`liquids`（液体）、`bin / tray`（托盘）、`pocket`（口袋）。
 
@@ -134,7 +140,9 @@ You:   Thanks, / give me just two minutes to repack.
 - **发音提示**：`aisle` `/aɪl/`（过道）、`receipt` `/rɪˈsiːt/`（收据，`p` 不发音）、`queue` `/kjuː/`（排队，英式）、`boarding` `/ˈbɔːrdɪŋ/`（登机）。
 - **转机核对动作**：值机拿到两程登机牌时，问一句 `Is my bag checked all the way through to [Final City]?`（行李是否直挂终点），避免中途漏提行李。
 
-### 第 7 课 `【核心必学】` 机上需求与客舱交流
+### 第 4 课 机上需求与客舱交流等 2 个连续主题
+
+#### 1. 机上需求与客舱交流
 
 | 需求 | 地道礼貌说法 | 关键词补充 |
 | --- | --- | --- |
@@ -147,7 +155,7 @@ You:   Thanks, / give me just two minutes to repack.
 
 - **调座椅与换座**：调低靠背前可回头示意 `Is it okay if I recline?`；想和他人换座说 `Excuse me, would you mind swapping seats so I can sit with my family?`
 
-### 第 8 课 `【核心必学】` 入境海关问答：诚实、简洁、不乱开玩笑
+#### 2. 入境海关问答：诚实、简洁、不乱开玩笑
 
 过关核心原则：**问什么答什么，答案简短直接、与酒店订单和返程机票一致，不开涉及违禁品、炸弹或非法打工的玩笑**。
 
@@ -169,7 +177,7 @@ You:   Thanks, / give me just two minutes to repack.
 
 - **现场纪律**：不在海关窗口用手机拍照或打电话；若要求开箱检查，配合说 `Sure, go ahead.` 即可。
 
-### 第 9 课 `【进阶精通】` 误机改签与行李丢失申报（PIR）
+### 第 5 课 `【进阶精通】` 误机改签与行李丢失申报（PIR）
 
 航班取消、延误错失联程或转盘等不到行李时，**一边排队一边打开航司 App 查备选航班**，到柜台后直接报核心诉求：
 
@@ -194,9 +202,11 @@ Agent: Sure, I'll print that out. And your bag will stay checked through to Rome
 
 - **描述行李箱三要素**：颜色（`dark blue`）+ 材质（`hard-shell` 硬壳 / `soft-shell` 软壳）+ 特征（`four spinner wheels, a red tag on the handle`）。
 
-## 阶段三：酒店住宿、餐饮点餐与咖啡快餐（第 10–15 课）
+## 阶段三：酒店住宿、餐饮点餐与咖啡快餐（第 6–9 课）
 
-### 第 10 课 `【零基础必修】` 酒店入住、寄存行李与设施询问
+### 第 6 课 酒店入住、寄存行李与设施询问等 2 个连续主题
+
+#### 1. 酒店入住、寄存行李与设施询问
 
 | 场景 | 你的开口表达 | 前台常见回复与关键词 |
 | --- | --- | --- |
@@ -208,7 +218,7 @@ Agent: Sure, I'll print that out. And your bag will stay checked through to Rome
 
 - **补充核对**：部分城市收城市税（`city tax / tourist tax`），入住时可顺手确认：`Is everything paid, / or is there a city tax due at checkout?`
 
-### 第 11 课 `【核心必学】` 换房、设施故障与补充用品
+#### 2. 换房、设施故障与补充用品
 
 提出问题时，先说**客观事实 + 礼貌请求**，工作人员处理效率更高。
 
@@ -230,7 +240,9 @@ Staff: Let me check... Yes, Room 914 is available on a higher floor. I'll bring 
 You:   Thank you so much. / We appreciate the quick help.
 ```
 
-### 第 12 课 `【核心必学】` 延迟退房、核对账单与遗落物品联系
+### 第 7 课 延迟退房、核对账单与遗落物品联系等 2 个连续主题
+
+#### 1. 延迟退房、核对账单与遗落物品联系
 
 | 场景 | 地道英文表达 |
 | --- | --- |
@@ -242,7 +254,7 @@ You:   Thank you so much. / We appreciate the quick help.
 
 - **预授权常识**：在欧美刷信用卡做押金叫 `authorization hold`（预授权冻结），并非直接扣款，通常退房后 `3–7` 个工作日自动解除；若逾期未解除，凭 `itemized receipt` 联系发卡行核查。
 
-### 第 13 课 `【零基础必修】` 餐厅入座与点餐全流程
+#### 2. 餐厅入座与点餐全流程
 
 | 环节 | 英文表达 | 备注 |
 | --- | --- | --- |
@@ -254,7 +266,7 @@ You:   Thank you so much. / We appreciate the quick help.
 | 水的选择 | `Just tap water, please.`（欧美餐厅免费直饮水） | 说 `water` 可能被问 `Still or sparkling?`（瓶装常收费） |
 | 打包剩菜 | `Could I get a box / to-go container for this, please?` | 美式口语也常说 `a doggy bag` |
 
-### 第 14 课 `【核心必学】` 过敏忌口、要求分账与小费文化
+### 第 8 课 `【核心必学】` 过敏忌口、要求分账与小费文化
 
 过敏表达需要明确且不留模糊空间，尤其是坚果、花生、海鲜和麸质过敏者。
 
@@ -281,7 +293,7 @@ You:    Thanks! / And later, could we split the check evenly on two cards?
 Server: No problem at all.
 ```
 
-### 第 15 课 `【零基础必修】` 咖啡馆与快餐高频短句
+### 第 9 课 `【零基础必修】` 咖啡馆与快餐高频短句
 
 在星巴克或本地咖啡馆，店员语速通常较快，连问 **大小 → 冷热 → 奶类 → 名字**。按下面模板一句话说完更省心：
 
@@ -300,9 +312,11 @@ with [oat / almond / whole] milk, [half sweet / no sugar], [for here / to go]?"
 
 - **听名字取餐技巧**：英文姓名难听清时，直接报简单常用英文名或拼前两个字母：`Name is Li — L-I.`
 
-## 阶段四：交通出行、景点拍照与购物退税（第 16–21 课）
+## 阶段四：交通出行、景点拍照与购物退税（第 10–12 课）
 
-### 第 16 课 `【零基础必修】` 地铁、公交与机场快线
+### 第 10 课 地铁、公交与机场快线等 2 个连续主题
+
+#### 1. 地铁、公交与机场快线
 
 | 场景 | 英文表达 | 常见标识词 |
 | --- | --- | --- |
@@ -314,7 +328,7 @@ with [oat / almond / whole] milk, [half sweet / no sugar], [for here / to go]?"
 
 - **典型错误**：只看同色线路上车，忽略 `Express`（快车跳站）和 `Local`（站站停），结果坐过目标站点。上车前扫一眼站台电子屏或问 `Does this stop at [Station]?`
 
-### 第 17 课 `【核心必学】` 打车（Uber/Taxi）与问路指路
+#### 2. 打车（Uber/Taxi）与问路指路
 
 | 场景 | 英文表达 | 实用提醒 |
 | --- | --- | --- |
@@ -326,7 +340,9 @@ with [oat / almond / whole] milk, [half sweet / no sugar], [for here / to go]?"
 
 - **语法避坑**：问路不用 `Can I go to...?`，改用 `How do I get to...?` 或 `Which way to...?`。
 
-### 第 18 课 `【进阶精通】` 海外租车、提车验车与加油
+### 第 11 课 海外租车、提车验车与加油等 2 个连续主题
+
+#### 1. 海外租车、提车验车与加油
 
 | 环节 | 关键英文句型与术语 |
 | --- | --- |
@@ -345,7 +361,7 @@ Agent: Got it. Please initial here to decline the extra coverage.
 You:   Wait — / let me read that line quickly first. / Okay, thank you.
 ```
 
-### 第 19 课 `【零基础必修】` 买票逛景点与请人拍照
+#### 2. 买票逛景点与请人拍照
 
 | 场景 | 地道表达 |
 | --- | --- |
@@ -356,7 +372,9 @@ You:   Wait — / let me read that line quickly first. / Okay, thank you.
 | 请再拍一张竖屏 | `Could you take one more, / vertically / horizontally, / showing the tower behind us?` |
 | 拍完感谢 | `That came out great! / Thank you so much! / Do you want me to take one for you?` |
 
-### 第 20 课 `【核心必学】` 逛街试衣、尺码颜色与付款结账
+### 第 12 课 逛街试衣、尺码颜色与付款结账等 2 个连续主题
+
+#### 1. 逛街试衣、尺码颜色与付款结账
 
 | 场景 | 英文表达 |
 | --- | --- |
@@ -372,7 +390,7 @@ You:   Wait — / let me read that line quickly first. / Okay, thank you.
 | 选本币（如 `CNY`）— DCC | 商家/收单行自定差汇率，常多扣 `3%–6%` | 拒绝 |
 | 选当地币（如 `EUR / USD / JPY`） | 走银行卡组织实时清算汇率，费用透明 | **始终选当地币** |
 
-### 第 21 课 `【进阶精通】` 退税、退换货与礼貌讲价（集市适用）
+#### 2. 退税、退换货与礼貌讲价（集市适用）
 
 | 场景 | 英文表达 |
 | --- | --- |
@@ -382,9 +400,11 @@ You:   Wait — / let me read that line quickly first. / Okay, thank you.
 | 发现商品瑕疵 | `I just noticed a small tear here. / Could I swap it for another one?` |
 | 集市礼貌讲价 | `Is there any room on the price?` / `If I take two, could you do a better deal?`（**大型商场/品牌店不讲价**） |
 
-## 阶段五：就医应急、日常社交与避坑速练（第 22–28 课）
+## 阶段五：就医应急、日常社交与避坑速练（第 13–16 课）
 
-### 第 22 课 `【核心必学】` 药店买 OTC 非处方药
+### 第 13 课 药店买 OTC 非处方药等 2 个连续主题
+
+#### 1. 药店买 OTC 非处方药
 
 轻微感冒、过敏、消化不良或擦伤，先去药店（`pharmacy / chemist / drugstore`）咨询药剂师（`pharmacist`）更省时省钱。具体用药剂量与禁忌以药品说明书及医生/药师指导为准。
 
@@ -398,7 +418,7 @@ You:   Wait — / let me read that line quickly first. / Okay, thank you.
 
 - **购买核对三句**：`How often should I take this?`（多久吃一次）、`Should I take it with food?`（随餐吃吗）、`Can I take this with [Other Medicine]?`（能否同服）。
 
-### 第 23 课 `【核心必学】` 看病就医描述症状
+#### 2. 看病就医描述症状
 
 急诊与门诊看病时，按 **部位 + 性质 + 持续时间 + 过敏史** 四步表达，方便医生快速判断轻重。如出现胸痛、呼吸困难、意识模糊、剧烈腹痛或严重过敏反应，立即呼叫当地急救。
 
@@ -410,7 +430,7 @@ You:   Wait — / let me read that line quickly first. / Okay, thank you.
 | 正在服用的药 | `I'm currently taking [Medicine Name].` | 直接给医生看药盒或手机清单 |
 | 保险报销凭证 | `Could I get a detailed medical report and receipt / for my insurance claim?` | 保留全部处方与收据 |
 
-### 第 24 课 `【进阶精通】` 报警、丢护照与联系使领馆应急表达
+### 第 14 课 `【进阶精通】` 报警、丢护照与联系使领馆应急表达
 
 紧急电话：**美国/加拿大 `911`，欧洲多数 `112`，英国 `999`，澳大利亚 `000`，日本报警 `110` / 急救 `119`**。接线后**先报地点再说事**。
 
@@ -432,7 +452,9 @@ You:        No, I'm safe. / I need to file a police report / for my passport rep
 Dispatcher: Okay, an officer will meet you near the main entrance. Please stay there.
 ```
 
-### 第 25 课 `【零基础必修】` 日常寒暄、天气与轻松破冰
+### 第 15 课 日常寒暄、天气与轻松破冰等 3 个连续主题
+
+#### 1. 日常寒暄、天气与轻松破冰
 
 在欧美国家，电梯、收银台和咖啡店常见 `Small Talk`（轻寒暄）。接 1–2 句微笑回应即可，无需长篇展开。
 
@@ -444,7 +466,7 @@ Dispatcher: Okay, an officer will meet you near the main entrance. Please stay t
 | `Love your jacket / shoes!` | `Thanks! / I actually grabbed it on sale back home.` |
 | `Long line today.` | `Right? / Good thing I'm not in a rush.` |
 
-### 第 26 课 `【核心必学】` 聊兴趣、美食与礼貌约饭
+#### 2. 聊兴趣、美食与礼貌约饭
 
 | 聊天场景 | 自然表达示例 |
 | --- | --- |
@@ -454,7 +476,7 @@ Dispatcher: Okay, an officer will meet you near the main entrance. Please stay t
 | 约饭/喝咖啡 | `Are you free for a quick coffee / lunch sometime this week?` |
 | 互留联系方式 | `Let's stay in touch! / Are you on WhatsApp or Instagram?` |
 
-### 第 27 课 `【核心必学】` 礼貌告别、拒绝推销与避免冒犯的直译雷区
+#### 3. 礼貌告别、拒绝推销与避免冒犯的直译雷区
 
 | 场景 | 生硬/易冒犯说法（避免） | 得体地道表达 |
 | --- | --- | --- |
@@ -466,7 +488,7 @@ Dispatcher: Okay, an officer will meet you near the main entrance. Please stay t
 
 - **更多职场礼貌与跨文化沟通技巧**，可进阶学习 [《英语口语与职场商务》](../english-speaking-business-course/英语口语与职场商务沟通_开会汇报面试与邮件教程.html)。
 
-### 第 28 课 `【进阶精通】` 14 天出国前口语速练清单
+### 第 16 课 `【进阶精通】` 14 天出国前口语速练清单
 
 不要从头到尾默背；出发前两周按天做“出声角色扮演”——打开手机录音，不看中文提示自己演一遍，回听并纠正卡壳处后再重录一遍。
 

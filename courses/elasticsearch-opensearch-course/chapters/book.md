@@ -1,4 +1,4 @@
-# Elasticsearch / OpenSearch 搜索与日志分析深入：倒排索引 / 分词 / BM25 / 向量混合
+# 搜索与日志分析实战（24 课 + 2 附录）
 
 
 > **官方直链**（适配基线：`Elasticsearch 8.x/9.x · OpenSearch 2.x/3.x` · 核验 `2026-12`，参数与许可细则以官方最新文档为准）：[Elasticsearch 官方文档](https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html) · [OpenSearch 官方文档](https://opensearch.org/docs/latest/)
@@ -1069,26 +1069,6 @@ print(f"ALIAS_SWITCHED={alias}->{new_index}")
 <p>用于排序和精确条件通常建 keyword/专门的数值或日期字段；对 text 排序没有业务排序意义，还要考虑排序内存上限。</p>
 </details>
 
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条要点
-1. 单分片控制在 `10–50 GB`；JVM 堆 ≤ 物理内存 50% 且 ≤ `31 GB`（保持指针压缩与 OS Page Cache）。
-2. 首日建索引即写显式 Mapping（设 `dynamic: strict`）并挂 `Alias`，后续字段变更通过 `_reindex` + 原子切别名零停机完成。
-3. 精确过滤入 `bool.filter`，深度翻页用 `search_after + PIT`，严禁公网裸露 `9200`（强制内网 + TLS + 最小权限 API Key）。
-
-### 二、常见问题排查顺序
-1. 集群异常（`Yellow`/`Red`）→ 先查 `/_cluster/health` 与 `/_cluster/allocation/explain`。
-2. 节点高 CPU / OOM → 查 `_tasks?detailed=true`、慢查询日志与是否存在通配符前导匹配/高基数聚合。
-3. 数据不一致 → 核对 `_bulk` 响应 `"errors"` 字段、CDC/MQ 延迟及 `version_type=external`。
-
-### 三、随身工具箱与组合用法
-- `Elasticvue` / `Kibana Dev Tools`：调试 DSL、查看 `_analyze` 分词结果。
-- `Rally`：官方 ES 基准压测工具。
-- `_cat/shards` & `_cat/nodes?v`：快速核查分片分布、红黄绿健康与堆水位。
-
-> **组合流程**：显式 Mapping + Alias → ILM 滚动冷热索引 → 慢词/慢查询必查 `_analyze` 与 `profile: true`。
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -1107,15 +1087,3 @@ print(f"ALIAS_SWITCHED={alias}->{new_index}")
 | **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
 | **`XSS`** | Cross-Site Scripting | 跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作 |
 | **`UTF-8`** | Unicode Transformation Format 8-bit | 全球通用文字编码，保存文本和代码默认选它防中文乱码 |
-
-
-### 精通级毕业验收项目与交付标准（Elasticsearch / OpenSearch 搜索与日志分析深入：倒排索引 / 分词 / BM25 / 向量混合）
-
-- **综合实战任务**：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：`JVM`、`API`、`BM25`、`HTTP`。
-- **安全与边界红线**：内网隔离部署，设内存上限与防雪崩随机过期。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 把缓存当唯一真相来源，或自动提交位移导致故障丢消息 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

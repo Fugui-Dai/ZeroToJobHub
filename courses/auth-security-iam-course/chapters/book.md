@@ -1,4 +1,4 @@
-# 认证授权、身份安全与全端登录实战（48 课 + 附录）
+# 认证授权、身份安全与全端登录实战（28 课 + 附录）
 
 
 > *安全红线：本课全部示例仅用于自有系统防御性架构设计与合法授权测试。不自研加密算法；密码必须使用 `Argon2id` 或 `bcrypt` 慢哈希；生产签名密钥、数据库口令与 OAuth（第三方授权登录框架） `client_secret` 必须由 KMS / Vault / 环境变量注入，严禁硬编码入库或提交 Git。RFC、库版本与参数基线以 OWASP 及官方最新文档为准。*
@@ -7,9 +7,11 @@
 
 > **主流开发工具与安全核验环境**：代码与策略编写使用 **VS Code（REST Client / YAML / Docker / Git 扩展）** 或 **JetBrains 系列（IntelliJ IDEA / GoLand / PyCharm）**，不用系统记事本。调试与审计配合 **Bruno / Postman**、**Keycloak / Authentik**、**jwt-cli（本地离线解码，绝不将生产密钥粘贴至在线网站）** 与 **OWASP ASVS 清单**。
 
-## 第一篇：服务端认证授权与身份安全（IAM）（第 1–24 课）
+## 第一篇：服务端认证授权与身份安全（IAM）（第 1–28 课）
 
-### 第 1 课 `【核心必学】` 区分 `AuthN`（认证）、`AuthZ`（授权）与审计（Accounting）
+### 第 1 课 区分 `AuthN`（认证）、`AuthZ`（授权）与审计（Accounting）等 2 个连续主题
+
+#### 1. 区分 `AuthN`（认证）、`AuthZ`（授权）与审计（Accounting）
 
 安全体系围绕 **3A 模型** 运转，混用状态码或漏掉任一环都会制造漏洞：
 
@@ -26,7 +28,7 @@ HTTP 请求 ──► [1. AuthN 认证：你是谁?] ──无效/未登录─�
 - **401 vs 403 分工**：未登录、Token 过期或签名非法一律返回 `401`（提醒重新登录）；已识别合法身份但角色权限不足或访问他人资源返回 `403`（对高敏私有资源也可返回 `404`，防止攻击者枚举有效资源 ID 是否存在）。
 - **审计必须不可篡改且脱敏**：关键操作记录 `actor_id / actor_ip / action / target / request_id / created_at(UTC)`，严禁记录明文密码、完整 Cookie、JWT 原文、身份证号或银行卡号。
 
-### 第 2 课 `【核心必学】` 密码存储红线：为什么绝不能用 `MD5 / SHA-256`？
+#### 2. 密码存储红线：为什么绝不能用 `MD5 / SHA-256`？
 
 | 存储方案 | 安全性 | 拖库后果 | 结论 |
 | :--- | :--- | :--- | :--- |
@@ -64,7 +66,7 @@ def verify_and_upgrade(stored_hash: str, plain: str) -> tuple[bool, str | None]:
     return True, new_hash
 ```
 
-### 第 3 课 `【核心必学】` 防暴力破解、防枚举与登录速率限制
+### 第 2 课 `【核心必学】` 防暴力破解、防枚举与登录速率限制
 
 - **多维限流 + 指数退避**：仅按“账号”锁定会被攻击者利用——故意输错 5 次高管邮箱即可把对方锁在门外（账号锁定型 DoS）。生产采用 **`(IP, 账号)` 组合键 + 全局 IP 频控 + 设备指纹**，连续失败后触发指数退避延迟与图形/行为验证，而非直接永久封锁真实用户。
 - **防用户枚举**：无论“账号不存在”还是“密码错误”，登录接口统一返回 `"账号或密码错误"`；找回密码接口统一返回 `"若该邮箱已注册，重置链接已发送"`，并尽量保持相近响应耗时（账号不存在时可执行一次虚拟 `Argon2` 校验以防时序侧信道枚举）。
@@ -95,7 +97,10 @@ def authenticate_user(user_row: dict | None, plain_password: str, ip: str) -> di
     return user_row
 ```
 
-### 第 4 课 `【核心必学】` 交互式选型器：Session vs JWT vs OAuth 2.1 怎么选？
+### 第 3 课 交互式选型器：Session vs JWT vs OAuth 2.1 怎么选？等 2 个连续主题
+
+#### 1. 交互式选型器：Session vs JWT vs OAuth 2.1 怎么选？
+
 **一句话：交互式选型器：Session vs JWT vs OAuth 2.1 怎么选。**
 
 先按客户端形态、跨域需求与“即时踢人下线”要求完成架构选型：
@@ -109,7 +114,8 @@ def authenticate_user(user_row: dict | None, plain_password: str, ip: str) -> di
 - 选型先问四件事：客户端是浏览器、移动端还是服务；是否需要单点登录和第三方授权；退出/封禁是否要求秒级生效；是否有多服务共享身份。
 - 常见错误是“前后端分离就必须 JWT”，结果 Token 无法撤销、刷新 Token 泄露、前端把 Token 放 localStorage 被 XSS 读取；更稳的是 BFF 或 HttpOnly Cookie + 服务端会话，或短 Access Token + 可轮换 Refresh Token，并明确 CSRF、XSS 和 CORS 防护。
 - 验收时画出登录/刷新/退出/撤销流程，列出每种方案的状态存哪、谁签发、有效期、撤销方式和失败时用户体验，不能只写一个“我们用了 JWT”。
-### 第 5 课 `【核心必学】` 浏览器安全三属性：`HttpOnly`、`Secure`、`SameSite`
+
+#### 2. 浏览器安全三属性：`HttpOnly`、`Secure`、`SameSite
 
 使用 Cookie 承载登录态时，三项响应属性缺一不可：
 
@@ -127,7 +133,9 @@ Set-Cookie: sid=c9f8...random_256bit...; Path=/; HttpOnly; Secure; SameSite=Lax;
 
 ---
 
-### 第 6 课 `【核心必学】` 服务端 Session + Redis 架构
+### 第 4 课 服务端 Session + Redis 架构等 2 个连续主题
+
+#### 1. 服务端 Session + Redis 架构
 
 对于 PC Web、SaaS 后台与电商主站，**`HttpOnly Cookie + Redis Session`** 仍是可控性最高、撤销最彻底的工业标准：
 - 浏览器仅持有至少 `128–256 位` CSPRNG 生成的不透明随机 `sid`，真实用户上下文（`user_id / tenant_id / role_ver`）全部存放于后端 Redis。
@@ -143,15 +151,16 @@ Set-Cookie: sid=c9f8...random_256bit...; Path=/; HttpOnly; Secure; SameSite=Lax;
 | **Payload 数据暴露** | 客户端零业务数据 | Base64 可直接解码，严禁存敏感字段 |
 | **典型主场** | 同域 Web / SaaS / 管理后台 | 原生 App / 开放 API / 跨域微服务 |
 
-### 第 7 课 `【核心必学】` JWT 结构拆解：Base64 不是加密
-#### 核心内容
+#### 2. JWT 结构拆解：Base64 不是加密
+
+##### 核心内容
 
 **一句话：JWT 结构拆解：Base64 不是加密。**
 
 JWT 由点号分隔的三段组成：**`Header.Payload.Signature`**。
 - **Header**：声明算法与密钥编号（`{"alg":"RS256","typ":"JWT","kid":"key-2026-q4"}`）。
 - **Payload**：公开声明（`sub / iss / aud / iat / nbf / exp / jti`）。**Base64URL 是编码而非加密**，任何人复制粘贴即可读取，严禁放入密码、手机号、身份证号、邮箱隐私或银行卡号。
-#### 核查与边界
+##### 核查与边界
 
 - **Signature**：防伪签名。
 
@@ -197,7 +206,8 @@ def verify_access_token(token: str, jwks_by_kid: dict[str, str]) -> dict:
 ```
 
 *(提示：库 API 签名与安全通告随版本变化，安装与升级请以 PyJWT 官方最新文档为准)*
-### 第 8 课 `【核心必学】` Access Token + Refresh Token 轮换（Rotation）与吊销
+
+### 第 5 课 `【核心必学】` Access Token + Refresh Token 轮换（Rotation）与吊销
 
 ```text
 登录成功 ──► 下发短命 Access Token (5~15 分钟) + 长命 Refresh Token
@@ -237,7 +247,9 @@ WHERE family_id = (SELECT family_id FROM user_sessions WHERE refresh
 -- 并记录安全告警事件，强制用户重新认证！
 ```
 
-### 第 9 课 `【核心必学】` 多端登录与设备会话管理设计
+### 第 6 课 多端登录与设备会话管理设计等 2 个连续主题
+
+#### 1. 多端登录与设备会话管理设计
 
 ```sql
 CREATE TABLE user_sessions (
@@ -258,7 +270,7 @@ CREATE INDEX idx_user_sessions_active ON user_sessions (user_id, revoked_at) WHE
 
 基于该表可无痛支持：“查看当前已登录设备”、“一键踢出陌生设备”、“修改密码后使除当前外所有设备失效”以及“同一 VIP 账号最多 3 台同时在线”。
 
-### 第 10 课 `【核心必学】` JWT 存 `localStorage` 的风险与替代方案
+#### 2. JWT 存 `localStorage` 的风险与替代方案
 
 将长效令牌放入 `localStorage` 并手动附加 `Authorization: Bearer ...` 虽然避开了 CSRF，但只要页面任意依赖脚本存在 XSS 漏洞，`localStorage.getItem('token')` 即可在 1 毫秒内将令牌窃走。
 
@@ -270,13 +282,15 @@ CREATE INDEX idx_user_sessions_active ON user_sessions (user_id, revoked_at) WHE
 
 ---
 
-### 第 11 课 `【核心必学】` 3 分钟分清 OAuth 2.1（授权）与 OIDC（认证）
+### 第 7 课 3 分钟分清 OAuth 2.1（授权）与 OIDC（认证）等 2 个连续主题
+
+#### 1. 3 分钟分清 OAuth 2.1（授权）与 OIDC（认证）
 
 - **OAuth 2.1（授权 — 发门禁卡）**：解决“允许第三方 App 读取你的日历/仓库，而不交出密码”。**重要变化**：OAuth 2.1 草案废除了不安全的 **Implicit 隐式模式** 与 **密码模式（ROPC）**，统一强制授权码模式 + **PKCE**。
 - **OIDC（OpenID Connect — 发身份证）**：构建在 OAuth 2.1 之上，多签发一张 **`id_token`（JWT）**，精确证明当前登录者身份，是 Google / Apple / 企业微信单点登录的标准协议。
 - 配套代码实战详见 [《全端登录与第三方授权实战》](../auth-security-iam-course/服务端认证授权与身份安全_Session_JWT_OAuth21_OIDC_RBAC教程.html)。
 
-### 第 12 课 `【核心必学】` 授权码模式 + `PKCE` 全流程
+#### 2. 授权码模式 + `PKCE` 全流程
 
 ```text
 客户端 (App/SPA/Web)                授权服务器 (IdP)                 后端 / 资源服务
@@ -317,14 +331,16 @@ CREATE INDEX idx_user_sessions_active ON user_sessions (user_id, revoked_at) WHE
 | **Implicit (`response_type=token`)** | **已废除（OAuth 2.1 移除）** | 令牌直接暴露于 URL fragment 与历史记录 |
 | **Password Grant (ROPC)** | **已废除（OAuth 2.1 移除）** | 第三方直接收集用户明文密码，扩大泄露面 |
 
-### 第 13 课 `【核心必学】` 企业级 SSO（单点登录）：OIDC / SAML 2.0 选型
+### 第 8 课 企业级 SSO（单点登录）：OIDC / SAML 2.0 选型等 2 个连续主题
+
+#### 1. 企业级 SSO（单点登录）：OIDC / SAML 2.0 选型
 
 多套内部系统（OA / GitLab / Jira / Grafana）统一接入中心 IdP，实现“一处登录全站通行，离职一键封禁全部账号”。
 - **新系统首选 `OIDC`**（轻量 JSON/JWT，适配 SPA、移动端与 CLI）。
 - **对接传统海外政企/SaaS（Salesforce / Workday）** 时才使用基于 XML 断言的 **`SAML 2.0`**（注意防 XML 签名包装攻击与 XXE 注入）。
 - **开源自建 IdP**：常见选择 **`Keycloak`**（生态全、企业特性强）与 **`Authentik`**（界面现代、配置轻快）。
 
-### 第 14 课 `【核心必学】` 微信/飞书/GitHub 第三方登录与账号绑定坑
+#### 2. 微信/飞书/GitHub 第三方登录与账号绑定坑
 
 **反模式**：在 `users` 主表横向堆砌 `wechat_openid / github_id / google_id` 字段。
 
@@ -346,7 +362,10 @@ CREATE TABLE user_identities (
 
 **防串号红线**：严禁仅凭“相同昵称”或第三方返回的 **`email_verified = false` 未验证邮箱** 自动合并绑定到已有老账号，否则攻击者可抢注他人未验证邮箱直接接管账户。
 
-### 第 15 课 `【核心必学】` 服务间调用认证（M2M）：Client Credentials、API Key 与 mTLS
+### 第 9 课 服务间调用认证（M2M）：Client Credentials、API Key 与 mTLS等 2 个连续主题
+
+#### 1. 服务间调用认证（M2M）：Client Credentials、API Key 与 mTLS
+
 **一句话：Client Credentials、API Key 与 mTLS。**
 
 | 场景 | 推荐机制 | 关键安全措施 |
@@ -362,7 +381,8 @@ CREATE TABLE user_identities (
 - 落地时给每个调用方独立 `client_id`、密钥/证书和作用域，按环境隔离，Token 只发最小 audience 和 scope；接收方校验签名、issuer、audience、过期时间和重放保护，不能只解码不验签。
 - 密钥放密钥管理器，支持双密钥轮换；日志只记录调用方 ID 和结果，不打印 Token、私钥和完整请求头。 监控异常调用量、失败率和地理位置/来源变化。 验收时验证：一个服务的凭证不能访问另一个服务的数据；旧凭证轮换后按窗口失效；服务下线能立即吊销。
 - 错误做法是共享万能密钥、把 Key 写进源码或把“能连通”当作认证通过。
-### 第 16 课 `【核心必学】` 零信任、CORS（跨域资源共享） 白名单与 SSRF / CSRF 防御闭环
+
+#### 2. 零信任、CORS（跨域资源共享） 白名单与 SSRF / CSRF 防御闭环
 
 **错误写法 vs 正确写法（CORS 配置与 SSRF IP 校验）**：
 
@@ -407,7 +427,9 @@ def is_safe_public_url(url: str) -> bool:
 
 ---
 
-### 第 17 课 `【核心必学】` RBAC（基于角色的权限控制） 标准五表设计
+### 第 10 课 RBAC（基于角色的权限控制） 标准五表设计等 2 个连续主题
+
+#### 1. RBAC（基于角色的权限控制） 标准五表设计
 
 在业务代码里硬编码 `if user.role in ("admin", "manager")` 会导致每新增一个岗位都要全仓搜索发版。标准 RBAC 采用五表解耦：`users` ↔ `user_roles` ↔ `roles` ↔ `role_permissions` ↔ `permissions`。
 
@@ -436,7 +458,7 @@ CREATE TABLE role_permissions (
 
 业务层始终校验原子权限点 **`requirePermission("order:refund")`**，而不是判断角色名称。
 
-### 第 18 课 `【核心必学】` 头号越权漏洞 IDOR / BOLA（水平越权）根治法
+#### 2. 头号越权漏洞 IDOR / BOLA（水平越权）根治法
 
 用户 A 把请求 `/api/orders/101` 改为 `/api/orders/102`，若后端仅执行 `SELECT * FROM orders WHERE id = 102` 就会把陌生人 B 的订单泄漏出去。
 
@@ -451,7 +473,9 @@ CREATE TABLE role_permissions (
    即使业务 SQL 意外漏写 `WHERE tenant_id = ...`，数据库引擎也会自动过滤掉跨租户数据（注意避免应用使用 `SUPERUSER` 或 `BYPASSRLS` 角色连接）。
 3. **CI 自动化越权测试**：针对每个资源接口保留一条“以用户 B Token 请求用户 A ID 必须返回 `403/404`”的回归用例。
 
-### 第 19 课 `【核心必学】` ABAC（属性权限）与 ReBAC（关系权限）何时上？
+### 第 11 课 ABAC（属性权限）与 ReBAC（关系权限）何时上？等 2 个连续主题
+
+#### 1. ABAC（属性权限）与 ReBAC（关系权限）何时上？
 
 | 模型 | 适用规则形态 | 典型工具 / 引擎 |
 | :--- | :--- | :--- |
@@ -486,7 +510,8 @@ OpenFGA / Zanzibar 关系元组示例（ReBAC 文档继承权限）：
 查询 check(user:alice, viewer, doc:rfc-042) ──► 沿图谱推导返回 true！
 ```
 
-### 第 20 课 `【核心必学】` SaaS 多租户数据隔离 3 方案对比
+#### 2. SaaS 多租户数据隔离 3 方案对比
+
 **一句话：SaaS 多租户数据隔离 3 方案对比。**
 
 | 方案 | 隔离强度 | 运维/硬件成本 | 迁移与连接池复杂度 | 适用场景 |
@@ -500,7 +525,11 @@ OpenFGA / Zanzibar 关系元组示例（ReBAC 文档继承权限）：
 
 - 共享表方案要在数据库访问层统一注入租户条件，配合行级安全/唯一约束（如 `(tenant_id, email)`）、跨租户 ID 校验和管理员审计；异步任务、导出、缓存键、对象存储路径和日志也要带租户隔离，否则一个后台查询就可能泄露全量数据。
 - 租户迁移/备份恢复要有校验，缓存穿透和 IDOR 测试必须覆盖普通用户、租户管理员和平台管理员。 验收产出是一张隔离矩阵：数据库、缓存、对象存储、消息、搜索、导出和日志各自的租户字段、强制点与测试证据；错误做法是前端传 `tenantId` 就相信它，或在应用层偶尔漏写过滤条件。
-### 第 21 课 `【核心必学】` 权限变更实时生效与前端按钮隐藏的真相
+
+### 第 12 课 权限变更实时生效与前端按钮隐藏的真相等 2 个连续主题
+
+#### 1. 权限变更实时生效与前端按钮隐藏的真相
+
 **一句话：权限变更实时生效与前端按钮隐藏的真相。**
 
 - **前端隐藏/禁用按钮的安全度为 `0`**，攻击者可绕过 UI 直接发送 `curl -X DELETE /api/users/42`。 真正防线在服务端接口鉴权与 SQL 归属约束。
@@ -513,7 +542,8 @@ OpenFGA / Zanzibar 关系元组示例（ReBAC 文档继承权限）：
 
 - 实现上可以给用户/会话维护 `permission_version`，角色或策略变更时递增，网关或服务发现版本不匹配就要求刷新/拒绝；WebSocket、SSE 和表单提交也要重新校验，不能只验证连接建立时身份。 测试要覆盖：移除权限后旧页面点击、刷新页面、直接调用接口、并发请求和权限恢复；后台任务不能继承过期的用户权限。
 - 验收时记录权限变更时间、生效时间和各渠道行为，确保高风险动作（导出、退款、删除、管理设置）在服务端即时拒绝，并且前端在收到 403 后能清理缓存、提示重新登录或隐藏入口。
-### 第 22 课 `【核心必学】` MFA（TOTP 动态码 / 恢复码）与防钓鱼
+
+#### 2. MFA（TOTP 动态码 / 恢复码）与防钓鱼
 
 后台管理员与资金敏感账户应强制启用 **MFA（多因素认证）**：
 - **首选 `TOTP`（RFC 6238）**：绑定 Google / Microsoft Authenticator 或 1Password 等验证器；同时生成 `8–10` 个一次性随机恢复码（**数据库仅存哈希**，防管理员丢失手机导致锁死）。
@@ -525,7 +555,8 @@ OpenFGA / Zanzibar 关系元组示例（ReBAC 文档继承权限）：
 - 防钓鱼要看注册、登录和重置流程：不要在邮件/短信里让用户把验证码发给客服；MFA 重置需要有身份核验、冷却期和通知；新设备登录、批量导密钥、修改 MFA 方式应要求再次验证，并给原设备发送安全通知。
 - 前端不要把 TOTP secret 放进 URL/localStorage 或日志，后端校验失败返回统一错误，避免枚举账号状态。
 - 验收产出是 MFA 状态机：未绑定、验证中、已绑定、恢复码使用、丢失设备重置，每一步有权限、冷却、审计和测试；错误做法是只用 6 位码但没有防重放、没有恢复方案，或把“设置 MFA”当作不会被绕过的绝对保证。
-### 第 23 课 `【核心必学】` Passkey / WebAuthn：公钥无密码登录真相
+
+### 第 13 课 `【核心必学】` Passkey / WebAuthn：公钥无密码登录真相
 
 ```text
 注册：用户按指纹/FaceID ──► 设备安全芯片生成非对称密钥对 (私钥永不离开设备)
@@ -558,7 +589,9 @@ def generate_recovery_codes(count: int = 8) -> tuple[list[str], list[str]]:
 
 *(高熵随机恢复码无需 Argon2 慢哈希，SHA-256 哈希存储即可抵御拖库；每次使用后立即标记已消耗防止二次复用)*
 
-### 第 24 课 `【核心必学】` 认证授权上线安全审计清单（20 条自检）
+### 第 14 课 认证授权上线安全审计清单（20 条自检）等 2 个连续主题
+
+#### 1. 认证授权上线安全审计清单（20 条自检）
 
 - **密码与会话（1–7）**：① `Argon2id` / `bcrypt` 慢哈希 + 随机盐；② IP+账号多维限流与指数退避；③ 登录/找回统一模糊提示防枚举；④ 全站 HTTPS + HSTS；⑤ Cookie 配 `HttpOnly + Secure + SameSite`；⑥ JWT 算法白名单 + 校验 `iss/aud/exp/nbf`；⑦ Refresh Token 哈希存储 + 轮换与重放整链吊销。
 - **OAuth 与 API 安全（8–13）**：⑧ 授权码强开 `PKCE (S256)` + `state`；⑨ `redirect_uri` 精确匹配；⑩ 外部抓取/Webhook 校验公网 IP 防 SSRF；⑪ CORS 白名单禁反射任意 Origin；⑫ API Key 仅存哈希；⑬ 生产零硬编码 Secret（KMS/环境变量注入）。
@@ -566,9 +599,10 @@ def generate_recovery_codes(count: int = 8) -> tuple[list[str], list[str]]:
 
 ---
 
-## 第二篇：全端登录与第三方授权实战（Google/微信/QQ）（第 25–48 课）
+##### 第二篇：全端登录与第三方授权实战（Google/微信/QQ）（第 25–48 课）
 
-### 第 25 课 `【零基础必修】` 登录到底在解决什么？（认证 AuthN vs 授权 AuthZ）
+#### 2. 登录到底在解决什么？（认证 AuthN vs 授权 AuthZ）
+
 很多新手把“登录”和“权限”混为一谈，写出各种漏洞。先用门禁卡做个生活比喻，1 分钟分清两个词：
 - **认证（Authentication / AuthN）**：回答 **“你是谁？”** —— 例如你用账号密码、短信验证码、刷脸、Google / 微信 / QQ 登录证明身份；
 - **授权（Authorization / AuthZ）**：回答 **“你能干什么？”** —— 例如普通用户只能看自己的订单，管理员才能删商品、退款。
@@ -581,14 +615,15 @@ def generate_recovery_codes(count: int = 8) -> tuple[list[str], list[str]]:
 > **大白话口诀**：第三方登录本质是 **“你找个大家都信的大厂开介绍信（签名的令牌/临时授权码），后端核验介绍信是真的之后，再给你自家系统发一张门禁卡（Session / Token）！”**
 
 
-#### 全端登录与第三方授权核心文件/配置清单
+##### 全端登录与第三方授权核心文件/配置清单
 
 - **必备配置**：回调域名（Redirect URI 白名单）、`AppID / AppSecret`（仅存服务端环境变量，严禁进前端）、`state` 防 CSRF（跨站请求伪造） 随机数、JWT/Session 存储表与账号绑定关联表（`user_oauth_identities`）。
 
 
 > **主流开发工具 / IDE**：推荐使用 **VS Code（Remote-SSH / YAML / Docker / Git 扩展）** 或 **JetBrains 系列 IDE**，**勿用系统记事本编写代码与配置**。
 
-### 第 26 课 `【零基础必修】` 四种登录底座一表看懂：Session、JWT、OAuth 2.0 与 OIDC
+### 第 15 课 `【零基础必修】` 四种登录底座一表看懂：Session、JWT、OAuth 2.0 与 OIDC
+
 写第三方登录前，先把这 4 个高频英文词翻译成人话，以后看任何官方文档都不再发懵：
 
 | 术语 | 一句话人话解释 | 典型用途 | 最常见误区 |
@@ -614,7 +649,8 @@ def generate_recovery_codes(count: int = 8) -> tuple[list[str], list[str]]:
 └──⑥签发自家系统登录态（HttpOnly Cookie 或自家 JWT + Refresh Token）
 ```
 
-### 第 27 课 `【核心必学】` 防串号的用户表设计（避免在 `users` 表堆砌第三方字段）
+### 第 16 课 `【核心必学】` 防串号的用户表设计（避免在 `users` 表堆砌第三方字段）
+
 #### 核心内容
 
 **一句话：防串号的用户表设计（避免在 users 表堆砌第三方字段）。**
@@ -662,7 +698,11 @@ raw_profile_json JSON NULL, -- 脱敏留痕，绝不存明文 access_token！
 #### 核查与边界
 
 - **设计精髓**：以后再加 Apple、GitHub、抖音登录，**`users` 表一行字段都不用改**，只在 `user_identities` 多插一种 `provider`。
-### 第 28 课 `【核心必学】` 基础账号密码 & 短信/邮箱验证码登录安全底线
+
+### 第 17 课 基础账号密码 & 短信/邮箱验证码登录安全底线等 2 个连续主题
+
+#### 1. 基础账号密码 & 短信/邮箱验证码登录安全底线
+
 即使接了 Google / 微信 / QQ，很多产品仍然保留“手机号验证码”或“邮箱 + 密码”兜底。别让兜底入口成为全站最弱木板：
 1. **密码存储严禁明文或 MD5/SHA1/SHA256！** 必须使用带随机盐的抗暴力慢哈希算法：**`Argon2id`（首选）** 或 **`bcrypt`（成本因子 ≥ 10）**，同时对常见弱密码（如 `123456`、`qwerty`）做注册拦截；
 2. **短信验证码防刷“6 件套”**（没做防刷，一夜被黑产刷爆 5 万块短信费！）：
@@ -673,14 +713,16 @@ raw_profile_json JSON NULL, -- 脱敏留痕，绝不存明文 access_token！
    - 比较验证码时防时序泄露，且严禁在前端响应或日志里明文打印验证码！
 3. **邮箱登录与找回密码**：重置密码链接必须用高强度随机 Token（≥ 32 字节），设 15–30 分钟过期且用完即失效；**绝不在报错里提示“该邮箱不存在”**（改为统一“若邮箱已注册，我们已发送验证邮件”，防止黑客批量枚举用户！）。
 
-### 第 29 课 `【核心必学】` 登录系统防攻击 5 条铁律（漏 1 条就可能被盗号）
+#### 2. 登录系统防攻击 5 条铁律（漏 1 条就可能被盗号）
+
 1. **CSRF 防护——必校验 `state`**：发起跳转授权前，后端生成加密随机 `state` 存入当前浏览器 `HttpOnly Cookie`（或绑定会话的 Redis，TTL 5 分钟）；回调时比对 URL 的 `state` 是否完全一致，不一致直接拒收并一次性销毁。
 2. **拦截劫持——移动端/SPA 必开 `PKCE`**：客户端生成随机 `code_verifier`，只把它的 `SHA256` 摘要 `code_challenge` 发给授权页；后端换 Token 时传回原 `code_verifier`，哪怕授权码 `code` 在半路被恶意 App 拦截也换不到令牌。
 3. **`redirect_uri` 严格精确匹配白名单**：绝不允许动态拼接用户传的 `?redirect=http://evil.com`（开放重定向漏洞），只在自家合法路径内跳转。
 4. **浏览器登录态优先存 `HttpOnly + Secure + SameSite=Lax` Cookie**：别把长期有效的 `Refresh Token` 直接裸放进 `localStorage`（一旦出现 XSS 漏洞，一行 JS 就能把全站用户 Token 偷走）；
 5. **用短命 `Access Token`（15 分钟–2 小时）+ 轮换 `Refresh Token`（7–30 天）**：每次刷新签发新 `Refresh Token` 并作废旧的，一旦发现旧令牌被重复使用，说明可能泄露，立刻冻结整个会话链强制重新登录。
 
-### 第 30 课 `【核心必学】` Google Cloud Console 配置全景：三端 Client ID 与发布状态
+### 第 18 课 `【核心必学】` Google Cloud Console 配置全景：三端 Client ID 与发布状态
+
 打开 [Google Cloud Console](https://console.cloud.google.com/) → 新建项目 → `APIs & Services` → 配置 **`OAuth consent screen`（OAuth 同意屏幕）** 与 **`Credentials`（凭据）**，新手最容易踩 3 个坑：
 1. **Consent Screen 选“外部（External）”时注意状态**：
    - 处于 **`Testing`（测试状态）** 时，**只有你在控制台手动添加的 Test users（最多 100 个 Gmail）能登录**，别人点了直接报 `Access blocked: app has not completed Google verification process`。
@@ -691,7 +733,8 @@ raw_profile_json JSON NULL, -- 脱敏留痕，绝不存明文 access_token！
    - **iOS**：填写 `Bundle ID`，并拿到对应的 `REVERSED_CLIENT_ID` 用于配置 URL Scheme。
 3. **关键技巧**：移动端最终要把 `ID Token` 发给你**自家后端**验签时，Android 和 iOS 端申请 `ID Token` 必须传入 **`Web Client ID`（即 `serverClientID`）**，这样后端 `aud` 统一核对这一个 Web Client ID 就行。
 
-### 第 31 课 `【核心必学】` PC 网页端 Google 登录：GIS（Google Identity Services）实战
+### 第 19 课 `【核心必学】` PC 网页端 Google 登录：GIS（Google Identity Services）实战
+
 Google 已全面推荐使用新版 **GIS（Google Identity Services）** 替代老旧的 `gapi.auth2` 库，接入极简，支持经典“Sign in with Google”按钮与 **One Tap** 浮层：
 
 - **前端引入官方脚本（注意：仅你自己的线上/联网项目引入；本离线学习中心绝不加载外链）**：
@@ -722,7 +765,10 @@ Google 已全面推荐使用新版 **GIS（Google Identity Services）** 替代�
 
 - **若采用 `data-login_uri`（HTML 表单 POST 跳转模式）**：Google 会向你后端 POST `credential` 和 **`g_csrf_token`**，此时后端 **必须校验请求体里的 `g_csrf_token` 等于 Cookie 里的 `g_csrf_token`**，缺此校验存在 CSRF 登录劫持风险。
 
-### 第 32 课 `【核心必学】` 移动端 Google 登录：Android Credential Manager 与 iOS SDK
+### 第 20 课 移动端 Google 登录：Android Credential Manager 与 iOS SDK等 2 个连续主题
+
+#### 1. 移动端 Google 登录：Android Credential Manager 与 iOS SDK
+
 1. **Android 端（官方推荐新版 `Credential Manager API`）**：
    - 旧的 `GoogleSignInClient` 已逐步废弃！新版统一用 Jetpack **`androidx.credentials:credentials`** + `com.google.android.libraries.identity.googleid:googleid`，同时兼容 Google 账号一键登录与 **Passkey（通行密钥）**；
    - 构造 `GetGoogleIdOption` 时把 **`setServerClientId(WEB_CLIENT_ID)`** 传进去，并建议传入后端下发的随机 **`setNonce(nonce)`** 防重放；
@@ -730,10 +776,11 @@ Google 已全面推荐使用新版 **GIS（Google Identity Services）** 替代�
 2. **iOS / macOS 端（Google Sign-In for iOS SDK）**：
    - 在 `Info.plist` 配好 `GIDClientID`（iOS Client ID）和 `GIDServerClientID`（Web Client ID），以及 URL Schemes（`REVERSED_CLIENT_ID`）；
    - 调用 `GIDSignIn.sharedInstance.signIn(withPresenting:)`，从 `result.user.idToken?.tokenString` 取出 ID Token 发后端验签。
-   - **重要上架提醒**：只要你的 iOS App 放了 Google 登录，提交 App Store 审核时通常需要**同步提供 Sign in with Apple**（详见第 22 课）。
+   - **重要上架提醒**：只要你的 iOS App 放了 Google 登录，提交 App Store 审核时通常需要**同步提供 Sign in with Apple**（详见第 12 课）。
 
-### 第 33 课 `【核心必学】` 后端验真 Google ID Token 核心 5 步（附 Node / Python / Java / Go）
-#### 核心内容
+#### 2. 后端验真 Google ID Token 核心 5 步（附 Node / Python / Java / Go）
+
+##### 核心内容
 
 **一句话：后端验真 Google ID Token 核心 5 步（附 Node。**
 
@@ -771,15 +818,20 @@ def verify_google_login(raw_id_token: str, web_client_id: str) -> dict:
 - **其他语言对应官方库**（绝不要自己手搓 JWT 验签）：
   - **Node.js / TS**：`google-auth-library` → `new OAuth2Client().verifyIdToken({ idToken, audience })`
   - **Java**：`google-api-client` → `GoogleIdTokenVerifier`
-#### 核查与边界
+##### 核查与边界
 
   - **Go**：`google.golang.org/api/idtoken` → `idtoken.Validate(ctx, rawToken, clientId)`
-### 第 34 课 `【进阶精通】` Google 登录常见坑位 & 国内用户网络现实提醒
+
+### 第 21 课 Google 登录常见坑位 & 国内用户网络现实提醒等 2 个连续主题
+
+#### 1. Google 登录常见坑位 & 国内用户网络现实提醒
+
 1. **坑 1：本地 `localhost` 登录弹窗闪退或报 `origin_mismatch`** → 在 Cloud Console 的 `Authorized JavaScript origins` 同时加上 `http://localhost` 和 `http://localhost:5173`（**注意端口和协议都要完全匹配！**）；
 2. **坑 2：Android Debug 包能登录，上传 Google Play 后点登录报 `10 / DEVELOPER_ERROR`** → 忘了把 **Google Play Console → App Signing 里的 `App signing key certificate` 的 SHA-1** 加到 Google Cloud Console 的 Android 凭据里。
 3. **坑 3：中国大陆网络可达性现实** → Google 账号服务在中国大陆网络环境下通常无法直连；面向**纯国内用户**的产品应以**微信 / 手机号 / QQ** 为主；面向**出海 / 跨境 / 海外 App** 的产品则必须把 **Google + Apple 登录** 放第一位！后端服务器若部署在海外云机房，可直接连 Google JWKS 校验接口。
 
-### 第 35 课 `【核心必学】` 微信开放平台 vs 公众平台：彻底搞懂 `OpenID` 与 `UnionID`。
+#### 2. 微信开放平台 vs 公众平台：彻底搞懂 `OpenID` 与 `UnionID`。
+
 刚接微信的人 90% 会晕在“开放平台、公众号、小程序、商户平台”4 个后台里，这张图帮你 30 秒分清：
 - **微信公众平台（`mp.weixin.qq.com`）**：管理 **公众号** 和 **小程序**（各有一个独立 `AppID` / `AppSecret`）；
 - **微信开放平台（`open.weixin.qq.com`）**：管理 **PC 网站应用** 和 **移动 App**（通常需企业/个体户资质并完成开发者认证，参考费用约 300 元/年，以官网最新标准为准），**最重要的作用是绑定所有公众号+小程序+App+网站，打通 `UnionID`！**
@@ -790,7 +842,10 @@ def verify_google_login(raw_id_token: str, web_client_id: str) -> dict:
 
 > **重要提醒**：如果项目早期先上线了小程序，**在有用户数据之前就尽早把小程序绑定到微信开放平台！** 晚绑虽然也能拿到 `unionid`，但老用户历史表里只存了 `openid`，迁移合并时会非常痛苦。
 
-### 第 36 课 `【核心必学】` PC 电脑网站：微信扫码登录（`qrconnect` 与内嵌 `wxLogin.js`）
+### 第 22 课 PC 电脑网站：微信扫码登录（`qrconnect` 与内嵌 `wxLogin.js`）等 2 个连续主题
+
+#### 1. PC 电脑网站：微信扫码登录（`qrconnect` 与内嵌 `wxLogin.js`）
+
 前置条件：在 [微信开放平台](https://open.weixin.qq.com/) 创建 **网站应用**，审核通过并配好 **已 ICP 备案的授权回调域**（如 `auth.example.com`，不要带 `https://` 和路径）。
 1. **方式 A：整页跳转式扫码（最简单稳定）**
    前端把用户重定向到微信官方扫码页：
@@ -805,7 +860,8 @@ def verify_google_login(raw_id_token: str, web_client_id: str) -> dict:
    - 按需调 `GET https://api.weixin.qq.com/sns/userinfo?access_token=TOKEN&openid=OPENID&lang=zh_CN` 拉取昵称与头像（**建议把头像转存到自家 OSS/CDN，别长期外链防防盗链失效！**）；
    - 写入/关联 `user_identities`，种下自家 `HttpOnly Cookie` 或签发 JWT。
 
-### 第 37 课 `【核心必学】` 微信内 H5 / 公众号网页授权（`snsapi_base` vs `snsapi_userinfo`）
+#### 2. 微信内 H5 / 公众号网页授权（`snsapi_base` vs `snsapi_userinfo`）
+
 当用户在**手机微信里面点开你的 H5 网页链接**时，不需要弹出二维码，可以直接唤起公众号网页授权。
 - **两种 `scope` 授权范围**：
   1. **`snsapi_base`（静默授权）**：用户完全无感知，直接重定向回来带 `code`，**只能拿到 `openid`**（适合仅识别老用户身份或拿 `openid` 发起 JSAPI 支付）；
@@ -815,7 +871,10 @@ def verify_google_login(raw_id_token: str, web_client_id: str) -> dict:
   - **绝不能用 `snsapi_userinfo` 无限循环跳转**：若用户点了“拒绝”，重定向回来**没有 `code`**，你的页面要友好提示“取消登录”而不是再次跳回授权页死循环！
   - 在 **微信外部手机浏览器**（Safari/Chrome）里，公众号网页授权**调不起来**——应改用短信登录或引导回微信打开（网站应用 `qrconnect` 也主要是 PC 扫码场景）。
 
-### 第 38 课 `【核心必学】` 微信小程序登录：`wx.login()` + 后端 `code2Session` 完整闭环
+### 第 23 课 微信小程序登录：`wx.login()` + 后端 `code2Session` 完整闭环等 2 个连续主题
+
+#### 1. 微信小程序登录：`wx.login()` + 后端 `code2Session` 完整闭环
+
 微信小程序登录体验丝滑到极致，**前后端配合 4 步就搞定**：
 1. 小程序端调用 `wx.login()` 拿到**一次性临时凭证 `code`（默认有效期仅 5 分钟，用过立刻作废）**；
 2. 小程序通过 `wx.request` 把 `code` 发给自家 HTTPS 后端；
@@ -831,19 +890,24 @@ def verify_google_login(raw_id_token: str, web_client_id: str) -> dict:
 - **关于手机号快捷登录**：如需获取用户手机号，应使用微信官方 **`button open-type="getPhoneNumber"`**（需企业认证小程序）拿到动态 `code` 后由后端调用 `phonenumber.getPhoneNumber` 接口换取（注意该能力按微信最新规则可能有调用额度/收费政策，以官方公告为准）。
 - **关于头像昵称**：新版小程序已不再通过旧 `getUserInfo` 默默返回真实头像昵称，规范做法是提供 **`button open-type="chooseAvatar"`** + **`input type="nickname"`** 让用户自愿填写。
 
-### 第 39 课 `【进阶精通】` 移动 App 微信登录（Android / iOS OpenSDK）要点
+#### 2. 移动 App 微信登录（Android / iOS OpenSDK）要点
+
 在微信开放平台创建 **移动应用** 并审核通过后，接官方 OpenSDK 唤起微信 App 授权：
 - **Android 端**：必须核对微信后台填的 **`包名（ApplicationId）`** 和 **发布签名 MD5/小写签名值**（改了 Debug/Release 签名立刻无法拉起）；在 `AndroidManifest.xml` 中配 `<queries><package android:name="com.tencent.mm" /></queries>` 兼容 Android 11+ 包可见性，并按约定包路径放置 `WXEntryActivity` 接收回调的 `code`；
 - **iOS 端**：**必须配置并验证 `Universal Links`（通用链接）**！域名要支持 HTTPS 且在根目录部署 `apple-app-site-association`（无 `.json` 后缀），配置有误时微信跳回 App 会反复弹“由于应用 universal link 校验不通过，无法完成微信登录”；
 - **未安装微信兜底**：调用前检测 `isWXAppInstalled()`，若用户没装微信（尤其海外或 iPad 用户），必须隐藏或降级提示改用手机号/邮箱/Apple/Google 登录——**否则 iOS App Store 审核极易以“无替代登录方式”打回！**
 
-### 第 40 课 `【核心必学】` QQ 互联平台准备：`AppID` / `AppKey`、备案域与 `UnionID` 开通
+### 第 24 课 QQ 互联平台准备：`AppID` / `AppKey`、备案域与 `UnionID` 开通等 2 个连续主题
+
+#### 1. QQ 互联平台准备：`AppID` / `AppKey`、备案域与 `UnionID` 开通
+
 打开 [QQ 互联官网](https://connect.qq.com/) 完成开发者注册与实名认证，创建“网站应用”或“移动应用”，重点确认 3 件事：
 1. **ICP 备案强制要求**：PC 网站回调域必须已完成工信部 ICP 备案，且网站页脚备案号与主体信息可正常访问审核（测试期间记得准备清晰可打开的页面截图）；
 2. **分清 `AppID` 与 `AppKey`**：`AppID` 公开放在前端跳授权页；**`AppKey`（等效 `client_secret`）是最高机密，绝对只能留在后端服务器上！**
 3. **跨端必备——主动申请 `UnionID` 权限**：默认情况下 QQ 互联接口只返回 **`openid`**（不同 AppID 不一样）。如果你同时有 PC 网站 + Android + iOS 多个应用，务必在 **QQ 互联管理中心对应应用详情页自助申请开通 `UnionID` 权限**，开通后才能把多端 QQ 用户统一归并。
 
-### 第 41 课 `【核心必学】` PC 网站 QQ 登录标准 OAuth 2.0 四步走（注意 JSONP 响应格式坑）
+#### 2. PC 网站 QQ 登录标准 OAuth 2.0 四步走（注意 JSONP 响应格式坑）
+
 QQ 互联授权接口统一走 **`https://graph.qq.com`**（确保自家后端服务器防火墙可正常出站访问 `graph.qq.com`）。
 
 ```text
@@ -875,7 +939,10 @@ def parse_qq_response(raw_text: str) -> dict:
     return json.loads(text)
 ```
 
-### 第 42 课 `【核心必学】` 移动端 QQ 登录（Android / iOS / 鸿蒙 SDK）
+### 第 25 课 移动端 QQ 登录（Android / iOS / 鸿蒙 SDK）等 2 个连续主题
+
+#### 1. 移动端 QQ 登录（Android / iOS / 鸿蒙 SDK）
+
 移动端不建议用 WebView 手拼 PC OAuth 链接，优先接 QQ 互联官方 SDK（支持一键拉起手机 QQ 客户端免输密码，未安装时自动降级网页授权）：
 - **Android 11+ 必踩坑**：在 `AndroidManifest.xml` 中添加 `<queries>` 声明对手 Q 包名的可见性，否则系统会误判“未安装 QQ”：
   ```xml
@@ -889,7 +956,8 @@ def parse_qq_response(raw_text: str) -> dict:
 - **鸿蒙（HarmonyOS）端**：按 QQ 互联最新 `HarmonyOS_SDK` 文档配好 `module.json5` 中的 `querySchemes` 与回调 Ability。
 - **后端验证原则不变**：客户端拿到 `access_token`（或官方授权结果）后**必须传给后端亲自请求 `graph.qq.com/oauth2.0/me?unionid=1&fmt=json` 核验真实 `openid` / `unionid`**，绝不信任客户端直接传的 `openid`。
 
-### 第 43 课 `【进阶精通】` QQ 登录 3 大禁忌与高频报错速查
+#### 2. QQ 登录 3 大禁忌与高频报错速查
+
 1. **严禁使用 `iframe` 嵌入 QQ 登录页！** 浏览器第三方 Cookie 隔离（SameSite / ITP）会导致授权完登录态丢失或白屏，官方也明确禁止——统一使用整页跳转或新窗口弹窗！
 2. **Access Token 有效期与刷新**：QQ `access_token` 有效期通常较长（常见约 60 天，且随平台规则变化），但**不要把第三方 `access_token` 当成你自家网站的会话凭证**！正确做法是登录时用一次拿到 `openid`/`unionid` 后立即发自家短命 `Session`/`JWT`；
 3. **常见报错 3 秒定位**：
@@ -898,7 +966,10 @@ def parse_qq_response(raw_text: str) -> dict:
    - `100030`：应用没有相应接口权限（如未申请开通 `UnionID` 权限就传了 `unionid=1`）；
    - `100048`：回调域未通过或未正确配置（核对后台审核状态与备案域名）。
 
-### 第 44 课 `【核心必学】` 账号绑定、换绑与合并策略（最容易出严重串号事故的地方）
+### 第 26 课 账号绑定、换绑与合并策略（最容易出严重串号事故的地方）等 2 个连续主题
+
+#### 1. 账号绑定、换绑与合并策略（最容易出严重串号事故的地方）
+
 真实业务一定会碰到：“**我先在电脑用 Google 登录买了会员，第二天在手机用微信登录，怎么会员没了？**” 怎么设计既丝滑又绝对不串号？
 
 - **三条绝对铁律**：
@@ -907,7 +978,8 @@ def parse_qq_response(raw_text: str) -> dict:
   3. **多端绑定必须要求“先登录当前账号 → 在设置页安全中心发起绑定”**：绑定新微信/QQ/Google 前，先查 `user_identities` 该 `provider_uid` 是否已被别人占用——**若已被占用，提示“该微信已绑定其他账号，请先解绑或走人工申诉合并”，绝不直接抢绑！**
 - **防锁定底线**：用户在安全中心**解绑**某个登录方式时，**必须校验至少还保留 1 个有效登录方式**（如手机/邮箱/其他第三方），否则用户把自己锁死在门外。
 
-### 第 45 课 `【进阶精通】` 多端统一登录适配器架构（策略模式告别 500 行 `if-else`）
+#### 2. 多端统一登录适配器架构（策略模式告别 500 行 `if-else`）
+
 像支付网关一样，给所有登录渠道抽一个干净的 `OAuthProvider` 接口：
 
 ```text
@@ -927,7 +999,10 @@ OAuthProvider
   3. 未命中 → 自动创建新 `users` + `user_identities` 记录（注意捕获唯一键冲突 `Duplicate Key` 防用户连点两次建出双号）；
   4. 签发自家 **`HttpOnly` Session 或 `Access Token + Refresh Token`**，记录登录审计日志（时间、IP、设备、渠道，方便用户查看“近期登录设备”并一键踢下线！）。
 
-### 第 46 课 `【核心必学】` 隐私合规与 App 商店上架 3 大红线（不做好必被拒审！）
+### 第 27 课 隐私合规与 App 商店上架 3 大红线（不做好必被拒审！）等 2 个连续主题
+
+#### 1. 隐私合规与 App 商店上架 3 大红线（不做好必被拒审！）
+
 1. **苹果 iOS App Store `Guideline 4.8`（必踩红线！）**：
    - 如果你的 iOS App 集成了 **Google、微信或 QQ 登录**（且主要用于创建/登录自家账号），提交审核时苹果通常强制要求你 **同步提供 Sign in with Apple（苹果登录）**（或符合规定的同等隐私保护登录方案）。
 2. **国内 App 隐私弹窗红线（工信部 & 华米 OV 商店严查！）**：
@@ -936,7 +1011,8 @@ OAuthProvider
 3. **强制支持“账号注销（Delete Account）”**：
    - 无论是 Apple App Store、Google Play 还是国内各大应用商店，**只要 App 支持注册/登录账号，就必须提供明显、可自助完成（不设人工刁难）的账号注销入口**！注销时不仅要清理 `users` / `user_identities` 与所有活跃 Token，还要按协议撤销对应第三方授权（如 Apple 需调用 revoke 接口）。
 
-### 第 47 课 `【进阶精通】` 上线前 12 条验收清单 & 面试高频 6 问
+#### 2. 上线前 12 条验收清单 & 面试高频 6 问
+
 **12 条登录上线验收清单（缺 1 条不准发布）：**
 1. PC 网页 Google（GIS）、微信扫码、QQ 跳转各自完整走通注册 + 二次登录；
 2. 移动端（Android/iOS/小程序/H5 按需）各自在**正式 Release 签名包**上实测登录（不只测 Debug）；
@@ -959,7 +1035,7 @@ OAuthProvider
 5. *浏览器里登录态放 `HttpOnly Cookie` 还是 `localStorage`？*（优先 `HttpOnly + Secure + SameSite` Cookie，避免 XSS 一行 JS 偷走长期 Token）
 6. *用户先用微信后用 Google 登录，怎么设计账号绑定既不丢资产也不串号？*（`users` + `user_identities` 双表解耦；严禁按昵称/未验证邮箱自动合并；通过已验证凭证或登录态内安全中心显式绑定）
 
-### 第 48 课 `【核心必学】` 登录系统「零基础 → 精通」五级进阶总表
+### 第 28 课 `【核心必学】` 登录系统「零基础 → 精通」五级进阶总表
 
 | 阶段 | 核心里程碑 | 验收动作 |
 | :--- | :--- | :--- |
@@ -1346,24 +1422,6 @@ print("修复带owner: alice 查 2 ->", c.execute("SELECT body FROM notes WHERE 
 **极大概率会被打回！** 根据苹果 **App Store Guideline 4.8**，当 App 提供主流第三方社交登录来创建或管理自家主账号时，通常必须同步提供 **Sign in with Apple**（或满足苹果条件的同等隐私保护登录方案）。另外也别忘了提供自助账号注销入口。
 </details>
 
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条关键要点
-1. Web / SaaS 后台优先采用 **`HttpOnly; Secure; SameSite=Lax` Cookie + Redis Session**，避免把长效 JWT 存入 `localStorage`。
-2. 防水平越权（IDOR/BOLA）依赖服务端与数据层：每条读写删 SQL 必带 `tenant_id / user_id` 归属条件（或叠加 PG RLS），并保留越权自动化用例。
-3. JWT 强制算法白名单与 `kid` 密钥轮换，校验 `iss / aud / exp / nbf`，Payload 不存隐私数据。
-
-### 二、新人高频故障与排查顺序
-> ⚠️ 典型事故：JWT 未验签或接收 `alg:none`；只校登录态漏校对象归属引发 IDOR；密码使用 MD5/SHA-256 裸哈希；CORS 在带凭证时反射任意 Origin。排查顺序：① 核查所有按 ID 访问接口的归属 SQL；② 密码算法升级 `Argon2id/bcrypt`；③ 启用短 Access + 可吊销 Refresh 轮换链。
-
-### 三、随身工具箱与组合用法
-- `jwt-cli` / **本地离线脚本**（解析 Header/Payload/过期时间，绝不向第三方网页粘贴生产密钥）
-- **Keycloak** / **Authentik** / **Casbin** / **OPA**（成熟开源 IdP 与策略引擎）
-- **OWASP ASVS 清单**（上线前逐条核验认证授权防线）
-
-> **组合口诀**：认证采用成熟标准（OIDC/OAuth 2.1 + PKCE）→ 会话 Cookie 挂齐三属性 → 越权防线钉死在 SQL 与自动化回归测。
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -1382,15 +1440,3 @@ print("修复带owner: alice 查 2 ->", c.execute("SELECT body FROM notes WHERE 
 | **`Passkey`** | Passkey（通行密钥） | 用指纹/面容替代密码的防钓鱼登录技术 |
 | **`KMS`** | Key Management Service | 密钥管理服务：集中保管、轮换和审计加密主密钥 |
 | **`CORS`** | Cross-Origin Resource Sharing | 浏览器同源安全放行规则，前后端不同域名常报它 |
-
-
-### 精通级毕业验收项目与交付标准（服务端认证授权与身份安全：Session / JWT / OAuth 2.1 / OIDC / RBAC / Passkey）
-
-- **综合实战任务**：针对本课核心场景设计完整契约与状态机（含幂等、权限归属、对账或限流方案）。核心检验术语：`JWT`、`OAuth`、`PKCE`、`CSRF`。
-- **安全与边界红线**：涉及资金与身份严格保留可追溯审计流水。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 任何重试、越权参数或部分失败都不会造成重复扣费或越权泄密 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只靠前端隐藏按钮防越权，或未做唯一幂等键防并发重放 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

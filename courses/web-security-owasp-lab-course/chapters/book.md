@@ -654,7 +654,7 @@ HEADER_AUDIT=PASS missing=0 weak=0
 
 ## 附录与自测
 
-### 附录 A：官方资料与上线检查矩阵 `【核心必学】`
+### 附录 A：官方资料与上线检查矩阵
 
 | 防线 | 核心问题 | 最小证据 | 回归方式 |
 | :--- | :--- | :--- | :--- |
@@ -667,7 +667,7 @@ HEADER_AUDIT=PASS missing=0 weak=0
 
 官方资料：[OWASP Top 10](https://owasp.org/www-project-top-ten/)、[OWASP API Security Top 10](https://owasp.org/www-project-api-security/)、[OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/)、[OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/)、[OWASP Juice Shop](https://owasp.org/www-project-juice-shop/)、[CWE](https://cwe.mitre.org/)。具体版本和条款以官网最新发布为准。
 
-### 附录 B：高频自测 `【核心必学】`
+### 附录 B：高频自测
 
 <details>
 <summary>1. 为什么登录后仍要检查资源归属？</summary>
@@ -744,41 +744,6 @@ HEADER_AUDIT=PASS missing=0 weak=0
 └────────────────────────┘
 ```
 修复要回到数据流根因：输出编码在对应上下文，数据库参数化，服务端每资源授权，浏览器只有额外防护。不要用示例中的破坏性脚本或真实个人数据，所有验证限自有靶场。
-
-## 实战要点与随身工具箱
-
-### 一、实战经验 3 条保命绝招
-
-第一，任何权限问题先问“服务端从哪里得到当前用户、租户和资源归属”，不要从前端参数找答案。第二，任何输出先问“这个字段真的需要给这个调用者吗”，列表、详情、导出、搜索和缓存都要一致。第三，任何安全修复都配一条旧代码失败、新代码通过的回归测试，否则重构时很容易复发。测试只针对本地或书面授权的自有资产。
-
-### 二、常见失误复盘：五种最常见的假修复
-
-第一种是只在页面隐藏删除按钮，API 仍可越权；第二种是只过滤单引号，排序参数和动态表名仍可拼接；第三种是 JWT 写了 `admin` 就永久信任，角色撤销后令牌仍有效；第四种是 SSRF 只检查 `localhost` 字符串，重定向和解析 IP 仍能进入内网；第五种是发现密钥后只删文件，没有吊销、轮换和调用日志检查。排查顺序：先限制入口与会话，保全必要日志，再修复根因、轮换凭据并跑回归。
-
-### 三、随身工具箱与组合口诀
-
-工具箱包括 OWASP Top 10 与 API Security Top 10、ASVS、Cheat Sheet、本地只绑定 `127.0.0.1` 的靶场、`pip-audit` 或 `npm audit`、`gitleaks`、本地自动化回归与安全响应头检查。组合口诀：先划授权边界，再画数据流和信任边界；服务端强制归属与字段白名单；参数化、转义、隔离和最小权限；用本地回归把每条修复钉死，最后用日志、限流和应急闭环验证控制一直有效。
-
-
-### 附：Web 安全纵深防御请求链路图
-
-```text
-客户端请求
-   │
-   ▼
-[边缘层] TLS / WAF / 限流 / 安全响应头（CSP / HSTS）
-   │
-   ▼
-[入口层] 身份认证（Session/JWT 签名+过期+撤销） → 服务端权限校验（防越权）
-   │
-   ▼
-[业务层] 输入白名单校验 → 参数化 SQL / 安全模板渲染 / 出站 SSRF 白名单
-   │
-   ▼
-[数据与审计] 最小权限数据库账号 + 敏感字段脱敏 + 结构化审计日志（可追溯）
-```
-
-
 
 ### 零基础常见名词与缩写速查表
 

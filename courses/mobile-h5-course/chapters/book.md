@@ -9,7 +9,7 @@
 > **课程分工**：通用 HTML5 语义、Flex/Grid 与 ES6+ 语法已在 [HTML/CSS/JS 前端底座](../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html) 说明；本课聚焦 **手机浏览器、微信内置 WebView、原生 App 内嵌 WebView** 的视口适配、真机兼容性、交互安全与弱网性能优化。
 > **版本基线提示**：iOS Safari、Android WebView、微信 XWeb 内核与 JS-SDK 行为会随版本调整，涉及具体参数与审核规范以官方最新文档与真机复测为准。
 
-## 阶段一：H5 概念、开发环境与屏幕适配底层（第 1–5 课）
+## 阶段一：H5 概念、开发环境与屏幕适配基础（第 1–5 课）
 
 ### 第 1 课 `【零基础必修】` 中文职场里的“H5”到底指什么？
 
@@ -205,6 +205,46 @@ module.exports = {
 **错误写法 vs 正确写法**：漏写 `pointer-events: none` 会导致伪元素盖在按钮与输入框上方，用户点不动页面。
 
 ---
+
+#### 可视化速懂：viewport、rem/vw、safe-area 与 100dvh
+
+下面 4 张卡把移动端最容易混的 4 个参数直接画出来。每张卡都可以点“改改看”调整数值，右侧立即看到布局变化。
+
+```html-demo
+<style>
+  .phone { width: min(100%, 280px); margin: 0 auto; border: 6px solid #0f172a; border-radius: 28px; padding: 14px; background: #f8fafc; }
+  .screen { padding: 14px; background: #dbeafe; border-radius: 16px; text-align: center; color: #1e3a8a; }
+</style>
+<p><strong>viewport：</strong>布局宽度跟随设备，而不是 980px 的桌面假宽。</p>
+<div class="phone"><div class="screen">width: min(100%, 280px)</div></div>
+```
+
+```html-demo
+<style>
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+  .a { font-size: 1rem; padding: 6px 10px; background: #e0f2fe; border-radius: 8px; }
+  .b { font-size: clamp(14px, 4vw, 22px); padding: 6px 10px; background: #dcfce7; border-radius: 8px; }
+  .c { width: min(80vw, 220px); padding: 6px 10px; background: #fef3c7; border-radius: 8px; }
+</style>
+<div class="row"><span class="a">1rem</span><span class="b">clamp(14px, 4vw, 22px)</span><span class="c">width: min(80vw, 220px)</span></div>
+```
+
+```html-demo
+<style>
+  .bar { padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: #0f172a; color: #fff; border-radius: 12px; text-align: center; }
+</style>
+<p>底部操作栏：<code>padding-bottom: calc(12px + env(safe-area-inset-bottom))</code></p>
+<div class="bar">fixed 底栏给 iPhone 底部横条留出安全区</div>
+```
+
+```html-demo
+<style>
+  .app { min-height: 100dvh; display: flex; flex-direction: column; border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; }
+  .app header, .app footer { padding: 8px 12px; background: #0f172a; color: #fff; }
+  .app main { flex: 1; padding: 14px; background: #f0f9ff; }
+</style>
+<div class="app"><header>header</header><main>main：flex: 1 吃掉剩余高度</main><footer>footer</footer></div>
+```
 
 ## 阶段二：全面屏、视口高度与真机兼容排障（第 6–10 课）
 
@@ -667,7 +707,7 @@ location ~* \.(js|css|webp|avif|png|woff2)$ {
 
 **安全提示**：本地测试服务默认仅在可信局域网短时开启，绝不将含测试账号或内部接口的页面暴露至公网。
 
-### 第 20 课 `【求职考证】` 毕业实战：移动端活动 / 个人名片 H5 验收清单
+### 第 20 课 `【核心必学】` 毕业实战：移动端活动 / 个人名片 H5 验收清单
 
 交付一个同时通过以下 7 项检查的单页 H5 作品：
 1. `viewport-fit=cover` + `env(safe-area-inset-*)` + `100dvh` 渐进增强，刘海屏与底部横条无遮挡；
@@ -963,22 +1003,6 @@ iOS Safari 在输入框字号小于 16px 时会在聚焦时强制缩放页面；
 ##### 反适用边界：什么时候不要用
 不要把 `user-scalable=no` 当固定设计稿的保险，它会阻断低视力用户缩放；应通过响应式布局容纳 200% 文字。整站简单图文能靠流式布局完成时，不必用 `rem` 加启动脚本动态改根字号；只有明确的设计比例才用 `vw`/`clamp()`，并保留字号下限。刘海屏安全区只影响贴边且覆盖到屏幕的设备区域，普通正文容器不必到处加 padding。分享、选取图片等微信能力必须用已配置的 JS-SDK 和签名域，普通浏览器 H5 不应假定接口存在；支付页在浏览器中应改用服务端跳转或受支持渠道。Canvas 海报需要处理跨域图片与设备像素比，不能用 DOM 截图接口假装所有浏览器一致。
 
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条要点
-1. 移动端 H5 三个高频真机问题：`100vh` 改 `100dvh`（并兜底 `visualViewport`）、输入框字号 `≥ 16px`、吸底控件加 `env(safe-area-inset-bottom)`。
-2. 微信内置浏览器与 iOS/Android WebView 的差异无法靠桌面模拟器替代；涉及分享、音视频、长按存图与软键盘时必须在真机核验。
-3. 性能与安全并重：图片转 WebP + 固定尺寸防 CLS，URL 参数一律 `textContent` 防 XSS，签名与抽奖逻辑全部置于服务端。
-
-### 二、常见问题与排查顺序
-- **现象**：iOS 聚焦输入框放大、底栏被横条或地址栏遮挡、微信 History 路由 JS-SDK 签名失败。
-- **排查顺序**：① 核查 `viewport-fit=cover` 与输入框 `font-size`；② 将 `100vh` 替换为 `100dvh` 并补安全区 padding；③ 对比 Android 当前 URL 与 iOS 首次进场 URL 的签名入参；④ 检查 Network 响应头与 XSS/CORS 报错。
-
-### 三、随身工具箱与排查口诀
-- 工具：`vConsole` / `Eruda`（测试环境按需开启）、`whistle` / `Charles`（真机抓包）、Chrome `chrome://inspect`、macOS Safari Web Inspector、Lighthouse Mobile。
-- 口诀：配齐 `viewport-fit=cover` → 输入框守住 `16px` → 高分图走 WebP + `srcset` → 桥接与签名守白名单 → 最终真机核验软键盘、滚动与缓存。
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -997,251 +1021,3 @@ iOS Safari 在输入框字号小于 16px 时会在聚焦时强制缩放页面；
 | **`CDN`** | Content Delivery Network | 内容分发网络：把静态资源缓存到离用户最近的节点加速 |
 | **`OAuth`** | Open Authorization | 第三方授权协议（如微信/GitHub 登录而不交出密码） |
 | **`LTS`** | Long-Term Support | 长期支持稳定版，生产项目优先选它 |
-
-
-### 精通级毕业验收项目与交付标准（移动端 H5 页面与微信 H5 开发实战教程）
-
-- **综合实战任务**：完成一次工程化构建优化：含类型校验、打包分析、首屏指标与自动化回归脚本。核心检验术语：`SDK`、`HTTPS`、`XSS`、`WebP`。
-- **安全与边界红线**：锁死依赖版本并核验生产产物不含源码映射敏感信息。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 产出优化前后对比数据（包体积/LCP/INP 或用例通过率） | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 盲目装一堆插件却说不清哪项改动真正降低了体积或耗时 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
-
-## 专题精修：移动端 H5的关键判据与可复现验收
-
-### 现行基线
-
-- 以现代 iOS Safari、Android Chrome 与微信内置浏览器为准：设置标准 viewport 与 viewport-fit=cover，布局使用响应式 CSS、rem/clamp/vw 的组合，满屏优先 100dvh，并读取 env(safe-area-inset-*)。旧教程只写固定 750px rem 脚本或 100vh 的方案必须说明局限，并以真机、软键盘和横竖屏验收。
-
-### 版本与高风险纠偏
-
-- 物理像素是设备实际发光单元，CSS 逻辑像素是布局单位；DPR=3 时 1 个 CSS 像素可对应 3×3 个物理像素，不能把截图分辨率直接当 CSS 宽度。
-- rem 基于根字号，vw 基于视口宽度；只锁定一个固定 vw/rem 方案容易在横屏、平板、字体缩放和可访问性设置下失真。
-- 100vh 在移动浏览器过去不等于软键盘后的可见高度；满屏容器用 100dvh，并提供 100vh 回退，关键按钮不得被地址栏或 Home 条盖住。
-- 安全区必须在 viewport 中声明 viewport-fit=cover 后，再用 env(safe-area-inset-bottom) 等变量加 padding；只加固定 44px 不是通用方案。
-- transform: translate/scale 是 2D 视觉变换，常可进入合成层减少重排；不要为了动画随意堆 will-change，也不能假设任何 transform 都自动合成。
-
-### 易混概念对照
-
-| 易混概念 A | 易混概念 B | 核心区别 | 实战取舍 |
-| :--- | :--- | :--- | :--- |
-| 物理像素 | CSS 逻辑像素 | 物理像素描述硬件采样网格 | CSS 像素是布局和点击尺寸单位，二者由 DPR 关联，截图验收必须说明设备倍率。 |
-| rem | vw | rem 随根字号并可尊重用户设置 | vw 直接跟视口宽度走。常把 clamp、rem 与少量 vw 组合，而不是全页只用一种单位。 |
-| 100vh | 100dvh | vh 是初始视口高度的静态单位 | dvh 随动态工具栏伸缩。移动端满屏布局优先 dvh 并提供 vh 回退。 |
-| safe-area padding | 固定底部像素 | 安全区按设备实际内边距变量计算 | 固定像素不能覆盖刘海、横屏圆角与 Home 条的差异。 |
-| transform 动画 | 改变 left/top | transform/opacity 通常更容易由合成器处理 | 改 left/top/width 可能触发布局与绘制，必须先看 Performance。 |
-
-### 术语核对
-
-| 术语 | 英文全称 | 工程含义 |
-| :--- | :--- | :--- |
-| DPR | Device Pixel Ratio | 物理像素与 CSS 逻辑像素的数量比 |
-| Viewport | Visual Viewport | 浏览器可视区域与布局视口的桌面/移动协作模型 |
-| rem | Root em | 相对根元素 font-size 的长度单位 |
-| vw | Viewport Width | 相对布局视口宽度的 1% 的长度单位 |
-| dvh | Dynamic Viewport Height | 随地址栏、软键盘等动态工具栏变化的视口高度单位 |
-| Safe Area | Safe Area Insets | 刘海、圆角、Home 指示条等需要避让的系统区域 |
-
-### 最小验证命令
-
-```bash
-python -m http.server 8000
-# 预期：本地 HTTP 服务启动，真机通过同一局域网地址访问
-DevTools → Toggle device toolbar
-# 预期：模拟宽度、DPR、触摸和旋转，但真机仍需单独验收
-window.visualViewport?.height
-# 预期：在 Console 观察软键盘/缩放时可视高度变化
-getComputedStyle(document.documentElement).fontSize
-# 预期：确认浏览器实际计算出的根字号
-```
-
-### 操作顺序与通过证据
-
-1. **建立 viewport 与安全区**：在 head 写入 width=device-width、initial-scale=1、viewport-fit=cover；底部固定栏同时写 padding-bottom: max(12px, env(safe-area-inset-bottom))。 通过证据：竖屏、横屏和 Home 条机型上按钮都可点击，内容未被安全区盖住。
-2. **核对像素与 DPR**：在 DevTools 设置 iPhone 宽度与 DPR，读取 screen.width、内层宽度与 devicePixelRatio，记录 CSS 宽度而不只记录截图。 通过证据：布局按逻辑宽度变化，1px 线不因 DPR 变成视觉粗线，截图标明倍率。
-3. **验收 rem/vw 与动态高度**：给标题使用 rem/clamp，给少量容器使用 vw；把根字号放大到 200%，再打开软键盘观察 visualViewport 与 dvh 容器。 通过证据：文本不截断、按钮可滚动到、满屏容器不超出动态视口。
-4. **验证动画与触控**：在 hover 不存在的设备上用 pointerdown/click，给卡片只动画 transform/opacity；打开 Performance 录制一次交互。 通过证据：动画无明显长任务和布局抖动，按钮目标充足，减少动态效果模式可用。
-
-### 工具链选择
-
-| 工具链 | 验证动作 | 通过证据 |
-| :--- | :--- | :--- |
-| Chrome Android DevTools | USB 调试或 DevTools 设备模拟 | 逻辑尺寸、DPR、触摸与网络节流可观察 |
-| Safari Web Inspector | 在受支持 Mac/设备组合检查视觉视口 | 软键盘、安全区与 iOS 特定兼容通过 |
-| 微信开发者工具 H5 预览 | 核对内置浏览器与 JS-SDK 域名配置 | 分享/授权链路按正式配置降级 |
-| 真机局域网服务 | `python -m http.server 8000 --bind 0.0.0.0` | 仅测试网络可访问，记录手机型号/系统/浏览器 |
-
-### 结构、内存与执行链图解
-
-#### 物理像素到 CSS 逻辑像素
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ 物理像素到 CSS 逻辑像素                                                        │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 设备物理分辨率与 DPR                                                    │
-│                                       ▼                                        │
-│ [处理] 浏览器用 CSS px 布局                                                    │
-│                                       ▼                                        │
-│ [处理] 1 CSS px 映射为 DPR×DPR 物理像素                                        │
-│                                       ▼                                        │
-│ [输出] 截图与真机均记录设备/DPR                                                │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### Viewport 三层关系
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ Viewport 三层关系                                                              │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 布局视口决定 CSS 布局宽度                                               │
-│                                       ▼                                        │
-│ [处理] 视觉视口受缩放/地址栏影响                                               │
-│                                       ▼                                        │
-│ [处理] 理想视口由 meta viewport 设置                                           │
-│                                       ▼                                        │
-│ [输出] visualViewport 反馈键盘与缩放变化                                       │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### rem 与 vw 适配取舍
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ rem 与 vw 适配取舍                                                             │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] rem 跟随根字号并尊重用户缩放                                            │
-│                                       ▼                                        │
-│ [处理] vw 随视口宽度线性变化                                                   │
-│                                       ▼                                        │
-│ [处理] clamp 给流体尺寸上下界                                                  │
-│                                       ▼                                        │
-│ [输出] 横竖屏/平板/长文本重新验收                                              │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### 100dvh 与安全区布局
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ 100dvh 与安全区布局                                                            │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] vh 作为兼容回退                                                         │
-│                                       ▼                                        │
-│ [处理] dvh 跟随动态工具栏计算高度                                              │
-│                                       ▼                                        │
-│ [处理] padding 读取 env(safe-area-inset-*)                                     │
-│                                       ▼                                        │
-│ [输出] 底部操作条保持可点击且不被遮挡                                          │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### 触摸命中与 44px 目标
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ 触摸命中与 44px 目标                                                           │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 先识别 pointer/touch 能力                                               │
-│                                       ▼                                        │
-│ [处理] 点击目标留足逻辑像素尺寸与间距                                          │
-│                                       ▼                                        │
-│ [处理] 按钮在缩放下仍可见                                                      │
-│                                       ▼                                        │
-│ [输出] 键盘与读屏保留相同操作路径                                              │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### 2D transform 合成层动画
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ 2D transform 合成层动画                                                        │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 改变 transform/opacity                                                  │
-│                                       ▼                                        │
-│ [处理] 浏览器可把独立层交给合成器                                              │
-│                                       ▼                                        │
-│ [处理] 主线程只处理状态与事件                                                  │
-│                                       ▼                                        │
-│ [输出] Performance 面板确认无布局抖动                                          │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### 响应式图片与懒加载
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ 响应式图片与懒加载                                                             │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 按布局选择 srcset/sizes                                                 │
-│                                       ▼                                        │
-│ [处理] 首屏关键图 eager/high priority                                          │
-│                                       ▼                                        │
-│ [处理] 折叠下方图片 lazy 解码                                                  │
-│                                       ▼                                        │
-│ [输出] 固定宽高或 aspect-ratio 防 CLS                                          │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### 微信 H5 JS-SDK 分享链路
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ 微信 H5 JS-SDK 分享链路                                                        │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 业务页面完成加载                                                        │
-│                                       ▼                                        │
-│ [处理] 后端安全签名而非前端存 AppSecret                                        │
-│                                       ▼                                        │
-│ [处理] wx.config 校验域名与权限                                                │
-│                                       ▼                                        │
-│ [输出] 分享回调记录可观测结果并降级普通分享                                    │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-### 可运行案例：安全区底部操作条与 2D 变换
-
-```html
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>
-  .panel {
-    min-height: 100vh;
-    min-height: 100dvh;
-    padding: 1rem 1rem calc(5rem + env(safe-area-inset-bottom));
-  }
-  .action {
-    position: fixed;
-    inset: auto 0 0;
-    padding: .875rem 1rem calc(.875rem + env(safe-area-inset-bottom));
-  }
-  .card { transition: transform .18s ease; }
-  .card:active { transform: scale(.98); }
-  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
-</style>
-<main class="panel"><article class="card">移动端内容</article></main>
-<button class="action">下一步</button>
-```
-
-**预期结果**：竖屏与横屏下内容可滚动到末尾；Home 指示条不遮按钮；无 hover 的手机点击卡片有轻量反馈；减少动态效果开启后动画停用；DevTools 显示按钮实际命中尺寸充足。
-
-### 真实报错与修复
-
-- **页面在手机上按 980px 缩小**：缺少或写错 meta viewport；检查 Device Toolbar 的 Icons 与页面宽度，使用 width=device-width。
-- **底部按钮被 Home 条遮住**：未使用 safe-area 或固定定位未考虑动态视口；检查 viewport-fit、env() 与底栏 padding，旋转后复验。
-- **软键盘弹起后弹层错位**：只监听了 window.resize 或使用旧 vh 计算；改看 visualViewport.height/resize，并保留可滚动区域和 focus 管理。
-- **hover 按钮点击无效**：只绑定 mouseover/click 且适配不完整；检查元素遮挡、pointer-events、touch-action 与真实触摸事件。
-
-### 老工程师的边界提醒
-
-- 设计稿 750 宽只是设计坐标，最终尺寸要映射到 CSS 逻辑宽度与设备 DPR；不能把 750 直接当所有手机的布局宽度。
-- 软键盘高度不应写死；表单聚焦后只确保输入与主操作可滚动到，并在关闭键盘时恢复布局。
-- 合成层不是免费：过度提升会吃内存并降低栅格质量，最终以目标机 Performance/Memory 记录为准。
-- 微信 H5 JS-SDK 的签名必须由服务端生成，前端只拿到短期配置；分享成功/失败都要有降级路径和日志指标。
-
-> [!WARNING]
-> **安全与合规边界**：定位、相机、麦克风、剪贴板等能力必须按需申请并说明目的，拒绝后保留降级；不得绕过系统权限、注入宿主页面或窃取用户数据。H5 页面、图标、字体与第三方 SDK 须核验来源、许可证与隐私政策，令牌按最小权限保管。

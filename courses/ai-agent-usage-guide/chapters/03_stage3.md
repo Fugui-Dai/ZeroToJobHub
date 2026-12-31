@@ -2,7 +2,7 @@
 
 > **阅读提醒**：不需要把 7 款全装一遍！先精读你主力用的 **1～2 款**，其余当成地图速览即可。软件更新很快，凡涉及最新价格、安装包名、界面入口与模型列表，请以对应**官方最新文档为准**。
 
-### 第 13 课 Claude Code 全通关（CLI + 桌面端 + IDE 扩展）`【核心必学】`
+### 第 9 课 Claude Code 全通关（CLI + 桌面端 + IDE 扩展）`【核心必学】`
 
 **定位一句话**：Anthropic 官方的工程化 Coding Agent 标杆，终端 CLI 极其成熟，同时提供桌面端应用与 VS Code / JetBrains 扩展，适合重度代码改造、自动化与严谨审查。
 
@@ -38,7 +38,7 @@ $env:ANTHROPIC_API_KEY="<YOUR_KEY>"
 
 ---
 
-### 第 14 课 OpenAI Codex 全通关（CLI + 桌面端）`【核心必学】`
+### 第 10 课 OpenAI Codex 全通关（CLI + 桌面端）`【核心必学】`
 
 **定位一句话**：OpenAI 官方终端编程 Agent，与桌面端应用共享统一配置体系，主打沙箱安全、清晰的代码审查（`/review`）和简洁的 `AGENTS.md` + `config.toml` 配置哲学。
 
@@ -86,7 +86,8 @@ args = ["mcp-server-sqlite", "--db-path", "./data.db"]
 
 ---
 
-### 第 15 课 Google Antigravity 全通关（App + `agy` CLI + IDE + SDK）`【核心必学】`
+### 第 11 课 Google Antigravity 全通关（App + `agy` CLI + IDE + SDK）`【核心必学】`
+
 #### 核心内容
 
 **一句话：Google Antigravity 全通关（App + agy CLI。**
@@ -128,7 +129,8 @@ args = ["mcp-server-sqlite", "--db-path", "./data.db"]
 **5 分钟小练习**：检查本项目的 `AGENTS.md` 大小是否远低于 24 KB，并确认你已分清“个人套餐 `/usage` 额度”与“手动 BYOK Key 账单”的区别。
 
 ---
-### 第 16 课 Cursor 全通关（IDE + CLI + Background Agent）`【核心必学】`
+
+### 第 12 课 Cursor 全通关（IDE + CLI + Background Agent）`【核心必学】`
 
 **定位一句话**：把 AI 深度长进 VS Code 手感里的主力 IDE，Tab 补全、多文件编辑、内联修改、CLI 与后台代理一体化，最适合“喜欢亲眼看着代码边写边改”的开发者。
 
@@ -162,7 +164,9 @@ alwaysApply: false
 
 ---
 
-### 第 17 课 DeepSeek Harness（`dsh` CLI + Web UI）入门`【进阶精通】`
+### 第 13 课 DeepSeek Harness（`dsh` CLI + Web UI）入门等 2 个连续主题
+
+#### 1. DeepSeek Harness（`dsh` CLI + Web UI）入门
 
 **定位一句话**：DeepSeek AI 开源的、**“一切皆插件”的模型无关 Agent 框架与编码工作台**（命令行工具叫 `dsh`），基于 Cordis 插件架构，既能配 DeepSeek 模型，也能接其他厂商或本地 OpenAI 兼容端点。
 
@@ -191,7 +195,7 @@ pnpm dsh web
 
 ---
 
-### 第 18 课 Hermes Agent（NousResearch CLI + Gateway）入门`【进阶精通】`
+#### 2. Hermes Agent（NousResearch CLI + Gateway）入门
 
 **定位一句话**：Nous Research 开源（MIT 协议）的**常驻自进化 CLI Agent**，最大亮点是**跨会话持久记忆 + 把成功流程沉淀成 Skill + 多平台消息网关**（能接到 Telegram / Discord / Slack / WhatsApp 等）。
 
@@ -226,7 +230,7 @@ hermes gateway
 
 ---
 
-### 第 19 课 Grok Build（CLI + 桌面端）与其他主流工具地图`【看方向选学】`
+### 第 14 课 Grok Build（CLI + 桌面端）与其他主流工具地图`【看方向选学】`
 
 **1. Grok Build（xAI 生态：桌面端 + `grok` CLI）**
 - **获取 API Key**：登录官方 `https://console.x.ai/` → 进入 **API Keys** → 点击创建并立即复制（**通常只显示一次**），按需查看 Billing 额度。

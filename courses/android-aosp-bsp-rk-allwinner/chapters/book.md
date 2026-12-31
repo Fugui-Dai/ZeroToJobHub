@@ -2492,36 +2492,6 @@ sha256sum --check SHA256SUMS
 
 发布检查表：确认私钥只在受保护签名环境；payload/OTA 使用 release 证书；下载走 `HTTPS`；客户端校验签名、`SHA256`、型号与 anti-rollback；保留整包兜底与回滚；在授权设备完成断电和灰度演练。
 
-## 实战要点与随身工具箱
-
-### 一、四条保命提效绝招
-
-- 第一，先识别板型、芯片与授权边界，再谈刷机和 BSP；无法恢复的 efuse、secure boot、keybox 与未知生产设备一律不碰。 第二，所有修改按“manifest 冻结—单模块—全编—重签—镜像验证—串口启动”推进，每次只改一个变量。
-- 第三，把串口、pstore、dmesg、logcat、update_engine 与 avbtool 证据同时保存，先判断停在哪一层再救砖。 第四，源码、输出、ccache、签名密钥和产线数据分区管理，重要操作双人复核并记录哈希。
-
-### 二、常见失误复盘与标准排查顺序
-
-- 常见翻车有：在 NTFS/空间不足机器构建导致莫名权限错误；高并发无 Swap 在链接末尾 OOM；把 `userdebug` 的 remount 当发布版能力；Android 13+ 只刷 boot 忘 init_boot/vendor_dlkm；`lpmake` 容量或 slot 写错卡在 first-stage init；AVB rollback_index 拒绝降级却误称镜像损坏；串口接了 VCC 或电平不匹配烧板；RK 跨板刷 Loader、全志 boot0/pack 版本不匹配；`avc: denied` 用 setenforce 0 掩盖；用 test-keys 交付或把泄露 keybox 写入设备。
-
-排查顺序：停止继续写入并记录最后操作→确认供电、串口、下载模式与芯片→采集完整日志和哈希→选用匹配的官方恢复包或已知良好镜像→验证启动、分区、AVB/SELinux、SN/MAC 与 OTA→复盘根因并补自动化门禁。不要用来源不明“救砖实用工具”、关闭安全启动或格式化全盘代替诊断。
-
-### 三、随身工具箱与组合口诀
-
-- 构建/源码：repo、git-lfs、Docker/虚拟机、Ninja、Soong、ccache、RBE、rg、repo manifest -r。
-- 镜像/验证：unpack_bootimg、avbtool、lpdump/lpunpack/lpmake、simg2img、target_files、releasetools、CTS/VTS/GTS/STS。
-- 调试/烧录：官方 platform-tools、安全 UART、pstore/ramoops、RKDevTool/rkdeveloptool/upgrade_tool、FEL/sunxi-fel 或授权厂商工具。
-- 量产：受控签名/HSM、SN/MAC 数据库、FCT/老化、SBOM/哈希、secure boot/keybox 合规管理和不可逆操作审批。
-- 组合口诀：先冻结再编译，先备份再刷写；启动分层看串口，修策略不关 SELinux；签名用 release-keys，熔丝授权才碰。
-
-### 四、一招验真：带徒弟做可恢复演练
-
-- 给一块明确授权且有原厂恢复包的板卡，要求徒弟不看笔记完成：画出 BootROM 到 SystemUI 的启动链并标注每段镜像；从 `target_files` 的干净构建验证 release 签名流程；用 `lpdump` 解释 super 分区表和 slot；在模拟或授权设备上制造一个安全的启动失败并依据 UART/pstore 定位；恢复后检查 AVB、SELinux、SN/MAC 与 OTA。
-- 全程记录命令、哈希、日志与未验证风险。
-
-最后用发布评审方式答辩：为什么改这一层、对 system/vendor 边界有什么影响、谁负责密钥和供应链、如何确认没有碰 efuse/DRM、如何回滚、证据在哪。能把这些说清并由另一位工程师复现，才算完成从“会编译”到“能交付可恢复的量产 BSP”的跨越。
-
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |

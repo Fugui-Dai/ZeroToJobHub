@@ -16,9 +16,9 @@ Vue 3 的优势是渐进式接入、清晰的模板与组件模型，以及以 P
 
 **离线学习约定**：每课先完成最小闭环，再做边界与失败分支，最后保存可复测证据。正文中的代码、命令和结论均不依赖 CDN、在线字体或远程脚本。
 
-## 阶段一：零基础 · 项目、模板与组件合同（第 1–6 课）
+## 阶段一：零基础 · 项目、模板与组件合同（第 1–5 课）
 
-### 第 1 课：Vue 3 的渐进式模型与工程起点`【零基础必修】`
+### 第 1 课 ：Vue 3 的渐进式模型与工程起点`【零基础必修】`
 
 #### ① 痛点 / 画面感
 
@@ -121,7 +121,9 @@ my-vue-app/
 
 - 老项目迁移要先盘点：Vue 2 插件、Element UI、全局事件总线、混入、过滤器、私有 API 和依赖 Vue 2 的第三方包。 可以借助官方迁移工具与兼容层逐步验证，但兼容层只是过渡，不应成为永久新架构。
 - 迁移验收至少包含路由鉴权、表单双向绑定、异步清理、SSR/构建产物和关键交互截图；具体迁移指南与 Vue 3 当前版本以 vuejs.org 为准。 Vue 2 的安全风险不能靠“先不动”消失，应把升级窗口、责任人和回滚方案写进项目计划。
-### 第 2 课：模板语法、指令与稳定 key`【零基础必修】`
+
+### 第 2 课 ：模板语法、指令与稳定 key`【零基础必修】`
+
 **一句话：做任务列表时，新手常随手写 :key="index"。**
 
 #### ① 痛点 / 画面感
@@ -181,7 +183,9 @@ const removeTop = () => tasks.value.shift()
 <summary>参考要点</summary>
 模板表达状态到视图的声明关系；副作用留在脚本，列表身份由业务 `id` 决定，条件渲染和循环尽量分层。
 </details>
-### 第 3 课：组件通信：Props、Emits 与 v-model 合同`【零基础必修】`
+
+### 第 3 课 ：组件通信：Props、Emits 与 v-model 合同`【零基础必修】`
+
 **一句话：组件通信：Props、Emits 与 v-model 合同。**
 
 #### ① 痛点 / 画面感
@@ -227,7 +231,7 @@ const toggle = () => {
 
 - **Props 是只读输入合同**：用 `withDefaults(defineProps<...>(), { disabled: false })` 明确默认值与可选字段；不要传一个深层可变大对象让子组件偷偷改它的字段绕过单向数据流。
 - **Vue 3.4+ `defineModel` 语法糖**：`const model = defineModel<boolean>({ required: true })` 会自动编译成 `modelValue` prop + `update:modelValue` emit，代码更精简，但底层合同完全一致。
-- **跨多层不要盲目逐层透传**：超过 2–3 层考虑第 14 课的插槽组合或第 15 课的 `provide/inject`。
+- **跨多层不要盲目逐层透传**：超过 2–3 层考虑第 10 课的插槽组合或第 10 课的 `provide/inject`。
 
 </details>
 
@@ -236,7 +240,10 @@ const toggle = () => {
 <summary>参考要点</summary>
 props 是输入合同，emit 是变更请求；单向数据流让状态来源可追踪，v-model 只是清晰的双向绑定语法糖。
 </details>
-### 第 4 课：生命周期与资源清理表`【零基础必修】`
+
+### 第 4 课 生命周期与资源清理表等 2 个连续主题
+
+#### 1. 生命周期与资源清理表
 
 常用钩子有 `onBeforeMount`/`onMounted`、`onBeforeUpdate`/`onUpdated`、`onBeforeUnmount`/`onUnmounted`，以及配合 `KeepAlive` 的 `onActivated`/`onDeactivated`。
 
@@ -266,7 +273,7 @@ onUnmounted(() => {
 生命周期管理的是组件外部资源生命周期；建立与释放必须成对，缓存组件靠 deactivated/activated 处理暂停恢复，不把它当普通卸载。
 </details>
 
-### 第 5 课：computed 与 watch：派生值 vs 副作用`【核心必学】`
+#### 2. computed 与 watch：派生值 vs 副作用
 
 `computed` 基于依赖缓存派生值，模板多次读取只重算一次，适合总价、过滤列表和校验状态。
 
@@ -292,7 +299,7 @@ watch(total, (val) => localStorage.setItem('cart_total', String(val)))
 派生状态用 computed，外部副作用用 watch/watchEffect；复制链路会让状态多源并产生更新竞态。
 </details>
 
-### 第 6 课：SFC、TypeScript 与工具链检查`【核心必学】`
+### 第 5 课 ：SFC、TypeScript 与工具链检查`【核心必学】`
 
 单文件组件（SFC）把 `<script setup>`、`<template>`、`<style>` 封装在同一文件里。注意 `scoped` 只限制样式作用域，**不提供安全隔离**。
 
@@ -318,9 +325,60 @@ defineExpose({ focus: () => inputRef.value?.focus() })
 SFC 是编译单元，类型检查覆盖脚本与模板；宏生成运行合同，样式 scoped 是隔离便利而非安全边界。
 </details>
 
-## 阶段二：入门 · ref、reactive 与侦听器（第 7–13 课）
+#### 可视化速懂：Vue 模板与状态前后对照
 
-### 第 7 课：ref 的 value 与模板自动解包`【核心必学】`
+> 说明：以下卡片展示的是 **Vue 模板渲染结果的离线静态对照**，用于看懂“状态变化后界面怎么变”，不是浏览器里直接运行 Vue 运行时；真实响应式请在 Vite 工程中验证。
+
+```html-demo
+<style>
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .panel { padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; }
+  .skeleton { height: 42px; border-radius: 8px; background: #e2e8f0; }
+  .content { padding: 10px; border-radius: 8px; background: #dcfce7; color: #166534; }
+</style>
+<div class="grid">
+  <div class="panel"><strong>loading = true</strong><div class="skeleton"></div></div>
+  <div class="panel"><strong>loading = false</strong><div class="content">v-if 切换到真实内容</div></div>
+</div>
+```
+
+```html-demo
+<style>
+  .list { display: grid; gap: 8px; padding: 0; list-style: none; }
+  .list li { display: flex; justify-content: space-between; padding: 9px 11px; background: #eff6ff; border-radius: 8px; }
+  .key { color: #64748b; font-size: 12px; }
+</style>
+<ul class="list">
+  <li><span>写作业</span><span class="key">key = todo-1</span></li>
+  <li><span>背单词</span><span class="key">key = todo-2</span></li>
+</ul>
+```
+
+```html-demo
+<style>
+  .flow { display: flex; align-items: center; gap: 10px; }
+  .state { padding: 12px 16px; border-radius: 10px; background: #dbeafe; color: #1e3a8a; }
+  .arrow { font-size: 22px; color: #64748b; }
+</style>
+<div class="flow"><div class="state">count = 0</div><span class="arrow">→</span><div class="state">点击一次：count = 1</div></div>
+```
+
+```html-demo
+<style>
+  .calc { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .box { padding: 12px; border-radius: 10px; background: #fef3c7; color: #92400e; }
+</style>
+<div class="calc">
+  <div class="box"><strong>qty = 2</strong><br>computed：¥ 19.90 × 2 = ¥ 39.80</div>
+  <div class="box"><strong>qty = 3</strong><br>computed：¥ 19.90 × 3 = ¥ 59.70</div>
+</div>
+```
+
+## 阶段二：入门 · ref、reactive 与侦听器（第 6–9 课）
+
+### 第 6 课 ref 的 value 与模板自动解包等 2 个连续主题
+
+#### 1. ref 的 value 与模板自动解包
 
 `ref` 可包装基本类型、对象、数组和函数；脚本中通过 `.value` 读写，模板顶层自动解包。
 
@@ -346,7 +404,7 @@ onMounted(() => {
 ref 的响应式入口是 .value，模板顶层自动解包；容器/对象内部不保证自动解包，DOM ref 要等挂载并用类型标注。
 </details>
 
-### 第 8 课：reactive 的陷阱与适用边界`【核心必学】`
+#### 2. reactive 的陷阱与适用边界
 
 `reactive` 只对对象/数组代理并返回 `Proxy`。常见两大陷阱：直接解构基本字段会丢失追踪；整对象重新赋值会断开旧代理链接。
 
@@ -371,7 +429,9 @@ state.count++
 reactive 追踪代理上的深层访问；解构会复制值、整对象替换会换根，必须用 toRefs/storeToRefs 或统一 ref。
 </details>
 
-### 第 9 课：Vue 3 Proxy 响应式：track 与 trigger 直觉`【核心必学】`
+### 第 7 课 Vue 3 Proxy 响应式：track 与 trigger 直觉等 2 个连续主题
+
+#### 1. Vue 3 Proxy 响应式：track 与 trigger 直觉
 
 访问响应式对象属性时进入 `get`，依赖收集 `track` 把当前副作用与 `target -> key` 关联；赋值进入 `set`，触发 `trigger` 通知相关副作用重新执行。
 
@@ -399,7 +459,7 @@ const state = new Proxy(raw, {
 
 > 图解占位 `P-204`：Vue 3 Proxy track/trigger 响应式依赖收集与派发更新图。目标文件 `assets/illustrations/typescript-vue3-course/04-vue3-reactivity-proxy-flow.webp`；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。
 
-### 第 10 课：toRefs、toRef 与 storeToRefs`【核心必学】`
+#### 2. toRefs、toRef 与 storeToRefs
 
 `toRefs` 把 `reactive` 对象的每个属性转成指向原属性的 `ref`，保留响应式且可安全解构；`toRef` 可基于源属性创建单个链接。
 
@@ -424,7 +484,9 @@ const { logout } = userStore                   // ✅ action 直接解构
 toRefs 生成到原属性的链接而非值副本；Pinia 用 storeToRefs 提取状态/getter，action 函数可直接解构。
 </details>
 
-### 第 11 课：computed 的缓存、setter 与依赖边界`【核心必学】`
+### 第 8 课 computed 的缓存、setter 与依赖边界等 2 个连续主题
+
+#### 1. computed 的缓存、setter 与依赖边界
 
 `computed` getter 只在依赖变化时重新求值，模板与其他响应式计算可复用缓存。可写 `computed` 通过 `get`/`set` 提供受控派生修改，但不要在 setter 里藏复杂副作用。
 
@@ -449,7 +511,7 @@ const allDone = computed({
 computed 是只读或受控派生的缓存值；依赖动态收集，异步与外部副作用应拆成显式状态和流程。
 </details>
 
-### 第 12 课：watch、watchEffect 与旧异步清理`【核心必学】`
+#### 2. watch、watchEffect 与旧异步清理
 
 `watch` 精确指定源，可拿新旧值并控制 `immediate`/`deep`；`watchEffect` 自动收集同步执行中访问的响应式依赖，适合聚合多个源，但更容易隐藏依赖。
 
@@ -478,7 +540,7 @@ watch(keyword, async (q, _old, onCleanup) => {
 watch 源明确，watchEffect 依赖自动但可读性低；异步回调必须取消旧工作或清理副作用，watcher 在组件销毁时停止。
 </details>
 
-### 第 13 课：Composables：可复用状态与生命周期`【核心必学】`
+### 第 9 课 ：Composables：可复用状态与生命周期`【核心必学】`
 
 Composable 约定以 `use` 命名，把响应式状态、`computed`、`watch` 与生命周期封装成函数，返回 refs 与方法；内部副作用通常随调用组件的 `effectScope` 自动清理。
 
@@ -503,9 +565,11 @@ export function useCounter(init = 0) {
 Composable 是带生命周期的逻辑组合，不是隐藏全局单例；返回稳定接口，副作用随作用域清理，异步后不要假设有当前实例。
 </details>
 
-## 阶段三：进阶 · 内置组件、插槽与扩展机制（第 14–20 课）
+## 阶段三：进阶 · 内置组件、插槽与扩展机制（第 10–13 课）
 
-### 第 14 课：插槽、具名插槽与作用域插槽`【核心必学】`
+### 第 10 课 插槽、具名插槽与作用域插槽等 2 个连续主题
+
+#### 1. 插槽、具名插槽与作用域插槽
 
 组件通过默认/具名/作用域插槽暴露组合点，父级决定内容，子级提供布局与作用域数据。列表、表格和可定制字段优先用作用域插槽，别堆几十个布尔 props。
 
@@ -531,7 +595,7 @@ Composable 是带生命周期的逻辑组合，不是隐藏全局单例；返回
 插槽把结构和行为组合点开放给使用方；具名插槽负责区域，作用域插槽传数据，逻辑作用域不随渲染位置自动变成子组件。
 </details>
 
-### 第 15 课：provide/inject 与依赖注入边界`【核心必学】`
+#### 2. provide/inject 与依赖注入边界
 
 `provide` 提供值或符号 `InjectionKey`，后代组件通过 `inject` 取用；可 `provide` `ref`/`computed` 共享响应式变化，或只读能力对象防止后代随意篡改内部状态。
 
@@ -558,7 +622,9 @@ const currentTheme = inject(themeKey, ref('light'))
 provide/inject 服务同一组件树的设计协作，key 应有类型和所有权；共享只读能力优先，跨请求状态不可放模块全局。
 </details>
 
-### 第 16 课：异步组件与 defineAsyncComponent`【核心必学】`
+### 第 11 课 异步组件与 defineAsyncComponent等 2 个连续主题
+
+#### 1. 异步组件与 defineAsyncComponent
 
 `defineAsyncComponent` 接收动态 `import()` 函数，可配置 `loadingComponent`、`errorComponent`、`delay`、`timeout` 与重试策略，把重型编辑器或图表拆成按需加载的独立 chunk。
 
@@ -585,7 +651,7 @@ export const HeavyChart = defineAsyncComponent({
 异步组件是加载边界，加载函数要有失败/超时/重试策略；用户已离开时取消或忽略结果，错误必须给恢复路径。
 </details>
 
-### 第 17 课：KeepAlive：缓存什么、何时失效`【核心必学】`
+#### 2. KeepAlive：缓存什么、何时失效
 
 `KeepAlive` 缓存组件实例以便快速恢复，`include`/`exclude` 可按组件名控制，`max` 限制上限，`activated`/`deactivated` 处理进出钩子。
 
@@ -609,7 +675,9 @@ export const HeavyChart = defineAsyncComponent({
 KeepAlive 缓存实例而非免费恢复；明确 key、缓存集合和失活副作用，控制内存并区分暂停与销毁。
 </details>
 
-### 第 18 课：Teleport：DOM 位置变化与状态不变`【核心必学】`
+### 第 12 课 Teleport：DOM 位置变化与状态不变等 2 个连续主题
+
+#### 1. Teleport：DOM 位置变化与状态不变
 
 `Teleport` 把渲染出来的 DOM 传送到 `body` 等目标节点，但组件的**逻辑、状态与事件冒泡仍留在原组件树**，最适合 modal、drawer、toast 逃避父容器 `overflow: hidden` 裁切和层叠上下文。
 
@@ -636,7 +704,7 @@ KeepAlive 缓存实例而非免费恢复；明确 key、缓存集合和失活副
 Teleport 只改变 DOM 渲染位置，不改变组件状态/事件归属；弹层交互、目标存在性、层级顺序和焦点管理仍需单独实现。
 </details>
 
-### 第 19 课：Suspense：异步边界与加载体验`【核心必学】`
+#### 2. Suspense：异步边界与加载体验
 
 `Suspense` 等待子树中的异步依赖（如带顶层 `await` 的 `<script setup>` 或异步组件）并展示 `fallback`；普通点击事件触发的请求和 `onMounted` 副作用**不会被它等待**。
 
@@ -659,7 +727,7 @@ Teleport 只改变 DOM 渲染位置，不改变组件状态/事件归属；弹�
 Suspense 管理子树等待状态，依赖必须被框架感知；事件请求仍走显式状态，fallback/错误/超时与可访问反馈一起设计。
 </details>
 
-### 第 20 课：自定义指令、插件与全局能力边界`【核心必学】`
+### 第 13 课 ：自定义指令、插件与全局能力边界`【核心必学】`
 
 自定义指令适合聚焦、点击外部关闭等底层 DOM 复用，但能用组件或 composable 解决的应优先不用指令。指令钩子须在 `unmounted` 清理监听与 observer。
 
@@ -682,9 +750,11 @@ export const vFocus: Directive<HTMLElement> = {
 指令服务底层 DOM 副作用，组件/composable 优先；插件是应用装配边界，全局能力要少而有类型，副作用和测试隔离明确。
 </details>
 
-## 阶段四：深入 · Pinia、Router 与中后台工程（第 21–26 课）
+## 阶段四：深入 · Pinia、Router 与中后台工程（第 14–16 课）
 
-### 第 21 课：Pinia 状态设计：state、getter、action`【核心必学】`
+### 第 14 课 Pinia 状态设计：state、getter、action等 2 个连续主题
+
+#### 1. Pinia 状态设计：state、getter、action
 
 Pinia 的 `state` 是单一数据源（source of truth），`getter` 是纯派生值，`action` 封装状态变更与异步流程。
 
@@ -711,7 +781,7 @@ export const useCartStore = defineStore('cart', () => {
 Store 只承载跨组件共享的领域状态与动作；本地/URL 状态不盲目全局化，getter 纯派生，action 管流程与错误合同。
 </details>
 
-### 第 22 课：Pinia 持久化、重置与跨标签同步`【核心必学】`
+#### 2. Pinia 持久化、重置与跨标签同步
 
 持久化插件可订阅 store 写入 `localStorage`/`sessionStorage`，但必须过滤敏感数据、带上 schema 版本号并按用户 ID 隔离 key。
 
@@ -738,7 +808,9 @@ export function loadPrefs() {
 持久化不是自动正确：选择字段、版本/迁移、用户隔离、清理与安全比插件开关重要；SSR/测试必须每作用域独立。
 </details>
 
-### 第 23 课：Vue Router 路由记录、懒加载与错误态`【核心必学】`
+### 第 15 课 Vue Router 路由记录、懒加载与错误态等 2 个连续主题
+
+#### 1. Vue Router 路由记录、懒加载与错误态
 
 Router 用 `createRouter`/`createWebHistory` 建路由，页面组件用动态 `import()` 懒加载，`meta` 保存标题、权限与布局声明。
 
@@ -765,7 +837,7 @@ export const router = createRouter({
 路由记录是 URL 到组件树/元数据的合同；懒加载返回异步边界，失败/404 分开，参数作为不可信输入校验。
 </details>
 
-### 第 24 课：Router 守卫、动态路由权限与服务端授权`【核心必学】`
+#### 2. Router 守卫、动态路由权限与服务端授权
 
 `beforeEach` 适合做登录态判断与返回重定向；动态 `addRoute` 适合权限菜单，但退出或切换账号时**必须移除旧动态路由**，避免串权和死循环。
 
@@ -789,7 +861,9 @@ router.beforeEach((to) => {
 守卫控制导航，动态路由必须按会话重建/移除；前端 UI 授权不等于后端授权，路由参数和身份都要服务端验证。
 </details>
 
-### 第 25 课：表单、校验与 API 请求层`【核心必学】`
+### 第 16 课 表单、校验与 API 请求层等 2 个连续主题
+
+#### 1. 表单、校验与 API 请求层
 
 表单校验要同时覆盖同步格式、异步唯一性和服务端字段级错误；提交期间防重复点击，失败时保留用户输入别清空表单。
 
@@ -816,7 +890,7 @@ async function onSubmit(email: string) {
 表单与 API 层都保护用户输入与可恢复性；同步/异步/服务端错误分别归属，提交有幂等/取消，错误归一化后保留字段上下文。
 </details>
 
-### 第 26 课：Vite + Element Plus / Naive UI 中后台实战`【核心必学】`
+#### 2. Vite + Element Plus / Naive UI 中后台实战
 
 组件库提供表格、表单、弹层与主题，但业务合同（查询、分页、权限、空/错/加载态）仍归应用自己。
 
@@ -842,9 +916,11 @@ const page = computed({
 组件库是皮肤与基础行为，业务合同（查询、错误、权限、恢复）仍归应用；主题走 Token，按需导入，URL/状态与生命周期一致。
 </details>
 
-## 阶段五：精通 · 性能、测试、部署与毕业项目（第 27–32 课）
+## 阶段五：精通 · 性能、测试、部署与毕业项目（第 17–19 课）
 
-### 第 27 课：Vue 组件更新与渲染范围诊断`【核心必学】`
+### 第 17 课 Vue 组件更新与渲染范围诊断等 2 个连续主题
+
+#### 1. Vue 组件更新与渲染范围诊断
 
 响应式变化会触发依赖它的组件更新。大组件模板、宽范围 props、`provide` 大对象和超长列表都会放大渲染开销。
 
@@ -865,7 +941,7 @@ const page = computed({
 更新范围由依赖访问决定；先拆状态和缩小渲染，再讨论缓存。测量实际提交、DOM 与长任务，不以“加了 memo”作为结论。
 </details>
 
-### 第 28 课：shallowRef、shallowReactive 与 v-memo 的取舍`【核心必学】`
+#### 2. shallowRef、shallowReactive 与 v-memo 的取舍
 
 `shallowRef` 只追踪 `.value` 顶层替换，适合大型不可变数组或第三方实例（如 ECharts 实例）；`shallowReactive` 只代理顶层属性。
 
@@ -889,7 +965,9 @@ bigList.value = newRowsFromApi
 浅响应式是性能与手工失效的交换合同；只在对象大、不可变或外部实例边界使用，依赖遗漏会造成静默不更新，需要测试。
 </details>
 
-### 第 29 课：请求取消、缓存与并发竞态治理`【核心必学】`
+### 第 18 课 请求取消、缓存与并发竞态治理等 2 个连续主题
+
+#### 1. 请求取消、缓存与并发竞态治理
 
 页面切换、路由参数变化、搜索输入和刷新按钮都可能让请求并发。用 `AbortController` 取消旧请求，并用递增请求序号防止旧响应覆盖新结果。
 
@@ -913,7 +991,7 @@ async function fetchList(q: string) {
 请求是带生命周期的异步资源；取消不保证服务端停止但可阻止无意义写回，缓存键包含用户与筛选条件并有失效/清理。
 </details>
 
-### 第 30 课：Composable 与组件测试：Vitest + Vue Test Utils`【核心必学】`
+#### 2. Composable 与组件测试：Vitest + Vue Test Utils
 
 纯 composable 可用 `effectScope` 或挂载宿主验证响应式与清理。组件测试用 Vue Test Utils 挂载真实事件与插槽，优先按角色/可见文案找控件，只 Mock 网络边界（如 MSW/`fetch`）。
 
@@ -938,7 +1016,9 @@ test('inc adds 1', () => {
 Composable 测响应式与清理，组件测用户交互和插槽合同；只替外部网络/时间，确保每个测试新建 Pinia/Router 并卸载清副作用。
 </details>
 
-### 第 31 课：构建、环境变量与部署回滚`【核心必学】`
+### 第 19 课 构建、环境变量与部署回滚等 2 个连续主题
+
+#### 1. 构建、环境变量与部署回滚
 
 Vite 生产构建要检查 chunk 大小、资源哈希指纹、`base` 路径、公开环境变量与 SourceMap 策略；记住**任何 `VITE_*` 变量都会打包进前端明文**，秘密密钥只留在服务端。
 
@@ -962,7 +1042,7 @@ location /assets/ {
 生产发布是资产和入口协调；带 hash 资源先存在，入口后切换并可回滚，环境公开配置不含秘密，历史 fallback 与缓存头正确。
 </details>
 
-### 第 32 课：毕业实战：权限管理后台与知识卡片工作台`【核心必学】`
+#### 2. 毕业实战：权限管理后台与知识卡片工作台
 
 综合项目包含登录/会话、服务端权限、动态路由、表格筛选与分页、表单/抽屉、详情缓存、知识卡片编辑与离线草稿。
 
@@ -983,7 +1063,7 @@ npm run build            # 3. 生产构建成功产出 dist/
 毕业标准是可解释、可恢复、可测试、可部署：状态有来源、路由/权限服务端兜底、请求可取消/失效、错误可恢复、构建与回滚有证据。
 </details>
 
-#### Lv1｜零基础最小版（10 分钟跑通）
+##### Lv1｜零基础最小版（10 分钟跑通）
 
 **做什么**：先跑通一个纯 TypeScript 权限判定器，明确“登录成功”不等于“能改任意工作区”，再用下方原有构建门禁验收。
 
@@ -1030,7 +1110,7 @@ console.log(JSON.stringify(cases.map(run => run())));
 
 **故意改错**：把 `sameWorkspace` 改为 `false`，editor 编辑自己的文档也得到 `workspace_forbidden`；原因是把工作区 ID 接错了来源；修法：工作区归属必须由服务端根据资源 ID 查询，不能相信客户端只传一个布尔值。
 
-#### Lv2｜进阶升级（正规大厂目录结构）
+##### Lv2｜进阶升级（正规大厂目录结构）
 
 ```text
 admin-console/
@@ -1074,7 +1154,7 @@ export async function saveDraft(api: DraftApi, input: Draft & { userId: string; 
 }
 ```
 
-#### Lv3｜准上线加固门禁（6 项）
+##### Lv3｜准上线加固门禁（6 项）
 
 - **配置与密钥**：API 基址区分公开环境变量与构建期常量，令牌只放 Secure HttpOnly 会话 Cookie；仓库只留 `.env.example`，`VITE_` 前缀变量按“会被打包公开”处理。
 - **可观测与脱敏**：HTTP 客户端为每个请求生成 `request_id`，错误页展示可复制编号；日志记录路由、状态、耗时和用户/工作区哈希，不记录令牌、卡片正文和邮件地址。
@@ -1084,9 +1164,9 @@ export async function saveDraft(api: DraftApi, input: Draft & { userId: string; 
 - **可测验收**：① editor 访问 delete 接口必须服务端拒绝且写入审计，跨用户草稿互相不可见；② 两个标签页编辑同一卡片，后保存者收到冲突而不是静默覆盖；生产包不含任何测试令牌。
 - 简历量化句：交付 Vue 3 权限后台与知识卡片工作台，越权用例拦截率 100%，草稿冲突丢失 0 条，构建体积 180 KB，关键流程 P95 交互 160 ms。
 
-## 阶段六：网络通信专项 · AJAX、Fetch 与 Axios 实战（第 33–36 课）
+## 阶段六：网络通信专项 · AJAX、Fetch 与 Axios 实战（第 20–23 课）
 
-### 第 33 课：AJAX、XMLHttpRequest、Fetch 与 Axios 全景对照`【零基础必修】`
+### 第 20 课 ：AJAX、XMLHttpRequest、Fetch 与 Axios 全景对照`【零基础必修】`
 
 **AJAX**（Asynchronous JavaScript and XML）不是具体框架，而是一种编程模式：**页面不整页刷新，后台异步向服务器要数据，再局部更新界面**。
 
@@ -1121,7 +1201,8 @@ const { data: users } = await axios.get('/api/users', { params: { page: 1 } })
 因为 `fetch` 只在网络故障或请求被阻止/取消时才 reject；HTTP 4xx/5xx 依然会 resolve 并把 `res.ok` 设为 `false`，必须在代码里显式判断 `if (!res.ok) throw ...`。
 </details>
 
-### 第 34 课：Axios 强类型封装、拦截器与 401 Token 无感刷新`【核心必学】`
+### 第 21 课 ：Axios 强类型封装、拦截器与 401 Token 无感刷新`【核心必学】`
+
 #### 核心内容
 
 **一句话：Axios 强类型封装、拦截器与 401 Token 无感刷新。**
@@ -1193,7 +1274,8 @@ http.interceptors.response.use(
 <summary>参考要点</summary>
 首个 401 创建 `refreshing` Promise 发起唯一一次刷新，后续并发 401 复用同一个 `refreshing` 等待新 Token 返回，拿到后各自更新请求头并重发原请求，完成后在 `finally` 清空锁。
 </details>
-### 第 35 课：跨域（CORS）真相、Vite `server.proxy` 与生产 Nginx 代理`【核心必学】`
+
+### 第 22 课 ：跨域（CORS）真相、Vite `server.proxy` 与生产 Nginx 代理`【核心必学】`
 
 - 本地 `http://localhost:5173` 请求 `http://localhost:8080` 报 **`blocked by CORS policy`**，原因是**浏览器同源策略（协议 + 域名 + 端口任意一个不同就算跨域）**。 注意：这是浏览器为了保护用户安全的限制，服务器其实可能已经收到请求并返回数据了。
 
@@ -1230,7 +1312,8 @@ export default defineConfig({
 `vite.config.ts` 的 `server.proxy` 只在本地 `vite dev` 开发服务器生效，不会打包进静态 `dist/` 产物；生产环境必须由 Nginx/网关反向代理 `/api` 或由后端正确配置 CORS 白名单。
 </details>
 
-### 第 36 课：文件上传（`FormData` + 进度条）、Blob 下载与 `AbortController` 取消竞态`【核心必学】`
+### 第 23 课 ：文件上传（`FormData` + 进度条）、Blob 下载与 `AbortController` 取消竞态`【核心必学】`
+
 #### 核心内容
 
 **一句话：文件上传（FormData + 进度条）、Blob 下载与。**
@@ -1281,6 +1364,7 @@ export function searchItems(q: string, signal: AbortSignal) {
 </details>
 
 > **配套实战工程**：[taskhub-fullstack](../../projects/taskhub-fullstack/README.md) 可直接运行。建议动手：把类型约束、表单错误和待办 API 接到真实 SQLite 数据。
+
 ### 附录 A：Vue 3 响应式与生命周期速查
 
 | 场景 | 优先选择 | 核心边界 | 清理/验证 |
@@ -1354,21 +1438,7 @@ getter 是派生读取，副作用会破坏可预测/缓存/测试；写和 I/O 
 - 单个对话框的开关无需新建 Pinia Store，服务端缓存也不能因为“有状态”就全塞进 Store；先区分页面本地状态、跨路由状态和远端缓存。 静态文档改用服务端模板即可，不必为少量按钮加载完整单页应用。 不要用 `v-html` 展示用户评论或公告，确需富文本时采用经过白名单净化的内容和明确信任边界。
 - 路由守卫只改善导航体验，隐藏按钮不构成授权；删除入口不能替代后端逐次校验权限。
 
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条关键要点
-1. 状态先分本地、URL、领域 store 与服务端缓存，再决定放哪；所有状态都塞 Pinia 会把页面生命周期变成全局垃圾场。
-2. 解构 `reactive` 前停一下：需要链接就 `toRefs`/`storeToRefs`；能 `computed` 的值不要 `watch` 回写，能取消的请求不要只靠 `loading` 布尔值。
-3. 权限先画服务端授权与 UI 体验两列：Route meta、菜单、按钮和 store 都只是前端呈现，API/云函数/数据库才是边界。
-
-### 二、新人最常「交学费」常见问题与排查顺序
-- **高频故障现场**：`reactive` 解构后界面不更新；`watch` 搜索旧响应覆盖新输入；`KeepAlive` 详情保留上一个 `id`；退出登录动态路由没移除；组件卸载后定时器仍在跑；把 Token 放 `localStorage` 且日志打印。
-- **5 步排查顺序**：① 用 Vue DevTools 看状态来源与组件更新；② 查 Proxy 引用、`watch` 源、路由 `key` 与生命周期；③ 查 Network 取消/缓存和权限响应；④ 修资源清理与错误态；⑤ 用 `vue-tsc`/测试/真实用户路径验证。
-
-### 三、随身工具箱与老手组合口诀
-工具：Vue DevTools、`vue-tsc`、Vite Analyzer、Pinia/Router 调试、Vitest + Vue Test Utils、浏览器 Performance/Network。
-
-口诀：**状态有来源，派生不复制；副作用有清理，请求有版本；缓存看字段，权限问服务端。**
+## 附录
 
 ### 零基础常见名词与缩写速查表
 
@@ -1386,255 +1456,3 @@ getter 是派生读取，副作用会破坏可预测/缓存/测试；写和 I/O 
 | **`CDN`** | Content Delivery Network | 内容分发网络：把静态资源缓存到离用户最近的节点加速 |
 | **`URL`** | Uniform Resource Locator | 统一资源定位符，就是浏览器地址栏里完整的网址 |
 | **`Nginx`** | Nginx | 高性能网页服务器与反向代理网关 |
-
-### 精通级毕业验收项目与交付标准（Vue 3 响应式、组件、AJAX/Axios 与工程化求职实战（36 课 + 2 附录））
-
-- **综合实战任务**：独立交付一个包含表单校验、加载/空/报错态与移动端适配的小型静态/前端页面。核心检验术语：`API`、`DOM`、`SSR`、`CORS`。
-- **安全与边界红线**：上线前校验资源相对路径大小写与第三方脚本依赖。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 浏览器零控制台报错，桌面与手机均无横向溢出，键盘可基本操作 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只画了“有数据”的理想图，一断网或输入空值就白屏 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
-
-## 专题精修：TypeScript / Vue 3的关键判据与可复现验收
-
-### 现行基线
-
-- 以当前稳定 Vue 3、TypeScript 严格模式、Vite、Vue Router、Pinia 与 Axios 为主线。Vue 3 使用 Composition API 和基于 Proxy 的响应式系统；单文件组件优先 script setup + TypeScript，外部输入仍做运行时校验，Axios 拦截器集中处理认证/取消但不吞掉业务错误。
-
-### 版本与高风险纠偏
-
-- ref 可包原始值与对象并保持响应式引用身份；reactive 只适合对象/数组，解构会丢失连接，必要时用 toRefs/toRef。
-- Vue 3 默认基于 Proxy 做依赖追踪，不再依赖 Vue 2 的 defineProperty 重写属性；Vue 2 已于 **2023-12-31 EOL**，只作为老项目迁移对照，新项目应使用 Vue 3。替换整对象和深层属性变化的策略不同，必须验证。
-- Axios 请求拦截器按注册顺序执行，响应拦截器通常逆序返回；不要在拦截器里静默吞错或无限刷新 401，刷新令牌要单飞与限次。
-- 模板事件使用 @click，路由守卫负责页面访问控制，但真正安全授权必须在服务端再次校验。
-- Pinia Store 不等于持久化数据库；只把必要状态放内存，刷新恢复需明确持久化与版本迁移策略。
-
-### 易混概念对照
-
-| 易混概念 A | 易混概念 B | 核心区别 | 实战取舍 |
-| :--- | :--- | :--- | :--- |
-| ref | reactive | ref 保存可整体替换的值并通过 .value 访问，模板顶层自动解包 | reactive 适合稳定对象并直接访问属性，但解构或替换需谨慎。 |
-| computed | watch | computed 声明纯派生值并缓存 | watch 响应用户副作用，必须处理异步竞态与清理，不应把业务数据重复存一份。 |
-| Options API | Composition API | Options API 按选项分组适合小组件 | Composition API 按功能聚合逻辑、类型推断更好，可复用 composable。 |
-| 请求拦截器 | 响应拦截器 | 请求拦截器在发送前处理配置与认证 | 响应拦截器处理结果、错误与刷新，但业务错误必须继续向上传播。 |
-| v-if | v-show | v-if 真正创建/销毁节点，适合低频条件 | v-show 只切 display，切换频繁但初始成本更高，二者影响生命周期。 |
-
-### 术语核对
-
-| 术语 | 英文全称 | 工程含义 |
-| :--- | :--- | :--- |
-| SFC | Single File Component | 把模板、逻辑与样式封装在一个 .vue 文件的组件格式 |
-| Composition API | Vue Composition API | 按功能组织状态与逻辑的 API 体系 |
-| Proxy | JavaScript Proxy | 通过 get/set 等陷阱拦截对象读写的反射代理 |
-| VDOM | Virtual DOM | 用虚拟节点树描述渲染结果并在更新时比较差异 |
-| Reactivity | Fine-grained Reactivity | 依赖收集与变更触发组成的数据响应系统 |
-| SPA | Single Page Application | 以客户端路由切换视图、由服务端提供数据和入口资源的应用 |
-
-### 最小验证命令
-
-```bash
-node --version
-# 预期：输出受支持的 Node.js LTS 版本
-npm run type-check
-# 预期：vue-tsc 类型检查通过，无 TS 错误
-npm run build
-# 预期：Vite 生成 dist 且无未解析导入
-npm run test:unit
-# 预期：组件/Store 单元测试通过并显示汇总
-```
-
-### 操作顺序与通过证据
-
-1. **创建严格 TypeScript 项目**：按官方脚手架建立 Vue 3 + TypeScript 项目，检查 tsconfig 的 strict 与 vue-tsc 脚本；启动 dev 服务访问最小组件。 通过证据：终端无 TS/构建错误，浏览器显示计数按钮，Console 无异常。
-2. **验证 Proxy 响应式**：用 ref 保存计数、reactive 保存表单，分别替换对象、解构属性并在 DevTools 观察更新；为对象变化写最小断言。 通过证据：能解释 ref.value 与 reactive 解构差异，界面在真实依赖变化时更新。
-3. **建立生命周期清理**：在 onMounted 注册定时器/窗口监听，在 onUnmounted 成对移除；切换路由后确认回调不再执行。 通过证据：组件卸载后无泄漏日志，重复进入不会叠加监听。
-4. **闭环 Axios 认证与错误**：创建实例、注入令牌与追踪 ID；模拟 401 只允许一个刷新请求，刷新失败清理会话并跳转；普通业务错误继续抛给调用方。 通过证据：Network 只出现一个刷新请求，错误提示可定位，取消请求不会污染状态。
-
-### 工具链选择
-
-| 工具链 | 验证动作 | 通过证据 |
-| :--- | :--- | :--- |
-| Vite | `npm run dev` / `npm run build` | 开发与生产构建均成功，产物拆分合理 |
-| vue-tsc | `npm run type-check` | 模板表达式与 TS 类型检查通过 |
-| Vitest + Vue Test Utils | `npm run test:unit` | 状态、事件、异步错误均有可复现断言 |
-| Vue Devtools | 检查组件树、Pinia 状态与事件时间线 | 状态变化来源清楚，卸载后无异常订阅 |
-
-### 结构、内存与执行链图解
-
-#### Vue 3 渐进式架构
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ Vue 3 渐进式架构                                                               │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 静态 HTML/CSS 无需框架也可运行                                          │
-│                                       ▼                                        │
-│ [处理] 局部挂载组件增强交互                                                    │
-│                                       ▼                                        │
-│ [处理] Router/Pinia 组织 SPA                                                   │
-│                                       ▼                                        │
-│ [输出] SSR/SSG 或构建工具按业务扩展                                            │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### Proxy 响应式依赖追踪
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ Proxy 响应式依赖追踪                                                           │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] reactive/ref 包装状态                                                   │
-│                                       ▼                                        │
-│ [处理] 读取属性时 track 收集 effect                                            │
-│                                       ▼                                        │
-│ [处理] 写入时 trigger 标记依赖                                                 │
-│                                       ▼                                        │
-│ [输出] 调度器批量更新组件渲染                                                  │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### ref 与 reactive 更新
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ ref 与 reactive 更新                                                           │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] ref.value 保存可替换值                                                  │
-│                                       ▼                                        │
-│ [处理] 模板自动解包顶层 ref                                                    │
-│                                       ▼                                        │
-│ [处理] reactive 返回对象代理                                                   │
-│                                       ▼                                        │
-│ [输出] 整体替换/解构的响应边界分别验证                                         │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### 组件生命周期
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ 组件生命周期                                                                   │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] setup 执行并建立响应作用域                                              │
-│                                       ▼                                        │
-│ [处理] onBeforeMount 准备挂载                                                  │
-│                                       ▼                                        │
-│ [处理] onMounted 访问真实 DOM/启动副作用                                       │
-│                                       ▼                                        │
-│ [输出] onBeforeUnmount/onUnmounted 清理定时器、监听与订阅                      │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### 组合式 API 逻辑复用
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ 组合式 API 逻辑复用                                                            │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 把状态/派生值/computed 放入 composable                                  │
-│                                       ▼                                        │
-│ [处理] 副作用统一登记清理                                                      │
-│                                       ▼                                        │
-│ [处理] 返回值保持类型与命名清晰                                                │
-│                                       ▼                                        │
-│ [输出] 在组件作用域内调用并测试                                                │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### Axios 请求/响应拦截链
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ Axios 请求/响应拦截链                                                          │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 调用方传入配置与 AbortSignal                                            │
-│                                       ▼                                        │
-│ [处理] 请求拦截器注入令牌/追踪 ID                                              │
-│                                       ▼                                        │
-│ [处理] Adapter 发请求并返回响应                                                │
-│                                       ▼                                        │
-│ [输出] 响应拦截器分类错误、刷新或透传业务错误                                  │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### Vue Router 导航守卫
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ Vue Router 导航守卫                                                            │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] router.beforeEach 检查元数据与登录                                      │
-│                                       ▼                                        │
-│ [处理] 异步加载权限/角色                                                       │
-│                                       ▼                                        │
-│ [处理] 确认 next 或返回目标位置                                                │
-│                                       ▼                                        │
-│ [输出] 服务端 API 仍执行授权并记录拒绝                                         │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### Vite 构建与生产发布
-
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│ Vite 构建与生产发布                                                            │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ [触发] 开发服务按 ESM 按需提供模块                                             │
-│                                       ▼                                        │
-│ [处理] Rollup 构建与代码分割                                                   │
-│                                       ▼                                        │
-│ [处理] 类型检查与单元测试                                                      │
-│                                       ▼                                        │
-│ [输出] 静态产物部署、缓存和 source map 策略                                    │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-### 可运行案例：ref/reactive 与拦截器取消闭环
-
-```typescript
-import { ref, reactive, onUnmounted } from "vue";
-import axios from "axios";
-
-const query = ref("");
-const form = reactive({ page: 1 });
-const controller = new AbortController();
-const client = axios.create({ baseURL: "/api", signal: controller.signal });
-
-client.interceptors.request.use((config) => {
-  config.headers.set("X-Trace-Id", crypto.randomUUID());
-  return config;
-});
-client.interceptors.response.use(
-  (response) => response,
-  (error) => Promise.reject(error)
-);
-
-async function loadItems() {
-  const { data } = await client.get("/items", { params: { q: query.value, page: form.page } });
-  return data;
-}
-onUnmounted(() => controller.abort());
-export { query, form, loadItems };
-```
-
-**预期结果**：type-check 通过；query.value 改变或 form.page 赋值可被模板追踪；组件卸载时请求收到取消信号；业务 500 继续进入调用方 catch，401 不会被无上限重试。
-
-### 真实报错与修复
-
-- **Property 'foo' does not exist on type ...**：先核对组件 props/Store 类型与导入，不用 as any 压掉错误；外部 JSON 先 unknown + schema 收窄再赋给状态。
-- **Component is missing template or render function**：SFC 文件名/导入扩展或 script setup 导出方式错误；按脚手架检查构建日志和组件默认导出。
-- **Cannot read properties of undefined (reading 'value')**：忘记导入 ref 或把 ref 当普通变量；检查自动导入配置并显式保留 .value 语义。
-- **401 刷新风暴**：多个拦截器同时触发刷新或重试未限次；用单飞 Promise、队列与白名单路由，刷新失败立即终止。
-
-### 老工程师的边界提醒
-
-- 用 computed 表达派生值，避免 watch 同步两份真相；watch 只处理外部副作用，并负责取消旧请求。
-- KeepAlive/页面离开会影响 onUnmounted 时机；对订阅、WebSocket、定时器与 AbortController 做可重复进入退出测试。
-- Axios 拦截器真正处理的是 Promise 链；一次错误可能被多处 catch 重复提示，需约定集中提示与业务错误类型。
-- 路由守卫是体验与导航控制，不是安全边界；每个 API 仍需认证、授权、参数校验和审计。
-
-> [!WARNING]
-> **安全与合规边界**：令牌不写入 localStorage 的未隔离共享脚本环境，优先受控 Cookie/内存与最小权限；严禁把后端授权只放在前端路由守卫。依赖、图标、字体和接口数据须合法授权，错误日志脱敏，禁止用 any 或内联 HTML 绕过类型与 XSS 防护。

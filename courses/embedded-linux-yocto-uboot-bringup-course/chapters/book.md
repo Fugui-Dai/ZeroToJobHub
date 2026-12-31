@@ -1,4 +1,4 @@
-# 嵌入式 Linux 系统构建与 Bring-up：U-Boot、Buildroot/Yocto、根文件系统与 A/B OTA（32 课 + 3 附录）
+# 嵌入式 Linux 系统构建实战（32 课 + 3 附录）
 
 
 > **合规、开源许可与安全边界**：

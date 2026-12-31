@@ -5,9 +5,11 @@
 
 > **主流开发与分析工具**：**VS Code**（编辑 PowerShell/Sigma/YARA 脚本）配合官方 **Sysinternals Suite / Sysmon / PowerShell / Volatility 3**（仅限授权环境）。下载官方工具后先用 `Get-FileHash` / `Get-AuthenticodeSignature` 校验官方签名与 `SHA256`（参数与版本特性以官方最新文档为准）。
 
-## 阶段一：Windows 系统核心架构（零基础透视，第 1–6 课）
+## 阶段一：Windows 系统核心架构（零基础透视，第 1–4 课）
 
-### 第 1 课 为什么蓝队和安全岗必学 Windows 底层？ `【零基础必修】`
+### 第 1 课 为什么蓝队和安全岗必学 Windows 底层？等 2 个连续主题
+
+#### 1. 为什么蓝队和安全岗必学 Windows 底层？
 
 Windows 占据全球绝大多数办公终端、财务工作站与企业 AD 域环境。掌握 Windows 底层运行机制，是桌面排障、SOC 告警研判与 DFIR 应急响应的共同基础。
 
@@ -31,7 +33,7 @@ Windows 占据全球绝大多数办公终端、财务工作站与企业 AD 域�
 - “同时存在十余个 `svchost.exe`，依据哪几项字段区分正常与伪装？”
 - “仅靠 Windows 事件日志与 Sysmon，如何串联进程创建、文件落地、持久化与外连时间线？”
 
-### 第 2 课 用户态（User Mode）vs 内核态（Kernel Mode）与系统调用流程 `【零基础必修】`
+#### 2. 用户态（User Mode）vs 内核态（Kernel Mode）与系统调用流程
 
 ```text
 +-------------------------------------------------------------------+
@@ -58,7 +60,7 @@ Windows 占据全球绝大多数办公终端、财务工作站与企业 AD 域�
 - **隔离意义**：用户态进程崩溃只终止该进程自身，不影响其他程序；内核态驱动或内核异常则会触发保护性停机（BSOD 蓝屏）。
 - **排障关联**：阅读 WinDbg 崩溃调用栈时，帧序列通常从上到下经历 `myapp -> kernelbase -> ntdll -> nt`；了解这一层级能迅速定位异常发生在业务层、系统库层还是驱动层。
 
-### 第 3 课 透视 Windows 核心系统进程：从 `System` 到 `svchost.exe` `【核心必学】`
+### 第 2 课 透视 Windows 核心系统进程：从 `System` 到 `svchost.exe` `【核心必学】`
 
 判断进程是否可疑，先熟悉正常 Windows 终端的“基准户口本”（父进程、目录、实例数、运行身份、会话编号）：
 
@@ -83,14 +85,16 @@ Windows 占据全球绝大多数办公终端、财务工作站与企业 AD 域�
 | 只看进程名不看路径与拼写 | 警惕形近字（如 `svch0st.exe`、`lssas.exe`）以及落在 `Temp`/`AppData`/`Users\Public` 下的同名程序 |
 | 发现 `lsass.exe` 异常 CPU 就直接结束进程 | 强杀 `lsass.exe` 会导致系统强制重启，应先只读排查签名、模块与访问它的异常句柄 |
 
-### 第 4 课 进程、线程、句柄（Handle）与内存虚拟地址空间 `【核心必学】`
+### 第 3 课 进程、线程、句柄（Handle）与内存虚拟地址空间等 2 个连续主题
+
+#### 1. 进程、线程、句柄（Handle）与内存虚拟地址空间
 
 - **进程（Process）**：独立虚拟地址空间、环境变量、安全令牌与句柄表容器，不直接参与 CPU 调度。
 - **线程（Thread）**：CPU 调度的最小执行单元，拥有独立寄存器上下文与调用栈。
 - **句柄（Handle）**：进程内用于间接索引内核对象（文件、注册表键、事件、互斥量 Mutex、管道）的整数凭条。
 - **取证价值**：某些样本通过创建固定名称的 **Mutex 互斥量** 防止重复运行；查看句柄表可提炼高辨识度 IOC。排查文件被占用删不掉时，在 Process Explorer 按 `Ctrl+F` 搜索文件名即可定位持有句柄的进程。
 
-#### 关键内存页保护属性（与内存取证 `malfind` 直接相关）
+##### 关键内存页保护属性（与内存取证 `malfind` 直接相关）
 
 | 保护常量 | 读/写/执行权限 | 正常常见用途 | 蓝队异常关注度 |
 | :--- | :--- | :--- | :--- |
@@ -99,11 +103,11 @@ Windows 占据全球绝大多数办公终端、财务工作站与企业 AD 域�
 | `PAGE_EXECUTE_READ` | R/X | 正常编译代码节 `.text` | 低 |
 | `PAGE_EXECUTE_READWRITE` | **R/W/X** | 极少数 JIT 引擎（如浏览器/CLR/.NET） | **高**：非 JIT 进程出现私有未映射磁盘文件的 RWX 页需重点核查无文件载荷 |
 
-### 第 5 课 安全令牌（Access Token）、SID、ACL 与 UAC 权限机制 `【核心必学】`
+#### 2. 安全令牌（Access Token）、SID、ACL 与 UAC 权限机制
 
 进程启动时携带一张 **Access Token（安全令牌）**，包含用户 SID、组 SID、特权列表（Privileges）以及完整性级别（Integrity Level）。
 
-#### 常见内置 SID 与完整性级别速查
+##### 常见内置 SID 与完整性级别速查
 
 | SID | 对应主体 / 含义 | 安全意义 |
 | :--- | :--- | :--- |
@@ -116,7 +120,7 @@ Windows 占据全球绝大多数办公终端、财务工作站与企业 AD 域�
 | `S-1-16-12288` | High Integrity（高完整性） | 经 UAC 提权后的管理员进程 |
 | `S-1-16-16384` | System Integrity（系统完整性） | 系统核心服务进程 |
 
-#### 高风险特权（Privileges）速查
+##### 高风险特权（Privileges）速查
 
 - `SeDebugPrivilege`：允许调试其他进程并读写其内存（正常仅限管理员调试器，异常进程持有并读取 `lsass` 属严重告警）。
 - `SeImpersonatePrivilege` / `SeAssignPrimaryTokenPrivilege`：服务账号常见，权限滥用需防范令牌冒用。
@@ -131,7 +135,7 @@ whoami /all
 
 企业加固基线：日常办公账号使用标准非管理员身份，UAC 保持开启且不降级至最低档。
 
-### 第 6 课 注册表（Registry）五大根键与文件落盘位置 `【核心必学】`
+### 第 4 课 注册表（Registry）五大根键与文件落盘位置 `【核心必学】`
 
 Windows 将系统配置、驱动参数、用户设置集中存储于层级化注册表数据库，底层对应磁盘 **Hive 文件**：
 
@@ -154,9 +158,11 @@ reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion" /v ProductName
 reg query "HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation" /v TimeZoneKeyName
 ```
 
-## 阶段二：微软官方工具集 Sysinternals 与持久化全景排查（第 7–12 课）
+## 阶段二：微软官方工具集 Sysinternals 与持久化全景排查（第 5–8 课）
 
-### 第 7 课 Sysinternals 全家桶第一站：Process Explorer 深度查进程 `【核心必学】`
+### 第 5 课 Sysinternals 全家桶第一站：Process Explorer 深度查进程等 2 个连续主题
+
+#### 1. Sysinternals 全家桶第一站：Process Explorer 深度查进程
 
 下载后仅认准微软官网（`learn.microsoft.com/en-us/sysinternals/`），使用前校验数字签名：
 
@@ -169,7 +175,7 @@ Process Explorer 高效排查配置：
 2. 开启 `View → Select Columns` 添加：**Image Path、Command Line、Verified Signer、Integrity Level、User Name**。
 3. 开启下窗格（`Ctrl+D` 看加载 DLL，`Ctrl+H` 看句柄列表）。
 
-#### 常见异常父子进程链速查表
+##### 常见异常父子进程链速查表
 
 | 可疑父进程 | 异常子进程 | 常见风险含义 |
 | :--- | :--- | :--- |
@@ -178,7 +184,7 @@ Process Explorer 高效排查配置：
 | `wmiprvse.exe` / `mshta.exe` | 编码 PowerShell 或未知 `.exe` | WMI 远程执行或持久化触发 |
 | `services.exe` | 指向 `Temp` / `ProgramData` 的未知服务 | 可疑持久化服务安装 |
 
-### 第 8 课 全面排查开机自启：Autoruns 全面排查持久化 `【核心必学】`
+#### 2. 全面排查开机自启：Autoruns 全面排查持久化
 
 Autoruns 汇总 Windows 数十处自启与加载入口。排查时固定开启三项过滤：**`Options → Hide Microsoft Entries` + `Hide Windows Entries` + `Verify Code Signatures`**。
 
@@ -203,7 +209,7 @@ Autoruns 汇总 Windows 数十处自启与加载入口。排查时固定开启�
 
 排查期间拿不准某条自启项是否属于合法业务软件时，**先导出 `.arn` 快照并取消勾选禁用，避免直接永久删除**。
 
-### 第 9 课 四大高频持久化入口精讲（Run 键 / 服务 / 计划任务 / WMI） `【核心必学】`
+### 第 6 课 四大高频持久化入口精讲（Run 键 / 服务 / 计划任务 / WMI） `【核心必学】`
 
 以下四组只读 PowerShell 命令覆盖 Windows 四大高频驻留点，均不修改任何系统状态：
 
@@ -237,7 +243,9 @@ Get-CimInstance -Namespace root\subscription -ClassName __FilterToConsumerBindin
 
 **处置原则**：清理持久化项前先记录创建时间、所属账号、命令行与目标文件 `SHA256`，否则只删任务未清除母体与初始入口漏洞时很快会重建。
 
-### 第 10 课 实时系统透视镜：Process Monitor（ProcMon）与 TCPView `【核心必学】`
+### 第 7 课 实时系统透视镜：Process Monitor（ProcMon）与 TCPView等 2 个连续主题
+
+#### 1. 实时系统透视镜：Process Monitor（ProcMon）与 TCPView
 
 ProcMon 实时拦截并记录进程、文件、注册表与网络活动。无过滤启动会迅速耗尽内存，标准操作流：
 
@@ -255,7 +263,7 @@ ProcMon 实时拦截并记录进程、文件、注册表与网络活动。无过
 
 TCPView 可实时显示全部活跃 TCP/UDP 端点与对应进程名，支持右键一键跳转 `Whois` 或关闭测试连接。
 
-### 第 11 课 Windows 网络状态排查：从 `netstat -ano` 到防火墙审计 `【核心必学】`
+#### 2. Windows 网络状态排查：从 `netstat -ano` 到防火墙审计
 
 ```powershell
 # 1. 枚举所有已建立对外 TCP 连接并关联进程名与可执行路径
@@ -279,9 +287,9 @@ Get-DnsClientCache | Select-Object Entry, Data, Type | Sort-Object Entry -Unique
 Get-NetFirewallProfile | Select-Object Name, Enabled, DefaultInboundAction, DefaultOutboundAction
 ```
 
-排查优先级：优先核查**非浏览器/非系统更新进程**连向陌生裸 IP、非常规高位端口、或路径位于 `Temp`/`AppData`/`Users\Public` 的外连进程，结合第 3 课系统进程户口本交叉验证。
+排查优先级：优先核查**非浏览器/非系统更新进程**连向陌生裸 IP、非常规高位端口、或路径位于 `Temp`/`AppData`/`Users\Public` 的外连进程，结合第 2 课系统进程户口本交叉验证。
 
-### 第 12 课 PowerShell 蓝队防线：脚本块日志（4104）与受限语言模式 `【进阶精通】`
+### 第 8 课 PowerShell 蓝队防线：脚本块日志（4104）与受限语言模式 `【进阶精通】`
 
 | 机制 | 事件 ID / 配置位置 | 防御作用 | 边界与说明 |
 | :--- | :--- | :--- | :--- |
@@ -292,9 +300,9 @@ Get-NetFirewallProfile | Select-Object Name, Enabled, DefaultInboundAction, Defa
 | WDAC / AppLocker | 应用控制白名单 | 仅允许指定签名或路径脚本运行 | 真正可防未授权脚本执行的强制边界 |
 | `ExecutionPolicy` | 默认 `Restricted`/`RemoteSigned` | 仅防误双击提示 | **并非安全边界**（微软官方文档明确说明），不能单独依赖 |
 
-## 阶段三：Windows 安全事件日志与 Sysmon 黄金溯源（第 13–18 课）
+## 阶段三：Windows 安全事件日志与 Sysmon 黄金溯源（第 9–12 课）
 
-### 第 13 课 Windows 事件查看器（Event Log）与 `.evtx` 离线分析 `【核心必学】`
+### 第 9 课 Windows 事件查看器（Event Log）与 `.evtx` 离线分析 `【核心必学】`
 
 日志物理目录位于 `C:\Windows\System32\winevt\Logs\`。默认 `Security.evtx` 容量仅约 **20 MB**，生产终端应扩容至 **512 MB–1 GB+** 并实时外发集中 SIEM（如 Wazuh/ELK/Splunk）。
 
@@ -326,7 +334,9 @@ Get-WinEvent -FilterHashtable @{Path='.\evidence\Security.evtx'; Id=4625} -MaxEv
   Select-Object TimeCreated, @{N='User';E={$_.Properties[5].Value}}, @{N='SourceIP';E={$_.Properties[19].Value}}
 ```
 
-### 第 14 课 读懂登录事件 4624 / 4625：9 种 Logon Type 一眼识别异常 `【核心必学】`
+### 第 10 课 读懂登录事件 4624 / 4625：9 种 Logon Type 一眼识别异常等 2 个连续主题
+
+#### 1. 读懂登录事件 4624 / 4625：9 种 Logon Type 一眼识别异常
 
 | Logon Type | 名称 | 典型触发场景 | 异常关注点 |
 | :--- | :--- | :--- | :--- |
@@ -342,7 +352,7 @@ Get-WinEvent -FilterHashtable @{Path='.\evidence\Security.evtx'; Id=4625} -MaxEv
 
 安全加固底线：严禁将 RDP `3389` 直接暴露公网，必须置于 VPN/零信任堡垒机之后，并启用 NLA（网络级身份验证）与多因素认证（MFA）。
 
-### 第 15 课 蓝队核武器：Sysmon 部署与核心事件（1 / 3 / 11 / 13 / 22） `【核心必学】`
+#### 2. 蓝队核武器：Sysmon 部署与核心事件（1 / 3 / 11 / 13 / 22）
 
 Sysmon 以驱动+服务方式补充原生 Windows 日志缺少的 SHA256 哈希、父进程链、精确网络归属与 DNS 查询日志：
 
@@ -373,7 +383,7 @@ Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; 
 
 部署建议：结合开源维护的配置模板（如 SwiftOnSecurity / Olaf Hartong 的 `sysmonconfig`）按业务软件做白名单裁减，避免无配置裸跑产生过量日志噪声。
 
-### 第 16 课 Sigma 通用检测规则：把 Windows 取证经验沉淀成自动化告警 `【进阶精通】`
+### 第 11 课 Sigma 通用检测规则：把 Windows 取证经验沉淀成自动化告警 `【进阶精通】`
 
 Sigma 采用厂商无关的 YAML 格式描述日志检测逻辑，可通过 `sigmac`/`pySigma` 转换为 Elasticsearch、Splunk、Wazuh 或 Microsoft Sentinel 查询语法。
 
@@ -410,7 +420,9 @@ level: high
 
 常用 Sigma 修饰符速查：`|endswith`（后缀匹配）、`|contains|all`（同时包含列表全部项）、`|startswith`（前缀）、`|base64offset`（覆盖不同偏移 Base64 编码形式）、`|re`（正则）。
 
-### 第 17 课 Windows 痕迹取证三宝：Prefetch、ShimCache 与浏览器/LNK 痕迹 `【进阶精通】`
+### 第 12 课 Windows 痕迹取证三宝：Prefetch、ShimCache 与浏览器/LNK 痕迹等 2 个连续主题
+
+#### 1. Windows 痕迹取证三宝：Prefetch、ShimCache 与浏览器/LNK 痕迹
 
 即使可执行文件运行后自行删除，操作系统兼容性、性能预读与用户便利机制仍会保留执行与访问痕迹：
 
@@ -426,7 +438,8 @@ level: high
 
 时间线规范：全部日志、Hive 与文件时间戳在导入分析表时**统一转为 UTC 零时区**，并记录目标主机当时的时区偏移与 NTP 时钟偏差。
 
-### 第 18 课 交互实验室：高频 Event ID 速查与单机应急排查 8 步向导 `【核心必学】`
+#### 2. 交互实验室：高频 Event ID 速查与单机应急排查 8 步向导
+
 **一句话：交互实验室：高频 Event ID 速查与单机应急排查 8 步向导。**
 
 在下方离线交互面板中检索练习高频 Event ID（如 `4624`、`7045`、`Sysmon`、`4104`），并切至第二标签页逐项演练单机应急响应 8 步流程。
@@ -440,13 +453,16 @@ level: high
 - 单机应急八步：先确认范围与授权、隔离网络但尽量保留内存；记录系统时间和时区；采集易失数据（进程、网络、登录会话、内存转储）；检查持久化（Run/RunOnce、计划任务、服务、启动项、WMI 订阅）；检查账户和权限变更；收集安全/系统/PowerShell/应用日志并做时间线；分析哈希、签名、命令行和外部连接；保存证据链后再清理/恢复。
 - 命令如 `Get-WinEvent -LogName Security`、`wevtutil epl`、`Get-CimInstance Win32_Process`、`tasklist /m`，只在授权环境执行；不要直接关机或删除可疑文件，先保存证据。
 - 验收产出是一份事件 ID/审计前提/时间线/证据清单和演练报告，保持防御与合规视角。
-## 阶段四：内存取证、应急响应 SOP 与企业安全基线加固（第 19–24 课）
 
-### 第 19 课 内存取证入门：为什么硬盘删干净了，内存里还留着真相？ `【进阶精通】`
+## 阶段四：内存取证、应急响应 SOP 与企业安全基线加固（第 13–15 课）
+
+### 第 13 课 内存取证入门：为什么硬盘删干净了，内存里还留着真相？等 2 个连续主题
+
+#### 1. 内存取证入门：为什么硬盘删干净了，内存里还留着真相？
 
 无文件/内存驻留样本在硬盘上可能不留明显 `.exe`，但运行期间进程结构、隐藏命令行、明文配置、活跃与残留套接字仍存在于 RAM 中。
 
-#### 证据采集易失性顺序（Order of Volatility，参考 RFC 3227）
+##### 证据采集易失性顺序（Order of Volatility，参考 RFC 3227）
 
 ```text
 最易失（最先采集）
@@ -458,7 +474,7 @@ level: high
   6. 外部备份与集中式 SIEM/防火墙/DNS 日志（最稳定）
 ```
 
-#### 开源内存取证框架 Volatility 3 常用命令表
+##### 开源内存取证框架 Volatility 3 常用命令表
 
 ```bash
 # 基本用法：vol -f <内存镜像> <插件名>
@@ -474,7 +490,7 @@ vol -f mem.raw windows.svcscan           # 扫描内存中的 Windows 服务列�
 
 `pslist` vs `psscan` 交叉对比：仅在 `psscan` 中出现而在 `pslist` 中缺失的存活进程，是排查进程隐藏或已终止短生命周期进程的重要线索。
 
-### 第 20 课 勒索软件与主机失陷应急响应 6 阶段（PICERL 模型） `【核心必学】`
+#### 2. 勒索软件与主机失陷应急响应 6 阶段（PICERL 模型）
 
 | 阶段 | 核心目标 | 关键执行动作 | 完成验收标准 |
 | :--- | :--- | :--- | :--- |
@@ -487,7 +503,9 @@ vol -f mem.raw windows.svcscan           # 扫描内存中的 Windows 服务列�
 
 针对勒索加密事件：**不依赖支付赎金**（无兑现保障且助长违法行为）；业务恢复底牌始终是经过验证的**离线不可变备份（Immutable Offline Backup）**。
 
-### 第 21 课 Windows 终端与办公环境十大安全加固基线 `【核心必学】`
+### 第 14 课 Windows 终端与办公环境十大安全加固基线等 2 个连续主题
+
+#### 1. Windows 终端与办公环境十大安全加固基线
 
 | # | 加固项 | 核查/落地动作 | 验证方式 |
 | :--- | :--- | :--- | :--- |
@@ -502,7 +520,7 @@ vol -f mem.raw windows.svcscan           # 扫描内存中的 Windows 服务列�
 | 9 | 3-2-1 离线不可变备份 | 3 份数据、2 种介质、1 份异地离线 | 定期抽检恢复演练记录 |
 | 10 | 集中外发与值班告警 | 日志实时送 SIEM，避免单机被清空失明 | SIEM 活跃心跳核查 |
 
-### 第 22 课 如何写出一份让面试官眼前一亮的《蓝队应急取证分析报告》？ `【求职考证】`
+#### 2. 如何写出一份让面试官眼前一亮的《蓝队应急取证分析报告》？
 
 ```markdown
 # 《应急取证与安全事件分析报告》
@@ -519,7 +537,9 @@ vol -f mem.raw windows.svcscan           # 扫描内存中的 Windows 服务列�
 
 报告严谨度铁律：严格区分**“已确认（有直接日志/哈希证据）”**、**“高度怀疑（间接关联）”**与**“待补充核实（缺乏对应日志源）”**，不将推测写作既定事实。
 
-### 第 23 课 从单机排查到企业级 SOC / EDR 运营视野 `【进阶精通】`
+### 第 15 课 从单机排查到企业级 SOC / EDR 运营视野等 2 个连续主题
+
+#### 1. 从单机排查到企业级 SOC / EDR 运营视野
 
 | 单机排查工具 | 企业级规模化对应组件 | 工程价值 |
 | :--- | :--- | :--- |
@@ -530,17 +550,17 @@ vol -f mem.raw windows.svcscan           # 扫描内存中的 Windows 服务列�
 
 一线 SOC 进阶路径：处理告警时不满足于机械关闭工单，持续把高频误报沉淀为精准 `filter_*` 减噪条件，把新发现手法沉淀为可回归的 Sigma 检测规则。
 
-### 第 24 课 毕业演练：为你自己的 Windows 实验虚拟机完成一次全流程基线体检与日志溯源 `【求职考证】`
+#### 2. 毕业演练：为你自己的 Windows 实验虚拟机完成一次全流程基线体检与日志溯源
 
 全部操作仅限个人电脑或本地隔离 Windows 虚拟机：
 1. 使用 `whoami /all` 与 Process Explorer 核查进程树、完整性级别与数字签名状态。
 2. 使用官方 `Autoruns`（隐藏微软/Windows 项 + 校验签名）导出基线 `.arn`/`.csv`。
 3. 在本地创建一条无害测试计划任务（如调用 `cmd.exe /c echo dfir_lab`），在 Event Viewer（TaskScheduler `106` / Security `4698` 或 Sysmon `1`）中定位记录并随即删除该测试任务。
-4. 按第 22 课 5 段式模板输出《Windows 单机安全基线体检与演练复盘报告》。
+4. 按第 14 课 5 段式模板输出《Windows 单机安全基线体检与演练复盘报告》。
 
 > **配套实战工程**：[binary-app-auditor](../../projects/binary-app-auditor/README.md) 可直接运行。建议动手：用自有 PE 样本观察节区熵、可执行权限和防御特征。
 
-#### 毕业最小交付（1 个能拿出手的作品）
+##### 毕业最小交付（1 个能拿出手的作品）
 
 **做什么**：在自有 Windows 虚拟机采集进程、服务、启动项与计划任务基线，并导出可脱敏的事件时间线。
 
@@ -754,30 +774,6 @@ exported=18 timeline=cases\2026-lab-01\timeline.csv redaction=range
 - 在隔离虚拟机创建一个已知无害程序脚本，记录其启动、文件落地与计划任务，随后导出证据。 分析镜像/日志时先做哈希，按兼容来源定位进程父子、可执行文件和持久化；删除重建正常项作为反证。
 - 完成证据包括授权范围、原始副本校验、完整时间线、正常与异常解释、被排除假设、工具版本与证据引用，以及给防御修复的最小建议；不得复制真实用户令牌、浏览器 Cookie 或把测试样本上传公共平台。
 
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条关键要点
-
-1. **三要素速查进程**：遇到可疑进程立即核对“数字签名 + 完整路径 + 父进程关系”，配合 Autoruns 隐藏微软原生项可快速聚焦异常。
-2. **先易失后持久化，全线对齐 UTC**：先隔离采集内存/连接，再提取 `.evtx`/Hive/痕迹文件，统一换算 UTC 拼出因果时间线。
-3. **日志与备份平时就位**：提前扩容 `.evtx`、部署 4688/4104/Sysmon 并演练离线不可变备份，是事后可溯源、可恢复的前提。
-
-### 二、新人常见失误与排障顺序
-
-| 现象 | 常见真因 | 排查顺序 |
-| :--- | :--- | :--- |
-| 删掉桌面可疑文件后几分钟又出现 | 未排查清除持久化母体 | 暂停人工误操作 → 断网隔离 → Autoruns 全项扫描 Run/服务/计划任务/WMI → 留哈希后根除 |
-| 事件查看器找不到上周攻击日志 | 默认 `Security.evtx` 仅 20MB 被覆盖 | 立即查是否已外发 SIEM → 检查 Prefetch/Amcache/SRUM 等辅助痕迹 → 后续扩容至 512MB+ |
-| 内存采集工具卡死或破坏证据 | 将 `.raw` 写入目标 C 盘 | 立即终止并更换独立外置介质/网络共享采集 |
-| 误杀 `lsass.exe`/`csrss.exe` 导致重启 | 未识别系统核心进程 | 严格对照第 3 课系统进程户口本，只做只读取证 |
-
-### 三、随身工具箱
-
-- `Sysinternals（Process Explorer / Autoruns / ProcMon / TCPView / Sigcheck）` · `Sysmon` · `PowerShell Get-WinEvent` · `Sigma` · `Volatility 3` · `Velociraptor` · `VS Code`
-
-> **标准工作流口诀**：断网留现场 → 进程验户口 → Autoruns 扫驻留 → 日志/Sysmon 串 UTC → Sigma 固化并演练恢复。
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -796,15 +792,3 @@ exported=18 timeline=cases\2026-lab-01\timeline.csv redaction=range
 | **`SOP`** | Standard Operating Procedure | 标准作业程序：照着做不出错的书面操作清单 |
 | **`SOAR`** | Security Orchestration & Response | 把安全封禁与工单流程写成剧本自动执行 |
 | **`MFA`** | Multi-Factor Authentication | 多因素认证：密码+动态验证码/硬件密钥防撞库 |
-
-
-### 精通级毕业验收项目与交付标准（Windows 系统底层机制、安全日志与应急取证实战）
-
-- **综合实战任务**：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。核心检验术语：`SIEM`、`SHA256`、`EDR`、`DNS`。
-- **安全与边界红线**：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 结论必须有地址、字节、报文或日志证据支撑，区分事实与推断 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 凭工具猜结果就下结论，跳过哈希保全与环境隔离 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

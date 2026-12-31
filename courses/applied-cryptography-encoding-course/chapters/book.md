@@ -31,9 +31,11 @@
 
 ---
 
-## 阶段一：分清“编码、哈希与加密”三大家族（第 1–6 课）
+## 阶段一：分清“编码、哈希与加密”三大家族（第 1–4 课）
 
-### 第 1 课 新手第一大误区：编码（Encoding）≠ 哈希（Hashing）≠ 加密（Encryption） `【零基础必修】`
+### 第 1 课 新手第一大误区：编码（Encoding）≠ 哈希（Hashing）≠ 加密（Encryption）等 2 个连续主题
+
+#### 1. 新手第一大误区：编码（Encoding）≠ 哈希（Hashing）≠ 加密（Encryption）
 
 三者在工程与安全审查中承担完全不同的职责，用三个生活物件区分：
 1. **编码（Encoding，如 Base64 / Hex / URL / UTF-8）**：类似把中文转为摩斯电码——**无密钥、任何人都能直接还原**，仅解决传输兼容问题，**保密性为零**。
@@ -48,7 +50,7 @@
 | 防止回调参数被篡改 | 只传参数 `sha256(body)` | 传双方共享密钥计算的 `HMAC-SHA256` |
 | 保护接口敏感报文 | 用自定义异或 `byte ^ 0x5A` 混淆 | 启用 TLS 1.3，敏感字段额外使用 `AES-256-GCM` |
 
-### 第 2 课 编码全家桶：ASCII、UTF-8、Hex、Base64、Base32 与 URL 编码 `【零基础必修】`
+#### 2. 编码全家桶：ASCII、UTF-8、Hex、Base64、Base32 与 URL 编码
 
 不同传输通道对字符集有约束（如 JSON 不允许裸二进制字节，URL 不允许裸中文和 `&`、`=`、`?`），因此衍生多种可逆编码：
 
@@ -86,7 +88,7 @@ if decoded.startswith(b"\x1f\x8b"):
 - **URL 中 `+` 变空格**：标准 Base64 拼入查询参数未转义时，`+` 会被服务端解码为空格导致密文损坏；传输参数一律改用 Base64URL 或 `urllib.parse.quote`。
 - **字符集误判**：遇到纯大写 `A-Z` 与数字 `2-7`（不含 `0/1/8/9`）优先尝试 `base64.b32decode`（常见于 MFA/TOTP 种子）。
 
-### 第 3 课 结构化二进制编码：Protobuf、JSON、TLV 与压缩魔数（Gzip/Zlib） `【核心必学】`
+### 第 2 课 结构化二进制编码：Protobuf、JSON、TLV 与压缩魔数（Gzip/Zlib） `【核心必学】`
 
 高频接口常采用二进制 **TLV（Tag-Length-Value）** 思路压缩字段名开销。Protobuf 是代表性实现，其字段头使用 `varint` 编码 `(field_number << 3) | wire_type`。
 
@@ -134,7 +136,9 @@ def sniff_and_decompress(blob: bytes) -> tuple[str, bytes]:
     return "unknown/raw-or-encrypted", blob
 ```
 
-### 第 4 课 密码学哈希函数：从 MD5/SHA-1 的淘汰到 SHA-256 / SHA-3 `【核心必学】`
+### 第 3 课 密码学哈希函数：从 MD5/SHA-1 的淘汰到 SHA-256 / SHA-3等 2 个连续主题
+
+#### 1. 密码学哈希函数：从 MD5/SHA-1 的淘汰到 SHA-256 / SHA-3
 
 密码学哈希必须满足三个安全属性：**原像不可逆（单向性）**、**雪崩效应**（改动 1 bit 导致输出约 50% bit 翻转）与**抗碰撞性**（难以找到两条不同输入算出相同摘要）。
 
@@ -163,9 +167,9 @@ def sha256_file(path: str, chunk_size: int = 1024 * 1024) -> str:
 #     digest = hashlib.file_digest(f, "sha256").hexdigest()
 ```
 
-**工程选型提示**：需要跨网核验且必须防止单文件篡改时，单用 `SHA-256` 仅防“传输误码或镜像意外损坏”，需搭配独立离线私钥的**数字签名**（见第 17 课）才防镜像站被黑客整体替换。
+**工程选型提示**：需要跨网核验且必须防止单文件篡改时，单用 `SHA-256` 仅防“传输误码或镜像意外损坏”，需搭配独立离线私钥的**数字签名**（见第 9 课）才防镜像站被黑客整体替换。
 
-### 第 5 课 消息认证码（HMAC）与恒定时间比对防时序侧信道 `【核心必学】`
+#### 2. 消息认证码（HMAC）与恒定时间比对防时序侧信道
 
 - 裸 `SHA-256(body)` 无法防篡改——中间人修改正文后重新计算即可冒充。 **HMAC（`HMAC-SHA256`）** 通过标准双层填充结构绑定共享密钥，既防伪造又免疫 Merkle-Damgård 哈希（MD5/SHA-1/SHA-256）的**长度扩展攻击（Length Extension Attack）**。
 
@@ -198,7 +202,7 @@ def verify_webhook(secret: bytes, timestamp: str, body: bytes, sig: str) -> bool
 | 比对方式 | `expected == received_sig` | `hmac.compare_digest(expected, received_sig)` |
 | 重放防护 | 只签 `body` 不含时间戳 | 将 `timestamp` 纳入签名并在服务端校验窗口 |
 
-### 第 6 课 口令哈希专精：为什么存密码绝不能用裸 SHA-256？ `【核心必学】`
+### 第 4 课 口令哈希专精：为什么存密码绝不能用裸 SHA-256？ `【核心必学】`
 
 - `SHA-256` 追求极速（单张消费级显卡每秒可枚举数十亿次），直接用于存储口令在数据库泄露后会被快速撞库。
 - 口令存储必须使用 **Memory-Hard（内存困难）带随机盐慢哈希**：**`Argon2id`（OWASP 首推）**、**`scrypt`** 或 **`bcrypt`**（具体内存与迭代参数按硬件性能基准调整，参考 OWASP Password Storage Cheat Sheet 最新文档）。
@@ -227,9 +231,12 @@ def verify_password(password: str, stored: str) -> bool:
 登录验证永远是“取回该用户的 `salt` 与参数 → 对输入口令重算慢哈希 → 恒定时间比对”，**绝不存在“解密数据库密码”的操作**。
 
 ---
-## 阶段二：对称加密与认证加密（AEAD）实战防坑（第 7–12 课）
 
-### 第 7 课 对称加密核心概念：分组密码、流密码与密钥长度 `【核心必学】`
+## 阶段二：对称加密与认证加密（AEAD）实战防坑（第 5–6 课）
+
+### 第 5 课 对称加密核心概念：分组密码、流密码与密钥长度等 3 个连续主题
+
+#### 1. 对称加密核心概念：分组密码、流密码与密钥长度
 
 对称加密收发双方共用同一把秘密密钥，单核吞吐量可达 GB/s 级别，负责互联网与磁盘中几乎全部大体积正文的加密。
 
@@ -240,7 +247,7 @@ def verify_password(password: str, stored: str) -> bool:
 | **AES** | 分组密码（128 bit 块） | **128 / 256 bit** | **标准首选**，x86/ARM 广泛内置硬件指令 |
 | **ChaCha20** | 流密码 | **256 bit** | **标准首选**，无 AES 硬件加速芯片上极快且抗缓存时序攻击 |
 
-### 第 8 课 致命陷阱：为什么 `AES-ECB` 模式绝对禁止使用？ `【核心必学】`
+#### 2. 致命陷阱：为什么 `AES-ECB` 模式绝对禁止使用？
 
 **ECB（Electronic Codebook）** 独立加密每个 16 字节分组：相同明文块必然输出相同密文块，会保留数据统计轮廓（经典的“ECB 企鹅图”），且攻击者可直接复制或调换密文块篡改业务语义。
 
@@ -259,7 +266,7 @@ good.init(Cipher.ENCRYPT_MODE, secretKey, new GCMParameterSpec(128, iv));
 
 代码审计规则：全局搜索 `getInstance("AES")`、`"ECB"`、`MODE_ECB`、`aes-128-ecb`，凡用于业务数据加密一律列为高危整改项。
 
-### 第 9 课 `AES-CBC` 的填充隐患与现代王者：`AES-GCM` / `ChaCha20-Poly1305`（AEAD） `【核心必学】`
+#### 3. AES-CBC` 的填充隐患与现代王者：`AES-GCM` / `ChaCha20-Poly1305`（AEAD）
 
 | 工作模式 | 加密保密 | 防篡改认证 | 常见误用风险 | 建议 |
 | :--- | :---: | :---: | :--- | :---: |
@@ -279,7 +286,10 @@ good.init(Cipher.ENCRYPT_MODE, secretKey, new GCMParameterSpec(128, iv));
 - **Nonce 生死铁律**：`Nonce` **无需保密**，直接随密文传输；但在同一把密钥下 **绝对禁止重复**（一旦复用，攻击者可异或还原明文并伪造 Poly1305/GHASH 认证标签）。 当单把密钥加密次数逼近 `2^32` 次时必须轮换密钥，或使用随机 24 字节 Nonce 的 `XChaCha20-Poly1305`。
 
 - **兼容老式 `AES-CBC` 系统的唯一安全姿势（Encrypt-then-MAC）**：若因历史协议限制暂不能切 `AES-GCM`，必须遵循 **“先用独立 `enc_key` 做 `AES-CBC`（每次随机 16B IV），再对 `IV || ciphertext` 用独立 `mac_key` 计算 `HMAC-SHA256`”**；解密前先恒定时间验 MAC，失败立即统一报错，绝不向外部区分“填充错误”与“MAC 错误”（彻底阻断 Padding Oracle）。
-### 第 10 课 随机数生死线：伪随机 `Math.random()` vs 密码学安全随机（CSPRNG） `【核心必学】`
+
+### 第 6 课 随机数生死线：伪随机 `Math.random()` vs 密码学安全随机（CSPRNG）等 3 个连续主题
+
+#### 1. 随机数生死线：伪随机 `Math.random()` vs 密码学安全随机（CSPRNG）
 
 普通 PRNG（如 Mersenne Twister、LCG）以可复现统计分布为目标，已知若干输出或启动时间戳即可反推后续值，绝不能用于密钥、Nonce、Salt、Session ID 或短信验证码。
 
@@ -291,7 +301,7 @@ good.init(Cipher.ENCRYPT_MODE, secretKey, new GCMParameterSpec(128, iv));
 | **Java / Kotlin** | `java.util.Random` | `java.security.SecureRandom` |
 | **Rust** | 非加密 RNG 种子 | `getrandom` / `rand::rngs::OsRng` |
 
-### 第 11 课 密钥派生（KDF）：口令派生与主密钥拆分（Argon2 / PBKDF2 / HKDF） `【进阶精通】`
+#### 2. 密钥派生（KDF）：口令派生与主密钥拆分（Argon2 / PBKDF2 / HKDF）
 
 严禁直接把 `"MyCat2026!"` 补零当 AES 密钥，也严禁让同一把密钥同时承担加密与 HMAC 签名（遵循**一钥一用**原则）。
 
@@ -311,7 +321,7 @@ enc_key = derive_subkey(master, salt, b"app-v1:aes-gcm-enc")
 mac_key = derive_subkey(master, salt, b"app-v1:hmac-sha256-auth")
 ```
 
-### 第 12 课 交互实验室：编码实时转换、算法常量特征与工程选型速查 `【零基础必修】`
+#### 3. 交互实验室：编码实时转换、算法常量特征与工程选型速查
 
 使用下方离线实验台测试文本在 UTF-8 Hex / Base64 / URL 之间的转换结果，并对照「算法特征与常量速查」及「工程安全选型清单」：
 
@@ -321,9 +331,11 @@ mac_key = derive_subkey(master, salt, b"app-v1:hmac-sha256-auth")
 
 ---
 
-## 阶段三：非对称加密、数字签名与 PKI 证书信任链（第 13–18 课）
+## 阶段三：非对称加密、数字签名与 PKI 证书信任链（第 7–9 课）
 
-### 第 13 课 非对称加密原理：公钥与私钥如何解决“千里送钥匙”难题？ `【核心必学】`
+### 第 7 课 非对称加密原理：公钥与私钥如何解决“千里送钥匙”难题？等 2 个连续主题
+
+#### 1. 非对称加密原理：公钥与私钥如何解决“千里送钥匙”难题？
 
 | 操作目标 | 发送方使用 | 接收方使用 | 安全效果 |
 | :--- | :--- | :--- | :--- |
@@ -339,7 +351,8 @@ mac_key = derive_subkey(master, salt, b"app-v1:hmac-sha256-auth")
 - 不要把“加密”与“签名”混为一谈：加密保护机密性，签名证明持有私钥并对内容负责；签名不自动保密，加密不自动证明 sender 身份。
 - 需要同时保密和认证时使用 AEAD（如 AES-GCM 或 ChaCha20-Poly1305），每次加密使用唯一 nonce，防止重放；不要把 ECB 模式、固定 IV 或自己设计的协议用于生产。 公钥的真实性靠证书/PKI 或可信渠道，否则攻击者可以替换公钥。
 - 不要自行实现密码算法或把密钥硬编码在客户端；使用成熟库、密钥管理、轮换和固定测试向量。 验收产出是一张“机密性/完整性/身份认证/密钥交换”对应表和一个混合加密流程；不同场景按要求选择合适的算法。
-### 第 14 课 RSA vs 椭圆曲线（ECC / Ed25519 / X25519） `【核心必学】`
+
+#### 2. RSA vs 椭圆曲线（ECC / Ed25519 / X25519）
 
 | 算法 | 典型推荐参数 | 近似安全强度 | 签名/公钥尺寸 | 新项目建议 |
 | :--- | :---: | :---: | :---: | :--- |
@@ -356,7 +369,9 @@ openssl genpkey -algorithm ED25519 -out ed25519.key
 openssl pkey -in ed25519.key -pubout -out ed25519.pub
 ```
 
-### 第 15 课 数字证书（X.509）、CA 信任链与为什么浏览器会弹红叉警告？ `【核心必学】`
+### 第 8 课 数字证书（X.509）、CA 信任链与为什么浏览器会弹红叉警告？等 2 个连续主题
+
+#### 1. 数字证书（X.509）、CA 信任链与为什么浏览器会弹红叉警告？
 
 单凭服务器主动出示的一把公钥，客户端无法区分它是目标网站还是中间人。**PKI（公钥基础设施）** 通过层次化签名链建立信任：
 
@@ -381,7 +396,8 @@ openssl s_client -connect example.com:443 -servername example.com </dev/null 2>/
 ```
 
 遇到浏览器“连接不是私密连接 / 证书无效”红页告警时，**停止点击“继续前往”**；需核查证书是否过期、域名是否一致或当前公共网络是否存在中间人劫持。
-### 第 16 课 拆解一次完整的 TLS 1.3 握手 `【核心必学】`
+
+#### 2. 拆解一次完整的 TLS 1.3 握手
 
 TLS 1.3 剔除了 RSA 静态密钥传输、CBC、RC4、SHA-1、MD5 等弱套件，正常新建连接只需 **1-RTT** 即可进入加密通信：
 
@@ -398,7 +414,9 @@ Client                                          Server
 
 - 四类安全目标对应关系：**防窃听**靠 AEAD 对称加密；**防篡改**靠 AEAD Tag 与握手 `Finished` HMAC；**防冒充**靠 X.509 证书与 `CertificateVerify` 非对称签名；**前向保密（PFS）**靠每次握手临时生成的 `X25519` / `ECDHE` 密钥对（即使未来服务器长期私钥泄露，历史上抓下的流量仍无法解密）。
 
-### 第 17 课 代码签名与供应链信任：APK、EXE、Git Commit 与软件哈希核验 `【核心必学】`
+### 第 9 课 代码签名与供应链信任：APK、EXE、Git Commit 与软件哈希核验等 2 个连续主题
+
+#### 1. 代码签名与供应链信任：APK、EXE、Git Commit 与软件哈希核验
 
 - 若官网或镜像同时被入侵，放在同一服务器上的明文 `SHA256SUMS` 可被一并篡改。
 - 完整信任链需要**离线私钥签名的数字签名**（GPG / Sigstore Cosign / Windows Authenticode / Apple Notarization / Android APK Signature Scheme v2+）。
@@ -414,7 +432,7 @@ sha256sum -c SHA256SUMS --ignore-missing
 gpg --verify SHA256SUMS.asc SHA256SUMS
 ```
 
-### 第 18 课 密钥管理（KMS / Vault / 环境变量）与信封加密 `【核心必学】`
+#### 2. 密钥管理（KMS / Vault / 环境变量）与信封加密
 
 硬编码在源码或移动端包体里的密钥等同公开。企业级存储常采用**信封加密（Envelope Encryption）**：
 
@@ -450,9 +468,9 @@ regexes = ['''AKIAFAKE[A-Z0-9]+''', '''sk_fake_[A-Za-z0-9_-]+''']
 
 ---
 
-## 阶段四：代码与二进制审计中的密码学特征识别实战（第 19–24 课）
+## 阶段四：代码与二进制审计中的密码学特征识别实战（第 10–13 课）
 
-### 第 19 课 如何在蓝队分析与代码审计中快速认出标准密码学算法？ `【进阶精通】`
+### 第 10 课 如何在蓝队分析与代码审计中快速认出标准密码学算法？ `【进阶精通】`
 
 分析自有编译产物或隔离授权样本时，标准密码学算法常携带公开固定的数学常量（魔数）与查表特征：
 
@@ -487,7 +505,9 @@ def scan_bytes(data: bytes) -> list[tuple[str, int]]:
     return hits
 ```
 
-### 第 20 课 熵值分析（Shannon Entropy）：定位高熵密文与疑似密钥 `【进阶精通】`
+### 第 11 课 熵值分析（Shannon Entropy）：定位高熵密文与疑似密钥等 2 个连续主题
+
+#### 1. 熵值分析（Shannon Entropy）：定位高熵密文与疑似密钥
 
 香农熵衡量字节或字符分布的随机程度：`H = -Σ p_i \log_2 p_i`。普通英文文本熵约 `3.5–5.0`，高度压缩或高质量加密后的二进制数据接近理论上限 `8.0` bits/byte。
 
@@ -517,7 +537,7 @@ print("随机字节:", round(shannon_entropy(os.urandom(2048)), 2))            #
 | `5.5 – 6.8` | 编译后的常规机器码（x86/ARM `.text`） | 正常二进制代码段 |
 | `7.2 – 8.0` | 高压缩包、媒体资源、加壳段或密文 | 先验魔数（PNG/ZIP/Gzip），再查加密 |
 
-### 第 21 课 代码白盒审计：十大密码学误用「错误 vs 正确」对照表 `【核心必学】`
+#### 2. 代码白盒审计：十大密码学误用「错误 vs 正确」对照表
 
 | # | 错误写法（反模式） | 正确写法 |
 | :---: | :--- | :--- |
@@ -532,15 +552,18 @@ print("随机字节:", round(shannon_entropy(os.urandom(2048)), 2))            #
 | 9 | 自创加密或 `sha256(secret + msg)` | 标准 `HMAC-SHA256` 与成熟密码学库 |
 | 10 | `DES` / `3DES` / `RC4` / `TLS 1.0/1.1` | `AES-GCM` / `ChaCha20` + `TLS 1.2/1.3` |
 
-### 第 22 课 量子计算与后量子密码（PQC）理性科普 `【看方向选学】`
+### 第 12 课 量子计算与后量子密码（PQC）理性科普等 2 个连续主题
+
+#### 1. 量子计算与后量子密码（PQC）理性科普
 
 - **事实边界**：可威胁主流 RSA/ECC 的大规模容错量子计算机仍处于长期演进阶段；但“先采集、后解密（Harvest Now, Decrypt Later）”风险促使长期保密通信提前升级。
 - **对称与哈希抗性**：`AES-256` 与 `SHA-256/512` 对已知量子算法（Grover）仍具高强度，维持 ≥ 256 位密钥/输出即可。
 - **非对称迁移标准**：NIST 已发布首批后量子标准（以 [NIST PQC 官网](https://csrc.nist.gov/projects/post-quantum-cryptography) 最新公告为准）：**ML-KEM（FIPS 203，原 Kyber，密钥封装）**、**ML-DSA（FIPS 204，原 Dilithium，数字签名）**、**SLH-DSA（FIPS 205，原 SPHINCS+，哈希签名）**。
 - **业务落地方式**：业务代码无需手写 PQC 算法，保持 OpenSSL、浏览器、操作系统与云网关更新，即可逐步启用 **X25519 + ML-KEM 混合密钥交换**。
 
-### 第 23 课 安全使用成熟密码学库：带版本化密钥的 Python `AESGCM` 封装 `【核心必学】`
-#### 核心内容
+#### 2. 安全使用成熟密码学库：带版本化密钥的 Python `AESGCM` 封装
+
+##### 核心内容
 
 **一句话：安全使用成熟密码学库：带版本化密钥的 Python AESGCM 封装。**
 
@@ -587,10 +610,11 @@ assert cipher.decrypt(tok, aad) == b"demo-sensitive-value"
 | **Go** | 标准库 `crypto/*` + `golang.org/x/crypto` | `cipher.NewGCM`、`chacha20poly1305`、`argon2` |
 | **Node.js** | 内置 `node:crypto` | `createCipheriv('aes-256-gcm', ...)`、`timingSafeEqual` |
 | **Java / Kotlin** | JCA + BouncyCastle / Google Tink | `AES/GCM/NoPadding`（推荐优先用 Tink 降低误用） |
-#### 核查与边界
+##### 核查与边界
 
 | **Rust** | RustCrypto / `ring` | `aes-gcm`、`chacha20poly1305`、`ed25519-dalek` |
-### 第 24 课 毕业演练：自有项目密码学与凭据体检清单 `【求职考证】`
+
+### 第 13 课 毕业演练：自有项目密码学与凭据体检清单 `【求职考证】`
 
 对本地自有项目执行以下 4 项验收操作：
 1. **静态关键词清查**：检索 `MD5`、`SHA1`、`ECB`、`DES`、`RC4`、`Math.random`、`verify=False`、`InsecureSkipVerify`、`setInsecure` 及硬编码密钥前缀，形成待改清单。
@@ -693,6 +717,7 @@ import struct
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+# 用同一套 AEAD API 演示信封头中的密钥版本切换。
 
 KEYRING = {
     1: AESGCM(AESGCM.generate_key(bit_length=256)),
@@ -842,24 +867,6 @@ rotate=ok old_kid=1 new_kid=2 tamper=rejected algorithm=AES-256-GCM
 <p>双方共享密钥时 MAC 证明持有者；需要公开验签和不可伪造归属时用非对称签名，但都需管理算法与密钥生命周期。</p>
 </details>
 
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条要点
-1. **使用公开检验标准算法与成熟库**：`Argon2id`/`scrypt` 存密码、`AES-256-GCM`/`ChaCha20-Poly1305` 加密、`HMAC-SHA256` 验签、`Ed25519` 签名、`CSPRNG` 产生随机源。
-2. **数据识别按三步推进**：先判 **Hex / Base64 / URL 编码** → 再查前 4 字节是否为 **Gzip / Zlib / ZIP / zstd 压缩魔数** → 最后判断是否进入加密层或私有二进制协议。
-3. **审计优先看三类高危坑**：Java `Cipher.getInstance("AES")` 默认 ECB、固定常量 IV/Nonce、以及关闭 TLS 证书校验（`verify=False` / `setInsecure()`）。
-
-### 二、常见问题与排查顺序
-- 遇到 `AES-GCM` 固定 Nonce 或历史裸 MD5 密码库时：① 立刻生成带新 `kid` 的主密钥并修复代码为每次随机 Nonce；② 存量密码采用“旧哈希外套 Argon2id 过渡 + 登录成功无感升级纯 Argon2id”的平滑迁移方案；③ 接入 CI 静态规则与 `gitleaks` 防止回归。
-
-### 三、随身工具箱
-- Python 标准库 `hashlib` / `hmac` / `secrets` / `base64` 与 `cryptography`
-- `openssl` CLI（证书链查看、Ed25519 密钥生成、TLS 诊断）
-- OWASP Cheat Sheet Series（选型与参数核对）
-
-> **工程口诀**：编码哈希莫混加密 → 密码慢算加盐底 → 数据认证用 AEAD → 密钥托管常轮换。
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -878,15 +885,3 @@ rotate=ok old_kid=1 new_kid=2 tamper=rejected algorithm=AES-256-GCM
 | **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
 | **`APK`** | Android Package | Android 应用安装包（`.apk`） |
 | **`PKI`** | Public Key Infrastructure | 靠数字证书与签发机构（CA）建立可信身份的体系 |
-
-
-### 精通级毕业验收项目与交付标准（实用密码学工程与常见编码/算法识别实战）
-
-- **综合实战任务**：仅在自有/授权本地靶场完成一次「漏洞复现 → 根因定位 → 最小修复 → 回归验证」报告。核心检验术语：`AES`、`HMAC`、`SHA-256`、`TLS`。
-- **安全与边界红线**：严禁对未授权目标执行扫描、渗透或攻击。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 附可复现证据与修复前后对比，不留新绕过口 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只靠扫描器导出报告不验证，或只在前端做假拦截 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

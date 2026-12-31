@@ -1,4 +1,4 @@
-# PyTorch、RAG 工程化、测评与本地推理部署（24 课 + 4 附录）
+# PyTorch、RAG 工程化、测评与本地推理部署（14 课 + 4 附录）
 
 
 > **安全与合规红线**：下载开源模型权重优先认准官方可信仓库与 `.safetensors` 格式（避免来历不明的 `.pkl` / `.pt` Pickle 文件在反序列化时执行恶意代码）；遗留 PyTorch checkpoint 加载显式传 `weights_only=True`；Ollama/vLLM 默认仅绑定 `127.0.0.1` 禁裸露公网；API Key 禁硬编码入库；涉及用户隐私数据须本地或合规私有化部署。
@@ -152,9 +152,11 @@ for epoch in range(3):
 
 - **标准调度器配方**：`Warmup`（前 5% 步数线性预热，防初始大梯度冲毁权重）+ `CosineAnnealingLR`（后期细步收敛）。
 
-## 阶段二：Transformer 与微调直觉（第 6–10 课）
+## 阶段二：Transformer 与微调直觉（第 6–7 课）
 
-### 第 6 课 `【进阶精通】` Tokenizer（词元）与为什么中文有时更费 Token
+### 第 6 课 Tokenizer（词元）与为什么中文有时更费 Token等 4 个连续主题
+
+#### 1. Tokenizer（词元）与为什么中文有时更费 Token
 
 - **工作原理**：文本经 BPE / SentencePiece 子词表切分为整数 Token ID 序列后才能输入 Embedding。
 - **三大工程影响**：
@@ -162,12 +164,12 @@ for epoch in range(3):
   2. **字符级任务盲区**：大模型看不到单词内逐字母拼写，遇到“统计某词含几个字母 r”容易数错（因为整个词块只对应 1–2 个整数 ID）。
   3. **计费与限长口径**：API 账单、`max_model_len` 与 `max_tokens` 一律按 Token 计数，非按字符数。
 
-### 第 7 课 `【进阶精通】` 自注意力机制（Self-Attention）白话直觉
+#### 2. 自注意力机制（Self-Attention）白话直觉
 
 - **类比（图书馆检索）**：`Query (Q)` 是当前词发出的查询，`Key (K)` 是句子里每个词的索引标签，`Value (V)` 是每个词携带的实际语义。通过 `(Q @ K^T) / √d_k` 计算相关性得分，经 `softmax(dim=-1)` 归一为概率权重，再加权汇聚 `V`。
 - **多头注意力（Multi-Head）**：将特征维 `d_model` 均分到 `H` 个子空间并行计算（如 `4096 / 32 = 128`），分别捕获语法结构、指代关系、长程主题等不同维度信息。
 
-### 第 8 课 `【核心必学】` 什么时候用 Prompt、RAG 还是微调（Fine-Tuning）？
+#### 3. 什么时候用 Prompt、RAG 还是微调（Fine-Tuning）？
 
 严格按成本从低到高决策，禁止跳过前两层盲目微调：
 
@@ -177,7 +179,7 @@ for epoch in range(3):
 | **第 2 层** | **RAG（混合检索 + 重排）** | 私有文档、高频更新知识、**必须可溯源引用** | 低–中（改知识只需重建索引） |
 | **第 3 层** | **LoRA（轻量微调大模型的插件补丁） / QLoRA 微调** | 固定特定格式/领域术语、或大模型蒸馏给小模型降延迟 | 中–高（需高质量清洗样本与 Eval） |
 
-### 第 9 课 `【进阶精通】` LoRA / QLoRA 高效微调原理
+#### 4. LoRA / QLoRA 高效微调原理
 
 - **原理拆解**：冻结预训练权重 `W0`（shape `[d_out, d_in]`），旁路挂两个极瘦的低秩矩阵 `B ([d_out, r])` 与 `A ([r, d_in])`（秩 `r` 常取 `8/16/32`）。前向输出 `W0·x + (alpha/r) * B·A·x`。初始化 `A` 随机、`B` 全零，确保训练起点等价原模型；上线前 `merge_and_unload()` 合并进 `W0`，推理零额外开销。
 - **QLoRA 显存优势**：基座权重以 `4-bit NF4` 量化冻结，仅用 `bf16` 训练约 0.5%–2% 的旁路 LoRA 参数并配分页 8-bit 优化器，让单张 16–24GB 消费级显卡即可跑通 7B/8B 微调实验（实际显存以 `seq_len` 与 `batch_size` 实测为准）。
@@ -191,7 +193,7 @@ for epoch in range(3):
 
 *(注：数值为教学粗估，随 `max_length`、`batch_size`、`target_modules` 与框架版本显著波动，以 `nvidia-smi` 实测为准)*
 
-### 第 10 课 `【核心必学】` 安全权重格式：`safetensors` vs 高危 `pickle`
+### 第 7 课 `【核心必学】` 安全权重格式：`safetensors` vs 高危 `pickle`
 
 - **风险本质**：传统 `.pkl` / `.pt` / `.pth` 依赖 Python `pickle` 反序列化，恶意构造的文件可在 `torch.load()` 瞬间执行任意系统命令。
 - **安全规范清单**：
@@ -219,9 +221,9 @@ def audit_model_dir(model_dir: str):
             print(f"[安全-safetensors] {p.name} sha256={h.hexdigest()[:16]}...")
 ```
 
-## 阶段三：生产级 RAG 检索增强工程（第 11–15 课）
+## 阶段三：生产级 RAG 检索增强工程（第 8–10 课）
 
-### 第 11 课 `【核心必学】` 文档解析与分块（Chunking）生死线
+### 第 8 课 `【核心必学】` 文档解析与分块（Chunking）生死线
 
 - **工程真相**：RAG 答非所问，约 80% 源自解析毁掉表格/排版，或硬按固定字符切断了标题与正文关联。
 - **三种高质量切块策略**：
@@ -253,7 +255,9 @@ def chunk_markdown(md_text: str, max_chars: int = 400, overlap: int = 60) -> lis
     return chunks
 ```
 
-### 第 12 课 `【核心必学】` Embedding 向量检索与混合检索（BM25 + 向量）
+### 第 9 课 Embedding 向量检索与混合检索（BM25 + 向量）等 2 个连续主题
+
+#### 1. Embedding 向量检索与混合检索（BM25 + 向量）
 
 - **互补原理**：向量检索擅长同义词语义匹配（“电脑卡顿”→“性能优化”），但对精确报错码 `ERR_5042`、产品型号 `RTX-4090D`、法规条文号极易漏召回；BM25 关键词检索恰好相反。
 - **RRF（倒数排名融合）最小可运行代码（零外部依赖）**：
@@ -272,7 +276,7 @@ vec_top = ["doc_faq", "doc_err", "doc_guide"]
 print(rrf_fuse([bm25_top, vec_top]))  # doc_err 与 doc_faq 双路命中排名居首
 ```
 
-### 第 13 课 `【进阶精通】` Reranker 重排器：把 Top 20 精准洗成 Top 5
+#### 2. Reranker 重排器：把 Top 20 精准洗成 Top 5
 
 - **双塔 vs 交叉编码器**：初筛向量库采用 Bi-Encoder（文档预先算向量，查询毫秒级对比，但问与答之间无细粒度交互）；**Reranker（Cross-Encoder，如 BGE-Reranker）** 将 `(query, passage)` 拼在一起过 Transformer 注意力逐字比对打分，精度高得多但耗时略增。
 - **标准漏斗**：`BM25 Top-30 + Vector Top-30 → RRF 去重 Top-25 → Reranker 精排 Top-5 → LLM 生成`（通常仅增加 30–120 ms，却大幅压缩输入 Token 并减少幻觉）。
@@ -295,7 +299,9 @@ def rag_answer(query: str, user_claims: dict) -> dict:
     return generate_with_citations(query, ranked, temperature=0.1)
 ```
 
-### 第 14 课 `【核心必学】` 强制引用出处与拒答机制
+### 第 10 课 强制引用出处与拒答机制等 2 个连续主题
+
+#### 1. 强制引用出处与拒答机制
 
 - **Prompt 双重硬约束**：
   1. 将召回块按 `[1] 来源: 文件名#页码\n内容` 编号注入上下文，要求每条关键结论后附 `[编号]`，前端将 `[1]` 渲染为可点开核验原文的卡片。
@@ -307,7 +313,7 @@ def rag_answer(query: str, user_claims: dict) -> dict:
 
 拒答不是一句“不知道”：区分无权限、没有资料、资料过期、问题模糊和模型能力不足，分别提示申请权限、补充范围、查看最新版本或转人工。接口输出可包含 `answer`、`citations`、`confidence`、`reason`、`fallback`，日志保存检索分数与校验结果；验收用支持、无支持、冲突、恶意注入和无权限样例，指标看引用准确率、支持率和错误拒答率。错误做法是把相似度最高片段强塞给模型、引用只显示文件名不核对内容、或为降拒答率放行无证据回答；可追溯性比语言流畅更重要。
 
-### 第 15 课 `【进阶精通】` RAG 权限隔离（多租户防越权泄密）
+#### 2. RAG 权限隔离（多租户防越权泄密）
 
 - **高危错误做法**：先把全公司文档（含薪资表、他部门合同）召回进 Prompt，再写“如果用户不是管理员不要说出薪资”——**一次简单的提示词注入即可套出全部上下文。**
 - **正确架构（Pre-Filtering 前置硬过滤）**：
@@ -322,9 +328,9 @@ def rag_answer(query: str, user_claims: dict) -> dict:
 [Rerank] → [LLM 生成 + 引用校验]
 ```
 
-## 阶段四：AI 测评（Eval）与可观测性（第 16–19 课）
+## 阶段四：AI 测评（Eval）与可观测性（第 11–12 课）
 
-### 第 16 课 `【核心必学】` 没有 Eval 就没有工程：先建 50 题黄金测试集
+### 第 11 课 `【核心必学】` 没有 Eval 就没有工程：先建 50 题黄金测试集
 
 - **配比建议（50–100 题起步）**：
   - `60%` 真实高频核心问答；
@@ -359,7 +365,9 @@ def eval_retrieval_and_refusal(cases: list[dict], preds: list[dict], k: int = 5)
   2. 若 `Recall@5 >= 0.90` 但回答依然出错：排查 `temperature` 是否过高、引用编号 Prompt 是否过松、上下文是否被无关噪音块挤占。
   3. 若拒答准确率低（模型强行编造）：加低分阈值拦截（Reranker top-1 score 低于阈值直接走兜底回复）。
 
-### 第 17 课 `【进阶精通】` RAG 关键指标：召回率、忠实度与相关性
+### 第 12 课 RAG 关键指标：召回率、忠实度与相关性等 3 个连续主题
+
+#### 1. RAG 关键指标：召回率、忠实度与相关性
 
 按 **RAG 三角定位表** 先拆解故障层级再动手修改：
 
@@ -369,7 +377,7 @@ def eval_retrieval_and_refusal(cases: list[dict], preds: list[dict], k: int = 5)
 | **`Faithfulness`（忠实度）** | 回答每句话是否都能被召回原文支撑 | 大模型脑补幻觉 / 温度过高 | 降 `temperature` 至 `0–0.2`、强化引用约束、加低分拒答 |
 | **`Answer Relevance`** | 是否正面回答且格式精炼 | 提问含糊 / 多轮指代丢失 | 增加 Query Rewrite（补全指代）与输出模板 |
 
-### 第 18 课 `【进阶精通】` LLM-as-a-Judge 自动化评审与人工抽检
+#### 2. LLM-as-a-Judge 自动化评审与人工抽检
 
 - **设计规范**：使用独立强模型按明确 **0/1/2 分评分细则（Rubric）** 评审，并强制要求模型“先输出核验依据 reasoning，再输出最终 score JSON”，降低盲目打分噪声。
 - **LLM-as-a-Judge 忠实度评审 Prompt 模板**：
@@ -385,7 +393,7 @@ def eval_retrieval_and_refusal(cases: list[dict], preds: list[dict], k: int = 5)
 
 - **偏见防范**：评审模型天然存在 **位置偏见**（A/B 对比时偏好靠前项，须交换顺序评两次取平均）、**长度偏见**与**同家族偏好**；上线前必须抽检 20–30 条与人类专家标注计算一致率。
 
-### 第 19 课 `【核心必学】` 成本、延迟（TTFT / TPS）与提示词版本管理
+#### 3. 成本、延迟（TTFT / TPS）与提示词版本管理
 
 - **核心性能口径**：
   - **`TTFT`（Time To First Token）**：首字延迟，决定用户体感“是否卡顿”；交互式场景必须开启 SSE 流式返回。
@@ -401,9 +409,11 @@ def eval_retrieval_and_refusal(cases: list[dict], preds: list[dict], k: int = 5)
 | LLM Prefill（生成首字） | `200–800 ms` | 输入拼接过长、未开 Prefix Caching |
 | LLM Decode（流式 SSE） | `20–40 ms/tok` | 并发过高触发排队或显存带宽瓶颈 |
 
-## 阶段五：量化、本地推理与上线部署（第 20–24 课）
+## 阶段五：量化、本地推理与上线部署（第 13–14 课）
 
-### 第 20 课 `【核心必学】` 量化原理与显存（VRAM）估算器
+### 第 13 课 量化原理与显存（VRAM）估算器等 3 个连续主题
+
+#### 1. 量化原理与显存（VRAM）估算器
 
 - **量化精度字节速查表**（权重显存粗估 ≈ `参数量(B) × 每参字节 × 1.15`）：
 
@@ -418,7 +428,7 @@ def eval_retrieval_and_refusal(cases: list[dict], preds: list[dict], k: int = 5)
 
 <!-- WIDGET:llm_vram_estimator -->
 
-### 第 21 课 `【核心必学】` 个人/内网极速本地部署：`Ollama`
+#### 2. 个人/内网极速本地部署：`Ollama
 
 - 从 [Ollama 官网](https://ollama.com/) 安装后，运行示例（具体模型标签以官网最新列表为准）：
 
@@ -431,7 +441,7 @@ ollama ps                  # 核验 GPU/CPU 卸载比例（争取 100% GPU）
 - **OpenAI 兼容接口**：默认监听本机 `http://127.0.0.1:11434/v1`。
 - **安全红线**：**禁止无鉴权将 `11434` 端口暴露至公网**（Docker 中须写 `-p 127.0.0.1:11434:11434`）；如需内网多人共享，前置反向代理鉴权与限流。
 
-### 第 22 课 `【进阶精通】` 高并发生产推理：`vLLM` 与 PagedAttention
+#### 3. 高并发生产推理：`vLLM` 与 PagedAttention
 
 - **为什么生产多用户不用原生 `model.generate()`**：静态批处理要等最长请求结束，且连续 KV 显存预留导致 60%+ 碎片浪费。
 - **`vLLM` 两大核心机制**：
@@ -451,13 +461,15 @@ python -m vllm.entrypoints.openai.api_server \
 
 *(注：参数以当前安装的 `vLLM` 官方最新文档为准；API Key 通过环境变量传入)*
 
-### 第 23 课 `【核心必学】` AI 应用安全红线（防提示词注入、越狱与 PII 泄露）
+### 第 14 课 AI 应用安全红线（防提示词注入、越狱与 PII 泄露）等 2 个连续主题
+
+#### 1. AI 应用安全红线（防提示词注入、越狱与 PII 泄露）
 
 1. **提示词注入防护（Prompt Injection）**：外部网页/PDF/邮件均属不可信数据，可能夹带越权指令。高危写操作（删库、发邮件、转账）必须经过 **确定性权限校验 + 人工确认**，禁止交给 LLM 自主直调。
 2. **数据脱敏与出网边界**：手机号、身份证号、银行卡号、密钥在进入日志与第三方 API 前须正则/NER 脱敏；涉密文档严格内网部署。
 3. **资源防滥用**：对外接口必配单用户 RPM / 每日 Token 配额、最大输入长度与 `max_tokens` 硬上限，防止恶意刷账单或长文本 DoS。
 
-### 第 24 课 `【进阶精通】` 端到端闭环：RAG 知识库 + 30 题 Eval 对比报告
+#### 2. 端到端闭环：RAG 知识库 + 30 题 Eval 对比报告
 
 基于仓库参考脚手架 `projects/ai-rag-eval-starter/`（或公开技术文档）完成可量化复盘的对比实验：
 
@@ -467,7 +479,7 @@ python -m vllm.entrypoints.openai.api_server \
 
 > **配套实战工程**：[ai-rag-eval-starter](../../projects/ai-rag-eval-starter/README.md) 可直接运行。建议动手：把检索证据、拒答和评测从模型推理层拆开。
 
-#### 毕业最小交付（1 个能拿出手的作品）
+##### 毕业最小交付（1 个能拿出手的作品）
 
 **做什么**：用 PyTorch 训练一个一元线性回归，运行一次本地最小 RAG 打分，并亲眼核对模型产物与证据阈值。
 
@@ -772,35 +784,3 @@ print("正确：每步调用 optimizer.zero_grad(set_to_none=True)，各步 grad
 - **锁文件、模型哈希与数据版本清单**：发布产物包含预处理、tokenizer、标签映射和评估脚本，便于回退。
 
 先用小批次 overfit sanity check 验证代码能学，再逐项扩数据；每次只改一个变量，保存配置与原始日志。
-
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条关键要点
-
-1. 新训练任务第 1 步先跑 **“1-Batch 过拟合测试”**（取 8–16 条样本验证能否将 loss 压到接近 0）；压不下则必有代码/标签/LR/归一化错误。
-2. 推理与验证固定组合 **`model.eval()` + `with torch.inference_mode():`**；RAG 答错优先查 Top-5 召回原文是否包含依据，再改 Prompt。
-3. 支持硬件 `bf16` 的显卡训练优先 `torch.autocast("cuda", dtype=torch.bfloat16)`，稳定性明显优于 `fp16`。
-
-### 二、常见事故复盘与排查顺序
-
-> 典型事故：忘写 `zero_grad()` 导致梯度爆炸；RAG 切块劈断表格导致检索零命中；权限在检索后过滤导致提示词注入泄密。排查顺序：① 单 batch 过拟合验证；② 打印 shape 与 `NaN/Inf`；③ RAG 分离评估 `Recall@k` 与 `Faithfulness`。
-
-### 三、随身工具箱与组合口诀
-
-- **实验追踪与性能分析**：Weights & Biases / TensorBoard / MLflow + `torch.profiler` + `nvtop` / `nvidia-smi dmon`
-- **RAG 评估框架**：Ragas / TruLens + 自建 50 题黄金 JSONL
-- **开发 IDE**：PyCharm / VS Code（Python / Jupyter 扩展）
-
-> **组合口诀**：锁随机种子并过 1-batch 过拟合 → 盯 loss/梯度范数/显存 → RAG 先查召回再调 Prompt → 上线必验权限预过滤与 `.safetensors`。
-
-
-### 精通级毕业验收项目与交付标准（PyTorch、RAG 工程化、测评与本地推理部署）
-
-- **综合实战任务**：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。要求用大白话准确解释本课核心概念并能独立演示。
-- **安全与边界红线**：优先 `.safetensors` 权重，拒跑来源不明 `.pkl/.ckpt`。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 给出可复现随机种子、基线对比与误差分析（不只是刷单一高分） | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

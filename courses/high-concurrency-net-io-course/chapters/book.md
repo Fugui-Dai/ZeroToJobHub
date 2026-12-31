@@ -1,11 +1,11 @@
-# 高并发网络编程与服务端 IO 深入：TCP / TLS / HTTP/2・3 / epoll / Netty / io_uring
+# 高并发网络 IO 深入（15 课 + 2 附录）
 
 
 > **前置知识与本课定位**：请先掌握 [《计算机网络、OS 与系统设计》](../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html) 及 [《Linux 基础》](../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html)。本课回答高并发服务端最核心的底层问题：一台 4 核 8G Linux 服务器如何稳定承载 10 万条长连接？压测时报错 `Cannot assign requested address`、`Too many open files` 或偶发 1–3 秒超时的物理根因是什么？参数与内核行为随发行版内核版本变化，生产变更前请以 Linux 内核与框架官方最新文档为准。
 
 > **主流开发工具与排查环境**：代码与配置编写使用 **VS Code（Remote-SSH / C++ / Go / Rust / Docker / YAML 扩展）** 或 **JetBrains 系列（IntelliJ IDEA / GoLand / CLion）**，不用系统记事本。抓包与压测配合 **Wireshark / tcpdump**、**wrk / k6**、**ss / nstat / ethtool** 与 **perf / async-profiler / pprof**。
 
-## 阶段一：TCP 内核状态机与连接调优（第 1–6 课）
+## 阶段一：TCP 内核状态机与连接调优（第 1–5 课）
 
 ### 零基础术语与硬件瓶颈速查表
 
@@ -93,7 +93,9 @@ UserView user = cache.get(userId, id -> loadFromDb(id));
 - 缓存击穿是某个热点 key 过期时大量请求同时回源，可用单飞/互斥重建、逻辑过期、提前刷新和 stale-while-revalidate，让一个请求重建、其他请求短暂读旧值。 缓存雪崩是大量 key 同时过期或缓存服务故障，应加 TTL 抖动、分批预热、多级缓存、熔断降级、容量告警和恢复限流。
 
 多级缓存要把每一层的命中率、回源量、加载延迟、错误率和容量画在同一张图上。没有数据的缓存命中不代表业务正确，可能是负缓存策略过宽；命中率很高但 P99 差，可能是单次回源拖慢。缓存只是读路径优化，不是数据库的永久替代，核心数据仍需唯一约束、事务和可恢复备份。
+
 ### 第 2 课 `【核心必学】` Socket、Accept 队列与全连接溢出丢包（`backlog`）
+
 #### 核心内容
 
 **一句话：Socket、Accept 队列与全连接溢出丢包（backlog）。**
@@ -137,7 +139,9 @@ server {
 1. `ss -lnt '( sport = :8080 )'`：对比 `Recv-Q`（当前排队数）与 `Send-Q`（队列上限），若 `Recv-Q` 持续接近或等于 `Send-Q` 说明 `accept()` 消费不过来或队列过小。
 2. `nstat -az TcpExtListenOverflows TcpExtListenDrops TcpExtSyncookiesFailed`：计数持续增长即可确认存在队列溢出丢包。
 3. 若进程 CPU 未满但 `accept()` 迟缓，检查是否阻塞在主线程、GC STW 或同步日志锁上。
+
 ### 第 3 课 `【核心必学】` `TIME_WAIT` 与 `CLOSE_WAIT`：排障一眼定生死
+
 #### 核心内容
 
 **一句话：TIME_WAIT 与 CLOSE_WAIT：排障一眼定生死。**
@@ -203,6 +207,7 @@ func goodFetch(ctx context.Context, url string) ([]byte, error) {
     return io.ReadAll(io.LimitReader(resp.Body, 4<<20)) // 限制最大响应体防 OOM
 }
 ```
+
 ### 第 4 课 `【核心必学】` Nagle 算法、`TCP_NODELAY` 与粘包/半包真相
 
 TCP 是面向字节流、无消息边界的协议，好比连续水流，不存在物理意义上的“数据包 A”与“数据包 B”分隔符。所谓“粘包 / 半包”，本质是应用层未定义消息帧边界，而内核与网络设备可任意合并或拆分发送段。
@@ -248,7 +253,9 @@ def recv_frame(sock: socket.socket) -> bytes:
     return recv_exact(sock, length)
 ```
 
-### 第 5 课 `【核心必学】` 拥塞控制、BBR 与长肥管道（BDP）
+### 第 5 课 拥塞控制、BBR 与长肥管道（BDP）等 2 个连续主题
+
+#### 1. 拥塞控制、BBR 与长肥管道（BDP）
 
 传统丢包驱动拥塞算法（如 `CUBIC`）将“偶发丢包”等同于“网络拥塞”，一旦跨海链路或移动 5G 出现 1% 随机丢包便大幅削减拥塞窗口（cwnd），导致带宽利用率暴跌。
 
@@ -278,7 +285,7 @@ sudo sysctl --system
 ss -tin '( dport = :443 )'
 ```
 
-### 第 6 课 `【核心必学】` 长连接心跳、Idle 检测与连接池健康检查
+#### 2. 长连接心跳、Idle 检测与连接池健康检查
 
 运营商 NAT 网关、企业防火墙和云负载均衡（SLB/ALB）通常在连接静默 `60–300 秒` 后静默清除映射条目，既不发 `FIN` 也不发 `RST`。如果依赖 Linux 默认 `tcp_keepalive_time = 7200`（2 小时），连接早已“假死”却仍占用服务资源。
 
@@ -304,9 +311,9 @@ def full_jitter_backoff(attempt: int, base: float = 0.5, cap: float = 30.0) -> f
 
 ---
 
-## 阶段二：TLS 1.3、mTLS、HTTP/2 与 HTTP/3（第 7–11 课）
+## 阶段二：TLS 1.3、mTLS、HTTP/2 与 HTTP/3（第 6–8 课）
 
-### 第 7 课 `【核心必学】` TLS 1.3 握手优化：从 2-RTT 降到 1-RTT 与 0-RTT 风险
+### 第 6 课 `【核心必学】` TLS 1.3 握手优化：从 2-RTT 降到 1-RTT 与 0-RTT 风险
 
 TLS 1.3（RFC 8446）移除了 RC4、SHA-1、静态 RSA 密钥交换及老旧 CBC 模式，强制采用基于 ECDHE 的**前向保密（PFS）**——即便未来服务端长期私钥泄露，攻击者也无法解密此前抓包留存的历史密文。
 
@@ -333,7 +340,10 @@ ssl_session_timeout 10m;
 ssl_session_tickets off; # 多节点未同步轮换票据密钥时建议关闭以保 PFS
 ssl_early_data off;      # 涉及写操作接口默认关闭 0-RTT
 ```
-### 第 8 课 `【核心必学】` mTLS（双向认证）与证书轮换自动化
+
+### 第 7 课 mTLS（双向认证）与证书轮换自动化等 2 个连续主题
+
+#### 1. mTLS（双向认证）与证书轮换自动化
 
 - 普通 HTTPS 仅验证服务端身份；零信任微服务内网的 **mTLS（Mutual TLS）** 要求客户端与服务端双方交换并校验数字证书，使未经授权的内网机器即便绕过网络策略也无法完成 TLS 握手。 常见落地方式包括 Envoy / Istio 服务网格 Sidecar 自动注入，或支付/银行回调网关的双向证书校验。
 
@@ -351,7 +361,7 @@ ssl_verify_depth       2;
 - 监控系统对所有公网及 mTLS 证书采集 `probe_ssl_earliest_cert_expiry`，设置 `剩余天数 < 30 天` 预警、`< 7 天` 紧急告警。
 - 轮换 CA 根证书时采用**双根并行过渡**（先将新 CA 加入信任列表 → 全量换发叶证书 → 确认旧证书流量归零后再下线旧 CA）。
 
-### 第 9 课 `【核心必学】` HTTP/1.1 → HTTP/2 多路复用与队头阻塞真相
+#### 2. HTTP/1.1 → HTTP/2 多路复用与队头阻塞真相
 
 | 协议特性 | HTTP/1.1 | HTTP/2 | HTTP/3（QUIC） |
 | :--- | :--- | :--- | :--- |
@@ -363,7 +373,9 @@ ssl_verify_depth       2;
 
 **HTTP/2 弱网瓶颈**：当底层 TCP 丢掉任意 1 个报文段时，Linux TCP 协议栈必须扣住后续所有字节等待重传恢复，导致该连接上所有并行的 HTTP/2 Stream 一起停滞（传输层队头阻塞）。因此在高丢包移动弱网下，HTTP/2 的优势会被大幅抵消。
 
-### 第 10 课 `【核心必学】` HTTP/3 与 QUIC（基于 UDP）：为何能终结 TCP 队头阻塞？
+### 第 8 课 HTTP/3 与 QUIC（基于 UDP）：为何能终结 TCP 队头阻塞？等 2 个连续主题
+
+#### 1. HTTP/3 与 QUIC（基于 UDP）：为何能终结 TCP 队头阻塞？
 
 HTTP/3（RFC 9114）将加密、拥塞控制与可靠传输整体构建在 UDP 之上的 **QUIC** 协议中：
 1. **流级独立重传**：Stream A 丢失 1 个数据包只重传 Stream A 对应帧，同一连接上的 Stream B/C 继续向上层交付数据。
@@ -373,8 +385,9 @@ HTTP/3（RFC 9114）将加密、拥塞控制与可靠传输整体构建在 UDP �
 - **生产部署避坑**：部分老旧企业防火墙或运营商对 UDP `443` 限速或拦截，网关必须通过响应头 `Alt-Svc: h3=":443"; ma=86400` 协商升级，并保留 TCP HTTP/2 自动回退。
 - 同时留意 Linux UDP 缓冲与 GSO/GRO  offload 配置，否则高 PPS 下 UDP 协议栈 CPU 开销可能高于成熟 TCP。
 
-### 第 11 课 `【核心必学】` 背压（Backpressure）、优雅限流与优雅停机（Graceful Shutdown）
-#### 核心内容
+#### 2. 背压（Backpressure）、优雅限流与优雅停机（Graceful Shutdown）
+
+##### 核心内容
 
 **一句话：背压（Backpressure）、优雅限流与优雅停机（Graceful。**
 
@@ -416,7 +429,7 @@ if err := srv.Shutdown(ctx); err != nil { // ③ 停止接新连，等待存量�
 
 ---
 
-#### 深度补强：双写一致性、延时双删与可接受的最终一致
+##### 深度补强：双写一致性、延时双删与可接受的最终一致
 
 - 数据库和缓存双写最难的不是“先写谁”，而是两个系统没有共同事务。 常见 Cache Aside 流程是更新数据库后删除缓存，让下一次读自然回填；如果写缓存而不是删除，并发写可能让旧值覆盖新值，而且更新多个缓存字段时会出现部分成功。
 - 删除缓存同样有窗口：更新数据库后删除失败，旧缓存就会继续被读取；删除成功但读请求在数据库提交前回填旧值，也会产生短暂不一致。
@@ -435,9 +448,13 @@ if err := srv.Shutdown(ctx); err != nil { // ③ 停止接新连，等待存量�
 | 读写主库/锁 | 更强但影响吞吐 | 延迟、锁竞争、可用性下降 | 金额等必须读己写的窄路径 |
 
 验证时模拟删除失败、数据库提交延迟、缓存回填并发和重复事件，观察最终值何时收敛、是否出现过期版本覆盖。为缓存条目设置合理 TTL、最大容量和 key 前缀，避免不同租户串数据；删除操作要幂等，日志要能追到版本与来源。最终一致不是“随便不一致”，而是明确允许的时间窗口和可检测的恢复机制。
-## 阶段三：IO 多路复用、Reactor 与 `io_uring`（第 12–17 课）
 
-### 第 12 课 `【核心必学】` 互动对比器：BIO / NIO / `epoll` / Reactor / `io_uring` 与内存估算
+## 阶段三：IO 多路复用、Reactor 与 `io_uring`（第 9–11 课）
+
+### 第 9 课 互动对比器：BIO / NIO / `epoll` / Reactor / `io_uring` 与内存估算等 2 个连续主题
+
+#### 1. 互动对比器：BIO / NIO / `epoll` / Reactor / `io_uring` 与内存估算
+
 **一句话：不同连接规模和延迟目标对应不同的内核开销与内存模型。**
 
 不同连接规模和延迟目标对应不同的内核开销与内存模型。使用下方工具直观测算缓冲内存与模型取舍：
@@ -450,7 +467,8 @@ if err := srv.Shutdown(ctx); err != nil { // ③ 停止接新连，等待存量�
 - 内存估算要算总账：每个线程有栈（默认可能 1MB 级别，按 JVM/OS 配置）、连接缓冲区、请求队列、TLS 状态和业务对象；1 万连接 × 每连接 10KB 缓冲就是 100MB，线程栈另算，不能只看“连接数”。
 - 压测比较 BIO 线程模型和 NIO 事件循环时，测并发连接、吞吐、p95/p99、上下文切换、CPU、堆外内存和文件描述符上限，确认瓶颈是网络还是业务。
 - 验收产出是一张对比表和内存预算：模型、线程/队列、每连接成本、适用连接数、失败时的背压；错误做法是把 epoll/io_uring 当作“一定快”，或无限接收请求却没有队列上限和隔离。
-### 第 13 课 `【核心必学】` Linux 5 种 IO 模型（阻塞 / 非阻塞 / 多路复用 / 信号驱动 / 异步）
+
+#### 2. Linux 5 种 IO 模型（阻塞 / 非阻塞 / 多路复用 / 信号驱动 / 异步）
 
 理解任何网络 IO 模型只需拆解一次 `recv()` 的两个阶段：**阶段一（等待数据抵达内核 Socket 缓冲区）** 与 **阶段二（将数据从内核态拷贝到用户态缓冲区）**。
 
@@ -462,7 +480,9 @@ if err := srv.Shutdown(ctx); err != nil { // ③ 停止接新连，等待存量�
 | **信号驱动 IO（SIGIO）** | 注册信号回调，触发后读取 | 线程阻塞拷贝 | 同步 | TCP 下信号语义复杂，生产少用 |
 | **异步 IO（`io_uring`）** | 内核异步等待 | 内核直接拷贝至用户缓冲后通知 | **异步** | 批量共享环形队列，极低 syscall 开销 |
 
-### 第 14 课 `【核心必学】` `select` / `poll` 为什么输给 `epoll`？
+### 第 10 课 select` / `poll` 为什么输给 `epoll`？等 2 个连续主题
+
+#### 1. select` / `poll` 为什么输给 `epoll`？
 
 | 对比项 | `select` | `poll` | `epoll` |
 | :--- | :--- | :--- | :--- |
@@ -473,7 +493,7 @@ if err := srv.Shutdown(ctx); err != nil { // ③ 停止接新连，等待存量�
 
 `epoll` 高效的根因不是“遍历更快”，而是借助**事件驱动回调机制**：调用 `epoll_ctl(EPOLL_CTL_ADD)` 时内核把回调挂到 Socket 等待队列；网卡收到数据包触发软中断后，直接将就绪 fd 挂进 `rdllist` 双向链表，`epoll_wait` 只需搬运活跃事件即可。
 
-### 第 15 课 `【核心必学】` `epoll` 边缘触发（`ET`）vs 水平触发（`LT`）
+#### 2. epoll` 边缘触发（`ET`）vs 水平触发（`LT`）
 
 - **`LT`（Level-Triggered 水平触发，默认）**：只要 Socket 接收缓冲区仍余至少 1 字节未读，后续 `epoll_wait` 会持续通知该 fd 可读。编码容错率高，不易漏数据。
 - **`ET`（Edge-Triggered 边缘触发）**：仅在状态发生跳变（如缓冲区从空变为有数据）时通知**唯一一次**。使用 `ET` 必须搭配非阻塞 Socket，并在循环中读到返回 `EAGAIN / EWOULDBLOCK` 为止。
@@ -503,7 +523,9 @@ while (1) {
 }
 ```
 
-### 第 16 课 `【核心必学】` Reactor 线程模型与绝不阻塞 EventLoop 的铁律
+### 第 11 课 Reactor 线程模型与绝不阻塞 EventLoop 的铁律等 2 个连续主题
+
+#### 1. Reactor 线程模型与绝不阻塞 EventLoop 的铁律
 
 Nginx、Redis、Netty 与 Node.js 的高性能骨架均源于 **主从 Reactor 模型**：
 
@@ -517,12 +539,12 @@ Boss Reactor (1~2 线程)
                                               独立业务线程池 (DB / RPC / 加解密)
 ```
 
-#### EventLoop 阻塞红线
+##### EventLoop 阻塞红线
 
 - 1 个 EventLoop 线程往往同时托管数千条活跃连接。 如果在 EventLoop 上执行同步 SQL 查询、阻塞 HTTP 调用、`Thread.sleep()`、大 JSON 解析或重度加密压缩，整条线程上的数千名用户会同时卡死并触发连锁超时。
 - 重 CPU 或阻塞 IO 任务一律丢进独立业务线程池或更换真异步驱动。
 
-### 第 17 课 `【核心必学】` Linux `io_uring` 简介：共享环形队列与极低系统调用开销
+#### 2. Linux `io_uring` 简介：共享环形队列与极低系统调用开销
 
 即使用 `epoll`，每次 `read` / `write` 仍会触发用户态与内核态切换（syscall）。在开启 CPU 侧信道安全补丁（如 Spectre/Meltdown 缓解）后，高频 syscall 的 CPU 开销尤为明显。
 
@@ -531,9 +553,10 @@ Boss Reactor (1~2 线程)
 
 ---
 
-## 阶段四：三大现代后端网络框架对照与零拷贝（第 18–22 课）
+## 阶段四：三大现代后端网络框架对照与零拷贝（第 12–14 课）
 
-### 第 18 课 `【核心必学】` Java `Netty` 核心抽象（`EventLoop / Channel / ByteBuf / Pipeline`）
+### 第 12 课 `【核心必学】` Java `Netty` 核心抽象（`EventLoop / Channel / ByteBuf / Pipeline`）
+
 #### 核心内容
 
 **一句话：Java Netty 核心抽象（EventLoop / Channel。**
@@ -600,7 +623,10 @@ pipeline.addLast("handler", new BusinessHandler());
 
 - 编码端通常配套 `LengthFieldPrepender`，但两端的字节序、长度含义、魔数和版本必须完全一致；HTTP/2、WebSocket 等已有标准帧协议时不要自定义长度头。
 - 验证时用一次发送完整帧、逐字节发送、把两个帧粘在一个 buffer、长度超过上限、payload 为空和异常长度等场景测试，检查是否精确切分、无内存泄漏、异常连接能被隔离。
-### 第 19 课 `【核心必学】` Go `netpoller` + Goroutine：用同步写法享异步性能
+
+### 第 13 课 Go `netpoller` + Goroutine：用同步写法享异步性能等 2 个连续主题
+
+#### 1. Go `netpoller` + Goroutine：用同步写法享异步性能
 
 Go 运行时在标准库 `net` 包底层封装了跨平台的 **`netpoller`**（Linux 下为 `epoll`，macOS 为 `kqueue`，Windows 为 `IOCP`），并与 **`GMP` 调度器** 无缝联动：
 
@@ -608,7 +634,7 @@ Go 运行时在标准库 `net` 包底层封装了跨平台的 **`netpoller`**（
 - 后台 `netpoller` 收到网卡就绪通知后重新唤醒该 Goroutine，使其无缝恢复运行。
 - **常见踩坑**：尽管网络 IO 不会阻塞 M 线程，但 **cgo 调用** 或高频阻塞文件 IO 会独占操作系统线程，可能导致 OS 线程数飙升。此外，启动海量 Goroutine 处理连接时若缺少池化与读写超时（`SetDeadline`），仍会引发协程泄漏和 OOM。
 
-### 第 20 课 `【核心必学】` Rust `Tokio` 异步运行时与 `async/await` 零成本状态机
+#### 2. Rust `Tokio` 异步运行时与 `async/await` 零成本状态机
 
 Rust 编译器将每个 `async fn` 静态展开为紧凑的状态机结构体（`Future`），在任务挂起时仅保存跨越 `.await` 的局部变量，无需像传统有栈协程那样为每个任务预分配独立栈内存。
 
@@ -636,7 +662,9 @@ async fn run_echo() -> std::io::Result<()> {
 }
 ```
 
-### 第 21 课 `【核心必学】` 零拷贝（Zero-Copy）：Kafka / Nginx 为什么发文件那么快？
+### 第 14 课 零拷贝（Zero-Copy）：Kafka / Nginx 为什么发文件那么快？等 2 个连续主题
+
+#### 1. 零拷贝（Zero-Copy）：Kafka / Nginx 为什么发文件那么快？
 
 将磁盘上的 1 GB 文件发送给客户端网卡时，传统 `read() + write()` 与零拷贝 `sendfile()` 的数据流向对比如下：
 
@@ -651,7 +679,7 @@ async fn run_echo() -> std::io::Result<()> {
 - **常见技术选型**：Nginx 静态大文件传输启用 `sendfile on; tcp_nopush on;`；Kafka 底层 `FileRecords.writeTo` 依赖 Java `FileChannel.transferTo` 触发操作系统 `sendfile`；需要进程修改文件内容的小对象或共享索引场景则使用 `mmap`（注意缺页中断和文件映射过大引发的 RSS 上涨）。
 - **边界限制**：若数据在出站前必须在应用层做 TLS 加密（除非启用内核态 kTLS）或 Gzip 动态压缩，字节流必须经过用户态 CPU 处理，传统 `sendfile` 将无法直接生效。
 
-### 第 22 课 `【核心必学】` WebSocket / SSE / gRPC 流式长连接的内存与广播优化
+#### 2. WebSocket / SSE / gRPC 流式长连接的内存与广播优化
 
 构建百万在线弹幕、IM 聊天或实时行情网关时，普通短请求习惯会导致内存和 syscall 爆炸：
 1. **单连接状态瘦身**：避免为每条连接挂接冗余 Map 或 64 KB 大读缓冲；每条连接多耗 10 KB，100 万连接就会额外吃掉 **10 GB 内存**。高并发网关常采用动态扩缩缓冲或全局共享读缓冲（读完按帧拷出）。
@@ -660,9 +688,11 @@ async fn run_echo() -> std::io::Result<()> {
 
 ---
 
-## 阶段五：Linux 网络参数与压测验证（第 23–24 课）
+## 阶段五：Linux 网络参数与压测验证（第 15 课）
 
-### 第 23 课 `【核心必学】` 高并发服务端 `sysctl` 安全调优清单（只改懂的参数）
+### 第 15 课 高并发服务端 `sysctl` 安全调优清单（只改懂的参数）等 2 个连续主题
+
+#### 1. 高并发服务端 `sysctl` 安全调优清单（只改懂的参数）
 
 调优底线：**未观测到瓶颈不盲改**。以下为生产最常核查的 7 项安全基线，变更前先记录原值并灰度单机验证：
 
@@ -678,7 +708,7 @@ async fn run_echo() -> std::io::Result<()> {
 
 **严禁照抄的危险/废弃参数**：`net.ipv4.tcp_tw_recycle`（Linux 4.12 已删，会丢弃 NAT 后正常用户 SYN 包）；盲目设置超大 `tcp_rmem` 默认值（导致百万空闲连接吃爆物理内存）。
 
-### 第 24 课 `【核心必学】` 用 `wrk` / `k6` / `ss` 做闭环压测（看 `P99` 别只看平均）
+#### 2. 用 `wrk` / `k6` / `ss` 做闭环压测（看 `P99` 别只看平均）
 
 **平均值是最容易误导的指标**：若 99 个请求耗时 `5 ms`，1 个请求卡顿 `10,000 ms`，算术平均仅为 `105 ms`，但真实业务里每 100 名用户就有 1 名遭遇极端超时。
 
@@ -717,7 +747,7 @@ export default function () {
 
 > **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：围绕 SQLite WAL、连接超时和重试设计压测。
 
-#### 毕业最小交付（1 个能拿出手的作品）
+##### 毕业最小交付（1 个能拿出手的作品）
 
 **做什么**：用 Go 写一个有界并发网关并压测 1000 次请求，验证慢请求、令牌桶和并发槽位触发 `429 + Retry-After`，同时收集 P99 与连接回收指标，防止 goroutine 无界增长。
 
@@ -1028,24 +1058,6 @@ asyncio.run(main())
 
 ---
 
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条关键要点
-1. 大量 **`TIME_WAIT`** 多由短连接未开启 Keep-Alive 连接池引发；大量 **`CLOSE_WAIT`** 属于代码漏调 `close()` 导致的 fd 泄漏，不可盲抄废弃的 `tcp_tw_recycle`。
-2. Reactor / Netty EventLoop / Tokio `async` 线程中禁止执行同步 SQL、大锁、磁盘阻塞读写或 `sleep`，阻塞操作统一路由至独立业务池或 `spawn_blocking`。
-3. 发布滚更严格遵循 `置 /readyz 失败 → 等 LB 摘流 → 宽限等存量请求完成 → 关池退出`，避免发布窗口出现毛刺 502。
-
-### 二、新人高频故障与排查顺序
-> ⚠️ 典型事故：Netty 在 EventLoop 中执行同步查库导致全节点超时；仅放大应用 `backlog` 忽略 `somaxconn` 导致全连接溢出；长连接未设闲置超时与慢消费者水位导致内存缓慢爬升 OOM。排查顺序：① `ss -s` 与 `nstat -az` 确认队列溢出/`TIME_WAIT`/`CLOSE_WAIT`；② 用火焰图确认 EventLoop 是否被阻塞；③ 核查堆外内存与发送缓冲水位。
-
-### 三、随身工具箱与组合用法
-- `ss -s` / `ss -lnt` / `nstat`（毫秒级核查 TCP 状态、全连接队列溢出与重传）
-- `wrk` / `k6`（关注 P95/P99 长尾延迟与拐点而非平均值）
-- `tcpdump` + **Wireshark**（抓包还原重传、RST 与 TLS/HTTP/2 交互）
-
-> **组合口诀**：先采集指标确认瓶颈（连接状态/队列/重传/延迟）→ 再优化连接池、零拷贝与背压边界 → 单变量阶梯压测验证 P99。
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -1064,15 +1076,3 @@ asyncio.run(main())
 | **`QPS`** | Queries Per Second | 每秒请求/查询数，衡量系统压力 |
 | **`NAT`** | Network Address Translation | 网络地址转换：让多台设备共用一个公网 IP 上网 |
 | **`HTTP/3`** | HTTP version 3 | 跑在 QUIC（UDP）上的新一代网页协议，弱网更稳 |
-
-
-### 精通级毕业验收项目与交付标准（高并发网络编程与服务端 IO 深入：TCP / TLS / HTTP/2・3 / epoll / Netty / io_uring）
-
-- **综合实战任务**：完成一次分布式故障演练设计（超时、丢包、节点宕机、队列积压）与恢复步骤。核心检验术语：`TCP`、`TLS`、`RTT`、`HTTP/2`。
-- **安全与边界红线**：变更与演练先在隔离预发环境验证，保留逃生通道。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 明确量化 SLA/SLO/RPO/RTO 指标并给出可落地的熔断降级参数 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只画高大上架构图，出事时说不清先看哪条监控、怎么止损回滚 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

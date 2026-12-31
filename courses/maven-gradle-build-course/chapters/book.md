@@ -859,24 +859,6 @@ application { mainClass = 'com.example.Main' }
 
 和上面第 2 节逐行对照看：结构完全一样，差别只在括号、引号和 `=`。**Android 项目里 `app` 模块的完整双版本（含签名、多渠道、packaging）**见 [《Android 应用开发入门到 Jetpack Compose 实战》](../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html) 的**附录 D**。
 
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条关键要点
-1. 依赖冲突报 `NoSuchMethodError` 时别盲删重装！Maven 用 **`mvn dependency:tree -Dverbose`**、Gradle 用 **`./gradlew dependencies`** 3 秒抓出是谁带进了老版本 jar。
-2. 团队永远提交并使用 **`./mvnw` / `./gradlew` Wrapper**，杜绝“我电脑 3.8 能过你 3.9 炸了”。
-3. Maven 本地下载断网留下 `.lastUpdated` 残文件会死活不重试——清理掉对应目录再 `-U` 强制刷新即可。
-
-### 二、新人最常「交学费」常见问题与排查顺序
-> ⚠️ 常见问题：jar 包冲突线上报 `NoSuchMethodError`、`mvn clean package` 漏 `-DskipTests` 与生产依赖错乱、Gradle 代理拉包卡死半小时。排查顺序：① 跑 `mvn dependency:tree -Dincludes=冲突包` 或 `gradle dependencies` 找双版本来源；② 用 `<exclusions>` 剔除老版本或 BOM 统一锁定；③ 国内镜像写进 `settings.xml`/`init.gradle`。
-
-### 三、随身工具箱与老手组合口诀
-- Maven Helper 插件（IDEA 可视化一键查看与 Exclude 冲突依赖）
-- Gradle Build Scan（`--scan` 精准定位哪一步构建拖慢 60 秒）
-- Renovate / Dependabot（自动安全提 PR 升级依赖与 CVE 补丁）
-
-> **组合用法口诀**：多模块项目用 `<dependencyManagement>` / Version Catalog 集中锁版本 → 提交前跑 `./gradlew build` 或 `mvn verify` → CI 开启依赖缓存。
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -895,15 +877,3 @@ application { mainClass = 'com.example.Main' }
 | **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
 | **`JNI`** | Java Native Interface | 让 Java/Kotlin 与 C/C++ 原生库互相调用的桥梁 |
 | **`CVE`** | Common Vulnerabilities and Exposures | 全球公开漏洞编号（如 `CVE-2024-xxxx`） |
-
-
-### 精通级毕业验收项目与交付标准（Maven 与 Gradle 构建工具实战（Java / Kotlin 专属））
-
-- **综合实战任务**：用本课语言实现一个小型可编译、可测、带清晰内存/错误边界的命令行工具。核心检验术语：`IDE`、`JDK`、`BOM`、`NDK`。
-- **安全与边界红线**：锁定工具链版本并记录跨平台差异。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 开启严格编译/静态检查零高危告警，能解释关键数据结构与复杂度代价 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只抄语法片段能跑就行，遇到空指针、越界或并发竞争就崩 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -1,4 +1,4 @@
-# 时序数据库与高基数治理：Prometheus、TimescaleDB、TDengine 与 VictoriaMetrics 实战（28 课 + 2 附录）
+# 时序数据库与高基数治理：Prometheus、TimescaleDB、TDengine 与 VictoriaMetrics 实战（15 课 + 2 附录）
 
 
 > **官方文档基线**（核验 `2026-12`）：[Prometheus Docs](https://prometheus.io/docs/) · [TimescaleDB Docs](https://docs.timescale.com/) · [TDengine Docs](https://docs.tdengine.com/) · [VictoriaMetrics Docs](https://docs.victoriametrics.com/) · [InfluxDB Docs](https://docs.influxdata.com/)
@@ -11,9 +11,11 @@
 
 ---
 
-## 阶段一：零基础——时序模型、生态与采集（第 1–6 课）
+## 阶段一：零基础——时序模型、生态与采集（第 1–3 课）
 
-### 第 1 课 `【零基础必修】` 时序数据的四大特征：追加写、时间窗、聚合与过期
+### 第 1 课 时序数据的四大特征：追加写、时间窗、聚合与过期等 2 个连续主题
+
+#### 1. 时序数据的四大特征：追加写、时间窗、聚合与过期
 
 时序数据按时间持续追加，典型查询是最近几分钟/几小时的范围聚合，数据按周期过期，写入几乎不改历史。它与订单/用户表不同：一行价值在于与相邻时间点的形状和标签组合，数据量会随时间线性增长。
 
@@ -37,7 +39,7 @@
 
 > **主流开发工具 / IDE**：推荐使用 **DataGrip / DBeaver** 或 **VS Code（SQL/YAML 扩展）**，**勿用系统记事本编写 SQL 与配置**。
 
-### 第 2 课 `【零基础必修】` Metric、Sample、Series 与 Label：先认清模型
+#### 2. Metric、Sample、Series 与 Label：先认清模型
 
 监控与 TSDB 通常用 metric name、label set、timestamp、value 描述样本；同一 metric 与同一完整标签集合构成 series，时间上不断追加样本。Prometheus、VictoriaMetrics 等概念相近，但有各自存储/索引和限制。
 
@@ -58,7 +60,9 @@
 
 **验收证据：** 能准确说出 sample/series/label 的区别，并列出至少四个禁止入标签的高基数字段。 验收包含样本模型、序列数对比和类型说明。
 
-### 第 3 课 `【零基础必修】` Prometheus、Timescale、TDengine、VictoriaMetrics 全景
+### 第 2 课 Prometheus、Timescale、TDengine、VictoriaMetrics 全景等 2 个连续主题
+
+#### 1. Prometheus、Timescale、TDengine、VictoriaMetrics 全景
 
 Prometheus 强在拉取抓取、服务发现、PromQL 与告警；TimescaleDB 把超表/连续聚合/压缩带入 PostgreSQL；TDengine 面向 IoT 设备超级表；VictoriaMetrics 强调 Prometheus 兼容的规模化和高压缩；InfluxDB 也有自身生态。选型先看查询语言、采集方式与运维栈。
 
@@ -79,7 +83,7 @@ Prometheus 强在拉取抓取、服务发现、PromQL 与告警；TimescaleDB �
 
 **验收证据：** 能按场景解释四类时序系统的不同强项与边界，并记录未验证假设。 提交对比矩阵、POC 数据和选择理由。
 
-### 第 4 课 `【零基础必修】` TimescaleDB 超表（Hypertable）、Chunk 与索引
+#### 2. TimescaleDB 超表（Hypertable）、Chunk 与索引
 
 TimescaleDB 基于 PostgreSQL 扩展，把普通表变成按时间分区的 hypertable，内部切成 chunk。它保留完整 PostgreSQL SQL、事务与生态，同时用时间分区、压缩、连续聚合处理时序规模；不是换数据库语言。
 
@@ -100,7 +104,9 @@ TimescaleDB 基于 PostgreSQL 扩展，把普通表变成按时间分区的 hype
 
 **验收证据：** 能解释 hypertable/chunk 与普通表关系，并证明一次查询裁剪到正确 chunk。 提交建表、chunk 列表、索引与查询计划。
 
-### 第 5 课 `【零基础必修】` 时间类型、精度、时区与乱序样本
+### 第 3 课 时间类型、精度、时区与乱序样本等 2 个连续主题
+
+#### 1. 时间类型、精度、时区与乱序样本
 
 时间戳是时序数据的骨架。选在微秒/毫秒/纳秒精度时，要考虑采集端时钟、存储类型、查询分桶与精度损失；所有存储统一 UTC，展示层再转业务时区，避免夏令时/跨区把日聚合切错。
 
@@ -121,7 +127,7 @@ TimescaleDB 基于 PostgreSQL 扩展，把普通表变成按时间分区的 hype
 
 **验收证据：** 能统一 UTC 存储/本地展示，区分事件与接收时间，并说明乱序/重复处理。 提交时间边界、迟到样本、重复测试与查询结果。
 
-### 第 6 课 `【核心必学】` 采集与写入：拉取、推送、批量与背压
+#### 2. 采集与写入：拉取、推送、批量与背压
 
 Prometheus 常主动 scrape exporter；IoT/应用也可通过 HTTP/gRPC/消息队列推送。写入路径要有批量、重试、限流、时钟校正与故障缓冲；采集端丢失和重复与数据库问题同样会造成错误结论。
 
@@ -144,9 +150,11 @@ Prometheus 常主动 scrape exporter；IoT/应用也可通过 HTTP/gRPC/消息�
 
 ---
 
-## 阶段二：入门——高基数、Timescale 与 PromQL（第 7–12 课）
+## 阶段二：入门——高基数、Timescale 与 PromQL（第 4–6 课）
 
-### 第 7 课 `【核心必学】` 标签高基数爆炸：头号事故的数学与事故面
+### 第 4 课 标签高基数爆炸：头号事故的数学与事故面等 2 个连续主题
+
+#### 1. 标签高基数爆炸：头号事故的数学与事故面
 
 > 配图占位 `P-243`：低基数设备标签稳定索引 vs 高基数随机 ID 标签引发内存爆炸对比图（目标文件 `assets/illustrations/timeseries-db-prometheus-timescale/01-tsdb-cardinality-explosion.webp`）
 
@@ -169,7 +177,7 @@ Prometheus 常主动 scrape exporter；IoT/应用也可通过 HTTP/gRPC/消息�
 
 **验收证据：** 能计算标签组合基数，识别并移除四类高熵标签，并用指标证明治理有效。 提交标签字典、序列数/内存曲线、修复差异与回归规则。
 
-### 第 8 课 `【核心必学】` Timescale 连续聚合、保留策略与压缩
+#### 2. Timescale 连续聚合、保留策略与压缩
 
 Timescale 的 continuous aggregate 把 raw 时序按时间桶预先聚合，refresh policy 在后台增量刷新；retention policy 删除过期 chunk，compression policy 压缩旧 chunk。三者把实时查询、长期保留与磁盘成本拆开。
 
@@ -190,7 +198,9 @@ Timescale 的 continuous aggregate 把 raw 时序按时间桶预先聚合，refr
 
 **验收证据：** 能设计正确的 rollup 字段、刷新与保留滞后，并证明查询/删除按预期执行。 提交策略 DDL、查询对比、刷新延迟与对账结果。
 
-### 第 9 课 `【核心必学】` 降采样与保留：原始、分钟、小时、归档分层
+### 第 5 课 降采样与保留：原始、分钟、小时、归档分层等 2 个连续主题
+
+#### 1. 降采样与保留：原始、分钟、小时、归档分层
 
 > 配图占位 `P-244`：实时秒级热块→分钟级降采样聚合→过期自动淘汰滚动时间窗（目标文件 `assets/illustrations/timeseries-db-prometheus-timescale/02-tsdb-chunk-rollup-retention.webp`）
 
@@ -213,7 +223,7 @@ Timescale 的 continuous aggregate 把 raw 时序按时间桶预先聚合，refr
 
 **验收证据：** 能设计可合并的分层聚合、watermark 和生命周期，证明重跑幂等。 提交分层 Schema、示例合并公式、失败重试与容量表。
 
-### 第 10 课 `【核心必学】` PromQL 基本功：selector、rate、increase 与范围向量
+#### 2. PromQL 基本功：selector、rate、increase 与范围向量
 
 PromQL 查询先选 metric/labels，再用范围向量 `[5m]` 和时间函数计算。Counter 应用 `rate()`/`increase()`，gauge 用 avg/max 等；函数前的范围窗口、计数器重置、采样间隔不匹配会造成虚假尖峰或漏报。
 
@@ -234,7 +244,9 @@ PromQL 查询先选 metric/labels，再用范围向量 `[5m]` 和时间函数计
 
 **验收证据：** 能写出 Counter/Gauge/Histogram 三类查询，并解释窗口与标签聚合。 提交 PromQL、输入样本、结果/边界和告警表达式检查。
 
-### 第 11 课 `【核心必学】` TimescaleDB 压缩、chunk 监测与任务运维
+### 第 6 课 TimescaleDB 压缩、chunk 监测与任务运维等 2 个连续主题
+
+#### 1. TimescaleDB 压缩、chunk 监测与任务运维
 
 Timescale 的压缩把旧 chunk 按列/段组织，降低磁盘但会增加按行更新和某些查询的解压成本。chunk 大小、压缩策略、后台任务与 vacuum/WAL 共同决定长期运维是否稳定。
 
@@ -255,7 +267,7 @@ Timescale 的压缩把旧 chunk 按列/段组织，降低磁盘但会增加按�
 
 **验收证据：** 能配置并监控压缩/chunk/job，恢复后验证数据与后台任务。 提交策略、job 记录、压缩前后资源与恢复测试。
 
-### 第 12 课 `【核心必学】` PromQL 进阶：聚合、向量匹配与 Histogram 分位
+#### 2. PromQL 进阶：聚合、向量匹配与 Histogram 分位
 
 PromQL 的向量匹配比普通 SQL JOIN 更隐式：默认按完整 label 集合匹配，on/ignoring/group_left/group_right 会改变维度，写错会返回空或重复。Histogram 分位数还要正确聚合桶、保留 le 与 sum/count。
 
@@ -278,9 +290,11 @@ PromQL 的向量匹配比普通 SQL JOIN 更隐式：默认按完整 label 集�
 
 ---
 
-## 阶段三：进阶——Prometheus、VictoriaMetrics、Influx/TDengine 与乱序（第 13–18 课）
+## 阶段三：进阶——Prometheus、VictoriaMetrics、Influx/TDengine 与乱序（第 7–9 课）
 
-### 第 13 课 `【核心必学】` Prometheus scrape、exporter、relabel 与标签治理
+### 第 7 课 Prometheus scrape、exporter、relabel 与标签治理等 2 个连续主题
+
+#### 1. Prometheus scrape、exporter、relabel 与标签治理
 
 Prometheus 从 targets 拉取 `/metrics`，service discovery 发现实例，relabel 在采集前重写标签；prometheus.yml/relabel 配置决定最终 series 与保留标签。标签治理必须在入口完成，而非后端出事后补救。
 
@@ -301,7 +315,7 @@ Prometheus 从 targets 拉取 `/metrics`，service discovery 发现实例，rela
 
 **验收证据：** 能配置服务发现/relabel 并在入口削减高基数标签，证明抓取失败可见。 提交 scrape 配置、最终标签样例、series 数与失败演练。
 
-### 第 14 课 `【核心必学】` Prometheus 告警、Alertmanager 与降噪
+#### 2. Prometheus 告警、Alertmanager 与降噪
 
 告警规则在 Prometheus 评估，Alertmanager 负责分组、静默、抑制、路由与通知。可靠告警要区分症状与原因，设置合理的 `for`、阈值与缺失数据策略，避免噪声把真正事故淹没。
 
@@ -322,7 +336,9 @@ Prometheus 从 targets 拉取 `/metrics`，service discovery 发现实例，rela
 
 **验收证据：** 能写出可行动告警并在演练中证明分组、抑制、恢复与漏报处理。 提交规则、路由/抑制配置、通知记录和 runbook 链接/步骤。
 
-### 第 15 课 `【核心必学】` Recording Rules、规则评估与 Prometheus 自监控
+### 第 8 课 Recording Rules、规则评估与 Prometheus 自监控等 2 个连续主题
+
+#### 1. Recording Rules、规则评估与 Prometheus 自监控
 
 Recording rules 预计算昂贵/常用 PromQL 并保存为新的指标，告警规则则评估条件。规则能把查询压力从仪表盘转移到周期评估，但会增加序列与存储；规则本身失败、过慢或无数据同样需要监控。
 
@@ -343,7 +359,7 @@ Recording rules 预计算昂贵/常用 PromQL 并保存为新的指标，告警�
 
 **验收证据：** 能安全创建/测试/监控规则，并量化它对查询与存储的影响。 提交规则 YAML、测试输出、series 增量、错误告警与对账。
 
-### 第 16 课 `【核心必学】` VictoriaMetrics 与 Prometheus 兼容：高基数治理思路
+#### 2. VictoriaMetrics 与 Prometheus 兼容：高基数治理思路
 
 VictoriaMetrics 常用于更高规模或更低成本的 Prometheus 兼容指标存储，提供单机/集群版本与类 PromQL 查询。兼容不代表所有函数/标签/告警语义完全一致，高基数也不是无限制使用用户的理由。
 
@@ -364,7 +380,9 @@ VictoriaMetrics 常用于更高规模或更低成本的 Prometheus 兼容指标�
 
 **验收证据：** 能说明兼容边界、集群组件与迁移流程，并用关键查询验证。 提交兼容性清单、POC 数据、迁移/回滚和成本表。
 
-### 第 17 课 `【核心必学】` InfluxDB、TDengine 与业务场景差异
+### 第 9 课 InfluxDB、TDengine 与业务场景差异等 2 个连续主题
+
+#### 1. InfluxDB、TDengine 与业务场景差异
 
 InfluxDB 在时间序列线协议、Flux/InfluxQL 等生态上有自身演进；TDengine 用超级表/子表和设备模型服务 IoT 高压缩。选择时看数据模型、查询语言、写入协议、长期支持版本与运维团队，不要只比较单次写入 QPS。
 
@@ -385,7 +403,7 @@ InfluxDB 在时间序列线协议、Flux/InfluxQL 等生态上有自身演进；
 
 **验收证据：** 能对两种引擎的模型/查询/版本差异做明确记录，并评估迁移工作量。 提交样本表、查询对照、版本矩阵与未验证风险。
 
-### 第 18 课 `【核心必学】` 乱序、补录、重复与缺失：时序正确性治理
+#### 2. 乱序、补录、重复与缺失：时序正确性治理
 
 真实采集会迟到、重放、丢点或时钟偏差。时序系统要明确事件时间、接收时间、watermark、允许迟到窗口与去重键；否则实时聚合和离线重算结果不一致，告警也会抖动。
 
@@ -408,9 +426,11 @@ InfluxDB 在时间序列线协议、Flux/InfluxQL 等生态上有自身演进；
 
 ---
 
-## 阶段四：深入——降采样、保留、看板、容量与高可用（第 19–23 课）
+## 阶段四：深入——降采样、保留、看板、容量与高可用（第 10–12 课）
 
-### 第 19 课 `【核心必学】` 降采样设计：可合并聚合与正确均值
+### 第 10 课 降采样设计：可合并聚合与正确均值等 2 个连续主题
+
+#### 1. 降采样设计：可合并聚合与正确均值
 
 降采样不是把每个值简单相加/平均。分钟层保存 count、sum、min、max、histogram/quantile 状态，小时层才能正确合并；平均值 `avg` 不能从已有 avg 直接再平均，需要加权 sum/count。
 
@@ -431,7 +451,7 @@ InfluxDB 在时间序列线协议、Flux/InfluxQL 等生态上有自身演进；
 
 **验收证据：** 能设计正确的可合并 rollup，说明迟到/幂等并验证层级结果一致。 提交表结构、合并公式、重跑测试与误差说明。
 
-### 第 20 课 `【核心必学】` 保留策略、归档与成本控制
+#### 2. 保留策略、归档与成本控制
 
 保留策略是成本与合规的边界：实时告警可能只需数天 raw，容量报表保留数月 rollup，审计要求长期不可变归档。删除前要确保 rollup 已覆盖且备份/归档可恢复。
 
@@ -452,7 +472,9 @@ InfluxDB 在时间序列线协议、Flux/InfluxQL 等生态上有自身演进；
 
 **验收证据：** 能给出保留策略、删除滞后、归档恢复和成本模型，并完成一次演练。 提交策略表、删除/恢复日志、对象清单和容量估算。
 
-### 第 21 课 `【核心必学】` Grafana/看板：从查询到可行动图形
+### 第 11 课 Grafana/看板：从查询到可行动图形等 2 个连续主题
+
+#### 1. Grafana/看板：从查询到可行动图形
 
 看板不是把所有指标堆成墙。每张图要回答一个问题：时间范围、聚合窗口、单位、标签过滤、阈值和注释都应与 runbook 对齐。Grafana（或其他前端）只是展示层，查询和后端资源仍要治理。
 
@@ -473,7 +495,7 @@ InfluxDB 在时间序列线协议、Flux/InfluxQL 等生态上有自身演进；
 
 **验收证据：** 能设计可行动看板并说明图表口径、查询成本和 owner。 提交看板 JSON/截图说明（若离线）、查询、时间窗与资源测时。
 
-### 第 22 课 `【核心必学】` 容量与性能：序列、样本速率、查询扇出
+#### 2. 容量与性能：序列、样本速率、查询扇出
 
 TSDB 的容量由活跃序列、每序列样本速率、保留/复制、索引基数和查询模式共同决定。只算总样本字节会漏掉 series 内存、查询扇出与 compaction/降采样开销。
 
@@ -494,7 +516,7 @@ TSDB 的容量由活跃序列、每序列样本速率、保留/复制、索引�
 
 **验收证据：** 能给出 series/样本/查询/并发四维容量模型，并有压力测试验证。 提交公式、参数、压测曲线、瓶颈与扩容阈值。
 
-### 第 23 课 `【核心必学】` 高可用、复制、备份与恢复演练
+### 第 12 课 `【核心必学】` 高可用、复制、备份与恢复演练
 
 不同 TSDB 的 HA 语义不同：Prometheus 多副本抓取+远程存储/Alertmanager 集群、VictoriaMetrics 集群复制、Timescale PostgreSQL 流复制/PITR、TDengine 副本。无论哪种，备份必须独立于副本并可恢复。
 
@@ -517,9 +539,11 @@ TSDB 的容量由活跃序列、每序列样本速率、保留/复制、索引�
 
 ---
 
-## 阶段五：精通——多租户、数据质量、治理、迁移与平台收官（第 24–28 课）
+## 阶段五：精通——多租户、数据质量、治理、迁移与平台收官（第 13–15 课）
 
-### 第 24 课 `【核心必学】` 多租户、认证与指标安全
+### 第 13 课 多租户、认证与指标安全等 2 个连续主题
+
+#### 1. 多租户、认证与指标安全
 
 时序系统会暴露服务拓扑、租户、实例和性能数据。多租户要在查询/写入认证、数据隔离、标签、保留和成本上设计；Prometheus 基础版本自身认证有限，常见做法是放入受控网络并前置代理/多租户后端。
 
@@ -540,7 +564,7 @@ TSDB 的容量由活跃序列、每序列样本速率、保留/复制、索引�
 
 **验收证据：** 能证明认证、租户隔离、敏感标签治理、最小权限与审计。 提交端口/认证矩阵、跨租户拒绝日志、脱敏样例与 token 轮换计划。
 
-### 第 25 课 `【核心必学】` 缺失插值、聚合口径与数据质量对账
+#### 2. 缺失插值、聚合口径与数据质量对账
 
 时序图上的连续性常常是插值假象。缺失可能来自采集失败、目标下线、网络分区或保留过期；仪表缺失不应补 0，计数缺失不能直接 rate。要有数据质量指标、对账与可解释的空洞。
 
@@ -561,7 +585,9 @@ TSDB 的容量由活跃序列、每序列样本速率、保留/复制、索引�
 
 **验收证据：** 能区分缺失/0/NaN，建立数据对账与告警抖动控制，并解释插值边界。 提交异常窗口、插值设置、采集/入库计数对账与告警时间线。
 
-### 第 26 课 `【核心必学】` 标签治理与高基数预算：从入口到查询
+### 第 14 课 标签治理与高基数预算：从入口到查询等 2 个连续主题
+
+#### 1. 标签治理与高基数预算：从入口到查询
 
 高基数治理是持续流程：指标设计评审、exporter label 白名单、Prometheus/Victoria relabel 丢弃、写入拒绝、仪表盘查询限制与基数预算。单次清理后新增一个 tracing label 就能复发。
 
@@ -582,7 +608,7 @@ TSDB 的容量由活跃序列、每序列样本速率、保留/复制、索引�
 
 **验收证据：** 能建立持续标签治理、预算与回归门禁，并用数据证明高基数下降。 提交标签清单/预算、拒绝样本、series/内存前后对比和负责人。
 
-### 第 27 课 `【核心必学】` 迁移、归档与跨环境容灾
+#### 2. 迁移、归档与跨环境容灾
 
 从旧监控/时序库迁移要保留时间、标签、类型、精度和告警语义。常见路线是双写/抓取影子、历史回填、查询/告警并行验证，再切读；切换前不能停旧系统，否则掉点无法补。
 
@@ -603,7 +629,7 @@ TSDB 的容量由活跃序列、每序列样本速率、保留/复制、索引�
 
 **验收证据：** 能给出迁移矩阵、对账/门禁、回滚和恢复演练，证明关键查询/告警一致。 提交映射表、回填断点、对账差异、影子告警与切流记录。
 
-### 第 28 课 `【求职考证】` 毕业实战与面试：构建一套可观测时序平台
+### 第 15 课 `【求职考证】` 毕业实战与面试：构建一套可观测时序平台
 
 最后把采集、标签治理、存储/降采样、PromQL/告警、保留/备份、容量与迁移串起来。面试要能讲清一次真实或合成的事故：是采集缺失、标签爆炸、聚合口径、告警噪声还是磁盘/复制问题，以及你用什么证据定位。
 
@@ -854,25 +880,6 @@ Counter 用 rate/increase 且处理重置；Gauge 用 avg/min/max 等；Histogra
 ##### 最小实践闭环：机房温度与延迟看板
 采集两个传感器和一个接口延迟，故意制造离线、时钟偏差和重复上报。先定义事件时间与迟到窗口，再按一分钟聚合并保留原始七日、长期聚合。完成证据包括写入速率、样本计数、数据缺口与查询 SQL/表达式、降采样后口径差异、设备离线告警恢复和下钻能回到原始记录；计数用 `rate` 前先确认是计数器与重置规则，温度等仪表值不能用重置函数。
 
-## 实战要点与随身工具箱
-
-### 一、四条保命提效绝招
-
-第一，标签预算先于建库：无界用户/请求/路径一律不进常规 label，入口 relabel/代码评审兜底。第二，Counter/Gauge/Histogram 类型与查询配对，rate 窗口至少覆盖多个 scrape，缺失不补零。第三，聚合层只保留可合并状态，迟到、重复、watermark 与重算写进任务；告警要有 owner/runbook/抑制。第四，Prometheus/TSDB 自身也要有 watchdog、备份恢复和容量告警，别让监控先失明。
-
-### 二、常见失误复盘与标准排查顺序
-
-常见翻车：把 user_id/request_id 塞 label 后内存爆炸；只有一个 Prometheus 且磁盘满；rate 窗口太短导致告警抖动；缺失填 0 漏报；rollup 只存 avg 后无法回算；Alertmanager 抑制规则覆盖真正告警；备份没恢复过。救火先确认 series/scrape/存储/告警链路哪一环异常，冻结高基数写入与昂贵查询，保留 system/query/alert 证据，按场景降级到原始/聚合口径，恢复后对账并补标签/容量/恢复门禁。
-
-### 三、随身工具箱与组合口诀
-
-工具箱：Prometheus/Grafana/Alertmanager、exporter、`promtool`、VictoriaMetrics/Timescale/TDengine 官方客户端、series/query 指标、query_log、连续聚合/保留策略、快照/备份恢复、备份对账脚本与 runbook。
-
-口诀：标签有界，类型要对；先看序列，再谈机器；缺失要真，均值要权；告警可行动，静默会到期；备份要恢复，迁移要双跑。带徒弟验真时让他注入一个高基数标签和一个 30% 缺失窗口，能解释内存/告警曲线并以数据证明修复才合格。
-
-完成标准：标签有预算，样本类型正确，降采样可合并，告警可行动，存储可恢复，迁移有对账。
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -891,15 +898,3 @@ Counter 用 rate/increase 且处理重置；Gauge 用 avg/min/max 等；Histogra
 | **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
 | **`gRPC`** | gRPC（高性能内部服务远程调用协议） Remote Procedure Call | 高性能服务间调用框架，微服务内部常用 |
 | **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
-
-
-### 精通级毕业验收项目与交付标准（时序数据库与高基数治理：Prometheus、TimescaleDB、TDengine 与 VictoriaMetrics 实战（28 课 + 2 附录））
-
-- **综合实战任务**：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：`TSDB`、`RTO`、`RPO`、`P95`。
-- **安全与边界红线**：内网隔离部署，设内存上限与防雪崩随机过期。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 把缓存当唯一真相来源，或自动提交位移导致故障丢消息 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

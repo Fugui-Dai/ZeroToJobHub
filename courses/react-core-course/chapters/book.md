@@ -1,10 +1,10 @@
-# React 19 核心编程零基础到精通（26 课 + 2 附录）
+# React 19 核心编程零基础到精通（15 课 + 2 附录）
 
 
 > **零基础定位**：专为想把 React 基本功彻底扎牢的同学打造（先学本课，再进阶 [React 19 + Next.js + ECharts 全栈课](../react-nextjs-echarts-course/React19_Nextjs与ECharts全栈教程.html)）。
 > **官方权威入口**：[React 19 官方文档（react.dev）](https://react.dev/) · [React 19 中文文档](https://zh-hans.react.dev/) · [Vite 官网](https://vite.dev/)（版本易变项以官方文档为准）。
 
-## 阶段一：从零看懂 React 思维与 JSX（第 1–6 课）
+## 阶段一：从零看懂 React 思维与 JSX（第 1–5 课）
 
 ### 第 1 课 为什么用 React？—— `UI = f(state)` 声明式心智 `【零基础必修】`
 
@@ -139,7 +139,10 @@ export function UserBanner() {
 
 </details>
 
-### 第 4 课 函数组件与 Props（只读！绝不在子组件直接改 Props） `【零基础必修】`
+### 第 4 课 函数组件与 Props（只读！绝不在子组件直接改 Props）等 2 个连续主题
+
+#### 1. 函数组件与 Props（只读！绝不在子组件直接改 Props）
+
 - **大白话类比**：函数组件就像一台干净的榨汁机——**Props** 是你投进去的水果原料，组件只负责榨出对应果汁（UI），**绝不能偷偷篡改外部水果篮里的原料**！想改父组件的数据，必须调用父组件递下来的回调函数（如 `onClose()`）向上汇报。
 - **核心代码范式**：
 ```tsx
@@ -151,7 +154,8 @@ export function TagBadge({ label, onClose }: BadgeProps) {
 - **预期效果**：渲染 `<TagBadge label="React" onClose={() => remove("React")} />` 会显示 `React ×`；点击 `×` 时父组件收到通知并移除该标签，子组件不直接修改 `label`。
 - **常见避坑**：React 是严格的**单向数据流（数据向下传、事件向上冒）**！避免在子组件里写 `props.user.name = '新名'` 直接修改传入对象，否则谁改了数据查不到源头。
 
-### 第 5 课 条件渲染与列表渲染：`key` 的生死铁律 `【核心必学】`
+#### 2. 条件渲染与列表渲染：`key` 的生死铁律
+
 - **大白话类比**：给列表每一项发 **`key`**，就像给全班同学发独一无二的身份证号。若拿“座位排号（数组下标 `index`）”当身份证，一旦第 1 个人离开、后面往前挪，React 会把第 1 个人的输入框草稿硬塞到第 2 个人头上！
 - **核心正确写法**：
 ```tsx
@@ -169,7 +173,8 @@ export function TaskList({ items }: { items: { id: string; title: string }[] }) 
 - **预期效果**：`items` 为空时显示 `暂无任务`（**绝不会尴尬印出数字 `0`**）；有数据时显示条数和列表，删掉第一项其余行状态不串位。
 - **常见避坑**：别写 `{count && <Badge />}`（`count === 0` 会印出 `0`），左侧必须转布尔值 `count > 0 && ...`；更不能写 `key={Math.random()}`（每次重渲染销毁重建 DOM，输入每敲一字就失焦）。
 
-### 第 6 课 组件组合（`children`）优于过度抽象 `【核心必学】`
+### 第 5 课 组件组合（`children`）优于过度抽象 `【核心必学】`
+
 - **大白话类比**：新手封组件爱塞 30 个配置 props 做“万能大锅菜”；高手像拼乐高积木，做好干净外壳 `<Card>`，把多变的内部内容通过 **`children`** 传进去。
 - **核心代码示例**：
 ```tsx
@@ -181,9 +186,52 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 - **预期效果**：外壳 `<Card>` 自身局部状态更新时，父级传进来的 `children` 引用未变，React **天然跳过整棵 `children` 子树的无谓重渲染**。
 - **常见避坑**：别在只写两个页面时就急着抽出过度通用的“超级组件”！等同样结构真实重复 3 次以上后再提炼。
 
-## 阶段二：State、事件与表单实战（第 7–12 课）
+#### 可视化速懂：React 组件树与渲染前后对照
 
-### 第 7 课 `useState` 原理与批量更新（Snapshot 快照模型） `【核心必学】`
+> 说明：以下为 React 渲染结果的 **离线静态对照**，用 HTML/CSS 把组件树和状态前后变化画出来，不是在浏览器里直接运行 React；真实交互请在 Vite + React 工程中验证。
+
+```html-demo
+<style>
+  .flow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .panel { padding: 12px; border-radius: 10px; background: #eff6ff; color: #1e3a8a; }
+</style>
+<div class="flow">
+  <div class="panel"><strong>state = { count: 0 }</strong><br>UI：0 条已完成</div>
+  <div class="panel"><strong>state = { count: 1 }</strong><br>UI：1 条已完成</div>
+</div>
+```
+
+```html-demo
+<style>
+  .tree { border: 1px dashed #94a3b8; border-radius: 10px; padding: 10px; }
+  .child { margin-top: 8px; padding: 10px; background: #dcfce7; border-radius: 8px; color: #166534; }
+</style>
+<div class="tree"><strong>Parent：title = "今日任务"</strong><div class="child">Child：只读 props.title → 今日任务</div></div>
+```
+
+```html-demo
+<style>
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .item { padding: 8px 11px; border-radius: 8px; background: #fef3c7; color: #92400e; }
+</style>
+<div class="row"><span class="item">key=a · 写作业</span><span class="item">key=b · 背单词</span><span class="item">key=c · 运动</span></div>
+```
+
+```html-demo
+<style>
+  .snap { display: grid; gap: 8px; }
+  .before { padding: 10px; background: #fee2e2; border-radius: 8px; color: #991b1b; }
+  .after { padding: 10px; background: #dcfce7; border-radius: 8px; color: #166534; }
+</style>
+<div class="snap"><div class="before">旧数组：['A', 'B']</div><div class="after">新数组：['A', 'B', 'C']（不原地 mutate）</div></div>
+```
+
+## 阶段二：State、事件与表单实战（第 6–8 课）
+
+### 第 6 课 useState` 原理与批量更新（Snapshot 快照模型）等 2 个连续主题
+
+#### 1. useState` 原理与批量更新（Snapshot 快照模型）
+
 - **大白话类比**：每次组件渲染看到的 `state`，就像手机刚拍下的一张**不可变定格照片（Snapshot）**！你在点击事件里连续喊三次 `setCount(count + 1)`，手里拿的都是同一张 `count = 0` 的照片，最终只加了 1！
 - **核心函数式更新与批量提交**：
 ```tsx
@@ -196,7 +244,8 @@ setCount((c) => c + 1); setCount((c) => c + 1); setCount((c) => c + 1);
 - **预期效果**：点击一次按钮后页面直接从 `0` 跳到 `3`（React 18/19 自动批量合并为 1 次重渲染）。
 - **常见避坑**：调用 `setCount(5)` 后紧接着下一行 `console.log(count)` 打印的仍是旧值，这是快照模型的正常表现。读取 `localStorage` 等耗时初值时记得传惰性函数 `useState(() => JSON.parse(...))`。
 
-### 第 8 课 不可变更新（Immutability）：改对象与数组绝不原地 mutate `【核心必学】`
+#### 2. 不可变更新（Immutability）：改对象与数组绝不原地 mutate
+
 - **大白话类比**：React 判断数据变没变，靠的是极快的 `Object.is` **看内存地址（门牌号）**。如果你直接 `list.push(item)`，门牌号纹丝不动，React 觉得“没变嘛”，直接拒绝刷新！
 - **核心不可变操作示例**：
 ```tsx
@@ -208,7 +257,10 @@ setList((prev) => prev.map((x) => x.id === id ? { ...x, done: !x.done } : x)); /
 - **预期效果**：每次更新都生成新引用，React 立即识别变化并重绘列表；排序请先拷贝 `[...list].sort(...)` 或用 `list.toSorted(...)`。
 - **常见避坑**：`sort()`、`reverse()`、`splice()` 都会悄悄原地修改原数组！深层嵌套超过 3 层时可用轻量库 `use-immer`。
 
-### 第 9 课 事件处理、阻止默认行为与受控/非受控表单 `【核心必学】`
+### 第 7 课 事件处理、阻止默认行为与受控/非受控表单等 2 个连续主题
+
+#### 1. 事件处理、阻止默认行为与受控/非受控表单
+
 - **大白话类比**：**受控表单**像副驾驶实时握方向盘（`value={val}` + `onChange`）；**非受控表单**提交时用 `new FormData(e.currentTarget)` 一次性取值，零多余重渲染。
 - **核心表单规范示例**：
 ```tsx
@@ -222,7 +274,8 @@ const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
 - **预期效果**：点击提交或按回车键后页面**不刷新**，控制台打印输入的邮箱值。企业级复杂表单首选 **React Hook Form + Zod**。
 - **常见避坑**：别写 `<button onClick={handleDelete(id)}>`（会在渲染瞬间立即执行删除！），必须传函数引用 `onClick={() => handleDelete(id)}`；普通非提交按钮记得标 `type="button"`。
 
-### 第 10 课 状态提升（Lifting State Up）与“单一数据源” `【核心必学】`
+#### 2. 状态提升（Lifting State Up）与“单一数据源”
+
 - **大白话类比**：两个人要同步看同一本账本，最聪明的办法是把账本放在客厅茶几上（**提升到最近公共父组件**），谁看改的都是同一份。
 - **核心派生直算原则**：
 ```tsx
@@ -233,13 +286,17 @@ const totalPrice = cart.reduce((sum, item) => sum + item.price, 0);
 - **预期效果**：增删改任意一项后，`visibleTasks` 与 `totalPrice` 当次渲染自动精确同步，彻底消灭“两份状态对不上”的 Bug。
 - **常见避坑**：只把状态提升到**“刚好需要共享的最近共同父节点”**，别一股脑全塞到最顶层 `<App />` 拖慢全站。
 
-### 第 11 课 互动速查：React 19 常见场景该用哪个 Hook？ `【核心必学】`
+### 第 8 课 互动速查：React 19 常见场景该用哪个 Hook？等 2 个连续主题
+
+#### 1. 互动速查：React 19 常见场景该用哪个 Hook？
+
 - **大白话类比**：别拿着 `useState + useEffect` 一把锤子看啥都像钉子。按场景选对趁手 Hook，代码量直接砍半、Bug 率直线下降。
 - **动手提示**：在下方互动实验室里切换真实业务场景（派生计算、DOM 句柄、表单提交、乐观点赞、远端数据等），即刻对比最恰当的 React 19 Hook 与渲染行为。
 <!-- WIDGET:react_hooks_render_lab -->
 - **常见避坑**：简单表单提交优先看 React 19 `useActionState`，远端列表查询缓存直接上 TanStack Query，省掉无数竞态与缓存 Bug。
 
-### 第 12 课 阶段实战：完整 CRUD 待办清单（增删改查 + 筛选 + `localStorage`） `【核心必学】`
+#### 2. 阶段实战：完整 CRUD 待办清单（增删改查 + 筛选 + `localStorage`）
+
 - **大白话类比**：不亲手做一个五脏俱全的待办清单，就像学开车只摸方向盘不上路。这个小项目精准串联了列表 Key、不可变更新、受控表单、派生计算与本地持久化五大真功夫。
 - **惰性读取与安全持久化核心写法**（完整可跑版见文末 **附录 C**）：
 ```tsx
@@ -253,9 +310,12 @@ const [tasks, setTasks] = useState<Task[]>(() => {
 - **预期效果**：新增任务支持回车与空白校验；切换/删除用不可变更新；筛选与计数渲染期直算；本地缓存损坏时安全回退空数组不白屏。
 - **常见避坑**：直接 `useState(JSON.parse(localStorage.getItem(...)))` 不仅每次渲染都重复解析，缓存一损坏还会整页白屏！
 
-## 阶段三：Hooks 深入与 React 19 现代写法（第 13–19 课）
+## 阶段三：Hooks 深入与 React 19 现代写法（第 9–12 课）
 
-### 第 13 课 `useEffect` 的真正定位：只做外部系统同步 `【核心必学】`
+### 第 9 课 useEffect` 的真正定位：只做外部系统同步等 2 个连续主题
+
+#### 1. useEffect` 的真正定位：只做外部系统同步
+
 - **大白话类比**：`useEffect` 不是“生命周期万能垃圾桶”，它是**连接 React 与外部非 React 系统（定时器、WebSocket、`document.title`、第三方图表）的逃生舱**！
 - **官方忠告（You Might Not Need an Effect）**：
 ```tsx
@@ -266,7 +326,8 @@ const [tasks, setTasks] = useState<Task[]>(() => {
 - **预期效果**：切换用户时旧表单草稿、报错和滚动位置瞬间重置干净，少一次多余的二次渲染。
 - **常见避坑**：写每个 `useEffect` 前先问：“能不能靠渲染期 `const` 派生或 `onClick/onSubmit` 事件解决？” 删掉 70% 伪 Effect，应用瞬间又快又稳！
 
-### 第 14 课 `useEffect` 清理函数、严格模式双跑与竞态 Bug `【核心必学】`
+#### 2. useEffect` 清理函数、严格模式双跑与竞态 Bug
+
 - **大白话类比**：快速依次输入 `"Re"` 和 `"React"` 发出请求 A 和 B。若慢请求 A 晚于快请求 B 返回，页面会被旧 `"Re"` 覆盖——这就是**异步竞态 Bug**！开发期 `<StrictMode>` 故意双跑，正是为了逼出漏写清理函数的隐患。
 - **核心防竞态标准写法**：
 ```tsx
@@ -282,7 +343,10 @@ useEffect(() => {
 - **预期效果**：Network 面板中过期的 `"Re"` 请求立刻标为 `canceled`，界面最终稳稳停在 `"React"` 的结果上。
 - **常见避坑**：千万别删 `main.tsx` 的 `<StrictMode>`；它只在本地开发期生效，打包生产零开销。
 
-### 第 15 课 `useRef`：不触发重渲染的“储物盒”与 DOM 句柄 `【核心必学】`
+### 第 10 课 useRef`：不触发重渲染的“储物盒”与 DOM 句柄等 3 个连续主题
+
+#### 1. useRef`：不触发重渲染的“储物盒”与 DOM 句柄
+
 - **大白话类比**：`useState` 像墙上的电子公告屏，一改全屋重看（重渲染）；`useRef` 像揣在兜里的私密小纸条（`{ current: value }`），跨渲染持久保留值但**绝不触发重渲染**。
 - **核心代码示例（自动聚焦输入框）**：
 ```tsx
@@ -293,7 +357,8 @@ const focusInput = () => inputRef.current?.focus(); // 在事件或 Effect 内�
 - **预期效果**：点击“聚焦”按钮后光标直接落入输入框，且组件**不会发生任何多余重渲染**。
 - **常见避坑**：**严禁在渲染主体期间（Render Phase）直接读写 `ref.current`**，否则会破坏并发渲染纯度导致 UI 闪烁不一致。
 
-### 第 16 课 `useReducer` + `useContext`：复杂状态机与小范围共享 `【核心必学】`
+#### 2. useReducer` + `useContext`：复杂状态机与小范围共享
+
 - **大白话类比**：6 个互相牵扯的 `useState` 像一团耳机线；**`useReducer`** 把所有状态转移收口到一个纯函数状态机里，再配 **`useContext`** 跨层透传，告别 Props 层层透传地狱！
 - **核心示例**：
 ```tsx
@@ -306,7 +371,8 @@ function reducer(state: number, action: Action) {
 - **预期效果**：调用 `dispatch({ type: "INC" })` 后状态从 `0` 变 `1`，`RESET` 归零；`reducer` 是纯函数，脱离 React 就能直接单元测试。
 - **常见避坑**：**别把每秒都在变的高频状态（如打字、鼠标坐标）塞进全站顶层 Context！** 它会让所有后代跟着重渲染；高频状态拆分或改用 Zustand selector。
 
-### 第 17 课 自定义 Hooks（`useXxx`）：把业务逻辑抽成可复用资产 `【核心必学】`
+#### 3. 自定义 Hooks（`useXxx`）：把业务逻辑抽成可复用资产
+
 - **大白话类比**：多个页面都要写“防抖搜索词”或“监听窗口宽度”，抽成 `useDebounce` 自定义 Hook 就像录成快捷键，组件瞬间清爽。
 - **核心示例**：
 ```tsx
@@ -322,7 +388,8 @@ export function useDebounce<T>(value: T, ms = 300): T {
 - **预期效果**：用户连续快速输入 `"react"` 时，`debounced` 只在停手 300ms 后更新一次，大幅减少接口请求。
 - **常见避坑**：遵守两条铁律——**只在顶层调用**（不放 `if/for` 里）、**必须以小写 `use` 开头**；且多个组件调用同一个 Hook **共享的是逻辑，绝不共享同一份 state**！
 
-### 第 18 课 React 19 重磅新特性：`useActionState`、`useFormStatus`、`useOptimistic`、`use()` `【进阶精通】`
+### 第 11 课 React 19 重磅新特性：`useActionState`、`useFormStatus`、`useOptimistic`、`use()` `【进阶精通】`
+
 - **大白话类比**：React 19 把过去最烦人的表单提交三连模板（`isPending`、`error`、乐观更新失败回滚）全部升级为开箱即用的原生能力！
 - **核心代码示例（`useActionState` 接管异步表单）**：
 ```tsx
@@ -344,7 +411,8 @@ React 19.x 是 2026 年的主流演进线，本课示例使用 React 19。**Reac
 
 Compiler 不能替代清晰的数据流：条件调用 Hook、在渲染中修改外部状态、读取不稳定闭包等违规代码，不会因为打开编译器就自动安全；开发者仍要按 Rules of React 写组件，并用 profiler 验证真实瓶颈。`useEffectEvent` 也不应被用作“隐藏依赖数组”的魔法，Effect 仍然要处理取消、竞态和清理。升级时先让 ESLint、测试与开发构建无警告，再小范围启用编译器或采用新 Hook，逐步观察行为与性能，而不是把所有 `useMemo/useCallback` 机械删光。
 
-### 第 19 课 错误边界（Error Boundary）与 `Suspense` 优雅兜底 `【核心必学】`
+### 第 12 课 错误边界（Error Boundary）与 `Suspense` 优雅兜底 `【核心必学】`
+
 - **大白话类比**：轮船底舱有水密隔舱，一个舱室进水不影响整艘船航行。**Error Boundary** 隔离单个故障组件，绝不让整站瞬间白屏！
 - **核心搭配示例**：
 ```tsx
@@ -357,9 +425,12 @@ Compiler 不能替代清晰的数据流：条件调用 Hook、在渲染中修改
 - **预期效果**：懒加载期间展示骨架提示，组件渲染报错时只降级当前小卡片，导航栏与其他页面照常可用。
 - **常见避坑**：Error Boundary **捕获不到 `onClick` 事件处理器和异步 `setTimeout/Promise` 里的报错**！这些仍须自己 `try/catch` 或交由 Query 错误态处理。
 
-## 阶段四：生态、性能调优与工程测试（第 20–26 课）
+## 阶段四：生态、性能调优与工程测试（第 13–15 课）
 
-### 第 20 课 路由管理：React Router v7 核心用法 `【核心必学】`
+### 第 13 课 路由管理：React Router v7 核心用法等 3 个连续主题
+
+#### 1. 路由管理：React Router v7 核心用法
+
 - **大白话类比**：单页应用切页面像精密铁路道岔——URL 一变，只替换布局壳子里的 `<Outlet />`，顶栏侧栏纹丝不动。
 - **核心 URL 筛选同步示例**：
 ```tsx
@@ -371,7 +442,8 @@ const onSearch = (next: string) => setParams(next ? { q: next } : {}, { replace:
 - **预期效果**：搜索后浏览器地址栏变为 `?q=react`，按 F5 刷新页面筛选结果原样保留。
 - **常见避坑**：列表搜索词、筛选标签、当前页码尽量存 `useSearchParams`；重型页面用 `React.lazy` + `<Suspense>` 拆分 chunk。
 
-### 第 21 课 服务端数据状态：为什么别再把 API 全塞进全局 Redux？ `【核心必学】`
+#### 2. 服务端数据状态：为什么别再把 API 全塞进全局 Redux？
+
 - **大白话类比**：把接口数据囤进 Redux 就像生鲜不贴保质期——容易过期、重复请求、切回标签页也不会自动刷新。
 - **核心状态二分法**：
   - **Client State（纯客户端界面态）**：侧栏折叠、暗黑模式、弹窗开关、本地草稿。
@@ -385,7 +457,8 @@ const { data, isPending, error } = useQuery({
 - **预期效果**：切回浏览器标签页自动静默刷新，相同 `queryKey` 并发自动去重，写操作后 `invalidateQueries` 精准更新。
 - **常见避坑**：别再把 `useQuery` 的 `data` 复制一份塞进本地 `useState`，那会破坏自动缓存同步。
 
-### 第 22 课 客户端全局状态：Zustand vs Redux Toolkit 怎么选？ `【核心必学】`
+#### 3. 客户端全局状态：Zustand vs Redux Toolkit 怎么选？
+
 - 服务端缓存交给 TanStack Query 后，轻巧的 **Zustand** 10 行零 Provider 直接上手；几十人协作、需要强规范审计追踪的超大型应用则选 **Redux Toolkit（RTK）**。
 - **核心 Zustand 精确订阅写法**：
 ```tsx
@@ -396,7 +469,10 @@ const count = useCounterStore((s) => s.count);
 - **预期效果**：无关字段 `theme` 切换时，只订阅了 `s.count` 的组件完全不重渲染。
 - **常见避坑**：selector 返回新对象 `{ a: s.a, b: s.b }` 必须包 `useShallow`，否则每次引用不同会触发无限重渲染报错。
 
-### 第 23 课 React 渲染性能优化：`React.memo`、`useMemo`、`useCallback` 与 Compiler `【进阶精通】`
+### 第 14 课 React 渲染性能优化：`React.memo`、`useMemo`、`useCallback` 与 Compiler等 2 个连续主题
+
+#### 1. React 渲染性能优化：`React.memo`、`useMemo`、`useCallback` 与 Compiler
+
 - **大白话类比**：盲目在每个组件糊满 `memo / useMemo`，就像没量体温先吃退烧药——代码更难读，有时比对成本还更高！
 - **黄金优化顺序**：① 先开 **React DevTools Profiler** 抓耗时 >16ms 的慢组件；② **下沉高频 state** 到小叶子组件或用 `children` 组合隔离；③ 确有昂贵计算再精准加 `useMemo`（并关注 **React Compiler** 自动记忆化）。
 ```tsx
@@ -409,7 +485,8 @@ function SearchInput({ onSubmit }: { onSubmit: (q: string) => void }) {
 - **预期效果**：打字时只重绘 `<SearchInput>`，旁边的重型图表/表格零卡顿。
 - **常见避坑**：给子组件包了 `React.memo`，父组件却传每次现造的 `style={{ color: 'red' }}` 或 `onClick={() => ...}`，缓存直接失效。
 
-### 第 24 课 TypeScript × React 19 最佳实践 `【核心必学】`
+#### 2. TypeScript × React 19 最佳实践
+
 - **大白话类比**：用好 TS 判别联合类型，编译器直接把 `isLoading=true 且 error!=null` 这类非法状态组合在写代码那一秒扼杀！
 - **核心必会 TS 技巧**：
 ```tsx
@@ -426,7 +503,10 @@ type AsyncState<T> =
 - **预期效果**：判断 `state.status === "ok"` 后，TS 自动收窄类型并安全补全 `state.data`，无需任何 `as` 断言。
 - **常见避坑**：少用老派 `React.FC`，直接给函数参数写解构类型即可；坚决拒绝随手 `as any`。
 
-### 第 25 课 自动化测试：Vitest + React Testing Library `【进阶精通】`
+### 第 15 课 自动化测试：Vitest + React Testing Library等 2 个连续主题
+
+#### 1. 自动化测试：Vitest + React Testing Library
+
 - **大白话类比**：测咖啡机关心的是“按美式按钮能不能出热咖啡”，而不是内部电线颜色。**React Testing Library（RTL）** 强调“像真实用户一样按文案和角色测组件”。
 - **核心测试示例**：
 ```tsx
@@ -444,7 +524,8 @@ test("点击 +1 后数字变为 1", async () => {
 - **预期效果**：运行 `npx vitest run` 毫秒级输出绿灯 `PASS`；以后重构内部代码但交互不变时，测试依然全绿。
 - **常见避坑**：优先 `getByRole` > `getByLabelText` > `getByText`；别直接读私有 state 或靠脆弱的 CSS class 查找元素。
 
-### 第 26 课 毕业项目 & 进阶衔接路线 `【求职考证】`
+#### 2. 毕业项目 & 进阶衔接路线
+
 - **毕业验收清单**：
   1. **功能完整**：至少 2 个嵌套路由页面 + URL 同步搜索防抖与筛选 + 完整 CRUD 列表（稳定唯一 `key` + 不可变更新）。
   2. **架构规范**：区分 Client State 与 Server State、零多余派生 `useEffect`、局部 `<ErrorBoundary>` + `<Suspense>` 兜底。
@@ -457,7 +538,7 @@ npx tsc --noEmit && npx vitest run && npm run build
 
 > **配套实战工程**：[taskhub-fullstack](../../projects/taskhub-fullstack/README.md) 可直接运行。建议动手：对照离线前端练习组件状态、列表更新与错误提示。
 
-#### Lv1｜零基础最小版（10 分钟跑通）
+##### Lv1｜零基础最小版（10 分钟跑通）
 
 **做什么**：写一个可运行的 React 任务卡片核心，用 reducer 做不可变状态迁移，稳定 key 让列表更新不丢 DOM 状态。
 
@@ -512,7 +593,7 @@ export default function TaskBoard() {
 
 预期输出：点击“添加示例”新增卡片，重复点击不会出现重复项，切换完成态只更新目标行。**故意改错（真实报错/现象）**：把 `key={task.id}` 改成数组下标，删除首项后再切换会读到错误的行；原因是列表复用错位；修法：始终使用稳定业务 id 作为 key。
 
-#### Lv2｜进阶升级（正规大厂目录结构）
+##### Lv2｜进阶升级（正规大厂目录结构）
 
 ```text
 task-console/
@@ -564,7 +645,7 @@ export function useUrlSearchSync(value: string, onChange: (next: string) => void
 }
 ```
 
-#### Lv3｜准上线加固门禁（6 项）
+##### Lv3｜准上线加固门禁（6 项）
 
 - **配置与密钥**：只把真正的公开 API 地址放进构建变量，用户令牌由 HttpOnly 会话管理；源码与日志不打印环境文件内容，第三方脚本使用严格 CSP 且生产关闭 React 开发警告。
 - **可观测与错误边界**：每个 API 请求带 `request_id`，错误边界展示重试操作与可复制编号；日志只记录组件/路由、脱敏用户号与错误摘要，不把表单和令牌整包上报。
@@ -695,23 +776,6 @@ export function TaskApp() {
 
 ##### 反适用边界：什么时候不要用
 能从 `props` 直接算出的筛选结果改用渲染期计算或 `useMemo`，不要先放进 State 再用 Effect 追着同步，否则会多一次旧界面渲染。只在一个组件内部使用的取值不创建 Context；高频移动的鼠标坐标若让整棵 Context 重渲染，改用局部状态或外部 store 订阅。不要给每个组件默认包 `memo`、每行回调默认包 `useCallback`，应先用 Profiler 找到昂贵且 props 稳定的边界。纯静态宣传页改用 Astro 或普通 HTML，不必为几十个按钮交付整套客户端路由；SSR 首屏数据也应尽量留在服务端，不能把完整数据库记录无条件序列化给浏览器。
-
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条关键要点
-1. **写下任何一个 `useEffect` 前先问自己：“这是同步外部系统，还是我懒得在渲染期/事件里算？”** 砍掉多余 Effect，项目里一半的神秘双渲染和死循环直接消失。
-2. **先分清 Client State 与 Server State**：远端接口数据一律交 **TanStack Query / SWR** 管缓存和重试，别再用手搓 `useEffect + useState(loading/error/data)` 折磨自己和队友。
-3. **性能优化先开 React DevTools Profiler 抓真凶**；最立竿见影的招数往往是把高频变化的 `state` 下沉到小叶子组件，而不是满屏糊 `useMemo/useCallback`。
-
-### 二、新人最常「交学费」常见问题与排查顺序
-> ⚠️ 常见问题：为了省事拿 `index` 当 `key` 结果删列表第一项时输入框文字全串行；或者把 `list.length && <Box />` 写成页面上冒出个 `0`；或者把 `setInterval` 里的 `setCount(count + 1)` 锁死在旧闭包永远停在 `1`。排查顺序：① 先开浏览器控制台看 React 警告与 `StrictMode` 双跑提示；② 查是否原地 mutate 了对象/数组或依赖数组漏项；③ 用 React DevTools Components 面板观察实际重渲染了哪棵子树。
-
-### 三、随身工具箱与老手组合口诀
-- React DevTools（Components 查 props/state，Profiler 抓重渲染元凶）
-- TanStack Query + React Hook Form + Zod（现代 React 项目黄金铁三角）
-- Vitest + React Testing Library（按真实用户视角写稳健回归测试）
-
-> **组合用法口诀**：组件先按 `children` 组合拆分 → 派生值渲染期直算 → 远端数据交 Query、表单交 RHF+Zod → 慢组件先 Profiler 再精准优化。
 
 ### 零基础常见名词与缩写速查表
 

@@ -1323,40 +1323,6 @@ adb shell cmd car_service inject-vhal-event "$VHAL_PROPERTY_ID" "$VHAL_AREA_ID" 
 - 用 AAOS 模拟器或官方 Vehicle HAL 测试环境订阅车速与档位，先查各属性允许的访问级别和行驶状态限制。 实现一个只在合法条件下显示提示的只读页面：值缺失显示不可用，过期不继续显示旧速度；电话或设置页面只能由系统允许的角色打开。
 - 完成证据包括清单权限、模拟属性注入、行驶/驻车不同限制、断连恢复与超时、前后台和用户切换、日志中不记录行程身份。 若没有模拟器，只审 PropertyManager API 与状态图，不把这些建议上线真实车辆；绝不向实际 CAN 注入车速或控制指令。
 
-## 实战要点与随身工具箱
-
-### 一、实战经验四条保命提效绝招
-
-- 第一，先确认“这是哪一层”的问题。 UI 不更新可能是 CarService 没就绪、VHAL 没 config、权限不足、区域错误、MCU 未反馈或系统故意限制，绝不能用延迟、轮询或本地假状态掩盖。
-- 第二，把属性做成强类型领域契约：propertyId、areaId、类型、单位、范围、时间戳和错误码缺一不可，尤其是车窗和空调，控错区域比崩溃更危险。
-
-第三，所有行车限制、AudioFocus、EVS 和 Watchdog 策略都服从系统与整车安全，不为演示效果破例。第四，任何 VHAL 注入只在本机模拟器或明确授权的隔离台架，脚本先检查环境，命令输出与恢复过程全部留档。
-
-### 二、新人最常交学费的常见失误复盘与排查顺序
-
-- 常见翻车包括：把 m/s 当 km/h 直接显示；用模糊座位区控制车窗；忽略 property config 导致量产车型属性不存在；在主线程收到高频车速回调并每秒写日志；CarService 尚未就绪就强取 manager；App 销毁忘记 disconnect/unregister；多音区播放抢占安全提示；倒车时应用还抢屏幕；Garage Mode 里无上限同步；把 `set-property-value` 或 `inject-vhal-event` 发往真实车辆；为了让演示“能继续”提供绕过分心限制的隐藏开关；为了权限方便修改 SELinux `neverallow` 或关闭安全验证。
-
-- 排查顺序是：先确认是否涉及真实车辆；如涉及，立即停止台架之外的写入，保留现场与日志并联系车厂安全流程。 软件侧按 UI 意图、CarService、VHAL config、属性回调、MCU/总线时间线逐层定位；修复后先在 emulator 回归 P/R/N/D、越界、断连和权限拒绝，再进入授权 HIL。
-- 不要先改系统或扩大权限，根因通常藏在状态机、区域、时序和接口契约。
-
-### 三、随身工具箱与组合口诀
-
-- 仿真与车端调试：Android Studio Automotive AVD、`automotive_emulator`、Cuttlefish、`dumpsys car_service`、`cmd car_service help`、CarBugreportManager。
-- 性能与观测：Perfetto、`atrace`、logcat 限流、CPU/GPU/内存/I/O/温度、HIL 时间同步。
-- 总线与网络：授权台架 CANoe/CANAnalyzer、隔离 `SocketCAN`/vcan、vsomeip 实验网络、Automotive Ethernet/TSN 配置审查。
-- 平台与供应链：AIDL/HIDL VHAL、VINTF、SELinux、CTS/CTS-V/ATS/VTS、Virtual A/B、SBOM 与签名。
-- 组合口诀：安全域先隔离，属性区域要强类型；先订阅再读初值，写入等真实反馈；限制只服从不解禁，注入只在台架做；快启先保倒车，更新先验签可回滚。
-
-### 四、一招验真：带徒弟做架构走查
-
-- 让徒弟在面对任意 AAOS 产品或题目时，十分钟内画出两条图并经受三类追问。 第一条图是数据流：VHAL/CarService → Car API → 座舱模块 → 多屏/音频/输入，标出单位、AreaId、频率、权限、缓存、错误和时序。
-- 第二条图是安全/信任边界：哪些是 QM 娱乐域，哪些可能关联 ASIL，Tick 哪些服务运行在 HSUM，Hypervisor/安全岛如何隔离，诊断与 OTA 从哪里进入，谁能访问麦克风、摄像头与车辆控制。
-
-- 三类追问是：“车辆状态未知时怎么办？ ”“App、CarService 或网络断开时谁降级？ ”“请给出模拟器/授权台架的复现与证据，以及哪些结果尚未实车验证？ ”答不出时不要用“行业通用”搪塞，应回到官方 API、config、接口文档和可复现实验。
-- 能画清边界、遵守行车安全、提供证据并诚实说明未验证项，才具备量产座舱工程师的判断力。
-
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |

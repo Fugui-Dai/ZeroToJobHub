@@ -1,4 +1,4 @@
-# GPU 并行计算、CUDA / Triton 与分布式训练 AI Infra（20 课 + 3 附录）
+# GPU 并行计算、CUDA / Triton 与分布式训练 AI Infra（13 课 + 3 附录）
 
 
 > **前置知识与本课定位**：请先具备 [《Python 基础》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html)、[《C 语言》](../c-zero-to-job/index.html)（概念）与 [《PyTorch 与 AI 工程化》](../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html)。本教材覆盖从单卡显存模型、CUDA / Triton 算子融合到多卡 DDP / FSDP 分布式训练与推理引擎调优的完整工程链路；软件版本、显卡算力指标与依赖参数以 NVIDIA / PyTorch 官方最新文档为准。
@@ -50,7 +50,7 @@ ai-infra-lab/
 
 ---
 
-## 阶段一：GPU 硬件架构与性能瓶颈（第 1–6 课）
+## 阶段一：GPU 硬件架构与性能瓶颈（第 1–4 课）
 
 ### 第 1 课 `【核心必学】` CPU（几名院士）vs GPU（几千名小学生）
 
@@ -79,7 +79,9 @@ CPU（少核强逻辑）                    GPU（多核高吞吐）
 | 在 Python `for` 循环里逐元素读取 `.item()` 到 CPU 判断 | 全程保持 Tensor 在 GPU 上做向量化切片、掩码与归约 |
 | 每次小矩阵运算都 `.cpu().numpy()` 转回主机 | 仅在日志采样或最终落盘阶段同步回 CPU |
 
-### 第 2 课 `【核心必学】` 显存层级：`HBM`（大仓库） vs `SRAM`（手边草稿纸）
+### 第 2 课 显存层级：`HBM`（大仓库） vs `SRAM`（手边草稿纸）等 2 个连续主题
+
+#### 1. 显存层级：`HBM`（大仓库） vs `SRAM`（手边草稿纸）
 
 显存体系呈金字塔结构，越靠近计算单元速度越快、容量越小：
 
@@ -103,7 +105,7 @@ CPU（少核强逻辑）                    GPU（多核高吞吐）
 | 中间结果反复写回 HBM，再被下一个算子立刻读回 | 通过算子融合或分块（Tiling）把中间结果留在寄存器/SRAM 中 |
 | 把超大规模词表、缓存无上限常驻 HBM 导致碎片 OOM | 预估峰值显存，按需 `pin_memory=True` 异步主机→显卡传输 |
 
-### 第 3 课 `【核心必学】` 核心心法：Compute-Bound vs Memory-Bound（Roofline）
+#### 2. 核心心法：Compute-Bound vs Memory-Bound（Roofline）
 
 用**算术强度（Arithmetic Intensity = FLOPs / Bytes）**对照硬件的**算力-带宽拐点（Ridge Point = 峰值 FLOPs / 显存带宽）**，即可定量判断瓶颈：
 
@@ -128,7 +130,9 @@ print(roofline_check(flops=14e9, bytes_moved=14e9, peak_tflops=312, bw_gbps=2000
 
 > 注：以上峰值 TFLOPS 与带宽仅作示例代入，具体型号参数以 NVIDIA 官方白皮书为准。
 
-### 第 4 课 `【核心必学】` 为什么“算子融合（Kernel Fusion）”提速显著
+### 第 3 课 为什么“算子融合（Kernel Fusion）”提速显著等 2 个连续主题
+
+#### 1. 为什么“算子融合（Kernel Fusion）”提速显著
 
 - **未融合路径**：依次执行 `x = a + b`、`y = rms_norm(x)`、`z = silu(y)` 三个独立 PyTorch 算子时，GPU 需要执行 **3 次 Kernel 启动**并往返 HBM 读写 **6 趟**（读 `a,b` 写 `x`；读 `x` 写 `y`；读 `y` 写 `z`）。对于逐元素与归约操作，时间几乎全消耗在访存等待上。
 - **融合路径**：合并为 1 个 CUDA/Triton Kernel 后，数据仅从 HBM 读入片上寄存器/SRAM **1 次**，连续完成相加、归一化、激活后写回 HBM **1 次**，访存量直降约 2/3。
@@ -141,7 +145,7 @@ print(roofline_check(flops=14e9, bytes_moved=14e9, peak_tflops=312, bw_gbps=2000
 | 在推理热路径里手写多行 Python 逐元素组合算子 | 使用 `torch.compile`、PyTorch 2.x SDPA 或自定义 Triton 融合算子 |
 | 盲目追求“把所有层塞进一个超大 Kernel” | 只融合 Memory-Bound 相邻算子，防止寄存器溢出（Register Spilling） |
 
-### 第 5 课 `【核心必学】` 混合精度：`FP32` / `FP16` / `BF16` / `FP8`
+#### 2. 混合精度：`FP32` / `FP16` / `BF16` / `FP8
 
 不同浮点格式的区别在于**指数位（决定数值范围）**与**尾数位（决定小数精度）**：
 
@@ -165,7 +169,7 @@ loss.backward()
 
 - **注意事项**：涉及 Softmax、LayerNorm/RMSNorm、损失函数累加时，内部保持 `FP32` 累加可避免精度漂移；使用 `BF16` 前先用 `torch.cuda.is_bf16_supported()` 核验硬件支持。
 
-### 第 6 课 `【核心必学】` 显卡体检：`nvidia-smi`、`nvtop` 与真利用假利用
+### 第 4 课 `【核心必学】` 显卡体检：`nvidia-smi`、`nvtop` 与真利用假利用
 
 - **`GPU-Util` 的统计口径陷阱**：`nvidia-smi` 的 `GPU-Util` 仅统计“过去采样周期内，是否有至少一个 Kernel 正在占用 GPU”。即便只有 1 个线程在空等通信、或者频繁发射极小算子，该数值也可能显示 100%。
 - **正确体检组合**：
@@ -192,9 +196,9 @@ MFU = (单步模型理论 FLOPs / 单步真实耗时秒数) / 显卡理论峰值
 
 ---
 
-## 阶段二：CUDA 与 Triton 算子直觉（第 7–11 课）
+## 阶段二：CUDA 与 Triton 算子直觉（第 5–8 课）
 
-### 第 7 课 `【核心必学】` `CUDA` 执行模型：`Grid → Block → Thread → Warp (32)`
+### 第 5 课 `【核心必学】` `CUDA` 执行模型：`Grid → Block → Thread → Warp (32)`
 
 CUDA 用三级层级组织并行线程，硬件再按 32 线程一组调度执行：
 
@@ -234,7 +238,7 @@ void launch_vec_add(const float* x, const float* y, float* out, int n) {
 | 漏写 `if (idx < n)`，认为 `n` 一定是 `256` 的整数倍 | 所有 Kernel 入口统一加边界检查，并用非整除长度（如 `n=100003`）验证 |
 | 核函数启动后不检查异步错误 | 调试期检查 `cudaGetLastError()` 与 `cudaDeviceSynchronize()` 返回值 |
 
-### 第 8 课 `【核心必学】` 合并访存与 Shared Memory
+### 第 6 课 `【核心必学】` 合并访存与 Shared Memory
 
 - **合并访存（Coalesced Access）**：同一个 Warp 内相邻的 32 个线程读取**连续且对齐**的显存地址时，控制器会将请求合并为少量宽事务（如 128 字节缓存行）；跨步（Strided）或随机地址访问会触发大量无用字节搬运，有效带宽明显下跌。
 
@@ -279,7 +283,7 @@ __global__ void matmul_tiled(const float* A, const float* B, float* C, int M, in
 
 两次 `__syncthreads()` 缺一不可：第一次保证计算前数据已就位，第二次保证下一轮覆盖前旧数据已算完。
 
-### 第 9 课 `【核心必学】` `Triton`：用类 Python 写出接近手写 CUDA 的高性能算子
+### 第 7 课 `【核心必学】` `Triton`：用类 Python 写出接近手写 CUDA 的高性能算子
 
 手写原生 CUDA C++ 需要手动管理线程索引、共享内存分配、同步屏障与 Bank Conflict。**OpenAI Triton** 将编程粒度提升到 **Block（分块张量）** 级别，编译器自动完成合并访存、向量化与寄存器调度，适合快速实现融合算子。
 
@@ -314,7 +318,9 @@ def fused_add_silu(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
 
 - **精度核验要点**：每次编写或修改 Triton Kernel 后，必须与 `FP32` 参考实现在随机输入与**非整除边界尺寸**上比对最大绝对误差（如 `torch.testing.assert_close(out, ref, rtol=1e-3, atol=1e-3)`），并检查是否传入非连续张量导致内存语义错误。
 
-### 第 10 课 `【核心必学】` `torch.compile()` 免费提速按钮
+### 第 8 课 torch.compile()` 免费提速按钮等 2 个连续主题
+
+#### 1. torch.compile()` 免费提速按钮
 
 `torch.compile(model)` 底层由 **TorchDynamo**（捕获 Python 字节码计算图）与 **TorchInductor**（自动生成融合 Triton/C++ 代码）组成。
 
@@ -332,7 +338,7 @@ compiled = torch.compile(model, mode="default")  # 或 "reduce-overhead"（启�
 | **诊断环境变量** | `TORCH_LOGS="graph_breaks,recompiles"` 打印断裂与重编译原因 |
 | **安全注意** | 禁用或严格限制未知来源的动态形状请求触发无限编译，防止服务端 CPU 耗尽 |
 
-### 第 11 课 `【核心必学】` 性能剖析：`PyTorch Profiler` 与 `Nsight Systems`
+#### 2. 性能剖析：`PyTorch Profiler` 与 `Nsight Systems
 
 性能调优遵循单一原则：**先采集基线轨迹，再针对性改动，改动后复测对比**。
 
@@ -375,9 +381,11 @@ nsys profile -t cuda,nvtx,osrt,cudnn,cublas \
 
 ---
 
-## 阶段三：多卡分布式训练与集群工程（第 12–20 课）
+## 阶段三：多卡分布式训练与集群工程（第 9–13 课）
 
-### 第 12 课 `【核心必学】` 算清训练到底要多少显存（远不止权重）
+### 第 9 课 算清训练到底要多少显存（远不止权重）等 2 个连续主题
+
+#### 1. 算清训练到底要多少显存（远不止权重）
 
 以参数量 `P`（单位：十亿 B，1B 约 1e9 参数）做混合精度 **AdamW 全参训练** 估算：
 
@@ -391,7 +399,7 @@ nsys profile -t cuda,nvtx,osrt,cudnn,cublas \
 
 - **激活值省显存手段**：开启 **Activation Checkpointing（梯度检查点）** 后，前向只保存每层/每几层的边界激活，反向用到中间结果时重新计算一次，以约 25%–33% 的额外计算时间换取激活显存大幅下降。
 
-### 第 13 课 `【核心必学】` `DDP`（数据并行）与 `AllReduce` 同步梯度
+#### 2. DDP`（数据并行）与 `AllReduce` 同步梯度
 
 单卡能放下完整模型但吞吐不足时使用 `DDP`：每张卡保存完整副本并切分不同小 Batch，反向计算时按桶（Bucket）通过 **NCCL Ring-AllReduce** 边算边同步平均梯度。
 
@@ -438,7 +446,7 @@ torchrun --standalone --nproc_per_node=4 train/ddp_train.py
 | 仅用单进程 `DataParallel (DP)` | 改用多进程 `DDP`（DP 受限于 GIL 与主卡显存瓶颈） |
 | 只有 `rank 0` 保存日志时其他进程提前退出 | 仅在 `rank == 0` 写日志/Checkpoint，关键边界加 `dist.barrier()` |
 
-### 第 14 课 `【核心必学】` `FSDP` / `ZeRO-1/2/3`：把状态切分到多张卡
+### 第 10 课 `【核心必学】` `FSDP` / `ZeRO-1/2/3`：把状态切分到多张卡
 
 当模型权重 + 梯度 + 优化器状态超过单卡容量时，将冗余状态分片到 `N` 张卡：
 
@@ -483,7 +491,9 @@ model = FSDP(
 
 > 关键点：`optimizer` 应在 `FSDP(model)` 包装**之后**再基于 `model.parameters()` 创建，否则优化器持有的是未分片的旧引用。
 
-### 第 15 课 `【进阶精通】` 3D 并行直觉：`DP` / `TP`（张量并行）/ `PP`（流水线并行）
+### 第 11 课 3D 并行直觉：`DP` / `TP`（张量并行）/ `PP`（流水线并行）等 2 个连续主题
+
+#### 1. 3D 并行直觉：`DP` / `TP`（张量并行）/ `PP`（流水线并行）
 
 百亿至千亿参数模型通常组合三种维度：
 
@@ -500,7 +510,7 @@ model = FSDP(
 - **PP（流水线并行）**：按层切给不同节点，只传输层间激活值，通信量小，但会产生空闲等待气泡（Bubble）；通过把一个大 Batch 拆成多个 **Micro-Batch** 填充流水线压低气泡率（常见 1F1B 调度）。
 - **DP（数据并行）**：跨副本横向扩展全局 Batch Size，提高吞吐。
 
-### 第 16 课 `【核心必学】` 互连瓶颈：`PCIe` vs `NVLink` vs `InfiniBand / RoCE`
+#### 2. 互连瓶颈：`PCIe` vs `NVLink` vs `InfiniBand / RoCE
 
 - **拓扑带宽量级对比**（具体代数规格以厂商官方手册为准）：
 
@@ -513,7 +523,9 @@ model = FSDP(
 
 - **检查机内拓扑命令**：`nvidia-smi topo -m`。结果中 `NV#` 表示 NVLink 直连，`PIX`/`PXB` 走 PCIe 桥，`SYS` 需跨越 CPU Socket（通信最慢，尽量避免）。
 
-### 第 17 课 `【核心必学】` 容错与断点续训（Checkpointing）
+### 第 12 课 容错与断点续训（Checkpointing）等 3 个连续主题
+
+#### 1. 容错与断点续训（Checkpointing）
 
 千卡集群连续训练数周时，掉卡、显存 ECC 报错、光模块闪断与存储抖动属于常态事件。工程防崩机制包含三部分：
 
@@ -521,7 +533,7 @@ model = FSDP(
 2. **异步分层 Checkpoint**：若同步把数十 GB 状态写向远端对象存储，全部 GPU 会空等数分钟；标准做法是先高速拷贝到本机 CPU 内存或 NVMe（或使用 PyTorch Distributed Checkpoint 异步 API），再由后台进程上传至对象存储。
 3. **自动重调度与确定性续训**：保存内容除模型权重外，还需包含**优化器状态、学习率调度器、随机数种子、数据加载器偏移步数**；否则重启后 Loss 曲线会出现明显跳变。
 
-### 第 18 课 `【核心必学】` 推理引擎优化：连续批处理与投机采样
+#### 2. 推理引擎优化：连续批处理与投机采样
 
 线上 LLM 服务核心关注两个延迟指标与一个吞吐指标：**TTFT（首字延迟）**、**TPOT（每输出字间隔）**、**Tokens/s（总吞吐）**。三大主流优化手段：
 
@@ -531,7 +543,7 @@ model = FSDP(
 
 > 推理引擎部署提示：vLLM / SGLang / TensorRT-LLM 的 API 服务默认监听本机或受控内网，禁止无鉴权裸露公网，并严格限制最大上下文与并发队列防 OOM 拒绝服务。
 
-### 第 19 课 `【求职考证】` AI Infra 岗位图谱与准备重点
+#### 3. AI Infra 岗位图谱与准备重点
 
 | 方向 | 核心技术栈 | 常见面试考察点 |
 | --- | --- | --- |
@@ -542,7 +554,7 @@ model = FSDP(
 
 - **可展示的最小作品建议**：选取一个常见模块（如 RMSNorm + SiLU 或带 Mask 的 Softmax），交付「PyTorch 基线实现 + Triton 融合实现 + 误差测试脚本 + 不同序列长度/Batch 的带宽对比图 + Nsight/Profiler 截图」。
 
-### 第 20 课 `【进阶精通】` 用纸笔算清“某 7B 模型全参训练 vs QLoRA 微调”显存账单
+### 第 13 课 `【进阶精通】` 用纸笔算清“某 7B 模型全参训练 vs QLoRA 微调”显存账单
 
 | 方案 | 权重 | 梯度 | 优化器状态 | 激活值（开启重算） | 估算总显存 | 硬件门槛 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -665,6 +677,7 @@ print({"kv_cache_gb": round(needed, 2), "admit_16x8k": needed <= 4.0})
 简历示例：建立 GPU 显存与 KV Cache 规划器，将 16 并发 8K 服务 OOM 率降至 0，单卡吞吐提升 26%。
 
 ---
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）
@@ -756,35 +769,3 @@ export TORCH_NCCL_ASYNC_ERROR_HANDLING=1
 <summary>3. 共享内存越多越好吗？</summary>
 <p>不。它挤占 SM 资源并可能降低 occupancy，还可能 bank conflict；按算法分块测。</p>
 </details>
-
-## 实战要点与随身工具箱
-
-### 一、核心实战 3 条关键要点
-
-1. 在 PyTorch 里测 GPU 耗时必须先 Warmup 预热并调用 `torch.cuda.synchronize()`，否则测到的是 CPU 异步压队列的假耗时。
-2. 先用 `Nsight Systems` / `PyTorch Profiler` 判断任务属于算力受限（Compute-Bound）还是显存带宽受限（Memory-Bound）；多数逐元素小算子卡在带宽搬运，优先考虑算子融合或 `torch.compile`。
-3. 多卡训练无报错卡死时，优先检查 Docker `/dev/shm`（启动参数加 `--shm-size=16g`）、网卡防火墙与 `NCCL_SOCKET_IFNAME`，并用 `NCCL_DEBUG=INFO` 抓阻塞 rank。
-
-### 二、常见事故复盘与排查顺序
-
-> 典型事故：只看 `GPU-Util 100%` 忽视 DataLoader 饿死或通信空等；Triton/CUDA 忘记边界掩码 `mask` 静默越界踩坏显存；多卡训练未做异常节点隔离导致整晚算力空转。排查顺序：① `nvidia-smi dmon` 与 Profiler 分清算力/带宽/CPU/通信四类瓶颈；② 用非整除尺寸验证 Kernel 掩码与数值误差；③ 多卡设 `NCCL_DEBUG=INFO` 核对超时 rank。
-
-### 三、随身工具箱与组合用法
-
-- **NVIDIA Nsight Systems / Compute**：透视 Kernel 启动空洞与带宽利用
-- **`nvtop` / `nvidia-smi dmon`**：终端实时监控多卡算力、显存与功耗
-- **Triton**：用类 Python 语法编写融合 GPU Kernel，开发与迭代效率显著高于手写原生 CUDA
-
-> **组合用法口诀**：先 Profiling 算清算术强度（Roofline），再决定融合算子或调精度 → Kernel 开发先用小尺寸及非整除长度与 FP32 参考结果比对最大误差 → 持续监控 PCIe/NVLink、`/dev/shm` 与显存碎片。
-
-
-### 精通级毕业验收项目与交付标准（GPU 并行计算、CUDA / Triton 与分布式训练 AI Infra）
-
-- **综合实战任务**：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。要求用大白话准确解释本课核心概念并能独立演示。
-- **安全与边界红线**：优先 `.safetensors` 权重，拒跑来源不明 `.pkl/.ckpt`。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 给出可复现随机种子、基线对比与误差分析（不只是刷单一高分） | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

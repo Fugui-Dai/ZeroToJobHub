@@ -1,4 +1,4 @@
-# ClickHouse 列式存储与实时 OLAP 实战：MergeTree、物化视图、副本分片与平台治理（30 课 + 2 附录）
+# ClickHouse 列式存储与实时 OLAP 实战：MergeTree、物化视图、副本分片与平台治理（15 课 + 2 附录）
 
 
 > **官方文档基线**（核验 `2026-12`）：[ClickHouse Docs](https://clickhouse.com/docs) · [MergeTree](https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree) · [Materialized View](https://clickhouse.com/docs/sql-reference/statements/create/view) · [System Tables](https://clickhouse.com/docs/operations/system-tables)
@@ -11,9 +11,11 @@
 
 ---
 
-## 阶段一：零基础——列式存储、版本与本地首个 MergeTree（第 1–6 课）
+## 阶段一：零基础——列式存储、版本与本地首个 MergeTree（第 1–3 课）
 
-### 第 1 课 `【零基础必修】` 为什么 MySQL 扛不住亿级宽表统计：行存与列存
+### 第 1 课 为什么 MySQL 扛不住亿级宽表统计：行存与列存等 2 个连续主题
+
+#### 1. 为什么 MySQL 扛不住亿级宽表统计：行存与列存
 
 > 配图占位 `P-238`：OLTP 行式存储读取全行 vs OLAP 列式存储只扫目标列并高压缩对比图（目标文件 `assets/illustrations/clickhouse-olap-realtime-analytics/01-row-vs-column-storage.webp`）
 
@@ -37,7 +39,7 @@ OLTP 数据库擅长按主键读/写一条完整业务记录，行式存储把�
 **验收证据：** 能用自己的话解释行/列布局与向量化，并说明 ClickHouse 的适用/不适用边界。 证据包含一次列裁剪估算和一份业务读写模式分类。
 
 
-#### ClickHouse 列式 OLAP 架构全景
+##### ClickHouse 列式 OLAP 架构全景
 
 ```text
 数据批量写入 ──► MergeTree 存储引擎 (按列压缩 + 稀疏主键索引) ──► 后台 Part 合并 ──► 向量化 SIMD 并行扫描聚合
@@ -47,7 +49,7 @@ OLTP 数据库擅长按主键读/写一条完整业务记录，行式存储把�
 
 > **主流开发工具 / IDE**：推荐使用 **PyCharm** 或 **VS Code（Python / Jupyter 扩展）**，**勿用系统记事本编写代码**。
 
-### 第 2 课 `【零基础必修】` ClickHouse 的由来、OLAP 边界与本地环境
+#### 2. ClickHouse 的由来、OLAP 边界与本地环境
 
 ClickHouse 源于 Yandex 对海量网站分析与实时报表的需求，后来开源并发展出 MergeTree、分布式查询和丰富聚合生态。它擅长大规模 append-only 数据的低延迟统计，但并发事务、频繁小改、复杂多表事务并不在其强项。
 
@@ -68,7 +70,9 @@ ClickHouse 源于 Yandex 对海量网站分析与实时报表的需求，后来�
 
 **验收证据：** 能独立部署、查询版本和系统表，并明确“分析副本”与“交易主库”的职责。 提交脱敏版本输出、表结构和一次批量查询结果。
 
-### 第 3 课 `【零基础必修】` MergeTree：不可变 Part、后台合并与稀疏主索引
+### 第 2 课 MergeTree：不可变 Part、后台合并与稀疏主索引等 2 个连续主题
+
+#### 1. MergeTree：不可变 Part、后台合并与稀疏主索引
 
 > 配图占位 `P-239`：批量写入生成 Part→后台 Merge 合并与稀疏索引跳块扫描示意（目标文件 `assets/illustrations/clickhouse-olap-realtime-analytics/02-mergetree-parts-sparse-index.webp`）
 
@@ -91,7 +95,7 @@ MergeTree 的写入先形成一个或多个不可变 Part，后台再按排序�
 
 **验收证据：** 能解释 Part→Merge→granule 的路径，并用系统表证明查询裁剪了多少。 证据包括建表语句、Part 列表、查询日志中的 read_rows/read_bytes。
 
-### 第 4 课 `【零基础必修】` ClickHouse SQL 与数据类型：先减少错误和膨胀
+#### 2. ClickHouse SQL 与数据类型：先减少错误和膨胀
 
 ClickHouse 的类型选择直接影响磁盘、哈希、JOIN 和聚合速度。整数宽度按范围选，金额用 Decimal 或整数最小单位，低基数字符串用 `LowCardinality`，可空字段尽量避免滥用 `Nullable`。
 
@@ -112,7 +116,9 @@ ClickHouse 的类型选择直接影响磁盘、哈希、JOIN 和聚合速度。�
 
 **验收证据：** 能为每个字段写出类型、范围、时区和可空理由，并证明低基数字段确实重复。 验收包含字段类型表、坏样本拒绝或清洗结果和列大小对比。
 
-### 第 5 课 `【零基础必修】` 批量 INSERT、块与 Part 物理结构
+### 第 3 课 批量 INSERT、块与 Part 物理结构等 2 个连续主题
+
+#### 1. 批量 INSERT、块与 Part 物理结构
 
 ClickHouse 的写入单位是块（block），每次 INSERT 会产生一个或多个 Part。单条高频插入会把磁盘和 Merge 调度打碎成海量小文件，最终触发 Too many parts；正确做法是上游先缓冲，再以千到数万行的批次写入。
 
@@ -133,7 +139,7 @@ ClickHouse 的写入单位是块（block），每次 INSERT 会产生一个或�
 
 **验收证据：** 能用系统表解释 Part 为何增多，并选择有界批次与重试策略。 提交不同批次对比、parts_to_delay 阈值与一次故意重复写的处理结果。
 
-### 第 6 课 `【零基础必修】` 分析 SQL 入门：过滤、分组、窗口与 LIMIT BY
+#### 2. 分析 SQL 入门：过滤、分组、窗口与 LIMIT BY
 
 ClickHouse 的 SELECT 看起来像标准 SQL，但分析语义更丰富：`GROUP BY` 大聚合、窗口函数做趋势和排行、`LIMIT BY` 取每组前 N 条、`WITH TOTALS` 给分组汇总。先学会从原始事件算出稳定口径，再谈性能。
 
@@ -156,9 +162,11 @@ ClickHouse 的 SELECT 看起来像标准 SQL，但分析语义更丰富：`GROUP
 
 ---
 
-## 阶段二：入门——排序键、分区、稀疏索引与写入安全（第 7–12 课）
+## 阶段二：入门——排序键、分区、稀疏索引与写入安全（第 4–6 课）
 
-### 第 7 课 `【核心必学】` ORDER BY 排序键设计铁律与低基数字段
+### 第 4 课 ORDER BY 排序键设计铁律与低基数字段等 2 个连续主题
+
+#### 1. ORDER BY 排序键设计铁律与低基数字段
 
 排序键同时决定主索引顺序、Part 内压缩和 Merge 行为。常见过滤是租户+日期+时间，低基数字段放前可形成稳定局部性，高基数时间/ID 放在后用于细化；并非所有低基数都应该放最前，选择性极低的状态可能不该占用第一列。
 
@@ -179,7 +187,7 @@ ClickHouse 的 SELECT 看起来像标准 SQL，但分析语义更丰富：`GROUP
 
 **验收证据：** 能基于查询模板给出排序键，并证明至少两类高频查询得到裁剪。 提交候选顺序矩阵、EXPLAIN/查询日志对比与未命中查询的替代方案。
 
-### 第 8 课 `【核心必学】` PARTITION BY 粒度控制与分区爆炸
+#### 2. PARTITION BY 粒度控制与分区爆炸
 
 分区是 Part 合并和查询裁剪的粗粒度边界，不是越细越好。把每天甚至每小时再按租户或状态分区，会生成大量小目录与后台任务；月份分区常适合日志，小租户可采用十亿行级别评估，最终看数据量和生命周期。
 
@@ -200,7 +208,9 @@ ClickHouse 的 SELECT 看起来像标准 SQL，但分析语义更丰富：`GROUP
 
 **验收证据：** 能用数据规模与生命周期解释分区粒度，并列出被裁剪/未裁剪的查询。 证据包括分区表达式、年度 Part 估算、EXPLAIN 与 TTL 清理样本。
 
-### 第 9 课 `【核心必学】` 主键、稀疏索引与 granule：到底跳过了什么
+### 第 5 课 主键、稀疏索引与 granule：到底跳过了什么等 2 个连续主题
+
+#### 1. 主键、稀疏索引与 granule：到底跳过了什么
 
 ClickHouse 的主键索引是稀疏索引：每个 granule 只保留边界信息，查询先定位候选 granule，再在标记文件中找具体行。它适合跳过大块不匹配数据，却不能像关系库唯一索引那样保证点查唯一性。
 
@@ -221,7 +231,7 @@ ClickHouse 的主键索引是稀疏索引：每个 granule 只保留边界信息
 
 **验收证据：** 能解释稀疏索引的粒度与局限，并用一次前后对比证明前缀命中。 提交执行计划、查询日志与实际耗时，保留一个无法裁剪的对照。
 
-### 第 10 课 `【核心必学】` Too many parts：批量写入故障与背压设计
+#### 2. Too many parts：批量写入故障与背压设计
 
 Too many parts 的根因是 Active Part 数量超过阈值且后台 Merge 追不上写入。常见来源是单行/小批插入、分区过细、Merge 线程不足、磁盘慢或 schema 变更堆积；调阈值只是争取处理时间，不是根治。
 
@@ -242,7 +252,9 @@ Too many parts 的根因是 Active Part 数量超过阈值且后台 Merge 追不
 
 **验收证据：** 能定位 Part 风暴来源，并说明写入限流、批次和 Merge 恢复之间的关系。 证据包含 system.parts 时序、失败日志、调整前后批次与拒绝率。
 
-### 第 11 课 `【核心必学】` 多磁盘、存储策略与冷热数据搬迁
+### 第 6 课 多磁盘、存储策略与冷热数据搬迁等 2 个连续主题
+
+#### 1. 多磁盘、存储策略与冷热数据搬迁
 
 高吞吐分析表的数据量通常超过单盘。ClickHouse 支持多磁盘与 storage policy，把热数据放 NVMe、冷数据移到大容量盘或对象存储。搬迁是后台异步任务，查询仍需理解卷顺序与容量余量。
 
@@ -263,7 +275,7 @@ Too many parts 的根因是 Active Part 数量超过阈值且后台 Merge 追不
 
 **验收证据：** 能说明卷、策略、TTL move 与查询延迟的取舍，并验证一次数据搬迁。 证据包含磁盘配置、Part 路径变化、容量安全余量和冷查延迟。
 
-### 第 12 课 `【核心必学】` 压缩编码：LZ4、Zstd 与 delta/double-delta
+#### 2. 压缩编码：LZ4、Zstd 与 delta/double-delta
 
 列式存储让同类型相邻值高度相似，压缩效果取决于排序与编码。LZ4 速度快常用默认；Zstd 压缩比更高但耗 CPU；整数/时间序列可用 Delta、DoubleDelta，浮点指标常用 Gorilla 等受版本支持的 codec。
 
@@ -286,9 +298,11 @@ Too many parts 的根因是 Active Part 数量超过阈值且后台 Merge 追不
 
 ---
 
-## 阶段三：进阶——MergeTree 家族、物化视图、Kafka、TTL 与字典（第 13–18 课）
+## 阶段三：进阶——MergeTree 家族、物化视图、Kafka、TTL 与字典（第 7–9 课）
 
-### 第 13 课 `【核心必学】` ReplacingMergeTree：异步去重、版本与 FINAL 的代价
+### 第 7 课 ReplacingMergeTree：异步去重、版本与 FINAL 的代价等 2 个连续主题
+
+#### 1. ReplacingMergeTree：异步去重、版本与 FINAL 的代价
 
 ReplacingMergeTree 按排序键在后台合并时保留最新版本，可通过版本列与删除标记表达更新/删除。它不保证同键旧版本在合并前立刻消失，所以 `FINAL` 或查询时 `argMax` 才决定你看到什么口径。
 
@@ -309,7 +323,7 @@ ReplacingMergeTree 按排序键在后台合并时保留最新版本，可通过�
 
 **验收证据：** 能区分存储去重与查询语义，并给出可监控的延迟/正确性口径。 提交版本样本、FINAL/argMax 对比和一次合并前后查询结果。
 
-### 第 14 课 `【核心必学】` SummingMergeTree 与 AggregatingMergeTree：什么时候用状态
+#### 2. SummingMergeTree 与 AggregatingMergeTree：什么时候用状态
 
 SummingMergeTree 适合可按排序键直接相加的数值；AggregatingMergeTree 保存 `-State` 聚合状态，再以 `-Merge` 合并，适合平均值、去重计数、分位数等不能简单求和的结果。
 
@@ -330,7 +344,9 @@ SummingMergeTree 适合可按排序键直接相加的数值；AggregatingMergeTr
 
 **验收证据：** 能选择 Summing 或 Aggregating，解释 -State/-Merge，并验证合并不改变最终口径。 证据包括源表、物化视图、目标表、查询结果与重复批次测试。
 
-### 第 15 课 `【核心必学】` 增量物化视图与实时预聚合
+### 第 8 课 增量物化视图与实时预聚合等 2 个连续主题
+
+#### 1. 增量物化视图与实时预聚合
 
 ClickHouse 物化视图在源表收到新块时触发查询，把结果写进目标表；它不是保存视图定义、每次 SELECT 重算的普通关系库视图。正确使用时能把十亿事件压成分钟级聚合，错误使用时会把错误口径永久写进表。
 
@@ -351,7 +367,7 @@ ClickHouse 物化视图在源表收到新块时触发查询，把结果写进目
 
 **验收证据：** 能描述插入触发、目标状态、回填 watermark 与对账，并证明实时结果与源查询一致。 验收包含 DDL、watermark、查询对账和小批量延迟指标。
 
-### 第 16 课 `【核心必学】` Kafka 引擎与 CDC 入湖：至少一次、去重与 Schema
+#### 2. Kafka 引擎与 CDC 入湖：至少一次、去重与 Schema
 
 ClickHouse 的 Kafka table engine 或 Kafka Connect 管道可以持续消费消息，把 CDC/日志落到 MergeTree。端到端通常至少一次，ClickHouse 不是事务型消息队列；业务幂等键、事件版本和重放窗口决定最终正确性。
 
@@ -372,7 +388,9 @@ ClickHouse 的 Kafka table engine 或 Kafka Connect 管道可以持续消费消�
 
 **验收证据：** 能画出 Kafka/物化视图/明细表的路径，定义重放与 Schema 演进策略。 提交消费 lag、重复样本、offset 重置与数据对账。
 
-### 第 17 课 `【核心必学】` TTL 冷热分层、删除与对象存储归档
+### 第 9 课 TTL 冷热分层、删除与对象存储归档等 2 个连续主题
+
+#### 1. TTL 冷热分层、删除与对象存储归档
 
 > 配图占位 `P-240`：Kafka 实时写入→热盘 SSD 预聚合→冷盘对象存储 TTL 分层归档图（目标文件 `assets/illustrations/clickhouse-olap-realtime-analytics/03-clickhouse-mv-cold-hot.webp`）
 
@@ -395,7 +413,7 @@ ClickHouse TTL 可以在后台按时间删除、移动到另一卷或聚合到�
 
 **验收证据：** 能写出 TTL/卷/保留策略并用时间样本验证移动/删除，说明失败重试。 提交 system.tables 配置、Part 所在卷、删除延迟和对象归档校验。
 
-### 第 18 课 `【核心必学】` Dictionary 与 JOIN：维度关联什么时候更划算
+#### 2. Dictionary 与 JOIN：维度关联什么时候更划算
 
 ClickHouse 大表之间的普通 JOIN 会构建内存哈希表，右表过大或倾斜会导致内存压力。Dictionary 把维度表加载成内存/外部存储可查结构，适合城市、渠道、商品等频繁关联的小到中等维度，但不是所有 JOIN 的替代品。
 
@@ -418,9 +436,11 @@ ClickHouse 大表之间的普通 JOIN 会构建内存哈希表，右表过大或
 
 ---
 
-## 阶段四：深入——副本、分片、一致性、集群运维与性能剖析（第 19–24 课）
+## 阶段四：深入——副本、分片、一致性、集群运维与性能剖析（第 10–12 课）
 
-### 第 19 课 `【核心必学】` 副本：ReplicatedMergeTree、Keeper 与故障切换
+### 第 10 课 副本：ReplicatedMergeTree、Keeper 与故障切换等 2 个连续主题
+
+#### 1. 副本：ReplicatedMergeTree、Keeper 与故障切换
 
 ClickHouse 副本通过 ReplicatedMergeTree 复制数据，协调元数据、复制队列与 Part 状态通常依赖 ClickHouse Keeper（或有历史兼容的 ZooKeeper 部署）。副本提供读扩展与节点故障容忍，不是自动解决所有写入冲突。
 
@@ -441,7 +461,7 @@ ClickHouse 副本通过 ReplicatedMergeTree 复制数据，协调元数据、复
 
 **验收证据：** 能解释 Part 复制与 Keeper 协调，使用复制指标验证故障与恢复。 提交副本队列、延迟、读写行为和一次独立恢复/副本重建证据。
 
-### 第 20 课 `【核心必学】` 分片与 Distributed 表：路由、扇出与聚合
+#### 2. 分片与 Distributed 表：路由、扇出与聚合
 
 Distributed 表是逻辑表，不存数据，负责把查询扇出到各 shard 并在 initiator 聚合。分片提升存储与查询并行度，但无分片键的过滤会扫更多节点，跨 shard JOIN/排序/分页也更重。
 
@@ -462,7 +482,9 @@ Distributed 表是逻辑表，不存数据，负责把查询扇出到各 shard �
 
 **验收证据：** 能解释本地表/Distributed 表差异、分片扇出与副本故障，并用实测验证。 验收包含集群拓扑、查询路由日志、shard 节点统计和故障演练。
 
-### 第 21 课 `【核心必学】` 写入一致性、insert_quorum 与重试去重
+### 第 11 课 写入一致性、insert_quorum 与重试去重等 2 个连续主题
+
+#### 1. 写入一致性、insert_quorum 与重试去重
 
 高可用写入不是“副本越多越好”。`insert_quorum` 等参数控制写入等待多少副本确认，能降低节点故障丢写风险，却增加延迟与可用性约束；异步复制允许更快确认，但故障窗口需要业务容忍。
 
@@ -483,7 +505,7 @@ Distributed 表是逻辑表，不存数据，负责把查询扇出到各 shard �
 
 **验收证据：** 能根据业务选择 quorum 与去重语义，证明至少一次写不会造成不可解释重复。 证据包括写错误分类、副本确认、重试结果和最终查询对账。
 
-### 第 22 课 `【核心必学】` 集群部署、Keeper 运维与容量水位
+#### 2. 集群部署、Keeper 运维与容量水位
 
 ClickHouse 集群的稳定性来自 ClickHouse 节点、Keeper、网络、磁盘和写入端共同健康。容量规划要同时看原始数据、副本倍数、Merge 临时空间、TTL 冷层、查询缓存与恢复余量，而不是只看 data 目录当前大小。
 
@@ -504,7 +526,9 @@ ClickHouse 集群的稳定性来自 ClickHouse 节点、Keeper、网络、磁盘
 
 **验收证据：** 能列出一套可操作的容量与健康仪表盘，并说明滚动维护的准入条件。 提交容量预算、滚动升级记录、Keeper 指标与磁盘水位演练。
 
-### 第 23 课 `【核心必学】` EXPLAIN、query_log 与 ProfileEvents 性能剖析
+### 第 12 课 EXPLAIN、query_log 与 ProfileEvents 性能剖析等 2 个连续主题
+
+#### 1. EXPLAIN、query_log 与 ProfileEvents 性能剖析
 
 ClickHouse 性能要按“读了多少、算了多少、用了多少内存、卡在哪个阶段”分析。`EXPLAIN indexes=1` 看规划，`system.query_log`/`system.processors_profile_log`/ProfileEvents 看实际扫描、耗时、内存和等待。
 
@@ -525,7 +549,7 @@ ClickHouse 性能要按“读了多少、算了多少、用了多少内存、卡
 
 **验收证据：** 能用系统表解释一条慢查为何慢，并给出减少扫描/内存的可验证改动。 证据包含查询 ID、ProfileEvents、优化前后资源与结果一致性。
 
-### 第 24 课 `【核心必学】` Projections、数据跳过索引与查询反模式
+#### 2. Projections、数据跳过索引与查询反模式
 
 Projection 让同一底层数据按另一种排序/聚合更易查询；minmax、set、bloom_filter 等跳过索引帮助判断 granule 是否可能命中。它们减少扫描但不是魔法二级索引，会增加存储、写入与维护成本。
 
@@ -548,9 +572,11 @@ Projection 让同一底层数据按另一种排序/聚合更易查询；minmax�
 
 ---
 
-## 阶段五：精通——多租户、备份迁移、选型、安全与实时平台收官（第 25–30 课）
+## 阶段五：精通——多租户、备份迁移、选型、安全与实时平台收官（第 13–15 课）
 
-### 第 25 课 `【核心必学】` 多租户隔离：RBAC、配额、资源组与数据边界
+### 第 13 课 多租户隔离：RBAC、配额、资源组与数据边界等 2 个连续主题
+
+#### 1. 多租户隔离：RBAC、配额、资源组与数据边界
 
 多租户不是给每条 SQL 加一个 `WHERE tenant_id` 就结束。需要账号隔离、行级过滤/视图、查询配额、并发限制、存储与备份边界，以及资源组避免大租户把小租户拖垮。
 
@@ -571,7 +597,7 @@ Projection 让同一底层数据按另一种排序/聚合更易查询；minmax�
 
 **验收证据：** 能证明权限边界、资源上限和删除路径，并说明超大租户的独立化条件。 验收包含角色/视图、越权拒绝、配额压测和成本/数据边界。
 
-### 第 26 课 `【核心必学】` Mutation、删除、备份恢复与迁移
+#### 2. Mutation、删除、备份恢复与迁移
 
 ClickHouse 不是不删除，而是把 UPDATE/DELETE 实现为后台重写 Part 的 mutation，成本和延迟显著高于追加。日常更正用事件追加，批量生命周期用 TTL/分区 drop；备份恢复要覆盖表结构、用户权限、物化视图定义与字典。
 
@@ -592,7 +618,9 @@ ClickHouse 不是不删除，而是把 UPDATE/DELETE 实现为后台重写 Part 
 
 **验收证据：** 能区分追加更正、TTL、mutation 与物理删除，并完成一次恢复对账。 提交 mutation 记录、备份恢复差异、迁移水位与切读回滚门槛。
 
-### 第 27 课 `【核心必学】` ClickHouse、Doris、StarRocks 与 DuckDB 理性选型
+### 第 14 课 ClickHouse、Doris、StarRocks 与 DuckDB 理性选型等 2 个连续主题
+
+#### 1. ClickHouse、Doris、StarRocks 与 DuckDB 理性选型
 
 没有“分析数据库之王”。ClickHouse 在单表宽列扫描、日志/事件聚合和实时写入上很强；Doris/StarRocks 更强调 MPP、JOIN、物化视图与湖仓查询；DuckDB 是嵌入式单机分析引擎，适合本地文件和轻量 BI。
 
@@ -613,7 +641,7 @@ ClickHouse 不是不删除，而是把 UPDATE/DELETE 实现为后台重写 Part 
 
 **验收证据：** 能按工作负载与运维现实给出选择矩阵和 POC 证据，而不是品牌偏好。 提交基准表、SQL、数据规模、硬件、成本与未验证风险。
 
-### 第 28 课 `【核心必学】` 安全加固：认证、TLS、网络、密钥与审计
+#### 2. 安全加固：认证、TLS、网络、密钥与审计
 
 分析库往往集中了最完整的用户行为和业务事件，泄露影响比单表更大。ClickHouse 上线前必须启用身份认证、RBAC、TLS/受控网络、密钥与审计，并关闭默认用户/无密码入口。
 
@@ -634,7 +662,9 @@ ClickHouse 不是不删除，而是把 UPDATE/DELETE 实现为后台重写 Part 
 
 **验收证据：** 能证明端口、账号、TLS、密钥、审计和升级五个层面都有控制。 提交端口矩阵、角色权限、证书/密钥流程、越权日志和补丁计划。
 
-### 第 29 课 `【核心必学】` 实时看板全链路：埋点、CDC、预聚合与告警
+### 第 15 课 实时看板全链路：埋点、CDC、预聚合与告警等 2 个连续主题
+
+#### 1. 实时看板全链路：埋点、CDC、预聚合与告警
 
 真实项目从 SDK/服务埋点开始，经 Kafka/Collector 进入 ClickHouse 明细表，再由物化视图生成分钟级预聚合，BI/看板按时间窗口查询，告警系统读取同一口径。链路每一段都要定义时间、租户、幂等与迟到。
 
@@ -655,7 +685,7 @@ ClickHouse 不是不删除，而是把 UPDATE/DELETE 实现为后台重写 Part 
 
 **验收证据：** 能交付端到端口径、SLO 和故障演练，说明每个环节的幂等与回滚。 证据包括事件样本、分层的 SQL、延迟指标、对账结果和告警触发记录。
 
-### 第 30 课 `【求职考证】` 毕业实战与面试：从慢查询到可恢复的 OLAP 平台
+#### 2. 毕业实战与面试：从慢查询到可恢复的 OLAP 平台
 
 毕业项目不是背语法，而是证明你能对一套实时分析系统负责：为什么选 ClickHouse、排序键和分区如何来、写入如何控 Part、物化视图如何对账、副本/备份如何恢复、成本与延迟如何权衡。
 
@@ -676,7 +706,7 @@ ClickHouse 不是不删除，而是把 UPDATE/DELETE 实现为后台重写 Part 
 
 **验收证据：** 能端到端讲清一个 OLAP 系统的选型、性能、正确性、安全与恢复，并用指标支撑。 答辩材料包含架构图、DDL、基准、故障日志、恢复对账和风险清单。
 
-#### Lv1｜零基础最小版（ClickHouse SQL）
+##### Lv1｜零基础最小版（ClickHouse SQL）
 
 **做什么**：建一张按天分区的本地事件表，写入多渠道订单事件并查出每日 GMV、独立用户与累计 GMV；版本与 SQL 方言以 ClickHouse 官方当前 LTS/文档为准。
 
@@ -743,7 +773,7 @@ ORDER BY channel, event_date;
 
 **故意改错看坑**：误把 `PENDING` 也纳入 `WHERE status = 'PAID'` 条件，GMV 会凭空多出 70 元。原因是事件时间不等于确认收入时间；修法：先定义原子指标口径，再在聚合前用状态过滤，并对账到订单明细。
 
-#### Lv2｜进阶升级（正规大厂分层结构）
+##### Lv2｜进阶升级（正规大厂分层结构）
 
 ```text
 olap-platform/
@@ -802,7 +832,7 @@ ORDER BY hour, channel;
 
 预期输出包含 `paid_orders` 与 `gmv_cents`，且同一 `order_id` 更新版本后，大屏重算应与明细查询一致。
 
-#### Lv3｜准上线加固清单（Production Readiness Gate）
+##### Lv3｜准上线加固清单（Production Readiness Gate）
 
 - [ ] **配置隔离**：连接地址、账号、TLS 证书与 Kafka 凭据走环境变量/密钥中心，DDL 不包含真实口令。
 - [ ] **可观测**：记录导入延迟、迟到事件、坏行数、查询耗时与分区大小；`trace_id` 贯穿接入到看板刷新，用户标识脱敏。
@@ -919,25 +949,6 @@ query_log 提供结果级指标，ProfileEvents/processors profile 能细分读�
 
 列式分析适合大量追加和少数维度聚合，不适合逐行更新与跨行强事务。先按常见过滤排序键裁剪块，再考虑物化视图预聚合；每加视图都核对源数据迟到、去重与回填成本。
 
-## 实战要点与随身工具箱
-
-### 一、四条保命提效绝招
-
-第一，先问“查询要读哪些列、哪些分区、哪些 granule”，再选排序键与分区；不要先建表再靠调参救火。第二，写入必须批量、可背压、可幂等重放，`system.parts`/`system.merges` 是比“没有报错”更早的报警。第三，实时正确性靠版本、watermark、物化视图对账与迟到处理，不靠 FINAL 包治百病。第四，Keeper、副本、独立备份分层治理，恢复演练通过前不要说系统可容灾。
-
-### 二、常见失误复盘与标准排查顺序
-
-常见翻车：单条 INSERT 打爆 Part；按 user_id 分 1 万个区；用 ORDER BY 展示排序；把所有列都加 Zstd 导致 CPU 饱和；Kafka→ClickHouse 重放产生重复；物化视图改 SQL 后历史仍错；Keeper 掉线造成副本只读；误把副本当备份。救火先查 `system.query_log`/`system.parts`/`system.merges`/`system.replicas` 与磁盘/Keeper 指标，按“确认影响窗口→暂停写入/调整批次→保留坏 Part 与日志→修复结构与口径→全量对账→恢复流量”的顺序处理。
-
-### 三、随身工具箱与组合口诀
-
-工具箱用 `clickhouse-client`、`EXPLAIN indexes=1`、`system.query_log`、`system.parts`、`system.merges`、`system.replicas`、`system.clusters`、Keeper 指标、受控备份/恢复、对象存储 TTL 策略与版本化 Schema。
-
-口诀：列少读、批大写、键先定、分区稳、去重有版本、物料有水位、发布先演练、副本不等于备份。带徒弟时让他分别制造一次小 Part、一次低效查询与一次恢复缺口，并用原始指标复盘到根因，才算从“会写 SQL”走到“能守平台”。
-
-完成标准：按列扫描有证据，写入有界且可背压，聚合有水位和对账，副本有队列，备份能恢复，发布有回滚。
-
-
 ### 零基础常见名词与缩写速查表
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
@@ -956,15 +967,3 @@ query_log 提供结果级指标，ProfileEvents/processors profile 能细分读�
 | **`WAL`** | Write-Ahead Logging | 预写日志：改数据前先写顺序日志，防断电丢数据 |
 | **`SSD`** | Solid State Drive | 固态硬盘：无机械转动部件，读写快静音，系统和软件首选装它上面 |
 | **`SLA`** | Service Level Agreement | 对外承诺的服务可用率合同（如 `99.9%`） |
-
-
-### 精通级毕业验收项目与交付标准（ClickHouse 列式存储与实时 OLAP 实战：MergeTree、物化视图、副本分片与平台治理（30 课 + 2 附录））
-
-- **综合实战任务**：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：`TTL`、`CDC`、`TLS`、`OLAP`。
-- **安全与边界红线**：内网隔离部署，设内存上限与防雪崩随机过期。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 把缓存当唯一真相来源，或自动提交位移导致故障丢消息 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |
