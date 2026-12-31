@@ -544,6 +544,145 @@ Codemod 标准流程：小范围样本试跑 → `git diff` 人工抽查注释/�
    - 合法：`(10 + 20) * 3` → `90`；`-5 + 2 ** 3` → `3`；
    - 拦截：`__import__('os').system('echo hack')`、`().__class__.__mro__`、`9**9**9`、`1 / 0`、`True + 1`（全部抛明确异常）。
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+**做什么**：用 Python `ast` 解析并自己解释四则表达式，只允许数字、加减乘除和括号，彻底拒绝属性访问、函数调用与超大表达式。
+
+最低版本：`Python 3.12+`（以官方最新文档为准）。建目录并创建文件：
+
+```bash
+mkdir safe-calc && cd safe-calc
+```
+
+完整代码 `safe_calc.py`：
+
+```python
+import ast
+
+MAX_NODES = 80
+MAX_DEPTH = 12
+
+class UnsafeExpression(ValueError):
+    pass
+
+def evaluate(source: str) -> int:
+    try:
+        tree = ast.parse(source, mode="eval")
+    except SyntaxError as error:
+        raise UnsafeExpression("syntax_error") from error
+    nodes = list(ast.walk(tree))
+    # 节点数与深度都有界，避免递归和超长表达式拖垮服务进程
+    if len(nodes) > MAX_NODES:
+        raise UnsafeExpression("expression_too_large")
+    if depth(tree.body) > MAX_DEPTH:
+        raise UnsafeExpression("expression_too_deep")
+
+    def visit(node: ast.AST) -> int:
+        if isinstance(node, ast.Expression):
+            return visit(node.body)
+        if isinstance(node, ast.Constant) and type(node.value) is int:
+            return node.value
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            value = visit(node.operand)
+            return value if isinstance(node.op, ast.UAdd) else -value
+        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
+            left, right = visit(node.left), visit(node.right)
+            if isinstance(node.op, ast.Add):
+                return left + right
+            if isinstance(node.op, ast.Sub):
+                return left - right
+            if isinstance(node.op, ast.Mult):
+                return left * right
+            if right == 0:
+                raise UnsafeExpression("division_by_zero")
+            if left % right != 0:
+                raise UnsafeExpression("non_integer_result")
+            return left // right
+        # 白名单之外统一拒绝，绝不调用 eval 或 getattr
+        raise UnsafeExpression(f"forbidden_node:{type(node).__name__}")
+    return visit(tree)
+
+def depth(node: ast.AST) -> int:
+    children = list(ast.iter_child_nodes(node))
+    return 1 if not children else 1 + max(depth(child) for child in children)
+
+print(evaluate("(12 + 8) * 3 - 10 / 2"))
+for payload in ("2 ** 100", "__import__('os').system('id')"):
+    try:
+        evaluate(payload)
+    except UnsafeExpression as error:
+        print(f"blocked={error}")
+```
+
+运行命令：`python safe_calc.py`
+
+预期输出：
+
+```text
+55
+blocked=forbidden_node:BinOp
+blocked=forbidden_node:Call
+```
+
+**故意改错**：把 `12 / 5` 放进表达式，会得到 `non_integer_result`；原因是你把计算器承诺为整数域而不是浮点；修法：要么明确写整数除法规则，要么一次切换到 `Decimal` 并在除零、精度和舍入上重新写测试。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+expression-engine/
+├── src/{lexer,parser,ast_policy,runtime}/
+├── src/policies/{node_whitelist,resource_budget}.py
+├── tests/{parser,policy,property}/
+├── fixtures/{valid,malicious}/
+├── pyproject.toml
+└── .github/workflows/compiler.yml
+```
+
+| 层 | 职责 | 零基础提醒 |
+|---|---|---|
+| Lexer/Parser | 把字符变成 Token 与语法树 | 不执行业务计算 |
+| AST Policy | 节点、深度、长度、资源预算 | 默认拒绝而非黑名单 |
+| Runtime | 解释或编译求值 | 不调用宿主执行任意代码 |
+
+关键增量 `src/policies/budget.py`：把所有资源上限集中成可测试策略对象。
+
+```python
+from dataclasses import dataclass
+import ast
+
+@dataclass(frozen=True)
+class Budget:
+    max_nodes: int = 80
+    max_depth: int = 12
+    max_literals: int = 30
+
+    def check(self, tree: ast.Expression) -> None:
+        nodes = list(ast.walk(tree))
+        # 节点数与深度同时受限，防止宽树和深递归耗尽解释器栈
+        if len(nodes) > self.max_nodes:
+            raise ValueError("too_many_nodes")
+        # 字面量数量单独设阈值，超长整数拼接不能只靠节点数判断
+        literals = sum(isinstance(node, ast.Constant) for node in nodes)
+        if literals > self.max_literals:
+            raise ValueError("too_many_literals")
+        if self._depth(tree.body) > self.max_depth:
+            raise ValueError("too_deep")
+
+    def _depth(self, node: ast.AST) -> int:
+        children = list(ast.iter_child_nodes(node))
+        return 1 if not children else 1 + max(self._depth(child) for child in children)
+```
+
+#### Lv3｜准上线加固门禁（5 项）
+
+- **密钥与运行隔区**：解析器不读取环境变量与文件系统，表达式上限由配置注入；任何外部变量必须走显式白名单表，禁止把宿主对象、模块或函数放进求值上下文。
+- **可观测与脱敏**：记录表达式哈希、节点数、深度、缓存命中和拒绝节点类型，不记录原始医疗、财务或用户输入；错误码区分语法、策略、资源与除零，便于告警而不泄漏内部堆栈。
+- **稳定性与资源限制**：节点、深度、字面量、整数位宽和单次求值时间均有界；解析与执行在隔离进程或线程外超时终止，缓存按哈希与版本失效，防止恶意表达式反复占用 CPU。
+- **安全**：AST 采用白名单，任何 Call/Attribute/Subscript/Comprehension/Lambda 默认拒绝；不调用 `eval/exec/compile/exec`，测试覆盖导入、属性穿越、双下划线和超长幂运算，错误不泄露源码片段。
+- **CI 与回滚**：流水线运行类型检查、单元/属性测试、恶意样例回归与 fuzz；语法版本与策略版本一起进入发布清单，策略误杀时回滚到上一规则集并保留被拒样本供复现。
+- **可测验收**：① 正常四则样例输出与手工计算一致，`2 ** 100` 与 `__import__` 均被策略拒绝；② 10,000 个超长或超深输入在 X ms 内结束且内存峰值有上限，错误码分布可在指标中查询。
+- 简历量化句：120 条安全与恶意用例覆盖零 eval 的安全表达式引擎，恶意输入拦截率 100%，P99 求值 8 ms，策略回归测试 48 项全绿。
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

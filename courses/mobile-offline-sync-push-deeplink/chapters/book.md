@@ -1,7 +1,7 @@
 # 移动端离线优先同步、厂商推送与唤端深链安全实战
 
 
-以 Local-First 为起点，把本地库、事务 Outbox、幂等、游标、冲突、墓碑、安全存储和生物识别讲成可恢复的数据系统；再进入 APNs、FCM、国内厂商通道聚合、通知合规与后台调度，最后落到 Universal Links、App Links、URL Scheme 风险、口令归因和登录回跳安全。
+- 以 Local-First 为起点，把本地库、事务 Outbox、幂等、游标、冲突、墓碑、安全存储和生物识别讲成可恢复的数据系统；再进入 APNs、FCM、国内厂商通道聚合、通知合规与后台调度，最后落到 Universal Links、App Links、URL Scheme 风险、口令归因和登录回跳安全。
 
 
 <!-- WIDGET:mobile_push_sync_lab -->
@@ -9,10 +9,11 @@
 ## 阶段一｜零基础（第 1–5 课）
 
 ### 第 1 课：离线优先与普通离线缓存的区别 `【零基础必修】`
+**一句话：离线优先与普通离线缓存的区别。**
 
 #### 场景与目标
-理解 Local-First 把本地数据视为首要工作副本：读操作立即可用，写操作先可靠落盘，再由同步层与云端收敛。 本课的目标不是罗列 API，而是能独立判断方案是否适配、识别关键依赖、构造可复现实验，并把结果沉淀为团队可复用的验收规则。
-第一次接触这一主题时，不要急着背按钮或抄配置。先把用户动作、系统边界、数据流向和失败后的可见结果连成一条主线，再用一个最小样例验证自己是否真正理解。能用自己的话解释名词、指出输入与输出，并能复述一次失败的恢复路径，才算完成任务。
+- 理解 Local-First 把本地数据视为首要工作副本：读操作立即可用，写操作先可靠落盘，再由同步层与云端收敛。 本课的目标不是罗列 API，而是能独立判断方案是否适配、识别关键依赖、构造可复现实验，并把结果沉淀为团队可复用的验收规则。 第一次接触这一主题时，不要急着背按钮或抄配置。
+- 先把用户动作、系统边界、数据流向和失败后的可见结果连成一条主线，再用一个最小样例验证自己是否真正理解。 能用自己的话解释名词、指出输入与输出，并能复述一次失败的恢复路径，才算完成任务。
 
 #### 原理与判断框架
 普通离线缓存通常在网络成功后保存副本，断网只能读旧数据；离线优先允许用户在断网时创建、编辑、删除并恢复。它要处理事务、队列、冲突、幂等和身份切换，不能只靠内存里的待发送数组。
@@ -27,7 +28,6 @@
 飞行模式下核心读写能完成，杀进程后未同步操作仍在，恢复联网能安全收敛且用户能理解同步状态。
 
 > 图解占位 `P-317`：本地库直显、断网写队列暂存、联网幂等上报与增量拉取冲突合并流程。目标文件 `assets/illustrations/mobile-offline-sync-push-deeplink/01-offline-outbox-delta-sync.webp`；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。
-
 ### 第 2 课：单一事实源、实体与本地状态模型 `【零基础必修】`
 
 #### 场景与目标
@@ -99,10 +99,10 @@
 ## 阶段二｜入门（第 6–11 课）
 
 ### 第 6 课：事务性 Outbox：把意图可靠写入队列 `【核心必学】`
+- **一句话：事务性 Outbox：把意图可靠写入队列。**
 
 #### 场景与目标
-设计可持久化、可恢复、可排序的 Outbox 表，记录操作类型、实体、负载、幂等键、重试元数据和状态。
-进入工程实践后，重点从“知道是什么”转为“知道何时使用、怎样验证”。先固定环境、版本、样本和观测值，再逐个改变变量；每项结论都要同时绑定操作步骤、原始证据、预期断言和清理结果，避免把偶发现象当成稳定结论。
+- 设计可持久化、可恢复、可排序的 Outbox 表，记录操作类型、实体、负载、幂等键、重试元数据和状态。 进入工程实践后，重点从“知道是什么”转为“知道何时使用、怎样验证”。 先固定环境、版本、样本和观测值，再逐个改变变量；每项结论都要同时绑定操作步骤、原始证据、预期断言和清理结果，避免把偶发现象当成稳定结论。
 
 #### 原理与判断框架
 Outbox 的业务意义是“本地状态与待发送意图原子产生”。队列项不应只保存整份大对象或接口 URL，而应保存可重放的最小命令与版本；状态至少区分待发送、发送中、等待重试、已完成和死信，进程中断后“发送中”可被安全回收。
@@ -115,7 +115,6 @@ Outbox 的业务意义是“本地状态与待发送意图原子产生”。队�
 
 #### 验收与迁移
 队列写入与业务状态同事务，崩溃可恢复，并发只会有一个有效租约，失败有次数、下次时间和最终状态。
-
 ### 第 7 课：幂等键、请求指纹与防重复副作用 `【核心必学】`
 
 #### 场景与目标
@@ -204,6 +203,7 @@ LWW 实现简单但依赖可靠排序并会覆盖并发修改，适合低价值�
 ## 阶段三｜进阶（第 12–16 课）
 
 ### 第 12 课：删除墓碑、保留期限与垃圾回收 `【核心必学】`
+- **一句话：删除墓碑、保留期限与垃圾回收。**
 
 #### 场景与目标
 让离线删除在多端传播而不被旧写入复活，同时控制墓碑和历史数据的存储增长。
@@ -220,7 +220,6 @@ LWW 实现简单但依赖可靠排序并会覆盖并发修改，适合低价值�
 
 #### 验收与迁移
 离线端能可靠收敛删除，墓碑保留期限有依据，游标断层有全量修复，隐私删除与墓碑元数据最小化。
-
 ### 第 13 课：本地 schema 迁移与同步协议版本 `【核心必学】`
 
 #### 场景与目标
@@ -292,10 +291,11 @@ LWW 实现简单但依赖可靠排序并会覆盖并发修改，适合低价值�
 ## 阶段四｜深入（第 17–22 课）
 
 ### 第 17 课：APNs HTTP/2：令牌认证、Topic 与发送结果 `【进阶精通】`
+- **一句话：APNs HTTP/2：令牌认证、Topic 与发送结果。**
 
 #### 场景与目标
-理解 iOS 远程通知从应用授权、设备注册到服务端经 APNs 发送，以及令牌 key、Topic、环境、过期和响应处理。
-深入阶段必须把系统放回真实约束中：线程与调度、内存与缓存、进程生命周期、网络波动、后台策略、签名和发布渠道都会改变结果。分析时区分事实、推断和假设，先缩小影响面，再做最小实验；不要只凭某张截图、单次耗时或一段孤立日志下结论。
+- 理解 iOS 远程通知从应用授权、设备注册到服务端经 APNs 发送，以及令牌 key、Topic、环境、过期和响应处理。 深入阶段必须把系统放回真实约束中：线程与调度、内存与缓存、进程生命周期、网络波动、后台策略、签名和发布渠道都会改变结果。
+- 分析时区分事实、推断和假设，先缩小影响面，再做最小实验；不要只凭某张截图、单次耗时或一段孤立日志下结论。
 
 #### 原理与判断框架
 APNs 使用基于私钥的提供者令牌或证书向特定环境发送；设备 token、bundle/topic、apns-topic、payload 和优先级共同决定路由。服务端需复用 HTTP/2 连接、处理 410 失效 token、限流与重试，不能在本地判定通知一定展示。
@@ -308,7 +308,6 @@ APNs 使用基于私钥的提供者令牌或证书向特定环境发送；设备
 
 #### 验收与迁移
 请求字段、凭证保管和错误处理可审计，失效 token 自动停用，通知内容与锁屏隐私策略一致。
-
 ### 第 18 课：FCM 与 Android 系统通知通道 `【进阶精通】`
 
 #### 场景与目标
@@ -399,10 +398,10 @@ FCM 接受消息并代发只代表平台层接受，不等于用户看到。Andr
 ## 阶段五｜精通（第 23–28 课）
 
 ### 第 23 课：URL Scheme 劫持风险与安全边界 `【进阶精通】`
+- **一句话：URL Scheme 劫持风险与安全边界。**
 
 #### 场景与目标
-认识自定义 scheme 可被其他应用注册、参数不可信和冷启动上下文缺失，明确它只适合受控辅助入口。
-精通不是掌握更多术语，而是能在冲突目标之间做可解释的取舍。要能定义质量标准、拆分责任边界、设计观测与止损机制，并把方案交给别人复现。最终产物应包含决策记录、自动化门禁、发布策略和复盘证据，而不是只留下个人经验。
+- 认识自定义 scheme 可被其他应用注册、参数不可信和冷启动上下文缺失，明确它只适合受控辅助入口。 精通不是掌握更多术语，而是能在冲突目标之间做可解释的取舍。 要能定义质量标准、拆分责任边界、设计观测与止损机制，并把方案交给别人复现。 最终产物应包含决策记录、自动化门禁、发布策略和复盘证据，而不是只留下个人经验。
 
 #### 原理与判断框架
 URL Scheme 不证明域名所有权，同一 scheme 可能被抢占或由用户选择；链接参数也可能被伪造。它不应承载敏感登录令牌、支付跳转或高价值操作。若必须保留，只能解析白名单路径和参数，跳转前重新鉴权，不信任来源并避免开放重定向。
@@ -415,7 +414,6 @@ URL Scheme 不证明域名所有权，同一 scheme 可能被抢占或由用户�
 
 #### 验收与迁移
 敏感流程不依赖 scheme 作为信任证明，路径/参数白名单明确，所有动作服务端鉴权且链接不具备长效秘密。
-
 ### 第 24 课：iOS Universal Links 与 associated domains `【进阶精通】`
 
 #### 场景与目标
@@ -436,12 +434,14 @@ Universal Links 用域名所有权和系统验证把网页链接安全交给 App
 > 图解占位 `P-319`：网页链接经系统域名 JSON 校验文件安全直跳 App 内页并防止劫持。目标文件 `assets/illustrations/mobile-offline-sync-push-deeplink/03-universal-applinks-verify.webp`；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。
 
 ### 第 25 课：Android App Links、assetlinks 与 autoVerify `【进阶精通】`
+- **一句话：Android App Links、assetlinks 与。**
 
 #### 场景与目标
 用 HTTPS intent filter 与 assetlinks.json 绑定包名和签名证书指纹，理解验证状态、路径与多环境差异。
 
 #### 原理与判断框架
-Android App Links 需要 intent-filter 声明 `autoVerify`、目标 HTTPS 域名和 `assetlinks.json`，其中包名与签名证书 SHA-256 必须匹配安装包。调试/发布签名、多个环境、路径正则与子域会影响验证；`adb` 可查看域名验证状态，但用户和系统仍可能把链接交给浏览器。
+- Android App Links 需要 intent-filter 声明 `autoVerify`、目标 HTTPS 域名和 `assetlinks.json`，其中包名与签名证书 SHA-256 必须匹配安装包。
+- 调试/发布签名、多个环境、路径正则与子域会影响验证；`adb` 可查看域名验证状态，但用户和系统仍可能把链接交给浏览器。
 
 #### 操作路径
 核对域名文件 HTTP 可达、JSON 内容类型、package_name、证书指纹、manifest 路径和是否含歧义过滤；测试已装/未装、多浏览器与冷启动。
@@ -451,7 +451,6 @@ Android App Links 需要 intent-filter 声明 `autoVerify`、目标 HTTPS 域名
 
 #### 验收与迁移
 系统能验证目标域名，链接路径与 App 页面白名单一致，未安装/验证失败有网页回退，所有内页重新做鉴权。
-
 ### 第 26 课：深链路由、鉴权与冷启动恢复 `【进阶精通】`
 
 #### 场景与目标
@@ -487,6 +486,7 @@ Android App Links 需要 intent-filter 声明 `autoVerify`、目标 HTTPS 域名
 读取由用户主动触发且仅处理匹配格式，归因由服务端校验和去重，系统提示与隐私说明一致，无匹配文本不留存。
 
 ### 第 28 课：登录回跳、开放重定向与令牌保护 `【进阶精通】`
+- **一句话：登录回跳、开放重定向与令牌保护。**
 
 #### 场景与目标
 设计 OAuth/OIDC 或自有登录的深链回跳，使用 PKCE/一次性 code、校验 redirect URI 与 state，避免把 token 暴露给劫持目标。
@@ -502,6 +502,162 @@ Android App Links 需要 intent-filter 声明 `autoVerify`、目标 HTTPS 域名
 
 #### 验收与迁移
 授权码短时一次性并绑定客户端，回跳 URI 白名单严格，令牌只进安全存储和认证头，失败可回到可恢复登录页。
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用本地 SQLite Outbox 把离线订单恰好同步一次，再校验带签名、过期时间与防重放 nonce 的唤端深链。
+
+**Lv1｜零基础最小版（Node 24 LTS / TypeScript 原生类型擦除；本机可实跑）**
+
+1. **建目录与最低版本**：准备 Node 24 LTS（内置 `node:sqlite`，支持直接运行 `.ts`）。执行：
+   - Windows PowerShell：`New-Item -ItemType Directory -Force mobile-sync; Set-Location mobile-sync`
+   - macOS/Linux：`mkdir -p mobile-sync && cd mobile-sync`
+2. **写入完整代码**：保存为 `sync.mts`，以下 62 行模拟“服务端已收单、客户端未 ack 就崩溃”的断点续传：
+
+```typescript
+import { DatabaseSync } from 'node:sqlite';
+import { randomUUID } from 'node:crypto';
+import { rmSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+type Order = { orderId: string; amount: number };
+rmSync('outbox.db', { force: true });
+
+function openLocalDb(): DatabaseSync {
+  const db = new DatabaseSync('outbox.db');
+  db.exec(`CREATE TABLE IF NOT EXISTS outbox (
+    id TEXT PRIMARY KEY,
+    order_id TEXT UNIQUE NOT NULL,
+    payload TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending'
+  )`);
+  return db;
+}
+
+function enqueue(db: DatabaseSync, order: Order): void {
+  // order_id 唯一约束让重复点击只落一条本地意图。
+  db.prepare('INSERT OR IGNORE INTO outbox VALUES (?, ?, ?, ?)')
+    .run(randomUUID(), order.orderId, JSON.stringify(order), 'pending');
+}
+
+const serverDb = new DatabaseSync(':memory:');
+serverDb.exec('CREATE TABLE orders (order_id TEXT PRIMARY KEY, payload TEXT)');
+let duplicateRequests = 0;
+
+function serverReceive(orderId: string, payload: string): void {
+  JSON.parse(payload);
+  const result = serverDb.prepare('INSERT OR IGNORE INTO orders VALUES (?, ?)')
+    .run(orderId, payload);
+  if (Number(result.changes) === 0) duplicateRequests++;
+}
+
+let db = openLocalDb();
+enqueue(db, { orderId: 'o-1', amount: 1990 });
+enqueue(db, { orderId: 'o-1', amount: 1990 });
+const first = db.prepare("SELECT id, order_id, payload FROM outbox WHERE status='pending'").get() as
+  { id: string; order_id: string; payload: string };
+serverReceive(first.order_id, first.payload);
+db.close();
+
+// 模拟进程重启：上一进程在服务端成功后、写 ack 前死亡。
+db = openLocalDb();
+for (let round = 0; round < 2; round++) {
+  const row = db.prepare("SELECT id, order_id, payload FROM outbox WHERE status='pending'")
+    .get() as { id: string; order_id: string; payload: string } | undefined;
+  if (!row) break;
+  serverReceive(row.order_id, row.payload);
+  db.prepare("UPDATE outbox SET status='acked' WHERE id=?").run(row.id);
+}
+const local = Number(db.prepare('SELECT COUNT(*) AS n FROM outbox').get()!.n);
+const acked = Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE status='acked'").get()!.n);
+const pending = Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE status='pending'").get()!.n);
+const serverRows = Number(serverDb.prepare('SELECT COUNT(*) AS n FROM orders').get()!.n);
+console.log(`local=${local} serverRows=${serverRows} acked=${acked} rejectedDup=${duplicateRequests} pending=${pending}`);
+assert.deepEqual({ local, serverRows, acked, pending }, { local: 1, serverRows: 1, acked: 1, pending: 0 });
+db.close();
+serverDb.close();
+rmSync('outbox.db', { force: true });
+```
+
+3. **运行命令与预期输出**：在同一目录执行 `node sync.mts`。预期输出：
+`local=1 serverRows=1 acked=1 rejectedDup=1 pending=0`
+4. **真实报错与修法**：若在 Node 20 报 `Error [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".mts"`，原因是旧运行时不能直接载入 TypeScript；修法是一行升级到 Node 24 LTS 后重跑 `node sync.mts`。
+
+**Lv2｜进阶升级（签名深链 + 过期/nonce 防重放 + 标准目录）**
+
+目录树（≤72 列）：
+```text
+mobile-sync/
+├── src/outbox/{db,worker,retry}.ts
+├── src/deeplink/{sign,verify,nonce}.ts
+├── src/push/{router,permission}.ts
+├── src/app/bootstrap.ts
+├── migrations/001_outbox.sql
+├── server/healthz.ts
+└── evidence/sync-metrics.json
+```
+
+新增 `deeplink.mts`，用环境变量密钥验签，并把已用 nonce 原子写入本地 SQLite，重启后仍能拦截重放：
+```typescript
+import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+
+type Payload = { orderId: string; exp: number; nonce: string };
+const secret = process.env.DEEPLINK_SECRET;
+if (!secret || Buffer.byteLength(secret, 'utf8') < 32) throw new Error('DEEPLINK_SECRET must be at least 32 bytes');
+const key: string = secret;
+const nonceDb = new DatabaseSync('nonce.db');
+nonceDb.exec('CREATE TABLE IF NOT EXISTS nonces (nonce TEXT PRIMARY KEY, exp INTEGER NOT NULL)');
+nonceDb.prepare('DELETE FROM nonces WHERE exp <= ?').run(Date.now());
+
+function sign(payload: Payload): string {
+  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const mac = createHmac('sha256', key).update(body).digest('base64url');
+  return `${body}.${mac}`;
+}
+
+function verify(token: string, now = Date.now()): Payload {
+  const parts = token.split('.');
+  const body = parts[0];
+  const sig = parts[1];
+  if (!body || !sig || parts.length !== 2) throw new Error('E_FORMAT');
+  const expected = createHmac('sha256', key).update(body).digest();
+  const actual = Buffer.from(sig, 'base64url');
+  // 必须使用常量时间比较，避免按响应耗时逐字节猜出合法 MAC。
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) throw new Error('E_SIGNATURE');
+  const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as Payload;
+  if (!Number.isFinite(payload.exp) || payload.exp <= now) throw new Error('E_EXPIRED');
+  if (!payload.nonce) throw new Error('E_REPLAY');
+  // 主键唯一约束负责原子消费；进程重启或同机多进程共享同一库时也不会重复接受。
+  const saved = nonceDb.prepare('INSERT OR IGNORE INTO nonces(nonce, exp) VALUES (?, ?)').run(payload.nonce, payload.exp);
+  if (Number(saved.changes) !== 1) throw new Error('E_REPLAY');
+  return payload;
+}
+
+function rejected(run: () => unknown): boolean {
+  try { run(); return false; } catch { return true; }
+}
+
+const token = sign({ orderId: 'order-1', exp: Date.now() + 60_000, nonce: randomUUID() });
+const ok = verify(token);
+const tampered = token.split('.')[0] + '.AAAA';
+const expired = sign({ orderId: 'order-3', exp: Date.now() - 1, nonce: randomUUID() });
+console.log(`verified=${ok.orderId} tampered=${rejected(() => verify(tampered))} replay=${rejected(() => verify(token))} expired=${rejected(() => verify(expired))}`);
+nonceDb.close();
+```
+
+3. **运行与预期输出**：用 Node 生成一次性本地密钥并运行：
+`$env:DEEPLINK_SECRET = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`
+`node deeplink.mts`
+预期输出：`verified=order-1 tampered=true replay=true expired=true`。
+
+**Lv3｜准上线加固**
+- **密钥与配置**：`DEEPLINK_SECRET` 只从环境变量注入，仓库提供 `.env.example` 与 `.gitignore`，密钥长度不足 32 字节直接拒绝启动，日志永不打印原文。
+- **日志、追踪与健康**：同步队列输出结构化 `traceId/orderId/attempt/latencyMs`，手机号与地址脱敏；中继服务暴露 `/healthz` 检查队列积压和数据库延迟。
+- **稳定性**：指数退避加抖动的重试、Outbox 唯一约束、服务端幂等键、事务 ack 后再删行；请求设 3 秒超时并支持 `SIGTERM` 停止拉取后优雅停机。
+- **权限与安全**：通知权限按需申请且拒绝不阻塞收单；深链校验 HMAC、过期与 nonce，横向扩展时把本地 nonce 表换成 Redis 等共享原子存储并设 TTL；所有接口走 HTTPS/TLS，推送负载不含余额与证件号。
+- **CI 与回滚**：CI 跑 TypeScript 类型检查、迁移干跑和签名用例；数据库迁移只做向后兼容增列，发布保留上一版并演练回滚 Outbox schema。
+- **可测验收**：离线 100 次写回后每单恰好 1 次、杀进程续传不丢；篡改签名、过期、重放链接 100% 拒绝。
+- **简历句**：实现 Offline-First 同步，100 次离线操作零重复，断点续传成功率 100%，非法深链拦截 100%。
 
 ### 附录 A：APNs、FCM、国内厂商推送与深链机制对照表
 
@@ -662,7 +818,8 @@ Local-First 允许离线写入并先落本地事务，再由持久 Outbox 与服
 
 推送侧核对设备 token 注册和轮换、账号路由解绑、同意/退订、通知通道、免打扰、平台凭证、回执与限额；确认交易通知、营销通知和静默数据触发边界。任何通知点击都只提供入口，最终内容必须重新认证同步，锁屏载荷不含敏感长文。
 
-深链侧用真实 HTTPS 域名检查 AASA/assetlinks 的可达性、内容类型、证书、包名/签名或 Team ID、路径白名单；分别测试已安装、未安装、验证失败、冷启动、未登录、账号不匹配和资源不存在。Scheme 仅留受控辅助入口，登录回跳使用短时代码、PKCE/state 与严格 redirect 白名单。
+- 深链侧用真实 HTTPS 域名检查 AASA/assetlinks 的可达性、内容类型、证书、包名/签名或 Team ID、路径白名单；分别测试已安装、未安装、验证失败、冷启动、未登录、账号不匹配和资源不存在。
+- Scheme 仅留受控辅助入口，登录回跳使用短时代码、PKCE/state 与严格 redirect 白名单。
 
 
 ### 零基础常见名词与缩写速查表

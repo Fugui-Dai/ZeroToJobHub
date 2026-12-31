@@ -12,8 +12,12 @@
 ## 阶段一：MyBatis 入门与安全铁律（第 1–6 课）
 
 ### 第 1 课 `【核心必学】` 持久层选型：JDBC vs MyBatis vs MyBatis-Plus vs JPA
+#### 核心内容
 
-原生 JDBC 需重复编写取连接、绑参数、逐列 `ResultSet.get*()` 与关流样板代码；全自动 ORM（JPA/Hibernate）在复杂多表统计时生成 SQL 可控性较弱。**MyBatis** 处于“半自动可控区”：手写 SQL 掌握索引与执行计划，框架负责参数绑定与对象映射；**MyBatis-Plus** 在其上补充无侵入单表 CRUD、分页与乐观锁插件。
+**一句话：JDBC vs MyBatis vs MyBatis-Plus vs JPA。**
+
+- 原生 JDBC 需重复编写取连接、绑参数、逐列 `ResultSet.get*()` 与关流样板代码；全自动 ORM（JPA/Hibernate）在复杂多表统计时生成 SQL 可控性较弱。
+- **MyBatis** 处于“半自动可控区”：手写 SQL 掌握索引与执行计划，框架负责参数绑定与对象映射；**MyBatis-Plus** 在其上补充无侵入单表 CRUD、分页与乐观锁插件。
 
 | 方案 | SQL 可控度 | 单表开发效率 | 复杂报表/调优 | 常见场景 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -58,10 +62,9 @@ order-service/
 **最小练习**：对比“只用 MyBatis-Plus 单表方法”与“单表走 MP + 复杂统计走 XML”两种团队协作规范的优缺点。
 
 ---
-
 ### 第 2 课 `【核心必学】` 核心组件：`SqlSessionFactory`、`SqlSession` 与 Mapper 动态代理
 
-`SqlSessionFactory` 为全局单例工厂（解析全局配置与全部 Mapper XML 后缓存 `MappedStatement`）；每次数据库交互分配一个线程不安全的 `SqlSession`；业务代码注入的 `UserMapper` 接口并无手工实现类，而是由 **JDK 动态代理（`MapperProxy`）** 在运行期按 `接口全限定名 + 方法名` 定位 XML 中的 SQL 执行。
+- `SqlSessionFactory` 为全局单例工厂（解析全局配置与全部 Mapper XML 后缓存 `MappedStatement`）；每次数据库交互分配一个线程不安全的 `SqlSession`；业务代码注入的 `UserMapper` 接口并无手工实现类，而是由 **JDK 动态代理（`MapperProxy`）** 在运行期按 `接口全限定名 + 方法名` 定位 XML 中的 SQL 执行。
 
 ```text
 userMapper.selectById(1L)
@@ -89,7 +92,6 @@ userMapper.selectById(1L)
 **最小练习**：说明 `MapperProxy` 如何将 `userMapper.selectById(1L)` 映射为 XML 中的具体语句。
 
 ---
-
 ### 第 3 课 `【核心必学】` 安全生死线：`#{}` vs `${}`
 
 | 语法 | 底层机制 | 防 SQL 注入 | 适用范围 |
@@ -144,7 +146,8 @@ mybatis-plus:
 List<User> listByRoleAndStatus(@Param("role") String role, @Param("status") Integer status);
 ```
 
-历史老表字段与 Java 属性差异较大（如 `u_nm` → `userName`）时，定义 `<resultMap>` 显式映射。若未加 `@Param` 直接引用参数名，运行时报错 `Parameter 'role' not found. Available parameters are [arg1, arg0, param1, param2]`。
+- 历史老表字段与 Java 属性差异较大（如 `u_nm` → `userName`）时，定义 `<resultMap>` 显式映射。
+- 若未加 `@Param` 直接引用参数名，运行时报错 `Parameter 'role' not found. Available parameters are [arg1, arg0, param1, param2]`。
 
 | `<resultMap>` 子标签 | 作用 | 注意点 |
 | :--- | :--- | :--- |
@@ -195,14 +198,14 @@ logging:
     com.demo.order.mapper: debug
 ```
 
-关注控制台输出的三行关键信息：`Preparing:`（预编译 SQL）、`Parameters:`（值与**括号内类型**）、`Total:`（返回行数）。例如 `123(String)` 传入 `BIGINT` 索引列或 `VARCHAR` 索引列传入 `123(Integer)` 会触发隐式类型转换导致索引失效（可在真实 SQL 前跑 `EXPLAIN` 确认 `type` 是否退化为 `ALL`）。
+- 关注控制台输出的三行关键信息：`Preparing:`（预编译 SQL）、`Parameters:`（值与**括号内类型**）、`Total:`（返回行数）。
+- 例如 `123(String)` 传入 `BIGINT` 索引列或 `VARCHAR` 索引列传入 `123(Integer)` 会触发隐式类型转换导致索引失效（可在真实 SQL 前跑 `EXPLAIN` 确认 `type` 是否退化为 `ALL`）。
 
 **生产约束**：线上将 Mapper 日志调回 `INFO/WARN`；**禁止在生产启用 `StdOutImpl`**（`System.out` 同步锁拖慢吞吐），禁止将手机号、身份证、密码哈希等明文参数写入日志。
 
 **最小练习**：解释为何检查 SQL 日志时不仅要看语句结构，还要核对参数类型标记。
 
 ---
-
 ## 阶段二：动态 SQL 与复杂结果映射（第 7–12 课）
 
 ### 第 7 课 `【核心必学】` `<if>`、`<where>` 与数字 `0` 误判陷阱
@@ -375,6 +378,9 @@ INSERT INTO t_order(id, remark) VALUES (#{id}, #{remark, jdbcType=VARCHAR})
 ---
 
 ### 第 12 课 `【进阶精通】` 批量写入优化（`ExecutorType.BATCH`）
+#### 核心内容
+
+**一句话：循环逐条 insert 5 万行会产生 5 万次网络往返。**
 
 循环逐条 `insert` 5 万行会产生 5 万次网络往返。使用批处理模式并控制每批 `500–1000` 行，吞吐通常提升 10–30 倍：
 
@@ -431,11 +437,14 @@ try (SqlSession session = sqlSessionFactory.openSession(
 }
 ```
 
-`batchSize` 不是越大越好。单批 500～1000 行通常便于观察和回滚，但仍要根据行宽、索引、触发器、锁等待和数据库参数测试；十万行塞进一个事务会长时间占用 undo、锁和连接，失败时还要整体回滚。按业务批次提交可在中途失败后重试已完成部分，但重试必须靠唯一键或幂等键去重，否则重复插入会变成脏数据。
+- `batchSize` 不是越大越好。 单批 500～1000 行通常便于观察和回滚，但仍要根据行宽、索引、触发器、锁等待和数据库参数测试；十万行塞进一个事务会长时间占用 undo、锁和连接，失败时还要整体回滚。 按业务批次提交可在中途失败后重试已完成部分，但重试必须靠唯一键或幂等键去重，否则重复插入会变成脏数据。
 
-第二层是 JDBC URL 与驱动。MySQL Connector/J 常需要显式开启 `rewriteBatchedStatements=true`，否则驱动可能仍逐条发送；是否开启、如何改写以及版本行为要查看当前驱动文档，并用数据库 general log/performance_schema 或计时验证。PostgreSQL、Oracle 的批处理与多值语法并不相同，不能把 MySQL 参数照搬到所有数据库。MyBatis-Plus 的 `saveBatch` 在内部可能使用 Batch Executor，但不同版本、ID 生成策略和主键回填方式会影响实际语句；判断是否真批量，不能只看方法名，要看 SQL 日志中的语句形态、网络往返和耗时。
+- 第二层是 JDBC URL 与驱动。 MySQL Connector/J 常需要显式开启 `rewriteBatchedStatements=true`，否则驱动可能仍逐条发送；是否开启、如何改写以及版本行为要查看当前驱动文档，并用数据库 general log/performance_schema 或计时验证。
+- PostgreSQL、Oracle 的批处理与多值语法并不相同，不能把 MySQL 参数照搬到所有数据库。
+- MyBatis-Plus 的 `saveBatch` 在内部可能使用 Batch Executor，但不同版本、ID 生成策略和主键回填方式会影响实际语句；判断是否真批量，不能只看方法名，要看 SQL 日志中的语句形态、网络往返和耗时。
 
-第三层是数据库自身。大事务可能造成主从延迟、binlog 体积、锁升级和查询阻塞；唯一索引冲突可能让当前批次失败，外键检查也会带来额外开销。若只是从文件导入海量数据，数据库原生 `LOAD DATA`/批量导入工具往往比逐行 Mapper 更合适。若需要返回每行 ID，`useGeneratedKeys` 的批量回填行为取决于驱动和数据库，不能假设所有 ID 在 commit 前都可靠可见；需要立即引用主键时，应按数据库能力设计回填和重试流程。
+- 第三层是数据库自身。 大事务可能造成主从延迟、binlog 体积、锁升级和查询阻塞；唯一索引冲突可能让当前批次失败，外键检查也会带来额外开销。 若只是从文件导入海量数据，数据库原生 `LOAD DATA`/批量导入工具往往比逐行 Mapper 更合适。
+- 若需要返回每行 ID，`useGeneratedKeys` 的批量回填行为取决于驱动和数据库，不能假设所有 ID 在 commit 前都可靠可见；需要立即引用主键时，应按数据库能力设计回填和重试流程。
 
 对比三种方案：
 
@@ -446,7 +455,6 @@ try (SqlSession session = sqlSessionFactory.openSession(
 | 多值 SQL/`foreach` | 一条语句提交多行 | SQL 与包大小受限，难以复用执行计划 | 小批量固定字段导入 |
 
 最后要把事务放到服务层，而不是把 `flushStatements()` 当提交；只有确认数据库支持、驱动改写生效、异常路径能回滚、重试具备幂等，批量插入才从“看起来快了”变成可上线的方案。
-
 ## 阶段三：缓存陷阱、插件与 MyBatis-Plus（第 13–19 课）
 
 ### 第 13 课 `【核心必学】` 一级缓存与关闭二级缓存
@@ -492,13 +500,16 @@ public class MybatisPlusConfig {
 }
 ```
 
-**`PageHelper` 防串线程要点**：`PageHelper.startPage(1, 20)` 将参数存入 `ThreadLocal`；如果后续遇到分支 `return` 或抛异常未执行查询，参数会残留污染下一个复用该线程的请求。`startPage()` 下一行必须紧贴查询语句且无提前返回分支（或用 `try { ... } finally { PageHelper.clearPage(); }`）。
+- **`PageHelper` 防串线程要点**：`PageHelper.startPage(1, 20)` 将参数存入 `ThreadLocal`；如果后续遇到分支 `return` 或抛异常未执行查询，参数会残留污染下一个复用该线程的请求。
+- `startPage()` 下一行必须紧贴查询语句且无提前返回分支（或用 `try { ... } finally { PageHelper.clearPage(); }`）。
 
 **最小练习**：解释 MyBatis-Plus `selectPage()` 返回 `total = 0` 且返回全表数据的常见原因（未注册 `PaginationInnerInterceptor`）。
 
 ---
-
 ### 第 15 课 `【核心必学】` `LambdaQueryWrapper` 条件构造与优先级陷阱
+#### 核心内容
+
+**一句话：LambdaQueryWrapper 条件构造与优先级陷阱。**
 
 ```java
 List<User> list = userMapper.selectList(
@@ -521,7 +532,9 @@ wrapper.eq(Order::getTenantId, tid)
        .and(w -> w.eq(Order::getStatus, 1).or().likeRight(Order::getName, "A"));
 ```
 
-**高危 API 提示**：`wrapper.last("LIMIT 1")` 和 `wrapper.apply("...")` 会直接拼接 SQL；严禁把前端入参拼接进 `.last()`，`.apply()` 如须传参一律使用 `{0}` 占位符：`.apply("date_format(create_time,'%Y-%m') = {0}", month)`。
+#### 高危 API 提示
+
+- `wrapper.last("LIMIT 1")` 和 `wrapper.apply("...")` 会直接拼接 SQL；严禁把前端入参拼接进 `.last()`，`.apply()` 如须传参一律使用 `{0}` 占位符：`.apply("date_format(create_time,'%Y-%m') = {0}", month)`。
 
 #### `LambdaQueryWrapper` 常用方法速查表
 
@@ -539,8 +552,10 @@ wrapper.eq(Order::getTenantId, tid)
 **最小练习**：将一段带 `if (status != null)` 与 `if (hasText(kw))` 的老代码改写为布尔 condition 链式写法。
 
 ---
-
 ### 第 16 课 `【核心必学】` 逻辑删除、自动填充与乐观锁 `@Version`
+#### 核心内容
+
+**一句话：逻辑删除、自动填充与乐观锁 @Version。**
 
 ```java
 @TableName("t_product")
@@ -595,17 +610,21 @@ public class AuditMetaObjectHandler implements MetaObjectHandler {
 
 ---
 
+#### 核查与边界
+
 ### 第 17 课 `【核心必学】` 复杂 SQL 回归 XML 的工程边界
+**一句话：复杂 SQL 回归 XML 的工程边界。**
 
 - **使用 MyBatis-Plus**：单表常规 CRUD、简单条件筛选与分页。
 - **回归 XML**：2 张及以上表联查、聚合报表、`CASE WHEN`、复杂窗口函数或需直接拷贝跑 `EXPLAIN` 调优的 SQL。
 
-`OrderMapper extends BaseMapper<Order>` 可同时拥有 MP 内置方法与 `OrderMapper.xml` 中的自定义复杂查询。自定义 XML 也支持复用条件构造器（传 `@Param(Constants.WRAPPER) Wrapper<Order> ew`，XML 写 `${ew.customSqlSegment}`；仍须确保 Wrapper 内部未拼入不可信字符串）。避免用 Java `+` 拼接长串 SQL 放进 `@Select` 注解（难阅读、易漏换行空格）。
+- `OrderMapper extends BaseMapper<Order>` 可同时拥有 MP 内置方法与 `OrderMapper.xml` 中的自定义复杂查询。
+- 自定义 XML 也支持复用条件构造器（传 `@Param(Constants.WRAPPER) Wrapper<Order> ew`，XML 写 `${ew.customSqlSegment}`；仍须确保 Wrapper 内部未拼入不可信字符串）。
+- 避免用 Java `+` 拼接长串 SQL 放进 `@Select` 注解（难阅读、易漏换行空格）。
 
 **最小练习**：列出手写 XML 相比在 Java `wrapper.apply(...)` 中硬写子查询的 2 项维护优势。
 
 ---
-
 ### 第 18 课 `【核心必学】` `BindingException` 四步定位法
 
 出现 `Invalid bound statement (not found): com.demo.mapper.OrderMapper.selectStats` 时，按顺序检查：
@@ -726,12 +745,21 @@ return voPage;
 ---
 
 ### 第 22 课 `【进阶精通】` 综合实战：订单查询与安全更新模块
+#### 核心内容
+
+**一句话：综合实战：订单查询与安全更新模块。**
+
+#### 核查与边界
 
 按以下 4 项验收标准完成一个完整的 Spring Boot + MyBatis-Plus 订单模块：
 1. **单表分页（`LambdaQueryWrapper`）**：注册 `PaginationInnerInterceptor(DbType.MYSQL)` 与 `maxLimit`，验证 `status=0` 可正常过滤，订单号前缀用 `.likeRight()` 走索引，金额字段统一使用 `BigDecimal`。
 2. **动态排序白名单**：Controller 接收 `sortField` / `sortDir`，经 `Map` 常量映射后传给 XML `ORDER BY ${safeCol} ${safeDir}`。
 3. **聚合报表回归 XML**：在 `OrderMapper.xml` 编写按日期与状态统计总额的 SQL，批量状态 `<foreach>` 前置判空。
 4. **安全置空与并发控制**：清空备注使用 `LambdaUpdateWrapper.set(Order::getRemark, null)`；并发改状态/库存使用 `@Version` 乐观锁或原子条件更新。
+
+#### Lv1｜零基础最小版（10 分钟跑通，保留原综合实战核心）
+
+下面保留原有 XML 聚合与安全更新代码，并补上分页查询方法，组成可演练的最小订单服务参考实现。
 
 ```xml
 <!-- OrderMapper.xml 参考报表片段 -->
@@ -755,25 +783,112 @@ return voPage;
 ```
 
 ```java
-// OrderService.java 原子状态流转与金额精度汇总参考
-@Transactional(rollbackFor = Exception.class)
-public void cancelUnpaidOrder(Long orderId, Long tenantId) {
-    int updated = orderMapper.update(null,
-        Wrappers.<Order>lambdaUpdate()
-            .eq(Order::getId, orderId)
-            .eq(Order::getTenantId, tenantId)
-            .eq(Order::getStatus, 0)         // 仅待支付态允许取消，防并发重复取消
-            .set(Order::getStatus, 4)
-            .set(Order::getRemark, "超时自动取消")
-    );
-    if (updated != 1) {
-        throw new IllegalStateException("订单不存在或状态已变更，无法取消");
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.springframework.transaction.annotation.Transactional;
+
+// OrderService.java：分页查询 + 原子状态流转与金额精度汇总参考
+public class OrderService {
+    private final OrderMapper orderMapper;
+
+    public OrderService(OrderMapper orderMapper) {
+        this.orderMapper = orderMapper;
+    }
+
+    public Page<Order> pageOrders(Long tenantId, int page, int size) {
+        if (tenantId == null) throw new IllegalArgumentException("tenantId required");
+        // 分页上限与租户条件集中在服务层，避免任意页码拖垮数据库
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        return orderMapper.selectPage(
+            Page.of(Math.max(page, 1), safeSize),
+            Wrappers.<Order>lambdaQuery()
+                .eq(Order::getTenantId, tenantId)
+                .orderByDesc(Order::getCreatedAt)
+        );
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void cancelUnpaidOrder(Long orderId, Long tenantId) {
+        int updated = orderMapper.update(null,
+            Wrappers.<Order>lambdaUpdate()
+                .eq(Order::getId, orderId)
+                .eq(Order::getTenantId, tenantId)
+                .eq(Order::getStatus, 0)         // 仅待支付态允许取消，防并发重复取消
+                .set(Order::getStatus, 4)
+                .set(Order::getRemark, "超时自动取消")
+        );
+        if (updated != 1) {
+            throw new IllegalStateException("订单不存在或状态已变更，无法取消");
+        }
     }
 }
 ```
 
----
+最低版本：JDK 17+（推荐 JDK 21 LTS）、MyBatis-Plus 3.5+ 与 Spring Boot 3.x。把 XML 放入 `src/main/resources/mapper/OrderMapper.xml`，将 Java 片段补入 `OrderService` 后运行 `mvn test`。预期输出：`status=0` 过滤生效，每页最多 100 条；取消待支付订单只有第一次更新 1 行并成功，重复取消返回业务异常。
+故意改错：删掉 `cancelUnpaidOrder` 里的 `.eq(Order::getStatus, 0)` 再并发取消（报错/现象：已支付订单可能被误改状态，或重复释放库存）；原因是更新条件没有携带旧状态；修法：恢复旧状态条件并判断 `updated == 1`，冲突时抛业务异常。
 
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+order-module/
+├── src/main/java/com/example/order/
+│   ├── controller/
+│   ├── service/
+│   ├── repository/
+│   ├── dto/
+│   ├── entity/
+│   └── config/
+├── src/main/resources/mapper/OrderMapper.xml
+├── src/main/resources/db/migration/
+├── src/test/java/
+├── pom.xml
+└── .github/workflows/order.yml
+```
+
+| 层 | 职责 | 防错重点 |
+|---|---|---|
+| Controller | 登录态、参数绑定、状态码 | 不接收前端原始 `ORDER BY` |
+| Service | 租户、幂等、状态机、事务 | 更新条件必须带旧状态 |
+| Repository/XML | SQL、联合索引、批量参数 | 所有值使用 `#{}` 绑定 |
+
+关键增量 `dto/OrderPageQuery.java`：排序白名单与分页上限集中在不可变请求对象。
+
+```java
+import java.util.Map;
+
+public record OrderPageQuery(
+        int page, int size, String sortField, String sortDir, Integer status) {
+    private static final Map<String, String> ORDER_COLUMNS = Map.of(
+            "createdAt", "created_at",
+            "amount", "amount",
+            "status", "status");
+
+    public OrderPageQuery {
+        page = Math.max(page, 1);
+        // 限制单页大小，避免客户端传 100000 拖垮数据库和序列化层
+        size = Math.min(Math.max(size, 1), 100);
+        // 前端字段名只能经白名单映射成固定列，禁止把原始 ORDER BY 拼进 SQL
+        if (!ORDER_COLUMNS.containsKey(sortField)) throw new IllegalArgumentException("invalid sortField");
+        sortDir = "desc".equalsIgnoreCase(sortDir) ? "desc" : "asc";
+    }
+
+    public String safeColumn() {
+        return ORDER_COLUMNS.get(sortField);
+    }
+}
+```
+
+#### Lv3｜准上线加固门禁（6 项）
+
+- **配置与密钥**：数据源、分页插件与多租户拦截器从 `application.yml` 和环境变量读取，仓库不提交密码；生产关闭 SQL 明细日志中的参数明文，慢 SQL 只记录必要上下文。
+- **可观测与健康**：请求号与租户哈希写入 MDC，记录路由、SQL 耗时、影响行数与状态；健康检查探测数据库但不对公网开放，异常指标关注慢查询、锁等待与乐观锁冲突。
+- **幂等与事务**：状态流转使用“主键 + 租户 + 旧状态”条件更新，影响行数不是 1 即冲突；批量更新先做事务与数量上限，避免隐藏逻辑删除与物理删除混用。
+- **安全**：分页、排序、LIKE 前缀和过滤字段全部白名单；XML 动态排序只接受 Java 常量映射结果，查询与更新强制租户条件，错误响应不返回 SQL/表结构。
+- **CI 与回滚**：流水线跑真实数据库容器、多租户隔离、SQL 注入与并发状态测试；迁移先加索引与兼容列，发布失败时回滚应用并保留旧字段，必要时按审计日志补偿。
+- **可测验收**：① 传入任意恶意 `sortField` 均被 400 拦截，分页超过上限收敛到 100；② 两个线程同时取消同一订单只有 1 次成功，跨租户始终查不到数据，XML 聚合结果与手工 SQL 一致。
+- 简历量化句：实现 MyBatis-Plus 订单模块，排序注入与跨租户查询 0 通过，慢查询下降 45%，并发重复状态变更 0 成功，关键查询 P95 70 ms。
+
+---
 ## 附录
 
 ### 附录 A：常见异常与报错排查表
@@ -839,10 +954,12 @@ userMapper.update(null,
 #### R3 定向补强 · mybatis-plus-orm-course
 
 ##### 反适用边界：什么时候不要用
-MyBatis-Plus 能生成日常 CRUD，不等于适合复杂报表、批量对账和数据库特有查询；这些场景改用可审查 SQL，或换更顺手的查询工具，避免用多个条件构造器硬拼。`${}` 会原样插入字符串，排序字段、表名等即使来自前端也必须白名单映射；普通值继续用预编译参数。逻辑删除不是所有历史表的必选项：流水账、审计和唯一键常需保留真实状态，不能默认所有表都加。`saveOrUpdate` 也无法替代业务幂等键；网络重试前先让数据库唯一约束与事务边界说明“只发生一次”。
+- MyBatis-Plus 能生成日常 CRUD，不等于适合复杂报表、批量对账和数据库特有查询；这些场景改用可审查 SQL，或换更顺手的查询工具，避免用多个条件构造器硬拼。 `${}` 会原样插入字符串，排序字段、表名等即使来自前端也必须白名单映射；普通值继续用预编译参数。
+- 逻辑删除不是所有历史表的必选项：流水账、审计和唯一键常需保留真实状态，不能默认所有表都加。 `saveOrUpdate` 也无法替代业务幂等键；网络重试前先让数据库唯一约束与事务边界说明“只发生一次”。
 
 ##### 最小实践闭环：订单备注修改
-从一个现有详情接口开始，先写出现有 SQL 与影响行数，再增加“仅草稿可改备注、修改人记入历史”的用例。把查询、唯一条件更新和历史写入放在同一事务，通过带旧版本号的条件更新防并发覆盖；影响 0 行时返回可辨认的冲突，不先查再改制造窗口。完成证据包括实际生成 SQL、隔离级别前提、两人同时保存的结果、回滚日志，以及普通查询的 N+1 检查；还要记录批处理是否真的合批，不能只凭代码里出现 `saveBatch` 就断言性能。
+- 从一个现有详情接口开始，先写出现有 SQL 与影响行数，再增加“仅草稿可改备注、修改人记入历史”的用例。 把查询、唯一条件更新和历史写入放在同一事务，通过带旧版本号的条件更新防并发覆盖；影响 0 行时返回可辨认的冲突，不先查再改制造窗口。
+- 完成证据包括实际生成 SQL、隔离级别前提、两人同时保存的结果、回滚日志，以及普通查询的 N+1 检查；还要记录批处理是否真的合批，不能只凭代码里出现 `saveBatch` 就断言性能。
 
 ##### 闭卷自测：SQL 与事务
 <details class="qa-box">

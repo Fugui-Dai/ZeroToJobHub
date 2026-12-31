@@ -657,6 +657,125 @@ RPO 是最多可丢多少数据，RTO 是最多可停多久；它们由全量备
 
 **验收证据：** 能按目标 RPO/RTO 完成并回滚演练，证明数据/权限/查询/监控全链路正确。 提交脚本/配置、日志、对账、故障注入、SOP 与未验证风险。
 
+
+#### Lv1｜零基础最小版（Python 3.11+）
+
+**做什么**：模拟 CDC 事件按游标回放，发现重复事件、数据差异或延迟超预算时坚持不切流；全部达标才输出 `CUTOVER_READY`。
+
+```bash
+mkdir -p cdc-cutover && cd cdc-cutover
+python --version
+cat > cutover_gate.py <<'PY'
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Event:
+    lsn: int
+    order_id: str
+    amount_cents: int
+
+def build_target(events: list[Event]) -> tuple[dict[str, int], set[int]]:
+    target: dict[str, int] = {}
+    seen: set[int] = set()
+    for event in events:
+        # 以日志位点作为幂等键，重放同一段 CDC 不能重复累加金额
+        if event.lsn in seen:
+            continue
+        seen.add(event.lsn)
+        target[event.order_id] = target.get(event.order_id, 0) + event.amount_cents
+    return target, seen
+
+source = {"ORD-1": 1200, "ORD-2": 800, "ORD-3": 500}
+events = [
+    Event(101, "ORD-1", 1200),
+    Event(102, "ORD-2", 800),
+    Event(102, "ORD-2", 800),
+    Event(103, "ORD-3", 500),
+]
+target, seen_lsn = build_target(events)
+# 切流必须同时满足数据相等、延迟可控和游标连续三件事
+parity_ok = source == target
+lag_seconds = 4
+sequence_ok = sorted(seen_lsn) == list(range(101, 104))
+decision = "CUTOVER_READY" if parity_ok and sequence_ok and lag_seconds <= 30 else "HOLD"
+print(f"decision={decision} parity={parity_ok} lag={lag_seconds}s")
+assert decision == "CUTOVER_READY"
+assert sum(target.values()) == 2500
+PY
+python cutover_gate.py
+```
+
+预期输出：
+
+```text
+decision=CUTOVER_READY parity=True lag=4s
+```
+
+**故意改错看坑**：把 `Event(103, "ORD-3", 500)` 的 LSN 改成重复的 `102`，最终总额变成 2000，门禁会因 `parity=False` 输出 `HOLD`。原因是重复位点被幂等跳过；修法：核对源库日志位点与采集器 checkpoint，重拉缺失区间后再切流。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+migration-platform/
+├── plan/
+│   ├── expand.sql           # 先加兼容列、索引或新表
+│   ├── backfill/            # 分批回填与断点游标
+│   └── contract.sql         # 验证后再移除旧结构
+├── cdc/
+│   ├── connector/           # 源库日志捕获与位点保存
+│   └── reconciler/          # 幂等应用、差异与延迟告警
+├── backup/
+│   ├── schedule/            # 全量与增量策略
+│   └── restore-drill/       # 定期恢复演练
+├── scripts/cutover_gate.sh  # 对账、秒级延迟、复制槽健康
+└── runbooks/                # 切流、停写与回滚
+```
+
+| 分层 | 职责 | 失败边界 |
+| --- | --- | --- |
+| `plan/` | 按 expand → backfill → contract 单向推进迁移 | 回填断点丢失或双写差异未清零不得 contract |
+| `cdc/` | 捕获源库日志、幂等应用并监控复制延迟 | 位点丢失或延迟超阈值即停止切流 |
+| `backup/restore-drill/` | 定期做全量与增量恢复演练并记录耗时 | 未验证可恢复的备份不算有效备份 |
+
+PostgreSQL 侧用只读查询确认回填范围与序列差距；先在隔离副本执行并保存输出：
+
+```sql
+-- 旧表与新表按主键做双向差集，任何一侧多行都不能切流
+WITH old_rows AS (
+  SELECT order_id, amount_cents FROM orders_old
+),
+new_rows AS (
+  SELECT order_id, amount_cents FROM orders_new
+)
+SELECT 'only_old' AS side, order_id, amount_cents
+FROM (SELECT * FROM old_rows EXCEPT SELECT * FROM new_rows) d
+UNION ALL
+SELECT 'only_new' AS side, order_id, amount_cents
+FROM (SELECT * FROM new_rows EXCEPT SELECT * FROM old_rows) d
+ORDER BY side, order_id;
+
+-- 检查复制延迟与序列领先值，避免应用切换后主键碰撞
+SELECT application_name, state,
+       pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) AS replay_bytes
+FROM pg_stat_replication;
+SELECT last_value, is_called FROM order_seq;
+```
+
+预期结果：第一条查询返回 `0` 行；第二组查询中延迟低于门禁阈值，序列值高于目标表最大主键。
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **配置隔离**：源/目标 DSN、复制账号与备份密钥走密钥管理，`.env.example` 只保留占位符和最小权限。
+- [ ] **可观测**：记录 `trace_id`、批次游标、重复事件数、端到端延迟、对账行数与错误率，业务字段脱敏。
+- [ ] **稳定性**：回填有速率上限和断点续跑；CDC 应用幂等；失败指数退避且有最大年龄告警；停写窗口有硬超时。
+- [ ] **安全底线**：CDC 账号仅授予 `REPLICATION` 与必要只读权限；连接强制 TLS；SQL 使用参数绑定。
+- [ ] **备份底线**：全量加增量日志、跨故障域保留并加密；每月执行恢复演练，禁止只看到备份成功而没恢复证据。
+- [ ] **切换与回滚**：先扩展 schema，再双写/回填/校验，最后切读切写；保留旧链路和可执行回退脚本。
+
+**可测验收**：① 注入重复 CDC 事件与 10 万行回填中断，恢复后差集为 0；② 模拟复制延迟超 30 秒时切流门禁 100% 返回 `HOLD`。
+
+简历量化表述：构建零停机迁移门禁，结合位点幂等、双向对账与 30 秒延迟阈值，使 10 万行回填中断恢复后的数据差异归零。
+
 ### 第 30 课 `【求职考证】` 面试与答辩：零停机、CDC、PITR 高频追问
 
 面试官会追问：DDL 为什么锁表、Expand-and-Contract 怎么分阶段、双写失败窗口、Debezium 如何保证不丢、CDC 幂等/顺序、PITR 怎么选恢复点、RPO/RTO 如何落地。回答要基于机制、边界、指标和演练，而不是背工具名。

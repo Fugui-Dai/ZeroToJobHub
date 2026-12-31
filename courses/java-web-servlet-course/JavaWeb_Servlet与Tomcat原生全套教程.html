@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -93,7 +92,8 @@
 <hr />
 <section class="stage-banner" id="stage-2"><h2>阶段一：HTTP 与 Tomcat 三端部署（第 1–6 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课：为什么学了 Spring Boot 还要懂一点 JavaWeb 底层？"><div class="lesson-head"><h3 class="lesson-title">第 1 课：为什么学了 Spring Boot 还要懂一点 JavaWeb 底层？<span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Spring Boot 自动配置了 <code>DispatcherServlet</code>、内嵌 Tomcat、过滤器与异常解析器。但底层 HTTP 协议与 Servlet 规范并未消失：线上出现 <code>405 Method Not Allowed</code>、POST 中文乱码、Cookie 跨站丢失、<code>Filter</code> 与 <code>Interceptor</code> 执行顺序错乱、或者上传文件引发路径穿越时，排查路径始终回到这一层。</p>
+<p><strong>一句话：为什么学了 Spring Boot 还要懂一点 JavaWeb 底层。</strong></p>
+<ul><li>Spring Boot 自动配置了 <code>DispatcherServlet</code>、内嵌 Tomcat、过滤器与异常解析器。</li><li>但底层 HTTP 协议与 Servlet 规范并未消失：线上出现 <code>405 Method Not Allowed</code>、POST 中文乱码、Cookie 跨站丢失、<code>Filter</code> 与 <code>Interceptor</code> 执行顺序错乱、或者上传文件引发路径穿越时，排查路径始终回到这一层。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">浏览器 / curl
      │  HTTP 报文 (TCP)
      ▼
@@ -169,6 +169,8 @@ X-Trace-Id: a1b2c3d4e5f6
 <figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/java-web-servlet-course/01-servlet-lifecycle.webp" data-ztjh-cap="Servlet 初始化-服务-销毁周期"><img src="../../assets/illustrations/java-web-servlet-course/01-servlet-lifecycle.webp" alt="Servlet 初始化-服务-销毁周期" loading="lazy" decoding="async" /><figcaption>Servlet 初始化-服务-销毁周期</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课：HttpServletRequest 与 HttpServletResponse 实战"><div class="lesson-head"><h3 class="lesson-title">第 6 课：<code>HttpServletRequest</code> 与 <code>HttpServletResponse</code> 实战 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：HttpServletRequest 与。</strong></p>
 <p>接收 JSON 并返回 JSON 的最小无状态 Servlet 示例（依赖 <code>jackson-databind</code>）：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.annotation.WebServlet;
@@ -245,8 +247,22 @@ public class EchoServlet extends HttpServlet {
 <p>Filter 采用责任链模式（洋葱模型），请求进入顺序与响应返回顺序相反：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">请求 ──► EncodingFilter(前) ──► AuthFilter(前) ──► Servlet
 响应 ◄── EncodingFilter(后) ◄── AuthFilter(后) ◄──┘</code></pre></div>
+<h4 class="sub-h4">Lv1｜零基础最小版（10 分钟跑通，保留原 AuthFilter 示例）</h4>
 <ul><li><strong>登录拦截 <code>AuthFilter</code> 示例</strong>：</li></ul>
-<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">@WebFilter(&quot;/api/*&quot;)
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">package com.example.filter;
+
+import jakarta.servlet.Filter;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
+import jakarta.servlet.annotation.WebFilter;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import java.io.IOException;
+
+@WebFilter(&quot;/api/*&quot;)
 public class AuthFilter implements Filter {
     @Override
     public void doFilter(ServletRequest sreq, ServletResponse sres, FilterChain chain)
@@ -270,6 +286,40 @@ public class AuthFilter implements Filter {
 }</code></pre></div>
 <ul><li><strong>常见踩坑</strong>：用 <code>@WebFilter</code> 注解注册多个 Filter 时执行顺序不保证可控；对顺序有严格要求（编码必须先于鉴权）时应在 <code>web.xml</code> 显式声明 <code>&lt;filter-mapping&gt;</code> 顺序。此外，<strong>忘记调用 <code>chain.doFilter(req, resp)</code> 会导致请求静默卡断并返回空白页</strong>。</li></ul>
 <p><strong>实操</strong>：指出上面代码中 <code>req.getSession(false)</code> 若写成 <code>req.getSession()</code> 会带来什么内存浪费。</p>
+<p>最低版本：JDK 17+（推荐 JDK 21 LTS）与 Tomcat 10.1/11（使用 <code>jakarta.servlet</code> 命名空间）。把类保存为 <code>src/main/java/com/example/filter/AuthFilter.java</code>，执行 <code>mvn clean package</code> 后部署到 Tomcat。预期输出：匿名访问 <code>/api/orders</code> 返回 HTTP 401 与 <code>{&quot;code&quot;:401,&quot;msg&quot;:&quot;unauthorized&quot;}</code>；登录后正常进入业务 Servlet。 故意改错：把 <code>req.getSession(false)</code> 改成 <code>req.getSession()</code> 并压测匿名接口（报错/现象：堆内存一路上涨、GC 频繁）；原因是每个匿名请求都创建空 Session；修法：恢复 <code>getSession(false)</code>，只在登录成功处创建 Session 并设置超时。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂目录结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">servlet-admin/
+├── src/main/java/com/example/{filter,servlet,service,repository,dto}/
+├── src/main/webapp/{WEB-INF/web.xml,assets}/
+├── src/main/resources/{logback.xml,sql}/
+├── src/test/java/
+├── pom.xml
+└── .github/workflows/java.yml</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>层</th><th>职责</th><th>Servlet 时代边界</th></tr></thead><tbody><tr><td>Filter</td><td>编码、认证、请求号、响应脱敏</td><td>不写订单业务，必须显式 <code>chain.doFilter</code></td></tr><tr><td>Servlet</td><td>路由、输入校验、HTTP 状态</td><td>不直接拼 SQL 或生成 HTML 字符串</td></tr><tr><td>Service/Repository</td><td>事务、领域规则、参数化查询</td><td>不依赖 <code>HttpServletRequest</code></td></tr></tbody></table></div>
+<p>关键增量 <code>filter/RequestIdFilter.java</code>：统一请求号，异常时也清理 MDC，并对响应头做白名单。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">@WebFilter(&quot;/*&quot;)
+public class RequestIdFilter implements Filter {
+    @Override
+    public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
+            throws IOException, ServletException {
+        HttpServletRequest inbound = (HttpServletRequest) request;
+        HttpServletResponse outbound = (HttpServletResponse) response;
+        String incoming = inbound.getHeader(&quot;X-Request-Id&quot;);
+        // 只接受受控字符和长度，防止日志注入与超大响应头
+        String requestId = incoming != null &amp;&amp; incoming.matches(&quot;[A-Za-z0-9-]{8,64}&quot;)
+                ? incoming : UUID.randomUUID().toString();
+        MDC.put(&quot;requestId&quot;, requestId);
+        outbound.setHeader(&quot;X-Request-Id&quot;, requestId);
+        try {
+            // 业务异常由统一错误页映射，finally 保证线程复用前清理 MDC
+            chain.doFilter(request, response);
+        } finally {
+            MDC.remove(&quot;requestId&quot;);
+        }
+    }
+}</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固门禁（6 项）</h4>
+<ul><li><strong>密钥与配置</strong>：数据库密码、Session 签名密钥只从环境变量或容器 Secret 读取，仓库仅 <code>.env.example</code>；生产关闭目录列表、调试堆栈与默认口令账号。</li><li><strong>可观测与脱敏</strong>：Filter 顺序固定为编码→请求号→认证→业务→响应安全头；日志写请求号、路径、状态和耗时，Session、Authorization、手机号脱敏，异常保留堆栈但响应不返回。</li><li><strong>稳定性与安全</strong>：设置 Session 超时与 Cookie HttpOnly/Secure/SameSite；上传限类型/大小并清理文件名，SQL 全参数化，<code>getSession(false)</code> 防匿名会话膨胀，输出用模板或 JSON 编码防 XSS。</li><li><strong>访问与错误边界</strong>：认证只确认身份，Service 再校验资源归属；403/404 不泄漏资源存在性，CSRF 令牌覆盖状态变更，重定向地址必须在同源白名单。</li><li><strong>CI 与回滚</strong>：流水线跑编译、过滤器顺序测试、越权与 XSS/SQL 注入回归；WAR 带版本号发布，数据库迁移向前兼容，异常时回滚上一包并保留会话失效与旧静态资源。</li><li><strong>可测验收</strong>：① 编码、请求号和认证过滤器顺序正确，拒绝请求绝不继续调用下游；② 未登录访问 API 得 401，跨租户得 403/404，异常响应含请求号但无堆栈，日志可反查到对应调用。</li><li>简历量化句：重构原生 JavaWeb 网关，统一 5 条过滤器链，会话与越权缺陷高危级归零，关键请求 P95 85 ms，发布回滚 5 分钟内完成。</li></ul>
 
 <figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/java-web-servlet-course/03-filter-chain.webp" data-ztjh-cap="JavaWeb Filter 过滤器责任链"><img src="../../assets/illustrations/java-web-servlet-course/03-filter-chain.webp" alt="JavaWeb Filter 过滤器责任链" loading="lazy" decoding="async" /><figcaption>JavaWeb Filter 过滤器责任链</figcaption></figure>
 </div></article>
@@ -289,10 +339,12 @@ public class AppContextListener implements ServletContextListener {
 <p><strong>实操</strong>：列举两个适合放入 <code>contextDestroyed()</code> 的清理动作。</p>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课：JSP 历史地位与为什么现代企业已告别它"><div class="lesson-head"><h3 class="lesson-title">第 12 课：JSP 历史地位与为什么现代企业已告别它 <span class="badge badge-core">【零基础必修】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>JSP（Jakarta Server Pages）允许在 HTML 中嵌入 Java 标签，运行期会被 Tomcat 翻译成 <code>.java</code> Servlet 文件再编译执行。现代新项目普遍采用前后端分离（前端 Vue/React/静态构建 + 后端 JSON REST API），原因包括：前后端职责解耦、支持多端（Web/App/小程序）共用同一套 API、易于静态资源 CDN 缓存。学习策略：<strong>能读懂遗留老系统维护代码即可，无需深耗时间在复杂 JSP 标签库上</strong>。</p>
+<ul><li>JSP（Jakarta Server Pages）允许在 HTML 中嵌入 Java 标签，运行期会被 Tomcat 翻译成 <code>.java</code> Servlet 文件再编译执行。</li><li>现代新项目普遍采用前后端分离（前端 Vue/React/静态构建 + 后端 JSON REST API），原因包括：前后端职责解耦、支持多端（Web/App/小程序）共用同一套 API、易于静态资源 CDN 缓存。 学习策略：<strong>能读懂遗留老系统维护代码即可，无需深耗时间在复杂 JSP 标签库上</strong>。</li></ul>
 <p><strong>实操</strong>：对比“服务端模板直出 HTML”与“前后端分离返回 JSON”在 SEO 与多端复用方面的差异。</p>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：MVC 分层架构（Controller / Service / DAO）"><div class="lesson-head"><h3 class="lesson-title">第 13 课：MVC 分层架构（Controller / Service / DAO）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：MVC 分层架构（Controller / Service / DAO）。</strong></p>
 <div class="table-wrap"><table><thead><tr><th>层级</th><th>核心职责</th><th>禁止混入的内容</th></tr></thead><tbody><tr><td><strong>Controller（Servlet）</strong></td><td>解析 HTTP 参数/JSON、格式校验、调用 Service、封装响应码与 JSON</td><td>SQL 语句、多步业务事务逻辑</td></tr><tr><td><strong>Service</strong></td><td>业务规则判断、权限归属校验、事务边界协调、调用多个 DAO</td><td><code>HttpServletRequest</code> / <code>HttpServletResponse</code> 对象</td></tr><tr><td><strong>DAO / Mapper</strong></td><td>执行参数化 SQL、结果集映射到实体对象</td><td>HTTP 状态码、业务流程跳转</td></tr></tbody></table></div>
 <ul><li><strong>DAO 层参数化查询 + <code>try-with-resources</code> 完整示例</strong>：</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">public class ItemDao {
@@ -335,12 +387,12 @@ public class AppContextListener implements ServletContextListener {
 <p><strong>实操</strong>：将「用户下单扣库存并写订单表」拆解到 Controller / Service / DAO 三层各自的方法签名中。</p>
 <hr />
 <h4 class="sub-h4">深度补强：RESTful 不是“URL 里别写动词”</h4>
-<p>REST 的落点是资源与统一接口。资源用名词表示，例如 <code>/orders/42</code>；动作尽量交给 HTTP 方法表达：GET 读取、POST 创建或触发不可简单重放的操作、PUT 整体替换、PATCH 局部修改、DELETE 删除。<code>GET /getOrder?id=42</code> 不一定“错”，但它把动作写进路径，客户端难以按统一语义缓存、重试和授权。RESTful 风格追求的是可预测的契约，不是追求路径看起来极简。</p>
+<ul><li>REST 的落点是资源与统一接口。 资源用名词表示，例如 <code>/orders/42</code>；动作尽量交给 HTTP 方法表达：GET 读取、POST 创建或触发不可简单重放的操作、PUT 整体替换、PATCH 局部修改、DELETE 删除。</li><li><code>GET /getOrder?id=42</code> 不一定“错”，但它把动作写进路径，客户端难以按统一语义缓存、重试和授权。 RESTful 风格追求的是可预测的契约，不是追求路径看起来极简。</li></ul>
 <p>几个 HTTP 语义直接决定客户端行为：</p>
 <div class="table-wrap"><table><thead><tr><th>方法</th><th>安全（不改资源）</th><th>幂等（重复请求结果一致）</th><th>常见成功状态</th></tr></thead><tbody><tr><td>GET</td><td>是</td><td>是</td><td>200</td></tr><tr><td>POST</td><td>否</td><td>默认不保证</td><td>201，异步任务可用 202</td></tr><tr><td>PUT</td><td>否</td><td>是</td><td>200/204</td></tr><tr><td>PATCH</td><td>否</td><td>取决于补丁语义</td><td>200/204</td></tr><tr><td>DELETE</td><td>否</td><td>是</td><td>204，或返回删除结果</td></tr></tbody></table></div>
-<p>幂等说的是“同一请求执行一次和多次对服务端最终状态的影响一样”，不是说响应体逐字节相同。POST 创建订单可以用客户端生成的 <code>Idempotency-Key</code> 加服务端幂等表实现可重试；DELETE 已删除资源通常仍返回 204 或约定好的 404，但要在 API 文档中明确，不能让客户端猜。GET、PUT、DELETE 也不因为语义上是幂等的就自动安全，仍要逐资源鉴权。</p>
-<p>状态码要传信息：参数格式错误 400，未认证 401，已认证但无权限 403，资源不存在 404，唯一键或状态冲突 409，语义校验失败 422，限流 429，服务端错误 500，上游不可用 503。不要把所有失败都塞进 200 的 <code>{code: 1}</code> 再让每个客户端解析同一套业务码；如果业务确实需要细码，可保留 HTTP 状态加稳定错误码与 <code>traceId</code>，并让错误体结构一致。</p>
-<p>列表接口要明确分页、筛选、排序和总数语义。<code>page=0&amp;size=20</code> 与游标分页适用于不同场景：前者实现简单但深分页昂贵，后者适合稳定时间线。字段名、时间格式、空值、金额和小数精度都应写进契约。REST 是无状态交互风格，服务端不应依赖某个实例内存里的会话才能完成请求；会话令牌、幂等键和缓存可以外置，但每次请求仍要重新验证身份和资源归属。最后，版本策略、弃用时间和兼容窗口要和客户端一起管理，不能让移动端旧版本在服务升级后突然失效。</p>
+<ul><li>幂等说的是“同一请求执行一次和多次对服务端最终状态的影响一样”，不是说响应体逐字节相同。 POST 创建订单可以用客户端生成的 <code>Idempotency-Key</code> 加服务端幂等表实现可重试；DELETE 已删除资源通常仍返回 204 或约定好的 404，但要在 API 文档中明确，不能让客户端猜。</li><li>GET、PUT、DELETE 也不因为语义上是幂等的就自动安全，仍要逐资源鉴权。</li></ul>
+<ul><li>状态码要传信息：参数格式错误 400，未认证 401，已认证但无权限 403，资源不存在 404，唯一键或状态冲突 409，语义校验失败 422，限流 429，服务端错误 500，上游不可用 503。</li><li>不要把所有失败都塞进 200 的 <code>{code: 1}</code> 再让每个客户端解析同一套业务码；如果业务确实需要细码，可保留 HTTP 状态加稳定错误码与 <code>traceId</code>，并让错误体结构一致。</li></ul>
+<ul><li>列表接口要明确分页、筛选、排序和总数语义。 <code>page=0&amp;size=20</code> 与游标分页适用于不同场景：前者实现简单但深分页昂贵，后者适合稳定时间线。 字段名、时间格式、空值、金额和小数精度都应写进契约。</li><li>REST 是无状态交互风格，服务端不应依赖某个实例内存里的会话才能完成请求；会话令牌、幂等键和缓存可以外置，但每次请求仍要重新验证身份和资源归属。 最后，版本策略、弃用时间和兼容窗口要和客户端一起管理，不能让移动端旧版本在服务升级后突然失效。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段三：前后端交互、安全与过渡 Spring Boot（第 14–22 课）</h2></section>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课：AJAX / Fetch 前后端异步通信与 JSON 交互"><div class="lesson-head"><h3 class="lesson-title">第 14 课：AJAX / Fetch 前后端异步通信与 JSON 交互 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
@@ -375,8 +427,11 @@ if (&quot;OPTIONS&quot;.equalsIgnoreCase(req.getMethod())) {
 <p><strong>实操</strong>：判断 <code>https://a.example.com</code> 与 <code>http://a.example.com</code>、<code>https://a.example.com:8443</code> 是否同源。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课：文件上传与下载（Multipart 安全红线）"><div class="lesson-head"><h3 class="lesson-title">第 16 课：文件上传与下载（<code>Multipart</code> 安全红线）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：文件上传与下载（Multipart 安全红线）。</strong></p>
 <p><code>@MultipartConfig(maxFileSize = 5 * 1024 * 1024, maxRequestSize = 10 * 1024 * 1024)</code> 开启文件上传解析后，存储环节必须落实 4 项防护：</p>
 <ol><li><strong>限制文件大小</strong>：防止恶意大文件打满磁盘与内存。</li><li><strong>白名单校验后缀与真实文件头（Magic Number）</strong>：不轻信请求头 <code>Content-Type</code> 或原始后缀。</li><li><strong>UUID 随机重命名 + 规范化路径核验</strong>：用户传入 <code>../../etc/passwd</code> 或 <code>shell.jsp</code> 会造成路径穿越与任意代码执行；用 <code>UUID.randomUUID() + &quot;.png&quot;</code> 保存，并用 <code>targetPath.toRealPath()</code> 确认仍在指定存储目录内。</li><li><strong>存储目录与执行隔离</strong>：放到 <code>webapp/</code> 之外的专用目录，关闭脚本解析；下载接口强制输出 <code>Content-Disposition: attachment</code> 与 <code>X-Content-Type-Options: nosniff</code>。</li></ol>
+<h4 class="sub-h4">核查与边界</h4>
 <ul><li><strong>安全上传 Servlet 关键代码骨架</strong>：</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">@WebServlet(&quot;/api/upload&quot;)
 @MultipartConfig(fileSizeThreshold = 1024 * 1024, maxFileSize = 5L * 1024 * 1024, maxRequestSize = 6L * 1024 * 1024)
@@ -410,12 +465,14 @@ public class UploadServlet extends HttpServlet {
 <p><strong>实操</strong>：写出 <code>Path safe = baseDir.resolve(uuidName).normalize(); if (!safe.startsWith(baseDir)) throw ...;</code> 的防御检查。</p>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课：Web 四大安全必修（SQL 注入 / XSS / CSRF / 越权）"><div class="lesson-head"><h3 class="lesson-title">第 17 课：Web 四大安全必修（SQL 注入 / XSS / CSRF / 越权）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：Web 四大安全必修（SQL 注入 / XSS / CSRF / 越权）。</strong></p>
 <div class="table-wrap"><table><thead><tr><th>漏洞类型</th><th>典型错误写法</th><th>正确防御写法</th></tr></thead><tbody><tr><td><strong>SQL 注入</strong></td><td><code>&quot;SELECT * FROM user WHERE name=&#x27;&quot; + name + &quot;&#x27;&quot;</code></td><td><code>PreparedStatement</code> 占位符 <code>?</code> / MyBatis <code>#{name}</code></td></tr><tr><td><strong>XSS（跨站脚本）</strong></td><td>前端 <code>div.innerHTML = userBio;</code></td><td>使用 <code>textContent</code> / 框架默认转义；富文本先经严格净化库</td></tr><tr><td><strong>CSRF（跨站伪造）</strong></td><td>仅靠无 <code>SameSite</code> 的 Cookie 鉴权写操作</td><td>设 <code>SameSite=Lax/Strict</code>、校验 CSRF Token 或用 Header Bearer Token</td></tr><tr><td><strong>IDOR（越权）</strong></td><td><code>SELECT * FROM order WHERE id = ?</code></td><td><code>SELECT * FROM order WHERE id = ? AND user_id = ?</code>（绑定当前登录主体）</td></tr></tbody></table></div>
 <p><strong>实操</strong>：排查一份包含删除接口 <code>DELETE /api/notes?id=12</code> 的代码，列出只校验登录未校验归属的风险。</p>
 <h4 class="sub-h4">深度补强：Spring Security 与 Sa-Token 的职责边界</h4>
-<p>Web 安全的底线仍是认证、授权、会话与 CSRF，不应把安全寄托在前端隐藏按钮。Spring Security 是过滤器链驱动的安全框架：请求先经过一系列 <code>SecurityFilterChain</code>，完成身份提取、认证、异常处理与授权，再进入 Controller。Spring Security 6.x 常见写法是声明 <code>SecurityFilterChain</code> Bean，配置 <code>authorizeHttpRequests</code>、<code>csrf</code>、<code>sessionManagement</code> 和异常响应；老教程里的 <code>WebSecurityConfigurerAdapter</code> 已在 6.0 移除，不能照抄。具体 API 随 6.x/7.x 演进，项目应锁定与 Spring Boot 对齐的版本，并以官方最新文档核对。</p>
-<p>典型的 API 安全配置要回答：哪些端点公开，哪些要求认证；无状态 JWT 还是服务端 Session；密码使用 BCrypt 或 Argon2 等慢哈希；CSRF 在浏览器 Cookie 会话场景如何防护；CORS 是否只允许可信源；方法级权限是否启用；认证失败和拒绝访问是否返回 JSON 而不是登录页。<code>SecurityContext</code> 中的身份只代表“是谁”，<code>@PreAuthorize(&quot;hasAuthority(&#x27;order:read&#x27;)&quot;)</code> 还要结合资源归属校验，防止用户拿自己的合法身份读取别人的订单。</p>
-<p>Sa-Token 是另一类轻量登录鉴权框架，常用 <code>StpUtil.login</code>、<code>checkLogin</code>、权限与角色校验、会话管理、SSO 和网关鉴权。它上手直观，适合多端登录、踢人下线、权限注解等业务；但“登录了”不等于“可以操作这条数据”。版本与 API 变化也较快，应锁定版本并核对官方文档。无论选哪套框架，令牌都不要只放在可被 XSS 读取的位置；Cookie 要设置 <code>HttpOnly</code>、<code>Secure</code>、<code>SameSite</code>，跨域与 CSRF 策略要一起测试；服务端保存令牌时要支持过期、刷新、注销和密钥轮换。</p>
+<ul><li>Web 安全的底线仍是认证、授权、会话与 CSRF，不应把安全寄托在前端隐藏按钮。 Spring Security 是过滤器链驱动的安全框架：请求先经过一系列 <code>SecurityFilterChain</code>，完成身份提取、认证、异常处理与授权，再进入 Controller。</li><li>Spring Security 6.x 常见写法是声明 <code>SecurityFilterChain</code> Bean，配置 <code>authorizeHttpRequests</code>、<code>csrf</code>、<code>sessionManagement</code> 和异常响应；老教程里的 <code>WebSecurityConfigurerAdapter</code> 已在 6.0 移除，不能照抄。</li><li>具体 API 随 6.x/7.x 演进，项目应锁定与 Spring Boot 对齐的版本，并以官方最新文档核对。</li></ul>
+<ul><li>典型的 API 安全配置要回答：哪些端点公开，哪些要求认证；无状态 JWT 还是服务端 Session；密码使用 BCrypt 或 Argon2 等慢哈希；CSRF 在浏览器 Cookie 会话场景如何防护；CORS 是否只允许可信源；方法级权限是否启用；认证失败和拒绝访问是否返回 JSON 而不是登录页。</li><li><code>SecurityContext</code> 中的身份只代表“是谁”，<code>@PreAuthorize(&quot;hasAuthority(&#x27;order:read&#x27;)&quot;)</code> 还要结合资源归属校验，防止用户拿自己的合法身份读取别人的订单。</li></ul>
+<ul><li>Sa-Token 是另一类轻量登录鉴权框架，常用 <code>StpUtil.login</code>、<code>checkLogin</code>、权限与角色校验、会话管理、SSO 和网关鉴权。 它上手直观，适合多端登录、踢人下线、权限注解等业务；但“登录了”不等于“可以操作这条数据”。 版本与 API 变化也较快，应锁定版本并核对官方文档。</li><li>无论选哪套框架，令牌都不要只放在可被 XSS 读取的位置；Cookie 要设置 <code>HttpOnly</code>、<code>Secure</code>、<code>SameSite</code>，跨域与 CSRF 策略要一起测试；服务端保存令牌时要支持过期、刷新、注销和密钥轮换。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>维度</th><th>Spring Security</th><th>Sa-Token</th></tr></thead><tbody><tr><td>核心模型</td><td>过滤器链、认证对象、授权管理器</td><td>登录会话、令牌、权限角色 API</td></tr><tr><td>生态</td><td>与 Spring Boot、OAuth2、方法安全结合紧密</td><td>业务登录场景直观，扩展组件较多</td></tr><tr><td>适用判断</td><td>需要标准安全栈与 OAuth2 资源服务器</td><td>需要轻量会话与快速权限建模</td></tr><tr><td>共同红线</td><td>服务端逐资源校验、密码安全、令牌可失效、日志脱敏</td><td>同左，框架不替你做业务授权</td></tr></tbody></table></div>
 <p>验证安全配置时，列出用户、角色、资源归属和动作，逐条尝试水平越权与垂直越权；检查退出后旧令牌是否失效、密码修改后会话是否轮换、错误响应是否泄露账号是否存在。安全框架只能提供机制，最终权限矩阵、审计和密钥管理仍要在业务里落地。</p>
 </div></article>
@@ -453,22 +510,22 @@ public class MiniDispatcherServlet extends HttpServlet {
 <p>理解了这层结构，再看 <strong><a href="../springboot-zero-to-job/SpringBoot从零到求职完整教程.html">Spring Boot（49 课）</a></strong> 中的 <code>@RestController</code>、<code>@GetMapping</code>、<code>HandlerInterceptor</code> 与全局 <code>@RestControllerAdvice</code> 便一目了然。</p>
 <p><strong>实操</strong>：对照说明 <code>Filter</code>（Servlet 规范，拦所有静态与动态请求）与 <code>HandlerInterceptor</code>（Spring MVC 规范，可拿到目标 Controller 方法信息）的差异。</p>
 <h4 class="sub-h4">深度补强：Spring IoC、依赖注入与 Bean 生命周期</h4>
-<p>Spring 的核心是 IoC 容器：对象不再由业务代码到处 <code>new</code>，而是把接口依赖声明出来，由 <code>ApplicationContext</code> 负责创建、装配和管理。依赖注入（DI）是 IoC 的落地方式。构造器注入最容易看出依赖、方便写成不可变字段，也便于单元测试；字段注入写着短，却把依赖藏起来，增加循环依赖和无法脱离容器测试的风险。应用应依赖接口或稳定的抽象，但不要为每个类机械地造接口。</p>
-<p>常用注册方式包括 <code>@Component</code>、<code>@Service</code>、<code>@Repository</code>、<code>@Controller</code> 及配置类里的 <code>@Bean</code>。同一个接口有多个实现时，用 <code>@Primary</code> 指定默认，用 <code>@Qualifier</code> 精确选择，或按业务策略注入一组实现。作用域也要分清：默认 <code>singleton</code> 在容器中只有一个实例；<code>prototype</code> 每次获取都新建；<code>request</code>、<code>session</code> 只在 Web 环境有效。把短生命周期对象注入单例时要使用代理或方法注入，否则可能把旧请求数据留在长生命周期 Bean 里。</p>
+<ul><li>Spring 的核心是 IoC 容器：对象不再由业务代码到处 <code>new</code>，而是把接口依赖声明出来，由 <code>ApplicationContext</code> 负责创建、装配和管理。 依赖注入（DI）是 IoC 的落地方式。</li><li>构造器注入最容易看出依赖、方便写成不可变字段，也便于单元测试；字段注入写着短，却把依赖藏起来，增加循环依赖和无法脱离容器测试的风险。 应用应依赖接口或稳定的抽象，但不要为每个类机械地造接口。</li></ul>
+<ul><li>常用注册方式包括 <code>@Component</code>、<code>@Service</code>、<code>@Repository</code>、<code>@Controller</code> 及配置类里的 <code>@Bean</code>。 同一个接口有多个实现时，用 <code>@Primary</code> 指定默认，用 <code>@Qualifier</code> 精确选择，或按业务策略注入一组实现。</li><li>作用域也要分清：默认 <code>singleton</code> 在容器中只有一个实例；<code>prototype</code> 每次获取都新建；<code>request</code>、<code>session</code> 只在 Web 环境有效。 把短生命周期对象注入单例时要使用代理或方法注入，否则可能把旧请求数据留在长生命周期 Bean 里。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>阶段</th><th>发生什么</th><th>实践注意</th></tr></thead><tbody><tr><td>实例化</td><td>选择构造器并创建对象</td><td>构造器不要做远程调用和重 IO</td></tr><tr><td>属性填充</td><td>注入依赖、设置配置</td><td>循环依赖会在这里暴露问题</td></tr><tr><td>初始化前</td><td><code>BeanPostProcessor</code> 处理</td><td>AOP 代理可能在此阶段生成</td></tr><tr><td>初始化</td><td><code>@PostConstruct</code>、<code>InitializingBean</code></td><td>校验配置、建立连接后尽快可观测</td></tr><tr><td>使用</td><td>单例被业务调用</td><td>单例本身必须线程安全或无可变状态</td></tr><tr><td>销毁</td><td><code>@PreDestroy</code>、<code>DisposableBean</code></td><td>容器关闭时释放线程池、连接和文件</td></tr></tbody></table></div>
-<p><code>prototype</code> Bean 的销毁不由容器完整托管，创建者要负责清理；单例也别在字段里保存每个请求的用户信息。<code>@PostConstruct</code> 抛异常会让上下文启动失败，这比“启动成功、第一次请求才炸”更容易发现。Bean 的名字和类型解析、条件装配、配置绑定、生命周期回调共同构成容器契约；理解它之后，Spring Boot 自动配置就只是“按条件创建一组 Bean”，不再是黑盒。</p>
+<ul><li><code>prototype</code> Bean 的销毁不由容器完整托管，创建者要负责清理；单例也别在字段里保存每个请求的用户信息。 <code>@PostConstruct</code> 抛异常会让上下文启动失败，这比“启动成功、第一次请求才炸”更容易发现。</li><li>Bean 的名字和类型解析、条件装配、配置绑定、生命周期回调共同构成容器契约；理解它之后，Spring Boot 自动配置就只是“按条件创建一组 Bean”，不再是黑盒。</li></ul>
 <h4 class="sub-h4">深度补强：Spring AOP 代理与循环依赖</h4>
-<p>AOP（面向切面编程）把日志、事务、缓存、权限、重试等横切逻辑从业务方法中抽出来。Spring AOP 常见做法是定义切点（Pointcut）和通知（Advice），在 Bean 初始化后创建代理。代理可能是 JDK 接口代理，也可能是 CGLIB 类代理；Spring Boot 的默认策略随版本和配置变化，项目要明确实际生成的代理类型。代理只拦截经过代理的调用，目标对象内部 <code>this.other()</code> 自调用通常会绕过切面。</p>
-<p>因此，判断一个 <code>@Transactional</code>、<code>@Cacheable</code> 或自定义注解为什么没生效，第一步不是改注解属性，而是确认调用是否从容器代理进入。常见阻断包括：同类自调用、方法不是 public、类是 final 导致无法生成子类、目标方法是 private/static、对象是手动 <code>new</code> 的、异常被处理器吞掉。Spring AOP 是“运行时代理”而不是改写所有字节码；需要更强织入时可评估 AspectJ，但成本和复杂度更高。</p>
-<p>循环依赖是 AOP 代理下的另一个高频坑。两个单例 Bean 互相注入，构造器注入会直接失败；字段或 setter 注入在某些默认配置下能借助三级缓存提前暴露早期引用，但存在代理还未完成、对象尚未完全初始化就被使用的风险。Spring Boot 较新版本默认收紧循环引用，行为以版本配置为准。正确修复不是把 <code>allow-circular-references</code> 一直打开，而是拆出第三个组件、调整职责或改为事件调用；<code>@Lazy</code> 和自注入只能作为临时手段，需要在架构上说明原因。</p>
+<ul><li>AOP（面向切面编程）把日志、事务、缓存、权限、重试等横切逻辑从业务方法中抽出来。 Spring AOP 常见做法是定义切点（Pointcut）和通知（Advice），在 Bean 初始化后创建代理。</li><li>代理可能是 JDK 接口代理，也可能是 CGLIB 类代理；Spring Boot 的默认策略随版本和配置变化，项目要明确实际生成的代理类型。 代理只拦截经过代理的调用，目标对象内部 <code>this.other()</code> 自调用通常会绕过切面。</li></ul>
+<ul><li>因此，判断一个 <code>@Transactional</code>、<code>@Cacheable</code> 或自定义注解为什么没生效，第一步不是改注解属性，而是确认调用是否从容器代理进入。 常见阻断包括：同类自调用、方法不是 public、类是 final 导致无法生成子类、目标方法是 private/static、对象是手动 <code>new</code> 的、异常被处理器吞掉。</li><li>Spring AOP 是“运行时代理”而不是改写所有字节码；需要更强织入时可评估 AspectJ，但成本和复杂度更高。</li></ul>
+<ul><li>循环依赖是 AOP 代理下的另一个高频坑。 两个单例 Bean 互相注入，构造器注入会直接失败；字段或 setter 注入在某些默认配置下能借助三级缓存提前暴露早期引用，但存在代理还未完成、对象尚未完全初始化就被使用的风险。 Spring Boot 较新版本默认收紧循环引用，行为以版本配置为准。</li><li>正确修复不是把 <code>allow-circular-references</code> 一直打开，而是拆出第三个组件、调整职责或改为事件调用；<code>@Lazy</code> 和自注入只能作为临时手段，需要在架构上说明原因。</li></ul>
 <p>可以记住一个排查顺序：先看 Bean 是否由容器创建，再看调用是否走代理，最后看切点表达式和通知顺序。多个切面时要明确顺序，避免事务还没开启就做了需要事务的操作，或权限切面在日志切面之后才执行。AOP 不是“给方法加功能就万事大吉”，代理边界、异常语义和线程上下文都要验证。</p>
 <h4 class="sub-h4">深度补强：事务传播与事务失效全景：<code>@Transactional</code> 为何不生效</h4>
 <p>Spring 把事务管理挂到代理层。方法被代理进入时，事务管理器根据传播行为决定加入现有事务还是新建事务；方法正常返回后提交，抛出符合回滚规则的异常时回滚。</p>
 <div class="table-wrap"><table><thead><tr><th>传播行为</th><th>有外层事务时</th><th>无外层事务时</th><th>典型语义</th></tr></thead><tbody><tr><td>REQUIRED</td><td>加入</td><td>新建</td><td>默认，最常见</td></tr><tr><td>REQUIRES_NEW</td><td>挂起外层，新建独立事务</td><td>新建</td><td>审计日志、失败不拖垮主事务</td></tr><tr><td>NESTED</td><td>创建保存点</td><td>新建</td><td>内层失败可只回滚内层保存点</td></tr><tr><td>SUPPORTS</td><td>加入</td><td>无事务执行</td><td>有就参与，没有也能跑</td></tr><tr><td>NOT_SUPPORTED</td><td>挂起外层</td><td>无事务执行</td><td>明确不需要事务的操作</td></tr><tr><td>MANDATORY</td><td>加入</td><td>抛异常</td><td>必须被外层事务调用</td></tr><tr><td>NEVER</td><td>抛异常</td><td>无事务执行</td><td>严禁在事务中调用</td></tr></tbody></table></div>
-<p><code>REQUIRES_NEW</code> 会占用第二个数据库连接，外层连接被挂起却不释放，长流程里容易耗尽连接池；<code>NESTED</code> 依赖保存点，不是所有事务管理器或数据库都等价支持。默认只对运行时异常和 Error 回滚，受检异常需要 <code>rollbackFor</code> 明确声明。只读事务是给框架和驱动的提示，不是让所有写 SQL 自动报错的保险丝。</p>
+<ul><li><code>REQUIRES_NEW</code> 会占用第二个数据库连接，外层连接被挂起却不释放，长流程里容易耗尽连接池；<code>NESTED</code> 依赖保存点，不是所有事务管理器或数据库都等价支持。 默认只对运行时异常和 Error 回滚，受检异常需要 <code>rollbackFor</code> 明确声明。</li><li>只读事务是给框架和驱动的提示，不是让所有写 SQL 自动报错的保险丝。</li></ul>
 <p><code>@Transactional</code> 失效要按链路查，而不是只背一条口诀：</p>
 <ol><li>同类自调用、手动 <code>new</code> 或内部回调没有经过代理；</li><li>方法不是可代理的 public 方法，类或方法被 final 限制；</li><li>异常被 catch 后没有重新抛出，或抛出的是受检异常而回滚规则未覆盖；</li><li>用了错误的传播行为，例如内层 <code>REQUIRES_NEW</code> 提交后外层才失败；</li><li>用错数据源，连接并未绑定到当前事务管理器；</li><li>在事务方法里另起线程、异步任务或远程调用，数据库连接和线程不自动共享；</li><li><code>try/catch</code> 捕获了内层事务异常，但事务已被标记 rollback-only，最终仍抛 <code>UnexpectedRollbackException</code>；</li><li>只读、隔离级别或锁提示与实际写入冲突，表现为死锁、超时或数据不可见；</li><li>存储引擎或数据库本身不支持事务，或表结构、外键让回滚没有按预期发生；</li><li>业务代码先发消息、先调第三方，再等数据库提交，外部副作用无法随本地事务自动回滚。</li></ol>
-<p>正确设计要划清“本地数据库事务”的边界：事务里尽量只做数据库操作，远程调用放在提交后通过 Outbox、事件或补偿处理；需要跨服务一致性时用幂等、Saga/TCC 或本地消息表，不要把一个 <code>@Transactional</code> 当成分布式原子锁。用集成测试验证回滚场景，包含异常被吞、内层提交、超时和并发冲突，才能证明边界真的成立。</p>
+<ul><li>正确设计要划清“本地数据库事务”的边界：事务里尽量只做数据库操作，远程调用放在提交后通过 Outbox、事件或补偿处理；需要跨服务一致性时用幂等、Saga/TCC 或本地消息表，不要把一个 <code>@Transactional</code> 当成分布式原子锁。</li><li>用集成测试验证回滚场景，包含异常被吞、内层提交、超时和并发冲突，才能证明边界真的成立。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课：三端打包 WAR 部署 Tomcat vs Spring Boot 内嵌 Jar"><div class="lesson-head"><h3 class="lesson-title">第 20 课：三端打包 WAR 部署 Tomcat vs Spring Boot 内嵌 Jar <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>维度</th><th>传统 <code>WAR</code> + 外置 Tomcat</th><th>现代 <code>Fat JAR</code> + 内嵌 Tomcat</th></tr></thead><tbody><tr><td>部署方式</td><td>复制 <code>.war</code> 到 Tomcat <code>webapps/</code>，多应用共享容器</td><td><code>java -jar app.jar</code> 单进程独立运行，契合容器/Docker</td></tr><tr><td>依赖冲突</td><td>共享容器 <code>lib/</code> 易引发版本冲突</td><td>各服务依赖独立隔离</td></tr><tr><td>内存与运维</td><td>单 Tomcat 宿多个小应用省基础内存</td><td>微服务弹性伸缩、灰度回滚简单</td></tr></tbody></table></div>
@@ -485,10 +542,10 @@ public class MiniDispatcherServlet extends HttpServlet {
 <p><strong>实操</strong>：对照当前薄弱环节，明确下一阶段主攻的 1 门课与 1 个小项目目标。</p>
 <hr />
 <h4 class="sub-h4">深度补强：从 Web 后端进入 Spring AI 与 LangChain4j</h4>
-<p>Java 应用接大模型，不应在 Controller 里直接拼接 HTTP 请求、解析字符串再把密钥塞进配置文件。Spring AI 提供面向 Spring 的模型调用、流式输出、对话记忆、工具调用、RAG 检索和可观测性抽象；LangChain4j 提供 Java 侧的模型、Embedding、向量库、对话记忆与 <code>AiServices</code> 声明式接口。两者都把“模型适配”和“业务编排”分开，但版本迭代较快，包名、模型能力和配置项会变化，选用时应锁定 BOM/版本，并以官方最新文档核对。</p>
+<ul><li>Java 应用接大模型，不应在 Controller 里直接拼接 HTTP 请求、解析字符串再把密钥塞进配置文件。</li><li>Spring AI 提供面向 Spring 的模型调用、流式输出、对话记忆、工具调用、RAG 检索和可观测性抽象；LangChain4j 提供 Java 侧的模型、Embedding、向量库、对话记忆与 <code>AiServices</code> 声明式接口。</li><li>两者都把“模型适配”和“业务编排”分开，但版本迭代较快，包名、模型能力和配置项会变化，选用时应锁定 BOM/版本，并以官方最新文档核对。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>关注点</th><th>Spring AI 常见落点</th><th>LangChain4j 常见落点</th></tr></thead><tbody><tr><td>与现有 Spring 整合</td><td>配置绑定、自动配置、<code>ChatClient</code> 风格调用</td><td>显式构造模型与服务，生态组件多</td></tr><tr><td>模型与向量库适配</td><td>通过统一抽象切换提供方</td><td>通过模型/EmbeddingStore 接口组合</td></tr><tr><td>工具调用与 RAG</td><td>Advisor、Tool、VectorStore 等</td><td><code>@Tool</code>、检索增强与内容注入器</td></tr><tr><td>工程代价</td><td>依赖 Spring 版本与配置体系</td><td>需要自己组织较多组件和生命周期</td></tr></tbody></table></div>
-<p>无论选哪个，密钥只能在服务端或密钥管理系统中，前端拿到的是自己应用签发的短期会话；模型输入输出都要按不可信数据处理。工具调用（Function Calling）参数必须做 schema 校验和业务鉴权，模型说“请帮我退款”不等于用户有退款权限。RAG 要先做租户隔离、权限过滤和来源标注，不能把整个知识库的向量检索结果无条件拼进提示词。</p>
-<p>流式响应要传递取消和超时，设置输出/Token/金额上限，记录请求 ID、租户、模型、耗时和错误码，但日志要脱敏。模型输出应视为建议而不是数据库真相：结构化结果要再次校验，涉及转账、发邮件、删数据等副作用必须经过幂等和人工确认。Spring AI 与 LangChain4j 解决的是 Java 侧集成效率，不会替你解决提示注入、越权、幻觉、成本失控和合规留痕；这些仍要用传统 Web 安全、事务边界和可观测性来守住。</p>
+<ul><li>无论选哪个，密钥只能在服务端或密钥管理系统中，前端拿到的是自己应用签发的短期会话；模型输入输出都要按不可信数据处理。 工具调用（Function Calling）参数必须做 schema 校验和业务鉴权，模型说“请帮我退款”不等于用户有退款权限。</li><li>RAG 要先做租户隔离、权限过滤和来源标注，不能把整个知识库的向量检索结果无条件拼进提示词。</li></ul>
+<ul><li>流式响应要传递取消和超时，设置输出/Token/金额上限，记录请求 ID、租户、模型、耗时和错误码，但日志要脱敏。 模型输出应视为建议而不是数据库真相：结构化结果要再次校验，涉及转账、发邮件、删数据等副作用必须经过幂等和人工确认。</li><li>Spring AI 与 LangChain4j 解决的是 Java 侧集成效率，不会替你解决提示注入、越权、幻觉、成本失控和合规留痕；这些仍要用传统 Web 安全、事务边界和可观测性来守住。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
@@ -521,7 +578,7 @@ public class EncodingAndTraceFilter implements Filter {
 }</code></pre></div>
 <h4 class="sub-h4">R3 定向补强 · java-web-servlet-course</h4>
 <h5 class="sub-h5">反适用边界：什么时候不要用</h5>
-<p>Servlet 实例通常由容器共享，不能把一个请求的用户名写进成员变量；改用请求参数、方法局部变量或明确无状态组件。过滤器适合认证、字符集与统一响应头的横切处理，业务分支不应全塞进 <code>Filter</code>。请求体先读一次后没有保留，后续解析只能得到空内容；包装器要限制读取长度，避免恶意大包进入内存。只用一次 JSON 接口的页面不必引入完整 MVC，现代 Spring Web 可使用函数式端点。<code>sendRedirect</code> 与 <code>forward</code> 不是样式差别：前者让浏览器发新请求、地址栏改变，后者留在服务端传递请求属性；需要 POST 后的幂等结果就用重定向并核对会话消息。</p>
+<ul><li>Servlet 实例通常由容器共享，不能把一个请求的用户名写进成员变量；改用请求参数、方法局部变量或明确无状态组件。 过滤器适合认证、字符集与统一响应头的横切处理，业务分支不应全塞进 <code>Filter</code>。 请求体先读一次后没有保留，后续解析只能得到空内容；包装器要限制读取长度，避免恶意大包进入内存。</li><li>只用一次 JSON 接口的页面不必引入完整 MVC，现代 Spring Web 可使用函数式端点。 <code>sendRedirect</code> 与 <code>forward</code> 不是样式差别：前者让浏览器发新请求、地址栏改变，后者留在服务端传递请求属性；需要 POST 后的幂等结果就用重定向并核对会话消息。</li></ul>
 <h5 class="sub-h5">闭卷自测：容器与请求边界</h5>
 <details class="qa-box">
 <summary>1. 为什么单例 Servlet 的 <code>request</code> 字段会串用户？</summary><div class='qa-body'>
@@ -537,21 +594,20 @@ public class EncodingAndTraceFilter implements Filter {
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-782" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-884" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>学习 Servlet 的价值在于看清 <strong>Filter 链、Cookie/Session、请求转发 Forward vs 重定向 Redirect（302）</strong> 的完整 HTTP 边界，日后面对 Spring MVC 异常可直达根因。</li><li>中文乱码基本源于请求/响应编码不一致：在最前置 Filter 统一设 <code>UTF-8</code>，同时核查数据库 <code>utf8mb4</code> 与终端编码。</li><li>Jakarta EE 9+ 包名已由 <code>javax.servlet.*</code> 迁至 <code>jakarta.servlet.*</code>，混合老依赖包会触发 <code>ClassNotFoundException</code> 或 <code>NoClassDefFoundError</code>。</li></ol>
-<h3 id="sec-6-788" class="sub-h3">二、常见问题与排查顺序</h3>
+<h3 id="sec-6-890" class="sub-h3">二、常见问题与排查顺序</h3>
 <blockquote class="callout">典型问题：Servlet 类字段保存用户状态造成高并发串号、POST 中文乱码、Filter 遗漏 <code>chain.doFilter()</code> 引发白屏、鉴权 Filter 拦截了 CORS <code>OPTIONS</code> 预检请求。排查顺序：① 清理 Servlet/Filter 可变成员字段；② 核验前置 Filter 的编码与放行分支；③ 对照 <code>catalina.out</code> 异常首行与 <code>curl -i</code> 原始响应头定位层级。</blockquote>
-<h3 id="sec-6-792" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-6-894" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><strong>Apache Tomcat</strong>：核心日志必看 <code>logs/catalina.out</code> 与 <code>logs/localhost.*.log</code></li><li><strong><code>curl -i</code> / Postman</strong>：脱离前端直看原始 HTTP 状态码、<code>Set-Cookie</code> 与 <code>Location</code></li><li><strong>IntelliJ IDEA</strong>：单步跟踪 <code>FilterChain</code> → <code>DispatcherServlet</code> → Controller 调用栈</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：浏览器 DevTools Network 抓原报文 → 用 <code>curl -v</code> 单独复现接口与 Cookie/Header → 查看 Tomcat <code>catalina.out</code> 异常栈首行定位根因。</blockquote>
-<h3 id="sec-6-801" class="sub-h3">精通级毕业验收项目与交付标准（JavaWeb 原生底层教程（Tomcat / Servlet / MVC））</h3>
+<h3 id="sec-6-903" class="sub-h3">精通级毕业验收项目与交付标准（JavaWeb 原生底层教程（Tomcat / Servlet / MVC））</h3>
 <ul><li><strong>综合实战任务</strong>：构建一条可追溯的企业级业务链路（分层清晰、事务边界明确、异常补偿与审计日志）。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：关键依赖版本与配置外置，留存回滚与降级开关。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>能画出调用与事务边界，模拟下游超时仍保证账/状态一致</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把事务包住远程 HTTP 调用导致长锁拖垮连接池</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ext_javaweb_v1", "total": 24, "doneKey": "ext_javaweb_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

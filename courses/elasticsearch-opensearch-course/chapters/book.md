@@ -13,7 +13,8 @@
 
 ### 第 1 课 `【核心必学】` 倒排索引原理与核心术语映射
 
-MySQL `WHERE title LIKE '%降噪%'` 无法利用 B+ 树前缀定位，只能逐行扫描。Elasticsearch 底层 Lucene 采用**倒排索引（Inverted Index）**建立“词项 → 文档 ID 列表”：好比书后索引页，想查“降噪”直接翻到页码列表 `[1, 2]`，不用从第 1 页读到最后一页。
+- MySQL `WHERE title LIKE '%降噪%'` 无法利用 B+ 树前缀定位，只能逐行扫描。
+- Elasticsearch 底层 Lucene 采用**倒排索引（Inverted Index）**建立“词项 → 文档 ID 列表”：好比书后索引页，想查“降噪”直接翻到页码列表 `[1, 2]`，不用从第 1 页读到最后一页。
 
 在词典前挂内存 **`FST`（有限状态转换器）** 压缩前缀加速词项定位，用 **`Roaring Bitmap`** 压缩文档 ID 集合并做快速交/并集，对数值、时间与地理范围使用 **`BKD 树`** 索引。
 
@@ -69,6 +70,9 @@ curl -s -X POST "http://localhost:9200/_analyze" -H 'Content-Type: application/j
 ---
 
 ### 第 2 课 `【核心必学】` Mapping 设计与字段类型选型表
+#### 核心内容
+
+**一句话：Mapping 设计与字段类型选型表。**
 
 | 字段类型 | 是否分词 | 适用场景 | 注意事项 |
 | :--- | :--- | :--- | :--- |
@@ -105,7 +109,6 @@ PUT /products_v1
 }
 ```
 
-
 #### 错误写法 vs 正确写法
 
 | 场景 | 错误写法 | 正确写法 |
@@ -118,7 +121,6 @@ PUT /products_v1
 **常见误区**：对已建好的索引执行 `PUT /products_v1/_mapping` 仅能**新增字段**，无法把 `status` 从 `text` 原地改为 `keyword`，也无法改 `number_of_shards`。
 
 ---
-
 ### 第 3 课 `【核心必学】` Index Alias（别名）+ `_reindex` 零停机切索引
 
 ES 倒排索引段不可变，**字段类型与主分片数创建后无法原地修改**。应用代码统一读写别名（如 `products_read` 与 `products_write`），升级结构时新建 `products_v2`、双写追平或按水位 `_reindex` 灌数、校验条数与抽样哈希、最后原子切换别名。
@@ -314,7 +316,8 @@ POST /products_read/_search
 
 ### 第 8 课 `【核心必学】` 向量混合检索：BM25 + `kNN / dense_vector` + `RRF`
 
-纯关键词漏掉语义同义表达（搜“安静坐地铁的耳机”漏掉“主动降噪”），纯向量容易丢失型号/错误码精确匹配（搜 `ERR_CONN_RESET` 召回一堆相似报错）。混合检索采用 **BM25 + `dense_vector`（HNSW）+ `RRF`（倒数排名融合）**：RRF 按名次倒数 `1 / (rank_constant + rank)` 求和，天然绕开 BM25 无界得分与余弦相似度 `[0, 1]` 尺度不可直接相加的难题。
+- 纯关键词漏掉语义同义表达（搜“安静坐地铁的耳机”漏掉“主动降噪”），纯向量容易丢失型号/错误码精确匹配（搜 `ERR_CONN_RESET` 召回一堆相似报错）。
+- 混合检索采用 **BM25 + `dense_vector`（HNSW）+ `RRF`（倒数排名融合）**：RRF 按名次倒数 `1 / (rank_constant + rank)` 求和，天然绕开 BM25 无界得分与余弦相似度 `[0, 1]` 尺度不可直接相加的难题。
 
 ```json
 PUT /kb_chunks_v1
@@ -334,7 +337,6 @@ PUT /kb_chunks_v1
   }
 }
 ```
-
 
 ```json
 POST /kb_chunks_v1/_search
@@ -361,7 +363,6 @@ POST /kb_chunks_v1/_search
 }
 ```
 
-
 #### 向量内存粗算参考（1,000 万条 × 1024 维，未计 HNSW 图边开销）
 
 | 量化方式 | 单向量占用 | 1,000 万向量裸内存 | 适用建议 |
@@ -370,10 +371,10 @@ POST /kb_chunks_v1/_search
 | `int8_hnsw`（标量量化） | `1,024 B` | ~`9.5 GB` | 主流生产默认（召回率损失通常极小） |
 | `bbq_hnsw`（二值量化） | `128 B` | ~`1.2 GB` | 超大规模需配重排（版本支持以官方为准） |
 
-多租户知识库须把 `tenant_id` 放进 **`knn.filter` 预过滤**，防止先算完全局 Top 20 再过滤导致本租户召回归零。注：上述 `retriever.rrf` 为 Elasticsearch 8.x/9.x 语法（OpenSearch 使用 `search_pipeline` + normalization processor，具体版本参数以各自官方文档为准）。
+- 多租户知识库须把 `tenant_id` 放进 **`knn.filter` 预过滤**，防止先算完全局 Top 20 再过滤导致本租户召回归零。
+- 注：上述 `retriever.rrf` 为 Elasticsearch 8.x/9.x 语法（OpenSearch 使用 `search_pipeline` + normalization processor，具体版本参数以各自官方文档为准）。
 
 ---
-
 ## 阶段二：写入性能、分页与数据同步（第 9–15 课）
 
 ### 第 9 课 `【核心必学】` 近实时（NRT）：`Refresh` → `Flush` → `Segment Merge`
@@ -452,7 +453,8 @@ def safe_bulk_index(es: Elasticsearch, actions: list[dict], max_retries: int = 3
 ```
 
 
-**易错点**：`_bulk` 外层返回 HTTP `200 OK` 不代表全部文档写入成功，须检查响应 JSON 中的 `"errors": true` 并逐条排查失败项（OpenSearch 对应使用 `opensearch-py` 客户端，勿混用 ES 8+ 客户端）。注意写 NDJSON 文件末尾必须保留一个换行符 `\n`，否则最后一条静默丢失或报解析错误。
+- **易错点**：`_bulk` 外层返回 HTTP `200 OK` 不代表全部文档写入成功，须检查响应 JSON 中的 `"errors": true` 并逐条排查失败项（OpenSearch 对应使用 `opensearch-py` 客户端，勿混用 ES 8+ 客户端）。
+- 注意写 NDJSON 文件末尾必须保留一个换行符 `\n`，否则最后一条静默丢失或报解析错误。
 
 ---
 
@@ -478,7 +480,7 @@ POST /_search
 ```
 
 
-每次响应最后一条记录的 `"sort"` 数组原样作为下一页的 `"search_after"` 入参；导出结束后调用 `DELETE /_pit`（传入 `{"id": "..."}`）及时释放快照引用，避免阻碍过期 Segment 合并回收磁盘。不通过无限调大 `index.max_result_window` 绕过保护。
+- 每次响应最后一条记录的 `"sort"` 数组原样作为下一页的 `"search_after"` 入参；导出结束后调用 `DELETE /_pit`（传入 `{"id": "..."}`）及时释放快照引用，避免阻碍过期 Segment 合并回收磁盘。 不通过无限调大 `index.max_result_window` 绕过保护。
 
 ---
 
@@ -539,7 +541,7 @@ PUT /_cluster/settings
 ```
 
 
-**乱序覆盖防护（并发迟到消息）**：异步消费写入时传递业务表 `version`（或毫秒 `updated_at`）并设 `version_type=external`，ES 只接受版本号严格更大的更新，自动拒绝更旧版本的迟到消息并返 `409 Conflict`（业务层视为幂等跳过）。同时统一使用源表主键作 ES `_id` 保证重放幂等。
+- **乱序覆盖防护（并发迟到消息）**：异步消费写入时传递业务表 `version`（或毫秒 `updated_at`）并设 `version_type=external`，ES 只接受版本号严格更大的更新，自动拒绝更旧版本的迟到消息并返 `409 Conflict`（业务层视为幂等跳过）。 同时统一使用源表主键作 ES `_id` 保证重放幂等。
 
 ```json
 PUT /products_v1/_doc/1001?version=1735200000500&version_type=external
@@ -594,7 +596,8 @@ POST /products_v2/_search
 ```
 
 
-核心索引推荐设 `"dynamic": "strict"`（拒绝未定义字段）或 `"dynamic": false`（仅保存 `_source` 不建索引）。单索引字段总数硬上限默认 `1000`（`index.mapping.total_fields.limit`），不可控动态 KV 属性优先改用 `flattened` 或数组 `{k, v}` 模型。
+- 核心索引推荐设 `"dynamic": "strict"`（拒绝未定义字段）或 `"dynamic": false`（仅保存 `_source` 不建索引）。
+- 单索引字段总数硬上限默认 `1000`（`index.mapping.total_fields.limit`），不可控动态 KV 属性优先改用 `flattened` 或数组 `{k, v}` 模型。
 
 ---
 
@@ -722,6 +725,7 @@ curl -s -X PUT "http://localhost:9200/_all/_settings" -H 'Content-Type: applicat
 ---
 
 ### 第 20 课 `【核心必学】` 慢查询日志、断路器与 `profile: true`
+**一句话：慢查询日志、断路器与 profile: true。**
 
 ```json
 PUT /products_read/_settings
@@ -731,7 +735,6 @@ PUT /products_read/_settings
 }
 ```
 
-
 ```json
 POST /products_read/_search
 {
@@ -740,8 +743,8 @@ POST /products_read/_search
 }
 ```
 
-
-阅读 `profile` 输出重点关注 `breakdown.create_weight`、`advance` 与 `match` 耗时（单位纳秒）。常见断路器类型：`parent`（总堆内存 95% 保护）、`request`（单次请求聚合内存）、`fielddata`（误对 `text` 字段排序/聚合膨胀）。触发 `circuit_breaking_exception` 时定位并取消失控任务，勿盲目调大阈值：
+- 阅读 `profile` 输出重点关注 `breakdown.create_weight`、`advance` 与 `match` 耗时（单位纳秒）。 常见断路器类型：`parent`（总堆内存 95% 保护）、`request`（单次请求聚合内存）、`fielddata`（误对 `text` 字段排序/聚合膨胀）。
+- 触发 `circuit_breaking_exception` 时定位并取消失控任务，勿盲目调大阈值：
 
 ```bash
 # 查看正在运行的搜索耗时任务并按 task_id 强制取消
@@ -749,9 +752,7 @@ curl -s "http://localhost:9200/_tasks?detailed=true&actions=*search"
 curl -s -X POST "http://localhost:9200/_tasks/<node_id>:<task_id>/_cancel"
 ```
 
-
 ---
-
 ### 第 21 课 `【核心必学】` 安全防线：禁用公网无鉴权 `9200`
 
 公网裸露未鉴权的 `9200` 端口极易在短时间内遭遇自动化脚本删库勒索。生产环境落实三条底线：
@@ -828,6 +829,10 @@ POST /_snapshot/prod_s3_backup/products-snap-2026.12.26/_restore
 
 ### 第 24 课 `【核心必学】` 综合实战：商品搜索索引生产脚本
 
+#### Lv1｜零基础最小版（保留本节原实战）
+
+以下原有代码、命令和验收标准继续作为 Lv1 主证据；保留原文不重复堆一套。
+
 ```json
 PUT /shop_products_v1
 {
@@ -876,6 +881,128 @@ POST /shop_products/_search
 
 在 `sort` 末尾追加唯一决胜字段 `sku_id: asc`，既保证同分商品翻页顺序稳定，也为无缝接入 `search_after` 做准备；前端渲染 `highlight` 片段前注意做 XSS 转义，仅放行预期的高亮标签。
 
+##### 运行与验收补全
+
+- **目标**：保留上面的映射与检索 DSL，把它们作为 Lv1 生产索引入口；执行前先用标准库预检映射，避免把不兼容字段直接推到线上。
+- **最低版本**：Python 3.11+；Elasticsearch/OpenSearch 使用组织锁定或官方当前受支持版本。将上段映射保存为 `mapping.json`，运行 `python validate_mapping.py mapping.json`。
+- **预期输出**：`MAPPING_OK fields=7 strict=True`，随后才允许向新版本索引写入。
+- **故意改错看坑**：把 `sku_id` 的 `type` 改成 `text` 后会让精确聚合和排序失真，预检应输出 `TYPE_MISMATCH sku_id` 并返回非零。原因是标识列需要 `keyword`；修法：保持 `sku_id` 为 `keyword`，把全文检索字段留给 `title/desc`。
+
+##### Lv1 可运行预检脚本
+
+```python
+import json
+import sys
+from pathlib import Path
+
+REQUIRED = {
+    "sku_id": "keyword",
+    "status": "keyword",
+    "category": "keyword",
+    "price_cents": "integer",
+    "sales": "integer",
+    "title": "text",
+    "desc": "text",
+}
+
+def validate(mapping_path: str) -> list[str]:
+    # 读取保存的索引模板并把错误收集完整，便于一次修复所有字段
+    raw = Path(mapping_path).read_text(encoding="utf-8").lstrip()
+    # 允许直接保存课程里的 PUT 请求块，但只解析其后的纯 JSON 正文
+    if raw.startswith("PUT "):
+        raw = raw.split("\n", 1)[1]
+    payload = json.loads(raw)
+    properties = payload.get("mappings", {}).get("properties", {})
+    errors = []
+    # dynamic=strict 能提前拦住拼错字段，生产映射不应静默接收脏数据
+    if payload.get("mappings", {}).get("dynamic") != "strict":
+        errors.append("STRICT_REQUIRED")
+    for field, expected_type in REQUIRED.items():
+        actual = properties.get(field, {}).get("type")
+        if actual != expected_type:
+            errors.append(f"TYPE_MISMATCH {field}:{actual}!={expected_type}")
+    return errors
+
+if len(sys.argv) != 2:
+    raise SystemExit("usage: python validate_mapping.py mapping.json")
+problems = validate(sys.argv[1])
+if problems:
+    print("\n".join(problems))
+    raise SystemExit(1)
+print(f"MAPPING_OK fields={len(REQUIRED)} strict=True")
+```
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+product-search/
+├── mappings/
+│   ├── products-v1.json     # 版本化字段与分析器
+│   └── schema-rules.yaml    # 类型、必填与兼容约束
+├── ingestion/
+│   ├── source/              # 权威数据库与变更流
+│   ├── transform/           # DTO 清洗、价格单位与脱敏
+│   └── bulk/                # 批量写入、重试与死信
+├── aliases/
+│   ├── deploy-index.py      # 新索引校验与原子切换
+│   └── rollback-index.py    # 别名回退到只读旧版
+├── queries/                 # 过滤、排序、聚合与分页契约
+└── tests/                   # 同分翻页与高亮转义回归
+```
+
+| 分层 | 职责 | 失败边界 |
+| --- | --- | --- |
+| `mappings/` | 版本化字段类型、分析器与兼容约束 | 未做 mapping 兼容检查不得新建索引 |
+| `aliases/deploy-index.py` | 新索引灌满并校验后再原子切别名 | 任一文档或查询校验失败保持旧别名 |
+| `aliases/rollback-index.py` | 一键把别名切回只读旧版 | 旧索引未保留只读快照时不得发布 |
+
+`aliases/deploy-index.py` 用别名切换实现“先灌新索引、再原子切流”，不直接破坏在线索引：
+
+```python
+import os
+import urllib.request
+import json
+
+BASE = os.environ["SEARCH_URL"].rstrip("/")
+new_index = "shop_products_v2"
+alias = "shop_products"
+
+def request(method: str, path: str, body: dict | None = None):
+    # URL 与凭据只从环境读取，脚本不把生产地址写死到仓库
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(
+        BASE + path, data=data, method=method,
+        headers={"Content-Type": "application/json"},
+    )
+    # 非 2xx 立即失败，阻止后续把流量切到空索引或坏索引
+    with urllib.request.urlopen(req, timeout=5) as response:
+        return response.status, json.loads(response.read() or b"{}")
+
+status, _ = request("PUT", f"/{new_index}")
+assert status in (200, 201)
+status, _ = request("POST", "/_aliases", {
+    "actions": [
+        {"remove": {"index": "shop_products_v1", "alias": alias}},
+        {"add": {"index": new_index, "alias": alias}},
+    ]
+})
+assert status == 200
+print(f"ALIAS_SWITCHED={alias}->{new_index}")
+```
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **配置隔离**：集群地址、服务账号与证书走环境变量或密钥中心；禁止无认证实例裸露公网。
+- [ ] **可观测**：检索接口记录 `request_id`、索引别名、分片耗时、超时与召回数，查询词和用户字段按规范脱敏。
+- [ ] **稳定性**：HTTP 客户端超时、批量写入有 byte 上限和退避；分页使用 `search_after + 唯一决胜字段`，避免深分页耗尽堆。
+- [ ] **安全底线**：按索引与别名最小授权，查询强制租户过滤；高亮片段先转义后只放行受控标签，防止 DOM XSS。
+- [ ] **发布与回滚**：mapping 只追加兼容字段；建新索引→回填→数量校验→别名切换，旧索引只读保留以便秒级回退。
+- [ ] **CI 门禁**：测试同分翻页稳定性、敏感字段不入索引、批量失败可重试以及别名切换失败可回滚。
+
+**可测验收**：① 20 页深分页无重复/漏项，同分商品顺序稳定；② 映射预检对错误 `keyword/text` 类型 100% 拒绝，别名切换失败不会移除旧索引指向。
+
+简历量化表述：实现商品搜索映射预检与别名原子切换，确保同分分页稳定、错误字段上线前拦截率 100%，并保留旧索引秒级回滚。
+
 ---
 
 ## 附录 A：常见错误与报错排查表
@@ -915,7 +1042,8 @@ POST /shop_products/_search
 #### R3 定向补强 · elasticsearch-opensearch-course
 
 ##### 反适用边界：什么时候不要用
-搜索索引不是订单主库：刷新可见有延迟，分片文档更新不是跨文档事务，重建映射与索引也可能丢历史。需要强一致扣款、唯一约束与联表写入时改用数据库，再异步投影到搜索。任意用户字段都用动态映射会产生字段爆炸和类型冲突，生产前定义显式 mapping 与模板；`keyword` 用于精确筛选，`text` 用于分词检索，二者不能凭感觉互换。深分页或一次导出一百万条用 `from/size` 会重排序，改用搜索游标或后台导出，不把大聚合当免费统计。
+- 搜索索引不是订单主库：刷新可见有延迟，分片文档更新不是跨文档事务，重建映射与索引也可能丢历史。 需要强一致扣款、唯一约束与联表写入时改用数据库，再异步投影到搜索。
+- 任意用户字段都用动态映射会产生字段爆炸和类型冲突，生产前定义显式 mapping 与模板；`keyword` 用于精确筛选，`text` 用于分词检索，二者不能凭感觉互换。 深分页或一次导出一百万条用 `from/size` 会重排序，改用搜索游标或后台导出，不把大聚合当免费统计。
 
 ##### 官方工具清单
 - **Elasticsearch/OpenSearch 官方 Kibana Dev Tools 或 rest API**：先验证 mapping、analyzer、`_explain`、profile 和 shard 查询，不以总命中数判断性能。
@@ -924,7 +1052,8 @@ POST /shop_products/_search
 - **框架官方客户端**：查看批量失败条目与重试，不把 HTTP 200 批量响应都当成功。
 
 ##### 最小实践闭环：一千万行日志的收敛检索
-只用课程样例生成日志，定义时间、租户、等级和消息四类字段，限制查询时间窗与租户过滤。写一条关键词加等级的检索，再保存耗时、命中、分片和查询开销；通过字段类型、索引模板或查询形状解决一个瓶颈，并观察写入与存储代价。完成证据包括 mapping、样例文档、冷热数据清理策略、批量部分失败、一次恢复与搜索相关性样例；“返回了数据”不证明排序和质量正确。
+- 只用课程样例生成日志，定义时间、租户、等级和消息四类字段，限制查询时间窗与租户过滤。 写一条关键词加等级的检索，再保存耗时、命中、分片和查询开销；通过字段类型、索引模板或查询形状解决一个瓶颈，并观察写入与存储代价。
+- 完成证据包括 mapping、样例文档、冷热数据清理策略、批量部分失败、一次恢复与搜索相关性样例；“返回了数据”不证明排序和质量正确。
 
 ##### 闭卷自测
 <details class="qa-box">

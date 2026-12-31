@@ -215,6 +215,135 @@ Android CameraX / Camera2 或 `MediaCodec` 硬解出来的视频帧，多半是�
 3. Pass 2 解绑回默认屏幕帧缓冲 `0`，把 `FBO` 纹理绑到 `GL_TEXTURE0`，在片元着色器里加上可切换的 **黑白灰度（`dot(rgb, vec3(0.299, 0.587, 0.114))`）** 或 **暖色暗角（`vignette`）** 滤镜输出到屏幕；
 4. 用 **`RenderDoc`** 截 1 帧，亲眼核验 Pass 1 附件图与 Pass 2 最终屏显图，并制造一次漏绑 VAO 黑屏后用日志精准修复。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：先在桌面 OpenGL 3.3 建一个 64×64 FBO，清屏为红色再读回中心像素，确认帧缓冲完整与无 GL 错误；进阶再给矩阵列主序上传和状态恢复增量。
+
+**Lv1｜零基础最小版（OpenGL 3.3 + GLFW + GLEW；本机无 C++ 编译器/图形环境，未实机编译）**
+
+1. **建目录与最低版本**：安装 C++17、GLFW 3.3+、GLEW 2.2+ 和可见/离屏图形驱动；macOS/Linux 可用 `pkg-config`，Windows 可用 vcpkg。执行：
+   - Windows PowerShell：`New-Item -ItemType Directory -Force gl-fbo; Set-Location gl-fbo`
+   - macOS/Linux：`mkdir -p gl-fbo && cd gl-fbo`
+2. **写入完整代码**：保存为 `fbo_probe.cpp`，以下 48 行创建离屏纹理、渲染并读回 1 个 RGBA 像素：
+
+```cpp
+#include <GL/glew.h>
+#include <GLFW/glfw3.h>
+#include <array>
+#include <cstdio>
+
+int main() {
+    if (!glfwInit()) return 1;
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+#ifdef __APPLE__
+    // macOS 只提供前向兼容的 Core 上下文；缺这个提示会直接创建失败。
+    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
+#endif
+    glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+    GLFWwindow* window = glfwCreateWindow(64, 64, "fbo", nullptr, nullptr);
+    if (!window) return 2;
+    glfwMakeContextCurrent(window);
+    if (glewInit() != GLEW_OK) return 3;
+
+    GLuint fbo = 0, texture = 0;
+    glGenFramebuffers(1, &fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    // 必须先分配不可变纹理存储，再挂到颜色附件，否则 FBO 不完整。
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 64, 64, 0,
+                 GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+                           GL_TEXTURE_2D, texture, 0);
+    const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+    if (status != GL_FRAMEBUFFER_COMPLETE) {
+        std::printf("fbo_status=0x%X\n", status);
+        return 4;
+    }
+
+    glViewport(0, 0, 64, 64);
+    glClearColor(1.0f, 0.0f, 0.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    std::array<unsigned char, 4> pixel{};
+    glReadPixels(32, 32, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel.data());
+    const GLenum error = glGetError();
+    std::printf("fbo=COMPLETE pixel=%u,%u,%u,%u error=%u\n",
+                pixel[0], pixel[1], pixel[2], pixel[3], error);
+
+    glDeleteTextures(1, &texture);
+    glDeleteFramebuffers(1, &fbo);
+    glfwDestroyWindow(window);
+    glfwTerminate();
+    return error == GL_NO_ERROR ? 0 : 5;
+}
+```
+
+3. **运行命令与预期输出**：在已安装开发包的 Linux/macOS 图形环境执行：
+`g++ -std=c++17 fbo_probe.cpp $(pkg-config --cflags --libs glew glfw3) -o fbo_probe && ./fbo_probe`
+预期输出：`fbo=COMPLETE pixel=255,0,0,255 error=0`
+4. **真实报错与修法**：若输出 `fbo_status=0x8CD6`（`GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT`），原因是纹理未分配存储就挂到 FBO；修法是一行把 `glTexImage2D` 放在 `glFramebufferTexture2D` 之前并检查错误。
+
+**Lv2｜进阶升级（状态隔离 + 列主序 MVP 上传 + 大厂目录）**
+
+目录树（≤72 列）：
+```text
+gl-fbo/
+├── src/{context,input,renderer,framebuffer,capture}/
+├── shaders/{mesh.vert,mesh.frag}
+├── assets/{texture,model}/
+├── capture/{frame-0001.ppm,manifest.json}
+├── evidence/{renderdoc.json,fps.json,gl-errors.log}
+└── scripts/{build.sh,smoke.sh}
+```
+
+在 `renderer/draw.cpp` 增加 30 行，每帧保存并恢复 GL 状态，矩阵按列主序传给 uniform：
+```cpp
+#include <array>
+#include <GLES3/gl3.h>
+
+struct RenderState {
+    GLboolean depth = glIsEnabled(GL_DEPTH_TEST);
+    GLboolean blend = glIsEnabled(GL_BLEND);
+    GLboolean cull = glIsEnabled(GL_CULL_FACE);
+    ~RenderState() {
+        depth ? glEnable(GL_DEPTH_TEST) : glDisable(GL_DEPTH_TEST);
+        blend ? glEnable(GL_BLEND) : glDisable(GL_BLEND);
+        cull ? glEnable(GL_CULL_FACE) : glDisable(GL_CULL_FACE);
+    }
+};
+
+void drawFrame(GLuint program, GLint mvpLoc, GLuint vao,
+               const std::array<float, 16>& columnMajorMvp) {
+    // 每帧显式保存并在析构时恢复状态，绘制提前返回也不会污染后续渲染器。
+    RenderState saved;
+    glEnable(GL_DEPTH_TEST);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glEnable(GL_CULL_FACE);
+    glFrontFace(GL_CCW);
+    glUseProgram(program);
+    // GL_FALSE 表示矩阵不转置；数组已经在 C++ 端排成列主序。
+    glUniformMatrix4fv(mvpLoc, 1, GL_FALSE, columnMajorMvp.data());
+    glBindVertexArray(vao);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, nullptr);
+    glBindVertexArray(0);
+    glUseProgram(0);
+}
+```
+在授权设备/桌面实跑后验收 `glGetError()==0`、720p 连续 600 帧 P95 不超过 16.7ms、旋转与透明恢复正确；本机无开发库和 GPU，本段未编译。
+
+**Lv3｜准上线加固**
+- **配置与素材**：纹理、模型与 LUT 只来自自有或已授权素材，版本和哈希写清单；网络与调试开关放配置，仓库零密钥、零用户隐私。
+- **日志、追踪与健康**：按帧记录 `trace_id/frame/draw_ms/gl_error`，崩溃时输出 GPU/驱动/上下文版本；健康检查覆盖上下文创建、FBO 完整与帧时间 P95。
+- **稳定性**：GL 状态用 RAII 恢复，离屏目标销毁前解绑，上下文丢失可重建资源；帧队列有界并丢弃过期帧，窗口关闭幂等释放 VAO/VBO/纹理/FBO。
+- **安全与渲染边界**：只运行自有或授权设备与素材，不加载来源不明 shader/贴图；禁止远程下发可执行 GLSL 或关闭驱动安全校验，渲染线程不做任意文件读取。
+- **CI 与回滚**：CI 用软件/离屏环境编译 shader、跑 `fbo_probe` 与错误检查；发布保留上一版 shader/驱动组合，回归失败回滚并保留 RenderDoc 抓帧证据。
+- **可测验收**：`glGetError()==0`，720p 连续 600 帧 P95 不超过 16.7ms；RenderDoc 告警 0，透明/深度/窗口恢复截图逐像素核对通过。
+- **简历句**：完成跨端渲染器，600 帧 P95 ≤16.7ms，RenderDoc 告警 0，纹理与 FBO 截图逐像素核对。
+
 ## 附录
 ### 附录：速查表与自查清单（合并）
 

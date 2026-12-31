@@ -558,6 +558,132 @@ print("Output shape:", y.shape, "| loss:", round(loss.item(), 4), "| grad finite
 
 > **配套实战工程**：[ai-rag-eval-starter](../../projects/ai-rag-eval-starter/README.md) 可直接运行。建议动手：给本地模型回答加入检索、引用和知识库外拒答。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：先手算一个 4×4 因果自注意力矩阵，再用 Hugging Face 本地配置实例化微型 GPT-2，核对 logits 形状与掩码效果。
+
+**最低版本**：Python 3.12+、NumPy 2.x；Lv2 另需 PyTorch 2.4+ 与 `transformers` 4.45+。
+
+##### Lv1｜零基础最小版（10 分钟跑通）
+
+**第 1 步｜建目录与文件**
+
+```bash
+python -c "from pathlib import Path; p=Path('r11_transformer/attention.py'); p.parent.mkdir(parents=True, exist_ok=True); p.touch()"
+```
+
+**第 2 步｜复制完整代码**
+
+```python
+import numpy as np
+
+np.random.seed(7)
+SEQ_LEN, DIM = 4, 8
+
+q = np.random.randn(SEQ_LEN, DIM)
+k = np.random.randn(SEQ_LEN, DIM)
+v = np.random.randn(SEQ_LEN, DIM)
+
+def softmax(matrix):
+    # 先减同行最大值，避免 exp 溢出造成 NaN。
+    shifted = matrix - matrix.max(axis=-1, keepdims=True)
+    exp = np.exp(shifted)
+    return exp / exp.sum(axis=-1, keepdims=True)
+
+scores = q @ k.T / np.sqrt(DIM)
+
+# 上三角位置改成极小负数，保证第 i 个 Token 看不到后续位置。
+causal_mask = np.triu(np.full((SEQ_LEN, SEQ_LEN), -1e9), k=1)
+weights = softmax(scores + causal_mask)
+output = weights @ v
+
+print("attention_shape=", weights.shape)
+print("row_sums=", np.round(weights.sum(axis=1), 6).tolist())
+future_masked = bool(weights[0, 1:].max() < 1e-12)
+# 用断言把因果掩码变成可执行门禁，漏掩码时必须失败而不是只打印 False。
+assert future_masked, "future token leak"
+print("future_masked=", future_masked)
+print("output_finite=", bool(np.isfinite(output).all()))
+```
+
+**第 3 步｜运行并核对输出**
+
+```bash
+python r11_transformer/attention.py
+```
+
+预期输出：
+
+```text
+attention_shape= (4, 4)
+row_sums= [1.0, 1.0, 1.0, 1.0]
+future_masked= True
+output_finite= True
+```
+
+**第 4 步｜故意改错看坑（真实报错）**：把 `-1e9` 掩码写成 `0` 会触发 `AssertionError: future token leak`；修法是对上三角施加强负值，并用可执行断言保证第 0 行后三列接近 0。
+
+##### Lv2｜进阶升级 + 正规大厂目录结构
+
+大厂标准分层目录树：
+
+```text
+transformer-lab/
+├─ models/{configs,tokenizers,adapters}
+├─ preprocessing/{dataset,collator}
+├─ training/{trainer,checkpoint}
+├─ evaluation/{shape,mask,report}
+└─ serving/{batch,health}
+```
+
+**关键增量代码（离线构造微型 GPT-2，核对形状与有限值）**
+
+```python
+import torch
+from transformers import GPT2Config, GPT2LMHeadModel
+
+torch.manual_seed(7)
+# 用极小配置在内存中构造模型，验证形状无需下载远程权重。
+config = GPT2Config(
+    vocab_size=64,
+    n_positions=16,
+    n_embd=16,
+    n_layer=1,
+    n_head=2,
+    pad_token_id=0,
+)
+model = GPT2LMHeadModel(config).eval()
+input_ids = torch.tensor([[1, 4, 9, 7]], dtype=torch.long)
+attention_mask = torch.ones_like(input_ids)
+
+# eval 模式关闭训练态随机分支，固定输入才能得到稳定回归结果。
+with torch.no_grad():
+    logits = model(input_ids=input_ids, attention_mask=attention_mask).logits
+
+expected = (1, 4, 64)
+# 尾维等于词表大小，有限值检查可提前发现掩码或初始化导致的 NaN。
+print({
+    "shape_ok": tuple(logits.shape) == expected,
+    "finite": bool(torch.isfinite(logits).all()),
+    "vocab_tail": int(logits.shape[-1]),
+})
+```
+
+预期输出：
+
+```text
+{'shape_ok': True, 'finite': True, 'vocab_tail': 64}
+```
+
+##### Lv3｜准上线加固清单
+
+- 配置与密钥：模型 ID、修订号、适配器路径和随机种子版本化；Hugging Face 令牌只走环境变量，仓库仅留示例键名。
+- 可观测：记录 input shape、attention mask、模型哈希、Token 数与 P95 延迟；输入正文和令牌脱敏并暴露 `/healthz`。
+- 稳定性：批次 token 上限、超时和内存预算必须显式限制；形状不一致立即拒绝，模型加载失败回滚上一修订。
+- 安全：优先固定 revision 和本地缓存哈希；不可信文本只作数据，不拼接进系统指令，输出按 Schema 校验。
+- 交付与回滚：CI 运行形状、因果掩码、NaN 和固定评测集回归；新权重异常时可切回上一 checkpoint。
+- 可测验收：logits 形状 100% 正确、未来 Token 泄漏 0；简历可写“示例目标：验证 1 层 Transformer 前向，固定种子重放 3 次，掩码与稳定性缺陷 0。”
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

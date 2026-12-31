@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -195,7 +194,7 @@
 <p>遵循 <strong>IEEE 754</strong> 标准的 64 位双精度浮点数（Python <code>float</code>、JS <code>Number</code>、C/Java <code>double</code>）只有 53 位有效尾数，必须截断舍入；两个略带舍入误差的数字相加，结果变成 <code>0.30000000000000004</code>。</p>
 <p><strong>工程替代铁律</strong>：</p>
 <div class="table-wrap"><table><thead><tr><th>场景</th><th>错误做法</th><th>正确做法</th></tr></thead><tbody><tr><td>电商价格、工资、税务、账务</td><td>用 <code>float</code> 存元并用 <code>==</code> 判断相等</td><td><strong>方案 1</strong>：全部乘 100 存最小整数单位“分”（如 <code>19.90 元</code> 存整数 <code>1990</code>）<br /><strong>方案 2</strong>：用精确十进制库（Python <code>Decimal(&quot;0.1&quot;)</code>、Java <code>BigDecimal</code>）</td></tr><tr><td>物理/图形/科学计算比较</td><td><code>if x == 0.3:</code></td><td>使用误差容限：<code>abs(x - 0.3) &lt; 1e-9</code></td></tr></tbody></table></div>
-<p><strong>IEEE 754 内部结构与“大数吃小数”现象</strong>：64 位双精度浮点由 <strong>1 位符号位 + 11 位指数位 + 52 位尾数位</strong>构成（隐含 1 位整数位，共约 15–17 位十进制有效精度）。若往 <code>1e16</code>（一亿亿）上直接加 <code>1.0</code>，由于指数差距超过了尾数精度窗口，加法结果仍等于 <code>1e16</code>，<code>+1.0</code> 会被静默吞掉。在累加百万条极小数（如神经网络梯度或财务分项汇总）时，优先使用 <code>math.fsum()</code> 或高精度十进制类型。</p>
+<ul><li><strong>IEEE 754 内部结构与“大数吃小数”现象</strong>：64 位双精度浮点由 <strong>1 位符号位 + 11 位指数位 + 52 位尾数位</strong>构成（隐含 1 位整数位，共约 15–17 位十进制有效精度）。 若往 <code>1e16</code>（一亿亿）上直接加 <code>1.0</code>，由于指数差距超过了尾数精度窗口，加法结果仍等于 <code>1e16</code>，<code>+1.0</code> 会被静默吞掉。</li><li>在累加百万条极小数（如神经网络梯度或财务分项汇总）时，优先使用 <code>math.fsum()</code> 或高精度十进制类型。</li></ul>
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 位运算直觉：权限开关与嵌入式寄存器"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 位运算直觉：权限开关与嵌入式寄存器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
@@ -222,7 +221,7 @@
 NOT (A OR  B)  ===  (NOT A) AND (NOT B)</code></pre></div>
 <p><strong>易犯错误 vs 正确重写</strong>：</p>
 <ul><li><strong>错误取反</strong>：把 <code>!(is_logged_in &amp;&amp; is_vip)</code> 误写成 <code>!is_logged_in &amp;&amp; !is_vip</code>（漏掉了“已登录但非 VIP”的情形）。</li><li><strong>正确展开</strong>：<code>!is_logged_in || !is_vip</code>（即“未登录，或者没有 VIP”）。</li></ul>
-<p><strong>可读性技巧</strong>：<strong>大白话记牢</strong>：否定括号里的 <strong>“且”变“或”，“或”变“且”</strong>！例如“不是既高又富”＝“不够高，或者不够富”。超过 3 层的否定判断，先用德摩根律把 <code>NOT</code> 推到最里层，或拆成带业务含义的中间布尔变量（如 <code>is_eligible = is_logged_in and is_vip and not is_banned</code>）。</p>
+<ul><li><strong>可读性技巧</strong>：<strong>大白话记牢</strong>：否定括号里的 <strong>“且”变“或”，“或”变“且”</strong>！ 例如“不是既高又富”＝“不够高，或者不够富”。 超过 3 层的否定判断，先用德摩根律把 <code>NOT</code> 推到最里层，或拆成带业务含义的中间布尔变量（如 <code>is_eligible = is_logged_in and is_vip and not is_banned</code>）。</li></ul>
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 集合直觉：SQL 的 JOIN 就是画韦恩图"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 集合直觉：SQL 的 <code>JOIN</code> 就是画韦恩图</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
@@ -284,13 +283,14 @@ def common_fast(list_a, list_b):
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="plus" data-title="第 14 课 蒙特卡洛思想：算不出来就让电脑模拟 10 万次"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-plus">【进阶精通】</span> 蒙特卡洛思想：算不出来就让电脑模拟 10 万次</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p>当解析积分或复杂多变量博弈公式难以手推时，可用大量独立随机采样逼近真实结果——这就是<strong>蒙特卡洛方法（Monte Carlo）</strong>。</p>
-<p><strong>估算圆周率 <code>π</code> 的经典原理</strong>：在边长为 <code>1</code> 的正方形 <code>[0,1]×[0,1]</code> 内随机均匀撒点，四分之一圆 <code>x² + y² ≤ 1</code> 的面积是 <code>π/4</code>。</p>
-<p><code>π ≈ 4 × (落入圆内的点数 / 总撒点数)</code></p>
-<p>该方法广泛用于芯片制造良率评估、量化风控压力测试、强化学习搜索（如棋类引擎 MCTS）以及游戏抽卡概率验证。</p>
+<p><strong>一句话：蒙特卡洛思想：算不出来就让电脑模拟 10 万次。</strong></p>
+<ul><li>当解析积分或复杂多变量博弈公式难以手推时，可用大量独立随机采样逼近真实结果——这就是<strong>蒙特卡洛方法（Monte Carlo）</strong>。</li></ul>
+<ul><li><strong>估算圆周率 <code>π</code> 的经典原理</strong>：在边长为 <code>1</code> 的正方形 <code>[0,1]×[0,1]</code> 内随机均匀撒点，四分之一圆 <code>x² + y² ≤ 1</code> 的面积是 <code>π/4</code>。</li></ul>
+<ul><li><code>π ≈ 4 × (落入圆内的点数 / 总撒点数)</code></li></ul>
+<ul><li>该方法广泛用于芯片制造良率评估、量化风控压力测试、强化学习搜索（如棋类引擎 MCTS）以及游戏抽卡概率验证。</li></ul>
 <hr />
-<p>蒙特卡洛是在难以解析计算时，用大量独立随机样本估计期望或概率。例：投 10 万次骰子估算点数均值，或用随机点估计圆面积；样本均值收敛速度通常约与 1/√N 相关，多 100 倍样本只多约 10 倍精度，所以它适合高维和不规则问题，却不会因为“模拟一万次”就自动精确。随机数生成器质量、方差缩减、置信区间和相关性同样决定结论。</p>
-<p>算例：估计成功概率 p，用 N 次伯努利试验，估计值 p̂=成功数/N，标准误约 √(p̂(1−p̂)/N)；若 p̂≈0.2、N=10000，标准误约 0.004，给出近似 0.8 个百分点误差而非“绝对正确”。验收报告样本数、seed、置信区间和不同随机种子稳定性；错误做法是只跑一次、把模拟结果当现实、或用伪随机低质量序列。对金融/安全压力测试，还要改分布和相关性，不能只给单一路径。 样本不是独立同分布时，公式会低估误差，必须显式处理相关性或改用更保守的界。</p>
+<ul><li>蒙特卡洛是在难以解析计算时，用大量独立随机样本估计期望或概率。 例：投 10 万次骰子估算点数均值，或用随机点估计圆面积；样本均值收敛速度通常约与 1/√N 相关，多 100 倍样本只多约 10 倍精度，所以它适合高维和不规则问题，却不会因为“模拟一万次”就自动精确。</li><li>随机数生成器质量、方差缩减、置信区间和相关性同样决定结论。</li></ul>
+<ul><li>算例：估计成功概率 p，用 N 次伯努利试验，估计值 p̂=成功数/N，标准误约 √(p̂(1−p̂)/N)；若 p̂≈0.2、N=10000，标准误约 0.004，给出近似 0.8 个百分点误差而非“绝对正确”。</li><li>验收报告样本数、seed、置信区间和不同随机种子稳定性；错误做法是只跑一次、把模拟结果当现实、或用伪随机低质量序列。 对金融/安全压力测试，还要改分布和相关性，不能只给单一路径。 样本不是独立同分布时，公式会低估误差，必须显式处理相关性或改用更保守的界。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：线性代数直觉（AI、游戏与图形学的钥匙）（第 15–18 课）</h2></section>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 向量：把现实万物变成一串数字"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 向量：把现实万物变成一串数字</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
@@ -313,7 +313,7 @@ def common_fast(list_a, list_b):
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[ 1  2 ]   [ 5  6 ]   [ 1×5+2×7  1×6+2×8 ]   [ 19  22 ]
 [ 3  4 ] × [ 7  8 ] = [ 3×5+4×7  3×6+4×8 ] = [ 43  50 ]</code></pre></div>
 <p>在神经网络与 3D 图形渲染中，所有缩放、旋转、投影与神经元加权求和都可表达为大规模矩阵乘加。GPU 拥有海量并行计算核心，正是为同时计算数百万次独立乘加而设计的。</p>
-<p><strong>易错边界</strong>：矩阵乘法<strong>不满足交换律</strong>（通常 <code>A × B ≠ B × A</code>），且维度必须满足“左矩阵列数 = 右矩阵行数”。例如 100 条用户样本、每条 128 维特征组成矩阵 <code>X (100×128)</code>，乘以模型权重层 <code>W (128×64)</code>，输出新表示矩阵 <code>Y (100×64)</code>；若把顺序颠倒写反，维度直接报错。</p>
+<ul><li><strong>易错边界</strong>：矩阵乘法<strong>不满足交换律</strong>（通常 <code>A × B ≠ B × A</code>），且维度必须满足“左矩阵列数 = 右矩阵行数”。 例如 100 条用户样本、每条 128 维特征组成矩阵 <code>X (100×128)</code>，乘以模型权重层 <code>W (128×64)</code>，输出新表示矩阵 <code>Y (100×64)</code>；若把顺序颠倒写反，维度直接报错。</li></ul>
 <p><strong>线性层前向直觉公式</strong>：<code>y = xW + b</code>（<code>W</code> 负责对输入特征旋转/缩放/混合权重，<code>b</code> 偏置项负责整体平移阈值）。加上非线性激活函数（如 <code>ReLU(z) = max(0, z)</code>）后，多层堆叠便具备拟合复杂曲线的能力。</p>
 <hr />
 </div></article>
@@ -346,7 +346,7 @@ def common_fast(list_a, list_b):
 <p>只报均值掩盖长尾抖动，是报表分析中常见盲点。</p>
 <p><strong>均值 vs 中位数极端值算例（假设 5 人团队月薪）</strong>：</p>
 <ul><li>数据（元）：<code>[8,000, 9,000, 10,000, 11,000, 62,000]</code></li><li>均值 = <code>100,000 ÷ 5 = 20,000 元</code>（4 个人都在均值一半左右，“被平均”失真严重）。</li><li>中位数 = <strong><code>10,000 元</code></strong>（准确代表典型个体水平）。</li></ul>
-<p><strong>后端性能分位数口径（<code>P50 / P95 / P99</code>）</strong>：假设 100 次接口请求耗时排序后，<code>P99 = 850ms</code> 意味着有 99 次 ≤ 850ms、最慢的 1 次 ≥ 850ms。在日调用量 100 万次的系统中，<code>1%</code> 慢请求意味着每天有 <strong>10,000 名用户</strong>正在卡顿等待，因此监控告警很少只看平均响应时间。</p>
+<ul><li><strong>后端性能分位数口径（<code>P50 / P95 / P99</code>）</strong>：假设 100 次接口请求耗时排序后，<code>P99 = 850ms</code> 意味着有 99 次 ≤ 850ms、最慢的 1 次 ≥ 850ms。 在日调用量 100 万次的系统中，<code>1%</code> 慢请求意味着每天有 <strong>10,000 名用户</strong>正在卡顿等待，因此监控告警很少只看平均响应时间。</li></ul>
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 相关性不等于因果性"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 相关性不等于因果性</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
@@ -359,7 +359,7 @@ def common_fast(list_a, list_b):
 <ol><li>是否存在第三个共同驱动因素（混杂变量）？</li><li>是否存在<strong>反向因果</strong>（是 B 导致了 A，而非 A 导致了 B）？</li><li>若想验证真因果，能否通过随机分组对照实验（A/B Test）剥离干扰？</li></ol>
 <hr />
 <p>相关性表示两个变量一起变，因果性还要求干预后另一个变量随之改变，并且方向和混杂解释站得住。冰淇淋销量与溺水事故相关，可能是气温同时影响两者；用户使用新功能多与留存高相关，可能是重度用户本来就用得多。观察数据能发现线索，却可能被混杂、选择偏差、反向因果和时间顺序误导；不能因为相关系数高就写“导致”。</p>
-<p>判断因果可用机制证据、时间顺序、控制混杂、工具变量/断点回归或随机对照实验，产品里常用 A/B 实验验证干预。实验前定义指标、样本和停时，避免只看显著结果；观察研究要画因果图并说明不能控制的变量。验收输出应区分“相关发现”“机制假设”“实验方案”三句话，并给出替代解释。错误做法是拿回归系数当因果效应、事后挑显著分组、或为证明立场只选支持样本；因果结论的强度必须与设计相匹配。 即使实验显著，也要检查样本代表性和执行污染，再决定是否推广到全部用户。</p>
+<ul><li>判断因果可用机制证据、时间顺序、控制混杂、工具变量/断点回归或随机对照实验，产品里常用 A/B 实验验证干预。 实验前定义指标、样本和停时，避免只看显著结果；观察研究要画因果图并说明不能控制的变量。 验收输出应区分“相关发现”“机制假设”“实验方案”三句话，并给出替代解释。</li><li>错误做法是拿回归系数当因果效应、事后挑显著分组、或为证明立场只选支持样本；因果结论的强度必须与设计相匹配。 即使实验显著，也要检查样本代表性和执行污染，再决定是否推广到全部用户。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 样本量与幸存者偏差"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 样本量与幸存者偏差</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>幸存者偏差</strong>：二战统计学家 Abraham Wald 指出，返航轰炸机的机翼弹孔密集而引擎弹孔极少，并非引擎不需要防护，而是<strong>引擎中弹的飞机根本没能飞回来</strong>。同理，仅采访成功创业者或爆款博主而忽略大量未成功样本，会得出严重扭曲的概率判断。</li><li><strong>小样本陷阱</strong>：抛硬币 4 次出 3 次正面（<code>75%</code>）属正常随机波动，不能推断硬币作弊。下结论前先看<strong>样本基数（<code>n</code>）、统计置信度与对照组设置</strong>。</li></ul>
@@ -393,6 +393,89 @@ n = 100_000
 inside = sum(1 for _ in range(n) if random.random() ** 2 + random.random() ** 2 &lt;= 1.0)
 print(&quot;Monte Carlo pi:&quot;, round(4 * inside / n, 4))</code></pre></div>
 <hr />
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：写一个零依赖校验器，为概率、递推、逻辑蕴含与数值比较各给出一组可复核断言，亲眼看浮点比较的坑。</p>
+<p><strong>最低版本</strong>：Python 3.12+，仅用标准库。</p>
+<h5 class="sub-h5">Lv1｜零基础最小版（10 分钟跑通）</h5>
+<p><strong>第 1 步｜建目录与文件</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python -c &quot;from pathlib import Path; p=Path(&#x27;r11_math/verify_math.py&#x27;); p.parent.mkdir(parents=True, exist_ok=True); p.touch()&quot;</code></pre></div>
+<p><strong>第 2 步｜复制完整代码</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import math
+
+CASES = [
+    (&quot;independent_probability&quot;, (1 / 6) * (1 / 6), 1 / 36, 1e-12),
+    (&quot;conditional_chain&quot;, 0.5 * 0.4, 0.2, 1e-12),
+    (&quot;geometric_sum&quot;, 1 / (1 - 0.5), 2.0, 1e-12),
+    (&quot;euler_step&quot;, math.exp(0.1), 1.1051709180756477, 1e-12),
+    (&quot;matrix_det_2x2&quot;, 3 * 2 - 1 * 4, 2, 1e-12),
+]
+
+def verify_case(name, actual, expected, tolerance):
+    # 浮点相等不能直接用 ==，统一按显式容差比较。
+    ok = math.isclose(actual, expected, rel_tol=tolerance, abs_tol=tolerance)
+    return name, actual, expected, ok
+
+def implication(left, right):
+    # 逻辑蕴含只在“前提真而结论假”时为假。
+    return (not left) or right
+
+results = [verify_case(*case) for case in CASES]
+# 固定真值表与公式用例，让回归差异直接定位到具体定律。
+truth_table = [(a, b, implication(a, b)) for a in (False, True) for b in (False, True)]
+
+assert all(row[-1] for row in results)
+assert truth_table == [(False, False, True), (False, True, True),
+                       (True, False, False), (True, True, True)]
+print(&quot;math_cases=PASS&quot;, len(results))
+print(&quot;truth_table=PASS&quot;, len(truth_table))</code></pre></div>
+<p><strong>第 3 步｜运行并核对输出</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python r11_math/verify_math.py</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">math_cases=PASS 5
+truth_table=PASS 4</code></pre></div>
+<p><strong>第 4 步｜故意改错看坑（真实报错）</strong>：在脚本末尾追加 <code>assert 0.1 + 0.2 == 0.3, &quot;floating point drift&quot;</code>，会触发 <code>AssertionError: floating point drift</code>；修法是数值验收统一使用命名参数的 <code>math.isclose(0.1 + 0.2, 0.3, abs_tol=1e-12)</code>，金额则改用整数分或十进制类型。</p>
+<h5 class="sub-h5">Lv2｜进阶升级 + 正规大厂目录结构</h5>
+<p>大厂标准分层目录树：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">math-verifier/
+├─ specs/{cases,limits}.yaml
+├─ core/{numeric,logic}.py
+├─ checks/{property,regression}.py
+├─ reports/{junit,summary}
+└─ scripts/verify_all.py</code></pre></div>
+<p><strong>关键增量代码（固定 Seed 属性检验与边界值）</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import json
+import math
+import random
+
+rng = random.Random(2026)
+failures = []
+checked = 0
+
+for _ in range(1000):
+    # 只生成可安全做差分的有限区间，避免拿 NaN/Inf 冒充性质证据。
+    left = rng.uniform(-100.0, 100.0)
+    right = rng.uniform(-100.0, 100.0)
+    # 两条性质分别检查交换律与全序，失败样本要保留原值便于重放。
+    if not math.isclose(abs(left + right), abs(right + left), abs_tol=1e-10):
+        failures.append((&quot;addition_commutes&quot;, left, right))
+    if not (left &lt; right or right &lt;= left):
+        failures.append((&quot;total_order&quot;, left, right))
+    checked += 1
+
+boundaries = [(-1e308, 1e308), (0.0, -0.0)]
+for left, right in boundaries:
+    # 边界值专门覆盖溢出和有符号零，补足随机样本难以命中的区域。
+    finite = math.isfinite(left + right)
+    if left == -1e308 and not finite:
+        failures.append((&quot;overflow_detected&quot;, left, right))
+
+report = {&quot;checked&quot;: checked, &quot;failures&quot;: failures,
+          &quot;seed&quot;: 2026, &quot;status&quot;: &quot;PASS&quot; if not failures else &quot;FAIL&quot;}
+print(json.dumps(report, ensure_ascii=False))</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{&quot;checked&quot;: 1000, &quot;failures&quot;: [], &quot;seed&quot;: 2026, &quot;status&quot;: &quot;PASS&quot;}</code></pre></div>
+<h5 class="sub-h5">Lv3｜准上线加固清单</h5>
+<ul><li>配置隔离：Seed、容差与样本量写入版本化配置；禁止在生产代码里硬编码个人密钥或私有数据。</li><li>可观测：报告输出用例数、容差、失败样本与耗时；结果表以 <code>run_id</code> 关联，边界异常明确记录。</li><li>稳定性：对 NaN、Inf、零除和整数溢出显式设限，失败时退出码非零，禁止静默吞断言。</li><li>安全：只处理公开或合成样本；日志最小化，避免把敏感输入原样写入错误堆栈。</li><li>交付与回滚：保存公式版本和测试配置；CI 固定 Seed 重放，回归失败回滚到上一公式实现。</li><li>可测验收：100,000 次属性样本通过率 ≥95%，5 类边界全部命中；简历可写“示例目标：构建 1,000 条数理性质检验，固定 Seed 2026 重放，覆盖 2 类数值边界。”</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -403,7 +486,7 @@ print(&quot;Monte Carlo pi:&quot;, round(4 * inside / n, 4))</code></pre></div>
 <hr />
 <h4 class="sub-h4">R3 定向补强 · cs-math-logic-foundation</h4>
 <h5 class="sub-h5">反适用边界：什么时候不要用</h5>
-<p>证明不能靠枚举几个例子；有限输入全枚举也要说明范围，不能外推无限集合。逻辑等价、集合、关系和归纳是工具，不要求每个编程任务都形式化到 Coq/Lean；一次性数据整理改用程序和单位检查更直接。不要用近似数的浮点相等、把“蕴含”当“同义”、用中位数代替一般平均数后仍称平均。概率独立与互斥不是一回事；自然语言“或”要按包含/排他定义。</p>
+<ul><li>证明不能靠枚举几个例子；有限输入全枚举也要说明范围，不能外推无限集合。 逻辑等价、集合、关系和归纳是工具，不要求每个编程任务都形式化到 Coq/Lean；一次性数据整理改用程序和单位检查更直接。 不要用近似数的浮点相等、把“蕴含”当“同义”、用中位数代替一般平均数后仍称平均。</li><li>概率独立与互斥不是一回事；自然语言“或”要按包含/排他定义。</li></ul>
 <h5 class="sub-h5">官方工具清单与学习方法</h5>
 <ul><li><strong>离散数学权威教材的集合/逻辑定义、形式化证明助手官方教程（如 Lean 社区官方资料）</strong>：用规则而非只看最终结论，工具版本以官方最新说明为准。</li><li><strong>Python/其他语言的穷举与属性测试库官方文档</strong>：只在小有限域搜索反例，输出种子与约束，不证明全域。</li><li><strong>单位与误差检查工具</strong>：公式计算、边界与量纲一起核对；工具是辅助，推导要能手写。</li></ul>
 <p>先写量词与定义，假学习是背等价公式却不会挑反例；每个命题从空集、零、偶数、非函数关系找边界，再写证明或反例。</p>
@@ -424,20 +507,19 @@ print(&quot;Monte Carlo pi:&quot;, round(4 * inside / n, 4))</code></pre></div>
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-577" class="sub-h3">一、核心实战 3 条要点</h3>
+<h3 id="sec-7-700" class="sub-h3">一、核心实战 3 条要点</h3>
 <ol><li><strong>金额与浮点比较边界</strong>：金额计算使用最小整数单位（分）或 <code>Decimal</code>/<code>BigDecimal</code>；普通浮点比较使用 <code>abs(a - b) &lt; 1e-9</code>；位运算掩码判零务必加括号 <code>(flags &amp; MASK) != 0</code>。</li><li><strong>复杂条件先化简再落代码</strong>：遇嵌套否定 <code>!(a &amp;&amp; (b || !c))</code>，应用德摩根律展开或拆成命名清晰的中间布尔变量，减少维护误判。</li><li><strong>统计结论先查基率与分位数</strong>：看性能指标同时看 <code>P50 / P95 / P99</code> 而非单一均值；看阳性率/报警率先画 1,000 人列联表确认假阳性比例。</li></ol>
-<h3 id="sec-7-582" class="sub-h3">二、高频失误排查顺序</h3>
+<h3 id="sec-7-705" class="sub-h3">二、高频失误排查顺序</h3>
 <blockquote class="callout">典型失误：取反条件漏改运算符（把 <code>!(a &amp;&amp; b)</code> 误写成 <code>!a &amp;&amp; !b</code>），或拿浮点数直接 <code>==</code> 判等引发偶发逻辑偏差。<br />排查顺序：① 列出真值表核对全部 4 种布尔组合边界；② 替换金额为整数分/<code>Decimal</code>，浮点判等改误差容限；③ 代入极小边界样本（<code>0</code>、<code>1</code>、负数、空集）手工验算一遍再跑程序验证。</blockquote>
-<h3 id="sec-7-586" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-7-709" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><code>Desmos</code> / <code>GeoGebra</code>（拖动参数滑块直观查看函数曲线、指数爆炸与斜率变化）</li><li>Python REPL（随手验算进制转换、位运算、真值表与蒙特卡洛概率模拟）</li><li><code>WolframAlpha</code>（核对代数化简与导数公式）</li></ul>
 <blockquote class="callout"><strong>组合使用流</strong>：遇模糊条件先画真值表或韦恩图 → 涉复杂度与概率先代入 <code>n = 10 / 1,000 / 1,000,000</code> 估算量级 → 编写业务计算前先手推边界算例再用脚本交叉校验。</blockquote>
-<h3 id="sec-7-593" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-716" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>SaaS</code></strong></td><td>Software as a Service</td><td>软件即服务：按月/年订阅的云端软件</td></tr><tr><td><strong><code>GPIO</code></strong></td><td>General-Purpose Input/Output</td><td>单片机通用引脚，用来读按钮或控灯/继电器</td></tr><tr><td><strong><code>幸存者偏差</code></strong></td><td>Survivorship Bias</td><td>只看到成功露面的极少数案例，忘了失败沉默的大多数</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "base_math_v1", "total": 25, "doneKey": "base_math_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

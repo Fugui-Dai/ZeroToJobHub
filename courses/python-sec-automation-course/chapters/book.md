@@ -514,6 +514,184 @@ STAR 讲清背景痛点、可测目标、工程取舍和真实结果，例如流
 
 提交作品时还应附一份可执行验收记录：列出环境版本、固定样本哈希、预期通过与阻断结果、退出码、报告路径、SARIF 校验结果和 CI 日志位置；对任何跳过项写明原因、风险与补验计划。简历只描述本人确实实现并复现的功能，面试演示优先使用合成样本，不展示真实密钥、客户数据或未授权二进制。最后将已知限制转化为下一阶段路线图，例如改进规则覆盖率、加入跨平台解析、完善误报反馈或增强供应链签名验证，并为每项设置可测目标和评审日期。这样交付物既能让同事接手，也能在作品失效或依赖升级后快速定位、回归与恢复。
 
+
+#### Lv1｜零基础最小版（Python 3.11+）
+
+**做什么**：在本地生成一个合成发布目录，用只读审计器扫描明文环境文件、私钥后缀与疑似凭据字面量，输出 JSON 报告并用退出码决定是否阻断 CI。全程不联网、不执行样本，Python 3.11+ 标准库即可运行。
+
+```bash
+mkdir -p sec-audit && cd sec-audit
+python --version
+cat > artifact_guard.py <<'PY'
+import argparse
+import json
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+FORBIDDEN_NAMES = {".env", "staging.env", "prod.env"}
+FORBIDDEN_SUFFIXES = {".key", ".pem", ".pfx", ".jks", ".keystore"}
+# 只匹配明显的赋值形态，并放行 demo-/local-/example- 前缀，减少合规样本误报
+TOKEN_HINT = re.compile(r"(?i)(secret|token|password)\s*=\s*(?!local-|demo-|example-)\S{8,}")
+
+def scan(root: Path) -> list[dict]:
+    findings = []
+    for path in sorted(p for p in root.rglob("*") if p.is_file()):
+        rel = path.relative_to(root).as_posix()
+        data = path.read_bytes()
+        # 发布目录出现环境密钥文件直接阻断，不论内容是否为空
+        if path.name in FORBIDDEN_NAMES or path.suffix.lower() in FORBIDDEN_SUFFIXES:
+            findings.append({"rule": "SEC-ENV-001", "severity": "high", "path": rel})
+            continue
+        # 只对文本做浅层凭据字面量检查，命中后仅输出路径，不打印明文
+        text = data.decode("utf-8", errors="ignore")
+        if TOKEN_HINT.search(text):
+            findings.append({"rule": "SEC-SECRET-002", "severity": "high", "path": rel})
+    return findings
+
+def build_fixture(root: Path, with_violation: bool) -> None:
+    (root / "app.py").write_text("print('release ok')\n", encoding="utf-8")
+    (root / "README.txt").write_text("synthetic release fixture\n", encoding="utf-8")
+    if with_violation:
+        (root / "staging.env").write_text("DEMO_TOKEN=local-test-only\n", encoding="utf-8")
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", type=Path)
+    parser.add_argument("--with-violation", action="store_true")
+    args = parser.parse_args()
+    temp = None
+    if args.root:
+        root = args.root
+    else:
+        # 无参数时自动创建临时合成目录，方便一条命令完成正反例演练
+        temp = tempfile.TemporaryDirectory()
+        root = Path(temp.name)
+        build_fixture(root, args.with_violation)
+    findings = scan(root)
+    count = sum(1 for p in root.rglob("*") if p.is_file())
+    # 先输出可供归档的 JSON，再由退出码驱动 CI 阻断
+    print(json.dumps({"findings": findings, "blocked": bool(findings)}, ensure_ascii=False))
+    print(f"AUDIT={'FAIL' if findings else 'PASS'} scanned={count} findings={len(findings)}")
+    if temp is not None:
+        temp.cleanup()
+    return 1 if findings else 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+PY
+python artifact_guard.py
+python artifact_guard.py --with-violation || echo "EXIT_BLOCKED=$?"
+```
+
+预期输出（第一条命令正常通过）：
+
+```text
+{"findings": [], "blocked": false}
+AUDIT=PASS scanned=2 findings=0
+```
+
+第二条命令 `python artifact_guard.py --with-violation` 的输出（末尾由 shell 打印阻断退出码）：
+
+```text
+{"findings": [{"rule": "SEC-ENV-001", "severity": "high", "path": "staging.env"}], "blocked": true}
+AUDIT=FAIL scanned=3 findings=1
+EXIT_BLOCKED=1
+```
+
+**故意改错看坑**：运行 `python artifact_guard.py --with-violation` 后会看到 `AUDIT=FAIL` 且进程退出码为 1。若在 CI 里用 `|| true` 吞掉退出码，违规发布目录会被放行；原因是以退出码作为门禁时被脚本短路，修法：删除吞错逻辑，让非零退出码直接终止流水线。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+binary-app-auditor/
+├── app/cli.py                # 命令行入口与稳定退出码
+├── app/rules/                # 可解释的本地合规规则
+├── app/parsers/              # 受限样本头与文本解析
+├── app/reports/              # JSON / Markdown / SARIF 输出
+├── evals/fixtures/           # 合成违规与合规样本
+├── evals/test_rules.py       # 正反例与回归断言
+├── .github/workflows/audit.yml
+├── configs/allowlist.yaml    # 已审批例外与到期日
+├── docs/                     # 威胁模型、数据流与限制
+└── runbooks/                 # 告警降级与回滚
+```
+
+| 分层 | 职责 | 失败边界 |
+| --- | --- | --- |
+| `app/rules/` | 可解释本地合规规则，逐条输出依据 | 规则命中必须有可复核证据字段 |
+| `app/reports/` | 输出 JSON、Markdown、SARIF 并映射稳定退出码 | SARIF 存在阻断项时退出码不得为 0 |
+| `configs/allowlist.yaml` | 例外绑定审批人与到期日 | 过期例外自动恢复阻断 |
+
+`scripts/sarif_gate.py` 把扫描结果转成最小 SARIF 2.1.0 报告，并让过期例外自动恢复阻断：
+
+```python
+import json, sys
+# 把内部发现映射为 SARIF 结果，只保留规则、级别与脱敏路径
+def to_sarif(findings: list[dict]) -> dict:
+    rules = {}
+    results = []
+    for item in findings:
+        rules.setdefault(item["rule"], {"id": item["rule"], "shortDescription": {"text": item["message"]}})
+        result = {
+            "ruleId": item["rule"],
+            "level": "error" if item["severity"] == "high" else "warning",
+            "locations": [{"physicalLocation": {"artifactLocation": {"uri": item["path"]}}}],
+        }
+        # 审批例外不删除结果，而是写入 suppressions 供审计追溯
+        if item.get("suppressed_by"):
+            result["suppressions"] = [{"kind": "external", "justification": item["suppressed_by"]}]
+        results.append(result)
+    return {
+        "version": "2.1.0",
+        "runs": [{"tool": {"driver": {"name": "binary-app-auditor", "rules": list(rules.values())}}, "results": results}],
+    }
+def annotate(findings: list[dict], allow: list[dict], today: str) -> list[dict]:
+    # 例外必须带到期日与工单号，过期后自动失效，防止临时豁免永久化
+    active = {(a["rule"], a["path"]): a for a in allow if a["expires"] >= today}
+    enriched = []
+    for finding in findings:
+        item = dict(finding)
+        approval = active.get((finding["rule"], finding["path"]))
+        if approval and approval.get("ticket"):
+            item["suppressed_by"] = approval["ticket"]
+        enriched.append(item)
+    return enriched
+findings = [
+    {"rule": "SEC-ENV-001", "severity": "high", "path": "samples/staging.env", "message": "发布目录出现环境文件"},
+    {"rule": "SEC-ENTROPY-003", "severity": "medium", "path": "samples/packed.bin", "message": "节区熵值偏高需人工复核"},
+]
+allow = [{"rule": "SEC-ENV-001", "path": "samples/staging.env", "expires": "2099-12-31", "ticket": "SYNTH-101"}]
+items = annotate(findings, allow, "2026-12-31")
+sarif = to_sarif(items)
+blocking = sum(1 for item in items if item["severity"] == "high" and not item.get("suppressed_by"))
+output = json.dumps(sarif, ensure_ascii=False, separators=(",", ":"))
+assert sarif["version"] == "2.1.0" and len(sarif["runs"][0]["results"]) == 2 and output.startswith("{")
+print(f"SARIF_GATE={'FAIL' if blocking else 'PASS'} rules=2 results={len(items)} blocking={blocking}")
+print(output)
+sys.exit(1 if blocking else 0)
+```
+
+预期输出（控制台第一行）：
+
+```text
+SARIF_GATE=PASS rules=2 results=2 blocking=0
+```
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **配置隔离**：审计器仅在本地白名单目录与 CI 临时目录读取合成样本；外部告警服务凭据放密钥中心，仓库只保留 `.env.example`，不保存任何真实密钥或个人数据。
+- [ ] **可观测**：每次扫描记录规则版本、样本哈希、耗时、退出码与报告路径；告警事件带 `request_id` 与工单号，日志只写脱敏路径，不回显可疑明文。
+- [ ] **稳定性**：单文件大小、解压深度与解析时间设置上限；外部富化或工单接口全部本地 mock，超时降级为本地报告并保留幂等重试，不卡死流水线。
+- [ ] **安全底线**：扫描器只读样本、不执行二进制、不联网，不包含恶意载荷或未授权样本；严重级命中必须阻断，例外需工单审批和到期日。
+- [ ] **交付与回滚**：报告同时输出 JSON、Markdown 与 SARIF，规则变更带正反例回归；新规则误报升高时可按版本回滚到上一套规则集。
+- [ ] **CI 门禁**：固定 Action 与依赖版本，最小权限运行，上传脱敏报告；在合成违规样本上验证门禁失败、退出码非零与 SARIF 校验通过。
+
+**可测验收**：① 运行 `artifact_guard.py --with-violation` 必须输出 1 条 `SEC-ENV-001` 发现且退出码为 1；② 把 `annotate` 的允许到期日改为过去日期后，`SARIF_GATE` 立即变为 `FAIL blocking=1`，证明过期例外无法继续放行。
+
+简历量化表述：交付 1 套零依赖本地审计器与 SARIF 门禁，覆盖 3 类合成违规规则，把违规样本阻断率提升至 100% 且合规样本误报为 0。
+
 ## 附录与自测
 
 ### 附录 A：自动化工具链与官方资料 `【核心必学】`

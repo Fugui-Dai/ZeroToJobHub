@@ -615,6 +615,137 @@ record:
 
 **检查项**：对照附录 B 与附录 C，完成部署前最后一轮硬件选型、网络安全与隐私边界核验。
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+做什么：用 Python 3.12+ 做 4 路 NVR 上线前预检，校验相机都在私有监控网、IP/ID 不重复，并按主码流码率与保留天数核算磁盘是否够用。
+
+1. 建文件并确认版本：
+```powershell
+mkdir nvr-preflight-lab
+cd nvr-preflight-lab
+python --version
+```
+
+2. 保存 `nvr_preflight.py`：
+```python
+from ipaddress import ip_address
+
+
+CAMERAS = [
+    {"id": "gate", "ip": "192.168.30.11"},
+    {"id": "yard", "ip": "192.168.30.12"},
+    {"id": "door", "ip": "192.168.30.13"},
+    {"id": "warehouse", "ip": "192.168.30.14"},
+]
+
+
+def validate_cameras(cameras: list[dict]) -> None:
+    seen_ip = set()
+    for cam in cameras:
+        ip = ip_address(cam["ip"])
+        # 摄像机只能落在私有监控网段，禁止公网地址直连
+        if not ip.is_private:
+            raise ValueError(f"public camera ip: {cam['ip']}")
+        # 同一 IP 不能出现两次，否则 Frigate 通道会互相覆盖
+        if cam["ip"] in seen_ip:
+            raise ValueError(f"duplicate camera ip: {cam['ip']}")
+        seen_ip.add(cam["ip"])
+
+
+def storage_budget(bitrate_mbps: float, days: int, disk_tb: float,
+                   overhead: float = 1.15) -> tuple[float, float]:
+    # 每天容量 = 总码率 / 8 × 86400 秒，再换算成 GiB
+    raw_gb = bitrate_mbps * 86400.0 * days / 8.0 / 1024.0
+    required_gb = raw_gb * overhead
+    return required_gb, disk_tb * 1024.0 - required_gb
+
+
+validate_cameras(CAMERAS)
+required, free = storage_budget(bitrate_mbps=8.0, days=7, disk_tb=2.0)
+ok = len(CAMERAS) == 4 and free > 0
+print(f"cameras={len(CAMERAS)} required={required:.2f}GB "
+      f"free={free:.2f}GB {'PASS' if ok else 'FAIL'}")
+```
+
+3. 运行：
+```powershell
+python nvr_preflight.py
+```
+
+预期输出：`cameras=4 required=679.22GB free=1368.78GB PASS`。4 路主码流合计 8Mbps，保留 7 天含 15% 余量约需 679GB，2TB 监控盘仍余 1.3TB。
+
+故意改错：把第三台相机 IP 改成 `192.168.30.11`，运行抛出 `ValueError: duplicate camera ip: 192.168.30.11`。原因是两路相机地址冲突，原因是预检没有提前发现重复项就会在拉流时互相覆盖；修法是给每台相机分配唯一静态地址并在 DHCP 中做绑定。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+local-ai-nvr/
+├── compose/       # MediaMTX、Frigate、Mosquitto 编排
+├── cameras/       # 每机 RTSP/ONVIF 与主副码流模板
+├── frigate/       # detect、record、motion mask 与 zone
+├── mqtt/          # ACL、账号与事件桥接
+├── storage/       # 监控盘挂载、保留策略与备份
+├── network/       # 监控 VLAN、NTP、VPN 与防火墙
+└── docs/          # 隐私标识、验收表与排障手册
+```
+
+职责边界：相机只接入监控 VLAN，MediaMTX 负责拉流扇出，Frigate 负责解码/检测/录像，Home Assistant 只消费 MQTT 事件；任何组件都不能把 `554` 或管理端口直接映射到公网。
+
+关键增量：存储清理先按保留期过期，再按配额删除最老的普通录像；事件片段保留更久，且不会被普通录像清理误删。
+
+```python
+from dataclasses import dataclass
+
+
+@dataclass
+class Clip:
+    name: str
+    size_gb: float
+    age_days: int
+    is_event: bool
+
+
+def retention_plan(clips: list[Clip], quota_gb: float,
+                   base_days: int = 7, event_days: int = 30) -> tuple[list[str], list[str]]:
+    kept: list[Clip] = []
+    deleted: list[str] = []
+    # 普通录像按7天过期，事件片段延长到30天
+    for clip in clips:
+        limit = event_days if clip.is_event else base_days
+        if clip.age_days > limit:
+            deleted.append(clip.name)
+        else:
+            kept.append(clip)
+    # 超配额时先删除最老的普通录像，最后才动事件片段
+    kept.sort(key=lambda item: (item.is_event, -item.age_days))
+    while sum(item.size_gb for item in kept) > quota_gb:
+        deleted.append(kept.pop(0).name)
+    return sorted(item.name for item in kept), sorted(deleted)
+
+
+clips = [
+    Clip("old-normal", 4.0, 9, False),
+    Clip("new-normal", 4.0, 2, False),
+    Clip("event-clip", 2.0, 12, True),
+]
+keep, drop = retention_plan(clips, quota_gb=5.0)
+print(f"keep={keep} drop={drop}")
+```
+
+预期输出：`keep=['event-clip'] drop=['new-normal', 'old-normal']`。配额 5GB 下事件片段 2GB 被保留，普通片段按最老优先清理；把事件标记关掉会提前删掉事件录像，修法是保留 `is_event` 优先级并在删除前写审计日志。
+
+#### Lv3｜准上线加固（Production Readiness Gate）
+
+- 网络隔离：相机放独立监控 VLAN，禁止访问主内网与互联网，只允许 NVR 拉流和受控 NTP；关闭 UPnP、P2P、Telnet 与默认口令，路由器确认无 `554/80/8000` 公网映射，远程访问只走 VPN。
+- 身份与密钥：每台 IPC 与 MQTT 账号独立强密码，Frigate/MediaMTX/HA 密钥放环境模板或密钥管理，仓库只提交 `<USER>` 占位的 `.env.example`，日志禁止打印 RTSP URL 中的密码。
+- 隐私与合规：公共/半公共区域张贴监控提示，镜头按邻居方向设置隐私遮挡，事件片段按最短必要期限保留并定期销毁；导出视频加水印与访问审计，不把视频流接入未授权第三方云。
+- 存储与可靠性：监控盘用 CMR 盘并监控 SMART/温度/剩余空间，UPS 防突然断电，录像配额与事件保留策略定期演练；MediaMTX 断流、Frigate 检测进程退出和相机离线都要能告警并自动重连。
+- 媒体与 AI 管线：RTSP 拉流用 TCP，主码流录像、副码流检测，硬解与推理进程设资源上限；时间统一 NTP，检测区/motion mask 写在配置里并版本化，事件通过 MQTT 过滤和冷却防通知风暴。
+- 发布与运维：配置、模型和容器镜像版本可回滚，升级前导出快照并抽查 24 小时回放；提供 `/healthz` 或等价健康检查，保留故障排查手册与季度回放抽检记录。
+
+可测验收：① 4 路 1080p 主码流连续录像 24 小时无丢段，磁盘写入与保留清理符合配额；② 断开 1 台相机后 30 秒内产生离线告警，恢复后自动重新拉流且不重复录像。
+简历写法：部署 4 路本地 AI 安防与全屋联动，MediaMTX + Frigate 连续运行 24 小时无丢段，断流 30 秒内告警并实现 7 天普通录像与 30 天事件片段分层保留。
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

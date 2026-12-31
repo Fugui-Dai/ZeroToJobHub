@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -434,6 +433,97 @@ ollama ps                  # 核验 GPU/CPU 卸载比例（争取 100% GPU）</c
 <p>基于仓库参考脚手架 <code>projects/ai-rag-eval-starter/</code>（或公开技术文档）完成可量化复盘的对比实验：</p>
 <ol><li><strong>方案 A（基线）</strong>：固定 500 字硬切块 + 单路向量检索 Top-5。</li><li><strong>方案 B（优化）</strong>：标题语义切块（含父子上下文）+ BM25/向量 RRF 混合检索 + Reranker 精排 Top-5 + 编号引用与低分拒答。</li><li><strong>输出 30 题对比表（含 6 题必拒答题）</strong>：<code>Recall@5</code>、<code>Faithfulness</code>、拒答准确率、平均 TTFT/耗时、单题平均 Token 消耗。</li></ol>
 <blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/ai-rag-eval-starter/README.md">ai-rag-eval-starter</a> 可直接运行。建议动手：把检索证据、拒答和评测从模型推理层拆开。</blockquote>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：用 PyTorch 训练一个一元线性回归，运行一次本地最小 RAG 打分，并亲眼核对模型产物与证据阈值。</p>
+<p><strong>最低版本</strong>：Python 3.12+、PyTorch 2.4+；本机若无 Torch 则保留为未实机编译项。</p>
+<h5 class="sub-h5">Lv1｜零基础最小版（10 分钟跑通）</h5>
+<p><strong>第 1 步｜建目录与文件</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python -c &quot;from pathlib import Path; p=Path(&#x27;r11_torch/tiny_train.py&#x27;); p.parent.mkdir(parents=True, exist_ok=True); p.touch()&quot;
+python -m pip install &quot;torch&gt;=2.4&quot;</code></pre></div>
+<p><strong>第 2 步｜复制完整代码</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
+from torch import nn
+from torch.utils.data import DataLoader, TensorDataset
+
+torch.manual_seed(7)
+# 固定随机种子与确定性算法，训练损失才能在不同机器上做回归比较。
+torch.use_deterministic_algorithms(True)
+
+# nn.Linear 只接受二维输入，reshape(-1, 1) 把每行整理成一个特征。
+x = torch.linspace(-2.0, 2.0, 64).reshape(-1, 1)
+y = 3.0 * x + 1.0 + 0.05 * torch.randn_like(x)
+loader = DataLoader(TensorDataset(x, y), batch_size=16, shuffle=False)
+
+model = nn.Linear(1, 1)
+loss_fn = nn.MSELoss()
+optimizer = torch.optim.SGD(model.parameters(), lr=0.08)
+
+first_loss = None
+for epoch in range(80):
+    for batch_x, batch_y in loader:
+        prediction = model(batch_x)
+        loss = loss_fn(prediction, batch_y)
+        # PyTorch 默认累加梯度，每批反传前必须清零上一批的旧梯度。
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+    if first_loss is None:
+        first_loss = float(loss.detach())
+
+torch.save(model.state_dict(), &quot;tiny_model.pt&quot;)
+# 保存 state_dict 而不是整个模型对象，便于跨版本部署和审计权重。
+final_loss = float(loss.detach())
+print({
+    &quot;epochs&quot;: 80,
+    &quot;loss_decreased&quot;: final_loss &lt; first_loss,
+    &quot;loss_below_0.1&quot;: final_loss &lt; 0.1,
+    &quot;checkpoint&quot;: &quot;tiny_model.pt&quot;,
+})</code></pre></div>
+<p><strong>第 3 步｜运行并核对输出</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python r11_torch/tiny_train.py</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{&#x27;epochs&#x27;: 80, &#x27;loss_decreased&#x27;: True, &#x27;loss_below_0.1&#x27;: True, &#x27;checkpoint&#x27;: &#x27;tiny_model.pt&#x27;}</code></pre></div>
+<p><strong>第 4 步｜故意改错看坑（真实报错）</strong>：把 <code>x</code> 保持成一维再送入 <code>nn.Linear(1, 1)</code>，会得到 <code>RuntimeError: mat1 and mat2 shapes cannot be multiplied</code>；修法是在入口显式 <code>reshape(-1, 1)</code> 并在批处理前校验形状。</p>
+<h5 class="sub-h5">Lv2｜进阶升级 + 正规大厂目录结构</h5>
+<p>大厂标准分层目录树：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">rag-serving/
+├─ pipelines/{ingest,retrieve,rerank}
+├─ prompts/{v1,v2}
+├─ evals/{cases,reports}
+├─ serving/{api,model_registry}
+└─ configs/{dev,prod}.json</code></pre></div>
+<p><strong>关键增量代码（本地向量检索与无证据回退）</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
+import torch.nn.functional as F
+
+DOCS = {
+    &quot;billing&quot;: &quot;refund invoice billing payment&quot;,
+    &quot;login&quot;: &quot;password login account session&quot;,
+    &quot;shipping&quot;: &quot;parcel delivery address courier&quot;,
+}
+
+def vectorize(text):
+    # 词表只从文档语料构造，离线推理无需加载外部词典或网络服务。
+    words = text.lower().split()
+    return torch.tensor([1.0 if word in words else 0.0 for word in VOCAB])
+
+VOCAB = sorted({word for text in DOCS.values() for word in text.split()})
+query = vectorize(&quot;refund invoice status&quot;)
+ranking = []
+for doc_id, text in DOCS.items():
+    # 余弦分数用于候选召回，必须保留证据原文，不能只输出一个标签。
+    score = F.cosine_similarity(query, vectorize(text), dim=0).item()
+    ranking.append((score, doc_id, text))
+ranking.sort(reverse=True)
+best_score, best_id, evidence = ranking[0]
+# 分数低于阈值时转人工，宁可少答也不拼接无依据结论。
+decision = {&quot;doc&quot;: best_id, &quot;grounded&quot;: best_score &gt;= 0.35,
+            &quot;evidence&quot;: evidence, &quot;action&quot;: &quot;answer&quot; if best_score &gt;= 0.35 else &quot;human&quot;}
+print(decision)</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{&#x27;doc&#x27;: &#x27;billing&#x27;, &#x27;grounded&#x27;: True, &#x27;evidence&#x27;: &#x27;refund invoice billing payment&#x27;, &#x27;action&#x27;: &#x27;answer&#x27;}</code></pre></div>
+<h5 class="sub-h5">Lv3｜准上线加固清单</h5>
+<ul><li>配置与密钥：模型路径、阈值、超时与设备由环境/配置注入；权重哈希入清单，代码和日志不含真实密钥。</li><li>可观测：记录模型哈希、输入长度、检索分数、TTFT/延迟与回退原因，日志脱敏并暴露 <code>/healthz</code>。</li><li>稳定性：模型加载失败或显存不足回退到上一版本；无足够证据时明确拒答，禁止拼接不存在的引用。</li><li>授权与安全：只使用许可证明确的权重与文档，租户资料按前缀隔离；输出长度和并发都受限。</li><li>交付与回滚：固定 30 题评测集并在 CI 检查 Recall@5、答案正确率和注入拒绝率；异常秒级切回旧模型。</li><li>可测验收：Recall@5 ≥0.85、30 题正确率 ≥90%、缺证据拒答 ≥80%；简历可写“示例目标：搭建 500 篇文档 RAG，Recall@5 85%，P95 延迟 300 ms。”</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -538,21 +628,20 @@ print(&quot;正确：每步调用 optimizer.zero_grad(set_to_none=True)，各步
 <p>先用小批次 overfit sanity check 验证代码能学，再逐项扩数据；每次只改一个变量，保存配置与原始日志。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-645" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-777" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>新训练任务第 1 步先跑 <strong>“1-Batch 过拟合测试”</strong>（取 8–16 条样本验证能否将 loss 压到接近 0）；压不下则必有代码/标签/LR/归一化错误。</li><li>推理与验证固定组合 <strong><code>model.eval()</code> + <code>with torch.inference_mode():</code></strong>；RAG 答错优先查 Top-5 召回原文是否包含依据，再改 Prompt。</li><li>支持硬件 <code>bf16</code> 的显卡训练优先 <code>torch.autocast(&quot;cuda&quot;, dtype=torch.bfloat16)</code>，稳定性明显优于 <code>fp16</code>。</li></ol>
-<h3 id="sec-7-651" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-7-783" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：忘写 <code>zero_grad()</code> 导致梯度爆炸；RAG 切块劈断表格导致检索零命中；权限在检索后过滤导致提示词注入泄密。排查顺序：① 单 batch 过拟合验证；② 打印 shape 与 <code>NaN/Inf</code>；③ RAG 分离评估 <code>Recall@k</code> 与 <code>Faithfulness</code>。</blockquote>
-<h3 id="sec-7-655" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-787" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <ul><li><strong>实验追踪与性能分析</strong>：Weights &amp; Biases / TensorBoard / MLflow + <code>torch.profiler</code> + <code>nvtop</code> / <code>nvidia-smi dmon</code></li><li><strong>RAG 评估框架</strong>：Ragas / TruLens + 自建 50 题黄金 JSONL</li><li><strong>开发 IDE</strong>：PyCharm / VS Code（Python / Jupyter 扩展）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：锁随机种子并过 1-batch 过拟合 → 盯 loss/梯度范数/显存 → RAG 先查召回再调 Prompt → 上线必验权限预过滤与 <code>.safetensors</code>。</blockquote>
-<h3 id="sec-7-664" class="sub-h3">精通级毕业验收项目与交付标准（PyTorch、RAG 工程化、测评与本地推理部署）</h3>
+<h3 id="sec-7-796" class="sub-h3">精通级毕业验收项目与交付标准（PyTorch、RAG 工程化、测评与本地推理部署）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ai_eng_v1", "total": 26, "doneKey": "ai_eng_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

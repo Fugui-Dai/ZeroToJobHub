@@ -11,6 +11,9 @@
 ## 阶段一：零基础——启动链全景、交叉编译与 QEMU 实验台（第 1–6 课）
 
 ### 第 1 课 `【零基础必修】` 互动实验室：A/B 分区规划、构建系统选型与启动排障
+#### 核心内容
+
+**一句话：互动实验室：A/B 分区规划、构建系统选型与启动排障。**
 
 在正式敲下第一条 `make` 或 `bitbake` 命令之前，先建立三个贯穿整个嵌入式 Linux 职业生涯的工程直觉：
 
@@ -25,13 +28,13 @@
 **本课上手任务（5 分钟）**：
 - 在标签 1 中依次点击 `SPI-NOR 32 MB` 与 `eMMC 4 GB`，对比为什么 SPI-NOR 往往不强求独立 64 MB 的 `rescue` 分区，而 eMMC 建议按 4 MB 擦除组对齐并预留 ≥ 15% 余量。
 - 在标签 2 中把“长期维护、CVE 与 SBOM 合规”从“低”切到“高”，观察 **Buildroot** 与 **Yocto Project** 的评分反转。
+#### 核查与边界
+
 - 在标签 3 中把 6 类高频启动/构建故障逐个点一遍，熟悉每一步对应的排查层与命令模板。
 
 ---
 
-
 > **主流开发工具 / IDE**：推荐使用 **CLion / VS Code（C/C++、CMake、Python、Device Tree 扩展）**，**勿用系统记事本编写代码**。
-
 ### 第 2 课 `【零基础必修】` MCU/RTOS 与嵌入式 Linux 的本质分水岭
 
 很多硬件和单片机工程师在立项时最容易纠结：“STM32H7 都能跑到 480 MHz 了，为什么还要上 Linux？” 判断标准从来不是主频有多高，而是**硬件是否具备 MMU（内存管理单元）**，以及**软件复杂度、并发隔离、网络协议栈与生态复用**是否跨过了 RTOS（实时操作系统） 的甜点区。
@@ -46,13 +49,18 @@
 | **BOM 与功耗** | 芯片几元至十几元，待机 µA 级 | SoC + PMIC + DDR + Flash 整套成本显著更高，待机通常 mW–W 级 |
 | **典型场景** | 电机控制、穿戴传感器、超低功耗阀门、CAN 节点 | 工业边缘网关、智能 IPC、路由器、充电桩主控、人机 HMI、边缘 AI 盒子 |
 
-**32 MB RAM 的工程分界线**：在嵌入式领域，业界常把 **32 MB DRAM + 16 MB SPI-NOR/NAND** 视为经典裁剪版 Linux 的“实用底线”。借助 `musl` C 库、精简版 BusyBox、裁剪后的内核（4–5 MB）与 SquashFS 根文件系统（4–8 MB），可在 32 MB RAM 上稳稳跑起带 TLS 通信和 Web 配置页的路由器或采集器。低于这个规格时，硬塞 Linux 会让工程师陷入无止境的 OOM 折磨，不如踏实选择 RTOS；而如果产品涉及**多协议并发、HTTPS/MQTT/gRPC 加密网关、远程 SSH 运维、频繁 OTA 演进或音视频处理**，Linux 带来的研发效率红利会呈指数级放大。
+- **32 MB RAM 的工程分界线**：在嵌入式领域，业界常把 **32 MB DRAM + 16 MB SPI-NOR/NAND** 视为经典裁剪版 Linux 的“实用底线”。
+- 借助 `musl` C 库、精简版 BusyBox、裁剪后的内核（4–5 MB）与 SquashFS 根文件系统（4–8 MB），可在 32 MB RAM 上稳稳跑起带 TLS 通信和 Web 配置页的路由器或采集器。
+- 低于这个规格时，硬塞 Linux 会让工程师陷入无止境的 OOM 折磨，不如踏实选择 RTOS；而如果产品涉及**多协议并发、HTTPS/MQTT/gRPC 加密网关、远程 SSH 运维、频繁 OTA 演进或音视频处理**，Linux 带来的研发效率红利会呈指数级放大。
 
-**“混合架构”才是现代高端产品的常态**：别把 MCU 和 Linux 看成非此即彼。充电桩、工业 PLC、机器人主控普遍采用 **Linux 负责联网/UI/OTA/算法 + MCU 负责毫秒级安全继电器/PWM/采样** 的异构方案，甚至在单颗 SoC（如 i.MX8M / AM62x / STM32MP1）内通过 **Cortex-A 跑 Linux + Cortex-M 跑 RTOS**，两者经由 **RPMsg / Shared Memory** 通信，兼得安全实时与丰富生态。
+- **“混合架构”才是现代高端产品的常态**：别把 MCU 和 Linux 看成非此即彼。
+- 充电桩、工业 PLC、机器人主控普遍采用 **Linux 负责联网/UI/OTA/算法 + MCU 负责毫秒级安全继电器/PWM/采样** 的异构方案，甚至在单颗 SoC（如 i.MX8M / AM62x / STM32MP1）内通过 **Cortex-A 跑 Linux + Cortex-M 跑 RTOS**，两者经由 **RPMsg / Shared Memory** 通信，兼得安全实时与丰富生态。
 
 ---
-
 ### 第 3 课 `【零基础必修】` 嵌入式 Linux 的五大核心积木
+#### 核心内容
+
+**一句话：BSP 包目录较多，可按五大核心组件拆解理解。**
 
 BSP 包目录较多，可按五大核心组件拆解理解。其实拆开任何一台跑 Linux 的路由器、摄像头或工业网关，它的软件世界永远只由 **五大核心积木** 拼成。只要记住每一块积木“是谁编的、放哪儿、谁负责加载它”，你就拥有了全局地图。
 
@@ -71,11 +79,18 @@ BSP 包目录较多，可按五大核心组件拆解理解。其实拆开任何�
             └── 编译产出 ④ User App + RAUC/SWUpdate    ──> 集成进 RootFS 或独立 App 分区
 ```
 
-**初学者最易犯的混用误区**：把 **Kernel 源码** 当成整个嵌入式 Linux，结果发现编完内核只有几 MB 根本起不来——少了 RootFS 内核就会 panic；或者把 **Buildroot/Yocto** 当成另一种内核——它们其实是**自动化构建编排器**，负责把上述第 1 到第 5 块积木一次性、可复现地拉取源码、打补丁、交叉编译并打包成可烧录镜像。
+#### 初学者最易犯的混用误区
+
+- 把 **Kernel 源码** 当成整个嵌入式 Linux，结果发现编完内核只有几 MB 根本起不来——少了 RootFS 内核就会 panic；或者把 **Buildroot/Yocto** 当成另一种内核——它们其实是**自动化构建编排器**，负责把上述第 1 到第 5 块积木一次性、可复现地拉取源码、打补丁、交叉编译并打包成可烧录镜像。
 
 ---
 
+#### 核查与边界
+
 ### 第 4 课 `【零基础必修】` 上电完整启动链：从 BootROM 到 PID 1
+#### 核心内容
+
+**一句话：上电完整启动链：从 BootROM 到 PID 1。**
 
 按下电源键的 0 毫秒，SoC 的 CPU 寄存器里还没有任何操作系统概念，它只认硬件电路固化的复位向量地址。理解从复位到用户态命令行出现之间每一次“交棒”，是日后排查所有启动卡死的根本前提。
 
@@ -93,11 +108,15 @@ BSP 包目录较多，可按五大核心组件拆解理解。其实拆开任何�
 **核心交棒参数速查**：
 - **TPL/SPL → U-Boot**：通常以 `u-boot.itb` 或固件容器格式传递，确保地址空间不重叠。
 - **ARM64 U-Boot → Kernel**：寄存器 `x0` 必须存放 **DTB 的物理内存地址**，`x1–x3` 清零；命令行参数 `bootargs` 会由 U-Boot 自动写入 DTB 的 `/chosen/bootargs` 节点。
+#### 核查与边界
+
 - **Kernel → PID 1**：以内核态执行 `run_init_process()` 依次尝试 `/sbin/init`、`/etc/init`、`/bin/init`、`/bin/sh`，全部失败则触发 `Kernel panic - not syncing: No working init found`。
 
 ---
-
 ### 第 5 课 `【零基础必修】` 交叉编译解剖：Triple、ABI、sysroot 与 musl vs glibc
+#### 核心内容
+
+**一句话：Triple、ABI、sysroot 与 musl vs glibc。**
 
 交叉编译之所以让新手频频报错，往往不是代码语法错，而是**搞混了三台机器的角色**，或者**把宿主机 `/usr/include` 头文件错误地喂给了目标机编译器**。
 
@@ -114,8 +133,8 @@ BSP 包目录较多，可按五大核心组件拆解理解。其实拆开任何�
 - `host`：编出来的可执行文件**运行在哪台机器**（例如 `aarch64-linux-gnu`）。
 - `target`：只有构建编译器/调试器本身时才有意义，表示“编出来的编译器要生成哪个架构的代码”。
 
-**3. `sysroot` 为什么是交叉编译的生命线**
-`sysroot` 是目标机文件系统在开发机上的“微型影子目录”，里面装着目标机专属的 `usr/include` 头文件与 `lib`、`usr/lib` 共享库。传递 `--sysroot=/opt/sdk/sysroot` 能把头文件与库搜索根锚死在目标环境，防止编译器偷用开发机的 x86_64 `.so` 库。
+- **3. `sysroot` 为什么是交叉编译的生命线**`sysroot` 是目标机文件系统在开发机上的“微型影子目录”，里面装着目标机专属的 `usr/include` 头文件与 `lib`、`usr/lib` 共享库。
+- 传递 `--sysroot=/opt/sdk/sysroot` 能把头文件与库搜索根锚死在目标环境，防止编译器偷用开发机的 x86_64 `.so` 库。
 
 ```bash
 # 查看工具链默认 sysroot 与编译配置
@@ -136,11 +155,15 @@ aarch64-linux-gnu-readelf -d hello | grep NEEDED
 | **镜像体积** | 较大（基础 libc + 配套库约 3–8 MB） | 极小（静态/动态可压至 ~600 KB–1 MB） |
 | **静态链接** | 不友好（NSS/DNS 解析仍依赖动态 `.so`） | 天生友好，轻松产出零依赖单文件静态二进制 |
 | **生态兼容性** | 100% 事实标准（闭源 SDK、AI 推理库、Python 轮子首选） | 偶发兼容坑（线程栈默认 128 KB 小于 glibc 8 MB、部分 GNU 扩展缺失） |
+#### 核查与边界
+
 | **适用场景** | eMMC ≥ 4 GB 的网关、视觉、边缘计算、复杂业务 | 16–32 MB Flash 极简固件、OpenWrt 类路由器、容器化单程序 |
 
 ---
-
 ### 第 6 课 `【零基础必修】` 无硬件实验台：QEMU virt 开发板、串口控制台与 TFTP/NFS
+#### 核心内容
+
+**一句话：没有物理开发板同样能完整走通 U-Boot、内核、设备树与根文件系统全流程。**
 
 没有物理开发板同样能完整走通 U-Boot、内核、设备树与根文件系统全流程！**QEMU 的 `virt` 机器**内置标准的 PL011 串口、virtio 块设备、virtio 网卡与标准 ARM 通用定时器，是全球 BSP 工程师验证构建脚本与 CI 冒烟测试的首选武器。
 
@@ -158,6 +181,8 @@ sudo apt install -y \
 **2. 理解三件套如何协作加速 Bring-up**
 每次改一行内核驱动或应用程序，如果都要重新打包整镜像 → 写回 SD 卡 → 插卡 → 上电，一天调试不了十次。专业 BSP 工程师的桌面标配是 **“本地串口 + TFTP 拉内核 + NFS 挂根文件系统”**：
 - **TFTP（UDP 69 端口）**：轻量的无认证文件传输协议，U-Boot 里一行 `tftp ${kernel_addr_r} Image` 几百毫秒就能把新编译的内核和 `.dtb` 拉进内存启动。
+#### 核查与边界
+
 - **NFS（网络文件系统）**：让开发板内核直接通过网口把你开发机上的 `/srv/nfs/rootfs` 目录挂载为根目录 `/`！你在宿主机改完应用配置或替换一个二进制，板端即刻生效，不用重启也不用重新烧录。
 
 **3. 跑通你的第一个 QEMU ARM64 串口终端**
@@ -183,10 +208,12 @@ sudo systemctl restart tftpd-hpa nfs-kernel-server
 ```
 
 ---
-
 ## 阶段二：入门——U-Boot 深度剖析、FIT 签名镜像与内核/设备树 Bring-up（第 7–13 课）
 
 ### 第 7 课 `【核心必学】` U-Boot 内部架构：defconfig、板级初始化与冗余环境变量
+#### 核心内容
+
+**一句话：是嵌入式 Linux 世界绝对的事实标准。**
 
 **U-Boot（Universal Boot Loader）** 是嵌入式 Linux 世界绝对的事实标准。从几美元的物联网模块到数千元的工业边缘服务器，超过八成 Linux 设备都在用它引导。理解 U-Boot 不是背命令，而是摸清它的**配置体系、代码分层与环境变量防断电机制**。
 
@@ -207,13 +234,16 @@ make CROSS_COMPILE=aarch64-linux-gnu- -j$(nproc)
 # 产物：u-boot.bin（可直接用 qemu-system-aarch64 -bios u-boot.bin 启动）
 ```
 
-**2. 理解环境变量（Environment）与 `CRC32` 冗余双写**
-U-Boot 用一组 `KEY=VALUE` 字符串控制启动行为（如 `bootdelay`、`bootcmd`、`bootargs`、`ipaddr`、`serverip`、OTA 的 `bootcount`）。一旦执行 `saveenv`，它会把这些变量序列化后连同 **4 字节 CRC32 校验和** 写入 Flash/eMMC 的专用偏移处。
+- **2. 理解环境变量（Environment）与 `CRC32` 冗余双写**U-Boot 用一组 `KEY=VALUE` 字符串控制启动行为（如 `bootdelay`、`bootcmd`、`bootargs`、`ipaddr`、`serverip`、OTA 的 `bootcount`）。
+- 一旦执行 `saveenv`，它会把这些变量序列化后连同 **4 字节 CRC32 校验和** 写入 Flash/eMMC 的专用偏移处。
 
-**单份 Env 的致命隐患**：假设工厂测试或 OTA 升级刚调用 `saveenv` 擦除旧扇区、新数据只写了一半突然拔电，下次上电 CRC32 校验必然失败！U-Boot 会报警 `Warning - bad CRC, using default environment` 并回退到写死的默认配置，导致 IP 丢失、A/B 槽位错乱甚至无法启动。
+- **单份 Env 的致命隐患**：假设工厂测试或 OTA 升级刚调用 `saveenv` 擦除旧扇区、新数据只写了一半突然拔电，下次上电 CRC32 校验必然失败！
+- U-Boot 会报警 `Warning - bad CRC, using default environment` 并回退到写死的默认配置，导致 IP 丢失、A/B 槽位错乱甚至无法启动。
 
-**量产必修解法：冗余环境变量（Redundant Environment）**
-在 `defconfig` 中开启 `CONFIG_SYS_REDUNDAND_ENVIRONMENT=y`，分配两个等大的独立分区/偏移（例如 `uboot-env1` 和 `uboot-env2`）。每个副本头部增加 1 字节单调递增的 **世代标记（Flags / Counter）**。每次 `saveenv` 只写**当前较旧的那个副本**，写完校验无误再更新标记。即使写入途中断电，另一份副本依然完好有效！
+- **量产必修解法：冗余环境变量（Redundant Environment）**在 `defconfig` 中开启 `CONFIG_SYS_REDUNDAND_ENVIRONMENT=y`，分配两个等大的独立分区/偏移（例如 `uboot-env1` 和 `uboot-env2`）。
+#### 核查与边界
+
+- 每个副本头部增加 1 字节单调递增的 **世代标记（Flags / Counter）**。 每次 `saveenv` 只写**当前较旧的那个副本**，写完校验无误再更新标记。 即使写入途中断电，另一份副本依然完好有效！
 
 ```text
 # /etc/fw_env.config（供 Linux 用户态 fw_printenv / fw_setenv 与 RAUC 使用）
@@ -224,7 +254,6 @@ U-Boot 用一组 `KEY=VALUE` 字符串控制启动行为（如 `bootdelay`、`bo
 **铁律**：U-Boot 编译时的 `CONFIG_ENV_OFFSET`、`CONFIG_ENV_OFFSET_REDUND`、`CONFIG_ENV_SIZE` 必须与用户态 `/etc/fw_env.config` 逐字节完全一致，否则在 Linux 里执行 `fw_setenv` 会直接写花分区表或内核。
 
 ---
-
 ### 第 8 课 `【核心必学】` SPL / TPL 与 DDR DRAM 初始化直觉
 
 刚做板卡 Bring-up 的工程师最常疑惑：“为什么编译完 U-Boot 目录里冒出一堆文件：`u-boot.bin`、`u-boot-spl.bin`、`u-boot-tpl.bin`、`u-boot-with-spl.bin`、`u-boot.itb`？” 答案只有一个词：**SRAM 空间约束与 DDR 初始化**。
@@ -251,6 +280,9 @@ BootROM (硅片固化)
 ---
 
 ### 第 9 课 `【核心必学】` U-Boot 命令行实战：TFTP、NFS、分区操作与启动命令
+#### 核心内容
+
+**一句话：U-Boot 命令行实战：TFTP、NFS、分区操作与启动命令。**
 
 进入 U-Boot 交互提示符 `=>`，你就拥有了一把在操作系统启动前自由读写内存、磁盘与网络的瑞士军刀。熟练掌握下面 4 组高频命令，Bring-up 效率能翻三倍。
 
@@ -277,6 +309,8 @@ BootROM (硅片固化)
 注意三条启动命令的架构分工：
 - `bootz`：启动 32 位 ARM 压缩内核 `zImage`（无 FIT）。
 - `booti`：启动 **64 位 ARM（AArch64）或 RISC-V** 未压缩内核 `Image`（无 FIT）。
+#### 核查与边界
+
 - `bootm`：启动传统 `uImage` 或现代 **FIT 镜像（`.itb` / `fitImage`）**，量产项目强烈推荐统一使用 `bootm` + FIT。
 
 **3. eMMC / SD / SPI-NOR 分区与裸数据检查**
@@ -291,16 +325,18 @@ BootROM (硅片固化)
 => md.b 0x42000000 0x40              # 十六进制查看内存内容，核对镜像魔数
 ```
 
-**4. 一键 NFS 切换辅助函数**
-在开发阶段可以将网络调试命令写入自定义变量 `netboot`，平时开机依然走 `bootcmd` 正常启动 eMMC，需要调试时只需敲 `run netboot`，既不破坏量产启动链，又能秒级切换内核版本。
+**4. 一键 NFS 切换辅助函数**在开发阶段可以将网络调试命令写入自定义变量 `netboot`，平时开机依然走 `bootcmd` 正常启动 eMMC，需要调试时只需敲 `run netboot`，既不破坏量产启动链，又能秒级切换内核版本。
 
 ---
-
 ### 第 10 课 `【核心必学】` FIT 镜像与签名校验：多组件安全封装标准
+#### 核心内容
+
+**一句话：FIT 镜像与签名校验：多组件安全封装标准。**
 
 早年嵌入式开发流行把 `zImage`、`board.dtb`、`uInitrd` 分成三个散落的文件放在 `/boot` 里。这样做有三个主要问题：**无法原子配套**（内核升级了却忘了换 DTB）、**不支持多板卡复用**（一颗镜像要为 5 种硬件准备 5 套脚本）、**难以统一签名防篡改**。
 
-**FIT（Flattened Image Tree）** 是 U-Boot 给出的现代答案。它复用设备树语法（`.its` 描述文件），通过 `mkimage` 把多个内核、多个 DTB、可选 Initramfs、SHA-256 哈希和 RSA/ECDSA 数字签名打包成**单一的 `.itb`（或 Yocto 中习惯称 `fitImage`）**。
+- **FIT（Flattened Image Tree）** 是 U-Boot 给出的现代答案。
+- 它复用设备树语法（`.its` 描述文件），通过 `mkimage` 把多个内核、多个 DTB、可选 Initramfs、SHA-256 哈希和 RSA/ECDSA 数字签名打包成**单一的 `.itb`（或 Yocto 中习惯称 `fitImage`）**。
 
 **1. 一份真实的 FIT 描述文件（`fit-image.its`）**
 ```dts
@@ -362,11 +398,15 @@ mkimage -f fit-image.its -k keys -K u-boot.dtb -r fitImage.itb
 ```bash
 => bootm ${loadaddr}#conf-revA
 ```
+#### 核查与边界
+
 - **常见防坑**：`sign-images = "kernel", "fdt";`（或者直接签署整个 `configuration` 节点）。只签单个 `kernel` 节点而不签 `configuration` 会存在“**节点混拼攻击**”——攻击者把合法内核与恶意/篡改的 DTB 拼到一起绕过校验。因此量产必须签署整个 `configuration`。
 
 ---
-
 ### 第 11 课 `【核心必学】` Bring-up 视角看设备树（DTS/DTB）：引脚、时钟、电源与在线排查
+#### 核心内容
+
+**一句话：Bring-up 视角看设备树（DTS/DTB）：引脚、时钟、电源与在线排查。**
 
 对于嵌入式 Linux 驱动与 BSP 工程师来说，**设备树（Device Tree）就是硬件原理图的代码镜像**。它不写控制逻辑，只声明“板子上有什么外设、挂在哪条总线、寄存器地址是多少、用哪个时钟/电源/引脚复用、触发哪个中断”。
 
@@ -404,8 +444,9 @@ mkimage -f fit-image.its -k keys -K u-boot.dtb -r fitImage.itb
 };
 ```
 
-**2. 牢记 DTS 的覆盖哲学（Overlay 叠加）**
-SoC 厂商提供基础的 `soc.dtsi`，核心板厂商提供 `som.dtsi`，你的底板只需写一份极短的 `carrier-board.dts`，通过 `&节点名 { status = "okay"; ... };` 引用并覆盖差异属性即可，避免直接复制一份上千行的 `.dts` 魔改。
+#### 核查与边界
+
+- **2. 牢记 DTS 的覆盖哲学（Overlay 叠加）**SoC 厂商提供基础的 `soc.dtsi`，核心板厂商提供 `som.dtsi`，你的底板只需写一份极短的 `carrier-board.dts`，通过 `&节点名 { status = "okay"; ... };` 引用并覆盖差异属性即可，避免直接复制一份上千行的 `.dts` 魔改。
 
 **3. 板上运行时必会的 3 个排查指令**
 当一个外设死活不出现 `/dev/ttyS3` 或 `/dev/rtc1` 时，别先怀疑芯片坏了，直接在板端用下面命令确认“内核最终吃进去的 DTB”到底长什么样：
@@ -424,7 +465,6 @@ cat /sys/kernel/debug/devices_deferred
 **特别提示 `devices_deferred`**：如果某个驱动打印不出来且也不报错，去查 `devices_deferred`——多半是因为它依赖的电源 `regulator` 或 `gpio-controller` 还没就绪，内核把它挂进了延迟探测队列。
 
 ---
-
 ### 第 12 课 `【核心必学】` Linux 内核配置与裁剪：`menuconfig`、`savedefconfig` 与模块化取舍
 
 原厂给的默认内核往往像辆塞满所有配件的房车，把蓝牙、声卡、几十种冷门网卡和 6 种文件系统全编了进去，体积动辄 25–40 MB，启动慢还扩大了安全攻击面。嵌入式内核工程的核心是 **精简、可复现、分层配置**。
@@ -486,6 +526,9 @@ console=ttyS0,115200n8 earlycon=uart8250,mmio32,0xff1a0000 root=PARTUUID=a1b2c3d
 ## 阶段三：进阶——根文件系统、Flash 存储抗断电与 Buildroot / Yocto 工程化（第 14–20 课）
 
 ### 第 14 课 `【核心必学】` 极简根文件系统解剖：FHS、BusyBox 与三大虚拟文件系统
+#### 核心内容
+
+**一句话：极简根文件系统解剖：FHS、BusyBox 与三大虚拟文件系统。**
 
 哪怕内核已经 100% 跑通，只要 `/` 目录里缺一个关键节点或共享库，系统就会立刻停摆。这一课我们亲手拆解一个“麻雀虽小五脏俱全”的根文件系统最小骨架。
 
@@ -508,8 +551,10 @@ rootfs/
 - **`procfs`（挂 `/proc`）**：暴露 `/proc/cmdline`、`/proc/meminfo`、`/proc/interrupts`、`/proc/sys/*` 等内核状态与调优开关。
 - **`sysfs`（挂 `/sys`）**：按总线/类暴露硬件拓扑、LED 亮度、背光、CPU 调频、传感器值与 uevent 热插拔事件。
 
-**3. BusyBox：“嵌入式瑞士军刀”**
-如果把 GNU `coreutils`、`findutils`、`grep`、`tar`、`vi`、`udhcpc` 逐个编进固件，光命令就要占掉 15–30 MB。**BusyBox** 把 300 多个常用 UNIX 工具压缩进**单一可执行文件 `/bin/busybox`（通常仅 0.8–1.5 MB）**，再为每个工具建一个指向 `/bin/busybox` 的软链接，运行时通过检查 `argv[0]` 决定执行哪个子命令。
+- **3. BusyBox：“嵌入式瑞士军刀”**如果把 GNU `coreutils`、`findutils`、`grep`、`tar`、`vi`、`udhcpc` 逐个编进固件，光命令就要占掉 15–30 MB。
+#### 核查与边界
+
+- **BusyBox** 把 300 多个常用 UNIX 工具压缩进**单一可执行文件 `/bin/busybox`（通常仅 0.8–1.5 MB）**，再为每个工具建一个指向 `/bin/busybox` 的软链接，运行时通过检查 `argv[0]` 决定执行哪个子命令。
 
 **4. 一份可运行的最小 `/etc/fstab` 与 `/etc/inittab`**
 ```text
@@ -532,7 +577,6 @@ ttyS0::respawn:/sbin/getty -L ttyS0 115200 vt100
 ```
 
 ---
-
 ### 第 15 课 `【核心必学】` Init 系统横评：BusyBox init、SysVinit、systemd 与 s6
 
 内核启动完毕拉起的第一个用户态进程（**PID 1**）身兼两职：拉起所有系统服务，并接管/回收所有孤儿僵尸进程。一旦 PID 1 崩溃，内核立刻 panic。选择哪种 Init 系统，本质是在 **启动速度、内存开销、可观测性与服务依赖治理能力** 之间做权衡。
@@ -569,11 +613,14 @@ PrivateTmp=true
 [Install]
 WantedBy=multi-user.target
 ```
-看到了吗？如果团队存储充裕（eMMC ≥ 4 GB、RAM ≥ 256 MB），`systemd` 带来的 **`Type=notify` 健康就绪通知、进程级 `WatchdogSec`、cgroup 内存封顶、只读系统沙箱** 远比自己在 BusyBox 下用几百行脆皮 Shell 脚本凑出来的方案可靠得多。反之，在 32 MB RAM / 16 MB Flash 环境下，果断选 BusyBox init 或 `s6`。
+- 看到了吗？ 如果团队存储充裕（eMMC ≥ 4 GB、RAM ≥ 256 MB），`systemd` 带来的 **`Type=notify` 健康就绪通知、进程级 `WatchdogSec`、cgroup 内存封顶、只读系统沙箱** 远比自己在 BusyBox 下用几百行脆皮 Shell 脚本凑出来的方案可靠得多。
+- 反之，在 32 MB RAM / 16 MB Flash 环境下，果断选 BusyBox init 或 `s6`。
 
 ---
-
 ### 第 16 课 `【核心必学】` Flash 文件系统精要与只读 OverlayFS 抗断电架构
+#### 核心内容
+
+**一句话：Flash 文件系统精要与只读 OverlayFS 抗断电架构。**
 
 嵌入式设备与服务器最大的物理差异之一就是：**服务器有 UPS，而客户随时会一把拔掉你的设备电源。** 不同的存储介质底层物理特性完全不同，选错文件系统会让设备在现场半年内批量无法启动。
 
@@ -581,11 +628,12 @@ WantedBy=multi-user.target
 - **Raw Flash（无内置主控）**：Linux 直接面对擦除块（Erase Block，如 64 KB–256 KB）、**写前必须整块擦除**、擦写寿命有限（通常 1 万–10 万次），且 Raw NAND 存在出厂坏块和位翻转！因此**绝对不能把 ext4/FAT32 直接放 Raw Flash 上**，必须使用专门理解 Flash 特性、自带磨损均衡（Wear Leveling）的 MTD 文件系统：**UBIFS**（Raw NAND 首选，挂在 UBI 卷上）、**JFFS2**（小容量 NOR 可用，挂载慢）或 **SquashFS**（只读压缩，放静态固件）。
 - **Managed Flash（eMMC / SD）**：芯片内部封装了主控 FTL（Flash Translation Layer），自动处理坏块映射、ECC 与磨损均衡，对 Linux 呈现为标准块设备 `/dev/mmcblk0`。常用文件系统为 **ext4**（通用可写日志型）、**SquashFS / EROFS**（高压缩/高速只读）。
 
-**2. 黄金只读抗断电方案：SquashFS/EROFS + OverlayFS + `/data`**
-哪怕是带日志的 ext4，作为 `/` 根目录长期高频读写后遭遇频繁断电，依然可能损坏 superblock 或让业务配置变成 0 字节！工业级量产设备的铁律是 **“系统区只读，业务数据分家”**：
+**2. 黄金只读抗断电方案：SquashFS/EROFS + OverlayFS + `/data`**哪怕是带日志的 ext4，作为 `/` 根目录长期高频读写后遭遇频繁断电，依然可能损坏 superblock 或让业务配置变成 0 字节！工业级量产设备的铁律是 **“系统区只读，业务数据分家”**：
 
 - **底层（`lowerdir`）**：`rootfs_a` / `rootfs_b` 使用 **SquashFS（高压缩省空间）或 EROFS（Android/现代 Linux 兴起的极速只读文件系统，按需解压随机读性能极佳）**，挂载为 `ro`。物理上根本写不进去，断电一万次也零损坏！
 - **上层可写层（`upperdir`）**：仅用于存放少数必须修改的系统配置（如 `/etc`），指向独立可写分区 `/data/overlay/upper` 或纯内存 `tmpfs`（重启即还原出厂干净状态）。
+#### 核查与边界
+
 - **业务大文件与日志**：直接写向独立 `/data`（ext4 `noatime,commit=1` 或 UBIFS），并为 `/var/log` 配置体积上限或内存环缓冲，避免写爆 Flash 磨损寿命。
 
 ```bash
@@ -601,13 +649,15 @@ exec switch_root /mnt/newroot /sbin/init
 **注意事项**：`upperdir` 与 `workdir` 必须在**同一个挂载点且同一个文件系统**内；此外**切忌在 A/B OTA 升级后盲目保留全量 `/etc` overlay**——否则新固件修改的 `/etc/systemd` 服务或 `/etc/passwd` 会被旧 `upperdir` 里的同名老文件“阴影遮蔽”，引发极难排查的诡异故障！最佳实践是只对 `/etc/NetworkManager`、`/etc/machine-id` 等少数可写子目录做 bind-mount，或直接让整个 `/etc` 保持只读、动态配置统一读写 `/data/etc/`。
 
 ---
-
 ### 第 17 课 `【核心必学】` Buildroot 深度实战：`defconfig`、`BR2_EXTERNAL` 与自定义软件包
+#### 核心内容
+
+**一句话：defconfig、BR2_EXTERNAL 与自定义软件包。**
 
 如果你需要快速为一颗 ARM 或 RISC-V 芯片构建一套体积 10–150 MB、启动飞快、结构透明的定制嵌入式 Linux，**Buildroot** 是最锋利的武器。它的本质是一套优雅的 **Makefile + Kconfig** 引擎。
 
-**1. 为什么绝对不要直接修改 Buildroot 源码目录？**
-初学者最爱直接往 `buildroot/configs/`、`buildroot/package/` 里塞自己的代码，结果半年后想升级 Buildroot LTS 修复内核/OpenSSL 漏洞时，发现冲突根本解不开。**专业做法是 100% 使用 `BR2_EXTERNAL` 外挂树**：
+- **1. 为什么绝对不要直接修改 Buildroot 源码目录？**初学者最爱直接往 `buildroot/configs/`、`buildroot/package/` 里塞自己的代码，结果半年后想升级 Buildroot LTS 修复内核/OpenSSL 漏洞时，发现冲突根本解不开。
+- **专业做法是 100% 使用 `BR2_EXTERNAL` 外挂树**：
 ```text
 my-product-br/                 # 你自己的独立 Git 仓库
 ├── external.desc              # 声明名称: name: MY_GATEWAY
@@ -656,11 +706,14 @@ make -C out -j$(nproc)
 make -C out gw-app-rebuild
 make -C out
 ```
-**Buildroot 的天然局限（必须知道）**：Buildroot 不追踪精细的构建依赖失效——当你改了 `toolchain` 或某底层共享库选项时，通常必须 `make clean && make` 全量重编；它也不擅长给一个镜像同时生成 5 个不同硬件变体的软件包仓库。当你跨过这个阈值，就该请出下一课的重装武器：**Yocto Project**。
+- **Buildroot 的天然局限（必须知道）**：Buildroot 不追踪精细的构建依赖失效——当你改了 `toolchain` 或某底层共享库选项时，通常必须 `make clean && make` 全量重编；它也不擅长给一个镜像同时生成 5 个不同硬件变体的软件包仓库。
+- 当你跨过这个阈值，就该请出下一课的重装武器：**Yocto Project**。
 
 ---
-
 ### 第 18 课 `【核心必学】` Yocto Project / OpenEmbedded 核心：Poky、BitBake、Layers 与 Recipe
+#### 核心内容
+
+**一句话：Poky、BitBake、Layers 与 Recipe。**
 
 **Yocto Project** 不是一个“Linux 发行版”，而是**“制造专属 Linux 发行版的自动化工厂”**。工业网关、车载娱乐/智驾平台、医疗仪器、通信基站以及几乎所有头部 SoC 厂商（NXP、TI、ST、Renesas、AMD/Xilinx）的官方 BSP，都以 Yocto 为一等公民。
 
@@ -670,6 +723,8 @@ make -C out
 - **Poky**：Yocto 官方参考发行版仓库，打包了构建引擎 **BitBake**、核心元层 **`meta`（OE-Core）** 和 **`meta-poky`**。
 - **Layer（层，目录常以 `meta-` 开头）**：模块化叠加的“透明胶片”。常见分层职责：**`meta-openembedded`**（提供海量开源软件配方）、**`meta-freescale` / `meta-st-stm32mp` / `meta-ti`**（SoC 厂商硬件 BSP 层）、**`meta-rauc`**（OTA 功能层）、**`meta-myproduct`**（你自己的产品业务层，永远独立维护）。
 - **Recipe（配方，`.bb` 文件）**：描述“如何获取某个软件包源码、打补丁、配置、编译、打包并安装”的菜谱。**`.bbappend`** 则是Yocto 最强大的非侵入式定制机制——无需修改原厂 `.bb` 文件，只需在自己的层建同名 `.bbappend` 即可追加补丁或修改编译开关。
+#### 核查与边界
+
 - **`MACHINE` 与 `DISTRO`**：**`MACHINE`** 定义“跑在什么硬件上”（CPU 架构、U-Boot、内核、DTB、串口）；**`DISTRO`** 定义“软件发行版长什么样”（用 `systemd` 还是 SysVinit、是否启用 IPv6/Wayland/SELinux、C 库选 glibc 还是 musl）。两者彻底解耦，实现“同一套 DISTRO 一键编译 5 款不同硬件 `MACHINE`”。
 
 **2. 一份简洁的配方 `.bb` 与 `.bbappend` 示例**
@@ -697,13 +752,11 @@ SRC_URI += "file://enable-watchdog.cfg"
 注意：Yocto 4.0（Kirkstone）及 5.0（Scarthgap LTS）之后，**变量覆写语法已从旧式下划线 `_append` 全面切换为冒号 `:append` / `:prepend` / `:remove`**，抄网上老博客代码时务必留意这一语法差异。
 
 ---
-
 ### 第 19 课 `【进阶精通】` Yocto 进阶：sstate-cache、SDK/eSDK、devtool 与 SPDX SBOM 合规
 
 新手用 Yocto 最崩溃的体验是“编一次 3 小时、改一行又要重来”。掌握下面四大进阶武器，才能显著提升 Yocto 构建与迭代效率。
 
-**1. `DL_DIR` 与 `sstate-cache`（Shared State Cache）**
-BitBake 把每个任务（`do_fetch`、`do_compile`、`do_install`、`do_package`）的输入变量、补丁与依赖树算成一个哈希签名。只要签名未变，就直接从 **`SSTATE_DIR`** 秒级解压复用预编译产物！团队最佳实践：
+- **1. `DL_DIR` 与 `sstate-cache`（Shared State Cache）**BitBake 把每个任务（`do_fetch`、`do_compile`、`do_install`、`do_package`）的输入变量、补丁与依赖树算成一个哈希签名。 只要签名未变，就直接从 **`SSTATE_DIR`** 秒级解压复用预编译产物！ 团队最佳实践：
 - 在内网搭建只读 HTTP 镜像供所有工程师共享 CI 编好的 `sstate-cache` 与 `DL_DIR`（源码下载缓存）；
 - 开启 **Hash Equivalence Server（`BB_HASHSERVE`）**，即使上游某包的注释或无关变量变了、输出二进制哈希未变，下游几百个包也无需重编。
 - 排查缓存失效用：`bitbake-diffsigs -t my-image do_rootfs`。
@@ -751,10 +804,9 @@ INCOMPATIBLE_LICENSE = "GPL-3.0-only GPL-3.0-or-later"
 | **SPDX SBOM / CVE** | 基础（`make legal-info` / `pkg-stats`） | **业界标杆**（原生 `create-spdx` / `cve-check`） | 依靠发行版安全公告（APT/USN） |
 | **适合场景** | 1–3 人小团队、SPI-NOR 小系统、快速量产定型设备 | 工业/医疗/车载/长期维护 5–10 年、多硬件 SKU 产品线 | 原型验证、ROS 机器人、边缘 AI 重 Python/CUDA 应用 |
 
-**务实的分阶段演进路线**：初创硬件团队第一代样机用 **Debian** 迅速打通业务演示和客户拿单；产品进入量产定型（硬件固定、需抗断电、体积可控）时，如果团队小且产品单一，果断用 **Buildroot** 半年收口；如果融资后扩充到 3 条以上产品线、需面对欧美客户 EU CRA/SBOM 审计与 5 年以上安全补丁维护，平稳迁移至 **Yocto LTS（如 Scarthgap 5.0）**——并且可以用第 1 课互动实验室的加权评分器随时复核。
+- **务实的分阶段演进路线**：初创硬件团队第一代样机用 **Debian** 迅速打通业务演示和客户拿单；产品进入量产定型（硬件固定、需抗断电、体积可控）时，如果团队小且产品单一，果断用 **Buildroot** 半年收口；如果融资后扩充到 3 条以上产品线、需面对欧美客户 EU CRA/SBOM 审计与 5 年以上安全补丁维护，平稳迁移至 **Yocto LTS（如 Scarthgap 5.0）**——并且可以用第 1 课互动实验室的加权评分器随时复核。
 
 ---
-
 ## 阶段四：深入——极速启动、实时调优、看门狗、A/B OTA 与安全启动（第 21–26 课）
 
 ### 第 21 课 `【进阶精通】` 极速启动工程：从 15 秒压到 2 秒以内的全链路优化
@@ -775,7 +827,8 @@ INCOMPATIBLE_LICENSE = "GPL-3.0-only GPL-3.0-or-later"
 | **RootFS / Init** | 用 **EROFS / 未压缩或 LZ4 SquashFS** 替代 Gzip/XZ 极慢解压；核心业务服务提前拉起（无需死等 `network-online.target` 才显示界面或采传感器）；去掉无用的 Shell 启动脚本、uDev 全量触发与多余 `sleep` | 省 **2–6 s** |
 | **网络** | 静态 IP 或快速 DHCP 客户端（如 `systemd-networkd` / `udhcpc` 并调小初始超时），切勿阻塞业务主进程初始化 | 省 **1–3 s** |
 
-**进阶黑科技——Falcon Mode（U-Boot 猎鹰模式）**：如果连 U-Boot Proper 的 500 ms 都不想等，可以让 **SPL 直接从 Flash 加载并引导 Linux Kernel（跳过完整的 U-Boot）**！代价是调试交互能力降低（通常保留一个按键触发才进完整 U-Boot），但能把上电到内核入口压进 100–300 ms。
+- **进阶黑科技——Falcon Mode（U-Boot 猎鹰模式）**：如果连 U-Boot Proper 的 500 ms 都不想等，可以让 **SPL 直接从 Flash 加载并引导 Linux Kernel（跳过完整的 U-Boot）**！
+- 代价是调试交互能力降低（通常保留一个按键触发才进完整 U-Boot），但能把上电到内核入口压进 100–300 ms。
 
 ---
 
@@ -783,13 +836,12 @@ INCOMPATIBLE_LICENSE = "GPL-3.0-only GPL-3.0-or-later"
 
 嵌入式系统往往在“没有风扇、没有 Swap 分区、Flash 擦写次数有限、RAM 刚好卡死”的严苛条件下 7×24 小时连续运行几年。这一课聚焦三个线上最常见的隐形杀手。
 
-**1. 实时性调优：`PREEMPT_RT` 与核心隔离**
-主线 Linux 6.12 起已将 `PREEMPT_RT` 实时补丁核心部分正式合入主线！开启 `CONFIG_PREEMPT_RT=y` 后，内核中的绝大多数自旋锁会变成可抢占的实时互斥锁，中断处理线程化（Threaded IRQ）。结合以下用户态配置，可将 ARM Cortex-A 上的最坏调度延迟压至数十微秒级：
+- **1. 实时性调优：`PREEMPT_RT` 与核心隔离**主线 Linux 6.12 起已将 `PREEMPT_RT` 实时补丁核心部分正式合入主线！ 开启 `CONFIG_PREEMPT_RT=y` 后，内核中的绝大多数自旋锁会变成可抢占的实时互斥锁，中断处理线程化（Threaded IRQ）。
+- 结合以下用户态配置，可将 ARM Cortex-A 上的最坏调度延迟压至数十微秒级：
 - 在 `bootargs` 中加入 `isolcpus=3 nohz_full=3 rcu_nocbs=3`，把第 3 号 CPU 核心专门腾给高优先级控制任务。
 - 控制线程使用 `SCHED_FIFO` 实时调度策略，并在启动时调用 `mlockall(MCL_CURRENT | MCL_FUTURE)` 锁住内存页，**杜绝运行时缺页中断（Page Fault）引发毫秒级抖动**。
 
-**2. 无 Swap 环境的内存防护：`zram` 与 `cgroup v2`**
-嵌入式设备**严禁在 eMMC/SD/Flash 上开传统 Swap 分区**——那会在几周内写爆 Flash 擦除寿命！如果偶发峰值内存吃紧，更推荐启用内存压缩块设备 **`zram`**（用一点 CPU 把冷内存页按 2:1–3:1 压缩留在 RAM 里）：
+- **2. 无 Swap 环境的内存防护：`zram` 与 `cgroup v2`**嵌入式设备**严禁在 eMMC/SD/Flash 上开传统 Swap 分区**——那会在几周内写爆 Flash 擦除寿命！ 如果偶发峰值内存吃紧，更推荐启用内存压缩块设备 **`zram`**（用一点 CPU 把冷内存页按 2:1–3:1 压缩留在 RAM 里）：
 ```bash
 modprobe zram num_devices=1
 echo lz4 > /sys/block/zram0/comp_algorithm
@@ -809,7 +861,6 @@ mmc extcsd read /dev/mmcblk0 | grep -E "LIFE_TIME|PRE_EOL"
 ```
 
 ---
-
 ### 第 23 课 `【进阶精通】` 远程调试与可观测性：gdbserver、strace、perf 与日志限额
 
 在开发机上可以随时插 JTAG、看串口，但真正上线后，设备挂在工厂车间、风机塔筒或客户屋顶。搭建一套**轻量、低侵入、带资源边界**的调试与可观测工具链，决定你解决现场疑难杂症需要 10 分钟还是 3 天。
@@ -867,8 +918,7 @@ ForwardToSyslog=no
 - **业务健康探测层**：由主控制循环完成一轮真实业务事务（如采集完成、队列未堵、心跳线程有进展）后再调用 `sd_notify(0, "WATCHDOG=1")`，改为基于业务健康状态的喂狗机制。
 - **升级回滚联动层**：如果设备因新固件异常连续触发看门狗复位，必须与下一课的 **U-Boot `bootcount` + `bootlimit`** 联动，自动切回上一健康槽位。
 
-**2. 崩溃黑匣子：`ramoops` / `pstore`（死后留遗言）**
-设备发生 Kernel Panic 后自动硬复位，常规内存里的 `dmesg` 全没了，怎么办？答案是利用 **DRAM 在热复位（Warm Reset）期间内容不会立刻消失的物理特性**！在设备树中划出一段 1–2 MB 的保留内存给 `ramoops`：
+- **2. 崩溃黑匣子：`ramoops` / `pstore`（死后留遗言）**设备发生 Kernel Panic 后自动硬复位，常规内存里的 `dmesg` 全没了，怎么办？ 答案是利用 **DRAM 在热复位（Warm Reset）期间内容不会立刻消失的物理特性**！ 在设备树中划出一段 1–2 MB 的保留内存给 `ramoops`：
 ```dts
 reserved-memory {
     #address-cells = <2>;
@@ -889,6 +939,9 @@ reserved-memory {
 ---
 
 ### 第 25 课 `【进阶精通】` A/B 原子 OTA 升级：RAUC / SWUpdate 与 U-Boot bootcount 自动回滚
+#### 核心内容
+
+**一句话：A/B 原子 OTA 升级。**
 
 原地覆写（In-place Update）自己正在运行的操作系统文件，是嵌入式领域导致升级失败不可用的主要原因——只要升级途中哪怕断一次电、断一次网、或者新固件少了个动态库，设备立刻瘫痪且只能派人去现场刷机。
 
@@ -899,6 +952,8 @@ reserved-memory {
 **1. 主流开源框架横评**
 - **RAUC**：设计清晰简洁，基于 CMS/X.509 签名 `.raucb` 升级包，与 Yocto（`meta-rauc`）/ Buildroot、`systemd`、U-Boot/GRUB 集成度极高，支持 **casync / HTTP 流式差分更新（adaptive streaming）**，是现代工业与物联网首选。
 - **SWUpdate**：高度模块化（支持 Lua 钩子、WebUI 上传、Hawkbit 车队管理、实时加密流式写盘），在存量项目与深度定制场景应用广泛。
+#### 核查与边界
+
 - **OSTree / Aktualizr**：类似“给整个根文件系统做 Git”，文件级硬链接去重省空间，适合大体积发行版或容器宿主机（如 TorizonOS）。
 
 **2. 一份真实的 RAUC 系统配置（`/etc/rauc/system.conf`）**
@@ -956,11 +1011,14 @@ else
   reset
 fi
 ```
-**点睛之笔**：新槽位 B 成功启动后，**绝不能一进 `/sbin/init` 就立刻执行 `rauc status mark-good`！** 一定要等核心业务、网络连通性（如本地数据库可打开、主守护进程心跳正常）验证通过后，再由健康检查脚本执行 `rauc status mark-good` 将 `BOOT_B_LEFT` 重置为 `3`。否则“内核起来了但业务死循环崩溃”的毒包也会被误判为好版本！
+- **点睛之笔**：新槽位 B 成功启动后，**绝不能一进 `/sbin/init` 就立刻执行 `rauc status mark-good`！** 一定要等核心业务、网络连通性（如本地数据库可打开、主守护进程心跳正常）验证通过后，再由健康检查脚本执行 `rauc status mark-good` 将 `BOOT_B_LEFT` 重置为 `3`。
+- 否则“内核起来了但业务死循环崩溃”的毒包也会被误判为好版本！
 
 ---
-
 ### 第 26 课 `【进阶精通】` 嵌入式 Linux 安全启动与量产加固：Verified Boot、dm-verity 与 TEE
+#### 核心内容
+
+**一句话：Verified Boot、dm-verity 与 TEE。**
 
 随着 **EU CRA（欧盟网络弹性法案）** 与 **IEC 62443** 成为工业、能源、医疗和消费电子出海的硬门槛，出厂“默认 `root/root` + 关防火墙 + 明文固件”的时代已经终结。量产安全是一条**从硅片熔丝一直延伸到用户态应用的信任链（Chain of Trust）**：
 
@@ -976,6 +1034,8 @@ fi
 - **硬件信任根（RoT）**：将签核 SPL/BL2 的公钥 SHA-256 哈希烧录入 SoC 一次性可编程熔丝（**eFuse / OTP**，如 NXP HAB/AHAB、ST SSP、Rockchip Secure Boot）。注意：烧熔丝不可逆，**量产测试板先验证全流程再动熔丝！**
 - **内核与设备树校验**：采用第 10 课的 **签名 FIT 镜像**，并让 U-Boot 编译开启 `CONFIG_FIT_SIGNATURE=y`、禁用任意未授权串口命令行中断（或加密码保护/生产环境设 `bootdelay=-2`）。
 - **根文件系统运行时完整性（`dm-verity`）**：签名 FIT 只能保住启动那一刻，万一有人拆下 eMMC 用读卡器改了 `/usr/bin/gw-daemon` 怎么办？**`dm-verity`** 在块设备层维护一棵 **Merkle Hash Tree**，其根哈希（Root Hash）封存在**已签名的 FIT / initramfs** 中。内核每次从 SquashFS 读取 4 KB 块时自动做 SHA-256 校验，发现 1 字节被篡改立刻报 I/O Error 拒绝执行。
+#### 核查与边界
+
 - **TPM 2.0 / TEE（OP-TEE）**：私钥、设备唯一证书与磁盘加密密钥（LUKS/fscrypt）绝不能明文放在 `/data` 里！用外置 **TPM 2.0** 芯片或片内 **ARM TrustZone + OP-TEE** 做密钥封印与签名运算，确保即便攻击者偷走整颗 eMMC 镜像也无法克隆设备身份。
 
 **2. 出厂前必查的 6 条系统加固基线**
@@ -987,7 +1047,6 @@ fi
 6. 在 CI 中保留每版固件的 **SPDX SBOM + CVE 报告**，确保客户报出任意 OpenSSL/BusyBox 漏洞时 2 小时内就能判断产品是否受影响。
 
 ---
-
 ## 阶段五：精通——新板卡 Bring-up、CI/CD、量产烧录、故障复盘与面试通关（第 27–32 课）
 
 ### 第 27 课 `【进阶精通】` 新定制板卡 Bring-up 10 步标准作业清单
@@ -1010,8 +1069,11 @@ fi
 ---
 
 ### 第 28 课 `【进阶精通】` 自动化 CI 固件构建流水线：Docker 可复现构建、QEMU 冒烟与签名归档
+#### 核心内容
 
-“我电脑上编出来的镜像能启动，你编的怎么就报错？”——这句经典噩梦在嵌入式团队比纯软件团队更致命，因为宿主机 GCC、Python、OpenSSL、libelf 版本哪怕差一个小版本就可能让构建崩溃。量产团队的铁律是：**一切出货固件必须由隔离容器里的 CI 服务器自动编译，严禁从工程师个人笔记本拷文件发版。**
+**一句话：“我电脑上编出来的镜像能启动，你编的怎么就报错。**
+
+- ”——这句经典噩梦在嵌入式团队比纯软件团队更致命，因为宿主机 GCC、Python、OpenSSL、libelf 版本哪怕差一个小版本就可能让构建崩溃。 量产团队的铁律是：**一切出货固件必须由隔离容器里的 CI 服务器自动编译，严禁从工程师个人笔记本拷文件发版。**
 
 **1. 最小可复现构建容器设计**
 - 基于固定版本的 **Ubuntu 22.04 LTS**（或 24.04 LTS）构建 `Dockerfile`，锁死构建依赖与 `LC_ALL=C.UTF-8` 时区语言环境。
@@ -1059,10 +1121,11 @@ sign_and_archive:
 - 90 秒内是否成功打印登录提示符 `login:` 且无 `Kernel panic` / `Call trace` / `EXT4-fs error`？
 - 核心守护进程是否处于 `active (running)`？
 - 根文件系统是否真正以 `ro`（SquashFS/EROFS）+ OverlayFS 挂载？
+#### 核查与边界
+
 - 若 CI 涉及 A/B 升级，模拟写入新 bundle → 重启 → 校验新版本 → 模拟故障未标记 good → 验证是否自动回滚至旧槽。
 
 ---
-
 ### 第 29 课 `【进阶精通】` 产线量产烧录与一机一密置备：uuu / bmaptool 与身份注入
 
 研发在桌上刷 3 块板子可以慢慢 `dd`，产线一天要出 5,000 台设备，靠人工 `dd` + 输命令一定会把工厂逼疯，而且极易漏刷序列号、导致几千台设备 **MAC 地址撞车**。
@@ -1110,6 +1173,72 @@ sudo bmaptool copy gw-image.wic /dev/sdX
 
 ### 第 31 课 `【核心必学】` 综合实战结业：端到端无头工业 IoT 网关（Yocto + 只读 SquashFS + RAUC A/B + 签名 FIT）
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+做什么：先不用开发板，解析一份 U-Boot/RAUC 演练状态，验证“当前槽、剩余尝试次数、镜像摘要”三者一致才允许升级。
+
+1. 建文件并确认 Bash 5.x 与 OpenSSL 3.x：
+
+```bash
+mkdir -p gateway-ab-lab && cd gateway-ab-lab
+bash --version && openssl version
+```
+
+2. 保存为 `ab_gate.sh`：
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+# 真实设备从 fw_printenv 读取；本练习用环境文件复现坏槽场景
+BOOT_SLOT="${BOOT_SLOT:-A}"
+TRIES_A="${TRIES_A:-3}"
+TRIES_B="${TRIES_B:-0}"
+BUNDLE="${BUNDLE:-gw-v1.1.0.raucb}"
+EXPECTED="${EXPECTED:-sha256-demo}"
+
+if [[ ! -f "$BUNDLE" ]]; then
+  echo "AB_GATE_FAIL missing_bundle=$BUNDLE"
+  exit 2
+fi
+
+# 训练包没有私钥，所以这里仅比对已下发的摘要清单，不在终端打印凭据
+LINE="$(sha256sum "$BUNDLE")"
+ACTUAL="${LINE%% *}"
+if [[ "$ACTUAL" != "$EXPECTED" ]]; then
+  echo "AB_GATE_FAIL digest_mismatch"
+  exit 3
+fi
+
+case "$BOOT_SLOT" in
+  A) TARGET=B; TARGET_TRIES="$TRIES_B" ;;
+  B) TARGET=A; TARGET_TRIES="$TRIES_A" ;;
+  *) echo "AB_GATE_FAIL invalid_boot_slot=$BOOT_SLOT"; exit 4 ;;
+esac
+
+# 剩余尝试次数为 0 代表目标槽尚未完成启动确认，升级请求必须拒绝
+if (( TARGET_TRIES <= 0 )); then
+  echo "AB_GATE_FAIL target_unconfirmed=$TARGET"
+  exit 5
+fi
+
+echo "AB_GATE_PASS current=$BOOT_SLOT target=$TARGET remaining=$TARGET_TRIES"
+```
+
+3. 运行：先 `printf 'demo-bundle\n' > gw-v1.1.0.raucb`，再执行
+
+```bash
+EXPECTED="$(sha256sum gw-v1.1.0.raucb | cut -d' ' -f1)" TRIES_B=2 bash ab_gate.sh
+```
+
+预期输出：`AB_GATE_PASS current=A target=B remaining=2`。
+
+真实报错：把 `TRIES_B` 改成 `0` 会出现 `AB_GATE_FAIL target_unconfirmed=B`。原因是目标槽尚未被健康服务确认；修法是先在健康检查通过后执行 `rauc status mark-good`，再允许下一轮升级，绝不能跳过确认。
+
+#### 核心内容
+
+**一句话：综合实战结业：端到端无头工业 IoT 网关（Yocto + 只读。**
+
 让我们把前面 30 课的所有知识融会贯通，完整设计并验收一台**可直接投产标准的“无头工业 IoT 边缘网关（`acme-gw-v1`）”**。你可以用 Buildroot 快速复刻这套骨架，或按以下 Yocto 分层落地生产版。
 
 **1. 硬件基准与分区定案（eMMC 4 GB，4 MB 对齐）**
@@ -1126,27 +1255,70 @@ sudo bmaptool copy gw-image.wic /dev/sdX
 
 （在课 1 的互动实验室里选 `eMMC 4 GB` 预设，你会看到几乎一模一样的健康布局）
 
+#### Lv2｜进阶升级（正规大厂分层结构）
+
 **2. 仓库分层目录规范（清晰可协作）**
 ```text
 acme-gw-bsp/
-├── meta-acme-bsp/          # MACHINE=acme-gw-v1、U-Boot 冗余 env、内核 defconfig 与 DTS
-├── meta-acme-distro/       # DISTRO=acme-os（systemd、只读根、nftables、禁 GPLv3、create-spdx）
-├── meta-acme-apps/         # gw-daemon 业务配方、健康检查与 mark-good systemd 服务
-├── ci/                     # Dockerfile、GitLab CI、QEMU 冒烟脚本、bmaptool 打包
-└── docs/                   # Bring-up 报告、分区图、SPDX/CVE 归档与 OTA 回滚演练记录
+├── meta-acme-bsp/          # 机器定义、U-Boot env、内核 DTS
+├── meta-acme-distro/       # systemd、只读根、nftables、SPDX
+├── meta-acme-apps/         # gw-daemon 配方、健康检查与 mark-good
+├── ci/                     # Dockerfile、QEMU 冒烟与 bmaptool 打包
+└── docs/                   # Bring-up、分区图与 OTA 回滚记录
 ```
 
 **3. 端到端 6 步验收 checklist（结业即达标）**
 1. **构建验收**：在干净 Docker 容器中一条命令产出 `.wic` + `.wic.bmap` + `.raucb` + `SPDX SBOM` + `CVE 报告`。
 2. **启动验收**：上电至业务守护进程就绪 ≤ 4 s；`mount` 确认 `/` 为 `squashfs (ro)`，`/data` 独立挂载。
 3. **安全验收**：篡改 `boot_b` 中 `fitImage` 任意 1 字节后强制切到 B 槽，确认 U-Boot 拒启并自动回退至 A 槽；`nmap` 扫描无未授权端口开放。
+#### 核查与边界
+
 4. **A/B OTA 正常升级**：在 A 槽执行 `rauc install gw-v1.1.0.raucb` → 重启进 B 槽 → 健康服务自检通过后执行 `rauc status mark-good` → `fw_printenv` 确认 `BOOT_B_LEFT=3`。
 5. **OTA 毒包防砖演练**：构建一个故意让 `gw-daemon` 启动即崩溃的毒包 `gw-bad.raucb` → 升级并重启 → 确认触发 3 次重启/看门狗后自动回滚回完好的 A 槽。
 6. **断电压力测试**：用程控继电器随机间隔断电重启 **200 次**，验证零文件系统损坏、配置完好且设备自愈在线率 100%。
 
----
+关键增量：把“摘要校验 + 槽位确认 + 回滚计数”固化为发布前门禁，任何一项失败都 fail closed。
 
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+verify_staged_bundle() {
+  local bundle="$1" manifest="$2"
+  local name digest actual
+  # 清单由受控发布流水线生成，只允许白名单文件名进入设备
+  while IFS=$'\t' read -r name digest; do
+    [[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] || return 41
+    [[ "$bundle" == "$name" ]] || continue
+    actual="$(sha256sum "$bundle" | cut -d' ' -f1)"
+    [[ "$actual" == "$digest" ]] || return 42
+    echo "staged_bundle=OK slot_budget=3 rollback=armed"
+    return 0
+  done < "$manifest"
+  return 43
+}
+
+# 用固定测试向量验证通过分支；失败码 42 会阻止 systemd 启动安装服务
+verify_staged_bundle gw-v1.1.0.raucb bundles.sha256
+```
+
+#### Lv3｜准上线加固（Production Readiness Gate）
+
+- 配置与密钥：RAUC 签名私钥只存在于离线签发环境；设备只带公钥和信任链，不把证书口令写进仓库。
+- 可观测与健康检查：启动后上报当前槽、重启计数、只读挂载状态与 NTP 偏差；日志脱敏 Wi-Fi/证书序列。
+- 稳定性：升级前检查 `/data` 余量与写保护，安装超时自动取消；健康服务确认前保留旧槽，绝不先清回滚镜像。
+- 安全与硬件底线：`/` 保持只读，数据区单独挂载并限额；调试串口默认锁闭，量产关未使用网络服务，不留默认口令。
+- 交付与回滚：CI 产出 `.raucb`、SBOM、漏洞与签名报告；发布顺序为 A→试运行→确认→B，禁止跳过 mark-good。
+- 边界与验证：强电/机柜作业交由持证人员并在断电验电挂牌后实施；软件签名无法弥补硬件看门狗和电源掉电保护缺失。
+
+可测验收：① 篡改 bundle 任意 1 字节，门禁必须以非零码拒绝且当前槽不变；② 健康脚本永不确认时，连续 3 次重启后自动回到旧槽并保持 SSH/业务可恢复。  
+简历写法：交付 Yocto 只读根文件系统与 RAUC A/B 升级样板，200 次随机断电演练设备恢复成功率 100%。
+
+---
 ### 第 32 课 `【求职考证】` 嵌入式 Linux / BSP 工程师高频面试 10 题与答题框架
+#### 核心内容
+
+**一句话：嵌入式 Linux / BSP 工程师高频面试 10 题与答题框架。**
 
 掌握了原理和项目还不够，面试时要做到 **“先给结论，再拆层级，最后抛实战细节/数据”**。先独立思考每道题，再点击展开参考答案对照查漏补缺。
 
@@ -1154,8 +1326,12 @@ acme-gw-bsp/
 
 <details>
 <summary>点击查看参考答案</summary>
-**结论：**完整启动链为 BootROM → TPL/SPL（或 TF-A BL2）→ U-Boot Proper（及 BL31/OP-TEE）→ Linux Kernel（解析 DTB）→ 可选 Initramfs → PID 1（init/systemd）→ 业务进程。
-**关键点：**上电时片外 DDR 尚未初始化，CPU 只能跑在片内极小的 SRAM 里（几十至几百 KB），塞不下动辄 1 MB 的完整 U-Boot。因此先由 TPL/SPL 在 SRAM 中初始化关键时钟、PMIC 并完成 DDR 训练与校准，内存就绪后再将完整 U-Boot 搬运至 DDR 跳转。
+**结论：完整启动链**
+
+`BootROM → TPL/SPL（或 TF-A BL2）→ U-Boot Proper（及 BL31/OP-TEE）→ Linux Kernel（解析 DTB）→ 可选 Initramfs → PID 1（init/systemd）→ 业务进程`
+
+- **为什么先跑 TPL/SPL**：上电时片外 DDR 尚未初始化，CPU 只能使用几十至几百 KB 的片内 SRAM，装不下动辄 1 MB 的完整 U-Boot。
+- **交接顺序**：由 TPL/SPL 先在 SRAM 中初始化关键时钟、PMIC，并完成 DDR 训练与校准；内存就绪后，再把完整 U-Boot 搬到 DDR 跳转执行。
 </details>
 
 **Q2：上电后串口停在 `Starting kernel ...` 不动，你会按什么顺序排查？**
@@ -1193,22 +1369,25 @@ FIT 用设备树描述语言把内核、多份 DTB、可选 initramfs 打包成�
 
 <details>
 <summary>点击查看参考答案</summary>
-Raw Flash 无主控 FTL，必须面对擦除块、写前整块擦除、坏块与有限擦写寿命，因此不能直接用 ext4/FAT，应选用 UBIFS（NAND）、JFFS2（小容量 NOR）或 SquashFS（只读）。eMMC/SD 内置主控 FTL，可直接用 ext4、SquashFS、EROFS。
-即使 ext4 带日志，作为可写根目录长期频繁断电仍可能损坏元数据。将根文件系统做成只读 SquashFS/EROFS（断电零损坏），把需要持久化的业务数据独立放在 `/data`（仅必要子目录叠 OverlayFS 或 bind-mount），同时为日志设限额，才能兼顾防断电与 Flash 寿命。
+- **Raw Flash**：无主控 FTL，必须自己面对擦除块、写前整块擦除、坏块与擦写寿命，因此不能直接用 ext4/FAT。NAND 常用 UBIFS，小容量 NOR 用 JFFS2，只读场景用 SquashFS。
+- **eMMC/SD**：内置主控 FTL，可直接使用 ext4、SquashFS 或 EROFS。
+- **掉电安全根文件系统**：即使 ext4 带日志，频繁断电仍可能损坏可写根目录的元数据。根文件系统宜做成只读 SquashFS/EROFS，把持久化数据独立放到 `/data`，仅必要子目录叠 OverlayFS 或 bind-mount，并给日志设限额。
 </details>
 
 **Q7：Buildroot 和 Yocto Project 的核心差异是什么？各自适合什么团队和项目？**
 
 <details>
 <summary>点击查看参考答案</summary>
-Buildroot 基于 Makefile + Kconfig，简单透明、编译快、资源占用低，适合 1–3 人小团队、固定硬件与小容量 Flash（SPI-NOR）的快速量产项目；缺陷是没有原生包级增量缓存、多 SKU 复用与合规 SBOM 偏弱。
-Yocto/OpenEmbedded 基于 BitBake + Layer/Recipe/MACHINE/DISTRO 分层，配合 `sstate-cache`、SDK/eSDK、`devtool` 及原生 `create-spdx`/`cve-check`，学习曲线陡、吃服务器资源，但最适合 3 人以上团队、多型号平台矩阵与 5–10 年长周期（如 EU CRA 合规）的工业/车载/医疗项目。
+- **Buildroot**：基于 Makefile + Kconfig，简单透明、编译快、资源占用低。适合 1–3 人团队、固定硬件和小容量 Flash（如 SPI-NOR）的快速量产；短板是包级增量缓存、多 SKU 复用与合规 SBOM 较弱。
+- **Yocto/OpenEmbedded**：基于 BitBake + Layer/Recipe/MACHINE/DISTRO 分层，提供 `sstate-cache`、SDK/eSDK、`devtool` 及原生 `create-spdx`/`cve-check`。学习曲线陡且吃服务器资源，但适合 3 人以上、多型号平台矩阵和 5–10 年长周期项目，例如工业、车载、医疗与 EU CRA 合规。
 </details>
 
 **Q8：如何设计一套“断电不砖、毒包自愈”的 A/B OTA 升级流程？**
 
 <details>
 <summary>点击查看参考答案</summary>
+#### 核查与边界
+
 核心四要素：① 双槽位分区（A/B）+ 独立 `/data` 分区 + 冗余 U-Boot Env；② 运行 A 槽时将签名升级包（如 RAUC `.raucb`）静默写入 B 槽并校验哈希签名；③ 设置 `BOOT_ORDER="B A"`、`BOOT_B_LEFT=3` 后重启；④ 结合硬件看门狗与 `panic=5`，**必须等待核心业务与网络健康自检通过后**才执行 `mark-good`，否则连续失败 3 次自动切回完好 A 槽。
 </details>
 
@@ -1227,7 +1406,6 @@ Yocto/OpenEmbedded 基于 BitBake + Layer/Recipe/MACHINE/DISTRO 分层，配合 
 </details>
 
 ---
-
 ## 附录
 
 ### 附录 A：核心术语与缩写速查表
@@ -1293,29 +1471,32 @@ ls -la /sys/fs/pstore/
 #### R3 定向补强 · embedded-linux-yocto-uboot-bringup-course
 
 ##### 反适用边界：什么时候不要用
-随机复制的 Yocto layer、bootloader 环境与 kernel 分支未必适配实际开发板；有现成 SDK 且只做应用时先固定厂商版本，不必追主线重写启动链。不要长期关闭开机验证、SELinux 或打开调试串口 root 来让板子跑起来，改用正确设备树、分区与签名并保留恢复。串口能打印不等于内核已稳定：DDR、时钟、电源、存储与 DTB 版本需逐层确认。厂商二进制许可和 GPL 源码义务与系统可启动是两件事；修改分区表前无恢复镜像可能变砖。
+- 随机复制的 Yocto layer、bootloader 环境与 kernel 分支未必适配实际开发板；有现成 SDK 且只做应用时先固定厂商版本，不必追主线重写启动链。 不要长期关闭开机验证、SELinux 或打开调试串口 root 来让板子跑起来，改用正确设备树、分区与签名并保留恢复。
+- 串口能打印不等于内核已稳定：DDR、时钟、电源、存储与 DTB 版本需逐层确认。 厂商二进制许可和 GPL 源码义务与系统可启动是两件事；修改分区表前无恢复镜像可能变砖。
 
 ##### 最小实践闭环：先在 QEMU/官方可恢复板启动
-选课程支持的目标，固定 layer、内核、U-Boot 与工具链提交，记录每层差异。先让串口/日志到用户态，再启用存储、网络和一个服务；故意放错 DTB 节点或 rootfs 路径，确认错误发生在哪阶段并从已知好镜像恢复。完成证据包括 manifest 锁定、构建哈希、启动日志、分区表、内核/DTB 匹配、服务健康、重启两轮和恢复时间；有真实板才做硬件测试，否则在 QEMU 仅验证模拟设备并明确 GPIO/电源未覆盖，不把镜像烧进日常设备。
+- 选课程支持的目标，固定 layer、内核、U-Boot 与工具链提交，记录每层差异。 先让串口/日志到用户态，再启用存储、网络和一个服务；故意放错 DTB 节点或 rootfs 路径，确认错误发生在哪阶段并从已知好镜像恢复。
+- 完成证据包括 manifest 锁定、构建哈希、启动日志、分区表、内核/DTB 匹配、服务健康、重启两轮和恢复时间；有真实板才做硬件测试，否则在 QEMU 仅验证模拟设备并明确 GPIO/电源未覆盖，不把镜像烧进日常设备。
 
 ## 工程要点与常用工具
 
 ### 常见故障复盘：5 个量产案例
 
 1. **“改了 `/etc/systemd/system` 里的配置，升级完 B 槽却没生效！”**
-   **复盘**：团队图省事把整个 `/etc` 做成了持久化 OverlayFS（`upperdir` 放 `/data`）。旧系统曾经改过一次某个 `.service` 文件，结果 OTA 升级到新固件后，`upperdir` 里的旧版本永远“盖”在了 `lowerdir` 的新版本上面！**做法**：让 `/etc` 保持 100% 只读，业务动态配置统一放 `/data/etc/` 或仅对极少数运行时文件（如 `machine-id`、Wi-Fi 密码）做软链/精确 bind-mount。
+  - **复盘**：团队图省事把整个 `/etc` 做成了持久化 OverlayFS（`upperdir` 放 `/data`）。 旧系统曾经改过一次某个 `.service` 文件，结果 OTA 升级到新固件后，`upperdir` 里的旧版本永远“盖”在了 `lowerdir` 的新版本上面！
+  - **做法**：让 `/etc` 保持 100% 只读，业务动态配置统一放 `/data/etc/` 或仅对极少数运行时文件（如 `machine-id`、Wi-Fi 密码）做软链/精确 bind-mount。
 
 2. **“工厂样机 10 台全正常，量产第一批 500 台有 30 台启动随机卡死！”**
-   **复盘**：硬件二供换了同容量不同批次的 DDR4 颗粒，研发只在室温下跑了 `mtest` 几分钟。进高低温箱 60 °C 拷机后时序眼图塌缩！**做法**：每次换料/改板，强制跑满 **12 小时高低温（-20 °C / 室温 / +65 °C）DDR 压力测试与断电重启循环**，别信“参数差不多能兼容”。
+  - **复盘**：硬件二供换了同容量不同批次的 DDR4 颗粒，研发只在室温下跑了 `mtest` 几分钟。 进高低温箱 60 °C 拷机后时序眼图塌缩！ **做法**：每次换料/改板，强制跑满 **12 小时高低温（-20 °C / 室温 / +65 °C）DDR 压力测试与断电重启循环**，别信“参数差不多能兼容”。
 
 3. **“客户现场设备全部掉线，查了半天是 eMMC 分区表从 `mmcblk0` 变成了 `mmcblk1`！”**
-   **复盘**：升级了一次主线 LTS 内核，SDIO/eMMC 驱动异步初始化顺序变了，写死在 `bootargs` 里的 `root=/dev/mmcblk0p4` 直接找不着盘。**做法**：全项目禁用硬编码块设备序号，统一改用 GPT **`PARTUUID=`** 或 **`LABEL=`**。
+  - **复盘**：升级了一次主线 LTS 内核，SDIO/eMMC 驱动异步初始化顺序变了，写死在 `bootargs` 里的 `root=/dev/mmcblk0p4` 直接找不着盘。 **做法**：全项目禁用硬编码块设备序号，统一改用 GPT **`PARTUUID=`** 或 **`LABEL=`**。
 
 4. **“OTA 升级包签了名，结果安全渗透测试还是把设备攻破了！”**
-   **复盘**：只对 FIT 里的 `kernel` 子节点做了哈希签名，忘了签整个 `configuration` 节点，渗透工程师替换了里面的 DTB 注入了恶意 `bootargs` 参数 `init=/bin/sh`。**做法**：永远签整个 `configuration` 节点，并核实 U-Boot `bootdelay` 与物理串口保护策略。
+  - **复盘**：只对 FIT 里的 `kernel` 子节点做了哈希签名，忘了签整个 `configuration` 节点，渗透工程师替换了里面的 DTB 注入了恶意 `bootargs` 参数 `init=/bin/sh`。 **做法**：永远签整个 `configuration` 节点，并核实 U-Boot `bootdelay` 与物理串口保护策略。
 
 5. **“半年后客户报了一个 OpenSSL 高危漏洞，团队花了两周才查清哪些型号用了受影响版本！”**
-   **复盘**：没有做 CI 自动归档 `buildhistory`、`SPDX` 和 `manifest` 清单，靠翻聊天记录猜当时编译时拉的是哪个 commit。**做法**：从第一天起就把 `create-spdx` 与 `cve-check` 写进 CI，每个出货版本号永久绑定一套不可变的构建清单与未 strip 符号表。
+  - **复盘**：没有做 CI 自动归档 `buildhistory`、`SPDX` 和 `manifest` 清单，靠翻聊天记录猜当时编译时拉的是哪个 commit。 **做法**：从第一天起就把 `create-spdx` 与 `cve-check` 写进 CI，每个出货版本号永久绑定一套不可变的构建清单与未 strip 符号表。
 
 ### 随身物理工具箱清单（BSP 工程师背包常备）
 

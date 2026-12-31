@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -466,6 +465,91 @@ html[data-theme="dark"] .dbc_btn { color:#06130c; }
 <ol><li>用两个数据库和一条应用写链路完成 10 万行迁移演练。</li><li>中途制造 CDC 暂停、一条重复事件、一个错误删除和一次切流回滚。</li><li>产出完整时间线：开始/水位/校验/切流/回滚/恢复，所有指标附证据。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把演练做成只有成功路径的 demo；没有失败注入、回滚和值班者执行，真实事故时仍会手忙脚乱。</blockquote>
 <p><strong>验收证据：</strong> 能按目标 RPO/RTO 完成并回滚演练，证明数据/权限/查询/监控全链路正确。 提交脚本/配置、日志、对账、故障注入、SOP 与未验证风险。</p>
+<h4 class="sub-h4">Lv1｜零基础最小版（Python 3.11+）</h4>
+<p><strong>做什么</strong>：模拟 CDC 事件按游标回放，发现重复事件、数据差异或延迟超预算时坚持不切流；全部达标才输出 <code>CUTOVER_READY</code>。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir -p cdc-cutover &amp;&amp; cd cdc-cutover
+python --version
+cat &gt; cutover_gate.py &lt;&lt;&#x27;PY&#x27;
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Event:
+    lsn: int
+    order_id: str
+    amount_cents: int
+
+def build_target(events: list[Event]) -&gt; tuple[dict[str, int], set[int]]:
+    target: dict[str, int] = {}
+    seen: set[int] = set()
+    for event in events:
+        # 以日志位点作为幂等键，重放同一段 CDC 不能重复累加金额
+        if event.lsn in seen:
+            continue
+        seen.add(event.lsn)
+        target[event.order_id] = target.get(event.order_id, 0) + event.amount_cents
+    return target, seen
+
+source = {&quot;ORD-1&quot;: 1200, &quot;ORD-2&quot;: 800, &quot;ORD-3&quot;: 500}
+events = [
+    Event(101, &quot;ORD-1&quot;, 1200),
+    Event(102, &quot;ORD-2&quot;, 800),
+    Event(102, &quot;ORD-2&quot;, 800),
+    Event(103, &quot;ORD-3&quot;, 500),
+]
+target, seen_lsn = build_target(events)
+# 切流必须同时满足数据相等、延迟可控和游标连续三件事
+parity_ok = source == target
+lag_seconds = 4
+sequence_ok = sorted(seen_lsn) == list(range(101, 104))
+decision = &quot;CUTOVER_READY&quot; if parity_ok and sequence_ok and lag_seconds &lt;= 30 else &quot;HOLD&quot;
+print(f&quot;decision={decision} parity={parity_ok} lag={lag_seconds}s&quot;)
+assert decision == &quot;CUTOVER_READY&quot;
+assert sum(target.values()) == 2500
+PY
+python cutover_gate.py</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">decision=CUTOVER_READY parity=True lag=4s</code></pre></div>
+<p><strong>故意改错看坑</strong>：把 <code>Event(103, &quot;ORD-3&quot;, 500)</code> 的 LSN 改成重复的 <code>102</code>，最终总额变成 2000，门禁会因 <code>parity=False</code> 输出 <code>HOLD</code>。原因是重复位点被幂等跳过；修法：核对源库日志位点与采集器 checkpoint，重拉缺失区间后再切流。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">migration-platform/
+├── plan/
+│   ├── expand.sql           # 先加兼容列、索引或新表
+│   ├── backfill/            # 分批回填与断点游标
+│   └── contract.sql         # 验证后再移除旧结构
+├── cdc/
+│   ├── connector/           # 源库日志捕获与位点保存
+│   └── reconciler/          # 幂等应用、差异与延迟告警
+├── backup/
+│   ├── schedule/            # 全量与增量策略
+│   └── restore-drill/       # 定期恢复演练
+├── scripts/cutover_gate.sh  # 对账、秒级延迟、复制槽健康
+└── runbooks/                # 切流、停写与回滚</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>分层</th><th>职责</th><th>失败边界</th></tr></thead><tbody><tr><td><code>plan/</code></td><td>按 expand → backfill → contract 单向推进迁移</td><td>回填断点丢失或双写差异未清零不得 contract</td></tr><tr><td><code>cdc/</code></td><td>捕获源库日志、幂等应用并监控复制延迟</td><td>位点丢失或延迟超阈值即停止切流</td></tr><tr><td><code>backup/restore-drill/</code></td><td>定期做全量与增量恢复演练并记录耗时</td><td>未验证可恢复的备份不算有效备份</td></tr></tbody></table></div>
+<p>PostgreSQL 侧用只读查询确认回填范围与序列差距；先在隔离副本执行并保存输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- 旧表与新表按主键做双向差集，任何一侧多行都不能切流
+WITH old_rows AS (
+  SELECT order_id, amount_cents FROM orders_old
+),
+new_rows AS (
+  SELECT order_id, amount_cents FROM orders_new
+)
+SELECT &#x27;only_old&#x27; AS side, order_id, amount_cents
+FROM (SELECT * FROM old_rows EXCEPT SELECT * FROM new_rows) d
+UNION ALL
+SELECT &#x27;only_new&#x27; AS side, order_id, amount_cents
+FROM (SELECT * FROM new_rows EXCEPT SELECT * FROM old_rows) d
+ORDER BY side, order_id;
+
+-- 检查复制延迟与序列领先值，避免应用切换后主键碰撞
+SELECT application_name, state,
+       pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) AS replay_bytes
+FROM pg_stat_replication;
+SELECT last_value, is_called FROM order_seq;</code></pre></div>
+<p>预期结果：第一条查询返回 <code>0</code> 行；第二组查询中延迟低于门禁阈值，序列值高于目标表最大主键。</p>
+<h4 class="sub-h4">Lv3｜准上线加固清单（Production Readiness Gate）</h4>
+<ul><li class="task-item"><label><input type="checkbox" /> <span><strong>配置隔离</strong>：源/目标 DSN、复制账号与备份密钥走密钥管理，<code>.env.example</code> 只保留占位符和最小权限。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>可观测</strong>：记录 <code>trace_id</code>、批次游标、重复事件数、端到端延迟、对账行数与错误率，业务字段脱敏。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>稳定性</strong>：回填有速率上限和断点续跑；CDC 应用幂等；失败指数退避且有最大年龄告警；停写窗口有硬超时。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>安全底线</strong>：CDC 账号仅授予 <code>REPLICATION</code> 与必要只读权限；连接强制 TLS；SQL 使用参数绑定。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>备份底线</strong>：全量加增量日志、跨故障域保留并加密；每月执行恢复演练，禁止只看到备份成功而没恢复证据。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>切换与回滚</strong>：先扩展 schema，再双写/回填/校验，最后切读切写；保留旧链路和可执行回退脚本。</span></label></li></ul>
+<p><strong>可测验收</strong>：① 注入重复 CDC 事件与 10 万行回填中断，恢复后差集为 0；② 模拟复制延迟超 30 秒时切流门禁 100% 返回 <code>HOLD</code>。</p>
+<p>简历量化表述：构建零停机迁移门禁，结合位点幂等、双向对账与 30 秒延迟阈值，使 10 万行回填中断恢复后的数据差异归零。</p>
 </div></article>
 <article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="career" data-title="第 30 课 面试与答辩：零停机、CDC、PITR 高频追问"><div class="lesson-head"><h3 class="lesson-title">第 30 课 <span class="badge badge-career">【求职考证】</span> 面试与答辩：零停机、CDC、PITR 高频追问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
 <p>面试官会追问：DDL 为什么锁表、Expand-and-Contract 怎么分阶段、双写失败窗口、Debezium 如何保证不丢、CDC 幂等/顺序、PITR 怎么选恢复点、RPO/RTO 如何落地。回答要基于机制、边界、指标和演练，而不是背工具名。</p>
@@ -552,24 +636,23 @@ html[data-theme="dark"] .dbc_btn { color:#06130c; }
 <p>在测试库复制一份旧 schema 与代表性数据，按 expand、双读比对、小批回填、约束、旧列退场写脚本。每批保存游标、失败可重试，应用先在旧格式也能运行，再验证新列值；禁止把整个服务同时切到新 schema。完成证据包括每一步可逆命令、最大锁等待、批处理行数与耗时、并发写时的版本兼容、最终约束拒绝空值的失败记录，及从备份恢复到独立实例后的一笔真实写入。迁移工具版本与支持以官方文档为准，生产只先小流量验证。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-797" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-7-916" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，任何 DDL 先问锁与重写，任何回填先问断点与限速，任何切读先问兼容版本与回滚。第二，双写/CDC 不用幻想 exactly-once：业务唯一键、Outbox、版本、去重、DLQ 和持续对账是基本功。第三，备份要独立、加密、异地、可恢复；PITR 必须有连续日志和目标时间线，空环境演练过才算备份。第四，RPO/RTO 是按业务分级并实测的承诺，不是备份脚本参数。</p>
-<h3 id="sec-7-801" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-920" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车：长事务持 MDL 让一个 ALTER 拖垮全站；gh-ost 双倍磁盘写满/复制延迟失控；回填旧快照覆盖新值；双写一边成功另一边超时反复；CDC 复制槽把源库磁盘写满；消费者先提交 offset 再崩溃；全量备份与 WAL 断开导致 PITR 缺口；切流后回滚发现新库写入无法回旧库。救火先停止扩大写/切流，保持旧新库、日志、位点与配置不动，确认影响窗口和单一操作者；按数据一致性优先处理：暂停同步/写入→核对日志/水位→选择回滚/恢复→业务冒烟→对账→复盘补门禁。</p>
-<h3 id="sec-7-805" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-924" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱：迁移版本工具与历史表、官方 MySQL/PostgreSQL DDL 文档、pt-osc/gh-ost/CONCURRENTLY、备份工具（XtraBackup/pgBackRest/云原生）、binlog/WAL 归档与 PITR、Debezium/Schema Registry、对账/哈希/差分脚本、值班 runbook、监控/告警与回滚练习。</p>
 <p>口诀：先盘点再动手，先兼容后删除；锁超时要短，回填要断点；双写要幂等，CDC 要水位；备份要独立，恢复要空机；切换要灰度，回滚要带数据；宁停不脑裂，证据再放量。</p>
 <p>完成标准：变更可兼容，回填可续跑，CDC 可去重，切流可回滚，备份可空机恢复，RPO/RTO 可实测。</p>
-<h3 id="sec-7-814" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-933" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>CDC</code></strong></td><td>Change Data Capture</td><td>变更数据捕获：盯数据库日志实时同步改动到下游</td></tr><tr><td><strong><code>RPO</code></strong></td><td>Recovery Point Objective</td><td>灾备时最多允许丢多久的数据</td></tr><tr><td><strong><code>RTO</code></strong></td><td>Recovery Time Objective</td><td>灾备时要求多久内恢复服务</td></tr><tr><td><strong><code>WAL</code></strong></td><td>Write-Ahead Logging</td><td>预写日志：改数据前先写顺序日志，防断电丢数据</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr><tr><td><strong><code>SLA</code></strong></td><td>Service Level Agreement</td><td>对外承诺的服务可用率合同（如 <code>99.9%</code>）</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>ETL</code></strong></td><td>Extract, Transform, Load</td><td>数据搬运三步：抽取 → 清洗加工 → 装入数仓</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>ORM</code></strong></td><td>Object-Relational Mapping</td><td>对象关系映射：用代码对象操作数据库少手写 SQL</td></tr></tbody></table></div>
-<h3 id="sec-7-834" class="sub-h3">精通级毕业验收项目与交付标准（数据库零停机迁移、CDC 同步与备份容灾：从 DDL 锁到 PITR 的工程闭环（30 课 + 3 附录））</h3>
+<h3 id="sec-7-953" class="sub-h3">精通级毕业验收项目与交付标准（数据库零停机迁移、CDC 同步与备份容灾：从 DDL 锁到 PITR 的工程闭环（30 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：针对一张典型业务表完成建模、索引设计、执行计划解读与备份恢复演练。核心检验术语：<code>CDC</code>、<code>RPO</code>、<code>RTO</code>、<code>WAL</code>。</li><li><strong>安全与边界红线</strong>：线上改表与删改前先核对 WHERE 条件并在低峰期留回滚方案。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td><code>EXPLAIN</code> 无意外全表扫描，真实在临时库完成一次备份→恢复核对</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>盲目加冗余索引拖慢写入，或从没实际测过备份文件能不能恢复</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "dbc_cdc_v1", "total": 33, "doneKey": "dbc_cdc_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

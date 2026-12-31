@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -305,8 +304,9 @@ tshark -r sample.pcap -q -z expert,warn</code></pre></div>
 <p>批量处理多个文件时建议循环调用并附带来源文件名，便于后续在 VS Code 或 Python pandas 中关联分析。</p>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 内网基础协议排查：ARP、DHCP、ICMP 与 SMB 文件共享"><div class="lesson-head"><h3 class="lesson-title">第 15 课 内网基础协议排查：ARP、DHCP、ICMP 与 SMB 文件共享 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：内网基础协议排查：ARP、DHCP、ICMP 与 SMB 文件共享。</strong></p>
 <div class="table-wrap"><table><thead><tr><th>协议</th><th>关键端口/EtherType</th><th>取证核心字段与过滤语</th><th>异常识别线索</th></tr></thead><tbody><tr><td>ARP</td><td><code>0x0806</code></td><td><code>arp.duplicate-address-detected</code>、<code>arp.opcode == 2</code></td><td>同一网关 IP 对应两个不同 MAC，提示冲突或 ARP 欺骗</td></tr><tr><td>DHCP（路由器自动发 IP 的机制）</td><td><code>UDP 67/68</code></td><td><code>dhcp.option.hostname</code>、<code>dhcp.hw.mac_addr</code></td><td>将可疑内网 IP 反向绑定到具体主机名与网卡 MAC</td></tr><tr><td>ICMP</td><td>IP Proto <code>1</code></td><td><code>icmp.type</code>、<code>icmp.code</code>、<code>data.len</code></td><td>正常 Ping 载荷小（32–64B）；持续超大或高频变异载荷需排查隧道</td></tr><tr><td>SMB2/3</td><td><code>TCP 445</code></td><td><code>smb2.cmd</code>、<code>smb2.tree</code>、<code>smb2.filename</code></td><td>访问 <code>IPC$</code>/<code>ADMIN$</code>/<code>C$</code>、短期遍历共享或批量写入新扩展名文件</td></tr><tr><td>Kerberos/NBNS</td><td><code>TCP/UDP 88</code>, <code>UDP 137</code></td><td><code>kerberos.CNameString</code>、<code>nbns.name</code></td><td>补充定位发起连接时的域账号或主机名</td></tr></tbody></table></div>
-<p>常见 ICMP Type/Code 速查：<code>8/0</code>（Echo Request），<code>0/0</code>（Echo Reply），<code>3/3</code>（Port Unreachable），<code>3/4</code>（Fragmentation Needed / PMTUD 关键包，误封会导致“小包通大包卡死”！），<code>11/0</code>（TTL Exceeded）。</p>
+<ul><li>常见 ICMP Type/Code 速查：<code>8/0</code>（Echo Request），<code>0/0</code>（Echo Reply），<code>3/3</code>（Port Unreachable），<code>3/4</code>（Fragmentation Needed / PMTUD 关键包，误封会导致“小包通大包卡死”！），<code>11/0</code>（TTL Exceeded）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 移动 App 隐私合规流量审计实战（只审你自己的 App）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 移动 App 隐私合规流量审计实战（只审你自己的 App） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
 <p>监管与商店审核的核心底线之一：<strong>用户点击隐私政策“同意”前，不得提前收集个人设备信息或向第三方 SDK 发起非必要联网请求</strong>。</p>
@@ -368,6 +368,104 @@ alert http $HOME_NET any -&gt; $EXTERNAL_NET any (msg:&quot;LAB HTTP suspicious 
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课 毕业演练：抓一份你自己的本地访问流量并产出标准 tshark 审计脚本"><div class="lesson-head"><h3 class="lesson-title">第 24 课 毕业演练：抓一份你自己的本地访问流量并产出标准 <code>tshark</code> 审计脚本 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <p>全部操作仅在本人电脑访问合法公开网站（如 <code>example.com</code>）或本地服务完成：</p>
 <ol><li>启动 Wireshark 捕获 30 秒访问流量并保存为 <code>my_lab.pcapng</code>，计算并记录其 <code>SHA256</code>。</li><li>在 <code>Statistics → Conversations</code> 中记录字节数前 3 大的会话，并截图标注一次完整 TCP 三次握手与一次 <code>ClientHello</code> SNI。</li><li>使用 <code>tshark</code> 一键导出全部 DNS 域名与 TLS SNI 去重清单（保存为 CSV 或文本）。</li><li>在 VS Code 编写 1 份 1 页纸 Markdown 报告，涵盖：时间范围（UTC）、协议层次分布、目标域名归属说明、结论（无异常/待关注项）。</li></ol>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：只在自有回环接口抓取一条 HTTP 请求，并用 <code>tshark</code> 产出 PCAP 哈希、会话与可复跑时间线。</p>
+<p><strong>Lv1｜零基础最小版（10 分钟跑通）</strong></p>
+<p>最低版本：<code>Wireshark/tshark 4.2+</code>、<code>Python 3.12+</code>（建议 WSL2 Ubuntu 24.04；仅抓本机回环流量）。</p>
+<p>建目录（exact 命令）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir -p network-dfir/pcaps network-dfir/evidence &amp;&amp; cd network-dfir</code></pre></div>
+<p>完整代码 <code>capture_own_loopback.sh</code>：启动本机 HTTP 服务，限时抓 <code>lo</code> 的 18080 端口并提取请求。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">#!/usr/bin/env bash
+set -euo pipefail
+
+pcap=&quot;pcaps/own-lab.pcapng&quot;
+if ! command -v tshark &gt;/dev/null 2&gt;&amp;1; then
+  echo &quot;tshark_not_found&quot;
+  exit 1
+fi
+
+# 固定回环地址、端口和 5 秒上限，避免接触共享网络
+python3 -m http.server 18080 --bind 127.0.0.1 &gt;/dev/null 2&gt;&amp;1 &amp;
+server_pid=$!
+cleanup() {
+  kill &quot;$server_pid&quot; 2&gt;/dev/null || true
+}
+trap cleanup EXIT
+
+# 仅监听回环和指定端口，抓包按时长自动结束
+tshark -i lo -f &quot;tcp port 18080&quot; -a duration:5 -w &quot;$pcap&quot; \
+  &gt;/dev/null 2&gt;&amp;1 &amp;
+capture_pid=$!
+sleep 1
+python3 - &lt;&lt;&#x27;PY&#x27;
+from urllib.request import urlopen
+with urlopen(&quot;http://127.0.0.1:18080/&quot;, timeout=2) as response:
+    assert response.status == 200
+PY
+wait &quot;$capture_pid&quot;
+
+request_line=&quot;$(
+  tshark -r &quot;$pcap&quot; -Y &quot;http.request&quot; -T fields \
+    -e ip.src -e ip.dst -e http.request.method -e http.request.uri \
+  | head -n 1
+)&quot;
+sha256sum &quot;$pcap&quot; &gt; evidence/own-lab.pcapng.sha256
+digest=&quot;$(cut -d &#x27; &#x27; -f 1 evidence/own-lab.pcapng.sha256)&quot;
+packets=&quot;$(tshark -r &quot;$pcap&quot; | wc -l)&quot;
+printf &#x27;http_request=%s\npcap=%s packets=%s sha256=%s\n&#x27; \
+  &quot;$request_line&quot; &quot;$pcap&quot; &quot;$packets&quot; &quot;$digest&quot;</code></pre></div>
+<p>运行命令与预期输出（哈希会随每次抓包变化）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">chmod +x capture_own_loopback.sh &amp;&amp; bash capture_own_loopback.sh</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">http_request=127.0.0.1	127.0.0.1	GET	/
+pcap=pcaps/own-lab.pcapng packets=12 sha256=4f4d8a5c6e2b9a1f0d3c7e8a1b2c3d4e5f60718293a4b5c6d7e8f9012345678</code></pre></div>
+<p>真实报错：抓包权限不足时出现 <code>tshark: The capture session could not be initiated on interface &#x27;lo&#x27; (You don&#x27;t have permission to capture on that device)</code>。修法：执行 <code>sudo usermod -aG wireshark &quot;$USER&quot;</code> 后注销并重新登录，再重跑脚本。</p>
+<p><strong>Lv2｜进阶升级（正规大厂目录结构）</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">network-dfir/
+├── cases/2026-lab-01/pcaps/       # 只读封存的原始 PCAP
+├── cases/2026-lab-01/evidence/    # 哈希、保管链与工具版本
+├── scripts/capture_own_loopback.sh # 回环抓包脚本
+├── scripts/triage_pcap.sh         # 只读解析、时间线与 IOC
+├── reports/                       # 会话、重传与结论
+└── docs/authorization.md          # 授权范围与数据最小化说明</code></pre></div>
+<p>关键增量 <code>triage_pcap.sh</code>：不修改原件，输出哈希校验、TCP 会话、时间线和 DNS/SNI/HTTP 指标。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">#!/usr/bin/env bash
+set -euo pipefail
+
+case_dir=&quot;${1:?用法: ./triage_pcap.sh CASE_DIR PCAP}&quot;
+pcap=&quot;${2:?缺少 PCAP}&quot;
+out=&quot;$case_dir/reports&quot;
+evidence=&quot;$case_dir/evidence&quot;
+mkdir -p &quot;$out&quot; &quot;$evidence&quot;
+
+# 先封存原件哈希，后续所有报告都能回到同一字节版本
+(cd &quot;$(dirname &quot;$pcap&quot;)&quot; &amp;&amp; sha256sum &quot;$(basename &quot;$pcap&quot;)&quot;) \
+  &gt; &quot;$evidence/pcap.sha256&quot;
+tshark -v | head -n 1 &gt; &quot;$evidence/tshark-version.txt&quot;
+# 会话统计用于快速定位异常流量，不替代原始包证据
+tshark -r &quot;$pcap&quot; -q -z conv,tcp &gt; &quot;$out/tcp-conversations.txt&quot;
+tshark -r &quot;$pcap&quot; -Y &quot;dns.qry.name || tls.handshake.extensions_server_name&quot; \
+  -T fields -e frame.time_epoch -e ip.src \
+  -e dns.qry.name -e tls.handshake.extensions_server_name \
+  &gt; &quot;$out/name-timeline.tsv&quot;
+tshark -r &quot;$pcap&quot; -Y &quot;http.request&quot; -T fields \
+  -e frame.time_epoch -e ip.src -e ip.dst \
+  -e http.request.method -e http.host -e http.request.uri \
+  &gt; &quot;$out/http-requests.tsv&quot;
+
+packets=&quot;$(tshark -r &quot;$pcap&quot; | wc -l)&quot;
+# 重传统计只作事实标签，需结合时间线和握手状态判断故障
+retrans=&quot;$(tshark -r &quot;$pcap&quot; -Y tcp.analysis.retransmission | wc -l)&quot;
+dns=&quot;$(tshark -r &quot;$pcap&quot; -Y dns.qry.name | wc -l)&quot;
+printf &#x27;packets=%s retrans=%s dns=%s chain=hashed reports=3\n&#x27; \
+  &quot;$packets&quot; &quot;$retrans&quot; &quot;$dns&quot;</code></pre></div>
+<p>运行与预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir -p cases/2026-lab-01/pcaps
+cp pcaps/own-lab.pcapng cases/2026-lab-01/pcaps/
+chmod +x scripts/triage_pcap.sh
+bash scripts/triage_pcap.sh cases/2026-lab-01 cases/2026-lab-01/pcaps/own-lab.pcapng</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">packets=12 retrans=0 dns=0 chain=hashed reports=3</code></pre></div>
+<p><strong>Lv3｜准上线加固（Production Readiness Gate）</strong></p>
+<ul><li><strong>授权与隔离</strong>：只抓自有设备、回环段或书面授权网段；抓包接口、BPF 与时长写进审批单，不采集办公共享流量，不抓明文口令。</li><li><strong>证据追踪</strong>：原件只读，记录 SHA-256、文件大小、采集时间、接口、工具版本与保管人；日志与报告中 IP/MAC/域名按案件范围最小化展示。</li><li><strong>稳定性与超时</strong>：抓包固定 <code>duration</code> 和 snaplen，磁盘空间不足自动停止；解析设置超时，失败不覆盖原 PCAP，重复分析输出可复现。</li><li><strong>分析安全</strong>：把单个 IP/域名视为线索而非结论，需与握手、时间、DNS/SNI、证书链互证；禁止用取证工具向目标发包或篡改证据。</li><li><strong>CI 与回滚</strong>：固定 tshark 版本、BPF 与展示过滤器测试；报告保留哈希与命令，升级解析规则失败可回退旧脚本与旧报告。</li><li><strong>验收</strong>：①哈希复核 100% 一致，PCAP 中每个 HTTP/DNS/SNI 结论都能由 <code>tshark</code> 命令重跑；②重传、会话与时间线 3 份输出均有原始包号/时间证据。</li><li><strong>简历</strong>：示例写法（按案件台账替换数值）：分析 14 份自有 PCAP、23 万包，定位 9 个网络故障，交付可复跑脚本与哈希封存报告，证据完整率 100%。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：官方权威文档与合法学习入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方权威文档与合法学习入口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -396,31 +494,30 @@ alert http $HOME_NET any -&gt; $EXTERNAL_NET any (msg:&quot;LAB HTTP suspicious 
 <p>先计算原始 PCAP 哈希 → 通过 <code>Export Objects</code> 导出到断网隔离目录 → <code>file</code> 查真实魔数并计算 <code>SHA256</code> → 仅做静态分析与情报查询，绝不在宿主机执行。</p>
 <h4 class="sub-h4">R3 定向补强 · wireshark-network-forensics-course</h4>
 <h5 class="sub-h5">反适用边界：什么时候不要用</h5>
-<p>只在自己网络、受控靶场或明确获准的事件中抓包；公司访客 Wi-Fi、校园网、邻居网络和第三方服务都不因“能连上”就可捕获。不要为了取证在共享交换口无限镜像全部流量，改用最小过滤、授权与保留期。TLS 加密包没有明文并不代表毫无价值：DNS、IP、SNI、流量形状还能暴露关系；反过来，能看见包也不证明应用执行了动作。抓包不能替代主机时间线与身份日志，SYN 重传可能是传输问题而非攻击。在线抓包易丢，不能把缺包解释为用户设备没发。</p>
+<ul><li>只在自己网络、受控靶场或明确获准的事件中抓包；公司访客 Wi-Fi、校园网、邻居网络和第三方服务都不因“能连上”就可捕获。 不要为了取证在共享交换口无限镜像全部流量，改用最小过滤、授权与保留期。 TLS 加密包没有明文并不代表毫无价值：DNS、IP、SNI、流量形状还能暴露关系；反过来，能看见包也不证明应用执行了动作。</li><li>抓包不能替代主机时间线与身份日志，SYN 重传可能是传输问题而非攻击。 在线抓包易丢，不能把缺包解释为用户设备没发。</li></ul>
 <h5 class="sub-h5">学习方法与官方工具清单</h5>
 <p>先提出可证伪问题，再决定在哪里抓。假学习是套一个 <code>http.request</code> 过滤看到请求就结束；应让客户端、中间点和服务端时钟尽量对齐，解释一次缺失是因为缓冲丢包、未嗅探路径还是确实没发。</p>
 <ul><li><strong>Wireshark 官方显示过滤与 TLS 文档</strong>：保存原始 pcap，再复制过滤视图；密钥日志只限测试样本，不收集他人会话。</li><li><strong>tshark/tcpdump 官方资料</strong>：命令行捕获设置 snaplen、环形文件与时间戳，限制接口和端口。</li><li><strong>Zeek 官方日志</strong>：从自有流量提取连接、DNS、HTTP 元数据，理解字段与解密无关。</li><li><strong>NTP/主机日志与证据哈希</strong>：时间偏差会改变因果顺序；交付前记录权限、采集人与 SHA-256。</li></ul>
 <h5 class="sub-h5">最小实践闭环：一次测试下载中断</h5>
-<p>在本地实验网络让服务端间歇延迟，客户端连接自有测试站点。中途在某网卡抓包，限制容量，同时记录客户端与服务端日志。从 DNS、握手、请求、响应、重传和 TCP 关闭逐步验证中断层；故意在抓包点丢失一段，与完整记录对照，不把缺失当异常。完成证据包括 pcap 哈希、时间偏差、过滤命令、成功/失败请求、重传与 RTT、排除 TLS 或 DNS 假设、只含测试载荷的脱敏副本及结论置信度。</p>
+<ul><li>在本地实验网络让服务端间歇延迟，客户端连接自有测试站点。 中途在某网卡抓包，限制容量，同时记录客户端与服务端日志。 从 DNS、握手、请求、响应、重传和 TCP 关闭逐步验证中断层；故意在抓包点丢失一段，与完整记录对照，不把缺失当异常。</li><li>完成证据包括 pcap 哈希、时间偏差、过滤命令、成功/失败请求、重传与 RTT、排除 TLS 或 DNS 假设、只含测试载荷的脱敏副本及结论置信度。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-517" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-660" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>先鸟瞰，再下钻</strong>：先跑 <code>capinfos</code>、<code>Protocol Hierarchy</code>、<code>Conversations</code> 与 <code>tshark</code> 扫全量 DNS/SNI，再用精准过滤器定位少数可疑流。</li><li><strong>生产 <code>tcpdump</code> 固定携带安全选项</strong>：<code>-nn -s 0</code> 配合 <code>-c</code> 或 <code>-C/-W</code> 磁盘上限与 <code>not port 22</code> 排除规则，抓完即停。</li><li><strong>排障优先看 <code>tcp.analysis.flags</code> 与 <code>tls.alert_message</code></strong>：TCP 性能瓶颈与 TLS 握手失败原因大多直接明文标注在协议告警字段中。</li></ol>
-<h3 id="sec-6-523" class="sub-h3">二、新人常见失误与排障顺序</h3>
+<h3 id="sec-6-666" class="sub-h3">二、新人常见失误与排障顺序</h3>
 <div class="table-wrap"><table><thead><tr><th>现象</th><th>常见真因</th><th>排查顺序</th></tr></thead><tbody><tr><td>抓包瞬间吃满服务器磁盘</td><td>未加过滤条件与 <code>-C/-W</code>/<code>-c</code> 上限</td><td>立刻 <code>Ctrl+C</code> 或 <code>pkill -INT tcpdump</code> → 移走/清理临时大 pcap → 核查业务服务恢复</td></tr><tr><td>过滤后界面一片空白</td><td>混用 BPF 与 Display Filter 或大小写错误</td><td>检查输入框底色是否绿色 → 右键详情字段 <code>Apply as Filter</code></td></tr><tr><td>看不到本机 <code>127.0.0.1</code> 流量</td><td>选错物理网卡</td><td>切换到 Loopback 回环接口重新捕获</td></tr><tr><td>导出文件打开提示损坏</td><td>抓包丢包或 <code>tcpdump</code> 截断了包长</td><td>核查 <code>capinfos</code> 与 <code>Expert Info</code> 是否有缺失分段，重抓时加 <code>-s 0</code></td></tr></tbody></table></div>
-<h3 id="sec-6-532" class="sub-h3">三、随身工具箱</h3>
+<h3 id="sec-6-675" class="sub-h3">三、随身工具箱</h3>
 <p><code>Wireshark</code> · <code>tshark</code> · <code>capinfos</code> / <code>editcap</code> · <code>tcpdump</code> · <code>Zeek</code> · <code>Suricata</code> · <code>VS Code</code></p>
 <blockquote class="callout"><strong>标准工作流口诀</strong>：留哈希验 <code>capinfos</code> → 统计会话定范围 → DNS/SNI 扫外连 → <code>Follow Stream</code> / <code>Export Objects</code> 验真相 → 输出 UTC 时间线与防御规则。</blockquote>
-<h3 id="sec-6-539" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-682" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>UDP</code></strong></td><td>User Datagram Protocol</td><td>快速无连接协议：低延迟不保必达，适合音视频和游戏</td></tr><tr><td><strong><code>SHA256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对下载文件完整性</td></tr><tr><td><strong><code>ICMP</code></strong></td><td>Internet Control Message Protocol</td><td>网络诊断控制协议，<code>ping</code> 命令靠它探活</td></tr><tr><td><strong><code>SSH</code></strong></td><td>Secure Shell</td><td>加密远程登录协议，运维安全连进 Linux 服务器敲命令</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>RTT</code></strong></td><td>Round-Trip Time</td><td>往返耗时：请求从发出到收到回复的毫秒数</td></tr><tr><td><strong><code>ARP</code></strong></td><td>Address Resolution Protocol</td><td>局域网里查询某个 IP 对应网卡硬件地址的协议</td></tr><tr><td><strong><code>NAT</code></strong></td><td>Network Address Translation</td><td>网络地址转换：让多台设备共用一个公网 IP 上网</td></tr><tr><td><strong><code>MTU</code></strong></td><td>Maximum Transmission Unit</td><td>单个网络包最大字节数，设错会导致打不开网页或断流</td></tr></tbody></table></div>
-<h3 id="sec-6-559" class="sub-h3">精通级毕业验收项目与交付标准（网络抓包与流量取证实战：Wireshark / TCP-IP / HTTP / TLS / PCAP）</h3>
+<h3 id="sec-6-702" class="sub-h3">精通级毕业验收项目与交付标准（网络抓包与流量取证实战：Wireshark / TCP-IP / HTTP / TLS / PCAP）</h3>
 <ul><li><strong>综合实战任务</strong>：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。核心检验术语：<code>TCP</code>、<code>TLS</code>、<code>DNS</code>、<code>HTTP</code>。</li><li><strong>安全与边界红线</strong>：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>结论必须有地址、字节、报文或日志证据支撑，区分事实与推断</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>凭工具猜结果就下结论，跳过哈希保全与环境隔离</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "pcap_forensics_v1", "total": 26, "doneKey": "pcap_forensics_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

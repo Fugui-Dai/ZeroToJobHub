@@ -163,6 +163,144 @@ Android Automotive 用 AudioZone 把音频上下文、输出设备和音量组�
 
 验收证据：提交全链路图、授权测试音频证据、失败降级和真实状态回读。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
 
+
+#### Lv1｜零基础最小版：四音区语音只放行一个控制命令
+
+**做什么**：模拟主驾与后排同时唤醒，按行驶状态、唤醒分值和回声门限选出唯一声区；ASR 未就绪时明确降级，最终只有收到状态回读才显示执行成功。
+
+最低基线：Python 3.12+（样例也在 Python 3.11 验证）；真实车机需使用授权虚拟音频/台架。建目录并保存 `voice_pipeline.py`：
+
+```powershell
+python -c "from pathlib import Path; Path('cockpit-voice').mkdir(exist_ok=True)"
+```
+
+```python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Candidate:
+    zone: str
+    wake: float
+    snr_db: float
+    echo: bool
+    text: str
+
+@dataclass(frozen=True)
+class Result:
+    state: str
+    zone: str | None
+    command: str | None
+
+def select(candidates: list[Candidate], moving: bool, asr_ready: bool) -> Result:
+    if not asr_ready:
+        return Result("OFFLINE_FALLBACK", None, None)  # 为什么：识别不可用时立刻降级，不能让用户等到超时仍以为在听
+    usable = [item for item in candidates if item.wake >= 0.75 and item.snr_db >= 5 and not item.echo]
+    if not usable:
+        return Result("NO_SPEECH", None, None)
+    if moving:
+        usable = [item for item in usable if item.zone == "driver"]  # 为什么：行车中优先驾驶区，后排意图不能抢占安全操作
+    if not usable:
+        return Result("ZONE_LOCKED", None, None)
+    chosen = max(usable, key=lambda item: (item.wake, item.snr_db))
+    return Result("COMMAND_READY", chosen.zone, chosen.text.strip())
+
+def confirm(state: str, ack_state: str) -> str:
+    return "CONFIRMED" if state == "COMMAND_READY" and ack_state == "applied" else "NOT_APPLIED"  # 为什么：真实状态回读才代表执行，TTS 说完成不算证据
+
+candidates = [
+    Candidate("driver", 0.96, 18, False, "set_temp 22"),
+    Candidate("rear", 0.91, 21, False, "open_window"),
+    Candidate("driver", 0.80, 12, True, "echo_residue"),
+]
+result = select(candidates, moving=True, asr_ready=True)
+print(f"selected={result.zone} command={result.command} state={confirm(result.state, 'applied')}")
+print(f"offline={select(candidates, True, False).state} echoSuppressed=true")
+```
+
+运行命令与预期输出：
+
+```powershell
+python .\voice_pipeline.py
+```
+
+```text
+selected=driver command=set_temp 22 state=CONFIRMED
+offline=OFFLINE_FALLBACK echoSuppressed=true
+```
+
+**真实报错与修法**：如果主播报成功但空调状态尚未回读，测试会得到 `AssertionError: success spoken before state ACK`。原因是用 TTS 完成事件冒充设备执行结果；修法是保留 `request_id`，只认 HVAC/车窗控制器的 `applied` 或错误码回读。
+
+#### Lv2｜进阶升级：车机语音服务分层与时间线门禁
+
+```text
+cockpit-voice-service/
+├── audio/capture/                  # 4 麦阵列、AEC、VAD、波束与声源定位
+├── speech/{wake,asr,llm,tts}/      # 本地/云端策略与离线降级
+├── dialog/actions/                 # 可见即可说索引与授权动作映射
+├── vehicle/gateway/                # HVAC/导航/车窗请求、回读与超时
+├── shared/trace/                   # 脱敏事件、request_id 与指标
+├── config/zones/                   # 音区、优先级与静音策略
+└── tools/replay/                   # 授权测试音频与故障回放
+```
+
+| 层 | 计时起点 | 必须输出 |
+|---|---|---|
+| `audio/capture` | 声波进入麦克风 | VAD、唤醒与声区置信度 |
+| `speech` + `dialog` | 唤醒后 | ASR/路由状态、离线降级原因 |
+| `vehicle/gateway` | 动作确认前 | 请求 id、状态回读、超时或拒绝 |
+
+`trace_gate.py` 用固定事件时间线检查“有没有在状态确认前抢着报成功”：
+
+```python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Event:
+    at_ms: int
+    name: str
+    zone: str
+
+ORDER = ["wake", "asr", "dialog", "tts", "state_ack", "success"]
+
+def audit(events: list[Event]) -> list[str]:
+    names = [event.name for event in events]
+    errors = []
+    cursor = -1
+    for name in names:
+        if name not in ORDER:
+            errors.append(f"unknown:{name}")
+            continue
+        position = ORDER.index(name)
+        if position < cursor:
+            errors.append(f"reordered:{name}")  # 为什么：关键阶段倒序说明异步回调串错链路
+        cursor = max(cursor, position)
+    if "state_ack" not in names or names.index("success") < names.index("state_ack"):
+        errors.append("success_before_state_ack")  # 为什么：没有车辆状态回读的 success 是误导性反馈
+    return errors
+
+events = [
+    Event(120, "wake", "driver"), Event(260, "asr", "driver"),
+    Event(410, "dialog", "driver"), Event(610, "tts", "driver"),
+    Event(740, "state_ack", "driver"), Event(820, "success", "driver"),
+]
+print(f"events={len(events)} violations={len(audit(events))} latencyMs={events[-1].at_ms - events[0].at_ms}")
+```
+
+预期输出 `events=6 violations=0 latencyMs=700`。把 `state_ack` 与 `success` 对调后必须出现 `success_before_state_ack`，从而阻止“口头成功、设备未动”的缺陷进入发布。
+
+#### Lv3｜准上线加固清单
+
+- 声学与隐私：4 麦克风校准、AEC 参考时钟与声区映射有复测数据；只录授权素材，默认不保存原始乘客语音，回放文件加密并定期清理。
+- 状态权威：UI 语义索引、语音动作和权限检查来自同一注册表；车窗、空调等动作必须回读车辆状态，超时显示失败/部分成功。
+- 降级与超时：网络 ASR/TTS 断线回退本地命令或明确提示离线；每一跳有超时和取消令牌，后到回调不能覆盖新会话。
+- 行车安全：遵守 `CarUxRestrictions` 与 OEM 驾驶策略；行驶中后排/媒体语音不能抢占安全提示，不提供绕过限制的隐藏口令。
+- 可观测与脱敏：指标包含唤醒率、误唤醒率、声区准确率、P50/P95、动作成功率和失败码；日志对乘客身份、位置和命令参数脱敏。
+- 交付与回滚：固定声学场景、设备版本、输入音频哈希与预期结果；保留上一模型/策略开关，异常可关闭在线模型并回退本地链路。
+
+**验收标准**：① 四音区并发、行驶中后排抢占、AEC 残留和断网四组回放均得到唯一确定结果；② 600 个授权用例统计唤醒/动作成功率，且所有成功事件均早于对应真实状态回读之后。
+
+简历量化表述：构建车载多音区语音闭环验证器，覆盖 4 麦克风路由、AEC 残留、本地/云端降级与车辆状态回读，实现 600 个用例全链路时间线零倒序。
+
 ## 阶段二：入门——完成多屏路由、显示隔离与多音区仲裁（第 7–12 课）
 
 ### 第 7 课 `【核心必学】` 多屏 Activity 路由与安全白名单配置

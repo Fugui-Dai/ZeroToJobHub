@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -507,6 +506,115 @@ html[data-theme="dark"] .mgd_btn { color:#06130c; }
 <blockquote class="callout callout-warning">红线与边界：项目报告不能只贴 CRUD 代码；没有容量、索引和故障证据，就无法证明设计能上线。</blockquote>
 <p><strong>验收证据：</strong> 能交付可复现模型、关键查询 explain、容量表、安全矩阵与恢复演练。 证据中应包含正常/峰值/故障三类数据，并明确仍未验证的真实硬件与生产负载。</p>
 <hr />
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：用 <code>mongosh</code> 建一个带 <code>$jsonSchema</code> 校验的订单文档集合，嵌入商品快照，再用聚合管道算出每个 SKU 的销量与整数分收入。</p>
+<p><strong>Lv1｜零基础最小版</strong></p>
+<p><strong>要求</strong>：MongoDB 8.x 与 <code>mongosh</code>。先建目录并启动本地学习实例后执行：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">mkdir mongo-order-lab
+cd mongo-order-lab</code></pre></div>
+<p>保存为 <code>order_lab.js</code>。订单内嵌商品快照避免商品改价影响历史账，金额统一用整数分：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">javascript</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-javascript">const target = db.getSiblingDB(&quot;mongo_order_lab&quot;);
+target.orders.drop();
+target.createCollection(&quot;orders&quot;, { // 在数据库对象上创建带 JSON Schema 校验器的集合
+  validator: {
+    $jsonSchema: {
+      bsonType: &quot;object&quot;,
+      required: [&quot;_id&quot;, &quot;customerId&quot;, &quot;items&quot;, &quot;status&quot;, &quot;createdAt&quot;],
+      additionalProperties: false,
+      properties: {
+        _id: { bsonType: &quot;string&quot; },
+        customerId: { bsonType: &quot;string&quot; },
+        status: { enum: [&quot;CREATED&quot;, &quot;PAID&quot;, &quot;CANCELLED&quot;] },
+        createdAt: { bsonType: &quot;date&quot; },
+        items: {
+          bsonType: &quot;array&quot;,
+          minItems: 1,
+          items: {
+            bsonType: &quot;object&quot;,
+            required: [&quot;sku&quot;, &quot;qty&quot;, &quot;unitCents&quot;],
+            additionalProperties: false,
+            properties: {
+              sku: { bsonType: &quot;string&quot; },
+              qty: { bsonType: &quot;int&quot;, minimum: 1 },
+              unitCents: { bsonType: &quot;int&quot;, minimum: 0 }
+            }
+          }
+        }
+      }
+    }
+  },
+  validationLevel: &quot;strict&quot;, // 严格校验每次插入和更新，历史脏数据不能继续写入
+  validationAction: &quot;error&quot; // 不合法订单直接报错拒绝，不能静默存成坏文档
+});
+target.orders.insertMany([
+  {
+    _id: &quot;ORD-1&quot;,
+    customerId: &quot;cust-7&quot;,
+    status: &quot;PAID&quot;,
+    createdAt: new Date(&quot;2026-12-30T08:00:00Z&quot;),
+    items: [
+      { sku: &quot;SKU-A&quot;, qty: NumberInt(2), unitCents: NumberInt(9900) },
+      { sku: &quot;SKU-B&quot;, qty: NumberInt(1), unitCents: NumberInt(4500) }
+    ]
+  },
+  {
+    _id: &quot;ORD-2&quot;,
+    customerId: &quot;cust-8&quot;,
+    status: &quot;PAID&quot;,
+    createdAt: new Date(&quot;2026-12-30T09:00:00Z&quot;),
+    items: [{ sku: &quot;SKU-A&quot;, qty: NumberInt(1), unitCents: NumberInt(10000) }]
+  }
+]);
+const report = target.orders.aggregate([
+  { $match: { status: &quot;PAID&quot; } }, // 先筛已支付订单再做聚合，避免未支付项进入营收
+  { $unwind: &quot;$items&quot; }, // 先把数组行展开，才能按 SKU 汇总数量与金额
+  { $group: {
+      _id: &quot;$items.sku&quot;,
+      qty: { $sum: &quot;$items.qty&quot; },
+      revenueCents: { $sum: { $multiply: [&quot;$items.qty&quot;, &quot;$items.unitCents&quot;] } }
+  } },
+  { $sort: { _id: 1 } }
+]).toArray();
+printjson(report);</code></pre></div>
+<p><strong>运行</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">mongosh &quot;mongodb://127.0.0.1:27017/mongo_order_lab&quot; --quiet order_lab.js</code></pre></div>
+<p><strong>预期输出</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[
+  { _id: &#x27;SKU-A&#x27;, qty: 3, revenueCents: 29800 },
+  { _id: &#x27;SKU-B&#x27;, qty: 1, revenueCents: 4500 }
+]</code></pre></div>
+<p><strong>真实报错</strong>：插入 <code>status: &quot;UNKNOWN&quot;</code> 时服务端会报 <code>MongoServerError: Document failed validation</code>。原因不是驱动坏了，而是集合校验拦截了非法枚举；<strong>修法</strong>：应用层仍先校验状态机，再在集合上启用 <code>validationAction: &quot;error&quot;</code> 与服务端 schema 双保险，迁移时用 <code>validationLevel: &quot;moderate&quot;</code> 灰度并记录失败样本。</p>
+<p><strong>Lv2｜进阶升级</strong></p>
+<p><strong>目录</strong>（模型、索引、聚合与执行计划分开，日志不塞进订单文档）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">mongo-order-lab/
+├── schema/orders.js
+├── schema/products.js
+├── indexes/indexes.js
+├── aggregations/sku_revenue.js
+├── seed/seed.js
+└── explain/order-query.txt</code></pre></div>
+<p>给“客户按时间查订单”和“按 SKU 反查订单”建复合索引，再用 <code>explain(&quot;executionStats&quot;)</code> 确认不是集合扫描：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">javascript</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-javascript">const target = db.getSiblingDB(&quot;mongo_order_lab&quot;);
+target.orders.createIndex(
+  { customerId: 1, createdAt: -1 }, // 复合索引匹配“某客户最近订单”的过滤顺序和倒序
+  { name: &quot;customer_recent_orders&quot; }
+);
+target.orders.createIndex(
+  { &quot;items.sku&quot;: 1, createdAt: -1 }, // SKU 加时间的索引支撑商品维度按时间回查
+  { name: &quot;sku_recent_orders&quot; }
+);
+const plan = target.orders.find({ customerId: &quot;cust-7&quot; })
+  .sort({ createdAt: -1 })
+  .limit(10)
+  .explain(&quot;executionStats&quot;); // 查看真实执行统计，不能仅凭 explain 的计划形状判断索引生效
+printjson({
+  winningPlan: plan.queryPlanner.winningPlan,
+  examined: plan.executionStats.totalDocsExamined, // 对比扫描文档数和返回数，检查是否存在过量扫描
+  returned: plan.executionStats.nReturned
+});</code></pre></div>
+<p>日志单独放 <code>order_events</code> 集合并以 <code>{orderId, occurredAt}</code> 建索引，禁止用 <code>$push</code> 无限扩张订单文档到 16 MiB 上限；需要跨文档拼接时用 <code>$lookup</code> 且先限制外层结果集，禁止 <code>$where</code> 执行任意 JavaScript。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li><code>.env.example</code> 只声明副本集连接变量，数据库用户名、密码与 TLS 证书由密钥管理注入并加入 <code>.gitignore</code>；日志不打印支付卡号、地址与完整手机号。</li><li>每次请求生成 <code>request_id</code>，日志记录集合、操作、文档数与耗时；<code>/healthz</code> 查进程，readiness 检查主节点写入与副本延迟，慢查询保留 explain 摘要。</li><li>读请求设 <code>maxTimeMS</code> 和超时，下单使用唯一 <code>_id</code> 与事务写订单、库存，重试幂等；<code>SIGTERM</code> 先停收请求，等待进行中的事务和游标关闭后退出。</li><li>集合校验禁用未知字段，金额用 Decimal128 或整数分且与业务约定一致；连接串启用 TLS 与最小权限角色，所有查询参数绑定，管理接口禁止暴露公网，导出限制字段。</li><li>CI 跑校验规则、索引覆盖、聚合快照与副本切换测试；固定 MongoDB/驱动版本，索引先用后台滚动创建，schema 变更兼容旧文档，失败可按版本回滚应用。</li><li><strong>验收 1</strong>：两笔已支付订单聚合得到 <code>SKU-A=3/29800</code>、<code>SKU-B=1/4500</code>，非法状态文档被服务端拒绝。<strong>验收 2</strong>：客户最近订单查询走 <code>customer_recent_orders</code> 索引，扫描文档数接近返回数，无 <code>COLLSCAN</code> 或内存排序。</li><li><strong>简历</strong>：示例目标：为 1,000 笔订单设计 MongoDB 文档模型，<code>$jsonSchema</code> 覆盖 100%，SKU 报表查询集合扫描 0。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="core" data-title="附录 A SQL ↔ MQL 语法对照速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A SQL ↔ MQL 语法对照速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
@@ -582,24 +690,23 @@ html[data-theme="dark"] .mgd_btn { color:#06130c; }
 <p>检查顺序是“真实文档形状→查询路径→索引→写代价”。不要为每个可能字段建索引；用 schema validation 与迁移把可选字段演进写清，数组会扩张时要考虑引用而不是无限内嵌。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-803" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-7-950" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，先用读路径与增长上限决定嵌入还是引用，再谈索引；任何可能无界的数组都不写进主文档。第二，任何优化先跑 <code>explain(&quot;executionStats&quot;)</code>，用 <code>totalDocsExamined/nReturned</code> 说话，不能凭“加了索引”自我安慰。第三，写关注、事务、变更流与分片全部围绕幂等和故障复盘设计，先想崩溃窗口再想性能。第四，安全默认拒绝：27017 不暴露公网，应用账号不拿 admin，备份必须异地且真恢复。</p>
-<h3 id="sec-7-807" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-954" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车：把日志数组嵌到 16MB；把用户 JSON 原样传入查询导致 <code>$ne</code> 注入；只加连接池导致数据库被打爆；读从库读到旧状态；事务长跑引发锁冲突；没有片键的查询打满所有 shard；备份只拷数据盘不做恢复；Change Streams 先提交 token 后处理事件。排查顺序是：先冻结变更并确认影响租户/时间窗，保存 oplog/profile/慢查询证据，再止血读写或回滚，定位到模型、索引、连接、副本还是路由，修复后用同一负载复验并补告警与演练。</p>
-<h3 id="sec-7-811" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-958" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱用 <code>mongosh</code>、Compass、<code>mongostat/mongotop</code>（以当前版本工具为准）、<code>rs.status()</code>、<code>sh.status()</code>、profiler、<code>explain</code>、mongodump/mongorestore、受控快照与云备份、密钥/证书管理、版本兼容矩阵。组合口诀：先定边界，再定索引；先看计划，再改参数；副本保可用，备份保恢复；事务要幂等，分片看片键；日志用桶，敏感要分类。</p>
 <p>带徒弟验真时，让他在没有生产权限的隔离环境重现一次 COLLSCAN、一次冲突更新和一次从备份恢复，能讲清每一步证据才算真正掌握。</p>
 <p>完成标准：模型有边界，查询有计划，副本有容错，事务有幂等，分片有片键，上线有最小权限，备份能恢复，故障能复盘。</p>
-<h3 id="sec-7-820" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-967" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>RTO</code></strong></td><td>Recovery Time Objective</td><td>灾备时要求多久内恢复服务</td></tr><tr><td><strong><code>RPO</code></strong></td><td>Recovery Point Objective</td><td>灾备时最多允许丢多久的数据</td></tr><tr><td><strong><code>CRUD</code></strong></td><td>Create, Read, Update, Delete</td><td>增、删、改、查，业务软件最基本的四种操作</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr><tr><td><strong><code>KMS</code></strong></td><td>Key Management Service</td><td>密钥管理服务：集中保管、轮换和审计加密主密钥</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>RBAC</code></strong></td><td>Role-Based Access Control</td><td>基于角色的权限控制：权限挂角色，人进角色</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>NoSQL</code></strong></td><td>Not Only SQL</td><td>非关系型数据库统称（Redis/MongoDB 等）</td></tr></tbody></table></div>
-<h3 id="sec-7-840" class="sub-h3">精通级毕业验收项目与交付标准（MongoDB 8.x 文档数据库实战：从 BSON 建模到副本、分片与安全运维（30 课 + 3 附录））</h3>
+<h3 id="sec-7-987" class="sub-h3">精通级毕业验收项目与交付标准（MongoDB 8.x 文档数据库实战：从 BSON 建模到副本、分片与安全运维（30 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：<code>TTL</code>、<code>JSON</code>、<code>TLS</code>、<code>RTO</code>。</li><li><strong>安全与边界红线</strong>：内网隔离部署，设内存上限与防雪崩随机过期。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把缓存当唯一真相来源，或自动提交位移导致故障丢消息</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "mgd_doc_v1", "total": 33, "doneKey": "mgd_doc_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

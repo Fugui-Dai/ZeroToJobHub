@@ -357,11 +357,12 @@ gdb -q ./app ./core.12345 -ex "set debug-file-directory ." -ex "bt full" -ex "qu
 
 <!-- WIDGET:desktop_binary_inspector -->
 
+- 桌面二进制防御分析先看结构和可疑行为，不急着运行。 PE 看 DOS/NT 头、节区、导入/导出、时间戳、签名和资源；ELF 看段、动态依赖、符号、rpath、RELRO/NX/PIE 等加固；Mach-O 看加载命令和签名。
+- 用 `file`、`xxd`、`readelf -h/S/d`、`objdump -d`、`strings -n 8`、`pefile`、`sigcheck` 等静态查看；计算 SHA-256 和 imphash 做样本标识，观察入口点、导入 API（如网络、加密、进程注入相关）、节区熵和签名是否有效。
+- 高熵不自动等于恶意，可能只是压缩/加密资源，要结合路径、签名和上下文。
 
-桌面二进制防御分析先看结构和可疑行为，不急着运行。PE 看 DOS/NT 头、节区、导入/导出、时间戳、签名和资源；ELF 看段、动态依赖、符号、rpath、RELRO/NX/PIE 等加固；Mach-O 看加载命令和签名。用 `file`、`xxd`、`readelf -h/S/d`、`objdump -d`、`strings -n 8`、`pefile`、`sigcheck` 等静态查看；计算 SHA-256 和 imphash 做样本标识，观察入口点、导入 API（如网络、加密、进程注入相关）、节区熵和签名是否有效。高熵不自动等于恶意，可能只是压缩/加密资源，要结合路径、签名和上下文。
-
-YARA 规则要从行为/字符串/结构特征写，先写元数据和可解释条件，例如目标平台 `pe`、特定导入函数集合、可打印字符串和节区特征，再在正常样本上验证误报率；不要只凭一个常见字符串或文件名下结论。生成规则后做标注、版本管理和审查，报告中区分“高置信”“可疑”“需人工”。分析不可信样本要在隔离机/沙箱、禁用自动执行、保存原始证据，不访问真实账号和网络；只做授权防御和恶意样本分析，不提供免杀、绕过防护或破解步骤。验收产出是一份样本报告：哈希、文件结构、导入、签名、字符串、YARA 规则、误报验证和处置建议。
-
+- YARA 规则要从行为/字符串/结构特征写，先写元数据和可解释条件，例如目标平台 `pe`、特定导入函数集合、可打印字符串和节区特征，再在正常样本上验证误报率；不要只凭一个常见字符串或文件名下结论。 生成规则后做标注、版本管理和审查，报告中区分“高置信”“可疑”“需人工”。
+- 分析不可信样本要在隔离机/沙箱、禁用自动执行、保存原始证据，不访问真实账号和网络；只做授权防御和恶意样本分析，不提供免杀、绕过防护或破解步骤。 验收产出是一份样本报告：哈希、文件结构、导入、签名、字符串、YARA 规则、误报验证和处置建议。
 ## 阶段四：蓝队防御性恶意样本取证与现代桌面软件加固（第 19–24 课）
 
 ### 第 19 课 蓝队恶意样本静态初筛 SOP（断网安全取证流程） `【核心必学】`
@@ -451,6 +452,163 @@ gcc -O2 -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,
 
 > **配套实战工程**：[binary-app-auditor](../../projects/binary-app-auditor/README.md) 可直接运行。建议动手：用自有 PE/ELF 练 ASLR、DEP、RWX 与 CI 门禁。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：编译自有可控崩溃程序，完成符号化回溯、构建加固检查与正负语料 YARA 误报门禁。
+
+**Lv1｜零基础最小版（10 分钟跑通）**
+
+最低版本：`Ubuntu 24.04`、`GCC 13+`、`GDB 15+`、`binutils 2.42+`；只分析自有源码与构建物。
+
+建目录（exact 命令）：
+
+```bash
+mkdir -p desktop-defense/{src,bin,reports,scripts,rules,corpus} && cd desktop-defense
+```
+
+完整代码 `crash_trace.sh`：编译加固的自有样本，触发可控空指针崩溃并保存栈帧与段属性。
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$PWD"
+cat > "$root/src/crash_demo.c" <<'C'
+#include <stdio.h>
+
+static void crash_now(void) {
+    volatile int *ptr = 0;
+    *ptr = 1;
+}
+
+int main(void) {
+    char marker[16] = "own-lab";
+    (void)marker;
+    puts("before crash");
+    crash_now();
+    return 0;
+}
+C
+
+gcc -g -O0 -fno-omit-frame-pointer \
+  -fstack-protector-strong -fPIE -pie \
+  -Wl,-z,relro,-z,now -D_FORTIFY_SOURCE=2 \
+  -o "$root/bin/crash_demo" "$root/src/crash_demo.c"
+
+# 仅运行自有崩溃样本；把 GDB 输出写入文件，避免噪声混入终端摘要
+gdb -q -batch -ex run -ex "bt 3" -ex quit \
+  "$root/bin/crash_demo" \
+  > "$root/reports/crash-backtrace.txt" 2>&1 || true
+readelf -W -l "$root/bin/crash_demo" \
+  > "$root/reports/program-headers.txt"
+readelf -d "$root/bin/crash_demo" \
+  > "$root/reports/dynamic.txt"
+
+# 把加固产物检查写成可重复脚本，CI 不再依赖人工目测
+# 自动断言 RELRO、NX 与符号栈，加固标志缺失时直接失败
+grep -q 'GNU_RELRO' "$root/reports/program-headers.txt"
+grep -q 'BIND_NOW' "$root/reports/dynamic.txt"
+! grep 'GNU_STACK' "$root/reports/program-headers.txt" | grep -q 'RWE'
+grep -q 'crash_now' "$root/reports/crash-backtrace.txt"
+
+printf 'crash_signal=SIGSEGV backtrace_hit=crash_now relro=yes nx=yes\n'
+```
+
+运行命令与预期输出：
+
+```bash
+chmod +x crash_trace.sh && bash crash_trace.sh
+```
+
+```text
+crash_signal=SIGSEGV backtrace_hit=crash_now relro=yes nx=yes
+```
+
+`before crash` 已保存在 `reports/crash-backtrace.txt`，不会再次写到标准输出。
+
+真实报错：缺少调试器时出现 `gdb: command not found`。修法：执行 `sudo apt-get update && sudo apt-get install -y build-essential binutils gdb`，再重跑脚本。
+
+**Lv2｜进阶升级（正规大厂目录结构）**
+
+```text
+desktop-defense/
+├── src/crash_demo.c             # 自有可控崩溃样本
+├── bin/crash_demo               # 加固后的调试产物
+├── reports/crash-backtrace.txt  # 符号化栈帧
+├── rules/demo.yar               # 自有语料检测规则
+├── corpus/{positive,negative}/  # 2 正例与 5 负例
+├── scripts/hardening_gate.sh    # 加固与 YARA 门禁
+└── .github/workflows/build.yml  # 固定工具链与误报回归
+```
+
+关键增量 `hardening_gate.sh`：同时校验 PIE、RELRO、NX、Canary 与 YARA 正负样本。
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+binary="${1:?用法: ./hardening_gate.sh BIN}"
+mkdir -p rules reports corpus/positive corpus/negative
+
+cat > rules/demo.yar <<'YAR'
+rule own_lab_marker {
+    meta:
+        scope = "own-lab"
+    strings:
+        $marker = "ZTJH_YARA_POS" ascii
+    condition:
+        $marker
+}
+YAR
+printf 'own sample ZTJH_YARA_POS one\n' > corpus/positive/p1.bin
+printf 'own sample ZTJH_YARA_POS two\n' > corpus/positive/p2.bin
+for index in 1 2 3 4 5; do
+  printf 'benign sample %s\n' "$index" > "corpus/negative/n${index}.bin"
+done
+
+positive="$(yara -r rules/demo.yar corpus/positive | wc -l)"
+negative="$(yara -r rules/demo.yar corpus/negative | wc -l)"
+# 先跑正负语料再检查二进制，误报会让门禁立即退出
+# 正例必须全部命中，负例必须零误报，规则才允许进入 CI
+test "$positive" -eq 2
+test "$negative" -eq 0
+
+# 用 readelf 证据核对编译器加固项，不靠源码注释猜测
+readelf -h "$binary" > reports/header.txt
+readelf -W -l "$binary" > reports/segments.txt
+readelf -d "$binary" > reports/dynamic.txt
+readelf -sW "$binary" > reports/symbols.txt
+grep -q 'Type:.*DYN' reports/header.txt
+grep -q 'GNU_RELRO' reports/segments.txt
+grep -q 'BIND_NOW' reports/dynamic.txt
+! grep 'GNU_STACK' reports/segments.txt | grep -q 'RWE'
+grep -q '__stack_chk_fail' reports/symbols.txt
+
+printf 'yara_pos=%s yara_neg_fp=%s pie=yes relro=full nx=yes canary=yes\n' \
+  "$positive" "$negative"
+```
+
+运行与预期输出：
+
+```bash
+chmod +x hardening_gate.sh
+bash hardening_gate.sh bin/crash_demo
+```
+
+```text
+yara_pos=2 yara_neg_fp=0 pie=yes relro=full nx=yes canary=yes
+```
+
+**Lv3｜准上线加固（Production Readiness Gate）**
+
+- **样本与密钥隔离**：只处理自有源码、隔离构建副本与自制语料；生产符号文件、崩溃转储和私有令牌不放 Git，仓库仅保留脱敏摘要。
+- **证据与追踪**：记录二进制 SHA-256、编译器版本、完整编译参数、崩溃地址、符号位置与 YARA 版本；日志隐藏原始终端路径和用户标识。
+- **稳定性与超时**：GDB/符号化命令设超时与指令数上限，崩溃样本禁止联网；构建可复现并保留失败转储哈希，重复运行互不覆盖。
+- **安全边界**：不调试生产系统或他人二进制，不运行未知样本；禁用 `strcpy/sprintf` 等危险写法作正例，YARA 规则只匹配自有标记。
+- **CI 与回滚**：CI 固定工具链，检查 Canary/PIE/RELRO/NX 与正负语料；误报或加固标志缺失即阻断，发布产物保留旧构建哈希供回滚。
+- **验收**：①符号化栈帧能定位到 `crash_demo.c` 的行号与 `crash_now`；②YARA 命中 2 个自有正样本、5 个负样本误报 0，四项加固标志齐全。
+- **简历**：示例写法（按构建报告替换数值）：加固 11 个自有 C/C++ 程序，还原 8 个崩溃，编写 15 条 YARA 规则且误报 0，构建加固门禁覆盖率 100%。
+
 ## 附录与自测
 
 ### 附录 A：官方权威文档与合法工具入口
@@ -488,7 +646,8 @@ gcc -O2 -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,
 #### R3 定向补强 · desktop-binary-analysis-defense-course
 
 ##### 反适用边界：什么时候不要用
-只分析自编译版本、公开教学样机或书面授权的样本；不要移除商业保护、绕过许可证、提取他人密钥或对未授权设备植入调试。哈希命中与字符串出现“powershell”只能提供线索，不能单独定性；无网络不等于安全，宏、压缩包与解释器都可能继续投递。分析可疑程序改用隔离虚拟机、无共享剪贴板和快照，不在日常主机直接双击。静态与动态结果冲突时先核对架构、加壳、加载器和环境差异，不选符合偏见的那个。防御目标是识别行为、影响和修补，不生成破坏载荷。
+- 只分析自编译版本、公开教学样机或书面授权的样本；不要移除商业保护、绕过许可证、提取他人密钥或对未授权设备植入调试。 哈希命中与字符串出现“powershell”只能提供线索，不能单独定性；无网络不等于安全，宏、压缩包与解释器都可能继续投递。 分析可疑程序改用隔离虚拟机、无共享剪贴板和快照，不在日常主机直接双击。
+- 静态与动态结果冲突时先核对架构、加壳、加载器和环境差异，不选符合偏见的那个。 防御目标是识别行为、影响和修补，不生成破坏载荷。
 
 ##### 官方工具清单
 - **Ghidra、x64dbg/WinDbg、GNU binutils 官方资料**：保留只读副本，记录版本、架构、基址与哈希；符号来源可信。
@@ -498,7 +657,8 @@ gcc -O2 -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,
 - **虚拟化平台官方快照/隔离网络文档**：每样本从干净快照，主机剪贴板与共享目录关闭。
 
 ##### 最小实践闭环：自有启动器的行为报告
-写一个读取配置、落文件并访问本地模拟 HTTP 的无害小程序，故意加一个不易发现的延迟分支。静态预测导入与字符串线索，动态记录进程、文件、网络，验证哪条假设错了。完成证据包括样本来源与哈希、隔离措施、只读报告、行为时间线、最少必要权限、误报反例、与正常软件重叠项、修补建议和验证结果；不做真实账户登录，不向公网目标发包。
+- 写一个读取配置、落文件并访问本地模拟 HTTP 的无害小程序，故意加一个不易发现的延迟分支。 静态预测导入与字符串线索，动态记录进程、文件、网络，验证哪条假设错了。
+- 完成证据包括样本来源与哈希、隔离措施、只读报告、行为时间线、最少必要权限、误报反例、与正常软件重叠项、修补建议和验证结果；不做真实账户登录，不向公网目标发包。
 
 ## 实战要点与随身工具箱
 

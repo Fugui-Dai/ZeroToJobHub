@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -70,19 +69,21 @@
 <blockquote class="callout callout-warning"><strong>前置与边界</strong>：JNI 不是独立语言。建议先完成 <a href="../kotlin-zero-to-job/Kotlin_零基础到精通与跨平台实战教程.html">《Kotlin 基础》</a>、<a href="../c-zero-to-job/index.html">《C 语言》</a> 与 <a href="../cpp-zero-to-job/cpp_full_course.html">《C++》</a>，写过 Android 应用后衔接 <a href="../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html">《Android 应用开发》</a>。本课的 Frida、anti-debug、so 加固等内容只用于自有应用的可靠性测试、合法安全审计与产品防篡改，不用于绕过他人访问控制、制作外挂、破解商业软件或规避 DRM。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：零基础破冰——认识 JNI/NDK 与第一个 Native 调用（第 1–6 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 JNI 与 Android NDK 是什么，何时才值得用"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> JNI 与 Android NDK 是什么，何时才值得用</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>JNI（Java Native Interface）是 JVM 提供的跨语言约定，让 Java/Kotlin 可以调用 native 函数，也让 native 代码访问 Java 对象、字段和方法。Android NDK（Native Development Kit）则是 Android 上编译 C/C++、使用系统 native API 和打包 <code>.so</code> 的工具集合。</p>
+<p><strong>一句话：JNI 与 Android NDK 是什么，何时才值得用。</strong></p>
+<ul><li>JNI（Java Native Interface）是 JVM 提供的跨语言约定，让 Java/Kotlin 可以调用 native 函数，也让 native 代码访问 Java 对象、字段和方法。</li><li>Android NDK（Native Development Kit）则是 Android 上编译 C/C++、使用系统 native API 和打包 <code>.so</code> 的工具集合。</li></ul>
 <p>两者不是同义词：JNI 定义“怎么跨界调用”，NDK 定义“在 Android 上怎么编译、链接、调试和发布”。</p>
 <div class="table-wrap"><table><thead><tr><th>方案</th><th>适合场景</th><th>不适合或高风险场景</th></tr></thead><tbody><tr><td>Kotlin/Java</td><td>业务状态、页面、数据库、网络、普通算法</td><td>每帧大量超稠密计算、复用成熟 C/C++ 库且 Java 无可接受替代</td></tr><tr><td>JNI + C/C++ / NDK</td><td>音视频编解码、图形引擎、SIMD、传感器高频路径、工业算法库</td><td>小项目仅为了“快”、缺乏内存与发布维护能力的团队</td></tr><tr><td>Rust + JNI/UniFFI</td><td>新 native 核心、重视内存安全、愿意维护跨语言接口</td><td>团队完全不熟 Rust；既有 C++ 依赖需要长期 FFI 协作</td></tr></tbody></table></div>
-<p>是否使用 NDK 要算总成本：每次跨越 JNI 都有固定开销，逐字段/逐像素调用往往比在 Kotlin 里直接处理更慢；一个 native 崩溃可能带走整个进程；CPU 架构、STL、包体、符号与 16 KB 页对齐都要进入 CI。只有计算量足够大、能整批传数据，或必须访问仅 NDK 暴露的 API 时，收益才可能覆盖成本。</p>
-<p>设计边界时先问四件事：输入输出能否用稳定的 C ABI 或少量 JNI 调用表达？谁拥有 native 内存？异常如何转换为 Java 异常？线程从哪里创建、怎样 attach 和退出？如果答案模糊，先把接口画成薄层：Kotlin 负责生命周期与业务状态，C++ 用 RAII 管理资源，JNI 只做参数校验、类型转换和错误映射。</p>
+<ul><li>是否使用 NDK 要算总成本：每次跨越 JNI 都有固定开销，逐字段/逐像素调用往往比在 Kotlin 里直接处理更慢；一个 native 崩溃可能带走整个进程；CPU 架构、STL、包体、符号与 16 KB 页对齐都要进入 CI。</li><li>只有计算量足够大、能整批传数据，或必须访问仅 NDK 暴露的 API 时，收益才可能覆盖成本。</li></ul>
+<ul><li>设计边界时先问四件事：输入输出能否用稳定的 C ABI 或少量 JNI 调用表达？ 谁拥有 native 内存？ 异常如何转换为 Java 异常？ 线程从哪里创建、怎样 attach 和退出？</li><li>如果答案模糊，先把接口画成薄层：Kotlin 负责生命周期与业务状态，C++ 用 RAII 管理资源，JNI 只做参数校验、类型转换和错误映射。</li></ul>
 <p>跨语言接口还要可观察。先定义计数器、版本号和错误码，再接入原有 <a href="../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html">《Android 应用开发》</a> 的页面路径；不要一开始就用 native 重写所有业务。小步验证“构建可重复、崩溃可定位、升级可兼容”，比追求一个看似神秘的“高性能”标签更重要。</p>
 
 <figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/jni-ndk-course/01-jni-java-cpp-bridge.webp" data-ztjh-cap="Android JNI/NDK 跨语言桥梁"><img src="../../assets/illustrations/jni-ndk-course/01-jni-java-cpp-bridge.webp" alt="Android JNI/NDK 跨语言桥梁" loading="lazy" decoding="async" /><figcaption>Android JNI/NDK 跨语言桥梁</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 三端环境、动态库差异与 NDK r26/r27/r28 选型"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> 三端环境、动态库差异与 NDK r26/r27/r28 选型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<p>桌面动态库在 Windows 是 <code>.dll</code>，macOS 是 <code>.dylib</code>，Linux/Android 是 <code>.so</code>；导出符号、运行时库和调用约定不同。Android 的 C++ 不能把桌面二进制直接复制进 APK，必须用 NDK 交叉编译为目标 ABI。学习安装可以并行理解，但发布必须锁定一套可复现的 Android 工具链。</p>
+<p><strong>一句话：三端环境、动态库差异与 NDK r26/r27/r28 选型。</strong></p>
+<ul><li>桌面动态库在 Windows 是 <code>.dll</code>，macOS 是 <code>.dylib</code>，Linux/Android 是 <code>.so</code>；导出符号、运行时库和调用约定不同。 Android 的 C++ 不能把桌面二进制直接复制进 APK，必须用 NDK 交叉编译为目标 ABI。</li><li>学习安装可以并行理解，但发布必须锁定一套可复现的 Android 工具链。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>项目</th><th>要确认的事实</th><th>常见误区</th></tr></thead><tbody><tr><td>JDK / Android Studio</td><td>Gradle、AGP、SDK 与 Kotlin 版本兼容</td><td>只装 Android Studio 却未安装对应 SDK Platform</td></tr><tr><td>NDK</td><td>使用项目批准的 <code>ndkVersion</code> 与许可证</td><td>自动下载“latest”导致不同机器产物漂移</td></tr><tr><td>CMake / Ninja</td><td>SDK Manager 中可复现的工具版本</td><td>混用系统 CMake、Ninja 与 NDK toolchain</td></tr><tr><td>目标 ABI</td><td><code>arm64-v8a</code> 为主，按产品决定 32 位与模拟器</td><td>把宿主机 x86_64 <code>.so</code> 误当 Android 库</td></tr></tbody></table></div>
-<p><code>NDK r26</code>、<code>NDK r27</code>、<code>NDK r28</code> 是工具链代际，不是 Kotlin 版本。项目可以因旧依赖暂时继续使用 r26/r27，但新项目应评估当前稳定版；不同版本对 CMake、libc++、编译器告警与 16 KB 页行为可能不同。升级前读官方变更说明，保存 <code>ndkVersion</code>、CMake 版本、CMakePresets 或工具链哈希，并在目标 ABI 上重建、测试与扫描。</p>
+<ul><li><code>NDK r26</code>、<code>NDK r27</code>、<code>NDK r28</code> 是工具链代际，不是 Kotlin 版本。 项目可以因旧依赖暂时继续使用 r26/r27，但新项目应评估当前稳定版；不同版本对 CMake、libc++、编译器告警与 16 KB 页行为可能不同。</li><li>升级前读官方变更说明，保存 <code>ndkVersion</code>、CMake 版本、CMakePresets 或工具链哈希，并在目标 ABI 上重建、测试与扫描。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">kotlin</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-kotlin">// module build.gradle.kts 示例：版本必须从已安装、已批准的 NDK 中选择
 android {
     ndkVersion = &quot;REPLACE_WITH_INSTALLED_NDK_VERSION&quot;
@@ -100,10 +101,11 @@ android {
         }
     }
 }</code></pre></div>
-<p>环境验收分四步：确认 <code>ANDROID_NDK_HOME</code> 或项目配置指向预期目录；在干净构建目录编译一个最小库；用 <code>unzip -l</code> 检查 APK 内 <code>lib/&lt;abi&gt;/*.so</code>；在对应设备或模拟器加载并调用。不要把“CMake configure 成功”当成 ABI 正确，还要检查实际 ELF 架构、依赖库和动态加载结果。</p>
+<ul><li>环境验收分四步：确认 <code>ANDROID_NDK_HOME</code> 或项目配置指向预期目录；在干净构建目录编译一个最小库；用 <code>unzip -l</code> 检查 APK 内 <code>lib/&lt;abi&gt;/*.so</code>；在对应设备或模拟器加载并调用。</li><li>不要把“CMake configure 成功”当成 ABI 正确，还要检查实际 ELF 架构、依赖库和动态加载结果。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 第一个 JNI Hello World：Kotlin external 到 C"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【零基础必修】</span> 第一个 JNI Hello World：Kotlin external 到 C</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<p>最小闭环由四部分组成：Kotlin 声明 <code>external fun</code> 并通过 <code>System.loadLibrary</code> 加载库；C/C++ 实现固定导出符号；Gradle/CMake 编译出目标 ABI 的 <code>.so</code>；应用在正确时机加载并调用。静态注册的函数名由包名、类名和方法名编码，所以重构包名或类名后必须同步更新 native 符号。</p>
+<p><strong>一句话：第一个 JNI Hello World：Kotlin external 到 C。</strong></p>
+<ul><li>最小闭环由四部分组成：Kotlin 声明 <code>external fun</code> 并通过 <code>System.loadLibrary</code> 加载库；C/C++ 实现固定导出符号；Gradle/CMake 编译出目标 ABI 的 <code>.so</code>；应用在正确时机加载并调用。</li><li>静态注册的函数名由包名、类名和方法名编码，所以重构包名或类名后必须同步更新 native 符号。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">kotlin</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-kotlin">package com.example.jnidemo
 
 object NativeBridge {
@@ -120,15 +122,16 @@ Java_com_example_jnidemo_NativeBridge_stringFromNative(
     snprintf(buffer, sizeof(buffer), &quot;value=%d&quot;, (int)value);
     return (*env)-&gt;NewStringUTF(env, buffer);
 }</code></pre></div>
-<p><code>JNIEXPORT</code> 保证符号可导出，<code>JNICALL</code> 匹配平台调用约定，<code>JNIEnv*</code> 是当前线程访问 JVM 的入口，<code>jobject thiz</code> 在 Kotlin <code>object</code> 静态方法和实例方法上有细微差别，需要按实际声明验证。<code>NewStringUTF</code> 接收 Modified UTF-8，不应拿普通 UTF-8 字符串随意越过边界；本课的简单 ASCII 输出只用于验证链路。</p>
+<ul><li><code>JNIEXPORT</code> 保证符号可导出，<code>JNICALL</code> 匹配平台调用约定，<code>JNIEnv*</code> 是当前线程访问 JVM 的入口，<code>jobject thiz</code> 在 Kotlin <code>object</code> 静态方法和实例方法上有细微差别，需要按实际声明验证。</li><li><code>NewStringUTF</code> 接收 Modified UTF-8，不应拿普通 UTF-8 字符串随意越过边界；本课的简单 ASCII 输出只用于验证链路。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cmake</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cmake">cmake_minimum_required(VERSION 3.22.1)
 project(nativebridge LANGUAGES C)
 add_library(nativebridge SHARED nativebridge.c)
 target_link_libraries(nativebridge log)</code></pre></div>
-<p>构建后常见失败依次是：库名与 <code>loadLibrary</code> 不一致、ABI 未打进 APK、符号名编码错误、启动线程没有 <code>JNIEnv</code>、或者 native 返回了无效引用。先用 <code>nm -D</code>/<code>llvm-nm</code> 看导出，再用 <code>adb logcat</code> 看 <code>UnsatisfiedLinkError</code> 具体方法名，不要靠改 <code>System.loadLibrary</code> 猜测。第一次成功的目标是“可加载、可调用、可记录错误”，不是一次写很多接口。</p>
+<ul><li>构建后常见失败依次是：库名与 <code>loadLibrary</code> 不一致、ABI 未打进 APK、符号名编码错误、启动线程没有 <code>JNIEnv</code>、或者 native 返回了无效引用。</li><li>先用 <code>nm -D</code>/<code>llvm-nm</code> 看导出，再用 <code>adb logcat</code> 看 <code>UnsatisfiedLinkError</code> 具体方法名，不要靠改 <code>System.loadLibrary</code> 猜测。 第一次成功的目标是“可加载、可调用、可记录错误”，不是一次写很多接口。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 C 与 C++ 的 JNIEnv* 本质区别"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> C 与 C++ 的 JNIEnv* 本质区别</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>JNIEnv*</code> 在 C 与 C++ 中的类型表现不同。C 看到的是一张函数指针表，习惯写 <code>(*env)-&gt;Func(env, ...)</code>；C++ 的 <code>jni.h</code> 提供类式封装，写 <code>env-&gt;Func(...)</code>。两者语义相同：第一个隐式“this”是环境指针。错误地把 C 写法用于 C++ 或反之，会把指针层级讲错并引发编译错误。</p>
+<p><strong>一句话：C 与 C++ 的 JNIEnv 本质区别。</strong></p>
+<ul><li><code>JNIEnv*</code> 在 C 与 C++ 中的类型表现不同。 C 看到的是一张函数指针表，习惯写 <code>(*env)-&gt;Func(env, ...)</code>；C++ 的 <code>jni.h</code> 提供类式封装，写 <code>env-&gt;Func(...)</code>。 两者语义相同：第一个隐式“this”是环境指针。</li><li>错误地把 C 写法用于 C++ 或反之，会把指针层级讲错并引发编译错误。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>场景</th><th>C 写法</th><th>C++ 写法</th></tr></thead><tbody><tr><td>新建字符串</td><td><code>(*env)-&gt;NewStringUTF(env, s)</code></td><td><code>env-&gt;NewStringUTF(s)</code></td></tr><tr><td>检查异常</td><td><code>(*env)-&gt;ExceptionCheck(env)</code></td><td><code>env-&gt;ExceptionCheck()</code></td></tr><tr><td>获取数组</td><td><code>(*env)-&gt;GetByteArrayElements(env, a, 0)</code></td><td><code>env-&gt;GetByteArrayElements(a, nullptr)</code></td></tr><tr><td>调用 Java 方法</td><td><code>(*env)-&gt;CallVoidMethod(env, o, id)</code></td><td><code>env-&gt;CallVoidMethod(o, id)</code></td></tr></tbody></table></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">#include &lt;jni.h&gt;
 
@@ -142,14 +145,15 @@ Java_com_example_jnidemo_NativeBridge_add(
     }
     return left + right;
 }</code></pre></div>
-<p><code>extern &quot;C&quot;</code> 禁止 C++ 编译器修饰导出符号，JNI 入口必须使用；内部辅助函数可以正常参与 C++ 重载与命名空间。把 JNI 边界做成很薄的一层：入口负责转换类型和捕获 C++ 异常，核心算法接收 <code>std::span</code>、结构体或裸指针并返回明确的错误码。不要让 <code>std::string</code>、<code>std::vector</code> 等 C++ ABI 对象直接跨 Java 边界，也不要让异常越过 <code>extern &quot;C&quot;</code> 导出函数。</p>
+<ul><li><code>extern &quot;C&quot;</code> 禁止 C++ 编译器修饰导出符号，JNI 入口必须使用；内部辅助函数可以正常参与 C++ 重载与命名空间。 把 JNI 边界做成很薄的一层：入口负责转换类型和捕获 C++ 异常，核心算法接收 <code>std::span</code>、结构体或裸指针并返回明确的错误码。</li><li>不要让 <code>std::string</code>、<code>std::vector</code> 等 C++ ABI 对象直接跨 Java 边界，也不要让异常越过 <code>extern &quot;C&quot;</code> 导出函数。</li></ul>
 <p>C/C++ 风格只是语法入口，真正边界规则一致：所有 JNI 调用检查异常；区分局部/全局引用作用域；数组和字符串的获取必须成对释放；native 线程不能保存其他线程的 <code>JNIEnv*</code>。掌握这一层后，静态注册或动态注册都只是“入口如何找到函数”的差别。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 基础类型、对象引用、描述符与 CheckJNI"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【零基础必修】</span> 基础类型、对象引用、描述符与 CheckJNI</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p>JNI 的基础类型以 <code>j</code> 开头，如 <code>jboolean</code>、<code>jint</code>、<code>jlong</code>、<code>jfloat</code>、<code>jdouble</code>；对象统一以指针式句柄表达，如 <code>jstring</code>、<code>jobject</code>、<code>jarray</code>。C 与 C++ 的 <code>jboolean</code> 宽度、整数取值范围及字段访问顺序要显式转换，不能直接把 C++ <code>bool</code> 或 <code>long</code> 假定为 Java 同名类型。</p>
+<p><strong>一句话：基础类型、对象引用、描述符与 CheckJNI。</strong></p>
+<ul><li>JNI 的基础类型以 <code>j</code> 开头，如 <code>jboolean</code>、<code>jint</code>、<code>jlong</code>、<code>jfloat</code>、<code>jdouble</code>；对象统一以指针式句柄表达，如 <code>jstring</code>、<code>jobject</code>、<code>jarray</code>。</li><li>C 与 C++ 的 <code>jboolean</code> 宽度、整数取值范围及字段访问顺序要显式转换，不能直接把 C++ <code>bool</code> 或 <code>long</code> 假定为 Java 同名类型。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>Java/Kotlin 类型</th><th>JNI 类型</th><th>JVM 描述符</th><th>备注</th></tr></thead><tbody><tr><td><code>boolean</code></td><td><code>jboolean</code></td><td><code>Z</code></td><td>非零不等价于随意对象</td></tr><tr><td><code>int</code> / <code>long</code></td><td><code>jint</code> / <code>jlong</code></td><td><code>I</code> / <code>J</code></td><td>注意 C <code>long</code> 在平台上的宽度</td></tr><tr><td><code>float</code> / <code>double</code></td><td><code>jfloat</code> / <code>jdouble</code></td><td><code>F</code> / <code>D</code></td><td>避免多余跨边界</td></tr><tr><td><code>String</code></td><td><code>jstring</code></td><td><code>Ljava/lang/String;</code></td><td>对象描述符用 <code>/</code> 且末尾有分号</td></tr><tr><td><code>byte[]</code></td><td><code>jbyteArray</code></td><td><code>[B</code></td><td>数组在类型前加 <code>[</code></td></tr><tr><td>自定义类</td><td><code>jobject</code></td><td><code>Lcom/example/Model;</code></td><td>包路径不能写点号</td></tr></tbody></table></div>
 <p>字段和方法描述符也遵循同一规则：方法签名形如 <code>(参数描述符...)返回描述符</code>，<code>void</code> 是 <code>V</code>。错误签名通常表现为 <code>NoSuchMethodError</code>、<code>GetMethodID</code> 返回空或找不到字段；先看编译后的 Kotlin 类、混淆规则与 <code>javap -s</code> 输出，再核对包名、静态/实例、参数顺序。</p>
-<p>调试时启用 CheckJNI，让运行时在异常引用、错误释放和非法 JNI 调用处尽早报错。不同设备与构建类型行为不同，应使用官方支持的调试环境并重启应用，不要依赖线上用户设备替你检查。常见日志会指出“JNI local reference table overflow”“bad JNIEnv from wrong thread”等线索，修复后再用 Debug 构建与 ASan/HWASan 交叉验证。</p>
+<ul><li>调试时启用 CheckJNI，让运行时在异常引用、错误释放和非法 JNI 调用处尽早报错。 不同设备与构建类型行为不同，应使用官方支持的调试环境并重启应用，不要依赖线上用户设备替你检查。</li><li>常见日志会指出“JNI local reference table overflow”“bad JNIEnv from wrong thread”等线索，修复后再用 Debug 构建与 ASan/HWASan 交叉验证。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 调试设备示例：先确认系统属性可写，并重启应用使检查生效
 adb shell setprop debug.checkjni 1
 adb shell am force-stop com.example.jnidemo
@@ -157,6 +161,7 @@ adb logcat -s checked_jni:D AndroidRuntime:E</code></pre></div>
 <p>不要把 CheckJNI 当成性能环境：它会额外检查、降低速度，也不保证发现所有内存错误。它的价值是快速指出边界使用错误；native 越界、UAF、数据竞争仍需要 Sanitizer、代码审查与测试。</p>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 互动实验室：签名、16 KB 与引用诊断"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【零基础必修】</span> 互动实验室：签名、16 KB 与引用诊断</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：互动实验室：签名、16 KB 与引用诊断。</strong></p>
 <p>JNI 调试最常见的两类问题可以先用静态推演发现：方法描述符拼错导致找不到函数；<code>.so</code> 页对齐、STL 和局部引用处理不当导致启动崩溃或发布被拒。本课工具把这两类问题拆成两个离线标签页，所有计算只在当前页面完成，不发送网络请求，也不保存输入。</p>
 <div class="widget-embed" id="widget-jni_type_signature_lab"><style>
 :root{--jni_bg:#ffffff;--jni_fg:#172033;--jni_muted:#475569;--jni_card:#f8fafc;--jni_border:#cbd5e1;--jni_accent:#9f1239;--jni_accent_bg:#fff1f2;--jni_code_bg:#0f172a;--jni_code_fg:#f8fafc;--jni_ok:#166534;--jni_ok_bg:#dcfce7;--jni_warn:#92400e;--jni_warn_bg:#fef3c7;--jni_bad:#991b1b;--jni_bad_bg:#fee2e2;--jni_input:#ffffff}
@@ -427,9 +432,9 @@ html[data-theme="dark"] #jni_lab{color-scheme:dark;--jni_bg:#0b1220;--jni_fg:#f1
 })();
 </script>
 </div>
-<p>第一个标签页选择返回值、多个参数和方法名，输出 JVM 方法描述符、C/C++ 原型与 <code>JNINativeMethod</code> 行。它把“类文件描述符”“<code>JNIEnv*</code>/<code>jobject</code> 不进入 JVM 签名”“数组前缀 <code>[</code>”“对象以 <code>L...;</code> 表示”等规则落到实时结果，适合写 native 方法前先做契约检查。</p>
-<p>第二个标签页输入 ELF <code>LOAD</code> 段对齐值，选择 STL、局部引用循环释放策略和符号表保存习惯，输出风险等级与修复方向。<code>0x1000</code> 是传统 4 KB 页特征，<code>0x4000</code> 才是 16 KB 页相关边界；结果仍需用 <code>llvm-readelf</code>、实际链接与设备回归确认，不能把工具提示当成构建通过证明。</p>
-<p>演练时故意输入错误对象路径（如 <code>com.example.Model</code> 而不是 <code>Lcom/example/Model;</code>），观察工具如何提示；再把引用循环设为“从不释放”，理解为什么 <code>PushLocalFrame</code>/<code>PopLocalFrame</code> 能收敛表增长。最后记录“输入、输出、修复动作、验证命令”四列表，而不是只抄答案。真正的发布验收仍以官方 ABI/页大小规范、CheckJNI 与 Sanitizer 日志为准。</p>
+<ul><li>第一个标签页选择返回值、多个参数和方法名，输出 JVM 方法描述符、C/C++ 原型与 <code>JNINativeMethod</code> 行。 它把“类文件描述符”“<code>JNIEnv*</code>/<code>jobject</code> 不进入 JVM 签名”“数组前缀 <code>[</code>”“对象以 <code>L...;</code> 表示”等规则落到实时结果，适合写 native 方法前先做契约检查。</li></ul>
+<ul><li>第二个标签页输入 ELF <code>LOAD</code> 段对齐值，选择 STL、局部引用循环释放策略和符号表保存习惯，输出风险等级与修复方向。 <code>0x1000</code> 是传统 4 KB 页特征，<code>0x4000</code> 才是 16 KB 页相关边界；结果仍需用 <code>llvm-readelf</code>、实际链接与设备回归确认，不能把工具提示当成构建通过证明。</li></ul>
+<ul><li>演练时故意输入错误对象路径（如 <code>com.example.Model</code> 而不是 <code>Lcom/example/Model;</code>），观察工具如何提示；再把引用循环设为“从不释放”，理解为什么 <code>PushLocalFrame</code>/<code>PopLocalFrame</code> 能收敛表增长。 最后记录“输入、输出、修复动作、验证命令”四列表，而不是只抄答案。</li><li>真正的发布验收仍以官方 ABI/页大小规范、CheckJNI 与 Sanitizer 日志为准。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：入门——注册、数据、引用、异常与多线程（第 7–14 课）</h2></section>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 静态注册、动态注册、JNI_OnLoad 与 JNI_OnUnload"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 静态注册、动态注册、JNI_OnLoad 与 JNI_OnUnload</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
@@ -454,19 +459,21 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
 JNIEXPORT void JNICALL JNI_OnUnload(JavaVM* vm, void*) {
     (void)vm;
 }</code></pre></div>
-<p><code>JNI_OnLoad</code> 返回 JNI 版本，失败应记录可诊断日志并返回 <code>JNI_ERR</code>，绝不能留下未处理的挂起异常继续运行。<code>JNI_OnUnload</code> 在库被卸载前处理全局缓存与轻量清理，但不要把它当作可靠退出钩子承担所有数据落盘。动态注册表的方法签名必须与 Kotlin/Java 完全一致，失败多来自包路径、签名或函数指针类型。</p>
+<ul><li><code>JNI_OnLoad</code> 返回 JNI 版本，失败应记录可诊断日志并返回 <code>JNI_ERR</code>，绝不能留下未处理的挂起异常继续运行。 <code>JNI_OnUnload</code> 在库被卸载前处理全局缓存与轻量清理，但不要把它当作可靠退出钩子承担所有数据落盘。</li><li>动态注册表的方法签名必须与 Kotlin/Java 完全一致，失败多来自包路径、签名或函数指针类型。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>方式</th><th>优点</th><th>维护注意点</th></tr></thead><tbody><tr><td>静态注册</td><td>符号直观、无需运行时注册</td><td>重构类/包名后符号失效；重载需编码规则</td></tr><tr><td>动态注册</td><td>名称稳定、可集中校验接口</td><td><code>JNINativeMethod</code> 表与签名必须测试；注册失败难排</td></tr></tbody></table></div>
 <p>无论是哪种，启动测试都要覆盖 <code>System.loadLibrary</code> 成功/失败、重复加载、不同 ABOR 和热更新禁用场景。把所有 native 方法都叫 <code>nativeCall</code> 只会让日志难查；接口命名应表达业务和数据所有权。</p>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 字符串、UTF-8 与 Modified UTF-8"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 字符串、UTF-8 与 Modified UTF-8</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p>JNI 字符串是 UTF-16 语义的 <code>jstring</code> 句柄，不是可直接 <code>delete</code> 的 C 指针。<code>GetStringUTFChars</code> 得到的是 Modified UTF-8，它用两字节序列表示 NUL，且与普通 UTF-8 对补充平面字符的编码不同；只做 C API/ASCII 日志时简单，接收任意 emoji、代理对或二进制文本时应优先考虑 UTF-16，再显式转码。</p>
+<p><strong>一句话：字符串、UTF-8 与 Modified UTF-8。</strong></p>
+<ul><li>JNI 字符串是 UTF-16 语义的 <code>jstring</code> 句柄，不是可直接 <code>delete</code> 的 C 指针。</li><li><code>GetStringUTFChars</code> 得到的是 Modified UTF-8，它用两字节序列表示 NUL，且与普通 UTF-8 对补充平面字符的编码不同；只做 C API/ASCII 日志时简单，接收任意 emoji、代理对或二进制文本时应优先考虑 UTF-16，再显式转码。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>API</th><th>适用</th><th>释放与边界</th></tr></thead><tbody><tr><td><code>GetStringUTFChars</code> / <code>ReleaseStringUTFChars</code></td><td>短文本转 Modified UTF-8</td><td>必须成对；不能当普通 UTF-8 存盘</td></tr><tr><td><code>GetStringUTFRegion</code></td><td>把指定字符区间复制到确定缓冲区</td><td>适合尺寸可控、避免长期 pin 的场景</td></tr><tr><td><code>GetStringChars</code> / <code>ReleaseStringChars</code></td><td>获取 UTF-16 序列</td><td>处理补充平面与长度需按 code unit 计算</td></tr><tr><td><code>GetStringLength</code></td><td>UTF-16 code unit 数</td><td>不等于 Unicode 码点数或 UTF-8 字节数</td></tr></tbody></table></div>
-<p><code>GetStringUTFRegion</code> 是隐藏的陷阱杀手：先知道字符区间长度，提供足够缓冲区，再调用；它不会像 <code>GetStringUTFChars</code> 那样返回一个需单独释放的指针。即使如此，Modified UTF-8 输出仍可能与标准 UTF-8 不同，向 C++ 库（JSON、文件名、网络协议）传递前应使用明确的 UTF-16/UTF-8 转换器并验证 NUL 与替换策略。</p>
+<ul><li><code>GetStringUTFRegion</code> 是隐藏的陷阱杀手：先知道字符区间长度，提供足够缓冲区，再调用；它不会像 <code>GetStringUTFChars</code> 那样返回一个需单独释放的指针。</li><li>即使如此，Modified UTF-8 输出仍可能与标准 UTF-8 不同，向 C++ 库（JSON、文件名、网络协议）传递前应使用明确的 UTF-16/UTF-8 转换器并验证 NUL 与替换策略。</li></ul>
 <blockquote class="callout callout-warning">内存红线：JNI 得到的所有 <code>Get...Chars</code> 指针都不是普通 C 内存；只有在对应 Release 后才完成 pin 约束。持有时不要调用可能触发死锁的 JNI/阻塞操作。native 内部缓冲区使用 RAII 管理，异常返回前确保释放。</blockquote>
-<p>测试文本应包含空串、中文、emoji、极长字符串和嵌入 U+0000 的 Java String。最后检查边界两侧长度一致、没有越界、没有把 Modified UTF-8 当成普通 UTF-8 处理。若业务只需要“传字节”，最好一开始就用 <code>byte[]</code> 或 DirectByteBuffer 约定编码，减少对象类型转换。</p>
+<ul><li>测试文本应包含空串、中文、emoji、极长字符串和嵌入 U+0000 的 Java String。 最后检查边界两侧长度一致、没有越界、没有把 Modified UTF-8 当成普通 UTF-8 处理。</li><li>若业务只需要“传字节”，最好一开始就用 <code>byte[]</code> 或 DirectByteBuffer 约定编码，减少对象类型转换。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 数组、零拷贝、GetPrimitiveArrayCritical 与 DirectByteBuffer"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 数组、零拷贝、GetPrimitiveArrayCritical 与 DirectByteBuffer</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p>大批量像素/音频不能在循环里逐个创建 Java 对象。JNI 提供普通数组 pin/copy、临界数组和直接缓冲区。普通数组的 <code>GetByteArrayElements</code> 可能返回副本，写完必须 <code>Release...</code> 并告知运行时是否复制；<code>GetPrimitiveArrayCritical</code> 只在极短临界区使用，期间禁止任意 JNI 调用、阻塞和可能死锁的系统操作。</p>
+<p><strong>一句话：数组、零拷贝、GetPrimitiveArrayCritical 与。</strong></p>
+<ul><li>大批量像素/音频不能在循环里逐个创建 Java 对象。 JNI 提供普通数组 pin/copy、临界数组和直接缓冲区。</li><li>普通数组的 <code>GetByteArrayElements</code> 可能返回副本，写完必须 <code>Release...</code> 并告知运行时是否复制；<code>GetPrimitiveArrayCritical</code> 只在极短临界区使用，期间禁止任意 JNI 调用、阻塞和可能死锁的系统操作。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">extern &quot;C&quot; JNIEXPORT jint JNICALL
 Java_com_example_jnidemo_NativeBuffer_sum(JNIEnv* env, jclass,
                                            jbyteArray input) {
@@ -478,13 +485,14 @@ Java_com_example_jnidemo_NativeBuffer_sum(JNIEnv* env, jclass,
     env-&gt;ReleaseByteArrayElements(input, bytes, JNI_ABORT);
     return sum &gt; INT32_MAX ? INT32_MAX : static_cast&lt;jint&gt;(sum);
 }</code></pre></div>
-<p><code>DirectByteBuffer</code> 可把 native 地址映射为 Java 可访问缓冲区，<code>NewDirectByteBuffer(env, address, capacity)</code> 创建对象时不会替你管理 <code>free</code>，所有权必须清楚：谁分配、谁释放、Java 对象被 GC 后 native 是否还能使用。</p>
+<ul><li><code>DirectByteBuffer</code> 可把 native 地址映射为 Java 可访问缓冲区，<code>NewDirectByteBuffer(env, address, capacity)</code> 创建对象时不会替你管理 <code>free</code>，所有权必须清楚：谁分配、谁释放、Java 对象被 GC 后 native 是否还能使用。</li></ul>
 <p>若 native 分配并交给 Java，通常需要原生 owner 对象或 Java <code>Cleaner</code> 回调；不要返回局部数组地址。</p>
-<p><code>GetPrimitiveArrayCritical</code> 可能禁用 GC，适合一两行复制或 SIMD，不适合等待 I/O、调用 Java 回调、分配另一个 JNI 对象。临界区中若再调用 <code>GetStringUTFChars</code>/<code>FindClass</code>，死锁或运行时错误会随设备时序出现。需要高频计算时，优先使用 DirectByteBuffer 或 native 分配的内存池，并明确容量、偏移、对齐和并发读写。</p>
+<ul><li><code>GetPrimitiveArrayCritical</code> 可能禁用 GC，适合一两行复制或 SIMD，不适合等待 I/O、调用 Java 回调、分配另一个 JNI 对象。 临界区中若再调用 <code>GetStringUTFChars</code>/<code>FindClass</code>，死锁或运行时错误会随设备时序出现。</li><li>需要高频计算时，优先使用 DirectByteBuffer 或 native 分配的内存池，并明确容量、偏移、对齐和并发读写。</li></ul>
 <p>测试时在 Debug/CheckJNI 下覆盖空数组、负长度、超容量、重复释放与并发读写；最后用 Sanitizer 确认越界和 UAF。任何 <code>critical</code> 指针都必须在所有退出路径 Release，最好用 RAII guard 封装。</p>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 反向调用 Java/Kotlin：FindClass、方法 ID 与缓存"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 反向调用 Java/Kotlin：FindClass、方法 ID 与缓存</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p>native 反向调用 Kotlin 时，先 <code>FindClass</code>，再 <code>GetMethodID</code>/<code>GetStaticMethodID</code> 或 <code>GetFieldID</code>，最后 <code>Call...Method</code>。<code>FindClass</code> 在后台 native 线程可能找不到应用类，因为该线程没有 Java 调用栈和对应 class loader；常见错误是在 <code>JNI_OnLoad</code> 缓存 <code>jclass</code> 全局引用，或让 Java 传入正确类/回调对象，不要在后台线程随手搜索。</p>
+<p><strong>一句话：反向调用 Java/Kotlin：FindClass、方法 ID 与缓存。</strong></p>
+<ul><li>native 反向调用 Kotlin 时，先 <code>FindClass</code>，再 <code>GetMethodID</code>/<code>GetStaticMethodID</code> 或 <code>GetFieldID</code>，最后 <code>Call...Method</code>。</li><li><code>FindClass</code> 在后台 native 线程可能找不到应用类，因为该线程没有 Java 调用栈和对应 class loader；常见错误是在 <code>JNI_OnLoad</code> 缓存 <code>jclass</code> 全局引用，或让 Java 传入正确类/回调对象，不要在后台线程随手搜索。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">jmethodID getTickId(JNIEnv* env, jclass bridge) {
     // 只示例：生产代码应在初始化阶段缓存并校验，不在高频循环调用
     return env-&gt;GetStaticMethodID(bridge, &quot;tick&quot;, &quot;(J)Ljava/lang/String;&quot;);
@@ -501,11 +509,12 @@ void callTick(JNIEnv* env, jclass bridge, jmethodID tick, jlong value) {
         env-&gt;DeleteLocalRef(result);
     }
 }</code></pre></div>
-<p><code>GetStaticMethodID</code> 的签名必须严格区分静态与实例方法，错误签名会返回 <code>nullptr</code> 并挂起 <code>NoSuchMethodError</code>。缓存 <code>jmethodID</code> 是合法优化，但 <code>jmethodID</code> 不是 JVM 对象，不需要 <code>DeleteLocalRef</code>；缓存的 <code>jclass</code>/<code>jobject</code> 若要跨调用或线程保留，则必须是 <code>NewGlobalRef</code>。类和成员变化、插件卸载、异常返回后都不能继续使用过期状态。</p>
-<p>高频回调应把多个字段打包成 primitive 数组/ByteBuffer，或只返回一个结果，而不是每个像素调用一次 Java。若 Java 回调可能耗时、抛异常、修改容器或重入 native，必须在 C++ 层定义重入策略与锁顺序。跨线程调用 Kotlin 时，检查对象是否线程安全，必要时通过 Handler/队列切回主线程；JNI 只是调用通道，不自动提供并发安全。</p>
+<ul><li><code>GetStaticMethodID</code> 的签名必须严格区分静态与实例方法，错误签名会返回 <code>nullptr</code> 并挂起 <code>NoSuchMethodError</code>。</li><li>缓存 <code>jmethodID</code> 是合法优化，但 <code>jmethodID</code> 不是 JVM 对象，不需要 <code>DeleteLocalRef</code>；缓存的 <code>jclass</code>/<code>jobject</code> 若要跨调用或线程保留，则必须是 <code>NewGlobalRef</code>。 类和成员变化、插件卸载、异常返回后都不能继续使用过期状态。</li></ul>
+<ul><li>高频回调应把多个字段打包成 primitive 数组/ByteBuffer，或只返回一个结果，而不是每个像素调用一次 Java。 若 Java 回调可能耗时、抛异常、修改容器或重入 native，必须在 C++ 层定义重入策略与锁顺序。</li><li>跨线程调用 Kotlin 时，检查对象是否线程安全，必要时通过 Handler/队列切回主线程；JNI 只是调用通道，不自动提供并发安全。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 三大引用表：Local、Global 与 WeakGlobal"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 三大引用表：Local、Global 与 WeakGlobal</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>JNI 引用不是 C++ 指针。局部引用在 native 调用期间有效，数量过大会溢出引用表；全局引用通过 <code>NewGlobalRef</code> 创建并跨调用存活，必须成对 <code>DeleteGlobalRef</code>；弱全局引用 <code>NewWeakGlobalRef</code> 不阻止对象被 GC，使用前应通过 <code>IsSameObject</code> 与 <code>NewLocalRef</code> 检查/提升。三者混用是“偶发崩溃”和泄漏的根源。</p>
+<p><strong>一句话：JNI 引用不是 C++ 指针。</strong></p>
+<ul><li>局部引用在 native 调用期间有效，数量过大会溢出引用表；全局引用通过 <code>NewGlobalRef</code> 创建并跨调用存活，必须成对 <code>DeleteGlobalRef</code>；弱全局引用 <code>NewWeakGlobalRef</code> 不阻止对象被 GC，使用前应通过 <code>IsSameObject</code> 与 <code>NewLocalRef</code> 检查/提升。</li><li>三者混用是“偶发崩溃”和泄漏的根源。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>引用</th><th>生命周期</th><th>典型用途</th><th>释放</th></tr></thead><tbody><tr><td>Local</td><td>当前 JNI 调用/线程局部作用域</td><td>临时类、字符串、数组</td><td><code>DeleteLocalRef</code> 或返回 Java 时自动清理</td></tr><tr><td>Global</td><td>跨调用、跨线程持续存在</td><td>缓存的 <code>jclass</code>/回调对象</td><td><code>DeleteGlobalRef</code></td></tr><tr><td>WeakGlobal</td><td>跨调用但不阻止 GC</td><td>观察可回收对象/缓存</td><td><code>DeleteWeakGlobalRef</code></td></tr></tbody></table></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">extern &quot;C&quot; JNIEXPORT void JNICALL
 Java_com_example_jnidemo_NativeBridge_makeMany(
@@ -520,11 +529,12 @@ Java_com_example_jnidemo_NativeBridge_makeMany(
         env-&gt;PopLocalFrame(nullptr);
     }
 }</code></pre></div>
-<p>典型错误包括：把局部 <code>jclass</code> 保存到静态变量导致下载后失效；在循环里创建大量 <code>jstring</code> 未 <code>DeleteLocalRef</code>；把弱全局当强引用直接调用导致空/失效；全局引用只增不减形成 native leak。<code>PushLocalFrame</code>/<code>PopLocalFrame</code> 适合批量创建，但 frame 内的引用在 Pop 后全部失效，不能把返回值当局部引用继续使用。</p>
-<p>设计缓存时把“强持有”与“弱观察”分开：需要保持回调对象就创建 <code>NewGlobalRef</code> 并登记清理；只想观察缓存可用 <code>NewWeakGlobalRef</code>，每次使用前提升。所有创建点都要有退出路径和计数器，至少在测试构建统计 global/local 数量变化，配合 LSan/ASan 验证无泄漏、无悬挂。</p>
+<ul><li>典型错误包括：把局部 <code>jclass</code> 保存到静态变量导致下载后失效；在循环里创建大量 <code>jstring</code> 未 <code>DeleteLocalRef</code>；把弱全局当强引用直接调用导致空/失效；全局引用只增不减形成 native leak。</li><li><code>PushLocalFrame</code>/<code>PopLocalFrame</code> 适合批量创建，但 frame 内的引用在 Pop 后全部失效，不能把返回值当局部引用继续使用。</li></ul>
+<ul><li>设计缓存时把“强持有”与“弱观察”分开：需要保持回调对象就创建 <code>NewGlobalRef</code> 并登记清理；只想观察缓存可用 <code>NewWeakGlobalRef</code>，每次使用前提升。 所有创建点都要有退出路径和计数器，至少在测试构建统计 global/local 数量变化，配合 LSan/ASan 验证无泄漏、无悬挂。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 C++20、RAII、smart pointer 与 jlong 句柄"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> C++20、RAII、smart pointer 与 jlong 句柄</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>C++20 的 <code>concept</code>、<code>span</code>、<code>bit_cast</code> 等工具能减少边界错误，但跨 JNI 最核心的是所有权。<code>std::unique_ptr</code> 适合单一所有者的对象，<code>std::shared_ptr</code> 适合确需共享生命周期的资源；它们不能直接伪装成 Java 对象。用 <code>jlong</code> 传 native 句柄时，类型转换、空值、重复释放和析构时机必须由 RAII 明确管理。</p>
+<p><strong>一句话：C++20、RAII、smart pointer 与 jlong 句柄。</strong></p>
+<ul><li>C++20 的 <code>concept</code>、<code>span</code>、<code>bit_cast</code> 等工具能减少边界错误，但跨 JNI 最核心的是所有权。 <code>std::unique_ptr</code> 适合单一所有者的对象，<code>std::shared_ptr</code> 适合确需共享生命周期的资源；它们不能直接伪装成 Java 对象。</li><li>用 <code>jlong</code> 传 native 句柄时，类型转换、空值、重复释放和析构时机必须由 RAII 明确管理。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">#include &lt;jni.h&gt;
 #include &lt;memory&gt;
 
@@ -540,12 +550,13 @@ static void release(JNIEnv*, jclass, jlong raw) {
     if (raw == 0) return;
     delete reinterpret_cast&lt;Handle*&gt;(raw); // 只释放自己分配且尚未释放的句柄
 }</code></pre></div>
-<p><code>jlong</code> 是整数，不是引用；它不会触发 GC，也不替你清理 native 内存。把指针 reinterpret_cast 成 <code>jlong</code> 前要确认 64 位环境与对齐；不要从 Java 端任意伪造地址传入 <code>release</code>，否则会释放任意内存。生产接口应有非零校验、生命周期状态或通过 native registry 查找句柄，必要时采用 opaque token 而不是裸指针。</p>
-<p>RAII guard 应用于字符串、数组、global ref 和句柄：构造获取、析构释放，避免异常/提前返回遗漏。不要在析构函数抛出异常；native 回调若需要 Java 异常，应捕获 C++ 异常并在安全点 <code>ThrowNew</code>。<code>shared_ptr</code> 不能解决循环引用，也不能代替线程同步；跨线程共享对象的字段仍要锁或 immutable 设计。</p>
-<p>接口设计建议：Kotlin 创建/关闭一个会话，传入 <code>DirectByteBuffer</code>；native 用自有 context 保存配置与线程池；析构由明确 <code>close()</code> 触发并可幂等。用测试验证重复 close、异常路径、进程退出、对象 GC 后的句柄有效性，避免“看起来 RAII 了，实际还泄漏/双释放”。</p>
+<ul><li><code>jlong</code> 是整数，不是引用；它不会触发 GC，也不替你清理 native 内存。 把指针 reinterpret_cast 成 <code>jlong</code> 前要确认 64 位环境与对齐；不要从 Java 端任意伪造地址传入 <code>release</code>，否则会释放任意内存。</li><li>生产接口应有非零校验、生命周期状态或通过 native registry 查找句柄，必要时采用 opaque token 而不是裸指针。</li></ul>
+<ul><li>RAII guard 应用于字符串、数组、global ref 和句柄：构造获取、析构释放，避免异常/提前返回遗漏。 不要在析构函数抛出异常；native 回调若需要 Java 异常，应捕获 C++ 异常并在安全点 <code>ThrowNew</code>。</li><li><code>shared_ptr</code> 不能解决循环引用，也不能代替线程同步；跨线程共享对象的字段仍要锁或 immutable 设计。</li></ul>
+<ul><li>接口设计建议：Kotlin 创建/关闭一个会话，传入 <code>DirectByteBuffer</code>；native 用自有 context 保存配置与线程池；析构由明确 <code>close()</code> 触发并可幂等。 用测试验证重复 close、异常路径、进程退出、对象 GC 后的句柄有效性，避免“看起来 RAII 了，实际还泄漏/双释放”。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 JNI 异常处理：检查、描述、清除与重新抛出"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> JNI 异常处理：检查、描述、清除与重新抛出</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p>JNI 调用发现 Java 异常时，往往只返回默认值并挂起异常，不会自动把控制流送回 Java。继续调用大多数 JNI 函数会触发 <code>JNI DETECTED ERROR IN APPLICATION</code> 或未定义行为。正确模式是：调用后立即 <code>ExceptionCheck</code>；记录/转换；在可继续的边界 <code>ExceptionClear</code>；需要交回 Java 时 <code>ThrowNew</code>，并停止普通 JNI 调用。</p>
+<p><strong>一句话：JNI 异常处理：检查、描述、清除与重新抛出。</strong></p>
+<ul><li>JNI 调用发现 Java 异常时，往往只返回默认值并挂起异常，不会自动把控制流送回 Java。 继续调用大多数 JNI 函数会触发 <code>JNI DETECTED ERROR IN APPLICATION</code> 或未定义行为。</li><li>正确模式是：调用后立即 <code>ExceptionCheck</code>；记录/转换；在可继续的边界 <code>ExceptionClear</code>；需要交回 Java 时 <code>ThrowNew</code>，并停止普通 JNI 调用。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">static jstring safeCall(JNIEnv* env, jobject target, jmethodID id) {
     jstring value = static_cast&lt;jstring&gt;(env-&gt;CallObjectMethod(target, id));
     if (env-&gt;ExceptionCheck()) {
@@ -556,12 +567,14 @@ static void release(JNIEnv*, jclass, jlong raw) {
     }
     return value;
 }</code></pre></div>
-<p><code>ExceptionOccurred</code> 返回当前异常对象，需要时可提升为 local/global ref、读取类型与消息，最终 <code>DeleteLocalRef</code>；<code>ExceptionDescribe</code> 只适合本地调试，不应把完整 Java 堆栈或敏感参数写入线上日志。<code>ExceptionClear</code> 后可以从 JNI 默认返回值中恢复，但 Java 调用方已经收不到原因，必须设置可识别错误码或重新抛出。</p>
-<p>常见错误：发现异常仍继续 <code>CallMethod</code>、在异常挂起时 <code>FindClass</code> 并覆盖原异常、构造异常时参数越界、在析构函数中抛出、在回调里吞掉所有异常导致业务静默失败。对 C++ 异常额外加 <code>try/catch</code>，在导出函数边界转换为 Java 异常；不要让 <code>std::bad_alloc</code> 或自定义异常穿过 <code>extern &quot;C&quot;</code> 传播。</p>
+<ul><li><code>ExceptionOccurred</code> 返回当前异常对象，需要时可提升为 local/global ref、读取类型与消息，最终 <code>DeleteLocalRef</code>；<code>ExceptionDescribe</code> 只适合本地调试，不应把完整 Java 堆栈或敏感参数写入线上日志。</li><li><code>ExceptionClear</code> 后可以从 JNI 默认返回值中恢复，但 Java 调用方已经收不到原因，必须设置可识别错误码或重新抛出。</li></ul>
+<ul><li>常见错误：发现异常仍继续 <code>CallMethod</code>、在异常挂起时 <code>FindClass</code> 并覆盖原异常、构造异常时参数越界、在析构函数中抛出、在回调里吞掉所有异常导致业务静默失败。</li><li>对 C++ 异常额外加 <code>try/catch</code>，在导出函数边界转换为 Java 异常；不要让 <code>std::bad_alloc</code> 或自定义异常穿过 <code>extern &quot;C&quot;</code> 传播。</li></ul>
 <p>测试要覆盖 Java 方法抛异常、类/方法 ID 找不到、JNI 分配失败、用户取消和超时。把“原生错误码—Java 异常类型—用户提示—重试策略”列成表，避免桥接层把所有失败都变成空指针或 <code>RuntimeException</code>。</p>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 JavaVM、pthread、std::thread 与 atomic"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> JavaVM、pthread、std::thread 与 atomic</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>JNIEnv*</code> 是线程局部概念，不能在 A 线程获取后交给 B 线程使用。每个 native 线程若需调用 Java，要由 <code>JavaVM*</code> 调用 <code>AttachCurrentThread</code> 获取本线程 <code>JNIEnv*</code>，结束时 <code>DetachCurrentThread</code>。Java 调用进入的 native 线程通常已 attached，仍可用 <code>GetEnv</code> 检查；不要无条件重复 attach/detach。</p>
+<p><strong>一句话：JNIEnv 是线程局部概念，不能在 A 线程获取后交给 B 线程使用。</strong></p>
+<ul><li>每个 native 线程若需调用 Java，要由 <code>JavaVM*</code> 调用 <code>AttachCurrentThread</code> 获取本线程 <code>JNIEnv*</code>，结束时 <code>DetachCurrentThread</code>。</li></ul>
+<ul><li>Java 调用进入的 native 线程通常已 attached，仍可用 <code>GetEnv</code> 检查；不要无条件重复 attach/detach。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>场景</th><th>线程状态</th><th>关键动作</th></tr></thead><tbody><tr><td>Java 调用 native</td><td>已附着</td><td>直接使用入参 <code>JNIEnv*</code></td></tr><tr><td>native 新建 pthread</td><td>未附着</td><td><code>AttachCurrentThread</code>，退出前 Detach</td></tr><tr><td>C++ 线程回调 Java</td><td>未附着</td><td>附着、获取 local ref、处理异常、释放</td></tr><tr><td>跨线程共享计数</td><td>任意</td><td><code>atomic</code> 或锁，不能靠 <code>volatile</code></td></tr></tbody></table></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">void* worker(void* raw) {
     auto* vm = static_cast&lt;JavaVM*&gt;(raw);
@@ -571,12 +584,13 @@ static void release(JNIEnv*, jclass, jlong raw) {
     vm-&gt;DetachCurrentThread();
     return nullptr;
 }</code></pre></div>
-<p><code>pthread</code> 生命周期尤其危险：如果 <code>pthread_join</code> 前对象已销毁，或者析构时仍被后台线程执行，会触发 UAF。用 <code>std::thread</code> 时明确 <code>join()</code>/<code>detach()</code> 策略，detach 不代表资源自动安全。<code>std::atomic</code> 适合计数器/标志，但“原子整数正确”不等于整个对象线程安全；多个字段需要一致快照时用 mutex、RCU 或 message passing。</p>
+<ul><li><code>pthread</code> 生命周期尤其危险：如果 <code>pthread_join</code> 前对象已销毁，或者析构时仍被后台线程执行，会触发 UAF。 用 <code>std::thread</code> 时明确 <code>join()</code>/<code>detach()</code> 策略，detach 不代表资源自动安全。</li><li><code>std::atomic</code> 适合计数器/标志，但“原子整数正确”不等于整个对象线程安全；多个字段需要一致快照时用 mutex、RCU 或 message passing。</li></ul>
 <p>所有 native worker 应支持停止信号、超时与可观测状态。不要在持有 JNI 临界数组指针时等待线程；不要在 <code>JNI_OnUnload</code> 后继续访问 JVM。用 TSan 或压力测试验证数据竞争，确保 Detach 在每条退出路径执行，并把 attach 次数与线程 ID 记录到诊断指标。</p>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：进阶——CMake/NDK 构建、ABI、16 KB 对齐与发布（第 15–22 课）</h2></section>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 CMakeLists、externalNativeBuild、ndk-build 与 Android.bp"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> CMakeLists、externalNativeBuild、ndk-build 与 Android.bp</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Android 工程中最常见的是 CMake + Gradle <code>externalNativeBuild</code>，它适合应用侧多 ABI 编译和 Android Studio 原生调试。旧项目仍可能使用 <code>ndk-build</code>、<code>Android.mk</code> 与 <code>Application.mk</code>；AOSP 平台工程则使用 <code>Android.bp</code>（Soong）。不要在同一依赖树里随手混用多套构建系统，先明确产物属于 App SDK、系统模块还是预编译依赖。</p>
+<p><strong>一句话：CMakeLists、externalNativeBuild、ndk。</strong></p>
+<ul><li>Android 工程中最常见的是 CMake + Gradle <code>externalNativeBuild</code>，它适合应用侧多 ABI 编译和 Android Studio 原生调试。</li><li>旧项目仍可能使用 <code>ndk-build</code>、<code>Android.mk</code> 与 <code>Application.mk</code>；AOSP 平台工程则使用 <code>Android.bp</code>（Soong）。 不要在同一依赖树里随手混用多套构建系统，先明确产物属于 App SDK、系统模块还是预编译依赖。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>构建入口</th><th>典型位置</th><th>文件与用途</th></tr></thead><tbody><tr><td>CMake</td><td>App/C++ 库</td><td><code>CMakeLists.txt</code>，IDE 与 Gradle 集成好</td></tr><tr><td>ndk-build</td><td>旧 App/NDK 示例</td><td><code>Android.mk</code>、<code>Application.mk</code>，维护依赖与 ABI</td></tr><tr><td>Soong</td><td>AOSP 平台</td><td><code>Android.bp</code>，系统模块/服务/共享库</td></tr><tr><td>混合方案</td><td>应用与系统交界</td><td>通过稳定 ABI、Prefab 或预编译包隔离，避免直接搬源码</td></tr></tbody></table></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">cmake</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cmake">cmake_minimum_required(VERSION 3.22.1)
 project(jnidemo LANGUAGES CXX)
@@ -586,11 +600,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_library(jnidemo SHARED native_bridge.cpp)
 target_compile_features(jnidemo PRIVATE cxx_std_20)
 target_link_libraries(jnidemo PRIVATE android log)</code></pre></div>
-<p>Gradle 中用 <code>externalNativeBuild.cmake.path</code> 指向 CMake，用 <code>cppFlags</code>/<code>arguments</code> 统一配置；不要把绝对路径、个人 SDK 路径或调试开关写死在源文件。<code>ndk-build</code> 项目要检查 <code>APP_ABI</code>、<code>APP_STL</code>、<code>APP_PLATFORM</code> 与 <code>LOCAL_LDLIBS</code>，<code>Android.bp</code> 项目要遵守 Soong 的模块依赖和平台 ABI 规则。切换构建系统前先保存当前产物的 ABI、符号、哈希和行为基线。</p>
-<p>CMake 支持 <code>find_package</code>/<code>target_link_libraries</code> 的可传递依赖，但第三方库若只提供 <code>.a/.so</code> 而没有 header、ABI 与许可证清单，就让工程变得不可复现。先建立 <code>third_party/</code> 清单与 SHA-256，再决定源码集成还是 Prefab。最后在干净环境删除 <code>.cxx</code>、<code>build</code> 后重新生成，确认不是靠本机缓存“碰巧成功”。</p>
+<ul><li>Gradle 中用 <code>externalNativeBuild.cmake.path</code> 指向 CMake，用 <code>cppFlags</code>/<code>arguments</code> 统一配置；不要把绝对路径、个人 SDK 路径或调试开关写死在源文件。</li><li><code>ndk-build</code> 项目要检查 <code>APP_ABI</code>、<code>APP_STL</code>、<code>APP_PLATFORM</code> 与 <code>LOCAL_LDLIBS</code>，<code>Android.bp</code> 项目要遵守 Soong 的模块依赖和平台 ABI 规则。 切换构建系统前先保存当前产物的 ABI、符号、哈希和行为基线。</li></ul>
+<ul><li>CMake 支持 <code>find_package</code>/<code>target_link_libraries</code> 的可传递依赖，但第三方库若只提供 <code>.a/.so</code> 而没有 header、ABI 与许可证清单，就让工程变得不可复现。 先建立 <code>third_party/</code> 清单与 SHA-256，再决定源码集成还是 Prefab。</li><li>最后在干净环境删除 <code>.cxx</code>、<code>build</code> 后重新生成，确认不是靠本机缓存“碰巧成功”。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 ABI、abiFilters、Split APK 与原生库打包"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> ABI、abiFilters、Split APK 与原生库打包</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>ABI 是应用与 native 库的二进制约定。<code>arm64-v8a</code> 是现代 Android 主力，<code>armeabi-v7a</code> 仍服务部分旧 32 位设备，<code>x86_64</code> 多用于模拟器和部分桌面虚拟化目标；是否同时发布取决于商店要求、设备覆盖与依赖是否提供。删掉某个 ABI 会直接让对应设备无法加载库，不是“节省包体”的免费午餐。</p>
+<p><strong>一句话：ABI 是应用与 native 库的二进制约定。</strong></p>
+<ul><li><code>arm64-v8a</code> 是现代 Android 主力，<code>armeabi-v7a</code> 仍服务部分旧 32 位设备，<code>x86_64</code> 多用于模拟器和部分桌面虚拟化目标；是否同时发布取决于商店要求、设备覆盖与依赖是否提供。</li></ul>
+<ul><li>删掉某个 ABI 会直接让对应设备无法加载库，不是“节省包体”的免费午餐。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">kotlin</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-kotlin">android {
     defaultConfig {
         ndk {
@@ -605,17 +621,19 @@ target_link_libraries(jnidemo PRIVATE android log)</code></pre></div>
         }
     }
 }</code></pre></div>
-<p><code>abiFilters</code> 过滤进入 Gradle 产物的 ABI，依赖 AAR 可能有自己的 native 库，最终 APK/Bundle 要对 <code>lib/</code> 下实际文件逐项检查。<code>Split APK</code> 可按 ABI 或屏幕等维度拆分，减小单包下载；AAB 会让商店按设备分发。<code>extractNativeLibs=false</code> 让库以未压缩形式直接从 APK 映射，通常改善启动/加载，但会增长下载体积；<code>useLegacyPackaging</code> 与旧式解包方式相关，不应把它当成“兼容所有设备”的万能开关。</p>
-<p>发布前用矩阵验证：每个 ABI 单独安装/升级、加载库、调用 JNI、检查 ELF machine、依赖 <code>DT_NEEDED</code> 是否同在包内。不要把 x86 模拟器上能运行当成 ARM 真机正确；也不要通过删除某个 <code>.so</code> 来掩盖 <code>UnsatisfiedLinkError</code>。若使用可下载模块或动态特性，确保商店交付后仍能找到对应 ABI 的 native 库，并给缺失情况准备清晰降级。</p>
+<ul><li><code>abiFilters</code> 过滤进入 Gradle 产物的 ABI，依赖 AAR 可能有自己的 native 库，最终 APK/Bundle 要对 <code>lib/</code> 下实际文件逐项检查。 <code>Split APK</code> 可按 ABI 或屏幕等维度拆分，减小单包下载；AAB 会让商店按设备分发。</li><li><code>extractNativeLibs=false</code> 让库以未压缩形式直接从 APK 映射，通常改善启动/加载，但会增长下载体积；<code>useLegacyPackaging</code> 与旧式解包方式相关，不应把它当成“兼容所有设备”的万能开关。</li></ul>
+<ul><li>发布前用矩阵验证：每个 ABI 单独安装/升级、加载库、调用 JNI、检查 ELF machine、依赖 <code>DT_NEEDED</code> 是否同在包内。 不要把 x86 模拟器上能运行当成 ARM 真机正确；也不要通过删除某个 <code>.so</code> 来掩盖 <code>UnsatisfiedLinkError</code>。</li><li>若使用可下载模块或动态特性，确保商店交付后仍能找到对应 ABI 的 native 库，并给缺失情况准备清晰降级。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 STL 冲突：libc++_shared 与 libc++_static"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> STL 冲突：libc++_shared 与 libc++_static</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>C++ 标准库不是 Android 系统稳定 ABI 的一部分，每个 native 库都要选 <code>STL</code> 打包方式。<code>libc++_shared</code> 提供一个共享的 libc++ 运行时；<code>libc++_static</code> 把标准库静态链接进每个 <code>.so</code>。单库静态看似省事，但多个 <code>.so</code> 都带一份 libc++ 会带来 RTTI、异常、分配器与全局对象隔离，跨库传 <code>std::string</code>/<code>std::vector</code> 或异常可能导致崩溃或未定义行为。</p>
+<p><strong>一句话：STL 冲突：libc++_shared 与 libc++_static。</strong></p>
+<ul><li>C++ 标准库不是 Android 系统稳定 ABI 的一部分，每个 native 库都要选 <code>STL</code> 打包方式。 <code>libc++_shared</code> 提供一个共享的 libc++ 运行时；<code>libc++_static</code> 把标准库静态链接进每个 <code>.so</code>。</li><li>单库静态看似省事，但多个 <code>.so</code> 都带一份 libc++ 会带来 RTTI、异常、分配器与全局对象隔离，跨库传 <code>std::string</code>/<code>std::vector</code> 或异常可能导致崩溃或未定义行为。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>方案</th><th>优点</th><th>代价与适用</th></tr></thead><tbody><tr><td><code>libc++_shared</code></td><td>多库共享运行时，跨库 C++ ABI 更一致</td><td>包内要确保只带一份并随 App 加载</td></tr><tr><td><code>libc++_static</code></td><td>单库/插件自包含，减少运行时共享依赖</td><td>多 <code>.so</code> 间 C++ ABI 风险、重复代码与全局状态</td></tr><tr><td>纯 C ABI 边界</td><td>最稳定，可跨语言/版本演进</td><td>需要结构体/句柄/内存所有权设计</td></tr></tbody></table></div>
-<p>CMake 中 <code>ANDROID_STL</code> 可通过 Gradle <code>arguments</code> 或 toolchain 配置设置；不要在一个工程里让 A 模块 shared、B 模块 static 后让它们互相传递 C++ 对象。推荐的长期边界是 C ABI：导出的函数接收基本类型、POD/opaque handle、<code>const uint8_t*</code> 与长度；若必须共享 C++ 对象，必须统一编译参数、STL 版本、RTTI/异常策略，并做 ABI 兼容检查。</p>
-<p>测试时把两个 <code>.so</code> 都放到 APK，用 <code>readelf -d</code> 检查 <code>NEEDED</code>，并实际构造/传递字符串与异常。注意 <code>libc++_static</code> 隐藏符号也不能保证跨库 dynamic_cast 安全；分配在一个 STL 容器里的内存不能交给另一个 STL 实例释放。出现“只在某个 ABI/某台机崩”的问题，优先看两份 libc++、分配器不匹配和重复销毁全局对象。</p>
+<ul><li>CMake 中 <code>ANDROID_STL</code> 可通过 Gradle <code>arguments</code> 或 toolchain 配置设置；不要在一个工程里让 A 模块 shared、B 模块 static 后让它们互相传递 C++ 对象。</li><li>推荐的长期边界是 C ABI：导出的函数接收基本类型、POD/opaque handle、<code>const uint8_t*</code> 与长度；若必须共享 C++ 对象，必须统一编译参数、STL 版本、RTTI/异常策略，并做 ABI 兼容检查。</li></ul>
+<ul><li>测试时把两个 <code>.so</code> 都放到 APK，用 <code>readelf -d</code> 检查 <code>NEEDED</code>，并实际构造/传递字符串与异常。 注意 <code>libc++_static</code> 隐藏符号也不能保证跨库 dynamic_cast 安全；分配在一个 STL 容器里的内存不能交给另一个 STL 实例释放。</li><li>出现“只在某个 ABI/某台机崩”的问题，优先看两份 libc++、分配器不匹配和重复销毁全局对象。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 符号治理：visibility hidden、version script、strip 与 Prefab"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 符号治理：visibility hidden、version script、strip 与 Prefab</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>.so</code> 默认可能导出大量内部 C++ 符号，增大体积、增加攻击面，也可能被依赖库误绑定。Android 工程应将内部符号设为 <code>hidden</code>，用 <code>visibility</code> 和 version script 只导出必要入口。动态注册通常主要需要 <code>JNI_OnLoad</code>；静态注册还需导出匹配的 <code>Java_...</code> 符号，先确认实际加载路径再收紧。</p>
+<p><strong>一句话：符号治理：visibility hidden、version script。</strong></p>
+<ul><li><code>.so</code> 默认可能导出大量内部 C++ 符号，增大体积、增加攻击面，也可能被依赖库误绑定。 Android 工程应将内部符号设为 <code>hidden</code>，用 <code>visibility</code> 和 version script 只导出必要入口。</li><li>动态注册通常主要需要 <code>JNI_OnLoad</code>；静态注册还需导出匹配的 <code>Java_...</code> 符号，先确认实际加载路径再收紧。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">__attribute__((visibility(&quot;default&quot;)))
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) { return JNI_VERSION_1_6; }</code></pre></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text"># libjnidemo.map（示例）
@@ -628,11 +646,12 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) { return JNI_VERSION_1_6; }
 <div class="code-block"><div class="code-head"><span class="code-lang">cmake</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cmake">target_compile_options(jnidemo PRIVATE -fvisibility=hidden)
 target_link_options(jnidemo PRIVATE
     &quot;-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/libjnidemo.map&quot;)</code></pre></div>
-<p>发布保留两份符号信息：设备上的 stripped <code>.so</code> 用于减小包体，CI 归档的 <code>unstripped</code> <code>.so</code>/调试符号按版本、ABI、构建号保存，供 tombstone/Simpleperf 符号化。strip 后不能再用它做精确行号溯源；把 unstripped 文件上传公共 CDN 既泄露内部符号，也可能暴露商业逻辑。符号归档要有访问控制、保留期限和与安装包哈希的映射。</p>
-<p><code>Prefab</code> 是 AAR 分发生成式 native 依赖的机制，可用于第三方库暴露头文件、CMake 配置和预编译库。接入前核对包内 ABI、STL、<code>16 KB</code> 对齐、license、ABI 版本与导出符号；不要用 <code>find_package</code> 找到同名系统库就误以为依赖正确。符号治理的目标是“导出最小、依赖清楚、崩溃可还原、发布可审计”，而不只是把某个 <code>nm</code> 输出变短。</p>
+<ul><li>发布保留两份符号信息：设备上的 stripped <code>.so</code> 用于减小包体，CI 归档的 <code>unstripped</code> <code>.so</code>/调试符号按版本、ABI、构建号保存，供 tombstone/Simpleperf 符号化。</li><li>strip 后不能再用它做精确行号溯源；把 unstripped 文件上传公共 CDN 既泄露内部符号，也可能暴露商业逻辑。 符号归档要有访问控制、保留期限和与安装包哈希的映射。</li></ul>
+<ul><li><code>Prefab</code> 是 AAR 分发生成式 native 依赖的机制，可用于第三方库暴露头文件、CMake 配置和预编译库。 接入前核对包内 ABI、STL、<code>16 KB</code> 对齐、license、ABI 版本与导出符号；不要用 <code>find_package</code> 找到同名系统库就误以为依赖正确。</li><li>符号治理的目标是“导出最小、依赖清楚、崩溃可还原、发布可审计”，而不只是把某个 <code>nm</code> 输出变短。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 Android 16 KB 内存页对齐：NDK r28、max-page-size、flexpage 与 llvm-readelf"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> Android 16 KB 内存页对齐：NDK r28、max-page-size、flexpage 与 llvm-readelf</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p>传统 Android 设备常见 4 KB 内存页，新一代设备和 Android 版本逐步要求原生库支持 16 KB 页。典型要求是所有 ELF <code>LOAD</code> 段按 <code>0x4000</code>（16 KB）对齐，依赖库也必须匹配。<code>NDK r28</code> 的默认构建行为会随官方 NDK 说明变化，升级时要以当前 NDK/Android 文档和实际产物为准；NDK r27 及更早项目可能需要显式加载页参数。</p>
+<p><strong>一句话：Android 16 KB 内存页对齐。</strong></p>
+<ul><li>传统 Android 设备常见 4 KB 内存页，新一代设备和 Android 版本逐步要求原生库支持 16 KB 页。 典型要求是所有 ELF <code>LOAD</code> 段按 <code>0x4000</code>（16 KB）对齐，依赖库也必须匹配。</li><li><code>NDK r28</code> 的默认构建行为会随官方 NDK 说明变化，升级时要以当前 NDK/Android 文档和实际产物为准；NDK r27 及更早项目可能需要显式加载页参数。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 若项目用 NDK r27/旧 CMake，可按官方说明评估启用 flexible page sizes；
 # NDK r28 也应核对实际 LOAD 对齐，而不是盲信默认值。
 # CMake 参数示例须结合当前工具链验证：
@@ -640,13 +659,15 @@ target_link_options(jnidemo PRIVATE
 
 # 传递链接选项时可显式指定最大页大小
 -Wl,-z,max-page-size=16384</code></pre></div>
-<p><code>flexpage</code> 是工具链中与 flexible page size 支持相关的术语/选项说明，并不代表任何旧库或任意链接器参数都自动安全。<code>max-page-size</code> 只影响链接结果的一部分，压缩包、ELF 程序头、依赖 <code>.so</code>、原生库加载方式与 bundle 都必须一起检查。用 NDK 自带 <code>llvm-readelf -lW libjnidemo.so</code> 查看每个 <code>LOAD</code> 段的 <code>Align</code>：若仍看到 <code>0x1000</code>，继续查 CMake 参数是否传给最终链接、是否有预编译库未替换、是否被 strip/重打包工具破坏。</p>
+<ul><li><code>flexpage</code> 是工具链中与 flexible page size 支持相关的术语/选项说明，并不代表任何旧库或任意链接器参数都自动安全。 <code>max-page-size</code> 只影响链接结果的一部分，压缩包、ELF 程序头、依赖 <code>.so</code>、原生库加载方式与 bundle 都必须一起检查。</li><li>用 NDK 自带 <code>llvm-readelf -lW libjnidemo.so</code> 查看每个 <code>LOAD</code> 段的 <code>Align</code>：若仍看到 <code>0x1000</code>，继续查 CMake 参数是否传给最终链接、是否有预编译库未替换、是否被 strip/重打包工具破坏。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf \
   -lW app/build/intermediates/merged_native_libs/release/out/lib/arm64-v8a/libjnidemo.so</code></pre></div>
-<p>测试必须放到支持 16 KB 页的设备/模拟器与发布 ABI 上，验证启动、加载 <code>dlopen</code>、媒体/OpenGL 及第三方 SDK。不要为通过检查把所有 <code>.so</code> 强行覆盖，也不要把 <code>16 KB</code> 仅当成商店文本要求：加载器看到的实际 ELF 才是事实。CI 把 <code>llvm-readelf</code> 结果、ABI 与最终 APK/Bundle 哈希归档，NDK 升级时批量扫描所有依赖。</p>
+<ul><li>测试必须放到支持 16 KB 页的设备/模拟器与发布 ABI 上，验证启动、加载 <code>dlopen</code>、媒体/OpenGL 及第三方 SDK。 不要为通过检查把所有 <code>.so</code> 强行覆盖，也不要把 <code>16 KB</code> 仅当成商店文本要求：加载器看到的实际 ELF 才是事实。</li><li>CI 把 <code>llvm-readelf</code> 结果、ABI 与最终 APK/Bundle 哈希归档，NDK 升级时批量扫描所有依赖。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 dlopen、dlsym、RTLD_LOCAL、LD_PRELOAD 与加载救援"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> dlopen、dlsym、RTLD_LOCAL、LD_PRELOAD 与加载救援</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p>应用可能在运行时加载可选 native 模块、插件或系统库。<code>dlopen</code> 打开库，<code>dlsym</code> 取符号，<code>dlclose</code> 释放引用；<code>RTLD_LOCAL</code> 限制符号泄漏给后续库，<code>RTLD_NOW</code> 可在返回前解析全部符号，<code>RTLD_GLOBAL</code> 则影响进程符号可见性。Android 的库依赖、命名空间、APK 未压缩库与 API 版本会让行为不同于桌面 <code>dlopen</code>。</p>
+<p><strong>一句话：应用可能在运行时加载可选 native 模块、插件或系统库。</strong></p>
+<ul><li><code>dlopen</code> 打开库，<code>dlsym</code> 取符号，<code>dlclose</code> 释放引用；<code>RTLD_LOCAL</code> 限制符号泄漏给后续库，<code>RTLD_NOW</code> 可在返回前解析全部符号，<code>RTLD_GLOBAL</code> 则影响进程符号可见性。</li></ul>
+<ul><li>Android 的库依赖、命名空间、APK 未压缩库与 API 版本会让行为不同于桌面 <code>dlopen</code>。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">#include &lt;dlfcn.h&gt;
 
 using CreateFn = int (*)(const char*);
@@ -656,36 +677,42 @@ if (handle != nullptr) {
     if (create != nullptr) create(&quot;demo&quot;);
     dlclose(handle);
 }</code></pre></div>
-<p><code>LD_PRELOAD</code> 在桌面常用于注入替换库，Android 上的系统加载、应用沙箱与安全策略会限制它；安全课程只讨论自有测试环境中定位依赖和保护机制，不把预加载用于劫持他人进程。<code>dlsym</code> 返回的函数指针类型必须与 ABI 一致，符号名带 <code>Java_</code>/动态注册语义时要查正确版本。<code>dlclose</code> 后代码和全局对象可能失效，任何仍存活的函数指针或对象都不能继续使用。</p>
-<p><code>SoLoader</code> 和 <code>ReLinker</code> 等加载器可处理多 dex、不同设备命名空间与依赖顺序问题，但会改变加载顺序和错误提示。使用前确认版本、初始化时机、依赖清单与权限；不要把“换加载器”当作修复错误签名的办法。若库加载失败，记录 <code>dlerror()</code>、目标 ABI、已装版本和依赖哈希；可降级功能应给用户明确提示，不要无提示吞错。</p>
+<ul><li><code>LD_PRELOAD</code> 在桌面常用于注入替换库，Android 上的系统加载、应用沙箱与安全策略会限制它；安全课程只讨论自有测试环境中定位依赖和保护机制，不把预加载用于劫持他人进程。 <code>dlsym</code> 返回的函数指针类型必须与 ABI 一致，符号名带 <code>Java_</code>/动态注册语义时要查正确版本。</li><li><code>dlclose</code> 后代码和全局对象可能失效，任何仍存活的函数指针或对象都不能继续使用。</li></ul>
+<ul><li><code>SoLoader</code> 和 <code>ReLinker</code> 等加载器可处理多 dex、不同设备命名空间与依赖顺序问题，但会改变加载顺序和错误提示。 使用前确认版本、初始化时机、依赖清单与权限；不要把“换加载器”当作修复错误签名的办法。</li><li>若库加载失败，记录 <code>dlerror()</code>、目标 ABI、已装版本和依赖哈希；可降级功能应给用户明确提示，不要无提示吞错。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 原生日志、R8/ProGuard、@Keep 与 AOSP 共享库"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 原生日志、R8/ProGuard、@Keep 与 AOSP 共享库</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<p>日志是 native 调试的第一现场，但 <code>__android_log_print</code> 不能打印用户隐私、密钥、路径或大块二进制；过频日志也会放大性能抖动。定义稳定 tag、错误码和限频策略，Debug 构建才输出详细上下文，Release 只保留汇总诊断。不要把异常继续运行的状态仅靠日志观察，还要返回错误并触发清理。</p>
+<p><strong>一句话：原生日志、R8/ProGuard、@Keep 与 AOSP 共享库。</strong></p>
+<ul><li>日志是 native 调试的第一现场，但 <code>__android_log_print</code> 不能打印用户隐私、密钥、路径或大块二进制；过频日志也会放大性能抖动。 定义稳定 tag、错误码和限频策略，Debug 构建才输出详细上下文，Release 只保留汇总诊断。 不要把异常继续运行的状态仅靠日志观察，还要返回错误并触发清理。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">#include &lt;android/log.h&gt;
 __android_log_print(ANDROID_LOG_WARN, &quot;JniDemo&quot;,
                     &quot;load failed code=%d abi=%s&quot;, error_code, &quot;arm64&quot;);</code></pre></div>
-<p>Kotlin/Java 侧签名、类或回调方法若被 R8/ProGuard 重命名，native 的 <code>FindClass</code>、<code>GetMethodID</code>、<code>GetFieldID</code> 与静态符号会失效。保留规则要精确到需要反射/跨语言的类和方法，并同时保留参数与返回值；<code>@Keep</code> 只是工具识别入口，仍要检查最终 mapping 和实际包。保留全部类会拖累包体和混淆效果，保留不足则线上出现 <code>NoSuchMethodError</code>。</p>
-<p>AOSP 平台代码共享库则使用 <code>Android.bp</code>、平台 linker namespace、VNDK/LLNDK 边界和版本化符号，不能把一个 Android app 里随意导出的 <code>.so</code> 直接塞入系统分区。跨 App/平台分发要明确 ABI、依赖可见性、许可与符号版本；系统库升级可能移除内部 ABI。回归同时覆盖安装包、DEX 混淆结果与真实设备，而不是只验证未混淆 Debug 构建。</p>
+<ul><li>Kotlin/Java 侧签名、类或回调方法若被 R8/ProGuard 重命名，native 的 <code>FindClass</code>、<code>GetMethodID</code>、<code>GetFieldID</code> 与静态符号会失效。</li><li>保留规则要精确到需要反射/跨语言的类和方法，并同时保留参数与返回值；<code>@Keep</code> 只是工具识别入口，仍要检查最终 mapping 和实际包。 保留全部类会拖累包体和混淆效果，保留不足则线上出现 <code>NoSuchMethodError</code>。</li></ul>
+<ul><li>AOSP 平台代码共享库则使用 <code>Android.bp</code>、平台 linker namespace、VNDK/LLNDK 边界和版本化符号，不能把一个 Android app 里随意导出的 <code>.so</code> 直接塞入系统分区。 跨 App/平台分发要明确 ABI、依赖可见性、许可与符号版本；系统库升级可能移除内部 ABI。</li><li>回归同时覆盖安装包、DEX 混淆结果与真实设备，而不是只验证未混淆 Debug 构建。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 跨语言共享内存：mmap、ashmem 与 memfd"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 跨语言共享内存：mmap、ashmem 与 memfd</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>大图像、音频帧和进程间队列不适合 Base64、多个数组拷贝或逐元素 JNI。<code>mmap</code> 把文件或匿名内存映射到地址空间；<code>ashmem</code> 曾提供匿名共享内存，但在较新 Android 上权限与可用性受限并逐步被替代；<code>memfd</code> 是可传递的文件描述符式匿名内存，适合在支持的系统与明确 API 上做共享缓冲。选择前要查目标 API 与权限，不要把旧 <code>ashmem</code> 用法复制到新系统。</p>
+<p><strong>一句话：大图像、音频帧和进程间队列不适合 Base64、多个数组拷贝或逐元素 JNI。</strong></p>
+<ul><li><code>mmap</code> 把文件或匿名内存映射到地址空间；<code>ashmem</code> 曾提供匿名共享内存，但在较新 Android 上权限与可用性受限并逐步被替代；<code>memfd</code> 是可传递的文件描述符式匿名内存，适合在支持的系统与明确 API 上做共享缓冲。</li></ul>
+<ul><li>选择前要查目标 API 与权限，不要把旧 <code>ashmem</code> 用法复制到新系统。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">void* base = mmap(nullptr, bytes, PROT_READ | PROT_WRITE,
                   MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
 if (base == MAP_FAILED) return nullptr;
 // 由明确 owner 维护生命周期，使用 munmap(base, bytes) 释放</code></pre></div>
-<p>共享内存不能自动解决并发。生产者与消费者要约定 offset、length、stride、对齐、fence/timestamp 与所有权，避免 ABA、双重 munmap、文件描述符泄漏和跨进程 UAF。Java <code>DirectByteBuffer</code>、<code>AHardwareBuffer</code>、媒体编解码器输出和 native 内存池可能各有锁定/释放规则；先把“谁写、谁读、何时结束”画成状态机，再选 API。</p>
+<ul><li>共享内存不能自动解决并发。 生产者与消费者要约定 offset、length、stride、对齐、fence/timestamp 与所有权，避免 ABA、双重 munmap、文件描述符泄漏和跨进程 UAF。</li><li>Java <code>DirectByteBuffer</code>、<code>AHardwareBuffer</code>、媒体编解码器输出和 native 内存池可能各有锁定/释放规则；先把“谁写、谁读、何时结束”画成状态机，再选 API。</li></ul>
 <p>安全上不要把共享映射直接交给不受信任模块无限期使用；使用长度上限、边界检查、密钥隔离与失效回调。测试包含大尺寸、并发读写、异常关闭、进程被杀和 API 不支持时的降级。目标是减少复制而非引入隐性竞态；若数据量不大，稳定的数组/缓冲区接口更简单可维护。</p>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：深入——系统 Native API、SIMD、Sanitizer 与排障（第 23–32 课）</h2></section>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课 ANativeWindow、AHardwareBuffer、EGL、OpenGL ES 与 Vulkan"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-plus">【进阶精通】</span> ANativeWindow、AHardwareBuffer、EGL、OpenGL ES 与 Vulkan</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
-<p>图形/相机/视频链路的 native 边界围绕缓冲区和显示目标。<code>ANativeWindow</code> 表示可提交图像的原生窗口；<code>AHardwareBuffer</code>（Java 层常称 <code>HardwareBuffer</code>）表示可被 GPU/媒体硬件共享的图形缓冲；<code>EGL</code> 连接窗口、surface 与上下文，<code>OpenGL ES</code>/Vulkan 负责渲染。</p>
+<p><strong>一句话：图形/相机/视频链路的 native 边界围绕缓冲区和显示目标。</strong></p>
+<ul><li><code>ANativeWindow</code> 表示可提交图像的原生窗口；<code>AHardwareBuffer</code>（Java 层常称 <code>HardwareBuffer</code>）表示可被 GPU/媒体硬件共享的图形缓冲；<code>EGL</code> 连接窗口、surface 与上下文，<code>OpenGL ES</code>/Vulkan 负责渲染。</li></ul>
 <p>它们可以通过共享纹理、外部内存或同步 fence 交换数据，具体导入/同步 API 随版本与驱动不同，必须按官方文档验证。</p>
 <div class="table-wrap"><table><thead><tr><th>对象</th><th>作用</th><th>所有权/同步重点</th></tr></thead><tbody><tr><td><code>ANativeWindow</code></td><td>接收显示帧</td><td>只能在有效窗口生命周期使用，关闭后释放引用</td></tr><tr><td><code>AHardwareBuffer</code></td><td>GPU/媒体/跨进程共享图像</td><td>格式、usage、stride、plane、fence 与释放规则</td></tr><tr><td>EGLContext/EGLSurface</td><td>OpenGL ES 渲染环境</td><td>线程上下文、MakeCurrent、swap 与销毁顺序</td></tr><tr><td>Vulkan</td><td>低开销显式渲染</td><td>queue、fence、image layout 与设备能力</td></tr></tbody></table></div>
-<p>跨图形 API 时不能只传一个裸地址。需要明确颜色格式、宽高、stride、usage、字节对齐、mip/array/layer 与同步。<code>ANativeWindow_lock</code>/解锁路径与 <code>HardwareBuffer</code> 导入路径都要处理失败；不要在 UI 线程执行长 native 渲染，也不要在窗口销毁后仍向 surface 提交。OpenGL ES 与 Vulkan 的线程规则不同，上下文通常属于特定线程，共享上下文也要创建时声明。</p>
-<p>可衔接站内 <a href="../opengl-es-graphics-course/OpenGL与OpenGL_ES跨平台图形开发实战教程.html">《OpenGL 与 OpenGL ES 开发》</a> 理解管线。验收用 GPU 校验工具/读回、颜色空间测试、旋转/分辨率切换和设备矩阵；只看到“无崩溃”不足以证明图像正确。若数据来自 <code>AHardwareBuffer</code>，还要验证 GPU 完成后才由 CPU/媒体读取，并避免同时写同一 buffer。</p>
+<ul><li>跨图形 API 时不能只传一个裸地址。 需要明确颜色格式、宽高、stride、usage、字节对齐、mip/array/layer 与同步。</li><li><code>ANativeWindow_lock</code>/解锁路径与 <code>HardwareBuffer</code> 导入路径都要处理失败；不要在 UI 线程执行长 native 渲染，也不要在窗口销毁后仍向 surface 提交。 OpenGL ES 与 Vulkan 的线程规则不同，上下文通常属于特定线程，共享上下文也要创建时声明。</li></ul>
+<ul><li>可衔接站内 <a href="../opengl-es-graphics-course/OpenGL与OpenGL_ES跨平台图形开发实战教程.html">《OpenGL 与 OpenGL ES 开发》</a> 理解管线。 验收用 GPU 校验工具/读回、颜色空间测试、旋转/分辨率切换和设备矩阵；只看到“无崩溃”不足以证明图像正确。 若数据来自 <code>AHardwareBuffer</code>，还要验证 GPU 完成后才由 CPU/媒体读取，并避免同时写同一 buffer。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课 AAudio、Oboe 与 AMediaCodec"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-plus">【进阶精通】</span> AAudio、Oboe 与 AMediaCodec</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
-<p>低延迟音频要控制缓冲大小、采样率、通道数、格式、回调线程与欠载/过载。<code>AAudio</code> 是 Android 原生音频 API，<code>Oboe</code> 为不同 Android 版本和厂商提供更高层适配，更便于统一低延迟路径。<code>AMediaCodec</code> 则负责硬编解码、输入/输出缓冲、flags、时间戳与 format 变化；二者都可能与 <code>AHardwareBuffer</code>/<code>ANativeWindow</code> 联动。</p>
+<p><strong>一句话：低延迟音频要控制缓冲大小、采样率、通道数、格式、回调线程与欠载/过载。</strong></p>
+<ul><li><code>AAudio</code> 是 Android 原生音频 API，<code>Oboe</code> 为不同 Android 版本和厂商提供更高层适配，更便于统一低延迟路径。</li></ul>
+<ul><li><code>AMediaCodec</code> 则负责硬编解码、输入/输出缓冲、flags、时间戳与 format 变化；二者都可能与 <code>AHardwareBuffer</code>/<code>ANativeWindow</code> 联动。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">#include &lt;oboe/Oboe.h&gt;
 // 伪代码骨架：真实项目需实现 AudioStreamDataCallback 并检查每次 open/start 结果
 oboe::AudioStreamBuilder builder;
@@ -697,20 +724,22 @@ auto result = builder.openStream();
 if (result) {
     // 配置回调与 start/stop 生命周期
 }</code></pre></div>
-<p>音频回调应尽量无锁、无分配、无阻塞、无日志，使用预分配环形缓冲区；在回调中调用 JNI 或获取大锁会造成欠载。媒体编解码器 buffer 大小和时间戳单位需严格核对，<code>INFO_OUTPUT_FORMAT_CHANGED</code>/<code>BUFFER_FLAG_END_OF_STREAM</code> 等状态不能忽略。硬解因设备而异，需在无硬件或格式不支持时准备软件路径与清晰失败。</p>
-<p>Native 对象生命周期要与 Activity/Surface 分开管理：暂停、锁屏、耳机拔出、来电、分辨率变化、应用进入后台都触发 stop/flush/release。音频焦点、麦克风权限与隐私由 Java/Kotlin 先处理，native 只接收已授权且已配置的参数。验收关注延迟、欠载次数、CPU、功耗、音画同步和长时间运行稳定性，而不是只看单次播放成功。</p>
+<ul><li>音频回调应尽量无锁、无分配、无阻塞、无日志，使用预分配环形缓冲区；在回调中调用 JNI 或获取大锁会造成欠载。 媒体编解码器 buffer 大小和时间戳单位需严格核对，<code>INFO_OUTPUT_FORMAT_CHANGED</code>/<code>BUFFER_FLAG_END_OF_STREAM</code> 等状态不能忽略。</li><li>硬解因设备而异，需在无硬件或格式不支持时准备软件路径与清晰失败。</li></ul>
+<ul><li>Native 对象生命周期要与 Activity/Surface 分开管理：暂停、锁屏、耳机拔出、来电、分辨率变化、应用进入后台都触发 stop/flush/release。 音频焦点、麦克风权限与隐私由 Java/Kotlin 先处理，native 只接收已授权且已配置的参数。</li><li>验收关注延迟、欠载次数、CPU、功耗、音画同步和长时间运行稳定性，而不是只看单次播放成功。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="plus" data-title="第 25 课 ACameraManager、ASensorManager、AAssetManager、ALooper 与 AInputEvent"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-plus">【进阶精通】</span> ACameraManager、ASensorManager、AAssetManager、ALooper 与 AInputEvent</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
-<p>NDK 提供相机、传感器、资产、事件循环与输入事件等平台入口。<code>ACameraManager</code> 枚举/打开相机并管理设备状态；<code>ASensorManager</code>/<code>ASensorEventQueue</code> 获取传感器事件；<code>AAssetManager</code> 读取 APK 内压缩/未压缩资产；<code>ALooper</code> 管理文件描述符和消息回调；<code>AInputEvent</code> 表达触摸/按键等输入。</p>
+<p><strong>一句话：NDK 提供相机、传感器、资产、事件循环与输入事件等平台入口。</strong></p>
+<ul><li><code>ACameraManager</code> 枚举/打开相机并管理设备状态；<code>ASensorManager</code>/<code>ASensorEventQueue</code> 获取传感器事件；<code>AAssetManager</code> 读取 APK 内压缩/未压缩资产；<code>ALooper</code> 管理文件描述符和消息回调；<code>AInputEvent</code> 表达触摸/按键等输入。</li></ul>
 <p>使用前先判断是否真的需要 native：多数业务的 Java/Kotlin API 更易测试，native 适合已有引擎/低延迟管线。</p>
-<p>资产读取要处理 <code>AAsset_getLength64</code>、分块读取、压缩资产随机访问限制与关闭。相机要处理权限、打开失败、设备被占用、分辨率格式、旋转/时间戳、后台释放。传感器要设置合适采样率并在 pause/stop 时注销，避免后台耗电与隐私问题。<code>ALooper</code> 回调线程不能执行长任务或访问已销毁窗口；fd 注册/移除必须成对，防止 epoll 泄漏。</p>
-<p><code>AInputEvent</code> 是受系统分发的事件流，应用不应把自有安全控制建立在“读取所有输入”上。对触摸/按键必须校验窗口焦点、生命周期和队列所有权，不能跨进程伪造或窃听。复杂页面交互仍留给 Android View/Compose，native 只接收已经归一化的坐标/手势结果。测试覆盖权限拒绝、前后台切换、热插拔、低内存重建和快速开关；所有 API 都查其最低 Android 版本与设备能力。</p>
+<ul><li>资产读取要处理 <code>AAsset_getLength64</code>、分块读取、压缩资产随机访问限制与关闭。 相机要处理权限、打开失败、设备被占用、分辨率格式、旋转/时间戳、后台释放。 传感器要设置合适采样率并在 pause/stop 时注销，避免后台耗电与隐私问题。</li><li><code>ALooper</code> 回调线程不能执行长任务或访问已销毁窗口；fd 注册/移除必须成对，防止 epoll 泄漏。</li></ul>
+<ul><li><code>AInputEvent</code> 是受系统分发的事件流，应用不应把自有安全控制建立在“读取所有输入”上。 对触摸/按键必须校验窗口焦点、生命周期和队列所有权，不能跨进程伪造或窃听。 复杂页面交互仍留给 Android View/Compose，native 只接收已经归一化的坐标/手势结果。</li><li>测试覆盖权限拒绝、前后台切换、热插拔、低内存重建和快速开关；所有 API 都查其最低 Android 版本与设备能力。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="plus" data-title="第 26 课 Binder NDK 与 libbinder_ndk"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-plus">【进阶精通】</span> Binder NDK 与 libbinder_ndk</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>Binder NDK</code> 允许 native 服务/客户端通过稳定 C/C++ 接口使用 Binder 机制，<code>libbinder_ndk</code> 提供 <code>AIBinder</code>、<code>AStatus</code>、<code>AParcel</code> 等基础。它常见于 AOSP 平台服务、供应商接口或明确需要原生进程通信的工程；普通应用若没有系统权限/平台环境，不应声称可以直接冒充系统 Binder 服务。</p>
+<p><strong>一句话：Binder NDK 与 libbinder_ndk。</strong></p>
+<ul><li><code>Binder NDK</code> 允许 native 服务/客户端通过稳定 C/C++ 接口使用 Binder 机制，<code>libbinder_ndk</code> 提供 <code>AIBinder</code>、<code>AStatus</code>、<code>AParcel</code> 等基础。</li><li>它常见于 AOSP 平台服务、供应商接口或明确需要原生进程通信的工程；普通应用若没有系统权限/平台环境，不应声称可以直接冒充系统 Binder 服务。</li></ul>
 <p>先参考 <a href="../android-framework-course/android_framework_course.html">《Android Framework》</a> 理解 Binder 线程池与事务模型。</p>
 <div class="table-wrap"><table><thead><tr><th>层次</th><th>关注点</th><th>红线</th></tr></thead><tbody><tr><td>接口定义</td><td>稳定 AIDL/版本与类型</td><td>不能随意改旧字段布局</td></tr><tr><td>事务边界</td><td>参数大小、异步/同步、超时</td><td>不要传未经校验的大块或任意 fd</td></tr><tr><td>生命周期</td><td>死亡通知、引用计数、线程</td><td>调用方退出后服务仍可能存活</td></tr><tr><td>权限</td><td>SELinux、能力与调用者身份</td><td>不能用名称猜测授权，必须服务端校验</td></tr></tbody></table></div>
-<p>Native Binder 调用不能在持有全局锁时无限等待，服务端要限制输入、避免回调用同线程死锁，并记录错误事务。<code>AParcel</code> 读写顺序与类型必须严格一致，返回 <code>AStatus</code> 要映射为明确业务错误。跨进程传递 <code>AHardwareBuffer</code>/fd 需权限、生命周期与句柄泄漏检查；不要把“性能高”当理由跳过大小上限和身份验证。</p>
+<ul><li>Native Binder 调用不能在持有全局锁时无限等待，服务端要限制输入、避免回调用同线程死锁，并记录错误事务。 <code>AParcel</code> 读写顺序与类型必须严格一致，返回 <code>AStatus</code> 要映射为明确业务错误。</li><li>跨进程传递 <code>AHardwareBuffer</code>/fd 需权限、生命周期与句柄泄漏检查；不要把“性能高”当理由跳过大小上限和身份验证。</li></ul>
 <p>应用侧优先使用官方稳定 API/AIDL 生成绑定，只有平台或系统集成确有必要时才直接操作 <code>libbinder_ndk</code>。测试需要模拟死亡通知、超时、权限拒绝、版本不匹配和大 payload。安全加固重点是接口最小权限、内存安全和服务降级，而不是隐匿系统服务名称。</p>
 </div></article>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="plus" data-title="第 27 课 NEON SIMD、图像灰度与 FastNative/CriticalNative"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-plus">【进阶精通】</span> NEON SIMD、图像灰度与 FastNative/CriticalNative</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
@@ -731,40 +760,43 @@ void gray_row(const uint8_t* r, const uint8_t* g, const uint8_t* b,
     }
     for (; i &lt; n; ++i) out[i] = static_cast&lt;uint8_t&gt;((77*r[i] + 150*g[i] + 29*b[i]) &gt;&gt; 8);
 }</code></pre></div>
-<p>示例系数不是通用色彩标准；真实灰度需确定 BT.601/709、线性/伽马、舍入、alpha 与设备色彩空间。用随机数据、边界值、非对齐长度比较 SIMD 与标量结果，再测吞吐/耗电。仅对 arm64/armv7 编译，x86 需要独立实现或标量 fallback，并在运行时按 ABI/CPU 能力选择。</p>
-<p><code>@FastNative</code>/<code>@CriticalNative</code> 是 Android 对受控 native 方法的调用优化标注，能减少部分 JNI 边界开销，但有严格签名和运行时限制；<code>CriticalNative</code> 不能接收普通对象、不能调用 JNI、不能抛 Java 异常，且需满足目标 API/注解与调用约定。</p>
+<ul><li>示例系数不是通用色彩标准；真实灰度需确定 BT.601/709、线性/伽马、舍入、alpha 与设备色彩空间。 用随机数据、边界值、非对齐长度比较 SIMD 与标量结果，再测吞吐/耗电。 仅对 arm64/armv7 编译，x86 需要独立实现或标量 fallback，并在运行时按 ABI/CPU 能力选择。</li></ul>
+<ul><li><code>@FastNative</code>/<code>@CriticalNative</code> 是 Android 对受控 native 方法的调用优化标注，能减少部分 JNI 边界开销，但有严格签名和运行时限制；<code>CriticalNative</code> 不能接收普通对象、不能调用 JNI、不能抛 Java 异常，且需满足目标 API/注解与调用约定。</li></ul>
 <p>不要把它加到普通 <code>JNIEnv*</code> 方法上“碰运气提速”。先用 Simpleperf 找出真实热点，再考虑薄接口、批量缓冲与 SIMD；否则优化只增加复杂度和兼容风险。</p>
 </div></article>
 <article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="plus" data-title="第 28 课 ASan、HWASan、UBSan、TSan、LSan 与 GWP-ASan"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-plus">【进阶精通】</span> ASan、HWASan、UBSan、TSan、LSan 与 GWP-ASan</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Sanitizer 是给 native 内存/并发错误安装“报警器”，不是普通发布构建的默认配置。<code>ASan</code>（AddressSanitizer）抓越界、UAF、栈/堆错误；<code>HWASan</code> 用硬件标签在支持的 arm64 设备上检测内存安全；<code>UBSan</code> 抓未定义行为；<code>TSan</code> 抓数据竞争；<code>LSan</code> 抓泄漏；<code>GWP-ASan</code> 以低开销采样在部分线上环境捕获堆错误。每种的 ABI、系统版本、运行环境和开销不同，按官方当前支持矩阵配置。</p>
+<p><strong>一句话：ASan、HWASan、UBSan、TSan、LSan 与 GWP-ASan。</strong></p>
+<ul><li>Sanitizer 是给 native 内存/并发错误安装“报警器”，不是普通发布构建的默认配置。</li><li><code>ASan</code>（AddressSanitizer）抓越界、UAF、栈/堆错误；<code>HWASan</code> 用硬件标签在支持的 arm64 设备上检测内存安全；<code>UBSan</code> 抓未定义行为；<code>TSan</code> 抓数据竞争；<code>LSan</code> 抓泄漏；<code>GWP-ASan</code> 以低开销采样在部分线上环境捕获堆错误。</li><li>每种的 ABI、系统版本、运行环境和开销不同，按官方当前支持矩阵配置。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cmake</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cmake"># 仅用于独立 sanitizer 配置/调试构建，不要盲目加到所有 release
 target_compile_options(jnidemo PRIVATE
     -fsanitize=address,undefined -fno-omit-frame-pointer)
 target_link_options(jnidemo PRIVATE -fsanitize=address,undefined)</code></pre></div>
-<p>ASan 与 HWASan 通常不能在同一进程随意叠加；TSan 与 ASan 也可能要求不同构建。Android 工程需让 app 包装/运行库和所有 native 目标使用兼容 sanitizer 运行时；报告“只给某个 <code>.so</code> 加了 ASan”往往在加载阶段就失败。提前为 sanitizer 建独立 Gradle/CMake 变体、专属设备、符号和阈值，测试结束后归档脱敏报告并定位第一处非法访问。</p>
-<p>Sanitizer 报警要先修根因：长度边界、所有权、释放后重用、跨线程共享与未对齐访问。不要通过关闭优化、全局忽略或吞掉信号来“消警”。对线上 GWP-ASan，用户同意与隐私策略应允许必要的崩溃数据收集；报告只包含定位所需信息。LSan 需要进程退出路径可控，TSan 压力测试需覆盖真实并发，而不是只跑单线程单元测试。</p>
+<ul><li>ASan 与 HWASan 通常不能在同一进程随意叠加；TSan 与 ASan 也可能要求不同构建。 Android 工程需让 app 包装/运行库和所有 native 目标使用兼容 sanitizer 运行时；报告“只给某个 <code>.so</code> 加了 ASan”往往在加载阶段就失败。</li><li>提前为 sanitizer 建独立 Gradle/CMake 变体、专属设备、符号和阈值，测试结束后归档脱敏报告并定位第一处非法访问。</li></ul>
+<ul><li>Sanitizer 报警要先修根因：长度边界、所有权、释放后重用、跨线程共享与未对齐访问。 不要通过关闭优化、全局忽略或吞掉信号来“消警”。 对线上 GWP-ASan，用户同意与隐私策略应允许必要的崩溃数据收集；报告只包含定位所需信息。</li><li>LSan 需要进程退出路径可控，TSan 压力测试需覆盖真实并发，而不是只跑单线程单元测试。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="plus" data-title="第 29 课 Tombstone、ndk-stack、addr2line、llvm-symbolizer、Breakpad 与 Crashpad"><div class="lesson-head"><h3 class="lesson-title">第 29 课 <span class="badge badge-plus">【进阶精通】</span> Tombstone、ndk-stack、addr2line、llvm-symbolizer、Breakpad 与 Crashpad</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Native 崩溃常表现为 <code>SIGSEGV</code>（非法地址）、<code>SIGABRT</code>（断言/运行时终止）、<code>SIGBUS</code>（总线/对齐）或堆栈损坏。Tombstone 记录信号、寄存器、backtrace、映射库与线程状态；关键是取得与崩溃版本/ABI 完全一致的 unstripped <code>.so</code> 和符号。没有符号的十六进制地址无法可靠还原源码行。</p>
+<p><strong>一句话：Tombstone、ndk。</strong></p>
+<ul><li>Native 崩溃常表现为 <code>SIGSEGV</code>（非法地址）、<code>SIGABRT</code>（断言/运行时终止）、<code>SIGBUS</code>（总线/对齐）或堆栈损坏。 Tombstone 记录信号、寄存器、backtrace、映射库与线程状态；关键是取得与崩溃版本/ABI 完全一致的 unstripped <code>.so</code> 和符号。</li><li>没有符号的十六进制地址无法可靠还原源码行。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">ndk-stack -sym path/to/unstripped/arm64 \
   -dump path/to/tombstone.txt
 
 llvm-symbolizer --obj=libjnidemo.so &lt;runtime_address&gt;
 llvm-addr2line -e libjnidemo.so -f -C &lt;runtime_address&gt;</code></pre></div>
-<p><code>ndk-stack</code> 用目录中的符号匹配栈帧，<code>addr2line</code>/<code>llvm-symbolizer</code> 可针对单个地址做内联、文件与行号还原。要确认是 PIE/ASLR 的相对地址还是实际地址，按工具与栈格式计算偏移；版本、ABI、编译优化、LTO 与 strip 都会影响结果。不要拿旧版 <code>.so</code> 解释新版崩溃，也不要把未脱敏 tombstone 上传公共问题单。</p>
-<p>线上可接入 <code>Breakpad</code> 或 <code>Crashpad</code> 生成 minidump/symbol 记录，再由受控服务上传。客户端应先取得用户授权、限制频率与大小、过滤敏感路径/令牌，并尊重商店隐私政策。Crash 上报器自身要尽量少依赖业务状态、避免递归崩溃；启动时设置好 handler 与版本信息。测试用人工可控错误或独立测试库触发真实路径，确认报告能对应符号并验证失败时不会阻塞主流程。</p>
+<ul><li><code>ndk-stack</code> 用目录中的符号匹配栈帧，<code>addr2line</code>/<code>llvm-symbolizer</code> 可针对单个地址做内联、文件与行号还原。 要确认是 PIE/ASLR 的相对地址还是实际地址，按工具与栈格式计算偏移；版本、ABI、编译优化、LTO 与 strip 都会影响结果。</li><li>不要拿旧版 <code>.so</code> 解释新版崩溃，也不要把未脱敏 tombstone 上传公共问题单。</li></ul>
+<ul><li>线上可接入 <code>Breakpad</code> 或 <code>Crashpad</code> 生成 minidump/symbol 记录，再由受控服务上传。 客户端应先取得用户授权、限制频率与大小、过滤敏感路径/令牌，并尊重商店隐私政策。 Crash 上报器自身要尽量少依赖业务状态、避免递归崩溃；启动时设置好 handler 与版本信息。</li><li>测试用人工可控错误或独立测试库触发真实路径，确认报告能对应符号并验证失败时不会阻塞主流程。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="plus" data-title="第 30 课 LLDB、Simpleperf 与 Perfetto 联合分析"><div class="lesson-head"><h3 class="lesson-title">第 30 课 <span class="badge badge-plus">【进阶精通】</span> LLDB、Simpleperf 与 Perfetto 联合分析</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
-<p>性能问题分为 CPU 热点、锁竞争、内存分配、掉帧和 I/O 等待。<code>LLDB</code> 用于断点、变量、调用栈与 native crash 复现；<code>Simpleperf</code> 采样 CPU 与调用链生成火焰图；<code>Perfetto</code> 跟踪系统/应用 timeline、线程调度、binder、GPU、帧与用户自定义 trace。</p>
+<ul><li>性能问题分为 CPU 热点、锁竞争、内存分配、掉帧和 I/O 等待。 <code>LLDB</code> 用于断点、变量、调用栈与 native crash 复现；<code>Simpleperf</code> 采样 CPU 与调用链生成火焰图；<code>Perfetto</code> 跟踪系统/应用 timeline、线程调度、binder、GPU、帧与用户自定义 trace。</li></ul>
 <p>三者配合：先用 Perfetto 看“什么时候慢”，再用 Simpleperf 看“哪些函数耗时”，最后用 LLDB 深入某个不可解释路径。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 具体路径和参数以 NDK/设备版本为准
 simpleperf record -p &lt;pid&gt; --call-graph fp -g --duration 10
 simpleperf report --sort symbol --call-graph</code></pre></div>
 <p>采样需要在可调试或满足权限的测试构建上，Release 性能最终还要用接近发布的优化构建复测。火焰图要读“宽而深的栈”，区分单次异常与稳定热点；不要用 Debug 未优化结果决定所有 C++ 重构。LLDB attach 前确认进程生命周期、权限和会暂停线程的影响，避免在关键交互造成超时。</p>
-<p>Perfetto 自定义 trace 点应稳定命名、粒度适中，包含版本/ABI/线程但不包含敏感数据。对比改动前后时固定设备、温控、网络、分辨率和输入脚本，记录 median/p95 与功耗，避免只挑一次最漂亮结果。观察 JNI 边界次数、锁等待、GC 与 native 分配，确认优化不是把成本挪给别的层。最后把结论写成“指标—假设—实验—证据”，而不是一句“感觉快了”。</p>
+<ul><li>Perfetto 自定义 trace 点应稳定命名、粒度适中，包含版本/ABI/线程但不包含敏感数据。 对比改动前后时固定设备、温控、网络、分辨率和输入脚本，记录 median/p95 与功耗，避免只挑一次最漂亮结果。 观察 JNI 边界次数、锁等待、GC 与 native 分配，确认优化不是把成本挪给别的层。</li><li>最后把结论写成“指标—假设—实验—证据”，而不是一句“感觉快了”。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="plus" data-title="第 31 课 libfuzzer、Fuzzing 与解析器边界"><div class="lesson-head"><h3 class="lesson-title">第 31 课 <span class="badge badge-plus">【进阶精通】</span> libfuzzer、Fuzzing 与解析器边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>Fuzzing</code> 用程序生成/变异输入，寻找会崩溃、越界、死循环或断言失败的路径。<code>libfuzzer</code> 可在 LLVM 工具链中把 fuzz target 与 sanitizer 组合，适合解析二进制格式、压缩包、协议包、图像元数据和 JNI 边界输入。Native 接收不可信输入时，必须把长度、偏移、整型溢出和状态机当作安全检查，而不是等用户上传坏文件才暴露。</p>
+<p><strong>一句话：libfuzzer、Fuzzing 与解析器边界。</strong></p>
+<ul><li><code>Fuzzing</code> 用程序生成/变异输入，寻找会崩溃、越界、死循环或断言失败的路径。 <code>libfuzzer</code> 可在 LLVM 工具链中把 fuzz target 与 sanitizer 组合，适合解析二进制格式、压缩包、协议包、图像元数据和 JNI 边界输入。</li><li>Native 接收不可信输入时，必须把长度、偏移、整型溢出和状态机当作安全检查，而不是等用户上传坏文件才暴露。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">#include &lt;cstddef&gt;
 #include &lt;cstdint&gt;
 extern &quot;C&quot; int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
@@ -773,29 +805,34 @@ extern &quot;C&quot; int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size
     parse_untrusted_packet(data, size);
     return 0;
 }</code></pre></div>
-<p>构建 fuzz target 时与 ASan/UBSan 结合，保证目标函数可重复、无真实文件写入、无网络和私有数据；用小型 corpus 提供合法样例，再覆盖截断、长度溢出、嵌套深度、未知 tag。运行要有时间/内存上限，崩溃输入自动保存并去重。Fuzzing 发现的是“可触发路径”，还要判断是否可被外部输入到达、是否影响发布，再写回归测试。</p>
-<p>JNI 层本身不是可靠输入校验器：<code>jint</code>/数组长度来自 Java，也可能被异常状态或并发修改影响；解析器必须再次验证边界。不要为追求覆盖率在 fuzz 目标里调用 camera/network 等外部副作用 API。CI 可以按 nightly 或 PR 限制时长运行，保存最小化 crash 与符号版本；修复后用 sanitizer 重跑，而非仅加一个 <code>if</code> 掩盖根因。</p>
+<ul><li>构建 fuzz target 时与 ASan/UBSan 结合，保证目标函数可重复、无真实文件写入、无网络和私有数据；用小型 corpus 提供合法样例，再覆盖截断、长度溢出、嵌套深度、未知 tag。 运行要有时间/内存上限，崩溃输入自动保存并去重。</li><li>Fuzzing 发现的是“可触发路径”，还要判断是否可被外部输入到达、是否影响发布，再写回归测试。</li></ul>
+<ul><li>JNI 层本身不是可靠输入校验器：<code>jint</code>/数组长度来自 Java，也可能被异常状态或并发修改影响；解析器必须再次验证边界。 不要为追求覆盖率在 fuzz 目标里调用 camera/network 等外部副作用 API。</li><li>CI 可以按 nightly 或 PR 限制时长运行，保存最小化 crash 与符号版本；修复后用 sanitizer 重跑，而非仅加一个 <code>if</code> 掩盖根因。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="plus" data-title="第 32 课 Native 安全加固与反调试的合法防御边界"><div class="lesson-head"><h3 class="lesson-title">第 32 课 <span class="badge badge-plus">【进阶精通】</span> Native 安全加固与反调试的合法防御边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
-<p>安全加固目标是降低自有 App 的内存破坏与篡改风险，并让崩溃可诊断。<code>Stack Canary</code> 检测栈溢出；<code>RELRO</code> 强化 GOT/重定位只读；<code>FORTIFY_SOURCE</code> 让部分 C 库调用在编译时检查长度；<code>CFI</code>（Control Flow Integrity）限制间接调用目标；ARM 的 <code>PAC</code>、<code>BTI</code>、<code>MTE</code> 分别涉及指针认证、分支目标与内存标签。它们依赖编译器、CPU、内核与系统版本，不能简单加一个 flag 就宣称全部启用。</p>
+<p><strong>一句话：安全加固目标是降低自有 App 的内存破坏与篡改风险，并让崩溃可诊断。</strong></p>
+<ul><li><code>Stack Canary</code> 检测栈溢出；<code>RELRO</code> 强化 GOT/重定位只读；<code>FORTIFY_SOURCE</code> 让部分 C 库调用在编译时检查长度；<code>CFI</code>（Control Flow Integrity）限制间接调用目标；ARM 的 <code>PAC</code>、<code>BTI</code>、<code>MTE</code> 分别涉及指针认证、分支目标与内存标签。</li><li>它们依赖编译器、CPU、内核与系统版本，不能简单加一个 flag 就宣称全部启用。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cmake</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cmake">target_compile_options(jnidemo PRIVATE
     -fstack-protector-strong
     -D_FORTIFY_SOURCE=2)
 target_link_options(jnidemo PRIVATE -Wl,-z,relro,-z,now)</code></pre></div>
-<p><code>JNI obfuscation</code> 可用于隐藏自有接口名称、降低符号泄露；<code>so 加固</code> 可能包含完整性校验、反篡改与分段保护。它们不能替代边界检查、输入验证和密钥不进客户端。加固后必须重新签名、验证 ABI/16 KB/符号归档，并确认异常恢复；过度混淆会让崩溃难以定位、无障碍/兼容性和性能回归也更难发现。只处理自有安装包，不协助绕过他人的 license、DRM、签名或商店审核。</p>
-<p><code>anti-debug</code> 与 <code>Frida</code> 只从自有应用测试与防御角度讨论：安全团队可以在受控测试包上使用调试器/Frida 验证自有接口、重放风险和数据保护措施；生产策略应评估误报、用户支持、隐私与无障碍，不要把检测结果作为唯一阻断手段。不要提供绕过第三方检测、注入他人进程、隐藏作弊或盗版工具的方法。真正防线是服务端授权、最小权限、密钥保护、代码完整性、威胁建模与安全更新。</p>
+<ul><li><code>JNI obfuscation</code> 可用于隐藏自有接口名称、降低符号泄露；<code>so 加固</code> 可能包含完整性校验、反篡改与分段保护。 它们不能替代边界检查、输入验证和密钥不进客户端。 加固后必须重新签名、验证 ABI/16 KB/符号归档，并确认异常恢复；过度混淆会让崩溃难以定位、无障碍/兼容性和性能回归也更难发现。</li><li>只处理自有安装包，不协助绕过他人的 license、DRM、签名或商店审核。</li></ul>
+<ul><li><code>anti-debug</code> 与 <code>Frida</code> 只从自有应用测试与防御角度讨论：安全团队可以在受控测试包上使用调试器/Frida 验证自有接口、重放风险和数据保护措施；生产策略应评估误报、用户支持、隐私与无障碍，不要把检测结果作为唯一阻断手段。 不要提供绕过第三方检测、注入他人进程、隐藏作弊或盗版工具的方法。</li><li>真正防线是服务端授权、最小权限、密钥保护、代码完整性、威胁建模与安全更新。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段五：精通——Rust、工业库、端侧 AI 与工程闭环（第 33–40 课）</h2></section>
 <article class="lesson-card" id="lesson-33" data-lesson="lesson-33" data-tag="plus" data-title="第 33 课 Rust、UniFFI、jni-rs、Kotlin Native 与跨平台选型"><div class="lesson-head"><h3 class="lesson-title">第 33 课 <span class="badge badge-plus">【进阶精通】</span> Rust、UniFFI、jni-rs、Kotlin Native 与跨平台选型</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-33" /><span>已学完</span></label></div><div class="lesson-body">
-<p>新 native 核心不一定要用 C++。<code>Rust</code> 提供所有权、<code>Result</code> 和较少的内存安全类缺陷，但仍需处理 FFI 边界、panic 策略、线程、ABI 和平台库。<code>UniFFI</code> 用接口定义生成多语言绑定，适合 Kotlin/Swift/Python 共用逻辑；<code>jni-rs</code> 直接读写 JNI，适合已有 Android 专用接口。</p>
+<p><strong>一句话：新 native 核心不一定要用 C++。</strong></p>
+<ul><li><code>Rust</code> 提供所有权、<code>Result</code> 和较少的内存安全类缺陷，但仍需处理 FFI 边界、panic 策略、线程、ABI 和平台库。</li></ul>
+<ul><li><code>UniFFI</code> 用接口定义生成多语言绑定，适合 Kotlin/Swift/Python 共用逻辑；<code>jni-rs</code> 直接读写 JNI，适合已有 Android 专用接口。</li></ul>
 <p><code>Kotlin Native</code> 可把 Kotlin 编译到 native，但仍要学习 C 互操作、内存模型与平台工具链。</p>
 <div class="table-wrap"><table><thead><tr><th>方案</th><th>适合</th><th>代价与边界</th></tr></thead><tbody><tr><td>C++20</td><td>成熟音视频/图形库、团队已有技能</td><td>手工内存与 ABI 风险，需要严格 RAII/静态检查</td></tr><tr><td><code>Rust</code> + <code>jni-rs</code></td><td>新 native 核心、强调内存安全、直接 Android FFI</td><td>Android 构建、panic/allocator/ABI 与团队学习成本</td></tr><tr><td>Rust + <code>UniFFI</code></td><td>多平台共享 Rust 领域逻辑</td><td>生成层/版本升级、跨语言类型映射需要治理</td></tr><tr><td><code>Kotlin Native</code></td><td>Kotlin 团队、共享 native 核心</td><td>生态/内存管理/调试与平台互操作仍需专门学习</td></tr></tbody></table></div>
-<p>Rust 导出到 JNI 时，不能把 <code>panic</code> 无控制地跨 FFI；在边界 <code>catch_unwind</code> 或设置合适的 panic 策略，把错误转成 Java 异常/错误码。分配器、线程、<code>Send/Sync</code> 与锁顺序要明确；Java 对象引用仍需遵守 JNI local/global/weak 规则。Rust 的“安全”不覆盖第三方 crate、unsafe 代码、FFI 生命周期和逻辑漏洞。</p>
-<p>桌面 Java 的 Project Panama（FFM）可提供更现代的 Java↔native 调用选择，但 Android 运行时未等价支持，不能把桌面示例原封不动搬进 APK。选型时比较现有生态系统、团队可维护性、构建可复现、调试符号、打包体积和安全团队能力；先用最小原型测量 JNI 次数、内存拷贝与崩溃可诊断性，再决定是否长期投入。</p>
+<ul><li>Rust 导出到 JNI 时，不能把 <code>panic</code> 无控制地跨 FFI；在边界 <code>catch_unwind</code> 或设置合适的 panic 策略，把错误转成 Java 异常/错误码。 分配器、线程、<code>Send/Sync</code> 与锁顺序要明确；Java 对象引用仍需遵守 JNI local/global/weak 规则。</li><li>Rust 的“安全”不覆盖第三方 crate、unsafe 代码、FFI 生命周期和逻辑漏洞。</li></ul>
+<ul><li>桌面 Java 的 Project Panama（FFM）可提供更现代的 Java↔native 调用选择，但 Android 运行时未等价支持，不能把桌面示例原封不动搬进 APK。</li><li>选型时比较现有生态系统、团队可维护性、构建可复现、调试符号、打包体积和安全团队能力；先用最小原型测量 JNI 次数、内存拷贝与崩溃可诊断性，再决定是否长期投入。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-34" data-lesson="lesson-34" data-tag="plus" data-title="第 34 课 FFmpeg 与 OpenCV 交叉编译、瘦身与许可合规"><div class="lesson-head"><h3 class="lesson-title">第 34 课 <span class="badge badge-plus">【进阶精通】</span> FFmpeg 与 OpenCV 交叉编译、瘦身与许可合规</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-34" /><span>已学完</span></label></div><div class="lesson-body">
-<p>工业音视频/视觉项目常复用 <code>FFmpeg</code> 与 <code>OpenCV</code>。难点不在“能编译”，而在 Android ABI、NDK 版本、C++ STL、第三方依赖、硬件能力、许可证与包体。优先使用与目标 NDK/ABI 明确匹配的官方或可信构建配置，为每个库记录源码版本、编译参数、许可证和补丁，避免从陌生博客下载预编译 <code>.so</code>。</p>
-<p>FFmpeg 可按业务只启用需要的 demuxer/decoder/filter，但裁剪必须跟随实际功能与许可审查；GPL 组件会带来分发义务，LGPL 动态链接/可替换性也不可忽略。OpenCV 同样涉及 BSD 代码与可选第三方模块、专利算法和模型许可。许可证不是“README 写一句开源”即可，必须把 NOTICE、源码获取、动态/静态链接方式和应用分发合同交给法务确认。</p>
+<p><strong>一句话：工业音视频/视觉项目常复用 FFmpeg 与 OpenCV。</strong></p>
+<ul><li>`。 难点不在“能编译”，而在 Android ABI、NDK 版本、C++ STL、第三方依赖、硬件能力、许可证与包体。</li></ul>
+<ul><li>优先使用与目标 NDK/ABI 明确匹配的官方或可信构建配置，为每个库记录源码版本、编译参数、许可证和补丁，避免从陌生博客下载预编译 <code>.so</code>。</li></ul>
+<ul><li>FFmpeg 可按业务只启用需要的 demuxer/decoder/filter，但裁剪必须跟随实际功能与许可审查；GPL 组件会带来分发义务，LGPL 动态链接/可替换性也不可忽略。 OpenCV 同样涉及 BSD 代码与可选第三方模块、专利算法和模型许可。</li><li>许可证不是“README 写一句开源”即可，必须把 NOTICE、源码获取、动态/静态链接方式和应用分发合同交给法务确认。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cmake</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cmake">add_library(appnative SHARED native.cpp)
 target_link_libraries(appnative
     PRIVATE
@@ -804,25 +841,28 @@ target_link_libraries(appnative
       android log)
 target_compile_options(appnative PRIVATE
     -fvisibility=hidden -fstack-protector-strong)</code></pre></div>
-<p>示例只表示目标名，不代表这些库已自动可用。实际项目要用 <code>add_subdirectory</code>、Imported Target 或 Prefab 传入正确的 include、abi、link 选项；不同 ABI 可能使用不同 neon/x86 编译路径。解码/图像输入必须检查 packet size、帧 stride、色彩格式和错误返回，OpenCV 的 Mat 与 Android Bitmap/HardwareBuffer 之间要明确拷贝与 owner。</p>
-<p>瘦身先用真实功能 profile 找出未使用模块和调试符号，再裁剪 protocol/codec/filter、语言与模型；不要删除硬解 fallback 或法律要求。测试覆盖 H.264/H.265/AAC、损坏码流、横竖屏、硬件解码器缺失、热插拔和低内存。最终应用应能说明每个原生库的来源、哈希、符号归档和许可证义务，而不是只看 APK 小了。</p>
+<ul><li>示例只表示目标名，不代表这些库已自动可用。 实际项目要用 <code>add_subdirectory</code>、Imported Target 或 Prefab 传入正确的 include、abi、link 选项；不同 ABI 可能使用不同 neon/x86 编译路径。</li><li>解码/图像输入必须检查 packet size、帧 stride、色彩格式和错误返回，OpenCV 的 Mat 与 Android Bitmap/HardwareBuffer 之间要明确拷贝与 owner。</li></ul>
+<ul><li>瘦身先用真实功能 profile 找出未使用模块和调试符号，再裁剪 protocol/codec/filter、语言与模型；不要删除硬解 fallback 或法律要求。 测试覆盖 H.264/H.265/AAC、损坏码流、横竖屏、硬件解码器缺失、热插拔和低内存。</li><li>最终应用应能说明每个原生库的来源、哈希、符号归档和许可证义务，而不是只看 APK 小了。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-35" data-lesson="lesson-35" data-tag="plus" data-title="第 35 课 端侧 AI：llama.cpp 与 ONNX Runtime"><div class="lesson-head"><h3 class="lesson-title">第 35 课 <span class="badge badge-plus">【进阶精通】</span> 端侧 AI：llama.cpp 与 ONNX Runtime</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-35" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>llama.cpp</code> 常用于端侧大语言模型推理，<code>ONNX Runtime</code> 覆盖多种传统与生成模型；它们都能嵌入 Android native，但都需要面对模型体积、内存峰值、线程、ABI、量化精度和许可证。先明确任务延迟预算与设备下限，再决定模型大小/量化（如 Q4/Q8，仅作方案示例）和 CPU/GPU/NPU 后端，不能只追求“能在旗舰机跑”。</p>
+<p><strong>一句话：端侧 AI：llama.cpp 与 ONNX Runtime。</strong></p>
+<ul><li><code>llama.cpp</code> 常用于端侧大语言模型推理，<code>ONNX Runtime</code> 覆盖多种传统与生成模型；它们都能嵌入 Android native，但都需要面对模型体积、内存峰值、线程、ABI、量化精度和许可证。</li><li>先明确任务延迟预算与设备下限，再决定模型大小/量化（如 Q4/Q8，仅作方案示例）和 CPU/GPU/NPU 后端，不能只追求“能在旗舰机跑”。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cmake</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cmake"># 示例：将第三方 native 目标作为 CMake 依赖，具体目标名以所选版本文档为准
 add_library(appinference SHARED inference_bridge.cpp)
 target_link_libraries(appinference PRIVATE llm onnxruntime android log)</code></pre></div>
-<p>推理 API 与算子支持随版本变化，必须 pin 源码/二进制版本和模型哈希。模型权重、tokenizer、提示模板与配置是一套版本化资产；输出格式变化要使缓存兼容策略更新。KV cache/输入 token 占用需在创建 session 时验证，超过内存预算要返回明确错误；多线程数、线程优先级、散热和功耗需实测。量化可能有质量退化，建立固定评测集与最低质量门禁。</p>
-<p>模型许可、训练数据合规、隐私与内容安全属于上线前置审查，不能因为“本地运行”就忽略。用户输入若可能包含个人信息，限制日志与持久化；敏感模型/版权内容放服务端控制。JNI 层只传 token/张量指针与长度，避免逐 token 跨语言回调过多；用 <code>DirectByteBuffer</code>/native 内存池、取消与超时防止用户离开页面后任务继续占资源。最后验证 ABI、<code>16KB</code> 对齐、页大小设备、符号与卸载清理。</p>
+<ul><li>推理 API 与算子支持随版本变化，必须 pin 源码/二进制版本和模型哈希。 模型权重、tokenizer、提示模板与配置是一套版本化资产；输出格式变化要使缓存兼容策略更新。 KV cache/输入 token 占用需在创建 session 时验证，超过内存预算要返回明确错误；多线程数、线程优先级、散热和功耗需实测。</li><li>量化可能有质量退化，建立固定评测集与最低质量门禁。</li></ul>
+<ul><li>模型许可、训练数据合规、隐私与内容安全属于上线前置审查，不能因为“本地运行”就忽略。 用户输入若可能包含个人信息，限制日志与持久化；敏感模型/版权内容放服务端控制。</li><li>JNI 层只传 token/张量指针与长度，避免逐 token 跨语言回调过多；用 <code>DirectByteBuffer</code>/native 内存池、取消与超时防止用户离开页面后任务继续占资源。 最后验证 ABI、<code>16KB</code> 对齐、页大小设备、符号与卸载清理。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-36" data-lesson="lesson-36" data-tag="plus" data-title="第 36 课 车载/嵌入式/BSP：从 App NDK 到 AOSP HAL"><div class="lesson-head"><h3 class="lesson-title">第 36 课 <span class="badge badge-plus">【进阶精通】</span> 车载/嵌入式/BSP：从 App NDK 到 AOSP HAL</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-36" /><span>已学完</span></label></div><div class="lesson-body">
-<p>App NDK 与 AOSP platform native 共享 C/C++、ABI、内存、Binder、日志与调试思想，但边界不同。车载/嵌入式系统常要求系统分区、SELinux、HAL、VNDK/LLNDK、稳定 AIDL、启动时序、电源和安全启动。把应用 <code>.so</code> 直接复制到平台目录通常缺少依赖、权限与版本契约，不能作为量产方案。</p>
+<p><strong>一句话：车载/嵌入式/BSP：从 App NDK 到 AOSP HAL。</strong></p>
+<ul><li>App NDK 与 AOSP platform native 共享 C/C++、ABI、内存、Binder、日志与调试思想，但边界不同。 车载/嵌入式系统常要求系统分区、SELinux、HAL、VNDK/LLNDK、稳定 AIDL、启动时序、电源和安全启动。</li><li>把应用 <code>.so</code> 直接复制到平台目录通常缺少依赖、权限与版本契约，不能作为量产方案。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>层次</th><th>App NDK</th><th>AOSP/BSP 平台</th></tr></thead><tbody><tr><td>入口</td><td><code>System.loadLibrary</code>/JNI</td><td>init 服务、HAL、native daemon、库</td></tr><tr><td>ABI/依赖</td><td>libc++、Prefab、打包</td><td>Soong/Android.bp、VNDK、稳定接口</td></tr><tr><td>权限</td><td>Android app sandbox</td><td>SELinux、binder 权限、capabilities</td></tr><tr><td>发布</td><td>APK/AAB、商店</td><td>系统镜像、OTA、供应商分区</td></tr><tr><td>调试</td><td>LLDB/Sanitizer/tombstone</td><td>pstore、dmesg、ftrace、平台符号</td></tr></tbody></table></div>
-<p>可衔接 <a href="../android-aosp-bsp-rk-allwinner/Android_AOSP源码编译_刷机与瑞芯微RK_全志BSP实战教程.html">《AOSP、RK 与全志 BSP》</a>。先读初始化脚本、SELinux 策略与 <code>Android.bp</code> 模块，确认用户/组、依赖、<code>cc_library_shared</code> 的稳定 ABI 与清理规则；跨 Android 大版本升级时不要把内部符号当永久接口。内存共享、相机/显示硬件与传感器通常需要 HAL 隔离，不能用不受控的 root 进程绕过。</p>
+<ul><li>可衔接 <a href="../android-aosp-bsp-rk-allwinner/Android_AOSP源码编译_刷机与瑞芯微RK_全志BSP实战教程.html">《AOSP、RK 与全志 BSP》</a>。 先读初始化脚本、SELinux 策略与 <code>Android.bp</code> 模块，确认用户/组、依赖、<code>cc_library_shared</code> 的稳定 ABI 与清理规则；跨 Android 大版本升级时不要把内部符号当永久接口。</li><li>内存共享、相机/显示硬件与传感器通常需要 HAL 隔离，不能用不受控的 root 进程绕过。</li></ul>
 <p>验证包括冷启/休眠/断电恢复、温度与电压边界、并发服务和升级回滚。App 层逻辑迁移到车载时，实时性、功能安全与诊断要求会改变；不要把普通 JNI demo 当成车规软件。先建立最小 Binder/日志/内存基线，再做权限、签名、自动化烧录和版本追溯，保持与系统安全团队协作。</p>
 </div></article>
 <article class="lesson-card" id="lesson-37" data-lesson="lesson-37" data-tag="plus" data-title="第 37 课 原生库 CI/CD 质量门禁"><div class="lesson-head"><h3 class="lesson-title">第 37 课 <span class="badge badge-plus">【进阶精通】</span> 原生库 CI/CD 质量门禁</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-37" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Native 发布流水线应能回答：从哪个源码/工具链构建、包含哪些 ABI、每个 <code>.so</code> 对齐与导出符号是什么、经过哪些 Sanitizer/回归、对应哪份符号归档。构建矩阵至少覆盖发布 ABI、NDK/CMake 版本锁定、Debug 静态分析、ASan/HWASan 可运行环境与 16 KB 设备测试。</p>
+<p><strong>一句话：原生库 CI/CD 质量门禁。</strong></p>
+<ul><li>Native 发布流水线应能回答：从哪个源码/工具链构建、包含哪些 ABI、每个 <code>.so</code> 对齐与导出符号是什么、经过哪些 Sanitizer/回归、对应哪份符号归档。 构建矩阵至少覆盖发布 ABI、NDK/CMake 版本锁定、Debug 静态分析、ASan/HWASan 可运行环境与 16 KB 设备测试。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">set -eu
 for so in dist/lib/*/*.so; do
   file &quot;$so&quot;
@@ -830,18 +870,22 @@ for so in dist/lib/*/*.so; do
   llvm-readelf -d &quot;$so&quot; &gt; &quot;${so}.dynamic.txt&quot;
   done
 sha256sum dist/lib/*/*.so &gt; native-artifacts.sha256</code></pre></div>
-<p>门禁动作包括：拒绝缺少 NDK 版本字段的构建缓存；检查 APK/AAB 中缺失 ABI；<code>llvm-readelf</code> 找到非 <code>0x4000</code> <code>LOAD</code> 对齐即阻断或明确豁免；<code>nm -D</code> 发现意外导出内部符号；sanitizer 报告、crash/tombstone、性能基准超过阈值；unstripped 符号未按构建号上传归档。豁免需要责任人、版本和到期日，不能永久忽略。</p>
-<p>CI 缓存要有输入哈希，禁止把包含私钥、用户数据或调试证书的目录缓存为公共制品；构建秘密只在保护环境注入，日志脱敏。Windows/macOS/Linux runner 的路径与换行差异要固定，二进制产物按哈希而不是“最新构建”引用。发布后用实际设备安装升级、调用 JNI、检查 16 KB 页和第三方 SDK；将测试结果与商店/OTA 包关联，保留可回滚的上一稳定版本和完整证据链。</p>
+<ul><li>门禁动作包括：拒绝缺少 NDK 版本字段的构建缓存；检查 APK/AAB 中缺失 ABI；<code>llvm-readelf</code> 找到非 <code>0x4000</code> <code>LOAD</code> 对齐即阻断或明确豁免；<code>nm -D</code> 发现意外导出内部符号；sanitizer 报告、crash/tombstone、性能基准超过阈值；unstripped 符号未按构建号上传归档。</li><li>豁免需要责任人、版本和到期日，不能永久忽略。</li></ul>
+<ul><li>CI 缓存要有输入哈希，禁止把包含私钥、用户数据或调试证书的目录缓存为公共制品；构建秘密只在保护环境注入，日志脱敏。 Windows/macOS/Linux runner 的路径与换行差异要固定，二进制产物按哈希而不是“最新构建”引用。</li><li>发布后用实际设备安装升级、调用 JNI、检查 16 KB 页和第三方 SDK；将测试结果与商店/OTA 包关联，保留可回滚的上一稳定版本和完整证据链。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-38" data-lesson="lesson-38" data-tag="plus" data-title="第 38 课 经典线上常见失误复盘与定位顺序"><div class="lesson-head"><h3 class="lesson-title">第 38 课 <span class="badge badge-plus">【进阶精通】</span> 经典线上常见失误复盘与定位顺序</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-38" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：经典线上常见失误复盘与定位顺序。</strong></p>
 <p>第一类翻车是 <code>libc++_static</code> 冲突：两个 <code>.so</code> 各自静态链接 STL，在边界传 <code>std::string</code> 或异常导致崩溃。修复不是简单在堆栈里找一个替罪羊，而是统一 C ABI 或共享同一 libc++，用 <code>DT_NEEDED</code>、符号和最小复现确认。</p>
 <p>第二类是局部引用溢出：native 循环创建大量 <code>jstring</code>/<code>jobject</code> 没释放，低内存或长运行才崩溃。用 CheckJNI、<code>PushLocalFrame</code>/<code>PopLocalFrame</code> 与对象数量日志定位；全局引用则要查创建和删除计数器，弱引用要在使用前提升。</p>
 <p>第三类是后台线程 <code>FindClass</code> 返回空或保存了失效 <code>jclass</code>：修复为在正确 class loader/初始化上下文缓存 global ref，或让 Java 传入稳定回调；不要在其他线程复用旧 <code>JNIEnv*</code> 或直接使用失效局部引用。</p>
-<p>第四类是 16 KB 页/ABI 打包问题：<code>NDK r26/r27</code> 旧库没有正确 <code>LOAD</code> 对齐，或只留下一个 ABI；商店/设备升级才暴露。用 <code>llvm-readelf</code> 和真实设备检查，替换每个依赖库，不用脚本伪造目录。第五类是 rethrow 失败：JNI 异常挂起后继续调用，导致运行时 abort；在每个调用后 <code>ExceptionCheck</code>，按错误契约返回。</p>
+<ul><li>第四类是 16 KB 页/ABI 打包问题：<code>NDK r26/r27</code> 旧库没有正确 <code>LOAD</code> 对齐，或只留下一个 ABI；商店/设备升级才暴露。 用 <code>llvm-readelf</code> 和真实设备检查，替换每个依赖库，不用脚本伪造目录。</li><li>第五类是 rethrow 失败：JNI 异常挂起后继续调用，导致运行时 abort；在每个调用后 <code>ExceptionCheck</code>，按错误契约返回。</li></ul>
 <p>统一排查顺序：保护线上用户与回滚；固定版本、ABI、哈希和日志；在隔离环境复现；用 tombstone/符号化、CheckJNI、ASan/HWASan 确证第一现场；做一个最小修复；回归目标与相邻 ABI；最后补 CI 门禁和复盘文档。不要先关安全检查、扩大权限或忽略某台设备，这些会掩盖根因。</p>
 </div></article>
 <article class="lesson-card" id="lesson-39" data-lesson="lesson-39" data-tag="plus" data-title="第 39 课 毕业综合实战：实时图像灰度/CRC Native SDK"><div class="lesson-head"><h3 class="lesson-title">第 39 课 <span class="badge badge-plus">【进阶精通】</span> 毕业综合实战：实时图像灰度/CRC Native SDK</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-39" /><span>已学完</span></label></div><div class="lesson-body">
-<p>毕业项目实现一个可验证的 native SDK：Kotlin 输入 <code>DirectByteBuffer</code> 图像帧与长度，C++20 使用 RAII 句柄和 <code>std::shared_ptr</code>/<code>unique_ptr</code> 管理会话，NEON 路径做灰度，标量路径用于对照，结果包含灰度输出与 CRC 校验。接口必须校验宽高、stride、像素格式、容量和生命周期，错误以 Java 异常/错误码返回，不允许越界访问。</p>
+<h4 class="sub-h4">Lv1｜零基础最小版（保留本节原实战）</h4>
+<p>以下原有代码、命令和验收标准继续作为 Lv1 主证据；再补一个可运行的最小验证脚本，不重复堆一套。</p>
+<p><strong>一句话：毕业综合实战：实时图像灰度/CRC Native SDK。</strong></p>
+<ul><li>毕业项目实现一个可验证的 native SDK：Kotlin 输入 <code>DirectByteBuffer</code> 图像帧与长度，C++20 使用 RAII 句柄和 <code>std::shared_ptr</code>/<code>unique_ptr</code> 管理会话，NEON 路径做灰度，标量路径用于对照，结果包含灰度输出与 CRC 校验。</li><li>接口必须校验宽高、stride、像素格式、容量和生命周期，错误以 Java 异常/错误码返回，不允许越界访问。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cmake</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cmake">cmake_minimum_required(VERSION 3.22.1)
 project(ImageNative LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
@@ -853,8 +897,94 @@ target_link_options(imagenative PRIVATE
     -Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/imagenative.map
     -Wl,-z,max-page-size=16384)
 target_link_libraries(imagenative PRIVATE android log)</code></pre></div>
-<p>验收单包括：所有 JNI 方法签名与 Kotlin 声明一致；空指针、0 长度、超长、负 stride、异常调用和重复 close 有明确结果；SIMD 与标量输出在所有边界长度一致；用 HWASan/ASan 跑损坏输入与并发；<code>llvm-readelf</code> 检查 <code>LOAD</code> 对齐，符号表只导出预期入口；真实设备矩阵验证耗时、功耗和低内存；归档 unstripped <code>.so</code>、SBOM、哈希、许可证与测试报告。</p>
-<p>性能结果不要只报“快了 N 倍”。提供平台、CPU 核、图像尺寸、线程数、是否 NEON、输入是否驻留缓存和 baseline；用 Perfetto/Simpleperf 验证瓶颈，并记录电量/发热。安全加固不能破坏可维护性：把校验放在边界、核心算法纯函数化、输出写入有上限、异常路径清空 native 资源。最后让另一名同事按 README 在干净环境重建并复跑，才算毕业。</p>
+<ul><li>验收单包括：所有 JNI 方法签名与 Kotlin 声明一致；空指针、0 长度、超长、负 stride、异常调用和重复 close 有明确结果；SIMD 与标量输出在所有边界长度一致；用 HWASan/ASan 跑损坏输入与并发；<code>llvm-readelf</code> 检查 <code>LOAD</code> 对齐，符号表只导出预期入口；真实设备矩阵验证耗时、功耗和低内存；归档 unstripped <code>.so</code>、SBOM、哈希、许可证与测试报告。</li></ul>
+<ul><li>性能结果不要只报“快了 N 倍”。 提供平台、CPU 核、图像尺寸、线程数、是否 NEON、输入是否驻留缓存和 baseline；用 Perfetto/Simpleperf 验证瓶颈，并记录电量/发热。 安全加固不能破坏可维护性：把校验放在边界、核心算法纯函数化、输出写入有上限、异常路径清空 native 资源。</li><li>最后让另一名同事按 README 在干净环境重建并复跑，才算毕业。</li></ul>
+<p>最低基线：C++20 编译器、CMake 3.22.1+、Android NDK 与 AGP 以项目锁定的兼容矩阵为准（本样例按 C++20 编写）。上面的 CMake 构建清单作为 Lv1 的交叉编译入口保留；先建目录，再补一个可在主机上验证边界与算法的 C++20 最小内核。它不依赖 JNI 宏，先把灰度与 CRC 合同钉牢：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">python -c &quot;from pathlib import Path; Path(&#x27;image-native-sdk/core&#x27;).mkdir(parents=True, exist_ok=True)&quot;</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">#include &lt;array&gt;
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;iostream&gt;
+#include &lt;span&gt;
+#include &lt;stdexcept&gt;
+
+std::uint32_t crc32(const std::span&lt;const std::uint8_t&gt; bytes) {
+    std::uint32_t crc = 0xFFFFFFFFU;
+    for (std::uint8_t value : bytes) {
+        crc ^= value;
+        for (int bit = 0; bit &lt; 8; ++bit)
+            crc = (crc &amp; 1U) ? ((crc &gt;&gt; 1U) ^ 0xEDB88320U) : (crc &gt;&gt; 1U);
+    }
+    return ~crc;
+}
+
+bool convert_rgba(const std::span&lt;const std::uint8_t&gt; input,
+                  const std::span&lt;std::uint8_t&gt; output) {
+    if (input.empty() || input.size() % 4 != 0 || output.size() != input.size() / 4)
+        return false; // 为什么：JNI 边界必须拒绝半像素与错误 stride，而不是让 C++ 越界读取
+    for (std::size_t i = 0; i &lt; output.size(); ++i) {
+        const auto offset = i * 4;
+        output[i] = static_cast&lt;std::uint8_t&gt;(
+            (input[offset] + 2U * input[offset + 1] + input[offset + 2]) / 4U); // 为什么：整数亮度公式与标量参考一致，NEON 可逐字节对齐验证
+    }
+    return true;
+}
+
+int main() {
+    const std::array&lt;std::uint8_t, 12&gt; rgba{
+        0, 0, 0, 255, 90, 60, 30, 255, 255, 255, 255, 255};
+    std::array&lt;std::uint8_t, 3&gt; gray{};
+    if (!convert_rgba(rgba, gray)) throw std::runtime_error(&quot;invalid frame&quot;);
+    std::cout &lt;&lt; &quot;accepted=1 pixels=&quot; &lt;&lt; gray.size()
+              &lt;&lt; &quot; crc32=&quot; &lt;&lt; crc32(gray) &lt;&lt; &quot;\n&quot;;
+}</code></pre></div>
+<p>Linux/macOS/Windows（Clang/GCC/MinGW）运行命令：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">g++ -std=c++20 -Wall -Wextra -Werror image_native.cpp -o image_native
+./image_native</code></pre></div>
+<p>预期输出：<code>accepted=1 pixels=3 crc32=2712686432</code>。把 <code>rgba</code> 的最后一个元素删成 11 字节后，程序会返回 <code>invalid frame</code>，证明入口拦截了半像素。</p>
+<p><strong>真实报错与修法</strong>：把最后一组 RGBA 只保留 3 个字节后运行，会看到 <code>terminate called after throwing an instance of &#x27;std::runtime_error&#x27; what(): invalid frame</code>。原因是输入不满足 <code>size % 4 == 0</code>；修法是让 JNI 入口先校验字节数与 stride 再调用算法，并在 Kotlin/Java 层把空会话映射为明确参数错误，不能用截断数组继续越界读取。</p>
+<h4 class="sub-h4">Lv2｜进阶升级：Native SDK 分层目录与 JNI 生命周期门禁</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">image-native-sdk/
+├── bridge/src/main/cpp/                 # JNI 导出与异常映射
+├── core/{include,src}/                  # RAII 会话与 CRC 纯函数
+├── core/bench/                          # 标量与 NEON 对照基准
+├── app/src/main/java/demo/image/        # Kotlin 调用与缓冲区校验
+├── config/abi-policy.json               # ABI、16 KB 页与符号导出清单
+└── scripts/{hwasan,build,readelf}/      # 消毒、产物检查与 SBOM 归档</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>层</th><th>责任</th><th>安全边界</th></tr></thead><tbody><tr><td><code>bridge</code></td><td>校验参数、创建/关闭会话、映射异常</td><td>不信任 Java 指针与长度</td></tr><tr><td><code>core</code></td><td>纯算法、资源所有权、结果对象</td><td>不调用 JNI，便于主机测试</td></tr><tr><td><code>app</code></td><td>分配 DirectBuffer、回收结果</td><td>不持有失效 native 地址</td></tr></tbody></table></div>
+<p><code>jni_gray.cpp</code> 用不透明句柄把尺寸校验集中在入口，避免释放后使用：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">#include &lt;jni.h&gt;
+#include &lt;cstdint&gt;
+#include &lt;memory&gt;
+#include &lt;new&gt;
+
+struct Session final {
+    std::size_t width;
+    std::size_t height;
+    std::size_t stride;
+    ~Session() = default;
+};
+
+extern &quot;C&quot; JNIEXPORT jlong JNICALL
+Java_demo_image_GrayNative_open(JNIEnv*, jobject, jint width, jint height, jint stride) {
+    if (width &lt;= 0 || height &lt;= 0 || stride &lt; width)
+        return 0; // 为什么：返回空句柄比抛异常更容易被上层统一映射为 IllegalArgumentException
+    auto session = std::make_unique&lt;Session&gt;();
+    session-&gt;width = static_cast&lt;std::size_t&gt;(width);
+    session-&gt;height = static_cast&lt;std::size_t&gt;(height);
+    session-&gt;stride = static_cast&lt;std::size_t&gt;(stride);
+    return reinterpret_cast&lt;jlong&gt;(session.release());
+}
+
+extern &quot;C&quot; JNIEXPORT void JNICALL
+Java_demo_image_GrayNative_close(JNIEnv*, jobject, jlong handle) {
+    if (handle != 0) delete reinterpret_cast&lt;Session*&gt;(handle); // 为什么：close 幂等，重复调用不会二次释放
+}</code></pre></div>
+<p>验证重点：导出符号只包含约定 JNI 名；句柄为 <code>0</code>、重复关闭、负 stride、超长输入均应返回稳定错误；<code>-Wl,-z,max-page-size=16384</code> 用 <code>llvm-readelf -l</code> 核验所有 <code>LOAD</code> 段对齐。</p>
+<h4 class="sub-h4">Lv3｜准上线加固清单</h4>
+<ul><li>原生边界：所有指针、容量、stride、宽高、格式与生命周期先校验；空指针/重复 close/异常路径使用 RAII，禁止异常跨 JNI。</li><li>内存与并发：Host 模拟跑 ASan/UBSan，授权设备再跑 HWASan；同一会话并发调用不被承诺为线程安全，调用方锁或每线程独立会话。</li><li>符号与发布：默认隐藏符号，仅导出 JNI 入口；启用堆栈保护、RELRO、FORTIFY 与 16 KB 页对齐；归档 unstripped <code>.so</code>、mapping、SBOM 与哈希。</li><li>性能证据：固定图像尺寸、ABI、CPU 核与是否 NEON，冷/热各跑至少 100 次，报告 P50/P95 与标量误差，禁止只写“快 N 倍”。</li><li>传感器/设备安全：只在自有授权 Android 设备测试，不接车辆或生产设备；缺帧、mapping 失败、低内存明确降级，不伪造成功结果。</li><li>回滚与兼容：ABI 白名单、最小系统版本与 Kotlin/Java 签名纳入 CI；发布保留上一 <code>.so</code> 与哈希，异常崩溃可一键回退。</li></ul>
+<p><strong>验收标准</strong>：① 标量与 NEON 路径在 0、1、3、4、4095 等边界长度上灰度与 CRC 完全一致；② 16 KB 页对齐、导出符号和 <code>close</code> 幂等检查全部有原始命令输出。</p>
+<p>简历量化表述：设计 C++20 + JNI 图像 SDK，以不透明句柄和 RAII 管理跨语言生命周期，并通过 16 KB 页对齐、符号白名单及标量/NEON 一致性验证。</p>
 </div></article>
 <article class="lesson-card" id="lesson-40" data-lesson="lesson-40" data-tag="career" data-title="第 40 课 JNI / Android NDK 高级工程师面试 12 连问"><div class="lesson-head"><h3 class="lesson-title">第 40 课 <span class="badge badge-career">【求职考证】</span> JNI / Android NDK 高级工程师面试 12 连问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-40" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li><strong>JNIEnv 为什么不能跨线程保存？</strong> 它是线程相关的函数表/上下文；native 线程需通过 JavaVM <code>AttachCurrentThread</code>，结束后 Detach，跨线程只传对象/global ref 与自有数据。</li><li><strong>局部、全局、弱全局引用怎么选？</strong> 临时对象用 local 并控制循环表增长；跨调用保持用 global 并显式释放；只想观察可回收对象用 weak，使用前提升为 local/检查。</li><li><strong><code>PushLocalFrame</code>/<code>PopLocalFrame</code> 解决什么？</strong> 批量创建临时引用时建立局部作用域，离开后统一回收，防止引用表溢出；Pop 后旧引用不可再使用。</li><li><strong><code>NewDirectByteBuffer</code> 的内存谁释放？</strong> 看 native 所有者；如果 native 分配并交给 Java，需设计 owner/Cleaner 或 native registry 生命周期，不能假定 GC 会 free。</li><li><strong>为什么 <code>GetPrimitiveArrayCritical</code> 不能长用？</strong> 它可能禁止 GC/JNI 活动，临界区内调用其他 JNI 或阻塞会死锁/崩溃；只做短复制且保证 Release。</li><li><strong>JNI 抛异常后能继续调用吗？</strong> 不应在有挂起异常时继续普通 JNI 调用；检查/Clear 后恢复，或 ThrowNew 后停止当前路径。</li><li><strong><code>libc++_shared</code> 与 <code>libc++_static</code> 怎么选？</strong> 多库共享时避免多份 STL/分配器冲突；静态适合自包含单库，但跨 <code>.so</code> 传 C++ 对象风险高，优先薄 C ABI。</li><li><strong>16 KB 页要对齐什么？</strong> ELF 的 <code>LOAD</code> 段与依赖库对齐，检查 <code>llvm-readelf</code>、打包/device/API 兼容；不是只改文案或加一个构建开关。</li><li><strong>ASan、HWASan、TSan 能同时用吗？</strong> 通常不能；它们改变运行时和内存模型，需独立构建/设备与支持矩阵，结果归档并回退到正常发布构建。</li><li><strong>tombstone 为何必须配 unstripped 符号？</strong> stripped <code>.so</code> 只保留运行时地址，符号化需要同版本/ABI 的 debug symbols；版本错配会还原到错误函数。</li><li><strong><code>FindClass</code> 在 native 线程为什么会失败？</strong> 线程可能缺少应用 class loader/调用栈；缓存正确 global class、让 Java 提供类或切回有上下文的线程处理。</li><li><strong>安全加固/反调试的合法边界是什么？</strong> 只保护自有 App、验证自身完整性、审计自有构建；防护应与服务端授权、最小权限、隐私和更新能力结合，不绕过第三方安全或授权。</li></ol>
@@ -862,16 +992,17 @@ target_link_libraries(imagenative PRIVATE android log)</code></pre></div>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-41" data-lesson="lesson-41" data-tag="core" data-title="附录 A JNI 类型描述符、三大引用表、CMake 与安全编译一页速查"><div class="lesson-head"><h3 class="lesson-title">附录 A JNI 类型描述符、三大引用表、CMake 与安全编译一页速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-41" /><span>已学完</span></label></div><div class="lesson-body">
-<p>附录 A 把最容易在评审现场被追问的映射关系集中放在一页。真正写代码时不要靠记忆猜描述符：先用第 6 课的离线实验室生成，再用 <code>javap -s</code> 对照 Kotlin/Java 编译产物。<code>JNINativeMethod</code> 的 <code>signature</code> 不是 C 函数原型，而是 JVM 方法描述符；对象类型用 <code>L包/路径/类;</code>，数组在元素描述符前加 <code>[</code>，方法要带参数括号与返回类型，构造方法名是 <code>&lt;init&gt;</code> 且返回 <code>V</code>。</p>
+<ul><li>附录 A 把最容易在评审现场被追问的映射关系集中放在一页。 真正写代码时不要靠记忆猜描述符：先用第 6 课的离线实验室生成，再用 <code>javap -s</code> 对照 Kotlin/Java 编译产物。</li><li><code>JNINativeMethod</code> 的 <code>signature</code> 不是 C 函数原型，而是 JVM 方法描述符；对象类型用 <code>L包/路径/类;</code>，数组在元素描述符前加 <code>[</code>，方法要带参数括号与返回类型，构造方法名是 <code>&lt;init&gt;</code> 且返回 <code>V</code>。</li></ul>
 <p>包名里的点必须换成分号包围的斜杠，漏掉末尾分号会让 <code>RegisterNatives</code> 返回 <code>JNI_ERR</code>，而不是“稍微慢一点”的提示。</p>
 <div class="table-wrap"><table><thead><tr><th>JVM/Kotlin 类型</th><th>描述符</th><th>JNI C/C++ 类型</th><th>典型签名</th><th>使用提醒</th></tr></thead><tbody><tr><td><code>void</code> / <code>Unit</code></td><td><code>V</code></td><td><code>void</code></td><td><code>()V</code></td><td>不能当作值传递</td></tr><tr><td><code>boolean</code> / <code>Boolean</code></td><td><code>Z</code></td><td><code>jboolean</code></td><td><code>(Z)Z</code></td><td>只保证 JNI_TRUE/JNI_FALSE 语义，不把任意整数都当布尔</td></tr><tr><td><code>byte</code> / <code>Byte</code></td><td><code>B</code></td><td><code>jbyte</code></td><td><code>([B)[B</code></td><td>字符集与符号扩展要单独约定</td></tr><tr><td><code>char</code> / <code>Char</code></td><td><code>C</code></td><td><code>jchar</code></td><td><code>(C)Ljava/lang/String;</code></td><td>JNI 的 UTF-16 码元与 UTF-8 字节流不是一回事</td></tr><tr><td><code>short</code> / <code>Short</code></td><td><code>S</code></td><td><code>jshort</code></td><td><code>(S)V</code></td><td>注意窄化转换</td></tr><tr><td><code>int</code> / <code>Int</code></td><td><code>I</code></td><td><code>jint</code></td><td><code>(I)J</code></td><td>32 位值不要假设等于 C 的 <code>int</code> 宽度</td></tr><tr><td><code>long</code> / <code>Long</code></td><td><code>J</code></td><td><code>jlong</code></td><td><code>(J)J</code></td><td>64 位值用 <code>jlong</code>/<code>int64_t</code></td></tr><tr><td><code>float</code> / <code>Float</code></td><td><code>F</code></td><td><code>jfloat</code></td><td><code>(F)F</code></td><td>对齐和 NaN 规则按 IEEE-754</td></tr><tr><td><code>double</code> / <code>Double</code></td><td><code>D</code></td><td><code>jdouble</code></td><td><code>(D)D</code></td><td>不要在 JNI 边界无说明地降精度</td></tr><tr><td><code>String</code></td><td><code>Ljava/lang/String;</code></td><td><code>jstring</code></td><td><code>(Ljava/lang/String;)V</code></td><td>获取 UTF 字符后必须释放</td></tr><tr><td><code>ByteArray</code> / <code>byte[]</code></td><td><code>[B</code></td><td><code>jbyteArray</code></td><td><code>([B)I</code></td><td><code>Get*Elements</code> 与 <code>Release*Elements</code> 成对</td></tr><tr><td><code>IntArray</code> / <code>int[]</code></td><td><code>[I</code></td><td><code>jintArray</code></td><td><code>([II)[I</code></td><td>长度以 <code>GetArrayLength</code> 为准</td></tr><tr><td>自定义对象</td><td><code>Lcom/example/Foo;</code></td><td><code>jobject</code></td><td><code>(Lcom/example/Foo;)Z</code></td><td><code>FindClass</code> 失败先检查挂起异常</td></tr><tr><td>二维数组</td><td><code>[[I</code></td><td><code>jobject</code>/<code>jobjectArray</code></td><td><code>([[I)V</code></td><td>每一维都可以是独立对象</td></tr></tbody></table></div>
-<p>三大引用表要按生命周期而不是“看起来能不能用”来选。Local 引用默认只在当前 native 调用内可靠；Global 引用跨线程、跨调用有效，但必须显式 <code>DeleteGlobalRef</code>；WeakGlobal 引用不阻止 GC，使用前必须提升成 Local/Global 并检查空值。表里的“自动”仅指常规 native 调用边界，循环体、helper 深调用、线程和 <code>PushLocalFrame</code> 场景仍要主动治理。</p>
+<ul><li>三大引用表要按生命周期而不是“看起来能不能用”来选。 Local 引用默认只在当前 native 调用内可靠；Global 引用跨线程、跨调用有效，但必须显式 <code>DeleteGlobalRef</code>；WeakGlobal 引用不阻止 GC，使用前必须提升成 Local/Global 并检查空值。</li><li>表里的“自动”仅指常规 native 调用边界，循环体、helper 深调用、线程和 <code>PushLocalFrame</code> 场景仍要主动治理。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>引用类型</th><th>创建 / 释放</th><th>有效范围</th><th>何时用</th><th>常见错误</th></tr></thead><tbody><tr><td>Local 引用</td><td>JNI 返回值隐式创建；<code>NewLocalRef</code> 可复制；<code>DeleteLocalRef</code> 可提前释放</td><td>当前线程当前调用/局部帧</td><td>临时对象、一次调用内的 class/string/array</td><td>循环里不删、跨线程保存、<code>PopLocalFrame</code> 后继续使用</td></tr><tr><td>Global 引用</td><td><code>NewGlobalRef</code> / <code>DeleteGlobalRef</code></td><td>跨线程、跨调用，直到显式删除或 VM 结束</td><td>缓存 <code>jclass</code>、监听器对象、长期配置</td><td>忘记释放导致对象泄漏；误以为 GC 自动清理</td></tr><tr><td>WeakGlobal 引用</td><td><code>NewWeakGlobalRef</code> / <code>DeleteWeakGlobalRef</code></td><td>可跨调用，但对象可被 GC 回收</td><td>只观察、不阻止回收的缓存</td><td>不检查空值就直接解引用；把弱引用当强引用</td></tr></tbody></table></div>
 <p>CMake、ABI 和发布参数要放在同一张发布检查表里。<code>abiFilters</code> 解决“打哪些 ABI”，<code>STL</code> 解决运行库所有权，<code>visibility</code> 与 <code>version script</code> 解决“导出什么”，<code>16 KB</code> 解决 ELF 装载对齐；它们不是可以互相替代的开关。</p>
 <div class="table-wrap"><table><thead><tr><th>位置</th><th>关键选项 / 参数</th><th>作用</th><th>常见误判</th></tr></thead><tbody><tr><td>Gradle <code>defaultConfig.ndk</code></td><td><code>abiFilters += listOf(&quot;arm64-v8a&quot;, &quot;armeabi-v7a&quot;, &quot;x86_64&quot;)</code></td><td>控制打包 ABI 集合</td><td>以为过滤了构建目录中的库就自动清理旧 <code>.so</code></td></tr><tr><td>CMake NDK 工具链</td><td><code>ANDROID_STL=c++_shared</code> 或 <code>c++_static</code></td><td>选择 libc++ 运行库模型</td><td>多个 <code>.so</code> 各带静态 STL 却跨界传 C++ 对象</td></tr><tr><td>CMake 编译</td><td><code>-fvisibility=hidden</code>、<code>CXX_VISIBILITY_PRESET hidden</code>、<code>VISIBILITY_INLINES_HIDDEN YES</code></td><td>默认隐藏内部符号，减少 ABI 暴露</td><td>忘记给 <code>JNI_OnLoad</code> 或静态注册入口保留导出</td></tr><tr><td>链接器</td><td><code>-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map</code>、<code>-Wl,--gc-sections</code></td><td>明确动态符号白名单、裁掉未用段</td><td>version script 只写 <code>JNI_OnLoad</code> 却仍用静态注册</td></tr><tr><td>页对齐</td><td><code>-Wl,-z,max-page-size=16384</code>、检查 <code>LOAD</code> 列</td><td>让 <code>PT_LOAD</code> 的 p_align 兼容 16 KB 页</td><td>只看 NDK 版本或只查 Gradle 配置，不查最终 <code>.so</code></td></tr><tr><td>加固</td><td><code>-fstack-protector-strong</code>、<code>-Wl,-z,relro,-z,now</code>、<code>-D_FORTIFY_SOURCE=2</code></td><td>栈保护、立即绑定、加强 libc 边界检查</td><td>启用优化和加固后不回归性能、不保留符号文件</td></tr><tr><td>调试符号</td><td>发布前保存 unstripped <code>.so</code>、构建号、ABI、Git 提交</td><td>让 tombstone 能还原函数与行号</td><td>只归档应用包，崩溃后才找同版本符号</td></tr><tr><td>打包开关</td><td><code>extractNativeLibs</code>、<code>useLegacyPackaging</code> 与 AGP 版本联查</td><td>决定库从 APK 直接映射还是解压后加载</td><td>用未对齐的压缩库绕过检查或以为 <code>Split APK</code> 解决对齐</td></tr></tbody></table></div>
-<p>最后，安全加固的底线是“保护自有应用、验证自有构建、方便审计和更新”。<code>CFI</code>、<code>PAC</code>、<code>BTI</code>、<code>MTE</code>、<code>Stack Canary</code>、<code>RELRO</code>、<code>FORTIFY_SOURCE</code> 属于降低内存破坏与控流风险的机制，不能替代输入校验、权限最小化、密钥管理、服务端鉴权和服务端风控。<code>JNI obfuscation</code>、<code>so 加固</code>、<code>anti-debug</code> 与 <code>Frida</code> 检测只能用于自有 App 的合法防御与测试，不能用来规避第三方授权、DRM、隐私保护或安全审计。</p>
+<ul><li>最后，安全加固的底线是“保护自有应用、验证自有构建、方便审计和更新”。 <code>CFI</code>、<code>PAC</code>、<code>BTI</code>、<code>MTE</code>、<code>Stack Canary</code>、<code>RELRO</code>、<code>FORTIFY_SOURCE</code> 属于降低内存破坏与控流风险的机制，不能替代输入校验、权限最小化、密钥管理、服务端鉴权和服务端风控。</li><li><code>JNI obfuscation</code>、<code>so 加固</code>、<code>anti-debug</code> 与 <code>Frida</code> 检测只能用于自有 App 的合法防御与测试，不能用来规避第三方授权、DRM、隐私保护或安全审计。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-42" data-lesson="lesson-42" data-tag="core" data-title="附录 B JNI/NDK 高频自测 12 问"><div class="lesson-head"><h3 class="lesson-title">附录 B JNI/NDK 高频自测 12 问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-42" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：JNIEnv 属于线程；跨线程要重新获取，对象则用全局引用传递。</strong></p>
 <details class="qa-box">
 <summary>1. 为什么 JNIEnv* 不能缓存到全局变量再给另一个线程用？</summary><div class='qa-body'>
 <p>JNIEnv* 是线程相关入口表，不是跨线程共享句柄。每个 Java 线程有自己的 JNIEnv；native 线程要先用 JavaVM 调 AttachCurrentThread 取得当前线程的 JNIEnv，结束时 DetachCurrentThread。跨线程传递的是 jobject/global ref 或你自己的 C/C++ 数据，不是 JNIEnv。</p>
@@ -1021,7 +1152,7 @@ set_target_properties(jni_template PROPERTIES
 
 find_library(log-lib log REQUIRED)
 target_link_libraries(jni_template PRIVATE android ${log-lib})</code></pre></div>
-<p><code>exports.map</code> 的最小动态注册白名单可以写成 <code>{ global: JNI_OnLoad; local: *; };</code>。如果还使用 <code>Java_com_example_*</code> 静态注册，必须把这些精确入口加入 global 列表；不要把 <code>local:*</code> 误配成“所有函数都隐藏”，否则注册会失败。最终以 <code>llvm-readelf -lW</code> 和 <code>--dyn-syms</code> 检查产物，不能以 CMake 选项存在作为证据。</p>
+<ul><li><code>exports.map</code> 的最小动态注册白名单可以写成 <code>{ global: JNI_OnLoad; local: *; };</code>。 如果还使用 <code>Java_com_example_*</code> 静态注册，必须把这些精确入口加入 global 列表；不要把 <code>local:*</code> 误配成“所有函数都隐藏”，否则注册会失败。</li><li>最终以 <code>llvm-readelf -lW</code> 和 <code>--dyn-syms</code> 检查产物，不能以 CMake 选项存在作为证据。</li></ul>
 <h4 class="sub-h4">C-3 <code>llvm-readelf</code> 批量校验 <code>.so</code> 的 16 KB 页对齐</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">#!/usr/bin/env bash
 set -euo pipefail
@@ -1054,19 +1185,19 @@ exit &quot;$status&quot;</code></pre></div>
 <p>脚本中的阈值是 <code>0x4000</code>，并逐条检查每个 <code>LOAD</code> 段；它不替代 <code>zipalign</code>、APK/App Bundle 打包检查、依赖库检查和真机回归。CI 中建议同时保存命令输出、<code>.so</code> 的 SHA-256、ABI、NDK 版本和构建号，回归失败时才能定位究竟是哪个输入变了。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-1167" class="sub-h3">一、常见失误复盘：崩溃现场十分钟止血顺序</h3>
-<p>先把“现象”写成可复现事实：ABI、设备/系统版本、App 版本、是否 <code>extractNativeLibs</code>、是否带 sanitizer、触发输入和最小化步骤。然后按固定顺序隔离：1）从 tombstone 取信号、线程、库名、偏移和 Build ID；2）用同版本 unstripped <code>.so</code> 做 <code>ndk-stack</code>/<code>llvm-symbolizer</code>，确认是第一现场还是二次崩溃；3）打开 CheckJNI 与 <code>libc++_shared</code> 约束，先排除引用溢出、挂起异常、跨线程 <code>JNIEnv</code>；4）用 ASan/HWASan（设备支持时）或 <code>MALLOC_CHECK_</code> 之外的工具复现 UAF/越界，TSan 单独查竞态；5）修复后用同一输入、同一边界、同一 ABI 重跑并归档。</p>
+<h3 id="sec-7-1368" class="sub-h3">一、常见失误复盘：崩溃现场十分钟止血顺序</h3>
+<ul><li>先把“现象”写成可复现事实：ABI、设备/系统版本、App 版本、是否 <code>extractNativeLibs</code>、是否带 sanitizer、触发输入和最小化步骤。</li><li>然后按固定顺序隔离：1）从 tombstone 取信号、线程、库名、偏移和 Build ID；2）用同版本 unstripped <code>.so</code> 做 <code>ndk-stack</code>/<code>llvm-symbolizer</code>，确认是第一现场还是二次崩溃；3）打开 CheckJNI 与 <code>libc++_shared</code> 约束，先排除引用溢出、挂起异常、跨线程 <code>JNIEnv</code>；4）用 ASan/HWASan（设备支持时）或 <code>MALLOC_CHECK_</code> 之外的工具复现 UAF/越界，TSan 单独查竞态；5）修复后用同一输入、同一边界、同一 ABI 重跑并归档。</li></ul>
 <p>不要只“加一个 try/catch”，JNI 的 Java 异常不会替你在 C++ 自动返回，C++ 异常也不应跨越 JNI 边界。</p>
-<h3 id="sec-7-1173" class="sub-h3">二、一招验真：JNI 性能四本账</h3>
-<p>第一本是<strong>跨界账</strong>：一次 native 调用能否传整块数据，而不是在 Kotlin 循环里逐像素调用；第二本是<strong>查找账</strong>：<code>FindClass</code>、<code>GetFieldID</code>、<code>GetMethodID</code>、<code>GetStaticMethodID</code> 是否在热路径里反复查找；第三本是<strong>拷贝账</strong>：<code>GetByteArrayElements</code>、<code>GetStringUTFChars</code>、<code>DirectByteBuffer</code>、<code>mmap</code> 哪一层发生了复制或锁页；第四本是<strong>同步账</strong>：锁、原子操作、线程 attach、回调 Java 是否让主线程等待。</p>
+<h3 id="sec-7-1375" class="sub-h3">二、一招验真：JNI 性能四本账</h3>
+<ul><li>第一本是<strong>跨界账</strong>：一次 native 调用能否传整块数据，而不是在 Kotlin 循环里逐像素调用；第二本是<strong>查找账</strong>：<code>FindClass</code>、<code>GetFieldID</code>、<code>GetMethodID</code>、<code>GetStaticMethodID</code> 是否在热路径里反复查找；第三本是<strong>拷贝账</strong>：<code>GetByteArrayElements</code>、<code>GetStringUTFChars</code>、<code>DirectByteBuffer</code>、<code>mmap</code> 哪一层发生了复制或锁页；第四本是<strong>同步账</strong>：锁、原子操作、线程 attach、回调 Java 是否让主线程等待。</li></ul>
 <p>优化前先保存 baseline 的 CPU、wall time、内存峰值、帧时间和电量，再用 Simpleperf/Perfetto 验证瓶颈。NEON 加速只占其中一格，若瓶颈是跨界或锁，向量化只会让错误更快发生。</p>
-<h3 id="sec-7-1179" class="sub-h3">三、上线前 16 KB 与 ABI 发布清单</h3>
-<p>先固定 ABI 矩阵与 Gradle <code>abiFilters</code>，清理陈旧 native 产物后从干净目录构建。逐个检查最终 APK/AAB 中的 <code>.so</code>：<code>llvm-readelf -lW</code> 的每个 <code>LOAD</code> 对齐是否为 <code>0x4000</code>，<code>DT_NEEDED</code> 是否都能在目标设备找到，<code>libc++_shared</code> 是否只带一份且由一致的工具链生成，version script 是否只暴露白名单入口。</p>
-<p>保留每个 ABI 的 unstripped 符号、<code>Build ID</code>、SHA-256、NDK/CMake/AGP 版本、许可证和 SBOM；在 Android 15/16 16 KB 设备或模拟器上做启动、相机、媒体、长稳和崩溃回归。最后用 strip 后的发布包复测，确认“验证的是实际发布物”，不是另一份调试产物。</p>
-<h3 id="sec-7-1185" class="sub-h3">四、随身工具箱与交付记录</h3>
-<p>随身命令只负责取证和复现：<code>llvm-readelf -lW</code> 看段对齐，<code>llvm-readelf --dyn-syms</code> 看导出符号，<code>llvm-nm</code>/<code>llvm-objdump</code> 看符号与反汇编，<code>ndk-stack -sym</code>/<code>llvm-symbolizer</code> 还原地址，<code>adb shell cmd package</code> 与设备日志确认安装/加载路径，<code>simpleperf</code> 与 <code>perfetto</code> 记录时间线。</p>
+<h3 id="sec-7-1381" class="sub-h3">三、上线前 16 KB 与 ABI 发布清单</h3>
+<ul><li>先固定 ABI 矩阵与 Gradle <code>abiFilters</code>，清理陈旧 native 产物后从干净目录构建。</li><li>逐个检查最终 APK/AAB 中的 <code>.so</code>：<code>llvm-readelf -lW</code> 的每个 <code>LOAD</code> 对齐是否为 <code>0x4000</code>，<code>DT_NEEDED</code> 是否都能在目标设备找到，<code>libc++_shared</code> 是否只带一份且由一致的工具链生成，version script 是否只暴露白名单入口。</li></ul>
+<ul><li>保留每个 ABI 的 unstripped 符号、<code>Build ID</code>、SHA-256、NDK/CMake/AGP 版本、许可证和 SBOM；在 Android 15/16 16 KB 设备或模拟器上做启动、相机、媒体、长稳和崩溃回归。 最后用 strip 后的发布包复测，确认“验证的是实际发布物”，不是另一份调试产物。</li></ul>
+<h3 id="sec-7-1388" class="sub-h3">四、随身工具箱与交付记录</h3>
+<ul><li>随身命令只负责取证和复现：<code>llvm-readelf -lW</code> 看段对齐，<code>llvm-readelf --dyn-syms</code> 看导出符号，<code>llvm-nm</code>/<code>llvm-objdump</code> 看符号与反汇编，<code>ndk-stack -sym</code>/<code>llvm-symbolizer</code> 还原地址，<code>adb shell cmd package</code> 与设备日志确认安装/加载路径，<code>simpleperf</code> 与 <code>perfetto</code> 记录时间线。</li></ul>
 <p>交付记录至少写：输入版本、ABI、NDK 版本、是否 sanitizer、结果摘要、失败样本、修复提交、回归证据和未验证边界。工具箱的目标不是把“看起来能跑”包装成结论，而是让同事在干净机器上按记录重放同一结果；如果无法重放，结论只能写成待验证风险。</p>
-<h3 id="sec-7-1193" class="sub-h3">附：JNI / NDK 跨界调用与 16 KB 产物核验链路图</h3>
+<h3 id="sec-7-1396" class="sub-h3">附：JNI / NDK 跨界调用与 16 KB 产物核验链路图</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">Kotlin / Java 层 ──(批量 Buffer / 避免循环高频跨界)──▶ JNI 桥接层（缓存 jmethodID/jfieldID）
                                                         │
                                                         ▼
@@ -1074,21 +1205,21 @@ exit &quot;$status&quot;</code></pre></div>
                                                         │
                                                         ▼
                   打包门禁：abiFilters 锁定 → llvm-readelf -lW 校验 16 KB 段对齐 → APK/AAB 交付</code></pre></div>
-<h3 id="sec-7-1207" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-1410" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>JNI</code></strong></td><td>Java Native Interface</td><td>让 Java/Kotlin 与 C/C++ 原生库互相调用的桥梁</td></tr><tr><td><strong><code>NDK</code></strong></td><td>Native Development Kit</td><td>在 Android 里编译 C/C++ 原生库的工具包</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>APK</code></strong></td><td>Android Package</td><td>Android 应用安装包（<code>.apk</code>）</td></tr><tr><td><strong><code>UTF-8</code></strong></td><td>Unicode Transformation Format 8-bit</td><td>全球通用文字编码，保存文本和代码默认选它防中文乱码</td></tr><tr><td><strong><code>GC</code></strong></td><td>Garbage Collection</td><td>垃圾回收：自动清理无用内存，太频繁会卡顿</td></tr><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>AOSP</code></strong></td><td>Android Open Source Project</td><td>谷歌开源的 Android 底层源码</td></tr><tr><td><strong><code>ELF</code></strong></td><td>Executable and Linkable Format</td><td>Linux / Android 可执行程序与 <code>.so</code> 动态库格式</td></tr><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>SHA-256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对安装包是否被篡改</td></tr><tr><td><strong><code>AIDL</code></strong></td><td>Android Interface Definition Language</td><td>Android 跨进程调用服务的接口定义语言</td></tr></tbody></table></div>
-<h3 id="sec-7-1227" class="sub-h3">精通级毕业验收项目与交付标准（JNI 与 Android NDK 跨语言原生开发：Java/Kotlin ↔ C/C++（40 课 + 3 附录））</h3>
+<h3 id="sec-7-1430" class="sub-h3">精通级毕业验收项目与交付标准（JNI 与 Android NDK 跨语言原生开发：Java/Kotlin ↔ C/C++（40 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：<code>JNI</code>、<code>NDK</code>、<code>API</code>、<code>APK</code>。</li><li><strong>安全与边界红线</strong>：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>换版本或异常断连时能凭日志证据迅速定位属于哪一层责任</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-8"><h2>专题精修：JNI / Android NDK的关键判据与可复现验收</h2></section>
-<h3 id="sec-8-1240" class="sub-h3">现行基线</h3>
+<h3 id="sec-8-1443" class="sub-h3">现行基线</h3>
 <ul><li>以当前稳定 JDK、Android Gradle Plugin 与 NDK 兼容表锁定工具链；原生模块用 CMake/ndk-build 明确 ABI，目标 Android 15 时核对 16KB page size 的对齐与依赖库兼容。</li></ul>
-<h3 id="sec-8-1244" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-8-1447" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>Ubuntu 包管理使用 apt，不要在 Ubuntu 安装 RedHat 的 yum；NDK 只装 Android SDK Manager 中的官方版本。</li><li>JNIEnv 不能跨线程直接缓存；工作线程经 JavaVM-&gt;AttachCurrentThread 获取，退出时对称 DetachCurrentThread。</li><li>局部引用在 native 返回时释放，长循环创建的大对象要局部 DeleteLocalRef；长期持有对象用 NewGlobalRef 并成对 DeleteGlobalRef。</li><li>Android 15 及新设备按官方要求验证 16KB 页对齐；不能只改一个 CMake flag 就宣称兼容，需检查所有 .so 与依赖。</li><li>异常不能穿过 JNI 边界任意传播；检查 ExceptionCheck，异常时清理引用并返回安全值。</li></ul>
-<h3 id="sec-8-1252" class="sub-h3">易混概念对照</h3>
+<h3 id="sec-8-1455" class="sub-h3">易混概念对照</h3>
 <div class="table-wrap"><table><thead><tr><th>易混概念 A</th><th>易混概念 B</th><th>核心区别</th><th>实战取舍</th></tr></thead><tbody><tr><td>局部引用</td><td>全局引用</td><td>LocalRef 只在当前 native 调用/线程上下文有效</td><td>需要跨调用/跨线程长期保存时新建 GlobalRef 并成对释放。</td></tr><tr><td>静态注册</td><td>动态注册</td><td>静态注册依赖导出符号命名</td><td>动态注册由 JNI_OnLoad/RegisterNatives 显式绑定，便于控制符号与混淆边界。</td></tr><tr><td>AttachCurrentThread</td><td>直接使用缓存的 JNIEnv</td><td>每个线程的 JNIEnv 不同，原生线程必须 Attach 后取得</td><td>缓存主线程 JNIEnv 到工作线程是未定义行为。</td></tr><tr><td>16KB 对齐</td><td>普通 4KB 对齐</td><td>新设备可能要求 16KB</td><td>只改某个库仍会被另一个未对齐依赖破坏，必须逐个检查 ELF LOAD segment。</td></tr><tr><td>CMake</td><td>ndk-build</td><td>CMake 是 Android 官方常见原生构建入口</td><td>ndk-build 兼容旧项目，但不应混用生成流程。</td></tr></tbody></table></div>
-<h3 id="sec-8-1262" class="sub-h3">术语核对</h3>
+<h3 id="sec-8-1465" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>JNI</td><td>Java Native Interface</td><td>Java/Kotlin 调用本地代码的接口</td></tr><tr><td>NDK</td><td>Native Development Kit</td><td>Android 本地 C/C++ 工具链</td></tr><tr><td>ABI</td><td>Application Binary Interface</td><td>CPU/调用约定的二进制接口</td></tr><tr><td>JNIEnv</td><td>JNI Environment Pointer</td><td>线程相关的 JNI 函数表</td></tr><tr><td>CMake</td><td>Cross-platform Make</td><td>NDK 工程常见原生构建器</td></tr><tr><td>16 KB Page</td><td>16 KB Memory Page Size</td><td>Android 15 新设备可要求的内存页对齐</td></tr></tbody></table></div>
-<h3 id="sec-8-1273" class="sub-h3">最小验证命令</h3>
+<h3 id="sec-8-1476" class="sub-h3">最小验证命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">java -version
 # 预期：输出 JDK LTS 版本
 gradlew.bat externalNativeBuildDebug
@@ -1097,11 +1228,11 @@ gradlew.bat assembleDebug
 # 预期：APK 打包成功且 lib/&lt;abi&gt;/ 下包含 .so
 llvm-readelf -l app/build/intermediates/.../libxxx.so
 # 预期：LOAD 段对齐显示 0x4000 或符合目标要求（16KB）</code></pre></div>
-<h3 id="sec-8-1286" class="sub-h3">操作顺序与通过证据</h3>
+<h3 id="sec-8-1489" class="sub-h3">操作顺序与通过证据</h3>
 <ol><li><strong>核对 NDK 与构建器</strong>：在 Android Studio SDK Manager 安装与 AGP 兼容的 NDK/CMake，检查 JDK 与 Gradle。 通过证据：<code>gradlew.bat -v</code> 与 SDK Manager 中的版本一致，CMake 可执行。</li><li><strong>建立静态/动态注册样例</strong>：声明一个 native 方法，先在 Java 侧加载 .so 并调用；再用 JNI_OnLoad 动态注册并记录签名。 通过证据：两种方式均能返回预期值；错误签名时有明确日志/异常。</li><li><strong>验证线程和引用</strong>：创建原生线程 AttachCurrentThread，循环创建/释放引用，返回后 DetachCurrentThread；检查日志与泄漏工具。 通过证据：线程正常退出，未出现 JNI DETECTED ERROR 或引用表溢出。</li><li><strong>检查 16KB 与打包</strong>：编译 arm64-v8a 等目标，运行 readelf 检查所有 .so 的 LOAD 对齐，并安装到模拟器/自有设备。 通过证据：对齐符合目标要求，APK 内 .so 齐全，应用可启动。</li></ol>
-<h3 id="sec-8-1293" class="sub-h3">工具链选择</h3>
+<h3 id="sec-8-1496" class="sub-h3">工具链选择</h3>
 <div class="table-wrap"><table><thead><tr><th>工具链</th><th>验证动作</th><th>通过证据</th></tr></thead><tbody><tr><td>Android Studio + SDK Manager</td><td>SDK Tools 中 NDK/CMake 版本</td><td>版本与 AGP 兼容</td></tr><tr><td>CMake + Ninja</td><td><code>gradlew.bat externalNativeBuildDebug</code></td><td>Native build 成功生成 .so</td></tr><tr><td>LLVM readelf/nm</td><td><code>llvm-readelf -l</code> / <code>llvm-nm</code></td><td>可查看 LOAD 对齐和导出符号</td></tr><tr><td>Ubuntu 构建容器/CI</td><td><code>apt --version</code>；不要用 yum</td><td>能安装 NDK 依赖与官方交叉工具链</td></tr></tbody></table></div>
-<h3 id="sec-8-1302" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-8-1505" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">Java/Kotlin 到 JNI 桥接</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ Java/Kotlin 到 JNI 桥接                                                        │
@@ -1198,7 +1329,7 @@ llvm-readelf -l app/build/intermediates/.../libxxx.so
 │                                       ▼                                        │
 │ [输出] 真机安装与运行验证                                                      │
 └────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h3 id="sec-8-1432" class="sub-h3">可运行案例：动态注册与线程 Attach 检查</h3>
+<h3 id="sec-8-1635" class="sub-h3">可运行案例：动态注册与线程 Attach 检查</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">static jint add(JNIEnv* env, jobject, jint a, jint b) {
     return a + b;
 }
@@ -1216,16 +1347,15 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     return JNI_VERSION_1_6;
 }</code></pre></div>
 <p><strong>预期结果</strong>：Java/Kotlin 的 NativeBridge.add(2,3) 返回 5；JNI_OnLoad 成功注册方法，日志无 UnsatisfiedLinkError。另建原生线程时应 AttachCurrentThread，完成后 DetachCurrentThread。</p>
-<h3 id="sec-8-1455" class="sub-h3">真实报错与修复</h3>
+<h3 id="sec-8-1658" class="sub-h3">真实报错与修复</h3>
 <ul><li><strong>JNI ERROR (app bug): accessed stale Local Reference</strong>：不要跨 native 调用保存 LocalRef；需要持有时 NewGlobalRef，并在专用清理路径 DeleteGlobalRef。</li><li><strong>JNI DETECTED ERROR IN APPLICATION: thread ... not attached</strong>：原生线程先 AttachCurrentThread 获取 JNIEnv，退出 Detach；不要在子线程复用主线程 JNIEnv。</li><li><strong>java.lang.UnsatisfiedLinkError: No implementation found for ...</strong>：核对 <code>System.loadLibrary</code> 名称、ABI、JNIEXPORT 符号或 RegisterNatives 签名，解压 APK 检查 .so。</li><li><strong>Relocation overflow / LOAD segment alignment 0x1000</strong>：检查目标 16KB 页要求、链接器参数与所有依赖 .so；用 readelf 逐个核对，不要只看主库。</li></ul>
-<h3 id="sec-8-1462" class="sub-h3">老工程师的边界提醒</h3>
+<h3 id="sec-8-1665" class="sub-h3">老工程师的边界提醒</h3>
 <ul><li>把 Java 调用、JNI 符号、线程 Attach、引用生命周期、异常检查和 CMake 打包画成一条链，任何一段断开都会出现 UnsatisfiedLinkError 或崩溃。</li><li>LocalRef 不是永久句柄；跨调用持有必须 NewGlobalRef，并安排 DeleteGlobalRef。</li><li>JNIEnv 是线程相关的；JavaVM 可跨线程保存，但 JNIEnv 必须 Attach 后获取。</li><li>16KB 页对齐需要检查 APK 中每个原生库及其依赖，不只看自己的 target。</li></ul>
 <blockquote class="callout callout-warning"><strong>安全与合规边界</strong>：只构建和调试自有/授权应用；原生代码启用 ASan/UBSan 做自有样例检查，禁止向生产设备注入或 Hook 未授权进程。API Key/签名密钥不得写入 .so 或日志；16KB 兼容性以官方工具和目标真机验证为准。</blockquote>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "dev_jni_v1", "total": 43, "doneKey": "dev_jni_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

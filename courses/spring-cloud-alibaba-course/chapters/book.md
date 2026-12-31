@@ -1,7 +1,7 @@
 # Spring Cloud Alibaba 微服务与中间件实战教程
 
 
-本课聚焦国内 Java 后端主流微服务栈：**Spring Cloud Alibaba 全家桶（Nacos / OpenFeign / Gateway / Sentinel / Seata）+ 消息队列（RabbitMQ / RocketMQ / Kafka）+ Elasticsearch + XXL-JOB + SkyWalking**。
+- 本课聚焦国内 Java 后端主流微服务栈：**Spring Cloud Alibaba 全家桶（Nacos / OpenFeign / Gateway / Sentinel / Seata）+ 消息队列（RabbitMQ / RocketMQ / Kafka）+ Elasticsearch + XXL-JOB + SkyWalking**。
 
 > **与项目内已有课程的衔接**：
 > - Java 核心与 MyBatis → **[Java 与 MyBatis（100 课）](../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html)**
@@ -58,8 +58,9 @@ shop-cloud/
 ---
 
 ### 第 2 课：版本对齐与父 `pom.xml` BOM 锁死`【核心必学】`
+**一句话：版本对齐与父 pom.xml BOM 锁死。**
 
-Spring Cloud Alibaba 生态启动失败的首要原因是 `Spring Boot` ↔ `Spring Cloud` ↔ `Spring Cloud Alibaba` 三者版本矩阵不匹配（典型报错 `NoSuchMethodError`、`ClassNotFoundException`、`IncompatibleClassChangeError`）。
+- Spring Cloud Alibaba 生态启动失败的首要原因是 `Spring Boot` ↔ `Spring Cloud` ↔ `Spring Cloud Alibaba` 三者版本矩阵不匹配（典型报错 `NoSuchMethodError`、`ClassNotFoundException`、`IncompatibleClassChangeError`）。
 
 ```xml
 <!-- 父工程 pom.xml：具体版本号须以官方 Wiki 版本矩阵为准 -->
@@ -95,7 +96,6 @@ Spring Cloud Alibaba 生态启动失败的首要原因是 `Spring Boot` ↔ `Spr
 **最小练习**：在本地任意 Maven 工程演练 `mvn dependency:tree` 查找某个框架的实际生效版本。
 
 ---
-
 ### 第 3 课：Nacos 服务注册与发现`【核心必学】`
 
 服务之间写死 `http://127.0.0.1:8081` 在扩容或容器重启换 IP 后会立即失效。**Nacos** 充当动态服务通讯录：Provider 启动后按服务名上报地址并发送健康心跳；Consumer 拉取实例列表缓存到本地，经 **Spring Cloud LoadBalancer** 轮询调用。
@@ -155,6 +155,9 @@ public class FeatureProps {
 ---
 
 ### 第 5 课：OpenFeign 声明式远程调用与超时重试`【核心必学】`
+#### 核心内容
+
+**一句话：OpenFeign 让远程 HTTP 调用以 Java 接口形式声明。**
 
 OpenFeign 让远程 HTTP 调用以 Java 接口形式声明。生产环境需重点配置**连接池、明确超时、以及写接口禁用盲目重试**。
 
@@ -196,9 +199,11 @@ spring:
 
 #### 深度补强：Dubbo 与 OpenFeign 不是同一层能力
 
-OpenFeign 主要把 HTTP 调用写成像 Java 接口一样的方法，底层仍是 HTTP 与序列化；Dubbo 是一套 RPC 框架，提供接口代理、注册发现、协议编解码、负载均衡、路由、重试和治理扩展。Spring Cloud Alibaba 可以在同一项目里同时使用两者：对外或跨组织接口用 HTTP/JSON 更通用，内部高吞吐服务可评估 Dubbo RPC，但是否值得增加二进制协议与接口耦合，要由调用频率、团队边界和运维能力决定。
+- OpenFeign 主要把 HTTP 调用写成像 Java 接口一样的方法，底层仍是 HTTP 与序列化；Dubbo 是一套 RPC 框架，提供接口代理、注册发现、协议编解码、负载均衡、路由、重试和治理扩展。
+- Spring Cloud Alibaba 可以在同一项目里同时使用两者：对外或跨组织接口用 HTTP/JSON 更通用，内部高吞吐服务可评估 Dubbo RPC，但是否值得增加二进制协议与接口耦合，要由调用频率、团队边界和运维能力决定。
 
-Dubbo 的调用链大致是：消费端持有接口代理，按注册中心发现提供者，经过集群容错与路由后选择一台机器，使用指定协议编码请求，服务端解码并调用实现，再把结果或异常编码返回。Dubbo 3.x 常见协议包括 Triple 与兼容协议，序列化、超时、重试、线程池和服务版本要与治理配置一起设计；版本迭代快，应以所用版本的官方文档核对默认值和协议支持。
+- Dubbo 的调用链大致是：消费端持有接口代理，按注册中心发现提供者，经过集群容错与路由后选择一台机器，使用指定协议编码请求，服务端解码并调用实现，再把结果或异常编码返回。
+- Dubbo 3.x 常见协议包括 Triple 与兼容协议，序列化、超时、重试、线程池和服务版本要与治理配置一起设计；版本迭代快，应以所用版本的官方文档核对默认值和协议支持。
 
 | 维度 | OpenFeign/HTTP | Dubbo RPC |
 |---|---|---|
@@ -207,10 +212,11 @@ Dubbo 的调用链大致是：消费端持有接口代理，按注册中心发�
 | 耦合 | 契约文档与接口版本管理 | 接口 jar 容易形成强耦合 |
 | 治理 | 依赖 HTTP 客户端、网关和通用组件 | 自带较多路由、重试、负载均衡能力 |
 
-最常见的事故是把超时和重试交给框架默认值。一次下单请求如果经过三层 RPC，每层默认重试三次，实际可能放大成 27 次写请求；对非幂等接口，重试会重复扣款或重复创建。必须明确哪些方法只读、哪些可以安全重试，设置总超时预算，跨线程传递 traceId 时清理上下文，并给提供者线程池设隔离与拒绝策略。Dubbo 的接口契约变更要兼容旧消费者，删除字段、改变参数含义或把可选字段变成必填，都可能让灰度发布瞬间失败。
+- 最常见的事故是把超时和重试交给框架默认值。 一次下单请求如果经过三层 RPC，每层默认重试三次，实际可能放大成 27 次写请求；对非幂等接口，重试会重复扣款或重复创建。 必须明确哪些方法只读、哪些可以安全重试，设置总超时预算，跨线程传递 traceId 时清理上下文，并给提供者线程池设隔离与拒绝策略。
+- Dubbo 的接口契约变更要兼容旧消费者，删除字段、改变参数含义或把可选字段变成必填，都可能让灰度发布瞬间失败。
 
-安全上，Dubbo 端口不应裸露公网。启用认证、ACL/TLS、序列化白名单与版本管理，限制可反序列化的类，避免任意字节流触发对象构造；注册中心账号、配置中心和提供者地址也要隔离。RPC 的“远程方法调用”外观容易让开发忘记网络存在：超时、重复、乱序、部分失败都必须按分布式系统处理。选择 Dubbo 前先证明 HTTP 调用确实是瓶颈，再用压测和链路数据决定，而不是因为“微服务就该上 RPC”。
-
+- 安全上，Dubbo 端口不应裸露公网。 启用认证、ACL/TLS、序列化白名单与版本管理，限制可反序列化的类，避免任意字节流触发对象构造；注册中心账号、配置中心和提供者地址也要隔离。 RPC 的“远程方法调用”外观容易让开发忘记网络存在：超时、重复、乱序、部分失败都必须按分布式系统处理。
+- 选择 Dubbo 前先证明 HTTP 调用确实是瓶颈，再用压测和链路数据决定，而不是因为“微服务就该上 RPC”。
 ### 第 6 课：Spring Cloud Gateway 统一网关（路由 / 鉴权 / 跨域）`【核心必学】`
 
 Gateway 基于 **Spring WebFlux + Netty** 非阻塞异步事件循环，是微服务系统的唯一外部入口。**禁止在网关过滤器里执行同步 JDBC 查库或阻塞式 IO**，否则少量慢请求即可占满 Netty EventLoop 线程导致全站瘫痪。
@@ -320,6 +326,9 @@ services:
 ## 阶段二：稳定性、分布式事务与消息队列实战（第 9–15 课）
 
 ### 第 9 课：Sentinel 限流、熔断与热点参数保护`【核心必学】`
+#### 核心内容
+
+**一句话：Sentinel 限流、熔断与热点参数保护。**
 
 Sentinel 围绕资源保护提供四类规则：
 - **流控规则（QPS / 并发线程数）**：快速失败、Warm Up 预热、排队等待。
@@ -350,7 +359,8 @@ public ItemVO itemDetailBlocked(Long skuId, BlockException ex) {
 
 #### 深度补强：漏桶、令牌桶与 Sentinel 的限流选择
 
-漏桶把请求想成倒入桶里的水，桶底按固定速率漏出：桶有容量上限，流入太快时多出来的水要么排队等待，要么被拒绝。它擅长把突发流量整形成稳定速率，保护下游每秒只能处理固定数量的服务；代价是排队带来额外延迟，桶满时请求会被丢弃或快速失败。令牌桶则相反，系统按固定速率往桶里放令牌，请求拿到令牌即可通过，桶里积累的令牌允许短时突发，因此两者对“平滑”和“突发容忍”的取舍不同。
+- 漏桶把请求想成倒入桶里的水，桶底按固定速率漏出：桶有容量上限，流入太快时多出来的水要么排队等待，要么被拒绝。 它擅长把突发流量整形成稳定速率，保护下游每秒只能处理固定数量的服务；代价是排队带来额外延迟，桶满时请求会被丢弃或快速失败。
+- 令牌桶则相反，系统按固定速率往桶里放令牌，请求拿到令牌即可通过，桶里积累的令牌允许短时突发，因此两者对“平滑”和“突发容忍”的取舍不同。
 
 | 算法 | 输出形态 | 是否允许突发 | 主要代价 |
 |---|---|---|---|
@@ -359,11 +369,15 @@ public ItemVO itemDetailBlocked(Long skuId, BlockException ex) {
 | 令牌桶 | 持续补充令牌，桶满后不额外积累 | 允许桶容量内突发 | 参数不当会放过瞬时峰值 |
 | 漏桶 | 恒定速率流出 | 基本不允许突发，可配置队列 | 等待增加，需处理超时与丢弃 |
 
-Sentinel 提供流控、熔断、热点参数、集群限流和系统自适应保护。配置限流不应只写“每秒 100 次”，还要定义资源维度、调用来源、被限后的行为、是否排队、排队多久、拒绝后返回什么。对用户下单接口，快速失败并提示重试通常比把所有请求排队 30 秒更好；对后台批量任务，可以用队列平滑发送速率。热点参数限流要防止恶意用户只刷一个商品 ID，同时避免高基数参数把统计内存撑爆。
+- Sentinel 提供流控、熔断、热点参数、集群限流和系统自适应保护。 配置限流不应只写“每秒 100 次”，还要定义资源维度、调用来源、被限后的行为、是否排队、排队多久、拒绝后返回什么。 对用户下单接口，快速失败并提示重试通常比把所有请求排队 30 秒更好；对后台批量任务，可以用队列平滑发送速率。
+- 热点参数限流要防止恶意用户只刷一个商品 ID，同时避免高基数参数把统计内存撑爆。
 
-限流只是保护层，不是容量规划。阈值应来自压测和依赖容量：数据库连接数、下游 TPM、线程池和消息积压都要纳入；如果实际处理能力只有每秒 50 次，把入口限流设成 200 只会制造超时。拒绝请求要带稳定错误码与重试提示，监控通过量、拒绝量、排队时长和 P99；熔断打开后还要有半开探测与恢复，不能永久拒绝。把 Sentinel 规则放在代码里还是动态配置中心要有一致性和回滚方案，避免发布时把保护阈值一起带错。
-
+- 限流只是保护层，不是容量规划。 阈值应来自压测和依赖容量：数据库连接数、下游 TPM、线程池和消息积压都要纳入；如果实际处理能力只有每秒 50 次，把入口限流设成 200 只会制造超时。 拒绝请求要带稳定错误码与重试提示，监控通过量、拒绝量、排队时长和 P99；熔断打开后还要有半开探测与恢复，不能永久拒绝。
+- 把 Sentinel 规则放在代码里还是动态配置中心要有一致性和回滚方案，避免发布时把保护阈值一起带错。
 ### 第 10 课：Seata 分布式事务（AT vs TCC vs 最终一致性）`【进阶精通】`
+#### 核心内容
+
+**一句话：Seata 分布式事务（AT vs TCC vs 最终一致性）。**
 
 跨独立数据库（订单库、库存库、账户库）的写操作无法靠单个 `@Transactional` 保证原子性。常见方案选型：
 
@@ -381,11 +395,15 @@ Sentinel 提供流控、熔断、热点参数、集群限流和系统自适应�
 
 #### 深度补强：Redisson Watchdog 与 Redlock 的安全争议
 
-Redisson 的 `RLock` 把 Redis 的 SET NX PX、Lua 脚本、可重入计数和看门狗封装成 Java 锁。锁的持有者执行 `unlock()` 时，Lua 会比较锁的值是否属于自己再删除，避免 A 的锁过期后 B 拿到锁、A 又把 B 的锁删掉。Watchdog 会在业务线程仍持有锁时周期性续租；它只能延长“锁在 Redis 中的有效期”，不能确认业务一定成功，也不能阻止业务线程因 GC 停顿、网络延迟或数据库超时而超时。显式指定 lease time 时，看门狗是否启用、何时续期要以客户端版本和行为配置为准，不要背一个固定秒数。
+- Redisson 的 `RLock` 把 Redis 的 SET NX PX、Lua 脚本、可重入计数和看门狗封装成 Java 锁。 锁的持有者执行 `unlock()` 时，Lua 会比较锁的值是否属于自己再删除，避免 A 的锁过期后 B 拿到锁、A 又把 B 的锁删掉。
+- Watchdog 会在业务线程仍持有锁时周期性续租；它只能延长“锁在 Redis 中的有效期”，不能确认业务一定成功，也不能阻止业务线程因 GC 停顿、网络延迟或数据库超时而超时。 显式指定 lease time 时，看门狗是否启用、何时续期要以客户端版本和行为配置为准，不要背一个固定秒数。
 
-Redlock 试图用多个相互独立的 Redis 主节点避免单点：客户端用同一个随机值依次向 N 个节点申请带过期时间的锁，超过半数成功且花费时间小于锁有效期，才认为获取成功；释放时也逐个用 Lua 校验值删除。它看起来比单实例安全，但有一个根本争议：分布式系统里进程可能暂停，客户端在“以为还持有锁”时锁已经过期，另一个客户端已经获得锁，旧客户端恢复后仍可能写数据库。这就是 Martin Kleppmann 等人指出的异步模型与 GC/网络分区问题；反方强调在有时钟和超时假设下多数派可以正确，但两种论证的假设不同，不能把 Redlock 宣称为绝对互斥。
+- Redlock 试图用多个相互独立的 Redis 主节点避免单点：客户端用同一个随机值依次向 N 个节点申请带过期时间的锁，超过半数成功且花费时间小于锁有效期，才认为获取成功；释放时也逐个用 Lua 校验值删除。
+- 它看起来比单实例安全，但有一个根本争议：分布式系统里进程可能暂停，客户端在“以为还持有锁”时锁已经过期，另一个客户端已经获得锁，旧客户端恢复后仍可能写数据库。
+- 这就是 Martin Kleppmann 等人指出的异步模型与 GC/网络分区问题；反方强调在有时钟和超时假设下多数派可以正确，但两种论证的假设不同，不能把 Redlock 宣称为绝对互斥。
 
-还应注意时钟：Redis 主从复制、故障切换、进程挂起和系统时钟跳变都可能影响租约有效期；Redlock 的推导假设各节点时钟漂移有上界，若无法保证这个假设，过期判断就不可靠。Redis 持久化配置、宕机重启和网络分区也可能让同一把锁在不同节点上的状态不一致。业务若需要严格的单写者保证，资源端必须使用 **fencing token**：锁服务发放单调递增的令牌，每次写请求携带令牌，存储端拒绝比已见令牌更小的请求，这样即使旧持有者恢复，也不能覆盖新持有者的结果。
+- 还应注意时钟：Redis 主从复制、故障切换、进程挂起和系统时钟跳变都可能影响租约有效期；Redlock 的推导假设各节点时钟漂移有上界，若无法保证这个假设，过期判断就不可靠。 Redis 持久化配置、宕机重启和网络分区也可能让同一把锁在不同节点上的状态不一致。
+- 业务若需要严格的单写者保证，资源端必须使用 **fencing token**：锁服务发放单调递增的令牌，每次写请求携带令牌，存储端拒绝比已见令牌更小的请求，这样即使旧持有者恢复，也不能覆盖新持有者的结果。
 
 实践结论可以分层：
 
@@ -395,8 +413,7 @@ Redlock 试图用多个相互独立的 Redis 主节点避免单点：客户端�
 | 定时任务避免多实例同时跑 | 适合做租约，但要接受重跑 | 任务幂等与租约续期 |
 | 金融扣款、库存绝对互斥 | 不能只靠锁 | 数据库原子更新、唯一约束、fencing token、对账 |
 
-`tryLock` 要设置等待时间，业务临界区要尽量短，`unlock` 放在 finally 且只由持有者释放。不要把 Redisson 当分布式事务，不要用锁名包含用户输入而制造权限绕过，也不要为了“高可用”临时增加 Redis 节点却忽略独立故障域。先明确锁保护的不变量，再选择租约、令牌和服务端校验。
-
+- `tryLock` 要设置等待时间，业务临界区要尽量短，`unlock` 放在 finally 且只由持有者释放。 不要把 Redisson 当分布式事务，不要用锁名包含用户输入而制造权限绕过，也不要为了“高可用”临时增加 Redis 节点却忽略独立故障域。 先明确锁保护的不变量，再选择租约、令牌和服务端校验。
 ### 第 11 课：RabbitMQ 实战：交换机、RoutingKey 与死信延迟关单`【核心必学】`
 
 四种常用交换机：`Direct`（精确匹配 RoutingKey）、`Topic`（`#` 匹配多词、`*` 匹配单词）、`Fanout`（广播给所有绑定队列）、`Headers`（按消息头属性路由）。
@@ -573,14 +590,17 @@ logging:
 
 #### 深度补强：Snowflake 雪花算法与生产可运行条件
 
-雪花算法（Snowflake）把时间戳、机器编号和序列号拼成一个 64 位整数，常见布局是 1 位符号位、41 位毫秒时间、5 位数据中心、5 位工作机器、12 位同毫秒序列。这样同一毫秒内同一节点最多生成 4096 个 ID，理论上按时间趋势递增；相比 UUID，数字更短、索引局部性更好，但仍不是全局严格有序，也不能单凭它推断业务事件顺序。
+- 雪花算法（Snowflake）把时间戳、机器编号和序列号拼成一个 64 位整数，常见布局是 1 位符号位、41 位毫秒时间、5 位数据中心、5 位工作机器、12 位同毫秒序列。
+- 这样同一毫秒内同一节点最多生成 4096 个 ID，理论上按时间趋势递增；相比 UUID，数字更短、索引局部性更好，但仍不是全局严格有序，也不能单凭它推断业务事件顺序。
 
-生产使用前要解决四个问题。第一，epoch（起始时间）必须固定并写进文档，改变 epoch 会让新旧 ID 的数值顺序颠倒；41 位时间只覆盖有限年份，系统寿命和回拨策略要提前评估。第二，workerId/datacenterId 不能随便用配置文件写死，容器重启、扩缩容和幽灵副本可能分配出相同编号，必须有集中分配、租约或启动校验；常见方案是 Zookeeper、数据库号段、Kubernetes 状态与租约，但不能只靠“每个 Pod 的 hostname 不同”。第三，时钟回拨要明确处理：小幅等待、拒绝启动、切换备用位或报警，具体取决于可用性；把时钟简单向前跳过会破坏唯一性，向后调又会撞序列。第四，12 位序列在极高 QPS 下会耗尽，要等待下一毫秒或使用更大位宽，不能覆盖未发出的编号。
+- 生产使用前要解决四个问题。 第一，epoch（起始时间）必须固定并写进文档，改变 epoch 会让新旧 ID 的数值顺序颠倒；41 位时间只覆盖有限年份，系统寿命和回拨策略要提前评估。
+- 第二，workerId/datacenterId 不能随便用配置文件写死，容器重启、扩缩容和幽灵副本可能分配出相同编号，必须有集中分配、租约或启动校验；常见方案是 Zookeeper、数据库号段、Kubernetes 状态与租约，但不能只靠“每个 Pod 的 hostname 不同”。
+- 第三，时钟回拨要明确处理：小幅等待、拒绝启动、切换备用位或报警，具体取决于可用性；把时钟简单向前跳过会破坏唯一性，向后调又会撞序列。 第四，12 位序列在极高 QPS 下会耗尽，要等待下一毫秒或使用更大位宽，不能覆盖未发出的编号。
 
-雪花算法生成的 long 传给 JavaScript 时，超过 `Number.MAX_SAFE_INTEGER` 的整数会被精度截断。API 应把 ID 序列化成字符串，或在契约里明确采用字符串 ID；不要把“Java 里是 long”直接当成 JSON 数字给前端。数据库字段要能容纳 64 位整数，索引、分片和排序策略要和 ID 的时间前缀匹配。多机房时钟同步、NTP 跳变、容器暂停都会影响时间戳，因此监控要记录生成延迟、回拨次数、workerId 冲突和序列耗尽。
+- 雪花算法生成的 long 传给 JavaScript 时，超过 `Number.MAX_SAFE_INTEGER` 的整数会被精度截断。 API 应把 ID 序列化成字符串，或在契约里明确采用字符串 ID；不要把“Java 里是 long”直接当成 JSON 数字给前端。
+- 数据库字段要能容纳 64 位整数，索引、分片和排序策略要和 ID 的时间前缀匹配。 多机房时钟同步、NTP 跳变、容器暂停都会影响时间戳，因此监控要记录生成延迟、回拨次数、workerId 冲突和序列耗尽。
 
-对比其他方案：UUID 不依赖中心协调但长度和随机性不利于聚集索引；数据库自增简单却成为单点并受分库分表限制；号段模式批量获取 ID 降低数据库压力，但服务重启可能浪费一段；Snowflake 在可控节点数与时间同步条件下兼顾性能与趋势有序。选型时写清楚唯一性证明、故障恢复和迁移方案，比背 64 位布局更重要。
-
+- 对比其他方案：UUID 不依赖中心协调但长度和随机性不利于聚集索引；数据库自增简单却成为单点并受分库分表限制；号段模式批量获取 ID 降低数据库压力，但服务重启可能浪费一段；Snowflake 在可控节点数与时间同步条件下兼顾性能与趋势有序。 选型时写清楚唯一性证明、故障恢复和迁移方案，比背 64 位布局更重要。
 ### 第 20 课：支付回调验签、对账与防资损规范`【核心必学】`
 
 接入第三方支付（微信支付/支付宝等）必须落实 4 条资金安全规范：
@@ -606,6 +626,9 @@ logging:
 ---
 
 ### 第 22 课：AI 辅助编写微服务时的 5 项代码审查清单`【核心必学】`
+#### 核心内容
+
+**一句话：把以上 5 条整理进项目根目录 AGENTS.md 作为 AI 协作约束。**
 
 1. 父子 `pom.xml` 是否引入了与 BOM 冲突的显式 `<version>`。
 2. Feign / MQ / DB 调用是否显式配置超时、手动 ACK、幂等键与事务回滚。
@@ -628,10 +651,12 @@ logging:
 | LangGraph4j | 以有向状态图组织节点、边、状态与流程 | 多步骤 Agent、分支、循环、人工确认与恢复 | 它是社区项目，需核对维护活跃度、持久化和中断恢复能力 |
 | AgentScope | 多智能体消息协作、角色与运行时抽象 | 多个 Agent 分工、消息路由、协作实验 | Java/Python 版本差异、运行时依赖和生产成熟度 |
 
-Spring AI Alibaba 适合已经在 Spring 体系中统一配置、认证、监控和网关的团队；它能减少厂商适配代码，但不要把厂商 SDK 能力直接暴露给前端，也不要把模型密钥写进 Nacos 明文配置。LangChain4j 的 `AiServices` 让接口式调用更自然，做 RAG 时仍要自己解决文档切分、权限过滤、召回评估和引用溯源；语义相似不等于用户有权读取。LangGraph4j 的图状态适合长流程编排，但每次循环、重试、人工暂停都要有状态持久化、幂等和退出条件；如果只有两步工具调用，直接写一个服务方法可能更清楚。AgentScope 的多智能体协作演示很吸引人，但生产要明确哪个 Agent 能调用哪个工具、消息是否可伪造、预算如何共享、失败由谁补偿。
+- Spring AI Alibaba 适合已经在 Spring 体系中统一配置、认证、监控和网关的团队；它能减少厂商适配代码，但不要把厂商 SDK 能力直接暴露给前端，也不要把模型密钥写进 Nacos 明文配置。
+- LangChain4j 的 `AiServices` 让接口式调用更自然，做 RAG 时仍要自己解决文档切分、权限过滤、召回评估和引用溯源；语义相似不等于用户有权读取。
+- LangGraph4j 的图状态适合长流程编排，但每次循环、重试、人工暂停都要有状态持久化、幂等和退出条件；如果只有两步工具调用，直接写一个服务方法可能更清楚。 AgentScope 的多智能体协作演示很吸引人，但生产要明确哪个 Agent 能调用哪个工具、消息是否可伪造、预算如何共享、失败由谁补偿。
 
-无论组合哪些库，最少要统一四件事：模型调用的超时与预算、工具调用的 schema 校验和服务端鉴权、全链路 trace 与租户隔离、人工确认与审计。版本上应锁 BOM，避免 Spring AI、LangChain4j 和图形编排库各自要求不同 Jackson/HTTP 客户端版本。先用最小可行组合跑通一条真实业务，再根据状态复杂度增加编排层；不要在第一天就把“多模型、多 Agent、多向量库”全部接上，否则故障时很难判断是模型、检索、网络还是状态机的问题。
-
+- 无论组合哪些库，最少要统一四件事：模型调用的超时与预算、工具调用的 schema 校验和服务端鉴权、全链路 trace 与租户隔离、人工确认与审计。 版本上应锁 BOM，避免 Spring AI、LangChain4j 和图形编排库各自要求不同 Jackson/HTTP 客户端版本。
+- 先用最小可行组合跑通一条真实业务，再根据状态复杂度增加编排层；不要在第一天就把“多模型、多 Agent、多向量库”全部接上，否则故障时很难判断是模型、检索、网络还是状态机的问题。
 ## 阶段四：微服务求职深挖（第 23–24 课）
 
 ### 第 23 课：Spring Cloud Alibaba 高频面试 10 问速通`【求职考证】`
@@ -664,6 +689,135 @@ Spring AI Alibaba 适合已经在 Spring 体系中统一配置、认证、监控
 - 清晰 `README.md` 与 `AGENTS.md`。
 
 **最小练习**：画出个人作品的 3 服务架构图与 1 项量化性能目标。
+
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+**做什么**：在命令行跑通订单预留库存的 Saga 状态机，重复回调不重复扣减，失败后能明确进入补偿态。
+
+最低版本：`JDK 17+`（推荐 JDK 21 LTS，以官方最新文档为准）。建目录并创建文件：
+
+```bash
+mkdir saga-state && cd saga-state
+```
+
+完整代码 `ReservationSaga.java`：
+
+```java
+import java.util.Set;
+
+public class ReservationSaga {
+    enum State { NEW, RESERVED, CONFIRMED, COMPENSATED }
+
+    private State state = State.NEW;
+    private final Set<String> handledEvents = new java.util.HashSet<>();
+
+    void reserve() {
+        // 状态迁移只允许一次，重复消息不能把库存再次预占
+        if (state == State.RESERVED || state == State.CONFIRMED) return;
+        if (state != State.NEW) throw new IllegalStateException("cannot reserve " + state);
+        state = State.RESERVED;
+    }
+
+    void confirm(String messageId) {
+        // 同一回调重试直接返回，是消费端幂等而不是业务吞错
+        if (handledEvents.contains(messageId)) return;
+        if (state != State.RESERVED) throw new IllegalStateException("not reserved");
+        handledEvents.add(messageId);
+        state = State.CONFIRMED;
+    }
+
+    void compensate() {
+        // 只有已预留但未确认的订单才释放库存，已确认订单要走退款流程
+        if (state == State.NEW) {
+            state = State.COMPENSATED;
+            return;
+        }
+        if (state != State.RESERVED) throw new IllegalStateException("cannot compensate " + state);
+        state = State.COMPENSATED;
+    }
+
+    public static void main(String[] args) {
+        ReservationSaga saga = new ReservationSaga();
+        saga.reserve();
+        saga.confirm("MSG-1001");
+        saga.confirm("MSG-1001");
+        System.out.println("state=" + saga.state + " handled=" + saga.handledEvents.size());
+    }
+}
+```
+
+运行命令：`javac -encoding UTF-8 ReservationSaga.java && java ReservationSaga`
+
+预期输出：
+
+```text
+state=CONFIRMED handled=1
+```
+
+**故意改错**：删掉 `handledEvents.contains(messageId)` 后的提前返回，第二次确认会因状态不是 `RESERVED` 抛异常；原因是把正常重复消息当成非法状态；修法：保留幂等判断，并给消息编号建唯一索引。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+order-reservation/
+├── services/gateway/src/main
+├── services/order/src/main/java/order/{api,app,domain,infra}
+├── services/inventory/src/main/java/stock/{api,app,domain,infra}
+├── libs/contracts/src/main/java       # DTO 与事件版本
+├── infra/compose/{mysql,redis,rabbitmq}
+└── .github/workflows/service.yml
+```
+
+| 层 | 职责 | 禁止事项 |
+|---|---|---|
+| `api` | 鉴权、参数校验、错误码映射 | 不直接写库存表 |
+| `app/domain` | 状态机、补偿、幂等规则 | 不依赖 Web 与消息框架 |
+| `infra` | 数据库、消息、缓存适配 | 不向上泄漏驱动异常 |
+
+关键增量 `OutboxGuard.java`：业务状态与 Outbox 事件同事务登记，发送失败可安全重试。
+
+```java
+import java.util.Set;
+
+public final class OutboxGuard {
+    record Event(String id, String aggregateId, String type, String payload) {}
+    interface Store {
+        boolean exists(String eventId);
+        void saveEventAndChangeState(Event event);
+    }
+
+    private final Store store;
+    private final Set<String> delivered = new java.util.HashSet<>();
+
+    public OutboxGuard(Store store) {
+        this.store = store;
+    }
+
+    public boolean register(Event event) {
+        // Outbox 与业务变更同库事务，进程崩溃也不会出现“订单变了但事件丢了”
+        if (store.exists(event.id())) return false;
+        store.saveEventAndChangeState(event);
+        return true;
+    }
+
+    public void markDelivered(Event event) {
+        // 消费者按 event.id 去重，因此至少一次投递不会制造重复扣款
+        if (delivered.add(event.id())) {
+            System.out.println("acked " + event.id() + " for " + event.aggregateId());
+        }
+    }
+}
+```
+
+#### Lv3｜准上线加固门禁（5 项）
+
+- **密钥与网络**：数据库、Redis、RabbitMQ 仅绑定容器内网，密码由环境变量或密钥中心注入；仓库只有 `.env.example`，支付签名、JWT 私钥与生产连接串绝不入库。
+- **边界与可观测**：Gateway 统一认证、限流、超时和 `X-Request-Id`；下游日志带请求号、订单号哈希、服务名与耗时，手机号、地址、令牌脱敏，并暴露只读健康与指标端点。
+- **事务与一致性**：本地业务表与 Outbox 同事务提交；消息消费按业务幂等表防重，重试使用退避与死信队列；库存补偿必须有超时任务和人工核对入口，禁止无上限重试。
+- **容量与隔离**：Compose 为每服务配置内存上限、健康检查和依赖顺序，数据库端口不发布到宿主机公网；线程池与连接池独立限额，慢服务不得拖垮 Gateway。
+- **CI 与回滚**：流水线运行编译、契约、状态机与越权测试；三服务镜像由摘要固定，数据库变更向前兼容，发布先灰度订单路由，异常时停流并回滚到上一镜像和上一兼容配置。
+- **可测验收**：① 同一支付回调发送 20 次只产生 1 条确认与 1 条出库事件；② 停止库存服务后订单进入可追踪补偿态，恢复后最终一致且无重复消息；外网无法直连 MySQL、Redis、RabbitMQ 端口。
+- 简历量化句：用 Gateway、订单、库存三服务与 Outbox 实现闭环，重复消息制造 0 笔错账，P95 响应 180 ms，故障恢复后 2 分钟内自动平账。
 
 ---
 
@@ -759,8 +913,8 @@ print("滑动窗口(1秒3次) t=0:", [sw.allow(0) for _ in range(4)])  # T T T F
 print("滑动窗口 t=1:", sw.allow(1.0))                         # 旧记录过期→True
 ```
 
-**预期输出**：`[True, True, True, True, True, False, False]`；`t=1 再试 True`；`[True, True, True, False]`；`滑动窗口 t=1: True`。
-**失败路径**：不设限流 → 突发打爆下游 503；窗口按固定整分钟切（漏掉跨分钟双倍流量）→ 用滑动窗口；只限流不熔断 → 下游已死还反复打。**配置落点**：Sentinel 规则（流控 QPS/线程数）需持久化到 Nacos 数据源，避免仅存控制台重启丢失。
+- **预期输出**：`[True, True, True, True, True, False, False]`；`t=1 再试 True`；`[True, True, True, False]`；`滑动窗口 t=1: True`。
+- **失败路径**：不设限流 → 突发打爆下游 503；窗口按固定整分钟切（漏掉跨分钟双倍流量）→ 用滑动窗口；只限流不熔断 → 下游已死还反复打。 **配置落点**：Sentinel 规则（流控 QPS/线程数）需持久化到 Nacos 数据源，避免仅存控制台重启丢失。
 
 **实验 3：熔断器三态状态机 `CLOSED → OPEN → HALF_OPEN → CLOSED`**
 
@@ -785,8 +939,8 @@ print("冷却后 HALF_OPEN 成功:", cb.call(2.5,True), cb.state)               
 print("恢复后再调:", cb.call(3.0,True), cb.state)                             # OK CLOSED
 ```
 
-**预期输出**：`连续失败3 -> OPEN`；`CLOSED 3连败: ['FAIL', 'FAIL', 'FAIL'] OPEN`；`OPEN 冷却中: FAIL OPEN`；`冷却后 HALF_OPEN 成功: OK CLOSED`（过程中打印 `探测成功 -> CLOSED`）。
-**失败路径**：阈值太低导致抖动即熔断；冷却期仍继续调下游加剧过载；`HALF_OPEN` 探测失败未回 `OPEN`。状态机实现须保证线程安全/原子更新。
+- **预期输出**：`连续失败3 -> OPEN`；`CLOSED 3连败: ['FAIL', 'FAIL', 'FAIL'] OPEN`；`OPEN 冷却中: FAIL OPEN`；`冷却后 HALF_OPEN 成功: OK CLOSED`（过程中打印 `探测成功 -> CLOSED`）。
+- **失败路径**：阈值太低导致抖动即熔断；冷却期仍继续调下游加剧过载；`HALF_OPEN` 探测失败未回 `OPEN`。 状态机实现须保证线程安全/原子更新。
 
 **实验 4：SQLite 本地事务 + Outbox 消息表 + 幂等消费**
 
@@ -861,7 +1015,8 @@ print('consumed count:', c.execute('select count(*) from consumed').fetchone()[0
 #### R3 定向补强 · spring-cloud-alibaba-course
 
 ##### 反适用边界：什么时候不要用
-一个团队维护、可单进程部署的业务，先做模块化和可观测单体，通常比立即引入注册中心、网关、配置中心与多条 RPC 更容易保证一致性。只有存在独立扩容、独立发布或清晰所有权边界时才拆服务；拆了服务也不等于必须同时上 Sentinel、Seata 与消息队列，每增加一个基础组件都增加故障模式。Seata 不替业务补齐重复请求、对账和补偿，跨服务流程要先判断能否使用本地事务、幂等消息或可接受最终一致。旧教程中的 Hystrix 链路应改用仍受维护的方案，版本与维护状态以官方支持矩阵为准。
+- 一个团队维护、可单进程部署的业务，先做模块化和可观测单体，通常比立即引入注册中心、网关、配置中心与多条 RPC 更容易保证一致性。 只有存在独立扩容、独立发布或清晰所有权边界时才拆服务；拆了服务也不等于必须同时上 Sentinel、Seata 与消息队列，每增加一个基础组件都增加故障模式。
+- Seata 不替业务补齐重复请求、对账和补偿，跨服务流程要先判断能否使用本地事务、幂等消息或可接受最终一致。 旧教程中的 Hystrix 链路应改用仍受维护的方案，版本与维护状态以官方支持矩阵为准。
 
 ##### 官方工具清单：先定位再扩展
 - **Spring Cloud Alibaba 官方版本说明与 BOM**：先对齐 Spring Boot、Spring Cloud、JDK 和支持的组件，不复制过期依赖表。

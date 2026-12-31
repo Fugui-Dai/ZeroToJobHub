@@ -457,6 +457,123 @@ npx tsc --noEmit && npx vitest run && npm run build
 
 > **配套实战工程**：[taskhub-fullstack](../../projects/taskhub-fullstack/README.md) 可直接运行。建议动手：对照离线前端练习组件状态、列表更新与错误提示。
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+**做什么**：写一个可运行的 React 任务卡片核心，用 reducer 做不可变状态迁移，稳定 key 让列表更新不丢 DOM 状态。
+
+最低版本：`Node.js 22 LTS` 与 React 19 生态（以 React 官方最新文档为准）。新建项目并创建 `src/TaskBoard.tsx`：
+
+```tsx
+import { useReducer } from "react";
+
+type Task = { id: string; title: string; done: boolean };
+type Action =
+  | { type: "add"; task: Task }
+  | { type: "toggle"; id: string }
+  | { type: "remove"; id: string };
+
+function reduce(state: Task[], action: Action): Task[] {
+  switch (action.type) {
+    case "add":
+      // 先按 id 去重，双击提交不会在列表里出现两张相同卡片
+      // 返回新数组而不是原地改动，React 才能识别状态变化
+      return state.some(item => item.id === action.task.id)
+        ? state : [action.task].concat(state);
+    case "toggle":
+      return state.map(item =>
+        item.id === action.id
+          ? Object.assign({}, item, { done: !item.done }) : item);
+    case "remove":
+      return state.filter(item => item.id !== action.id);
+  }
+}
+
+export default function TaskBoard() {
+  const [tasks, dispatch] = useReducer(reduce, []);
+  return (
+    <section aria-labelledby="task-title">
+      <h2 id="task-title">今日任务</h2>
+      <button onClick={() => dispatch({ type: "add", task: {
+        id: "task-reading", title: "完成 React 复盘", done: false,
+      } })}>添加示例</button>
+      <ul>
+        {tasks.map(task => (
+          <li key={task.id}>
+            <button onClick={() => dispatch({ type: "toggle", id: task.id })}>
+              {task.done ? "已完成" : "待完成"}：{task.title}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+```
+
+预期输出：点击“添加示例”新增卡片，重复点击不会出现重复项，切换完成态只更新目标行。**故意改错（真实报错/现象）**：把 `key={task.id}` 改成数组下标，删除首项后再切换会读到错误的行；原因是列表复用错位；修法：始终使用稳定业务 id 作为 key。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+task-console/
+├── src/features/tasks/{ui,state,api,types}/
+├── src/features/filters/{ui,state}/
+├── src/shared/{http,components,error-boundary}/
+├── tests/{unit,e2e}/
+├── vite.config.ts
+└── .github/workflows/react.yml
+```
+
+| 层 | 职责 | React 约束 |
+|---|---|---|
+| `ui` | 组件、可访问交互、错误边界 | 不用派生数据塞 `useEffect` |
+| `state` | reducer、URL 筛选、缓存失效 | 更新不可变，不原地改数组 |
+| `api` | 取消、重试、DTO 映射 | 不把服务端字段直接遍洒 UI |
+
+关键增量 `src/features/filters/useDebouncedValue.ts`：延迟筛选并清理定时器，避免每个按键都改 URL。
+
+```ts
+import { useEffect, useRef, useState } from "react";
+
+export function useDebouncedValue<T>(value: T, delayMs = 250): T {
+  const [snapshot, setSnapshot] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSnapshot(value), delayMs);
+    // 值再次变化或组件卸载时撤销旧定时器，迟到回调不会覆盖新筛选
+    return () => window.clearTimeout(timer);
+  }, [value, delayMs]);
+  return snapshot;
+}
+
+export function useUrlSearchSync(value: string, onChange: (next: string) => void) {
+  const callbackRef = useRef(onChange);
+  useEffect(() => {
+    callbackRef.current = onChange;
+  }, [onChange]);
+  const debounced = useDebouncedValue(value);
+  useEffect(() => {
+    const next = debounced.trim();
+    const url = new URL(window.location.href);
+    // 空值移除查询参数，刷新页面后能恢复同一筛选条件且不留脏参数
+    if (next) url.searchParams.set("q", next);
+    else url.searchParams.delete("q");
+    window.history.replaceState({}, "", url);
+    callbackRef.current(next);
+  }, [debounced]);
+  return debounced;
+}
+```
+
+#### Lv3｜准上线加固门禁（6 项）
+
+- **配置与密钥**：只把真正的公开 API 地址放进构建变量，用户令牌由 HttpOnly 会话管理；源码与日志不打印环境文件内容，第三方脚本使用严格 CSP 且生产关闭 React 开发警告。
+- **可观测与错误边界**：每个 API 请求带 `request_id`，错误边界展示重试操作与可复制编号；日志只记录组件/路由、脱敏用户号与错误摘要，不把表单和令牌整包上报。
+- **稳定性与状态**：URL 是筛选和分页真源，写操作用幂等键并锁按钮；搜索传 AbortController，组件卸载后不 setState；Client State 与 Server State 分离，只在真实外部同步时使用 Effect。
+- **可访问与安全**：表单 label、错误 `aria-describedby`、焦点管理和键盘路径完整；渲染一律文本转义，禁止把富文本直接塞 `dangerouslySetInnerHTML`，外链使用安全 rel。
+- **CI 与回滚**：保留原有 `tsc`、Vitest、生产构建命令，并增加越权、重复提交和错误边界用例；静态产物按哈希发布，旧 API 向后兼容，异常时回滚入口且保留上一版本 chunks。
+- **可测验收**：① 嵌套路由刷新后筛选条件不丢，慢搜索只有最后一个响应更新；② 人为抛错只被局部 ErrorBoundary 捕获，重复提交 10 次仅产生 1 条记录，生产产物无测试密钥。
+- 简历量化句：交付 React 任务工作台，URL 状态恢复率 100%，重复提交 0 条，子组件重渲染减少 40%，关键交互 P95 90 ms，自动化验收 18 项全绿。
+
 ## 附录与自测
 
 ### 附录 A：React 新手 5 大高频坑速查

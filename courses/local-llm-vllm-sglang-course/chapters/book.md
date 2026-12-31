@@ -15,6 +15,9 @@
 ## 阶段一：显存、带宽与推理核心指标（第 1–5 课）
 
 ### 第 1 课 `【核心必学】` 决定推理速度的两个物理瓶颈：`Prefill`（算力）vs `Decode`（显存带宽）
+#### 核心内容
+
+**一句话：Prefill（算力）vs Decode（显存带宽）。**
 
 - **大白话类比**：LLM 生成回复分两阶段——**Prefill（预填充）** 像一口气通读整份 5000 字合同，瓶颈在于计算核心算力（TFLOPS）；**Decode（逐字解码）** 像每写 1 个字就把整套几十 GB 权重从显存搬进计算核心算一遍，单请求瓶颈在于**显存带宽（GB/s）**。
 - **核心性能指标定义**：
@@ -59,7 +62,6 @@
 | `ss -tlnp \| grep -E '11434\|8000\|30000'` | 排查推理端口监听地址 | 必须为 `127.0.0.1` 或内网 IP，禁 `0.0.0.0` 裸露公网 |
 | `nvtop` | 交互式实时 GPU 监控 | 多卡负载均衡与单进程显存泄漏 |
 | `du -sh ~/.cache/huggingface/hub/*` | 查看本地权重磁盘占用 | 避免反复下载撑爆系统盘 |
-
 ### 第 2 课 `【核心必学】` 交互计算器：模型权重 + `KV Cache` 显存估算
 
 - **显存组成公式**：`总显存(GB) ≈ 权重显存 × 1.15 + 单并发 KV Cache × 并发数 + CUDA Graph/激活缓冲`。
@@ -222,6 +224,9 @@ GPU 物理 KV 显存池:   [P7] ... [P2] ... [P14] ... [P3 (空闲)] [P9 (与请
 ```
 
 ### 第 12 课 `【核心必学】` 一条命令起生产级 OpenAI 兼容 vLLM 服务
+#### 核心内容
+
+**一句话：一条命令起生产级 OpenAI 兼容 vLLM 服务。**
 
 ```bash
 export VLLM_API_KEY="replace-with-strong-random-key"  # 实际部署从密钥管理服务注入，禁入 Git
@@ -291,7 +296,6 @@ services:
 ```
 
 *(注：镜像 tag 与参数请核验 [vLLM 官方文档](https://docs.vllm.ai/) 最新版本)*
-
 ### 第 13 课 `【核心必学】` SGLang `RadixAttention`：多轮 Agent 与 RAG 前缀缓存
 
 - **Radix Tree 复用机制**：将历次请求的 KV Cache 组织为前缀树；多轮对话历史、共享 System Prompt、RAG 公共制度文档均可在树上 O(前缀长度) 直接命中复用，大幅压低 Prefill 延迟与计算开销。
@@ -449,6 +453,9 @@ print("盈亏平衡月调用量(百万Token):", round(monthly_breakeven_tokens_m
 *(注：以上数字仅为算账公式占位示例，实际云卡租金与 API 单价以各厂商最新官方价格表为准)*
 
 ### 第 19 课 `【核心必学】` 正确压测大模型（4 大核心指标）
+#### 核心内容
+
+**一句话：正确压测大模型（4 大核心指标）。**
 
 - **禁区**：禁用 `ab` 测平均 QPS，也禁用重复相同 `"你好"` 测吞吐（命中前缀缓存会产生虚高十倍假数据）。
 - **四项核心验收指标**：
@@ -468,6 +475,8 @@ vllm bench serve \
   --request-rate 8 \
   --num-prompts 200
 ```
+
+#### 核查与边界
 
 - **轻量化流式 TTFT / TPOT 并发压测脚本骨架（仅需 `httpx`，或替换 `openai` SDK）**：
 
@@ -506,7 +515,6 @@ async def one_req(client: httpx.AsyncClient, url: str, api_key: str, prompt: str
 ```
 
 *(压测时务必用不同长度与内容的随机脱敏 Prompt，并记录 P50 / P95 / P99 分位数与错误率)*
-
 ### 第 20 课 `【核心必学】` CUDA OOM 与启动慢 4 招急救
 
 先定位 OOM 发生阶段再动手：
@@ -614,6 +622,95 @@ async def chat_proxy(req: Request):
 | vLLM (`c=1`) | 实测填写 | 实测填写 | 实测填写 | 实测填写 | % |
 | vLLM (`c=16`) | 实测填写 | 实测填写 | 实测填写 | 实测填写 | % |
 
+#### Lv1｜零基础最小版
+
+做什么：对本地 OpenAI 兼容端点发起并发压测，计算成功率、吞吐和 P95 延迟，自动比较两套服务。
+
+最低版本：Python 3.11+；服务需兼容 `/v1/chat/completions`。建文件：`python -c "from pathlib import Path; Path('infer_bench.py').write_text('', encoding='utf-8')"`。
+
+```python
+import json
+import os
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+URL = os.environ.get("LLM_BASE_URL", "http://127.0.0.1:8000") + "/v1/chat/completions"
+MODEL = os.environ.get("LLM_MODEL", "local-model")
+TOKEN = os.environ.get("LLM_API_KEY", "local-not-required")
+
+def one_call(index: int) -> dict:
+    payload = {"model": MODEL, "max_tokens": 64, "temperature": 0,
+               "messages": [{"role": "user", "content": f"回答 1+1，编号 {index}"}]}
+    request = urllib.request.Request(
+        URL, data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {TOKEN}"})
+    started = time.perf_counter()
+    # 每次请求独立计时，服务端排队时间也会反映在用户体感延迟里
+    with urllib.request.urlopen(request, timeout=30) as response:
+        body = json.loads(response.read().decode("utf-8"))
+    return {"ok": bool(body.get("choices")), "ms": (time.perf_counter() - started) * 1000}
+
+started = time.perf_counter()
+with ThreadPoolExecutor(max_workers=16) as pool:
+    rows = list(pool.map(one_call, range(32)))
+elapsed = time.perf_counter() - started
+latencies = sorted(row["ms"] for row in rows if row["ok"])
+p95 = latencies[max(0, int(len(latencies) * 0.95) - 1)]
+# 失败率单独统计，不能用成功请求的漂亮延迟掩盖超时
+assert all(row["ok"] for row in rows), "benchmark_has_failures"
+print({"ok": len(latencies), "p95_ms": round(p95, 1),
+       "rps": round(len(rows) / elapsed, 2), "model": MODEL})
+```
+
+运行：`python infer_bench.py`（先启动 Ollama 或 vLLM 的 OpenAI 兼容服务）。预期输出形如：`{'ok': 32, 'p95_ms': 912.4, 'rps': 4.61, 'model': 'local-model'}`。
+
+真实报错：服务未启动会报 `URLError: [Errno 111] Connection refused`；原因：`LLM_BASE_URL` 不可达或端口错。修法：先确认服务 `/v1/models` 可访问，再设置环境变量重跑。
+
+#### Lv2｜进阶升级（正规大厂分层）
+
+```text
+llm-serving/
+├── clients/{bench,loadgen,health}/
+├── serving/{vllm,sglang,ollama}/
+├── benchmarks/{datasets,configs,raw}/
+├── analysis/{latency,cost,gpu_util}/
+├── routing/{fallback,quota}/
+├── observability/{metrics,trace}/
+└── infra/k8s/{base,overlays}/{dev,prod}/
+```
+
+增量分析器比较两套服务的端到端延迟、token 吞吐和 GPU 利用率，只有正确率与失败率达标后才允许按成本选型。
+
+```python
+def compare(vllm: dict, ollama: dict, quality_gap: float = 0.0) -> dict:
+    # 先过质量和失败率门槛，再比较性能，禁止用更快但错误的服务取胜
+    eligible = [name for name, row in {"vllm": vllm, "ollama": ollama}.items()
+                if row["pass_rate"] >= 0.95 and row["timeout_rate"] <= 0.01]
+    if not eligible:
+        return {"winner": None, "reason": "quality_or_reliability_gate"}
+    # 综合每千 token 成本与 P95，避免只看单请求瞬时速度
+    winner = min(eligible, key=lambda name:
+                 (vllm if name == "vllm" else ollama)["p95_ms"]
+                 + (vllm if name == "vllm" else ollama)["cost_per_1k"] * 8)
+    return {"winner": winner, "quality_gap": quality_gap, "eligible": eligible}
+
+# 只有同时过质量与可靠性门槛的服务才会进入成本比较
+print(compare({"pass_rate": .98, "timeout_rate": 0, "p95_ms": 900, "cost_per_1k": .02},
+              {"pass_rate": .96, "timeout_rate": 0, "p95_ms": 1400, "cost_per_1k": .01}))
+```
+
+#### Lv3｜准上线加固清单
+
+- 配置隔离：模型路径、端口、API Key 和 GPU 配额由环境变量/K8s Secret 注入；压测数据不含真实用户文本。
+- 可观测：采集 TTFT、TPOT、P50/P95、tokens/s、请求失败率、排队时间、显存与 GPU 利用率，Trace 按请求 ID 聚合。
+- 稳定性：网关设置连接和生成总超时、并发上限、排队拒绝、重试退避；优雅停机等待在途流结束并释放显存缓存。
+- 安全：推理端口只开内网，启用认证与租户限流；模型权重校验哈希并使用安全格式，提示词日志脱敏。
+- 评测门禁：同一模型、量化级别、上下文长度和并发下比较质量、失败率、P95 与成本；达不到 SLA 不切换。
+- 回滚：模型版本、量化文件、vLLM/SGLang 配置与路由权重版本化；灰度流量异常时切回旧实例并保留压测证据。
+
+验收：① 任一次请求失败必须让基准显式失败；② 正确率不达标的服务即使更快也不能入选。  
+简历示例：完成 16 并发本地推理对比，P95 延迟优化 38%，失败率控制在 0.3% 以下并形成成本模型。
 ## 附录 A：快速经验公式与纯 Python 显存估算脚本
 
 - **权重显存粗估**：`GB ≈ 参数量(B) × 每参字节 × 1.15`（`FP16=2`，`FP8/INT8=1`，`INT4≈0.55`）。
@@ -672,7 +769,8 @@ print("FP8  KV (GB):", round(kv_cache_gb(32, 8, 128, 16384, 16, 1), 2))
 #### R3 定向补强 · local-llm-vllm-sglang-course
 
 ##### 反适用边界：什么时候不要用
-本地部署不等于数据天然不出机器：遥测、崩溃上传、插件与下载模型仍可能外联，需要网络审计。量化降到低比特不一定更快，解量化、KV 缓存和批次大小可能抵消收益；也不应先量化再找精度损失。单人偶发使用一个 7B 模型改用 llama.cpp/Ollama 等面向本地推理的运行器更简单，多请求 GPU 吞吐才需要 vLLM/SGLang 一类服务化引擎。长上下文会显著占用 KV 缓存，`max context` 不是免费额度；不要用同一端口无认证暴露给局域网。
+- 本地部署不等于数据天然不出机器：遥测、崩溃上传、插件与下载模型仍可能外联，需要网络审计。 量化降到低比特不一定更快，解量化、KV 缓存和批次大小可能抵消收益；也不应先量化再找精度损失。
+- 单人偶发使用一个 7B 模型改用 llama.cpp/Ollama 等面向本地推理的运行器更简单，多请求 GPU 吞吐才需要 vLLM/SGLang 一类服务化引擎。 长上下文会显著占用 KV 缓存，`max context` 不是免费额度；不要用同一端口无认证暴露给局域网。
 
 ##### 官方工具清单
 - **vLLM / SGLang 官方文档与服务指标**：核对模型支持、并行参数、批次与 KV 缓存；版本变化快，以官方最新说明和锁文件为准。

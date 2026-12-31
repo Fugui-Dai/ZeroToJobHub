@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -89,11 +88,11 @@
 <h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
 <p>CAP 只在网络分区时讨论一致性与可用性取舍，PACELC 还提醒无分区时延迟与一致性也冲突；先说明业务不变量再选数据库。</p>
 <h4 class="sub-h4">深度补强：BASE 不是“放弃一致性”</h4>
-<p>ACID 强调原子性、一致性、隔离性和持久性，适合一个数据库事务内的强约束；BASE 是分布式系统里常见的一组取舍：Basically Available（基本可用）、Soft state（软状态）和 Eventually consistent（最终一致）。它的意思不是“不要一致性”，而是承认跨网络、跨服务的原子提交代价很高，在可接受的时间窗口内允许副本或服务状态暂时不同步，通过重试、补偿、对账和幂等让系统最终收敛。</p>
-<p>基本可用通常意味着故障时保留核心能力或降级，而不是永远返回成功：推荐服务可以暂时只返回缓存，支付服务可以拒绝非关键查询但保证扣款正确；软状态表示中间状态可以被观察到、需要被协调，不是数据库事务里瞬间完成；最终一致则要求给出收敛条件和最大可接受延迟。电商下单后库存、积分、物流状态可能在不同时间更新，但订单状态机、库存预占和退款规则必须明确，不能把“最终一致”当成不设计补偿的借口。</p>
+<ul><li>ACID 强调原子性、一致性、隔离性和持久性，适合一个数据库事务内的强约束；BASE 是分布式系统里常见的一组取舍：Basically Available（基本可用）、Soft state（软状态）和 Eventually consistent（最终一致）。</li><li>它的意思不是“不要一致性”，而是承认跨网络、跨服务的原子提交代价很高，在可接受的时间窗口内允许副本或服务状态暂时不同步，通过重试、补偿、对账和幂等让系统最终收敛。</li></ul>
+<ul><li>基本可用通常意味着故障时保留核心能力或降级，而不是永远返回成功：推荐服务可以暂时只返回缓存，支付服务可以拒绝非关键查询但保证扣款正确；软状态表示中间状态可以被观察到、需要被协调，不是数据库事务里瞬间完成；最终一致则要求给出收敛条件和最大可接受延迟。</li><li>电商下单后库存、积分、物流状态可能在不同时间更新，但订单状态机、库存预占和退款规则必须明确，不能把“最终一致”当成不设计补偿的借口。</li></ul>
 <p>可以把 BASE 当成一份契约来写：</p>
 <div class="table-wrap"><table><thead><tr><th>问题</th><th>需要写清楚的内容</th></tr></thead><tbody><tr><td>允许什么中间状态</td><td>已支付未发货、已扣款待入账等状态及可见性</td></tr><tr><td>多久收敛</td><td>消息重试、补偿任务、对账周期与超时上限</td></tr><tr><td>失败如何恢复</td><td>幂等键、死信重放、人工干预和回滚边界</td></tr><tr><td>用户看到什么</td><td>处理中、稍后刷新、幂等重试提示</td></tr></tbody></table></div>
-<p>BASE 常与 CAP/PACELC 一起讨论：网络分区时选择可用性和延迟，就要接受某些副本暂时不一致；分区恢复后如何修复才是工程重点。它不是一种协议，也不是 NoSQL 的专利；关系数据库多副本、缓存、消息队列和微服务都可能采用最终一致。设计时要写清楚“哪条业务不变量必须强一致”（如账户余额不允许负）、哪些只是展示状态可以延迟，再选择本地事务、Outbox、Saga、TCC 或人工对账的组合。</p>
+<ul><li>BASE 常与 CAP/PACELC 一起讨论：网络分区时选择可用性和延迟，就要接受某些副本暂时不一致；分区恢复后如何修复才是工程重点。 它不是一种协议，也不是 NoSQL 的专利；关系数据库多副本、缓存、消息队列和微服务都可能采用最终一致。</li><li>设计时要写清楚“哪条业务不变量必须强一致”（如账户余额不允许负）、哪些只是展示状态可以延迟，再选择本地事务、Outbox、Saga、TCC 或人工对账的组合。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 一致性模型谱系：线性一致 vs 顺序一致 vs 因果一致 vs 最终一致"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 一致性模型谱系：线性一致 vs 顺序一致 vs 因果一致 vs 最终一致</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
 <p>从强到弱认清这 4 档，架构选型才不会过度设计或坑坏用户：</p>
@@ -102,6 +101,7 @@
 <p>一致性不是越强越好：展示数据可最终一致，库存与支付状态必须明确线性化或串行化范围，并把业务不变量写出来。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 交互式选型器：本地事务 / Outbox / Saga / TCC / 2PC"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 交互式选型器：本地事务 / Outbox / Saga / TCC / 2PC</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：交互式选型器：本地事务 / Outbox / Saga / TCC / 2PC。</strong></p>
 <p>做架构评审别凭感觉选方案——点下面模拟器按“跨库与否、延迟要求、资损敏感度”一键看推荐解法与避坑提醒：</p>
 <div class="widget-embed" id="widget-consistency_tx_lab"><style>#widget-consistency_tx_lab{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#eef2ff;color:#1e1b4b}
 #widget-consistency_tx_lab .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #c7d2fe;border-radius:14px;padding:16px}
@@ -156,8 +156,8 @@ b.onclick=e=>{const t=e.target.closest("[data-k]"); if(t){cur=t.dataset.k; r();}
 </script></div>
 <h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
 <p>选型第一步是确认能否用单库事务解决；只有跨服务、长流程或外部副作用无法纳入同一事务时，再比较 Outbox、Saga、TCC 与 2PC 的成本。</p>
-<p>本地事务、Outbox、Saga、TCC、2PC 解决不同范围的一致性问题。单个数据库内优先用本地 ACID 事务，简单可靠；跨服务但只要求最终一致时，Outbox 把业务数据和待发事件写在同一本地事务，再由投递器发到消息队列，消费方幂等处理；Saga 把长流程拆成一系列本地事务，每步有补偿动作，适合订单/支付/库存等无法长时间持锁的流程，但补偿可能失败且中间态可见，需要业务接受；TCC 是 Try-Confirm-Cancel 三阶段预留业务资源，隔离性较好但对每个参与方要求高；2PC 由协调者统一提交，强一致但同步阻塞、协调者单点和性能成本高，跨组织很少直接用。</p>
-<p>选型先问：一致性要多强、流程多长、参与方是否能做补偿、能否接受中间态、数据量和延迟预算。Outbox 要解决重复投递和顺序、消费幂等与死信；Saga 要定义每一步的补偿是否可逆、超时和人工介入；TCC 要处理空回滚、悬挂和幂等；2PC 要评估协调者故障。不要用“最终一致”掩盖资金/库存的业务约束，也不要在能用一个本地事务时硬上分布式事务。验收产出是一张决策表：场景、一致性、隔离性、失败恢复、运维成本和一个实际状态时序；错误做法是把补偿当回滚保证、忽略重复消息，或用 2PC 承载高并发长流程。</p>
+<ul><li>本地事务、Outbox、Saga、TCC、2PC 解决不同范围的一致性问题。</li><li>单个数据库内优先用本地 ACID 事务，简单可靠；跨服务但只要求最终一致时，Outbox 把业务数据和待发事件写在同一本地事务，再由投递器发到消息队列，消费方幂等处理；Saga 把长流程拆成一系列本地事务，每步有补偿动作，适合订单/支付/库存等无法长时间持锁的流程，但补偿可能失败且中间态可见，需要业务接受；TCC 是 Try-Confirm-Cancel 三阶段预留业务资源，隔离性较好但对每个参与方要求高；2PC 由协调者统一提交，强一致但同步阻塞、协调者单点和性能成本高，跨组织很少直接用。</li></ul>
+<ul><li>选型先问：一致性要多强、流程多长、参与方是否能做补偿、能否接受中间态、数据量和延迟预算。 Outbox 要解决重复投递和顺序、消费幂等与死信；Saga 要定义每一步的补偿是否可逆、超时和人工介入；TCC 要处理空回滚、悬挂和幂等；2PC 要评估协调者故障。</li><li>不要用“最终一致”掩盖资金/库存的业务约束，也不要在能用一个本地事务时硬上分布式事务。 验收产出是一张决策表：场景、一致性、隔离性、失败恢复、运维成本和一个实际状态时序；错误做法是把补偿当回滚保证、忽略重复消息，或用 2PC 承载高并发长流程。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：入门 · 共识算法与分布式协调（第 6–10 课）</h2></section>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 Raft 共识算法直觉拆解（Leader 选举 + 日志复制）"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> Raft 共识算法直觉拆解（Leader 选举 + 日志复制）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
@@ -167,8 +167,8 @@ b.onclick=e=>{const t=e.target.closest("[data-k]"); if(t){cur=t.dataset.k; r();}
 <p>Raft 中 Leader 必须获得多数票并追加日志，已提交日志在多数派落盘后才对状态机可见；理解 quorum、term 与 commitIndex 才能分析脑裂。</p>
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 分布式锁的残酷真相：Redis SET NX PX 为什么并不绝对安全？"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 分布式锁的残酷真相：Redis <code>SET NX PX</code> 为什么并不绝对安全？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>假设进程 A 拿到 Redis 锁后突发 15 秒 GC 停顿（Stop-The-World），锁在第 10 秒自动过期，进程 B 顺利抢到锁开始改数据；第 15 秒进程 A 苏醒过来浑然不知锁早就没了，继续写库——两个进程同时改写了同一笔共享资产。 此外主从异步复制期间主节点刚挂掉、从节点升主时还没同步这把锁，也会出现双持锁。</p>
-<ul><li>工程师铁律：Redis 分布式锁非常适合 Efficiency（防重复点击、避免重复计算省 CPU）；凡涉及 Correctness（账务扣款、库存超卖、唯一任务防重跑），必须在底层存储层加上 数据库唯一索引 / 乐观版本号（<code>WHERE version = old_v</code>） / Fencing Token（单调递增令牌，由存储层拒绝过期旧令牌） 兜底。</li></ul>
+<p><strong>一句话：分布式锁的残酷真相：Redis SET NX PX 为什么并不绝对安全。</strong></p>
+<ul><li>假设进程 A 拿到 Redis 锁后突发 15 秒 GC 停顿（Stop-The-World），锁在第 10 秒自动过期，进程 B 顺利抢到锁开始改数据；第 15 秒进程 A 苏醒过来浑然不知锁早就没了，继续写库——两个进程同时改写了同一笔共享资产。</li><li>此外主从异步复制期间主节点刚挂掉、从节点升主时还没同步这把锁，也会出现双持锁。</li><li>工程师铁律：Redis 分布式锁非常适合 Efficiency（防重复点击、避免重复计算省 CPU）；凡涉及 Correctness（账务扣款、库存超卖、唯一任务防重跑），必须在底层存储层加上 数据库唯一索引 / 乐观版本号（<code>WHERE version = old_v</code>） / Fencing Token（单调递增令牌，由存储层拒绝过期旧令牌） 兜底。</li></ul>
 <h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
 <p>Redis SET NX PX 加值只能减少并发，主从切换、GC 停顿和租约过期都可能双持锁；正确性必须由存储层条件或 fencing token 兜底。</p>
 </div></article>
@@ -197,10 +197,10 @@ b.onclick=e=>{const t=e.target.closest("[data-k]"); if(t){cur=t.dataset.k; r();}
 <h4 class="sub-h4">把本课放进真实生产：可验证的工程闭环</h4>
 <p>2PC 的协调者与参与者阻塞、锁持有与启发式决定使其不适合高并发长事务；能用单库事务或 Outbox 时应优先选择简单路径。</p>
 <h4 class="sub-h4">深度补强：Seata 的角色、AT 模式与适用边界</h4>
-<p>Seata 是开源的分布式事务解决方案，核心角色包括 TC（事务协调者，维护全局事务和分支状态）、TM（事务管理器，发起并提交/回滚全局事务）和 RM（资源管理器，管理本地资源并向 TC 注册分支）。它提供 AT、TCC、Saga、XA 等模式，底层通过代理数据源、RPC 拦截器或事务 API 把多个服务的本地事务纳入一个全局事务。Seata 不是数据库内核，也不是把网络延迟变成零；它需要 TC 高可用、服务注册配置、超时和重试策略，版本与模式能力应以官方文档为准。</p>
-<p>AT 模式对业务侵入较小：RM 代理 JDBC 数据源，执行业务 SQL 前后记录 undo log 和行镜像，TC 通过全局锁协调提交/回滚；一阶段本地事务提交后保留回滚信息，二阶段根据全局结果异步提交或补偿。它适合以关系数据库为主、希望少改业务的场景，但全局锁会造成热点行竞争，undo log 占空间，隔离级别与普通本地事务不同，脏读/写隔离边界需要按官方说明评估。把大事务、外部 HTTP 写操作或不可回滚的副作用放进 AT 全局事务，补偿能力就会失效。</p>
-<p>TCC 把 Try（预留资源）、Confirm（确认）、Cancel（取消）交给业务实现，资金冻结、库存预占等能获得更明确的资源隔离，但空回滚、幂等、悬挂和补偿重试都要自己处理；Saga 适合长流程，通过正向步骤和反向补偿维持最终一致，无法补偿的步骤要有人工兜底；XA 走标准两阶段提交，强一致但会锁定资源、依赖数据库和协调器，阻塞时影响面大。选择时不要把所有跨服务调用都包成 Seata 全局事务：单库写用本地事务，跨库非强一致用 Outbox/事件+幂等，只有核心业务确实需要跨服务原子结果时才评估 TCC/Saga/AT/XA。</p>
-<p>上线前要演练 TC 不可用、网络分区、分支超时、重复回调和补偿失败，观察是否产生悬挂事务、脏数据或长时间全局锁。所有业务表要有唯一约束和幂等键，补偿接口要可重复执行，日志要带全局事务 ID 和分支 ID；TC 的管理台、凭证和配置要做权限与审计。Seata 能减少手写协调代码，但分布式事务的代价仍客观存在：越晚发现失败，回滚和人工修复成本越高。</p>
+<ul><li>Seata 是开源的分布式事务解决方案，核心角色包括 TC（事务协调者，维护全局事务和分支状态）、TM（事务管理器，发起并提交/回滚全局事务）和 RM（资源管理器，管理本地资源并向 TC 注册分支）。</li><li>它提供 AT、TCC、Saga、XA 等模式，底层通过代理数据源、RPC 拦截器或事务 API 把多个服务的本地事务纳入一个全局事务。 Seata 不是数据库内核，也不是把网络延迟变成零；它需要 TC 高可用、服务注册配置、超时和重试策略，版本与模式能力应以官方文档为准。</li></ul>
+<ul><li>AT 模式对业务侵入较小：RM 代理 JDBC 数据源，执行业务 SQL 前后记录 undo log 和行镜像，TC 通过全局锁协调提交/回滚；一阶段本地事务提交后保留回滚信息，二阶段根据全局结果异步提交或补偿。</li><li>它适合以关系数据库为主、希望少改业务的场景，但全局锁会造成热点行竞争，undo log 占空间，隔离级别与普通本地事务不同，脏读/写隔离边界需要按官方说明评估。 把大事务、外部 HTTP 写操作或不可回滚的副作用放进 AT 全局事务，补偿能力就会失效。</li></ul>
+<ul><li>TCC 把 Try（预留资源）、Confirm（确认）、Cancel（取消）交给业务实现，资金冻结、库存预占等能获得更明确的资源隔离，但空回滚、幂等、悬挂和补偿重试都要自己处理；Saga 适合长流程，通过正向步骤和反向补偿维持最终一致，无法补偿的步骤要有人工兜底；XA 走标准两阶段提交，强一致但会锁定资源、依赖数据库和协调器，阻塞时影响面大。</li><li>选择时不要把所有跨服务调用都包成 Seata 全局事务：单库写用本地事务，跨库非强一致用 Outbox/事件+幂等，只有核心业务确实需要跨服务原子结果时才评估 TCC/Saga/AT/XA。</li></ul>
+<ul><li>上线前要演练 TC 不可用、网络分区、分支超时、重复回调和补偿失败，观察是否产生悬挂事务、脏数据或长时间全局锁。 所有业务表要有唯一约束和幂等键，补偿接口要可重复执行，日志要带全局事务 ID 和分支 ID；TC 的管理台、凭证和配置要做权限与审计。</li><li>Seata 能减少手写协调代码，但分布式事务的代价仍客观存在：越晚发现失败，回滚和人工修复成本越高。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 最香的实用冠军：Transactional Outbox（事务发件箱 / 本地消息表）"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 最香的实用冠军：Transactional Outbox（事务发件箱 / 本地消息表）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
 <p>不搞跨库锁！利用单库本地 ACID 事务，把“改业务数据”和“记录待发事件”捆成原子一体：</p>
@@ -338,7 +338,7 @@ b.onclick=e=>{const t=e.target.closest("[data-k]"); if(t){cur=t.dataset.k; r();}
 <ol><li>通常实现至少一次：发布后进程崩溃可能再发，消费端用 event_id 唯一表与业务状态条件更新去重。</li></ol>
 <ol><li>Outbox 要归档和监控积压，payload 带 schema 版本；CDC connector 权限、复制槽与故障恢复要演练。</li></ol>
 <h4 class="sub-h4">工程推演：把它放进真实系统</h4>
-<p>订单事务同时写 orders 与 outbox(order-created)。Debezium 读取 WAL 并发布 Kafka；发布后 consumer 已扣库存，但 connector 崩溃未更新位点，重启再次发送同一 event_id。consumer 的 processed_events 唯一键识别重复并返回已处理，不会二次扣减。</p>
+<ul><li>订单事务同时写 orders 与 outbox(order-created)。 Debezium 读取 WAL 并发布 Kafka；发布后 consumer 已扣库存，但 connector 崩溃未更新位点，重启再次发送同一 event_id。</li><li>consumer 的 processed_events 唯一键识别重复并返回已处理，不会二次扣减。</li></ul>
 <h4 class="sub-h4">红线与反例</h4>
 <p>业务提交后直接 try publish，失败丢失；先发 MQ 再写库，消费方读到不存在订单；双写看似事务其实没有；消费没有幂等，重发即双扣。</p>
 <h4 class="sub-h4">可验证交付</h4>
@@ -389,7 +389,7 @@ b.onclick=e=>{const t=e.target.closest("[data-k]"); if(t){cur=t.dataset.k; r();}
 <ol><li>Snapshot 压缩日志但不是删除状态，安装快照与后续日志必须和 commitIndex 一致；快照传输要限速并支持断点。</li></ol>
 <ol><li>分区少数派旧 Leader 的日志可能未提交，恢复后必须截断被新 Leader 覆盖的冲突尾项，业务不能把本机写成功但未提交当已确认。</li></ol>
 <h4 class="sub-h4">工程推演：把它放进真实系统</h4>
-<p>用户保存设置后马上读取，副本延迟导致旧值。系统把写响应带 commit_index/read token，本次会话读先等副本 APPLIED&gt;=token，超时则读主。Raft 集群网络分区后旧 Leader 所在少数派无法获得 quorum，新 Leader 多数派继续提交；旧 Leader 恢复并按新 term 截断未提交日志。</p>
+<ul><li>用户保存设置后马上读取，副本延迟导致旧值。 系统把写响应带 commit_index/read token，本次会话读先等副本 APPLIED&gt;=token，超时则读主。</li><li>Raft 集群网络分区后旧 Leader 所在少数派无法获得 quorum，新 Leader 多数派继续提交；旧 Leader 恢复并按新 term 截断未提交日志。</li></ul>
 <h4 class="sub-h4">红线与反例</h4>
 <p>客户端收到 Leader 本地追加日志就认为提交；读任意副本不检查 apply index；快照后丢掉需要的日志；分区恢复直接用旧 Leader 覆盖新多数派。</p>
 <h4 class="sub-h4">可验证交付</h4>
@@ -406,7 +406,7 @@ b.onclick=e=>{const t=e.target.closest("[data-k]"); if(t){cur=t.dataset.k; r();}
 <ol><li>取消或支付失败走 Saga/TCC 补偿释放库存/优惠并退款；Confirm/Cancel 幂等、空回滚防悬挂，补偿失败进入人工工单。</li></ol>
 <ol><li>P-233 对比 2PC、TCC、Saga、Outbox 的锁、延迟、补偿与适用边界；P-234 画出 Raft 多数派选主、日志复制与分区自愈。</li></ol>
 <h4 class="sub-h4">工程推演：把它放进真实系统</h4>
-<p>用户提交 1 件库存与 100 元支付。订单事务预占库存并写 Outbox；支付成功后 consumer 以 event_id 和订单状态把订单从待支付转已支付、确认库存、发权益。支付超时主动查单；取消 Saga 释放预占；日终对账检查渠道支付、订单、库存与账务。网络分区时数据库/共识只允许多数派写入，旧主恢复不能覆盖新提交。</p>
+<ul><li>用户提交 1 件库存与 100 元支付。 订单事务预占库存并写 Outbox；支付成功后 consumer 以 event_id 和订单状态把订单从待支付转已支付、确认库存、发权益。 支付超时主动查单；取消 Saga 释放预占；日终对账检查渠道支付、订单、库存与账务。</li><li>网络分区时数据库/共识只允许多数派写入，旧主恢复不能覆盖新提交。</li></ul>
 <h4 class="sub-h4">红线与反例</h4>
 <p>只在内存锁库存、支付回调直接发货不验签、库存和订单两库双写无 Outbox、取消与支付成功同时到达互相覆盖、补偿失败无人处理、用 LWW 多主解决余额。</p>
 <h4 class="sub-h4">可验证交付</h4>
@@ -417,6 +417,133 @@ b.onclick=e=>{const t=e.target.closest("[data-k]"); if(t){cur=t.dataset.k; r();}
 <blockquote class="callout">P-233 行内图解标记：<code>04-tcc-outbox-saga-compare.webp</code> 对比 2PC、TCC、Saga 与 Outbox 四种分布式事务路径。</blockquote>
 <blockquote class="callout">P-234 行内图解标记：<code>05-raft-leader-election-split.webp</code> 展示 Raft 多数派选主、日志复制与网络分区自愈。</blockquote>
 <blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/backend-auth-outbox-starter/README.md">backend-auth-outbox-starter</a> 可直接运行。建议动手：用 Outbox 重试讨论至少一次投递、幂等和一致性边界。</blockquote>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：用三个内存节点模拟选主、任期递增、日志复制和网络分区，亲眼看到只有多数派确认的库存变更才提交，以及节点恢复后如何追赶日志。</p>
+<p><strong>Lv1｜零基础最小版</strong></p>
+<p><strong>要求</strong>：Python 3.11+，只用标准库。先建目录：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">mkdir consensus-lab
+cd consensus-lab</code></pre></div>
+<p>保存为 <code>consensus_sim.py</code>。这是用于理解多数派与任期的教学模型，不是生产 Raft 实现：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import dataclass, field
+
+@dataclass
+class Node:
+    name: str
+    alive: bool = True
+    term: int = 0
+    voted_for: str | None = None
+    log: list[str] = field(default_factory=list)
+    committed: int = 0
+
+def elect(nodes: dict[str, Node], candidate_id: str, quorum: int = 2) -&gt; tuple[bool, int]:
+    candidate = nodes[candidate_id]
+    if not candidate.alive:
+        return False, 0
+    term = candidate.term + 1
+    votes = 1
+    for peer in nodes.values():
+        if peer.name == candidate_id or not peer.alive:
+            continue
+        if peer.term &lt; term:
+            peer.term = term
+            peer.voted_for = candidate_id
+            votes += 1
+        elif peer.term == term and peer.voted_for in (None, candidate_id):
+            peer.term = term
+            peer.voted_for = candidate_id
+            votes += 1
+    if votes &gt;= quorum:  # 候选者必须先拿到过半票数才能成为 leader
+        candidate.term = term
+        candidate.voted_for = candidate_id
+        return True, votes
+    return False, votes
+
+def append_entry(nodes: dict[str, Node], leader_id: str, value: str, quorum: int = 2) -&gt; tuple[bool, int]:
+    leader = nodes[leader_id]
+    if not leader.alive:
+        return False, 0
+    index = len(leader.log)
+    leader.log.append(value)
+    acks = 1
+    for peer in nodes.values():
+        if peer.name == leader_id or not peer.alive or peer.term != leader.term:
+            continue
+        if len(peer.log) &lt; index:
+            peer.log.extend(leader.log[len(peer.log):index])
+        if len(peer.log) == index:
+            peer.log.append(value)
+            acks += 1
+    if acks &gt;= quorum:  # 日志复制同样要过半确认，少数节点不能单方面宣称提交
+        leader.committed = len(leader.log)  # 只有达到多数派确认后才推进 committed 索引
+    return acks &gt;= quorum, acks
+
+nodes = {name: Node(name) for name in (&quot;n1&quot;, &quot;n2&quot;, &quot;n3&quot;)}
+print(&quot;elect_n1=&quot;, elect(nodes, &quot;n1&quot;))
+print(&quot;append_1=&quot;, append_entry(nodes, &quot;n1&quot;, &quot;order:1&quot;))
+nodes[&quot;n3&quot;].alive = False  # 模拟一节点故障，剩下两节点仍可组成多数派验证可用性
+print(&quot;partition_append_2=&quot;, append_entry(nodes, &quot;n1&quot;, &quot;order:2&quot;))
+nodes[&quot;n1&quot;].alive = False
+nodes[&quot;n3&quot;].alive = True
+print(&quot;elect_n2=&quot;, elect(nodes, &quot;n2&quot;))
+print(&quot;recovery_append_3=&quot;, append_entry(nodes, &quot;n2&quot;, &quot;order:3&quot;))
+print(&quot;n2_log=&quot;, nodes[&quot;n2&quot;].log, &quot;n2_committed=&quot;, nodes[&quot;n2&quot;].committed)
+print(&quot;n3_log=&quot;, nodes[&quot;n3&quot;].log)</code></pre></div>
+<p><strong>运行</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">python consensus_sim.py</code></pre></div>
+<p><strong>预期输出</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">elect_n1= (True, 3)
+append_1= (True, 3)
+partition_append_2= (True, 2)
+elect_n2= (True, 2)
+recovery_append_3= (True, 2)
+n2_log= [&#x27;order:1&#x27;, &#x27;order:2&#x27;, &#x27;order:3&#x27;] n2_committed= 3
+n3_log= [&#x27;order:1&#x27;, &#x27;order:2&#x27;, &#x27;order:3&#x27;]</code></pre></div>
+<p><strong>真实报错</strong>：若分区时把 <code>acks &gt;= quorum</code> 误写成 <code>acks &gt;= 1</code>，演示会打印 <code>partition_append_2= (True, 1)</code> 并宣称提交成功，新主上任后该记录可能被覆盖，已返回成功的订单库存又消失。<strong>修法</strong>：任何变更必须等多数派持久化并确认，提交返回前记录 leader term 与日志索引，读操作也必须确认当前 leader 未失联。</p>
+<p><strong>Lv2｜进阶升级</strong></p>
+<p><strong>目录</strong>（日志、传输、节点状态机与故障场景独立，WAL 单独做恢复测试）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">consensus-lab/
+├── src/wal.py
+├── src/node.py
+├── src/replication.py
+├── fault/scenarios.json
+├── reconcile/report.py
+└── runbook.md</code></pre></div>
+<p>生产节点必须在回复投票或提交前把任期和日志刷到 WAL；下面是带校验和与“撕裂尾行”处理的简化追加器：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import hashlib
+import json
+from pathlib import Path
+
+def append_wal(path: Path, entry: dict[str, object]) -&gt; None:
+    payload = json.dumps(entry, ensure_ascii=False, separators=(&quot;,&quot;, &quot;:&quot;))
+    checksum = hashlib.sha256(payload.encode(&quot;utf-8&quot;)).hexdigest()[:12]  # 每行 WAL 带截短校验和，损坏记录恢复时可识别
+    with path.open(&quot;a&quot;, encoding=&quot;utf-8&quot;) as wal:
+        wal.write(f&quot;{checksum} {payload}\n&quot;)
+        wal.flush()
+        import os
+        os.fsync(wal.fileno())  # 追加后强制刷盘，避免进程崩溃时日志还停在页缓存
+
+def replay_wal(path: Path, commit_index: int) -&gt; list[dict[str, object]]:
+    events: list[dict[str, object]] = []
+    for line_no, raw in enumerate(path.read_text(encoding=&quot;utf-8&quot;).splitlines(), 1):
+        try:
+            checksum, payload = raw.split(&quot; &quot;, 1)
+            if hashlib.sha256(payload.encode(&quot;utf-8&quot;)).hexdigest()[:12] != checksum:  # 重放时重新算校验和，坏行不能进入状态机
+                continue
+            event = json.loads(payload)
+        except (ValueError, json.JSONDecodeError):  # 尾部半行或坏 JSON 直接跳过，保留此前的完整日志
+            continue
+        if int(event[&quot;index&quot;]) &lt;= commit_index:
+            events.append(event)
+    return events
+
+wal = Path(&quot;node.wal&quot;)
+append_wal(wal, {&quot;term&quot;: 2, &quot;index&quot;: 1, &quot;value&quot;: &quot;order:1&quot;})
+append_wal(wal, {&quot;term&quot;: 2, &quot;index&quot;: 2, &quot;value&quot;: &quot;order:2&quot;})
+wal.write_text(wal.read_text(encoding=&quot;utf-8&quot;)[:-7], encoding=&quot;utf-8&quot;)
+print(replay_wal(wal, commit_index=2))</code></pre></div>
+<p>真实测试还要注入：网络延迟、半边分区、leader 崩溃、旧 leader 恢复后收到更高任期、同一职位重复提交。客户端写请求带幂等键，只有 <code>applied_index</code> 追平 <code>commit_index</code> 才允许返回。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li><code>.env.example</code> 只声明节点地址、集群 ID 与证书路径，节点密钥、快照加密密钥走密钥管理并加入 <code>.gitignore</code>；日志不得泄露业务明文载荷。</li><li>每个提案带 <code>request_id</code>、<code>term</code>、<code>index</code>，JSON 审计记录 leader、投票、提交与回放结果；<code>/healthz</code> 查进程，readiness 查 WAL 可用和是否已追平。</li><li>选主与复制设选举超时、心跳间隔和请求超时；写请求按业务键幂等，重试遇到新 leader 先查询提交状态，<code>SIGTERM</code> 先停止接新提案并刷新 WAL。</li><li>集群通信双向 TLS，节点身份证书定期轮换；客户端不能直接修改日志，管理命令最小权限，快照与日志校验和损坏时拒绝启动而不是带病扩散。</li><li>CI 覆盖 3 节点正常复制、少数派不可提交、leader 崩溃恢复、旧 leader 回切和幂等重放；固定镜像与配置版本，升级按一次一个节点滚动，指标异常自动暂停；配套工程见 <a href="../../projects/mini-http-api-go-starter/README.md">Go API 网关骨架</a>。</li><li><strong>验收 1</strong>：三节点中仅两台存活时可提交，单独一台始终无法提交；旧 leader 恢复后遇到更高任期立即退位并补齐日志。<strong>验收 2</strong>：杀掉 leader 后新主在选举超时内产生，已确认的 3 条库存记录在新主上一条不少，WAL 截断尾行可安全跳过。</li><li><strong>简历</strong>：示例目标：实现 3 节点多数派选主与日志复制，50 次分区/崩溃注入后已提交库存丢失 0，重复提案 0。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A：核心概念一句话速查</h2></section>
 <ul><li>Quorum：至少 <code>N/2 + 1</code> 票确认，杜绝脑裂。</li><li>Fencing Token：存储层拒收旧令牌，彻底根治 GC 停顿导致的锁失效覆盖写。</li><li>Outbox：本地事务同时写业务表与消息表，兼得强原子性与高吞吐。</li><li>SingleFlight：同进程内 1000 个并发请求查同一失效 Key，合并成 1 次回源 DB。</li></ul>
@@ -477,7 +604,7 @@ CREATE TABLE processed_events (
 └─────────────────────────┘</code></pre></div>
 <p>提交不要求所有节点在线；多数派集合必须相交，所以新领导者能看见已提交项。未提交日志可能被覆盖，客户端读到“已写入磁盘”不等于已经提交。领导者租约依赖时钟假设，时钟跳变可能双主；必须保留 fencing token 或受约束的租约条件，不能让过期领导者继续写外部系统。</p>
 <h5 class="sub-h5">最小实践闭环：确定性网络实验</h5>
-<p>用三节点教学状态机实现复制日志的最小接口，不调用真实集群密钥。把节点间消息放入可暂停、乱序、重复和丢包的本地事件队列；剧本覆盖“领导者落盘后未复制即宕机”“旧领导者分区仍在接收”“恢复节点日志落后”。每步检查日志匹配、任期、提交索引与客户端重复命令。完成证据包括种子、完整事件轨迹、唯一提交前缀不反转、任意多数派恢复后可读已提交项、重复命令只生效一次；如果只验证无故障投票，不算完成。</p>
+<ul><li>用三节点教学状态机实现复制日志的最小接口，不调用真实集群密钥。 把节点间消息放入可暂停、乱序、重复和丢包的本地事件队列；剧本覆盖“领导者落盘后未复制即宕机”“旧领导者分区仍在接收”“恢复节点日志落后”。 每步检查日志匹配、任期、提交索引与客户端重复命令。</li><li>完成证据包括种子、完整事件轨迹、唯一提交前缀不反转、任意多数派恢复后可读已提交项、重复命令只生效一次；如果只验证无故障投票，不算完成。</li></ul>
 <h5 class="sub-h5">闭卷自测</h5>
 <details class="qa-box">
 <summary>1. 三个节点一个宕机，还能写吗？</summary><div class='qa-body'>
@@ -492,14 +619,14 @@ CREATE TABLE processed_events (
 <p>&lt;p&gt;不。多数派提交保证顺序和持久决定，客户端-服务端之间仍可能重试，需要幂等键和结果查询。&lt;/p&gt;</p>
 </div></details>
 </div></article>
-<h3 id="sec-6-643" class="sub-h3">阶梯 1（零基础 → 入门）：3 行算出几个节点才能容忍几台挂</h3>
+<h3 id="sec-6-821" class="sub-h3">阶梯 1（零基础 → 入门）：3 行算出几个节点才能容忍几台挂</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def quorum(n: int) -&gt; int:
     return n // 2 + 1
 
 for n in (3, 4, 5, 7):
     print(n, &quot;节点 → 多数派&quot;, quorum(n), &quot;，可容忍挂&quot;, n - quorum(n), &quot;台&quot;)</code></pre></div>
 <p>预期：<code>3 → 2 可容忍 1</code>、<code>4 → 3 可容忍 1</code>（4 台并不比 3 台强）、<code>5 → 3 容忍 2</code>、<code>7 → 4 容忍 3</code>。 验收：不看答案说出「为什么共识集群爱用奇数台」。</p>
-<h3 id="sec-6-656" class="sub-h3">阶梯 2（入门 → 进阶）：给事件排个逻辑顺序（Lamport 时钟）</h3>
+<h3 id="sec-6-834" class="sub-h3">阶梯 2（入门 → 进阶）：给事件排个逻辑顺序（Lamport 时钟）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def lamport(events):
     t = 0
     out = []
@@ -511,7 +638,7 @@ for n in (3, 4, 5, 7):
 for e, t in lamport([&quot;下单&quot;, &quot;扣库存&quot;, &quot;写消息&quot;]):
     print(e, t)</code></pre></div>
 <p>验收：说出「两台电脑的墙钟同一毫秒怎么办」「为什么不能用物理时间给分布式事件排序」；能画出 3 个事件的全序。</p>
-<h3 id="sec-6-673" class="sub-h3">阶梯 3（进阶 → 深入）：用唯一约束做幂等（别再靠 if 查询）</h3>
+<h3 id="sec-6-851" class="sub-h3">阶梯 3（进阶 → 深入）：用唯一约束做幂等（别再靠 if 查询）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import sqlite3
 conn = sqlite3.connect(&quot;:memory:&quot;)
 conn.execute(&quot;CREATE TABLE idem(k TEXT PRIMARY KEY, v TEXT)&quot;)
@@ -526,28 +653,27 @@ def handle(key, value):
 print(handle(&quot;order-1&quot;, &quot;ok&quot;))   # created
 print(handle(&quot;order-1&quot;, &quot;ok&quot;))   # duplicate → 直接返回第一次的结果</code></pre></div>
 <p>验收：解释「为什么先 SELECT 再 INSERT 在并发下不行」「幂等键存哪、TTL 多长、冲突返回 200 还是 409」；再用同表写一条 <code>outbox</code> 的 SQL 练习（见附录 C）。</p>
-<h3 id="sec-6-693" class="sub-h3">阶梯 4（深入 → 精通）：写一份能跑的故障注入演练单</h3>
+<h3 id="sec-6-871" class="sub-h3">阶梯 4（深入 → 精通）：写一份能跑的故障注入演练单</h3>
 <div class="table-wrap"><table><thead><tr><th>项</th><th>填写</th></tr></thead><tbody><tr><td>注入什么</td><td>下游超时 / 重复消费 / 丢响应 / 锁过期</td></tr><tr><td>在哪注入</td><td>本地 docker、单测里 mock，还是预发</td></tr><tr><td>预期现象</td><td>错误率、延迟、重试量、是否数据错乱</td></tr><tr><td>如何判定成功</td><td>从日志/指标里读到什么（具体字段和阈值）</td></tr><tr><td>结果与复盘</td><td>修复前后对比；哪些没有验证（写 <code>未验证</code>）</td></tr></tbody></table></div>
 <p>验收：亲手跑 1 个重复消费 + 1 个超时，贴一份日志；说不清止损方案就只能算「进阶」。做不到就如实写「当前最高：进阶」。</p>
 <hr />
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-709" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-887" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>遇到跨服务超时别以为“肯定失败了”，它可能是“对方已扣款但回包丢了”！一切写操作先设计 <code>Idempotency-Key</code> 幂等，再谈安全重试。</li><li>Redis 分布式锁不是银弹：GC 停顿或主从切换可能导致锁失效双写；凡涉钱与强一致，务必靠存储层唯一约束 / 乐观版本号 / Fencing Token 兜底。</li><li>重试必带 指数退避 + 随机 Jitter 且只在调用链单层重试（A→B→C 各重试 3 次 = 9 倍雪崩风暴）；共识集群永远部署奇数节点（3 / 5，别用 4）。</li></ol>
-<h3 id="sec-7-714" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-7-892" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <blockquote class="callout">⚠️ 常见问题：拿普通 <code>SETNX</code> 没加唯一值和续期当分布式锁，GC 停顿后两台机器同时进临界区双扣款；把分布式事务误当零成本套在所有小接口。排查顺序：① 能单库事务解决绝不上分布式事务；② 分布式锁仅用于降耗而非唯一正确性保证（底层 DB 必挂唯一键/乐观锁兜底）；③ 跨服务一致性优先 Outbox + 异步幂等重试。</blockquote>
-<h3 id="sec-7-717" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-895" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>raft.github.io（交互式演示 Leader 选举与日志复制）</li><li>Debezium + Outbox（零跨库锁实现高可靠最终一致）</li><li>toxiproxy / Chaos Mesh（本地注入延迟/断网演练容错预案不是 PPT）</li></ul>
 <blockquote class="callout">组合用法口诀：核心写链路先画失败分支（网络超时≠对方失败）→ 幂等键 + Outbox 表 + 对账兜底组成黄金铁三角 → 用 Chaos 断网/延迟测试验活。</blockquote>
-<h3 id="sec-7-725" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-903" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>Raft</code></strong></td><td>Raft Consensus Algorithm</td><td>分布式多节点选主与日志一致协议</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>GC</code></strong></td><td>Garbage Collection</td><td>垃圾回收：自动清理无用内存，太频繁会卡顿</td></tr><tr><td><strong><code>CDC</code></strong></td><td>Change Data Capture</td><td>变更数据捕获：盯数据库日志实时同步改动到下游</td></tr><tr><td><strong><code>UUID</code></strong></td><td>Universally Unique Identifier</td><td>随机生成的全局唯一编号，多机生成也不易撞车</td></tr><tr><td><strong><code>CAP</code></strong></td><td>Consistency, Availability, Partition Tolerance</td><td>分布式三难：网络分区时强一致与高可用只能二选一</td></tr><tr><td><strong><code>RTT</code></strong></td><td>Round-Trip Time</td><td>往返耗时：请求从发出到收到回复的毫秒数</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>ACID</code></strong></td><td>Atomicity, Consistency, Isolation, Durability</td><td>数据库事务四大铁律：要么全成要么全回滚</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>WAL</code></strong></td><td>Write-Ahead Logging</td><td>预写日志：改数据前先写顺序日志，防断电丢数据</td></tr></tbody></table></div>
-<h3 id="sec-7-745" class="sub-h3">精通级毕业验收项目与交付标准（分布式系统深入：CAP / Raft / 分布式锁 / 分布式事务 / 幂等与容错（32 课 + 4 附录））</h3>
+<h3 id="sec-7-923" class="sub-h3">精通级毕业验收项目与交付标准（分布式系统深入：CAP / Raft / 分布式锁 / 分布式事务 / 幂等与容错（32 课 + 4 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次分布式故障演练设计（超时、丢包、节点宕机、队列积压）与恢复步骤。核心检验术语：<code>Raft</code>、<code>TTL</code>、<code>GC</code>、<code>CDC</code>。</li><li><strong>安全与边界红线</strong>：变更与演练先在隔离预发环境验证，保留逃生通道。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>明确量化 SLA/SLO/RPO/RTO 指标并给出可落地的熔断降级参数</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只画高大上架构图，出事时说不清先看哪条监控、怎么止损回滚</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "be_dist_v1", "total": 33, "doneKey": "be_dist_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

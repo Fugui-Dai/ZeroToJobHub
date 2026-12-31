@@ -117,6 +117,9 @@ Sitemap: /sitemap.xml
 ---
 
 ### 第 4 课 `【零基础必修】` 自动化解析 `robots.txt`：请求前守门函数
+#### 核心内容
+
+**一句话：自动化解析 robots.txt：请求前守门函数。**
 
 ```python
 # compliance/robots_guard.py
@@ -163,6 +166,8 @@ class RobotsGuard:
 
 ---
 
+#### 核查与边界
+
 ### 第 5 课 `【核心必学】` 伦理采集礼仪：真实 `User-Agent`、低并发与错峰窗口
 
 ```python
@@ -191,11 +196,14 @@ POLITE_HEADERS = {
 | URL 参数 | 仅 `page`/`limit`/`category` 等明文参数 | 含动态混淆签名 `_sign`/`x-bogus`/加密时间戳 |
 | 未登录无痕访问 | 正常返 `200` JSON | 返 `401`/`403` 或跳登录页 |
 
-排查顺序：勾选 `Preserve log` 并筛选 `Fetch/XHR` → 检查响应头 `Cache-Control`、`ETag`、`X-RateLimit-Remaining` → 遇私有接口立即停止逆向分析，转向官方开放平台申请 API。勿将 DevTools 中 “Copy as cURL” 导出的个人 `Cookie` 或 `Authorization` 头硬编码入库或提交至 Git。
+- 排查顺序：勾选 `Preserve log` 并筛选 `Fetch/XHR` → 检查响应头 `Cache-Control`、`ETag`、`X-RateLimit-Remaining` → 遇私有接口立即停止逆向分析，转向官方开放平台申请 API。
+- 勿将 DevTools 中 “Copy as cURL” 导出的个人 `Cookie` 或 `Authorization` 头硬编码入库或提交至 Git。
 
 ---
-
 ### 第 7 课 `【零基础必修】` `httpx` 客户端工程化：超时、连接池与退避重试
+#### 核心内容
+
+**一句话：httpx 客户端工程化：超时、连接池与退避重试。**
 
 **错误写法 vs 正确写法**：
 ```python
@@ -262,6 +270,8 @@ class PoliteFetcher:
 
 ---
 
+#### 核查与边界
+
 ### 第 8 课 `【核心必学】` JSON API 分页与游标协议
 
 | 分页方式 | 典型参数 | 增量友好度 | 常见隐患 |
@@ -288,11 +298,12 @@ async def iter_cursor_pages(fetch_page, *, max_pages: int = 100):
         cursor = next_cursor
 ```
 
-**错误写法 vs 正确写法**：时间水位增量拉取时，直接传上次精确结束时刻 `last_ts` 容易因服务端时钟抖动或并发事务未提交漏单。正确做法是回拨 **5 分钟重叠窗口**（`last_ts - 5min`），再靠数据库 `canonical_url` + `content_hash` 幂等去重；且所有分页循环均须设置 **`max_pages` 硬上限**与 **`seen_cursors` 环检测**。
+- **错误写法 vs 正确写法**：时间水位增量拉取时，直接传上次精确结束时刻 `last_ts` 容易因服务端时钟抖动或并发事务未提交漏单。
+- 正确做法是回拨 **5 分钟重叠窗口**（`last_ts - 5min`），再靠数据库 `canonical_url` + `content_hash` 幂等去重；且所有分页循环均须设置 **`max_pages` 硬上限**与 **`seen_cursors` 环检测**。
 
 ---
-
 ### 第 9 课 `【核心必学】` HTML 解析选型：`BeautifulSoup` / `selectolax` / `lxml`
+**一句话：BeautifulSoup / selectolax / lxml。**
 
 | 解析库 | 底层引擎 | 相对速度 | 容错性 | 推荐场景 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -316,10 +327,9 @@ def extract_public_links(html: str, base_url: str) -> list[dict]:
     return results
 ```
 
-优先匹配语义标签（`article`、`main`、`time[datetime]`、`meta[property="og:title"]`），避免依赖脆弱的深层结构路径（如 `div:nth-child(3) > div > span:nth-child(2)`）；提取正文前先剔除 `script`、`style`、`noscript`、`nav` 与 `footer` 节点防止噪声混入。
+- 优先匹配语义标签（`article`、`main`、`time[datetime]`、`meta[property="og:title"]`），避免依赖脆弱的深层结构路径（如 `div:nth-child(3) > div > span:nth-child(2)`）；提取正文前先剔除 `script`、`style`、`noscript`、`nav` 与 `footer` 节点防止噪声混入。
 
 ---
-
 ### 第 10 课 `【核心必学】` RSS / Atom / Sitemap 增量发现
 
 使用 `Sitemap.xml` 或 RSS/Atom 订阅更新列表，可显著减少盲目递归抓取。解析外部不可信 XML 时使用 **`defusedxml`** 替代标准库 `xml.etree.ElementTree`，防范实体膨胀攻击（XXE / Billion Laughs）：
@@ -643,14 +653,19 @@ scrapy crawl public_docs -s JOBDIR=state/public_docs_run_01
 
 ---
 
+- 爬虫断点续传（如 Scrapy 的 `JOBDIR`）解决进程中中断后不想丢进度，但它只适用于“可重复、可恢复、合规”的任务。
+- 启动时指定 `scrapy crawl target -s JOBDIR=state/target-001`，框架会保存调度队列、去重指纹和部分请求状态；重启必须使用同一 JOBDIR、同一项目版本和兼容的解析规则。
+- 任务分片可以按时间片、ID 区间、地区或租户拆分，每个分片有独立 checkpoint、输出目录、限速和完成标记，汇总时按唯一键去重。
 
-爬虫断点续传（如 Scrapy 的 `JOBDIR`）解决进程中中断后不想丢进度，但它只适用于“可重复、可恢复、合规”的任务。启动时指定 `scrapy crawl target -s JOBDIR=state/target-001`，框架会保存调度队列、去重指纹和部分请求状态；重启必须使用同一 JOBDIR、同一项目版本和兼容的解析规则。任务分片可以按时间片、ID 区间、地区或租户拆分，每个分片有独立 checkpoint、输出目录、限速和完成标记，汇总时按唯一键去重。
-
-断点不是万能的：如果中间改了 schema、去重规则或 cookie/登录态，旧队列可能无法复用；网页结构改变后必须清空状态重新跑。分片要避免重复抓取和漏抓，给分片编号和边界，记录已完成 ID/URL 的持久集合；失败重试有上限，遇到 403/429 要按 robots 和站点条款退避，不绕过验证码、付费墙或访问控制。遵守授权、隐私和数据最小化，保存原始响应时脱敏并设保留期限。验收产出是一份分片清单和恢复演练记录：中断前完成数、重启后从哪继续、是否重复、最终去重结果；错误做法是无限并发、把登录 Cookie 共享到所有分片、或把断点文件提交到仓库泄露账号。
-
+- 断点不是万能的：如果中间改了 schema、去重规则或 cookie/登录态，旧队列可能无法复用；网页结构改变后必须清空状态重新跑。
+- 分片要避免重复抓取和漏抓，给分片编号和边界，记录已完成 ID/URL 的持久集合；失败重试有上限，遇到 403/429 要按 robots 和站点条款退避，不绕过验证码、付费墙或访问控制。 遵守授权、隐私和数据最小化，保存原始响应时脱敏并设保留期限。
+- 验收产出是一份分片清单和恢复演练记录：中断前完成数、重启后从哪继续、是否重复、最终去重结果；错误做法是无限并发、把登录 Cookie 共享到所有分片、或把断点文件提交到仓库泄露账号。
 ## 阶段五：存储治理、反爬防守认知与合规项目模板（第 22–26 课）
 
 ### 第 22 课 `【核心必学】` 主表 + 异常隔离表（Quarantine）与参数化入库
+#### 核心内容
+
+**一句话：主表 + 异常隔离表（Quarantine）与参数化入库。**
 
 ```sql
 CREATE TABLE IF NOT EXISTS public_docs (
@@ -714,6 +729,8 @@ def upsert_doc(conn: sqlite3.Connection, doc: dict) -> None:
 若短时间内大量记录落入 `crawl_quarantine`，通常表示页面改版，应自动告警并暂停该源更新任务，避免覆盖旧的有效数据。
 
 ---
+
+#### 核查与边界
 
 ### 第 23 课 `【核心必学】` 多目标入库与 RAG（先查本地资料再让大模型作答） 知识库切片
 
@@ -806,6 +823,149 @@ compliant-data-collector/
 
 > **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：只对自有 API 做授权自动化、限速与日志验证。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：离线跑通一个只采公开授权页面的合规采集器，自动执行域名白名单、robots、最小字段、联系方式脱敏和审计落盘，并演示 `429/Retry-After` 的有限退避。
+
+**Lv1｜零基础最小版**
+
+**要求**：Python 3.11+，只用标准库。先建目录：
+
+```powershell
+mkdir compliant-collector
+cd compliant-collector
+```
+
+保存为 `collect.py`。示例页面来自本地夹具，不访问真实网站；把域名白名单与 robots 文本显式写出来，便于审查：
+
+```python
+import json
+import re
+from html.parser import HTMLParser
+from urllib.parse import urlparse
+from urllib.robotparser import RobotFileParser
+
+ALLOWED_HOSTS = {"public.example"}
+ROBOTS_TEXT = """
+User-agent: *
+Disallow: /private
+Allow: /catalog
+"""
+
+class TextExtractor(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.parts: list[str] = []
+
+    def handle_data(self, data: str) -> None:
+        if data.strip():
+            self.parts.append(data.strip())
+
+def redact(text: str) -> str:
+    text = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[REDACTED_EMAIL]", text)  # 邮件和手机号在落盘前脱敏，最小化处理个人信息
+    return re.sub(r"(?<!\d)1[3-9]\d{9}(?!\d)", "[REDACTED_PHONE]", text)
+
+def policy_url(url: str) -> RobotFileParser:
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS:  # 先卡 HTTPS 与主机白名单，采集器不能成为任意 SSRF 入口
+        raise PermissionError("source_not_allowlisted")
+    robots = RobotFileParser()
+    robots.set_url(f"https://{parsed.hostname}/robots.txt")
+    robots.parse(ROBOTS_TEXT.splitlines())
+    return robots
+
+def collect(url: str, html: str) -> dict[str, object]:
+    robots = policy_url(url)
+    if not robots.can_fetch("ComplianceBot/1.0", url):  # robots 不允许的路径直接拒绝，不能用换 UA 绕过
+        raise PermissionError("robots_disallowed")
+    parser = TextExtractor()
+    parser.feed(html)
+    clean = " | ".join(parser.parts)
+    return {
+        "url": url,
+        "text": redact(clean),
+        "purpose": "public_course_catalog",
+        "retention_days": 30,  # 每条记录带保留期限，便于后续自动删除而非永久堆积
+    }
+
+fixture = "<h1>公开课程目录</h1><p>联系 a@example.com / 13800138000</p>"
+record = collect("https://public.example/catalog", fixture)
+print(json.dumps(record, ensure_ascii=False, separators=(",", ":")))
+```
+
+**运行**：
+
+```powershell
+python collect.py
+```
+
+**预期输出**：
+
+```text
+{"url":"https://public.example/catalog","text":"公开课程目录 | 联系 [REDACTED_EMAIL] / [REDACTED_PHONE]","purpose":"public_course_catalog","retention_days":30}
+```
+
+**真实报错**：把目标改成 `https://public.example/private` 后脚本会抛 `PermissionError: robots_disallowed`。原因不是网络失败，而是 robots 明确禁止该路径；**修法**：去掉该路径、改采官方开放 API 或取得书面授权，绝不能通过伪装 UA、代理池或改路径绕过。
+
+**Lv2｜进阶升级**
+
+**目录**（策略、调度、适配器与脱敏器拆开，新增站点不改采集核心）：
+
+```text
+compliant-collector/
+├── policy/allowlist.yaml
+├── policy/robots_guard.py
+├── scheduler/rate_limit.py
+├── adapters/public_catalog.py
+├── redactor/pii.py
+└── audit/run-log.jsonl
+```
+
+在 `scheduler/rate_limit.py` 中实现有限重试与 `Retry-After`。只有明确可重试的 `429/503` 才退避，且保留每次决策的审计原因：
+
+```python
+from dataclasses import dataclass
+import random
+import time
+
+@dataclass(frozen=True)
+class RetryDecision:
+    allowed: bool
+    delay_seconds: float
+    reason: str
+
+def decide_retry(status: int, attempt: int, retry_after: str | None) -> RetryDecision:
+    if attempt >= 3:  # 最多允许三次尝试，防止错误配置造成无限重试
+        return RetryDecision(False, 0.0, "max_attempts")
+    if status not in {429, 503}:  # 只重试临时限流和不可用状态，4xx 参数错误应尽快暴露
+        return RetryDecision(False, 0.0, f"non_retryable_{status}")
+    if retry_after and retry_after.isdigit():
+        parsed = min(int(retry_after), 30)  # 遵守 Retry-After 但同时封顶，避免恶意超大值卡住任务
+        return RetryDecision(True, float(parsed), "honor_retry_after")
+    base = min(8.0, 0.8 * (2 ** (attempt - 1)))
+    return RetryDecision(True, base + random.uniform(0, 0.3), "bounded_jitter")  # 指数退避加有界抖动，既缓解拥塞又保证等待上限可预测
+
+def wait_if_allowed(status: int, attempt: int, retry_after: str | None) -> bool:
+    decision = decide_retry(status, attempt, retry_after)
+    if decision.allowed:
+        time.sleep(decision.delay_seconds)
+    return decision.allowed
+
+print(decide_retry(429, 1, "2"))
+```
+
+生产采集只保存 `title`、`canonical_url`、`published_at` 和摘要等必要字段；每项数据在 `allowlist.yaml` 登记法律依据、字段范围和保留期限。robots 拉取失败时按保守策略暂停，不把“无法确认”当成“允许”。
+
+**Lv3｜准上线加固**
+
+- 用 `.env.example` 声明授权 API 凭据变量，真实 Cookie、Token 与代理账号放密钥管理并加入 `.gitignore`；日志不含原始响应体、手机号、邮箱和证件号。
+- 每次任务生成 `run_id`，审计 JSONL 记录目标域、用途、robots 判定、状态码与退避决策；监控 403/429 比例，健康检查 `/healthz` 只暴露运行状态与队列长度。
+- 请求设连接与总超时，遵守 `Crawl-delay` 和站点限速，单次最多 2 次重试，429 尊重 `Retry-After`；任务按“目标 URL + 日期”幂等，收到 `SIGTERM` 后完成当前小批次再落检查点。
+- 目标域名、路径和字段全走白名单，拒绝登录态、验证码、个人主页和非公开接口；入参校验防止 SSRF 与路径穿越，查询参数化，导出前再次做 PII 扫描与最小权限审批。
+- CI 覆盖 robots 拒绝、非白名单域、429 退避、PII 脱敏和审计 schema；固定依赖锁与解析器版本，任务包带版本，发现授权撤回时可停掉新任务并回滚索引。
+- **验收 1**：正常夹具仅输出公开文本与元数据，邮箱和手机号 100% 脱敏，审计日志能还原 robots 判定。**验收 2**：对 `/private`、非白名单域名和连续 3 次 429 分别得到拒绝、拒绝和停止重试，均不超过约定请求上限。
+- **简历**：示例目标：采集 3 个授权来源，违规路径拦截率 100%，PII 脱敏覆盖 100%，单任务重试上限固定为 3 次。
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）
@@ -854,7 +1014,8 @@ compliant-data-collector/
 #### R3 定向补强 · web-scraping-compliance-course
 
 ##### 反适用边界：什么时候不要用
-`robots.txt` 只表达站点抓取偏好，不是版权、个人信息或合同的授权证明；允许抓取不等于可收集身份证、手机号、健康记录或绕过登录访问。遇到付费墙、验证码、访问控制或明确拒绝，改用公开 API、数据授权或人工许可，不能靠换代理继续取。公开接口能提供少量实时数据时改用官方 API 并遵守配额，减少对页面结构的依赖。只做一次自有页面修复时可手工核对 DOM，无需搭建平台。抓取结果也应最小化保留、设过期时间；删除请求与来源追踪是合规流程的一部分，不是上线后再补。
+- `robots.txt` 只表达站点抓取偏好，不是版权、个人信息或合同的授权证明；允许抓取不等于可收集身份证、手机号、健康记录或绕过登录访问。 遇到付费墙、验证码、访问控制或明确拒绝，改用公开 API、数据授权或人工许可，不能靠换代理继续取。 公开接口能提供少量实时数据时改用官方 API 并遵守配额，减少对页面结构的依赖。
+- 只做一次自有页面修复时可手工核对 DOM，无需搭建平台。 抓取结果也应最小化保留、设过期时间；删除请求与来源追踪是合规流程的一部分，不是上线后再补。
 
 ##### 闭卷自测
 <details class="qa-box">

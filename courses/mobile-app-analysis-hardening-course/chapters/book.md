@@ -268,6 +268,229 @@ frida-trace -i "add_bonus" -f ./hello_debug
   3. 模拟一条混淆后的崩溃堆栈，用 `retrace` 或 `atos` 结合归档符号文件成功还原出原始源码文件名与行号；
   4. 对照本课第 18 课的 OWASP MASVS 自检器，输出一份 1 页纸的《发版前安全与合规自检报告》。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：只审计自己 App 的源码清单与资源，定位调试、明文流量、导出组件和硬编码秘密，并映射为 MASVS 发布门禁。
+
+**Lv1｜零基础最小版（10 分钟跑通）**
+
+最低版本：`Python 3.12+`、Android SDK `35+`（仅检查自有源码和自建测试包，不绕过第三方软件保护）。
+
+建目录（exact 命令）：
+
+```bash
+# 本脚本只生成/检查演示目录，不触碰已安装的第三方 App
+# 合成最小自有工程，目录只落在当前演练仓库内
+mkdir -p mobile-hardening/app/src/main/res/values \
+  mobile-hardening/app/src/main/res/xml \
+  mobile-hardening/policy mobile-hardening/scripts mobile-hardening/reports
+cd mobile-hardening
+```
+
+准备最小自有配置：
+
+```bash
+# Manifest 明确关闭调试、备份与明文流量，供后续静态扫描
+cat > app/src/main/AndroidManifest.xml <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.lab">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <application android:allowBackup="false"
+      android:debuggable="false"
+      android:usesCleartextTraffic="false"
+      android:networkSecurityConfig="@xml/network_security_config">
+    <activity android:name=".LoginActivity" android:exported="true"
+        android:permission="com.example.lab.permission.INTERNAL" />
+    <service android:name=".SyncService" android:exported="false" />
+  </application>
+</manifest>
+XML
+cat > app/src/main/res/values/strings.xml <<'XML'
+<resources>
+  <string name="app_name">Own Lab</string>
+  <string name="api_base">https://api.example.invalid</string>
+</resources>
+XML
+# 网络安全配置只允许 TLS，清单中的开关再指向该文件形成双保险
+cat > app/src/main/res/xml/network_security_config.xml <<'XML'
+<network-security-config>
+  <base-config cleartextTrafficPermitted="false" />
+</network-security-config>
+XML
+```
+
+完整代码 `scripts/audit_source.py`：解析 XML、检查组件与秘密，输出纯 JSON 且不打印秘密值。
+
+```python
+from pathlib import Path
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+ANDROID = "{http://schemas.android.com/apk/res/android}"
+SECRET_NAME = re.compile(r"(token|secret|password|api[_-]?key)", re.I)
+
+def main() -> None:
+    # 根目录由参数传入，默认只扫描当前自有源码树
+    root = Path(sys.argv[1] if len(sys.argv) > 1 else "app/src/main")
+    findings: list[dict] = []
+    manifest = ET.parse(root / "AndroidManifest.xml").getroot()
+    app = manifest.find("application")
+    assert app is not None, "missing application"
+
+    if app.get(ANDROID + "debuggable") == "true":
+        # 可调试包会暴露 attach 与内存检查面，发布前必须为零
+        findings.append({"id": "debuggable", "severity": "high"})
+    if app.get(ANDROID + "usesCleartextTraffic") == "true":
+        findings.append({"id": "cleartext", "severity": "high"})
+    if app.get(ANDROID + "allowBackup") == "true":
+        findings.append({"id": "allow_backup", "severity": "medium"})
+
+    for tag in ("activity", "service", "receiver", "provider"):
+        for node in app.findall(tag):
+            # 只有 exported=true 且没有权限保护才构成高风险入口
+            exported = node.get(ANDROID + "exported") == "true"
+            protected = bool(node.get(ANDROID + "permission"))
+            if exported and not protected:
+                findings.append({
+                    "id": "exported_unprotected",
+                    "severity": "high",
+                    "component": node.get(ANDROID + "name"),
+                })
+
+    strings = ET.parse(root / "res/values/strings.xml").getroot()
+    for item in strings.findall("string"):
+        name = item.get("name", "")
+        value = (item.text or "").strip()
+        if SECRET_NAME.search(name) and len(value) >= 8:
+            if not value.startswith("REPLACE_WITH_"):
+                findings.append({
+                    "id": "secret_like",
+                    "severity": "high",
+                    "name": name,
+                })
+
+    config = ET.parse(root / "res/xml/network_security_config.xml").getroot()
+    # 同时检查显式清单开关和网络安全配置，防止只修一半
+    base = config.find("base-config")
+    if base is None or base.get("cleartextTrafficPermitted") != "false":
+        findings.append({"id": "cleartext", "severity": "high"})
+
+    high = sum(item["severity"] == "high" for item in findings)
+    medium = sum(item["severity"] == "medium" for item in findings)
+    print(json.dumps(
+        {"findings": findings, "high": high, "medium": medium},
+        ensure_ascii=False, separators=(",", ":"),
+    ))
+    if high:
+        raise SystemExit(2)
+
+if __name__ == "__main__":
+    main()
+```
+
+运行命令与预期输出：
+
+```bash
+python scripts/audit_source.py app/src/main
+```
+
+```text
+{"findings":[],"high":0,"medium":0}
+```
+
+真实报错：把二进制 APK 直接交给 `ET.parse` 会出现 `xml.etree.ElementTree.ParseError: not well-formed (invalid token): line 1, column 0`。修法：审计源码清单，或先用 `aapt2 dump xmltree APK --file AndroidManifest.xml` 导出可读 XML 后再解析。
+
+**Lv2｜进阶升级（正规大厂目录结构）**
+
+```text
+mobile-hardening/
+├── app/src/main/AndroidManifest.xml     # 组件与权限基线
+├── app/src/main/res/xml/network_security_config.xml
+├── policy/masvs_policy.json             # 控制项与阻断规则
+├── scripts/audit_source.py              # 风险静态扫描
+├── scripts/masvs_gate.py                # 映射、阻断与脱敏报告
+└── .github/workflows/android.yml        # 静态门禁与发布阻断
+```
+
+关键增量 `masvs_gate.py`：把扫描发现映射到 5 项 MASVS 控制，生成不携秘密值的准入门禁报告。
+
+```python
+from pathlib import Path
+import json
+import sys
+
+def main() -> None:
+    # 策略和审计结果都来自受控 JSON，不使用动态表达式执行
+    policy = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    audit = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+    report_path = Path(sys.argv[3])
+    findings = audit.get("findings", [])
+    controls = []
+    for control, rule in sorted(policy.items()):
+        # 将每类发现映射到唯一 MASVS 控制，便于报告定位
+        matched = [item for item in findings if item["id"] == rule["finding"]]
+        blocked = bool(matched) and bool(rule["block"])
+        controls.append({
+            "control": control,
+            "finding": rule["finding"],
+            "matches": len(matched),
+            "blocked": blocked,
+        })
+    blocked = any(item["blocked"] for item in controls)
+    report = {
+        "controls": controls,
+        "finding_count": len(findings),
+        "blocked": blocked,
+    }
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    # 报告只写控制项和数量，不回填秘密值或原始字符串
+    report_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(json.dumps({
+        "controls": len(controls),
+        "blocked": blocked,
+        "findings": len(findings),
+    }, separators=(",", ":")))
+    if blocked:
+        raise SystemExit(1)
+
+if __name__ == "__main__":
+    main()
+```
+
+创建策略并运行门禁：
+
+```bash
+cat > policy/masvs_policy.json <<'JSON'
+{
+  "MASVS-CODE-1": {"finding": "debuggable", "block": true},
+  "MASVS-NETWORK-1": {"finding": "cleartext", "block": true},
+  "MASVS-PLATFORM-1": {"finding": "exported_unprotected", "block": true},
+  "MASVS-STORAGE-1": {"finding": "secret_like", "block": true},
+  "MASVS-STORAGE-2": {"finding": "allow_backup", "block": true}
+}
+JSON
+python scripts/audit_source.py app/src/main > reports/audit.json
+python scripts/masvs_gate.py policy/masvs_policy.json reports/audit.json reports/gate.json
+```
+
+```text
+{"controls":5,"blocked":false,"findings":0}
+```
+
+**Lv3｜准上线加固（Production Readiness Gate）**
+
+- **资产与密钥隔离**：只审计自有源码、测试构建或书面授权 App；签名 keystore、真实 API Key 和客户数据不入库，CI 以掩码 Secret 注入并在报告中隐藏值。
+- **可观测与追踪**：扫描输出含 `run_id`、APK/源码 SHA-256、规则版本、控制项与耗时；账号、令牌、证书指纹按需脱敏，报告只存组件名和规则 ID。
+- **稳定性与超时**：XML/AAPT 解析设置文件大小上限与超时，二进制不直接按文本读取；同一提交重复扫描结果一致，缓存键包含源码哈希与规则版本。
+- **安全边界**：禁止给第三方 APK 打补丁、Hook 授权/防篡改或绕过商店校验；加固只在自有源码构建，发布使用 release 签名和网络安全配置。
+- **CI 与回滚**：PR 运行静态检查、单元测试与 MASVS 门禁；任一 high 阻断发布，签名包与映射文件保留版本，回退上一已审核包并重新扫描。
+- **验收**：①5 项控制修复前后各复测一次，high 项从检出变为 0；②二进制包扫描确认 0 硬编码密钥，TLS 校验与导出组件拒绝路径生效。
+- **简历**：示例写法（按审计台账替换数值）：完成 9 个自有移动包 MASVS 审计，修复 17 项配置/存储风险，静态检查 0 密钥残留，发布门禁拦截率 100%。
+
 ## 附录与自测
 
 ### 附录 A：官方权威标准与文档入口

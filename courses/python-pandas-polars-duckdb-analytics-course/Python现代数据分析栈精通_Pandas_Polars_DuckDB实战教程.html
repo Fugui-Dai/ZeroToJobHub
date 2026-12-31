@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -1096,6 +1095,8 @@ bench(&quot;Parquet 惰性裁剪 2 列&quot;, lambda: (
 <blockquote class="callout"><strong>衔接下一课</strong>：磁盘上我们选定了 Parquet 列存，那数据读进内存后，Pandas、Polars、DuckDB 之间怎么才能不互相“搬砖复制”？下一课认识统一标准 Apache Arrow。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 Apache Arrow：跨引擎零拷贝的列式内存标准"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> Apache Arrow：跨引擎零拷贝的列式内存标准</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：Apache Arrow：跨引擎零拷贝的列式内存标准。</strong></p>
 <p>在 Apache Arrow 诞生之前，各数据分析工具各用各的内存排布：Pandas 基于 NumPy 与对象指针，Spark 用 JVM 行存，DuckDB 用自己的向量块。</p>
 <p>每次把数据从 DuckDB 交给 Pandas 或从 Spark 拉回本地，都要反复“序列化 → 传输 → 反序列化”，经常占掉一半以上耗时。</p>
 <p><strong>Apache Arrow</strong> 定义了一套跨语言、语言无关的<strong>列式内存布局规范（Columnar In-Memory Format）</strong>：</p>
@@ -1124,7 +1125,9 @@ df_pl = pl.from_arrow(agg_arrow)
 df_pd = agg_arrow.to_pandas(types_mapper=pd.ArrowDtype)
 print(df_pl)
 print(df_pd.dtypes)</code></pre></div>
-<div class="table-wrap"><table><thead><tr><th>互操作路径</th><th>是否零拷贝</th><th>常见隐性开销与注意事项</th></tr></thead><tbody><tr><td>Polars ↔ PyArrow Table</td><td>是（绝大多数类型）</td><td>若存在字符串 Chunk 合并或 <code>StringView</code> 与 <code>large_string</code> 转换可能触发轻量拷贝</td></tr><tr><td>DuckDB ↔ PyArrow / Polars</td><td>是（流式 RecordBatch）</td><td>直接 <code>SELECT FROM df_pl</code> 即可；<code>fetchall()</code> 会退化成 Python 元组列表导致暴慢</td></tr><tr><td>PyArrow → Pandas（默认）</td><td>否（字符串会变 <code>object</code>）</td><td>务必传 <code>types_mapper=pd.ArrowDtype</code> 才能避免退回 Python 对象字符串</td></tr><tr><td>PyArrow IPC / Feather</td><td>内存映射零拷贝</td><td>适合同一台机器多个脚本间高速传递临时表，不用于长期归档（长期归档用 Parquet）</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>互操作路径</th><th>是否零拷贝</th><th>常见隐性开销与注意事项</th></tr></thead><tbody><tr><td>Polars ↔ PyArrow Table</td><td>是（绝大多数类型）</td><td>若存在字符串 Chunk 合并或 <code>StringView</code> 与 <code>large_string</code> 转换可能触发轻量拷贝</td></tr><tr><td>DuckDB ↔ PyArrow / Polars</td><td>是（流式 RecordBatch）</td><td>直接 <code>SELECT FROM df_pl</code> 即可；<code>fetchall()</code> 会退化成 Python 元组列表导致暴慢</td></tr><tr><td>PyArrow → Pandas（默认）</td><td>否（字符串会变 <code>object</code>）</td><td>务必传 <code>types_mapper=pd.ArrowDtype</code> 才能避免退回 Python 对象字符串</td></tr></tbody></table></div>
+<h4 class="sub-h4">核查与边界</h4>
+<p>| PyArrow IPC / Feather | 内存映射零拷贝 | 适合同一台机器多个脚本间高速传递临时表，不用于长期归档（长期归档用 Parquet） |</p>
 <p>记住一句架构口诀：<strong>磁盘归档用 Parquet，内存交换用 Arrow，Feather/IPC 只做本机高速中转。</strong></p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 Parquet 深度解剖：Row Group、字典/RLE/ZSTD 与 Hive 分区"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【零基础必修】</span> Parquet 深度解剖：Row Group、字典/RLE/ZSTD 与 Hive 分区</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
@@ -1165,6 +1168,7 @@ for i in range(pf.num_row_groups):
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：核心——Pandas 2.x 向量化、防坑与工程化（第 7–13 课）</h2></section>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 Pandas 2.x 核心进化：PyArrow 后端与 Copy-on-Write 彻底终结 SettingWithCopyWarning"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> Pandas 2.x 核心进化：PyArrow 后端与 Copy-on-Write 彻底终结 SettingWithCopyWarning</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：Pandas 2.x 核心进化。</strong></p>
 <p>Pandas 1.x 存在三项典型限制：整数列一出现缺失值就强制变 <code>float64</code>（大 ID 甚至丢精度）、字符串全靠 Python <code>object</code> 吃爆内存、链式赋值动不动抛出 <code>SettingWithCopyWarning</code>。</p>
 <p>Pandas 2.x 带来了两项里程碑升级：<strong>PyArrow 类型后端</strong>与 <strong>Copy-on-Write（写时复制，CoW——读取时共享，真改写时才拷贝）</strong>。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import pandas as pd
@@ -1186,7 +1190,7 @@ print(&quot;NumPy/object 内存(MB):&quot;, round(df_np.memory_usage(deep=True).
 print(&quot;PyArrow 后端内存(MB):&quot;, round(df_pa.memory_usage(deep=True).sum() / 1024**2, 1))
 print(df_pa.dtypes)</code></pre></div>
 <h4 class="sub-h4">Copy-on-Write 到底解决了什么？</h4>
-<p>在旧版 Pandas 中，<code>sub = df[df[&quot;region&quot;] == &quot;华东&quot;]</code> 到底返回的是<strong>视图（View）</strong>还是<strong>副本（Copy）</strong>，很难直接判断。于是当你执行 <code>sub[&quot;amount&quot;] = 0</code> 时，有时悄悄改了原表 <code>df</code>，有时毫无反应，Pandas 只能抛出 <code>SettingWithCopyWarning</code>。</p>
+<ul><li>在旧版 Pandas 中，<code>sub = df[df[&quot;region&quot;] == &quot;华东&quot;]</code> 到底返回的是<strong>视图（View）</strong>还是<strong>副本（Copy）</strong>，很难直接判断。 于是当你执行 <code>sub[&quot;amount&quot;] = 0</code> 时，有时悄悄改了原表 <code>df</code>，有时毫无反应，Pandas 只能抛出 <code>SettingWithCopyWarning</code>。</li></ul>
 <p>开启 <code>pd.options.mode.copy_on_write = True</code> 后，规则变得绝对确定、可预测：</p>
 <ul><li><strong>任何切片或子集变量在逻辑上都表现得像独立副本</strong>——修改 <code>sub</code> 永远不会污染 <code>df</code>。</li><li><strong>底层只在真正写入时才触发内存拷贝</strong>（Lazy Copy）——如果只是读 <code>sub</code> 做聚合，零额外内存开销。</li><li><strong>链式赋值 <code>df[&quot;col&quot;][mask] = val</code> 直接失效（会报 ChainedAssignmentError）</strong>：所有原地修改必须统一写成 <code>df.loc[mask, &quot;col&quot;] = val</code>。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 正确：用 .loc 一次定位修改原表
@@ -1195,11 +1199,14 @@ df_pa.loc[df_pa[&quot;amount&quot;] &lt; 0, &quot;amount&quot;] = 0.0
 # 安全：子集修改绝不会意外篡改 df_pa
 east = df_pa.loc[df_pa[&quot;region&quot;] == &quot;华东&quot;]
 east = east.assign(vip_flag=east[&quot;amount&quot;] &gt;= 500)</code></pre></div>
-<p><strong>升级清单</strong>：在每个遗留 Pandas 项目的入口处补上 <code>pd.options.mode.copy_on_write = True</code>，把 <code>read_csv</code> / <code>read_parquet</code> 切换为 <code>dtype_backend=&quot;pyarrow&quot;</code>，再全量跑一遍业务脚本修掉极少数隐式依赖视图修改的旧代码，你会立刻收获更低内存和零警告的清晰语义。</p>
+<h4 class="sub-h4">升级清单</h4>
+<ul><li>在每个遗留 Pandas 项目的入口处补上 <code>pd.options.mode.copy_on_write = True</code>，把 <code>read_csv</code> / <code>read_parquet</code> 切换为 <code>dtype_backend=&quot;pyarrow&quot;</code>，再全量跑一遍业务脚本修掉极少数隐式依赖视图修改的旧代码，你会立刻收获更低内存和零警告的清晰语义。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 向量化计算 vs iterrows/apply：100 倍加速的底层直觉"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 向量化计算 vs iterrows/apply：100 倍加速的底层直觉</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：向量化计算 vs iterrows/apply：100 倍加速的底层直觉。</strong></p>
 <p>在 Pandas 中，性能悬崖往往只在一念之间：<strong>写 Python 循环（<code>iterrows()</code> / <code>itertuples()</code> / <code>df.apply(..., axis=1)</code>）与写底层 C/Arrow 向量化表达式，耗时可能相差 50× 到 200×</strong>。</p>
-<p>原因是 <code>iterrows()</code> 每遍历一行，都要构造一个完整的 Python <code>Series</code> 对象并做类型装箱；<code>apply(axis=1)</code> 本质上仍是在 Python 解释器里逐行回调你的函数。而向量化运算把整列连续内存一次性交给 NumPy / PyArrow 的 C/C++ 循环与 CPU SIMD 寄存器处理，几乎没有解释器调度开销。</p>
+<ul><li>原因是 <code>iterrows()</code> 每遍历一行，都要构造一个完整的 Python <code>Series</code> 对象并做类型装箱；<code>apply(axis=1)</code> 本质上仍是在 Python 解释器里逐行回调你的函数。</li><li>而向量化运算把整列连续内存一次性交给 NumPy / PyArrow 的 C/C++ 循环与 CPU SIMD 寄存器处理，几乎没有解释器调度开销。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>写法</th><th>底层执行路径</th><th>100 万行典型耗时直觉</th><th>适用场景</th></tr></thead><tbody><tr><td><code>for _, r in df.iterrows():</code></td><td>逐行装箱为 Series + Python 循环</td><td>20–60 秒</td><td><strong>几乎禁用</strong></td></tr><tr><td><code>df.apply(fn, axis=1)</code></td><td>Python 逐行回调</td><td>5–20 秒</td><td><strong>尽量禁用</strong>（仅限无法表达的外部 API）</td></tr><tr><td><code>df.itertuples(index=False)</code></td><td>轻量 namedtuple 遍历</td><td>0.5–1.5 秒</td><td>确实需要逐行发事件/写复杂状态机</td></tr><tr><td><code>np.where</code> / <code>np.select</code> / <code>.str</code> / <code>.dt</code></td><td>C/Arrow 连续数组向量化</td><td>0.01–0.1 秒</td><td><strong>99% 的业务计算首选</strong></td></tr></tbody></table></div>
 <h4 class="sub-h4">把“看似必须写 if/else 的逻辑”改写成向量化</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import time
@@ -1263,6 +1270,8 @@ print(long_df, &quot;\n&quot;, matrix, &quot;\n&quot;, exploded)</code></pre></d
 <p>当你发现“某个聚合或画图怎么写都很别扭”时，十有八九不是函数不会用，而是数据形状还停留在适合人类看的宽表，先 <code>melt()</code> 成整洁长表，后面所有操作都会豁然开朗。</p>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 GroupBy、Agg、Transform 与 Rolling / Expanding 滚动窗口"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> GroupBy、Agg、Transform 与 Rolling / Expanding 滚动窗口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：GroupBy、Agg、Transform 与 Rolling。</strong></p>
 <p>分组与窗口是商业分析的核心语言。Pandas 容易让人混淆的是 <code>.agg()</code> 与 <code>.transform()</code> 的返回行数区别：</p>
 <div class="table-wrap"><table><thead><tr><th>方法</th><th>输出行数</th><th>典型用途</th></tr></thead><tbody><tr><td><code>groupby().agg(...)</code></td><td>每组 1 行（折叠）</td><td>区域 GMV 汇总、订单数、去重用户数</td></tr><tr><td><code>groupby().transform(...)</code></td><td>与原表等长（广播回每行）</td><td>计算每单占所在区域金额占比、组内均值填充缺失值</td></tr><tr><td><code>groupby().filter(...)</code></td><td>保留满足整组条件的行</td><td>仅保留历史下单 ≥ 5 次的活跃用户明细</td></tr><tr><td><code>rolling(&quot;7D&quot;)</code> / <code>expanding()</code></td><td>与原表等长（滑动/累计）</td><td>7 日移动平均、截至当日累计 GMV</td></tr></tbody></table></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import pandas as pd
@@ -1302,12 +1311,16 @@ daily[&quot;gmv_7d_ma&quot;] = (
 )
 daily[&quot;gmv_cum&quot;] = daily.groupby(&quot;region&quot;, observed=True)[&quot;amount&quot;].cumsum()
 print(daily.head(10))</code></pre></div>
-<p><strong>性能提醒</strong>：<code>observed=True</code> 是给 <code>category</code> 分组的必填好习惯，否则 Pandas 会对未出现的组合也生成空行导致内存飙升。另外，尽量用内置字符串聚合名（<code>&quot;sum&quot;</code>, <code>&quot;mean&quot;</code>, <code>&quot;nunique&quot;</code>）而少用 Python <code>lambda</code> 自定义函数，后者无法走 Cython/Arrow 快路径。</p>
+<h4 class="sub-h4">性能提醒</h4>
+<ul><li><code>observed=True</code> 是给 <code>category</code> 分组的必填好习惯，否则 Pandas 会对未出现的组合也生成空行导致内存飙升。 另外，尽量用内置字符串聚合名（<code>&quot;sum&quot;</code>, <code>&quot;mean&quot;</code>, <code>&quot;nunique&quot;</code>）而少用 Python <code>lambda</code> 自定义函数，后者无法走 Cython/Arrow 快路径。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 缺失值语义、可空类型（Int64 / string[pyarrow]）、分类与时区时间戳"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 缺失值语义、可空类型（Int64 / string[pyarrow]）、分类与时区时间戳</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：缺失值语义、可空类型（Int64 / string[pyarrow]）。</strong></p>
 <p>数据质量事故里最隐蔽的一类是<strong>类型悄悄变异</strong>：<code>user_id</code> 本是 64 位整数，关联后出现一个空值，旧 Pandas 自动把它变成 <code>float64</code>，超过 2 的 53 次方精度（16 位长订单号/雪花 ID）后，末尾几位数字就被无声四舍五入，导致两个不同订单被误判成同一单。</p>
 <h4 class="sub-h4">现代 Pandas 必备可空类型与优化类型</h4>
-<div class="table-wrap"><table><thead><tr><th>业务字段</th><th>易错旧类型</th><th>推荐现代类型</th><th>收益</th></tr></thead><tbody><tr><td>订单号 / 用户 ID</td><td><code>float64</code>（遇 NaN 后）</td><td><code>Int64</code> 或 <code>int64[pyarrow]</code></td><td>保留精确整数 + 原生 <code>&lt;NA&gt;</code></td></tr><tr><td>布尔标记</td><td><code>object</code>（含 None）</td><td><code>boolean</code> 或 <code>bool[pyarrow]</code></td><td>避免 <code>if col:</code> 歧义，支持三值逻辑</td></tr><tr><td>低基数枚举（地区/状态）</td><td><code>object</code> 字符串</td><td><code>category</code> 或 Arrow Dictionary</td><td>内存骤降 80%+，groupby 提速明显</td></tr><tr><td>自由文本</td><td><code>object</code></td><td><code>string[pyarrow]</code></td><td>内存减半以上，空值统一为 <code>&lt;NA&gt;</code></td></tr><tr><td>跨国/跨端时间戳</td><td>无时区 naive datetime</td><td><code>datetime64[ns, UTC]</code>（tz-aware）</td><td>避免夏令时与东八区/UTC 混算错 8 小时</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>业务字段</th><th>易错旧类型</th><th>推荐现代类型</th><th>收益</th></tr></thead><tbody><tr><td>订单号 / 用户 ID</td><td><code>float64</code>（遇 NaN 后）</td><td><code>Int64</code> 或 <code>int64[pyarrow]</code></td><td>保留精确整数 + 原生 <code>&lt;NA&gt;</code></td></tr><tr><td>布尔标记</td><td><code>object</code>（含 None）</td><td><code>boolean</code> 或 <code>bool[pyarrow]</code></td><td>避免 <code>if col:</code> 歧义，支持三值逻辑</td></tr><tr><td>低基数枚举（地区/状态）</td><td><code>object</code> 字符串</td><td><code>category</code> 或 Arrow Dictionary</td><td>内存骤降 80%+，groupby 提速明显</td></tr><tr><td>自由文本</td><td><code>object</code></td><td><code>string[pyarrow]</code></td><td>内存减半以上，空值统一为 <code>&lt;NA&gt;</code></td></tr></tbody></table></div>
+<h4 class="sub-h4">核查与边界</h4>
+<p>| 跨国/跨端时间戳 | 无时区 naive datetime | <code>datetime64[ns, UTC]</code>（tz-aware） | 避免夏令时与东八区/UTC 混算错 8 小时 |</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import pandas as pd
 
 raw = pd.DataFrame({
@@ -1365,6 +1378,8 @@ print(&quot;关联覆盖分布:\n&quot;, merged[&quot;_merge&quot;].value_counts
 <ol><li><strong>键类型一致</strong>：<code>&quot;00101&quot;</code>（字符串）和 <code>101</code>（整数）永远关联不上，还会直接报错或全空。统一先 <code>strip()</code> 去首尾空格、统一大小写并显式转型。</li><li><strong>排查前导空键（Null Key）</strong>：SQL 中 <code>NULL = NULL</code> 为未知不会匹配，但在 Pandas 某些版本 <code>merge</code> 会把两个 <code>NaN</code> 当作相等键直接配对！<strong>关联前必须先剔除或单独处理关联键为空的记录</strong>。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 方法链工程化：用 .pipe() 与 .assign() 写出可读的生产分析管道"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 方法链工程化：用 .pipe() 与 .assign() 写出可读的生产分析管道</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：用 .pipe() 与 .assign() 写出可读的生产分析管道。</strong></p>
 <p>混乱的 Notebook 里最常见的是 <code>df1</code>, <code>df2</code>, <code>df_tmp</code>, <code>df_final</code>, <code>df_final_v2</code>——谁也看不清哪一行悄悄改了过滤口径。</p>
 <p>现代 Pandas 推荐<strong>函数式方法链（Method Chaining）</strong>：把每步清洗写成纯函数，用 <code>.pipe()</code>、<code>.assign()</code>、<code>.loc[]</code> 串联成自上而下的流水线。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import pandas as pd
@@ -1406,6 +1421,7 @@ report = (
 print(report.head(12))</code></pre></div>
 <p>这种写法的三大工程优势：</p>
 <ol><li><strong>无中间垃圾变量</strong>：不会留下十几个占据数 GB 内存的 <code>df_tmp</code> 残留变量。</li><li><strong>随时插拔审计钩子</strong>：<code>.pipe(audit_rowcount, ...)</code> 既打印行数与空值变化，又原样返回 DataFrame，调试完一行注释即可下线。</li><li><strong>极易单元测试与复用</strong>：每个纯函数可以独立放到 <code>src/transforms.py</code>，既能被 Notebook 调用，也能被定时脚本和 CLI 复用。</li></ol>
+<h4 class="sub-h4">核查与边界</h4>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：进阶——Polars 表达式、LazyFrame 与超内存流式（第 14–20 课）</h2></section>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 Polars 设计哲学：表达式、严格 Schema、无隐藏索引与 Rust 多核"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> Polars 设计哲学：表达式、严格 Schema、无隐藏索引与 Rust 多核</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
@@ -1426,9 +1442,11 @@ num_summary = df.select(
     cs.numeric().max().name.suffix(&quot;_max&quot;),
 )
 print(num_summary)</code></pre></div>
-<p>初学者从 Pandas 转来只需要适应一个小习惯：<strong>不要写 <code>df[&quot;a&quot;] = ...</code>，改写 <code>df = df.with_columns((...).alias(&quot;a&quot;))</code>；不要在 <code>select()</code> 外面先算中间列再塞回来，把所有独立表达式放进同一个 <code>.with_columns([...])</code> 里让 Polars 自动并行！</strong></p>
+<ul><li>初学者从 Pandas 转来只需要适应一个小习惯：<strong>不要写 <code>df[&quot;a&quot;] = ...</code>，改写 <code>df = df.with_columns((...).alias(&quot;a&quot;))</code>；不要在 <code>select()</code> 外面先算中间列再塞回来，把所有独立表达式放进同一个 <code>.with_columns([...])</code> 里让 Polars 自动并行！</strong></li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 DataFrame vs LazyFrame：读懂 .explain() 查询计划与谓词/投影下推"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> DataFrame vs LazyFrame：读懂 .explain() 查询计划与谓词/投影下推</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：读懂 .explain() 查询计划与谓词/投影下推。</strong></p>
 <p>如果只用 <code>pl.read_parquet()</code>（急切模式 <code>DataFrame</code>），就只发挥了 Polars 一半威力；真正提速省内存的是 <strong><code>LazyFrame</code>（惰性执行）</strong>。</p>
 <p>用 <code>pl.scan_parquet()</code> 打开文件时，Polars <strong>一行数据都不读</strong>，而是先把 <code>filter</code>、<code>with_columns</code>、<code>group_by</code>、<code>select</code> 拼成查询计划树；最后调 <code>.collect()</code> 时再由优化器统一改写执行。</p>
 <blockquote class="callout">🖼️ <strong>配图占位（P-462）</strong>：<code>assets/illustrations/python-pandas-polars-duckdb-analytics-course/02-polars-lazy-plan-pushdown.webp</code>（16:9）—— 惰性执行计划经谓词下推与投影裁剪后多线程并行流水线图。</blockquote>
@@ -1463,6 +1481,8 @@ print(result.head(6))</code></pre></div>
 <p>如果 <code>SELECTION</code> 停在 <code>FILTER</code> 上方没下推，通常是前面插了无法下推的 Python <strong>UDF（自定义函数 <code>map_elements</code>）</strong> 挡住了优化器。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 表达式四件套：with_columns、group_by、over() 窗口与 when/then/otherwise"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> 表达式四件套：with_columns、group_by、over() 窗口与 when/then/otherwise</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：表达式四件套：with_columns、group_by、over()。</strong></p>
 <p>Polars 的表达力强到你用四个核心积木就能拼出 90% 的复杂商业分析指标：</p>
 <ol><li><strong><code>with_columns()</code></strong>：保留原表所有列，并新增/覆盖列（多个表达式自动并行）。</li><li><strong><code>group_by().agg()</code></strong>：折叠聚合，一个列表里可以同时放过滤聚合、分位数、去重、甚至收集列表。</li><li><strong><code>.over(...)</code></strong>：SQL <code>OVER (PARTITION BY ...)</code> 的 Python 原生化身——<strong>无需先 group_by 再 join 回原表</strong>，直接在表达式里算组内占比、组内排名、组内滞后值。</li><li><strong><code>pl.when(...).then(...).otherwise(...)</code></strong>：向量化多分支条件，彻底替代 <code>np.select</code> 与 <code>apply(axis=1)</code>。</li></ol>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import polars as pl
@@ -1500,8 +1520,11 @@ summary = (
 )
 print(summary.head(8))</code></pre></div>
 <p><strong>窗口函数小窍门</strong>：<code>.over(&quot;region&quot;, order_by=&quot;ts&quot;)</code>（或先 <code>.sort(&quot;ts&quot;)</code> 再 <code>.shift(1).over(&quot;user_id&quot;)</code>）可以一行算出用户“距离上次下单间隔了多少天”，写法简洁且无需 Python 循环。</p>
+<h4 class="sub-h4">核查与边界</h4>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 嵌套类型（List / Struct / Array）与高速字符串正则清洗"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> 嵌套类型（List / Struct / Array）与高速字符串正则清洗</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：嵌套类型（List / Struct / Array）与高速字符串正则清洗。</strong></p>
 <p>现实里的埋点日志、API 返回 JSON 常不是扁平二维表：订单带多标签（<code>List</code>）、事件带嵌套对象（<code>Struct</code>）、向量固定 128 维（<code>Array</code>）。</p>
 <p>传统 Pandas 只能把它们塞进 <code>object</code> 列里用慢吞吞的 <code>apply(lambda d: d[&quot;city&quot;])</code>，而 Polars 提供了<strong>一等原生列式嵌套类型</strong>。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import polars as pl
@@ -1545,9 +1568,12 @@ print(cleaned)
 
 # 需要扁平化做标签维统计时，再 explode()
 print(cleaned.select(&quot;order_id&quot;, &quot;tags&quot;).explode(&quot;tags&quot;))</code></pre></div>
-<p><strong>注意事项</strong>：<code>pl.col(&quot;col&quot;).str.extract_groups(pattern)</code> 可以一次性从一条日志正则里提取多个字段成 <code>Struct</code>，再 <code>.unnest()</code> 展开成多列，比连续跑 5 次 <code>str.extract()</code> 快得多。</p>
+<h4 class="sub-h4">注意事项</h4>
+<p><code>pl.col(&quot;col&quot;).str.extract_groups(pattern)</code> 可以一次性从一条日志正则里提取多个字段成 <code>Struct</code>，再 <code>.unnest()</code> 展开成多列，比连续跑 5 次 <code>str.extract()</code> 快得多。</p>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 高级关联：asof 时序对齐、anti / semi 过滤与连接策略调优"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> 高级关联：asof 时序对齐、anti / semi 过滤与连接策略调优</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：高级关联：asof 时序对齐、anti / semi 过滤与连接策略调优。</strong></p>
 <p>除了常规 <code>inner</code> / <code>left</code> / <code>full</code> 连接，数据分析里有三类关联在 Polars 中表达简洁、性能又远超子查询：</p>
 <ol><li><strong><code>anti</code> join（反连接）</strong>：保留左表中<strong>没有</strong>出现在右表里的行——最适合找“注册但从未下单的用户”“昨日有今日流失的 SKU”“维表缺失的脏外键”。</li><li><strong><code>semi</code> join（半连接）</strong>：保留左表中<strong>至少匹配一次</strong>的行，且<strong>绝不会像 left/inner join 那样因为右表有重复键而把左表行数放大！</strong></li><li><strong><code>join_asof</code>（最近邻时序连接）</strong>：为每一条成交/埋点，精确匹配时间 ≤ 当前时刻的最近一条报价、汇率或用户当时会员等级。</li></ol>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import polars as pl
@@ -1585,8 +1611,11 @@ matched = trades.join_asof(
 print(&quot;ASOF 匹配结果:\n&quot;, matched)</code></pre></div>
 <p><strong>防未来函数铁律</strong>：量化回测、风控特征与归因中使用 <code>join_asof</code> 时，默认锁定 <code>strategy=&quot;backward&quot;</code>，切忌误用 <code>&quot;nearest&quot;</code> 把未来信息泄露到过去（<strong>Look-ahead Bias</strong>）。</p>
 <p>Polars 1.x 起 <code>join(..., validate=&quot;m:1&quot;)</code> 同样支持键唯一断言，养成习惯每条维表关联都写上。</p>
+<h4 class="sub-h4">核查与边界</h4>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 超内存流式引擎：streaming=True 与 sink_parquet 落盘实战"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> 超内存流式引擎：streaming=True 与 sink_parquet 落盘实战</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：streaming=True 与 sink_parquet 落盘实战。</strong></p>
 <p>用 16 GB 内存笔记本清洗 50 GB 原始 CSV/Parquet 时，普通 <code>.collect()</code> 仍可能 OOM。这时轮到 Polars 的<strong>流式执行引擎（Streaming）</strong>出场。</p>
 <p>它把大表切成一批批小块（<strong>Morsel，数据分片</strong>）逐批处理，并用 <strong><code>sink_parquet()</code></strong> 直接落盘，峰值内存可稳压在几百 MB 到 1–2 GB。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import polars as pl
@@ -1621,7 +1650,8 @@ print(&quot;ASOF 匹配结果:\n&quot;, matched)</code></pre></div>
     .collect(engine=&quot;streaming&quot;)
 )</code></pre></div>
 <div class="table-wrap"><table><thead><tr><th>操作类型</th><th>是否适合流式执行</th><th>注意事项</th></tr></thead><tbody><tr><td><code>filter</code> / <code>select</code> / <code>with_columns</code></td><td>极佳（纯逐批流水线）</td><td>峰值内存几乎恒定</td></tr><tr><td>低基数 <code>group_by</code> 聚合</td><td>极佳（流式分片聚合）</td><td>分组键基数极高（如千万级 <code>user_id</code>）时仍需大量哈希表内存</td></tr><tr><td><code>join</code>（小右表）</td><td>良好</td><td>右表能放进内存即可高速流式探测</td></tr><tr><td>全局 <code>sort</code> / 复杂 <code>over()</code> / Python UDF</td><td>易退回内存物化</td><td>建议先用 <code>explain(engine=&quot;streaming&quot;)</code> 确认计划中是否出现 <code>STREAMING</code></td></tr></tbody></table></div>
-<p><strong>工程建议</strong>：处理 50 GB 原始 CSV 时，用 <code>pl.scan_csv(...).sink_parquet(...)</code> 一次流式转码成 Parquet，之后所有分析、关联与重算都会进入秒级体验；如果机器内存极紧且需要海量高基数 <code>GROUP BY / JOIN</code>，可以直接切换下一阶段的 <strong>DuckDB（自动磁盘溢出）</strong>。</p>
+<h4 class="sub-h4">核查与边界</h4>
+<ul><li><strong>工程建议</strong>：处理 50 GB 原始 CSV 时，用 <code>pl.scan_csv(...).sink_parquet(...)</code> 一次流式转码成 Parquet，之后所有分析、关联与重算都会进入秒级体验；如果机器内存极紧且需要海量高基数 <code>GROUP BY / JOIN</code>，可以直接切换下一阶段的 <strong>DuckDB（自动磁盘溢出）</strong>。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 平滑迁移指南：遗留 Pandas 管道迁往 Polars 与 Arrow 零拷贝互操作"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 平滑迁移指南：遗留 Pandas 管道迁往 Polars 与 Arrow 零拷贝互操作</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
 <p>现实项目不可能一夜推翻重写。最稳妥的迁移路线是<strong>“外围不动、热点先行、Arrow 零拷贝桥接、逐段替换”</strong>。</p>
@@ -1656,7 +1686,8 @@ def heavy_transform_via_polars(pdf: pd.DataFrame) -&gt; pd.DataFrame:
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：深入——DuckDB 单机 OLAP 与 SQL-on-Files（第 21–26 课）</h2></section>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 DuckDB 架构：“分析领域的 SQLite”与向量化无服务执行引擎"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> DuckDB 架构：“分析领域的 SQLite”与向量化无服务执行引擎</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<p>如果说 SQLite 用一个单文件干掉了轻量级 OLTP 业务对独立数据库服务的依赖，那么 <strong>DuckDB</strong> 就是<strong>分析型（OLAP）世界里的 SQLite</strong>：<code>pip/uv install duckdb</code> 即可运行，<strong>零服务端进程、零端口、零配置文件</strong>，直接嵌入在你的 Python 脚本、Jupyter 笔记本或命令行里。</p>
+<p><strong>一句话：DuckDB 架构：“分析领域的 SQLite”与向量化无服务执行引擎。</strong></p>
+<ul><li>如果说 SQLite 用一个单文件干掉了轻量级 OLTP 业务对独立数据库服务的依赖，那么 <strong>DuckDB</strong> 就是<strong>分析型（OLAP）世界里的 SQLite</strong>：<code>pip/uv install duckdb</code> 即可运行，<strong>零服务端进程、零端口、零配置文件</strong>，直接嵌入在你的 Python 脚本、Jupyter 笔记本或命令行里。</li></ul>
 <blockquote class="callout">🖼️ <strong>配图占位（P-463）</strong>：<code>assets/illustrations/python-pandas-polars-duckdb-analytics-course/03-duckdb-local-analytics-stack.webp</code>（16:9）—— 单机分析引擎直连本地文件、数据湖与笔记本输出自动化报表架构图。</blockquote>
 <h4 class="sub-h4">为什么 DuckDB 单机分析如此强悍？</h4>
 <ol><li><strong>列式存储 + 向量化执行（Vectorized Execution）</strong>：不同于 Postgres/SQLite 每次处理“一行”（Volcano 逐行模型，虚函数调用开销大），DuckDB 一次处理 <strong>2048 行一列的数据向量</strong>，紧密契合 CPU L1/L2 缓存并充分触发 SIMD 指令。</li><li><strong>多核并行 Morsel 调度</strong>：查询自动拆成小任务块跑满所有 CPU 核，同时动态负载均衡。</li><li><strong>优雅的磁盘溢出（Out-of-Core Spilling）</strong>：遇到大于物理内存的 <code>GROUP BY</code>、<code>JOIN</code> 或 <code>ORDER BY</code>，DuckDB 会把中间哈希表与排序段平滑落盘到临时目录，<strong>慢一点但绝不轻易 OOM 崩溃</strong>——这是它相比纯内存工具最关键的可靠性优势。</li><li><strong>单文件便携数据库（<code>.duckdb</code>）</strong>：既可以直接查外部 Parquet/CSV 不建表，也可以把清洗后的维度表与聚合视图持久化成一个可拷走的 <code>.duckdb</code> 文件。</li></ol>
@@ -1681,9 +1712,12 @@ con_db.sql(&quot;&quot;&quot;
 &quot;&quot;&quot;)
 print(con_db.sql(&quot;SELECT region, SUM(gmv) AS gmv FROM orders_mart GROUP BY region ORDER BY gmv DESC&quot;))
 con_db.close()</code></pre></div>
-<p><strong>边界提醒</strong>：DuckDB 天生为<strong>批量读多写少、大扫描聚合</strong>设计。不要把它用作每秒几百并发小事务插入/点更新的 Web 后端主库（那是 SQLite WAL 或 PostgreSQL 的领地）；但也正因如此，把单机分析报表、数据湖探索和 Parquet ETL 交给 DuckDB 再合适不过。</p>
+<h4 class="sub-h4">边界提醒</h4>
+<p>DuckDB 天生为<strong>批量读多写少、大扫描聚合</strong>设计。不要把它用作每秒几百并发小事务插入/点更新的 Web 后端主库（那是 SQLite WAL 或 PostgreSQL 的领地）；但也正因如此，把单机分析报表、数据湖探索和 Parquet ETL 交给 DuckDB 再合适不过。</p>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 SQL-on-Files：零加载直查 CSV / JSON / Parquet / Excel 与通配符 Glob"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> SQL-on-Files：零加载直查 CSV / JSON / Parquet / Excel 与通配符 Glob</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：SQL-on-Files。</strong></p>
 <p>DuckDB 最让数据分析师惊艳的功能是 <strong>SQL-on-Files</strong>：你根本不需要先 <code>CREATE TABLE</code> 导入数据，也不用先把文件全量塞进 RAM，直接把文件路径、甚至<strong>通配符 Glob 与 Hive 分区目录</strong>写进 <code>FROM</code> 子句就能开查。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import duckdb
 
@@ -1738,8 +1772,12 @@ duckdb -c &quot;SUMMARIZE SELECT * FROM &#x27;data/orders_1m.parquet&#x27;;&quot
 <p><code>SUMMARIZE</code> 一行语句就能输出每一列的最小/最大值、近似去重基数、均值、分位数（q25/q50/q75）与空值比例，拿到任何陌生大文件时，第一句先跑它。</p>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 DuckDB 现代 SQL 语法：EXCLUDE、REPLACE、QUALIFY、ASOF、PIVOT 与 FILTER"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> DuckDB 现代 SQL 语法：EXCLUDE、REPLACE、QUALIFY、ASOF、PIVOT 与 FILTER</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：DuckDB 现代 SQL 语法。</strong></p>
 <p>如果你习惯了传统 MySQL / Hive SQL 里又臭又长的子查询嵌套和手写 40 个列名，DuckDB 的“友好的现代 SQL（Friendly SQL）”可大幅简化分析 SQL。</p>
-<div class="table-wrap"><table><thead><tr><th>现代语法</th><th>解决的问题</th><th>传统 SQL 的痛苦写法</th></tr></thead><tbody><tr><td><code>SELECT * EXCLUDE (col)</code></td><td>去掉敏感列或临时辅助列</td><td>手动敲出剩余 48 个列名</td></tr><tr><td><code>SELECT * REPLACE (expr AS col)</code></td><td>原地清洗/转换某一列类型或脱敏</td><td>同样要手写全部列名</td></tr><tr><td><code>GROUP BY ALL</code> / <code>ORDER BY ALL</code></td><td>免去在 GROUP BY 里复制粘贴长表达式</td><td>每次改 SELECT 都要同步改 GROUP BY</td></tr><tr><td><code>QUALIFY</code></td><td>直接按窗口函数结果过滤 Top-N</td><td>必须再套一层 <code>WITH cte AS (...) SELECT * FROM cte WHERE rn &lt;= 3</code></td></tr><tr><td><code>FILTER (WHERE ...)</code></td><td>一次扫描做多口径条件聚合</td><td>写满屏 <code>SUM(CASE WHEN ... THEN ... ELSE 0 END)</code></td></tr><tr><td><code>PIVOT / UNPIVOT</code></td><td>行列透视互转</td><td>十几行 <code>MAX(CASE WHEN ...)</code></td></tr><tr><td><code>ASOF JOIN</code></td><td>时序最近邻匹配</td><td>低效的相关子查询或不等值笛卡尔积</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>现代语法</th><th>解决的问题</th><th>传统 SQL 的痛苦写法</th></tr></thead><tbody><tr><td><code>SELECT * EXCLUDE (col)</code></td><td>去掉敏感列或临时辅助列</td><td>手动敲出剩余 48 个列名</td></tr><tr><td><code>SELECT * REPLACE (expr AS col)</code></td><td>原地清洗/转换某一列类型或脱敏</td><td>同样要手写全部列名</td></tr><tr><td><code>GROUP BY ALL</code> / <code>ORDER BY ALL</code></td><td>免去在 GROUP BY 里复制粘贴长表达式</td><td>每次改 SELECT 都要同步改 GROUP BY</td></tr><tr><td><code>QUALIFY</code></td><td>直接按窗口函数结果过滤 Top-N</td><td>必须再套一层 <code>WITH cte AS (...) SELECT * FROM cte WHERE rn &lt;= 3</code></td></tr><tr><td><code>FILTER (WHERE ...)</code></td><td>一次扫描做多口径条件聚合</td><td>写满屏 <code>SUM(CASE WHEN ... THEN ... ELSE 0 END)</code></td></tr><tr><td><code>PIVOT / UNPIVOT</code></td><td>行列透视互转</td><td>十几行 <code>MAX(CASE WHEN ...)</code></td></tr></tbody></table></div>
+<h4 class="sub-h4">核查与边界</h4>
+<p>| <code>ASOF JOIN</code> | 时序最近邻匹配 | 低效的相关子查询或不等值笛卡尔积 |</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import duckdb
 
 con = duckdb.connect()
@@ -1782,6 +1820,7 @@ print(con.sql(pivot_sql))</code></pre></div>
 <p>这些语法不仅大幅缩短代码行数，而且完全是 SQL 声明式优化器原生执行的——例如 <code>APPROX_COUNT_DISTINCT</code> 基于 HyperLogLog 算法，在亿级日志上估算 UV 误差仅 ~1% 左右，内存却只需要几 KB。</p>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课 Python 无缝集成：零拷贝查询 Pandas / Polars / Arrow 并双向写回"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-plus">【进阶精通】</span> Python 无缝集成：零拷贝查询 Pandas / Polars / Arrow 并双向写回</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：零拷贝查询 Pandas / Polars / Arrow 并双向写回。</strong></p>
 <p>DuckDB 与 Python 生态的融合几乎无感：<strong>只要作用域里有 Pandas、Polars 或 PyArrow 变量名，DuckDB SQL 就能直接 <code>FROM 变量名</code> 查询它</strong>。</p>
 <p>背后走的是 <strong>Arrow / C Data Interface</strong>（跨语言直接传内存指针的零拷贝协议），不会先把表导出成 CSV 再读回来。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import duckdb
@@ -1828,10 +1867,13 @@ filtered = con.execute(
     [target_region, min_amt],
 ).pl()
 print(filtered)</code></pre></div>
-<p><strong>性能优化提醒</strong>：在结果集很大时，永远不要调用 <code>.fetchall()</code>（会把数百万行装箱成 Python <code>list[tuple]</code> 迅速耗尽内存）；一律用 <code>.pl()</code>、<code>.arrow()</code> 或 <code>COPY (...) TO &#x27;out.parquet&#x27;</code> 直接落盘。</p>
+<h4 class="sub-h4">性能优化提醒</h4>
+<p>在结果集很大时，永远不要调用 <code>.fetchall()</code>（会把数百万行装箱成 Python <code>list[tuple]</code> 迅速耗尽内存）；一律用 <code>.pl()</code>、<code>.arrow()</code> 或 <code>COPY (...) TO &#x27;out.parquet&#x27;</code> 直接落盘。</p>
 </div></article>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="plus" data-title="第 25 课 连接外部生态：S3 / MinIO / R2、MotherDuck、Iceberg 与 Postgres Attach"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-plus">【进阶精通】</span> 连接外部生态：S3 / MinIO / R2、MotherDuck、Iceberg 与 Postgres Attach</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
-<p>现代分析很少只面对本地一个硬盘。DuckDB 的<strong>扩展机制（Extensions）与 <code>ATTACH</code> 语法</strong>让它化身为万能“分析联邦网关”：你可以从自己的笔记本直接用 SQL 关联本地 Parquet、云端 S3 对象存储里的 Iceberg/Delta 表，以及只读库里的 PostgreSQL 业务维表！</p>
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：连接外部生态：S3 / MinIO / R2、MotherDuck。</strong></p>
+<ul><li>现代分析很少只面对本地一个硬盘。 DuckDB 的<strong>扩展机制（Extensions）与 <code>ATTACH</code> 语法</strong>让它化身为万能“分析联邦网关”：你可以从自己的笔记本直接用 SQL 关联本地 Parquet、云端 S3 对象存储里的 Iceberg/Delta 表，以及只读库里的 PostgreSQL 业务维表！</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- 1. 访问 S3 / MinIO / Cloudflare R2（开启 httpfs 与安全 Secret 管理，勿硬编码密钥）
 INSTALL httpfs;
 LOAD httpfs;
@@ -1972,6 +2014,8 @@ assert_parquet_quality(&quot;data/orders_1m.parquet&quot;)</code></pre></div>
 <p>记住四维必查清单：<strong>唯一性（主键无重）、完整性（关键列无空）、值域有效性（范围/枚举合法）、体量稳定性（行数与均值环比不骤降骤增）</strong>。</p>
 </div></article>
 <article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="plus" data-title="第 28 课 内存剖析与分块 ETL：tracemalloc、memray 与 out-of-core 稳健模式"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-plus">【进阶精通】</span> 内存剖析与分块 ETL：tracemalloc、memray 与 out-of-core 稳健模式</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：tracemalloc、memray 与 out-of-core 稳健模式。</strong></p>
 <p>写大文件脚本时，光看“现在占多少内存”远远不够，往往是在某个 <code>merge</code> 或 <code>sort</code> 时<strong>峰值内存飙升到平时 3–5 倍</strong>，触发系统 OOM Killer。学会科学测量内存峰值，才能精准瘦身。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import tracemalloc
 import pandas as pd
@@ -2007,7 +2051,9 @@ print(f&quot;华东分块累计订单={total_rows:,}, GMV={total_gmv:,.2f}&quot;
 <ul><li>每块目标大小控制在 5 万–50 万行（约 30 MB–200 MB 未压缩内存），过小则调度开销高，过大则失去分块省内存效果。</li><li>写盘时用 <code>pq.ParquetWriter</code> 统一固定 Schema 逐块 <code>write_table()</code>，并在 <code>finally</code> 中安全关闭句柄（最好先写到 <code>.tmp</code> 临时文件，全部成功后再 <code>os.replace()</code> 原子改名，防止中途崩溃留下损坏半成品）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="第 29 课 自动化报表交付：openpyxl / xlsxwriter 多表精排 Excel 与样式模板"><div class="lesson-head"><h3 class="lesson-title">第 29 课 <span class="badge badge-core">【核心必学】</span> 自动化报表交付：openpyxl / xlsxwriter 多表精排 Excel 与样式模板</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
-<p>无论数据技术多先进，业务方每天打开的依然很可能是 <strong>Excel 工作簿</strong>。用 <code>df.to_excel()</code> 直接裸导出的表格没有列宽、没有千分位、表头丑陋、长数字变科学计数法——而用 <strong><code>xlsxwriter</code></strong>（写入速度快、支持原生图表与条件格式）只需多写 30 行辅助函数，就能交付媲美咨询公司的精排多 Sheet 报表。</p>
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：无论数据技术多先进，业务方每天打开的依然很可能是 Excel 工作簿。</strong></p>
+<ul><li><strong>。 用 <code>df.to_excel()</code> 直接裸导出的表格没有列宽、没有千分位、表头丑陋、长数字变科学计数法——而用 </strong><code>xlsxwriter</code>**（写入速度快、支持原生图表与条件格式）只需多写 30 行辅助函数，就能交付媲美咨询公司的精排多 Sheet 报表。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from pathlib import Path
 import pandas as pd
 import polars as pl
@@ -2075,9 +2121,13 @@ with pd.ExcelWriter(out_xlsx, engine=&quot;xlsxwriter&quot;) as writer:
     writer.sheets[&quot;区域总览&quot;].insert_chart(&quot;G2&quot;, chart)
 
 print(&quot;已生成精排 Excel:&quot;, out_xlsx)</code></pre></div>
-<div class="table-wrap"><table><thead><tr><th>库选型</th><th>读写能力</th><th>大文件速度</th><th>最佳用途</th></tr></thead><tbody><tr><td><code>xlsxwriter</code></td><td>仅写（不支持修改已有文件）</td><td>快（支持 <code>constant_memory</code> 模式）</td><td>自动化新生成多 Sheet 精美报表 + 内嵌图表</td></tr><tr><td><code>openpyxl</code></td><td>读 + 改 + 写</td><td>中等</td><td>基于公司既有美观 <code>.xlsx</code> 模板填数并保留原有格式</td></tr><tr><td><code>fastexcel</code> / <code>calamine</code></td><td>仅读（Rust 编写）</td><td><strong>极快（快 10×）</strong></td><td>Polars / Pandas 快速读入大型历史 Excel 报表</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>库选型</th><th>读写能力</th><th>大文件速度</th><th>最佳用途</th></tr></thead><tbody><tr><td><code>xlsxwriter</code></td><td>仅写（不支持修改已有文件）</td><td>快（支持 <code>constant_memory</code> 模式）</td><td>自动化新生成多 Sheet 精美报表 + 内嵌图表</td></tr><tr><td><code>openpyxl</code></td><td>读 + 改 + 写</td><td>中等</td><td>基于公司既有美观 <code>.xlsx</code> 模板填数并保留原有格式</td></tr></tbody></table></div>
+<h4 class="sub-h4">核查与边界</h4>
+<p>| <code>fastexcel</code> / <code>calamine</code> | 仅读（Rust 编写） | <strong>极快（快 10×）</strong> | Polars / Pandas 快速读入大型历史 Excel 报表 |</p>
 </div></article>
 <article class="lesson-card" id="lesson-30" data-lesson="lesson-30" data-tag="core" data-title="第 30 课 HTML / PDF 简报生成、定时 CLI 任务与无头自动化调度"><div class="lesson-head"><h3 class="lesson-title">第 30 课 <span class="badge badge-core">【核心必学】</span> HTML / PDF 简报生成、定时 CLI 任务与无头自动化调度</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-30" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：HTML / PDF 简报生成、定时 CLI 任务与无头自动化调度。</strong></p>
 <p>Excel 适合让同事自己再筛选透视，而面向管理层的晨报/周报更适合<strong>零门槛打开的 HTML 单页简报或 PDF</strong>，并由命令行 CLI 定时自动产出，彻底告别每天早上 9 点手滑复制粘贴。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># src/daily_brief_cli.py
 import argparse
@@ -2131,6 +2181,8 @@ if __name__ == &quot;__main__&quot;:
 <ul><li><strong>Linux / macOS Cron</strong>：<code>0 8 * * 1-5 cd /opt/py-analytics-lab &amp;&amp; uv run python src/daily_brief_cli.py --input data/orders_1m.parquet &gt;&gt; logs/brief.log 2&gt;&amp;1</code></li><li><strong>Windows 任务计划程序</strong>：执行 <code>uv.exe run python src/daily_brief_cli.py --input data/orders_1m.parquet</code>，记得勾选“起始于”项目根目录。</li><li><strong>GitHub Actions / CI 定时</strong>：使用 <code>schedule: cron</code> 配合 Secrets 注入对象存储只读凭据，跑完直接把脱敏汇总报告推送到企业微信/飞书机器人 Webhook（严禁把含 PII 明细发往公网群！）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="plus" data-title="第 31 课 交互式探索可视化：Plotly 与 Altair 衔接 DuckDB / Polars 大结果集聚合"><div class="lesson-head"><h3 class="lesson-title">第 31 课 <span class="badge badge-plus">【进阶精通】</span> 交互式探索可视化：Plotly 与 Altair 衔接 DuckDB / Polars 大结果集聚合</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：交互式探索可视化。</strong></p>
 <p>一个高频新手错误是：<strong>把 1,000 万行原始明细直接塞进 Plotly / Matplotlib / Altair 画散点图</strong>——会导致浏览器卡死白屏、生成的 HTML 文件高达 500 MB，而且几百万个点叠在一起根本看不出分布。</p>
 <p>正确的“现代大表可视化范式”只有一条铁律：<strong>永远让 DuckDB / Polars 先在后端把千万行聚合成几百到几千个统计点（时间桶、分箱直方图、Top-N 汇总），再把轻量结果集交给 Plotly / Altair 交互渲染。</strong></p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import duckdb
@@ -2184,7 +2236,9 @@ chart = (
 )
 chart.save(&quot;reports/amount_hist.html&quot;)
 print(&quot;已导出交互图：reports/gmv_trend.html 与 reports/amount_hist.html&quot;)</code></pre></div>
-<div class="table-wrap"><table><thead><tr><th>绘图库</th><th>核心优势</th><th>离线注意</th></tr></thead><tbody><tr><td>Plotly Express</td><td>交互体验好、图型全（折线/热力/漏斗/地图）</td><td>需完全离线交付时传 <code>include_plotlyjs=True</code>（HTML 会多 ~3 MB）</td></tr><tr><td>Altair (Vega-Lite)</td><td>声明式语法极简洁，与 Polars 原生兼容</td><td>同样支持导出 JSON 规范嵌进前端应用或 Marimo</td></tr><tr><td>Matplotlib / Seaborn</td><td>出版级静态矢量图（PDF/SVG/论文报告）</td><td>大量点建议改用 <code>hexbin</code> / <code>hist2d</code> 密度图避免重叠</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>绘图库</th><th>核心优势</th><th>离线注意</th></tr></thead><tbody><tr><td>Plotly Express</td><td>交互体验好、图型全（折线/热力/漏斗/地图）</td><td>需完全离线交付时传 <code>include_plotlyjs=True</code>（HTML 会多 ~3 MB）</td></tr><tr><td>Altair (Vega-Lite)</td><td>声明式语法极简洁，与 Polars 原生兼容</td><td>同样支持导出 JSON 规范嵌进前端应用或 Marimo</td></tr></tbody></table></div>
+<h4 class="sub-h4">核查与边界</h4>
+<p>| Matplotlib / Seaborn | 出版级静态矢量图（PDF/SVG/论文报告） | 大量点建议改用 <code>hexbin</code> / <code>hist2d</code> 密度图避免重叠 |</p>
 </div></article>
 <article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="career" data-title="第 32 课 毕业实战（5,000 万行电商日志本地数据湖）与资深数据分析师面试 10 题"><div class="lesson-head"><h3 class="lesson-title">第 32 课 <span class="badge badge-career">【求职考证】</span> 毕业实战（5,000 万行电商日志本地数据湖）与资深数据分析师面试 10 题</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">毕业综合实战：单机扛下 5,000 万行多文件电商日志湖</h4>
@@ -2332,6 +2386,85 @@ if __name__ == &quot;__main__&quot;:
 <summary>10. 在设计面向业务方的自动化日报管道时，除了代码跑通，你还会加哪三道防线？</summary><div class='qa-body'>
 <ol><li><strong>数据质量闸门</strong>：Pandera/DuckDB 校验主键唯一、空值率、枚举值域与行数环比漂移（如 &gt; 30% 即阻断告警）；</li><li><strong>幂等与原子写入</strong>：先写 <code>.tmp</code> 成功后再 <code>os.replace</code>，失败重试不留双倍或半截文件；</li><li><strong>安全与脱敏</strong>：密钥走环境变量不入 Git，报告与日志中 PII 强制掩码或仅输出聚合指标。</li></ol>
 </div></details>
+<h4 class="sub-h4">Lv1｜零基础最小版</h4>
+<p>做什么：用 Pandas 清洗电商订单日志，去重、校验金额并生成分区级质量摘要。</p>
+<p>最低版本：Python 3.11+、Pandas 2.x。建文件：<code>python -c &quot;from pathlib import Path; Path(&#x27;order_quality.py&#x27;).write_text(&#x27;&#x27;, encoding=&#x27;utf-8&#x27;)&quot;</code>。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import pandas as pd
+
+raw = pd.DataFrame([
+    {&quot;event_id&quot;: &quot;E1&quot;, &quot;user_id&quot;: &quot;U1&quot;, &quot;amount_cents&quot;: 12900, &quot;event_time&quot;: &quot;2026-12-01T10:00:00Z&quot;},
+    {&quot;event_id&quot;: &quot;E1&quot;, &quot;user_id&quot;: &quot;U1&quot;, &quot;amount_cents&quot;: 12900, &quot;event_time&quot;: &quot;2026-12-01T10:00:00Z&quot;},
+    {&quot;event_id&quot;: &quot;E2&quot;, &quot;user_id&quot;: &quot;U2&quot;, &quot;amount_cents&quot;: -100, &quot;event_time&quot;: &quot;2026-12-01T10:01:00Z&quot;},
+    {&quot;event_id&quot;: &quot;E3&quot;, &quot;user_id&quot;: &quot;U3&quot;, &quot;amount_cents&quot;: 8800, &quot;event_time&quot;: &quot;2026-12-01T10:02:00Z&quot;},
+])
+
+def clean_orders(frame: pd.DataFrame) -&gt; tuple[pd.DataFrame, dict]:
+    out = frame.copy()
+    # 先复制再修改，避免链式赋值告警并保护原始快照
+    before = len(out)
+    out[&quot;event_time&quot;] = pd.to_datetime(out[&quot;event_time&quot;], utc=True)
+    duplicate = int(out[&quot;event_id&quot;].duplicated().sum())
+    out = out.drop_duplicates(&quot;event_id&quot;, keep=&quot;first&quot;)
+    bad = out[&quot;amount_cents&quot;] &lt; 0
+    rejected = int(bad.sum())
+    # 负数金额隔离而不是改成 0，便于下游核对退款协议
+    out = out.loc[~bad].copy()
+    out[&quot;day&quot;] = out[&quot;event_time&quot;].dt.strftime(&quot;%Y-%m-%d&quot;)
+    summary = {&quot;input&quot;: before, &quot;duplicate&quot;: duplicate, &quot;negative&quot;: rejected,
+               &quot;output&quot;: len(out), &quot;gmv_cents&quot;: int(out[&quot;amount_cents&quot;].sum())}
+    assert summary[&quot;input&quot;] == summary[&quot;output&quot;] + duplicate + rejected
+    return out, summary
+
+clean, report = clean_orders(raw)
+print(report)</code></pre></div>
+<p>运行：<code>python order_quality.py</code>。预期输出：<code>{&#x27;input&#x27;: 4, &#x27;duplicate&#x27;: 1, &#x27;negative&#x27;: 1, &#x27;output&#x27;: 2, &#x27;gmv_cents&#x27;: 21700}</code>。</p>
+<p>真实报错：把负金额直接替换成 0 会让退款协议金额消失，且对账不闭合；修法：原样隔离到拒绝表并保留原因码，再输出行数守恒摘要。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">lakehouse-analytics/
+├── ingestion/{landing,staging,dedupe}/
+├── transforms/{clean,enrich,aggregate}/
+├── formats/{parquet,arrow,iceberg}/
+├── engines/{pandas,polars,duckdb}/
+├── quality/{schema,reconcile,freshness}/
+├── reports/{daily_gmv,cohort,exceptions}/
+└── configs/{datasets,partitions,retention}/</code></pre></div>
+<p>增量层使用 PyArrow 流式扫描 Parquet 批次，检查空值、重复主键与分区日期范围，避免把整表装入内存。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import tempfile
+from pathlib import Path
+import pyarrow as pa
+import pyarrow.dataset as ds
+
+def scan_quality(path: str) -&gt; dict:
+    table = ds.dataset(path, format=&quot;parquet&quot;)
+    rows = bad_amount = 0
+    seen = set()
+    duplicates = 0
+    # 分小批次流式读取，5,000 万行也不会一次性撑爆内存
+    for batch in table.to_batches(batch_size=2):
+        ids = batch.column(&quot;event_id&quot;).to_pylist()
+        amounts = batch.column(&quot;amount_cents&quot;).to_pylist()
+        # 跨批次维护主键集合，防止重复记录落在不同批次时漏检
+        for event_id, amount in zip(ids, amounts):
+            rows += 1
+            if event_id in seen:
+                duplicates += 1
+            seen.add(event_id)
+            if amount is None or amount &lt; 0:
+                bad_amount += 1
+    return {&quot;rows&quot;: rows, &quot;duplicates&quot;: duplicates, &quot;bad_amount&quot;: bad_amount}
+
+with tempfile.TemporaryDirectory() as tmp:
+    out = Path(tmp) / &quot;orders&quot;
+    out.mkdir()
+    table = pa.table({&quot;event_id&quot;: [&quot;E1&quot;, &quot;E1&quot;, &quot;E2&quot;, &quot;E3&quot;],
+                      &quot;amount_cents&quot;: [12900, 12900, -100, 8800]})
+    # 写成 Parquet 分区后走与生产相同的 dataset 扫描路径
+    ds.write_dataset(table, out, format=&quot;parquet&quot;)
+    print(scan_quality(str(out)))</code></pre></div>
+<p>运行：把 Lv2 片段存为 <code>scan_quality.py</code> 后执行 <code>python scan_quality.py</code>。预期输出：<code>{&#x27;rows&#x27;: 4, &#x27;duplicates&#x27;: 1, &#x27;bad_amount&#x27;: 1}</code>。</p>
+<h4 class="sub-h4">Lv3｜准上线加固清单</h4>
+<ul><li>配置隔离：对象存储密钥和查询令牌用环境变量；删除用户标识或映射到不可逆代理键，临时目录按任务隔离。</li><li>可观测：每个转换记录输入/输出行数、字节数、分区、耗时和拒绝原因；数据血缘包含代码与 schema 版本。</li><li>稳定性：按 Parquet 批次流式处理并限制内存，超时/重试有幂等任务键；输出先写临时目录再原子替换。</li><li>安全：SQL 只读授权与参数化，日志禁止打印原始行；共享报告只展示聚合值，PII 映射表单独加密。</li><li>质量门禁：主键唯一、金额非负、枚举、空值、新鲜度和行数环比阈值全部通过；失败保留拒绝样本并阻断下游。</li><li>回滚：分区采用 CoW 新快照而非原地覆盖，发布保留时间旅行点；口径错误可回退，删除请求覆盖历史快照。</li></ul>
+<p>验收：① 行数守恒满足输入=输出+重复+拒绝；② 批次扫描不会因单分区损坏而静默输出部分成功。 简历示例：搭建 5,000 万行 Parquet 本地数据湖，流式质量门禁吞吐提升 3.2 倍，重复订单落入结果的比例降至 0。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-33" data-lesson="lesson-33" data-tag="core" data-title="附录 A 引擎速查矩阵与语法对照表（Pandas 2.x / Polars / DuckDB）"><div class="lesson-head"><h3 class="lesson-title">附录 A 引擎速查矩阵与语法对照表（Pandas 2.x / Polars / DuckDB）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-33" /><span>已学完</span></label></div><div class="lesson-body">
@@ -2394,7 +2527,7 @@ if __name__ == &quot;__main__&quot;:
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>工程要点与常用工具</h2></section>
 <ol><li><strong>拿到陌生大文件三秒体检术</strong>：别急着 <code>pd.read_csv()</code> 硬扛。先用终端跑一句 <code>duckdb -c &quot;SUMMARIZE SELECT * FROM &#x27;file.parquet&#x27;;&quot;</code>，一秒摸清总行数、每列类型、空值率、基数与异常极值。</li><li><strong>CSV 一次性入湖铁律</strong>：只要某个 CSV 会被读取超过 2 次，立刻用 DuckDB 一行转成按时间排序的 ZSTD Parquet，后面所有探索、复盘和报表全部提速 10 倍以上。</li><li><strong>写盘永远用“原子替换”</strong>：定时产出 <code>mart.parquet</code> 或 <code>report.xlsx</code> 时，先写到 <code>mart.parquet.tmp</code>，校验行数 &gt; 0 且 Schema 合格后，再 <code>os.replace(&quot;mart.parquet.tmp&quot;, &quot;mart.parquet&quot;)</code>——杜绝脚本中途被杀留下半截损坏文件污染下游。</li><li><strong>给 <code>groupby</code> 和 <code>merge</code> 装“安全带”</strong>：Pandas <code>groupby</code> 加 <code>observed=True</code>，维表 <code>merge</code> 加 <code>validate=&quot;many_to_one&quot;</code>；DuckDB 关联前跑一句 <code>SELECT COUNT(*), COUNT(DISTINCT k) FROM dim</code>。</li><li><strong>警惕 <code>preserve_insertion_order</code> 偷吃内存</strong>：在 DuckDB 做不需要保持原文件行序的大表聚合或 <code>COPY</code> 转码时，加上 <code>SET preserve_insertion_order = false;</code>，内存峰值经常直降 30%–50%。</li><li><strong>把 <code>uv.lock</code> 提交 Git，把 <code>data/</code> 挡在门外</strong>：永远在项目启动第一分钟写好 <code>.gitignore</code>，并在 README 里留下“一条 <code>uv run python src/make_sample_data.py</code> 即可跑通全链路”的脱敏合成数据入口。</li></ol>
-<h3 id="sec-7-2073" class="sub-h3">常见故障复盘</h3>
+<h3 id="sec-7-2242" class="sub-h3">常见故障复盘</h3>
 <details class="qa-box">
 <summary>案例 1：月度营收突然“暴涨 18%”，全员开会找增长原因，结果是维表拉链表漏了过滤</summary><div class='qa-body'>
 <p><strong>现场还原</strong>：某电商分析脚本把订单明细表（1,200 万行）左关联商品价格维表，脚本没加 <code>validate=&quot;many_to_one&quot;</code> 也没有比对关联前后行数。上周数仓上线了商品改价历史记录，维表里 15% 的 SKU 出现了 2 条以上记录，导致订单金额被无声重复计入。</p>
@@ -2404,7 +2537,7 @@ if __name__ == &quot;__main__&quot;:
 <details class="qa-box">
 <summary>案例 2：按 <code>user_id</code> 做 Hive 分区写出一百万个小文件，磁盘没满 inode 先爆了</summary><div class='qa-body'>
 <p><strong>现场还原</strong>：同事觉得“以后按用户查订单方便”，用 <code>partition_by=[&quot;user_id&quot;]</code> 导出了一批 20 GB 的历史订单 Parquet。半小时后不仅写入卡死，连 <code>ls</code> 与目录清理都非常缓慢，服务器报 <code>No space left on device</code>（实则是 inode 耗尽）。</p>
-<p><strong>根因与修复</strong>：Hive 分区只适用于低基数、高频过滤列（如 <code>dt</code> 或 <code>year_month</code> + <code>region</code>），绝对禁止对高基数 ID 分区；单文件目标大小控制在 64 MB–512 MB。对已产生的小文件碎片，用 DuckDB 批量 <code>read_parquet</code> 读取后再按 <code>dt</code> 重写压缩（Compaction）。</p>
+<ul><li><strong>根因与修复</strong>：Hive 分区只适用于低基数、高频过滤列（如 <code>dt</code> 或 <code>year_month</code> + <code>region</code>），绝对禁止对高基数 ID 分区；单文件目标大小控制在 64 MB–512 MB。 对已产生的小文件碎片，用 DuckDB 批量 <code>read_parquet</code> 读取后再按 <code>dt</code> 重写压缩（Compaction）。</li></ul>
 </div></details>
 <details class="qa-box">
 <summary>案例 3：把未脱敏客户 CSV 直接塞进 Notebook 并误推到团队 Git 仓库</summary><div class='qa-body'>
@@ -2418,21 +2551,21 @@ if __name__ == &quot;__main__&quot;:
 <p><strong>根因与修复</strong>：所有时间戳字段入湖时强制带明确时区（<code>UTC</code>），输出业务自然日指标时显式 <code>.dt.tz_convert(&quot;Asia/Shanghai&quot;).dt.date</code>。</p>
 <p>DuckDB 写法为 <code>ts AT TIME ZONE &#x27;UTC&#x27; AT TIME ZONE &#x27;Asia/Shanghai&#x27;</code>，并在字段名体现口径（如 <code>paid_at_utc</code> vs <code>biz_date_bj</code>）。</p>
 </div></details>
-<h3 id="sec-7-2118" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-2287" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>CSV</code></strong></td><td>Comma-Separated Values</td><td>逗号分隔纯文本表格，Excel 和代码都能直接读写</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>RAM</code></strong></td><td>Random Access Memory</td><td>运行内存（内存条）：程序干活时的临时桌面，断电数据清空</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>S3</code></strong></td><td>Simple Storage Service</td><td>对象存储协议标准，用来存图片、视频和备份</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>OLAP</code></strong></td><td>Online Analytical Processing</td><td>分析型查询：扫海量历史数据做汇总报表</td></tr><tr><td><strong><code>ETL</code></strong></td><td>Extract, Transform, Load</td><td>数据搬运三步：抽取 → 清洗加工 → 装入数仓</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr><tr><td><strong><code>SKU</code></strong></td><td>Stock Keeping Unit</td><td>最小库存单位（如“红色 L 码”算一个 SKU）</td></tr><tr><td><strong><code>GMV</code></strong></td><td>Gross Merchandise Volume</td><td>成交总额流水，不等于真正到手的净利润</td></tr><tr><td><strong><code>OLTP</code></strong></td><td>Online Transaction Processing</td><td>交易型数据库：扛下单/扣款等高频小事务</td></tr><tr><td><strong><code>NVMe</code></strong></td><td>Non-Volatile Memory Express</td><td>固态硬盘高速通信协议，比老式 SATA 快数倍</td></tr><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr></tbody></table></div>
-<h3 id="sec-7-2138" class="sub-h3">精通级毕业验收项目与交付标准（Python 现代数据分析栈精通：Pandas 2.x、Polars、DuckDB、Arrow 与 Parquet 大文件实战（32 课 + 3 附录））</h3>
+<h3 id="sec-7-2307" class="sub-h3">精通级毕业验收项目与交付标准（Python 现代数据分析栈精通：Pandas 2.x、Polars、DuckDB、Arrow 与 Parquet 大文件实战（32 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：围绕一组真实/脱敏样本数据完成清洗、指标建模、可视化看板或实验检验报告。核心检验术语：<code>CSV</code>、<code>OOM</code>、<code>RAM</code>、<code>JSON</code>。</li><li><strong>安全与边界红线</strong>：严守用户隐私脱敏与数据最小可见原则。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>口径唯一明确、可一键重跑复现，并写清结论的适用边界与反例</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>直接拿均值下结论，忽略辛普森悖论、幸存者偏差与脏数据</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-8"><h2>专题精修：Python 数据分析的关键判据与可复现验收</h2></section>
-<h3 id="sec-8-2151" class="sub-h3">现行基线</h3>
+<h3 id="sec-8-2320" class="sub-h3">现行基线</h3>
 <ul><li>Pandas 2.x 与 Python 3.11+ 组合处理单机表格，Polars/DuckDB 用于需要更高吞吐或 SQL 的本地分析；PySpark 3.x/4.x 生产主线使用 SparkSession 与 DataFrame/Spark SQL，RDD 作为底层基础与教学视角。Notebook 结果必须能固化为可重复脚本和依赖锁。</li></ul>
-<h3 id="sec-8-2155" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-8-2324" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>Pandas 去重用 drop_duplicates，不是 drop_duplicated；日期标准化首选 pd.to_datetime(errors="coerce") 后显式检查缺失。</li><li>plt.plot 绘制折线，plt.hist 才绘制直方图；多子图用 fig, axes 管理并调用 tight_layout。</li><li>Matplotlib 设置中文字体后同时设置 axes.unicode_minus=False，避免负号显示方框。</li><li>JSON 对象用 {}、数组用 []；已为字符串的数据不再重复 json.dumps；pyecharts 区间配置键是 label，不是拼写错误键。</li><li>不要以 map 作为变量名覆盖内置函数；pyecharts 离线部署要配置本地 ECharts 资源并核验版本。</li><li>RDD 的 reduce/take/count 已是 Action，返回值不能再 .collect()；parallelize 的参数为 numSlices。现代 Spark 优先 DataFrame/Spark SQL。</li></ul>
-<h3 id="sec-8-2164" class="sub-h3">易混概念对照</h3>
+<h3 id="sec-8-2333" class="sub-h3">易混概念对照</h3>
 <div class="table-wrap"><table><thead><tr><th>易混概念 A</th><th>易混概念 B</th><th>核心区别</th><th>实战取舍</th></tr></thead><tbody><tr><td>Pandas</td><td>Polars</td><td>Pandas 生态广并支持大量交互接口</td><td>Polars 提供列式表达式与查询优化，应按数据规模和团队依赖选择。</td></tr><tr><td>drop_duplicates</td><td>错误拼写 drop_duplicated</td><td>只有 drop_duplicates 是 Pandas 方法</td><td>应指定 subset 与 keep 并核对重复行数量。</td></tr><tr><td>plt.plot</td><td>plt.hist</td><td>plot 展示有序点之间的趋势</td><td>hist 对连续数值分箱统计频数，坐标轴语义不同。</td></tr><tr><td>DataFrame</td><td>RDD</td><td>DataFrame 带 schema 并经 Catalyst 优化</td><td>RDD 是更底层对象与函数 API，新生产作业优先 DataFrame。</td></tr><tr><td>Action</td><td>Transformation</td><td>转换构造惰性计划，Action 才触发计算</td><td>Action 已返回结果时不能继续调用 collect。</td></tr></tbody></table></div>
-<h3 id="sec-8-2174" class="sub-h3">术语核对</h3>
+<h3 id="sec-8-2343" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>DataFrame</td><td>Two-dimensional Labeled Data Structure</td><td>带行列标签的二维数据表</td></tr><tr><td>Series</td><td>Labeled One-dimensional Array</td><td>带索引的一维数据列</td></tr><tr><td>PySpark</td><td>Python API for Apache Spark</td><td>通过 Python 驱动 Spark 分布式计算的接口</td></tr><tr><td>RDD</td><td>Resilient Distributed Dataset</td><td>Spark 的底层容错分布式数据集抽象</td></tr><tr><td>DAG</td><td>Directed Acyclic Graph</td><td>Catalyst/Spark 将计算计划组织成有向无环图</td></tr><tr><td>ETL</td><td>Extract Transform Load</td><td>抽取、转换、加载的数据处理流程</td></tr></tbody></table></div>
-<h3 id="sec-8-2185" class="sub-h3">最小验证命令</h3>
+<h3 id="sec-8-2354" class="sub-h3">最小验证命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python -m pip install pandas matplotlib pyecharts pyspark
 # 预期：依赖安装完成，pip check 无冲突
 jupyter lab
@@ -2441,11 +2574,11 @@ python analytics.py --input data/orders.csv --output dist/report.json
 # 预期：清洗与指标脚本退出码 0 并产生报告
 python -m unittest -q
 # 预期：清洗规则、日期转换和聚合结果测试通过</code></pre></div>
-<h3 id="sec-8-2198" class="sub-h3">操作顺序与通过证据</h3>
+<h3 id="sec-8-2367" class="sub-h3">操作顺序与通过证据</h3>
 <ol><li><strong>隔离数据与依赖</strong>：创建项目环境，固定输入文件哈希与随机种子，安装 Pandas、Matplotlib 与可选 Spark。 通过证据：<code>pip check</code> 通过，输入版本与输出目录可追溯。</li><li><strong>复核清洗规则</strong>：构造含重复订单、非法日期与缺失值的样本，运行去重与 pd.to_datetime。 通过证据：重复数与非法日期数能解释，异常值不被静默改成伪造日期。</li><li><strong>复核图表与页面</strong>：对同一样本分别输出直方图和折线图，再生成 pyecharts HTML 并断网打开。 通过证据：图表类型与问题匹配，中文和负号正常，标签键正确，离线资源可见。</li><li><strong>验证 Spark 计算</strong>：用小数据运行 SparkSession DataFrame 聚合，再对照纯 Python 结果。 通过证据：numSlices 与分区符合设置，Action 只调用一次，结果与本地基线一致。</li></ol>
-<h3 id="sec-8-2205" class="sub-h3">工具链选择</h3>
+<h3 id="sec-8-2374" class="sub-h3">工具链选择</h3>
 <div class="table-wrap"><table><thead><tr><th>工具链</th><th>验证动作</th><th>通过证据</th></tr></thead><tbody><tr><td>JupyterLab</td><td>逐单元运行并 Restart &amp; Run All</td><td>从空内核重跑结果一致</td></tr><tr><td>Pandas + Matplotlib</td><td><code>python analytics.py --input ...</code></td><td>清洗后指标与非交互图片生成</td></tr><tr><td>pyecharts</td><td>断网打开生成 HTML</td><td>本地资源加载，label 配置生效</td></tr><tr><td>Spark local / 集群</td><td><code>spark-submit</code> 或本地 Python 脚本</td><td>任务成功，DataFrame 结果与本机样本一致</td></tr></tbody></table></div>
-<h3 id="sec-8-2214" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-8-2383" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">Notebook 到可复现脚本</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ Notebook 到可复现脚本                                                          │
@@ -2542,7 +2675,7 @@ python -m unittest -q
 │                                       ▼                                        │
 │ [输出] 测量 shuffle、内存与输出正确性                                          │
 └────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h3 id="sec-8-2344" class="sub-h3">可运行案例：Pandas 清洗与 Spark DataFrame 对照</h3>
+<h3 id="sec-8-2513" class="sub-h3">可运行案例：Pandas 清洗与 Spark DataFrame 对照</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import pandas as pd
 
 raw = pd.DataFrame({
@@ -2556,16 +2689,15 @@ summary = clean.groupby(&quot;order_date&quot;, dropna=False)[&quot;amount&quot;
 print(clean.to_dict(&quot;records&quot;))
 print(summary.to_dict())</code></pre></div>
 <p><strong>预期结果</strong>：重复 A1 只保留一行；bad-date 转为 NaT 并进入缺失检查；聚合按日期汇总金额。上线前需把解析失败行写入质量表并决定拒绝或修正规则。</p>
-<h3 id="sec-8-2363" class="sub-h3">真实报错与修复</h3>
+<h3 id="sec-8-2532" class="sub-h3">真实报错与修复</h3>
 <ul><li><strong>AttributeError: 'DataFrame' object has no attribute 'drop_duplicated'</strong>：改为 drop_duplicates(subset=...)，并回归重复计数。</li><li><strong>KeyError: 'date'</strong>：检查原始列名、去空白与 schema；使用映射而非盲改列名，缺失列显式报错。</li><li><strong>TypeError: reduce() takes 2 positional arguments</strong>：检查 Spark Action 返回值；reduce 已是 Action，不再链式 collect。</li><li><strong>AnalyticsError: local ECharts asset missing</strong>：核对离线资产路径与许可证，不依赖远程 CDN；页面加载失败时查看浏览器控制台与 Network。</li></ul>
-<h3 id="sec-8-2370" class="sub-h3">老工程师的边界提醒</h3>
+<h3 id="sec-8-2539" class="sub-h3">老工程师的边界提醒</h3>
 <ul><li>先定义事实粒度和去重主键，再计算比率；避免把不同粒度的表直接连接造成指标膨胀。</li><li>Notebook 是实验记录，不是部署单元；生产任务入口应是可测试脚本或调度作业。</li><li>图表必须有单位、样本数量与时间范围；截断坐标轴和不标口径会误导结论。</li><li>Spark 调试先在小样本本地模式验证 schema 与聚合，再观察 shuffle、分区倾斜和失败任务日志。</li></ul>
 <blockquote class="callout callout-warning"><strong>安全与合规边界</strong>：分析数据必须合法授权并最小化身份字段；上传云端或 Notebook 分享前脱敏。数据结论注明样本、口径与不确定性，不用于医疗、金融等高风险决策的自动裁决；外部图表资源遵守许可证并固定版本。</blockquote>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "bd_pdp_v1", "total": 35, "doneKey": "bd_pdp_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

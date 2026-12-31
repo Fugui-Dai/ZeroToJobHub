@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -298,6 +297,127 @@
 <p>毕业项目应覆盖 OWASP Top 10、现代 API Top 10、CSP/SRI、JWT、SSRF、文件上传、GraphQL 和供应链，并展示原工具 <code>owasp_risk_checklist.html</code> 的自检结果。最终交付不是“找到多少问题”，而是证明团队能持续发现、修复、回归和监控风险。所有测试只在本地与授权环境，完成后清理临时服务、合成数据和测试账号。</p>
 <p>为了让毕业审查真正可复现，还应建立证据索引：按风险编号关联代码位置、配置快照、请求号、日志摘录、修复提交、回归结果和复核人，并记录审查日期、依赖版本与工具版本。若某项控制依赖人工流程，就写清审批人、频率、留痕位置和失效时的补偿控制；若某项证据来自本地靶场，则标注环境边界，不能外推为生产结论。交付前由未参与测试的同事按索引复跑至少一个拒绝用例和一个正常用例，确认修复没有破坏兼容性。</p>
 <p>最后给出已修复、已缓解、接受风险和待确认四类清单，为每项明确负责人、截止日期与复验条件。只有证据、责任和复核闭环齐全，报告才能支持上线决策，而不是停留在漏洞数量统计。</p>
+<h4 class="sub-h4">Lv1｜零基础最小版（Python 3.11+）</h4>
+<p><strong>做什么</strong>：把白盒审查发现整理成可复现的证据台账，自动检查每条发现是否有定位证据、合成复现、最小修复与回归结果，并按风险分排序。脚本只处理本地合成数据，不连接任何真实系统。Python 3.11+ 标准库即可运行。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir -p web-review &amp;&amp; cd web-review
+python --version
+cat &gt; finding_triage.py &lt;&lt;&#x27;PY&#x27;
+from dataclasses import dataclass
+
+REQUIRED = (&quot;fid&quot;, &quot;title&quot;, &quot;severity&quot;, &quot;evidence&quot;, &quot;repro&quot;, &quot;fix&quot;, &quot;regression&quot;)
+SEVERITY_WEIGHT = {&quot;critical&quot;: 4, &quot;high&quot;: 3, &quot;medium&quot;: 2, &quot;low&quot;: 1}
+
+@dataclass(frozen=True)
+class Finding:
+    fid: str
+    title: str
+    severity: str
+    evidence: str
+    repro: str
+    fix: str
+    regression: str
+    residual: str
+
+def validate(finding: Finding) -&gt; list[str]:
+    # 每条发现必须有可定位证据与回归结果，口头描述不算可审计证据
+    missing = [name for name in REQUIRED if not str(getattr(finding, name)).strip()]
+    if not finding.evidence.startswith((&quot;file:&quot;, &quot;config:&quot;, &quot;log:&quot;)):
+        missing.append(&quot;evidence_not_locatable&quot;)
+    # 合成复现必须是本地只读步骤，不能指向真实生产地址或真实用户数据
+    if &quot;prod.&quot; in finding.repro or &quot;http://&quot; in finding.repro:
+        missing.append(&quot;repro_scope_unsafe&quot;)
+    if not finding.regression.endswith(&quot;PASS&quot;):
+        missing.append(&quot;regression_not_passed&quot;)
+    return missing
+
+def priority(finding: Finding) -&gt; int:
+    # 严重度乘影响范围：跨租户或批量导出类问题权重翻倍，优先安排修复
+    scope = 2 if any(key in finding.title for key in (&quot;跨租户&quot;, &quot;批量导出&quot;)) else 1
+    return SEVERITY_WEIGHT[finding.severity] * scope
+
+findings = [
+    Finding(&quot;V-01&quot;, &quot;订单详情跨租户读取&quot;, &quot;high&quot;,
+            &quot;file:orders/api.py:118&quot;, &quot;本地合成账号 A 请求 B 的订单返回 200&quot;,
+            &quot;查询强制带 tenant_id 并增加负例断言&quot;,
+            &quot;tests/test_tenant_isolation.py::test_get_order PASS&quot;, &quot;低：历史缓存需复核&quot;),
+    Finding(&quot;V-02&quot;, &quot;日志包含完整手机号&quot;, &quot;medium&quot;,
+            &quot;log:access.log:42&quot;, &quot;本地 mock 请求触发日志输出&quot;,
+            &quot;统一脱敏中间件，仅保留后四位&quot;,
+            &quot;tests/test_log_mask.py::test_phone_masked PASS&quot;, &quot;无&quot;),
+    Finding(&quot;V-03&quot;, &quot;缺少 HSTS 响应头&quot;, &quot;low&quot;,
+            &quot;config:nginx.conf:19&quot;, &quot;本地 curl 仅检查跳转响应头&quot;,
+            &quot;HTTPS 响应追加 HSTS 并设置合理 max-age&quot;,
+            &quot;tests/test_headers.py::test_hsts PASS&quot;, &quot;内网旧客户端观察兼容&quot;),
+]
+
+problems = {item.fid: validate(item) for item in findings if validate(item)}
+ranked = sorted(findings, key=priority, reverse=True)
+order = &quot;,&quot;.join(item.fid for item in ranked)
+print(
+    f&quot;TRIAGE={&#x27;PASS&#x27; if not problems else &#x27;FAIL&#x27;} findings={len(findings)} &quot;
+    f&quot;high={sum(1 for item in findings if priority(item) &gt;= 6)} blocked={len(problems)} order={order}&quot;
+)
+raise SystemExit(1 if problems else 0)
+PY
+python finding_triage.py</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">TRIAGE=PASS findings=3 high=1 blocked=0 order=V-01,V-02,V-03</code></pre></div>
+<p><strong>故意改错看坑</strong>：把 <code>V-01</code> 的 <code>evidence</code> 改成空字符串后重跑，输出变为 <code>TRIAGE=FAIL findings=3 high=1 blocked=1 order=...</code> 且退出码为 1。原因是缺少能定位到文件行的证据，他人无法复核；修法：补齐 <code>file:行号</code> 与复现步骤，再重新跑回归确认 <code>PASS</code>。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">whitebox-review-kit/
+├── scope/authorization.md          # 授权范围、环境与数据边界
+├── inventory/routes.yaml           # 入口、身份、数据与下游清单
+├── checks/authz_cases.json         # 合成账号与跨租户负例
+├── checks/headers_cases.json       # CSP/HSTS/Cookie 基线
+├── scripts/report_gate.py          # 证据字段与风险排序门禁
+├── scripts/header_audit.py         # 本地响应头基线检查
+├── evidence/                       # 脱敏请求号、日志与快照
+├── tests/                          # 修复后的自动化回归
+└── reports/                        # 给开发/管理/法务的分级摘要</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>分层</th><th>职责</th><th>失败边界</th></tr></thead><tbody><tr><td><code>scope/authorization.md</code></td><td>明确授权目标、环境与数据边界</td><td>超出授权范围的验证一律不执行</td></tr><tr><td><code>scripts/report_gate.py</code></td><td>校验证据字段、风险排序与报告脱敏</td><td>缺证据或重复结论不得写入报告</td></tr><tr><td><code>scripts/header_audit.py</code></td><td>本地校验 CSP、HSTS 与 Cookie 基线</td><td>任一弱头或缺失头未清零不得关单</td></tr></tbody></table></div>
+<p><code>scripts/header_audit.py</code> 只在本地校验合成响应头，确保修复报告中的安全头不是“口头已加”：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 本地响应头基线检查：只读取合成响应头字典，不向任何真实站点发请求
+BASELINE = {
+    &quot;strict-transport-security&quot;: lambda value: &quot;max-age=&quot; in value
+    and int(value.split(&quot;max-age=&quot;)[1].split(&quot;;&quot;)[0]) &gt;= 15552000,
+    &quot;content-security-policy&quot;: lambda value: &quot;default-src &#x27;self&#x27;&quot; in value
+    and &quot;frame-ancestors &#x27;none&#x27;&quot; in value,
+    &quot;x-content-type-options&quot;: lambda value: value.lower() == &quot;nosniff&quot;,
+    &quot;referrer-policy&quot;: lambda value: value in {&quot;no-referrer&quot;, &quot;strict-origin-when-cross-origin&quot;},
+}
+
+def audit(headers: dict[str, str]) -&gt; list[str]:
+    problems = []
+    # 逐项检查缺失或弱配置，避免只看单个分数漏掉关键响应头
+    for name, check in BASELINE.items():
+        value = headers.get(name)
+        if value is None:
+            problems.append(f&quot;missing:{name}&quot;)
+        elif not check(value):
+            problems.append(f&quot;weak:{name}&quot;)
+    # Cookie 属性单独检查，防止会话标识被脚本读取或明文传输
+    cookie = headers.get(&quot;set-cookie&quot;, &quot;&quot;)
+    for attr in (&quot;HttpOnly&quot;, &quot;Secure&quot;, &quot;SameSite=Lax&quot;):
+        if attr not in cookie:
+            problems.append(f&quot;cookie_missing:{attr}&quot;)
+    return problems
+
+sample_headers = {
+    &quot;strict-transport-security&quot;: &quot;max-age=31536000; includeSubDomains&quot;,
+    &quot;content-security-policy&quot;: &quot;default-src &#x27;self&#x27;; frame-ancestors &#x27;none&#x27;&quot;,
+    &quot;x-content-type-options&quot;: &quot;nosniff&quot;,
+    &quot;referrer-policy&quot;: &quot;strict-origin-when-cross-origin&quot;,
+    &quot;set-cookie&quot;: &quot;sid=local-demo; HttpOnly; Secure; SameSite=Lax&quot;,
+}
+issues = audit(sample_headers)
+print(&quot;HEADER_AUDIT=PASS missing=0 weak=0&quot; if not issues else &quot;HEADER_AUDIT=FAIL &quot; + &quot;,&quot;.join(issues))
+raise SystemExit(1 if issues else 0)</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">HEADER_AUDIT=PASS missing=0 weak=0</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固清单（Production Readiness Gate）</h4>
+<ul><li class="task-item"><label><input type="checkbox" /> <span><strong>配置隔离</strong>：审查环境使用独立合成账号与本地配置；真实密钥、生产连接串和用户数据不进入报告、截图或测试夹具，仓库只保留 <code>.env.example</code>。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>可观测</strong>：每条发现绑定 <code>request_id</code>、文件行号、复现时间和回归结果；日志摘录前先脱敏手机号、邮箱、令牌与 Cookie，审计记录保留操作者与复核人。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>稳定性</strong>：复现脚本设置超时与只读开关，不执行破坏性写操作；数据修复先在备份副本演练并限定批次，确认可回滚后再进入人工审批。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>安全底线</strong>：严格限定在本人编写或书面授权的本地靶场，不做未授权扫描；报告用合成数据，不粘贴真实凭据，不把猜测夸大成漏洞。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>交付与回滚</strong>：报告按“已修复、已缓解、接受风险、待确认”四类列出负责人、截止日期与复验条件；上线失败时可回退上一版配置与代码。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>CI 门禁</strong>：把授权范围检查、证据字段完整性、响应头基线与跨租户负例接入流水线，任一关键证据缺失或回归失败即阻断合并。</span></label></li></ul>
+<p><strong>可测验收</strong>：① 将任意高风险发现的证据字段置空，<code>report_gate</code> 必须返回非零并指出缺失字段；② 在合成响应头中移除 HSTS、放宽 CSP 并去掉 Cookie 的 Secure 属性，<code>header_audit</code> 稳定报告 3 项问题且不改动任何真实服务。</p>
+<p>简历量化表述：交付 1 套可复现白盒审查包，覆盖 3 类高危发现与自动化回归，使证据缺失与弱响应头在上线前 100% 被门禁拦截。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录与自测</h2></section>
 <article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="core" data-title="附录 A：官方资料与上线检查矩阵"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方资料与上线检查矩阵 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
@@ -364,13 +484,13 @@
 <p>修复要回到数据流根因：输出编码在对应上下文，数据库参数化，服务端每资源授权，浏览器只有额外防护。不要用示例中的破坏性脚本或真实个人数据，所有验证限自有靶场。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-591" class="sub-h3">一、实战经验 3 条保命绝招</h3>
+<h3 id="sec-7-749" class="sub-h3">一、实战经验 3 条保命绝招</h3>
 <p>第一，任何权限问题先问“服务端从哪里得到当前用户、租户和资源归属”，不要从前端参数找答案。第二，任何输出先问“这个字段真的需要给这个调用者吗”，列表、详情、导出、搜索和缓存都要一致。第三，任何安全修复都配一条旧代码失败、新代码通过的回归测试，否则重构时很容易复发。测试只针对本地或书面授权的自有资产。</p>
-<h3 id="sec-7-595" class="sub-h3">二、常见失误复盘：五种最常见的假修复</h3>
+<h3 id="sec-7-753" class="sub-h3">二、常见失误复盘：五种最常见的假修复</h3>
 <p>第一种是只在页面隐藏删除按钮，API 仍可越权；第二种是只过滤单引号，排序参数和动态表名仍可拼接；第三种是 JWT 写了 <code>admin</code> 就永久信任，角色撤销后令牌仍有效；第四种是 SSRF 只检查 <code>localhost</code> 字符串，重定向和解析 IP 仍能进入内网；第五种是发现密钥后只删文件，没有吊销、轮换和调用日志检查。排查顺序：先限制入口与会话，保全必要日志，再修复根因、轮换凭据并跑回归。</p>
-<h3 id="sec-7-599" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-757" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 OWASP Top 10 与 API Security Top 10、ASVS、Cheat Sheet、本地只绑定 <code>127.0.0.1</code> 的靶场、<code>pip-audit</code> 或 <code>npm audit</code>、<code>gitleaks</code>、本地自动化回归与安全响应头检查。组合口诀：先划授权边界，再画数据流和信任边界；服务端强制归属与字段白名单；参数化、转义、隔离和最小权限；用本地回归把每条修复钉死，最后用日志、限流和应急闭环验证控制一直有效。</p>
-<h3 id="sec-7-604" class="sub-h3">附：Web 安全纵深防御请求链路图</h3>
+<h3 id="sec-7-762" class="sub-h3">附：Web 安全纵深防御请求链路图</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">客户端请求
    │
    ▼
@@ -384,13 +504,12 @@
    │
    ▼
 [数据与审计] 最小权限数据库账号 + 敏感字段脱敏 + 结构化审计日志（可追溯）</code></pre></div>
-<h3 id="sec-7-624" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-782" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>CSP</code></strong></td><td>Content Security Policy</td><td>网页安全响应头，限制页面只能加载可信来源资源</td></tr><tr><td><strong><code>JWT</code></strong></td><td>JSON Web Token</td><td>带签名防篡改的电子通行证，常保存登录态</td></tr><tr><td><strong><code>SSRF</code></strong></td><td>Server-Side Request Forgery</td><td>服务端请求伪造：诱骗服务器访问自己内网地址</td></tr><tr><td><strong><code>OWASP</code></strong></td><td>Open Worldwide App. Security Project</td><td>权威 Web 安全组织，每年发布常见漏洞清单 Top 10</td></tr><tr><td><strong><code>GraphQL</code></strong></td><td>GraphQL</td><td>前端按需声明返回字段的查询接口规范</td></tr><tr><td><strong><code>SRI</code></strong></td><td>Subresource Integrity</td><td>给外部 JS/CSS 加指纹校验防被篡改</td></tr><tr><td><strong><code>CSRF</code></strong></td><td>Cross-Site Request Forgery</td><td>跨站请求伪造：坏网站借已登录浏览器偷发请求</td></tr><tr><td><strong><code>CORS</code></strong></td><td>Cross-Origin Resource Sharing</td><td>浏览器同源安全放行规则，前后端不同域名常报它</td></tr><tr><td><strong><code>XSS</code></strong></td><td>Cross-Site Scripting</td><td>跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>SBOM</code></strong></td><td>Software Bill of Materials</td><td>软件物料清单：列出程序用到的全部第三方依赖和版本</td></tr><tr><td><strong><code>REST</code></strong></td><td>Representational State Transfer</td><td>最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE）</td></tr><tr><td><strong><code>RAG</code></strong></td><td>Retrieval-Augmented Generation</td><td>检索增强生成：先搜私域资料再让 AI 照着答，少瞎编</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "sec_owasp_v1", "total": 32, "doneKey": "sec_owasp_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

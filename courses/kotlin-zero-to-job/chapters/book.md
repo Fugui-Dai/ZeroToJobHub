@@ -123,13 +123,15 @@ my-kotlin-app/
 
 #### 2026 Kotlin 基线：2.x 至 2.5 演进线与 JDK 双轨
 
-Kotlin 2.0 起 K2 编译器成为主线，2.x 到 2.5 的演进重点是编译稳定性、跨平台工具链与与 Gradle/Android/Spring 的兼容；具体最新稳定小版本、Kotlin/Native 与 Compose 编译器配套以 kotlinlang.org 官方兼容表为准，不要背某个博客里的补丁号。新项目选当前受支持的 Kotlin 2.x 稳定线，老项目仍可暂时保留旧编译器和 JDK 8/11 兼容环境，但必须规划升级。
+- Kotlin 2.0 起 K2 编译器成为主线，2.x 到 2.5 的演进重点是编译稳定性、跨平台工具链与与 Gradle/Android/Spring 的兼容；具体最新稳定小版本、Kotlin/Native 与 Compose 编译器配套以 kotlinlang.org 官方兼容表为准，不要背某个博客里的补丁号。
+- 新项目选当前受支持的 Kotlin 2.x 稳定线，老项目仍可暂时保留旧编译器和 JDK 8/11 兼容环境，但必须规划升级。
 
-JDK 侧采用双轨：**JDK 21 LTS** 是主线教学与服务器常用基线，**Java 25 LTS** 可在 2026 新项目中评估；企业老工程常见的 JDK 8/11/17 按框架兼容矩阵保留。Android 项目还要同时看 AGP、Kotlin 与 Compose 编译器的版本矩阵，Gradle 的 Java toolchain 和 Android Studio 内嵌 JDK 不能各自为战。升级前先跑 `./gradlew test` 与 K2 警告，锁定编译器版本、依赖锁与 CI 镜像，再验证反射、注解处理和序列化行为；不要只把 `kotlin_version` 改大就宣布完成。
-
+- JDK 侧采用双轨：**JDK 21 LTS** 是主线教学与服务器常用基线，**Java 25 LTS** 可在 2026 新项目中评估；企业老工程常见的 JDK 8/11/17 按框架兼容矩阵保留。
+- Android 项目还要同时看 AGP、Kotlin 与 Compose 编译器的版本矩阵，Gradle 的 Java toolchain 和 Android Studio 内嵌 JDK 不能各自为战。
+- 升级前先跑 `./gradlew test` 与 K2 警告，锁定编译器版本、依赖锁与 CI 镜像，再验证反射、注解处理和序列化行为；不要只把 `kotlin_version` 改大就宣布完成。
 ### 第 3 课 `【零基础必修】` 极简程序结构与 Gradle 构建脚本
 
-第一次建好 Kotlin 项目，左侧文件树会冒出一堆 `.kts`、`gradlew`、`src/main/kotlin`——别慌，你今天只需要盯住**2 个文件**：写代码的 `Main.kt` 和管依赖的 `build.gradle.kts`（类似 Python 的 `pyproject.toml` 或前端的 `package.json`）。
+- 第一次建好 Kotlin 项目，左侧文件树会冒出一堆 `.kts`、`gradlew`、`src/main/kotlin`——别慌，你今天只需要盯住**2 个文件**：写代码的 `Main.kt` 和管依赖的 `build.gradle.kts`（类似 Python 的 `pyproject.toml` 或前端的 `package.json`）。
 
 #### 最小可动手步骤（1-2-3）
 
@@ -182,18 +184,21 @@ BUILD SUCCESSFUL in 2s
 </details>
 
 ### 第 4 课 `【核心必学】` 一眼看懂 Kotlin vs Java（离线对照器）
+**一句话：一眼看懂 Kotlin vs Java（离线对照器）。**
 
 打开下面的离线交互对照器，点一点左侧常见写法（变量、空安全、数据类、协程），直观感受 Kotlin 替你省掉了多少样板代码。看完后我们就正式进入阶段二，亲手写第一批 Kotlin 语法。
 
 <!-- WIDGET:kotlin_java_compare -->
 
+- 把 Kotlin 和 Java 放在同一张表里看，不是“谁取代谁”。
+- Java 生态成熟、JVM 字节码和库兼容，企业老项目大量使用；Kotlin 在 JVM 上可调用 Java 库，提供空安全、data class、sealed class、扩展函数、默认参数、协程和更简洁的集合操作，适合 Android、服务端和 Gradle 脚本。
+- Kotlin 2.x 的 K2 编译器带来更快编译和更一致的语义，JDK 21 LTS 是常见新项目基线，JDK 17/25 LTS 及老项目 JDK 8/11/17 兼容要按团队实际选择，不能把所有项目统一升级。
 
-把 Kotlin 和 Java 放在同一张表里看，不是“谁取代谁”。Java 生态成熟、JVM 字节码和库兼容，企业老项目大量使用；Kotlin 在 JVM 上可调用 Java 库，提供空安全、data class、sealed class、扩展函数、默认参数、协程和更简洁的集合操作，适合 Android、服务端和 Gradle 脚本。Kotlin 2.x 的 K2 编译器带来更快编译和更一致的语义，JDK 21 LTS 是常见新项目基线，JDK 17/25 LTS 及老项目 JDK 8/11/17 兼容要按团队实际选择，不能把所有项目统一升级。
+- 对照时重点记语义差异：`val` 是只读引用但对象内部仍可能可变；`String?` 与 `String` 在类型层区分空值，平台类型来自 Java 时要显式处理；`data class` 自动生成 `equals/hashCode/toString/copy`，但有数组或可变字段时要谨慎；`Object` 映射为 `Any`，`void` 映射为 `Unit`；Kotlin 默认类为 final，开放继承需要 `open`；扩展函数是静态分发，不是修改原类。
+- 协程不是免费多线程，仍在 Dispatcher 上运行，阻塞 I/O 要切到合适调度器并处理取消。
 
-对照时重点记语义差异：`val` 是只读引用但对象内部仍可能可变；`String?` 与 `String` 在类型层区分空值，平台类型来自 Java 时要显式处理；`data class` 自动生成 `equals/hashCode/toString/copy`，但有数组或可变字段时要谨慎；`Object` 映射为 `Any`，`void` 映射为 `Unit`；Kotlin 默认类为 final，开放继承需要 `open`；扩展函数是静态分发，不是修改原类。协程不是免费多线程，仍在 Dispatcher 上运行，阻塞 I/O 要切到合适调度器并处理取消。
-
-学习/迁移策略：新模块可先用 Kotlin，共享模型和接口保持 Java 互操作，逐步替换，不要一次重写全仓库；配置好 Kotlin 版本、JDK toolchain、Gradle 和 IDE，使用 `./gradlew test` 验证。验收产出是一段同时包含 Java 调用 Kotlin、Kotlin 调用 Java 和空安全边界的示例及测试；错误做法是把 Kotlin 当“更短 Java”滥用 `!!`、全局作用域和隐式阻塞，或在团队没准备好构建工具时强行全量迁移。
-
+- 学习/迁移策略：新模块可先用 Kotlin，共享模型和接口保持 Java 互操作，逐步替换，不要一次重写全仓库；配置好 Kotlin 版本、JDK toolchain、Gradle 和 IDE，使用 `./gradlew test` 验证。
+- 验收产出是一段同时包含 Java 调用 Kotlin、Kotlin 调用 Java 和空安全边界的示例及测试；错误做法是把 Kotlin 当“更短 Java”滥用 `!!`、全局作用域和隐式阻塞，或在团队没准备好构建工具时强行全量迁移。
 ## 阶段二：核心语法基石与“空安全”铁律（第 5–9 课）
 
 ### 第 5 课 `【零基础必修】` `val` vs `var` 与类型推断
@@ -388,7 +393,7 @@ loading...
 
 <details class="ztjh-deepdive" open><summary>想深入了解原理 / 进阶规范（选读）</summary>
 
-在高频循环或热路径调用高阶函数时加上 `inline`，编译器会把 Lambda 体直接“复制粘贴”到调用处，避免每次调用都新建一个匿名对象产生内存分配与 GC 压力（标准库的 `let` / `apply` / `filter` 都是这么写的）。但不要给体积极大的函数随便加 `inline`，否则会让生成的字节码膨胀。
+- 在高频循环或热路径调用高阶函数时加上 `inline`，编译器会把 Lambda 体直接“复制粘贴”到调用处，避免每次调用都新建一个匿名对象产生内存分配与 GC 压力（标准库的 `let` / `apply` / `filter` 都是这么写的）。 但不要给体积极大的函数随便加 `inline`，否则会让生成的字节码膨胀。
 
 </details>
 
@@ -735,8 +740,9 @@ fun main() {
 | 自定义委托 | `getValue/setValue` 运算符 | 持久化、校验、缓存 | 明确线程与异常边界 |
 
 ### 第 28 课 `【进阶精通】` enums、data、sealed、object、inner 与 value class 全景
+**一句话：enums、data、sealed、object、inner 与。**
 
-`enum class` 表示有限常量集合；`data class` 是数据载体；`sealed` 封闭层级便于穷尽 `when`；`object` 是单例；`inner class` 持有外部实例；`value class` 用编译期包装减少部分装箱开销。不要把 `inner` 与普通嵌套类混淆，也不要用 `object` 保存不可控全局状态。
+- `enum class` 表示有限常量集合；`data class` 是数据载体；`sealed` 封闭层级便于穷尽 `when`；`object` 是单例；`inner class` 持有外部实例；`value class` 用编译期包装减少部分装箱开销。 不要把 `inner` 与普通嵌套类混淆，也不要用 `object` 保存不可控全局状态。
 
 | 类型 | 是否有固定实例 | 典型场景 | 易错点 |
 | :--- | :--- | :--- | :--- |
@@ -746,7 +752,6 @@ fun main() {
 | `object` | 单实例 | 无状态工具/单例 | 共享可变状态要注意线程安全 |
 | `inner class` | 持有外部实例 | 需要访问外部成员 | 可能延长外部对象生命周期 |
 | `value class` | 编译器包装 | 类型安全的 Id/金额单位 | 运行时装箱与接口边界按编译器行为验证 |
-
 ### 第 29 课 `【进阶精通】` Kotlin ↔ Java：KClass、类对象与 JVM 注解
 
 `Foo::class` 是 Kotlin 的 `KClass`；需要 Java `Class` 时写 `Foo::class.java`，对象上可用 `obj.javaClass`。Java 侧的 `Foo.class` / `obj.getClass()` 返回 `java.lang.Class`，三者不要混写。
@@ -760,11 +765,12 @@ fun main() {
 }
 ```
 
-预期输出包含 `String` 与 `java.lang.String`。跨 Java 边界时，平台类型 `String!` 可能为 null；显式变量类型用 `String?` 并检查。需要 JVM 静态入口/重载/字段暴露时，按场景使用 `@JvmStatic`、`@JvmOverloads`、`@JvmField`，不要为了“Java 能看见”到处乱加。
+- 预期输出包含 `String` 与 `java.lang.String`。 跨 Java 边界时，平台类型 `String!` 可能为 null；显式变量类型用 `String?` 并检查。
+- 需要 JVM 静态入口/重载/字段暴露时，按场景使用 `@JvmStatic`、`@JvmOverloads`、`@JvmField`，不要为了“Java 能看见”到处乱加。
 
 ### 第 30 课 `【进阶精通】` Flow、StateFlow、SharedFlow 与背压
 
-冷流每次 `collect` 才执行上游；`flowOn` 只改变上游调度器，不改变下游 collector。`StateFlow` 是需要当前值的状态热流，`SharedFlow` 是广播热流；二者都要受生命周期管理。Android UI 用 `repeatOnLifecycle` 收集，一次性事件不要伪装成永久状态。
+- 冷流每次 `collect` 才执行上游；`flowOn` 只改变上游调度器，不改变下游 collector。 `StateFlow` 是需要当前值的状态热流，`SharedFlow` 是广播热流；二者都要受生命周期管理。 Android UI 用 `repeatOnLifecycle` 收集，一次性事件不要伪装成永久状态。
 
 ```text
 【冷流与热流】
@@ -805,11 +811,24 @@ fun main() {
 
 最小闭环：UI 只发事件，ViewModel 持有 `StateFlow<UiState>`，Repository 负责 I/O，收集端绑定生命周期，测试注入假仓库。
 
+#### Lv1｜零基础最小版（10 分钟跑通，保留原 MVP 核心）
+
 ```kotlin
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
 sealed interface UiState {
     data object Loading : UiState
     data class Ready(val items: List<String>) : UiState
     data class Failed(val message: String) : UiState
+}
+
+interface Repository {
+    suspend fun load(): List<String>
 }
 
 class ListViewModel(private val repo: Repository) : ViewModel() {
@@ -817,6 +836,7 @@ class ListViewModel(private val repo: Repository) : ViewModel() {
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     fun load() {
+        // UI 只读取不可变状态，网络请求交给 Repository 并在 ViewModel 作用域内启动
         viewModelScope.launch {
             _state.value = UiState.Loading
             _state.value = runCatching { repo.load() }
@@ -824,14 +844,73 @@ class ListViewModel(private val repo: Repository) : ViewModel() {
                     onSuccess = { UiState.Ready(it) },
                     onFailure = { UiState.Failed(it.message ?: "unknown") }
                 )
+            // runCatching 把成功与失败都收敛为显式状态，避免页面同时出现加载和错误
         }
     }
 }
 ```
 
-验收：配置变更后状态不丢；页面销毁时任务取消；失败走 `Failed`；UI 不使用 `GlobalScope`；测试能断言 Loading→Ready/Failed。把这段与 `repeatOnLifecycle`、`collectLatest` 串起来，就是现代 Kotlin 协程/Flow 的就业级最小闭环。
+- 验收：配置变更后状态不丢；页面销毁时任务取消；失败走 `Failed`；UI 不使用 `GlobalScope`；测试能断言 Loading→Ready/Failed。 把这段与 `repeatOnLifecycle`、`collectLatest` 串起来，就是现代 Kotlin 协程/Flow 的就业级最小闭环。
 
 > **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：用强类型 DTO 和协程超时对齐服务端契约。
+
+最低版本：Kotlin 2.0+（K2）、JDK 17+（推荐 JDK 21 LTS）、Android Gradle Plugin 8.x。把代码保存为 `ListViewModel.kt`，在测试中注入返回固定列表或抛错的假 Repository。预期输出：正常时状态依次为 `Loading → Ready`，异常时为 `Loading → Failed`；页面销毁后协程自动取消，无 `GlobalScope`。
+故意改错：把 `viewModelScope.launch` 换成 `GlobalScope.launch`（报错/现象：旋转屏幕或退出页面后请求仍在运行，回调重复触发甚至泄漏内存）；原因是 `GlobalScope` 不随 ViewModel 生命周期取消；修法：恢复 `viewModelScope`，页面层用 `repeatOnLifecycle` 收流并用 `collectLatest` 防旧结果覆盖新状态。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+android-feed/
+├── app/src/main/java/com/example/feed/{ui,viewmodel,data,domain}/
+├── core/{network,database,designsystem}/
+├── app/src/test/java/com/example/feed/
+├── gradle/libs.versions.toml
+├── gradle.properties
+└── .github/workflows/android.yml
+```
+
+| 层 | 职责 | Kotlin 约束 |
+|---|---|---|
+| UI | 只观察不可变 `UiState` 并发事件 | 不直接访问网络或数据库 |
+| ViewModel | 取消、重试、状态归约 | 不滥用 `GlobalScope` |
+| Data/Repository | 超时、缓存与错误映射 | 不把底层异常直接泄漏给 UI |
+
+关键增量 `feed/FeedFlow.kt`：超时有界、失败有址，并在取消时向上游传播。
+
+```kotlin
+package feed
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.flow.timeout
+import kotlinx.coroutines.Dispatchers
+import kotlin.time.Duration.Companion.seconds
+
+sealed interface FeedResult<out T> {
+    data class Success<T>(val value: T) : FeedResult<T>
+    data class Failure(val code: String, val message: String) : FeedResult<Nothing>
+}
+
+fun <T> Flow<T>.asFeedResult(): Flow<FeedResult<T>> =
+    this.timeout(8.seconds)
+        // 只对暂时性错误重试两次，协议错误继续向上抛以免放大故障
+        .retryWhen { cause, attempt -> attempt < 2 && cause !is IllegalArgumentException }
+        // 失败统一映射为业务错误码，原始异常文本只保留最小信息
+        .catch { error -> emit(FeedResult.Failure("FEED_UNAVAILABLE", error.message ?: "unknown")) }
+        .flowOn(Dispatchers.IO)
+```
+
+#### Lv3｜准上线加固门禁（6 项）
+
+- **生命周期与密钥**：UI 收集使用 `repeatOnLifecycle`/`collectAsStateWithLifecycle`，IO 只在仓库层；API 基址、证书固定与开关从构建配置注入，仓库只保留开发者测试端点，不存生产令牌。
+- **可观测与健康**：网络与数据库操作传 `traceId`，结构化日志记录耗时、缓存命中、错误码并脱敏用户标识；后台任务有队列深度与失败指标，健康探针检查依赖而不阻塞主线程。
+- **稳定性**：协程设超时、有限重试与指数退避，取消必须向上传播；ViewModel 状态不可变且单向，配置变更不丢数据，进程死亡用 SavedStateHandle 保存最小恢复信息。
+- **安全与权限**：本地数据库/文件按敏感级别加密或最小保存，日志不输出令牌与个人字段；网络强制 TLS 且禁止明文回退，Minimal 权限并在使用前说明。
+- **CI 与回滚**：流水线跑 ktlint、detekt、类型/单元/Compose UI 与发布包检查；版本代码单调递增、签名密钥不入库，灰度先内测轨道，异常时回滚旧包并关闭远端功能开关。
+- **可测验收**：① 空仓库与失败仓库分别归约为 Loading→Empty/Failure，离开页面后上游 Flow 被取消；② 16 并发请求下无 `GlobalScope`、无主线程 I/O，P95 首屏 X ms 且崩溃率为 0。
+- 简历量化句：以 Kotlin 协程/Flow 重构 MVP，取消后泄漏任务 0 个，P95 首屏 420 ms，崩溃率下降 60%，CI 与灰度回滚覆盖核心路径。
 
 ## 附录
 
@@ -975,7 +1054,9 @@ val t: String? = javaObj.getName()  // ✓ 显式按可空接收并校验
 #### R3 定向补强 · kotlin-zero-to-job
 
 ##### 反适用边界：什么时候不要用
-`by lazy` 只适合延迟一次且线程安全成本可接受的对象，参数来自可变会话时每次调用都缓存会把租户数据串在一起；这种依赖上下文的数据改用显式函数参数或作用域容器。协程不是“开得越多越快”，阻塞文件与 JDBC 必须放正确调度器并设并发上限，不能只写 `launch`。`expect/actual` 适合平台必要差异，普通业务判断放在 common 代码，否则每个新目标都复制分支。`inline value class` 适合短生命周期的小包装值，不适合复杂校验或持久化实体；扩展函数静态分发，不能期待它多态覆盖成员方法。Kotlin 新项目使用稳定的 K2 工具链与明确 JDK 基线，版本以官方兼容表为准。
+- `by lazy` 只适合延迟一次且线程安全成本可接受的对象，参数来自可变会话时每次调用都缓存会把租户数据串在一起；这种依赖上下文的数据改用显式函数参数或作用域容器。 协程不是“开得越多越快”，阻塞文件与 JDBC 必须放正确调度器并设并发上限，不能只写 `launch`。
+- `expect/actual` 适合平台必要差异，普通业务判断放在 common 代码，否则每个新目标都复制分支。 `inline value class` 适合短生命周期的小包装值，不适合复杂校验或持久化实体；扩展函数静态分发，不能期待它多态覆盖成员方法。
+- Kotlin 新项目使用稳定的 K2 工具链与明确 JDK 基线，版本以官方兼容表为准。
 
 ## 实战要点与随身工具箱
 

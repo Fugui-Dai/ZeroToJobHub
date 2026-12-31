@@ -581,8 +581,90 @@ print(f"KV Cache = {kv_cache_gb(32, 8, 128, 8192, 16, 2):.2f} GiB")
 | **SGLang** | RadixAttention 前缀树缓存、结构化输出约束快 | 多轮 Agent、共享长 System Prompt 场景 |
 | **TensorRT-LLM** | 与 NVIDIA 底层算子/量化深度融合 | 极低延迟 SLA、固定主力型号长期压榨性能 |
 
----
+#### Lv1｜零基础最小版
 
+做什么：算清 7B 模型全参训练、LoRA 微调与 QLoRA 的显存账单，并标出是否超过 24GB 显卡。
+
+最低版本：Python 3.11+。建文件：`python -c "from pathlib import Path; Path('vram_budget.py').write_text('', encoding='utf-8')"`。
+
+```python
+CARD_GB = 24
+
+def budget(params_b: float, precision_bytes: float, optimizer_multiplier: int,
+           trainable_ratio: float = 1.0, offload: bool = False) -> dict:
+    # 权重按参数量与每个元素字节数计算，7B 即 70 亿参数
+    weights_gb = params_b * precision_bytes
+    # 全参 Adam 通常需梯度与两份一阶/二阶动量，再叠加激活和通信余量
+    trainable_gb = weights_gb * optimizer_multiplier * trainable_ratio
+    activation_gb = weights_gb * 0.18 * max(trainable_ratio, 0.12)
+    if offload:
+        trainable_gb *= 0.45
+    total = weights_gb + trainable_gb + activation_gb
+    # 低于 20% 余量也视为风险，因为碎片和临时缓冲区会放大峰值
+    return {"total_gb": round(total, 1), "fits_24gb": total <= CARD_GB * 0.8}
+
+plans = {
+    "full": budget(7, 2, 5),
+    "lora": budget(7, 2, 5, 0.03),
+    "qlora": budget(7, 0.5, 5, 0.008, offload=True),
+}
+full, lora, qlora = plans["full"], plans["lora"], plans["qlora"]
+assert qlora["fits_24gb"] and not full["fits_24gb"]
+# 同一公式对比三档方案，结果可直接抄进显存预算评审表
+print({"full_gb": full["total_gb"], "lora_gb": lora["total_gb"],
+       "qlora_gb": qlora["total_gb"], "qlora_fits": qlora["fits_24gb"]})
+```
+
+运行：`python vram_budget.py`。预期输出：`{'full_gb': 86.5, 'lora_gb': 16.4, 'qlora_gb': 3.6, 'qlora_fits': True}`。
+
+真实报错：忘记把 `precision_bytes` 从 2 改成 0.5（4-bit 平均）会把 QLoRA 算成 40GB 级；修法：量化位宽按 `bits / 8` 换算，并把激活和碎片余量另算。
+
+#### Lv2｜进阶升级（正规大厂分层）
+
+```text
+gpu-training/
+├── kernels/{layernorm,attention,fused}/
+├── train/{ddp,fsdp,checkpoint,sharding}/
+├── memory/{planner,profiler,offload}/
+├── benchmarks/{bandwidth,nccl,samples}/
+├── configs/{gpu,precision,batch}/
+├── observability/{nvml,trace}/
+└── ci/{kernel_tests,oom_guard}/
+```
+
+增量 KV Cache 规划器按并发、序列长度和层数估算常驻显存，给推理服务选择安全并发。
+
+```python
+def kv_cache_gb(concurrency: int, seq_len: int, layers: int = 32,
+                kv_heads: int = 8, head_dim: int = 128,
+                bytes_per_elem: float = 2.0) -> float:
+    # 非法并发或上下文直接拒绝，避免负预算被误判为可承载
+    if concurrency <= 0 or seq_len <= 0:
+        raise ValueError("INVALID_SHAPE")
+    # KV 需同时存 Key 与 Value，每 token 每层占 2×头数×维度×字节
+    per_token = 2 * layers * kv_heads * head_dim * bytes_per_elem
+    # 并发与最大上下文会线性放大缓存，必须给调度器留出实际序列空间
+    return concurrency * seq_len * per_token / (1024 ** 3)
+
+needed = kv_cache_gb(16, 8192)
+assert kv_cache_gb(8, 8192) * 2 == needed
+# 20GB 可用卡还预留 4GB 给权重/临时缓冲，只有缓存不超预算才允许启动
+print({"kv_cache_gb": round(needed, 2), "admit_16x8k": needed <= 4.0})
+```
+
+#### Lv3｜准上线加固清单
+
+- 配置隔离：数据路径、节点清单、集群凭据与实验密钥分离；训练数据版本、代码提交和 GPU 型号写入运行配置。
+- 可观测：采集 GPU 利用率、显存峰值、温度、功耗、NCCL 带宽、tokens/s、loss 与 NaN；trace 关联数据批次和检查点。
+- 稳定性：显存规划留 20% 余量，梯度累积/分片有上限；NCCL 超时、断点续训和原子检查点防止长作业白跑。
+- 安全：共享集群按角色隔离，训练数据去标识化；内核与镜像锁定来源和哈希，禁止从不可信路径加载扩展。
+- CI 门禁：算子数值对齐、固定种子梯度回归、OOM 压测和小规模吞吐基线均通过才允许换容器或内核。
+- 回滚：CUDA/Triton 版本、模型检查点和训练配置成套保存；新内核灰度到影子节点，异常回退上一镜像与检查点。
+
+验收：① 7B 全参训练与 QLoRA 预算能按公式逐项解释；② 并发提高一倍时 KV Cache 预算同步翻倍并提前拒绝超配。  
+简历示例：建立 GPU 显存与 KV Cache 规划器，将 16 并发 8K 服务 OOM 率降至 0，单卡吞吐提升 26%。
+
+---
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

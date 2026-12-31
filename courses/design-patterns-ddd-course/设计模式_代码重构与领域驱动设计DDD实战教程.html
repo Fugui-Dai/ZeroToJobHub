@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -483,6 +482,125 @@ html[data-theme="dark"] #widget-dpd_pattern_lab .dpd-lab{--dpd-bg:#190a10;--dpd-
 <p>落地闭环：</p>
 <ol><li>执行本课演练：用五分钟回答“订单系统是否该上微服务和 DDD”，给出规模假设、当前痛点、分阶段方案与暂不做项。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>成熟回答先说明业务变化与不变量，再给最小方案、替代方案和不使用模式的条件；能指出模式增加的对象、测试和调试成本。架构评审要检查边界所有权、依赖方向、数据一致性、迁移和回滚，而不是收集模式名称。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>用五分钟回答“订单系统是否该上微服务和 DDD”，给出规模假设、当前痛点、分阶段方案与暂不做项</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：用纯 TypeScript 领域模型实现优惠叠加与订单退款，把金额、优惠资格、退款上限和幂等键都收进聚合内部，避免 ORM 和 HTTP 层各算一遍。</p>
+<p><strong>Lv1｜零基础最小版</strong></p>
+<p><strong>要求</strong>：Node.js 24+。先建目录：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">mkdir ddd-order-pricing
+cd ddd-order-pricing</code></pre></div>
+<p>保存为 <code>order-demo.ts</code>。金额只用整数分，优惠规则由值对象计算，<code>Order</code> 聚合负责保证退款不超过实付金额：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">type CouponKind = &quot;fixed&quot; | &quot;percent&quot;;
+interface Coupon { code: string; kind: CouponKind; value: number; minCents: number; maxDiscountCents: number }
+interface OrderLine { sku: string; unitCents: number; quantity: number }
+
+class Money {
+  readonly cents: number;
+  private constructor(cents: number) {
+    if (!Number.isSafeInteger(cents) || cents &lt; 0) throw new Error(&quot;invalid_money&quot;); // 金额在值对象构造时校验，后续领域方法可信任该不变量
+    this.cents = cents;
+  }
+  static of(cents: number): Money { return new Money(cents); }
+  minus(other: Money): Money { return Money.of(this.cents - other.cents); }
+}
+
+function discountFor(coupon: Coupon, subtotalCents: number): number {
+  if (subtotalCents &lt; coupon.minCents) return 0;
+  const raw = coupon.kind === &quot;fixed&quot;
+    ? coupon.value
+    : Math.floor(subtotalCents * coupon.value / 100);
+  return Math.min(raw, subtotalCents, coupon.maxDiscountCents);
+}
+
+class Order {
+  readonly id: string;
+  version = 0;
+  private paidCents: number;
+  private readonly refunds = new Map&lt;string, number&gt;();
+  constructor(id: string, lines: OrderLine[], coupons: Coupon[]) {
+    if (lines.length === 0 || lines.some((line) =&gt; line.quantity &lt; 1 || line.unitCents &lt; 0)) {
+      throw new Error(&quot;invalid_lines&quot;);
+    }
+    this.id = id;
+    const subtotal = lines.reduce((sum, line) =&gt; sum + line.unitCents * line.quantity, 0);
+    const discount = coupons.reduce(
+      (sum, coupon) =&gt; Math.min(subtotal, sum + discountFor(coupon, subtotal)), 0);
+    this.paidCents = Money.of(subtotal).minus(Money.of(discount)).cents;
+  }
+  refund(key: string, cents: number): { refunded: number; replayed: boolean; left: number } {
+    const old = this.refunds.get(key);
+    if (old !== undefined) { // 同一退款键直接重放原结果，确保网络重试不会重复退款
+      if (old !== cents) throw new Error(&quot;idempotency_conflict&quot;);
+      return { refunded: old, replayed: true, left: this.left() };
+    }
+    if (!Number.isSafeInteger(cents) || cents &lt;= 0 || cents &gt; this.left()) { // 退款不得超过剩余可退金额，领域对象自己守住资金边界
+      throw new Error(&quot;refund_exceeds_paid&quot;);
+    }
+    this.refunds.set(key, cents);
+    this.version += 1; // 每次有效退款递增版本，应用层可用乐观锁阻止并发覆盖
+    return { refunded: cents, replayed: false, left: this.left() };
+  }
+  left(): number {
+    return this.paidCents - Array.from(this.refunds.values()).reduce((sum, value) =&gt; sum + value, 0);
+  }
+}
+
+const order = new Order(&quot;ORD-42&quot;,
+  [{ sku: &quot;CHAIR&quot;, unitCents: 5000, quantity: 2 }, { sku: &quot;LAMP&quot;, unitCents: 4000, quantity: 1 }],
+  [{ code: &quot;CASH10&quot;, kind: &quot;fixed&quot;, value: 1000, minCents: 10000, maxDiscountCents: 1000 },
+   { code: &quot;VIP10&quot;, kind: &quot;percent&quot;, value: 10, minCents: 0, maxDiscountCents: 2000 }]);
+const first = order.refund(&quot;RF-1&quot;, 3000);
+const replay = order.refund(&quot;RF-1&quot;, 3000);
+console.log({ paidCents: order.left() + first.refunded, first, replay });</code></pre></div>
+<p><strong>运行</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">node order-demo.ts</code></pre></div>
+<p><strong>预期输出</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{
+  paidCents: 11600,
+  first: { refunded: 3000, replayed: false, left: 8600 },
+  replay: { refunded: 3000, replayed: true, left: 8600 }
+}</code></pre></div>
+<p><strong>真实报错</strong>：再次传入新退款键要求退 <code>9000</code> 分时会抛 <code>Error: refund_exceeds_paid</code>。原因是剩余可退仅 8600 分；<strong>修法</strong>：先由聚合读取已退流水计算余额，或直接在聚合内维护退款集合，再在同一事务落库，HTTP 层只把领域错误映射成 409，不自行计算余额。</p>
+<p><strong>Lv2｜进阶升级</strong></p>
+<p><strong>目录</strong>（领域不依赖 ORM，应用层编排事务，基础设施实现端口）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">ddd-order-pricing/
+├── src/domain/order.ts
+├── src/domain/money.ts
+├── src/domain/pricing-policy.ts
+├── src/application/refund-service.ts
+├── src/ports/order-repository.ts
+└── src/infrastructure/sqlite-order-repo.ts</code></pre></div>
+<p>定义仓储端口与退款用例。用例只依赖接口，事务边界由 <code>UnitOfWork</code> 明确给出，领域事件在提交后发布：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">import type { Order } from &quot;../domain/order&quot;;
+
+export interface OrderRepository {
+  findById(id: string): Promise&lt;Order | null&gt;; // 仓储按聚合根读取，领域层不依赖数据库实现细节
+  save(order: Order, expectedVersion: number): Promise&lt;void&gt;; // 保存时携带旧版本，持久化层可检测并发修改
+}
+
+export interface UnitOfWork {
+  transaction&lt;T&gt;(work: (repo: OrderRepository) =&gt; Promise&lt;T&gt;): Promise&lt;T&gt;;
+}
+
+export class RefundService {
+  private readonly uow: UnitOfWork;
+  constructor(uow: UnitOfWork) {
+    this.uow = uow;
+  }
+
+  async refund(orderId: string, key: string, cents: number): Promise&lt;number&gt; {
+    return this.uow.transaction(async (repo) =&gt; { // 读取、领域变更和保存放进同一事务，避免半成功
+      const order = await repo.findById(orderId);
+      if (!order) throw new Error(&quot;order_not_found&quot;);
+      const expectedVersion = order.version; // 在领域变更前记版本，确保保存比的是旧版本
+      const result = order.refund(key, cents);
+      await repo.save(order, expectedVersion);
+      return result.left;
+    });
+  }
+}</code></pre></div>
+<p><code>save</code> 用 <code>WHERE id = ? AND version = ?</code> 做乐观锁；仓储负责对象到表字段的映射，领域类不出现 SQL、HTTP 或框架注解。优惠策略需要组合时用策略对象替换 <code>discountFor</code>，不要用层层 <code>if</code> 判断优惠码字符串。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li><code>.env.example</code> 只声明数据库地址与超时，真实数据库口令、签名密钥从密钥中心注入并加入 <code>.gitignore</code>；日志不含完整订单地址与支付凭证。</li><li>应用服务生成 <code>request_id</code> 与 <code>order_id</code>，JSON 审计记录聚合版本、退款键、金额和结果；<code>/healthz</code> 查进程，readiness 查数据库与迁移版本。</li><li>下单与退款都带幂等键，外部支付调用设置总超时与有限重试；事务冲突用乐观锁重读，<code>SIGTERM</code> 先停收新请求，等待事务提交后退出。</li><li>仓储 SQL 全部参数化，金额为整数分并受数据库约束；入参限制退款键长度、金额范围和用户权限，优惠码只能由服务端规则解释，禁止信任前端折扣值。</li><li>CI 运行聚合不变量、并发退款、重复键和历史数据回放测试；固定依赖与迁移版本，发布前做向后兼容迁移，应用镜像保留上一版以快速回滚。</li><li><strong>验收 1</strong>：订单原价 14000 分叠加 1000 分满减与 10% 优惠后实付 11600 分，退款 3000 分重放余额仍为 8600 分且只落一条流水。<strong>验收 2</strong>：超过余额的退款返回 409，两个并发请求只有一个抢到乐观锁版本，另一个重试后按幂等键返回一致结果。</li><li><strong>简历</strong>：示例目标：围绕优惠与退款不变量重构订单域，20 个领域回归用例全过，重复退款 0，领域层外部依赖 0。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-33" data-lesson="lesson-33" data-tag="core" data-title="附录 A：GoF 23 模式与适用变化点速查"><div class="lesson-head"><h3 class="lesson-title">附录 A：GoF 23 模式与适用变化点速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-33" /><span>已学完</span></label></div><div class="lesson-body">
@@ -520,24 +638,23 @@ html[data-theme="dark"] #widget-dpd_pattern_lab .dpd-lab{--dpd-bg:#190a10;--dpd-
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-532" class="sub-h3">一、实战经验 3 条保命与提效绝招</h3>
+<h3 id="sec-7-689" class="sub-h3">一、实战经验 3 条保命与提效绝招</h3>
 <ul><li>先找高频变更和缺陷热点，再谈重构；稳定十年没人改的丑代码可能比新抽象更便宜。</li><li>模式代码评审问三个问题：它隔离了什么变化、新增了什么失败模式、删掉后哪项测试或扩展会真实变难。</li><li>DDD 模型围绕不变量和语言，不围绕表结构；若业务规则仍在应用服务里堆 if，换再多分层文件夹也没有领域模型。</li></ul>
-<h3 id="sec-7-538" class="sub-h3">二、新人最常交学费的常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-695" class="sub-h3">二、新人最常交学费的常见失误复盘与标准排查顺序</h3>
 <p>常见问题：一个实现也硬套五层工厂策略、共享可变值对象被多聚合串改、订单聚合吞掉库存和积分形成巨锁、遗留迁移双写无序导致对账永远不平。</p>
 <p>标准排查顺序：识别变化与坏味道 → 建行为保护网 → 小步搬移规则 → 明确上下文和聚合不变量 → 端口适配器隔离技术 → 事件与迁移可幂等 → 双读校验 → 达标记切流下线。</p>
-<h3 id="sec-7-544" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-701" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Git 热点与复杂度扫描：找出变更频率高且多规则聚集的文件，优先处理真实维护成本。</li><li>架构测试与导入检查：自动阻止领域层依赖 Web、数据库和消息框架。</li><li>事件风暴白板与上下文映射：把命令、事件、歧义词、边界和团队关系一次画清。</li></ul>
 <p>老手口诀：先稳行为再动结构，模式服务变化点，上下文划清语义，聚合守住不变量，依赖只向核心。</p>
-<h3 id="sec-7-553" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-710" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>DDD</code></strong></td><td>Domain-Driven Design</td><td>领域驱动设计：按业务边界划分模块防代码混乱</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>CDN</code></strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户最近的节点加速</td></tr><tr><td><strong><code>SQL</code></strong></td><td>Structured Query Language</td><td>结构化查询语言：跟关系型数据库查数改数的通用语言</td></tr><tr><td><strong><code>Git</code></strong></td><td>Git</td><td>分布式版本控制工具：记录代码历史、支持分支协作和回滚</td></tr></tbody></table></div>
-<h3 id="sec-7-565" class="sub-h3">精通级毕业验收项目与交付标准（设计模式、代码重构与领域驱动设计 DDD 实战）</h3>
+<h3 id="sec-7-722" class="sub-h3">精通级毕业验收项目与交付标准（设计模式、代码重构与领域驱动设计 DDD 实战）</h3>
 <ul><li><strong>综合实战任务</strong>：针对 2–3 类典型问题写出时间/空间复杂度分析、边界测试用例与备选方案权衡。核心检验术语：<code>DDD</code>、<code>IDE</code>、<code>HTTP</code>、<code>CDN</code>。</li><li><strong>安全与边界红线</strong>：先写暴力正确解对照校验，再做针对性优化。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>不背模板也能画清状态转移/数据流并处理空输入、重复与规模极限</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只会背单一最优解，条件一变（内存受限/需稳定排序）就卡壳</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "eng_ddd_v1", "total": 33, "doneKey": "eng_ddd_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

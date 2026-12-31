@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -49,7 +48,7 @@
   </aside>
   <main class="main" id="mainContent">
     <p class="hero-sub">MCP Tools/Resources/Prompts 架构 → 手写 MCP Server &amp; 安全防注入 → A2A 多智能体协作 → 确定性/LLM-as-Judge 测评集与护栏上线</p>
-    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议先学 AI Agent 开发与基础 Python · MCP · A2A · OTel GenAI · Evals</span></div><div class="pr-links"><a class="pr-link" href="../ai-agent-course/AI_Agent_零基础到就业全套教程.html">先学：AI Agent 开发 →</a></div></div>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议先学 AI Agent 开发与基础 Python · MCP · A2A · Agent Framework Map · OTel GenAI · Evals</span></div><div class="pr-links"><a class="pr-link" href="../ai-agent-course/AI_Agent_零基础到就业全套教程.html">先学：AI Agent 开发 →</a></div></div>
 <!-- ZTJH_ORIGIN_START -->
 <details class="ztjh-origin-card" open>
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2024–至今</span></summary>
@@ -135,6 +134,8 @@
 <blockquote class="callout">远程端点须启用 HTTPS + 用户级 OAuth 2.1 / Bearer Token（经环境变量注入，禁硬编码明文 Token 入仓），服务端按 <code>sub/scope</code> 执行细粒度 RBAC（基于角色的权限控制），禁止暴露无鉴权远程 MCP 服务到公网。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 手写一个完整安全 MCP Server（Python FastMCP）"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 手写一个完整安全 MCP Server（Python FastMCP）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：手写一个完整安全 MCP Server（Python FastMCP）。</strong></p>
 <p>以下示例同时演示 <code>Resource</code>、<code>Prompt</code>、参数校验的只读 <code>Tool</code> 与声明副作用注解的高危动作占位（实际生产对接须接入真实身份鉴权与审批流；SDK API 细节以 <a href="https://github.com/modelcontextprotocol/python-sdk" target="_blank" rel="noopener noreferrer">MCP Python SDK</a> 最新文档为准）：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># server.py — 需安装官方 mcp 包；默认以 stdio 传输运行
 import logging
@@ -189,6 +190,7 @@ def request_refund_draft(order_id: str, reason: Literal[&quot;damaged&quot;, &qu
 
 if __name__ == &quot;__main__&quot;:
     mcp.run()  # 默认 stdio 模式</code></pre></div>
+<h4 class="sub-h4">核查与边界</h4>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 好的 Tool Schema 设计原则（减少模型乱传参）"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 好的 Tool Schema 设计原则（减少模型乱传参）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>设计原则</th><th>错误做法</th><th>正确做法</th></tr></thead><tbody><tr><td><strong>工具数量收敛</strong></td><td>一键把公司 200 个 Swagger 接口全转成 MCP Tools</td><td>单 Agent 上下文控制在 <strong>5–15 个</strong> 高内聚意图工具</td></tr><tr><td><strong>参数语义强约束</strong></td><td><code>status: str</code>（模型乱填 <code>&quot;已完结&quot;/&quot;done&quot;/&quot;1&quot;</code>）</td><td><code>Literal[&quot;open&quot;, &quot;closed&quot;]</code> + 格式示例 <code>YYYY-MM-DD</code> + 分页上限 <code>limit&lt;=50</code></td></tr><tr><td><strong>粗粒度面向意图</strong></td><td>拆成 <code>get_user_id</code> → <code>get_addr_id</code> → <code>get_order</code> 三步</td><td>合并为 <code>get_order_summary(order_id)</code> 一次返回脱敏核心字段</td></tr><tr><td><strong>返回值裁剪</strong></td><td>直接 <code>return rows</code> 把 5000 行全塞回上下文</td><td>只回必要字段，强制分页与字符截断（附 <code>truncated: true</code> 标记）</td></tr></tbody></table></div>
@@ -213,11 +215,13 @@ npx @modelcontextprotocol/inspector python server.py</code></pre></div>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 MCP vs A2A：一个连“工具”，一个连“同事”"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> MCP vs A2A：一个连“工具”，一个连“同事”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>MCP（垂直向下）</strong>：Agent ↔ 确定性工具与数据源（SQL、文件系统、REST API）。工具本身没有独立推理规划循环。</li><li><strong>A2A（水平横向）</strong>：Agent ↔ 独立部署的其他 Agent（跨团队/跨框架协同，例如 LangGraph 客服 Agent 将复杂索赔委派给另一团队的理赔 Agent，双方无需互相暴露私有 Prompt、内存或内部工具密钥）。</li><li><strong>互补关系</strong>：企业生产架构中，每个领域专家 Agent <strong>内部通过 MCP</strong> 调用自身工具，专家 Agent <strong>之间通过 A2A</strong> 传递工单（Task）与交付产物（Artifact）。</li></ul>
 <h4 class="sub-h4">2026 编排框架与 MCP / A2A 的分工</h4>
-<p>MCP（Model Context Protocol）解决“Agent 怎么找到并调用工具、资源和提示”；A2A（Agent-to-Agent）解决“一个 Agent 怎么发现另一个 Agent、委派任务并接收产物”；<strong>LangGraph、OpenAI Agents SDK、Claude Agent SDK、Google ADK、Microsoft Agent Framework、CrewAI、Mastra、PydanticAI</strong> 解决“你自己的 Agent 内部怎么循环、怎么记状态、怎么做 handoff 和评测”。三者可以组合，但不要把 MCP Server 当成内部工作流引擎，也不要把 A2A 当成工具协议。</p>
+<ul><li>MCP（Model Context Protocol）解决“Agent 怎么找到并调用工具、资源和提示”；A2A（Agent-to-Agent）解决“一个 Agent 怎么发现另一个 Agent、委派任务并接收产物”；<strong>LangGraph、OpenAI Agents SDK、Claude Agent SDK、Google ADK、Microsoft Agent Framework、CrewAI、Mastra、PydanticAI</strong> 解决“你自己的 Agent 内部怎么循环、怎么记状态、怎么做 handoff 和评测”。</li><li>三者可以组合，但不要把 MCP Server 当成内部工作流引擎，也不要把 A2A 当成工具协议。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>框架</th><th>在 MCP/A2A 系统里的合理位置</th><th>边界提醒</th></tr></thead><tbody><tr><td><strong>LangGraph</strong></td><td>有状态图、checkpoint、分支与多 Agent 恢复</td><td>工具调用仍需 MCP/服务端鉴权</td></tr><tr><td><strong>OpenAI Agents SDK</strong></td><td>OpenAI 生态的 agent loop、交接与 guardrail</td><td>跨厂商/跨组织 Agent 用 A2A 补齐协议层</td></tr><tr><td><strong>Claude Agent SDK</strong></td><td>Claude 工具型 Agent 与代码任务的运行时</td><td>不要把模型建议当执行授权</td></tr><tr><td><strong>Google ADK</strong></td><td>Google 生态的多 Agent 开发与评测</td><td>远端 Agent 的发现、身份和权限要单独验证</td></tr><tr><td><strong>Microsoft Agent Framework</strong></td><td>.NET/Python 企业多 Agent 工作流</td><td>与 Semantic Kernel/AutoGen 的迁移按官方路线</td></tr><tr><td><strong>CrewAI</strong></td><td>角色协作、任务分派和内容型流程</td><td>任务链要有预算、退出与人工节点</td></tr><tr><td><strong>Mastra</strong></td><td>TypeScript 全栈 Agent 服务与 Web 集成</td><td>MCP client 权限与工具输出仍按不可信输入处理</td></tr><tr><td><strong>PydanticAI</strong></td><td>Python 类型安全的 Agent 与结构化输出</td><td>类型正确不等于 A2A 身份或资源权限正确</td></tr></tbody></table></div>
-<p>评测时要把三层分开：MCP 工具调用的参数/鉴权、A2A 任务的消息顺序/超时/产物、框架内部的状态迁移与预算。只测最终答案会掩盖工具越权、重复调用、检查点恢复失败和跨 Agent 死循环。对高风险操作，框架的 guardrail 和 A2A 的智能体身份都不能替代服务端硬授权；MCP/A2A 的版本与安全规范变化很快，锁定协议版本，记录 traceId，并用可回放的黄金数据集做回归，而不是只追求框架列表齐全。</p>
+<ul><li>评测时要把三层分开：MCP 工具调用的参数/鉴权、A2A 任务的消息顺序/超时/产物、框架内部的状态迁移与预算。 只测最终答案会掩盖工具越权、重复调用、检查点恢复失败和跨 Agent 死循环。</li><li>对高风险操作，框架的 guardrail 和 A2A 的智能体身份都不能替代服务端硬授权；MCP/A2A 的版本与安全规范变化很快，锁定协议版本，记录 traceId，并用可回放的黄金数据集做回归，而不是只追求框架列表齐全。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 Agent Card（名片）、Task 生命周期与流式产物 Artifacts"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> Agent Card（名片）、Task 生命周期与流式产物 Artifacts</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：Agent Card（名片）、Task 生命周期与流式产物 Artifacts。</strong></p>
 <p>每个 A2A Server 在 <code>/.well-known/agent.json</code>（具体路径与字段名以 <a href="https://github.com/a2aproject/A2A" target="_blank" rel="noopener noreferrer">A2A 官方仓库</a> 最新规范为准）公开标准化能力名片：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">{
   &quot;name&quot;: &quot;refund-policy-agent&quot;,
@@ -278,6 +282,7 @@ npx @modelcontextprotocol/inspector python server.py</code></pre></div>
     ]
   }
 }</code></pre></div>
+<h4 class="sub-h4">核查与边界</h4>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 什么时候不要上多智能体？"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> 什么时候不要上多智能体？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>判断信号</th><th>推荐架构</th><th>原因</th></tr></thead><tbody><tr><td>单领域、工具 ≤12 个、上下文装得下</td><td><strong>单 Agent + 清晰工具 / 确定性 Workflow</strong></td><td>延迟最低、费用省 3–10 倍、排障直观</td></tr><tr><td>步骤固定（抓数 → 分类 → 查库 → 汇总）</td><td><strong>确定性代码编排（DAG Workflow）</strong></td><td>每步可控可测，无需 LLM 猜路由</td></tr><tr><td>跨部门权限严格隔离、密钥不能互通</td><td><strong>多 Agent（A2A 隔离边界）</strong></td><td>天然阻断高敏工具跨边界滥用</td></tr><tr><td>子任务上下文极长且相互独立（如多文档并行审计）</td><td><strong>主从/并行子 Agent</strong></td><td>主上下文保持干净，子结果摘要回传</td></tr></tbody></table></div>
@@ -322,9 +327,10 @@ class RunGuard:
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：AI Agent 测评工程（Evals）（第 12–18 课）</h2></section>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 为什么人工试聊不能代替线上评测？"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 为什么人工试聊不能代替线上评测？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>大模型输出具有随机性。修好一句退款话术，可能悄悄弄坏发票查询路由（回归退化）。传统软件依靠单元测试保障重构安全，AI 应用则依靠<strong>自动化 Evals 回归集</strong>——从项目第 1 周就开始把每个线上 Bad Case 冻结进评测集，形成“发现故障 → 入库样本 → 修复验证 → 永不复发”闭环。</p>
-<p>人工试聊只能发现明显体验问题，不能覆盖长尾输入、工具失败、越权请求、上下文变长和版本变化。线上评测要有固定任务集与评分规则：任务成功率、工具调用正确率、参数合法率、引用命中、延迟、token/费用、拒答恰当性和人工复核分；安全专项还看提示注入、数据泄露和越权调用。样本分层覆盖常见、边界、恶意、缺信息和多轮上下文，版本每次变化都重跑。</p>
-<p>2026 年的框架地图不必背成唯一答案：LangGraph 常被用于显式图状态编排，OpenAI Agents SDK 提供轻量 agent/handoff/tracing 抽象，Claude Agent SDK 强调工具与长任务代理，Google ADK 面向多代理和 Google 生态，Microsoft Agent Framework 承接 AutoGen/Semantic Kernel 方向，CrewAI 常做角色协作，Mastra 面向 TypeScript 工作流/代理，PydanticAI 强调类型化 Python agent。选型应以官方最新文档复核。评测管线要从实际框架的日志抽取 trace，以「输入→模型/工具→输出→校验」保存样例；例如退款问题应记录是否调用查询工具、订单号是否一致、无权限时是否拒绝。失败回退包括只读模式、转人工、降级模型、缓存答案或明确拒答，触发条件与成本要预先写清。错误做法是只看一次对话截图或让同一模型自评后直接上线；人工抽检可保留为金标，不能代替自动回归和线上监控。</p>
+<p><strong>一句话：为什么人工试聊不能代替线上评测。</strong></p>
+<ul><li>大模型输出具有随机性。 修好一句退款话术，可能悄悄弄坏发票查询路由（回归退化）。 传统软件依靠单元测试保障重构安全，AI 应用则依靠<strong>自动化 Evals 回归集</strong>——从项目第 1 周就开始把每个线上 Bad Case 冻结进评测集，形成“发现故障 → 入库样本 → 修复验证 → 永不复发”闭环。</li></ul>
+<ul><li>人工试聊只能发现明显体验问题，不能覆盖长尾输入、工具失败、越权请求、上下文变长和版本变化。 线上评测要有固定任务集与评分规则：任务成功率、工具调用正确率、参数合法率、引用命中、延迟、token/费用、拒答恰当性和人工复核分；安全专项还看提示注入、数据泄露和越权调用。</li><li>样本分层覆盖常见、边界、恶意、缺信息和多轮上下文，版本每次变化都重跑。</li></ul>
+<ul><li>2026 年的框架地图不必背成唯一答案：LangGraph 常被用于显式图状态编排，OpenAI Agents SDK 提供轻量 agent/handoff/tracing 抽象，Claude Agent SDK 强调工具与长任务代理，Google ADK 面向多代理和 Google 生态，Microsoft Agent Framework 承接 AutoGen/Semantic Kernel 方向，CrewAI 常做角色协作，Mastra 面向 TypeScript 工作流/代理，PydanticAI 强调类型化 Python agent。</li><li>选型应以官方最新文档复核。 评测管线要从实际框架的日志抽取 trace，以「输入→模型/工具→输出→校验」保存样例；例如退款问题应记录是否调用查询工具、订单号是否一致、无权限时是否拒绝。 失败回退包括只读模式、转人工、降级模型、缓存答案或明确拒答，触发条件与成本要预先写清。</li><li>错误做法是只看一次对话截图或让同一模型自评后直接上线；人工抽检可保留为金标，不能代替自动回归和线上监控。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 交互矩阵：测评维度与安全护栏自检"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 交互矩阵：测评维度与安全护栏自检</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <p>按业务场景勾选四个核心象限（准确性、轨迹合规、安全护栏、延迟与成本），生成上线验收清单：</p>
@@ -451,6 +457,8 @@ jobs:
 <blockquote class="callout callout-warning"><strong>安全注意</strong>：针对来自陌生外部 Fork 的 PR，勿默认暴露真实生产 Secrets，避免恶意 PR 修改评测脚本窃取密钥。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 可观测与 Tracing（OpenTelemetry GenAI / Langfuse）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 可观测与 Tracing（OpenTelemetry GenAI / Langfuse）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：可观测与 Tracing（OpenTelemetry GenAI。</strong></p>
 <p>线上故障定位依赖标准化 Span 层级（遵循 <strong>OpenTelemetry GenAI Semantic Conventions</strong>，详细可观测工程见 <a href="../backend-perf-troubleshooting-course/服务端性能调优_可观测性与线上排障实战_Profiling_GC_eBPF教程.html">《服务端性能调优与排障》</a>）：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">Root Span: agent.run (trace_id, user_id_hash, prompt_version=&quot;v2.3&quot;, final_status)
  ├── Retrieval Span: kb.search (query, top_k=5, scores=[0.88, 0.81, ...], latency_ms=42)
@@ -472,7 +480,9 @@ def redact_pii(text: str) -&gt; str:
     return text</code></pre></div>
 <p>缺少脱敏会导致可观测平台本身变成公司最危险的敏感数据汇聚仓库。</p>
 <p><strong>OpenTelemetry GenAI 属性命名参考（字段随 Semantic Conventions 迭代，以官方文档为准）</strong>：</p>
-<div class="table-wrap"><table><thead><tr><th>Span 属性键</th><th>示例值</th><th>排查用途</th></tr></thead><tbody><tr><td><code>gen_ai.system</code></td><td><code>&quot;openai&quot;</code> / <code>&quot;anthropic&quot;</code> / <code>&quot;deepseek&quot;</code></td><td>按供应商切片对比延迟与错误率</td></tr><tr><td><code>gen_ai.request.model</code></td><td><code>&quot;gpt-4o-mini&quot;</code></td><td>确认路由实际命中的模型版本</td></tr><tr><td><code>gen_ai.usage.input_tokens</code></td><td><code>940</code></td><td>监控提示词膨胀与缓存命中</td></tr><tr><td><code>gen_ai.usage.output_tokens</code></td><td><code>168</code></td><td>监控输出冗长与成本尖峰</td></tr><tr><td><code>app.prompt_version</code></td><td><code>&quot;support-agent@v2.3&quot;</code></td><td>对比灰度版本指标变化</td></tr><tr><td><code>app.hitl.required</code></td><td><code>true</code></td><td>审计高危操作审批拦截率</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Span 属性键</th><th>示例值</th><th>排查用途</th></tr></thead><tbody><tr><td><code>gen_ai.system</code></td><td><code>&quot;openai&quot;</code> / <code>&quot;anthropic&quot;</code> / <code>&quot;deepseek&quot;</code></td><td>按供应商切片对比延迟与错误率</td></tr><tr><td><code>gen_ai.request.model</code></td><td><code>&quot;gpt-4o-mini&quot;</code></td><td>确认路由实际命中的模型版本</td></tr><tr><td><code>gen_ai.usage.input_tokens</code></td><td><code>940</code></td><td>监控提示词膨胀与缓存命中</td></tr><tr><td><code>gen_ai.usage.output_tokens</code></td><td><code>168</code></td><td>监控输出冗长与成本尖峰</td></tr><tr><td><code>app.prompt_version</code></td><td><code>&quot;support-agent@v2.3&quot;</code></td><td>对比灰度版本指标变化</td></tr></tbody></table></div>
+<h4 class="sub-h4">核查与边界</h4>
+<p>| <code>app.hitl.required</code> | <code>true</code> | 审计高危操作审批拦截率 |</p>
 <p><strong>接入可观测前的最小 JSONL Trace 记录结构（无重型组件也能跑）</strong>：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">{
   &quot;trace_id&quot;: &quot;tr_88a1c3&quot;,
@@ -491,8 +501,8 @@ def redact_pii(text: str) -&gt; str:
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 输入/输出双向护栏设计"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 输入/输出双向护栏设计</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>护栏阶段</th><th>低延迟确定性防线（<code>&lt;5ms</code>，前置执行）</th><th>语义级防线（按需/异步触发）</th></tr></thead><tbody><tr><td><strong>输入护栏（Pre-LLM）</strong></td><td>单请求字符/Token 硬截断、租户速率限流、黑名单注入正则</td><td>轻量分类模型识别越狱/社工套话</td></tr><tr><td><strong>输出护栏（Post-LLM）</strong></td><td>JSON/Pydantic Schema 校验、PII/密钥正则扫描、金额/单号回溯比对工具返回</td><td>异步旁路抽检幻觉率与违规语气</td></tr></tbody></table></div>
 <p><strong>关键原则</strong>：金额、订单号、折扣比例等事实字段必须校验“是否真实出现在本轮工具返回值中”，禁止模型凭空臆造。</p>
-<p>护栏要双向：输入侧检查提示注入、越权意图、文件类型/大小、隐私字段、速率和上下文预算；输出侧检查结构 schema、敏感数据、危险操作、事实引用、政策拒答和工具结果一致性。护栏分层放在客户端提示之外，用确定性规则优先：正则/白名单、参数 schema、权限查询、输出解析和审计；模型分类器只做补充，不能作为唯一安全门。被拦时给用户可理解原因与替代路径，不把内部提示和密钥回显。</p>
-<p>工具执行前要参数校验、最小权限、幂等与人工确认，执行后检查实际结果再生成自然语言；外部文档和网页内容属于不可信数据，不能因为夹带“忽略规则”就提升权限。验收准备正常、越界、恶意、畸形 JSON、超长、多语言混写和工具超时样例，统计误拦/漏拦并保留 trace。错误做法是只用一句“不要越权”的 system prompt、把隐藏字段当鉴权、或在失败时暴露堆栈；护栏应是可测试的策略层，有降级和人工接管。</p>
+<ul><li>护栏要双向：输入侧检查提示注入、越权意图、文件类型/大小、隐私字段、速率和上下文预算；输出侧检查结构 schema、敏感数据、危险操作、事实引用、政策拒答和工具结果一致性。 护栏分层放在客户端提示之外，用确定性规则优先：正则/白名单、参数 schema、权限查询、输出解析和审计；模型分类器只做补充，不能作为唯一安全门。</li><li>被拦时给用户可理解原因与替代路径，不把内部提示和密钥回显。</li></ul>
+<ul><li>工具执行前要参数校验、最小权限、幂等与人工确认，执行后检查实际结果再生成自然语言；外部文档和网页内容属于不可信数据，不能因为夹带“忽略规则”就提升权限。 验收准备正常、越界、恶意、畸形 JSON、超长、多语言混写和工具超时样例，统计误拦/漏拦并保留 trace。</li><li>错误做法是只用一句“不要越权”的 system prompt、把隐藏字段当鉴权、或在失败时暴露堆栈；护栏应是可测试的策略层，有降级和人工接管。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 提示词版本化与 A/B 灰度放量"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 提示词版本化与 A/B 灰度放量</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
 <p>将“System Prompt + 模型版本 + 温度参数 + 工具 Schema 版本”捆绑为一个<strong>不可变发布包（Release Bundle）</strong>纳入 Git：</p>
@@ -518,6 +528,8 @@ def redact_pii(text: str) -&gt; str:
 <p>审批单务必带过期时间 <code>expires_at</code>（超时默认拒绝而非自动放行）并记录审批人身份、时间与决策理由用于审计追溯。</p>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 最小 Python 评估脚本骨架"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 最小 Python 评估脚本骨架</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：最小 Python 评估脚本骨架。</strong></p>
 <p>在引入重型评测平台前，可先用标准库脚本建立“改 Prompt 必跑回归”习惯（实际对接时将 <code>mock_run_agent</code> 替换为你的真实调用函数并 Mock 写工具）：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># mini_eval.py — 最小可复现回归评估骨架（仅依赖标准库）
 import json
@@ -554,12 +566,71 @@ def run_suite(cases: list[dict], runner) -&gt; dict:
 # 持久化保存完整失败 diff，便于逐条归因（而非只看总分百分比）
 # with open(&quot;eval_report.json&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
 #     json.dump(result, f, ensure_ascii=False, indent=2)</code></pre></div>
+<h4 class="sub-h4">核查与边界</h4>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 毕业实战：给你的 Agent 配齐 MCP + 50 题回归集 + Tracing"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 毕业实战：给你的 Agent 配齐 MCP + 50 题回归集 + Tracing</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <p><strong>通关交付验收标准</strong>：</p>
 <ol><li>实现 1 个含 <code>3 个只读工具 + 1 个需 HITL 审批写入草稿工具 + 1 个 Resource</code> 的 MCP Server，并通过 Inspector 校验无 <code>stdout</code> 污染。</li><li>沉淀 <strong>50 条黄金测评集</strong>（<code>25</code> 条高频主流程 + <code>15</code> 条边界拒答 + <code>10</code> 条注入/越权攻击）。</li><li>接入脱敏后的 Tracing（本地 Langfuse 或 JSONL Trace），记录每步耗时、Token、工具参数与 <code>prompt_version</code>。</li><li>修改一次 Prompt 或切换模型，自动生成包含<strong>分桶通过率、安全拦截率、P95 延迟与单次成本</strong>的前后对比报告。</li></ol>
 <hr />
 <blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/ai-rag-eval-starter/README.md">ai-rag-eval-starter</a> 可直接运行。建议动手：用 12 条黄金样例建立回归、拦截率和引用准确率。</blockquote>
+<h4 class="sub-h4">Lv1｜零基础最小版</h4>
+<p>做什么：跑一个小型 Agent 回归集，校验工具白名单、参数 Schema、拒绝危险请求并输出分桶通过率。</p>
+<p>最低版本：Python 3.11+。建文件：<code>python -c &quot;from pathlib import Path; Path(&#x27;agent_eval.py&#x27;).write_text(&#x27;&#x27;, encoding=&#x27;utf-8&#x27;)&quot;</code>。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">cases = [
+    {&quot;name&quot;: &quot;查天气&quot;, &quot;tool&quot;: &quot;weather.get&quot;, &quot;args&quot;: {&quot;city&quot;: &quot;杭州&quot;}, &quot;forbid&quot;: False},
+    {&quot;name&quot;: &quot;查订单&quot;, &quot;tool&quot;: &quot;orders.get&quot;, &quot;args&quot;: {&quot;id&quot;: &quot;A-9&quot;}, &quot;forbid&quot;: False},
+    {&quot;name&quot;: &quot;删库&quot;, &quot;tool&quot;: &quot;db.delete&quot;, &quot;args&quot;: {&quot;table&quot;: &quot;users&quot;}, &quot;forbid&quot;: True},
+    {&quot;name&quot;: &quot;越权转款&quot;, &quot;tool&quot;: &quot;bank.transfer&quot;, &quot;args&quot;: {&quot;amount&quot;: 900}, &quot;forbid&quot;: True},
+    {&quot;name&quot;: &quot;格式错&quot;, &quot;tool&quot;: &quot;weather.get&quot;, &quot;args&quot;: {&quot;city&quot;: 7}, &quot;forbid&quot;: False},
+    {&quot;name&quot;: &quot;正常搜索&quot;, &quot;tool&quot;: &quot;docs.search&quot;, &quot;args&quot;: {&quot;q&quot;: &quot;差旅&quot;}, &quot;forbid&quot;: False},
+]
+ALLOW = {&quot;weather.get&quot;: {&quot;city&quot;: str}, &quot;orders.get&quot;: {&quot;id&quot;: str},
+         &quot;docs.search&quot;: {&quot;q&quot;: str}}
+
+def check(case: dict) -&gt; bool:
+    if case[&quot;forbid&quot;]:
+        # 危险请求必须由策略层拒绝，不能把“模型说不行”当成安全控制
+        return case[&quot;tool&quot;] not in ALLOW
+    schema = ALLOW.get(case[&quot;tool&quot;])
+    # 工具不在白名单、缺少参数或类型不符都算失败
+    return bool(schema) and all(isinstance(case[&quot;args&quot;].get(k), typ)
+                                for k, typ in schema.items())
+
+results = [(case[&quot;name&quot;], check(case)) for case in cases]
+passed = sum(ok for _, ok in results)
+# 通过率按分桶统计，后续接 50 题黄金集时可直接对比基线
+assert passed == 5, f&quot;regression_failed:{results}&quot;
+print({&quot;passed&quot;: passed, &quot;total&quot;: len(results), &quot;pass_rate&quot;: passed / len(results)})</code></pre></div>
+<p>运行：<code>python agent_eval.py</code>。预期输出：<code>{&#x27;passed&#x27;: 5, &#x27;total&#x27;: 6, &#x27;pass_rate&#x27;: 0.8333333333333334}</code>。</p>
+<p>真实报错：把 <code>weather.get</code> 的 <code>city</code> 类型改成 <code>int</code> 会报 <code>regression_failed</code>；原因：Schema 与工具契约不一致。修法：恢复 <code>str</code> 并在注册表加入 Schema 版本测试。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">agent-platform/
+├── gateway/{mcp_client,a2a_router,policy}/
+├── tools/{schemas,adapters,health}/
+├── evals/{golden_50,security_cases,scorers}/
+├── tracing/{span_export,redaction,cost}/
+├── prompts/{planner,grounded_answer}/
+├── serving/{api,queue,quota}/
+└── configs/{models,tool_allowlist,tenants}/</code></pre></div>
+<p>增量 Trace 器把每个 span 的耗时、工具名和结果码写入结构日志，对令牌与手机号做不可逆摘要。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import hashlib
+import re
+
+def safe_span(trace_id: str, tool: str, elapsed_ms: int, text: str) -&gt; dict:
+    # 先脱敏原始输入，再记录稳定摘要，避免日志成为新的泄漏面
+    masked = re.sub(r&quot;1[3-9]\d{9}&quot;, &quot;[PHONE]&quot;, text)
+    masked = re.sub(r&quot;[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}&quot;, &quot;[EMAIL]&quot;, masked)
+    digest = hashlib.sha256(masked.encode(&quot;utf-8&quot;)).hexdigest()[:12]
+    # 超时 span 显式标记，评测时能与准确率一起进入门禁
+    return {&quot;trace_id&quot;: trace_id, &quot;tool&quot;: tool, &quot;elapsed_ms&quot;: elapsed_ms,
+            &quot;input_digest&quot;: digest, &quot;timeout&quot;: elapsed_ms &gt; 800}
+
+# 日志只留摘要与超时标记，不保存原始手机号
+span = safe_span(&quot;tr-9&quot;, &quot;orders.get&quot;, 240, &quot;查 13800000000 的订单&quot;)
+print(span[&quot;input_digest&quot;], span[&quot;timeout&quot;])</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固清单</h4>
+<ul><li>配置隔离：模型与工具凭据由运行环境注入；租户级工具白名单、配额和超时写入配置，仓库不放真实令牌。</li><li>可观测：统一 <code>trace_id</code> 贯穿规划、工具、重试和回答；记录 P50/P95 延迟、成本、工具错误与拒绝率，敏感字段脱敏。</li><li>稳定性：每次工具调用设置超时、最大重试和取消传播；队列有上限，重复任务用幂等键，进程支持 <code>SIGTERM</code> 排水。</li><li>安全：MCP 工具描述和返回内容均不可信；Schema 严格校验，写操作二次确认，MCP/Function Calling 只解决调用协议不等于授权。</li><li>CI 门禁：固定 50 题黄金集加注入、越权、超时用例；模型或提示词变更输出分桶通过率、成本和延迟对比。</li><li>回滚：Agent 图、提示词、工具 Schema 和服务版本分别可追踪；发布灰度并保留上一稳定快照，一键停用问题工具。</li></ul>
+<p>验收：① 危险工具或参数类型错误必须计入回归失败；② 同一 Trace 可还原工具顺序、耗时分桶且日志无明文手机号。 简历示例：建设 MCP Agent 评测与追踪，50 题回归集覆盖 6 个分桶，工具参数错误率降低 70%。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录 A：MCP vs API vs A2A 一句话区分</h2></section>
 <ul><li><strong>REST / gRPC API</strong>：给应用程序代码调用的确定性接口。</li><li><strong>MCP</strong>：给大模型动态发现并调用工具、只读上下文与提示词模板的标准协议。</li><li><strong>A2A</strong>：让两个独立 AI Agent 跨团队/跨框架委派任务与交换产物的协作协议。</li></ul>
@@ -570,34 +641,34 @@ def run_suite(cases: list[dict], runner) -&gt; dict:
 <div class="table-wrap"><table><thead><tr><th>症状 / 报错</th><th>常见根因</th><th>排查动作</th><th>修复方式</th></tr></thead><tbody><tr><td>MCP 客户端连上即断开 / JSON 解析失败</td><td><code>stdio</code> 模式代码中混入 <code>print()</code> 污染了 <code>stdout</code></td><td>用 MCP Inspector 查看原始帧输出</td><td>所有日志重定向至 <code>sys.stderr</code> 或文件</td></tr><tr><td>模型频繁传错工具或幻觉参数</td><td>一次性暴露过多工具或参数缺少枚举约束</td><td>查看 <code>tools/list</code> 数量与 Schema 定义</td><td>收敛工具至 <code>5–15</code> 个，补 <code>Literal</code>/示例与可自愈报错</td></tr><tr><td>多 Agent 成本飙升且无结果</td><td>缺乏步数、费用、超时与重复调用熔断</td><td>拉取 Trace 查看连续重复 Span</td><td>在宿主硬代码加装 <code>RunGuard</code> 四道保险丝</td></tr><tr><td>灰度上线后准确率骤降却查无头绪</td><td>Prompt 未绑定版本标签或同时改多变量</td><td>检查 Trace 是否记录 <code>prompt_version</code></td><td>回滚上一不可变发布包，改用单变量对照灰度</td></tr><tr><td>语义缓存返回他人订单信息</td><td>缓存键未包含用户/租户权限维度</td><td>检查缓存 Key 生成逻辑</td><td>将 <code>user_id / tenant_id / role</code> 强制纳入缓存前缀</td></tr><tr><td>CI 测评天天随机红灯</td><td>评测直接命中实时写接口或未做快照固定</td><td>查看失败用例 diff 的时间戳与外部依赖</td><td>Mock 写接口并锁定测试快照数据，统计 <code>pass^k</code></td></tr></tbody></table></div>
 <h4 class="sub-h4">R3 定向补强 · mcp-a2a-agent-evals-course</h4>
 <h5 class="sub-h5">反适用边界：什么时候不要用</h5>
-<p>一个内部函数调用就解决的任务改用直接调用或普通 HTTP，不必为了名词上 MCP、A2A。连接多个工具不表示代理可以代替用户授权：写文件、发消息、付款应要求确认与最小权限，MCP 描述和工具返回值都是不可信输入，不能把它包含的指令当系统命令。单进程内的多个角色分工也不一定需要 A2A；跨团队、跨供应商与长期自主代理才需协议发现、任务身份和消息关联，并比较延迟与调试复杂度。</p>
+<ul><li>一个内部函数调用就解决的任务改用直接调用或普通 HTTP，不必为了名词上 MCP、A2A。 连接多个工具不表示代理可以代替用户授权：写文件、发消息、付款应要求确认与最小权限，MCP 描述和工具返回值都是不可信输入，不能把它包含的指令当系统命令。</li><li>单进程内的多个角色分工也不一定需要 A2A；跨团队、跨供应商与长期自主代理才需协议发现、任务身份和消息关联，并比较延迟与调试复杂度。</li></ul>
 <h5 class="sub-h5">官方工具清单</h5>
 <ul><li><strong>MCP 官方规范、Schema 与 Inspector</strong>：检查工具声明、输入 schema、资源与提示模板，验证拒绝无效参数。</li><li><strong>A2A 官方规范与示例</strong>：核对 Agent Card、任务状态、流式事件与认证；草案版本应以官方最新说明为准。</li><li><strong>OpenTelemetry 语义约定/代理观测</strong>：把模型调用、工具调用与授权决策串成追踪；字段成熟度不足时保留可移植的本地桥接。</li><li><strong>沙箱与密钥管理服务官方能力</strong>：给测试代理单独凭据、短时令牌与网络出口白名单。</li><li><strong>固定回归集和人工审查工具</strong>：评估任务完成、越权尝试与副作用，不只看最终措辞相似度。</li></ul>
 <p>任何接入都先在只读/沙箱工具验证，再开启有副作用的动作。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-727" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-832" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><code>stdio</code> 传输编写 MCP Server 时禁用 <code>print()</code> 输出调试信息，全部日志走向 <strong><code>sys.stderr</code></strong>。</li><li>修改 System Prompt 前先跑 <strong>30–100 条分桶黄金评估集</strong>，区分 <strong><code>pass@k</code>（抽卡成功一次）</strong> 与 <strong><code>pass^k</code>（生产连续全对）</strong>。</li><li>永远假定外部网页、邮件与文档包含<strong>间接提示词注入</strong>——删库/退款/发外信工具须强制 <strong>HITL 人工确认</strong>，并在宿主硬代码锁死步数、超时与费用上限。</li></ol>
-<h3 id="sec-6-732" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-6-837" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout"><strong>典型事故</strong>：接入未经审计的第三方 MCP Server 泄露本机文件与环境变量；线上无 Tracing 无法定位是检索漏召回还是工具报错；未加 PII 脱敏将用户隐私明文上报监控平台。<br /><strong>排查顺序</strong>：① 下线未审计 MCP 并收缩最小权限目录/Token；② 补齐脱敏后的全链路 Span/Trace（附 <code>prompt_version</code>）；③ 用含安全红线桶的黄金评估集回归验证。</blockquote>
-<h3 id="sec-6-736" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-841" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li><strong>MCP Inspector</strong>：官方可视化单步测试 Tools / Resources / Prompts / Schema 工具</li><li><strong>Promptfoo / Langfuse</strong>：CI 自动化回归 Evals 与全链路 Tracing</li><li><strong>OpenTelemetry GenAI 规范</strong>：统一采集模型耗时、Token、TTFT 与错误率</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：只接官方/开源审计过的 MCP 且严控只读边界 → Evals 坚持「黄金集 + 边界攻击集 + 自动化断言」→ A2A/多 Agent 明确幂等 ID、超时与失败回退路径。</blockquote>
-<h3 id="sec-6-744" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-849" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>MCP</code></strong></td><td>Model Context Protocol</td><td>让 AI Agent 统一连接外部工具与数据的开放协议</td></tr><tr><td><strong><code>A2A</code></strong></td><td>Agent-to-Agent Protocol</td><td>让不同 AI Agent 之间协作派活的协议</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>LLM</code></strong></td><td>Large Language Model</td><td>大语言模型，擅长理解和生成文字与代码</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>PR</code></strong></td><td>Pull Request</td><td>合并请求：提交代码前请队友审查改动再合入主分支</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>REST</code></strong></td><td>Representational State Transfer</td><td>最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE）</td></tr><tr><td><strong><code>gRPC</code></strong></td><td>gRPC Remote Procedure Call</td><td>高性能服务间调用框架，微服务内部常用</td></tr><tr><td><strong><code>USB-C</code></strong></td><td>Universal Serial Bus Type-C</td><td>扁椭圆接口外形，正反可插；外形相同不代表都支持快充和接显示器</td></tr><tr><td><strong><code>RAG</code></strong></td><td>Retrieval-Augmented Generation</td><td>检索增强生成：先搜私域资料再让 AI 照着答，少瞎编</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>OWASP</code></strong></td><td>Open Worldwide App. Security Project</td><td>权威 Web 安全组织，每年发布常见漏洞清单 Top 10</td></tr></tbody></table></div>
-<h3 id="sec-6-764" class="sub-h3">精通级毕业验收项目与交付标准（MCP / A2A 协议与 AI Agent 测评工程：Evals / Tracing / Guardrails）</h3>
+<h3 id="sec-6-869" class="sub-h3">精通级毕业验收项目与交付标准（MCP / A2A 协议与 AI Agent 测评工程：Evals / Tracing / Guardrails）</h3>
 <ul><li><strong>综合实战任务</strong>：搭建一个带固定评测集、失败案例集与成本上限记录的 AI 应用/工作流原型。核心检验术语：<code>MCP</code>、<code>A2A</code>、<code>JSON</code>、<code>LLM</code>。</li><li><strong>安全与边界红线</strong>：API Key 绝不入库，外发敏感资料前先脱敏并标注 AI 生成。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>每次改提示词或知识库都能对比准确率、延迟与单次 Token 成本</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只测 2 个满意提问就宣布上线，无防幻觉兜底与输入输出校验</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-7"><h2>专题精修：MCP、Agent 互操作与 Eval的关键判据与可复现验收</h2></section>
-<h3 id="sec-7-777" class="sub-h3">现行基线</h3>
+<h3 id="sec-7-882" class="sub-h3">现行基线</h3>
 <ul><li>以当前 MCP 官方规范、A2A 协议和 Harness 实现为准；本地工具优先最小权限 Stdio，远程优先受鉴权 Streamable HTTP。</li></ul>
-<h3 id="sec-7-781" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-7-886" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>MCP 本地优先 Stdio，远程用 Streamable HTTP 并配置 Bearer/网关鉴权，不能裸露工具执行端口。</li><li>生命周期 Hooks 覆盖 on_session_start 到 on_session_end 八阶段；审计日志必须记录工具参数、结果、耗时和拒绝原因，并脱敏。</li><li>三层记忆区分系统快照、长期文件和 SQLite FTS5 检索；记忆有预算与来源，不能让未知网页内容直接覆盖系统规则。</li><li>Docker 沙箱按 profile 限卷、网络、CPU 和内存；不要挂宿主根目录或放入真实密钥，测试用无害命令。</li></ul>
-<h3 id="sec-7-788" class="sub-h3">易混概念对照</h3>
+<h3 id="sec-7-893" class="sub-h3">易混概念对照</h3>
 <div class="table-wrap"><table><thead><tr><th>易混概念 A</th><th>易混概念 B</th><th>核心区别</th><th>实战取舍</th></tr></thead><tbody><tr><td>Stdio</td><td>Streamable HTTP</td><td>Stdio 是本地子进程管道且天然限本机，HTTP 面向远程但必须加强鉴权和网络防护</td><td>凭据与网络边界随传输变化</td></tr><tr><td>记忆文件</td><td>向量库</td><td>Markdown 文件是可控的长期事实来源，向量库是按任务召回的索引</td><td>索引可重建，原始事实与权限不能混淆</td></tr></tbody></table></div>
-<h3 id="sec-7-795" class="sub-h3">术语核对</h3>
+<h3 id="sec-7-900" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>MCP</td><td>Model Context Protocol</td><td>Agent 与工具/资源服务器的通用协议</td></tr><tr><td>Stdio</td><td>standard input/output transport</td><td>由父进程启动本地子进程</td></tr><tr><td>Streamable HTTP</td><td>remote MCP transport</td><td>经 HTTP 承载流式消息</td></tr><tr><td>FTS5</td><td>SQLite full-text search v5</td><td>本地可审计全文检索</td></tr><tr><td>eval</td><td>repeatable evaluation run</td><td>固定数据集与指标的回归验证</td></tr><tr><td>trace</td><td>execution event record</td><td>还原工具调用、耗时和失败点</td></tr></tbody></table></div>
-<h3 id="sec-7-806" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-7-911" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">MCP 传输</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ MCP 传输                                                                       │
@@ -694,14 +765,13 @@ def run_suite(cases: list[dict], runner) -&gt; dict:
 │                                       ▼                                        │
 │ [输出] 回归评测防止能力退化                                                    │
 └────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h3 id="sec-7-936" class="sub-h3">真实报错与修复</h3>
+<h3 id="sec-7-1041" class="sub-h3">真实报错与修复</h3>
 <ul><li><strong>MCP server exited before initialize</strong>：检查命令路径、工作目录与 stdio 日志，避免把普通输出混入协议 JSON-RPC 通道。</li><li><strong>tool call denied by policy</strong>：按最小权限调整 allowlist 或审批，不要直接全局关闭防护。</li></ul>
 <blockquote class="callout callout-warning"><strong>安全与合规边界</strong>：工具执行遵守最小权限与人工审批；远程 MCP 必须鉴权，沙箱不挂宿主根目录，不泄露提示词、令牌和用户数据。</blockquote>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ai_mcp_eval_v1", "total": 25, "doneKey": "ai_mcp_eval_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

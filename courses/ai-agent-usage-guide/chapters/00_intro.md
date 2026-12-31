@@ -6,8 +6,8 @@
 > - **完成证据**：没有开放 DM、重复插件或过宽 scope
 > - **边界提醒**：所有令牌、PAT、App Secret 只作环境变量占位；不向公网开放私聊、Dashboard 或插件入口，不授予根目录/整盘权限，不执行破坏性沙箱命令。
 
-你以前可能只把 AI 当成一个**网页聊天框**——问它一句、它答一段，然后你自己累得半死去复制、粘贴、改错、重问。  
-而这门课要带你跨过那道门槛：学会真正使用现代 **AI Agent（智能体）与编程工作台**——无论是 **Claude Code、OpenAI Codex、Google Antigravity、Cursor**，还是开源可扩展的 **DeepSeek Harness（`dsh`）、Hermes Agent、Grok Build**——包括它们的 **CLI（命令行终端版）** 和 **桌面端 / IDE 版**。
+- 你以前可能只把 AI 当成一个**网页聊天框**——问它一句、它答一段，然后你自己累得半死去复制、粘贴、改错、重问。
+- 而这门课要带你跨过那道门槛：学会真正使用现代 **AI Agent（智能体）与编程工作台**——无论是 **Claude Code、OpenAI Codex、Google Antigravity、Cursor**，还是开源可扩展的 **DeepSeek Harness（`dsh`）、Hermes Agent、Grok Build**——包括它们的 **CLI（命令行终端版）** 和 **桌面端 / IDE 版**。
 
 > **先分清两门 AI 课，别选混：**
 > - **本课《AI Agent 与编程工具实战使用（36 课）》**：教**怎么当“指挥官”**——安装、手动配 API Key、写身份/规则文档、用 `/init`、写高质量提示词、布置任务、派子代理、用 Hooks/Skills/MCP、防踩坑与控账单。零基础可直接学。

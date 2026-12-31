@@ -9,10 +9,11 @@
 ## 阶段一｜零基础（第 1–5 课）
 
 ### 第 1 课：Kotlin Multiplatform 的渐进式共享哲学 `【零基础必修】`
+**一句话：Kotlin Multiplatform 的渐进式共享哲学。**
 
 #### 场景与目标
-理解 KMP 不是要求所有平台共用一套界面，而是按收益逐步共享业务逻辑、数据层和工具能力，同时保留原生体验。 本课的目标不是罗列 API，而是能独立判断方案是否适配、识别关键依赖、构造可复现实验，并把结果沉淀为团队可复用的验收规则。
-第一次接触这一主题时，不要急着背按钮或抄配置。先把用户动作、系统边界、数据流向和失败后的可见结果连成一条主线，再用一个最小样例验证自己是否真正理解。能用自己的话解释名词、指出输入与输出，并能复述一次失败的恢复路径，才算完成任务。
+- 理解 KMP 不是要求所有平台共用一套界面，而是按收益逐步共享业务逻辑、数据层和工具能力，同时保留原生体验。 本课的目标不是罗列 API，而是能独立判断方案是否适配、识别关键依赖、构造可复现实验，并把结果沉淀为团队可复用的验收规则。 第一次接触这一主题时，不要急着背按钮或抄配置。
+- 先把用户动作、系统边界、数据流向和失败后的可见结果连成一条主线，再用一个最小样例验证自己是否真正理解。 能用自己的话解释名词、指出输入与输出，并能复述一次失败的恢复路径，才算完成任务。
 
 #### 原理与判断框架
 KMP 把 Kotlin 编译到 JVM、Native 和 JavaScript 等目标，通过公共源码与平台源码协作。选择共享边界时要同时看变更频率、平台差异、复用收益和互操作成本；稳定且规则密集的领域逻辑最适合先共享。
@@ -38,7 +39,6 @@ shared/commonMain (Kotlin 业务逻辑 / 网络 / DB / Compose UI)
 ```
 
 > **主流开发工具 / IDE**：推荐使用 **Android Studio / IntelliJ IDEA**（官方推荐 Kotlin 开发环境），**勿用系统记事本编写代码**。
-
 ### 第 2 课：跨平台 Kotlin 必会：类型、集合与协程基础 `【零基础必修】`
 
 #### 场景与目标
@@ -57,6 +57,7 @@ Kotlin 的强类型和空安全有助于把协议边界写清，但公共源码�
 公共模型能表达成功、失败与取消，模块编译目标清晰，平台对象仅出现在对应源代码集中。
 
 ### 第 3 课：Gradle 多平台工程与 commonMain/androidMain/iosMain `【零基础必修】`
+- **一句话：Gradle 多平台工程与 commonMain/androidMain。**
 
 #### 场景与目标
 看懂 Kotlin Multiplatform 的 target、source set、依赖配置和共享模块产物，能解释代码为什么只在某些目标中参与编译。
@@ -72,7 +73,6 @@ source set 表示一组共享源码及依赖关系，目标平台通过 dependsO
 
 #### 验收与迁移
 能从 source set 图追踪任一符号的来源与编译目标，新增依赖时知道应放公共层还是平台层。
-
 ### 第 4 课：expect/actual：声明共同契约与平台实现 `【零基础必修】`
 
 #### 场景与目标
@@ -114,8 +114,7 @@ expect/actual 适合少量确实需要编译期平台替换的能力，如时间
 ### 第 6 课：Ktor Client：共享网络栈与平台引擎 `【核心必学】`
 
 #### 场景与目标
-用 Ktor 建立公共请求、序列化、认证、超时、日志和错误映射，同时理解不同平台引擎、证书和网络能力的差异。
-进入工程实践后，重点从“知道是什么”转为“知道何时使用、怎样验证”。先固定环境、版本、样本和观测值，再逐个改变变量；每项结论都要同时绑定操作步骤、原始证据、预期断言和清理结果，避免把偶发现象当成稳定结论。
+- 用 Ktor 建立公共请求、序列化、认证、超时、日志和错误映射，同时理解不同平台引擎、证书和网络能力的差异。 进入工程实践后，重点从“知道是什么”转为“知道何时使用、怎样验证”。 先固定环境、版本、样本和观测值，再逐个改变变量；每项结论都要同时绑定操作步骤、原始证据、预期断言和清理结果，避免把偶发现象当成稳定结论。
 
 #### 原理与判断框架
 公共层定义请求与响应契约，平台提供 OkHttp、Darwin 等引擎。超时可能发生在连接、请求或整体阶段，重试还要判断幂等性；认证刷新需要串行协调，避免多个并发请求同时刷新令牌。
@@ -217,10 +216,11 @@ Repository 应对外提供稳定业务结果，内部决定先展示缓存还是
 ## 阶段三｜进阶（第 12–17 课）
 
 ### 第 12 课：Swift 互操作总览：Kotlin 类型如何进入 iOS `【核心必学】`
+- **一句话：Swift 互操作总览：Kotlin 类型如何进入 iOS。**
 
 #### 场景与目标
-理解 Kotlin/Native framework 暴露给 Swift 的命名、类型映射、包结构与线程规则，先识别不对齐再谈包装层。
-进阶学习需要同时考虑正确性、性能和可维护性。面对新方案，先写出约束与不变量，再讨论 API 和工具；如果方案不能说明失败边界、回滚方式、迁移代价和观测指标，就还停留在演示阶段。实现时应优先让问题可定位，而不是只让快乐路径跑通。
+- 理解 Kotlin/Native framework 暴露给 Swift 的命名、类型映射、包结构与线程规则，先识别不对齐再谈包装层。 进阶学习需要同时考虑正确性、性能和可维护性。 面对新方案，先写出约束与不变量，再讨论 API 和工具；如果方案不能说明失败边界、回滚方式、迁移代价和观测指标，就还停留在演示阶段。
+- 实现时应优先让问题可定位，而不是只让快乐路径跑通。
 
 #### 原理与判断框架
 Kotlin/Native 生成 Objective-C 头并由 Swift 导入，许多 Kotlin 类型会改变形状：默认参数、重载、泛型、协程和 Flow 未必拥有 Swift 的惯用表达。互操作层应把共享 API 译为 Swift 友好的稳定门面。
@@ -233,7 +233,6 @@ Kotlin/Native 生成 Objective-C 头并由 Swift 导入，许多 Kotlin 类型�
 
 #### 验收与迁移
 共享模块有稳定公开面，Swift 宿主只面对小而惯用的接口，线程与生命周期要求有文档和测试。
-
 ### 第 13 课：泛型、集合、重载与默认参数的桥接陷阱 `【核心必学】`
 
 #### 场景与目标
@@ -324,10 +323,11 @@ SKIE 通过补充 Objective-C/Swift 声明改善 Kotlin 类型在 Swift 中的�
 ## 阶段四｜深入（第 18–23 课）
 
 ### 第 18 课：Kotlin/Native 内存、对象与线程模型 `【进阶精通】`
+- **一句话：Kotlin/Native 内存、对象与线程模型。**
 
 #### 场景与目标
-理解 Kotlin/Native 对象生命周期、冻结历史变化、对象共享、主线程约束和异常跨边界规则，避免把 JVM 经验直接照搬。
-深入阶段必须把系统放回真实约束中：线程与调度、内存与缓存、进程生命周期、网络波动、后台策略、签名和发布渠道都会改变结果。分析时区分事实、推断和假设，先缩小影响面，再做最小实验；不要只凭某张截图、单次耗时或一段孤立日志下结论。
+- 理解 Kotlin/Native 对象生命周期、冻结历史变化、对象共享、主线程约束和异常跨边界规则，避免把 JVM 经验直接照搬。 深入阶段必须把系统放回真实约束中：线程与调度、内存与缓存、进程生命周期、网络波动、后台策略、签名和发布渠道都会改变结果。
+- 分析时区分事实、推断和假设，先缩小影响面，再做最小实验；不要只凭某张截图、单次耗时或一段孤立日志下结论。
 
 #### 原理与判断框架
 现代 Kotlin/Native 内存管理已大幅放宽早期冻结限制，但对象仍受线程、引用循环和跨语言所有权影响。Swift 持有 Kotlin 对象、Kotlin 持有回调、原生线程回调 UI 都必须有明确释放路径和线程归属。
@@ -340,7 +340,6 @@ SKIE 通过补充 Objective-C/Swift 声明改善 Kotlin 类型在 Swift 中的�
 
 #### 验收与迁移
 对象所有权图清晰，取消会断开引用，跨线程切换只经过安全入口，内存可随页面反复进出保持稳定。
-
 ### 第 19 课：Kotlin/Native 构建、Framework 与二进制兼容 `【进阶精通】`
 
 #### 场景与目标
@@ -429,10 +428,11 @@ JVM、Native、Desktop 和 Wasm 的运行时与系统 API 差异很大：桌面�
 ## 阶段五｜精通（第 24–28 课）
 
 ### 第 24 课：共享模块测试矩阵与多目标 CI `【进阶精通】`
+- **一句话：共享模块测试矩阵与多目标 CI。**
 
 #### 场景与目标
-在 commonTest、Android、iOS 和桌面任务间分配测试，并用缓存、矩阵与产物签名保证每次提交都能被验证。
-精通不是掌握更多术语，而是能在冲突目标之间做可解释的取舍。要能定义质量标准、拆分责任边界、设计观测与止损机制，并把方案交给别人复现。最终产物应包含决策记录、自动化门禁、发布策略和复盘证据，而不是只留下个人经验。
+- 在 commonTest、Android、iOS 和桌面任务间分配测试，并用缓存、矩阵与产物签名保证每次提交都能被验证。 精通不是掌握更多术语，而是能在冲突目标之间做可解释的取舍。 要能定义质量标准、拆分责任边界、设计观测与止损机制，并把方案交给别人复现。
+- 最终产物应包含决策记录、自动化门禁、发布策略和复盘证据，而不是只留下个人经验。
 
 #### 原理与判断框架
 公共逻辑测试应在多个 target 共享断言，平台测试只覆盖差异驱动和宿主集成。CI 要固定 Gradle/Kotlin/Xcode/JDK 版本，缓存可安全复用，并把 framework 编译、测试、源码包与符号信息作为可追踪产物。
@@ -445,7 +445,6 @@ JVM、Native、Desktop 和 Wasm 的运行时与系统 API 差异很大：桌面�
 
 #### 验收与迁移
 每次提交都能从干净环境复现关键目标，测试结果和二进制绑定提交，发布制品有版本与校验信息。
-
 ### 第 25 课：共享模块性能：启动、体积与跨边界成本 `【进阶精通】`
 
 #### 场景与目标
@@ -513,6 +512,137 @@ Kotlin/Native 运行时、依赖和导出头会影响包体与启动；频繁把
 
 #### 验收与迁移
 评审者能验证共享边界、取消与错误、迁移、测试矩阵、构建产物和性能代价，并能从开关回退到纯原生实现。
+
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用可跨端复用的 Kotlin 数据层保存 100 条收藏，同一 id 重复写入不新增记录，并按更新时间倒序输出；Lv1 用内存仓储验证契约，Lv2 在同一接口上增加 StateFlow 状态流与 Mutex 串行化。SQLDelight 适配器属于后续上线接入，不在本样例中冒充已实现。
+
+**Lv1｜零基础最小版（Kotlin 2.0+ / JDK 21；本机无 kotlinc/Gradle，未实机编译）**
+
+1. **建目录与最低版本**：安装 JDK 21 与 Kotlin 2.0+ 命令行编译器，确认 `java -version` 与 `kotlinc -version`。执行：
+   - Windows PowerShell：`New-Item -ItemType Directory -Force kmp-favorites\src\commonMain\kotlin\com\example\fav`
+   - macOS/Linux：`mkdir -p kmp-favorites/src/commonMain/kotlin/com/example/fav`
+2. **写入完整代码**：创建 `kmp-favorites/src/commonMain/kotlin/com/example/fav/Catalog.kt`，以下 42 行只用 Kotlin 公共标准库，可直接成为 KMP `commonMain` 模型：
+
+```kotlin
+package com.example.fav
+
+data class Favorite(
+    val id: String,
+    val title: String,
+    val updatedAt: Long,
+)
+
+class FavoriteStore {
+    // LinkedHashMap 保持插入顺序，同 id 覆盖实现幂等 upsert。
+    private val rows = linkedMapOf<String, Favorite>()
+
+    fun upsert(item: Favorite): Boolean {
+        val existed = rows.containsKey(item.id)
+        rows[item.id] = item
+        return !existed
+    }
+
+    fun latest(limit: Int): List<Favorite> {
+        val safeLimit = limit.coerceIn(1, 200)
+        return rows.values
+            .sortedByDescending { it.updatedAt }
+            .take(safeLimit)
+    }
+}
+
+fun main() {
+    val store = FavoriteStore()
+    var inserted = 0
+    repeat(100) { index ->
+        val item = Favorite("id-$index", "收藏 $index", index.toLong())
+        if (store.upsert(item)) inserted++
+    }
+
+    // 模拟网络重试：同一 id 再次写入只更新时间，不增加行数。
+    store.upsert(Favorite("id-0", "收藏 0-重试", 9_999))
+    val latest = store.latest(100)
+    check(inserted == 100)
+    check(latest.size == 100)
+    check(latest.first().id == "id-0")
+    println("inserted=$inserted latest=${latest.size} top=${latest.first().title}")
+}
+```
+
+3. **运行命令与预期输出**：在 `kmp-favorites` 目录执行 `kotlinc src/commonMain/kotlin/com/example/fav/Catalog.kt -include-runtime -d catalog.jar`，再执行 `java -jar catalog.jar`。预期输出：
+`inserted=100 latest=100 top=收藏 0-重试`
+放入 KMP 工程后，以 Gradle 桌面目标运行 `./gradlew :composeApp:run`；本机未安装 Kotlin/Gradle，不宣称已编译。
+4. **真实报错与修法**：把持久化代码放进 `commonMain` 使用 `java.io.File` 时会报 `Unresolved reference 'File'`，因为 JVM API 不在公共源集；修法是一行把文件读写移到 `androidMain`/`iosMain`，公共层只依赖 `expect/actual` 或 `FavoriteRepository` 接口。
+
+**Lv2｜进阶升级（StateFlow 状态流 + Mutex 幂等提交 + 大厂分层目录）**
+
+目录树（≤72 列）：
+```text
+kmp-favorites/
+├── shared/src/
+│   ├── commonMain/kotlin/com/example/fav/
+│   │   ├── domain/Favorite.kt
+│   │   ├── data/FavoriteRepository.kt
+│   │   └── state/CatalogStore.kt
+│   ├── androidMain/kotlin/com/example/fav/Platform.android.kt
+│   ├── iosMain/kotlin/com/example/fav/Platform.ios.kt
+│   └── commonTest/kotlin/com/example/fav/ContractTest.kt
+├── composeApp/src/commonMain/kotlin/ui/CatalogScreen.kt
+└── iosApp/iosApp/
+```
+
+在 `CatalogStore.kt` 声明仓库端口并增加 43 行，串行化保存并把加载/错误状态暴露给 Compose：
+```kotlin
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+interface FavoriteRepository {
+    suspend fun upsert(item: Favorite): Boolean
+    suspend fun latest(limit: Int): List<Favorite>
+}
+
+data class CatalogUiState(
+    val loading: Boolean = false,
+    val items: List<Favorite> = emptyList(),
+    val error: String? = null,
+)
+
+class CatalogStore(private val repo: FavoriteRepository) {
+    private val state = MutableStateFlow(CatalogUiState())
+    val uiState: StateFlow<CatalogUiState> = state.asStateFlow()
+    // Mutex 保证刷新和保存顺序执行，避免旧响应覆盖新状态。
+    private val gate = Mutex()
+
+    suspend fun refresh() = gate.withLock {
+        state.value = state.value.copy(loading = true, error = null)
+        try {
+            val rows = repo.latest(100)
+            state.value = CatalogUiState(items = rows)
+        } catch (e: Exception) {
+            state.value = state.value.copy(loading = false, error = e.message)
+        }
+    }
+
+    suspend fun save(item: Favorite) = gate.withLock {
+        // 先按业务 id 幂等落库，再重新读取以确认 UI 与存储一致。
+        repo.upsert(item)
+        state.value = CatalogUiState(items = repo.latest(100))
+    }
+}
+```
+增量边界：两个界面同时点保存时，Mutex 保证顺序写入，`7/7` 契约夹具是 Android/iOS 的验收目标，不是当前运行结果。本文尚未提供 SQLDelight driver 或数据库迁移；接入时让适配器实现 `FavoriteRepository`，并在 `androidMain`/`iosMain` 用平台驱动验证重开存储恢复 100 条后再把该项写成已完成。因缺 Kotlin/Android/iOS 工具链，以上未实机编译。
+
+**Lv3｜准上线加固**
+- **配置与密钥**：API 基址、环境写入 `local.properties` 或构建参量，仓库只放 `.env.example`；第三方密钥不进入 `commonMain` 与日志。
+- **日志与健康**：KMP 公共日志接口记录 `traceId/action/durationMs`，标题与用户号脱敏；启动时检查 SQLDelight schema 版本与磁盘余量并输出健康状态。
+- **稳定性**：SQLDelight 使用主键 upsert，Repository 请求设 3 秒超时与 2 次退避重试；`CatalogStore` 用 Mutex 防并发覆盖，页面销毁自动取消收集协程。
+- **安全与设备边界**：只走 HTTPS/TLS，ABI 和签名校验随发布门禁；只在自有 Android/iOS 设备验证，不默认申请定位、通讯录等无关权限。
+- **CI 与回滚**：CI 跑 `./gradlew check`、SQLDelight 校验、Android 打包与 iOS framework 链接；数据库迁移写版本号并保留降级脚本，发布失败回滚上一版产物。
+- **可测验收**：当前内存样例验证幂等 upsert 与 `StateFlow` 串行状态；上线前还必须补 SQLDelight 适配器实测，目标为双端夹具 7/7、断网恢复 100 条、连续重试 2 次无重复。
+- **简历句**：示例目标：完成 KMP 收藏目录契约与状态流，2 个界面并发保存无旧值覆盖；接入 SQLDelight 并以 7/7 夹具、100 条离线恢复验收后再写进简历。
 
 ### 附录 A：KMP 共享层边界与常见多平台库对照表
 
@@ -625,9 +755,11 @@ Kotlin/Native 运行时、依赖库、导出符号、framework 链接方式和�
 #### R3 定向补强 · kotlin-multiplatform-kmp-compose
 
 ##### 最小实践闭环：共享规则，不共享整个应用
-做一个“停车时长与费用预估”小交付：共享模块只保留时间区间计算、计价规则和输入校验，不依赖 Android Context、iOS UIKit 或网络框架。Android 用 Compose、iOS 用对应界面分别显示同一组输入错误；平台分别注入当前时区和费用单位。先为跨午夜、免费前 15 分钟、超过封顶价三个边界写共享测试，再让两端只映射界面事件。
+- 做一个“停车时长与费用预估”小交付：共享模块只保留时间区间计算、计价规则和输入校验，不依赖 Android Context、iOS UIKit 或网络框架。 Android 用 Compose、iOS 用对应界面分别显示同一组输入错误；平台分别注入当前时区和费用单位。
+- 先为跨午夜、免费前 15 分钟、超过封顶价三个边界写共享测试，再让两端只映射界面事件。
 
-完成证据包括共享模块的公开 API、两个端的失败截图或文字记录、一个平台特有能力的适配器说明、关闭一端后另一端仍可构建的记录。若 Apple 目标的构建只能在 macOS 上完成，就如实标为未验证，不能用 Android 成功替代。不要把每个页面都塞进 Compose Multiplatform；只统一确实稳定的规则和展示模型，原生导航、相机与系统授权留在各自平台。
+- 完成证据包括共享模块的公开 API、两个端的失败截图或文字记录、一个平台特有能力的适配器说明、关闭一端后另一端仍可构建的记录。 若 Apple 目标的构建只能在 macOS 上完成，就如实标为未验证，不能用 Android 成功替代。
+- 不要把每个页面都塞进 Compose Multiplatform；只统一确实稳定的规则和展示模型，原生导航、相机与系统授权留在各自平台。
 
 ### 实战要点与随身工具箱
 

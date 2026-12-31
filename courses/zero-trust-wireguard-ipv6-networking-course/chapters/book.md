@@ -149,6 +149,9 @@ WireGuard 仅监听单一 **UDP** 端口（常见 `51820`）。协议采用 Nois
 **实操**：解释为什么拥有公网固定 IP 的 Hub 服务端通常无需填写 `PersistentKeepalive`，而手机客户端需要填写。
 
 ### 第 7 课 `【核心必学】` 用 Linux 搭建中心 Hub 节点（开启转发与防火墙）
+#### 核心内容
+
+**一句话：用 Linux 搭建中心 Hub 节点（开启转发与防火墙）。**
 
 ```ini
 # /etc/wireguard/wg0.conf（Hub 节点示例，注意替换尖括号占位符）
@@ -216,8 +219,9 @@ PersistentKeepalive = 25
 | `Endpoint` | `[Peer]` | 对端公网 `域名/IP:端口`（客户端填 Hub 地址） |
 | `PersistentKeepalive` | `[Peer]` | NAT 后客户端建议设 `25` 秒保活映射洞口 |
 
-- **实操**：区分 `wg show` 输出中 `latest handshake` 为空与显示几秒前各自代表的含义。
+#### 核查与边界
 
+- **实操**：区分 `wg show` 输出中 `latest handshake` 为空与显示几秒前各自代表的含义。
 ### 第 8 课 `【核心必学】` 子网路由（Subnet Router）：不用给每台摄像头装客户端
 
 老旧 IPC 摄像机、工业 PLC 与电表网关无法运行 WireGuard/Tailscale。在同网段的一台 Linux 主机（软路由/NAS/微型主机）上部署 **Subnet Router** 即可按需代理访问身后子网：
@@ -303,16 +307,18 @@ sudo tailscale up --advertise-routes=192.168.30.0/24 --snat-subnet-routes=true
 ## 阶段三：IPv6 双栈与致命防火墙误区（第 12–16 课）
 
 ### 第 12 课 `【零基础必修】` IPv6 为什么来了？再也不缺公网地址，但也更危险
+**一句话：IPv6 为什么来了？再也不缺公网地址，但也更危险。**
 
 宽带运营商常下发 `/56` 或 `/60` 公网 IPv6 前缀，内网每台电脑、NAS 与物联网设备均可获得全球单播公网地址。这消除了传统 NAT 的“天然遮蔽”，若光猫或路由器关闭了 **IPv6 防火墙**，原本只在局域网监听的 `::` 服务会直接暴露给公网。
 
 **实操**：核查家庭路由器管理页中「IPv6 防火墙 / SPI 状态检测」是否处于开启状态。
 
+- IPv6 有 128 位地址空间，常见表示是 8 组十六进制，省略前导零和连续零段；`::1` 是回环，`fe80::/10` 是链路本地，`ff00::/8` 是组播，`2000::/3` 是目前常用的全球单播范围。
+- 它取消了传统 IPv4 NAT 依赖，主机更容易拥有可路由地址，这不等于“更危险”，但意味着“内网天然隔离”的假设不再成立：每个暴露的地址和服务都必须有防火墙、访问控制和补丁策略。 SLAAC 路由器通告和 DHCPv6 会影响地址与默认路由，不能只在内网口开 RA 却在未知网络自动接受。
 
-IPv6 有 128 位地址空间，常见表示是 8 组十六进制，省略前导零和连续零段；`::1` 是回环，`fe80::/10` 是链路本地，`ff00::/8` 是组播，`2000::/3` 是目前常用的全球单播范围。它取消了传统 IPv4 NAT 依赖，主机更容易拥有可路由地址，这不等于“更危险”，但意味着“内网天然隔离”的假设不再成立：每个暴露的地址和服务都必须有防火墙、访问控制和补丁策略。SLAAC 路由器通告和 DHCPv6 会影响地址与默认路由，不能只在内网口开 RA 却在未知网络自动接受。
-
-排查命令：`ip -6 addr`、`ip -6 route`、`ip -6 neigh`、`ping -6`/`ping6`、`ss -6 -lntup` 查看监听、`nft list ruleset` 或 `ip6tables -S` 看规则。安全基线包括：默认拒绝入站、只放行必要端口、阻止外部 RA、对路由通告做 RA Guard、关闭不必要的 IPv6 隧道/转发、限制链路本地访问、记录地址分配与变更。双栈环境中要用 IPv6 重新验证防火墙，因为很多规则只写了 IPv4。验收产出是一张地址规划/规则表和一个从外到内的端口扫描/放行测试；错误做法是“以为没开 IPv6”就把主机暴露在可路由地址上，或简单照抄 IPv4 规则却漏掉 ICMPv6 必要的发现/差错消息。
-
+- 排查命令：`ip -6 addr`、`ip -6 route`、`ip -6 neigh`、`ping -6`/`ping6`、`ss -6 -lntup` 查看监听、`nft list ruleset` 或 `ip6tables -S` 看规则。
+- 安全基线包括：默认拒绝入站、只放行必要端口、阻止外部 RA、对路由通告做 RA Guard、关闭不必要的 IPv6 隧道/转发、限制链路本地访问、记录地址分配与变更。 双栈环境中要用 IPv6 重新验证防火墙，因为很多规则只写了 IPv4。
+- 验收产出是一张地址规划/规则表和一个从外到内的端口扫描/放行测试；错误做法是“以为没开 IPv6”就把主机暴露在可路由地址上，或简单照抄 IPv4 规则却漏掉 ICMPv6 必要的发现/差错消息。
 ### 第 13 课 `【核心必学】` 读懂 IPv6 常见地址前缀
 
 | 前缀 | 类型 | 作用范围 | 识别提示 |
@@ -506,6 +512,133 @@ Get-NetTCPConnection -State Listen | Select-Object LocalAddress,LocalPort,Owning
 
 > **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：为管理接口设计最小权限、隧道和可审计访问。
 
+
+#### Lv1｜零基础最小版（Python 3.11+）
+
+**做什么**：用配置审计器检查 WireGuard 隧道配置，确保管理服务不误把全网路由暴露给普通设备、私钥不是仓库占位符、IPv6 允许前缀处于预期范围。版本与配置字段以 WireGuard 官方当前文档为准。
+
+```bash
+mkdir -p zt-tunnel && cd zt-tunnel
+python --version
+cat > tunnel_audit.py <<'PY'
+import ipaddress
+
+def audit(peer: dict, allowed_v6: ipaddress.IPv6Network) -> list[str]:
+    errors = []
+    # 私钥只能来自受控文件；发现示例占位符或明显明文时必须拒绝上线
+    if not peer.get("private_key_file", "").startswith("/etc/wireguard/"):
+        errors.append("private_key_outside_controlled_path")
+    # AllowedIPs 决定密钥持有者能访问的网段，不能用默认路由一把放行
+    for cidr in peer.get("allowed_ips", []):
+        network = ipaddress.ip_network(cidr)
+        if network.is_global and str(network) != "0.0.0.0/0":
+            continue
+        if network.version == 6 and not network.subnet_of(allowed_v6):
+            errors.append(f"ipv6_scope_violation:{network}")
+        if str(network) == "0.0.0.0/0":
+            errors.append("default_route_too_wide")
+    # 管理口只应监听内网/VPN，不应绑定所有公网网卡
+    if peer.get("listen", "").startswith("0.0.0.0:"):
+        errors.append("management_listener_all_interfaces")
+    return errors
+
+corp_v6 = ipaddress.IPv6Network("fd12:3456:789a::/48")
+peer = {
+    "name": "field-laptop",
+    "private_key_file": "/etc/wireguard/field.key",
+    "allowed_ips": ["10.20.0.0/24", "fd12:3456:789a:10::/64"],
+    "listen": "10.20.0.1:51820",
+}
+problems = audit(peer, corp_v6)
+print("TUNNEL_AUDIT=PASS" if not problems else "\n".join(problems))
+assert problems == []
+PY
+python tunnel_audit.py
+```
+
+预期输出：
+
+```text
+TUNNEL_AUDIT=PASS
+```
+
+**故意改错看坑**：把 `allowed_ips` 写成 `0.0.0.0/0`，会让该对端可借隧道访问所有可达网络。原因是密钥泄露时爆炸半径扩大到全网；修法：按职责拆分对端，只下发最小子网与必要服务，管理流量走独立对端/ACL。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+zero-trust-access/
+├── inventory/
+│   ├── devices.yaml         # 设备身份、负责人、合规状态
+│   └── services.yaml        # 服务端口、协议与最小权限
+├── wireguard/
+│   ├── server/              # 私有地址、路由与受控私钥
+│   └── peers/               # 按角色生成最小 AllowedIPs
+├── policy/
+│   ├── acl.yaml             # 用户组 → 服务组白名单
+│   └── ipv6-prefixes.yaml   # ULA 实际前缀与保留网段
+├── scripts/firewall_plan.py # 计算放行规则并检测过宽 CIDR
+├── audit/                   # 登录、配置变更与轮换证据
+└── runbooks/                # 密钥吊销、失联与回滚
+```
+
+| 分层 | 职责 | 失败边界 |
+| --- | --- | --- |
+| `wireguard/peers/` | 按角色生成最小 AllowedIPs 与受控私钥 | 私钥入仓或 AllowedIPs 过宽即阻断 |
+| `policy/acl.yaml` | 用户组到服务组白名单并约束 IPv6 前缀 | 出现 `0.0.0.0/0` 或未批准前缀即拒绝 |
+| `scripts/firewall_plan.py` | 计算放行规则并检测过宽 CIDR | 未通过前缀校验不得下发防火墙 |
+
+`scripts/firewall_plan.py` 在生成防火墙规则前拒绝过宽网段与非预期 IPv6 前缀，避免“临时放行”永久化：
+
+```python
+import ipaddress
+
+def firewall_plan(requests: list[dict], approved_v6: str) -> list[str]:
+    approved = ipaddress.IPv6Network(approved_v6)
+    rules = []
+    for request in requests:
+        source = ipaddress.ip_network(request["source"])
+        target = ipaddress.ip_network(request["target"])
+        # 管理流量只允许来自明确的 VPN 管理网段，不放行公网源
+        if request["service"] == "admin" and not source.subnet_of(
+            ipaddress.ip_network("10.20.0.0/28")
+        ):
+            raise ValueError("admin source outside vpn admin pool")
+        # IPv6 规则必须在批准的 ULA 前缀内，防止复制示例导致泄漏
+        if target.version == 6 and not target.subnet_of(approved):
+            raise ValueError("ipv6 target outside approved prefix")
+        rules.append(f"{source}|{request['service']}|{target}|{request['proto']}")
+    return rules
+
+requests = [
+    {"source": "10.20.0.0/28", "service": "admin", "target": "fd12:3456:789a:10::/64", "proto": "tcp/8443"},
+    {"source": "10.20.0.0/24", "service": "https", "target": "fd12:3456:789a:20::/64", "proto": "tcp/443"},
+]
+rules = firewall_plan(requests, "fd12:3456:789a::/48")
+assert len(rules) == 2
+assert all("|" in row for row in rules)
+print(f"FIREWALL_RULES={len(rules)} DEFAULT=DENY")
+```
+
+预期输出：
+
+```text
+FIREWALL_RULES=2 DEFAULT=DENY
+```
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **配置隔离**：私钥仅存受控主机/硬件密钥，文件和权限最小化；配置文件、Ansible Vault 或密钥中心按设备轮换，仓库不出现真实私钥。
+- [ ] **可观测**：记录登录设备、隧道握手、路由生效、配置版本与吊销；`trace_id` 关联审计请求，日志不打印私钥、令牌和完整内网拓扑给无权人员。
+- [ ] **稳定性**：隧道失联不自动扩大权限；服务有健康检查和重连上限；配置先 `wg-quick strip`/服务端预检，失败自动回滚旧配置。
+- [ ] **安全底线**：默认拒绝入站，管理面只经 VPN/堡垒；IPv6 ULA 与 ACL 按最小前缀，禁止端口转发暴露数据库、Kubernetes API 或 3306。
+- [ ] **身份与吊销**：设备离职、丢失或异常即吊销对端公钥；入站和出站策略按角色分离，定期审查长期未用账号与外联路由。
+- [ ] **交付门禁**：CI 校验私钥泄漏、CIDR 过宽、默认路由、规则冲突；演练单设备吊销、服务器失联与配置回滚。
+
+**可测验收**：① 注入 `0.0.0.0/0`、公网管理源与未批准 IPv6 前缀，审计器 3/3 拒绝；② 吊销单设备对端后，该设备无法访问管理口，其他合法设备不受影响。
+
+简历量化表述：构建 WireGuard/ULA IPv6 零公网暴露配置审计与默认拒绝策略，阻断全网路由和越界管理源，实现单设备吊销不影响其他受信节点。
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）
@@ -583,13 +716,15 @@ tailscale ping --c 5 <peer-name>
 #### R3 定向补强 · zero-trust-wireguard-ipv6-networking-course
 
 ##### 反适用边界：什么时候不要用
-零信任不是一个 VPN 或防火墙产品；WireGuard 提供经过认证的加密隧道，不能证明设备补丁、用户角色或每次请求最小权限。只有几台设备访问同一实验服务时，改用受管跳板或已有身份网关可能更易维护。不要把内网可信、WireGuard 全隧道无风险或 IPv6 更难攻当前提；公网监听端口、AllAllowed 路由与共享私钥都会扩大暴露。个人设备的 DNS 和流量元数据仍可能给服务商，敏感浏览不应靠“加密”口吻忽略端点。IPv6 隐私扩展与防火墙规则需按实际威胁选择，不能为了连通永久全开放。
+- 零信任不是一个 VPN 或防火墙产品；WireGuard 提供经过认证的加密隧道，不能证明设备补丁、用户角色或每次请求最小权限。 只有几台设备访问同一实验服务时，改用受管跳板或已有身份网关可能更易维护。
+- 不要把内网可信、WireGuard 全隧道无风险或 IPv6 更难攻当前提；公网监听端口、AllAllowed 路由与共享私钥都会扩大暴露。 个人设备的 DNS 和流量元数据仍可能给服务商，敏感浏览不应靠“加密”口吻忽略端点。 IPv6 隐私扩展与防火墙规则需按实际威胁选择，不能为了连通永久全开放。
 
 ##### 学习方法：从一次最小可达验证开始
-先画身份、设备、网络路径、目标资源与审计点，再决定隧道只通哪一个 CIDR。假学习是看见握手成功便说资源安全；应分别验证无密钥、吊销设备、旧 IP、禁用账号与不匹配地址的行为。每次规则改动只移除或收紧一个能力，保存对端路由和握手状态，确认失败可控。IPv6 同时检查全局与链路本地地址，不把 `ping` 当应用授权。
+- 先画身份、设备、网络路径、目标资源与审计点，再决定隧道只通哪一个 CIDR。 假学习是看见握手成功便说资源安全；应分别验证无密钥、吊销设备、旧 IP、禁用账号与不匹配地址的行为。 每次规则改动只移除或收紧一个能力，保存对端路由和握手状态，确认失败可控。 IPv6 同时检查全局与链路本地地址，不把 `ping` 当应用授权。
 
 ##### 最小实践闭环：两台自有测试机的最小互联
-只在实验环境建立一条限定的 /32 对端地址与目标端口，私钥独立生成且不入库，配置重新握手与低流量探测。完成证据包括隧道内外地址、实际允许端口、无密钥和旧密钥拒绝、吊销后的握手、断开后业务停止、日志里不出现明文内容、IPv6 绕行路径被防火墙关闭以及恢复步骤。若无法安全改变网络，只做配置审查与隔离实验计划，不向学校或公司网络擅加隧道。
+- 只在实验环境建立一条限定的 /32 对端地址与目标端口，私钥独立生成且不入库，配置重新握手与低流量探测。 完成证据包括隧道内外地址、实际允许端口、无密钥和旧密钥拒绝、吊销后的握手、断开后业务停止、日志里不出现明文内容、IPv6 绕行路径被防火墙关闭以及恢复步骤。
+- 若无法安全改变网络，只做配置审查与隔离实验计划，不向学校或公司网络擅加隧道。
 
 ## 实战要点与随身工具箱
 

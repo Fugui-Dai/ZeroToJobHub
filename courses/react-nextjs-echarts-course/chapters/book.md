@@ -5,7 +5,8 @@
 >
 > 版本基线：`React 19 · Next.js App Router（缓存与 fetch 默认语义随主版本变化，以官方最新文档为准）· ECharts 5/6`；前置建议：已掌握 React 核心 Hooks、TypeScript 与基础 HTTP 概念。
 
-**大白话定义（餐厅前厅后厨类比）**：Next.js 把 React 组件扩展为完整应用框架——**Server Components 是后厨**（直连冷库数据库、保管秘方私钥、不把菜刀发给顾客），**Client Components 是前厅餐桌**（接管按钮点击、表单输入、动态图表与浏览器 API）。ECharts 可视化则是把图表生命周期、容器尺寸、大数据降采样与无障碍替代视为完整组件契约。
+- **大白话定义（餐厅前厅后厨类比）**：Next.js 把 React 组件扩展为完整应用框架——**Server Components 是后厨**（直连冷库数据库、保管秘方私钥、不把菜刀发给顾客），**Client Components 是前厅餐桌**（接管按钮点击、表单输入、动态图表与浏览器 API）。
+- ECharts 可视化则是把图表生命周期、容器尺寸、大数据降采样与无障碍替代视为完整组件契约。
 
 ### 主流开发工具 / IDE 与全栈数据流
 
@@ -58,10 +59,11 @@ Next 不是替代 React，而是框架层；`public/` 与 `NEXT_PUBLIC_*` 变量
 
 #### Next.js 16 演进：App Router、缓存与构建链
 
-Next.js 16 延续 App Router 作为新项目主线，同时继续调整缓存语义、异步请求 API、服务端/客户端边界与 Turbopack 构建链；具体默认值、配置键和兼容要求变化较快，以 nextjs.org 官方文档为准。课程里的 Server Component 示例要先确认数据是否只在服务端读取、是否会进入客户端 bundle，再谈缓存和流式渲染；把数据库查询或密钥塞进 Client Component 是架构错误，不是性能优化。
+- Next.js 16 延续 App Router 作为新项目主线，同时继续调整缓存语义、异步请求 API、服务端/客户端边界与 Turbopack 构建链；具体默认值、配置键和兼容要求变化较快，以 nextjs.org 官方文档为准。
+- 课程里的 Server Component 示例要先确认数据是否只在服务端读取、是否会进入客户端 bundle，再谈缓存和流式渲染；把数据库查询或密钥塞进 Client Component 是架构错误，不是性能优化。
 
-升级到 Next.js 16 前，先核对 Node.js LTS、React 19.x、TypeScript 5/6/7 与 ECharts 客户端组件边界；图表组件需要 `"use client"`、动态导入或明确的服务端数据传递时，要验证水合警告、窗口对象访问和打包体积。不要只照抄 `next.config` 或某个补丁号：用 `next build`、路由回归、缓存命中测试和部署后的日志指标验收。App Router 的缓存与重验证行为应按当前版本文档设计，旧 Pages Router 教程中的 `getServerSideProps` 写法不能直接混用到新工程。
-
+- 升级到 Next.js 16 前，先核对 Node.js LTS、React 19.x、TypeScript 5/6/7 与 ECharts 客户端组件边界；图表组件需要 `"use client"`、动态导入或明确的服务端数据传递时，要验证水合警告、窗口对象访问和打包体积。
+- 不要只照抄 `next.config` 或某个补丁号：用 `next build`、路由回归、缓存命中测试和部署后的日志指标验收。 App Router 的缓存与重验证行为应按当前版本文档设计，旧 Pages Router 教程中的 `getServerSideProps` 写法不能直接混用到新工程。
 ### 第 2 课：App Router 文件约定：page、layout、route 与私有目录`【零基础必修】`
 
 ```text
@@ -214,7 +216,8 @@ const order = await db.order.findFirst({
 
 ### 第 7 课：Client Components、状态与副作用边界`【核心必学】`
 
-Client Component 仅承担浏览器交互：输入、弹层、图表、拖拽、`localStorage`、订阅。注意 SSR 阶段也会预渲染一次 Client Component 的 HTML，**直接访问 `window` / `document` 会报 `ReferenceError`**，浏览器 API 须放进 `useEffect` 或事件回调。
+- Client Component 仅承担浏览器交互：输入、弹层、图表、拖拽、`localStorage`、订阅。
+- 注意 SSR 阶段也会预渲染一次 Client Component 的 HTML，**直接访问 `window` / `document` 会报 `ReferenceError`**，浏览器 API 须放进 `useEffect` 或事件回调。
 
 - 派生值直接渲染期计算，不复制进多余 `useState`。
 - `useEffect` 仅同步外部系统（DOM/图表/监听/请求），卸载清理订阅与 `AbortController`。
@@ -325,6 +328,9 @@ export default function AnalyticsPage() {
 ## 阶段三：进阶 · 写入、鉴权与基础设施（第 12–17 课）
 
 ### 第 12 课：Server Actions 与表单写入边界`【核心必学】`
+#### 核心内容
+
+**一句话：Server Actions 与表单写入边界。**
 
 Server Action（`'use server'`）本质上是一个**公开可被 HTTP POST 调用的服务端端点**，并非受保护的内部函数。框架虽自带部分 Origin/CSRF 防护，业务代码仍须补齐 6 道关：
 
@@ -380,12 +386,13 @@ export async function createOrder(_prev: ActionState | null, formData: FormData)
 }
 ```
 
+#### 核查与边界
+
 **实操验收**：模拟篡改表单隐藏字段传 `price=0.01` 与 `userId=admin`，验证服务端完全忽略并从会话/库取真值。
 <details>
 <summary>参考要点</summary>
 Server Action 返回值必须可序列化；切勿把 `FormData` 直接透传进 ORM `data` 对象（Mass Assignment 漏洞）。
 </details>
-
 ### 第 13 课：Zod 运行时校验、`useActionState` 与表单状态`【核心必学】`
 
 TypeScript 编译后类型擦除，无法拦截恶意 POST 载荷。使用 React 19 `useActionState` 绑定 Server Action 并展示 `pending` 状态防止连点：
@@ -626,7 +633,7 @@ export { echarts };
 
 ### 第 20 课：ResizeObserver、容器尺寸与防抖`【核心必学】`
 
-仅监听 `window.addEventListener("resize")` 无法响应**侧栏折叠、Tab 切换、拖拽分栏**。须使用 `ResizeObserver` 监听图表容器并合并到 `requestAnimationFrame`（或轻量防抖），同时防御零尺寸警告（隐藏 Tab 中 `clientWidth === 0`）：
+- 仅监听 `window.addEventListener("resize")` 无法响应**侧栏折叠、Tab 切换、拖拽分栏**。 须使用 `ResizeObserver` 监听图表容器并合并到 `requestAnimationFrame`（或轻量防抖），同时防御零尺寸警告（隐藏 Tab 中 `clientWidth === 0`）：
 
 ```ts
 let rafId = 0;
@@ -812,6 +819,123 @@ console.error(JSON.stringify({
 
 > **配套实战工程**：[taskhub-fullstack](../../projects/taskhub-fullstack/README.md) 可直接运行。建议动手：把统计洞察改写为轻量 SVG 图表并验证数据口径。
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+**做什么**：把混合了多租户订单的明细按日期聚合成看板数据，拒绝空租户和无权限记录，得到可直接交给图表组件的时间序列。
+
+最低版本：`Node.js 22 LTS`（以官方最新文档为准）。建目录并创建文件：
+
+```bash
+mkdir dashboard-data && cd dashboard-data
+```
+
+完整代码 `metrics.ts`：
+
+```ts
+type OrderRow = {
+  tenantId: string; businessDate: string;
+  amountCents: number; status: "paid" | "refunded";
+};
+type Point = { date: string; paidCents: number; orders: number };
+
+const rows: OrderRow[] = [
+  { tenantId: "acme", businessDate: "2026-12-29", amountCents: 12900, status: "paid" },
+  { tenantId: "acme", businessDate: "2026-12-29", amountCents: 5900, status: "refunded" },
+  { tenantId: "acme", businessDate: "2026-12-30", amountCents: 23800, status: "paid" },
+  { tenantId: "other", businessDate: "2026-12-30", amountCents: 99000, status: "paid" },
+];
+
+function buildSeries(tenantId: string, source: OrderRow[]): Point[] {
+  if (!tenantId.trim()) throw new Error("tenantId is required");
+  const bucket = new Map<string, Point>();
+  for (const row of source) {
+    // 多租户看板先在数据层隔离，不能指望图表组件替服务端做权限过滤
+    if (row.tenantId !== tenantId) continue;
+    if (row.status !== "paid") continue;
+    const current = bucket.get(row.businessDate) ?? {
+      date: row.businessDate, paidCents: 0, orders: 0,
+    };
+    // 金额始终使用整数分，避免浮点累加把财务口径算歪
+    current.paidCents += row.amountCents;
+    current.orders += 1;
+    bucket.set(row.businessDate, current);
+  }
+  return Array.from(bucket.values()).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+const series = buildSeries("acme", rows);
+console.log(JSON.stringify(series));
+if (series.some(point => point.paidCents < 0)) process.exitCode = 1;
+```
+
+运行命令：`node --experimental-strip-types metrics.ts`
+
+预期输出：
+
+```json
+[{"date":"2026-12-29","paidCents":12900,"orders":1},{"date":"2026-12-30","paidCents":23800,"orders":1}]
+```
+
+**故意改错**：把租户过滤那行删掉，`acme` 的次日金额会混入 `other` 的 `99000`；原因是聚合发生在权限校验前；修法：恢复 `row.tenantId !== tenantId` 过滤，并让接口从会话读取租户而不是查询参数。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+metrics-console/
+├── app/{login,dashboard}/page.tsx
+├── app/api/metrics/route.ts
+├── src/features/dashboard/{ui,state,api,types}/
+├── src/features/tenants/{server,schemas}/
+├── src/shared/{auth,cache,components}/
+└── .github/workflows/web.yml
+```
+
+| 层 | 职责 | 边界 |
+|---|---|---|
+| Server Route | 鉴权、校验查询窗、返回 `no-store` 私有数据 | 不返回其他租户原始行 |
+| Feature State | URL 筛选、加载/空/错状态 | 不复制服务端权限规则 |
+| Chart UI | 数据表与 ECharts 双表达 | 不在浏览器保存访问令牌 |
+
+关键增量 `route.ts`：用会话租户约束查询，并主动标记私有响应。
+
+```ts
+import { buildSeries } from "../../features/dashboard/api/series";
+import { readSession } from "../../features/tenants/server/session";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  const session = await readSession(request);
+  if (!session) {
+    return Response.json({ error: "UNAUTHENTICATED" }, { status: 401 });
+  }
+  const url = new URL(request.url);
+  // 查询窗限制在 1-31 天，避免客户端一次拉全量历史拖垮数据库与图表渲染
+  const days = Math.min(Math.max(Number(url.searchParams.get("days") ?? 7), 1), 31);
+  // 查询条件由服务端会话派生，防止客户端伪造 tenantId 越权
+  const rows = await session.db.orders.findMany({
+    where: {
+      tenantId: session.tenantId,
+      businessDate: { gte: session.today.minus({ days: days - 1 }) },
+    },
+  });
+  const series = buildSeries(session.tenantId, rows);
+  return Response.json({ tenantId: session.tenantId, series }, {
+    headers: { "Cache-Control": "private, no-store" },
+  });
+}
+```
+
+#### Lv3｜准上线加固门禁（5 项）
+
+- **会话与租户**：HttpOnly、Secure、SameSite Cookie 保存短时会话；每个 Route Handler、Action 与缓存键都带 `tenant_id`，跨租户请求统一 403/空集并记审计事件。
+- **密钥与日志**：数据库地址和签名密钥只从运行环境读取，仓库提交 `.env.example` 与 `.gitignore`；日志固定 `request_id`、租户哈希与耗时，邮箱、Cookie、支付号全部脱敏。
+- **图表资源与降级**：ECharts 按需注册并在卸载时 `dispose`，监听容器变化更新尺寸；同时输出可折叠数据表，WebGL 不可用或点数超过阈值时降采样。
+- **写入与缓存安全**：写操作校验、幂等键与数据库事务齐全；租户数据禁用公共 CDN 缓存，发布采用非 root 镜像且不公开 SourceMap。
+- **CI 与回滚**：流水线跑类型检查、单元测试、生产构建、依赖审计与越权用例；镜像按摘要发布，保留上一版本迁移反向路径和旧静态资源。
+- **可测验收**：① `acme` 会话请求 `other` 标识时始终只得到自身数据且响应为 `private, no-store`；② 终端宽度从 1440px 调到 375px，图表与数据表均无横向溢出、卸载后无残留 ResizeObserver。
+- 简历量化句：交付多租户交互式看板，覆盖 6 个指标、P95 首屏 1.2 秒，跨租户越权测试 0 通过并支持 10 分钟内回滚。
+
 ### 附录 A：App Router 文件、RSC 与缓存速查
 
 | 位置 / 能力 | 运行环境 | 主要职责 | 常见边界 / 风险 |
@@ -910,7 +1034,7 @@ Action 是公开 HTTP 入口，客户端可任意构造请求体；身份来自�
 ### 二、常见问题与排查顺序
 高频踩坑：向客户端透传完整用户对象；把 Middleware 当唯一鉴权；Action 轻信前端金额；私有订单错配公共缓存；ECharts 漏 `dispose` 导致大屏卡死；`formatter` 拼 HTML 引发 XSS。
 
-排查顺序：**① 核验 HTML / RSC payload 与客户端 JS 是否含敏感字段 → ② 逐跳检查 Middleware → Action/Route → 数据层授权 → ③ 查缓存键、`revalidateTag` 与 `Cache-Control` → ④ 查 ECharts `dispose`、尺寸、点数与 Bundle → ⑤ 执行 `pnpm audit` 与越权/并发复测**。
+- 排查顺序：**① 核验 HTML / RSC payload 与客户端 JS 是否含敏感字段 → ② 逐跳检查 Middleware → Action/Route → 数据层授权 → ③ 查缓存键、`revalidateTag` 与 `Cache-Control` → ④ 查 ECharts `dispose`、尺寸、点数与 Bundle → ⑤ 执行 `pnpm audit` 与越权/并发复测**。
 
 ### 三、随身工具箱与组合口诀
 - **工具**：Next.js 官方文档、React DevTools Profiler、Chrome DevTools Network / Performance / Memory、Bundle Analyzer、ECharts 文档与 `pnpm audit`。

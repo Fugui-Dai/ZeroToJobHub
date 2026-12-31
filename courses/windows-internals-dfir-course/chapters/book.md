@@ -427,16 +427,19 @@ level: high
 时间线规范：全部日志、Hive 与文件时间戳在导入分析表时**统一转为 UTC 零时区**，并记录目标主机当时的时区偏移与 NTP 时钟偏差。
 
 ### 第 18 课 交互实验室：高频 Event ID 速查与单机应急排查 8 步向导 `【核心必学】`
+**一句话：交互实验室：高频 Event ID 速查与单机应急排查 8 步向导。**
 
 在下方离线交互面板中检索练习高频 Event ID（如 `4624`、`7045`、`Sysmon`、`4104`），并切至第二标签页逐项演练单机应急响应 8 步流程。
 
 <!-- WIDGET:win_dfir_triage -->
 
+- 高频 Windows 事件 ID 要看是否启用了对应审计策略，否则日志里没有不代表没发生。
+- 常用事件：4624 登录成功（注意 Logon Type，10 是远程交互，3 是网络）、4625 登录失败、4672 特殊权限分配、4688 进程创建（需开启进程审计和命令行策略）、4720 账户创建、4728/4732 组变更、7045 服务安装、1102 审计日志被清空、4663 对象访问（需开启 SACL）、5156 Windows Filtering Platform 连接允许（默认可能未开启）。
+- 事件 ID 只是线索，必须结合主机时间线、进程树、父进程、命令行、账户和网络连接判断。
 
-高频 Windows 事件 ID 要看是否启用了对应审计策略，否则日志里没有不代表没发生。常用事件：4624 登录成功（注意 Logon Type，10 是远程交互，3 是网络）、4625 登录失败、4672 特殊权限分配、4688 进程创建（需开启进程审计和命令行策略）、4720 账户创建、4728/4732 组变更、7045 服务安装、1102 审计日志被清空、4663 对象访问（需开启 SACL）、5156 Windows Filtering Platform 连接允许（默认可能未开启）。事件 ID 只是线索，必须结合主机时间线、进程树、父进程、命令行、账户和网络连接判断。
-
-单机应急八步：先确认范围与授权、隔离网络但尽量保留内存；记录系统时间和时区；采集易失数据（进程、网络、登录会话、内存转储）；检查持久化（Run/RunOnce、计划任务、服务、启动项、WMI 订阅）；检查账户和权限变更；收集安全/系统/PowerShell/应用日志并做时间线；分析哈希、签名、命令行和外部连接；保存证据链后再清理/恢复。命令如 `Get-WinEvent -LogName Security`、`wevtutil epl`、`Get-CimInstance Win32_Process`、`tasklist /m`，只在授权环境执行；不要直接关机或删除可疑文件，先保存证据。验收产出是一份事件 ID/审计前提/时间线/证据清单和演练报告，保持防御与合规视角。
-
+- 单机应急八步：先确认范围与授权、隔离网络但尽量保留内存；记录系统时间和时区；采集易失数据（进程、网络、登录会话、内存转储）；检查持久化（Run/RunOnce、计划任务、服务、启动项、WMI 订阅）；检查账户和权限变更；收集安全/系统/PowerShell/应用日志并做时间线；分析哈希、签名、命令行和外部连接；保存证据链后再清理/恢复。
+- 命令如 `Get-WinEvent -LogName Security`、`wevtutil epl`、`Get-CimInstance Win32_Process`、`tasklist /m`，只在授权环境执行；不要直接关机或删除可疑文件，先保存证据。
+- 验收产出是一份事件 ID/审计前提/时间线/证据清单和演练报告，保持防御与合规视角。
 ## 阶段四：内存取证、应急响应 SOP 与企业安全基线加固（第 19–24 课）
 
 ### 第 19 课 内存取证入门：为什么硬盘删干净了，内存里还留着真相？ `【进阶精通】`
@@ -537,6 +540,168 @@ vol -f mem.raw windows.svcscan           # 扫描内存中的 Windows 服务列�
 
 > **配套实战工程**：[binary-app-auditor](../../projects/binary-app-auditor/README.md) 可直接运行。建议动手：用自有 PE 样本观察节区熵、可执行权限和防御特征。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：在自有 Windows 虚拟机采集进程、服务、启动项与计划任务基线，并导出可脱敏的事件时间线。
+
+**Lv1｜零基础最小版（10 分钟跑通）**
+
+最低版本：`PowerShell 7.4+`（Windows 11 虚拟机；仅采集自有主机，不清理日志）。
+
+建目录（exact 命令）：
+
+```powershell
+mkdir windows-dfir; cd windows-dfir
+```
+
+完整代码 `collect_baseline.ps1`：只读采集四类启动面，写 JSON 并生成 SHA-256 清单。
+
+```powershell
+#Requires -Version 7.4
+$ErrorActionPreference = 'Stop'
+$caseId = "case-" + (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
+$caseDir = Join-Path (Get-Location).Path $caseId
+New-Item -ItemType Directory -Path $caseDir | Out-Null
+
+function Get-RunKeyRows([string]$Hive, [string]$Path) {
+    # 注册表项可能不存在，先判空避免整次采集被一条错误中断
+    if (-not (Test-Path -Path $Path)) { return @() }
+    $props = (Get-ItemProperty -Path $Path).PSObject.Properties |
+        Where-Object { $_.Name -notmatch '^PS' }
+    return @($props | ForEach-Object {
+        [pscustomobject]@{
+            hive = $Hive; name = $_.Name; value = [string]$_.Value
+        }
+    })
+}
+
+$baseline = [ordered]@{
+    # 使用 UTC 时间，便于与安全事件日志按同一时间轴对齐
+    collected_at = (Get-Date).ToUniversalTime().ToString('o')
+    host = $env:COMPUTERNAME
+    os = Get-CimInstance Win32_OperatingSystem |
+        Select-Object Caption, Version, BuildNumber
+    processes = @(Get-Process | Sort-Object Id |
+        Select-Object Id, ProcessName, Path)
+    services = @(Get-CimInstance Win32_Service |
+        Select-Object Name, State, StartMode, PathName)
+    run_keys = @(
+        Get-RunKeyRows 'HKLM' 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run'
+        Get-RunKeyRows 'HKCU' 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+    )
+    scheduled_tasks = @(Get-ScheduledTask |
+        Select-Object TaskName, TaskPath, State)
+}
+
+$json = Join-Path $caseDir 'baseline.json'
+# 原始基线保持只读内容，哈希写入单独摘要文件供复核
+$baseline | ConvertTo-Json -Depth 6 | Set-Content -Path $json -Encoding UTF8
+$hash = (Get-FileHash -Path $json -Algorithm SHA256).Hash
+@(
+    "host=$($baseline.host)"
+    "processes=$($baseline.processes.Count)"
+    "services=$($baseline.services.Count)"
+    "run_keys=$($baseline.run_keys.Count)"
+    "tasks=$($baseline.scheduled_tasks.Count)"
+    "sha256=$hash"
+    "baseline=$json"
+) | Tee-Object -FilePath (Join-Path $caseDir 'summary.txt')
+```
+
+运行命令与预期输出（数量随主机变化）：
+
+```powershell
+pwsh -NoProfile -File .\collect_baseline.ps1
+```
+
+```text
+host=LAB-VM
+processes=84
+services=286
+run_keys=4
+tasks=92
+baseline=C:\lab\windows-dfir\case-20261231T081500Z\baseline.json
+```
+
+真实报错：直接读取不存在的启动项会出现 `Get-ItemProperty : Cannot find path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' because it does not exist.`。修法：读取前加 `Test-Path` 并在不存在时返回空数组，避免中断整次采集。
+
+**Lv2｜进阶升级（正规大厂目录结构）**
+
+```text
+windows-dfir/
+├── cases/2026-lab-01/baseline.json     # 原始启动面基线
+├── cases/2026-lab-01/exports/          # EVTX 与 Sysmon 只读导出
+├── cases/2026-lab-01/evidence/         # 哈希与保管链
+├── cases/2026-lab-01/timeline.csv      # 归一化事件时间线
+├── scripts/collect_baseline.ps1        # 基线采集
+├── scripts/export_events.ps1           # 4624/4625/4688 导出
+└── reports/                            # 观察、假设与待验证项
+```
+
+关键增量 `export_events.ps1`：只读解析关键安全事件，按时间排序并把账号/IP 做范围化脱敏。
+
+```powershell
+#Requires -Version 7.4
+param(
+    [int]$Hours = 1,
+    [string]$OutDir = 'cases/current'
+)
+$ErrorActionPreference = 'Stop'
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+$start = (Get-Date).AddHours(-$Hours)
+# 只读取明确列出的事件 ID，减少私密业务载荷进入时间线
+$events = Get-WinEvent -FilterHashtable @{
+    LogName = 'Security'; Id = 4624, 4625, 4688; StartTime = $start
+} -MaxEvents 200
+
+$rows = foreach ($event in $events) {
+    $xml = [xml]$event.ToXml()
+    $data = @{}
+    foreach ($node in @($xml.Event.EventData.Data)) {
+        if ($null -ne $node.Name) { $data[$node.Name] = [string]$node.'#text' }
+    }
+    $account = [string]$data['TargetUserName']
+    # 不同登录事件把账号放在不同字段，缺失时再取备用字段
+    if (-not $account) { $account = [string]$data['SubjectUserName'] }
+    $ip = [string]$data['IpAddress']
+    if ($ip -in @('-', '127.0.0.1', '::1')) { $ip = 'local' }
+    elseif ($ip -match '^(\d+\.\d+\.\d+)\.\d+$') { $ip = $Matches[1] + '.0/24' }
+    # 事件 XML 转为扁平对象，只保留调查需要的列
+    [pscustomobject]@{
+        time_utc = $event.TimeCreated.ToUniversalTime().ToString('o')
+        event_id = $event.Id
+        account = $account
+        source = $ip
+        process = [string]$data['NewProcessName']
+    }
+}
+
+$timeline = Join-Path $OutDir 'timeline.csv'
+$rows | Sort-Object time_utc | Export-Csv -Path $timeline -NoTypeInformation -Encoding UTF8
+$rows | ConvertTo-Json -Depth 3 | Set-Content -Path (Join-Path $OutDir 'events.json') -Encoding UTF8
+Write-Output "exported=$($rows.Count) timeline=$timeline redaction=range"
+```
+
+在自有且已提权虚拟机运行：
+
+```powershell
+pwsh -NoProfile -File .\scripts\export_events.ps1 -Hours 1 -OutDir cases\2026-lab-01
+```
+
+```text
+exported=18 timeline=cases\2026-lab-01\timeline.csv redaction=range
+```
+
+**Lv3｜准上线加固（Production Readiness Gate）**
+
+- **样本与权限隔离**：只在快照虚拟机、自有设备或书面授权主机运行，普通采集不改系统；提权仅用于读取 Security 日志，导出目录 ACL 限调查组。
+- **证据与追踪**：基线、事件与工具版本均记 SHA-256、采集时间、主机名与操作者；报告使用 `case_id`，隐藏真实用户名、完整 IP 与桌面路径。
+- **稳定性与时限**：采集设置单命令超时与最大事件数，失败保留部分证据并标记缺失；重复采集写入新案卷，不覆盖原始 `baseline.json`。
+- **安全边界**：不在宿主机运行未知样本，不先删日志或重启；进程只读取元数据，不 dump 凭据，清理加固建议在取证封存后执行。
+- **CI 与回滚**：固定 PowerShell 版本与采集字段 schema，脚本用 Pester/静态检查验证；升级失败保留旧脚本与哈希清单，报告可回退重跑。
+- **验收**：①基线 4 类启动面齐全且文件哈希可复核；②从 4624/4625/4688 还原的时间线按 UTC 排序、账号/IP 已脱敏且每条可定位原事件。
+- **简历**：示例写法（按演练台账替换数值）：为 12 台自有 Windows 主机建安全基线，分析 18 万条事件，定位 7 个持久化点，证据哈希复核 100% 一致。
+
 ## 附录与自测
 
 ### 附录 A：官方权威文档与合法工具入口
@@ -574,7 +739,8 @@ vol -f mem.raw windows.svcscan           # 扫描内存中的 Windows 服务列�
 #### R3 定向补强 · windows-internals-dfir-course
 
 ##### 反适用边界：什么时候不要用
-调查不是打开客户电脑“看看任务管理器”；应先固定范围、批准、通知与保全，无法确定权限时停下。不要在原盘运行杀软、清理工具或脚本，它们会改日志与时间戳；改用写保护/受控镜像副本。事件日志能删除，单看缺少某条不能证明无该事件；删除文件也不代表内容立即消失。内存采集工具会改变系统状态，先记录版本、校验与采集顺序。单台可疑文件哈希不构成攻击归因，病毒扫描无毒不等于没有内存驻留；案件涉及执法或合同责任需由有权限团队处理。
+- 调查不是打开客户电脑“看看任务管理器”；应先固定范围、批准、通知与保全，无法确定权限时停下。 不要在原盘运行杀软、清理工具或脚本，它们会改日志与时间戳；改用写保护/受控镜像副本。 事件日志能删除，单看缺少某条不能证明无该事件；删除文件也不代表内容立即消失。 内存采集工具会改变系统状态，先记录版本、校验与采集顺序。
+- 单台可疑文件哈希不构成攻击归因，病毒扫描无毒不等于没有内存驻留；案件涉及执法或合同责任需由有权限团队处理。
 
 ##### 官方工具清单与学习方法
 - **微软官方 Sysinternals、Windows Event Log/注册表和 KAPE 文档**：在隔离测试机理解进程树、Run 键、服务与日志来源；工具版本和数字签名先核对。
@@ -585,7 +751,8 @@ vol -f mem.raw windows.svcscan           # 扫描内存中的 Windows 服务列�
 学习时先画“用户登录→进程创建→文件写入→外联”的假设，再找每个来源的正常解释。假学习是搜一个关键词就输出结论；应记录原始时间、时区/时钟偏差、命令与是否只读，并主动寻找反证。
 
 ##### 最小实践闭环：自有测试机事件复盘
-在隔离虚拟机创建一个已知无害程序脚本，记录其启动、文件落地与计划任务，随后导出证据。分析镜像/日志时先做哈希，按兼容来源定位进程父子、可执行文件和持久化；删除重建正常项作为反证。完成证据包括授权范围、原始副本校验、完整时间线、正常与异常解释、被排除假设、工具版本与证据引用，以及给防御修复的最小建议；不得复制真实用户令牌、浏览器 Cookie 或把测试样本上传公共平台。
+- 在隔离虚拟机创建一个已知无害程序脚本，记录其启动、文件落地与计划任务，随后导出证据。 分析镜像/日志时先做哈希，按兼容来源定位进程父子、可执行文件和持久化；删除重建正常项作为反证。
+- 完成证据包括授权范围、原始副本校验、完整时间线、正常与异常解释、被排除假设、工具版本与证据引用，以及给防御修复的最小建议；不得复制真实用户令牌、浏览器 Cookie 或把测试样本上传公共平台。
 
 ## 实战要点与随身工具箱
 
@@ -606,7 +773,7 @@ vol -f mem.raw windows.svcscan           # 扫描内存中的 Windows 服务列�
 
 ### 三、随身工具箱
 
-`Sysinternals（Process Explorer / Autoruns / ProcMon / TCPView / Sigcheck）` · `Sysmon` · `PowerShell Get-WinEvent` · `Sigma` · `Volatility 3` · `Velociraptor` · `VS Code`
+- `Sysinternals（Process Explorer / Autoruns / ProcMon / TCPView / Sigcheck）` · `Sysmon` · `PowerShell Get-WinEvent` · `Sigma` · `Volatility 3` · `Velociraptor` · `VS Code`
 
 > **标准工作流口诀**：断网留现场 → 进程验户口 → Autoruns 扫驻留 → 日志/Sysmon 串 UTC → Sigma 固化并演练恢复。
 

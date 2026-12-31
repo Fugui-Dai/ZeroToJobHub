@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -899,6 +898,120 @@ Service ID | Method/Event ID | Length | Client ID | Session ID
 <ol><li>用 8 字节数据手算一个跨字节 Motorola 与一个 Intel 信号。</li><li>给出一组 <code>22 DID</code> 请求、正响应和 NRC，逐字节解释。</li><li>画 CAN↔网关↔DoIP/SOME/IP 拓扑并说明超时/不可用如何传播。</li></ol>
 <blockquote class="callout callout-warning">工程红线与边界：不要声称做过实车注入或破解；强调仅台架仿真与合法研发诊断，并明确未验证项。</blockquote>
 <p>验收证据：提交手算表、协议字节解析和一张带安全边界的拓扑图。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：在主机模拟车载诊断网关：功能寻址写入被拦、未解锁写 DID 返回 NRC <code>0x33</code>、授权后物理寻址写入成功，并补 ISO-TP 多帧重组。</p>
+<p><strong>Lv1｜零基础最小版（Python 3.11+ 主机台架模型；本机可实跑，不写实车）</strong></p>
+<ol><li><strong>建目录与最低版本</strong>：安装 Python 3.11+，确认 <code>python --version</code>。执行：</li></ol>
+<ul><li>Windows PowerShell：<code>New-Item -ItemType Directory -Force uds-bench; Set-Location uds-bench</code></li><li>macOS/Linux：<code>mkdir -p uds-bench &amp;&amp; cd uds-bench</code></li></ul>
+<ol><li><strong>写入完整代码</strong>：保存为 <code>uds_gate.py</code>，用纯逻辑模拟 UDS 网关与 ECU，不连接真实 CAN 接口：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import dataclass
+
+WRITE_SERVICES = {0x2E, 0x31}
+FUNCTIONAL_ID = 0x7DF
+PHYSICAL_ID = 0x7E0
+
+@dataclass
+class ECU:
+    session: int = 1
+    unlocked: bool = False
+    writes: int = 0
+
+    def handle(self, payload: bytes) -&gt; bytes:
+        if len(payload) &lt; 2:
+            raise ValueError(&quot;E_SHORT_FRAME&quot;)
+        service = payload[0]
+        if service == 0x10:
+            self.session = payload[1]
+            return bytes([0x50, self.session])
+        # 0x5A 仅为本地状态机演示口令，不是厂商 SecurityAccess 算法。
+        if service == 0x27 and len(payload) &gt;= 3 and payload[1] == 0x02 and payload[2] == 0x5A:
+            self.unlocked = True
+            return bytes([0x67, 0x02])
+        if service == 0x2E:
+            if len(payload) &lt; 3:
+                raise ValueError(&quot;E_SHORT_FRAME&quot;)
+            if self.session != 3 or not self.unlocked:
+                return bytes([0x7F, 0x2E, 0x33])
+            self.writes += 1
+            return bytes([0x6E, payload[1], payload[2]])
+        return bytes([0x7F, service, 0x11])
+
+@dataclass
+class Gateway:
+    ecu: ECU
+    functional_blocked: int = 0
+    unauthorized: int = 0
+    gateway_violations: int = 0
+
+    def send(self, can_id: int, payload: bytes) -&gt; bytes | None:
+        # 写服务禁止功能寻址广播，避免多 ECU 同时改状态。
+        if can_id == FUNCTIONAL_ID and payload[0] in WRITE_SERVICES:
+            self.functional_blocked += 1
+            return None
+        if can_id != PHYSICAL_ID:
+            self.gateway_violations += 1
+            return None
+        response = self.ecu.handle(payload)
+        if response[:3] == bytes([0x7F, 0x2E, 0x33]):
+            self.unauthorized += 1
+        return response
+
+gateway = Gateway(ECU())
+gateway.send(0x7DF, bytes([0x2E, 0xF1, 0x90, 0x01]))
+for _ in range(20):
+    response = gateway.send(0x7E0, bytes([0x2E, 0xF1, 0x90, 0x01]))
+    assert response == bytes([0x7F, 0x2E, 0x33])
+assert gateway.send(0x7E0, bytes([0x10, 0x03])) == bytes([0x50, 0x03])
+assert gateway.send(0x7E0, bytes([0x27, 0x02, 0x5A])) == bytes([0x67, 0x02])
+assert gateway.send(0x7E0, bytes([0x2E, 0xF1, 0x90, 0x01])) == bytes([0x6E, 0xF1, 0x90])
+print(f&quot;allowedWrites={gateway.ecu.writes} deniedNrc33={gateway.unauthorized} &quot;
+      f&quot;functionalBlocked={gateway.functional_blocked} gatewayViolations={gateway.gateway_violations}&quot;)</code></pre></div>
+<ol><li><strong>运行命令与预期输出</strong>：执行 <code>python uds_gate.py</code>，预期输出：</li></ol>
+<p><code>allowedWrites=1 deniedNrc33=20 functionalBlocked=1 gatewayViolations=0</code></p>
+<ol><li><strong>真实报错与修法</strong>：把写 DID 请求裁成 2 字节再发送会报 <code>ValueError: E_SHORT_FRAME</code>，原因是未校验写服务所需数据长度；修法是在 <code>0x2E</code> 分支检查 <code>len(payload) &lt; 3</code> 并拒绝，绝不对短帧做索引。</li></ol>
+<p><strong>Lv2｜进阶升级（ISO-TP 多帧序号校验 + 大厂目录）</strong></p>
+<p>目录树（≤72 列）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">uds-bench/
+├── gateway/src/{uds,isotp,someip,policy}.py
+├── can/{dbc,vcan,frame-codec}/
+├── bench/{fixtures,replay,evidence}/
+├── config/{identifiers,rate-limit}.json
+├── scripts/{run-bench,collect-trace}.sh
+└── docs/{uds-states,nrc-matrix}.md</code></pre></div>
+<p>新增 <code>isotp.py</code> 的 26 行关键增量，按首帧长度、连续帧 SN 与总长度重组请求：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def reassemble(frames: list[bytes]) -&gt; bytes:
+    if not frames:
+        raise ValueError(&quot;E_EMPTY&quot;)
+    first = frames[0]
+    # ISO-TP 首帧必须声明总长度，不能把任意二进制帧当合法多帧报文。
+    if (first[0] &gt;&gt; 4) != 1 or len(first) &lt; 2:
+        raise ValueError(&quot;E_FIRST_FRAME&quot;)
+    total = ((first[0] &amp; 0x0F) &lt;&lt; 8) | first[1]
+    data = bytearray(first[2:])
+    expected_seq = 1
+    for frame in frames[1:]:
+        # 每帧都要核对帧类型与连续序号，乱序或混入其他报文立即拒绝。
+        if not frame or (frame[0] &gt;&gt; 4) != 2:
+            raise ValueError(&quot;E_CONSECUTIVE_FRAME&quot;)
+        if (frame[0] &amp; 0x0F) != expected_seq:
+            raise ValueError(&quot;E_SEQUENCE&quot;)
+        # ISO-TP 序号为 4 bit，计到 15 后回绕到 0。
+        expected_seq = (expected_seq + 1) &amp; 0x0F
+        data.extend(frame[1:])
+        # 只保留首帧声明长度，丢弃最后一帧可能携带的填充字节。
+        if len(data) &gt;= total:
+            return bytes(data[:total])
+    raise ValueError(&quot;E_INCOMPLETE&quot;)
+
+payload = bytes(range(14))
+f1 = bytes([0x10, len(payload)]) + payload[:6]
+f2 = bytes([0x21]) + payload[6:12]
+f3 = bytes([0x22]) + payload[12:]
+assert reassemble([f1, f2, f3]) == payload
+print(f&quot;reassembled={len(payload)} sequence=1,2 complete=true&quot;)</code></pre></div>
+<p>运行 <code>python isotp.py</code> 的预期输出为 <code>reassembled=14 sequence=1,2 complete=true</code>；DOIP/SOME/IP 的真实以太网帧与 ECU 响应仍需授权台架或仿真器验证，本机未上板。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li><strong>配置与密钥</strong>：SecurityAccess 算法和密钥只在受控 ECU/HSM 中，仓库只留台架 demo 口令与 <code>.env.example</code>；不同 VIN/车型的 DID 白名单从受控配置加载。</li><li><strong>日志、追踪与健康</strong>：日志带 <code>traceId/testerId/session/NRC/addr</code>，VIN 与 GPS 脱敏；健康检查监控 DoIP/SOME/IP 心跳、会话超时和网关丢帧率。</li><li><strong>稳定性</strong>：请求超时、上电默认锁定、<code>0x3E TesterPresent</code> 会话保活、写入先校验范围再幂等提交；S3 超时回到默认会话，退出台架脚本先注销再关闭通道。</li><li><strong>权限与安全边界</strong>：只在自有或授权 vcan/台架执行，不写实车；功能寻址只发只读服务，DoIP 13400 不裸暴露公网，网关按 VLAN、ACL 与速率限制隔离。</li><li><strong>CI 与回滚</strong>：CI 回放含 NRC 0x33/0x22/0x78 的固定报文集和 ISO-TP 序号用例；刷写或配置变更需双人审批、哈希校验与上一版回滚，失败自动熔断。</li><li><strong>可测验收</strong>：物理寻址正响应与 20/20 非法写入 NRC 0x33 均匹配；功能寻址写请求 100% 被网关拦截，序列乱序与丢帧 100% 报错且零实车改动。</li><li><strong>简历句</strong>：完成 CAN FD/UDS 台架诊断，NRC 用例覆盖率 90%，非法写入拦截 100%，全程零实车改动。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="core" data-title="附录 A UDS 常用服务 ID（0x10–0x3E）与协议分层速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A UDS 常用服务 ID（0x10–0x3E）与协议分层速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
@@ -987,22 +1100,21 @@ Service ID | Method/Event ID | Length | Client ID | Session ID
 <p>仿真先设总线速率、负载与超时，观察 NRC 0x78 等待、响应挂起和会话退出；请求要与预期响应配对并防重放。诊断日志记录车辆标识时最小化，开发工具不得造成总线持续洪泛。课程实验必须能物理断开车辆，用隔离电源与收发器，且不开放远程控制真实执行器。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-845" class="sub-h3">一、三条保命提效绝招</h3>
+<h3 id="sec-7-982" class="sub-h3">一、三条保命提效绝招</h3>
 <p>第一，把接口、字节、位和物理量分四列记录，任何总线问题先确认“这一帧到底是什么”，再谈业务。第二，任何写/复位/例程都先问资产、车辆状态、授权与停止条件；虚拟台架默认白名单，不提供实车注入捷径。第三，诊断和网关都以单一契约表管理 DBC、DID、DTC、服务 ID 与超时，变更必须同步所有消费者和测试。</p>
-<h3 id="sec-7-849" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-986" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车包括 Intel/Motorola 写反、把 DBC 当 ECU 规范、忽略 DLC 映射、流控/序号丢失仍拼帧、物理/功能寻址混用、清 DTC 掩盖故障、DoIP 按 recv 分帧、SOME/IP 忽略版本和 TTL、把测试脚本误连实车。排查顺序是：立即停止发送并确认未连接实车；保存原始帧、DBC、接口和版本；按物理/链路/传输/业务四层定位；只修一个契约；最后在隔离虚拟环境回归正常、超时、越权和故障路径。</p>
-<h3 id="sec-7-853" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-990" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 Linux <code>vcan0</code>、<code>ip link</code>、can-utils、python-can、虚拟 ISO-TP/DoIP 节点、vsomeip/隔离网络、DBC lint 与黄金帧、UDS NRC 表、协议分析器、时间同步与 HIL 联锁。口诀：先分域，再连台架；位序先确认，DLC 不瞎猜；诊断先会话，响应看 SID；DoIP 按长度，SOME 看 TTL；网关做隔离，实车不注入。</p>
-<h3 id="sec-7-858" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-995" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>CAN</code></strong></td><td>Controller Area Network</td><td>汽车和工业里抗干扰强、多设备共享的总线</td></tr><tr><td><strong><code>DoIP</code></strong></td><td>Diagnostics over IP</td><td>跑在车载以太网上的高速诊断协议</td></tr><tr><td><strong><code>SOME/IP</code></strong></td><td>Scalable service-Oriented MiddlewarE over IP</td><td>车载以太网服务通信中间件协议</td></tr><tr><td><strong><code>UDS</code></strong></td><td>Unified Diagnostic Services</td><td>汽车故障诊断标准协议（读故障码/刷 ECU）</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>LIN</code></strong></td><td>Local Interconnect Network</td><td>汽车低速控制器（车窗/雨刷）用便宜单线总线</td></tr><tr><td><strong><code>VLAN</code></strong></td><td>Virtual Local Area Network</td><td>虚拟局域网：用软件把交换机拆成多个隔离小网段</td></tr><tr><td><strong><code>UDP</code></strong></td><td>User Datagram Protocol</td><td>快速无连接协议：低延迟不保必达，适合音视频和游戏</td></tr><tr><td><strong><code>AAOS</code></strong></td><td>Android Automotive OS</td><td>直接跑在车机硬件上的车载 Android 系统</td></tr><tr><td><strong><code>OTA</code></strong></td><td>Over-The-Air Update</td><td>空中无线升级：远程给设备推送新固件</td></tr><tr><td><strong><code>MTU</code></strong></td><td>Maximum Transmission Unit</td><td>单个网络包最大字节数，设错会导致打不开网页或断流</td></tr><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>MCU</code></strong></td><td>Microcontroller Unit</td><td>单片机/微控制器（如 STM32/ESP32）</td></tr></tbody></table></div>
-<h3 id="sec-7-878" class="sub-h3">精通级毕业验收项目与交付标准（车载 CAN FD、LIN、UDS、DoIP 与 SOME/IP 协议实战（30 课 + 3 附录））</h3>
+<h3 id="sec-7-1015" class="sub-h3">精通级毕业验收项目与交付标准（车载 CAN FD、LIN、UDS、DoIP 与 SOME/IP 协议实战（30 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：<code>CAN</code>、<code>DoIP</code>、<code>SOME/IP</code>、<code>UDS</code>。</li><li><strong>安全与边界红线</strong>：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>换版本或异常断连时能凭日志证据迅速定位属于哪一层责任</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "acd_sip_v1", "total": 32, "doneKey": "acd_sip_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

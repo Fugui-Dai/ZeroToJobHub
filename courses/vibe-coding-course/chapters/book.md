@@ -618,6 +618,87 @@ Vibe Coding 放大的永远是工程师原本的判断力。以下 4 类场景�
 练习时可每周选一个小需求，要求自己做三件事：先写验收与风险清单，再让 AI 生成两个方案，最后用固定样本测量并解释取舍。保留失败记录和修复前后差异，亲自跑一次新环境安装；对关键概念做“能否向新人解释并预测改坏什么”的自测。作品集要显示问题、约束、决策、数据和复盘，而非只有截图。错误做法是把效率等同于复制速度、拒绝所有工具或盲信所有工具；可持续的竞争力是让工具放大你的判断与责任，而不是替代它们。
 若无法说清一次变更对安全、成本和维护的影响，就还没有完成交付。
 
+#### Lv1｜零基础最小版
+
+做什么：给 AI 生成的一次代码变更打分，检查是否越过任务范围、携带密钥或缺少验证证据。
+
+最低版本：Python 3.11+。建文件：`python -c "from pathlib import Path; Path('scope_gate.py').write_text('', encoding='utf-8')"`。
+
+```python
+import re
+
+change = {
+    "requested": ["src/price.py", "tests/test_price.py"],
+    "changed": ["src/price.py", "tests/test_price.py"],
+    "tests": {"passed": 12, "failed": 0},
+    "rollback": "restore commit AAA111",
+    "diff": "+ total = max(0, subtotal - coupon)",
+}
+
+# 只允许任务白名单内文件，模型顺手改 README 也必须先解释并获得同意
+unexpected = set(change["changed"]) - set(change["requested"])
+assert not unexpected, f"越界文件：{sorted(unexpected)}"
+# 禁止把常见密钥形态带进变更，发现即阻断而非“稍后清理”
+secret_pattern = re.compile(r"(?:sk-[A-Za-z0-9_-]{12,}|password\s*=\s*['\"][^'\"]+)")
+assert not secret_pattern.search(change["diff"]), "diff 含疑似密钥"
+assert change["tests"]["failed"] == 0 and change["tests"]["passed"] >= 1
+assert change["rollback"].startswith("restore commit ")
+
+print({
+    "gate": "PASS",
+    "files": len(change["changed"]),
+    "tests": change["tests"]["passed"],
+    "rollback": change["rollback"],
+})
+```
+
+运行：`python scope_gate.py`。预期输出：`{'gate': 'PASS', 'files': 2, 'tests': 12, 'rollback': 'restore commit AAA111'}`。
+
+真实报错：把 `README.md` 也写进 `changed` 会报 `AssertionError: 越界文件：['README.md']`；原因：测试替 AI 扩大了需求边界。修法：恢复需求范围，或先更新任务卡并补一个明确的 README 验收项。
+
+#### Lv2｜进阶升级（正规大厂分层）
+
+```text
+feature-delivery/
+├── src/features/pricing/{ui,state,api,types}/
+├── src/shared/{errors,telemetry,schema}/
+├── prompts/{feature_card,review_checklist}/
+├── evals/{unit_cases,prompt_regression}/
+├── ci/{lint,test,build,rollback_check}/
+└── docs/{adr,runbook,change_log}/
+```
+
+增量风险算分把“核心逻辑、配置、迁移、文档”赋不同权重；超过阈值强制拆 PR，并自动要求回滚或灰度证据。
+
+```python
+WEIGHT = {"src/": 3, "migrations/": 5, "config/": 4, "docs/": 1, "tests/": 1}
+
+def risk_budget(changed: list[str], changed_lines: int) -> dict:
+    # 空变更不应产生风险分，避免 CI 把无改动 PR 误判为需要审批
+    if not changed:
+        return {"score": 0, "requires_split": False}
+    # 路径权重集中配置，调整时必须同步评审规则与回滚阈值
+    # 按路径类别加权，数据库迁移与核心源码比文档更贵
+    score = sum(next((w for p, w in WEIGHT.items() if f.startswith(p)), 2)
+                for f in changed)
+    score += min(changed_lines // 100, 5)
+    # 超过 12 分必须拆分或由负责人审批，阻止巨型补丁一次落地
+    return {"score": score, "requires_split": score > 12}
+
+print(risk_budget(["src/price.py", "migrations/001.sql", "tests/test_price.py"], 240))
+```
+
+#### Lv3｜准上线加固清单
+
+- 配置与密钥：AI 工具配置、模型令牌不含在仓库；`.env.example` 只写变量名，CI 扫描常见密钥模式。
+- 过程可观测：每次 AI 变更记录需求号、提示词版本、模型、diff 摘要、测试耗时与人工评审结论。
+- 稳定性：生成任务设置超时、最大轮次与预算；失败保留工作树快照，不无限自动重试或覆盖用户改动。
+- 安全：默认建议模式运行；命令白名单、网络与文件权限显式授予，依赖安装先锁定来源并审许可证。
+- 交付门禁：CI 至少跑单测、类型检查、安全扫描和构建；数据库迁移必须有备份、灰度与回退脚本。
+- 回滚：每个功能独立提交并附 `restore commit` 指令，灰度指标恶化时停止扩量并回到上一稳定版本。
+
+验收：① 人为塞入 `.env` 或越界文件，门禁必须拒绝并显示具体路径；② 同一需求重复生成两次，测试、风险分与回滚命令可追溯。  
+简历示例：建立 AI 代码变更门禁，将 40 次功能改造的越界文件拦截率提升至 100%，缺陷回归下降 35%。
 ## 附录
 
 ### 附录 A Vibe Coding 上线前 10 项必查安全与质量清单

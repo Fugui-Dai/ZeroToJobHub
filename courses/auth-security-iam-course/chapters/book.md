@@ -96,16 +96,19 @@ def authenticate_user(user_row: dict | None, plain_password: str, ip: str) -> di
 ```
 
 ### 第 4 课 `【核心必学】` 交互式选型器：Session vs JWT vs OAuth 2.1 怎么选？
+**一句话：交互式选型器：Session vs JWT vs OAuth 2.1 怎么选。**
 
 先按客户端形态、跨域需求与“即时踢人下线”要求完成架构选型：
 
 <!-- WIDGET:auth_flow_lab -->
 
+- Session、JWT 和 OAuth 2.1 解决的不是同一个问题。 Session 适合浏览器单体或需要立即撤销的登录态：浏览器只拿随机 Session ID，服务器保存会话，退出、封禁和权限变更可通过删除/更新会话即时生效，代价是需要共享会话存储并处理过期清理。
+- JWT 适合服务间传递短期身份声明或跨域 API，优点是无需每次查库，但撤销困难，必须短有效期、密钥轮换和黑名单/版本号机制；不要把用户密码、手机号等敏感信息直接塞进 payload。
+- OAuth 2.1 是授权委托框架，不是“登录协议”的同义词，适用于第三方应用代表用户访问 API；OIDC 才是在其上做身份认证的常用层。
 
-Session、JWT 和 OAuth 2.1 解决的不是同一个问题。Session 适合浏览器单体或需要立即撤销的登录态：浏览器只拿随机 Session ID，服务器保存会话，退出、封禁和权限变更可通过删除/更新会话即时生效，代价是需要共享会话存储并处理过期清理。JWT 适合服务间传递短期身份声明或跨域 API，优点是无需每次查库，但撤销困难，必须短有效期、密钥轮换和黑名单/版本号机制；不要把用户密码、手机号等敏感信息直接塞进 payload。OAuth 2.1 是授权委托框架，不是“登录协议”的同义词，适用于第三方应用代表用户访问 API；OIDC 才是在其上做身份认证的常用层。
-
-选型先问四件事：客户端是浏览器、移动端还是服务；是否需要单点登录和第三方授权；退出/封禁是否要求秒级生效；是否有多服务共享身份。常见错误是“前后端分离就必须 JWT”，结果 Token 无法撤销、刷新 Token 泄露、前端把 Token 放 localStorage 被 XSS 读取；更稳的是 BFF 或 HttpOnly Cookie + 服务端会话，或短 Access Token + 可轮换 Refresh Token，并明确 CSRF、XSS 和 CORS 防护。验收时画出登录/刷新/退出/撤销流程，列出每种方案的状态存哪、谁签发、有效期、撤销方式和失败时用户体验，不能只写一个“我们用了 JWT”。
-
+- 选型先问四件事：客户端是浏览器、移动端还是服务；是否需要单点登录和第三方授权；退出/封禁是否要求秒级生效；是否有多服务共享身份。
+- 常见错误是“前后端分离就必须 JWT”，结果 Token 无法撤销、刷新 Token 泄露、前端把 Token 放 localStorage 被 XSS 读取；更稳的是 BFF 或 HttpOnly Cookie + 服务端会话，或短 Access Token + 可轮换 Refresh Token，并明确 CSRF、XSS 和 CORS 防护。
+- 验收时画出登录/刷新/退出/撤销流程，列出每种方案的状态存哪、谁签发、有效期、撤销方式和失败时用户体验，不能只写一个“我们用了 JWT”。
 ### 第 5 课 `【核心必学】` 浏览器安全三属性：`HttpOnly`、`Secure`、`SameSite`
 
 使用 Cookie 承载登录态时，三项响应属性缺一不可：
@@ -141,10 +144,15 @@ Set-Cookie: sid=c9f8...random_256bit...; Path=/; HttpOnly; Secure; SameSite=Lax;
 | **典型主场** | 同域 Web / SaaS / 管理后台 | 原生 App / 开放 API / 跨域微服务 |
 
 ### 第 7 课 `【核心必学】` JWT 结构拆解：Base64 不是加密
+#### 核心内容
+
+**一句话：JWT 结构拆解：Base64 不是加密。**
 
 JWT 由点号分隔的三段组成：**`Header.Payload.Signature`**。
 - **Header**：声明算法与密钥编号（`{"alg":"RS256","typ":"JWT","kid":"key-2026-q4"}`）。
 - **Payload**：公开声明（`sub / iss / aud / iat / nbf / exp / jti`）。**Base64URL 是编码而非加密**，任何人复制粘贴即可读取，严禁放入密码、手机号、身份证号、邮箱隐私或银行卡号。
+#### 核查与边界
+
 - **Signature**：防伪签名。
 
 **JWT 验签必守 5 条铁律**：
@@ -189,7 +197,6 @@ def verify_access_token(token: str, jwks_by_kid: dict[str, str]) -> dict:
 ```
 
 *(提示：库 API 签名与安全通告随版本变化，安装与升级请以 PyJWT 官方最新文档为准)*
-
 ### 第 8 课 `【核心必学】` Access Token + Refresh Token 轮换（Rotation）与吊销
 
 ```text
@@ -340,6 +347,7 @@ CREATE TABLE user_identities (
 **防串号红线**：严禁仅凭“相同昵称”或第三方返回的 **`email_verified = false` 未验证邮箱** 自动合并绑定到已有老账号，否则攻击者可抢注他人未验证邮箱直接接管账户。
 
 ### 第 15 课 `【核心必学】` 服务间调用认证（M2M）：Client Credentials、API Key 与 mTLS
+**一句话：Client Credentials、API Key 与 mTLS。**
 
 | 场景 | 推荐机制 | 关键安全措施 |
 | :--- | :--- | :--- |
@@ -347,11 +355,13 @@ CREATE TABLE user_identities (
 | **Partner / 微服务后端** | OAuth **`client_credentials`** | 短期 Access Token + 按租户限流 |
 | **金融 / 零信任核心内网** | **mTLS 双向 TLS 证书** | 自动化短有效期证书签发与轮换 |
 
+- 服务间认证（M2M）要让机器身份可轮换、可审计、最小权限，而不是复制一个长期 API Key 给所有服务。
+- Client Credentials 适合服务向授权服务器换取短期 Access Token，可带 audience、scope 和过期时间；API Key 实现简单但容易泄露、难以细粒度授权，适合低风险或作为辅助标识，必须按服务独立、可轮换、限制来源 IP/环境并禁止写进日志；mTLS 用双方证书建立强身份，适合内网高敏链路，但要处理证书签发、轮换、吊销和时钟。
+- 最终按风险选择或组合，不要只凭“内网所以安全”。
 
-服务间认证（M2M）要让机器身份可轮换、可审计、最小权限，而不是复制一个长期 API Key 给所有服务。Client Credentials 适合服务向授权服务器换取短期 Access Token，可带 audience、scope 和过期时间；API Key 实现简单但容易泄露、难以细粒度授权，适合低风险或作为辅助标识，必须按服务独立、可轮换、限制来源 IP/环境并禁止写进日志；mTLS 用双方证书建立强身份，适合内网高敏链路，但要处理证书签发、轮换、吊销和时钟。最终按风险选择或组合，不要只凭“内网所以安全”。
-
-落地时给每个调用方独立 `client_id`、密钥/证书和作用域，按环境隔离，Token 只发最小 audience 和 scope；接收方校验签名、issuer、audience、过期时间和重放保护，不能只解码不验签。密钥放密钥管理器，支持双密钥轮换；日志只记录调用方 ID 和结果，不打印 Token、私钥和完整请求头。监控异常调用量、失败率和地理位置/来源变化。验收时验证：一个服务的凭证不能访问另一个服务的数据；旧凭证轮换后按窗口失效；服务下线能立即吊销。错误做法是共享万能密钥、把 Key 写进源码或把“能连通”当作认证通过。
-
+- 落地时给每个调用方独立 `client_id`、密钥/证书和作用域，按环境隔离，Token 只发最小 audience 和 scope；接收方校验签名、issuer、audience、过期时间和重放保护，不能只解码不验签。
+- 密钥放密钥管理器，支持双密钥轮换；日志只记录调用方 ID 和结果，不打印 Token、私钥和完整请求头。 监控异常调用量、失败率和地理位置/来源变化。 验收时验证：一个服务的凭证不能访问另一个服务的数据；旧凭证轮换后按窗口失效；服务下线能立即吊销。
+- 错误做法是共享万能密钥、把 Key 写进源码或把“能连通”当作认证通过。
 ### 第 16 课 `【核心必学】` 零信任、CORS（跨域资源共享） 白名单与 SSRF / CSRF 防御闭环
 
 **错误写法 vs 正确写法（CORS 配置与 SSRF IP 校验）**：
@@ -477,6 +487,7 @@ OpenFGA / Zanzibar 关系元组示例（ReBAC 文档继承权限）：
 ```
 
 ### 第 20 课 `【核心必学】` SaaS 多租户数据隔离 3 方案对比
+**一句话：SaaS 多租户数据隔离 3 方案对比。**
 
 | 方案 | 隔离强度 | 运维/硬件成本 | 迁移与连接池复杂度 | 适用场景 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -484,33 +495,36 @@ OpenFGA / Zanzibar 关系元组示例（ReBAC 文档继承权限）：
 | **共享库独立 Schema** | 命名空间隔离 | 中 | 中（DDL 需逐 Schema 跑） | 百级中型 B 端企业客户 |
 | **独立数据库实例** | **物理强隔离** | 最高 | 高（需多路由连接池） | 银行、政企、强合规大客户 |
 
+- SaaS 多租户隔离有三种常见路线：独立数据库（每租户一套库，隔离最强但成本和迁移复杂）、共享数据库独立 schema（中等隔离，适合租户数量可控且需要独立备份/权限）、共享表加 `tenant_id` 行级过滤（成本低，适合大量中小租户，但所有查询、缓存、消息、文件路径和后台任务都必须带租户条件）。
+- 没有一种方案天然安全，关键是把“租户上下文”从请求入口绑定到数据库访问层，不能靠每个开发者记得写 WHERE。
 
-SaaS 多租户隔离有三种常见路线：独立数据库（每租户一套库，隔离最强但成本和迁移复杂）、共享数据库独立 schema（中等隔离，适合租户数量可控且需要独立备份/权限）、共享表加 `tenant_id` 行级过滤（成本低，适合大量中小租户，但所有查询、缓存、消息、文件路径和后台任务都必须带租户条件）。没有一种方案天然安全，关键是把“租户上下文”从请求入口绑定到数据库访问层，不能靠每个开发者记得写 WHERE。
-
-共享表方案要在数据库访问层统一注入租户条件，配合行级安全/唯一约束（如 `(tenant_id, email)`）、跨租户 ID 校验和管理员审计；异步任务、导出、缓存键、对象存储路径和日志也要带租户隔离，否则一个后台查询就可能泄露全量数据。租户迁移/备份恢复要有校验，缓存穿透和 IDOR 测试必须覆盖普通用户、租户管理员和平台管理员。验收产出是一张隔离矩阵：数据库、缓存、对象存储、消息、搜索、导出和日志各自的租户字段、强制点与测试证据；错误做法是前端传 `tenantId` 就相信它，或在应用层偶尔漏写过滤条件。
-
+- 共享表方案要在数据库访问层统一注入租户条件，配合行级安全/唯一约束（如 `(tenant_id, email)`）、跨租户 ID 校验和管理员审计；异步任务、导出、缓存键、对象存储路径和日志也要带租户隔离，否则一个后台查询就可能泄露全量数据。
+- 租户迁移/备份恢复要有校验，缓存穿透和 IDOR 测试必须覆盖普通用户、租户管理员和平台管理员。 验收产出是一张隔离矩阵：数据库、缓存、对象存储、消息、搜索、导出和日志各自的租户字段、强制点与测试证据；错误做法是前端传 `tenantId` 就相信它，或在应用层偶尔漏写过滤条件。
 ### 第 21 课 `【核心必学】` 权限变更实时生效与前端按钮隐藏的真相
+**一句话：权限变更实时生效与前端按钮隐藏的真相。**
 
-**前端隐藏/禁用按钮的安全度为 `0`**，攻击者可绕过 UI 直接发送 `curl -X DELETE /api/users/42`。真正防线在服务端接口鉴权与 SQL 归属约束。同时，缓存用户权限集合时应引入 `perm_version` 版本号或通过 Redis Pub/Sub 失效通知，确保管理员收回权限后下一次请求立即被拦截。
+- **前端隐藏/禁用按钮的安全度为 `0`**，攻击者可绕过 UI 直接发送 `curl -X DELETE /api/users/42`。 真正防线在服务端接口鉴权与 SQL 归属约束。
+- 同时，缓存用户权限集合时应引入 `perm_version` 版本号或通过 Redis Pub/Sub 失效通知，确保管理员收回权限后下一次请求立即被拦截。
 
 ---
 
+- 权限变更要区分“服务端立即生效”和“前端按钮是否隐藏”。 服务端必须每次请求校验当前权限或校验可撤销的权限版本；只在前端隐藏按钮不是安全措施，用户可以用旧页面、接口控制器或重放请求绕过。
+- 若使用 JWT 内嵌角色，权限变更要等 Token 过期，必要时提高刷新频率、维护版本号/黑名单或对高风险操作回源查询；缓存权限也要设短 TTL 或主动失效。 前端按钮隐藏只是减少误操作和改善体验，真正阻断要在 API 与数据访问层。
 
-权限变更要区分“服务端立即生效”和“前端按钮是否隐藏”。服务端必须每次请求校验当前权限或校验可撤销的权限版本；只在前端隐藏按钮不是安全措施，用户可以用旧页面、接口控制器或重放请求绕过。若使用 JWT 内嵌角色，权限变更要等 Token 过期，必要时提高刷新频率、维护版本号/黑名单或对高风险操作回源查询；缓存权限也要设短 TTL 或主动失效。前端按钮隐藏只是减少误操作和改善体验，真正阻断要在 API 与数据访问层。
-
-实现上可以给用户/会话维护 `permission_version`，角色或策略变更时递增，网关或服务发现版本不匹配就要求刷新/拒绝；WebSocket、SSE 和表单提交也要重新校验，不能只验证连接建立时身份。测试要覆盖：移除权限后旧页面点击、刷新页面、直接调用接口、并发请求和权限恢复；后台任务不能继承过期的用户权限。验收时记录权限变更时间、生效时间和各渠道行为，确保高风险动作（导出、退款、删除、管理设置）在服务端即时拒绝，并且前端在收到 403 后能清理缓存、提示重新登录或隐藏入口。
-
+- 实现上可以给用户/会话维护 `permission_version`，角色或策略变更时递增，网关或服务发现版本不匹配就要求刷新/拒绝；WebSocket、SSE 和表单提交也要重新校验，不能只验证连接建立时身份。 测试要覆盖：移除权限后旧页面点击、刷新页面、直接调用接口、并发请求和权限恢复；后台任务不能继承过期的用户权限。
+- 验收时记录权限变更时间、生效时间和各渠道行为，确保高风险动作（导出、退款、删除、管理设置）在服务端即时拒绝，并且前端在收到 403 后能清理缓存、提示重新登录或隐藏入口。
 ### 第 22 课 `【核心必学】` MFA（TOTP 动态码 / 恢复码）与防钓鱼
 
 后台管理员与资金敏感账户应强制启用 **MFA（多因素认证）**：
 - **首选 `TOTP`（RFC 6238）**：绑定 Google / Microsoft Authenticator 或 1Password 等验证器；同时生成 `8–10` 个一次性随机恢复码（**数据库仅存哈希**，防管理员丢失手机导致锁死）。
 - **警惕短信验证码风险**：短信面临 SIM 卡交换与通道拦截风险，高危操作（改管理员、大额提现）优先采用 TOTP、FIDO2 硬件密钥或 Passkey。
 
+- MFA 的核心是“密码之外再证明一次你持有某物”，TOTP 动态码、WebAuthn/Passkey、推送确认和安全密钥都属于不同强度。
+- TOTP 的实现要注意：密钥只在注册时本地生成或安全分发并加密存储，验证时允许有限时钟偏移但防重放（同一时间窗的验证码只能使用一次），限制尝试次数并延后/锁定暴力尝试；恢复码必须一次性使用、哈希存储、数量有限、展示后不再明文保存。 MFA 不能通过短信作为唯一高强度方案，短信可被换卡/拦截，应提供更强选项或明确风险。
 
-MFA 的核心是“密码之外再证明一次你持有某物”，TOTP 动态码、WebAuthn/Passkey、推送确认和安全密钥都属于不同强度。TOTP 的实现要注意：密钥只在注册时本地生成或安全分发并加密存储，验证时允许有限时钟偏移但防重放（同一时间窗的验证码只能使用一次），限制尝试次数并延后/锁定暴力尝试；恢复码必须一次性使用、哈希存储、数量有限、展示后不再明文保存。MFA 不能通过短信作为唯一高强度方案，短信可被换卡/拦截，应提供更强选项或明确风险。
-
-防钓鱼要看注册、登录和重置流程：不要在邮件/短信里让用户把验证码发给客服；MFA 重置需要有身份核验、冷却期和通知；新设备登录、批量导密钥、修改 MFA 方式应要求再次验证，并给原设备发送安全通知。前端不要把 TOTP secret 放进 URL/localStorage 或日志，后端校验失败返回统一错误，避免枚举账号状态。验收产出是 MFA 状态机：未绑定、验证中、已绑定、恢复码使用、丢失设备重置，每一步有权限、冷却、审计和测试；错误做法是只用 6 位码但没有防重放、没有恢复方案，或把“设置 MFA”当作不会被绕过的绝对保证。
-
+- 防钓鱼要看注册、登录和重置流程：不要在邮件/短信里让用户把验证码发给客服；MFA 重置需要有身份核验、冷却期和通知；新设备登录、批量导密钥、修改 MFA 方式应要求再次验证，并给原设备发送安全通知。
+- 前端不要把 TOTP secret 放进 URL/localStorage 或日志，后端校验失败返回统一错误，避免枚举账号状态。
+- 验收产出是 MFA 状态机：未绑定、验证中、已绑定、恢复码使用、丢失设备重置，每一步有权限、冷却、审计和测试；错误做法是只用 6 位码但没有防重放、没有恢复方案，或把“设置 MFA”当作不会被绕过的绝对保证。
 ### 第 23 课 `【核心必学】` Passkey / WebAuthn：公钥无密码登录真相
 
 ```text
@@ -601,6 +615,10 @@ def generate_recovery_codes(count: int = 8) -> tuple[list[str], list[str]]:
 ```
 
 ### 第 27 课 `【核心必学】` 防串号的用户表设计（避免在 `users` 表堆砌第三方字段）
+#### 核心内容
+
+**一句话：防串号的用户表设计（避免在 users 表堆砌第三方字段）。**
+
 新手最爱这样建表：`users(id, phone, google_id, wechat_openid, wechat_unionid, qq_openid, qq_unionid, ...)`——接第 4 个渠道（比如 Apple、GitHub、飞书）就要改表结构，而且同一用户绑两个渠道极易写乱。
 
 **生产级标准设计永远拆成 2 张核心表（+ 1 张刷新令牌表）：**
@@ -641,8 +659,9 @@ raw_profile_json JSON NULL, -- 脱敏留痕，绝不存明文 access_token！
 );
 ```
 
-- **设计精髓**：以后再加 Apple、GitHub、抖音登录，**`users` 表一行字段都不用改**，只在 `user_identities` 多插一种 `provider`。
+#### 核查与边界
 
+- **设计精髓**：以后再加 Apple、GitHub、抖音登录，**`users` 表一行字段都不用改**，只在 `user_identities` 多插一种 `provider`。
 ### 第 28 课 `【核心必学】` 基础账号密码 & 短信/邮箱验证码登录安全底线
 即使接了 Google / 微信 / QQ，很多产品仍然保留“手机号验证码”或“邮箱 + 密码”兜底。别让兜底入口成为全站最弱木板：
 1. **密码存储严禁明文或 MD5/SHA1/SHA256！** 必须使用带随机盐的抗暴力慢哈希算法：**`Argon2id`（首选）** 或 **`bcrypt`（成本因子 ≥ 10）**，同时对常见弱密码（如 `123456`、`qwerty`）做注册拦截；
@@ -714,6 +733,10 @@ Google 已全面推荐使用新版 **GIS（Google Identity Services）** 替代�
    - **重要上架提醒**：只要你的 iOS App 放了 Google 登录，提交 App Store 审核时通常需要**同步提供 Sign in with Apple**（详见第 22 课）。
 
 ### 第 33 课 `【核心必学】` 后端验真 Google ID Token 核心 5 步（附 Node / Python / Java / Go）
+#### 核心内容
+
+**一句话：后端验真 Google ID Token 核心 5 步（附 Node。**
+
 **前端传来的 `id_token` 有可能是黑客伪造的字符串！** 后端必须用 Google 官方公钥（JWKS，来自 `https://accounts.google.com/.well-known/openid-configuration`）完成 **5 项硬核验真**：
 1. **验证签名（Signature）**：用 Google JWKS 对应 `kid` 的公钥验证 JWT 签名（官方库自动缓存并轮换公钥）；
 2. **核对签发者（`iss`）**：必须是 `https://accounts.google.com` 或 `accounts.google.com`；
@@ -748,8 +771,9 @@ def verify_google_login(raw_id_token: str, web_client_id: str) -> dict:
 - **其他语言对应官方库**（绝不要自己手搓 JWT 验签）：
   - **Node.js / TS**：`google-auth-library` → `new OAuth2Client().verifyIdToken({ idToken, audience })`
   - **Java**：`google-api-client` → `GoogleIdTokenVerifier`
-  - **Go**：`google.golang.org/api/idtoken` → `idtoken.Validate(ctx, rawToken, clientId)`
+#### 核查与边界
 
+  - **Go**：`google.golang.org/api/idtoken` → `idtoken.Validate(ctx, rawToken, clientId)`
 ### 第 34 课 `【进阶精通】` Google 登录常见坑位 & 国内用户网络现实提醒
 1. **坑 1：本地 `localhost` 登录弹窗闪退或报 `origin_mismatch`** → 在 Cloud Console 的 `Authorized JavaScript origins` 同时加上 `http://localhost` 和 `http://localhost:5173`（**注意端口和协议都要完全匹配！**）；
 2. **坑 2：Android Debug 包能登录，上传 Google Play 后点登录报 `10 / DEVELOPER_ERROR`** → 忘了把 **Google Play Console → App Signing 里的 `App signing key certificate` 的 SHA-1** 加到 Google Cloud Console 的 Android 凭据里。
@@ -947,6 +971,160 @@ OAuthProvider
 
 > **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：逐行核对密码哈希、Session 哈希、吊销与 IDOR 防护。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用 Node 标准库跑通 PKCE、JWT 验签与租户隔离策略，看到合法令牌通过、篡改令牌被拒、跨租户资源返回 403 的完整证据。
+
+**Lv1｜零基础最小版**
+
+**要求**：Node.js 24+。先建目录：
+
+```powershell
+mkdir iam-offline-lab
+cd iam-offline-lab
+```
+
+保存为 `auth-demo.ts`。演示密钥仅存在当前进程内存，签发后立即验证，不写进文件：
+
+```ts
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+
+type Claims = { sub: string; tenant: string; role: "member" | "admin"; exp: number };
+type Resource = { tenant: string; owner: string; recordId: string };
+
+const signingKey = randomBytes(32); // 每次演示随机生成签名密钥，禁止把固定密钥写进源码
+
+function b64url(input: Buffer | string): string {
+  return Buffer.from(input).toString("base64url");
+}
+
+function parseJson(part: string): unknown {
+  try { return JSON.parse(Buffer.from(part, "base64url").toString("utf8")); }
+  catch { return null; }
+}
+
+function signJwt(claims: Claims): string {
+  const head = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const body = b64url(JSON.stringify(claims));
+  const signature = createHmac("sha256", signingKey).update(`${head}.${body}`).digest();
+  return `${head}.${body}.${b64url(signature)}`;
+}
+
+function verifyJwt(token: string, nowSeconds: number): Claims | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [head, body, signature] = parts;
+  const header = parseJson(head) as { alg?: unknown } | null;
+  if (!header || header.alg !== "HS256") return null;
+  const expected = createHmac("sha256", signingKey).update(`${head}.${body}`).digest();
+  const actual = Buffer.from(signature, "base64url");
+  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null; // 先比长度再用常量时间比较，降低 HMAC 被时序侧信道猜测的风险
+  const claims = parseJson(body) as Claims | null;
+  if (!claims || typeof claims.exp !== "number" || claims.exp <= nowSeconds) return null;
+  return claims;
+}
+
+function can(user: Claims, action: "read" | "write", resource: Resource): boolean {
+  if (user.tenant !== resource.tenant) return false; // 租户隔离先于角色判断，管理员也不能跨租户越权
+  if (user.role === "admin") return true;
+  return action === "read" && resource.owner === user.sub;
+}
+
+const verifier = randomBytes(32).toString("base64url");
+const challenge = b64url(createHash("sha256").update(verifier).digest()); // PKCE 只发送哈希 challenge，授权码泄漏时无法反推 verifier
+const now = 1_800_000_000;
+const user: Claims = { sub: "u-1001", tenant: "t-alpha", role: "member", exp: now + 300 };
+const token = signJwt(user);
+const tampered = `${token}x`;
+const resource: Resource = { tenant: "t-beta", owner: "u-1001", recordId: "inv-9" };
+console.log({
+  pkceLength: verifier.length,
+  challengeLength: challenge.length,
+  tokenOk: verifyJwt(token, now)?.sub === "u-1001",
+  tamperedRejected: verifyJwt(tampered, now) === null,
+  malformedRejected: verifyJwt("not-a-jwt", now) === null,
+  crossTenantAllowed: can(user, "read", resource),
+});
+```
+
+**运行**：
+
+```powershell
+node auth-demo.ts
+```
+
+**预期输出**：
+
+```text
+{
+  pkceLength: 43,
+  challengeLength: 43,
+  tokenOk: true,
+  tamperedRejected: true,
+  malformedRejected: true,
+  crossTenantAllowed: false
+}
+```
+
+本段用 HS256 自签自验方便离线观察；真实 OIDC 用 RS256/ES256 公钥验签，必须固定允许算法并拒绝 `alg=none`。
+
+**真实报错**：给 `verifyJwt` 传入被篡改的 token 会得到 `null`；若中间件只把 `jwt_signature_invalid` 写进日志却忘了 `return 401`，请求仍会进入 `/invoices/inv-9`，甚至返回 200 数据。**修法**：验签、`alg`、`exp`、issuer、audience 任一不满足立刻返回 401；策略层再单独做租户与所有权检查，绝不把 401 和 403 混为一谈。
+
+**Lv2｜进阶升级**
+
+**目录**（OIDC、JWT 中间件、策略决策与审计分目录，权限逻辑集中测试）：
+
+```text
+iam-offline-lab/
+├── src/oidc/pkce.ts
+├── src/auth/jwt-verifier.ts
+├── src/policy/authorize.ts
+├── src/http/with-auth.ts
+├── src/audit/redact.ts
+└── fixtures/authorization-cases.json
+```
+
+把 RBAC 与资源属性组合成默认拒绝的 ABAC 决策。下面的增量函数先匹配租户，再检查角色、动作和资源归属，任何显式 deny 都优先：
+
+```ts
+export type Action = "invoice:read" | "invoice:write" | "invoice:export";
+export interface Subject { id: string; tenant: string; roles: string[] }
+export interface Resource { tenant: string; ownerId: string; status: "draft" | "issued" }
+export interface PolicyRule {
+  role: string;
+  action: Action;
+  effect: "allow" | "deny";
+  ownerOnly?: boolean;
+  statuses?: Resource["status"][];
+}
+
+export function authorize(
+  subject: Subject, action: Action, resource: Resource, rules: PolicyRule[],
+): { allowed: boolean; reason: string } {
+  if (subject.tenant !== resource.tenant) return { allowed: false, reason: "tenant_mismatch" }; // 任何策略求值前先校验租户边界，避免角色规则掩盖跨租户访问
+  const matched = rules.filter((rule) =>
+    subject.roles.includes(rule.role) && rule.action === action &&
+    (!rule.ownerOnly || resource.ownerId === subject.id) && // ownerOnly 规则只在资源归属本人时命中
+    (!rule.statuses || rule.statuses.includes(resource.status)));
+  if (matched.some((rule) => rule.effect === "deny")) return { allowed: false, reason: "explicit_deny" }; // 显式拒绝优先于允许，敏感操作可用 deny 精准封口
+  return matched.length > 0 // 没有命中允许规则时默认拒绝，新增角色不会意外获得权限
+    ? { allowed: true, reason: "role_allowed" }
+    : { allowed: false, reason: "default_deny" };
+}
+```
+
+OIDC 登录使用 Authorization Code + PKCE `S256`，回调只接受预先登记的 `redirect_uri`；JWT 用 IdP 的 `kid` 从 JWKS 选公钥并缓存，支持密钥轮换，禁止信任请求头里自带的 `role` 或 `tenant`。
+
+**Lv3｜准上线加固**
+
+- `.env.example` 只放 issuer、audience、回调地址与 JWKS 超时，私钥、登录密钥和第三方 Secret 走密钥管理并加入 `.gitignore`；审计日志脱敏 Token、Cookie、邮箱和证件号。
+- 每个请求生成 `request_id`，审计记录 subject、tenant、action、resource、decision 和策略版本；JSON 日志不打印完整 JWT，`/healthz` 检查进程，readiness 检查 JWKS 缓存可用性。
+- 授权码 60 秒过期且一次性消费，`state` 与 PKCE 校验不可省略；上游身份服务设 3 秒超时，JWKS 拉取失败按失败关闭处理，重放请求按 `jti` 幂等拒绝。
+- 所有资源查询强制带 `tenant_id`，数据库启用行级隔离，SQL 参数化；管理角色不默认拥有跨租户读权限，导出接口要求二次校验并限额，拒绝原因不泄露资源是否存在。
+- CI 覆盖篡改 `alg`、过期、错误 audience、跨租户、显式 deny 和角色提权用例；固定依赖与 JWKS 缓存版本，密钥轮换先双公钥重叠，故障时可回滚到上一版本。
+- **验收 1**：合法 JWT 访问本租户本人资源通过，修改签名、过期、换 audience、同租户查他人资源分别得到 401/401/401/403。**验收 2**：租户 A 用户携带租户 B 的资源 ID 在策略层与数据库层均被拒，审计事件含策略版本且不含原文 Token。
+- **简历**：示例目标：覆盖 3 类角色与 2 个租户的 OIDC/JWT 链路，跨租户越权拦截率 100%，审计字段脱敏覆盖 100%。
+
 ## 附录 A：常见认证协议与漏洞速查表
 
 | 攻击 | 原理 | 核心防御措施 |
@@ -970,7 +1148,9 @@ OAuthProvider
 #### R3 定向补强 · auth-security-iam-course
 
 ##### 反适用边界：什么时候不要用
-内部十人工具不必自建用户名密码、短信验证码、RBAC 后台和令牌轮换，直接接入组织已有 SSO，改用官方 OIDC 客户端库即可。OAuth 2.0 是授权委托，不是登录协议本身；身份建立应使用 OpenID Connect，并校验 issuer、audience、nonce、签名算法与时间窗口，不能只解析 JWT 获得 `sub` 就相信。RBAC 不必抽象到每条记录：少数简单角色静态判断即可；需要“同部门且本人”这类关系规则时用策略或 ABAC，别把所有条件写成字符串。多租户权限必须在查询数据时带上租户边界，隐藏菜单不构成授权。
+- 内部十人工具不必自建用户名密码、短信验证码、RBAC 后台和令牌轮换，直接接入组织已有 SSO，改用官方 OIDC 客户端库即可。
+- OAuth 2.0 是授权委托，不是登录协议本身；身份建立应使用 OpenID Connect，并校验 issuer、audience、nonce、签名算法与时间窗口，不能只解析 JWT 获得 `sub` 就相信。
+- RBAC 不必抽象到每条记录：少数简单角色静态判断即可；需要“同部门且本人”这类关系规则时用策略或 ABAC，别把所有条件写成字符串。 多租户权限必须在查询数据时带上租户边界，隐藏菜单不构成授权。
 
 ##### 官方工具清单
 - **OpenID Foundation 官方规范与认证清单**：核对 OIDC/OAuth 流程、PKCE 和重定向 URI 规则。
@@ -980,7 +1160,8 @@ OAuthProvider
 - **浏览器开发者工具**：只在自有测试账号下看 Cookie 属性、重定向与访问日志，不复制生产令牌。
 
 ##### 最小实践闭环：授权矩阵可证伪
-建立“访客、成员、主管、其他租户管理员”四类身份与六条资源动作，先用拒绝优先方式列允许矩阵。实现一个受保护文档，逐个请求验证页面、接口、列表查询和下载四个入口；再把一个资源移到其他租户，确认原令牌无法读取。完成证据包括矩阵、401/403 的区别、令牌过期后一次成功刷新与重放失败、审计事件，以及确认普通成员不能通过改 ID 越权的记录。
+- 建立“访客、成员、主管、其他租户管理员”四类身份与六条资源动作，先用拒绝优先方式列允许矩阵。 实现一个受保护文档，逐个请求验证页面、接口、列表查询和下载四个入口；再把一个资源移到其他租户，确认原令牌无法读取。
+- 完成证据包括矩阵、401/403 的区别、令牌过期后一次成功刷新与重放失败、审计事件，以及确认普通成员不能通过改 ID 越权的记录。
 
 ### 1. 密码哈希正道（`argon2-cffi`）
 ```python
@@ -1037,8 +1218,8 @@ print("核验:", b64u(sha256(verifier)) == challenge)
 print("错 verifier 核验:", b64u(sha256(verifier + "x")) == challenge)
 ```
 
-预期输出：`verifier 长度: 43 (要求 43–128 字符)`；`code_challenge: E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM`；`核验: True`；`错 verifier 核验: False`。
-失败路径：明文令 `verifier == challenge` 或使用 `plain` 替代 `S256` 均会削弱防截获能力。
+- 预期输出：`verifier 长度: 43 (要求 43–128 字符)`；`code_challenge: E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM`；`核验: True`；`错 verifier 核验: False`。
+- 失败路径：明文令 `verifier == challenge` 或使用 `plain` 替代 `S256` 均会削弱防截获能力。
 
 **实验 2（Python 直跑）：JWT 伪造失败路径 —— `alg:none`、未验签、过期与弱密钥**
 

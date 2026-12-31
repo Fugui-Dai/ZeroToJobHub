@@ -433,6 +433,17 @@ Attached minimal snippet below. Workaround: serialize refresh with a mutex.
 | **第 9–11 天（论文三遍法）** | 选 1 篇本领域 AI/系统论文做第一遍（鸟瞰）与第二遍（骨架+消融实验） | 能用 5 句白话讲清 Problem / Gap / Approach / 消融结论 |
 | **第 12–14 天（输出闭环）** | 仿写 3 条规范英文 Commit、1 份完整 Bug Report 与 3 条带前缀标签的 Code Review 评语 | 脱离划词插件，流畅直读熟悉领域官方文档核心章节 |
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**15分钟任务**：速读一段官方 README/RFC，拒绝整篇翻译，写一页五栏技术摘要。
+**照抄模板**：
+Problem: __｜Constraint: __｜Required: __
+Warning/Deprecated: __｜Unknown to verify: __
+My 1-question test: __（先核验安全再执行）
+**合格勾选**：□只查≥2次且卡主干的词；□分清 MUST/SHOULD/experimental；□标章节与版本。
+**适用边界**：不盲跑陌生脚本、不贴密钥；论文只读摘要不能宣称复现或SOTA。
+**验证证据**：带章节链接的五栏摘要、5 张语境词卡、1 条可验证问题与官方依据。
+
 ## 附录
 
 ### 附录 A：80 个高频软件与 AI 英文核心词/多义词速查表

@@ -504,6 +504,124 @@ BFF 直接拼 SQL 访问多个领域库，绕过服务权限和缓存；为了�
 
 官方资料：[Istio Traffic Management](https://istio.io/latest/docs/concepts/traffic-management/)；[OpenTelemetry Context](https://opentelemetry.io/docs/)。
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+**做什么**：运行一个稳定的灰度分流器，同一用户多次请求命中同一版本，并阻止客户端伪造管理染色头绕过路由。
+
+最低版本：`Node.js 22 LTS`（以官方最新文档为准）。建目录并创建文件：
+
+```bash
+mkdir traffic-router && cd traffic-router
+```
+
+完整代码 `traffic_router.mjs`：
+
+```js
+import crypto from "node:crypto";
+
+export function bucketOf(tenantId, userId, route) {
+  // 路由与用户共同入哈希，避免不同接口的灰度桶错位导致页面一半新一半旧
+  const digest = crypto
+    .createHash("sha256")
+    .update(`${route}:${tenantId}:${userId}`)
+    .digest();
+  return digest.readUInt32BE(0) % 100;
+}
+
+export function routeRequest(input, policy) {
+  const { route, tenantId, userId, trustedHeaders, clientHeaders } = input;
+  const version = policy.releaseVersion;
+  // 追踪和染色头只接受入口网关签名结果，不能相信客户端原样传入
+  const forcedTenant = Object.hasOwn(policy.forceTenants, tenantId);
+  const canary = bucketOf(tenantId, userId, route) < policy.canaryPercent;
+  return {
+    version: forcedTenant || canary ? version : policy.stableVersion,
+    traceId: trustedHeaders.get("traceparent") || crypto.randomUUID(),
+    stripped: ["x-canary", "x-b3-flags"].filter(name => clientHeaders.has(name)),
+  };
+}
+
+const result = routeRequest(
+  {
+    route: "/api/orders",
+    tenantId: "tenant-alpha",
+    userId: "user-42",
+    trustedHeaders: new Headers({ traceparent: "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01" }),
+    clientHeaders: new Headers({ "x-canary": "force-v2" }),
+  },
+  { releaseVersion: "v2", stableVersion: "v1", canaryPercent: 10, forceTenants: {} },
+);
+console.log(JSON.stringify(result));
+```
+
+运行命令：`node traffic_router.mjs`
+
+预期输出（桶值由输入确定性计算，版本随 `canaryPercent` 变化）：
+
+```json
+{"version":"v1","traceId":"00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01","stripped":["x-canary"]}
+```
+
+**故意改错**：把 `canaryPercent` 改为 `101`，所有用户都会落到新版本，灰度失去回滚边界；原因是百分比未在加载配置时校验；修法：限制 `0 <= canaryPercent <= 100`，并保留租户白名单作为可控测试通道。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+traffic-gateway/
+├── src/{edge,router,policy,telemetry}/
+├── infra/k8s/base/{deployment,service}.yaml
+├── infra/k8s/overlays/{staging,prod}/
+├── mesh/virtual-service.yaml
+├── tests/{routing,trace,rollback}/
+└── .github/workflows/gateway.yml
+```
+
+| 层 | 职责 | 边界 |
+|---|---|---|
+| Edge | 终止 TLS、认证、剥离不可信头 | 不直接改业务响应 |
+| Router | 租户、用户与路由一致性哈希 | 规则版本可回滚 |
+| Telemetry | 透传既验签 trace、记录分流标签 | 标签不包含明文身份 |
+
+关键增量 `src/router/trace_context.mjs`：校验 W3C `traceparent`，生成可信服务间头并限制传播链。
+
+```js
+import { webcrypto as crypto } from "node:crypto";
+
+const TRACE = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
+
+export function sanitizeTraceparent(raw, nowRandomBytes = () => crypto.getRandomValues(new Uint8Array(16))) {
+  const match = TRACE.exec(String(raw || ""));
+  if (match && !/^0+$/.test(match[1])) {
+    // 入站 trace 只继承 trace-id，parent-id 每次由当前网关重新生成
+    const parent = Array.from(nowRandomBytes())
+      .map(byte => byte.toString(16).padStart(2, "0")).join("");
+    return `00-${match[1]}-${parent}-01`;
+  }
+  const traceId = Array.from(nowRandomBytes())
+    .map(byte => byte.toString(16).padStart(2, "0")).join("");
+  return `00-${traceId}-0000000000000001-01`;
+}
+
+export function hopHeaders(trustedTenant, trace) {
+  // 下游只信任入口覆盖后的内部头，客户端自带的染色头已经在外层删除
+  return new Headers({
+    traceparent: trace,
+    "x-tenant-id": trustedTenant,
+    "x-release-window": "2026-W53",
+  });
+}
+```
+
+#### Lv3｜准上线加固门禁（5 项）
+
+- **身份与信任边界**：入口网关完成会话/JWT 校验后覆盖 `x-tenant-id`、用户与角色头，边缘剥离所有客户端伪造的内部头；mesh 只接受 mTLS 服务身份，管理端口不对工作负载网络暴露。
+- **分流一致性与回滚**：用租户 + 用户 + 路由稳定哈希，规则带版本号和明确 stable/canary 权重；同一请求链路复用 release 标签，回滚只改权重并在 TTL 内淘汰旧连接，禁止把随机值逐跳重算。
+- **可观测与追踪**：遵守 W3C trace 上下文并逐跳生成新 parent-id，指标按集群、服务、版本、状态码和延迟分桶；日志记录规则版本、桶号与 trace，不写令牌与完整租户名，灰度对比按相同时间窗计算。
+- **稳定性与安全**：上游连接、请求总超时、重试预算和熔断阈值显式配置，只对幂等方法重试；限流按租户和路由隔离，响应剥离内部头，生产禁止关闭 TLS 校验或开放调试路由。
+- **CI 与回滚**：流水线校验路由黄金用例、百分比边界、trace 格式、mTLS 与 rollback 剧本；配置变更先灰度到非生产集群，生产按 1%→10%→50% 推进，SLO 恶化自动回滚并保留连接排空。
+- **可测验收**：① 同一用户在筛选、详情与下单路由始终进入同一版本，客户端伪造 `x-canary` 被剥离；② 自动回滚在错误率触发阈值后 X 秒把 100% 流量切回 stable，trace 链路完整率不低于 X%。
+- 简历量化句：治理 12 个服务的灰度与东西向流量，一致性分流覆盖 36 条路由，回滚 30 秒内完成，灰度期间 P95 延迟波动低于 5%，错误请求 100% 可追踪。
+
 ### 第 16 课 `【进阶精通】` xDS 与控制面/数据面：动态配置如何到达 Envoy
 
 Envoy 数据面通过 xDS API 从控制面接收 Listener、Route、Cluster、Endpoint 等配置。控制面把期望状态变成版本化资源并流式推送；数据面回报 ACK/NACK，避免错误配置直接被采用。

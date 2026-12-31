@@ -2659,6 +2659,10 @@ public class MqttIngestService {
 }
 ```
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+做什么：保留本课已给出的完整 Spring Boot 与 ESP32 示例，先把 Arduino 最小上报链路跑通：DHT22 采样、随机 `sampleId`、`X-Device-Token`、超时与指数退避，确认 `201` 入库后再扩展。
+
 #### 5. ESP32 Arduino 客户端：采样、Token 与局域网 HTTP POST
 
 把下面的 `secrets.h` 放在项目本机并加入 `.gitignore`；`API_BASE_URL` 是电脑的局域网 IP，不是 `127.0.0.1`。示例使用 DHT22 接 `GPIO4`，运行前按第 11 课确认引脚安全并接 10kΩ 上拉（模块自带则核对丝印）。
@@ -2687,6 +2691,7 @@ uint32_t nextSampleMs = 0;
 uint32_t backoffMs = 10000;
 
 void postTelemetry() {
+  // 采样失败直接返回，避免把 NaN 写入数据库
   const float temp = dht.readTemperature();
   const float hum = dht.readHumidity();
   if (isnan(temp) || isnan(hum)) { Serial.println("DHT read failed"); return; }
@@ -2703,6 +2708,7 @@ void postTelemetry() {
   serializeJson(doc, body);
 
   HTTPClient http;
+  // 显式设置连接与读取超时，防止弱网把主循环卡死
   http.setConnectTimeout(2500);
   http.setTimeout(3500);
   http.begin(String(API_BASE_URL) + "/api/v1/telemetry");
@@ -2735,6 +2741,65 @@ void loop() {
 ```
 
 成功串口输出 `HTTP 201 saved`；失败时输出 `HTTP 400/401/-1` 并按 10s→20s→40s→60s 退避。`401` 先核对 `DEVICE_TOKEN` 与数据库摘要，`400` 核对字段名/类型/范围，`-1` 先查电脑局域网 IP、防火墙和 Spring Boot 是否启动。生产环境把 `HTTPClient` 改为 HTTPS 并校验根证书；本课 HTTP 只用于同一局域网调试。
+
+预期输出：串口出现 `HTTP 201 saved`；服务端返回 `{"ok":true,"reportedAt":"..."}`；执行 `SELECT device_id, sample_id, temp_c FROM iot_telemetry ORDER BY id DESC LIMIT 1;` 能看到同一 `sampleId`。
+
+故意改错：把 `X-Device-Token` 改成错误值，串口报 `HTTP 401 retry in 20000 ms`。原因是常量时间比较未通过；修法是从本机 `secrets.h` 重新生成并填入正确 Token，同时确认数据库里保存的是该 Token 的 SHA-256 摘要，而不是把 Token 写进表。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+esp32-telemetry-stack/
+├── firmware/       # 采样、Token、超时与退避重试
+├── backend/        # controller / service / repository / dto
+├── sql/            # 建表、唯一索引与只读账号脚本
+├── deploy/         # 内网 compose 与环境变量模板
+├── ops/            # 日志脱敏、健康检查与备份恢复
+├── tests/          # curl 契约、重放与断网用例
+└── docs/           # 接口契约、点表与回滚手册
+```
+
+分层职责：Controller 只做鉴权与状态码，Service 管重放和限流，Repository 独占参数化 SQL；ESP32 固件只负责采样和可靠投递，绝不携带数据库账号。
+
+关键增量：在服务端给每个设备增加“时间窗 + 最近 sampleId”防重放守卫，避免唯一键之外的主动重放把库写脏。
+
+```java
+package com.example.iot;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.Map;
+
+public final class ReplayGuard {
+  private record Seen(String id, Instant at) {}
+  private final Duration window;
+  private final Map<String, Deque<Seen>> seen = new HashMap<>();
+
+  public ReplayGuard(Duration window) {
+    this.window = window;
+  }
+
+  public boolean accept(String deviceId, String sampleId, Instant now) {
+    Deque<Seen> queue = seen.computeIfAbsent(deviceId, key -> new ArrayDeque<>());
+    Instant cutoff = now.minus(window);
+    // 清理时间窗外的记录，防止内存随运行时间无限增长
+    while (!queue.isEmpty() && queue.peekFirst().at().isBefore(cutoff)) {
+      queue.removeFirst();
+    }
+    // 同一设备窗口内重复 sampleId 视为重放，拒绝再次入库
+    for (Seen item : queue) {
+      if (item.id().equals(sampleId)) return false;
+    }
+    queue.addLast(new Seen(sampleId, now));
+    return true;
+  }
+}
+```
+
+预期输出：同一 `deviceId + sampleId` 在 5 分钟窗口内第二次调用返回 `false`，超过窗口后可重新接受；若把 `window` 设为负数，`cutoff` 会晚于当前时间并把所有记录清空，修法是在构造器校验 `window` 必须为正数。
 
 #### 6. 端到端联调：先 curl，后上电 ESP32，最后查 SQL
 
@@ -2785,6 +2850,18 @@ mysql -u iot_app -p iot_demo -e "SELECT id, device_id, sample_id, temp_c, humidi
 **双向扩展与延伸**：HTTP 入口适合先跑通，MQTT 入口用于多设备和远程命令；远程命令必须有设备身份、防重放与审计。系统学习 Spring Boot 看 [Spring Boot 从零到求职](../springboot-zero-to-job/SpringBoot从零到求职完整教程.html)，SQL、索引与事务看 [MySQL 零基础到精通](../mysql-zero-to-job/MySQL零基础到精通完整教程.html)。
 
 **本课自检目标**：完成一次 `curl` 201 入库、一次 `SELECT` 查到同一 `sampleId`、一次 ESP32 串口 `HTTP 201 saved`；故意填错 Token 应看到 401，故意填 `127.0.0.1` 应能从串口日志定位到网络不可达。
+
+#### Lv3｜准上线加固（Production Readiness Gate）
+
+- 配置与密钥：Wi-Fi、Token、数据库口令全部放未提交的 `secrets.h`、`.env` 或密钥管理；仓库只提交 `secrets.h.example`、`.env.example` 与 `.gitignore`。
+- 网络边界：MySQL `3306` 只监听应用私网/容器网络，公网入口只暴露反向代理 HTTPS；ESP32 与服务器在同一受控局域网或经 VPN/TLS 网关接入，禁止裸露数据库与 MQTT 端口。
+- 鉴权与防重放：服务端只存 Token 哈希并用常量时间比较，叠加时间窗、sampleId 去重与按设备限流；日志严禁打印 Token、Wi-Fi 密码或完整请求头。
+- 可观测性：结构化日志带 `request_id`、`device_id`、状态码与延迟；提供 `/actuator/health` 或等价 `/healthz`，对 401/400/5xx 分维度告警并脱敏。
+- 数据与权限：SQL 100% 使用 `?` 参数绑定，唯一键兜底幂等，应用账号只授予目标库最小权限；上线前演练建表迁移、备份和回滚，禁止用 root 连接生产。
+- 硬件与发布：ESP32 启用看门狗、掉电检测和 3.3V 传感器限压；固件签名/OTA 可回滚，CI 跑 curl 契约与断网重试用例，灰度发布并在异常时回退上一版本。
+
+可测验收：① 同一 `sampleId` 并发重试 10 次只入库 1 条，错误 Token 返回 401；② 断开 Spring Boot 后 ESP32 按退避重试，恢复后 60 秒内补传成功且无重复记录。
+简历写法：打通 ESP32 → Spring Boot 3 → MySQL 8 遥测链路，实现 Token 哈希鉴权与重放门禁，5 分钟窗口内重放拦截率 100%、断网恢复补传率 100%。
 
 ## 附录 A：ESP32 四大系列常用安全引脚与外设速查表
 

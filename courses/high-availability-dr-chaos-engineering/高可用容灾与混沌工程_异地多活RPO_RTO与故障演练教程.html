@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -776,6 +775,103 @@ html[data-theme="dark"] #widget-sla_dr_lab{ color-scheme:dark; --had_bg:#2a1114;
 <ol><li>给出单节点/单元/区域全链路演练数据，而非只给架构图。</li></ol>
 <ol><li>展示 Incident、COE、改进、自动化和复测闭环，说明未达目标与投资选择。</li></ol>
 <p>官方资料：<a href="https://sre.google/books/" target="_blank" rel="noopener noreferrer">Google SRE</a>；<a href="https://principlesofchaos.org/" target="_blank" rel="noopener noreferrer">Principles of Chaos</a>。</p>
+<h4 class="sub-h4">Lv1｜零基础最小版（Linux/macOS，Python 3.11+）</h4>
+<p><strong>做什么</strong>：输入两个机房的健康度、复制延迟和切换耗时，脚本会按 RPO/RTO 红线选出唯一接管站点，并拒绝超预算方案。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir -p ha-drill &amp;&amp; cd ha-drill
+python --version
+cat &gt; failover_gate.py &lt;&lt;&#x27;PY&#x27;
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Site:
+    name: str
+    healthy: bool
+    lag_seconds: int
+    promote_seconds: int
+    score: int
+
+def choose_site(sites: list[Site], rpo: int = 30, rto: int = 120):
+    # 先过滤硬红线，再比较业务权重，避免“分数高但数据已过期”的站点接管
+    candidates = [
+        site for site in sites
+        if site.healthy
+        and site.lag_seconds &lt;= rpo
+        and site.promote_seconds &lt;= rto
+    ]
+    if not candidates:
+        return &quot;ABORT&quot;, &quot;没有站点同时满足 RPO 与 RTO&quot;
+    chosen = min(candidates, key=lambda site: (site.score, site.name))
+    # 返回确定性结果，演练脚本可据此核验决策而非只看口头结论
+    return chosen.name, f&quot;lag={chosen.lag_seconds}s rto={chosen.promote_seconds}s&quot;
+
+sites = [
+    Site(&quot;华东-热备&quot;, True, 12, 75, 2),
+    Site(&quot;华南-温备&quot;, True, 48, 110, 1),
+    Site(&quot;华北-冷备&quot;, False, 0, 900, 0),
+]
+site, evidence = choose_site(sites)
+assert site == &quot;华东-热备&quot;, &quot;必须先淘汰复制延迟超过 30 秒的候选&quot;
+print(f&quot;DECISION={site} {evidence}&quot;)
+PY
+python failover_gate.py</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">DECISION=华东-热备 lag=12s rto=75s</code></pre></div>
+<p><strong>故意改错看坑</strong>：把华南站点 <code>lag_seconds</code> 从 <code>48</code> 改成 <code>20</code>，再删掉 <code>site.score</code> 比较，会得到 <code>DECISION=华南-温备</code> 但无法说明选择理由。原因是“能切”不等于“数据最新”；修法：保留硬门槛后，再把延迟、成本和演练结果写入可审计排序键。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">ha-platform/
+├── services/
+│   ├── orders/              # 业务单元与数据归属边界
+│   └── payments/
+├── terraform/
+│   ├── prod/                # 双活网络、DNS 与数据库拓扑
+│   └── modules/
+├── chaos/
+│   ├── experiments/         # 断网、延迟、丢包与区域隔离
+│   └── guards/              # 错误预算和自动中止门禁
+├── runbooks/                # 接管、回切、数据校验步骤
+├── scripts/                 # 演练验证与证据归档
+└── .github/workflows/       # 配置校验与定期恢复演练</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>分层</th><th>职责</th><th>失败边界</th></tr></thead><tbody><tr><td><code>chaos/guards</code></td><td>计算剩余错误预算并限制爆炸半径</td><td>超预算立即停止实验</td></tr><tr><td><code>runbooks</code></td><td>固化接管理由、校验点和回切条件</td><td>禁止只凭监控绿灯切流</td></tr><tr><td><code>scripts</code></td><td>输出可复核的 RPO/RTO 证据</td><td>无证据不得判定演练成功</td></tr></tbody></table></div>
+<p><code>scripts/chaos_gate.py</code> 增加“错误预算不足时拒绝实验”的准入门禁；本机可直接运行：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Experiment:
+    name: str
+    blast_percent: int
+    estimated_minutes: int
+    reversible: bool
+
+def admit(experiment: Experiment, budget_minutes: int, peak_failed: int, peak_total: int):
+    # 同时约束用户影响比例与错误预算，防止低流量时段把百分比算得很漂亮
+    failure_ratio = peak_failed / peak_total if peak_total else 1.0
+    if failure_ratio &gt; 0.02:
+        return False, &quot;预计失败比例超过 2%&quot;
+    if experiment.blast_percent &gt; 10:
+        return False, &quot;爆炸半径超过 10%&quot;
+    if experiment.estimated_minutes &gt; budget_minutes:
+        return False, &quot;预计耗时超过剩余错误预算&quot;
+    # 不可逆实验即使指标未越线也直接阻断，避免把回滚希望寄托在人工操作上
+    if not experiment.reversible:
+        return False, &quot;缺少自动回滚路径&quot;
+    return True, &quot;ADMIT&quot;
+
+cases = [
+    (Experiment(&quot;单个只读副本断网&quot;, 5, 8, True), 12, 1, 1000),
+    (Experiment(&quot;主库故障注入&quot;, 25, 30, False), 12, 30, 1000),
+]
+for item, budget, failed, total in cases:
+    ok, reason = admit(item, budget, failed, total)
+    print(f&quot;{item.name}: {&#x27;PASS&#x27; if ok else &#x27;BLOCK&#x27;} {reason}&quot;)
+assert admit(cases[0][0], 12, 1, 1000)[0] is True
+assert admit(cases[1][0], 12, 8, 1000)[0] is False</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">单个只读副本断网: PASS ADMIT
+主库故障注入: BLOCK 预计失败比例超过 2%</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固清单（Production Readiness Gate）</h4>
+<ul><li class="task-item"><label><input type="checkbox" /> <span><strong>配置隔离</strong>：云凭据走环境变量或密钥管理，仓库仅放 <code>.env.example</code> 与最小权限说明。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>可观测</strong>：故障切换事件带 <code>request_id</code>/<code>trace_id</code>、目标站点、数据水位与脱敏审计字段。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>稳定性</strong>：DNS TTL、连接池超时、幂等键、指数退避和 <code>SIGTERM</code> 排空均有明确默认值。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>数据底线</strong>：切流前校验复制位点、对账关键表；禁止以“机器活着”替代数据一致性。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>最小权限</strong>：演练账号只能操作授权命名空间，生产切流需双人审批和可回滚记录。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>交付门禁</strong>：Terraform/K8s 配置走 CI 静态校验，发布记录绑定 commit、镜像摘要和回滚版本。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>复盘闭环</strong>：每次实验记录假设、爆炸半径、观测结果、剩余错误预算与行动项负责人。</span></label></li></ul>
+<p><strong>可测验收</strong>：① 连续执行 20 组输入，RPO 或 RTO 超线的候选 0 次被选中；② 单副本演练结束后关键订单对账差异为 0，且能在 5 分钟内回切。</p>
+<p>简历量化表述：构建 RPO 30 秒/RTO 120 秒的分层容灾准入器，将 2 类高危混沌实验拦截率提升至 100%，并以自动对账验证切流与回切闭环。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A：SLA / RPO / RTO 停机时间速算表</h2></section>
 <div class="table-wrap"><table><thead><tr><th>目标</th><th>年度允许不可用</th><th>每月约</th><th>每日约</th><th>典型含义</th></tr></thead><tbody><tr><td>99%</td><td>87.6 小时</td><td>7.2 小时</td><td>14.4 分钟</td><td>一般内部/可降级服务</td></tr><tr><td>99.9%</td><td>8.76 小时</td><td>43.8 分钟</td><td>86.4 秒</td><td>多数生产业务线目标</td></tr><tr><td>99.95%</td><td>4.38 小时</td><td>21.9 分钟</td><td>43.2 秒</td><td>关键交易旅程常用目标</td></tr><tr><td>99.99%</td><td>52.56 分钟</td><td>4.38 分钟</td><td>8.64 秒</td><td>高价值核心链路</td></tr><tr><td>99.999%</td><td>5.26 分钟</td><td>26.3 秒</td><td>0.86 秒</td><td>极高成本，需验证全依赖</td></tr></tbody></table></div>
@@ -858,24 +954,23 @@ html[data-theme="dark"] #widget-sla_dr_lab{ color-scheme:dark; --had_bg:#2a1114;
 <p>给一个小服务约定 RPO（可丢多少数据）与 RTO（多久可用）。先备份含数据库、配置与必要密钥引用的环境，再按计划“删除一份非生产环境实例”，从剩节点演练切换；随后整库恢复到空白环境，核对行数、最新订单与唯一约束。完成证据包括恢复命令、实际数据时点、用户从故障到能完成一笔写入的时间、错误结论和回滚步骤。若恢复依赖某个人的临时密码，应判为未完成；演练必须事先通知并设置停止开关，不拿真实客户系统试破坏。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-1082" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-1217" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>先由业务定义 SLO、RPO/RTO 与最低降级，再选架构；冗余必须绕开共享故障域，最大故障后剩余容量还要覆盖重试、冷缓存和积压。</li></ol>
 <ol><li>多活先做稳定分片和单主边界，强不变量不能靠 LWW 猜；故障切换必须有多数派、租约/Fencing 和旧主隔离，宁可短暂不可写也不能双写。</li></ol>
 <ol><li>混沌从稳态假设、最小爆炸半径和独立急停开始；事故时先止血并保全现场，复盘改系统和控制，不用“某人手滑”掩盖设计缺陷。</li></ol>
-<h3 id="sec-7-1090" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-7-1225" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <p>常见问题：算错串联可用性、冗余共享同一数据库和云账号、异步副本切换丢最近订单、多活 LWW 覆盖库存、两个监控各自提升双主、故障后容量不足、急停也在故障网络、生产裸跑混沌、备份从未恢复、事故中多人重启抹证。排查顺序：先撤销变更/摘流/降级并确保单写；保全指标、堆栈、配置、数据库和外部流水；按容量、数据状态和 fencing 逐步切流；验证业务与数据后再回切；最后用证据做 COE、修复控制并复测。</p>
-<h3 id="sec-7-1094" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-1229" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Google SRE 与 Well-Architected：SLI/SLO、Error Budget、RTO/RPO、容量与可靠性评审。</li></ul>
 <ul><li>Chaos Mesh/Litmus/Toxiproxy：从低风险环境开始注入延迟、丢包、节点与数据库故障。</li></ul>
 <ul><li>OpenTelemetry、备份恢复工具与 DNS/流量控制：用业务指标和端到端演练证明韧性。</li></ul>
 <blockquote class="callout">组合用法口诀：业务定 SLO/RPO/RTO → 失败模式与独立余量 → 单主/单元路由/仲裁 fencing → 超时降级与可恢复备份 → 受控混沌实证 → Incident 止血与 COE 闭环。</blockquote>
-<h3 id="sec-7-1104" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-1239" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>RTO</code></strong></td><td>Recovery Time Objective</td><td>灾备时要求多久内恢复服务</td></tr><tr><td><strong><code>RPO</code></strong></td><td>Recovery Point Objective</td><td>灾备时最多允许丢多久的数据</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr><tr><td><strong><code>SLO</code></strong></td><td>Service Level Objective</td><td>团队内部的稳定性目标（比 SLA 留缓冲）</td></tr><tr><td><strong><code>SLA</code></strong></td><td>Service Level Agreement</td><td>对外承诺的服务可用率合同（如 <code>99.9%</code>）</td></tr><tr><td><strong><code>SLI</code></strong></td><td>Service Level Indicator</td><td>衡量稳定性的具体指标（成功率、P99 延迟）</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>WAL</code></strong></td><td>Write-Ahead Logging</td><td>预写日志：改数据前先写顺序日志，防断电丢数据</td></tr><tr><td><strong><code>CDN</code></strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户最近的节点加速</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "had_chs_v1", "total": 29, "doneKey": "had_chs_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

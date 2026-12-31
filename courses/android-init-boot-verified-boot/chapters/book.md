@@ -660,6 +660,127 @@ Android 用户态循环常见于 Zygote、SystemServer 或 SystemUI 崩溃。tom
 
 验收证据：提交两张白板图、一个真实边界清楚的案例和一份未验证风险清单。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：先用主机脚本验证一份四阶段启动取证日志，再给出只在自有或授权设备运行的只读采集脚本；本机脚本不代替真机 AVB 与坏槽回退实测。
+
+**Lv1｜零基础最小版（Python 3.11+ 主机验证；无需改设备，本机可实跑）**
+
+1. **建目录与最低版本**：安装 Python 3.11+，执行：
+   - Windows PowerShell：`New-Item -ItemType Directory -Force boot-evidence | Out-Null`
+   - macOS/Linux：`mkdir -p boot-evidence`
+2. **准备同一轮启动日志**：把以下 5 行保存为 `boot-evidence/serial.log`：
+```text
+[    0.000000] stage=BootROM
+[    0.210000] stage=first_stage_init
+[    0.880000] stage=Zygote
+[    1.450000] stage=SurfaceFlinger
+[    1.450000] avb=green slot=_a
+```
+3. **写入完整代码**：保存为 `boot_gate.py`，以下 37 行只读解析日志，检查阶段顺序、时间戳单调、AVB 状态与槽位：
+
+```python
+from pathlib import Path
+import re
+import sys
+
+ORDER = ["BootROM", "first_stage_init", "Zygote", "SurfaceFlinger"]
+lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+seen = []
+prev = -1.0
+avb = None
+slot = None
+
+for line in lines:
+    match = re.search(r"^\[\s*(\d+\.\d+)\]\s+stage=(\w+)", line)
+    if match:
+        timestamp = float(match.group(1))
+        stage = match.group(2)
+        # 同一轮日志的时间只能前进，混入上次重启尾部会立即失败。
+        if timestamp < prev:
+            raise SystemExit("E_TIME_REGRESSION")
+        prev = timestamp
+        seen.append((stage, timestamp))
+    meta = re.search(r"\bavb=(\w+)\s+slot=(\S+)", line)
+    if meta:
+        avb = meta.group(1)
+        slot = meta.group(2)
+
+if not seen:
+    raise SystemExit("E_EMPTY_TRACE")
+if [stage for stage, _ in seen] != ORDER:
+    raise SystemExit("E_STAGE_ORDER " + ",".join(stage for stage, _ in seen))
+# AVB 必须是已验证的 green 状态，yellow/orange/red 都不能当作正常启动证据。
+if avb != "green":
+    raise SystemExit("E_AVB " + str(avb))
+if slot not in {"_a", "_b"}:
+    raise SystemExit("E_SLOT " + str(slot))
+
+boot_ms = int((seen[-1][1] - seen[0][1]) * 1000)
+print(f"PASS stages={len(seen)} boot_ms={boot_ms} avb={avb} slot={slot}")
+```
+
+4. **运行命令与预期输出**：执行 `python boot_gate.py boot-evidence/serial.log`，预期输出：
+`PASS stages=4 boot_ms=1450 avb=green slot=_a`
+5. **真实报错与修法**：若报 `SystemExit: E_TIME_REGRESSION`，原因是把两次重启的串口日志拼在一起且时间戳倒退；修法是一行只保留当前启动轮次并按首列时间排序后重跑。
+
+**Lv2｜进阶升级（授权设备只读采集脚本 + 标准证据目录）**
+
+目录树（≤72 列）：
+```text
+boot-evidence/
+├── tools/{boot_gate.py,collect_boot.sh}
+├── evidence/{serial.log,dmesg.txt,logcat.txt,meta.txt}
+├── avb/{vbmeta.info,trusted_key.fingerprint}
+├── scripts/{reproduce.sh,verify_manifest.py}
+└── reports/{boot-timeline.json,rollback-drill.md}
+```
+
+以下 `tools/collect_boot.sh` 共 20 行，只能在自有或明确授权的 Linux/macOS AOSP 测试主机、已解锁调试授权的测试设备上只读运行：
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+OUT="${1:-boot-evidence}"
+mkdir -p "$OUT"
+
+# 只读采集：不刷写分区、不关闭验证启动、不改锁状态。
+adb wait-for-device
+state="$(adb shell getprop ro.boot.verifiedbootstate | tr -d '\r')"
+slot="$(adb shell getprop ro.boot.slot_suffix | tr -d '\r')"
+serial="$(adb get-serialno)"
+model="$(adb shell getprop ro.product.model | tr -d '\r')"
+printf 'serial=%s model=%s avb=%s slot=%s\n' "$serial" "$model" "$state" "$slot" > "$OUT/meta.txt"
+adb shell 'dmesg | tail -n 600' > "$OUT/dmesg.txt"
+adb shell 'logcat -b all -d -v epoch | tail -n 6000' > "$OUT/logcat.txt"
+adb shell getprop | sort > "$OUT/props.txt"
+if [[ -f vbmeta.img ]]; then
+  avbtool info_image --image vbmeta.img > "$OUT/vbmeta.txt"
+fi
+# Linux 用 sha256sum，macOS 默认只有 shasum；探测后再生成同格式校验清单。
+sha256_files() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$@"
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$@"
+  else
+    echo "missing sha256 tool" >&2
+    return 1
+  fi
+}
+sha256_files "$OUT/meta.txt" "$OUT/dmesg.txt" "$OUT/logcat.txt" "$OUT/props.txt" > "$OUT/SHA256SUMS"
+printf 'collected logs=4 avb=%s slot=%s checksum=ok\n' "$state" "$slot"
+```
+在授权测试机上的预期输出为 `collected logs=4 avb=green slot=_a checksum=ok`；本机无已授权设备与 `avbtool`，该脚本未实机运行。真正篡改 boot、坏槽回退必须在授权虚拟/开发板执行并另存证据。
+
+**Lv3｜准上线加固**
+- **密钥与配置**：AVB 私钥、签名口令和 OEM 解锁凭据绝不进仓库，只保存公钥指纹与审批记录；CI 通过密钥库注入，证据包写 `boot_id` 与构建哈希。
+- **日志、追踪与健康**：日志用 `boot_id/trace_id` 串联串口、dmesg、logcat 与 vbmeta 摘要，设备序列号做哈希脱敏；健康检查输出 `verifiedbootstate/slot/version`。
+- **稳定性与回滚**：采集命令设超时，失败不覆盖旧证据；A/B 坏槽回退与 `boot_control` 操作只在授权开发板演练，标准机禁止刷写或解锁。
+- **启动安全边界**：保持 AVB 校验与锁状态，不用 `adb root` 掩盖 `user` 构建差异；只采自有设备，固件签名和回滚索引由发布流程复核。
+- **CI 与证据归档**：CI 用固定样本跑 `boot_gate.py`、Shell 语法检查和哈希复核，AOSP 构建产出与 vbmeta 摘要一并归档，保留上一版可回退证据。
+- **可测验收**：授权参考板 BootROM→first_stage_init→Zygote→首帧均有时间戳且 4/4 阶段顺序通过；篡改 boot 的镜像在授权测试中被 AVB 拒绝，坏槽自动回退。
+- **简历句**：完成 Android 启动链取证据，4 阶段时间线可复现，AVB 篡改拦截 100%，A/B 回滚演练通过。
+
 ## 附录
 
 ### 附录 A init.rc 动作触发器与启动阶段耗时基线表

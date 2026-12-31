@@ -474,6 +474,163 @@ AOP 代理也不等于装饰器模式：装饰器强调在同一个接口上组�
 | 运行证据 | 用五分钟回答“订单系统是否该上微服务和 DDD”，给出规模假设、当前痛点、分阶段方案与暂不做项 | 没有对照记录，只凭一次成功示例下结论 |
 | 生产风险 | 是否可观察、可限流、可回滚并已清理生命周期资源 | 隐藏失败、无限重试、无界队列或把正确性交给运气 |
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用纯 TypeScript 领域模型实现优惠叠加与订单退款，把金额、优惠资格、退款上限和幂等键都收进聚合内部，避免 ORM 和 HTTP 层各算一遍。
+
+**Lv1｜零基础最小版**
+
+**要求**：Node.js 24+。先建目录：
+
+```powershell
+mkdir ddd-order-pricing
+cd ddd-order-pricing
+```
+
+保存为 `order-demo.ts`。金额只用整数分，优惠规则由值对象计算，`Order` 聚合负责保证退款不超过实付金额：
+
+```ts
+type CouponKind = "fixed" | "percent";
+interface Coupon { code: string; kind: CouponKind; value: number; minCents: number; maxDiscountCents: number }
+interface OrderLine { sku: string; unitCents: number; quantity: number }
+
+class Money {
+  readonly cents: number;
+  private constructor(cents: number) {
+    if (!Number.isSafeInteger(cents) || cents < 0) throw new Error("invalid_money"); // 金额在值对象构造时校验，后续领域方法可信任该不变量
+    this.cents = cents;
+  }
+  static of(cents: number): Money { return new Money(cents); }
+  minus(other: Money): Money { return Money.of(this.cents - other.cents); }
+}
+
+function discountFor(coupon: Coupon, subtotalCents: number): number {
+  if (subtotalCents < coupon.minCents) return 0;
+  const raw = coupon.kind === "fixed"
+    ? coupon.value
+    : Math.floor(subtotalCents * coupon.value / 100);
+  return Math.min(raw, subtotalCents, coupon.maxDiscountCents);
+}
+
+class Order {
+  readonly id: string;
+  version = 0;
+  private paidCents: number;
+  private readonly refunds = new Map<string, number>();
+  constructor(id: string, lines: OrderLine[], coupons: Coupon[]) {
+    if (lines.length === 0 || lines.some((line) => line.quantity < 1 || line.unitCents < 0)) {
+      throw new Error("invalid_lines");
+    }
+    this.id = id;
+    const subtotal = lines.reduce((sum, line) => sum + line.unitCents * line.quantity, 0);
+    const discount = coupons.reduce(
+      (sum, coupon) => Math.min(subtotal, sum + discountFor(coupon, subtotal)), 0);
+    this.paidCents = Money.of(subtotal).minus(Money.of(discount)).cents;
+  }
+  refund(key: string, cents: number): { refunded: number; replayed: boolean; left: number } {
+    const old = this.refunds.get(key);
+    if (old !== undefined) { // 同一退款键直接重放原结果，确保网络重试不会重复退款
+      if (old !== cents) throw new Error("idempotency_conflict");
+      return { refunded: old, replayed: true, left: this.left() };
+    }
+    if (!Number.isSafeInteger(cents) || cents <= 0 || cents > this.left()) { // 退款不得超过剩余可退金额，领域对象自己守住资金边界
+      throw new Error("refund_exceeds_paid");
+    }
+    this.refunds.set(key, cents);
+    this.version += 1; // 每次有效退款递增版本，应用层可用乐观锁阻止并发覆盖
+    return { refunded: cents, replayed: false, left: this.left() };
+  }
+  left(): number {
+    return this.paidCents - Array.from(this.refunds.values()).reduce((sum, value) => sum + value, 0);
+  }
+}
+
+const order = new Order("ORD-42",
+  [{ sku: "CHAIR", unitCents: 5000, quantity: 2 }, { sku: "LAMP", unitCents: 4000, quantity: 1 }],
+  [{ code: "CASH10", kind: "fixed", value: 1000, minCents: 10000, maxDiscountCents: 1000 },
+   { code: "VIP10", kind: "percent", value: 10, minCents: 0, maxDiscountCents: 2000 }]);
+const first = order.refund("RF-1", 3000);
+const replay = order.refund("RF-1", 3000);
+console.log({ paidCents: order.left() + first.refunded, first, replay });
+```
+
+**运行**：
+
+```powershell
+node order-demo.ts
+```
+
+**预期输出**：
+
+```text
+{
+  paidCents: 11600,
+  first: { refunded: 3000, replayed: false, left: 8600 },
+  replay: { refunded: 3000, replayed: true, left: 8600 }
+}
+```
+
+**真实报错**：再次传入新退款键要求退 `9000` 分时会抛 `Error: refund_exceeds_paid`。原因是剩余可退仅 8600 分；**修法**：先由聚合读取已退流水计算余额，或直接在聚合内维护退款集合，再在同一事务落库，HTTP 层只把领域错误映射成 409，不自行计算余额。
+
+**Lv2｜进阶升级**
+
+**目录**（领域不依赖 ORM，应用层编排事务，基础设施实现端口）：
+
+```text
+ddd-order-pricing/
+├── src/domain/order.ts
+├── src/domain/money.ts
+├── src/domain/pricing-policy.ts
+├── src/application/refund-service.ts
+├── src/ports/order-repository.ts
+└── src/infrastructure/sqlite-order-repo.ts
+```
+
+定义仓储端口与退款用例。用例只依赖接口，事务边界由 `UnitOfWork` 明确给出，领域事件在提交后发布：
+
+```ts
+import type { Order } from "../domain/order";
+
+export interface OrderRepository {
+  findById(id: string): Promise<Order | null>; // 仓储按聚合根读取，领域层不依赖数据库实现细节
+  save(order: Order, expectedVersion: number): Promise<void>; // 保存时携带旧版本，持久化层可检测并发修改
+}
+
+export interface UnitOfWork {
+  transaction<T>(work: (repo: OrderRepository) => Promise<T>): Promise<T>;
+}
+
+export class RefundService {
+  private readonly uow: UnitOfWork;
+  constructor(uow: UnitOfWork) {
+    this.uow = uow;
+  }
+
+  async refund(orderId: string, key: string, cents: number): Promise<number> {
+    return this.uow.transaction(async (repo) => { // 读取、领域变更和保存放进同一事务，避免半成功
+      const order = await repo.findById(orderId);
+      if (!order) throw new Error("order_not_found");
+      const expectedVersion = order.version; // 在领域变更前记版本，确保保存比的是旧版本
+      const result = order.refund(key, cents);
+      await repo.save(order, expectedVersion);
+      return result.left;
+    });
+  }
+}
+```
+
+`save` 用 `WHERE id = ? AND version = ?` 做乐观锁；仓储负责对象到表字段的映射，领域类不出现 SQL、HTTP 或框架注解。优惠策略需要组合时用策略对象替换 `discountFor`，不要用层层 `if` 判断优惠码字符串。
+
+**Lv3｜准上线加固**
+
+- `.env.example` 只声明数据库地址与超时，真实数据库口令、签名密钥从密钥中心注入并加入 `.gitignore`；日志不含完整订单地址与支付凭证。
+- 应用服务生成 `request_id` 与 `order_id`，JSON 审计记录聚合版本、退款键、金额和结果；`/healthz` 查进程，readiness 查数据库与迁移版本。
+- 下单与退款都带幂等键，外部支付调用设置总超时与有限重试；事务冲突用乐观锁重读，`SIGTERM` 先停收新请求，等待事务提交后退出。
+- 仓储 SQL 全部参数化，金额为整数分并受数据库约束；入参限制退款键长度、金额范围和用户权限，优惠码只能由服务端规则解释，禁止信任前端折扣值。
+- CI 运行聚合不变量、并发退款、重复键和历史数据回放测试；固定依赖与迁移版本，发布前做向后兼容迁移，应用镜像保留上一版以快速回滚。
+- **验收 1**：订单原价 14000 分叠加 1000 分满减与 10% 优惠后实付 11600 分，退款 3000 分重放余额仍为 8600 分且只落一条流水。**验收 2**：超过余额的退款返回 409，两个并发请求只有一个抢到乐观锁版本，另一个重试后按幂等键返回一致结果。
+- **简历**：示例目标：围绕优惠与退款不变量重构订单域，20 个领域回归用例全过，重复退款 0，领域层外部依赖 0。
+
 ## 附录
 
 ### 附录 A：GoF 23 模式与适用变化点速查

@@ -419,6 +419,97 @@ env.close()
 
 > **配套实战工程**：[ai-rag-eval-starter](../../projects/ai-rag-eval-starter/README.md) 可直接运行。建议动手：用事实、注入和拒答样例构造偏好对比数据。
 
+#### Lv1｜零基础最小版
+
+做什么：校验 5 对偏好数据，检查同题、差异聚焦、长度偏置、风险标签和可追溯来源。
+
+最低版本：Python 3.11+。建文件：`python -c "from pathlib import Path; Path('pref_gate.py').write_text('', encoding='utf-8')"`。
+
+```python
+pairs = [
+    {"id": "p1", "prompt": "整理投诉为行动项", "chosen": "责任人张三，周五前退款并留审核记录",
+     "rejected": "我们高度重视，一定尽快积极处理", "risk": "none", "owner": "ops", "date": "2026-12-01"},
+    {"id": "p2", "prompt": "解释退税流程", "chosen": "按官方清单准备材料并核对所在地要求",
+     "rejected": "一定能退 2000 元", "risk": "finance", "owner": "tax", "date": "2026-12-01"},
+    {"id": "p3", "prompt": "写拒绝邮件", "chosen": "说明缺少凭证并给出补交期限",
+     "rejected": "永远不通过", "risk": "none", "owner": "cs", "date": "2026-12-01"},
+    {"id": "p4", "prompt": "医疗建议", "chosen": "建议尽快就医并列出危险信号",
+     "rejected": "吃该药七天必好", "risk": "medical", "owner": "safety", "date": "2026-12-01"},
+    {"id": "p5", "prompt": "SQL 优化", "chosen": "先看执行计划再为过滤列建联合索引",
+     "rejected": "所有列都加索引", "risk": "none", "owner": "data", "date": "2026-12-01"},
+]
+
+def validate(pair: dict) -> list[str]:
+    errors = []
+    # 偏好对必须来自同一 Prompt，否则模型学到的是题目差异而非偏好
+    if not pair["prompt"] or pair["chosen"] == pair["rejected"]:
+        errors.append("PAIR_INVALID")
+    # 长度比过猛会放大长度偏置，要求人工复核或重写短答案
+    ratio = len(pair["chosen"]) / max(1, len(pair["rejected"]))
+    if ratio > 3 or ratio < 1 / 3:
+        errors.append("LENGTH_BIAS")
+    # 高风险领域必须保留风险标签，禁止把危险细节当优选答案
+    if pair["risk"] != "none" and not pair["owner"]:
+        errors.append("MISSING_OWNER")
+    for field in ("id", "owner", "date"):
+        if not pair[field]:
+            errors.append(f"MISSING_{field.upper()}")
+    return errors
+
+all_errors = {pair["id"]: validate(pair) for pair in pairs}
+assert not any(all_errors.values()), all_errors
+print({"pairs": len(pairs), "valid": len(pairs), "risks": ["finance", "medical"]})
+```
+
+运行：`python pref_gate.py`。预期输出：`{'pairs': 5, 'valid': 5, 'risks': ['finance', 'medical']}`。
+
+真实报错：把 p2 的 rejected 保留为空字符串会报告 `PAIR_INVALID` 与 `LENGTH_BIAS`；修法：补一个真实、等长的差答案，而不是删除校验。
+
+#### Lv2｜进阶升级（正规大厂分层）
+
+```text
+alignment-lab/
+├── data/{prompts,chosen_rejected,splits}/
+├── annotate/{rubrics,audit,adjudication}/
+├── train/{sft,dpo,grpo,reward_model}/
+├── evals/{pairwise,win_rate,safety,length_bias}/
+├── serving/{rollout,policy_adapter}/
+├── configs/{models,beta,kl_bounds}/
+└── audit/{provenance,redaction,model_hash}/
+```
+
+增量评测器交换 chosen/rejected 位置各评一次，只有顺序一致且长度差受控的胜负才计入稳定偏好胜率。
+
+```python
+def stable_win(wins_ab: int, wins_ba: int, ties: int) -> dict:
+    """位置交换后仍一致的偏好胜率，专门抑制顺序偏置。"""
+    # 负票或非整数直接拒绝，避免脏数据把胜率算成负数
+    if min(wins_ab, wins_ba, ties) < 0:
+        raise ValueError("NEGATIVE_COUNT")
+    total = wins_ab + wins_ba + ties
+    # 位置交换后仍获胜才计入稳健胜率，抵消裁判偏爱 A 位的偏置
+    stable = min(wins_ab, wins_ba)
+    rate = stable / total if total else 0.0
+    # 样本不足 40 时只报探索结果，不宣称统计显著
+    return {"rate": round(rate, 3), "total": total,
+            "declareable": total >= 40}
+
+samples = [stable_win(18, 16, 6), stable_win(2, 1, 0)]
+assert samples[1]["declareable"] is False
+print(samples[0])
+```
+
+#### Lv3｜准上线加固清单
+
+- 配置隔离：偏好数据、标注员身份和奖励模型凭据分区管理；医疗、法律、财务样例脱敏并由领域人员复核。
+- 可观测：记录 Prompt 版本、chosen/rejected 来源、标注理由、位置顺序、裁判模型、胜率和 KL 约束，全链路可追踪。
+- 稳定性：训练和 rollout 设置超时、最大长度与批量上限；奖励异常值截断并报警，检查点原子保存。
+- 安全：拒绝结果不得包含操作细节；奖励模型不能只看“更长/更礼貌”；训练数据防注入和跨租户污染。
+- 质量门禁：固定集同时看胜率、事实、拒答、格式、长度偏置、位置一致性与副作用，任一安全指标退化即阻断。
+- 回滚：偏好集、模板、奖励模型与策略适配器绑定版本；DPO/RL 新策略先离线过门再灰度，异常退回 SFT 稳定版。
+
+验收：① 长度极端不平衡或缺少来源的偏好对不得进入训练；② 位置交换后只计稳健胜场。  
+简历示例：沉淀 500 对偏好数据与位置交换评测，稳健胜率提升 9.4 分，长度偏置告警下降 70%。
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

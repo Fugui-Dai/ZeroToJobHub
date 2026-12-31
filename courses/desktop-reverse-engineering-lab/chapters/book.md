@@ -730,6 +730,10 @@ rule Suspicious_High_Entropy_Packed_PE_Concept {
 
 ### 第 24 课 毕业实战：写一份「逆向视角 + 加固建议」的分析报告 `【求职考证】`
 
+#### Lv1｜零基础最小版（保留本节原实战）
+
+以下原有代码、命令和验收标准继续作为 Lv1 主证据；保留原文不重复堆一套。
+
 ```markdown
 # 《自有 Windows 程序安全审计与逆向复盘报告》
 
@@ -743,6 +747,173 @@ rule Suspicious_High_Entropy_Packed_PE_Concept {
 ```
 
 验收标准：另一位工程师仅凭你的报告、原始二进制哈希与步骤记录，可在 30 分钟内独立复现关键证据并完成修复核验。
+
+
+##### 运行与验收补全：Lv1 只读证据核查
+
+原报告模板继续作为交付骨架；下面补一个零依赖的 PE 画像脚本，用来自有无签名样本或内置合成镜像核对哈希、架构、节区数量与最大节区熵值。它只读文件，不加载、不修改、不运行任何待测程序。
+
+```bash
+mkdir -p pe-audit && cd pe-audit
+python --version
+cat > pe_profile.py <<'PY'
+import hashlib
+import math
+import struct
+import sys
+from collections import Counter
+from pathlib import Path
+def shannon(data: bytes) -> float:
+    if not data:
+        return 0.0
+    counts = Counter(data)
+    total = len(data)
+    return -sum((n / total) * math.log2(n / total) for n in counts.values())
+def build_fixture() -> bytes:
+    # 构造最小合成 PE 镜像，只用于离线验证解析器，不含可执行代码
+    image = bytearray(0x800)
+    image[0:2] = b"MZ"
+    struct.pack_into("<I", image, 0x3C, 0x40)
+    image[0x40:0x44] = b"PE\0\0"
+    struct.pack_into("<HHIIIHH", image, 0x44, 0x8664, 2, 0, 0, 0, 0xF0, 0x22)
+    struct.pack_into("<H", image, 0x58, 0x20B)
+    for index, (name, raw_at) in enumerate(((b".text\0\0\0", 0x400), (b".rdata\0\0", 0x600))):
+        offset = 0x148 + index * 40
+        struct.pack_into("<8sIIII", image, offset, name, 0x200, 0x1000 + index * 0x1000, 0x200, raw_at)
+    image[0x400:0x500] = b"\x90" * 256
+    image[0x500:0x600] = b"A" * 256
+    image[0x600:0x800] = b"B" * 512
+    return bytes(image)
+def profile(data: bytes) -> dict:
+    if data[:2] != b"MZ":
+        raise ValueError("not a PE file: missing MZ")
+    pe_off = struct.unpack_from("<I", data, 0x3C)[0]
+    if data[pe_off:pe_off + 4] != b"PE\0\0":
+        raise ValueError("bad PE signature")
+    sections = struct.unpack_from("<H", data, pe_off + 6)[0]
+    opt_size = struct.unpack_from("<H", data, pe_off + 20)[0]
+    magic = struct.unpack_from("<H", data, pe_off + 24)[0]
+    arch = {0x20B: "PE32+", 0x10B: "PE32"}.get(magic, "UNKNOWN")
+    # 逐节读取原始字节计算熵值，帮助发现加壳或异常高熵节区
+    table = pe_off + 24 + opt_size
+    entropies = []
+    for index in range(sections):
+        offset = table + index * 40
+        raw_size, raw_ptr = struct.unpack_from("<II", data, offset + 16)
+        end = min(len(data), raw_ptr + min(raw_size, 8 * 1024 * 1024))
+        entropies.append(shannon(data[raw_ptr:end]))
+    return {
+        "arch": arch,
+        "sections": sections,
+        "max_entropy": max(entropies) if entropies else 0.0,
+        "sha256": hashlib.sha256(data).hexdigest(),
+    }
+if __name__ == "__main__":
+    # 传入路径时分析本人自有二进制；不传参数则用内存合成样本自测
+    target = Path(sys.argv[1]) if len(sys.argv) > 1 else None
+    blob = target.read_bytes() if target else build_fixture()
+    info = profile(blob)
+    print(
+        f"PE_PROFILE=PASS arch={info['arch']} sections={info['sections']} "
+        f"max_entropy={info['max_entropy']:.2f} sha256={info['sha256'][:12]}"
+    )
+PY
+python pe_profile.py
+```
+
+预期输出（合成样本固定为 `arch=PE32+ sections=2 max_entropy=1.00`，哈希前缀每次应一致）：
+
+```text
+PE_PROFILE=PASS arch=PE32+ sections=2 max_entropy=1.00 sha256=85171c37a111
+```
+
+也可执行 `python pe_profile.py C:\Windows\System32\notepad.exe` 读取本机系统自带 PE 文件，输出其真实架构、节区数与哈希前缀；该命令仍为只读，不进行调试或修改。
+
+**故意改错看坑**：对普通文本文件执行 `python pe_profile.py README.txt` 会得到 `ValueError: not a PE file: missing MZ`。原因是脚本按 MZ 与 PE 签名识别格式，不会猜测；修法：确认对象确实是免费工具或自建程序生成的 PE 文件，并先用 SHA256 与授权清单核对样本来源。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+windows-audit-workspace/
+├── samples/                  # 自建/开源程序与 SHA256 清单
+├── tools/pe_profile.py       # PE 头、节区熵值与哈希画像
+├── tools/strings_readonly.py # 仅提取可见字符串并脱敏
+├── evidence/                 # 调试命令、截断汇编与输入输出对照
+├── scripts/evidence_gate.py  # 证据包完整性与哈希复核
+├── reports/                  # 授权声明、发现与加固清单
+├── configs/tooling.lock      # 工具版本与官方哈希
+└── runbooks/                 # 复现失败、误报与修复回归
+```
+
+| 分层 | 职责 | 失败边界 |
+| --- | --- | --- |
+| `tools/pe_profile.py` | 离线解析自建或开源样本的 PE 头、节区熵与 SHA256 | 样本来源或哈希不在清单即拒绝分析 |
+| `scripts/evidence_gate.py` | 校验授权声明、哈希、I/O 对与修复项字段完整 | 报告哈希与样本不一致即判证据无效 |
+| `reports/` + `runbooks/` | 固化授权范围、脱敏发现与修复回归 | 无授权或修复复验不得关闭发现 |
+
+`scripts/evidence_gate.py` 对复盘报告与样本哈希做交叉校验，防止“报告写了一个哈希、演示的是另一个程序”：
+
+```python
+import hashlib
+
+# 证据包清单：哈希与报告字段必须互相印证，避免只靠口头结论
+POLICY = {
+    "required": ("authorization", "binary_sha256", "algorithm", "io_pairs", "fixes", "tool_versions"),
+    "min_io_pairs": 3,
+}
+
+def gate(bundle: dict, sample_bytes: bytes) -> list[str]:
+    problems = []
+    for field in POLICY["required"]:
+        if bundle.get(field) in (None, "", []):
+            problems.append(f"missing:{field}")
+    actual_hash = hashlib.sha256(sample_bytes).hexdigest()
+    # 报告中的哈希必须与实际样本一致，保证复核者拿到的是同一份二进制
+    if bundle.get("binary_sha256") != actual_hash:
+        problems.append("hash_mismatch")
+    if len(bundle.get("io_pairs", [])) < POLICY["min_io_pairs"]:
+        problems.append("io_pairs_lt_3")
+    # 每条加固必须带验证结果，未复核的修复不能写成已关闭
+    for fix in bundle.get("fixes", []):
+        if fix.get("verified") is not True:
+            problems.append(f"fix_unverified:{fix.get('id', 'unknown')}")
+    return problems
+
+sample = b"synthetic-own-binary-fixture"
+bundle = {
+    "authorization": "self-owned-lab",
+    "binary_sha256": hashlib.sha256(sample).hexdigest(),
+    "algorithm": "xor-rolling-demo",
+    "io_pairs": [{"in": "a", "out": "1"}, {"in": "b", "out": "2"}, {"in": "c", "out": "3"}],
+    "fixes": [{"id": "F-01", "verified": True}, {"id": "F-02", "verified": True}],
+    "tool_versions": ["python-3.11", "pe_profile-1"],
+}
+issues = gate(bundle, sample)
+print(
+    f"EVIDENCE_GATE={'PASS' if not issues else 'FAIL'} fields=6 "
+    f"hash_match={str('hash_mismatch' not in issues).lower()} fixes={len(bundle['fixes'])}"
+)
+raise SystemExit(1 if issues else 0)
+```
+
+预期输出：
+
+```text
+EVIDENCE_GATE=PASS fields=6 hash_match=true fixes=2
+```
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **授权与范围**：仅分析自建程序、开源项目或取得书面授权的样本；报告中固定写明授权类型、样本 SHA256 与来源，不绕过 license、不提供未授权补丁或破解步骤。
+- [ ] **配置隔离**：分析环境使用隔离虚拟机或专用目录，工具配置、符号路径与样本哈希写入 `tooling.lock`；不把真实密钥、用户数据或内部二进制提交进仓库。
+- [ ] **可观测**：每条证据记录工具名与版本、命令行、样本哈希、时间与复核人；汇编与日志摘录先脱敏，置信度明确区分“已确认”和“待核实”。
+- [ ] **稳定性**：解析脚本限制文件大小与节区上限，异常输入返回可读错误而非崩溃；调试器与反汇编步骤只读快照，原始样本保留只读副本便于重复核验。
+- [ ] **交付与回滚**：风险分为静态可定位、动态可篡改与服务端缺失鉴权三类，每项加固写明文件行号、验证命令与回归结果；修复失败可回到原始快照重放。
+- [ ] **CI 门禁**：把证据包字段完整性、样本哈希一致、至少 3 组输入输出核验与修复回归接入本地验收脚本，未通过不得生成“已关闭”结论。
+
+**可测验收**：① 无参数运行 `pe_profile.py` 与读取本机系统 PE 文件均能输出正确 `arch`、`sections` 与 64 位哈希；② 修改报告中的 `binary_sha256` 或把任意修复标为未验证，`evidence_gate.py` 立即返回非零并给出具体失败字段。
+
+简历量化表述：产出 1 套 Windows 自有程序逆向复盘与证据门禁，覆盖 3 组输入输出核验，并把哈希不一致与未复核修复 100% 拦截。
 
 ## 附录与自测
 

@@ -219,6 +219,174 @@ npx -y rea-agents@latest analyze-javascript-application /absolute/path/to/your-o
   3. 若本机装有 Node.js，用 `npx -y rea-agents@latest analyze-javascript-application <你自己的本地JS目录> --json`（或按需 `doctor` 诊断后结合 Ghidra）获取结构化模块图谱与 Evidence；
   4. 严格按第 23 课的“**直接观察（含 Evidence 依据） / 合理推论 / 局限与未知 / 加固整改清单**”四段式格式，写出你的第一份现代 AI 协同安全审计报告！
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用 REA 本地 CLI 分析自建 JavaScript/Electron 样本，并把工具、人工与未知结论写入可校验的哈希链证据账本。
+
+**Lv1｜零基础最小版（10 分钟跑通）**
+
+最低版本：`Node.js 22.23.4+`（或 `24.22.1+` / `26.12.1+`，以 `rea-agents` engines 为准）、`Python 3.12+`（通过 `npx` 调用官方 `rea-agents`，以 GitHub `morluto/rea` 最新说明为准）；全程只分析自建本地样本。
+
+建目录（exact 命令）：
+
+```bash
+mkdir -p rea-audit-case/{samples/own-electron,evidence,scripts,templates,reports}
+cd rea-audit-case
+```
+
+完整代码 `run_local_audit.sh`：创建自有 JS 样本，运行只读 `doctor` 与分析 CLI，留 hash 与原始 JSON。
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$PWD"
+mkdir -p "$root/samples/own-electron" "$root/evidence"
+cat > "$root/samples/own-electron/package.json" <<'JSON'
+{"name":"own-lab-app","version":"1.0.0","private":true,"type":"commonjs"}
+JSON
+cat > "$root/samples/own-electron/main.js" <<'JS'
+const path = require("node:path");
+function greet(name) {
+  return `hello ${name} from ${path.basename(process.cwd())}`;
+}
+console.log(greet("own-lab"));
+JS
+
+node --version > "$root/evidence/node-version.txt"
+# 记录样本和工具版本哈希，后续结论才能回指同一输入
+sha256sum "$root/samples/own-electron/package.json" \
+  "$root/samples/own-electron/main.js" > "$root/evidence/samples.sha256"
+
+# doctor 只读诊断；stderr 单独留档，防止日志污染 JSON
+npx -y rea-agents@latest doctor --client codex --json \
+  > "$root/evidence/doctor.json" \
+  2> "$root/evidence/doctor.stderr.log"
+
+target="$(cd "$root/samples/own-electron" && pwd)"
+npx -y rea-agents@latest analyze-javascript-application "$target" --json \
+  > "$root/evidence/analyze.json" \
+  2> "$root/evidence/analyze.stderr.log"
+
+python3 - "$root/evidence" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+for name in ("doctor.json", "analyze.json"):
+    data = json.loads((root / name).read_text(encoding="utf-8"))
+    print(f"{name}=valid type={type(data).__name__}")
+print("samples=2 hashes=recorded boundary=own-local")
+PY
+```
+
+运行命令与预期输出：
+
+```bash
+chmod +x run_local_audit.sh && bash run_local_audit.sh
+```
+
+```text
+doctor.json=valid type=dict
+analyze.json=valid type=dict
+samples=2 hashes=recorded boundary=own-local
+```
+
+真实报错：CLI 的提示日志混入 stdout 时 Python 会报 `json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)`。修法：保留 `--json` 输出并把 stderr 重定向到独立日志，再让解析脚本只读取 JSON 文件。
+
+**Lv2｜进阶升级（正规大厂目录结构）**
+
+```text
+rea-audit-case/
+├── samples/own-electron/        # 自建 JS/Electron 样本
+├── evidence/doctor.json         # REA 只读环境诊断
+├── evidence/analyze.json        # 本地分析原始证据
+├── evidence/evidence.sqlite     # 哈希链证据账本
+├── scripts/run_local_audit.sh   # npx 只读调用
+├── scripts/append_claims.py     # 参数化入库与链校验
+├── templates/claims.json        # 观察/推论/未知模板
+└── reports/audit.md             # 证据驱动结论
+```
+
+关键增量 `append_claims.py`：从实际样本重算 SHA-256，参数化写入 SQLite，并用前一行哈希串成防篡改链。
+
+```python
+from hashlib import sha256
+from pathlib import Path
+import json, sqlite3, sys
+
+ALLOWED = {"observation", "inference", "unknown"}
+def chain_hash(prev: str, fields: list[str]) -> str:
+    raw = json.dumps([prev, *fields], ensure_ascii=False, separators=(",", ":"))
+    return sha256(raw.encode("utf-8")).hexdigest()
+def main() -> None:
+    db_path, artifact, claims_path = sys.argv[1:4]
+    digest = sha256(Path(artifact).read_bytes()).hexdigest()  # 从样本现场重算，不信任声明值
+    claims = json.loads(Path(claims_path).read_text(encoding="utf-8"))
+    with sqlite3.connect(db_path) as con:
+        con.execute("""CREATE TABLE IF NOT EXISTS evidence (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, artifact_sha256 TEXT,
+            engine TEXT, version TEXT, claim_type TEXT, claim TEXT,
+            evidence_ref TEXT, prev_hash TEXT, row_hash TEXT)""")
+        last = con.execute("SELECT row_hash FROM evidence ORDER BY id DESC LIMIT 1").fetchone()
+        prev = last[0] if last else "0" * 64  # 首行用全零前序，后续绑定上一行摘要
+        for item in claims:
+            if item["claim_type"] not in ALLOWED:
+                raise SystemExit("invalid claim_type")
+            fields = [digest, item["engine"], item["version"],
+                      item["claim_type"], item["claim"], item["evidence_ref"]]
+            row = chain_hash(prev, fields)
+            con.execute("""INSERT INTO evidence(
+                artifact_sha256, engine, version, claim_type, claim,
+                evidence_ref, prev_hash, row_hash)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", [*fields, prev, row])
+            prev = row
+        rows = con.execute(
+            "SELECT artifact_sha256, engine, version, claim_type, claim, "
+            "evidence_ref, prev_hash, row_hash FROM evidence ORDER BY id").fetchall()
+        counts = dict(con.execute(
+            "SELECT claim_type, COUNT(*) FROM evidence GROUP BY claim_type"))
+    for index, row in enumerate(rows):
+        expected_prev = rows[index - 1][7] if index else "0" * 64
+        assert row[6] == expected_prev and row[7] == chain_hash(row[6], list(row[:6]))  # 同时验链与内容
+    print(f"rows={sum(counts.values())} "
+        f"observation={counts.get('observation', 0)} "
+        f"inference={counts.get('inference', 0)} "
+        f"unknown={counts.get('unknown', 0)} chain=valid"
+    )
+if __name__ == "__main__":
+    main()
+```
+
+创建三条声明并入库：
+
+```bash
+cat > templates/claims.json <<'JSON'
+[
+  {"engine":"rea","version":"latest","claim_type":"observation","claim":"package name is own-lab-app","evidence_ref":"analyze.json"},
+  {"engine":"manual","version":"sha256sum","claim_type":"inference","claim":"sample is local JavaScript only","evidence_ref":"samples.sha256"},
+  {"engine":"human","version":"review-1","claim_type":"unknown","claim":"runtime behavior was not observed","evidence_ref":"doctor.json"}
+]
+JSON
+python scripts/append_claims.py evidence/evidence.sqlite \
+  samples/own-electron/main.js templates/claims.json
+```
+
+```text
+rows=3 observation=1 inference=1 unknown=1 chain=valid
+```
+
+**Lv3｜准上线加固（Production Readiness Gate）**
+
+- **样本与秘密隔离**：仅分析自己的构建物或书面授权样本；`.env`、密钥、客户数据不送 CLI/MCP，源码与证据中扫描真实密钥，AI 结论不替代签名或法律判断。
+- **可观测与追踪**：每个命令记录工具版本、样本 SHA-256、时间、退出码、stderr 与证据引用；日志隐藏绝对主目录、用户名、令牌和私有仓库地址。
+- **稳定性与时限**：CLI/引擎调用设超时和文件数/大小上限；全本地执行、按需关闭网络，失败保留原始 stderr 与哈希，重复运行写新批次不覆盖旧证据。
+- **安全与授权边界**：不绕过授权、防篡改、DRM 或商业保护；`--dry-run` 审批前不落盘配置，MCP 只注册可信客户端，分析后关闭二进制会话。
+- **CI 与回滚**：固定 `rea-agents` 版本与 JSON schema，用合成样本验证观察/推论/未知字段；版本升级失败回退旧 CLI 并保持证据账本向后兼容。
+- **验收**：①每个结论含哈希、命令、版本和证据定位，至少 2 种工具互证关键事实；②故意篡改账本一行后链校验失败，恢复后 3 条记录链 100% 有效。
+- **简历**：示例写法（按证据账本替换数值）：完成 7 种文件形态证据审计，交叉核验 28 项结论，产出 16 条加固建议与可复现脚本，证据链异常为 0。
+
 ## 附录与自测
 
 ### 附录 A：官方权威文档与开源项目入口

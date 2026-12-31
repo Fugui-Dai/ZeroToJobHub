@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -491,6 +490,115 @@ html[data-theme="dark"] #widget-fnp_pipeline_lab .fnp-lab{--fnp-bg:#130d24;--fnp
 <p>落地闭环：</p>
 <ol><li>执行本课演练：选择现有项目一个模块，设计四周渐进改造：先抽纯核心和显式错误，再加类型与测试，保留回滚。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>迁移从纯计算、边界解析、状态联合和性质测试等高收益点开始，不先重写框架。验收同时看缺陷率、变更范围、性能、调试成本和新成员理解速度；风格规则要提供示例与自动检查，而不是只贴术语清单。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>选择现有项目一个模块，设计四周渐进改造：先抽纯核心和显式错误，再加类型与测试，保留回滚</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：用纯函数 <code>Result</code> 管线重写折扣计算，把时间、随机数与存储副作用隔离在边界，并用 1000 组确定性性质测试证明金额不会为负、折扣不会越过小计。</p>
+<p><strong>Lv1｜零基础最小版</strong></p>
+<p><strong>要求</strong>：Node.js 24+。先建目录：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">mkdir fp-pricing-lab
+cd fp-pricing-lab</code></pre></div>
+<p>保存为 <code>pricing.ts</code>。所有核心函数输入不变则输出不变，失败用返回值表达，不靠异常控制业务分支：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">type Result&lt;T, E extends string = string&gt; =
+  | { ok: true; value: T }
+  | { ok: false; error: E };
+
+interface CartLine { sku: string; priceCents: number; quantity: number }
+export interface Coupon { code: string; percent: number; expired: boolean; maxDiscountCents: number }
+interface Quote { subtotalCents: number; discountCents: number; payableCents: number }
+
+const ok = &lt;T&gt;(value: T): Result&lt;T&gt; =&gt; ({ ok: true, value });
+const err = &lt;E extends string&gt;(error: E): Result&lt;never, E&gt; =&gt; ({ ok: false, error });
+
+function validateCart(lines: readonly CartLine[]): Result&lt;readonly CartLine[]&gt; {
+  if (lines.length === 0) return err(&quot;cart_empty&quot;);
+  const invalid = lines.some((line) =&gt;
+    !Number.isSafeInteger(line.priceCents) || line.priceCents &lt; 0 ||
+    !Number.isSafeInteger(line.quantity) || line.quantity &lt; 1);
+  return invalid ? err(&quot;line_invalid&quot;) : ok(Object.freeze(lines.slice())); // 冻结副本让后续代码无法偷偷改输入，同时返回显式错误
+}
+
+export function applyCoupon(subtotalCents: number, coupon: Coupon | null): Result&lt;number, string&gt; {
+  if (coupon === null) return ok(0);
+  if (coupon.expired) return err(&quot;coupon_expired&quot;); // 过期优惠券是业务失败值，不抛异常也不静默按零折处理
+  if (!Number.isInteger(coupon.percent) || coupon.percent &lt; 0 || coupon.percent &gt; 100) {
+    return err(&quot;coupon_invalid&quot;);
+  }
+  const raw = Math.floor(subtotalCents * coupon.percent / 100);
+  return ok(Math.min(raw, coupon.maxDiscountCents, subtotalCents)); // 折扣同时受券上限和小计约束，付款金额永不为负
+}
+
+function priceCart(lines: readonly CartLine[], coupon: Coupon | null): Result&lt;Quote&gt; {
+  const checked = validateCart(lines);
+  if (!checked.ok) return checked;
+  const subtotalCents = checked.value.reduce((sum, line) =&gt; sum + line.priceCents * line.quantity, 0);
+  const discount = applyCoupon(subtotalCents, coupon);
+  if (!discount.ok) return discount; // 折扣失败沿 Result 原样上抛，调用方必须显式分支
+  return ok({
+    subtotalCents,
+    discountCents: discount.value,
+    payableCents: subtotalCents - discount.value,
+  });
+}
+
+const cart: CartLine[] = [
+  { sku: &quot;BOOK&quot;, priceCents: 6800, quantity: 2 },
+  { sku: &quot;PEN&quot;, priceCents: 1200, quantity: 1 },
+];
+const coupon: Coupon = { code: &quot;SAVE15&quot;, percent: 15, expired: false, maxDiscountCents: 2000 };
+console.log(priceCart(cart, coupon));
+console.log(priceCart([{ sku: cart[0].sku, priceCents: cart[0].priceCents, quantity: 0 }], coupon));</code></pre></div>
+<p><strong>运行</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">node pricing.ts</code></pre></div>
+<p><strong>预期输出</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{
+  ok: true,
+  value: { subtotalCents: 14800, discountCents: 2000, payableCents: 12800 }
+}
+{ ok: false, error: &#x27;line_invalid&#x27; }</code></pre></div>
+<p><strong>真实报错</strong>：如果过期优惠券用 <code>throw new Error(&quot;coupon_expired&quot;)</code>，批量算价时一个坏输入会中断整批任务并丢失其余结果。<strong>修法</strong>：核心返回 <code>Result</code>，批量调用逐项收集成功与失败；只有磁盘损坏、外部协议破坏这类不可恢复异常才允许抛出。</p>
+<p><strong>Lv2｜进阶升级</strong></p>
+<p><strong>目录</strong>（领域纯函数、副作用适配、应用组合与性质测试分层）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">fp-pricing-lab/
+├── src/domain/discount.ts
+├── src/domain/result.ts
+├── src/effects/clock.ts
+├── src/effects/coupon-store.ts
+├── src/app/quote-service.ts
+└── properties/discount.prop.ts</code></pre></div>
+<p>给可变随机性一个显式种子，就能把“随机测试”变成可复现门禁。把 Lv1 的 <code>Coupon</code>、<code>applyCoupon</code> 等纯函数移到 <code>src/domain/discount.ts</code> 并导出（演示输出留在入口文件），再在 <code>properties/discount.prop.ts</code> 写下面的性质检查，不需要第三方库，连续验证 1000 组边界组合：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">import { applyCoupon, type Coupon } from &quot;../src/domain/discount.ts&quot;;
+
+function next(seed: number): number {
+  return (seed * 1664525 + 1013904223) &gt;&gt;&gt; 0;
+}
+
+function checkDiscountProperties(): void {
+  let seed = 20261231;
+  for (let caseNo = 0; caseNo &lt; 1_000; caseNo += 1) {
+    seed = next(seed);
+    const subtotal = seed % 500_000; // 固定种子生成可复现随机样本，失败时可重现具体 case
+    seed = next(seed);
+    const percent = seed % 101;
+    seed = next(seed);
+    const cap = seed % 80_000;
+    const coupon: Coupon = { code: &quot;PROP&quot;, percent, expired: false, maxDiscountCents: cap };
+    const result = applyCoupon(subtotal, coupon);
+    if (!result.ok) throw new Error(`unexpected_error_case_${caseNo}`);
+    const discount = result.value;
+    const payable = subtotal - discount;
+    if (discount &lt; 0 || discount &gt; subtotal || payable &lt; 0) { // 用不变量检查折扣边界，比只对一组固定样例更广
+      throw new Error(`invariant_failed_case_${caseNo}`);
+    }
+    if (percent === 0 &amp;&amp; discount !== 0) { // 零折扣券必须产生零优惠，专门捕捉边界分支错误
+      throw new Error(`zero_percent_case_${caseNo}`);
+    }
+  }
+  console.log(&quot;property_cases=1000 status=PASS&quot;);
+}
+
+checkDiscountProperties();</code></pre></div>
+<p><code>quote-service.ts</code> 只在这里读取时钟与优惠券存储，然后把纯数据交给 <code>priceCart</code>；测试时注入固定时钟，生产才使用真实 <code>Date.now()</code>，因此核心逻辑没有隐藏 I/O。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li><code>.env.example</code> 只声明规则版本与存储地址，真实券密钥、数据库凭据走密钥管理并加入 <code>.gitignore</code>；日志不记录用户完整购物车与联系方式。</li><li>每次报价携带 <code>request_id</code> 与规则版本，JSON 日志记录输入哈希、结果码和耗时；<code>/healthz</code> 检查进程，readiness 检查规则存储可用。</li><li>外部优惠服务设 1 秒总超时，失败按有限退避重试；报价按“用户 + 购物车哈希 + 规则版本”幂等缓存，<code>SIGTERM</code> 时取消未完成请求并优雅退出。</li><li>优惠券来自服务端签名规则并校验百分比、封顶和有效期；金额用整数分，仓储 SQL 参数化并按租户过滤，禁止信任前端传入的折扣额。</li><li>CI 固定运行 1000 组性质测试与历史样本回归，检查纯函数导入白名单与随机种子；固定依赖锁和规则版本，规则灰度失败时可一键切回上版。</li><li><strong>验收 1</strong>：同一输入重复调用结果深度相等，1000 组性质测试全部通过，非法数量、过期券和超额折扣都返回明确错误码。<strong>验收 2</strong>：把时钟固定为过期时间前 1 秒与后 1 秒，报价分别为成功与 <code>coupon_expired</code>，测试无需等待真实时间。</li><li><strong>简历</strong>：用 Result 管线重构折扣计算，将时钟、随机数和存储副作用推到应用边界，并建立 1000 组确定性性质测试，保证金额不变量与重复执行可复现。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="附录 A：命令式到函数式的改写速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A：命令式到函数式的改写速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
@@ -529,24 +637,23 @@ html[data-theme="dark"] #widget-fnp_pipeline_lab .fnp-lab{--fnp-bg:#130d24;--fnp
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-430" class="sub-h3">一、实战经验 3 条保命与提效绝招</h3>
+<h3 id="sec-7-577" class="sub-h3">一、实战经验 3 条保命与提效绝招</h3>
 <ul><li>先画副作用边界再写抽象：核心只做决定，适配器执行读写；边界清楚后，大多数单子层都不必出现。</li><li>不可变不是复制狂热；寻找可局部可变的工作区、融合遍历和路径复制，并用分配与延迟数据证明收益。</li><li>类型表达状态，模式匹配保护变化：新增状态若不能触发编译警告，说明抽象没有真正锁住业务约束。</li></ul>
-<h3 id="sec-7-436" class="sub-h3">二、新人最常交学费的常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-583" class="sub-h3">二、新人最常交学费的常见失误复盘与标准排查顺序</h3>
 <p>常见问题：为展示技巧把五步业务写成匿名函数迷宫，为了纯函数深拷贝百万数组拖垮堆，Optional 与异常两条错误通道混用导致失败被吞。</p>
 <p>标准排查顺序：找共享状态与隐式失败 → 抽纯决策核心 → 用联合类型和显式结果表达 → 把输入输出收进边界 → 测性质与性能 → 团队评审可读性 → 渐进替换并保留回滚。</p>
-<h3 id="sec-7-442" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-589" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>TypeScript 类型检查与可辨识联合穷举辅助：让新增状态暴露未处理分支。</li><li>Rust 编译器所有权与穷举检查：直接观察借用别名、克隆和缺失分支。</li><li>基准与分配分析：比较不可变复制、结构共享和局部可变工作区的真实成本。</li></ul>
 <p>老手口诀：纯核心显式失败，不可变守边界，组合不遮意图，抽象必须赢回可读性与证据。</p>
-<h3 id="sec-7-451" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-598" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>GC</code></strong></td><td>Garbage Collection</td><td>垃圾回收：自动清理无用内存，太频繁会卡顿</td></tr><tr><td><strong><code>CDN</code></strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户最近的节点加速</td></tr></tbody></table></div>
-<h3 id="sec-7-461" class="sub-h3">精通级毕业验收项目与交付标准（函数式编程思维与多语言务实落地）</h3>
+<h3 id="sec-7-608" class="sub-h3">精通级毕业验收项目与交付标准（函数式编程思维与多语言务实落地）</h3>
 <ul><li><strong>综合实战任务</strong>：针对 2–3 类典型问题写出时间/空间复杂度分析、边界测试用例与备选方案权衡。核心检验术语：<code>JSON</code>、<code>IDE</code>、<code>GC</code>、<code>CDN</code>。</li><li><strong>安全与边界红线</strong>：先写暴力正确解对照校验，再做针对性优化。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>不背模板也能画清状态转移/数据流并处理空输入、重复与规模极限</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只会背单一最优解，条件一变（内存受限/需稳定排序）就卡壳</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "fnp_fp_v1", "total": 27, "doneKey": "fnp_fp_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

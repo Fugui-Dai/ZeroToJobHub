@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -819,6 +818,85 @@ on property:sys.boot_completed=1
 <ol><li>用五分钟画出 App→Framework→AIDL HAL→Driver→Kernel 链路并标出权限检查点。</li><li>口述一条 avc denied 从日志到策略修复再到拒绝回归的完整过程。</li><li>准备一个真实台架案例，明确哪些已验证、哪些未在量产硬件验证。</li></ol>
 <blockquote class="callout callout-warning">工程红线与边界：不要声称有未做过的量产授权或虚构测试结果；不会的部分要说明验证计划与信息缺口。</blockquote>
 <p>验收证据：提交一页架构图、三道口头题答案和一个诚实标注边界的案例。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：定义一个 Vendor 温控 AIDL HAL，先在主机编译生成 C++ 接口骨架，再补 Android.bp、SELinux 标签与最小访问策略，形成可放进 AOSP 树的 Treble HAL 交付包。</p>
+<p><strong>Lv1｜零基础最小版（Android SDK Build-Tools 的 <code>aidl</code>；本机已实编译，未上设备）</strong></p>
+<ol><li><strong>建目录与最低版本</strong>：安装官方 Android SDK Build-Tools 34+，确认 <code>aidl --help</code> 可用。执行：</li></ol>
+<ul><li>Windows PowerShell：<code>New-Item -ItemType Directory -Force temp-hal\src\android\hardware\temp,temp-hal\out</code></li><li>macOS/Linux：<code>mkdir -p temp-hal/src/android/hardware/temp temp-hal/out</code></li></ul>
+<ol><li><strong>写入完整代码</strong>：在同一 <code>temp-hal/src/android/hardware/temp</code> 目录分别保存 <code>TempSample.aidl</code> 与 <code>ITempHAL.aidl</code>，合计 28 行：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">aidl</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-aidl">// 文件 1：TempSample.aidl
+package android.hardware.temp;
+
+// 采样值只带读数和单调时间戳，避免把厂商内部对象泄露到接口层。
+parcelable TempSample {
+  int celsius;
+  long sampledAtMs;
+}
+
+// 文件 2：ITempHAL.aidl
+package android.hardware.temp;
+
+import android.hardware.temp.TempSample;
+
+interface ITempHAL {
+  const int MAX_SAMPLES = 200;
+  const int MIN_CELSIUS = -40;
+  const int MAX_CELSIUS = 125;
+
+  // 返回一次完整采样；传感器故障由实现抛明确服务异常。
+  TempSample readSample();
+  // 读取风扇状态，避免客户端猜测硬件当前值。
+  boolean isFanOn();
+  // 服务端按阈值二次校验，重复设置同一状态保持幂等。
+  void setFan(boolean enabled);
+  // oneway 不阻塞调用端，只记录请求追踪号且不得打印敏感设备信息。
+  oneway void setTraceId(String traceId);
+}</code></pre></div>
+<ol><li><strong>运行命令与预期输出</strong>：进入 <code>temp-hal</code> 后依次执行：</li></ol>
+<p><code>aidl --lang=cpp -I src -o out -h out src/android/hardware/temp/TempSample.aidl</code> <code>aidl --lang=cpp -I src -o out -h out src/android/hardware/temp/ITempHAL.aidl</code> 预期 <code>out/android/hardware/temp/</code> 下生成 <code>ITempHAL.h</code>、<code>BnTempHAL.h</code>、<code>BpTempHAL.h</code>、<code>ITempHAL.cpp</code> 及 <code>TempSample</code> 对应文件，两条命令退出码均为 0。</p>
+<ol><li><strong>真实报错与修法</strong>：若报 <code>ITempHAL should be declared in a file called android\hardware\temp\ITempHAL.aidl</code>，原因是文件名或包目录不匹配；修法是一行把源文件放到与 <code>package</code> 一致的 <code>src/android/hardware/temp/</code>，并用 <code>-I src</code> 指定导入根目录。</li></ol>
+<p><strong>Lv2｜进阶升级（Android.bp + SELinux 标签 + 最小权限策略）</strong></p>
+<p>目录树（≤72 列）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">temp-hal/
+├── aidl/android/hardware/temp/ITempHAL.aidl
+├── aidl/android/hardware/temp/TempSample.aidl
+├── default/{service.cpp,temp-service.rc,temp-service.xml}
+├── default/Android.bp
+├── sepolicy/vendor/{temp_hal.te,file_contexts,service_contexts}
+├── vintf/android.hardware.temp.xml
+└── out/include/android/hardware/temp/</code></pre></div>
+<p>以下 24 行关键增量只声明服务打包与最小 SELinux 边界，需复制到 AOSP 树同名目录后构建；本机无 AOSP 源码树，未编译、未刷机：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">config</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-config"># device/&lt;vendor&gt;/sepolicy/vendor/temp_hal.te
+# 最小专用域只注册自己的服务；不要给 untrusted_app 授权或塞进宽泛域。
+type temp_hal, domain;
+type temp_hal_exec, exec_type, vendor_file_type, file_type;
+type temp_hal_service, service_manager_type;
+init_daemon_domain(temp_hal)
+binder_use(temp_hal)
+allow temp_hal temp_hal_service:service_manager add;
+allow system_server temp_hal_service:service_manager find;
+neverallow untrusted_app temp_hal_service:service_manager find;
+
+# device/&lt;vendor&gt;/sepolicy/vendor/file_contexts
+# 可执行文件固定落到专用类型，避免服务被替换或错误标注后越权。
+/(vendor|system/vendor)/bin/hw/android\.hardware\.temp-service u:object_r:temp_hal_exec:s0
+
+# device/&lt;vendor&gt;/sepolicy/vendor/service_contexts
+# 服务名与 SELinux 类型一一对应，防止同名伪造服务绕过访问控制。
+android.hardware.temp.ITempHAL/default u:object_r:temp_hal_service:s0
+
+// default/Android.bp
+// 只链接 NDK binder 与本版本 AIDL 库，缩小 vendor 侧依赖面。
+cc_binary {
+    name: &quot;android.hardware.temp-service&quot;,
+    srcs: [&quot;service.cpp&quot;],
+    shared_libs: [&quot;libbinder_ndk&quot;, &quot;android.hardware.temp-V1-ndk&quot;],
+    init_rc: [&quot;temp-service.rc&quot;],
+    vintf_fragments: [&quot;temp-service.xml&quot;],
+}</code></pre></div>
+<p>在授权 AOSP 树合成后的预期输出：<code>m android.hardware.temp-service</code> 编译通过；<code>adb shell service list | grep android.hardware.temp</code> 出现 <code>android.hardware.temp.ITempHAL/default</code>；VTS 与 <code>neverallow</code> 检查通过。上述为 AOSP/设备项，当前离线环境未执行。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li><strong>密钥与版本</strong>：生产接口加 <code>@VintfStability</code> 并把每版 AIDL 冻结哈希放 <code>aidl_api</code>，签名密钥与厂商证书只在受控密钥库，源码不出现真实 UID 白名单密钥。</li><li><strong>日志、追踪与健康</strong>：记录 <code>traceId</code>、方法名和耗时，设备序列号与温度原始校准数据脱敏；提供 <code>dump</code>/健康查询，服务注册状态和最后采样时间可观测。</li><li><strong>稳定性</strong>：<code>setFan</code> 幂等、只读采样带超时并拒绝越界值；客户端监听服务死亡并按退避重连，进程收到停止信号先注销服务再退出。</li><li><strong>权限与隔离</strong>：Vendor 服务只允许 <code>system_server</code> 等必需调用方查询，严禁给 <code>untrusted_app</code> 授权；SELinux 用白名单类型与 <code>neverallow</code> 守住边界，接口不传任意文件路径。</li><li><strong>Treble 与回滚</strong>：稳定接口只追加不删除字段，VINTF manifest/fragment 声明版本兼容；发布保留上一版 <code>.so</code> 与 AIDL 冻结快照，兼容失败可回退服务实现。</li><li><strong>可测验收</strong>：<code>aidl</code> 宿主编译 2/2 通过；授权测试机上 service manager 可查、跨进程读数正确，<code>neverallow</code>/VTS 通过且私有接口越权调用 100% 拒绝。</li><li><strong>简历句</strong>：完成 AIDL HAL 与最小 SELinux 策略，VTS 通过，越权调用拦截 100%，avc denial 清零。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="core" data-title="附录 A avc: denied 到 .te 规则翻译速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A avc: denied 到 <code>.te</code> 规则翻译速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
@@ -908,23 +986,22 @@ on property:sys.boot_completed=1
 <p>在课程 AOSP 树的自有模拟设备添加只读版本查询与单次配置接口，定义失败码、输入上限、并发与回调取消；不接真实硬件时使用测试后端。先查接口稳定性与 VINTF，再实现 HAL 服务和测试客户端，补最小 sepolicy，断连重启验证客户端不永久卡住。完成证据包括 AIDL 版本、注册 service、非授权进程被拒、NULL/越界输入、服务死亡恢复、vendor/system 分区边界和 sepolicy 最小差异；不要将调试宽松规则合并进主分支。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-861" class="sub-h3">一、三条保命提效绝招</h3>
+<h3 id="sec-7-965" class="sub-h3">一、三条保命提效绝招</h3>
 <p>第一，先画“谁调用谁、谁校验权限、谁拥有对象”的图，再改任何代码或策略；没有边界的补丁只会把拒绝变成更大的攻击面。第二，看到 AVC 先读完整主体、客体、类别和模式，优先修正标签与域，最后才考虑最小 allow；每次只改一个根因。第三，所有 HAL 都做“正常、越权、断连、晚启动”四件套，能拒绝、能恢复、能留证，才算真正交付。</p>
-<h3 id="sec-7-865" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-969" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车包括把服务放进 system、在 userdebug 上长期 Permissive、用 root 启动 daemon、复制矩阵版本、删 neverallow、回调未解绑、把大帧塞 Binder、只测客户端成功不测越权拒绝。排查顺序是：冻结现场和版本，确认是服务发现、VINTF、SELinux、业务权限还是硬件状态；先停扩散与无效重试，再用单变量修复对应层；修复后跑正常与拒绝双向回归，最后在 user 构建与认证套件复验。</p>
-<h3 id="sec-7-869" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-973" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 AOSP 源码与目标分支文档、Cuttlefish/模拟器、<code>service list</code>、<code>dumpsys</code>、<code>logcat</code>、<code>dmesg</code>、<code>ls -Z</code>/<code>ps -Z</code>、<code>getenforce</code>、VINTF/兼容性检查工具、CTS 与 VTS 定向模块、Perfetto 和可回滚的 target-files。</p>
 <p>组合口诀：先分边界，再定接口；版本冻结，矩阵对齐；标签先行，最小放行；常开 Enforcing，拒绝要回归；模拟器先证，量产不偷懒。</p>
-<h3 id="sec-7-876" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-980" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>AIDL</code></strong></td><td>Android Interface Definition Language</td><td>Android 跨进程调用服务的接口定义语言</td></tr><tr><td><strong><code>PID</code></strong></td><td>Proportional-Integral-Derivative</td><td>自动控制经典算法（仅控制课；OS 课指进程号）</td></tr><tr><td><strong><code>DAC</code></strong></td><td>Digital-to-Analog Converter</td><td>数模转换器：把数字信号变回电压或声音</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>AOSP</code></strong></td><td>Android Open Source Project</td><td>谷歌开源的 Android 底层源码</td></tr><tr><td><strong><code>SKU</code></strong></td><td>Stock Keeping Unit</td><td>最小库存单位（如“红色 L 码”算一个 SKU）</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>APK</code></strong></td><td>Android Package</td><td>Android 应用安装包（<code>.apk</code>）</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
-<h3 id="sec-7-894" class="sub-h3">精通级毕业验收项目与交付标准（Android HAL、AIDL、SELinux 与 Project Treble 实战（30 课 + 3 附录））</h3>
+<h3 id="sec-7-998" class="sub-h3">精通级毕业验收项目与交付标准（Android HAL、AIDL、SELinux 与 Project Treble 实战（30 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：<code>HAL</code>、<code>SELinux</code>、<code>AIDL</code>、<code>PID</code>。</li><li><strong>安全与边界红线</strong>：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>换版本或异常断连时能凭日志证据迅速定位属于哪一层责任</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ahl_sel_v1", "total": 32, "doneKey": "ahl_sel_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

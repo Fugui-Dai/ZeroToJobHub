@@ -480,6 +480,17 @@ Dispatcher: Okay, an officer will meet you near the main entrance. Please stay t
 | Day 11–12 | 地铁打车、问路、购物与退税 | 演练 POS 机拒 DCC 选当地货币、退税盖章和换尺码 |
 | Day 13–14 | 药店买药、看病描述、应急报警 | 熟背个人过敏史/血型/酒店英文地址，完成一次模拟求救 |
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**15分钟任务**：模拟酒店空调故障并录音，产出 60 秒脱稿应急对话。
+**照抄模板**：
+Hi, I booked under [name]. The AC isn't working.
+Could you fix it by [time], or move me to another room?
+My room is [number]; here is my confirmation.
+**合格勾选**：□先给订单/房间信息；□提出明确请求与备选；□听懂确认时间。
+**适用边界**：急病或报警用最短句并拨当地急救/警方；海关如实，不背虚假脚本。
+**验证证据**：60 秒录音、盲听回改稿，以及角色伙伴复述的请求与时限。
+
 ## 附录
 
 ### 附录 A：NATO 无线电字母表与高频数字/货币/计量换算速查

@@ -624,6 +624,137 @@ Scalar quantization 把 fp32 压到 int8 约 4 倍，binary 把维度压到 1bit
 
 **验收证据：** 能端到端展示正确性、延迟、内存、隔离、删除与恢复的证据，并承认边界。 材料包括代码/配置、评估集、日志、备份恢复、故障演练和风险清单。
 
+#### Lv1｜零基础最小版（Python 3.11+）
+
+**做什么**：不依赖第三方库，手算余弦相似度并按租户过滤 Top-K，亲眼看到“向量最近邻”如何排序，以及为什么不能跨租户召回。
+
+```bash
+mkdir -p vector-recall && cd vector-recall
+python --version
+cat > recall.py <<'PY'
+import math
+
+DOCS = [
+    {"id": "d1", "tenant": "acme", "text": "退款规则", "vec": [0.9, 0.1, 0.0]},
+    {"id": "d2", "tenant": "acme", "text": "发票抬头", "vec": [0.2, 0.9, 0.1]},
+    {"id": "d3", "tenant": "beta", "text": "退款规则", "vec": [1.0, 0.0, 0.0]},
+    {"id": "d4", "tenant": "acme", "text": "物流进度", "vec": [0.3, 0.2, 0.9]},
+]
+
+def cosine(left: list[float], right: list[float]) -> float:
+    # 余弦衡量方向相似度，避免向量长度差异支配排序结果
+    dot = sum(a * b for a, b in zip(left, right))
+    norm = math.sqrt(sum(a * a for a in left)) * math.sqrt(sum(b * b for b in right))
+    return dot / norm if norm else 0.0
+
+def search(query: list[float], tenant: str, k: int = 2) -> list[tuple[str, float]]:
+    # 租户过滤必须在召回阶段完成，不能取完跨租户 Top-K 再事后删除
+    scored = [
+        (doc["id"], cosine(query, doc["vec"]))
+        for doc in DOCS
+        if doc["tenant"] == tenant
+    ]
+    scored.sort(key=lambda item: (-item[1], item[0]))
+    return scored[:k]
+
+query = [0.9, 0.3, 0.0]
+result = search(query, tenant="acme", k=2)
+# d3 虽然向量更近，但属于 beta，绝不能出现在 acme 的结果中
+assert [item[0] for item in result] == ["d1", "d2"]
+assert all(doc_id != "d3" for doc_id, _ in result)
+print(" ".join(f"{doc_id}:{score:.3f}" for doc_id, score in result))
+PY
+python recall.py
+```
+
+预期输出：
+
+```text
+d1:0.978 d2:0.511
+```
+
+**故意改错看坑**：先全局取 Top-2 再做租户过滤，acme 只剩 1 条，说明过滤顺序错了。原因是 ANN 候选集已被别的租户占满；修法：在索引查询中带租户分区/标量过滤，并给过滤后结果保留足够的候选余量。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+vector-platform/
+├── ingestion/
+│   ├── chunker/             # 语义分块与稳定 chunk_id
+│   ├── embedding/           # 模型版本、批量与重试
+│   └── upsert/              # 幂等写入与软删除
+├── collections/
+│   ├── tenant-partitions/   # 租户隔离与资源配额
+│   └── schemas/             # payload 字段、距离类型与版本
+├── retrieval/
+│   ├── filters/             # 租户、权限、时间与版本过滤
+│   └── hybrid/              # 关键词 + 向量融合
+├── snapshots/               # 备份、恢复和索引重建
+└── evals/                   # Recall@K、延迟与越权回归
+```
+
+| 分层 | 职责 | 失败边界 |
+| --- | --- | --- |
+| `ingestion/` | 稳定 `chunk_id` 分块、模型版本化与幂等 upsert | 模型版本不一致的向量不得混入同索引 |
+| `retrieval/filters/` | 先做租户、权限、版本过滤再检索 | 跨租户命中即无条件拦截 |
+| `evals/` | 回归 Recall@K、延迟与越权用例 | Recall 或越权回归不达标不得切流 |
+
+`retrieval/hybrid.py` 把关键词匹配与向量分数融合，并拒绝无效/跨租户记录；可独立运行：
+
+```python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Hit:
+    doc_id: str
+    tenant: str
+    vector_score: float
+    keyword_hit: bool
+    deleted: bool = False
+
+def hybrid_rank(query_terms: set[str], chunks: list[dict], tenant: str) -> list[tuple[str, float]]:
+    ranked = []
+    for chunk in chunks:
+        # 权限、租户和删除状态属于硬条件，任何打分都不能覆盖
+        if chunk["tenant"] != tenant or chunk["deleted"]:
+            continue
+        keyword = 1.0 if query_terms & set(chunk["tokens"]) else 0.0
+        # 0.7/0.3 只是可调起点，最终权重应由离线评测集决定
+        score = 0.7 * chunk["vector_score"] + 0.3 * keyword
+        ranked.append((chunk["doc_id"], score))
+    ranked.sort(key=lambda row: (-row[1], row[0]))
+    return ranked
+
+chunks = [
+    {"doc_id": "a1", "tenant": "acme", "tokens": ["退款", "规则"], "vector_score": 0.92, "deleted": False},
+    {"doc_id": "a2", "tenant": "acme", "tokens": ["退款", "流程"], "vector_score": 0.74, "deleted": False},
+    {"doc_id": "a3", "tenant": "acme", "tokens": ["退款"], "vector_score": 0.99, "deleted": True},
+    {"doc_id": "b1", "tenant": "beta", "tokens": ["退款"], "vector_score": 1.00, "deleted": False},
+]
+rows = hybrid_rank({"退款", "规则"}, chunks, "acme")
+assert [doc_id for doc_id, _ in rows] == ["a1", "a2"]
+print(f"top1={rows[0][0]} score={rows[0][1]:.3f} count={len(rows)}")
+```
+
+预期输出：
+
+```text
+top1=a1 score=0.944 count=2
+```
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **配置隔离**：数据库/向量服务 DSN、嵌入服务 API Key 与快照存储凭据走密钥中心；`.env.example` 不含真实值。
+- [ ] **可观测**：记录 `trace_id`、租户、集合版本、召回数、过滤后候选数、检索延迟与降级路径，查询文本按合规策略脱敏。
+- [ ] **稳定性**：嵌入和数据库调用设超时/重试；upsert 以 `tenant + source + chunk_hash` 幂等；重排/向量服务失败时回退关键词检索。
+- [ ] **安全底线**：物理或逻辑分区隔离租户，权限过滤与本库过滤不可只靠前端；查询强制租户条件，删除同步到向量索引。
+- [ ] **备份恢复**：保留版本化快照与原始文档索引；重建先写新集合，完成数量、哈希和 Recall@K 校验后再切别名。
+- [ ] **CI 门禁**：评测越权、已删除内容、空向量、重复 chunk、Top-K 稳定排序与快照恢复，全部纳入回归。
+
+**可测验收**：① 注入 100 条跨租户高相似向量，越权召回保持 0；② 删除文档后 1 个同步周期内不可召回，从快照恢复后 Recall@K 与基线一致。
+
+简历量化表述：实现带租户硬过滤与混合打分的向量检索管线，在 100 条跨租户诱饵下保持越权召回 0，并把恢复校验纳入离线评测。
+
 ---
 
 ## 附录

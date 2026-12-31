@@ -71,9 +71,11 @@ grep "Max open files" /proc/$(pgrep -f my-api)/limits
 
 #### 深度补强：高并发读路径的多级缓存与 Caffeine
 
-并发能力不只由线程模型决定，还由请求最终落到哪里决定。每次请求都穿透到数据库，即使 Netty 或 epoll 能接住连接，数据库连接池和磁盘也会先成为瓶颈。多级缓存通常把浏览器/CDN、进程内缓存、Redis 等分布式缓存和数据库分层：读请求先看最近一层，未命中再回源；写请求要明确失效顺序。层级越多，命中路径越快，但一致性、内存上限和可观测性也越复杂。
+- 并发能力不只由线程模型决定，还由请求最终落到哪里决定。 每次请求都穿透到数据库，即使 Netty 或 epoll 能接住连接，数据库连接池和磁盘也会先成为瓶颈。 多级缓存通常把浏览器/CDN、进程内缓存、Redis 等分布式缓存和数据库分层：读请求先看最近一层，未命中再回源；写请求要明确失效顺序。
+- 层级越多，命中路径越快，但一致性、内存上限和可观测性也越复杂。
 
-进程内缓存适合放变化不频繁、单实例可容忍短暂不一致的小对象。Caffeine 是 JVM 常用的高性能本地缓存，使用近似 W-TinyLFU 的准入与淘汰策略，适合在热点数据上减少 Redis 往返。它支持按容量或权重限制、`expireAfterWrite`、`expireAfterAccess`、`refreshAfterWrite`、加载器和统计：
+- 进程内缓存适合放变化不频繁、单实例可容忍短暂不一致的小对象。 Caffeine 是 JVM 常用的高性能本地缓存，使用近似 W-TinyLFU 的准入与淘汰策略，适合在热点数据上减少 Redis 往返。
+- 它支持按容量或权重限制、`expireAfterWrite`、`expireAfterAccess`、`refreshAfterWrite`、加载器和统计：
 
 ```java
 Cache<String, UserView> cache = Caffeine.newBuilder()
@@ -84,13 +86,17 @@ Cache<String, UserView> cache = Caffeine.newBuilder()
 UserView user = cache.get(userId, id -> loadFromDb(id));
 ```
 
-Caffeine 的缓存是每个 JVM 自己的一份，不是集群共享缓存。滚动发布时不同实例可能持有不同版本；本地缓存也不适合放权限、余额等要求强一致的唯一真相。容量必须设上限，key 要带租户和版本，value 不应保存请求级可变对象或巨大对象。`refreshAfterWrite` 只是触发刷新，刷新失败和并发加载要有保护；`LoadingCache` 的加载函数不能做无界重试，否则缓存未命中会放大数据库压力。
+- Caffeine 的缓存是每个 JVM 自己的一份，不是集群共享缓存。 滚动发布时不同实例可能持有不同版本；本地缓存也不适合放权限、余额等要求强一致的唯一真相。 容量必须设上限，key 要带租户和版本，value 不应保存请求级可变对象或巨大对象。
+- `refreshAfterWrite` 只是触发刷新，刷新失败和并发加载要有保护；`LoadingCache` 的加载函数不能做无界重试，否则缓存未命中会放大数据库压力。
 
-缓存穿透、缓存击穿、缓存雪崩要分开处理。缓存穿透是查不存在的数据，缓存和数据库都没有，常见防线是参数校验、短 TTL 的负缓存、Bloom Filter 和限流；负缓存要防止大量随机 ID 占满内存，布隆过滤器有误判且删除需要额外设计。缓存击穿是某个热点 key 过期时大量请求同时回源，可用单飞/互斥重建、逻辑过期、提前刷新和 stale-while-revalidate，让一个请求重建、其他请求短暂读旧值。缓存雪崩是大量 key 同时过期或缓存服务故障，应加 TTL 抖动、分批预热、多级缓存、熔断降级、容量告警和恢复限流。
+- 缓存穿透、缓存击穿、缓存雪崩要分开处理。 缓存穿透是查不存在的数据，缓存和数据库都没有，常见防线是参数校验、短 TTL 的负缓存、Bloom Filter 和限流；负缓存要防止大量随机 ID 占满内存，布隆过滤器有误判且删除需要额外设计。
+- 缓存击穿是某个热点 key 过期时大量请求同时回源，可用单飞/互斥重建、逻辑过期、提前刷新和 stale-while-revalidate，让一个请求重建、其他请求短暂读旧值。 缓存雪崩是大量 key 同时过期或缓存服务故障，应加 TTL 抖动、分批预热、多级缓存、熔断降级、容量告警和恢复限流。
 
 多级缓存要把每一层的命中率、回源量、加载延迟、错误率和容量画在同一张图上。没有数据的缓存命中不代表业务正确，可能是负缓存策略过宽；命中率很高但 P99 差，可能是单次回源拖慢。缓存只是读路径优化，不是数据库的永久替代，核心数据仍需唯一约束、事务和可恢复备份。
-
 ### 第 2 课 `【核心必学】` Socket、Accept 队列与全连接溢出丢包（`backlog`）
+#### 核心内容
+
+**一句话：Socket、Accept 队列与全连接溢出丢包（backlog）。**
 
 TCP 三次握手完成后，连接并非立刻交付给业务进程，而是在内核经历两个独立队列，类似餐厅“门口取号等座区”和“迎宾台已领号等带位区”：
 
@@ -105,6 +111,8 @@ TCP 三次握手完成后，连接并非立刻交付给业务进程，而是在�
 
 - **半连接队列（SYN Queue）**：存放收到 `SYN` 但未完成第三次握手的连接。面对 SYN Flood 耗尽队列时，启用 `net.ipv4.tcp_syncookies = 1` 可通过无状态加密 Cookie 验证合法握手。
 - **全连接队列（Accept Queue）**：存放已完成三次握手、等待进程调用 `accept()` 取走的连接。**实际容量 = `min(代码 listen(backlog), net.core.somaxconn)`**。仅在 Nginx 中写 `listen 80 backlog=65535;` 而不提高 `somaxconn`，实际容量仍会被内核截断。
+#### 核查与边界
+
 - **Go 与 Java 的默认行为提醒**：Go 标准库 `net.Listen` 会读取 `/proc/sys/net/core/somaxconn` 作为默认 backlog；Netty `ServerBootstrap.option(ChannelOption.SO_BACKLOG, 4096)` 也同样受限于 `somaxconn`。具体默认值以对应版本源码与官方文档为准。
 
 **错误写法 vs 正确写法（Nginx 与内核 `somaxconn` 配平）**：
@@ -129,8 +137,10 @@ server {
 1. `ss -lnt '( sport = :8080 )'`：对比 `Recv-Q`（当前排队数）与 `Send-Q`（队列上限），若 `Recv-Q` 持续接近或等于 `Send-Q` 说明 `accept()` 消费不过来或队列过小。
 2. `nstat -az TcpExtListenOverflows TcpExtListenDrops TcpExtSyncookiesFailed`：计数持续增长即可确认存在队列溢出丢包。
 3. 若进程 CPU 未满但 `accept()` 迟缓，检查是否阻塞在主线程、GC STW 或同步日志锁上。
-
 ### 第 3 课 `【核心必学】` `TIME_WAIT` 与 `CLOSE_WAIT`：排障一眼定生死
+#### 核心内容
+
+**一句话：TIME_WAIT 与 CLOSE_WAIT：排障一眼定生死。**
 
 执行 `ss -s` 或 `ss -tan | awk 'NR>1{print $1}' | sort | uniq -c` 时，状态分布直接指出责任方：
 
@@ -193,7 +203,6 @@ func goodFetch(ctx context.Context, url string) ([]byte, error) {
     return io.ReadAll(io.LimitReader(resp.Body, 4<<20)) // 限制最大响应体防 OOM
 }
 ```
-
 ### 第 4 课 `【核心必学】` Nagle 算法、`TCP_NODELAY` 与粘包/半包真相
 
 TCP 是面向字节流、无消息边界的协议，好比连续水流，不存在物理意义上的“数据包 A”与“数据包 B”分隔符。所谓“粘包 / 半包”，本质是应用层未定义消息帧边界，而内核与网络设备可任意合并或拆分发送段。
@@ -206,7 +215,7 @@ TCP 是面向字节流、无消息边界的协议，好比连续水流，不存�
 | **分隔符切帧** | 末尾加 `\r\n` 或 `\r\n\r\n` | 人类可读，便于 `curl` 调试 | 载荷需转义，适合文本协议（HTTP Header、Redis RESP） |
 | **长度前缀（推荐）** | `[4B 大端长度][N 字节载荷]` | 二进制安全、零转义、易防超大包 | 需配合最大帧长校验防 OOM（gRPC / Kafka / RPC 通用） |
 
-**40ms 延迟幽灵**：当发送端开启 **Nagle 算法**（积攒小包等待前一个 ACK）且接收端开启 **Delayed ACK**（等待 40ms 尝试搭车确认）时，交互式“写小头 + 写小体 → 等响应”会出现周期性 **40ms** 尖刺。RPC、IM 与数据库客户端通常显式设置 `TCP_NODELAY = 1` 关闭 Nagle。
+- **40ms 延迟幽灵**：当发送端开启 **Nagle 算法**（积攒小包等待前一个 ACK）且接收端开启 **Delayed ACK**（等待 40ms 尝试搭车确认）时，交互式“写小头 + 写小体 → 等响应”会出现周期性 **40ms** 尖刺。 RPC、IM 与数据库客户端通常显式设置 `TCP_NODELAY = 1` 关闭 Nagle。
 
 **Python 长度前缀封包与防半包解包示例**：
 
@@ -310,7 +319,10 @@ Client ◄─ CCS/Fin ──────────────── Server
 Client ── HTTP 加密请求 ──────────► Server
 ```
 
-**安全红线（0-RTT Early Data）**：TLS 1.3 会话恢复支持在首个航班携带 `0-RTT` 数据，但该早期数据**不具备天然防重放保护**。若允许写接口（下单、扣款、发消息、修改密码）走 `0-RTT`，中间人重放抓到的 TLS 报文即可造成双倍扣款。Nginx 生产配置中如需启用 `ssl_early_data on;`，仅允许纯只读且绝对幂等的请求，并在上游校验 `Early-Data: 1` 请求头予以拒绝写操作（返 `425 Too Early`）。
+#### 安全红线（0-RTT Early Data）
+
+- TLS 1.3 会话恢复支持在首个航班携带 `0-RTT` 数据，但该早期数据**不具备天然防重放保护**。 若允许写接口（下单、扣款、发消息、修改密码）走 `0-RTT`，中间人重放抓到的 TLS 报文即可造成双倍扣款。
+- Nginx 生产配置中如需启用 `ssl_early_data on;`，仅允许纯只读且绝对幂等的请求，并在上游校验 `Early-Data: 1` 请求头予以拒绝写操作（返 `425 Too Early`）。
 
 ```nginx
 # Nginx TLS 1.3 安全基线示例（版本特性以 Nginx 与 OpenSSL 官方最新文档为准）
@@ -321,10 +333,9 @@ ssl_session_timeout 10m;
 ssl_session_tickets off; # 多节点未同步轮换票据密钥时建议关闭以保 PFS
 ssl_early_data off;      # 涉及写操作接口默认关闭 0-RTT
 ```
-
 ### 第 8 课 `【核心必学】` mTLS（双向认证）与证书轮换自动化
 
-普通 HTTPS 仅验证服务端身份；零信任微服务内网的 **mTLS（Mutual TLS）** 要求客户端与服务端双方交换并校验数字证书，使未经授权的内网机器即便绕过网络策略也无法完成 TLS 握手。常见落地方式包括 Envoy / Istio 服务网格 Sidecar 自动注入，或支付/银行回调网关的双向证书校验。
+- 普通 HTTPS 仅验证服务端身份；零信任微服务内网的 **mTLS（Mutual TLS）** 要求客户端与服务端双方交换并校验数字证书，使未经授权的内网机器即便绕过网络策略也无法完成 TLS 握手。 常见落地方式包括 Envoy / Istio 服务网格 Sidecar 自动注入，或支付/银行回调网关的双向证书校验。
 
 ```nginx
 # Nginx 开启 mTLS 双向认证示例
@@ -359,11 +370,15 @@ HTTP/3（RFC 9114）将加密、拥塞控制与可靠传输整体构建在 UDP �
 2. **传输与加密融合**：握手内置 TLS 1.3，新连接 1-RTT 建连，缩短移动网络首字节耗时。
 3. **连接迁移**：设备切换网络导致源 IP/端口变更时，只要 `Connection ID` 不变且地址验证通过，会话与下载无需重连。
 
-**生产部署避坑**：部分老旧企业防火墙或运营商对 UDP `443` 限速或拦截，网关必须通过响应头 `Alt-Svc: h3=":443"; ma=86400` 协商升级，并保留 TCP HTTP/2 自动回退。同时留意 Linux UDP 缓冲与 GSO/GRO  offload 配置，否则高 PPS 下 UDP 协议栈 CPU 开销可能高于成熟 TCP。
+- **生产部署避坑**：部分老旧企业防火墙或运营商对 UDP `443` 限速或拦截，网关必须通过响应头 `Alt-Svc: h3=":443"; ma=86400` 协商升级，并保留 TCP HTTP/2 自动回退。
+- 同时留意 Linux UDP 缓冲与 GSO/GRO  offload 配置，否则高 PPS 下 UDP 协议栈 CPU 开销可能高于成熟 TCP。
 
 ### 第 11 课 `【核心必学】` 背压（Backpressure）、优雅限流与优雅停机（Graceful Shutdown）
+#### 核心内容
 
-当上游以 `10,000 QPS` 持续涌入而下游数据库只能稳定消化 `3,000 QPS` 时，**无界内存队列**只会把“快失败”拖成“延迟飙升 + OOM Kill 整进程崩溃”。正确架构是：**有界队列 + 明确拒绝（HTTP `429` / gRPC `RESOURCE_EXHAUSTED`）+ 快速超时（Fail-Fast）**。
+**一句话：背压（Backpressure）、优雅限流与优雅停机（Graceful。**
+
+- 当上游以 `10,000 QPS` 持续涌入而下游数据库只能稳定消化 `3,000 QPS` 时，**无界内存队列**只会把“快失败”拖成“延迟飙升 + OOM Kill 整进程崩溃”。 正确架构是：**有界队列 + 明确拒绝（HTTP `429` / gRPC `RESOURCE_EXHAUSTED`）+ 快速超时（Fail-Fast）**。
 
 **零 502 优雅停机 4 步时序（收到 `SIGTERM` 后）**：
 
@@ -403,11 +418,14 @@ if err := srv.Shutdown(ctx); err != nil { // ③ 停止接新连，等待存量�
 
 #### 深度补强：双写一致性、延时双删与可接受的最终一致
 
-数据库和缓存双写最难的不是“先写谁”，而是两个系统没有共同事务。常见 Cache Aside 流程是更新数据库后删除缓存，让下一次读自然回填；如果写缓存而不是删除，并发写可能让旧值覆盖新值，而且更新多个缓存字段时会出现部分成功。删除缓存同样有窗口：更新数据库后删除失败，旧缓存就会继续被读取；删除成功但读请求在数据库提交前回填旧值，也会产生短暂不一致。
+- 数据库和缓存双写最难的不是“先写谁”，而是两个系统没有共同事务。 常见 Cache Aside 流程是更新数据库后删除缓存，让下一次读自然回填；如果写缓存而不是删除，并发写可能让旧值覆盖新值，而且更新多个缓存字段时会出现部分成功。
+- 删除缓存同样有窗口：更新数据库后删除失败，旧缓存就会继续被读取；删除成功但读请求在数据库提交前回填旧值，也会产生短暂不一致。
 
-一个常被提到的办法是延时双删：更新前删一次缓存，更新数据库，延迟一段时间再删一次，试图清掉并发读回填的旧值。它只能降低特定窗口内的概率，不能证明强一致：延迟任务可能失败或重复、数据库主从延迟可能比延迟时间更长、第二次删除前又会有新的回填、实例时钟和调度也可能漂移。延时双删需要持久化重试、幂等删除和监控，且应配合较短 TTL 与版本号；它不是“加了 sleep 就不会脏读”的银弹。
+- 一个常被提到的办法是延时双删：更新前删一次缓存，更新数据库，延迟一段时间再删一次，试图清掉并发读回填的旧值。 它只能降低特定窗口内的概率，不能证明强一致：延迟任务可能失败或重复、数据库主从延迟可能比延迟时间更长、第二次删除前又会有新的回填、实例时钟和调度也可能漂移。
+- 延时双删需要持久化重试、幂等删除和监控，且应配合较短 TTL 与版本号；它不是“加了 sleep 就不会脏读”的银弹。
 
-更可靠的工程做法是把数据库作为真相源，用 Binlog/CDC 或事务 Outbox 异步删除/更新缓存，删除失败可重试，事件带主键和版本；消费端用版本号拒绝旧消息覆盖新值。需要“读自己写”的场景，可在同一请求内读主库或等待复制位点；跨服务强一致则要明确是否真的需要，必要时使用事务、锁定资源或让业务接受短暂最终一致。无论选哪种，都别把数据库事务和 Redis 写入包在一个本地事务里，网络失败时无法回滚两边。
+- 更可靠的工程做法是把数据库作为真相源，用 Binlog/CDC 或事务 Outbox 异步删除/更新缓存，删除失败可重试，事件带主键和版本；消费端用版本号拒绝旧消息覆盖新值。 需要“读自己写”的场景，可在同一请求内读主库或等待复制位点；跨服务强一致则要明确是否真的需要，必要时使用事务、锁定资源或让业务接受短暂最终一致。
+- 无论选哪种，都别把数据库事务和 Redis 写入包在一个本地事务里，网络失败时无法回滚两边。
 
 | 方案 | 一致性强度 | 主要代价 | 适用判断 |
 |---|---|---|---|
@@ -417,20 +435,21 @@ if err := srv.Shutdown(ctx); err != nil { // ③ 停止接新连，等待存量�
 | 读写主库/锁 | 更强但影响吞吐 | 延迟、锁竞争、可用性下降 | 金额等必须读己写的窄路径 |
 
 验证时模拟删除失败、数据库提交延迟、缓存回填并发和重复事件，观察最终值何时收敛、是否出现过期版本覆盖。为缓存条目设置合理 TTL、最大容量和 key 前缀，避免不同租户串数据；删除操作要幂等，日志要能追到版本与来源。最终一致不是“随便不一致”，而是明确允许的时间窗口和可检测的恢复机制。
-
 ## 阶段三：IO 多路复用、Reactor 与 `io_uring`（第 12–17 课）
 
 ### 第 12 课 `【核心必学】` 互动对比器：BIO / NIO / `epoll` / Reactor / `io_uring` 与内存估算
+**一句话：不同连接规模和延迟目标对应不同的内核开销与内存模型。**
 
 不同连接规模和延迟目标对应不同的内核开销与内存模型。使用下方工具直观测算缓冲内存与模型取舍：
 
 <!-- WIDGET:io_model_lab -->
 
+- BIO、NIO、epoll、Reactor 和 io_uring 是不同层的概念，不能混着背。
+- BIO 是每连接阻塞读写，编程简单但线程/栈成本高；Java NIO 用 Channel、Selector 和 Buffer 做非阻塞多路复用；Linux epoll 是内核事件通知机制，适合大量空闲连接，关注就绪事件，Level/Edge 触发语义不同；Reactor 是基于事件循环的架构模式，把 I/O 就绪、解码、业务和写出分阶段，可由单线程或多线程 EventLoop 实现；io_uring 是较新的 Linux 异步 I/O 接口，提交/完成队列减少系统调用和拷贝，但并非所有平台/内核都可用，生态和调试成本要评估。
 
-BIO、NIO、epoll、Reactor 和 io_uring 是不同层的概念，不能混着背。BIO 是每连接阻塞读写，编程简单但线程/栈成本高；Java NIO 用 Channel、Selector 和 Buffer 做非阻塞多路复用；Linux epoll 是内核事件通知机制，适合大量空闲连接，关注就绪事件，Level/Edge 触发语义不同；Reactor 是基于事件循环的架构模式，把 I/O 就绪、解码、业务和写出分阶段，可由单线程或多线程 EventLoop 实现；io_uring 是较新的 Linux 异步 I/O 接口，提交/完成队列减少系统调用和拷贝，但并非所有平台/内核都可用，生态和调试成本要评估。
-
-内存估算要算总账：每个线程有栈（默认可能 1MB 级别，按 JVM/OS 配置）、连接缓冲区、请求队列、TLS 状态和业务对象；1 万连接 × 每连接 10KB 缓冲就是 100MB，线程栈另算，不能只看“连接数”。压测比较 BIO 线程模型和 NIO 事件循环时，测并发连接、吞吐、p95/p99、上下文切换、CPU、堆外内存和文件描述符上限，确认瓶颈是网络还是业务。验收产出是一张对比表和内存预算：模型、线程/队列、每连接成本、适用连接数、失败时的背压；错误做法是把 epoll/io_uring 当作“一定快”，或无限接收请求却没有队列上限和隔离。
-
+- 内存估算要算总账：每个线程有栈（默认可能 1MB 级别，按 JVM/OS 配置）、连接缓冲区、请求队列、TLS 状态和业务对象；1 万连接 × 每连接 10KB 缓冲就是 100MB，线程栈另算，不能只看“连接数”。
+- 压测比较 BIO 线程模型和 NIO 事件循环时，测并发连接、吞吐、p95/p99、上下文切换、CPU、堆外内存和文件描述符上限，确认瓶颈是网络还是业务。
+- 验收产出是一张对比表和内存预算：模型、线程/队列、每连接成本、适用连接数、失败时的背压；错误做法是把 epoll/io_uring 当作“一定快”，或无限接收请求却没有队列上限和隔离。
 ### 第 13 课 `【核心必学】` Linux 5 种 IO 模型（阻塞 / 非阻塞 / 多路复用 / 信号驱动 / 异步）
 
 理解任何网络 IO 模型只需拆解一次 `recv()` 的两个阶段：**阶段一（等待数据抵达内核 Socket 缓冲区）** 与 **阶段二（将数据从内核态拷贝到用户态缓冲区）**。
@@ -498,7 +517,10 @@ Boss Reactor (1~2 线程)
                                               独立业务线程池 (DB / RPC / 加解密)
 ```
 
-**EventLoop 阻塞红线**：1 个 EventLoop 线程往往同时托管数千条活跃连接。如果在 EventLoop 上执行同步 SQL 查询、阻塞 HTTP 调用、`Thread.sleep()`、大 JSON 解析或重度加密压缩，整条线程上的数千名用户会同时卡死并触发连锁超时。重 CPU 或阻塞 IO 任务一律丢进独立业务线程池或更换真异步驱动。
+#### EventLoop 阻塞红线
+
+- 1 个 EventLoop 线程往往同时托管数千条活跃连接。 如果在 EventLoop 上执行同步 SQL 查询、阻塞 HTTP 调用、`Thread.sleep()`、大 JSON 解析或重度加密压缩，整条线程上的数千名用户会同时卡死并触发连锁超时。
+- 重 CPU 或阻塞 IO 任务一律丢进独立业务线程池或更换真异步驱动。
 
 ### 第 17 课 `【核心必学】` Linux `io_uring` 简介：共享环形队列与极低系统调用开销
 
@@ -512,10 +534,14 @@ Boss Reactor (1~2 线程)
 ## 阶段四：三大现代后端网络框架对照与零拷贝（第 18–22 课）
 
 ### 第 18 课 `【核心必学】` Java `Netty` 核心抽象（`EventLoop / Channel / ByteBuf / Pipeline`）
+#### 核心内容
 
-Netty 将底层 `NIO / epoll` 抽象为四个协作组件：`Channel`（连接）、`EventLoop`（单线程循环调度器）、`ChannelPipeline`（入站/出站责任链：拆包器 → TLS → 编解码 → 业务 Handler）与 `ByteBuf`（分离读写指针 `readerIndex` / `writerIndex`，免去 JDK `ByteBuffer.flip()`）。
+**一句话：Java Netty 核心抽象（EventLoop / Channel。**
 
-**头号内存杀手（堆外 DirectBuffer 泄漏）**：Netty 默认使用池化堆外直接内存并基于引用计数 `refCnt` 手动释放。使用原始 `ChannelInboundHandlerAdapter` 时若漏调 `ReferenceCountUtil.release(msg)`，JVM 堆监控看似健康但容器 RSS 会持续上涨直至 cgroup OOM（Exit 137）。
+- Netty 将底层 `NIO / epoll` 抽象为四个协作组件：`Channel`（连接）、`EventLoop`（单线程循环调度器）、`ChannelPipeline`（入站/出站责任链：拆包器 → TLS → 编解码 → 业务 Handler）与 `ByteBuf`（分离读写指针 `readerIndex` / `writerIndex`，免去 JDK `ByteBuffer.flip()`）。
+
+- **头号内存杀手（堆外 DirectBuffer 泄漏）**：Netty 默认使用池化堆外直接内存并基于引用计数 `refCnt` 手动释放。
+- 使用原始 `ChannelInboundHandlerAdapter` 时若漏调 `ReferenceCountUtil.release(msg)`，JVM 堆监控看似健康但容器 RSS 会持续上涨直至 cgroup OOM（Exit 137）。
 
 ```java
 // ❌ 错误：继承 ChannelInboundHandlerAdapter 后提前 return，未释放 ByteBuf 引用计数
@@ -544,13 +570,18 @@ public class SafeHandler extends SimpleChannelInboundHandler<ByteBuf> {
 }
 ```
 
-**排障提示**：排查疑似堆外泄漏时，在测试环境添加 JVM 参数 `-Dio.netty.leakDetection.level=paranoid` 捕获精确分配栈，定位后恢复默认 `simple` 避免影响线上吞吐。
+#### 排障提示
+
+排查疑似堆外泄漏时，在测试环境添加 JVM 参数 `-Dio.netty.leakDetection.level=paranoid` 捕获精确分配栈，定位后恢复默认 `simple` 避免影响线上吞吐。
 
 #### 深度补强：`LengthFieldBasedFrameDecoder` 如何拆开粘包与半包
 
-TCP 是字节流，不保留应用消息边界。发送端连续写两条消息，接收端可能一次读到一条半，也可能一次读到三条；如果协议用固定头部中的长度字段描述消息体，Netty 的 `LengthFieldBasedFrameDecoder` 就负责在字节流里找到完整帧、处理半包、丢弃或拒绝超长帧。它不是业务反序列化器，解出来的 `ByteBuf` 还要校验魔数、版本、类型和 payload。
+- TCP 是字节流，不保留应用消息边界。 发送端连续写两条消息，接收端可能一次读到一条半，也可能一次读到三条；如果协议用固定头部中的长度字段描述消息体，Netty 的 `LengthFieldBasedFrameDecoder` 就负责在字节流里找到完整帧、处理半包、丢弃或拒绝超长帧。
+- 它不是业务反序列化器，解出来的 `ByteBuf` 还要校验魔数、版本、类型和 payload。
 
-构造器最重要的五个参数是 `maxFrameLength`、`lengthFieldOffset`、`lengthFieldLength`、`lengthAdjustment`、`initialBytesToStrip`。例如协议头为 2 字节类型、4 字节大端长度、payload 紧随其后，长度值表示 payload 长度：长度字段偏移为 2，长度为 4，调整值为 0，若要直接得到 payload 就 strip 6 字节。若长度字段包含头部自身，调整值要根据 Netty 的公式设成负的头部长度；参数算错时表现为帧太长、帧太短或一直等不到数据，应该用单元测试覆盖边界字节。
+- 构造器最重要的五个参数是 `maxFrameLength`、`lengthFieldOffset`、`lengthFieldLength`、`lengthAdjustment`、`initialBytesToStrip`。
+- 例如协议头为 2 字节类型、4 字节大端长度、payload 紧随其后，长度值表示 payload 长度：长度字段偏移为 2，长度为 4，调整值为 0，若要直接得到 payload 就 strip 6 字节。
+- 若长度字段包含头部自身，调整值要根据 Netty 的公式设成负的头部长度；参数算错时表现为帧太长、帧太短或一直等不到数据，应该用单元测试覆盖边界字节。
 
 ```java
 LengthFieldBasedFrameDecoder decoder =
@@ -564,10 +595,11 @@ pipeline.addLast("frame", decoder);
 pipeline.addLast("handler", new BusinessHandler());
 ```
 
-协议安全不能只靠 `maxFrameLength`。攻击者可以发送一个看似合法但极大的长度，或用负长度、长度溢出、永不满足的半包拖住内存；应在解码前限制单连接缓冲、设置读空闲超时、对超长帧记录并关闭连接，异常路径释放 `ByteBuf`。`LengthFieldBasedFrameDecoder` 支持丢弃过长帧等模式，但默认行为和控制参数要按版本核对；业务 handler 不能假设 `ByteBuf` 已被复制成独立对象，异步处理前要 `retain` 或复制。
+- 协议安全不能只靠 `maxFrameLength`。 攻击者可以发送一个看似合法但极大的长度，或用负长度、长度溢出、永不满足的半包拖住内存；应在解码前限制单连接缓冲、设置读空闲超时、对超长帧记录并关闭连接，异常路径释放 `ByteBuf`。
+- `LengthFieldBasedFrameDecoder` 支持丢弃过长帧等模式，但默认行为和控制参数要按版本核对；业务 handler 不能假设 `ByteBuf` 已被复制成独立对象，异步处理前要 `retain` 或复制。
 
-编码端通常配套 `LengthFieldPrepender`，但两端的字节序、长度含义、魔数和版本必须完全一致；HTTP/2、WebSocket 等已有标准帧协议时不要自定义长度头。验证时用一次发送完整帧、逐字节发送、把两个帧粘在一个 buffer、长度超过上限、payload 为空和异常长度等场景测试，检查是否精确切分、无内存泄漏、异常连接能被隔离。
-
+- 编码端通常配套 `LengthFieldPrepender`，但两端的字节序、长度含义、魔数和版本必须完全一致；HTTP/2、WebSocket 等已有标准帧协议时不要自定义长度头。
+- 验证时用一次发送完整帧、逐字节发送、把两个帧粘在一个 buffer、长度超过上限、payload 为空和异常长度等场景测试，检查是否精确切分、无内存泄漏、异常连接能被隔离。
 ### 第 19 课 `【核心必学】` Go `netpoller` + Goroutine：用同步写法享异步性能
 
 Go 运行时在标准库 `net` 包底层封装了跨平台的 **`netpoller`**（Linux 下为 `epoll`，macOS 为 `kqueue`，Windows 为 `IOCP`），并与 **`GMP` 调度器** 无缝联动：
@@ -685,6 +717,171 @@ export default function () {
 
 > **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：围绕 SQLite WAL、连接超时和重试设计压测。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用 Go 写一个有界并发网关并压测 1000 次请求，验证慢请求、令牌桶和并发槽位触发 `429 + Retry-After`，同时收集 P99 与连接回收指标，防止 goroutine 无界增长。
+
+**Lv1｜零基础最小版**
+
+**要求**：Go 1.23+。先建目录：
+
+```powershell
+mkdir netio-backpressure-lab
+cd netio-backpressure-lab
+```
+
+保存为 `main.go`。令牌桶控制平均速率，长度为 4 的信号量限制在途请求，两者任一满都快速拒绝：
+
+```go
+package main
+import (
+	"encoding/json"
+	"log"
+	"net/http"
+	"sync/atomic"
+	"time"
+)
+var inflight atomic.Int64
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(body)
+}
+func limited(next http.Handler, slots chan struct{}, tokens <-chan time.Time) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-tokens:
+		default:
+			w.Header().Set("Retry-After", "1")
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate_limited"})
+			return
+		}
+		select {
+		case slots <- struct{}{}: // 并发槽位是第二个闸门，限速通过后仍不能超过同时在途数
+			inflight.Add(1)
+			defer func() { inflight.Add(-1); <-slots }() // 处理结束必须释放槽位，否则泄漏几次后服务会永久返回 busy
+			next.ServeHTTP(w, r)
+		default:
+			w.Header().Set("Retry-After", "1")
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "busy"})
+		}
+	})
+}
+func main() {
+	tokens := make(chan time.Time, 20) // 令牌桶初始容量为 20，允许短突发同时总量持续受限
+	for i := 0; i < 20; i++ {
+		tokens <- time.Now()
+	}
+	ticker := time.NewTicker(20 * time.Millisecond) // 定时器匀速补充令牌，用有界 channel 实现非阻塞限速
+	defer ticker.Stop()
+	stop := make(chan struct{})
+	defer close(stop)
+	go func() {
+		for {
+			select {
+			case tick := <-ticker.C:
+				select { case tokens <- tick: default: }
+			case <-stop:
+				return
+			}
+		}
+	}()
+	mux := http.NewServeMux()
+	work := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(80 * time.Millisecond)
+		writeJSON(w, http.StatusOK, map[string]string{"status": "done"})
+	})
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]int64{"inflight": inflight.Load()})
+	})
+	mux.Handle("/work", limited(work, make(chan struct{}, 4), tokens))
+	log.Println("listening on 127.0.0.1:8080")
+	log.Fatal(http.ListenAndServe("127.0.0.1:8080", mux))
+}
+```
+
+**运行**：
+
+```powershell
+go run main.go
+curl.exe -i http://127.0.0.1:8080/work
+curl.exe -i http://127.0.0.1:8080/healthz
+```
+
+**预期输出**：单个 `/work` 在约 80ms 后返回 `HTTP/1.1 200 OK` 与 `{"status":"done"}`；`/healthz` 不经过限流中间件，返回 `{"inflight":0}` 且压测时仍可探测。短时间并发超过 4 个槽位或令牌耗尽时返回 `429` 与 `Retry-After: 1`。
+
+**真实报错**：若 429 分支写完响应后忘记 `return`，服务日志会出现 `http: superfluous response.WriteHeader call`，客户端还可能收到两段拼接 JSON。原因是限流中间件继续执行了 `next`；**修法**：拒绝分支立即 `return`，并用 `httptest` 断言只调用一次 `WriteHeader`。
+
+**Lv2｜进阶升级**
+
+**目录**（网关、连接池、有界压测器、报告与运行手册分开）：
+
+```text
+netio-backpressure-lab/
+├── cmd/gateway/main.go
+├── cmd/loadtest/main.go
+├── internal/limit/gate.go
+├── internal/metrics/histogram.go
+├── profiles/rps-50.json
+└── docs/runbook.md
+```
+
+压测器不用“一请求一 goroutine”，而是固定 32 个 worker 从任务通道取活，统计 200/429 与耗时后排序求 P99。新建 `loadtest.go` 时在顶部声明 `package main`，导入 `io`、`net/http`、`sort`、`sync`、`time`，并在 `main()` 中调用 `runLoad`：
+
+```go
+var mu sync.Mutex
+
+func runLoad(target string, total, workers int) (int, int, time.Duration) {
+	jobs := make(chan int, workers)
+	results := make(chan int, total)
+	durations := make([]time.Duration, 0, total)
+	var wg sync.WaitGroup
+	client := &http.Client{Timeout: 2 * time.Second} // 压测客户端也设总超时，防止慢响应拖住 worker 到永久
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for range jobs { // 固定数量 worker 从有界 job channel 消费，控制压测并发
+				started := time.Now()
+				resp, err := client.Get(target + "/work")
+				status := 0
+				if err == nil {
+					status = resp.StatusCode
+					_, _ = io.Copy(io.Discard, resp.Body) // 必须排空响应体，连接才能复用，且要显式关闭
+					_ = resp.Body.Close()
+				}
+				mu.Lock()
+				durations = append(durations, time.Since(started))
+				mu.Unlock()
+				results <- status
+			}
+		}()
+	}
+	for i := 0; i < total; i++ { jobs <- i }
+	close(jobs)
+	wg.Wait()
+	close(results)
+	ok, denied := 0, 0
+	for status := range results {
+		if status == http.StatusOK { ok++ } else if status == http.StatusTooManyRequests { denied++ }
+	}
+	sort.Slice(durations, func(i, j int) bool { return durations[i] < durations[j] })
+	return ok, denied, durations[int(float64(len(durations))*0.99)-1] // 先排序再取索引，得到本次压测的真实 P99
+}
+```
+
+真实项目需把 `durations` 汇聚用互斥锁或按 worker 分片，避免多个 goroutine 同时 append 同一 slice；连接池设置 `MaxIdleConns`、`IdleConnTimeout`，服务端设 ReadHeaderTimeout 与 WriteTimeout。
+
+**Lv3｜准上线加固**
+
+- `.env.example` 只声明监听地址、速率与超时，证书、上游凭据走密钥管理并加入 `.gitignore`；日志不打印完整请求头、Cookie 和连接地址中的用户信息。
+- 每个请求带 `request_id`，JSON 日志记录状态、耗时、槽位使用率和拒绝原因；`/healthz` 查进程，readiness 查监听与限流器，指标暴露 P99、429、goroutine 与空闲连接数。
+- 客户端连接池设上限和空闲回收，上游请求按 context 设总超时；重试只针对幂等请求并带抖动与 `Retry-After`，`SIGTERM` 停止收新连接并等待在途请求。
+- 入参限制方法、路径和请求体大小，所有下游查询参数化并按调用方鉴权；只监听内网，代理头白名单化，限流键避免被伪造 IP 绕过，调试端口禁止公网暴露。
+- CI 跑 1000 请求压测、`-race`、goroutine 泄漏和 429 比例门禁；固定 Go 模块版本与压测参数，镜像发布保留上一版，P99 回退超阈值自动回滚；配套工程见 [Go API 网关骨架](../../projects/mini-http-api-go-starter/README.md)。
+- **验收 1**：1000 次压测中全部 goroutine 在结束后归零，429 响应都带 `Retry-After`，健康检查在压测中仍可在超时内返回。**验收 2**：并发度从 8 提到 200 时 P99 不因排队无界增长，槽位占用稳定不超过 4，客户端无连接泄漏。
+- **简历**：用 Go 实现令牌桶与有界信号量背压网关，固定 worker 压测 1000 请求并建立 goroutine/P99/429 门禁，让高并发过载时快速返回且资源不泄漏。
+
 ## 附录 A：TCP 常用排障命令速查
 
 | 排障场景 | 推荐命令 | 关键判定信号 |
@@ -738,7 +935,8 @@ if __name__ == "__main__":
 #### R3 定向补强 · high-concurrency-net-io-course
 
 ##### 反适用边界：什么时候不要用
-线程多不等于并发高，阻塞磁盘、锁等待或下游连接池满时继续加线程，改用可观测的瓶颈与有界队列。非阻塞 I/O 也没有让 CPU 变快，每连接一次零拷贝不等于业务少复制。把消息无限塞进内存等待发送会造成 OOM；应当设队列上限、背压、降级或拒绝。小服务没有高吞吐压力时改用普通阻塞服务器更易查错，不为“支持百万连接”牺牲正确性。
+- 线程多不等于并发高，阻塞磁盘、锁等待或下游连接池满时继续加线程，改用可观测的瓶颈与有界队列。 非阻塞 I/O 也没有让 CPU 变快，每连接一次零拷贝不等于业务少复制。 把消息无限塞进内存等待发送会造成 OOM；应当设队列上限、背压、降级或拒绝。
+- 小服务没有高吞吐压力时改用普通阻塞服务器更易查错，不为“支持百万连接”牺牲正确性。
 
 ##### 官方工具清单
 - **Linux `ss`、`perf`、`strace` 官方资料**：看连接状态、系统调用和热点；`strace` 有开销，只短时筛选线程。
@@ -825,8 +1023,8 @@ asyncio.run(main())
 
 ### 阶梯 4（深入 → 精通）：交一份可复跑的压测对比报告
 
-用 `wrk` 或 `k6` 压测自有接口，记录并发数、持续时长、**P99**、错误率与实际 QPS；附上改动前后对照组（如启用 Keep-Alive 连接池、调整 backlog、关闭 Nagle 等）以及异常时 `ss -s` / `ss -lnt` 输出。
-**验收**：一页以内 Markdown（含命令、原始输出、结论与未验证项）。无实测数据不要标记“高并发完成”。
+- 用 `wrk` 或 `k6` 压测自有接口，记录并发数、持续时长、**P99**、错误率与实际 QPS；附上改动前后对照组（如启用 Keep-Alive 连接池、调整 backlog、关闭 Nagle 等）以及异常时 `ss -s` / `ss -lnt` 输出。 **验收**：一页以内 Markdown（含命令、原始输出、结论与未验证项）。
+- 无实测数据不要标记“高并发完成”。
 
 ---
 

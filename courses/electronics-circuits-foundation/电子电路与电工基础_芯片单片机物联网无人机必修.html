@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -410,6 +409,94 @@ C1 out 0 100n
 .end</code></pre></div>
 <p>观察 <code>V(out)</code> 曲线在 <code>0.1ms</code> 触发后经 <code>τ = 1ms</code> 上升至 <code>3.3 × 0.632 ≈ 2.09V</code>，约 <code>5ms</code> 稳定在 <code>3.3V</code>，与理论公式完全吻合。</p>
 <hr />
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：给 5V 电源、2.0V 压降 LED 和 10mA 目标电流选一个 E12 限流电阻，并计算实际电流与功率裕量。</p>
+<p><strong>最低版本</strong>：Python 3.12+，仅用标准库；实验只用 5V 以下低压直流，改线前断电。</p>
+<h5 class="sub-h5">Lv1｜零基础最小版（10 分钟跑通）</h5>
+<p><strong>第 1 步｜建目录与文件</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python -c &quot;from pathlib import Path; p=Path(&#x27;r11_circuit/led_sizing.py&#x27;); p.parent.mkdir(parents=True, exist_ok=True); p.touch()&quot;</code></pre></div>
+<p><strong>第 2 步｜复制完整代码</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">E12 = [100, 120, 150, 180, 220, 270, 330, 390,
+       470, 560, 680, 820]
+
+def choose_resistor(supply_v, forward_v, target_ma):
+    # 教学实验只验证 5V 以下直流，超范围直接拒绝。
+    if supply_v &gt; 5.0:
+        raise ValueError(&quot;教学样例只验证 5V 低压直流&quot;)
+    if target_ma &lt;= 0:
+        raise ValueError(&quot;目标电流必须大于 0 mA&quot;)
+    raw = (supply_v - forward_v) / (target_ma / 1000)
+    # 向上取最近 E12，实际电流才不会超过指定目标。
+    candidates = [value for value in E12 if value &gt;= raw]
+    return candidates[0] if candidates else None
+
+def verify(supply_v, forward_v, target_ma, resistor, rated_mw=250):
+    actual_a = (supply_v - forward_v) / resistor
+    power_mw = actual_a ** 2 * resistor * 1000
+    # 功率不超过额定值的一半，给温升与电阻容差留余量。
+    derated = power_mw &lt;= rated_mw * 0.5
+    return {
+        &quot;resistor_ohm&quot;: resistor,
+        &quot;actual_ma&quot;: round(actual_a * 1000, 2),
+        &quot;resistor_power_mw&quot;: round(power_mw, 2),
+        &quot;derated_50pct&quot;: derated,
+    }
+
+resistor = choose_resistor(5.0, 2.0, 10.0)
+assert resistor == 330
+print(verify(5.0, 2.0, 10.0, resistor))</code></pre></div>
+<p><strong>第 3 步｜运行并核对输出</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python r11_circuit/led_sizing.py</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{&#x27;resistor_ohm&#x27;: 330, &#x27;actual_ma&#x27;: 9.09, &#x27;resistor_power_mw&#x27;: 27.27, &#x27;derated_50pct&#x27;: True}</code></pre></div>
+<p><strong>第 4 步｜故意改错看坑（真实报错）</strong>：把目标电流传成 <code>0</code> 会触发 <code>ValueError: 目标电流必须大于 0 mA</code>；修法是在计算前拒绝非正电流，并检查 LED 正向压降小于电源电压。</p>
+<h5 class="sub-h5">Lv2｜进阶升级 + 正规大厂目录结构</h5>
+<p>大厂标准分层目录树：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">hardware-lab/
+├─ firmware/{app,bsp,drivers}
+├─ board/{bom,schematic}
+├─ lab/{calc,measure}
+├─ review/{design,test}
+└─ reports/{build,release}</code></pre></div>
+<p><strong>关键增量代码（批量电路安全门禁）</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class CircuitCase:
+    name: str
+    supply_v: float
+    forward_v: float
+    target_ma: float
+    resistor_ohm: int
+    rated_mw: int
+
+def gate(case):
+    reasons = []
+    # 安全条件逐项记录原因，故障时同时返回停止状态，不能只打印警告。
+    if case.supply_v &gt; 5.0:
+        reasons.append(&quot;not_low_voltage_lab&quot;)
+    if case.forward_v &gt;= case.supply_v:
+        reasons.append(&quot;no_voltage_headroom&quot;)
+    if case.target_ma &lt;= 0:
+        reasons.append(&quot;invalid_current&quot;)
+    current = (case.supply_v - case.forward_v) / case.resistor_ohm
+    power_mw = current ** 2 * case.resistor_ohm * 1000
+    # 额定功率只用到一半，给温升和电阻容差留出 2 倍裕量。
+    if power_mw &gt; case.rated_mw * 0.5:
+        reasons.append(&quot;power_margin_below_2x&quot;)
+    return {&quot;case&quot;: case.name, &quot;current_ma&quot;: round(current * 1000, 2),
+            &quot;status&quot;: &quot;PASS&quot; if not reasons else &quot;STOP&quot;,
+            &quot;reasons&quot;: reasons}
+
+cases = [
+    CircuitCase(&quot;green-led&quot;, 5.0, 2.0, 10.0, 330, 250),
+    CircuitCase(&quot;over-current&quot;, 5.0, 2.0, 30.0, 100, 100),
+]
+print([gate(case) for case in cases])</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[{&#x27;case&#x27;: &#x27;green-led&#x27;, &#x27;current_ma&#x27;: 9.09, &#x27;status&#x27;: &#x27;PASS&#x27;, &#x27;reasons&#x27;: []}, {&#x27;case&#x27;: &#x27;over-current&#x27;, &#x27;current_ma&#x27;: 30.0, &#x27;status&#x27;: &#x27;STOP&#x27;, &#x27;reasons&#x27;: [&#x27;power_margin_below_2x&#x27;]}]</code></pre></div>
+<h5 class="sub-h5">Lv3｜准上线加固清单</h5>
+<ul><li>配置与物料：电源、压降、阻值、功率额定量写入 BOM/计算表；只采用授权来源器件，禁止硬编码真实凭据。</li><li>可观测：记录上电前后电压、电流、环境温度与器件版本；测量数据脱敏并可追溯到夹具编号。</li><li>稳定性：上电限流、保险丝、反接保护与断电放电流程齐全；异常温升立即断电，不复用烧损器件。</li><li>安全：仅做 5V 以下低压实验，改线必须断电并释放静电；220V/380V 只由持证电工按当地规范处理。</li><li>交付与回滚：CI 检查公式、BOM 与功率裕量；硬件变更保留版本号和旧版装配图，可装配回滚。</li><li>可测验收：3 组实测误差 &lt;10%、电阻功率裕量 ≥2 倍；简历可写“示例目标：完成低压分压与 LED 限流实验，3 组误差 ≤5%，电阻功率裕量 ≥2 倍，BOM 与计算闭环。”</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -440,23 +527,22 @@ C1 out 0 100n
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-7-517" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-7-646" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li>拿到任何陌生电路板，<strong>断电先用万用表蜂鸣档测 <code>VCC</code> 对 <code>GND</code> 是否短路</strong>，再用带限流保护的电源首次上电。</li><li>元器件选型留足降额：<strong>电容耐压选工作电压的 <code>1.5–2 倍</code></strong>（<code>12V</code> 轨至少选 <code>25V</code>），电阻功率同样留 <strong>2 倍余量</strong>。</li><li>每个芯片电源引脚旁紧贴放置一颗 <strong><code>100nF (0.1µF)</code> 瓷片去耦电容</strong>，抑制高速开关毛刺导致的随机复位与跑飞。</li></ol>
-<h3 id="sec-7-522" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-7-651" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout">常见故障：电流档表笔并联测电压打火烧表、电解电容/二极管焊反冒烟、未共地导致波形乱飞。排查顺序：① 口诀「先看档位再看孔，电压并联电流串，测阻通断必断电」；② 首测用可调稳压电源设限流保护；③ 闻到焦味或见烟立刻断总电，待冷却后再排查。</blockquote>
-<h3 id="sec-7-525" class="sub-h3">三、常用工具与排查顺序</h3>
+<h3 id="sec-7-654" class="sub-h3">三、常用工具与排查顺序</h3>
 <ul><li><strong>数字万用表</strong>：测通断、电压与阻值，桌面基础排错工具。</li><li><strong>Falstad Circuit / LTspice</strong>：免费验证分压、RC 滤波、运放与 DC-DC 开关波形。</li><li><strong>KiCad</strong>：开源免费无尺寸限制的原理图与 PCB 设计工具。</li></ul>
 <blockquote class="callout callout-warning"><strong>组合用法口诀</strong>：焊板前核对功率回路与单点共地 → 上电前万用表蜂鸣档查电源-地短路 → 可调稳压电源设限流值安全点亮新板。</blockquote>
-<h3 id="sec-7-533" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-662" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>GND</code></strong></td><td>Ground（地线 / 0V）</td><td>电路参考零电位，模块互联常需共地</td></tr><tr><td><strong><code>ADC</code></strong></td><td>Analog-to-Digital Converter</td><td>模数转换器：把连续电压值转成数字</td></tr><tr><td><strong><code>PCB</code></strong></td><td>Printed Circuit Board</td><td>印制电路板：焊着电阻电容芯片的那块板子</td></tr><tr><td><strong><code>I2C</code></strong></td><td>Inter-Integrated Circuit</td><td>两根线（SDA/SCL）挂多颗传感器的短距总线</td></tr><tr><td><strong><code>UART</code></strong></td><td>Universal Async. Receiver/Transmitter</td><td>双线串口（TX 发 / RX 收），打日志接模块必用</td></tr><tr><td><strong><code>SPI</code></strong></td><td>Serial Peripheral Interface</td><td>比 I2C（双线短距芯片通信总线） 更快但多用线的同步总线，屏幕/Flash 常用</td></tr><tr><td><strong><code>MOSFET</code></strong></td><td>MOS Field-Effect Transistor</td><td>电子开关管：小信号快速通断大电流负载</td></tr><tr><td><strong><code>GPIO</code></strong></td><td>General-Purpose Input/Output</td><td>单片机通用引脚，用来读按钮或控灯/继电器</td></tr><tr><td><strong><code>MCU</code></strong></td><td>Microcontroller Unit</td><td>单片机/微控制器（如 STM32/ESP32）</td></tr><tr><td><strong><code>CAN</code></strong></td><td>Controller Area Network</td><td>汽车和工业里抗干扰强、多设备共享的总线</td></tr><tr><td><strong><code>TVS</code></strong></td><td>Transient Voltage Suppressor</td><td>瞬态抑制二极管：挡住接口浪涌静电的保护元件</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>PWM</code></strong></td><td>Pulse Width Modulation</td><td>脉宽调制：靠快速开关调灯亮度/电机转速/舵机</td></tr><tr><td><strong><code>BMS</code></strong></td><td>Battery Management System</td><td>电池管理系统：盯电压温度防过充过放起火</td></tr></tbody></table></div>
-<h3 id="sec-7-553" class="sub-h3">精通级毕业验收项目与交付标准（低压电子电路基础：芯片/单片机/物联网/无人机必修（24 课 + 2 附录））</h3>
+<h3 id="sec-7-682" class="sub-h3">精通级毕业验收项目与交付标准（低压电子电路基础：芯片/单片机/物联网/无人机必修（24 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：在台架完成最小硬件/仿真闭环（供电测量 → 驱动通信 → 异常看门狗 → 文档与 BOM）。核心检验术语：<code>GND</code>、<code>ADC</code>、<code>PCB</code>、<code>I2C</code>。</li><li><strong>安全与边界红线</strong>：无人机室内调试必先拆桨；强电/高压严守隔离与持证红线。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>连续运行稳定无复位，断电上电可恢复，实测关键波形/电压留痕</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>未测供电短路就直上电烧板，或忽略上拉/电平匹配/共地</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "hw_elec_v1", "total": 25, "doneKey": "hw_elec_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

@@ -659,15 +659,20 @@ def migrate(conn: sqlite3.Connection) -> None:
 
 ### 第 22 课 `【核心必学】` 毕业实战：SQLite + WAL + FTS5 完整增删改同步检索内核
 
+#### Lv1｜零基础最小版（保留本节原实战）
+
+以下原有代码、命令和验收标准继续作为 Lv1 主证据；保留原文不重复堆一套。
+
 下面代码补齐了完整的 **`AFTER INSERT`、`AFTER UPDATE`、`AFTER DELETE`** 触发器与安全检索函数，避免更新或删除主表后 FTS5 残留“幽灵记录”：
 
 ```python
 from contextlib import closing
 import sqlite3
-
+# 只依赖标准库，确保本地优先应用可离线初始化与复现
 def init_note_engine(db_path: str = "notes.db") -> sqlite3.Connection:
     conn = sqlite3.connect(db_path, timeout=5.0)
     conn.row_factory = sqlite3.Row
+    # WAL 提升读写并发，busy_timeout 避免短暂锁冲突立即失败
     conn.execute("PRAGMA journal_mode = WAL;")
     conn.execute("PRAGMA synchronous = NORMAL;")
     conn.execute("PRAGMA foreign_keys = ON;")
@@ -698,11 +703,9 @@ def init_note_engine(db_path: str = "notes.db") -> sqlite3.Connection:
         END;
     """)
     return conn
-
 def safe_fts_query(raw: str) -> str:
     cleaned = raw.replace('"', '""').strip()
     return f'"{cleaned}"' if cleaned else ""
-
 def search_notes(conn: sqlite3.Connection, raw: str, limit: int = 20, offset: int = 0) -> list[dict]:
     q = safe_fts_query(raw)
     if not q:
@@ -723,7 +726,6 @@ def search_notes(conn: sqlite3.Connection, raw: str, limit: int = 20, offset: in
         (q, limit, offset),
     ).fetchall()
     return [dict(r) for r in rows]
-
 with closing(init_note_engine()) as conn:
     with conn:
         conn.execute("INSERT INTO notes(title, body) VALUES (?, ?)", ("WAL 备忘", "热备份使用 VACUUM INTO"))
@@ -732,6 +734,85 @@ with closing(init_note_engine()) as conn:
 
 
 **最小练习**：验证 `UPDATE` 和 `DELETE` 主表记录后，旧关键词不再出现在 `notes_fts` 检索结果中。
+
+##### 运行与验收补全
+
+- **目标**：保留上面的 WAL、`AFTER INSERT/UPDATE/DELETE` 触发器与 FTS5 查询实现，将它作为本地笔记索引的 Lv1 内核。
+- **最低版本**：Python 3.11+、SQLite 3.43+（使用 `STRICT`、`unixepoch()` 与 FTS5 trigram）。运行 `python your_file.py` 后输入记录可检索，更新旧标题、删除主记录后旧关键词均不再命中。
+- **预期输出**：插入记录后返回含 `id/title/body/hit` 的一行字典；执行更新与删除后对应搜索结果数量归零。
+- **故意改错看坑**：仅保留 `AFTER INSERT` 而删掉两个同步触发器，更新后仍能搜到旧标题。原因是 FTS5 外部内容表不会自动同步；修法：恢复 `notes_au` 与 `notes_ad`，并用更新、删除两个回归断言验证。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+local-first-app/
+├── apps/mobile/             # 离线 UI 与冲突提示
+├── apps/desktop/
+├── packages/local-db/
+│   ├── migrations/          # 单向、可校验的 schema 版本
+│   ├── index/               # FTS5 与重建命令
+│   └── repository/          # 参数化查询与事务
+├── packages/sync-engine/
+│   ├── outbox/              # 本地待同步变更
+│   └── merge/               # 版本向量与冲突策略
+├── scripts/rebuild_fts.py   # 从权威表重建搜索索引
+└── configs/                 # 批大小、重试与保留期
+```
+
+| 分层 | 职责 | 失败边界 |
+| --- | --- | --- |
+| `packages/local-db/` | 单向迁移、WAL 事务与参数化仓储 | 迁移不可回退或写入未走事务即阻断 |
+| `packages/sync-engine/outbox/` | 本地变更进 outbox，按版本向量合并 | 冲突未记录或未解决不得静默覆盖 |
+| `scripts/rebuild_fts.py` | 比较权威表与 FTS 行数并重建索引 | 行数漂移不为 0 不得判定检索完整 |
+
+`scripts/rebuild_fts.py` 增加“权威表与 FTS 行数不一致时重建”的维护门；下面是可独立运行的门禁核心：
+
+```python
+import sqlite3
+
+def integrity_gate(connection: sqlite3.Connection) -> tuple[bool, int]:
+    # 先让 FTS5 检查倒排索引，再比较权威表与索引行数
+    integrity = connection.execute(
+        "INSERT INTO notes_fts(notes_fts) VALUES('integrity-check')"
+    )
+    del integrity
+    source_count = connection.execute("SELECT COUNT(*) FROM notes").fetchone()[0]
+    indexed_count = connection.execute(
+        "SELECT COUNT(*) FROM notes_fts"
+    ).fetchone()[0]
+    # 两个计数必须同时比较，单看总数可能碰巧相等但内容已漂移
+    return source_count == indexed_count, source_count - indexed_count
+
+with sqlite3.connect(":memory:") as db:
+    db.executescript("""
+      CREATE TABLE notes(id INTEGER PRIMARY KEY, title TEXT, body TEXT);
+      CREATE VIRTUAL TABLE notes_fts USING fts5(title, body);
+      INSERT INTO notes VALUES (1, '离线优先', 'WAL 日志');
+      INSERT INTO notes_fts VALUES ('离线优先', 'WAL 日志');
+    """)
+    ok, drift = integrity_gate(db)
+    print(f"fts_integrity={'PASS' if ok else 'FAIL'} drift={drift}")
+    assert ok and drift == 0
+```
+
+预期输出：
+
+```text
+fts_integrity=PASS drift=0
+```
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **配置隔离**：数据库路径、备份目录、加密密钥与同步令牌从环境变量读取，仓库只保留 `.env.example`。
+- [ ] **可观测**：记录 `request_id`、数据库版本、WAL checkpoint、同步游标和失败重试，正文与设备标识落日志前脱敏。
+- [ ] **稳定性**：写事务短小且幂等，`busy_timeout` 有限值；升级前自动备份；应用收到 `SIGTERM` 时先停写再 checkpoint。
+- [ ] **安全底线**：查询全部参数化，FTS 输入统一转义；数据库文件权限最小化，敏感正文启用系统级静态加密。
+- [ ] **迁移与回滚**：schema 版本单调递增，保留向下兼容读取；重建 FTS 失败可回退到旧库副本。
+- [ ] **CI 门禁**：自动测试插入/更新/删除/重建四条路径，并断言旧关键词不残留、损坏索引可发现。
+
+**可测验收**：① 对同一记录执行 20 次更新删除后，FTS 行数漂移为 0；② 强制中断写事务再启动，已提交记录完整且未提交记录可安全重放。
+
+简历量化表述：实现 SQLite WAL + FTS5 本地检索内核，原子同步增删改并增加完整性门禁，使 20 轮变更后的索引漂移保持 0。
 
 ---
 

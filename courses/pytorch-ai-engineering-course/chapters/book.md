@@ -467,6 +467,138 @@ python -m vllm.entrypoints.openai.api_server \
 
 > **配套实战工程**：[ai-rag-eval-starter](../../projects/ai-rag-eval-starter/README.md) 可直接运行。建议动手：把检索证据、拒答和评测从模型推理层拆开。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用 PyTorch 训练一个一元线性回归，运行一次本地最小 RAG 打分，并亲眼核对模型产物与证据阈值。
+
+**最低版本**：Python 3.12+、PyTorch 2.4+；本机若无 Torch 则保留为未实机编译项。
+
+##### Lv1｜零基础最小版（10 分钟跑通）
+
+**第 1 步｜建目录与文件**
+
+```bash
+python -c "from pathlib import Path; p=Path('r11_torch/tiny_train.py'); p.parent.mkdir(parents=True, exist_ok=True); p.touch()"
+python -m pip install "torch>=2.4"
+```
+
+**第 2 步｜复制完整代码**
+
+```python
+import torch
+from torch import nn
+from torch.utils.data import DataLoader, TensorDataset
+
+torch.manual_seed(7)
+# 固定随机种子与确定性算法，训练损失才能在不同机器上做回归比较。
+torch.use_deterministic_algorithms(True)
+
+# nn.Linear 只接受二维输入，reshape(-1, 1) 把每行整理成一个特征。
+x = torch.linspace(-2.0, 2.0, 64).reshape(-1, 1)
+y = 3.0 * x + 1.0 + 0.05 * torch.randn_like(x)
+loader = DataLoader(TensorDataset(x, y), batch_size=16, shuffle=False)
+
+model = nn.Linear(1, 1)
+loss_fn = nn.MSELoss()
+optimizer = torch.optim.SGD(model.parameters(), lr=0.08)
+
+first_loss = None
+for epoch in range(80):
+    for batch_x, batch_y in loader:
+        prediction = model(batch_x)
+        loss = loss_fn(prediction, batch_y)
+        # PyTorch 默认累加梯度，每批反传前必须清零上一批的旧梯度。
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+    if first_loss is None:
+        first_loss = float(loss.detach())
+
+torch.save(model.state_dict(), "tiny_model.pt")
+# 保存 state_dict 而不是整个模型对象，便于跨版本部署和审计权重。
+final_loss = float(loss.detach())
+print({
+    "epochs": 80,
+    "loss_decreased": final_loss < first_loss,
+    "loss_below_0.1": final_loss < 0.1,
+    "checkpoint": "tiny_model.pt",
+})
+```
+
+**第 3 步｜运行并核对输出**
+
+```bash
+python r11_torch/tiny_train.py
+```
+
+预期输出：
+
+```text
+{'epochs': 80, 'loss_decreased': True, 'loss_below_0.1': True, 'checkpoint': 'tiny_model.pt'}
+```
+
+**第 4 步｜故意改错看坑（真实报错）**：把 `x` 保持成一维再送入 `nn.Linear(1, 1)`，会得到 `RuntimeError: mat1 and mat2 shapes cannot be multiplied`；修法是在入口显式 `reshape(-1, 1)` 并在批处理前校验形状。
+
+##### Lv2｜进阶升级 + 正规大厂目录结构
+
+大厂标准分层目录树：
+
+```text
+rag-serving/
+├─ pipelines/{ingest,retrieve,rerank}
+├─ prompts/{v1,v2}
+├─ evals/{cases,reports}
+├─ serving/{api,model_registry}
+└─ configs/{dev,prod}.json
+```
+
+**关键增量代码（本地向量检索与无证据回退）**
+
+```python
+import torch
+import torch.nn.functional as F
+
+DOCS = {
+    "billing": "refund invoice billing payment",
+    "login": "password login account session",
+    "shipping": "parcel delivery address courier",
+}
+
+def vectorize(text):
+    # 词表只从文档语料构造，离线推理无需加载外部词典或网络服务。
+    words = text.lower().split()
+    return torch.tensor([1.0 if word in words else 0.0 for word in VOCAB])
+
+VOCAB = sorted({word for text in DOCS.values() for word in text.split()})
+query = vectorize("refund invoice status")
+ranking = []
+for doc_id, text in DOCS.items():
+    # 余弦分数用于候选召回，必须保留证据原文，不能只输出一个标签。
+    score = F.cosine_similarity(query, vectorize(text), dim=0).item()
+    ranking.append((score, doc_id, text))
+ranking.sort(reverse=True)
+best_score, best_id, evidence = ranking[0]
+# 分数低于阈值时转人工，宁可少答也不拼接无依据结论。
+decision = {"doc": best_id, "grounded": best_score >= 0.35,
+            "evidence": evidence, "action": "answer" if best_score >= 0.35 else "human"}
+print(decision)
+```
+
+预期输出：
+
+```text
+{'doc': 'billing', 'grounded': True, 'evidence': 'refund invoice billing payment', 'action': 'answer'}
+```
+
+##### Lv3｜准上线加固清单
+
+- 配置与密钥：模型路径、阈值、超时与设备由环境/配置注入；权重哈希入清单，代码和日志不含真实密钥。
+- 可观测：记录模型哈希、输入长度、检索分数、TTFT/延迟与回退原因，日志脱敏并暴露 `/healthz`。
+- 稳定性：模型加载失败或显存不足回退到上一版本；无足够证据时明确拒答，禁止拼接不存在的引用。
+- 授权与安全：只使用许可证明确的权重与文档，租户资料按前缀隔离；输出长度和并发都受限。
+- 交付与回滚：固定 30 题评测集并在 CI 检查 Recall@5、答案正确率和注入拒绝率；异常秒级切回旧模型。
+- 可测验收：Recall@5 ≥0.85、30 题正确率 ≥90%、缺证据拒答 ≥80%；简历可写“示例目标：搭建 500 篇文档 RAG，Recall@5 85%，P95 延迟 300 ms。”
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

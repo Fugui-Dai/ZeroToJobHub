@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -574,6 +573,85 @@ TDengine / TimescaleDB (原始 30 天 + 15min/日降采样)
 <p><strong>现场施工单步验收法</strong>：</p>
 <ol><li>断电确认与安全交底（强电柜由持证电工配合）。</li><li>先拆下干线，用隔离 USB-485 <strong>单台测试</strong>站号 1 仪表（验证参数、地址、读数、倍率、字节序），拍照留档（仪表设置页 + A/B 端子线序）。</li><li>依次并入第 2..N 台仪表，每并入一台观察总线 CRC 错误率与单圈轮询耗时。</li><li>切回边缘网关验证断网缓存（拔网线 5 分钟 → 恢复后确认队列清空且时间戳连续）。</li><li>交付配置备份、回滚方案、密码/证书清单与运维联系人。</li></ol>
 <p><strong>实操</strong>：编制一页属于自己的《IIoT 现场实施调试包与单台联调验收记录表》。</p>
+<h4 class="sub-h4">Lv1｜零基础最小版（10 分钟跑通）</h4>
+<p>做什么：用 Python 3.12+ 标准库计算 Modbus RTU 帧 CRC、拼出读保持寄存器请求，并正确解码带符号温度寄存器，先把现场最常见的字节序和负数坑跑通。</p>
+<ol><li>建文件并确认版本：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">mkdir modbus-rtu-lab
+cd modbus-rtu-lab
+python --version</code></pre></div>
+<ol><li>保存 <code>modbus_rtu.py</code>：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import struct
+
+
+def crc16_modbus(data: bytes) -&gt; int:
+    crc = 0xFFFF
+    for byte in data:
+        crc ^= byte
+        for _ in range(8):
+            # 多项式0xA001是Modbus CRC16的反射表示
+            crc = (crc &gt;&gt; 1) ^ 0xA001 if crc &amp; 1 else crc &gt;&gt; 1
+    return crc &amp; 0xFFFF
+
+
+def read_holding_request(unit: int, start: int, count: int) -&gt; bytes:
+    # 功能码03读取保持寄存器，地址与数量用大端序
+    body = struct.pack(&quot;&gt;BBHH&quot;, unit, 0x03, start, count)
+    return body + struct.pack(&quot;&lt;H&quot;, crc16_modbus(body))
+
+
+def decode_signed_16(high: int, low: int, scale: float = 0.01) -&gt; float:
+    # 温度寄存器是有符号16位，不能按无符号解释
+    raw = struct.unpack(&quot;&gt;h&quot;, bytes([high, low]))[0]
+    return raw * scale
+
+
+request = read_holding_request(unit=1, start=0, count=2)
+temp = decode_signed_16(0xFE, 0x0C)
+print(f&quot;request={request.hex()} temp={temp:.2f}C signed_ok={temp &lt; 0}&quot;)</code></pre></div>
+<ol><li>运行：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">python modbus_rtu.py</code></pre></div>
+<p>预期输出：<code>request=010300000002c40b temp=-5.00C signed_ok=True</code>。请求帧末尾 <code>c40b</code> 是小端 CRC，<code>0xFE0C</code> 按有符号数解释为 <code>-500</code>，乘倍率 0.01 得到 <code>-5.00°C</code>。</p>
+<p>故意改错：把 <code>struct.unpack(&quot;&gt;h&quot;, ...)</code> 改成 <code>&quot;&gt;H&quot;</code>，输出变成 <code>temp=650.36C</code>。报错现象是负温度被读成 650°C 高温，原因是把有符号寄存器当无符号；修法是按设备手册确认有符号/无符号、字节序和倍率，并用负值样例做点表验收。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">iiot-edge-gateway/
+├── drivers/       # RS-485、串口超时、重试与隔离
+├── protocol/      # Modbus RTU/TCP 点表与字节序
+├── points/        # 只读点表、倍率与品质位
+├── gateway/       # OPC UA 暴露与 MQTT 上云
+├── cache/         # SQLite WAL 断网续传队列
+├── security/      # 写操作白名单、审计与证书
+└── docs/          # 现场验收、LOTO 与回滚手册</code></pre></div>
+<p>职责边界：<code>drivers</code> 只管串口时序，<code>protocol</code> 只编解码，<code>points</code> 保存经业主签字的点表；默认只读，任何写操作必须经 <code>security</code> 白名单、量程夹紧和审计后才允许下发。</p>
+<p>关键增量：给写寄存器加默认只读、地址白名单、上下限夹紧和审计日志，避免误把调试脚本接到生产 PLC 改坏设定值。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">class WriteGuard:
+    def __init__(self, limits: dict[tuple[int, int], tuple[int, int]],
+                 read_only: bool = True) -&gt; None:
+        self.limits = limits
+        self.read_only = read_only
+        self.audit_lines: list[str] = []
+
+    def write_register(self, unit: int, address: int, value: int) -&gt; bool:
+        # 默认只读，未登记在点表中的地址一律拒绝写入
+        key = (unit, address)
+        if self.read_only or key not in self.limits:
+            return False
+        low, high = self.limits[key]
+        # 写入前按点表上下限夹紧，并记录审计日志
+        safe_value = max(low, min(high, value))
+        self.audit_lines.append(f&quot;unit={unit} addr={address} value={safe_value}&quot;)
+        return True
+
+
+readonly = WriteGuard({(1, 40001): (18, 26)})
+print(readonly.write_register(1, 40001, 99))
+guard = WriteGuard({(1, 40001): (18, 26)}, read_only=False)
+print(guard.write_register(1, 40002, 20))
+print(guard.write_register(1, 40001, 99))
+print(guard.audit_lines[-1])</code></pre></div>
+<p>预期输出：依次为 <code>False</code>（默认只读）、<code>False</code>（地址未登记）、<code>True</code>（白名单内允许写）和审计行 <code>unit=1 addr=40001 value=26</code>，说明超限值被夹紧到 26 而不是原样写入。</p>
+<h4 class="sub-h4">Lv3｜准上线加固（Production Readiness Gate）</h4>
+<ul><li>物理层：RS-485 采用手拉手菊花链，禁止星型分支，首尾各并 120Ω 终端电阻，屏蔽层单端接地；调试器与网关做电气隔离，长距离现场核查 A/B 极性、共地与浪涌保护。</li><li>协议与轮询：统一波特率、数据位、校验位和站号，单条串口总线严格串行轮询，超时后释放总线再发下一帧；点表标明功能码、寄存器地址基准、字节序、倍率、单位、只读/可写和量程。</li><li>写入护栏：默认只读；写操作必须有业主签字白名单、上下限夹紧、防重入、二次确认和审计日志，禁止把调试用的批量写脚本带进生产，220V/380V 柜内作业须持证电工按 LOTO 流程执行。</li><li>北向安全：OPC UA 启用 TLS、证书信任链和 RBAC，Modbus TCP <code>502</code>、OPC UA <code>4840</code> 只监听受控内网；禁止把 PLC/网关端口映射到公网，日志脱敏并限制访问来源。</li><li>断网与品质位：断线、超时、CRC 错误和传感器无效值都要写品质位 <code>BAD</code>，安全策略按设计归零；SQLite WAL 缓存设容量上限并按原始时间戳补传，过期控制命令直接丢弃。</li><li>验收与回滚：单台仪表先验收再加入总线，记录 CRC 错误率、轮询周期、带宽占用和断网补传结果；配置、证书和点表版本化并可回滚，交付点表字典、拓扑图和故障排查手册。</li></ul>
+<p>可测验收：① 并入第 8 台仪表后 24 小时轮询 CRC 错误率低于 0.1%，断网 5 分钟恢复后数据时间戳连续；② 向未授权地址写入 20 次全部被拒，超限值被夹紧且审计日志可按时间检索。 简历写法：交付 8 台仪表 RS-485/Modbus 网关与 OPC UA 上云，实现默认只读与写入白名单，断网 5 分钟补传零丢失、未授权写入拦截率 100%。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
@@ -588,20 +666,19 @@ TDengine / TimescaleDB (原始 30 天 + 15min/日降采样)
 <p>Modbus 传统协议常无认证/加密且写保持寄存器可能直接改变阀门/频率，工业现场写操作必须改用锁牌、隔离台架、经授权的 PLC 模拟器和最小权限网关，严禁在学习中连真实生产线。RS-485 是物理总线，半双工下轮询与超时决定吞吐；共地、终端、屏蔽与布线错误不会靠软件修复。OPC UA 虽支持安全策略与证书，不等于设备本身可信，证书过期/时钟错误会断联；浏览所有节点不意味着读传感器，标签单位与字节序需用设备手册核对。数据网关不是急停系统的替代品，工业安全/功能安全需专业工程与标准。 实验只在模拟从站/电池供电教学装置进行：固定波特率/校验/站号，读保持寄存器并解释 16/32 位与寄存器顺序，先读后写测试；观察 CRC 错、超时、重放与网关缓存。报告写清 PLC 型号假设、变量表、权限、隔离、异常与未验证项，不以一个轮询成功截图声称可接入工厂。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-7-612" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-7-723" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li><strong>RS-485/Modbus 调不通先排 4 个源头</strong>：A/B 线接反 → 校验位（<code>8N1</code> vs <code>8E1</code>）→ 地址差 1（<code>40001</code> vs <code>0</code>）→ CRC 低字节在前。</li><li><strong>浮点数解码异常先排两项</strong>：起始地址错位 1 格 → 按 <code>ABCD / CDAB / BADC / DCBA</code> 依次核验已知量级（<code>CDAB</code> 最常见）。</li><li><strong>一次只变一个变量</strong>：现场先用隔离调试器单测 1 台仪表跑通，再逐台并入总线并持续监控 CRC 错误率。</li></ol>
-<h3 id="sec-7-618" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-7-729" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout">高频事故：将 20 台新表未经改址直接并线导致总线全瘫；用无隔离调试器直插配电柜烧毁笔记本主板 USB 口；将 <code>502</code> 端口映射公网引发外部扫描与误写风险。排查顺序：① 立即撤销任何外网端口映射；② 断开分叉只留 1 台最近仪表，使用隔离型 USB-485 单测；③ 逐项核对波特率/校验位/地址偏移/CRC；④ 单台稳定后逐台并入并观察 CRC 错误计数。</blockquote>
-<h3 id="sec-7-622" class="sub-h3">三、常用工具组合</h3>
+<h3 id="sec-7-733" class="sub-h3">三、常用工具组合</h3>
 <ul><li><strong>隔离型 USB 转 RS-485 调试器</strong>：带电源/信号隔离与 TVS 防浪涌，保护电脑与接口安全。</li><li><strong>Modbus Poll / Slave 与 <code>pymodbus</code></strong>：离线模拟、报文逐字节分析与批量采集开发。</li><li><strong>UaExpert</strong>：OPC UA 模型浏览、证书信任与加密订阅验证。</li><li><strong>Wireshark</strong>：抓包解析 Modbus TCP（<code>502</code>）与 OPC UA（<code>4840</code>）通信异常。</li></ul>
 <blockquote class="callout"><strong>落地顺序</strong>：隔离线单台先通 → 校验 <code>8N1/8E1</code> 与 <code>CRC</code> → <code>CDAB</code> 核验浮点 → 点表死区解耦与 SQLite 落盘 → 单向 MQTTS/OPC UA 加密上云。</blockquote>
-<h3 id="sec-7-632" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-743" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>Modbus</code></strong></td><td>Modbus Protocol</td><td>工业现场经典通信协议（常跑 RS-485 或 TCP）</td></tr><tr><td><strong><code>RS-485</code></strong></td><td>RS-485</td><td>抗干扰强的工业双绞线差分串口，可拉几百米挂多表</td></tr><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>PLC</code></strong></td><td>Programmable Logic Controller</td><td>工厂产线耐干扰的工业控制大脑</td></tr><tr><td><strong><code>OPC UA</code></strong></td><td>OPC Unified Architecture</td><td>跨厂商工业物联网统一数据交换标准</td></tr><tr><td><strong><code>MQTT</code></strong></td><td>Message Queuing Telemetry Transport</td><td>物联网最常用的超轻量发布/订阅协议，省电省流量</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>TVS</code></strong></td><td>Transient Voltage Suppressor</td><td>瞬态抑制二极管：挡住接口浪涌静电的保护元件</td></tr><tr><td><strong><code>CSV</code></strong></td><td>Comma-Separated Values</td><td>逗号分隔纯文本表格，Excel 和代码都能直接读写</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>VLAN</code></strong></td><td>Virtual Local Area Network</td><td>虚拟局域网：用软件把交换机拆成多个隔离小网段</td></tr><tr><td><strong><code>SSH</code></strong></td><td>Secure Shell</td><td>加密远程登录协议，运维安全连进 Linux 服务器敲命令</td></tr><tr><td><strong><code>VPN</code></strong></td><td>Virtual Private Network</td><td>虚拟专用网络：在公网上拉一条加密隧道连回目标内网</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "hw_iiot_v1", "total": 27, "doneKey": "hw_iiot_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

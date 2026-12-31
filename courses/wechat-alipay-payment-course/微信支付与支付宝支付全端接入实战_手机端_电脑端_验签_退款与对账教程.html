@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -365,6 +364,137 @@
 <ol><li>完成真机/沙箱与小额生产验收、T+1 平账和故障演练后再全量。</li></ol>
 <p>官方资料：<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012062524" target="_blank" rel="noopener noreferrer">微信支付 API v3</a>；<a href="https://opendocs.alipay.com/" target="_blank" rel="noopener noreferrer">支付宝开放文档</a>。</p>
 <blockquote class="callout">P-232 行内图解标记：<code>04-wxpay-alipay-async-callback.webp</code> 展示统一下单、用户支付、异步验签、主动查单补偿与关单防竞态。</blockquote>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：在本地用临时 RSA 密钥对跑通支付回调验签与幂等退款，看到原报文通过、篡改报文被拒、重复退款只落一次，并理解双渠道适配边界。</p>
+<p><strong>Lv1｜零基础最小版</strong></p>
+<p><strong>要求</strong>：Node.js 24+。先建目录：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">mkdir payment-safety-lab
+cd payment-safety-lab</code></pre></div>
+<p>保存为 <code>payment-demo.ts</code>。密钥只在进程内生成用于演示；生产公钥来自官方平台证书，签名原文必须按渠道官方当前文档装配：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">import { createSign, createVerify, generateKeyPairSync } from &quot;node:crypto&quot;;
+
+interface CallbackEnvelope {
+  timestamp: string;
+  nonce: string;
+  body: string;
+  signature: string;
+}
+
+interface RefundState { refundId: string; orderId: string; amountCents: number; status: &quot;REFUNDED&quot; }
+
+const { publicKey, privateKey } = generateKeyPairSync(&quot;rsa&quot;, { modulusLength: 2048 });
+const ledger = new Map&lt;string, RefundState&gt;();
+
+function signingText(timestamp: string, nonce: string, body: string): string {
+  return `${timestamp}\n${nonce}\n${body}\n`; // 固定签名串字段顺序并保留换行，验签双方必须逐字节一致
+}
+
+function signCallback(timestamp: string, nonce: string, body: string): string {
+  return createSign(&quot;RSA-SHA256&quot;)
+    .update(signingText(timestamp, nonce, body), &quot;utf8&quot;)
+    .sign(privateKey, &quot;base64&quot;);
+}
+
+function verifyCallback(envelope: CallbackEnvelope, nowSeconds: number): boolean {
+  const issuedAt = Number(envelope.timestamp);
+  if (!Number.isFinite(issuedAt) || Math.abs(nowSeconds - issuedAt) &gt; 300) return false; // 时间窗限定五分钟，旧回调不能被无限期重放
+  const verifier = createVerify(&quot;RSA-SHA256&quot;); // 使用公钥验证渠道签名，私钥不应出现在业务服务
+  verifier.update(signingText(envelope.timestamp, envelope.nonce, envelope.body), &quot;utf8&quot;);
+  return verifier.verify(publicKey, envelope.signature, &quot;base64&quot;);
+}
+
+function refundOnce(key: string, orderId: string, amountCents: number): RefundState &amp; { replayed: boolean } {
+  const old = ledger.get(key);
+  if (old) {
+    if (old.amountCents !== amountCents || old.orderId !== orderId) throw new Error(&quot;refund_key_conflict&quot;); // 同一退款键对应不同金额或订单时冲突，不能返回旧结果糊弄
+    return Object.assign({}, old, { replayed: true });
+  }
+  if (!Number.isSafeInteger(amountCents) || amountCents &lt;= 0) throw new Error(&quot;invalid_refund_amount&quot;);
+  const state: RefundState = { refundId: key, orderId, amountCents, status: &quot;REFUNDED&quot; };
+  ledger.set(key, state);
+  return Object.assign({}, state, { replayed: false });
+}
+
+const now = 1_800_000_000;
+const timestamp = String(now);
+const nonce = &quot;nonce-001&quot;;
+const body = JSON.stringify({ orderId: &quot;PAY-1001&quot;, amountCents: 12900, status: &quot;SUCCESS&quot; });
+const envelope = { timestamp, nonce, body, signature: signCallback(timestamp, nonce, body) };
+const tampered = Object.assign({}, envelope, { body: body.replace(&quot;12900&quot;, &quot;129&quot;) });
+console.log({
+  verified: verifyCallback(envelope, now),
+  tamperedRejected: !verifyCallback(tampered, now),
+  firstRefund: refundOnce(&quot;RF-001&quot;, &quot;PAY-1001&quot;, 500),
+  repeatRefund: refundOnce(&quot;RF-001&quot;, &quot;PAY-1001&quot;, 500),
+});</code></pre></div>
+<p><strong>运行</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">node payment-demo.ts</code></pre></div>
+<p><strong>预期输出</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{
+  verified: true,
+  tamperedRejected: true,
+  firstRefund: {
+    refundId: &#x27;RF-001&#x27;,
+    orderId: &#x27;PAY-1001&#x27;,
+    amountCents: 500,
+    status: &#x27;REFUNDED&#x27;,
+    replayed: false
+  },
+  repeatRefund: {
+    refundId: &#x27;RF-001&#x27;,
+    orderId: &#x27;PAY-1001&#x27;,
+    amountCents: 500,
+    status: &#x27;REFUNDED&#x27;,
+    replayed: true
+  }
+}</code></pre></div>
+<p><strong>真实报错</strong>：把回调里的 <code>&quot;12900&quot;</code> 改成 <code>&quot;129&quot;</code> 后，<code>verifyCallback</code> 返回 <code>false</code>；线上若忽略该结果继续发货，订单会按攻击者金额成交。根因通常是代码只解析 JSON 没有验签，或验签前先做了字段转换。<strong>修法</strong>：保留原始请求字节，先用平台公钥验签再解析业务字段；时间戳超出 5 分钟或签名不匹配立即返回失败，并把篡改事件写入脱敏审计。</p>
+<p><strong>Lv2｜进阶升级</strong></p>
+<p><strong>目录</strong>（渠道适配器只负责字段规范化，统一领域层负责金额、幂等与对账）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">payment-safety-lab/
+├── src/channels/wechat.ts
+├── src/channels/alipay.ts
+├── src/domain/payment.ts
+├── src/domain/refund.ts
+├── src/workers/reconcile.ts
+├── src/repo/sqlite.ts
+└── fixtures/callback-cases.json</code></pre></div>
+<p>真实渠道的原文拼装和证书轮换不同，因此用统一适配接口隔离，业务层永远只接收已验签的 <code>PaymentFact</code>。关键增量如下：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">export interface PaymentFact {
+  provider: &quot;wechat&quot; | &quot;alipay&quot;;
+  eventId: string;
+  orderId: string;
+  amountCents: number;
+  status: &quot;SUCCESS&quot; | &quot;REFUND&quot;;
+}
+
+export interface CallbackAdapter {
+  readonly provider: PaymentFact[&quot;provider&quot;];
+  verify(rawHeaders: Record&lt;string, string&gt;, rawBody: Buffer, nowSeconds: number): boolean; // 验签接口强制接收原始字节，防止重新序列化改变签名内容
+  parse(rawBody: Buffer): PaymentFact;
+}
+
+export async function handleCallback(
+  adapter: CallbackAdapter,
+  headers: Record&lt;string, string&gt;,
+  rawBody: Buffer,
+  nowSeconds: number,
+  persist: (fact: PaymentFact) =&gt; Promise&lt;void&gt;,
+): Promise&lt;{ status: number; body: string }&gt; {
+  if (!adapter.verify(headers, rawBody, nowSeconds)) { // 先验签再解析，未认证的字节不能进入渠道解析器
+    return { status: 401, body: JSON.stringify({ error: &quot;invalid_signature&quot; }) };
+  }
+  const fact = adapter.parse(rawBody); // 只有验签通过后才把渠道字段规范化成统一领域事实
+  if (!Number.isSafeInteger(fact.amountCents) || fact.amountCents &lt;= 0) {
+    return { status: 422, body: JSON.stringify({ error: &quot;invalid_amount&quot; }) };
+  }
+  await persist(fact); // 持久化走统一幂等入口，重放回调不会重复退款或记账
+  return { status: 200, body: JSON.stringify({ received: true }) };
+}</code></pre></div>
+<p><code>persist</code> 在单事务中按 <code>(provider, eventId)</code> 唯一键落回调事实并更新订单状态；退款使用商户退款单号做幂等键。对账任务先按日期和渠道拉账单，再与本地事实按金额、币种、状态比较，差异进入差错工单。</p>
+<p>微信支付 APIv3 常见 <code>SHA256-RSA2048</code> 平台证书验签，支付宝开放平台常用 <code>RSA2</code>（SHA256WithRSA）；两边签名原文的字段顺序、证书序列号与轮换规则不同，必须分别按官方最新文档实现 adapter，不能拿一个模板硬套。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li><code>.env.example</code> 仅声明商户号、证书路径与回调地址，AppSecret、平台私钥和数据库口令由密钥管理注入并加入 <code>.gitignore</code>；日志不得记录完整身份证、银行卡或原文签名。</li><li>每个回调生成 <code>trace_id</code>，JSON 审计记录渠道、事件 ID、验签结论、金额与幂等结果；健康检查 <code>/healthz</code> 查进程，readiness 查数据库与证书加载状态。</li><li>回调验签限 5 分钟窗口并防重放；调用渠道下单与退款设置总超时和有限重试，退款按退款单号幂等，收到 <code>SIGTERM</code> 后等待当前事务提交再停机。</li><li>回调只接受平台证书验签的原始字节，拒绝客户端上传公钥；订单金额以服务端创建记录为准，仓储 SQL 参数化并按商户/租户隔离，管理后台最小权限。</li><li>CI 跑双渠道签名夹具、篡改金额、过期时间戳、重复回调、并发退款与对账差异测试；固定 SDK/证书版本，证书轮换先并行信任新旧公钥，发布可按镜像回滚；配套工程见 <a href="../../projects/sql-ledger-analytics-starter/README.md">SQL 账本骨架</a>。</li><li><strong>验收 1</strong>：原回调验签通过，金额被改、时间戳过期、签名截断三类请求全部拒绝且不改变订单。<strong>验收 2</strong>：同一退款键并发调用 20 次只产生 1 条退款流水；日终账单与本地账本按金额和状态对齐，差异生成可追踪工单。</li><li><strong>简历</strong>：示例目标：覆盖微信/支付宝 2 个渠道，篡改通知拦截率 100%，重复退款 0，对账差错当日闭环率 100%。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A 微信支付 vs 支付宝支付关键参数速查表</h2></section>
 <div class="table-wrap"><table><thead><tr><th>项</th><th>微信支付（API v3）</th><th>支付宝支付</th></tr></thead><tbody><tr><td>PC 扫码/网站</td><td><code>/v3/pay/transactions/native</code></td><td><code>alipay.trade.precreate</code> / <code>page.pay</code></td></tr><tr><td>微信内 / 小程序</td><td><code>/v3/pay/transactions/jsapi</code>（必传 <code>openid</code>）</td><td>支付宝小程序 <code>alipay.trade.create</code></td></tr><tr><td>手机浏览器 H5</td><td><code>/v3/pay/transactions/h5</code>（必核 Referer）</td><td><code>alipay.trade.wap.pay</code></td></tr><tr><td>原生 App</td><td><code>/v3/pay/transactions/app</code>（二次签名）</td><td><code>alipay.trade.app.pay</code></td></tr><tr><td>金额字段格式</td><td><code>amount.total</code>（整数分）</td><td><code>total_amount</code>（元两位小数字符串）</td></tr><tr><td>回调应答要求</td><td>HTTP <code>200</code> / <code>204</code></td><td>纯文本 <code>success</code></td></tr></tbody></table></div>
@@ -393,11 +523,11 @@
 <p>用平台提供的隔离测试商户配置，以唯一商户订单号创建预支付；故意重复通知两次，确认只生成一条支付事实与一次发货。再模拟金额或商户号不匹配，记录拒绝原因但不泄露验签细节。完成退款申请、平台退款结果与本地冲正流水，验证退款完成前订单仍显示“退款处理中”。完成证据包括通知原文的脱敏哈希、状态迁移表、并发重复通知结果、查单补偿、退款对账与测试凭据已从仓库移除；绝不能使用真实商户号或个人证书。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-612" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-782" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>接支付永远用官方/主流活跃 SDK + <code>raw body</code> 验签 + 数据库原子乐观锁幂等：省掉手搓加解密暗坑，杜绝一切假回调与双倍发货。</li><li>金额全程“整数分”（支付宝 <code>Decimal</code> 字符串）且只认服务端异步通知/查单：绝不碰 <code>float</code>，绝不信前端跳转成功页和前端传价。</li><li>上线前必走“12 条真金白银验收单”：0.01 元全端实测 + 抓包改价拦截 + 10 并发回调重放 + 掉单补偿 + T+1 自动平账，少测一条都别睡安稳觉！</li></ol>
-<h3 id="sec-7-617" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-7-787" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <blockquote class="callout">⚠️ 常见问题：把私钥/<code>APIv3Key</code> 写进前端或 Git、用 <code>float</code> 算金额差分钱、支付宝回调返回 JSON 遭狂轰 25 小时、没有幂等锁付 1 单加 3 次余额、没做超时关单引发并发双付、使用灰产免签二清码导致资金冻结。排查顺序：① 疑似资损/双发立刻关停受影响商品入口并保全 <code>pay_notify_logs</code>；② 对客诉逐笔调渠道官方查单核真（不信单张截图）；③ 核查 T+1 账单把全部长短款逐一清零并补齐补偿/对账脚本。</blockquote>
-<h3 id="sec-7-620" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-790" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>官方入口：微信支付商户平台 / 支付宝开放平台（含免费沙箱）</li><li>关联课程：<a href="../backend-business-patterns-course/业务后端核心实战_支付对账_异步任务_Webhook_导出_多租户教程.html">《业务后端核心实战》</a> + <a href="../app-pc-store-publishing-course/App与PC软件上架发布全流程实战_GooglePlay_AppStore_华米OV_Win_macOS教程.html">《App 与 PC 软件上架实战》</a></li></ul>
 <blockquote class="callout">组合用法口诀：后端算钱存整数 → 手机电脑选对品 → 验签解密读 raw body → 乐观锁死防双发 → 查单平账保零损。</blockquote>
 <div class="widget-embed" id="widget-wx_ali_pay_lab"><style>#widget-wx_ali_pay_lab{ color-scheme:light; --wxp_bg:#f4fbf6; --wxp_card:#fff; --wxp_text:#17301f; --wxp_muted:#4c6655; --wxp_border:#b7d4c1; --wxp_accent:#15803d; --wxp_soft:#e3f7ea; --wxp_good:#0f766e; --wxp_bad:#b42318; }
@@ -578,16 +708,15 @@ html[data-theme="dark"] #widget-wx_ali_pay_lab{ color-scheme:dark; --wxp_bg:#0d2
   document.getElementById("wxp_issue_run").addEventListener("click", wxp_issue_run);
 })();
 </script></div>
-<h3 id="sec-7-629" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-799" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>AES</code></strong></td><td>Advanced Encryption Standard</td><td>主流对称加密标准：同一密钥加解密，速度快</td></tr><tr><td><strong><code>RSA</code></strong></td><td>Rivest–Shamir–Adleman</td><td>经典非对称加密算法：公钥加密/验签，私钥解密/签名</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>SHA256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对下载文件完整性</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>CSV</code></strong></td><td>Comma-Separated Values</td><td>逗号分隔纯文本表格，Excel 和代码都能直接读写</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>WebSocket</code></strong></td><td>WebSocket</td><td>一次握手后双方随时互相发消息的双向长连接</td></tr><tr><td><strong><code>WAF</code></strong></td><td>Web Application Firewall</td><td>网站应用防火墙，拦截 SQL 注入、XSS（跨站脚本攻击） 等恶意请求</td></tr><tr><td><strong><code>SSH</code></strong></td><td>Secure Shell</td><td>加密远程登录协议，运维安全连进 Linux 服务器敲命令</td></tr></tbody></table></div>
-<h3 id="sec-7-649" class="sub-h3">精通级毕业验收项目与交付标准（微信支付与支付宝支付全端接入实战：手机端 / 电脑端 / 回调验签 / 退款与对账（32 课 + 2 附录））</h3>
+<h3 id="sec-7-819" class="sub-h3">精通级毕业验收项目与交付标准（微信支付与支付宝支付全端接入实战：手机端 / 电脑端 / 回调验签 / 退款与对账（32 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：针对本课核心场景设计完整契约与状态机（含幂等、权限归属、对账或限流方案）。核心检验术语：<code>API</code>、<code>SDK</code>、<code>JSON</code>、<code>AES</code>。</li><li><strong>安全与边界红线</strong>：涉及资金与身份严格保留可追溯审计流水。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>任何重试、越权参数或部分失败都不会造成重复扣费或越权泄密</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只靠前端隐藏按钮防越权，或未做唯一幂等键防并发重放</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "wx_ali_pay_v1", "total": 33, "doneKey": "wx_ali_pay_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

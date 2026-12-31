@@ -681,6 +681,153 @@ MongoDB 注入不一定长成 SQL 字符串，用户提交的 JSON 对象可能�
 
 ---
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用 `mongosh` 建一个带 `$jsonSchema` 校验的订单文档集合，嵌入商品快照，再用聚合管道算出每个 SKU 的销量与整数分收入。
+
+**Lv1｜零基础最小版**
+
+**要求**：MongoDB 8.x 与 `mongosh`。先建目录并启动本地学习实例后执行：
+
+```powershell
+mkdir mongo-order-lab
+cd mongo-order-lab
+```
+
+保存为 `order_lab.js`。订单内嵌商品快照避免商品改价影响历史账，金额统一用整数分：
+
+```javascript
+const target = db.getSiblingDB("mongo_order_lab");
+target.orders.drop();
+target.createCollection("orders", { // 在数据库对象上创建带 JSON Schema 校验器的集合
+  validator: {
+    $jsonSchema: {
+      bsonType: "object",
+      required: ["_id", "customerId", "items", "status", "createdAt"],
+      additionalProperties: false,
+      properties: {
+        _id: { bsonType: "string" },
+        customerId: { bsonType: "string" },
+        status: { enum: ["CREATED", "PAID", "CANCELLED"] },
+        createdAt: { bsonType: "date" },
+        items: {
+          bsonType: "array",
+          minItems: 1,
+          items: {
+            bsonType: "object",
+            required: ["sku", "qty", "unitCents"],
+            additionalProperties: false,
+            properties: {
+              sku: { bsonType: "string" },
+              qty: { bsonType: "int", minimum: 1 },
+              unitCents: { bsonType: "int", minimum: 0 }
+            }
+          }
+        }
+      }
+    }
+  },
+  validationLevel: "strict", // 严格校验每次插入和更新，历史脏数据不能继续写入
+  validationAction: "error" // 不合法订单直接报错拒绝，不能静默存成坏文档
+});
+target.orders.insertMany([
+  {
+    _id: "ORD-1",
+    customerId: "cust-7",
+    status: "PAID",
+    createdAt: new Date("2026-12-30T08:00:00Z"),
+    items: [
+      { sku: "SKU-A", qty: NumberInt(2), unitCents: NumberInt(9900) },
+      { sku: "SKU-B", qty: NumberInt(1), unitCents: NumberInt(4500) }
+    ]
+  },
+  {
+    _id: "ORD-2",
+    customerId: "cust-8",
+    status: "PAID",
+    createdAt: new Date("2026-12-30T09:00:00Z"),
+    items: [{ sku: "SKU-A", qty: NumberInt(1), unitCents: NumberInt(10000) }]
+  }
+]);
+const report = target.orders.aggregate([
+  { $match: { status: "PAID" } }, // 先筛已支付订单再做聚合，避免未支付项进入营收
+  { $unwind: "$items" }, // 先把数组行展开，才能按 SKU 汇总数量与金额
+  { $group: {
+      _id: "$items.sku",
+      qty: { $sum: "$items.qty" },
+      revenueCents: { $sum: { $multiply: ["$items.qty", "$items.unitCents"] } }
+  } },
+  { $sort: { _id: 1 } }
+]).toArray();
+printjson(report);
+```
+
+**运行**：
+
+```powershell
+mongosh "mongodb://127.0.0.1:27017/mongo_order_lab" --quiet order_lab.js
+```
+
+**预期输出**：
+
+```text
+[
+  { _id: 'SKU-A', qty: 3, revenueCents: 29800 },
+  { _id: 'SKU-B', qty: 1, revenueCents: 4500 }
+]
+```
+
+**真实报错**：插入 `status: "UNKNOWN"` 时服务端会报 `MongoServerError: Document failed validation`。原因不是驱动坏了，而是集合校验拦截了非法枚举；**修法**：应用层仍先校验状态机，再在集合上启用 `validationAction: "error"` 与服务端 schema 双保险，迁移时用 `validationLevel: "moderate"` 灰度并记录失败样本。
+
+**Lv2｜进阶升级**
+
+**目录**（模型、索引、聚合与执行计划分开，日志不塞进订单文档）：
+
+```text
+mongo-order-lab/
+├── schema/orders.js
+├── schema/products.js
+├── indexes/indexes.js
+├── aggregations/sku_revenue.js
+├── seed/seed.js
+└── explain/order-query.txt
+```
+
+给“客户按时间查订单”和“按 SKU 反查订单”建复合索引，再用 `explain("executionStats")` 确认不是集合扫描：
+
+```javascript
+const target = db.getSiblingDB("mongo_order_lab");
+target.orders.createIndex(
+  { customerId: 1, createdAt: -1 }, // 复合索引匹配“某客户最近订单”的过滤顺序和倒序
+  { name: "customer_recent_orders" }
+);
+target.orders.createIndex(
+  { "items.sku": 1, createdAt: -1 }, // SKU 加时间的索引支撑商品维度按时间回查
+  { name: "sku_recent_orders" }
+);
+const plan = target.orders.find({ customerId: "cust-7" })
+  .sort({ createdAt: -1 })
+  .limit(10)
+  .explain("executionStats"); // 查看真实执行统计，不能仅凭 explain 的计划形状判断索引生效
+printjson({
+  winningPlan: plan.queryPlanner.winningPlan,
+  examined: plan.executionStats.totalDocsExamined, // 对比扫描文档数和返回数，检查是否存在过量扫描
+  returned: plan.executionStats.nReturned
+});
+```
+
+日志单独放 `order_events` 集合并以 `{orderId, occurredAt}` 建索引，禁止用 `$push` 无限扩张订单文档到 16 MiB 上限；需要跨文档拼接时用 `$lookup` 且先限制外层结果集，禁止 `$where` 执行任意 JavaScript。
+
+**Lv3｜准上线加固**
+
+- `.env.example` 只声明副本集连接变量，数据库用户名、密码与 TLS 证书由密钥管理注入并加入 `.gitignore`；日志不打印支付卡号、地址与完整手机号。
+- 每次请求生成 `request_id`，日志记录集合、操作、文档数与耗时；`/healthz` 查进程，readiness 检查主节点写入与副本延迟，慢查询保留 explain 摘要。
+- 读请求设 `maxTimeMS` 和超时，下单使用唯一 `_id` 与事务写订单、库存，重试幂等；`SIGTERM` 先停收请求，等待进行中的事务和游标关闭后退出。
+- 集合校验禁用未知字段，金额用 Decimal128 或整数分且与业务约定一致；连接串启用 TLS 与最小权限角色，所有查询参数绑定，管理接口禁止暴露公网，导出限制字段。
+- CI 跑校验规则、索引覆盖、聚合快照与副本切换测试；固定 MongoDB/驱动版本，索引先用后台滚动创建，schema 变更兼容旧文档，失败可按版本回滚应用。
+- **验收 1**：两笔已支付订单聚合得到 `SKU-A=3/29800`、`SKU-B=1/4500`，非法状态文档被服务端拒绝。**验收 2**：客户最近订单查询走 `customer_recent_orders` 索引，扫描文档数接近返回数，无 `COLLSCAN` 或内存排序。
+- **简历**：示例目标：为 1,000 笔订单设计 MongoDB 文档模型，`$jsonSchema` 覆盖 100%，SKU 报表查询集合扫描 0。
+
 ## 附录
 
 ### 附录 A SQL ↔ MQL 语法对照速查表

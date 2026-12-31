@@ -464,6 +464,135 @@ C1 out 0 100n
 
 ---
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：给 5V 电源、2.0V 压降 LED 和 10mA 目标电流选一个 E12 限流电阻，并计算实际电流与功率裕量。
+
+**最低版本**：Python 3.12+，仅用标准库；实验只用 5V 以下低压直流，改线前断电。
+
+##### Lv1｜零基础最小版（10 分钟跑通）
+
+**第 1 步｜建目录与文件**
+
+```bash
+python -c "from pathlib import Path; p=Path('r11_circuit/led_sizing.py'); p.parent.mkdir(parents=True, exist_ok=True); p.touch()"
+```
+
+**第 2 步｜复制完整代码**
+
+```python
+E12 = [100, 120, 150, 180, 220, 270, 330, 390,
+       470, 560, 680, 820]
+
+def choose_resistor(supply_v, forward_v, target_ma):
+    # 教学实验只验证 5V 以下直流，超范围直接拒绝。
+    if supply_v > 5.0:
+        raise ValueError("教学样例只验证 5V 低压直流")
+    if target_ma <= 0:
+        raise ValueError("目标电流必须大于 0 mA")
+    raw = (supply_v - forward_v) / (target_ma / 1000)
+    # 向上取最近 E12，实际电流才不会超过指定目标。
+    candidates = [value for value in E12 if value >= raw]
+    return candidates[0] if candidates else None
+
+def verify(supply_v, forward_v, target_ma, resistor, rated_mw=250):
+    actual_a = (supply_v - forward_v) / resistor
+    power_mw = actual_a ** 2 * resistor * 1000
+    # 功率不超过额定值的一半，给温升与电阻容差留余量。
+    derated = power_mw <= rated_mw * 0.5
+    return {
+        "resistor_ohm": resistor,
+        "actual_ma": round(actual_a * 1000, 2),
+        "resistor_power_mw": round(power_mw, 2),
+        "derated_50pct": derated,
+    }
+
+resistor = choose_resistor(5.0, 2.0, 10.0)
+assert resistor == 330
+print(verify(5.0, 2.0, 10.0, resistor))
+```
+
+**第 3 步｜运行并核对输出**
+
+```bash
+python r11_circuit/led_sizing.py
+```
+
+预期输出：
+
+```text
+{'resistor_ohm': 330, 'actual_ma': 9.09, 'resistor_power_mw': 27.27, 'derated_50pct': True}
+```
+
+**第 4 步｜故意改错看坑（真实报错）**：把目标电流传成 `0` 会触发 `ValueError: 目标电流必须大于 0 mA`；修法是在计算前拒绝非正电流，并检查 LED 正向压降小于电源电压。
+
+##### Lv2｜进阶升级 + 正规大厂目录结构
+
+大厂标准分层目录树：
+
+```text
+hardware-lab/
+├─ firmware/{app,bsp,drivers}
+├─ board/{bom,schematic}
+├─ lab/{calc,measure}
+├─ review/{design,test}
+└─ reports/{build,release}
+```
+
+**关键增量代码（批量电路安全门禁）**
+
+```python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class CircuitCase:
+    name: str
+    supply_v: float
+    forward_v: float
+    target_ma: float
+    resistor_ohm: int
+    rated_mw: int
+
+def gate(case):
+    reasons = []
+    # 安全条件逐项记录原因，故障时同时返回停止状态，不能只打印警告。
+    if case.supply_v > 5.0:
+        reasons.append("not_low_voltage_lab")
+    if case.forward_v >= case.supply_v:
+        reasons.append("no_voltage_headroom")
+    if case.target_ma <= 0:
+        reasons.append("invalid_current")
+    current = (case.supply_v - case.forward_v) / case.resistor_ohm
+    power_mw = current ** 2 * case.resistor_ohm * 1000
+    # 额定功率只用到一半，给温升和电阻容差留出 2 倍裕量。
+    if power_mw > case.rated_mw * 0.5:
+        reasons.append("power_margin_below_2x")
+    return {"case": case.name, "current_ma": round(current * 1000, 2),
+            "status": "PASS" if not reasons else "STOP",
+            "reasons": reasons}
+
+cases = [
+    CircuitCase("green-led", 5.0, 2.0, 10.0, 330, 250),
+    CircuitCase("over-current", 5.0, 2.0, 30.0, 100, 100),
+]
+print([gate(case) for case in cases])
+```
+
+预期输出：
+
+```text
+[{'case': 'green-led', 'current_ma': 9.09, 'status': 'PASS', 'reasons': []}, {'case': 'over-current', 'current_ma': 30.0, 'status': 'STOP', 'reasons': ['power_margin_below_2x']}]
+```
+
+##### Lv3｜准上线加固清单
+
+- 配置与物料：电源、压降、阻值、功率额定量写入 BOM/计算表；只采用授权来源器件，禁止硬编码真实凭据。
+- 可观测：记录上电前后电压、电流、环境温度与器件版本；测量数据脱敏并可追溯到夹具编号。
+- 稳定性：上电限流、保险丝、反接保护与断电放电流程齐全；异常温升立即断电，不复用烧损器件。
+- 安全：仅做 5V 以下低压实验，改线必须断电并释放静电；220V/380V 只由持证电工按当地规范处理。
+- 交付与回滚：CI 检查公式、BOM 与功率裕量；硬件变更保留版本号和旧版装配图，可装配回滚。
+- 可测验收：3 组实测误差 <10%、电阻功率裕量 ≥2 倍；简历可写“示例目标：完成低压分压与 LED 限流实验，3 组误差 ≤5%，电阻功率裕量 ≥2 倍，BOM 与计算闭环。”
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

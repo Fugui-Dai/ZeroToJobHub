@@ -87,6 +87,9 @@ args = ["mcp-server-sqlite", "--db-path", "./data.db"]
 ---
 
 ### 第 15 课 Google Antigravity 全通关（App + `agy` CLI + IDE + SDK）`【核心必学】`
+#### 核心内容
+
+**一句话：Google Antigravity 全通关（App + agy CLI。**
 
 **定位一句话**：AI 原生的全能开发平台，同时提供 **桌面端 App**（多会话并行 + 子代理/任务/产物侧栏）、**轻量终端 CLI（`agy`）**、**独立 IDE 及主流编辑器扩展**（VS Code/JetBrains 等）以及 **Python SDK**。
 
@@ -116,6 +119,8 @@ args = ["mcp-server-sqlite", "--db-path", "./data.db"]
 - `/compact`：压缩长对话上下文、释放 Token；
 - `/learn`：把刚才纠正过的坑沉淀成可复用规则/Skill；
 - `/teamwork`：大工程多代理协作流水线（可用性取决于方案）；
+#### 核查与边界
+
 - `/usage`（CLI 查看额度） / `/help`（看全部可用命令） / `/exit`（或连按两次 `Ctrl+D` 退出 CLI）。
 
 > ⚠️ **新手高频误区**：Antigravity 的 App 右上角/设置里有 **工具执行策略**（`always-proceed` / `request-review` / `strict` / `proceed-in-sandbox`）与 **非工作区文件访问策略**。刚上手建议保持需要审阅或沙箱模式，**绝不要一上来把所有权限全改成直接放行**。
@@ -123,7 +128,6 @@ args = ["mcp-server-sqlite", "--db-path", "./data.db"]
 **5 分钟小练习**：检查本项目的 `AGENTS.md` 大小是否远低于 24 KB，并确认你已分清“个人套餐 `/usage` 额度”与“手动 BYOK Key 账单”的区别。
 
 ---
-
 ### 第 16 课 Cursor 全通关（IDE + CLI + Background Agent）`【核心必学】`
 
 **定位一句话**：把 AI 深度长进 VS Code 手感里的主力 IDE，Tab 补全、多文件编辑、内联修改、CLI 与后台代理一体化，最适合“喜欢亲眼看着代码边写边改”的开发者。

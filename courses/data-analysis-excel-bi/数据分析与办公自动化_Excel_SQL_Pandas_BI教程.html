@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -475,6 +474,76 @@ RETURN DIVIDE([Paid Sales] - PrevSales, PrevSales)</code></pre></div>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 30 天数据分析作品集落地结构"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 30 天数据分析作品集落地结构</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
 <p>使用公开脱敏数据集（如电商订单、共享单车、租房或交通数据），按五段式交付可复现作品集（可衔接 <a href="../career-interview-ai-portfolio/求职通关_简历重构与AI时代作品集教程.html">《求职通关与 AI 作品集》</a>）：</p>
 <ol><li><strong>业务背景与核心问题</strong>：限定具体对象与分析目标（如“定位近 3 个月退货率升高的核心品类”）；</li><li><strong>数据体检与清洗日志</strong>：列明原始行数、缺失/重复/异常行数量、剔除口径与清洗前后总额对照；</li><li><strong>可复现分析代码</strong>：提供含窗口函数或留存模型的 <code>.sql</code> 脚本与 Pandas 自动化笔记本；</li><li><strong>核心图表与 F 型看板</strong>：3–5 张结论型标题图表 + 1 页结构清晰的看板截图/文件；</li><li><strong>可执行建议与数据局限</strong>：列出 3 条带预期收益的动作建议，同时诚实注明数据缺失字段与结论适用边界。</li></ol>
+<h4 class="sub-h4">Lv1｜零基础最小版</h4>
+<p>做什么：用一条 SQLite 报表算出品类销售额、订单数和客单价，并验证退货率异常口径。</p>
+<p>最低版本：SQLite 3.25+。建文件：<code>python -c &quot;from pathlib import Path; Path(&#x27;sales_report.sql&#x27;).write_text(&#x27;&#x27;, encoding=&#x27;utf-8&#x27;)&quot;</code>。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">DROP TABLE IF EXISTS orders;
+CREATE TABLE orders (
+  order_id TEXT PRIMARY KEY,
+  category TEXT NOT NULL,
+  paid_cents INTEGER NOT NULL CHECK (paid_cents &gt;= 0),
+  status TEXT NOT NULL CHECK (status IN (&#x27;paid&#x27;, &#x27;refunded&#x27;)),
+  paid_at TEXT NOT NULL
+);
+INSERT INTO orders VALUES
+  (&#x27;O-1&#x27;, &#x27;家居&#x27;, 12800, &#x27;paid&#x27;, &#x27;2026-11-02&#x27;),
+  (&#x27;O-2&#x27;, &#x27;家居&#x27;, 6400, &#x27;refunded&#x27;, &#x27;2026-11-03&#x27;),
+  (&#x27;O-3&#x27;, &#x27;数码&#x27;, 52000, &#x27;paid&#x27;, &#x27;2026-11-03&#x27;),
+  (&#x27;O-4&#x27;, &#x27;家居&#x27;, 9600, &#x27;paid&#x27;, &#x27;2026-12-01&#x27;),
+  (&#x27;O-5&#x27;, &#x27;数码&#x27;, 41000, &#x27;paid&#x27;, &#x27;2026-12-02&#x27;);
+
+WITH monthly AS (
+  SELECT category,
+         substr(paid_at, 1, 7) AS month,
+         COUNT(*) AS orders,
+         SUM(paid_cents) AS gmv_cents,
+         -- 退货单独计数，避免用净额反推时丢失订单结构
+         SUM(status = &#x27;refunded&#x27;) AS refunds
+  FROM orders
+  GROUP BY category, substr(paid_at, 1, 7)
+)
+SELECT category, month, orders, refunds,
+       gmv_cents,
+       -- 客单价保留一位小数，统计口径与仪表盘一致
+       ROUND(gmv_cents / 100.0 / orders, 1) AS aov_yuan
+FROM monthly
+ORDER BY month, gmv_cents DESC;</code></pre></div>
+<p>运行：<code>sqlite3 sales_report.sql</code>（或交给 DB Browser for SQLite 执行）。预期输出为 4 行：<code>数码|2026-11|1|0|52000|520.0</code>、<code>家居|2026-11|2|1|19200|96.0</code>、<code>数码|2026-12|1|0|41000|410.0</code>、<code>家居|2026-12|1|0|9600|96.0</code>。真实报错：把 <code>orders</code> 改成 <code>order</code> 会得到 <code>OperationalError: no such table: order</code>；原因是表名漂移，修法：统一使用 <code>orders</code> 并在 CI 执行 DDL/DML 回归。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">analytics-portfolio/
+├── data/{raw,staging,mart}/
+├── sql/{stg_orders,fct_sales,agg_category}/
+├── notebooks/{profile,eda,causal_check}/
+├── dashboards/{exec,ops}/
+├── tests/{schema,unique,range,freshness}/
+├── reports/{data_quality,actions}/
+└── ci/{sql_test,export,lint}/</code></pre></div>
+<p>增量层用 Pandas 实现发布前数据质量门禁，明确主键唯一、金额非负与退货状态合法。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import pandas as pd
+
+frame = pd.DataFrame([
+    {&quot;order_id&quot;: &quot;O-1&quot;, &quot;category&quot;: &quot;家居&quot;, &quot;paid_cents&quot;: 12800, &quot;status&quot;: &quot;paid&quot;},
+    {&quot;order_id&quot;: &quot;O-2&quot;, &quot;category&quot;: &quot;家居&quot;, &quot;paid_cents&quot;: 6400, &quot;status&quot;: &quot;refunded&quot;},
+    {&quot;order_id&quot;: &quot;O-3&quot;, &quot;category&quot;: &quot;数码&quot;, &quot;paid_cents&quot;: 52000, &quot;status&quot;: &quot;paid&quot;},
+])
+
+def validate(df: pd.DataFrame) -&gt; dict:
+    # 主键重复会让销售额虚增，必须在聚合前阻断
+    problems = []
+    if df[&quot;order_id&quot;].duplicated().any():
+        problems.append(&quot;duplicate_order_id&quot;)
+    if (df[&quot;paid_cents&quot;] &lt; 0).any():
+        problems.append(&quot;negative_amount&quot;)
+    if not df[&quot;status&quot;].isin([&quot;paid&quot;, &quot;refunded&quot;]).all():
+        problems.append(&quot;invalid_status&quot;)
+    # 返回行数与金额汇总，作为清洗前后可复核证据
+    return {&quot;ok&quot;: not problems, &quot;rows&quot;: len(df),
+            &quot;gmv_yuan&quot;: round(float(df[&quot;paid_cents&quot;].sum()) / 100, 2), &quot;problems&quot;: problems}
+
+print(validate(frame))</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固清单</h4>
+<ul><li>配置隔离：数据库 DSN 与分析密钥走环境变量；样例数据去掉姓名、手机号和真实订单号。</li><li>可观测：看板卡片记录口径、更新时间、过滤条件与数据血缘；任务日志展示行数、金额和失败阶段。</li><li>稳定性：SQL 设置超时与扫描分区限制，导出任务可重试且幂等；空数据与部分分区失败不能伪装成零销售。</li><li>安全：只读账号访问仓库，查询参数化；敏感列在 staging 脱敏，下载与分享设置权限和有效期。</li><li>门禁：主键、空值、金额范围、状态枚举、行数与金额环比阈值全部有测试结果，失败阻断发布。</li><li>回滚：SQL、数据快照和看板版本一起发布；指标异常切回上一快照并保留数据质量报告与修订记录。</li></ul>
+<p>验收：① 输入重复订单号或负数金额时门禁失败；② 报表金额能按订单逐笔加总复算一致。 简历示例：搭建销售质量门禁与周报，将清洗与拼表时间从 8 小时降至 35 分钟，口径差错率降至 0。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
@@ -503,19 +572,18 @@ RETURN DIVIDE([Paid Sales] - PrevSales, PrevSales)</code></pre></div>
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-7-658" class="sub-h3">一、核心工程要点</h3>
+<h3 id="sec-7-751" class="sub-h3">一、核心工程要点</h3>
 <ol><li>拿到原始表格先备份只读副本，多表月度清洗优先用 <strong>Power Query</strong> 或 <strong>Pandas</strong> 固化流程，避免手工反复复制粘贴。</li><li>用 <code>XLOOKUP</code> 或 <code>INDEX/MATCH</code> 替代固定列号的 <code>VLOOKUP</code>；汇总前先核验文本型数字、隐藏行、合并单元格与重复主键。</li><li>商业结论须同时核查均值/中位数、同比/环比与分组切片（防辛普森悖论与幸存者偏差）。</li></ol>
-<h3 id="sec-7-663" class="sub-h3">二、常用工具组合</h3>
+<h3 id="sec-7-756" class="sub-h3">二、常用工具组合</h3>
 <ul><li><strong>Power Query + 数据透视表</strong>：桌面端常规自动化与交互汇总主力。</li><li><strong>DuckDB</strong>：单机笔记本直接用 SQL 查询 GB 级 CSV/Parquet 文件。</li><li><strong>Metabase / Power BI / Superset</strong>：团队共享与定期刷新看板交付。</li></ul>
 <blockquote class="callout"><strong>执行顺序</strong>：备份只读源表 → Power Query/Pandas 清洗并留存过滤记录 → SQL/透视表交叉核对总额一致 → 绘制结论明确的图表与看板。</blockquote>
-<h3 id="sec-7-671" class="sub-h3">精通级毕业验收项目与交付标准（数据分析与办公自动化：Excel / SQL / Pandas / BI 实战）</h3>
+<h3 id="sec-7-764" class="sub-h3">精通级毕业验收项目与交付标准（数据分析与办公自动化：Excel / SQL / Pandas / BI 实战）</h3>
 <ul><li><strong>综合实战任务</strong>：围绕一组真实/脱敏样本数据完成清洗、指标建模、可视化看板或实验检验报告。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：严守用户隐私脱敏与数据最小可见原则。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>口径唯一明确、可一键重跑复现，并写清结论的适用边界与反例</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>直接拿均值下结论，忽略辛普森悖论、幸存者偏差与脏数据</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ext_da_v1", "total": 23, "doneKey": "ext_da_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

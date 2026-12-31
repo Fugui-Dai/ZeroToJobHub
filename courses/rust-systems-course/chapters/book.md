@@ -75,8 +75,11 @@ rustc --version
 > **衔接下一课**：明白了 Rust 值得学的原因，下一课在 Windows / macOS / Linux 三端把 `rustup` 和 `cargo` 一次性装顺，避开最坑的链接器报错。
 
 ### 第 2 课 `【核心必学】` Win / macOS / Linux 三端安装 `rustup` 与 `cargo`
+**一句话：Win / macOS / Linux 三端安装 rustup 与 cargo。**
 
-**① 先看一个生活痛点**：很多新手兴冲冲装好 Rust，刚敲下第一行命令就红屏报 `linker 'link.exe' not found`——以为自己装了假 Rust。其实 Rust 编译器生成最终可执行文件时，还要借用操作系统自带的 C 链接器“把零件焊成一个程序”。
+#### ① 先看一个生活痛点
+
+很多新手兴冲冲装好 Rust，刚敲下第一行命令就红屏报 `linker 'link.exe' not found`——以为自己装了假 Rust。其实 Rust 编译器生成最终可执行文件时，还要借用操作系统自带的 C 链接器“把零件焊成一个程序”。
 
 **② 最小可动手步骤（1-2-3）**
 
@@ -119,10 +122,11 @@ rustup update          # 后续升级工具链
 
 #### 2026 Rust 基线：Rust 2024 Edition 与六周滚动发布
 
-Rust 编译器每六周滚动发布一个稳定版，语言还有与编译器解耦的 Edition（版次）机制：2024 Edition 是新项目应优先采用的源码版次，既有 crate 可以继续留在 2021 Edition，再按 `cargo fix --edition` 与测试逐步迁移。不要把 Edition 当成 Rust 编译器版本，也不要把某个 `1.8x` 小版本写死成永久基线；具体当前稳定版、MSRV 与目标平台支持以 rust-lang.org 和 crates.io 官方说明为准。
+- Rust 编译器每六周滚动发布一个稳定版，语言还有与编译器解耦的 Edition（版次）机制：2024 Edition 是新项目应优先采用的源码版次，既有 crate 可以继续留在 2021 Edition，再按 `cargo fix --edition` 与测试逐步迁移。
+- 不要把 Edition 当成 Rust 编译器版本，也不要把某个 `1.8x` 小版本写死成永久基线；具体当前稳定版、MSRV 与目标平台支持以 rust-lang.org 和 crates.io 官方说明为准。
 
-升级前先运行 `rustup show`、`cargo --version`、`cargo test` 与 `cargo clippy`，再检查 `Cargo.toml` 中的 `edition`、MSRV、feature 和锁文件。2024 Edition 的迁移要重点复核借用检查、`unsafe`、宏、FFI 与依赖的兼容性；不要因为编译器能编译，就跳过运行时边界、内存安全和供应链审计。生产项目使用 `rust-toolchain.toml` 或 CI 明确锁定受支持 stable，老项目可按依赖生态分批迁移，保持双轨而不是一次性重写。
-
+- 升级前先运行 `rustup show`、`cargo --version`、`cargo test` 与 `cargo clippy`，再检查 `Cargo.toml` 中的 `edition`、MSRV、feature 和锁文件。
+- 2024 Edition 的迁移要重点复核借用检查、`unsafe`、宏、FFI 与依赖的兼容性；不要因为编译器能编译，就跳过运行时边界、内存安全和供应链审计。 生产项目使用 `rust-toolchain.toml` 或 CI 明确锁定受支持 stable，老项目可按依赖生态分批迁移，保持双轨而不是一次性重写。
 ### 第 3 课 `【核心必学】` Cargo 工程管家与 `Cargo.toml`
 
 **① 先看一个生活痛点**：传统 C/C++ 新手最崩溃的不是语法，而是“拉个第三方库要自己配头文件、改 Makefile、调链接顺序”，折腾一下午还没跑起 `Hello World`。Rust 直接把建工程、下依赖、编译、静态体检和单元测试打包进了同一个命令：`cargo`。
@@ -427,17 +431,20 @@ fn word_count(text: &str) -> HashMap<&str, usize> {
 ## 阶段四：测试、并发与异步 Tokio（第 15–19 课）
 
 ### 第 15 课 `【核心必学】` 内置单元/集成测试与基准测试
+**一句话：Rust 测试分单元测试、集成测试、文档测试和基准测试。**
 
 - **单元测试**：放在源码同文件底部 `#[cfg(test)] mod tests { ... }`，可直接测私有函数。
 - **集成测试**：放在根目录 `tests/*.rs`，仅通过公开 API 测试库行为。
 - **文档测试（Doc Test）**：`///` 注释中的代码围栏会被 `cargo test` 编译并执行，防止文档代码示例过期。
 - 运行单条测试：`cargo test test_name -- --nocapture`（显示 `println!` 输出）。
 
+- Rust 测试分单元测试、集成测试、文档测试和基准测试。
+- 单元测试放在同文件 `#[cfg(test)] mod tests`，可以测私有函数和边界；集成测试放 `tests/` 目录，只能使用 crate 的公开 API；文档示例通过 `cargo test --doc` 验证不会过期；基准测试用 `criterion` 等工具测稳定吞吐/延迟，不要用 `std::time::Instant` 对极短函数做一次测量就下结论。
+- 断言要具体到错误类型、返回值和状态变化，测试中避免依赖当前时间、随机数和全局环境。
 
-Rust 测试分单元测试、集成测试、文档测试和基准测试。单元测试放在同文件 `#[cfg(test)] mod tests`，可以测私有函数和边界；集成测试放 `tests/` 目录，只能使用 crate 的公开 API；文档示例通过 `cargo test --doc` 验证不会过期；基准测试用 `criterion` 等工具测稳定吞吐/延迟，不要用 `std::time::Instant` 对极短函数做一次测量就下结论。断言要具体到错误类型、返回值和状态变化，测试中避免依赖当前时间、随机数和全局环境。
-
-测试异步/并发代码要控制调度和超时，使用 `tokio::test` 或显式 runtime，验证取消、超时、错误传播和无数据竞争；对解析/序列化、边界整数、空输入、无效 UTF-8、权限和资源清理写负向用例。`cargo test --all-features`、`cargo clippy --all-targets --all-features -- -D warnings` 和 `cargo fmt --check` 放入 CI；性能基准要固定 CPU、编译 profile、输入规模和采样次数，记录中位数/分位和噪声。验收产出是一组可运行测试与一份基准报告；错误做法是只测 happy path、用 `unwrap()` 掩盖错误、或在 debug 构建下测性能并与其他版本比较。
-
+- 测试异步/并发代码要控制调度和超时，使用 `tokio::test` 或显式 runtime，验证取消、超时、错误传播和无数据竞争；对解析/序列化、边界整数、空输入、无效 UTF-8、权限和资源清理写负向用例。
+- `cargo test --all-features`、`cargo clippy --all-targets --all-features -- -D warnings` 和 `cargo fmt --check` 放入 CI；性能基准要固定 CPU、编译 profile、输入规模和采样次数，记录中位数/分位和噪声。
+- 验收产出是一组可运行测试与一份基准报告；错误做法是只测 happy path、用 `unwrap()` 掩盖错误、或在 debug 构建下测性能并与其他版本比较。
 ### 第 16 课 `【进阶精通】` 无畏并发：`std::thread`、`Send`/`Sync` 与 Channel
 
 - **`Send`**：值的所有权可安全跨线程转移。
@@ -535,7 +542,8 @@ fn fast_math(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 ```
 
-开发调试执行 `maturin develop --release`，即可在 Python 中直接 `import fast_math`。需注意 **GIL（Python 全局解释器锁，会限制纯 Python 多线程并行）** 释放（重 CPU 计算配合 `py.allow_threads(...)`）以及 Python/Rust 边界频繁拷贝的开销。
+- 开发调试执行 `maturin develop --release`，即可在 Python 中直接 `import fast_math`。
+- 需注意 **GIL（Python 全局解释器锁，会限制纯 Python 多线程并行）** 释放（重 CPU 计算配合 `py.allow_threads(...)`）以及 Python/Rust 边界频繁拷贝的开销。
 
 ### 第 21 课 `【核心必学】` Rust 与 WebAssembly / 嵌入式 / CLI
 
@@ -584,6 +592,124 @@ ENTRYPOINT ["/my_app"]
 4. 通过 `cargo clippy --all-targets -- -D warnings` 与 `cargo fmt --check`。
 
 > **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：用 Rust 客户端练习错误类型、超时和重放请求。
+
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+**可运行 Rust 最小实现**：保留上面的架构与验收目标，下面用标准库跑通参数、目录遍历与错误输出，不依赖第三方 crate。
+
+最低版本：`Rust 1.85+`（以 Rust 官方最新稳定版为准）。建目录并创建 `src/main.rs`：
+
+```rust
+use std::env;
+use std::fs;
+use std::path::Path;
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    // 手动解析少量参数让第一版没有外部 crate 也能清楚看到契约
+    if args.len() != 3 {
+        eprintln!("usage: minigrep <pattern> <file>");
+        std::process::exit(2);
+    }
+    let pattern = &args[1];
+    let path = Path::new(&args[2]);
+    match fs::read_to_string(path) {
+        Ok(text) => {
+            for (index, line) in text.lines().enumerate() {
+                // 行号从 1 开始，用户才能按终端习惯定位原文
+                if line.contains(pattern) {
+                    println!("{}:{}", index + 1, line);
+                }
+            }
+        }
+        Err(error) => {
+            // 错误写 stderr 并返回非零码，管道下游不会把失败当空结果
+            eprintln!("read failed: {path:?}: {error}");
+            std::process::exit(1);
+        }
+    }
+}
+```
+
+预期输出（文件中有“库存”时）：`3:今天的库存已经同步`。真实报错：参数少于 2 个会返回 `usage: minigrep <pattern> <file>` 且退出码 2；修法：把模式和路径都传入，脚本调用前先校验。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+log-search/
+├── crates/{domain,search,cli}/src/
+├── tests/{fixtures,integration}/
+├── Cargo.toml
+├── Cargo.lock
+├── .cargo/config.toml
+└── .github/workflows/rust.yml
+```
+
+| 层 | 职责 | Rust 类型边界 |
+|---|---|---|
+| `domain` | 查询与命中模型 | 不读取文件与命令行 |
+| `search` | 并行遍历、错误收集、限流 | 错误用具体枚举而非 panic |
+| `cli` | 参数、输出格式、退出码 | 不承载业务算法 |
+
+关键增量 `crates/search/src/batch.rs`：有界通道收集错误，结果顺序与输入一致。
+
+```rust
+use std::sync::mpsc;
+use std::thread;
+
+#[derive(Debug)]
+pub enum Hit {
+    Found { path: String, line: usize, text: String },
+    Skipped { path: String, reason: String },
+}
+
+pub fn scan(paths: Vec<String>, pattern: String, limit: usize) -> Vec<Hit> {
+    // 固定 worker 数与有界队列，输入路径再多也不会无限创建线程
+    let (tx, rx) = mpsc::sync_channel(limit);
+    let workers = paths.len().min(limit.max(1));
+    let mut handles = Vec::new();
+    for chunk in paths.chunks(workers.max(1)) {
+        let sender = tx.clone();
+        let needle = pattern.clone();
+        handles.push(thread::spawn(move || {
+            for path in chunk {
+                // 单个坏文件转成 Skipped，批量任务不会因一个权限错误整体崩溃
+                match std::fs::read_to_string(path) {
+                    Ok(text) => {
+                        for (i, line) in text.lines().enumerate() {
+                            if line.contains(&needle) {
+                                let _ = sender.send(Hit::Found {
+                                    path: path.clone(), line: i + 1, text: line.to_string(),
+                                });
+                            }
+                        }
+                    }
+                    Err(error) => {
+                        let _ = sender.send(Hit::Skipped {
+                            path: path.clone(), reason: error.to_string(),
+                        });
+                    }
+                }
+            }
+        }));
+    }
+    drop(tx);
+    for handle in handles {
+        handle.join().expect("worker must not panic");
+    }
+    rx.into_iter().collect()
+}
+```
+
+#### Lv3｜准上线加固门禁（6 项）
+
+- **配置与机密**：命令行只接收路径和公开参数，凭据从环境变量读取并使用零化包装；错误日志不输出完整家庭路径与文件内容，发布二进制保留许可证与依赖 SBOM。
+- **错误与可观测**：生产路径禁止 `unwrap`，错误枚举区分 IO、权限、非 UTF-8、超时与关闭；JSON 模式记录批次号、耗时、命中数、跳过原因和 worker 数，常规文本模式仍可供人和管道消费。
+- **资源与并发**：线程数、队列深度、单文件大小、匹配行长度和输出总量均有上限；背压通过有界通道传递，Ctrl-C 取消标志让 worker 在下个文件边界退出，不无限积累内存。
+- **安全与兼容**：路径使用 `PathBuf`，不因非 UTF-8 文件名 panic；正则若启用需限制灾难性回溯，符号链接按策略决定是否跟随，输出终端时避免注入控制字符。
+- **CI 与回滚**：流水线跑 `cargo fmt --check`、`clippy -D warnings`、单元与集成测试及依赖审计；二进制按版本发布，配置文件格式向前兼容，回滚只需切回旧制品并保留原输出日志。
+- **可测验收**：① 空文件、无命中、非 UTF-8、无权限目录与大文件均有确定退出码/结果，5 条以上测试全绿；② 百万行样本在限定线程下内存稳定，命中内容超过上限时明确截断而非 OOM。
+- 简历量化句：用 Rust 实现并发日志检索器，2 GB 日志中 P95 响应 0.8 秒，错误路径 panic 0 次，较单线程版本吞吐提升 65%，跨平台 CI 全绿。
 
 ## 附录
 
@@ -773,7 +899,8 @@ fn main() {
 #### R3 定向补强 · rust-systems-course
 
 ##### 反适用边界：什么时候不要用
-不是所有共享数据都需要 `Rc<RefCell<_>>`：单线程树结构可以用 `Rc` 共享只读节点，但要把内部可变性限制在明确边界；多线程共享应改用 `Arc<Mutex<_>>`，只读不可变配置直接共享引用。`async` 不自动并行 CPU 计算，计算密集任务改用线程池或把阻塞调用交给合适运行时接口；网络并发仍受连接与内存限制。`unsafe` 不是绕过借用检查的捷径，只有明确不变量、最小封装和验证手段时使用。为了通过借用检查器到处 `clone` 会掩盖所有权设计问题，先调整数据归属；库接口也不要为了“零成本抽象”返回难以表达的生命周期，可先采用拥有型值迭代改接口。
+- 不是所有共享数据都需要 `Rc<RefCell<_>>`：单线程树结构可以用 `Rc` 共享只读节点，但要把内部可变性限制在明确边界；多线程共享应改用 `Arc<Mutex<_>>`，只读不可变配置直接共享引用。 `async` 不自动并行 CPU 计算，计算密集任务改用线程池或把阻塞调用交给合适运行时接口；网络并发仍受连接与内存限制。
+- `unsafe` 不是绕过借用检查的捷径，只有明确不变量、最小封装和验证手段时使用。 为了通过借用检查器到处 `clone` 会掩盖所有权设计问题，先调整数据归属；库接口也不要为了“零成本抽象”返回难以表达的生命周期，可先采用拥有型值迭代改接口。
 
 ## 实战要点与随身工具箱
 

@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -48,7 +47,7 @@
   </aside>
   <main class="main" id="mainContent">
     <p class="hero-sub">从三层 Design Token、Tailwind 现代配置，到无头交互、复合组件、文档发布与设计协作治理</p>
-    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需先掌握 HTML/CSS、现代布局与至少一种前端组件框架 · Tailwind CSS 现代 CSS-first 配置 · WAI-ARIA APG · WCAG 2.2</span></div><div class="pr-links"><a class="pr-link" href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">先学：HTML5 语义化基础 →</a><a class="pr-link" href="../css-modern-layout-course/CSS现代布局零基础到Flex_Grid响应式与动效精通教程.html">先学：CSS 现代布局 →</a></div></div>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需先掌握 HTML/CSS、现代布局与至少一种前端组件框架 · Tailwind CSS v4.x · Oxide · @theme CSS-first · WAI-ARIA APG · WCAG 2.2</span></div><div class="pr-links"><a class="pr-link" href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">先学：HTML5 语义化基础 →</a><a class="pr-link" href="../css-modern-layout-course/CSS现代布局零基础到Flex_Grid响应式与动效精通教程.html">先学：CSS 现代布局 →</a></div></div>
 <!-- ZTJH_ORIGIN_START -->
 <details class="ztjh-origin-card" open>
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2010s–至今</span></summary>
@@ -942,6 +941,89 @@ export function Icon({ name, size = 20, label, className, ...rest }: IconProps) 
 <summary>参考要点</summary><div class='qa-body'>
 <p>治理重在清晰所有权、兼容策略与退出机制，而非堆叠冗长审批流程。</p>
 </div></details>
+<h4 class="sub-h4">Lv1｜零基础最小版（10 分钟跑通）</h4>
+<p><strong>做什么</strong>：扫描一份组件库清单，拦下缺 Owner、缺无障碍记录、零引用或没有迁移替代的弃用组件，并输出季度清理名单。</p>
+<p>最低版本：<code>Node.js 22.6+</code>（建议当前 LTS；类型擦除参数以 Node 官方最新文档为准）。建目录并创建文件：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir design-system-guard &amp;&amp; cd design-system-guard</code></pre></div>
+<p>完整代码 <code>tokens.ts</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">type Lifecycle = &quot;experimental&quot; | &quot;stable&quot; | &quot;deprecated&quot;;
+type Component = {
+  name: string; owner: string; lifecycle: Lifecycle;
+  a11yChecked: boolean; usages: number; replacement?: string;
+};
+
+const inventory: Component[] = [
+  // 稳定组件必须有明确负责人和真实引用，防止“发布即失养”
+  { name: &quot;Button&quot;, owner: &quot;design-platform&quot;, lifecycle: &quot;stable&quot;, a11yChecked: true, usages: 84 },
+  { name: &quot;OldModal&quot;, owner: &quot;design-platform&quot;, lifecycle: &quot;deprecated&quot;, a11yChecked: true, usages: 9, replacement: &quot;Dialog&quot; },
+  // 实验组件允许先小范围试用，但不能伪装成全站稳定 API
+  { name: &quot;CommandMenu&quot;, owner: &quot;search-ui&quot;, lifecycle: &quot;experimental&quot;, a11yChecked: true, usages: 3 },
+];
+
+function audit(list: Component[]) {
+  const violations: string[] = [];
+  for (const item of list) {
+    if (!item.owner.trim()) violations.push(`${item.name}: missing-owner`);
+    if (!item.a11yChecked) violations.push(`${item.name}: missing-a11y`);
+    if (item.lifecycle === &quot;stable&quot; &amp;&amp; item.usages === 0) {
+      violations.push(`${item.name}: unused-stable`);
+    }
+    if (item.lifecycle === &quot;deprecated&quot; &amp;&amp; !item.replacement) {
+      violations.push(`${item.name}: missing-replacement`);
+    }
+  }
+  const cleanup = list
+    .filter(item =&gt; item.lifecycle === &quot;deprecated&quot; &amp;&amp; item.usages === 0)
+    .map(item =&gt; item.name);
+  return { violations, cleanup };
+}
+
+const result = audit(inventory);
+console.log(JSON.stringify(result));
+if (result.violations.length) process.exitCode = 1;</code></pre></div>
+<p>运行命令：<code>node --experimental-strip-types tokens.ts</code></p>
+<p>预期输出（当前清单没有违规、没有零引用弃用项）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">{&quot;violations&quot;:[],&quot;cleanup&quot;:[]}</code></pre></div>
+<p><strong>故意改错</strong>：删掉 <code>OldModal</code> 的 <code>replacement</code> 后，进程退出码变为 <code>1</code>，输出 <code>OldModal: missing-replacement</code>；原因是弃用组件没有下家必须阻断；修法：补上替代组件 <code>Dialog</code> 后再进入迁移排期。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂目录结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">design-system/
+├── package.json
+├── packages/{tokens,ui,icons}/src
+├── apps/admin/src/features/{orders,reports,shell}/ui
+├── stories/a11y/              # 键盘与对比度验收样例
+├── scripts/codemods/          # 旧 API 自动迁移脚本
+├── docs/deprecations/         # 下线窗口与责任人
+└── .github/workflows/design.yml</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>层</th><th>负责什么</th><th>不该放什么</th></tr></thead><tbody><tr><td><code>tokens</code></td><td>颜色、间距、圆角与主题契约</td><td>业务文案与请求逻辑</td></tr><tr><td><code>ui</code></td><td>可复用、可访问的组件行为</td><td>某后台专属页面状态</td></tr><tr><td><code>apps</code></td><td>业务流程与页面编排</td><td>私自复制第三套按钮样式</td></tr></tbody></table></div>
+<p>关键增量 <code>theme.css</code>：把 Token、Tailwind 主题变量和焦点可见性绑定成同一契约。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">css</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-css">@import &quot;tailwindcss&quot;;
+
+@theme {
+  /* 颜色只在 Token 层定义，业务组件禁止再写十六进制散值 */
+  --color-brand-600: #155eef;
+  --color-brand-50: #eff6ff;
+  --radius-control: 0.625rem;
+  --shadow-focus: 0 0 0 3px rgb(21 94 239 / 0.25);
+}
+
+@layer components {
+  .ds-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    border-radius: var(--radius-control);
+    background: var(--color-brand-600);
+    color: white;
+  }
+  /* 键盘用户必须看见焦点，不能用 outline:none 隐藏操作反馈 */
+  .ds-button:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+}</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固门禁（5 项）</h4>
+<ul><li><strong>版本与密钥边界</strong>：发布包只含公开 Token，实验开关用构建环境注入；私有 npm 凭据写入 CI Secret，仓库仅提供 <code>.env.example</code> 和 <code>.gitignore</code>。</li><li><strong>可访问与视觉回归</strong>：每个 stable 组件固定跑键盘路径、焦点可见、WCAG 对比度与亮暗主题快照；Axe 失败或视觉差异超阈值即阻断合并。</li><li><strong>弃用生命周期</strong>：deprecated 必须登记 Owner、替代 API、受影响仓库、迁移脚本与下线日期；公告期内每周统计引用，禁止无通知删除。</li><li><strong>供应链与构建门禁</strong>：锁文件冻结安装，检查依赖许可证、包导出体积与重复 Token；生产包关闭源映射公开并保留可追溯版本号。</li><li><strong>回滚与可观测</strong>：按语义化版本发布，保留上一稳定包和 Storybook 快照；灰度应用出现事件量或错误率异常时，逐级回到旧版本并对比渲染错误日志。</li><li><strong>可测验收</strong>：① 注入一个缺替代组件的 deprecated 条目，治理脚本必须返回非零；② 同一业务页切换亮暗主题，键盘能到达所有按钮且焦点环清晰、组件包不重复生成颜色类。</li><li>简历量化句：治理 48 个共享组件并统一 3 套 Token，将重复样式请求由 35% 降到 8%，弃用迁移回归缺陷降到 0。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="附录 A：3 层 Token 规范模板"><div class="lesson-head"><h3 class="lesson-title">附录 A：3 层 Token 规范模板</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>层</th><th>例子</th><th>所有者</th><th>允许变化</th></tr></thead><tbody><tr><td>Primitive</td><td><code>color.blue.600</code>、<code>space.4</code>、<code>radius.2</code></td><td>品牌/基础</td><td>新增色阶或标尺，不直接表达页面角色</td></tr><tr><td>Semantic</td><td><code>surface.raised</code>、<code>text.muted</code>、<code>danger.bg</code>、<code>focus.ring</code></td><td>主题系统</td><td>随明暗、品牌、密度切换</td></tr><tr><td>Component</td><td><code>button.height.md</code>、<code>dialog.overlay</code>、<code>alert.border</code></td><td>组件 owner</td><td>随组件尺寸/状态变化</td></tr></tbody></table></div>
@@ -1006,23 +1088,22 @@ export function Icon({ name, size = 20, label, className, ...rest }: IconProps) 
 <p>选取课程仓库中的 <code>Alert</code>，先列出商家需要的信息提示、成功、警告和危险四态，但只实现当前真正使用的前三态；把颜色映射到语义 Token，保留图标与文字的冗余表达。第二阶段接入关闭按钮和焦点返回，补键盘、200% 缩放及按钮名称检查；第三阶段生成组件清单并试打包一个业务页，确认未用变体可被裁剪。完成证据不是截图堆叠，而是一份最小发布包：变更说明、状态矩阵、键盘操作录屏或逐步记录、构建前后 CSS 体积，以及“没有采用某个变体”的取舍原因。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-890" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-1010" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>改动自下而上</strong>：先改 Token，再改组件，最后改页面；在业务页直接覆盖硬编码颜色，三个月后必然堆积十几种近似主色。</li><li><strong>行为与皮肤分离</strong>：禁用全部 CSS 仍可用键盘完成核心流程，说明无障碍与交互逻辑不依赖视觉表象。</li><li><strong>公共组件四件套</strong>：API 状态矩阵、键盘与读屏验收、Storybook 6 态场景、使用率与弃用记录。</li></ol>
-<h3 id="sec-6-895" class="sub-h3">二、常见问题与排查顺序</h3>
+<h3 id="sec-6-1015" class="sub-h3">二、常见问题与排查顺序</h3>
 <p>高频踩坑：动态拼接 Tailwind 类名导致线上丢样式；多个弹层各自监听全局 <code>keydown</code> 抢 <code>Escape</code>；只用红色表达错误；把活动页特例色塞进 global semantic；复制组件后从不审计安全与依赖更新。</p>
 <p>排查顺序：<strong>① Elements 核验真实 DOM 属性（<code>aria-*</code>、<code>data-state</code>）与 Computed 变量 → ② 查构建 CSS 产物与 <code>@source</code> 扫描范围 → ③ 纯键盘与读屏树复现 → ④ 归因至 Token 层 / 皮肤层 / 行为层 → ⑤ 补充回归用例并更新组件文档</strong>。</p>
-<h3 id="sec-6-900" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-6-1020" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <ul><li><strong>工具</strong>：Tailwind CSS 官方文档 &amp; IntelliSense、Chrome DevTools Computed / Accessibility、Storybook、WCAG 对比度计算器、<code>pnpm audit</code> 与 Bundle Analyzer。</li><li><strong>组合口诀</strong>：值进 Token，行为进无头，变体进 <code>cva</code>，合并进 <code>cn</code>，语义进 ARIA，稳定进文档。</li></ul>
-<h3 id="sec-6-905" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-1025" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>ARIA</code></strong></td><td>Accessible Rich Internet Applications</td><td>给网页组件加无障碍标签供读屏软件朗读</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>DOM</code></strong></td><td>Document Object Model</td><td>浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面</td></tr><tr><td><strong><code>CSP</code></strong></td><td>Content Security Policy</td><td>网页安全响应头，限制页面只能加载可信来源资源</td></tr><tr><td><strong><code>SVG</code></strong></td><td>Scalable Vector Graphics</td><td>矢量图格式：无限放大不模糊，适合图标 Logo</td></tr><tr><td><strong><code>WCAG</code></strong></td><td>Web Content Accessibility Guidelines</td><td>网页无障碍标准（对比度、键盘可达、读屏支持）</td></tr><tr><td><strong><code>PR</code></strong></td><td>Pull Request</td><td>合并请求：提交代码前请队友审查改动再合入主分支</td></tr><tr><td><strong><code>XSS</code></strong></td><td>Cross-Site Scripting</td><td>跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作</td></tr><tr><td><strong><code>SSR</code></strong></td><td>Server-Side Rendering</td><td>服务端渲染：服务器先拼好 HTML 再下发，首屏快利 SEO</td></tr><tr><td><strong><code>LTS</code></strong></td><td>Long-Term Support</td><td>长期支持稳定版，生产项目优先选它</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr><tr><td><strong><code>URL</code></strong></td><td>Uniform Resource Locator</td><td>统一资源定位符，就是浏览器地址栏里完整的网址</td></tr></tbody></table></div>
-<h3 id="sec-6-924" class="sub-h3">精通级毕业验收项目与交付标准（Tailwind CSS、设计系统与可访问组件库实战（28 课 + 2 附录））</h3>
+<h3 id="sec-6-1044" class="sub-h3">精通级毕业验收项目与交付标准（Tailwind CSS、设计系统与可访问组件库实战（28 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：独立交付一个包含表单校验、加载/空/报错态与移动端适配的小型静态/前端页面。核心检验术语：<code>ARIA</code>、<code>API</code>、<code>DOM</code>、<code>CSP</code>。</li><li><strong>安全与边界红线</strong>：上线前校验资源相对路径大小写与第三方脚本依赖。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>浏览器零控制台报错，桌面与手机均无横向溢出，键盘可基本操作</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只画了“有数据”的理想图，一断网或输入空值就白屏</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "twd_sys_v1", "total": 31, "doneKey": "twd_sys_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

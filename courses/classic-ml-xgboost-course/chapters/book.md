@@ -158,24 +158,30 @@ print(reg_metrics([0.0, 10.0, 100.0, 50.0], [1.0, 12.0, 80.0, 48.0]))
 ## 阶段二：核心算法与特征工程实战（第 7–14 课）
 
 ### 第 7 课 `【核心必学】` 线性回归与逻辑回归（Baseline 基准试金石）
+**一句话：线性回归与逻辑回归（Baseline 基准试金石）。**
 
-项目启动第一天优先建立 `StandardScaler + LogisticRegression / Ridge` 基线：① 带 L1（权重稀疏、筛选特征）或 L2（抑制共线性膨胀）正则化；② 系数直观可解释；③ 任何复杂树模型必须先在相同切分协议下稳定超越 Baseline 才值得上线。
+- 项目启动第一天优先建立 `StandardScaler + LogisticRegression / Ridge` 基线：① 带 L1（权重稀疏、筛选特征）或 L2（抑制共线性膨胀）正则化；② 系数直观可解释；③ 任何复杂树模型必须先在相同切分协议下稳定超越 Baseline 才值得上线。
 
+- 线性回归预测连续值，形式是特征加权和加偏置；逻辑回归先把加权和经 sigmoid 变成概率，再用交叉熵训练二分类。 它们是理解偏差、方差、正则化和特征尺度的基准，不要把“线性”误解为只能画直线：加特征交互/多项式后可表达弯曲边界，但也会过拟合。
+- 训练前要划分训练/验证/测试，分类处理类别比例，数值特征标准化，缺失值策略固定。
 
-线性回归预测连续值，形式是特征加权和加偏置；逻辑回归先把加权和经 sigmoid 变成概率，再用交叉熵训练二分类。它们是理解偏差、方差、正则化和特征尺度的基准，不要把“线性”误解为只能画直线：加特征交互/多项式后可表达弯曲边界，但也会过拟合。训练前要划分训练/验证/测试，分类处理类别比例，数值特征标准化，缺失值策略固定。
-
-评价不是只看准确率：回归看 MAE/RMSE 并解释误差单位，分类看混淆矩阵、精确率/召回率和校准；阈值应按误报/漏报成本选择。例如预测违约，漏掉高风险与误拒正常客户的代价不同。验收建立最简单可解释 baseline，记录特征版本、系数/重要性、学习曲线和测试集结果，再用树模型比较是否真的增益。错误做法是把测试集反复调到好看、用随机切分处理时间序列、或把相关系数当系数因果；基准的作用是暴露问题和提供诚实的增益。
-
+- 评价不是只看准确率：回归看 MAE/RMSE 并解释误差单位，分类看混淆矩阵、精确率/召回率和校准；阈值应按误报/漏报成本选择。 例如预测违约，漏掉高风险与误拒正常客户的代价不同。 验收建立最简单可解释 baseline，记录特征版本、系数/重要性、学习曲线和测试集结果，再用树模型比较是否真的增益。
+- 错误做法是把测试集反复调到好看、用随机切分处理时间序列、或把相关系数当系数因果；基准的作用是暴露问题和提供诚实的增益。
 ### 第 8 课 `【核心必学】` 决策树与随机森林（Bagging 并行降方差）
+**一句话：单棵深树容易记忆训练集偶发噪声（高方差/过拟合）。**
 
-单棵深树容易记忆训练集偶发噪声（高方差/过拟合）。**随机森林（Random Forest）** 同时执行样本 Bootstrap 抽样与特征子集抽样，并行构建数百棵树取投票/均值，显著降低方差且对异常特征缩放不敏感，适合作为中小型表格的强基线。
+- **随机森林（Random Forest）** 同时执行样本 Bootstrap 抽样与特征子集抽样，并行构建数百棵树取投票/均值，显著降低方差且对异常特征缩放不敏感，适合作为中小型表格的强基线。
 
 
-决策树按特征阈值递归切分，用信息增益/基尼等指标降低不纯度，单棵树易记住训练噪声；随机森林用 Bootstrap 样本训练多棵树，并在每次分裂随机选部分特征，最后投票/平均降低方差。Bagging 的关键是“并行、有放回重采样、聚合”，不是多塞几棵更深的树。对高基数 ID、时间泄漏和类别编码要小心，树可能学到无意义捷径；树深、叶最小样本、特征采样和树数都影响泛化。
+- 决策树按特征阈值递归切分，用信息增益/基尼等指标降低不纯度，单棵树易记住训练噪声；随机森林用 Bootstrap 样本训练多棵树，并在每次分裂随机选部分特征，最后投票/平均降低方差。 Bagging 的关键是“并行、有放回重采样、聚合”，不是多塞几棵更深的树。
+- 对高基数 ID、时间泄漏和类别编码要小心，树可能学到无意义捷径；树深、叶最小样本、特征采样和树数都影响泛化。
 
-评估要看 OOB 只能作辅助，最终仍在独立验证集看指标、子群差异和校准。随机森林能给出特征重要性，但重要性受编码、相关特征和分裂次数影响，不能直接声称因果。验收用简单 baseline 对比、做学习曲线、检查单棵树深度和验证集误差，并保存随机种子；错误做法是不断加深直到训练准确率 100%、用测试集调树数、或把特征重要性当业务决策理由。模型应配合解释和误差样本人工审查。
-
+- 评估要看 OOB 只能作辅助，最终仍在独立验证集看指标、子群差异和校准。 随机森林能给出特征重要性，但重要性受编码、相关特征和分裂次数影响，不能直接声称因果。
+- 验收用简单 baseline 对比、做学习曲线、检查单棵树深度和验证集误差，并保存随机种子；错误做法是不断加深直到训练准确率 100%、用测试集调树数、或把特征重要性当业务决策理由。 模型应配合解释和误差样本人工审查。
 ### 第 9 课 `【核心必学】` 梯度提升树：`XGBoost` / `LightGBM` / `CatBoost` 选型与参考骨架
+#### 核心内容
+
+**一句话：采用串行残差拟合：后续每棵树专门修正前面集成模型的拟合残差（主要降偏差）。**
 
 **GBDT** 采用串行残差拟合：后续每棵树专门修正前面集成模型的拟合残差（主要降偏差）。
 
@@ -183,6 +189,8 @@ print(reg_metrics([0.0, 10.0, 100.0, 50.0], [1.0, 12.0, 80.0, 48.0]))
 | --- | :--- | :--- | :--- |
 | **LightGBM** | 直方图分桶 + Leaf-wise，速度快省内存 | `num_leaves`、`min_child_samples`、`max_depth` | 百万级以上大表主力 |
 | **XGBoost** | Depth-wise 稳健，正则化与部署生态完备 | `max_depth`、`min_child_weight`、`reg_lambda` | 风控、竞赛、跨语言导出 |
+#### 核查与边界
+
 | **CatBoost** | 有序目标统计，原生处理高基数类别列 | `depth`、`l2_leaf_reg`、`random_strength` | 城市/SKU/类目极多的表格 |
 
 **XGBoost 二分类不平衡训练参考骨架**（未在本机安装运行，API 参数以官方最新文档为准）：
@@ -235,7 +243,6 @@ cb_model = CatBoostClassifier(
 cb_model.fit(X_train, y_train, cat_features=["channel", "city", "sku_cat"], eval_set=(X_val, y_val))
 cb_model.save_model("models/cb_churn.cbm")
 ```
-
 ### 第 10 课 `【核心必学】` 特征工程：决定效果上限的四类构造法
 
 表格数据上，构造高信息密度业务特征往往比暴力调参提升更大：
@@ -257,8 +264,8 @@ df["prev_amount_mean_3"] = (
 df["amt_vs_hist_ratio"] = df["amount"] / (df["prev_amount_mean_3"].fillna(df["amount"]) + 1e-6)
 ```
 
-**高基数类别防泄漏 `Target Encoding` 思路**：绝不能在全量数据上直接用 `groupby(cat)["y"].mean()` 映射回训练行（会把自身标签和验证标签编码进特征）。正确做法是：① 使用 `scikit-learn` 内置折内 `TargetEncoder(smooth="auto")` 装入 `Pipeline`；② 或手工按 K 折外样本统计（Out-Of-Fold）并对小样本类别做贝叶斯平滑：`(count * cat_mean + m * global_mean) / (count + m)`。
-
+- **高基数类别防泄漏 `Target Encoding` 思路**：绝不能在全量数据上直接用 `groupby(cat)["y"].mean()` 映射回训练行（会把自身标签和验证标签编码进特征）。
+- 正确做法是：① 使用 `scikit-learn` 内置折内 `TargetEncoder(smooth="auto")` 装入 `Pipeline`；② 或手工按 K 折外样本统计（Out-Of-Fold）并对小样本类别做贝叶斯平滑：`(count * cat_mean + m * global_mean) / (count + m)`。
 ### 第 11 课 `【核心必学】` 无监督实战：`K-Means` 客户分群与 `PCA` 降维
 
 - `K-Means` 基于欧氏距离，**运行前必须先做 `StandardScaler`**；否则大尺度字段（消费金额 `0–100000`）会完全主导距离，令频次字段（`1–20`）失效。
@@ -290,8 +297,9 @@ anomaly_score = -iso.score_samples(X_new)
 ```
 
 ### 第 13 课 `【核心必学】` 高效超参数调优（`Optuna` + 早停 `early_stopping`）
+**一句话：高效超参数调优（Optuna + 早停 early_stopping）。**
 
-推荐调参顺序：① 固定 `learning_rate=0.05` 并开启 `early_stopping_rounds=50` 自动确定树棵数；② 用 `Optuna` 优先调节决定复杂度与泛化的核心旋钮（`num_leaves`/`max_depth`、`min_child_samples`/`min_child_weight`、`subsample`/`colsample_bytree`、`reg_alpha`/`reg_lambda`）；③ 最后单独把 `learning_rate` 降至 `0.02–0.03` 重新早停收敛。
+- 推荐调参顺序：① 固定 `learning_rate=0.05` 并开启 `early_stopping_rounds=50` 自动确定树棵数；② 用 `Optuna` 优先调节决定复杂度与泛化的核心旋钮（`num_leaves`/`max_depth`、`min_child_samples`/`min_child_weight`、`subsample`/`colsample_bytree`、`reg_alpha`/`reg_lambda`）；③ 最后单独把 `learning_rate` 降至 `0.02–0.03` 重新早停收敛。
 
 ```python
 import optuna
@@ -318,7 +326,6 @@ study.optimize(objective, n_trials=40)
 | 训练分与验证分**都偏低** | 欠拟合（表达能力不足或特征弱） | 优先补业务特征；适度增大 `max_depth` / `num_leaves`、降低 `reg_lambda` |
 | 训练分极高、验证分明显低 | 过拟合（记住训练噪声） | 减小 `num_leaves`/`max_depth`、增大 `min_child_samples`、调低 `subsample`/`colsample_bytree`、增大 `reg_alpha`/`reg_lambda` |
 | 各折分数方差极大 | 样本少、切分不稳定或离群值干扰 | 检查异常样本、改用多种子/重复分层 CV、简化特征 |
-
 ### 第 14 课 `【进阶精通】` 模型可解释性：`SHAP` 归因与穿越特征排查
 
 风控拒单、授信或高价值流失挽留常需要面向业务逐单解释预测依据。`SHAP` 基于博弈论 Shapley 值分解特征贡献：
@@ -428,7 +435,8 @@ print("稳定分布 PSI:", calc_psi([0.2, 0.3, 0.3, 0.2], [0.21, 0.29, 0.28, 0.2
 print("显著漂移 PSI:", calc_psi([0.2, 0.3, 0.3, 0.2], [0.05, 0.15, 0.35, 0.45]))
 ```
 
-**生产分箱与监控节奏铁律**：计算 `PSI` 的分箱边界（quantile edges）**必须仅在基线训练集上一次性固定**，线上新数据落入同一套分箱统计占比；禁止按线上当月数据重新切分位点（否则会掩盖整体均值偏移）。建议频率：核心特征分布每日巡检、模型输出分数分布每日巡检、后验真实标签指标（如 T+7/T+30 坏账率）按回收周期复盘。
+- **生产分箱与监控节奏铁律**：计算 `PSI` 的分箱边界（quantile edges）**必须仅在基线训练集上一次性固定**，线上新数据落入同一套分箱统计占比；禁止按线上当月数据重新切分位点（否则会掩盖整体均值偏移）。
+- 建议频率：核心特征分布每日巡检、模型输出分数分布每日巡检、后验真实标签指标（如 T+7/T+30 坏账率）按回收周期复盘。
 
 | 监控层 | 指标 | 典型触发阈值 |
 | :--- | :--- | :--- |
@@ -479,12 +487,10 @@ print(srm_chi2_50_50(51200, 48800))
 - **数据与特征合规**：授信、招聘、保险定价模型严禁直接或变相引入违法歧视受保护特征；严禁使用来源不明或违规采集的个人数据。
 - **制品反序列化安全**：Python `pickle` / `joblib` 加载时可执行任意代码。仅从内部受控且校验哈希的制品库读取模型，并优先迁移至 **`XGBoost JSON`、`LightGBM TXT`、`ONNX` 或 `skops`**。
 
+- 公平性先定义受保护属性和业务场景，检查不同群体上的误报/漏报、校准和拒绝率，而不是只看总体 AUC。 差异可能来自采样的历史偏差、代理特征（邮编等间接代表群体）和标签定义；移除敏感列不保证公平，因为相关变量仍在。 选阈值时要明确成本与治理，不能偷偷用敏感信息定价、招聘或信贷；地区法规和具体场景要按专业意见核对。
 
-公平性先定义受保护属性和业务场景，检查不同群体上的误报/漏报、校准和拒绝率，而不是只看总体 AUC。差异可能来自采样的历史偏差、代理特征（邮编等间接代表群体）和标签定义；移除敏感列不保证公平，因为相关变量仍在。选阈值时要明确成本与治理，不能偷偷用敏感信息定价、招聘或信贷；地区法规和具体场景要按专业意见核对。
-
-隐私方面做最小化采集、去标识化、访问控制和模型制品权限，训练数据的删除/撤回要有可执行流程；模型文件、特征清单、阈值、校准器和评估结果都算资产，可能被窃取或篡改。验收做数据卡和模型卡、子群指标、对抗性/异常输入检查、依赖漏洞和制品签名；错误做法是把公平性当一次报告、把隐私当“删掉姓名列”、或只保护训练数据不保护推理日志。上线后要监控漂移、申诉与人工复核。
-模型上线前应由业务、法务与技术共同确认可解释的拒绝理由和人工纠错渠道。
-
+- 隐私方面做最小化采集、去标识化、访问控制和模型制品权限，训练数据的删除/撤回要有可执行流程；模型文件、特征清单、阈值、校准器和评估结果都算资产，可能被窃取或篡改。
+- 验收做数据卡和模型卡、子群指标、对抗性/异常输入检查、依赖漏洞和制品签名；错误做法是把公平性当一次报告、把隐私当“删掉姓名列”、或只保护训练数据不保护推理日志。 上线后要监控漂移、申诉与人工复核。 模型上线前应由业务、法务与技术共同确认可解释的拒绝理由和人工纠错渠道。
 ### 第 21 课 `【求职考证】` 算法与数据科学面试高频 5 问
 
 | 问题 | 核心答点 |
@@ -529,6 +535,154 @@ owner: growth-ml-team
 ---
 
 > **配套实战工程**：[ai-rag-eval-starter](../../projects/ai-rag-eval-starter/README.md) 可直接运行。建议动手：为检索或分类样本建立可解释基准和离线指标。
+
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用固定种子生成 240 条不平衡表格样本，训练一个浅层 XGBoost 模型，并输出受控的 PR-AUC 门槛结果和模型卡。
+
+**最低版本**：Python 3.12+、NumPy 2.x、scikit-learn 1.5+、XGBoost 2.1+。
+
+##### Lv1｜零基础最小版（10 分钟跑通）
+
+**第 1 步｜建目录与文件**
+
+```bash
+python -c "from pathlib import Path; p=Path('r11_tabular/xgb_smoke.py'); p.parent.mkdir(parents=True, exist_ok=True); p.touch()"
+python -m pip install "numpy>=2" "scikit-learn>=1.5" "xgboost>=2.1"
+```
+
+**第 2 步｜复制完整代码**
+
+```python
+import json
+
+import numpy as np
+from sklearn.datasets import make_classification
+from sklearn.metrics import average_precision_score
+from sklearn.model_selection import train_test_split
+from xgboost import XGBClassifier
+
+FEATURES, LABELS = make_classification(
+    n_samples=240,
+    n_features=6,
+    n_informative=4,
+    weights=[0.78, 0.22],
+    class_sep=1.6,
+    random_state=7,
+)
+train_x, test_x, train_y, test_y = train_test_split(
+    FEATURES,
+    LABELS,
+    test_size=0.25,
+    random_state=7,
+    stratify=LABELS,
+)
+# 分层切分保留少数类比例，避免随机切分偶然把正样本抽空。
+
+# 浅树与学习率上限先控制过拟合，再谈调参宽度。
+model = XGBClassifier(
+    n_estimators=45,
+    max_depth=2,
+    learning_rate=0.18,
+    subsample=0.9,
+    colsample_bytree=0.9,
+    eval_metric="logloss",
+    random_state=7,
+)
+model.fit(train_x, train_y)
+probabilities = model.predict_proba(test_x)[:, 1]
+pr_auc = average_precision_score(test_y, probabilities)
+print(json.dumps({
+    "train_rows": len(train_y),
+    "test_rows": len(test_y),
+    "pr_auc_pass": bool(pr_auc >= 0.70),
+}, ensure_ascii=False))
+```
+
+**第 3 步｜运行并核对输出**
+
+```bash
+python r11_tabular/xgb_smoke.py
+```
+
+预期输出：
+
+```text
+{"train_rows": 180, "test_rows": 60, "pr_auc_pass": true}
+```
+
+**第 4 步｜故意改错看坑（真实报错）**：训练时用 NumPy 数组、预测时却传入列顺序不同的 DataFrame，XGBoost 会报 `ValueError: feature_names mismatch`；修法是固定列清单并在推理入口按清单重排。
+
+##### Lv2｜进阶升级 + 正规大厂目录结构
+
+大厂标准分层目录树：
+
+```text
+tabular-platform/
+├─ data/{raw,splits}
+├─ features/{transformers,schema}
+├─ training/{baseline,xgb}
+├─ evaluation/{metrics,model_card}
+└─ serving/{api,monitor}
+```
+
+**关键增量代码（Scaler 与模型封装进同一 Pipeline）**
+
+```python
+import json
+
+from sklearn.metrics import average_precision_score
+from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from xgboost import XGBClassifier
+
+pipeline = make_pipeline(
+    # 缩放器放进 Pipeline，交叉验证每折都只拟合训练部分以防泄漏。
+    StandardScaler(),
+    XGBClassifier(
+        n_estimators=35,
+        max_depth=2,
+        learning_rate=0.2,
+        eval_metric="logloss",
+        random_state=7,
+        n_jobs=1,
+    ),
+)
+folds = StratifiedKFold(n_splits=3, shuffle=True, random_state=7)
+# 用固定折口令切分可重复，PR-AUC 比准确率更适合不平衡标签。
+scores = cross_val_score(
+    pipeline,
+    FEATURES,
+    LABELS,
+    scoring="average_precision",
+    cv=folds,
+)
+spread = max(scores) - min(scores)
+# 折间波动过大时要求复核，不能只挑一个好看的平均值上线。
+report = {
+    "folds": len(scores),
+    "auc_pass_folds": sum(score >= 0.65 for score in scores),
+    "spread_le_0.15": bool(spread <= 0.15),
+    "status": "PASS" if spread <= 0.15 else "REVIEW",
+}
+print(json.dumps(report, ensure_ascii=False))
+```
+
+预期输出：
+
+```text
+{"folds": 3, "auc_pass_folds": 3, "spread_le_0.15": true, "status": "PASS"}
+```
+
+##### Lv3｜准上线加固清单
+
+- 数据与配置：记录训练截止时间、特征版本、随机种子和数据许可；阈值与权重由配置管理，不写进代码。
+- 可观测：每次训练保存 PR-AUC、校准曲线和模型卡；日志记录特征分布告警并脱敏，不记录原始用户行。
+- 稳定性：空输入、缺列、NaN 比例超限时拒绝预测并回落人工；训练失败保留上一已签名模型。
+- 安全：模型服务校验字段类型和长度；训练产物做哈希与最小权限存储，禁止把敏感样本带到外部服务。
+- 交付与回滚：CI 检查时间切分、3 个 Seed 波动与特征漂移；指标下降超阈值自动阻断并回滚。
+- 可测验收：3 折/3 Seed 的 PR-AUC 波动 ≤0.02、测试集只用一次；简历可写“示例目标：构建无泄漏表格模型，PR-AUC 达 0.70，较 0.22 的多数类基线提升 0.48。”
 
 ## 附录
 
@@ -583,8 +737,8 @@ for name, left, right in [("A(完美分)", [0, 0], [1, 1]), ("B(各半)", [0, 1]
     print(name, "weighted Gini=%.3f Gini gain=%.3f info gain=%.3f" % (w_g, gini(root) - w_g, entropy(root) - w_e))
 ```
 
-**参考输出**：`root Gini=0.500 entropy=1.000`；`A(完美分) weighted Gini=0.000 Gini gain=0.500 info gain=1.000`；`B(各半) weighted Gini=0.500 Gini gain=0.000 info gain=0.000`。
-**失败路径**：只看单一子节点纯度而忽略样本数加权会导致选错分裂；信息增益偏向多取值特征（需控制树深或采用增益率）。
+- **参考输出**：`root Gini=0.500 entropy=1.000`；`A(完美分) weighted Gini=0.000 Gini gain=0.500 info gain=1.000`；`B(各半) weighted Gini=0.500 Gini gain=0.000 info gain=0.000`。
+- **失败路径**：只看单一子节点纯度而忽略样本数加权会导致选错分裂；信息增益偏向多取值特征（需控制树深或采用增益率）。
 
 **实验 2：数据泄漏对照（先全局 fit vs 仅训练集 fit）**
 
@@ -602,8 +756,8 @@ print("正确 fit只train: mu=%.2f sigma=%.2f" % (mt, st), "-> test:", [round((x
 print("泄漏 先全局fit: mu=%.2f sigma=%.2f" % (ma, sa), "-> test:", [round((x - ma) / sa, 2) for x in test])
 ```
 
-**参考输出**：正确 `mu=2.00 sigma=0.82 -> test: [120.02, 121.25, 122.47]`；泄漏 `mu=51.50 sigma=49.51 -> test: [0.98, 1.0, 1.02]`。
-**失败路径**：切分前全局标准化或填缺失会把测试集分布带入训练，导致 CV 虚高。正确顺序为：**先切分 → 仅训练折 `fit` → 同参数 `transform` 验证/测试折**。
+- **参考输出**：正确 `mu=2.00 sigma=0.82 -> test: [120.02, 121.25, 122.47]`；泄漏 `mu=51.50 sigma=49.51 -> test: [0.98, 1.0, 1.02]`。 **失败路径**：切分前全局标准化或填缺失会把测试集分布带入训练，导致 CV 虚高。
+- 正确顺序为：**先切分 → 仅训练折 `fit` → 同参数 `transform` 验证/测试折**。
 
 **实验 3：时间序列防未来函数（扩张窗口）**
 
@@ -662,10 +816,12 @@ print("准确率 %.1f%% 精确率 %.2f 召回 %.2f F1 %.2f" % ((TP + TN) / (TP +
 #### R3 定向补强 · classic-ml-xgboost-course
 
 ##### 反适用边界：什么时候不要用
-没有历史标签、样本少且特征不稳定时不要先上 XGBoost；改用规则/领域模型并做可解释基线。先看看每个特征是否未来可得，目标泄漏、同一用户跨训练验证和时序随机切分会虚高。高特征重要性不是因果，SHAP 也不证明谁造成违约。类别极不均衡下准确率 99% 可能只是全猜多数类，阈值要由成本和校准决定；“模型上线提升”也要区分预测性能与干预效果。
+- 没有历史标签、样本少且特征不稳定时不要先上 XGBoost；改用规则/领域模型并做可解释基线。 先看看每个特征是否未来可得，目标泄漏、同一用户跨训练验证和时序随机切分会虚高。 高特征重要性不是因果，SHAP 也不证明谁造成违约。
+- 类别极不均衡下准确率 99% 可能只是全猜多数类，阈值要由成本和校准决定；“模型上线提升”也要区分预测性能与干预效果。
 
 ##### 最小实践闭环：表格风险预测
-用公开或有授权的无个人身份表格，先做线性/逻辑基线，再训练树模型，固定随机种子并只按时间/用户分组验证。构建未来可得、训练期计算的字段，排除事后字段；比较 AUC、PR、校准与不同阈值下误报/漏报，列出失败用户群体。完成证据包括数据字典、切分、基线、超参搜索范围、训练/推理版本、阈值与人工使用方式、漂移和回退；如果需要解释，给单例特征贡献与反事实验证，不把分数贴给个人作为拒绝唯一依据，涉及信贷/就业须专业合规评估。
+- 用公开或有授权的无个人身份表格，先做线性/逻辑基线，再训练树模型，固定随机种子并只按时间/用户分组验证。 构建未来可得、训练期计算的字段，排除事后字段；比较 AUC、PR、校准与不同阈值下误报/漏报，列出失败用户群体。
+- 完成证据包括数据字典、切分、基线、超参搜索范围、训练/推理版本、阈值与人工使用方式、漂移和回退；如果需要解释，给单例特征贡献与反事实验证，不把分数贴给个人作为拒绝唯一依据，涉及信贷/就业须专业合规评估。
 
 ##### 闭卷自测
 <details class="qa-box">

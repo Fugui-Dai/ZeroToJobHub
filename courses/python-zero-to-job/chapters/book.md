@@ -1173,6 +1173,135 @@ CMD ["uvicorn", "src.my_app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 > **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：精读 server.py，再扩展一条带审计和回滚的业务流程。
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+**做什么**：把几张消费小票写入内存 SQLite，用 `Decimal` 精确汇总分类金额，并输出可直接放进作品集 README 的 JSON。
+
+最低版本：`Python 3.12+`（示例使用标准库，以官方最新文档为准）。建目录并创建文件：
+
+```bash
+mkdir receipt-report && cd receipt-report
+```
+
+完整代码 `ledger_report.py`：
+
+```python
+from decimal import Decimal, InvalidOperation
+import json
+import sqlite3
+
+RAW_ROWS = [
+    ("2026-12-01", "food", "42.50"),
+    ("2026-12-01", "transport", "8.00"),
+    ("2026-12-02", "food", "16.90"),
+]
+
+def to_cents(value: str) -> int:
+    # 金额先转 Decimal 再转整数分，不能用 float 让 0.1 累加漂移污染报表
+    try:
+        amount = Decimal(value).quantize(Decimal("0.01"))
+    except InvalidOperation as error:
+        raise ValueError(f"invalid amount: {value}") from error
+    if amount <= 0:
+        raise ValueError("amount must be positive")
+    return int(amount * 100)
+
+def load(rows):
+    db = sqlite3.connect(":memory:")
+    db.execute("""
+        CREATE TABLE entries (
+          id INTEGER PRIMARY KEY,
+          spent_on TEXT NOT NULL,
+          category TEXT NOT NULL,
+          cents INTEGER NOT NULL CHECK(cents > 0)
+        )
+    """)
+    # 批量写入与 VALUES 绑定让输入始终是数据，不参与 SQL 文本拼接
+    db.executemany(
+        "INSERT INTO entries(spent_on, category, cents) VALUES (?, ?, ?)",
+        [(day, category, to_cents(amount)) for day, category, amount in rows],
+    )
+    return db
+
+db = load(RAW_ROWS)
+rows = db.execute(
+    "SELECT category, SUM(cents) AS total FROM entries GROUP BY category ORDER BY category"
+).fetchall()
+report = {category: f"{Decimal(total) / 100:.2f}" for category, total in rows}
+print(json.dumps(report, ensure_ascii=False, separators=(",", ":")))
+```
+
+运行命令：`python ledger_report.py`
+
+预期输出：
+
+```json
+{"food":"59.40","transport":"8.00"}
+```
+
+**故意改错**：把一条金额改成 `"abc"`，程序抛出 `ValueError: invalid amount: abc`；原因是脏输入绕过金额解析进入账本；修法：在入口拒绝并记录原始行号，修正数据后再导入，不能默认当 0。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+receipt-workbench/
+├── app/{api,services,repositories,schemas,core}/
+├── cli/import_csv.py
+├── migrations/001_entries.sql
+├── tests/{unit,integration}/
+├── pyproject.toml
+└── .github/workflows/python.yml
+```
+
+| 层 | 职责 | 关键约束 |
+|---|---|---|
+| CLI/API | 接收文件或查询参数 | 流式读取，拒绝超大单行 |
+| Service | 校验、分类、汇总口径 | 金额只用整数分或 Decimal |
+| Repository | 参数化写入与事务 | 批量大小有界，失败整体回滚 |
+
+关键增量 `services/import_ledger.py`：流式导入、逐行校验、单事务提交。
+
+```python
+import csv
+from decimal import Decimal, InvalidOperation
+
+def parse_amount(text: str) -> int:
+    try:
+        cents = int(Decimal(text).quantize(Decimal("0.01")) * 100)
+    except InvalidOperation as error:
+        raise ValueError("bad amount") from error
+    if cents <= 0:
+        raise ValueError("non-positive amount")
+    return cents
+
+def import_csv(path: str, repository, max_rows: int = 100_000) -> int:
+    # 逐行读取并限制总量，大文件不会一次塞进内存拖垮服务
+    with open(path, encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle)
+        batch = []
+        for line_no, row in enumerate(reader, start=2):
+            if line_no - 1 > max_rows:
+                raise ValueError("too many rows")
+            try:
+                item = (row["date"], row["category"].strip(), parse_amount(row["amount"]))
+            except (KeyError, ValueError) as error:
+                raise ValueError(f"line {line_no}: {error}") from error
+            batch.append(item)
+    # 全部行先校验，再在一个事务里提交，避免半份报表污染账本
+    repository.replace_batch(batch)
+    return len(batch)
+```
+
+#### Lv3｜准上线加固门禁（5 项）
+
+- **配置与依赖**：`pyproject.toml` 锁定直接依赖范围并生成锁文件；数据库 URL、加密密钥从环境变量读取，仓库只留 `.env.example`，虚拟环境、缓存和真实账单样本进 `.gitignore`。
+- **可观测与脱敏**：导入批次号贯穿 CLI、日志与错误报告；日志记录文件名哈希、行号、耗时和拒绝原因，不打印完整卡号、手机号或商户私密备注。
+- **稳定性**：文件大小、行数和字段长度均有上限；批量写入用事务和幂等批次键，失败可安全重放；请求外部服务设置超时与有限退避，SIGTERM 时停止领取新批次。
+- **安全**：SQL 全参数化，上传目录与文件名隔离，禁止按用户输入拼接路径；查询权限按账本所有者过滤，报表导出前再次脱敏。
+- **CI 与回滚**：流水线运行 ruff、类型检查和单元测试；每批导入生成版本号与计数摘要，发布失败时回退代码并依据批次键撤销未确认批次。
+- **可测验收**：① 十万行内正常文件导入后分类合计与逐行 Decimal 对账一致，非法第 N 行报出精确行号；② 同一批次执行两次不会重复记两笔账，数据库中断后无半批数据。
+- 简历量化句：交付流式账单分析工具，精确处理 10 万笔、错账 0 笔，导入耗时从 12 秒降到 3 秒，异常行定位到具体文件与行号。
+
 ## 附录
 
 ### 附录 A：三端 Python 环境命令速查

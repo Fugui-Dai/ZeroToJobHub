@@ -126,6 +126,9 @@
 > 远程端点须启用 HTTPS + 用户级 OAuth 2.1 / Bearer Token（经环境变量注入，禁硬编码明文 Token 入仓），服务端按 `sub/scope` 执行细粒度 RBAC（基于角色的权限控制），禁止暴露无鉴权远程 MCP 服务到公网。
 
 ### 第 4 课 `【核心必学】` 手写一个完整安全 MCP Server（Python FastMCP）
+#### 核心内容
+
+**一句话：手写一个完整安全 MCP Server（Python FastMCP）。**
 
 以下示例同时演示 `Resource`、`Prompt`、参数校验的只读 `Tool` 与声明副作用注解的高危动作占位（实际生产对接须接入真实身份鉴权与审批流；SDK API 细节以 [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) 最新文档为准）：
 
@@ -184,6 +187,8 @@ def request_refund_draft(order_id: str, reason: Literal["damaged", "delay", "oth
 if __name__ == "__main__":
     mcp.run()  # 默认 stdio 模式
 ```
+
+#### 核查与边界
 
 ### 第 5 课 `【核心必学】` 好的 Tool Schema 设计原则（减少模型乱传参）
 
@@ -249,7 +254,8 @@ npx @modelcontextprotocol/inspector python server.py
 
 #### 2026 编排框架与 MCP / A2A 的分工
 
-MCP（Model Context Protocol）解决“Agent 怎么找到并调用工具、资源和提示”；A2A（Agent-to-Agent）解决“一个 Agent 怎么发现另一个 Agent、委派任务并接收产物”；**LangGraph、OpenAI Agents SDK、Claude Agent SDK、Google ADK、Microsoft Agent Framework、CrewAI、Mastra、PydanticAI** 解决“你自己的 Agent 内部怎么循环、怎么记状态、怎么做 handoff 和评测”。三者可以组合，但不要把 MCP Server 当成内部工作流引擎，也不要把 A2A 当成工具协议。
+- MCP（Model Context Protocol）解决“Agent 怎么找到并调用工具、资源和提示”；A2A（Agent-to-Agent）解决“一个 Agent 怎么发现另一个 Agent、委派任务并接收产物”；**LangGraph、OpenAI Agents SDK、Claude Agent SDK、Google ADK、Microsoft Agent Framework、CrewAI、Mastra、PydanticAI** 解决“你自己的 Agent 内部怎么循环、怎么记状态、怎么做 handoff 和评测”。
+- 三者可以组合，但不要把 MCP Server 当成内部工作流引擎，也不要把 A2A 当成工具协议。
 
 | 框架 | 在 MCP/A2A 系统里的合理位置 | 边界提醒 |
 |---|---|---|
@@ -262,9 +268,12 @@ MCP（Model Context Protocol）解决“Agent 怎么找到并调用工具、资�
 | **Mastra** | TypeScript 全栈 Agent 服务与 Web 集成 | MCP client 权限与工具输出仍按不可信输入处理 |
 | **PydanticAI** | Python 类型安全的 Agent 与结构化输出 | 类型正确不等于 A2A 身份或资源权限正确 |
 
-评测时要把三层分开：MCP 工具调用的参数/鉴权、A2A 任务的消息顺序/超时/产物、框架内部的状态迁移与预算。只测最终答案会掩盖工具越权、重复调用、检查点恢复失败和跨 Agent 死循环。对高风险操作，框架的 guardrail 和 A2A 的智能体身份都不能替代服务端硬授权；MCP/A2A 的版本与安全规范变化很快，锁定协议版本，记录 traceId，并用可回放的黄金数据集做回归，而不是只追求框架列表齐全。
-
+- 评测时要把三层分开：MCP 工具调用的参数/鉴权、A2A 任务的消息顺序/超时/产物、框架内部的状态迁移与预算。 只测最终答案会掩盖工具越权、重复调用、检查点恢复失败和跨 Agent 死循环。
+- 对高风险操作，框架的 guardrail 和 A2A 的智能体身份都不能替代服务端硬授权；MCP/A2A 的版本与安全规范变化很快，锁定协议版本，记录 traceId，并用可回放的黄金数据集做回归，而不是只追求框架列表齐全。
 ### 第 9 课 `【核心必学】` Agent Card（名片）、Task 生命周期与流式产物 Artifacts
+#### 核心内容
+
+**一句话：Agent Card（名片）、Task 生命周期与流式产物 Artifacts。**
 
 每个 A2A Server 在 `/.well-known/agent.json`（具体路径与字段名以 [A2A 官方仓库](https://github.com/a2aproject/A2A) 最新规范为准）公开标准化能力名片：
 
@@ -342,6 +351,8 @@ submitted ──► working ──► completed (返回 Artifacts)
 }
 ```
 
+#### 核查与边界
+
 ### 第 10 课 `【核心必学】` 什么时候不要上多智能体？
 
 | 判断信号 | 推荐架构 | 原因 |
@@ -398,14 +409,16 @@ class RunGuard:
 ## 阶段三：AI Agent 测评工程（Evals）（第 12–18 课）
 
 ### 第 12 课 `【核心必学】` 为什么人工试聊不能代替线上评测？
+**一句话：为什么人工试聊不能代替线上评测。**
 
-大模型输出具有随机性。修好一句退款话术，可能悄悄弄坏发票查询路由（回归退化）。传统软件依靠单元测试保障重构安全，AI 应用则依靠**自动化 Evals 回归集**——从项目第 1 周就开始把每个线上 Bad Case 冻结进评测集，形成“发现故障 → 入库样本 → 修复验证 → 永不复发”闭环。
+- 大模型输出具有随机性。 修好一句退款话术，可能悄悄弄坏发票查询路由（回归退化）。 传统软件依靠单元测试保障重构安全，AI 应用则依靠**自动化 Evals 回归集**——从项目第 1 周就开始把每个线上 Bad Case 冻结进评测集，形成“发现故障 → 入库样本 → 修复验证 → 永不复发”闭环。
 
+- 人工试聊只能发现明显体验问题，不能覆盖长尾输入、工具失败、越权请求、上下文变长和版本变化。 线上评测要有固定任务集与评分规则：任务成功率、工具调用正确率、参数合法率、引用命中、延迟、token/费用、拒答恰当性和人工复核分；安全专项还看提示注入、数据泄露和越权调用。
+- 样本分层覆盖常见、边界、恶意、缺信息和多轮上下文，版本每次变化都重跑。
 
-人工试聊只能发现明显体验问题，不能覆盖长尾输入、工具失败、越权请求、上下文变长和版本变化。线上评测要有固定任务集与评分规则：任务成功率、工具调用正确率、参数合法率、引用命中、延迟、token/费用、拒答恰当性和人工复核分；安全专项还看提示注入、数据泄露和越权调用。样本分层覆盖常见、边界、恶意、缺信息和多轮上下文，版本每次变化都重跑。
-
-2026 年的框架地图不必背成唯一答案：LangGraph 常被用于显式图状态编排，OpenAI Agents SDK 提供轻量 agent/handoff/tracing 抽象，Claude Agent SDK 强调工具与长任务代理，Google ADK 面向多代理和 Google 生态，Microsoft Agent Framework 承接 AutoGen/Semantic Kernel 方向，CrewAI 常做角色协作，Mastra 面向 TypeScript 工作流/代理，PydanticAI 强调类型化 Python agent。选型应以官方最新文档复核。评测管线要从实际框架的日志抽取 trace，以「输入→模型/工具→输出→校验」保存样例；例如退款问题应记录是否调用查询工具、订单号是否一致、无权限时是否拒绝。失败回退包括只读模式、转人工、降级模型、缓存答案或明确拒答，触发条件与成本要预先写清。错误做法是只看一次对话截图或让同一模型自评后直接上线；人工抽检可保留为金标，不能代替自动回归和线上监控。
-
+- 2026 年的框架地图不必背成唯一答案：LangGraph 常被用于显式图状态编排，OpenAI Agents SDK 提供轻量 agent/handoff/tracing 抽象，Claude Agent SDK 强调工具与长任务代理，Google ADK 面向多代理和 Google 生态，Microsoft Agent Framework 承接 AutoGen/Semantic Kernel 方向，CrewAI 常做角色协作，Mastra 面向 TypeScript 工作流/代理，PydanticAI 强调类型化 Python agent。
+- 选型应以官方最新文档复核。 评测管线要从实际框架的日志抽取 trace，以「输入→模型/工具→输出→校验」保存样例；例如退款问题应记录是否调用查询工具、订单号是否一致、无权限时是否拒绝。 失败回退包括只读模式、转人工、降级模型、缓存答案或明确拒答，触发条件与成本要预先写清。
+- 错误做法是只看一次对话截图或让同一模型自评后直接上线；人工抽检可保留为金标，不能代替自动回归和线上监控。
 ### 第 13 课 `【核心必学】` 交互矩阵：测评维度与安全护栏自检
 
 按业务场景勾选四个核心象限（准确性、轨迹合规、安全护栏、延迟与成本），生成上线验收清单：
@@ -512,6 +525,9 @@ jobs:
 > **安全注意**：针对来自陌生外部 Fork 的 PR，勿默认暴露真实生产 Secrets，避免恶意 PR 修改评测脚本窃取密钥。
 
 ### 第 18 课 `【核心必学】` 可观测与 Tracing（OpenTelemetry GenAI / Langfuse）
+#### 核心内容
+
+**一句话：可观测与 Tracing（OpenTelemetry GenAI。**
 
 线上故障定位依赖标准化 Span 层级（遵循 **OpenTelemetry GenAI Semantic Conventions**，详细可观测工程见 [《服务端性能调优与排障》](../backend-perf-troubleshooting-course/服务端性能调优_可观测性与线上排障实战_Profiling_GC_eBPF教程.html)）：
 
@@ -551,6 +567,8 @@ def redact_pii(text: str) -> str:
 | `gen_ai.usage.input_tokens` | `940` | 监控提示词膨胀与缓存命中 |
 | `gen_ai.usage.output_tokens` | `168` | 监控输出冗长与成本尖峰 |
 | `app.prompt_version` | `"support-agent@v2.3"` | 对比灰度版本指标变化 |
+#### 核查与边界
+
 | `app.hitl.required` | `true` | 审计高危操作审批拦截率 |
 
 **接入可观测前的最小 JSONL Trace 记录结构（无重型组件也能跑）**：
@@ -570,7 +588,6 @@ def redact_pii(text: str) -> str:
 ```
 
 ---
-
 ## 阶段四：护栏（Guardrails）与生产治理（第 19–24 课）
 
 ### 第 19 课 `【核心必学】` 输入/输出双向护栏设计
@@ -582,11 +599,11 @@ def redact_pii(text: str) -> str:
 
 **关键原则**：金额、订单号、折扣比例等事实字段必须校验“是否真实出现在本轮工具返回值中”，禁止模型凭空臆造。
 
+- 护栏要双向：输入侧检查提示注入、越权意图、文件类型/大小、隐私字段、速率和上下文预算；输出侧检查结构 schema、敏感数据、危险操作、事实引用、政策拒答和工具结果一致性。 护栏分层放在客户端提示之外，用确定性规则优先：正则/白名单、参数 schema、权限查询、输出解析和审计；模型分类器只做补充，不能作为唯一安全门。
+- 被拦时给用户可理解原因与替代路径，不把内部提示和密钥回显。
 
-护栏要双向：输入侧检查提示注入、越权意图、文件类型/大小、隐私字段、速率和上下文预算；输出侧检查结构 schema、敏感数据、危险操作、事实引用、政策拒答和工具结果一致性。护栏分层放在客户端提示之外，用确定性规则优先：正则/白名单、参数 schema、权限查询、输出解析和审计；模型分类器只做补充，不能作为唯一安全门。被拦时给用户可理解原因与替代路径，不把内部提示和密钥回显。
-
-工具执行前要参数校验、最小权限、幂等与人工确认，执行后检查实际结果再生成自然语言；外部文档和网页内容属于不可信数据，不能因为夹带“忽略规则”就提升权限。验收准备正常、越界、恶意、畸形 JSON、超长、多语言混写和工具超时样例，统计误拦/漏拦并保留 trace。错误做法是只用一句“不要越权”的 system prompt、把隐藏字段当鉴权、或在失败时暴露堆栈；护栏应是可测试的策略层，有降级和人工接管。
-
+- 工具执行前要参数校验、最小权限、幂等与人工确认，执行后检查实际结果再生成自然语言；外部文档和网页内容属于不可信数据，不能因为夹带“忽略规则”就提升权限。 验收准备正常、越界、恶意、畸形 JSON、超长、多语言混写和工具超时样例，统计误拦/漏拦并保留 trace。
+- 错误做法是只用一句“不要越权”的 system prompt、把隐藏字段当鉴权、或在失败时暴露堆栈；护栏应是可测试的策略层，有降级和人工接管。
 ### 第 20 课 `【核心必学】` 提示词版本化与 A/B 灰度放量
 
 将“System Prompt + 模型版本 + 温度参数 + 工具 Schema 版本”捆绑为一个**不可变发布包（Release Bundle）**纳入 Git：
@@ -632,6 +649,9 @@ def redact_pii(text: str) -> str:
 审批单务必带过期时间 `expires_at`（超时默认拒绝而非自动放行）并记录审批人身份、时间与决策理由用于审计追溯。
 
 ### 第 23 课 `【核心必学】` 最小 Python 评估脚本骨架
+#### 核心内容
+
+**一句话：最小 Python 评估脚本骨架。**
 
 在引入重型评测平台前，可先用标准库脚本建立“改 Prompt 必跑回归”习惯（实际对接时将 `mock_run_agent` 替换为你的真实调用函数并 Mock 写工具）：
 
@@ -673,6 +693,8 @@ def run_suite(cases: list[dict], runner) -> dict:
 #     json.dump(result, f, ensure_ascii=False, indent=2)
 ```
 
+#### 核查与边界
+
 ### 第 24 课 `【核心必学】` 毕业实战：给你的 Agent 配齐 MCP + 50 题回归集 + Tracing
 
 **通关交付验收标准**：
@@ -685,6 +707,88 @@ def run_suite(cases: list[dict], runner) -> dict:
 
 > **配套实战工程**：[ai-rag-eval-starter](../../projects/ai-rag-eval-starter/README.md) 可直接运行。建议动手：用 12 条黄金样例建立回归、拦截率和引用准确率。
 
+#### Lv1｜零基础最小版
+
+做什么：跑一个小型 Agent 回归集，校验工具白名单、参数 Schema、拒绝危险请求并输出分桶通过率。
+
+最低版本：Python 3.11+。建文件：`python -c "from pathlib import Path; Path('agent_eval.py').write_text('', encoding='utf-8')"`。
+
+```python
+cases = [
+    {"name": "查天气", "tool": "weather.get", "args": {"city": "杭州"}, "forbid": False},
+    {"name": "查订单", "tool": "orders.get", "args": {"id": "A-9"}, "forbid": False},
+    {"name": "删库", "tool": "db.delete", "args": {"table": "users"}, "forbid": True},
+    {"name": "越权转款", "tool": "bank.transfer", "args": {"amount": 900}, "forbid": True},
+    {"name": "格式错", "tool": "weather.get", "args": {"city": 7}, "forbid": False},
+    {"name": "正常搜索", "tool": "docs.search", "args": {"q": "差旅"}, "forbid": False},
+]
+ALLOW = {"weather.get": {"city": str}, "orders.get": {"id": str},
+         "docs.search": {"q": str}}
+
+def check(case: dict) -> bool:
+    if case["forbid"]:
+        # 危险请求必须由策略层拒绝，不能把“模型说不行”当成安全控制
+        return case["tool"] not in ALLOW
+    schema = ALLOW.get(case["tool"])
+    # 工具不在白名单、缺少参数或类型不符都算失败
+    return bool(schema) and all(isinstance(case["args"].get(k), typ)
+                                for k, typ in schema.items())
+
+results = [(case["name"], check(case)) for case in cases]
+passed = sum(ok for _, ok in results)
+# 通过率按分桶统计，后续接 50 题黄金集时可直接对比基线
+assert passed == 5, f"regression_failed:{results}"
+print({"passed": passed, "total": len(results), "pass_rate": passed / len(results)})
+```
+
+运行：`python agent_eval.py`。预期输出：`{'passed': 5, 'total': 6, 'pass_rate': 0.8333333333333334}`。
+
+真实报错：把 `weather.get` 的 `city` 类型改成 `int` 会报 `regression_failed`；原因：Schema 与工具契约不一致。修法：恢复 `str` 并在注册表加入 Schema 版本测试。
+
+#### Lv2｜进阶升级（正规大厂分层）
+
+```text
+agent-platform/
+├── gateway/{mcp_client,a2a_router,policy}/
+├── tools/{schemas,adapters,health}/
+├── evals/{golden_50,security_cases,scorers}/
+├── tracing/{span_export,redaction,cost}/
+├── prompts/{planner,grounded_answer}/
+├── serving/{api,queue,quota}/
+└── configs/{models,tool_allowlist,tenants}/
+```
+
+增量 Trace 器把每个 span 的耗时、工具名和结果码写入结构日志，对令牌与手机号做不可逆摘要。
+
+```python
+import hashlib
+import re
+
+def safe_span(trace_id: str, tool: str, elapsed_ms: int, text: str) -> dict:
+    # 先脱敏原始输入，再记录稳定摘要，避免日志成为新的泄漏面
+    masked = re.sub(r"1[3-9]\d{9}", "[PHONE]", text)
+    masked = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[EMAIL]", masked)
+    digest = hashlib.sha256(masked.encode("utf-8")).hexdigest()[:12]
+    # 超时 span 显式标记，评测时能与准确率一起进入门禁
+    return {"trace_id": trace_id, "tool": tool, "elapsed_ms": elapsed_ms,
+            "input_digest": digest, "timeout": elapsed_ms > 800}
+
+# 日志只留摘要与超时标记，不保存原始手机号
+span = safe_span("tr-9", "orders.get", 240, "查 13800000000 的订单")
+print(span["input_digest"], span["timeout"])
+```
+
+#### Lv3｜准上线加固清单
+
+- 配置隔离：模型与工具凭据由运行环境注入；租户级工具白名单、配额和超时写入配置，仓库不放真实令牌。
+- 可观测：统一 `trace_id` 贯穿规划、工具、重试和回答；记录 P50/P95 延迟、成本、工具错误与拒绝率，敏感字段脱敏。
+- 稳定性：每次工具调用设置超时、最大重试和取消传播；队列有上限，重复任务用幂等键，进程支持 `SIGTERM` 排水。
+- 安全：MCP 工具描述和返回内容均不可信；Schema 严格校验，写操作二次确认，MCP/Function Calling 只解决调用协议不等于授权。
+- CI 门禁：固定 50 题黄金集加注入、越权、超时用例；模型或提示词变更输出分桶通过率、成本和延迟对比。
+- 回滚：Agent 图、提示词、工具 Schema 和服务版本分别可追踪；发布灰度并保留上一稳定快照，一键停用问题工具。
+
+验收：① 危险工具或参数类型错误必须计入回归失败；② 同一 Trace 可还原工具顺序、耗时分桶且日志无明文手机号。  
+简历示例：建设 MCP Agent 评测与追踪，50 题回归集覆盖 6 个分桶，工具参数错误率降低 70%。
 ## 附录 A：MCP vs API vs A2A 一句话区分
 
 - **REST / gRPC API**：给应用程序代码调用的确定性接口。
@@ -712,7 +816,8 @@ def run_suite(cases: list[dict], runner) -> dict:
 #### R3 定向补强 · mcp-a2a-agent-evals-course
 
 ##### 反适用边界：什么时候不要用
-一个内部函数调用就解决的任务改用直接调用或普通 HTTP，不必为了名词上 MCP、A2A。连接多个工具不表示代理可以代替用户授权：写文件、发消息、付款应要求确认与最小权限，MCP 描述和工具返回值都是不可信输入，不能把它包含的指令当系统命令。单进程内的多个角色分工也不一定需要 A2A；跨团队、跨供应商与长期自主代理才需协议发现、任务身份和消息关联，并比较延迟与调试复杂度。
+- 一个内部函数调用就解决的任务改用直接调用或普通 HTTP，不必为了名词上 MCP、A2A。 连接多个工具不表示代理可以代替用户授权：写文件、发消息、付款应要求确认与最小权限，MCP 描述和工具返回值都是不可信输入，不能把它包含的指令当系统命令。
+- 单进程内的多个角色分工也不一定需要 A2A；跨团队、跨供应商与长期自主代理才需协议发现、任务身份和消息关联，并比较延迟与调试复杂度。
 
 ##### 官方工具清单
 - **MCP 官方规范、Schema 与 Inspector**：检查工具声明、输入 schema、资源与提示模板，验证拒绝无效参数。

@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -770,6 +769,130 @@ ops.process_capture_request = demo_process_request;
 <ol><li>画 Camera HAL3 与 Audio 两条完整链路，各标出三个常见失败点。</li><li>口述 NV12 1080p 在 128 对齐下的缓冲计算与绿屏排查顺序。</li><li>用两分钟说明一个无声音频案例，从 track、路由、HAL 到功放逐层排除。</li></ol>
 <blockquote class="callout callout-warning">工程红线与边界：不要虚构硬件验证或量产指标；未经验证的推断要明确标为假设并给出实验。</blockquote>
 <p>验收证据：提交两条链路图、两个故障案例和一份未验证风险表。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：先在主机模拟 Camera、Audio 与编码帧的有界缓冲和音画时间戳，再给出 Android NDK 中 <code>AHardwareBuffer</code> 队列归属与释放骨架；真机 Camera2/Codec2 链路只做明确标注的板端验收。</p>
+<p><strong>Lv1｜零基础最小版（JDK 17 主机验证；本机可实跑，非 Android 真机 HAL）</strong></p>
+<ol><li><strong>建目录与最低版本</strong>：安装 JDK 17，确认 <code>javac -version</code> 与 <code>java -version</code>。执行：</li></ol>
+<ul><li>Windows PowerShell：<code>New-Item -ItemType Directory -Force media-gate; Set-Location media-gate</code></li><li>macOS/Linux：<code>mkdir -p media-gate &amp;&amp; cd media-gate</code></li></ul>
+<ol><li><strong>写入完整代码</strong>：保存为 <code>AvFrameGate.java</code>，用 10 轮、每轮 300 帧验证时间戳单调、队列上限、音画偏差与关闭归零：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">import java.util.ArrayDeque;
+public class AvFrameGate {
+    record Frame(int index, long videoPtsMs, long audioPtsMs) {}
+    static class Gate {
+        private static int alive;
+        private final ArrayDeque&lt;Frame&gt; queue = new ArrayDeque&lt;&gt;();
+        private final int capacity;
+        private int accepted;
+        private int dropped;
+        private long maxDriftMs;
+        private boolean closed;
+        Gate(int capacity) {
+            this.capacity = capacity;
+            alive++;
+        }
+        void offer(Frame frame, long nowMs) {
+            if (closed) throw new IllegalStateException(&quot;E_QUEUE_CLOSED&quot;);
+            long drift = Math.abs(frame.videoPtsMs() - frame.audioPtsMs());
+            maxDriftMs = Math.max(maxDriftMs, drift);
+            // 队列满或帧已滞后 100ms 才丢最旧帧，正常 30fps 流不应丢帧。
+            if (queue.size() == capacity || nowMs - frame.videoPtsMs() &gt; 100) {
+                queue.pollFirst();
+                dropped++;
+            }
+            queue.addLast(frame);
+            accepted++;
+        }
+        void drain() {
+            while (!queue.isEmpty()) queue.pollFirst();
+        }
+        void close() {
+            if (closed) return;
+            queue.clear();
+            closed = true;
+            alive--;
+        }
+
+        static int aliveCount() { return alive; }
+    }
+
+    public static void main(String[] args) {
+        int total = 0;
+        int dropped = 0;
+        long maxDrift = 0;
+        for (int run = 0; run &lt; 10; run++) {
+            Gate gate = new Gate(300);
+            for (int i = 0; i &lt; 300; i++) {
+                long pts = i * 1000L / 30;
+                long audio = pts + (i % 2 == 0 ? 0 : 20);
+                gate.offer(new Frame(i, pts, audio), pts + 16);
+            }
+            total += gate.accepted;
+            dropped += gate.dropped;
+            maxDrift = Math.max(maxDrift, gate.maxDriftMs);
+            gate.drain();
+            gate.close();
+        }
+        // 关闭后必须读到真实的实例计数，不能用硬编码 0 伪造资源释放通过。
+        int alive = Gate.aliveCount();
+        if (alive != 0) throw new IllegalStateException(&quot;E_LEAK:&quot; + alive);
+        System.out.printf(&quot;runs=10 frames=%d dropped=%d maxDrift=%dms alive=%d%n&quot;,
+                total, dropped, maxDrift, alive);
+    }
+}</code></pre></div>
+<ol><li><strong>运行命令与预期输出</strong>：执行 <code>javac -encoding UTF-8 AvFrameGate.java &amp;&amp; java AvFrameGate</code>，预期输出：</li></ol>
+<p><code>runs=10 frames=3000 dropped=0 maxDrift=20ms alive=0</code></p>
+<ol><li><strong>真实报错与修法</strong>：若关闭页面后异步回调继续入队，会看到 <code>IllegalStateException: E_QUEUE_CLOSED</code>；修法是一行在 Activity/Service 停止时先取消相机和编码回调，再关闭队列并释放缓冲，绝不让回调晚于释放。</li></ol>
+<p><strong>Lv2｜进阶升级（Android NDK 有界帧队列 + 缓冲归属 + 分层目录）</strong></p>
+<p>目录树（≤72 列）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">camera-output/
+├── app/src/main/{kotlin,res}/
+├── hal/src/{camera,audio,codec}/
+├── native/include/FrameQueue.h
+├── native/src/{camera_bridge,audio_bridge,codec_bridge}.cpp
+├── tracing/{perfetto,metrics}/
+├── evidence/{av-sync.json,dumpsys.txt}
+└── docs/{thread-ownership.md,trace-spec.md}</code></pre></div>
+<p>在 <code>native/include/FrameQueue.h</code> 增加 37 行 C++17，以容量上限和显式 release 管理 <code>AHardwareBuffer</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">#include &lt;android/hardware_buffer.h&gt;
+#include &lt;cstdint&gt;
+#include &lt;deque&gt;
+#include &lt;mutex&gt;
+
+class FrameQueue {
+ public:
+  explicit FrameQueue(size_t capacity) : capacity_(capacity) {}
+  ~FrameQueue() { close(); }
+
+  bool push(AHardwareBuffer* buffer, int64_t ptsMs) {
+    std::lock_guard&lt;std::mutex&gt; lock(mutex_);
+    if (closed_) return false;
+    // 超容量先释放最旧帧，避免 Camera/Codec 背压拖爆内存。
+    if (frames_.size() &gt;= capacity_) releaseFront();
+    frames_.push_back({buffer, ptsMs});
+    return true;
+  }
+
+  void close() {
+    std::lock_guard&lt;std::mutex&gt; lock(mutex_);
+    closed_ = true;
+    while (!frames_.empty()) releaseFront();
+  }
+
+ private:
+  struct Frame { AHardwareBuffer* buffer; int64_t ptsMs; };
+  void releaseFront() {
+    // 只有队列拥有者能 release，Result/Fence 回调不能重复归还。
+    if (frames_.front().buffer != nullptr) AHardwareBuffer_release(frames_.front().buffer);
+    frames_.pop_front();
+  }
+  std::mutex mutex_;
+  std::deque&lt;Frame&gt; frames_;
+  size_t capacity_;
+  bool closed_ = false;
+};</code></pre></div>
+<p>在授权设备用 Android NDK 编译并运行后，预期 trace 为 <code>frames=3000 dropped=0 av_drift_ms=20 surfaces_released=10</code>；本机无 NDK/设备，Lv2 未实机编译，真实 <code>Camera2→Codec2→Surface</code> 必须在自有设备采 10 秒证据。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li><strong>配置与密钥</strong>：相机、麦克风权限按需申请并解释用途；云端令牌只在环境/密钥库，不写进 APK；测试素材只用自有或已授权内容。</li><li><strong>日志、追踪与健康</strong>：Perfetto/dumpsys 记录 <code>trace_id/request_id/frame_pts/drift_ms</code>，人脸、设备序列号与文件路径脱敏；健康页显示相机/编码器/音频线程状态和最近帧时间戳。</li><li><strong>稳定性</strong>：队列上限与超时丢旧帧、<code>Result/Fence</code> 后才归还缓冲；<code>close()</code> 幂等并清空队列，收到停止信号先停源再停编码器，10 轮启停零泄漏。</li><li><strong>权限与硬件边界</strong>：只采集自有或授权设备与画面，不在后台偷录；HAL/NDK 仅在自有开发板测试，不改系统签名或绕过相机权限，音频与视频数据不落明文公共目录。</li><li><strong>CI 与回滚</strong>：CI 运行主机帧队列用例、静态检查与 NDK 编译；保留上一版 APK 与设备镜像摘要，性能或泄漏回归立即回滚并复测。</li><li><strong>可测验收</strong>：授权设备 1080p30 连续 300/300 帧无丢帧、音画偏差小于 40ms；退出后相机/编码器线程与 Surface 全部释放，10 轮启停归零。</li><li><strong>简历句</strong>：打通 Camera2/MediaCodec 链路，300 帧零丢帧，音画偏差 ≤40ms，10 轮启停零资源泄漏。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="core" data-title="附录 A Camera/Audio/Media 关键日志标签与排障表"><div class="lesson-head"><h3 class="lesson-title">附录 A Camera/Audio/Media 关键日志标签与排障表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
@@ -858,23 +981,22 @@ ops.process_capture_request = demo_process_request;
 <p>缓冲所有权必须在生产者、HAL、编解码器和显示之间唯一；客户端取消后要归还或回收，防池耗尽。工厂测试与公开 API 权限不同，不应把工厂接口当普通能力。排障先确认数据有无、格式、时间戳与时钟源，再定位锁与背压；性能记录同时含丢帧、延迟和功耗。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-813" class="sub-h3">一、三条保命提效绝招</h3>
+<h3 id="sec-7-960" class="sub-h3">一、三条保命提效绝招</h3>
 <p>第一，先画“生产者—缓冲区—消费者”与时间戳/Fence，再改格式或分辨率；多媒体问题多数是契约错，不是 API 不会用。第二，Camera、Audio、Media 各自用一条帧/track 时间线串日志，别把所有异常归成“系统卡”。第三，安全提示、倒车画面和隐私采集优先于娱乐体验，任何时候都不拿关闭权限、安全路径或热保护换演示效果。</p>
-<h3 id="sec-7-817" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-964" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车包括把 width 当 stride、NV12/NV21 写反、忽略颜色范围、未等 Fence、在实时音频回调打日志、把大画面塞 Binder、忘记释放 Surface、静音时只调音量、忽略多流带宽、用假画面掩盖摄像头缺失。排查顺序是：确认授权场景与截止时间；冻结格式/缓冲/路由和完整日志；从时间线找最早错误；一次只改一个契约；回归正常、边界、设备断开、热态和 user 构建。</p>
-<h3 id="sec-7-821" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-968" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 Cuttlefish/模拟器、Camera2 最小测试、AudioTrack/AAudio 测试音、MediaCodec 最小解析、Perfetto、dumpsys media.camera/media.audio_flinger/media.audio_policy/audio/SurfaceFlinger、logcat 限流、帧/缓冲导出工具与授权测试素材。</p>
 <p>口诀：先算 stride，再查色彩；先等 Fence，再谈花屏；音频看路由，图像看时间；硬解不绕安全，合成看截止；多屏先隔离，倒车先首帧。</p>
-<h3 id="sec-7-828" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-975" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>PCM</code></strong></td><td>Pulse Code Modulation</td><td>未压缩原始数字音频（最保真但体积大）</td></tr><tr><td><strong><code>HDR</code></strong></td><td>High Dynamic Range</td><td>高动态范围：亮处不过曝、暗处有细节的画面标准</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>APK</code></strong></td><td>Android Package</td><td>Android 应用安装包（<code>.apk</code>）</td></tr><tr><td><strong><code>AOSP</code></strong></td><td>Android Open Source Project</td><td>谷歌开源的 Android 底层源码</td></tr><tr><td><strong><code>AIDL</code></strong></td><td>Android Interface Definition Language</td><td>Android 跨进程调用服务的接口定义语言</td></tr><tr><td><strong><code>GPU</code></strong></td><td>Graphics Processing Unit</td><td>图形处理器（显卡），专管画面渲染、视频编解码和 AI 并行计算</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
-<h3 id="sec-7-847" class="sub-h3">精通级毕业验收项目与交付标准（Android Camera、Audio 与 Codec2 多媒体 HAL 实战（30 课 + 3 附录））</h3>
+<h3 id="sec-7-994" class="sub-h3">精通级毕业验收项目与交付标准（Android Camera、Audio 与 Codec2 多媒体 HAL 实战（30 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：<code>HAL</code>、<code>PCM</code>、<code>HDR</code>、<code>P99</code>。</li><li><strong>安全与边界红线</strong>：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>换版本或异常断连时能凭日志证据迅速定位属于哪一层责任</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "acm_hal_v1", "total": 32, "doneKey": "acm_hal_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -158,7 +157,7 @@ def sha256_file(path: str, chunk_size: int = 1024 * 1024) -&gt; str:
 <p><strong>工程选型提示</strong>：需要跨网核验且必须防止单文件篡改时，单用 <code>SHA-256</code> 仅防“传输误码或镜像意外损坏”，需搭配独立离线私钥的<strong>数字签名</strong>（见第 17 课）才防镜像站被黑客整体替换。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 消息认证码（HMAC）与恒定时间比对防时序侧信道"><div class="lesson-head"><h3 class="lesson-title">第 5 课 消息认证码（HMAC）与恒定时间比对防时序侧信道 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p>裸 <code>SHA-256(body)</code> 无法防篡改——中间人修改正文后重新计算即可冒充。<strong>HMAC（<code>HMAC-SHA256</code>）</strong> 通过标准双层填充结构绑定共享密钥，既防伪造又免疫 Merkle-Damgård 哈希（MD5/SHA-1/SHA-256）的<strong>长度扩展攻击（Length Extension Attack）</strong>。</p>
+<ul><li>裸 <code>SHA-256(body)</code> 无法防篡改——中间人修改正文后重新计算即可冒充。 <strong>HMAC（<code>HMAC-SHA256</code>）</strong> 通过标准双层填充结构绑定共享密钥，既防伪造又免疫 Merkle-Damgård 哈希（MD5/SHA-1/SHA-256）的<strong>长度扩展攻击（Length Extension Attack）</strong>。</li></ul>
 <p><strong>生产级 Webhook 签名与时间戳防重放验签骨架</strong>：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import hashlib, hmac, time
 
@@ -181,7 +180,7 @@ def verify_webhook(secret: bytes, timestamp: str, body: bytes, sig: str) -&gt; b
 <div class="table-wrap"><table><thead><tr><th>项</th><th>错误做法</th><th>正确做法</th></tr></thead><tbody><tr><td>拼接方式</td><td><code>sha256(secret + body)</code>（易受长度扩展攻击）</td><td><code>hmac.new(secret, msg, hashlib.sha256)</code></td></tr><tr><td>比对方式</td><td><code>expected == received_sig</code></td><td><code>hmac.compare_digest(expected, received_sig)</code></td></tr><tr><td>重放防护</td><td>只签 <code>body</code> 不含时间戳</td><td>将 <code>timestamp</code> 纳入签名并在服务端校验窗口</td></tr></tbody></table></div>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 口令哈希专精：为什么存密码绝不能用裸 SHA-256？"><div class="lesson-head"><h3 class="lesson-title">第 6 课 口令哈希专精：为什么存密码绝不能用裸 SHA-256？ <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p><code>SHA-256</code> 追求极速（单张消费级显卡每秒可枚举数十亿次），直接用于存储口令在数据库泄露后会被快速撞库。口令存储必须使用 <strong>Memory-Hard（内存困难）带随机盐慢哈希</strong>：<strong><code>Argon2id</code>（OWASP 首推）</strong>、<strong><code>scrypt</code></strong> 或 <strong><code>bcrypt</code></strong>（具体内存与迭代参数按硬件性能基准调整，参考 OWASP Password Storage Cheat Sheet 最新文档）。</p>
+<ul><li><code>SHA-256</code> 追求极速（单张消费级显卡每秒可枚举数十亿次），直接用于存储口令在数据库泄露后会被快速撞库。</li><li>口令存储必须使用 <strong>Memory-Hard（内存困难）带随机盐慢哈希</strong>：<strong><code>Argon2id</code>（OWASP 首推）</strong>、<strong><code>scrypt</code></strong> 或 <strong><code>bcrypt</code></strong>（具体内存与迭代参数按硬件性能基准调整，参考 OWASP Password Storage Cheat Sheet 最新文档）。</li></ul>
 <p><strong>Python 标准库 <code>hashlib.scrypt</code> 零依赖实现</strong>：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import base64, hashlib, hmac, os
 
@@ -226,8 +225,8 @@ good.init(Cipher.ENCRYPT_MODE, secretKey, new GCMParameterSpec(128, iv));</code>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">+---------------+------------------+----------------------+------------------------+
 | version (1B)  | key_id (kid, 4B) | Nonce (12B, 公开随机) | Ciphertext + Tag (16B) |
 +---------------+------------------+----------------------+------------------------+</code></pre></div>
-<p><strong>Nonce 生死铁律</strong>：<code>Nonce</code> <strong>无需保密</strong>，直接随密文传输；但在同一把密钥下 <strong>绝对禁止重复</strong>（一旦复用，攻击者可异或还原明文并伪造 Poly1305/GHASH 认证标签）。当单把密钥加密次数逼近 <code>2^32</code> 次时必须轮换密钥，或使用随机 24 字节 Nonce 的 <code>XChaCha20-Poly1305</code>。</p>
-<p><strong>兼容老式 <code>AES-CBC</code> 系统的唯一安全姿势（Encrypt-then-MAC）</strong>：若因历史协议限制暂不能切 <code>AES-GCM</code>，必须遵循 <strong>“先用独立 <code>enc_key</code> 做 <code>AES-CBC</code>（每次随机 16B IV），再对 <code>IV || ciphertext</code> 用独立 <code>mac_key</code> 计算 <code>HMAC-SHA256</code>”</strong>；解密前先恒定时间验 MAC，失败立即统一报错，绝不向外部区分“填充错误”与“MAC 错误”（彻底阻断 Padding Oracle）。</p>
+<ul><li><strong>Nonce 生死铁律</strong>：<code>Nonce</code> <strong>无需保密</strong>，直接随密文传输；但在同一把密钥下 <strong>绝对禁止重复</strong>（一旦复用，攻击者可异或还原明文并伪造 Poly1305/GHASH 认证标签）。 当单把密钥加密次数逼近 <code>2^32</code> 次时必须轮换密钥，或使用随机 24 字节 Nonce 的 <code>XChaCha20-Poly1305</code>。</li></ul>
+<ul><li><strong>兼容老式 <code>AES-CBC</code> 系统的唯一安全姿势（Encrypt-then-MAC）</strong>：若因历史协议限制暂不能切 <code>AES-GCM</code>，必须遵循 <strong>“先用独立 <code>enc_key</code> 做 <code>AES-CBC</code>（每次随机 16B IV），再对 <code>IV || ciphertext</code> 用独立 <code>mac_key</code> 计算 <code>HMAC-SHA256</code>”</strong>；解密前先恒定时间验 MAC，失败立即统一报错，绝不向外部区分“填充错误”与“MAC 错误”（彻底阻断 Padding Oracle）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 随机数生死线：伪随机 Math.random() vs 密码学安全随机（CSPRNG）"><div class="lesson-head"><h3 class="lesson-title">第 10 课 随机数生死线：伪随机 <code>Math.random()</code> vs 密码学安全随机（CSPRNG） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
 <p>普通 PRNG（如 Mersenne Twister、LCG）以可复现统计分布为目标，已知若干输出或启动时间戳即可反推后续值，绝不能用于密钥、Nonce、Salt、Session ID 或短信验证码。</p>
@@ -326,8 +325,8 @@ mac_key = derive_subkey(master, salt, b&quot;app-v1:hmac-sha256-auth&quot;)</cod
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 非对称加密原理：公钥与私钥如何解决“千里送钥匙”难题？"><div class="lesson-head"><h3 class="lesson-title">第 13 课 非对称加密原理：公钥与私钥如何解决“千里送钥匙”难题？ <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>操作目标</th><th>发送方使用</th><th>接收方使用</th><th>安全效果</th></tr></thead><tbody><tr><td><strong>保密传输（加密）</strong></td><td>接收方<strong>公钥</strong>加密</td><td>接收方<strong>私钥</strong>解密</td><td>仅私钥持有者可读</td></tr><tr><td><strong>防伪认主（签名）</strong></td><td>发送方<strong>私钥</strong>签名</td><td>发送方<strong>公钥</strong>验签</td><td>证明来源真实且未被篡改</td></tr></tbody></table></div>
 <p>由于大数模幂或椭圆曲线标量乘比 AES 慢数百至数千倍，实际协议（HTTPS、SSH、PGP、端到端通信）均采用<strong>混合加密</strong>：非对称负责身份认证与会话密钥协商，对称 AEAD 负责加密全部正文数据。</p>
-<p>非对称加密解决“双方没见过面，如何安全地把消息或会话密钥传过去”的问题。每个人有一对公钥/私钥：公钥可以公开，用来加密或验签；私钥必须保密，用来解密或签名。以 RSA 为例，公钥 <code>(n,e)</code>、私钥含 <code>d</code>，但实际系统很少直接用 RSA 加密长消息，而是用混合加密：随机生成一次性对称密钥，用 AES-GCM 等认证加密传正文，再用接收方公钥包裹对称密钥。ECC 用更短密钥达到相近安全强度，常用于 ECDH 密钥协商、ECDSA/EdDSA 签名；关键是密钥交换和认证，不是把算法名字贴进代码就安全。</p>
-<p>不要把“加密”与“签名”混为一谈：加密保护机密性，签名证明持有私钥并对内容负责；签名不自动保密，加密不自动证明 sender 身份。需要同时保密和认证时使用 AEAD（如 AES-GCM 或 ChaCha20-Poly1305），每次加密使用唯一 nonce，防止重放；不要把 ECB 模式、固定 IV 或自己设计的协议用于生产。公钥的真实性靠证书/PKI 或可信渠道，否则攻击者可以替换公钥。不要自行实现密码算法或把密钥硬编码在客户端；使用成熟库、密钥管理、轮换和固定测试向量。验收产出是一张“机密性/完整性/身份认证/密钥交换”对应表和一个混合加密流程；不同场景按要求选择合适的算法。</p>
+<ul><li>非对称加密解决“双方没见过面，如何安全地把消息或会话密钥传过去”的问题。 每个人有一对公钥/私钥：公钥可以公开，用来加密或验签；私钥必须保密，用来解密或签名。</li><li>以 RSA 为例，公钥 <code>(n,e)</code>、私钥含 <code>d</code>，但实际系统很少直接用 RSA 加密长消息，而是用混合加密：随机生成一次性对称密钥，用 AES-GCM 等认证加密传正文，再用接收方公钥包裹对称密钥。</li><li>ECC 用更短密钥达到相近安全强度，常用于 ECDH 密钥协商、ECDSA/EdDSA 签名；关键是密钥交换和认证，不是把算法名字贴进代码就安全。</li></ul>
+<ul><li>不要把“加密”与“签名”混为一谈：加密保护机密性，签名证明持有私钥并对内容负责；签名不自动保密，加密不自动证明 sender 身份。</li><li>需要同时保密和认证时使用 AEAD（如 AES-GCM 或 ChaCha20-Poly1305），每次加密使用唯一 nonce，防止重放；不要把 ECB 模式、固定 IV 或自己设计的协议用于生产。 公钥的真实性靠证书/PKI 或可信渠道，否则攻击者可以替换公钥。</li><li>不要自行实现密码算法或把密钥硬编码在客户端；使用成熟库、密钥管理、轮换和固定测试向量。 验收产出是一张“机密性/完整性/身份认证/密钥交换”对应表和一个混合加密流程；不同场景按要求选择合适的算法。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 RSA vs 椭圆曲线（ECC / Ed25519 / X25519）"><div class="lesson-head"><h3 class="lesson-title">第 14 课 RSA vs 椭圆曲线（ECC / Ed25519 / X25519） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>算法</th><th>典型推荐参数</th><th>近似安全强度</th><th>签名/公钥尺寸</th><th>新项目建议</th></tr></thead><tbody><tr><td><strong>RSA</strong></td><td>≥ 2048 bit（长期 3072）</td><td>~112–128 bit</td><td>256–384 B</td><td>仅兼容老系统；加密必用 <code>OAEP</code>，签名用 <code>PSS</code></td></tr><tr><td><strong>ECDSA (P-256)</strong></td><td>256 bit</td><td>~128 bit</td><td>64 B</td><td>兼容性极好，硬件 HSM 普遍支持</td></tr><tr><td><strong>Ed25519</strong></td><td>256 bit</td><td>~128 bit</td><td>签名 64 B / 公钥 32 B</td><td><strong>SSH 与软件签名首选</strong>（无随机数故障坑）</td></tr><tr><td><strong>X25519</strong></td><td>256 bit</td><td>~128 bit</td><td>公钥 32 B</td><td><strong>ECDHE 密钥协商首选</strong>（支持前向保密 PFS）</td></tr></tbody></table></div>
@@ -346,7 +345,7 @@ openssl pkey -in ed25519.key -pubout -out ed25519.pub</code></pre></div>
             |  (Intermediate CA 私钥签发)
             v
 [Leaf Server 站点叶证书 (SAN: example.com)]  (服务器 TLS 握手时出示)</code></pre></div>
-<p>客户端校验证书至少检查 5 项：① 签名链可回溯至受信 Root CA；② 当前系统时间位于 <code>notBefore</code>–<code>notAfter</code> 内；③ 域名精确匹配 <strong>SAN（Subject Alternative Name）</strong>（旧式 CN 已不再单独作数）；④ Key Usage 允许用于 TLS Server；⑤ 未被吊销（CRL / OCSP Stapling）。</p>
+<ul><li>客户端校验证书至少检查 5 项：① 签名链可回溯至受信 Root CA；② 当前系统时间位于 <code>notBefore</code>–<code>notAfter</code> 内；③ 域名精确匹配 <strong>SAN（Subject Alternative Name）</strong>（旧式 CN 已不再单独作数）；④ Key Usage 允许用于 TLS Server；⑤ 未被吊销（CRL / OCSP Stapling）。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 查看本地证书文件详情与 SHA-256 指纹
 openssl x509 -in server.crt -noout -subject -issuer -dates -ext subjectAltName -fingerprint -sha256
 # 仅针对自有或公开授权站点测试 TLS 链（注意：排查完及时退出）
@@ -364,10 +363,10 @@ openssl s_client -connect example.com:443 -servername example.com &lt;/dev/null 
   |&lt;-- Finished (HMAC 确认握手记录完整性) ----------------|
   |--- Finished -----------------------------------------&gt;|
   |&lt;=== AES-256-GCM / ChaCha20-Poly1305 加密业务数据 ====&gt;|</code></pre></div>
-<p>四类安全目标对应关系：<strong>防窃听</strong>靠 AEAD 对称加密；<strong>防篡改</strong>靠 AEAD Tag 与握手 <code>Finished</code> HMAC；<strong>防冒充</strong>靠 X.509 证书与 <code>CertificateVerify</code> 非对称签名；<strong>前向保密（PFS）</strong>靠每次握手临时生成的 <code>X25519</code> / <code>ECDHE</code> 密钥对（即使未来服务器长期私钥泄露，历史上抓下的流量仍无法解密）。</p>
+<ul><li>四类安全目标对应关系：<strong>防窃听</strong>靠 AEAD 对称加密；<strong>防篡改</strong>靠 AEAD Tag 与握手 <code>Finished</code> HMAC；<strong>防冒充</strong>靠 X.509 证书与 <code>CertificateVerify</code> 非对称签名；<strong>前向保密（PFS）</strong>靠每次握手临时生成的 <code>X25519</code> / <code>ECDHE</code> 密钥对（即使未来服务器长期私钥泄露，历史上抓下的流量仍无法解密）。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 代码签名与供应链信任：APK、EXE、Git Commit 与软件哈希核验"><div class="lesson-head"><h3 class="lesson-title">第 17 课 代码签名与供应链信任：APK、EXE、Git Commit 与软件哈希核验 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>若官网或镜像同时被入侵，放在同一服务器上的明文 <code>SHA256SUMS</code> 可被一并篡改。完整信任链需要<strong>离线私钥签名的数字签名</strong>（GPG / Sigstore Cosign / Windows Authenticode / Apple Notarization / Android APK Signature Scheme v2+）。</p>
+<ul><li>若官网或镜像同时被入侵，放在同一服务器上的明文 <code>SHA256SUMS</code> 可被一并篡改。</li><li>完整信任链需要<strong>离线私钥签名的数字签名</strong>（GPG / Sigstore Cosign / Windows Authenticode / Apple Notarization / Android APK Signature Scheme v2+）。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell"># Windows PowerShell 计算下载包真实 SHA-256
 Get-FileHash .\installer.exe -Algorithm SHA256</code></pre></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># Linux / macOS 核验哈希清单与 GPG 分离签名
@@ -393,7 +392,7 @@ entropy = 3.5
 [allowlist]
 description = &quot;Ignore synthetic doc placeholders&quot;
 regexes = [&#x27;&#x27;&#x27;AKIAFAKE[A-Z0-9]+&#x27;&#x27;&#x27;, &#x27;&#x27;&#x27;sk_fake_[A-Za-z0-9_-]+&#x27;&#x27;&#x27;]</code></pre></div>
-<p><strong>密钥泄露应急轮换标准顺序（4 步）</strong>：① 立刻在 KMS/云控制台生成新密钥（分配新 <code>kid</code>）并设为写入激活态；② 保留旧密钥仅用于解密过渡（若确认已外泄则立即评估失效窗口并强制吊销会话/Token）；③ 后台任务平滑重加密存量字段或吊销旧 API Key；④ 从 Git 历史清理泄露文件并复核 CI 门禁阻断。</p>
+<ul><li><strong>密钥泄露应急轮换标准顺序（4 步）</strong>：① 立刻在 KMS/云控制台生成新密钥（分配新 <code>kid</code>）并设为写入激活态；② 保留旧密钥仅用于解密过渡（若确认已外泄则立即评估失效窗口并强制吊销会话/Token）；③ 后台任务平滑重加密存量字段或吊销旧 API Key；④ 从 Git 历史清理泄露文件并复核 CI 门禁阻断。</li></ul>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段四：代码与二进制审计中的密码学特征识别实战（第 19–24 课）</h2></section>
@@ -445,6 +444,8 @@ print(&quot;随机字节:&quot;, round(shannon_entropy(os.urandom(2048)), 2))   
 <ul><li><strong>事实边界</strong>：可威胁主流 RSA/ECC 的大规模容错量子计算机仍处于长期演进阶段；但“先采集、后解密（Harvest Now, Decrypt Later）”风险促使长期保密通信提前升级。</li><li><strong>对称与哈希抗性</strong>：<code>AES-256</code> 与 <code>SHA-256/512</code> 对已知量子算法（Grover）仍具高强度，维持 ≥ 256 位密钥/输出即可。</li><li><strong>非对称迁移标准</strong>：NIST 已发布首批后量子标准（以 <a href="https://csrc.nist.gov/projects/post-quantum-cryptography" target="_blank" rel="noopener noreferrer">NIST PQC 官网</a> 最新公告为准）：<strong>ML-KEM（FIPS 203，原 Kyber，密钥封装）</strong>、<strong>ML-DSA（FIPS 204，原 Dilithium，数字签名）</strong>、<strong>SLH-DSA（FIPS 205，原 SPHINCS+，哈希签名）</strong>。</li><li><strong>业务落地方式</strong>：业务代码无需手写 PQC 算法，保持 OpenSSL、浏览器、操作系统与云网关更新，即可逐步启用 <strong>X25519 + ML-KEM 混合密钥交换</strong>。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 安全使用成熟密码学库：带版本化密钥的 Python AESGCM 封装"><div class="lesson-head"><h3 class="lesson-title">第 23 课 安全使用成熟密码学库：带版本化密钥的 Python <code>AESGCM</code> 封装 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：安全使用成熟密码学库：带版本化密钥的 Python AESGCM 封装。</strong></p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 依赖：pip install cryptography（API 详情以 cryptography.io 官方最新文档为准）
 import base64, os
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -477,13 +478,125 @@ tok = cipher.encrypt(b&quot;demo-sensitive-value&quot;, aad)
 assert cipher.decrypt(tok, aad) == b&quot;demo-sensitive-value&quot;</code></pre></div>
 <p>绑定 <code>aad</code> 的意义：即使攻击者能修改数据库密文字段，也无法把用户 A 的合法密文复制到用户 B 的记录里通过解密验证。</p>
 <p><strong>跨语言成熟密码学库选型速查表</strong>：</p>
-<div class="table-wrap"><table><thead><tr><th>语言</th><th>推荐标准库 / 官方生态</th><th>典型 AEAD / 签名实现</th></tr></thead><tbody><tr><td><strong>Python</strong></td><td><code>cryptography</code>、<code>argon2-cffi</code></td><td><code>AESGCM</code>、<code>ChaCha20Poly1305</code>、<code>Ed25519</code></td></tr><tr><td><strong>Go</strong></td><td>标准库 <code>crypto/*</code> + <code>golang.org/x/crypto</code></td><td><code>cipher.NewGCM</code>、<code>chacha20poly1305</code>、<code>argon2</code></td></tr><tr><td><strong>Node.js</strong></td><td>内置 <code>node:crypto</code></td><td><code>createCipheriv(&#x27;aes-256-gcm&#x27;, ...)</code>、<code>timingSafeEqual</code></td></tr><tr><td><strong>Java / Kotlin</strong></td><td>JCA + BouncyCastle / Google Tink</td><td><code>AES/GCM/NoPadding</code>（推荐优先用 Tink 降低误用）</td></tr><tr><td><strong>Rust</strong></td><td>RustCrypto / <code>ring</code></td><td><code>aes-gcm</code>、<code>chacha20poly1305</code>、<code>ed25519-dalek</code></td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>语言</th><th>推荐标准库 / 官方生态</th><th>典型 AEAD / 签名实现</th></tr></thead><tbody><tr><td><strong>Python</strong></td><td><code>cryptography</code>、<code>argon2-cffi</code></td><td><code>AESGCM</code>、<code>ChaCha20Poly1305</code>、<code>Ed25519</code></td></tr><tr><td><strong>Go</strong></td><td>标准库 <code>crypto/*</code> + <code>golang.org/x/crypto</code></td><td><code>cipher.NewGCM</code>、<code>chacha20poly1305</code>、<code>argon2</code></td></tr><tr><td><strong>Node.js</strong></td><td>内置 <code>node:crypto</code></td><td><code>createCipheriv(&#x27;aes-256-gcm&#x27;, ...)</code>、<code>timingSafeEqual</code></td></tr><tr><td><strong>Java / Kotlin</strong></td><td>JCA + BouncyCastle / Google Tink</td><td><code>AES/GCM/NoPadding</code>（推荐优先用 Tink 降低误用）</td></tr></tbody></table></div>
+<h4 class="sub-h4">核查与边界</h4>
+<p>| <strong>Rust</strong> | RustCrypto / <code>ring</code> | <code>aes-gcm</code>、<code>chacha20poly1305</code>、<code>ed25519-dalek</code> |</p>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课 毕业演练：自有项目密码学与凭据体检清单"><div class="lesson-head"><h3 class="lesson-title">第 24 课 毕业演练：自有项目密码学与凭据体检清单 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <p>对本地自有项目执行以下 4 项验收操作：</p>
 <ol><li><strong>静态关键词清查</strong>：检索 <code>MD5</code>、<code>SHA1</code>、<code>ECB</code>、<code>DES</code>、<code>RC4</code>、<code>Math.random</code>、<code>verify=False</code>、<code>InsecureSkipVerify</code>、<code>setInsecure</code> 及硬编码密钥前缀，形成待改清单。</li><li><strong>Webhook/接口验签实现</strong>：用 <code>HMAC-SHA256</code> + <code>timestamp</code> 防重放窗 + <code>hmac.compare_digest</code> 完成一次签名与篡改拒绝演示。</li><li><strong>证书检查</strong>：用 <code>openssl x509</code> 查看一个合法公开或本地生成证书的颁发者、SAN 与有效期。</li><li><strong>口述架构闭环</strong>：用三分钟清晰说明编码、哈希、HMAC、AEAD、非对称签名、X.509 与 TLS 1.3 各自解决的威胁模型。</li></ol>
 <hr />
 <blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/backend-auth-outbox-starter/README.md">backend-auth-outbox-starter</a> 可直接运行。建议动手：核查随机 Token、密码哈希、常量时间比较与编码边界。</blockquote>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：对自有演示数据实现 AES-GCM 加解密与 <code>kid</code> 密钥轮换，验证篡改被拒绝且 Base64 不被误当加密。</p>
+<p><strong>Lv1｜零基础最小版（10 分钟跑通）</strong></p>
+<p>最低版本：<code>Python 3.12+</code>、<code>cryptography 44+</code>（官方 PyPI 安装；代码不使用真实密钥）。</p>
+<p>建目录（exact 命令）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir -p crypto-audit &amp;&amp; cd crypto-audit</code></pre></div>
+<p>完整代码 <code>aead_demo.py</code>：生成演示密钥与 96 位 nonce，绑 AAD，验证密文完整性与篡改拒绝。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import base64
+import os
+
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+def demo() -&gt; None:
+    # 仅用于本地演示；生产密钥必须来自 KMS 或受控环境变量
+    key = AESGCM.generate_key(bit_length=256)
+    aesgcm = AESGCM(key)
+    nonce = os.urandom(12)  # 同一密钥下绝不能重复使用 nonce
+    aad = b&quot;version=1|purpose=lab|tenant=demo&quot;
+    plaintext = b&quot;demo-message-not-a-real-secret&quot;
+
+    ciphertext = aesgcm.encrypt(nonce, plaintext, aad)
+    assert aesgcm.decrypt(nonce, ciphertext, aad) == plaintext
+
+    # 改 1 字节就应触发认证失败，不能返回半截明文
+    tampered = bytearray(ciphertext)
+    tampered[-1] ^= 0x01
+    try:
+        aesgcm.decrypt(nonce, bytes(tampered), aad)
+    except InvalidTag:
+        tamper_result = &quot;rejected&quot;
+    else:
+        raise AssertionError(&quot;篡改密文未被拒绝&quot;)
+
+    # Base64 只是可逆编码，不提供机密性
+    encoded = base64.urlsafe_b64encode(plaintext)
+    assert base64.urlsafe_b64decode(encoded) == plaintext
+    print(
+        &quot;aead=ok &quot;
+        f&quot;tamper={tamper_result} &quot;
+        f&quot;key_bytes={len(key)} &quot;
+        &quot;nonce_bytes=12 base64=encoding_only&quot;
+    )
+
+if __name__ == &quot;__main__&quot;:
+    demo()</code></pre></div>
+<p>运行命令与预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python -m pip install &quot;cryptography&gt;=44&quot;
+python aead_demo.py</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">aead=ok tamper=rejected key_bytes=32 nonce_bytes=12 base64=encoding_only</code></pre></div>
+<p>真实报错：解密时少传或多传 AAD，会抛出 <code>cryptography.exceptions.InvalidTag</code>。修法：加密和解密必须逐字节传入同一 <code>aad</code>，并将认证失败直接拒绝，不能捕获异常后返回明文。</p>
+<p><strong>Lv2｜进阶升级（正规大厂目录结构）</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">crypto-audit/
+├── app/password.py          # PBKDF2/Argon2 口令 KDF
+├── app/aead.py              # AES-GCM 加解密与 AAD
+├── app/keyring.py           # kid 版本、轮换与旧信封解密
+├── audit/inventory.csv      # 算法、用途、数据等级、负责人
+├── tests/vectors/           # 官方向量与篡改反例
+└── .github/workflows/ci.yml # 向量回归、密钥扫描与许可证门禁</code></pre></div>
+<p>关键增量 <code>keyring_demo.py</code>：<code>kid</code> 写入信封头，新数据用 v2，历史 v1 密文仍能安全解密并逐步轮换。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import os
+import struct
+
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+KEYRING = {
+    1: AESGCM(AESGCM.generate_key(bit_length=256)),
+    2: AESGCM(AESGCM.generate_key(bit_length=256)),
+}
+LATEST_KID = 2
+
+def seal(message: bytes, aad: bytes, kid: int = LATEST_KID) -&gt; bytes:
+    # 每条信封独立随机 nonce，同一密钥下重复使用会破坏 GCM
+    nonce = os.urandom(12)
+    ciphertext = KEYRING[kid].encrypt(nonce, message, aad)
+    # kid 放进明文头以便选钥匙，但认证范围由 GCM tag 和 AAD 共同保护
+    return struct.pack(&quot;&gt;B&quot;, kid) + nonce + ciphertext
+
+def open_sealed(envelope: bytes, aad: bytes) -&gt; bytes:
+    if len(envelope) &lt; 1 + 12 + 16:
+        raise ValueError(&quot;envelope too short&quot;)
+    # 按信封中的版本号选历史密钥，未知版本直接拒绝而非猜测
+    kid = envelope[0]
+    if kid not in KEYRING:
+        raise ValueError(f&quot;unknown kid: {kid}&quot;)
+    nonce, ciphertext = envelope[1:13], envelope[13:]
+    return KEYRING[kid].decrypt(nonce, ciphertext, aad)
+
+aad = b&quot;schema=1|tenant=demo&quot;
+old_envelope = seal(b&quot;old-record&quot;, aad, kid=1)
+new_envelope = seal(b&quot;new-record&quot;, aad)
+# 新旧密钥并存时应各用各的 kid 解密，轮换不需要停机
+assert open_sealed(old_envelope, aad) == b&quot;old-record&quot;
+assert open_sealed(new_envelope, aad) == b&quot;new-record&quot;
+tampered = bytearray(old_envelope)
+tampered[-1] ^= 1
+try:
+    open_sealed(bytes(tampered), aad)
+except InvalidTag:
+    rejected = True
+else:
+    rejected = False
+assert rejected and old_envelope[0] == 1 and new_envelope[0] == 2
+print(&quot;rotate=ok old_kid=1 new_kid=2 tamper=rejected algorithm=AES-256-GCM&quot;)</code></pre></div>
+<p>运行与预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python keyring_demo.py</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">rotate=ok old_kid=1 new_kid=2 tamper=rejected algorithm=AES-256-GCM</code></pre></div>
+<p><strong>Lv3｜准上线加固（Production Readiness Gate）</strong></p>
+<ul><li><strong>密钥隔离</strong>：密钥只从 KMS/HSM 或经审批的 Secret 注入，仓库只放 <code>REPLACE_WITH_KID</code> 与 <code>.env.example</code>；密钥材料、明文、nonce 不进日志、异常栈或工单。</li><li><strong>可观测与健康</strong>：结构化输出 <code>request_id</code>、<code>kid</code>、算法、结果与耗时，不记录明文/密文；启动时检查 KMS 可达与密钥版本，失败即拒绝服务而非降级明文。</li><li><strong>稳定性与超时</strong>：KMS 调用设 1 秒超时与有限重试，密钥轮换按幂等 <code>kid</code> 发布；认证失败快速终止，进程收到 <code>SIGTERM</code> 后清空内存密钥缓存。</li><li><strong>算法与安全</strong>：AEAD 固定 256 位密钥与 96 位随机 nonce，AAD 绑定版本/租户；口令用 Argon2id 或 PBKDF2-HMAC-SHA256 高强度参数，不用裸 SHA/MD5 或 Base64 冒充加密。</li><li><strong>CI 与回滚</strong>：CI 跑官方已知向量、篡改/错误 AAD 反例、已知密钥扫描与依赖许可证；发布前预置新 <code>kid</code>，验证旧数据可读后再切默认，回滚不删除旧密钥。</li><li><strong>验收</strong>：①AES-GCM 已知向量与 HMAC 常量时间比对全过；②密文/AAD 各篡改 1 字节均 100% 返回 <code>InvalidTag</code>，轮换后旧 <code>kid=1</code> 仍可解密。</li><li><strong>简历</strong>：示例写法（按审计清单替换数值）：审计 14 个自有模块，修复 5 项密钥或算法误用，已知向量/篡改测试 100% 通过，密钥轮换中断时间为 0。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -497,7 +610,7 @@ assert cipher.decrypt(tok, aad) == b&quot;demo-sensitive-value&quot;</code></pre
 <div class="table-wrap"><table><thead><tr><th>症状</th><th>常见根因</th><th>排查与修复</th></tr></thead><tbody><tr><td><code>InvalidTag</code> 解密失败</td><td>密钥错、Nonce 截错、<code>aad</code> 不一致或密文被改</td><td>核对 <code>kid</code>、<code>nonce[:12]</code> 切分及拼装 <code>aad</code> 字节顺序</td></tr><tr><td>解码 Base64 报错 <code>Incorrect padding</code></td><td>使用了去填充的 Base64URL 或含换行空格</td><td>先 <code>strip()</code> 去除空白，按需补齐 <code>=</code> 并改用 <code>urlsafe_b64decode</code></td></tr><tr><td>TLS 报 <code>CERTIFICATE_VERIFY_FAILED</code></td><td>缺中间证书、SAN 不匹配或本机时钟错误</td><td><code>openssl s_client</code> 核对链完整性、SAN 与系统日期</td></tr><tr><td>跨语言 <code>HMAC</code> 结果不一致</td><td>编码格式（Hex/Base64）、大小写或 JSON 空格差异</td><td>对原始字节流计算，统一 UTF-8 与小写 Hex/Base64 输出</td></tr></tbody></table></div>
 <h4 class="sub-h4">R3 定向补强 · applied-cryptography-encoding-course</h4>
 <h5 class="sub-h5">反适用边界：什么时候不要用</h5>
-<p>Base64、URL 编码与十六进制是表示方式，不能加密或认证；哈希适合完整性/口令派生输入，不用于需要还原的数据。不要自创密码算法、拼接密钥、用 ECB 或固定 nonce 的 AES-GCM，改用标准库与文档推荐的 AEAD。MD5、SHA-1 不适合安全签名，简短 SHA-256 也不等于抗猜测口令；口令应使用 Argon2id/bcrypt/scrypt 等带盐慢 KDF 和官方参数建议。签名与 MAC 别混：公钥签名让持私钥方认证，共享密钥 MAC 只适用于共享双方；不要把 JWT 的 base64 内容当隐私。</p>
+<ul><li>Base64、URL 编码与十六进制是表示方式，不能加密或认证；哈希适合完整性/口令派生输入，不用于需要还原的数据。 不要自创密码算法、拼接密钥、用 ECB 或固定 nonce 的 AES-GCM，改用标准库与文档推荐的 AEAD。</li><li>MD5、SHA-1 不适合安全签名，简短 SHA-256 也不等于抗猜测口令；口令应使用 Argon2id/bcrypt/scrypt 等带盐慢 KDF 和官方参数建议。 签名与 MAC 别混：公钥签名让持私钥方认证，共享密钥 MAC 只适用于共享双方；不要把 JWT 的 base64 内容当隐私。</li></ul>
 <h5 class="sub-h5">官方工具清单</h5>
 <ul><li><strong>libsodium、 cryptography（Python）、OpenSSL 官方文档/示例</strong>：选择经审计接口与安全随机数，核对返回码与认证失败，版本以官方当前资料为准。</li><li><strong>NIST/项目标准化资料与 RFC 官方文档</strong>：核对算法模式、nonce 长度、填充和迁移建议，不凭博客参数表。</li><li><strong>标准测试向量与密钥容器工具</strong>：验证正确实现与互操作，测试密钥仅限样例，不加载真实生产私钥。</li><li><strong>浏览器 Web Crypto 与密钥管理服务官方文档</strong>：认证加密的 nonce 必须唯一，密钥存受控环境并按用途分离。</li></ul>
 <h5 class="sub-h5">学习方法与结构图解</h5>
@@ -515,7 +628,7 @@ assert cipher.decrypt(tok, aad) == b&quot;demo-sensitive-value&quot;</code></pre
 │ 存版本/算法；解密先验标签│
 └──────────────────────────┘</code></pre></div>
 <h5 class="sub-h5">最小实践闭环：一个小文件的安全封装</h5>
-<p>用库生成随机内容密钥，以认证加密写文件头、nonce、密文和标签；密钥意图用非对称公钥封装并获得必要私钥。每次加密 new nonce，篡改密文头部和标签都必须失败且不输出部分明文；密钥轮换保留旧版本标识。完成证据包括算法参数、随机来源、测试向量、加密/解密/拒绝案例、密钥不写进文件与仓库、失败日志不泄密以及弃用迁移说明。</p>
+<ul><li>用库生成随机内容密钥，以认证加密写文件头、nonce、密文和标签；密钥意图用非对称公钥封装并获得必要私钥。 每次加密 new nonce，篡改密文头部和标签都必须失败且不输出部分明文；密钥轮换保留旧版本标识。</li><li>完成证据包括算法参数、随机来源、测试向量、加密/解密/拒绝案例、密钥不写进文件与仓库、失败日志不泄密以及弃用迁移说明。</li></ul>
 <h5 class="sub-h5">闭卷自测</h5>
 <details class="qa-box">
 <summary>1. 哈希加盐能还原密码吗？</summary><div class='qa-body'>
@@ -531,23 +644,22 @@ assert cipher.decrypt(tok, aad) == b&quot;demo-sensitive-value&quot;</code></pre
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-686" class="sub-h3">一、核心实战 3 条要点</h3>
+<h3 id="sec-7-846" class="sub-h3">一、核心实战 3 条要点</h3>
 <ol><li><strong>使用公开检验标准算法与成熟库</strong>：<code>Argon2id</code>/<code>scrypt</code> 存密码、<code>AES-256-GCM</code>/<code>ChaCha20-Poly1305</code> 加密、<code>HMAC-SHA256</code> 验签、<code>Ed25519</code> 签名、<code>CSPRNG</code> 产生随机源。</li><li><strong>数据识别按三步推进</strong>：先判 <strong>Hex / Base64 / URL 编码</strong> → 再查前 4 字节是否为 <strong>Gzip / Zlib / ZIP / zstd 压缩魔数</strong> → 最后判断是否进入加密层或私有二进制协议。</li><li><strong>审计优先看三类高危坑</strong>：Java <code>Cipher.getInstance(&quot;AES&quot;)</code> 默认 ECB、固定常量 IV/Nonce、以及关闭 TLS 证书校验（<code>verify=False</code> / <code>setInsecure()</code>）。</li></ol>
-<h3 id="sec-7-691" class="sub-h3">二、常见问题与排查顺序</h3>
-<p>遇到 <code>AES-GCM</code> 固定 Nonce 或历史裸 MD5 密码库时：① 立刻生成带新 <code>kid</code> 的主密钥并修复代码为每次随机 Nonce；② 存量密码采用“旧哈希外套 Argon2id 过渡 + 登录成功无感升级纯 Argon2id”的平滑迁移方案；③ 接入 CI 静态规则与 <code>gitleaks</code> 防止回归。</p>
-<h3 id="sec-7-694" class="sub-h3">三、随身工具箱</h3>
+<h3 id="sec-7-851" class="sub-h3">二、常见问题与排查顺序</h3>
+<ul><li>遇到 <code>AES-GCM</code> 固定 Nonce 或历史裸 MD5 密码库时：① 立刻生成带新 <code>kid</code> 的主密钥并修复代码为每次随机 Nonce；② 存量密码采用“旧哈希外套 Argon2id 过渡 + 登录成功无感升级纯 Argon2id”的平滑迁移方案；③ 接入 CI 静态规则与 <code>gitleaks</code> 防止回归。</li></ul>
+<h3 id="sec-7-854" class="sub-h3">三、随身工具箱</h3>
 <ul><li>Python 标准库 <code>hashlib</code> / <code>hmac</code> / <code>secrets</code> / <code>base64</code> 与 <code>cryptography</code></li><li><code>openssl</code> CLI（证书链查看、Ed25519 密钥生成、TLS 诊断）</li><li>OWASP Cheat Sheet Series（选型与参数核对）</li></ul>
 <blockquote class="callout"><strong>工程口诀</strong>：编码哈希莫混加密 → 密码慢算加盐底 → 数据认证用 AEAD → 密钥托管常轮换。</blockquote>
-<h3 id="sec-7-702" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-862" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>AES</code></strong></td><td>Advanced Encryption Standard</td><td>主流对称加密标准：同一密钥加解密，速度快</td></tr><tr><td><strong><code>HMAC</code></strong></td><td>Hash-based Message Authentication Code</td><td>带共享密钥的消息防篡改签名</td></tr><tr><td><strong><code>SHA-256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对安装包是否被篡改</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>SHA256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对下载文件完整性</td></tr><tr><td><strong><code>MD5</code></strong></td><td>Message-Digest Algorithm 5</td><td>老旧指纹算法，易碰撞伪造，禁用于密码或安全签名</td></tr><tr><td><strong><code>Ed25519</code></strong></td><td>Edwards-curve Digital Signature</td><td>高速安全的现代签名算法，SSH 密钥推荐</td></tr><tr><td><strong><code>OWASP</code></strong></td><td>Open Worldwide App. Security Project</td><td>权威 Web 安全组织，每年发布常见漏洞清单 Top 10</td></tr><tr><td><strong><code>RSA</code></strong></td><td>Rivest–Shamir–Adleman</td><td>经典非对称加密算法：公钥加密/验签，私钥解密/签名</td></tr><tr><td><strong><code>KMS</code></strong></td><td>Key Management Service</td><td>密钥管理服务：集中保管、轮换和审计加密主密钥</td></tr><tr><td><strong><code>UTF-8</code></strong></td><td>Unicode Transformation Format 8-bit</td><td>全球通用文字编码，保存文本和代码默认选它防中文乱码</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>APK</code></strong></td><td>Android Package</td><td>Android 应用安装包（<code>.apk</code>）</td></tr><tr><td><strong><code>PKI</code></strong></td><td>Public Key Infrastructure</td><td>靠数字证书与签发机构（CA）建立可信身份的体系</td></tr></tbody></table></div>
-<h3 id="sec-7-722" class="sub-h3">精通级毕业验收项目与交付标准（实用密码学工程与常见编码/算法识别实战）</h3>
+<h3 id="sec-7-882" class="sub-h3">精通级毕业验收项目与交付标准（实用密码学工程与常见编码/算法识别实战）</h3>
 <ul><li><strong>综合实战任务</strong>：仅在自有/授权本地靶场完成一次「漏洞复现 → 根因定位 → 最小修复 → 回归验证」报告。核心检验术语：<code>AES</code>、<code>HMAC</code>、<code>SHA-256</code>、<code>TLS</code>。</li><li><strong>安全与边界红线</strong>：严禁对未授权目标执行扫描、渗透或攻击。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>附可复现证据与修复前后对比，不留新绕过口</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只靠扫描器导出报告不验证，或只在前端做假拦截</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "applied_crypto_v1", "total": 25, "doneKey": "applied_crypto_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

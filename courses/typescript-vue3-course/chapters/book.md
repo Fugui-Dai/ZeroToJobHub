@@ -20,7 +20,9 @@ Vue 3 的优势是渐进式接入、清晰的模板与组件模型，以及以 P
 
 ### 第 1 课：Vue 3 的渐进式模型与工程起点`【零基础必修】`
 
-**① 痛点 / 画面感**：原生 JS 写“点按钮数字 +1”时，你既要改变量 `count++`，又得亲自 `document.getElementById('num').innerText = count`。页面一旦有 10 个地方显示这个数字，漏改一处就不同步。
+#### ① 痛点 / 画面感
+
+原生 JS 写“点按钮数字 +1”时，你既要改变量 `count++`，又得亲自 `document.getElementById('num').innerText = count`。页面一旦有 10 个地方显示这个数字，漏改一处就不同步。
 
 Vue 3 的心智只有一句话：**你只改数据，页面自动跟着变**。把数据和模板绑定后，框架自动追踪“谁用到了 `count`”，数字一改，页面立刻同步。
 
@@ -30,7 +32,9 @@ Vue 3 的心智只有一句话：**你只改数据，页面自动跟着变**。�
 | 3 处同步显示 | 找 3 个节点逐个赋值 | 模板写 3 处 `{{ count }}`，自动全同步 |
 | 出错排查 | 漏更新某个节点很难定位 | 只需盯 `count` 的来源和修改点 |
 
-**② 最小可跑步骤**：打开一个 Vue 3 + Vite 项目，把 `src/App.vue` 替换成下面这段 14 行计数器代码：
+#### ② 最小可跑步骤
+
+打开一个 Vue 3 + Vite 项目，把 `src/App.vue` 替换成下面这段 14 行计数器代码：
 
 ```vue
 <script setup lang="ts">
@@ -112,17 +116,23 @@ my-vue-app/
 
 #### Vue 2 EOL 与 Vue 3 新项目边界
 
-Vue 2 已于 **2023-12-31 EOL（End of Life，生命周期结束）**，不再获得官方新特性、常规修复和安全维护支持。本课讲 Vue 3，是因为新项目应使用 Vue 3 + TypeScript + Vite 的现代组合；看到旧教程里 `new Vue`、Vue 2 的 `defineProperty` 响应式或 `Vue.use` 依赖写法时，要先标注为迁移材料，不能直接复制到 2026 新工程里。
+- Vue 2 已于 **2023-12-31 EOL（End of Life，生命周期结束）**，不再获得官方新特性、常规修复和安全维护支持。
+- 本课讲 Vue 3，是因为新项目应使用 Vue 3 + TypeScript + Vite 的现代组合；看到旧教程里 `new Vue`、Vue 2 的 `defineProperty` 响应式或 `Vue.use` 依赖写法时，要先标注为迁移材料，不能直接复制到 2026 新工程里。
 
-老项目迁移要先盘点：Vue 2 插件、Element UI、全局事件总线、混入、过滤器、私有 API 和依赖 Vue 2 的第三方包。可以借助官方迁移工具与兼容层逐步验证，但兼容层只是过渡，不应成为永久新架构。迁移验收至少包含路由鉴权、表单双向绑定、异步清理、SSR/构建产物和关键交互截图；具体迁移指南与 Vue 3 当前版本以 vuejs.org 为准。Vue 2 的安全风险不能靠“先不动”消失，应把升级窗口、责任人和回滚方案写进项目计划。
-
+- 老项目迁移要先盘点：Vue 2 插件、Element UI、全局事件总线、混入、过滤器、私有 API 和依赖 Vue 2 的第三方包。 可以借助官方迁移工具与兼容层逐步验证，但兼容层只是过渡，不应成为永久新架构。
+- 迁移验收至少包含路由鉴权、表单双向绑定、异步清理、SSR/构建产物和关键交互截图；具体迁移指南与 Vue 3 当前版本以 vuejs.org 为准。 Vue 2 的安全风险不能靠“先不动”消失，应把升级窗口、责任人和回滚方案写进项目计划。
 ### 第 2 课：模板语法、指令与稳定 key`【零基础必修】`
+**一句话：做任务列表时，新手常随手写 :key="index"。**
 
-**① 痛点 / 画面感**：做任务列表时，新手常随手写 `:key="index"`。看起来一切正常，可只要你在第 1 行输入框打了字、然后把第 1 行删掉，第 2 行会“抢走”第 1 行的输入草稿或勾选框状态——画面瞬间错位！
+#### ① 痛点 / 画面感
+
+做任务列表时，新手常随手写 `:key="index"`。看起来一切正常，可只要你在第 1 行输入框打了字、然后把第 1 行删掉，第 2 行会“抢走”第 1 行的输入草稿或勾选框状态——画面瞬间错位！
 
 原因很简单：下标 `index` 只是“座位号”，人走了座位号会重新排；稳定业务 `id` 才是“身份证号”，永远跟着那一条任务走。
 
-**② 最小可跑步骤**：写一个可增删的任务列表，用稳定 `item.id` 作为 `key`，并把条件渲染与循环拆开：
+#### ② 最小可跑步骤
+
+写一个可增删的任务列表，用稳定 `item.id` 作为 `key`，并把条件渲染与循环拆开：
 
 ```vue
 <script setup lang="ts">
@@ -171,14 +181,18 @@ const removeTop = () => tasks.value.shift()
 <summary>参考要点</summary>
 模板表达状态到视图的声明关系；副作用留在脚本，列表身份由业务 `id` 决定，条件渲染和循环尽量分层。
 </details>
-
 ### 第 3 课：组件通信：Props、Emits 与 v-model 合同`【零基础必修】`
+**一句话：组件通信：Props、Emits 与 v-model 合同。**
 
-**① 痛点 / 画面感**：如果子组件直接改父组件传下来的 `props.enabled = true`，画面虽然可能侥幸变一下，但一旦 5 个子组件同时改同一个对象，根本查不到是谁改坏的，Vue 控制台也会直接红字警告！
+#### ① 痛点 / 画面感
+
+如果子组件直接改父组件传下来的 `props.enabled = true`，画面虽然可能侥幸变一下，但一旦 5 个子组件同时改同一个对象，根本查不到是谁改坏的，Vue 控制台也会直接红字警告！
 
 正确心智是**单向数据流**：父组件发数据（`props`），子组件想修改时发消息申请（`emit`），由父组件拍板更新。
 
-**② 最小可跑步骤**：写一个支持 `v-model` 与 `disabled` 的开关组件（Vue 3.4+ 可直接用 `defineModel` 或显式 `props + emits`）：
+#### ② 最小可跑步骤
+
+写一个支持 `v-model` 与 `disabled` 的开关组件（Vue 3.4+ 可直接用 `defineModel` 或显式 `props + emits`）：
 
 ```vue
 <!-- SwitchBtn.vue：子组件只管收数据和发请求 -->
@@ -222,7 +236,6 @@ const toggle = () => {
 <summary>参考要点</summary>
 props 是输入合同，emit 是变更请求；单向数据流让状态来源可追踪，v-model 只是清晰的双向绑定语法糖。
 </details>
-
 ### 第 4 课：生命周期与资源清理表`【零基础必修】`
 
 常用钩子有 `onBeforeMount`/`onMounted`、`onBeforeUpdate`/`onUpdated`、`onBeforeUnmount`/`onUnmounted`，以及配合 `KeepAlive` 的 `onActivated`/`onDeactivated`。
@@ -970,6 +983,107 @@ npm run build            # 3. 生产构建成功产出 dist/
 毕业标准是可解释、可恢复、可测试、可部署：状态有来源、路由/权限服务端兜底、请求可取消/失效、错误可恢复、构建与回滚有证据。
 </details>
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+**做什么**：先跑通一个纯 TypeScript 权限判定器，明确“登录成功”不等于“能改任意工作区”，再用下方原有构建门禁验收。
+
+最低版本：`Node.js 22.6+`（建议当前 LTS；类型擦除参数以 Node 官方最新文档为准）。建目录并创建 `permission.ts`：
+
+```ts
+type Role = "viewer" | "editor" | "owner";
+type Action = "read" | "edit" | "invite" | "delete";
+// 角色矩阵只决定可执行动作，服务端仍必须按资源归属再次复核
+const matrix: Record<Role, readonly Action[]> = {
+  viewer: ["read"],
+  editor: ["read", "edit"],
+  owner: ["read", "edit", "invite", "delete"],
+};
+
+export function assertAllowed(role: Role, action: Action, sameWorkspace: boolean) {
+  if (!sameWorkspace) {
+    // 租户/工作区归属比角色优先级更高，跨区哪怕是 owner 也必须拒绝
+    throw new Error("workspace_forbidden");
+  }
+  if (!matrix[role].includes(action)) {
+    throw new Error("role_forbidden");
+  }
+  return { allowed: true, role, action };
+}
+
+const cases = [
+  () => assertAllowed("editor", "edit", true),
+  () => {
+    try { return assertAllowed("editor", "delete", true); }
+    catch (error) { return { blocked: (error as Error).message }; }
+  },
+];
+console.log(JSON.stringify(cases.map(run => run())));
+```
+
+运行命令：`node --experimental-strip-types permission.ts`
+
+预期输出：
+
+```json
+[{"allowed":true,"role":"editor","action":"edit"},{"blocked":"role_forbidden"}]
+```
+
+**故意改错**：把 `sameWorkspace` 改为 `false`，editor 编辑自己的文档也得到 `workspace_forbidden`；原因是把工作区 ID 接错了来源；修法：工作区归属必须由服务端根据资源 ID 查询，不能相信客户端只传一个布尔值。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+admin-console/
+├── src/features/{auth,cards,audit}/{ui,state,api,types}/
+├── src/shared/{router,http,offline,components}/
+├── server/src/{guards,repositories,audit}/
+├── tests/{unit,e2e,permission}/
+├── vite.config.ts
+└── .github/workflows/web.yml
+```
+
+| 层 | 职责 | 权限边界 |
+|---|---|---|
+| 页面/Store | 展示无权限态、草稿与筛选 | 不把菜单隐藏当授权 |
+| API/Router | 取消旧请求、动态路由与契约 | 不信任客户端角色声明 |
+| Server Guard | 会话、工作区成员关系、审计 | 每次资源访问重新查库 |
+
+关键增量 `src/features/cards/api/draft.ts`：草稿按用户与工作区隔离，版本冲突不静默覆盖。
+
+```ts
+export type Draft = { cardId: string; content: string; version: number };
+export interface DraftApi {
+  load(userId: string, workspaceId: string, cardId: string): Promise<Draft | null>;
+  save(input: Draft & { userId: string; workspaceId: string }): Promise<Draft>;
+}
+
+export async function saveDraft(api: DraftApi, input: Draft & { userId: string; workspaceId: string }) {
+  // 内容截断到 20,000 字符，避免单个离线文档撑爆请求体
+  const existing = await api.load(input.userId, input.workspaceId, input.cardId);
+  // 版本号不匹配说明另一台设备已改过，先提示合并而不是覆盖用户内容
+  if (existing && existing.version !== input.version) {
+    throw new Error("draft_conflict");
+  }
+  return api.save({
+    userId: input.userId,
+    workspaceId: input.workspaceId,
+    cardId: input.cardId,
+    content: input.content.slice(0, 20_000),
+    version: input.version + 1,
+  });
+}
+```
+
+#### Lv3｜准上线加固门禁（6 项）
+
+- **配置与密钥**：API 基址区分公开环境变量与构建期常量，令牌只放 Secure HttpOnly 会话 Cookie；仓库只留 `.env.example`，`VITE_` 前缀变量按“会被打包公开”处理。
+- **可观测与脱敏**：HTTP 客户端为每个请求生成 `request_id`，错误页展示可复制编号；日志记录路由、状态、耗时和用户/工作区哈希，不记录令牌、卡片正文和邮件地址。
+- **稳定性与一致性**：列表请求可取消、提交按钮防连点、写操作带幂等键；离线草稿按用户隔离并带版本号，重连先比较冲突，登出清空内存缓存，404 只回到自身工作区。
+- **权限与安全**：服务端 Guard、Repository 与审计日志三层验权，跨工作区读取返回 404，导出与删除二次确认；动态路由只是体验优化，接口仍逐条检查角色与资源归属。
+- **CI 与回滚**：先执行原代码中的 `vue-tsc`、Vitest 与生产构建，再跑权限矩阵与服务端契约；产物带版本号，数据库/API 兼容旧前端，灰度错误率或 403 异常升高时切回旧静态包。
+- **可测验收**：① editor 访问 delete 接口必须服务端拒绝且写入审计，跨用户草稿互相不可见；② 两个标签页编辑同一卡片，后保存者收到冲突而不是静默覆盖；生产包不含任何测试令牌。
+- 简历量化句：交付 Vue 3 权限后台与知识卡片工作台，越权用例拦截率 100%，草稿冲突丢失 0 条，构建体积 180 KB，关键流程 P95 交互 160 ms。
+
 ## 阶段六：网络通信专项 · AJAX、Fetch 与 Axios 实战（第 33–36 课）
 
 ### 第 33 课：AJAX、XMLHttpRequest、Fetch 与 Axios 全景对照`【零基础必修】`
@@ -1008,6 +1122,9 @@ const { data: users } = await axios.get('/api/users', { params: { page: 1 } })
 </details>
 
 ### 第 34 课：Axios 强类型封装、拦截器与 401 Token 无感刷新`【核心必学】`
+#### 核心内容
+
+**一句话：Axios 强类型封装、拦截器与 401 Token 无感刷新。**
 
 中大型 Vue 3 项目绝不在 50 个 `.vue` 组件里到处散写 `axios.get('http://...')`，而是集中封装一个 **`src/utils/request.ts`**：
 
@@ -1069,15 +1186,16 @@ http.interceptors.response.use(
 
 **安全红线**：`refresh` 接口务必通过 `_retry` 标志防死循环；绝不在 `console.log` 或报错监控里打印 `Authorization` 头与用户密码。
 
+#### 核查与边界
+
 **自测与复盘**：页面刚打开时同时发出 5 个接口且恰好 Token 过期全返 401，上述 `refreshing` 单例锁如何避免连续发出 5 次刷新请求？
 <details>
 <summary>参考要点</summary>
 首个 401 创建 `refreshing` Promise 发起唯一一次刷新，后续并发 401 复用同一个 `refreshing` 等待新 Token 返回，拿到后各自更新请求头并重发原请求，完成后在 `finally` 清空锁。
 </details>
-
 ### 第 35 课：跨域（CORS）真相、Vite `server.proxy` 与生产 Nginx 代理`【核心必学】`
 
-本地 `http://localhost:5173` 请求 `http://localhost:8080` 报 **`blocked by CORS policy`**，原因是**浏览器同源策略（协议 + 域名 + 端口任意一个不同就算跨域）**。注意：这是浏览器为了保护用户安全的限制，服务器其实可能已经收到请求并返回数据了。
+- 本地 `http://localhost:5173` 请求 `http://localhost:8080` 报 **`blocked by CORS policy`**，原因是**浏览器同源策略（协议 + 域名 + 端口任意一个不同就算跨域）**。 注意：这是浏览器为了保护用户安全的限制，服务器其实可能已经收到请求并返回数据了。
 
 **开发与生产两套正规解法**：
 1. **本地开发（Vite 代理，仅开发期有效）**：
@@ -1113,6 +1231,9 @@ export default defineConfig({
 </details>
 
 ### 第 36 课：文件上传（`FormData` + 进度条）、Blob 下载与 `AbortController` 取消竞态`【核心必学】`
+#### 核心内容
+
+**一句话：文件上传（FormData + 进度条）、Blob 下载与。**
 
 最后补齐 Vue 3 业务里最常写的三个高频异步动作：
 
@@ -1151,6 +1272,8 @@ export function searchItems(q: string, signal: AbortSignal) {
 
 **常见避坑**：`watch` 里调用 `onCleanup(() => controller.abort())` 后，记得在 `catch` 里忽略 `axios.isCancel(err)` / `CanceledError`，别给用户误弹“请求失败”报错提示！
 
+#### 核查与边界
+
 **自测与复盘**：为什么用 `FormData` 上传文件时不要强行手写 `headers: { 'Content-Type': 'multipart/form-data' }`（缺失 boundary）？
 <details>
 <summary>参考要点</summary>
@@ -1158,7 +1281,6 @@ export function searchItems(q: string, signal: AbortSignal) {
 </details>
 
 > **配套实战工程**：[taskhub-fullstack](../../projects/taskhub-fullstack/README.md) 可直接运行。建议动手：把类型约束、表单错误和待办 API 接到真实 SQLite 数据。
-
 ### 附录 A：Vue 3 响应式与生命周期速查
 
 | 场景 | 优先选择 | 核心边界 | 清理/验证 |
@@ -1228,7 +1350,9 @@ getter 是派生读取，副作用会破坏可预测/缓存/测试；写和 I/O 
 #### R3 定向补强 · typescript-vue3-course
 
 ##### 反适用边界：什么时候不要用
-Vue 的深层 `reactive` 适合由视图频繁读取的中小对象，不适合几十万行行情、二进制缓冲或只读历史；这些数据改用普通对象、`shallowRef` 或 Web Worker 保存，只把摘要送入界面。单个对话框的开关无需新建 Pinia Store，服务端缓存也不能因为“有状态”就全塞进 Store；先区分页面本地状态、跨路由状态和远端缓存。静态文档改用服务端模板即可，不必为少量按钮加载完整单页应用。不要用 `v-html` 展示用户评论或公告，确需富文本时采用经过白名单净化的内容和明确信任边界。路由守卫只改善导航体验，隐藏按钮不构成授权；删除入口不能替代后端逐次校验权限。
+- Vue 的深层 `reactive` 适合由视图频繁读取的中小对象，不适合几十万行行情、二进制缓冲或只读历史；这些数据改用普通对象、`shallowRef` 或 Web Worker 保存，只把摘要送入界面。
+- 单个对话框的开关无需新建 Pinia Store，服务端缓存也不能因为“有状态”就全塞进 Store；先区分页面本地状态、跨路由状态和远端缓存。 静态文档改用服务端模板即可，不必为少量按钮加载完整单页应用。 不要用 `v-html` 展示用户评论或公告，确需富文本时采用经过白名单净化的内容和明确信任边界。
+- 路由守卫只改善导航体验，隐藏按钮不构成授权；删除入口不能替代后端逐次校验权限。
 
 ## 实战要点与随身工具箱
 

@@ -573,6 +573,117 @@ TDengine / TimescaleDB (原始 30 天 + 15min/日降采样)
 
 **实操**：编制一页属于自己的《IIoT 现场实施调试包与单台联调验收记录表》。
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+做什么：用 Python 3.12+ 标准库计算 Modbus RTU 帧 CRC、拼出读保持寄存器请求，并正确解码带符号温度寄存器，先把现场最常见的字节序和负数坑跑通。
+
+1. 建文件并确认版本：
+```powershell
+mkdir modbus-rtu-lab
+cd modbus-rtu-lab
+python --version
+```
+
+2. 保存 `modbus_rtu.py`：
+```python
+import struct
+
+
+def crc16_modbus(data: bytes) -> int:
+    crc = 0xFFFF
+    for byte in data:
+        crc ^= byte
+        for _ in range(8):
+            # 多项式0xA001是Modbus CRC16的反射表示
+            crc = (crc >> 1) ^ 0xA001 if crc & 1 else crc >> 1
+    return crc & 0xFFFF
+
+
+def read_holding_request(unit: int, start: int, count: int) -> bytes:
+    # 功能码03读取保持寄存器，地址与数量用大端序
+    body = struct.pack(">BBHH", unit, 0x03, start, count)
+    return body + struct.pack("<H", crc16_modbus(body))
+
+
+def decode_signed_16(high: int, low: int, scale: float = 0.01) -> float:
+    # 温度寄存器是有符号16位，不能按无符号解释
+    raw = struct.unpack(">h", bytes([high, low]))[0]
+    return raw * scale
+
+
+request = read_holding_request(unit=1, start=0, count=2)
+temp = decode_signed_16(0xFE, 0x0C)
+print(f"request={request.hex()} temp={temp:.2f}C signed_ok={temp < 0}")
+```
+
+3. 运行：
+```powershell
+python modbus_rtu.py
+```
+
+预期输出：`request=010300000002c40b temp=-5.00C signed_ok=True`。请求帧末尾 `c40b` 是小端 CRC，`0xFE0C` 按有符号数解释为 `-500`，乘倍率 0.01 得到 `-5.00°C`。
+
+故意改错：把 `struct.unpack(">h", ...)` 改成 `">H"`，输出变成 `temp=650.36C`。报错现象是负温度被读成 650°C 高温，原因是把有符号寄存器当无符号；修法是按设备手册确认有符号/无符号、字节序和倍率，并用负值样例做点表验收。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+iiot-edge-gateway/
+├── drivers/       # RS-485、串口超时、重试与隔离
+├── protocol/      # Modbus RTU/TCP 点表与字节序
+├── points/        # 只读点表、倍率与品质位
+├── gateway/       # OPC UA 暴露与 MQTT 上云
+├── cache/         # SQLite WAL 断网续传队列
+├── security/      # 写操作白名单、审计与证书
+└── docs/          # 现场验收、LOTO 与回滚手册
+```
+
+职责边界：`drivers` 只管串口时序，`protocol` 只编解码，`points` 保存经业主签字的点表；默认只读，任何写操作必须经 `security` 白名单、量程夹紧和审计后才允许下发。
+
+关键增量：给写寄存器加默认只读、地址白名单、上下限夹紧和审计日志，避免误把调试脚本接到生产 PLC 改坏设定值。
+
+```python
+class WriteGuard:
+    def __init__(self, limits: dict[tuple[int, int], tuple[int, int]],
+                 read_only: bool = True) -> None:
+        self.limits = limits
+        self.read_only = read_only
+        self.audit_lines: list[str] = []
+
+    def write_register(self, unit: int, address: int, value: int) -> bool:
+        # 默认只读，未登记在点表中的地址一律拒绝写入
+        key = (unit, address)
+        if self.read_only or key not in self.limits:
+            return False
+        low, high = self.limits[key]
+        # 写入前按点表上下限夹紧，并记录审计日志
+        safe_value = max(low, min(high, value))
+        self.audit_lines.append(f"unit={unit} addr={address} value={safe_value}")
+        return True
+
+
+readonly = WriteGuard({(1, 40001): (18, 26)})
+print(readonly.write_register(1, 40001, 99))
+guard = WriteGuard({(1, 40001): (18, 26)}, read_only=False)
+print(guard.write_register(1, 40002, 20))
+print(guard.write_register(1, 40001, 99))
+print(guard.audit_lines[-1])
+```
+
+预期输出：依次为 `False`（默认只读）、`False`（地址未登记）、`True`（白名单内允许写）和审计行 `unit=1 addr=40001 value=26`，说明超限值被夹紧到 26 而不是原样写入。
+
+#### Lv3｜准上线加固（Production Readiness Gate）
+
+- 物理层：RS-485 采用手拉手菊花链，禁止星型分支，首尾各并 120Ω 终端电阻，屏蔽层单端接地；调试器与网关做电气隔离，长距离现场核查 A/B 极性、共地与浪涌保护。
+- 协议与轮询：统一波特率、数据位、校验位和站号，单条串口总线严格串行轮询，超时后释放总线再发下一帧；点表标明功能码、寄存器地址基准、字节序、倍率、单位、只读/可写和量程。
+- 写入护栏：默认只读；写操作必须有业主签字白名单、上下限夹紧、防重入、二次确认和审计日志，禁止把调试用的批量写脚本带进生产，220V/380V 柜内作业须持证电工按 LOTO 流程执行。
+- 北向安全：OPC UA 启用 TLS、证书信任链和 RBAC，Modbus TCP `502`、OPC UA `4840` 只监听受控内网；禁止把 PLC/网关端口映射到公网，日志脱敏并限制访问来源。
+- 断网与品质位：断线、超时、CRC 错误和传感器无效值都要写品质位 `BAD`，安全策略按设计归零；SQLite WAL 缓存设容量上限并按原始时间戳补传，过期控制命令直接丢弃。
+- 验收与回滚：单台仪表先验收再加入总线，记录 CRC 错误率、轮询周期、带宽占用和断网补传结果；配置、证书和点表版本化并可回滚，交付点表字典、拓扑图和故障排查手册。
+
+可测验收：① 并入第 8 台仪表后 24 小时轮询 CRC 错误率低于 0.1%，断网 5 分钟恢复后数据时间戳连续；② 向未授权地址写入 20 次全部被拒，超限值被夹紧且审计日志可按时间检索。
+简历写法：交付 8 台仪表 RS-485/Modbus 网关与 OPC UA 上云，实现默认只读与写入白名单，断网 5 分钟补传零丢失、未授权写入拦截率 100%。
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

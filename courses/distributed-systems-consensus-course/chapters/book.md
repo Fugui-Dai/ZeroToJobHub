@@ -46,9 +46,11 @@ CAP 只在网络分区时讨论一致性与可用性取舍，PACELC 还提醒无
 
 #### 深度补强：BASE 不是“放弃一致性”
 
-ACID 强调原子性、一致性、隔离性和持久性，适合一个数据库事务内的强约束；BASE 是分布式系统里常见的一组取舍：Basically Available（基本可用）、Soft state（软状态）和 Eventually consistent（最终一致）。它的意思不是“不要一致性”，而是承认跨网络、跨服务的原子提交代价很高，在可接受的时间窗口内允许副本或服务状态暂时不同步，通过重试、补偿、对账和幂等让系统最终收敛。
+- ACID 强调原子性、一致性、隔离性和持久性，适合一个数据库事务内的强约束；BASE 是分布式系统里常见的一组取舍：Basically Available（基本可用）、Soft state（软状态）和 Eventually consistent（最终一致）。
+- 它的意思不是“不要一致性”，而是承认跨网络、跨服务的原子提交代价很高，在可接受的时间窗口内允许副本或服务状态暂时不同步，通过重试、补偿、对账和幂等让系统最终收敛。
 
-基本可用通常意味着故障时保留核心能力或降级，而不是永远返回成功：推荐服务可以暂时只返回缓存，支付服务可以拒绝非关键查询但保证扣款正确；软状态表示中间状态可以被观察到、需要被协调，不是数据库事务里瞬间完成；最终一致则要求给出收敛条件和最大可接受延迟。电商下单后库存、积分、物流状态可能在不同时间更新，但订单状态机、库存预占和退款规则必须明确，不能把“最终一致”当成不设计补偿的借口。
+- 基本可用通常意味着故障时保留核心能力或降级，而不是永远返回成功：推荐服务可以暂时只返回缓存，支付服务可以拒绝非关键查询但保证扣款正确；软状态表示中间状态可以被观察到、需要被协调，不是数据库事务里瞬间完成；最终一致则要求给出收敛条件和最大可接受延迟。
+- 电商下单后库存、积分、物流状态可能在不同时间更新，但订单状态机、库存预占和退款规则必须明确，不能把“最终一致”当成不设计补偿的借口。
 
 可以把 BASE 当成一份契约来写：
 
@@ -59,8 +61,8 @@ ACID 强调原子性、一致性、隔离性和持久性，适合一个数据库
 | 失败如何恢复 | 幂等键、死信重放、人工干预和回滚边界 |
 | 用户看到什么 | 处理中、稍后刷新、幂等重试提示 |
 
-BASE 常与 CAP/PACELC 一起讨论：网络分区时选择可用性和延迟，就要接受某些副本暂时不一致；分区恢复后如何修复才是工程重点。它不是一种协议，也不是 NoSQL 的专利；关系数据库多副本、缓存、消息队列和微服务都可能采用最终一致。设计时要写清楚“哪条业务不变量必须强一致”（如账户余额不允许负）、哪些只是展示状态可以延迟，再选择本地事务、Outbox、Saga、TCC 或人工对账的组合。
-
+- BASE 常与 CAP/PACELC 一起讨论：网络分区时选择可用性和延迟，就要接受某些副本暂时不一致；分区恢复后如何修复才是工程重点。 它不是一种协议，也不是 NoSQL 的专利；关系数据库多副本、缓存、消息队列和微服务都可能采用最终一致。
+- 设计时要写清楚“哪条业务不变量必须强一致”（如账户余额不允许负）、哪些只是展示状态可以延迟，再选择本地事务、Outbox、Saga、TCC 或人工对账的组合。
 ### 第 4 课 `【核心必学】` 一致性模型谱系：线性一致 vs 顺序一致 vs 因果一致 vs 最终一致
 从强到弱认清这 4 档，架构选型才不会过度设计或坑坏用户：
 - 线性一致（Linearizability，最强）：表现得像全球只有唯一一份数据副本，任何写一旦返回成功，此后全局任何节点的读都必须立刻看到新值（代价高：需要 Raft/Paxos Quorum 协调，适合选主、扣余额）。
@@ -73,6 +75,8 @@ BASE 常与 CAP/PACELC 一起讨论：网络分区时选择可用性和延迟，
 一致性不是越强越好：展示数据可最终一致，库存与支付状态必须明确线性化或串行化范围，并把业务不变量写出来。
 
 ### 第 5 课 `【核心必学】` 交互式选型器：本地事务 / Outbox / Saga / TCC / 2PC
+**一句话：交互式选型器：本地事务 / Outbox / Saga / TCC / 2PC。**
+
 做架构评审别凭感觉选方案——点下面模拟器按“跨库与否、延迟要求、资损敏感度”一键看推荐解法与避坑提醒：
 
 <!-- WIDGET:consistency_tx_lab -->
@@ -81,11 +85,11 @@ BASE 常与 CAP/PACELC 一起讨论：网络分区时选择可用性和延迟，
 
 选型第一步是确认能否用单库事务解决；只有跨服务、长流程或外部副作用无法纳入同一事务时，再比较 Outbox、Saga、TCC 与 2PC 的成本。
 
+- 本地事务、Outbox、Saga、TCC、2PC 解决不同范围的一致性问题。
+- 单个数据库内优先用本地 ACID 事务，简单可靠；跨服务但只要求最终一致时，Outbox 把业务数据和待发事件写在同一本地事务，再由投递器发到消息队列，消费方幂等处理；Saga 把长流程拆成一系列本地事务，每步有补偿动作，适合订单/支付/库存等无法长时间持锁的流程，但补偿可能失败且中间态可见，需要业务接受；TCC 是 Try-Confirm-Cancel 三阶段预留业务资源，隔离性较好但对每个参与方要求高；2PC 由协调者统一提交，强一致但同步阻塞、协调者单点和性能成本高，跨组织很少直接用。
 
-本地事务、Outbox、Saga、TCC、2PC 解决不同范围的一致性问题。单个数据库内优先用本地 ACID 事务，简单可靠；跨服务但只要求最终一致时，Outbox 把业务数据和待发事件写在同一本地事务，再由投递器发到消息队列，消费方幂等处理；Saga 把长流程拆成一系列本地事务，每步有补偿动作，适合订单/支付/库存等无法长时间持锁的流程，但补偿可能失败且中间态可见，需要业务接受；TCC 是 Try-Confirm-Cancel 三阶段预留业务资源，隔离性较好但对每个参与方要求高；2PC 由协调者统一提交，强一致但同步阻塞、协调者单点和性能成本高，跨组织很少直接用。
-
-选型先问：一致性要多强、流程多长、参与方是否能做补偿、能否接受中间态、数据量和延迟预算。Outbox 要解决重复投递和顺序、消费幂等与死信；Saga 要定义每一步的补偿是否可逆、超时和人工介入；TCC 要处理空回滚、悬挂和幂等；2PC 要评估协调者故障。不要用“最终一致”掩盖资金/库存的业务约束，也不要在能用一个本地事务时硬上分布式事务。验收产出是一张决策表：场景、一致性、隔离性、失败恢复、运维成本和一个实际状态时序；错误做法是把补偿当回滚保证、忽略重复消息，或用 2PC 承载高并发长流程。
-
+- 选型先问：一致性要多强、流程多长、参与方是否能做补偿、能否接受中间态、数据量和延迟预算。 Outbox 要解决重复投递和顺序、消费幂等与死信；Saga 要定义每一步的补偿是否可逆、超时和人工介入；TCC 要处理空回滚、悬挂和幂等；2PC 要评估协调者故障。
+- 不要用“最终一致”掩盖资金/库存的业务约束，也不要在能用一个本地事务时硬上分布式事务。 验收产出是一张决策表：场景、一致性、隔离性、失败恢复、运维成本和一个实际状态时序；错误做法是把补偿当回滚保证、忽略重复消息，或用 2PC 承载高并发长流程。
 ## 阶段二：入门 · 共识算法与分布式协调（第 6–10 课）
 
 ### 第 6 课 `【核心必学】` Raft 共识算法直觉拆解（Leader 选举 + 日志复制）
@@ -99,13 +103,15 @@ Raft 把难懂的 Paxos 拆成 2 个直白过程，所有节点只有 3 种身�
 Raft 中 Leader 必须获得多数票并追加日志，已提交日志在多数派落盘后才对状态机可见；理解 quorum、term 与 commitIndex 才能分析脑裂。
 
 ### 第 7 课 `【核心必学】` 分布式锁的残酷真相：Redis `SET NX PX` 为什么并不绝对安全？
-假设进程 A 拿到 Redis 锁后突发 15 秒 GC 停顿（Stop-The-World），锁在第 10 秒自动过期，进程 B 顺利抢到锁开始改数据；第 15 秒进程 A 苏醒过来浑然不知锁早就没了，继续写库——两个进程同时改写了同一笔共享资产。 此外主从异步复制期间主节点刚挂掉、从节点升主时还没同步这把锁，也会出现双持锁。
+**一句话：分布式锁的残酷真相：Redis SET NX PX 为什么并不绝对安全。**
+
+- 假设进程 A 拿到 Redis 锁后突发 15 秒 GC 停顿（Stop-The-World），锁在第 10 秒自动过期，进程 B 顺利抢到锁开始改数据；第 15 秒进程 A 苏醒过来浑然不知锁早就没了，继续写库——两个进程同时改写了同一笔共享资产。
+- 此外主从异步复制期间主节点刚挂掉、从节点升主时还没同步这把锁，也会出现双持锁。
 - 工程师铁律：Redis 分布式锁非常适合 Efficiency（防重复点击、避免重复计算省 CPU）；凡涉及 Correctness（账务扣款、库存超卖、唯一任务防重跑），必须在底层存储层加上 数据库唯一索引 / 乐观版本号（`WHERE version = old_v`） / Fencing Token（单调递增令牌，由存储层拒绝过期旧令牌） 兜底。
 
 #### 把本课放进真实生产：可验证的工程闭环
 
 Redis SET NX PX 加值只能减少并发，主从切换、GC 停顿和租约过期都可能双持锁；正确性必须由存储层条件或 fencing token 兜底。
-
 ### 第 8 课 `【核心必学】` 分布式锁安全实现 3 铁律
 即便用于常规并发互斥，也必须守住这 3 条底线，缺一条线上必踩坑：
 1. 必须带 TTL 过期时间（`SET lock_key random_uuid NX PX 10000`）：防止持锁进程崩溃断电变成永久死锁；
@@ -149,14 +155,17 @@ Snowflake 受时钟回拨影响，号段模式受数据库分配与预取影响�
 
 #### 深度补强：Seata 的角色、AT 模式与适用边界
 
-Seata 是开源的分布式事务解决方案，核心角色包括 TC（事务协调者，维护全局事务和分支状态）、TM（事务管理器，发起并提交/回滚全局事务）和 RM（资源管理器，管理本地资源并向 TC 注册分支）。它提供 AT、TCC、Saga、XA 等模式，底层通过代理数据源、RPC 拦截器或事务 API 把多个服务的本地事务纳入一个全局事务。Seata 不是数据库内核，也不是把网络延迟变成零；它需要 TC 高可用、服务注册配置、超时和重试策略，版本与模式能力应以官方文档为准。
+- Seata 是开源的分布式事务解决方案，核心角色包括 TC（事务协调者，维护全局事务和分支状态）、TM（事务管理器，发起并提交/回滚全局事务）和 RM（资源管理器，管理本地资源并向 TC 注册分支）。
+- 它提供 AT、TCC、Saga、XA 等模式，底层通过代理数据源、RPC 拦截器或事务 API 把多个服务的本地事务纳入一个全局事务。 Seata 不是数据库内核，也不是把网络延迟变成零；它需要 TC 高可用、服务注册配置、超时和重试策略，版本与模式能力应以官方文档为准。
 
-AT 模式对业务侵入较小：RM 代理 JDBC 数据源，执行业务 SQL 前后记录 undo log 和行镜像，TC 通过全局锁协调提交/回滚；一阶段本地事务提交后保留回滚信息，二阶段根据全局结果异步提交或补偿。它适合以关系数据库为主、希望少改业务的场景，但全局锁会造成热点行竞争，undo log 占空间，隔离级别与普通本地事务不同，脏读/写隔离边界需要按官方说明评估。把大事务、外部 HTTP 写操作或不可回滚的副作用放进 AT 全局事务，补偿能力就会失效。
+- AT 模式对业务侵入较小：RM 代理 JDBC 数据源，执行业务 SQL 前后记录 undo log 和行镜像，TC 通过全局锁协调提交/回滚；一阶段本地事务提交后保留回滚信息，二阶段根据全局结果异步提交或补偿。
+- 它适合以关系数据库为主、希望少改业务的场景，但全局锁会造成热点行竞争，undo log 占空间，隔离级别与普通本地事务不同，脏读/写隔离边界需要按官方说明评估。 把大事务、外部 HTTP 写操作或不可回滚的副作用放进 AT 全局事务，补偿能力就会失效。
 
-TCC 把 Try（预留资源）、Confirm（确认）、Cancel（取消）交给业务实现，资金冻结、库存预占等能获得更明确的资源隔离，但空回滚、幂等、悬挂和补偿重试都要自己处理；Saga 适合长流程，通过正向步骤和反向补偿维持最终一致，无法补偿的步骤要有人工兜底；XA 走标准两阶段提交，强一致但会锁定资源、依赖数据库和协调器，阻塞时影响面大。选择时不要把所有跨服务调用都包成 Seata 全局事务：单库写用本地事务，跨库非强一致用 Outbox/事件+幂等，只有核心业务确实需要跨服务原子结果时才评估 TCC/Saga/AT/XA。
+- TCC 把 Try（预留资源）、Confirm（确认）、Cancel（取消）交给业务实现，资金冻结、库存预占等能获得更明确的资源隔离，但空回滚、幂等、悬挂和补偿重试都要自己处理；Saga 适合长流程，通过正向步骤和反向补偿维持最终一致，无法补偿的步骤要有人工兜底；XA 走标准两阶段提交，强一致但会锁定资源、依赖数据库和协调器，阻塞时影响面大。
+- 选择时不要把所有跨服务调用都包成 Seata 全局事务：单库写用本地事务，跨库非强一致用 Outbox/事件+幂等，只有核心业务确实需要跨服务原子结果时才评估 TCC/Saga/AT/XA。
 
-上线前要演练 TC 不可用、网络分区、分支超时、重复回调和补偿失败，观察是否产生悬挂事务、脏数据或长时间全局锁。所有业务表要有唯一约束和幂等键，补偿接口要可重复执行，日志要带全局事务 ID 和分支 ID；TC 的管理台、凭证和配置要做权限与审计。Seata 能减少手写协调代码，但分布式事务的代价仍客观存在：越晚发现失败，回滚和人工修复成本越高。
-
+- 上线前要演练 TC 不可用、网络分区、分支超时、重复回调和补偿失败，观察是否产生悬挂事务、脏数据或长时间全局锁。 所有业务表要有唯一约束和幂等键，补偿接口要可重复执行，日志要带全局事务 ID 和分支 ID；TC 的管理台、凭证和配置要做权限与审计。
+- Seata 能减少手写协调代码，但分布式事务的代价仍客观存在：越晚发现失败，回滚和人工修复成本越高。
 ### 第 12 课 `【核心必学】` 最香的实用冠军：Transactional Outbox（事务发件箱 / 本地消息表）
 不搞跨库锁！利用单库本地 ACID 事务，把“改业务数据”和“记录待发事件”捆成原子一体：
 1. 在订单库同一个本地事务内同时执行 `INSERT INTO orders (...)` 与 `INSERT INTO outbox_events (event_id, topic, payload, status='NEW')`；
@@ -397,7 +406,8 @@ Saga 把长事务拆为本地事务和补偿动作。编排由中央流程定义
 
 #### 工程推演：把它放进真实系统
 
-订单事务同时写 orders 与 outbox(order-created)。Debezium 读取 WAL 并发布 Kafka；发布后 consumer 已扣库存，但 connector 崩溃未更新位点，重启再次发送同一 event_id。consumer 的 processed_events 唯一键识别重复并返回已处理，不会二次扣减。
+- 订单事务同时写 orders 与 outbox(order-created)。 Debezium 读取 WAL 并发布 Kafka；发布后 consumer 已扣库存，但 connector 崩溃未更新位点，重启再次发送同一 event_id。
+- consumer 的 processed_events 唯一键识别重复并返回已处理，不会二次扣减。
 
 #### 红线与反例
 
@@ -493,7 +503,8 @@ GC 暂停超过锁租期后旧 holder 恢复继续写，第二个 holder 已开�
 
 #### 工程推演：把它放进真实系统
 
-用户保存设置后马上读取，副本延迟导致旧值。系统把写响应带 commit_index/read token，本次会话读先等副本 APPLIED>=token，超时则读主。Raft 集群网络分区后旧 Leader 所在少数派无法获得 quorum，新 Leader 多数派继续提交；旧 Leader 恢复并按新 term 截断未提交日志。
+- 用户保存设置后马上读取，副本延迟导致旧值。 系统把写响应带 commit_index/read token，本次会话读先等副本 APPLIED>=token，超时则读主。
+- Raft 集群网络分区后旧 Leader 所在少数派无法获得 quorum，新 Leader 多数派继续提交；旧 Leader 恢复并按新 term 截断未提交日志。
 
 #### 红线与反例
 
@@ -525,7 +536,8 @@ GC 暂停超过锁租期后旧 holder 恢复继续写，第二个 holder 已开�
 
 #### 工程推演：把它放进真实系统
 
-用户提交 1 件库存与 100 元支付。订单事务预占库存并写 Outbox；支付成功后 consumer 以 event_id 和订单状态把订单从待支付转已支付、确认库存、发权益。支付超时主动查单；取消 Saga 释放预占；日终对账检查渠道支付、订单、库存与账务。网络分区时数据库/共识只允许多数派写入，旧主恢复不能覆盖新提交。
+- 用户提交 1 件库存与 100 元支付。 订单事务预占库存并写 Outbox；支付成功后 consumer 以 event_id 和订单状态把订单从待支付转已支付、确认库存、发权益。 支付超时主动查单；取消 Saga 释放预占；日终对账检查渠道支付、订单、库存与账务。
+- 网络分区时数据库/共识只允许多数派写入，旧主恢复不能覆盖新提交。
 
 #### 红线与反例
 
@@ -546,6 +558,171 @@ GC 暂停超过锁租期后旧 holder 恢复继续写，第二个 holder 已开�
 > P-234 行内图解标记：`05-raft-leader-election-split.webp` 展示 Raft 多数派选主、日志复制与网络分区自愈。
 
 > **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：用 Outbox 重试讨论至少一次投递、幂等和一致性边界。
+
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用三个内存节点模拟选主、任期递增、日志复制和网络分区，亲眼看到只有多数派确认的库存变更才提交，以及节点恢复后如何追赶日志。
+
+**Lv1｜零基础最小版**
+
+**要求**：Python 3.11+，只用标准库。先建目录：
+
+```powershell
+mkdir consensus-lab
+cd consensus-lab
+```
+
+保存为 `consensus_sim.py`。这是用于理解多数派与任期的教学模型，不是生产 Raft 实现：
+
+```python
+from dataclasses import dataclass, field
+
+@dataclass
+class Node:
+    name: str
+    alive: bool = True
+    term: int = 0
+    voted_for: str | None = None
+    log: list[str] = field(default_factory=list)
+    committed: int = 0
+
+def elect(nodes: dict[str, Node], candidate_id: str, quorum: int = 2) -> tuple[bool, int]:
+    candidate = nodes[candidate_id]
+    if not candidate.alive:
+        return False, 0
+    term = candidate.term + 1
+    votes = 1
+    for peer in nodes.values():
+        if peer.name == candidate_id or not peer.alive:
+            continue
+        if peer.term < term:
+            peer.term = term
+            peer.voted_for = candidate_id
+            votes += 1
+        elif peer.term == term and peer.voted_for in (None, candidate_id):
+            peer.term = term
+            peer.voted_for = candidate_id
+            votes += 1
+    if votes >= quorum:  # 候选者必须先拿到过半票数才能成为 leader
+        candidate.term = term
+        candidate.voted_for = candidate_id
+        return True, votes
+    return False, votes
+
+def append_entry(nodes: dict[str, Node], leader_id: str, value: str, quorum: int = 2) -> tuple[bool, int]:
+    leader = nodes[leader_id]
+    if not leader.alive:
+        return False, 0
+    index = len(leader.log)
+    leader.log.append(value)
+    acks = 1
+    for peer in nodes.values():
+        if peer.name == leader_id or not peer.alive or peer.term != leader.term:
+            continue
+        if len(peer.log) < index:
+            peer.log.extend(leader.log[len(peer.log):index])
+        if len(peer.log) == index:
+            peer.log.append(value)
+            acks += 1
+    if acks >= quorum:  # 日志复制同样要过半确认，少数节点不能单方面宣称提交
+        leader.committed = len(leader.log)  # 只有达到多数派确认后才推进 committed 索引
+    return acks >= quorum, acks
+
+nodes = {name: Node(name) for name in ("n1", "n2", "n3")}
+print("elect_n1=", elect(nodes, "n1"))
+print("append_1=", append_entry(nodes, "n1", "order:1"))
+nodes["n3"].alive = False  # 模拟一节点故障，剩下两节点仍可组成多数派验证可用性
+print("partition_append_2=", append_entry(nodes, "n1", "order:2"))
+nodes["n1"].alive = False
+nodes["n3"].alive = True
+print("elect_n2=", elect(nodes, "n2"))
+print("recovery_append_3=", append_entry(nodes, "n2", "order:3"))
+print("n2_log=", nodes["n2"].log, "n2_committed=", nodes["n2"].committed)
+print("n3_log=", nodes["n3"].log)
+```
+
+**运行**：
+
+```powershell
+python consensus_sim.py
+```
+
+**预期输出**：
+
+```text
+elect_n1= (True, 3)
+append_1= (True, 3)
+partition_append_2= (True, 2)
+elect_n2= (True, 2)
+recovery_append_3= (True, 2)
+n2_log= ['order:1', 'order:2', 'order:3'] n2_committed= 3
+n3_log= ['order:1', 'order:2', 'order:3']
+```
+
+**真实报错**：若分区时把 `acks >= quorum` 误写成 `acks >= 1`，演示会打印 `partition_append_2= (True, 1)` 并宣称提交成功，新主上任后该记录可能被覆盖，已返回成功的订单库存又消失。**修法**：任何变更必须等多数派持久化并确认，提交返回前记录 leader term 与日志索引，读操作也必须确认当前 leader 未失联。
+
+**Lv2｜进阶升级**
+
+**目录**（日志、传输、节点状态机与故障场景独立，WAL 单独做恢复测试）：
+
+```text
+consensus-lab/
+├── src/wal.py
+├── src/node.py
+├── src/replication.py
+├── fault/scenarios.json
+├── reconcile/report.py
+└── runbook.md
+```
+
+生产节点必须在回复投票或提交前把任期和日志刷到 WAL；下面是带校验和与“撕裂尾行”处理的简化追加器：
+
+```python
+import hashlib
+import json
+from pathlib import Path
+
+def append_wal(path: Path, entry: dict[str, object]) -> None:
+    payload = json.dumps(entry, ensure_ascii=False, separators=(",", ":"))
+    checksum = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:12]  # 每行 WAL 带截短校验和，损坏记录恢复时可识别
+    with path.open("a", encoding="utf-8") as wal:
+        wal.write(f"{checksum} {payload}\n")
+        wal.flush()
+        import os
+        os.fsync(wal.fileno())  # 追加后强制刷盘，避免进程崩溃时日志还停在页缓存
+
+def replay_wal(path: Path, commit_index: int) -> list[dict[str, object]]:
+    events: list[dict[str, object]] = []
+    for line_no, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        try:
+            checksum, payload = raw.split(" ", 1)
+            if hashlib.sha256(payload.encode("utf-8")).hexdigest()[:12] != checksum:  # 重放时重新算校验和，坏行不能进入状态机
+                continue
+            event = json.loads(payload)
+        except (ValueError, json.JSONDecodeError):  # 尾部半行或坏 JSON 直接跳过，保留此前的完整日志
+            continue
+        if int(event["index"]) <= commit_index:
+            events.append(event)
+    return events
+
+wal = Path("node.wal")
+append_wal(wal, {"term": 2, "index": 1, "value": "order:1"})
+append_wal(wal, {"term": 2, "index": 2, "value": "order:2"})
+wal.write_text(wal.read_text(encoding="utf-8")[:-7], encoding="utf-8")
+print(replay_wal(wal, commit_index=2))
+```
+
+真实测试还要注入：网络延迟、半边分区、leader 崩溃、旧 leader 恢复后收到更高任期、同一职位重复提交。客户端写请求带幂等键，只有 `applied_index` 追平 `commit_index` 才允许返回。
+
+**Lv3｜准上线加固**
+
+- `.env.example` 只声明节点地址、集群 ID 与证书路径，节点密钥、快照加密密钥走密钥管理并加入 `.gitignore`；日志不得泄露业务明文载荷。
+- 每个提案带 `request_id`、`term`、`index`，JSON 审计记录 leader、投票、提交与回放结果；`/healthz` 查进程，readiness 查 WAL 可用和是否已追平。
+- 选主与复制设选举超时、心跳间隔和请求超时；写请求按业务键幂等，重试遇到新 leader 先查询提交状态，`SIGTERM` 先停止接新提案并刷新 WAL。
+- 集群通信双向 TLS，节点身份证书定期轮换；客户端不能直接修改日志，管理命令最小权限，快照与日志校验和损坏时拒绝启动而不是带病扩散。
+- CI 覆盖 3 节点正常复制、少数派不可提交、leader 崩溃恢复、旧 leader 回切和幂等重放；固定镜像与配置版本，升级按一次一个节点滚动，指标异常自动暂停；配套工程见 [Go API 网关骨架](../../projects/mini-http-api-go-starter/README.md)。
+- **验收 1**：三节点中仅两台存活时可提交，单独一台始终无法提交；旧 leader 恢复后遇到更高任期立即退位并补齐日志。**验收 2**：杀掉 leader 后新主在选举超时内产生，已确认的 3 条库存记录在新主上一条不少，WAL 截断尾行可安全跳过。
+- **简历**：示例目标：实现 3 节点多数派选主与日志复制，50 次分区/崩溃注入后已提交库存丢失 0，重复提案 0。
 
 ## 附录 A：核心概念一句话速查
 - Quorum：至少 `N/2 + 1` 票确认，杜绝脑裂。
@@ -625,7 +802,8 @@ def handle_payment_event(conn, event_id: str, order_id: str) -> bool:
 提交不要求所有节点在线；多数派集合必须相交，所以新领导者能看见已提交项。未提交日志可能被覆盖，客户端读到“已写入磁盘”不等于已经提交。领导者租约依赖时钟假设，时钟跳变可能双主；必须保留 fencing token 或受约束的租约条件，不能让过期领导者继续写外部系统。
 
 ##### 最小实践闭环：确定性网络实验
-用三节点教学状态机实现复制日志的最小接口，不调用真实集群密钥。把节点间消息放入可暂停、乱序、重复和丢包的本地事件队列；剧本覆盖“领导者落盘后未复制即宕机”“旧领导者分区仍在接收”“恢复节点日志落后”。每步检查日志匹配、任期、提交索引与客户端重复命令。完成证据包括种子、完整事件轨迹、唯一提交前缀不反转、任意多数派恢复后可读已提交项、重复命令只生效一次；如果只验证无故障投票，不算完成。
+- 用三节点教学状态机实现复制日志的最小接口，不调用真实集群密钥。 把节点间消息放入可暂停、乱序、重复和丢包的本地事件队列；剧本覆盖“领导者落盘后未复制即宕机”“旧领导者分区仍在接收”“恢复节点日志落后”。 每步检查日志匹配、任期、提交索引与客户端重复命令。
+- 完成证据包括种子、完整事件轨迹、唯一提交前缀不反转、任意多数派恢复后可读已提交项、重复命令只生效一次；如果只验证无故障投票，不算完成。
 
 ##### 闭卷自测
 <details class="qa-box">

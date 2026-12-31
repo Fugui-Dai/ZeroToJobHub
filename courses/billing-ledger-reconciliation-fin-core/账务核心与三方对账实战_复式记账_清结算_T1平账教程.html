@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -836,6 +835,121 @@ html[data-theme="dark"] #widget-double_entry_lab{ color-scheme:dark; --blr_bg:#1
 <ol><li>所有数据修复以可重放命令和冲正分录执行，并由第二人复核到账。</li></ol>
 <ol><li>整改项有负责人、截止日和验证证据，演练已封账恢复与全量对账。</li></ol>
 <p>官方资料：<a href="https://www.ifrs.org/issued-standards/list-of-standards/ifrs-15-revenue-from-contracts-with-customers/" target="_blank" rel="noopener noreferrer">IFRS 15</a>；<a href="https://owasp.org/" target="_blank" rel="noopener noreferrer">OWASP</a>。</p>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：用 SQLite 复式账本记多笔业务，先验证借贷必平衡，再做 T+1 渠道对账，定位一笔 100 分短款并生成差错工单。</p>
+<p><strong>Lv1｜零基础最小版</strong></p>
+<p><strong>要求</strong>：Python 3.11+，标准库 <code>sqlite3</code>。先建目录：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">mkdir ledger-t1-lab
+cd ledger-t1-lab</code></pre></div>
+<p>保存为 <code>ledger_demo.py</code>。金额全部用整数分，过账前检查借方合计等于贷方合计：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import sqlite3
+db = sqlite3.connect(&quot;:memory:&quot;)
+db.row_factory = sqlite3.Row
+db.executescript(&quot;&quot;&quot;
+CREATE TABLE journal(id INTEGER PRIMARY KEY AUTOINCREMENT, event_id TEXT UNIQUE NOT NULL, biz_date TEXT NOT NULL);
+CREATE TABLE posting(id INTEGER PRIMARY KEY AUTOINCREMENT, journal_id INTEGER NOT NULL REFERENCES journal(id), account TEXT NOT NULL, side TEXT NOT NULL CHECK(side IN (&#x27;DR&#x27;,&#x27;CR&#x27;)), amount_cents INTEGER NOT NULL CHECK(amount_cents &gt; 0));
+CREATE TABLE channel_bill(order_id TEXT PRIMARY KEY, net_cents INTEGER NOT NULL, status TEXT NOT NULL);
+CREATE TABLE dispute(order_id TEXT PRIMARY KEY, diff_cents INTEGER NOT NULL, status TEXT NOT NULL);
+&quot;&quot;&quot;)
+
+def post_entry(event_id: str, biz_date: str, rows: list[tuple[str, str, int]]) -&gt; int:
+    debit = sum(amount for _, side, amount in rows if side == &quot;DR&quot;)
+    credit = sum(amount for _, side, amount in rows if side == &quot;CR&quot;)
+    if not rows or any(amount &lt;= 0 for _, _, amount in rows):
+        raise ValueError(&quot;posting_must_be_positive&quot;)
+    if debit != credit:  # 每张凭证先验借贷相等，不平衡分录不得入库
+        raise ValueError(&quot;unbalanced_entry&quot;)
+    with db:
+        cursor = db.execute(&quot;INSERT INTO journal(event_id, biz_date) VALUES (?, ?)&quot;,
+                            (event_id, biz_date))
+        db.executemany(&quot;INSERT INTO posting(journal_id, account, side, amount_cents) VALUES (?, ?, ?, ?)&quot;,  # 凭证头与分录在同一事务落库，失败时整体回滚
+                       [(cursor.lastrowid, account, side, amount) for account, side, amount in rows])
+    return int(cursor.lastrowid)
+
+def ledger_net() -&gt; dict[str, int]:
+    rows = db.execute(&quot;&quot;&quot;
+      SELECT account, SUM(CASE side WHEN &#x27;DR&#x27; THEN amount_cents ELSE -amount_cents END) AS net
+      FROM posting GROUP BY account
+    &quot;&quot;&quot;).fetchall()
+    return {row[&quot;account&quot;]: row[&quot;net&quot;] for row in rows}
+
+def reconcile_t1(rows: list[tuple[str, int, str]]) -&gt; list[dict[str, object]]:
+    with db:
+        db.executemany(&quot;INSERT OR REPLACE INTO channel_bill VALUES (?, ?, ?)&quot;, rows)
+    tickets = []
+    for row in db.execute(&quot;SELECT order_id, net_cents FROM channel_bill ORDER BY order_id&quot;):
+        local = db.execute(&quot;&quot;&quot;
+          SELECT COALESCE(SUM(CASE p.side WHEN &#x27;DR&#x27; THEN p.amount_cents ELSE -p.amount_cents END), 0)
+          FROM posting p JOIN journal j ON j.id = p.journal_id
+          WHERE p.account = &#x27;cash&#x27; AND j.event_id = ?
+        &quot;&quot;&quot;, (&quot;settle:&quot; + row[&quot;order_id&quot;],)).fetchone()[0]
+        if row[&quot;net_cents&quot;] != local:  # 渠道净额与本地现金账逐单比较，不等即生成差异工单
+            diff = int(row[&quot;net_cents&quot;]) - int(local)
+            with db:
+                db.execute(&quot;INSERT OR REPLACE INTO dispute VALUES (?, ?, &#x27;OPEN&#x27;)&quot;,  # 相同订单重跑对账只更新工单，不会重复开票
+                           (row[&quot;order_id&quot;], diff))
+            tickets.append({&quot;order_id&quot;: row[&quot;order_id&quot;], &quot;channel&quot;: row[&quot;net_cents&quot;],
+                            &quot;ledger&quot;: local, &quot;diff_cents&quot;: diff})
+    return tickets
+
+post_entry(&quot;pay:ORD-1&quot;, &quot;2026-12-30&quot;, [(&quot;receivable&quot;, &quot;DR&quot;, 10000), (&quot;revenue&quot;, &quot;CR&quot;, 10000)])
+post_entry(&quot;fee:ORD-1&quot;, &quot;2026-12-30&quot;, [(&quot;fee_expense&quot;, &quot;DR&quot;, 60), (&quot;cash&quot;, &quot;CR&quot;, 60)])
+post_entry(&quot;settle:ORD-1&quot;, &quot;2026-12-31&quot;, [(&quot;cash&quot;, &quot;DR&quot;, 9940), (&quot;receivable&quot;, &quot;CR&quot;, 9940)])
+post_entry(&quot;pay:ORD-2&quot;, &quot;2026-12-30&quot;, [(&quot;receivable&quot;, &quot;DR&quot;, 5000), (&quot;revenue&quot;, &quot;CR&quot;, 5000)])
+post_entry(&quot;settle:ORD-2&quot;, &quot;2026-12-31&quot;, [(&quot;cash&quot;, &quot;DR&quot;, 5000), (&quot;receivable&quot;, &quot;CR&quot;, 5000)])
+net = ledger_net()
+debit_total = db.execute(&quot;SELECT SUM(amount_cents) FROM posting WHERE side=&#x27;DR&#x27;&quot;).fetchone()[0]
+credit_total = db.execute(&quot;SELECT SUM(amount_cents) FROM posting WHERE side=&#x27;CR&#x27;&quot;).fetchone()[0]
+print(&quot;debit=&quot;, debit_total, &quot;credit=&quot;, credit_total, &quot;balanced=&quot;, debit_total == credit_total)
+print(&quot;cash_net=&quot;, net[&quot;cash&quot;])
+print(&quot;tickets=&quot;, reconcile_t1([(&quot;ORD-1&quot;, 9940, &quot;SETTLED&quot;), (&quot;ORD-2&quot;, 4900, &quot;SETTLED&quot;)]))</code></pre></div>
+<p><strong>运行</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">python ledger_demo.py</code></pre></div>
+<p><strong>预期输出</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">debit= 30000 credit= 30000 balanced= True
+cash_net= 14880
+tickets= [{&#x27;order_id&#x27;: &#x27;ORD-2&#x27;, &#x27;channel&#x27;: 4900, &#x27;ledger&#x27;: 5000, &#x27;diff_cents&#x27;: -100}]</code></pre></div>
+<p><strong>真实报错</strong>：把手续费分录误写成 <code>fee_expense DR 60 / cash CR 50</code>，过账会抛 <code>ValueError: unbalanced_entry</code>。原因不是数据库坏了，而是凭证本身借贷不等；<strong>修法</strong>：在领域层先拒绝不平衡凭证，写入时把 <code>journal</code> 与全部 <code>posting</code> 放在同一事务，任何一行失败都整体回滚。</p>
+<p><strong>Lv2｜进阶升级</strong></p>
+<p><strong>目录</strong>（过账、日切、渠道适配、对账与差错工单独立，接受重跑不重复开单）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">ledger-t1-lab/
+├── schema.sql
+├── posting/post_journal.py
+├── settlement/t1_reconcile.sql
+├── disputes/open_ticket.py
+├── exports/reports/
+└── runbook.md</code></pre></div>
+<p>日终对账必须以 <code>(channel, biz_date, order_id)</code> 唯一，重跑同一天只能更新原工单。下面增量把差异写入幂等工单，并保留渠道原始金额与账本金额：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">db.execute(&quot;&quot;&quot;
+  CREATE TABLE IF NOT EXISTS dispute_t1(
+    channel TEXT NOT NULL, biz_date TEXT NOT NULL, order_id TEXT NOT NULL,
+    channel_cents INTEGER NOT NULL, ledger_cents INTEGER NOT NULL,
+    diff_cents INTEGER NOT NULL, status TEXT NOT NULL,
+    UNIQUE(channel, biz_date, order_id)  # 渠道、营业日与订单组成幂等键，重跑沿用同一工单
+  )
+&quot;&quot;&quot;)
+
+def open_dispute(conn: sqlite3.Connection, channel: str, biz_date: str,
+                 order_id: str, channel_cents: int, ledger_cents: int) -&gt; str:
+    diff = channel_cents - ledger_cents
+    if diff == 0:  # 差额为零直接判定匹配，不制造无意义工单
+        return &quot;MATCHED&quot;
+    with conn:
+        conn.execute(&quot;&quot;&quot;
+          INSERT INTO dispute_t1(channel, biz_date, order_id, channel_cents,
+                                 ledger_cents, diff_cents, status)
+          VALUES (?, ?, ?, ?, ?, ?, &#x27;OPEN&#x27;)
+          ON CONFLICT(channel, biz_date, order_id) DO UPDATE SET  # 冲突时刷新双方金额和差额，保留已经跟进的工单状态
+            channel_cents = excluded.channel_cents,
+            ledger_cents = excluded.ledger_cents,
+            diff_cents = excluded.diff_cents
+        &quot;&quot;&quot;, (channel, biz_date, order_id, channel_cents, ledger_cents, diff))
+    return &quot;DISPUTE_OPEN&quot;
+
+print(open_dispute(db, &quot;wechat&quot;, &quot;2026-12-31&quot;, &quot;ORD-2&quot;, 4900, 5000))</code></pre></div>
+<p>真实项目还要保存不可变外部账单快照、记录操作人、复核人分离，并用试算表验证 <code>assets + expense = liabilities + equity + revenue</code>；差错不能直接改原凭证，必须通过调整分录冲正。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li><code>.env.example</code> 只声明账本库与账单目录，数据库口令、对象存储密钥走密钥中心并加入 <code>.gitignore</code>；导出文件带水印与访问审计，日志不打印收款人隐私。</li><li>每笔分录带 <code>request_id</code>、<code>event_id</code>、业务日期和操作者，JSON 日志串起渠道账单批次；<code>/healthz</code> 查进程，readiness 查数据库与未处理差错数量。</li><li>渠道拉单设总超时，失败按退避重试并支持断点续拉；过账按 <code>event_id</code> 幂等，日终批次重跑覆盖同一工单，<code>SIGTERM</code> 完成当前批次并保存游标。</li><li>数据库约束金额为正整数分、借贷平衡与事件唯一；SQL 全部参数化，对账导出按角色最小权限，金额差异不能由同一人直接抹平，原始凭证禁止原地修改。</li><li>CI 覆盖重复事件、手工不平衡分录、跨日切割、短款/长款、重复批处理与余额守恒；迁移先备份并跑试算表，发布保留旧版本以便按业务日回滚；配套工程见 <a href="../../projects/sql-ledger-analytics-starter/README.md">SQL 账本骨架</a>。</li><li><strong>验收 1</strong>：所有凭证借方合计等于贷方合计，<code>ORD-2</code> 本地结算 5000 分与渠道 4900 分相差 100 分且只生成 1 张工单。<strong>验收 2</strong>：同一日账单重跑 3 次工单仍只有 1 条，人工补录调整分录后差额清零且历史快照保留。</li><li><strong>简历</strong>：实现整数分复式账本与 T+1 三方对账，建立借贷平衡、单事件幂等、差错工单和不可变凭证审计，能够定位并追平渠道短款与长款。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A：借贷分录速查模板</h2></section>
 <div class="table-wrap"><table><thead><tr><th>业务动作</th><th>借方</th><th>贷方</th><th>关键不变量</th></tr></thead><tbody><tr><td>用户充值到账</td><td>银行存款/渠道在途</td><td>用户余额（平台负债）</td><td>到账金额与充值单唯一，银行净额可追溯</td></tr><tr><td>下单冻结</td><td>用户可用余额负债</td><td>用户冻结余额负债</td><td>总负债不变，冻结有来源与到期</td></tr><tr><td>支付捕获</td><td>用户冻结余额负债</td><td>商品预收/收入、税费负债</td><td>不超过冻结，渠道金额币种一致</td></tr><tr><td>部分退款</td><td>商品预收/收入反向、税费反向</td><td>渠道在途/原支付应付</td><td>累计退款不超原实付，按原分摊</td></tr><tr><td>渠道手续费</td><td>手续费费用</td><td>渠道在途/应付</td><td>费率版本、舍入尾差和结算单一致</td></tr><tr><td>平台分账</td><td>商户应付/平台佣金分配</td><td>商户应付/平台收入</td><td>参与方合同明确，退款可追回</td></tr><tr><td>提现出款</td><td>用户余额负债</td><td>银行/打款在途</td><td>请求先冻结，未知结果不重复出款</td></tr><tr><td>红字冲正</td><td>与原错误相反科目</td><td>与原错误相反科目</td><td>原凭证保留，关联原因与审批</td></tr></tbody></table></div>
@@ -910,27 +1024,26 @@ html[data-theme="dark"] #widget-double_entry_lab{ color-scheme:dark; --blr_bg:#1
 <p>准备自有订单、支付渠道结算文件、银行或平台余额变动三份脱敏样例。统一交易号、币种、发生时间与金额方向后，先匹配精确项，再分类“渠道有本地无、本地有渠道无、金额差、重复、退款跨日”。每类给人工处理队列与责任人，绝不用一个容差百分比隐藏长期漏单；所有调整生成可追溯分录。完成证据包括试算平衡、每类差异汇总可回到原行、重复导入不改两遍、退款关联原单和期末余额推导。用真实日期边界测试时区，不能只按字符串截日。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-1144" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-1297" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>余额是索引不是真相：所有扣减先落不可变凭证与分录，余额条件更新只是约束执行器，任何修复都用冲正而不是改旧行。</li></ol>
 <ol><li>混合支付、退款、分账、提现都要围绕原分摊快照和显式状态机；累计额、幂等键和条件更新共同防止多退、多扣和重复出款。</li></ol>
 <ol><li>T+1 对账必须逐笔连接订单、账务与渠道账单；总额相等不能放过一正一负，未知资金先进入受控挂账而非自动履约。</li></ol>
-<h3 id="sec-7-1152" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-7-1305" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <p>常见问题：直接 UPDATE 余额修数、删除错误流水、把用户余额当收入、每个服务各自四舍五入、退款按原价重算、提现超时换单重复打款、只看银行净额对账、平台长期沉淀商户资金。排查顺序：立即冻结受影响账户与自动出款并保全原始库、账单和日志；用分录、渠道流水和业务单逐笔重建真实敞口；只通过标准冲正与补偿命令修复；完成全量对账、客户沟通、权限整改和灾备演练后再恢复。</p>
-<h3 id="sec-7-1156" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-1309" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>PostgreSQL 事务与约束：条件更新、唯一幂等键、借贷平衡检查和服务账号最小权限。</li></ul>
 <ul><li>Kafka/outbox 与可重放 projector：从不可变分录重建余额并监控位点差异。</li></ul>
 <ul><li>Temporal 或成熟工作流引擎：编排支付、退款、提现、对账和人工复核的长流程补偿。</li></ul>
 <blockquote class="callout">组合用法口诀：先分三层职责 → 一切资金变化写复式凭证 → 业务幂等与余额约束 → 原快照退款与分账 → 逐笔 T+1 对账 → 差异挂账与证据闭环。</blockquote>
-<h3 id="sec-7-1166" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-1319" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>OWASP</code></strong></td><td>Open Worldwide App. Security Project</td><td>权威 Web 安全组织，每年发布常见漏洞清单 Top 10</td></tr><tr><td><strong><code>SLA</code></strong></td><td>Service Level Agreement</td><td>对外承诺的服务可用率合同（如 <code>99.9%</code>）</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr><tr><td><strong><code>RTO</code></strong></td><td>Recovery Time Objective</td><td>灾备时要求多久内恢复服务</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>RPO</code></strong></td><td>Recovery Point Objective</td><td>灾备时最多允许丢多久的数据</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>WAL</code></strong></td><td>Write-Ahead Logging</td><td>预写日志：改数据前先写顺序日志，防断电丢数据</td></tr><tr><td><strong><code>SaaS</code></strong></td><td>Software as a Service</td><td>软件即服务：按月/年订阅的云端软件</td></tr><tr><td><strong><code>SSH</code></strong></td><td>Secure Shell</td><td>加密远程登录协议，运维安全连进 Linux 服务器敲命令</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>CSV</code></strong></td><td>Comma-Separated Values</td><td>逗号分隔纯文本表格，Excel 和代码都能直接读写</td></tr><tr><td><strong><code>PostgreSQL</code></strong></td><td>PostgreSQL</td><td>功能极强的开源关系型数据库</td></tr></tbody></table></div>
-<h3 id="sec-7-1186" class="sub-h3">精通级毕业验收项目与交付标准（账务核心与三方对账全链路：复式记账、清结算、资金分摊与 T+1 平账（30 课 + 3 附录））</h3>
+<h3 id="sec-7-1339" class="sub-h3">精通级毕业验收项目与交付标准（账务核心与三方对账全链路：复式记账、清结算、资金分摊与 T+1 平账（30 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：针对本课核心场景设计完整契约与状态机（含幂等、权限归属、对账或限流方案）。核心检验术语：<code>OWASP</code>、<code>SLA</code>、<code>SOP</code>、<code>RTO</code>。</li><li><strong>安全与边界红线</strong>：涉及资金与身份严格保留可追溯审计流水。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>任何重试、越权参数或部分失败都不会造成重复扣费或越权泄密</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只靠前端隐藏按钮防越权，或未做唯一幂等键防并发重放</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "blr_fin_v1", "total": 31, "doneKey": "blr_fin_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

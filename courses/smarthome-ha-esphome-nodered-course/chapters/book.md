@@ -766,6 +766,137 @@ actions:
 
 **实操**：新建一份 `smarthome-delivery.md` 文档，按上述 6 项交付物填入自己当前或模拟两居室的拓扑与验收记录。
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+做什么：用 ESPHome（以官方当前稳定版为准）写一个断网也能本地控制的走廊继电器节点，先把 API 加密、OTA 密码、AP 兜底和按键消抖配齐，再谈全屋自动化。
+
+1. 建目录并准备 ESPHome 命令行环境（Python 3.11+）：
+```powershell
+mkdir smarthome-esphome-lab
+cd smarthome-esphome-lab
+python -m pip install --upgrade esphome
+esphome version
+```
+
+2. 保存 `hall-relay.yaml` 与本地 `secrets.yaml`（`secrets.yaml` 加入 `.gitignore`）：
+```yaml
+esphome:
+  name: hall-relay
+  friendly_name: Hall Relay
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+  logs:
+    wifi: WARN
+
+# Wi-Fi 凭据只从本地 secrets.yaml 读取，不写进配置仓库
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: Hall-Relay-Fallback
+    password: !secret fallback_ap_password
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+  reboot_timeout: 15min
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+# 物理墙壁开关直连本地逻辑，断网时仍能切换继电器
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: GPIO27
+      mode: INPUT_PULLUP
+    name: "Hall Wall Switch"
+    filters:
+      - delayed_on: 40ms
+      - delayed_off: 40ms
+```
+
+3. 在本地补全 `secrets.yaml` 后校验配置并编译：
+```powershell
+esphome config hall-relay.yaml
+esphome compile hall-relay.yaml
+```
+
+预期输出：`esphome config` 返回 `Configuration is valid!`；编译完成生成固件。烧录后在断网状态下按墙壁开关，继电器仍立即动作，HA 恢复连接后能读回最新状态。
+
+故意改错：把 `api.encryption.key` 写成短字符串或漏掉 `secrets.yaml` 中的键，`esphome config` 报 `Secret ... not defined` 或密钥长度错误。原因是配置引用不存在/加密密钥长度不合规；修法是把 32 字节随机密钥写入本地 `secrets.yaml`，不要把密钥写进仓库或聊天记录。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+smarthome-local-hub/
+├── compose/       # HA、Mosquitto、Zigbee2MQTT、Node-RED
+├── esphome/       # 节点配置、secrets 模板与 OTA 规格
+├── automations/   # 回差、延时、漏水闭锁与冷却告警
+├── network/       # VLAN、DHCP 绑定、信道与防火墙规则
+├── backup/        # 3-2-1 备份、恢复演练与版本清单
+├── secrets/       # 仅本地密钥目录，不提交 Git
+└── docs/          # 断网测试、物理保底与交付验收
+```
+
+职责边界：ESPHome 节点只做本地采样和继电器安全控制，自动化规则放 HA/Node-RED；云端只做通知，断网时核心照明、漏水关阀和物理开关必须照常工作。
+
+关键增量：湿度控制用回差避免 60% 附近反复启停，并用 `mode: single` 防止重触发叠加；漏水场景先本地闭锁再等待冷却告警。
+
+```yaml
+alias: 卫生间除湿回差控制
+# 单次执行模式，防止重复触发叠加导致风机抖动
+mode: single
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.bathroom_humidity
+    above: 68
+  - trigger: numeric_state
+    entity_id: sensor.bathroom_humidity
+    below: 55
+conditions: []
+actions:
+  # 高于68开启，低于55才关闭，形成回差
+  - choose:
+      - conditions:
+          - condition: numeric_state
+            entity_id: sensor.bathroom_humidity
+            above: 68
+        sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.exhaust_fan
+      - conditions:
+          - condition: numeric_state
+            entity_id: sensor.bathroom_humidity
+            below: 55
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.exhaust_fan
+```
+
+预期输出：湿度从 60% 升到 69% 时风机开启，降到 60% 仍保持开启，降到 54% 才关闭；若把两个阈值都设成 60%，会出现频繁启停，修法是保留至少 8% 回差并用 HA Trace 查看触发记录。
+
+#### Lv3｜准上线加固（Production Readiness Gate）
+
+- 本地优先：核心照明、门锁、漏水关阀和物理开关不依赖云服务；宽带断开后 HA 容器、局域网网页、Zigbee/MQTT 和本地自动化继续运行，外部通知只在恢复后补发。
+- 网络隔离：HA、Mosquitto、Node-RED 管理端口只开在管理 VLAN/VPN，禁止把 `8123`、`1883`、`1880` 裸露公网；Zigbee 与 Wi-Fi 做信道规划，阻断 IoT 设备横向扫描主网。
+- 密钥与认证：`secrets.yaml`、HA 长期令牌、MQTT 密码和 OTA 密钥只存本地密钥库并纳入备份；开启 2FA、关闭匿名 MQTT、每设备独立 ACL，日志和仓库零真实密钥。
+- 设备安全：ESPHome API 启用 Noise 加密，OTA 设强密码并保留物理恢复按键；Zigbee 协调器用延长线远离路由器/USB 3.0，网关固件升级前确认可回滚。
+- 物理保底：断网、HA 宕机、Mosquitto 挂掉三种场景分别实测；220V 墙壁开关、插座与配电由持证电工按 LOTO 规范施工，漏电保护和外壳接地不得省略。
+- 备份与运维：执行 3-2-1 备份并每季度做一次恢复演练，记录核心设备 `by-id` 与配置版本；看板监控离线、低电和漏水告警，升级失败可回滚到上一稳定快照。
+
+可测验收：① 拔掉上行宽带 30 分钟，物理开关、本地照明自动化和模拟漏水关阀仍全部生效；② 从备份在干净主机恢复后 15 分钟内 HA 自动化与关键设备重新在线。
+简历写法：交付 1 套断网可用的全屋智能中枢，完成 HA/ESPHome/Node-RED 本地闭环，断网 30 分钟核心控制可用率 100%、备份恢复演练 15 分钟内完成。
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

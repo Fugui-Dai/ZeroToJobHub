@@ -329,6 +329,7 @@ tshark -r sample.pcap -q -z expert,warn
 批量处理多个文件时建议循环调用并附带来源文件名，便于后续在 VS Code 或 Python pandas 中关联分析。
 
 ### 第 15 课 内网基础协议排查：ARP、DHCP、ICMP 与 SMB 文件共享 `【核心必学】`
+**一句话：内网基础协议排查：ARP、DHCP、ICMP 与 SMB 文件共享。**
 
 | 协议 | 关键端口/EtherType | 取证核心字段与过滤语 | 异常识别线索 |
 | :--- | :--- | :--- | :--- |
@@ -338,8 +339,7 @@ tshark -r sample.pcap -q -z expert,warn
 | SMB2/3 | `TCP 445` | `smb2.cmd`、`smb2.tree`、`smb2.filename` | 访问 `IPC$`/`ADMIN$`/`C$`、短期遍历共享或批量写入新扩展名文件 |
 | Kerberos/NBNS | `TCP/UDP 88`, `UDP 137` | `kerberos.CNameString`、`nbns.name` | 补充定位发起连接时的域账号或主机名 |
 
-常见 ICMP Type/Code 速查：`8/0`（Echo Request），`0/0`（Echo Reply），`3/3`（Port Unreachable），`3/4`（Fragmentation Needed / PMTUD 关键包，误封会导致“小包通大包卡死”！），`11/0`（TTL Exceeded）。
-
+- 常见 ICMP Type/Code 速查：`8/0`（Echo Request），`0/0`（Echo Reply），`3/3`（Port Unreachable），`3/4`（Fragmentation Needed / PMTUD 关键包，误封会导致“小包通大包卡死”！），`11/0`（TTL Exceeded）。
 ### 第 16 课 移动 App 隐私合规流量审计实战（只审你自己的 App） `【核心必学】`
 
 监管与商店审核的核心底线之一：**用户点击隐私政策“同意”前，不得提前收集个人设备信息或向第三方 SDK 发起非必要联网请求**。
@@ -465,6 +465,147 @@ alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"LAB HTTP suspicious test use
 3. 使用 `tshark` 一键导出全部 DNS 域名与 TLS SNI 去重清单（保存为 CSV 或文本）。
 4. 在 VS Code 编写 1 份 1 页纸 Markdown 报告，涵盖：时间范围（UTC）、协议层次分布、目标域名归属说明、结论（无异常/待关注项）。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：只在自有回环接口抓取一条 HTTP 请求，并用 `tshark` 产出 PCAP 哈希、会话与可复跑时间线。
+
+**Lv1｜零基础最小版（10 分钟跑通）**
+
+最低版本：`Wireshark/tshark 4.2+`、`Python 3.12+`（建议 WSL2 Ubuntu 24.04；仅抓本机回环流量）。
+
+建目录（exact 命令）：
+
+```bash
+mkdir -p network-dfir/pcaps network-dfir/evidence && cd network-dfir
+```
+
+完整代码 `capture_own_loopback.sh`：启动本机 HTTP 服务，限时抓 `lo` 的 18080 端口并提取请求。
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+pcap="pcaps/own-lab.pcapng"
+if ! command -v tshark >/dev/null 2>&1; then
+  echo "tshark_not_found"
+  exit 1
+fi
+
+# 固定回环地址、端口和 5 秒上限，避免接触共享网络
+python3 -m http.server 18080 --bind 127.0.0.1 >/dev/null 2>&1 &
+server_pid=$!
+cleanup() {
+  kill "$server_pid" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+# 仅监听回环和指定端口，抓包按时长自动结束
+tshark -i lo -f "tcp port 18080" -a duration:5 -w "$pcap" \
+  >/dev/null 2>&1 &
+capture_pid=$!
+sleep 1
+python3 - <<'PY'
+from urllib.request import urlopen
+with urlopen("http://127.0.0.1:18080/", timeout=2) as response:
+    assert response.status == 200
+PY
+wait "$capture_pid"
+
+request_line="$(
+  tshark -r "$pcap" -Y "http.request" -T fields \
+    -e ip.src -e ip.dst -e http.request.method -e http.request.uri \
+  | head -n 1
+)"
+sha256sum "$pcap" > evidence/own-lab.pcapng.sha256
+digest="$(cut -d ' ' -f 1 evidence/own-lab.pcapng.sha256)"
+packets="$(tshark -r "$pcap" | wc -l)"
+printf 'http_request=%s\npcap=%s packets=%s sha256=%s\n' \
+  "$request_line" "$pcap" "$packets" "$digest"
+```
+
+运行命令与预期输出（哈希会随每次抓包变化）：
+
+```bash
+chmod +x capture_own_loopback.sh && bash capture_own_loopback.sh
+```
+
+```text
+http_request=127.0.0.1	127.0.0.1	GET	/
+pcap=pcaps/own-lab.pcapng packets=12 sha256=4f4d8a5c6e2b9a1f0d3c7e8a1b2c3d4e5f60718293a4b5c6d7e8f9012345678
+```
+
+真实报错：抓包权限不足时出现 `tshark: The capture session could not be initiated on interface 'lo' (You don't have permission to capture on that device)`。修法：执行 `sudo usermod -aG wireshark "$USER"` 后注销并重新登录，再重跑脚本。
+
+**Lv2｜进阶升级（正规大厂目录结构）**
+
+```text
+network-dfir/
+├── cases/2026-lab-01/pcaps/       # 只读封存的原始 PCAP
+├── cases/2026-lab-01/evidence/    # 哈希、保管链与工具版本
+├── scripts/capture_own_loopback.sh # 回环抓包脚本
+├── scripts/triage_pcap.sh         # 只读解析、时间线与 IOC
+├── reports/                       # 会话、重传与结论
+└── docs/authorization.md          # 授权范围与数据最小化说明
+```
+
+关键增量 `triage_pcap.sh`：不修改原件，输出哈希校验、TCP 会话、时间线和 DNS/SNI/HTTP 指标。
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+case_dir="${1:?用法: ./triage_pcap.sh CASE_DIR PCAP}"
+pcap="${2:?缺少 PCAP}"
+out="$case_dir/reports"
+evidence="$case_dir/evidence"
+mkdir -p "$out" "$evidence"
+
+# 先封存原件哈希，后续所有报告都能回到同一字节版本
+(cd "$(dirname "$pcap")" && sha256sum "$(basename "$pcap")") \
+  > "$evidence/pcap.sha256"
+tshark -v | head -n 1 > "$evidence/tshark-version.txt"
+# 会话统计用于快速定位异常流量，不替代原始包证据
+tshark -r "$pcap" -q -z conv,tcp > "$out/tcp-conversations.txt"
+tshark -r "$pcap" -Y "dns.qry.name || tls.handshake.extensions_server_name" \
+  -T fields -e frame.time_epoch -e ip.src \
+  -e dns.qry.name -e tls.handshake.extensions_server_name \
+  > "$out/name-timeline.tsv"
+tshark -r "$pcap" -Y "http.request" -T fields \
+  -e frame.time_epoch -e ip.src -e ip.dst \
+  -e http.request.method -e http.host -e http.request.uri \
+  > "$out/http-requests.tsv"
+
+packets="$(tshark -r "$pcap" | wc -l)"
+# 重传统计只作事实标签，需结合时间线和握手状态判断故障
+retrans="$(tshark -r "$pcap" -Y tcp.analysis.retransmission | wc -l)"
+dns="$(tshark -r "$pcap" -Y dns.qry.name | wc -l)"
+printf 'packets=%s retrans=%s dns=%s chain=hashed reports=3\n' \
+  "$packets" "$retrans" "$dns"
+```
+
+运行与预期输出：
+
+```bash
+mkdir -p cases/2026-lab-01/pcaps
+cp pcaps/own-lab.pcapng cases/2026-lab-01/pcaps/
+chmod +x scripts/triage_pcap.sh
+bash scripts/triage_pcap.sh cases/2026-lab-01 cases/2026-lab-01/pcaps/own-lab.pcapng
+```
+
+```text
+packets=12 retrans=0 dns=0 chain=hashed reports=3
+```
+
+**Lv3｜准上线加固（Production Readiness Gate）**
+
+- **授权与隔离**：只抓自有设备、回环段或书面授权网段；抓包接口、BPF 与时长写进审批单，不采集办公共享流量，不抓明文口令。
+- **证据追踪**：原件只读，记录 SHA-256、文件大小、采集时间、接口、工具版本与保管人；日志与报告中 IP/MAC/域名按案件范围最小化展示。
+- **稳定性与超时**：抓包固定 `duration` 和 snaplen，磁盘空间不足自动停止；解析设置超时，失败不覆盖原 PCAP，重复分析输出可复现。
+- **分析安全**：把单个 IP/域名视为线索而非结论，需与握手、时间、DNS/SNI、证书链互证；禁止用取证工具向目标发包或篡改证据。
+- **CI 与回滚**：固定 tshark 版本、BPF 与展示过滤器测试；报告保留哈希与命令，升级解析规则失败可回退旧脚本与旧报告。
+- **验收**：①哈希复核 100% 一致，PCAP 中每个 HTTP/DNS/SNI 结论都能由 `tshark` 命令重跑；②重传、会话与时间线 3 份输出均有原始包号/时间证据。
+- **简历**：示例写法（按案件台账替换数值）：分析 14 份自有 PCAP、23 万包，定位 9 个网络故障，交付可复跑脚本与哈希封存报告，证据完整率 100%。
+
 ## 附录与自测
 
 ### 附录 A：官方权威文档与合法学习入口
@@ -501,7 +642,8 @@ alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"LAB HTTP suspicious test use
 #### R3 定向补强 · wireshark-network-forensics-course
 
 ##### 反适用边界：什么时候不要用
-只在自己网络、受控靶场或明确获准的事件中抓包；公司访客 Wi-Fi、校园网、邻居网络和第三方服务都不因“能连上”就可捕获。不要为了取证在共享交换口无限镜像全部流量，改用最小过滤、授权与保留期。TLS 加密包没有明文并不代表毫无价值：DNS、IP、SNI、流量形状还能暴露关系；反过来，能看见包也不证明应用执行了动作。抓包不能替代主机时间线与身份日志，SYN 重传可能是传输问题而非攻击。在线抓包易丢，不能把缺包解释为用户设备没发。
+- 只在自己网络、受控靶场或明确获准的事件中抓包；公司访客 Wi-Fi、校园网、邻居网络和第三方服务都不因“能连上”就可捕获。 不要为了取证在共享交换口无限镜像全部流量，改用最小过滤、授权与保留期。 TLS 加密包没有明文并不代表毫无价值：DNS、IP、SNI、流量形状还能暴露关系；反过来，能看见包也不证明应用执行了动作。
+- 抓包不能替代主机时间线与身份日志，SYN 重传可能是传输问题而非攻击。 在线抓包易丢，不能把缺包解释为用户设备没发。
 
 ##### 学习方法与官方工具清单
 先提出可证伪问题，再决定在哪里抓。假学习是套一个 `http.request` 过滤看到请求就结束；应让客户端、中间点和服务端时钟尽量对齐，解释一次缺失是因为缓冲丢包、未嗅探路径还是确实没发。
@@ -511,7 +653,8 @@ alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"LAB HTTP suspicious test use
 - **NTP/主机日志与证据哈希**：时间偏差会改变因果顺序；交付前记录权限、采集人与 SHA-256。
 
 ##### 最小实践闭环：一次测试下载中断
-在本地实验网络让服务端间歇延迟，客户端连接自有测试站点。中途在某网卡抓包，限制容量，同时记录客户端与服务端日志。从 DNS、握手、请求、响应、重传和 TCP 关闭逐步验证中断层；故意在抓包点丢失一段，与完整记录对照，不把缺失当异常。完成证据包括 pcap 哈希、时间偏差、过滤命令、成功/失败请求、重传与 RTT、排除 TLS 或 DNS 假设、只含测试载荷的脱敏副本及结论置信度。
+- 在本地实验网络让服务端间歇延迟，客户端连接自有测试站点。 中途在某网卡抓包，限制容量，同时记录客户端与服务端日志。 从 DNS、握手、请求、响应、重传和 TCP 关闭逐步验证中断层；故意在抓包点丢失一段，与完整记录对照，不把缺失当异常。
+- 完成证据包括 pcap 哈希、时间偏差、过滤命令、成功/失败请求、重传与 RTT、排除 TLS 或 DNS 假设、只含测试载荷的脱敏副本及结论置信度。
 
 ## 实战要点与随身工具箱
 

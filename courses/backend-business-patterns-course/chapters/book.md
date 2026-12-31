@@ -21,6 +21,9 @@
 | **键集游标分页** | 记住上一页末条的 `(created_at, id)` 书签向后翻，拒绝深度 `OFFSET` | 联合索引范围扫描 |
 
 ### 第 1 课 `【核心必学】` 金钱存储铁律：禁用 `float / double` 算钱
+#### 核心内容
+
+**一句话：金钱存储铁律：禁用 float / double 算钱。**
 
 IEEE-754 二进制浮点无法精确表示十进制小数 `0.1` 与 `0.2`，计算 `0.1 + 0.2` 得到 `0.30000000000000004`。累加一万笔退款与分摊后，财务对账必然出现分角差额。
 
@@ -75,7 +78,6 @@ print(split_discount_cents([1000, 1000, 1000], 100))
 ```
 
 标准目录骨架：`api/`（接口层）、`service/`（业务编排与状态机）、`domain/`（实体与枚举）、`infra/`（DB / MQ / 三方支付 Adapter）、`jobs/`（定时查单补偿与对账任务）。
-
 ### 第 2 课 `【核心必学】` 订单状态机设计（杜绝已取消订单变已支付）
 
 > **大白话理解**：订单状态机就是**严格的单行道**——只允许“待支付 → 已支付 → 已发货 → 已完成”，数据库更新语句必须带 `WHERE status = 'PENDING_PAY'` 条件，杜绝回调延迟把已取消订单改回已支付。
@@ -153,6 +155,9 @@ return 1       -- 预扣成功，后续投递 MQ 异步落库建单
 <!-- WIDGET:payment_webhook_lab -->
 
 ### 第 5 课 `【核心必学】` 微信 / 支付宝 / Stripe 支付接入 5 条核心原则
+#### 核心内容
+
+**一句话：微信 / 支付宝 / Stripe 支付接入 5 条核心原则。**
 
 1. **服务端重算金额**：前端只准提交 `sku_id + count + coupon_id`，禁止采纳前端传入的 `amount` 或 `discount`。
 2. **先验签再核实付金额**：验证原始报文签名与时间戳，并逐分比对回调金额与数据库应收金额（差 1 分立即拒绝发货并告警）。
@@ -203,6 +208,8 @@ CREATE TABLE payment_tx (
  │                       ◄──T+1 账单─ (路径 C：逐笔三分类对账，抓漏/多/金额差)
 ```
 
+#### 核查与边界
+
 ### 第 6 课 `【核心必学】` 退款、部分退款与不可变财务流水（双录记账思维）
 
 仅靠 `UPDATE accounts SET balance = balance - 100` 无法回答“余额何时因何变动”。生产必须配套只允许 `INSERT` 追加的不可变流水表：
@@ -231,7 +238,7 @@ CREATE TABLE ledger_entries (
 
 ### 第 7 课 `【核心必学】` 什么时候必须异步？（返回 `202 Accepted`）
 
-同步 HTTP 接口只承载 `< 200 ms` 的核心读写。发邮件/短信、导出 Excel/PDF、音视频转码、调用慢速大模型 API、同步第三方 CRM 统一走：**落库任务表/入队 → 立即返回 `202 Accepted` + `job_id` → 后台 Worker 执行 → 前端轮询/SSE/WebSocket 获取进度**。
+- 同步 HTTP 接口只承载 `< 200 ms` 的核心读写。 发邮件/短信、导出 Excel/PDF、音视频转码、调用慢速大模型 API、同步第三方 CRM 统一走：**落库任务表/入队 → 立即返回 `202 Accepted` + `job_id` → 后台 Worker 执行 → 前端轮询/SSE/WebSocket 获取进度**。
 
 ```json
 HTTP/1.1 202 Accepted
@@ -302,6 +309,7 @@ CREATE INDEX idx_async_jobs_ready ON async_jobs (run_at) WHERE status = 'PENDING
 *(务必配套一个“卡死任务回收”扫描：若 Worker 容器崩溃导致某任务处于 `RUNNING` 超过租约如 `10 分钟`，自动重置回 `PENDING` 并增加重试计数)*
 
 ### 第 10 课 `【核心必学】` 延迟任务 4 种落地姿势（如“15 分钟未支付自动关单”）
+**一句话：延迟任务 4 种落地姿势（如“15 分钟未支付自动关单”）。**
 
 | 方案 | 优点 | 坑与适用体量 |
 | :--- | :--- | :--- |
@@ -310,23 +318,24 @@ CREATE INDEX idx_async_jobs_ready ON async_jobs (run_at) WHERE status = 'PENDING
 | **MQ 延迟/定时消息** | 天然削峰解耦（RocketMQ 等） | 注意各 MQ 支持的延迟精度与最大时长限制 |
 | **工作流引擎 Temporal** | 超长周期（7 天/30 天）与失败补偿极强 | 引入额外集群运维成本 |
 
+- 延迟任务（例如 15 分钟未支付自动关单）常见四种落地：数据库轮询扫描到期时间，简单但高频扫描和锁竞争要处理；定时任务框架/延时队列，按到期时间调度，要做持久化和重试；消息队列延迟消息/TTL + 死信，适合已有 MQ，但要注意消息丢失和消费幂等；Redis ZSet/延时队列，性能好但需持久化和故障恢复方案。
+- 选型看规模、可靠性、是否已有基础设施和可运维性，不要默认“上一个 MQ 就万事大吉”。 订单关闭还要和支付回调做竞态处理：只有仍处于待支付且超过截止时间才关闭，已支付不能误关。
 
-延迟任务（例如 15 分钟未支付自动关单）常见四种落地：数据库轮询扫描到期时间，简单但高频扫描和锁竞争要处理；定时任务框架/延时队列，按到期时间调度，要做持久化和重试；消息队列延迟消息/TTL + 死信，适合已有 MQ，但要注意消息丢失和消费幂等；Redis ZSet/延时队列，性能好但需持久化和故障恢复方案。选型看规模、可靠性、是否已有基础设施和可运维性，不要默认“上一个 MQ 就万事大吉”。订单关闭还要和支付回调做竞态处理：只有仍处于待支付且超过截止时间才关闭，已支付不能误关。
-
-实现时给订单保存 `expire_at` 和状态版本，任务执行使用分布式锁或条件更新，重复执行只生效一次；用户支付成功后取消延迟任务或让任务发现状态已变直接跳过。任务失败要有重试上限、死信和人工补单，不能静默丢失；对大量订单按时间分片、批量读取，避免一次性加载。验收产出是一张时序表：创建订单、设置到期、任务触发、支付回调、关单/释放库存和通知，附重复消息、任务延迟、服务重启后的结果。错误做法是用内存定时器，进程一重启订单永远不关；或只用 `if status == unpaid` 却没有数据库条件更新，导致支付与关单互相覆盖。
-
+- 实现时给订单保存 `expire_at` 和状态版本，任务执行使用分布式锁或条件更新，重复执行只生效一次；用户支付成功后取消延迟任务或让任务发现状态已变直接跳过。 任务失败要有重试上限、死信和人工补单，不能静默丢失；对大量订单按时间分片、批量读取，避免一次性加载。
+- 验收产出是一张时序表：创建订单、设置到期、任务触发、支付回调、关单/释放库存和通知，附重复消息、任务延迟、服务重启后的结果。 错误做法是用内存定时器，进程一重启订单永远不关；或只用 `if status == unpaid` 却没有数据库条件更新，导致支付与关单互相覆盖。
 ### 第 11 课 `【核心必学】` 外部依赖超时、限流与短信验证码防刷
+**一句话：外部依赖必须假设“会慢、会挂、会重复”。**
 
 - **零裸请求**：所有对外 HTTP 调用必须显式设置 `connect_timeout`（2–3s）与 `read_timeout`（5–10s）。
 - **短信验证码防刷护城河**：单手机号 `60s` 冷却 + 日上限（5–10 条）+ 同 IP/设备频控 + 前置图形/行为验证码 + 每日费用异常告警，防止黑产一夜刷爆短信账单。
 
 ---
 
+- 外部依赖必须假设“会慢、会挂、会重复”。 为每个第三方接口设连接/读取超时、重试上限、退避与抖动、熔断和并发/频率限制，重试只用于幂等请求；短信、支付、邮件等有副作用的调用要带幂等键并记录客户端请求 ID。
+- 短信验证码还要防刷：按手机号、IP、设备、账号和场景做频率与配额，图形/行为验证，验证码短有效期、一次性、错误次数限制，发送接口异步化并监控异常峰值；不要在响应里泄露手机号是否注册。
 
-外部依赖必须假设“会慢、会挂、会重复”。为每个第三方接口设连接/读取超时、重试上限、退避与抖动、熔断和并发/频率限制，重试只用于幂等请求；短信、支付、邮件等有副作用的调用要带幂等键并记录客户端请求 ID。短信验证码还要防刷：按手机号、IP、设备、账号和场景做频率与配额，图形/行为验证，验证码短有效期、一次性、错误次数限制，发送接口异步化并监控异常峰值；不要在响应里泄露手机号是否注册。
-
-超时和限流要分层设值，确保上游超时大于下游总预算，避免线程/连接被饿死；降级路径要明确：短信供应商失败切换备用或提示稍后重试，支付查询失败不要自动重复扣款而是查询最终状态。记录每次调用的耗时、状态码、供应商错误码、重试次数和费用，告警看错误率/延迟/配额而不只是异常日志。验收时用故障注入模拟超时、429、500、重复回调和慢响应，确认系统不会重试风暴、不会重复发短信/扣款、不会拖垮线程池；错误做法是无限重试、把所有错误吞掉当成功，或只按 IP 限流导致代理后全部用户被误伤。
-
+- 超时和限流要分层设值，确保上游超时大于下游总预算，避免线程/连接被饿死；降级路径要明确：短信供应商失败切换备用或提示稍后重试，支付查询失败不要自动重复扣款而是查询最终状态。 记录每次调用的耗时、状态码、供应商错误码、重试次数和费用，告警看错误率/延迟/配额而不只是异常日志。
+- 验收时用故障注入模拟超时、429、500、重复回调和慢响应，确认系统不会重试风暴、不会重复发短信/扣款、不会拖垮线程池；错误做法是无限重试、把所有错误吞掉当成功，或只按 IP 限流导致代理后全部用户被误伤。
 ## 阶段三：Webhook 设计、投递与接收双视角（第 12–15 课）
 
 ### 第 12 课 `【核心必学】` 当你是 Webhook 发送方：签名 + 重试 + 事件 ID
@@ -423,23 +432,24 @@ def verify_with_rotation(raw_body: bytes, timestamp: str, sig_header: str, secre
 ```
 
 ### 第 15 课 `【核心必学】` 对接第三方 API 的抗脆弱封装（适配器 + 沙箱 + 录制回放）
+**一句话：对接第三方 API 的抗脆弱封装（适配器 + 沙箱 + 录制回放）。**
 
 严禁将微信支付 `trade_state`、Stripe `payment_intent` 等外部字段名散落在核心订单模块。通过独立 **Adapter 防腐层** 对外暴露稳定领域接口，并预留沙箱开关与 HTTP 录制回放能力，降低供应商切换和回归成本。
 
 ---
 
+- 对接第三方 API 的抗脆弱封装要把“业务”和“供应商协议”隔离：定义内部端口（例如 `PaymentGateway.charge/query/refund`），每个供应商写适配器，负责签名、字段映射、错误码翻译、超时和重试；业务层只依赖端口和统一结果。
+- 不要把供应商 SDK 类型散落到订单服务，否则换供应商会改遍业务；也不要把多个供应商差异藏在一个巨大 if 中。 适配器要保留原始请求 ID 和供应商标识，便于对账和排障。
 
-对接第三方 API 的抗脆弱封装要把“业务”和“供应商协议”隔离：定义内部端口（例如 `PaymentGateway.charge/query/refund`），每个供应商写适配器，负责签名、字段映射、错误码翻译、超时和重试；业务层只依赖端口和统一结果。不要把供应商 SDK 类型散落到订单服务，否则换供应商会改遍业务；也不要把多个供应商差异藏在一个巨大 if 中。适配器要保留原始请求 ID 和供应商标识，便于对账和排障。
-
-测试用沙箱、契约测试和录制回放：沙箱验证真实签名/回调，录制脱敏后的请求响应作为固定夹具，回放验证适配器解析和错误映射；回放不能替代真实沙箱，因为供应商可能改字段、限流或证书。回调处理要验签、验时间戳、防重放、幂等并按订单状态机更新；失败进入重试/死信，人工可查。版本升级时先做双跑或影子流量，再切换。验收产出是一张供应商适配表：能力、字段、错误码、超时、重试、限流、沙箱与生产差异，以及一次“供应商超时/错误码变更/重复回调”的故障演练；错误做法是把第三方 SDK 直接塞进核心领域、把失败当成异常抛出却不补偿。
-
+- 测试用沙箱、契约测试和录制回放：沙箱验证真实签名/回调，录制脱敏后的请求响应作为固定夹具，回放验证适配器解析和错误映射；回放不能替代真实沙箱，因为供应商可能改字段、限流或证书。 回调处理要验签、验时间戳、防重放、幂等并按订单状态机更新；失败进入重试/死信，人工可查。 版本升级时先做双跑或影子流量，再切换。
+- 验收产出是一张供应商适配表：能力、字段、错误码、超时、重试、限流、沙箱与生产差异，以及一次“供应商超时/错误码变更/重复回调”的故障演练；错误做法是把第三方 SDK 直接塞进核心领域、把失败当成异常抛出却不补偿。
 ## 阶段四：大文件导入导出、报表与搜索体验（第 16–19 课）
 
 ### 第 16 课 `【核心必学】` 导出 50 万行 Excel 为什么把后端 OOM？
 
 同步执行 `SELECT * FROM orders` 把 50 万行全拽进内存并构造完整 DOM（网页文档结构树） `.xlsx` 对象树，单次即可吃掉数 GB 触发容器 OOM Kill。
 
-**生产导出 4 步**：① 异步任务返回 `202`；② 键集游标（`WHERE id > last_id ORDER BY id LIMIT 2000`）分批拉取并流式写 CSV 或 Streaming XLSX（如 EasyExcel / `openpyxl` `write_only=True`）；③ 上传对象存储 OSS/S3 返回短时预签名下载链接（如 24h）；④ **防 CSV 公式注入**。
+- **生产导出 4 步**：① 异步任务返回 `202`；② 键集游标（`WHERE id > last_id ORDER BY id LIMIT 2000`）分批拉取并流式写 CSV 或 Streaming XLSX（如 EasyExcel / `openpyxl` `write_only=True`）；③ 上传对象存储 OSS/S3 返回短时预签名下载链接（如 24h）；④ **防 CSV 公式注入**。
 
 ```python
 def sanitize_csv_cell(value: object) -> str:
@@ -473,8 +483,10 @@ def stream_orders_csv(fetch_batch, tenant_id: int, batch_size: int = 2000):
         last_id = rows[-1]["id"]
         yield buf.getvalue()
 ```
-
 ### 第 17 课 `【核心必学】` 大批量 Excel/CSV 导入：校验报告与分批事务
+#### 核心内容
+
+**一句话：上传 1 万行商品在第 8,742 行报错时，返回一句“导入失败”体验极差。**
 
 上传 1 万行商品在第 8,742 行报错时，返回一句“导入失败”体验极差。稳健流程：先存对象存储 → 后台流式逐行校验（必填/类型/唯一性）→ 按每批 `500` 行事务入库合法数据 → 生成摘要报告（“成功 9,980 条，失败 20 条”）并提供可下载的错误明细 CSV（注明行号、列名与原因）。
 
@@ -532,6 +544,8 @@ def validate_and_import_sku_csv(file_path: str, batch_insert_fn, batch_size: int
         succeeded += batch_insert_fn(valid_batch)
     return {"succeeded": succeeded, "failed": len(errors), "errors": errors}
 ```
+
+#### 核查与边界
 
 ### 第 18 课 `【核心必学】` 深度分页性能优化：告别 `LIMIT 1000000, 20`
 
@@ -598,8 +612,9 @@ WHERE tenant_id = $1
 - 后端接口返回稳定机器码（如 `{"code": "ERR_INSUFFICIENT_BALANCE", "params": {"need": 100}}`），由前端按语言包渲染文案，避免后端写死中文。
 
 ### 第 22 课 `【核心必学】` 操作审计日志与数据变更追溯
+**一句话：操作审计日志与数据变更追溯。**
 
-改价、退款、导出明细、角色授权与删数据等高危操作必须记录不可篡改审计日志，包含 8 字段：`actor_id`、`actor_ip`、`action`、`target_type / target_id`、`before_json`、`after_json`（脱敏密码/Token/手机号/身份证）、`request_id` 与 `created_at (UTC)`。
+- 改价、退款、导出明细、角色授权与删数据等高危操作必须记录不可篡改审计日志，包含 8 字段：`actor_id`、`actor_ip`、`action`、`target_type / target_id`、`before_json`、`after_json`（脱敏密码/Token/手机号/身份证）、`request_id` 与 `created_at (UTC)`。
 
 **不可篡改审计表 DDL（PostgreSQL 权限最小化 + 只追加）**：
 
@@ -623,18 +638,17 @@ CREATE INDEX idx_audit_tenant_target ON audit_logs (tenant_id, target_type, targ
 REVOKE UPDATE, DELETE ON audit_logs FROM app_user;
 GRANT INSERT, SELECT ON audit_logs TO app_user;
 ```
-
 ### 第 23 课 `【核心必学】` API 版本演进与灰度发布兼容原则
 
 App 不会在同一天全员升级，采用 **Expand & Contract（只增不删、向后兼容）** 原则：
 - 安全变更：新增可选响应字段、新增带默认值的可选入参。
 - 破坏性变更：删旧字段、改类型、改枚举语义 → 须启用 `/v2/` 并行窗口，监控旧版流量归零后再下线。
 
+- API 版本演进的原则是“新增兼容、删除分阶段、消费者可观测”。 新增可选字段、扩展枚举值通常可兼容，但要告诉客户端忽略未知字段；改变字段类型、删除字段、改变错误码或语义必须新版本或明确迁移窗口。
+- 版本可以放 URL（`/v1`）、Header 或媒体类型，团队要统一并写进契约；不要悄悄改变旧接口行为，让老客户端在用户升级前崩溃。 为每个 API 记录消费者、调用量、错误率、版本分布和最早支持版本，才能判断何时下线。
 
-API 版本演进的原则是“新增兼容、删除分阶段、消费者可观测”。新增可选字段、扩展枚举值通常可兼容，但要告诉客户端忽略未知字段；改变字段类型、删除字段、改变错误码或语义必须新版本或明确迁移窗口。版本可以放 URL（`/v1`）、Header 或媒体类型，团队要统一并写进契约；不要悄悄改变旧接口行为，让老客户端在用户升级前崩溃。为每个 API 记录消费者、调用量、错误率、版本分布和最早支持版本，才能判断何时下线。
-
-灰度发布先给内部/小比例客户端，监控新旧版本错误率、延迟和业务成功率；数据库迁移采用扩展—迁移—收缩，让新旧代码同时可读写，避免发布时锁表。弃用要有公告、迁移文档、截止日期和监控，超期后按策略拒绝并返回明确错误；OpenAPI/契约测试在 CI 中检查破坏性变更。验收产出是一张兼容性矩阵：变更类型、是否兼容、迁移步骤、灰度比例、回滚方式和下线日期；错误做法是直接删除旧字段或让前端靠猜返回结构，结果旧版本 App 和新接口互相不兼容。
-
+- 灰度发布先给内部/小比例客户端，监控新旧版本错误率、延迟和业务成功率；数据库迁移采用扩展—迁移—收缩，让新旧代码同时可读写，避免发布时锁表。 弃用要有公告、迁移文档、截止日期和监控，超期后按策略拒绝并返回明确错误；OpenAPI/契约测试在 CI 中检查破坏性变更。
+- 验收产出是一张兼容性矩阵：变更类型、是否兼容、迁移步骤、灰度比例、回滚方式和下线日期；错误做法是直接删除旧字段或让前端靠猜返回结构，结果旧版本 App 和新接口互相不兼容。
 ### 第 24 课 `【核心必学】` 业务后端上线前 CheckList（20 条防资损自检）
 
 - **资金与订单（1–6）**：① 整数分 `BIGINT` / `DECIMAL` + `currency`；② 价格服务端重算；③ 订单状态机 CAS；④ 库存原子扣减防超卖；⑤ 支付验签+核金额+幂等+主动查单+T+1 对账；⑥ 不可变双录流水表。
@@ -668,6 +682,167 @@ func (r *OrderRepo) GetByOrderNo(ctx context.Context, tc TenantCtx, orderNo stri
 
 > **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：用 Outbox 和 Idempotency-Key 实战事务与重放。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用 SQLite 跑通“幂等下单命令 + 事务 Outbox + 失败补偿”，亲眼确认重复请求不重复扣款、 broker 短暂失败时消息不丢、重试后最终只发布一次。
+
+**Lv1｜零基础最小版**
+
+**要求**：Python 3.11+，标准库 `sqlite3`。先建目录：
+
+```powershell
+mkdir outbox-command-lab
+cd outbox-command-lab
+```
+
+保存为 `outbox_demo.py`。命令结果与事件在同一事务提交，发布失败不会回滚已落账的业务事实：
+
+```python
+import json
+import sqlite3
+import time
+conn = sqlite3.connect("app.db")
+conn.row_factory = sqlite3.Row
+conn.executescript("""
+CREATE TABLE IF NOT EXISTS commands (
+  idem_key TEXT PRIMARY KEY,
+  result_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ledger (
+  order_id TEXT PRIMARY KEY,
+  amount_cents INTEGER NOT NULL CHECK(amount_cents > 0)
+);
+CREATE TABLE IF NOT EXISTS outbox (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  event_type TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  published_at TEXT
+);
+""")
+def execute_order(key: str, order_id: str, amount_cents: int) -> dict[str, object]:
+    if amount_cents <= 0:
+        raise ValueError("amount_must_be_positive")
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")  # 先拿写锁再查幂等键，避免两个并发请求同时通过首次检查
+        old = conn.execute("SELECT result_json FROM commands WHERE idem_key = ?", (key,)).fetchone()  # 幂等结果与业务写入同库，重放时不重复记账
+        if old:
+            result = json.loads(old["result_json"])
+            result["replayed"] = True
+            return result
+        conn.execute("INSERT INTO ledger(order_id, amount_cents) VALUES (?, ?)", (order_id, amount_cents))
+        result = {"replayed": False, "order_id": order_id, "amount_cents": amount_cents}
+        conn.execute("INSERT INTO outbox(event_type, payload_json) VALUES (?, ?)", ("OrderPaid", json.dumps(result, ensure_ascii=False)))  # 业务数据和 Outbox 事件在同一事务提交，杜绝“账成功消息丢”
+        conn.execute("INSERT INTO commands(idem_key, result_json) VALUES (?, ?)", (key, json.dumps(result, ensure_ascii=False)))
+    return result
+def publish_once(simulate_failure: bool = False) -> bool:
+    row = conn.execute(
+        "SELECT id, event_type, payload_json FROM outbox WHERE published_at IS NULL ORDER BY id LIMIT 1"
+    ).fetchone()
+    if row is None:
+        return False
+    if simulate_failure:
+        raise RuntimeError("broker_unavailable")
+    with conn:
+        changed = conn.execute(
+            "UPDATE outbox SET published_at = ? WHERE id = ? AND published_at IS NULL",
+            (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), row["id"]),  # 带 published_at IS NULL 的条件更新保证同一事件只发布一次
+        ).rowcount
+    return changed == 1
+first = execute_order("req-001", "ORD-1", 12900)
+replay = execute_order("req-001", "ORD-1", 12900)
+try:
+    publish_once(simulate_failure=True)
+except RuntimeError as error:
+    print("first_publish=" + str(error))
+published = publish_once()
+pending = conn.execute("SELECT COUNT(*) FROM outbox WHERE published_at IS NULL").fetchone()[0]
+print("first", first)
+print("replay", replay)
+print("retry_published=", published, "pending=", pending)
+```
+
+**运行**：
+
+```powershell
+python outbox_demo.py
+```
+
+**预期输出**：
+
+```text
+first_publish=broker_unavailable
+first {'replayed': False, 'order_id': 'ORD-1', 'amount_cents': 12900}
+replay {'replayed': True, 'order_id': 'ORD-1', 'amount_cents': 12900}
+retry_published= True pending= 0
+```
+
+演示库会持久化到 `app.db`；在同一目录重复运行会看到 `first` 也变成 `replayed=True`，这正说明跨进程幂等生效。想观察首次输出了再换一个空目录即可。
+
+**真实报错**：若先调用 broker 再写数据库，会遇到 `first_publish=broker_unavailable` 而订单已经扣款、Outbox 表却为空，重启后永远没有事件可重发。根因是把两个系统放进一个假想事务；**修法**：业务表与 Outbox 在本地事务一起提交，后台 worker 至少一次投递，消费者按事件 ID 去重。
+
+**Lv2｜进阶升级**
+
+**目录**（命令、Outbox worker、重试策略与补偿处理器隔离，便于替换消息中间件）：
+
+```text
+outbox-command-lab/
+├── commands/create_order.py
+├── outbox/worker.py
+├── outbox/backoff.py
+├── handlers/refund_compensation.py
+├── migrations/001_init.sql
+└── audit/events.jsonl
+```
+
+当履约失败时写一条逆账与补偿命令，补偿本身也必须幂等。下面片段要求与主命令共用同一个数据库连接，并检查原始流水是否存在：
+
+```python
+def compensate_order(conn: sqlite3.Connection, order_id: str, refund_key: str) -> dict[str, object]:
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")  # 补偿也必须先串行化幂等检查与记账
+        old = conn.execute(
+            "SELECT result_json FROM commands WHERE idem_key = ?", (refund_key,)
+        ).fetchone()
+        if old:  # 退款键命中时直接返回原结果，重试不会重复冲账
+            return {**json.loads(old["result_json"]), "replayed": True}
+        paid = conn.execute(
+            "SELECT amount_cents FROM ledger WHERE order_id = ?", (order_id,)
+        ).fetchone()
+        if paid is None:
+            raise LookupError("original_order_not_found")
+        entry = conn.execute(
+            "SELECT 1 FROM ledger WHERE order_id = ?", ("REV-" + order_id,)
+        ).fetchone()
+        if entry is not None:  # 原单已存在反向分录时拒绝重复退款，避免资金双退
+            raise RuntimeError("refund_already_posted")
+        conn.execute(
+            "INSERT INTO ledger(order_id, amount_cents) VALUES (?, ?)",
+            ("REV-" + order_id, paid["amount_cents"]),  # 反向分录金额与已收金额相等，借贷两侧保持可追溯
+        )
+        result = {"order_id": order_id, "refunded_cents": paid["amount_cents"]}
+        conn.execute(
+            "INSERT INTO outbox(event_type, payload_json) VALUES (?, ?)",
+            ("OrderRefunded", json.dumps(result, ensure_ascii=False)),
+        )
+        conn.execute(
+            "INSERT INTO commands(idem_key, result_json) VALUES (?, ?)",
+            (refund_key, json.dumps(result, ensure_ascii=False)),
+        )
+    return result
+```
+
+若真实账本禁止重复 `order_id`，应把逆账存为独立 `ledger_entries` 行并带正负方向，而不是覆盖原订单。worker 采用 `locked_until` 租约与指数退避，租约过期的消息可重新认领，事件消费者按 `event_id` 建唯一索引。
+
+**Lv3｜准上线加固**
+
+- `.env.example` 只声明数据库地址、消息队列与发件地址，真实密码、Token 和签名密钥走环境或密钥中心并加入 `.gitignore`；日志禁止输出完整支付载荷。
+- 命令与事件都带 `request_id`、`command_id`、`trace_id`，JSON 审计记录操作者、租户和结果码；`/healthz` 检查进程，readiness 检查数据库与 Outbox 积压。
+- 外部调用设总超时，发布失败按有界指数退避并记录下次重试时间；消费端按事件 ID 幂等，收到 `SIGTERM` 后停止认领新任务、等待当前事务提交再退出。
+- 所有 SQL 使用参数绑定，金额用整数分并加正数约束；状态迁移只允许白名单边，后台接口校验租户和角色，数据库不对公网暴露，发件与回调配置最小权限。
+- CI 覆盖重复命令、broker 失败重试、并发 worker 抢同一条、补偿重复调用和事务回滚；固定依赖与迁移版本，发布前先跑向后兼容迁移，失败可按镜像版本回滚；配套工程见 [SQL 账本骨架](../../projects/sql-ledger-analytics-starter/README.md)。
+- **验收 1**：同一 `req-001` 重放两次只有 1 条 `ledger`、1 条 `outbox` 与 1 次实际发布，重放返回原结果。**验收 2**：模拟 broker 失败后 `pending=1`，重启 worker 变为 `pending=0`；重复补偿返回同一结果且不会二次冲正。
+- **简历**：示例目标：在 SQLite 账本上落地幂等命令与 Outbox，50 次并发重复下单仅入账 1 次，补偿后消息丢失 0。
+
 ## 附录 A：常见业务事故根因速查
 
 | 事故 | 常见根因 | 根治方案 |
@@ -690,7 +865,8 @@ func (r *OrderRepo) GetByOrderNo(ctx context.Context, tc TenantCtx, orderNo stri
 #### R3 定向补强 · backend-business-patterns-course
 
 ##### 反适用边界：什么时候不要用
-只有一张表、一个写入路径的设置页改用普通事务服务即可，不必为每次 CRUD 上 CQRS、事件溯源与 Saga。CQRS 适合读写模型、查询形状或负载明显不同，但维护两套模型和同步延迟是真实成本；强一致库存扣减更不能为追求模式先异步。Outbox 解决“数据库提交与消息发布可能不一致”，不是自动 Exactly-once；消费端仍需幂等键。Saga 应留给跨服务、无法使用一个本地事务的长流程，并给每个补偿动作写清“补偿失败怎么办”。不要为了 DDD 给每个字段包一层 Value Object，业务不变式确实需要时才建模。
+- 只有一张表、一个写入路径的设置页改用普通事务服务即可，不必为每次 CRUD 上 CQRS、事件溯源与 Saga。 CQRS 适合读写模型、查询形状或负载明显不同，但维护两套模型和同步延迟是真实成本；强一致库存扣减更不能为追求模式先异步。
+- Outbox 解决“数据库提交与消息发布可能不一致”，不是自动 Exactly-once；消费端仍需幂等键。 Saga 应留给跨服务、无法使用一个本地事务的长流程，并给每个补偿动作写清“补偿失败怎么办”。 不要为了 DDD 给每个字段包一层 Value Object，业务不变式确实需要时才建模。
 
 ##### 官方工具清单
 - **OpenAPI 官方规范**：先明确命令、查询和失败响应，再决定内部模式。

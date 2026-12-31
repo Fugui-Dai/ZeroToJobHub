@@ -682,6 +682,138 @@ location ~* \.(js|css|webp|avif|png|woff2)$ {
 
 > **配套实战工程**：[taskhub-fullstack](../../projects/taskhub-fullstack/README.md) 可直接运行。建议动手：用手机访问离线 H5，检查触控、输入和静态缓存。
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+**做什么**：复制一个离线单页活动 H5，手机安全区不遮内容，姓名只按纯文本显示，提交按钮在请求期间锁定。
+
+最低版本：任意现代浏览器；本地可用 `Python 3.12+` 启静态服务。建目录并创建文件：
+
+```bash
+mkdir h5-invite && cd h5-invite
+```
+
+完整代码 `index.html`：
+
+```html
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>周五分享会</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; font: 16px/1.6 system-ui; background: #f4f7fb; }
+    main {
+      max-width: 42rem; margin: auto; padding: 24px 16px;
+      padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    }
+    .card { background: #fff; border-radius: 16px; padding: 20px; }
+    input, button { width: 100%; min-height: 48px; font: inherit; }
+    button:disabled { opacity: .55; }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="card" aria-labelledby="title">
+      <h1 id="title">周五分享会</h1>
+      <p id="hello">欢迎参加</p>
+      <form id="joinForm">
+        <label for="name">怎么称呼你</label>
+        <input id="name" name="name" autocomplete="name" maxlength="20" required>
+        <button type="submit">确认报名</button>
+      </form>
+      <p id="status" role="status"></p>
+    </section>
+  </main>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const name = params.get("name") || "朋友";
+    // textContent 把尖括号当普通文字，URL 注入不会变成可执行标签
+    document.querySelector("#hello").textContent = `欢迎 ${name}`;
+    const form = document.querySelector("#joinForm");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = form.querySelector("button");
+      button.disabled = true;
+      document.querySelector("#status").textContent = "提交中";
+      const body = new URLSearchParams({ name: form.elements.name.value.trim() });
+      // 锁定按钮并带幂等键，弱网双击不会制造两条报名
+      const response = await fetch("/api/join", {
+        method: "POST",
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+        body,
+      });
+      document.querySelector("#status").textContent = response.ok ? "报名成功" : "请稍后重试";
+      button.disabled = false;
+    });
+  </script>
+</body>
+</html>
+```
+
+运行命令：`python -m http.server 8080`，访问 `http://127.0.0.1:8080/?name=小林`。预期输出：页面显示“欢迎 小林”、表单可键盘操作，提交时读取网络面板中的 `Idempotency-Key`。
+
+**故意改错**：把欢迎语的 `textContent` 改成 `innerHTML`，再访问 `?name=<img src=x onerror=alert(1)>` 会触发脚本；原因是未编码的用户输入进入 HTML 解析器；修法：恢复 `textContent`，服务端也不回显未转义 HTML。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+h5-campaign/
+├── src/features/activity/{ui,state,api,types}/
+├── src/shared/{http,safe-text,viewport}/
+├── public/{robots.txt,manifest.webmanifest}
+├── tests/e2e/                 # 真机或 Playwright 场景，不直接发布
+├── scripts/check-size.mjs
+└── .github/workflows/h5.yml
+```
+
+| 层 | 职责 | 风险边界 |
+|---|---|---|
+| UI | 首屏、表单、状态提示 | 不拼接 URL 到 HTML |
+| State/API | 提交锁、取消旧请求、幂等键 | 不把令牌写 localStorage |
+| Shared | 文本转义、错误映射、视口策略 | 不依赖宿主环境私有对象 |
+
+关键增量 `src/features/activity/api/join.mjs`：可取消请求与稳定错误语义。
+
+```js
+export function createJoinClient({ endpoint, fetchImpl = fetch }) {
+  let active = null;
+  return async function join(payload) {
+    active?.abort();
+    active = new AbortController();
+    const idempotencyKey = crypto.randomUUID();
+    // 新提交取消旧请求，避免慢响应回来覆盖用户刚填的结果
+    const response = await fetchImpl(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify({ name: String(payload.name || "").trim() }),
+      // 组合“新提交取消旧请求”和单次 8 秒超时，慢接口不能永久锁住表单
+      signal: AbortSignal.any([active.signal, AbortSignal.timeout(8000)]),
+    });
+    const data = await response.json();
+    // HTTP 成功不等于业务成功，必须再检查稳定错误码
+    if (!response.ok || data.code !== "OK") {
+      throw new Error(data.code || `HTTP_${response.status}`);
+    }
+    return data;
+  };
+}
+```
+
+#### Lv3｜准上线加固门禁（5 项）
+
+- **视口与触控**：`viewport-fit=cover`、`100dvh`、安全区和 16px 输入字号齐全；在 320px、375px、430px 与平板宽度无横向滚动，横竖屏切换不丢表单内容。
+- **会话与密钥**：接口令牌只在 HTTPS 同站 Cookie 中由服务端管理，源码无 AppSecret；外部链接加 `noopener noreferrer`，页面配置严格 CSP，禁止内联脚本的正式版改用 nonce。
+- **稳定性**：提交使用幂等键、超时与 AbortController，按钮锁覆盖请求全程；弱网失败保留输入，重试不重复报名，离线首页壳与接口错误分别展示。
+- **兼容与可访问**：语义标题、标签关联、焦点可见、状态区 `role=status` 完整；微信/App Bridge 不存在时自动降级，不能调用未声明的宿主 API。
+- **发布与回滚**：CI 检查 HTML 解析、JS 语法、静态资源体积与敏感字段；产物按内容哈希缓存，发布保留上一版 `index.html` 与资源清单，异常时先回滚入口。
+- **可测验收**：① 恶意 `name` 参数只显示文字且控制台零执行；② 4 个目标宽度均 `scrollWidth == clientWidth`，连续点击提交只产生一个服务端业务单。
+- 简历量化句：交付移动 H5 活动页，覆盖 4 种视口、首屏资源压缩至 68 KB，防重复提交与 XSS 回归 0 缺陷，弱网提交成功率达到 98%。
+
 ## 附录
 
 ### 附录 A 移动端 H5 上线前 12 项必检清单

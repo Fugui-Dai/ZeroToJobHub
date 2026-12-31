@@ -608,26 +608,112 @@ ros2 topic echo --once /joint_states
 
 ### 第 22 课：毕业实战路线：零硬件成本跑通第一个 ROS 2 导航仿真`【求职考证】`
 
-完整闭环步骤（预留磁盘 `≥ 30 GB`，以 Humble 为例）：
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+做什么：只开仿真，把建图、保存地图、Nav2 导航和话题验收串成一次可复现实验；最低环境为 Ubuntu 22.04 + ROS 2 Humble，磁盘预留 `≥ 30 GB`。
+
+1. 加载环境并确认基础包：
 ```bash
-# 1. 设置 TurtleBot3 型号与 Gazebo 模型环境变量（需提前安装 ros-humble-turtlebot3* 与 nav2）
+source /opt/ros/humble/setup.bash
+ros2 doctor --report
+```
+
+2. 按四终端顺序跑通最小闭环（每条命令都要观察退出状态）：
+```bash
+# 设置 TurtleBot3 型号与 Gazebo 模型环境变量
 export TURTLEBOT3_MODEL=waffle
 
-# 2. 终端 A: 启动 Gazebo 仿真世界
+# 终端 A：启动 Gazebo 仿真世界，等待 /clock 与 /scan 出现
 ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py
 
-# 3. 终端 B: 启动 slam_toolbox 在线建图（使用仿真时钟）
+# 终端 B：查话题类型与 QoS，确认雷达不是静默断流
+ros2 topic list -t
+ros2 topic info -v /scan
+ros2 topic hz /scan
+
+# 终端 C：启动 slam_toolbox 在线建图（必须使用仿真时钟）
 ros2 launch slam_toolbox online_async_launch.py use_sim_time:=true
 
-# 4. 终端 C: 启动键盘遥控缓慢绕场建图（完成后保存地图）
+# 终端 D：键盘遥控缓慢绕场建图，保存地图前先确认 TF 树完整
+ros2 run tf2_tools view_frames
 ros2 run turtlebot3_teleop teleop_keyboard
 ros2 run nav2_map_server map_saver_cli -f ~/my_map
 
-# 5. 关闭建图节点，启动 Nav2 导航与 RViz2，用 2D Pose Estimate 初始定位后发 Nav2 Goal
+# 检查地图文件已落盘，再录制一次导航话题包
+ls -lh ~/my_map.pgm ~/my_map.yaml
+ros2 bag record -o ~/nav_run /scan /odom /cmd_vel /tf /tf_static
+
+# 关闭建图节点后启动 Nav2，用 2D Pose Estimate 初始化再发 Nav2 Goal
 ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=true map:=$HOME/my_map.yaml
+
+# 导航结束后停止录制并检查包内话题与时长
+ros2 bag info ~/nav_run
 ```
 
-**交付验收物**：① 一张无明显重影的 `my_map.pgm` 地图；② 一份 `ros2 bag` 运行录像包；③ 一页工程复盘笔记（记录实际 QoS 策略、`view_frames` TF 树结构、Nav2 `inflation_radius` 与局部避障参数调整前后对比）。
+预期输出：`view_frames` 生成 PDF 且 `map → odom → base_link → laser` 无断链；`ros2 topic hz /scan` 持续输出约 `5–10 Hz`；`ros2 bag info` 列出 `/scan`、`/odom`、`/cmd_vel` 等话题；RViz2 中机器人能接受目标点并沿无碰撞路径到达。
+
+故意改错：在 Nav2 终端删掉 `use_sim_time:=true`，常报 `Extrapolation into the future` 或 TF 时间戳超前。原因是节点混用了墙上时钟与 Gazebo `/clock`；修法是把所有仿真节点统一设为 `use_sim_time:=true`，并确认 `/clock` 正在发布。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+ros2-nav-guard/
+├── bringup/           # launch、参数与仿真/真机拓扑
+├── missions/          # 航点任务与可取消状态机
+├── guard/             # 速度限幅、心跳租约与超时停车
+├── perception/        # 雷达/里程计 QoS 适配与健康检查
+├── config/            # ROS_DOMAIN_ID 与安全阈值
+├── tests/             # 仿真回归、故障注入与 bag 回放
+└── docs/              # TF 树、验收记录与回滚说明
+```
+
+分层职责：`missions` 只发目标点，不直接写电机；`guard` 是所有速度命令的唯一出口；`bringup` 只做装配和参数注入，便于仿真与真机复用。
+
+关键增量：给控制命令加“限幅 + 心跳租约 + 超时归零”，避免上层节点崩溃后小车仍按最后一条 `cmd_vel` 前进。
+
+```python
+from dataclasses import dataclass
+import time
+
+
+@dataclass
+class GuardState:
+    last_heartbeat: float
+    lease_s: float = 0.5
+    max_linear: float = 0.15
+    max_angular: float = 0.4
+
+
+def safe_cmd(state: GuardState, linear: float, angular: float, now: float) -> tuple[float, float]:
+    # 心跳过期时立即输出零速，绝不沿用上一条控制命令
+    if now - state.last_heartbeat > state.lease_s:
+        return 0.0, 0.0
+    # 对线速度和角速度分别限幅，防止上层误发大值
+    return (
+        max(-state.max_linear, min(state.max_linear, linear)),
+        max(-state.max_angular, min(state.max_angular, angular)),
+    )
+
+
+if __name__ == "__main__":
+    guard = GuardState(last_heartbeat=time.monotonic())
+    print("active:", safe_cmd(guard, 1.2, -0.9, guard.last_heartbeat))
+    print("expired:", safe_cmd(guard, 1.2, -0.9, guard.last_heartbeat + 1.0))
+```
+
+预期输出：`active: (0.15, -0.4)` 与 `expired: (0.0, 0.0)`。把 `lease_s` 改成 `-1` 后所有命令都会被拒绝，正是故意改错时应看到的保护行为。
+
+#### Lv3｜准上线加固（Production Readiness Gate）
+
+- 网络隔离：固定 `ROS_DOMAIN_ID`，跨机联调走隔离 VLAN；生产启用 DDS Security 与话题白名单，禁止把 DDS 发现端口无差别暴露到办公网。
+- 失效安全：急停、碰撞条和电机使能使用硬件回路；软件 `guard` 只做第二层限幅，超时、丢雷达或节点退出都必须输出零速。
+- 配置与密钥：ROS 参数和密钥放入 `config/` 的环境模板，仓库只提交 `.env.example`；不使用共享默认口令。
+- 可观测性：记录 `node`、`topic`、QoS、TF 时间戳与 `request_id`；日志脱敏，提供 `healthz` 等价话题/节点检查与 bag 回放复现。
+- 发布门禁：仿真回归覆盖断流、慢节点、坏 TF 和取消任务；版本镜像/参数可回滚，真机放行前保留低速空场验证签字。
+- 验收底线：任何软件异常都不能替代物理急停；仿真通过不代表现实摩擦、打滑和延迟已经验证，真机首测仍须手扶急停并架空车轮。
+
+可测验收：① 断开 `/scan` 后 0.5 秒内 `/cmd_vel` 归零；② bag 回放同一故障注入 3 次，保护逻辑与日志字段一致。
+简历写法：完成 ROS 2 导航仿真与看门狗门禁，注入断流故障 20 次实现 20/20 次零速停车，并输出 1 份 TF/QoS 排查报告。
 
 ---
 

@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -48,7 +47,7 @@
   </aside>
   <main class="main" id="mainContent">
     <p class="hero-sub">全前端/Node/Cocos/鸿蒙 ArkTS 共同底座 → 基础类型与收窄 → 泛型与工具类型 → strict 模式与类型安全边界</p>
-    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需先掌握现代 JavaScript 基础语法 · TypeScript 5.x</span></div><div class="pr-links"><a class="pr-link" href="../javascript-core-course/现代JavaScript核心编程_ES6_异步_DOM_事件循环教程.html">先学：JavaScript 核心编程 →</a></div></div>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需先掌握现代 JavaScript 基础语法 · TypeScript 5.x–7 演进 · 编译器锁定</span></div><div class="pr-links"><a class="pr-link" href="../javascript-core-course/现代JavaScript核心编程_ES6_异步_DOM_事件循环教程.html">先学：JavaScript 核心编程 →</a></div></div>
 <!-- ZTJH_ORIGIN_START -->
 <details class="ztjh-origin-card" open>
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2012–至今</span></summary>
@@ -586,6 +585,104 @@ function formatTodoResult(res: ApiRes&lt;Todo&gt;): string {
 // const result = await requestJson(&quot;/api/todos/1&quot;, isTodo);
 // console.log(formatTodoResult(result));</code></pre></div>
 <p><strong>错误写法 vs 正确写法</strong>：写成 <code>async function request&lt;T&gt;(url: string): Promise&lt;T&gt; { return (await fetch(url)).json() as T; }</code> 属于伪类型安全——服务端字段变更时依然静默放行并引发下游白屏。</p>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：在终端跑通一个零 <code>any</code> 的报价 API 客户端，亲眼看到合法响应、脏字段、超时和 <code>429</code> 都走同一套可判别 <code>Result</code>，而不是把异常丢给页面。</p>
+<p><strong>Lv1｜零基础最小版</strong></p>
+<p><strong>要求</strong>：Node.js 24+（可直接执行仅含可擦除类型的 <code>.ts</code>），或 TypeScript 5.4+；先建目录：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">mkdir ts-quote-client
+cd ts-quote-client</code></pre></div>
+<p>把下面保存为 <code>quote-client.ts</code>。本段只有类型、解析和一次请求，先不引入框架：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">type Result&lt;T&gt; =
+  | { ok: true; data: T }
+  | { ok: false; code: &quot;BAD_JSON&quot; | &quot;BAD_SHAPE&quot; | &quot;TIMEOUT&quot; | &quot;RATE_LIMIT&quot; };
+
+interface Quote {
+  sku: string;
+  priceCents: number;
+  currency: &quot;CNY&quot; | &quot;USD&quot;;
+}
+
+function parseQuote(value: unknown): Quote | null {
+  if (typeof value !== &quot;object&quot; || value === null) return null;
+  const row = value as Record&lt;string, unknown&gt;;
+  if (typeof row.sku !== &quot;string&quot; || row.sku.length === 0) return null;
+  if (!Number.isSafeInteger(row.priceCents) || (row.priceCents as number) &lt; 0) return null; // 金额必须是非负安全整数，边界处就挡住浮点分和小数分
+  if (row.currency !== &quot;CNY&quot; &amp;&amp; row.currency !== &quot;USD&quot;) return null;
+  return {
+    sku: row.sku,
+    priceCents: row.priceCents as number,
+    currency: row.currency,
+  };
+}
+
+async function loadQuote(fetcher: typeof fetch, url: string): Promise&lt;Result&lt;Quote&gt;&gt; {
+  try {
+    const response = await fetcher(url, { signal: AbortSignal.timeout(800) }); // 每次报价请求硬设 800 ms 超时，防止一个慢供应商拖垮整个聚合
+    if (response.status === 429) return { ok: false, code: &quot;RATE_LIMIT&quot; };
+    if (!response.ok) return { ok: false, code: &quot;BAD_SHAPE&quot; };
+    const raw: unknown = await response.json(); // 外部 JSON 先收口为 unknown，禁止未经校验就断言成业务 Quote
+    const quote = parseQuote(raw);
+    return quote ? { ok: true, data: quote } : { ok: false, code: &quot;BAD_SHAPE&quot; };
+  } catch (error) {
+    if (error instanceof SyntaxError) return { ok: false, code: &quot;BAD_JSON&quot; }; // 只把 JSON 语法损坏归为 BAD_JSON，网络和超时另走对应分支
+    return { ok: false, code: &quot;TIMEOUT&quot; };
+  }
+}
+
+const fakeFetch = async () =&gt;
+  new Response(JSON.stringify({ sku: &quot;A-01&quot;, priceCents: 1990, currency: &quot;CNY&quot; }), {
+    status: 200,
+    headers: { &quot;content-type&quot;: &quot;application/json&quot; },
+  });
+
+console.log(await loadQuote(fakeFetch, &quot;https://example.invalid/quote&quot;));</code></pre></div>
+<p><strong>运行</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">node quote-client.ts</code></pre></div>
+<p><strong>预期输出</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{ ok: true, data: { sku: &#x27;A-01&#x27;, priceCents: 1990, currency: &#x27;CNY&#x27; } }</code></pre></div>
+<p><strong>真实报错</strong>：若直接写 <code>const quote = (await response.json()) as Quote</code>，接口把 <code>priceCents</code> 改成字符串后页面会出现 <code>TypeError: quote.priceCents.toFixed is not a function</code>。原因是 <code>as</code> 只在编译期骗过编译器，不会验证网络输入。<strong>修法</strong>：把 <code>response.json()</code> 的结果声明为 <code>unknown</code>，只允许 <code>parseQuote</code> 收窄后进入业务层。</p>
+<p><strong>Lv2｜进阶升级</strong></p>
+<p><strong>目录</strong>（每个文件只承担一件事，后续换请求库不得改业务）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">ts-quote-client/
+├── src/contracts/quote.ts
+├── src/transport/http.ts
+├── src/policies/retry.ts
+├── src/client/quote-client.ts
+└── fixtures/quote-cases.json</code></pre></div>
+<p>在 <code>src/policies/retry.ts</code> 增加有限重试、抖动和 <code>Retry-After</code> 解析。关键增量如下，最多重试 2 次，只重试幂等 <code>GET</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">export interface RetryPolicy {
+  maxAttempts: number;
+  baseDelayMs: number;
+  maxDelayMs: number;
+}
+
+const sleep = (ms: number) =&gt; new Promise&lt;void&gt;((resolve) =&gt; setTimeout(resolve, ms));
+
+export async function withRetry&lt;T&gt;(
+  operation: (attempt: number) =&gt; Promise&lt;T&gt;,
+  shouldRetry: (value: T) =&gt; boolean,
+  policy: RetryPolicy,
+): Promise&lt;T&gt; {
+  let lastValue = await operation(1);
+  for (let attempt = 2; attempt &lt;= policy.maxAttempts; attempt += 1) {
+    if (!shouldRetry(lastValue)) return lastValue; // 业务成功或不可重试错误立即返回，不能让重试掩盖语义失败
+    const backoff = policy.baseDelayMs * 2 ** (attempt - 2); // 指数退避逐次摊开重试压力，避免限流时再次同步打爆上游
+    const jitter = Math.floor(Math.random() * 80); // 加入抖动，避免多个客户端在同一毫秒一起重放请求
+    await sleep(Math.min(policy.maxDelayMs, backoff + jitter)); // 用 maxDelayMs 给等待时间封顶，防止重试链路无限拉长
+    lastValue = await operation(attempt);
+  }
+  return lastValue;
+}
+
+export function retryAfterMs(header: string | null): number {
+  if (!header) return 0;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) &amp;&amp; seconds &gt;= 0) return seconds * 1000;
+  return 1000;
+}</code></pre></div>
+<p>把 <code>loadQuote</code> 中的响应头交给 <code>retryAfterMs</code>：<code>RATE_LIMIT</code> 返回时携带 <code>retryAfterMs</code>，调用方只在 <code>GET</code> 场景调用 <code>withRetry</code>；<code>400/401/403/404</code> 永不重试。<code>src/contracts/quote.ts</code> 用 discriminated union 暴露 <code>ok/code</code>，业务层不得再用 <code>as Quote</code>。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li>用 <code>.env.example</code> 只声明 <code>QUOTE_BASE_URL</code> 与 <code>QUOTE_TIMEOUT_MS</code>，把真实密钥、Cookie、Token 放 <code>.gitignore</code> 与密钥管理器；日志只打 <code>request_id</code>、状态码、耗时和脱敏后的 SKU。</li><li>每次请求生成 <code>request_id</code> 并透传 <code>traceparent</code>；<code>429</code>、超时、脏响应按类型计数，日志输出 JSON，字段禁止包含完整响应体。</li><li>客户端设置连接与总请求超时；单实例最多保留 3 次有限重试，<code>Retry-After</code> 超过 10 秒直接返回业务层，禁止无限退避拖垮线程池。</li><li><code>QUOTE_BASE_URL</code> 只允许 <code>https://</code>，拒绝用户可控 URL；响应体限制 64 KiB，校验字段长度与整数范围，服务端入参同样做白名单校验，错误码不泄露上游堆栈。</li><li>门禁固定执行 <code>tsc --noEmit</code>、禁止新增 <code>any</code>、禁止未处理的 <code>catch</code> 吞错；提交锁文件并记录 Node 与 TypeScript 版本，发布包保留上一版以便秒级回滚。</li><li><strong>验收 1</strong>：在 fixture 中混入缺字段、负价格、非 JSON、超时和 <code>429</code>，五类响应均返回明确 <code>code</code>，业务层 <code>any</code> 出现次数为 0。<strong>验收 2</strong>：连续 20 次 <code>429</code> 模拟仅重试 2 次且总等待时间有上限，<code>GET</code> 外的请求重试次数为 0。</li><li><strong>简历</strong>：为前端 API 层设计零 <code>any</code> 的运行时边界校验与有限重试机制，将 5 类异常统一为可判别 <code>Result</code>，降低上游抖动导致的页面白屏和重复请求。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
@@ -662,34 +759,34 @@ function isUser(v: unknown): v is User {
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-5-867" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-5-1003" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>新项目首日开启 <strong><code>strict: true</code> + <code>noUncheckedIndexedAccess: true</code> + <code>verbatimModuleSyntax: true</code></strong>，在编码期消灭绝大部分空值与模块导入隐患。</li><li>将 <code>any</code> 视作风险信号：外部 JSON 响应先接成 <strong><code>unknown</code></strong>，经 <strong>Zod / 严格类型守卫</strong> 校验后再进入业务强类型；同时牢记类型校验不替代 XSS 输出编码、CSRF 与服务端权限控制。</li><li>控制复杂度：日常收益最高的是<strong>可辨识联合 + <code>never</code> 穷尽检查 + <code>StrictOmit</code> + 常用工具类型</strong>，避免过度类型体操拖累团队可读性与编译速度。</li></ol>
-<h3 id="sec-5-872" class="sub-h3">二、常见问题与排查顺序</h3>
+<h3 id="sec-5-1008" class="sub-h3">二、常见问题与排查顺序</h3>
 <p>高频踩坑：满屏 <code>any</code> 与 <code>as</code> 强转掩盖错误；把后端 JSON 直接当可信类型；混淆 <code>||</code> 与 <code>??</code> 吞掉数字 <code>0</code> 或空字符串；改完类型未跑全量 <code>tsc --noEmit</code>。</p>
 <p>排查顺序：<strong>① 先读 TS 报错最末 1–2 行定位根因 → ② <code>tsconfig.json</code> 确认严格基线已开 → ③ 把 <code>any</code>/<code>!</code> 替换为 <code>unknown</code> + 守卫/早返回 → ④ 外部边界接入 Zod <code>.strict()</code> 并跑 <code>pnpm audit</code> 保障依赖安全 → ⑤ CI 必跑 <code>npx tsc --noEmit</code></strong>。</p>
-<h3 id="sec-5-877" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-5-1013" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <ul><li><strong>Zod / Valibot</strong>：一份 Schema 同时提供 TS 类型推导与运行时边界校验。</li><li><strong>TypeScript Playground</strong>：隔离验证复杂类型推导与生成最小复现。</li><li><strong><code>tsc --noEmit</code></strong>：CI 类型门禁，覆盖未打开文件与重命名连锁影响。</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：数据用可辨识联合，穷尽靠 <code>never</code> 兜底，边界用 <code>unknown</code> + Zod，提交前跑 <code>tsc --noEmit</code>。</blockquote>
-<h3 id="sec-5-885" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-5-1021" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>XSS</code></strong></td><td>Cross-Site Scripting</td><td>跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作</td></tr><tr><td><strong><code>ESM</code></strong></td><td>ECMAScript Modules</td><td>现代 JS 官方模块语法（<code>import / export</code>）</td></tr><tr><td><strong><code>DOM</code></strong></td><td>Document Object Model</td><td>浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面</td></tr><tr><td><strong><code>PR</code></strong></td><td>Pull Request</td><td>合并请求：提交代码前请队友审查改动再合入主分支</td></tr><tr><td><strong><code>LTS</code></strong></td><td>Long-Term Support</td><td>长期支持稳定版，生产项目优先选它</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>CSRF</code></strong></td><td>Cross-Site Request Forgery</td><td>跨站请求伪造：坏网站借已登录浏览器偷发请求</td></tr><tr><td><strong><code>CSP</code></strong></td><td>Content Security Policy</td><td>网页安全响应头，限制页面只能加载可信来源资源</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr><tr><td><strong><code>CJS</code></strong></td><td>CommonJS</td><td>Node.js 早期模块语法（<code>require / module.exports</code>）</td></tr></tbody></table></div>
-<h3 id="sec-5-904" class="sub-h3">精通级毕业验收项目与交付标准（TypeScript 零基础到类型体操与工程实战）</h3>
+<h3 id="sec-5-1040" class="sub-h3">精通级毕业验收项目与交付标准（TypeScript 零基础到类型体操与工程实战）</h3>
 <ul><li><strong>综合实战任务</strong>：独立交付一个包含表单校验、加载/空/报错态与移动端适配的小型静态/前端页面。核心检验术语：<code>JSON</code>、<code>IDE</code>、<code>API</code>、<code>XSS</code>。</li><li><strong>安全与边界红线</strong>：上线前校验资源相对路径大小写与第三方脚本依赖。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>浏览器零控制台报错，桌面与手机均无横向溢出，键盘可基本操作</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只画了“有数据”的理想图，一断网或输入空值就白屏</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-6"><h2>专题精修：TypeScript的关键判据与可复现验收</h2></section>
-<h3 id="sec-6-917" class="sub-h3">现行基线</h3>
+<h3 id="sec-6-1053" class="sub-h3">现行基线</h3>
 <ul><li>使用当前稳定 TypeScript 与 Node.js LTS；新项目开启 strict，并在运行时仍做输入校验。</li></ul>
-<h3 id="sec-6-921" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-6-1057" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>类型系统在编译期工作，不能替代 JSON、表单和网络输入的运行时校验。</li><li>避免滥用 any；不确定外部数据先用 unknown 再收窄。</li><li>不要用 as 强制断言掩盖结构不满足。</li></ul>
-<h3 id="sec-6-927" class="sub-h3">术语核对</h3>
+<h3 id="sec-6-1063" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>TS</td><td>TypeScript</td><td>JavaScript 的类型化超集</td></tr><tr><td>AST</td><td>Abstract Syntax Tree</td><td>抽象语法树</td></tr><tr><td>ESM</td><td>ECMAScript Modules</td><td>ES 模块</td></tr><tr><td>LSP</td><td>Language Server Protocol</td><td>语言服务器协议</td></tr><tr><td>DTO</td><td>Data Transfer Object</td><td>数据传输对象</td></tr><tr><td>SDK</td><td>Software Development Kit</td><td>软件开发工具包</td></tr></tbody></table></div>
-<h3 id="sec-6-938" class="sub-h3">最小验证命令</h3>
+<h3 id="sec-6-1074" class="sub-h3">最小验证命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">npx tsc --version
 # 预期：输出 TypeScript 编译器版本
 npx tsc --noEmit
 # 预期：类型检查通过，无错误输出
 npm test
 # 预期：运行项目测试并显示通过汇总</code></pre></div>
-<h3 id="sec-6-949" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-6-1085" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">类型检查链路</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ 类型检查链路                                                                   │
@@ -791,7 +888,6 @@ npm test
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "dev_ts_v1", "total": 25, "doneKey": "dev_ts_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

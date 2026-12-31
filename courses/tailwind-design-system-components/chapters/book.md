@@ -804,6 +804,126 @@ Figma Variables 导出 (JSON)
 治理重在清晰所有权、兼容策略与退出机制，而非堆叠冗长审批流程。
 </details>
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+**做什么**：扫描一份组件库清单，拦下缺 Owner、缺无障碍记录、零引用或没有迁移替代的弃用组件，并输出季度清理名单。
+
+最低版本：`Node.js 22.6+`（建议当前 LTS；类型擦除参数以 Node 官方最新文档为准）。建目录并创建文件：
+
+```bash
+mkdir design-system-guard && cd design-system-guard
+```
+
+完整代码 `tokens.ts`：
+
+```ts
+type Lifecycle = "experimental" | "stable" | "deprecated";
+type Component = {
+  name: string; owner: string; lifecycle: Lifecycle;
+  a11yChecked: boolean; usages: number; replacement?: string;
+};
+
+const inventory: Component[] = [
+  // 稳定组件必须有明确负责人和真实引用，防止“发布即失养”
+  { name: "Button", owner: "design-platform", lifecycle: "stable", a11yChecked: true, usages: 84 },
+  { name: "OldModal", owner: "design-platform", lifecycle: "deprecated", a11yChecked: true, usages: 9, replacement: "Dialog" },
+  // 实验组件允许先小范围试用，但不能伪装成全站稳定 API
+  { name: "CommandMenu", owner: "search-ui", lifecycle: "experimental", a11yChecked: true, usages: 3 },
+];
+
+function audit(list: Component[]) {
+  const violations: string[] = [];
+  for (const item of list) {
+    if (!item.owner.trim()) violations.push(`${item.name}: missing-owner`);
+    if (!item.a11yChecked) violations.push(`${item.name}: missing-a11y`);
+    if (item.lifecycle === "stable" && item.usages === 0) {
+      violations.push(`${item.name}: unused-stable`);
+    }
+    if (item.lifecycle === "deprecated" && !item.replacement) {
+      violations.push(`${item.name}: missing-replacement`);
+    }
+  }
+  const cleanup = list
+    .filter(item => item.lifecycle === "deprecated" && item.usages === 0)
+    .map(item => item.name);
+  return { violations, cleanup };
+}
+
+const result = audit(inventory);
+console.log(JSON.stringify(result));
+if (result.violations.length) process.exitCode = 1;
+```
+
+运行命令：`node --experimental-strip-types tokens.ts`
+
+预期输出（当前清单没有违规、没有零引用弃用项）：
+
+```json
+{"violations":[],"cleanup":[]}
+```
+
+**故意改错**：删掉 `OldModal` 的 `replacement` 后，进程退出码变为 `1`，输出 `OldModal: missing-replacement`；原因是弃用组件没有下家必须阻断；修法：补上替代组件 `Dialog` 后再进入迁移排期。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+design-system/
+├── package.json
+├── packages/{tokens,ui,icons}/src
+├── apps/admin/src/features/{orders,reports,shell}/ui
+├── stories/a11y/              # 键盘与对比度验收样例
+├── scripts/codemods/          # 旧 API 自动迁移脚本
+├── docs/deprecations/         # 下线窗口与责任人
+└── .github/workflows/design.yml
+```
+
+| 层 | 负责什么 | 不该放什么 |
+|---|---|---|
+| `tokens` | 颜色、间距、圆角与主题契约 | 业务文案与请求逻辑 |
+| `ui` | 可复用、可访问的组件行为 | 某后台专属页面状态 |
+| `apps` | 业务流程与页面编排 | 私自复制第三套按钮样式 |
+
+关键增量 `theme.css`：把 Token、Tailwind 主题变量和焦点可见性绑定成同一契约。
+
+```css
+@import "tailwindcss";
+
+@theme {
+  /* 颜色只在 Token 层定义，业务组件禁止再写十六进制散值 */
+  --color-brand-600: #155eef;
+  --color-brand-50: #eff6ff;
+  --radius-control: 0.625rem;
+  --shadow-focus: 0 0 0 3px rgb(21 94 239 / 0.25);
+}
+
+@layer components {
+  .ds-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    border-radius: var(--radius-control);
+    background: var(--color-brand-600);
+    color: white;
+  }
+  /* 键盘用户必须看见焦点，不能用 outline:none 隐藏操作反馈 */
+  .ds-button:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+}
+```
+
+#### Lv3｜准上线加固门禁（5 项）
+
+- **版本与密钥边界**：发布包只含公开 Token，实验开关用构建环境注入；私有 npm 凭据写入 CI Secret，仓库仅提供 `.env.example` 和 `.gitignore`。
+- **可访问与视觉回归**：每个 stable 组件固定跑键盘路径、焦点可见、WCAG 对比度与亮暗主题快照；Axe 失败或视觉差异超阈值即阻断合并。
+- **弃用生命周期**：deprecated 必须登记 Owner、替代 API、受影响仓库、迁移脚本与下线日期；公告期内每周统计引用，禁止无通知删除。
+- **供应链与构建门禁**：锁文件冻结安装，检查依赖许可证、包导出体积与重复 Token；生产包关闭源映射公开并保留可追溯版本号。
+- **回滚与可观测**：按语义化版本发布，保留上一稳定包和 Storybook 快照；灰度应用出现事件量或错误率异常时，逐级回到旧版本并对比渲染错误日志。
+- **可测验收**：① 注入一个缺替代组件的 deprecated 条目，治理脚本必须返回非零；② 同一业务页切换亮暗主题，键盘能到达所有按钮且焦点环清晰、组件包不重复生成颜色类。
+- 简历量化句：治理 48 个共享组件并统一 3 套 Token，将重复样式请求由 35% 降到 8%，弃用迁移回归缺陷降到 0。
+
 ### 附录 A：3 层 Token 规范模板
 
 | 层 | 例子 | 所有者 | 允许变化 |

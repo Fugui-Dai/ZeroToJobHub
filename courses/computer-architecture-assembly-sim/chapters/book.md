@@ -403,6 +403,167 @@ x86-64 与 ARM64 的指令宽度、字节序选择、对齐容忍、内存模型
 | 运行证据 | 为一个数组求和写出标量基准、自动向量化版本与平台说明，列出会让优化失效或产生兼容风险的边界 | 没有对照记录，只凭一次成功示例下结论 |
 | 生产风险 | 是否可观察、可限流、可回滚并已清理生命周期资源 | 隐藏失败、无限重试、无界队列或把正确性交给运气 |
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用约 60 行 Python 实现 RV32I 子集解释器，让机器码真正完成 `1+2+3+4+5=15`，同时看到 PC、周期、寄存器与越界访存检查如何对应硬件执行。
+
+**Lv1｜零基础最小版**
+
+**要求**：Python 3.11+，只用标准库。先建目录：
+
+```powershell
+mkdir rv32i-sim
+cd rv32i-sim
+```
+
+保存为 `rv32i.py`。编码辅助函数负责拼指令位域，`CPU.run` 按 opcode/funct3 取指执行，所有内存访问都先查边界：
+
+```python
+MEM_SIZE = 256
+def sext(v, bits):
+    sign = 1 << (bits - 1)
+    return (v ^ sign) - sign
+def i_insn(rd, rs1, imm, op=0x13, funct3=0):
+    return ((imm & 0xFFF) << 20) | (rs1 << 15) | (funct3 << 12) | (rd << 7) | op  # I 型立即数编码前先截到 12 位，避免负立即数污染操作码
+def r_insn(rd, rs1, rs2):
+    return (rs2 << 20) | (rs1 << 15) | (rd << 7) | 0x33
+def s_insn(rs2, rs1, imm):
+    return ((imm >> 5) << 25) | (rs2 << 20) | (rs1 << 15) | (2 << 12) | ((imm & 31) << 7) | 0x23
+def bne_insn(rs1, rs2, imm):
+    tail = ((imm >> 1) & 0xF) << 8 | ((imm >> 11) & 1) << 7
+    return (((imm >> 12) & 1) << 31 | ((imm >> 5) & 0x3F) << 25
+            | rs2 << 20 | rs1 << 15 | (1 << 12) | tail | 0x63)
+class CPU:
+    def __init__(self, program):
+        self.mem = bytearray(MEM_SIZE)
+        self.regs = [0] * 32
+        self.pc = 0
+        self.cycles = 0
+        for idx, word in enumerate(program):
+            self.mem[idx * 4:idx * 4 + 4] = word.to_bytes(4, "little")
+        self.limit = len(program) * 4
+
+    def load_word(self, address):
+        if address < 0 or address + 4 > MEM_SIZE:
+            raise MemoryError(f"load out of bounds: {address}")  # 取指和读写都做边界检查，越界地址不能在字节数组上静默回绕
+        return int.from_bytes(self.mem[address:address + 4], "little")
+
+    def store_word(self, address, value):
+        if address < 0 or address + 4 > MEM_SIZE:
+            raise MemoryError(f"store out of bounds: {address}")
+        self.mem[address:address + 4] = (value & 0xFFFFFFFF).to_bytes(4, "little")
+
+    def run(self):
+        while self.pc < self.limit:
+            insn = self.load_word(self.pc)
+            op, rd, f3 = insn & 0x7F, (insn >> 7) & 31, (insn >> 12) & 7
+            rs1, rs2, next_pc = (insn >> 15) & 31, (insn >> 20) & 31, self.pc + 4
+            if op == 0x13:
+                self.regs[rd] = (self.regs[rs1] + sext(insn >> 20, 12)) & 0xFFFFFFFF  # 立即数先符号扩展，结果再截回 RV32I 的 32 位宽度
+            elif op == 0x33 and f3 == 0:
+                self.regs[rd] = (self.regs[rs1] + self.regs[rs2]) & 0xFFFFFFFF
+            elif op == 0x23:
+                imm = sext(((insn >> 25) << 5) | ((insn >> 7) & 31), 12)
+                self.store_word(self.regs[rs1] + imm, self.regs[rs2])
+            elif op == 0x03 and f3 == 2:
+                self.regs[rd] = self.load_word(self.regs[rs1] + sext(insn >> 20, 12))
+            elif op == 0x63 and f3 == 1:
+                imm = (((insn >> 31) & 1) << 12 | ((insn >> 7) & 1) << 11
+                       | ((insn >> 25) & 0x3F) << 5 | ((insn >> 8) & 0xF) << 1)
+                if self.regs[rs1] != self.regs[rs2]:
+                    next_pc = (self.pc + sext(imm, 13)) & 0xFFFFFFFF
+            else:
+                raise ValueError(f"unsupported instruction: {insn:#010x}")
+            self.regs[0], self.pc = 0, next_pc  # 每周期强制 x0 归零并推进分支后的下一条 PC
+            self.cycles += 1
+
+program = [i_insn(1, 0, 0), i_insn(2, 0, 5), r_insn(1, 1, 2),
+           i_insn(2, 2, -1), bne_insn(2, 0, -8), s_insn(1, 0, 0),
+           i_insn(3, 0, 0), i_insn(4, 3, 0, 0x03, 2), i_insn(5, 0, 0)]
+cpu = CPU(program)
+cpu.run()
+print(f"x1={cpu.regs[1]} x4={cpu.regs[4]} pc={cpu.pc} cycles={cpu.cycles}")
+print(f"mem[0]={cpu.load_word(0)}")
+```
+
+**运行**：
+
+```powershell
+python rv32i.py
+```
+
+**预期输出**：
+
+```text
+x1=15 x4=15 pc=36 cycles=21
+mem[0]=15
+```
+
+**真实报错**：把 `lw` 的基址临时改成 `512`，程序会抛 `MemoryError: load out of bounds: 512`。原因是 RISC-V 访存按字节地址寻址，512 已越过 256 字节内存窗口；**修法**：在 load/store 统一做 `address + 4 <= MEM_SIZE` 校验，并在报告里输出触发 PC 和地址，而不是静默读到垃圾值。
+
+**Lv2｜进阶升级**
+
+**目录**（指令集、总线、Cache 与测试夹具各守一层，便于替换成更完整实现）：
+
+```text
+rv32i-sim/
+├── asm/program.py
+├── src/decode.py
+├── src/cpu.py
+├── src/memory.py
+├── src/cache.py
+└── tests/run_cases.py
+```
+
+给数据访问再加一层 16 字节直接映射 Cache，观察连续访问为何交替命中、跨步访问为何不断驱逐：
+
+```python
+from dataclasses import dataclass
+
+@dataclass
+class Line:
+    valid: bool = False
+    tag: int = 0
+    data: int = 0
+
+class DirectMappedCache:
+    def __init__(self, lines: int = 4, block_bytes: int = 16) -> None:
+        self.lines = [Line() for _ in range(lines)]
+        self.block_bytes = block_bytes
+        self.hits = 0
+        self.misses = 0
+
+    def access(self, address: int, value: int | None = None) -> int:
+        index = (address // self.block_bytes) % len(self.lines)  # 块号对行数取模得到直接映射的固定 Cache 行
+        tag = address // (self.block_bytes * len(self.lines))
+        line = self.lines[index]
+        if line.valid and line.tag == tag:  # 只有有效位为真且 tag 相同才算命中，冷启动不能误命中零值
+            self.hits += 1
+        else:
+            self.misses += 1
+            line.valid, line.tag, line.data = True, tag, value or 0  # 未命中时整行替换并写入新 tag，模拟直接映射无额外路选择
+        if value is not None:  # 有写入值时覆盖块内数据，纯读取保留原有值
+            line.data = value
+        return line.data
+
+cache = DirectMappedCache()
+for address in (0, 4, 8, 12, 64, 0):
+    cache.access(address, address)
+print({"hits": cache.hits, "misses": cache.misses})
+```
+
+上述访问输出命中 3 次、缺失 3 次：地址 0 填充 16 字节块后，同一块内的 4/8/12 都命中；地址 64 映射到同一行并把该行逐出，最后再访问 0 变成缺失。把这个统计接回 `CPU.load_word`，就能讲清“同一程序不同数据布局为何周期不同”。
+
+**Lv3｜准上线加固**
+
+- `.env.example` 只配置模拟器内存大小与步数上限，`.gitignore` 排除生成的镜像和日志；固定字节序 `little` 后写入报告，禁止依赖宿主机默认端序。
+- 每次运行记录 `run_id`、程序 SHA-256、步数与异常 PC；调试日志逐指令可开关，默认只输出结构化摘要，不把用户固件内容上传外部服务。
+- 执行设置指令数和周期上限，循环必须可中止；load/store 先做边界与 4 字节对齐检查，中断或异常退出时保存最新状态文件，恢复时从检查点继续。
+- 所有指令编码在解析前校验 opcode/funct3，未知指令立即失败；测试程序与数据由本地文件只读加载，不执行宿主命令，避免把不可信机器码变成本机代码执行。
+- CI 固定 Python 版本与测试向量，覆盖 addi/add、lw/sw、bne 跳转、越界访存、非法指令、符号扩展与端序；发行前保留上一版解释器，基准周期变化超过阈值需说明原因。
+- **验收 1**：给定程序得到 `x1=15`、`x4=15`、`pc=36`、`cycles=21`，写入内存后再读回一致。**验收 2**：越界 load/store 均抛带地址的异常，未知指令带 32 位编码失败，Cache 示例统计为 3 次命中、3 次缺失。
+- **简历**：用 Python 实现 RV32I 子集解释器与直接映射 Cache 模型，补齐指令编码、边界访存和逐周期追踪，能够解释程序结果、端序与缓存碰撞对周期数的影响。
+
 ## 附录
 
 ### 附录 A：延迟金字塔与性能代价速查表

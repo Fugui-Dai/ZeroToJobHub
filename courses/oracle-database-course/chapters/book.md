@@ -602,6 +602,140 @@ with oracledb.connect(user=os.environ["ORACLE_USER"], password=os.environ["ORACL
 4. 插入样本数据，验证 `'' IS NULL`、左闭右开 `DATE` 范围查询与 `ORDER BY id DESC FETCH FIRST 10 ROWS ONLY` 分页。
 5. 对比 `WHERE order_no = 1001`（数字隐式转换 → `TABLE ACCESS FULL`）与 `WHERE order_no = :no`（字符串绑定 → `INDEX UNIQUE/RANGE SCAN`）的 `DBMS_XPLAN` 输出。
 
+#### Lv1｜零基础最小版（Oracle Database，SQLcl/sqlplus）
+
+**做什么**：在练习 schema 中用整数“分”建订单与收款表，找出“已收款金额与订单应收不一致”的订单；版本以 Oracle 官方当前支持矩阵为准。
+
+```bash
+mkdir -p oracle-reconcile && cd oracle-reconcile
+sqlplus -v
+```
+
+把下面 SQL 保存为 `reconcile.sql`，在**专用练习用户**中通过 `sqlplus user/password@localhost:1521/FREEPDB1 @reconcile.sql` 执行：
+
+```sql
+-- 金额使用 NUMBER 整数分，避免浮点累计误差污染对账结论
+CREATE TABLE orders_demo (
+  order_id       VARCHAR2(32) PRIMARY KEY,
+  expected_cents NUMBER(14)   NOT NULL CHECK (expected_cents > 0)
+);
+
+-- 收款流水与订单一对多，后续按订单聚合再比较
+CREATE TABLE payments_demo (
+  payment_id  VARCHAR2(32) PRIMARY KEY,
+  order_id    VARCHAR2(32) NOT NULL,
+  paid_cents  NUMBER(14)   NOT NULL CHECK (paid_cents > 0),
+  status      VARCHAR2(16) NOT NULL,
+  CONSTRAINT fk_pay_order FOREIGN KEY (order_id)
+    REFERENCES orders_demo(order_id)
+);
+
+INSERT INTO orders_demo VALUES ('ORD-1001', 12900);
+INSERT INTO orders_demo VALUES ('ORD-1002', 8800);
+INSERT INTO orders_demo VALUES ('ORD-1003', 5000);
+
+INSERT INTO payments_demo VALUES ('PAY-1', 'ORD-1001', 12900, 'SUCCESS');
+INSERT INTO payments_demo VALUES ('PAY-2', 'ORD-1002', 5000, 'SUCCESS');
+INSERT INTO payments_demo VALUES ('PAY-3', 'ORD-1002', 3000, 'SUCCESS');
+INSERT INTO payments_demo VALUES ('PAY-4', 'ORD-1003', 5000, 'REFUNDED');
+COMMIT;
+
+WITH settled AS (
+  SELECT order_id, SUM(paid_cents) AS received_cents
+  FROM payments_demo
+  WHERE status = 'SUCCESS'
+  GROUP BY order_id
+)
+SELECT o.order_id,
+       o.expected_cents,
+       NVL(s.received_cents, 0) AS received_cents,
+       o.expected_cents - NVL(s.received_cents, 0) AS diff_cents,
+       CASE
+         WHEN o.expected_cents = NVL(s.received_cents, 0) THEN 'MATCH'
+         ELSE 'REVIEW'
+       END AS reconcile_status
+FROM orders_demo o
+LEFT JOIN settled s ON s.order_id = o.order_id
+ORDER BY o.order_id;
+```
+
+预期输出：
+
+```text
+ORD-1001  12900  12900      0 MATCH
+ORD-1002   8800   8000    800 REVIEW
+ORD-1003   5000      0   5000 REVIEW
+```
+
+**故意改错看坑**：漏写 `WHERE status = 'SUCCESS'` 会把退款流水算作实收，`ORD-1003` 被误判为匹配。原因是“发生过支付”不等于“资金已结算”；修法：按明确终态过滤，并在月结 SQL 中为状态口径加注释和回归样例。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+finance-db/
+├── db/
+│   ├── tables/              # 主键、外键、金额 CHECK 约束
+│   ├── indexes/             # 对账键与查询过滤列
+│   └── grants/              # 按角色最小授权
+├── sql/
+│   ├── reconcile.sql        # 只读对账报表
+│   └── merge_payments.sql   # 幂等 UPSERT
+├── procedures/              # 审计与重跑入口
+├── backup/                  # RMAN 策略与恢复验证
+└── reports/                 # 脱敏差异证据
+```
+
+| 分层 | 职责 | 失败边界 |
+| --- | --- | --- |
+| `db/tables/` + `db/indexes/` | 主键、外键、金额 CHECK 与对账键索引 | 缺约束或全表扫描的对账 SQL 不得上线 |
+| `sql/merge_payments.sql` | 以 `payment_id` 唯一键做幂等 MERGE | 余额与记账不相符时回滚整批 |
+| `db/grants/` | 按角色最小授权，区分只读与写入 | 业务账号不得拥有 DBA 或改任意表权限 |
+
+`sql/merge_payments.sql` 用业务主键做幂等入库，重复执行不会重复记账：
+
+```sql
+-- 目标表以 payment_id 唯一约束，网络重试时 MERGE 仍保持单行事实
+MERGE INTO payments_demo t
+USING (
+  SELECT 'PAY-3' AS payment_id,
+         'ORD-1002' AS order_id,
+         3000 AS paid_cents,
+         'SUCCESS' AS status
+  FROM dual
+) s
+ON (t.payment_id = s.payment_id)
+WHEN MATCHED THEN
+  UPDATE SET t.paid_cents = s.paid_cents,
+             t.status = s.status
+WHERE t.status <> 'SETTLED'
+WHEN NOT MATCHED THEN
+  INSERT (payment_id, order_id, paid_cents, status)
+  VALUES (s.payment_id, s.order_id, s.paid_cents, s.status);
+
+-- 校验同一支付单只存在一行，并可按订单重算终态金额
+SELECT order_id, COUNT(*) AS payment_rows, SUM(paid_cents) AS paid_total
+FROM payments_demo
+WHERE status = 'SUCCESS'
+GROUP BY order_id
+ORDER BY order_id;
+COMMIT;
+```
+
+预期输出包含 `ORD-1002` 的 `payment_rows=2`、`paid_total=8000`；再次执行后行数与金额不变。
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **配置隔离**：连接串、Wallet 目录和账号来自环境变量或安全配置，源码与日志不保存明文口令。
+- [ ] **可观测**：对账任务输出 `request_id`、批次号、处理行数、差异金额与耗时，日志对姓名、证件号脱敏。
+- [ ] **稳定性**：批量提交设大小上限，网络瞬断按幂等键重试；长查询设置资源组/超时，维护窗口外自动止损。
+- [ ] **安全底线**：应用账号只授予必需表权限，禁用共享高权限账号；SQL 全部绑定变量，审计表记录操作人和变更原因。
+- [ ] **备份恢复**：使用 RMAN 全量加归档日志，定期在隔离环境做时间点恢复验证；备份文件加密并异地保留。
+- [ ] **交付回滚**：DDL 变更按“扩展→迁移→切换→收缩”分开发布，失败时保留旧列并支持应用回退。
+
+**可测验收**：① 重复执行幂等入库 10 次，记录行数与 `paid_total` 均不增长；② 从练习库制造一笔差异后，报表准确列出订单号、应收、实收和差额。
+
+简历量化表述：设计 Oracle 对账与幂等入库链路，覆盖整单差额、退款过滤和重复提交场景，10 次重试保持 0 条重复流水。
+
 ---
 
 ## 附录

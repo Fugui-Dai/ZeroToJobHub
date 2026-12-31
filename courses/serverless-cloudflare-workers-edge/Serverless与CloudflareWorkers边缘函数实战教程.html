@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -66,7 +65,7 @@
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-serverless_cost_lab">🛠 VPS/Serverless 成本、冷启动检查与 Cron 翻译实验室</a></div>
     <h1 id="top" class="book-title">Serverless 与 Cloudflare Workers 边缘函数实战（28 课 + 2 附录）</h1>
 <blockquote class="callout"><strong>官方资料基线</strong>（核验 <code>2026-12</code>）：<a href="https://developers.cloudflare.com/workers/" target="_blank" rel="noopener noreferrer">Cloudflare Workers 文档</a> · <a href="https://developers.cloudflare.com/kv/" target="_blank" rel="noopener noreferrer">Workers KV</a> · <a href="https://developers.cloudflare.com/d1/" target="_blank" rel="noopener noreferrer">Cloudflare D1</a> · <a href="https://developers.cloudflare.com/r2/" target="_blank" rel="noopener noreferrer">Cloudflare R2</a> · <a href="https://docs.aws.amazon.com/lambda/" target="_blank" rel="noopener noreferrer">AWS Lambda 文档</a><br /><strong>计费与限额边界</strong>：各平台价格、免费额度、CPU/内存/请求限制会变化，任何数字都必须以官方最新控制台与计费页为准；本课给方法、估算口径与防爆开关，不承诺固定报价。</blockquote>
-<p>Serverless 不是“不用服务器”，而是把服务器、扩缩容和部分运维交给平台，按请求、执行时间或资源使用计费。它适合短时、事件驱动、弹性峰谷明显和边缘就近响应的流程；不适合长连接常驻计算、重型数据库事务、复杂本地文件系统或无法预测的长时间任务。这个判断必须用请求量、执行时长、内存、冷启动、故障恢复和账单账单上限一起验证。</p>
+<ul><li>Serverless 不是“不用服务器”，而是把服务器、扩缩容和部分运维交给平台，按请求、执行时间或资源使用计费。 它适合短时、事件驱动、弹性峰谷明显和边缘就近响应的流程；不适合长连接常驻计算、重型数据库事务、复杂本地文件系统或无法预测的长时间任务。</li><li>这个判断必须用请求量、执行时长、内存、冷启动、故障恢复和账单账单上限一起验证。</li></ul>
 <p>边缘函数的优势不只是“距离近”，还在于把路由、鉴权、缓存、重写、Webhook 与轻量 API 放到用户附近，减少回源。它同时带来严格运行时限制、分布式存储一致性、冷启动和账单失控风险。本课按“先理解平台模型，再设计边界，最后做成本与可靠性闭环”的顺序推进。</p>
 <div class="widget-embed" id="widget-serverless_cost_lab"><style>
 .slv_lab{--slv_bg:#fff8f2;--slv_card:#ffffff;--slv_text:#261a12;--slv_muted:#715b4d;--slv_line:#e1cdbd;--slv_acc:#f97316;--slv_acc2:#ffedd5;--slv_bad:#b91c1c;--slv_code:#2a170b;--slv_code_text:#ffedd5;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--slv_text);background:var(--slv_bg);border:1px solid var(--slv_line);border-radius:14px;padding:16px;line-height:1.6}
@@ -345,192 +344,338 @@ html:not([data-theme]) .slv_lab{--slv_bg:#fff8f2;--slv_card:#ffffff;--slv_text:#
 <hr />
 <section class="stage-banner" id="stage-1"><h2>阶段一：零基础——Serverless 真实边界与平台模型（第 1–5 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 Serverless、FaaS、BaaS 与边缘：先把词说清"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> Serverless、FaaS、BaaS 与边缘：先把词说清</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>FaaS（函数即服务）让你上传一段函数，平台负责实例生命周期、扩缩容、网络入口与运行环境，常见代表是 AWS Lambda、Cloudflare Workers、阿里云函数计算 FC、腾讯云云函数 SCF。BaaS 提供数据库、认证、对象存储、消息等托管能力，自己不一定是函数；边缘函数则把执行点放到离用户更近的节点，但受更严格的 CPU、内存和 API 限制。Serverless 是更宽泛的商业模式：按使用量付费、自动弹性、平台代管底层运维。</p>
+<p><strong>一句话：Serverless、FaaS、BaaS 与边缘：先把词说清。</strong></p>
+<ul><li>FaaS（函数即服务）让你上传一段函数，平台负责实例生命周期、扩缩容、网络入口与运行环境，常见代表是 AWS Lambda、Cloudflare Workers、阿里云函数计算 FC、腾讯云云函数 SCF。</li><li>BaaS 提供数据库、认证、对象存储、消息等托管能力，自己不一定是函数；边缘函数则把执行点放到离用户更近的节点，但受更严格的 CPU、内存和 API 限制。 Serverless 是更宽泛的商业模式：按使用量付费、自动弹性、平台代管底层运维。</li></ul>
 <p>它省掉的是“机器运维的固定成本”，不是“系统设计的复杂度”。你仍然要设计数据一致、权限、超时、重试、幂等、日志、密钥和发布；只是这些责任从“自己维护进程”转移为“与平台约束协作”。把传统单体直接搬上函数通常会遇到冷启动、无状态、连接数、超时、任务时长和本地文件系统问题；应先拆出事件驱动边界。</p>
 <p>用三个问题判断：请求/事件是否短时且可终止？数据是否能放到合适的外部存储或边缘存储？失败时能否安全重试并避免重复副作用？若请求要持续几小时、依赖大本地缓存或需要复杂事务，容器/虚拟机可能更便宜也更好排查。先承认适用范围，才能用 Serverless 的弹性而不是被它限制。</p>
-<p><strong>本课验收</strong>：用一张表列出你的业务中的静态站点、短 API、Webhook、图片处理、长连接实时通信，分别判断是否适合 FaaS/边缘，并写出理由。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>用一张表列出你的业务中的静态站点、短 API、Webhook、图片处理、长连接实时通信，分别判断是否适合 FaaS/边缘，并写出理由。</p>
 <p><em>(配图占位 P-214：常驻 VPS 闲置计费与 Serverless 按请求弹性扩缩、边缘节点执行对比，见页面底部占位卡)</em></p>
 <blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>VS Code / IntelliJ IDEA / PyCharm</strong>（按实际语言选用主流 IDE），<strong>勿用系统记事本编写代码</strong>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 FaaS 运行模型：事件、实例、无状态与扩缩容"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> FaaS 运行模型：事件、实例、无状态与扩缩容</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<p>函数通常由事件触发：HTTP 请求、对象存储事件、消息队列、定时器、数据库变更或平台调用。平台按并发需求创建实例，空闲后回收；同一个实例可能被多个请求复用，也可能随时消失。因此不要依赖进程内全局变量保存用户会话、任务进度或必须持久化的锁；内存缓存可以作为可丢失优化，但数据库/对象存储才是持久来源。冷启动正是“平台需要创建/唤醒实例”的代价。</p>
-<p>水平扩展看起来无限，但下游并不无限：数据库连接、Redis、第三方 API 配额、对象存储请求和日志费用都会成为瓶颈。无状态设计要配合连接复用、HTTP 连接池、排队/限流和重试幂等；扩缩容指标要看平台提供的并发、执行时长、错误与节流，不要只看请求数。平台并发上限也不是可以随意突破的资源，需提前申请/告警。</p>
+<p><strong>一句话：FaaS 运行模型：事件、实例、无状态与扩缩容。</strong></p>
+<ul><li>函数通常由事件触发：HTTP 请求、对象存储事件、消息队列、定时器、数据库变更或平台调用。 平台按并发需求创建实例，空闲后回收；同一个实例可能被多个请求复用，也可能随时消失。 因此不要依赖进程内全局变量保存用户会话、任务进度或必须持久化的锁；内存缓存可以作为可丢失优化，但数据库/对象存储才是持久来源。</li><li>冷启动正是“平台需要创建/唤醒实例”的代价。</li></ul>
+<ul><li>水平扩展看起来无限，但下游并不无限：数据库连接、Redis、第三方 API 配额、对象存储请求和日志费用都会成为瓶颈。 无状态设计要配合连接复用、HTTP 连接池、排队/限流和重试幂等；扩缩容指标要看平台提供的并发、执行时长、错误与节流，不要只看请求数。 平台并发上限也不是可以随意突破的资源，需提前申请/告警。</li></ul>
 <p>平台控制面常有异步重试、死信或目标投递机制。函数超时、抛错或返回非预期状态时，事件可能重投；这意味着一次用户操作可能被处理多次。把函数设计成“输入 ID、读取权威状态、幂等执行、记录结果”，而不是依赖“事件只来一次”。代码结构和数据库约束比平台宣传的“自动重试”更能保证正确性。</p>
-<p><strong>本课验收</strong>：写出一个函数从事件到实例再到实例回收的流程图，标出共享状态、超时和重试点；找出三个不能放进程内全局 Map 的数据。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>写出一个函数从事件到实例再到实例回收的流程图，标出共享状态、超时和重试点；找出三个不能放进程内全局 Map 的数据。</p>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 冷启动：为什么会慢，怎样减少"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【零基础必修】</span> 冷启动：为什么会慢，怎样减少</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
-<p>冷启动包括平台创建运行环境、加载代码与依赖、初始化模块、建立数据库/HTTP 客户端和完成预热请求等阶段。不同平台、运行时、代码体积、依赖数量和区域会造成不同耗时；边缘 V8 Isolate 通常比完整虚拟机启动快，但仍受脚本解析、包体积和顶层初始化影响。不要把“Wasm/边缘”当成绝对零冷启动，必须在你真实脚本、路由、鉴权和依赖下测首请求与 P95。</p>
-<p>优化顺序是：减小打包体积和依赖、避免顶层做网络请求/大 JSON 解析/重型加密初始化、把非关键逻辑延迟到首次需要、复用连接与客户端、给健康/预热路径设置轻量行为。不要把密钥或配置在模块初始化阶段反复读网络；使用平台注入变量或缓存并处理失败。代码分割在函数中可能增加复杂性和加载次数，收益要以测量为准。</p>
-<p>冷启动是概率和尾延迟问题，少量样本无法代表生产。测试要区分暖启动、首次调用、不同区域、不同包体积和并发突增；记录平台指标或自建计时，不要用本地开发服务器的时间冒充。若业务明确不能容忍尾延迟，考虑保留实例/预热（如果平台支持且计费可控）、把关键 API 放到常驻容器或缓存响应，而不是盲目购买更高规格。</p>
-<p><strong>本课验收</strong>：列出你的冷启动时间预算与三项优化，用相同路由比较“最小包”和“含重型依赖包”的首请求/P95；说明为什么单个快速样本不足以验收。</p>
+<p><strong>一句话：冷启动：为什么会慢，怎样减少。</strong></p>
+<ul><li>冷启动包括平台创建运行环境、加载代码与依赖、初始化模块、建立数据库/HTTP 客户端和完成预热请求等阶段。 不同平台、运行时、代码体积、依赖数量和区域会造成不同耗时；边缘 V8 Isolate 通常比完整虚拟机启动快，但仍受脚本解析、包体积和顶层初始化影响。</li><li>不要把“Wasm/边缘”当成绝对零冷启动，必须在你真实脚本、路由、鉴权和依赖下测首请求与 P95。</li></ul>
+<ul><li>优化顺序是：减小打包体积和依赖、避免顶层做网络请求/大 JSON 解析/重型加密初始化、把非关键逻辑延迟到首次需要、复用连接与客户端、给健康/预热路径设置轻量行为。 不要把密钥或配置在模块初始化阶段反复读网络；使用平台注入变量或缓存并处理失败。 代码分割在函数中可能增加复杂性和加载次数，收益要以测量为准。</li></ul>
+<ul><li>冷启动是概率和尾延迟问题，少量样本无法代表生产。 测试要区分暖启动、首次调用、不同区域、不同包体积和并发突增；记录平台指标或自建计时，不要用本地开发服务器的时间冒充。 若业务明确不能容忍尾延迟，考虑保留实例/预热（如果平台支持且计费可控）、把关键 API 放到常驻容器或缓存响应，而不是盲目购买更高规格。</li></ul>
+<h4 class="sub-h4">本课验收</h4>
+<p>列出你的冷启动时间预算与三项优化，用相同路由比较“最小包”和“含重型依赖包”的首请求/P95；说明为什么单个快速样本不足以验收。</p>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 区域、边缘与数据位置：距离近不等于数据近"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> 区域、边缘与数据位置：距离近不等于数据近</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
-<p>边缘节点离用户近，能减少 TLS、路由和静态命中延迟；但如果每次请求仍要访问中心数据库，数据往返可能比传统区域 API 更慢。边缘函数的最大价值往往是鉴权、重定向、缓存、A/B、Webhook 和读多写少的轻量接口；写入密集业务需要评估数据库地理位置、事务、一致性、备份与合规。选“全球边缘”之前先画请求与数据路径，别只看函数执行的毫秒数。</p>
-<p>数据放置涉及隐私和法规：用户在哪个区域产生数据、是否允许跨境传输、备份存在哪里、日志保留多久，都要和业务合规一起确认。不要把 KV/D1/R2 当作没有地域和复制策略的黑盒，读自己区域的旧数据可能正常，跨区域缓存却出现延迟或旧值。对强一致余额、库存和权限撤销，必须有权威数据库或明确的一致性方案，不能只依赖最终一致的边缘副本。</p>
+<p><strong>一句话：区域、边缘与数据位置：距离近不等于数据近。</strong></p>
+<ul><li>边缘节点离用户近，能减少 TLS、路由和静态命中延迟；但如果每次请求仍要访问中心数据库，数据往返可能比传统区域 API 更慢。 边缘函数的最大价值往往是鉴权、重定向、缓存、A/B、Webhook 和读多写少的轻量接口；写入密集业务需要评估数据库地理位置、事务、一致性、备份与合规。</li><li>选“全球边缘”之前先画请求与数据路径，别只看函数执行的毫秒数。</li></ul>
+<ul><li>数据放置涉及隐私和法规：用户在哪个区域产生数据、是否允许跨境传输、备份存在哪里、日志保留多久，都要和业务合规一起确认。 不要把 KV/D1/R2 当作没有地域和复制策略的黑盒，读自己区域的旧数据可能正常，跨区域缓存却出现延迟或旧值。</li><li>对强一致余额、库存和权限撤销，必须有权威数据库或明确的一致性方案，不能只依赖最终一致的边缘副本。</li></ul>
 <p>混合架构常更现实：静态资源与轻量鉴权在边缘，业务 API 与权威数据库在核心区域，图片/视频放对象存储和 CDN，异步任务进队列。核心服务暴露受控的 HTTPS 接口，边缘只缓存可公开且可失效的响应。测量要从真实用户位置出发，包含 DNS、TLS、边缘执行、回源和数据读取，不只测函数 CPU。</p>
-<p><strong>本课验收</strong>：为一个全球用户站点画边缘→核心数据库的请求路径，标出可缓存与不可缓存内容；比较“全边缘数据”和“边缘+核心库”的延迟/一致性风险。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>为一个全球用户站点画边缘→核心数据库的请求路径，标出可缓存与不可缓存内容；比较“全边缘数据”和“边缘+核心库”的延迟/一致性风险。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 第一个 Workers 项目：Request/Response、绑定与本地启动"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【零基础必修】</span> 第一个 Workers 项目：Request/Response、绑定与本地启动</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Cloudflare Workers 使用 Web 标准风格的 Fetch API：导出 <code>fetch(request, env, ctx)</code> 处理 Request 并返回 Response，<code>env</code> 提供 KV、D1、R2、Queues 与变量等绑定，<code>ctx.waitUntil</code> 用于不阻塞响应的收尾工作（仍受执行约束）。</p>
+<p><strong>一句话：第一个 Workers 项目：Request/Response、绑定与本地启动。</strong></p>
+<ul><li>Cloudflare Workers 使用 Web 标准风格的 Fetch API：导出 <code>fetch(request, env, ctx)</code> 处理 Request 并返回 Response，<code>env</code> 提供 KV、D1、R2、Queues 与变量等绑定，<code>ctx.waitUntil</code> 用于不阻塞响应的收尾工作（仍受执行约束）。</li></ul>
 <p>不同框架适配器与平台的 API 会有差异，初学先把原生 Worker 的输入、输出、绑定和错误返回跑通，再上框架。代码要明确 <code>Content-Type</code>、状态码、缓存头和错误体，不把所有异常都返回 200。</p>
-<p>本地开发用平台 CLI（如 Wrangler 的 dev）模拟绑定与路由，绑定种子数据放在本地配置中，不把真实密钥写进 <code>wrangler.toml</code>。生产变量使用平台 secret/环境配置，区分预览与生产；把本地/预览的 KV/D1/R2 资源命名空间和域名隔离，避免测试写入生产数据。用 <code>curl</code> 或测试客户端验证路由、冷启动计时、404/500 和 CORS（跨域资源共享），不依赖浏览器手工点。</p>
+<ul><li>本地开发用平台 CLI（如 Wrangler 的 dev）模拟绑定与路由，绑定种子数据放在本地配置中，不把真实密钥写进 <code>wrangler.toml</code>。 生产变量使用平台 secret/环境配置，区分预览与生产；把本地/预览的 KV/D1/R2 资源命名空间和域名隔离，避免测试写入生产数据。</li><li>用 <code>curl</code> 或测试客户端验证路由、冷启动计时、404/500 和 CORS（跨域资源共享），不依赖浏览器手工点。</li></ul>
 <p>部署前检查函数包体积、兼容日期、入口、绑定和路由；部署后先访问预览/灰度域名，查看日志与指标再切正式流量。把 <code>wrangler</code> 等平台 CLI 固定版本并纳入 CI，避免本地与云端行为差异。第一步的目标不是“全球高并发”，而是能在本地可控地复现请求、绑定和错误。</p>
-<p><strong>本课验收</strong>：用原生 Worker 实现一个返回 JSON 的健康/版本接口，绑定一个本地 KV 并验证读写；在预览环境完成部署检查，生产密钥不出现在仓库或日志。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>用原生 Worker 实现一个返回 JSON 的健康/版本接口，绑定一个本地 KV 并验证读写；在预览环境完成部署检查，生产密钥不出现在仓库或日志。</p>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：入门——边缘存储、队列与 API 边界（第 6–11 课）</h2></section>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 Workers 运行时与 API：能力是有边界的"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> Workers 运行时与 API：能力是有边界的</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Workers 运行时基于 V8 Isolate，支持 Fetch、Web Streams、Crypto、Intl、部分 Node 兼容 API与平台绑定，但不是完整 Node.js 进程；<code>fs</code>、任意原生模块、长驻线程和部分网络库不可用或行为不同。开始前查询目标兼容日期下支持的 API，尽量使用 Web 标准接口与平台绑定；引入不兼容依赖会带来构建失败或运行时难查的差异。代码应避免依赖本地磁盘、进程信号和模块级可变状态。</p>
-<p>CPU 时间、内存、子请求、请求体大小和连接数都有平台限制，执行时间不等于 HTTP 请求持续时间；流式响应可能允许在期限内传输更多数据，但 CPU 与生命周期限制仍存在。一个外部请求可能同时消耗子请求配额和响应时间，循环访问大量 URL 会迅速触发限制。使用子请求前做并发与超时预算，失败返回受控状态并记录依赖，不要把无限循环留给平台计费。</p>
-<p>运行时安全同样重要：不要执行来自用户的 <code>eval</code>/动态模块，不对不可信 URL 发起任意请求（防 SSRF），所有输入用 Zod/自定义校验解析。<code>ctx.waitUntil</code> 是收尾任务，不是无限后台线程；应在有限时间内完成并处理失败。把所有平台绑定当作外部 I/O，设计超时、重试与降级，而不是默认本地内存访问。</p>
-<p><strong>本课验收</strong>：列出你的 Worker 使用的运行时 API、绑定与子请求，检查是否有本地文件/Node 特有依赖；用超时与非法 URL 测试确认请求会安全失败。</p>
+<p><strong>一句话：Workers 运行时与 API：能力是有边界的。</strong></p>
+<ul><li>Workers 运行时基于 V8 Isolate，支持 Fetch、Web Streams、Crypto、Intl、部分 Node 兼容 API与平台绑定，但不是完整 Node.js 进程；<code>fs</code>、任意原生模块、长驻线程和部分网络库不可用或行为不同。</li><li>开始前查询目标兼容日期下支持的 API，尽量使用 Web 标准接口与平台绑定；引入不兼容依赖会带来构建失败或运行时难查的差异。 代码应避免依赖本地磁盘、进程信号和模块级可变状态。</li></ul>
+<ul><li>CPU 时间、内存、子请求、请求体大小和连接数都有平台限制，执行时间不等于 HTTP 请求持续时间；流式响应可能允许在期限内传输更多数据，但 CPU 与生命周期限制仍存在。 一个外部请求可能同时消耗子请求配额和响应时间，循环访问大量 URL 会迅速触发限制。</li><li>使用子请求前做并发与超时预算，失败返回受控状态并记录依赖，不要把无限循环留给平台计费。</li></ul>
+<ul><li>运行时安全同样重要：不要执行来自用户的 <code>eval</code>/动态模块，不对不可信 URL 发起任意请求（防 SSRF），所有输入用 Zod/自定义校验解析。 <code>ctx.waitUntil</code> 是收尾任务，不是无限后台线程；应在有限时间内完成并处理失败。 把所有平台绑定当作外部 I/O，设计超时、重试与降级，而不是默认本地内存访问。</li></ul>
+<h4 class="sub-h4">本课验收</h4>
+<p>列出你的 Worker 使用的运行时 API、绑定与子请求，检查是否有本地文件/Node 特有依赖；用超时与非法 URL 测试确认请求会安全失败。</p>
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 Workers KV：全球最终一致的键值缓存"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> Workers KV：全球最终一致的键值缓存</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>KV 适合配置、公开页面片段、功能开关、短时缓存和读多写少的实体，不适合强一致余额、库存锁、一次性验证码或需要复杂事务的数据。KV 写入是全球异步传播，不同节点短时间可能读到旧值，且写入通常比读取更慢/更受限制；读缓存时要把“可接受旧值”的业务窗口写清。需要即时撤销的 Token、黑名单或权限，不能仅靠 KV 的全球复制。</p>
-<p>键设计采用命名空间、环境、租户与版本，例如 <code>site:prod:config:v3</code>，避免用户可控输入拼出超长或碰撞键。值要序列化、压缩并限制大小，设置合理过期时间；大 JSON 拆成多个键会增加请求与不一致窗口，先把可缓存内容做成小而稳定。列表操作和扫描大量键成本高，业务不应依赖“列出所有键”实现核心分页；需要查询/排序时用 D1/外部数据库。</p>
+<p><strong>一句话：Workers KV：全球最终一致的键值缓存。</strong></p>
+<ul><li>KV 适合配置、公开页面片段、功能开关、短时缓存和读多写少的实体，不适合强一致余额、库存锁、一次性验证码或需要复杂事务的数据。 KV 写入是全球异步传播，不同节点短时间可能读到旧值，且写入通常比读取更慢/更受限制；读缓存时要把“可接受旧值”的业务窗口写清。</li><li>需要即时撤销的 Token、黑名单或权限，不能仅靠 KV 的全球复制。</li></ul>
+<ul><li>键设计采用命名空间、环境、租户与版本，例如 <code>site:prod:config:v3</code>，避免用户可控输入拼出超长或碰撞键。 值要序列化、压缩并限制大小，设置合理过期时间；大 JSON 拆成多个键会增加请求与不一致窗口，先把可缓存内容做成小而稳定。</li><li>列表操作和扫描大量键成本高，业务不应依赖“列出所有键”实现核心分页；需要查询/排序时用 D1/外部数据库。</li></ul>
 <p>缓存读取要做 fallback：KV 不存在或延迟高时回源，回源限制并发并缓存短 TTL；写入变更后不要假设所有节点立即刷新，使用版本化键或失效广播，并接受最终一致窗口。监控命中率、回源、TTL 和被拒绝写入；对写入冲突和并发编辑做版本校验，不能靠最后写入覆盖用户数据。</p>
-<p><strong>本课验收</strong>：为一个公开配置设计键、TTL、失效与回源流程；写两个测试证明 KV 旧值不会用于强一致权限判断，过期/版本变化后能平滑切换。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>为一个公开配置设计键、TTL、失效与回源流程；写两个测试证明 KV 旧值不会用于强一致权限判断，过期/版本变化后能平滑切换。</p>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 D1 SQLite：边缘数据库的甜点与边界"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> D1 SQLite：边缘数据库的甜点与边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p>D1 把 SQLite 兼容数据库放在 Cloudflare 边缘平台，适合轻业务 API、内容、用户配置、任务元数据与中小型关系数据；具体限制、复制读和写入位置以官方文档为准。SQLite 不是无限扩展的单机数据库：写入并发、事务时长、查询复杂度、跨区域延迟与备份恢复都要评估。高频写、跨区域强一致和复杂分析报表可能需要外部 PostgreSQL/MySQL 或专门数据服务。</p>
+<p><strong>一句话：D1 SQLite：边缘数据库的甜点与边界。</strong></p>
+<ul><li>D1 把 SQLite 兼容数据库放在 Cloudflare 边缘平台，适合轻业务 API、内容、用户配置、任务元数据与中小型关系数据；具体限制、复制读和写入位置以官方文档为准。 SQLite 不是无限扩展的单机数据库：写入并发、事务时长、查询复杂度、跨区域延迟与备份恢复都要评估。</li><li>高频写、跨区域强一致和复杂分析报表可能需要外部 PostgreSQL/MySQL 或专门数据服务。</li></ul>
 <p>Schema 与迁移要像生产数据库一样管理：唯一约束、外键、索引、版本迁移和回滚脚本不可省。写入前明确事务边界，使用参数绑定防止注入；批量写入分片并设置大小上限，不要在一个请求里提交百万行。读取路径要避免扫描和临时排序，按租户/时间建立索引，同时关注 SQLite 的查询计划与结果大小上限。</p>
 <p>D1 的复制/区域模型会影响一致性，读到的数据可能不是刚写入的最新值；需要强一致读时查所在主库或调整路由，不要把边缘缓存与数据库混为一谈。备份、导出与恢复演练要验证数据完整；对于隐私数据，检查保存位置与保留策略。把 D1 当作受约束的关系存储，而不是“无限免费 SQLite”。</p>
-<p><strong>本课验收</strong>：写一个带复合索引与唯一约束的 D1 业务表，比较跨区域读写延迟与一致性预期；模拟重复写入，确认唯一约束与应用错误映射有效。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>写一个带复合索引与唯一约束的 D1 业务表，比较跨区域读写延迟与一致性预期；模拟重复写入，确认唯一约束与应用错误映射有效。</p>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 R2 对象存储：文件、签名与零出站流量误区"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> R2 对象存储：文件、签名与零出站流量误区</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p>R2 提供 S3 兼容对象存储，适合图片、音视频、备份与静态资源；它没有传统对象存储那样按出站流量计费的简单印象，但存储、操作、请求和复制仍可能计费，具体以官方计费页为准。不要把“零 egress”理解成“免费无限流量”：大文件缓存、频繁列表、跨区复制、Worker 读取与生成缩略图都有成本和限制。设计前算清对象大小、写入频率、读取模式与生命周期。</p>
-<p>对象键使用随机 ID 与业务前缀，不把用户文件名直接当键，避免路径穿越、覆盖和泄露内部目录。上传可以使用签名 URL 或 Worker 代理；大文件分片/直传、Content-Type、大小上限、哈希和病毒扫描要在流程中完成。公开资源通过受控域名/CDN 暴露，私有资源用短期签名或受控下载；签名 URL 不写入日志和历史消息，防止撤销后仍可访问。</p>
+<p><strong>一句话：R2 对象存储：文件、签名与零出站流量误区。</strong></p>
+<ul><li>R2 提供 S3 兼容对象存储，适合图片、音视频、备份与静态资源；它没有传统对象存储那样按出站流量计费的简单印象，但存储、操作、请求和复制仍可能计费，具体以官方计费页为准。 不要把“零 egress”理解成“免费无限流量”：大文件缓存、频繁列表、跨区复制、Worker 读取与生成缩略图都有成本和限制。</li><li>设计前算清对象大小、写入频率、读取模式与生命周期。</li></ul>
+<ul><li>对象键使用随机 ID 与业务前缀，不把用户文件名直接当键，避免路径穿越、覆盖和泄露内部目录。 上传可以使用签名 URL 或 Worker 代理；大文件分片/直传、Content-Type、大小上限、哈希和病毒扫描要在流程中完成。</li><li>公开资源通过受控域名/CDN 暴露，私有资源用短期签名或受控下载；签名 URL 不写入日志和历史消息，防止撤销后仍可访问。</li></ul>
 <p>文件与数据库一致性由 outbox/队列补偿：先记录元数据，再上传或先上传后记录都要有失败恢复；删除记录与删除对象的顺序要可重试。存储桶设置生命周期、版本/回收与权限策略，备份对象单独保留；测试不能只验证上传成功，还要验证未授权、过期签名、删除补偿和超大文件拒绝。</p>
-<p><strong>本课验收</strong>：为头像或发票设计私有 R2 上传、下载和删除流程；验证匿名访问 403、签名过期、文件大小超限与数据库失败后的补偿重试。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>为头像或发票设计私有 R2 上传、下载和删除流程；验证匿名访问 403、签名过期、文件大小超限与数据库失败后的补偿重试。</p>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 Queues 与 Durable Objects：异步任务和协调状态的两种工具"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> Queues 与 Durable Objects：异步任务和协调状态的两种工具</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Cloudflare Queues 适合把事件交给异步消费者，削峰填谷并解耦第三方调用；消息有确认、重试、延迟与死信策略，但消费者仍要幂等和限制并发。消息体应小且版本化，传业务 ID 而非完整敏感对象；生产者在请求内快速写入数据库/队列，不在 HTTP 中等待长任务。重试次数、退避和死信查看要显式配置，不能对永久失败无限重投。</p>
-<p>Durable Objects 提供有状态的协调对象，适合实时房间、计数器、预约锁和短生命周期会话，但会引入状态存储、位置、迁移和平台限制，不能当通用数据库替代。选择前问：需要跨请求记忆吗？需要强协调还是只是缓存？状态丢失后能否从权威数据库恢复？如果用普通 KV 或 D1 就能完成，不要为了“新”增加有状态组件。</p>
+<p><strong>一句话：Queues 与 Durable Objects：异步任务和协调状态的两种工具。</strong></p>
+<ul><li>Cloudflare Queues 适合把事件交给异步消费者，削峰填谷并解耦第三方调用；消息有确认、重试、延迟与死信策略，但消费者仍要幂等和限制并发。 消息体应小且版本化，传业务 ID 而非完整敏感对象；生产者在请求内快速写入数据库/队列，不在 HTTP 中等待长任务。</li><li>重试次数、退避和死信查看要显式配置，不能对永久失败无限重投。</li></ul>
+<ul><li>Durable Objects 提供有状态的协调对象，适合实时房间、计数器、预约锁和短生命周期会话，但会引入状态存储、位置、迁移和平台限制，不能当通用数据库替代。 选择前问：需要跨请求记忆吗？ 需要强协调还是只是缓存？ 状态丢失后能否从权威数据库恢复？</li><li>如果用普通 KV 或 D1 就能完成，不要为了“新”增加有状态组件。</li></ul>
 <p>两者都要处理故障恢复：队列消费者成功处理但确认前崩溃会用幂等表避免重复，Durable Object 持久化状态要写清快照/日志与恢复路径。监控队列长度、最老消息、失败率和对象存储/延迟。异步系统的正确性不取决于“消息有没有丢”，而取决于重复、乱序、延迟与恢复时业务最终是否收敛。</p>
-<p><strong>本课验收</strong>：为邮件/图片生成任务设计 Queues 消息、重试和死信；说明何时该用 Durable Objects，写一个重复消息与重启后的幂等验证。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>为邮件/图片生成任务设计 Queues 消息、重试和死信；说明何时该用 Durable Objects，写一个重复消息与重启后的幂等验证。</p>
 <p><em>(配图占位 P-215：全球用户就近进入边缘 Worker 并访问 KV、D1 与 R2 存储，见页面底部占位卡)</em></p>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 混合架构：静态站 + 边缘 API + 托管库"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 混合架构：静态站 + 边缘 API + 托管库</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>推荐把静态资源交给 CDN/Workers Static Assets 或 R2 自定义域，边缘 Worker 负责路由重写、鉴权、缓存、A/B、重定向和轻量读 API，权威业务写入交给核心区域 API 与托管 PostgreSQL/MySQL。这样既利用边缘低延迟，又保留事务、备份、查询与合规能力。不要因为能写边缘就强迫核心业务也跨区域执行；先画数据流，找出“必须靠近用户”和“必须靠近数据”的部分。</p>
-<p>边缘调用核心 API 要使用鉴权、请求签名/短期令牌、超时、熔断与幂等键，服务间不要直接共享数据库密码。核心 API 返回可缓存的响应头，边缘只缓存公开或按用户明确分区的内容；Set-Cookie、Authorization 和个性化字段不能被错误缓存。回源失败时按业务选择 stale-if-error 或明确错误，不能返回旧权限数据。</p>
+<p><strong>一句话：混合架构：静态站 + 边缘 API + 托管库。</strong></p>
+<ul><li>推荐把静态资源交给 CDN/Workers Static Assets 或 R2 自定义域，边缘 Worker 负责路由重写、鉴权、缓存、A/B、重定向和轻量读 API，权威业务写入交给核心区域 API 与托管 PostgreSQL/MySQL。 这样既利用边缘低延迟，又保留事务、备份、查询与合规能力。</li><li>不要因为能写边缘就强迫核心业务也跨区域执行；先画数据流，找出“必须靠近用户”和“必须靠近数据”的部分。</li></ul>
+<ul><li>边缘调用核心 API 要使用鉴权、请求签名/短期令牌、超时、熔断与幂等键，服务间不要直接共享数据库密码。 核心 API 返回可缓存的响应头，边缘只缓存公开或按用户明确分区的内容；Set-Cookie、Authorization 和个性化字段不能被错误缓存。</li><li>回源失败时按业务选择 stale-if-error 或明确错误，不能返回旧权限数据。</li></ul>
 <p>发布链路要覆盖边缘脚本、核心 API、静态资源与数据库迁移四个版本。边缘版本回滚快但缓存/Service Worker 可能仍保留旧资源；用版本化静态路径、缓存清除与灰度流量验证。为全链路建立 trace ID，从边缘传到核心 API，再传到队列和日志，才能定位“用户看到慢/错”到底发生在哪一层。</p>
-<p><strong>本课验收</strong>：画出静态、边缘、核心 API、数据库和队列的混合图，标出缓存边界与数据所有权；写出一次边缘回源失败和权限撤销的降级策略。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>画出静态、边缘、核心 API、数据库和队列的混合图，标出缓存边界与数据所有权；写出一次边缘回源失败和权限撤销的降级策略。</p>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：进阶——冷启动、幂等与账单安全（第 12–17 课）</h2></section>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="plus" data-title="第 12 课 冷启动优化检查表：包、初始化与路由"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-plus">【进阶精通】</span> 冷启动优化检查表：包、初始化与路由</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>冷启动优化先用测量找瓶颈，再改代码。检查项包括：入口包是否包含开发依赖/大词典/未使用 SDK；顶层是否发起网络请求、读取大型 JSON、初始化密码库或创建大量对象；是否把重型管理路由和热点公开路由打进同一个入口；平台兼容日期和运行时是否引入额外加载；预览/生产区域是否一致。不要通过删掉错误处理或安全校验来省包体积。</p>
-<p>能延迟就延迟：按请求路径动态创建第三方客户端，使用 Web Crypto 或平台绑定替代超大库，把静态配置预生成到构建产物，复用可跨请求的连接但确保异常重置。不要把动态 <code>import()</code> 拆成几十个微小包造成瀑布加载；用真实冷启动采样判断收益。对体积极大的媒体/模型文件，考虑对象存储/CDN 或核心服务，不要塞进 Worker 脚本。</p>
+<p><strong>一句话：冷启动优化先用测量找瓶颈，再改代码。</strong></p>
+<ul><li>检查项包括：入口包是否包含开发依赖/大词典/未使用 SDK；顶层是否发起网络请求、读取大型 JSON、初始化密码库或创建大量对象；是否把重型管理路由和热点公开路由打进同一个入口；平台兼容日期和运行时是否引入额外加载；预览/生产区域是否一致。</li></ul>
+<ul><li>不要通过删掉错误处理或安全校验来省包体积。</li></ul>
+<ul><li>能延迟就延迟：按请求路径动态创建第三方客户端，使用 Web Crypto 或平台绑定替代超大库，把静态配置预生成到构建产物，复用可跨请求的连接但确保异常重置。 不要把动态 <code>import()</code> 拆成几十个微小包造成瀑布加载；用真实冷启动采样判断收益。</li><li>对体积极大的媒体/模型文件，考虑对象存储/CDN 或核心服务，不要塞进 Worker 脚本。</li></ul>
 <p>冷启动校验要同时看首次与 P95，分别测试公开路由、鉴权失败、缓存命中与回源；为优化前后保存相同环境的包大小、首字节和完整响应时间。若平台提供预热/保留并发，先核对计费与滥用风险；预热请求应无副作用并避免绕过限流。把冷启动预算写进 SLO，超过阈值的版本阻止继续放量。</p>
-<p><strong>本课验收</strong>：完成一张含包体积、顶层初始化、依赖加载、记忆化与路由拆分的检查表；用同一脚本优化一次并记录首请求/P95 前后变化。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>完成一张含包体积、顶层初始化、依赖加载、记忆化与路由拆分的检查表；用同一脚本优化一次并记录首请求/P95 前后变化。</p>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="plus" data-title="第 13 课 超时、重试与幂等：函数消失时请求还会回来"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-plus">【进阶精通】</span> 超时、重试与幂等：函数消失时请求还会回来</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
-<p>平台函数有最大执行时间，外部请求也应有更短超时；超时后函数可能被终止、事件被重投，用户可能重发。任何写操作要带客户端/业务幂等键或从唯一业务标识推导，服务端在数据库唯一约束/状态机下判断是否已执行；重试使用指数退避加抖动，只对可重试错误进行。函数内不要用无限 <code>while</code> 重试上游，平台会因执行时长和子请求计费惩罚你。</p>
+<p><strong>一句话：超时、重试与幂等：函数消失时请求还会回来。</strong></p>
+<ul><li>平台函数有最大执行时间，外部请求也应有更短超时；超时后函数可能被终止、事件被重投，用户可能重发。 任何写操作要带客户端/业务幂等键或从唯一业务标识推导，服务端在数据库唯一约束/状态机下判断是否已执行；重试使用指数退避加抖动，只对可重试错误进行。</li><li>函数内不要用无限 <code>while</code> 重试上游，平台会因执行时长和子请求计费惩罚你。</li></ul>
 <p>超时配置要分层：客户端→边缘、边缘→核心 API、核心 API→数据库/第三方，每层预算相加不能超过用户可接受上限。超时后不要假设上游没有写入；使用幂等键查询状态或写补偿任务。对异步事件，消息确认要在业务状态持久化之后，避免“确认后崩溃”造成丢失；处理成功但写状态失败时要让重试安全重入。</p>
 <p>失败分类是设计的一部分：参数错误不重试，限流按 Retry-After 等待，网络超时用幂等请求重试，认证过期刷新令牌但限制次数。日志记录尝试次数、错误类别和业务 ID，不记录密钥；监控重试率与死信数。用故障注入让上游延迟、返回 429、处理成功但响应丢失，验证最终只有一条业务结果。</p>
-<p><strong>本课验收</strong>：为“创建订单/发送邮件”写超时预算与幂等键，模拟成功响应丢失和重复事件；证明重试不会重复扣款或重复发送，并记录死信处置。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>为“创建订单/发送邮件”写超时预算与幂等键，模拟成功响应丢失和重复事件；证明重试不会重复扣款或重复发送，并记录死信处置。</p>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="plus" data-title="第 14 课 Webhook 验签与异步解耦：2xx 前要完成什么"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-plus">【进阶精通】</span> Webhook 验签与异步解耦：2xx 前要完成什么</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Webhook 来自外部系统，攻击者可以伪造请求、重放旧签名或发送超大 Body。验签应按服务商协议使用原始请求字节、密钥与时间戳，不能先 JSON 解析再重新字符串化；校验时间窗口、签名算法/版本和事件 ID。密钥放 Secret，不写进 Worker 代码；验签失败返回 4xx 且不把密钥/算法细节暴露。某些服务商要求快速 2xx，应先把事件写入可靠队列/数据库，再由后台任务处理，而不是在请求里做慢调用。</p>
-<p>即使验签通过也要幂等：上游可能重复投递同一条事件。落库时用事件 ID 唯一约束或业务状态版本，记录原始摘要和处理结果；处理顺序不保证，需根据业务时间/版本合并，不能盲目用最后到达覆盖状态。队列消费失败可重试，永久失败写入死信并告警；返回给上游的 2xx 只代表“已可靠接收”，不代表下游已完成，后台任务状态要对用户可见。</p>
+<p><strong>一句话：Webhook 验签与异步解耦：2xx 前要完成什么。</strong></p>
+<ul><li>Webhook 来自外部系统，攻击者可以伪造请求、重放旧签名或发送超大 Body。 验签应按服务商协议使用原始请求字节、密钥与时间戳，不能先 JSON 解析再重新字符串化；校验时间窗口、签名算法/版本和事件 ID。 密钥放 Secret，不写进 Worker 代码；验签失败返回 4xx 且不把密钥/算法细节暴露。</li><li>某些服务商要求快速 2xx，应先把事件写入可靠队列/数据库，再由后台任务处理，而不是在请求里做慢调用。</li></ul>
+<ul><li>即使验签通过也要幂等：上游可能重复投递同一条事件。 落库时用事件 ID 唯一约束或业务状态版本，记录原始摘要和处理结果；处理顺序不保证，需根据业务时间/版本合并，不能盲目用最后到达覆盖状态。</li><li>队列消费失败可重试，永久失败写入死信并告警；返回给上游的 2xx 只代表“已可靠接收”，不代表下游已完成，后台任务状态要对用户可见。</li></ul>
 <p>为避免恶意/故障流量拖垮数据库，Webhook 入口限制大小、速率和超时，并隔离队列；对无法解析但签名正确的事件保存最小审计信息。测试重复、乱序、旧时间戳、错误签名、巨大 Body 和下游超时；用对账任务定期查状态差异。不要把 webhook 当唯一事实源，必要时主动查询或对账。</p>
-<p><strong>本课验收</strong>：实现一个验签→入队→幂等处理的最小 Webhook；模拟重放三次只生成一条业务记录，并验证签名错误与超时会被安全拒绝或重试。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>实现一个验签→入队→幂等处理的最小 Webhook；模拟重放三次只生成一条业务记录，并验证签名错误与超时会被安全拒绝或重试。</p>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="plus" data-title="第 15 课 账单防爆：预算、并发、死循环与上游放大"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-plus">【进阶精通】</span> 账单防爆：预算、并发、死循环与上游放大</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Serverless 的钱包风险来自“代码自己召唤流量”：无限重试、递归调用、缓存未命中导致每次回源、用户上传触发无限图片处理、日志体积爆炸、跨区请求或外部 API 配额。上线前设置预算告警与硬上限、并发上限、单请求超时和最大子请求数；对队列消费设速率/并发与死信，对缓存设 TTL 与回源并发；日志设置采样与保留，不在正常路径打印完整 Body。</p>
-<p>建立单位成本模型：每 1,000 请求的平均执行时长、内存、子请求、存储读写与第三方费用；按峰值和灾难场景估算，不只看月平均。平台免费额度不是无限保险，多个环境/预览分支也会消耗资源；给测试/预览设置独立命名空间和预算。对异常增长看请求来源、路由、响应码、执行时长与重试曲线，先止血（限流/关闭入口/回滚）再定位。</p>
+<p><strong>一句话：账单防爆：预算、并发、死循环与上游放大。</strong></p>
+<ul><li>Serverless 的钱包风险来自“代码自己召唤流量”：无限重试、递归调用、缓存未命中导致每次回源、用户上传触发无限图片处理、日志体积爆炸、跨区请求或外部 API 配额。</li><li>上线前设置预算告警与硬上限、并发上限、单请求超时和最大子请求数；对队列消费设速率/并发与死信，对缓存设 TTL 与回源并发；日志设置采样与保留，不在正常路径打印完整 Body。</li></ul>
+<ul><li>建立单位成本模型：每 1,000 请求的平均执行时长、内存、子请求、存储读写与第三方费用；按峰值和灾难场景估算，不只看月平均。 平台免费额度不是无限保险，多个环境/预览分支也会消耗资源；给测试/预览设置独立命名空间和预算。 对异常增长看请求来源、路由、响应码、执行时长与重试曲线，先止血（限流/关闭入口/回滚）再定位。</li></ul>
 <p>不要把“按量付费”当作“随用随付就安全”：一个需要 30 秒的大文件处理应改为队列/容器或提前校验拒绝；循环调用外部 LLM/支付 API 要用令牌桶、预算、最大调用数与用户配额。计费告警要有负责人和升级路径，账务异常时能关闭功能而不影响健康检查。以官方计费文档为准定期复核价格与免费额度。</p>
-<p><strong>本课验收</strong>：为一个图片/回调 Worker 写预算告警、最大并发、超时、充值与日志采样策略；模拟循环重试与异常流量，证明系统在达到上限前会降级而非继续烧钱。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>为一个图片/回调 Worker 写预算告警、最大并发、超时、充值与日志采样策略；模拟循环重试与异常流量，证明系统在达到上限前会降级而非继续烧钱。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 边缘限流、WAF 与 DDoS：第一层要便宜且可观测"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> 边缘限流、WAF 与 DDoS：第一层要便宜且可观测</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>边缘最适合做第一层防护：按 IP、用户、API Key、路由和租户限流，拦截明显恶意路径、异常方法和已知签名攻击。限流算法根据业务选固定窗口、滑动窗口或令牌桶，多节点共享计数需要平台/存储支持；只用节点内存会让攻击分散到不同节点。WAF 规则要避免误伤正常客户端，先在日志/预览中观察再阻断，保留规则版本与审计。</p>
-<p>限流返回 429 与 Retry-After，认证失败返回 401、权限不足 403，5xx 与上游超时要分开监控。攻击期间不要把所有请求都写详细日志，采样与聚合重要字段，保护日志系统与预算。对关键写接口加幂等与业务配额，即使边缘过滤失效，核心数据库仍不被绕过；对登录/短信等滥用高风险入口使用多层限速和挑战机制。</p>
+<p><strong>一句话：边缘限流、WAF 与 DDoS：第一层要便宜且可观测。</strong></p>
+<ul><li>边缘最适合做第一层防护：按 IP、用户、API Key、路由和租户限流，拦截明显恶意路径、异常方法和已知签名攻击。 限流算法根据业务选固定窗口、滑动窗口或令牌桶，多节点共享计数需要平台/存储支持；只用节点内存会让攻击分散到不同节点。 WAF 规则要避免误伤正常客户端，先在日志/预览中观察再阻断，保留规则版本与审计。</li></ul>
+<ul><li>限流返回 429 与 Retry-After，认证失败返回 401、权限不足 403，5xx 与上游超时要分开监控。 攻击期间不要把所有请求都写详细日志，采样与聚合重要字段，保护日志系统与预算。 对关键写接口加幂等与业务配额，即使边缘过滤失效，核心数据库仍不被绕过；对登录/短信等滥用高风险入口使用多层限速和挑战机制。</li></ul>
 <p>边缘缓存可吸收只读流量，但缓存键要包含租户/身份差异，不能把“登录后页面”缓存给匿名用户。遇到攻击先保住可用性、阻断异常来源、启用静态降级或队列缓冲，再回溯；不要为了追查一个 IP 持续放大日志成本。规则、阈值与回滚开关要有 runbook。</p>
-<p><strong>本课验收</strong>：写出边缘限流键、阈值与 WAF 规则清单；模拟同一用户跨节点请求和正常办公网误伤，调整并记录 429/403/5xx 的可观测指标。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>写出边缘限流键、阈值与 WAF 规则清单；模拟同一用户跨节点请求和正常办公网误伤，调整并记录 429/403/5xx 的可观测指标。</p>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 可观测性：日志、指标与跨层追踪"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> 可观测性：日志、指标与跨层追踪</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>边缘日志要结构化，包含 request ID、版本、路由、状态、耗时、区域/节点标识、缓存命中与错误类别；不要把完整 Cookie/Authorization 或用户敏感信息写进日志。函数超时、平台内存/CPU 指标、子请求失败、队列长度、KV/D1/R2 延迟和回源状态要能从平台控制台或导出接口观察。日志采样能控成本，但错误和关键业务事件要保留足够样本。</p>
-<p>追踪要从浏览器/客户端 request ID 传到边缘 Worker、核心 API、数据库和队列消费者；不同平台要统一字段名和时钟（UTC），否则无法对齐。指标告警优先症状：5xx 比例、P95 首字节、队列最老消息、账单/请求量异常、冷启动超预算；每条告警写清楚检修路径和降级开关。不要把平台控制台的短暂空白当成系统无问题。</p>
+<p><strong>一句话：可观测性：日志、指标与跨层追踪。</strong></p>
+<ul><li>边缘日志要结构化，包含 request ID、版本、路由、状态、耗时、区域/节点标识、缓存命中与错误类别；不要把完整 Cookie/Authorization 或用户敏感信息写进日志。 函数超时、平台内存/CPU 指标、子请求失败、队列长度、KV/D1/R2 延迟和回源状态要能从平台控制台或导出接口观察。</li><li>日志采样能控成本，但错误和关键业务事件要保留足够样本。</li></ul>
+<ul><li>追踪要从浏览器/客户端 request ID 传到边缘 Worker、核心 API、数据库和队列消费者；不同平台要统一字段名和时钟（UTC），否则无法对齐。 指标告警优先症状：5xx 比例、P95 首字节、队列最老消息、账单/请求量异常、冷启动超预算；每条告警写清楚检修路径和降级开关。</li><li>不要把平台控制台的短暂空白当成系统无问题。</li></ul>
 <p>排障时按“入口→边缘→缓存→回源→数据→队列→上游”逐层看耗时，不要先猜代码。一次请求可能经历多次重试和缓存重建，记录尝试次数与 trace；对于异步事件，业务 ID 应能找到接收、排队、执行和结果。演练一次日志/追踪缺失场景，确保至少有请求 ID 和版本能缩小范围。</p>
-<p><strong>本课验收</strong>：为一条请求定义日志字段、三个核心指标和告警阈值；模拟回源慢与队列堆积，用证据区分边缘、核心 API 与数据层问题。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>为一条请求定义日志字段、三个核心指标和告警阈值；模拟回源慢与队列堆积，用证据区分边缘、核心 API 与数据层问题。</p>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：深入——本地仿真、发布与退出策略（第 18–22 课）</h2></section>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 本地仿真与 CI 自动发布：别把预览当生产"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> 本地仿真与 CI 自动发布：别把预览当生产</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Cloudflare Wrangler/Miniflare 等本地工具可以模拟 Worker 路由、KV/D1/R2/Queues 的基本行为，但本地仿真的网络延迟、区域复制、平台配额、真实 V8 限制和第三方服务不会完全等同生产。开发时用本地绑定做快速循环，提交前在预览/预发布环境用真资源做烟雾测试；关键流程至少包括绑定读写、路由重写、CORS、错误处理和队列重试。</p>
-<p>CI 流程按顺序执行：安装固定版本依赖、类型检查/构建、单元测试、打包体积检查、预览部署、烟雾请求、人工/自动批准后生产部署。权限上部署令牌只给 CI 的最小环境，不把账号全局 API Key 放在开发者电脑；不同分支只能写预览命名空间。构建产物记录 commit、版本、绑定与迁移版本，发布失败可定位是代码还是配置问题。</p>
+<p><strong>一句话：本地仿真与 CI 自动发布：别把预览当生产。</strong></p>
+<ul><li>Cloudflare Wrangler/Miniflare 等本地工具可以模拟 Worker 路由、KV/D1/R2/Queues 的基本行为，但本地仿真的网络延迟、区域复制、平台配额、真实 V8 限制和第三方服务不会完全等同生产。</li><li>开发时用本地绑定做快速循环，提交前在预览/预发布环境用真资源做烟雾测试；关键流程至少包括绑定读写、路由重写、CORS、错误处理和队列重试。</li></ul>
+<ul><li>CI 流程按顺序执行：安装固定版本依赖、类型检查/构建、单元测试、打包体积检查、预览部署、烟雾请求、人工/自动批准后生产部署。 权限上部署令牌只给 CI 的最小环境，不把账号全局 API Key 放在开发者电脑；不同分支只能写预览命名空间。</li><li>构建产物记录 commit、版本、绑定与迁移版本，发布失败可定位是代码还是配置问题。</li></ul>
 <p>不要用真实生产数据做预览测试；预览数据库/KV/R2 应是合成或脱敏副本。清理旧预览资源，防止未用工作区持续产生请求和存储费用。CI 里对 Worker 路由/缓存/静态资源做端到端断言，而不是只跑一个纯函数测试；对比本地与预览差异，必要时用线上探针/日志验证。</p>
-<p><strong>本课验收</strong>：写出一条从提交到预览再到生产的 CI 流程，包含体积门槛、预览烟雾与人工审批；证明预览凭据无法写生产绑定/域名。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>写出一条从提交到预览再到生产的 CI 流程，包含体积门槛、预览烟雾与人工审批；证明预览凭据无法写生产绑定/域名。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 环境、变量与秘密管理：预览/生产彻底隔离"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> 环境、变量与秘密管理：预览/生产彻底隔离</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
-<p>环境变量分三类：可公开配置（功能开关、API 版本）、绑定 ID（KV/D1/R2/队列命名空间）、秘密（第三方密钥、Webhook 签名密钥、数据库凭据）。公开配置可以随代码走，绑定与秘密按环境注入；预览、生产使用不同资源 ID 和域名，避免一次测试写入真实用户数据。不要在浏览器可下载的 JS 中嵌入任何服务端密钥，构建产物也要扫描。</p>
+<p><strong>一句话：环境、变量与秘密管理：预览/生产彻底隔离。</strong></p>
+<ul><li>环境变量分三类：可公开配置（功能开关、API 版本）、绑定 ID（KV/D1/R2/队列命名空间）、秘密（第三方密钥、Webhook 签名密钥、数据库凭据）。 公开配置可以随代码走，绑定与秘密按环境注入；预览、生产使用不同资源 ID 和域名，避免一次测试写入真实用户数据。</li><li>不要在浏览器可下载的 JS 中嵌入任何服务端密钥，构建产物也要扫描。</li></ul>
 <p>秘密需要定期轮换与撤销，Webhook 验签支持双密钥过渡；不要把秘密写进 Git、日志、异常消息和截图，使用平台 Secret 与 CI 变量。变量变更也要记录版本，变更后观察健康与权限；配置读取失败应 fail closed（拒绝关键请求）或明确降级，而不是使用空密钥继续处理支付/认证。</p>
 <p>对多环境结构做一次差异审计：路由、绑定、CORS、日志级别、限流阈值、缓存 TTL、队列并发、域名与迁移是否匹配。配置复杂时用代码/基础设施即配置生成并评审，但不要让“基础设施自动化”隐藏一个默认指向生产的变量。上线前用只读 smoke 脚本确认环境身份与版本。</p>
-<p><strong>本课验收</strong>：列出你项目所有绑定与秘密的归属/轮换周期；用一次错误环境模拟证明预览无法读取生产秘密、生产缺密钥会 fail closed。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>列出你项目所有绑定与秘密的归属/轮换周期；用一次错误环境模拟证明预览无法读取生产秘密、生产缺密钥会 fail closed。</p>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 迁移、版本与回滚：边缘发布不等于业务回滚"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 迁移、版本与回滚：边缘发布不等于业务回滚</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p>发布不是只上传 Worker 脚本：还包含 D1/核心数据库迁移、KV 数据格式、队列消息格式、静态资源版本、缓存规则和配置。迁移采用向前兼容：先部署能读旧新格式的 Worker，再写新格式/回填，最后移除旧路径；回滚代码时，数据库和缓存必须仍可被旧代码读取。D1/外部数据库变更要先备份并在副本演练。</p>
+<p><strong>一句话：迁移、版本与回滚：边缘发布不等于业务回滚。</strong></p>
+<ul><li>发布不是只上传 Worker 脚本：还包含 D1/核心数据库迁移、KV 数据格式、队列消息格式、静态资源版本、缓存规则和配置。 迁移采用向前兼容：先部署能读旧新格式的 Worker，再写新格式/回填，最后移除旧路径；回滚代码时，数据库和缓存必须仍可被旧代码读取。 D1/外部数据库变更要先备份并在副本演练。</li></ul>
 <p>静态资源使用内容哈希或版本路径，HTML/Worker 引用新版本，旧 CDN 缓存不会把新 JS 与旧 API 混在一起。缓存键带版本，回滚时清特定前缀或切换版本；不要执行无法撤销的全站清缓存作为首选。Worker 支持版本/灰度时按百分比放量并观察错误、P95、回源与账单，再扩大。</p>
 <p>回滚触发条件要预先写清：错误率阈值、核心业务流程失败、P95/冷启动超预算、数据不一致告警。回滚后还要处理已写入的新格式数据与已入队的新消息，必要时双读/迁移补偿。发布记录包含版本、绑定、迁移、变更人与验证证据，不要只留一条“已部署”。</p>
-<p><strong>本课验收</strong>：为一个“API 与 D1 schema 同步变更”写发布、灰度和回滚步骤；模拟旧 Worker 读取新数据结构时仍可工作，或明确阻止不兼容上线。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>为一个“API 与 D1 schema 同步变更”写发布、灰度和回滚步骤；模拟旧 Worker 读取新数据结构时仍可工作，或明确阻止不兼容上线。</p>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课 多区域一致性与隐私：性能题也是合规题"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-plus">【进阶精通】</span> 多区域一致性与隐私：性能题也是合规题</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
-<p>边缘读取很快，但用户数据可能被复制到多地；哪些数据允许跨境、允许保留多久、哪些日志可存，必须依据适用法律和公司政策评估。把个人数据放进 KV/D1/R2 前先做数据分类与保留策略，敏感字段最小化、脱敏/加密、访问审计；不要把“边缘加速”当绕开合规的理由。这里不提供法律结论，实际合规需组织法务/安全确认。</p>
+<p><strong>一句话：多区域一致性与隐私：性能题也是合规题。</strong></p>
+<ul><li>边缘读取很快，但用户数据可能被复制到多地；哪些数据允许跨境、允许保留多久、哪些日志可存，必须依据适用法律和公司政策评估。 把个人数据放进 KV/D1/R2 前先做数据分类与保留策略，敏感字段最小化、脱敏/加密、访问审计；不要把“边缘加速”当绕开合规的理由。 这里不提供法律结论，实际合规需组织法务/安全确认。</li></ul>
 <p>一致性上区分强一致、读己之写和最终一致：余额/库存/权限撤销通常需要权威中心或明确序列化；公开配置、目录和缓存可最终一致。边缘节点可能读到旧版本，写后读需走中心或在响应中返回版本供客户端确认。数据分区/租户路由要避免同一用户的写入漂在两个区域，冲突解决策略（时间戳不够可靠）要预先定义。</p>
 <p>多区域故障与备份：确认 R2/D1/队列的复制与恢复边界，演练区域不可用时的降级（只读/排队/错误提示）。监控跨区延迟、复制滞后和失败率；不要把全球单点隐藏在一个“全球服务”名字后面。对用户可见的隐私政策、数据删除和导出请求要有可执行流程，日志/缓存/备份都能清理或说明保留期。</p>
-<p><strong>本课验收</strong>：给一组数据标注强/最终一致与地域要求；设计一次权限撤销和区域故障降级，证明不会用旧副本继续授权或静默丢写。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>给一组数据标注强/最终一致与地域要求；设计一次权限撤销和区域故障降级，证明不会用旧副本继续授权或静默丢写。</p>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 什么时候不该用 Serverless：退出与混合路线"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-plus">【进阶精通】</span> 什么时候不该用 Serverless：退出与混合路线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>遇到长时任务、稳定高流量、可预测 CPU、重数据库事务、需要本地磁盘/GPU/特殊二进制、超低尾延迟或复杂网络拓扑时，容器/虚拟机/专用服务可能更便宜、更可控。Serverless 的冷启动、配额、调试黑盒、运行时不兼容与账单尖峰也是真实成本。不要因为团队“都在用”就把不适合的负载塞进函数；选型的核心是最小总成本，包括开发、排障、迁移与锁定风险。</p>
+<p><strong>一句话：什么时候不该用 Serverless：退出与混合路线。</strong></p>
+<ul><li>遇到长时任务、稳定高流量、可预测 CPU、重数据库事务、需要本地磁盘/GPU/特殊二进制、超低尾延迟或复杂网络拓扑时，容器/虚拟机/专用服务可能更便宜、更可控。 Serverless 的冷启动、配额、调试黑盒、运行时不兼容与账单尖峰也是真实成本。</li><li>不要因为团队“都在用”就把不适合的负载塞进函数；选型的核心是最小总成本，包括开发、排障、迁移与锁定风险。</li></ul>
 <p>常见退出路线是混合：边缘保留缓存/鉴权/路由，核心计算迁到常驻服务，队列异步化解耦；或先保留 FaaS 处理事件，重任务转容器。迁移前抽象业务逻辑与平台绑定，定义接口和幂等边界，避免每个函数都直接依赖平台私有 API。数据先从边缘复制迁回权威库或分区，变更期间双写/对账，不能直接切流量造成丢失。</p>
 <p>Exit Plan 要记录触发条件（账单、P95、平台限额、合规变化）、迁移步骤、数据导出/备份、DNS/缓存切换与回滚。平台锁定不可怕，未评估的锁定才可怕；在架构评审中比较 FaaS、容器与托管数据库的三年总成本，而不是只算一张月账单。</p>
-<p><strong>本课验收</strong>：为当前业务写一份“继续 Serverless / 迁出 / 混合”的比较表，包含触发条件与 30 天迁移步骤；指出退出后哪些边缘能力仍需保留。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>为当前业务写一份“继续 Serverless / 迁出 / 混合”的比较表，包含触发条件与 30 天迁移步骤；指出退出后哪些边缘能力仍需保留。</p>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段五：精通——成本模型、可靠性与交付（第 23–28 课）</h2></section>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="career" data-title="第 23 课 单位经济与成本模型：按请求、时长、存储和请求网络分别算"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-career">【求职考证】</span> 单位经济与成本模型：按请求、时长、存储和请求网络分别算</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
-<p>建立成本模型时把请求数、平均/P95 执行时长、每次请求的子请求、CPU/内存规格、缓存回源、KV/D1/R2 读写、队列消息、日志体积、静态请求和第三方 API 分开。Serverless 的免费额度可能掩盖小流量阶段的成本，生产峰值和异常攻击才是压力测试；不要照搬别人的月账单，先用自己的流量分布与动态计费口径计算。每个平台价格都会变，以官方最新文档为准。</p>
+<p><strong>一句话：单位经济与成本模型：按请求、时长、存储和请求网络分别算。</strong></p>
+<ul><li>建立成本模型时把请求数、平均/P95 执行时长、每次请求的子请求、CPU/内存规格、缓存回源、KV/D1/R2 读写、队列消息、日志体积、静态请求和第三方 API 分开。</li><li>Serverless 的免费额度可能掩盖小流量阶段的成本，生产峰值和异常攻击才是压力测试；不要照搬别人的月账单，先用自己的流量分布与动态计费口径计算。 每个平台价格都会变，以官方最新文档为准。</li></ul>
 <p>把成本换算成单位经济：每 1,000 个下单、每 GB 图片处理、每 1 万次登录的成本与毛利率。找出对数增长不敏感的函数与随请求线性增长的依赖，优先优化高占比项：减少无谓回源/执行时长、给慢路径异步化、压缩/延迟加载、提升缓存命中。缓存失效/写放大可能使“省钱优化”反而增加请求，必须用监控验证。</p>
 <p>设置预算告警、异常请求告警和硬上限，并记录预算负责人；对预览/测试环境设更低上限。不要用无限免费层承担商业承诺，也不要为了省钱关闭错误日志和重试保护。成本优化和可靠性是权衡，给出可接受 SLO 与最坏账单范围后再决策。</p>
-<p><strong>本课验收</strong>：用一组假设请求/时长/存储数据算出一张月度成本表与 10 倍流量敏感性分析；写出三个最有效降本动作及其风险，数字注明以平台最新页为准。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>用一组假设请求/时长/存储数据算出一张月度成本表与 10 倍流量敏感性分析；写出三个最有效降本动作及其风险，数字注明以平台最新页为准。</p>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课 安全边界与多租户：边缘是入口，不是信任终点"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-career">【求职考证】</span> 安全边界与多租户：边缘是入口，不是信任终点</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
-<p>边缘可以降低攻击面，但所有输入仍不可信：URL、Header、Cookie、Webhook Body、文件与队列消息都要校验。认证用短期令牌/会话，密钥在平台 Secret，不写进客户端或日志；资源授权要检查租户与所有权，不能因为执行点在边缘就默认安全。跨租户缓存键、KV 前缀、R2 路径和 D1 查询都要带租户隔离，测试“改 tenant_id”与“猜测资源 ID”。</p>
+<p><strong>一句话：安全边界与多租户：边缘是入口，不是信任终点。</strong></p>
+<ul><li>边缘可以降低攻击面，但所有输入仍不可信：URL、Header、Cookie、Webhook Body、文件与队列消息都要校验。 认证用短期令牌/会话，密钥在平台 Secret，不写进客户端或日志；资源授权要检查租户与所有权，不能因为执行点在边缘就默认安全。</li><li>跨租户缓存键、KV 前缀、R2 路径和 D1 查询都要带租户隔离，测试“改 tenant_id”与“猜测资源 ID”。</li></ul>
 <p>多租户限流按用户/租户/API Key 组合，配额变更要审计；对导出、支付、后台管理设置第二层授权与操作记录。SSRF、开放重定向、路径穿越、缓存投毒、CORS 误配与 XSS 在边缘同样存在：出站请求只允许白名单域名并防内网，重定向只允许站内或确认域名，上传资源隔离，HTML 输出用正确编码。</p>
 <p>安全发布包括依赖扫描、构建产物密钥扫描、权限最小化和回滚开关。日志/Trace 不记录敏感值；错误响应不返回平台内部信息。把资产、信任边界、数据流画出来，做一次威胁建模：谁能调用、能写什么、失败会泄露什么、如何撤销。安全结论要有负面测试证据，不靠“用了边缘所以安全”。</p>
-<p><strong>本课验收</strong>：为多租户 Worker 写缓存键、绑定查询、限流与密钥清单；完成越权、缓存串租户、SSRF 和开放重定向四个负面测试，记录拒绝行为。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>为多租户 Worker 写缓存键、绑定查询、限流与密钥清单；完成越权、缓存串租户、SSRF 和开放重定向四个负面测试，记录拒绝行为。</p>
 </div></article>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="career" data-title="第 25 课 可靠性、SLO 与降级：依赖慢时还能给用户什么"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-career">【求职考证】</span> 可靠性、SLO 与降级：依赖慢时还能给用户什么</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
-<p>把系统拆成用户可理解的关键流程，分别定义 SLO：登录可用率、下单成功率、回调处理延迟、图片处理完成时间；故障时看错误预算，不要只追“单次请求成功”。平台承诺的可用性不等于你的业务可用，数据库、第三方、错误发布和配置错误仍会拉低体验。对每个关键依赖准备超时、有限重试、熔断和降级：读可返回缓存/静态、写可进入可靠队列、不可用则明确提示稍后重试。</p>
-<p>降级要安全可逆：关闭非关键推荐/图片处理保护主站，关闭写操作时必须防止丢单或假成功；缓存旧权限不能继续授权，应返回请重试/登录。失败消息和 UI 文案清晰，不把用户引向重复提交；请求 ID 让客服/日志能追踪。通过混沌式测试注入数据库延迟、队列满、第三方 429、区域异常与部署回滚，验证降级而不是只画图。</p>
+<p><strong>一句话：可靠性、SLO 与降级：依赖慢时还能给用户什么。</strong></p>
+<ul><li>把系统拆成用户可理解的关键流程，分别定义 SLO：登录可用率、下单成功率、回调处理延迟、图片处理完成时间；故障时看错误预算，不要只追“单次请求成功”。 平台承诺的可用性不等于你的业务可用，数据库、第三方、错误发布和配置错误仍会拉低体验。</li><li>对每个关键依赖准备超时、有限重试、熔断和降级：读可返回缓存/静态、写可进入可靠队列、不可用则明确提示稍后重试。</li></ul>
+<ul><li>降级要安全可逆：关闭非关键推荐/图片处理保护主站，关闭写操作时必须防止丢单或假成功；缓存旧权限不能继续授权，应返回请重试/登录。 失败消息和 UI 文案清晰，不把用户引向重复提交；请求 ID 让客服/日志能追踪。 通过混沌式测试注入数据库延迟、队列满、第三方 429、区域异常与部署回滚，验证降级而不是只画图。</li></ul>
 <p>可用性还需容量与配额管理：准备并发上限、队列积压阈值、冷启动预算、成本告警和人工升级路径。周末/活动前预热可缓存内容，但不预热会写副作用的接口；发布避开高峰并保留回滚。复盘关注 MTTR 与预防措施，不夸大“永不宕机”。</p>
-<p><strong>本课验收</strong>：写出一份关键流程 SLO 与三类依赖故障的降级矩阵；演练一次权限服务/数据库超时，确认用户得到安全结果且队列最终收敛。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>写出一份关键流程 SLO 与三类依赖故障的降级矩阵；演练一次权限服务/数据库超时，确认用户得到安全结果且队列最终收敛。</p>
 </div></article>
 <article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="career" data-title="第 26 课 性能调优：核心路径、缓存与冷启动一起看"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-career">【求职考证】</span> 性能调优：核心路径、缓存与冷启动一起看</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
-<p>性能先从用户路径找最长板：DNS/TLS、边缘执行、回源、D1/KV/R2、外部 API、序列化、流式传输。对每个环节测 P50/P95/P99 和请求量，不要只看 Worker CPU；边缘执行 5 毫秒但回源 500 毫秒，优化脚本没有意义。把可缓存静态内容放近、给公开响应正确 Cache-Control/ETag、减少子请求串行瀑布与过大响应，缓存键和失效策略必须正确。</p>
+<p><strong>一句话：性能调优：核心路径、缓存与冷启动一起看。</strong></p>
+<ul><li>性能先从用户路径找最长板：DNS/TLS、边缘执行、回源、D1/KV/R2、外部 API、序列化、流式传输。 对每个环节测 P50/P95/P99 和请求量，不要只看 Worker CPU；边缘执行 5 毫秒但回源 500 毫秒，优化脚本没有意义。</li><li>把可缓存静态内容放近、给公开响应正确 Cache-Control/ETag、减少子请求串行瀑布与过大响应，缓存键和失效策略必须正确。</li></ul>
 <p>冷启动治理和常驻优化要平衡：减少包体、延迟初始化、把重依赖/重计算移到核心服务，必要时调整区域或保留策略。数据库查询看索引、投影和批量写入，避免在 Worker 中循环调用 D1/R2 造成子请求和账单放大；数据请求批处理/并行要在限制内。优化后用相同环境与流量回放复测，不只看微基准。</p>
 <p>性能预算写进 CI：包体积、首请求、关键 API P95、缓存命中、子请求与单位成本；超阈值给出解释。避免用“把缓存时间调到一年”掩盖一致性问题，也避免把所有东西异步化导致用户等待不可见。最终的目标是稳定尾延迟与可接受的正确性，不是单个漂亮数字。</p>
-<p><strong>本课验收</strong>：选一条关键路径画出耗时瀑布，找出一个真正瓶颈并优化；记录优化前后 P95、子请求/回源与账单，说明一致性和缓存失效没有退化。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>选一条关键路径画出耗时瀑布，找出一个真正瓶颈并优化；记录优化前后 P95、子请求/回源与账单，说明一致性和缓存失效没有退化。</p>
 </div></article>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="career" data-title="第 27 课 综合案例：全球内容站的边缘鉴权与图片管线"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-career">【求职考证】</span> 综合案例：全球内容站的边缘鉴权与图片管线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
-<p>场景：一个面向多国用户的课程/媒体站，首页静态资源由 CDN 提供，公开课程目录可短时缓存，登录后权限由核心 API 管理，用户上传图片经边缘接收后入 R2，Queues 交给核心服务审核/缩放，生成状态以任务 ID 轮询展示。边缘 Worker 负责路由、缓存、登录 Cookie 校验、Webhook 验签与限流；权威权限和订单数据放核心数据库，边缘只读带版本/租户的公开缓存。</p>
-<p>发布分四层：页面静态版本、Worker 版本、核心 API 版本、数据库迁移；采用灰度流量与旧版本兼容。关键安全：公开资源与私有资源分桶，缓存键含用户/租户（私有内容默认不缓存），签名 URL 短时有效，上传队列幂等；计费保护：并发与速率限制、最大文件大小、R2 生命周期与日志采样。故障降级：核心 API 慢时公开目录仍可读，登录/购买明确提示不可用；上传失败可重试，任务最终一致。</p>
+<p><strong>一句话：综合案例：全球内容站的边缘鉴权与图片管线。</strong></p>
+<ul><li>场景：一个面向多国用户的课程/媒体站，首页静态资源由 CDN 提供，公开课程目录可短时缓存，登录后权限由核心 API 管理，用户上传图片经边缘接收后入 R2，Queues 交给核心服务审核/缩放，生成状态以任务 ID 轮询展示。</li><li>边缘 Worker 负责路由、缓存、登录 Cookie 校验、Webhook 验签与限流；权威权限和订单数据放核心数据库，边缘只读带版本/租户的公开缓存。</li></ul>
+<ul><li>发布分四层：页面静态版本、Worker 版本、核心 API 版本、数据库迁移；采用灰度流量与旧版本兼容。 关键安全：公开资源与私有资源分桶，缓存键含用户/租户（私有内容默认不缓存），签名 URL 短时有效，上传队列幂等；计费保护：并发与速率限制、最大文件大小、R2 生命周期与日志采样。</li><li>故障降级：核心 API 慢时公开目录仍可读，登录/购买明确提示不可用；上传失败可重试，任务最终一致。</li></ul>
 <p>验收用真实用户位置与合成流量验证：未登录/登录缓存不串、重复上传/重试只产出一张成品、回源超时不出错权限、账单在预算内。用指标与 trace 说明边缘、核心与队列各自贡献；将未验证风险（如某区域数据库延迟、真实峰值费用）写出来，而不是宣称全球 SLA。</p>
-<p><strong>本课验收</strong>：画出该案例的请求/数据/权限/发布四张图和两张账本（成本、失败恢复）；完成至少五个负面与故障场景，给出回滚和退出计划。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>画出该案例的请求/数据/权限/发布四张图和两张账本（成本、失败恢复）；完成至少五个负面与故障场景，给出回滚和退出计划。</p>
 </div></article>
 <article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="career" data-title="第 28 课 毕业项目：交付一个可审计的边缘 Serverless 服务"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-career">【求职考证】</span> 毕业项目：交付一个可审计的边缘 Serverless 服务</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
-<p>毕业项目可以是 Webhook 网关、全球配置服务、短链/跳转服务或图片处理管线。至少使用两个平台能力（如 Workers + KV/D1/R2/Queues 中任意组合），并明确每个能力解决什么问题与不解决什么。实现输入校验、认证/签名、幂等、超时/重试、预算/并发限制、缓存与失效、队列死信、日志/Trace、环境隔离和 CI 预览。</p>
-<p>必须有可重复的验收：本地仿真快速测试，预览环境绑定烟雾，生产前体积/冷启动/成本检查；用脚本或 HTTP 请求跑正常、未授权、伪造 Webhook、重复事件、超时、队列失败和缓存旧值场景。提供部署流程图、成本估算（注明以官方最新价为准）、数据保留/隐私说明与迁移/退出计划；不写未经验证的 SLA 或价格承诺。</p>
+<p><strong>一句话：毕业项目：交付一个可审计的边缘 Serverless 服务。</strong></p>
+<ul><li>毕业项目可以是 Webhook 网关、全球配置服务、短链/跳转服务或图片处理管线。 至少使用两个平台能力（如 Workers + KV/D1/R2/Queues 中任意组合），并明确每个能力解决什么问题与不解决什么。</li><li>实现输入校验、认证/签名、幂等、超时/重试、预算/并发限制、缓存与失效、队列死信、日志/Trace、环境隔离和 CI 预览。</li></ul>
+<ul><li>必须有可重复的验收：本地仿真快速测试，预览环境绑定烟雾，生产前体积/冷启动/成本检查；用脚本或 HTTP 请求跑正常、未授权、伪造 Webhook、重复事件、超时、队列失败和缓存旧值场景。 提供部署流程图、成本估算（注明以官方最新价为准）、数据保留/隐私说明与迁移/退出计划；不写未经验证的 SLA 或价格承诺。</li></ul>
 <p>面试用五分钟讲清“为什么用 Serverless、边界在哪里、如何防账单与重复副作用、哪里会回源/变慢、失败后用户看到什么、如何回滚”。准备一次真实故障注入的结果和改进，而不是只展示成功截图。完成项目后，你应能把 Serverless 当一种受约束的工程选择，而不是营销口号。</p>
-<p><strong>本课验收</strong>：提交可部署/可本地仿真的代码、CI 配置、测试输出、成本与威胁模型、运行手册；至少一次回滚和一次依赖超时演练有记录。</p>
+<h4 class="sub-h4">本课验收</h4>
+<p>提交可部署/可本地仿真的代码、CI 配置、测试输出、成本与威胁模型、运行手册；至少一次回滚和一次依赖超时演练有记录。</p>
+<h4 class="sub-h4">Lv1｜零基础最小版（10 分钟跑通）</h4>
+<p><strong>做什么</strong>：跑通一个可本地调用的 Webhook 验签器，先读取原始字节再做 HMAC，拒绝过期时间与伪造签名。</p>
+<p>最低版本：<code>Node.js 22 LTS</code>（使用标准 Web Crypto；平台命令以 Cloudflare 官方最新文档为准）。建目录并创建文件：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir edge-webhook &amp;&amp; cd edge-webhook</code></pre></div>
+<p>完整代码 <code>worker.ts</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">const encoder = new TextEncoder();
+
+function toHex(buffer: ArrayBuffer): string {
+  // 转十六进制保持与供应商签名头完全同构，避免大小写比较误判
+  return Array.from(new Uint8Array(buffer))
+    .map(byte =&gt; byte.toString(16).padStart(2, &quot;0&quot;))
+    .join(&quot;&quot;);
+}
+
+async function sign(secret: string, timestamp: string, body: string) {
+  const key = await crypto.subtle.importKey(
+    &quot;raw&quot;, encoder.encode(secret),
+    { name: &quot;HMAC&quot;, hash: &quot;SHA-256&quot; }, false, [&quot;sign&quot;],
+  );
+  // 时间戳参与签名，让截获的旧报文不能在数小时后重放
+  const message = encoder.encode(`${timestamp}.${body}`);
+  return toHex(await crypto.subtle.sign(&quot;HMAC&quot;, key, message));
+}
+
+export async function verify(
+  secret: string, timestamp: string, signature: string, body: string,
+  nowSeconds = Math.floor(Date.now() / 1000),
+) {
+  const issuedAt = Number(timestamp);
+  if (!Number.isInteger(issuedAt) || Math.abs(nowSeconds - issuedAt) &gt; 300) {
+    return { ok: false, reason: &quot;stale_timestamp&quot; };
+  }
+  const expected = await sign(secret, timestamp, body);
+  // 先比长度再逐字节异或累计，避免字符串提前返回泄漏匹配位置
+  let diff = expected.length ^ signature.length;
+  for (let index = 0; index &lt; expected.length; index += 1) {
+    diff |= expected.charCodeAt(index) ^ (signature.charCodeAt(index) || 0);
+  }
+  return diff === 0 ? { ok: true } : { ok: false, reason: &quot;bad_signature&quot; };
+}
+
+if (globalThis.process?.argv?.[1]?.endsWith(&quot;worker.ts&quot;)) {
+  const body = &#x27;{&quot;event&quot;:&quot;payment.succeeded&quot;,&quot;id&quot;:&quot;evt_01&quot;}&#x27;;
+  const ts = &quot;1798761600&quot;;
+  const sig = await sign(&quot;demo-only-not-production&quot;, ts, body);
+  console.log(await verify(&quot;demo-only-not-production&quot;, ts, sig, body, 1798761650));
+  console.log(await verify(&quot;wrong-demo-secret&quot;, ts, sig, body, 1798761650));
+}</code></pre></div>
+<p>运行命令：<code>node --experimental-strip-types worker.ts</code></p>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{ ok: true }
+{ ok: false, reason: &#x27;bad_signature&#x27; }</code></pre></div>
+<p><strong>故意改错</strong>：把时间窗从 300 秒改为 0，同一秒内的本地夹具也会因 <code>Number(timestamp)</code> 与当前时间不同而报 <code>stale_timestamp</code>；原因是把“最大允许偏差”写成了精确相等；修法：恢复有界时间窗并在生产使用平台可信时钟。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂目录结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">edge-events/
+├── src/{routes,domain,adapters}/worker.ts
+├── src/security/{webhook,redaction}.ts
+├── migrations/001_events.sql
+├── wrangler.jsonc
+├── tests/{unit,preview-smoke}/
+├── ops/{runbook,cost-model}.md
+└── .github/workflows/edge.yml</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>层</th><th>职责</th><th>平台边界</th></tr></thead><tbody><tr><td>Route</td><td>原始体验签、限长、响应映射</td><td>不把平台对象传给领域层</td></tr><tr><td>Domain</td><td>事件状态与幂等规则</td><td>不假设执行超过平台单次时限</td></tr><tr><td>Adapter</td><td>D1/Queues/KV 的具体调用</td><td>SQL 参数化，失败可重试</td></tr></tbody></table></div>
+<p>关键增量 <code>src/adapters/d1-events.ts</code>：事件哈希幂等、参数化写入、明确冲突结果。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">interface D1Like {
+  prepare(sql: string): {
+    bind(first: unknown, second: unknown, third: unknown): {
+      run(): Promise&lt;{ meta: { changes: number } }&gt;;
+    };
+  };
+}
+
+async function eventKey(body: string): Promise&lt;string&gt; {
+  // 用完整事件体做哈希，同事件不同签名时刻仍能识别为一次业务
+  const digest = await crypto.subtle.digest(&quot;SHA-256&quot;, new TextEncoder().encode(body));
+  return Array.from(new Uint8Array(digest))
+    .map(x =&gt; x.toString(16).padStart(2, &quot;0&quot;)).join(&quot;&quot;);
+}
+
+export async function insertOnce(db: D1Like, tenantId: string, body: string) {
+  const key = await eventKey(body);
+  const result = await db.prepare(
+    &quot;INSERT OR IGNORE INTO edge_events(event_key, tenant_id, payload) VALUES (?, ?, ?)&quot;,
+  ).bind(key, tenantId, body).run();
+  // changes=0 代表唯一键命中，调用方返回 200 幂等成功而非再次排队
+  return { key, duplicate: result.meta.changes === 0 };
+}</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固门禁（5 项）</h4>
+<ul><li><strong>密钥与来源</strong>：Webhook Secret 经 Workers Secret 注入，验签基于原始请求体；仅接受时间窗内签名，重放键落 D1 唯一索引，密钥轮换保留短期双版本验证窗口。</li><li><strong>配额与防账单</strong>：路由按请求体长度、租户与事件类型设限，循环回源前先查并发/子请求预算；日志采样并设置保留期，重试只进入队列，不在入口无限递归调用。</li><li><strong>可观测与健康</strong>：结构化日志含 <code>trace_id</code>、区域、事件键哈希、队列延迟与上游耗时，敏感载荷脱敏；健康端点只暴露版本与依赖状态，不泄漏 Secret 或内部 SQL。</li><li><strong>安全与隐私</strong>：D1 全部参数化，KV/R2 前缀按租户隔离；生产不开放宽泛 CORS，错误响应不回显堆栈；数据保留、导出和删除流程写入运行手册并由定时任务执行。</li><li><strong>CI 与回滚</strong>：流水线跑类型、单元与本地平台仿真，预览环境再验签名、重复事件和失效路由；发布使用版本化部署并记录兼容数据格式，异常时回滚上一版本、暂停队列消费并重放死信。</li><li><strong>可测验收</strong>：① 正确签名首次返回 <code>200 created</code>，重复投递返回 <code>200 duplicate</code> 且队列仅增加 1 条；② 错签名、超窗、超大包与上游超时均不产生副作用，平台预算告警在 5 倍流量演练中触发。</li><li>简历量化句：交付边缘 Webhook 服务，重复事件制造 0 次副作用，P95 验签 12 ms，单事件外部调用下降 60%，成本与滥用演练均有数据证据。</li></ul>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A：FaaS 平台限额与计费防爆对照</h2></section>
 <div class="table-wrap"><table><thead><tr><th>维度</th><th>重点核对的平台项</th><th>典型风险</th><th>防爆动作</th></tr></thead><tbody><tr><td>执行时长</td><td>CPU 时间、墙钟时间、超时上限</td><td>长任务被终止/重试</td><td>拆队列、限时、拒绝超大输入</td></tr><tr><td>并发</td><td>账号/函数并发上限</td><td>流量尖峰被节流或费用飙升</td><td>预留并发/队列、设并发上限</td></tr><tr><td>子请求</td><td>每次执行出站请求数</td><td>循环回源放大账单</td><td>批量/缓存、有限重试、超时</td></tr><tr><td>内存</td><td>每实例内存与计费</td><td>大 JSON/图片 OOM</td><td>流式、拆任务、对象存储</td></tr><tr><td>存储</td><td>KV/D1/R2/Queue 读写与保留</td><td>扫描/大文件/日志持续计费</td><td>生命周期、采样、大小上限</td></tr><tr><td>冷启动</td><td>运行时/包体/区域</td><td>尾延迟超 SLA</td><td>减包、延迟初始化、预热评估</td></tr><tr><td>重试</td><td>队列/平台重试与死信</td><td>重复副作用</td><td>幂等键、最大次数、死信审计</td></tr><tr><td>日志</td><td>采集量与保留期</td><td>攻击时日志费用爆炸</td><td>采样、脱敏、保留策略</td></tr></tbody></table></div>
 <p>本表是检查框架，<strong>不列出会过期的固定价格和免费额度</strong>；每次上线前以所使用平台的官方限额/计费页核对，并记录核验日期。</p>
-<p><strong>成本估算演示（只写公式，不写会过期的单价）</strong>：月请求费用 ≈ <code>月请求数 ÷ 计费单位 × 对应单价</code>；执行费用要按计费粒度，把平均和峰值执行时长分别估算，内存规格如果影响单价也单独乘；额外费用逐项列出 <code>KV/D1/R2/Queues 操作数 × 操作单价 + 存储 GB × 存储单价 + 日志/流量费用 + 第三方 API</code>。最后加一个“异常场景”列：流量 × 5、重试 × 3、缓存全部未命中时账单是否超过硬上限。</p>
-<p><strong>并发与排队演示</strong>：假设上游数据库只允许 40 个连接，函数每个实例最多占 1 个连接，边缘最多并发 200，那么 160 个多余实例即使能运行，也只会等待数据库并把队列拉长。此时应把 Worker 并发压到安全值、把请求排队或降级为缓存，而不是继续扩容。函数平台的无服务器是“计算弹性”，不会自动解除数据库与第三方连接预算；上线前必须把实例并发、连接池、子请求与上游配额画在一张表上。</p>
-<p><strong>冷启动与预算演示</strong>：一个公开路由的包包含图像处理库、管理 SDK 和开发依赖，即使 95% 请求只查 KV，也要承担首请求/周期回收后的加载风险。把重依赖按路由延迟加载或拆到队列后，包体积、首字节和冷启动预算同时下降；再用预览环境的真实请求测首请求、所有区域 P95 与 10 倍突发。任何优化都要同时看调用次数和计费单位，避免“省了 CPU 却让回源与日志翻倍”。</p>
+<ul><li><strong>成本估算演示（只写公式，不写会过期的单价）</strong>：月请求费用 ≈ <code>月请求数 ÷ 计费单位 × 对应单价</code>；执行费用要按计费粒度，把平均和峰值执行时长分别估算，内存规格如果影响单价也单独乘；额外费用逐项列出 <code>KV/D1/R2/Queues 操作数 × 操作单价 + 存储 GB × 存储单价 + 日志/流量费用 + 第三方 API</code>。</li><li>最后加一个“异常场景”列：流量 × 5、重试 × 3、缓存全部未命中时账单是否超过硬上限。</li></ul>
+<ul><li><strong>并发与排队演示</strong>：假设上游数据库只允许 40 个连接，函数每个实例最多占 1 个连接，边缘最多并发 200，那么 160 个多余实例即使能运行，也只会等待数据库并把队列拉长。 此时应把 Worker 并发压到安全值、把请求排队或降级为缓存，而不是继续扩容。</li><li>函数平台的无服务器是“计算弹性”，不会自动解除数据库与第三方连接预算；上线前必须把实例并发、连接池、子请求与上游配额画在一张表上。</li></ul>
+<ul><li><strong>冷启动与预算演示</strong>：一个公开路由的包包含图像处理库、管理 SDK 和开发依赖，即使 95% 请求只查 KV，也要承担首请求/周期回收后的加载风险。 把重依赖按路由延迟加载或拆到队列后，包体积、首字节和冷启动预算同时下降；再用预览环境的真实请求测首请求、所有区域 P95 与 10 倍突发。</li><li>任何优化都要同时看调用次数和计费单位，避免“省了 CPU 却让回源与日志翻倍”。</li></ul>
 <p><strong>退出触发线</strong>：如果连续两个月单位成本高于同等容量的容器估算、P95 尾延迟因冷启动持续超 SLO、长任务占比上升、需要特殊运行时或强本地磁盘，就启动迁移评审。先迁最重/最贵的那条路径，保留边缘缓存与入口层，逐项对账数据与流量再切 DNS/路由。退出计划不是失败，而是避免被一种部署方式永久绑住。</p>
 <article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">附录 B：12 道 可折叠自测</h4>
@@ -583,14 +728,14 @@ html:not([data-theme]) .slv_lab{--slv_bg:#fff8f2;--slv_card:#ffffff;--slv_text:#
 <summary>12. Serverless 什么情况下反而更贵或更难排查？</summary><div class='qa-body'>
 <p>稳定高并发 CPU、长时任务、重事务、本地磁盘/特殊二进制、严格尾延迟或频繁跨区回源时可能成本更高、可观测更复杂；应比较混合/容器路线。</p>
 </div></details>
-<p>把 12 题拆成四次演练。第一次是路径演练：客户端请求到边缘 Worker，Worker 读取 KV、回源核心 API、查 D1、写 R2，标出每一步的延迟、超时、缓存与权限检查。第二次是重复演练：同一个 Webhook 事件投递三次，队列消费者在中途崩溃，验证唯一约束与最终状态。第三次是账单演练：模拟攻击流量让每个请求额外发出十个子请求，证明并发、预算、速率限制和日志采样在阈值内生效。第四次是回滚演练：切换 Worker 版本并回退静态资源，确认旧版本能读旧缓存、旧消息不被新格式破坏。</p>
-<p><strong>故障剧本 1：KV 密钥删除后旧配置一直不更新。</strong> 值班先确认写入的键是否被旧版本读取、是否存在多个环境前缀、缓存是否以旧键回源，不要把全球旧配置误判为代码未部署。止血可切换版本化键或强制回源（如果业务允许），并记录每个区域看到的版本；长期方案要写清失效传播与不可变键策略。对权限类数据，禁止仅靠 KV 旧值放行。</p>
+<ul><li>把 12 题拆成四次演练。 第一次是路径演练：客户端请求到边缘 Worker，Worker 读取 KV、回源核心 API、查 D1、写 R2，标出每一步的延迟、超时、缓存与权限检查。 第二次是重复演练：同一个 Webhook 事件投递三次，队列消费者在中途崩溃，验证唯一约束与最终状态。</li><li>第三次是账单演练：模拟攻击流量让每个请求额外发出十个子请求，证明并发、预算、速率限制和日志采样在阈值内生效。 第四次是回滚演练：切换 Worker 版本并回退静态资源，确认旧版本能读旧缓存、旧消息不被新格式破坏。</li></ul>
+<ul><li><strong>故障剧本 1：KV 密钥删除后旧配置一直不更新。</strong> 值班先确认写入的键是否被旧版本读取、是否存在多个环境前缀、缓存是否以旧键回源，不要把全球旧配置误判为代码未部署。 止血可切换版本化键或强制回源（如果业务允许），并记录每个区域看到的版本；长期方案要写清失效传播与不可变键策略。 对权限类数据，禁止仅靠 KV 旧值放行。</li></ul>
 <p><strong>故障剧本 2：队列任务成功但结果不见了。</strong> 检查消息确认是否早于数据库状态提交、处理记录是否有幂等唯一约束、R2 上传成功后元数据写入是否失败、死信有没有查看。修复时应先停止盲目重放，按业务键核对已完成结果，再开启受控重放；为新消息加版本和幂等检查，确认不会重复发送邮件或重复扣费。</p>
-<p><strong>故障剧本 3：账单突然升高但流量不明显。</strong> 不要先猜攻击，先看每千请求子请求数、执行时长、错误/重试、日志字节、KV/D1/R2 操作量、队列重试和预览环境。可能是缓存失效、无限重试、静态路径被错误路由进 Worker，或某个预览项目使用生产域名。关闭高风险入口/回源，再定位版本和路由；预算告警应在此前就拦住，而不是月底才看到。</p>
-<p><strong>故障剧本 4：边缘缓存把用户 A 的内容给用户 B。</strong> 这属于安全事故而非性能问题。立即关闭相关缓存规则、清理缓存、记录影响 request ID 与时间窗，核查缓存键是否缺少认证、租户或 Cookie 分区。修复后用匿名/登录/不同租户三组请求验证响应头与正文完全隔离；权限撤销类流程不能依赖不清楚的缓存 TTL。</p>
+<ul><li><strong>故障剧本 3：账单突然升高但流量不明显。</strong> 不要先猜攻击，先看每千请求子请求数、执行时长、错误/重试、日志字节、KV/D1/R2 操作量、队列重试和预览环境。 可能是缓存失效、无限重试、静态路径被错误路由进 Worker，或某个预览项目使用生产域名。</li><li>关闭高风险入口/回源，再定位版本和路由；预算告警应在此前就拦住，而不是月底才看到。</li></ul>
+<ul><li><strong>故障剧本 4：边缘缓存把用户 A 的内容给用户 B。</strong> 这属于安全事故而非性能问题。 立即关闭相关缓存规则、清理缓存、记录影响 request ID 与时间窗，核查缓存键是否缺少认证、租户或 Cookie 分区。 修复后用匿名/登录/不同租户三组请求验证响应头与正文完全隔离；权限撤销类流程不能依赖不清楚的缓存 TTL。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收项</th><th>可接受证据</th><th>需要返工</th></tr></thead><tbody><tr><td>重复安全</td><td>同事件三次只生效一次</td><td>依赖“平台大概只投一次”</td></tr><tr><td>数据一致</td><td>明确 KV 最终一致与 D1 强读路径</td><td>把 KV 当余额数据库</td></tr><tr><td>资源边界</td><td>请求/时长/子请求/存储有上限</td><td>无预算告警和并发封顶</td></tr><tr><td>冷启动</td><td>首请求/P95 在预算内</td><td>只测本地暖启动</td></tr><tr><td>回滚</td><td>代码、缓存、迁移、队列有顺序</td><td>只保留上一版脚本</td></tr><tr><td>可观测</td><td>请求 ID 串边缘、回源、队列</td><td>故障时只剩控制台空白</td></tr></tbody></table></div>
 <p>最后把每个答案落成一条门禁或告警：例如请求数超过基线、子请求异常、队列最老消息超时、预算达到阈值、缓存命中异常、5xx 超预算。Serverless 没有固定服务器可登录，能依靠的就是入口限制、数据状态与可观测性；只有把这些证据准备好，弹性才是优势而不是风险。</p>
-<p>复盘时还要区分“平台故障”和“架构选择”。平台状态页显示正常，但你的 Worker 仍全站失败，可能是缓存键、绑定环境、密钥轮换或上游连接饱和；反过来，平台报告区域抖动时，如果业务没有降级开关和备份路径，也不能把全部责任推给平台。把每次事故拆成平台因素、代码因素与配置因素，才能知道下一笔投入该买冗余、改架构还是补门禁。</p>
+<ul><li>复盘时还要区分“平台故障”和“架构选择”。 平台状态页显示正常，但你的 Worker 仍全站失败，可能是缓存键、绑定环境、密钥轮换或上游连接饱和；反过来，平台报告区域抖动时，如果业务没有降级开关和备份路径，也不能把全部责任推给平台。</li><li>把每次事故拆成平台因素、代码因素与配置因素，才能知道下一笔投入该买冗余、改架构还是补门禁。</li></ul>
 <p>把这份自测当作发布前检查，而不是课程结束后的背诵题。每一次新增绑定、路由、队列消费者或缓存规则，都要重新回答：失败时会不会重复、旧数据能存在多久、请求与子请求上限是多少、日志和告警能否定位到业务 ID。答案越具体，Serverless 的弹性越可控。</p>
 <p>如果团队只能保留一张纸，就保留这张：关键路径图、数据所有权表、权威与缓存的一致窗口、最大并发/子请求/执行时限、事件幂等键、预算告警阈值、灰度与回滚开关、负责人。它比“我们用了 Serverless”更能证明系统可交付，也方便新人接手时先看边界再造功能。</p>
 <p>最后提醒：遇到新的平台功能或价格变化，先重新核对官方限额与计费，再更新本课的检查表；不要拿旧截图当当前事实，也不要把估算值当成供应商承诺。工程决策应随证据更新，而不是随宣传口号摇摆。</p>
@@ -615,26 +760,25 @@ html:not([data-theme]) .slv_lab{--slv_bg:#fff8f2;--slv_card:#ffffff;--slv_text:#
 <p>边缘节点适合低延迟鉴权和缓存，CPU 时间与内存受限；长任务交给队列或源站。缓存键必须含语言、租户和授权相关变化，不能把个人响应共享给另一用户。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-475" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-700" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <p>把“函数执行成功”改成“业务效果被确认”：所有写操作有业务键、幂等表/状态机、失败码与重放策略。不要把重试交给平台后就认为安全，平台只能保证尝试，不能替你定义一次业务应该发生几次。</p>
 <p>先画预算再看架构：估算每个请求的子请求、KV/D1/R2/队列操作、日志字节、并发和外部 API 成本；没有预算/并发上限的 Serverless 项目就是开了自动扣款的水龙头。上线前后都核对官方计费页与账单告警。</p>
 <p>默认把边缘当“缓存与入口”，把权威数据与强一致写入留核心；缓存键带环境/租户/版本，失效宁可短期回源也不返回旧权限。所有安全决策用负面测试证明。</p>
-<h3 id="sec-7-483" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
-<p>翻车一：循环调用 KV/外部 API，流量一涨费用与延迟一起爆炸；先加缓存/批处理/上限，再看每请求子请求与账单。翻车二：Webhook 验签后不做幂等，重复回调导致重复发货/积分；立刻启用事件唯一约束并核对已处理数据。翻车三：本地 Miniflare 通过，部署后因 Node API/包体积/绑定配置失败；在预览环境跑真实绑定烟雾。翻车四：缓存了登录页面但键不含租户/身份，用户串号；马上清相关缓存、切版本键并加缓存穿透测试。</p>
+<h3 id="sec-7-708" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<ul><li>翻车一：循环调用 KV/外部 API，流量一涨费用与延迟一起爆炸；先加缓存/批处理/上限，再看每请求子请求与账单。 翻车二：Webhook 验签后不做幂等，重复回调导致重复发货/积分；立刻启用事件唯一约束并核对已处理数据。</li><li>翻车三：本地 Miniflare 通过，部署后因 Node API/包体积/绑定配置失败；在预览环境跑真实绑定烟雾。 翻车四：缓存了登录页面但键不含租户/身份，用户串号；马上清相关缓存、切版本键并加缓存穿透测试。</li></ul>
 <p>标准排查顺序：① 保留请求 ID、部署版本、平台日志与账单曲线；② 先切断异常流量/重试/循环入口，防账单与数据继续扩大；③ 回滚脚本或切换降级，保护核心读/写；④ 核对重复/丢数据并补偿；⑤ 补预算、告警、负面测试和退出计划。</p>
-<h3 id="sec-7-489" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
-<p>工具箱：Wrangler/Miniflare 与预览部署；平台 KV/D1/R2/Queues 控制台；Cloudflare Analytics/日志导出；GitHub Actions/CI 凭据最小化；成本预算与账单告警；<code>curl</code>/HTTP 客户端；Webhook 原始 Body 验签工具；缓存键/权限负面测试脚本。</p>
+<h3 id="sec-7-715" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<ul><li>工具箱：Wrangler/Miniflare 与预览部署；平台 KV/D1/R2/Queues 控制台；Cloudflare Analytics/日志导出；GitHub Actions/CI 凭据最小化；成本预算与账单告警；<code>curl</code>/HTTP 客户端；Webhook 原始 Body 验签工具；缓存键/权限负面测试脚本。</li></ul>
 <p>组合口诀：<strong>请求短，状态外；冷启动，先减包；写幂等，读缓存；KV 最终一致，强一致回核心；预算封顶，故障能退。</strong></p>
-<h3 id="sec-7-496" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-722" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>SLO</code></strong></td><td>Service Level Objective</td><td>团队内部的稳定性目标（比 SLA 留缓冲）</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>CDN</code></strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户最近的节点加速</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr><tr><td><strong><code>CORS</code></strong></td><td>Cross-Origin Resource Sharing</td><td>浏览器同源安全放行规则，前后端不同域名常报它</td></tr><tr><td><strong><code>WAF</code></strong></td><td>Web Application Firewall</td><td>网站应用防火墙，拦截 SQL 注入、XSS 等恶意请求</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>SSRF</code></strong></td><td>Server-Side Request Forgery</td><td>服务端请求伪造：诱骗服务器访问自己内网地址</td></tr><tr><td><strong><code>SLA</code></strong></td><td>Service Level Agreement</td><td>对外承诺的服务可用率合同（如 <code>99.9%</code>）</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr></tbody></table></div>
-<h3 id="sec-7-516" class="sub-h3">精通级毕业验收项目与交付标准（Serverless 与 Cloudflare Workers 边缘函数实战（28 课 + 2 附录））</h3>
+<h3 id="sec-7-742" class="sub-h3">精通级毕业验收项目与交付标准（Serverless 与 Cloudflare Workers 边缘函数实战（28 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：交付一个最小闭环服务端接口（含鉴权、参数校验、持久化存储、错误码与日志）。核心检验术语：<code>API</code>、<code>P95</code>、<code>HTTP</code>、<code>TTL</code>。</li><li><strong>安全与边界红线</strong>：严禁硬编码密码/密钥，数据库不裸露公网。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>异常输入返回明确 4xx/5xx，不泄堆栈；重启服务数据不丢</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只在正常参数下跑通一次，忽略并发重复提交与空值边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "slv_cfw_v1", "total": 29, "doneKey": "slv_cfw_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

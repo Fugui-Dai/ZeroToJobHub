@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -489,6 +488,91 @@ print(&quot;Output shape:&quot;, y.shape, &quot;| loss:&quot;, round(loss.item()
 <ul><li><strong>常见维度坑</strong>：<code>transpose(1, 2)</code> 改变步长导致内存不连续，紧接 <code>.view(...)</code> 会报 <code>view size is not compatible with input tensor&#x27;s size and stride</code>，务必先调 <code>.contiguous()</code> 或改用 <code>.reshape(...)</code>。<em>(注：<code>nn.RMSNorm</code> 需较新 PyTorch 版本，如 2.4+，旧版本可自行用 <code>x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + eps) * weight</code> 实现)</em></li><li><strong>常见 PyTorch / HF 报错速查对照表</strong>：</li></ul>
 <div class="table-wrap"><table><thead><tr><th>报错关键词</th><th>典型根因</th><th>直接修复</th></tr></thead><tbody><tr><td><code>view size is not compatible</code></td><td><code>transpose/permute</code> 后直接 <code>.view()</code></td><td>改 <code>.contiguous().view(...)</code> 或 <code>.reshape(...)</code></td></tr><tr><td><code>expected scalar type Long</code></td><td><code>input_ids</code> 或 <code>labels</code> 不是 <code>int64</code></td><td>显式 <code>.long()</code></td></tr><tr><td><code>must have same dtype</code></td><td><code>bf16</code> 权重与 <code>fp32</code> 手建张量混算</td><td>启用 <code>autocast</code> 或对齐 <code>.to(model.dtype)</code></td></tr><tr><td><code>grad_checkpointing + use_cache</code></td><td>训练态同时开启梯度检查点与 KV 缓存</td><td>显式设 <code>model.config.use_cache = False</code></td></tr><tr><td><code>CUDA error: device-side assert</code></td><td><code>Embedding</code> 索引越界（<code>token_id &gt;= vocab_size</code>）或标签超出类别</td><td>切 <code>CUDA_LAUNCH_BLOCKING=1</code> 定位并校验 <code>ids.max() &lt; vocab_size</code></td></tr><tr><td><code>Decoder-only architecture</code> 警告</td><td>批量推理未设 <code>padding_side=&quot;left&quot;</code></td><td>推理前设 <code>tok.padding_side = &quot;left&quot;</code> 并传 <code>attention_mask</code></td></tr></tbody></table></div>
 <blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/ai-rag-eval-starter/README.md">ai-rag-eval-starter</a> 可直接运行。建议动手：给本地模型回答加入检索、引用和知识库外拒答。</blockquote>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：先手算一个 4×4 因果自注意力矩阵，再用 Hugging Face 本地配置实例化微型 GPT-2，核对 logits 形状与掩码效果。</p>
+<p><strong>最低版本</strong>：Python 3.12+、NumPy 2.x；Lv2 另需 PyTorch 2.4+ 与 <code>transformers</code> 4.45+。</p>
+<h5 class="sub-h5">Lv1｜零基础最小版（10 分钟跑通）</h5>
+<p><strong>第 1 步｜建目录与文件</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python -c &quot;from pathlib import Path; p=Path(&#x27;r11_transformer/attention.py&#x27;); p.parent.mkdir(parents=True, exist_ok=True); p.touch()&quot;</code></pre></div>
+<p><strong>第 2 步｜复制完整代码</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
+
+np.random.seed(7)
+SEQ_LEN, DIM = 4, 8
+
+q = np.random.randn(SEQ_LEN, DIM)
+k = np.random.randn(SEQ_LEN, DIM)
+v = np.random.randn(SEQ_LEN, DIM)
+
+def softmax(matrix):
+    # 先减同行最大值，避免 exp 溢出造成 NaN。
+    shifted = matrix - matrix.max(axis=-1, keepdims=True)
+    exp = np.exp(shifted)
+    return exp / exp.sum(axis=-1, keepdims=True)
+
+scores = q @ k.T / np.sqrt(DIM)
+
+# 上三角位置改成极小负数，保证第 i 个 Token 看不到后续位置。
+causal_mask = np.triu(np.full((SEQ_LEN, SEQ_LEN), -1e9), k=1)
+weights = softmax(scores + causal_mask)
+output = weights @ v
+
+print(&quot;attention_shape=&quot;, weights.shape)
+print(&quot;row_sums=&quot;, np.round(weights.sum(axis=1), 6).tolist())
+future_masked = bool(weights[0, 1:].max() &lt; 1e-12)
+# 用断言把因果掩码变成可执行门禁，漏掩码时必须失败而不是只打印 False。
+assert future_masked, &quot;future token leak&quot;
+print(&quot;future_masked=&quot;, future_masked)
+print(&quot;output_finite=&quot;, bool(np.isfinite(output).all()))</code></pre></div>
+<p><strong>第 3 步｜运行并核对输出</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python r11_transformer/attention.py</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">attention_shape= (4, 4)
+row_sums= [1.0, 1.0, 1.0, 1.0]
+future_masked= True
+output_finite= True</code></pre></div>
+<p><strong>第 4 步｜故意改错看坑（真实报错）</strong>：把 <code>-1e9</code> 掩码写成 <code>0</code> 会触发 <code>AssertionError: future token leak</code>；修法是对上三角施加强负值，并用可执行断言保证第 0 行后三列接近 0。</p>
+<h5 class="sub-h5">Lv2｜进阶升级 + 正规大厂目录结构</h5>
+<p>大厂标准分层目录树：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">transformer-lab/
+├─ models/{configs,tokenizers,adapters}
+├─ preprocessing/{dataset,collator}
+├─ training/{trainer,checkpoint}
+├─ evaluation/{shape,mask,report}
+└─ serving/{batch,health}</code></pre></div>
+<p><strong>关键增量代码（离线构造微型 GPT-2，核对形状与有限值）</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import torch
+from transformers import GPT2Config, GPT2LMHeadModel
+
+torch.manual_seed(7)
+# 用极小配置在内存中构造模型，验证形状无需下载远程权重。
+config = GPT2Config(
+    vocab_size=64,
+    n_positions=16,
+    n_embd=16,
+    n_layer=1,
+    n_head=2,
+    pad_token_id=0,
+)
+model = GPT2LMHeadModel(config).eval()
+input_ids = torch.tensor([[1, 4, 9, 7]], dtype=torch.long)
+attention_mask = torch.ones_like(input_ids)
+
+# eval 模式关闭训练态随机分支，固定输入才能得到稳定回归结果。
+with torch.no_grad():
+    logits = model(input_ids=input_ids, attention_mask=attention_mask).logits
+
+expected = (1, 4, 64)
+# 尾维等于词表大小，有限值检查可提前发现掩码或初始化导致的 NaN。
+print({
+    &quot;shape_ok&quot;: tuple(logits.shape) == expected,
+    &quot;finite&quot;: bool(torch.isfinite(logits).all()),
+    &quot;vocab_tail&quot;: int(logits.shape[-1]),
+})</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{&#x27;shape_ok&#x27;: True, &#x27;finite&#x27;: True, &#x27;vocab_tail&#x27;: 64}</code></pre></div>
+<h5 class="sub-h5">Lv3｜准上线加固清单</h5>
+<ul><li>配置与密钥：模型 ID、修订号、适配器路径和随机种子版本化；Hugging Face 令牌只走环境变量，仓库仅留示例键名。</li><li>可观测：记录 input shape、attention mask、模型哈希、Token 数与 P95 延迟；输入正文和令牌脱敏并暴露 <code>/healthz</code>。</li><li>稳定性：批次 token 上限、超时和内存预算必须显式限制；形状不一致立即拒绝，模型加载失败回滚上一修订。</li><li>安全：优先固定 revision 和本地缓存哈希；不可信文本只作数据，不拼接进系统指令，输出按 Schema 校验。</li><li>交付与回滚：CI 运行形状、因果掩码、NaN 和固定评测集回归；新权重异常时可切回上一 checkpoint。</li><li>可测验收：logits 形状 100% 正确、未来 Token 泄漏 0；简历可写“示例目标：验证 1 层 Transformer 前向，固定种子重放 3 次，掩码与稳定性缺陷 0。”</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -553,23 +637,22 @@ with safe_open(&quot;./models/qwen2.5-0.5b/model.safetensors&quot;, framework=&q
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-670" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-796" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>加载 Hugging Face 模型先核对 <strong><code>tokenizer.pad_token</code>、<code>padding_side</code> 与 <code>chat_template</code></strong>，并对比单条推理与 batch 推理结果完全一致。</li><li>微调优先跑通 <strong><code>LoRA / QLoRA</code></strong> 并监控验证集曲线（配 <code>gradient_checkpointing=True</code> + <code>bf16=True</code> + <code>use_cache=False</code>），确认收益后再评估全参。</li><li>权重只认准 <strong><code>.safetensors</code> + 固定 <code>revision</code></strong>；上线商用前核查模型与数据集双方许可证。</li></ol>
-<h3 id="sec-6-676" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-6-802" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：Tokenizer 左右 padding 反向导致 batch 输出乱码；手动移位叠加 HF 内部移位导致训练失真；盲开 <code>trust_remote_code=True</code> 引入供应链风险。排查顺序：① 对照单条 vs batch 输出；② 打印解码后的实际训练文本与 <code>labels != -100</code> 片段肉眼核验；③ 禁用未审计远程代码。</blockquote>
-<h3 id="sec-6-680" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-6-806" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <ul><li><strong>模型下载与版本管理</strong>：<code>huggingface-cli</code>（断点续传、校验哈希与锁定 <code>revision</code>）</li><li><strong>微调与对齐框架</strong>：<code>PEFT</code> + <code>TRL</code> / <code>LLaMA-Factory</code> + <code>Accelerate</code></li><li><strong>注意力可视化与监控</strong>：BertViz + TensorBoard / Weights &amp; Biases + <code>nvtop</code></li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：优先 <code>safetensors</code> + 锁 <code>revision</code> → 核验模板与左/右 padding → 批推理必带 <code>attention_mask</code> → 显存吃紧先开 <code>bf16</code> + 梯度检查点 + FlashAttention。</blockquote>
-<h3 id="sec-6-689" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-815" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>LoRA</code></strong></td><td>Low-Rank Adaptation</td><td>低秩微调：只改一小部分外挂参数，大幅省显存</td></tr><tr><td><strong><code>QLoRA</code></strong></td><td>Quantized LoRA</td><td>底模量化压缩后再做 LoRA 微调，消费级显卡也能跑</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>RAG</code></strong></td><td>Retrieval-Augmented Generation</td><td>检索增强生成：先搜私域资料再让 AI 照着答，少瞎编</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>LLM</code></strong></td><td>Large Language Model</td><td>大语言模型，擅长理解和生成文字与代码</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr><tr><td><strong><code>vLLM</code></strong></td><td>vLLM</td><td>高并发开源大模型推理引擎</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>VRAM</code></strong></td><td>Video RAM</td><td>显存：决定本地能不能装下某个大模型/出图模型</td></tr><tr><td><strong><code>SHA256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对下载文件完整性</td></tr><tr><td><strong><code>SGLang</code></strong></td><td>Structured Generation Language</td><td>主打高吞吐与结构化输出的大模型推理引擎</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr></tbody></table></div>
-<h3 id="sec-6-709" class="sub-h3">精通级毕业验收项目与交付标准（Transformer 架构深解与 Hugging Face transformers 实战）</h3>
+<h3 id="sec-6-835" class="sub-h3">精通级毕业验收项目与交付标准（Transformer 架构深解与 Hugging Face transformers 实战）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。核心检验术语：<code>LoRA</code>、<code>QLoRA</code>、<code>OOM</code>、<code>RAG</code>。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ai_tfm_v1", "total": 26, "doneKey": "ai_tfm_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

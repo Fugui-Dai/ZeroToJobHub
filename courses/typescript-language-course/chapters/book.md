@@ -756,6 +756,142 @@ function formatTodoResult(res: ApiRes<Todo>): string {
 
 **错误写法 vs 正确写法**：写成 `async function request<T>(url: string): Promise<T> { return (await fetch(url)).json() as T; }` 属于伪类型安全——服务端字段变更时依然静默放行并引发下游白屏。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：在终端跑通一个零 `any` 的报价 API 客户端，亲眼看到合法响应、脏字段、超时和 `429` 都走同一套可判别 `Result`，而不是把异常丢给页面。
+
+**Lv1｜零基础最小版**
+
+**要求**：Node.js 24+（可直接执行仅含可擦除类型的 `.ts`），或 TypeScript 5.4+；先建目录：
+
+```powershell
+mkdir ts-quote-client
+cd ts-quote-client
+```
+
+把下面保存为 `quote-client.ts`。本段只有类型、解析和一次请求，先不引入框架：
+
+```ts
+type Result<T> =
+  | { ok: true; data: T }
+  | { ok: false; code: "BAD_JSON" | "BAD_SHAPE" | "TIMEOUT" | "RATE_LIMIT" };
+
+interface Quote {
+  sku: string;
+  priceCents: number;
+  currency: "CNY" | "USD";
+}
+
+function parseQuote(value: unknown): Quote | null {
+  if (typeof value !== "object" || value === null) return null;
+  const row = value as Record<string, unknown>;
+  if (typeof row.sku !== "string" || row.sku.length === 0) return null;
+  if (!Number.isSafeInteger(row.priceCents) || (row.priceCents as number) < 0) return null; // 金额必须是非负安全整数，边界处就挡住浮点分和小数分
+  if (row.currency !== "CNY" && row.currency !== "USD") return null;
+  return {
+    sku: row.sku,
+    priceCents: row.priceCents as number,
+    currency: row.currency,
+  };
+}
+
+async function loadQuote(fetcher: typeof fetch, url: string): Promise<Result<Quote>> {
+  try {
+    const response = await fetcher(url, { signal: AbortSignal.timeout(800) }); // 每次报价请求硬设 800 ms 超时，防止一个慢供应商拖垮整个聚合
+    if (response.status === 429) return { ok: false, code: "RATE_LIMIT" };
+    if (!response.ok) return { ok: false, code: "BAD_SHAPE" };
+    const raw: unknown = await response.json(); // 外部 JSON 先收口为 unknown，禁止未经校验就断言成业务 Quote
+    const quote = parseQuote(raw);
+    return quote ? { ok: true, data: quote } : { ok: false, code: "BAD_SHAPE" };
+  } catch (error) {
+    if (error instanceof SyntaxError) return { ok: false, code: "BAD_JSON" }; // 只把 JSON 语法损坏归为 BAD_JSON，网络和超时另走对应分支
+    return { ok: false, code: "TIMEOUT" };
+  }
+}
+
+const fakeFetch = async () =>
+  new Response(JSON.stringify({ sku: "A-01", priceCents: 1990, currency: "CNY" }), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+
+console.log(await loadQuote(fakeFetch, "https://example.invalid/quote"));
+```
+
+**运行**：
+
+```powershell
+node quote-client.ts
+```
+
+**预期输出**：
+
+```text
+{ ok: true, data: { sku: 'A-01', priceCents: 1990, currency: 'CNY' } }
+```
+
+**真实报错**：若直接写 `const quote = (await response.json()) as Quote`，接口把 `priceCents` 改成字符串后页面会出现 `TypeError: quote.priceCents.toFixed is not a function`。原因是 `as` 只在编译期骗过编译器，不会验证网络输入。**修法**：把 `response.json()` 的结果声明为 `unknown`，只允许 `parseQuote` 收窄后进入业务层。
+
+**Lv2｜进阶升级**
+
+**目录**（每个文件只承担一件事，后续换请求库不得改业务）：
+
+```text
+ts-quote-client/
+├── src/contracts/quote.ts
+├── src/transport/http.ts
+├── src/policies/retry.ts
+├── src/client/quote-client.ts
+└── fixtures/quote-cases.json
+```
+
+在 `src/policies/retry.ts` 增加有限重试、抖动和 `Retry-After` 解析。关键增量如下，最多重试 2 次，只重试幂等 `GET`：
+
+```ts
+export interface RetryPolicy {
+  maxAttempts: number;
+  baseDelayMs: number;
+  maxDelayMs: number;
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+export async function withRetry<T>(
+  operation: (attempt: number) => Promise<T>,
+  shouldRetry: (value: T) => boolean,
+  policy: RetryPolicy,
+): Promise<T> {
+  let lastValue = await operation(1);
+  for (let attempt = 2; attempt <= policy.maxAttempts; attempt += 1) {
+    if (!shouldRetry(lastValue)) return lastValue; // 业务成功或不可重试错误立即返回，不能让重试掩盖语义失败
+    const backoff = policy.baseDelayMs * 2 ** (attempt - 2); // 指数退避逐次摊开重试压力，避免限流时再次同步打爆上游
+    const jitter = Math.floor(Math.random() * 80); // 加入抖动，避免多个客户端在同一毫秒一起重放请求
+    await sleep(Math.min(policy.maxDelayMs, backoff + jitter)); // 用 maxDelayMs 给等待时间封顶，防止重试链路无限拉长
+    lastValue = await operation(attempt);
+  }
+  return lastValue;
+}
+
+export function retryAfterMs(header: string | null): number {
+  if (!header) return 0;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
+  return 1000;
+}
+```
+
+把 `loadQuote` 中的响应头交给 `retryAfterMs`：`RATE_LIMIT` 返回时携带 `retryAfterMs`，调用方只在 `GET` 场景调用 `withRetry`；`400/401/403/404` 永不重试。`src/contracts/quote.ts` 用 discriminated union 暴露 `ok/code`，业务层不得再用 `as Quote`。
+
+**Lv3｜准上线加固**
+
+- 用 `.env.example` 只声明 `QUOTE_BASE_URL` 与 `QUOTE_TIMEOUT_MS`，把真实密钥、Cookie、Token 放 `.gitignore` 与密钥管理器；日志只打 `request_id`、状态码、耗时和脱敏后的 SKU。
+- 每次请求生成 `request_id` 并透传 `traceparent`；`429`、超时、脏响应按类型计数，日志输出 JSON，字段禁止包含完整响应体。
+- 客户端设置连接与总请求超时；单实例最多保留 3 次有限重试，`Retry-After` 超过 10 秒直接返回业务层，禁止无限退避拖垮线程池。
+- `QUOTE_BASE_URL` 只允许 `https://`，拒绝用户可控 URL；响应体限制 64 KiB，校验字段长度与整数范围，服务端入参同样做白名单校验，错误码不泄露上游堆栈。
+- 门禁固定执行 `tsc --noEmit`、禁止新增 `any`、禁止未处理的 `catch` 吞错；提交锁文件并记录 Node 与 TypeScript 版本，发布包保留上一版以便秒级回滚。
+- **验收 1**：在 fixture 中混入缺字段、负价格、非 JSON、超时和 `429`，五类响应均返回明确 `code`，业务层 `any` 出现次数为 0。**验收 2**：连续 20 次 `429` 模拟仅重试 2 次且总等待时间有上限，`GET` 外的请求重试次数为 0。
+- **简历**：为前端 API 层设计零 `any` 的运行时边界校验与有限重试机制，将 5 类异常统一为可判别 `Result`，降低上游抖动导致的页面白屏和重复请求。
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

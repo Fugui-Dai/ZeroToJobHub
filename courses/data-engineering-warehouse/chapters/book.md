@@ -285,7 +285,8 @@ GROUP BY hour_ts, region;
 
 ### 第 11 课 `【核心必学】` 增量同步与 CDC（`Debezium`）
 
-传统定时轮询 `SELECT * FROM orders WHERE updated_at > ?` 既给业务库增加查询压力，又无法捕获硬删除（`DELETE`）。**CDC（Change Data Capture）**通过 Debezium 或 Flink CDC 直接读取 MySQL `binlog` 或 PostgreSQL 逻辑复制槽：
+- 传统定时轮询 `SELECT * FROM orders WHERE updated_at > ?` 既给业务库增加查询压力，又无法捕获硬删除（`DELETE`）。
+- **CDC（Change Data Capture）**通过 Debezium 或 Flink CDC 直接读取 MySQL `binlog` 或 PostgreSQL 逻辑复制槽：
 - 对业务代码零侵入，几乎无额外查询负载；
 - 毫秒级捕获每条 `INSERT / UPDATE / DELETE` 及变更前后镜像；
 - **运维提醒**：监控数据库复制槽与 binlog 堆积延迟，避免消费者长期故障导致源库磁盘被未消费日志打满。
@@ -378,27 +379,27 @@ WHERE user_id <> 'TEST'
 | **有效性** | 枚举值、字段格式与取值范围 | 负金额、非法状态值占比 > 0 拦截 |
 
 ### 第 15 课 `【核心必学】` 数据血缘与元数据治理
+**一句话：数据血缘与元数据治理。**
 
-当看板指标骤降时，依靠表级/字段级血缘（`dbt` / `OpenMetadata` / `DataHub`）可在数分钟内定位上游依赖表与近期变更提交。**上游变更流程**：修改核心表字段类型或删除枚举前，先检索下游血缘消费清单，至少预留双写/过渡兼容期并书面通知下游负责人。
+- 当看板指标骤降时，依靠表级/字段级血缘（`dbt` / `OpenMetadata` / `DataHub`）可在数分钟内定位上游依赖表与近期变更提交。 **上游变更流程**：修改核心表字段类型或删除枚举前，先检索下游血缘消费清单，至少预留双写/过渡兼容期并书面通知下游负责人。
 
+- 数据血缘回答“这张表/指标由哪些源、任务和字段加工而来，谁在消费”。 它不应只靠手画架构图，而要在任务运行时记录输入输出、SQL/代码版本、参数、分区、时间和运行 ID；列级血缘可帮助定位字段改名或上游漂移。 元数据还包括 owner、业务定义、刷新 SLA、敏感级别、质量规则和下游看板。
+- 血缘图要在作业失败、重跑、临时表和多版本时仍能追到具体实例。
 
-数据血缘回答“这张表/指标由哪些源、任务和字段加工而来，谁在消费”。它不应只靠手画架构图，而要在任务运行时记录输入输出、SQL/代码版本、参数、分区、时间和运行 ID；列级血缘可帮助定位字段改名或上游漂移。元数据还包括 owner、业务定义、刷新 SLA、敏感级别、质量规则和下游看板。血缘图要在作业失败、重跑、临时表和多版本时仍能追到具体实例。
-
-落地可从调度器/ETL 框架自动采集边，再补业务语义和人工批准；表命名不稳定、动态 SQL 和直接脚本会制造断点，需要解析日志或约定入口。验收做一次字段类型变化：能否列受影响模型、通知 owner、暂停下游并追溯上次正确分区。错误做法是把文档当唯一元数据、血缘只到表不到列、或追责时找不到运行版本；可靠治理要让“改这张源表会发生什么”可在几分钟内回答。
-血缘查询应支持按运行 ID 下钻到实际读写的分区，而不是只给静态图谱。
-
+- 落地可从调度器/ETL 框架自动采集边，再补业务语义和人工批准；表命名不稳定、动态 SQL 和直接脚本会制造断点，需要解析日志或约定入口。 验收做一次字段类型变化：能否列受影响模型、通知 owner、暂停下游并追溯上次正确分区。
+- 错误做法是把文档当唯一元数据、血缘只到表不到列、或追责时找不到运行版本；可靠治理要让“改这张源表会发生什么”可在几分钟内回答。 血缘查询应支持按运行 ID 下钻到实际读写的分区，而不是只给静态图谱。
 ### 第 16 课 `【核心必学】` 数据安全与脱敏合规
+**一句话：数据安全与脱敏合规。**
 
 1. **入仓即脱敏**：手机号、身份证、银行卡在 `ODS → DWD` 阶段执行掩码或加盐不可逆哈希（保留关联计数能力）；
 2. **最小权限与行列级控制**：普通分析师仅授脱敏后的 DWS/ADS 只读权限，按部门隔离行级可见范围，并开启查询审计日志；
 3. **禁止明文导出与拉取**：严禁将生产未脱敏明细下载至个人电脑或同步进开发测试环境；数据库、对象存储与调度后台默认禁止裸露公网，连接凭据严禁硬编码入库。
 
+- 数据安全先分级：公开、内部、个人可识别、敏感个人、密钥/凭证等按组织和地区规则映射；每张表/字段有 owner、用途、访问角色、保留期和脱敏策略。 摄入时最小化字段，展示/分析用掩码、假名化、分桶或聚合，测试环境用合成数据；哈希不是万能匿名化，邮编、时间和行为组合仍可重识别。
+- 密钥只在密钥管理/环境注入，日志不打印原始值。
 
-数据安全先分级：公开、内部、个人可识别、敏感个人、密钥/凭证等按组织和地区规则映射；每张表/字段有 owner、用途、访问角色、保留期和脱敏策略。摄入时最小化字段，展示/分析用掩码、假名化、分桶或聚合，测试环境用合成数据；哈希不是万能匿名化，邮编、时间和行为组合仍可重识别。密钥只在密钥管理/环境注入，日志不打印原始值。
-
-权限要能证明有效：行/列级访问、服务账户最小权限、临时审批和审计，分析师不能因为“方便”拿全库；生产数据导出要有水印或限额。验收用普通角色、离职账户、异常查询和删除请求检查，保留访问记录；同时评估模型/第三方工具上传是否绕过管控。错误做法是只加密硬盘但分析员明文可查、复制生产库到个人电脑、或用一列姓名删除冒充脱敏；安全策略必须跟真实数据流和生命周期一致。
-脱敏规则变更后要抽样验证重识别风险，并让数据目录中的敏感级别同步更新。
-
+- 权限要能证明有效：行/列级访问、服务账户最小权限、临时审批和审计，分析师不能因为“方便”拿全库；生产数据导出要有水印或限额。 验收用普通角色、离职账户、异常查询和删除请求检查，保留访问记录；同时评估模型/第三方工具上传是否绕过管控。
+- 错误做法是只加密硬盘但分析员明文可查、复制生产库到个人电脑、或用一列姓名删除冒充脱敏；安全策略必须跟真实数据流和生命周期一致。 脱敏规则变更后要抽样验证重识别风险，并让数据目录中的敏感级别同步更新。
 ### 第 17 课 `【进阶精通】` 云数仓成本优化 4 招
 
 1. **分区裁剪**：`WHERE` 必带分区列原始比较条件。**错误**：`WHERE DATE_FORMAT(dt, '%Y-%m') = '2026-12'`（对分区列套函数会触发全表扫描）；**正确**：`WHERE dt >= '2026-12-01' AND dt < '2027-01-01'`。
@@ -434,6 +435,7 @@ print(res)
 ```
 
 ### 第 20 课 `【核心必学】` 批流架构演进：Lambda vs Kappa
+**一句话：批流架构演进：Lambda vs Kappa。**
 
 | 维度 | Lambda 架构 | Kappa 架构 |
 | --- | --- | --- |
@@ -441,11 +443,11 @@ print(res)
 | **核心优势** | 离线链路稳健容错、易兜底 | 仅维护一套业务逻辑代码，口径一致 |
 | **主要代价** | 同一逻辑写两遍，双端结果易不一致 | 对消息队列留存周期与流引擎回溯能力要求更高 |
 
+- Lambda 架构同时维护批处理（准确、延迟高、重算方便）和速度层（低延迟近似），查询时合并结果，优点是兼顾历史与实时、可回放，但两套逻辑容易口径不一致、运维复杂。 Kappa 架构以可重放日志流为唯一事实源，用流处理重算历史和实时，减少双实现，代价是长期存储、重放成本、乱序/水位线处理和状态管理更难。
+- 选择看时效要求、回放需求、团队能力和数据规模，不是 Kappa 新就全面替代 Lambda。
 
-Lambda 架构同时维护批处理（准确、延迟高、重算方便）和速度层（低延迟近似），查询时合并结果，优点是兼顾历史与实时、可回放，但两套逻辑容易口径不一致、运维复杂。Kappa 架构以可重放日志流为唯一事实源，用流处理重算历史和实时，减少双实现，代价是长期存储、重放成本、乱序/水位线处理和状态管理更难。选择看时效要求、回放需求、团队能力和数据规模，不是 Kappa 新就全面替代 Lambda。
-
-设计要明确事件时间与处理时间、水位线、迟到数据、幂等和 exactly-once 的实际边界；批处理用于补历史或校对时，要能解释为何与流结果不同。验收对同一数据集走批/流路径，比较延迟、口径、重跑成本和故障恢复，记录迟到/重复样本；错误做法是宣称“端到端 exactly-once”却不交代 sink 事务，或实时层只给近似数却不标注；一致性口径应共享并自动校验。
-
+- 设计要明确事件时间与处理时间、水位线、迟到数据、幂等和 exactly-once 的实际边界；批处理用于补历史或校对时，要能解释为何与流结果不同。
+- 验收对同一数据集走批/流路径，比较延迟、口径、重跑成本和故障恢复，记录迟到/重复样本；错误做法是宣称“端到端 exactly-once”却不交代 sink 事务，或实时层只给近似数却不标注；一致性口径应共享并自动校验。
 ### 第 21 课 `【求职考证】` 数据工程师面试高频 5 问
 
 1. **为什么分 `ODS → DWD → DWS → ADS` 四层？** 隔离源系统变更风险、复用公共清洗与汇总逻辑、统一指标口径、降低单条 SQL 复杂度。
@@ -455,14 +457,15 @@ Lambda 架构同时维护批处理（准确、延迟高、重算方便）和速�
 5. **ClickHouse 的优势与禁区？** 列存+稀疏索引+向量化擅长海量聚合；不适合高并发单行事务更新与高频单条写入。
 
 ### 第 22 课 `【进阶精通】` 用 DuckDB + Python 搭建迷你分层数仓
+**一句话：用 DuckDB + Python 搭建迷你分层数仓。**
 
-本地跑通四层闭环：① 将源 CSV 按 `dt` 分区转存 `ods/dt=YYYY-MM-DD/orders.parquet`（ODS）；② 用 DuckDB SQL 过滤测试单、按 `order_id` 去重、金额转为整数分并补齐维度（DWD）；③ 按日 × 品类汇总订单量与 GMV，采用覆写逻辑（DWS/ADS）；④ Python 断言连跑两次行数与金额完全一致、`order_id` 零重复、核心列零 NULL，输出经营指标 JSON。
+- 本地跑通四层闭环：① 将源 CSV 按 `dt` 分区转存 `ods/dt=YYYY-MM-DD/orders.parquet`（ODS）；② 用 DuckDB SQL 过滤测试单、按 `order_id` 去重、金额转为整数分并补齐维度（DWD）；③ 按日 × 品类汇总订单量与 GMV，采用覆写逻辑（DWS/ADS）；④ Python 断言连跑两次行数与金额完全一致、`order_id` 零重复、核心列零 NULL，输出经营指标 JSON。
 
+- 用 DuckDB 做迷你数仓可把流程拆成 raw→staging→marts：原始 CSV/Parquet 原样落 raw，staging 解析类型、去重、保留加载时间与来源，marts 建事实和维表及指标。
+- Python 负责文件布局和调度，DuckDB SQL 做列式扫描、聚合和 join；源文件按日期分区，管道记录 run_id、行数、哈希和失败状态。 小数据可以单机跑，但目录、schema、幂等和测试要按生产思路写清。
 
-用 DuckDB 做迷你数仓可把流程拆成 raw→staging→marts：原始 CSV/Parquet 原样落 raw，staging 解析类型、去重、保留加载时间与来源，marts 建事实和维表及指标。Python 负责文件布局和调度，DuckDB SQL 做列式扫描、聚合和 join；源文件按日期分区，管道记录 run_id、行数、哈希和失败状态。小数据可以单机跑，但目录、schema、幂等和测试要按生产思路写清。
-
-示例验收：同一批订单重复导入两次，staging 用业务键+版本去重，raw 仍保留两份；事实表重算相同指标，并抽查退款/取消边界。运行 `PRAGMA` 或查询统计检查 null、重复、行数和金额守恒；Parquet schema 变更要迁移而非静默改类型。错误做法是直接 `SELECT *` 覆盖原表、用浮点做精确金额、或只验证总数不验证维度；最终交付应包括 SQL/pipeline 文件、运行说明、数据字典和一次可复现重建。
-
+- 示例验收：同一批订单重复导入两次，staging 用业务键+版本去重，raw 仍保留两份；事实表重算相同指标，并抽查退款/取消边界。 运行 `PRAGMA` 或查询统计检查 null、重复、行数和金额守恒；Parquet schema 变更要迁移而非静默改类型。
+- 错误做法是直接 `SELECT *` 覆盖原表、用浮点做精确金额、或只验证总数不验证维度；最终交付应包括 SQL/pipeline 文件、运行说明、数据字典和一次可复现重建。
 ## 第二篇：实时数仓、数据湖仓一体与治理（Flink/Iceberg/dbt）（第 23–54 课）
 
 ### 第 23 课 `【核心必学】` 实验室总览与学习地图：用交互估算器看懂实时数仓全链路
@@ -489,7 +492,9 @@ Lambda 架构同时维护批处理（准确、延迟高、重算方便）和速�
 | 阶段四：dbt 与数据治理 | 第 21–26 课 | 落地工程化转换、数据契约、质量断路器、合规删除与 FinOps | 用测试断言和契约消灭“静默脏数据” |
 | 阶段五：排障、对账与面试 | 第 27–32 课 | 反压倾斜刑侦、零停机升级、实时离线对账与毕业实战 | 完成电商实时 GMV 闭环并通过架构师面试 |
 
-**注意事项**：学习本课程时不要只背概念名词。每一课给出的 Flink SQL、Iceberg DDL、dbt YAML 和数据契约片段，都是按真实生产约束裁剪过的最小可运行骨架——特别注意其中的**超时、TTL、分布模式、分区裁剪与过期清理**参数，线上事故 80% 出在这些“默认不填就能跑起来，跑一周就爆炸”的细节里。
+#### 注意事项
+
+- 学习本课程时不要只背概念名词。 每一课给出的 Flink SQL、Iceberg DDL、dbt YAML 和数据契约片段，都是按真实生产约束裁剪过的最小可运行骨架——特别注意其中的**超时、TTL、分布模式、分区裁剪与过期清理**参数，线上事故 80% 出在这些“默认不填就能跑起来，跑一周就爆炸”的细节里。
 
 ---
 
@@ -509,7 +514,7 @@ Lambda 架构同时维护批处理（准确、延迟高、重算方便）和速�
 - **Speed Layer（速度层）**：用 Storm/Flink 处理增量流，产出近似实时视图。
 - **Serving Layer（服务层）**：把批视图和流视图拼接后对外提供查询。
 
-Lambda 在 2014–2018 年救了无数互联网公司，但它埋下了一个让所有数据工程师崩溃的雷：**同一条业务指标（比如“有效支付 GMV”）必须用批代码和流代码各写一遍！** 只要退款口径、时区处理或去重规则稍微改一点，两条链路就会长期对不上账，线上永远在开“为什么大屏数字和财务报表差了 3%”的对账分歧。
+- Lambda 在 2014–2018 年救了无数互联网公司，但它埋下了一个让所有数据工程师崩溃的雷：**同一条业务指标（比如“有效支付 GMV”）必须用批代码和流代码各写一遍！** 只要退款口径、时区处理或去重规则稍微改一点，两条链路就会长期对不上账，线上永远在开“为什么大屏数字和财务报表差了 3%”的对账分歧。
 
 #### 3. 第三代：Kappa 架构（全流化单一链路）
 
@@ -522,7 +527,7 @@ Kappa 解决了双套代码的口径分裂，但它在真实企业里立刻撞�
 
 #### 4. 第四代：流批一体湖仓（Streaming Lakehouse）
 
-现代湖仓一体并不是简单把 Hive 搬上 S3，而是引入了**开放表格式（Iceberg / Paimon / Delta / Hudi）**作为统一的事务存储层，让**流计算（Flink）和批计算（Spark / Trino / dbt / DuckDB）共享同一份 ACID（事务原子/一致/隔离/持久四大铁律） 数据表**。
+- 现代湖仓一体并不是简单把 Hive 搬上 S3，而是引入了**开放表格式（Iceberg / Paimon / Delta / Hudi）**作为统一的事务存储层，让**流计算（Flink）和批计算（Spark / Trino / dbt / DuckDB）共享同一份 ACID（事务原子/一致/隔离/持久四大铁律） 数据表**。
 
 | 维度 | 离线数仓 | Lambda 架构 | Kappa 架构 | 流批一体湖仓（Lakehouse） |
 | :--- | :--- | :--- | :--- | :--- |
@@ -591,7 +596,6 @@ Kappa 解决了双套代码的口径分裂，但它在真实企业里立刻撞�
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-
 #### 四层各司其职，为什么缺一不可？
 
 1. **对象存储层（S3 / OSS / COS / MinIO）**：提供 11 个 9 级持久性与极低廉的按量存储单价（标准层约每 GB 每月 0.1–0.2 元级别，冷归档层更低）。但它**本质是不可变的 KV 文件系统**——不支持原地修改文件里的某一行、不支持跨多文件原子事务、`LIST` 目录极慢。
@@ -601,10 +605,10 @@ Kappa 解决了双套代码的口径分裂，但它在真实企业里立刻撞�
 
 #### 一条最核心的湖仓设计红线：表文件与元数据分离思考
 
-新手常把对象存储的目录结构当成表定义本身，在下游 SQL 里直接写 `SELECT * FROM 's3://bucket/orders/dt=2026-12-28/*.parquet'`。一旦这么干，你就彻底失去了事务隔离和模式演进能力——并发写入时的半成品临时文件会被直接读进报表，增删列直接报错。**永远通过 Catalog 挂载的表名访问湖仓表，绝不绕过表格式裸扫底层 Parquet 路径。**
+- 新手常把对象存储的目录结构当成表定义本身，在下游 SQL 里直接写 `SELECT * FROM 's3://bucket/orders/dt=2026-12-28/*.parquet'`。 一旦这么干，你就彻底失去了事务隔离和模式演进能力——并发写入时的半成品临时文件会被直接读进报表，增删列直接报错。
+- **永远通过 Catalog 挂载的表名访问湖仓表，绝不绕过表格式裸扫底层 Parquet 路径。**
 
 ---
-
 ### 第 27 课 `【核心必学】` 流处理与批处理底层差异：无界流、CDC 变更捕获与乱序迟到事件
 
 批处理和流处理看似写的都是 `SELECT SUM(amount) FROM orders GROUP BY city`，但底层心智模型完全不同。把批处理的直觉直接搬到流上，几乎一定会写出漏数、重复或永远不出结果的 Bug。
@@ -625,7 +629,7 @@ Kappa 解决了双套代码的口径分裂，但它在真实企业里立刻撞�
 | 去重/聚合难度 | 只需按唯一事件 ID 幂等去重 | 必须理解 Retract（撤回旧值）与 Upsert（覆盖同主键）语义 |
 | 典型接入方式 | SDK → Kafka / Pulsar → Flink | Debezium → Kafka 或 **Flink CDC 直采 Binlog** |
 
-举个致命例子：如果用户在 10:01 下了一笔 100 元订单（`+I`），10:05 改了收货地址但金额不变，10:10 取消了订单（`-D`）。如果消费端只把 CDC 消息当普通日志做 `SUM(amount)`，没有正确消费 `-U` / `-D` 撤回语义，这笔取消的订单会被算成 200 元甚至永久留在 GMV 里！
+- 举个致命例子：如果用户在 10:01 下了一笔 100 元订单（`+I`），10:05 改了收货地址但金额不变，10:10 取消了订单（`-D`）。 如果消费端只把 CDC 消息当普通日志做 `SUM(amount)`，没有正确消费 `-U` / `-D` 撤回语义，这笔取消的订单会被算成 200 元甚至永久留在 GMV 里！
 
 在 Flink SQL 中，这种带变更类型的流称为 **Dynamic Table / Changelog Stream**。
 
@@ -716,7 +720,8 @@ taskmanager.memory.network.max: 1024m
 
 ### 第 30 课 `【核心必学】` 时间语义与水位线（Watermark）：BoundedOutOfOrderness 与空闲源停滞 Bug
 
-水位线（Watermark）是整个流计算世界里最优雅、也最容易写出“半夜窗口死活不触发”Bug 的机制。一句话定义水位线：**水位线是一条跟着数据流一起流动的特殊时间戳记录 `Watermark(t)`，它向所有下游算子宣告——“根据我的估算，事件时间 ≤ t 的所有数据应该都已经到齐了，可以把结束时间 ≤ t 的窗口关门结算了。”**
+- 水位线（Watermark）是整个流计算世界里最优雅、也最容易写出“半夜窗口死活不触发”Bug 的机制。
+- 一句话定义水位线：**水位线是一条跟着数据流一起流动的特殊时间戳记录 `Watermark(t)`，它向所有下游算子宣告——“根据我的估算，事件时间 ≤ t 的所有数据应该都已经到齐了，可以把结束时间 ≤ t 的窗口关门结算了。”**
 
 #### 1. 为什么不能用“看到的最大事件时间”直接关窗？
 
@@ -725,7 +730,6 @@ taskmanager.memory.network.max: 1024m
 ```text
 当前生成的水位线 WM = 已观察到的最大事件时间 maxEventTime − 容忍乱序时长 outOfOrderness − 1 ms
 ```
-
 
 例如设置容忍乱序 10 秒：当窗口收到时间戳为 `10:05:10` 的订单时，发出的水位线是 `10:05:00`，此时 `[10:00:00, 10:05:00)` 窗口正式触发计算。**权衡本质**：容忍时长越长，吞掉的乱序数据越完整，但结果输出的实时延迟就越高。
 
@@ -747,7 +751,6 @@ WatermarkStrategy<OrderEvent> strategy = WatermarkStrategy
     .withIdleness(Duration.ofMinutes(2))
     .withTimestampAssigner((event, recordTimestamp) -> event.getPaidAtMillis());
 ```
-
 
 在 Flink SQL 中，除了在 DDL 里声明水位线，还**必须**在会话/作业配置里打开空闲源超时，同时防范“一条 2099 年异常时间戳大幅推进全局水位线，把后续全部正常数据判成迟到丢弃”：
 
@@ -771,12 +774,13 @@ CREATE TABLE ods_orders (
 );
 ```
 
-
-**排查口诀**：窗口不出数时，第一时间打开 Flink WebUI 的 **Watermarks** 标签页；如果看到数值是 `No Watermark` 或 `-9223372036854775808`（Long.MIN_VALUE），90% 是时间戳字段解析失败或某个分区 Idle 停滞；如果看到水位线直接跳到了几年后，90% 是混进了脏未来时间或把秒级时间戳当成了毫秒级。
+- **排查口诀**：窗口不出数时，第一时间打开 Flink WebUI 的 **Watermarks** 标签页；如果看到数值是 `No Watermark` 或 `-9223372036854775808`（Long.MIN_VALUE），90% 是时间戳字段解析失败或某个分区 Idle 停滞；如果看到水位线直接跳到了几年后，90% 是混进了脏未来时间或把秒级时间戳当成了毫秒级。
 
 ---
-
 ### 第 31 课 `【核心必学】` 窗口计算全家族：滚动、滑动、会话窗口、允许迟到与侧输出流（Side Output）
+#### 核心内容
+
+**一句话：滚动、滑动、会话窗口、允许迟到与侧输出流（Side Output）。**
 
 有了水位线告诉我们“什么时候关门”，下一步就是决定**怎么把无界流切成有限的一块块去统计**。Flink 提供了三大核心时间窗口与两层迟到兜底机制：
 
@@ -807,7 +811,6 @@ FROM TABLE(
 GROUP BY window_start, window_end;
 ```
 
-
 #### 迟到数据的“三道防线”
 
 即使设置了 10 秒乱序容忍（Watermark 偏移），线上依然会有极少数弱网用户晚 3 分钟甚至 2 小时才上报订单。Flink 设计了清晰的三层防线，避免一刀切丢弃数据：
@@ -830,12 +833,10 @@ SingleOutputStreamOperator<WindowStat> result = keyedStream
 DataStream<OrderEvent> lateStream = result.getSideOutput(lateTag);
 ```
 
-
 ---
-
 ### 第 32 课 `【核心必学】` 有状态计算与状态后端：HashMapStateBackend vs RocksDB 与 State TTL 防爆指南
 
-实时数仓里超过一半的线上 OOM 和磁盘打满事故，根源只有四个字：**状态失控**。做 `COUNT(DISTINCT user_id)`、`SUM`、`JOIN`、去重、模式匹配时，Flink 必须记住“之前来过什么”——这些记忆就是 **State（状态）**，而决定状态存在内存还是本地磁盘的组件就是 **State Backend（状态后端）**。
+- 实时数仓里超过一半的线上 OOM 和磁盘打满事故，根源只有四个字：**状态失控**。 做 `COUNT(DISTINCT user_id)`、`SUM`、`JOIN`、去重、模式匹配时，Flink 必须记住“之前来过什么”——这些记忆就是 **State（状态）**，而决定状态存在内存还是本地磁盘的组件就是 **State Backend（状态后端）**。
 
 #### 1. 两大状态后端核心对决
 
@@ -860,7 +861,6 @@ FROM ods_orders o
 JOIN ods_logistics l ON o.order_id = l.order_id;
 ```
 
-
 上线第一天很流畅，第三周状态涨到 120 GB，Checkpoint 时间从 8 秒爬升到 4 分钟，第五周某个 TaskManager 磁盘直接 100% 打爆挂机，而且重拉作业还要恢复 120 GB 垃圾状态。
 
 **生产铁律**：
@@ -880,7 +880,6 @@ INNER JOIN ods_payments p
 SET 'table.exec.state.ttl' = '72 h';
 ```
 
-
 ```java
 // DataStream 正例：RocksDB 下务必打开后台 Compaction 自动清理，防止“只标记过期不删磁盘”
 StateTtlConfig ttlConfig = StateTtlConfig.newBuilder(Time.hours(72))
@@ -890,11 +889,10 @@ StateTtlConfig ttlConfig = StateTtlConfig.newBuilder(Time.hours(72))
     .build();
 ```
 
-
-**关键配置细节**：默认如果不加 `cleanupInRocksdbCompactFilter`，一个老用户的状态在写入后再也不被访问（读不到），那些过期字节可能会长期躺在 RocksDB 旧 SST 文件里占用磁盘！同时开启 `state.backend.incremental: true` 后，务必使用本地高速 NVMe SSD 挂载 RocksDB 数据目录，别把 RocksDB 放到共享网络盘（NFS）上自寻短见。
+- **关键配置细节**：默认如果不加 `cleanupInRocksdbCompactFilter`，一个老用户的状态在写入后再也不被访问（读不到），那些过期字节可能会长期躺在 RocksDB 旧 SST 文件里占用磁盘！
+- 同时开启 `state.backend.incremental: true` 后，务必使用本地高速 NVMe SSD 挂载 RocksDB 数据目录，别把 RocksDB 放到共享网络盘（NFS）上自寻短见。
 
 ---
-
 ### 第 33 课 `【进阶精通】` Checkpoint 与 Savepoint：Chandy-Lamport 屏障与反压下的非对齐检查点
 
 Flink 能在节点随时宕机的云原生环境里保证状态不丢不重，靠的核心机制是 **Chandy-Lamport 分布式快照算法**。理解它的执行过程，你就懂了为什么 Checkpoint 超时几乎总是和反压绑在一起。
@@ -909,9 +907,11 @@ Flink 能在节点随时宕机的云原生环境里保证状态不丢不重，�
 
 #### 2. 反压噩梦：为什么对齐 Checkpoint 会卡死？
 
-当作业下游发生反压时，输入通道里的排队数据像高速路大堵车一样堵得水泄不通。排在队尾的 `Barrier(n)` 根本挤不到算子面前！此时算子在等慢通道的 Barrier，慢通道却被积压数据堵死，于是 `Alignment Duration` 一路飙升直至超过 `checkpointing.timeout` 导致快照连续失败——越失败越重试，雪球越滚越大。
+- 当作业下游发生反压时，输入通道里的排队数据像高速路大堵车一样堵得水泄不通。 排在队尾的 `Barrier(n)` 根本挤不到算子面前！
+- 此时算子在等慢通道的 Barrier，慢通道却被积压数据堵死，于是 `Alignment Duration` 一路飙升直至超过 `checkpointing.timeout` 导致快照连续失败——越失败越重试，雪球越滚越大。
 
-**破局利器：非对齐检查点（Unaligned Checkpoints）**：开启后，只要某条输入通道里发现了 `Barrier(n)`，Barrier 可以直接**插队跨越积压在缓冲区里的在途数据（In-flight Data）**立刻触发快照，同时把这些尚未处理的在途数据一并拍进 Checkpoint 文件里！代价是 Checkpoint 体积会变大、恢复时略慢，但**它彻底解除了反压对容错快照的绑架**。生产推荐折中参数 `aligned-checkpoint-timeout: 15s`——平时无反压走轻量的对齐快照，一旦超过 15 秒还没对齐就自动平滑降级为非对齐快照。
+- **破局利器：非对齐检查点（Unaligned Checkpoints）**：开启后，只要某条输入通道里发现了 `Barrier(n)`，Barrier 可以直接**插队跨越积压在缓冲区里的在途数据（In-flight Data）**立刻触发快照，同时把这些尚未处理的在途数据一并拍进 Checkpoint 文件里！
+- 代价是 Checkpoint 体积会变大、恢复时略慢，但**它彻底解除了反压对容错快照的绑架**。 生产推荐折中参数 `aligned-checkpoint-timeout: 15s`——平时无反压走轻量的对齐快照，一旦超过 15 秒还没对齐就自动平滑降级为非对齐快照。
 
 ```yaml
 # 生产推荐 Checkpoint 黄金组合（flink-conf.yaml）
@@ -927,7 +927,6 @@ state.backend.type: rocksdb
 state.backend.incremental: true
 ```
 
-
 #### 3. Checkpoint vs Savepoint：别把两者用混了
 
 | 对比项 | Checkpoint（检查点） | Savepoint（保存点） |
@@ -937,7 +936,6 @@ state.backend.incremental: true
 | 生命周期 | 作业正常取消时默认清理（建议设 `RETAIN_ON_CANCELLATION`） | 永久保留，必须由人或平台显式删除 |
 
 ---
-
 ### 第 34 课 `【进阶精通】` 端到端 Exactly-Once 真相：两阶段提交（2PC）、Kafka 事务与下游幂等 Upsert
 
 面试和方案评审里被滥用最狠的词莫过于 **“Exactly-Once（精准一次）”**。很多初学者以为在 `flink-conf.yaml` 里写了 `execution.checkpointing.mode: EXACTLY_ONCE`，下游数据库和报表就绝对不会重复收数据了——**大错特错！**
@@ -968,7 +966,7 @@ Checkpoint 只保证了 **Flink 算子内部状态** 在故障恢复时等价于
 
 过去要把 MySQL 里的业务表实时同步进数仓做宽表关联，链路冗长且易碎：`MySQL → Debezium → Kafka Connect → Kafka → Flink → Lakehouse`。每一个中间组件都意味着一套集群、一套监控、一份存储翻倍和一份故障概率。
 
-**Flink CDC（基于 CDC 3.0 管线与连接器体系）** 的突破在于：让 Flink 作业**直接伪装成 MySQL 从库拉取 Binlog（或 PostgreSQL 逻辑复制槽），并且先通过无锁并行切片（Incremental Snapshot）快速读取全量历史表，再无缝切换到增量流**，直写 Paimon / Iceberg 湖仓。
+- **Flink CDC（基于 CDC 3.0 管线与连接器体系）** 的突破在于：让 Flink 作业**直接伪装成 MySQL 从库拉取 Binlog（或 PostgreSQL 逻辑复制槽），并且先通过无锁并行切片（Incremental Snapshot）快速读取全量历史表，再无缝切换到增量流**，直写 Paimon / Iceberg 湖仓。
 
 #### 1. 什么场景适合“直连入湖”，什么场景仍需保留 Kafka？
 
@@ -977,7 +975,7 @@ Checkpoint 只保证了 **Flink 算子内部状态** 在故障恢复时等价于
 
 #### 2. 实时宽表灵魂技巧：Temporal Join（时态表关联）
 
-订单流进来时，要关联“**下单那一刻**的商品价格/类目/汇率”（而不是“今天最新改过后的价格”），就必须用 **Temporal Join（`FOR SYSTEM_TIME AS OF`）**；而如果只是查当前最新维表状态（比如按商品 ID 补商品名），通常用 **Lookup Join**（搭配 LRU 缓存降低对外部数据库的冲击）。
+- 订单流进来时，要关联“**下单那一刻**的商品价格/类目/汇率”（而不是“今天最新改过后的价格”），就必须用 **Temporal Join（`FOR SYSTEM_TIME AS OF`）**；而如果只是查当前最新维表状态（比如按商品 ID 补商品名），通常用 **Lookup Join**（搭配 LRU 缓存降低对外部数据库的冲击）。
 
 ```sql
 -- Flink SQL 实战：Flink CDC 采集 MySQL 订单与商品维表，完成时态关联后实时写入 Paimon/Iceberg
@@ -1022,6 +1020,9 @@ LEFT JOIN dim_sku_versioned FOR SYSTEM_TIME AS OF o.order_time AS p
 ---
 
 ### 第 36 课 `【核心必学】` Apache Iceberg 三层元数据树：Catalog → Metadata → Manifest List → Manifest → Data Files
+#### 核心内容
+
+**一句话：Apache Iceberg 三层元数据树。**
 
 传统 Hive 表的主要限制是把“分区目录里有哪些文件”寄托在对象存储慢吞吞的 `LIST` 调用和脆弱的 HMS（Hive Metastore）分区表上。只要一张表攒到 10 万个分区、100 万个文件，查询规划（Query Planning）光列文件就要花好几分钟，并发写还会互相踩踏。
 
@@ -1049,7 +1050,6 @@ LEFT JOIN dim_sku_versioned FOR SYSTEM_TIME AS OF o.order_time AS p
                    └── Data File 002.parquet（amount ∈ [200, 9900]）──► 真正读取！
 ```
 
-
 #### 这棵元数据树带来的四大核弹级能力
 
 1. **零 `LIST` 规划与文件级精准裁剪**：查询 `WHERE dt = '2026-12-28' AND amount > 1000` 时，引擎根本不去对象存储列目录！只顺着 Manifest List 裁剪分区、顺着 Manifest File 的**列级 Min/Max 统计信息**跳过 95% 不相关的数据文件，规划耗时从分钟级跌至百毫秒级。
@@ -1067,9 +1067,7 @@ ORDER BY committed_at DESC
 LIMIT 10;
 ```
 
-
 ---
-
 ### 第 37 课 `【核心必学】` 隐藏分区、分区演进与模式演进：不重写 1 字节历史数据完成 Schema 变更
 
 在老 Hive 数仓时代，有两个让工程师连夜崩溃的噩梦：**改分区粒度**（比如从按天分区改按小时分区）和 **改列名/删列再加同名列**。Hive 里改一次分区等于新建一张表、停服双写、全量重写几百 TB 历史数据；而删列后重新加一个同名列，旧历史数据会静默“复活”出串列脏数据！
@@ -1080,7 +1078,8 @@ Apache Iceberg 把这两件事做到了极致优雅：
 
 Hive 常见问题：表按字符串分区 `dt = '2026-12-28'`，分析师查询写了 `WHERE created_at >= '2026-12-28 00:00:00'`（忘了同时加 `AND dt >= '2026-12-28'`），结果触发了**百 TB 全表扫描**，产生高额扫描费用。
 
-Iceberg 引入**分区变换函数（Partition Transform）**：建表时声明按 `days(created_at)`、`hours(created_at)`、`bucket(16, user_id)` 或 `truncate(4, region)` 隐藏分区。用户在 SQL 里**只需正常过滤原始列 `WHERE created_at >= TIMESTAMP '2026-12-28 00:00:00'`**，Iceberg 规划器会自动把条件翻译成对应的分区裁剪，**零冗余字段、零全表误扫**。
+- Iceberg 引入**分区变换函数（Partition Transform）**：建表时声明按 `days(created_at)`、`hours(created_at)`、`bucket(16, user_id)` 或 `truncate(4, region)` 隐藏分区。
+- 用户在 SQL 里**只需正常过滤原始列 `WHERE created_at >= TIMESTAMP '2026-12-28 00:00:00'`**，Iceberg 规划器会自动把条件翻译成对应的分区裁剪，**零冗余字段、零全表误扫**。
 
 #### 2. 分区演进（Partition Evolution）：历史按月、今天起按天
 
@@ -1091,7 +1090,6 @@ Iceberg 引入**分区变换函数（Partition Transform）**：建表时声明�
 ALTER TABLE lake.dwd.orders
 REPLACE PARTITION FIELD months(created_at) WITH days(created_at);
 ```
-
 
 Iceberg 会在 `metadata.json` 中记录多代 `Partition Spec ID`（Spec 0 按月，Spec 1 按天）。查询跨年数据时，规划器自动为老文件应用 Spec 0 规则、为新文件应用 Spec 1 规则，**不重写历史 1 字节数据**。
 
@@ -1123,12 +1121,11 @@ TBLPROPERTIES (
 );
 ```
 
-
 ---
-
 ### 第 38 课 `【进阶精通】` Copy-on-Write vs Merge-on-Read：Position Delete 与 Equality Delete 的读写权衡
 
-在不可变对象存储上执行 `UPDATE` 或 `DELETE` 一行记录时，文件不能原地覆盖，Iceberg Format V2 提供了两种截然不同的物理策略：**写时复制（Copy-on-Write, CoW）** 和 **读时合并（Merge-on-Read, MoR）**。选错了模式，要么写入端被 IO 放大打爆，要么查询端被海量删除文件拖死。
+- 在不可变对象存储上执行 `UPDATE` 或 `DELETE` 一行记录时，文件不能原地覆盖，Iceberg Format V2 提供了两种截然不同的物理策略：**写时复制（Copy-on-Write, CoW）** 和 **读时合并（Merge-on-Read, MoR）**。
+- 选错了模式，要么写入端被 IO 放大打爆，要么查询端被海量删除文件拖死。
 
 | 维度 | Copy-on-Write（CoW） | Merge-on-Read（MoR） |
 | :--- | :--- | :--- |
@@ -1211,9 +1208,14 @@ Paimon 在每个分区下的每个 **Bucket（分桶）** 内，维护了一棵�
 
 #### 2. 两大业务杀手级能力：Partial Update 与 Changelog Producer
 
-**① Partial Update（部分更新拼宽表）**：在电商宽表场景，一笔订单的金额来自订单流、物流状态来自物流流、退款金额来自售后流。传统做法必须用 Flink 维护巨大的三流 Join RocksDB 状态；在 Paimon 里，只需要建一张主键表开启 `'merge-engine' = 'partial-update'`，三条独立流各自只写自己负责的那几列，**零 RocksDB 跨流 Join 状态爆炸，直接由 Paimon 在湖仓存储层无痛拼出大宽表！**
+#### ① Partial Update（部分更新拼宽表）
 
-**② Changelog Producer（把更新自动变回下游可消费的完整变更流）**：开启后，下游 Flink 或 StarRocks 不仅能查最新快照，还能像读 Kafka 一样实时订阅该表的完整 `+I / -U / +U / -D` 变更流：
+- 在电商宽表场景，一笔订单的金额来自订单流、物流状态来自物流流、退款金额来自售后流。
+- 传统做法必须用 Flink 维护巨大的三流 Join RocksDB 状态；在 Paimon 里，只需要建一张主键表开启 `'merge-engine' = 'partial-update'`，三条独立流各自只写自己负责的那几列，**零 RocksDB 跨流 Join 状态爆炸，直接由 Paimon 在湖仓存储层无痛拼出大宽表！**
+
+#### ② Changelog Producer（把更新自动变回下游可消费的完整变更流）
+
+开启后，下游 Flink 或 StarRocks 不仅能查最新快照，还能像读 Kafka 一样实时订阅该表的完整 `+I / -U / +U / -D` 变更流：
 
 | `changelog-producer` 模式 | 原理 | 延迟与成本 | 推荐场景 |
 | :--- | :--- | :--- | :--- |
@@ -1240,12 +1242,11 @@ CREATE TABLE paimon_catalog.dwd.order_wide (
 );
 ```
 
-
 ---
-
 ### 第 41 课 `【核心必学】` 小文件治理与表维护四件套：Compaction、快照过期、孤儿文件清理与 Z-Order 聚类
 
-**小文件爆炸（Small File Problem）是湖仓一体上线半年后查询性能雪崩 10× 的头号元凶！** 回到第 1 课交互实验室就能算出真相：假设 16 个 Flink 并发任务每 30 秒提交一次 Checkpoint，每天就会写出 `16 × 2880 = 46,080` 个几百 KB 到几 MB 的微小 Parquet 文件！主要后果：
+- **小文件爆炸（Small File Problem）是湖仓一体上线半年后查询性能雪崩 10× 的头号元凶！** 回到第 1 课交互实验室就能算出真相：假设 16 个 Flink 并发任务每 30 秒提交一次 Checkpoint，每天就会写出 `16 × 2880 = 46,080` 个几百 KB 到几 MB 的微小 Parquet 文件！
+- 主要后果：
 - 对象存储按请求次数计费的 `GET / HEAD` API 账单暴涨；
 - 元数据 Manifest 列表迅速肿胀，单次查询规划耗时从 0.2 秒飙到 30 秒；
 - Parquet 的列式字典编码和压缩率在小文件里彻底失效，存储体积虚胖 2–3 倍。
@@ -1292,6 +1293,7 @@ CALL lake.system.remove_orphan_files(
 ---
 
 ### 第 42 课 `【核心必学】` 多引擎无缝互通实战：Flink 写入 → Trino / Spark / DuckDB / StarRocks / ClickHouse 直读
+**一句话：多引擎无缝互通实战。**
 
 开放表格式真正的威力，在于免去“为了跑不同查询，把同一份数据复制 5 份同步到 5 个存储里”的噩梦。在统一 REST Catalog + Apache Iceberg 之上，一套数据文件可以同时被不同特长的引擎按需零拷贝直读：
 
@@ -1326,14 +1328,16 @@ PROPERTIES (
 SELECT region, COUNT(*) FROM iceberg_prod.dwd.orders GROUP BY region;
 ```
 
+#### 跨引擎互通 3 项注意
 
-**跨引擎互通 3 项注意**：① 确保所有引擎读写的是同一份 **Iceberg Format Version（推荐 V2）** 与相同的 **时间戳时区语义（统一存 UTC `timestamptz`）**；② 压缩算法首选通用度最高的 **`zstd`**；③ 不要在多个引擎上同时对同一个热点分区并发做破坏性写操作（如 Compaction 与批 `INSERT OVERWRITE` 撞车），统一把维护调度集中在 Spark/管控侧。
+- ① 确保所有引擎读写的是同一份 **Iceberg Format Version（推荐 V2）** 与相同的 **时间戳时区语义（统一存 UTC `timestamptz`）**；② 压缩算法首选通用度最高的 **`zstd`**；③ 不要在多个引擎上同时对同一个热点分区并发做破坏性写操作（如 Compaction 与批 `INSERT OVERWRITE` 撞车），统一把维护调度集中在 Spark/管控侧。
 
 ---
-
 ### 第 43 课 `【核心必学】` dbt 转换工程化实战：Staging → Intermediate → Marts、Jinja 宏与增量策略
+**一句话：dbt 转换工程化实战。**
 
-数据已经通过 Flink / CDC 稳定落进了 Iceberg 或 Paimon 湖仓，下一步就是把杂乱的原始表（ODS）加工成业务可直接消费的事实表、维度表和宽表（DWD / DWS / ADS）。过去很多团队维护几百个散落在 Airflow 或定时脚本里的 `INSERT INTO` SQL，结果复制粘贴满天飞、依赖关系全靠脑记、改一个字段全链雪崩。
+- 数据已经通过 Flink / CDC 稳定落进了 Iceberg 或 Paimon 湖仓，下一步就是把杂乱的原始表（ODS）加工成业务可直接消费的事实表、维度表和宽表（DWD / DWS / ADS）。
+- 过去很多团队维护几百个散落在 Airflow 或定时脚本里的 `INSERT INTO` SQL，结果复制粘贴满天飞、依赖关系全靠脑记、改一个字段全链雪崩。
 
 **dbt（Data Build Tool）** 把软件工程的最佳实践——**模块化 `ref()` 依赖 DAG、Git 版本控制、PR Code Review、自动化测试与文档血缘**——彻底带进了 SQL 数据建模。
 
@@ -1348,7 +1352,6 @@ models/
 └── marts/           # fct_ / dim_：面向业务域与 BI 的稳定星型模型事实表与维表（建议 Incremental / Table）
     └── fct_orders.sql
 ```
-
 
 #### 2. Jinja 宏与增量策略（`merge` vs `insert_overwrite`）
 
@@ -1388,12 +1391,13 @@ SELECT
 FROM staged
 ```
 
-
 > **核心秘籍**：增量逻辑里**不要写 `WHERE updated_at > (SELECT MAX(updated_at) FROM {{ this }})`** 这种严丝合缝的边界——只要有一条业务记录晚到 2 秒，它就永久漏掉了！永远加一段**重叠回看窗口（Lookback Window，如 1–3 天）**配合幂等 `merge` 或 `insert_overwrite`，既不漏数又支持任意重跑。
 
 ---
-
 ### 第 44 课 `【核心必学】` dbt 测试断言、模型契约（Contract）、新鲜度与 Exposure 依赖血缘图
+#### 核心内容
+
+**一句话：dbt 测试断言、模型契约（Contract）、新鲜度与 Exposure。**
 
 如果一个数仓模型没有自动测试、没有新鲜度告警、也没有下游消费清单，那你每次改 SQL 都是在“蒙眼走钢丝”。dbt 在 YAML 里内置了四类轻量校验机制：
 
@@ -1453,11 +1457,9 @@ exposures:
       email: bi-oncall@company.example
 ```
 
-
 **工程纪律**：把 `dbt build --select state:modified+` 接进 GitHub Actions / GitLab CI——每次提 PR 时，先用独立沙箱 Schema 跑通被改动的模型及所有下游依赖测试，**测试全绿才允许合并主干！**
 
 ---
-
 ### 第 45 课 `【核心必学】` 数据契约（Data Contract）：阻止后端静默改列名 / 删列的协作防火墙
 
 每一个干过数据工程的人，都经历过那种令人血压飙升的周一早上：全公司经营看板全部飘红，查了两个小时发现——**业务后端发版时，顺手把订单表里的 `pay_amt` 改名成了 `paid_amount_cents`，而且没通知数据团队！**
@@ -1571,7 +1573,7 @@ checks for fct_orders:
 
 #### 2. 不可变湖仓里的合规“被遗忘权”删除全流程（GDPR / PIPL）
 
-在传统 MySQL 里 `DELETE FROM users WHERE user_id = 123` 就完事了；但在 **Iceberg 不可变对象存储** 上，单纯执行一句 `DELETE` 是**不合规的**——因为 MoR 只写了 Delete 文件、老的 Parquet 文件和历史时间旅行快照里**依然明文躺着这个用户的手机号！**
+- 在传统 MySQL 里 `DELETE FROM users WHERE user_id = 123` 就完事了；但在 **Iceberg 不可变对象存储** 上，单纯执行一句 `DELETE` 是**不合规的**——因为 MoR 只写了 Delete 文件、老的 Parquet 文件和历史时间旅行快照里**依然明文躺着这个用户的手机号！**
 
 真正经得起隐私合规审计的删除闭环必须包含以下四步：
 
@@ -1631,7 +1633,7 @@ CALL lake.system.remove_orphan_files(
 
 ### 第 49 课 `【进阶精通】` Flink 反压与数据倾斜刑侦：FlameGraph、Hot-Key 加盐、两阶段聚合与 RocksDB I/O 排障
 
-半夜告警“实时 GMV 延迟飙升到 25 分钟”，打开 Flink WebUI 一片刺眼的红——先别慌着盲目成倍调高并行度！**如果是数据倾斜（Hot Key），你把并行度从 16 加到 128，还是只有那 1 个倒霉的 Task 在以一己之力扛住 80% 的流量，其余 127 个 Task 处于空闲等待。**
+- 半夜告警“实时 GMV 延迟飙升到 25 分钟”，打开 Flink WebUI 一片刺眼的红——先别慌着盲目成倍调高并行度！ **如果是数据倾斜（Hot Key），你把并行度从 16 加到 128，还是只有那 1 个倒霉的 Task 在以一己之力扛住 80% 的流量，其余 127 个 Task 处于空闲等待。**
 
 #### 1. 反压刑侦四步定位法
 
@@ -1673,7 +1675,8 @@ SET 'table.optimizer.distinct-agg.split.bucket-num' = '64';
 
 #### 1. 为什么你改了一行代码，重启就报错丢掉了全部历史状态？
 
-高频严重错误：**没有显式指定算子 `UID`！** Flink 默认根据拓扑结构自动生成每个算子的哈希 ID。只要你在 `Map` 和 `Filter` 之间多插了一个无伤大雅的字段清洗算子，拓扑哈希会发生变化，从旧 Savepoint 恢复时会直接抛出 `Failed to map state for operator`——如果不小心加了 `--allowNonRestoredState`，历史窗口与去重状态会被静默清空。
+- 高频严重错误：**没有显式指定算子 `UID`！** Flink 默认根据拓扑结构自动生成每个算子的哈希 ID。
+- 只要你在 `Map` 和 `Filter` 之间多插了一个无伤大雅的字段清洗算子，拓扑哈希会发生变化，从旧 Savepoint 恢复时会直接抛出 `Failed to map state for operator`——如果不小心加了 `--allowNonRestoredState`，历史窗口与去重状态会被静默清空。
 
 ```java
 // 生产铁律：每一个有状态算子（尤其是 Source / Window / Process / Sink）必须固化全局唯一 UID！
@@ -1686,7 +1689,6 @@ env.fromSource(kafkaSource, wmStrategy, "orders-source")
    .sinkTo(icebergSink)
    .uid("sink-iceberg-orders-v1");
 ```
-
 
 #### 2. 状态演进兼容矩阵（改什么安全？改什么会炸？）
 
@@ -1705,11 +1707,13 @@ env.fromSource(kafkaSource, wmStrategy, "orders-source")
 3. **指标与数值核对（15–60 分钟）**：对比 `v1` 与 `v2` 的吞吐、Watermark、Checkpoint 时长和核心 GMV 差值（允许范围内为 0）；
 4. **原子切流与下线老作业**：确认无误后将下游切至 `v2`，对 `v1` 执行 `stop --savepointPath` 优雅归档保留 7 天兜底。
 
-**遇到上游 Schema Drift（字段漂移）怎么办？** 在 Flink CDC 3.0 Pipeline 中开启 `schema.change.behavior = EVOLVE`（只允许安全加列与类型加宽自动透传至 Paimon/Iceberg），同时把破坏性删列/改名拦截为告警挂起，绝不让一次上游加字段就把整条实时链路打挂。
+- **遇到上游 Schema Drift（字段漂移）怎么办？** 在 Flink CDC 3.0 Pipeline 中开启 `schema.change.behavior = EVOLVE`（只允许安全加列与类型加宽自动透传至 Paimon/Iceberg），同时把破坏性删列/改名拦截为告警挂起，绝不让一次上游加字段就把整条实时链路打挂。
 
 ---
-
 ### 第 51 课 `【核心必学】` 实时数仓分层建模实战：基于 Paimon / Iceberg + StarRocks 的 ODS → DWD → DWS → ADS
+#### 核心内容
+
+**一句话：实时数仓分层建模实战。**
 
 经典的 `ODS → DWD → DWS → ADS` 四层架构没有过时，只是在流批一体湖仓时代，**每一层的物理存储载体、刷新频率与职责边界变得更加锋利清晰**：
 
@@ -1740,7 +1744,6 @@ env.fromSource(kafkaSource, wmStrategy, "orders-source")
   └──────────────────────────────────────────────────────────┘
 ```
 
-
 #### 实时分层设计的三条“防走样”军规
 
 1. **ODS 层绝对不允许夹带业务口径过滤！** 哪怕某类测试订单在报表里要剔除，也必须在 DWD 层剔除——这样未来业务改口径时，你可以随时从干净的 ODS 重算历史，而不必求着业务 DBA 导库。
@@ -1748,7 +1751,6 @@ env.fromSource(kafkaSource, wmStrategy, "orders-source")
 3. **别在 ADS 层堆死计算逻辑**：ADS 尽量只是轻薄的查询视图或 StarRocks 异步物化视图（Materialized View），核心指标定义统一收敛在 **DWS + dbt 语义层（Semantic Layer）**，彻底消灭“同一个月活在市场部 PPT 和财务报表里差了 12%”的组织内耗。
 
 ---
-
 ### 第 52 课 `【核心必学】` 实时与离线对账体系：如何用 SLA 误差容忍度验证流计算金额等于离线真值
 
 没有任何一个严肃的财务、电商或广告平台会“盲信”一条实时 Flink 流算出来的数字。**没有对账的实时数仓，就像没有校表器的仪表盘——你永远不知道它是不是已经悄悄偏了 2%。**
@@ -1865,8 +1867,104 @@ GROUP BY window_end, region;
 4. 用 DuckDB 本地零集群直读同一张 Iceberg `marts.fct_orders` 验证口径与 StarRocks 大屏一致；
 5. 提交一次模拟 GDPR/PIPL 删除请求，验证 CoW 重写 + 快照过期后历史时间旅行快照中不再出现目标 PII。
 
----
+#### Lv1｜零基础最小版
 
+做什么：实现 WAP 原子发布小样例：先写临时分区、校验行数与金额，再原子替换正式快照。
+
+最低版本：Python 3.11+。建文件：`python -c "from pathlib import Path; Path('wap_publish.py').write_text('', encoding='utf-8')"`。
+
+```python
+from pathlib import Path
+import json
+import os
+import tempfile
+
+root = Path("warehouse")
+main = root / "main" / "orders.jsonl"
+root.mkdir(parents=True, exist_ok=True)
+rows = [
+    {"order_id": "O1", "amount_cents": 12800},
+    {"order_id": "O2", "amount_cents": 6400},
+    {"order_id": "O3", "amount_cents": 52000},
+]
+
+def publish_wap(target: Path, records: list[dict], expected_rows: int) -> dict:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # 临时文件放正式路径附近，保证 os.replace 在同文件系统内原子
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=target.parent,
+                                     delete=False) as tmp:
+        temp_path = Path(tmp.name)
+        for row in records:
+            tmp.write(json.dumps(row, ensure_ascii=False) + "\n")
+    metrics = {"rows": len(records),
+               "sum_amount": sum(row["amount_cents"] for row in records),
+               "unique_ids": len({row["order_id"] for row in records})}
+    # 发布前同时校验行数、主键与金额范围，任一失败都不替换旧快照
+    assert metrics["rows"] == expected_rows and metrics["unique_ids"] == expected_rows
+    assert all(row["amount_cents"] > 0 for row in records)
+    os.replace(temp_path, target)
+    return metrics
+
+print(publish_wap(main, rows, expected_rows=3))
+```
+
+运行：`python wap_publish.py`。预期输出：`{'rows': 3, 'sum_amount': 71200, 'unique_ids': 3}`。
+
+真实报错：把 `expected_rows` 改为 4 会报 `AssertionError`，且正式文件保持旧快照；原因是写阶段校验失败。修法：修复上游丢行后重新写入临时分区，不能删除断言先上线。
+
+#### Lv2｜进阶升级（正规大厂分层）
+
+```text
+lakehouse/
+├── ingest/{cdc,batch,quality}/
+├── bronze/{raw,manifests}/
+├── silver/{clean,dedupe,scd}/
+├── gold/{marts,semantic}/
+├── orchestration/{dags,watermarks,backfills}/
+├── observability/{freshness,lineage,cost}/
+├── infra/{iceberg,warehouse,bi}/
+└── ci/{schema_contract,reconcile,privacy}/
+```
+
+增量层实现水位线状态机，只提交连续完成的分区；遇到空洞暂停并重试，避免大屏显示不完整数据。
+
+```python
+def advance_watermark(state: dict, completed: set[str],
+                      expected: list[str]) -> dict:
+    cursor = state.get("committed", "")
+    committed = cursor
+    # 只能从当前水位线后连续推进，跳过分区会产生“假完整”
+    for partition in expected:
+        if partition <= cursor:
+            continue
+        if partition not in completed:
+            break
+        committed = partition
+    pending = sorted(p for p in expected if p not in completed and p > committed)
+    # 返回缺口供调度器告警，backfill 完成后再继续推进
+    return {"committed": committed, "pending": pending,
+            "healthy": len(pending) == 0}
+
+print(advance_watermark({"committed": "2026-12-01"},
+                        {"2026-12-02", "2026-12-04"},
+                        ["2026-12-02", "2026-12-03", "2026-12-04"]))
+```
+
+预期输出：`{'committed': '2026-12-02', 'pending': ['2026-12-03'], 'healthy': False}`。
+
+#### Lv3｜准上线加固清单
+
+- 配置隔离：对象存储、数据库、Kafka 凭据与表配置由密钥服务注入；生产、预发和本地数据域物理隔离。
+- 可观测：链路记录批次 ID、分区、输入输出行数、金额、延迟、字节数、重试与成本； freshness 超过 SLA 立即告警。
+- 稳定性：WAP/CoW 原子发布、幂等批次和连续水位线；任务超时、检查点、重放与延迟分区回填都可追踪。
+- 安全：PII 分类分级、列级脱敏、最小权限服务账号；GDPR/PIPL 删除能传播到快照保留策略。
+- 质量门禁：Schema 契约、主键、金额非负、行数/金额环比、源目标对账、迟到率与隐私扫描都必须通过。
+- 回滚：Iceberg 快照和写审计可回退到任一有效版本；模型/大屏读稳定标签，坏批次回滚后自动刷新下游。
+
+验收：① 校验失败时旧快照字节不变；② 中间分区缺失时水位线不得越过缺口。  
+简历示例：构建 WAP 湖仓发布与水位线门禁，月度坏数据上线为 0，关键大屏数据延迟稳定在 3 分钟内。
+
+---
 ### 第 54 课 `【求职考证】` 资深数据工程师 / 湖仓架构师面试高频 10 问
 
 下面 10 道题浓缩了一线团队 Staff Data Engineer / Lakehouse Architect 真实终面高频题。建议先遮住折叠答案自己口头讲 2 分钟，再展开核对得分点。
@@ -2006,7 +2104,8 @@ GROUP BY window_end, region;
 #### R3 定向补强 · data-engineering-warehouse
 
 ##### 最小实践闭环：一天订单的幂等增量管道
-只用自生成订单事件和一份延迟到达的退款事件。定义业务时间、接收时间、主键、版本与金额方向，原始层先原样保存并校验字符/时间/金额；清洗层处理空值与字典，汇总层按日/渠道聚合。调度每次按水位线取增量，以批次 ID 唯一约束写事实，重跑同一天不能翻倍；迟到事件触发受影响分区或幂等 upsert，不删除历史。完成证据包括源 schema、数据字典、血缘/字段映射、质量检查（唯一、非负、引用、行数）、行数守恒、失败回滚/重跑结果、迟到与重复、查询对账及权限脱敏；若没有仓库平台，用本地 SQLite/列文件实现单机等价并标明规模限制。不要以“任务跑绿”掩盖无人看管坏数据，SLA、监控和所有权也是交付物。
+- 只用自生成订单事件和一份延迟到达的退款事件。 定义业务时间、接收时间、主键、版本与金额方向，原始层先原样保存并校验字符/时间/金额；清洗层处理空值与字典，汇总层按日/渠道聚合。 调度每次按水位线取增量，以批次 ID 唯一约束写事实，重跑同一天不能翻倍；迟到事件触发受影响分区或幂等 upsert，不删除历史。
+- 完成证据包括源 schema、数据字典、血缘/字段映射、质量检查（唯一、非负、引用、行数）、行数守恒、失败回滚/重跑结果、迟到与重复、查询对账及权限脱敏；若没有仓库平台，用本地 SQLite/列文件实现单机等价并标明规模限制。 不要以“任务跑绿”掩盖无人看管坏数据，SLA、监控和所有权也是交付物。
 
 ### 1. 幂等按日分区重跑（`DELETE + INSERT`）
 
@@ -2153,7 +2252,7 @@ DQ3 非负(0=通过): 0
 直接重复 INSERT 就翻倍 -> (32, 836818)
 ```
 
-**失败路径对照**：① 跳过 `ROW_NUMBER()` 去重 → `O1001`/`O1005` 重复计入；② 不过滤 `TEST`/`CANCELLED`/负数 → DWD 混入脏行；③ 不统一时区至 UTC+8 → `O1012` 错归前一日；④ 未清理旧结果直接 `INSERT` → 行数与总额直接翻倍（`16→32`，`418409→836818`）。
+- **失败路径对照**：① 跳过 `ROW_NUMBER()` 去重 → `O1001`/`O1005` 重复计入；② 不过滤 `TEST`/`CANCELLED`/负数 → DWD 混入脏行；③ 不统一时区至 UTC+8 → `O1012` 错归前一日；④ 未清理旧结果直接 `INSERT` → 行数与总额直接翻倍（`16→32`，`418409→836818`）。
 
 #### D3 常见故障排查表
 

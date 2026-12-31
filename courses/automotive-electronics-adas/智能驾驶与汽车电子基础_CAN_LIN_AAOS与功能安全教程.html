@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -310,6 +309,92 @@ Byte 7:   CRC-8 校验码 (覆盖 Data ID + Counter + 载荷，防位翻转与�
 <h4 class="sub-h4">可选个人简历级纯仿真练手项目（零实车风险）</h4>
 <p>在 Linux 虚拟机上搭建 <strong><code>vcan0</code> + Python ECU 模拟器</strong>：① 编写 <code>.dbc</code> 定义 <code>EngineData</code> 与 <code>BrakeCmd</code>（含 Alive Counter 与 CRC-8）；② 节点 A 周期发仿真车速/转速，节点 B 接收解码并校验 E2E；③ 节点 C 实现简易 UDS 诊断服务端（支持 <code>0x10</code> 会话切换、<code>0x22 F190</code> 读模拟 VIN、<code>0x19</code> 读模拟 DTC）；④ 用 <code>candump</code> 抓帧并写 1 份排障复盘 README（涵盖端序错误与 <code>FC</code> 流控超时定位）。</p>
 <hr />
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：在主机台架实现 ADAS 状态机与双源车速合理性检查：遮挡/脱手触发告警、CAN 丢失进入降级、风险叠加进入最小风险状态，并输出可复现报告。</p>
+<p><strong>Lv1｜零基础最小版（Python 3.11+ 主机仿真；本机可实跑，不控制实车）</strong></p>
+<ol><li><strong>建目录与最低版本</strong>：安装 Python 3.11+，确认 <code>python --version</code>。执行：</li></ol>
+<ul><li>Windows PowerShell：<code>New-Item -ItemType Directory -Force adas-sim; Set-Location adas-sim</code></li><li>macOS/Linux：<code>mkdir -p adas-sim &amp;&amp; cd adas-sim</code></li></ul>
+<ol><li><strong>写入完整代码</strong>：保存为 <code>adas_gate.py</code>，只接收仿真样本并输出状态，不含任何转向、制动或油门控制代码：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Sample:
+    timestamp_ms: int
+    eyes_closed_ms: int
+    hands_off_ms: int
+    can_ok: bool
+    obstacle: bool
+
+def decide(sample: Sample) -&gt; str:
+    if not sample.can_ok:
+        return &quot;DEGRADED&quot;
+    # 只有障碍物与脱眼/脱手同时成立才请求最小风险策略，避免普通分心直接接管。
+    if sample.obstacle and (sample.eyes_closed_ms &gt;= 500 or sample.hands_off_ms &gt;= 1500):
+        return &quot;MRC&quot;
+    if sample.eyes_closed_ms &gt;= 500 or sample.hands_off_ms &gt;= 1500:
+        return &quot;WARN&quot;
+    return &quot;NORMAL&quot;
+
+def run_sequence(samples: list[Sample]) -&gt; list[str]:
+    last_timestamp = -1
+    states = []
+    for sample in samples:
+        # 乱序 CAN 帧不进入决策，避免旧数据覆盖最新驾驶员状态。
+        if sample.timestamp_ms &lt; last_timestamp:
+            raise ValueError(&quot;E_TIME_ORDER&quot;)
+        last_timestamp = sample.timestamp_ms
+        states.append(decide(sample))
+    return states
+
+samples = [
+    Sample(100, 0, 0, True, False),
+    Sample(600, 500, 0, True, False),
+    Sample(700, 0, 0, False, True),
+    Sample(900, 800, 0, True, True),
+]
+states = run_sequence(samples)
+assert states == [&quot;NORMAL&quot;, &quot;WARN&quot;, &quot;DEGRADED&quot;, &quot;MRC&quot;]
+high_risk_miss = sum(
+    1 for sample, state in zip(samples, states)
+    if sample.obstacle and state not in {&quot;MRC&quot;, &quot;DEGRADED&quot;}
+)
+print(f&quot;cases={len(states)} pass={len(states)} highRiskMiss={high_risk_miss} final={states[-1]}&quot;)</code></pre></div>
+<ol><li><strong>运行命令与预期输出</strong>：执行 <code>python adas_gate.py</code>，预期输出：</li></ol>
+<p><code>cases=4 pass=4 highRiskMiss=0 final=MRC</code></p>
+<ol><li><strong>真实报错与修法</strong>：把后一条样本时间戳改小会报 <code>ValueError: E_TIME_ORDER</code>，原因是多路日志乱序合并；修法是一行在状态机入口拒绝 <code>timestamp_ms &lt; last_timestamp</code> 的旧帧并记录丢弃计数，绝不回退状态。</li></ol>
+<p><strong>Lv2｜进阶升级（双源车速合理性检查 + 失效回退 + 标准目录）</strong></p>
+<p>目录树（≤72 列）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">adas-sim/
+├── sim/{can,dms,fusion,state}.py
+├── policy/{risk-matrix,handoff}.json
+├── bench/{scenarios,replay,evidence}/
+├── reports/{adas-gate.json,fault-matrix.md}
+├── scripts/{run-cases.sh,collect-trace.sh}
+└── docs/{sotif-boundary,l2-disclaimer}.md</code></pre></div>
+<p>新增 <code>fusion.py</code> 的 19 行关键增量，比较 CAN 轮速与雷达车速，连续冲突即降级并保留最后可信值：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def fuse_stream(samples: list[tuple[float, float]]) -&gt; tuple[list[str], float | None]:
+    statuses: list[str] = []
+    last_good: float | None = None
+    disagree = 0
+    for can_speed, radar_speed in samples:
+        # 两路来源相差超过 5km/h 视为合理性冲突，连续 2 帧进入降级。
+        if abs(can_speed - radar_speed) &lt;= 5.0:
+            # 合法区间内取双源均值，既抑制单传感器噪声又不盲信静态值。
+            last_good = round((can_speed + radar_speed) / 2.0, 1)
+            disagree = 0
+            statuses.append(&quot;OK&quot;)
+        else:
+            disagree += 1
+            statuses.append(&quot;DEGRADED&quot; if disagree &gt;= 2 else &quot;WARN&quot;)
+    return statuses, last_good
+
+samples = [(60.0, 61.0), (62.0, 63.0), (70.0, 58.0), (70.0, 58.0), (64.0, 65.0)]
+states, last_good = fuse_stream(samples)
+assert states == [&quot;OK&quot;, &quot;OK&quot;, &quot;WARN&quot;, &quot;DEGRADED&quot;, &quot;OK&quot;]
+print(f&quot;frames={len(states)} degraded={states.count(&#x27;DEGRADED&#x27;)} lastGood={last_good}&quot;)</code></pre></div>
+<p>运行预期输出为 <code>frames=5 degraded=1 lastGood=64.5</code>；真实 CAN/摄像头时序、500ms 告警输出与驾驶员接管仅在授权低压台架/仿真器上验收，本机未接板卡。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li><strong>配置与密钥</strong>：车型风险矩阵、标定参数与签名密钥放受控配置/密钥库，仓库只留 <code>.env.example</code> 与版本号；测试 VIN、车牌与位置一律脱敏。</li><li><strong>日志、追踪与健康</strong>：<code>trace_id/source=can_dms_radar/frame_id/state/latency_ms</code> 结构化落盘，VIN 与坐标脱敏；看门狗监控传感器心跳、CAN 丢帧率与告警链路健康。</li><li><strong>稳定性</strong>：传感器超时/乱序立即降级，双源冲突连续 2 帧熔断，状态迁移支持幂等重放；停机先停控制建议输出、保存证据再退出，绝不产生危险执行动作。</li><li><strong>安全与硬件边界</strong>：只在授权仿真或低压台架运行，MCU/传感器仅用 3.3V 逻辑电平；严禁连接实车转向/制动/油门执行器，L2 必须持续监控驾驶员并保留人工接管与最小风险策略。</li><li><strong>CI 与回滚</strong>：CI 回放遮挡、脱手、CAN 丢帧与冲突场景并检查高风险漏报为 0；固件/模型签名发布，保留上一版标定与模型，异常自动回滚。</li><li><strong>可测验收</strong>：遮挡摄像头 500ms 内进入告警、CAN 丢帧 100% 进入 DEGRADED；高危组合 0 漏报且全部时间戳与责任边界可追溯。</li><li><strong>简历句</strong>：搭建 ADAS 仿真台架，遮挡响应 ≤500ms，通信丢帧降级 100%，高风险工况 0 漏报。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
@@ -336,21 +421,20 @@ Byte 7:   CRC-8 校验码 (覆盖 Data ID + Counter + 载荷，防位翻转与�
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-6-515" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-6-624" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li>调试 CAN 总线首要检查<strong>终端电阻</strong>（两端各 <code>120Ω</code>，断电测 <code>CAN_H</code>/<code>CAN_L</code> 并联约 <code>60Ω</code>）；遗漏或错接会触发大量 Error Frame 导致通信瘫痪。</li><li>车规电子核心门槛是<strong>功能安全（ISO 26262 ASIL A–D）与宽温抗振（<code>-40°C ~ +85°C/+125°C</code>）</strong>；消费级模块不可装入实车安全关键回路。</li><li>解析 <code>.dbc</code> 必核对 <strong>字节序（Motorola 大端 <code>@0</code> vs Intel 小端 <code>@1</code>）、起始位、位长、<code>scale</code> 与 <code>offset</code></strong>，错一位数值即失真千倍。</li></ol>
-<h3 id="sec-6-520" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-6-629" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout">常见故障：CAN 漏接终端 <code>120Ω</code> 电阻导致满屏错误帧丢包、忽视 ISO 26262 看门狗与降级机制、混淆 DBC 大小端导致物理值放大异常。排查顺序：① 万用表断电测 <code>CAN_H</code>–<code>CAN_L</code> 阻值（约 <code>60Ω</code>）与总线对地短路；② 核对波特率（经典常用 <code>500 kbps</code>）与采样点；③ 对照 <code>.dbc</code> 用 <code>cantools</code> / SavvyCAN 验证端序；④ 实验严守仿真或合规台架边界。</blockquote>
-<h3 id="sec-6-523" class="sub-h3">三、常用工具与排查顺序</h3>
+<h3 id="sec-6-632" class="sub-h3">三、常用工具与排查顺序</h3>
 <ul><li><strong>Linux SocketCAN + <code>can-utils</code></strong>：零成本虚拟总线 <code>vcan0</code> 练习 <code>candump</code>/<code>cansend</code>。</li><li><strong>SavvyCAN + USB-CAN 适配器</strong>：开源抓取、解码与回放台架 CAN 报文。</li><li><strong>CANdb++ / <code>cantools</code></strong>：查看与用 Python 批量解析 <code>.dbc</code> 信号。</li><li><strong>Wireshark + 示波器</strong>：Wireshark 解析 <code>SOME/IP</code> 与 <code>DoIP</code> 车载以太网帧；示波器观测 <code>CAN_H</code>/<code>CAN_L</code> 差分波形反射与毛刺。</li></ul>
 <blockquote class="callout callout-warning"><strong>组合用法口诀</strong>：物理层先测 <code>60Ω</code> 终端与差分电平 → 数据层抓原始帧对照 DBC 核端序 → 系统层牢守 ASIL 冗余隔离与法规安全红线。</blockquote>
-<h3 id="sec-6-532" class="sub-h3">精通级毕业验收项目与交付标准（智能驾驶与汽车电子基础：CAN/LIN、AAOS 与功能安全认知）</h3>
+<h3 id="sec-6-641" class="sub-h3">精通级毕业验收项目与交付标准（智能驾驶与汽车电子基础：CAN/LIN、AAOS 与功能安全认知）</h3>
 <ul><li><strong>综合实战任务</strong>：在台架完成最小硬件/仿真闭环（供电测量 → 驱动通信 → 异常看门狗 → 文档与 BOM）。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：无人机室内调试必先拆桨；强电/高压严守隔离与持证红线。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>连续运行稳定无复位，断电上电可恢复，实测关键波形/电压留痕</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>未测供电短路就直上电烧板，或忽略上拉/电平匹配/共地</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "hw_auto_v1", "total": 23, "doneKey": "hw_auto_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

@@ -427,6 +427,140 @@
 | 运行证据 | 随机抽取附近服务或任务调度，用十分钟完成需求、估算、高层、两瓶颈、故障与取舍并记录追问 | 没有对照记录，只凭一次成功示例下结论 |
 | 生产风险 | 是否可观察、可限流、可回滚并已清理生命周期资源 | 隐藏失败、无限重试、无界队列或把正确性交给运气 |
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用 10 分钟为“高并发选课系统”算出峰值 QPS、在途连接、存储与缓存容量，再模拟一台应用节点宕机，看看余量是否仍守住 SLO。
+
+**Lv1｜零基础最小版**
+
+**要求**：Python 3.11+。先建目录：
+
+```powershell
+mkdir course-capacity-lab
+cd course-capacity-lab
+```
+
+保存为 `capacity.py`。所有容量假设写在数据类里，输出可复核的公式结果，而不是拍脑袋写“支持百万并发”：
+
+```python
+from dataclasses import asdict, dataclass
+import json
+import math
+
+@dataclass(frozen=True)
+class Workload:
+    dau: int
+    actions_per_user: int
+    peak_factor: float
+    write_ratio: float
+    p99_seconds: float
+    payload_bytes: int
+    retention_days: int
+    replicas: int
+    db_qps_limit: int
+    app_nodes: int
+    node_qps_limit: int
+
+def calculate(w: Workload) -> dict[str, object]:
+    daily_actions = w.dau * w.actions_per_user
+    avg_qps = daily_actions / 86400
+    peak_qps = avg_qps * w.peak_factor  # 峰值按平均流量乘峰谷系数估算，不能用日均误导容量
+    write_qps = peak_qps * w.write_ratio
+    base_storage = write_qps * 86400 * w.retention_days * w.payload_bytes * w.replicas  # 容量同时乘以保留天数和副本数，避免漏算冗余
+    concurrency = peak_qps * w.p99_seconds
+    app_capacity = w.app_nodes * w.node_qps_limit
+    db_utilization = peak_qps / w.db_qps_limit
+    degraded_capacity = (w.app_nodes - 1) * w.node_qps_limit  # 故意少算一个节点，验证 N-1 故障后仍能承接峰值
+    return {
+        "avg_qps": round(avg_qps, 1),
+        "peak_qps": round(peak_qps, 1),
+        "write_qps": round(write_qps, 1),
+        "concurrency": math.ceil(concurrency),
+        "storage_tib": round(base_storage / 1024 ** 4, 2),
+        "db_utilization": round(db_utilization, 3),
+        "app_headroom": round(app_capacity / peak_qps, 2),
+        "degraded_ok": degraded_capacity >= peak_qps,
+    }
+
+w = Workload(dau=120_000, actions_per_user=24, peak_factor=6.0, write_ratio=0.15,
+             p99_seconds=0.18, payload_bytes=2048, retention_days=90, replicas=3,
+             db_qps_limit=300, app_nodes=3, node_qps_limit=120)
+report = calculate(w)
+if report["db_utilization"] > 0.7:  # 数据库利用率超过七成安全线就阻断，不等到打满才扩容
+    raise ValueError("db_utilization exceeds 0.7 safety line")
+print(json.dumps(report, ensure_ascii=False, indent=2))
+```
+
+**运行**：
+
+```powershell
+python capacity.py
+```
+
+**预期输出**：
+
+```text
+{
+  "avg_qps": 33.3,
+  "peak_qps": 200.0,
+  "write_qps": 30.0,
+  "concurrency": 36,
+  "storage_tib": 1.3,
+  "db_utilization": 0.667,
+  "app_headroom": 1.8,
+  "degraded_ok": true
+}
+```
+
+**真实报错**：把 `db_qps_limit` 从 300 降到 120，脚本会抛 `ValueError: db_utilization exceeds 0.7 safety line`。根因不是 Python 出错，而是峰值 200 QPS 已超过安全水位；**修法**：先明确读多写少比例，评估只读副本、缓存热点课表和分片键，再重算容量，不能把 100% 利用率当成可上线余量。
+
+**Lv2｜进阶升级**
+
+**目录**（白板材料拆成容量假设、SLO、图、取舍记录与演练）：
+
+```text
+course-capacity-lab/
+├── README.md
+├── capacity.py
+├── capacity.md
+├── slo.md
+├── diagrams/request-path.md
+├── adr/0001-hot-course-cache.md
+└── failure-drill.md
+```
+
+用错误预算检查可用性目标与故障恢复窗口，避免只看“成功率 99.9%”口号。下面的演练脚本把计划宕机换算成实际消耗：
+
+```python
+def error_budget_minutes(days: int, slo_percent: float) -> float:
+    return days * 24 * 60 * (100 - slo_percent) / 100
+
+def burn_report(days: int, slo_percent: float, outage_minutes: float) -> dict[str, object]:
+    budget = error_budget_minutes(days, slo_percent)  # 先把 SLO 换成分钟错误预算，让发布冻结有客观门槛
+    remaining = budget - outage_minutes  # 用预算减去真实故障时长，得到本月剩余可消耗额度
+    return {
+        "budget_minutes": round(budget, 2),
+        "outage_minutes": outage_minutes,
+        "remaining_minutes": round(remaining, 2),
+        "status": "PASS" if remaining >= 0 else "FREEZE_RELEASE",  # 预算透支时冻结发布，而不是靠主观判断继续上线
+    }
+
+print(burn_report(days=30, slo_percent=99.9, outage_minutes=5))
+print(burn_report(days=30, slo_percent=99.9, outage_minutes=45))
+```
+
+白板顺序固定为：入口 QPS → 无状态应用与在途连接 → 缓存命中与热点 key → 数据库读写与分片 → 存储三年增长 → 队列积压与降级。每个组件写出“容量上限、当前利用率、故障后余量”，Kafka、Redis、微服务不是装饰词，只有定位到瓶颈才引入。
+
+**Lv3｜准上线加固**
+
+- `.env.example` 只列观测端口与压测开关，真实监控 Token、数据库连接走密钥管理并加入 `.gitignore`；容量文档中的业务数据用脱敏聚合值。
+- 每场演练带 `run_id` 与 `request_id`，JSON 日志记录 QPS、P99、排队时间、错误预算；`/healthz` 查进程，readiness 查限流与关键依赖，面板直接展示容量红线。
+- 依赖调用设置超时、重试与熔断，选课提交用幂等键；热点课进入队列削峰时明确排队上限，`SIGTERM` 时停止收新请求并等待在途事务。
+- 缓存与数据库查询参数化，用户身份和选课权限在服务端校验；防刷限流按账号与设备双维，管理导出最小权限，故障降级不得跳过鉴权或破坏选课唯一性。
+- CI 固化容量计算脚本测试、故障演练清单和关键告警阈值；发布分灰度批次，记录每批 P99 与错误预算，超预算自动暂停并可回滚到上一稳定版本。
+- **验收 1**：白板 10 分钟内算出峰值 200 QPS、36 并发、约 1.3 TiB 与数据库 66.7% 利用率，并说明哪一步最可能成为瓶颈。**验收 2**：一台应用节点宕机后容量报告仍为 `degraded_ok=true`；30 天 99.9% SLO 下 5 分钟故障可继续发布，45 分钟故障触发冻结。
+- **简历**：示例目标：完成 3,000 QPS 选课系统容量方案，预留 2 倍峰值余量，3 类故障演练均通过降级门禁。
+
 ## 附录
 
 ### 附录 A：白板四步模板与容量速算口诀

@@ -933,6 +933,160 @@ AI 套餐含 100 万 Token/月与 80% 软提醒。网关在调用前按预估上
 
 官方资料：[OWASP](https://owasp.org/)；[Kubernetes Multi-tenancy](https://kubernetes.io/docs/concepts/security/multi-tenancy/)。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用 SQLite 模拟一个多租户开票服务，验证应用层租户校验、按租户配额桶和审计事实，再把关键安全边界落到 PostgreSQL 行级安全策略上。
+
+**Lv1｜零基础最小版**
+
+**要求**：Python 3.11+，标准库 `sqlite3`。先建目录：
+
+```powershell
+mkdir tenant-isolation-lab
+cd tenant-isolation-lab
+```
+
+保存为 `tenant_demo.py`。租户只从已认证会话传入，不信任请求路径里的 `tenant_id`：
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.row_factory = sqlite3.Row
+db.executescript("""
+CREATE TABLE tenants(
+  tenant_id TEXT PRIMARY KEY,
+  monthly_quota INTEGER NOT NULL CHECK(monthly_quota > 0)
+);
+CREATE TABLE usage(
+  tenant_id TEXT PRIMARY KEY REFERENCES tenants(tenant_id),
+  used INTEGER NOT NULL DEFAULT 0 CHECK(used >= 0)
+);
+CREATE TABLE invoices(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id TEXT NOT NULL,
+  amount_cents INTEGER NOT NULL CHECK(amount_cents > 0)
+);
+CREATE TABLE audit(
+  actor TEXT NOT NULL,
+  tenant_id TEXT NOT NULL,
+  action TEXT NOT NULL,
+  result TEXT NOT NULL
+);
+""")
+db.executemany("INSERT INTO tenants VALUES (?, ?)", [("t-alpha", 2), ("t-beta", 1)])
+db.executemany("INSERT INTO usage VALUES (?, 0)", [("t-alpha",), ("t-beta",)])
+
+def create_invoice(actor: str, session_tenant: str, requested_tenant: str, amount: int) -> int | None:
+    if session_tenant != requested_tenant:  # 会话租户与请求租户不一致时立即拒绝，不能只信前端参数
+        with db:
+            db.execute("INSERT INTO audit VALUES (?, ?, ?, ?)",
+                       (actor, session_tenant, "invoice.create", "deny_cross_tenant"))
+        raise PermissionError("tenant_mismatch")
+    with db:
+        limit = db.execute("SELECT monthly_quota FROM tenants WHERE tenant_id = ?",
+                           (session_tenant,)).fetchone()[0]
+        changed = db.execute(
+            "UPDATE usage SET used = used + 1 WHERE tenant_id = ? AND used + 1 <= ?",
+            (session_tenant, limit),  # 配额把条件写进单条 UPDATE，并发创建也不会透支
+        ).rowcount
+        if changed == 0:  # 更新 0 行表示额度耗尽，后续写发票必须停止并留审计
+            db.execute("INSERT INTO audit VALUES (?, ?, ?, ?)",
+                       (actor, session_tenant, "invoice.create", "deny_quota"))  # 拒绝原因与 actor、tenant 绑定落审计，便于事后追责
+            return None
+        cursor = db.execute("INSERT INTO invoices(tenant_id, amount_cents) VALUES (?, ?)",
+                            (session_tenant, amount))
+        db.execute("INSERT INTO audit VALUES (?, ?, ?, ?)",
+                   (actor, session_tenant, "invoice.create", "allow"))
+        return int(cursor.lastrowid)
+
+try:
+    create_invoice("u-1", "t-alpha", "t-beta", 100)
+except PermissionError as error:
+    print("cross_tenant=" + str(error))
+first = create_invoice("u-1", "t-alpha", "t-alpha", 100)
+second = create_invoice("u-1", "t-alpha", "t-alpha", 200)
+third = create_invoice("u-1", "t-alpha", "t-alpha", 300)
+print("ids=", first, second, "quota_blocked=", third is None)
+print("visible_alpha=", db.execute("SELECT COUNT(*) FROM invoices WHERE tenant_id='t-alpha'").fetchone()[0])
+print("audit_denials=", db.execute("SELECT COUNT(*) FROM audit WHERE result LIKE 'deny_%'").fetchone()[0])
+```
+
+**运行**：
+
+```powershell
+python tenant_demo.py
+```
+
+**预期输出**：
+
+```text
+cross_tenant=tenant_mismatch
+ids= 1 2 quota_blocked= True
+visible_alpha= 2
+audit_denials= 2
+```
+
+**真实报错**：直接调用仓储时会抛 `PermissionError: tenant_mismatch`；若后端改用 `request.params.tenantId` 拼查询而没这层检查，任何登录用户把路径改成 `t-beta` 都会直接看到别的租户账单。**修法**：认证会话解析出 `session_tenant`，仓储方法强制带该值；跨租户请求在进入数据库前拒绝，数据库再用 RLS 兜底，形成双层隔离。
+
+**Lv2｜进阶升级**
+
+**目录**（请求上下文、仓储、配额与审计分离，RLS 配置随迁移版本管理）：
+
+```text
+tenant-isolation-lab/
+├── migrations/001_rls.sql
+├── src/identity/session.ts
+├── src/repo/invoice-repo.ts
+├── src/quota/token-bucket.ts
+├── src/audit/redact.ts
+└── tests/rls-cases.sql
+```
+
+把关键防线落到 PostgreSQL：表开启并强制 RLS，策略只认事务里设置的租户变量，连接池每次借出连接都重置上下文：
+
+```sql
+CREATE ROLE app_runtime LOGIN;
+CREATE TABLE IF NOT EXISTS audit(
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  tenant_id text NOT NULL,
+  action text NOT NULL
+);
+ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;  -- 先启用行级安全，所有应用查询都会经过租户谓词
+ALTER TABLE invoices FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY tenant_isolation ON invoices  -- 策略同时约束读取与写入，空租户上下文默认不可见
+USING (
+  tenant_id = current_setting('app.tenant_id', true)
+  AND current_setting('app.tenant_id', true) <> ''
+)
+WITH CHECK (
+  tenant_id = current_setting('app.tenant_id', true)
+  AND current_setting('app.tenant_id', true) <> ''
+);
+
+GRANT SELECT, INSERT ON invoices TO app_runtime;
+REVOKE ALL ON audit FROM app_runtime;  -- 运行时账号无权改审计表，降低攻击者抹痕风险
+
+-- 每次事务先 SET LOCAL，提交或回滚后自动失效，避免连接池串租户
+BEGIN;
+SET LOCAL app.tenant_id = 't-alpha';  -- SET LOCAL 只影响当前事务，连接归还池后不会串租户
+SELECT id, tenant_id, amount_cents FROM invoices ORDER BY id;
+COMMIT;
+```
+
+配额层用 `tenant_id` 复合主键和条件更新扣减，不允许先查后改；审计写入单独追加表，权限与业务账号隔离。
+
+**Lv3｜准上线加固**
+
+- `.env.example` 只列出数据库与签名配置名，数据库口令、审计导出密钥由密钥中心注入并加入 `.gitignore`；日志不打印发票全文和付款人信息。
+- 每次请求附 `request_id` 与 `tenant_id`，JSON 审计记录操作者、动作、资源、策略版本与结果；`/healthz` 检查服务，readiness 检查数据库与配额服务。
+- 配额扣减与账单写入同一事务，网络错误按业务幂等键重试；租户超限返回 `429` 与重置时间但不影响其他租户，`SIGTERM` 等当前事务结束后停机。
+- 所有查询参数化并带 `tenant_id` 条件，数据库启用 `FORCE ROW LEVEL SECURITY`，每连接事务重置 `SET LOCAL`；入参校验金额与分页，后台导出最小权限且限制列。
+- CI 以两个租户跑读写、聚合、导出和连接复用测试，门禁任何跨租户行；固定迁移和依赖版本，RLS 变更先在影子库验证，发布保留上一版连接配置可回滚。
+- **验收 1**：租户 A 用租户 B 的会话或资源 ID 读写全部拒绝，审计中只出现 `deny_cross_tenant`，不泄露目标是否存在。**验收 2**：在连接池复用连接后执行 `SET LOCAL app.tenant_id`，查询永远不会看到上一事务的租户数据。
+- **简历**：示例目标：覆盖 2 个租户与 3 条配额规则，跨租户查询拦截率 100%，RLS 与审计脱敏覆盖均达 100%。
+
 ## 附录 A：三种租户隔离模型对比矩阵
 
 | 维度 | Silo 独立库 | Bridge 独立 Schema | Pool 共享表 + RLS |

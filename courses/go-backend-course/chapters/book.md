@@ -13,7 +13,8 @@ Go 的魅力不是“语法少”四个字，而是把简单、可组合和高�
 
 真正的中级/高级能力不是会写 `go func()`，而是知道每个 Goroutine 在哪里退出、每次 channel 关闭由谁负责、每层取消如何传递、每个共享状态由什么保护。
 
-本课从零基础语法开始，逐步深入 slice 底层数组、interface nil 陷阱、`errors.Is/As`、GMP 调度器、errgroup、Mutex/RWLock、race 检测、Goroutine 泄漏、HTTP/Gin/GORM/gRPC、pprof 和优雅停机。所有并发结论都要能被测试、竞态检测器或性能剖析证明，而不是凭感觉。
+- 本课从零基础语法开始，逐步深入 slice 底层数组、interface nil 陷阱、`errors.Is/As`、GMP 调度器、errgroup、Mutex/RWLock、race 检测、Goroutine 泄漏、HTTP/Gin/GORM/gRPC、pprof 和优雅停机。
+- 所有并发结论都要能被测试、竞态检测器或性能剖析证明，而不是凭感觉。
 
 <!-- WIDGET:go_conc_lab -->
 
@@ -96,7 +97,8 @@ func main() {
 
 #### Go 为什么统治云原生：先看取舍再看热度
 
-Go 由 Google 在 2009 年开源，目标是让大型工程编译快、依赖简单、原生支持高并发。它用组合和接口表达抽象，静态编译生成单一二进制，部署到容器时不需要带着运行时和一堆系统依赖。Docker、Kubernetes、etcd、Prometheus、Terraform 等基础设施都用 Go，这让它成为云原生后端的常见语言。
+- Go 由 Google 在 2009 年开源，目标是让大型工程编译快、依赖简单、原生支持高并发。 它用组合和接口表达抽象，静态编译生成单一二进制，部署到容器时不需要带着运行时和一堆系统依赖。
+- Docker、Kubernetes、etcd、Prometheus、Terraform 等基础设施都用 Go，这让它成为云原生后端的常见语言。
 
 **“简单”不等于“容易精通”**：
 
@@ -180,14 +182,18 @@ go: creating new go.mod: module example.com/demo
 
 </details>
 
-**本课验收**：在三端至少一处创建模块并编译最小程序；记录 `go version`、`GOOS/GOARCH`、模块路径与依赖锁。把 `go.sum` 提交，确认 `go build ./...` 可复现。
+#### 本课验收
+
+在三端至少一处创建模块并编译最小程序；记录 `go version`、`GOOS/GOARCH`、模块路径与依赖锁。把 `go.sum` 提交，确认 `go build ./...` 可复现。
 
 #### 2026 Go 基线：1.22–1.27 与 `toolchain` 约束
 
-Go 以半年节奏发布次版本，2026 年的教学主线采用 **Go 1.22–1.27** 这一受支持演进带；具体最新补丁、支持窗口和标准库行为以 go.dev 的 release notes 与 `go doc` 为准，不在正文猜一个补丁号。Go 1.18–1.21 是泛型、`any`、`clear` 等能力的历史起点，老项目可以保留兼容代码，但新项目不应再把 1.18–1.21 写成默认基线。
+- Go 以半年节奏发布次版本，2026 年的教学主线采用 **Go 1.22–1.27** 这一受支持演进带；具体最新补丁、支持窗口和标准库行为以 go.dev 的 release notes 与 `go doc` 为准，不在正文猜一个补丁号。
+- Go 1.18–1.21 是泛型、`any`、`clear` 等能力的历史起点，老项目可以保留兼容代码，但新项目不应再把 1.18–1.21 写成默认基线。
 
-工程上把版本写进 `go.mod`：`go` 行声明模块语言版本，需要时用 `toolchain` 指定最低工具链，CI 执行 `go version`、`go env GOTOOLCHAIN` 与 `go test ./...` 验证。模块模式、`go work` 和依赖校验要保持开启，不回到 `GO111MODULE=off` 或复制依赖到 `GOPATH/src`。`for range` 的循环变量语义、调度器与工具参数随版本变化，升级前重点回归并发测试、`go vet`、race detector 与序列化边界；不要因为版本号只是小版本，就跳过依赖和生成代码的兼容性检查。
-
+- 工程上把版本写进 `go.mod`：`go` 行声明模块语言版本，需要时用 `toolchain` 指定最低工具链，CI 执行 `go version`、`go env GOTOOLCHAIN` 与 `go test ./...` 验证。
+- 模块模式、`go work` 和依赖校验要保持开启，不回到 `GO111MODULE=off` 或复制依赖到 `GOPATH/src`。
+- `for range` 的循环变量语义、调度器与工具参数随版本变化，升级前重点回归并发测试、`go vet`、race detector 与序列化边界；不要因为版本号只是小版本，就跳过依赖和生成代码的兼容性检查。
 ### 第 3 课 `【零基础必修】` 包、`main`、短声明与可见性：最简单的工程边界
 
 很多语言要写 `public`、`private` 关键字控制权限，Go 干脆规定：**首字母大写就能被外部包调用，小写只能在当前包里用**——看一眼名字就知道可见范围。
@@ -314,8 +320,9 @@ pear: 0 存在? false
 **本课验收**：写一个两个 slice 共享底层数组的例子，观察 `append`/修改的差异；写两个 Goroutine 并发读写同一 map 使用 race 检测复现，再用锁修复。
 
 ### 第 6 课 `【核心必学】` 函数、多返回值、`defer` 与 panic/recover
+**一句话：函数、多返回值、defer 与 panic/recover。**
 
-Go 函数可以返回多个值，最常见是业务结果加 `error`；调用方必须检查错误，不能只取第一个值忽略第二个。命名返回值便于在 defer 里修改，但也会让控制流难读；初学建议显式返回值，除非确实需要统一收尾。函数参数和返回值应表达职责，返回具体类型、接受接口；不要为了“万能”使用 `interface{}`/`any`。
+- Go 函数可以返回多个值，最常见是业务结果加 `error`；调用方必须检查错误，不能只取第一个值忽略第二个。 命名返回值便于在 defer 里修改，但也会让控制流难读；初学建议显式返回值，除非确实需要统一收尾。 函数参数和返回值应表达职责，返回具体类型、接受接口；不要为了“万能”使用 `interface{}`/`any`。
 
 `defer` 把函数调用延迟到所在函数返回前，参数在 `defer` 语句执行时求值，常用于解锁、关闭文件/响应体、恢复 panic。
 
@@ -352,9 +359,11 @@ func main() {
 
 HTTP 中间件可用 `recover` 捕获 panic 记录堆栈并返回 500；关闭 `resp.Body` 前务必先确认 `err == nil`，防止对 `nil` 指针调用 `Close` 触发 panic。
 
-**本课验收**：写一个函数返回 `(结果, error)` 并用 defer 释放模拟资源；在 HTTP handler 中演示 recover 仅作最后防线，普通校验错误仍返回 error/4xx。口诀：**defer 到函数末，循环里换小函数；panic 不是输入校验。**
+#### 本课验收
 
+写一个函数返回 `(结果, error)` 并用 defer 释放模拟资源；在 HTTP handler 中演示 recover 仅作最后防线，普通校验错误仍返回 error/4xx。口诀：**defer 到函数末，循环里换小函数；panic 不是输入校验。**
 ### 第 7 课 `【核心必学】` 指针、结构体与方法：值接收者还是指针接收者
+**一句话：指针、结构体与方法：值接收者还是指针接收者。**
 
 指针保存变量地址，用于修改原对象、避免大结构复制与表达可选关系；Go 指针没有指针算术，nil 指针解引用会 panic。
 
@@ -364,38 +373,49 @@ HTTP 中间件可用 `recover` 捕获 panic 记录堆栈并返回 500；关闭 `
 
 构造结构体尽量用字段名初始化；设计时尽量让**零值可用**（如 `bytes.Buffer`、`sync.Mutex` 和 slice）。
 
-接收者为 nil 的指针方法可以执行，但方法内部必须判断 nil 并避免访问字段；这在自定义类型返回空切片/流时有用，也容易造成“看起来调用成功实际 nil”的 bug。函数参数用指针表达可能为空和可变，别把所有参数都指针化；小不可变值用值更清晰。结构体字段和 JSON 序列化要加标签并区分 omitempty，序列化不是数据库模型的直接导出。
+- 接收者为 nil 的指针方法可以执行，但方法内部必须判断 nil 并避免访问字段；这在自定义类型返回空切片/流时有用，也容易造成“看起来调用成功实际 nil”的 bug。 函数参数用指针表达可能为空和可变，别把所有参数都指针化；小不可变值用值更清晰。
+- 结构体字段和 JSON 序列化要加标签并区分 omitempty，序列化不是数据库模型的直接导出。
 
-**本课验收**：演示值接收者修改不影响原对象、指针接收者修改生效；给一个带 Mutex 的结构体统一用指针方法，并验证复制含锁结构体的危险性（用 vet/race 检查）。
+#### 本课验收
+
+演示值接收者修改不影响原对象、指针接收者修改生效；给一个带 Mutex 的结构体统一用指针方法，并验证复制含锁结构体的危险性（用 vet/race 检查）。
 
 ---
-
 ## 阶段二：入门——接口、错误、泛型与测试（第 8–14 课）
 
 ### 第 8 课 `【核心必学】` 结构体组合与嵌入：用“有”而不是“是”
+**一句话：Go 没有类继承，用结构体字段组合能力。**
 
-Go 没有类继承，用结构体字段组合能力。一个 `UserService` 持有 `UserRepository` 和 `Logger`，这是依赖组合；匿名嵌入会让字段方法被提升到外层，方便复用但也会暴露不必要 API。把仓储接口作为字段、具体实现作为构造参数，业务层不关心 SQL 还是内存实现，测试可替换；接口尽量小，调用方只需要什么就定义什么。
+- 一个 `UserService` 持有 `UserRepository` 和 `Logger`，这是依赖组合；匿名嵌入会让字段方法被提升到外层，方便复用但也会暴露不必要 API。
+
+- 把仓储接口作为字段、具体实现作为构造参数，业务层不关心 SQL 还是内存实现，测试可替换；接口尽量小，调用方只需要什么就定义什么。
 
 组合会增加对象图与生命周期：服务持有数据库连接、缓存客户端时，长生命周期客户端可共享，请求级事务/用户上下文不可放成服务字段。
 
 构造函数如 `NewUserService(repo, logger)` 应返回指针并校验必要依赖；别在构造函数里悄悄发网络请求或起无限后台 Goroutine。
 
-嵌入接口而不是实现要谨慎：把接口嵌进结构只满足方法集，未初始化字段调用会 nil panic；嵌入 `sync.Mutex` 会把 Lock/Unlock 暴露给外部，可能破坏同步 invariant。优先“具名字段 + 小接口 + 明确方法”，只在行为真正的复用处匿名嵌入。代码评审要关注结构体是否包含不可复制字段、是否暴露内部可变状态，而不是只看编译通过。
+- 嵌入接口而不是实现要谨慎：把接口嵌进结构只满足方法集，未初始化字段调用会 nil panic；嵌入 `sync.Mutex` 会把 Lock/Unlock 暴露给外部，可能破坏同步 invariant。 优先“具名字段 + 小接口 + 明确方法”，只在行为真正的复用处匿名嵌入。
+- 代码评审要关注结构体是否包含不可复制字段、是否暴露内部可变状态，而不是只看编译通过。
 
-**本课验收**：把一个大函数拆成 Repository 接口、Service 与内存实现，解释组合依赖如何注入；检查一个含 Mutex 的结构不按值复制，接口只保留服务真正需要的方法。
+#### 本课验收
 
+把一个大函数拆成 Repository 接口、Service 与内存实现，解释组合依赖如何注入；检查一个含 Mutex 的结构不按值复制，接口只保留服务真正需要的方法。
 ### 第 9 课 `【核心必学】` 隐式接口：鸭子类型的力量与边界
+**一句话：隐式接口：鸭子类型的力量与边界。**
 
-Go 接口由方法签名集合定义，类型不需要写 `implements`；只要方法集满足接口就自动实现。这让标准库的 `io.Reader/Writer` 能连接文件、网络、压缩器与测试缓冲，不需要固定继承树。定义接口应靠近使用方，描述行为（`Store`, `Notifier`）而不是数据和实现细节；大接口难测试、难实现，优先 1–3 个方法。
+- Go 接口由方法签名集合定义，类型不需要写 `implements`；只要方法集满足接口就自动实现。 这让标准库的 `io.Reader/Writer` 能连接文件、网络、压缩器与测试缓冲，不需要固定继承树。
+- 定义接口应靠近使用方，描述行为（`Store`, `Notifier`）而不是数据和实现细节；大接口难测试、难实现，优先 1–3 个方法。
 
-接口值包含动态类型与值两部分，调用方法时在运行时分发；它带来灵活性也有分配/间接调用成本，不能为“抽象”给所有东西加接口。空接口 `any` 放弃静态类型约束，入口处解析后应尽快映射为具体类型；类型断言 `v, ok := x.(T)` 要处理失败，type switch 要覆盖未知类型/默认分支，避免把错误输入 panic 成进程异常。
+- 接口值包含动态类型与值两部分，调用方法时在运行时分发；它带来灵活性也有分配/间接调用成本，不能为“抽象”给所有东西加接口。
+- 空接口 `any` 放弃静态类型约束，入口处解析后应尽快映射为具体类型；类型断言 `v, ok := x.(T)` 要处理失败，type switch 要覆盖未知类型/默认分支，避免把错误输入 panic 成进程异常。
 
 接口实现可在编译期检查：`var _ Interface = (*Impl)(nil)`。
 
 接口方法应接受必要依赖、返回结果或 `error`，别在内部隐藏长事务；mock 只需实现被测服务用到的那几个小方法，别为 mock 写巨型接口。
 
-**本课验收**：写一个 `Notifier` 接口与邮件/内存两种实现，服务无需知道具体类型；用逗号 ok 处理类型断言失败，并证明不满足接口的类型会在编译期被拒绝。
+#### 本课验收
 
+写一个 `Notifier` 接口与邮件/内存两种实现，服务无需知道具体类型；用逗号 ok 处理类型断言失败，并证明不满足接口的类型会在编译期被拒绝。
 ### 第 10 课 `【核心必学】` nil interface 陷阱：接口不等于 nil
 
 接口值等于 `nil` 需要**动态类型和值同时为 `nil`**。
@@ -430,9 +450,11 @@ bad != nil? true
 good != nil? false
 ```
 
-解决办法不是到处反射判断，而是保持声明：若返回接口 error 且没有错误，就 `return nil`；不要让 nil 具体指针进入接口。构造数据库/缓存客户端时，只有成功创建才返回接口；失败返回 nil error 或显式禁用状态。反向场景：一个类型有 nil 接收者方法，接口调用不会自动 panic，但方法必须检查 nil 并且行为清晰。
+- 解决办法不是到处反射判断，而是保持声明：若返回接口 error 且没有错误，就 `return nil`；不要让 nil 具体指针进入接口。 构造数据库/缓存客户端时，只有成功创建才返回接口；失败返回 nil error 或显式禁用状态。
+- 反向场景：一个类型有 nil 接收者方法，接口调用不会自动 panic，但方法必须检查 nil 并且行为清晰。
 
-测试要覆盖“底层值为 nil 的接口”：用 `reflect` 仅用于学习和调试，生产通过类型设计和单元测试避免陷阱。对第三方 API 返回的接口/错误，包装前检查具体值；不要把 `any` 或接口作为可选字段表示缺失，改用指针 + 明确 nil 判断或 `(value, ok)`。这是 Go 面试高频题，更是线上 panic 和错误处理失效的常见根因。
+- 测试要覆盖“底层值为 nil 的接口”：用 `reflect` 仅用于学习和调试，生产通过类型设计和单元测试避免陷阱。 对第三方 API 返回的接口/错误，包装前检查具体值；不要把 `any` 或接口作为可选字段表示缺失，改用指针 + 明确 nil 判断或 `(value, ok)`。
+- 这是 Go 面试高频题，更是线上 panic 和错误处理失效的常见根因。
 
 **本课验收**：写一个返回 `error` 的函数复现“nil 指针变成非 nil 接口”，打印动态类型；修复为显式 `return nil`，并补一条测试。口诀：**接口 nil 看两半，动态类型不能忘。**
 
@@ -469,7 +491,8 @@ func main() {
 
 错误应携带上下文但不暴露敏感信息：Repository 层记操作与字段，服务层包装业务错误，HTTP 层映射为状态码与公开消息；别每层重复打印同一错误导致日志风暴。
 
-库代码尽量返回可识别错误，不要 panic；消费者要区分暂时错误（网络超时/限流，可重试）与永久错误（参数/权限）。重试前确认包装链和幂等，避免把数据库死锁、唯一冲突、非法输入都无差别重试。编写错误测试时用 `errors.Is/As` 断言，不仅断言 error 非 nil；日志可以把 error 字段与业务 ID 一起结构化输出。
+- 库代码尽量返回可识别错误，不要 panic；消费者要区分暂时错误（网络超时/限流，可重试）与永久错误（参数/权限）。 重试前确认包装链和幂等，避免把数据库死锁、唯一冲突、非法输入都无差别重试。
+- 编写错误测试时用 `errors.Is/As` 断言，不仅断言 error 非 nil；日志可以把 error 字段与业务 ID 一起结构化输出。
 
 **本课验收**：写底层 `ErrConflict`、包装错误与一个自定义 `ValidationError`，分别用 `errors.Is/As` 判断；在 HTTP 边界映射 409/422，确认响应不泄漏数据库原文。
 
@@ -493,7 +516,8 @@ func Map[T, U any](xs []T, f func(T) U) []U {
 
 先查 `go doc` 再引入大依赖；尤其是 `io.Reader/Writer` 组合可流式复制大文件，避免一次 `io.ReadAll` 撑爆内存。
 
-泛型复用要写测试：类型参数仅编译通过不代表零值、nil、 map/slice 顺序和错误语义正确。公共库 API 一旦发布，类型参数改动会影响调用方编译；先在业务内使用、稳定后抽象。标准库并发类型如 `sync.Pool` 有性能适用场景，不是通用对象池；`singleflight` 在 `x/sync` 类扩展包，引入需评估版本与依赖。
+- 泛型复用要写测试：类型参数仅编译通过不代表零值、nil、 map/slice 顺序和错误语义正确。 公共库 API 一旦发布，类型参数改动会影响调用方编译；先在业务内使用、稳定后抽象。
+- 标准库并发类型如 `sync.Pool` 有性能适用场景，不是通用对象池；`singleflight` 在 `x/sync` 类扩展包，引入需评估版本与依赖。
 
 **本课验收**：用泛型写一个 `Map` 或 `Filter` 并测试空 slice、错误传播与顺序；用 `io.Copy`/`bufio` 完成一个流式复制，说明为什么不用 `ReadAll`。口诀：**泛型省断言，接口做多态，标准库先查。**
 
@@ -508,15 +532,17 @@ func Map[T, U any](xs []T, f func(T) U) []U {
 
 关键依赖方向：**入口 → HTTP adapter → service 接口 → repository 接口**，由基础设施实现具体接口，避免反向导入。
 
-Go 包导入循环会直接编译失败，这反而促使提取公共接口/模型；不要为解决循环把全部代码丢进一个包，或引入 `interface{}` 事件总线掩盖领域边界。共享模型放领域包或明确 DTO 包；数据库实体不要直接跨越所有层，时间/金额/状态用稳定类型。内部包只导出真正需要的符号，包的公开 API 越多，维护成本越大。
+- Go 包导入循环会直接编译失败，这反而促使提取公共接口/模型；不要为解决循环把全部代码丢进一个包，或引入 `interface{}` 事件总线掩盖领域边界。 共享模型放领域包或明确 DTO 包；数据库实体不要直接跨越所有层，时间/金额/状态用稳定类型。 内部包只导出真正需要的符号，包的公开 API 越多，维护成本越大。
 
-`internal/` 的导入规则由模块路径决定，跨模块复用要考虑版本化模块；monorepo 可以用多个 module 与 `replace`，但发布和版本需要工具链管理，不要用 `replace` 把生产依赖指向本地相对路径。生成代码、配置、测试辅助放合适目录，不把测试写进业务包导致体积和依赖污染。依赖图可视化工具可用于检查循环/层级，但首先靠设计。
+- `internal/` 的导入规则由模块路径决定，跨模块复用要考虑版本化模块；monorepo 可以用多个 module 与 `replace`，但发布和版本需要工具链管理，不要用 `replace` 把生产依赖指向本地相对路径。 生成代码、配置、测试辅助放合适目录，不把测试写进业务包导致体积和依赖污染。
+- 依赖图可视化工具可用于检查循环/层级，但首先靠设计。
 
 **本课验收**：画出 `cmd→handler→service→store` 依赖方向，检查没有反向导入；删除一个多余包或过度抽象，说明为什么现有边界够用。口诀：**接口在使用方，实现放内层，依赖指向业务。**
 
 ### 第 14 课 `【核心必学】` 测试、表驱动与 race：`go test -race` 是并发项目底线
+**一句话：测试、表驱动与 race：go test -race 是并发项目底线。**
 
-Go 测试文件名 `*_test.go`，同包或外部包测试都可；表驱动测试用切片定义输入、期望与错误，适合边界、并发和错误链。`t.Run` 子测试独立命名，方便定位；用 `t.TempDir`、`t.Cleanup` 管理文件和清理，测试间共享可变全局会导致并行不稳定。不要只断言“没 panic”，要断言结果、错误类别和副作用。
+- Go 测试文件名 `*_test.go`，同包或外部包测试都可；表驱动测试用切片定义输入、期望与错误，适合边界、并发和错误链。 `t.Run` 子测试独立命名，方便定位；用 `t.TempDir`、`t.Cleanup` 管理文件和清理，测试间共享可变全局会导致并行不稳定。 不要只断言“没 panic”，要断言结果、错误类别和副作用。
 
 测试并发要控制时序：用通道 / WaitGroup / 条件变量，**不要用 `time.Sleep` 猜**；CI 必须运行 `go test -race ./...` 捕获数据竞争。
 
@@ -532,10 +558,11 @@ ok      example.com/demo    1.042s
 
 benchmark 用 `go test -bench . -benchmem` 测分配与吞吐。测试外部依赖用小接口替换（HTTP 用 `httptest`），别把测试直连生产外部服务。
 
-**本课验收**：为 slice/接口/错误/并发写表驱动与并发测试，运行 `go test -race ./...`；用 `-shuffle=on` 验证无顺序依赖，并记录一次 race 修复前后证据。
+#### 本课验收
+
+为 slice/接口/错误/并发写表驱动与并发测试，运行 `go test -race ./...`；用 `-shuffle=on` 验证无顺序依赖，并记录一次 race 修复前后证据。
 
 ---
-
 ## 阶段三：进阶——GMP、Channel 与取消树（第 15–21 课）
 
 ### 第 15 课 `【核心必学】` Goroutine 与 GMP：轻量协程不等于无限免费
@@ -551,7 +578,7 @@ Goroutine 的栈初始很小，按需增长，创建成本远低于 OS 线程。
 
 Goroutine 泄漏会占内存并拖慢 GC，需监控数量趋势；别盲目调大 `GOMAXPROCS`。
 
-启动 Goroutine 前写清四件事：谁启动、做什么、输入是否复制、它怎样退出/把错误交回。主函数返回会终止进程及所有 Goroutine，不能假设后台任务一定能完成；程序退出、HTTP 请求结束、消费队列关闭都要有明确的 Wait/Close。对突发任务使用有界队列与信号量，拒绝或排队比无界创建更可靠。
+- 启动 Goroutine 前写清四件事：谁启动、做什么、输入是否复制、它怎样退出/把错误交回。 主函数返回会终止进程及所有 Goroutine，不能假设后台任务一定能完成；程序退出、HTTP 请求结束、消费队列关闭都要有明确的 Wait/Close。 对突发任务使用有界队列与信号量，拒绝或排队比无界创建更可靠。
 
 **本课验收**：画出请求处理中 G→P→M 的调度关系；用默认并发与有界 worker pool 压测一个 CPU 任务，记录耗时、内存与 Goroutine 数。口诀：**等 I/O 可并发，算 CPU 要有界，启动前先定退出。**
 
@@ -610,7 +637,7 @@ Channel 是 Goroutine 间通信与同步的管道：
 
 `range ch` 会一直读直到关闭，适合生产者与单消费者；缓冲队列用来做背压，别开 `make(chan T, 1000000)` 推迟 OOM。`nil` channel 永远阻塞，常用来在 `select` 中禁用分支。
 
-不要在关闭通道后还保留发送方，也不要通过关闭通道表示“完成”而没有明确的 Wait；复杂生命周期优先 Context + 明确 Close/Wait。Channel 不是队列系统的替代：需要持久化、重试、延迟和跨进程时用任务队列。测试要覆盖容量边界、关闭后读取、发送阻塞、多消费者公平性（不依赖顺序）和取消时释放。
+- 不要在关闭通道后还保留发送方，也不要通过关闭通道表示“完成”而没有明确的 Wait；复杂生命周期优先 Context + 明确 Close/Wait。 Channel 不是队列系统的替代：需要持久化、重试、延迟和跨进程时用任务队列。 测试要覆盖容量边界、关闭后读取、发送阻塞、多消费者公平性（不依赖顺序）和取消时释放。
 
 **本课验收**：实现一个有界 worker pool：生产者关闭 jobs，worker `range` 消费并 Wait 后关闭结果；验证不会向关闭通道发送，也不会因缓冲满而死锁。
 
@@ -637,7 +664,8 @@ case <-ctx.Done():
 
 注意：如果 worker 没听 `ctx.Done()`，外层超时只是不再等，后台任务仍在跑！超时后还要通过结果 channel（`buffer=1`）或锁同步，避免数据竞争。
 
-经典错误是超时后再读共享结果变量但没同步，产生数据竞争；用结果 channel 或锁，或者让任务函数返回结果并 select。关闭/取消后的清理要统一：取消 worker、关闭队列、等待或记录仍在执行的任务。测试使用可取消的任务与短路 context，避免依赖真实等待；race 检测能暴露 select 共享状态问题。
+- 经典错误是超时后再读共享结果变量但没同步，产生数据竞争；用结果 channel 或锁，或者让任务函数返回结果并 select。 关闭/取消后的清理要统一：取消 worker、关闭队列、等待或记录仍在执行的任务。
+- 测试使用可取消的任务与短路 context，避免依赖真实等待；race 检测能暴露 select 共享状态问题。
 
 **本课验收**：写一个 select 超时函数，验证任务在超时前成功、超时后 goroutine 能退出；用 buffer=1 的结果 channel 避免超时无人接收导致发送阻塞。
 
@@ -677,9 +705,11 @@ func (c *SafeCounter) Inc() {
 }
 ```
 
-原子操作（`sync/atomic`）适合单一计数器/标志，不能凭直觉拼复杂状态机；多个字段需要同时一致时用 Mutex/单一拥有者或设计不可变快照。`sync.Map` 针对特定访问模式（键集合稳定、值多读少写），普通 map 有大量写/需遍历时通常 Mutex 更直观。缓存要有 TTL/上限/清理，不能以 Mutex 解决内存无限增长。
+- 原子操作（`sync/atomic`）适合单一计数器/标志，不能凭直觉拼复杂状态机；多个字段需要同时一致时用 Mutex/单一拥有者或设计不可变快照。 `sync.Map` 针对特定访问模式（键集合稳定、值多读少写），普通 map 有大量写/需遍历时通常 Mutex 更直观。
+- 缓存要有 TTL/上限/清理，不能以 Mutex 解决内存无限增长。
 
-共享状态的更好的替代是“单一拥有者”：一个 Goroutine 持有 map，其他通过 channel 发命令；或把状态放数据库并原子更新。选择并发原语时写清不变量：例如余额不得为负、任务只能转换一次、缓存读不能看到半更新结构。用 race 检测竞态，用基准验证锁竞争，不要为了“性能”改成难证明的 lock-free。
+- 共享状态的更好的替代是“单一拥有者”：一个 Goroutine 持有 map，其他通过 channel 发命令；或把状态放数据库并原子更新。 选择并发原语时写清不变量：例如余额不得为负、任务只能转换一次、缓存读不能看到半更新结构。
+- 用 race 检测竞态，用基准验证锁竞争，不要为了“性能”改成难证明的 lock-free。
 
 **本课验收**：用 Mutex 实现并发安全计数器与带 TTL 的简单缓存；用 RWMutex 对比读写吞吐，确认锁内无外部调用、没有复制锁结构体。
 
@@ -747,17 +777,19 @@ Gin 适合快速构建 REST API，中间件顺序要清晰：最外层是 Reques
 **本课验收**：搭一个 Gin 路由组，包含 RequestID、Recover、Auth、Validation、统一错误与访问日志；验证非法参数不进入 Service，取消请求能传到数据库 Context。
 
 ### 第 25 课 `【进阶精通】` `database/sql` 与连接池：连接数预算是系统上限
+- **一句话：database/sql 与连接池：连接数预算是系统上限。**
 
-`database/sql` 管理连接池，`Open` 不一定立即建连，需用 `PingContext` 做就绪检查。
+- `database/sql` 管理连接池，`Open` 不一定立即建连，需用 `PingContext` 做就绪检查。
 
-连接池上限（`MaxOpenConns`、`MaxIdleConns`、`ConnMaxLifetime`、`ConnMaxIdleTime`）须按数据库容量 × 实例数计算预算。用完 `Rows` 必须 `Close()` 并检查 `rows.Err()`，否则连接不归还。
+- 连接池上限（`MaxOpenConns`、`MaxIdleConns`、`ConnMaxLifetime`、`ConnMaxIdleTime`）须按数据库容量 × 实例数计算预算。 用完 `Rows` 必须 `Close()` 并检查 `rows.Err()`，否则连接不归还。
 
-参数化查询一律用 `?` / `$1` 占位符，动态排序列名走白名单。事务用 `BeginTx` + `defer tx.Rollback()`，**绝不把 HTTP/邮件调用放进事务里**。
+- 参数化查询一律用 `?` / `$1` 占位符，动态排序列名走白名单。 事务用 `BeginTx` + `defer tx.Rollback()`，**绝不把 HTTP/邮件调用放进事务里**。
 
-慢查询要记录 SQL 指纹、耗时、行数、锁等待（脱敏），并用 `EXPLAIN` 看索引；连接池等待时间与数据库慢查询分开监控。N+1 通过 JOIN/批量 IN 或预加载解决，避免一次查出整个对象图；数据库账号最小权限。用 `sql.DBStats` 观察打开/空闲/等待连接，压测时不要只看 QPS。
+- 慢查询要记录 SQL 指纹、耗时、行数、锁等待（脱敏），并用 `EXPLAIN` 看索引；连接池等待时间与数据库慢查询分开监控。 N+1 通过 JOIN/批量 IN 或预加载解决，避免一次查出整个对象图；数据库账号最小权限。 用 `sql.DBStats` 观察打开/空闲/等待连接，压测时不要只看 QPS。
 
-**本课验收**：配置连接池上限并写启动 Ping；实现带 Context 的查询/事务，模拟 rows 未关闭与慢查询，用 `DBStats`/pprof 确认连接会耗尽及修复后释放。
+#### 本课验收
 
+- 配置连接池上限并写启动 Ping；实现带 Context 的查询/事务，模拟 rows 未关闭与慢查询，用 `DBStats`/pprof 确认连接会耗尽及修复后释放。
 ### 第 26 课 `【进阶精通】` GORM 与慢查询：ORM 不是性能免单券
 
 GORM 能快速建模和查询，但仍要控制 `Select`、`Preload` 和分页，避免循环查关联造成 N+1。金额字段**避免 `float`**，时间统一 UTC。
@@ -779,19 +811,21 @@ RPC 调用必须用 Context 传超时；服务端校验认证与权限，别因�
 **本课验收**：定义一个小型 service 与 `reserved` 兼容规则，调用方设置 Context deadline，模拟取消/超时；检查 streaming 慢消费者时的背压与连接资源。
 
 ### 第 28 课 `【进阶精通】` pprof：CPU、堆、Goroutine 与阻塞剖析
+- **一句话：pprof：CPU、堆、Goroutine 与阻塞剖析。**
 
-Go 自带 `net/http/pprof`，可剖析 CPU、heap/allocs、goroutine、block/mutex。**生产切勿裸露公网**，应挂内网或认证端口。
+- Go 自带 `net/http/pprof`，可剖析 CPU、heap/allocs、goroutine、block/mutex。 **生产切勿裸露公网**，应挂内网或认证端口。
 
-用 `go tool pprof` 查看 `top`、`list`、`web`、`traces`；常见优化是减少 JSON 分配、复用 buffer、批量 I/O 和限制并发，而非盲目用 `unsafe`。
+- 用 `go tool pprof` 查看 `top`、`list`、`web`、`traces`；常见优化是减少 JSON 分配、复用 buffer、批量 I/O 和限制并发，而非盲目用 `unsafe`。
 
-注意：heap profile 可能包含请求中的敏感数据，采集文件须受控保存并设定保留期。
+- 注意：heap profile 可能包含请求中的敏感数据，采集文件须受控保存并设定保留期。
 
-pprof 也要保护隐私：heap 可能包含请求对象与用户数据，采集文件存受控位置并设保留期；采集本身有开销，生产按短时间/限采样进行。排查泄漏时同时看 Goroutine、heap、数据库连接与文件句柄，避免只修表象；修复后重复同样负载并验证指标收敛。每次优化说明假设、证据、改动与副作用。
+- pprof 也要保护隐私：heap 可能包含请求对象与用户数据，采集文件存受控位置并设保留期；采集本身有开销，生产按短时间/限采样进行。 排查泄漏时同时看 Goroutine、heap、数据库连接与文件句柄，避免只修表象；修复后重复同样负载并验证指标收敛。 每次优化说明假设、证据、改动与副作用。
 
-**本课验收**：对一个循环 JSON/字符串拼接或并发处理程序采集 CPU/heap profile，找出主要分配/耗时点；优化后重复基准，记录吞吐、分配与 P99 变化。
+#### 本课验收
+
+- 对一个循环 JSON/字符串拼接或并发处理程序采集 CPU/heap profile，找出主要分配/耗时点；优化后重复基准，记录吞吐、分配与 P99 变化。
 
 ---
-
 ## 阶段五：精通——上线、停机与工程交付（第 29–34 课）
 
 ### 第 29 课 `【进阶精通】` 优雅停机：信号、Context 与在途请求
@@ -861,17 +895,19 @@ ENTRYPOINT ["/app"]
 **本课验收**：完成一次输入/输出/数据库/文件/密钥五面评审；用五个攻击样例证明入口拒绝且没有数据库副作用，记录安全测试和拒绝路径。
 
 ### 第 33 课 `【求职考证】` 并发架构：worker pool、背压与重试
+- **一句话：并发架构：worker pool、背压与重试。**
 
-为异步/批量任务建立**有界 worker pool**：`jobs` channel 有容量、worker 数量固定、每个任务带 Context 和超时。
+- 为异步/批量任务建立**有界 worker pool**：`jobs` channel 有容量、worker 数量固定、每个任务带 Context 和超时。
 
-上游高峰超过消费能力时，通过阻塞背压、丢弃低优先级或返回 `429` 保护系统，**不要无限创建 Goroutine**。
+- 上游高峰超过消费能力时，通过阻塞背压、丢弃低优先级或返回 `429` 保护系统，**不要无限创建 Goroutine**。
 
-重试要有次数、退避抖动和幂等键；区分暂时网络/限流/死锁与永久参数/权限失败，死信/失败表可查看重放。任务取消应传到外部调用，消费者停机时不确认未完成任务；批处理分片避免单任务无限大。用 pprof、race、队列指标和压测验证，不要用“Goroutine 很多”当作高并发能力。
+- 重试要有次数、退避抖动和幂等键；区分暂时网络/限流/死锁与永久参数/权限失败，死信/失败表可查看重放。 任务取消应传到外部调用，消费者停机时不确认未完成任务；批处理分片避免单任务无限大。 用 pprof、race、队列指标和压测验证，不要用“Goroutine 很多”当作高并发能力。
 
-对外部依赖用熔断/降级/连接复用；超时预算从请求传到每层，内部缓冲与 worker 池有上限。高并发不是把所有操作同时发出，而是让系统在有限资源下稳定完成重要请求。对共享缓存/数据库做压测，观察锁竞争、连接池等待和 GC；优化后同时看错误率与延迟，而非只追 QPS。
+- 对外部依赖用熔断/降级/连接复用；超时预算从请求传到每层，内部缓冲与 worker 池有上限。 高并发不是把所有操作同时发出，而是让系统在有限资源下稳定完成重要请求。 对共享缓存/数据库做压测，观察锁竞争、连接池等待和 GC；优化后同时看错误率与延迟，而非只追 QPS。
 
-**本课验收**：实现一个有界 worker pool + Context 取消 + 幂等重试的队列消费者；用上游高峰注入确认队列/内存有界，失败任务可审计重放。
+#### 本课验收
 
+- 实现一个有界 worker pool + Context 取消 + 幂等重试的队列消费者；用上游高峰注入确认队列/内存有界，失败任务可审计重放。
 ### 第 34 课 `【求职考证】` 毕业实战：高并发短链/任务 API 服务
 
 选择**短链或任务调度 API**：HTTP/Gin 校验入参，Service 事务落库，缓存加速热点读（DB 仍是真相源），有界 worker pool 异步处理通知/统计。
@@ -882,13 +918,163 @@ ENTRYPOINT ["/app"]
 - 缓存失效回源不打垮 DB；外部通知失败可重放且幂等。
 - 客户端取消能中止查询；压测后 Goroutine 回落基线；`SIGTERM` 优雅停机。
 
-作品集 README 记录架构图、数据表/索引、API 示例、超时与取消预算、幂等/重试策略、Goroutine/连接池上限、pprof 结果、部署命令与未验证风险。面试用故障案例讲取舍：为什么不无限开 goroutine、为什么锁范围短、为什么接口返回 error、如何处理 nil interface、如何发现泄漏和 race。不要虚构压测或生产数据。
+- 作品集 README 记录架构图、数据表/索引、API 示例、超时与取消预算、幂等/重试策略、Goroutine/连接池上限、pprof 结果、部署命令与未验证风险。
+- 面试用故障案例讲取舍：为什么不无限开 goroutine、为什么锁范围短、为什么接口返回 error、如何处理 nil interface、如何发现泄漏和 race。 不要虚构压测或生产数据。
 
 **本课验收**：提交可构建可运行的服务、迁移、测试与压测记录；完成至少 8 条正常/故障验收与一次竞态/泄漏排查，五分钟讲清设计依据和边界。
 
 ---
 
 > **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：用 Go 客户端重做幂等下单，对照状态码和事务边界。
+
+> **标准库限流骨架**：[mini-http-api-go-starter](../../projects/mini-http-api-go-starter/README.md) 用 `net/http` 演示令牌桶、请求 ID、context 超时与优雅停机；先跑通 `/healthz`、`429` 和 `SIGTERM` 三个验收点，再加业务路由。
+
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+**做什么**：用 Go 标准库启动一个可并发提交任务的 JSON API，重复幂等键返回同一任务号，同时提供健康检查。
+
+最低版本：`Go 1.22+`（以 Go 官方最新受支持版本为准）。建目录并创建文件：
+
+```bash
+mkdir task-api && cd task-api
+```
+
+完整代码 `main.go`：
+
+```go
+package main
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"strings"
+	"sync"
+)
+type task struct {
+	ID      string `json:"id"`
+	Title   string `json:"title"`
+	Status  string `json:"status"`
+}
+var (
+	mu      sync.Mutex
+	nextID  int
+	byKey   = map[string]task{}
+)
+func createTask(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, `{"error":"method_not_allowed"}`, http.StatusMethodNotAllowed)
+		return
+	}
+	// 在 JSON 解码前限制请求体，恶意大包不会无限占用服务内存
+	body, err := io.ReadAll(io.LimitReader(r.Body, 4097))
+	if err != nil || len(body) > 4096 {
+		http.Error(w, `{"error":"payload_too_large"}`, http.StatusRequestEntityTooLarge)
+		return
+	}
+	var input struct {
+		Title string `json:"title"`
+	}
+	if err := json.Unmarshal(body, &input); err != nil || strings.TrimSpace(input.Title) == "" {
+		http.Error(w, `{"error":"invalid_title"}`, http.StatusUnprocessableEntity)
+		return
+	}
+	key := r.Header.Get("Idempotency-Key")
+	if len(key) < 8 {
+		http.Error(w, `{"error":"idempotency_key_required"}`, http.StatusBadRequest)
+		return
+	}
+	// 锁只保护内存状态的一小段临界区，网络编码放在锁外避免把并发串行化
+	mu.Lock()
+	item, ok := byKey[key]
+	if !ok {
+		nextID++
+		item = task{ID: fmt.Sprintf("task-%d", nextID), Title: input.Title, Status: "queued"}
+		byKey[key] = item
+	}
+	mu.Unlock()
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	_ = json.NewEncoder(w).Encode(item)
+}
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/tasks", createTask)
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status":"ok"}`))
+	})
+	log.Fatal(http.ListenAndServe("127.0.0.1:8080", mux))
+}
+```
+
+运行命令：`go run .`。另开终端执行两次相同命令：
+
+```bash
+curl -s -H "Idempotency-Key: req-20261231" -d "{\"title\":\"生成本周报表\"}" http://127.0.0.1:8080/tasks
+```
+
+预期输出：两次都得到 `{"id":"task-1","title":"生成本周报表","status":"queued"}`。
+
+**故意改错**：把 `Idempotency-Key` 头删掉，接口返回 `400 idempotency_key_required`；原因是写接口不能靠客户端断线重连自觉去重；修法：由调用方为一次业务生成稳定键，仅在传输重试时复用。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+task-service/
+├── cmd/api/main.go
+├── internal/{handler,service,store,middleware,config}/
+├── migrations/001_tasks.sql
+├── deploy/{Dockerfile,compose.yaml}
+├── tests/{handler,service,store}/
+├── go.mod
+└── .github/workflows/go.yml
+```
+
+| 层 | 负责什么 | 工程边界 |
+|---|---|---|
+| `handler` | HTTP 解码、状态码与响应 | 不执行事务，不拼 SQL |
+| `service` | 业务校验、幂等与重试策略 | 不依赖具体路由对象 |
+| `store` | 参数化 SQL、唯一约束 | 不把数据库错误伪装成成功 |
+
+关键增量 `internal/middleware/timeout.go`：并发闸门、请求上下文截止时间与统一错误体。
+
+```go
+package middleware
+
+import (
+	"context"
+	"net/http"
+	"time"
+)
+
+func Guard(next http.Handler, slots chan struct{}, budget time.Duration) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case slots <- struct{}{}:
+			defer func() { <-slots }()
+		default:
+			// 并发槽满时快速返回 503，让调用方退避而不是堆积无限 goroutine
+			http.Error(w, `{"error":"overloaded"}`, http.StatusServiceUnavailable)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), budget)
+		defer cancel()
+		// 下游数据库与调用必须使用 r.Context，客户端断开后才能一起取消
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+```
+
+#### Lv3｜准上线加固门禁（5 项）
+
+- **配置与密钥**：监听地址、数据库 DSN、签名密钥由环境变量注入，仓库只有 `.env.example`；生产数据库只在内网，容器使用非 root 账号且不开启 pprof 公网入口。
+- **可观测与健康**：请求号通过上下文写入结构化 JSON 日志，字段含 route、status、latency_ms 与租户哈希；`/healthz` 分 live/ready，ready 检查数据库并记录当前并发槽占用。
+- **稳定性**：`http.Server` 配读头、读体、写与空闲超时；每秒请求数、在途请求、任务队列均有上限；幂等键与唯一索引防重复写入，收到 SIGTERM 后停止监听并在预算内排空连接。
+- **安全**：JSON 解码设置大小与未知字段限制，SQL 全部参数化，鉴权后再次校验资源归属；错误响应不返回 SQL、堆栈或内部主机名，跨域仅允许明确前端域名。
+- **CI 与回滚**：流水线运行 `gofmt`、`go vet`、测试与竞态检测；数据库迁移向前兼容，镜像按不可变版本发布，异常时先降流或停写，再回滚镜像并执行经验证的数据修复。
+- **可测验收**：① 同幂等键并发 50 次只落 1 行且响应任务号一致；② 慢下游超时后连接及时释放，压测达到设定上限后快速 503，进程收到退出信号不丢失已确认任务。
+- 简历量化句：实现 Go 并发任务 API，200 并发下 P95 90 ms、错误率低于 0.5%，幂等重复写入 0 条，优雅停机窗口内在途请求完成率 99.9%。
 
 ## 附录 A：三端安装与交叉编译速查
 

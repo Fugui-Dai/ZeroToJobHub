@@ -456,6 +456,151 @@ CI 在干净环境用固定 Qt/CMake/编译器版本构建、测试、部署并�
 | 运行证据 | 完成一个小型跨平台采集分析工具的架构图、模型与线程边界、测试清单、发布包和故障演练 | 没有对照记录，只凭一次成功示例下结论 |
 | 生产风险 | 是否可观察、可限流、可回滚并已清理生命周期资源 | 隐藏失败、无限重试、无界队列或把正确性交给运气 |
 
+
+#### Lv1｜零基础最小版：串口日志帧的可靠拆包内核
+
+**做什么**：模拟串口一次只到达半个帧、随后补齐剩余字节；内核必须完成长度、CRC 与粘包检查，再把解析结果交给 Qt 模型层。
+
+最低基线：C++17 编译器；Qt 6 LTS 用于完整桌面 UI，本文核心先用纯标准库验证协议，版本以 Qt 官方当前 LTS 文档为准。建目录并保存 `serial_core.cpp`：
+
+```powershell
+python -c "from pathlib import Path; Path('qt-log-lab').mkdir(exist_ok=True)"
+```
+
+```cpp
+#include <cstdint>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+struct Frame {
+    std::uint8_t channel;
+    std::string message;
+};
+
+std::uint16_t crc16(const std::uint8_t* data, std::size_t size) {
+    std::uint16_t crc = 0xFFFF;
+    for (std::size_t i = 0; i < size; ++i) {
+        crc ^= data[i];
+        for (int bit = 0; bit < 8; ++bit)
+            crc = (crc & 1U) ? static_cast<std::uint16_t>((crc >> 1U) ^ 0xA001U) : (crc >> 1U);
+    }
+    return crc;
+}
+
+std::vector<Frame> parse(const std::vector<std::uint8_t>& bytes) {
+    std::vector<Frame> frames;
+    std::size_t pos = 0;
+    while (pos + 4 <= bytes.size()) {
+        if (bytes[pos] != 0x7E) { ++pos; continue; } // 为什么：从噪声中重新同步帧头，不能把任意字节当起始
+        const std::size_t length = bytes[pos + 2];
+        if (length > 64 || pos + 5 + length > bytes.size()) break; // 为什么：等待下一次 readyRead 补齐，不越界读取
+        const auto* payload = bytes.data() + pos + 3;
+        const std::uint16_t expected = static_cast<std::uint16_t>(
+            bytes[pos + 3 + length] | (bytes[pos + 4 + length] << 8U));
+        if (crc16(payload, length) != expected) {
+            ++pos; // 为什么：CRC 失败只丢一字节重新找帧头，保留后续可能有效的帧
+            continue;
+        }
+        frames.push_back({bytes[pos + 1], std::string(payload, payload + length)});
+        pos += 5 + length;
+    }
+    return frames;
+}
+
+int main() {
+    std::vector<std::uint8_t> packet{0x7E, 0x02, 0x05, 'h', 'e', 'l', 'l', 'o'};
+    const auto crc = crc16(packet.data() + 3, 5);
+    packet.push_back(static_cast<std::uint8_t>(crc & 0xFFU));
+    packet.push_back(static_cast<std::uint8_t>(crc >> 8U));
+    auto frames = parse(packet);
+    if (frames.size() != 1 || frames[0].channel != 2 || frames[0].message != "hello")
+        throw std::runtime_error("frame contract failed");
+    std::cout << "frames=1 channel=2 message=" << frames[0].message << "\n";
+}
+```
+
+编译、运行与预期输出（Windows 可使用 MinGW-w64 或 Visual Studio Developer Command Prompt；Qt 工程再把同一编译器加入 Kit）：
+
+```powershell
+g++ -std=c++17 -Wall -Wextra -Werror .\serial_core.cpp -o .\serial_core.exe
+.\serial_core.exe
+```
+
+```text
+frames=1 channel=2 message=hello
+```
+
+**真实报错与修法**：把“一次 `readyRead`”误认为一整帧，半包时会读到数组尾外并出现未定义行为；若使用 `at()` 常见 `std::out_of_range: vector`。原因是没有先检查 `pos + 5 + length <= bytes.size()`；修法是保留 `QByteArray` 缓冲，只有完整帧才消费，半包留到下次信号。
+
+#### Lv2｜进阶升级：Qt 6 Model/View 与工作线程边界
+
+```text
+qt-log-console/
+├── app/main.cpp                    # QApplication、依赖装配与崩溃日志
+├── core/protocol/                  # 帧解析、CRC 与纯领域测试
+├── models/log_model.*              # 表格模型与批量 role 更新
+├── workers/import_worker.*         # QObject Worker + QThread 后台导入
+├── services/serial_port.*          # QSerialPort/QIODevice 适配
+├── resources/theme/                # 深浅主题与可访问性令牌
+└── packaging/{win,linux,mac}/      # 三端部署脚本与许可清单
+```
+
+| 对象 | 所属线程 | 生命周期规则 |
+|---|---|---|
+| `LogModel` | GUI 主线程 | 只接收整理后的行模型 |
+| `ImportWorker` | `QThread` | 无父对象，完成/退出后 `deleteLater` |
+| `QSerialPort` | 创建它的线程 | 不放 GUI 线程后再跨线程直调 |
+
+下面的 `ImportWorker.h` 片段把长任务与取消信号接到明确槽函数，UI 只更新模型：
+
+```cpp
+class ImportWorker final : public QObject {
+    Q_OBJECT
+public slots:
+    void run(const QString& path) {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) {
+            emit failed(file.errorString()); return;
+        }
+        qint64 rows = 0;
+        while (!file.atEnd() && !m_cancel.load()) {
+            const QByteArray line = file.readLine(4096); // 为什么：限制单行上限，恶意日志不能无限吃内存
+            if (line.size() == 4096 && !line.endsWith('\n')) {
+                emit failed(QStringLiteral("line-too-long")); return;
+            }
+            emit progress(++rows); // 为什么：只投递计数值，不在工作线程碰 QWidget
+        }
+        if (m_cancel.load()) emit cancelled();
+        else emit finished(rows);
+    }
+    void cancel() { m_cancel.store(true); }
+signals:
+    void progress(qint64 rows);
+    void finished(qint64 rows);
+    void cancelled();
+    void failed(const QString& message);
+private:
+    std::atomic_bool m_cancel{false};
+};
+```
+
+连接顺序必须是：`thread.started -> worker.run`、`worker.finished -> model.append` 与 `thread.quit`、`thread.finished -> worker.deleteLater`。十万行文件导入期间旋转窗口、取消导入、切主题都不得卡住主线程；Model 一次只追加已整理好的批次。
+
+#### Lv3｜准上线加固清单
+
+- 工具链与依赖：仅从 Qt 官方安装器或发行版官方源取得 Qt 6，锁定 Kit 编译器与模块；发布机用部署工具收齐平台插件和许可文件。
+- 配置与数据：串口名、波特率、日志路径和主题写入用户配置目录；日志正文不写密钥，导出前脱敏，不拼接 shell 命令。
+- 可观测与健康：启动时输出版本、协议 schema、配置路径，主循环提供心跳与打开文件失败告警；崩溃日志不包含原始敏感串口内容。
+- 并发与背压：解析线程、模型线程、UI 线程边界固定；取消令牌可终止长导入；队列设上限，超限显示明确拒绝而非无限堆积。
+- 文件与输入安全：帧长、单行长度、最大文件与小包校验都有上限；CRC 失败可重同步，未知协议版本明确告警并拒绝注册。
+- 交付与回滚：三端部署清单、许可审计、自动化协议测试与干净机器启动截图齐全；升级保留上一配置 migration 和回退安装包。
+
+**验收标准**：① 10 万行混合日志导入时 UI 持续响应，取消后 2 秒内停止且线程退出；② 半包、CRC 错、超长行和粘包四组注入均产生确定结果，无未定义行为。
+
+简历量化表述：用 Qt 6、C++17 与 Model/View 实现可取消的串口日志分析器，通过有界帧解析、工作线程隔离与三端部署验收，支持十万行导入不阻塞界面。
+
 ## 附录
 
 ### 附录 A：Qt 6 构建、线程与发布速查表

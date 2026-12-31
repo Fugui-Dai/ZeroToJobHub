@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -465,6 +464,90 @@ html[data-theme="dark"] .tsb_btn { color:#06130c; }
 <ol><li>用一组合成设备/服务指标搭完整平台，注入高基数、乱序和节点故障。</li><li>写 5 分钟事故复盘：时间线、告警、定位、止血、修复和回归门禁。</li><li>让同伴随机改标签/保留/窗口，说明结果与证据如何变化。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把可观测平台做成‘有图就行’；没有数据质量、RPO/RTO、成本和缺失策略，事故时图形会一起误导你。</blockquote>
 <p><strong>验收证据：</strong> 能端到端交付指标、存储、告警、容量、安全与恢复的闭环，并清楚说明边界。 答辩材料包括架构图、查询/告警、故障演练、成本/容量和风险清单。</p>
+<h4 class="sub-h4">Lv1｜零基础最小版（Prometheus YAML）</h4>
+<p><strong>做什么</strong>：写一组可直接加载的抓取与告警规则：API 5 分钟错误率超过预算、目标失联和 Prometheus 自身规则失败都会变成可电话升级的告警。具体版本与字段以 Prometheus 官方当前 LTS/文档为准。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir -p observability-demo &amp;&amp; cd observability-demo
+promtool --version
+cat &gt; rules.yaml &lt;&lt;&#x27;YAML&#x27;
+groups:
+  - name: api-slo
+    interval: 30s
+    rules:
+      # 记录规则先把原始计数聚合成 5 分钟错误率，避免查询时重复扫描高基数标签
+      - record: api:request_error_ratio:5m
+        expr: |
+          sum(rate(http_requests_total{job=&quot;orders-api&quot;,status=~&quot;5..&quot;}[5m]))
+          /
+          clamp_min(sum(rate(http_requests_total{job=&quot;orders-api&quot;}[5m])), 0.001)
+      # 连续两分钟超过 2% 才告警，过滤偶发单点突增但保留持续故障信号
+      - alert: OrdersApiErrorBudgetBurn
+        expr: api:request_error_ratio:5m &gt; 0.02
+        for: 2m
+        labels:
+          severity: page
+          team: commerce
+        annotations:
+          summary: &quot;订单 API 5 分钟错误率超过 2%&quot;
+          runbook_url: &quot;https://example.invalid/runbooks/orders-error-burn&quot;
+      # 无目标时 up 序列缺失，absent 能显式发现“静默消失”而不是误以为健康
+      - alert: OrdersApiTargetDisappeared
+        expr: absent(up{job=&quot;orders-api&quot;} == 1)
+        for: 1m
+        labels:
+          severity: page
+        annotations:
+          summary: &quot;订单 API 抓取目标消失&quot;
+YAML
+promtool check rules rules.yaml</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">SUCCESS: 3 rules found</code></pre></div>
+<p><strong>故意改错看坑</strong>：把分母写成固定的 <code>1</code>，低流量时一次 500 会被算成 100% 错误。原因是错误率是比例而不是错误次数；修法：用同一指标的总请求量作分母并加最小流量下限，或改用 SLO burn-rate 分窗计算。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">metrics-platform/
+├── scrape/
+│   ├── prometheus.yml       # 服务发现、标签标准化
+│   └── targets/             # 分环境采集目标
+├── rules/
+│   ├── recording/           # 预聚合，降低查询重复计算
+│   └── alerting/            # SLO 燃烧率与路由
+├── timescaledb/
+│   ├── raw_metrics.sql      # 高基数原始点与压缩
+│   ├── continuous-agg.sql   # 分钟级降采样
+│   └── retention.sql        # 分层保留与归档
+├── alertmanager/            # 分组、抑制、静默到期
+└── dashboards/              # 黄金信号与数据新鲜度</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>分层</th><th>职责</th><th>失败边界</th></tr></thead><tbody><tr><td><code>scrape/</code></td><td>服务发现与标签标准化，控制高基数</td><td>标签缺失或基数失控须先修采集</td></tr><tr><td><code>rules/recording/</code></td><td>预聚合查询与 SLO 燃烧率告警</td><td>无持续窗口的规则不得直接 page</td></tr><tr><td><code>timescaledb/</code></td><td>分区、压缩、连续聚合与分层保留</td><td>保留策略误删原始点须能从归档回滚</td></tr></tbody></table></div>
+<p>长期指标进入 TimescaleDB 时用连续聚合降低查询成本，并为新鲜度保留明确视图：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- 原始表按时间分区，先约束维度再按服务、实例与时间建复合索引
+CREATE TABLE metric_samples (
+  observed_at TIMESTAMPTZ NOT NULL,
+  service TEXT NOT NULL,
+  instance TEXT NOT NULL,
+  metric TEXT NOT NULL,
+  value DOUBLE PRECISION NOT NULL
+);
+SELECT create_hypertable(&#x27;metric_samples&#x27;, by_range(&#x27;observed_at&#x27;));
+CREATE INDEX metric_lookup
+  ON metric_samples (service, metric, observed_at DESC);
+
+-- 连续聚合预先产出分钟均值与最大值，告警仍保留原始点可回溯
+CREATE MATERIALIZED VIEW metric_1m
+WITH (timescaledb.continuous) AS
+SELECT time_bucket(&#x27;1 minute&#x27;, observed_at) AS bucket,
+       service, metric, avg(value) AS avg_value, max(value) AS max_value
+FROM metric_samples
+GROUP BY bucket, service, metric;
+
+SELECT service, metric, max(bucket), count(*)
+FROM metric_1m
+WHERE bucket &gt; now() - INTERVAL &#x27;1 hour&#x27;
+GROUP BY service, metric
+ORDER BY service, metric;</code></pre></div>
+<p>预期输出显示每个 <code>service/metric</code> 的最新桶时间；若最新桶落后当前时间超过 2 个周期，应触发采集新鲜度告警。</p>
+<h4 class="sub-h4">Lv3｜准上线加固清单（Production Readiness Gate）</h4>
+<ul><li class="task-item"><label><input type="checkbox" /> <span><strong>配置隔离</strong>：远程写地址、数据库凭据和通知 Webhook 走环境变量/密钥管理，抓取与告警配置禁止提交 Token。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>可观测</strong>：监控覆盖延迟、流量、错误、饱和度和采集新鲜度；告警附 <code>runbook_url</code>、责任团队与 <code>trace_id</code> 查询入口，日志脱敏。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>稳定性</strong>：采集客户端有超时与限流；告警规则先记录再燃烧率分级；Alertmanager 配置分组、抑制与静默 TTL，避免风暴。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>安全底线</strong>：抓取端点与远程写启用认证/TLS；指标标签禁止放手机号、邮箱、订单原文等高基数敏感值。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>容量与保留</strong>：原始点、分钟聚合与长期归档分层保留；监控磁盘、WAL 与压缩任务，写入超预算时降采样而非静默丢点。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>交付门禁</strong>：CI 运行 <code>promtool check config/rules</code> 与 SQL 迁移校验；规则版本可回滚，静默和告警阈值变更有审计。</span></label></li></ul>
+<p><strong>可测验收</strong>：① <code>promtool check rules</code> 返回成功，注入 3% 持续错误能在 2 分钟窗口触发告警；② 停止采集后 1 分钟内出现目标缺失与数据陈旧告警，恢复后自动解除。</p>
+<p>简历量化表述：构建 Prometheus 记录/告警规则与 TimescaleDB 连续聚合，覆盖错误率、目标失联和采集新鲜度，将静默监控缺口压到 1 分钟内可见。</p>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
@@ -548,24 +631,23 @@ html[data-theme="dark"] .tsb_btn { color:#06130c; }
 <p>采集两个传感器和一个接口延迟，故意制造离线、时钟偏差和重复上报。先定义事件时间与迟到窗口，再按一分钟聚合并保留原始七日、长期聚合。完成证据包括写入速率、样本计数、数据缺口与查询 SQL/表达式、降采样后口径差异、设备离线告警恢复和下钻能回到原始记录；计数用 <code>rate</code> 前先确认是计数器与重置规则，温度等仪表值不能用重置函数。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-741" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-7-858" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，标签预算先于建库：无界用户/请求/路径一律不进常规 label，入口 relabel/代码评审兜底。第二，Counter/Gauge/Histogram 类型与查询配对，rate 窗口至少覆盖多个 scrape，缺失不补零。第三，聚合层只保留可合并状态，迟到、重复、watermark 与重算写进任务；告警要有 owner/runbook/抑制。第四，Prometheus/TSDB 自身也要有 watchdog、备份恢复和容量告警，别让监控先失明。</p>
-<h3 id="sec-7-745" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-862" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车：把 user_id/request_id 塞 label 后内存爆炸；只有一个 Prometheus 且磁盘满；rate 窗口太短导致告警抖动；缺失填 0 漏报；rollup 只存 avg 后无法回算；Alertmanager 抑制规则覆盖真正告警；备份没恢复过。救火先确认 series/scrape/存储/告警链路哪一环异常，冻结高基数写入与昂贵查询，保留 system/query/alert 证据，按场景降级到原始/聚合口径，恢复后对账并补标签/容量/恢复门禁。</p>
-<h3 id="sec-7-749" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-866" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱：Prometheus/Grafana/Alertmanager、exporter、<code>promtool</code>、VictoriaMetrics/Timescale/TDengine 官方客户端、series/query 指标、query_log、连续聚合/保留策略、快照/备份恢复、备份对账脚本与 runbook。</p>
 <p>口诀：标签有界，类型要对；先看序列，再谈机器；缺失要真，均值要权；告警可行动，静默会到期；备份要恢复，迁移要双跑。带徒弟验真时让他注入一个高基数标签和一个 30% 缺失窗口，能解释内存/告警曲线并以数据证明修复才合格。</p>
 <p>完成标准：标签有预算，样本类型正确，降采样可合并，告警可行动，存储可恢复，迁移有对账。</p>
-<h3 id="sec-7-758" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-875" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>TSDB</code></strong></td><td>Time-Series Database</td><td>时序数据库：专存监控和传感器这类带时间数据</td></tr><tr><td><strong><code>RTO</code></strong></td><td>Recovery Time Objective</td><td>灾备时要求多久内恢复服务</td></tr><tr><td><strong><code>RPO</code></strong></td><td>Recovery Point Objective</td><td>灾备时最多允许丢多久的数据</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>QPS</code></strong></td><td>Queries Per Second</td><td>每秒请求/查询数，衡量系统压力</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>WAL</code></strong></td><td>Write-Ahead Logging</td><td>预写日志：改数据前先写顺序日志，防断电丢数据</td></tr><tr><td><strong><code>SLO</code></strong></td><td>Service Level Objective</td><td>团队内部的稳定性目标（比 SLA 留缓冲）</td></tr><tr><td><strong><code>Kubernetes</code></strong></td><td>Kubernetes (K8s)</td><td>大规模容器集群调度、自愈与滚动升级平台</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>gRPC</code></strong></td><td>gRPC（高性能内部服务远程调用协议） Remote Procedure Call</td><td>高性能服务间调用框架，微服务内部常用</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr></tbody></table></div>
-<h3 id="sec-7-778" class="sub-h3">精通级毕业验收项目与交付标准（时序数据库与高基数治理：Prometheus、TimescaleDB、TDengine 与 VictoriaMetrics 实战（28 课 + 2 附录））</h3>
+<h3 id="sec-7-895" class="sub-h3">精通级毕业验收项目与交付标准（时序数据库与高基数治理：Prometheus、TimescaleDB、TDengine 与 VictoriaMetrics 实战（28 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：<code>TSDB</code>、<code>RTO</code>、<code>RPO</code>、<code>P95</code>。</li><li><strong>安全与边界红线</strong>：内网隔离部署，设内存上限与防雪崩随机过期。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把缓存当唯一真相来源，或自动提交位移导致故障丢消息</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "tsb_iot_v1", "total": 30, "doneKey": "tsb_iot_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

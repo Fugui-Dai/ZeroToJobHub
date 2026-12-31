@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -339,8 +338,8 @@ gdb -q ./app ./core.12345 -ex &quot;set debug-file-directory .&quot; -ex &quot;b
 })();
 </script>
 </div>
-<p>桌面二进制防御分析先看结构和可疑行为，不急着运行。PE 看 DOS/NT 头、节区、导入/导出、时间戳、签名和资源；ELF 看段、动态依赖、符号、rpath、RELRO/NX/PIE 等加固；Mach-O 看加载命令和签名。用 <code>file</code>、<code>xxd</code>、<code>readelf -h/S/d</code>、<code>objdump -d</code>、<code>strings -n 8</code>、<code>pefile</code>、<code>sigcheck</code> 等静态查看；计算 SHA-256 和 imphash 做样本标识，观察入口点、导入 API（如网络、加密、进程注入相关）、节区熵和签名是否有效。高熵不自动等于恶意，可能只是压缩/加密资源，要结合路径、签名和上下文。</p>
-<p>YARA 规则要从行为/字符串/结构特征写，先写元数据和可解释条件，例如目标平台 <code>pe</code>、特定导入函数集合、可打印字符串和节区特征，再在正常样本上验证误报率；不要只凭一个常见字符串或文件名下结论。生成规则后做标注、版本管理和审查，报告中区分“高置信”“可疑”“需人工”。分析不可信样本要在隔离机/沙箱、禁用自动执行、保存原始证据，不访问真实账号和网络；只做授权防御和恶意样本分析，不提供免杀、绕过防护或破解步骤。验收产出是一份样本报告：哈希、文件结构、导入、签名、字符串、YARA 规则、误报验证和处置建议。</p>
+<ul><li>桌面二进制防御分析先看结构和可疑行为，不急着运行。 PE 看 DOS/NT 头、节区、导入/导出、时间戳、签名和资源；ELF 看段、动态依赖、符号、rpath、RELRO/NX/PIE 等加固；Mach-O 看加载命令和签名。</li><li>用 <code>file</code>、<code>xxd</code>、<code>readelf -h/S/d</code>、<code>objdump -d</code>、<code>strings -n 8</code>、<code>pefile</code>、<code>sigcheck</code> 等静态查看；计算 SHA-256 和 imphash 做样本标识，观察入口点、导入 API（如网络、加密、进程注入相关）、节区熵和签名是否有效。</li><li>高熵不自动等于恶意，可能只是压缩/加密资源，要结合路径、签名和上下文。</li></ul>
+<ul><li>YARA 规则要从行为/字符串/结构特征写，先写元数据和可解释条件，例如目标平台 <code>pe</code>、特定导入函数集合、可打印字符串和节区特征，再在正常样本上验证误报率；不要只凭一个常见字符串或文件名下结论。 生成规则后做标注、版本管理和审查，报告中区分“高置信”“可疑”“需人工”。</li><li>分析不可信样本要在隔离机/沙箱、禁用自动执行、保存原始证据，不访问真实账号和网络；只做授权防御和恶意样本分析，不提供免杀、绕过防护或破解步骤。 验收产出是一份样本报告：哈希、文件结构、导入、签名、字符串、YARA 规则、误报验证和处置建议。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：蓝队防御性恶意样本取证与现代桌面软件加固（第 19–24 课）</h2></section>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 蓝队恶意样本静态初筛 SOP（断网安全取证流程）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 蓝队恶意样本静态初筛 SOP（断网安全取证流程） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
@@ -386,6 +385,119 @@ gcc -O2 -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,
 <p>仅针对本人编写的练习项目完成以下 4 项验收产物：</p>
 <ol><li>使用第 22 课加固参数编译，生成 <code>strip</code> 发布版与独立调试符号（<code>app.debug</code> / <code>.pdb</code>），校验 <code>Build ID</code> 或 <code>GUID</code> 一致。</li><li>用 <code>readelf -l -S -d</code>（或 <code>dumpbin /headers</code>）核验 <code>PIE</code>/<code>NX</code>/<code>RELRO</code>/<code>GS</code>/<code>CFG</code> 标志均已生效。</li><li>在测试分支受控触发一次空指针解引用产生 <code>core</code> / <code>.dmp</code>，离线配合符号文件精确还原出错源码文件名与行号。</li><li>编写 1 条基于魔数 + 体积上限 + 自定义版本标记字符串的 YARA 规则，验证命中自有程序且扫描系统目录零误报。</li></ol>
 <blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/binary-app-auditor/README.md">binary-app-auditor</a> 可直接运行。建议动手：用自有 PE/ELF 练 ASLR、DEP、RWX 与 CI 门禁。</blockquote>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：编译自有可控崩溃程序，完成符号化回溯、构建加固检查与正负语料 YARA 误报门禁。</p>
+<p><strong>Lv1｜零基础最小版（10 分钟跑通）</strong></p>
+<p>最低版本：<code>Ubuntu 24.04</code>、<code>GCC 13+</code>、<code>GDB 15+</code>、<code>binutils 2.42+</code>；只分析自有源码与构建物。</p>
+<p>建目录（exact 命令）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir -p desktop-defense/{src,bin,reports,scripts,rules,corpus} &amp;&amp; cd desktop-defense</code></pre></div>
+<p>完整代码 <code>crash_trace.sh</code>：编译加固的自有样本，触发可控空指针崩溃并保存栈帧与段属性。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">#!/usr/bin/env bash
+set -euo pipefail
+
+root=&quot;$PWD&quot;
+cat &gt; &quot;$root/src/crash_demo.c&quot; &lt;&lt;&#x27;C&#x27;
+#include &lt;stdio.h&gt;
+
+static void crash_now(void) {
+    volatile int *ptr = 0;
+    *ptr = 1;
+}
+
+int main(void) {
+    char marker[16] = &quot;own-lab&quot;;
+    (void)marker;
+    puts(&quot;before crash&quot;);
+    crash_now();
+    return 0;
+}
+C
+
+gcc -g -O0 -fno-omit-frame-pointer \
+  -fstack-protector-strong -fPIE -pie \
+  -Wl,-z,relro,-z,now -D_FORTIFY_SOURCE=2 \
+  -o &quot;$root/bin/crash_demo&quot; &quot;$root/src/crash_demo.c&quot;
+
+# 仅运行自有崩溃样本；把 GDB 输出写入文件，避免噪声混入终端摘要
+gdb -q -batch -ex run -ex &quot;bt 3&quot; -ex quit \
+  &quot;$root/bin/crash_demo&quot; \
+  &gt; &quot;$root/reports/crash-backtrace.txt&quot; 2&gt;&amp;1 || true
+readelf -W -l &quot;$root/bin/crash_demo&quot; \
+  &gt; &quot;$root/reports/program-headers.txt&quot;
+readelf -d &quot;$root/bin/crash_demo&quot; \
+  &gt; &quot;$root/reports/dynamic.txt&quot;
+
+# 把加固产物检查写成可重复脚本，CI 不再依赖人工目测
+# 自动断言 RELRO、NX 与符号栈，加固标志缺失时直接失败
+grep -q &#x27;GNU_RELRO&#x27; &quot;$root/reports/program-headers.txt&quot;
+grep -q &#x27;BIND_NOW&#x27; &quot;$root/reports/dynamic.txt&quot;
+! grep &#x27;GNU_STACK&#x27; &quot;$root/reports/program-headers.txt&quot; | grep -q &#x27;RWE&#x27;
+grep -q &#x27;crash_now&#x27; &quot;$root/reports/crash-backtrace.txt&quot;
+
+printf &#x27;crash_signal=SIGSEGV backtrace_hit=crash_now relro=yes nx=yes\n&#x27;</code></pre></div>
+<p>运行命令与预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">chmod +x crash_trace.sh &amp;&amp; bash crash_trace.sh</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">crash_signal=SIGSEGV backtrace_hit=crash_now relro=yes nx=yes</code></pre></div>
+<p><code>before crash</code> 已保存在 <code>reports/crash-backtrace.txt</code>，不会再次写到标准输出。</p>
+<p>真实报错：缺少调试器时出现 <code>gdb: command not found</code>。修法：执行 <code>sudo apt-get update &amp;&amp; sudo apt-get install -y build-essential binutils gdb</code>，再重跑脚本。</p>
+<p><strong>Lv2｜进阶升级（正规大厂目录结构）</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">desktop-defense/
+├── src/crash_demo.c             # 自有可控崩溃样本
+├── bin/crash_demo               # 加固后的调试产物
+├── reports/crash-backtrace.txt  # 符号化栈帧
+├── rules/demo.yar               # 自有语料检测规则
+├── corpus/{positive,negative}/  # 2 正例与 5 负例
+├── scripts/hardening_gate.sh    # 加固与 YARA 门禁
+└── .github/workflows/build.yml  # 固定工具链与误报回归</code></pre></div>
+<p>关键增量 <code>hardening_gate.sh</code>：同时校验 PIE、RELRO、NX、Canary 与 YARA 正负样本。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">#!/usr/bin/env bash
+set -euo pipefail
+
+binary=&quot;${1:?用法: ./hardening_gate.sh BIN}&quot;
+mkdir -p rules reports corpus/positive corpus/negative
+
+cat &gt; rules/demo.yar &lt;&lt;&#x27;YAR&#x27;
+rule own_lab_marker {
+    meta:
+        scope = &quot;own-lab&quot;
+    strings:
+        $marker = &quot;ZTJH_YARA_POS&quot; ascii
+    condition:
+        $marker
+}
+YAR
+printf &#x27;own sample ZTJH_YARA_POS one\n&#x27; &gt; corpus/positive/p1.bin
+printf &#x27;own sample ZTJH_YARA_POS two\n&#x27; &gt; corpus/positive/p2.bin
+for index in 1 2 3 4 5; do
+  printf &#x27;benign sample %s\n&#x27; &quot;$index&quot; &gt; &quot;corpus/negative/n${index}.bin&quot;
+done
+
+positive=&quot;$(yara -r rules/demo.yar corpus/positive | wc -l)&quot;
+negative=&quot;$(yara -r rules/demo.yar corpus/negative | wc -l)&quot;
+# 先跑正负语料再检查二进制，误报会让门禁立即退出
+# 正例必须全部命中，负例必须零误报，规则才允许进入 CI
+test &quot;$positive&quot; -eq 2
+test &quot;$negative&quot; -eq 0
+
+# 用 readelf 证据核对编译器加固项，不靠源码注释猜测
+readelf -h &quot;$binary&quot; &gt; reports/header.txt
+readelf -W -l &quot;$binary&quot; &gt; reports/segments.txt
+readelf -d &quot;$binary&quot; &gt; reports/dynamic.txt
+readelf -sW &quot;$binary&quot; &gt; reports/symbols.txt
+grep -q &#x27;Type:.*DYN&#x27; reports/header.txt
+grep -q &#x27;GNU_RELRO&#x27; reports/segments.txt
+grep -q &#x27;BIND_NOW&#x27; reports/dynamic.txt
+! grep &#x27;GNU_STACK&#x27; reports/segments.txt | grep -q &#x27;RWE&#x27;
+grep -q &#x27;__stack_chk_fail&#x27; reports/symbols.txt
+
+printf &#x27;yara_pos=%s yara_neg_fp=%s pie=yes relro=full nx=yes canary=yes\n&#x27; \
+  &quot;$positive&quot; &quot;$negative&quot;</code></pre></div>
+<p>运行与预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">chmod +x hardening_gate.sh
+bash hardening_gate.sh bin/crash_demo</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">yara_pos=2 yara_neg_fp=0 pie=yes relro=full nx=yes canary=yes</code></pre></div>
+<p><strong>Lv3｜准上线加固（Production Readiness Gate）</strong></p>
+<ul><li><strong>样本与密钥隔离</strong>：只处理自有源码、隔离构建副本与自制语料；生产符号文件、崩溃转储和私有令牌不放 Git，仓库仅保留脱敏摘要。</li><li><strong>证据与追踪</strong>：记录二进制 SHA-256、编译器版本、完整编译参数、崩溃地址、符号位置与 YARA 版本；日志隐藏原始终端路径和用户标识。</li><li><strong>稳定性与超时</strong>：GDB/符号化命令设超时与指令数上限，崩溃样本禁止联网；构建可复现并保留失败转储哈希，重复运行互不覆盖。</li><li><strong>安全边界</strong>：不调试生产系统或他人二进制，不运行未知样本；禁用 <code>strcpy/sprintf</code> 等危险写法作正例，YARA 规则只匹配自有标记。</li><li><strong>CI 与回滚</strong>：CI 固定工具链，检查 Canary/PIE/RELRO/NX 与正负语料；误报或加固标志缺失即阻断，发布产物保留旧构建哈希供回滚。</li><li><strong>验收</strong>：①符号化栈帧能定位到 <code>crash_demo.c</code> 的行号与 <code>crash_now</code>；②YARA 命中 2 个自有正样本、5 个负样本误报 0，四项加固标志齐全。</li><li><strong>简历</strong>：示例写法（按构建报告替换数值）：加固 11 个自有 C/C++ 程序，还原 8 个崩溃，编写 15 条 YARA 规则且误报 0，构建加固门禁覆盖率 100%。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：官方权威文档与合法工具入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方权威文档与合法工具入口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -414,30 +526,29 @@ gcc -O2 -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,
 <p>本地代码处于用户可控环境，分析人员最终可在运行时观察或篡改；核心鉴权、数据与算力须放在受控服务端。</p>
 <h4 class="sub-h4">R3 定向补强 · desktop-binary-analysis-defense-course</h4>
 <h5 class="sub-h5">反适用边界：什么时候不要用</h5>
-<p>只分析自编译版本、公开教学样机或书面授权的样本；不要移除商业保护、绕过许可证、提取他人密钥或对未授权设备植入调试。哈希命中与字符串出现“powershell”只能提供线索，不能单独定性；无网络不等于安全，宏、压缩包与解释器都可能继续投递。分析可疑程序改用隔离虚拟机、无共享剪贴板和快照，不在日常主机直接双击。静态与动态结果冲突时先核对架构、加壳、加载器和环境差异，不选符合偏见的那个。防御目标是识别行为、影响和修补，不生成破坏载荷。</p>
+<ul><li>只分析自编译版本、公开教学样机或书面授权的样本；不要移除商业保护、绕过许可证、提取他人密钥或对未授权设备植入调试。 哈希命中与字符串出现“powershell”只能提供线索，不能单独定性；无网络不等于安全，宏、压缩包与解释器都可能继续投递。 分析可疑程序改用隔离虚拟机、无共享剪贴板和快照，不在日常主机直接双击。</li><li>静态与动态结果冲突时先核对架构、加壳、加载器和环境差异，不选符合偏见的那个。 防御目标是识别行为、影响和修补，不生成破坏载荷。</li></ul>
 <h5 class="sub-h5">官方工具清单</h5>
 <ul><li><strong>Ghidra、x64dbg/WinDbg、GNU binutils 官方资料</strong>：保留只读副本，记录版本、架构、基址与哈希；符号来源可信。</li><li><strong>PE/ELF/Mach-O 官方格式资料与系统签名工具</strong>：检查导入、节、权限、签名与证书链；签名有效不证明软件无害。</li><li><strong>进程/文件/网络监控工具官方文档</strong>：隔离机内的 Procmon、系统调用与虚拟网络流量，采集最小时间窗。</li><li><strong>YARA 官方规则工具</strong>：只写可解释规则与误报样本，不照搬“所有加壳都恶意”。</li><li><strong>虚拟化平台官方快照/隔离网络文档</strong>：每样本从干净快照，主机剪贴板与共享目录关闭。</li></ul>
 <h5 class="sub-h5">最小实践闭环：自有启动器的行为报告</h5>
-<p>写一个读取配置、落文件并访问本地模拟 HTTP 的无害小程序，故意加一个不易发现的延迟分支。静态预测导入与字符串线索，动态记录进程、文件、网络，验证哪条假设错了。完成证据包括样本来源与哈希、隔离措施、只读报告、行为时间线、最少必要权限、误报反例、与正常软件重叠项、修补建议和验证结果；不做真实账户登录，不向公网目标发包。</p>
+<ul><li>写一个读取配置、落文件并访问本地模拟 HTTP 的无害小程序，故意加一个不易发现的延迟分支。 静态预测导入与字符串线索，动态记录进程、文件、网络，验证哪条假设错了。</li><li>完成证据包括样本来源与哈希、隔离措施、只读报告、行为时间线、最少必要权限、误报反例、与正常软件重叠项、修补建议和验证结果；不做真实账户登录，不向公网目标发包。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-504" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-664" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>读二进制先抓两头</strong>：从导入 API 与引用字符串 XREF 切入核心模块，避免从第 1 行汇编顺序盲读。</li><li><strong>工具来源严格验签</strong>：仅用官网或官方 GitHub Releases 免费正版并校验 <code>SHA256</code>，远离不明第三方“破解汉化工具包”。</li><li><strong>发版三件套同步归档</strong>：每次正式发布归档“产物哈希 + 独立符号文件 PDB/DWARF + 编译加固参数清单”。</li></ol>
-<h3 id="sec-6-510" class="sub-h3">二、新人常见失误与排障顺序</h3>
+<h3 id="sec-6-670" class="sub-h3">二、新人常见失误与排障顺序</h3>
 <div class="table-wrap"><table><thead><tr><th>现象</th><th>常见真因</th><th>排查顺序</th></tr></thead><tbody><tr><td>内部敏感样本误传公开沙箱</td><td>未区分“查哈希”与“传原文件”</td><td>立即上报安全团队评估泄露面 → 轮换涉及凭据 → 改用内网隔离沙箱</td></tr><tr><td>YARA 上线后误报隔离正常业务</td><td>条件过宽（单短字符串/无魔数约束）</td><td>立即撤回规则并恢复误判文件 → 增加魔数/大小/组合特征 → 白名单回归验证</td></tr><tr><td>WinDbg <code>!analyze -v</code> 只显示裸偏移</td><td><code>.pdb</code> 缺失或 <code>GUID+Age</code> 不匹配</td><td>跑 <code>lmvm</code> 核对模块符号匹配状态 → 修正 <code>.sympath</code> 指向对应构建版本</td></tr><tr><td><code>readelf</code> 发现 <code>GNU_STACK</code> 可执行</td><td>编译链接引入 <code>-z execstack</code> 或遗留汇编缺 <code>.note.GNU-stack</code></td><td>排查构建脚本与内嵌汇编源，恢复非执行栈保护</td></tr></tbody></table></div>
-<h3 id="sec-6-519" class="sub-h3">三、随身工具箱</h3>
+<h3 id="sec-6-679" class="sub-h3">三、随身工具箱</h3>
 <p><code>Ghidra</code> · <code>GNU Binutils (readelf/objdump/addr2line/c++filt)</code> · <code>WinDbg / GDB / LLDB</code> · <code>Sysinternals ProcMon / Sigcheck</code> · <code>Wireshark</code> · <code>YARA</code> · <code>VS Code</code></p>
 <blockquote class="callout"><strong>标准工作流口诀</strong>：算哈希验签名 → 看头节与熵值 → 隔离快照观测行为 → 归档符号与加固编译 → YARA 白名单回归上线。</blockquote>
-<h3 id="sec-6-526" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-686" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>ELF</code></strong></td><td>Executable and Linkable Format</td><td>Linux / Android 可执行程序与 <code>.so</code> 动态库格式</td></tr><tr><td><strong><code>SHA256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对下载文件完整性</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>Mach-O</code></strong></td><td>Mach Object</td><td>macOS / iOS 可执行程序与动态库格式</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr><tr><td><strong><code>MD5</code></strong></td><td>Message-Digest Algorithm 5</td><td>老旧指纹算法，易碰撞伪造，禁用于密码或安全签名</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>GUI</code></strong></td><td>Graphical User Interface</td><td>图形界面：有窗口、按钮和图标，用鼠标点击操作</td></tr><tr><td><strong><code>EDR</code></strong></td><td>Endpoint Detection and Response</td><td>装在终端电脑上的行为监控与威胁响应工具</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr><tr><td><strong><code>URL</code></strong></td><td>Uniform Resource Locator</td><td>统一资源定位符，就是浏览器地址栏里完整的网址</td></tr><tr><td><strong><code>Git</code></strong></td><td>Git</td><td>分布式版本控制工具：记录代码历史、支持分支协作和回滚</td></tr></tbody></table></div>
-<h3 id="sec-6-545" class="sub-h3">精通级毕业验收项目与交付标准（电脑端软件二进制分析、崩溃排障与恶意样本取证（Windows / Linux / macOS））</h3>
+<h3 id="sec-6-705" class="sub-h3">精通级毕业验收项目与交付标准（电脑端软件二进制分析、崩溃排障与恶意样本取证（Windows / Linux / macOS））</h3>
 <ul><li><strong>综合实战任务</strong>：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。核心检验术语：<code>ELF</code>、<code>SHA256</code>、<code>API</code>、<code>Mach-O</code>。</li><li><strong>安全与边界红线</strong>：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>结论必须有地址、字节、报文或日志证据支撑，区分事实与推断</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>凭工具猜结果就下结论，跳过哈希保全与环境隔离</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "rev_desktop_v1", "total": 26, "doneKey": "rev_desktop_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

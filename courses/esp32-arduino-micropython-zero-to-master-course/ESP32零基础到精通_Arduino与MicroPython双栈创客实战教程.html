@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -2961,6 +2960,8 @@ public class MqttIngestService {
     repo.insert(request.deviceId(), request, java.time.Instant.now());
   }
 }</code></pre></div>
+<h4 class="sub-h4">Lv1｜零基础最小版（10 分钟跑通）</h4>
+<p>做什么：保留本课已给出的完整 Spring Boot 与 ESP32 示例，先把 Arduino 最小上报链路跑通：DHT22 采样、随机 <code>sampleId</code>、<code>X-Device-Token</code>、超时与指数退避，确认 <code>201</code> 入库后再扩展。</p>
 <h4 class="sub-h4">5. ESP32 Arduino 客户端：采样、Token 与局域网 HTTP POST</h4>
 <p>把下面的 <code>secrets.h</code> 放在项目本机并加入 <code>.gitignore</code>；<code>API_BASE_URL</code> 是电脑的局域网 IP，不是 <code>127.0.0.1</code>。示例使用 DHT22 接 <code>GPIO4</code>，运行前按第 11 课确认引脚安全并接 10kΩ 上拉（模块自带则核对丝印）。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">// secrets.example.h：复制为 secrets.h 后填写；不要把 secrets.h 提交到 Git
@@ -2983,6 +2984,7 @@ uint32_t nextSampleMs = 0;
 uint32_t backoffMs = 10000;
 
 void postTelemetry() {
+  // 采样失败直接返回，避免把 NaN 写入数据库
   const float temp = dht.readTemperature();
   const float hum = dht.readHumidity();
   if (isnan(temp) || isnan(hum)) { Serial.println(&quot;DHT read failed&quot;); return; }
@@ -2999,6 +3001,7 @@ void postTelemetry() {
   serializeJson(doc, body);
 
   HTTPClient http;
+  // 显式设置连接与读取超时，防止弱网把主循环卡死
   http.setConnectTimeout(2500);
   http.setTimeout(3500);
   http.begin(String(API_BASE_URL) + &quot;/api/v1/telemetry&quot;);
@@ -3029,6 +3032,53 @@ void loop() {
   nextSampleMs = millis() + backoffMs;
 }</code></pre></div>
 <p>成功串口输出 <code>HTTP 201 saved</code>；失败时输出 <code>HTTP 400/401/-1</code> 并按 10s→20s→40s→60s 退避。<code>401</code> 先核对 <code>DEVICE_TOKEN</code> 与数据库摘要，<code>400</code> 核对字段名/类型/范围，<code>-1</code> 先查电脑局域网 IP、防火墙和 Spring Boot 是否启动。生产环境把 <code>HTTPClient</code> 改为 HTTPS 并校验根证书；本课 HTTP 只用于同一局域网调试。</p>
+<p>预期输出：串口出现 <code>HTTP 201 saved</code>；服务端返回 <code>{&quot;ok&quot;:true,&quot;reportedAt&quot;:&quot;...&quot;}</code>；执行 <code>SELECT device_id, sample_id, temp_c FROM iot_telemetry ORDER BY id DESC LIMIT 1;</code> 能看到同一 <code>sampleId</code>。</p>
+<p>故意改错：把 <code>X-Device-Token</code> 改成错误值，串口报 <code>HTTP 401 retry in 20000 ms</code>。原因是常量时间比较未通过；修法是从本机 <code>secrets.h</code> 重新生成并填入正确 Token，同时确认数据库里保存的是该 Token 的 SHA-256 摘要，而不是把 Token 写进表。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">esp32-telemetry-stack/
+├── firmware/       # 采样、Token、超时与退避重试
+├── backend/        # controller / service / repository / dto
+├── sql/            # 建表、唯一索引与只读账号脚本
+├── deploy/         # 内网 compose 与环境变量模板
+├── ops/            # 日志脱敏、健康检查与备份恢复
+├── tests/          # curl 契约、重放与断网用例
+└── docs/           # 接口契约、点表与回滚手册</code></pre></div>
+<p>分层职责：Controller 只做鉴权与状态码，Service 管重放和限流，Repository 独占参数化 SQL；ESP32 固件只负责采样和可靠投递，绝不携带数据库账号。</p>
+<p>关键增量：在服务端给每个设备增加“时间窗 + 最近 sampleId”防重放守卫，避免唯一键之外的主动重放把库写脏。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">package com.example.iot;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.Map;
+
+public final class ReplayGuard {
+  private record Seen(String id, Instant at) {}
+  private final Duration window;
+  private final Map&lt;String, Deque&lt;Seen&gt;&gt; seen = new HashMap&lt;&gt;();
+
+  public ReplayGuard(Duration window) {
+    this.window = window;
+  }
+
+  public boolean accept(String deviceId, String sampleId, Instant now) {
+    Deque&lt;Seen&gt; queue = seen.computeIfAbsent(deviceId, key -&gt; new ArrayDeque&lt;&gt;());
+    Instant cutoff = now.minus(window);
+    // 清理时间窗外的记录，防止内存随运行时间无限增长
+    while (!queue.isEmpty() &amp;&amp; queue.peekFirst().at().isBefore(cutoff)) {
+      queue.removeFirst();
+    }
+    // 同一设备窗口内重复 sampleId 视为重放，拒绝再次入库
+    for (Seen item : queue) {
+      if (item.id().equals(sampleId)) return false;
+    }
+    queue.addLast(new Seen(sampleId, now));
+    return true;
+  }
+}</code></pre></div>
+<p>预期输出：同一 <code>deviceId + sampleId</code> 在 5 分钟窗口内第二次调用返回 <code>false</code>，超过窗口后可重新接受；若把 <code>window</code> 设为负数，<code>cutoff</code> 会晚于当前时间并把所有记录清空，修法是在构造器校验 <code>window</code> 必须为正数。</p>
 <h4 class="sub-h4">6. 端到端联调：先 curl，后上电 ESP32，最后查 SQL</h4>
 <ol><li>在 Windows 管理员 PowerShell 只对专用网络放行 8080（不要开放 3306）：<code>New-NetFirewallRule -DisplayName &quot;ZeroToJobHub IoT 8080&quot; -Direction Inbound -Protocol TCP -LocalPort 8080 -Profile Private -RemoteAddress LocalSubnet -Action Allow</code>。</li><li>启动 Spring Boot（JDK 21，数据库密码用本地输入，不写入脚本）：</li></ol>
 <div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">$env:DB_URL = &quot;jdbc:mysql://127.0.0.1:3306/iot_demo?useUnicode=true&amp;characterEncoding=utf8&amp;connectionTimeZone=UTC&amp;forceConnectionTimeZoneToSession=true&quot;
@@ -3050,6 +3100,9 @@ mysql -u iot_app -p iot_demo -e &quot;SELECT id, device_id, sample_id, temp_c, h
 <p><strong>配套可运行工程骨架</strong>：直接查看仓库内的 <a href="../../projects/esp32-springboot-mysql-starter/README.md"><code>projects/esp32-springboot-mysql-starter/</code></a>（含 MySQL <code>schema.sql</code>、Spring Boot 3.5.16 后端、<code>secrets.h.example</code> 与 Arduino-ESP32 上报客户端）。</p>
 <p><strong>双向扩展与延伸</strong>：HTTP 入口适合先跑通，MQTT 入口用于多设备和远程命令；远程命令必须有设备身份、防重放与审计。系统学习 Spring Boot 看 <a href="../springboot-zero-to-job/SpringBoot从零到求职完整教程.html">Spring Boot 从零到求职</a>，SQL、索引与事务看 <a href="../mysql-zero-to-job/MySQL零基础到精通完整教程.html">MySQL 零基础到精通</a>。</p>
 <p><strong>本课自检目标</strong>：完成一次 <code>curl</code> 201 入库、一次 <code>SELECT</code> 查到同一 <code>sampleId</code>、一次 ESP32 串口 <code>HTTP 201 saved</code>；故意填错 Token 应看到 401，故意填 <code>127.0.0.1</code> 应能从串口日志定位到网络不可达。</p>
+<h4 class="sub-h4">Lv3｜准上线加固（Production Readiness Gate）</h4>
+<ul><li>配置与密钥：Wi-Fi、Token、数据库口令全部放未提交的 <code>secrets.h</code>、<code>.env</code> 或密钥管理；仓库只提交 <code>secrets.h.example</code>、<code>.env.example</code> 与 <code>.gitignore</code>。</li><li>网络边界：MySQL <code>3306</code> 只监听应用私网/容器网络，公网入口只暴露反向代理 HTTPS；ESP32 与服务器在同一受控局域网或经 VPN/TLS 网关接入，禁止裸露数据库与 MQTT 端口。</li><li>鉴权与防重放：服务端只存 Token 哈希并用常量时间比较，叠加时间窗、sampleId 去重与按设备限流；日志严禁打印 Token、Wi-Fi 密码或完整请求头。</li><li>可观测性：结构化日志带 <code>request_id</code>、<code>device_id</code>、状态码与延迟；提供 <code>/actuator/health</code> 或等价 <code>/healthz</code>，对 401/400/5xx 分维度告警并脱敏。</li><li>数据与权限：SQL 100% 使用 <code>?</code> 参数绑定，唯一键兜底幂等，应用账号只授予目标库最小权限；上线前演练建表迁移、备份和回滚，禁止用 root 连接生产。</li><li>硬件与发布：ESP32 启用看门狗、掉电检测和 3.3V 传感器限压；固件签名/OTA 可回滚，CI 跑 curl 契约与断网重试用例，灰度发布并在异常时回退上一版本。</li></ul>
+<p>可测验收：① 同一 <code>sampleId</code> 并发重试 10 次只入库 1 条，错误 Token 返回 401；② 断开 Spring Boot 后 ESP32 按退避重试，恢复后 60 秒内补传成功且无重复记录。 简历写法：打通 ESP32 → Spring Boot 3 → MySQL 8 遥测链路，实现 Token 哈希鉴权与重放门禁，5 分钟窗口内重放拦截率 100%、断网恢复补传率 100%。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>附录 A：ESP32 四大系列常用安全引脚与外设速查表</h2></section>
 <blockquote class="callout">注：不同厂商开发板丝印和板载 LED/PSRAM 型号略有差异，接线前请结合具体开发板原理图及第 1 课离线实验室核对。</blockquote>
@@ -3067,11 +3120,11 @@ mysql -u iot_app -p iot_demo -e &quot;SELECT id, device_id, sample_id, temp_c, h
 <p>照明校验和裸机实时控制不必为了 Wi-Fi 上 MicroPython；有硬实时截止要求、严格唤醒微秒数或成熟大型 SDK 时改用 ESP-IDF/C++ 并做功耗验证。Arduino 的便利封装不会自动带来确定性，<code>delay</code> 与无界字符串会阻塞网络和堆。不要用 GPIO 直接给 5V/感性负载供电，也不要把 3.3V ADC 接到更高电压；复位后 GPIO 会有短暂状态，未完成要求时继电器可能抖一下。进入深睡后，外接传感器供电与上拉可能持续漏电；仅让固件 <code>sleep</code> 不等于整板低功耗。不要依赖 Wi-Fi 恰好连上才本地报警，按键与保护应在离线时可用。</p>
 </div></article>
 <section class="stage-banner" id="stage-8"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-8-2850" class="sub-h3">核心工程要点</h3>
+<h3 id="sec-8-2929" class="sub-h3">核心工程要点</h3>
 <ol><li><strong>先量后插，先扫后写</strong>：新接一块板子先拿万用表蜂鸣档测 5 秒短路；新接一个 I2C 模块先核对背面 <code>VCC/GND</code> 丝印并跑 10 行扫描代码。这两步能省掉你玩硬件头一年里 90% 的崩溃和浪费。</li><li><strong>永远把“3.3V、共地、独立供电”当肌肉记忆</strong>：5V 信号先分压，大电流负载（舵机、电机、长灯带）分开供电但地线一定牵手；绝对不要凭感觉把陌生传感器往 ESP32 上硬怼。</li><li><strong>220V 交给出厂认证产品，锂电池必须带保护板</strong>：初学者玩智能家居控市电，买个 3C 认证智能插座又安全又省事；电池项目不省保护板那几块钱，严防反接与短路。</li><li><strong>能用非阻塞绝不用 <code>delay()</code>，能抽 <code>secrets</code> 绝不写死密码</strong>：哪怕是个小玩具，养成“无阻塞节拍 + <code>.gitignore</code> 密钥隔离”的习惯，以后接大项目几乎零重构成本。</li><li><strong>一次只改一个变量</strong>：接了三个传感器同时不工作，别急着怀疑人生——拔掉两个，一个一个上电验证，用二分法永远能在 5 分钟内抓到真凶。</li></ol>
-<h3 id="sec-8-2858" class="sub-h3">随身工具箱</h3>
+<h3 id="sec-8-2937" class="sub-h3">随身工具箱</h3>
 <div class="table-wrap"><table><thead><tr><th>装备/文件</th><th>为什么每次开工都离不了它</th><th>建议放置位置</th></tr></thead><tbody><tr><td>数字万用表（带蜂鸣档）</td><td>通电前查短路、通电后量 3.3V 稳不稳、分辨未知阻值色环电阻</td><td>桌面右手边第一格</td></tr><tr><td>短粗带数据脚的 USB-C 线 × 2</td><td>彻底告别“找不到端口”和“莫名 Brownout 重启”</td><td>贴一张标签写“数据线”</td></tr><tr><td>24MHz 8 通道 USB 逻辑分析仪 + PulseView</td><td>几十块钱抓 I2C/SPI/UART 协议波形，排障速度提升 10 倍</td><td>创客工具盒常备</td></tr><tr><td>数显卡尺</td><td>画 3D 打印外壳量 OLED 开窗、孔距与插头护套尺寸</td><td>抽屉常备</td></tr><tr><td>个人“黄金引脚便签”</td><td>记录常用开发板安全脚、默认 I2C 与 ADC1，再也不重复踩 Strapping 雷</td><td>贴在显示器边框</td></tr><tr><td>第 1 课离线实验室（<code>esp32_maker_lab</code>）</td><td>查引脚、算限流/分压/续航、通电前 12 项自查打勾</td><td>浏览器收藏夹 / 课程首页</td></tr></tbody></table></div>
-<h3 id="sec-8-2869" class="sub-h3">常见故障复盘</h3>
+<h3 id="sec-8-2948" class="sub-h3">常见故障复盘</h3>
 <details class="qa-box">
 <summary>复盘 1：“我只是想接个 5V 超声波测距，怎么 ESP32 一分钟就烫得能煎鸡蛋了？”</summary><div class='qa-body'>
 <p><strong>现场还原</strong>：新手直接把 5V HC-SR04 的 <code>Echo</code> 引脚连到了 ESP32 的 <code>GPIO26</code>，通电几秒后主控发烫、串口断开且芯片永久损坏。</p>
@@ -3090,16 +3143,15 @@ mysql -u iot_app -p iot_demo -e &quot;SELECT id, device_id, sample_id, temp_c, h
 <p><strong>根因剖析</strong>：公开仓库几秒钟就会被自动化爬虫扫描密钥字符串，普通删除提交抹不掉 Git 历史记录。</p>
 <p><strong>防再发铁律</strong>：任何联网项目建立第一天就创建 <code>secrets.h</code> / <code>secrets.py</code> + <code>secrets.example.*</code> 模板，把真实凭证文件名写死进 <code>.gitignore</code>；一旦误泄，<strong>第一步永远是立即去后台吊销并重置密钥</strong>，而不是只删文件。</p>
 </div></details>
-<h3 id="sec-8-2902" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-8-2981" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>S3</code></strong></td><td>ESP32-S3（微控制器型号）</td><td>带 AI 向量指令与原生 USB 的 ESP32 系列；不是对象存储服务</td></tr><tr><td><strong><code>I2C</code></strong></td><td>Inter-Integrated Circuit</td><td>两根线（SDA/SCL）挂多颗传感器的短距总线</td></tr><tr><td><strong><code>GND</code></strong></td><td>Ground（地线 / 0V）</td><td>电路参考零电位，模块互联常需共地</td></tr><tr><td><strong><code>MQTT</code></strong></td><td>Message Queuing Telemetry Transport</td><td>物联网最常用的超轻量发布/订阅协议，省电省流量</td></tr><tr><td><strong><code>BLE</code></strong></td><td>Bluetooth Low Energy</td><td>低功耗蓝牙：手环、门锁、小程序配网常用</td></tr><tr><td><strong><code>GPIO</code></strong></td><td>General-Purpose Input/Output</td><td>单片机通用引脚，用来读按钮或控灯/继电器</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>UART</code></strong></td><td>Universal Async. Receiver/Transmitter</td><td>双线串口（TX 发 / RX 收），打日志接模块必用</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>SPI</code></strong></td><td>Serial Peripheral Interface</td><td>比 I2C 更快但多用线的同步总线，屏幕/Flash 常用</td></tr><tr><td><strong><code>OTA</code></strong></td><td>Over-The-Air Update</td><td>空中无线升级：远程给设备推送新固件</td></tr><tr><td><strong><code>ADC</code></strong></td><td>Analog-to-Digital Converter</td><td>模数转换器：把连续电压值转成数字</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr></tbody></table></div>
-<h3 id="sec-8-2922" class="sub-h3">精通级毕业验收项目与交付标准（ESP32 零基础到精通：Arduino 与 MicroPython 双栈创客实战（33 课 + 3 附录））</h3>
+<h3 id="sec-8-3001" class="sub-h3">精通级毕业验收项目与交付标准（ESP32 零基础到精通：Arduino 与 MicroPython 双栈创客实战（33 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：打通「采集 → 协议上报 → 云端/本地存储 → 下行控制 → 断网重连与 OTA」最小链路。核心检验术语：<code>S3</code>、<code>I2C</code>、<code>GND</code>、<code>MQTT</code>。</li><li><strong>安全与边界红线</strong>：留存本地安全模式，防远程指令误触发高危执行器。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>断网 5 分钟恢复后不丢关键状态、不无限重连打爆服务端</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>证书/密码写死固件源码且无唯一设备身份与回滚分区</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "hw_eam_v1", "total": 34, "doneKey": "hw_eam_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

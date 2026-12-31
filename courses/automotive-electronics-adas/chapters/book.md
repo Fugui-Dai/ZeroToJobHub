@@ -463,6 +463,115 @@ Byte 7:   CRC-8 校验码 (覆盖 Data ID + Counter + 载荷，防位翻转与�
 
 ---
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：在主机台架实现 ADAS 状态机与双源车速合理性检查：遮挡/脱手触发告警、CAN 丢失进入降级、风险叠加进入最小风险状态，并输出可复现报告。
+
+**Lv1｜零基础最小版（Python 3.11+ 主机仿真；本机可实跑，不控制实车）**
+
+1. **建目录与最低版本**：安装 Python 3.11+，确认 `python --version`。执行：
+   - Windows PowerShell：`New-Item -ItemType Directory -Force adas-sim; Set-Location adas-sim`
+   - macOS/Linux：`mkdir -p adas-sim && cd adas-sim`
+2. **写入完整代码**：保存为 `adas_gate.py`，只接收仿真样本并输出状态，不含任何转向、制动或油门控制代码：
+
+```python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Sample:
+    timestamp_ms: int
+    eyes_closed_ms: int
+    hands_off_ms: int
+    can_ok: bool
+    obstacle: bool
+
+def decide(sample: Sample) -> str:
+    if not sample.can_ok:
+        return "DEGRADED"
+    # 只有障碍物与脱眼/脱手同时成立才请求最小风险策略，避免普通分心直接接管。
+    if sample.obstacle and (sample.eyes_closed_ms >= 500 or sample.hands_off_ms >= 1500):
+        return "MRC"
+    if sample.eyes_closed_ms >= 500 or sample.hands_off_ms >= 1500:
+        return "WARN"
+    return "NORMAL"
+
+def run_sequence(samples: list[Sample]) -> list[str]:
+    last_timestamp = -1
+    states = []
+    for sample in samples:
+        # 乱序 CAN 帧不进入决策，避免旧数据覆盖最新驾驶员状态。
+        if sample.timestamp_ms < last_timestamp:
+            raise ValueError("E_TIME_ORDER")
+        last_timestamp = sample.timestamp_ms
+        states.append(decide(sample))
+    return states
+
+samples = [
+    Sample(100, 0, 0, True, False),
+    Sample(600, 500, 0, True, False),
+    Sample(700, 0, 0, False, True),
+    Sample(900, 800, 0, True, True),
+]
+states = run_sequence(samples)
+assert states == ["NORMAL", "WARN", "DEGRADED", "MRC"]
+high_risk_miss = sum(
+    1 for sample, state in zip(samples, states)
+    if sample.obstacle and state not in {"MRC", "DEGRADED"}
+)
+print(f"cases={len(states)} pass={len(states)} highRiskMiss={high_risk_miss} final={states[-1]}")
+```
+
+3. **运行命令与预期输出**：执行 `python adas_gate.py`，预期输出：
+`cases=4 pass=4 highRiskMiss=0 final=MRC`
+4. **真实报错与修法**：把后一条样本时间戳改小会报 `ValueError: E_TIME_ORDER`，原因是多路日志乱序合并；修法是一行在状态机入口拒绝 `timestamp_ms < last_timestamp` 的旧帧并记录丢弃计数，绝不回退状态。
+
+**Lv2｜进阶升级（双源车速合理性检查 + 失效回退 + 标准目录）**
+
+目录树（≤72 列）：
+```text
+adas-sim/
+├── sim/{can,dms,fusion,state}.py
+├── policy/{risk-matrix,handoff}.json
+├── bench/{scenarios,replay,evidence}/
+├── reports/{adas-gate.json,fault-matrix.md}
+├── scripts/{run-cases.sh,collect-trace.sh}
+└── docs/{sotif-boundary,l2-disclaimer}.md
+```
+
+新增 `fusion.py` 的 19 行关键增量，比较 CAN 轮速与雷达车速，连续冲突即降级并保留最后可信值：
+```python
+def fuse_stream(samples: list[tuple[float, float]]) -> tuple[list[str], float | None]:
+    statuses: list[str] = []
+    last_good: float | None = None
+    disagree = 0
+    for can_speed, radar_speed in samples:
+        # 两路来源相差超过 5km/h 视为合理性冲突，连续 2 帧进入降级。
+        if abs(can_speed - radar_speed) <= 5.0:
+            # 合法区间内取双源均值，既抑制单传感器噪声又不盲信静态值。
+            last_good = round((can_speed + radar_speed) / 2.0, 1)
+            disagree = 0
+            statuses.append("OK")
+        else:
+            disagree += 1
+            statuses.append("DEGRADED" if disagree >= 2 else "WARN")
+    return statuses, last_good
+
+samples = [(60.0, 61.0), (62.0, 63.0), (70.0, 58.0), (70.0, 58.0), (64.0, 65.0)]
+states, last_good = fuse_stream(samples)
+assert states == ["OK", "OK", "WARN", "DEGRADED", "OK"]
+print(f"frames={len(states)} degraded={states.count('DEGRADED')} lastGood={last_good}")
+```
+运行预期输出为 `frames=5 degraded=1 lastGood=64.5`；真实 CAN/摄像头时序、500ms 告警输出与驾驶员接管仅在授权低压台架/仿真器上验收，本机未接板卡。
+
+**Lv3｜准上线加固**
+- **配置与密钥**：车型风险矩阵、标定参数与签名密钥放受控配置/密钥库，仓库只留 `.env.example` 与版本号；测试 VIN、车牌与位置一律脱敏。
+- **日志、追踪与健康**：`trace_id/source=can_dms_radar/frame_id/state/latency_ms` 结构化落盘，VIN 与坐标脱敏；看门狗监控传感器心跳、CAN 丢帧率与告警链路健康。
+- **稳定性**：传感器超时/乱序立即降级，双源冲突连续 2 帧熔断，状态迁移支持幂等重放；停机先停控制建议输出、保存证据再退出，绝不产生危险执行动作。
+- **安全与硬件边界**：只在授权仿真或低压台架运行，MCU/传感器仅用 3.3V 逻辑电平；严禁连接实车转向/制动/油门执行器，L2 必须持续监控驾驶员并保留人工接管与最小风险策略。
+- **CI 与回滚**：CI 回放遮挡、脱手、CAN 丢帧与冲突场景并检查高风险漏报为 0；固件/模型签名发布，保留上一版标定与模型，异常自动回滚。
+- **可测验收**：遮挡摄像头 500ms 内进入告警、CAN 丢帧 100% 进入 DEGRADED；高危组合 0 漏报且全部时间戳与责任边界可追溯。
+- **简历句**：搭建 ADAS 仿真台架，遮挡响应 ≤500ms，通信丢帧降级 100%，高风险工况 0 漏报。
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

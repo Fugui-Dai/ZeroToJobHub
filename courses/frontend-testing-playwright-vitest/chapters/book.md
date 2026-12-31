@@ -29,7 +29,9 @@
 
 > 图解占位 `P-202`：静态检查→单元测试→集成测试→E2E 端到端测试层级比例图。目标文件 `assets/illustrations/frontend-testing-playwright-vitest/01-frontend-testing-trophy.webp`；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。
 
-**主流开发与测试工具**：**VS Code / WebStorm**（ESLint/Prettier/TS 扩展，勿用系统记事本）、**Node.js LTS + pnpm**、**Vitest**、**Testing Library**、**MSW**、**Playwright**、**axe DevTools / 屏幕阅读器（NVDA / VoiceOver / TalkBack）**。
+#### 主流开发与测试工具
+
+- **VS Code / WebStorm**（ESLint/Prettier/TS 扩展，勿用系统记事本）、**Node.js LTS + pnpm**、**Vitest**、**Testing Library**、**MSW**、**Playwright**、**axe DevTools / 屏幕阅读器（NVDA / VoiceOver / TalkBack）**。
 
 <!-- WIDGET:a11y_i18n_lab -->
 
@@ -37,7 +39,6 @@
 <summary>参考要点</summary>
 优先在最低成本且能捕获真实风险的层级覆盖；关键跨页链路用少量稳定 E2E，纯逻辑用单元，组件协作多用集成。
 </details>
-
 ### 第 2 课：AAA、测试替身与隔离原则`【零基础必修】`
 
 每条测试按 **Arrange（准备输入与环境）→ Act（执行动作）→ Assert（断言可观察结果）** 三段书写。
@@ -253,11 +254,11 @@ Mock 网络协议而非业务模块；每个用例后 `resetHandlers`，禁止�
 验证用户可观察的 URL、表单与存储恢复；隔离每个用例并测试旧版本与损坏值回退。
 </details>
 
+- 状态、表单、路由和持久化要分层测试。 状态层验证 reducer/store 在加载、成功、失败和并发操作后的状态；表单层验证必填、格式、服务端错误回填、禁用态和重复提交；路由层验证未登录跳转、登录后回跳、404、参数变化和浏览器前进后退；持久化层验证刷新后草稿恢复、Token 过期退出和本地缓存版本迁移。
+- 不要把所有这些都塞进一个 E2E 用例，失败后很难判断是哪一层坏了。
 
-状态、表单、路由和持久化要分层测试。状态层验证 reducer/store 在加载、成功、失败和并发操作后的状态；表单层验证必填、格式、服务端错误回填、禁用态和重复提交；路由层验证未登录跳转、登录后回跳、404、参数变化和浏览器前进后退；持久化层验证刷新后草稿恢复、Token 过期退出和本地缓存版本迁移。不要把所有这些都塞进一个 E2E 用例，失败后很难判断是哪一层坏了。
-
-表单测试要模拟真实用户输入而不是直接改 state，Playwright 用 `getByLabel`、`fill`、`click` 操作可见控件，并断言错误提示和提交按钮状态；刷新页面后检查草稿是否恢复、旧缓存是否清理。路由测试要覆盖直接打开深链、无权限、返回栈和查询参数变化。持久化测试要清理 localStorage、IndexedDB、Cookie 和 Service Worker，避免前一条用例污染下一条；对 Token 过期用可控时钟或拦截响应模拟 401。验收时每条用例写明“输入 → 预期存储/页面 → 清理”，并确认失败时能从 trace 中定位到具体层。
-
+- 表单测试要模拟真实用户输入而不是直接改 state，Playwright 用 `getByLabel`、`fill`、`click` 操作可见控件，并断言错误提示和提交按钮状态；刷新页面后检查草稿是否恢复、旧缓存是否清理。 路由测试要覆盖直接打开深链、无权限、返回栈和查询参数变化。
+- 持久化测试要清理 localStorage、IndexedDB、Cookie 和 Service Worker，避免前一条用例污染下一条；对 Token 过期用可控时钟或拦截响应模拟 401。 验收时每条用例写明“输入 → 预期存储/页面 → 清理”，并确认失败时能从 trace 中定位到具体层。
 ### 第 11 课：快照、视觉回归与覆盖盲区`【核心必学】`
 
 避免给整页 DOM 打巨型快照（一次样式重构产生上千行无意义 diff 导致评审者直接盲批）。小型纯数据输出可用行内快照；视觉回归适合稳定组件矩阵（明暗主题、长文案、禁用/错误态、窄屏），且须固定浏览器、字体、时区与动画状态。
@@ -267,11 +268,11 @@ Mock 网络协议而非业务模块；每个用例后 `resetHandlers`，禁止�
 快照不作为交互行为唯一证据；视觉相同不等于键盘可达或读屏语义正确。
 </details>
 
+- 快照测试适合锁定稳定的 DOM 结构、格式化输出或纯组件渲染结果，不适合锁定经常变化的整页。 视觉回归应该固定浏览器、字体、视口、时区、语言和动画状态，只截关键组件或页面区域，并设置合理像素阈值；动态内容、时间、随机数、广告和头像要先 mock 或遮罩。
+- 快照 review 要当成代码评审：每一次差异都要问“这是预期改动还是回归”，不能因为测试失败就一键更新。
 
-快照测试适合锁定稳定的 DOM 结构、格式化输出或纯组件渲染结果，不适合锁定经常变化的整页。视觉回归应该固定浏览器、字体、视口、时区、语言和动画状态，只截关键组件或页面区域，并设置合理像素阈值；动态内容、时间、随机数、广告和头像要先 mock 或遮罩。快照 review 要当成代码评审：每一次差异都要问“这是预期改动还是回归”，不能因为测试失败就一键更新。
-
-覆盖率是盲区地图而不是质量分数。行覆盖高但可能没断言业务结果，视觉测试通过但可能没覆盖键盘、错误态、长文本和不同 DPR。补盲区时列高风险交互：空列表、超长文案、权限拒绝、慢请求、失败重试、弹出层和移动端滚动；对纯逻辑用单元测试，对样式变量用组件故事或截图，对关键流程用 E2E。验收产出是一份快照/视觉用例清单及更新策略，说明哪些变化应触发人工确认，避免把明显错误直接 update 成“新基线”。每个视觉用例要固定查看的视口、语言和主题，截图差异必须由人确认而不是自动覆盖。
-
+- 覆盖率是盲区地图而不是质量分数。 行覆盖高但可能没断言业务结果，视觉测试通过但可能没覆盖键盘、错误态、长文本和不同 DPR。 补盲区时列高风险交互：空列表、超长文案、权限拒绝、慢请求、失败重试、弹出层和移动端滚动；对纯逻辑用单元测试，对样式变量用组件故事或截图，对关键流程用 E2E。
+- 验收产出是一份快照/视觉用例清单及更新策略，说明哪些变化应触发人工确认，避免把明显错误直接 update 成“新基线”。 每个视觉用例要固定查看的视口、语言和主题，截图差异必须由人确认而不是自动覆盖。
 ## 阶段三：进阶 · Playwright 与稳定 E2E（第 12–17 课）
 
 ### 第 12 课：Playwright 工程、Projects 与配置`【核心必学】`
@@ -378,18 +379,18 @@ await download.saveAs(savePath);
 
 ### 第 17 课：Trace Viewer、视频与失败资料`【核心必学】`
 
-使用 `await test.step('填写收货信息', async () => { ... })` 给业务阶段命名，失败 trace 会清晰呈现每步前后的 DOM 快照、网络请求与控制台日志。CI 保存 trace artifact 时设置短期保留策略，并确保日志/请求头脱敏 Token、密码与个人隐私数据。
+- 使用 `await test.step('填写收货信息', async () => { ... })` 给业务阶段命名，失败 trace 会清晰呈现每步前后的 DOM 快照、网络请求与控制台日志。 CI 保存 trace artifact 时设置短期保留策略，并确保日志/请求头脱敏 Token、密码与个人隐私数据。
 
 <details>
 <summary>参考要点</summary>
 Trace 是根因诊断证据包；按业务步骤命名、仅失败采集、严格脱敏并控制 CI 保留期。
 </details>
 
+- Trace Viewer 是定位失败现场的黑匣子，不要只看“测试失败”。 开启 trace 后，重放每一步截图、DOM 快照、网络请求、控制台日志和操作时间线；先看失败前一步的页面状态、元素是否可见可点击、请求返回了什么、是否有 Promise/路由错误。
+- 视频用于补充视觉证据，但排查效率通常不如 trace 和请求日志；保存的 trace 要包含失败用例、浏览器、视口和测试数据批次，敏感信息要脱敏。
 
-Trace Viewer 是定位失败现场的黑匣子，不要只看“测试失败”。开启 trace 后，重放每一步截图、DOM 快照、网络请求、控制台日志和操作时间线；先看失败前一步的页面状态、元素是否可见可点击、请求返回了什么、是否有 Promise/路由错误。视频用于补充视觉证据，但排查效率通常不如 trace 和请求日志；保存的 trace 要包含失败用例、浏览器、视口和测试数据批次，敏感信息要脱敏。
-
-在 CI 中把 trace/截图/日志设为失败时上传，设置保留周期和访问权限；重跑时区分“偶现失败”和“第二次仍失败”。常见错误是等待固定时间、文案定位到多语言按钮、测试间共享数据或网络桩返回旧 fixture；通过 trace 看当时 DOM 和网络比读脚本猜测更快。修复后把失败原因写进用例注释或提交信息，并补一条稳定等待/唯一数据键。验收时随机打开一条失败 trace，能在五分钟内指出是哪一步、哪个元素或哪个响应导致失败，并给出修复或隔离方案。
-
+- 在 CI 中把 trace/截图/日志设为失败时上传，设置保留周期和访问权限；重跑时区分“偶现失败”和“第二次仍失败”。 常见错误是等待固定时间、文案定位到多语言按钮、测试间共享数据或网络桩返回旧 fixture；通过 trace 看当时 DOM 和网络比读脚本猜测更快。
+- 修复后把失败原因写进用例注释或提交信息，并补一条稳定等待/唯一数据键。 验收时随机打开一条失败 trace，能在五分钟内指出是哪一步、哪个元素或哪个响应导致失败，并给出修复或隔离方案。
 ## 阶段四：深入 · CI 门禁与 WCAG 2.2（第 18–23 课）
 
 ### 第 18 课：CI 分片、缓存与分层的执行策略`【核心必学】`
@@ -452,11 +453,11 @@ PR 门禁追求快速稳定，夜间定时跑全矩阵；并行依赖独立数�
 测试数据本身有 schema 与生命周期；并行隔离、精确清理、迁移与健康检查前置。
 </details>
 
+- E2E 数据合同要明确“谁来准备、谁来清理、谁可以并行”。 前端测试不能假设数据库里有某个固定用户，而应使用测试专用账号、唯一批次号和 API/夹具准备数据；每条用例独立创建自己的订单、文件和权限，结束后在 finally 里通过专用接口清理并核对，失败时也清理。
+- 环境要由测试配置显式指定，启动前检查 `baseUrl` 不是生产、数据库是测试库；破坏性用例必须单独标记和审批。
 
-E2E 数据合同要明确“谁来准备、谁来清理、谁可以并行”。前端测试不能假设数据库里有某个固定用户，而应使用测试专用账号、唯一批次号和 API/夹具准备数据；每条用例独立创建自己的订单、文件和权限，结束后在 finally 里通过专用接口清理并核对，失败时也清理。环境要由测试配置显式指定，启动前检查 `baseUrl` 不是生产、数据库是测试库；破坏性用例必须单独标记和审批。
-
-清理不能只删页面上的元素，还要检查关联表、对象存储、消息和缓存；对不可删除的审计数据使用唯一批次隔离而不是污染公共数据。并行执行时避免共用同一个账号、库存或文件路径，必要时按 worker 分配账号和租户。测试结束后汇总“创建/删除/残留”数量，残留超过阈值应让流水线失败。验收产出是一份数据合同：字段、唯一键、准备接口、清理接口、并行隔离、超时与残留处理，确保用例可重复运行而不靠手工重置环境。清理接口自身也要有权限限制，不能在公网暴露成任意删除工具。
-
+- 清理不能只删页面上的元素，还要检查关联表、对象存储、消息和缓存；对不可删除的审计数据使用唯一批次隔离而不是污染公共数据。 并行执行时避免共用同一个账号、库存或文件路径，必要时按 worker 分配账号和租户。 测试结束后汇总“创建/删除/残留”数量，残留超过阈值应让流水线失败。
+- 验收产出是一份数据合同：字段、唯一键、准备接口、清理接口、并行隔离、超时与残留处理，确保用例可重复运行而不靠手工重置环境。 清理接口自身也要有权限限制，不能在公网暴露成任意删除工具。
 ### 第 21 课：WCAG 2.2 核心：语义、键盘、焦点与对比度`【核心必学】`
 
 | 检查维度 | 验收标准（参考 WCAG 2.2，细则以官方为准） | 常见踩坑 |
@@ -500,11 +501,12 @@ ARIA 仅补充原生 HTML 表达不了的语义；确保名称/描述关联准�
 表单错误是结构、焦点、文本与状态的组合；自动与人工证据互补。
 </details>
 
+- 减少动态、表单错误和辅助技术测试关注的是“不同用户能否完成任务”。
+- 打开系统的减少动态效果设置或 Playwright 的 `reducedMotion: reduce`，验证动画、自动轮播、平滑滚动和加载骨架不会影响阅读；表单错误要通过文字和 `aria-invalid`/`aria-describedby` 关联到输入，不能只用红色边框；提交失败后焦点要移到错误摘要，用户能听到并跳到对应字段。
+- 用键盘 Tab/Shift+Tab 走完主流程，确认焦点可见、弹窗有焦点陷阱并在关闭后返回触发按钮。
 
-减少动态、表单错误和辅助技术测试关注的是“不同用户能否完成任务”。打开系统的减少动态效果设置或 Playwright 的 `reducedMotion: reduce`，验证动画、自动轮播、平滑滚动和加载骨架不会影响阅读；表单错误要通过文字和 `aria-invalid`/`aria-describedby` 关联到输入，不能只用红色边框；提交失败后焦点要移到错误摘要，用户能听到并跳到对应字段。用键盘 Tab/Shift+Tab 走完主流程，确认焦点可见、弹窗有焦点陷阱并在关闭后返回触发按钮。
-
-辅助技术测试不能只靠 axe 自动扫描。用屏幕阅读器走一遍登录、搜索、提交和错误恢复，检查按钮名称、图标替代文本、表格标题、动态提示的 `aria-live` 和页面标题变化；检查对比度、缩放 200% 和手机横屏。i18n 文案变长时错误提示是否截断，RTL 方向下图标和布局是否镜像。验收产出是一张辅助技术检查表：键盘路径、读屏输出、错误关联、减少动态和缩放结果；每条问题写清影响用户、期望与实际，不要只留一张自动扫描分数。
-
+- 辅助技术测试不能只靠 axe 自动扫描。 用屏幕阅读器走一遍登录、搜索、提交和错误恢复，检查按钮名称、图标替代文本、表格标题、动态提示的 `aria-live` 和页面标题变化；检查对比度、缩放 200% 和手机横屏。 i18n 文案变长时错误提示是否截断，RTL 方向下图标和布局是否镜像。
+- 验收产出是一张辅助技术检查表：键盘路径、读屏输出、错误关联、减少动态和缩放结果；每条问题写清影响用户、期望与实际，不要只留一张自动扫描分数。
 ## 阶段五：精通 · 国际化、SEO 与质量毕业项目（第 24–28 课）
 
 ### 第 24 课：i18n 架构：文案抽取、键、fallback 与上下文`【核心必学】`
@@ -516,11 +518,11 @@ ARIA 仅补充原生 HTML 表达不了的语义；确保名称/描述关联准�
 键稳定、语义可读，参数和复数由格式引擎处理；缺键回退须可观测，不向用户直接暴露原始 key。
 </details>
 
+- i18n 架构从“文案抽取”开始，而不是在 JSX 里到处写中文字符串。 把用户可见文案、错误码、日期、货币、复数和可访问标签放进有命名空间的资源文件，键名表达语义，例如 `checkout.payment.failed`，不要用中文原文当键；每个键至少给默认语言值，缺失时回退到基础语言并记录告警。
+- 动态变量用参数占位而不是字符串拼接，语序、复数和性别规则交给 ICU/Intl 或成熟 i18n 库，避免不同语言语序错乱。 组件测试要检查键存在、变量齐全和 fallback 不泄露出键名。
 
-i18n 架构从“文案抽取”开始，而不是在 JSX 里到处写中文字符串。把用户可见文案、错误码、日期、货币、复数和可访问标签放进有命名空间的资源文件，键名表达语义，例如 `checkout.payment.failed`，不要用中文原文当键；每个键至少给默认语言值，缺失时回退到基础语言并记录告警。动态变量用参数占位而不是字符串拼接，语序、复数和性别规则交给 ICU/Intl 或成熟 i18n 库，避免不同语言语序错乱。组件测试要检查键存在、变量齐全和 fallback 不泄露出键名。
-
-上下文比翻译本身更重要。按钮“提交”和名词“提交”可能对应不同译文，错误提示需要说明发生在哪个字段，日期要区分短格式、完整格式和相对时间，货币要保留币种与精度；长文本要测试德语/俄语等扩展语言下的换行、按钮溢出和表格布局，RTL 要验证图标方向、边距和滚动条。发布前对新增键做 key 扫描、未使用键清理和伪本地化（pseudo-localization）测试，确保没有硬编码漏网。验收产出是资源文件命名规范、回退策略和一组跨语言/跨布局截图，确保用户看到的是完整句子而不是键名或拼接碎片。
-
+- 上下文比翻译本身更重要。 按钮“提交”和名词“提交”可能对应不同译文，错误提示需要说明发生在哪个字段，日期要区分短格式、完整格式和相对时间，货币要保留币种与精度；长文本要测试德语/俄语等扩展语言下的换行、按钮溢出和表格布局，RTL 要验证图标方向、边距和滚动条。
+- 发布前对新增键做 key 扫描、未使用键清理和伪本地化（pseudo-localization）测试，确保没有硬编码漏网。 验收产出是资源文件命名规范、回退策略和一组跨语言/跨布局截图，确保用户看到的是完整句子而不是键名或拼接碎片。
 ### 第 25 课：`Intl`：日期、数字、货币、复数与排序`【核心必学】`
 
 ```typescript
@@ -612,6 +614,145 @@ const plural = new Intl.PluralRules('en-US').select(1); // 'one'
 
 > **配套实战工程**：[taskhub-fullstack](../../projects/taskhub-fullstack/README.md) 可直接运行。建议动手：为登录、越权接口和待办增删改补端到端断言。
 
+
+#### Lv1｜零基础最小版（Node.js 20+）
+
+**做什么**：用零依赖脚本把 Vitest 单测、Playwright 关键流程、A11y 与 i18n 结果汇总成唯一的发布判定，跑完能直接看到 `QUALITY_GATE=PASS` 或阻断原因。Node.js 20+ 自带 ESM 与 `node:fs/promises`，不需要安装额外依赖。
+
+```bash
+mkdir -p qa-gate && cd qa-gate
+node --version
+cat > release_quality_gate.mjs <<'JS'
+// release_quality_gate.mjs：零依赖读取测试聚合结果，决定能否进入发布
+import { readFile } from "node:fs/promises";
+
+const defaultReport = {
+  unit: { passed: 24, failed: 0 },
+  e2e: { criticalTotal: 6, criticalPassed: 6, flaky: 0 },
+  a11y: { criticalViolations: 0 },
+  i18n: { missingKeys: 0 },
+  seo: { checkedPages: 4, missingRequired: 0 },
+};
+
+async function loadReport() {
+  // 支持在 CI 中读取真实聚合 JSON，本地默认用合成数据一键演练
+  const target = process.argv[2];
+  if (!target) return defaultReport;
+  return JSON.parse(await readFile(target, "utf8"));
+}
+
+function decide(report) {
+  const failures = [];
+  // 单元测试失败或关键下单链路未全过都直接阻断，避免“只差一个用例”蒙混上线
+  if (report.unit.failed > 0) failures.push(`unit_failed=${report.unit.failed}`);
+  if (report.e2e.criticalPassed !== report.e2e.criticalTotal) {
+    failures.push(`critical_e2e=${report.e2e.criticalPassed}/${report.e2e.criticalTotal}`);
+  }
+  // 重试后才通过的 flaky 用例同样视为红灯，防止把不稳定测试带进主干
+  if (report.e2e.flaky > 0) failures.push(`flaky=${report.e2e.flaky}`);
+  if (report.a11y.criticalViolations > 0) failures.push(`a11y=${report.a11y.criticalViolations}`);
+  if (report.i18n.missingKeys > 0) failures.push(`i18n_missing=${report.i18n.missingKeys}`);
+  if (report.seo.missingRequired > 0) failures.push(`seo_missing=${report.seo.missingRequired}`);
+  return failures;
+}
+
+const report = await loadReport();
+const failures = decide(report);
+if (failures.length) {
+  console.error(`QUALITY_GATE=FAIL ${failures.join(" ")}`);
+  process.exit(1);
+}
+// 全部通过时打印可归档摘要，供发布记录引用
+console.log(
+  `QUALITY_GATE=PASS e2e=${report.e2e.criticalPassed}/${report.e2e.criticalTotal} ` +
+    `unit=${report.unit.passed}/${report.unit.passed + report.unit.failed} a11y=0`,
+);
+JS
+node release_quality_gate.mjs
+```
+
+预期输出：
+
+```text
+QUALITY_GATE=PASS e2e=6/6 unit=24/24 a11y=0
+```
+
+**故意改错看坑**：把 `flaky: 0` 改成 `flaky: 1` 再运行，输出 `QUALITY_GATE=FAIL flaky=1` 且退出码为 1。原因是重试后才通过的用例会掩盖竞态；修法：先修等待条件或业务竞态，确认稳定后再恢复发布门禁，不能把重试成功当绿灯。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+web-release-quality/
+├── src/features/checkout/          # 业务组件与纯函数
+├── tests/unit/                     # Vitest 纯逻辑与边界用例
+├── tests/integration/              # Testing Library + MSW 契约
+├── tests/e2e/checkout.spec.ts      # 核心下单与权限流
+├── tests/a11y/                     # 键盘焦点与 axe 回归
+├── tests/i18n/                     # 长文案、RTL 与固定时区
+├── playwright.config.js            # 分片、Trace 与本地预览
+├── .github/workflows/quality.yml   # PR 快检与合并后全量门禁
+├── reports/                        # 脱敏 JUnit 与 Trace 摘要
+└── scripts/release_quality_gate.mjs# 发布聚合判定
+```
+
+| 分层 | 职责 | 失败边界 |
+| --- | --- | --- |
+| `tests/unit/` + `tests/integration/` | Vitest 覆盖纯逻辑与 MSW 契约边界 | 单测失败不得进入 E2E 阶段 |
+| `tests/e2e/` + `tests/a11y/` | Playwright 覆盖核心下单、权限与键盘可达性 | 关键流程通过但 a11y 未过仍算失败 |
+| `scripts/release_quality_gate.mjs` | 聚合单测、E2E、a11y 与 Flaky 结果决定发布 | 注入 `flaky=1` 或任一断言失败即阻断 |
+
+`playwright.config.js` 让关键流程只在失败时保留脱敏 Trace，并限制 CI 重试次数，便于定位真实失败而不是反复重跑：
+
+```javascript
+// playwright.config.js：CI 分片运行核心流程，失败才保留 Trace 便于复盘
+const { defineConfig, devices } = require("@playwright/test");
+
+module.exports = defineConfig({
+  testDir: "./tests/e2e",
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  // 本地不重试，CI 最多重试 1 次，防止不稳定用例被重试掩盖
+  retries: process.env.CI ? 1 : 0,
+  workers: process.env.CI ? 2 : undefined,
+  reporter: [
+    ["list"],
+    ["junit", { outputFile: "reports/e2e-junit.xml" }],
+  ],
+  use: {
+    baseURL: process.env.BASE_URL || "http://127.0.0.1:4173",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  projects: [
+    { name: "chromium", use: devices["Desktop Chrome"] },
+    { name: "mobile-webkit", use: devices["iPhone 13"] },
+  ],
+  webServer: process.env.BASE_URL
+    ? undefined
+    : {
+        command: "npm run preview -- --host 127.0.0.1 --port 4173",
+        url: "http://127.0.0.1:4173",
+        reuseExistingServer: !process.env.CI,
+        timeout: 60_000,
+      },
+});
+```
+
+运行 `npx playwright test --project=chromium --shard=1/2 --reporter=line` 时，预期看到 `passed` 计数且 `reports/e2e-junit.xml` 生成；若 6 条核心用例中有 1 条首次失败，CI 重试 1 次仍失败后任务返回非零，并只保留失败 Trace。
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **配置隔离**：`BASE_URL`、测试账号令牌和预览环境地址全部走 CI 密钥；仓库仅提交 `.env.example`，Trace、截图与快照中不得出现真实令牌或客户数据。
+- [ ] **可观测**：每次运行记录 `commit_sha`、`run_id`、分片号、失败用例名与耗时；JUnit 结果附在发布记录中，日志与报告统一脱敏手机号、邮箱与 Authorization。
+- [ ] **稳定性**：`forbidOnly` 防误提交 `test.only`；CI 仅重试 1 次且记录 flaky；固定 `timeZone` 与 `locale`，所有网络等待以界面状态或响应事件为准，不用固定 `sleep`。
+- [ ] **安全底线**：仅使用合成账号与本地 mock 支付；`storageState` 短期有效且不跨环境复用；外部字体、埋点与 CDN 请求在测试中被拦截或代理，避免测试污染真实服务。
+- [ ] **交付与回滚**：预览环境绑定 commit SHA 与不可变构建产物；门禁失败禁止合并与发布，回滚只切回上一份已通过全部门禁的制品。
+- [ ] **CI 门禁**：PR 阶段跑 `tsc --noEmit`、ESLint、Vitest 与 MSW 契约；合并后跑 Playwright 分片、A11y、i18n 与 SEO 校验，任何一类红灯都阻断发布。
+
+**可测验收**：① 注入 1 条 flaky 或关键下单流失败，`release_quality_gate.mjs` 在 1 秒内返回非零并列出准确失败项；② Playwright 核心用例首次失败后仅重试 1 次，Trace 仅在失败时保留，检查产物中测试令牌出现次数为 0。
+
+简历量化表述：搭建 1 套 Vitest + Playwright 发布质量门禁，串联 4 类前端检查并把关键下单流阻断反馈压到 1 分钟内，覆盖 30 条回归用例。
+
 ### 附录：速查表与自查清单（合并）
 
 #### 附录 A：测试层级与 WCAG 清单
@@ -688,7 +829,9 @@ const plural = new Intl.PluralRules('en-US').select(1); // 'one'
 #### R3 定向补强 · frontend-testing-playwright-vitest
 
 ##### 反适用边界：什么时候不要用
-Vite 热更新后的每个内部函数、私有样式类名和 DOM 层级都不值得写断言，它们会让重构时测试一起坏；只测用户能观察的名称、状态与导航结果。能在一个进程中调用的纯计算改用 Vitest，临时错误用测试替身稳定复现；已经牵涉真实浏览器布局、文件下载、跨域 Cookie 或 Service Worker 时改用 Playwright，不要在 jsdom 里补假 API 假装端到端。不要抓取在线支付、第三方地图或真实短信来跑晨间 CI，改用可控契约和独立沙箱账号。端到端测试不是越多越好：每条关键旅程应有唯一职责，重复几十遍相同登录只增加耗时。视觉截图也不能替代键盘和语义检查；动画场景先满足减少动态效果偏好，再截取一个稳定时刻，避免像素噪声掩盖行为缺陷。
+- Vite 热更新后的每个内部函数、私有样式类名和 DOM 层级都不值得写断言，它们会让重构时测试一起坏；只测用户能观察的名称、状态与导航结果。
+- 能在一个进程中调用的纯计算改用 Vitest，临时错误用测试替身稳定复现；已经牵涉真实浏览器布局、文件下载、跨域 Cookie 或 Service Worker 时改用 Playwright，不要在 jsdom 里补假 API 假装端到端。
+- 不要抓取在线支付、第三方地图或真实短信来跑晨间 CI，改用可控契约和独立沙箱账号。 端到端测试不是越多越好：每条关键旅程应有唯一职责，重复几十遍相同登录只增加耗时。 视觉截图也不能替代键盘和语义检查；动画场景先满足减少动态效果偏好，再截取一个稳定时刻，避免像素噪声掩盖行为缺陷。
 
 ## 实战要点与随身工具箱
 

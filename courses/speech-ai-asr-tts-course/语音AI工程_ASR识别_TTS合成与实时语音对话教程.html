@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -414,6 +413,107 @@ def scan_transcript(items: list[dict]) -&gt; list[dict]:
 &lt;/html&gt;</code></pre></div>
 <p>实验观察点：留意多音字“银行行走”是否读对、小数“3.14”与日期读法是否自然，以及 <code>[流式]</code> 中间结果如何在停顿后被 <code>[定稿]</code> 修正。</p>
 <hr />
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：生成带静音段的 16 kHz 合成音频，用能量门限切出语音区间，再用编辑距离计算一次 CER。</p>
+<p><strong>最低版本</strong>：Python 3.12+，仅用标准库。</p>
+<h5 class="sub-h5">Lv1｜零基础最小版（10 分钟跑通）</h5>
+<p><strong>第 1 步｜建目录与文件</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python -c &quot;from pathlib import Path; p=Path(&#x27;r11_speech/vad_probe.py&#x27;); p.parent.mkdir(parents=True, exist_ok=True); p.touch()&quot;</code></pre></div>
+<p><strong>第 2 步｜复制完整代码</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import math
+import struct
+import wave
+
+RATE, FRAME = 16000, 160
+segments = [(0.2, 0.0), (0.3, 480.0), (0.2, 0.0)]
+chunks = []
+for duration, frequency in segments:
+    count = int(duration * RATE)
+    for index in range(count):
+        seconds = index / RATE
+        value = int(12000 * math.sin(2 * math.pi * frequency * seconds))
+        # 写入前限幅，避免 int16 溢出导致 Pack 失败。
+        safe = max(-32768, min(32767, value))
+        chunks.append(struct.pack(&quot;&lt;h&quot;, safe))
+
+pcm = b&quot;&quot;.join(chunks)
+with wave.open(&quot;probe.wav&quot;, &quot;wb&quot;) as handle:
+    handle.setnchannels(1)
+    handle.setsampwidth(2)
+    handle.setframerate(RATE)
+    handle.writeframes(pcm)
+
+samples = struct.unpack(&quot;&lt;&quot; + &quot;h&quot; * (len(pcm) // 2), pcm)
+active = []
+for start in range(0, len(samples), FRAME):
+    # 每 10 ms 做一次能量判定，帧长固定才能让时间戳稳定换算。
+    frame = samples[start:start + FRAME]
+    rms = math.sqrt(sum(value * value for value in frame) / len(frame))
+    active.append((start / RATE, rms &gt;= 1500))
+
+spans = []
+begin = None
+for offset, is_active in active:
+    if is_active and begin is None:
+        begin = offset
+    if not is_active and begin is not None:
+        spans.append((round(begin, 2), round(offset, 2)))
+        begin = None
+print({&quot;frames&quot;: len(active), &quot;speech_spans&quot;: spans})</code></pre></div>
+<p><strong>第 3 步｜运行并核对输出</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python r11_speech/vad_probe.py</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{&#x27;frames&#x27;: 70, &#x27;speech_spans&#x27;: [(0.2, 0.5)]}</code></pre></div>
+<p><strong>第 4 步｜故意改错看坑（真实报错）</strong>：把幅值写成 <code>40000</code> 再执行 <code>struct.pack(&quot;&lt;h&quot;, 40000)</code>，会得到 <code>struct.error: &#x27;h&#x27; format requires -32768 &lt;= number &lt;= 32767</code>；修法是在量化入口先限幅，并记录削波比例。</p>
+<h5 class="sub-h5">Lv2｜进阶升级 + 正规大厂目录结构</h5>
+<p>大厂标准分层目录树：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">voice-pipeline/
+├─ audio/{raw,normalized,metadata}
+├─ pipelines/{vad,asr,tts}
+├─ evals/{cer,latency,reports}
+├─ serving/{api,health}
+└─ configs/{dev,prod}.json</code></pre></div>
+<p><strong>关键增量代码（尾音保持与 CER 回归）</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def edit_distance(reference, hypothesis):
+    # 动态规划只保留上一行，空间从 O(mn) 降到 O(n)。
+    previous = list(range(len(hypothesis) + 1))
+    for i, ref in enumerate(reference, 1):
+        current = [i]
+        for j, hyp in enumerate(hypothesis, 1):
+            cost = 0 if ref == hyp else 1
+            current.append(min(current[-1] + 1, previous[j] + 1,
+                               previous[j - 1] + cost))
+        previous = current
+    return previous[-1]
+
+def vad_spans(flags, frame_ms=10, hangover=2):
+    spans, start, quiet = [], None, 0
+    for index, flag in enumerate(flags):
+        if flag:
+            start = index if start is None else start
+            quiet = 0
+        elif start is not None:
+            quiet += 1
+            if quiet &gt; hangover:
+                # 结束点保留刚才的 hangover 帧，避免吞掉轻声尾音。
+                end = index - 1
+                spans.append((round(start * frame_ms / 1000, 2),
+                              round(end * frame_ms / 1000, 2)))
+                start, quiet = None, 0
+    if start is not None:
+        spans.append((round(start * frame_ms / 1000, 2),
+                      round(len(flags) * frame_ms / 1000, 2)))
+    return spans
+
+flags = [False] * 4 + [True] * 20 + [False] * 3 + [True] * 8 + [False] * 5
+# 合成静音/有声帧固定可重放，便于核对 hangover 是否会吞尾音。
+reference, hypothesis = &quot;hello world&quot;, &quot;hello word&quot;
+cer = edit_distance(reference, hypothesis) / len(reference)
+print({&quot;spans&quot;: vad_spans(flags), &quot;cer&quot;: round(cer, 4)})</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{&#x27;spans&#x27;: [(0.04, 0.25), (0.27, 0.36)], &#x27;cer&#x27;: 0.0909}</code></pre></div>
+<h5 class="sub-h5">Lv3｜准上线加固清单</h5>
+<ul><li>配置与授权：采样率、VAD 阈值、尾音帧与模型哈希版本化；录音前取得明确授权，音频与密钥分库保存。</li><li>可观测：记录音频时长、VAD 段、CER、首包延迟和模型版本；转写文本与原始音频按最小权限留存。</li><li>稳定性：静音、噪声、超长音频和 TTS 超时必须分段限时处理；下游失败保留原音频并转人工。</li><li>安全：不克隆未授权声纹；输出水印/元数据可追溯，日志脱敏并限制可下载音频范围。</li><li>交付与回滚：CI 跑 30 段固定音频的 CER、尾音截断与 P95 延迟；模型异常回滚上一版本。</li><li>可测验收：尾音截断 0、CER 相对基线下降 ≥20%、TTS 首包 P95 &lt;1.5 秒；简历可写“示例目标：完成 30 段语音流水线，CER 9.09%，首包 P95 320 ms。”</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
@@ -443,21 +543,20 @@ def scan_transcript(items: list[dict]) -&gt; list[dict]:
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-630" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-772" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>识别率下降时，先检查音频采样率/声道/前置静音（统一 <code>16kHz 单声道 16-bit PCM</code>）与 VAD 静音切段，避免把包含大段空白的录音直接送入模型诱发幻觉复读。</li><li>实时对话体验由端到端流式决定：VAD 端点检测 + 流式 ASR + LLM 首句短切送流式 TTS + 随时可打断（Barge-in）并立即清空本地播放缓冲区。</li><li>严守合规红线：未经本人书面授权不得克隆他人声音，对外发布须显著标识 AI 合成语音。</li></ol>
-<h3 id="sec-6-636" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-6-778" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：采样率搞混（16kHz 与 48kHz 错配）、双声道通话强行丢单轨漏掉一半对话、VAD 截断过激吞掉句尾字、未获本人授权克隆声音触发法律与诈骗风险。排查顺序：① <code>ffprobe</code> 校验采样率/声道/位深；② Audacity 检视波形与声道分离状态，调宽 VAD padding；③ 涉及声纹与克隆必须留存本人书面授权凭证。</blockquote>
-<h3 id="sec-6-640" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-6-782" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><strong><code>faster-whisper</code> / <code>FunASR</code></strong>：开源高速离线与流式中英文 ASR 工具</li><li><strong><code>Silero VAD</code></strong>：轻量级人声活动检测，过滤长静音并防幻觉</li><li><strong><code>Audacity</code> + <code>FFmpeg</code></strong>：波形检视、降噪拆轨与 <code>16kHz</code> 格式统一</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：输入音频统一 <code>ffprobe</code> 验格式 → <code>ffmpeg</code> 重采样与响度归一 → VAD 留足首尾缓冲 → 除 WER/CER 外单独验收金额、否定词与热词 → 实时链路持续监控 TTFB 首包延迟。</blockquote>
-<h3 id="sec-6-649" class="sub-h3">精通级毕业验收项目与交付标准（语音 AI 工程：ASR 识别、TTS 合成与实时语音对话）</h3>
+<h3 id="sec-6-791" class="sub-h3">精通级毕业验收项目与交付标准（语音 AI 工程：ASR 识别、TTS 合成与实时语音对话）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ai_spk_v1", "total": 21, "doneKey": "ai_spk_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

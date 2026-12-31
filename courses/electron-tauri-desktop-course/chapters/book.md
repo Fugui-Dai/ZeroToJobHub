@@ -633,6 +633,134 @@ CI 构建产物 (.exe/.msi/.app/.dmg)
 
 ---
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：做一个本地笔记桌面端的 IPC 安全内核：只允许白名单命令，拒绝目录穿越与畸形输入，并给出 Tauri 2 的落盘命令骨架。
+
+**Lv1｜零基础最小版（Node 24 LTS 主机验证 + Electron/Tauri 2 工程；本机无 Rust/Cargo，Tauri 未实机编译）**
+
+1. **建目录与最低版本**：准备 Node 24 LTS；开发桌面壳另装官方 Rust stable 与 Tauri 2 CLI。执行：
+   - Windows PowerShell：`New-Item -ItemType Directory -Force desktop-ipc; Set-Location desktop-ipc`
+   - macOS/Linux：`mkdir -p desktop-ipc && cd desktop-ipc`
+2. **写入完整代码**：保存为 `ipc_guard.mts`，以下 51 行先在主机验证 Renderer 到主进程的白名单边界：
+
+```typescript
+import assert from 'node:assert/strict';
+import { resolve, sep } from 'node:path';
+
+type SaveNote = { title: string; body: string };
+const ROOT = resolve('notes');
+const allowedCommands = new Set(['note:save', 'note:read']);
+
+function cleanPath(title: string): string {
+  // resolve 后必须仍在 notes 根目录，不能只做字符串 startsWith。
+  const target = resolve(ROOT, title + '.json');
+  if (!target.startsWith(ROOT + sep)) throw new Error('E_PATH');
+  return target;
+}
+
+function validate(raw: unknown): SaveNote {
+  if (typeof raw !== 'object' || raw === null) throw new Error('E_SCHEMA');
+  const value = raw as Partial<SaveNote>;
+  if (typeof value.title !== 'string' || !/^[a-z0-9-]{1,40}$/.test(value.title)) {
+    throw new Error('E_SCHEMA');
+  }
+  if (typeof value.body !== 'string' || value.body.length > 10_000) {
+    throw new Error('E_SCHEMA');
+  }
+  return { title: value.title, body: value.body };
+}
+
+function invoke(cmd: string, raw: unknown): { path: string; note: SaveNote } {
+  // IPC 入口先验命令白名单，任何 Renderer 都不能临时申请浏览器未声明能力。
+  if (!allowedCommands.has(cmd)) throw new Error('E_IPC_DENIED');
+  const note = validate(raw);
+  return { path: cleanPath(note.title), note };
+}
+
+let blocked = 0;
+function expectError(action: () => unknown, code: string): void {
+  try {
+    action();
+  } catch (error) {
+    assert.equal((error as Error).message, code);
+    blocked++;
+    return;
+  }
+  throw new Error(`expected ${code}`);
+}
+
+const accepted = invoke('note:save', { title: 'note-1', body: '离线笔记' });
+expectError(() => invoke('fs:read', '/etc/passwd'), 'E_IPC_DENIED');
+expectError(() => cleanPath('../secret'), 'E_PATH');
+expectError(() => invoke('note:save', { title: '', body: 'x' }), 'E_SCHEMA');
+expectError(() => invoke('note:save', { title: 'note-1', body: 'x'.repeat(10001) }), 'E_SCHEMA');
+const escaped = !accepted.path.startsWith(ROOT + sep);
+console.log(`allowed=${accepted.note.title} blocked=${blocked} escaped=${escaped}`);
+```
+
+3. **运行命令与预期输出**：执行 `node ipc_guard.mts`，预期输出：
+`allowed=note-1 blocked=4 escaped=false`
+4. **真实报错与修法**：若错误暴露 `Error: E_IPC_DENIED` 并伴随 `fs:read` 调用，说明 Renderer 试图访问裸文件系统接口；修法是一行从 preload 删除 `/etc/passwd` 所属的通用 `fs:read` 通道，只保留声明式白名单命令与 Schema 校验。
+
+**Lv2｜进阶升级（Tauri 2 command + 应用沙箱目录 + 标准分层）**
+
+目录树（≤72 列）：
+```text
+tauri-notes/
+├── src/renderer/{App.tsx,api.ts}
+├── src-tauri/src/{lib.rs,commands/note.rs,fs/guard.rs}
+├── src-tauri/Cargo.toml
+├── src-tauri/tauri.conf.json
+├── src-tauri/capabilities/default.json
+├── migrations/001_notes.sql
+├── release/{signing.README.md,rollback.json}
+└── .github/workflows/desktop-release.yml
+```
+
+在 `src-tauri/src/commands/note.rs` 增加 30 行，用 `app_data_dir` 和字符白名单完成落盘：
+```rust
+use tauri::Manager;
+
+#[derive(serde::Deserialize)]
+struct SaveNote {
+    title: String,
+    body: String,
+}
+
+#[tauri::command]
+fn save_note(app: tauri::AppHandle, input: SaveNote) -> Result<String, String> {
+    // 入参先限长，避免超大正文拖垮 WebView 与磁盘。
+    if input.title.is_empty() || input.title.len() > 80 || input.body.len() > 100_000 {
+        return Err("E_SCHEMA".into());
+    }
+    let root = app.path().app_data_dir().map_err(|_| "E_PATH")?;
+    std::fs::create_dir_all(&root).map_err(|_| "E_IO")?;
+    // 白名单校验必须“拒绝”非法字符；过滤后继续会把 ../../secret 静默改成 secret。
+    if !input
+        .title
+        .chars()
+        .all(|ch| ch.is_ascii_alphanumeric() || ch == '-')
+    {
+        return Err("E_PATH".into());
+    }
+    let path = root.join(format!("{}.json", input.title));
+    let bytes = serde_json::to_vec(&input).map_err(|_| "E_JSON")?;
+    std::fs::write(&path, bytes).map_err(|_| "E_IO")?;
+    Ok(path.to_string_lossy().into_owned())
+}
+```
+预期接入后 `cargo tauri build` 生成签名包并输出 `Built application at <OUTPUT_PATH>`；本机无 Rust/Cargo 与图形桌面环境，未实机编译。
+
+**Lv3｜准上线加固**
+- **配置与密钥**：签名私钥、公证书口令与更新源 Token 放 CI Secret，仓库只留 `.env.example` 与权限模板，源码零密钥，Tauri capability 按窗口最小授权。
+- **日志、追踪与健康**：结构化日志带 `trace_id/command/duration_ms`，笔记标题与路径脱敏；`app_health` 命令检查数据库可写、schema 版本和磁盘余量。
+- **稳定性**：保存写临时文件后原子重命名，按笔记 id 幂等；网络同步 3 秒超时、指数退避；退出事件先落盘并释放数据库锁，避免半写文件。
+- **进程与请求安全**：Electron 强制 `contextIsolation=true`、`nodeIntegration=false`、CSP 禁 `unsafe-eval`；Tauri 只暴露命令白名单，禁用任意路径与 shell 权限。
+- **CI 与回滚**：CI 跑 Node 安全用例、Rust clippy、签名及 SBOM 校验；保留上一版安装包与数据库迁移回滚脚本，签名失败禁止发布。
+- **可测验收**：`contextIsolation=true`、CSP 无 `unsafe-eval`、路径穿越请求 100% 拒绝；安装包签名校验通过，冷启动与安装包体积达门槛。
+- **简历句**：完成 Tauri 笔记应用，安全用例 3/3、路径穿越 0 通过，安装包不超过 20MB、冷启动不超过 800ms。
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

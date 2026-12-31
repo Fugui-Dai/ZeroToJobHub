@@ -70,8 +70,7 @@ HTTP 采用“客户端主动问、服务端被动答”的拉取模型，传感
 | **浏览器直连** | 原生支持 | 原生支持 | 须封装在 WebSocket（`ws/wss`）内 |
 | **典型场景** | REST（按资源路径操作的常见接口风格） 接口、固件下载、图片上传 | 网页聊天、实时协作看板 | 传感器上报、远程开关、弱网长连接 |
 
-**流量粗算对比**（每分钟上报 1 次 `{"t":25.1}`，共 10 字节 JSON）：HTTP/1.1 文本请求头通常 150–400 字节，单次上行占 160–410 字节；MQTT 长连接复用同一 TCP 会话，一次 QoS 0 `PUBLISH`（Topic 14 字节 + Payload 10 字节 + 报头 4 字节）仅约 **28 字节**，在 4G/NB-IoT 计费与电池功耗上优势明显。
-
+- **流量粗算对比**（每分钟上报 1 次 `{"t":25.1}`，共 10 字节 JSON）：HTTP/1.1 文本请求头通常 150–400 字节，单次上行占 160–410 字节；MQTT 长连接复用同一 TCP 会话，一次 QoS 0 `PUBLISH`（Topic 14 字节 + Payload 10 字节 + 报头 4 字节）仅约 **28 字节**，在 4G/NB-IoT 计费与电池功耗上优势明显。
 ### 第 3 课 `【零基础必修】` Topic 主题命名规范与 `+` / `#` 通配符铁律
 
 Topic 以 `/` 分隔层级，**严格区分大小写**（`home/temp` ≠ `home/Temp`），UTF-8 编码，不含空字符 `\0`。通配符规则如下：
@@ -91,8 +90,7 @@ Topic 以 `/` 分隔层级，**严格区分大小写**（`home/temp` ≠ `home/T
 | `+/temp` | `/home/temp` | 否 | 前导 `/` 构成 3 层（`""`/`home`/`temp`） |
 | `#` | `$SYS/broker/uptime` | 否 | 规范豁免 `$` 开头系统主题 |
 
-推荐命名模板：`{tenant}/{site}/{device_type}/{device_id}/{direction}`，例如 `acme/sh01/uvbox/uv-001/telemetry`（设备上报）、`acme/sh01/uvbox/uv-001/state`（设备状态）、`acme/sh01/uvbox/uv-001/cmd/lamp`（平台下发）。
-
+- 推荐命名模板：`{tenant}/{site}/{device_type}/{device_id}/{direction}`，例如 `acme/sh01/uvbox/uv-001/telemetry`（设备上报）、`acme/sh01/uvbox/uv-001/state`（设备状态）、`acme/sh01/uvbox/uv-001/cmd/lamp`（平台下发）。
 ### 第 4 课 `【核心必学】` Client ID 与 Keep Alive 心跳机制
 
 - **`client_id` 全局唯一**：同一个 Broker 内不允许两个活跃连接共用同一 `client_id`。若两台设备均写死 `"esp32"`，新连接上线会直接踢掉旧连接，旧连接触发重连又踢回新连接，形成每秒断连的“乒乓互踢”风暴（MQTT 5.0 断开原因码常为 `0x8E Session taken over`）。推荐格式：`{role}-{site}-{chip_mac_or_uuid}`，如 `dev-uvbox-a4cf1298be01`。
@@ -114,6 +112,9 @@ Client                    Broker
 | 后端消费 Worker | `30 s` | 内网带宽充足，尽快发现进程假死 |
 
 ### 第 5 课 `【核心必学】` 用 Docker 跑通 Mosquitto + MQTTX 第一条消息
+#### 核心内容
+
+**一句话：用 Docker 跑通 Mosquitto + MQTTX 第一条消息。**
 
 本地最小实验目录结构：
 
@@ -174,12 +175,13 @@ docker compose up -d
 | --- | --- | --- |
 | 端口映射 | `"1883:1883"` 监听宿主机全网卡 | `"127.0.0.1:1883:1883"` 仅限本机回环 |
 | 认证开关 | `allow_anonymous true` | `allow_anonymous false` + `password_file` + `acl_file` |
+#### 核查与边界
+
 | 凭据保存 | 明文口令写进 `README.md` 或 Git | 仅保留示例占位符，真实口令由环境变量/秘钥管理注入 |
 
 打开 **MQTTX**，新建连接指向 `mqtt://127.0.0.1:1883`，用 `lab_sub` 订阅 `lab/+/hello`；再另建连接用 `lab_pub` 向 `lab/01/hello` 发布 `{"msg":"hi"}`，验证消息毫秒级送达。
 
 ---
-
 ### 第 6 课 `【核心必学】` QoS 0 / 1 / 2 三级服务质量与幂等去重
 
 | 级别 | 投递语义 | 控制报文流程 | 适用场景 |
@@ -289,7 +291,8 @@ Fixed Header 第 1 字节 (PUBLISH 示例: QoS=1, DUP=0, RETAIN=1):
        +---------------+-----+---------+--------+
 ```
 
-第 2 字节起为 **Remaining Length（剩余长度 = 可变报头 + 载荷字节数）**，采用 **Variable Byte Integer（VBI）变长编码**：每字节低 7 位存数值（小端序），最高位 bit7 为续接标志（`1` 表示后一字节仍属长度，`0` 表示结束）。最多 4 字节，理论单包上限 `268,435,455` 字节（约 256 MB）；生产 Broker 通常限制为 `1 MB`–`4 MB` 防大包内存攻击。
+- 第 2 字节起为 **Remaining Length（剩余长度 = 可变报头 + 载荷字节数）**，采用 **Variable Byte Integer（VBI）变长编码**：每字节低 7 位存数值（小端序），最高位 bit7 为续接标志（`1` 表示后一字节仍属长度，`0` 表示结束）。
+- 最多 4 字节，理论单包上限 `268,435,455` 字节（约 256 MB）；生产 Broker 通常限制为 `1 MB`–`4 MB` 防大包内存攻击。
 
 ```python
 # MQTT Variable Byte Integer 编解码验证（标准库）
@@ -322,7 +325,6 @@ assert encode_vbi(64) == b"\x40"
 assert encode_vbi(321) == b"\xc1\x02"
 assert decode_vbi(b"\xc1\x02") == (321, 2)
 ```
-
 ### 第 11 课 `【进阶精通】` 载荷设计规范：JSON vs Protobuf vs CBOR
 
 | 格式 | 同一样本估算体积 | 人类可读 | 跨语言/调试成本 | 适用场景 |
@@ -430,8 +432,8 @@ client.subscribe(reply_topic, qos=1)
 client.publish("iot/dev01/req/config", json.dumps({"op": "get"}), qos=1, properties=props)
 ```
 
-设备端处理完毕后，直接向 `msg.properties.ResponseTopic` 发布响应，并原样回传 `msg.properties.CorrelationData`，调用方据此把响应准确匹配回等待中的 Future/Promise。**安全约束**：ACL 必须锁死每个客户端只能订阅自己的 `reply/{client_id}` 前缀，防止越权偷听其他用户的响应包，设备端还应校验 `ResponseTopic` 是否合法。
-
+- 设备端处理完毕后，直接向 `msg.properties.ResponseTopic` 发布响应，并原样回传 `msg.properties.CorrelationData`，调用方据此把响应准确匹配回等待中的 Future/Promise。
+- **安全约束**：ACL 必须锁死每个客户端只能订阅自己的 `reply/{client_id}` 前缀，防止越权偷听其他用户的响应包，设备端还应校验 `ResponseTopic` 是否合法。
 ### 第 16 课 `【进阶精通】` `$SYS` 系统主题监控 Broker 实时健康
 
 常用 `$SYS` 观测指标（以 Mosquitto 常见命名为例，EMQX 前缀/字段差异以官方最新文档为准）：
@@ -449,6 +451,9 @@ client.publish("iot/dev01/req/config", json.dumps({"op": "get"}), qos=1, propert
 ---
 
 ### 第 17 课 `【核心必学】` Python 端实战（`paho-mqtt` 2.x 生产级骨架）
+#### 核心内容
+
+**一句话：Python 端实战（paho-mqtt 2.x 生产级骨架）。**
 
 ```python
 # 依赖：pip install "paho-mqtt>=2.0"
@@ -499,6 +504,8 @@ finally:
     client.loop_stop()
 ```
 
+#### 核查与边界
+
 ### 第 18 课 `【核心必学】` Node.js / 浏览器 WebSocket MQTT 实战（`MQTT.js`）
 
 浏览器沙箱禁止直接发起裸 TCP `1883`/`8883` 连接，必须通过 **MQTT over WebSocket**（调试 `ws://127.0.0.1:8083/mqtt`，生产 `wss://broker.example.com:8084/mqtt`，具体路径按 Broker 配置为准）。
@@ -544,8 +551,13 @@ client.on("error", (err) => console.error("MQTT error:", err.message));
 **错误做法 vs 正确做法**：浏览器前端代码中硬编码全局管理员账户密码（可从 DevTools/打包产物 1 秒提取）属于严重越权风险；正确做法是用户登录业务后端后，由后端签发**短期过期、绑定 `user_id` ACL 前缀**的临时凭据或 JWT（自带签名的电子通行证令牌）。
 
 ### 第 19 课 `【核心必学】` ESP32 端实战（Arduino `PubSubClient` 非阻塞重连与三大深坑）
+#### 核心内容
 
-ESP32 常用库常见三个隐蔽故障：① `PubSubClient` 默认单包缓冲 **`MQTT_MAX_PACKET_SIZE = 256`**，JSON 稍长就静默丢弃；② 回调内调用 `delay()` 会阻塞 `mqtt.loop()` 导致心跳超时断线；③ 开启 TLS 前未执行 NTP 校时，系统停留在 1970 年导致证书验证必然失败。
+**一句话：ESP32 端实战（Arduino PubSubClient。**
+
+#### 核查与边界
+
+- ESP32 常用库常见三个隐蔽故障：① `PubSubClient` 默认单包缓冲 **`MQTT_MAX_PACKET_SIZE = 256`**，JSON 稍长就静默丢弃；② 回调内调用 `delay()` 会阻塞 `mqtt.loop()` 导致心跳超时断线；③ 开启 TLS 前未执行 NTP 校时，系统停留在 1970 年导致证书验证必然失败。
 
 ```cpp
 #include <WiFi.h>
@@ -601,7 +613,6 @@ void loopMqtt(const char* clientId, const char* user, const char* pass) {
   }
 }
 ```
-
 ### 第 20 课 `【核心必学】` Android 端实战（Kotlin + Coroutines + 生命周期感知）
 
 Android 端严禁在主线程（`Main`）调用阻塞式 `connect()` 或 `publish()`（会触发 `NetworkOnMainThreadException` 或 ANR）。推荐分层架构：
@@ -655,7 +666,8 @@ openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
   -out server.crt -days 365 -extfile san.ext
 ```
 
-**错误做法 vs 正确做法**：在 ESP32 或 Python 中开启 TLS 后图省事写 `setInsecure()` / `ssl.CERT_NONE`，虽然加密了通道，但攻击者用任意自签假证书即可实施中间人劫持并窃取账号密码。正确做法是预置受信根 CA，并确保证书 SAN（Subject Alternative Name）与连接域名/IP 严格匹配。
+- **错误做法 vs 正确做法**：在 ESP32 或 Python 中开启 TLS 后图省事写 `setInsecure()` / `ssl.CERT_NONE`，虽然加密了通道，但攻击者用任意自签假证书即可实施中间人劫持并窃取账号密码。
+- 正确做法是预置受信根 CA，并确保证书 SAN（Subject Alternative Name）与连接域名/IP 严格匹配。
 
 ### 第 22 课 `【核心必学】` Wireshark 抓包排障 MQTT（常用过滤表达式速查）
 
@@ -1132,7 +1144,7 @@ Flash: [Bootloader] | [Slot A: v1.0 (active)] | [Slot B: v1.1 (下载校验)] | 
 
 ### 第 47 课 `【进阶精通】` 差分 OTA（Delta / bsdiff）：节省蜂窝流量成本
 
-对于 `1.8 MB` 的物联网固件，修复几行逻辑后如果对 10 万台 4G 设备全量推送，将产生 `180 GB` 蜂窝流量与漫长下载等待。**差分升级（如 `bsdiff` / `mender-delta`）** 只计算旧版本 `vX` 到目标版本 `vY` 的差异补丁（通常仅几十至百余 KB），端侧结合当前分区数据流式还原并验签后写入备分区。
+- 对于 `1.8 MB` 的物联网固件，修复几行逻辑后如果对 10 万台 4G 设备全量推送，将产生 `180 GB` 蜂窝流量与漫长下载等待。 **差分升级（如 `bsdiff` / `mender-delta`）** 只计算旧版本 `vX` 到目标版本 `vY` 的差异补丁（通常仅几十至百余 KB），端侧结合当前分区数据流式还原并验签后写入备分区。
 
 **工程约束**：
 - 云端必须严格维护 **`source_version -> target_version` 精确基线包矩阵**，且在升级请求里核验端侧上报的旧包哈希。
@@ -1192,6 +1204,123 @@ sysctl fs.file-max net.core.somaxconn net.ipv4.ip_local_port_range
 ```
 
 **实操**：解释为什么压测 10 万长连接时，单台只有 1 个内网 IP 的压测机即使内存够用也无法向同一 `IP:8883` 发起 10 万个并发 TCP 连接。
+
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+做什么：压测前先做 Python 3.12+ 容量预检，算清客户端临时端口、连接速率和重连风暴预算，避免一上来就把压测机自己的端口打满。
+
+1. 建文件并确认版本：
+```powershell
+mkdir mqtt-load-check
+cd mqtt-load-check
+python --version
+```
+
+2. 保存 `soak_budget.py`：
+```python
+from dataclasses import dataclass
+import math
+
+
+@dataclass
+class LoadPlan:
+    connections: int
+    source_ips: int
+    port_range: int = 28000
+    ramp_seconds: int = 300
+    reconnect_ratio: float = 0.30
+    backoff_seconds: int = 8
+
+
+def evaluate(plan: LoadPlan) -> dict:
+    # 每个源 IP 可用临时端口有限，连接数必须分散到多网卡或多 IP
+    ports_per_ip = math.ceil(plan.connections / plan.source_ips)
+    connect_rate = math.ceil(plan.connections / plan.ramp_seconds)
+    # 风暴期每秒重连量，避免把 Broker 的 accept 队列瞬间压垮
+    storm_rate = math.ceil(
+        plan.connections * plan.reconnect_ratio / plan.backoff_seconds
+    )
+    # 预留15%端口给健康检查和控制连接
+    usable_ports = int(plan.port_range * 0.85)
+    ok = ports_per_ip <= usable_ports and storm_rate <= plan.connections / 10
+    return {
+        "ports_per_ip": ports_per_ip,
+        "connect_rate": connect_rate,
+        "storm_rate": storm_rate,
+        "verdict": "PASS" if ok else "FAIL",
+    }
+
+
+plan = LoadPlan(connections=50000, source_ips=3, ramp_seconds=300)
+result = evaluate(plan)
+print(
+    f"ports_per_ip={result['ports_per_ip']} "
+    f"connect_rate={result['connect_rate']}/s "
+    f"storm_rate={result['storm_rate']}/s {result['verdict']}"
+)
+```
+
+3. 运行：
+```powershell
+python soak_budget.py
+```
+
+预期输出：`ports_per_ip=16667 connect_rate=167/s storm_rate=1875/s PASS`。端口按 85% 可用率校验，3 个源 IP 各需约 1.67 万个端口，未超过单 IP 可用范围。
+
+故意改错：把 `source_ips` 改成 `1`，结果变成 `ports_per_ip=50000` 并输出 `FAIL`。这不是内存不足，而是单个源 IP 的临时端口和四元组耗尽；修法是增加源 IP/网卡、扩大端口范围或降低并发，而不是把 `usable_ports` 改成无穷大。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+mqtt-load-lab/
+├── scenarios/     # 阶梯加压、断连风暴与稳态场景
+├── generators/    # 多进程、多源 IP 的 MQTT 发生器
+├── broker/        # 独立压测 Broker 与集群参数
+├── metrics/       # 连接数、P95 延迟与资源采集
+├── assertions/    # SLO 阈值与自动中止条件
+├── reports/       # 基线、瓶颈定位与复测记录
+└── deploy/        # 隔离网段、端口规划与清理脚本
+```
+
+分层职责：`generators` 只发压，`broker` 与生产完全隔离，`metrics` 单独采集；任何场景都必须先写中止阈值，再允许启动。
+
+关键增量：瞬断后重连使用带随机抖动的指数退避，鉴权失败不进入重连风暴，避免一台设备配置错就把 Broker 打满。
+
+```python
+import random
+
+
+def retry_allowed(connack_code: int) -> bool:
+    # 鉴权或协议不允许时直接停，反复重连只会放大故障
+    if connack_code in (4, 5):
+        return False
+    # 网络不可用、服务繁忙等瞬态错误允许退避重试
+    return connack_code in (0, 3, 136)
+
+
+def next_delay(attempt: int, base_s: float, cap_s: float) -> float:
+    # 指数退避封顶后加入全抖动，打散同一批设备的重连时刻
+    ceiling = min(cap_s, base_s * (2 ** max(0, attempt - 1)))
+    return round(random.uniform(0.0, ceiling), 2)
+
+
+print([retry_allowed(code) for code in (3, 4, 5, 136)])
+print([next_delay(n, 0.5, 20.0) for n in (1, 3, 8)])
+```
+
+预期输出：`[True, False, False, True]`，以及 3 个均不超过 20.0 秒、随尝试次数增大上限的随机延迟。把 `retry_allowed` 对 4 和 5 返回 `True`，压测中就会看到连接数激增而在线数不涨。
+
+#### Lv3｜准上线加固（Production Readiness Gate）
+
+- 环境隔离：压测只打独立测试集群，使用单独域名、证书和账号；禁止从笔记本或测试脚本压打生产、第三方或公网 `8883`。
+- 资源与网络：多源 IP/网卡解决临时端口瓶颈，核查 `ulimit -n`、`fs.file-max`、`somaxconn` 与端口范围；压测机、Broker、监控网段隔离并保留回滚快照。
+- 身份与密钥：压测账号权限最小化，口令/证书放环境变量或临时密钥库，报告与日志不得输出真实凭据或设备证书私钥。
+- 观测与中止：采集连接成功率、断连率、P95/P99 延迟、CPU、内存、文件句柄和磁盘；达到错误率或资源阈值自动止损，禁止继续加码。
+- 场景覆盖：分别跑阶梯升压、稳态保活、30% 瞬断风暴和证书过期故障；记录恢复时间，不能只报“最大连接数”。
+- 清理与复盘：压测结束回收连接、证书和容器，保留脱敏报告与 Broker 参数 diff；容量结论必须带硬件规格、版本和测试日期。
+
+可测验收：① 5 万连接阶梯升压期间错误率低于 0.1% 且无端口耗尽；② 注入 30% 瞬断后 Broker 在预设恢复时间内回到稳态，无重连风暴。
+简历写法：设计 5 万 MQTT 连接压测方案，覆盖 30% 瞬断风暴，定位端口与重连瓶颈后把恢复时间压到 45 秒内、错误率控制在 0.1% 以下。
 
 ### 第 52 课 `【核心必学】` 跨网/弱网与离线缓存补传（Store-and-Forward）
 
@@ -1269,13 +1398,15 @@ sysctl fs.file-max net.core.somaxconn net.ipv4.ip_local_port_range
 #### R3 定向补强 · mqtt-protocol-zero-to-master-course
 
 ##### 反适用边界：什么时候不要用
-MQTT 是发布订阅，不是保证业务“只发生一次”的事务队列：QoS 2 只覆盖客户端与代理的交付步骤，业务失败或跨系统重连仍需幂等。大文件与视频改用对象存储加短时链接；高频闭环控制不要经过公网代理。不要用 `#` 让普通客户端接收全站敏感遥测，主题按设备与租户隔离，ACL 由代理强制。`retained` 适合最新状态，不适合设备密码、个人身份或带时效余额；清除 retained 也要发送空载荷。遗嘱消息不验证设备真的故障，断电、网络抖动或客户端主动重连都可能混淆。
+- MQTT 是发布订阅，不是保证业务“只发生一次”的事务队列：QoS 2 只覆盖客户端与代理的交付步骤，业务失败或跨系统重连仍需幂等。 大文件与视频改用对象存储加短时链接；高频闭环控制不要经过公网代理。 不要用 `#` 让普通客户端接收全站敏感遥测，主题按设备与租户隔离，ACL 由代理强制。
+- `retained` 适合最新状态，不适合设备密码、个人身份或带时效余额；清除 retained 也要发送空载荷。 遗嘱消息不验证设备真的故障，断电、网络抖动或客户端主动重连都可能混淆。
 
 ##### 学习方法：沿共享主题做故障实验
-先列主题 namespace、QoS、retained 与客户端 ID，再在隔离 broker 建发布者、仪表盘和命令接收者。假学习是只测一条消息成功到达；应让订阅者离线、重复发布同一消息、清掉会话后再连接，分别观察队列、QoS 包标识和业务幂等结果。每次改动都说明代价：QoS 2 增加往返，会话持久化增加存储。
+- 先列主题 namespace、QoS、retained 与客户端 ID，再在隔离 broker 建发布者、仪表盘和命令接收者。 假学习是只测一条消息成功到达；应让订阅者离线、重复发布同一消息、清掉会话后再连接，分别观察队列、QoS 包标识和业务幂等结果。 每次改动都说明代价：QoS 2 增加往返，会话持久化增加存储。
 
 ##### 最小实践闭环：温控遥测与确认
-设备每十秒发布带设备号与序号的时间序列，服务端去重；命令 topic 带唯一请求 ID，设备执行后回结果，超时只查状态不盲目再按功率。计划断网后设备本地继续安全控制，恢复时只保留合理数量的待发数据，避免积压挤爆内存。完成证据包括离线十分钟后的缺口与补发策略、重复命令不执行两次、主题越权订阅被拒、服务重连后最新状态与时间戳清楚区分，以及 TLS 证书验证没有关闭。
+- 设备每十秒发布带设备号与序号的时间序列，服务端去重；命令 topic 带唯一请求 ID，设备执行后回结果，超时只查状态不盲目再按功率。 计划断网后设备本地继续安全控制，恢复时只保留合理数量的待发数据，避免积压挤爆内存。
+- 完成证据包括离线十分钟后的缺口与补发策略、重复命令不执行两次、主题越权订阅被拒、服务重连后最新状态与时间戳清楚区分，以及 TLS 证书验证没有关闭。
 
 ## 工程要点与常用工具
 1. **`subscribe()` 放入 `on_connect`**：避免重连后看似在线却收不到消息。

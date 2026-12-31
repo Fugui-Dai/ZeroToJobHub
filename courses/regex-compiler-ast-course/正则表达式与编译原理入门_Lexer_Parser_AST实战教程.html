@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -503,6 +502,108 @@ cmp_expr -&gt; IDENT ( &#x27;==&#x27; | &#x27;!=&#x27; | &#x27;&gt;=&#x27; | &#x
 <p>验收清单：</p>
 <ol><li>使用 <code>ast.parse(expr, mode=&quot;eval&quot;)</code> 解析，严禁调用 <code>eval()</code> / <code>exec()</code> / <code>compile()</code>。</li><li>白名单节点仅放行 <code>Expression</code>、<code>Constant</code>（排除 <code>bool</code>，仅 <code>int/float</code>）、<code>BinOp</code>（<code>+ - * /</code> 及限幅 <code>**</code>）、<code>UnaryOp</code>（<code>+ -</code>）。</li><li>拦截算术炸弹：除数为 <code>0</code> 抛 <code>ZeroDivisionError</code>；<code>**</code> 限制底数与指数绝对值范围（如 <code>abs(right) &gt; 100</code> 直接拒绝），防止 <code>9**9**9</code> 冻结进程；限制最大长度（≤ 256）与递归深度（≤ 20）。</li><li>验证以下用例：</li></ol>
 <ul><li>合法：<code>(10 + 20) * 3</code> → <code>90</code>；<code>-5 + 2 ** 3</code> → <code>3</code>；</li><li>拦截：<code>__import__(&#x27;os&#x27;).system(&#x27;echo hack&#x27;)</code>、<code>().__class__.__mro__</code>、<code>9**9**9</code>、<code>1 / 0</code>、<code>True + 1</code>（全部抛明确异常）。</li></ul>
+<h4 class="sub-h4">Lv1｜零基础最小版（10 分钟跑通）</h4>
+<p><strong>做什么</strong>：用 Python <code>ast</code> 解析并自己解释四则表达式，只允许数字、加减乘除和括号，彻底拒绝属性访问、函数调用与超大表达式。</p>
+<p>最低版本：<code>Python 3.12+</code>（以官方最新文档为准）。建目录并创建文件：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir safe-calc &amp;&amp; cd safe-calc</code></pre></div>
+<p>完整代码 <code>safe_calc.py</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import ast
+
+MAX_NODES = 80
+MAX_DEPTH = 12
+
+class UnsafeExpression(ValueError):
+    pass
+
+def evaluate(source: str) -&gt; int:
+    try:
+        tree = ast.parse(source, mode=&quot;eval&quot;)
+    except SyntaxError as error:
+        raise UnsafeExpression(&quot;syntax_error&quot;) from error
+    nodes = list(ast.walk(tree))
+    # 节点数与深度都有界，避免递归和超长表达式拖垮服务进程
+    if len(nodes) &gt; MAX_NODES:
+        raise UnsafeExpression(&quot;expression_too_large&quot;)
+    if depth(tree.body) &gt; MAX_DEPTH:
+        raise UnsafeExpression(&quot;expression_too_deep&quot;)
+
+    def visit(node: ast.AST) -&gt; int:
+        if isinstance(node, ast.Expression):
+            return visit(node.body)
+        if isinstance(node, ast.Constant) and type(node.value) is int:
+            return node.value
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            value = visit(node.operand)
+            return value if isinstance(node.op, ast.UAdd) else -value
+        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
+            left, right = visit(node.left), visit(node.right)
+            if isinstance(node.op, ast.Add):
+                return left + right
+            if isinstance(node.op, ast.Sub):
+                return left - right
+            if isinstance(node.op, ast.Mult):
+                return left * right
+            if right == 0:
+                raise UnsafeExpression(&quot;division_by_zero&quot;)
+            if left % right != 0:
+                raise UnsafeExpression(&quot;non_integer_result&quot;)
+            return left // right
+        # 白名单之外统一拒绝，绝不调用 eval 或 getattr
+        raise UnsafeExpression(f&quot;forbidden_node:{type(node).__name__}&quot;)
+    return visit(tree)
+
+def depth(node: ast.AST) -&gt; int:
+    children = list(ast.iter_child_nodes(node))
+    return 1 if not children else 1 + max(depth(child) for child in children)
+
+print(evaluate(&quot;(12 + 8) * 3 - 10 / 2&quot;))
+for payload in (&quot;2 ** 100&quot;, &quot;__import__(&#x27;os&#x27;).system(&#x27;id&#x27;)&quot;):
+    try:
+        evaluate(payload)
+    except UnsafeExpression as error:
+        print(f&quot;blocked={error}&quot;)</code></pre></div>
+<p>运行命令：<code>python safe_calc.py</code></p>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">55
+blocked=forbidden_node:BinOp
+blocked=forbidden_node:Call</code></pre></div>
+<p><strong>故意改错</strong>：把 <code>12 / 5</code> 放进表达式，会得到 <code>non_integer_result</code>；原因是你把计算器承诺为整数域而不是浮点；修法：要么明确写整数除法规则，要么一次切换到 <code>Decimal</code> 并在除零、精度和舍入上重新写测试。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂目录结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">expression-engine/
+├── src/{lexer,parser,ast_policy,runtime}/
+├── src/policies/{node_whitelist,resource_budget}.py
+├── tests/{parser,policy,property}/
+├── fixtures/{valid,malicious}/
+├── pyproject.toml
+└── .github/workflows/compiler.yml</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>层</th><th>职责</th><th>零基础提醒</th></tr></thead><tbody><tr><td>Lexer/Parser</td><td>把字符变成 Token 与语法树</td><td>不执行业务计算</td></tr><tr><td>AST Policy</td><td>节点、深度、长度、资源预算</td><td>默认拒绝而非黑名单</td></tr><tr><td>Runtime</td><td>解释或编译求值</td><td>不调用宿主执行任意代码</td></tr></tbody></table></div>
+<p>关键增量 <code>src/policies/budget.py</code>：把所有资源上限集中成可测试策略对象。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import dataclass
+import ast
+
+@dataclass(frozen=True)
+class Budget:
+    max_nodes: int = 80
+    max_depth: int = 12
+    max_literals: int = 30
+
+    def check(self, tree: ast.Expression) -&gt; None:
+        nodes = list(ast.walk(tree))
+        # 节点数与深度同时受限，防止宽树和深递归耗尽解释器栈
+        if len(nodes) &gt; self.max_nodes:
+            raise ValueError(&quot;too_many_nodes&quot;)
+        # 字面量数量单独设阈值，超长整数拼接不能只靠节点数判断
+        literals = sum(isinstance(node, ast.Constant) for node in nodes)
+        if literals &gt; self.max_literals:
+            raise ValueError(&quot;too_many_literals&quot;)
+        if self._depth(tree.body) &gt; self.max_depth:
+            raise ValueError(&quot;too_deep&quot;)
+
+    def _depth(self, node: ast.AST) -&gt; int:
+        children = list(ast.iter_child_nodes(node))
+        return 1 if not children else 1 + max(self._depth(child) for child in children)</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固门禁（5 项）</h4>
+<ul><li><strong>密钥与运行隔区</strong>：解析器不读取环境变量与文件系统，表达式上限由配置注入；任何外部变量必须走显式白名单表，禁止把宿主对象、模块或函数放进求值上下文。</li><li><strong>可观测与脱敏</strong>：记录表达式哈希、节点数、深度、缓存命中和拒绝节点类型，不记录原始医疗、财务或用户输入；错误码区分语法、策略、资源与除零，便于告警而不泄漏内部堆栈。</li><li><strong>稳定性与资源限制</strong>：节点、深度、字面量、整数位宽和单次求值时间均有界；解析与执行在隔离进程或线程外超时终止，缓存按哈希与版本失效，防止恶意表达式反复占用 CPU。</li><li><strong>安全</strong>：AST 采用白名单，任何 Call/Attribute/Subscript/Comprehension/Lambda 默认拒绝；不调用 <code>eval/exec/compile/exec</code>，测试覆盖导入、属性穿越、双下划线和超长幂运算，错误不泄露源码片段。</li><li><strong>CI 与回滚</strong>：流水线运行类型检查、单元/属性测试、恶意样例回归与 fuzz；语法版本与策略版本一起进入发布清单，策略误杀时回滚到上一规则集并保留被拒样本供复现。</li><li><strong>可测验收</strong>：① 正常四则样例输出与手工计算一致，<code>2 ** 100</code> 与 <code>__import__</code> 均被策略拒绝；② 10,000 个超长或超深输入在 X ms 内结束且内存峰值有上限，错误码分布可在指标中查询。</li><li>简历量化句：120 条安全与恶意用例覆盖零 eval 的安全表达式引擎，恶意输入拦截率 100%，P99 求值 8 ms，策略回归测试 48 项全绿。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
@@ -670,21 +771,20 @@ print(&#x27;fullmatch abc =&gt;&#x27;, bool(re.fullmatch(r&#x27;abc&#x27;, &#x27
 <p>完成证据包括每个算子的 AST 与匹配轨迹、一个能通过外部参考引擎核对的受限语法样例集、空串与嵌套星号、未闭合分组与非法转义、回文式坏输入不无限循环的记录、匹配长度和资源预算。对不支持的反向引用、前后断言与 Unicode 属性明确返回错误，不能静默当普通字符。完成后再用标准库验证相同有限语言，并说明引擎在语义或性能上仍不等价；不使用递归回溯硬撑所有表达式。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-5-776" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-5-915" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>防 ReDoS 放首位</strong>：规避嵌套量词，对用户输入强制先限长度，不可信模式交由 RE2 / Go <code>regexp</code> / Rust <code>regex</code> 线性引擎执行。</li><li><strong>认清正则理论边界</strong>：涉及嵌套括号、HTML、JSON 或代码结构时，立即切换至递归下降 Parser 或成熟 DOM/AST 库。</li><li><strong>复杂正则必可维护</strong>：开启 <code>re.X</code>（Verbose）注释模式并覆盖空串、超长串、Unicode、换行与非法字符边界用例。</li></ol>
-<h3 id="sec-5-781" class="sub-h3">二、常见问题排查顺序</h3>
+<h3 id="sec-5-920" class="sub-h3">二、常见问题排查顺序</h3>
 <ol><li>性能骤降或 CPU 100% → 检查是否含嵌套/重叠量词并测试最坏无匹配输入 → 限长或切线性引擎；</li><li>匹配范围失控 → 检查贪婪量词、转义点号、多行标志与 <code>match</code>/<code>fullmatch</code>；</li><li>语法解析出错 → 打印 Token 流定位词法边界，再打印 AST 核对优先级与结合性。</li></ol>
-<h3 id="sec-5-786" class="sub-h3">三、工具箱与工作流口诀</h3>
+<h3 id="sec-5-925" class="sub-h3">三、工具箱与工作流口诀</h3>
 <ul><li><strong>regex101.com</strong>：逐帧观察 NFA 回溯步数，定位回溯热点；</li><li><strong>AST Explorer</strong>：实时查看 JS/TS/Python/SQL 的语法树结构；</li><li><strong>Tree-sitter</strong>：增量容错解析器，用于编辑器高亮与 AI 代码库按节点切块。</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：简单扁平词法用锚定/非贪婪/无嵌套量词正则 → 嵌套语法用 Lexer + 递归下降 AST → 生产动态规则用白名单 AST 求值并限制深度与运算炸弹。</blockquote>
-<h3 id="sec-5-794" class="sub-h3">精通级毕业验收项目与交付标准（正则表达式与编译原理入门：Lexer / Parser / AST 实战）</h3>
+<h3 id="sec-5-933" class="sub-h3">精通级毕业验收项目与交付标准（正则表达式与编译原理入门：Lexer / Parser / AST 实战）</h3>
 <ul><li><strong>综合实战任务</strong>：针对 2–3 类典型问题写出时间/空间复杂度分析、边界测试用例与备选方案权衡。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：先写暴力正确解对照校验，再做针对性优化。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>不背模板也能画清状态转移/数据流并处理空输入、重复与规模极限</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只会背单一最优解，条件一变（内存受限/需稳定排序）就卡壳</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "eng_ast_v1", "total": 25, "doneKey": "eng_ast_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

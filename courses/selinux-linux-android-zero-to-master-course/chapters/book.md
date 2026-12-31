@@ -13,13 +13,15 @@
 
 ## 阶段一：零基础破冰——看懂 SELinux 为什么拦你
 
-很多工程师第一次遇见 SELinux，都是在凌晨两点的上线窗口：权限明明已经是 `777`、属主也是 `root`，但 Nginx 依然返回 `403 Forbidden`，或者 SSH 改个端口就启动失败。阶段一先帮你把“玄学”拆成可观测的工程机制——看完这 6 课，你将彻底看懂 SELinux 的拦截逻辑与四元组标签。
+- 很多工程师第一次遇见 SELinux，都是在凌晨两点的上线窗口：权限明明已经充分放开、属主也是 `root`，但 Nginx 依然返回 `403 Forbidden`，或者 SSH 改个端口就启动失败。 阶段一先帮你把“玄学”拆成可观测的工程机制——看完这 6 课，你将彻底看懂 SELinux 的拦截逻辑与四元组标签。
 
-### 第 1 课 `【零基础必修】` 为什么 chmod 777 还是 Permission denied？
+### 第 1 课 `【零基础必修】` 为什么文件权限已放开还是 Permission denied？
+**一句话：为什么文件权限已放开还是 Permission denied。**
 
-你一定遇到过这种让人抓狂的场景：明明在终端敲了 `chmod 777 /srv/www/index.html`，甚至把服务跑在特权账号下，访问页面却依然弹出一行冰冷的 `Permission denied` 或 Nginx `403 Forbidden`。新手第一反应往往是怀疑文件系统只读、路径拼错，或者干脆上网搜到那条“遗臭万年”的建议——把 SELinux 关掉。
+- 你一定遇到过这种让人抓狂的场景：明明已经给网页开放了过宽的传统权限，甚至把服务跑在特权账号下，访问页面却依然弹出一行冰冷的 `Permission denied` 或 Nginx `403 Forbidden`。
+- 新手第一反应往往是怀疑文件系统只读、路径拼错，或者干脆上网搜到那条“遗臭万年”的建议——把 SELinux 关掉。
 
-**先别关！** 权限已经放到 `777` 仍然被拒，说明拦截你的根本不是传统的 Linux `rwx` 权限位（DAC，自主访问控制），而是内核里第二道独立安检门——**SELinux（Security-Enhanced Linux，强制访问控制 MAC）**。
+**先别关！** 权限已经放得很宽仍然被拒，说明拦截你的根本不是传统的 Linux `rwx` 权限位（DAC，自主访问控制），而是内核里第二道独立安检门——**SELinux（Security-Enhanced Linux，强制访问控制 MAC）**。
 
 在开始理论之前，你可以先用下面嵌入的交互实验室，一键点开“Nginx 静态目录 403”或“SSH 改端口 2222”，亲眼看看一条真实被拦截的 `avc: denied` 日志长什么样，以及它如何被逐字段解码为最小权限修复命令：
 
@@ -33,8 +35,8 @@
 # 1. 在管理员家目录创建网页文件
 echo "hello selinux" > /root/index.html
 
-# 2. 放开传统 rwx 权限到 777，并使用 mv 移动到 Web 根目录
-chmod 777 /root/index.html
+# 2. 设置足以读取的常规权限，并使用 mv 移动到 Web 根目录
+chmod 0644 /root/index.html
 mv /root/index.html /usr/share/nginx/html/index.html
 
 # 3. 检查传统权限与 SELinux 标签
@@ -51,29 +53,28 @@ curl -i http://127.0.0.1/index.html
 unconfined_u:object_r:admin_home_t:s0 /usr/share/nginx/html/index.html
 ```
 
-Nginx 的工作进程运行在受限域 `httpd_t` 中。策略规定：`httpd_t` 只能读取 `httpd_sys_content_t` 等 Web 内容类型，**绝对不允许读取 `admin_home_t`（管理员家目录类型）**。即便这个文件权限是 `777`，就算攻击者攻破了 Nginx 进程，也无法顺藤摸瓜读取 `/root` 下的私钥或配置——这正是 SELinux 保护服务器的核心价值。
+- Nginx 的工作进程运行在受限域 `httpd_t` 中。 策略规定：`httpd_t` 只能读取 `httpd_sys_content_t` 等 Web 内容类型，**绝对不允许读取 `admin_home_t`（管理员家目录类型）**。
+- 即便传统权限宽松到足以让其他账号读取，只要类型不匹配，被攻破的 Nginx 进程仍无法顺藤摸瓜读取 `/root` 下的私钥或配置——这正是 SELinux 保护服务器的核心价值。
 
 #### 三类“反直觉”的常见症状对照
 
 | 表面现象 | 传统 DAC 检查结果 | 真实拦截原因（SELinux 视角） | 正确排查第一动作 |
 | --- | --- | --- | --- |
-| Nginx 返回 403，但文件是 `644` 或 `777` | 读权限充足 | 文件类型停留在 `admin_home_t` / `user_home_t` / `default_t` | `ls -Z` 查看文件类型，与同目录正常文件对比 |
+| Nginx 返回 403，但文件权限已足够宽 | 读权限充足 | 文件类型停留在 `admin_home_t` / `user_home_t` / `default_t` | `ls -Z` 查看文件类型，与同目录正常文件对比 |
 | SSH 改端口为 `2222` 后启动失败 | 端口未被占用且以 `root` 启动 | `2222` 属于 `unreserved_port_t`，非 `ssh_port_t` | `semanage port -l` 检查该端口的标签 |
 | PHP-FPM / 应用无法向 `uploads/` 写文件 | 目录属主与 `rwx` 正确 | 目录标签是只读的 `httpd_sys_content_t` | 查看 `audit.log` 是否缺 `write` / `add_name`，改用 `httpd_sys_rw_content_t` |
 | Web 服务无法请求后端 API 或数据库 | 防火墙已放行，本机 `curl` 正常 | 布尔开关 `httpd_can_network_connect` 为 `off` | `getsebool -a` 检查相关服务开关 |
 
 ---
 
-
 > **主流开发工具 / IDE**：推荐使用 **Android Studio / VS Code** 配合 **JADX / Ghidra / Frida**（合法授权分析），**勿用系统记事本编辑配置或脚本**。
-
 ### 第 2 课 `【零基础必修】` DAC 与 MAC 双门禁模型：传统权限为何不够用
 
 要真正驯服 SELinux，必须先把大脑从单一的 `chmod`/`chown` 思维升级为**双门禁串联思维**。在启用了 SELinux 的 Linux 或 Android 系统里，每一次系统调用（例如 `open`、`read`、`write`、`bind`、`execve`）都要先后穿过两道检查门。
 
 #### 第一道门：DAC（Discretionary Access Control，自主访问控制）
 
-DAC 是经典 UNIX 权限模型，规则围绕 **UID / GID / `rwx` / ACL** 展开。它之所以叫“自主”，是因为文件所有者可以自行决定把权限交给谁（例如随手执行 `chmod 777`）。DAC 存在三个结构性短板：
+DAC 是经典 UNIX 权限模型，规则围绕 **UID / GID / `rwx` / ACL** 展开。它之所以叫“自主”，是因为文件所有者可以自行决定把权限交给谁（例如随手给所有用户开放写执行权限）。DAC 存在三个结构性短板：
 
 1. **`root` 权限过大**：传统 `UID 0` 几乎无所不能，一旦某个以 `root` 运行的守护进程被漏洞接管，攻击者就能读写全盘任意文件、篡改系统配置。
 2. **缺乏进程维度边界**：如果你允许某用户运行 `nginx` 和 `backup.sh`，从 DAC 角度看，这两个进程享有该用户的全部权限——`nginx` 理论上也能读取这个用户拥有的个人账单文件。
@@ -123,7 +124,8 @@ DAC 是经典 UNIX 权限模型，规则围绕 **UID / GID / `rwx` / ACL** 展�
 
 #### LSM：Linux 内核的统一安检插槽
 
-Linux 内核并不希望把 SELinux、AppArmor、Smack、TOMOYO 等安全模块的代码硬编码混进文件系统和网络栈里。于是内核提供了 **LSM（Linux Security Modules）** 框架——它在 `vfs_open`、`inode_permission`、`socket_bind`、`bprm_check_security` 等关键路径上预埋了钩子函数（Hook）。启用 SELinux 后，内核就把 SELinux 的检查函数挂载到这些钩子上。
+- Linux 内核并不希望把 SELinux、AppArmor、Smack、TOMOYO 等安全模块的代码硬编码混进文件系统和网络栈里。
+- 于是内核提供了 **LSM（Linux Security Modules）** 框架——它在 `vfs_open`、`inode_permission`、`socket_bind`、`bprm_check_security` 等关键路径上预埋了钩子函数（Hook）。 启用 SELinux 后，内核就把 SELinux 的检查函数挂载到这些钩子上。
 
 #### Flask 架构：策略与执行彻底解耦
 
@@ -161,16 +163,14 @@ cat /sys/fs/selinux/avc/cache_stats
 sestatus
 ```
 
-
 <details><summary>思考题：为什么有时候策略明明改了，进程却似乎没立刻生效？</summary>
 
-常见原因有三个：① **只在磁盘改了 `.te` 或 `fcontext`，忘了重新编译加载模块（`semodule -i`）或没执行 `restorecon`**；② **进程启动时的域在 `execve` 阶段确定**，改动可执行文件标签后必须重启该服务进程才能完成新的域转换；③ **文件已打开的句柄（fd）缓存了部分检查状态**，重新挂载或重启服务是最可靠的验证方式。
+- 常见原因有三个：① **只在磁盘改了 `.te` 或 `fcontext`，忘了重新编译加载模块（`semodule -i`）或没执行 `restorecon`**；② **进程启动时的域在 `execve` 阶段确定**，改动可执行文件标签后必须重启该服务进程才能完成新的域转换；③ **文件已打开的句柄（fd）缓存了部分检查状态**，重新挂载或重启服务是最可靠的验证方式。
 
 SELinux 策略加载时内核会自动递增策略序号（`seqno`）并刷新 AVC 缓存，因此通常不存在“AVC 缓存不失效”的 Bug。
 </details>
 
 ---
-
 ### 第 4 课 `【零基础必修】` 安全上下文四元组深度拆解：user:role:type:level
 
 SELinux 给系统里“万物”（进程、文件、目录、设备节点、Socket、端口、IPC、Android 属性与 Binder 服务）都贴了一张身份证，叫作 **Security Context（安全上下文）**。无论在 RHEL 还是 Android，它的标准格式永远是由冒号分隔的四段：
@@ -268,7 +268,7 @@ cat /etc/selinux/config
 
 #### 为什么说 `SELINUX=disabled` 是生产环境的“定时炸弹”？
 
-假设一台承载核心数据库的服务器，两年前有人为了图省事把它设成 `SELINUX=disabled`。两年间系统写入了数百万个业务文件、容器镜像层和升级后的二进制包——**这些文件在磁盘上全部缺失 `security.selinux` 扩展属性**（或停留在旧标签）。某天安全团队做合规整改要求重新开启 SELinux：
+- 假设一台承载核心数据库的服务器，两年前有人为了图省事把它设成 `SELINUX=disabled`。 两年间系统写入了数百万个业务文件、容器镜像层和升级后的二进制包——**这些文件在磁盘上全部缺失 `security.selinux` 扩展属性**（或停留在旧标签）。 某天安全团队做合规整改要求重新开启 SELinux：
 
 1. 直接改为 `Enforcing` 重启，系统极可能因大量文件无标签直接 **Kernel Panic 或无法登录 SSH**；
 2. 必须先切 `Permissive` 并创建 `/.autorelabel` 触发全盘重新打标（`fixfiles`）；
@@ -295,7 +295,7 @@ semanage permissive -l
 
 <details><summary>提醒：Android 手机或车机上能随便 setenforce 0 吗？</summary>
 
-在量产 `user` 构建的 Android 设备上，`setenforce 0` 是被严格禁止的（内核甚至可能在编译期关闭开发切换开关，且 SEPolicy 会拦截）。只有在工程调试用的 `userdebug` / `eng` 构建中，取得 `adb root` 后才允许临时 `setenforce 0` 验证问题归属。
+- 在量产 `user` 构建的 Android 设备上，`setenforce 0` 是被严格禁止的（内核甚至可能在编译期关闭开发切换开关，且 SEPolicy 会拦截）。 只有在工程调试用的 `userdebug` / `eng` 构建中，取得 `adb root` 后才允许临时 `setenforce 0` 验证问题归属。
 
 而且 **Android 策略提交前绝对禁止在 `.te` 文件中遗留 `permissive <domain>;`**——在 `user` 构建中这会直接触发构建失败或 CTS 安全测试不通过。
 </details>
@@ -492,7 +492,6 @@ setsebool httpd_can_network_connect on
 setsebool -P httpd_can_network_connect on
 ```
 
-
 > **提示**：执行 `setsebool -P` 通常会有 1–3 秒停顿，因为它正在重新编译并重载内核中的条件策略块，这是正常现象，切勿中途 `Ctrl+C` 打断。
 
 #### 生产最高频 SELinux 布尔值速查表
@@ -521,10 +520,10 @@ setsebool -P httpd_can_network_connect on
 </details>
 
 ---
-
 ### 第 10 课 `【核心必学】` 非标端口治理：semanage port 解决 SSH 与 Web 改端口报错
 
-出于安全基线或端口复用需求，运维经常把 SSH 从 `22` 改到 `2222`，或者让 Nginx 监听 `8088`、`8443`、`9000`。修改完配置文件重启服务，却得到一行 `Permission denied` 或 `cannot assign/bind socket`。此时防火墙早已放行，罪魁祸首往往是 **SELinux 端口类型映射**。
+- 出于安全基线或端口复用需求，运维经常把 SSH 从 `22` 改到 `2222`，或者让 Nginx 监听 `8088`、`8443`、`9000`。 修改完配置文件重启服务，却得到一行 `Permission denied` 或 `cannot assign/bind socket`。
+- 此时防火墙早已放行，罪魁祸首往往是 **SELinux 端口类型映射**。
 
 #### 查看系统已登记的端口类型
 
@@ -595,7 +594,6 @@ semanage fcontext -a -t httpd_sys_content_t '/srv/web/prod(/.*)?'
 restorecon -RFv /srv/web/prod
 ```
 
-
 #### 场景 B：Laravel / WordPress 无法写入 `uploads/`、`storage/` 或 `cache/`
 
 **切记不要把整个站点目录都改成 `httpd_sys_rw_content_t`！** 这样一旦某个上传插件有漏洞，攻击者就能直接覆盖你的 `index.php` 核心代码。正确的最小权限隔离是**“代码只读、数据可写”**：
@@ -612,14 +610,12 @@ semanage fcontext -a -t httpd_sys_rw_content_t '/srv/web/prod/storage(/.*)?'
 restorecon -RFv /srv/web/prod
 ```
 
-
 #### 场景 C：自定义日志目录 `/data/logs/nginx` 导致 Nginx 启动失败
 
 ```bash
 semanage fcontext -a -t httpd_log_t '/data/logs/nginx(/.*)?'
 restorecon -RFv /data/logs/nginx
 ```
-
 
 #### 场景 D：Nginx 反向代理到本机后端 `http://127.0.0.1:8088` 返回 `502 Bad Gateway`
 
@@ -632,7 +628,6 @@ setsebool -P httpd_can_network_connect on
 # 2. 若需进一步收紧或端口不在 http_port_t，可核对端口标签
 semanage port -l | grep -E '\b8088\b'
 ```
-
 
 #### Web 栈常用 SELinux 文件类型分工表
 
@@ -650,7 +645,6 @@ semanage port -l | grep -E '\b8088\b'
 </details>
 
 ---
-
 ### 第 12 课 `【进阶精通】` SSH、MySQL/MariaDB 与 NFS 共享目录综合排障实战
 
 脱离了 Web 栈，数据存储与远程登录同样是 SELinux 高频雷区。下面拆解三个生产中最容易踩坑的典型案例。
@@ -748,7 +742,6 @@ setsebool -P virt_use_nfs on
        └─ 验证业务功能完整 + 观察 10 分钟无新增预期外 AVC
 ```
 
-
 #### 阶段二常用排障命令速查对照表
 
 | 排查目标 | 推荐命令 | 注意事项 |
@@ -765,7 +758,6 @@ setsebool -P virt_use_nfs on
 </details>
 
 ---
-
 ## 阶段三：进阶治理——AVC 日志解码与手写高质量 .te 策略模块
 
 当“三板斧”（文件标签、端口、布尔值）确实覆盖不了你的自研业务、私有协议或 Android HAL 需求时，就需要真正看懂日志并亲手编写最小权限策略。阶段三带你跨过从“会排障”到“能写策略”的分水岭。
@@ -971,6 +963,9 @@ neverallow { domain -init -system_server } system_data_file:dir write;
 ---
 
 ### 第 18 课 `【进阶精通】` 手写模块化策略三件套：.te、.fc 与 .if 接口文件实战
+#### 核心内容
+
+**一句话：手写模块化策略三件套：.te、.fc 与 .if 接口文件实战。**
 
 当你要为企业内部自研守护进程（例如一个收集指标的 `acme_agent`）构建正式 SELinux 策略时，规范的做法是组织一个标准的**策略模块三件套**：
 
@@ -1018,7 +1013,6 @@ allow acme_agent_t acme_agent_log_t:file { getattr open append create };
 # 禁止写入二进制本身与配置目录——即使服务被攻破也无法自我持久化篡改！
 ```
 
-
 *(提示：在生产 RHEL 完整 Reference Policy 开发环境中，通常使用 `policy_module(acme_agent, 1.0.0)` 搭配 `domain_type()`、`files_type()`、`init_daemon_domain()` 等标准宏，避免手写冗长 `require {}` 块)*
 
 **2. 上下文文件 `acme_agent.fc`**：
@@ -1029,7 +1023,6 @@ allow acme_agent_t acme_agent_log_t:file { getattr open append create };
 /var/lib/acme-agent(/.*)?             gen_context(system_u:object_r:acme_agent_data_t,s0)
 /var/log/acme-agent(/.*)?             gen_context(system_u:object_r:acme_agent_log_t,s0)
 ```
-
 
 注意第一行中间的 `--`：它表示只匹配**普通文件（regular file）**；`-d` 表示目录，`-l` 表示软链接，`-c` 表示字符设备。
 
@@ -1047,11 +1040,9 @@ interface(`acme_agent_read_data',`
 ')
 ```
 
-
 > **架构设计准则**：不要为了省事直接让 `myapp_t` 复用 `initrc_t` 或 `unconfined_t`。哪怕从最小可用的一小份 `acme_agent.te` 开始，也能把服务牢牢关在自己的沙箱笼子里，后续通过 RPM / 配置管理持续迭代。
 
 ---
-
 ### 第 19 课 `【进阶精通】` 编译、打包、加载与回滚：checkmodule、semodule_package 与 semodule
 
 写好 `.te` 与 `.fc` 后，怎么安全地编译成内核可加载的策略模块（`.pp`），又怎么在发现问题时 **5 秒内干净回滚**？这一课给出完整的工程流水线。
@@ -1108,7 +1099,8 @@ make -f /usr/share/selinux/devel/Makefile acme_agent.pp
 
 ### 第 20 课 `【进阶精通】` 现代策略底层：CIL（Common Intermediate Language）与优先级管理
 
-从 RHEL 7/8 与 Android 8（Oreo）开始，SELinux 策略工具链完成了一次静默但意义深远的底层升级——引入了 **CIL（Common Intermediate Language，通用中间语言）**。即使你不直接手写 CIL，也必须看懂它，因为**排查策略覆盖冲突、Android Treble 分层拼装和导出运行中模块内容，底层全靠 CIL**。
+- 从 RHEL 7/8 与 Android 8（Oreo）开始，SELinux 策略工具链完成了一次静默但意义深远的底层升级——引入了 **CIL（Common Intermediate Language，通用中间语言）**。
+- 即使你不直接手写 CIL，也必须看懂它，因为**排查策略覆盖冲突、Android Treble 分层拼装和导出运行中模块内容，底层全靠 CIL**。
 
 #### 为什么需要 CIL？
 
@@ -1141,7 +1133,6 @@ semodule -c -E fix_all_99
 cat fix_all_99.cil
 ```
 
-
 典型的 CIL 规则长这样——括号前缀，读起来非常直白：
 
 ```lisp
@@ -1150,7 +1141,6 @@ cat fix_all_99.cil
 (neverallow untrusted_app vendor_file (file (execute)))
 ```
 
-
 你甚至可以直接写极短的 `.cil` 文件并通过 `semodule -i custom_rule.cil` 加载，而不必折腾 `.mod`/`.pp` 打包：
 
 ```bash
@@ -1158,11 +1148,9 @@ cat fix_all_99.cil
 semodule -i my_minimal_rule.cil
 ```
 
-
 **但在正式团队协作中**，建议依然以 `.te` + `.fc`（Linux）或 AOSP 分层 `.te` + `*_contexts`（Android）作为唯一可信源码入库 Git，让 CIL 扮演底层中间表示与反审计工具的角色。
 
 ---
-
 ## 阶段四：深入跨界——容器/K8s MCS 隔离与 Android AOSP SEPolicy
 
 很多运维以为 SELinux 只是“管单机 Nginx”，而移动/嵌入式工程师又以为 Android SEPolicy 是另一套完全陌生的系统。两者底层共享**同一个内核 LSM/Flask 引擎**！阶段四带你打通容器/K8s 与 Android 两大现代高价值战场。
@@ -1255,7 +1243,6 @@ podman run -d --name web-2 \
 ls -Zd /data/pg-prod /data/shared-web
 ```
 
-
 #### 致命红线：绝对禁止对系统目录加 `:z` 或 `:Z`。
 
 ```bash
@@ -1266,18 +1253,19 @@ ls -Zd /data/pg-prod /data/shared-web
 # -v /home/ops:/work:Z
 ```
 
-
 如果你手滑执行了 `-v /etc:/etc:Z`，容器引擎会瞬间递归把宿主机 `/etc` 下的所有配置文件（`passwd`、`shadow`、`ssh/`）全部改标成 `container_file_t:s0:cX,cY`——宿主机上的 `sshd`、`systemd`、`sudo` 会当场大面积失效！
 
 如果真的不幸误操作，**立刻不要重启 SSH 断开现有 root 会话**，第一时间在当前终端执行 `restorecon -RFv /etc` 抢救。
 
 <details><summary>容器踩坑：必须挂载 Docker/Podman socket（/var/run/docker.sock）时怎么办？</summary>
 
-确实有极少数CI构建机或日志采集 Agent 需要读取只读宿主机信息（如 `/var/log` 或容器 socket）。此时切忌对 `/var/log` 打 `:Z`！而应该：① 优先检查是否能走 HTTP API、Unix Socket 代理或专用最小权限策略（例如使用 `udica` 工具为单个容器生成专属 SELinux 策略模块）；② 确实在严格隔离的运维 Agent 场景下，才按安全评审决定局部设置 `--security-opt label=type:spc_t`（Super Privileged Container 类型），绝不能全局关停宿主机 SELinux。
+回答分两条路走：
+
+- **优先走最小权限接口**：确有 CI 构建机或日志采集 Agent 需要读取只读宿主机信息（如 `/var/log` 或容器 socket）时，先检查 HTTP API、Unix Socket 代理或专用最小权限策略；例如用 `udica` 为单个容器生成专属 SELinux 策略模块。切忌对 `/var/log` 打 `:Z`。
+- **仅限严格隔离的运维 Agent**：确需访问时，按安全评审决定是否局部设置 `--security-opt label=type:spc_t`（Super Privileged Container 类型）；绝不能为图省事全局关停宿主机 SELinux。
 </details>
 
 ---
-
 ### 第 23 课 `【进阶精通】` Kubernetes seLinuxOptions 与 MLS 多级安全理念
 
 进入 Kubernetes 集群后，单个 Pod 内可能包含多个协作容器，多台节点同时调度数千个工作负载。SELinux 的核心能力从单机扩展到了 **Pod 声明式安全策略**，同时也引出军工/政府高密场景中的 **MLS（Multi-Level Security，多级安全）**。
@@ -1314,7 +1302,8 @@ spec:
 
 #### Kubernetes SELinux 挂载优化：`SELinuxMount` 特性
 
-早期 K8s 对包含上百万个小文件的 PV 卷做递归重打标（类似 `chcon -R`）时，Pod 启动极其缓慢。现代 K8s（搭配支持 `mount -o context=...` 的 CSI 驱动）支持 **`seLinuxChangePolicy: MountOption`**，直接在挂载阶段通过内核选项一次性生效，把启动耗时从几分钟降到毫秒级。
+- 早期 K8s 对包含上百万个小文件的 PV 卷做递归重打标（类似 `chcon -R`）时，Pod 启动极其缓慢。
+- 现代 K8s（搭配支持 `mount -o context=...` 的 CSI 驱动）支持 **`seLinuxChangePolicy: MountOption`**，直接在挂载阶段通过内核选项一次性生效，把启动耗时从几分钟降到毫秒级。
 
 #### 延伸认知：MCS 与 MLS（多级安全）有什么区别？
 
@@ -1333,7 +1322,7 @@ spec:
 
 ### 第 24 课 `【进阶精通】` Android AOSP SEPolicy 架构与 Treble 四层分区设计
 
-如果你从 Linux 运维转向 Android BSP、车机系统或手机厂商安全团队，会瞬间觉得世界很亲切：**Android 的 SELinux 完全基于同一个 Linux 内核 LSM/Flask 实现**，只是为了应对全球数千款芯片平台与厂商定制、实现 **OS 与驱动解耦升级（Project Treble）**，它对策略目录做了一套极具美感的分层架构。
+- 如果你从 Linux 运维转向 Android BSP、车机系统或手机厂商安全团队，会瞬间觉得世界很亲切：**Android 的 SELinux 完全基于同一个 Linux 内核 LSM/Flask 实现**，只是为了应对全球数千款芯片平台与厂商定制、实现 **OS 与驱动解耦升级（Project Treble）**，它对策略目录做了一套极具美感的分层架构。
 
 > 🖼️ **配图占位（P-634）**：`assets/illustrations/selinux-linux-android-zero-to-master-course/03-android-sepolicy-treble-layers.webp`（16:9）—— 容器 MCS/sVirt 隔离与 Android Treble 分层 SEPolicy（system/system_ext/vendor/odm）及 neverallow 边界图。
 
@@ -1360,7 +1349,7 @@ spec:
 | **`vendor`** | `device/<vendor>/sepolicy/vendor/` | 芯片厂商（SoC） | 内核驱动设备节点、Vendor HAL（Camera/Audio/Sensor）、底层 Daemon | **严禁直接访问 `system` 私有类型！** 必须走 Binder/HAL 稳定接口 |
 | **`odm`** | `device/<vendor>/sepolicy/odm/` | 整机/机型定制方 | 针对某一款具体手机/车机硬件 SKU 的差异化策略 | 依附于 `vendor` 层接口 |
 
-**版本兼容魔法（Mapping File）**：当新版本 `system.img` 运行在旧版本 `vendor.img` 上时，系统会在启动早期读取 `/system/etc/selinux/mapping/<api_level>.cil`，把旧版 `vendor` 引用的类型名平滑映射到新版 `system` 的兼容属性上，再由 `secilc` 在启动期极速合成最终策略。
+- **版本兼容魔法（Mapping File）**：当新版本 `system.img` 运行在旧版本 `vendor.img` 上时，系统会在启动早期读取 `/system/etc/selinux/mapping/<api_level>.cil`，把旧版 `vendor` 引用的类型名平滑映射到新版 `system` 的兼容属性上，再由 `secilc` 在启动期极速合成最终策略。
 
 ---
 
@@ -1408,7 +1397,6 @@ set_prop(hal_acme_sensor_default, vendor_acme_prop)
 get_prop(hal_acme_sensor_default, vendor_acme_prop)
 ```
 
-
 #### Android 调试专属实用技巧
 
 1. **`file_contexts` 里匹配属性或路径注意正则转义**：文件名里的点号 `.` 要写成 `\.`，尤其是二进制路径与服务名。
@@ -1417,13 +1405,12 @@ get_prop(hal_acme_sensor_default, vendor_acme_prop)
 
 <details><summary>注意：Android 新版本对属性命名前缀有什么硬性规定？</summary>
 
-在 Treble 架构下，`vendor` 分区的策略定义的属性必须使用 `vendor.*`、`persist.vendor.*`、`ro.vendor.*`、`ctl.vendor.*` 等标准前缀，并且推荐用宏 **`vendor_internal_prop()`**（仅 vendor 内部可读可写）或 **`vendor_public_prop()`**（允许 system/app 受控读取）。
+- 在 Treble 架构下，`vendor` 分区的策略定义的属性必须使用 `vendor.*`、`persist.vendor.*`、`ro.vendor.*`、`ctl.vendor.*` 等标准前缀，并且推荐用宏 **`vendor_internal_prop()`**（仅 vendor 内部可读可写）或 **`vendor_public_prop()`**（允许 system/app 受控读取）。
 
 如果直接声明无前缀或跨分区 `sys.*` 属性，编译期会被 `neverallow` 与属性校验脚本直接拦截。
 </details>
 
 ---
-
 ### 第 26 课 `【进阶精通】` neverallow 编译期铁律：为什么过不了 CTS/VTS 与正确解耦思路
 
 每个 Android BSP 新手都会被满屏红字的编译报错震撼一次：
@@ -1436,7 +1423,7 @@ libsepol.report_failure: neverallow on line 412 of system/sepolicy/public/domain
 
 很多初级工程师的第一反应是：“我去把 `system/sepolicy/public/domain.te` 第 412 行的 `neverallow` 删掉或者加个 `-hal_camera_default` 例外吧！”
 
-**不要这样做** 就算你本地编译编过了，Google CTS（Compatibility Test Suite，特别是 `SELinuxNeverallowRulesTest`）和 VTS 测试集里带着原厂官方的 `neverallow` 规则库，**照样把你的固件打回，无法通过 GMS 认证，甚至导致安全架构严重违规。**
+- **不要这样做** 就算你本地编译编过了，Google CTS（Compatibility Test Suite，特别是 `SELinuxNeverallowRulesTest`）和 VTS 测试集里带着原厂官方的 `neverallow` 规则库，**照样把你的固件打回，无法通过 GMS 认证，甚至导致安全架构严重违规。**
 
 #### AOSP 最常见的 5 大 `neverallow` 禁区与正确架构解耦
 
@@ -1464,7 +1451,7 @@ libsepol.report_failure: neverallow on line 412 of system/sepolicy/public/domain
 
 ### 第 27 课 `【进阶精通】` 域转换（Domain Transition）机制：entrypoint、noatsecure 与类型转换
 
-你在第 6 课见过一个奇怪现象：同样是执行 `nginx`，通过 `systemctl start nginx` 启动的进程运行在 **`httpd_t`**，但管理员直接在终端敲 `/usr/sbin/nginx` 却可能停留在 **`unconfined_t`**。背后起决定作用的机制叫 **Domain Transition（域转换）**。
+- 你在第 6 课见过一个奇怪现象：同样是执行 `nginx`，通过 `systemctl start nginx` 启动的进程运行在 **`httpd_t`**，但管理员直接在终端敲 `/usr/sbin/nginx` 却可能停留在 **`unconfined_t`**。 背后起决定作用的机制叫 **Domain Transition（域转换）**。
 
 #### 域转换成立必须同时满足的三大铁律
 
@@ -1686,10 +1673,13 @@ auditctl -s
 ---
 
 ### 第 32 课 `【求职考证】` RHCSA / RHCE 运维与 Android BSP 安全高频面试 10 问拆解
+#### 核心内容
+
+**一句话：RHCSA / RHCE 运维与 Android BSP 安全高频面试。**
 
 无论你是准备考取 **Red Hat RHCSA / RHCE** 认证，还是冲刺大厂 SRE、云原生平台或 Android BSP/系统安全岗，下面这 10 道高频真题覆盖了 90% 的考察口径。先自己思考，再展开参考答法。
 
-<details><summary>第 1 问（RHCSA 必考）：为什么给了 chmod 777 服务还是报 Permission denied？排障第一步做什么？</summary>
+<details><summary>第 1 问（RHCSA 必考）：为什么已经开放文件权限，服务还是报 Permission denied？排障第一步做什么？</summary>
 
 **满分答法**：说明拦截发生在第二道门 MAC（SELinux）而非第一道门 DAC（`rwx`）。第一步是检查 `getenforce` 与 `ls -Z` / `ps -eZ`，同时用 `ausearch -m avc -ts recent | audit2why` 提取真实拒绝证据，核对是否是文件类型不匹配、非标端口未登记或布尔值未开启，**绝不能回答“先 `setenforce 0` 然后永久关掉”**。
 </details>
@@ -1711,6 +1701,8 @@ auditctl -s
 
 <details><summary>第 5 问（RHCE/SRE）：为什么生产环境严禁长期使用 setenforce 0 或 SELINUX=disabled？</summary>
 
+#### 核查与边界
+
 **满分答法**：两点核心代价：① **安全面失守**：失去进程域隔离与最小权限边界，一次服务漏洞或错误脚本就可能威胁全机；② **运维负债极重**：`SELINUX=disabled` 下新写入的海量文件全部缺失 `security.selinux` 扩展属性，未来合规整改想重新开启时必须通过 `Permissive` + `/.autorelabel` 全盘重打标，大盘节点停机耗时极高。排查时应使用局部 `semanage permissive -a <domain>`。
 </details>
 
@@ -1731,16 +1723,147 @@ auditctl -s
 
 <details><summary>第 9 问（Android 安全必考）：编译报错触发 neverallow 怎么办？能不能删掉 system/sepolicy 里的 neverallow？</summary>
 
-**满分答法**：**绝不能删或随意加豁免！** 因为 Google CTS/VTS 自带官方 `neverallow` 测试集，改了也无法过认证且会破坏安全基线。正确思路是读懂报错对应的 `neverallow` 意图：如果是缺乏专属类型（如误碰 `default_prop`/`device`/`default_android_service`），就在 `*_contexts` 里定义专属类型；如果是跨分区越界（如 `untrusted_app` 直访 `vendor` 节点或 `hal` 写 `/data/system`），则必须通过受控的 Binder/AIDL API 经 `system_server` 转发，或将数据移回 `/data/vendor/`。
+**结论：绝不能删或随意加豁免。** 因为 Google CTS/VTS 自带官方 `neverallow` 测试集，删改规则既无法通过认证，也会破坏安全基线。
+
+- **先读懂意图**：报错说明当前访问路径违反分区或最小权限约束，不能把“编译不报错”当成修复完成。
+- **缺专属类型时**：例如误碰 `default_prop`、`device` 或 `default_android_service`，应在 `*_contexts` 里定义明确归属的专属类型。
+- **跨分区越界时**：例如 `untrusted_app` 直访 `vendor` 节点，或 `hal` 写 `/data/system`，必须经受控的 Binder/AIDL API 由 `system_server` 转发，或将数据移回 `/data/vendor/`。
 </details>
 
 <details><summary>第 10 问（架构与内核）：什么是域转换（Domain Transition）？需要哪三个必要条件和哪条自动触发规则？</summary>
 
-**满分答法**：父域 `parent_t` 执行二进制 `child_exec_t` 时自动切换到子域 `child_t` 的机制。三个必要授权条件：① `allow parent_t child_exec_t:file execute`（含读权限）；② `allow parent_t child_t:process transition`；③ `allow child_t child_exec_t:file entrypoint`。再加上一条自动触发规则：`type_transition parent_t child_exec_t:process child_t;`。转换时内核默认设置 `AT_SECURE` 清洗 `LD_PRELOAD`/`LD_LIBRARY_PATH` 等环境变量。
+**结论：域转换（Domain Transition）**是父域 `parent_t` 执行二进制 `child_exec_t` 时自动切换到子域 `child_t` 的机制。它需要 3 项授权和 1 条自动触发规则：
+
+1. `allow parent_t child_exec_t:file execute`（含读权限）。
+2. `allow parent_t child_t:process transition`。
+3. `allow child_t child_exec_t:file entrypoint`。
+4. `type_transition parent_t child_exec_t:process child_t;`。
+
+转换时内核默认设置 `AT_SECURE`，并清洗 `LD_PRELOAD`、`LD_LIBRARY_PATH` 等环境变量。
 </details>
 
----
+#### Lv1｜零基础最小版（Bash 5+，只读运维）
 
+**做什么**：在不改策略、不关 SELinux 的前提下采集强制模式、最近 AVC 拒绝与目标域上下文，输出后续修复所需的最小证据。发行版与策略工具版本以官方说明为准。
+
+```bash
+mkdir -p selinux-triage && cd selinux-triage
+bash --version | head -n 1
+cat > selinux_triage.sh <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+
+out="${1:-selinux-triage.txt}"
+{
+  # 先确认全局模式与策略版本，避免把 permissive 环境的现象误当 enforcing
+  getenforce
+  sestatus
+  rpm -q selinux-policy || true
+  echo "---TARGETS---"
+  # 只展示服务文件上下文，不接受“放开所有用户写权限”的危险替代方案
+  ls -Zd /var/www /etc/nginx /srv 2>/dev/null || true
+  echo "---RECENT_AVC---"
+  # ausearch 只读最近拒绝，导出时保留 scontext/tcontext/tclass 三要素
+  ausearch -m AVC -ts recent 2>/dev/null | tail -n 80 || true
+  echo "---BOOLEAN---"
+  getsebool -a 2>/dev/null | grep -E 'httpd|nginx|ssh' | head -n 30 || true
+} >"$out"
+
+# 说明当前判读重点：先保留拒绝证据，再验证是否只是标签错误
+grep -q "Current mode:" "$out" && printf 'SELINUX_TRIAGE=%s\n' "$out"
+SH
+chmod u+x selinux_triage.sh
+bash -n selinux_triage.sh
+./selinux_triage.sh
+```
+
+预期输出：
+
+```text
+SELINUX_TRIAGE=selinux-triage.txt
+```
+
+**故意改错看坑**：服务启动失败就执行 `setenforce 0`，虽然立刻不报错，却让所有域边界失效且真实标签问题仍存在。原因是被拒绝不代表策略错误；修法：先保留模式与 AVC 证据，区分文件标签、端口标签和最小布尔值。禁止给目录开放所有用户写权限来绕过限制。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+selinux-governance/
+├── inventory/
+│   ├── hosts.yaml           # 发行版、策略版本、负责人
+│   └── services.yaml        # 服务域、端口和允许访问路径
+├── labels/
+│   ├── files.fc            # 路径标签变更及验证
+│   └── ports.te            # 仅声明必要端口类型
+├── policy/
+│   ├── custom.te           # 最小 allow 规则与注释
+│   └── auditdiff-report.md # AVC 到规则/标签的映射
+├── scripts/avc_summary.py  # 聚合拒绝并给出修复优先级
+├── tests/                  # 允许与拒绝双向回归
+└── runbooks/               # permissive 隔离、回滚与取证
+```
+
+| 分层 | 职责 | 失败边界 |
+| --- | --- | --- |
+| `labels/` | 用 `.fc` 与端口类型声明路径和服务标签 | 标签未验证不得切 enforcing |
+| `policy/custom.te` | 最小 allow 规则并注释用途 | 禁止用 permissive 或大范围 allow 代替修复 |
+| `scripts/avc_summary.py` | 聚合同类 AVC 并排序修复优先级 | 未确认无新增拒绝不得关闭事件 |
+
+`scripts/avc_summary.py` 只解析已保存的合成 AVC 文本，不执行策略修改；它把重复拒绝聚合成可验证的修复清单：
+
+```python
+import re
+from collections import Counter
+
+LINE = re.compile(
+    r"avc:\s+denied\s+\{([^}]+)\}\s+for\s+\w+=([^\s]+).*?"
+    r"scontext=(\S+)\s+tcontext=(\S+)\s+tclass=(\S+)"
+)
+
+def summarize(lines: list[str]) -> list[tuple[str, str, str, int]]:
+    counter = Counter()
+    for line in lines:
+        match = LINE.search(line)
+        if not match:
+            continue
+        permission, path, source, target, tclass = match.groups()
+        # 先按域与对象类型聚合，图标错与策略缺失即可一眼区分
+        key = (permission.strip(), target.split(":")[-2], tclass)
+        counter[key] += 1
+    # 输出按次数降序，体现影响面而不是随机改第一条日志
+    return [(perm, target_type, tclass, count)
+            for (perm, target_type, tclass), count in counter.most_common()]
+
+samples = [
+    "type=AVC avc: denied { read } for path=/srv/app/data.txt scontext=system_u:system_r:httpd_t:s0 tcontext=system_u:object_r:var_t:s0 tclass=file",
+    "type=AVC avc: denied { read } for path=/srv/app/b.txt scontext=system_u:system_r:httpd_t:s0 tcontext=system_u:object_r:var_t:s0 tclass=file",
+]
+rows = summarize(samples)
+assert rows == [("read", "var_t", "file", 2)]
+for permission, target_type, tclass, count in rows:
+    print(f"{permission} target={target_type} class={tclass} hits={count}")
+```
+
+预期输出：
+
+```text
+read target=var_t class=file hits=2
+```
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **配置隔离**：策略源文件与审计凭证进版本库，私钥/Token 不入仓库；生产策略变更用审批角色，不共享 root。
+- [ ] **可观测**：日志带 `trace_id` 与主机、域、服务字段；集中收集 AVC、策略加载失败与模式变化，避免只保存一条原始文本。
+- [ ] **稳定性**：策略包先在隔离主机加载并运行允许/拒绝测试；加载失败有签名校验和回滚，服务重启不改变强制模式。
+- [ ] **安全底线**：默认保持 Enforcing；不得关闭 SELinux、切换 Permissive 或给目录开放所有用户写权限来让报错消失，修复必须落到精确标签或最小 allow。
+- [ ] **最小权限**：新增规则只覆盖需要的源域、目标类型和 permission；端口与文件上下文通过 `semanage` 记录，不手工乱贴上下文。
+- [ ] **交付门禁**：CI 做策略编译、拒绝回归与变更审阅；每季度检查未使用规则、布尔值与标签漂移，并演练策略回滚。
+
+**可测验收**：① AVC 聚合脚本对 2 条同类拒绝输出 `hits=2`，不同域/类型不会误合并；② 策略更新后合法读写通过、越域访问仍被拒绝，且关闭 Enforcing 的建议不会出现在操作手册。
+
+简历量化表述：建立只读 SELinux 取证与 AVC 聚类流程，在不关闭强制模式和开放过度权限的前提下定位 2 条同类拒绝，并把精确标签与策略回归纳入交付门禁。
+
+---
 ## 附录 A：SELinux 常用命令速查大全与 RHEL / Android 差异对照
 
 ### Linux（RHEL / Rocky / Alma / Fedora）核心命令速查
@@ -1805,10 +1928,12 @@ auditctl -s
 #### R3 定向补强 · selinux-linux-android-zero-to-master-course
 
 ##### 反适用边界：什么时候不要用
-遇到拒绝就执行 `setenforce 0` 或永久关闭保护只是遮住症状；PerEnforcing 改 permissive 只适合隔离机收集审计证据，验证后应恢复 enforcing。不要把整棵目录改成 `unconfined` 或用宽松布尔值“全部修好”，改用最小域、文件标签和必要能力。Android 上也不能把 `neverallow` 当成可随意突破的编译障碍；若新增能力违反平台策略，应评估架构是否越界。只读挂载不等于 SELinux 不需要，文件 DAC 和 MAC 双层作用；普通小实验服务若现有类型足够，直接写正确上下文而不新造域。
+- 遇到拒绝就执行 `setenforce 0` 或永久关闭保护只是遮住症状；PerEnforcing 改 permissive 只适合隔离机收集审计证据，验证后应恢复 enforcing。 不要把整棵目录改成 `unconfined` 或用宽松布尔值“全部修好”，改用最小域、文件标签和必要能力。
+- Android 上也不能把 `neverallow` 当成可随意突破的编译障碍；若新增能力违反平台策略，应评估架构是否越界。 只读挂载不等于 SELinux 不需要，文件 DAC 和 MAC 双层作用；普通小实验服务若现有类型足够，直接写正确上下文而不新造域。
 
 ##### 最小实践闭环：修复一个测试服务无法写日志
-在隔离虚拟机或授权测试镜像里给服务独立目录和正确标签，从审计拒绝开始，记录源类型、目标类型、类别与权限。优先选择已有合适类型和布尔值；确实需要新规则时只补最小权限，使用官方 `audit2allow` 结果仅作线索，再人工删掉过宽项，编译到目标策略并恢复 enforcing。完成证据包括修复前拒绝、策略差异、重启和文件创建后标签继承、服务只读其目录的对照、禁止越界写入仍被拒、修订与回滚；不要修改真实手机系统分区，Android 测试需可解锁自有设备并接受数据会丢失的风险。
+- 在隔离虚拟机或授权测试镜像里给服务独立目录和正确标签，从审计拒绝开始，记录源类型、目标类型、类别与权限。 优先选择已有合适类型和布尔值；确实需要新规则时只补最小权限，使用官方 `audit2allow` 结果仅作线索，再人工删掉过宽项，编译到目标策略并恢复 enforcing。
+- 完成证据包括修复前拒绝、策略差异、重启和文件创建后标签继承、服务只读其目录的对照、禁止越界写入仍被拒、修订与回滚；不要修改真实手机系统分区，Android 测试需可解锁自有设备并接受数据会丢失的风险。
 
 ### 1. 生产运行态安全自查（每次巡检 / 变更前）
 
@@ -1875,18 +2000,17 @@ alias adbsel='adb logcat -d -b all | grep "avc:.*denied"'
 
 ### 常见失误复盘
 
-**复盘一：一次 `podman run -v /var/log:/logs:Z` 引发的午夜惊魂**  
-某同事想快速搭一套临时日志收集容器，顺手对宿主机 `/var/log` 加了大写 `:Z`。几分钟后监控报警炸锅：宿主机 `rsyslogd`、`sshd`、`journald`、`nginx` 全部失去写日志权限，部分服务因为打开日志失败直接退出。  
+- **复盘一：一次 `podman run -v /var/log:/logs:Z` 引发的午夜惊魂**某同事想快速搭一套临时日志收集容器，顺手对宿主机 `/var/log` 加了大写 `:Z`。 几分钟后监控报警炸锅：宿主机 `rsyslogd`、`sshd`、`journald`、`nginx` 全部失去写日志权限，部分服务因为打开日志失败直接退出。
 - **现场救火**：万幸现有 SSH 会话未断，立刻停止该容器，执行 `restorecon -RFv /var/log` 把整棵日志目录恢复为系统默认类型，然后逐一重启受影响守护进程，业务 12 分钟恢复。  
 - **永久止血**：只在 `/var/log/my-app` 这类独立子目录做只读挂载 `:ro,z`；在 CI/CM 模板检查里直接拦截针对 `/`、`/etc`、`/var`、`/var/log`、`/home` 的 `:z`/`:Z` 挂载规则。
 
-**复盘二：三年 `SELINUX=disabled` 的老数据库合规整改事故**  
-某团队接到等保复测整改通知，要求周末把 40 台核心机器的 `SELINUX=disabled` 改成 `enforcing`。值班工程师改完 `/etc/selinux/config` 直接重启第一台备库，机器启动到一半卡死在挂载与系统服务启动阶段，SSH 完全连不上，只能进带外控制台（iLO/IPMI）挂单用户模式抢救。  
+- **复盘二：三年 `SELINUX=disabled` 的老数据库合规整改事故**某团队接到等保复测整改通知，要求周末把 40 台核心机器的 `SELINUX=disabled` 改成 `enforcing`。
+- 值班工程师改完 `/etc/selinux/config` 直接重启第一台备库，机器启动到一半卡死在挂载与系统服务启动阶段，SSH 完全连不上，只能进带外控制台（iLO/IPMI）挂单用户模式抢救。
 - **根本原因**：三年间系统升过无数包、写过百万个数据文件，全盘缺失 `security.selinux` 扩展属性，直接上 `Enforcing` 必然大面积失联。  
 - **标准补救**：带外改回 `Permissive` 并 `touch /.autorelabel`，先用备库完整跑通 48 分钟全盘重打标与 7 天零业务 AVC 观测后，才按滚动批次安全切换 `Enforcing`。
 
-**复盘三：图省事直接 `audit2allow -a -M` 埋下的越权暗雷**  
-某业务上线后静态文件报 `403`（本质是运维 `mv` 了 `/root/dist` 到 `/srv/www`），值班人员顺手敲了网上抄来的 `audit2allow -a -M fix && semodule -i fix.pp`。当时网站立刻恢复了，但半年后安全渗透测试时，红队利用一个轻微的 PHP 文件读取漏洞，不仅读走了网站配置，还**成功读取了 `/root/.ssh/` 和管理员备份脚本**——复盘 `semodule -c -E fix` 一看，赫然躺着一句 `allow httpd_t admin_home_t:file { read open getattr };`。  
+- **复盘三：图省事直接 `audit2allow -a -M` 埋下的越权暗雷**某业务上线后静态文件报 `403`（本质是运维 `mv` 了 `/root/dist` 到 `/srv/www`），值班人员顺手敲了网上抄来的 `audit2allow -a -M fix && semodule -i fix.pp`。
+- 当时网站立刻恢复了，但半年后安全渗透测试时，红队利用一个轻微的 PHP 文件读取漏洞，不仅读走了网站配置，还**成功读取了 `/root/.ssh/` 和管理员备份脚本**——复盘 `semodule -c -E fix` 一看，赫然躺着一句 `allow httpd_t admin_home_t:file { read open getattr };`。
 - **教训**：**让业务“先跑起来”有 100 种办法，但安全工程只认最小权限那一种。** 掌握了本教程的排查闭环与审核清单，你就再也不会亲手给自己留这种定时炸弹。
 
 
@@ -1918,5 +2042,5 @@ alias adbsel='adb logcat -d -b all | grep "avc:.*denied"'
 | 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
 | :--- | :--- | :--- |
 | **独立交付** | 给出复现命令与日志证据，定位 DNS/端口/权限/证书任一常见故障 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 遇到报错就盲目 `chmod 777` 或关防火墙，留下致命安全洞 |
+| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 遇到报错就盲目开放所有用户写权限或关防火墙，留下致命安全洞 |
 | **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

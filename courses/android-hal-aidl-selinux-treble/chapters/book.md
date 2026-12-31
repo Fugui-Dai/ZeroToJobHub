@@ -734,6 +734,110 @@ HAL 常运行在高权限域并接触传感器、摄像头和车辆总线，任�
 
 验收证据：提交一页架构图、三道口头题答案和一个诚实标注边界的案例。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：定义一个 Vendor 温控 AIDL HAL，先在主机编译生成 C++ 接口骨架，再补 Android.bp、SELinux 标签与最小访问策略，形成可放进 AOSP 树的 Treble HAL 交付包。
+
+**Lv1｜零基础最小版（Android SDK Build-Tools 的 `aidl`；本机已实编译，未上设备）**
+
+1. **建目录与最低版本**：安装官方 Android SDK Build-Tools 34+，确认 `aidl --help` 可用。执行：
+   - Windows PowerShell：`New-Item -ItemType Directory -Force temp-hal\src\android\hardware\temp,temp-hal\out`
+   - macOS/Linux：`mkdir -p temp-hal/src/android/hardware/temp temp-hal/out`
+2. **写入完整代码**：在同一 `temp-hal/src/android/hardware/temp` 目录分别保存 `TempSample.aidl` 与 `ITempHAL.aidl`，合计 28 行：
+
+```aidl
+// 文件 1：TempSample.aidl
+package android.hardware.temp;
+
+// 采样值只带读数和单调时间戳，避免把厂商内部对象泄露到接口层。
+parcelable TempSample {
+  int celsius;
+  long sampledAtMs;
+}
+
+// 文件 2：ITempHAL.aidl
+package android.hardware.temp;
+
+import android.hardware.temp.TempSample;
+
+interface ITempHAL {
+  const int MAX_SAMPLES = 200;
+  const int MIN_CELSIUS = -40;
+  const int MAX_CELSIUS = 125;
+
+  // 返回一次完整采样；传感器故障由实现抛明确服务异常。
+  TempSample readSample();
+  // 读取风扇状态，避免客户端猜测硬件当前值。
+  boolean isFanOn();
+  // 服务端按阈值二次校验，重复设置同一状态保持幂等。
+  void setFan(boolean enabled);
+  // oneway 不阻塞调用端，只记录请求追踪号且不得打印敏感设备信息。
+  oneway void setTraceId(String traceId);
+}
+```
+
+3. **运行命令与预期输出**：进入 `temp-hal` 后依次执行：
+`aidl --lang=cpp -I src -o out -h out src/android/hardware/temp/TempSample.aidl`
+`aidl --lang=cpp -I src -o out -h out src/android/hardware/temp/ITempHAL.aidl`
+预期 `out/android/hardware/temp/` 下生成 `ITempHAL.h`、`BnTempHAL.h`、`BpTempHAL.h`、`ITempHAL.cpp` 及 `TempSample` 对应文件，两条命令退出码均为 0。
+4. **真实报错与修法**：若报 `ITempHAL should be declared in a file called android\hardware\temp\ITempHAL.aidl`，原因是文件名或包目录不匹配；修法是一行把源文件放到与 `package` 一致的 `src/android/hardware/temp/`，并用 `-I src` 指定导入根目录。
+
+**Lv2｜进阶升级（Android.bp + SELinux 标签 + 最小权限策略）**
+
+目录树（≤72 列）：
+```text
+temp-hal/
+├── aidl/android/hardware/temp/ITempHAL.aidl
+├── aidl/android/hardware/temp/TempSample.aidl
+├── default/{service.cpp,temp-service.rc,temp-service.xml}
+├── default/Android.bp
+├── sepolicy/vendor/{temp_hal.te,file_contexts,service_contexts}
+├── vintf/android.hardware.temp.xml
+└── out/include/android/hardware/temp/
+```
+
+以下 24 行关键增量只声明服务打包与最小 SELinux 边界，需复制到 AOSP 树同名目录后构建；本机无 AOSP 源码树，未编译、未刷机：
+```config
+# device/<vendor>/sepolicy/vendor/temp_hal.te
+# 最小专用域只注册自己的服务；不要给 untrusted_app 授权或塞进宽泛域。
+type temp_hal, domain;
+type temp_hal_exec, exec_type, vendor_file_type, file_type;
+type temp_hal_service, service_manager_type;
+init_daemon_domain(temp_hal)
+binder_use(temp_hal)
+allow temp_hal temp_hal_service:service_manager add;
+allow system_server temp_hal_service:service_manager find;
+neverallow untrusted_app temp_hal_service:service_manager find;
+
+# device/<vendor>/sepolicy/vendor/file_contexts
+# 可执行文件固定落到专用类型，避免服务被替换或错误标注后越权。
+/(vendor|system/vendor)/bin/hw/android\.hardware\.temp-service u:object_r:temp_hal_exec:s0
+
+# device/<vendor>/sepolicy/vendor/service_contexts
+# 服务名与 SELinux 类型一一对应，防止同名伪造服务绕过访问控制。
+android.hardware.temp.ITempHAL/default u:object_r:temp_hal_service:s0
+
+// default/Android.bp
+// 只链接 NDK binder 与本版本 AIDL 库，缩小 vendor 侧依赖面。
+cc_binary {
+    name: "android.hardware.temp-service",
+    srcs: ["service.cpp"],
+    shared_libs: ["libbinder_ndk", "android.hardware.temp-V1-ndk"],
+    init_rc: ["temp-service.rc"],
+    vintf_fragments: ["temp-service.xml"],
+}
+```
+在授权 AOSP 树合成后的预期输出：`m android.hardware.temp-service` 编译通过；`adb shell service list | grep android.hardware.temp` 出现 `android.hardware.temp.ITempHAL/default`；VTS 与 `neverallow` 检查通过。上述为 AOSP/设备项，当前离线环境未执行。
+
+**Lv3｜准上线加固**
+- **密钥与版本**：生产接口加 `@VintfStability` 并把每版 AIDL 冻结哈希放 `aidl_api`，签名密钥与厂商证书只在受控密钥库，源码不出现真实 UID 白名单密钥。
+- **日志、追踪与健康**：记录 `traceId`、方法名和耗时，设备序列号与温度原始校准数据脱敏；提供 `dump`/健康查询，服务注册状态和最后采样时间可观测。
+- **稳定性**：`setFan` 幂等、只读采样带超时并拒绝越界值；客户端监听服务死亡并按退避重连，进程收到停止信号先注销服务再退出。
+- **权限与隔离**：Vendor 服务只允许 `system_server` 等必需调用方查询，严禁给 `untrusted_app` 授权；SELinux 用白名单类型与 `neverallow` 守住边界，接口不传任意文件路径。
+- **Treble 与回滚**：稳定接口只追加不删除字段，VINTF manifest/fragment 声明版本兼容；发布保留上一版 `.so` 与 AIDL 冻结快照，兼容失败可回退服务实现。
+- **可测验收**：`aidl` 宿主编译 2/2 通过；授权测试机上 service manager 可查、跨进程读数正确，`neverallow`/VTS 通过且私有接口越权调用 100% 拒绝。
+- **简历句**：完成 AIDL HAL 与最小 SELinux 策略，VTS 通过，越权调用拦截 100%，avc denial 清零。
+
 ## 附录
 
 ### 附录 A avc: denied 到 `.te` 规则翻译速查表

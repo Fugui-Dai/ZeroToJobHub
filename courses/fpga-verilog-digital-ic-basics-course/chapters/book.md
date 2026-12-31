@@ -11,15 +11,22 @@
 ## 阶段一：硬件并行思维、FPGA 架构与工具链全景（第 1–6 课）
 
 ### 第 1 课 `【零基础必修】` FPGA 实验室全景与课程路线
+#### 核心内容
 
-初次接触 FPGA 时（现场可编程门阵列，Field-Programmable Gate Array），容易产生两种极端印象：要么把它当成“贵一点的 STM32 单片机”，要么觉得它是“只有资深数字 IC 博士才能碰的神秘黑盒”。其实用一句大白话就能讲清 FPGA 的位置：**单片机是“一条流水线按顺序执行软件指令”，而 FPGA 是“一块空白的乐高数字电路底板，你用硬件描述语言把专用的电路结构直接焊出来”**。
+**一句话：FPGA 实验室全景与课程路线。**
 
-举个最直观的例子：你要同时采集 16 路超声波回波、对 4 路高清视频流做实时边缘检测，或者以 100 MHz 的固定节奏产生精准相移 PWM（脉宽调制调速/调压） 波形。CPU 或 MCU 只能靠定时器中断和任务调度轮流伺候，路数一多就会抖动、丢拍；FPGA 则可以在硅片内部同时摆出 16 套独立计数器、4 条独立视频流水线，它们共享或各自拥有时钟心跳，**每个时钟上升沿全部并行推进一次，彼此互不抢占**。
+- 初次接触 FPGA 时（现场可编程门阵列，Field-Programmable Gate Array），容易产生两种极端印象：要么把它当成“贵一点的 STM32 单片机”，要么觉得它是“只有资深数字 IC 博士才能碰的神秘黑盒”。
+- 其实用一句大白话就能讲清 FPGA 的位置：**单片机是“一条流水线按顺序执行软件指令”，而 FPGA 是“一块空白的乐高数字电路底板，你用硬件描述语言把专用的电路结构直接焊出来”**。
+
+- 举个最直观的例子：你要同时采集 16 路超声波回波、对 4 路高清视频流做实时边缘检测，或者以 100 MHz 的固定节奏产生精准相移 PWM（脉宽调制调速/调压） 波形。
+- CPU 或 MCU 只能靠定时器中断和任务调度轮流伺候，路数一多就会抖动、丢拍；FPGA 则可以在硅片内部同时摆出 16 套独立计数器、4 条独立视频流水线，它们共享或各自拥有时钟心跳，**每个时钟上升沿全部并行推进一次，彼此互不抢占**。
 
 这就是硬件在确定性延迟（Deterministic Latency）和并行吞吐（Parallel Throughput）上不可替代的价值。
 
 本课程共 **5 个阶段、32 课 + 3 个速查附录**，沿着一条真实工业级交付主线推进：
 1. **阶段一（第 1–6 课）**：建立硬件并行直觉，拆解 FPGA 内部硅片资源，跑通“RTL → 仿真 → 综合 → 布局布线 → STA → 比特流”全链路，夯实补码与定点数算术；
+#### 核查与边界
+
 2. **阶段二（第 7–13 课）**：掌握可综合 Verilog-2001 / SystemVerilog 核心规范，用铁律杜绝阻塞/非阻塞混用、意外锁存器与位宽陷阱，完成 UART/SPI/消抖/PWM 与自检 Testbench；
 3. **阶段三（第 14–20 课）**：攻克工业核心模块——三段式安全 FSM、带反压的流水线 Skid Buffer、LUTRAM/BRAM 推断、定点 DSP（MAC/FIR/DDS/CIC）、时钟树 BUFG 与高速 DDR/LVDS IO；
 4. **阶段四（第 21–26 课）**：跨过初中级工程师核心难点——亚稳态、单比特 CDC、格雷码异步 FIFO、复位域跨越 RDC、STA 时序余量数学与 XDC/SDC 约束工程；
@@ -28,7 +35,6 @@
 学完本课后，建议先把下面这个**离线交互实验台**收藏在脑海里：它覆盖了本课程最核心的三大工程算账工具——**STA 建立/保持余量计算器、格雷码异步 FIFO 最小深度估算器、以及综合/CDC/上板调试诊断树**。后面讲到相关章节时，你可以随时拉回这里代入数字验证直觉。
 
 <!-- WIDGET:fpga_timing_lab -->
-
 ### 第 2 课 `【零基础必修】` 硬件并行思维 vs 软件顺序执行：为什么 Verilog 不是 C 语言
 
 有软件编程背景的读者刚写 Verilog 时，90% 的错误都源于同一个思维惯性：**下意识觉得代码是从上到下“一行行依次执行”的**。但在可综合 RTL（Register Transfer Level，寄存器传输级）世界里，你写的不是“步骤清单”，而是**电路连线图（Netlist）**。
@@ -68,6 +74,9 @@ end
 3. **写代码前先在草稿纸上画框图**：只要你能画出“哪几个信号是触发器、中间穿过什么算术/MUX、时钟和复位从哪来”，你的 Verilog 一定干净又好收敛。
 
 ### 第 3 课 `【核心必学】` 拆开 FPGA 看内部：LUT4/LUT6、触发器、进位链、BRAM、DSP48 与互连网格
+#### 核心内容
+
+**一句话：LUT4/LUT6、触发器、进位链、BRAM、DSP48 与互连网格。**
 
 要写出又快又省资源的 RTL，必须知道综合器到底把你的代码塞进了硅片里的哪些积木。现代主流 FPGA 不是由零散的“与门、或门、非门”堆出来的，而是由以下 **6 类硬核积木** 和一张规模庞大的 **可编程互连开关矩阵（Routing Fabric）** 组成：
 
@@ -87,8 +96,9 @@ end
 | `Carry Chain` | 专用竖向硬连线 | 多位加减法、计数器、大小比较 | 手动拆成低效串行级联逻辑 |
 | `BRAM` | `18Kb / 36Kb / 20Kb` | 大深度 FIFO、视频行缓存、ROM 系数表 | 异步读端口导致工具无法推断出 BRAM |
 | `DSP48 / DSP` | `25×18` 乘 + `48` 位累加 | MAC、FIR、CIC、高速数控运算 | 忘记打入输出寄存器，拖垮 Fmax |
-| `IOB + SerDes` | 支持 DDR/LVDS/多电压 | 外部高速接口、ADC/DAC、DDR 控制器 | 忽略 Bank 电压或忘记用 IDDR/ODDR |
+#### 核查与边界
 
+| `IOB + SerDes` | 支持 DDR/LVDS/多电压 | 外部高速接口、ADC/DAC、DDR 控制器 | 忽略 Bank 电压或忘记用 IDDR/ODDR |
 ### 第 4 课 `【零基础必修】` 主流 FPGA 生态与 0 元开源工具链：Verilator、Yosys、NextPNR 与 GTKWave
 
 选对平台和工具链，能省掉一半弯路。目前工程界主流 FPGA 生态按市场和上手门槛大致分为四大阵营：
@@ -139,8 +149,11 @@ Windows 用户若不便使用 WSL2 编译，可以直接从 YosysHQ 官方 GitHu
 | `Bitstream` | 实现结果 | `.bit / .bin` | 上板前确认引脚约束与电压无误 |
 
 ### 第 6 课 `【核心必学】` 布尔代数、补码有符号运算与定点 Q 格式算数
+#### 核心内容
 
-在 FPGA 里算数学，绝不像 C 语言那样随手写个 `float` 或 `double`——一颗单精度浮点乘法器就要吞掉好几百甚至上千个 LUT 加上多拍流水线。绝大多数数字信号处理、电机控制与图像滤波，都必须依赖 **二进制补码（Two's Complement）** 和 **定点数（Fixed-Point Q 格式）**。
+**一句话：布尔代数、补码有符号运算与定点 Q 格式算数。**
+
+- 在 FPGA 里算数学，绝不像 C 语言那样随手写个 `float` 或 `double`——一颗单精度浮点乘法器就要吞掉好几百甚至上千个 LUT 加上多拍流水线。 绝大多数数字信号处理、电机控制与图像滤波，都必须依赖 **二进制补码（Two's Complement）** 和 **定点数（Fixed-Point Q 格式）**。
 
 先掌握**有符号补码与位宽扩展**：
 - 一个 `N` 位有符号补码能表示的范围是 `−2^(N−1)` 到 `2^(N−1) − 1`。例如 `8` 位有符号数范围是 `−128` 到 `+127`；取反加一就是求相反数（注意 `−128` 的相反数 `+128` 在 8 位下会溢出）。
@@ -149,6 +162,8 @@ Windows 用户若不便使用 WSL2 编译，可以直接从 YosysHQ 官方 GitHu
 
 什么是 **定点数 `Qm.n` 格式**？它其实就是**约定好小数点停在哪个比特之间**，硬件里依然是普通整数加法器和乘法器：
 - 总位宽 = `1（符号位） + m（整数位） + n（小数位）`（注：部分教材记作 `Qm.n` 含符号位共计 `m+n` 位，工程注释里务必直接写清总位宽和小数位，例如 **`Q1.15` 表示 16 位有符号数：1 位符号 + 15 位小数**，分辨率 = `2^(−15) ≈ 0.0000305`，范围 `[−1, +0.99997]`）。
+#### 核查与边界
+
 - **例子**：想在 FPGA 里算 `y = x × 0.375`（`x` 是 `16` 位有符号音频样本）：把系数 `0.375` 乘以 `2^15 = 32768`，取整得整数 **`12288`**；RTL 里只做一次整数乘法 `x * 16'sd12288`，得到 32 位结果，再**算术右移 `15` 位（`>>> 15`）** 并做**饱和截断（Saturation）** 就得到了精准的 `Q1.15` 结果，几乎零成本。
 
 ```systemverilog
@@ -176,11 +191,9 @@ module fx_mul_q15 (
 endmodule
 ```
 
-
 > **工程约束**：永远不要直接粗暴写 `prod[30:15]` 来代替饱和处理！一旦 `(-1.0) × (-1.0) = +1.0` 超出 `Q1.15` 上限，直接截断会翻转成 **`-1.0` 最大负数**，在音频里就是一声刺耳的“啪”爆音，在电机控制里就是直接反转飞车。
 
 ---
-
 ## 阶段二：Verilog/SystemVerilog 可综合编码与仿真验证（第 7–13 课）
 
 ### 第 7 课 `【核心必学】` 模块结构、端口规范与 `wire`、`reg`、`logic` 本质辨析
@@ -255,10 +268,10 @@ end
 
 ### 第 9 课 `【核心必学】` 组合逻辑 `always_comb` 与意外锁存器（Latch）清零实战
 
-新手综合工程里最高频的黄标警告，往往长这样：
-`WARNING: [Synth 8-327] inferring latch for variable 'out_data_reg'`。
+新手综合工程里最高频的黄标警告，往往长这样：`WARNING: [Synth 8-327] inferring latch for variable 'out_data_reg'`。
 
-**什么是锁存器（Latch）？** 触发器（FF）只在时钟上升沿采样；而锁存器（Latch）是**电平敏感**的——使能电平有效期间输入一有毛刺就直接透传到输出，使能关闭时才硬记住旧值。在 FPGA 架构里，原生资源是为**边沿触发的 FF** 优化的，用 Latch 不仅浪费布线、透传组合逻辑毛刺，还会让静态时序分析（STA）难以收敛（存在时间借用 Time Borrowing 隐患）。
+- **什么是锁存器（Latch）？** 触发器（FF）只在时钟上升沿采样；而锁存器（Latch）是**电平敏感**的——使能电平有效期间输入一有毛刺就直接透传到输出，使能关闭时才硬记住旧值。
+- 在 FPGA 架构里，原生资源是为**边沿触发的 FF** 优化的，用 Latch 不仅浪费布线、透传组合逻辑毛刺，还会让静态时序分析（STA）难以收敛（存在时间借用 Time Borrowing 隐患）。
 
 为什么综合器会“强行推断”出锁存器？原因只有一个：**你写的组合逻辑 `if / else` 或 `case` 没有覆盖所有输入分支，综合器发现“某些情况下你没说输出该是什么，那我只好造个 Latch 帮它记住上一次的值！”**
 
@@ -297,12 +310,10 @@ always_comb begin
 end
 ```
 
-
 这里还要额外夸一下 SystemVerilog 的 **`always_comb`** 相对传统 `always @(*)` 的三大优势：
 1. 自动把函数内部读到的信号也加入敏感列表，不会漏信号；
 2. 仿真器在 `t = 0` 时刻会自动触发计算一次，避免初始未知态 `X`；
 3. 如果你还是不小心写出了推断锁存器的残缺分支，`always_comb` 本身就向工具宣告了“我意图生成纯组合逻辑”，Lint 工具和 Vivado/Verilator 会立刻报出更精准的告警甚至错误！
-
 ### 第 10 课 `【核心必学】` 时序逻辑 `always_ff` 与复位策略：同步复位 vs 异步复位同步释放
 
 上电或按复位键时，芯片内部触发器必须回到确定初值，但复位策略选错往往会带来隐蔽的**时序违例和随机启动失败**。工程上主要有三种复位流派，必须看懂各自代价：
@@ -387,8 +398,14 @@ endmodule
 3. **切片位宽越界与 `for` 循环无符号回绕**：若写 `parameter DEPTH = 1;`，直接算 `$clog2(1)` 结果是 **`0`**，`logic [ADDR_W-1:0]` 就变成了可怕的 `[-1:0]`！务必加保护三目运算 `localparam int ADDR_W = (DEPTH > 1) ? $clog2(DEPTH) : 1;`。
 
 ### 第 12 课 `【核心必学】` 写干净的 Testbench：自检 Scoreboard、GTKWave 波形与 Verilator C++ 极速仿真
+#### 核心内容
 
-靠肉眼盯 GTKWave 波形拉来拉去查 10 拍数据还行，一旦项目变成 10 万拍图像流或带随机背压的 AXI 总线，肉眼看波形就等同于大海捞针。专业数字前端的做法是：**写自检（Self-Checking）Testbench——用一个“黄金参考模型（Golden Model）+ Scoreboard”自动逐拍比对，只有出错时才打开波形定位！**
+**一句话：写干净的 Testbench。**
+
+- 靠肉眼盯 GTKWave 波形拉来拉去查 10 拍数据还行，一旦项目变成 10 万拍图像流或带随机背压的 AXI 总线，肉眼看波形就等同于大海捞针。
+- 专业数字前端的做法是：**写自检（Self-Checking）Testbench——用一个“黄金参考模型（Golden Model）+ Scoreboard”自动逐拍比对，只有出错时才打开波形定位！**
+
+#### 核查与边界
 
 下面是一个简洁的 SystemVerilog 自检 Testbench 骨架（兼容 Icarus Verilog `-g2012` 与 Vivado XSim）：
 
@@ -443,8 +460,8 @@ module tb_counter_en;
 endmodule
 ```
 
-
-当仿真周期达到百万拍甚至要模拟整帧 `1920×1080` 视频流时，传统事件驱动仿真器（Icarus/ModelSim）会运行较慢。这时就轮到 **`Verilator`** 登场了：它把你的 RTL 直接编译成高度优化的 **C++ 周期精确模型（Cycle-Accurate Model）**，速度常比普通仿真器快 **10～100 倍**，还能直接无缝对接 OpenCV、Python 或 C 参考模型。
+- 当仿真周期达到百万拍甚至要模拟整帧 `1920×1080` 视频流时，传统事件驱动仿真器（Icarus/ModelSim）会运行较慢。
+- 这时就轮到 **`Verilator`** 登场了：它把你的 RTL 直接编译成高度优化的 **C++ 周期精确模型（Cycle-Accurate Model）**，速度常比普通仿真器快 **10～100 倍**，还能直接无缝对接 OpenCV、Python 或 C 参考模型。
 
 ```bash
 # 使用 Verilator 生成带 FST 压缩波形（比 VCD 小 10 倍）的可执行仿真程序
@@ -453,13 +470,16 @@ verilator --cc --exe --build --trace-fst -Wall -j 0 \
 ./obj_dir/Vcounter_en
 gtkwave wave.fst
 ```
-
-
 ### 第 13 课 `【核心必学】` 外设 RTL 迷你实战：UART 收发、SPI 主机、按键消抖与 PWM
+#### 核心内容
+
+**一句话：学完语法立刻用 4 个经典外设建立工程手感。**
 
 学完语法立刻用 4 个经典外设建立工程手感。它们的共同秘诀是：**全部保持单一主时钟（例如 `50 MHz` 或 `100 MHz`），内部靠“分频计数产生单周期使能脉冲 `tick`”驱动，绝不用分频计数器当新时钟！**
 
 1. **按键消抖（Debouncer）**：外部机械按键进入 FPGA 先过 **2-FF 同步器**（消除亚稳态），再用 `20 ms` 计数器（`50 MHz` 下计数到 `1_000_000`）：只有输入稳定维持新电平满 `20 ms` 才更新 `btn_stable`，并用 `btn_stable & ~btn_stable_d1` 提取干净的单拍按下脉冲 `btn_press`。
+#### 核查与边界
+
 2. **可调 PWM（脉宽调制）**：只需要一个自由计数器 `cnt`（`0` 到 `PERIOD-1`）和一个比较器 `assign pwm_out = (cnt < duty);`。若动态修改 `duty`，记得只在 `cnt == 0` 的周期边界加载影子寄存器（Shadow Register），防止当前周期输出毛刺窄脉冲。
 3. **SPI 主机（Mode 0, CPOL=0/CPHA=0）**：本质上是一个移位寄存器 + 时钟相位计数器（每半个 SCK 周期翻转一次），上升沿采样 `MISO`、下降沿移出 `MOSI`。写代码时别忘了 `CS_N` 建立时间（拉低至少半个 SCK 后再发第一个沿）。
 4. **UART 发送器（Tx, 8N1）与接收器（Rx）**：发送端只需按波特率周期 `DIV = CLK_FREQ / BAUD` 依次发出起始位 `0`、8 个 LSB 先行的数据位、停止位 `1`。接收端的核心绝技是 **`16×` 过采样**：在起始位下降沿检测到 `0` 后，先数 `DIV / 2`（半个比特时间）来到比特正中央复查起始位确认为 `0`，之后每隔整整 `DIV` 拍在每个数据比特的正中心采样，容忍收发双方 ±2% 以上的晶振频偏。
@@ -517,12 +537,13 @@ module uart_tx #(
 endmodule
 ```
 
-
 ---
-
 ## 阶段三：FSM 状态机、流水线、存储与高速 IO（第 14–20 课）
 
 ### 第 14 课 `【核心必学】` 有限状态机（FSM）：一段/二段/三段式、Mealy/Moore 与 One-Hot 安全编码
+#### 核心内容
+
+**一句话：一段/二段/三段式、Mealy/Moore 与 One-Hot 安全编码。**
 
 有限状态机（Finite State Machine，FSM）是几乎所有数字控制逻辑的骨架——协议解析、SPI/I2C 调度、DDR 读写仲裁、AXI 事务管理都离不开它。要写好工业级 FSM，先分清两个分类和一个编码选择：
 
@@ -532,6 +553,8 @@ endmodule
 - **一段式 / 二段式 / 三段式对比**：
   - **一段式**：状态跳转与输出全塞在一个 `always_ff` 里，代码最短，但状态一多就极难维护，容易把控制和数据混成一团；
   - **二段式**：`always_ff` 管现态更新、`always_comb` 管次态与组合输出；结构清晰，但输出是组合逻辑，容易带毛刺且拉长下游路径；
+#### 核查与边界
+
   - **三段式（工业首选推荐）**：① `always_ff` 寄存现态 `state`；② `always_comb` 计算次态 `next_state`；③ `always_ff` **基于 `next_state` 或 `state` 生成寄存器输出**，彻底消除组合毛刺并大幅改善时序收敛。
 
 ```systemverilog
@@ -585,21 +608,26 @@ module pkt_ctrl_fsm (
 endmodule
 ```
 
-
-关于**编码策略**：FPGA 里触发器（FF）资源相对充裕而组合逻辑相对珍贵，因此 **状态数 ≤ 16 时，首选 One-Hot（独热码，每个状态占 1 颗 FF，状态译码只需看单个 bit，组合逻辑极浅、Fmax 极高）**；在 ASIC 或极省寄存器的小型 CPLD/状态数很大的场合，则多用 Binary（二进制编码）或 Gray 码。
+- 关于**编码策略**：FPGA 里触发器（FF）资源相对充裕而组合逻辑相对珍贵，因此 **状态数 ≤ 16 时，首选 One-Hot（独热码，每个状态占 1 颗 FF，状态译码只需看单个 bit，组合逻辑极浅、Fmax 极高）**；在 ASIC 或极省寄存器的小型 CPLD/状态数很大的场合，则多用 Binary（二进制编码）或 Gray 码。
 
 另外，面向航天、工控高可靠场景，一定要保留 `default: next_state = S_IDLE;` 并配合厂商 `safe_recovery` 属性，防止单粒子翻转（SEU）把 FSM 卡死在非法编码里。
-
 ### 第 15 课 `【进阶精通】` 流水线、吞吐量与延迟：`valid/ready` 反压与 Skid Buffer 滑移缓冲
+#### 核心内容
+
+**一句话：valid/ready 反压与 Skid Buffer 滑移缓冲。**
 
 在数字电路优化里，新手常混淆两个指标：**延迟（Latency）** 与 **吞吐量（Throughput）**。
 - **延迟**：单个数据包从输入进入模块到结果吐出所需的时间（例如 4 拍 × 5 ns = 20 ns）。
 - **吞吐量**：稳态下每秒钟能处理多少个数据包（如果每拍都能吃进 1 个新数据，在 200 MHz 下就是 `200 MSPS`）。
 
-**流水线（Pipelining）** 的核心魔法是：把原本 1 拍内串联跑完的 4 级慢逻辑（比如假设周期被迫降到 20 ns → `50 MSPS`），切成 4 段并插入触发器。单个数据的总延迟没怎么变（可能因多出 3 颗 FF 的 `Tco+Tsu` 稍微变到 21 ns），但**每段只需 5 ns 就能收敛，时钟飙升到 `200 MHz`，吞吐量直接翻了 4 倍！**
+- **流水线（Pipelining）** 的核心魔法是：把原本 1 拍内串联跑完的 4 级慢逻辑（比如假设周期被迫降到 20 ns → `50 MSPS`），切成 4 段并插入触发器。
+- 单个数据的总延迟没怎么变（可能因多出 3 颗 FF 的 `Tco+Tsu` 稍微变到 21 ns），但**每段只需 5 ns 就能收敛，时钟飙升到 `200 MHz`，吞吐量直接翻了 4 倍！**
 
-但现实中的流水线下游随时可能“塞车”要求暂停（`ready = 0`）。如果我们直接把下游的 `m_ready` 用纯组合逻辑一路向前穿透给上游 `assign s_ready = m_ready;`，串上 10 级模块后，`ready` 的组合反压路径就会变成全片最差的关键路径（Setup 必爆）！解法是在需要切断 `ready` 组合路径的地方，插入只需 **2 个寄存器槽位** 的 **Skid Buffer（滑移缓冲器 / Register Slice）**：
+- 但现实中的流水线下游随时可能“塞车”要求暂停（`ready = 0`）。 如果我们直接把下游的 `m_ready` 用纯组合逻辑一路向前穿透给上游 `assign s_ready = m_ready;`，串上 10 级模块后，`ready` 的组合反压路径就会变成全片最差的关键路径（Setup 必爆）！
+- 解法是在需要切断 `ready` 组合路径的地方，插入只需 **2 个寄存器槽位** 的 **Skid Buffer（滑移缓冲器 / Register Slice）**：
 - **正常全速通畅时**：`s_valid && s_ready` 当拍直接流进主输出寄存器 `m_data_q`（1 拍延迟、**满带宽无气泡**）；
+#### 核查与边界
+
 - **下游突然拉低 `m_ready = 0` 的那一拍**：主寄存器稳稳锁住上一拍没发出去的数据，同时多出来的“滑移槽位” `skid_data_q` 顺势接住上游已经在路上的那一拍数据，下一拍再把 `s_ready` 优雅拉低，**既不丢拍、不重复，又把前后两级的 `ready` 和 `valid` 时序彻底切开**。
 
 ```systemverilog
@@ -649,8 +677,6 @@ module skid_buffer #(
     end
 endmodule
 ```
-
-
 ### 第 16 课 `【核心必学】` 片上存储设计：Distributed LUTRAM、BRAM 推断模板、真双口与 ROM 初始化
 
 写存储数组时，FPGA 综合器会根据你的代码写法，把它映射到三种完全不同的物理硬件：
@@ -791,7 +817,8 @@ end
 
 进入区分“新手玩点灯”与“工业级工程师”的真正分水岭——**CDC（Clock Domain Crossing，跨时钟域）**。
 
-当信号从时钟域 A（比如 `clk_a = 100 MHz`）传向与它相位无关的时钟域 B（比如 `clk_b = 74.25 MHz`）时，接收触发器的建立时间（`Tsu`）和保持时间（`Th`）窗口**迟早会被翻转的数据沿撞上**！一旦撞上，触发器输出既不是稳稳的 `0` 也不是稳稳的 `1`，而是卡在中间电平附近震荡或缓慢爬升——这就是 **亚稳态（Metastability）**。
+- 当信号从时钟域 A（比如 `clk_a = 100 MHz`）传向与它相位无关的时钟域 B（比如 `clk_b = 74.25 MHz`）时，接收触发器的建立时间（`Tsu`）和保持时间（`Th`）窗口**迟早会被翻转的数据沿撞上**！
+- 一旦撞上，触发器输出既不是稳稳的 `0` 也不是稳稳的 `1`，而是卡在中间电平附近震荡或缓慢爬升——这就是 **亚稳态（Metastability）**。
 
 用物理直觉理解它：**就像一颗小球刚好停在山峰最顶端，不知道该滚向左边的 `0` 还是右边的 `1`**。它会停留一段时间 `t_res`（分辨率时间）才随机倒向某一边。关键事实有两条：
 1. **亚稳态无法 100% 根除，只能把出错概率压低到宇宙毁灭都难碰见一次**。
@@ -799,9 +826,11 @@ end
    `MTBF ∝ exp(t_res / τ) / (f_clk_dst × f_data_toggle × T_w)`
    其中 `τ` 是触发器工艺常数，`T_w` 是建立+保持危险窗口宽度，`f_clk_dst` 是接收时钟频率，`f_data_toggle` 是源信号翻转频率。
 
-这就是为什么工程上只靠“**多串联一颗触发器（2-FF 同步器）**”就能创造奇迹：第一级触发器 FF1 可能发生亚稳态，但它**获得了一整整拍的 `Tclk_dst` 时间**去滚下山峰稳定成确定的 `0` 或 `1`，于是第二级触发器 FF2 采到的几乎永远是干净合法的电平——多加这一拍，MTBF 往往直接从数分钟失效一次提升至极高可靠区间。
-
+- 这就是为什么工程上只靠“**多串联一颗触发器（2-FF 同步器）**”就能创造奇迹：第一级触发器 FF1 可能发生亚稳态，但它**获得了一整整拍的 `Tclk_dst` 时间**去滚下山峰稳定成确定的 `0` 或 `1`，于是第二级触发器 FF2 采到的几乎永远是干净合法的电平——多加这一拍，MTBF 往往直接从数分钟失效一次提升至极高可靠区间。
 ### 第 22 课 `【核心必学】` 单比特 CDC 三剑客：2-FF 同步器、Toggle 脉冲同步与 Req/Ack 握手
+#### 核心内容
+
+**一句话：不要试图用同一招应付所有 CDC 场景。**
 
 不要试图用同一招应付所有 CDC 场景。针对 **单比特信号**，工程上有且只有三招标准解，用错一招就可能丢脉冲或乱触发：
 
@@ -810,11 +839,12 @@ end
 1. **2-FF 电平同步器（适合“慢变电平信号”）**：
    - **前提**：源信号拉高/拉低后至少保持 **≥ 1.5～2 个目的时钟周期**。
    - **铁律**：源信号必须先经过**源时钟域的触发器打一拍再跨时钟**！绝不能把组合逻辑（带毛刺）直接喂给目的域的 FF1，否则毛刺会大幅拉高 `f_data_toggle` 甚至直接被误采。
+#### 核查与边界
+
    - **Vivado 必备属性**：在同步寄存器上加 `(* ASYNC_REG = "TRUE" *)`，让布局器把 FF1 和 FF2 紧贴放在同一 SLICE 里，最大化留给 FF1 的恢复时间。
 2. **Toggle（翻转）脉冲同步器（适合“快时钟域 → 慢时钟域”的单拍脉冲）**：
-   如果源域是 `200 MHz` 发一个宽仅 `5 ns` 的单拍脉冲，接收域是 `50 MHz`（周期 `20 ns`），直接上 2-FF 有 **75% 的概率把脉冲直接漏采！**
-   **解法**：源域每来一个脉冲，就把一个寄存器 `tog_src` **翻转一次**（`0→1` 或 `1→0`）；把 `tog_src` 经 2-FF 同步到目的域（此时它是保持很久的稳定电平），再在目的域用 **异或边沿检测** `pulse_dst = tog_sync[1] ^ tog_sync[2]` 还原出一个干干净净的单拍脉冲。
-   （注意：两次连续输入脉冲间隔仍需大于目的时钟的 2 拍以上，否则需改用握手或 FIFO）
+  - 如果源域是 `200 MHz` 发一个宽仅 `5 ns` 的单拍脉冲，接收域是 `50 MHz`（周期 `20 ns`），直接上 2-FF 有 **75% 的概率把脉冲直接漏采！****解法**：源域每来一个脉冲，就把一个寄存器 `tog_src` **翻转一次**（`0→1` 或 `1→0`）；把 `tog_src` 经 2-FF 同步到目的域（此时它是保持很久的稳定电平），再在目的域用 **异或边沿检测** `pulse_dst = tog_sync[1] ^ tog_sync[2]` 还原出一个干干净净的单拍脉冲。
+  - （注意：两次连续输入脉冲间隔仍需大于目的时钟的 2 拍以上，否则需改用握手或 FIFO）
 3. **Req / Ack 四相闭环握手（适合“需要严格确认不丢”的低频控制信号或带使能的多比特配置）**：
    源域拉高 `req` → 目的域 2-FF 采到后锁存数据并拉高 `ack` → 源域 2-FF 采到 `ack` 后撤掉 `req` → 目的域撤掉 `ack`。慢但 **100% 不丢不漏，不怕频率差多离谱**。
 
@@ -843,9 +873,10 @@ module cdc_pulse_sync (
     assign dst_pulse = tog_dst[2] ^ tog_dst[1]; // 双沿异或提取单拍脉冲
 endmodule
 ```
-
-
 ### 第 23 课 `【核心必学】` 多比特 CDC 王者：格雷码异步 FIFO 原理与空满判定数学
+#### 核心内容
+
+**一句话：多比特 CDC 王者：格雷码异步 FIFO 原理与空满判定数学。**
 
 如果你敢把一个 8 位二进制计数器直接挂到两级触发器（2-FF）上跨时钟域，马上就能见识到诡异的硬件鬼故事：**当计数从 `0111`（7）跳变到 `1000`（8）时，4 个比特同时翻转！** 由于走线延迟总有几十皮秒差别，接收时钟沿极有可能采到 `1111`（15）或 `0000`（0），产生彻头彻尾的假地址。
 
@@ -856,6 +887,8 @@ endmodule
   `gray = (bin >> 1) ^ bin`
 - **空 / 满判定黄金公式（在 `N+1` 位格雷码下直接比较）**：
   - **读空 `empty`（在读时钟域判定）**：`rgray_next == wgray_sync`（**所有 `N+1` 位完全相同**）。
+#### 核查与边界
+
   - **写满 `full`（在写时钟域判定）**：**最高两位均取反、其余低位全部相同！**
     即：`wgray_next == { ~rgray_sync[N:N-1], rgray_sync[N-2:0] }`。
 
@@ -874,21 +907,18 @@ assign rgray_next = (rbin_next >> 1) ^ rbin_next;
 assign rempty_val = (rgray_next == rq2_wptr);
 ```
 
-
 > **异步 FIFO 深度估算心法**：记住本课第 1 课互动工具里的公式——写端突发 `B` 个字、期间耗时 `T_burst = B / f_wr`、同期读端吃走 `T_burst × f_rd`，那么最小缓冲深度 `D_min = ceil(B - T_burst × f_rd)`，再向上取最近的 **`2^N`** 并叠加 2-FF 同步带来的“假满/延迟释放”余量。若长期平均写速率大于读速率，FIFO 加到月球大也一定会溢出！
-
 ### 第 24 课 `【进阶精通】` 复位域跨越（RDC）与多时钟复位同步化设计
 
 很多项目认真查完了 CDC（跨时钟域），上板却依然在**复位时**偶发挂死或内存数据写脏——幕后黑手往往叫 **RDC（Reset Domain Crossing，复位域跨越）**。
 
-什么时候会发生 RDC？当**驱动触发器 A** 和**接收触发器 B** 使用了**两个不同的复位信号**（例如 A 走 `rst_a`、B 走 `rst_b`），即便 A 和 B **共用同一个时钟 `clk`**。
-假设 A 正在正常输出 `1`，此时突然只有 `rst_a` 拉下把 A 被异步拉至 `0`，而 `rst_b` 没触发——这个 `rst_a` 引起的数据跳变边沿与时钟 `clk` 完全异步，于是 **B 触发器瞬间就会被砸进亚稳态**。
+- 什么时候会发生 RDC？ 当**驱动触发器 A** 和**接收触发器 B** 使用了**两个不同的复位信号**（例如 A 走 `rst_a`、B 走 `rst_b`），即便 A 和 B **共用同一个时钟 `clk`**。
+- 假设 A 正在正常输出 `1`，此时突然只有 `rst_a` 拉下把 A 被异步拉至 `0`，而 `rst_b` 没触发——这个 `rst_a` 引起的数据跳变边沿与时钟 `clk` 完全异步，于是 **B 触发器瞬间就会被砸进亚稳态**。
 
 **规避 RDC 的工程铁律**：
 1. **多时钟系统各配独立 `reset_sync`（Reset Bridge）**：全局异步复位源（如 `~pll_locked` 或板载按键）分别进每个时钟域的“异步置位、同步释放”桥，产生各自独立的同步复位。
 2. **异步 FIFO 等跨时钟模块复位的黄金顺序**：**确保两侧同时进入复位并维持足够长（至少各自时钟的 4 拍以上）**；退出复位时，避免在“读端已退复位而写端还在复位中”时就立刻发读写使能（可在门控逻辑里加 `rst_done` 保护）。
 3. **跨复位域控制信号**：若模块 A 局部软复位而模块 B 保持运行，务必把 A 输出给 B 的接口在软复位前先安全关断 `valid`（Drain / Flush 流程），或者直接对该跨界信号加同步保护与隔离门控。
-
 ### 第 25 课 `【核心必学】` 静态时序分析（STA）深水区：Setup/Hold Slack、Skew、Uncertainty 与 Recovery/Removal
 
 静态时序分析（STA）不是靠猜频率，而是做**严密的加减法算账**。掌握以下两个核心不等式，你能读懂世上所有 FPGA 和 ASIC 的时序报告：
@@ -919,6 +949,9 @@ assign rempty_val = (rgray_next == rq2_wptr);
 快去第 1 课实验台的 **Tab 1（STA 计算器）**，点一下 `250 MHz 建立违例` 和 `大偏斜保持违例` 预设，亲眼看 `WNS` / `WHS` 怎么的变化。
 
 ### 第 26 课 `【核心必学】` 写对 SDC/XDC 时序约束：`create_clock`、`set_input/output_delay` 与禁用滥用 `false_path`
+#### 核心内容
+
+**一句话：——布局布线器不知道你要跑多快，随便摆一摆交差，上板能不能工作全靠买彩票。**
 
 **没有时序约束的 FPGA 工程，就像没有红绿灯和限速牌的高速公路**——布局布线器不知道你要跑多快，随便摆一摆交差，上板能不能工作全靠买彩票。
 
@@ -944,7 +977,6 @@ set_output_delay -clock [get_clocks sys_clk] -max 2.5 [get_ports {dac_data[*]}]
 set_output_delay -clock [get_clocks sys_clk] -min -0.5 [get_ports {dac_data[*]}]
 ```
 
-
 **例外约束的 3 条关键红线**：
 1. **绝不滥用 `set_false_path`**：初学者一看见红字违例就随手加一句 `set_false_path` 把报告“刷绿”。这等于**把火警烟雾报警器电池抠掉，然后宣布火灾已经扑灭**！真正能加 `set_false_path` 的只有纯静态配置信号、LED 灯、按键等绝对不依赖单拍同步的物理路径。
 2. **格雷码异步 FIFO 指针推荐用 `set_max_delay -datapath_only` 而非裸 `set_false_path`**：
@@ -959,6 +991,8 @@ set_output_delay -clock [get_clocks sys_clk] -min -0.5 [get_ports {dac_data[*]}]
 
 ---
 
+#### 核查与边界
+
 ## 阶段五：时序收敛、AXI4 总线、SoC 调试与求职面试（第 27–32 课）
 
 ### 第 27 课 `【进阶精通】` 时序收敛（Timing Closure）实战手册：看懂 WNS/TNS/WHS 与 6 大优化刀法
@@ -969,7 +1003,8 @@ set_output_delay -clock [get_clocks sys_clk] -min -0.5 [get_ports {dac_data[*]}]
 - **`WHS`（Worst Hold Slack）**：全片最差那条 Hold 路径的余量（必须 **`≥ 0`**）；
 - **`THS`（Total Hold Slack）**：所有 Hold 违例总和（必须 **`= 0`**）。
 
-先学会**读懂路径报告（Report Timing）**：点开 `WNS` 最差的那条路径，看清两项比例——**`Logic Levels`（逻辑级数）** 与 **`Logic Delay % / Net (Route) Delay %`**。如果 **Logic Levels > 10** 或 Logic 占比 > 55%，说明你代码里塞了太多串联组合计算；如果 **Logic Levels 很少但 Route 占比 > 70%**，则是布线拥塞、跨 SLR/跨区域拉长线，或是某个信号**扇出（Fanout）高达几千**。
+- 先学会**读懂路径报告（Report Timing）**：点开 `WNS` 最差的那条路径，看清两项比例——**`Logic Levels`（逻辑级数）** 与 **`Logic Delay % / Net (Route) Delay %`**。
+- 如果 **Logic Levels > 10** 或 Logic 占比 > 55%，说明你代码里塞了太多串联组合计算；如果 **Logic Levels 很少但 Route 占比 > 70%**，则是布线拥塞、跨 SLR/跨区域拉长线，或是某个信号**扇出（Fanout）高达几千**。
 
 **按优先级排序的 6 条时序收敛方法（永远先改 RTL，最后才调工具策略）**：
 1. **插入流水线寄存器（Pipelining）**：最立竿见影、收益最大的一刀。把长乘加、多层 `if-else`、大位宽比较器一分为二，逻辑级数直接腰斩，余量常可从 `-1.8 ns` 变成 `+1.5 ns`。
@@ -978,7 +1013,6 @@ set_output_delay -clock [get_clocks sys_clk] -min -0.5 [get_ports {dac_data[*]}]
 4. **硬核打包与输出打拍（DSP48 / BRAM Output Reg）**：别忘了把 BRAM 和 DSP 的输出寄存器打开！直接省下硬核出口到普通 LUT 的慢速布线。
 5. **消除不必要的复位与控制集（Control Set Reduction）**：减少同一个模块里混用的异步复位/同步置位种类，让更多 FF 顺利打包进同一 SLICE，降低拥塞。
 6. **工具策略与物理约束（Pblock / Exploration）**：最后一步才切 Vivado 的 `Performance_ExplorePostRoutePhysOpt` 或对大型模块划定区域 `Pblock`。**注意**：若 `WNS = -0.15 ns` 可以试策略，若 `WNS = -3.0 ns` 必须回改 RTL 架构。
-
 ### 第 28 课 `【核心必学】` AXI4 协议家族精讲：`AXI4-Lite`、`AXI4-Stream` 与 `AXI4-Full` 突发传输
 
 在现代 FPGA 与 SoC 世界里，不会 AXI（Advanced eXtensible Interface）就几乎没法对接任何成熟 IP 核（DMA、DDR 控制器、PCIe、视频缩放、CPU 互联）。ARM AMBA AXI4 家族只有三大成员，按场景一眼分清：
@@ -1021,7 +1055,8 @@ end
 
 ### 第 29 课 `【进阶精通】` SoC FPGA 的 PS+PL 协同：Zynq / PolarFire / Gowin SoC 与 AXI DMA
 
-单纯用纯逻辑 FPGA 去做文件系统、TCP/IP 协议栈、HTTP Web 接口或跑 Linux 调度，开发效率很低；而纯 ARM/Linux 处理器做纳秒级高速采集与实时滤波又力不从心。**SoC FPGA**（如 AMD Zynq-7000 / Zynq UltraScale+ MPSoC、Microchip PolarFire SoC、高云/安路带硬核 ARM 或 RISC-V 的 SoC 芯片）就把两者焊进了同一颗硅片：
+- 单纯用纯逻辑 FPGA 去做文件系统、TCP/IP 协议栈、HTTP Web 接口或跑 Linux 调度，开发效率很低；而纯 ARM/Linux 处理器做纳秒级高速采集与实时滤波又力不从心。
+- **SoC FPGA**（如 AMD Zynq-7000 / Zynq UltraScale+ MPSoC、Microchip PolarFire SoC、高云/安路带硬核 ARM 或 RISC-V 的 SoC 芯片）就把两者焊进了同一颗硅片：
 - **PS（Processing System，硬核处理器侧）**：双核/四核 Cortex-A9/A53，挂 DDR4、千兆网、USB、SD 卡，跑 Linux 或裸机 C 程序，负责业务控制、通信与配置；
 - **PL（Programmable Logic，可编程逻辑侧）**：纯粹的 FPGA 织物，负责高速采数、协议卸载、实时图像处理与硬实时电机控制。
 
@@ -1029,19 +1064,18 @@ PS 与 PL 之间怎么传数据？靠 **3 类标准通道**：
 1. **GP / M_AXI_HPM（低速控制面）**：走 `AXI4-Lite`，PS 像读写普通外设寄存器一样，配 PL 模块的滤波系数、启停开关、读取中断状态。
 2. **DMA + HP/ACP（高速数据面，吞吐达数 GB/s）**：这是最经典的组合——**`AXI DMA` IP**（含 MM2S 内存到流、S2MM 流到内存）一边挂在 PS 的高速 DDR 控制器 `HP` 口做 `AXI4-Full` 突发读写，一边向你的自定义算法模块吐出/收回 `AXI4-Stream`。
 3. **Cache 一致性要点（高频上板故障）**：当你从 Linux 用户态或裸机程序读刚被 `AXI DMA (S2MM)` 写入 DDR 的数组时，如果忘了调用 **Cache 失效（`Xil_DCacheInvalidateRange`）**，CPU 读到的还是旧缓存里的脏数据！反之发往 PL 的缓冲，启动 DMA 前必须 **Cache 刷回（`Xil_DCacheFlushRange`）**，或者直接使用非缓存（Non-cacheable）DMA 内存区。
-
 ### 第 30 课 `【核心必学】` 片上硬件调试：ILA / SignalTap / VIO 触发抓波与“仿真过、上板崩”排查
 
-“我的代码在仿真里 100% 全绿，怎么一下载进板子就死机？”这是每位 FPGA 工程师职业生涯必经的成人礼。由于真实电路跑在 `100+ MHz`，外部示波器既探不到内部 BRAM/FSM 节点，也没法同时拉出 64 根线。这时必须祭出片上逻辑分析仪——AMD 的 **`ILA`（Integrated Logic Analyzer）** / **`VIO`**（或 Intel **`SignalTap`**）：
+- “我的代码在仿真里 100% 全绿，怎么一下载进板子就死机？ ”这是每位 FPGA 工程师职业生涯必经的成人礼。 由于真实电路跑在 `100+ MHz`，外部示波器既探不到内部 BRAM/FSM 节点，也没法同时拉出 64 根线。
+- 这时必须祭出片上逻辑分析仪——AMD 的 **`ILA`（Integrated Logic Analyzer）** / **`VIO`**（或 Intel **`SignalTap`**）：
 
-它们本质上是**综合工具偷偷塞进你空闲 BRAM 和 LUT 里的一套微型采样记录仪**：通过 JTAG 下载线，你可以在芯片满速实跑时设置触发条件（比如“当 `axi_tvalid == 1 && axi_tready == 0` 连续维持 1024 拍”或“当 `state == S_ERR` 跃变沿”），将触发前后的内部波形传回电脑。
+- 它们本质上是**综合工具偷偷塞进你空闲 BRAM 和 LUT 里的一套微型采样记录仪**：通过 JTAG 下载线，你可以在芯片满速实跑时设置触发条件（比如“当 `axi_tvalid == 1 && axi_tready == 0` 连续维持 1024 拍”或“当 `state == S_ERR` 跃变沿”），将触发前后的内部波形传回电脑。
 
 **ILA 高效抓波 4 条要点**：
 1. **用 `(* mark_debug = "true" *)` 保护信号**：否则综合器觉得某个中间变量没接到顶层输出，直接帮你优化掉了，在 ILA 菜单里根本搜不到。
 2. **用 `VIO` 动态改参数**：把软复位按钮、触发阈值、模式选择接到 `VIO`（Virtual IO）输出上，不用每次改一个测试值都重新编译苦等 15 分钟比特流。
 3. **警惕“ILA 时钟与被测信号同域”**：被测的内部信号必须接到**同一个时钟域**的 ILA 上，否则你在 ILA 窗口里看到的毛刺全是采样错位制造的假象。
 4. **控制捕获深度防抢资源**：ILA 占用较多 BRAM；如果因为插了个大 ILA 导致芯片拥塞、时序反而炸了，立刻降低探针位宽或把深度从 `8192` 降到 `1024`（配合精准触发条件比死堆深度好用十倍）。
-
 ### 第 31 课 `【进阶精通】` 端到端综合项目：AXI-Stream + 异步 FIFO + 时序收敛流式信号处理管线
 
 是时候把 30 课所学融合成一个可写入简历、经得起面试官深挖的 **端到端毕业实战项目** 了。
@@ -1063,6 +1097,9 @@ PS 与 PL 之间怎么传数据？靠 **3 类标准通道**：
 - [ ] 若手头有开发板，通过 `AXI DMA` 或 `ILA` 抓到实测连续帧无溢出波形，把框图、资源表、STA 截图和波形整理进你的技术作品集。
 
 ### 第 32 课 `【求职考证】` FPGA 与数字 IC RTL 工程师高频面试 10 题精析
+#### 核心内容
+
+**一句话：FPGA 与数字 IC RTL 工程师高频面试 10 题精析。**
 
 下面 10 道题覆盖了校招与社招 1～3 年 FPGA / 数字 IC 前端设计面试出现频率最高的核心考点。先自己脱口而出想一遍，再点开折叠卡核对工业级答法：
 
@@ -1120,6 +1157,173 @@ Setup Slack = (Tclk + Skew - Uncertainty) - (Tco + Tlogic + Troute + Tsu)；Hold
 
 ---
 
+#### 核查与边界
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用 SystemVerilog 写一个 4 深度同步 FIFO，跑满后观察 `full` 拉高，再用两级触发器安全同步跨时钟域信号。
+
+**最低版本**：Python 3.12+（仅用于建目录）、Icarus Verilog 12+（`-g2012`）或其他 SystemVerilog 仿真器；本机无仿真器时不冒充已跑通。
+
+##### Lv1｜零基础最小版（10 分钟跑通）
+
+**第 1 步｜建目录与文件**
+
+```bash
+python -c "from pathlib import Path; p=Path('r11_fpga/sync_fifo.sv'); p.parent.mkdir(parents=True, exist_ok=True); p.touch()"
+```
+
+**第 2 步｜复制完整代码**
+
+```systemverilog
+module sync_fifo #(
+  parameter WIDTH = 8,
+  parameter DEPTH = 4
+) (
+  input  logic             clk,
+  input  logic             rst,
+  input  logic             wr_en,
+  input  logic             rd_en,
+  input  logic [WIDTH-1:0] wdata,
+  output logic [WIDTH-1:0] rdata,
+  output logic             full,
+  output logic             empty
+);
+  // PTR_BITS 多扩 1 位作为绕回标志，才能区分满与空。
+  localparam PTR_BITS = $clog2(DEPTH);
+  logic [WIDTH-1:0] mem [0:DEPTH-1];
+  logic [PTR_BITS:0] wr_ptr, rd_ptr;
+
+  always_ff @(posedge clk) begin
+    if (rst) begin
+      wr_ptr <= 0;
+      rd_ptr <= 0;
+    end else begin
+      // 满时禁止写入，保证 FIFO 不覆盖尚未读取的旧数据。
+      if (wr_en && !full) begin
+        mem[wr_ptr[PTR_BITS-1:0]] <= wdata;
+        wr_ptr <= wr_ptr + 1'b1;
+      end
+      if (rd_en && !empty) rd_ptr <= rd_ptr + 1'b1;
+    end
+  end
+
+  // 最高位不同且低位相同表示恰好写满一整圈。
+  assign full  = (wr_ptr[PTR_BITS] != rd_ptr[PTR_BITS]) &&
+                 (wr_ptr[PTR_BITS-1:0] == rd_ptr[PTR_BITS-1:0]);
+  assign empty = (wr_ptr == rd_ptr);
+  assign rdata = mem[rd_ptr[PTR_BITS-1:0]];
+endmodule
+
+module tb;
+  logic clk = 0;
+  logic rst, wr_en, rd_en, full, empty;
+  logic [7:0] wdata, rdata;
+  always #5 clk = ~clk;
+  sync_fifo dut(clk, rst, wr_en, rd_en, wdata, rdata, full, empty);
+  initial begin
+    rst = 1; wr_en = 0; rd_en = 0; wdata = 0;
+    repeat (2) @(posedge clk);
+    rst = 0; wr_en = 1;
+    for (int i = 0; i < 4; i++) begin
+      wdata = 8'h10 + i;
+      @(posedge clk);
+    end
+    #1;
+    // 第四笔写入后必须同时满足 full=1 且队首仍是第一笔数据。
+    if (!full || rdata !== 8'h10) $fatal(1, "FIFO full/data failed");
+    $display("PASS fifo full=%0d first=%0h", full, rdata);
+    $finish;
+  end
+endmodule
+```
+
+**第 3 步｜运行并核对输出**
+
+```bash
+iverilog -g2012 -o r11_fpga/fifo.vvp r11_fpga/sync_fifo.sv
+vvp r11_fpga/fifo.vvp
+```
+
+预期输出：
+
+```text
+PASS fifo full=1 first=10
+```
+
+**第 4 步｜故意改错看坑（真实报错）**：直接运行 `iverilog sync_fifo.sv` 可能对 SystemVerilog 语法报 `syntax error`；修法是加 `-g2012` 并确认测试平台端口顺序与位宽一致。
+
+##### Lv2｜进阶升级 + 正规大厂目录结构
+
+大厂标准分层目录树：
+
+```text
+fpga-platform/
+├─ rtl/{common,sync,fifo}
+├─ tb/unit
+├─ constraints/{clocks,io}
+├─ scripts/{lint,sim,bitstream}
+└─ reports/{timing,cdc,utilization}
+```
+
+**关键增量代码（两级同步器与 CDC 属性）**
+
+```systemverilog
+module cdc_sync #(parameter WIDTH = 8) (
+  input  logic             dst_clk,
+  input  logic             dst_rst_n,
+  input  logic [WIDTH-1:0] async_in,
+  output logic [WIDTH-1:0] sync_out
+);
+  // ASYNC_REG 提示综合器把两级触发器靠近布置，留出亚稳态收敛时间。
+  (* ASYNC_REG = "TRUE" *) logic [WIDTH-1:0] meta_ff;
+  (* ASYNC_REG = "TRUE" *) logic [WIDTH-1:0] sync_ff;
+
+  always_ff @(posedge dst_clk or negedge dst_rst_n) begin
+    if (!dst_rst_n) begin
+      meta_ff <= '0;
+      sync_ff <= '0;
+    end else begin
+      // 第二级只读第一级稳定后的值，禁止在组合逻辑中提前采样。
+      meta_ff <= async_in;
+      sync_ff <= meta_ff;
+    end
+  end
+  assign sync_out = sync_ff;
+endmodule
+
+module cdc_tb;
+  logic dst_clk = 0, dst_rst_n = 0;
+  logic [7:0] async_in = 8'hA5, sync_out;
+  always #7 dst_clk = ~dst_clk;
+  cdc_sync dut(dst_clk, dst_rst_n, async_in, sync_out);
+  initial begin
+    repeat (2) @(posedge dst_clk);
+    dst_rst_n = 1;
+    repeat (3) @(posedge dst_clk);
+    #1;
+    // 等待超过两个目标时钟沿后，输入值应完整穿过同步链。
+    if (sync_out !== 8'hA5) $fatal(1, "CDC sync failed");
+    $display("PASS cdc_sync=%0h", sync_out);
+    $finish;
+  end
+endmodule
+```
+
+预期输出：
+
+```text
+PASS cdc_sync=a5
+```
+
+##### Lv3｜准上线加固清单
+
+- 配置与版本：RTL、约束、工具链与 IP 版本锁定；构建密钥只存在受控环境，不改 IEEE/厂商授权文件。
+- 可观测：CI 保存仿真日志、CDC 报告、WNS/WHS、资源利用率和 bitstream 哈希，失败定位到模块与断言。
+- 稳定性：复位、满/空、溢出、亚稳态同步与门级网表都要回归；时序为负或 CDC 未签核时阻断发布。
+- 安全：只烧录自有或授权板卡；远程更新使用签名镜像与防回滚版本号，调试密钥不得提交仓库。
+- 交付与回滚：约束和 bitstream 同版本签名，保留上一稳定镜像；现场失败可回滚并记录板卡 UID。
+- 可测验收：满写/空读零破坏、CDC 审查通过、WNS ≥0；简历可写“示例目标：实现 4 深度 FIFO 与两级 CDC 同步，200 次随机向量零丢数，WNS 0.20 ns。”
+
 ## 附录
 
 ### 附录 A Verilog-2001 / SystemVerilog 可综合语法与常见陷阱速查
@@ -1175,7 +1379,9 @@ gtkwave wave.fst
 #### R3 定向补强 · fpga-verilog-digital-ic-basics-course
 
 ##### 反适用边界：什么时候不要用
-FPGA 不是用 `for` 写软件循环就能得到高性能；时序逻辑要明确每个时钟沿状态，组合逻辑要避免锁存与组合环。`=`/`<=` 在不同上下文有不同语义，仿真通过不代表综合后可跑：需检查综合告警、时序约束、跨时钟域与复位。不要用 `#delay`、初始值或无限循环作为板上功能，它们不可综合或上电不定；跨时钟域也不能靠两级触发器“应该可以”而不做 CDC/握手/异步 FIFO 验证。只需处理几路慢信号时改用 MCU，不必为此烧 FPGA；不要关闭 timing analyzer 或忽略关键路径，板级最高频率由最慢路径与 IO 约束决定。开发工具/器件许可按厂商官方说明，只下载来源可信的 bitstream，不用真实工业设备做未限流实验。
+- FPGA 不是用 `for` 写软件循环就能得到高性能；时序逻辑要明确每个时钟沿状态，组合逻辑要避免锁存与组合环。 `=`/`<=` 在不同上下文有不同语义，仿真通过不代表综合后可跑：需检查综合告警、时序约束、跨时钟域与复位。
+- 不要用 `#delay`、初始值或无限循环作为板上功能，它们不可综合或上电不定；跨时钟域也不能靠两级触发器“应该可以”而不做 CDC/握手/异步 FIFO 验证。 只需处理几路慢信号时改用 MCU，不必为此烧 FPGA；不要关闭 timing analyzer 或忽略关键路径，板级最高频率由最慢路径与 IO 约束决定。
+- 开发工具/器件许可按厂商官方说明，只下载来源可信的 bitstream，不用真实工业设备做未限流实验。
 
 ## 工程要点与常用工具
 

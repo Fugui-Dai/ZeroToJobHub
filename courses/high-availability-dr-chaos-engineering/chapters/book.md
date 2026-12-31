@@ -936,6 +936,141 @@ Sev1 支付 40% 失败时，指挥宣布冻结发布并召回相关负责人；�
 
 官方资料：[Google SRE](https://sre.google/books/)；[Principles of Chaos](https://principlesofchaos.org/)。
 
+
+#### Lv1｜零基础最小版（Linux/macOS，Python 3.11+）
+
+**做什么**：输入两个机房的健康度、复制延迟和切换耗时，脚本会按 RPO/RTO 红线选出唯一接管站点，并拒绝超预算方案。
+
+```bash
+mkdir -p ha-drill && cd ha-drill
+python --version
+cat > failover_gate.py <<'PY'
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Site:
+    name: str
+    healthy: bool
+    lag_seconds: int
+    promote_seconds: int
+    score: int
+
+def choose_site(sites: list[Site], rpo: int = 30, rto: int = 120):
+    # 先过滤硬红线，再比较业务权重，避免“分数高但数据已过期”的站点接管
+    candidates = [
+        site for site in sites
+        if site.healthy
+        and site.lag_seconds <= rpo
+        and site.promote_seconds <= rto
+    ]
+    if not candidates:
+        return "ABORT", "没有站点同时满足 RPO 与 RTO"
+    chosen = min(candidates, key=lambda site: (site.score, site.name))
+    # 返回确定性结果，演练脚本可据此核验决策而非只看口头结论
+    return chosen.name, f"lag={chosen.lag_seconds}s rto={chosen.promote_seconds}s"
+
+sites = [
+    Site("华东-热备", True, 12, 75, 2),
+    Site("华南-温备", True, 48, 110, 1),
+    Site("华北-冷备", False, 0, 900, 0),
+]
+site, evidence = choose_site(sites)
+assert site == "华东-热备", "必须先淘汰复制延迟超过 30 秒的候选"
+print(f"DECISION={site} {evidence}")
+PY
+python failover_gate.py
+```
+
+预期输出：
+
+```text
+DECISION=华东-热备 lag=12s rto=75s
+```
+
+**故意改错看坑**：把华南站点 `lag_seconds` 从 `48` 改成 `20`，再删掉 `site.score` 比较，会得到 `DECISION=华南-温备` 但无法说明选择理由。原因是“能切”不等于“数据最新”；修法：保留硬门槛后，再把延迟、成本和演练结果写入可审计排序键。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+ha-platform/
+├── services/
+│   ├── orders/              # 业务单元与数据归属边界
+│   └── payments/
+├── terraform/
+│   ├── prod/                # 双活网络、DNS 与数据库拓扑
+│   └── modules/
+├── chaos/
+│   ├── experiments/         # 断网、延迟、丢包与区域隔离
+│   └── guards/              # 错误预算和自动中止门禁
+├── runbooks/                # 接管、回切、数据校验步骤
+├── scripts/                 # 演练验证与证据归档
+└── .github/workflows/       # 配置校验与定期恢复演练
+```
+
+| 分层 | 职责 | 失败边界 |
+|---|---|---|
+| `chaos/guards` | 计算剩余错误预算并限制爆炸半径 | 超预算立即停止实验 |
+| `runbooks` | 固化接管理由、校验点和回切条件 | 禁止只凭监控绿灯切流 |
+| `scripts` | 输出可复核的 RPO/RTO 证据 | 无证据不得判定演练成功 |
+
+`scripts/chaos_gate.py` 增加“错误预算不足时拒绝实验”的准入门禁；本机可直接运行：
+
+```python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Experiment:
+    name: str
+    blast_percent: int
+    estimated_minutes: int
+    reversible: bool
+
+def admit(experiment: Experiment, budget_minutes: int, peak_failed: int, peak_total: int):
+    # 同时约束用户影响比例与错误预算，防止低流量时段把百分比算得很漂亮
+    failure_ratio = peak_failed / peak_total if peak_total else 1.0
+    if failure_ratio > 0.02:
+        return False, "预计失败比例超过 2%"
+    if experiment.blast_percent > 10:
+        return False, "爆炸半径超过 10%"
+    if experiment.estimated_minutes > budget_minutes:
+        return False, "预计耗时超过剩余错误预算"
+    # 不可逆实验即使指标未越线也直接阻断，避免把回滚希望寄托在人工操作上
+    if not experiment.reversible:
+        return False, "缺少自动回滚路径"
+    return True, "ADMIT"
+
+cases = [
+    (Experiment("单个只读副本断网", 5, 8, True), 12, 1, 1000),
+    (Experiment("主库故障注入", 25, 30, False), 12, 30, 1000),
+]
+for item, budget, failed, total in cases:
+    ok, reason = admit(item, budget, failed, total)
+    print(f"{item.name}: {'PASS' if ok else 'BLOCK'} {reason}")
+assert admit(cases[0][0], 12, 1, 1000)[0] is True
+assert admit(cases[1][0], 12, 8, 1000)[0] is False
+```
+
+预期输出：
+
+```text
+单个只读副本断网: PASS ADMIT
+主库故障注入: BLOCK 预计失败比例超过 2%
+```
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **配置隔离**：云凭据走环境变量或密钥管理，仓库仅放 `.env.example` 与最小权限说明。
+- [ ] **可观测**：故障切换事件带 `request_id`/`trace_id`、目标站点、数据水位与脱敏审计字段。
+- [ ] **稳定性**：DNS TTL、连接池超时、幂等键、指数退避和 `SIGTERM` 排空均有明确默认值。
+- [ ] **数据底线**：切流前校验复制位点、对账关键表；禁止以“机器活着”替代数据一致性。
+- [ ] **最小权限**：演练账号只能操作授权命名空间，生产切流需双人审批和可回滚记录。
+- [ ] **交付门禁**：Terraform/K8s 配置走 CI 静态校验，发布记录绑定 commit、镜像摘要和回滚版本。
+- [ ] **复盘闭环**：每次实验记录假设、爆炸半径、观测结果、剩余错误预算与行动项负责人。
+
+**可测验收**：① 连续执行 20 组输入，RPO 或 RTO 超线的候选 0 次被选中；② 单副本演练结束后关键订单对账差异为 0，且能在 5 分钟内回切。
+
+简历量化表述：构建 RPO 30 秒/RTO 120 秒的分层容灾准入器，将 2 类高危混沌实验拦截率提升至 100%，并以自动对账验证切流与回切闭环。
+
 ## 附录 A：SLA / RPO / RTO 停机时间速算表
 
 | 目标 | 年度允许不可用 | 每月约 | 每日约 | 典型含义 |

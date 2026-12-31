@@ -565,6 +565,176 @@ PaymentProvider
 
 > P-232 行内图解标记：`04-wxpay-alipay-async-callback.webp` 展示统一下单、用户支付、异步验签、主动查单补偿与关单防竞态。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：在本地用临时 RSA 密钥对跑通支付回调验签与幂等退款，看到原报文通过、篡改报文被拒、重复退款只落一次，并理解双渠道适配边界。
+
+**Lv1｜零基础最小版**
+
+**要求**：Node.js 24+。先建目录：
+
+```powershell
+mkdir payment-safety-lab
+cd payment-safety-lab
+```
+
+保存为 `payment-demo.ts`。密钥只在进程内生成用于演示；生产公钥来自官方平台证书，签名原文必须按渠道官方当前文档装配：
+
+```ts
+import { createSign, createVerify, generateKeyPairSync } from "node:crypto";
+
+interface CallbackEnvelope {
+  timestamp: string;
+  nonce: string;
+  body: string;
+  signature: string;
+}
+
+interface RefundState { refundId: string; orderId: string; amountCents: number; status: "REFUNDED" }
+
+const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const ledger = new Map<string, RefundState>();
+
+function signingText(timestamp: string, nonce: string, body: string): string {
+  return `${timestamp}\n${nonce}\n${body}\n`; // 固定签名串字段顺序并保留换行，验签双方必须逐字节一致
+}
+
+function signCallback(timestamp: string, nonce: string, body: string): string {
+  return createSign("RSA-SHA256")
+    .update(signingText(timestamp, nonce, body), "utf8")
+    .sign(privateKey, "base64");
+}
+
+function verifyCallback(envelope: CallbackEnvelope, nowSeconds: number): boolean {
+  const issuedAt = Number(envelope.timestamp);
+  if (!Number.isFinite(issuedAt) || Math.abs(nowSeconds - issuedAt) > 300) return false; // 时间窗限定五分钟，旧回调不能被无限期重放
+  const verifier = createVerify("RSA-SHA256"); // 使用公钥验证渠道签名，私钥不应出现在业务服务
+  verifier.update(signingText(envelope.timestamp, envelope.nonce, envelope.body), "utf8");
+  return verifier.verify(publicKey, envelope.signature, "base64");
+}
+
+function refundOnce(key: string, orderId: string, amountCents: number): RefundState & { replayed: boolean } {
+  const old = ledger.get(key);
+  if (old) {
+    if (old.amountCents !== amountCents || old.orderId !== orderId) throw new Error("refund_key_conflict"); // 同一退款键对应不同金额或订单时冲突，不能返回旧结果糊弄
+    return Object.assign({}, old, { replayed: true });
+  }
+  if (!Number.isSafeInteger(amountCents) || amountCents <= 0) throw new Error("invalid_refund_amount");
+  const state: RefundState = { refundId: key, orderId, amountCents, status: "REFUNDED" };
+  ledger.set(key, state);
+  return Object.assign({}, state, { replayed: false });
+}
+
+const now = 1_800_000_000;
+const timestamp = String(now);
+const nonce = "nonce-001";
+const body = JSON.stringify({ orderId: "PAY-1001", amountCents: 12900, status: "SUCCESS" });
+const envelope = { timestamp, nonce, body, signature: signCallback(timestamp, nonce, body) };
+const tampered = Object.assign({}, envelope, { body: body.replace("12900", "129") });
+console.log({
+  verified: verifyCallback(envelope, now),
+  tamperedRejected: !verifyCallback(tampered, now),
+  firstRefund: refundOnce("RF-001", "PAY-1001", 500),
+  repeatRefund: refundOnce("RF-001", "PAY-1001", 500),
+});
+```
+
+**运行**：
+
+```powershell
+node payment-demo.ts
+```
+
+**预期输出**：
+
+```text
+{
+  verified: true,
+  tamperedRejected: true,
+  firstRefund: {
+    refundId: 'RF-001',
+    orderId: 'PAY-1001',
+    amountCents: 500,
+    status: 'REFUNDED',
+    replayed: false
+  },
+  repeatRefund: {
+    refundId: 'RF-001',
+    orderId: 'PAY-1001',
+    amountCents: 500,
+    status: 'REFUNDED',
+    replayed: true
+  }
+}
+```
+
+**真实报错**：把回调里的 `"12900"` 改成 `"129"` 后，`verifyCallback` 返回 `false`；线上若忽略该结果继续发货，订单会按攻击者金额成交。根因通常是代码只解析 JSON 没有验签，或验签前先做了字段转换。**修法**：保留原始请求字节，先用平台公钥验签再解析业务字段；时间戳超出 5 分钟或签名不匹配立即返回失败，并把篡改事件写入脱敏审计。
+
+**Lv2｜进阶升级**
+
+**目录**（渠道适配器只负责字段规范化，统一领域层负责金额、幂等与对账）：
+
+```text
+payment-safety-lab/
+├── src/channels/wechat.ts
+├── src/channels/alipay.ts
+├── src/domain/payment.ts
+├── src/domain/refund.ts
+├── src/workers/reconcile.ts
+├── src/repo/sqlite.ts
+└── fixtures/callback-cases.json
+```
+
+真实渠道的原文拼装和证书轮换不同，因此用统一适配接口隔离，业务层永远只接收已验签的 `PaymentFact`。关键增量如下：
+
+```ts
+export interface PaymentFact {
+  provider: "wechat" | "alipay";
+  eventId: string;
+  orderId: string;
+  amountCents: number;
+  status: "SUCCESS" | "REFUND";
+}
+
+export interface CallbackAdapter {
+  readonly provider: PaymentFact["provider"];
+  verify(rawHeaders: Record<string, string>, rawBody: Buffer, nowSeconds: number): boolean; // 验签接口强制接收原始字节，防止重新序列化改变签名内容
+  parse(rawBody: Buffer): PaymentFact;
+}
+
+export async function handleCallback(
+  adapter: CallbackAdapter,
+  headers: Record<string, string>,
+  rawBody: Buffer,
+  nowSeconds: number,
+  persist: (fact: PaymentFact) => Promise<void>,
+): Promise<{ status: number; body: string }> {
+  if (!adapter.verify(headers, rawBody, nowSeconds)) { // 先验签再解析，未认证的字节不能进入渠道解析器
+    return { status: 401, body: JSON.stringify({ error: "invalid_signature" }) };
+  }
+  const fact = adapter.parse(rawBody); // 只有验签通过后才把渠道字段规范化成统一领域事实
+  if (!Number.isSafeInteger(fact.amountCents) || fact.amountCents <= 0) {
+    return { status: 422, body: JSON.stringify({ error: "invalid_amount" }) };
+  }
+  await persist(fact); // 持久化走统一幂等入口，重放回调不会重复退款或记账
+  return { status: 200, body: JSON.stringify({ received: true }) };
+}
+```
+
+`persist` 在单事务中按 `(provider, eventId)` 唯一键落回调事实并更新订单状态；退款使用商户退款单号做幂等键。对账任务先按日期和渠道拉账单，再与本地事实按金额、币种、状态比较，差异进入差错工单。
+
+微信支付 APIv3 常见 `SHA256-RSA2048` 平台证书验签，支付宝开放平台常用 `RSA2`（SHA256WithRSA）；两边签名原文的字段顺序、证书序列号与轮换规则不同，必须分别按官方最新文档实现 adapter，不能拿一个模板硬套。
+
+**Lv3｜准上线加固**
+
+- `.env.example` 仅声明商户号、证书路径与回调地址，AppSecret、平台私钥和数据库口令由密钥管理注入并加入 `.gitignore`；日志不得记录完整身份证、银行卡或原文签名。
+- 每个回调生成 `trace_id`，JSON 审计记录渠道、事件 ID、验签结论、金额与幂等结果；健康检查 `/healthz` 查进程，readiness 查数据库与证书加载状态。
+- 回调验签限 5 分钟窗口并防重放；调用渠道下单与退款设置总超时和有限重试，退款按退款单号幂等，收到 `SIGTERM` 后等待当前事务提交再停机。
+- 回调只接受平台证书验签的原始字节，拒绝客户端上传公钥；订单金额以服务端创建记录为准，仓储 SQL 参数化并按商户/租户隔离，管理后台最小权限。
+- CI 跑双渠道签名夹具、篡改金额、过期时间戳、重复回调、并发退款与对账差异测试；固定 SDK/证书版本，证书轮换先并行信任新旧公钥，发布可按镜像回滚；配套工程见 [SQL 账本骨架](../../projects/sql-ledger-analytics-starter/README.md)。
+- **验收 1**：原回调验签通过，金额被改、时间戳过期、签名截断三类请求全部拒绝且不改变订单。**验收 2**：同一退款键并发调用 20 次只产生 1 条退款流水；日终账单与本地账本按金额和状态对齐，差异生成可追踪工单。
+- **简历**：示例目标：覆盖微信/支付宝 2 个渠道，篡改通知拦截率 100%，重复退款 0，对账差错当日闭环率 100%。
+
 ## 附录 A 微信支付 vs 支付宝支付关键参数速查表
 
 | 项 | 微信支付（API v3） | 支付宝支付 |

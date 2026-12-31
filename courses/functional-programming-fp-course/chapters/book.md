@@ -373,6 +373,153 @@ Go 没有通用高阶类型系统，但可用一等函数、闭包、显式 erro
 | 运行证据 | 选择现有项目一个模块，设计四周渐进改造：先抽纯核心和显式错误，再加类型与测试，保留回滚 | 没有对照记录，只凭一次成功示例下结论 |
 | 生产风险 | 是否可观察、可限流、可回滚并已清理生命周期资源 | 隐藏失败、无限重试、无界队列或把正确性交给运气 |
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用纯函数 `Result` 管线重写折扣计算，把时间、随机数与存储副作用隔离在边界，并用 1000 组确定性性质测试证明金额不会为负、折扣不会越过小计。
+
+**Lv1｜零基础最小版**
+
+**要求**：Node.js 24+。先建目录：
+
+```powershell
+mkdir fp-pricing-lab
+cd fp-pricing-lab
+```
+
+保存为 `pricing.ts`。所有核心函数输入不变则输出不变，失败用返回值表达，不靠异常控制业务分支：
+
+```ts
+type Result<T, E extends string = string> =
+  | { ok: true; value: T }
+  | { ok: false; error: E };
+
+interface CartLine { sku: string; priceCents: number; quantity: number }
+export interface Coupon { code: string; percent: number; expired: boolean; maxDiscountCents: number }
+interface Quote { subtotalCents: number; discountCents: number; payableCents: number }
+
+const ok = <T>(value: T): Result<T> => ({ ok: true, value });
+const err = <E extends string>(error: E): Result<never, E> => ({ ok: false, error });
+
+function validateCart(lines: readonly CartLine[]): Result<readonly CartLine[]> {
+  if (lines.length === 0) return err("cart_empty");
+  const invalid = lines.some((line) =>
+    !Number.isSafeInteger(line.priceCents) || line.priceCents < 0 ||
+    !Number.isSafeInteger(line.quantity) || line.quantity < 1);
+  return invalid ? err("line_invalid") : ok(Object.freeze(lines.slice())); // 冻结副本让后续代码无法偷偷改输入，同时返回显式错误
+}
+
+export function applyCoupon(subtotalCents: number, coupon: Coupon | null): Result<number, string> {
+  if (coupon === null) return ok(0);
+  if (coupon.expired) return err("coupon_expired"); // 过期优惠券是业务失败值，不抛异常也不静默按零折处理
+  if (!Number.isInteger(coupon.percent) || coupon.percent < 0 || coupon.percent > 100) {
+    return err("coupon_invalid");
+  }
+  const raw = Math.floor(subtotalCents * coupon.percent / 100);
+  return ok(Math.min(raw, coupon.maxDiscountCents, subtotalCents)); // 折扣同时受券上限和小计约束，付款金额永不为负
+}
+
+function priceCart(lines: readonly CartLine[], coupon: Coupon | null): Result<Quote> {
+  const checked = validateCart(lines);
+  if (!checked.ok) return checked;
+  const subtotalCents = checked.value.reduce((sum, line) => sum + line.priceCents * line.quantity, 0);
+  const discount = applyCoupon(subtotalCents, coupon);
+  if (!discount.ok) return discount; // 折扣失败沿 Result 原样上抛，调用方必须显式分支
+  return ok({
+    subtotalCents,
+    discountCents: discount.value,
+    payableCents: subtotalCents - discount.value,
+  });
+}
+
+const cart: CartLine[] = [
+  { sku: "BOOK", priceCents: 6800, quantity: 2 },
+  { sku: "PEN", priceCents: 1200, quantity: 1 },
+];
+const coupon: Coupon = { code: "SAVE15", percent: 15, expired: false, maxDiscountCents: 2000 };
+console.log(priceCart(cart, coupon));
+console.log(priceCart([{ sku: cart[0].sku, priceCents: cart[0].priceCents, quantity: 0 }], coupon));
+```
+
+**运行**：
+
+```powershell
+node pricing.ts
+```
+
+**预期输出**：
+
+```text
+{
+  ok: true,
+  value: { subtotalCents: 14800, discountCents: 2000, payableCents: 12800 }
+}
+{ ok: false, error: 'line_invalid' }
+```
+
+**真实报错**：如果过期优惠券用 `throw new Error("coupon_expired")`，批量算价时一个坏输入会中断整批任务并丢失其余结果。**修法**：核心返回 `Result`，批量调用逐项收集成功与失败；只有磁盘损坏、外部协议破坏这类不可恢复异常才允许抛出。
+
+**Lv2｜进阶升级**
+
+**目录**（领域纯函数、副作用适配、应用组合与性质测试分层）：
+
+```text
+fp-pricing-lab/
+├── src/domain/discount.ts
+├── src/domain/result.ts
+├── src/effects/clock.ts
+├── src/effects/coupon-store.ts
+├── src/app/quote-service.ts
+└── properties/discount.prop.ts
+```
+
+给可变随机性一个显式种子，就能把“随机测试”变成可复现门禁。把 Lv1 的 `Coupon`、`applyCoupon` 等纯函数移到 `src/domain/discount.ts` 并导出（演示输出留在入口文件），再在 `properties/discount.prop.ts` 写下面的性质检查，不需要第三方库，连续验证 1000 组边界组合：
+
+```ts
+import { applyCoupon, type Coupon } from "../src/domain/discount.ts";
+
+function next(seed: number): number {
+  return (seed * 1664525 + 1013904223) >>> 0;
+}
+
+function checkDiscountProperties(): void {
+  let seed = 20261231;
+  for (let caseNo = 0; caseNo < 1_000; caseNo += 1) {
+    seed = next(seed);
+    const subtotal = seed % 500_000; // 固定种子生成可复现随机样本，失败时可重现具体 case
+    seed = next(seed);
+    const percent = seed % 101;
+    seed = next(seed);
+    const cap = seed % 80_000;
+    const coupon: Coupon = { code: "PROP", percent, expired: false, maxDiscountCents: cap };
+    const result = applyCoupon(subtotal, coupon);
+    if (!result.ok) throw new Error(`unexpected_error_case_${caseNo}`);
+    const discount = result.value;
+    const payable = subtotal - discount;
+    if (discount < 0 || discount > subtotal || payable < 0) { // 用不变量检查折扣边界，比只对一组固定样例更广
+      throw new Error(`invariant_failed_case_${caseNo}`);
+    }
+    if (percent === 0 && discount !== 0) { // 零折扣券必须产生零优惠，专门捕捉边界分支错误
+      throw new Error(`zero_percent_case_${caseNo}`);
+    }
+  }
+  console.log("property_cases=1000 status=PASS");
+}
+
+checkDiscountProperties();
+```
+
+`quote-service.ts` 只在这里读取时钟与优惠券存储，然后把纯数据交给 `priceCart`；测试时注入固定时钟，生产才使用真实 `Date.now()`，因此核心逻辑没有隐藏 I/O。
+
+**Lv3｜准上线加固**
+
+- `.env.example` 只声明规则版本与存储地址，真实券密钥、数据库凭据走密钥管理并加入 `.gitignore`；日志不记录用户完整购物车与联系方式。
+- 每次报价携带 `request_id` 与规则版本，JSON 日志记录输入哈希、结果码和耗时；`/healthz` 检查进程，readiness 检查规则存储可用。
+- 外部优惠服务设 1 秒总超时，失败按有限退避重试；报价按“用户 + 购物车哈希 + 规则版本”幂等缓存，`SIGTERM` 时取消未完成请求并优雅退出。
+- 优惠券来自服务端签名规则并校验百分比、封顶和有效期；金额用整数分，仓储 SQL 参数化并按租户过滤，禁止信任前端传入的折扣额。
+- CI 固定运行 1000 组性质测试与历史样本回归，检查纯函数导入白名单与随机种子；固定依赖锁和规则版本，规则灰度失败时可一键切回上版。
+- **验收 1**：同一输入重复调用结果深度相等，1000 组性质测试全部通过，非法数量、过期券和超额折扣都返回明确错误码。**验收 2**：把时钟固定为过期时间前 1 秒与后 1 秒，报价分别为成功与 `coupon_expired`，测试无需等待真实时间。
+- **简历**：用 Result 管线重构折扣计算，将时钟、随机数和存储副作用推到应用边界，并建立 1000 组确定性性质测试，保证金额不变量与重复执行可复现。
+
 ## 附录
 
 ### 附录 A：命令式到函数式的改写速查表

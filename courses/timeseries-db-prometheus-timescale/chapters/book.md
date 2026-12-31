@@ -624,6 +624,123 @@ TSDB 的容量由活跃序列、每序列样本速率、保留/复制、索引�
 
 **验收证据：** 能端到端交付指标、存储、告警、容量、安全与恢复的闭环，并清楚说明边界。 答辩材料包括架构图、查询/告警、故障演练、成本/容量和风险清单。
 
+#### Lv1｜零基础最小版（Prometheus YAML）
+
+**做什么**：写一组可直接加载的抓取与告警规则：API 5 分钟错误率超过预算、目标失联和 Prometheus 自身规则失败都会变成可电话升级的告警。具体版本与字段以 Prometheus 官方当前 LTS/文档为准。
+
+```bash
+mkdir -p observability-demo && cd observability-demo
+promtool --version
+cat > rules.yaml <<'YAML'
+groups:
+  - name: api-slo
+    interval: 30s
+    rules:
+      # 记录规则先把原始计数聚合成 5 分钟错误率，避免查询时重复扫描高基数标签
+      - record: api:request_error_ratio:5m
+        expr: |
+          sum(rate(http_requests_total{job="orders-api",status=~"5.."}[5m]))
+          /
+          clamp_min(sum(rate(http_requests_total{job="orders-api"}[5m])), 0.001)
+      # 连续两分钟超过 2% 才告警，过滤偶发单点突增但保留持续故障信号
+      - alert: OrdersApiErrorBudgetBurn
+        expr: api:request_error_ratio:5m > 0.02
+        for: 2m
+        labels:
+          severity: page
+          team: commerce
+        annotations:
+          summary: "订单 API 5 分钟错误率超过 2%"
+          runbook_url: "https://example.invalid/runbooks/orders-error-burn"
+      # 无目标时 up 序列缺失，absent 能显式发现“静默消失”而不是误以为健康
+      - alert: OrdersApiTargetDisappeared
+        expr: absent(up{job="orders-api"} == 1)
+        for: 1m
+        labels:
+          severity: page
+        annotations:
+          summary: "订单 API 抓取目标消失"
+YAML
+promtool check rules rules.yaml
+```
+
+预期输出：
+
+```text
+SUCCESS: 3 rules found
+```
+
+**故意改错看坑**：把分母写成固定的 `1`，低流量时一次 500 会被算成 100% 错误。原因是错误率是比例而不是错误次数；修法：用同一指标的总请求量作分母并加最小流量下限，或改用 SLO burn-rate 分窗计算。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+metrics-platform/
+├── scrape/
+│   ├── prometheus.yml       # 服务发现、标签标准化
+│   └── targets/             # 分环境采集目标
+├── rules/
+│   ├── recording/           # 预聚合，降低查询重复计算
+│   └── alerting/            # SLO 燃烧率与路由
+├── timescaledb/
+│   ├── raw_metrics.sql      # 高基数原始点与压缩
+│   ├── continuous-agg.sql   # 分钟级降采样
+│   └── retention.sql        # 分层保留与归档
+├── alertmanager/            # 分组、抑制、静默到期
+└── dashboards/              # 黄金信号与数据新鲜度
+```
+
+| 分层 | 职责 | 失败边界 |
+| --- | --- | --- |
+| `scrape/` | 服务发现与标签标准化，控制高基数 | 标签缺失或基数失控须先修采集 |
+| `rules/recording/` | 预聚合查询与 SLO 燃烧率告警 | 无持续窗口的规则不得直接 page |
+| `timescaledb/` | 分区、压缩、连续聚合与分层保留 | 保留策略误删原始点须能从归档回滚 |
+
+长期指标进入 TimescaleDB 时用连续聚合降低查询成本，并为新鲜度保留明确视图：
+
+```sql
+-- 原始表按时间分区，先约束维度再按服务、实例与时间建复合索引
+CREATE TABLE metric_samples (
+  observed_at TIMESTAMPTZ NOT NULL,
+  service TEXT NOT NULL,
+  instance TEXT NOT NULL,
+  metric TEXT NOT NULL,
+  value DOUBLE PRECISION NOT NULL
+);
+SELECT create_hypertable('metric_samples', by_range('observed_at'));
+CREATE INDEX metric_lookup
+  ON metric_samples (service, metric, observed_at DESC);
+
+-- 连续聚合预先产出分钟均值与最大值，告警仍保留原始点可回溯
+CREATE MATERIALIZED VIEW metric_1m
+WITH (timescaledb.continuous) AS
+SELECT time_bucket('1 minute', observed_at) AS bucket,
+       service, metric, avg(value) AS avg_value, max(value) AS max_value
+FROM metric_samples
+GROUP BY bucket, service, metric;
+
+SELECT service, metric, max(bucket), count(*)
+FROM metric_1m
+WHERE bucket > now() - INTERVAL '1 hour'
+GROUP BY service, metric
+ORDER BY service, metric;
+```
+
+预期输出显示每个 `service/metric` 的最新桶时间；若最新桶落后当前时间超过 2 个周期，应触发采集新鲜度告警。
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **配置隔离**：远程写地址、数据库凭据和通知 Webhook 走环境变量/密钥管理，抓取与告警配置禁止提交 Token。
+- [ ] **可观测**：监控覆盖延迟、流量、错误、饱和度和采集新鲜度；告警附 `runbook_url`、责任团队与 `trace_id` 查询入口，日志脱敏。
+- [ ] **稳定性**：采集客户端有超时与限流；告警规则先记录再燃烧率分级；Alertmanager 配置分组、抑制与静默 TTL，避免风暴。
+- [ ] **安全底线**：抓取端点与远程写启用认证/TLS；指标标签禁止放手机号、邮箱、订单原文等高基数敏感值。
+- [ ] **容量与保留**：原始点、分钟聚合与长期归档分层保留；监控磁盘、WAL 与压缩任务，写入超预算时降采样而非静默丢点。
+- [ ] **交付门禁**：CI 运行 `promtool check config/rules` 与 SQL 迁移校验；规则版本可回滚，静默和告警阈值变更有审计。
+
+**可测验收**：① `promtool check rules` 返回成功，注入 3% 持续错误能在 2 分钟窗口触发告警；② 停止采集后 1 分钟内出现目标缺失与数据陈旧告警，恢复后自动解除。
+
+简历量化表述：构建 Prometheus 记录/告警规则与 TimescaleDB 连续聚合，覆盖错误率、目标失联和采集新鲜度，将静默监控缺口压到 1 分钟内可见。
+
 ---
 
 ## 附录

@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -394,6 +393,108 @@ pipe = Pipeline([
 pipe.fit(X_train, y_train)
 print(classification_report(y_test, pipe.predict(X_test), digits=3))</code></pre></div>
 <p><em>(说明：本机未安装 <code>scikit-learn</code>，安装后运行将打印包含 <code>precision / recall / f1-score / support</code> 的两类别评估表，重点盯紧少数类 <code>1</code> 的 <code>recall</code> 与 <code>f1-score</code>。)</em></p>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：在 60 条确定性合成二分类样本上训练一个最小线性模型，看到 42/18 切分后的测试指标，并识破“高准确率但召回为零”的假象。</p>
+<p><strong>最低版本</strong>：Python 3.12+，仅用标准库。</p>
+<h5 class="sub-h5">Lv1｜零基础最小版（10 分钟跑通）</h5>
+<p><strong>第 1 步｜建目录与文件</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python -c &quot;from pathlib import Path; p=Path(&#x27;r11_ml/train_eval.py&#x27;); p.parent.mkdir(parents=True, exist_ok=True); p.touch()&quot;</code></pre></div>
+<p><strong>第 2 步｜复制完整代码</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import math
+import random
+
+def make_data(seed=7):
+    # 固定随机种子与生成顺序，任何指标变化都能归因到模型或切分策略。
+    rng = random.Random(seed)
+    rows = []
+    for i in range(60):
+        x = rng.gauss(0, 1) + (0.8 if i % 3 == 0 else 0.0)
+        label = 1 if (i % 3 == 0 or rng.random() &lt; 0.08) else 0
+        rows.append(([x], label))
+    return rows
+
+def sigmoid(z):
+    return 1 / (1 + math.exp(-z))
+
+def train(rows, epochs=80, lr=0.15):
+    w, b = 0.0, 0.0
+    for _ in range(epochs):
+        gw = gb = 0.0
+        for xs, y in rows:
+            # 逻辑回归的梯度按样本累加后再取均值，避免批量越大步长越猛。
+            error = sigmoid(w * xs[0] + b) - y
+            gw += error * xs[0]
+            gb += error
+        n = len(rows)
+        w -= lr * gw / n
+        b -= lr * gb / n
+    return w, b
+
+def scores(rows, model):
+    w, b = model
+    # 先累计混淆矩阵再派生指标，确保准确率、精确率与召回率口径一致。
+    tp = fp = fn = tn = 0
+    for xs, y in rows:
+        pred = 1 if sigmoid(w * xs[0] + b) &gt;= 0.5 else 0
+        tp += int(pred == 1 and y == 1)
+        fp += int(pred == 1 and y == 0)
+        fn += int(pred == 0 and y == 1)
+        tn += int(pred == 0 and y == 0)
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return {&quot;accuracy&quot;: (tp + tn) / len(rows), &quot;precision&quot;: precision,
+            &quot;recall&quot;: recall, &quot;f1&quot;: f1}
+
+rows = make_data()
+random.Random(7).shuffle(rows)
+train_rows, test_rows = rows[:42], rows[42:]
+# 空测试集会令准确率分母归零，必须在进入评估前明确失败。
+assert test_rows, &quot;test split must not be empty&quot;
+model = train(train_rows)
+print({k: round(v, 3) for k, v in scores(test_rows, model).items()})</code></pre></div>
+<p><strong>第 3 步｜运行并核对输出</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python r11_ml/train_eval.py</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{&#x27;accuracy&#x27;: 0.778, &#x27;precision&#x27;: 0.6, &#x27;recall&#x27;: 0.6, &#x27;f1&#x27;: 0.6}</code></pre></div>
+<p><strong>第 4 步｜故意改错看坑（真实报错）</strong>：把切分元组里的 <code>rows[42:]</code> 改成 <code>rows[60:]</code>，会立刻触发 <code>AssertionError: test split must not be empty</code>；修法是切分后同时校验训练/测试集非空，并把 F1、少数类召回与准确率一起验收，避免只看准确率。</p>
+<h5 class="sub-h5">Lv2｜进阶升级 + 正规大厂目录结构</h5>
+<p>大厂标准分层目录树：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">ml-baseline/
+├─ data/{raw,split}
+├─ features/scaler.py
+├─ models/linear.json
+├─ evaluation/{metrics,report}
+└─ configs/{toy,prod}.json</code></pre></div>
+<p><strong>关键增量代码（先切分后拟合，堵住泄漏）</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import json
+import math
+
+class Standardizer:
+    def fit(self, rows):
+        # 均值和方差只在训练切片上估计，测试集不能参与预处理拟合。
+        self.mean = sum(row[0][0] for row in rows) / len(rows)
+        variance = sum((row[0][0] - self.mean) ** 2 for row in rows) / len(rows)
+        self.std = math.sqrt(variance) or 1.0
+        return self
+
+    def transform(self, rows):
+        # 只用训练集统计量变换测试集，防止测试数据泄漏。
+        return [([(row[0][0] - self.mean) / self.std], row[1]) for row in rows]
+
+raw = [( [i / 10], 1 if i &gt;= 15 else 0) for i in range(20)]
+train_rows, test_rows = raw[:14], raw[14:]
+scaler = Standardizer().fit(train_rows)
+train_scaled = scaler.transform(train_rows)
+test_scaled = scaler.transform(test_rows)
+report = {&quot;fit_count&quot;: len(train_rows), &quot;test_count&quot;: len(test_rows),
+          &quot;train_mean_after&quot;: round(sum(x[0] for x, _ in train_scaled) / len(train_scaled), 6),
+          &quot;test_mean_after&quot;: round(sum(x[0] for x, _ in test_scaled) / len(test_scaled), 6)}
+print(json.dumps(report, ensure_ascii=False))</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{&quot;fit_count&quot;: 14, &quot;test_count&quot;: 6, &quot;train_mean_after&quot;: 0.0, &quot;test_mean_after&quot;: 2.480695}</code></pre></div>
+<h5 class="sub-h5">Lv3｜准上线加固清单</h5>
+<ul><li>数据边界：先按时间或实体切分，再拟合缩放、特征选择和阈值；记录数据来源与许可。</li><li>可观测：每次训练记录 Seed、数据哈希、特征版本、按类别指标和样本量，日志脱敏。</li><li>稳定性：空数据、单类别、缺失特征要显式报错；模型缺失时回退基线，不返回臆测结果。</li><li>安全：不把个人敏感字段写入模型卡；接口限制批量大小并校验输入类型与范围。</li><li>交付与回滚：固定三种 Seed 评测，CI 检查 F1 下降超过 0.02 即失败，旧模型可一键回切。</li><li>可测验收：3 个 Seed 指标波动 ≤0.02，测试集只使用一次；简历可写“示例目标：用 60 条合成数据搭建防泄漏基线，F1 达 0.60，较多数类基线提升 0.60。”</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
@@ -486,23 +587,22 @@ print(f&quot;准确率={acc:.1f}%  召回率={rec:.1f}%&quot;)</code></pre></div
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-704" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-847" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>业务建模先用清洗后的干净数据跑最简单基线（逻辑回归 / LightGBM），不要跳过数据质量审计直接堆叠深度网络。</li><li>不平衡分类严禁只看 <code>Accuracy</code>，同时盯紧 <code>Precision / Recall / F1 / PR-AUC</code> 与业务误报/漏报成本。</li><li>数据切分必须在任何标准化、缺失值填充与特征选择之前执行，严守时间先后顺序防未来信息穿越。</li></ol>
-<h3 id="sec-6-710" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-6-853" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：把“退款完成时间”等事后字段塞进下单退货预测模型，离线 <code>AUC=0.998</code>，上线当日失效。排查顺序：① 按“预测发生精确时刻”逐列审查时间穿越；② 改用按时间切分验证；③ 用简单基线复核得分合理性。</blockquote>
-<h3 id="sec-6-714" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-6-857" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <ul><li><strong>可视化与启蒙</strong>：Google ML Crash Course、3Blue1Brown 神经网络可视化</li><li><strong>主力建模栈</strong>：VS Code / PyCharm + Jupyter + <code>pandas</code> + <code>scikit-learn</code> + <code>LightGBM</code></li><li><strong>模型仓库安全习惯</strong>：Hugging Face Hub 下载优先 <code>.safetensors</code>，拒绝陌生 <code>.pkl</code></li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：定指标 → 防泄漏切分 → 清洗建强基线 → 看训练/验证曲线判欠拟合过拟合 → 必要时再升级深度学习或 RAG。</blockquote>
-<h3 id="sec-6-723" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-866" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>AUC</code></strong></td><td>Area Under ROC Curve</td><td>分类模型区分能力分（0.5 瞎猜，越接近 1 越好）</td></tr><tr><td><strong><code>RAG</code></strong></td><td>Retrieval-Augmented Generation</td><td>检索增强生成：先搜私域资料再让 AI 照着答，少瞎编</td></tr><tr><td><strong><code>PR</code></strong></td><td>Pull Request</td><td>合并请求：提交代码前请队友审查改动再合入主分支</td></tr><tr><td><strong><code>LLM</code></strong></td><td>Large Language Model</td><td>大语言模型，擅长理解和生成文字与代码</td></tr><tr><td><strong><code>MAE</code></strong></td><td>Mean Absolute Error</td><td>平均绝对误差，预测值和真实值平均差多少</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>VRAM</code></strong></td><td>Video RAM</td><td>显存：决定本地能不能装下某个大模型/出图模型</td></tr><tr><td><strong><code>RMSE</code></strong></td><td>Root Mean Square Error</td><td>均方根误差，对大预测失误惩罚更重</td></tr><tr><td><strong><code>MCP</code></strong></td><td>Model Context Protocol</td><td>让 AI Agent 统一连接外部工具与数据的开放协议</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>GRPO</code></strong></td><td>Group Relative Policy Optimization</td><td>组内相对奖励强化学习方法，用于提升推理能力</td></tr><tr><td><strong><code>vLLM</code></strong></td><td>vLLM</td><td>高并发开源大模型推理引擎</td></tr><tr><td><strong><code>SGLang</code></strong></td><td>Structured Generation Language</td><td>主打高吞吐与结构化输出的大模型推理引擎</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr></tbody></table></div>
-<h3 id="sec-6-743" class="sub-h3">精通级毕业验收项目与交付标准（人工智能与机器学习零基础启蒙（22 课 + 2 附录））</h3>
+<h3 id="sec-6-886" class="sub-h3">精通级毕业验收项目与交付标准（人工智能与机器学习零基础启蒙（22 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。核心检验术语：<code>AUC</code>、<code>RAG</code>、<code>PR</code>、<code>LLM</code>。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ai_ml_zero_v1", "total": 24, "doneKey": "ai_ml_zero_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

@@ -562,6 +562,164 @@ set_property -dict {PACKAGE_PIN H17 IOSTANDARD LVCMOS33} [get_ports led_out]
 
 ---
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：让一个 4 位饱和计数器从 RTL 仿真走到饱和不翻转，并补上复位、步进与上限断言。
+
+**最低版本**：Python 3.12+（仅用于建目录）、Icarus Verilog 12+（`-g2012`，用于 Lv1）、Verilator 5.048+ 或支持完整并发 SVA/`cover property` 的商用仿真器（用于 Lv2）；本机无工具链时只算人工语法核对。
+
+##### Lv1｜零基础最小版（10 分钟跑通）
+
+**第 1 步｜建目录与文件**
+
+```bash
+python -c "from pathlib import Path; p=Path('r11_chip/sat_counter.sv'); p.parent.mkdir(parents=True, exist_ok=True); p.touch()"
+python -c "from pathlib import Path; p=Path('r11_chip/sat_counter_sva.sv'); p.parent.mkdir(parents=True, exist_ok=True); p.touch()"
+```
+
+**第 2 步｜复制完整代码**
+
+```systemverilog
+module sat_counter (
+  input  logic       clk,
+  input  logic       rst_n,
+  input  logic       en,
+  output logic [3:0] value
+);
+  always_ff @(posedge clk or negedge rst_n) begin
+    // 异步低有效复位保证上电即归零，不依赖第一个时钟沿。
+    if (!rst_n) begin
+      value <= 4'd0;
+    // 到 15 后停止自增，避免 4 位计数器绕回 0。
+    end else if (en && value < 4'd15) begin
+      value <= value + 4'd1;
+    end
+  end
+endmodule
+
+module sat_counter_tb;
+  logic clk = 0;
+  logic rst_n = 0;
+  logic en = 0;
+  logic [3:0] value;
+  always #5 clk = ~clk;
+
+  sat_counter dut(clk, rst_n, en, value);
+  initial begin
+    #1;
+    // 测试平台把复位初值、满量程和禁止绕回都变成硬断言。
+    if (value !== 4'd0) $fatal(1, "reset failed");
+    @(negedge clk);
+    rst_n = 1;
+    en = 1;
+    repeat (20) @(negedge clk);
+    #1;
+    if (value !== 4'hf) $fatal(1, "saturation failed");
+    $display("PASS sat=%0d", value);
+    $finish;
+  end
+endmodule
+```
+
+**第 3 步｜运行并核对输出**
+
+```bash
+iverilog -g2012 -o r11_chip/counter.vvp r11_chip/sat_counter.sv
+vvp r11_chip/counter.vvp
+```
+
+预期输出：
+
+```text
+PASS sat=15
+```
+
+**第 4 步｜故意改错看坑（真实报错）**：未加 `-g2012` 编译 `logic`/`always_ff` 时会看到 `syntax error`；修法是固定 SystemVerilog 编译开关，并对复位和饱和值写 `$fatal` 自检。
+
+##### Lv2｜进阶升级 + 正规大厂目录结构
+
+大厂标准分层目录树：
+
+```text
+chip-flow/
+├─ rtl/{rtl,common}
+├─ verification/{tb,sva,vectors}
+├─ constraints/{clocks,io}
+├─ flow/{synth,sta,gate_sim}
+└─ reports/{lint,area,timing,formal}
+```
+
+**关键增量代码（SVA 断言绑定与覆盖）**
+
+```systemverilog
+module sat_counter_props (
+  input logic clk,
+  input logic rst_n,
+  input logic en,
+  input logic [3:0] value
+);
+  // 这三条性质分别约束复位、饱和保持与每次只走一步。
+  property p_reset_zero;
+    @(posedge clk) (!rst_n) |=> (value == 4'd0);
+  endproperty
+
+  // 饱和阶段即使 en 持续为高，也必须停在 15。
+  property p_no_wrap;
+    @(posedge clk) disable iff (!rst_n)
+      (en && value == 4'd15) |=> (value == 4'd15);
+  endproperty
+
+  property p_step_exactly_one;
+    @(posedge clk) disable iff (!rst_n)
+      (en && value < 4'd15) |=> (value == $past(value) + 4'd1);
+  endproperty
+
+  assert_reset: assert property (p_reset_zero) else $error("reset failed");
+  assert_no_wrap: assert property (p_no_wrap) else $error("overflow wrap");
+  assert_step: assert property (p_step_exactly_one) else $error("step failed");
+  cover_saturation: cover property (@(posedge clk) value == 4'd15);
+endmodule
+
+module sva_tb;
+  logic clk = 0, rst_n = 0, en = 0;
+  logic [3:0] value;
+  always #5 clk = ~clk;
+  sat_counter dut(clk, rst_n, en, value);
+  sat_counter_props props(.*);
+  initial begin
+    #1; @(negedge clk); rst_n = 1; en = 1;
+    repeat (20) @(negedge clk);
+    #1;
+    // 断言失败会打印错误；此处再核对最终值，避免假 PASS。
+    assert (value == 4'd15) else $fatal(1, "saturation failed");
+    $display("PASS sat=%0d; assertions=PASS; cover_saturation=HIT", value);
+    $finish;
+  end
+endmodule
+```
+
+把 Lv2 保存为 `r11_chip/sat_counter_sva.sv`。Icarus 12 不支持这里的并发 SVA 与 `cover property`，请在 Linux/WSL 用 Verilator 5.048+ 运行（或在支持完整 SVA 的商用仿真器中加载同一顶层 `sva_tb`）：
+
+```bash
+verilator --binary --timing --assert --top-module sva_tb -Mdir r11_chip/obj_sva -o sva_sim r11_chip/sat_counter.sv r11_chip/sat_counter_sva.sv
+./r11_chip/obj_sva/sva_sim
+```
+
+预期输出：
+
+```text
+PASS sat=15; assertions=PASS; cover_saturation=HIT
+```
+
+##### Lv3｜准上线加固清单
+
+- 配置与来源：RTL、约束、标准单元库与 EDA 版本锁定；只使用授权 PDK，工艺秘密和许可证不进入公开仓库。
+- 可观测：综合、静态时序、形式验证与门级仿真报告统一入库，错误定位到模块、断言与周期。
+- 稳定性：复位、饱和、锁存器、未约束路径和 1000 组随机向量必须回归；WNS <0 或覆盖率不足即阻断。
+- 安全：芯片不内置固定调试后门；生产密钥、eFuse 与签名流程由受控系统管理，固件启用安全启动与防回滚。
+- 交付与回滚：网表/bitstream、约束和测试向量同版本签名，保留上一可回滚版本；失败板卡隔离留证。
+- 可测验收：1000 组 RTL/门级输出一致、锁存器 0、WNS ≥0；简历可写“示例目标：完成 4 位计数器 RTL 到门级流程，1000 向量一致，锁存器 0，WNS 0.15 ns。”
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

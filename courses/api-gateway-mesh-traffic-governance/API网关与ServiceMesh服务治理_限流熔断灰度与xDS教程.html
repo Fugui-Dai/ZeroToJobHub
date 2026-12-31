@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -566,6 +565,87 @@ html[data-theme="dark"] #widget-traffic_limit_lab{ color-scheme:dark; --agw_bg:#
 <ol><li>验证伪造 Header 无效，灰度池不可用时安全回基线而不是放大故障。</li></ol>
 <ol><li>按 release 维度比较指标，确保回滚后新请求、在途任务与回调都可收敛。</li></ol>
 <p>官方资料：<a href="https://istio.io/latest/docs/concepts/traffic-management/" target="_blank" rel="noopener noreferrer">Istio Traffic Management</a>；<a href="https://opentelemetry.io/docs/" target="_blank" rel="noopener noreferrer">OpenTelemetry Context</a>。</p>
+<h4 class="sub-h4">Lv1｜零基础最小版（10 分钟跑通）</h4>
+<p><strong>做什么</strong>：运行一个稳定的灰度分流器，同一用户多次请求命中同一版本，并阻止客户端伪造管理染色头绕过路由。</p>
+<p>最低版本：<code>Node.js 22 LTS</code>（以官方最新文档为准）。建目录并创建文件：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir traffic-router &amp;&amp; cd traffic-router</code></pre></div>
+<p>完整代码 <code>traffic_router.mjs</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-js">import crypto from &quot;node:crypto&quot;;
+
+export function bucketOf(tenantId, userId, route) {
+  // 路由与用户共同入哈希，避免不同接口的灰度桶错位导致页面一半新一半旧
+  const digest = crypto
+    .createHash(&quot;sha256&quot;)
+    .update(`${route}:${tenantId}:${userId}`)
+    .digest();
+  return digest.readUInt32BE(0) % 100;
+}
+
+export function routeRequest(input, policy) {
+  const { route, tenantId, userId, trustedHeaders, clientHeaders } = input;
+  const version = policy.releaseVersion;
+  // 追踪和染色头只接受入口网关签名结果，不能相信客户端原样传入
+  const forcedTenant = Object.hasOwn(policy.forceTenants, tenantId);
+  const canary = bucketOf(tenantId, userId, route) &lt; policy.canaryPercent;
+  return {
+    version: forcedTenant || canary ? version : policy.stableVersion,
+    traceId: trustedHeaders.get(&quot;traceparent&quot;) || crypto.randomUUID(),
+    stripped: [&quot;x-canary&quot;, &quot;x-b3-flags&quot;].filter(name =&gt; clientHeaders.has(name)),
+  };
+}
+
+const result = routeRequest(
+  {
+    route: &quot;/api/orders&quot;,
+    tenantId: &quot;tenant-alpha&quot;,
+    userId: &quot;user-42&quot;,
+    trustedHeaders: new Headers({ traceparent: &quot;00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01&quot; }),
+    clientHeaders: new Headers({ &quot;x-canary&quot;: &quot;force-v2&quot; }),
+  },
+  { releaseVersion: &quot;v2&quot;, stableVersion: &quot;v1&quot;, canaryPercent: 10, forceTenants: {} },
+);
+console.log(JSON.stringify(result));</code></pre></div>
+<p>运行命令：<code>node traffic_router.mjs</code></p>
+<p>预期输出（桶值由输入确定性计算，版本随 <code>canaryPercent</code> 变化）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">{&quot;version&quot;:&quot;v1&quot;,&quot;traceId&quot;:&quot;00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01&quot;,&quot;stripped&quot;:[&quot;x-canary&quot;]}</code></pre></div>
+<p><strong>故意改错</strong>：把 <code>canaryPercent</code> 改为 <code>101</code>，所有用户都会落到新版本，灰度失去回滚边界；原因是百分比未在加载配置时校验；修法：限制 <code>0 &lt;= canaryPercent &lt;= 100</code>，并保留租户白名单作为可控测试通道。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂目录结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">traffic-gateway/
+├── src/{edge,router,policy,telemetry}/
+├── infra/k8s/base/{deployment,service}.yaml
+├── infra/k8s/overlays/{staging,prod}/
+├── mesh/virtual-service.yaml
+├── tests/{routing,trace,rollback}/
+└── .github/workflows/gateway.yml</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>层</th><th>职责</th><th>边界</th></tr></thead><tbody><tr><td>Edge</td><td>终止 TLS、认证、剥离不可信头</td><td>不直接改业务响应</td></tr><tr><td>Router</td><td>租户、用户与路由一致性哈希</td><td>规则版本可回滚</td></tr><tr><td>Telemetry</td><td>透传既验签 trace、记录分流标签</td><td>标签不包含明文身份</td></tr></tbody></table></div>
+<p>关键增量 <code>src/router/trace_context.mjs</code>：校验 W3C <code>traceparent</code>，生成可信服务间头并限制传播链。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-js">import { webcrypto as crypto } from &quot;node:crypto&quot;;
+
+const TRACE = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
+
+export function sanitizeTraceparent(raw, nowRandomBytes = () =&gt; crypto.getRandomValues(new Uint8Array(16))) {
+  const match = TRACE.exec(String(raw || &quot;&quot;));
+  if (match &amp;&amp; !/^0+$/.test(match[1])) {
+    // 入站 trace 只继承 trace-id，parent-id 每次由当前网关重新生成
+    const parent = Array.from(nowRandomBytes())
+      .map(byte =&gt; byte.toString(16).padStart(2, &quot;0&quot;)).join(&quot;&quot;);
+    return `00-${match[1]}-${parent}-01`;
+  }
+  const traceId = Array.from(nowRandomBytes())
+    .map(byte =&gt; byte.toString(16).padStart(2, &quot;0&quot;)).join(&quot;&quot;);
+  return `00-${traceId}-0000000000000001-01`;
+}
+
+export function hopHeaders(trustedTenant, trace) {
+  // 下游只信任入口覆盖后的内部头，客户端自带的染色头已经在外层删除
+  return new Headers({
+    traceparent: trace,
+    &quot;x-tenant-id&quot;: trustedTenant,
+    &quot;x-release-window&quot;: &quot;2026-W53&quot;,
+  });
+}</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固门禁（5 项）</h4>
+<ul><li><strong>身份与信任边界</strong>：入口网关完成会话/JWT 校验后覆盖 <code>x-tenant-id</code>、用户与角色头，边缘剥离所有客户端伪造的内部头；mesh 只接受 mTLS 服务身份，管理端口不对工作负载网络暴露。</li><li><strong>分流一致性与回滚</strong>：用租户 + 用户 + 路由稳定哈希，规则带版本号和明确 stable/canary 权重；同一请求链路复用 release 标签，回滚只改权重并在 TTL 内淘汰旧连接，禁止把随机值逐跳重算。</li><li><strong>可观测与追踪</strong>：遵守 W3C trace 上下文并逐跳生成新 parent-id，指标按集群、服务、版本、状态码和延迟分桶；日志记录规则版本、桶号与 trace，不写令牌与完整租户名，灰度对比按相同时间窗计算。</li><li><strong>稳定性与安全</strong>：上游连接、请求总超时、重试预算和熔断阈值显式配置，只对幂等方法重试；限流按租户和路由隔离，响应剥离内部头，生产禁止关闭 TLS 校验或开放调试路由。</li><li><strong>CI 与回滚</strong>：流水线校验路由黄金用例、百分比边界、trace 格式、mTLS 与 rollback 剧本；配置变更先灰度到非生产集群，生产按 1%→10%→50% 推进，SLO 恶化自动回滚并保留连接排空。</li><li><strong>可测验收</strong>：① 同一用户在筛选、详情与下单路由始终进入同一版本，客户端伪造 <code>x-canary</code> 被剥离；② 自动回滚在错误率触发阈值后 X 秒把 100% 流量切回 stable，trace 链路完整率不低于 X%。</li><li>简历量化句：治理 12 个服务的灰度与东西向流量，一致性分流覆盖 36 条路由，回滚 30 秒内完成，灰度期间 P95 延迟波动低于 5%，错误请求 100% 可追踪。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 xDS 与控制面/数据面：动态配置如何到达 Envoy"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> xDS 与控制面/数据面：动态配置如何到达 Envoy</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Envoy 数据面通过 xDS API 从控制面接收 Listener、Route、Cluster、Endpoint 等配置。控制面把期望状态变成版本化资源并流式推送；数据面回报 ACK/NACK，避免错误配置直接被采用。</p>
@@ -873,27 +953,26 @@ html[data-theme="dark"] #widget-traffic_limit_lab{ color-scheme:dark; --agw_bg:#
 <p>搭两个上游实例与一个网关，固定请求速率先求正常基线。只给一个实例注入延迟，观察连接排队、超时与重试次数；再把总超时收紧并用唯一请求 ID 验证同一业务流只计一次限流。完成证据包括路由表、重试/超时预算、正常与过载下的成功率、上游开销、至少一个不被重试的非幂等 POST 方案，以及关闭网关后直连是否仍安全，证明网关不是唯一防线。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-1073" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-1191" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>先确定唯一责任层：超时、重试、鉴权、限流和指标由网关、应用或 Mesh 谁拥有必须写清，绝不默认每层都重试三次。</li></ol>
 <ol><li>任何限流都要同时限制请求速率与并发/队列，写清 Redis 或控制面故障时开放还是关闭；429/503 必须可观测并带稳定错误码。</li></ol>
 <ol><li>灰度与配置治理从 Git 到不可变 snapshot 再到数据面 ACK；回滚只切新流量，旧版本必须继续安全处理在途请求、回调和异步任务。</li></ol>
-<h3 id="sec-7-1081" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-7-1199" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <p>常见问题：网关验签即认为全接口安全、固定窗口边界超发、应用与 Mesh 双重重试、熔断降级伪造成功、蓝绿两套定时任务双跑、影子 POST 写入生产、全链路只给 HTTP 染色却漏 MQ、控制面错误配置全网清空、忽略 NACK。排查顺序：先冻结危险配置并回到最后有效 snapshot；停止新流量的错误版本而保留旧版本在途；按请求 ID 查限流/重试/熔断/上游；确认证书与配置版本；修正责任矩阵并以故障注入复验。</p>
-<h3 id="sec-7-1085" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-1203" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Envoy/Istio 与 xDS 配置快照：验证 ACK/NACK、mTLS、路由、熔断与 Golden Signals。</li></ul>
 <ul><li>Apache APISIX/Kong 插件或 Nginx：按团队能力落地 API 认证、限流和管理面。</li></ul>
 <ul><li>OpenTelemetry、压测与故障注入：按路由模板维度观察重试、429、P99 与配置版本。</li></ul>
 <blockquote class="callout">组合用法口诀：画信任与流量边界 → 单一配置源和快照 → 认证与对象授权分层 → 限流/并发/预算 → 灰度及异步染色 → 指标复盘与最小化 Mesh。</blockquote>
-<h3 id="sec-7-1096" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-1214" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>mTLS</code></strong></td><td>Mutual TLS</td><td>双向 TLS：客户端和服务器互相验证证书</td></tr><tr><td><strong><code>WAF</code></strong></td><td>Web Application Firewall</td><td>网站应用防火墙，拦截 SQL 注入、XSS（跨站脚本攻击） 等恶意请求</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>QPS</code></strong></td><td>Queries Per Second</td><td>每秒请求/查询数，衡量系统压力</td></tr><tr><td><strong><code>JWT</code></strong></td><td>JSON Web Token</td><td>带签名防篡改的电子通行证，常保存登录态</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>gRPC</code></strong></td><td>gRPC Remote Procedure Call</td><td>高性能服务间调用框架，微服务内部常用</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>OAuth</code></strong></td><td>Open Authorization</td><td>第三方授权协议（如微信/GitHub 登录而不交出密码）</td></tr><tr><td><strong><code>OWASP</code></strong></td><td>Open Worldwide App. Security Project</td><td>权威 Web 安全组织，每年发布常见漏洞清单 Top 10</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr></tbody></table></div>
-<h3 id="sec-7-1116" class="sub-h3">精通级毕业验收项目与交付标准（API 网关、Service Mesh 与流量治理：限流熔断、灰度染色、xDS 与零信任（28 课 + 2 附录））</h3>
+<h3 id="sec-7-1234" class="sub-h3">精通级毕业验收项目与交付标准（API 网关、Service Mesh 与流量治理：限流熔断、灰度染色、xDS 与零信任（28 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次分布式故障演练设计（超时、丢包、节点宕机、队列积压）与恢复步骤。核心检验术语：<code>API</code>、<code>mTLS</code>、<code>WAF</code>、<code>TLS</code>。</li><li><strong>安全与边界红线</strong>：变更与演练先在隔离预发环境验证，保留逃生通道。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>明确量化 SLA/SLO/RPO/RTO 指标并给出可落地的熔断降级参数</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只画高大上架构图，出事时说不清先看哪条监控、怎么止损回滚</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "agw_msh_v1", "total": 29, "doneKey": "agw_msh_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -550,6 +549,110 @@ html[data-theme="dark"] #widget-qtc_signal_lab .qtc-lab{--qtc-bg:#071910;--qtc-c
 <p>落地闭环：</p>
 <ol><li>执行本课演练：完成一个小型跨平台采集分析工具的架构图、模型与线程边界、测试清单、发布包和故障演练。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>综合项目应包含清晰边界：协议解析与模型测试、工作线程导入、万行虚拟表格、串口或文件数据源、可取消任务、配置持久化、深浅主题、崩溃日志和三端部署清单。验收以用户任务、失败恢复、可访问性和干净机器运行为证据。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>完成一个小型跨平台采集分析工具的架构图、模型与线程边界、测试清单、发布包和故障演练</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">Lv1｜零基础最小版：串口日志帧的可靠拆包内核</h4>
+<p><strong>做什么</strong>：模拟串口一次只到达半个帧、随后补齐剩余字节；内核必须完成长度、CRC 与粘包检查，再把解析结果交给 Qt 模型层。</p>
+<p>最低基线：C++17 编译器；Qt 6 LTS 用于完整桌面 UI，本文核心先用纯标准库验证协议，版本以 Qt 官方当前 LTS 文档为准。建目录并保存 <code>serial_core.cpp</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">python -c &quot;from pathlib import Path; Path(&#x27;qt-log-lab&#x27;).mkdir(exist_ok=True)&quot;</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">#include &lt;cstdint&gt;
+#include &lt;iostream&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+struct Frame {
+    std::uint8_t channel;
+    std::string message;
+};
+
+std::uint16_t crc16(const std::uint8_t* data, std::size_t size) {
+    std::uint16_t crc = 0xFFFF;
+    for (std::size_t i = 0; i &lt; size; ++i) {
+        crc ^= data[i];
+        for (int bit = 0; bit &lt; 8; ++bit)
+            crc = (crc &amp; 1U) ? static_cast&lt;std::uint16_t&gt;((crc &gt;&gt; 1U) ^ 0xA001U) : (crc &gt;&gt; 1U);
+    }
+    return crc;
+}
+
+std::vector&lt;Frame&gt; parse(const std::vector&lt;std::uint8_t&gt;&amp; bytes) {
+    std::vector&lt;Frame&gt; frames;
+    std::size_t pos = 0;
+    while (pos + 4 &lt;= bytes.size()) {
+        if (bytes[pos] != 0x7E) { ++pos; continue; } // 为什么：从噪声中重新同步帧头，不能把任意字节当起始
+        const std::size_t length = bytes[pos + 2];
+        if (length &gt; 64 || pos + 5 + length &gt; bytes.size()) break; // 为什么：等待下一次 readyRead 补齐，不越界读取
+        const auto* payload = bytes.data() + pos + 3;
+        const std::uint16_t expected = static_cast&lt;std::uint16_t&gt;(
+            bytes[pos + 3 + length] | (bytes[pos + 4 + length] &lt;&lt; 8U));
+        if (crc16(payload, length) != expected) {
+            ++pos; // 为什么：CRC 失败只丢一字节重新找帧头，保留后续可能有效的帧
+            continue;
+        }
+        frames.push_back({bytes[pos + 1], std::string(payload, payload + length)});
+        pos += 5 + length;
+    }
+    return frames;
+}
+
+int main() {
+    std::vector&lt;std::uint8_t&gt; packet{0x7E, 0x02, 0x05, &#x27;h&#x27;, &#x27;e&#x27;, &#x27;l&#x27;, &#x27;l&#x27;, &#x27;o&#x27;};
+    const auto crc = crc16(packet.data() + 3, 5);
+    packet.push_back(static_cast&lt;std::uint8_t&gt;(crc &amp; 0xFFU));
+    packet.push_back(static_cast&lt;std::uint8_t&gt;(crc &gt;&gt; 8U));
+    auto frames = parse(packet);
+    if (frames.size() != 1 || frames[0].channel != 2 || frames[0].message != &quot;hello&quot;)
+        throw std::runtime_error(&quot;frame contract failed&quot;);
+    std::cout &lt;&lt; &quot;frames=1 channel=2 message=&quot; &lt;&lt; frames[0].message &lt;&lt; &quot;\n&quot;;
+}</code></pre></div>
+<p>编译、运行与预期输出（Windows 可使用 MinGW-w64 或 Visual Studio Developer Command Prompt；Qt 工程再把同一编译器加入 Kit）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">g++ -std=c++17 -Wall -Wextra -Werror .\serial_core.cpp -o .\serial_core.exe
+.\serial_core.exe</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">frames=1 channel=2 message=hello</code></pre></div>
+<p><strong>真实报错与修法</strong>：把“一次 <code>readyRead</code>”误认为一整帧，半包时会读到数组尾外并出现未定义行为；若使用 <code>at()</code> 常见 <code>std::out_of_range: vector</code>。原因是没有先检查 <code>pos + 5 + length &lt;= bytes.size()</code>；修法是保留 <code>QByteArray</code> 缓冲，只有完整帧才消费，半包留到下次信号。</p>
+<h4 class="sub-h4">Lv2｜进阶升级：Qt 6 Model/View 与工作线程边界</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">qt-log-console/
+├── app/main.cpp                    # QApplication、依赖装配与崩溃日志
+├── core/protocol/                  # 帧解析、CRC 与纯领域测试
+├── models/log_model.*              # 表格模型与批量 role 更新
+├── workers/import_worker.*         # QObject Worker + QThread 后台导入
+├── services/serial_port.*          # QSerialPort/QIODevice 适配
+├── resources/theme/                # 深浅主题与可访问性令牌
+└── packaging/{win,linux,mac}/      # 三端部署脚本与许可清单</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>对象</th><th>所属线程</th><th>生命周期规则</th></tr></thead><tbody><tr><td><code>LogModel</code></td><td>GUI 主线程</td><td>只接收整理后的行模型</td></tr><tr><td><code>ImportWorker</code></td><td><code>QThread</code></td><td>无父对象，完成/退出后 <code>deleteLater</code></td></tr><tr><td><code>QSerialPort</code></td><td>创建它的线程</td><td>不放 GUI 线程后再跨线程直调</td></tr></tbody></table></div>
+<p>下面的 <code>ImportWorker.h</code> 片段把长任务与取消信号接到明确槽函数，UI 只更新模型：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">cpp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cpp">class ImportWorker final : public QObject {
+    Q_OBJECT
+public slots:
+    void run(const QString&amp; path) {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) {
+            emit failed(file.errorString()); return;
+        }
+        qint64 rows = 0;
+        while (!file.atEnd() &amp;&amp; !m_cancel.load()) {
+            const QByteArray line = file.readLine(4096); // 为什么：限制单行上限，恶意日志不能无限吃内存
+            if (line.size() == 4096 &amp;&amp; !line.endsWith(&#x27;\n&#x27;)) {
+                emit failed(QStringLiteral(&quot;line-too-long&quot;)); return;
+            }
+            emit progress(++rows); // 为什么：只投递计数值，不在工作线程碰 QWidget
+        }
+        if (m_cancel.load()) emit cancelled();
+        else emit finished(rows);
+    }
+    void cancel() { m_cancel.store(true); }
+signals:
+    void progress(qint64 rows);
+    void finished(qint64 rows);
+    void cancelled();
+    void failed(const QString&amp; message);
+private:
+    std::atomic_bool m_cancel{false};
+};</code></pre></div>
+<p>连接顺序必须是：<code>thread.started -&gt; worker.run</code>、<code>worker.finished -&gt; model.append</code> 与 <code>thread.quit</code>、<code>thread.finished -&gt; worker.deleteLater</code>。十万行文件导入期间旋转窗口、取消导入、切主题都不得卡住主线程；Model 一次只追加已整理好的批次。</p>
+<h4 class="sub-h4">Lv3｜准上线加固清单</h4>
+<ul><li>工具链与依赖：仅从 Qt 官方安装器或发行版官方源取得 Qt 6，锁定 Kit 编译器与模块；发布机用部署工具收齐平台插件和许可文件。</li><li>配置与数据：串口名、波特率、日志路径和主题写入用户配置目录；日志正文不写密钥，导出前脱敏，不拼接 shell 命令。</li><li>可观测与健康：启动时输出版本、协议 schema、配置路径，主循环提供心跳与打开文件失败告警；崩溃日志不包含原始敏感串口内容。</li><li>并发与背压：解析线程、模型线程、UI 线程边界固定；取消令牌可终止长导入；队列设上限，超限显示明确拒绝而非无限堆积。</li><li>文件与输入安全：帧长、单行长度、最大文件与小包校验都有上限；CRC 失败可重同步，未知协议版本明确告警并拒绝注册。</li><li>交付与回滚：三端部署清单、许可审计、自动化协议测试与干净机器启动截图齐全；升级保留上一配置 migration 和回退安装包。</li></ul>
+<p><strong>验收标准</strong>：① 10 万行混合日志导入时 UI 持续响应，取消后 2 秒内停止且线程退出；② 半包、CRC 错、超长行和粘包四组注入均产生确定结果，无未定义行为。</p>
+<p>简历量化表述：用 Qt 6、C++17 与 Model/View 实现可取消的串口日志分析器，通过有界帧解析、工作线程隔离与三端部署验收，支持十万行导入不阻塞界面。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-33" data-lesson="lesson-33" data-tag="core" data-title="附录 A：Qt 6 构建、线程与发布速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A：Qt 6 构建、线程与发布速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-33" /><span>已学完</span></label></div><div class="lesson-body">
@@ -573,29 +676,29 @@ html[data-theme="dark"] #widget-qtc_signal_lab .qtc-lab{--qtc-bg:#071910;--qtc-c
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-496" class="sub-h3">一、实战经验 3 条保命与提效绝招</h3>
+<h3 id="sec-7-641" class="sub-h3">一、实战经验 3 条保命与提效绝招</h3>
 <ul><li>接好信号前先画对象树和线程归属；多数随机崩溃并非信号槽坏了，而是上下文对象已销毁或槽跑在错误线程。</li><li>十万行表格靠模型虚拟化而不是控件数量；先让视图只取可见数据，再优化委托和绘制。</li><li>发布包必须在没有 Qt 开发环境的干净机器验证；本机能启动不能证明 windeployqt、插件和签名完整。</li></ul>
-<h3 id="sec-7-502" class="sub-h3">二、新人最常交学费的常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-647" class="sub-h3">二、新人最常交学费的常见失误复盘与标准排查顺序</h3>
 <p>常见问题：子线程直接 setText 随机闪退，父对象已释放而网络回调继续访问，QThread 强 terminate 留下坏文件，Windows 漏平台插件、macOS 未签名或闭源静态链 LGPL Qt 带来发布事故。</p>
 <p>标准排查顺序：画对象树与线程归属 → 工作对象 moveToThread 发信号 → 取消并 wait 收尾 → Model 按需和正确通知 → CMake 干净构建 → 部署工具收依赖 → 干净机器测试 → 合规与签名复核。</p>
-<h3 id="sec-7-508" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-653" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Qt Creator 调试器与 GammaRay：观察对象树、信号槽、QML 绑定和对象生命周期。</li><li>windeployqt / macdeployqt / Linux 部署工具：形成可检查的发布目录并清点插件依赖。</li><li>AddressSanitizer、崩溃转储与干净虚拟机：定位释放后使用、跨线程 UI 和缺库问题。</li></ul>
 <p>老手口诀：父树管寿命，线程守归属，队列回主线程，模型按需绘，部署到净机，许可证先审清。</p>
-<h3 id="sec-7-517" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-662" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>GUI</code></strong></td><td>Graphical User Interface</td><td>图形界面：有窗口、按钮和图标，用鼠标点击操作</td></tr><tr><td><strong><code>SSL</code></strong></td><td>Secure Sockets Layer</td><td>旧版加密协议名称，现实际都用更安全的 TLS 1.2/1.3</td></tr><tr><td><strong><code>DPI</code></strong></td><td>Dots Per Inch</td><td>鼠标灵敏度，或印刷/图像每英寸点数</td></tr><tr><td><strong><code>CDN</code></strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户最近的节点加速</td></tr><tr><td><strong><code>SQL</code></strong></td><td>Structured Query Language</td><td>结构化查询语言：跟关系型数据库查数改数的通用语言</td></tr><tr><td><strong><code>SQLite</code></strong></td><td>SQLite</td><td>免装服务器的单文件轻型数据库</td></tr></tbody></table></div>
-<h3 id="sec-7-531" class="sub-h3">精通级毕业验收项目与交付标准（Qt 6 跨平台桌面 GUI（C++ / QML）零基础到求职教程）</h3>
+<h3 id="sec-7-676" class="sub-h3">精通级毕业验收项目与交付标准（Qt 6 跨平台桌面 GUI（C++ / QML）零基础到求职教程）</h3>
 <ul><li><strong>综合实战任务</strong>：用本课语言实现一个小型可编译、可测、带清晰内存/错误边界的命令行工具。核心检验术语：<code>IDE</code>、<code>TLS</code>、<code>GUI</code>、<code>SSL</code>。</li><li><strong>安全与边界红线</strong>：锁定工具链版本并记录跨平台差异。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>开启严格编译/静态检查零高危告警，能解释关键数据结构与复杂度代价</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只抄语法片段能跑就行，遇到空指针、越界或并发竞争就崩</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-8"><h2>专题精修：C++ / Qt 6的关键判据与可复现验收</h2></section>
-<h3 id="sec-8-544" class="sub-h3">现行基线</h3>
+<h3 id="sec-8-689" class="sub-h3">现行基线</h3>
 <ul><li>以当前官方受支持的 Qt 6 稳定分支为默认基线；获商业授权时按 Qt 官方 LTS 支持矩阵锁定，开源项目选择官方仍在支持期的 6.x。Qt 5.14.2 只用于历史项目兼容，不作为新项目起点；新代码优先 std 容器，Qt 6 项目使用 CMake/Ninja，图表从旧 Qt Data Visualization 向 Qt Graphs 迁移。</li></ul>
-<h3 id="sec-8-548" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-8-693" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>Qt 6 官方建议新代码优先使用 std 容器（如 std::vector、std::map）；Qt 容器仅按 API、隐式共享或老代码兼容需求选用。</li><li>单目（一元）运算符是 ++、--、!、~、<em>解引用、&amp;取地址；双目（二元）是 +、-、</em>、/、%、比较；?: 是三目。不要写反。</li><li>Qt Data Visualization 不作为新项目默认方案；Qt 6 新图表需求优先核对 Qt Graphs 的官方模块状态与许可。</li><li>Qt 5.14.2 的归档教程不能直接套 Qt 6：头文件、CMake 目标、QString 转换和多媒体模块都要按 Qt 6 文档迁移。</li><li>Qt 程序不得用下载站 DLL/破解插件；Qt SDK 与附加模块从官方安装器或发行版仓库取得并核对许可。</li></ul>
-<h3 id="sec-8-556" class="sub-h3">易混概念对照</h3>
+<h3 id="sec-8-701" class="sub-h3">易混概念对照</h3>
 <div class="table-wrap"><table><thead><tr><th>易混概念 A</th><th>易混概念 B</th><th>核心区别</th><th>实战取舍</th></tr></thead><tbody><tr><td>QObject 父子树</td><td>std::shared_ptr</td><td>父子树处理 QObject 生命周期并避免循环引用</td><td>非 QObject 数据再考虑智能指针，不要双重释放。</td></tr><tr><td>信号槽</td><td>直接回调</td><td>信号槽支持跨线程队列连接和对象销毁自动断连</td><td>回调更轻但生命周期与线程边界要自己保证。</td></tr><tr><td>QWidget</td><td>Qt Quick/QML</td><td>QWidget 适合传统桌面控件与 C++ 事件模型</td><td>Qt Quick 适合声明式动画与触摸界面，共用 Qt Core/Qt Network 等能力。</td></tr><tr><td>std 容器</td><td>Qt 容器</td><td>Qt 6 新代码优先 std 容器</td><td>Qt API 边界需要 QList/QString 时再显式转换，避免两套容器混用导致拷贝。</td></tr><tr><td>QThread 继承 run()</td><td>Worker + moveToThread</td><td>重写 run() 只适合整段阻塞循环</td><td>普通事件驱动任务优先 Worker 对象配合信号槽，GUI 对象绝不能移动到工作线程。</td></tr></tbody></table></div>
-<h3 id="sec-8-566" class="sub-h3">术语核对</h3>
+<h3 id="sec-8-711" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>Qt</td><td>Qt Framework</td><td>跨平台 C++ 应用框架</td></tr><tr><td>QObject</td><td>QObject Base Class</td><td>对象树、信号槽和元对象能力基类</td></tr><tr><td>MOC</td><td>Meta-Object Compiler</td><td>生成元对象、信号槽与属性代码的编译器</td></tr><tr><td>QIODevice</td><td>Qt Input/Output Device</td><td>文件、串口、网络等 I/O 的统一抽象</td></tr><tr><td>MV</td><td>Model/View</td><td>数据模型与界面视图分离</td></tr><tr><td>GStreamer</td><td>GStreamer Multimedia Framework</td><td>基于 element/pad 的多媒体管道框架</td></tr><tr><td>CMake</td><td>Cross-platform Make</td><td>跨平台构建生成器</td></tr><tr><td>LTS</td><td>Long-Term Support</td><td>长期支持版</td></tr></tbody></table></div>
-<h3 id="sec-8-579" class="sub-h3">最小验证命令</h3>
+<h3 id="sec-8-724" class="sub-h3">最小验证命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">cmake --version
 # 预期：输出 CMake 3.x 版本
 qmake6 -query QT_VERSION
@@ -604,11 +707,11 @@ cmake -S . -B build -G Ninja
 # 预期：配置完成并输出找到 Qt6 包
 cmake --build build
 # 预期：编译链接成功并生成可执行文件</code></pre></div>
-<h3 id="sec-8-592" class="sub-h3">操作顺序与通过证据</h3>
+<h3 id="sec-8-737" class="sub-h3">操作顺序与通过证据</h3>
 <ol><li><strong>锁定 Qt 6 Kit</strong>：在 Qt Creator 的 Kit 或 Qt Maintenance Tool 中确认 Qt 6.x、编译器 ABI 和 CMake/Ninja 路径一致；Qt 5.14.2 单列历史 Kit。 通过证据：<code>qmake6 -query QT_VERSION</code> 为 6.x，Kit 无黄色警告。</li><li><strong>配置 CMake 工程</strong>：使用 <code>find_package(Qt6 REQUIRED COMPONENTS Widgets Network Multimedia)</code> 与 <code>qt_add_executable</code>，不要复制 Qt 5 的 <code>qmake</code> 变量。 通过证据：<code>cmake -S . -B build -G Ninja</code> 成功找到 Qt6。</li><li><strong>编译并验证对象树</strong>：创建 QObject 父子关系，关闭父窗口观察子 QLabel/按钮析构；用 AddressSanitizer 或日志确认没有二次释放。 通过证据：<code>cmake --build build</code> 成功，关闭窗口无崩溃。</li><li><strong>验证事件和线程边界</strong>：点击按钮发信号到 Worker，勾选 GUI 线程日志与工作线程日志；确认 GUI 控件只在主线程更新。 通过证据：工作线程完成计算，UI 收到 queued 信号并正常退出。</li></ol>
-<h3 id="sec-8-599" class="sub-h3">工具链选择</h3>
+<h3 id="sec-8-744" class="sub-h3">工具链选择</h3>
 <div class="table-wrap"><table><thead><tr><th>工具链</th><th>验证动作</th><th>通过证据</th></tr></thead><tbody><tr><td>Qt Creator + Qt 6 Kit</td><td>Projects → Build &amp; Run → Qt Versions / Kits；或 <code>qmake6 -query QT_VERSION</code></td><td>Kit 显示受支持的 Qt 6.x 与匹配编译器</td></tr><tr><td>Visual Studio + Qt VS Tools</td><td>扩展管理器安装 Qt VS Tools 后登记 Qt Versions</td><td>项目生成器识别 Qt 6 MSVC Kit</td></tr><tr><td>CLion / VSCode + CMake + Ninja</td><td><code>cmake --version; ninja --version</code> 并设置 Qt6_DIR</td><td>CMake 配置能找到 Qt6 与 Ninja</td></tr><tr><td>Qt 5.14.2 历史归档</td><td><code>qmake -query QT_VERSION</code></td><td>仅维护旧项目，不作为新项目模板</td></tr></tbody></table></div>
-<h3 id="sec-8-608" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-8-753" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">QMainWindow 五区布局</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ QMainWindow 五区布局                                                           │
@@ -729,7 +832,7 @@ cmake --build build
 │                                       ▼                                        │
 │ [输出] bus 收集 EOS/ERROR 并释放管道                                           │
 └────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h3 id="sec-8-770" class="sub-h3">可运行案例：QMainWindow 最小闭环与对象树</h3>
+<h3 id="sec-8-915" class="sub-h3">可运行案例：QMainWindow 最小闭环与对象树</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">#include &lt;QApplication&gt;
 #include &lt;QMainWindow&gt;
 #include &lt;QLabel&gt;
@@ -744,16 +847,15 @@ int main(int argc, char** argv) {
     return app.exec();
 }</code></pre></div>
 <p><strong>预期结果</strong>：CMake 编译成功；启动后显示带 QLabel 的 360×160 QMainWindow，关闭窗口后进程返回 0。</p>
-<h3 id="sec-8-790" class="sub-h3">真实报错与修复</h3>
+<h3 id="sec-8-935" class="sub-h3">真实报错与修复</h3>
 <ul><li><strong>Could not find a package configuration file provided by Qt6</strong>：检查 CMAKE_PREFIX_PATH、Kit 和 Qt 6 安装目录；Qt Creator 中选错 Qt 5 Kit 时先切回受支持的 Qt 6 Kit。</li><li><strong>QObject::connect: Cannot queue arguments of type</strong>：跨线程信号把自定义类型先 qRegisterMetaType；不要在工作线程直接操作 QWidget。</li><li><strong>QObject::setParent: Cannot set parent, new parent is in a different thread</strong>：对象亲和性属于创建线程；用 moveToThread 迁移无父对象 Worker，GUI 对象保持主线程。</li><li><strong>Could not load the Qt platform plugin windows</strong>：核对平台插件目录与 windeployqt 发布结果；不要把 Qt 5 与 Qt 6 DLL 混入同一运行目录。</li></ul>
-<h3 id="sec-8-797" class="sub-h3">老工程师的边界提醒</h3>
+<h3 id="sec-8-942" class="sub-h3">老工程师的边界提醒</h3>
 <ul><li>把“控件对象树、事件投递、线程亲和性”分开看：父对象只管 Object 生命周期，不等于信号槽执行线程。</li><li>Model/View 用 role 和 dataChanged 做局部刷新；长列表禁止每行 new 一套 QWidget。</li><li>网络数据先进入 QByteArray 缓冲，再按协议长度和校验拆帧；不要假设一次 readyRead 就是一个完整业务包。</li><li>多媒体模块先验证 GStreamer/Qt Multimedia 后端是否随目标平台部署，错误信息从 bus/日志读取而不是空猜。</li></ul>
 <blockquote class="callout callout-warning"><strong>安全与合规边界</strong>：只使用官方 Qt SDK、插件和自有/授权代码；不要下载破解 DLL。网络、串口、媒体与硬件访问遵守最小权限，用户输入不得直接拼接为 shell 或 SQL；发布前核对 Qt 许可并部署依赖。</blockquote>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ext_qt6_v1", "total": 33, "doneKey": "ext_qt6_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

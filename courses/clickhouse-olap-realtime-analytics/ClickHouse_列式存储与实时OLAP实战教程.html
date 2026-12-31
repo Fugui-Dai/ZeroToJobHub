@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -483,6 +482,108 @@ html[data-theme="dark"] .ckh_btn { color:#06130c; }
 <ol><li>用一套真实或合成数据完成从建表、批量导入、预聚合到看板的闭环。</li><li>录制 3 个故障实验：小批写入、Keeper/副本不可用、备份恢复或表结构迁移。</li><li>准备 5 分钟答辩，主动说明成本、限制、监控和下一步，不把 POC 说成生产事实。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：回答“ClickHouse 什么都能做”“副本就是备份”“FINAL 加上就万事大吉”这类绝对化结论会被边界追问击穿；展示证据与局限更有说服力。</blockquote>
 <p><strong>验收证据：</strong> 能端到端讲清一个 OLAP 系统的选型、性能、正确性、安全与恢复，并用指标支撑。 答辩材料包含架构图、DDL、基准、故障日志、恢复对账和风险清单。</p>
+<h4 class="sub-h4">Lv1｜零基础最小版（ClickHouse SQL）</h4>
+<p><strong>做什么</strong>：建一张按天分区的本地事件表，写入多渠道订单事件并查出每日 GMV、独立用户与累计 GMV；版本与 SQL 方言以 ClickHouse 官方当前 LTS/文档为准。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir -p clickhouse-olap &amp;&amp; cd clickhouse-olap
+clickhouse-client --version</code></pre></div>
+<p>保存为 <code>events.sql</code>，通过 <code>clickhouse-client --multiquery &lt; events.sql</code> 在隔离实验库执行：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- MergeTree 按事件时间分区，便于按天裁剪并安全淘汰历史分区
+DROP TABLE IF EXISTS events_local;
+CREATE TABLE events_local (
+  event_time DateTime(&#x27;UTC&#x27;),
+  event_date Date MATERIALIZED toDate(event_time),
+  order_id String,
+  user_id UInt64,
+  channel LowCardinality(String),
+  status LowCardinality(String),
+  amount_cents UInt64
+)
+ENGINE = MergeTree
+PARTITION BY toYYYYMM(event_date)
+ORDER BY (event_date, channel, order_id);
+
+-- 样例覆盖成功、退款与待支付，避免把 GMV 口径写成“全部事件”
+INSERT INTO events_local
+  (event_time, order_id, user_id, channel, status, amount_cents)
+VALUES
+  (&#x27;2026-12-01 09:00:00&#x27;, &#x27;O-1&#x27;, 101, &#x27;app&#x27;,  &#x27;PAID&#x27;,    12000),
+  (&#x27;2026-12-01 10:00:00&#x27;, &#x27;O-2&#x27;, 102, &#x27;web&#x27;,  &#x27;PAID&#x27;,     8000),
+  (&#x27;2026-12-01 11:00:00&#x27;, &#x27;O-3&#x27;, 101, &#x27;app&#x27;,  &#x27;REFUND&#x27;,   3000),
+  (&#x27;2026-12-02 09:00:00&#x27;, &#x27;O-4&#x27;, 103, &#x27;mini&#x27;, &#x27;PAID&#x27;,     5000),
+  (&#x27;2026-12-02 10:00:00&#x27;, &#x27;O-5&#x27;, 102, &#x27;app&#x27;,  &#x27;PENDING&#x27;,  7000);
+
+WITH paid AS (
+  SELECT event_date, order_id, user_id, channel, amount_cents
+  FROM events_local
+  WHERE status = &#x27;PAID&#x27;
+)
+SELECT event_date,
+       channel,
+       sum(amount_cents) / 100.0 AS gmv_yuan,
+       uniqExact(user_id) AS buyers,
+       sum(sum(amount_cents)) OVER (
+         PARTITION BY channel
+         ORDER BY event_date
+         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+       ) / 100.0 AS running_gmv_yuan
+FROM paid
+GROUP BY event_date, channel
+ORDER BY channel, event_date;</code></pre></div>
+<p>预期输出（四行聚合结果）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">2026-12-01  app   120.0  1  120.0
+2026-12-02  app    70.0  1  190.0
+2026-12-02  mini   50.0  1   50.0
+2026-12-02  web    80.0  1   80.0</code></pre></div>
+<p><strong>故意改错看坑</strong>：误把 <code>PENDING</code> 也纳入 <code>WHERE status = &#x27;PAID&#x27;</code> 条件，GMV 会凭空多出 70 元。原因是事件时间不等于确认收入时间；修法：先定义原子指标口径，再在聚合前用状态过滤，并对账到订单明细。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">olap-platform/
+├── models/
+│   ├── raw/                 # 不可变事实与 Source
+│   ├── staging/             # 状态清洗与去重
+│   └── marts/               # GMV、留存等稳定指标
+├── materialized-views/      # 增量聚合与迟到事件补偿
+├── partitions/
+│   ├── ttl.yaml             # 分层保留与冷热迁移
+│   └── policy.sql           # 分区淘汰边界
+├── ingestion/               # Kafka/批导入与死信
+├── dashboards/              # 指标口径与数据新鲜度
+└── tests/                   # 小样本对账与重复事件回归</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>分层</th><th>职责</th><th>失败边界</th></tr></thead><tbody><tr><td><code>models/</code></td><td>用 staging 与 marts 固化指标口径和去重规则</td><td>口径未对账不得直接对外报数</td></tr><tr><td><code>materialized-views/</code></td><td>增量聚合热数据，迟到事件回明细表重算</td><td>聚合结果与明细对账不一致须回退重算</td></tr><tr><td><code>partitions/ttl.yaml</code></td><td>按时间分区淘汰与冷热分层</td><td>误删热分区或超保留期须从冷备恢复</td></tr></tbody></table></div>
+<p>增量物化视图只保存每批聚合结果，迟到事件仍由明细表重算修正：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- 明细表是权威来源，ReplacingMergeTree 以 order_id 保留最新事件版本
+CREATE TABLE paid_order_latest
+(
+  order_id String,
+  version UInt64,
+  paid_at DateTime(&#x27;UTC&#x27;),
+  channel LowCardinality(String),
+  user_id UInt64,
+  amount_cents UInt64
+)
+ENGINE = ReplacingMergeTree(version)
+ORDER BY order_id;
+
+-- 小时物化视图只加速大屏，必须同时暴露查询时间与版本延迟
+CREATE MATERIALIZED VIEW paid_hourly_mv
+ENGINE = SummingMergeTree
+ORDER BY (hour, channel)
+AS
+SELECT toStartOfHour(paid_at) AS hour,
+       channel,
+       count() AS paid_orders,
+       sum(amount_cents) AS gmv_cents
+FROM paid_order_latest
+GROUP BY hour, channel;
+
+SELECT hour, channel, sum(paid_orders), sum(gmv_cents)
+FROM paid_hourly_mv
+GROUP BY hour, channel
+ORDER BY hour, channel;</code></pre></div>
+<p>预期输出包含 <code>paid_orders</code> 与 <code>gmv_cents</code>，且同一 <code>order_id</code> 更新版本后，大屏重算应与明细查询一致。</p>
+<h4 class="sub-h4">Lv3｜准上线加固清单（Production Readiness Gate）</h4>
+<ul><li class="task-item"><label><input type="checkbox" /> <span><strong>配置隔离</strong>：连接地址、账号、TLS 证书与 Kafka 凭据走环境变量/密钥中心，DDL 不包含真实口令。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>可观测</strong>：记录导入延迟、迟到事件、坏行数、查询耗时与分区大小；<code>trace_id</code> 贯穿接入到看板刷新，用户标识脱敏。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>稳定性</strong>：批量导入有大小/并发上限和重试，消费重复事件靠版本与幂等键收敛；查询设超时与扫描行数门禁。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>安全底线</strong>：按库/表/列授予只读或写入角色，传输和磁盘加密；参数化查询并隔离租户，禁止把所有事件暴露给单一大屏账号。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>容量与生命周期</strong>：按天分区、按层 TTL；监控 merge、part 数与磁盘水位，扩容前先验证排序键和稀疏索引命中。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>发布回滚</strong>：指标模型先影子运行并与旧口径对账；新表/视图通过版本化 SQL 发布，异常切回旧模型且保留原始明细。</span></label></li></ul>
+<p><strong>可测验收</strong>：① 样例事件重复导入 3 次后，按订单去重的 GMV 与明细对账差异为 0；② 注入迟到 2 小时事件后，小时视图与明细回算结果一致。</p>
+<p>简历量化表述：建设 1 套 ClickHouse 分区事实表与物化视图，统一 GMV 状态口径并以版本去重收敛重复事件，实现迟到事件可回算和指标零差异对账。</p>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
@@ -556,24 +657,23 @@ html[data-theme="dark"] .ckh_btn { color:#06130c; }
 <p>列式分析适合大量追加和少数维度聚合，不适合逐行更新与跨行强事务。先按常见过滤排序键裁剪块，再考虑物化视图预聚合；每加视图都核对源数据迟到、去重与回填成本。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-784" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-7-923" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，先问“查询要读哪些列、哪些分区、哪些 granule”，再选排序键与分区；不要先建表再靠调参救火。第二，写入必须批量、可背压、可幂等重放，<code>system.parts</code>/<code>system.merges</code> 是比“没有报错”更早的报警。第三，实时正确性靠版本、watermark、物化视图对账与迟到处理，不靠 FINAL 包治百病。第四，Keeper、副本、独立备份分层治理，恢复演练通过前不要说系统可容灾。</p>
-<h3 id="sec-7-788" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-927" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车：单条 INSERT 打爆 Part；按 user_id 分 1 万个区；用 ORDER BY 展示排序；把所有列都加 Zstd 导致 CPU 饱和；Kafka→ClickHouse 重放产生重复；物化视图改 SQL 后历史仍错；Keeper 掉线造成副本只读；误把副本当备份。救火先查 <code>system.query_log</code>/<code>system.parts</code>/<code>system.merges</code>/<code>system.replicas</code> 与磁盘/Keeper 指标，按“确认影响窗口→暂停写入/调整批次→保留坏 Part 与日志→修复结构与口径→全量对账→恢复流量”的顺序处理。</p>
-<h3 id="sec-7-792" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-931" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱用 <code>clickhouse-client</code>、<code>EXPLAIN indexes=1</code>、<code>system.query_log</code>、<code>system.parts</code>、<code>system.merges</code>、<code>system.replicas</code>、<code>system.clusters</code>、Keeper 指标、受控备份/恢复、对象存储 TTL 策略与版本化 Schema。</p>
 <p>口诀：列少读、批大写、键先定、分区稳、去重有版本、物料有水位、发布先演练、副本不等于备份。带徒弟时让他分别制造一次小 Part、一次低效查询与一次恢复缺口，并用原始指标复盘到根因，才算从“会写 SQL”走到“能守平台”。</p>
 <p>完成标准：按列扫描有证据，写入有界且可背压，聚合有水位和对账，副本有队列，备份能恢复，发布有回滚。</p>
-<h3 id="sec-7-801" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-940" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>CDC</code></strong></td><td>Change Data Capture</td><td>变更数据捕获：盯数据库日志实时同步改动到下游</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>OLAP</code></strong></td><td>Online Analytical Processing</td><td>分析型查询：扫海量历史数据做汇总报表</td></tr><tr><td><strong><code>OLTP</code></strong></td><td>Online Transaction Processing</td><td>交易型数据库：扛下单/扣款等高频小事务</td></tr><tr><td><strong><code>RBAC</code></strong></td><td>Role-Based Access Control</td><td>基于角色的权限控制：权限挂角色，人进角色</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>UUID</code></strong></td><td>Universally Unique Identifier</td><td>随机生成的全局唯一编号，多机生成也不易撞车</td></tr><tr><td><strong><code>SLO</code></strong></td><td>Service Level Objective</td><td>团队内部的稳定性目标（比 SLA 留缓冲）</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>WAL</code></strong></td><td>Write-Ahead Logging</td><td>预写日志：改数据前先写顺序日志，防断电丢数据</td></tr><tr><td><strong><code>SSD</code></strong></td><td>Solid State Drive</td><td>固态硬盘：无机械转动部件，读写快静音，系统和软件首选装它上面</td></tr><tr><td><strong><code>SLA</code></strong></td><td>Service Level Agreement</td><td>对外承诺的服务可用率合同（如 <code>99.9%</code>）</td></tr></tbody></table></div>
-<h3 id="sec-7-821" class="sub-h3">精通级毕业验收项目与交付标准（ClickHouse 列式存储与实时 OLAP 实战：MergeTree、物化视图、副本分片与平台治理（30 课 + 2 附录））</h3>
+<h3 id="sec-7-960" class="sub-h3">精通级毕业验收项目与交付标准（ClickHouse 列式存储与实时 OLAP 实战：MergeTree、物化视图、副本分片与平台治理（30 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：<code>TTL</code>、<code>CDC</code>、<code>TLS</code>、<code>OLAP</code>。</li><li><strong>安全与边界红线</strong>：内网隔离部署，设内存上限与防雪崩随机过期。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把缓存当唯一真相来源，或自动提交位移导致故障丢消息</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ckh_olp_v1", "total": 32, "doneKey": "ckh_olp_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

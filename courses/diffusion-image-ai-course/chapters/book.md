@@ -478,6 +478,140 @@ sha256sum ./flux1-schnell-fp8.safetensors
 
 ---
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：在 5 个一维亮点上运行确定性噪声调度，观察前向加噪的均方误差逐步变大，再用“已知噪声”验证反向公式。
+
+**最低版本**：Python 3.12+，仅用标准库；下表是公式教学，不冒充完整图像生成模型。
+
+##### Lv1｜零基础最小版（10 分钟跑通）
+
+**第 1 步｜建目录与文件**
+
+```bash
+python -c "from pathlib import Path; p=Path('r11_diffusion/noise_schedule.py'); p.parent.mkdir(parents=True, exist_ok=True); p.touch()"
+```
+
+**第 2 步｜复制完整代码**
+
+```python
+import math
+import random
+
+TARGET = [-0.8, -0.2, 0.3, 0.9, 1.2]
+STEPS = 5
+
+def cosine_alpha_bar(step, total=STEPS):
+    # 余弦调度把末端信噪比压得更平滑，避免最后一步突变。
+    progress = (step + 0.5) / total
+    return math.cos((progress * math.pi / 2)) ** 2
+
+def noisy_sample(value, noise, alpha_bar):
+    # 前向扩散：保留 sqrt(alpha_bar) 的原始信号，再加入已知系数噪声。
+    return alpha_bar ** 0.5 * value + (1 - alpha_bar) ** 0.5 * noise
+
+rng = random.Random(42)
+noise = [rng.uniform(-1.0, 1.0) for _ in TARGET]
+
+for step in range(STEPS):
+    # 固定同一份噪声逐步计算，便于把每个调度点直接做回归比较。
+    alpha = cosine_alpha_bar(step)
+    noisy = [noisy_sample(x, e, alpha) for x, e in zip(TARGET, noise)]
+    mse = sum((x - y) ** 2 for x, y in zip(noisy, TARGET)) / len(TARGET)
+    print(f"forward step={step} alpha_bar={alpha:.3f} mse={mse:.3f}")
+
+alpha = cosine_alpha_bar(STEPS - 1)
+last = [noisy_sample(x, e, alpha) for x, e in zip(TARGET, noise)]
+recovered = [(x - (1 - alpha) ** 0.5 * e) / alpha ** 0.5
+             for x, e in zip(last, noise)]
+error = max(abs(a - b) for a, b in zip(recovered, TARGET))
+# 反向公式若漏掉 sqrt，误差会越过数值容差并立即暴露。
+if error > 1e-9:
+    raise AssertionError(f"oracle reverse mismatch: {error}")
+print(f"oracle_reverse_max_error={error:.8f}")
+```
+
+**第 3 步｜运行并核对输出**
+
+```bash
+python r11_diffusion/noise_schedule.py
+```
+
+预期输出：
+
+```text
+forward step=0 alpha_bar=0.976 mse=0.009
+forward step=1 alpha_bar=0.794 mse=0.080
+forward step=2 alpha_bar=0.500 mse=0.231
+forward step=3 alpha_bar=0.206 mse=0.471
+forward step=4 alpha_bar=0.024 mse=0.797
+oracle_reverse_max_error=0.00000000
+```
+
+**第 4 步｜故意改错看坑（真实报错）**：把最后一步的 `alpha ** 0.5` 改为直接乘 `alpha`，会触发 `AssertionError: oracle reverse mismatch`；修法是统一用 `sqrt(alpha_bar)` 与 `sqrt(1-alpha_bar)`，让公式错误在生成前就失败。
+
+##### Lv2｜进阶升级 + 正规大厂目录结构
+
+大厂标准分层目录树：
+
+```text
+image-lab/
+├─ configs/{scheduler,guardrails}
+├─ pipelines/{diffusion,scoring}
+├─ evals/{cases,reports}
+├─ outputs/{seed42,seed42-control}
+└─ scripts/run_manifest.py
+```
+
+**关键增量代码（可复现清单与授权门禁）**
+
+```python
+import hashlib
+import json
+from pathlib import Path
+
+def fingerprint(config):
+    # 只哈希排序后的业务字段，保证同一配置跨进程得到稳定运行号。
+    raw = json.dumps(config, sort_keys=True, ensure_ascii=False).encode()
+    return hashlib.sha256(raw).hexdigest()[:16]
+
+def approve_run(config, weight_license, persona_consent):
+    errors = []
+    # 许可证、肖像同意和 Seed 任一不合法都要 fail-closed，不能先出图再补审。
+    if weight_license != "apache-2.0":
+        errors.append("weight_license_not_allowlisted")
+    if not persona_consent:
+        errors.append("persona_consent_missing")
+    if not (1 <= config.get("seed", -1) <= 2 ** 32 - 1):
+        errors.append("seed_out_of_range")
+    return {"allowed": not errors, "errors": errors,
+            "run_id": fingerprint(config)}
+
+config = {"model": "synthetic-teaching", "seed": 42, "cfg": 4.5,
+          "steps": 20, "loras": []}
+decision = approve_run(config, "apache-2.0", True)
+Path("r11_diffusion/run.json").write_text(
+    # 清单与判定一起落盘，复现时能追溯当时采用的授权结论。
+    json.dumps({**config, **decision}, ensure_ascii=False, indent=2),
+    encoding="utf-8")
+print(decision)
+```
+
+预期输出：
+
+```text
+{'allowed': True, 'errors': [], 'run_id': '2b7b6d739b4307ce'}
+```
+
+##### Lv3｜准上线加固清单
+
+- 配置与授权：固定模型/权重哈希、提示词版本和 Seed；权重许可证、肖像授权缺失时直接拒绝运行。
+- 可观测：生成清单记录 CFG、步数、耗时、失败样本；日志不写用户私密提示词与上传原图。
+- 稳定性：固定 Seed 做回归对照，GPU OOM 时降低批大小或拒绝任务，不静默改参数。
+- 内容安全：按业务白名单审核输入与输出，涉及真人肖像、商标或敏感题材必须转人工复核。
+- 交付与回滚：保存 `run_manifest.json` 与对照图，CI 比对哈希和预算；异常可回滚到上一模型版本。
+- 可测验收：4 个 Seed 的 12 份记录均能复算哈希，未授权权重/肖像样本拦截率 100%；简历可写“示例目标：建立 12 组扩散模型可复现清单，版权与肖像校验覆盖 100%，异常 15 分钟内回滚。”
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

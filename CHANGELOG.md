@@ -28,6 +28,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 - Fixed active favorite star (`#ff9f0a` / `#1d1d1f`, `8.19:1`) and completed mind-map badge (`#047857` / `#fff`, `5.48:1`) contrast failures.
 - Removed mismatched background image preview from theme `a` (极简纯白) swatch card.
 
+## [1.0.14] - 2026-12-31
+
+### Added
+- **2 Zero-Dependency Starter Projects** (`projects/`):
+  - `projects/sql-ledger-analytics-starter/` (`5` files, `20.5 KB`): SQLite double-entry ledger, T+1 reconciliation SQL, and window-function reports; cross-linked into `sql-zero-to-pro`, `billing-ledger-reconciliation-fin-core`, `wechat-alipay-payment-course`, and `backend-business-patterns-course`.
+  - `projects/mini-http-api-go-starter/` (`4` files, `12.0 KB`): pure Go stdlib `net/http` with `/healthz`, token-bucket rate limit, request ID JSON logs, timeout, and graceful shutdown; cross-linked into `go-backend-course`, `api-grpc-graphql-course`, `high-concurrency-net-io-course`, and `distributed-systems-consensus-course`.
+- **Round 10 Capstone Deliverables (`158 / 158`, PM `PASS`)**: appended compact discipline-typed `#### 毕业最小交付` cards across all `158` missing/weak native courses (`0` cross-course duplicate paragraphs across `>=3` courses).
+- **Round 11 + Round 12 Full `199 / 199` Native Tech Course 3-Tier Code Walkthroughs (PM `PASS`)**:
+  - Upgraded `R11` (`77` courses) and `R12` (`122` courses) so **all `199 / 199` native tech courses** now feature **`Lv1` runnable beginner code (with Chinese comments, exact run commands, expected output & real error/fix) → `Lv2` industry-standard layered directory tree + incremental engineering code → `Lv3` production readiness gate + STAR resume metric**.
+  - Verified `0` real `TODO`/omission placeholders, `0` hardcoded secrets, `0` cross-course duplicate code blocks (`>=3` courses), `0` broken `../` links, `0` mirror tampering, `329` exact `<figure class="ztjh-inline-illus">`, `353` origin cards, and `72` open `ztjh-deepdive` blocks.
+- **Permanent Authoring Standard Updated**: added Section 10 ("速懂五拍法 + 难点拆解 + 防术语炸弹 + 毕业最小交付") to `docs/COURSE_AUTHORING_STANDARD.md`.
+
+### Changed
+- **Round 9 Concise Clarity & De-Walling Overhaul (`171` courses, PM `PASS`)**: restructured dense prose walls into scannable bullets/tables/subheadings while preserving all code, safety redlines (`220V/380V`, `RDP Level 2`, `BKIN`, `3.3V`, `12356`, disclaimers): full-hub native `wall_lessons` **`430 → 25` (-94.2%)**, `huge_p (≥280c)` **`202 → 17` (-91.6%)**, `long_p (≥180c)` **`4,036 → 380` (-90.6%)**, `slow_open` **`1,268 → 59` (-95.3%)**, `unsplit` **`974 → 187` (-80.8%)**.
+- **Baseline Docs Sync**: updated `README.md`, `AGENTS.md`, and `CHANGELOG.md` to verified live baseline (`353` courses, `43` tracks, `70` roadmaps, `11,432` lessons, `8` runnable starter projects, `102.11 MB`, `catalog.js?v=784c35ab`).
+
+### Fixed
+- **ESP32-IDF `panel_budget.cpp` Bandwidth Formula Bug**: fixed `frame_ms` in `esp32-idf-lvgl-iot-firmware-course` (`chapters/book.md` + HTML) from multiplying by `protocol_efficiency` to dividing by effective bytes/sec (`bus_mhz * 1e6 * protocol_efficiency`), clarifying 8-bit parallel byte-clock units (`1-bit SPI` ÷ 8) and updating expected outputs (`9.79ms → 13.55ms PASS`, `32.64ms → 45.18ms FAIL`).
+
 ## [1.0.13] - 2026-12-31
 
 ### Added

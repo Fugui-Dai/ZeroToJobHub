@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -184,6 +183,95 @@ r();
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 分布式 NewSQL 趋势简介：TiDB / CockroachDB"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 分布式 NewSQL 趋势简介：<code>TiDB</code> / <code>CockroachDB</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
 <p>如果公司业务真的大到了单机 MySQL/PG 彻底扛不住、且既想要 <strong>“自动水平扩缩容”</strong> 又想要 <strong>“跨分片强一致 ACID 事务 + 标准 SQL 协议”</strong>（不想人肉维护痛不欲生的 ShardingSphere 分片路由代码！），重点关注两款标杆 <strong>NewSQL</strong>：</p>
 <ul><li><strong><code>TiDB</code></strong>（PingCAP 开源，高度兼容 <strong>MySQL</strong> 协议，HTAP 混合交易分析能力强）；</li><li><strong><code>CockroachDB</code></strong>（高度兼容 <strong>PostgreSQL</strong> 协议，主打全球多区域强一致容灾）。</li><li><strong>理性提醒</strong>：分布式 NewSQL 虽然省掉手写分片，但<strong>跨节点网络延迟通常高于单机库（单次小点查慢 2–5ms）且最低集群硬件成本较高</strong>——中小体量别跟风乱上。</li></ul>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：为 SaaS 订单设计“租户 + 分桶”复合分片键，验证 1200 条订单不会把大租户塞进单分片，再演练双写迁移、逐批校验与安全回切。</p>
+<p><strong>Lv1｜零基础最小版</strong></p>
+<p><strong>要求</strong>：Python 3.11+，只用标准库。先建目录：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">mkdir sharding-lab
+cd sharding-lab</code></pre></div>
+<p>保存为 <code>shard_plan.py</code>。先用 16 个逻辑桶拆开同一租户的大流量，再把桶映射到 4 个物理分片：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from collections import Counter
+import hashlib
+
+SHARDS = 4
+BUCKETS = 16
+SLOTS = 64
+
+def bucket_of(order_id: str) -&gt; int:
+    return int(order_id.rsplit(&quot;-&quot;, 1)[-1]) % BUCKETS
+
+def slot_of(tenant_id: str, bucket: int) -&gt; int:
+    key = f&quot;{tenant_id}#{bucket}&quot;.encode(&quot;utf-8&quot;)  # 先组租户与桶键再做哈希，保证同一路由输入稳定
+    return int.from_bytes(hashlib.sha256(key).digest()[:4], &quot;big&quot;) % SLOTS
+
+def shard_for(tenant_id: str, order_id: str) -&gt; str:
+    bucket = bucket_of(order_id)
+    slot = slot_of(tenant_id, bucket)
+    shard_no = slot * SHARDS // SLOTS  # 把 64 个虚拟槽均匀映射到 4 个物理分片，减少迁移粒度
+    return f&quot;shard-{shard_no}&quot;
+
+orders: list[tuple[str, str]] = []
+for index in range(900):
+    orders.append((&quot;tenant-hot&quot;, f&quot;ORD-{index}&quot;))  # 构造单租户热点样本，专门验证路由不会把流量压到一片
+for tenant_no in range(3):
+    for index in range(100):
+        orders.append((f&quot;tenant-{tenant_no}&quot;, f&quot;ORD-{1000 + tenant_no * 100 + index}&quot;))
+
+counts = Counter(shard_for(tenant, order_id) for tenant, order_id in orders)
+max_share = max(counts.values()) / len(orders)
+for shard in sorted(counts):
+    print(shard, counts[shard], f&quot;{counts[shard] / len(orders):.3f}&quot;)
+print(f&quot;orders={len(orders)} max_share={max_share:.3f}&quot;)
+if max_share &gt; 0.35:  # 最大分片占比超 35% 就失败，防止只追求有结果而忽略热点
+    raise RuntimeError(&quot;hot_shard_detected&quot;)</code></pre></div>
+<p><strong>运行</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">python shard_plan.py</code></pre></div>
+<p><strong>预期输出</strong>（4 行分片计数与占比后跟总计）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">shard-0 271 0.226
+shard-1 234 0.195
+shard-2 384 0.320
+shard-3 311 0.259
+orders=1200 max_share=0.320</code></pre></div>
+<p><strong>真实报错</strong>：若为了省事只按 <code>tenant_id</code> 做哈希，大租户 900 条订单会全部落到同一个物理分片，检查条件触发 <code>RuntimeError: hot_shard_detected</code>。原因是分片键基数太小且分布倾斜；<strong>修法</strong>：把高频租户拆成 <code>tenant_id + 桶号</code> 复合键，保留租户内聚查询的同时把写入分散到多个 slot，再根据增长预拆桶。</p>
+<p><strong>Lv2｜进阶升级</strong></p>
+<p><strong>目录</strong>（路由、迁移、校验、回切与容量记录独立，任何阶段都能停）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">sharding-lab/
+├── routing/router.py
+├── migration/dual_write.py
+├── migration/verify_batch.py
+├── migration/rollback.py
+├── bench/hotspot.py
+└── runbook.md</code></pre></div>
+<p>双写迁移先用 10 条小批验证，再扩大批次；新写同时落旧库与新库，比较归一化 JSON 的规范哈希，不一致就停止切读。关键增量如下：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import json
+
+def normalize(row: dict[str, object]) -&gt; bytes:
+    return json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(&quot;,&quot;, &quot;:&quot;)).encode(&quot;utf-8&quot;)  # 先规范 JSON 字段顺序与分隔符，再做字节级双写比对
+
+def migrate_batch(rows: list[dict[str, object]], old_store: dict[str, dict],
+                  new_store: dict[str, dict]) -&gt; dict[str, int]:
+    written = 0
+    mismatched = 0
+    for row in rows:
+        key = str(row[&quot;order_id&quot;])
+        old_store[key] = dict(row)  # 先写旧库副本，确保失败前旧链路仍可继续服务
+        new_store[key] = dict(row)
+        written += 1
+        if normalize(old_store[key]) != normalize(new_store[key]):  # 每个迁移批次立即比较新旧记录，不把不一致带到下一批
+            mismatched += 1
+    if mismatched:  # 发现任何不一致就抛出并停止推进，便于按批次回退
+        raise RuntimeError(f&quot;dual_write_mismatch:{mismatched}&quot;)
+    return {&quot;written&quot;: written, &quot;mismatched&quot;: 0}
+
+old_store: dict[str, dict] = {}
+new_store: dict[str, dict] = {}
+batch = [{&quot;order_id&quot;: f&quot;ORD-{i}&quot;, &quot;tenant&quot;: &quot;tenant-hot&quot;, &quot;amount_cents&quot;: i * 100}
+         for i in range(1, 11)]
+print(migrate_batch(batch, old_store, new_store))
+print(&quot;verified=&quot;, all(normalize(old_store[k]) == normalize(new_store[k]) for k in old_store))</code></pre></div>
+<p>切读前暂停旧库写入并追平增量；回切时反向同步新增数据，不能只把路由开关拨回去。每批记录 <code>batch_id</code>、最大主键、差异数与检查点，迁移工具必须可重入。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li><code>.env.example</code> 只声明各分片连接别名与批次大小，数据库账号、对象存储密钥走密钥管理并加入 <code>.gitignore</code>；校验脚本不打印完整订单和个人信息。</li><li>每次请求带 <code>request_id</code> 与迁移批次号，JSON 日志记录分片、slot、延迟、冲突和差异类型；<code>/healthz</code> 查进程，readiness 检查路由表版本与迁移状态。</li><li>下游请求设超时，双写失败按业务幂等键重试并进入补偿日志；停写窗口内先禁止新写入、等待在途事务，<code>SIGTERM</code> 保存最后检查点，绝不带着未知增量切换。</li><li>路由表只接受已签名版本，复合键组成不可被用户输入改写；每个存储连接最小权限，查询使用参数绑定，迁移校验和及时清理临时导出，避免越权与 PII 扩散。</li><li>CI 跑热点倾斜、批次中途失败、重复写入、校验不一致、回切和路由表滚动发布；固定数据库与迁移工具版本，先灰度 1% 读流量，异常立即回滚但保留双写。</li><li><strong>验收 1</strong>：1200 条订单最大分片占比 32.0%，低于 35% 热点红线，同一租户可拆分到多个 slot，任一单条路由结果可重复。<strong>验收 2</strong>：注入一条字段差异后双写批次立即停止并报告数量；修复后重跑 10 条全部通过，旧库与新库逐键哈希一致。</li><li><strong>简历</strong>：为高倾斜租户设计复合分片键与 16 逻辑桶路由，实现双写迁移、批次校验和可重入回切，以热点占比与差异告警保证无损扩容。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>附录 A：主流存储引擎容量与延迟量级速查</h2></section>
 <ul><li><strong>Redis</strong>：内存 µs–1ms，适合热点缓存/会话/计数器（注意成本与淘汰策略）。</li><li><strong>MySQL / PG</strong>：NVMe 索引读 1–10ms，单机稳妥支撑千万级行数（取决于索引与内存命中率）。</li><li><strong>S3 / OSS / MinIO</strong>：高吞吐几十–百毫秒首字节，单对象可达 TB 级，成本远低于数据库硬盘。</li><li><strong>ClickHouse</strong>：列存扫数亿行聚合百毫秒级，但<strong>严禁高频单行 UPDATE/DELETE</strong>！</li></ul>
@@ -302,23 +390,22 @@ for n in (100, 10_000, 50_000):
 <p>用一篇帖子与评论演示嵌入和引用的选择：帖子页需要一次读全评论时受限嵌入，无限增长评论则分页引用。设定租户+时间+ID 的复合键，测最近一页查询、单用户写、一个租户突增三类负载，记录分区倾斜与读扩展。完成证据包括访问模式表、一次页面请求实际读写量、重复创建幂等、删除后引用清理、跨分区查询退化和一次分片迁移演练；若建模后需要全库扫描才能回答核心页面，回到模型修改而非加机器。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-5-310" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-5-437" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>数据库扩容不要跳级！按顺序榨干前一步：<strong>慢 SQL 与索引 → Redis 缓存 → 升级 SSD/内存 → 历史冷热归档分区 → 读写分离 → 最后才是水平分库分表！</strong></li><li>图片、视频、PDF 绝不进 MySQL <code>BLOB</code>！统一丢对象存储并用 <strong>服务端签预签名 URL 让客户端直传</strong>，省掉业务服务器双倍带宽。</li><li>MongoDB 复合索引牢记 <strong>ESR 法则（等值 → 排序 → 范围）</strong>；单个文档绝不能无限 <code>push</code> 评论突破 <code>16MB</code> 上限。</li></ol>
-<h3 id="sec-5-315" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-5-442" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <blockquote class="callout">⚠️ 常见问题：把强事务财务账本硬塞进 MongoDB 导致对账灾难、对象存储桶设成公共读泄露百万用户身份证、没想好分片键就强行分库分表查询全变广播。排查顺序：① 先查公网桶 ACL 立即改私有 + 预签名 URL 访问；② 能垂直拆库和加读写分离绝不早分表；③ 分片键必贴合最核心高频查询。</blockquote>
-<h3 id="sec-5-318" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-5-445" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>MinIO（本地 Docker 1 分钟起 100% S3 兼容对象存储联调）</li><li>MongoDB Compass / explain("executionStats")（一眼抓全表扫描 <code>COLLSCAN</code>）</li><li>pgvector / ClickHouse（先评估能否少维护一套中间件）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：关系/财务账本守 PostgreSQL/MySQL → 大文件放 S3/MinIO 私有桶 → 文档/日志/时序/向量各归其位并用冷热归档控存储成本。</blockquote>
-<h3 id="sec-5-326" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-5-453" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>S3</code></strong></td><td>Simple Storage Service</td><td>对象存储协议标准，用来存图片、视频和备份</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>SSD</code></strong></td><td>Solid State Drive</td><td>固态硬盘：无机械转动部件，读写快静音，系统和软件首选装它上面</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>HNSW</code></strong></td><td>Hierarchical Navigable Small World</td><td>向量库最常用的高速近邻搜索索引</td></tr><tr><td><strong><code>ACID</code></strong></td><td>Atomicity, Consistency, Isolation, Durability</td><td>数据库事务四大铁律：要么全成要么全回滚</td></tr><tr><td><strong><code>UUID</code></strong></td><td>Universally Unique Identifier</td><td>随机生成的全局唯一编号，多机生成也不易撞车</td></tr><tr><td><strong><code>NoSQL</code></strong></td><td>Not Only SQL</td><td>非关系型数据库统称（Redis/MongoDB 等）</td></tr><tr><td><strong><code>NVMe</code></strong></td><td>Non-Volatile Memory Express</td><td>固态硬盘高速通信协议，比老式 SATA 快数倍</td></tr><tr><td><strong><code>CDN</code></strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户最近的节点加速</td></tr><tr><td><strong><code>CDC</code></strong></td><td>Change Data Capture</td><td>变更数据捕获：盯数据库日志实时同步改动到下游</td></tr><tr><td><strong><code>XSS</code></strong></td><td>Cross-Site Scripting</td><td>跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>SVG</code></strong></td><td>Scalable Vector Graphics</td><td>矢量图格式：无限放大不模糊，适合图标 Logo</td></tr></tbody></table></div>
-<h3 id="sec-5-346" class="sub-h3">精通级毕业验收项目与交付标准（NoSQL、对象存储与海量数据架构：MongoDB / S3・MinIO / 时序库 / 向量库 / 分库分表）</h3>
+<h3 id="sec-5-473" class="sub-h3">精通级毕业验收项目与交付标准（NoSQL、对象存储与海量数据架构：MongoDB / S3・MinIO / 时序库 / 向量库 / 分库分表）</h3>
 <ul><li><strong>综合实战任务</strong>：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：<code>S3</code>、<code>TTL</code>、<code>SSD</code>、<code>JSON</code>。</li><li><strong>安全与边界红线</strong>：内网隔离部署，设内存上限与防雪崩随机过期。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把缓存当唯一真相来源，或自动提交位移导致故障丢消息</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "be_nosql_v1", "total": 17, "doneKey": "be_nosql_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

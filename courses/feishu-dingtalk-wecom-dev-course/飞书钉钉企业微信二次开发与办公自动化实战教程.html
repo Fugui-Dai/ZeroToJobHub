@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -445,6 +444,70 @@ WHERE instance_code = :instance_code
 ├── config/                # 路由规则 YAML（不含任何真实密钥）
 └── .env.example           # 环境变量清单与说明</code></pre></div>
 <blockquote class="callout callout-warning"><strong>生产避坑</strong>：从第一天起就把 <code>adapters/</code> 与 <code>workflows/</code> 解耦。未来公司即便从飞书切到钉钉、或合并两家子公司的企微租户，核心状态机、告警规则与权限逻辑几乎一行不用改，只需新增或切换一个 Adapter。</blockquote>
+<h4 class="sub-h4">Lv1｜零基础最小版</h4>
+<p>做什么：验证办公平台机器人回调的签名、时间窗与事件幂等，防止伪造请求和重复审批。</p>
+<p>最低版本：Python 3.11+。建文件：<code>python -c &quot;from pathlib import Path; Path(&#x27;callback_gate.py&#x27;).write_text(&#x27;&#x27;, encoding=&#x27;utf-8&#x27;)&quot;</code>。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import hmac
+import hashlib
+import json
+import time
+
+SECRET = b&quot;REPLACE_WITH_ENV_SECRET&quot;
+body = b&#x27;{&quot;event_id&quot;:&quot;evt-7&quot;,&quot;type&quot;:&quot;approval_updated&quot;,&quot;status&quot;:&quot;approved&quot;}&#x27;
+timestamp = str(int(time.time()))
+
+def sign(secret: bytes, ts: str, raw: bytes) -&gt; str:
+    # 把时间戳和原始请求体一起签名，改任何一个字节都会导致验签失败
+    return hmac.new(secret, ts.encode() + b&quot;.&quot; + raw, hashlib.sha256).hexdigest()
+
+signature = sign(SECRET, timestamp, body)
+received = {&quot;timestamp&quot;: timestamp, &quot;signature&quot;: signature, &quot;body&quot;: body}
+
+# 先验时间窗再验签，过期重放即使签名正确也不能进入审批状态机
+assert abs(int(time.time()) - int(received[&quot;timestamp&quot;])) &lt;= 300, &quot;timestamp_expired&quot;
+expected = sign(SECRET, received[&quot;timestamp&quot;], received[&quot;body&quot;])
+assert hmac.compare_digest(expected, received[&quot;signature&quot;]), &quot;bad_signature&quot;
+event = json.loads(received[&quot;body&quot;])
+# 只接受白名单事件类型，未知回调不能悄悄改变租户配置
+assert event[&quot;type&quot;] in {&quot;approval_updated&quot;, &quot;message_received&quot;}, &quot;unsupported_event&quot;
+assert event[&quot;status&quot;] in {&quot;approved&quot;, &quot;rejected&quot;}, &quot;invalid_status&quot;
+print({&quot;gate&quot;: &quot;PASS&quot;, &quot;event_id&quot;: event[&quot;event_id&quot;], &quot;status&quot;: event[&quot;status&quot;]})</code></pre></div>
+<p>运行：<code>python callback_gate.py</code>。预期输出：<code>{&#x27;gate&#x27;: &#x27;PASS&#x27;, &#x27;event_id&#x27;: &#x27;evt-7&#x27;, &#x27;status&#x27;: &#x27;approved&#x27;}</code>。</p>
+<p>真实报错：修改 <code>body</code> 中 <code>approved</code> 后仍使用旧签名会报 <code>AssertionError: bad_signature</code>；原因：签名覆盖原始字节；修法：从原始请求体重新计算签名，不能解析 JSON 后重序列化再验签。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">office-bot/
+├── adapters/{feishu,dingtalk,wecom}/
+├── app/{webhook,approval,alerts,knowledge}/
+├── core/{state_machine,policies,idempotency}/
+├── stores/{sqlite,outbox,audit}/
+├── evals/{signature,replay,cross_tenant}/
+└── ops/{metrics,healthz,runbook}/</code></pre></div>
+<p>增量层把回调事件和待发送消息放进同一事务的 outbox，保证“已审批”不会因通知失败而丢失。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import sqlite3
+
+def approve_with_outbox(db: sqlite3.Connection, event_id: str) -&gt; None:
+    # 状态变化和待发送通知同事务提交，崩溃后不会只完成一半
+    with db:
+        changed = db.execute(
+            &quot;UPDATE approval SET status=&#x27;approved&#x27; &quot;
+            &quot;WHERE event_id=? AND status=&#x27;pending&#x27;&quot;, (event_id,)).rowcount
+        if changed != 1:
+            raise RuntimeError(&quot;duplicate_or_unknown_transition&quot;)
+        db.execute(&quot;INSERT INTO outbox(event_id, payload) VALUES (?, ?)&quot;,
+                   (event_id, &#x27;{&quot;type&quot;:&quot;approval_notice&quot;}&#x27;))
+
+db = sqlite3.connect(&quot;:memory:&quot;)
+db.execute(&quot;CREATE TABLE approval(event_id TEXT PRIMARY KEY, status TEXT)&quot;)
+db.execute(&quot;CREATE TABLE outbox(event_id TEXT PRIMARY KEY, payload TEXT)&quot;)
+db.execute(&quot;INSERT INTO approval VALUES (&#x27;evt-7&#x27;, &#x27;pending&#x27;)&quot;)
+approve_with_outbox(db, &quot;evt-7&quot;)
+# 事务提交后 outbox 恰好 1 条，重复事件不会重复写通知
+evidence = db.execute(&quot;SELECT COUNT(*) FROM outbox&quot;).fetchone()[0]
+assert evidence == 1
+print(evidence)</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固清单</h4>
+<ul><li>配置隔离：应用密钥、租户 ID 与回调地址写环境变量；日志中只保留脱敏 open_id，不打印签名原文和访问令牌。</li><li>可观测：记录平台、租户、事件号、状态迁移和投递耗时；对验签失败、重复回调、投递重试设置结构化告警。</li><li>稳定性：状态迁移使用条件更新，消息发送走 outbox 与退避重试，接口设置连接/读取超时，进程收到 <code>SIGTERM</code> 后先停止接新事件。</li><li>安全：原始请求体验签并校验时间窗；不同租户数据物理或逻辑隔离；知识库内容不能直接触发审批或向任意群发消息。</li><li>CI 门禁：覆盖伪造签名、过期重放、重复事件、跨租户 ID、通知失败恢复五类用例，并检查凭据模式。</li><li>回滚：适配器与核心状态机解耦，平台升级以新 Adapter 灰度切换，失败可按租户关闭新入口并保留旧流程。</li></ul>
+<p>验收：① 同一审批事件重放不会重复通知；② 修改租户 ID 或请求体一字节后必须拒绝且不改变审批状态。 简历示例：打通三端办公机器人回调与 outbox 投递，覆盖 5 类安全用例，重复审批和消息丢失均为 0。</p>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
@@ -463,16 +526,15 @@ WHERE instance_code = :instance_code
 <h5 class="sub-h5">学习方法与最小实践闭环</h5>
 <p>先画“事件进入→鉴权验签→业务用例→发送卡片→失败补偿”，假学习是只在测试群点一次机器人成功。应让同一事件重发两次、令牌过期、用户无权限与 API 限流，再验证每条路径。完成一个会议提醒：只读指定日历事件，向授权成员发带确认按钮的卡片，确认写幂等状态且后续撤回可见。完成证据包括最小权限表、签名校验、事件去重、跨租户拒绝、卡片失败重试、审计脱敏与删除已装应用后的失效；没有企业管理员授权时只做官方沙箱或本地签名样例，不抓取真实通讯录。</p>
 </div></article>
-<h3 id="sec-6-600" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-688" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>SSO</code></strong></td><td>Single Sign-On</td><td>单点登录：公司内登一次，全部内部系统免重复输密码</td></tr><tr><td><strong><code>RAG</code></strong></td><td>Retrieval-Augmented Generation</td><td>检索增强生成：先搜私域资料再让 AI 照着答，少瞎编</td></tr><tr><td><strong><code>HMAC</code></strong></td><td>Hash-based Message Authentication Code</td><td>带共享密钥的消息防篡改签名</td></tr><tr><td><strong><code>ERP</code></strong></td><td>Enterprise Resource Planning</td><td>企业资源计划系统：打通财务/采购/库存/生产</td></tr><tr><td><strong><code>AES</code></strong></td><td>Advanced Encryption Standard</td><td>主流对称加密标准：同一密钥加解密，速度快</td></tr><tr><td><strong><code>WebSocket</code></strong></td><td>WebSocket</td><td>一次握手后双方随时互相发消息的双向长连接</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>SHA256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对下载文件完整性</td></tr><tr><td><strong><code>RBAC</code></strong></td><td>Role-Based Access Control</td><td>基于角色的权限控制：权限挂角色，人进角色</td></tr><tr><td><strong><code>KMS</code></strong></td><td>Key Management Service</td><td>密钥管理服务：集中保管、轮换和审计加密主密钥</td></tr><tr><td><strong><code>JWT</code></strong></td><td>JSON Web Token</td><td>带签名防篡改的电子通行证，常保存登录态</td></tr></tbody></table></div>
-<h3 id="sec-6-620" class="sub-h3">精通级毕业验收项目与交付标准（飞书 / 钉钉 / 企业微信二次开发与办公自动化：机器人、多维表格与审批流对接（28 课 + 3 附录））</h3>
+<h3 id="sec-6-708" class="sub-h3">精通级毕业验收项目与交付标准（飞书 / 钉钉 / 企业微信二次开发与办公自动化：机器人、多维表格与审批流对接（28 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：搭建一个带固定评测集、失败案例集与成本上限记录的 AI 应用/工作流原型。核心检验术语：<code>API</code>、<code>HTTP</code>、<code>JSON</code>、<code>SSO</code>。</li><li><strong>安全与边界红线</strong>：API Key 绝不入库，外发敏感资料前先脱敏并标注 AI 生成。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>每次改提示词或知识库都能对比准确率、延迟与单次 Token 成本</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只测 2 个满意提问就宣布上线，无防幻觉兜底与输入输出校验</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ai_oa_dev_v1", "total": 29, "doneKey": "ai_oa_dev_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

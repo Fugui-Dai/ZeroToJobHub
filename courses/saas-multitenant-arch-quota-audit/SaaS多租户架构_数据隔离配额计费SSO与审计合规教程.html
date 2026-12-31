@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -748,6 +747,122 @@ html[data-theme="dark"] #widget-tenant_isolation_lab{ color-scheme:dark; --smt_b
 <ol><li>逐项验证跨租户、IDOR、伪造 header、Noisy Neighbor、删除、迁移和恢复。</li></ol>
 <ol><li>提交责任矩阵、SLO、数据地图、测试证据与不引入复杂组件的取舍。</li></ol>
 <p>官方资料：<a href="https://owasp.org/" target="_blank" rel="noopener noreferrer">OWASP</a>；<a href="https://kubernetes.io/docs/concepts/security/multi-tenancy/" target="_blank" rel="noopener noreferrer">Kubernetes Multi-tenancy</a>。</p>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：用 SQLite 模拟一个多租户开票服务，验证应用层租户校验、按租户配额桶和审计事实，再把关键安全边界落到 PostgreSQL 行级安全策略上。</p>
+<p><strong>Lv1｜零基础最小版</strong></p>
+<p><strong>要求</strong>：Python 3.11+，标准库 <code>sqlite3</code>。先建目录：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">mkdir tenant-isolation-lab
+cd tenant-isolation-lab</code></pre></div>
+<p>保存为 <code>tenant_demo.py</code>。租户只从已认证会话传入，不信任请求路径里的 <code>tenant_id</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import sqlite3
+
+db = sqlite3.connect(&quot;:memory:&quot;)
+db.row_factory = sqlite3.Row
+db.executescript(&quot;&quot;&quot;
+CREATE TABLE tenants(
+  tenant_id TEXT PRIMARY KEY,
+  monthly_quota INTEGER NOT NULL CHECK(monthly_quota &gt; 0)
+);
+CREATE TABLE usage(
+  tenant_id TEXT PRIMARY KEY REFERENCES tenants(tenant_id),
+  used INTEGER NOT NULL DEFAULT 0 CHECK(used &gt;= 0)
+);
+CREATE TABLE invoices(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id TEXT NOT NULL,
+  amount_cents INTEGER NOT NULL CHECK(amount_cents &gt; 0)
+);
+CREATE TABLE audit(
+  actor TEXT NOT NULL,
+  tenant_id TEXT NOT NULL,
+  action TEXT NOT NULL,
+  result TEXT NOT NULL
+);
+&quot;&quot;&quot;)
+db.executemany(&quot;INSERT INTO tenants VALUES (?, ?)&quot;, [(&quot;t-alpha&quot;, 2), (&quot;t-beta&quot;, 1)])
+db.executemany(&quot;INSERT INTO usage VALUES (?, 0)&quot;, [(&quot;t-alpha&quot;,), (&quot;t-beta&quot;,)])
+
+def create_invoice(actor: str, session_tenant: str, requested_tenant: str, amount: int) -&gt; int | None:
+    if session_tenant != requested_tenant:  # 会话租户与请求租户不一致时立即拒绝，不能只信前端参数
+        with db:
+            db.execute(&quot;INSERT INTO audit VALUES (?, ?, ?, ?)&quot;,
+                       (actor, session_tenant, &quot;invoice.create&quot;, &quot;deny_cross_tenant&quot;))
+        raise PermissionError(&quot;tenant_mismatch&quot;)
+    with db:
+        limit = db.execute(&quot;SELECT monthly_quota FROM tenants WHERE tenant_id = ?&quot;,
+                           (session_tenant,)).fetchone()[0]
+        changed = db.execute(
+            &quot;UPDATE usage SET used = used + 1 WHERE tenant_id = ? AND used + 1 &lt;= ?&quot;,
+            (session_tenant, limit),  # 配额把条件写进单条 UPDATE，并发创建也不会透支
+        ).rowcount
+        if changed == 0:  # 更新 0 行表示额度耗尽，后续写发票必须停止并留审计
+            db.execute(&quot;INSERT INTO audit VALUES (?, ?, ?, ?)&quot;,
+                       (actor, session_tenant, &quot;invoice.create&quot;, &quot;deny_quota&quot;))  # 拒绝原因与 actor、tenant 绑定落审计，便于事后追责
+            return None
+        cursor = db.execute(&quot;INSERT INTO invoices(tenant_id, amount_cents) VALUES (?, ?)&quot;,
+                            (session_tenant, amount))
+        db.execute(&quot;INSERT INTO audit VALUES (?, ?, ?, ?)&quot;,
+                   (actor, session_tenant, &quot;invoice.create&quot;, &quot;allow&quot;))
+        return int(cursor.lastrowid)
+
+try:
+    create_invoice(&quot;u-1&quot;, &quot;t-alpha&quot;, &quot;t-beta&quot;, 100)
+except PermissionError as error:
+    print(&quot;cross_tenant=&quot; + str(error))
+first = create_invoice(&quot;u-1&quot;, &quot;t-alpha&quot;, &quot;t-alpha&quot;, 100)
+second = create_invoice(&quot;u-1&quot;, &quot;t-alpha&quot;, &quot;t-alpha&quot;, 200)
+third = create_invoice(&quot;u-1&quot;, &quot;t-alpha&quot;, &quot;t-alpha&quot;, 300)
+print(&quot;ids=&quot;, first, second, &quot;quota_blocked=&quot;, third is None)
+print(&quot;visible_alpha=&quot;, db.execute(&quot;SELECT COUNT(*) FROM invoices WHERE tenant_id=&#x27;t-alpha&#x27;&quot;).fetchone()[0])
+print(&quot;audit_denials=&quot;, db.execute(&quot;SELECT COUNT(*) FROM audit WHERE result LIKE &#x27;deny_%&#x27;&quot;).fetchone()[0])</code></pre></div>
+<p><strong>运行</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">python tenant_demo.py</code></pre></div>
+<p><strong>预期输出</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">cross_tenant=tenant_mismatch
+ids= 1 2 quota_blocked= True
+visible_alpha= 2
+audit_denials= 2</code></pre></div>
+<p><strong>真实报错</strong>：直接调用仓储时会抛 <code>PermissionError: tenant_mismatch</code>；若后端改用 <code>request.params.tenantId</code> 拼查询而没这层检查，任何登录用户把路径改成 <code>t-beta</code> 都会直接看到别的租户账单。<strong>修法</strong>：认证会话解析出 <code>session_tenant</code>，仓储方法强制带该值；跨租户请求在进入数据库前拒绝，数据库再用 RLS 兜底，形成双层隔离。</p>
+<p><strong>Lv2｜进阶升级</strong></p>
+<p><strong>目录</strong>（请求上下文、仓储、配额与审计分离，RLS 配置随迁移版本管理）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">tenant-isolation-lab/
+├── migrations/001_rls.sql
+├── src/identity/session.ts
+├── src/repo/invoice-repo.ts
+├── src/quota/token-bucket.ts
+├── src/audit/redact.ts
+└── tests/rls-cases.sql</code></pre></div>
+<p>把关键防线落到 PostgreSQL：表开启并强制 RLS，策略只认事务里设置的租户变量，连接池每次借出连接都重置上下文：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">CREATE ROLE app_runtime LOGIN;
+CREATE TABLE IF NOT EXISTS audit(
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  tenant_id text NOT NULL,
+  action text NOT NULL
+);
+ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;  -- 先启用行级安全，所有应用查询都会经过租户谓词
+ALTER TABLE invoices FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY tenant_isolation ON invoices  -- 策略同时约束读取与写入，空租户上下文默认不可见
+USING (
+  tenant_id = current_setting(&#x27;app.tenant_id&#x27;, true)
+  AND current_setting(&#x27;app.tenant_id&#x27;, true) &lt;&gt; &#x27;&#x27;
+)
+WITH CHECK (
+  tenant_id = current_setting(&#x27;app.tenant_id&#x27;, true)
+  AND current_setting(&#x27;app.tenant_id&#x27;, true) &lt;&gt; &#x27;&#x27;
+);
+
+GRANT SELECT, INSERT ON invoices TO app_runtime;
+REVOKE ALL ON audit FROM app_runtime;  -- 运行时账号无权改审计表，降低攻击者抹痕风险
+
+-- 每次事务先 SET LOCAL，提交或回滚后自动失效，避免连接池串租户
+BEGIN;
+SET LOCAL app.tenant_id = &#x27;t-alpha&#x27;;  -- SET LOCAL 只影响当前事务，连接归还池后不会串租户
+SELECT id, tenant_id, amount_cents FROM invoices ORDER BY id;
+COMMIT;</code></pre></div>
+<p>配额层用 <code>tenant_id</code> 复合主键和条件更新扣减，不允许先查后改；审计写入单独追加表，权限与业务账号隔离。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li><code>.env.example</code> 只列出数据库与签名配置名，数据库口令、审计导出密钥由密钥中心注入并加入 <code>.gitignore</code>；日志不打印发票全文和付款人信息。</li><li>每次请求附 <code>request_id</code> 与 <code>tenant_id</code>，JSON 审计记录操作者、动作、资源、策略版本与结果；<code>/healthz</code> 检查服务，readiness 检查数据库与配额服务。</li><li>配额扣减与账单写入同一事务，网络错误按业务幂等键重试；租户超限返回 <code>429</code> 与重置时间但不影响其他租户，<code>SIGTERM</code> 等当前事务结束后停机。</li><li>所有查询参数化并带 <code>tenant_id</code> 条件，数据库启用 <code>FORCE ROW LEVEL SECURITY</code>，每连接事务重置 <code>SET LOCAL</code>；入参校验金额与分页，后台导出最小权限且限制列。</li><li>CI 以两个租户跑读写、聚合、导出和连接复用测试，门禁任何跨租户行；固定迁移和依赖版本，RLS 变更先在影子库验证，发布保留上一版连接配置可回滚。</li><li><strong>验收 1</strong>：租户 A 用租户 B 的会话或资源 ID 读写全部拒绝，审计中只出现 <code>deny_cross_tenant</code>，不泄露目标是否存在。<strong>验收 2</strong>：在连接池复用连接后执行 <code>SET LOCAL app.tenant_id</code>，查询永远不会看到上一事务的租户数据。</li><li><strong>简历</strong>：示例目标：覆盖 2 个租户与 3 条配额规则，跨租户查询拦截率 100%，RLS 与审计脱敏覆盖均达 100%。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A：三种租户隔离模型对比矩阵</h2></section>
 <div class="table-wrap"><table><thead><tr><th>维度</th><th>Silo 独立库</th><th>Bridge 独立 Schema</th><th>Pool 共享表 + RLS</th></tr></thead><tbody><tr><td>隔离强度</td><td>最强，连接与备份天然分开</td><td>中高，实例与部分资源仍共享</td><td>依赖 tenant_id、RLS 与代码约束</td></tr><tr><td>单位成本</td><td>最高</td><td>中</td><td>最低，适合大量租户</td></tr><tr><td>迁移升级</td><td>多库批次复杂</td><td>Schema 批次复杂</td><td>统一迁移最快但影响面大</td></tr><tr><td>备份恢复</td><td>可单租户恢复</td><td>可逻辑按 Schema 恢复</td><td>单租户恢复需隔离抽取与合并</td></tr><tr><td>噪声邻居</td><td>物理资源易隔离但成本高</td><td>共享实例仍可能互相影响</td><td>必须做配额、连接池和队列隔离</td></tr><tr><td>关键红线</td><td>连接与迁移规模管理</td><td>search_path、Schema 权限与批次</td><td>复合键、RLS、全链路上下文、漏查审计</td></tr></tbody></table></div>
@@ -831,27 +946,26 @@ html[data-theme="dark"] #widget-tenant_isolation_lab{ color-scheme:dark; --smt_b
 <p>复制一个小账单列表页面，为 A、B 建同资源 UUID 不冲突的数据，并故意用 A 的会话请求 B 的 ID、导出任务和后台重试。完成限流套餐 100 次后第 101 次的可见结果，再用两个并发请求验证计数不超卖。完成证据包括租户上下文来源、所有入口的拒绝结果、队列任务仍带原租户的证明、审计记录与一次库存回归；不能用“界面看不到”代替隔离。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-1080" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-1234" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>tenant_id 必须由入口根据已验证 membership 生成并贯穿同步、异步、缓存、对象、搜索和后台任务；客户端 header 只是路由线索，不能当授权。</li></ol>
 <ol><li>隔离做多层纵深：复合外键、RLS、私有对象桶、租户缓存前缀、消息上下文与搜索过滤缺一不可；任何单层都可能在新增查询、导出或重放时漏掉。</li></ol>
 <ol><li>商业控制也必须是服务端事实：套餐权益、软硬配额、幂等 usage_event、账单和审计使用同一 tenant 与规则版本，不能前端隐藏按钮或月底拍脑袋。</li></ol>
-<h3 id="sec-7-1088" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-7-1242" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <p>常见问题：客户端 x-tenant-id 被直接信任、连接池残留租户会话、对象 Key 由前端指定、搜索与向量只过滤前端、MQ/DLQ 无租户重放、SCIM 按 email upsert 串号、白标域名未验证被接管、配额预检不原子、审计随手可删。排查顺序：立即封禁可疑租户上下文与导出/字段接口，保全访问日志；按 tenant/user/request 追踪泄露面并撤销会话；修复 RLS/复合键/缓存/索引/对象；重置泄漏凭证；执行完整跨租户回归、审计通知与合规评估。</p>
-<h3 id="sec-7-1092" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-1246" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>PostgreSQL RLS、复合外键与事务级会话变量：数据库层阻断裂户查询和跨租户关联。</li></ul>
 <ul><li>OpenSearch/Redis/对象存储命名空间：在搜索、缓存与文件层重复执行租户边界。</li></ul>
 <ul><li>OpenID Connect、SAML、SCIM 与 OpenTelemetry：统一企业身份、成员生命周期和租户维度观测。</li></ul>
 <blockquote class="callout">组合用法口诀：可信租户上下文 → 复合键与 RLS → 缓存/对象/消息/搜索重复隔离 → 权限与 SSO/SCIM → 权益与原子配额 → 用量审计对账 → 注销迁移演练。</blockquote>
-<h3 id="sec-7-1103" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-1257" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>SSO</code></strong></td><td>Single Sign-On</td><td>单点登录：公司内登一次，全部内部系统免重复输密码</td></tr><tr><td><strong><code>OWASP</code></strong></td><td>Open Worldwide App. Security Project</td><td>权威 Web 安全组织，每年发布常见漏洞清单 Top 10</td></tr><tr><td><strong><code>SAML</code></strong></td><td>Security Assertion Markup Language</td><td>老牌企业单点登录协议（XML 格式）</td></tr><tr><td><strong><code>SaaS</code></strong></td><td>Software as a Service</td><td>软件即服务：按月/年订阅的云端软件</td></tr><tr><td><strong><code>RBAC</code></strong></td><td>Role-Based Access Control</td><td>基于角色的权限控制：权限挂角色，人进角色</td></tr><tr><td><strong><code>ABAC</code></strong></td><td>Attribute-Based Access Control</td><td>按部门/时间/资源归属等属性细粒度判权限</td></tr><tr><td><strong><code>OIDC</code></strong></td><td>OpenID Connect</td><td>在 OAuth 2.0 之上提供身份认证的现代登录协议</td></tr><tr><td><strong><code>GDPR</code></strong></td><td>General Data Protection Regulation</td><td>欧盟通用数据保护条例，出海欧洲必守隐私法</td></tr><tr><td><strong><code>XML</code></strong></td><td>eXtensible Markup Language</td><td>尖括号成对标签的结构化数据格式（Android 布局常用）</td></tr><tr><td><strong><code>SLO</code></strong></td><td>Service Level Objective</td><td>团队内部的稳定性目标（比 SLA 留缓冲）</td></tr><tr><td><strong><code>PKCE</code></strong></td><td>Proof Key for Code Exchange</td><td>给手机端/前端 OAuth 登录加的一次一密防拦截保护</td></tr><tr><td><strong><code>Kubernetes</code></strong></td><td>Kubernetes (K8s)</td><td>大规模容器集群调度、自愈与滚动升级平台</td></tr><tr><td><strong><code>ORM</code></strong></td><td>Object-Relational Mapping</td><td>对象关系映射：用代码对象操作数据库少手写 SQL</td></tr></tbody></table></div>
-<h3 id="sec-7-1123" class="sub-h3">精通级毕业验收项目与交付标准（SaaS 多租户架构、配额计费与审计合规：数据隔离、B2B SSO/SCIM 与全链路越权防护（28 课 + 2 附录））</h3>
+<h3 id="sec-7-1277" class="sub-h3">精通级毕业验收项目与交付标准（SaaS 多租户架构、配额计费与审计合规：数据隔离、B2B SSO/SCIM 与全链路越权防护（28 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：针对本课核心场景设计完整契约与状态机（含幂等、权限归属、对账或限流方案）。核心检验术语：<code>API</code>、<code>SSO</code>、<code>OWASP</code>、<code>SAML</code>。</li><li><strong>安全与边界红线</strong>：涉及资金与身份严格保留可追溯审计流水。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>任何重试、越权参数或部分失败都不会造成重复扣费或越权泄密</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只靠前端隐藏按钮防越权，或未做唯一幂等键防并发重放</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "smt_arc_v1", "total": 29, "doneKey": "smt_arc_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

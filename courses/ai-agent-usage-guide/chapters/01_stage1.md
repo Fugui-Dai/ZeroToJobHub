@@ -165,8 +165,8 @@ DEEPSEEK_API_KEY=your_key_here
 | **Cursor** | `.cursor/rules/*.mdc`（取代旧版 `.cursorrules`） | IDE User Rules | 支持 YAML frontmatter 实现 4 种触发模式（Always / Intelligent / Glob / Manual） |
 | **Hermes Agent** | 工作区上下文 + 跨会话记忆 | `MEMORY.md` / `USER.md` | 会把成功经验沉淀成可复用 Skill |
 
-**“一份写多处用”的省心建议：**
-很多现代工具都认 **`AGENTS.md`** 作为事实上的通用项目约定。如果你同时使用 Antigravity 和 Codex，一份 `AGENTS.md` 就能两边通吃；如果还要用 Claude Code，可以在 `CLAUDE.md` 里只写一句简洁的“核心规范请先遵循根目录 `AGENTS.md`”，避免维护两份互相打架的手册。
+- **“一份写多处用”的省心建议：**很多现代工具都认 **`AGENTS.md`** 作为事实上的通用项目约定。
+- 如果你同时使用 Antigravity 和 Codex，一份 `AGENTS.md` 就能两边通吃；如果还要用 Claude Code，可以在 `CLAUDE.md` 里只写一句简洁的“核心规范请先遵循根目录 `AGENTS.md`”，避免维护两份互相打架的手册。
 
 > ⚠️ **新手最易踩的坑**：把 500 行公司 Wiki 全塞进 `AGENTS.md`！规则文件太胖有两个坏处：① 每次对话都白烧 Token；② 真正重要的红线（比如“别删原目录”）被废话淹没。记住：**只写“不说它就会犯错”的硬规矩**，详细步骤放进按需加载的 **Skill** 或普通文档里！
 

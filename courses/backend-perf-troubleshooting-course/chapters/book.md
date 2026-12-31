@@ -539,6 +539,10 @@ sudo bpftrace -e 'tracepoint:syscalls:sys_enter_openat { @t[tid] = nsecs; } trac
 
 ### 第 20 课 `【核心必学】` 全链路压测与容量拐点图
 
+#### Lv1｜零基础最小版（保留本节原实战）
+
+以下原有代码、命令和验收标准继续作为 Lv1 主证据；保留原文不重复堆一套。
+
 ```text
 QPS ▲          /───── (过拐点后平台甚至下降!)
     │         /
@@ -560,6 +564,7 @@ import { Trend } from 'k6/metrics';
 const orderLatency = new Trend('order_list_ms');
 
 export const options = {
+  // 先声明可量化的发布阈值，再让压测数据负责证明或否决
   stages: [
     { duration: '1m', target: 50 },
     { duration: '2m', target: 200 },
@@ -585,6 +590,89 @@ export default function () {
 | **Baseline** | 原始代码（OFFSET + 缺联合索引） | `420` | `180ms` | `940ms` | `2,150ms` | `2.4%` | `96%` |
 | **Round 1** | 补 `(user_id, created_at DESC, id DESC)` 索引 | `1,650` | `28ms` | `86ms` | `190ms` | `0.02%` | `38%` |
 | **Round 2** | 改键集游标分页 + 投影列去 `SELECT *` | `2,840` | `14ms` | `42ms` | `95ms` | `0.00%` | `24%` |
+
+
+##### 运行与验收补全
+
+- **目标**：保留上面的 k6 阶梯压测脚本，把原始结果落到 `k6-summary.json`，再用容量门禁决定是否发布。
+- **最低版本**：k6 0.49+ 或项目锁定版本；Python 3.11+。保存上段脚本为 `perf/orders.js`，执行 `k6 run --summary-export=artifacts/k6-summary.json perf/orders.js`。
+- **预期输出**：终端显示 `order_list_ms p(95)<120`、`p(99)<250` 与 `http_req_failed rate<0.005` 均为 `✓`，并生成 JSON 摘要。
+- **故意改错看坑**：把阈值故意写成 `order_list_ms: ['p(99)<50']` 会看到 `thresholds on metrics 'order_list_ms' have been crossed`；原因是压测结果真实超线，修法是先查慢 SQL、锁等待和连接池，再重跑，严禁为了让红灯消失而放宽阈值。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+order-api/
+├── cmd/api/                 # HTTP 入口、优雅停机和探针
+├── internal/order/          # 领域服务与事务边界
+├── internal/repository/     # SQL、索引与分页游标
+├── migrations/              # 可回滚数据库变更
+├── perf/
+│   ├── orders.js            # 已保留的 k6 阶梯场景
+│   └── baselines/           # 版本化容量基线
+├── scripts/capacity_gate.py # 发布前比较 P95/P99/错误率
+└── artifacts/               # 压测摘要与脱敏证据
+```
+
+| 分层 | 职责 | 失败边界 |
+| --- | --- | --- |
+| `perf/orders.js` | 按阶梯并发压测订单列表并固化阈值 | 阈值越线先查根因，禁止放宽阈值消红 |
+| `scripts/capacity_gate.py` | 对比同数据量基线的 P99 与错误率 | 任一项越界即阻断发布 |
+| `internal/repository/` | 参数化 SQL、索引与分页，消除慢查询 | 没有执行计划与慢 SQL 证据不改索引 |
+
+`scripts/capacity_gate.py` 只比较同一数据规模和硬件规格，并同时检查延迟与错误率；可先用示例摘要验证：
+
+```python
+import json
+import sys
+from pathlib import Path
+
+def metric(summary: dict, name: str) -> dict:
+    # k6 的 --summary-export 把统计值放在 metrics.<name>.values 下
+    data = summary.get("metrics", {}).get(name)
+    if not data:
+        raise ValueError(f"missing metric: {name}")
+    return data.get("values", data)
+
+def gate(current_path: str, baseline_path: str) -> list[str]:
+    current = json.loads(Path(current_path).read_text(encoding="utf-8"))
+    baseline = json.loads(Path(baseline_path).read_text(encoding="utf-8"))
+    errors = []
+    # p99 退化超过 20% 即阻断，避免平均值掩盖长尾请求
+    cur_p99 = metric(current, "order_list_ms")["p(99)"]
+    base_p99 = metric(baseline, "order_list_ms")["p(99)"]
+    if cur_p99 > base_p99 * 1.2:
+        errors.append(f"p99 regressed: {base_p99:.0f}ms -> {cur_p99:.0f}ms")
+    failed_rate = metric(current, "http_req_failed")["rate"]
+    if failed_rate >= 0.005:
+        errors.append(f"error rate too high: {failed_rate:.3%}")
+    return errors
+
+if len(sys.argv) == 3:
+    problems = gate(sys.argv[1], sys.argv[2])
+    print("\n".join(problems) if problems else "CAPACITY_GATE=PASS")
+    raise SystemExit(bool(problems))
+print("usage: python capacity_gate.py current.json baseline.json")
+```
+
+预期输出：
+
+```text
+CAPACITY_GATE=PASS
+```
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **密钥与数据隔离**：压测使用假订单、合成手机号和独立测试租户，凭据从环境变量注入且不入库。
+- [ ] **可观测**：每个请求带 `request_id`，记录 P50/P95/P99、连接池等待、慢 SQL 与下游超时，日志中脱敏用户字段。
+- [ ] **稳定性**：API、数据库和下游都设超时；创建接口用幂等键；进程收到 `SIGTERM` 后停止接新请求并排空连接。
+- [ ] **安全底线**：查询全部参数化，读写接口鉴权并限流；压测环境不得连接生产支付、短信或真实扣费渠道。
+- [ ] **容量与回滚**：以拐点 50%–70% 设安全水位，发布绑定镜像摘要；指标越界自动回滚上一版本。
+- [ ] **CI 门禁**：基准压测、阈值比较、SQL 审查和敏感字段扫描共同决定是否允许发布。
+
+**可测验收**：① 相同数据量下 P99 变化不超过基线 20%，错误率低于 `0.5%`；② 故意注入 500ms 下游延迟时，限流、超时和降级均在预期时间触发。
+
+简历量化表述：基于 k6 阶梯压测与自动容量门禁，将订单列表 P99 从 2.15s 降至 95ms，并以错误率与长尾双阈值阻断回归发布。
 
 ### 第 21 课 `【核心必学】` 防止“优化引入更隐蔽的 Bug”
 

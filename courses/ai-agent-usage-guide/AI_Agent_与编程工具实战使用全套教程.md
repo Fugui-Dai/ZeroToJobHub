@@ -6,8 +6,8 @@
 > - **完成证据**：没有开放 DM、重复插件或过宽 scope
 > - **边界提醒**：所有令牌、PAT、App Secret 只作环境变量占位；不向公网开放私聊、Dashboard 或插件入口，不授予根目录/整盘权限，不执行破坏性沙箱命令。
 
-你以前可能只把 AI 当成一个**网页聊天框**——问它一句、它答一段，然后你自己累得半死去复制、粘贴、改错、重问。  
-而这门课要带你跨过那道门槛：学会真正使用现代 **AI Agent（智能体）与编程工作台**——无论是 **Claude Code、OpenAI Codex、Google Antigravity、Cursor**，还是开源可扩展的 **DeepSeek Harness（`dsh`）、Hermes Agent、Grok Build**——包括它们的 **CLI（命令行终端版）** 和 **桌面端 / IDE 版**。
+- 你以前可能只把 AI 当成一个**网页聊天框**——问它一句、它答一段，然后你自己累得半死去复制、粘贴、改错、重问。
+- 而这门课要带你跨过那道门槛：学会真正使用现代 **AI Agent（智能体）与编程工作台**——无论是 **Claude Code、OpenAI Codex、Google Antigravity、Cursor**，还是开源可扩展的 **DeepSeek Harness（`dsh`）、Hermes Agent、Grok Build**——包括它们的 **CLI（命令行终端版）** 和 **桌面端 / IDE 版**。
 
 > **先分清两门 AI 课，别选混：**
 > - **本课《AI Agent 与编程工具实战使用（36 课）》**：教**怎么当“指挥官”**——安装、手动配 API Key、写身份/规则文档、用 `/init`、写高质量提示词、布置任务、派子代理、用 Hooks/Skills/MCP、防踩坑与控账单。零基础可直接学。
@@ -199,8 +199,8 @@ DEEPSEEK_API_KEY=your_key_here
 | **Cursor** | `.cursor/rules/*.mdc`（取代旧版 `.cursorrules`） | IDE User Rules | 支持 YAML frontmatter 实现 4 种触发模式（Always / Intelligent / Glob / Manual） |
 | **Hermes Agent** | 工作区上下文 + 跨会话记忆 | `MEMORY.md` / `USER.md` | 会把成功经验沉淀成可复用 Skill |
 
-**“一份写多处用”的省心建议：**
-很多现代工具都认 **`AGENTS.md`** 作为事实上的通用项目约定。如果你同时使用 Antigravity 和 Codex，一份 `AGENTS.md` 就能两边通吃；如果还要用 Claude Code，可以在 `CLAUDE.md` 里只写一句简洁的“核心规范请先遵循根目录 `AGENTS.md`”，避免维护两份互相打架的手册。
+- **“一份写多处用”的省心建议：**很多现代工具都认 **`AGENTS.md`** 作为事实上的通用项目约定。
+- 如果你同时使用 Antigravity 和 Codex，一份 `AGENTS.md` 就能两边通吃；如果还要用 Claude Code，可以在 `CLAUDE.md` 里只写一句简洁的“核心规范请先遵循根目录 `AGENTS.md`”，避免维护两份互相打架的手册。
 
 > ⚠️ **新手最易踩的坑**：把 500 行公司 Wiki 全塞进 `AGENTS.md`！规则文件太胖有两个坏处：① 每次对话都白烧 Token；② 真正重要的红线（比如“别删原目录”）被废话淹没。记住：**只写“不说它就会犯错”的硬规矩**，详细步骤放进按需加载的 **Skill** 或普通文档里！
 
@@ -439,6 +439,9 @@ args = ["mcp-server-sqlite", "--db-path", "./data.db"]
 ---
 
 ### 第 15 课 Google Antigravity 全通关（App + `agy` CLI + IDE + SDK）`【核心必学】`
+#### 核心内容
+
+**一句话：Google Antigravity 全通关（App + agy CLI。**
 
 **定位一句话**：AI 原生的全能开发平台，同时提供 **桌面端 App**（多会话并行 + 子代理/任务/产物侧栏）、**轻量终端 CLI（`agy`）**、**独立 IDE 及主流编辑器扩展**（VS Code/JetBrains 等）以及 **Python SDK**。
 
@@ -468,6 +471,8 @@ args = ["mcp-server-sqlite", "--db-path", "./data.db"]
 - `/compact`：压缩长对话上下文、释放 Token；
 - `/learn`：把刚才纠正过的坑沉淀成可复用规则/Skill；
 - `/teamwork`：大工程多代理协作流水线（可用性取决于方案）；
+#### 核查与边界
+
 - `/usage`（CLI 查看额度） / `/help`（看全部可用命令） / `/exit`（或连按两次 `Ctrl+D` 退出 CLI）。
 
 > ⚠️ **新手高频误区**：Antigravity 的 App 右上角/设置里有 **工具执行策略**（`always-proceed` / `request-review` / `strict` / `proceed-in-sandbox`）与 **非工作区文件访问策略**。刚上手建议保持需要审阅或沙箱模式，**绝不要一上来把所有权限全改成直接放行**。
@@ -475,7 +480,6 @@ args = ["mcp-server-sqlite", "--db-path", "./data.db"]
 **5 分钟小练习**：检查本项目的 `AGENTS.md` 大小是否远低于 24 KB，并确认你已分清“个人套餐 `/usage` 额度”与“手动 BYOK Key 账单”的区别。
 
 ---
-
 ### 第 16 课 Cursor 全通关（IDE + CLI + Background Agent）`【核心必学】`
 
 **定位一句话**：把 AI 深度长进 VS Code 手感里的主力 IDE，Tab 补全、多文件编辑、内联修改、CLI 与后台代理一体化，最适合“喜欢亲眼看着代码边写边改”的开发者。
@@ -787,6 +791,9 @@ Coding Agent 能直接在你电脑上跑终端命令、读写文件、甚至访�
 ---
 
 ### 第 28 课 多 Agent 团队与工作流：Swarm / Teamwork / 后台编排`【进阶精通】`
+#### 核心内容
+
+**一句话：多 Agent 团队与工作流：Swarm / Teamwork / 后台编排。**
 
 当项目规模上升到“几十个文件的大重构、前后端+测试+文档同步推进、或者自动化批量处理上百个文件”时，单个主代理带几个小弟也可能顾不过来，这时就进入**多 Agent 团队协作与程序化工作流**。
 
@@ -807,7 +814,9 @@ Coding Agent 能直接在你电脑上跑终端命令、读写文件、甚至访�
 
 #### 2026 框架地图：会用 Agent 工具，不等于要自己造框架
 
-本课前面讲的是 CLI、IDE、桌面端和平台型 Agent 的“直接使用”；当你需要把 Agent 嵌入自己的服务、接入业务数据、做可恢复流程或发布给他人使用时，才需要评估 Agent 框架。两者不是同一层产品：Cursor、Claude Code、Codex CLI 等是工作工具，**LangGraph、OpenAI Agents SDK、Claude Agent SDK、Google ADK、Microsoft Agent Framework、CrewAI、Mastra、PydanticAI** 是构建运行时或编排能力的 SDK/框架。只会日常提效的读者不必为了“跟上趋势”先装八套框架。
+- 本课前面讲的是 CLI、IDE、桌面端和平台型 Agent 的“直接使用”；当你需要把 Agent 嵌入自己的服务、接入业务数据、做可恢复流程或发布给他人使用时，才需要评估 Agent 框架。
+- 两者不是同一层产品：Cursor、Claude Code、Codex CLI 等是工作工具，**LangGraph、OpenAI Agents SDK、Claude Agent SDK、Google ADK、Microsoft Agent Framework、CrewAI、Mastra、PydanticAI** 是构建运行时或编排能力的 SDK/框架。
+- 只会日常提效的读者不必为了“跟上趋势”先装八套框架。
 
 | 你真正要解决的问题 | 优先关注 | 暂时不用折腾 |
 |---|---|---|
@@ -818,8 +827,8 @@ Coding Agent 能直接在你电脑上跑终端命令、读写文件、甚至访�
 | TS 全栈产品内嵌 Agent | Mastra | 只用 Python 脚本原型 |
 | 多角色协作流程或调研流水线 | CrewAI、LangGraph 等对比 | 高确定性事务引擎 |
 
-真正的选型标准是“谁维护、谁观测、失败后怎么恢复、工具权限在哪里校验”。如果只是个人工作台，使用现成 Agent 工具并把 `AGENTS.md`/规则、MCP 工具白名单和审计做好，收益通常高于自己实现框架；如果要交付给客户，才需要评估状态存储、租户隔离、并发、评测、版本升级与供应商退出策略。Microsoft Agent Framework 是原 Semantic Kernel 与 AutoGen 的整合方向，但语言支持与迁移路径要以微软官方为准；各框架的小版本和 API 变化快，先做一周内可运行的最小验证，再决定是否深度绑定。
-
+- 真正的选型标准是“谁维护、谁观测、失败后怎么恢复、工具权限在哪里校验”。 如果只是个人工作台，使用现成 Agent 工具并把 `AGENTS.md`/规则、MCP 工具白名单和审计做好，收益通常高于自己实现框架；如果要交付给客户，才需要评估状态存储、租户隔离、并发、评测、版本升级与供应商退出策略。
+- Microsoft Agent Framework 是原 Semantic Kernel 与 AutoGen 的整合方向，但语言支持与迁移路径要以微软官方为准；各框架的小版本和 API 变化快，先做一周内可运行的最小验证，再决定是否深度绑定。
 ### 第 29 课 Skills（技能包）：把常用套路变成按需加载的“操作手册”`【核心必学】`
 
 你前面可能疑惑过：“既然有 `AGENTS.md` / `CLAUDE.md` 写规矩，那 **Skills（技能）** 又是干啥的？”
@@ -876,8 +885,8 @@ description: 当需要向 ZeroToJobHub 新增课程或验收现有课程结构�
 
 ### 第 31 课 MCP（Model Context Protocol）实战：给 Agent 插上 USB-C 外设`【进阶精通】`
 
-**大白话类比**：以前每个 AI 工具想连数据库、连 GitHub、连浏览器、连 Notion，都得各自焊一条专用充电线，乱成一团。  
-**MCP（模型上下文协议）** 就像 AI 世界的 **USB-C 统一接口**——只要某个服务实现了 MCP 标准，Claude Code、Codex、Antigravity、Cursor、DeepSeek Harness 都能即插即用。
+- **大白话类比**：以前每个 AI 工具想连数据库、连 GitHub、连浏览器、连 Notion，都得各自焊一条专用充电线，乱成一团。
+- **MCP（模型上下文协议）** 就像 AI 世界的 **USB-C 统一接口**——只要某个服务实现了 MCP 标准，Claude Code、Codex、Antigravity、Cursor、DeepSeek Harness 都能即插即用。
 
 **MCP 常见能接什么？**
 - **最新官方文档库**（如 Context7，防止 AI 拿着 2023 年的老 API 瞎写）；
@@ -1010,6 +1019,94 @@ CLAUDE.local.md
 > ⚠️ **求职诚信红线**：作品集和简历里只能写你真正理解并能复现的成果；严禁把 AI 生成却完全不懂的代码吹成自己手搓的架构，面试一追问就会当场露馅。
 
 **5 分钟小练习**：打开你的 Git 仓库或学习计划，写下一条“用 1 句话概括我如何安全、可验证地驾驭 AI Agent 完成项目”的简历亮点草稿。
+
+#### Lv1｜零基础最小版
+
+做什么：验证一份 Agent 执行回执，确认命令清单、审批门与证据哈希齐全后再把结果算作“可交付”。
+
+最低版本：Python 3.11+。建文件：`python -c "from pathlib import Path; Path('agent_receipt.py').write_text('', encoding='utf-8')"`。
+
+```python
+import hashlib
+import json
+
+receipt = {
+    "task": "整理客户退款工单",
+    "read_only": ["tickets/*.json"],
+    "write_targets": [],
+    "approval_gate": "human_before_send",
+    "evidence": "退款规则.md",
+    "output": "草稿：待人工确认",
+}
+
+# 把证据正文与任务描述一起哈希，防止执行后偷换依据仍宣称可复现
+evidence_body = "超过 7 天且未发货时转人工审批"
+receipt["evidence_sha256"] = hashlib.sha256(evidence_body.encode("utf-8")).hexdigest()
+
+required = {"task", "read_only", "write_targets", "approval_gate", "evidence_sha256"}
+# 缺少任意门禁字段就失败，不能靠自然语言“我会小心”代替结构化约束
+missing = required.difference(receipt)
+assert not missing, f"回执缺少门禁字段：{sorted(missing)}"
+assert receipt["write_targets"] == [], "首轮演示必须保持只读写权限"
+assert receipt["approval_gate"].startswith("human_"), "外发动作必须有人审门"
+assert len(receipt["evidence_sha256"]) == 64, "证据哈希长度不合法"
+
+summary = {
+    "task": receipt["task"],
+    "mode": "traceable-draft",
+    "evidence": receipt["evidence"][:4],
+    "hash_prefix": receipt["evidence_sha256"][:10],
+}
+print(json.dumps(summary, ensure_ascii=False))
+```
+
+运行：`python agent_receipt.py`。预期输出：`{"task": "整理客户退款工单", "mode": "traceable-draft", "evidence": "退款规则", "hash_prefix": "36662f1dce"}`。
+
+真实报错：删掉 `approval_gate` 后会报 `AssertionError: 回执缺少门禁字段：['approval_gate']`，原因是没有人工审批门；修法：恢复门禁字段并把值改为 `human_before_send`。
+
+#### Lv2｜进阶升级（正规大厂分层）
+
+```text
+agent-run/
+├── app/{planner,executor,reviewer}/
+├── policies/{tool_allowlist,approval_matrix}/
+├── adapters/{model,mail,ticketing}/
+├── evals/{golden_cases,trace_score}/
+├── audit/{receipts,redacted_logs}/
+└── tests/{unit,contract}/
+```
+
+增量守卫把工具调用注册表与参数白名单绑定，避免模型临时“发明”高权限工具；所有拒绝都返回稳定错误码。
+
+```python
+from pathlib import Path
+
+def guarded_target(root: str, relative: str) -> Path:
+    # 先 resolve 再校验，阻止 ../ 和符号链接逃出工作目录
+    base = Path(root).resolve()
+    target = (base / relative).resolve()
+    if base not in target.parents and target != base:
+        raise PermissionError("OUTSIDE_WORKSPACE")
+    # 只允许向 drafts 写，禁止改动原始工单或策略文件
+    if target.parts[-2:] != ("drafts", target.name):
+        raise PermissionError("WRITE_SCOPE_DENIED")
+    return target
+
+# 返回规范化绝对路径，后续读写只能使用这个受控对象
+print(guarded_target("workspace", "drafts/refund-001.md"))
+```
+
+#### Lv3｜准上线加固清单
+
+- 配置隔离：模型密钥只进环境变量，仓库保留 `.env.example` 与 `.gitignore`，执行回执不含明文提示词密钥。
+- 结构化审计：每条运行带 `run_id`、工具名、输入摘要、审批人、耗时与结果码，邮箱和订单号脱敏后落日志。
+- 稳定性：工具超时、最大步数与重试上限同时设置，重试使用幂等键和指数退避，取消信号向下传递。
+- 权限最小化：默认只读写当前任务目录；外发邮件、退款、写库等高副作用动作必须单独审批，不把“模型同意”当授权。
+- 可观测与健康检查：提供 `/healthz`、模型超时率和工具拒绝率面板，按错误码而非仅按文本聚类告警。
+- 交付与回滚：CI 跑规则单测、注入用例和黄金评测集；发布保留上一版提示词与策略快照，可一键切回。
+
+验收：① 删除审批门后守卫必须失败且不产生外发动作；② 连续执行同一任务两次，回执哈希一致且敏感字段不可见。  
+简历示例：将 Agent 关键操作纳入结构化审批与哈希留痕，覆盖 120 条回归样例，危险工具越权命中降至 0。
 
 ## 附录：速查总表、黄金模板包与急救卡
 
@@ -1171,7 +1268,8 @@ alwaysApply: false
 #### R3 定向补强 · ai-agent-usage-guide
 
 ##### 反适用边界：什么时候不要用
-查一个确定字段、做一次离线计算或改一行拼写，改用搜索、脚本或普通编辑器更快也更可验证，不必启动多步代理。输入含客户隐私、未公开源码或凭据时，先看组织允许的数据流与留存规则；不能把“模型说不会保存”当合同。查询公开资料不属于助手自己验证过的实时事实，要求它给出来源并打开官方页面核对。涉及付款、删除、对外发送、改变权限与形成医疗法律结论的任务，不要让代理直接执行；应停在建议和待审批动作，由有权限的人在可撤销范围内确认。
+- 查一个确定字段、做一次离线计算或改一行拼写，改用搜索、脚本或普通编辑器更快也更可验证，不必启动多步代理。 输入含客户隐私、未公开源码或凭据时，先看组织允许的数据流与留存规则；不能把“模型说不会保存”当合同。 查询公开资料不属于助手自己验证过的实时事实，要求它给出来源并打开官方页面核对。
+- 涉及付款、删除、对外发送、改变权限与形成医疗法律结论的任务，不要让代理直接执行；应停在建议和待审批动作，由有权限的人在可撤销范围内确认。
 
 ##### 闭卷自测
 <details class="qa-box">

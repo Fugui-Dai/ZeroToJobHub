@@ -676,6 +676,145 @@ ClickHouse 不是不删除，而是把 UPDATE/DELETE 实现为后台重写 Part 
 
 **验收证据：** 能端到端讲清一个 OLAP 系统的选型、性能、正确性、安全与恢复，并用指标支撑。 答辩材料包含架构图、DDL、基准、故障日志、恢复对账和风险清单。
 
+#### Lv1｜零基础最小版（ClickHouse SQL）
+
+**做什么**：建一张按天分区的本地事件表，写入多渠道订单事件并查出每日 GMV、独立用户与累计 GMV；版本与 SQL 方言以 ClickHouse 官方当前 LTS/文档为准。
+
+```bash
+mkdir -p clickhouse-olap && cd clickhouse-olap
+clickhouse-client --version
+```
+
+保存为 `events.sql`，通过 `clickhouse-client --multiquery < events.sql` 在隔离实验库执行：
+
+```sql
+-- MergeTree 按事件时间分区，便于按天裁剪并安全淘汰历史分区
+DROP TABLE IF EXISTS events_local;
+CREATE TABLE events_local (
+  event_time DateTime('UTC'),
+  event_date Date MATERIALIZED toDate(event_time),
+  order_id String,
+  user_id UInt64,
+  channel LowCardinality(String),
+  status LowCardinality(String),
+  amount_cents UInt64
+)
+ENGINE = MergeTree
+PARTITION BY toYYYYMM(event_date)
+ORDER BY (event_date, channel, order_id);
+
+-- 样例覆盖成功、退款与待支付，避免把 GMV 口径写成“全部事件”
+INSERT INTO events_local
+  (event_time, order_id, user_id, channel, status, amount_cents)
+VALUES
+  ('2026-12-01 09:00:00', 'O-1', 101, 'app',  'PAID',    12000),
+  ('2026-12-01 10:00:00', 'O-2', 102, 'web',  'PAID',     8000),
+  ('2026-12-01 11:00:00', 'O-3', 101, 'app',  'REFUND',   3000),
+  ('2026-12-02 09:00:00', 'O-4', 103, 'mini', 'PAID',     5000),
+  ('2026-12-02 10:00:00', 'O-5', 102, 'app',  'PENDING',  7000);
+
+WITH paid AS (
+  SELECT event_date, order_id, user_id, channel, amount_cents
+  FROM events_local
+  WHERE status = 'PAID'
+)
+SELECT event_date,
+       channel,
+       sum(amount_cents) / 100.0 AS gmv_yuan,
+       uniqExact(user_id) AS buyers,
+       sum(sum(amount_cents)) OVER (
+         PARTITION BY channel
+         ORDER BY event_date
+         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+       ) / 100.0 AS running_gmv_yuan
+FROM paid
+GROUP BY event_date, channel
+ORDER BY channel, event_date;
+```
+
+预期输出（四行聚合结果）：
+
+```text
+2026-12-01  app   120.0  1  120.0
+2026-12-02  app    70.0  1  190.0
+2026-12-02  mini   50.0  1   50.0
+2026-12-02  web    80.0  1   80.0
+```
+
+**故意改错看坑**：误把 `PENDING` 也纳入 `WHERE status = 'PAID'` 条件，GMV 会凭空多出 70 元。原因是事件时间不等于确认收入时间；修法：先定义原子指标口径，再在聚合前用状态过滤，并对账到订单明细。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+olap-platform/
+├── models/
+│   ├── raw/                 # 不可变事实与 Source
+│   ├── staging/             # 状态清洗与去重
+│   └── marts/               # GMV、留存等稳定指标
+├── materialized-views/      # 增量聚合与迟到事件补偿
+├── partitions/
+│   ├── ttl.yaml             # 分层保留与冷热迁移
+│   └── policy.sql           # 分区淘汰边界
+├── ingestion/               # Kafka/批导入与死信
+├── dashboards/              # 指标口径与数据新鲜度
+└── tests/                   # 小样本对账与重复事件回归
+```
+
+| 分层 | 职责 | 失败边界 |
+| --- | --- | --- |
+| `models/` | 用 staging 与 marts 固化指标口径和去重规则 | 口径未对账不得直接对外报数 |
+| `materialized-views/` | 增量聚合热数据，迟到事件回明细表重算 | 聚合结果与明细对账不一致须回退重算 |
+| `partitions/ttl.yaml` | 按时间分区淘汰与冷热分层 | 误删热分区或超保留期须从冷备恢复 |
+
+增量物化视图只保存每批聚合结果，迟到事件仍由明细表重算修正：
+
+```sql
+-- 明细表是权威来源，ReplacingMergeTree 以 order_id 保留最新事件版本
+CREATE TABLE paid_order_latest
+(
+  order_id String,
+  version UInt64,
+  paid_at DateTime('UTC'),
+  channel LowCardinality(String),
+  user_id UInt64,
+  amount_cents UInt64
+)
+ENGINE = ReplacingMergeTree(version)
+ORDER BY order_id;
+
+-- 小时物化视图只加速大屏，必须同时暴露查询时间与版本延迟
+CREATE MATERIALIZED VIEW paid_hourly_mv
+ENGINE = SummingMergeTree
+ORDER BY (hour, channel)
+AS
+SELECT toStartOfHour(paid_at) AS hour,
+       channel,
+       count() AS paid_orders,
+       sum(amount_cents) AS gmv_cents
+FROM paid_order_latest
+GROUP BY hour, channel;
+
+SELECT hour, channel, sum(paid_orders), sum(gmv_cents)
+FROM paid_hourly_mv
+GROUP BY hour, channel
+ORDER BY hour, channel;
+```
+
+预期输出包含 `paid_orders` 与 `gmv_cents`，且同一 `order_id` 更新版本后，大屏重算应与明细查询一致。
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **配置隔离**：连接地址、账号、TLS 证书与 Kafka 凭据走环境变量/密钥中心，DDL 不包含真实口令。
+- [ ] **可观测**：记录导入延迟、迟到事件、坏行数、查询耗时与分区大小；`trace_id` 贯穿接入到看板刷新，用户标识脱敏。
+- [ ] **稳定性**：批量导入有大小/并发上限和重试，消费重复事件靠版本与幂等键收敛；查询设超时与扫描行数门禁。
+- [ ] **安全底线**：按库/表/列授予只读或写入角色，传输和磁盘加密；参数化查询并隔离租户，禁止把所有事件暴露给单一大屏账号。
+- [ ] **容量与生命周期**：按天分区、按层 TTL；监控 merge、part 数与磁盘水位，扩容前先验证排序键和稀疏索引命中。
+- [ ] **发布回滚**：指标模型先影子运行并与旧口径对账；新表/视图通过版本化 SQL 发布，异常切回旧模型且保留原始明细。
+
+**可测验收**：① 样例事件重复导入 3 次后，按订单去重的 GMV 与明细对账差异为 0；② 注入迟到 2 小时事件后，小时视图与明细回算结果一致。
+
+简历量化表述：建设 1 套 ClickHouse 分区事实表与物化视图，统一 GMV 状态口径并以版本去重收敛重复事件，实现迟到事件可回算和指标零差异对账。
+
 ---
 
 ## 附录

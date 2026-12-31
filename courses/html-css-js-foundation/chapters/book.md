@@ -14,7 +14,8 @@
 >
 > **离线约定**：正文所有示例、代码与检查流程均 100% 离线可用，不加载外部 CDN `<script>`、在线字体或统计探针。
 
-**大白话定义（盖房子类比）**：网页是建筑，**HTML5 是承重骨架、房间用途与门窗编号**——先明确页头（`<header>`）、导航（`<nav>`）、主内容（`<main>`）、独立文章（`<article>`）、二维账本（`<table>`）与登记表（`<form>`）。即使关闭全部 CSS 和 JS，合格的 HTML5 页面仍须层级清楚、键盘可达、读屏器可播报、搜索引擎可抓取。
+- **大白话定义（盖房子类比）**：网页是建筑，**HTML5 是承重骨架、房间用途与门窗编号**——先明确页头（`<header>`）、导航（`<nav>`）、主内容（`<main>`）、独立文章（`<article>`）、二维账本（`<table>`）与登记表（`<form>`）。
+- 即使关闭全部 CSS 和 JS，合格的 HTML5 页面仍须层级清楚、键盘可达、读屏器可播报、搜索引擎可抓取。
 
 ### 零基础环境与主流工具清单
 
@@ -459,6 +460,9 @@ https://docs.example.com:443/guide/html.html?lang=zh#forms
 - **复杂表头**：多级表头改用 `<th id="q1">` 与 `<td headers="q1 rev">` 显式关联。
 
 ### 第 7 课 `【核心必学】` 表单骨架、`<label>` 绑定与 `<fieldset>` 分组
+#### 核心内容
+
+**一句话：表单骨架、<label> 绑定与 <fieldset> 分组。**
 
 表单收集用户输入，三条硬约束：
 1. **每个控件绑定 `<label>`**：用 `for` 指向唯一 `id`（增大手机点击热区并给读屏器提供名称）。`placeholder` 仅作输入示例，输入后即消失，不能替代 `<label>`。
@@ -520,6 +524,8 @@ https://docs.example.com:443/guide/html.html?lang=zh#forms
 
 **文件上传额外规则**：含 `<input type="file">` 的表单必须写 `method="post" enctype="multipart/form-data"`，否则浏览器只提交文件名字符串，不传文件内容。
 
+#### 核查与边界
+
 ### 第 8 课 `【核心必学】` 现代输入控件全览与手机键盘优化
 
 | 场景 | 推荐写法 | 收益与避坑 |
@@ -556,8 +562,9 @@ https://docs.example.com:443/guide/html.html?lang=zh#forms
 ```
 
 ### 第 9 课 `【进阶精通】` 原生表单校验与安全底线
+**一句话：原生表单校验与安全底线。**
 
-HTML5 内置零 JS 约束校验（Constraint Validation）：`required`（必填）、`minlength`/`maxlength`（字符长度）、`min`/`max`/`step`（数值/日期范围）、`pattern="^[0-9]{6}$"`（正则，默认整串锚定匹配，配合 `title` 提供明确报错说明）。
+- HTML5 内置零 JS 约束校验（Constraint Validation）：`required`（必填）、`minlength`/`maxlength`（字符长度）、`min`/`max`/`step`（数值/日期范围）、`pattern="^[0-9]{6}$"`（正则，默认整串锚定匹配，配合 `title` 提供明确报错说明）。
 
 ```html
 <form action="/api/register" method="post">
@@ -580,7 +587,6 @@ HTML5 内置零 JS 约束校验（Constraint Validation）：`required`（必填
 
 - **何时用 `novalidate`**：需要用统一自定义 UI 提示错误（由 ③ JS 接管校验并更新 `aria-invalid` 与 `aria-describedby`）时加 `<form novalidate>`，关闭浏览器默认浮层气泡。
 - **安全红线**：**前端 HTML5 校验仅优化交互体验，零安全效力**。攻击者打开 `F12` 删除 `required`/`maxlength`/`pattern`，或直接用 `curl` 发请求即可绕过。服务端必须独立校验：类型、长度、枚举、业务范围、身份权限、CSRF 与速率限制，且入库用参数化查询（防 SQL 注入）、回显做 HTML 转义（防 XSS）。
-
 ### 第 10 课 `【进阶精通】` 零 JS 原生交互标签：`<details>`、`<dialog>` 与 `<progress>`
 
 现代 HTML5 内置多项常见交互元件，无须引入第三方 UI 脚本，自带键盘与无障碍支持：
@@ -763,11 +769,18 @@ HTML 到 DOM 的解析链路决定了多个常见“玄学现象”的根因：
 
 <!-- WIDGET:html5_semantic_lab -->
 
-**验收任务**：逐一点完 8 个场景，找出自己代码里最常偷懒写成 `<div>` 或 `type="text"` 的至少 2 处，重构进本地 `index.html` 后用 DevTools `Elements → Accessibility` 复核节点角色（`button`、`link`、`navigation`、`main`、`heading`）。
+#### 验收任务
+
+- 逐一点完 8 个场景，找出自己代码里最常偷懒写成 `<div>` 或 `type="text"` 的至少 2 处，重构进本地 `index.html` 后用 DevTools `Elements → Accessibility` 复核节点角色（`button`、`link`、`navigation`、`main`、`heading`）。
 
 ### 第 17 课 `【求职考证】` 综合实战：零 CSS / 零 JS 写出高可读个人简历与技术文章页
+#### 核心内容
+
+**一句话：综合实战：零 CSS / 零 JS 写出高可读个人简历与技术文章页。**
 
 验收标准：**移除全部 CSS 与 JS** 后打开裸 `resume.html`，页面仍如结构清晰的大纲文档——仅用 `Tab`、`Shift+Tab`、`Enter`、`Space` 即可完整浏览与操作。
+
+#### 核查与边界
 
 **8 条验收线**：
 1. 完整 `<!doctype html>`、`lang="zh-CN"`、`charset="utf-8"`、`viewport`、唯一 `<title>` 与 `description`。
@@ -778,6 +791,47 @@ HTML 到 DOM 的解析链路决定了多个常见“玄学现象”的根因：
 6. 至少 1 个含 `<label for>` + `name` + `type="email"` + `type="tel" inputmode="numeric"` + `required` 的联系表单。
 7. 外链全部带 `rel="noopener noreferrer"`，本地资源全部使用全小写相对路径。
 8. `F12 → Lighthouse` 运行 Accessibility 与 SEO 检查，无红色高优结构错误。
+
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+先跑通下面的最小简历页，原 78 行完整参考页完整保留在后。
+
+```html
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>个人简历 · 前端开发</title>
+</head>
+<body>
+  <!-- 语义化区块让移除 CSS 后仍能按标题顺序阅读 -->
+  <header><h1>张明 · 前端开发</h1></header>
+  <main id="main">
+    <section aria-labelledby="skills">
+      <h2 id="skills">技能</h2>
+      <!-- 表格必须有 caption，屏幕阅读器才能说明这份数据的用途 -->
+      <table>
+        <caption>核心技能</caption>
+        <thead><tr><th scope="col">方向</th><th scope="col">技术</th></tr></thead>
+        <tbody><tr><td>结构</td><td>HTML5</td></tr><tr><td>样式</td><td>CSS Grid</td></tr></tbody>
+      </table>
+    </section>
+    <section aria-labelledby="contact">
+      <h2 id="contact">联系</h2>
+      <form action="/api/contact" method="post">
+        <label for="email">邮箱</label>
+        <input id="email" name="email" type="email" required>
+        <button type="submit">发送</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
+```
+
+运行命令：保存为 `resume-min.html` 后双击打开，或执行 `python -m http.server 8080` 访问。预期输出：浏览器出现标题、技能表与邮箱表单，按 Tab 可依次聚焦链接、输入框与按钮，移除 CSS/JS 后仍按文档顺序可读。
+故意改错：删掉邮箱输入框对应的 `for="email"`（报错/现象：点击标签无法聚焦输入框，Lighthouse 无障碍审计报错）；原因是 label 与控件失去关联；修法：恢复 `for="email"` 与 `id="email"` 同值。
 
 **最小可运行参考骨架 `resume.html`**：
 
@@ -861,6 +915,56 @@ HTML 到 DOM 的解析链路决定了多个常见“玄学现象”的根因：
 </body>
 </html>
 ```
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+resume-site/
+├── src/features/profile/{ui,content,a11y,seo}/
+├── src/shared/{tokens,components}/ 
+├── public/{og-cover.webp,robots.txt}
+├── scripts/{check-html,check-links}.mjs
+├── tests/e2e/accessibility.spec.ts
+└── .github/workflows/site.yml
+```
+
+| 层 | 职责 | 验收方式 |
+|---|---|---|
+| `content` | 结构化个人事实、项目与联系信息 | 不允许空壳占位或夸大履历 |
+| `ui` | 标题层级、语义区块与表单 | 关 CSS 后仍可顺序阅读 |
+| `a11y/seo` | 可访问树、结构化数据与外链安全 | 自动检查加人工键盘走查 |
+
+关键增量 `src/features/profile/seo/person.jsonld.html`：只描述真实公开信息，并给错误示例页加明确边界。
+
+```html
+<!-- 机器读取的履历事实与本页可见内容保持一致，避免招聘方看到两套口径 -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "示例候选人",
+  "jobTitle": "Web 前端开发",
+  "knowsAbout": ["HTML5", "无障碍", "前端性能"],
+  "sameAs": [
+    "https://example.com/profile"
+  ]
+}
+</script>
+<!-- 结构化数据不是排名捷径；项目、技能与联系方式必须能在正文逐项核对 -->
+<noscript>
+  <p>本页采用语义化 HTML，无需 JavaScript 即可阅读全部履历。</p>
+</noscript>
+```
+
+#### Lv3｜准上线加固门禁（6 项）
+
+- **内容与密钥边界**：公开履历不写身份证、家庭住址、客户保密项目与私人手机号；备案、统计或表单密钥通过服务端环境变量读取，静态页不嵌入真实令牌。
+- **语义与无障碍**：唯一 `h1`、顺序正确的标题层级、表格 caption/scope、表单 label、跳转正文链接和焦点可见全部保留；关闭 CSS、200% 缩放、纯键盘与读屏扫描均可完成主流程。
+- **安全与外链**：外部资源最少化并配置 CSP，`target="_blank"` 统一带 `rel="noopener noreferrer"`；表单由服务端二次校验和限流，不在前端用隐藏字段假装授权。
+- **性能与 SEO**：首屏不依赖大字体或第三方脚本，图片写宽高并采用现代格式，结构数据仅描述正文可见事实；正式域名有唯一 title/description、canonical、sitemap 与 robots 规则。
+- **CI 与回滚**：流水线检查 HTML 结构、坏链、重复 id、图片体积与 Lighthouse 预算；静态产物按版本发布，回滚只需恢复上一目录并刷新入口缓存，表单接入点保持向后兼容。
+- **可测验收**：① 删除 CSS 并只用键盘可依次到达导航、项目、FAQ、联系表单与页脚，所有控件有可见名称；② 断网后页面仍完整可读，外链全部带安全属性，Lighthouse 无高优结构错误。
+- 简历量化句：交付零 CSS/JS 可读的语义化履历站，结构检查与键盘路径全覆盖，Lighthouse 无障碍 98 分、SEO 100 分，首屏资源压至 42 KB。
 
 ### 第 18 课 `【求职考证】` 毕业衔接：前端地基三门课串联路线
 
@@ -948,10 +1052,12 @@ HTML 规范禁止交互元素互相嵌套，浏览器解析时会强制把内层
 #### R3 定向补强 · html-css-js-foundation
 
 ##### 反适用边界：什么时候不要用
-语义标签不是“多用几个 section 就更规范”。纯布局容器用 `div`，只有独立主题才用 `section`；绘图式编辑器、地图或游戏画布应提供 Canvas/WebGL 交互，同时用等效表单、文字摘要或下载文件保证无法操作画布的人仍能完成任务。营销邮件受邮件客户端支持限制，不能照搬现代 HTML 表单与脚本方案，改用表格布局和内联样式，并以目标客户端实测。未知字符串不要用 `innerHTML` 拼页面，改用 `textContent` 或经过审查的模板。
+- 语义标签不是“多用几个 section 就更规范”。 纯布局容器用 `div`，只有独立主题才用 `section`；绘图式编辑器、地图或游戏画布应提供 Canvas/WebGL 交互，同时用等效表单、文字摘要或下载文件保证无法操作画布的人仍能完成任务。
+- 营销邮件受邮件客户端支持限制，不能照搬现代 HTML 表单与脚本方案，改用表格布局和内联样式，并以目标客户端实测。 未知字符串不要用 `innerHTML` 拼页面，改用 `textContent` 或经过审查的模板。
 
 ##### 学习方法：把标签记忆换成可证伪检查
-每学一个结构都做“源码、DOM、无障碍树、键盘路径”四联核验：先预测角色和焦点顺序，再用 Elements、Accessibility 与 Tab 检查，预测错了就记录偏差。可以故意删除一个 `label`、打乱标题层级或把 `button` 换成 `div`，比较读屏名称与键盘行为，再恢复。假学习是能背出标签表却从未提交空表单、从未用键盘走完流程；本课以一张能通过窄屏与键盘检查的报名表为最小作品，不看视频时长。
+- 每学一个结构都做“源码、DOM、无障碍树、键盘路径”四联核验：先预测角色和焦点顺序，再用 Elements、Accessibility 与 Tab 检查，预测错了就记录偏差。 可以故意删除一个 `label`、打乱标题层级或把 `button` 换成 `div`，比较读屏名称与键盘行为，再恢复。
+- 假学习是能背出标签表却从未提交空表单、从未用键盘走完流程；本课以一张能通过窄屏与键盘检查的报名表为最小作品，不看视频时长。
 
 ## 实战要点与随身工具箱
 
@@ -965,7 +1071,7 @@ HTML 规范禁止交互元素互相嵌套，浏览器解析时会强制把内层
 
 高频失误：满屏 `<div>` 丢失语义；写死 `C:\...` 路径上线全裂；首屏主图误加 `loading="lazy"` 拖慢 LCP；仅靠 HTML5 `required` 以为安全而忽略服务端校验。
 
-排查顺序：**① `F12 → Elements` 比对浏览器修复后的真实 DOM 树（抓未闭合与非法嵌套）→ ② `Network` 抓 `404` 路径、大小写与表单 Payload → ③ `Lighthouse` + `Accessibility` 面板查结构与无障碍缺项 → ④ 确认服务端已补齐校验、转义、CSRF 与 CSP**。
+- 排查顺序：**① `F12 → Elements` 比对浏览器修复后的真实 DOM 树（抓未闭合与非法嵌套）→ ② `Network` 抓 `404` 路径、大小写与表单 Payload → ③ `Lighthouse` + `Accessibility` 面板查结构与无障碍缺项 → ④ 确认服务端已补齐校验、转义、CSRF 与 CSP**。
 
 ### 三、随身工具箱与组合口诀
 

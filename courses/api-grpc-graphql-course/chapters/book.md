@@ -22,7 +22,7 @@
 
 ### 第 1 课 `【核心必学】` 没有最好的协议，只有最适合场景的协议
 
-选通信协议好比寄货选交通工具：给全球客户寄标准包裹用**标准快递（REST + JSON）**，仓库之间内部高频转运集装箱用**专线货运高铁（gRPC + Protobuf）**，前端界面按需挑字段拼盘用**自助餐（GraphQL）**，AI 打字机单向逐字输出用**单向广播（SSE）**，多人对战或在线聊天室才架**双向对讲机（WebSocket）**。
+- 选通信协议好比寄货选交通工具：给全球客户寄标准包裹用**标准快递（REST + JSON）**，仓库之间内部高频转运集装箱用**专线货运高铁（gRPC + Protobuf）**，前端界面按需挑字段拼盘用**自助餐（GraphQL）**，AI 打字机单向逐字输出用**单向广播（SSE）**，多人对战或在线聊天室才架**双向对讲机（WebSocket）**。
 
 #### 典型分层通信全景图
 
@@ -85,6 +85,9 @@ REST 接口好比超市货架与收银小票：路径用清晰复数名词定位
 ```
 
 ### 第 3 课 `【核心必学】` 支付与下单生死线：幂等键（`Idempotency-Key`）
+#### 核心内容
+
+**一句话：用户进地铁弱网点“确认付款”，手机超时后自动或手动重发。**
 
 用户进地铁弱网点“确认付款”，手机超时后自动或手动重发。无幂等保护就会扣款两次；幂等键相当于为每笔意图贴上唯一快递单号（UUID），服务端查到相同单号已处理，直接返回初次成功回执，拒绝重复产生副作用。
 
@@ -116,7 +119,9 @@ CREATE TABLE idempotency_keys (
 CREATE INDEX idx_idem_expires ON idempotency_keys (expires_at);
 ```
 
-**排障顺序与常见避坑**：仅靠前端禁用提交按钮无法拦截代理重试、网络重传或脚本重放，幂等防线必须钉在服务端数据库唯一约束上；同时注意对同一 Key 携带不同请求体（SHA-256 不同）立即报警拒绝，且定期清理过期（如 24h 后）记录控制表体积。
+#### 排障顺序与常见避坑
+
+仅靠前端禁用提交按钮无法拦截代理重试、网络重传或脚本重放，幂等防线必须钉在服务端数据库唯一约束上；同时注意对同一 Key 携带不同请求体（SHA-256 不同）立即报警拒绝，且定期清理过期（如 24h 后）记录控制表体积。
 
 **FastAPI 幂等键执行骨架（含参数指纹核验与并发冲突拦截）**：
 
@@ -149,7 +154,6 @@ async def handle_create_payment(
 ```
 
 **常见报错排查顺序**：出现偶发双扣款时，① 先查 `idempotency_keys` 表是否存在联合主键 `(user_id, idem_key)`；② 检查是否误把“查幂等表”和“插入业务订单”拆成两个事务导致并发穿透；③ 检查重试客户端是否每次重试都误重新生成了新的 UUID。
-
 ### 第 4 课 `【核心必学】` 游标分页（Cursor）vs 偏移分页（Offset）
 
 `LIMIT 100000, 20` 类似从 10 万页书第 1 页逐页数到第 10 万页再撕下 20 页，越翻越慢；翻页途中若头部插入新记录，下一页开头会出现重复项。游标分页类似夹一枚书签，直接从上一页末条记录的 `(created_at, id)` 精确向后读取。
@@ -264,7 +268,7 @@ oasdiff breaking origin/main:openapi.yaml openapi.yaml --fail-on ERR
 
 ### 第 8 课 `【核心必学】` 为什么内网微服务爱用 `gRPC`？
 
-JSON 好比全拼手写信件，每条数据反复传输 `"order_id":` 等键名；gRPC 基于 **HTTP/2 多路复用** 与 **Protobuf 二进制字段编号编码**，仅传递 varint 编号与紧凑载荷，体积通常比 JSON 小 50%–80%，跨多语言（Go / Java / Python / Rust / C++）可由同一份 `.proto` 文件生成强类型桩代码。
+- JSON 好比全拼手写信件，每条数据反复传输 `"order_id":` 等键名；gRPC 基于 **HTTP/2 多路复用** 与 **Protobuf 二进制字段编号编码**，仅传递 varint 编号与紧凑载荷，体积通常比 JSON 小 50%–80%，跨多语言（Go / Java / Python / Rust / C++）可由同一份 `.proto` 文件生成强类型桩代码。
 
 **Kubernetes 负载均衡大坑（L4 vs L7）**：
 
@@ -277,7 +281,6 @@ JSON 好比全拼手写信件，每条数据反复传输 `"order_id":` 等键名
                                       ├─► Pod-B (Request 2, 5)
                                       └─► Pod-C (Request 3, 6)
 ```
-
 ### 第 9 课 `【核心必学】` `Protobuf` 字段编号绝对不能乱改
 
 JSON 靠字段名映射，Protobuf 二进制线上格式只识别数字 **tag**（字段编号）。删除老字段 `3` 号再把 `3` 号分配给新字段，老服务发来的数据会被新服务错位解码而引发静默数据腐坏。
@@ -347,6 +350,9 @@ service MarketService {
 **常见避坑**：gRPC 默认单条消息上限常为 **`4 MB`**。禁止在 Unary RPC 中一次性吐出几十 MB 导出结果；大载荷应采用 Server/Client Streaming 分块传输（推荐每块 `64 KB–256 KB`）并配合流控背压。
 
 ### 第 11 课 `【进阶精通】` Deadline 超时传递与拦截器（Interceptor）
+#### 核心内容
+
+**一句话：Deadline 超时传递与拦截器（Interceptor）。**
 
 客户进店声明“5 秒后上菜”，前台花去 3 秒整理菜单后，后厨剩余可用时间只剩 **2 秒**。gRPC 会通过 HTTP/2 请求头 `grpc-timeout` 自动递减并透传绝对截止时间；超时后上游发送 `RST_STREAM / CANCEL` 帧，下游通过取消上下文立即终止无效 SQL，避免空烧算力。
 
@@ -414,8 +420,9 @@ grpcurl -plaintext 127.0.0.1:9090 list shop.v1.OrderService
 | `ALREADY_EXISTS` / `ABORTED` | `409` | 唯一冲突或乐观锁冲突 | 视幂等设计决定 |
 | `RESOURCE_EXHAUSTED` | `429` | 触发限流/配额耗尽 | 指数退避后可重试 |
 | `DEADLINE_EXCEEDED` | `504` | 超过 Deadline 预算 | 仅对幂等操作有限重试 |
-| `UNAVAILABLE` | `503` | 依赖瞬时不可达/摘流 | 指数退避 + 抖动重试 |
+#### 核查与边界
 
+| `UNAVAILABLE` | `503` | 依赖瞬时不可达/摘流 | 指数退避 + 抖动重试 |
 ### 第 12 课 `【核心必学】` 浏览器怎么调 gRPC？（`gRPC-Web` / `Connect`）
 
 浏览器 `fetch` API 无法自由操控底层 HTTP/2 Trailer 帧，因此前端无法直接调用原生 gRPC 端口。业界两种主流桥梁：
@@ -440,11 +447,15 @@ grpcurl -plaintext 127.0.0.1:9090 list shop.v1.OrderService
 
 ### 第 14 课 `【核心必学】` `GraphQL` 解决什么痛点？
 
-移动端卡片只要“订单号 + 总价”，传统固定 REST 接口却返回 40 个冗余字段（**过度获取 Over-fetching**）；或者渲染首页需要连续发 5 次不同接口（**获取不足 Under-fetching**）。GraphQL 通过单一入口（通常 `/graphql`）与强类型 Schema，允许客户端声明所需字段树，一次请求精准拼装。
+- 移动端卡片只要“订单号 + 总价”，传统固定 REST 接口却返回 40 个冗余字段（**过度获取 Over-fetching**）；或者渲染首页需要连续发 5 次不同接口（**获取不足 Under-fetching**）。
+- GraphQL 通过单一入口（通常 `/graphql`）与强类型 Schema，允许客户端声明所需字段树，一次请求精准拼装。
 
 **选型红线**：仅在多端（Web / iOS / Android / 小程序）字段差异明显且聚合复杂时引入 GraphQL BFF。若只是单端后台 CRUD，强上 GraphQL 只会额外带来 N+1、权限拆解、查询复杂度防御与缓存难题。
 
 ### 第 15 课 `【核心必学】` GraphQL 两大工程坑：`N+1` 与恶意深层查询
+#### 核心内容
+
+**一句话：GraphQL 两大工程坑：N+1 与恶意深层查询。**
 
 1. **N+1 查询风暴**：查询 50 篇文章及其作者时，朴素字段 Resolver 先发 1 条 SQL 拉文章，再循环发 50 条 SQL 逐个查作者。
 2. **嵌套深度炸弹**：攻击者构造 `user { friends { friends { friends ... } } }` 嵌套 15–20 层，一条请求即可打爆 CPU 与内存。
@@ -486,8 +497,10 @@ SELECT id, title, author_id FROM articles ORDER BY id DESC LIMIT 50;
 SELECT id, name, avatar_url FROM users WHERE tenant_id = $1 AND id = ANY($2);
 ```
 
-**Query Cost 复杂度估算规则示例**：对标量字段记 `0` 分，对象字段记 `1` 分，列表字段按 `limit × 子字段分值` 相乘。若恶意请求查询 `users(first: 100) { posts(first: 100) { comments(first: 100) { body } } }`，预计展开 `1,000,000` 个节点，在执行 Resolver 前即被网关按 `cost > maxCost(500)` 直接拒绝返回错误。
+#### Query Cost 复杂度估算规则示例
 
+- 对标量字段记 `0` 分，对象字段记 `1` 分，列表字段按 `limit × 子字段分值` 相乘。
+- 若恶意请求查询 `users(first: 100) { posts(first: 100) { comments(first: 100) { body } } }`，预计展开 `1,000,000` 个节点，在执行 Resolver 前即被网关按 `cost > maxCost(500)` 直接拒绝返回错误。
 ### 第 16 课 `【核心必学】` GraphQL 缓存难题 vs REST 天然 HTTP 缓存
 
 REST 的 `GET /v1/products/42` 自带规范 URL 与 `Cache-Control` / `ETag`，浏览器、Nginx 与全球 CDN 可零回源命中。GraphQL 多数请求走 `POST /graphql` 将查询体藏在 Body 内，传统 CDN 无法直接识别与缓存。
@@ -497,8 +510,9 @@ REST 的 `GET /v1/products/42` 自带规范 URL 与 `Cache-Control` / `ETag`，�
 - **下层缓存**：在数据访问层与 Resolver 后引入 Redis，配合 Apollo/Relay 客户端规范化缓存（`__typename + id`）。
 
 ### 第 17 课 `【核心必学】` SSE：AI 大模型流式输出的黄金搭档
+**一句话：SSE：AI 大模型流式输出的黄金搭档。**
 
-SSE（Server-Sent Events）基于纯标准 HTTP 长连接单向推送 UTF-8 文本流，天然穿越大多数企业代理与 WAF，浏览器内置 `EventSource` 支持借助 `Last-Event-ID` 断点续传（需带自定义 Header 时改用 `@microsoft/fetch-event-source` 或原生 `fetch` + `ReadableStream`）。
+- SSE（Server-Sent Events）基于纯标准 HTTP 长连接单向推送 UTF-8 文本流，天然穿越大多数企业代理与 WAF，浏览器内置 `EventSource` 支持借助 `Last-Event-ID` 断点续传（需带自定义 Header 时改用 `@microsoft/fetch-event-source` 或原生 `fetch` + `ReadableStream`）。
 
 ```http
 HTTP/1.1 200 OK
@@ -526,7 +540,6 @@ location /api/chat/stream {
     proxy_read_timeout 300s;   # 适当拉长空闲读超时，同时后端定期发 ": ping\n\n" 注释保活
 }
 ```
-
 ### 第 18 课 `【核心必学】` `WebSocket` 心跳、重连与鉴权
 
 WebSocket 是有状态双向长连接，生产落地需补齐 4 项基建：
@@ -589,8 +602,8 @@ def verify_webhook(secret: bytes, raw_body: bytes, timestamp: str, sig_header: s
     return hmac.compare_digest(expected, sig_header)
 ```
 
-**接收方 4 步与防 SSRF**：接收方验签后立即按 `event_id` 去重并在 2 秒内返回 `200 OK`，重逻辑交后台 Worker 异步执行。发送方发起用户填写的回调 URL 前，必须解析真实 DNS IP 并拦截 `127.0.0.0/8`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`、`169.254.169.254`（云元数据）及 IPv6 内网段，并禁用 HTTP 自动重定向。
-
+- **接收方 4 步与防 SSRF**：接收方验签后立即按 `event_id` 去重并在 2 秒内返回 `200 OK`，重逻辑交后台 Worker 异步执行。
+- 发送方发起用户填写的回调 URL 前，必须解析真实 DNS IP 并拦截 `127.0.0.0/8`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`、`169.254.169.254`（云元数据）及 IPv6 内网段，并禁用 HTTP 自动重定向。
 ### 第 20 课 `【核心必学】` 统一 API 网关（鉴权/限流/审计/CORS）
 
 让 20 个微服务各自手写 JWT 校验、限流、请求体限制和 CORS 必然造成策略分裂与漏防。统一 API 网关在入口层一站式收口：TLS 终结、统一鉴权、按租户/IP 令牌桶限流、最大请求体限制（防内存打爆）、生成并透传 `X-Request-Id / traceparent` 与审计日志。
@@ -637,6 +650,9 @@ return 1
 | **SSE 还是 WebSocket？** | 单向流优先 SSE（纯 HTTP、代理友好、自带重连） | 提及 Nginx `proxy_buffering off;` 与 WS Ticket 鉴权 |
 
 ### 第 22 课 `【进阶精通】` 为待办接口编写 `OpenAPI` + `Idempotency-Key` 规范
+#### 核心内容
+
+**一句话：为待办接口编写 OpenAPI + Idempotency-Key 规范。**
 
 验收清单：
 1. `POST /v1/todos`：声明必填 `Idempotency-Key`（UUID），返回 `201 Created`；重复键返首次快照，参数冲突返 `409`。
@@ -722,6 +738,8 @@ paths:
         '429': { description: Rate limited, headers: { Retry-After: { schema: { type: integer } } } }
 ```
 
+#### 核查与边界
+
 **联调与契约验收命令**：
 
 ```bash
@@ -735,6 +753,174 @@ curl -i -X POST http://127.0.0.1:8080/v1/todos \
 ```
 
 ---
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：基于 Go HTTP 骨架先跑通带幂等键的订单 REST 接口，再把同一业务能力抽成 Protobuf/gRPC 与 GraphQL 契约，避免三种协议各写一套校验和错误码。
+
+**Lv1｜零基础最小版**
+
+**要求**：Go 1.23+。先建目录：
+
+```powershell
+mkdir multi-protocol-orders
+cd multi-protocol-orders
+```
+
+保存为 `main.go`。这个最小 HTTP 服务只监听本机，`Idempotency-Key` 相同则返回同一订单，`/healthz` 不访问数据库：
+
+```go
+package main
+import (
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"sync"
+)
+type OrderRequest struct { SKU string `json:"sku"`; Quantity int `json:"quantity"` }
+type Order struct { ID string `json:"order_id"`; SKU string `json:"sku"`; Quantity int `json:"quantity"` }
+type Server struct {
+	mu     sync.Mutex
+	seq    int
+	orders map[string]Order
+	idem   map[string]string
+}
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(value); err != nil {
+		log.Printf("encode response: %v", err)
+	}
+}
+func (s *Server) createOrder(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method_not_allowed"})
+		return
+	}
+	key := r.Header.Get("Idempotency-Key") // 创建订单必须带幂等键，客户端重试才能安全复用同一结果
+	if key == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "idempotency_key_required"})
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 请求体限制为 1 MiB，避免超大 JSON 消耗内存
+	var req OrderRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.SKU == "" || req.Quantity < 1 || req.Quantity > 99 {
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "invalid_order"})
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if existingID, ok := s.idem[key]; ok { // 命中幂等键时返回原订单，而不是重复扣库存
+		writeJSON(w, http.StatusOK, s.orders[existingID])
+		return
+	}
+	s.seq++
+	order := Order{ID: fmt.Sprintf("ORD-%04d", s.seq), SKU: req.SKU, Quantity: req.Quantity}
+	s.orders[order.ID] = order
+	s.idem[key] = order.ID // 订单与幂等键在同一把锁内落表，防止并发请求各自创建
+	writeJSON(w, http.StatusCreated, order)
+}
+func main() {
+	s := &Server{orders: map[string]Order{}, idem: map[string]string{}}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
+	mux.HandleFunc("/v1/orders", s.createOrder)
+	log.Println("listening on 127.0.0.1:8080")
+	log.Fatal(http.ListenAndServe("127.0.0.1:8080", mux))
+}
+```
+
+**运行**（开两个终端，先启动服务再发两次请求）：
+
+```powershell
+go run main.go
+curl.exe -i -X POST http://127.0.0.1:8080/v1/orders -H "Content-Type: application/json" -H "Idempotency-Key: req-001" -d "{\"sku\":\"BOOK-1\",\"quantity\":2}"
+curl.exe -i -X POST http://127.0.0.1:8080/v1/orders -H "Content-Type: application/json" -H "Idempotency-Key: req-001" -d "{\"sku\":\"BOOK-1\",\"quantity\":2}"
+```
+
+**预期输出**：第一次为 `HTTP/1.1 201 Created` 和 `{"order_id":"ORD-0001","sku":"BOOK-1","quantity":2}`；第二次为 `HTTP/1.1 200 OK`，`order_id` 仍为 `ORD-0001`。
+
+**真实报错**：若初始化 Server 时漏写 `idem: map[string]string{}`，首次写入会触发 `panic: assignment to entry in nil map`。原因是 Go 的 nil map 只能读不能写；**修法**：在构造 `Server` 时显式 `make(map[string]string)`，并把构造函数集中到一个 `NewServer()`，禁止零值直接接流量。
+
+**Lv2｜进阶升级**
+
+**目录**（契约、领域服务与协议适配器分层，三个入口共享同一应用服务）：
+
+```text
+multi-protocol-orders/
+├── api/openapi.yaml
+├── proto/orders.proto
+├── graphql/schema.graphql
+├── internal/service/order_service.go
+├── internal/transport/http.go
+├── internal/transport/grpc.go
+└── internal/transport/graphql.go
+```
+
+先用同一份字段定义生成 `proto/orders.proto`。跨语言主键使用不可猜测的字符串订单号，不能把数据库自增 ID 直接暴露给客户端：
+
+```protobuf
+syntax = "proto3";
+
+package orders.v1;
+option go_package = "example.com/orders/gen/ordersv1;ordersv1"; // 显式 go_package 让不同服务的生成代码拥有稳定导入路径
+
+service OrderService {
+  rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse); // 把创建订单建模为可演化契约，而不是临时拼 HTTP 字段
+  rpc GetOrder(GetOrderRequest) returns (Order);
+}
+
+message CreateOrderRequest {
+  string idempotency_key = 1; // gRPC 契约同样保留幂等键，三个协议入口共享同一语义
+  string sku = 2;
+  int32 quantity = 3;
+}
+
+message CreateOrderResponse {
+  Order order = 1;
+  bool replayed = 2; // 响应显式告诉调用方是否重放，便于客户端区分新单与旧单
+}
+
+message GetOrderRequest {
+  string order_id = 1;
+}
+
+message Order {
+  string order_id = 1;
+  string sku = 2;
+  int32 quantity = 3;
+  string status = 4;
+}
+```
+
+GraphQL 只做查询聚合，`createOrder` 仍调用同一个 `OrderService`，并在 resolver 内检查租户与字段权限，不能以“查询返回 200”掩盖越权：
+
+```graphql
+type Order {
+  orderId: ID!
+  sku: String!
+  quantity: Int!
+  status: OrderStatus!
+}
+enum OrderStatus { CREATED PAID CANCELLED }
+input CreateOrderInput { sku: String! quantity: Int! }
+type Query { order(orderId: ID!): Order }
+type Mutation { createOrder(input: CreateOrderInput!): Order! }
+```
+
+三种入口统一把 `INVALID_ARGUMENT` 映射为 `422`、`NOT_FOUND` 映射为 `404`、限流映射为 `429` 并附 `Retry-After`；REST 的 `Idempotency-Key` 与 gRPC metadata、GraphQL header 使用同一个键。
+
+**Lv3｜准上线加固**
+
+- `.env.example` 列出监听地址、数据库连接和上游超时，真实密钥、TLS 私钥与生产 Token 放密钥管理并加入 `.gitignore`；日志不输出完整请求头和签名。
+- 三套入口都生成或透传 `request_id`/`trace_id`，JSON 日志记录协议、方法、状态与耗时，脱敏 SKU 中的用户信息；只读 `/healthz` 检查进程，readiness 检查数据库与限流器。
+- 客户端设置总超时与退避上限；下单按业务键幂等，重试不会重复扣库存；收到 `SIGTERM` 后停止接收新连接，等待在途请求并关闭连接池。
+- OpenAPI/Proto 与字段白名单统一校验数量、长度和枚举；SQL 全部参数化并按租户过滤；GraphQL 禁止任意深度查询，配置查询成本上限与限流，管理接口最小权限。
+- CI 运行契约兼容检查、buf breaking、Go 测试与压测；固定 protoc 与插件版本，发布时先生成代码和镜像，保留上一版随时回滚；配套工程见 [Go API 网关骨架](../../projects/mini-http-api-go-starter/README.md)。
+- **验收 1**：REST、gRPC 与 GraphQL 对同一非法 SKU 返回一致的 `invalid_order`，同一幂等键重放只产生 1 条订单。**验收 2**：第 101 次突发请求返回 `429` 与 `Retry-After`，`/healthz` 仍为 200，慢查询/深查询被成本上限拒绝。
+- **简历**：示例目标：统一 REST、gRPC 与 GraphQL 3 套契约，兼容性破坏 0，幂等键覆盖 100%，核心查询 P95 ≤120 ms。
 
 ## 附录
 
@@ -791,10 +977,12 @@ query SafeOrderCard($id: ID!) {
 #### R3 定向补强 · api-grpc-graphql-course
 
 ##### 反适用边界：什么时候不要用
-面向公众、缓存简单、资源关系稳定的接口优先 REST + OpenAPI；GraphQL 的灵活字段选择不适合直接开放任意递归查询，深度、复杂度和超时必须由服务端限制，不能靠客户端自律。内部高频二进制调用且双方都能维护强契约时可改用 gRPC，但浏览器直连、普通团队调试成本和代理支持要先确认；流式连接也不是自动水平扩展。不要为了“统一接口”把文件上传、长任务与实时推送全部塞入 GraphQL mutation，改为预签名上传、任务查询和订阅各司其职。
+- 面向公众、缓存简单、资源关系稳定的接口优先 REST + OpenAPI；GraphQL 的灵活字段选择不适合直接开放任意递归查询，深度、复杂度和超时必须由服务端限制，不能靠客户端自律。
+- 内部高频二进制调用且双方都能维护强契约时可改用 gRPC，但浏览器直连、普通团队调试成本和代理支持要先确认；流式连接也不是自动水平扩展。 不要为了“统一接口”把文件上传、长任务与实时推送全部塞入 GraphQL mutation，改为预签名上传、任务查询和订阅各司其职。
 
 ##### 最小实践闭环：同一库存查询的三次契约审查
-只实现“按 SKU 查库存、保留库位”，分别写 REST JSON、gRPC proto 和 GraphQL 类型草案，不急着部署三套。把缺 SKU、负数、字段改名、未知字段、部分库位失败五种变化放入契约，确认旧客户端哪一个能继续工作。用 Schema 校验和样例请求生成可重复检查，记录 N+1 查询风险以及缓存键。完成证据包括三份契约差异、兼容性判断、错误形状和一次字段弃用流程；最终只保留当前流量真正需要的接口，不为展示学过三种技术而全部上线。
+- 只实现“按 SKU 查库存、保留库位”，分别写 REST JSON、gRPC proto 和 GraphQL 类型草案，不急着部署三套。 把缺 SKU、负数、字段改名、未知字段、部分库位失败五种变化放入契约，确认旧客户端哪一个能继续工作。
+- 用 Schema 校验和样例请求生成可重复检查，记录 N+1 查询风险以及缓存键。 完成证据包括三份契约差异、兼容性判断、错误形状和一次字段弃用流程；最终只保留当前流量真正需要的接口，不为展示学过三种技术而全部上线。
 
 ##### 闭卷自测
 <details class="qa-box">

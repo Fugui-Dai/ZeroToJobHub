@@ -167,7 +167,7 @@ def sha256_file(path: str, chunk_size: int = 1024 * 1024) -> str:
 
 ### 第 5 课 消息认证码（HMAC）与恒定时间比对防时序侧信道 `【核心必学】`
 
-裸 `SHA-256(body)` 无法防篡改——中间人修改正文后重新计算即可冒充。**HMAC（`HMAC-SHA256`）** 通过标准双层填充结构绑定共享密钥，既防伪造又免疫 Merkle-Damgård 哈希（MD5/SHA-1/SHA-256）的**长度扩展攻击（Length Extension Attack）**。
+- 裸 `SHA-256(body)` 无法防篡改——中间人修改正文后重新计算即可冒充。 **HMAC（`HMAC-SHA256`）** 通过标准双层填充结构绑定共享密钥，既防伪造又免疫 Merkle-Damgård 哈希（MD5/SHA-1/SHA-256）的**长度扩展攻击（Length Extension Attack）**。
 
 **生产级 Webhook 签名与时间戳防重放验签骨架**：
 
@@ -200,7 +200,8 @@ def verify_webhook(secret: bytes, timestamp: str, body: bytes, sig: str) -> bool
 
 ### 第 6 课 口令哈希专精：为什么存密码绝不能用裸 SHA-256？ `【核心必学】`
 
-`SHA-256` 追求极速（单张消费级显卡每秒可枚举数十亿次），直接用于存储口令在数据库泄露后会被快速撞库。口令存储必须使用 **Memory-Hard（内存困难）带随机盐慢哈希**：**`Argon2id`（OWASP 首推）**、**`scrypt`** 或 **`bcrypt`**（具体内存与迭代参数按硬件性能基准调整，参考 OWASP Password Storage Cheat Sheet 最新文档）。
+- `SHA-256` 追求极速（单张消费级显卡每秒可枚举数十亿次），直接用于存储口令在数据库泄露后会被快速撞库。
+- 口令存储必须使用 **Memory-Hard（内存困难）带随机盐慢哈希**：**`Argon2id`（OWASP 首推）**、**`scrypt`** 或 **`bcrypt`**（具体内存与迭代参数按硬件性能基准调整，参考 OWASP Password Storage Cheat Sheet 最新文档）。
 
 **Python 标准库 `hashlib.scrypt` 零依赖实现**：
 
@@ -226,7 +227,6 @@ def verify_password(password: str, stored: str) -> bool:
 登录验证永远是“取回该用户的 `salt` 与参数 → 对输入口令重算慢哈希 → 恒定时间比对”，**绝不存在“解密数据库密码”的操作**。
 
 ---
-
 ## 阶段二：对称加密与认证加密（AEAD）实战防坑（第 7–12 课）
 
 ### 第 7 课 对称加密核心概念：分组密码、流密码与密钥长度 `【核心必学】`
@@ -276,10 +276,9 @@ good.init(Cipher.ENCRYPT_MODE, secretKey, new GCMParameterSpec(128, iv));
 +---------------+------------------+----------------------+------------------------+
 ```
 
-**Nonce 生死铁律**：`Nonce` **无需保密**，直接随密文传输；但在同一把密钥下 **绝对禁止重复**（一旦复用，攻击者可异或还原明文并伪造 Poly1305/GHASH 认证标签）。当单把密钥加密次数逼近 `2^32` 次时必须轮换密钥，或使用随机 24 字节 Nonce 的 `XChaCha20-Poly1305`。
+- **Nonce 生死铁律**：`Nonce` **无需保密**，直接随密文传输；但在同一把密钥下 **绝对禁止重复**（一旦复用，攻击者可异或还原明文并伪造 Poly1305/GHASH 认证标签）。 当单把密钥加密次数逼近 `2^32` 次时必须轮换密钥，或使用随机 24 字节 Nonce 的 `XChaCha20-Poly1305`。
 
-**兼容老式 `AES-CBC` 系统的唯一安全姿势（Encrypt-then-MAC）**：若因历史协议限制暂不能切 `AES-GCM`，必须遵循 **“先用独立 `enc_key` 做 `AES-CBC`（每次随机 16B IV），再对 `IV || ciphertext` 用独立 `mac_key` 计算 `HMAC-SHA256`”**；解密前先恒定时间验 MAC，失败立即统一报错，绝不向外部区分“填充错误”与“MAC 错误”（彻底阻断 Padding Oracle）。
-
+- **兼容老式 `AES-CBC` 系统的唯一安全姿势（Encrypt-then-MAC）**：若因历史协议限制暂不能切 `AES-GCM`，必须遵循 **“先用独立 `enc_key` 做 `AES-CBC`（每次随机 16B IV），再对 `IV || ciphertext` 用独立 `mac_key` 计算 `HMAC-SHA256`”**；解密前先恒定时间验 MAC，失败立即统一报错，绝不向外部区分“填充错误”与“MAC 错误”（彻底阻断 Padding Oracle）。
 ### 第 10 课 随机数生死线：伪随机 `Math.random()` vs 密码学安全随机（CSPRNG） `【核心必学】`
 
 普通 PRNG（如 Mersenne Twister、LCG）以可复现统计分布为目标，已知若干输出或启动时间戳即可反推后续值，绝不能用于密钥、Nonce、Salt、Session ID 或短信验证码。
@@ -333,11 +332,13 @@ mac_key = derive_subkey(master, salt, b"app-v1:hmac-sha256-auth")
 
 由于大数模幂或椭圆曲线标量乘比 AES 慢数百至数千倍，实际协议（HTTPS、SSH、PGP、端到端通信）均采用**混合加密**：非对称负责身份认证与会话密钥协商，对称 AEAD 负责加密全部正文数据。
 
+- 非对称加密解决“双方没见过面，如何安全地把消息或会话密钥传过去”的问题。 每个人有一对公钥/私钥：公钥可以公开，用来加密或验签；私钥必须保密，用来解密或签名。
+- 以 RSA 为例，公钥 `(n,e)`、私钥含 `d`，但实际系统很少直接用 RSA 加密长消息，而是用混合加密：随机生成一次性对称密钥，用 AES-GCM 等认证加密传正文，再用接收方公钥包裹对称密钥。
+- ECC 用更短密钥达到相近安全强度，常用于 ECDH 密钥协商、ECDSA/EdDSA 签名；关键是密钥交换和认证，不是把算法名字贴进代码就安全。
 
-非对称加密解决“双方没见过面，如何安全地把消息或会话密钥传过去”的问题。每个人有一对公钥/私钥：公钥可以公开，用来加密或验签；私钥必须保密，用来解密或签名。以 RSA 为例，公钥 `(n,e)`、私钥含 `d`，但实际系统很少直接用 RSA 加密长消息，而是用混合加密：随机生成一次性对称密钥，用 AES-GCM 等认证加密传正文，再用接收方公钥包裹对称密钥。ECC 用更短密钥达到相近安全强度，常用于 ECDH 密钥协商、ECDSA/EdDSA 签名；关键是密钥交换和认证，不是把算法名字贴进代码就安全。
-
-不要把“加密”与“签名”混为一谈：加密保护机密性，签名证明持有私钥并对内容负责；签名不自动保密，加密不自动证明 sender 身份。需要同时保密和认证时使用 AEAD（如 AES-GCM 或 ChaCha20-Poly1305），每次加密使用唯一 nonce，防止重放；不要把 ECB 模式、固定 IV 或自己设计的协议用于生产。公钥的真实性靠证书/PKI 或可信渠道，否则攻击者可以替换公钥。不要自行实现密码算法或把密钥硬编码在客户端；使用成熟库、密钥管理、轮换和固定测试向量。验收产出是一张“机密性/完整性/身份认证/密钥交换”对应表和一个混合加密流程；不同场景按要求选择合适的算法。
-
+- 不要把“加密”与“签名”混为一谈：加密保护机密性，签名证明持有私钥并对内容负责；签名不自动保密，加密不自动证明 sender 身份。
+- 需要同时保密和认证时使用 AEAD（如 AES-GCM 或 ChaCha20-Poly1305），每次加密使用唯一 nonce，防止重放；不要把 ECB 模式、固定 IV 或自己设计的协议用于生产。 公钥的真实性靠证书/PKI 或可信渠道，否则攻击者可以替换公钥。
+- 不要自行实现密码算法或把密钥硬编码在客户端；使用成熟库、密钥管理、轮换和固定测试向量。 验收产出是一张“机密性/完整性/身份认证/密钥交换”对应表和一个混合加密流程；不同场景按要求选择合适的算法。
 ### 第 14 课 RSA vs 椭圆曲线（ECC / Ed25519 / X25519） `【核心必学】`
 
 | 算法 | 典型推荐参数 | 近似安全强度 | 签名/公钥尺寸 | 新项目建议 |
@@ -369,7 +370,7 @@ openssl pkey -in ed25519.key -pubout -out ed25519.pub
 [Leaf Server 站点叶证书 (SAN: example.com)]  (服务器 TLS 握手时出示)
 ```
 
-客户端校验证书至少检查 5 项：① 签名链可回溯至受信 Root CA；② 当前系统时间位于 `notBefore`–`notAfter` 内；③ 域名精确匹配 **SAN（Subject Alternative Name）**（旧式 CN 已不再单独作数）；④ Key Usage 允许用于 TLS Server；⑤ 未被吊销（CRL / OCSP Stapling）。
+- 客户端校验证书至少检查 5 项：① 签名链可回溯至受信 Root CA；② 当前系统时间位于 `notBefore`–`notAfter` 内；③ 域名精确匹配 **SAN（Subject Alternative Name）**（旧式 CN 已不再单独作数）；④ Key Usage 允许用于 TLS Server；⑤ 未被吊销（CRL / OCSP Stapling）。
 
 ```bash
 # 查看本地证书文件详情与 SHA-256 指纹
@@ -380,7 +381,6 @@ openssl s_client -connect example.com:443 -servername example.com </dev/null 2>/
 ```
 
 遇到浏览器“连接不是私密连接 / 证书无效”红页告警时，**停止点击“继续前往”**；需核查证书是否过期、域名是否一致或当前公共网络是否存在中间人劫持。
-
 ### 第 16 课 拆解一次完整的 TLS 1.3 握手 `【核心必学】`
 
 TLS 1.3 剔除了 RSA 静态密钥传输、CBC、RC4、SHA-1、MD5 等弱套件，正常新建连接只需 **1-RTT** 即可进入加密通信：
@@ -396,11 +396,12 @@ Client                                          Server
   |<=== AES-256-GCM / ChaCha20-Poly1305 加密业务数据 ====>|
 ```
 
-四类安全目标对应关系：**防窃听**靠 AEAD 对称加密；**防篡改**靠 AEAD Tag 与握手 `Finished` HMAC；**防冒充**靠 X.509 证书与 `CertificateVerify` 非对称签名；**前向保密（PFS）**靠每次握手临时生成的 `X25519` / `ECDHE` 密钥对（即使未来服务器长期私钥泄露，历史上抓下的流量仍无法解密）。
+- 四类安全目标对应关系：**防窃听**靠 AEAD 对称加密；**防篡改**靠 AEAD Tag 与握手 `Finished` HMAC；**防冒充**靠 X.509 证书与 `CertificateVerify` 非对称签名；**前向保密（PFS）**靠每次握手临时生成的 `X25519` / `ECDHE` 密钥对（即使未来服务器长期私钥泄露，历史上抓下的流量仍无法解密）。
 
 ### 第 17 课 代码签名与供应链信任：APK、EXE、Git Commit 与软件哈希核验 `【核心必学】`
 
-若官网或镜像同时被入侵，放在同一服务器上的明文 `SHA256SUMS` 可被一并篡改。完整信任链需要**离线私钥签名的数字签名**（GPG / Sigstore Cosign / Windows Authenticode / Apple Notarization / Android APK Signature Scheme v2+）。
+- 若官网或镜像同时被入侵，放在同一服务器上的明文 `SHA256SUMS` 可被一并篡改。
+- 完整信任链需要**离线私钥签名的数字签名**（GPG / Sigstore Cosign / Windows Authenticode / Apple Notarization / Android APK Signature Scheme v2+）。
 
 ```powershell
 # Windows PowerShell 计算下载包真实 SHA-256
@@ -445,7 +446,7 @@ description = "Ignore synthetic doc placeholders"
 regexes = ['''AKIAFAKE[A-Z0-9]+''', '''sk_fake_[A-Za-z0-9_-]+''']
 ```
 
-**密钥泄露应急轮换标准顺序（4 步）**：① 立刻在 KMS/云控制台生成新密钥（分配新 `kid`）并设为写入激活态；② 保留旧密钥仅用于解密过渡（若确认已外泄则立即评估失效窗口并强制吊销会话/Token）；③ 后台任务平滑重加密存量字段或吊销旧 API Key；④ 从 Git 历史清理泄露文件并复核 CI 门禁阻断。
+- **密钥泄露应急轮换标准顺序（4 步）**：① 立刻在 KMS/云控制台生成新密钥（分配新 `kid`）并设为写入激活态；② 保留旧密钥仅用于解密过渡（若确认已外泄则立即评估失效窗口并强制吊销会话/Token）；③ 后台任务平滑重加密存量字段或吊销旧 API Key；④ 从 Git 历史清理泄露文件并复核 CI 门禁阻断。
 
 ---
 
@@ -539,6 +540,9 @@ print("随机字节:", round(shannon_entropy(os.urandom(2048)), 2))            #
 - **业务落地方式**：业务代码无需手写 PQC 算法，保持 OpenSSL、浏览器、操作系统与云网关更新，即可逐步启用 **X25519 + ML-KEM 混合密钥交换**。
 
 ### 第 23 课 安全使用成熟密码学库：带版本化密钥的 Python `AESGCM` 封装 `【核心必学】`
+#### 核心内容
+
+**一句话：安全使用成熟密码学库：带版本化密钥的 Python AESGCM 封装。**
 
 ```python
 # 依赖：pip install cryptography（API 详情以 cryptography.io 官方最新文档为准）
@@ -583,8 +587,9 @@ assert cipher.decrypt(tok, aad) == b"demo-sensitive-value"
 | **Go** | 标准库 `crypto/*` + `golang.org/x/crypto` | `cipher.NewGCM`、`chacha20poly1305`、`argon2` |
 | **Node.js** | 内置 `node:crypto` | `createCipheriv('aes-256-gcm', ...)`、`timingSafeEqual` |
 | **Java / Kotlin** | JCA + BouncyCastle / Google Tink | `AES/GCM/NoPadding`（推荐优先用 Tink 降低误用） |
-| **Rust** | RustCrypto / `ring` | `aes-gcm`、`chacha20poly1305`、`ed25519-dalek` |
+#### 核查与边界
 
+| **Rust** | RustCrypto / `ring` | `aes-gcm`、`chacha20poly1305`、`ed25519-dalek` |
 ### 第 24 课 毕业演练：自有项目密码学与凭据体检清单 `【求职考证】`
 
 对本地自有项目执行以下 4 项验收操作：
@@ -596,6 +601,159 @@ assert cipher.decrypt(tok, aad) == b"demo-sensitive-value"
 ---
 
 > **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：核查随机 Token、密码哈希、常量时间比较与编码边界。
+
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：对自有演示数据实现 AES-GCM 加解密与 `kid` 密钥轮换，验证篡改被拒绝且 Base64 不被误当加密。
+
+**Lv1｜零基础最小版（10 分钟跑通）**
+
+最低版本：`Python 3.12+`、`cryptography 44+`（官方 PyPI 安装；代码不使用真实密钥）。
+
+建目录（exact 命令）：
+
+```bash
+mkdir -p crypto-audit && cd crypto-audit
+```
+
+完整代码 `aead_demo.py`：生成演示密钥与 96 位 nonce，绑 AAD，验证密文完整性与篡改拒绝。
+
+```python
+import base64
+import os
+
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+def demo() -> None:
+    # 仅用于本地演示；生产密钥必须来自 KMS 或受控环境变量
+    key = AESGCM.generate_key(bit_length=256)
+    aesgcm = AESGCM(key)
+    nonce = os.urandom(12)  # 同一密钥下绝不能重复使用 nonce
+    aad = b"version=1|purpose=lab|tenant=demo"
+    plaintext = b"demo-message-not-a-real-secret"
+
+    ciphertext = aesgcm.encrypt(nonce, plaintext, aad)
+    assert aesgcm.decrypt(nonce, ciphertext, aad) == plaintext
+
+    # 改 1 字节就应触发认证失败，不能返回半截明文
+    tampered = bytearray(ciphertext)
+    tampered[-1] ^= 0x01
+    try:
+        aesgcm.decrypt(nonce, bytes(tampered), aad)
+    except InvalidTag:
+        tamper_result = "rejected"
+    else:
+        raise AssertionError("篡改密文未被拒绝")
+
+    # Base64 只是可逆编码，不提供机密性
+    encoded = base64.urlsafe_b64encode(plaintext)
+    assert base64.urlsafe_b64decode(encoded) == plaintext
+    print(
+        "aead=ok "
+        f"tamper={tamper_result} "
+        f"key_bytes={len(key)} "
+        "nonce_bytes=12 base64=encoding_only"
+    )
+
+if __name__ == "__main__":
+    demo()
+```
+
+运行命令与预期输出：
+
+```bash
+python -m pip install "cryptography>=44"
+python aead_demo.py
+```
+
+```text
+aead=ok tamper=rejected key_bytes=32 nonce_bytes=12 base64=encoding_only
+```
+
+真实报错：解密时少传或多传 AAD，会抛出 `cryptography.exceptions.InvalidTag`。修法：加密和解密必须逐字节传入同一 `aad`，并将认证失败直接拒绝，不能捕获异常后返回明文。
+
+**Lv2｜进阶升级（正规大厂目录结构）**
+
+```text
+crypto-audit/
+├── app/password.py          # PBKDF2/Argon2 口令 KDF
+├── app/aead.py              # AES-GCM 加解密与 AAD
+├── app/keyring.py           # kid 版本、轮换与旧信封解密
+├── audit/inventory.csv      # 算法、用途、数据等级、负责人
+├── tests/vectors/           # 官方向量与篡改反例
+└── .github/workflows/ci.yml # 向量回归、密钥扫描与许可证门禁
+```
+
+关键增量 `keyring_demo.py`：`kid` 写入信封头，新数据用 v2，历史 v1 密文仍能安全解密并逐步轮换。
+
+```python
+import os
+import struct
+
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+KEYRING = {
+    1: AESGCM(AESGCM.generate_key(bit_length=256)),
+    2: AESGCM(AESGCM.generate_key(bit_length=256)),
+}
+LATEST_KID = 2
+
+def seal(message: bytes, aad: bytes, kid: int = LATEST_KID) -> bytes:
+    # 每条信封独立随机 nonce，同一密钥下重复使用会破坏 GCM
+    nonce = os.urandom(12)
+    ciphertext = KEYRING[kid].encrypt(nonce, message, aad)
+    # kid 放进明文头以便选钥匙，但认证范围由 GCM tag 和 AAD 共同保护
+    return struct.pack(">B", kid) + nonce + ciphertext
+
+def open_sealed(envelope: bytes, aad: bytes) -> bytes:
+    if len(envelope) < 1 + 12 + 16:
+        raise ValueError("envelope too short")
+    # 按信封中的版本号选历史密钥，未知版本直接拒绝而非猜测
+    kid = envelope[0]
+    if kid not in KEYRING:
+        raise ValueError(f"unknown kid: {kid}")
+    nonce, ciphertext = envelope[1:13], envelope[13:]
+    return KEYRING[kid].decrypt(nonce, ciphertext, aad)
+
+aad = b"schema=1|tenant=demo"
+old_envelope = seal(b"old-record", aad, kid=1)
+new_envelope = seal(b"new-record", aad)
+# 新旧密钥并存时应各用各的 kid 解密，轮换不需要停机
+assert open_sealed(old_envelope, aad) == b"old-record"
+assert open_sealed(new_envelope, aad) == b"new-record"
+tampered = bytearray(old_envelope)
+tampered[-1] ^= 1
+try:
+    open_sealed(bytes(tampered), aad)
+except InvalidTag:
+    rejected = True
+else:
+    rejected = False
+assert rejected and old_envelope[0] == 1 and new_envelope[0] == 2
+print("rotate=ok old_kid=1 new_kid=2 tamper=rejected algorithm=AES-256-GCM")
+```
+
+运行与预期输出：
+
+```bash
+python keyring_demo.py
+```
+
+```text
+rotate=ok old_kid=1 new_kid=2 tamper=rejected algorithm=AES-256-GCM
+```
+
+**Lv3｜准上线加固（Production Readiness Gate）**
+
+- **密钥隔离**：密钥只从 KMS/HSM 或经审批的 Secret 注入，仓库只放 `REPLACE_WITH_KID` 与 `.env.example`；密钥材料、明文、nonce 不进日志、异常栈或工单。
+- **可观测与健康**：结构化输出 `request_id`、`kid`、算法、结果与耗时，不记录明文/密文；启动时检查 KMS 可达与密钥版本，失败即拒绝服务而非降级明文。
+- **稳定性与超时**：KMS 调用设 1 秒超时与有限重试，密钥轮换按幂等 `kid` 发布；认证失败快速终止，进程收到 `SIGTERM` 后清空内存密钥缓存。
+- **算法与安全**：AEAD 固定 256 位密钥与 96 位随机 nonce，AAD 绑定版本/租户；口令用 Argon2id 或 PBKDF2-HMAC-SHA256 高强度参数，不用裸 SHA/MD5 或 Base64 冒充加密。
+- **CI 与回滚**：CI 跑官方已知向量、篡改/错误 AAD 反例、已知密钥扫描与依赖许可证；发布前预置新 `kid`，验证旧数据可读后再切默认，回滚不删除旧密钥。
+- **验收**：①AES-GCM 已知向量与 HMAC 常量时间比对全过；②密文/AAD 各篡改 1 字节均 100% 返回 `InvalidTag`，轮换后旧 `kid=1` 仍可解密。
+- **简历**：示例写法（按审计清单替换数值）：审计 14 个自有模块，修复 5 项密钥或算法误用，已知向量/篡改测试 100% 通过，密钥轮换中断时间为 0。
 
 ## 附录
 
@@ -640,7 +798,8 @@ assert cipher.decrypt(tok, aad) == b"demo-sensitive-value"
 #### R3 定向补强 · applied-cryptography-encoding-course
 
 ##### 反适用边界：什么时候不要用
-Base64、URL 编码与十六进制是表示方式，不能加密或认证；哈希适合完整性/口令派生输入，不用于需要还原的数据。不要自创密码算法、拼接密钥、用 ECB 或固定 nonce 的 AES-GCM，改用标准库与文档推荐的 AEAD。MD5、SHA-1 不适合安全签名，简短 SHA-256 也不等于抗猜测口令；口令应使用 Argon2id/bcrypt/scrypt 等带盐慢 KDF 和官方参数建议。签名与 MAC 别混：公钥签名让持私钥方认证，共享密钥 MAC 只适用于共享双方；不要把 JWT 的 base64 内容当隐私。
+- Base64、URL 编码与十六进制是表示方式，不能加密或认证；哈希适合完整性/口令派生输入，不用于需要还原的数据。 不要自创密码算法、拼接密钥、用 ECB 或固定 nonce 的 AES-GCM，改用标准库与文档推荐的 AEAD。
+- MD5、SHA-1 不适合安全签名，简短 SHA-256 也不等于抗猜测口令；口令应使用 Argon2id/bcrypt/scrypt 等带盐慢 KDF 和官方参数建议。 签名与 MAC 别混：公钥签名让持私钥方认证，共享密钥 MAC 只适用于共享双方；不要把 JWT 的 base64 内容当隐私。
 
 ##### 官方工具清单
 - **libsodium、 cryptography（Python）、OpenSSL 官方文档/示例**：选择经审计接口与安全随机数，核对返回码与认证失败，版本以官方当前资料为准。
@@ -666,7 +825,8 @@ Base64、URL 编码与十六进制是表示方式，不能加密或认证；哈�
 ```
 
 ##### 最小实践闭环：一个小文件的安全封装
-用库生成随机内容密钥，以认证加密写文件头、nonce、密文和标签；密钥意图用非对称公钥封装并获得必要私钥。每次加密 new nonce，篡改密文头部和标签都必须失败且不输出部分明文；密钥轮换保留旧版本标识。完成证据包括算法参数、随机来源、测试向量、加密/解密/拒绝案例、密钥不写进文件与仓库、失败日志不泄密以及弃用迁移说明。
+- 用库生成随机内容密钥，以认证加密写文件头、nonce、密文和标签；密钥意图用非对称公钥封装并获得必要私钥。 每次加密 new nonce，篡改密文头部和标签都必须失败且不输出部分明文；密钥轮换保留旧版本标识。
+- 完成证据包括算法参数、随机来源、测试向量、加密/解密/拒绝案例、密钥不写进文件与仓库、失败日志不泄密以及弃用迁移说明。
 
 ##### 闭卷自测
 <details class="qa-box">
@@ -690,7 +850,7 @@ Base64、URL 编码与十六进制是表示方式，不能加密或认证；哈�
 3. **审计优先看三类高危坑**：Java `Cipher.getInstance("AES")` 默认 ECB、固定常量 IV/Nonce、以及关闭 TLS 证书校验（`verify=False` / `setInsecure()`）。
 
 ### 二、常见问题与排查顺序
-遇到 `AES-GCM` 固定 Nonce 或历史裸 MD5 密码库时：① 立刻生成带新 `kid` 的主密钥并修复代码为每次随机 Nonce；② 存量密码采用“旧哈希外套 Argon2id 过渡 + 登录成功无感升级纯 Argon2id”的平滑迁移方案；③ 接入 CI 静态规则与 `gitleaks` 防止回归。
+- 遇到 `AES-GCM` 固定 Nonce 或历史裸 MD5 密码库时：① 立刻生成带新 `kid` 的主密钥并修复代码为每次随机 Nonce；② 存量密码采用“旧哈希外套 Argon2id 过渡 + 登录成功无感升级纯 Argon2id”的平滑迁移方案；③ 接入 CI 静态规则与 `gitleaks` 防止回归。
 
 ### 三、随身工具箱
 - Python 标准库 `hashlib` / `hmac` / `secrets` / `base64` 与 `cryptography`

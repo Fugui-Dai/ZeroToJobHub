@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -281,6 +280,182 @@ frida-trace -i &quot;add_bonus&quot; -f ./hello_debug</code></pre></div>
 <article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="career" data-title="第 26 课 毕业演练：给自己的移动项目完成一次 OWASP MASVS 发版安全审计"><div class="lesson-head"><h3 class="lesson-title">第 26 课 毕业演练：给自己的移动项目完成一次 OWASP MASVS 发版安全审计 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>动手闭环清单（仅针对你自己编写的 Android 或 iOS 演示项目）</strong>：</li></ul>
 <ol><li>打出一个正式 Release 包（开启 R8 / 符号剥离），并独立归档 <code>mapping.txt</code> 或 <code>.dSYM</code>；</li><li>用官方 <code>APK Analyzer</code> / <code>aapt2</code>（或 <code>otool</code> / <code>codesign</code>）核验最终包体清单：<code>debuggable=false</code>、零非必要导出组件、无硬编码敏感密钥、仅信任 HTTPS；</li><li>模拟一条混淆后的崩溃堆栈，用 <code>retrace</code> 或 <code>atos</code> 结合归档符号文件成功还原出原始源码文件名与行号；</li><li>对照本课第 18 课的 OWASP MASVS 自检器，输出一份 1 页纸的《发版前安全与合规自检报告》。</li></ol>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：只审计自己 App 的源码清单与资源，定位调试、明文流量、导出组件和硬编码秘密，并映射为 MASVS 发布门禁。</p>
+<p><strong>Lv1｜零基础最小版（10 分钟跑通）</strong></p>
+<p>最低版本：<code>Python 3.12+</code>、Android SDK <code>35+</code>（仅检查自有源码和自建测试包，不绕过第三方软件保护）。</p>
+<p>建目录（exact 命令）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 本脚本只生成/检查演示目录，不触碰已安装的第三方 App
+# 合成最小自有工程，目录只落在当前演练仓库内
+mkdir -p mobile-hardening/app/src/main/res/values \
+  mobile-hardening/app/src/main/res/xml \
+  mobile-hardening/policy mobile-hardening/scripts mobile-hardening/reports
+cd mobile-hardening</code></pre></div>
+<p>准备最小自有配置：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># Manifest 明确关闭调试、备份与明文流量，供后续静态扫描
+cat &gt; app/src/main/AndroidManifest.xml &lt;&lt;&#x27;XML&#x27;
+&lt;manifest xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;
+    package=&quot;com.example.lab&quot;&gt;
+  &lt;uses-permission android:name=&quot;android.permission.INTERNET&quot; /&gt;
+  &lt;application android:allowBackup=&quot;false&quot;
+      android:debuggable=&quot;false&quot;
+      android:usesCleartextTraffic=&quot;false&quot;
+      android:networkSecurityConfig=&quot;@xml/network_security_config&quot;&gt;
+    &lt;activity android:name=&quot;.LoginActivity&quot; android:exported=&quot;true&quot;
+        android:permission=&quot;com.example.lab.permission.INTERNAL&quot; /&gt;
+    &lt;service android:name=&quot;.SyncService&quot; android:exported=&quot;false&quot; /&gt;
+  &lt;/application&gt;
+&lt;/manifest&gt;
+XML
+cat &gt; app/src/main/res/values/strings.xml &lt;&lt;&#x27;XML&#x27;
+&lt;resources&gt;
+  &lt;string name=&quot;app_name&quot;&gt;Own Lab&lt;/string&gt;
+  &lt;string name=&quot;api_base&quot;&gt;https://api.example.invalid&lt;/string&gt;
+&lt;/resources&gt;
+XML
+# 网络安全配置只允许 TLS，清单中的开关再指向该文件形成双保险
+cat &gt; app/src/main/res/xml/network_security_config.xml &lt;&lt;&#x27;XML&#x27;
+&lt;network-security-config&gt;
+  &lt;base-config cleartextTrafficPermitted=&quot;false&quot; /&gt;
+&lt;/network-security-config&gt;
+XML</code></pre></div>
+<p>完整代码 <code>scripts/audit_source.py</code>：解析 XML、检查组件与秘密，输出纯 JSON 且不打印秘密值。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from pathlib import Path
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+ANDROID = &quot;{http://schemas.android.com/apk/res/android}&quot;
+SECRET_NAME = re.compile(r&quot;(token|secret|password|api[_-]?key)&quot;, re.I)
+
+def main() -&gt; None:
+    # 根目录由参数传入，默认只扫描当前自有源码树
+    root = Path(sys.argv[1] if len(sys.argv) &gt; 1 else &quot;app/src/main&quot;)
+    findings: list[dict] = []
+    manifest = ET.parse(root / &quot;AndroidManifest.xml&quot;).getroot()
+    app = manifest.find(&quot;application&quot;)
+    assert app is not None, &quot;missing application&quot;
+
+    if app.get(ANDROID + &quot;debuggable&quot;) == &quot;true&quot;:
+        # 可调试包会暴露 attach 与内存检查面，发布前必须为零
+        findings.append({&quot;id&quot;: &quot;debuggable&quot;, &quot;severity&quot;: &quot;high&quot;})
+    if app.get(ANDROID + &quot;usesCleartextTraffic&quot;) == &quot;true&quot;:
+        findings.append({&quot;id&quot;: &quot;cleartext&quot;, &quot;severity&quot;: &quot;high&quot;})
+    if app.get(ANDROID + &quot;allowBackup&quot;) == &quot;true&quot;:
+        findings.append({&quot;id&quot;: &quot;allow_backup&quot;, &quot;severity&quot;: &quot;medium&quot;})
+
+    for tag in (&quot;activity&quot;, &quot;service&quot;, &quot;receiver&quot;, &quot;provider&quot;):
+        for node in app.findall(tag):
+            # 只有 exported=true 且没有权限保护才构成高风险入口
+            exported = node.get(ANDROID + &quot;exported&quot;) == &quot;true&quot;
+            protected = bool(node.get(ANDROID + &quot;permission&quot;))
+            if exported and not protected:
+                findings.append({
+                    &quot;id&quot;: &quot;exported_unprotected&quot;,
+                    &quot;severity&quot;: &quot;high&quot;,
+                    &quot;component&quot;: node.get(ANDROID + &quot;name&quot;),
+                })
+
+    strings = ET.parse(root / &quot;res/values/strings.xml&quot;).getroot()
+    for item in strings.findall(&quot;string&quot;):
+        name = item.get(&quot;name&quot;, &quot;&quot;)
+        value = (item.text or &quot;&quot;).strip()
+        if SECRET_NAME.search(name) and len(value) &gt;= 8:
+            if not value.startswith(&quot;REPLACE_WITH_&quot;):
+                findings.append({
+                    &quot;id&quot;: &quot;secret_like&quot;,
+                    &quot;severity&quot;: &quot;high&quot;,
+                    &quot;name&quot;: name,
+                })
+
+    config = ET.parse(root / &quot;res/xml/network_security_config.xml&quot;).getroot()
+    # 同时检查显式清单开关和网络安全配置，防止只修一半
+    base = config.find(&quot;base-config&quot;)
+    if base is None or base.get(&quot;cleartextTrafficPermitted&quot;) != &quot;false&quot;:
+        findings.append({&quot;id&quot;: &quot;cleartext&quot;, &quot;severity&quot;: &quot;high&quot;})
+
+    high = sum(item[&quot;severity&quot;] == &quot;high&quot; for item in findings)
+    medium = sum(item[&quot;severity&quot;] == &quot;medium&quot; for item in findings)
+    print(json.dumps(
+        {&quot;findings&quot;: findings, &quot;high&quot;: high, &quot;medium&quot;: medium},
+        ensure_ascii=False, separators=(&quot;,&quot;, &quot;:&quot;),
+    ))
+    if high:
+        raise SystemExit(2)
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre></div>
+<p>运行命令与预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python scripts/audit_source.py app/src/main</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{&quot;findings&quot;:[],&quot;high&quot;:0,&quot;medium&quot;:0}</code></pre></div>
+<p>真实报错：把二进制 APK 直接交给 <code>ET.parse</code> 会出现 <code>xml.etree.ElementTree.ParseError: not well-formed (invalid token): line 1, column 0</code>。修法：审计源码清单，或先用 <code>aapt2 dump xmltree APK --file AndroidManifest.xml</code> 导出可读 XML 后再解析。</p>
+<p><strong>Lv2｜进阶升级（正规大厂目录结构）</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">mobile-hardening/
+├── app/src/main/AndroidManifest.xml     # 组件与权限基线
+├── app/src/main/res/xml/network_security_config.xml
+├── policy/masvs_policy.json             # 控制项与阻断规则
+├── scripts/audit_source.py              # 风险静态扫描
+├── scripts/masvs_gate.py                # 映射、阻断与脱敏报告
+└── .github/workflows/android.yml        # 静态门禁与发布阻断</code></pre></div>
+<p>关键增量 <code>masvs_gate.py</code>：把扫描发现映射到 5 项 MASVS 控制，生成不携秘密值的准入门禁报告。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from pathlib import Path
+import json
+import sys
+
+def main() -&gt; None:
+    # 策略和审计结果都来自受控 JSON，不使用动态表达式执行
+    policy = json.loads(Path(sys.argv[1]).read_text(encoding=&quot;utf-8&quot;))
+    audit = json.loads(Path(sys.argv[2]).read_text(encoding=&quot;utf-8&quot;))
+    report_path = Path(sys.argv[3])
+    findings = audit.get(&quot;findings&quot;, [])
+    controls = []
+    for control, rule in sorted(policy.items()):
+        # 将每类发现映射到唯一 MASVS 控制，便于报告定位
+        matched = [item for item in findings if item[&quot;id&quot;] == rule[&quot;finding&quot;]]
+        blocked = bool(matched) and bool(rule[&quot;block&quot;])
+        controls.append({
+            &quot;control&quot;: control,
+            &quot;finding&quot;: rule[&quot;finding&quot;],
+            &quot;matches&quot;: len(matched),
+            &quot;blocked&quot;: blocked,
+        })
+    blocked = any(item[&quot;blocked&quot;] for item in controls)
+    report = {
+        &quot;controls&quot;: controls,
+        &quot;finding_count&quot;: len(findings),
+        &quot;blocked&quot;: blocked,
+    }
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    # 报告只写控制项和数量，不回填秘密值或原始字符串
+    report_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + &quot;\n&quot;,
+        encoding=&quot;utf-8&quot;,
+    )
+    print(json.dumps({
+        &quot;controls&quot;: len(controls),
+        &quot;blocked&quot;: blocked,
+        &quot;findings&quot;: len(findings),
+    }, separators=(&quot;,&quot;, &quot;:&quot;)))
+    if blocked:
+        raise SystemExit(1)
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre></div>
+<p>创建策略并运行门禁：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">cat &gt; policy/masvs_policy.json &lt;&lt;&#x27;JSON&#x27;
+{
+  &quot;MASVS-CODE-1&quot;: {&quot;finding&quot;: &quot;debuggable&quot;, &quot;block&quot;: true},
+  &quot;MASVS-NETWORK-1&quot;: {&quot;finding&quot;: &quot;cleartext&quot;, &quot;block&quot;: true},
+  &quot;MASVS-PLATFORM-1&quot;: {&quot;finding&quot;: &quot;exported_unprotected&quot;, &quot;block&quot;: true},
+  &quot;MASVS-STORAGE-1&quot;: {&quot;finding&quot;: &quot;secret_like&quot;, &quot;block&quot;: true},
+  &quot;MASVS-STORAGE-2&quot;: {&quot;finding&quot;: &quot;allow_backup&quot;, &quot;block&quot;: true}
+}
+JSON
+python scripts/audit_source.py app/src/main &gt; reports/audit.json
+python scripts/masvs_gate.py policy/masvs_policy.json reports/audit.json reports/gate.json</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{&quot;controls&quot;:5,&quot;blocked&quot;:false,&quot;findings&quot;:0}</code></pre></div>
+<p><strong>Lv3｜准上线加固（Production Readiness Gate）</strong></p>
+<ul><li><strong>资产与密钥隔离</strong>：只审计自有源码、测试构建或书面授权 App；签名 keystore、真实 API Key 和客户数据不入库，CI 以掩码 Secret 注入并在报告中隐藏值。</li><li><strong>可观测与追踪</strong>：扫描输出含 <code>run_id</code>、APK/源码 SHA-256、规则版本、控制项与耗时；账号、令牌、证书指纹按需脱敏，报告只存组件名和规则 ID。</li><li><strong>稳定性与超时</strong>：XML/AAPT 解析设置文件大小上限与超时，二进制不直接按文本读取；同一提交重复扫描结果一致，缓存键包含源码哈希与规则版本。</li><li><strong>安全边界</strong>：禁止给第三方 APK 打补丁、Hook 授权/防篡改或绕过商店校验；加固只在自有源码构建，发布使用 release 签名和网络安全配置。</li><li><strong>CI 与回滚</strong>：PR 运行静态检查、单元测试与 MASVS 门禁；任一 high 阻断发布，签名包与映射文件保留版本，回退上一已审核包并重新扫描。</li><li><strong>验收</strong>：①5 项控制修复前后各复测一次，high 项从检出变为 0；②二进制包扫描确认 0 硬编码密钥，TLS 校验与导出组件拒绝路径生效。</li><li><strong>简历</strong>：示例写法（按审计台账替换数值）：完成 9 个自有移动包 MASVS 审计，修复 17 项配置/存储风险，静态检查 0 密钥残留，发布门禁拦截率 100%。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="附录 A：官方权威标准与文档入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方权威标准与文档入口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
@@ -307,23 +482,22 @@ frida-trace -i &quot;add_bonus&quot; -f ./hello_debug</code></pre></div>
 <p>给示例应用先做无保护基线：导出组件、备份、日志、证书 pin 与本地数据库。然后逐项最小化权限、关闭不必要导出、敏感值移平台安全存储、服务端加限流与授权，检测仅作为风险信号。完成证据包括加固前后静态与运行结果、合法无障碍/旧设备仍可用、证书轮换演练、root 设备不泄露也不误伤、权限拒绝流程、遥测不含敏感数据；不得发布针对他人应用的绕过插件。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-313" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-536" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>每次发版前必做“解压自查 3 分钟”</strong>：把自家最终要上架的 Release <code>.apk</code> / <code>.ipa</code> 拖进 APK Analyzer 或用 <code>strings</code> 扫一遍，专查测试域名、调试开关、硬编码密钥和 SDK 偷偷加进来的权限，能避开 90% 的低级安全与审核翻车。</li><li><strong>混淆规则切忌“一刀全放行”</strong>：看到 R8 报错就写 <code>-keep class com.mycompany.** { *; }</code> 等于花精力开了一个空壳开关；只精准保留反射/序列化实体类，且发版完务必点开 <code>classes.dex</code> 亲眼确认混淆真的生效了。</li><li><strong>永远把敏感秘密留在服务端和硬件安全区</strong>：客户端只存短期会话令牌并交由 Android Keystore / iOS Keychain 保管，日志上线前强制脱敏，CI 自动把 <code>mapping.txt</code> / <code>.dSYM</code> 按版本号入库留底。</li></ol>
-<h3 id="sec-6-318" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-6-541" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <blockquote class="callout">⚠️ 常见问题：开发图省事把第三方支付商户私钥或云对象存储管理员 AK 写死在 <code>BuildConfig</code> 或 <code>strings.xml</code> 里发上了应用商店，上线不到两小时就被自动化脚本扫出密钥并刷爆账单；或者发版没留存 <code>mapping.txt</code> / <code>.dSYM</code>，大面积线上闪退后满屏 <code>a.b.c</code> 根本查不出哪行崩了。排查顺序：① 第一时间登录云控制台/支付后台<strong>立刻吊销并轮换泄露密钥</strong>（仅发新版本 App 没用，老包已经流在外面）；② 紧急重构架构改为后端签发短期 STS 临时凭证；③ 强制把密钥扫描（<code>gitleaks</code>）和符号表自动归档写入 CI 必经卡口。</blockquote>
-<h3 id="sec-6-321" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-544" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Android 官方三件套：Android Studio APK Analyzer + <code>aapt2</code> / <code>apksigner</code> + <code>retrace</code> / <code>ndk-stack</code></li><li>iOS 官方三件套：Xcode Organizer + <code>otool</code> / <code>codesign</code> / <code>swift demangle</code> + <code>atos</code></li><li>开源安全标准与本地自检：OWASP MASVS/MASTG 清单 + 本地回环 <code>127.0.0.1</code> MobSF</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：清单权限先体检 → 密钥明文全清零 → 混淆签名留符号 → 权威校验归云端。</blockquote>
-<h3 id="sec-6-329" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-552" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>APK</code></strong></td><td>Android Package</td><td>Android 应用安装包（<code>.apk</code>）</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>OWASP</code></strong></td><td>Open Worldwide App. Security Project</td><td>权威 Web 安全组织，每年发布常见漏洞清单 Top 10</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>Mach-O</code></strong></td><td>Mach Object</td><td>macOS / iOS 可执行程序与动态库格式</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>NDK</code></strong></td><td>Native Development Kit</td><td>在 Android 里编译 C/C++ 原生库的工具包</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>ELF</code></strong></td><td>Executable and Linkable Format</td><td>Linux / Android 可执行程序与 <code>.so</code> 动态库格式</td></tr><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>JNI</code></strong></td><td>Java Native Interface</td><td>让 Java/Kotlin 与 C/C++ 原生库互相调用的桥梁</td></tr><tr><td><strong><code>AES</code></strong></td><td>Advanced Encryption Standard</td><td>主流对称加密标准：同一密钥加解密，速度快</td></tr><tr><td><strong><code>XML</code></strong></td><td>eXtensible Markup Language</td><td>尖括号成对标签的结构化数据格式（Android 布局常用）</td></tr></tbody></table></div>
-<h3 id="sec-6-349" class="sub-h3">精通级毕业验收项目与交付标准（移动 App 结构分析、合规审计与安全加固实战（Android / iOS））</h3>
+<h3 id="sec-6-572" class="sub-h3">精通级毕业验收项目与交付标准（移动 App 结构分析、合规审计与安全加固实战（Android / iOS））</h3>
 <ul><li><strong>综合实战任务</strong>：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。核心检验术语：<code>APK</code>、<code>SDK</code>、<code>OWASP</code>、<code>HTTPS</code>。</li><li><strong>安全与边界红线</strong>：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>结论必须有地址、字节、报文或日志证据支撑，区分事实与推断</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>凭工具猜结果就下结论，跳过哈希保全与环境隔离</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "rev_mobile_v1", "total": 27, "doneKey": "rev_mobile_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

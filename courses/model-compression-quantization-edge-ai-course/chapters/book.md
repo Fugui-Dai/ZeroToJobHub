@@ -8,10 +8,14 @@
 ## 阶段一：零基础——端侧算力、内存墙与压缩全景（第 1–6 课）
 
 ### 第 1 课 `【零基础必修】` 课程全景与端侧压缩参数工具
+#### 核心内容
 
-很多初学者第一次把训练好的 PyTorch 模型搬到 Jetson 开发板、Android 手机或瑞芯微盒子上时，都会遇到同样的灵魂三问：**为什么模型权重在硬盘上只有几百 MB，一加载进内存就 OOM 闪退？为什么论文里 FLOPs 低了一半，真机延迟反而变慢了？为什么浮点精度 92% 的检测模型转为 INT8 后就出现大量漏检？**
+**一句话：课程全景与端侧压缩参数工具。**
 
-这三个问题恰好构成了本课程的核心主线。在服务端，我们通常拥有多张 80 GB HBM 显存的 GPU、300–700 W 的供电与稳定的机房空调，核心优化目标是**高并发吞吐（Throughput）、Continuous Batching 与多机张量并行**——那是 `local-llm-vllm-sglang-course` 的主场。
+- 很多初学者第一次把训练好的 PyTorch 模型搬到 Jetson 开发板、Android 手机或瑞芯微盒子上时，都会遇到同样的灵魂三问：**为什么模型权重在硬盘上只有几百 MB，一加载进内存就 OOM 闪退？为什么论文里 FLOPs 低了一半，真机延迟反而变慢了？为什么浮点精度 92% 的检测模型转为 INT8 后就出现大量漏检？**
+
+- 这三个问题恰好构成了本课程的核心主线。
+- 在服务端，我们通常拥有多张 80 GB HBM 显存的 GPU、300–700 W 的供电与稳定的机房空调，核心优化目标是**高并发吞吐（Throughput）、Continuous Batching 与多机张量并行**——那是 `local-llm-vllm-sglang-course` 的主场。
 
 而一旦模型走进手机、耳机、扫地机、智能座舱、无人机与工业相机，约束条件瞬间倒转：可用内存可能只有 1–6 GB，持续散热功率（TDP）只有 3–15 W，用户却要求首帧延迟低于 50 ms、视觉检测跑满 30 FPS、且断网离线可用。
 
@@ -23,7 +27,8 @@
 4. **中间表示、图优化与编译引擎（第 21–26 课）**：打通 ONNX 导出、Constant Folding、算子融合、TensorRT 构建、CoreML/QNN/RKNN/NCNN 端侧引擎与异构回退排坑。
 5. **真机精度对齐与量产闭环（第 27–32 课）**：逐层余弦相似度排障、端侧投机解码、硬件零拷贝前后处理、温控压测、综合端侧实战与 10 道高频面试题。
 
-先别急着死记概念。打开下方的**端侧模型压缩与量化误差计算工具**，亲手拉动滑块感受三个反直觉现象：第一，把一个 3B 模型从 FP16 压到 INT4 之后，手机端理论解码速度为什么几乎翻了 3.5 倍；第二，在 256 个整数档位的 INT8 张量里只注入 1 个极端异常值通道，正常通道的信噪比（SQNR）为什么会瞬间雪崩；第三，不同芯片平台对应的量产引擎与常见掉点故障该如何快速分流。
+- 先别急着死记概念。
+- 打开下方的**端侧模型压缩与量化误差计算工具**，亲手拉动滑块感受三个反直觉现象：第一，把一个 3B 模型从 FP16 压到 INT4 之后，手机端理论解码速度为什么几乎翻了 3.5 倍；第二，在 256 个整数档位的 INT8 张量里只注入 1 个极端异常值通道，正常通道的信噪比（SQNR）为什么会瞬间雪崩；第三，不同芯片平台对应的量产引擎与常见掉点故障该如何快速分流。
 
 <!-- WIDGET:edge_quant_lab -->
 
@@ -33,16 +38,19 @@
 | 核心资源墙 | 显存容量与跨卡通信带宽 | **内存带宽、静态 RAM、功耗散热（TDP）** |
 | 典型 Batch | 16–256（追求系统总吞吐） | **1（追求单用户极致延迟与首帧响应）** |
 | 主流精度 | BF16 / FP8 / W4A16 | **INT8 W8A8 / INT4 W4A16 / 混合精度 FP16+INT8** |
+#### 核查与边界
+
 | 关键指标 | tok/s/GPU、TTFT、ITL、成本/百万 Token | **FPS、P99 延迟、峰值 RSS 内存、温控稳态、mAP/PPL** |
 
 学完本课后，建议你在笔记本里建立一个固定实验目录，准备好 `torch`、`onnx`、`onnxruntime`、`onnxsim`、`numpy` 四个基础包，后续每学一课都可以直接运行对应脚本验证数值变化。
 
 ---
 
-
 > **主流开发工具 / IDE**：推荐使用 **PyCharm** 或 **VS Code（Python / Jupyter 扩展）**，**勿用系统记事本编写代码**。
-
 ### 第 2 课 `【零基础必修】` 内存带宽墙、功耗墙与 Roofline 模型
+#### 核心内容
+
+**一句话：内存带宽墙、功耗墙与 Roofline 模型。**
 
 在芯片规格表上，厂商最爱宣传的数字是 **TOPS（每秒万亿次操作）**，比如“算力高达 100 TOPS”。但真正做过部署的工程师都知道，把一个大模型搬上去，实际算力利用率经常连 15% 都不到。决定模型快慢的真正裁判，是经典的 **Roofline（屋顶线）模型**。
 
@@ -80,16 +88,21 @@ bytes_conv = (128 * 128 * 9 + 80 * 80 * 128 * 2) * 1
 roofline_check("YOLO 3x3 Conv (INT8)", ops_conv, bytes_conv, 40, 68)
 ```
 
+- 对比如下：**LLM 在 Batch=1 解码阶段，无论 FP16 还是 INT4，算术强度都低到只有 1–4 OP/B**，而芯片拐点高达 `588 OP/B`——它纯粹是在用带宽“搬砖”！
+- 因此，把 3B 大模型从 FP16（6 GB）压到 INT4（约 1.7 GB），解码速度直接提升约 3.5 倍，根本原因不是 INT4 算得更快，而是**每生成一个 Token 从 LPDDR 搬运的字节数少了 3.5 倍**。 相反，Prefill 阶段（长输入并行）和中等分辨率 3×3 卷积更容易接近计算受限区。
 
-对比如下：**LLM 在 Batch=1 解码阶段，无论 FP16 还是 INT4，算术强度都低到只有 1–4 OP/B**，而芯片拐点高达 `588 OP/B`——它纯粹是在用带宽“搬砖”！因此，把 3B 大模型从 FP16（6 GB）压到 INT4（约 1.7 GB），解码速度直接提升约 3.5 倍，根本原因不是 INT4 算得更快，而是**每生成一个 Token 从 LPDDR 搬运的字节数少了 3.5 倍**。相反，Prefill 阶段（长输入并行）和中等分辨率 3×3 卷积更容易接近计算受限区。
+- 除内存墙外，端侧还有一道看不见的**功耗墙（Power Wall）**：在 45 nm 甚至现代 5 nm 工艺下，一次 32-bit 浮点乘法消耗的能量远低于从片外 DRAM 读取一次 32-bit 数据（**片外 DRAM 访存能耗通常是片内计算的 100–500 倍**）。
+#### 核查与边界
 
-除内存墙外，端侧还有一道看不见的**功耗墙（Power Wall）**：在 45 nm 甚至现代 5 nm 工艺下，一次 32-bit 浮点乘法消耗的能量远低于从片外 DRAM 读取一次 32-bit 数据（**片外 DRAM 访存能耗通常是片内计算的 100–500 倍**）。这意味着量化与算子融合（让中间激活留在 SRAM 里不落盘）不仅加速，还直接决定了手机会不会发烫降频、机器人电池能不能多撑 2 小时。
+- 这意味着量化与算子融合（让中间激活留在 SRAM 里不落盘）不仅加速，还直接决定了手机会不会发烫降频、机器人电池能不能多撑 2 小时。
 
 ---
-
 ### 第 3 课 `【零基础必修】` 数值格式全景：FP32、TF32、FP16、BF16、FP8、INT8、INT4 与 NF4
+#### 核心内容
 
-如果把神经网络的权重和激活比作测量尺，数值格式就决定了这把尺子有**多长（动态范围 Dynamic Range）**以及**刻度有多细（精度 Precision）**。所有浮点格式都由三部分组成：1 位符号位（S）、E 位指数位（Exponent，决定动态范围）、M 位尾数位（Mantissa，决定有效数字精度），其数值公式为：
+**一句话：数值格式全景：FP32、TF32、FP16、BF16、FP8、INT8。**
+
+- 如果把神经网络的权重和激活比作测量尺，数值格式就决定了这把尺子有**多长（动态范围 Dynamic Range）**以及**刻度有多细（精度 Precision）**。 所有浮点格式都由三部分组成：1 位符号位（S）、E 位指数位（Exponent，决定动态范围）、M 位尾数位（Mantissa，决定有效数字精度），其数值公式为：
 
 `value = (-1)^S × 2^(E - bias) × (1 + M / 2^M_bits)`
 
@@ -105,6 +118,8 @@ roofline_check("YOLO 3x3 Conv (INT8)", ops_conv, bytes_conv, 40, 68)
 | FP8 (E5M2) | 8 bit | 1 / 5 / 2 | ±57344 | 0.25× | FP8 训练反向梯度（大范围优先） |
 | INT8 | 8 bit | 定点整数 | [-128, 127] 或 [0, 255] | 0.25× | **端侧 NPU（QNN/RKNN/TRT）黄金量产精度** |
 | INT4 | 4 bit | 定点整数 | [-8, 7] 或 [0, 15] | 0.125× | 大模型端侧 Weight-Only 压缩（AWQ/GPTQ） |
+#### 核查与边界
+
 | NF4 | 4 bit | 16 个分位数查表 | 归一化 [-1, 1] | 0.125× | QLoRA 微调与正态分布权重（信息论最优刻度） |
 
 在实际部署中，有三个关键规律如下：
@@ -124,9 +139,7 @@ for dtype in [np.float32, np.float16]:
 # 注意 float16 下 1.0005 会被舍入，70000.0 直接溢出成 inf！
 ```
 
-
 ---
-
 ### 第 4 课 `【零基础必修】` 模型压缩四大支柱：量化、剪枝、知识蒸馏与轻量化架构
 
 面对一个“体积太大、速度太慢、耗电太高”的基线模型，初学者往往只有“量化到 INT8”这一招。实际上，工业界完整的模型压缩工具箱由**四大正交支柱**组成，它们可以单独使用，也可以按顺序叠加形成“组合拳”：
@@ -150,12 +163,17 @@ for dtype in [np.float32, np.float16]:
 ---
 
 ### 第 5 课 `【核心必学】` 真实效率怎么测：Params、FLOPs/MACs、内存峰值与端到端延迟
+#### 核心内容
+
+**一句话：真实效率怎么测：Params、FLOPs/MACs、内存峰值与端到端延迟。**
 
 很多论文写着“我们的方法减少了 45% 的 FLOPs”，但当你满怀期待地把它部署到手机或 Jetson 上，实测延迟可能只快了 5%，甚至倒退了 10%。原因很简单：**Params 与 FLOPs 只是理论静态指标，而真实耗时是由算子访存、并行度、内存碎片与算子调度共同决定的。**
 
 先区分两个常见误区：
 
 - **FLOPs 与 MACs 的 2 倍差**：一次乘加运算 `y += a × b` 算作 1 个 MAC（Multiply-Accumulate），但包含 1 次乘法和 1 次加法，算作 2 个 FLOPs。对比指标前先确认单位。
+#### 核查与边界
+
 - **为什么低 FLOPs 反而更慢？** 典型反例是**深度可分离卷积（Depthwise Separable Conv）**和**多分支结构（如早期的 ShuffleNet/NASNet）**。虽然理论计算量暴降，但它们的**访存成本（MAC：Memory Access Cost）极高**、计算图碎裂、GPU/NPU 无法充分铺满计算阵列，导致 Kernel 启动开销与缓存未命中吃掉了所有理论收益。
 
 建立靠谱的性能评测体系，必须同时盯住 5 个维度：
@@ -201,11 +219,9 @@ def benchmark_latency(model, x, warmup=30, iters=200):
     print(f"Mean={arr.mean():.2f}ms | P50={np.percentile(arr,50):.2f}ms | P95={np.percentile(arr,95):.2f}ms | P99={np.percentile(arr,99):.2f}ms")
 ```
 
-
 如果少写了 `torch.cuda.synchronize()`，你测到的只是 CPU **下发 Kernel 命令**的微秒级耗时，而不是 GPU 真正算完的时间——这是新手最容易犯的 benchmark 笑话。
 
 ---
-
 ### 第 6 课 `【零基础必修】` 端侧部署全链路工具地图：从 PyTorch 到目标芯片运行时
 
 很多新人面对 ONNX、TensorRT、CoreML、QNN、RKNN、ExecuTorch、NCNN、MNN、llama.cpp 这一大堆英文缩写容易混淆。它们位于同一条流水线的不同工位上，把这张分层地图印在脑海里，以后看到任何新框架都能立刻定位：
@@ -240,6 +256,9 @@ def benchmark_latency(model, x, warmup=30, iters=200):
 ## 阶段二：入门——量化数学、PTQ/QAT 与大模型量化（第 7–13 课）
 
 ### 第 7 课 `【核心必学】` 仿射量化数学：Scale、Zero-Point、对称/非对称与 SQNR
+#### 核心内容
+
+**一句话：仿射量化数学：Scale、Zero-Point、对称/非对称与 SQNR。**
 
 > 🖼️ **配图占位（P-455）**：`assets/illustrations/model-compression-quantization-edge-ai-course/01-fp16-int8-int4-quant-mapping.webp`（16:9）—— 浮点权重分布映射到 INT8/INT4 离散刻度与异常值通道保护（AWQ/SmoothQuant）图。
 
@@ -265,7 +284,9 @@ def benchmark_latency(model, x, warmup=30, iters=200):
 
 `SQNR = 10 × log₁₀( Σ x² / Σ (x - x̂)² )`
 
-经验参考值：均匀分布每增加 1 bit，SQNR 约提高 `6.02 dB`；因此 **INT8 理论极限约 48 dB，INT4 约 24 dB**。一般工程要求单层输出 SQNR > 30 dB（INT8）才不容易影响整体精度。下面用 Python 亲手实现并对比非对称与对称量化在 ReLU 分布上的差距：
+#### 核查与边界
+
+- 经验参考值：均匀分布每增加 1 bit，SQNR 约提高 `6.02 dB`；因此 **INT8 理论极限约 48 dB，INT4 约 24 dB**。 一般工程要求单层输出 SQNR > 30 dB（INT8）才不容易影响整体精度。 下面用 Python 亲手实现并对比非对称与对称量化在 ReLU 分布上的差距：
 
 ```python
 import numpy as np
@@ -293,11 +314,9 @@ print("Symmetric INT8 :", quant_dequant(relu_act, 8, sym=True))
 print("Asymmetric INT8:", quant_dequant(relu_act, 8, sym=False))
 ```
 
-
 运行后你会看到：对于非负 ReLU 激活，**非对称量化的 SQNR 稳定比对称量化高出约 6 dB**——相当于白白多赚了 1 个比特的精度！这也是高通 HTP、TFLite 和 RKNN 等端侧 NPU 普遍采用 **“激活非对称 + 权重对称”** 组合的数学根源。
 
 ---
-
 ### 第 8 课 `【核心必学】` 量化粒度权衡：Per-Tensor、Per-Channel 与 Per-Group
 
 如果把上一课的 `S` 和 `Z` 想象成“度量尺”，接下来的核心问题是：**整张权重矩阵共用 1 把尺子，还是每一行各配 1 把尺子，还是每 128 个数就配 1 把尺子？** 这就是**量化粒度（Quantization Granularity）**。
@@ -314,13 +333,16 @@ print("Asymmetric INT8:", quant_dequant(relu_act, 8, sym=False))
 - 1 个 FP16 Scale 占 `16 bit`（若含 4-bit Zero-Point 再加 `4 bit`）；
 - 实际平均位宽 = `(512 + 16 + 4) / 128 ≈ 4.16 bit/param`（再加上对齐与未量化层，整模约 `0.56 Byte/param`，正好对应第 1 课实验室里算出的体积）。
 
-**为什么激活值很少做 Per-Channel 量化？** 在矩阵乘 `Y = X × W` 中，`X` 的形状是 `[M, K]`，`W` 的形状是 `[K, N]`。如果权重 `W` 是按输出通道 `N`（逐列）量化，每个输出元素 `Y[i, j]` 刚好只需要乘一个标量 `S_w[j]`，可以在累加完直接提取到循环外，零额外代价！但如果激活 `X` 是按输入通道 `K`（逐列）量化，缩放因子 `S_x[k]` 就会被死死卡在求和符号 `Σ_k` 里面，硬件无法一次性使用高效的 INT8 整数累加器。因此工程黄金组合是：**权重 Per-Channel / Per-Group，激活 Per-Tensor / Per-Token**。
+- **为什么激活值很少做 Per-Channel 量化？** 在矩阵乘 `Y = X × W` 中，`X` 的形状是 `[M, K]`，`W` 的形状是 `[K, N]`。 如果权重 `W` 是按输出通道 `N`（逐列）量化，每个输出元素 `Y[i, j]` 刚好只需要乘一个标量 `S_w[j]`，可以在累加完直接提取到循环外，零额外代价！
+- 但如果激活 `X` 是按输入通道 `K`（逐列）量化，缩放因子 `S_x[k]` 就会被死死卡在求和符号 `Σ_k` 里面，硬件无法一次性使用高效的 INT8 整数累加器。 因此工程黄金组合是：**权重 Per-Channel / Per-Group，激活 Per-Tensor / Per-Token**。
 
 ---
-
 ### 第 9 课 `【核心必学】` PTQ 训练后量化校准算法：MinMax、Percentile、KL 熵与 MSE
+#### 核心内容
 
-**PTQ（Post-Training Quantization，训练后量化）** 是工业界落地最快的方法：不需要重训模型，也无需反向传播，只需准备 **128–1024 条代表真实线上分布的无标签校准数据（Calibration Dataset）**，跑一遍前向推理统计激活值分布，确定每层最佳的截断阈值 `α`（即 `S` 的分子）。
+**一句话：MinMax、Percentile、KL 熵与 MSE。**
+
+- **PTQ（Post-Training Quantization，训练后量化）** 是工业界落地最快的方法：不需要重训模型，也无需反向传播，只需准备 **128–1024 条代表真实线上分布的无标签校准数据（Calibration Dataset）**，跑一遍前向推理统计激活值分布，确定每层最佳的截断阈值 `α`（即 `S` 的分子）。
 
 不同的截断阈值选择算法，本质是在**“减小截断误差”**和**“减小舍入误差”**之间找甜点：
 
@@ -330,6 +352,8 @@ print("Asymmetric INT8:", quant_dequant(relu_act, 8, sym=False))
 | **Percentile（百分位截断）** | 丢掉最大 0.01%–0.1% 的尾部点（如 99.99%） | 稳健剔除偶发毛刺 | 百分位超参需手调，对长尾重分布可能截太狠 |
 | **Entropy / KL 散度** | 遍历候选 `α`，使浮点与量化直方图的 **KL 散度最小**（TensorRT 默认） | 信息论最优保留分布形状 | 校准耗时略高；在视觉 CNN/YOLO 上表现极稳 |
 | **MSE（最小均方误差）** | 网格搜索使 `Σ (x - x̂)²` 最小的 `α`（常配合 L2.4 次方 Lp 范数） | 对输出幅度误差最直接敏感 | 适合权重或 LLM 激活校准（如 RKNN mmse） |
+#### 核查与边界
+
 | **EMA（滑动平均）** | 每个 Batch 按指数滑动更新 `min/max` | 抑制单个异常 Batch 波动 | 常用于 QAT 或多批静态 PTQ |
 
 下面这段 Python 代码用 2048 个分箱直方图演示 **KL 散度校准** 的核心直觉，你马上能理解 TensorRT 底层 `IInt8EntropyCalibrator2` 在干什么：
@@ -376,12 +400,13 @@ alpha, kl = kl_calibrate_absmax(data)
 print(f"MinMax absmax={np.max(np.abs(data)):.2f} | KL最优 absmax={alpha:.2f} (KL={kl:.5f})")
 ```
 
-
 > **校准集红线**：校准集**绝对不能用全零/随机高斯噪声图**（“反正只测速度不看精度”是自欺欺人——随机图会彻底搞坏 Scale）。正确做法是按业务场景分层抽样（白天/夜间/强光/雨雾、不同长度 Prompt），保证分布与线上一致。
 
 ---
-
 ### 第 10 课 `【核心必学】` Transformer 激活异常值难题：为什么 6B+ 大模型朴素 W8A8 会直接崩塌？
+#### 核心内容
+
+**一句话：为什么 6B+ 大模型朴素 W8A8 会直接崩塌。**
 
 2022 年前后，研究者们把视觉时代百试百灵的 INT8 W8A8 PTQ 直接套到 6.7B 及以上参数的大语言模型上时，震惊地发现：**困惑度（PPL）直接炸到几百上千，输出全是乱码！** 罪魁祸首就是 **Emergent Activation Outliers（涌现激活异常值）**。
 
@@ -389,6 +414,8 @@ print(f"MinMax absmax={np.max(np.abs(data)):.2f} | KL最优 absmax={alpha:.2f} (
 
 - 权重矩阵 `W` 的数值非常乖巧，99.9% 集中在 `[-0.1, 0.1]` 的零均值正态分布里，**极易量化**。
 - 但输入激活 `X` 中，有大约 **0.1%–1% 的固定通道（Feature Dimensions）**，它们的绝对值常年高达 **50–150**，是普通通道（`0.5–2.0`）的 **20–100 倍**，而且跨所有 Token、所有输入句子都会出现在**完全相同的那几列通道里**。
+#### 核查与边界
+
 - 这些异常值通道携带了极高密度的语义与全局归一化信息，**既不能直接剪掉（一 clip 就掉点），又不能直接用 Per-Tensor/Per-Token INT8 量化**——因为一旦包含它们，整张张量的 Scale 就被强行撑大 50 倍，剩下 99% 的正常通道全部被压扁成 0 和 ±1。
 
 你在第 1 课实验室第 2 标签页里打开“注入异常值通道”按钮，看到的 SQNR 瞬间从 46 dB 掉到十几 dB，就是这个现象的精确复刻。
@@ -419,25 +446,24 @@ zero_ratio = (X_q[:, normal_mask] == 0).float().mean().item()
 print(f"Scale={scale:.3f} | 正常通道平均绝对误差={normal_err.mean():.3f} | 被压成0的比例={zero_ratio:.1%}")
 ```
 
-
 接下来第 11 课我们就亲手拆解 GPTQ、AWQ 与 SmoothQuant 这三大算法巨头。
 
 ---
-
 ### 第 11 课 `【进阶精通】` GPTQ、AWQ 与 SmoothQuant 核心原理与选型实战
 
 这三个名字几乎包揽了今天所有端侧与开源 LLM 量化的头条。用最通透的工程语言对比它们各自在算什么：
 
 #### 1. GPTQ（基于二阶海森矩阵的逐列误差补偿）
-GPTQ 的核心思想是：**“我把第 1 列权重粗暴四舍五入到 INT4 产生的误差，可以通过微调后面还没量化的权重列来精确抵消掉！”** 它在数学上源自 Optimal Brain Quantization（OBQ），利用近似二阶海森矩阵逆 `H^(-1) = (2 X X^T + λI)^(-1)` 计算每一列量化后，其余未量化列需要做多少补偿才能让层输出 `‖XW - XŴ‖²` 最小，并配合 Lazy Batch Update 和 Cholesky 分解把 175B 模型的量化压缩到几小时内（7B 模型仅需几分钟）。
+- GPTQ 的核心思想是：**“我把第 1 列权重粗暴四舍五入到 INT4 产生的误差，可以通过微调后面还没量化的权重列来精确抵消掉！”** 它在数学上源自 Optimal Brain Quantization（OBQ），利用近似二阶海森矩阵逆 `H^(-1) = (2 X X^T + λI)^(-1)` 计算每一列量化后，其余未量化列需要做多少补偿才能让层输出 `‖XW - XŴ‖²` 最小，并配合 Lazy Batch Update 和 Cholesky 分解把 175B 模型的量化压缩到几小时内（7B 模型仅需几分钟）。
 
 #### 2. AWQ（Activation-Aware Weight Quantization：保护 1% 显著权重）
-MIT 团队发现了一个更惊艳的直觉：**不要只看权重本身谁绝对值大，要看它乘的激活通道谁的幅值大！** 大约只有 **0.1%–1% 的关键权重通道**对应着巨大的激活幅值，直接决定了输出质量。如果把它们和普通权重混在一起做 INT4 量化，误差会被巨大激活放大 50 倍。
-AWQ 既不把这些通道存成混合精度 FP16（那样会破坏硬件对齐），也不依赖容易过拟合校准集的反向更新，而是引入一个**逐通道数学等价缩放向量 `s`**：
+- MIT 团队发现了一个更惊艳的直觉：**不要只看权重本身谁绝对值大，要看它乘的激活通道谁的幅值大！** 大约只有 **0.1%–1% 的关键权重通道**对应着巨大的激活幅值，直接决定了输出质量。 如果把它们和普通权重混在一起做 INT4 量化，误差会被巨大激活放大 50 倍。
+- AWQ 既不把这些通道存成混合精度 FP16（那样会破坏硬件对齐），也不依赖容易过拟合校准集的反向更新，而是引入一个**逐通道数学等价缩放向量 `s`**：
 
 `Y = X × W = (X / s) × (s × W)`
 
-把显著通道的权重**放大 `s` 倍**（使它远高于量化步长，相对误差大幅下降），同时把对应的输入激活**缩小 `s` 倍**（恰好把异常值峰值压下去，且可在融合进前一层 RMSNorm/LayerNorm 时零开销完成）。因为不挑校准集、几乎不损坏跨领域泛化能力（如代码/数学/多语言），**AWQ 成为目前端侧 4-bit 部署最稳健的默认首选**。
+- 把显著通道的权重**放大 `s` 倍**（使它远高于量化步长，相对误差大幅下降），同时把对应的输入激活**缩小 `s` 倍**（恰好把异常值峰值压下去，且可在融合进前一层 RMSNorm/LayerNorm 时零开销完成）。
+- 因为不挑校准集、几乎不损坏跨领域泛化能力（如代码/数学/多语言），**AWQ 成为目前端侧 4-bit 部署最稳健的默认首选**。
 
 #### 3. SmoothQuant（把量化难度从激活“搬家”到权重）
 SmoothQuant 用了和 AWQ 几乎同构的等价缩放公式 `Y = (X diag(s)^(-1)) × (diag(s) W)`，但目标不同——它是为了让 **W 和 X 都能上 W8A8 INT8 Tensor Core**！缩放系数由超参数 `α ∈ [0, 1]`（LLM 常用 `0.5`）精确折中：
@@ -477,9 +503,7 @@ print("平滑后 max|X|=", X_smooth.abs().max().item(), "max|W|=", W_smooth.abs(
 print("输出最大等价误差=", ((X @ W) - (X_smooth @ W_smooth)).abs().max().item())
 ```
 
-
 ---
-
 ### 第 12 课 `【核心必学】` GGUF K-Quants、FP8 与端侧 KV Cache（大模型推理时的历史记忆缓存） 量化实战
 
 当你把目光转向手机/PC 本地 CPU/Metal/Vulkan 运行的 `llama.cpp` 生态，或者在 Jetson Orin / 新一代边缘 GPU 上做长上下文推理时，会高频遇到两个概念：**GGUF K-Quants** 和 **KV Cache 量化**。
@@ -492,9 +516,8 @@ print("输出最大等价误差=", ((X @ W) - (X_smooth @ W_smooth)).abs().max()
 - **I-Quants（如 `IQ4_XS` / `IQ3_M`）**：配合重要性矩阵（`imatrix`）做向量码本量化，在极低位宽（2–3.5 bit）下远超传统均匀量化。
 
 #### FP8 E4M3 与 KV Cache 量化
-在长文本场景（如端侧 RAG 总结 16K–32K 文档），KV Cache 占用的内存经常反超小模型权重本身！以 Llama-3-8B 为例，FP16 下单并发 16K 上下文的 KV Cache 计算如下：
-`2 (K&V) × 32 layers × 8 KV_heads × 128 head_dim × 2 Bytes × 16384 ≈ 2.15 GB`
-如果开启 **KV Cache FP8 E4M3 或 INT8 量化**，内存直接减半至 ~1.07 GB，且长文检索（Needle-in-a-Haystack）精度几乎无损；但要警惕 **KV INT4 量化**：在多步数学推理与长文精确召回中，Key 向量同样存在固定通道异常值，直接上朴素 INT4 容易出现“忘记前文关键数字”的幻觉，工程上通常采用 **K Per-Channel + V Per-Token** 或至少保留 **KV INT8 / FP8**。
+- 在长文本场景（如端侧 RAG 总结 16K–32K 文档），KV Cache 占用的内存经常反超小模型权重本身！
+- 以 Llama-3-8B 为例，FP16 下单并发 16K 上下文的 KV Cache 计算如下：`2 (K&V) × 32 layers × 8 KV_heads × 128 head_dim × 2 Bytes × 16384 ≈ 2.15 GB`如果开启 **KV Cache FP8 E4M3 或 INT8 量化**，内存直接减半至 ~1.07 GB，且长文检索（Needle-in-a-Haystack）精度几乎无损；但要警惕 **KV INT4 量化**：在多步数学推理与长文精确召回中，Key 向量同样存在固定通道异常值，直接上朴素 INT4 容易出现“忘记前文关键数字”的幻觉，工程上通常采用 **K Per-Channel + V Per-Token** 或至少保留 **KV INT8 / FP8**。
 
 用 `llama.cpp` CLI 执行带重要性矩阵的量化命令示例（离线转换流程）：
 
@@ -509,10 +532,11 @@ python convert_hf_to_gguf.py ./models/qwen2.5-3b-instruct --outtype f16 --outfil
 ./llama-quantize --imatrix qwen2.5-3b.imatrix qwen2.5-3b-f16.gguf qwen2.5-3b-Q4_K_M.gguf Q4_K_M
 ```
 
-
 ---
-
 ### 第 13 课 `【核心必学】` QAT 量化感知训练：FakeQuant、STE 直通估计器与 BN 折叠
+#### 核心内容
+
+**一句话：QAT 量化感知训练：FakeQuant、STE 直通估计器与 BN 折叠。**
 
 当 PTQ（无论你怎么换校准算法和混合精度）依然压不住精度掉点——尤其是 **INT8 轻量视觉检测模型（YOLOv8n/MobileNet）、端侧语音 KWS、或者极限 INT4/INT2 量化**时，就该祭出终极大招：**QAT（Quantization-Aware Training，量化感知训练）**。
 
@@ -557,10 +581,11 @@ def fold_conv_bn(conv: nn.Conv2d, bn: nn.BatchNorm2d):
     return conv
 ```
 
-
 > **QAT 调参黄金法则**：不要从零用 QAT 训大模型，而是**基于已收敛的 FP32/FP16 权重，先用 PTQ 校准初始化 Scale，再把学习率降到正常微调的 1/10（如 `1e-5`–`1e-4`）做 1–5 个 Epoch 恢复微调**。训练末期往往还要冻结 BN 统计量与 Scale 参数，防止最后一个 Batch 的噪声破坏最佳刻度。
 
 ---
+
+#### 核查与边界
 
 ## 阶段三：进阶——结构化剪枝、知识蒸馏与轻量化架构（第 14–20 课）
 
@@ -586,14 +611,20 @@ def fold_conv_bn(conv: nn.Conv2d, bn: nn.BatchNorm2d):
 ---
 
 ### 第 15 课 `【进阶精通】` 结构化通道/头/层剪枝实战：重要性评分、DepGraph 依赖与恢复微调
+#### 核心内容
 
-做结构化剪枝，工程上最容易撞碎南墙的地方不是公式，而是**跨层维度耦合（Coupled Dependencies）**。举个例子：你决定剪掉 ResNet 残差块主分支输出的第 17 号通道，那么残差加法另一侧的 `Shortcut`、后续的 `BatchNorm`、以及下一层的输入通道第 17 号**必须全部同步剪掉**，否则张量维度直接报错 `RuntimeError: The size of tensor a (63) must match tensor b (64)`。
+**一句话：结构化通道/头/层剪枝实战：重要性评分、DepGraph 依赖与恢复微调。**
+
+- 做结构化剪枝，工程上最容易撞碎南墙的地方不是公式，而是**跨层维度耦合（Coupled Dependencies）**。
+- 举个例子：你决定剪掉 ResNet 残差块主分支输出的第 17 号通道，那么残差加法另一侧的 `Shortcut`、后续的 `BatchNorm`、以及下一层的输入通道第 17 号**必须全部同步剪掉**，否则张量维度直接报错 `RuntimeError: The size of tensor a (63) must match tensor b (64)`。
 
 成熟的现代剪枝流水线包含三个标准步骤：
 
 1. **重要性评估（Importance Criteria）**：判断哪些通道/头最“可有可无”。
    - **L1 / L2 范数**：直接算每个输出通道权重范数，简单但忽略激活分布。
    - **BN γ 系数**：在训练时给 BN 缩放因子 `γ` 加 L1 正则化（Network Slimming），趋近于 0 的通道直接剪。
+#### 核查与边界
+
    - **一阶泰勒展开（Taylor Importance）**：`I = |∂L/∂w × w|`（基于少量校准数据反传一次），精确估计“去掉该通道后 Loss 会暴涨多少”，**目前综合效果最稳**。
 2. **自动依赖图解析（如 `torch-pruning` 的 DepGraph）**：把模型 Trace 成计算图，自动识别 `Conv -> BN -> ReLU -> Add -> Concat` 之间所有需要联动删除的通道组（Dependency Group），避免手工维护剪枝索引。
 3. **迭代剪枝 + 恢复微调（Iterative Prune & Finetune）**：不要一次性砍掉 50% 通道（大概率直接不可逆崩塌）。正确节奏是 **每轮剪 10%–15% → 微调恢复 2–5 个 Epoch → 再剪下一轮**，并注意**保护首尾关键层（Stem 与检测头）以及设定单层最低保留通道数（如 `max(8, align_to_8)`，对齐 NPU Tensor 硬件块大小）**。
@@ -624,14 +655,14 @@ pruner.step()
 print("剪枝后输出形状:", model(example_inputs).shape)
 ```
 
-
 ---
-
 ### 第 16 课 `【核心必学】` 知识蒸馏（KD）核心机制：温度 T、软标签 KL 散度与硬标签混合
 
 如果说量化和剪枝是给模型“瘦身动手术”，那么**知识蒸馏（Knowledge Distillation, KD）**就是让一个笨重但见多识广的**教师模型（Teacher）**，将输出分布与中间特征传授给一个天生小巧的**学生模型（Student）**。
 
-为什么只靠真实 One-Hot 标签 `[0, 0, 1, 0]` 训练小模型不如跟老师学？Hinton 在经典论文里揭示了**暗知识（Dark Knowledge）**的力量：面对一张宝马轿车的照片，老师给出的概率不是冷冰冰的 `[猫:0, 卡车:0, 轿车:1, 垃圾桶:0]`，而是 `[猫:0.0001, 卡车:0.08, 轿车:0.91, 垃圾桶:0.0099]`——“虽然它是轿车，但它跟卡车挺像的，绝不是猫！”这些非目标类别之间的相对概率比例，蕴含着比硬标签丰富几个数量级的类间几何关系。
+- 为什么只靠真实 One-Hot 标签 `[0, 0, 1, 0]` 训练小模型不如跟老师学？
+- Hinton 在经典论文里揭示了**暗知识（Dark Knowledge）**的力量：面对一张宝马轿车的照片，老师给出的概率不是冷冰冰的 `[猫:0, 卡车:0, 轿车:1, 垃圾桶:0]`，而是 `[猫:0.0001, 卡车:0.08, 轿车:0.91, 垃圾桶:0.0099]`——“虽然它是轿车，但它跟卡车挺像的，绝不是猫！
+- ”这些非目标类别之间的相对概率比例，蕴含着比硬标签丰富几个数量级的类间几何关系。
 
 为了让小概率之间的差异不被 Softmax 的指数放大压成 `0`，引入**温度系数 `T`（通常取 `2–8`）**：
 
@@ -641,7 +672,9 @@ print("剪枝后输出形状:", model(example_inputs).shape)
 
 `L_total = α × T² × KL(softmax(z_t / T) ‖ softmax(z_s / T)) + (1 - α) × CE(y_true, softmax(z_s))`
 
-**注意保留系数 `T²`**： 因为软标签除以 `T` 后，反向传播的梯度幅度会同步缩小 `1 / T²` 倍；乘回 `T²` 才能保证软损失与硬标签交叉熵 `CE` 的梯度处于同一量级。下面是可以直接塞进训练循环的 PyTorch 标准实现：
+#### 注意保留系数 `T²`
+
+因为软标签除以 `T` 后，反向传播的梯度幅度会同步缩小 `1 / T²` 倍；乘回 `T²` 才能保证软损失与硬标签交叉熵 `CE` 的梯度处于同一量级。下面是可以直接塞进训练循环的 PyTorch 标准实现：
 
 ```python
 import torch.nn as nn
@@ -661,14 +694,16 @@ class KDLoss(nn.Module):
         return self.alpha * soft_loss + (1.0 - self.alpha) * hard_loss
 ```
 
-
 > **工程提速小窍门**：如果你的训练集固定且不含强随机数据增强，完全可以提前把教师模型的 Top-K Logits 离线缓存到磁盘（只需前向跑 1 遍），学生训练时根本不用把庞大教师常驻显存，训练速度和显存占用立刻回到小模型水平。
 
 ---
-
 ### 第 17 课 `【进阶精通】` 中间特征与注意力蒸馏：FitNets、MiniLM 与通道对齐投影
+#### 核心内容
 
-只模仿老师最后一层输出（Logits 蒸馏）有时不够解渴——尤其是对于**目标检测、语义分割、深度估计**或**极深 Transformer 压到浅层学生**时，学生光看最终答案，很难悟出老师中间层是怎么一步步提取纹理和全局关系的。于是诞生了**中间层特征蒸馏（Feature-based KD）**与**关系/注意力蒸馏（Relation/Attention KD）**。
+**一句话：中间特征与注意力蒸馏：FitNets、MiniLM 与通道对齐投影。**
+
+- 只模仿老师最后一层输出（Logits 蒸馏）有时不够解渴——尤其是对于**目标检测、语义分割、深度估计**或**极深 Transformer 压到浅层学生**时，学生光看最终答案，很难悟出老师中间层是怎么一步步提取纹理和全局关系的。
+- 于是诞生了**中间层特征蒸馏（Feature-based KD）**与**关系/注意力蒸馏（Relation/Attention KD）**。
 
 1. **FitNets（隐藏层特征拟合）**：在教师的中间特征图 `F_t ∈ R^(C_t × H × W)` 与学生对应层 `F_s ∈ R^(C_s × H × W)` 之间，因为学生更瘦（`C_s < C_t`），无法直接算 MSE 距离。工程解法是在学生侧挂一个**仅在训练期存在的 `1×1` 卷积投影头（Adaptor/Projector）**把通道拉齐，部署前直接扔掉，**推理零开销**。
 2. **CWD（Channel-wise Distillation，常用于检测与分割）**：在目标检测和分割里，前景目标只占很小面积，直接算像素 MSE 会被大片背景淹没。CWD 先在**每个通道的空间维度 `(H×W)` 上做 Softmax** 转成概率热点图，再用 KL 散度对齐，强迫学生精准盯住和老师一模一样的物体边界与显著区域。
@@ -698,16 +733,19 @@ class ChannelWiseDistillLoss(nn.Module):
         return F.kl_div(log_p_s, p_t, reduction="sum") * (self.T ** 2) / (B * C)
 ```
 
-
 | 蒸馏层级 | 对齐对象 | 是否需训练期投影头 | 适用任务首选 |
 | :--- | :--- | :--- | :--- |
 | Logits 蒸馏 | 最终分类/词表概率分布 | 否（同词表/同类别） | 图像分类、文本分类、轻量 NLP |
 | FitNets / CWD | 中间特征图 / 通道热点 | 是（`1×1` Conv，部署扔掉） | **目标检测、语义分割、深度估计** |
+#### 核查与边界
+
 | MiniLM 注意力蒸馏 | Q-K / V-V 自注意力矩阵 | 否（形状 `[L, L]` 天然解耦） | BERT/ViT/Qwen 层数与宽度同步压缩 |
 
 ---
-
 ### 第 18 课 `【进阶精通】` 大模型推理蒸馏：用 70B/前沿教师安全赋能 1.5B–7B 端侧小模型
+#### 核心内容
+
+**一句话：大模型推理蒸馏：用 70B/前沿教师安全赋能 1.5B–7B 端侧小模型。**
 
 进入 LLM 时代，蒸馏的形态发生了一次大进化：很多端侧产品不再局限于对齐庞大的词表概率矩阵（Logits 跨词表成本太高且闭源 API 不给 Logits），而是转向**输出级序列蒸馏（Sequence-Level / SFT + CoT Distillation）**。
 
@@ -744,18 +782,21 @@ def filter_distill_samples(candidates, required_keys=("intent", "slots", "reply"
     return accepted
 ```
 
-
 | 蒸馏策略 | 典型教师→学生配比 | 端侧收益 | 主要风险 |
 | :--- | :--- | :--- | :--- |
 | 通用 SFT 序列蒸馏 | 32B/70B → 1.5B/3B | 指令遵循大幅跃升 | 易学到啰嗦风格拉高延迟 |
 | **拒绝采样 CoT 蒸馏** | 开源推理大模型 → 3B/7B | 数学/代码/工具调用显著增强 | 需严格编写自动化校验器 |
+#### 核查与边界
+
 | 领域结构化 JSON 蒸馏 | 强教师 → 0.5B/1.5B | **格式合法率可达 99%+，离线秒回** | 需混合 10%–20% 通用回放防遗忘 |
 
 一个容易忽略的细节是**Tokenizer 与 Chat Template 一致性**：导出蒸馏语料时须使用**学生模型自己的聊天模板**渲染，不要把教师的特殊角色标记直接混进去训练。
 
 ---
-
 ### 第 19 课 `【核心必学】` 轻量化网络设计模式：深度可分离卷积、倒残差与状态空间高效架构
+#### 核心内容
+
+**一句话：压缩的最高境界不是“事后减肥”，而是“出生就匀称”。**
 
 压缩的最高境界不是“事后减肥”，而是**“出生就匀称”**。了解这些经典端侧友好算子设计模式，能让你在项目第 1 天选型时就避开巨坑：
 
@@ -775,6 +816,8 @@ def filter_distill_samples(candidates, required_keys=("intent", "slots", "reply"
 | 深度可分离 `DW + 1×1` | ~`1/8`–`1/9` | 低（易带宽受限） | 一般（Kernel 碎） | **省电省算，MobileNet 经典** |
 | RepVGG 重参数化单路 | 略高 | 极高（无分支） | **极快** | **极快（SRAM 复用最优）** |
 | MHA 多头注意力 | 基准 | KV 随长度线性暴涨 | 显存易炸 | 长文本极易 OOM |
+#### 核查与边界
+
 | **GQA 分组查询注意力** | 略降 | **KV 缓存直降 4–8×** | **极快** | **端侧 LLM 首选** |
 
 下面的小脚本直观演示 **RepVGG 结构重参数化**：训练期用 `3×3 + 1×1 + Identity` 三分支提升表征，部署前零误差合并进 1 个纯 `3×3` 卷积核：
@@ -797,15 +840,18 @@ y_fused = F.conv2d(x, wf, bf, padding=1)
 print("重参数化最大数值误差:", (y_multi - y_fused).abs().max().item())
 ```
 
-
 ---
-
 ### 第 20 课 `【进阶精通】` 低秩矩阵分解与词表/Embedding 压缩：突破端侧 RAM 最后一公里
+#### 核心内容
+
+**一句话：低秩矩阵分解与词表/Embedding 压缩：突破端侧 RAM 最后一公里。**
 
 当你把一个 0.5B–1.5B 小大模型量化完准备塞进 1 GB RAM 的 IoT 盒子时，突然发现一个极易被忽视的“隐形肥肉”：**词表 Embedding 与 LM Head 权重**！
 
 算一笔账就吓一跳：假设词表大小 `V = 152,000`（多语言现代词表常见尺寸），隐藏维度 `d = 2048`：
 - 仅 `embed_tokens` 一个矩阵就包含 `152,000 × 2048 = 3.11 亿参数`；
+#### 核查与边界
+
 - 如果不绑定权重（untied `lm_head`），两张表加起来就是 **6.22 亿参数**，比很多 0.5B 模型的全部 Transformer 层加起来还要重。
 
 两招专门切这块肥肉的手术刀：
@@ -833,12 +879,13 @@ A_true = torch.randn(1024, 128) @ torch.randn(128, 1024) + 0.05 * torch.randn(10
 U_r, V_r = low_rank_factorize(A_true, keep_energy=0.95)
 ```
 
-
 ---
-
 ## 阶段四：深入——ONNX 导出、图优化、TensorRT 与 NPU 编译（第 21–26 课）
 
 ### 第 21 课 `【核心必学】` 导出干净的 ONNX 图：dynamic_axes、Opset 选择与控制流修复
+#### 核心内容
+
+**一句话：dynamic_axes、Opset 选择与控制流修复。**
 
 > 🖼️ **配图占位（P-457）**：`assets/illustrations/model-compression-quantization-edge-ai-course/03-onnx-tensorrt-npu-compiler.webp`（16:9）—— 计算图导出 ONNX、算子融合编译并部署至 GPU/手机/车机 NPU 端侧推理图。
 
@@ -881,14 +928,16 @@ def export_clean_onnx(model, dummy_input, out_path="model.onnx", opset=17, dynam
     print(f"ONNX 导出并校验通过: {out_path} (Opset={opset}, IR={proto.ir_version})")
 ```
 
-
 ---
+
+#### 核查与边界
 
 ### 第 22 课 `【核心必学】` 图优化与算子融合：Constant Folding、Conv+BN+ReLU 与 Polygraphy
 
 刚导出的 `.onnx` 就像一份未优化的源码，真正的编译魔法来自**图优化（Graph Optimization）**与**算子融合（Operator Fusion）**。
 
-为什么算子融合能带来显著加速（甚至 2×–4×）？回到第 2 课的带宽墙：**未融合时**，执行 `Conv -> Bias -> BN -> ReLU` 需要 4 次独立启动 Kernel，每次都把巨大的中间特征图从片内 SRAM 写回慢速 DRAM 再读出来；**融合后**，整个复合链被编译成**1 个单一 Fused Kernel**，所有中间结果全程待在寄存器里，**DRAM 读写次数从 4 轮骤降到 1 轮，同时消除 3 次 Kernel 启动开销！**
+- 为什么算子融合能带来显著加速（甚至 2×–4×）？
+- 回到第 2 课的带宽墙：**未融合时**，执行 `Conv -> Bias -> BN -> ReLU` 需要 4 次独立启动 Kernel，每次都把巨大的中间特征图从片内 SRAM 写回慢速 DRAM 再读出来；**融合后**，整个复合链被编译成**1 个单一 Fused Kernel**，所有中间结果全程待在寄存器里，**DRAM 读写次数从 4 轮骤降到 1 轮，同时消除 3 次 Kernel 启动开销！**
 
 常见四大必做图优化：
 
@@ -908,14 +957,18 @@ polygraphy surgeon sanitize model_sim.onnx --fold-constants -o model_clean.onnx
 polygraphy inspect model model_clean.onnx --show layers
 ```
 
-
 同时打开 **Netron** 可视化对比 `model_raw.onnx` 与 `model_clean.onnx`，你经常会看到上千个碎节点瞬间缩减成干干净净的几百个核心算子——养成每次导出都“先 simplify 再 inspect”的肌肉记忆，能省掉一半端侧排障时间。
 
 ---
-
 ### 第 23 课 `【核心必学】` ONNX Runtime 生产调优：Execution Providers、IO Binding 与绑核
+#### 核心内容
 
-如果你的业务需要一套代码同时覆盖 **Windows 工控机（DirectML/OpenVINO）、Linux 服务器（CUDA/TensorRT）、macOS/iOS（CoreML）和 Android（XNNPACK/NNAPI）**，**ONNX Runtime（ORT）** 是最省心的跨平台基座。但默认配置往往远远跑不满硬件性能，必须掌握三个生产级调优杠杆：
+**一句话：Execution Providers、IO Binding 与绑核。**
+
+- 如果你的业务需要一套代码同时覆盖 **Windows 工控机（DirectML/OpenVINO）、Linux 服务器（CUDA/TensorRT）、macOS/iOS（CoreML）和 Android（XNNPACK/NNAPI）**，**ONNX Runtime（ORT）** 是最省心的跨平台基座。
+#### 核查与边界
+
+- 但默认配置往往远远跑不满硬件性能，必须掌握三个生产级调优杠杆：
 
 1. **Execution Provider（EP）优先级链**：指定 `providers=["TensorrtExecutionProvider", "CUDAExecutionProvider", "CPUExecutionProvider"]` 时，ORT 会自动尝试按顺序卸载算子。**务必关注日志里的 Fallback 警告**，否则某个算子掉到 CPU 反而变慢。
 2. **IO Binding 零拷贝**：默认 `session.run(None, {"input": np_arr})` 每次调用都会把 NumPy 数组从 CPU 内存 `cudaMemcpy` 到 GPU，算完再拷回 CPU，高并发小模型上拷贝耗时甚至超过推理本身！使用 **`session.io_binding()`** 把输入/输出直接绑定到已预分配的 GPU 显存指针上，彻底消灭重复分配与无谓搬运。
@@ -946,16 +999,20 @@ def run_with_iobinding(sess, gpu_input_ortvalue, out_name="output"):
     return binding.get_outputs()[0]  # 仍留在 GPU 显存上，零回拷！
 ```
 
-
 ---
-
 ### 第 24 课 `【进阶精通】` NVIDIA TensorRT 深度精通：trtexec、精度构建、动态 Shape 与插件
+#### 核心内容
 
-在 NVIDIA 桌面 GPU 与 **Jetson Orin 车规/机器人平台**上，**TensorRT** 是毫无疑问的高性能推理引擎。它会针对你手头这块具体 GPU 的 SM 数量、L2 缓存大小和 Tensor Core 世代，**现场实测搜索成百上千种融合 Kernel 实现，挑出最快的一套固化成 `.engine` 二进制计划文件**。
+**一句话：trtexec、精度构建、动态 Shape 与插件。**
+
+- 在 NVIDIA 桌面 GPU 与 **Jetson Orin 车规/机器人平台**上，**TensorRT** 是毫无疑问的高性能推理引擎。
+- 它会针对你手头这块具体 GPU 的 SM 数量、L2 缓存大小和 Tensor Core 世代，**现场实测搜索成百上千种融合 Kernel 实现，挑出最快的一套固化成 `.engine` 二进制计划文件**。
 
 **四大核心工程铁律**：
 
 1. **Engine 强绑定硬件与版本**：在 RTX 4090 上编出来的 `.engine` 无法放到 Jetson Orin 上跑，甚至升级 TensorRT 小版本后也需要重编。**量产正确姿势是在 CI/目标设备上现场编译，或分发版本锁定容器**。
+#### 核查与边界
+
 2. **动态 Shape 的 Optimization Profile**：对于动态 Batch/分辨率，编译期必须明确给出三档边界：`minShapes`（最小）、`optShapes`（**最常见线上尺寸，TRT 按它调优最快 Kernel！**）、`maxShapes`（分配最大工作空间显存）。不要把 `maxShapes` 设得过大浪费宝贵显存。
 3. **显式量化（Q/DQ）取代老旧隐式校准**：TensorRT 10.x 已全面拥抱 **Explicit Quantization（Strongly Typed）**——先用 **NVIDIA ModelOpt**（支持 PTQ/QAT/SmoothQuant/AWQ/FP8）在 PyTorch 导出带标准 `QuantizeLinear / DequantizeLinear` 节点的 ONNX，再由 `trtexec` 直接编译，可控性和精度透明度远胜黑盒隐式 INT8。
 4. **计时缓存与快速迭代**：构建大型 Engine 动辄 5–15 分钟，务必加上 `--timingCacheFile=timing.cache` 保存调优结果，二次构建时间直接缩水 70%。
@@ -980,11 +1037,9 @@ trtexec --onnx=model_qdq.onnx \
         --memPoolSize=workspace:2048MiB
 ```
 
-
 当模型包含 TensorRT 原生不支持的算子（如自定义稀疏点云体素化、特殊 CUDA 融合注意力），不要强行切回 PyTorch CPU！可以编写继承 `IPluginV3` 的自定义 CUDA Plugin 注册进 Engine，保持整张图全程驻留 GPU 零拷贝执行。
 
 ---
-
 ### 第 25 课 `【核心必学】` 手机、车机与嵌入式 NPU 生态实战：CoreML、QNN、RKNN、LiteRT、NCNN
 
 真正把算法送上亿万台终端设备，你必须熟知五大主流硬件阵营的**官方最优通道**与各自脾气：
@@ -1027,6 +1082,9 @@ trtexec --onnx=model_qdq.onnx \
 ## 阶段五：精通——精度对齐、端侧极致优化与工程落地（第 27–32 课）
 
 ### 第 27 课 `【核心必学】` 逐层精度对齐取证：余弦相似度、SNR 定位与敏感层混合精度
+#### 核心内容
+
+**一句话：逐层精度对齐取证：余弦相似度、SNR 定位与敏感层混合精度。**
 
 当你把 PyTorch FP32 模型转为 ONNX/TensorRT/NPU 量化版，一旦发现指标掉点（比如目标检测 mAP 从 52.3 跌到 46.1，或者 OCR 频频认错字），不要盲目调超参。高手排障靠的是**法医级逐层精度对齐（Layer-by-Layer Forensics）**。
 
@@ -1035,6 +1093,8 @@ trtexec --onnx=model_qdq.onnx \
 1. **锁定 Golden 输入与基准输出**：固定一份真实的预处理后 `.npy` 张量作为输入（**排除任何预处理差异**），分别 dump 出 PyTorch FP32（Golden 参考）与目标量化引擎每一层中间节点的输出张量。
 2. **双指标扫描每层误差**：
    - **余弦相似度（Cosine Similarity）**：衡量向量方向是否跑偏。正常 INT8 层通常 **> 0.995**；如果某一层突然从 `0.997` 断崖式跌破 `0.95`，**它就是“第一作案现场”！**
+#### 核查与边界
+
    - **相对 SNR（dB）与最大绝对误差（Max Abs Diff）**：防止出现方向没偏但幅度整体放大 10 倍或局部溢出成 `NaN/Inf` 的隐蔽 Bug。
 3. **手术刀式混合精度回退（Mixed-Precision）**：不要把整网退回 FP16！只把刚才抓到的那 2–5 个敏感层（常见累犯：**首层卷积、检测/分类最终投影头、`Softmax`、`LayerNorm`、`Sigmoid`/`SiLU` 尖峰层、以及跨尺度 `Concat` 前的投影**）单独设为 FP16/FP32，其余 95% 计算层依然跑高速 INT8。
 
@@ -1073,14 +1133,13 @@ def layer_forensics(golden_outputs: dict, quant_outputs: dict, cos_thresh=0.99):
     print("\n第一误差爆发层定位:", first_bad or "未发现异常（全层对齐良好）")
 ```
 
-
 > **切记先排查 NaN/Inf 再看余弦相似度**：有时 FP16 溢出只坏了一个元素，平均误差看起来不大，但后续经过一次 GlobalPool 或 Softmax 就会瞬间污染整张特征图。
 
 ---
-
 ### 第 28 课 `【进阶精通】` 端侧小 LLM 极致加速：投机解码、KV 压缩与上下文管理
 
-在第 2 课我们算过：在手机和边缘盒子上跑 Batch=1 的小 LLM，**本质是严重吃不满算力的“搬砖工”（Memory-bound）**。每次吐 1 个 Token，芯片都要把整份几 GB 的权重从 LPDDR 搬一遍。有没有办法让**搬 1 次权重，却一次吐出 2–4 个 Token**？答案是端侧性价比极高的**投机解码（Speculative Decoding）**！
+- 在第 2 课我们算过：在手机和边缘盒子上跑 Batch=1 的小 LLM，**本质是严重吃不满算力的“搬砖工”（Memory-bound）**。 每次吐 1 个 Token，芯片都要把整份几 GB 的权重从 LPDDR 搬一遍。 有没有办法让**搬 1 次权重，却一次吐出 2–4 个 Token**？
+- 答案是端侧性价比极高的**投机解码（Speculative Decoding）**！
 
 核心原理非常讨喜（且**数学上保证输出分布与原模型 100% 无损一致**）：
 
@@ -1109,10 +1168,13 @@ def layer_forensics(golden_outputs: dict, quant_outputs: dict, cos_thresh=0.99):
 因此端侧部署时，**先上 Prompt Lookup（N-gram 查表投机）几乎是零内存代价的白嫖提速**，然后再评估是否值得额外常驻一个小型 Draft 模型。
 
 ---
-
 ### 第 29 课 `【核心必学】` 内存池、DMA-BUF 零拷贝与硬件加速前后处理
+#### 核心内容
 
-在端侧视频与视觉项目里，无数工程师把模型从 30 ms 优化到 8 ms 之后欢欣鼓舞，结果一接上摄像头跑全链路，总耗时居然还是 **32 ms**！打开 Perfetto / `tegrastats` 一看：模型只花了 8 ms，而 **Python/OpenCV 的 `cv2.cvtColor` + `cv2.resize` + `float32 / 255.0` + 内存拷贝吃掉了整整 24 ms，外加狂吃两颗 CPU 大核！**
+**一句话：内存池、DMA-BUF 零拷贝与硬件加速前后处理。**
+
+- 在端侧视频与视觉项目里，无数工程师把模型从 30 ms 优化到 8 ms 之后欢欣鼓舞，结果一接上摄像头跑全链路，总耗时居然还是 **32 ms**！
+- 打开 Perfetto / `tegrastats` 一看：模型只花了 8 ms，而 **Python/OpenCV 的 `cv2.cvtColor` + `cv2.resize` + `float32 / 255.0` + 内存拷贝吃掉了整整 24 ms，外加狂吃两颗 CPU 大核！**
 
 端侧高帧率工程核心原则是：**把图像从摄像头传感器到 NPU 张量的整条路径做成“零拷贝 + 硬件卸载”**：
 
@@ -1133,12 +1195,13 @@ def layer_forensics(golden_outputs: dict, quant_outputs: dict, cos_thresh=0.99):
 | `/255.0` 归一化与 HWC→CHW | 6–10 ms（FP32 内存暴涨 4×） | **0.0 ms（融合进首层卷积/Quant 参数）** |
 | 输入拷贝至 NPU/GPU | 2–4 ms（`memcpy`） | **0.0 ms（DMA-BUF 句柄直通）** |
 | NPU 模型纯推理（YOLO INT8） | 7.5 ms | 7.5 ms |
+#### 核查与边界
+
 | **端到端总延迟** | **26.5–39.5 ms（跑不满 30 FPS）** | **~8.5 ms（轻松跑满 60+ FPS）** |
 
 记住端侧性能黄金公式：**当模型纯推理压进 10 ms 后，继续抠量化带来的收益往往只有 1 ms，而把前后处理和拷贝改成硬件零拷贝，动辄直接砍掉 15–20 ms！**
 
 ---
-
 ### 第 30 课 `【进阶精通】` 温控降频、电池功耗与多模型协同调度
 
 很多 Demo 在会议室空调下展示 30 秒表现良好，一交到客户手上装进夏天烈日下的车机中控或封闭外壳的工业相机里，**跑不到 5 分钟帧率直接腰斩、画面卡成 PPT，甚至触发过热保护直接杀进程**。这就是端侧量产必考题：**温控墙（Thermal Throttling）与稳态功耗管理**。
@@ -1188,10 +1251,94 @@ def layer_forensics(golden_outputs: dict, quant_outputs: dict, cos_thresh=0.99):
 [ ] 6. 权重加密/校验与开源许可证清单归档，核心敏感图像音频 100% 本地闭环不出端
 ```
 
+#### Lv1｜零基础最小版
+
+做什么：比较原模型与量化模型的关键指标，发现精度或校准误差退化就阻止端侧发布。
+
+最低版本：Python 3.11+。建文件：`python -c "from pathlib import Path; Path('quant_gate.py').write_text('', encoding='utf-8')"`。
+
+```python
+baseline = {"accuracy": 0.91, "recall": 0.87, "p95_ms": 48.0, "model_mb": 268.0}
+candidate = {"accuracy": 0.902, "recall": 0.858, "p95_ms": 22.0, "model_mb": 71.0}
+MAX_DROP = {"accuracy": 0.015, "recall": 0.02}
+
+def release_gate(base: dict, quant: dict) -> dict:
+    problems = []
+    # 端侧发布先看任务质量，不能因为体积缩小四倍就忽略召回下降
+    for metric, limit in MAX_DROP.items():
+        drop = base[metric] - quant[metric]
+        if drop > limit:
+            problems.append(f"{metric.upper()}_DROP:{drop:.3f}")
+    # 模型要变小且延迟变快才有实际设备收益
+    if quant["model_mb"] >= base["model_mb"] or quant["p95_ms"] >= base["p95_ms"]:
+        problems.append("NO_RESOURCE_GAIN")
+    # 量化产物必须能由编译器/运行时校验，禁止改成未知扩展名伪装
+    if quant["model_mb"] <= 0:
+        problems.append("EMPTY_MODEL")
+    compression = base["model_mb"] / quant["model_mb"]
+    return {"ok": not problems, "compression": round(compression, 2),
+            "latency_gain": round(base["p95_ms"] - quant["p95_ms"], 1),
+            "problems": problems}
+
+report = release_gate(baseline, candidate)
+assert report["ok"] and report["compression"] >= 3.5
+print(report)
+```
+
+运行：`python quant_gate.py`。预期输出：`{'ok': True, 'compression': 3.77, 'latency_gain': 26.0, 'problems': []}`。
+
+真实报错：把候选 `accuracy` 调到 `0.89` 会命中 `ACCURACY_DROP`；原因：掉点超过 1.5 个百分点。修法：先补校准集或换量化粒度，不要放宽门禁掩盖回归。
+
+#### Lv2｜进阶升级（正规大厂分层）
+
+```text
+edge-compression/
+├── datasets/{calibration,validation,slice_reports}/
+├── pipelines/{ptq,qat,prune,distill}/
+├── exporters/{onnx,tensorrt,npu}/
+├── runtimes/{cpu,gpu,npu}/
+├── evals/{accuracy,latency,energy,robustness}/
+├── models/{fp32,int8,manifest}/
+└── serving/{device_profiles,rollback}/
+```
+
+增量层实现对称逐张量量化，把浮点权重映射到 INT8，并显式阻断全零输入导致的除零。
+
+```python
+def quantize_int8(weights: list[float]) -> dict:
+    if not weights:
+        raise ValueError("empty_tensor")
+    peak = max(abs(value) for value in weights)
+    # 对称量化尺度只由最大绝对值决定，全零张量无需除零
+    scale = peak / 127 if peak else 1.0
+    # 截断到 int8 范围，避免极端离群值溢出成回绕值
+    q_values = [max(-127, min(127, round(value / scale))) for value in weights]
+    # 反量化误差可用于定位异常通道或校准集覆盖不足
+    error = max(abs(value - q * scale) for value, q in zip(weights, q_values))
+    assert error <= peak * 0.01, "QUANT_ERROR_TOO_HIGH"
+    # 返回尺度、整数量化值与最大误差供发布门禁比对
+    return {"scale": scale, "q": q_values, "max_error": error}
+
+print(quantize_int8([0.7, -0.35, 0.09]))
+```
+
+#### Lv3｜准上线加固清单
+
+- 配置隔离：模型来源、许可证、校准集路径与导出器参数写入清单；设备密钥和遥测地址不打包进模型文件。
+- 可观测：记录模型哈希、精度、量化方法、校准集版本、各切片准确率、P95、功耗和内存峰值，线上可按设备回传健康摘要。
+- 稳定性：校准/导出/端侧推理均设超时与内存上限，失败不覆盖上一可用模型；线程/队列有界，支持断点与优雅退出。
+- 安全：权重优先 safetensors，检查哈希与许可证；输入尺寸、范围与整数溢出防护，禁止上传原始敏感图像音频。
+- 迁移门禁：量化前后逐层误差、关键类别、鲁棒性和真实设备延迟都要测；NPU 不支持算子必须在导出阶段显式列出。
+- 回滚：端侧保留签名 FP 或上一量化版本，灰度设备失败率触发自动回退；云端保留可复现转换脚本与环境锁文件。
+
+验收：① 精度下降超阈值或模型体积没有变小时必须拒绝发布；② 空张量与零权重输入不能除零或产生 NaN。  
+简历示例：建立 QAI 端侧发布门禁，模型体积缩小 73%，关键类召回保持 98.6%，边缘 P95 降低 54%。
 
 ---
-
 ### 第 32 课 `【求职考证】` 模型压缩与端侧 AI 部署工程师高频面试 10 题（含展开详解）
+#### 核心内容
+
+**一句话：模型压缩与端侧 AI 部署工程师高频面试 10 题（含展开详解）。**
 
 准备冲刺算法压缩、推理引擎、芯片部署（NVIDIA/高通/华为/地平线/车企智能驾驶/手机厂商）岗位的读者，建议合上答案先自己口述一遍，再逐题展开核对核心得分点。
 
@@ -1199,7 +1346,7 @@ def layer_forensics(golden_outputs: dict, quant_outputs: dict, cos_thresh=0.99):
 <details>
 <summary>展开参考答案与加分点</summary>
 
-用 Roofline 模型回答：LLM Batch=1 解码属于典型的 **Memory-bound（访存受限）**，算术强度（AI）只有约 1–4 OP/Byte（远低于芯片拐点），耗时几乎全花在从 DRAM/HBM 搬运权重；INT4 权重字节数是 FP16 的 1/4（加 Scale 约 1/3.5），搬运量直降所以速度接近线性暴涨。
+- 用 Roofline 模型回答：LLM Batch=1 解码属于典型的 **Memory-bound（访存受限）**，算术强度（AI）只有约 1–4 OP/Byte（远低于芯片拐点），耗时几乎全花在从 DRAM/HBM 搬运权重；INT4 权重字节数是 FP16 的 1/4（加 Scale 约 1/3.5），搬运量直降所以速度接近线性暴涨。
 
 而大 Batch Prefill 和高分辨率 3×3 卷积更容易处于 **Compute-bound（算力受限）**，此时瓶颈在 MAC 计算阵列；若硬件缺乏原生 INT4 计算核心或反量化（Dequant）指令本身消耗周期，加速比就会明显回落。
 </details>
@@ -1215,7 +1362,8 @@ def layer_forensics(golden_outputs: dict, quant_outputs: dict, cos_thresh=0.99):
 <details>
 <summary>展开参考答案与加分点</summary>
 
-核心原因是 **Emergent Activation Outliers**：模型超 ~6B 后，激活中约 0.1%–1% 固定通道常年出现 20–100× 的极端峰值，直接撑大整张张量的 Scale，把 99% 正常通道压扁成 0/±1。**SmoothQuant** 面向 W8A8 全整数算力加速，通过数学等价变换 `(X/s)(sW)` 用平衡系数 `α`（常取 0.5）将激活的巨大尖峰平滑迁移到平缓的权重矩阵里。
+- 核心原因是 **Emergent Activation Outliers**：模型超 ~6B 后，激活中约 0.1%–1% 固定通道常年出现 20–100× 的极端峰值，直接撑大整张张量的 Scale，把 99% 正常通道压扁成 0/±1。
+- **SmoothQuant** 面向 W8A8 全整数算力加速，通过数学等价变换 `(X/s)(sW)` 用平衡系数 `α`（常取 0.5）将激活的巨大尖峰平滑迁移到平缓的权重矩阵里。
 
 **AWQ** 面向 W4A16 权重压缩，依据“激活幅值大的通道对应关键 1% 权重”，用逐通道缩放放大显著权重并缩小对应激活，免混合精度破坏对齐且跨领域泛化极稳。
 </details>
@@ -1259,8 +1407,15 @@ GPU/Jetson 服务端或边缘盒子（TensorRT-LLM / vLLM / SGLang）：优先 *
 <details>
 <summary>展开参考答案与加分点</summary>
 
-① 先隔离变量：用同一份固定 `.npy` 输入排查预处理（RGB/BGR、归一化、插值方式）与 `model.eval()`；② 检查是否有 NaN/Inf 或 FP16 溢出；③ 检查校准集是否分布偏移或用了假数据，对比 MinMax/KL/MSE；④ 跑**逐层余弦相似度（CosSim）与 SNR 扫描**，定位第一个断崖式跌破 0.99 的爆发层；⑤ 针对敏感层（首层卷积、检测头回归、Softmax/LayerNorm）做**混合精度 FP16 回退**；⑥ 若依然不达标，上 BN 折叠 + 短周期 **QAT**（或 LLM 改用 AWQ/SmoothQuant）。
+1. **固定输入隔离变量**：用同一份 `.npy` 输入排查预处理（RGB/BGR、归一化、插值方式），并确认已调用 `model.eval()`。
+2. **查数值异常**：检查是否有 NaN/Inf 或 FP16 溢出。
+3. **审校准集**：确认没有分布偏移或假数据，并对比 MinMax、KL、MSE 三种量化方案。
+4. **定位爆发层**：跑**逐层余弦相似度（CosSim）与 SNR 扫描**，找到第一个断崖式跌破 `0.99` 的层。
+5. **回退敏感层**：首层卷积、检测头回归、Softmax/LayerNorm 等敏感层改回 FP16 做**混合精度回退**。
+6. **仍不达标再升级**：上 BN 折叠 + 短周期 **QAT**；LLM 可改用 AWQ/SmoothQuant。
 </details>
+
+#### 核查与边界
 
 10. **面试题 10：如何让一个端侧视觉 + 小 LLM 产品通过“真机量产级”性能与稳定性验收？**
 <details>
@@ -1270,7 +1425,6 @@ GPU/Jetson 服务端或边缘盒子（TensorRT-LLM / vLLM / SGLang）：优先 *
 </details>
 
 ---
-
 ## 附录
 
 ### 附录 A：常见精度格式与压缩方案速查表
@@ -1338,7 +1492,8 @@ adb shell "cat /sys/class/thermal/thermal_zone*/temp"          # Android / Linux
 │ 精度分层/温度/功耗回测 │
 └────────────────────────┘
 ```
-每个节点都要有基线：INT8 文件变小仍可能在目标 NPU 回退到慢算子；剪枝的稀疏结构不被硬件支持也不会加速。量化校准集要覆盖实际输入分布，但不能用测试集调参；蒸馏学生可能放大偏见与幻觉。校准失败时先看异常层/外点，而非直接改全模型。图用于指导回退链：若某算子不支持，可选择 CPU 回退或保持 FP16，但必须在延迟和内存预算中验证，不把名义模型大小当真实常驻内存。上板先跑无压缩基线，再保存功耗、温度、首帧和精度，任何优化都需“快且仍正确”双重证据。
+- 每个节点都要有基线：INT8 文件变小仍可能在目标 NPU 回退到慢算子；剪枝的稀疏结构不被硬件支持也不会加速。 量化校准集要覆盖实际输入分布，但不能用测试集调参；蒸馏学生可能放大偏见与幻觉。 校准失败时先看异常层/外点，而非直接改全模型。
+- 图用于指导回退链：若某算子不支持，可选择 CPU 回退或保持 FP16，但必须在延迟和内存预算中验证，不把名义模型大小当真实常驻内存。 上板先跑无压缩基线，再保存功耗、温度、首帧和精度，任何优化都需“快且仍正确”双重证据。
 
 ## 实战要点与随身工具箱
 

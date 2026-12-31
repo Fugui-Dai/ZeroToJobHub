@@ -1,7 +1,8 @@
 # 代码评审、分支策略、语义化版本与 ADR：高质量工程协作
 
 
-把 Code Review 从格式挑刺提升为共同承担正确性、边界、安全、可维护性与交付风险。课程覆盖小粒度 PR、建设性评语、Conventional Commits、SemVer、Trunk-Based / GitHub Flow / GitFlow 取舍、Issue 与看板、RFC/ADR、技术债、跨团队交接、无指责复盘与质量度量。工具参数与平台菜单以官方文档为准。
+- 把 Code Review 从格式挑刺提升为共同承担正确性、边界、安全、可维护性与交付风险。
+- 课程覆盖小粒度 PR、建设性评语、Conventional Commits、SemVer、Trunk-Based / GitHub Flow / GitFlow 取舍、Issue 与看板、RFC/ADR、技术债、跨团队交接、无指责复盘与质量度量。 工具参数与平台菜单以官方文档为准。
 
 ## 阶段一｜零基础（第 1–5 课）
 
@@ -379,6 +380,7 @@ ADR 存放在仓库 `docs/adr/0007-use-outbox-for-events.md`，随代码一同�
 决策推翻时**不删除旧 ADR**，仅将状态改为 `Superseded by ADR-0012`，保留完整决策演进史。
 
 ### 第 18 课 `【进阶精通】` 架构评审边界：分级触发避免“全会或无会”
+**一句话：架构评审分级触发，避免“每个小改动都开大会”或“重大改动没人看”。**
 
 | 变更等级 | 触发条件 | 所需评审层级 |
 | --- | --- | --- |
@@ -386,11 +388,12 @@ ADR 存放在仓库 `docs/adr/0007-use-outbox-for-events.md`，随代码一同�
 | **L2 跨模块/契约** | 新增公共 API、改核心表字段、加依赖 | 模块负责人 + 消费方评审 |
 | **L3 高风险横切** | 认证鉴权、支付资金、数据迁移、新中间件 | RFC/ADR + 安全与平台代表评审 |
 
+- 架构评审分级触发，避免“每个小改动都开大会”或“重大改动没人看”。
+- 可以定三档：轻量评审用于单模块、无跨服务契约、可快速回滚的改动，由模块 owner 在 PR 内看架构影响；标准评审用于新增外部依赖、数据库 schema、跨模块接口或性能敏感路径，要求写一页设计说明（背景、约束、方案、替代方案、风险、回滚），由相关 owner 异步评论；重大评审用于资金/权限/数据迁移、跨团队依赖或不可逆变更，需要同步会议和明确的决策记录。
+- 分级标准写进团队文档，不靠个人感觉。
 
-架构评审分级触发，避免“每个小改动都开大会”或“重大改动没人看”。可以定三档：轻量评审用于单模块、无跨服务契约、可快速回滚的改动，由模块 owner 在 PR 内看架构影响；标准评审用于新增外部依赖、数据库 schema、跨模块接口或性能敏感路径，要求写一页设计说明（背景、约束、方案、替代方案、风险、回滚），由相关 owner 异步评论；重大评审用于资金/权限/数据迁移、跨团队依赖或不可逆变更，需要同步会议和明确的决策记录。分级标准写进团队文档，不靠个人感觉。
-
-评审前准备比开会重要：作者先写清问题边界、非目标和容量假设，标出最需要别人挑战的两三个决策；评审者只聚焦架构风险，不把命名/格式拖进来。会议输出必须落到决策、负责人、截止时间和待验证假设，不接受“大家再想想”就散会。对紧急故障修复可先用轻量通道，但事后补架构复盘，检查是否留下长期债。验收产出是一张评审分级表和一份样例设计记录，证明小改动不被流程拖慢、大改动不会绕过关键评审。
-
+- 评审前准备比开会重要：作者先写清问题边界、非目标和容量假设，标出最需要别人挑战的两三个决策；评审者只聚焦架构风险，不把命名/格式拖进来。 会议输出必须落到决策、负责人、截止时间和待验证假设，不接受“大家再想想”就散会。 对紧急故障修复可先用轻量通道，但事后补架构复盘，检查是否留下长期债。
+- 验收产出是一张评审分级表和一份样例设计记录，证明小改动不被流程拖慢、大改动不会绕过关键评审。
 ### 第 19 课 `【进阶精通】` 技术债登记与偿还：量化风险排优先级
 
 用一张表把口头抱怨的“烂代码”转化为可排期工程风险：
@@ -402,11 +405,11 @@ ADR 存放在仓库 `docs/adr/0007-use-outbox-for-events.md`，随代码一同�
 
 每迭代预留固定比例（如 15%–20%）处理高影响债务，不做缺乏测试保护的大规模推倒重写。
 
+- 技术债登记不是吐槽清单，而是带影响和偿还条件的风险账。 每条债写清位置、现象、为什么当时妥协、现在的影响（缺陷率、交付速度、安全/成本、人员依赖）、触发偿还的条件（例如并发到某阈值、第三方库 EOL、改动该模块时）、最小偿还方案和验证方式。
+- 不要把所有“代码不好看”都记成债；没有业务影响的风格问题交给格式化和团队约定，真正要管的是会阻碍变更、制造事故或增加不可接受成本的债。
 
-技术债登记不是吐槽清单，而是带影响和偿还条件的风险账。每条债写清位置、现象、为什么当时妥协、现在的影响（缺陷率、交付速度、安全/成本、人员依赖）、触发偿还的条件（例如并发到某阈值、第三方库 EOL、改动该模块时）、最小偿还方案和验证方式。不要把所有“代码不好看”都记成债；没有业务影响的风格问题交给格式化和团队约定，真正要管的是会阻碍变更、制造事故或增加不可接受成本的债。
-
-排优先级用“发生概率 × 影响 × 触达频率 ÷ 偿还成本”，并和产品一起决定何时还。偿还最好绑定在相关业务变更上，例如改支付模块时顺手拆掉重复校验，而不是单独停下所有需求做大重构；大债拆成可回滚的小步，每一步有测试和指标。定期检查债是否过时，已不用的模块直接归档而不是继续维护。验收产出是一张债务看板：负责人、触发条件、计划、验证指标和最近复核日期；错误做法是只记“以后重构”却不设触发点，或借还债之名做无边界重写。每季度要清理已失效的债务条目，避免看板只剩噪声。
-
+- 排优先级用“发生概率 × 影响 × 触达频率 ÷ 偿还成本”，并和产品一起决定何时还。 偿还最好绑定在相关业务变更上，例如改支付模块时顺手拆掉重复校验，而不是单独停下所有需求做大重构；大债拆成可回滚的小步，每一步有测试和指标。 定期检查债是否过时，已不用的模块直接归档而不是继续维护。
+- 验收产出是一张债务看板：负责人、触发条件、计划、验证指标和最近复核日期；错误做法是只记“以后重构”却不设触发点，或借还债之名做无边界重写。 每季度要清理已失效的债务条目，避免看板只剩噪声。
 ### 第 20 课 `【进阶精通】` 跨团队交接与运行手册（Runbook）
 
 代码合入不等于交付完成。涉及线上服务的交接须含 **1 页 Runbook**：服务用途与依赖拓扑、核心监控面板与告警阈值、常见 3 类故障定位命令、一键降级/回滚步骤、值班升级联系人与**受控密钥管理系统入口**（严禁把密码明文写进交接文档）。用“新人按文档独立演练一次小故障排查”作为交接完成标准。
@@ -429,14 +432,15 @@ ADR 存放在仓库 `docs/adr/0007-use-outbox-for-events.md`，随代码一同�
 ```
 
 ### 第 21 课 `【进阶精通】` 异步与远程评审礼仪
+**一句话：异步与远程评审礼仪。**
 
-跨时区协作时，在最终 Review 留言开头给出 5 行总结，避免作者猜语气：**① 总体结论**（Approve / Request Changes / Comment）；**② 阻断项清单**（链接到行号）；**③ 非阻断建议**；**④ 待异步确认的上下文问题**；**⑤ 下一步动作**（如“改完 `idempotency_key` 校验后可直接合并，无需再次等我起床”）。
+- 跨时区协作时，在最终 Review 留言开头给出 5 行总结，避免作者猜语气：**① 总体结论**（Approve / Request Changes / Comment）；**② 阻断项清单**（链接到行号）；**③ 非阻断建议**；**④ 待异步确认的上下文问题**；**⑤ 下一步动作**（如“改完 `idempotency_key` 校验后可直接合并，无需再次等我起床”）。
 
+- 异步和远程评审的核心是“上下文完整、反馈可行动、节奏可预期”。 作者发 PR 时写清背景、目标、非目标、验证方式、风险、截图和需要评审者重点看的文件/决策；改动大时先发设计摘要或录 3 分钟讲解，不要只丢一个链接说“PTAL”。
+- 评审者按优先级给意见：阻断是正确性/安全/数据风险，建议是性能和可维护性，nit 是命名/格式；每条意见说明原因和可选方案，尽量给代码建议或测试用例，避免“这里不太好”这种让人猜的反馈。
 
-异步和远程评审的核心是“上下文完整、反馈可行动、节奏可预期”。作者发 PR 时写清背景、目标、非目标、验证方式、风险、截图和需要评审者重点看的文件/决策；改动大时先发设计摘要或录 3 分钟讲解，不要只丢一个链接说“PTAL”。评审者按优先级给意见：阻断是正确性/安全/数据风险，建议是性能和可维护性，nit 是命名/格式；每条意见说明原因和可选方案，尽量给代码建议或测试用例，避免“这里不太好”这种让人猜的反馈。
-
-远程协作要尊重时区和响应窗口：设定团队可接受的首次响应时间，紧急问题电话/即时消息，异步问题用评论线程；不要连续 @ 或跨时区深夜催。作者对意见逐条回复，说明已改、为什么暂不改或提出替代；有分歧时用数据、最小复现或短会解决，不把争论拖成几十条线程。评审通过后补一条总结，记录关键决策和遗留项。验收产出是一份 PR 沟通样例：背景、优先级意见、作者回复、决策和后续任务，证明远程协作也能留下可追溯的工程判断。
-
+- 远程协作要尊重时区和响应窗口：设定团队可接受的首次响应时间，紧急问题电话/即时消息，异步问题用评论线程；不要连续 @ 或跨时区深夜催。 作者对意见逐条回复，说明已改、为什么暂不改或提出替代；有分歧时用数据、最小复现或短会解决，不把争论拖成几十条线程。 评审通过后补一条总结，记录关键决策和遗留项。
+- 验收产出是一份 PR 沟通样例：背景、优先级意见、作者回复、决策和后续任务，证明远程协作也能留下可追溯的工程判断。
 ## 阶段五｜精通（第 22–26 课）
 
 ### 第 22 课 `【进阶精通】` 评审容量与 `CODEOWNERS`：避免单点瓶颈
@@ -529,20 +533,211 @@ jobs:
 | **变更失败率 & MTTR** | 衡量发布稳定性与止血速度 | 按提 PR 评论条数或挑错数考核 |
 | **小 PR 占比（≤400 行）** | 鼓励拆分与降低评审认知负荷 | 按“找到 Bug 数”惩罚开发作者 |
 
+- 质量度量要避免数字表演。 代码评审可以看“评审响应时长、缺陷在哪个阶段被发现、返工率、PR 大小、关键路径的测试覆盖和变更失败率”，但不要按评论条数、代码行数或“发现 Bug 数”给个人排名，否则会制造刷评论、拆小问题或故意不给通过。
+- 指标要说明口径、样本量和反指标，例如缩短评审时长可能以漏掉风险为代价，就要同时看线上回归和评审逃逸。
 
-质量度量要避免数字表演。代码评审可以看“评审响应时长、缺陷在哪个阶段被发现、返工率、PR 大小、关键路径的测试覆盖和变更失败率”，但不要按评论条数、代码行数或“发现 Bug 数”给个人排名，否则会制造刷评论、拆小问题或故意不给通过。指标要说明口径、样本量和反指标，例如缩短评审时长可能以漏掉风险为代价，就要同时看线上回归和评审逃逸。
-
-度量用于改进流程而不是评价个人。每月抽样复盘：哪些问题本来能在设计/测试阶段发现、哪类 PR 经常返工、哪些模块长期缺 owner、评审是否被少数人瓶颈。针对原因调整 PR 模板、拆分策略、CI 检查或分工，而不是发一张排行榜。对数据异常先检查口径和样本，公开讨论指标被钻空子的风险。验收产出是一页质量仪表盘：指标、口径、趋势、反指标、采取的行动和效果；错误做法是把评论数、提交行数当生产力，最后大家只做容易变好看的表面工作。所有指标都要能回到真实缺陷或交付结果，不能只展示好看的变化。
+- 度量用于改进流程而不是评价个人。 每月抽样复盘：哪些问题本来能在设计/测试阶段发现、哪类 PR 经常返工、哪些模块长期缺 owner、评审是否被少数人瓶颈。 针对原因调整 PR 模板、拆分策略、CI 检查或分工，而不是发一张排行榜。 对数据异常先检查口径和样本，公开讨论指标被钻空子的风险。
+- 验收产出是一页质量仪表盘：指标、口径、趋势、反指标、采取的行动和效果；错误做法是把评论数、提交行数当生产力，最后大家只做容易变好看的表面工作。 所有指标都要能回到真实缺陷或交付结果，不能只展示好看的变化。
 
 > **配套实战工程**：[taskhub-fullstack](../../projects/taskhub-fullstack/README.md) 可直接运行。建议动手：审查鉴权、错误码、密钥管理与测试缺口并写清改动依据。
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：给一个真实变更生成可执行的 PR 门禁：检查目标、非目标、回滚、证据、改动规模与高风险模式。
+
+**Lv1｜零基础最小版（10 分钟跑通）**
+
+最低版本：`Python 3.12+`、`Git 2.40+`。
+
+建目录（exact 命令）：
+
+```bash
+mkdir -p review-lab && cd review-lab
+```
+
+准备最小 PR 描述与补丁样例：
+
+```bash
+cat > PR.md <<'MD'
+目标：为缓存增加过期边界
+非目标：不改持久化存储
+回滚：revert 本次提交即可恢复旧逻辑
+证据：pytest tests/test_cache.py 通过
+MD
+cat > change.diff <<'DIFF'
+diff --git a/src/cache.py b/src/cache.py
+--- a/src/cache.py
++++ b/src/cache.py
+@@ -1 +1 @@
+-return value
++return value if now < expires_at else None
+diff --git a/tests/test_cache.py b/tests/test_cache.py
+--- a/tests/test_cache.py
++++ b/tests/test_cache.py
+@@ -1 +1 @@
+-assert value
++assert expired_value is None
+DIFF
+```
+
+完整代码 `review_gate.py`：按评审清单机械化阻断缺项、超 400 行与危险模式。
+
+```python
+from pathlib import Path
+import re
+import sys
+
+MAX_CHANGED_LINES = 400
+REQUIRED = ("目标", "非目标", "回滚", "证据")
+
+def parse_pr(text: str) -> dict[str, str]:
+    sections = {}
+    # 模板字段缺失时保留空值，交给统一门禁一次性报出
+    for line in text.splitlines():
+        if "：" in line:
+            key, value = line.split("：", 1)
+            sections[key.strip()] = value.strip()
+    return sections
+
+def parse_diff(text: str) -> tuple[list[str], int]:
+    files = re.findall(r"^diff --git a/(\S+) b/\S+$", text, re.M)
+    changed = 0
+    # 只数真实增删行，避免 diff 文件头把变更规模放大
+    for line in text.splitlines():
+        if line.startswith(("+++", "---", "@@", "diff ", "index ")):
+            continue
+        if line.startswith(("+", "-")):
+            changed += 1
+    return files, changed
+
+def main() -> None:
+    pr_text = Path(sys.argv[1] if len(sys.argv) > 1 else "PR.md").read_text(
+        encoding="utf-8"
+    )
+    diff_text = Path(sys.argv[2] if len(sys.argv) > 2 else "change.diff").read_text(
+        encoding="utf-8"
+    )
+    sections = parse_pr(pr_text)
+    missing = [key for key in REQUIRED if not sections.get(key)]
+    if missing:
+        raise SystemExit(f"PR_GATE_FAIL missing={','.join(missing)}")
+    files, changed = parse_diff(diff_text)
+    if not files or changed == 0:
+        raise SystemExit("PR_GATE_FAIL empty_diff")
+    if changed > MAX_CHANGED_LINES:
+        raise SystemExit(f"PR_GATE_FAIL changed={changed}")
+    # 风险标记用例在合并前 fail closed，不进入人工抽查队列
+    if "<<<<<<<" in diff_text or "eval(" in diff_text:
+        raise SystemExit("PR_GATE_FAIL risk_marker")
+    touches_code = any(path.startswith("src/") for path in files)
+    has_test = any(path.startswith("tests/") for path in files)
+    if touches_code and not (has_test or "测试" in sections["证据"]):
+        raise SystemExit("PR_GATE_FAIL missing_test_evidence")
+    print(f"review_gate=PASS files={len(files)} changed={changed} sections=4")
+
+if __name__ == "__main__":
+    main()
+```
+
+运行命令与预期输出：
+
+```bash
+python review_gate.py PR.md change.diff
+```
+
+```text
+review_gate=PASS files=2 changed=4 sections=4
+```
+
+真实报错：删掉 `PR.md` 的“回滚”行后退出：`PR_GATE_FAIL missing=回滚`。修法：在 PR 描述补上 `回滚：revert 本次提交并恢复旧配置`，再重跑脚本。
+
+**Lv2｜进阶升级（正规大厂目录结构）**
+
+```text
+collab-repo/
+├── .github/pull_request_template.md # 目标/非目标/证据/回滚
+├── .github/workflows/review.yml     # CI 运行 PR 与 ADR 门禁
+├── docs/adr/0007-cache-eviction.md  # 架构决策记录
+├── scripts/review_gate.py           # 改动大小与风险检查
+├── scripts/adr_lint.py              # ADR 与提交标题检查
+├── src/cache/                       # 业务源码
+└── tests/cache/                     # 可复现测试证据
+```
+
+关键增量 `adr_lint.py`：检查 ADR 是否有状态、背景、决策、两个备选方案、后果与回滚，并校验语义化 PR 标题。
+
+```python
+from pathlib import Path
+import re
+import sys
+
+REQUIRED = ("状态", "背景", "决策", "备选方案", "后果", "回滚")
+TITLE = re.compile(r"^(feat|fix|docs|refactor|test|chore|perf)(\([^)]+\))?: .+$")
+
+def main() -> None:
+    adr_path = Path(sys.argv[1])
+    title = sys.argv[2]
+    text = adr_path.read_text(encoding="utf-8")
+    # ADR 必须把状态、背景、后果和回滚写全，避免只留口头决策
+    missing = [part for part in REQUIRED if f"{part}：" not in text]
+    if missing:
+        raise SystemExit(f"ADR_FAIL missing={','.join(missing)}")
+    alternatives_block = text.split("备选方案：", 1)[1].split("后果：", 1)[0]
+    # 至少记录两种被否决方案，保证取舍过程可复审
+    alternative_count = len(re.findall(r"(?m)^\s*[-*]\s+\S", alternatives_block))
+    if alternative_count < 2:
+        raise SystemExit("ADR_FAIL alternatives<2")
+    if not TITLE.match(title):
+        raise SystemExit("TITLE_FAIL expected feat(scope): summary")
+    # 标题格式用于生成可追溯发布说明，不合法就阻断合并
+    print(
+        f"adr=PASS alternatives={alternative_count} "
+        f"title=PASS path={adr_path.name}"
+    )
+
+if __name__ == "__main__":
+    main()
+```
+
+把上面的代码保存为 `scripts/adr_lint.py`（与目录树一致），再准备样例并运行：
+
+```bash
+mkdir -p scripts docs/adr
+cat > docs/adr/0007-cache-eviction.md <<'MD'
+# ADR 0007：缓存过期策略
+状态：Accepted
+背景：热点键长期占用内存
+决策：采用有界 TTL 与容量淘汰
+备选方案：
+- 只做 TTL，不限制容量
+- 只做 LRU，不设过期时间
+后果：读路径增加一次时间比较
+回滚：关闭开关并恢复旧策略
+MD
+python scripts/adr_lint.py docs/adr/0007-cache-eviction.md "feat(cache): add bounded ttl"
+```
+
+```text
+adr=PASS alternatives=2 title=PASS path=0007-cache-eviction.md
+```
+
+**Lv3｜准上线加固（Production Readiness Gate）**
+
+- **密钥隔离**：评审样例与 CI 日志不贴真实令牌、私有 URL、客户数据；敏感配置用 `.env.example` 与仓库 Secret，发现泄露先吊销再清理。
+- **可追踪评审**：门禁输出统一 JSON，包含 `pr_id`、提交 SHA、规则版本、耗时与命中规则；用户邮箱、Cookie、访问令牌全部脱敏。
+- **稳定性与超时**：门禁只读文件、不执行 PR 代码；单次检查设置 60 秒超时，重复触发结果幂等，取消或失败时保留上次成功检查状态。
+- **安全与权限**：CI 使用 `pull_request` 而非高权限 `pull_request_target`，`permissions: contents: read`；改鉴权、支付、迁移路径必须增加安全评审人和双人批准。
+- **CI 与回滚**：PR 模板强制目标/非目标/证据/回滚，合并要求代码检查与 ADR；发布保留版本号，异常用 revert 回滚并记录 ADR 状态变化。
+- **验收**：①缺少回滚、超过 400 行或测试证据不足的 PR 100% 被门禁拦截；②同一提交连续运行两次检查，结果、规则命中与 SHA 完全一致。
+- **简历**：示例写法（按团队报表替换数值）：为 12 个团队仓库建立 PR/ADR 门禁，评审前置发现 26 个风险，平均评审等待从 18 小时降至 5 小时。
 
 ## 附录
 
 ### 附录 A：PR/MR 检查表与 Conventional Commits 速查
 
-评审顺序：变更说明（背景、最小范围、兼容性、回滚） → 正确性与边界（空值、并发、状态机、权限、事务清理） → 工程性（命名、职责、可观察错误日志、契约测试） → 安全与供应链（密钥、参数化 SQL、新增依赖来源与许可证、日志脱敏） → 结论与严重级别标签（`[blocker]` / `[must-verify]` / `[suggestion]` / `[question]` / `[nit]`）。
+- 评审顺序：变更说明（背景、最小范围、兼容性、回滚） → 正确性与边界（空值、并发、状态机、权限、事务清理） → 工程性（命名、职责、可观察错误日志、契约测试） → 安全与供应链（密钥、参数化 SQL、新增依赖来源与许可证、日志脱敏） → 结论与严重级别标签（`[blocker]` / `[must-verify]` / `[suggestion]` / `[question]` / `[nit]`）。
 
-Conventional Commits 常用 type：`feat`（新功能）、`fix`（修缺陷）、`docs`（文档）、`test`（测试）、`refactor`（纯重构）、`perf`（性能优化）、`build`（构建）、`ci`（流水线）、`chore`（杂务）、`revert`（回滚）。破坏性变更在 type 后加 `!` 并在 footer 写 `BREAKING CHANGE:`。
+- Conventional Commits 常用 type：`feat`（新功能）、`fix`（修缺陷）、`docs`（文档）、`test`（测试）、`refactor`（纯重构）、`perf`（性能优化）、`build`（构建）、`ci`（流水线）、`chore`（杂务）、`revert`（回滚）。
+- 破坏性变更在 type 后加 `!` 并在 footer 写 `BREAKING CHANGE:`。
 
 ### 附录 B：12 道折叠自测
 
@@ -584,13 +779,15 @@ Conventional Commits 常用 type：`feat`（新功能）、`fix`（修缺陷）�
 #### R3 定向补强 · code-review-engineering-collaboration
 
 ##### 反适用边界：什么时候不要用
-拼写、格式和明显静态问题先让自动工具处理，不占用多人逐行指出；涉及几十个文件的大迁移已证明等价时，不应用拥挤 diff 强迫审查猜测，改用分层提交与自动差异证据。紧急回滚可先止血，但“线上很急”不是永久绕过审查：事后补看原因、代码和恢复测试。评论不要只给“这里不好”，应说明风险与建议；也不要为了显得严格要求作者遵循个人偏好。不能用审查替代集成测试、威胁建模和运行监控。
+- 拼写、格式和明显静态问题先让自动工具处理，不占用多人逐行指出；涉及几十个文件的大迁移已证明等价时，不应用拥挤 diff 强迫审查猜测，改用分层提交与自动差异证据。 紧急回滚可先止血，但“线上很急”不是永久绕过审查：事后补看原因、代码和恢复测试。
+- 评论不要只给“这里不好”，应说明风险与建议；也不要为了显得严格要求作者遵循个人偏好。 不能用审查替代集成测试、威胁建模和运行监控。
 
 ##### 学习方法：先复述意图再找反例
 读 PR 先看目标、影响范围、数据迁移和测试，再顺着一个真实输入走。假学习是凭变量名审美给结论；应至少提出一个可能失败的边界、一个可验证问题或明确“此部分已核对”。每次评论按严重度区分阻塞、建议和问题，作者逐条回应，不靠表情猜。复盘保留哪些评论真的避免了缺陷，避免流程变成人际评分。
 
 ##### 最小实践闭环：把 600 行改成可审查的一组
-虚构一个订单状态修改，把提取纯函数、加唯一约束、迁移和 UI 文案拆成有依赖顺序的小提交，每个提交可编译且说明为何。为并发重复请求写一个失败用例，在修后转绿；同时列出权限、回滚与日志脱敏检查。完成证据包括审查清单、作者与 reviewer 的一次往返、阻塞项验证、机器检查、被否决建议及理由、合并前最终 diff 和回滚方法。目标是让陌生人能在十五分钟内理解改动及风险，不是让评论数量很多。
+- 虚构一个订单状态修改，把提取纯函数、加唯一约束、迁移和 UI 文案拆成有依赖顺序的小提交，每个提交可编译且说明为何。 为并发重复请求写一个失败用例，在修后转绿；同时列出权限、回滚与日志脱敏检查。
+- 完成证据包括审查清单、作者与 reviewer 的一次往返、阻塞项验证、机器检查、被否决建议及理由、合并前最终 diff 和回滚方法。 目标是让陌生人能在十五分钟内理解改动及风险，不是让评论数量很多。
 
 ### 实战要点与随身工具箱
 

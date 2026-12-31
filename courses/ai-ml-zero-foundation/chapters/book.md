@@ -544,6 +544,149 @@ print(classification_report(y_test, pipe.predict(X_test), digits=3))
 
 *(说明：本机未安装 `scikit-learn`，安装后运行将打印包含 `precision / recall / f1-score / support` 的两类别评估表，重点盯紧少数类 `1` 的 `recall` 与 `f1-score`。)*
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：在 60 条确定性合成二分类样本上训练一个最小线性模型，看到 42/18 切分后的测试指标，并识破“高准确率但召回为零”的假象。
+
+**最低版本**：Python 3.12+，仅用标准库。
+
+##### Lv1｜零基础最小版（10 分钟跑通）
+
+**第 1 步｜建目录与文件**
+
+```bash
+python -c "from pathlib import Path; p=Path('r11_ml/train_eval.py'); p.parent.mkdir(parents=True, exist_ok=True); p.touch()"
+```
+
+**第 2 步｜复制完整代码**
+
+```python
+import math
+import random
+
+def make_data(seed=7):
+    # 固定随机种子与生成顺序，任何指标变化都能归因到模型或切分策略。
+    rng = random.Random(seed)
+    rows = []
+    for i in range(60):
+        x = rng.gauss(0, 1) + (0.8 if i % 3 == 0 else 0.0)
+        label = 1 if (i % 3 == 0 or rng.random() < 0.08) else 0
+        rows.append(([x], label))
+    return rows
+
+def sigmoid(z):
+    return 1 / (1 + math.exp(-z))
+
+def train(rows, epochs=80, lr=0.15):
+    w, b = 0.0, 0.0
+    for _ in range(epochs):
+        gw = gb = 0.0
+        for xs, y in rows:
+            # 逻辑回归的梯度按样本累加后再取均值，避免批量越大步长越猛。
+            error = sigmoid(w * xs[0] + b) - y
+            gw += error * xs[0]
+            gb += error
+        n = len(rows)
+        w -= lr * gw / n
+        b -= lr * gb / n
+    return w, b
+
+def scores(rows, model):
+    w, b = model
+    # 先累计混淆矩阵再派生指标，确保准确率、精确率与召回率口径一致。
+    tp = fp = fn = tn = 0
+    for xs, y in rows:
+        pred = 1 if sigmoid(w * xs[0] + b) >= 0.5 else 0
+        tp += int(pred == 1 and y == 1)
+        fp += int(pred == 1 and y == 0)
+        fn += int(pred == 0 and y == 1)
+        tn += int(pred == 0 and y == 0)
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return {"accuracy": (tp + tn) / len(rows), "precision": precision,
+            "recall": recall, "f1": f1}
+
+rows = make_data()
+random.Random(7).shuffle(rows)
+train_rows, test_rows = rows[:42], rows[42:]
+# 空测试集会令准确率分母归零，必须在进入评估前明确失败。
+assert test_rows, "test split must not be empty"
+model = train(train_rows)
+print({k: round(v, 3) for k, v in scores(test_rows, model).items()})
+```
+
+**第 3 步｜运行并核对输出**
+
+```bash
+python r11_ml/train_eval.py
+```
+
+预期输出：
+
+```text
+{'accuracy': 0.778, 'precision': 0.6, 'recall': 0.6, 'f1': 0.6}
+```
+
+**第 4 步｜故意改错看坑（真实报错）**：把切分元组里的 `rows[42:]` 改成 `rows[60:]`，会立刻触发 `AssertionError: test split must not be empty`；修法是切分后同时校验训练/测试集非空，并把 F1、少数类召回与准确率一起验收，避免只看准确率。
+
+##### Lv2｜进阶升级 + 正规大厂目录结构
+
+大厂标准分层目录树：
+
+```text
+ml-baseline/
+├─ data/{raw,split}
+├─ features/scaler.py
+├─ models/linear.json
+├─ evaluation/{metrics,report}
+└─ configs/{toy,prod}.json
+```
+
+**关键增量代码（先切分后拟合，堵住泄漏）**
+
+```python
+import json
+import math
+
+class Standardizer:
+    def fit(self, rows):
+        # 均值和方差只在训练切片上估计，测试集不能参与预处理拟合。
+        self.mean = sum(row[0][0] for row in rows) / len(rows)
+        variance = sum((row[0][0] - self.mean) ** 2 for row in rows) / len(rows)
+        self.std = math.sqrt(variance) or 1.0
+        return self
+
+    def transform(self, rows):
+        # 只用训练集统计量变换测试集，防止测试数据泄漏。
+        return [([(row[0][0] - self.mean) / self.std], row[1]) for row in rows]
+
+raw = [( [i / 10], 1 if i >= 15 else 0) for i in range(20)]
+train_rows, test_rows = raw[:14], raw[14:]
+scaler = Standardizer().fit(train_rows)
+train_scaled = scaler.transform(train_rows)
+test_scaled = scaler.transform(test_rows)
+report = {"fit_count": len(train_rows), "test_count": len(test_rows),
+          "train_mean_after": round(sum(x[0] for x, _ in train_scaled) / len(train_scaled), 6),
+          "test_mean_after": round(sum(x[0] for x, _ in test_scaled) / len(test_scaled), 6)}
+print(json.dumps(report, ensure_ascii=False))
+```
+
+预期输出：
+
+```text
+{"fit_count": 14, "test_count": 6, "train_mean_after": 0.0, "test_mean_after": 2.480695}
+```
+
+##### Lv3｜准上线加固清单
+
+- 数据边界：先按时间或实体切分，再拟合缩放、特征选择和阈值；记录数据来源与许可。
+- 可观测：每次训练记录 Seed、数据哈希、特征版本、按类别指标和样本量，日志脱敏。
+- 稳定性：空数据、单类别、缺失特征要显式报错；模型缺失时回退基线，不返回臆测结果。
+- 安全：不把个人敏感字段写入模型卡；接口限制批量大小并校验输入类型与范围。
+- 交付与回滚：固定三种 Seed 评测，CI 检查 F1 下降超过 0.02 即失败，旧模型可一键回切。
+- 可测验收：3 个 Seed 指标波动 ≤0.02，测试集只使用一次；简历可写“示例目标：用 60 条合成数据搭建防泄漏基线，F1 达 0.60，较多数类基线提升 0.60。”
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

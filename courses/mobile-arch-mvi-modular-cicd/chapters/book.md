@@ -6,7 +6,7 @@
 > - **完成证据**：包体变化有解释，发布坐标、版本标签和签名校验通过。
 > - **边界提醒**：签名 keystore、口令、CI Token 和用户数据只在受控环境/密钥管理中使用；不把 secrets 写入仓库、日志或截图。发布第三方库要核对许可证与供应链来源；逆向/安全测试仅限自有或明确授权应用。
 
-从状态架构演进开始，说明 Intent、不可变 UiState 与一次性 Effect 如何在旋转、异步和恢复中保持可预测；接着建立适度 Clean 分层、壳工程/业务/契约/基础模块和自动化防环，最后落到 Fastlane 签名、GitHub Actions、内测分发、符号归档、质量门禁、灰度与紧急回滚。
+- 从状态架构演进开始，说明 Intent、不可变 UiState 与一次性 Effect 如何在旋转、异步和恢复中保持可预测；接着建立适度 Clean 分层、壳工程/业务/契约/基础模块和自动化防环，最后落到 Fastlane 签名、GitHub Actions、内测分发、符号归档、质量门禁、灰度与紧急回滚。
 
 
 <!-- WIDGET:mobile_arch_lab -->
@@ -14,10 +14,11 @@
 ## 阶段一｜零基础（第 1–5 课）
 
 ### 第 1 课：从 MVC、MVP、MVVM 到 MVI 的演进 `【零基础必修】`
+**一句话：从 MVC、MVP、MVVM 到 MVI 的演进。**
 
 #### 场景与目标
-理解每种模式如何分配界面、状态、业务与依赖，以及 MVI 为什么强调单向数据流和可预测状态转换。 本课的目标不是罗列 API，而是能独立判断方案是否适配、识别关键依赖、构造可复现实验，并把结果沉淀为团队可复用的验收规则。
-第一次接触这一主题时，不要急着背按钮或抄配置。先把用户动作、系统边界、数据流向和失败后的可见结果连成一条主线，再用一个最小样例验证自己是否真正理解。能用自己的话解释名词、指出输入与输出，并能复述一次失败的恢复路径，才算完成任务。
+- 理解每种模式如何分配界面、状态、业务与依赖，以及 MVI 为什么强调单向数据流和可预测状态转换。 本课的目标不是罗列 API，而是能独立判断方案是否适配、识别关键依赖、构造可复现实验，并把结果沉淀为团队可复用的验收规则。 第一次接触这一主题时，不要急着背按钮或抄配置。
+- 先把用户动作、系统边界、数据流向和失败后的可见结果连成一条主线，再用一个最小样例验证自己是否真正理解。 能用自己的话解释名词、指出输入与输出，并能复述一次失败的恢复路径，才算完成任务。
 
 #### 原理与判断框架
 MVC 常让控制器承担过多，MVP 通过 Presenter 隔离视图但接口易膨胀，MVVM 用可观察状态解耦但仍可能出现多个入口改状态。MVI 把用户意图建模为 Intent，经统一处理产生不可变 State 和一次性 Effect，使状态来源与转换顺序可追踪。
@@ -34,7 +35,6 @@ MVC 常让控制器承担过多，MVP 通过 Presenter 隔离视图但接口易�
 > 图解占位 `P-320`：UI 派发 Intent，ViewModel 处理并输出新的不可变 State 与一次性 Effect 闭环。目标文件 `assets/illustrations/mobile-arch-mvi-modular-cicd/01-mvi-unidirectional-dataflow.webp`；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。
 
 > **主流开发工具 / IDE**：推荐使用 **VS Code / IntelliJ IDEA / PyCharm**（按实际语言选用主流 IDE），**勿用系统记事本编写代码**。
-
 ### 第 2 课：Intent、Reducer、State 与 Effect 的角色 `【零基础必修】`
 
 #### 场景与目标
@@ -213,10 +213,10 @@ App 壳负责组装、导航入口、环境和发布配置；功能模块拥有�
 ## 阶段三｜进阶（第 12–17 课）
 
 ### 第 12 课：Gradle 构建加速：配置缓存、版本目录与增量 `【核心必学】`
+- **一句话：Gradle 构建加速：配置缓存、版本目录与增量。**
 
 #### 场景与目标
-从模块图、任务输入输出、依赖解析和并行配置减少构建时间，同时保持结果可重复。
-进阶学习需要同时考虑正确性、性能和可维护性。面对新方案，先写出约束与不变量，再讨论 API 和工具；如果方案不能说明失败边界、回滚方式、迁移代价和观测指标，就还停留在演示阶段。实现时应优先让问题可定位，而不是只让快乐路径跑通。
+- 从模块图、任务输入输出、依赖解析和并行配置减少构建时间，同时保持结果可重复。 进阶学习需要同时考虑正确性、性能和可维护性。 面对新方案，先写出约束与不变量，再讨论 API 和工具；如果方案不能说明失败边界、回滚方式、迁移代价和观测指标，就还停留在演示阶段。 实现时应优先让问题可定位，而不是只让快乐路径跑通。
 
 #### 原理与判断框架
 构建慢常来自过多模块串行配置、动态版本、未声明任务输入输出、全量清理和不可缓存的可变脚本。配置缓存、构建缓存和并行执行能复用工作，但任务必须正确声明输入、输出和环境，不能把秘密或时间写进缓存键之外的隐式输入。
@@ -229,7 +229,6 @@ App 壳负责组装、导航入口、环境和发布配置；功能模块拥有�
 
 #### 验收与迁移
 干净与缓存构建产物一致，配置和编译时间下降，不可缓存任务有原因，依赖版本可复现且秘密不进入缓存。
-
 ### 第 13 课：分层测试：领域、状态、模块与宿主集成 `【核心必学】`
 
 #### 场景与目标
@@ -318,10 +317,11 @@ lane 不应在上传失败后重复生成不同产物。版本从唯一源计算
 ## 阶段四｜深入（第 18–23 课）
 
 ### 第 18 课：GitHub Actions：触发、矩阵、缓存与权限 `【进阶精通】`
+- **一句话：GitHub Actions：触发、矩阵、缓存与权限。**
 
 #### 场景与目标
-设计最小权限工作流，用事件触发、并发控制、环境审批、依赖缓存和矩阵覆盖多平台，避免 fork/PR 秘密泄露。
-深入阶段必须把系统放回真实约束中：线程与调度、内存与缓存、进程生命周期、网络波动、后台策略、签名和发布渠道都会改变结果。分析时区分事实、推断和假设，先缩小影响面，再做最小实验；不要只凭某张截图、单次耗时或一段孤立日志下结论。
+- 设计最小权限工作流，用事件触发、并发控制、环境审批、依赖缓存和矩阵覆盖多平台，避免 fork/PR 秘密泄露。 深入阶段必须把系统放回真实约束中：线程与调度、内存与缓存、进程生命周期、网络波动、后台策略、签名和发布渠道都会改变结果。
+- 分析时区分事实、推断和假设，先缩小影响面，再做最小实验；不要只凭某张截图、单次耗时或一段孤立日志下结论。
 
 #### 原理与判断框架
 工作流权限应按 job 最小化，生产秘密只在受保护环境和受信分支可用；pull_request 不暴露秘密，上传制品要限定路径与保留期。缓存只保存可重算依赖，不放密钥或不可信可执行产物；并发组应取消过期检查但保护发布。
@@ -334,7 +334,6 @@ lane 不应在上传失败后重复生成不同产物。版本从唯一源计算
 
 #### 验收与迁移
 PR 无秘密且权限最小，生产需要环境审批，并发不会重复发布，缓存/制品有键和保留策略，日志脱敏。
-
 ### 第 19 课：版本号、构建号、标签与产物命名 `【进阶精通】`
 
 #### 场景与目标
@@ -425,8 +424,7 @@ PR 无秘密且权限最小，生产需要环境审批，并发不会重复发�
 ### 第 24 课：AB 实验、灰度发布与样本可信度 `【进阶精通】`
 
 #### 场景与目标
-为架构或界面变更设计稳定分桶、主指标与护栏指标，控制同时变量、样本量和实验退出，避免把噪声当成功。
-精通不是掌握更多术语，而是能在冲突目标之间做可解释的取舍。要能定义质量标准、拆分责任边界、设计观测与止损机制，并把方案交给别人复现。最终产物应包含决策记录、自动化门禁、发布策略和复盘证据，而不是只留下个人经验。
+- 为架构或界面变更设计稳定分桶、主指标与护栏指标，控制同时变量、样本量和实验退出，避免把噪声当成功。 精通不是掌握更多术语，而是能在冲突目标之间做可解释的取舍。 要能定义质量标准、拆分责任边界、设计观测与止损机制，并把方案交给别人复现。 最终产物应包含决策记录、自动化门禁、发布策略和复盘证据，而不是只留下个人经验。
 
 #### 原理与判断框架
 实验需要事前假设、随机单位和分桶持久化；版本、地区、设备与登录状态可能不平衡。技术性能、崩溃和业务成功是护栏，不能只看转化提升。灰度发布按版本和比例控制，指标超过阈值按预案停止，而不是继续观察侥幸。
@@ -509,6 +507,142 @@ PR 无秘密且权限最小，生产需要环境审批，并发不会重复发�
 评审者能从不含本地秘密的 runner 构建可追溯内测包，触发质量门、验证状态与组件边界、关闭开关回退、还原一条符号化崩溃并列出负责人。
 
 > 图解占位 `P-322`：打标、单测构建、安全签名注入、上传内测并归档符号表的移动 CI/CD（自动化测试与发布流水线） 流水线。目标文件 `assets/illustrations/mobile-arch-mvi-modular-cicd/03-fastlane-mobile-cicd.webp`；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。
+
+
+#### Lv1｜零基础最小版：纯 Kotlin MVI 状态闭环
+
+**做什么**：用户选择订单并展开详情，所有界面变化只由 `Intent → reduce → UiState/Effect` 产出，页面不能直接修改订单字段。
+
+最低基线：Kotlin 2.0+、JDK 21（若面试团队仍使用 JDK 17 LTS，可按项目锁定的 Android Gradle Plugin 兼容矩阵调整）。建目录并保存 `OrderReducer.kt`：
+
+```powershell
+python -c "from pathlib import Path; Path('mvi-contract').mkdir(exist_ok=True)"
+```
+
+```kotlin
+data class OrderView(val id: String, val amountCents: Long, val expanded: Boolean = false)
+
+sealed interface OrderIntent {
+    data class Load(val rows: List<OrderView>) : OrderIntent
+    data class Tap(val id: String) : OrderIntent
+    data object DismissError : OrderIntent
+}
+
+data class OrderUiState(
+    val loading: Boolean = true,
+    val rows: List<OrderView> = emptyList(),
+    val error: String? = null,
+)
+
+sealed interface OrderEffect {
+    data class OpenDetail(val id: String) : OrderEffect
+}
+
+data class Transition(val state: OrderUiState, val effects: List<OrderEffect> = emptyList())
+
+fun reduce(current: OrderUiState, intent: OrderIntent): Transition = when (intent) {
+    is OrderIntent.Load -> Transition(
+        current.copy(loading = false, rows = intent.rows.distinctBy { it.id }, error = null)
+    )
+    is OrderIntent.Tap -> {
+        val target = current.rows.firstOrNull { it.id == intent.id }
+        if (target == null) {
+            Transition(current.copy(error = "订单不存在"))
+        } else {
+            Transition(
+                current.copy(rows = current.rows.map { it.copy(expanded = it.id == intent.id) }),
+                listOf(OrderEffect.OpenDetail(intent.id)),
+            )
+        }
+    }
+    OrderIntent.DismissError -> Transition(current.copy(error = null))
+}
+
+fun main() {
+    val target = OrderView("A-1001", 12900)
+    val initial = OrderUiState().let { reduce(it, OrderIntent.Load(listOf(target, target))).state }
+    val result = reduce(initial, OrderIntent.Tap("A-1001"))
+    check(result.state.rows.size == 1) { "重复回调不应复制订单" } // 为什么：入口幂等比 UI 去重更可靠
+    check(result.effects == listOf(OrderEffect.OpenDetail("A-1001"))) { "点击必须产生单一导航副作用" } // 为什么：副作用必须可断言、可重放
+    println("cards=${result.state.rows.size} selected=${result.effects.single()}")
+}
+```
+
+运行命令与预期输出：
+
+```powershell
+kotlinc .\OrderReducer.kt -include-runtime -d order-reducer.jar
+java -jar .\order-reducer.jar
+```
+
+```text
+cards=1 selected=OpenDetail(id=A-1001)
+```
+
+**真实报错与修法**：把服务端分页结果直接 `current.rows + incoming` 时，Compose 列表会出现 `java.lang.IllegalArgumentException: Key "A-1001" was already used`。原因是重复加载未按业务主键合并；修法是进入 `reduce` 前统一 `distinctBy { it.id }`，并由 reducer 保留排序字段。
+
+#### Lv2｜进阶升级：多模块 MVI 与 Fastlane 发布门禁
+
+```text
+shop-mvi/
+├── app/                                # 组装入口、导航与注入
+├── core/model/                         # 稳定领域模型，不依赖 Android
+├── core/designsystem/                  # 主题、组件与可访问性令牌
+├── feature/order/{api,domain,ui,state} # 单向数据流与页面
+├── feature/profile/{api,domain,ui}/     # 独立可构建功能模块
+├── build-logic/                        # convention plugins 与质量门
+├── fastlane/                           # beta/production 发布脚本
+└── .github/workflows/                  # PR 门禁与签名流水线
+```
+
+| 模块层 | 依赖方向 | 禁止项 |
+|---|---|---|
+| `core/*` | 只被 feature 依赖 | 反向引用 feature |
+| `feature/*` | 依赖 core + 自己 api | 直接引用另一 feature 的 UI |
+| `app` | 依赖全部 feature 并做路由组装 | 承载业务状态机 |
+
+下面的 `EffectGateway.kt` 用幂等键隔离导航、埋点和上传，避免重放时重复扣款或重复上报：
+
+```kotlin
+data class PendingEffect(val name: String, val aggregateId: String, val sequence: Long)
+
+class EffectGateway(private val sink: (PendingEffect) -> Boolean) {
+    private val delivered = linkedSetOf<String>()
+
+    fun dispatch(effect: PendingEffect): Boolean {
+        val key = "${effect.name}:${effect.aggregateId}:${effect.sequence}"
+        // 为什么：重组或进程恢复可能重放同一副作用，稳定键能在网关层拦住重复提交
+        if (!delivered.add(key)) return false
+        val accepted = sink(effect)
+        if (!accepted) delivered.remove(key) // 为什么：下游明确失败时释放键，后续重试才能继续
+        return accepted
+    }
+}
+
+fun main() {
+    var writes = 0
+    val gateway = EffectGateway { writes += 1; true }
+    val effect = PendingEffect("ORDER_PAID_EVENT", "A-1001", 7)
+    check(gateway.dispatch(effect))
+    check(!gateway.dispatch(effect))
+    println("acceptedWrites=$writes duplicateBlocked=true")
+}
+```
+
+Fastlane 侧把签名口令只映射为受控环境变量，LANE 中禁止 `puts ENV`；PR 只构建 debug，受保护 release 分支才可读取发布 Secret。预期在 CI 日志看到 `acceptedWrites=1 duplicateBlocked=true` 与符号归档路径，而不是密钥本身。
+
+#### Lv3｜准上线加固清单
+
+- 密钥隔离：keystore、Store 口令与发布 Token 存 Secret Manager/CI Secret；`.env.example` 只列键名，`.gitignore` 排除 `*.jks`、`*.keystore` 与本地配置。
+- 可观测与健康：每个 Intent/Effect 带 `session_id`、`trace_id` 与耗时，日志对订单号尾号脱敏；服务端 `/healthz` 与 App 启动自检分离。
+- 状态与并发：Reducer 保持纯函数，Effect 使用稳定幂等键；协程按生命周期取消，重复加载、返回键连点和旋转均不产生重复导航。
+- 发布安全：Fastlane 区分 beta/production，正式包开启 minify、资源收缩与映射归档；上传失败不覆盖旧版本，灰度开关可止损。
+- 回滚演练：保留上一可发布 AAB、符号与版本号；通过远端开关关闭高风险模块，并能在 10 分钟内重新发布上一稳定包。
+- CI 门禁：模块依赖检查、Detekt/ktlint、单元测试、仪器冒烟和发布签名检查全部通过，才允许合并或晋级。
+
+**验收标准**：① 重复点击与断点续传各 100 次只产生 1 次支付/导航副作用；② 新签名提交的 CI 从零构建可安装包，完成一次灰度关闭与上一版本回滚演练。
+
+简历量化表述：为多模块 Android 应用落地纯 MVI reducer 与幂等 Effect 网关，重复点击 100 次仅写入 1 次，并通过 Fastlane 门禁闭环签名、灰度与回滚。
 
 ### 附录 A：MVC、MVP、MVVM、MVI 与组件分层模板
 
@@ -623,7 +757,8 @@ CI 只需拉取已有证书和描述文件；创建/撤销与成员管理应留�
 #### R3 定向补强 · mobile-arch-mvi-modular-cicd
 
 ##### 反适用边界：什么时候不要用
-MVI 不是每个输入都要经过全局 EventBus。输入框内容通常留在局部状态，只有跨组件、可重放或影响业务结果的动作才进入意图流；一次性提示也不能长期存进 State，否则旋转屏幕会重复弹窗，此时改用带消费标记的界面事件。模块拆分以独立发布、团队所有权和构建收益为依据，只有两个页面就拆成十几个 Gradle 模块，会增加资源合并与依赖治理成本。CI 不能靠关掉 lint 或跳过失败测试追求绿；不稳定测试应隔离并定位时间、网络和共享状态。流水线缓存缓存的是可重建依赖，密钥只在受保护的发布环境注入，不写进 Gradle 属性或构建日志。
+- MVI 不是每个输入都要经过全局 EventBus。 输入框内容通常留在局部状态，只有跨组件、可重放或影响业务结果的动作才进入意图流；一次性提示也不能长期存进 State，否则旋转屏幕会重复弹窗，此时改用带消费标记的界面事件。
+- 模块拆分以独立发布、团队所有权和构建收益为依据，只有两个页面就拆成十几个 Gradle 模块，会增加资源合并与依赖治理成本。 CI 不能靠关掉 lint 或跳过失败测试追求绿；不稳定测试应隔离并定位时间、网络和共享状态。 流水线缓存缓存的是可重建依赖，密钥只在受保护的发布环境注入，不写进 Gradle 属性或构建日志。
 
 ### 实战要点与随身工具箱
 

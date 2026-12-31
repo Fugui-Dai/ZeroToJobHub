@@ -93,16 +93,16 @@ P / Point    （落回行动）── "So if we fix that by Thursday, we can shi
 - **避坑**：老外问 `How are you?` 通常只是打招呼，**别**展开讲 3 分钟感冒细节，一句 `Doing well, thanks! And you?` 即可。
 
 ### 第 7 课 `【核心必学】` 自我介绍与 Elevator Pitch：30 秒 / 90 秒两套模板
+**一句话：自我介绍与 Elevator Pitch：30 秒 / 90 秒两套模板。**
 
 - **30 秒会议/跨部门版**（公式：姓名 + 角色 + 本次对接点）：
-  `Hi everyone, / I'm [Name]. / I lead backend reliability on the payments team. / Today I'm joining to share the load-test results / and help align on launch readiness.`
+  - `Hi everyone, / I'm [Name]. / I lead backend reliability on the payments team. / Today I'm joining to share the load-test results / and help align on launch readiness.`
 - **90 秒面试/新团队版**（公式：现在 → 过去亮点 → 未来价值）：
-  `Currently, I'm a [Role] at [Company], / where I focus on [Core Scope]. / Over the past [X] years, / I led [Project] that improved [Metric] by [Number]. / Earlier in my career, / I built [Background]. / I'm excited to bring that hands-on experience to [Target Team/Goal].`
+  - `Currently, I'm a [Role] at [Company], / where I focus on [Core Scope]. / Over the past [X] years, / I led [Project] that improved [Metric] by [Number]. / Earlier in my career, / I built [Background]. / I'm excited to bring that hands-on experience to [Target Team/Goal].`
 
 | 僵硬开场（避免） | 自然专业版（推荐） |
 | --- | --- |
 | `My name is Li Wei. I graduated in 2019. My hobby is reading.` | `I'm Wei — I focus on growth analytics, / mostly turning funnel data into pricing tests.` |
-
 ### 第 8 课 `【核心必学】` 线上会议开场与破冰：主持、确认麦/屏幕、定议程
 
 | 会议动作 | 直接能读的职场高频句 |
@@ -169,13 +169,12 @@ P / Point    （落回行动）── "So if we fix that by Thursday, we can shi
 职场上最忌讳 deadline 当天才说做不完。坏消息汇报四步法：**事实 → 影响 → 根因（简短不甩锅）→ 备选方案**。
 
 - **标准示范**：
-  `Flagging an early risk on the Q4 dashboard launch. / Right now, / we're tracking about **three days behind schedule** (事实). / That would shift QA to next week (影响). / The main reason is an unexpected schema change from the upstream team (根因). / We have **two options**: / Option A is to ship without the export feature on Friday; / Option B is to keep full scope and launch next Wednesday. / I recommend **Option A** — / what do you think? (方案+建议)`
+  - `Flagging an early risk on the Q4 dashboard launch. / Right now, / we're tracking about **three days behind schedule** (事实). / That would shift QA to next week (影响). / The main reason is an unexpected schema change from the upstream team (根因). / We have **two options**: / Option A is to ship without the export feature on Friday; / Option B is to keep full scope and launch next Wednesday. / I recommend **Option A** — / what do you think? (方案+建议)`
 
 | 甩锅/含糊句（避免） | 成熟担当版（推荐） |
 | --- | --- |
 | `It's not my fault, backend was late.` | `We're blocked on the backend endpoint; / here's how we can unblock it.` |
 | `Maybe it will be ready soon.` | `Best estimate is Thursday EOD — / I'll flag by noon if anything shifts.` |
-
 ### 第 14 课 `【核心必学】` 英语图表与数据口播：趋势、占比、同比环比与归因
 
 口播数据绝不是把表格从头念到尾，而是先说**最反常/最重要的一条趋势**，再给数字佐证。
@@ -310,16 +309,16 @@ R - Result (结果+反思，1–2 句)── "Drop-off fell by 12%, recovering r
 | `[Urgent]` / `[Blocker]` | 真正紧急（严禁滥用） | 线上故障、当天必须解决的阻塞 |
 
 ### 第 24 课 `【进阶精通】` 高频邮件模板：催进度、道歉、同步变更、跨部门求协助
+**一句话：高频邮件模板：催进度、道歉、同步变更、跨部门求协助。**
 
 - **礼貌催进度（Follow-up）**：
-  `Hi [Name], / Just bumping this to the top of your inbox. / Could you share a quick ETA on [Item]? / We need it to keep [Next Step] on track for [Date]. / Thanks!`
+  - `Hi [Name], / Just bumping this to the top of your inbox. / Could you share a quick ETA on [Item]? / We need it to keep [Next Step] on track for [Date]. / Thanks!`
 - **出错道歉与补救（Apology）**：
-  `Hi [Name], / Apologies for the delay / mix-up on [Issue]. / Here's what I've done to fix it: [Action]. / Moving forward, I'll [Prevention]. / Thanks for your patience.`
+  - `Hi [Name], / Apologies for the delay / mix-up on [Issue]. / Here's what I've done to fix it: [Action]. / Moving forward, I'll [Prevention]. / Thanks for your patience.`
 - **同步范围变更（Change Notice）**：
-  `Hi all, / Quick heads-up that we're adjusting [Plan] from [Old] to [New], due to [Brief Reason]. / Impact: [What changes]. / Let me know by [Time] if this raises any concerns.`
+  - `Hi all, / Quick heads-up that we're adjusting [Plan] from [Old] to [New], due to [Brief Reason]. / Impact: [What changes]. / Let me know by [Time] if this raises any concerns.`
 - **跨部门求协助（Cross-team Ask）**：
-  `Hi [Name], / Hope your week is going well. / We're working on [Goal] and could use your help with [Specific Ask, ~15 min]. / All context is linked below. / Would [Time Option] work on your end?`
-
+  - `Hi [Name], / Hope your week is going well. / We're working on [Goal] and could use your help with [Specific Ask, ~15 min]. / All context is linked below. / Would [Time Option] work on your end?`
 ### 第 25 课 `【进阶精通】` Slack / Teams 即时沟通规范：简短、异步友好、少发“Hi”就消失
 
 国际远程团队最反感的 IM 习惯之一是发一条 `Hi`，然后等对方回 `Hey` 才打正文（称为 **No-Hello 原则**）。
@@ -363,6 +362,17 @@ R - Result (结果+反思，1–2 句)── "Drop-off fell by 12%, recovering r
 | **第 11–15 天（汇报周）** | D11 站会绿灯/黄灯/红灯；D12 坏消息预警+二选一方案；D13 数据同比环比口播；D14 演示翻页过渡；D15 Q&A 救场 | 脱稿流畅口播一段带趋势和风险预警的项目更新 |
 | **第 16–18 天（面试周）** | D16 90 秒 Pitch；D17 2 个量化 STAR 故事；D18 谈薪与婉拒推需求 | 面对行为题能自动按 S-T-A-R 落到量化结果 |
 | **第 19–21 天（书面+综合周）** | D19 写 3 封模板邮件（催进度/道歉/变更）；D20 改写 5 条异步 Slack；D21 综合模拟 1 场“汇报→被打断→异议→收尾” | 形成自己的“职场句型口袋卡”，随时能调用 |
+
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**15分钟任务**：用英文写并录一段 60 秒状态更新，要求带一个明确请求。
+**照抄模板**：
+Goal: __. Status: one fact __.
+Risk: __. Ask: please __ by [day/time].
+If blocked, I will __; tell me if that works.
+**合格勾选**：□前两句给结论/请求；□含1个数字与截止；□语气礼貌且不模糊。
+**适用边界**：不虚构进度或擅自承诺；薪酬、合同与法律表述要核对并留书面确认。
+**验证证据**：60 秒录音、不超过 100 词英文邮件草稿、回听记录与对方确认。
 
 ## 附录
 
@@ -468,7 +478,8 @@ ________________________________________________________________
 工具清单：会议词典、带官方隐私设置的语音会议工具、议程和双方同意的试录，不以评分软件判断“像母语”。学习方法是用“目的—事实—请求—确认”练短会，先写关键词不求整句，假学习是背复杂句式却无法澄清。
 
 ##### 最小实践闭环：一次跨时区问题会议
-用虚构上线延期，先发议程与术语表，开场复述目标，过程用短句确认对方 deadline/owner/blocker，结尾说清决定和下次时间。让对方角色反驳或要求重复，重复后核对是否理解。完成证据包括原录音/转录（经同意）、议程、关键句的复述、未确认项、口音可理解性反馈及书面跟进；不仅评发音，更评有没有收回承诺。所有事项以书面为准，不将几句流畅表达当法律同意。
+- 用虚构上线延期，先发议程与术语表，开场复述目标，过程用短句确认对方 deadline/owner/blocker，结尾说清决定和下次时间。 让对方角色反驳或要求重复，重复后核对是否理解。 完成证据包括原录音/转录（经同意）、议程、关键句的复述、未确认项、口音可理解性反馈及书面跟进；不仅评发音，更评有没有收回承诺。
+- 所有事项以书面为准，不将几句流畅表达当法律同意。
 
 ### 零基础常见名词与缩写速查表
 

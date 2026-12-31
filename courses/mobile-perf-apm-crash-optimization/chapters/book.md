@@ -9,10 +9,11 @@
 ## 阶段一｜零基础（第 1–6 课）
 
 ### 第 1 课：移动端性能与稳定性到底衡量什么 `【零基础必修】`
+- **一句话：移动端性能与稳定性到底衡量什么。**
 
 #### 场景与目标
-把启动、帧时间、ANR、崩溃、OOM、耗电和流量映射到用户任务，区分技术指标与真实体验。 本课的目标不是罗列 API，而是能独立判断方案是否适配、识别关键依赖、构造可复现实验，并把结果沉淀为团队可复用的验收规则。
-第一次接触这一主题时，不要急着背按钮或抄配置。先把用户动作、系统边界、数据流向和失败后的可见结果连成一条主线，再用一个最小样例验证自己是否真正理解。能用自己的话解释名词、指出输入与输出，并能复述一次失败的恢复路径，才算完成任务。
+- 把启动、帧时间、ANR、崩溃、OOM、耗电和流量映射到用户任务，区分技术指标与真实体验。 本课的目标不是罗列 API，而是能独立判断方案是否适配、识别关键依赖、构造可复现实验，并把结果沉淀为团队可复用的验收规则。 第一次接触这一主题时，不要急着背按钮或抄配置。
+- 先把用户动作、系统边界、数据流向和失败后的可见结果连成一条主线，再用一个最小样例验证自己是否真正理解。 能用自己的话解释名词、指出输入与输出，并能复述一次失败的恢复路径，才算完成任务。
 
 #### 原理与判断框架
 平均值会隐藏长尾，用户更常感知冷启动等待、滑动尖刺、输入迟滞、闪退和发热。指标必须绑定设备档位、系统版本、网络、场景、样本量和版本；没有业务动作上下文的数字无法指导优化。
@@ -25,7 +26,6 @@
 
 #### 验收与迁移
 每项指标都有用户任务、采样口径、观测工具、基线和回归阈值，能解释指标改善为什么对应体验改善。
-
 ### 第 2 课：冷启动、温启动与热启动的分层模型 `【零基础必修】`
 
 #### 场景与目标
@@ -206,10 +206,10 @@ Time Profiler 显示 CPU 采样和调用栈，Core Animation 可观察帧率、�
 ## 阶段三｜进阶（第 12–17 课）
 
 ### 第 12 课：主线程 I/O、锁竞争与过度绘制 `【核心必学】`
+- **一句话：主线程 I/O、锁竞争与过度绘制。**
 
 #### 场景与目标
-集中治理最常见的 UI 线程阻塞源：同步磁盘、共享锁、主线程解析、复杂布局和过密图层。
-进阶学习需要同时考虑正确性、性能和可维护性。面对新方案，先写出约束与不变量，再讨论 API 和工具；如果方案不能说明失败边界、回滚方式、迁移代价和观测指标，就还停留在演示阶段。实现时应优先让问题可定位，而不是只让快乐路径跑通。
+- 集中治理最常见的 UI 线程阻塞源：同步磁盘、共享锁、主线程解析、复杂布局和过密图层。 进阶学习需要同时考虑正确性、性能和可维护性。 面对新方案，先写出约束与不变量，再讨论 API 和工具；如果方案不能说明失败边界、回滚方式、迁移代价和观测指标，就还停留在演示阶段。 实现时应优先让问题可定位，而不是只让快乐路径跑通。
 
 #### 原理与判断框架
 主线程需要及时处理输入、布局与绘制，任何不可预测等待都会放大成帧尖刺。小文件读取也可能命中冷缓存，锁可能被后台线程长时间占用，布局层级和透明叠层会增加记录与绘制成本；应测实际阻塞区间而不是只查 API 名称。
@@ -222,7 +222,6 @@ Time Profiler 显示 CPU 采样和调用栈，Core Animation 可观察帧率、�
 
 #### 验收与迁移
 主线程不再出现超预算同步等待，锁的关键区短且有边界，布局层级与过度绘制下降后帧时间改善。
-
 ### 第 13 课：ANR 机制与 traces 证据链 `【核心必学】`
 
 #### 场景与目标
@@ -313,8 +312,7 @@ ANR 记录包含用户动作、时间、主线程与阻塞链、版本和符号�
 ### 第 18 课：耗电、发热与后台任务节流 `【进阶精通】`
 
 #### 场景与目标
-把耗电拆成 CPU、网络、定位、传感器、屏幕唤醒和后台调度，理解发热降频如何反过来造成卡顿。
-深入阶段必须把系统放回真实约束中：线程与调度、内存与缓存、进程生命周期、网络波动、后台策略、签名和发布渠道都会改变结果。分析时区分事实、推断和假设，先缩小影响面，再做最小实验；不要只凭某张截图、单次耗时或一段孤立日志下结论。
+- 把耗电拆成 CPU、网络、定位、传感器、屏幕唤醒和后台调度，理解发热降频如何反过来造成卡顿。 深入阶段必须把系统放回真实约束中：线程与调度、内存与缓存、进程生命周期、网络波动、后台策略、签名和发布渠道都会改变结果。 分析时区分事实、推断和假设，先缩小影响面，再做最小实验；不要只凭某张截图、单次耗时或一段孤立日志下结论。
 
 #### 原理与判断框架
 持续定位、频繁轮询、短间隔定时器、网络长连接和唤醒锁会让设备无法休眠；高负载还会触发温控降频。后台能力应使用系统调度、最短间隔、批处理、显著性变更和可取消任务，而不是永久保活。
@@ -361,6 +359,138 @@ ANR 记录包含用户动作、时间、主线程与阻塞链、版本和符号�
 
 #### 验收与迁移
 包体变化可归因到依赖或资源，裁剪规则有保留验证，核心功能在最小安装变体上通过，下载与启动成本同步改善。
+
+
+#### Lv1｜零基础最小版：按字节拆包并卡住体积预算
+
+**做什么**：读取 APK/AAB 的 ZIP 目录，把体积拆成代码、原生库、资源与资产，并对单类和总量预算返回明确退出码。
+
+最低基线：Python 3.12+（本文样例也在 Python 3.11 验证）；Android 产物仍是标准 ZIP 时无需额外依赖。建目录与目标文件：
+
+```powershell
+python -c "from pathlib import Path; Path('apk-budget').mkdir(exist_ok=True)"
+```
+
+保存为 `apk_size_gate.py`：
+
+```python
+from pathlib import Path
+from zipfile import BadZipFile, ZipFile
+import json
+import sys
+
+BUDGET_MB = {"code": 12.0, "native": 28.0, "assets": 15.0, "other": 8.0}
+
+def bucket(name: str) -> str:
+    lower = name.lower()
+    if lower.endswith(".dex") or lower.endswith(".jar"):
+        return "code"
+    if lower.endswith(".so"):
+        return "native"
+    if "/assets/" in lower or lower.startswith("assets/"):
+        return "assets"
+    return "other"  # 为什么：未归类内容不能被悄悄丢掉，否则预算看似下降
+
+def measure(path: Path) -> dict:
+    totals = {key: 0 for key in BUDGET_MB}
+    with ZipFile(path) as archive:
+        for info in archive.infolist():
+            totals[bucket(info.filename)] += info.compress_size  # 为什么：商店下载主要受压缩包体影响
+    mb = {key: round(value / (1024 * 1024), 3) for key, value in totals.items()}
+    exceeded = [key for key, value in mb.items() if value > BUDGET_MB[key]]
+    return {"file": path.name, "mb": mb, "exceeded": exceeded}
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        raise SystemExit("用法: python apk_size_gate.py path/to/app.apk")
+    try:
+        report = measure(Path(sys.argv[1]))
+    except BadZipFile as exc:
+        raise SystemExit(f"BAD_ARTIFACT: {exc}") from exc
+    print(json.dumps(report, ensure_ascii=False))
+    return 1 if report["exceeded"] else 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+用一个临时 ZIP 包验证，无需真实签名：
+
+```powershell
+python -c "from zipfile import ZipFile,ZIP_STORED; z=ZipFile('demo.apk','w',ZIP_STORED); z.writestr('classes.dex','x'*5000); z.writestr('lib/arm64-v8a/libapp.so','x'*8000); z.writestr('assets/hero.webp','x'*3000); z.close()"
+python .\apk_size_gate.py .\demo.apk
+```
+
+```text
+{"file": "demo.apk", "mb": {"code": 0.005, "native": 0.008, "assets": 0.003, "other": 0.0}, "exceeded": []}
+```
+
+**真实报错与修法**：把映射文本误传给脚本会出现 `zipfile.BadZipFile: File is not a zip file`。原因是参数不是 APK/AAB；修法是 CI 先检查文件头和扩展名并保留产物 SHA-256，再运行体积门禁，禁止用空文件伪造通过。
+
+#### Lv2｜进阶升级：模块预算基线与回归差异
+
+```text
+android-size-guard/
+├── app/                                  # 只放装配与 flavor
+├── feature/{home,search,player}/         # 业务功能模块
+├── core/{ui,network,cache}/              # 共享能力与资源
+├── tools/size/{gate,diff,baseline}/      # APK 拆解与回归门禁
+├── config/size-budgets.json              # 每模块与每 ABI 预算
+└── .github/workflows/size-gate.yml       # PR 体积回归检查
+```
+
+| 层 | 主要职责 | 常见误用 |
+|---|---|---|
+| `feature/*` | 独立资源、R8 keep 规则与功能 | 把所有图片塞进 `app` |
+| `core/*` | 共享但不膨胀的稳定依赖 | 以“复用”为名引入大 SDK |
+| `tools/size` | 可重复度量与预算比较 | 只看 APK 总量、不做归因 |
+
+下面的 `size_regression.py` 比较两份 JSON，阻止“整体没超，却把新功能塞进基础包”的回归：
+
+```python
+import json
+from pathlib import Path
+import sys
+
+def load(path: str) -> dict:
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    if payload.get("schema") != 1:
+        raise ValueError("unknown size baseline schema")  # 为什么：schema 不明时禁止拿错口径互比
+    return payload["mb"]
+
+def main() -> int:
+    baseline, current = load(sys.argv[1]), load(sys.argv[2])
+    delta = {key: round(current[key] - baseline[key], 3) for key in current}
+    # 为什么：模块级增长上限比全局阈值更早暴露职责泄漏
+    violations = [key for key, value in delta.items() if value > 0.75]
+    report = {"delta_mb": delta, "violations": violations, "pass": not violations}
+    print(json.dumps(report, ensure_ascii=False))
+    return 0 if not violations else 2
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+先准备 `base.json` 与 `head.json` 的 `{"schema":1,"mb":{"code":8.0,"native":18.0}}` 和 `{"schema":1,"mb":{"code":8.6,"native":18.2}}`，再运行：
+
+```powershell
+python .\size_regression.py .\base.json .\head.json
+```
+
+预期输出：`{"delta_mb": {"code": 0.6, "native": 0.2}, "violations": [], "pass": true}`；把 `code` 改为 `8.9` 时返回码 `2` 并列出 `violations:["code"]`。
+
+#### Lv3｜准上线加固清单
+
+- 发布构建隔离：只用 `release` 变体、App Bundle 与 ABI split 测量；debug 符号与测试资源不进入预算基线。
+- R8 证据链：保留反射/序列化/JNI 入口的 `-keep` 规则和规则对应测试；每版本归档 mapping，崩溃栈可还原。
+- 资源治理：图片转 WebP/AVIF 或按密屏倍率缩放，字体按实际字符裁剪；删除前用引用扫描和最小设备安装验证。
+- 动态交付边界：按需模块只在商店能力、失败下载、回退到基础功能都验收后启用，不拿核心首启阻塞交换包体数字。
+- 可观测与预算：CI 输出 `request_id`/commit、模块 delta、ABI 明细和 SHA-256；异常增长阻断合并，发布后监控下载转化与崩溃率。
+- 回滚与审批：超过预算或核心路径回归时回退上一构建；体积例外必须写明功能收益、收益指标和失效日期。
+
+**验收标准**：① 同一产物在 CI 与本机拆出的分类总和一致，重复运行 JSON 差异为 0；② 人为塞入 1 MB 测试资源后门禁稳定拦截，恢复后返回码为 0。
+
+简历量化表述：搭建 Android 分包体积门禁，将 APK/AAB 拆成代码、原生库、资源与资产四类，并以模块级 0.75 MB 回归阈值自动阻断膨胀。
 
 ### 第 21 课：Baseline Profiles、启动预热与代码优化边界 `【进阶精通】`
 
@@ -653,7 +783,8 @@ SDK 低负载可测，离线与崩溃场景不丢关键聚合，隐私同意/撤
 #### R3 定向补强 · mobile-perf-apm-crash-optimization
 
 ##### 反适用边界：什么时候不要用
-只在主线程搬走 2ms 小函数通常没有用户收益，反而增加线程切换与竞态；先看启动、卡顿或耗电是否达到影响阈值。不要用一次模拟器冷启动结果决定低端机体验，也不要让 APM SDK 在每个复选框点击时同步上报日志，导致观测工具本身拖慢应用，频繁诊断改用采样批次上报。崩溃聚合样本不足时不能断言版本已稳定；崩溃率下降也可能只是某机型不再启动，应同时看活跃设备与启动量。内存告警不是让你定期 `GC()`，而是定位图片、缓存、线程或句柄释放问题。
+- 只在主线程搬走 2ms 小函数通常没有用户收益，反而增加线程切换与竞态；先看启动、卡顿或耗电是否达到影响阈值。 不要用一次模拟器冷启动结果决定低端机体验，也不要让 APM SDK 在每个复选框点击时同步上报日志，导致观测工具本身拖慢应用，频繁诊断改用采样批次上报。
+- 崩溃聚合样本不足时不能断言版本已稳定；崩溃率下降也可能只是某机型不再启动，应同时看活跃设备与启动量。 内存告警不是让你定期 `GC()`，而是定位图片、缓存、线程或句柄释放问题。
 
 ##### 官方工具清单
 - **Android Studio Profiler / Xcode Instruments（官方）**：看主线程调用、分配和能耗，先保存时间范围再比较。
@@ -679,7 +810,8 @@ SDK 低负载可测，离线与崩溃场景不丢关键聚合，隐私同意/撤
 ```
 
 ##### 最小实践闭环：一次首屏启动改造
-选一个天气页，先分阶段打点“进程开始、Application 返回、首帧、数据可操作”，保存冷启动与暖启动的 P50/P95。若发现首屏等待定位权限或远程天气才显示，先将静态骨架改为不依赖定位、权限拒绝也能用的城市选择，再在后台刷新；减少一个初始化 SDK 前先确认功能不是必须同步。完成证据包括同设备五次以上原始值、主线程 Trace、包体和内存代价、低端机结果及回退开关；同时复测崩溃与 ANR，不能把启动数字改善建立在丢失数据上。
+- 选一个天气页，先分阶段打点“进程开始、Application 返回、首帧、数据可操作”，保存冷启动与暖启动的 P50/P95。 若发现首屏等待定位权限或远程天气才显示，先将静态骨架改为不依赖定位、权限拒绝也能用的城市选择，再在后台刷新；减少一个初始化 SDK 前先确认功能不是必须同步。
+- 完成证据包括同设备五次以上原始值、主线程 Trace、包体和内存代价、低端机结果及回退开关；同时复测崩溃与 ANR，不能把启动数字改善建立在丢失数据上。
 
 ### 实战要点与随身工具箱
 

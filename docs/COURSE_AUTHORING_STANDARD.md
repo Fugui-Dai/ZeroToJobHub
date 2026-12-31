@@ -146,3 +146,13 @@
 - [semantic_emphasis_color_system_prompt.md](file:///E:/ZeroToJobHub/prompts/semantic_emphasis_color_system_prompt.md)（六层语义重点着色）
 - [origin_version_history_upgrade_prompt.md](file:///E:/ZeroToJobHub/prompts/origin_version_history_upgrade_prompt.md)（命名来源与版本演进补强）
 - [deepseek_textbook_autoloop_prompt.md](file:///E:/ZeroToJobHub/prompts/deepseek_textbook_autoloop_prompt.md)（DeepSeek 自主轮询施工提示词）
+
+---
+
+## 十、第九/十轮固化的永久写法标准（速懂五拍法 + 难点拆解 + 毕业最小交付）
+
+1. **核心原则**：**不设最低字数，也不一刀切删字——简单的长话短说，真正难懂的反直觉概念分层拆透。**
+2. **速懂五拍法**：① `**一句话：解决什么麻烦 / 不学它会怎样**`（禁机械复读标题！）→ ② 可选 1 句白话类比 → ③ 对比/步骤/参数优先转 `table` / 列表 / `≤72` 列竖向图 / 最短可运行代码（普通 `<p>` 目标 `≤120` 字、硬红线 `<180` 字；长课 `≥1200` 字切清晰小标题）→ ④ 最易踩的 1 个真坑（错→对）→ ⑤ 边界与 10 秒自检。
+3. **真难点不硬砍**：公认烧脑概念（如闭包/事件循环、MVCC/锁、CAP/Raft、Rust 所有权、C 指针、JVM/GC、DMA/优先级反转/FOC、Transformer 注意力/反向传播、财务三表勾稽等）单开 `#### 难点拆解`，分步短段 + 图示 + 误区纠偏讲透。
+4. **防“术语炸弹”**：正文同一句禁堆 `≥3` 个未解释英文缩写；首次出现顺手带 `≤8` 字人话或拆成 `缩写 | 人话 | 干嘛用` 小词表。
+5. **毕业最小交付**：每门原生课末节末尾挂 1 张紧凑 `#### 毕业最小交付` 卡（≤350 字，按学科分型：IT/硬件给可运行代码/固件/指标，金融商业给算例表，沟通英语给 1 页纸模板，生活运动给 7 天打卡挑战与停练红线）。

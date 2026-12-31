@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -360,6 +359,94 @@ else:
     print(&quot;未检出目标：请打印 HSV 中位值并放宽 S/V 阈值&quot;)
 cv2.imwrite(&quot;result.jpg&quot;, img)</code></pre></div>
 <ul><li><strong>排障扩展</strong>：若找不到色块，不要盲猜阈值，在目标区域裁剪 <code>patch = hsv[y1:y2, x1:x2]</code> 打印各通道 <code>np.percentile(patch, [5, 50, 95], axis=(0, 1))</code>，直接按 5%~95% 分位定范围。</li></ul>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：生成合成交通锥画面，用颜色阈值找出目标框并把像素坐标投影成小车前进指令，低置信度时立即停车。</p>
+<p><strong>最低版本</strong>：Python 3.12+、NumPy 2.x、Pillow 10+。</p>
+<h5 class="sub-h5">Lv1｜零基础最小版（10 分钟跑通）</h5>
+<p><strong>第 1 步｜建目录与文件</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python -c &quot;from pathlib import Path; p=Path(&#x27;r11_embodied/cone_detect.py&#x27;); p.parent.mkdir(parents=True, exist_ok=True); p.touch()&quot;</code></pre></div>
+<p><strong>第 2 步｜复制完整代码</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import numpy as np
+from PIL import Image, ImageDraw
+
+def iou(box_a, box_b):
+    # 坐标统一按左上/右下闭开边界理解，计算交并比时避免负交集。
+    ax1, ay1, ax2, ay2 = box_a
+    bx1, by1, bx2, by2 = box_b
+    x1, y1 = max(ax1, bx1), max(ay1, by1)
+    x2, y2 = min(ax2, bx2), min(ay2, by2)
+    inter = max(0, x2 - x1) * max(0, y2 - y1)
+    union = (ax2 - ax1) * (ay2 - ay1) + (bx2 - bx1) * (by2 - by1) - inter
+    return inter / union
+
+image = Image.new(&quot;RGB&quot;, (96, 64), (20, 30, 40))
+draw = ImageDraw.Draw(image)
+draw.ellipse((30, 16, 66, 52), fill=(230, 120, 30))
+draw.rectangle((4, 4, 22, 18), fill=(30, 100, 230))
+
+pixels = np.asarray(image)
+# Pillow 天然是 RGB；颜色阈值必须按明确通道解释，不能靠猜测顺序。
+red, green, blue = pixels[:, :, 0], pixels[:, :, 1], pixels[:, :, 2]
+mask = (red &gt; 180) &amp; (green &gt; 70) &amp; (green &lt; 180) &amp; (blue &lt; 80)
+y_values, x_values = np.where(mask)
+
+if len(x_values) == 0:
+    # 找不到目标时直接报错，比向执行器发送空框或沿用上一帧更安全。
+    raise ValueError(&quot;目标颜色掩码为空，禁止继续下发运动指令&quot;)
+
+# 最大坐标加 1 转回 PIL 的闭开框约定，避免裁掉最后一行一列。
+predicted = (int(x_values.min()), int(y_values.min()),
+             int(x_values.max() + 1), int(y_values.max() + 1))
+truth = (30, 16, 67, 53)
+print({&quot;box&quot;: predicted, &quot;iou&quot;: round(iou(predicted, truth), 3),
+       &quot;confidence&quot;: round(float(mask.mean()), 3)})</code></pre></div>
+<p><strong>第 3 步｜运行并核对输出</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python r11_embodied/cone_detect.py</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{&#x27;box&#x27;: (30, 16, 67, 53), &#x27;iou&#x27;: 1.0, &#x27;confidence&#x27;: 0.175}</code></pre></div>
+<p><strong>第 4 步｜故意改错看坑（真实报错）</strong>：把 RGB 当 BGR 读取后红色掩码为空，<code>np.where</code> 无坐标会触发 <code>ValueError: 目标颜色掩码为空</code>；修法是在读取处统一 <code>.convert(&quot;RGB&quot;)</code> 并保留通道断言。</p>
+<h5 class="sub-h5">Lv2｜进阶升级 + 正规大厂目录结构</h5>
+<p>大厂标准分层目录树：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">embodied-vision/
+├─ data/{train,val,test}
+├─ vision/{detect,calibrate,filter}
+├─ policies/{rules,planner}
+├─ sim/{launch,replay}
+└─ evals/{metrics,safety}</code></pre></div>
+<p><strong>关键增量代码（像素到地面坐标与停车门禁）</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">CAMERA_HEIGHT_M = 1.20
+CX, CY, FOCAL = 96.0, 48.0, 160.0
+
+def ground_point(pixel_x, pixel_y):
+    &quot;&quot;&quot;假设相机水平向下看地面，用针孔模型把像素投到地平面。&quot;&quot;&quot;
+    normalized_x = (pixel_x - CX) / FOCAL
+    normalized_y = (pixel_y - CY) / FOCAL
+    # 地平线以上没有与地面交点，继续算会得到负距离或无穷远。
+    if normalized_y &lt;= 0:
+        raise ValueError(&quot;像素位于地平线之上，无法投影到地面&quot;)
+    forward = CAMERA_HEIGHT_M / normalized_y
+    return {&quot;forward_m&quot;: round(forward, 3),
+            &quot;right_m&quot;: round(normalized_x * forward, 3)}
+
+cases = [
+    {&quot;pixel&quot;: (96, 64), &quot;confidence&quot;: 0.96, &quot;reprojection_px&quot;: 1.1},
+    {&quot;pixel&quot;: (96, 68), &quot;confidence&quot;: 0.42, &quot;reprojection_px&quot;: 1.4},
+    {&quot;pixel&quot;: (120, 64), &quot;confidence&quot;: 0.92, &quot;reprojection_px&quot;: 2.8},
+]
+decisions = []
+for case in cases:
+    # 置信度和重投影误差是并联门禁，任一项越界都只能停车。
+    safe = case[&quot;confidence&quot;] &gt;= 0.80 and case[&quot;reprojection_px&quot;] &lt;= 2.0
+    decisions.append({
+        &quot;point&quot;: ground_point(*case[&quot;pixel&quot;]),
+        &quot;action&quot;: &quot;slow_forward&quot; if safe else &quot;stop&quot;,
+        &quot;reason&quot;: &quot;ok&quot; if safe else &quot;confidence_or_projection_gate&quot;,
+    })
+print(decisions)</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[{&#x27;point&#x27;: {&#x27;forward_m&#x27;: 12.0, &#x27;right_m&#x27;: 0.0}, &#x27;action&#x27;: &#x27;slow_forward&#x27;, &#x27;reason&#x27;: &#x27;ok&#x27;}, {&#x27;point&#x27;: {&#x27;forward_m&#x27;: 9.6, &#x27;right_m&#x27;: 0.0}, &#x27;action&#x27;: &#x27;stop&#x27;, &#x27;reason&#x27;: &#x27;confidence_or_projection_gate&#x27;}, {&#x27;point&#x27;: {&#x27;forward_m&#x27;: 12.0, &#x27;right_m&#x27;: 1.8}, &#x27;action&#x27;: &#x27;stop&#x27;, &#x27;reason&#x27;: &#x27;confidence_or_projection_gate&#x27;}]</code></pre></div>
+<h5 class="sub-h5">Lv3｜准上线加固清单</h5>
+<ul><li>配置与密钥：相机内参、标定版本、置信度阈值与限速值版本化；凭据不进入固件仓库。</li><li>可观测：记录帧号、目标框、置信度、投影误差、动作和停车原因；原始视频按授权保存并脱敏。</li><li>稳定性：相机丢帧、空掩码、投影误差 &gt;2 px 或超时都进入 <code>stop</code> 状态，禁止沿用上一帧盲走。</li><li>安全：速度上限独立于模型输出；急停回路不可由软件绕过，测试只用低压仿真小车或离线录像。</li><li>交付与回滚：CI 跑合成集 Precision/Recall、标定误差和故障门禁；模型/阈值异常可回滚上一配置。</li><li>可测验收：Precision ≥0.98、Recall ≥0.95、投影误差 ≤2 px；简历可写“示例目标：完成 200 帧视觉检测与标定投影，mAP 0.85，故障停车命中率 100%。”</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
@@ -453,21 +540,20 @@ print(&quot;Z=2m 时 1像素误差对应横向误差 = %.4f m&quot; % (2 / 1000)
 <p>先做固定相机坐标和静态目标，再移动相机/目标，逐层保存预测、真实测量与失败；任何自动动作都先在急停可达、低速限力状态，无安全台架只做离线回放与仿真。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-5-655" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-5-784" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>目标检测调优顺序固定为 <strong>数据质检 → 阈值/NMS 校准 → 难例回流 → 最后才改模型结构</strong>；重点补采真实机位的低光照、反光、运动模糊与遮挡负样本。</li><li>全链路守住两个变换：<strong>OpenCV <code>BGR</code> 转 <code>RGB</code></strong> 与 <strong>归一化坐标转像素坐标反画验真</strong>。</li><li>边缘端上线禁止直接裸跑 <code>.pt</code>：优先导出 <strong><code>ONNX</code></strong> 后经 <strong><code>TensorRT / OpenVINO / RKNN / NCNN</code></strong> 编译 FP16/INT8 引擎并做对齐验收。</li></ol>
-<h3 id="sec-5-661" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-5-790" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：YOLO 类别 ID 错位训练数小时全漏检；Sim2Real 未加域随机化与延迟建模导致真机抖动撞击。排查顺序：① 反画 20 张训练标注图肉眼确认框与 ID；② 检查视频流线程积压与 <code>BGR/RGB</code>；③ 真机上电前测急停、限位并从 10% 速度起步。</blockquote>
-<h3 id="sec-5-665" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-5-794" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><strong>标注与数据质检</strong>：CVAT / Label Studio</li><li><strong>模型结构与算子检查</strong>：Netron（查看 <code>.onnx</code> / <code>.engine</code> 输入输出张量形状与动态轴）</li><li><strong>开发调试与监控</strong>：PyCharm / VS Code + Jupyter + <code>nvtop</code> + TensorBoard / Weights &amp; Biases</li><li><strong>训练与部署基线</strong>：PyTorch / ONNX Runtime / TensorRT（商用注意核查许可证）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：先反画标注验数据 → 盯 <code>mAP@0.5:0.95</code> 与混淆矩阵补难例 → 导出引擎必做精度对齐 → 仿真到真机必加域随机化与硬件急停。</blockquote>
-<h3 id="sec-5-675" class="sub-h3">精通级毕业验收项目与交付标准（计算机视觉（OpenCV/YOLO）与具身智能仿真入门）</h3>
+<h3 id="sec-5-804" class="sub-h3">精通级毕业验收项目与交付标准（计算机视觉（OpenCV/YOLO）与具身智能仿真入门）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "hw_cv_emb_v1", "total": 22, "doneKey": "hw_cv_emb_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

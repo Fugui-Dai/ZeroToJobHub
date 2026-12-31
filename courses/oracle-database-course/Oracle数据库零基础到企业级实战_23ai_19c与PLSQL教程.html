@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -557,6 +556,103 @@ with oracledb.connect(user=os.environ[&quot;ORACLE_USER&quot;], password=os.envi
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课 综合实战验证清单（5 步闭环）"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-plus">【进阶精通】</span> 综合实战验证清单（5 步闭环）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>连接实例后执行 <code>SHOW CON_NAME;</code>，确认已切换进 <code>FREEPDB1</code> 而非 <code>CDB$ROOT</code>。</li><li>在独立业务表空间创建最小权限普通业务用户 <code>app_user</code>。</li><li>建表 <code>orders(id IDENTITY, order_no VARCHAR2(32 CHAR) UNIQUE, amount NUMBER(12,2), remark VARCHAR2(100 CHAR), created_at DATE)</code>（无双引号）。</li><li>插入样本数据，验证 <code>&#x27;&#x27; IS NULL</code>、左闭右开 <code>DATE</code> 范围查询与 <code>ORDER BY id DESC FETCH FIRST 10 ROWS ONLY</code> 分页。</li><li>对比 <code>WHERE order_no = 1001</code>（数字隐式转换 → <code>TABLE ACCESS FULL</code>）与 <code>WHERE order_no = :no</code>（字符串绑定 → <code>INDEX UNIQUE/RANGE SCAN</code>）的 <code>DBMS_XPLAN</code> 输出。</li></ol>
+<h4 class="sub-h4">Lv1｜零基础最小版（Oracle Database，SQLcl/sqlplus）</h4>
+<p><strong>做什么</strong>：在练习 schema 中用整数“分”建订单与收款表，找出“已收款金额与订单应收不一致”的订单；版本以 Oracle 官方当前支持矩阵为准。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir -p oracle-reconcile &amp;&amp; cd oracle-reconcile
+sqlplus -v</code></pre></div>
+<p>把下面 SQL 保存为 <code>reconcile.sql</code>，在<strong>专用练习用户</strong>中通过 <code>sqlplus user/password@localhost:1521/FREEPDB1 @reconcile.sql</code> 执行：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- 金额使用 NUMBER 整数分，避免浮点累计误差污染对账结论
+CREATE TABLE orders_demo (
+  order_id       VARCHAR2(32) PRIMARY KEY,
+  expected_cents NUMBER(14)   NOT NULL CHECK (expected_cents &gt; 0)
+);
+
+-- 收款流水与订单一对多，后续按订单聚合再比较
+CREATE TABLE payments_demo (
+  payment_id  VARCHAR2(32) PRIMARY KEY,
+  order_id    VARCHAR2(32) NOT NULL,
+  paid_cents  NUMBER(14)   NOT NULL CHECK (paid_cents &gt; 0),
+  status      VARCHAR2(16) NOT NULL,
+  CONSTRAINT fk_pay_order FOREIGN KEY (order_id)
+    REFERENCES orders_demo(order_id)
+);
+
+INSERT INTO orders_demo VALUES (&#x27;ORD-1001&#x27;, 12900);
+INSERT INTO orders_demo VALUES (&#x27;ORD-1002&#x27;, 8800);
+INSERT INTO orders_demo VALUES (&#x27;ORD-1003&#x27;, 5000);
+
+INSERT INTO payments_demo VALUES (&#x27;PAY-1&#x27;, &#x27;ORD-1001&#x27;, 12900, &#x27;SUCCESS&#x27;);
+INSERT INTO payments_demo VALUES (&#x27;PAY-2&#x27;, &#x27;ORD-1002&#x27;, 5000, &#x27;SUCCESS&#x27;);
+INSERT INTO payments_demo VALUES (&#x27;PAY-3&#x27;, &#x27;ORD-1002&#x27;, 3000, &#x27;SUCCESS&#x27;);
+INSERT INTO payments_demo VALUES (&#x27;PAY-4&#x27;, &#x27;ORD-1003&#x27;, 5000, &#x27;REFUNDED&#x27;);
+COMMIT;
+
+WITH settled AS (
+  SELECT order_id, SUM(paid_cents) AS received_cents
+  FROM payments_demo
+  WHERE status = &#x27;SUCCESS&#x27;
+  GROUP BY order_id
+)
+SELECT o.order_id,
+       o.expected_cents,
+       NVL(s.received_cents, 0) AS received_cents,
+       o.expected_cents - NVL(s.received_cents, 0) AS diff_cents,
+       CASE
+         WHEN o.expected_cents = NVL(s.received_cents, 0) THEN &#x27;MATCH&#x27;
+         ELSE &#x27;REVIEW&#x27;
+       END AS reconcile_status
+FROM orders_demo o
+LEFT JOIN settled s ON s.order_id = o.order_id
+ORDER BY o.order_id;</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">ORD-1001  12900  12900      0 MATCH
+ORD-1002   8800   8000    800 REVIEW
+ORD-1003   5000      0   5000 REVIEW</code></pre></div>
+<p><strong>故意改错看坑</strong>：漏写 <code>WHERE status = &#x27;SUCCESS&#x27;</code> 会把退款流水算作实收，<code>ORD-1003</code> 被误判为匹配。原因是“发生过支付”不等于“资金已结算”；修法：按明确终态过滤，并在月结 SQL 中为状态口径加注释和回归样例。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">finance-db/
+├── db/
+│   ├── tables/              # 主键、外键、金额 CHECK 约束
+│   ├── indexes/             # 对账键与查询过滤列
+│   └── grants/              # 按角色最小授权
+├── sql/
+│   ├── reconcile.sql        # 只读对账报表
+│   └── merge_payments.sql   # 幂等 UPSERT
+├── procedures/              # 审计与重跑入口
+├── backup/                  # RMAN 策略与恢复验证
+└── reports/                 # 脱敏差异证据</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>分层</th><th>职责</th><th>失败边界</th></tr></thead><tbody><tr><td><code>db/tables/</code> + <code>db/indexes/</code></td><td>主键、外键、金额 CHECK 与对账键索引</td><td>缺约束或全表扫描的对账 SQL 不得上线</td></tr><tr><td><code>sql/merge_payments.sql</code></td><td>以 <code>payment_id</code> 唯一键做幂等 MERGE</td><td>余额与记账不相符时回滚整批</td></tr><tr><td><code>db/grants/</code></td><td>按角色最小授权，区分只读与写入</td><td>业务账号不得拥有 DBA 或改任意表权限</td></tr></tbody></table></div>
+<p><code>sql/merge_payments.sql</code> 用业务主键做幂等入库，重复执行不会重复记账：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- 目标表以 payment_id 唯一约束，网络重试时 MERGE 仍保持单行事实
+MERGE INTO payments_demo t
+USING (
+  SELECT &#x27;PAY-3&#x27; AS payment_id,
+         &#x27;ORD-1002&#x27; AS order_id,
+         3000 AS paid_cents,
+         &#x27;SUCCESS&#x27; AS status
+  FROM dual
+) s
+ON (t.payment_id = s.payment_id)
+WHEN MATCHED THEN
+  UPDATE SET t.paid_cents = s.paid_cents,
+             t.status = s.status
+WHERE t.status &lt;&gt; &#x27;SETTLED&#x27;
+WHEN NOT MATCHED THEN
+  INSERT (payment_id, order_id, paid_cents, status)
+  VALUES (s.payment_id, s.order_id, s.paid_cents, s.status);
+
+-- 校验同一支付单只存在一行，并可按订单重算终态金额
+SELECT order_id, COUNT(*) AS payment_rows, SUM(paid_cents) AS paid_total
+FROM payments_demo
+WHERE status = &#x27;SUCCESS&#x27;
+GROUP BY order_id
+ORDER BY order_id;
+COMMIT;</code></pre></div>
+<p>预期输出包含 <code>ORD-1002</code> 的 <code>payment_rows=2</code>、<code>paid_total=8000</code>；再次执行后行数与金额不变。</p>
+<h4 class="sub-h4">Lv3｜准上线加固清单（Production Readiness Gate）</h4>
+<ul><li class="task-item"><label><input type="checkbox" /> <span><strong>配置隔离</strong>：连接串、Wallet 目录和账号来自环境变量或安全配置，源码与日志不保存明文口令。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>可观测</strong>：对账任务输出 <code>request_id</code>、批次号、处理行数、差异金额与耗时，日志对姓名、证件号脱敏。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>稳定性</strong>：批量提交设大小上限，网络瞬断按幂等键重试；长查询设置资源组/超时，维护窗口外自动止损。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>安全底线</strong>：应用账号只授予必需表权限，禁用共享高权限账号；SQL 全部绑定变量，审计表记录操作人和变更原因。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>备份恢复</strong>：使用 RMAN 全量加归档日志，定期在隔离环境做时间点恢复验证；备份文件加密并异地保留。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>交付回滚</strong>：DDL 变更按“扩展→迁移→切换→收缩”分开发布，失败时保留旧列并支持应用回退。</span></label></li></ul>
+<p><strong>可测验收</strong>：① 重复执行幂等入库 10 次，记录行数与 <code>paid_total</code> 均不增长；② 从练习库制造一笔差异后，报表准确列出订单号、应收、实收和差额。</p>
+<p>简历量化表述：设计 Oracle 对账与幂等入库链路，覆盖整单差额、退款过滤和重复提交场景，10 次重试保持 0 条重复流水。</p>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
@@ -661,28 +757,28 @@ SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, &#x27;BASIC +COST&#x27;));</c
 <p>不要照搬 MySQL 的限制语法、反引号或“空字符串就是 NULL”的假设；Oracle 中空字符串与 NULL、标识符长度与分页都需按官方版本文档确认。小表不需要为了让数据库“更专业”而上分区、物化视图和并行；这些会增加许可、空间与运维成本。分页可改用数据库支持的标准行限制，复杂历史报表再考虑窗口函数或分析查询，不用嵌套 <code>ROWNUM</code> 猜测执行顺序。数据迁移先处理字符集、时区、日期精度、默认值和大小写对象名，不能只导 DDL 就称完成。管理员的备份、闪回与高可用特性也不替代应用幂等和输入校验。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-771" class="sub-h3">一、核心实战 3 条要点</h3>
+<h3 id="sec-7-905" class="sub-h3">一、核心实战 3 条要点</h3>
 <ol><li>牢记 Oracle 三项差异：空串 <code>&#x27;&#x27;</code> 即 <code>NULL</code>（用 <code>IS NULL</code>）、<code>DATE</code> 含时分秒（整天查询用左闭右开范围）、建表对象名不加双引号。</li><li>高并发 OLTP 强制使用绑定变量（<code>:var</code>），杜绝拼字面量 SQL 引发硬解析风暴与 SQL 注入。</li><li>操作前核对当前容器是业务 <code>PDB</code>；金额列统一使用 <code>NUMBER(p, s)</code>；生产备份依赖 <code>RMAN</code> + <code>ARCHIVELOG</code> 并定期演练恢复。</li></ol>
-<h3 id="sec-7-776" class="sub-h3">二、常见问题排查顺序</h3>
+<h3 id="sec-7-910" class="sub-h3">二、常见问题排查顺序</h3>
 <ol><li>查不到业务表 → <code>SHOW CON_NAME;</code> 核对是否误连 <code>CDB$ROOT</code>。</li><li>CPU 飙升 / Shared Pool 告急 → 查 <code>v$sql</code> 硬解析与 <code>v$session</code> 锁等待。</li><li>慢 SQL 退化 → 检查统计信息（<code>LAST_ANALYZED</code>）与 <code>DBMS_XPLAN.DISPLAY_CURSOR</code> 真实计划。</li></ol>
-<h3 id="sec-7-781" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-7-915" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li>Oracle SQL Developer / VS Code 扩展 / DataGrip：图形管理、调试 PL/SQL 与查看执行计划。</li><li><code>DBMS_XPLAN.DISPLAY_CURSOR</code>：对比预估行数（E-Rows）与真实行数（A-Rows）。</li><li>RMAN / AWR 报告：备份恢复与性能体检核心工具。</li></ul>
 <blockquote class="callout"><strong>组合流程</strong>：确认 <code>CON_NAME</code> 与 Schema → 强制绑定变量 <code>:p_id</code> → 慢 SQL 看 <code>DBMS_XPLAN.DISPLAY_CURSOR</code>。</blockquote>
-<h3 id="sec-7-789" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-923" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>UTF-8</code></strong></td><td>Unicode Transformation Format 8-bit</td><td>全球通用文字编码，保存文本和代码默认选它防中文乱码</td></tr><tr><td><strong><code>OLTP</code></strong></td><td>Online Transaction Processing</td><td>交易型数据库：扛下单/扣款等高频小事务</td></tr><tr><td><strong><code>MVCC</code></strong></td><td>Multi-Version Concurrency Control</td><td>多版本并发控制：让读写尽量互不阻塞</td></tr><tr><td><strong><code>LTS</code></strong></td><td>Long-Term Support</td><td>长期支持稳定版，生产项目优先选它</td></tr><tr><td><strong><code>ERP</code></strong></td><td>Enterprise Resource Planning</td><td>企业资源计划系统：打通财务/采购/库存/生产</td></tr><tr><td><strong><code>RPO</code></strong></td><td>Recovery Point Objective</td><td>灾备时最多允许丢多久的数据</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>SQL</code></strong></td><td>Structured Query Language</td><td>结构化查询语言：跟关系型数据库查数改数的通用语言</td></tr><tr><td><strong><code>SQLite</code></strong></td><td>SQLite</td><td>免装服务器的单文件轻型数据库</td></tr><tr><td><strong><code>MySQL</code></strong></td><td>MySQL</td><td>最常用的开源关系型数据库之一</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr><tr><td><strong><code>PostgreSQL</code></strong></td><td>PostgreSQL</td><td>功能极强的开源关系型数据库</td></tr><tr><td><strong><code>Docker</code></strong></td><td>Docker</td><td>容器工具：把程序和依赖打成标准盒子，换机器也能稳跑</td></tr></tbody></table></div>
-<h3 id="sec-7-809" class="sub-h3">精通级毕业验收项目与交付标准（Oracle 数据库零基础到企业级实战：23ai / 19c 与 PL/SQL）</h3>
+<h3 id="sec-7-943" class="sub-h3">精通级毕业验收项目与交付标准（Oracle 数据库零基础到企业级实战：23ai / 19c 与 PL/SQL）</h3>
 <ul><li><strong>综合实战任务</strong>：针对一张典型业务表完成建模、索引设计、执行计划解读与备份恢复演练。核心检验术语：<code>UTF-8</code>、<code>OLTP</code>、<code>MVCC</code>、<code>LTS</code>。</li><li><strong>安全与边界红线</strong>：线上改表与删改前先核对 WHERE 条件并在低峰期留回滚方案。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td><code>EXPLAIN</code> 无意外全表扫描，真实在临时库完成一次备份→恢复核对</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>盲目加冗余索引拖慢写入，或从没实际测过备份文件能不能恢复</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-8"><h2>专题精修：Oracle / MySQL / PostgreSQL 方言的关键判据与可复现验收</h2></section>
-<h3 id="sec-8-822" class="sub-h3">现行基线</h3>
+<h3 id="sec-8-956" class="sub-h3">现行基线</h3>
 <ul><li>使用当前受支持 Oracle Database 与官方客户端；方言比较以各数据库官方 SQL 参考为准。</li></ul>
-<h3 id="sec-8-826" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-8-960" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>别名标准使用双引号而非单引号；FULL OUTER JOIN 在 Oracle 与 PostgreSQL 原生支持，MySQL 需组合查询。</li><li>Oracle 格式化用 TO_CHAR，MySQL 用 FORMAT 或 DATE_FORMAT；不要把 MySQL FORMAT(x,2) 照搬进 Oracle。</li><li>Oracle 默认 READ COMMITTED，MySQL InnoDB 默认 REPEATABLE READ；UNDO/Redo/MVCC 职责不同，不能用“MVCC 等于无锁”概括。</li></ul>
-<h3 id="sec-8-832" class="sub-h3">易混概念对照</h3>
+<h3 id="sec-8-966" class="sub-h3">易混概念对照</h3>
 <div class="table-wrap"><table><thead><tr><th>易混概念 A</th><th>易混概念 B</th><th>核心区别</th><th>实战取舍</th></tr></thead><tbody><tr><td>双引号</td><td>单引号</td><td>双引号是标准标识符，单引号是字符串；Oracle 与 PostgreSQL 都遵循这一点</td><td>别名报错先核对引号</td></tr><tr><td>UNDO</td><td>REDO</td><td>UNDO 支持回滚和读旧版本，REDO 支持变更重放与恢复</td><td>恢复故障时分别判断前滚与回滚职责</td></tr><tr><td>Oracle</td><td>MySQL 默认隔离</td><td>Oracle 默认 READ COMMITTED，MySQL InnoDB 默认 REPEATABLE READ</td><td>迁移前以实际查询结果确认</td></tr></tbody></table></div>
-<h3 id="sec-8-840" class="sub-h3">术语核对</h3>
+<h3 id="sec-8-974" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>ANSI SQL</td><td>American National Standards Institute SQL</td><td>标准 SQL 基线</td></tr><tr><td>UNDO</td><td>Oracle undo segment</td><td>保存旧版本支持事务回滚与读一致性</td></tr><tr><td>REDO</td><td>Oracle redo log</td><td>记录变更用于实例恢复与介质恢复</td></tr><tr><td>MVCC</td><td>Multi-Version Concurrency Control</td><td>Oracle 读一致性不阻塞写</td></tr><tr><td>TO_CHAR</td><td>Oracle conversion function</td><td>Oracle 日期或数值转字符串</td></tr><tr><td>READ COMMITTED</td><td>Oracle default isolation</td><td>语句级读一致性</td></tr></tbody></table></div>
-<h3 id="sec-8-851" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-8-985" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">方言边界</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ 方言边界                                                                       │
@@ -755,14 +851,13 @@ SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, &#x27;BASIC +COST&#x27;));</c
 │                                       ▼                                        │
 │ [输出] 未提交变更用 UNDO 回滚                                                  │
 └────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h3 id="sec-8-949" class="sub-h3">真实报错与修复</h3>
+<h3 id="sec-8-1083" class="sub-h3">真实报错与修复</h3>
 <ul><li><strong>ORA-00923: FROM keyword not found</strong>：检查方言函数与别名引号，不要照搬 MySQL 语法。</li><li><strong>ORA-08177: can't serialize access</strong>：串行化冲突需回滚并实现幂等重试，不能静默吞错。</li></ul>
 <blockquote class="callout callout-warning"><strong>安全与合规边界</strong>：只在授权测试库执行 DDL 和恢复演练；生产变更前备份与审批，不暴露监听器和管理口令。</blockquote>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "db_ora_v1", "total": 28, "doneKey": "db_ora_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

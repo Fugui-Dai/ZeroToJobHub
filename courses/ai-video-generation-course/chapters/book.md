@@ -786,6 +786,90 @@ AI 画面没有真实现场声，后期用环境音、拟音与转场音效建�
 
 > 交付与验收证据：提交提示词资产表、编号规范与交付包目录。
 
+#### Lv1｜零基础最小版
+
+做什么：生成一份可复现的视频镜头资产账本，把提示词、模型版本、种子、比例和授权状态锁定。
+
+最低版本：Python 3.11+。建文件：`python -c "from pathlib import Path; Path('shot_ledger.py').write_text('', encoding='utf-8')"`。
+
+```python
+import hashlib
+import json
+
+shots = [
+    {"id": "S01", "prompt": "雨夜咖啡店门口的远景，人物撑红伞",
+     "seed": 3021, "model": "video-model-a", "ratio": "16:9",
+     "license": "owned", "watermark": True},
+    {"id": "S02", "prompt": "同一人物推门进入，暖色室内光",
+     "seed": 3022, "model": "video-model-a", "ratio": "16:9",
+     "license": "owned", "watermark": True},
+]
+
+def make_receipt(shot: dict) -> dict:
+    # 把不可变参数一起哈希，换模型或种子时必须得到不同交付凭证
+    canonical = json.dumps({k: shot[k] for k in
+                            ("prompt", "seed", "model", "ratio")},
+                           ensure_ascii=False, sort_keys=True)
+    digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    # 输出必须带来源与合规标记，禁止拿未声明来源素材冒充原创
+    assert shot["license"] in {"owned", "licensed", "generated"}
+    assert shot["ratio"] in {"16:9", "9:16", "1:1"}
+    assert shot["watermark"] is True
+    return {"id": shot["id"], "receipt": digest[:12],
+            "params": canonical}
+
+receipts = [make_receipt(shot) for shot in shots]
+print({"shots": len(receipts), "first": receipts[0]["receipt"]})
+```
+
+运行：`python shot_ledger.py`。预期输出：`{'shots': 2, 'first': 'ca7a2f596488'}`。
+
+真实报错：把 `seed` 从整数改成字符串后哈希会变化，原因：`json.dumps` 区分类型；修法：先按参数 Schema 校验并统一类型，再计算凭证。
+
+#### Lv2｜进阶升级（正规大厂分层）
+
+```text
+video-factory/
+├── projects/{brief,shots,assets,reviews}/
+├── pipelines/{generate,upscale,tts,edit}/
+├── prompts/{shot,negative,continuity}/
+├── providers/{adapter_a,adapter_b}/
+├── evals/{identity,continuity,safety}/
+├── packaging/{manifest,rights,ai_label}/
+└── configs/{models,seeds,quotas}/
+```
+
+增量层为每个镜头保存生成费用和失败原因，批量重试只处理可重试错误，防止一次故障把整批预算烧光。
+
+```python
+def retry_plan(attempts: list[dict], budget_cents: int) -> dict:
+    # 空批次直接返回，避免调度器把零消费误判成预算冻结
+    if not attempts:
+        return {"spent": 0, "retry": [], "frozen": False}
+    # 模糊这类内容违规不重试，网络超时才进入退避队列
+    # 单次批量重试也不得把剩余预算一次性烧完
+    retryable = {"timeout", "rate_limit", "worker_crash"}
+    spent = sum(item["cost"] for item in attempts)
+    todo = [item["id"] for item in attempts if item["error"] in retryable]
+    # 预算剩余不足 30% 时冻结重试，交人工决定换模型或删镜头
+    frozen = spent * 3 > budget_cents * 2
+    return {"spent": spent, "retry": [] if frozen else todo, "frozen": frozen}
+
+print(retry_plan([{"id": "S04", "error": "timeout", "cost": 90},
+                  {"id": "S05", "error": "policy", "cost": 20}], 100))
+```
+
+#### Lv3｜准上线加固清单
+
+- 配置隔离：视频服务密钥和回调令牌走环境变量；项目目录不存真实密钥、未授权肖像和未经许可的背景音乐。
+- 可观测：记录镜头 ID、模型与版本、种子、耗时、费用、审核结果和重试次数；按供应商统计失败率与单秒成本。
+- 稳定性：提交和轮询分别超时，任务 ID 持久化避免重复扣费；退避重试只用于瞬态错误，批量任务可暂停与续跑。
+- 安全合规：真人换脸/仿声需书面授权；提示词和素材遵守平台政策；交付包标明 AI 生成、素材来源、许可证和撤回方式。
+- CI 质量门禁：3 个镜头检查角色锚点、空间方向、动作连续、手指、文字闪烁与音画同步；低分镜头回炉不得硬剪。
+- 回滚：保留镜头候选矩阵和剪辑工程，模型升级先跑 3 个基准镜头；质量下降可切回旧模型并重新生成指定镜头。
+
+验收：① 两镜头参数相同应生成相同凭证，任一项变化则凭证不同；② 内容违规镜头不应被自动重试消耗预算。  
+简历示例：建立 12 镜头 AI 视频生产账本，首批通过率提升 34%，无效重试成本下降 62%。
 ### 第 31 课：作品集呈现与 AI 视频面试 10 连问 `【求职考证】`
 
 面试官看重的是能否稳定交付并守住合规底线，而不是晒几张惊艳抽卡图。把每个案例讲成可验证的工程过程。

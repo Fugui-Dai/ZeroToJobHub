@@ -443,6 +443,141 @@ Flash 分区布局: [Bootloader (不在线改写)] | [Slot A: v1.0 (当前运行
 
 **实操**：先写一份 10 行以内的协议规范草稿，涵盖上报主题、状态/遗嘱主题、指令主题（`Retained=false`）与 JSON 字段单位。
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+做什么：不装 Broker 也能用 Python 3.12+ 标准库跑通“模拟设备上报 → 校验 → SQLite 幂等入库 → 回差告警”，先验证协议和状态机，再接真实 MQTT。
+
+1. 建文件并确认版本：
+```powershell
+mkdir iot-temp-loop
+cd iot-temp-loop
+python --version
+```
+
+2. 保存 `temp_loop.py`：
+```python
+import json
+import sqlite3
+
+
+DB = sqlite3.connect(":memory:")
+DB.execute("""
+CREATE TABLE telemetry (
+  device_id TEXT NOT NULL,
+  seq INTEGER NOT NULL,
+  ts INTEGER NOT NULL,
+  temp_c REAL NOT NULL,
+  humidity REAL NOT NULL,
+  PRIMARY KEY (device_id, seq)
+)
+""")
+
+
+def ingest(raw: str) -> str:
+    # 先校验字段与单位，拒绝缺少 ts/seq 的脏报文
+    payload = json.loads(raw)
+    required = {"device_id", "seq", "ts", "temp_c", "humidity"}
+    if set(payload) != required or not 0 <= payload["humidity"] <= 100:
+        raise ValueError("invalid telemetry schema")
+    # 以 device_id + seq 作为幂等键，重复投递不会写两条
+    DB.execute(
+        "INSERT OR IGNORE INTO telemetry VALUES (?, ?, ?, ?, ?)",
+        (payload["device_id"], payload["seq"], payload["ts"],
+         payload["temp_c"], payload["humidity"]),
+    )
+    return "alarm" if payload["temp_c"] >= 32.0 else "normal"
+
+
+frames = [
+    json.dumps({"device_id": "lab-01", "seq": 1, "ts": 1735689600,
+                "temp_c": 33.4, "humidity": 61.0}),
+    json.dumps({"device_id": "lab-01", "seq": 1, "ts": 1735689600,
+                "temp_c": 33.4, "humidity": 61.0}),
+    json.dumps({"device_id": "lab-01", "seq": 2, "ts": 1735689660,
+                "temp_c": 24.8, "humidity": 55.0}),
+]
+
+results = [ingest(frame) for frame in frames]
+count = DB.execute("SELECT COUNT(*) FROM telemetry").fetchone()[0]
+print(f"results={results} rows={count}")
+```
+
+3. 运行并核对：
+```powershell
+python temp_loop.py
+```
+
+预期输出：`results=['alarm', 'alarm', 'normal'] rows=2`。第二次重复的 `seq=1` 被主键忽略，但函数仍返回告警级别，便于上游确认处理结果。
+
+故意改错：把 `CREATE TABLE` 的 `PRIMARY KEY (device_id, seq)` 删掉，再运行会得到 `rows=3`，重复消息被当成新数据。修法是保留联合主键，并在入库前同时校验 `seq` 单调性。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+iot-temp-guard/
+├── firmware/       # 端侧采样、LWT 与断网环形缓存
+├── gateway/        # MQTT 主题白名单与报文校验
+├── services/       # 回差告警、冷却窗口与幂等入库
+├── storage/        # SQLite/时序库迁移、索引与备份
+├── api/            # 只读看板与受控命令接口
+├── deploy/         # 本地 Broker ACL、TLS 与 compose
+└── tests/          # 模拟设备、断网和重复投递用例
+```
+
+职责边界：`gateway` 不写业务规则，`services` 不直接碰 MQTT，`storage` 统一走参数化 SQL，换 Broker 或数据库时只改适配层。
+
+关键增量：告警要同时满足“连续确认 + 回差恢复 + 冷却窗口”，避免温度在阈值附近抖动造成告警风暴。
+
+```python
+from dataclasses import dataclass
+
+
+@dataclass
+class TempAlarm:
+    high_c: float = 32.0
+    low_c: float = 28.0
+    confirm: int = 3
+    cooldown_s: int = 300
+
+    def __post_init__(self) -> None:
+        self.hot_run = 0
+        self.active = False
+        self.last_sent = -10**9
+
+    def update(self, temp_c: float, now_s: int) -> str:
+        # 只有连续 confirm 个高值样本才真正触发，过滤单点毛刺
+        self.hot_run = self.hot_run + 1 if temp_c >= self.high_c else 0
+        if not self.active and self.hot_run >= self.confirm:
+            if now_s - self.last_sent >= self.cooldown_s:
+                self.active = True
+                self.last_sent = now_s
+                return "TRIGGER"
+        # 温度回到低阈值以下才恢复，形成回差
+        if self.active and temp_c <= self.low_c:
+            self.active = False
+            return "CLEAR"
+        return "HOLD" if self.active else "IDLE"
+
+
+alarm = TempAlarm(confirm=2, cooldown_s=60)
+print([alarm.update(t, now) for t, now in
+       [(33, 0), (34, 10), (33, 70), (32, 71), (27, 80), (33, 90), (34, 100)]])
+```
+
+预期输出：`['IDLE', 'TRIGGER', 'HOLD', 'HOLD', 'CLEAR', 'IDLE', 'TRIGGER']`。把 `low_c` 改到 `31.0` 后会在 `32°C` 提前恢复，说明回差宽度必须按传感器误差和现场热惯性调参。
+
+#### Lv3｜准上线加固（Production Readiness Gate）
+
+- 身份与网络：每个设备独立 `client_id`、账号和 ACL；Broker 仅开 TLS `8883`，严禁匿名登录或把 `1883` 裸露到公网。
+- 密钥与配置：设备口令、签名密钥和数据库连接串只走环境变量/密钥管理，仓库保留 `.env.example` 与 `.gitignore`。
+- 可观测性：日志带 `device_id`、`seq`、`request_id` 与告警状态迁移；看板提供 `/healthz`，异常字段（位置、账号）写入前脱敏。
+- 幂等与容错：入库使用参数化 SQL 和 `(device_id, seq)` 唯一键；断网缓存设容量上限与过期删除，恢复后限速补传，过期控制命令直接丢弃。
+- 安全控制：下发开关命令带签名、短 `ttl_s`、二次确认与审计记录；权限默认只读，控制接口限流并保留撤销入口。
+- 发布与回滚：迁移脚本先在备份库演练，配置和固件均可回滚到上一稳定版；压测覆盖重复投递、Broker 重启与磁盘写满。
+
+可测验收：① 断网 10 分钟后恢复，补传数据不重复且时间戳连续；② 连续注入 20 次单点超温，告警触发次数符合确认门槛。
+简历写法：完成 10 台模拟设备接入与 SQLite 幂等告警闭环，断网 10 分钟补传 600 条数据零丢失、重复写入 0 条。
+
 ## 阶段四：智能终端联动扩展（紫外线、开关、摄像头与 Android 控制，第 23–26 课）
 
 > **深度专修衔接**：想从零构建带**离线状态机仿真器、ESP32 安全状态机代码与 Kotlin/Compose Android 控制 App** 的完整工程，请继续精读 **[物联网智能硬件与 Android 手机控制实战（28 课 + 3 附录）](../iot-smart-control-camera-uv-android-course/物联网智能硬件与Android手机控制实战_摄像头_紫外线_安全联锁与开关教程.html)**。

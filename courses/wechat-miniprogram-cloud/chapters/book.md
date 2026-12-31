@@ -307,6 +307,127 @@ miniprogram-ci 可在授权后自动化上传/预览/构建 npm 等，私钥只�
 毕业标准是用户能完成真实闭环，服务端保证身份/时间/幂等/一致，分包与 setData 有性能证据，隐私/消息/分享合规，发布前有真机、自动化和人工验收并能回滚。
 </details>
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+**做什么**：用用户身份、习惯编号和北京时间日期生成唯一打卡主键，保证同一习惯当天重复点击只落一条记录。
+
+最低版本：`Node.js 22 LTS` 与微信开发者工具稳定版（以官方最新文档为准）。建目录并创建文件：
+
+```bash
+mkdir habit-core && cd habit-core
+```
+
+完整代码 `checkin-core.mjs`：
+
+```js
+import assert from "node:assert/strict";
+
+const HABIT_ID = /^[a-z0-9_-]{3,32}$/;
+
+export function shanghaiDay(now = new Date()) {
+  // 云端服务器可能使用 UTC，统一转成东八区日期避免 0 点附近串日
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(now);
+}
+
+export function buildCheckin({ openid, habitId, now = new Date() }) {
+  if (!openid || typeof openid !== "string") {
+    throw new Error("openid required from server context");
+  }
+  // 习惯编号只允许稳定字符，防路径与查询键注入
+  if (!HABIT_ID.test(habitId)) throw new Error("invalid habitId");
+  const localDay = shanghaiDay(now);
+  return {
+    _id: `${openid}:${localDay}:${habitId}`,
+    openid,
+    habitId,
+    localDay,
+    createdAt: now.toISOString(),
+  };
+}
+
+const first = buildCheckin({
+  openid: "user-demo", habitId: "read-20m", now: new Date("2026-12-31T00:30:00Z"),
+});
+const second = buildCheckin({
+  openid: "user-demo", habitId: "read-20m", now: new Date("2026-12-31T00:45:00Z"),
+});
+// 主键相同使数据库唯一约束生效，网络重试不会制造第二次打卡
+assert.equal(first._id, second._id);
+console.log(JSON.stringify({ id: first._id, day: first.localDay, duplicateBlocked: true }));
+```
+
+运行命令：`node checkin-core.mjs`
+
+预期输出：
+
+```json
+{"id":"user-demo:2026-12-31:read-20m","day":"2026-12-31","duplicateBlocked":true}
+```
+
+**故意改错**：把主键中的 `localDay` 删掉，同一天连续打卡会出现两个不同 `_id`；原因是幂等键没有覆盖“用户 + 日期 + 习惯”；修法：恢复 `localDay` 并给习惯订阅集合也建对应唯一键。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+habit-miniapp/
+├── miniprogram/
+│   ├── app.{js,json,wxss}
+│   ├── pages/{today,history,stats}/
+│   ├── services/{cloud,storage,session}.js
+│   └── components/habit-row/
+├── cloudfunctions/{checkin,summary}/
+├── shared/contracts.js
+├── tests/                     # 云函数纯逻辑测试，不进主包
+└── docs/data-model.md
+```
+
+| 层 | 负责什么 | 约束 |
+|---|---|---|
+| 页面层 | 只展示状态和发出动作 | 不直接拼 `openid` 或写数据库 |
+| 服务层 | 统一云函数调用与错误映射 | 传输层失败不覆盖本地草稿 |
+| 云函数层 | 身份、时间、幂等、聚合 | 不信任客户端传来的身份与汇总值 |
+
+关键增量 `cloudfunctions/checkin/index.js`：身份取服务端上下文，冲突返回既有结果。
+
+```js
+const cloud = require("wx-server-sdk");
+const { buildCheckin } = require("../../shared/contracts");
+
+cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
+const db = cloud.database();
+
+exports.main = async (event) => {
+  try {
+    // openid 只能取微信调用上下文，绝不采用 event.openid
+    const { OPENID } = cloud.getWXContext();
+    const doc = buildCheckin({
+      openid: OPENID,
+      habitId: String(event.habitId || ""),
+      now: new Date(),
+    });
+    await db.collection("checkins").add({ data: doc });
+    return { ok: true, created: true, id: doc._id };
+  } catch (error) {
+    const duplicate = String(error.message).includes("duplicate key");
+    // 重复键代表重试成功到账，返回幂等结果而不是把 UI 引向报错重试死循环
+    if (duplicate) return { ok: true, created: false };
+    return { ok: false, code: "CHECKIN_REJECTED" };
+  }
+};
+```
+
+#### Lv3｜准上线加固门禁（5 项）
+
+- **身份与数据规则**：所有集合按 `_openid` 建安全规则，云函数从 `getWXContext()` 取身份；客户端日期只作展示，服务端用东八区重新生成幂等键。
+- **隐私与提醒**：首次进入展示隐私指引，仅用户主动点击后申请订阅消息；不索取无关相册/位置权限，用户注销时删除云端记录与本地缓存。
+- **性能与分包**：主包压缩后控制在 2 MB 内，统计与历史图表放分包并启用按需注入；列表一次读取受限字段，避免整表拉取和频繁 `setData`。
+- **弱网与一致性**：本地草稿按用户隔离，提交锁防连点；云函数超时、冲突和配额错误有可恢复提示，断网重试仍由唯一主键兜底。
+- **CI 与发布回滚**：提交前检查采集边界、包体与云函数依赖；灰度版本先验证索引、隐私弹窗和订阅拒绝路径，异常时回退体验版并保留旧云函数版本。
+- **可测验收**：① 同一账号同一天连点 10 次仅 1 条打卡，换账号后互不可见；② 关闭网络后再恢复，草稿不丢且重试只确认一次；主包与分包合计不超平台当前上限。
+- 简历量化句：上线习惯打卡小程序，服务端幂等覆盖 100 次重复点击，首屏数据包缩减 45%，提醒与隐私拒绝路径测试通过率 100%。
+
 ### 第 32 课：面试、作品集与上线后维护`【核心必学】`
 作品集讲清场景/角色/架构取舍/数据与权限/性能/失败/测试和线上结果，不只贴截图；面试准备围绕双线程/setData、主包分包、云函数信任边界、数据库规则/索引/事务、登录/隐私/订阅、真机和拒审复盘。上线后用反馈、日志、云资源用量、审核/基础库变更定期维护，记录事故与迁移；不要宣称未经真机与线上数据证明的性能/商业结果。
 

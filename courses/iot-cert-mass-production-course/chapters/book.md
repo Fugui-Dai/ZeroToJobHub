@@ -524,6 +524,115 @@ DEV26120003,B202612A,rev-b,2026-12-01,142.0,3180,,1.0.2,FAIL,E_CURR_HIGH,
 
 **检查项**：用上述模板为你规划中的硬件项目逐项打分，标记出当前最薄弱的 3 个阻塞风险并排定验证日程。
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+做什么：用 Python 3.12+ 把 NPI 评审单变成不可口头放行的门禁脚本：任一强制项失败、阻塞项未关闭或条件放行缺少责任人与日期，都必须输出 `NO_GO`。
+
+1. 建文件并确认版本：
+```powershell
+mkdir npi-gate-lab
+cd npi-gate-lab
+python --version
+```
+
+2. 保存 `npi_gate.py`：
+```python
+REQUIRED = (
+    "compliance", "safety", "emc", "rf", "ip",
+    "reliability", "dfm", "fct", "trace", "cost",
+)
+
+
+def evaluate(items: dict[str, bool], blockers: list[str],
+             conditional: list[dict]) -> tuple[str, list[str]]:
+    reasons: list[str] = []
+    # 十项强制检查缺一不可，任何一项未关闭都禁止MP放行
+    for key in REQUIRED:
+        if not items.get(key, False):
+            reasons.append(f"item:{key}")
+    # 阻塞项没有关闭记录时，即使其他项全绿也必须NO_GO
+    if blockers:
+        reasons.append(f"blockers:{len(blockers)}")
+    # 条件放行必须写清责任人和关闭日期，不能只写“尽快”
+    for row in conditional:
+        if not row.get("owner") or not row.get("due"):
+            reasons.append(f"conditional:{row.get('name', 'unknown')}")
+    return ("GO" if not reasons else "NO_GO"), reasons
+
+
+items = {key: True for key in REQUIRED}
+items["emc"] = False
+conditional = [{"name": "外壳第二供方", "owner": "", "due": ""}]
+verdict, reasons = evaluate(items, ["EMC辐射余量未复测"], conditional)
+print(f"verdict={verdict} reasons={reasons}")
+```
+
+3. 运行：
+```powershell
+python npi_gate.py
+```
+
+预期输出：`verdict=NO_GO reasons=['item:emc', 'blockers:1', 'conditional:外壳第二供方']`。三类缺口同时被列出，评审会必须逐项指派责任人和日期后才能重新评估。
+
+故意改错：把 `evaluate` 改成只看 `all(items.values())` 并忽略 `blockers`，脚本会错误输出 `GO`。报错现象是带阻塞项也显示可投产，原因是把条件放行当成默认通过；修法是保留强制项、阻塞项、责任人和日期三重校验，并保存每次评估快照。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+iot-npi-release/
+├── compliance/    # 目标市场、证书编号与有效期台账
+├── design/        # 原理图、PCB、BOM、二供与 DFM
+├── test/          # FCT 治具、限值与不良品隔离
+├── traceability/  # UID 烧录、MES 追溯与标签
+├── reliability/   # 高低温、跌落、老化与 EOL
+├── release/       # 评审单、阻塞项与签字记录
+└── docs/          # 铭牌、QSG、RMA 与停服方案
+```
+
+职责边界：研发负责 BOM/DFM 证据，质量负责 FCT 限值与不良隔离，合规负责证书台账，项目经理只能在所有阻塞项关闭后签发放行；任何角色都不能用聊天记录替代受控文件。
+
+关键增量：FCT 治具先做电压窗口和密钥写入门禁，只允许把 UID 摘要写入追溯表，禁止把明文密钥写进 CSV。
+
+```python
+import hashlib
+
+
+class FctGate:
+    def __init__(self, min_mv: int = 3000, max_mv: int = 3600) -> None:
+        self.min_mv = min_mv
+        self.max_mv = max_mv
+
+    def check(self, uid: str, voltage_mv: int, secret_write: bool) -> str:
+        # 超出3.3V安全窗口立即判不良，禁止继续上电测试
+        if not self.min_mv <= voltage_mv <= self.max_mv:
+            return "FAIL_VOLTAGE"
+        # 追溯表只允许保存UID摘要，禁止写入明文密钥
+        if secret_write:
+            return "FAIL_SECRET"
+        return hashlib.sha256(uid.encode()).hexdigest()[:16]
+
+
+gate = FctGate()
+digest = gate.check("SN-2026-0001", 3300, False)
+print(gate.check("SN-2026-0001", 3900, False))
+print(gate.check("SN-2026-0001", 3300, True))
+print(f"uid_hash_len={len(digest)}")
+```
+
+预期输出：`FAIL_VOLTAGE`、`FAIL_SECRET`、`uid_hash_len=16`。把电压上限临时放宽到 3900 虽能通过，但会烧坏 3.3V 器件；修法是按板上器件绝对最大值设定窗口并让治具硬件限流兜底。
+
+#### Lv3｜准上线加固（Production Readiness Gate）
+
+- 合规台账：按目标市场逐项核对 CCC、SRRC、CTA、CE-RED、FCC、BQB、RoHS、UN38.3 等要求，证书编号、实验室报告和有效状态以官方最新公告为准；不得编造证书号或把摸底报告当正式认证。
+- 安规与 EMC：强弱电爬电距离/电气间隙、隔离槽、Y 电容与外置适配器 3C 由安规复核；CE/RE/ESD 整改器件固化到正式 PCB/BOM，PCN 变更必须重新评估并保留余量记录。
+- 射频与结构：天线 Keep-out、装壳后 RSSI/TRP/TIS 与电池/金属件避让验证通过；IP 密封圈压缩、格兰头、透气阀、滴水弯按设计验证，跌落振动与高低温老化记录可追溯。
+- 产测与安全：FCT 治具具备短路保护、低压限流、量程校验和不良品隔离；调试口出厂关闭或加认证保护，一机一密写入安全芯片，明文密钥不落盘、不进 CSV，固件签名并可回滚。
+- 追溯与标签：MES/CSV 记录 UID、板号、固件版本、测试时间和不良代码，铭牌法定标识完整，二维码不含明文密码；包装、QSG 与保修信息核对无误后才能入库。
+- 放行与售后：阻塞项必须有责任人和关闭日期，电子签字与评审快照归档；RMA 故障码字典、备机率、EOL 停服与本地降级方案提前确认，首批出货后跟踪早期失效率和批次异常。
+
+可测验收：① 模拟 1 个阻塞项未关闭时评审脚本稳定输出 `NO_GO`，关闭并补全责任人/日期后才输出 `GO`；② 100 台试产机 UID 追溯 100% 可查、明文密钥记录为 0 条。
+简历写法：主导 100 台 IoT 样机 NPI 放行与 FCT 门禁，建立 10 项强制评审和 UID 追溯，试产直通率提升至 96%、明文密钥泄露记录保持 0 条。
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

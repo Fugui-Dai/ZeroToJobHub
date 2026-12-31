@@ -604,6 +604,160 @@ int main() {
 
 ---
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：先在主机验证双 VM 共享内存的单写单读环形队列与 CPU/内存分区准入规则，再给出 QNX guest、AUTOSAR CP/AP 的证据目录；真实 QNX 启动与一芯多屏需授权板卡实测。
+
+**Lv1｜零基础最小版（C++17 主机模型；本机无 g++/QNX SDK，未实机编译）**
+
+1. **建目录与最低版本**：安装支持 C++17 的 clang++/g++ 与官方 QNX SDP 8（板端另备）。执行：
+   - Windows PowerShell：`New-Item -ItemType Directory -Force qnx-dualvm\vipc; Set-Location qnx-dualvm`
+   - macOS/Linux：`mkdir -p qnx-dualvm/vipc && cd qnx-dualvm`
+2. **写入完整代码**：保存为 `vipc/vipc_ring.cpp`，以下 64 行只依赖 C++ 标准库，模拟 guest 到 host 的固定容量 VIPC 队列：
+
+```cpp
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <iostream>
+#include <vector>
+struct Frame {
+    std::uint32_t seq = 0;
+    std::array<std::uint8_t, 16> data{};
+    std::uint32_t checksum = 0;
+};
+std::uint32_t fnv1a(const Frame& frame) {
+    std::uint32_t hash = 2166136261u;
+    for (std::uint8_t byte : frame.data) {
+        hash ^= byte;
+        hash *= 16777619u;
+    }
+    return hash;
+}
+class VipcRing {
+ public:
+    explicit VipcRing(std::size_t capacity) : capacity_(capacity), slots_(capacity) {}
+    bool push(const Frame& input) {
+        // 先判满再写，满队列返回背压，绝不让生产者覆盖尚未消费的帧。
+        if (size_ == capacity_) return false;
+        Frame frame = input;
+        frame.checksum = fnv1a(frame);
+        // at() 保留边界检查，便于故意移除容量门禁时看到真实越界异常。
+        slots_.at(tail_) = frame;
+        tail_ = (tail_ + 1) % capacity_;
+        ++size_;
+        return true;
+    }
+    bool pop(Frame& output) {
+        if (size_ == 0) return false;
+        output = slots_[head_];
+        head_ = (head_ + 1) % capacity_;
+        --size_;
+        // 消费者重算校验和，能识别共享内存被写坏或只写了一半的帧。
+        return output.checksum == fnv1a(output);
+    }
+ private:
+    std::size_t capacity_;
+    std::size_t head_ = 0;
+    std::size_t tail_ = 0;
+    std::size_t size_ = 0;
+    std::vector<Frame> slots_;
+};
+int main() {
+    VipcRing ring(64);
+    std::uint32_t ok = 0;
+    for (std::uint32_t seq = 0; seq < 1000; ++seq) {
+        Frame input{}; input.seq = seq;
+        for (std::size_t i = 0; i < input.data.size(); ++i) {
+            input.data[i] = static_cast<std::uint8_t>((seq + i) & 0xffu);
+        }
+        if (!ring.push(input)) return 1;
+        Frame output{}; if (!ring.pop(output) || output.seq != seq) return 2;
+        if (output.checksum == fnv1a(output)) ++ok;
+    }
+    VipcRing tiny(1); Frame one{};
+    bool first = tiny.push(one);
+    bool second = tiny.push(one);
+    std::cout << "frames=1000 checksum_ok=" << ok
+              << " overflow_rejected=" << (first && !second) << '\n';
+}
+```
+
+3. **运行命令与预期输出**：执行 `clang++ -std=c++17 vipc/vipc_ring.cpp -O2 -o vipc_ring && ./vipc_ring`，预期输出：
+`frames=1000 checksum_ok=1000 overflow_rejected=1`
+4. **真实报错与修法**：把 `VipcRing ring(64)` 改成 `VipcRing ring(0)` 并删掉 `if (size_ == capacity_) return false;` 后，`slots_.at(tail_)` 会抛 `std::out_of_range: vector::_M_range_check`，因为零槽位时写端已越界；修法是恢复容量检查并拒绝零容量构造，绝不覆盖未消费槽位。
+
+**Lv2｜进阶升级（一芯双 VM 的 CPU/内存准入校验 + 标准分层）**
+
+目录树（≤72 列）：
+```text
+qnx-dualvm/
+├── config/{vm-cluster.yaml,vm-guest.yaml,vdev-tree.dtsi}
+├── vipc/include/{Ring.h,Protocol.h}
+├── vipc/src/{producer.cpp,consumer.cpp}
+├── autosar/{cp-arxml,ap-manifest}/
+├── host_checks/{ring.cpp,partition_gate.cpp}
+├── evidence/{boot.log,vdev.log,aspi-trace.json}
+└── scripts/{build.sh,accept.sh}
+```
+
+在 `host_checks/partition_gate.cpp` 增加 40 行，启动前拒绝 CPU 重叠、内存重叠或非 2MB 对齐的 VM 配置：
+```cpp
+#include <cstdint>
+#include <iostream>
+#include <vector>
+
+struct VmSpec {
+    const char* name;
+    std::uint32_t cpu_mask;
+    std::uint64_t mem_base;
+    std::uint64_t mem_size;
+};
+
+bool overlaps(const VmSpec& a, const VmSpec& b) {
+    const std::uint64_t a_end = a.mem_base + a.mem_size;
+    const std::uint64_t b_end = b.mem_base + b.mem_size;
+    // CPU 核绑定和物理内存区间任意一项重叠，都会破坏 VM 间隔离。
+    return (a.cpu_mask & b.cpu_mask) != 0 ||
+           (a.mem_base < b_end && b.mem_base < a_end);
+}
+
+bool validate(const std::vector<VmSpec>& specs) {
+    for (std::size_t i = 0; i < specs.size(); ++i) {
+        const auto& vm = specs[i];
+        if (vm.name == nullptr || vm.cpu_mask == 0 || vm.mem_size == 0) return false;
+        // 2MB 对齐让 Hypervisor 的第二阶段页表映射可预测，避免共享页误映射。
+        if ((vm.mem_base % (2ULL << 20)) != 0) return false;
+        for (std::size_t j = i + 1; j < specs.size(); ++j)
+            if (overlaps(vm, specs[j])) return false;
+    }
+    return true;
+}
+
+int main() {
+    std::vector<VmSpec> good = {
+        {"cluster", 0b011u, 0x80000000ULL, 512ULL << 20},
+        {"guest", 0b100u, 0xA0000000ULL, 512ULL << 20},
+    };
+    std::vector<VmSpec> bad = good;
+    // 同时制造 CPU 重叠和内存区间交叠，验证门禁不是因为单一字段偶然失败。
+    bad[1].cpu_mask = 0b001u;
+    bad[1].mem_base = 0x90000000ULL;
+    std::cout << "good=" << validate(good) << " overlap_rejected=" << (!validate(bad))
+              << " cpus=3 mem_mb=1024\n";
+}
+```
+宿主机运行 `clang++ -std=c++17 host_checks/partition_gate.cpp -o partition_gate && ./partition_gate` 的预期输出为 `good=true overlap_rejected=true cpus=3 mem_mb=1024`。AUTOSAR AP 服务只通过 SOME/IP/ASPI 代理访问数据，CP 分区不能跨 VM 直写内存；配置片段需在授权 QNX Hypervisor 板卡上验证，本机未编译、未启动 VM。
+
+**Lv3｜准上线加固**
+- **配置与密钥**：QNX 镜像签名、guest 启动令牌与 AUTOSAR 证书只放受控签名服务，仓库仅留 `.env.example` 与指纹；VM 名称、内存与 CPU 绑定写入版本化配置。
+- **日志、追踪与健康**：`boot_id/vm_id/trace_id` 贯穿 QNX、ASPI 与 SOME/IP；VIN 与位置脱敏；健康检查监控各 VM 心跳、vdev 队列水位与启动超时。
+- **稳定性**：VIPC 序号、校验与背压齐全，消息消费幂等；服务设请求超时与最大重试，收到停机信号先排空队列、通知 peer 再关闭 vdev。
+- **隔离与硬件安全**：CPU mask 与内存区间不可重叠，内存 2MB 对齐；只使用授权开发板与签名镜像，严禁关闭 Hypervisor 隔离、共享可写页或接入实车控制总线。
+- **CI 与回滚**：CI 跑 host ring/partition 用例、ARXML/IDL 静态检查与签名校验；发布保留上一版 QNX/guest 镜像，启动失败按授权流程自动切回已验证槽位。
+- **可测验收**：两 VM 绑核与内存不越界、单 VM 崩溃不拖垮对端；故障注入时恢复日志与耗时小于 10 秒，ASPI 请求成功率与隔离证据可复现。
+- **简历句**：完成 QNX/Linux 双 VM 隔离实验，资源越界 0 次，单 VM 故障恢复小于 10 秒，证据文档可复现。
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

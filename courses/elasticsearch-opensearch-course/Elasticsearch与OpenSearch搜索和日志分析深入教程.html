@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -67,7 +66,7 @@
 <hr />
 <section class="stage-banner" id="stage-1"><h2>阶段一：原理、Mapping 与中文分词（第 1–8 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 倒排索引原理与核心术语映射"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 倒排索引原理与核心术语映射</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>MySQL <code>WHERE title LIKE &#x27;%降噪%&#x27;</code> 无法利用 B+ 树前缀定位，只能逐行扫描。Elasticsearch 底层 Lucene 采用<strong>倒排索引（Inverted Index）</strong>建立“词项 → 文档 ID 列表”：好比书后索引页，想查“降噪”直接翻到页码列表 <code>[1, 2]</code>，不用从第 1 页读到最后一页。</p>
+<ul><li>MySQL <code>WHERE title LIKE &#x27;%降噪%&#x27;</code> 无法利用 B+ 树前缀定位，只能逐行扫描。</li><li>Elasticsearch 底层 Lucene 采用<strong>倒排索引（Inverted Index）</strong>建立“词项 → 文档 ID 列表”：好比书后索引页，想查“降噪”直接翻到页码列表 <code>[1, 2]</code>，不用从第 1 页读到最后一页。</li></ul>
 <p>在词典前挂内存 <strong><code>FST</code>（有限状态转换器）</strong> 压缩前缀加速词项定位，用 <strong><code>Roaring Bitmap</code></strong> 压缩文档 ID 集合并做快速交/并集，对数值、时间与地理范围使用 <strong><code>BKD 树</code></strong> 索引。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">正排（MySQL 行存储）          倒排索引（Lucene / ES）
 doc 1: 华为 降噪 耳机   ──▶    &quot;降噪&quot; ──▶ [doc 1, doc 2]   (Term Dictionary + Posting List)
@@ -98,6 +97,8 @@ curl -s -X POST &quot;http://localhost:9200/_analyze&quot; -H &#x27;Content-Type
 <figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/elasticsearch-opensearch-course/01-inverted-index-book.webp" data-ztjh-cap="搜索引擎倒排索引书本比喻"><img src="../../assets/illustrations/elasticsearch-opensearch-course/01-inverted-index-book.webp" alt="搜索引擎倒排索引书本比喻" loading="lazy" decoding="async" /><figcaption>搜索引擎倒排索引书本比喻</figcaption></figure>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 Mapping 设计与字段类型选型表"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> Mapping 设计与字段类型选型表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：Mapping 设计与字段类型选型表。</strong></p>
 <div class="table-wrap"><table><thead><tr><th>字段类型</th><th>是否分词</th><th>适用场景</th><th>注意事项</th></tr></thead><tbody><tr><td><code>text</code></td><td>是</td><td>标题、正文模糊搜索</td><td>不可直接用于精确聚合或排序</td></tr><tr><td><code>keyword</code></td><td>否</td><td>订单号、状态码、品牌、标签</td><td>精确过滤、排序与 <code>terms</code> 聚合（长文本配 <code>ignore_above</code>）</td></tr><tr><td><code>integer</code> / <code>long</code></td><td>否</td><td>金额“分”、计数、ID</td><td><strong>金额推荐整数“分”或 <code>scaled_float</code>，避免 <code>float</code> 浮点误差</strong></td></tr><tr><td><code>scaled_float</code></td><td>否</td><td>带固定小数位的数值（如 <code>scaling_factor: 100</code>）</td><td>底层以整数压缩存储，无浮点精度漂移</td></tr><tr><td><code>date</code></td><td>否</td><td>时间戳、发布时间</td><td>统一 ISO-8601 UTC 或 epoch millis</td></tr><tr><td><code>wildcard</code></td><td>否</td><td>订单号、链路 ID 等短字符串中缀/后缀匹配</td><td>索引略膨胀，不用于长正文</td></tr><tr><td><code>nested</code></td><td>内部独立</td><td>需保持对象内字段关联关系的 JSON 数组</td><td>防数组扁平化误匹配</td></tr><tr><td><code>flattened</code></td><td>否</td><td>不可控动态扩展 KV 属性</td><td>防 Mapping Explosion 字段爆炸</td></tr><tr><td><code>dense_vector</code></td><td>否</td><td>RAG 向量检索（HNSW）</td><td>评估开启 <code>int8_hnsw</code> 量化降内存</td></tr></tbody></table></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">PUT /products_v1
 {
@@ -254,7 +255,7 @@ curl -s -X POST &quot;http://localhost:9200/_analyze&quot; -H &#x27;Content-Type
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 向量混合检索：BM25 + kNN / dense_vector + RRF"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 向量混合检索：BM25 + <code>kNN / dense_vector</code> + <code>RRF</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<p>纯关键词漏掉语义同义表达（搜“安静坐地铁的耳机”漏掉“主动降噪”），纯向量容易丢失型号/错误码精确匹配（搜 <code>ERR_CONN_RESET</code> 召回一堆相似报错）。混合检索采用 <strong>BM25 + <code>dense_vector</code>（HNSW）+ <code>RRF</code>（倒数排名融合）</strong>：RRF 按名次倒数 <code>1 / (rank_constant + rank)</code> 求和，天然绕开 BM25 无界得分与余弦相似度 <code>[0, 1]</code> 尺度不可直接相加的难题。</p>
+<ul><li>纯关键词漏掉语义同义表达（搜“安静坐地铁的耳机”漏掉“主动降噪”），纯向量容易丢失型号/错误码精确匹配（搜 <code>ERR_CONN_RESET</code> 召回一堆相似报错）。</li><li>混合检索采用 <strong>BM25 + <code>dense_vector</code>（HNSW）+ <code>RRF</code>（倒数排名融合）</strong>：RRF 按名次倒数 <code>1 / (rank_constant + rank)</code> 求和，天然绕开 BM25 无界得分与余弦相似度 <code>[0, 1]</code> 尺度不可直接相加的难题。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">PUT /kb_chunks_v1
 {
   &quot;mappings&quot;: {
@@ -295,7 +296,7 @@ curl -s -X POST &quot;http://localhost:9200/_analyze&quot; -H &#x27;Content-Type
 }</code></pre></div>
 <h4 class="sub-h4">向量内存粗算参考（1,000 万条 × 1024 维，未计 HNSW 图边开销）</h4>
 <div class="table-wrap"><table><thead><tr><th>量化方式</th><th>单向量占用</th><th>1,000 万向量裸内存</th><th>适用建议</th></tr></thead><tbody><tr><td><code>float32</code>（<code>hnsw</code>）</td><td><code>4,096 B</code></td><td>~<code>38 GB</code></td><td>小规模高精度基准</td></tr><tr><td><code>int8_hnsw</code>（标量量化）</td><td><code>1,024 B</code></td><td>~<code>9.5 GB</code></td><td>主流生产默认（召回率损失通常极小）</td></tr><tr><td><code>bbq_hnsw</code>（二值量化）</td><td><code>128 B</code></td><td>~<code>1.2 GB</code></td><td>超大规模需配重排（版本支持以官方为准）</td></tr></tbody></table></div>
-<p>多租户知识库须把 <code>tenant_id</code> 放进 <strong><code>knn.filter</code> 预过滤</strong>，防止先算完全局 Top 20 再过滤导致本租户召回归零。注：上述 <code>retriever.rrf</code> 为 Elasticsearch 8.x/9.x 语法（OpenSearch 使用 <code>search_pipeline</code> + normalization processor，具体版本参数以各自官方文档为准）。</p>
+<ul><li>多租户知识库须把 <code>tenant_id</code> 放进 <strong><code>knn.filter</code> 预过滤</strong>，防止先算完全局 Top 20 再过滤导致本租户召回归零。</li><li>注：上述 <code>retriever.rrf</code> 为 Elasticsearch 8.x/9.x 语法（OpenSearch 使用 <code>search_pipeline</code> + normalization processor，具体版本参数以各自官方文档为准）。</li></ul>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：写入性能、分页与数据同步（第 9–15 课）</h2></section>
@@ -353,7 +354,7 @@ def safe_bulk_index(es: Elasticsearch, actions: list[dict], max_retries: int = 3
         pending = []  # 示意：实际应由原始 doc_id 映射回完整 action 后重发
         permanent_failed.extend(retryable)
     return permanent_failed</code></pre></div>
-<p><strong>易错点</strong>：<code>_bulk</code> 外层返回 HTTP <code>200 OK</code> 不代表全部文档写入成功，须检查响应 JSON 中的 <code>&quot;errors&quot;: true</code> 并逐条排查失败项（OpenSearch 对应使用 <code>opensearch-py</code> 客户端，勿混用 ES 8+ 客户端）。注意写 NDJSON 文件末尾必须保留一个换行符 <code>\n</code>，否则最后一条静默丢失或报解析错误。</p>
+<ul><li><strong>易错点</strong>：<code>_bulk</code> 外层返回 HTTP <code>200 OK</code> 不代表全部文档写入成功，须检查响应 JSON 中的 <code>&quot;errors&quot;: true</code> 并逐条排查失败项（OpenSearch 对应使用 <code>opensearch-py</code> 客户端，勿混用 ES 8+ 客户端）。</li><li>注意写 NDJSON 文件末尾必须保留一个换行符 <code>\n</code>，否则最后一条静默丢失或报解析错误。</li></ul>
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 深度分页：search_after + PIT 替代 from: 50000"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 深度分页：<code>search_after</code> + <code>PIT</code> 替代 <code>from: 50000</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
@@ -368,7 +369,7 @@ POST /_search
   &quot;sort&quot;: [ { &quot;price_cents&quot;: &quot;asc&quot; }, { &quot;_shard_doc&quot;: &quot;desc&quot; } ],
   &quot;search_after&quot;: [ 19900, 482 ]
 }</code></pre></div>
-<p>每次响应最后一条记录的 <code>&quot;sort&quot;</code> 数组原样作为下一页的 <code>&quot;search_after&quot;</code> 入参；导出结束后调用 <code>DELETE /_pit</code>（传入 <code>{&quot;id&quot;: &quot;...&quot;}</code>）及时释放快照引用，避免阻碍过期 Segment 合并回收磁盘。不通过无限调大 <code>index.max_result_window</code> 绕过保护。</p>
+<ul><li>每次响应最后一条记录的 <code>&quot;sort&quot;</code> 数组原样作为下一页的 <code>&quot;search_after&quot;</code> 入参；导出结束后调用 <code>DELETE /_pit</code>（传入 <code>{&quot;id&quot;: &quot;...&quot;}</code>）及时释放快照引用，避免阻碍过期 Segment 合并回收磁盘。 不通过无限调大 <code>index.max_result_window</code> 绕过保护。</li></ul>
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 禁用野生前导通配符 &#x27;*abc&#x27;"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 禁用野生前导通配符 <code>&#x27;*abc&#x27;</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
@@ -411,7 +412,7 @@ PUT /_cluster/settings
   表聚合 Worker] ──_bulk──▶ [ES 集群]
 ▲
 (定时按 updated_at 兜底对账)</code></pre></div>
-<p><strong>乱序覆盖防护（并发迟到消息）</strong>：异步消费写入时传递业务表 <code>version</code>（或毫秒 <code>updated_at</code>）并设 <code>version_type=external</code>，ES 只接受版本号严格更大的更新，自动拒绝更旧版本的迟到消息并返 <code>409 Conflict</code>（业务层视为幂等跳过）。同时统一使用源表主键作 ES <code>_id</code> 保证重放幂等。</p>
+<ul><li><strong>乱序覆盖防护（并发迟到消息）</strong>：异步消费写入时传递业务表 <code>version</code>（或毫秒 <code>updated_at</code>）并设 <code>version_type=external</code>，ES 只接受版本号严格更大的更新，自动拒绝更旧版本的迟到消息并返 <code>409 Conflict</code>（业务层视为幂等跳过）。 同时统一使用源表主键作 ES <code>_id</code> 保证重放幂等。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">PUT /products_v1/_doc/1001?version=1735200000500&amp;version_type=external
 {
   &quot;sku_code&quot;: &quot;XM5-BLK&quot;,
@@ -455,7 +456,7 @@ POST /products_v2/_search
     }
   }
 }</code></pre></div>
-<p>核心索引推荐设 <code>&quot;dynamic&quot;: &quot;strict&quot;</code>（拒绝未定义字段）或 <code>&quot;dynamic&quot;: false</code>（仅保存 <code>_source</code> 不建索引）。单索引字段总数硬上限默认 <code>1000</code>（<code>index.mapping.total_fields.limit</code>），不可控动态 KV 属性优先改用 <code>flattened</code> 或数组 <code>{k, v}</code> 模型。</p>
+<ul><li>核心索引推荐设 <code>&quot;dynamic&quot;: &quot;strict&quot;</code>（拒绝未定义字段）或 <code>&quot;dynamic&quot;: false</code>（仅保存 <code>_source</code> 不建索引）。</li><li>单索引字段总数硬上限默认 <code>1000</code>（<code>index.mapping.total_fields.limit</code>），不可控动态 KV 属性优先改用 <code>flattened</code> 或数组 <code>{k, v}</code> 模型。</li></ul>
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 日志场景降本：Data Stream + ILM"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 日志场景降本：<code>Data Stream</code> + <code>ILM</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
@@ -570,6 +571,7 @@ curl -s -X PUT &quot;http://localhost:9200/_all/_settings&quot; -H &#x27;Content
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 慢查询日志、断路器与 profile: true"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 慢查询日志、断路器与 <code>profile: true</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：慢查询日志、断路器与 profile: true。</strong></p>
 <div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">PUT /products_read/_settings
 {
   &quot;index.search.slowlog.threshold.query.warn&quot;: &quot;500ms&quot;,
@@ -580,7 +582,7 @@ curl -s -X PUT &quot;http://localhost:9200/_all/_settings&quot; -H &#x27;Content
   &quot;profile&quot;: true,
   &quot;query&quot;: { &quot;match&quot;: { &quot;title&quot;: &quot;无线降噪&quot; } }
 }</code></pre></div>
-<p>阅读 <code>profile</code> 输出重点关注 <code>breakdown.create_weight</code>、<code>advance</code> 与 <code>match</code> 耗时（单位纳秒）。常见断路器类型：<code>parent</code>（总堆内存 95% 保护）、<code>request</code>（单次请求聚合内存）、<code>fielddata</code>（误对 <code>text</code> 字段排序/聚合膨胀）。触发 <code>circuit_breaking_exception</code> 时定位并取消失控任务，勿盲目调大阈值：</p>
+<ul><li>阅读 <code>profile</code> 输出重点关注 <code>breakdown.create_weight</code>、<code>advance</code> 与 <code>match</code> 耗时（单位纳秒）。 常见断路器类型：<code>parent</code>（总堆内存 95% 保护）、<code>request</code>（单次请求聚合内存）、<code>fielddata</code>（误对 <code>text</code> 字段排序/聚合膨胀）。</li><li>触发 <code>circuit_breaking_exception</code> 时定位并取消失控任务，勿盲目调大阈值：</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 查看正在运行的搜索耗时任务并按 task_id 强制取消
 curl -s &quot;http://localhost:9200/_tasks?detailed=true&amp;actions=*search&quot;
 curl -s -X POST &quot;http://localhost:9200/_tasks/&lt;node_id&gt;:&lt;task_id&gt;/_cancel&quot;</code></pre></div>
@@ -637,6 +639,8 @@ POST /_snapshot/prod_s3_backup/products-snap-2026.12.26/_restore
 <hr />
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 综合实战：商品搜索索引生产脚本"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 综合实战：商品搜索索引生产脚本</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">Lv1｜零基础最小版（保留本节原实战）</h4>
+<p>以下原有代码、命令和验收标准继续作为 Lv1 主证据；保留原文不重复堆一套。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">PUT /shop_products_v1
 {
   &quot;settings&quot;: { &quot;number_of_shards&quot;: 1, &quot;number_of_replicas&quot;: 1 },
@@ -676,6 +680,97 @@ POST /_snapshot/prod_s3_backup/products-snap-2026.12.26/_restore
   &quot;sort&quot;: [ &quot;_score&quot;, { &quot;sales&quot;: &quot;desc&quot; }, { &quot;sku_id&quot;: &quot;asc&quot; } ]
 }</code></pre></div>
 <p>在 <code>sort</code> 末尾追加唯一决胜字段 <code>sku_id: asc</code>，既保证同分商品翻页顺序稳定，也为无缝接入 <code>search_after</code> 做准备；前端渲染 <code>highlight</code> 片段前注意做 XSS 转义，仅放行预期的高亮标签。</p>
+<h5 class="sub-h5">运行与验收补全</h5>
+<ul><li><strong>目标</strong>：保留上面的映射与检索 DSL，把它们作为 Lv1 生产索引入口；执行前先用标准库预检映射，避免把不兼容字段直接推到线上。</li><li><strong>最低版本</strong>：Python 3.11+；Elasticsearch/OpenSearch 使用组织锁定或官方当前受支持版本。将上段映射保存为 <code>mapping.json</code>，运行 <code>python validate_mapping.py mapping.json</code>。</li><li><strong>预期输出</strong>：<code>MAPPING_OK fields=7 strict=True</code>，随后才允许向新版本索引写入。</li><li><strong>故意改错看坑</strong>：把 <code>sku_id</code> 的 <code>type</code> 改成 <code>text</code> 后会让精确聚合和排序失真，预检应输出 <code>TYPE_MISMATCH sku_id</code> 并返回非零。原因是标识列需要 <code>keyword</code>；修法：保持 <code>sku_id</code> 为 <code>keyword</code>，把全文检索字段留给 <code>title/desc</code>。</li></ul>
+<h5 class="sub-h5">Lv1 可运行预检脚本</h5>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import json
+import sys
+from pathlib import Path
+
+REQUIRED = {
+    &quot;sku_id&quot;: &quot;keyword&quot;,
+    &quot;status&quot;: &quot;keyword&quot;,
+    &quot;category&quot;: &quot;keyword&quot;,
+    &quot;price_cents&quot;: &quot;integer&quot;,
+    &quot;sales&quot;: &quot;integer&quot;,
+    &quot;title&quot;: &quot;text&quot;,
+    &quot;desc&quot;: &quot;text&quot;,
+}
+
+def validate(mapping_path: str) -&gt; list[str]:
+    # 读取保存的索引模板并把错误收集完整，便于一次修复所有字段
+    raw = Path(mapping_path).read_text(encoding=&quot;utf-8&quot;).lstrip()
+    # 允许直接保存课程里的 PUT 请求块，但只解析其后的纯 JSON 正文
+    if raw.startswith(&quot;PUT &quot;):
+        raw = raw.split(&quot;\n&quot;, 1)[1]
+    payload = json.loads(raw)
+    properties = payload.get(&quot;mappings&quot;, {}).get(&quot;properties&quot;, {})
+    errors = []
+    # dynamic=strict 能提前拦住拼错字段，生产映射不应静默接收脏数据
+    if payload.get(&quot;mappings&quot;, {}).get(&quot;dynamic&quot;) != &quot;strict&quot;:
+        errors.append(&quot;STRICT_REQUIRED&quot;)
+    for field, expected_type in REQUIRED.items():
+        actual = properties.get(field, {}).get(&quot;type&quot;)
+        if actual != expected_type:
+            errors.append(f&quot;TYPE_MISMATCH {field}:{actual}!={expected_type}&quot;)
+    return errors
+
+if len(sys.argv) != 2:
+    raise SystemExit(&quot;usage: python validate_mapping.py mapping.json&quot;)
+problems = validate(sys.argv[1])
+if problems:
+    print(&quot;\n&quot;.join(problems))
+    raise SystemExit(1)
+print(f&quot;MAPPING_OK fields={len(REQUIRED)} strict=True&quot;)</code></pre></div>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">product-search/
+├── mappings/
+│   ├── products-v1.json     # 版本化字段与分析器
+│   └── schema-rules.yaml    # 类型、必填与兼容约束
+├── ingestion/
+│   ├── source/              # 权威数据库与变更流
+│   ├── transform/           # DTO 清洗、价格单位与脱敏
+│   └── bulk/                # 批量写入、重试与死信
+├── aliases/
+│   ├── deploy-index.py      # 新索引校验与原子切换
+│   └── rollback-index.py    # 别名回退到只读旧版
+├── queries/                 # 过滤、排序、聚合与分页契约
+└── tests/                   # 同分翻页与高亮转义回归</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>分层</th><th>职责</th><th>失败边界</th></tr></thead><tbody><tr><td><code>mappings/</code></td><td>版本化字段类型、分析器与兼容约束</td><td>未做 mapping 兼容检查不得新建索引</td></tr><tr><td><code>aliases/deploy-index.py</code></td><td>新索引灌满并校验后再原子切别名</td><td>任一文档或查询校验失败保持旧别名</td></tr><tr><td><code>aliases/rollback-index.py</code></td><td>一键把别名切回只读旧版</td><td>旧索引未保留只读快照时不得发布</td></tr></tbody></table></div>
+<p><code>aliases/deploy-index.py</code> 用别名切换实现“先灌新索引、再原子切流”，不直接破坏在线索引：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import os
+import urllib.request
+import json
+
+BASE = os.environ[&quot;SEARCH_URL&quot;].rstrip(&quot;/&quot;)
+new_index = &quot;shop_products_v2&quot;
+alias = &quot;shop_products&quot;
+
+def request(method: str, path: str, body: dict | None = None):
+    # URL 与凭据只从环境读取，脚本不把生产地址写死到仓库
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(
+        BASE + path, data=data, method=method,
+        headers={&quot;Content-Type&quot;: &quot;application/json&quot;},
+    )
+    # 非 2xx 立即失败，阻止后续把流量切到空索引或坏索引
+    with urllib.request.urlopen(req, timeout=5) as response:
+        return response.status, json.loads(response.read() or b&quot;{}&quot;)
+
+status, _ = request(&quot;PUT&quot;, f&quot;/{new_index}&quot;)
+assert status in (200, 201)
+status, _ = request(&quot;POST&quot;, &quot;/_aliases&quot;, {
+    &quot;actions&quot;: [
+        {&quot;remove&quot;: {&quot;index&quot;: &quot;shop_products_v1&quot;, &quot;alias&quot;: alias}},
+        {&quot;add&quot;: {&quot;index&quot;: new_index, &quot;alias&quot;: alias}},
+    ]
+})
+assert status == 200
+print(f&quot;ALIAS_SWITCHED={alias}-&gt;{new_index}&quot;)</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固清单（Production Readiness Gate）</h4>
+<ul><li class="task-item"><label><input type="checkbox" /> <span><strong>配置隔离</strong>：集群地址、服务账号与证书走环境变量或密钥中心；禁止无认证实例裸露公网。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>可观测</strong>：检索接口记录 <code>request_id</code>、索引别名、分片耗时、超时与召回数，查询词和用户字段按规范脱敏。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>稳定性</strong>：HTTP 客户端超时、批量写入有 byte 上限和退避；分页使用 <code>search_after + 唯一决胜字段</code>，避免深分页耗尽堆。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>安全底线</strong>：按索引与别名最小授权，查询强制租户过滤；高亮片段先转义后只放行受控标签，防止 DOM XSS。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>发布与回滚</strong>：mapping 只追加兼容字段；建新索引→回填→数量校验→别名切换，旧索引只读保留以便秒级回退。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>CI 门禁</strong>：测试同分翻页稳定性、敏感字段不入索引、批量失败可重试以及别名切换失败可回滚。</span></label></li></ul>
+<p><strong>可测验收</strong>：① 20 页深分页无重复/漏项，同分商品顺序稳定；② 映射预检对错误 <code>keyword/text</code> 类型 100% 拒绝，别名切换失败不会移除旧索引指向。</p>
+<p>简历量化表述：实现商品搜索映射预检与别名原子切换，确保同分分页稳定、错误字段上线前拦截率 100%，并保留旧索引秒级回滚。</p>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>附录 A：常见错误与报错排查表</h2></section>
@@ -686,11 +781,11 @@ POST /_snapshot/prod_s3_backup/products-snap-2026.12.26/_restore
 <ul><li>与关系库/向量库选型对比 → <a href="../nosql-storage-sharding-course/NoSQL_对象存储与海量数据架构_MongoDB_S3_时序_向量_分库分表教程.html">《NoSQL、对象存储与海量存储》</a></li></ul>
 <h4 class="sub-h4">R3 定向补强 · elasticsearch-opensearch-course</h4>
 <h5 class="sub-h5">反适用边界：什么时候不要用</h5>
-<p>搜索索引不是订单主库：刷新可见有延迟，分片文档更新不是跨文档事务，重建映射与索引也可能丢历史。需要强一致扣款、唯一约束与联表写入时改用数据库，再异步投影到搜索。任意用户字段都用动态映射会产生字段爆炸和类型冲突，生产前定义显式 mapping 与模板；<code>keyword</code> 用于精确筛选，<code>text</code> 用于分词检索，二者不能凭感觉互换。深分页或一次导出一百万条用 <code>from/size</code> 会重排序，改用搜索游标或后台导出，不把大聚合当免费统计。</p>
+<ul><li>搜索索引不是订单主库：刷新可见有延迟，分片文档更新不是跨文档事务，重建映射与索引也可能丢历史。 需要强一致扣款、唯一约束与联表写入时改用数据库，再异步投影到搜索。</li><li>任意用户字段都用动态映射会产生字段爆炸和类型冲突，生产前定义显式 mapping 与模板；<code>keyword</code> 用于精确筛选，<code>text</code> 用于分词检索，二者不能凭感觉互换。 深分页或一次导出一百万条用 <code>from/size</code> 会重排序，改用搜索游标或后台导出，不把大聚合当免费统计。</li></ul>
 <h5 class="sub-h5">官方工具清单</h5>
 <ul><li><strong>Elasticsearch/OpenSearch 官方 Kibana Dev Tools 或 rest API</strong>：先验证 mapping、analyzer、<code>_explain</code>、profile 和 shard 查询，不以总命中数判断性能。</li><li><strong>官方集群健康、cat API、节点指标</strong>：查看黄色/红色原因、分片大小与线程池拒绝，不能只看 CPU。</li><li><strong>官方索引生命周期/快照工具</strong>：验证模板回滚、滚动索引与恢复；快照不是唯一备份。</li><li><strong>框架官方客户端</strong>：查看批量失败条目与重试，不把 HTTP 200 批量响应都当成功。</li></ul>
 <h5 class="sub-h5">最小实践闭环：一千万行日志的收敛检索</h5>
-<p>只用课程样例生成日志，定义时间、租户、等级和消息四类字段，限制查询时间窗与租户过滤。写一条关键词加等级的检索，再保存耗时、命中、分片和查询开销；通过字段类型、索引模板或查询形状解决一个瓶颈，并观察写入与存储代价。完成证据包括 mapping、样例文档、冷热数据清理策略、批量部分失败、一次恢复与搜索相关性样例；“返回了数据”不证明排序和质量正确。</p>
+<ul><li>只用课程样例生成日志，定义时间、租户、等级和消息四类字段，限制查询时间窗与租户过滤。 写一条关键词加等级的检索，再保存耗时、命中、分片和查询开销；通过字段类型、索引模板或查询形状解决一个瓶颈，并观察写入与存储代价。</li><li>完成证据包括 mapping、样例文档、冷热数据清理策略、批量部分失败、一次恢复与搜索相关性样例；“返回了数据”不证明排序和质量正确。</li></ul>
 <h5 class="sub-h5">闭卷自测</h5>
 <details class="qa-box">
 <summary>1. 为什么新写文档搜不到，稍后又出现？</summary><div class='qa-body'>
@@ -706,23 +801,22 @@ POST /_snapshot/prod_s3_backup/products-snap-2026.12.26/_restore
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-5-944" class="sub-h3">一、核心实战 3 条要点</h3>
+<h3 id="sec-5-1073" class="sub-h3">一、核心实战 3 条要点</h3>
 <ol><li>单分片控制在 <code>10–50 GB</code>；JVM 堆 ≤ 物理内存 50% 且 ≤ <code>31 GB</code>（保持指针压缩与 OS Page Cache）。</li><li>首日建索引即写显式 Mapping（设 <code>dynamic: strict</code>）并挂 <code>Alias</code>，后续字段变更通过 <code>_reindex</code> + 原子切别名零停机完成。</li><li>精确过滤入 <code>bool.filter</code>，深度翻页用 <code>search_after + PIT</code>，严禁公网裸露 <code>9200</code>（强制内网 + TLS + 最小权限 API Key）。</li></ol>
-<h3 id="sec-5-949" class="sub-h3">二、常见问题排查顺序</h3>
+<h3 id="sec-5-1078" class="sub-h3">二、常见问题排查顺序</h3>
 <ol><li>集群异常（<code>Yellow</code>/<code>Red</code>）→ 先查 <code>/_cluster/health</code> 与 <code>/_cluster/allocation/explain</code>。</li><li>节点高 CPU / OOM → 查 <code>_tasks?detailed=true</code>、慢查询日志与是否存在通配符前导匹配/高基数聚合。</li><li>数据不一致 → 核对 <code>_bulk</code> 响应 <code>&quot;errors&quot;</code> 字段、CDC/MQ 延迟及 <code>version_type=external</code>。</li></ol>
-<h3 id="sec-5-954" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-5-1083" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><code>Elasticvue</code> / <code>Kibana Dev Tools</code>：调试 DSL、查看 <code>_analyze</code> 分词结果。</li><li><code>Rally</code>：官方 ES 基准压测工具。</li><li><code>_cat/shards</code> &amp; <code>_cat/nodes?v</code>：快速核查分片分布、红黄绿健康与堆水位。</li></ul>
 <blockquote class="callout"><strong>组合流程</strong>：显式 Mapping + Alias → ILM 滚动冷热索引 → 慢词/慢查询必查 <code>_analyze</code> 与 <code>profile: true</code>。</blockquote>
-<h3 id="sec-5-962" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-5-1091" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>BM25</code></strong></td><td>Best Matching 25</td><td>经典关键词相关性打分算法</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>HNSW</code></strong></td><td>Hierarchical Navigable Small World</td><td>向量库最常用的高速近邻搜索索引</td></tr><tr><td><strong><code>GC</code></strong></td><td>Garbage Collection</td><td>垃圾回收：自动清理无用内存，太频繁会卡顿</td></tr><tr><td><strong><code>S3</code></strong></td><td>Simple Storage Service</td><td>对象存储协议标准，用来存图片、视频和备份</td></tr><tr><td><strong><code>NoSQL</code></strong></td><td>Not Only SQL</td><td>非关系型数据库统称（Redis/MongoDB 等）</td></tr><tr><td><strong><code>CDC</code></strong></td><td>Change Data Capture</td><td>变更数据捕获：盯数据库日志实时同步改动到下游</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>XSS</code></strong></td><td>Cross-Site Scripting</td><td>跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作</td></tr><tr><td><strong><code>UTF-8</code></strong></td><td>Unicode Transformation Format 8-bit</td><td>全球通用文字编码，保存文本和代码默认选它防中文乱码</td></tr></tbody></table></div>
-<h3 id="sec-5-982" class="sub-h3">精通级毕业验收项目与交付标准（Elasticsearch / OpenSearch 搜索与日志分析深入：倒排索引 / 分词 / BM25 / 向量混合）</h3>
+<h3 id="sec-5-1111" class="sub-h3">精通级毕业验收项目与交付标准（Elasticsearch / OpenSearch 搜索与日志分析深入：倒排索引 / 分词 / BM25 / 向量混合）</h3>
 <ul><li><strong>综合实战任务</strong>：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：<code>JVM</code>、<code>API</code>、<code>BM25</code>、<code>HTTP</code>。</li><li><strong>安全与边界红线</strong>：内网隔离部署，设内存上限与防雪崩随机过期。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把缓存当唯一真相来源，或自动提交位移导致故障丢消息</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "dev_es_v1", "total": 25, "doneKey": "dev_es_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

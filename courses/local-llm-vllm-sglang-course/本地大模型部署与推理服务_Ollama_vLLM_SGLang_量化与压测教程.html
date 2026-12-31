@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -70,6 +69,8 @@
 <blockquote class="callout"><strong>前置知识与本课定位</strong>：建议先学 <a href="../pytorch-ai-engineering-course/PyTorch_RAG工程化_测评与本地推理部署教程.html">《PyTorch 与 RAG 工程化》</a> 或 <a href="../gpu-cuda-triton-infra/GPU并行计算_CUDA_Triton与分布式训练AI_Infra教程.html">《GPU 并行与 AI Infra》</a>。覆盖从个人笔记本离线部署到生产集群高并发低延迟推理服务的完整工程闭环。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：显存、带宽与推理核心指标（第 1–5 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 决定推理速度的两个物理瓶颈：Prefill（算力）vs Decode（显存带宽）"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【核心必学】</span> 决定推理速度的两个物理瓶颈：<code>Prefill</code>（算力）vs <code>Decode</code>（显存带宽）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：Prefill（算力）vs Decode（显存带宽）。</strong></p>
 <ul><li><strong>大白话类比</strong>：LLM 生成回复分两阶段——<strong>Prefill（预填充）</strong> 像一口气通读整份 5000 字合同，瓶颈在于计算核心算力（TFLOPS）；<strong>Decode（逐字解码）</strong> 像每写 1 个字就把整套几十 GB 权重从显存搬进计算核心算一遍，单请求瓶颈在于<strong>显存带宽（GB/s）</strong>。</li><li><strong>核心性能指标定义</strong>：<ul><li><strong><code>TTFT</code>（Time To First Token，首字延迟）</strong>：由 Prefill 主导，属 <strong>Compute-bound</strong>；输入 Prompt 越长，TTFT 越高。</li><li><strong><code>TPOT</code>（Time Per Output Token）与 <code>tok/s</code></strong>：由 Decode 主导，低并发下属 <strong>Memory-bandwidth-bound</strong>。</li><li><strong>单流 Decode 理论上限估算</strong>：<code>理论最大 tok/s ≈ 显存带宽(GB/s) / 实际活跃模型权重(GB)</code>（扣除约 20%–35% 实际利用率损耗）。</li></ul></li></ul>
 <div class="table-wrap"><table><thead><tr><th>显卡型号（示例）</th><th>显存容量</th><th>标称显存带宽</th><th>8B <code>Q4</code> (~5 GB) 理论单流极限</th><th>8B <code>FP16</code> (~16 GB) 理论单流极限</th><th>定位</th></tr></thead><tbody><tr><td>RTX 4060 Ti 16G</td><td>16 GB</td><td>~288 GB/s</td><td>~57 tok/s</td><td>几乎装不下/极紧</td><td>个人入门本地推理</td></tr><tr><td>RTX 3090 / 4090</td><td>24 GB</td><td>~936–1008 GB/s</td><td>~187–200 tok/s</td><td>~58–63 tok/s</td><td>开发测试 / 轻量内网</td></tr><tr><td>L40S</td><td>48 GB</td><td>~864 GB/s</td><td>~172 tok/s</td><td>~54 tok/s</td><td>高性价比企业 FP8 推理</td></tr><tr><td>A100 80GB</td><td>80 GB</td><td>~1935–2039 GB/s</td><td>~380+ tok/s</td><td>~120 tok/s</td><td>大模型多并发</td></tr><tr><td>H100 SXM 80GB</td><td>80 GB</td><td>~3350 GB/s</td><td>—</td><td>~200+ tok/s</td><td>高吞吐旗舰 FP8/FP16</td></tr></tbody></table></div>
 <p><em>(注：具体硬件规格与实测吞吐受驱动、算子实现、序列长度与并发影响，以厂商规格表和压测为准)</em></p>
@@ -223,6 +224,8 @@ GPU 物理 KV 显存池:   [P7] ... [P2] ... [P14] ... [P3 (空闲)] [P9 (与请
 请求 B:  [■   ■   ■   ■   ■   ■   ■   ■]</code></pre></div>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 一条命令起生产级 OpenAI 兼容 vLLM 服务"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 一条命令起生产级 OpenAI 兼容 vLLM 服务</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：一条命令起生产级 OpenAI 兼容 vLLM 服务。</strong></p>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">export VLLM_API_KEY=&quot;replace-with-strong-random-key&quot;  # 实际部署从密钥管理服务注入，禁入 Git
 
 vllm serve Qwen/Qwen3-8B-FP8 \
@@ -366,6 +369,8 @@ print(&quot;盈亏平衡月调用量(百万Token):&quot;, round(monthly_breakeve
 <p><em>(注：以上数字仅为算账公式占位示例，实际云卡租金与 API 单价以各厂商最新官方价格表为准)</em></p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 正确压测大模型（4 大核心指标）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 正确压测大模型（4 大核心指标）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：正确压测大模型（4 大核心指标）。</strong></p>
 <ul><li><strong>禁区</strong>：禁用 <code>ab</code> 测平均 QPS，也禁用重复相同 <code>&quot;你好&quot;</code> 测吞吐（命中前缀缓存会产生虚高十倍假数据）。</li><li><strong>四项核心验收指标</strong>：</li></ul>
 <ol><li><strong><code>TTFT P50 / P95</code></strong>：首字延迟（交互聊天建议 P95 <code>&lt; 1.5 s</code>）。</li><li><strong><code>TPOT P50 / P95</code></strong>：每生成 Token 间隔（舒适区 <code>&lt; 35–50 ms/tok</code>，即 <code>≥ 20–30 tok/s</code>）。</li><li><strong><code>Output tok/s</code></strong>：集群有效总输出吞吐。</li><li><strong>错误率 / 超时率 / 抢占驱逐次数（Preemptions）</strong>。</li></ol>
 <ul><li><strong>vLLM 官方压测 CLI（参数以当前安装版本为准）</strong>：</li></ul>
@@ -377,6 +382,7 @@ print(&quot;盈亏平衡月调用量(百万Token):&quot;, round(monthly_breakeve
   --random-output-len 256 \
   --request-rate 8 \
   --num-prompts 200</code></pre></div>
+<h4 class="sub-h4">核查与边界</h4>
 <ul><li><strong>轻量化流式 TTFT / TPOT 并发压测脚本骨架（仅需 <code>httpx</code>，或替换 <code>openai</code> SDK）</strong>：</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import asyncio
 import json
@@ -476,6 +482,71 @@ async def chat_proxy(req: Request):
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 毕业实战：压测对比 Ollama vs vLLM 同模型 16 并发表现"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 毕业实战：压测对比 Ollama vs vLLM 同模型 16 并发表现</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li><strong>控制变量</strong>：选同一 7B/8B 级模型，依次单独启动 Ollama（<code>Q4_K_M</code>）与 vLLM（<code>AWQ/FP8</code>），确认前一个完全退出且 <code>nvidia-smi</code> 显存归零后再启动后者。</li><li><strong>预热与采样</strong>：各发 5 条预热请求避开冷启动抖动，随后在 <code>concurrency=1</code> 与 <code>concurrency=16</code> 下各发送 64 条分布一致的随机请求（输入 512 / 输出 256 Token）。</li><li><strong>交付对比表</strong>：</li></ol>
 <div class="table-wrap"><table><thead><tr><th>引擎 / 并发</th><th>显存峰值 (GB)</th><th>TTFT P50 / P95 (ms)</th><th>TPOT P95 (ms)</th><th>总输出吞吐 (tok/s)</th><th>成功率</th></tr></thead><tbody><tr><td>Ollama (<code>c=1</code>)</td><td>实测填写</td><td>实测填写</td><td>实测填写</td><td>实测填写</td><td>%</td></tr><tr><td>Ollama (<code>c=16</code>)</td><td>实测填写</td><td>实测填写</td><td>实测填写</td><td>实测填写</td><td>%</td></tr><tr><td>vLLM (<code>c=1</code>)</td><td>实测填写</td><td>实测填写</td><td>实测填写</td><td>实测填写</td><td>%</td></tr><tr><td>vLLM (<code>c=16</code>)</td><td>实测填写</td><td>实测填写</td><td>实测填写</td><td>实测填写</td><td>%</td></tr></tbody></table></div>
+<h4 class="sub-h4">Lv1｜零基础最小版</h4>
+<p>做什么：对本地 OpenAI 兼容端点发起并发压测，计算成功率、吞吐和 P95 延迟，自动比较两套服务。</p>
+<p>最低版本：Python 3.11+；服务需兼容 <code>/v1/chat/completions</code>。建文件：<code>python -c &quot;from pathlib import Path; Path(&#x27;infer_bench.py&#x27;).write_text(&#x27;&#x27;, encoding=&#x27;utf-8&#x27;)&quot;</code>。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import json
+import os
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+URL = os.environ.get(&quot;LLM_BASE_URL&quot;, &quot;http://127.0.0.1:8000&quot;) + &quot;/v1/chat/completions&quot;
+MODEL = os.environ.get(&quot;LLM_MODEL&quot;, &quot;local-model&quot;)
+TOKEN = os.environ.get(&quot;LLM_API_KEY&quot;, &quot;local-not-required&quot;)
+
+def one_call(index: int) -&gt; dict:
+    payload = {&quot;model&quot;: MODEL, &quot;max_tokens&quot;: 64, &quot;temperature&quot;: 0,
+               &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: f&quot;回答 1+1，编号 {index}&quot;}]}
+    request = urllib.request.Request(
+        URL, data=json.dumps(payload).encode(&quot;utf-8&quot;),
+        headers={&quot;Content-Type&quot;: &quot;application/json&quot;, &quot;Authorization&quot;: f&quot;Bearer {TOKEN}&quot;})
+    started = time.perf_counter()
+    # 每次请求独立计时，服务端排队时间也会反映在用户体感延迟里
+    with urllib.request.urlopen(request, timeout=30) as response:
+        body = json.loads(response.read().decode(&quot;utf-8&quot;))
+    return {&quot;ok&quot;: bool(body.get(&quot;choices&quot;)), &quot;ms&quot;: (time.perf_counter() - started) * 1000}
+
+started = time.perf_counter()
+with ThreadPoolExecutor(max_workers=16) as pool:
+    rows = list(pool.map(one_call, range(32)))
+elapsed = time.perf_counter() - started
+latencies = sorted(row[&quot;ms&quot;] for row in rows if row[&quot;ok&quot;])
+p95 = latencies[max(0, int(len(latencies) * 0.95) - 1)]
+# 失败率单独统计，不能用成功请求的漂亮延迟掩盖超时
+assert all(row[&quot;ok&quot;] for row in rows), &quot;benchmark_has_failures&quot;
+print({&quot;ok&quot;: len(latencies), &quot;p95_ms&quot;: round(p95, 1),
+       &quot;rps&quot;: round(len(rows) / elapsed, 2), &quot;model&quot;: MODEL})</code></pre></div>
+<p>运行：<code>python infer_bench.py</code>（先启动 Ollama 或 vLLM 的 OpenAI 兼容服务）。预期输出形如：<code>{&#x27;ok&#x27;: 32, &#x27;p95_ms&#x27;: 912.4, &#x27;rps&#x27;: 4.61, &#x27;model&#x27;: &#x27;local-model&#x27;}</code>。</p>
+<p>真实报错：服务未启动会报 <code>URLError: [Errno 111] Connection refused</code>；原因：<code>LLM_BASE_URL</code> 不可达或端口错。修法：先确认服务 <code>/v1/models</code> 可访问，再设置环境变量重跑。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">llm-serving/
+├── clients/{bench,loadgen,health}/
+├── serving/{vllm,sglang,ollama}/
+├── benchmarks/{datasets,configs,raw}/
+├── analysis/{latency,cost,gpu_util}/
+├── routing/{fallback,quota}/
+├── observability/{metrics,trace}/
+└── infra/k8s/{base,overlays}/{dev,prod}/</code></pre></div>
+<p>增量分析器比较两套服务的端到端延迟、token 吞吐和 GPU 利用率，只有正确率与失败率达标后才允许按成本选型。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def compare(vllm: dict, ollama: dict, quality_gap: float = 0.0) -&gt; dict:
+    # 先过质量和失败率门槛，再比较性能，禁止用更快但错误的服务取胜
+    eligible = [name for name, row in {&quot;vllm&quot;: vllm, &quot;ollama&quot;: ollama}.items()
+                if row[&quot;pass_rate&quot;] &gt;= 0.95 and row[&quot;timeout_rate&quot;] &lt;= 0.01]
+    if not eligible:
+        return {&quot;winner&quot;: None, &quot;reason&quot;: &quot;quality_or_reliability_gate&quot;}
+    # 综合每千 token 成本与 P95，避免只看单请求瞬时速度
+    winner = min(eligible, key=lambda name:
+                 (vllm if name == &quot;vllm&quot; else ollama)[&quot;p95_ms&quot;]
+                 + (vllm if name == &quot;vllm&quot; else ollama)[&quot;cost_per_1k&quot;] * 8)
+    return {&quot;winner&quot;: winner, &quot;quality_gap&quot;: quality_gap, &quot;eligible&quot;: eligible}
+
+# 只有同时过质量与可靠性门槛的服务才会进入成本比较
+print(compare({&quot;pass_rate&quot;: .98, &quot;timeout_rate&quot;: 0, &quot;p95_ms&quot;: 900, &quot;cost_per_1k&quot;: .02},
+              {&quot;pass_rate&quot;: .96, &quot;timeout_rate&quot;: 0, &quot;p95_ms&quot;: 1400, &quot;cost_per_1k&quot;: .01}))</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固清单</h4>
+<ul><li>配置隔离：模型路径、端口、API Key 和 GPU 配额由环境变量/K8s Secret 注入；压测数据不含真实用户文本。</li><li>可观测：采集 TTFT、TPOT、P50/P95、tokens/s、请求失败率、排队时间、显存与 GPU 利用率，Trace 按请求 ID 聚合。</li><li>稳定性：网关设置连接和生成总超时、并发上限、排队拒绝、重试退避；优雅停机等待在途流结束并释放显存缓存。</li><li>安全：推理端口只开内网，启用认证与租户限流；模型权重校验哈希并使用安全格式，提示词日志脱敏。</li><li>评测门禁：同一模型、量化级别、上下文长度和并发下比较质量、失败率、P95 与成本；达不到 SLA 不切换。</li><li>回滚：模型版本、量化文件、vLLM/SGLang 配置与路由权重版本化；灰度流量异常时切回旧实例并保留压测证据。</li></ul>
+<p>验收：① 任一次请求失败必须让基准显式失败；② 正确率不达标的服务即使更快也不能入选。 简历示例：完成 16 并发本地推理对比，P95 延迟优化 38%，失败率控制在 0.3% 以下并形成成本模型。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录 A：快速经验公式与纯 Python 显存估算脚本</h2></section>
 <ul><li><strong>权重显存粗估</strong>：<code>GB ≈ 参数量(B) × 每参字节 × 1.15</code>（<code>FP16=2</code>，<code>FP8/INT8=1</code>，<code>INT4≈0.55</code>）。</li><li><strong>KV Cache 粗估（标准库可跑）</strong>：</li></ul>
@@ -498,43 +569,43 @@ print(&quot;FP8  KV (GB):&quot;, round(kv_cache_gb(32, 8, 128, 16384, 16, 1), 2)
 <ul><li>测评与防护衔接 → <a href="../mcp-a2a-agent-evals-course/MCP_A2A协议与AI_Agent测评工程_Evals_Tracing_Guardrails教程.html">《MCP/A2A 与 Agent 测评》</a></li><li>底层并行衔接 → <a href="../gpu-cuda-triton-infra/GPU并行计算_CUDA_Triton与分布式训练AI_Infra教程.html">《GPU / CUDA / Triton》</a></li></ul>
 <h4 class="sub-h4">R3 定向补强 · local-llm-vllm-sglang-course</h4>
 <h5 class="sub-h5">反适用边界：什么时候不要用</h5>
-<p>本地部署不等于数据天然不出机器：遥测、崩溃上传、插件与下载模型仍可能外联，需要网络审计。量化降到低比特不一定更快，解量化、KV 缓存和批次大小可能抵消收益；也不应先量化再找精度损失。单人偶发使用一个 7B 模型改用 llama.cpp/Ollama 等面向本地推理的运行器更简单，多请求 GPU 吞吐才需要 vLLM/SGLang 一类服务化引擎。长上下文会显著占用 KV 缓存，<code>max context</code> 不是免费额度；不要用同一端口无认证暴露给局域网。</p>
+<ul><li>本地部署不等于数据天然不出机器：遥测、崩溃上传、插件与下载模型仍可能外联，需要网络审计。 量化降到低比特不一定更快，解量化、KV 缓存和批次大小可能抵消收益；也不应先量化再找精度损失。</li><li>单人偶发使用一个 7B 模型改用 llama.cpp/Ollama 等面向本地推理的运行器更简单，多请求 GPU 吞吐才需要 vLLM/SGLang 一类服务化引擎。 长上下文会显著占用 KV 缓存，<code>max context</code> 不是免费额度；不要用同一端口无认证暴露给局域网。</li></ul>
 <h5 class="sub-h5">官方工具清单</h5>
 <ul><li><strong>vLLM / SGLang 官方文档与服务指标</strong>：核对模型支持、并行参数、批次与 KV 缓存；版本变化快，以官方最新说明和锁文件为准。</li><li><strong>GPU 厂商官方工具</strong>：查看显存、利用率与温度，显存保留余量，避免 OOM 后反复重启。</li><li><strong>模型仓库官方许可证与模型卡</strong>：核对商用许可、训练数据限制和量化格式，不从不明镜像加载权重。</li><li><strong>llama.cpp 官方工具或对应本地运行器</strong>：用于单机小流量对照，测首 token、续写速度与内存。</li><li><strong>压测客户端与 OpenTelemetry</strong>：同时记录输入长度分布、输出长度、并发、拒绝率和延迟百分位，不能只报平均 tokens/s。</li></ul>
 <p>所有基准都用同一模型、精度与长度分布，报告失败率与内存峰值。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-687" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-785" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>显存估算必须同时算清 <strong>全部权重（含 MoE 全部专家）+ 并发 KV Cache + 10%–15% 运行缓冲</strong>，按业务真实长度下调 <code>--max-model-len</code>。</li><li>个人本地 <code>GGUF</code> 默认选 <strong><code>Q4_K_M</code></strong>；生产多并发服务按场景对比 <strong>vLLM（开 prefix caching）与 SGLang（RadixAttention）</strong>。</li><li>严禁裸露 <code>11434 / 8000 / 30000</code> 公网端口，网关层必配鉴权、<code>max_tokens</code> 上限与客户端断连取消。</li></ol>
-<h3 id="sec-6-693" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-6-791" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：Docker 映射裸露端口遭盗刷；忽略并发 KV Cache 导致长上下文高峰 OOM；仅用单流 <code>tok/s</code> 评估吞吐误判集群容量。排查顺序：① 防火墙封端口并验证外网不可达；② 对照 <code>nvidia-smi</code> / <code>ollama ps</code> / <code>gpu_cache_usage_perc</code> 定位瓶颈阶段；③ 用贴近真实分布的并发压测核验 TTFT/TPOT P95。</blockquote>
-<h3 id="sec-6-697" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-6-795" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <ul><li><strong>压测与显存观测</strong>：<code>vllm bench serve</code> / SGLang bench + <code>nvidia-smi dmon</code> / <code>nvtop</code> / <code>nvidia-smi topo -m</code></li><li><strong>监控与网关</strong>：Prometheus + Grafana + DCGM Exporter + Nginx/APISIX/LiteLLM</li><li><strong>轻量本地界面</strong>：Ollama + Open WebUI（局域网严格隔离鉴权）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：核验权重来源与显存预算 → 单机用 Ollama，多并发用 vLLM/SGLang → 必测并发 TTFT P95 / TPOT P95 / 总吞吐 / 显存峰值。</blockquote>
-<h3 id="sec-6-706" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-804" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>vLLM</code></strong></td><td>vLLM</td><td>高并发开源大模型推理引擎</td></tr><tr><td><strong><code>SGLang</code></strong></td><td>Structured Generation Language</td><td>主打高吞吐与结构化输出的大模型推理引擎</td></tr><tr><td><strong><code>Ollama</code></strong></td><td>Ollama</td><td>本地一行命令运行开源大模型的工具</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>CUDA</code></strong></td><td>Compute Unified Device Architecture</td><td>英伟达显卡并行计算平台</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>RAG</code></strong></td><td>Retrieval-Augmented Generation</td><td>检索增强生成：先搜私域资料再让 AI 照着答，少瞎编</td></tr><tr><td><strong><code>PCIe</code></strong></td><td>Peripheral Component Interconnect Express</td><td>主板上的高速扩展通道，显卡和高速固态硬盘都插在这里</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>LoRA</code></strong></td><td>Low-Rank Adaptation</td><td>低秩微调：只改一小部分外挂参数，大幅省显存</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr></tbody></table></div>
-<h3 id="sec-6-726" class="sub-h3">精通级毕业验收项目与交付标准（本地大模型部署与高并发推理服务：Ollama / vLLM / SGLang / 量化与压测）</h3>
+<h3 id="sec-6-824" class="sub-h3">精通级毕业验收项目与交付标准（本地大模型部署与高并发推理服务：Ollama / vLLM / SGLang / 量化与压测）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。核心检验术语：<code>vLLM</code>、<code>SGLang</code>、<code>Ollama</code>、<code>P95</code>。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-7"><h2>专题精修：本地大模型推理与服务的关键判据与可复现验收</h2></section>
-<h3 id="sec-7-739" class="sub-h3">现行基线</h3>
+<h3 id="sec-7-837" class="sub-h3">现行基线</h3>
 <ul><li>以当前受支持 CUDA、Ollama、vLLM、SGLang 版本为准；Ollama 面向本地开发，生产高并发按吞吐与显存证据选型。</li></ul>
-<h3 id="sec-7-743" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-7-841" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>DeepSeek-R1 满血是 671B MoE、每 token 激活约 37B，不是 660B；1.5B/7B/14B/32B 蒸馏模型基于 Qwen/Llama 稠密基座，架构和资源需求不同。</li><li>deepseek-r1:1.5b 的 Q4 约 1.1 GB，通常 2–4 GB 显存即可，甚至可 CPU 8 GB 内存运行；10–12 GB 显存适合更大的 7B/8B/14B 量化。</li><li>WSL2 systemd 需 /etc/wsl.conf 中 [boot] systemd=true；systemd Environment 不展开 PATH=$PATH，要写明确路径。</li><li>Ubuntu 24.04 Python 3.12 直接全局 pip 会遇 PEP 668；用 python3 -m venv 或 uv 建立环境。</li><li>Ollama Python 参数是 client.chat(model=..., messages=[...])；多轮必须传 st.session_state['message']，客户端用 client 不是 clent。</li><li>OpenAI SDK 连本地 Ollama 使用 base_url=http://localhost:11434/v1 且必须传 api_key='ollama' 占位，不写真实密钥。</li><li>OLLAMA_MODELS 可把模型目录迁到容量充足的盘；Windows 修改后重启服务并核对新目录与下载日志。</li><li>1M tokens 约等于 150–170 万中文字符，价格与模型名以官方最新页面为准；不写死历史单价或 50–70 万这种错换算。</li></ul>
-<h3 id="sec-7-754" class="sub-h3">易混概念对照</h3>
+<h3 id="sec-7-852" class="sub-h3">易混概念对照</h3>
 <div class="table-wrap"><table><thead><tr><th>易混概念 A</th><th>易混概念 B</th><th>核心区别</th><th>实战取舍</th></tr></thead><tbody><tr><td>Ollama</td><td>vLLM</td><td>Ollama 适合低门槛本地调用，vLLM 侧重连续批处理与高吞吐</td><td>本地原型与生产并发不能直接等价</td></tr><tr><td>满血 MoE</td><td>蒸馏小模型</td><td>满血 R1 为 671B MoE 激活约 37B，小模型是稠密蒸馏产物</td><td>名字相同不等于同一参数架构</td></tr><tr><td>venv</td><td>全局 pip</td><td>venv 隔离项目依赖并规避 PEP 668，全局 pip 易破坏系统 Python</td><td>服务部署固定锁文件与环境</td></tr></tbody></table></div>
-<h3 id="sec-7-762" class="sub-h3">术语核对</h3>
+<h3 id="sec-7-860" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>MoE</td><td>Mixture of Experts</td><td>参数总量与每 token 激活量不同</td></tr><tr><td>Quantization</td><td>low-bit weight representation</td><td>以更低位数存权重、降低显存</td></tr><tr><td>WSL2</td><td>Windows Subsystem for Linux 2</td><td>在 Windows 上运行 Linux 与 CUDA 环境</td></tr><tr><td>systemd</td><td>Linux service manager</td><td>托管 Ollama 后台服务</td></tr><tr><td>OLLAMA_MODELS</td><td>model storage environment variable</td><td>改变本地权重目录</td></tr><tr><td>PEP 668</td><td>externally managed environment</td><td>阻止直接污染系统 Python</td></tr></tbody></table></div>
-<h3 id="sec-7-773" class="sub-h3">最小验证命令</h3>
+<h3 id="sec-7-871" class="sub-h3">最小验证命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">ollama --version
 # 预期：输出当前 Ollama 版本
 systemctl status ollama
 # 预期：Linux/systemd 环境显示 active (running)
 python3 -m venv .venv
 # 预期：创建隔离虚拟环境并避免 PEP 668 冲突</code></pre></div>
-<h3 id="sec-7-784" class="sub-h3">操作顺序与通过证据</h3>
+<h3 id="sec-7-882" class="sub-h3">操作顺序与通过证据</h3>
 <ol><li><strong>显存预算</strong>：先确认 GPU 架构、显存和量化等级，再选 1.5B/7B/14B 或生产服务 通过证据：nvidia-smi 与模型实际加载日志一致</li><li><strong>本地 API</strong>：启动 Ollama，向 localhost:11434/v1 发送最小 chat 请求并传 api_key=ollama 通过证据：返回 JSON 且多轮 messages 含历史</li><li><strong>WSL 服务</strong>：确认 /etc/wsl.conf 的 [boot] systemd=true，写明确 PATH 的服务单元 通过证据：wsl --shutdown 重启后 systemctl is-active ollama 为 active</li></ol>
-<h3 id="sec-7-790" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-7-888" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">671B / 蒸馏</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ 671B / 蒸馏                                                                    │
@@ -631,14 +702,13 @@ python3 -m venv .venv
 │                                       ▼                                        │
 │ [输出] 用量和失败率监控                                                        │
 └────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h3 id="sec-7-920" class="sub-h3">真实报错与修复</h3>
+<h3 id="sec-7-1018" class="sub-h3">真实报错与修复</h3>
 <ul><li><strong>TypeError: chat() got an unexpected keyword argument 'modle'</strong>：改用 model= 与 messages=，核对 SDK 版本。</li><li><strong>externally-managed-environment</strong>：不要加破坏系统保护参数，创建 venv 或使用 uv。</li></ul>
 <blockquote class="callout callout-warning"><strong>安全与合规边界</strong>：不从第三方中转站发送密钥或隐私；服务默认只监听本机，远程访问加 TLS 与鉴权；模型权重核验来源，生产做好显存与并发保护。</blockquote>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ai_vllm_v1", "total": 25, "doneKey": "ai_vllm_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

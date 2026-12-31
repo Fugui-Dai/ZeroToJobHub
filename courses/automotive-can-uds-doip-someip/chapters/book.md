@@ -713,6 +713,143 @@ AAOS 通过 Vehicle HAL 属性访问车辆信号，底层可能由 MCU、CAN 网
 
 验收证据：提交手算表、协议字节解析和一张带安全边界的拓扑图。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：在主机模拟车载诊断网关：功能寻址写入被拦、未解锁写 DID 返回 NRC `0x33`、授权后物理寻址写入成功，并补 ISO-TP 多帧重组。
+
+**Lv1｜零基础最小版（Python 3.11+ 主机台架模型；本机可实跑，不写实车）**
+
+1. **建目录与最低版本**：安装 Python 3.11+，确认 `python --version`。执行：
+   - Windows PowerShell：`New-Item -ItemType Directory -Force uds-bench; Set-Location uds-bench`
+   - macOS/Linux：`mkdir -p uds-bench && cd uds-bench`
+2. **写入完整代码**：保存为 `uds_gate.py`，用纯逻辑模拟 UDS 网关与 ECU，不连接真实 CAN 接口：
+
+```python
+from dataclasses import dataclass
+
+WRITE_SERVICES = {0x2E, 0x31}
+FUNCTIONAL_ID = 0x7DF
+PHYSICAL_ID = 0x7E0
+
+@dataclass
+class ECU:
+    session: int = 1
+    unlocked: bool = False
+    writes: int = 0
+
+    def handle(self, payload: bytes) -> bytes:
+        if len(payload) < 2:
+            raise ValueError("E_SHORT_FRAME")
+        service = payload[0]
+        if service == 0x10:
+            self.session = payload[1]
+            return bytes([0x50, self.session])
+        # 0x5A 仅为本地状态机演示口令，不是厂商 SecurityAccess 算法。
+        if service == 0x27 and len(payload) >= 3 and payload[1] == 0x02 and payload[2] == 0x5A:
+            self.unlocked = True
+            return bytes([0x67, 0x02])
+        if service == 0x2E:
+            if len(payload) < 3:
+                raise ValueError("E_SHORT_FRAME")
+            if self.session != 3 or not self.unlocked:
+                return bytes([0x7F, 0x2E, 0x33])
+            self.writes += 1
+            return bytes([0x6E, payload[1], payload[2]])
+        return bytes([0x7F, service, 0x11])
+
+@dataclass
+class Gateway:
+    ecu: ECU
+    functional_blocked: int = 0
+    unauthorized: int = 0
+    gateway_violations: int = 0
+
+    def send(self, can_id: int, payload: bytes) -> bytes | None:
+        # 写服务禁止功能寻址广播，避免多 ECU 同时改状态。
+        if can_id == FUNCTIONAL_ID and payload[0] in WRITE_SERVICES:
+            self.functional_blocked += 1
+            return None
+        if can_id != PHYSICAL_ID:
+            self.gateway_violations += 1
+            return None
+        response = self.ecu.handle(payload)
+        if response[:3] == bytes([0x7F, 0x2E, 0x33]):
+            self.unauthorized += 1
+        return response
+
+gateway = Gateway(ECU())
+gateway.send(0x7DF, bytes([0x2E, 0xF1, 0x90, 0x01]))
+for _ in range(20):
+    response = gateway.send(0x7E0, bytes([0x2E, 0xF1, 0x90, 0x01]))
+    assert response == bytes([0x7F, 0x2E, 0x33])
+assert gateway.send(0x7E0, bytes([0x10, 0x03])) == bytes([0x50, 0x03])
+assert gateway.send(0x7E0, bytes([0x27, 0x02, 0x5A])) == bytes([0x67, 0x02])
+assert gateway.send(0x7E0, bytes([0x2E, 0xF1, 0x90, 0x01])) == bytes([0x6E, 0xF1, 0x90])
+print(f"allowedWrites={gateway.ecu.writes} deniedNrc33={gateway.unauthorized} "
+      f"functionalBlocked={gateway.functional_blocked} gatewayViolations={gateway.gateway_violations}")
+```
+
+3. **运行命令与预期输出**：执行 `python uds_gate.py`，预期输出：
+`allowedWrites=1 deniedNrc33=20 functionalBlocked=1 gatewayViolations=0`
+4. **真实报错与修法**：把写 DID 请求裁成 2 字节再发送会报 `ValueError: E_SHORT_FRAME`，原因是未校验写服务所需数据长度；修法是在 `0x2E` 分支检查 `len(payload) < 3` 并拒绝，绝不对短帧做索引。
+
+**Lv2｜进阶升级（ISO-TP 多帧序号校验 + 大厂目录）**
+
+目录树（≤72 列）：
+```text
+uds-bench/
+├── gateway/src/{uds,isotp,someip,policy}.py
+├── can/{dbc,vcan,frame-codec}/
+├── bench/{fixtures,replay,evidence}/
+├── config/{identifiers,rate-limit}.json
+├── scripts/{run-bench,collect-trace}.sh
+└── docs/{uds-states,nrc-matrix}.md
+```
+
+新增 `isotp.py` 的 26 行关键增量，按首帧长度、连续帧 SN 与总长度重组请求：
+```python
+def reassemble(frames: list[bytes]) -> bytes:
+    if not frames:
+        raise ValueError("E_EMPTY")
+    first = frames[0]
+    # ISO-TP 首帧必须声明总长度，不能把任意二进制帧当合法多帧报文。
+    if (first[0] >> 4) != 1 or len(first) < 2:
+        raise ValueError("E_FIRST_FRAME")
+    total = ((first[0] & 0x0F) << 8) | first[1]
+    data = bytearray(first[2:])
+    expected_seq = 1
+    for frame in frames[1:]:
+        # 每帧都要核对帧类型与连续序号，乱序或混入其他报文立即拒绝。
+        if not frame or (frame[0] >> 4) != 2:
+            raise ValueError("E_CONSECUTIVE_FRAME")
+        if (frame[0] & 0x0F) != expected_seq:
+            raise ValueError("E_SEQUENCE")
+        # ISO-TP 序号为 4 bit，计到 15 后回绕到 0。
+        expected_seq = (expected_seq + 1) & 0x0F
+        data.extend(frame[1:])
+        # 只保留首帧声明长度，丢弃最后一帧可能携带的填充字节。
+        if len(data) >= total:
+            return bytes(data[:total])
+    raise ValueError("E_INCOMPLETE")
+
+payload = bytes(range(14))
+f1 = bytes([0x10, len(payload)]) + payload[:6]
+f2 = bytes([0x21]) + payload[6:12]
+f3 = bytes([0x22]) + payload[12:]
+assert reassemble([f1, f2, f3]) == payload
+print(f"reassembled={len(payload)} sequence=1,2 complete=true")
+```
+运行 `python isotp.py` 的预期输出为 `reassembled=14 sequence=1,2 complete=true`；DOIP/SOME/IP 的真实以太网帧与 ECU 响应仍需授权台架或仿真器验证，本机未上板。
+
+**Lv3｜准上线加固**
+- **配置与密钥**：SecurityAccess 算法和密钥只在受控 ECU/HSM 中，仓库只留台架 demo 口令与 `.env.example`；不同 VIN/车型的 DID 白名单从受控配置加载。
+- **日志、追踪与健康**：日志带 `traceId/testerId/session/NRC/addr`，VIN 与 GPS 脱敏；健康检查监控 DoIP/SOME/IP 心跳、会话超时和网关丢帧率。
+- **稳定性**：请求超时、上电默认锁定、`0x3E TesterPresent` 会话保活、写入先校验范围再幂等提交；S3 超时回到默认会话，退出台架脚本先注销再关闭通道。
+- **权限与安全边界**：只在自有或授权 vcan/台架执行，不写实车；功能寻址只发只读服务，DoIP 13400 不裸暴露公网，网关按 VLAN、ACL 与速率限制隔离。
+- **CI 与回滚**：CI 回放含 NRC 0x33/0x22/0x78 的固定报文集和 ISO-TP 序号用例；刷写或配置变更需双人审批、哈希校验与上一版回滚，失败自动熔断。
+- **可测验收**：物理寻址正响应与 20/20 非法写入 NRC 0x33 均匹配；功能寻址写请求 100% 被网关拦截，序列乱序与丢帧 100% 报错且零实车改动。
+- **简历句**：完成 CAN FD/UDS 台架诊断，NRC 用例覆盖率 90%，非法写入拦截 100%，全程零实车改动。
+
 ## 附录
 
 ### 附录 A UDS 常用服务 ID（0x10–0x3E）与协议分层速查表

@@ -123,6 +123,133 @@
 - **`CockroachDB`**（高度兼容 **PostgreSQL** 协议，主打全球多区域强一致容灾）。
 - **理性提醒**：分布式 NewSQL 虽然省掉手写分片，但**跨节点网络延迟通常高于单机库（单次小点查慢 2–5ms）且最低集群硬件成本较高**——中小体量别跟风乱上。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：为 SaaS 订单设计“租户 + 分桶”复合分片键，验证 1200 条订单不会把大租户塞进单分片，再演练双写迁移、逐批校验与安全回切。
+
+**Lv1｜零基础最小版**
+
+**要求**：Python 3.11+，只用标准库。先建目录：
+
+```powershell
+mkdir sharding-lab
+cd sharding-lab
+```
+
+保存为 `shard_plan.py`。先用 16 个逻辑桶拆开同一租户的大流量，再把桶映射到 4 个物理分片：
+
+```python
+from collections import Counter
+import hashlib
+
+SHARDS = 4
+BUCKETS = 16
+SLOTS = 64
+
+def bucket_of(order_id: str) -> int:
+    return int(order_id.rsplit("-", 1)[-1]) % BUCKETS
+
+def slot_of(tenant_id: str, bucket: int) -> int:
+    key = f"{tenant_id}#{bucket}".encode("utf-8")  # 先组租户与桶键再做哈希，保证同一路由输入稳定
+    return int.from_bytes(hashlib.sha256(key).digest()[:4], "big") % SLOTS
+
+def shard_for(tenant_id: str, order_id: str) -> str:
+    bucket = bucket_of(order_id)
+    slot = slot_of(tenant_id, bucket)
+    shard_no = slot * SHARDS // SLOTS  # 把 64 个虚拟槽均匀映射到 4 个物理分片，减少迁移粒度
+    return f"shard-{shard_no}"
+
+orders: list[tuple[str, str]] = []
+for index in range(900):
+    orders.append(("tenant-hot", f"ORD-{index}"))  # 构造单租户热点样本，专门验证路由不会把流量压到一片
+for tenant_no in range(3):
+    for index in range(100):
+        orders.append((f"tenant-{tenant_no}", f"ORD-{1000 + tenant_no * 100 + index}"))
+
+counts = Counter(shard_for(tenant, order_id) for tenant, order_id in orders)
+max_share = max(counts.values()) / len(orders)
+for shard in sorted(counts):
+    print(shard, counts[shard], f"{counts[shard] / len(orders):.3f}")
+print(f"orders={len(orders)} max_share={max_share:.3f}")
+if max_share > 0.35:  # 最大分片占比超 35% 就失败，防止只追求有结果而忽略热点
+    raise RuntimeError("hot_shard_detected")
+```
+
+**运行**：
+
+```powershell
+python shard_plan.py
+```
+
+**预期输出**（4 行分片计数与占比后跟总计）：
+
+```text
+shard-0 271 0.226
+shard-1 234 0.195
+shard-2 384 0.320
+shard-3 311 0.259
+orders=1200 max_share=0.320
+```
+
+**真实报错**：若为了省事只按 `tenant_id` 做哈希，大租户 900 条订单会全部落到同一个物理分片，检查条件触发 `RuntimeError: hot_shard_detected`。原因是分片键基数太小且分布倾斜；**修法**：把高频租户拆成 `tenant_id + 桶号` 复合键，保留租户内聚查询的同时把写入分散到多个 slot，再根据增长预拆桶。
+
+**Lv2｜进阶升级**
+
+**目录**（路由、迁移、校验、回切与容量记录独立，任何阶段都能停）：
+
+```text
+sharding-lab/
+├── routing/router.py
+├── migration/dual_write.py
+├── migration/verify_batch.py
+├── migration/rollback.py
+├── bench/hotspot.py
+└── runbook.md
+```
+
+双写迁移先用 10 条小批验证，再扩大批次；新写同时落旧库与新库，比较归一化 JSON 的规范哈希，不一致就停止切读。关键增量如下：
+
+```python
+import json
+
+def normalize(row: dict[str, object]) -> bytes:
+    return json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")  # 先规范 JSON 字段顺序与分隔符，再做字节级双写比对
+
+def migrate_batch(rows: list[dict[str, object]], old_store: dict[str, dict],
+                  new_store: dict[str, dict]) -> dict[str, int]:
+    written = 0
+    mismatched = 0
+    for row in rows:
+        key = str(row["order_id"])
+        old_store[key] = dict(row)  # 先写旧库副本，确保失败前旧链路仍可继续服务
+        new_store[key] = dict(row)
+        written += 1
+        if normalize(old_store[key]) != normalize(new_store[key]):  # 每个迁移批次立即比较新旧记录，不把不一致带到下一批
+            mismatched += 1
+    if mismatched:  # 发现任何不一致就抛出并停止推进，便于按批次回退
+        raise RuntimeError(f"dual_write_mismatch:{mismatched}")
+    return {"written": written, "mismatched": 0}
+
+old_store: dict[str, dict] = {}
+new_store: dict[str, dict] = {}
+batch = [{"order_id": f"ORD-{i}", "tenant": "tenant-hot", "amount_cents": i * 100}
+         for i in range(1, 11)]
+print(migrate_batch(batch, old_store, new_store))
+print("verified=", all(normalize(old_store[k]) == normalize(new_store[k]) for k in old_store))
+```
+
+切读前暂停旧库写入并追平增量；回切时反向同步新增数据，不能只把路由开关拨回去。每批记录 `batch_id`、最大主键、差异数与检查点，迁移工具必须可重入。
+
+**Lv3｜准上线加固**
+
+- `.env.example` 只声明各分片连接别名与批次大小，数据库账号、对象存储密钥走密钥管理并加入 `.gitignore`；校验脚本不打印完整订单和个人信息。
+- 每次请求带 `request_id` 与迁移批次号，JSON 日志记录分片、slot、延迟、冲突和差异类型；`/healthz` 查进程，readiness 检查路由表版本与迁移状态。
+- 下游请求设超时，双写失败按业务幂等键重试并进入补偿日志；停写窗口内先禁止新写入、等待在途事务，`SIGTERM` 保存最后检查点，绝不带着未知增量切换。
+- 路由表只接受已签名版本，复合键组成不可被用户输入改写；每个存储连接最小权限，查询使用参数绑定，迁移校验和及时清理临时导出，避免越权与 PII 扩散。
+- CI 跑热点倾斜、批次中途失败、重复写入、校验不一致、回切和路由表滚动发布；固定数据库与迁移工具版本，先灰度 1% 读流量，异常立即回滚但保留双写。
+- **验收 1**：1200 条订单最大分片占比 32.0%，低于 35% 热点红线，同一租户可拆分到多个 slot，任一单条路由结果可重复。**验收 2**：注入一条字段差异后双写批次立即停止并报告数量；修复后重跑 10 条全部通过，旧库与新库逐键哈希一致。
+- **简历**：为高倾斜租户设计复合分片键与 16 逻辑桶路由，实现双写迁移、批次校验和可重入回切，以热点占比与差异告警保证无损扩容。
+
 ## 附录 A：主流存储引擎容量与延迟量级速查
 - **Redis**：内存 µs–1ms，适合热点缓存/会话/计数器（注意成本与淘汰策略）。
 - **MySQL / PG**：NVMe 索引读 1–10ms，单机稳妥支撑千万级行数（取决于索引与内存命中率）。

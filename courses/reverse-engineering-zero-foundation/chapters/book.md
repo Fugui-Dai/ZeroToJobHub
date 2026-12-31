@@ -234,16 +234,17 @@ int FUN_00101149(int param_1, int param_2) {
 安全原则：**混淆与加壳只提高静态阅读成本，不能替代服务端鉴权与密钥隔离**。
 
 ### 第 12 课 交互实验台：一站式速查逆向名词、魔数与进制大小端 `【零基础必修】`
+**一句话：交互实验台：一站式速查逆向名词、魔数与进制大小端。**
 
 在下方离线交互实验台中切换 3 个标签页：检索核心名词（如“反编译”“YARA”）、对照五大文件魔数、输入 `305419896`（`0x12345678`）直观对比大端序与小端序的字节排列差异。
 
 <!-- WIDGET:re_glossary_lab -->
 
+- 逆向名词先建立地图：文件格式看 PE（Windows `.exe/.dll`）、ELF（Linux `.so`/可执行）、Mach-O（macOS/iOS）；观察工具有 `file`、十六进制查看器、`strings`、`readelf`/`objdump`、PE 浏览器；分析概念包括表头、段（section）、符号表、导入/导出函数、重定位、栈/堆、调用约定和编译器优化。
+- 魔数是文件开头的标识：PE 常见 `MZ`，ELF 常见 `0x7f 45 4c 46`（`\x7fELF`），Mach-O 有自己的 `MH_MAGIC` 值；仅凭后缀不可靠，先看魔数和结构再决定工具。
 
-逆向名词先建立地图：文件格式看 PE（Windows `.exe/.dll`）、ELF（Linux `.so`/可执行）、Mach-O（macOS/iOS）；观察工具有 `file`、十六进制查看器、`strings`、`readelf`/`objdump`、PE 浏览器；分析概念包括表头、段（section）、符号表、导入/导出函数、重定位、栈/堆、调用约定和编译器优化。魔数是文件开头的标识：PE 常见 `MZ`，ELF 常见 `0x7f 45 4c 46`（`\x7fELF`），Mach-O 有自己的 `MH_MAGIC` 值；仅凭后缀不可靠，先看魔数和结构再决定工具。
-
-大小端是字节序：大端把高位放低地址，小端相反；x86/x86_64 通常小端，网络协议/文件格式常使用大端，解析时要按格式文档转换。反汇编前先确认架构、位数、编译器和优化级别，理解 `call`/返回、寄存器、参数传递和间接调用；看到高熵或陌生段先判断是否压缩/加密/打包，不要直接运行未知样本。以上内容只用于自有软件、授权样本和防御教学，不用于破解授权软件、绕过 DRM 或获取他人数据。验收产出是一份样本分析笔记：哈希、文件类型、魔数、字节序、导入函数、可疑字符串和结论；错误做法是只凭 `strings` 里一个网址就断定恶意，或把未脱敏的真实样本/许可证密钥上传到公共平台。
-
+- 大小端是字节序：大端把高位放低地址，小端相反；x86/x86_64 通常小端，网络协议/文件格式常使用大端，解析时要按格式文档转换。 反汇编前先确认架构、位数、编译器和优化级别，理解 `call`/返回、寄存器、参数传递和间接调用；看到高熵或陌生段先判断是否压缩/加密/打包，不要直接运行未知样本。
+- 以上内容只用于自有软件、授权样本和防御教学，不用于破解授权软件、绕过 DRM 或获取他人数据。 验收产出是一份样本分析笔记：哈希、文件类型、魔数、字节序、导入函数、可疑字符串和结论；错误做法是只凭 `strings` 里一个网址就断定恶意，或把未脱敏的真实样本/许可证密钥上传到公共平台。
 ## 阶段三：透视程序诞生全过程与五大文件“包装盒”（第 13–17 课）
 
 ### 第 13 课 进制直觉：为什么底层世界钟爱十六进制（Hex）？ `【零基础必修】`
@@ -439,6 +440,147 @@ objdump -d -M intel ./hello_release | grep -A 15 "<main>:"
 
 > **配套实战工程**：[binary-app-auditor](../../projects/binary-app-auditor/README.md) 可直接运行。建议动手：只用自有构建物练习魔数、节区和静态合规审计。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：只编译自己的小 C 程序，对比 `-O0/-O2` 产物、哈希、ELF 头与反汇编，形成可复现静态分析记录。
+
+**Lv1｜零基础最小版（10 分钟跑通）**
+
+最低版本：`GCC 13+`、`binutils 2.42+`（Windows 用 WSL2 Ubuntu 24.04）；只分析自己编写的样本。
+
+建目录（exact 命令）：
+
+```bash
+mkdir -p reverse-lab/bin reverse-lab/reports && cd reverse-lab
+```
+
+完整代码 `elf_lab.sh`：生成自有 C 源码，编译两档优化、运行并保存哈希/头/反汇编证据。
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$PWD"
+mkdir -p "$root/src" "$root/bin" "$root/reports"
+cat > "$root/src/probe.c" <<'C'
+#include <stdio.h>
+
+__attribute__((noinline))
+static int add(int a, int b) {
+    return a + b;
+}
+
+int main(void) {
+    int value = add(20, 22);
+    printf("value=%d\n", value);
+    return 0;
+}
+C
+
+# -O0 保留更多调试结构，-O2 便于观察优化差异
+gcc -O0 -g -fno-omit-frame-pointer -o "$root/bin/probe_O0" "$root/src/probe.c"
+gcc -O2 -g -o "$root/bin/probe_O2" "$root/src/probe.c"
+
+out0="$("$root/bin/probe_O0")"
+out2="$("$root/bin/probe_O2")"
+echo "probe_O0=$out0"
+echo "probe_O2=$out2"
+
+# 把二进制哈希与反汇编证据绑定，后续结论可回到同一产物
+sha256sum "$root/bin/probe_O0" "$root/bin/probe_O2" \
+  > "$root/reports/hashes.sha256"
+readelf -h "$root/bin/probe_O0" > "$root/reports/headers.txt"
+objdump -d "$root/bin/probe_O0" > "$root/reports/disasm-O0.txt"
+objdump -d "$root/bin/probe_O2" > "$root/reports/disasm-O2.txt"
+
+elf_class="$(awk '/Class:/ {print $2}' "$root/reports/headers.txt")"
+entries="$(find "$root/reports" -type f | wc -l)"
+printf 'class=%s reports=%s sha256=recorded\n' "$elf_class" "$entries"
+```
+
+运行命令与预期输出（地址和哈希随编译器变化，报告会记录真实值）：
+
+```bash
+chmod +x elf_lab.sh && bash elf_lab.sh
+```
+
+```text
+probe_O0=value=42
+probe_O2=value=42
+class=ELF64 reports=4 sha256=recorded
+```
+
+真实报错：未安装编译链时出现 `gcc: command not found`。修法：在 Ubuntu 24.04 执行 `sudo apt-get update && sudo apt-get install -y build-essential binutils`，再重跑脚本。
+
+**Lv2｜进阶升级（正规大厂目录结构）**
+
+```text
+reverse-lab/
+├── src/probe.c                    # 自有样本源码与编译说明
+├── bin/probe_O0                   # 可调试产物
+├── bin/probe_O2                   # 优化后对照产物
+├── reports/static-analysis.md     # 事实、推论、证据定位分栏
+├── reports/hashes.sha256          # 产物摘要与工具版本
+└── scripts/elf_inspect.py         # ELF64 头解析门禁
+```
+
+关键增量 `elf_inspect.py`：不调用反汇编器，直接解析 ELF64 头并核验架构、PIE 与入口地址。
+
+```python
+from hashlib import sha256
+from pathlib import Path
+import struct
+import sys
+
+MACHINE = {3: "x86", 40: "arm", 62: "x86_64", 183: "aarch64"}
+TYPE = {2: "EXEC", 3: "PIE_or_DYN"}
+
+def inspect(path: Path) -> None:
+    data = path.read_bytes()
+    # 先校验魔数，避免把任意二进制当 ELF 继续解字段
+    if data[:4] != b"\x7fELF":
+        raise SystemExit("ELF_FAIL magic")
+    if data[4] != 2 or data[5] != 1:
+        raise SystemExit("ELF_FAIL expected ELF64 little-endian")
+    e_type = struct.unpack_from("<H", data, 16)[0]
+    e_machine = struct.unpack_from("<H", data, 18)[0]
+    # 入口地址按 ELF64 小端字段读取，后续与 objdump 交叉核对
+    e_entry = struct.unpack_from("<Q", data, 24)[0]
+    if e_machine not in MACHINE:
+        raise SystemExit(f"ELF_FAIL machine={e_machine}")
+    digest = sha256(data).hexdigest()
+    # 摘要长度固定 64，便于把报告与原始产物一一对应
+    print(
+        f"file={path.name} class=ELF64 endian=little "
+        f"type={TYPE.get(e_type, e_type)} "
+        f"machine={MACHINE[e_machine]} entry=0x{e_entry:x} "
+        f"sha256_len={len(digest)}"
+    )
+
+if __name__ == "__main__":
+    inspect(Path(sys.argv[1]))
+```
+
+运行与预期输出：
+
+```bash
+python scripts/elf_inspect.py bin/probe_O0
+```
+
+```text
+file=probe_O0 class=ELF64 endian=little type=PIE_or_DYN machine=x86_64 entry=0x1040 sha256_len=64
+```
+
+**Lv3｜准上线加固（Production Readiness Gate）**
+
+- **样本与秘密隔离**：只分析自有源码/构建产物，仓库不提交商业软件、授权不明固件或密钥；报告中的路径和用户主机名脱敏。
+- **证据追踪**：每条观察记录工具版本、命令、文件 SHA-256、偏移/地址与时间；事实、推论、未知分栏，结论必须能回到原始证据。
+- **稳定性与只读**：分析副本只读打开，反汇编与脚本设置超时；重复运行生成相同哈希清单，任何输入变化都新建证据批次。
+- **安全与授权**：不绕过许可证、不调试未授权进程、不传播恶意代码；优化差异只从自有注释源码与反汇编交叉验证。
+- **CI 与回滚**：CI 固定编译器/binutils 版本并重跑哈希与 ELF 门禁；报告版本保留旧产物摘要，升级工具失败可回退旧环境。
+- **验收**：①`probe_O0` 与 `probe_O2` 的 SHA-256、入口和 `main` 栈帧均可复现；②至少 3 处优化差异均附地址证据，事实/推论/未知无混写。
+- **简历**：示例写法（按实验记录替换数值）：对 9 个自有程序完成 ELF 静态分析，映射 37 个函数与 14 处优化差异，哈希/报告复现率 100%。
+
 ## 附录与自测
 
 ### 附录 A：官方权威学习与文档入口
@@ -474,7 +616,8 @@ objdump -d -M intel ./hello_release | grep -A 15 "<main>:"
 #### R3 定向补强 · reverse-engineering-zero-foundation
 
 ##### 反适用边界：什么时候不要用
-只分析自己编译的程序、公开恶意样本（隔离研究）或有明确授权的文件；不要绕过软件许可、DRM、付费内容、别人设备或反欺诈系统，需要互操作时改用官方文档、公开协议或供应商书面授权。字符串表和反汇编看到的不一定是程序实际执行分支，不能据一个“可疑 API”下结论。遇到加壳或反调试并不等于恶意，先确认来源与授权；商业软件自动分析可能违反许可，公开样本也可能带真实数据。简单性能问题先用源码与火焰图，不需要逆向。
+- 只分析自己编译的程序、公开恶意样本（隔离研究）或有明确授权的文件；不要绕过软件许可、DRM、付费内容、别人设备或反欺诈系统，需要互操作时改用官方文档、公开协议或供应商书面授权。 字符串表和反汇编看到的不一定是程序实际执行分支，不能据一个“可疑 API”下结论。
+- 遇到加壳或反调试并不等于恶意，先确认来源与授权；商业软件自动分析可能违反许可，公开样本也可能带真实数据。 简单性能问题先用源码与火焰图，不需要逆向。
 
 ##### 官方工具清单
 - **Ghidra 官方项目与发布说明**：用于自有样本静态分析，记录版本、架构、加载基址与符号；Java 环境按官方要求。
@@ -483,7 +626,8 @@ objdump -d -M intel ./hello_release | grep -A 15 "<main>:"
 - **strings/objdump/readelf 等官方工具**：从已知格式开始，注意压缩/编码字符串未必可直接阅读。
 
 ##### 最小实践闭环：分析自己的小校验器
-写一个只读取自有配置、打印错误码的 C 小程序，分别生成开启/关闭优化、符号剥离与加密配置版本。先用静态列表预测每条错误路径，再在隔离调试器验证一个输入；记录地址、调用、参数与预期不符处。完成证据包括哈希、样本来源、只读报告、控制流图、两个输入的分支追踪、推测被证伪的记录和补齐符号对照；不要修改真实软件许可检查。目标是理解行为并给出修补建议，不是获取他人凭据。
+- 写一个只读取自有配置、打印错误码的 C 小程序，分别生成开启/关闭优化、符号剥离与加密配置版本。 先用静态列表预测每条错误路径，再在隔离调试器验证一个输入；记录地址、调用、参数与预期不符处。 完成证据包括哈希、样本来源、只读报告、控制流图、两个输入的分支追踪、推测被证伪的记录和补齐符号对照；不要修改真实软件许可检查。
+- 目标是理解行为并给出修补建议，不是获取他人凭据。
 
 ## 实战要点与随身工具箱
 

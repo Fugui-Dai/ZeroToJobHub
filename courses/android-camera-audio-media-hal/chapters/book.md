@@ -688,6 +688,153 @@ Camera/Audio/Media 的 CTS/VTS 模块覆盖格式、能力、HAL 接口、权限
 
 验收证据：提交两条链路图、两个故障案例和一份未验证风险表。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：先在主机模拟 Camera、Audio 与编码帧的有界缓冲和音画时间戳，再给出 Android NDK 中 `AHardwareBuffer` 队列归属与释放骨架；真机 Camera2/Codec2 链路只做明确标注的板端验收。
+
+**Lv1｜零基础最小版（JDK 17 主机验证；本机可实跑，非 Android 真机 HAL）**
+
+1. **建目录与最低版本**：安装 JDK 17，确认 `javac -version` 与 `java -version`。执行：
+   - Windows PowerShell：`New-Item -ItemType Directory -Force media-gate; Set-Location media-gate`
+   - macOS/Linux：`mkdir -p media-gate && cd media-gate`
+2. **写入完整代码**：保存为 `AvFrameGate.java`，用 10 轮、每轮 300 帧验证时间戳单调、队列上限、音画偏差与关闭归零：
+
+```java
+import java.util.ArrayDeque;
+public class AvFrameGate {
+    record Frame(int index, long videoPtsMs, long audioPtsMs) {}
+    static class Gate {
+        private static int alive;
+        private final ArrayDeque<Frame> queue = new ArrayDeque<>();
+        private final int capacity;
+        private int accepted;
+        private int dropped;
+        private long maxDriftMs;
+        private boolean closed;
+        Gate(int capacity) {
+            this.capacity = capacity;
+            alive++;
+        }
+        void offer(Frame frame, long nowMs) {
+            if (closed) throw new IllegalStateException("E_QUEUE_CLOSED");
+            long drift = Math.abs(frame.videoPtsMs() - frame.audioPtsMs());
+            maxDriftMs = Math.max(maxDriftMs, drift);
+            // 队列满或帧已滞后 100ms 才丢最旧帧，正常 30fps 流不应丢帧。
+            if (queue.size() == capacity || nowMs - frame.videoPtsMs() > 100) {
+                queue.pollFirst();
+                dropped++;
+            }
+            queue.addLast(frame);
+            accepted++;
+        }
+        void drain() {
+            while (!queue.isEmpty()) queue.pollFirst();
+        }
+        void close() {
+            if (closed) return;
+            queue.clear();
+            closed = true;
+            alive--;
+        }
+
+        static int aliveCount() { return alive; }
+    }
+
+    public static void main(String[] args) {
+        int total = 0;
+        int dropped = 0;
+        long maxDrift = 0;
+        for (int run = 0; run < 10; run++) {
+            Gate gate = new Gate(300);
+            for (int i = 0; i < 300; i++) {
+                long pts = i * 1000L / 30;
+                long audio = pts + (i % 2 == 0 ? 0 : 20);
+                gate.offer(new Frame(i, pts, audio), pts + 16);
+            }
+            total += gate.accepted;
+            dropped += gate.dropped;
+            maxDrift = Math.max(maxDrift, gate.maxDriftMs);
+            gate.drain();
+            gate.close();
+        }
+        // 关闭后必须读到真实的实例计数，不能用硬编码 0 伪造资源释放通过。
+        int alive = Gate.aliveCount();
+        if (alive != 0) throw new IllegalStateException("E_LEAK:" + alive);
+        System.out.printf("runs=10 frames=%d dropped=%d maxDrift=%dms alive=%d%n",
+                total, dropped, maxDrift, alive);
+    }
+}
+```
+
+3. **运行命令与预期输出**：执行 `javac -encoding UTF-8 AvFrameGate.java && java AvFrameGate`，预期输出：
+`runs=10 frames=3000 dropped=0 maxDrift=20ms alive=0`
+4. **真实报错与修法**：若关闭页面后异步回调继续入队，会看到 `IllegalStateException: E_QUEUE_CLOSED`；修法是一行在 Activity/Service 停止时先取消相机和编码回调，再关闭队列并释放缓冲，绝不让回调晚于释放。
+
+**Lv2｜进阶升级（Android NDK 有界帧队列 + 缓冲归属 + 分层目录）**
+
+目录树（≤72 列）：
+```text
+camera-output/
+├── app/src/main/{kotlin,res}/
+├── hal/src/{camera,audio,codec}/
+├── native/include/FrameQueue.h
+├── native/src/{camera_bridge,audio_bridge,codec_bridge}.cpp
+├── tracing/{perfetto,metrics}/
+├── evidence/{av-sync.json,dumpsys.txt}
+└── docs/{thread-ownership.md,trace-spec.md}
+```
+
+在 `native/include/FrameQueue.h` 增加 37 行 C++17，以容量上限和显式 release 管理 `AHardwareBuffer`：
+```cpp
+#include <android/hardware_buffer.h>
+#include <cstdint>
+#include <deque>
+#include <mutex>
+
+class FrameQueue {
+ public:
+  explicit FrameQueue(size_t capacity) : capacity_(capacity) {}
+  ~FrameQueue() { close(); }
+
+  bool push(AHardwareBuffer* buffer, int64_t ptsMs) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (closed_) return false;
+    // 超容量先释放最旧帧，避免 Camera/Codec 背压拖爆内存。
+    if (frames_.size() >= capacity_) releaseFront();
+    frames_.push_back({buffer, ptsMs});
+    return true;
+  }
+
+  void close() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    closed_ = true;
+    while (!frames_.empty()) releaseFront();
+  }
+
+ private:
+  struct Frame { AHardwareBuffer* buffer; int64_t ptsMs; };
+  void releaseFront() {
+    // 只有队列拥有者能 release，Result/Fence 回调不能重复归还。
+    if (frames_.front().buffer != nullptr) AHardwareBuffer_release(frames_.front().buffer);
+    frames_.pop_front();
+  }
+  std::mutex mutex_;
+  std::deque<Frame> frames_;
+  size_t capacity_;
+  bool closed_ = false;
+};
+```
+在授权设备用 Android NDK 编译并运行后，预期 trace 为 `frames=3000 dropped=0 av_drift_ms=20 surfaces_released=10`；本机无 NDK/设备，Lv2 未实机编译，真实 `Camera2→Codec2→Surface` 必须在自有设备采 10 秒证据。
+
+**Lv3｜准上线加固**
+- **配置与密钥**：相机、麦克风权限按需申请并解释用途；云端令牌只在环境/密钥库，不写进 APK；测试素材只用自有或已授权内容。
+- **日志、追踪与健康**：Perfetto/dumpsys 记录 `trace_id/request_id/frame_pts/drift_ms`，人脸、设备序列号与文件路径脱敏；健康页显示相机/编码器/音频线程状态和最近帧时间戳。
+- **稳定性**：队列上限与超时丢旧帧、`Result/Fence` 后才归还缓冲；`close()` 幂等并清空队列，收到停止信号先停源再停编码器，10 轮启停零泄漏。
+- **权限与硬件边界**：只采集自有或授权设备与画面，不在后台偷录；HAL/NDK 仅在自有开发板测试，不改系统签名或绕过相机权限，音频与视频数据不落明文公共目录。
+- **CI 与回滚**：CI 运行主机帧队列用例、静态检查与 NDK 编译；保留上一版 APK 与设备镜像摘要，性能或泄漏回归立即回滚并复测。
+- **可测验收**：授权设备 1080p30 连续 300/300 帧无丢帧、音画偏差小于 40ms；退出后相机/编码器线程与 Surface 全部释放，10 轮启停归零。
+- **简历句**：打通 Camera2/MediaCodec 链路，300 帧零丢帧，音画偏差 ≤40ms，10 轮启停零资源泄漏。
+
 ## 附录
 
 ### 附录 A Camera/Audio/Media 关键日志标签与排障表

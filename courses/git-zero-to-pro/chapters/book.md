@@ -645,6 +645,159 @@ repos:
 
 - **毕业验收标准**：走完上面 6 步且全程没有误删 `.git` 或留下 `<<<<<<<` 标记，你已经稳稳超越绝大多数只会 `add / commit / push` 三板斧的开发者。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：在本机自建 Git 练习仓库，跑通分支冲突解决、`revert` 回退与 `reflog` 找回误删提交。
+
+**Lv1｜零基础最小版（10 分钟跑通）**
+
+最低版本：`Git 2.40+`（Windows 用 Git for Windows，macOS/Linux 用包管理器官方版本）。
+
+建目录（exact 命令）：
+
+```bash
+mkdir -p git-lab && cd git-lab
+```
+
+完整代码 `git_min.sh`：初始化仓库、制造并解决冲突、回退提交、输出审计记录。
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo="practice"
+mkdir -p "$repo"
+cd "$repo"
+
+# 本地身份只用于练习仓库，不写全局配置，也不使用真实邮箱
+git init -b main
+git config user.name "Lab Learner"
+git config user.email "lab@example.invalid"
+
+printf 'limit = 5\n' > policy.txt
+git add policy.txt
+git commit -m "chore: initial limit"
+
+# 两个分支改同一行，故意制造可复现冲突
+git switch -c feature/policy
+printf 'limit = 20\n' > policy.txt
+git commit -am "feat: raise feature limit"
+git switch main
+printf 'limit = 10\n' > policy.txt
+git commit -am "fix: set main limit"
+
+if git merge --no-edit feature/policy; then
+  echo "预期出现冲突" >&2
+  exit 1
+fi
+
+# 人工决策后写回合并结果，并留下清晰合并提交
+printf 'limit = 10\n' > policy.txt
+git add policy.txt
+git commit -m "merge: keep main limit after review"
+
+# 普通提交可安全 revert，不重写共享历史
+printf 'reviewed_by = "lab"\n' >> policy.txt
+git add policy.txt
+git commit -m "docs: record lab review"
+git revert --no-edit HEAD
+git log --oneline --graph -n 4
+git reflog -n 4
+git fsck --full
+```
+
+运行命令与预期输出：
+
+```bash
+chmod +x git_min.sh && bash git_min.sh
+```
+
+```text
+CONFLICT (content): Merge conflict in policy.txt
+Automatic merge failed; fix conflicts and then commit the result.
+[main 5a67455] Revert "docs: record lab review"
+* 5a67455 Revert "docs: record lab review"
+* 486fda8 docs: record lab review
+```
+
+真实报错：未设置身份直接 `git commit` 会出现 `Author identity unknown` 与 `fatal: unable to auto-detect email address`。修法：在练习仓库执行 `git config --local user.name "Lab Learner" && git config --local user.email "lab@example.invalid"`。
+
+**Lv2｜进阶升级（正规大厂目录结构）**
+
+```text
+team-repo/
+├── .githooks/pre-commit       # 本地门禁：冲突标记、密钥与空白检查
+├── .github/workflows/ci.yml   # 受保护分支执行同一套检查
+├── docs/adr/                  # 关键决策记录，含替代方案
+├── scripts/release.sh         # 打附注标签并输出可回滚 SHA
+├── src/                       # 业务源码
+└── tests/                     # 单元与集成测试
+```
+
+关键增量 `.githooks/pre-commit`：拦截冲突标记、超大文件与疑似密钥，且不修改暂存内容。
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+# 只检查已暂存差异；--cached 防止把工作区未审内容混入
+if git diff --cached --check >/dev/null 2>&1; then
+  echo "whitespace=ok"
+else
+  echo "发现行尾空格或冲突标记，请先修复" >&2
+  exit 1
+fi
+
+files="$(git diff --cached --name-only --diff-filter=ACMR)"
+if git diff --cached --unified=0 |
+  grep -E '^\+(<<<<<<<|=======|>>>>>>>)' >/dev/null; then
+  echo "conflict_marker=found" >&2
+  exit 1
+fi
+
+# 逐个检查暂存文件字节数，防止大文件把仓库和后续克隆拖慢
+while IFS= read -r file; do
+  [[ -n "$file" ]] || continue
+  # 从暂存对象读取大小，避免工作区在暂存后变化造成误判
+  bytes="$(git cat-file -s ":$file")"
+  if (( bytes > 5 * 1024 * 1024 )); then
+    echo "large_file=$file bytes=$bytes" >&2
+    exit 1
+  fi
+done <<< "$files"
+
+# 仅做防御性提示：真正吊销仍由密钥平台与安全响应执行
+if git diff --cached --unified=0 |
+  grep -E '^\+.*(BEGIN (RSA|OPENSSH|EC) PRIVATE KEY|ghp_[A-Za-z0-9]{20,})' >/dev/null; then
+  echo "secret_like_content=blocked" >&2
+  exit 1
+fi
+
+echo "precommit=PASS files=$(printf '%s\n' "$files" | sed '/^$/d' | wc -l | tr -d ' ')"
+```
+
+启用与预期输出：
+
+```bash
+git config core.hooksPath .githooks
+git add . && git commit -m "feat: add guarded pre-commit hook"
+```
+
+```text
+whitespace=ok
+precommit=PASS files=3
+```
+
+**Lv3｜准上线加固（Production Readiness Gate）**
+
+- **密钥隔离**：真实令牌、SSH 私钥、`.env` 永不入库；示例只写 `REPLACE_WITH_*` 并使用 `.gitignore`，泄露后先吊销轮换再清理历史。
+- **审计与追踪**：提交使用签名和 Conventional Commits；CI 记录 `run_id`、操作者、源 SHA 与执行命令，日志隐去令牌和个人邮箱。
+- **稳定性与停机**：共享分支不 `reset --hard`、不强制推送；回滚优先 `git revert`，发布标签不可移动，合并前 rebase 演练并保留原 SHA。
+- **安全边界**：受保护分支要求 2 人审批与必需状态检查；CI 最小权限 `contents: read`，外部 Action 固定完整提交 SHA。
+- **交付与回滚**：CI 跑 `git diff --check`、单测与密钥扫描；发布保留附注标签、清单哈希和上一版 SHA，回滚不重写历史。
+- **验收**：①注入冲突标记和模拟密钥后提交 100% 被钩子拒绝；②删除分支后可凭 `reflog` 定位并恢复提交，`git fsck --full` 为 0 错误。
+- **简历**：示例写法（按演练日志替换数值）：为 8 人团队落地 Git 钩子与发布门禁，在 3 次演练中拦截 7 个问题提交，事故恢复演练 100% 找回指定 SHA。
+
 ## 附录
 ### 附录：速查表与自查清单（合并）
 

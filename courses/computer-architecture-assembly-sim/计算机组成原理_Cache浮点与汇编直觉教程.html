@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -494,6 +493,129 @@ html[data-theme="dark"] #widget-cpu_arch_lab .cpu-lab{--cpu-bg:#071917;--cpu-car
 <p>落地闭环：</p>
 <ol><li>执行本课演练：为一个数组求和写出标量基准、自动向量化版本与平台说明，列出会让优化失效或产生兼容风险的边界。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>x86-64 与 ARM64 的指令宽度、字节序选择、对齐容忍、内存模型和可用向量扩展不同，操作系统还会改变页大小和调用约定。热路径优化必须保留标准语义、回退路径、端序转换、对齐检查和可测试性，不以未定义行为换速度。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为一个数组求和写出标量基准、自动向量化版本与平台说明，列出会让优化失效或产生兼容风险的边界</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：用约 60 行 Python 实现 RV32I 子集解释器，让机器码真正完成 <code>1+2+3+4+5=15</code>，同时看到 PC、周期、寄存器与越界访存检查如何对应硬件执行。</p>
+<p><strong>Lv1｜零基础最小版</strong></p>
+<p><strong>要求</strong>：Python 3.11+，只用标准库。先建目录：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">mkdir rv32i-sim
+cd rv32i-sim</code></pre></div>
+<p>保存为 <code>rv32i.py</code>。编码辅助函数负责拼指令位域，<code>CPU.run</code> 按 opcode/funct3 取指执行，所有内存访问都先查边界：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">MEM_SIZE = 256
+def sext(v, bits):
+    sign = 1 &lt;&lt; (bits - 1)
+    return (v ^ sign) - sign
+def i_insn(rd, rs1, imm, op=0x13, funct3=0):
+    return ((imm &amp; 0xFFF) &lt;&lt; 20) | (rs1 &lt;&lt; 15) | (funct3 &lt;&lt; 12) | (rd &lt;&lt; 7) | op  # I 型立即数编码前先截到 12 位，避免负立即数污染操作码
+def r_insn(rd, rs1, rs2):
+    return (rs2 &lt;&lt; 20) | (rs1 &lt;&lt; 15) | (rd &lt;&lt; 7) | 0x33
+def s_insn(rs2, rs1, imm):
+    return ((imm &gt;&gt; 5) &lt;&lt; 25) | (rs2 &lt;&lt; 20) | (rs1 &lt;&lt; 15) | (2 &lt;&lt; 12) | ((imm &amp; 31) &lt;&lt; 7) | 0x23
+def bne_insn(rs1, rs2, imm):
+    tail = ((imm &gt;&gt; 1) &amp; 0xF) &lt;&lt; 8 | ((imm &gt;&gt; 11) &amp; 1) &lt;&lt; 7
+    return (((imm &gt;&gt; 12) &amp; 1) &lt;&lt; 31 | ((imm &gt;&gt; 5) &amp; 0x3F) &lt;&lt; 25
+            | rs2 &lt;&lt; 20 | rs1 &lt;&lt; 15 | (1 &lt;&lt; 12) | tail | 0x63)
+class CPU:
+    def __init__(self, program):
+        self.mem = bytearray(MEM_SIZE)
+        self.regs = [0] * 32
+        self.pc = 0
+        self.cycles = 0
+        for idx, word in enumerate(program):
+            self.mem[idx * 4:idx * 4 + 4] = word.to_bytes(4, &quot;little&quot;)
+        self.limit = len(program) * 4
+
+    def load_word(self, address):
+        if address &lt; 0 or address + 4 &gt; MEM_SIZE:
+            raise MemoryError(f&quot;load out of bounds: {address}&quot;)  # 取指和读写都做边界检查，越界地址不能在字节数组上静默回绕
+        return int.from_bytes(self.mem[address:address + 4], &quot;little&quot;)
+
+    def store_word(self, address, value):
+        if address &lt; 0 or address + 4 &gt; MEM_SIZE:
+            raise MemoryError(f&quot;store out of bounds: {address}&quot;)
+        self.mem[address:address + 4] = (value &amp; 0xFFFFFFFF).to_bytes(4, &quot;little&quot;)
+
+    def run(self):
+        while self.pc &lt; self.limit:
+            insn = self.load_word(self.pc)
+            op, rd, f3 = insn &amp; 0x7F, (insn &gt;&gt; 7) &amp; 31, (insn &gt;&gt; 12) &amp; 7
+            rs1, rs2, next_pc = (insn &gt;&gt; 15) &amp; 31, (insn &gt;&gt; 20) &amp; 31, self.pc + 4
+            if op == 0x13:
+                self.regs[rd] = (self.regs[rs1] + sext(insn &gt;&gt; 20, 12)) &amp; 0xFFFFFFFF  # 立即数先符号扩展，结果再截回 RV32I 的 32 位宽度
+            elif op == 0x33 and f3 == 0:
+                self.regs[rd] = (self.regs[rs1] + self.regs[rs2]) &amp; 0xFFFFFFFF
+            elif op == 0x23:
+                imm = sext(((insn &gt;&gt; 25) &lt;&lt; 5) | ((insn &gt;&gt; 7) &amp; 31), 12)
+                self.store_word(self.regs[rs1] + imm, self.regs[rs2])
+            elif op == 0x03 and f3 == 2:
+                self.regs[rd] = self.load_word(self.regs[rs1] + sext(insn &gt;&gt; 20, 12))
+            elif op == 0x63 and f3 == 1:
+                imm = (((insn &gt;&gt; 31) &amp; 1) &lt;&lt; 12 | ((insn &gt;&gt; 7) &amp; 1) &lt;&lt; 11
+                       | ((insn &gt;&gt; 25) &amp; 0x3F) &lt;&lt; 5 | ((insn &gt;&gt; 8) &amp; 0xF) &lt;&lt; 1)
+                if self.regs[rs1] != self.regs[rs2]:
+                    next_pc = (self.pc + sext(imm, 13)) &amp; 0xFFFFFFFF
+            else:
+                raise ValueError(f&quot;unsupported instruction: {insn:#010x}&quot;)
+            self.regs[0], self.pc = 0, next_pc  # 每周期强制 x0 归零并推进分支后的下一条 PC
+            self.cycles += 1
+
+program = [i_insn(1, 0, 0), i_insn(2, 0, 5), r_insn(1, 1, 2),
+           i_insn(2, 2, -1), bne_insn(2, 0, -8), s_insn(1, 0, 0),
+           i_insn(3, 0, 0), i_insn(4, 3, 0, 0x03, 2), i_insn(5, 0, 0)]
+cpu = CPU(program)
+cpu.run()
+print(f&quot;x1={cpu.regs[1]} x4={cpu.regs[4]} pc={cpu.pc} cycles={cpu.cycles}&quot;)
+print(f&quot;mem[0]={cpu.load_word(0)}&quot;)</code></pre></div>
+<p><strong>运行</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">python rv32i.py</code></pre></div>
+<p><strong>预期输出</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">x1=15 x4=15 pc=36 cycles=21
+mem[0]=15</code></pre></div>
+<p><strong>真实报错</strong>：把 <code>lw</code> 的基址临时改成 <code>512</code>，程序会抛 <code>MemoryError: load out of bounds: 512</code>。原因是 RISC-V 访存按字节地址寻址，512 已越过 256 字节内存窗口；<strong>修法</strong>：在 load/store 统一做 <code>address + 4 &lt;= MEM_SIZE</code> 校验，并在报告里输出触发 PC 和地址，而不是静默读到垃圾值。</p>
+<p><strong>Lv2｜进阶升级</strong></p>
+<p><strong>目录</strong>（指令集、总线、Cache 与测试夹具各守一层，便于替换成更完整实现）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">rv32i-sim/
+├── asm/program.py
+├── src/decode.py
+├── src/cpu.py
+├── src/memory.py
+├── src/cache.py
+└── tests/run_cases.py</code></pre></div>
+<p>给数据访问再加一层 16 字节直接映射 Cache，观察连续访问为何交替命中、跨步访问为何不断驱逐：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import dataclass
+
+@dataclass
+class Line:
+    valid: bool = False
+    tag: int = 0
+    data: int = 0
+
+class DirectMappedCache:
+    def __init__(self, lines: int = 4, block_bytes: int = 16) -&gt; None:
+        self.lines = [Line() for _ in range(lines)]
+        self.block_bytes = block_bytes
+        self.hits = 0
+        self.misses = 0
+
+    def access(self, address: int, value: int | None = None) -&gt; int:
+        index = (address // self.block_bytes) % len(self.lines)  # 块号对行数取模得到直接映射的固定 Cache 行
+        tag = address // (self.block_bytes * len(self.lines))
+        line = self.lines[index]
+        if line.valid and line.tag == tag:  # 只有有效位为真且 tag 相同才算命中，冷启动不能误命中零值
+            self.hits += 1
+        else:
+            self.misses += 1
+            line.valid, line.tag, line.data = True, tag, value or 0  # 未命中时整行替换并写入新 tag，模拟直接映射无额外路选择
+        if value is not None:  # 有写入值时覆盖块内数据，纯读取保留原有值
+            line.data = value
+        return line.data
+
+cache = DirectMappedCache()
+for address in (0, 4, 8, 12, 64, 0):
+    cache.access(address, address)
+print({&quot;hits&quot;: cache.hits, &quot;misses&quot;: cache.misses})</code></pre></div>
+<p>上述访问输出命中 3 次、缺失 3 次：地址 0 填充 16 字节块后，同一块内的 4/8/12 都命中；地址 64 映射到同一行并把该行逐出，最后再访问 0 变成缺失。把这个统计接回 <code>CPU.load_word</code>，就能讲清“同一程序不同数据布局为何周期不同”。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li><code>.env.example</code> 只配置模拟器内存大小与步数上限，<code>.gitignore</code> 排除生成的镜像和日志；固定字节序 <code>little</code> 后写入报告，禁止依赖宿主机默认端序。</li><li>每次运行记录 <code>run_id</code>、程序 SHA-256、步数与异常 PC；调试日志逐指令可开关，默认只输出结构化摘要，不把用户固件内容上传外部服务。</li><li>执行设置指令数和周期上限，循环必须可中止；load/store 先做边界与 4 字节对齐检查，中断或异常退出时保存最新状态文件，恢复时从检查点继续。</li><li>所有指令编码在解析前校验 opcode/funct3，未知指令立即失败；测试程序与数据由本地文件只读加载，不执行宿主命令，避免把不可信机器码变成本机代码执行。</li><li>CI 固定 Python 版本与测试向量，覆盖 addi/add、lw/sw、bne 跳转、越界访存、非法指令、符号扩展与端序；发行前保留上一版解释器，基准周期变化超过阈值需说明原因。</li><li><strong>验收 1</strong>：给定程序得到 <code>x1=15</code>、<code>x4=15</code>、<code>pc=36</code>、<code>cycles=21</code>，写入内存后再读回一致。<strong>验收 2</strong>：越界 load/store 均抛带地址的异常，未知指令带 32 位编码失败，Cache 示例统计为 3 次命中、3 次缺失。</li><li><strong>简历</strong>：用 Python 实现 RV32I 子集解释器与直接映射 Cache 模型，补齐指令编码、边界访存和逐周期追踪，能够解释程序结果、端序与缓存碰撞对周期数的影响。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="附录 A：延迟金字塔与性能代价速查表"><div class="lesson-head"><h3 class="lesson-title">附录 A：延迟金字塔与性能代价速查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
@@ -533,24 +655,23 @@ html[data-theme="dark"] #widget-cpu_arch_lab .cpu-lab{--cpu-bg:#071917;--cpu-car
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-462" class="sub-h3">一、实战经验 3 条保命与提效绝招</h3>
+<h3 id="sec-7-623" class="sub-h3">一、实战经验 3 条保命与提效绝招</h3>
 <ul><li>排查突然变慢先问数据顺序和工作集是否改变；缓存与分支预测的悬崖常比 O 记号更决定现场表现。</li><li>金额、计数和协议字段先写宽度、单位、端序和舍入规则，再选类型；不要用显示器上的小数位判断精确性。</li><li>微基准要在同机同负载隔离运行并看分布；只看一次平均值很容易把频率波动、噪声或缓存冷启动当成优化。</li></ul>
-<h3 id="sec-7-468" class="sub-h3">二、新人最常交学费的常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-629" class="sub-h3">二、新人最常交学费的常见失误复盘与标准排查顺序</h3>
 <p>常见问题：用双精度累加金额出现一分钱差异，按列扫描大矩阵慢十倍却归咎语言，多线程写相邻计数器被伪共享拖垮，还误以为普通标志能保证所有变量顺序。</p>
 <p>标准排查顺序：确认数据单位与表示 → 建立标量正确基线 → 用 perf、计时分布或硬件计数找瓶颈 → 一次只改布局、分支或并发方式 → 对比正确性和尾延迟 → 保留回退。</p>
-<h3 id="sec-7-474" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-635" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>perf 与系统性能计数器：观察缓存未命中、分支错误、上下文切换与指令分布。</li><li>C 或编译器的汇编输出视图：结合调试信息核对参数、循环与向量化是否真的发生。</li><li>微基准记录表：固定机器、频率、数据规模、随机种子和预热，记录分位数而非只记平均。</li></ul>
 <p>老手口诀：位模式先有约定，数据搬运决定上限，分支与布局制造悬崖，证据先于微优化。</p>
-<h3 id="sec-7-482" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-643" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>NVMe</code></strong></td><td>Non-Volatile Memory Express</td><td>固态硬盘高速通信协议，比老式 SATA 快数倍</td></tr><tr><td><strong><code>CDN</code></strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户最近的节点加速</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
-<h3 id="sec-7-492" class="sub-h3">精通级毕业验收项目与交付标准（计算机组成原理、Cache、浮点陷阱与汇编直觉）</h3>
+<h3 id="sec-7-653" class="sub-h3">精通级毕业验收项目与交付标准（计算机组成原理、Cache、浮点陷阱与汇编直觉）</h3>
 <ul><li><strong>综合实战任务</strong>：用本课语言实现一个小型可编译、可测、带清晰内存/错误边界的命令行工具。核心检验术语：<code>IDE</code>、<code>NVMe</code>、<code>CDN</code>、<code>CPU</code>。</li><li><strong>安全与边界红线</strong>：锁定工具链版本并记录跨平台差异。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>开启严格编译/静态检查零高危告警，能解释关键数据结构与复杂度代价</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只抄语法片段能跑就行，遇到空指针、越界或并发竞争就崩</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "cpu_asm_v1", "total": 29, "doneKey": "cpu_asm_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

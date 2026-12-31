@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -69,8 +68,10 @@
 <blockquote class="callout callout-warning"><strong>硬件与电气安全边界</strong>：嵌入式实验与量产调试必须严格遵守低压直流实验台安全规范。1）<strong>严禁使用普通示波器地夹、ST-Link/J-Link 或 USB 调试器直接探测未隔离的市电交流（AC 220V/110V）及强电高压母线</strong>，调试强电驱动板必须使用高压差分探头与隔离变压器；2）<strong>锂电池实验须配保护板（BMS）与限流稳压电源</strong>，严禁短路、反接、过充或穿刺电池，调试电机/功率板先限流再满载；3）<strong>做好防静电（ESD）与焊接安全</strong>：佩戴接地防静电手环操作暴露芯片，电烙铁/热风枪使用后断电归位并保持通风，避免无铅/含铅焊烟吸入；4）Bootloader、Flash 选项字节与读保护（RDP）实验务必在自有开发板上验证，切勿在未确认恢复方案前锁死 SWD 调试接口。</blockquote>
 <section class="stage-banner" id="stage-1"><h2>阶段一：零基础筑基——Cortex-M 架构、内存映射、时钟树与现代工具链（第 1–6 课）</h2></section>
 <article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 互动实验室：PWM 定时器、RTOS 内存续航与 HardFault 取证"><div class="lesson-head"><h3 class="lesson-title">第 1 课 <span class="badge badge-core">【零基础必修】</span> 互动实验室：PWM 定时器、RTOS 内存续航与 HardFault 取证</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div><div class="lesson-body">
-<p>刚入门 STM32 的开发者最常犯两个错误：一是把外设参数当成“填 CubeMX 碰运气”——定时器分频多减了个 1、UART 波特率误差飙到 3% 却以为线材接触不良；二是等到产品现场随机死机、电池一个月耗干、FreeRTOS 莫名卡死时，只能盲目加 <code>printf</code> 猜 Bug。真正成熟的固件工程师，从动手写第一行 C 代码前，就会先用可量化的数字算清时钟、周期、SRAM 裕量与功耗账本，并在出问题时靠硬件寄存器精准取证。</p>
-<p>在展开 40 课的系统学习之前，先使用下方内置的<strong>离线三标签 STM32 与 FreeRTOS 工程实验室</strong>。你可以在浏览器里直接拨动寄存器参数、内存分配和电池指标，实时看到硬件行为和风险边界，并在后续每一阶段学习完毕后回来做交叉验证。</p>
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：互动实验室：PWM 定时器、RTOS 内存续航与 HardFault 取证。</strong></p>
+<ul><li>刚入门 STM32 的开发者最常犯两个错误：一是把外设参数当成“填 CubeMX 碰运气”——定时器分频多减了个 1、UART 波特率误差飙到 3% 却以为线材接触不良；二是等到产品现场随机死机、电池一个月耗干、FreeRTOS 莫名卡死时，只能盲目加 <code>printf</code> 猜 Bug。</li><li>真正成熟的固件工程师，从动手写第一行 C 代码前，就会先用可量化的数字算清时钟、周期、SRAM 裕量与功耗账本，并在出问题时靠硬件寄存器精准取证。</li></ul>
+<ul><li>在展开 40 课的系统学习之前，先使用下方内置的<strong>离线三标签 STM32 与 FreeRTOS 工程实验室</strong>。 你可以在浏览器里直接拨动寄存器参数、内存分配和电池指标，实时看到硬件行为和风险边界，并在后续每一阶段学习完毕后回来做交叉验证。</li></ul>
 <div class="widget-embed" id="widget-stm32_rtos_lab"><style>
 :root {
   color-scheme: light;
@@ -1282,22 +1283,30 @@ html[data-theme="dark"] #stm_widget {
 })();
 </script>
 </div>
-<p>第一个标签页是 <strong>PWM 定时器与 UART 波特率误差计算器</strong>。点击预设“F4 电机 20 kHz @168MHz”，你会立刻看到 <code>PSC = 0</code>、<code>ARR = 8399</code> 时计数时钟达 168 MHz、最小脉宽分辨率约 6 ns、等效位宽高达 13.04 bit；而切到“F1 舵机 50 Hz @72MHz”时，<code>PSC = 71</code>、<code>ARR = 19999</code> 刚好让每个计数刻度等于 1 μs，舵机 1.5 ms 中位就是直观的 <code>CCR = 1500</code>。</p>
-<p>下方的 USART BRR 计算器会直观提醒你：当 APB 时钟较低而目标波特率飙升到 921600 bps 时，OVER16 模式的相对误差可能突破 1.5%，随时触发 <code>FE</code>（帧错误）乱码。</p>
-<p>第二个标签页是 <strong>FreeRTOS 堆/栈与低功耗续航估算器</strong>。切换“F103C8 (20KB SRAM) 精简节点”与“F407 (128KB SRAM) 工业控制”，你会清楚看到为什么小容量 MCU 上乱开 4 KB 任务栈或滥用队列会快速耗尽 Heap；再把休眠电流从 6.5 μA 改成 80 μA，续航条会立刻报警——很多野外节点并非软件逻辑耗电，而是某一个忘记配置的浮空 GPIO（芯片通用输入输出引脚） 在默默漏电。</p>
-<p>第三个标签页是 <strong>HardFault / I2C（双线短距芯片通信总线） / DMA 故障取证决策树与 CFSR 解码器</strong>。遇到崩溃时切忌第一时间重启，输入 <code>0x00008200</code> 试试，它能秒级拆解出 <code>PRECISERR + BFARVALID</code>，告诉你崩溃现场的精确非法地址就躺在 <code>SCB-&gt;BFAR</code> 寄存器里。学会用这套工具化思维，你就已经领先绝大多数只会抄例程的初学者了。</p>
+<ul><li>第一个标签页是 <strong>PWM 定时器与 UART 波特率误差计算器</strong>。</li><li>点击预设“F4 电机 20 kHz @168MHz”，你会立刻看到 <code>PSC = 0</code>、<code>ARR = 8399</code> 时计数时钟达 168 MHz、最小脉宽分辨率约 6 ns、等效位宽高达 13.04 bit；而切到“F1 舵机 50 Hz @72MHz”时，<code>PSC = 71</code>、<code>ARR = 19999</code> 刚好让每个计数刻度等于 1 μs，舵机 1.5 ms 中位就是直观的 <code>CCR = 1500</code>。</li></ul>
+<ul><li>下方的 USART BRR 计算器会直观提醒你：当 APB 时钟较低而目标波特率飙升到 921600 bps 时，OVER16 模式的相对误差可能突破 1.5%，随时触发 <code>FE</code>（帧错误）乱码。</li></ul>
+<ul><li>第二个标签页是 <strong>FreeRTOS 堆/栈与低功耗续航估算器</strong>。</li><li>切换“F103C8 (20KB SRAM) 精简节点”与“F407 (128KB SRAM) 工业控制”，你会清楚看到为什么小容量 MCU 上乱开 4 KB 任务栈或滥用队列会快速耗尽 Heap；再把休眠电流从 6.5 μA 改成 80 μA，续航条会立刻报警——很多野外节点并非软件逻辑耗电，而是某一个忘记配置的浮空 GPIO（芯片通用输入输出引脚） 在默默漏电。</li></ul>
+<ul><li>第三个标签页是 <strong>HardFault / I2C（双线短距芯片通信总线） / DMA 故障取证决策树与 CFSR 解码器</strong>。 遇到崩溃时切忌第一时间重启，输入 <code>0x00008200</code> 试试，它能秒级拆解出 <code>PRECISERR + BFARVALID</code>，告诉你崩溃现场的精确非法地址就躺在 <code>SCB-&gt;BFAR</code> 寄存器里。</li></ul>
+<h4 class="sub-h4">核查与边界</h4>
+<ul><li>学会用这套工具化思维，你就已经领先绝大多数只会抄例程的初学者了。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 STM32 产品家族与 ARM Cortex-M 内核全景"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> STM32 产品家族与 ARM Cortex-M 内核全景</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
-<p>面对 ST 官方动辄上千颗料号的 STM32 家族，新手第一关往往卡在“该买哪块板子、项目该选 F1 还是 G4 还是 H7”。STM32 的命名逻辑其实高度规整：<code>STM32</code> + 系列代号（性能/低功耗定位）+ 主线特性 + 引脚数 + Flash 容量。选型时先抓<strong>内核代际、主频、FPU/DSP、外设特色与功耗档位</strong>这五个硬指标，而不是盲目追高主频。</p>
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：STM32 产品家族与 ARM Cortex-M 内核全景。</strong></p>
+<ul><li>面对 ST 官方动辄上千颗料号的 STM32 家族，新手第一关往往卡在“该买哪块板子、项目该选 F1 还是 G4 还是 H7”。 STM32 的命名逻辑其实高度规整：<code>STM32</code> + 系列代号（性能/低功耗定位）+ 主线特性 + 引脚数 + Flash 容量。</li><li>选型时先抓<strong>内核代际、主频、FPU/DSP、外设特色与功耗档位</strong>这五个硬指标，而不是盲目追高主频。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>代表系列</th><th>ARM 内核</th><th>典型主频</th><th>标志性硬件特色</th><th>典型工业与产品场景</th></tr></thead><tbody><tr><td>STM32F1 (经典)</td><td>Cortex-M3</td><td>72 MHz</td><td>生态最庞大、资料极多，无硬件 FPU，老旧 bxCAN/I2C</td><td>教学入门、低成本小家电、老产品维护（不推荐新立项重度使用）</td></tr><tr><td>STM32F4 (主流)</td><td>Cortex-M4F</td><td>84–180 MHz</td><td>单精度 FPU + DSP 指令、双缓冲 DMA、部分带 DCMI/ETH</td><td>飞控、3D 打印机、工业采集板、中小型音频与电机控制</td></tr><tr><td>STM32G4 (混合信号)</td><td>Cortex-M4F</td><td>170 MHz</td><td>高精度 HRTIM (184 ps)、CORDIC/FMAC 数学加速、FDCAN</td><td>数字电源（LLC/PFC）、FOC 伺服电机、高精度测量仪器</td></tr><tr><td>STM32H7 (旗舰)</td><td>Cortex-M7 (+M4)</td><td>280–550 MHz</td><td>双精度 FPU、I/D-Cache、TCM、多域总线矩阵、LTDC/JPEG</td><td>边缘 AI、工业 HMI 屏、高速频谱仪、多轴运动控制器</td></tr><tr><td>STM32U5 / L4 (超低功耗)</td><td>Cortex-M33 / M4F</td><td>80–160 MHz</td><td>TrustZone 安全隔离、LPBAM 低功耗后台自治、nA 级关断</td><td>电池物联网终端、便携医疗仪、水电气表、穿戴健康设备</td></tr><tr><td>STM32WB / WL (无线)</td><td>Cortex-M4 + M0+</td><td>48–64 MHz</td><td>片上集成 BLE/Thread/Zigbee 或 LoRa 射频协处理器</td><td>智能门锁、Matter 传感器、远程农林 LoRaWAN 节点</td></tr></tbody></table></div>
 <p>从软件工程师视角看，<strong>ARM Cortex-M 内核</strong>替你屏蔽了大量芯片厂商差异，所有 STM32 都共享同一套内核外设（SCB 系统控制块、NVIC 嵌套向量中断控制器、SysTick 系统节拍定时器、MPU 内存保护单元、DWT 周期计数器）。需先掌握以下三个内核机制：</p>
 <ol><li><strong>哈佛总线与 Thumb-2 指令集</strong>：Cortex-M 采用 I-Code（取指）、D-Code（数据）、S-Bus（系统外设）三条并行总线，能同时取指令和读写 SRAM；所有指令均遵循 Thumb-2 编码，且函数指针的<strong>最低位 bit0 必须为 1</strong>（代表进入 Thumb 状态），否则 CPU 立刻触发 <code>INVSTATE</code> 异常。</li><li><strong>双堆栈指针（MSP 与 PSP）</strong>：内核自带主堆栈指针 MSP（复位默认及所有中断 Handler 强制使用）和进程堆栈指针 PSP（供 FreeRTOS 等 RTOS 的各用户任务独立使用）。这种硬件级隔离让任务栈爆掉时更容易被监控和隔离。</li><li><strong>运行特权级（Handler / Thread 模式）</strong>：所有中断服务程序运行在特权级 Handler 模式；主程序运行在 Thread 模式，可按需降级为非特权级并配合 MPU 实现内存防篡改保护（例如禁止用户任务修改内核关键区）。</li></ol>
-<p>实战选型建议：新项目尽量从 <strong>F4、G4 或 U5</strong> 起步，既规避了 F1 老一代 I2C 硬件缺陷，又能享受现代 LL/HAL 库、硬件 FPU 和更完善的功耗/安全特性。如果项目涉及高精度电机控制，G4 几乎是不二之选；如果涉及大屏 UI 或高速网络采集，直接上 H7 并从第一天就规划好 D-Cache 与 MPU。</p>
+<h4 class="sub-h4">核查与边界</h4>
+<ul><li>实战选型建议：新项目尽量从 <strong>F4、G4 或 U5</strong> 起步，既规避了 F1 老一代 I2C 硬件缺陷，又能享受现代 LL/HAL 库、硬件 FPU 和更完善的功耗/安全特性。 如果项目涉及高精度电机控制，G4 几乎是不二之选；如果涉及大屏 UI 或高速网络采集，直接上 H7 并从第一天就规划好 D-Cache 与 MPU。</li></ul>
 <blockquote class="callout"><strong>已替代 / 已淘汰警示（第 2 课）</strong><br />- <strong>STM32F103 是成熟但较老的平台</strong>：存量维护和低成本控制仍可使用，新立项应优先评估 <code>STM32G0/G4/U5/H5</code>；需要国产供货时，再按外设、工具链和温漂条件评估 <code>GD32/AT32/APM32/CH32</code>，不能把“引脚兼容”当作“固件零改动”。<br />- <strong>51（STC89/AT89）与 AVR（ATmega328P 老版 Uno）只保留教学和遗留维护价值</strong>：新联网、低功耗或量产项目优先选 <code>STM32/ESP32/CH32/RP2040·RP2350</code>。旧板仍有教学价值，但不要把缺少现代调试、DMA 与安全能力的平台作为新产品的默认方案。<br />核验口径：ST 产品线与各厂商公开资料，核验日期 <code>2026-12</code>；具体料号生命周期、供货与封装温度等级以当期数据手册和 PCN 为准。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 内存映射与链接脚本：Flash、SRAM、CCM/DTCM 边界"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【零基础必修】</span> 内存映射与链接脚本：Flash、SRAM、CCM/DTCM 边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：内存映射与链接脚本：Flash、SRAM、CCM/DTCM 边界。</strong></p>
 <p>很多固件 Bug——比如“全局变量莫名被改写”“DMA 往 CCMRAM 搬数据直接卡死”“程序越大越容易莫名 HardFault”——根源都在不了解芯片的 <strong>4 GB 统一物理地址空间</strong>。Cortex-M 把代码、内存、片上外设和内核寄存器全部线性编排进同一套 32 位地址里：</p>
 <div class="table-wrap"><table><thead><tr><th>地址区间（典型值）</th><th>区域名称</th><th>物理介质与总线归属</th><th>固件工程关键陷阱</th></tr></thead><tbody><tr><td><code>0x0000_0000 – 0x07FF_FFFF</code></td><td>Boot 别名区</td><td>映射到 Flash / System Memory / SRAM</td><td>由 BOOT0/BOOT1 引脚或选项字节决定启动来源</td></tr><tr><td><code>0x0800_0000 – 0x081F_FFFF</code></td><td>Main Flash</td><td>非易失代码与只读常量区</td><td>写入必须先按页/扇区擦除，擦写次数通常约 1 万次</td></tr><tr><td><code>0x1000_0000 – 0x1000_FFFF</code></td><td>CCMRAM (F4)</td><td>紧耦合内核数据 RAM（直连 D-Bus）</td><td><strong>普通 DMA 无法访问 CCMRAM</strong>（仅 CPU 可达），放 DMA 缓冲必死</td></tr><tr><td><code>0x2000_0000 – 0x2001_FFFF</code></td><td>SRAM1 / DTCM</td><td>易失读写数据、堆栈、缓冲</td><td>H7 的 <strong>DTCM (<code>0x2000_0000</code>) 同样不被普通 DMA1/2 直接访问</strong></td></tr><tr><td><code>0x2400_0000 – 0x2407_FFFF</code></td><td>AXI SRAM (H7)</td><td>大容量高速主 SRAM（走 AXI 矩阵）</td><td>DMA1/DMA2 与以太网最常用的缓存区，但需注意 D-Cache 一致性</td></tr><tr><td><code>0x4000_0000 – 0x5FFF_FFFF</code></td><td>Peripheral</td><td>APB1 / APB2 / AHB 片上外设寄存器</td><td>必须先开启 RCC 对应时钟再读写，否则触发 BusFault</td></tr><tr><td><code>0xE000_0000 – 0xE00F_FFFF</code></td><td>PPB 内核私有外设</td><td>NVIC、SCB、SysTick、MPU、ITM</td><td><code>SCB-&gt;VTOR</code>、<code>SCB-&gt;CFSR</code> 全部位于此处，跨 STM32 通用</td></tr></tbody></table></div>
+<h4 class="sub-h4">核查与边界</h4>
 <p>连接你的 C 源码与这些物理地址的桥梁，是 <strong>GCC 链接脚本（<code>*.ld</code>）</strong>。它明确规定了哪些段放进 Flash（掉电不丢），哪些段放进 SRAM（上电运行），以及堆栈边界在哪里：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">ld</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ld">/* 精简版 STM32F407 链接脚本核心结构 */
 MEMORY
@@ -1327,10 +1336,12 @@ SECTIONS
     _ebss = .;
   } &gt; RAM                    /* 未初始化或初值为 0 的全局变量，不占 Flash */
 }</code></pre></div>
-<p>作为合格的固件工程师，每次编译完都要学会用 <code>arm-none-eabi-size</code> 看一眼三个核心数字：<code>text</code>（代码+只读常量，占 Flash）、<code>data</code>（有非零初值的全局变量，同时占 Flash 和 SRAM）、<code>bss</code>（初值为 0 的全局变量，只占 SRAM）。如果在函数里声明了一个 <code>const uint8_t lut[4096]</code> 却漏写了 <code>const</code>，它就会从只读 Flash 悄悄搬进宝贵的 SRAM 里，白白吃掉 4 KB 内存！</p>
+<ul><li>作为合格的固件工程师，每次编译完都要学会用 <code>arm-none-eabi-size</code> 看一眼三个核心数字：<code>text</code>（代码+只读常量，占 Flash）、<code>data</code>（有非零初值的全局变量，同时占 Flash 和 SRAM）、<code>bss</code>（初值为 0 的全局变量，只占 SRAM）。</li><li>如果在函数里声明了一个 <code>const uint8_t lut[4096]</code> 却漏写了 <code>const</code>，它就会从只读 Flash 悄悄搬进宝贵的 SRAM 里，白白吃掉 4 KB 内存！</li></ul>
 <p>而在 H7 上做 DMA 时，使用 <code>__attribute__((section(&quot;.dma_buf&quot;)))</code> 配合链接脚本将缓冲精确锁进非 Cache 的 AXI SRAM / SRAM1，是从根源上杜绝疑难杂症的标准工程做法。</p>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 启动文件全流程解析：上电第一条指令到进入 main"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> 启动文件全流程解析：上电第一条指令到进入 main</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：按下复位键到 main() 的第一行代码真正执行，中间到底发生了什么。</strong></p>
 <p>按下复位键到 <code>main()</code> 的第一行代码真正执行，中间到底发生了什么？掌握这段启动汇编，才能理解 Bootloader 跳转、全局变量为何自动变零，以及为什么某些 C++ 构造函数或硬件错误在进 <code>main()</code> 前就崩溃了。</p>
 <p>STM32 上电后硬件自动完成两步：<strong>第一，从 <code>0x0000_0000</code>（经 Boot 映射后即 Flash 起始 <code>0x0800_0000</code>）读取第一个 32 位字装入 MSP 作为主栈顶；第二，读取第二个 32 位字装入 PC 寄存器并跳转</strong>，这个地址就是向量表里的 <code>Reset_Handler</code>。</p>
 <p>下面是一段典型的 GCC 风格 <code>startup_stm32.s</code> 核心逻辑：</p>
@@ -1370,20 +1381,28 @@ LoopFillZerobss:
   bl    main                /* 5. 正式跳入用户 C 代码世界 */
   b     .                   /* 若 main 返回，原地死循环兜底 */</code></pre></div>
 <p>看清了这段流程，以下三个常见问题可直接理清：</p>
-<ul><li><strong>为什么 <code>int g_flag = 5;</code> 上电确实是 5，而 <code>int g_buf[100];</code> 一定是 0？</strong> 因为 <code>Reset_Handler</code> 在跳进 <code>main</code> 前替你搬运了 <code>.data</code> 并清零了 <code>.bss</code>。如果某些关键变量希望<strong>软复位后不丢失</strong>（例如崩溃现场日志、重启次数计数器），可以把它们放进标有 <code>(NOLOAD)</code> 的 <code>.noinit</code> 段，启动代码不去清零它，上电后就能读到上一次复位前的遗留现场。</li><li><strong>为什么默认中断向量表里没有写的 ISR 会死机？</strong> 启动文件把所有未覆盖的中断处理函数都用 <code>.weak</code> 弱符号指向了 <code>Default_Handler</code>（一条 <code>b .</code> 无限死循环指令）。一旦你开了某个外设中断却拼错了回调函数/ISR 名字（比如把 <code>USART1_IRQHandler</code> 写成了 <code>UART1_IRQHandler</code>），芯片就会静音死卡在 <code>Default_Handler</code> 里。</li><li><strong>为什么 C++ 静态对象里不能依赖 FreeRTOS API？</strong> 因为 <code>__libc_init_array</code> 执行时 <code>main()</code> 还没开始，调度器与外设时钟尚未就绪，在全局构造函数里调用 <code>vTaskDelay</code> 或操作未开时钟的串口必然崩溃。</li></ul>
+<ul><li><strong>为什么 <code>int g_flag = 5;</code> 上电确实是 5，而 <code>int g_buf[100];</code> 一定是 0？</strong> 因为 <code>Reset_Handler</code> 在跳进 <code>main</code> 前替你搬运了 <code>.data</code> 并清零了 <code>.bss</code>。如果某些关键变量希望<strong>软复位后不丢失</strong>（例如崩溃现场日志、重启次数计数器），可以把它们放进标有 <code>(NOLOAD)</code> 的 <code>.noinit</code> 段，启动代码不去清零它，上电后就能读到上一次复位前的遗留现场。</li><li><strong>为什么默认中断向量表里没有写的 ISR 会死机？</strong> 启动文件把所有未覆盖的中断处理函数都用 <code>.weak</code> 弱符号指向了 <code>Default_Handler</code>（一条 <code>b .</code> 无限死循环指令）。一旦你开了某个外设中断却拼错了回调函数/ISR 名字（比如把 <code>USART1_IRQHandler</code> 写成了 <code>UART1_IRQHandler</code>），芯片就会静音死卡在 <code>Default_Handler</code> 里。</li></ul>
+<h4 class="sub-h4">核查与边界</h4>
+<ul><li><strong>为什么 C++ 静态对象里不能依赖 FreeRTOS API？</strong> 因为 <code>__libc_init_array</code> 执行时 <code>main()</code> 还没开始，调度器与外设时钟尚未就绪，在全局构造函数里调用 <code>vTaskDelay</code> 或操作未开时钟的串口必然崩溃。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 STM32 时钟树全解：HSI、HSE、PLL 与总线分频陷阱"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【零基础必修】</span> STM32 时钟树全解：HSI、HSE、PLL 与总线分频陷阱</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
-<p>如果说电源是 MCU 的血液，那<strong>时钟树（Clock Tree）</strong>就是它的心跳与神经节拍。STM32 之所以不像 8 位单片机那样插上晶振就跑，是因为它内部有几十个低速与高速外设，不同外设对频率、精度和功耗的需求截然不同——把 480 MHz 主频直接灌给一个 100 kHz 的 I2C 不仅浪费功耗，还会超出外设电气上限。</p>
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：STM32 时钟树全解：HSI、HSE、PLL 与总线分频陷阱。</strong></p>
+<ul><li>如果说电源是 MCU 的血液，那<strong>时钟树（Clock Tree）</strong>就是它的心跳与神经节拍。</li><li>STM32 之所以不像 8 位单片机那样插上晶振就跑，是因为它内部有几十个低速与高速外设，不同外设对频率、精度和功耗的需求截然不同——把 480 MHz 主频直接灌给一个 100 kHz 的 I2C 不仅浪费功耗，还会超出外设电气上限。</li></ul>
 <blockquote class="callout">🖼️ <strong>配图占位（P-473）</strong>：<code>assets/illustrations/stm32-hal-rtos-baremetal-course/01-stm32-clock-nvic-dma-bus.webp</code>（16:9）—— 微控制器时钟树倍频分频、中断控制器与 DMA 双缓冲零 CPU 搬运结构图。</blockquote>
 <p>典型 STM32 时钟源有四大家族：</p>
 <ul><li><strong>HSE（外部高速晶振，4–48 MHz）</strong>：精度高（±10–20 ppm）、温漂极小，是 CAN、USB、高速 UART 与高精度定时器的首选时钟源；</li><li><strong>HSI（内部高速 RC，8/16 MHz）</strong>：省掉外部晶振成本、起振快（微秒级，适合低功耗快速唤醒），但温漂可达 ±1%–±2%，极端高低温下直接做 115200+ UART 或无校准 USB 存在风险；</li><li><strong>LSE（外部低速晶振，32.768 kHz）</strong>：专供 RTC 实时时钟和低功耗 LPTIM，因为 <code>2^15 = 32768</code>，正好 15 次二分频得到精确的 1 Hz 秒脉冲；</li><li><strong>LSI（内部低速 RC，~32/40 kHz）</strong>：专供独立看门狗 IWDG，精度差（±5% 以上），绝不能用来做精确日历计时。</li></ul>
-<p>HSE 或 HSI 随后进入 <strong>PLL（锁相环）</strong>，经历“预分频 <code>M</code> → 倍频 <code>N</code> → 主输出分频 <code>P</code>”三步得到高速系统时钟 <code>SYSCLK</code>： <code>f_SYSCLK = (f_in / M) × N / P</code>。例如 STM32F407 外接 8 MHz 晶振，选 <code>M = 8</code>、<code>N = 336</code>、<code>P = 2</code>，即得到 <code>(8 / 8) × 336 / 2 = 168 MHz</code> 主频，同时 <code>Q = 7</code> 可精确分出 <code>336 / 7 = 48 MHz</code> 供 USB/SDIO/RNG 使用。</p>
+<ul><li>HSE 或 HSI 随后进入 <strong>PLL（锁相环）</strong>，经历“预分频 <code>M</code> → 倍频 <code>N</code> → 主输出分频 <code>P</code>”三步得到高速系统时钟 <code>SYSCLK</code>：<code>f_SYSCLK = (f_in / M) × N / P</code>。</li></ul>
+<h4 class="sub-h4">核查与边界</h4>
+<ul><li>例如 STM32F407 外接 8 MHz 晶振，选 <code>M = 8</code>、<code>N = 336</code>、<code>P = 2</code>，即得到 <code>(8 / 8) × 336 / 2 = 168 MHz</code> 主频，同时 <code>Q = 7</code> 可精确分出 <code>336 / 7 = 48 MHz</code> 供 USB/SDIO/RNG 使用。</li></ul>
 <p>时钟树里最常咬人的<strong>三个隐蔽陷阱</strong>：</p>
 <ol><li><strong>Flash 等待周期（Wait States / Latency）</strong>：Flash 读取速度远跟不上 168/480 MHz CPU！提频之前必须先调高 <code>FLASH_ACR.LATENCY</code>（如 F407 跑 168 MHz@3.3V 必须设 <code>FLASH_LATENCY_5</code>），降频之后再调低，顺序反了会立刻读出错误指令导致 HardFault。</li><li><strong>APB 定时器倍频规则</strong>：计算 PWM 频率时常忽略的规则：<strong>当 APB1 或 APB2 的预分频系数 ≠ 1 时，挂在该总线上的通用/高级定时器输入时钟会自动 × 2</strong>！以 F407 为例，<code>HCLK = 168 MHz</code>，<code>APB1 = HCLK / 4 = 42 MHz</code>，但 <code>TIM2–TIM7</code> 的实际输入时钟却是 <code>42 × 2 = 84 MHz</code>；<code>APB2 = HCLK / 2 = 84 MHz</code>，而 <code>TIM1/TIM8</code> 实为 <code>168 MHz</code>。</li><li><strong>调压器电压档位（VOS Scale）</strong>：G4/F4/H7 跑到最高超频档时，必须先将 PWR 内部稳压器切到 Scale 1（或 VOS0 Boost 模式），否则芯片电压不足会在高温或满载时随机翻转出错。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 现代工具链实战：CubeMX + CMake + VS Code + OpenOCD"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【零基础必修】</span> 现代工具链实战：CubeMX + CMake + VS Code + OpenOCD</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
-<p>过去学习 STM32 常常被绑在老旧封闭的 IDE 里，代码无法跨平台、难做 Git diff、更接不进 CI 自动化构建。现代一线嵌入式团队的主流工程栈已经全面演进为：<strong>STM32CubeMX（仅用于管脚/时钟初始化与冲突检查） + CMake（跨平台构建描述） + <code>arm-none-eabi-gcc</code>（开源编译器） + VS Code / CLion（编辑与 Cortex-Debug 断点调试） + OpenOCD / PyOCD / ST-Link / J-Link</strong>。</p>
-<p>这套组合的核心纪律是<strong>“生成代码与业务代码彻底解耦”</strong>：CubeMX 只负责生成 <code>Core/</code> 与 <code>Drivers/</code> 的硬件初始化骨架，所有业务状态机、协议栈与驱动封装全部放进独立的 <code>App/</code>、<code>Bsp/</code> 目录，并在 <code>CMakeLists.txt</code> 中集中纳管，即便日后重新打开 CubeMX 改引脚，也不怕代码被覆盖丢掉。</p>
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：CubeMX + CMake + VS Code + OpenOCD。</strong></p>
+<ul><li>过去学习 STM32 常常被绑在老旧封闭的 IDE 里，代码无法跨平台、难做 Git diff、更接不进 CI 自动化构建。</li><li>现代一线嵌入式团队的主流工程栈已经全面演进为：<strong>STM32CubeMX（仅用于管脚/时钟初始化与冲突检查） + CMake（跨平台构建描述） + <code>arm-none-eabi-gcc</code>（开源编译器） + VS Code / CLion（编辑与 Cortex-Debug 断点调试） + OpenOCD / PyOCD / ST-Link / J-Link</strong>。</li></ul>
+<ul><li>这套组合的核心纪律是<strong>“生成代码与业务代码彻底解耦”</strong>：CubeMX 只负责生成 <code>Core/</code> 与 <code>Drivers/</code> 的硬件初始化骨架，所有业务状态机、协议栈与驱动封装全部放进独立的 <code>App/</code>、<code>Bsp/</code> 目录，并在 <code>CMakeLists.txt</code> 中集中纳管，即便日后重新打开 CubeMX 改引脚，也不怕代码被覆盖丢掉。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">cmake</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-cmake"># 现代 STM32 CMakeLists.txt 关键片段
 cmake_minimum_required(VERSION 3.22)
 project(stm32_node C ASM)
@@ -1408,13 +1427,15 @@ target_link_options(stm32_node PRIVATE
 <p>上述编译选项里有三把工程利器值得死记：</p>
 <ul><li><code>-ffunction-sections -fdata-sections</code> 配合链接参数 <code>-Wl,--gc-sections</code>：把每个函数和全局变量放进独立段，链接时自动剔除所有未被调用的死代码，Flash 体积往往直接瘦身 30%–50%；</li><li><code>-Wl,-Map=build/stm32_node.map,--cref</code>：生成内存分布地图文件，一旦 SRAM 或 Flash 爆了，打开 <code>.map</code> 按体积排序一眼就能揪出哪个缓冲或库函数吃掉了空间；</li><li><code>-Werror=implicit-function-declaration</code>：防止漏包含头文件导致函数被隐式当成 <code>int</code> 返回，避免 64 位/指针截断灾难。</li></ul>
 <p>调试下载阶段，掌握三条最常用终端命令就能脱离图形界面完成自动化烧录与排查：</p>
-<ul><li><strong>查看体积</strong>：<code>arm-none-eabi-size build/stm32_node.elf</code></li><li><strong>一键烧录与复位</strong>：<code>openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c &quot;program build/stm32_node.elf verify reset exit&quot;</code></li><li><strong>崩溃地址反查源码行</strong>：<code>arm-none-eabi-addr2line -e build/stm32_node.elf -f -p 0x08004A2C</code></li></ul>
+<ul><li><strong>查看体积</strong>：<code>arm-none-eabi-size build/stm32_node.elf</code></li><li><strong>一键烧录与复位</strong>：<code>openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c &quot;program build/stm32_node.elf verify reset exit&quot;</code></li></ul>
+<h4 class="sub-h4">核查与边界</h4>
+<ul><li><strong>崩溃地址反查源码行</strong>：<code>arm-none-eabi-addr2line -e build/stm32_node.elf -f -p 0x08004A2C</code></li></ul>
 <blockquote class="callout"><strong>已替代 / 已淘汰警示（第 6 课）</strong><br />- <strong>Keil MDK 的 ARM Compiler 5（AC5 / <code>armcc</code>）已停更，新工程不推荐</strong>：改用 <strong>Arm Compiler 6（AC6 / <code>armclang</code>）</strong>，或采用 <code>arm-none-eabi-gcc + CMake + Ninja</code>。旧工程迁移时先核对汇编语法、链接脚本/分散加载文件、C 标准与编译器诊断，不要只切换下拉框就发包。<br />- <strong>廉价 ST-LINK V2 克隆器只适合临时学习</strong>：常见问题是固件不可升级、SWO/目标电压检测不完整，以及新芯片识别或高速下载异常。量产与长期维护应使用 <strong>ST-LINK V3、J-Link 或质量可追溯的 DAPLink</strong>，并固定探头固件版本与接线规范。<br />核验口径：Arm Keil 官方编译器状态与 ST 调试工具资料，核验日期 <code>2026-12</code>。</blockquote>
 <p><strong>配套可运行工程骨架</strong>：直接查看仓库内的 <a href="../../projects/stm32-freertos-cmake-starter/README.md"><code>projects/stm32-freertos-cmake-starter/</code></a>（含 <code>CMakeLists.txt</code>、<code>arm-none-eabi-gcc.cmake</code>、<code>FreeRTOSConfig.h</code>、链接脚本模板与零 <code>malloc</code> 环形缓冲区）。</p>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：核心外设与零 CPU 搬运——GPIO、HAL/LL、NVIC、DMA 与定时器（第 7–13 课）</h2></section>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 GPIO 硬件电气原理：推挽、开漏、上下拉与压摆率"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> GPIO 硬件电气原理：推挽、开漏、上下拉与压摆率</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
-<p>GPIO 并非理想的数字开关。每个 STM32 IO 引脚内部都由一对互补 MOSFET（P-MOS + N-MOS）、施密特触发器、可选弱上下拉电阻（约 30–50 kΩ）和 ESD 钳位二极管组成。如果不理解这几个元件的电气边界，轻则 I2C/按键不稳定，重则直接烧毁 IO 或让电池休眠电流飙升几十倍。</p>
+<ul><li>GPIO 并非理想的数字开关。 每个 STM32 IO 引脚内部都由一对互补 MOSFET（P-MOS + N-MOS）、施密特触发器、可选弱上下拉电阻（约 30–50 kΩ）和 ESD 钳位二极管组成。 如果不理解这几个元件的电气边界，轻则 I2C/按键不稳定，重则直接烧毁 IO 或让电池休眠电流飙升几十倍。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>GPIO 模式</th><th>内部开关状态</th><th>能否主动输出高电平</th><th>典型应用场景</th><th>电气与低功耗注意点</th></tr></thead><tbody><tr><td>推挽输出 (PP)</td><td>P-MOS 与 N-MOS 交替导通</td><td>能（强驱动拉高/拉低）</td><td>LED、蜂鸣器、SPI（四线高速芯片通信总线）、UART TX、PWM</td><td><strong>严禁两颗芯片推挽输出直接对连</strong>，高低对冲会短路发热</td></tr><tr><td>开漏输出 (OD)</td><td>禁用 P-MOS，仅保留 N-MOS</td><td>不能（高电平呈高阻态）</td><td>I2C (SCL/SDA)、单总线、线与中断、电平转换</td><td><strong>必须外接上拉电阻</strong>（I2C 典型 2.2–4.7 kΩ）；支持“FT”耐 5V 引脚做 3.3V→5V 兼容</td></tr><tr><td>上/下拉输入 (PU/PD)</td><td>接通内部 40 kΩ 弱电阻</td><td>输入模式</td><td>机械按键、浮空信号防抖</td><td>强干扰长线场景不可仅靠内部弱电阻，须外加 4.7–10 kΩ 硬上拉</td></tr><tr><td>浮空输入 (Floating)</td><td>上下全断开，直连施密特触发器</td><td>输入模式</td><td>外部已确定有驱动源的信号</td><td><strong>悬空引脚电压处于半高不定区，MOS 直通漏电可达数百 μA！</strong></td></tr><tr><td>模拟模式 (Analog)</td><td>切断施密特触发器，直连模拟开关</td><td>关闭数字缓冲</td><td>ADC / DAC、以及<strong>所有未使用的空闲引脚</strong></td><td>低功耗设计的黄金规则：未用引脚一律设为 Analog 模式以实现零静态漏电</td></tr></tbody></table></div>
 <p>除了模式，还有两个经常被忽视的关键参数：</p>
 <ol><li><strong>输出压摆率（Speed / Slew Rate）</strong>：<code>LOW</code> / <code>MEDIUM</code> / <code>HIGH</code> / <code>VERY_HIGH</code> 并不是指“能输出多快代码”，而是指<strong>上升沿和下降沿的翻转陡峭度</strong>。在驱动长排线 LED 或低速按键指示灯时强开 <code>VERY_HIGH</code> 只会激发出强烈的 EMI 电磁辐射与过冲振铃；只有在高频 SPI（20+ MHz）或 FSMC/FMC 总线上才应该拉高速度档。</li><li><strong>原子操作寄存器 <code>BSRR</code></strong>：点灯推荐写 <code>GPIOA-&gt;BSRR = GPIO_PIN_5;</code> 或 <code>GPIOA-&gt;BSRR = (GPIO_PIN_5 &lt;&lt; 16);</code> 而慎用 <code>GPIOA-&gt;ODR |= ...</code>？因为 <code>ODR |=</code> 在 CPU 里是“读 → 改 → 写”三步非原子指令，如果刚读完就被中断打断并改写了同一端口的其他引脚，回到主循环后写回旧值就会把中断的修改悄悄冲掉！而写 <code>BSRR</code> 的低 16 位（置 1）或高 16 位（清 0）是<strong>单周期硬件原子操作</strong>，彻底免疫竞态。</li></ol>
@@ -1422,23 +1443,27 @@ target_link_options(stm32_node PRIVATE
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 寄存器、LL 库与 HAL 库三层架构与性能取舍"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 寄存器、LL 库与 HAL 库三层架构与性能取舍</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <p>在 STM32 开发圈里，“该用寄存器、LL 库还是 HAL 库”是万年争论。真正成熟的工程团队从不做非黑即白的站队，而是按<strong>开发效率、可移植性、代码体积与实时性开销</strong>分层混用——这是专业固件工程师和入门玩家的显著分水岭。</p>
 <div class="table-wrap"><table><thead><tr><th>抽象层级</th><th>代表调用方式</th><th>单次翻转/读写耗时（典型值）</th><th>代码可读性与跨系列移植</th><th>最佳适用边界</th></tr></thead><tbody><tr><td>HAL 库</td><td><code>HAL_GPIO_TogglePin(...)</code></td><td>~25–60 个 CPU 周期（含断言、超时、状态锁）</td><td>极高，CubeMX 原生生成</td><td>初始化配置、USB/ETH/SDIO 等复杂状态机外设、非热点业务</td></tr><tr><td>LL 库 (Low-Layer)</td><td><code>LL_GPIO_TogglePin(...)</code></td><td>~1–4 个 CPU 周期（<code>static inline</code> 直接位操作）</td><td>较高，贴近硬件寄存器语义</td><td><strong>高频中断 ISR、电机 PWM 实时更新、精简 Flash 空间、SPI 逐帧收发</strong></td></tr><tr><td>CMSIS 直接寄存器</td><td><code>TIM1-&gt;CCR1 = duty;</code></td><td>1 个 CPU 周期，零函数调用开销</td><td>中（需熟悉芯片参考手册 RM）</td><td>极高频控制环（FOC &gt; 20 kHz）、原子 <code>BSRR</code> 置位、故障寄存器取证</td></tr></tbody></table></div>
-<p>来看一段真实的工程对比：在 20 kHz 电机电流环中断里，每 50 μs 必须完成 ADC 读取、Clarke/Park 变换、PID 并更新三相 PWM 占空比。如果用 <code>HAL_TIM_SET_COMPARE</code> 或反复进出厚重的 HAL 状态检查包装，不仅白白吃掉数微秒宝贵算力，还可能踩中 HAL 库内部著名的<strong>全局句柄锁（<code>__HAL_LOCK</code>）重入陷阱</strong>——当主循环正在调用 <code>HAL_UART_Transmit</code> 持有锁时，若中断里也调用了同一串口句柄的 HAL 函数，中断会直接返回 <code>HAL_BUSY</code> 导致数据神秘丢失。</p>
+<ul><li>来看一段真实的工程对比：在 20 kHz 电机电流环中断里，每 50 μs 必须完成 ADC 读取、Clarke/Park 变换、PID 并更新三相 PWM 占空比。</li><li>如果用 <code>HAL_TIM_SET_COMPARE</code> 或反复进出厚重的 HAL 状态检查包装，不仅白白吃掉数微秒宝贵算力，还可能踩中 HAL 库内部著名的<strong>全局句柄锁（<code>__HAL_LOCK</code>）重入陷阱</strong>——当主循环正在调用 <code>HAL_UART_Transmit</code> 持有锁时，若中断里也调用了同一串口句柄的 HAL 函数，中断会直接返回 <code>HAL_BUSY</code> 导致数据神秘丢失。</li></ul>
 <p>推荐的<strong>工业级混合架构原则</strong>：</p>
 <ul><li><strong>初始化阶段</strong>（只跑一次，不在乎几微秒）：放手用 <strong>HAL + CubeMX</strong> 快速完成时钟、DMA、外设、USB 初始化，确保配置清晰可查；</li><li><strong>运行态热点路径</strong>（ISR、高频定时器回调、底层总线驱动）：果断切换 <strong>LL 库或直接寄存器操作</strong>，做到短平快、无锁、确定性强；</li><li><strong>强隔离业务层</strong>：用自己设计的 <code>bsp_*.h</code> 接口把 HAL/LL 隔离开，让上层 <code>App/</code> 业务完全不 <code>#include &quot;stm32xxxx_hal.h&quot;</code>——未来芯片缺货从 ST 切到国产兼容芯片时，只需重写 <code>Bsp/</code> 一层即可无痛迁移。</li></ul>
 <blockquote class="callout"><strong>已替代 / 已淘汰警示（第 8 课）</strong><br />- <strong>STM32 SPL（标准外设库）已停更/已替代</strong>：新工程不推荐继续以 SPL 为基线，改用 <strong>HAL / LL + STM32CubeMX</strong>（或厂商当前推荐 SDK）。SPL 老项目可以继续维护，但新增外设前要核对错误勘误、工具链与新芯片支持，不能靠复制旧例程直接迁移。<br />- 选择 HAL/LL 不等于否定寄存器：<strong>热点路径仍可用 CMSIS 位操作</strong>，但必须统一 CMSIS 头文件、位定义与静态断言，禁止继续扩散无注释魔法数。<br />核验口径：ST 当前软件包与迁移资料，核验日期 <code>2026-12</code>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 NVIC 中断控制器：抢占优先级、子优先级与 ISR 军规"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> NVIC 中断控制器：抢占优先级、子优先级与 ISR 军规</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
-<p>Cortex-M 的 <strong>NVIC（嵌套向量中断控制器）</strong>是实时响应的灵魂。STM32 仅使用了优先级字节中的高 4 位（即数值 <code>0</code> 到 <code>15</code>，<strong>数字越小，逻辑优先级越高</strong>），并通过 <code>AIRCR.PRIGROUP</code> 将这 4 位切分为“抢占优先级（Preemption Priority）”和“子优先级（Subpriority）”：</p>
+<ul><li>Cortex-M 的 <strong>NVIC（嵌套向量中断控制器）</strong>是实时响应的灵魂。</li><li>STM32 仅使用了优先级字节中的高 4 位（即数值 <code>0</code> 到 <code>15</code>，<strong>数字越小，逻辑优先级越高</strong>），并通过 <code>AIRCR.PRIGROUP</code> 将这 4 位切分为“抢占优先级（Preemption Priority）”和“子优先级（Subpriority）”：</li></ul>
 <ul><li><strong>抢占优先级高的中断可以打断正在执行的低抢占优先级中断</strong>（发生嵌套）；</li><li><strong>抢占优先级相同、子优先级不同的两个中断不能互相打断</strong>，但当它们同时挂起等待响应时，子优先级更高的先执行；</li><li><strong>FreeRTOS 铁律</strong>：一旦工程引入 FreeRTOS，<strong>必须设为 <code>NVIC_PRIORITYGROUP_4</code>（4 位全部给抢占优先级，0 位子优先级）</strong>，彻底消灭子优先级带来的调度歧义。</li></ul>
 <p>写中断服务程序（ISR）必须恪守以下 <strong>五条关键规则</strong>：</p>
 <ol><li><strong>快进快出，绝不在 ISR 中死等或阻塞</strong>：严禁在中断里调用 <code>HAL_Delay()</code>、<code>printf()</code>（尤其轮询串口）、大循环或浮点长运算。<code>HAL_Delay()</code> 的本质是死等全局 <code>uwTick</code> 自增，如果当前中断抢占优先级高于或等于 SysTick，系统就会<strong>原地永久死锁</strong>。</li><li><strong>明确区分“清标志”与“防重入”</strong>：使用 HAL 回调时注意部分外设（如 EXTI 边沿中断）如果电平毛刺剧烈，建议配合硬件 RC 滤波或短定时器消抖，不要在中断里软件 <code>while</code> 延时消抖。</li><li><strong>共享变量必加 <code>volatile</code></strong>：凡是在 ISR 中修改、在主循环中读取的全局标志（如 <code>static volatile uint8_t g_frame_ready = 0;</code>），若不加 <code>volatile</code>，编译器开启 <code>-O2</code> 优化后会把该变量永久缓存在 CPU 寄存器里，导致主循环永远跳不出 <code>while (!g_frame_ready)</code>。</li><li><strong>超过 1 字节的共享结构必须关中断临界区保护</strong>：在 32 位 ARM 上，<code>uint32_t</code> 的对齐读写通常是原子的，但 <code>uint64_t</code> 或结构体（如 <code>{sec, ms}</code> 时间戳）不是！主循环读取时必须用短临界区（保存 <code>PRIMASK</code> 后 <code>__disable_irq()</code> → 拷贝 → 恢复 <code>PRIMASK</code>）防止“读到一半被中断改写”的数据撕裂（Torn Read）。</li><li><strong>警惕未处理的异常中断</strong>：如使能了外设错误中断（UART <code>ERR</code>、DMA <code>TE</code>），必须编写对应清除与恢复逻辑，否则错误标志常驻为 1 会引发“中断风暴”，把 CPU 100% 锁死在不断重进 ISR 的死循环里。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 DMA 直接存储器访问：循环双缓冲与 H7 D-Cache 一致性陷阱"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> DMA 直接存储器访问：循环双缓冲与 H7 D-Cache 一致性陷阱</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
-<p>如果让 CPU 亲自用 <code>for</code> 循环把串口收到的 10,000 个字节一个个搬进数组，再把 ADC 采到的 50,000 个点搬进内存，这颗上百兆主频的处理器就沦落成了“昂贵的搬砖工”。<strong>DMA（Direct Memory Access）</strong>的使命，就是在硬件总线矩阵上独立架起一条“外设 ↔ 内存”的直通专线，CPU 只需发令“搬多少、放哪里”，搬完发个中断即可，真正做到<strong>零 CPU 搬运</strong>。</p>
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：DMA 直接存储器访问：循环双缓冲与 H7 D-Cache 一致性陷阱。</strong></p>
+<ul><li>如果让 CPU 亲自用 <code>for</code> 循环把串口收到的 10,000 个字节一个个搬进数组，再把 ADC 采到的 50,000 个点搬进内存，这颗上百兆主频的处理器就沦落成了“昂贵的搬砖工”。</li><li><strong>DMA（Direct Memory Access）</strong>的使命，就是在硬件总线矩阵上独立架起一条“外设 ↔ 内存”的直通专线，CPU 只需发令“搬多少、放哪里”，搬完发个中断即可，真正做到<strong>零 CPU 搬运</strong>。</li></ul>
 <p>三大核心工作模式：</p>
 <ul><li><strong>Normal（单次模式）</strong>：搬满设定长度后自动停止，适合单次 SPI 刷屏、单帧 UART 发送、Flash 搬运；</li><li><strong>Circular（循环模式）</strong>：搬到缓冲末尾自动回绕至开头覆盖写入，并可配合<strong>半传输中断（HT）与全传输中断（TC）</strong>形成经典的“乒乓处理”：DMA 写后半区时，CPU 安心处理前半区，彻底告别丢包；</li><li><strong>Double Buffer（硬件双缓冲，F4/H7 专属）</strong>：维护 <code>M0AR</code> 与 <code>M1AR</code> 两个独立内存指针，硬件自动在两块地址间切换并触发回调，适合高码率音频 I2S、高速连续 ADC 波形采集。</li></ul>
 <p>然而，一旦你的项目升级到带 <strong>D-Cache 的 Cortex-M7（如 STM32H7）</strong>，极易出现 <strong>DMA 与 D-Cache 缓存一致性问题</strong>。原因很简单：CPU 读写数据走 D-Cache（高速缓存），而 DMA 直接绕过 Cache 读写物理 SRAM。结果就是：</p>
-<ul><li><strong>DMA 发送（TX）</strong>：CPU 刚改完 <code>tx_buf</code>，新数据还躺在 D-Cache 的脏行里没刷回 SRAM，DMA 却从 SRAM 里把旧数据发出去了。</li><li><strong>DMA 接收（RX）</strong>：DMA 已经把最新传感器字节写进了 SRAM，CPU 却从 D-Cache 里读出上一次留下的陈旧数据。</li></ul>
+<ul><li><strong>DMA 发送（TX）</strong>：CPU 刚改完 <code>tx_buf</code>，新数据还躺在 D-Cache 的脏行里没刷回 SRAM，DMA 却从 SRAM 里把旧数据发出去了。</li></ul>
+<h4 class="sub-h4">核查与边界</h4>
+<ul><li><strong>DMA 接收（RX）</strong>：DMA 已经把最新传感器字节写进了 SRAM，CPU 却从 D-Cache 里读出上一次留下的陈旧数据。</li></ul>
 <p>彻底根治 H7 缓存撕裂有两条标准路线：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">/* 路线 A：显式 Cache 维护（缓冲地址与长度必须按 32 字节 Cache Line 对齐！） */
 __attribute__((aligned(32))) static uint8_t dma_tx_buf[256];
@@ -1451,18 +1476,18 @@ HAL_UART_Transmit_DMA(&amp;huart1, dma_tx_buf, sizeof(dma_tx_buf));
 /* 接收完成回调里、CPU 读取前：Invalidate（作废旧 Cache，迫使重新从 SRAM 加载） */
 SCB_InvalidateDCache_by_Addr((uint32_t *)dma_rx_buf, sizeof(dma_rx_buf));
 process_frame(dma_rx_buf, sizeof(dma_rx_buf));</code></pre></div>
-<p><strong>路线 B（大型工业项目更推荐）</strong>：在链接脚本中划出一段 32 KB 的 <code>.dma_nocache</code> 专用段（位于 AXI SRAM 或 SRAM1/2），并在系统启动时用 <strong>MPU（内存保护单元）</strong>将该区域属性设为 <code>Non-Cacheable / Shareable</code>（<code>TEX=1, C=0, B=0</code>）。之后放进这个段的所有 DMA 缓冲无需手动刷 Cache，代码更干净、永无漏调隐患。注意：若用路线 A，绝对不要让 DMA 缓冲与普通变量共享同一条 32 字节 Cache Line，否则 <code>Invalidate</code> 会顺手把相邻普通变量的修改一起抹掉。</p>
+<ul><li><strong>路线 B（大型工业项目更推荐）</strong>：在链接脚本中划出一段 32 KB 的 <code>.dma_nocache</code> 专用段（位于 AXI SRAM 或 SRAM1/2），并在系统启动时用 <strong>MPU（内存保护单元）</strong>将该区域属性设为 <code>Non-Cacheable / Shareable</code>（<code>TEX=1, C=0, B=0</code>）。</li><li>之后放进这个段的所有 DMA 缓冲无需手动刷 Cache，代码更干净、永无漏调隐患。 注意：若用路线 A，绝对不要让 DMA 缓冲与普通变量共享同一条 32 字节 Cache Line，否则 <code>Invalidate</code> 会顺手把相邻普通变量的修改一起抹掉。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 定时器全家桶：PSC/ARR/PWM、死区互补与编码器接口"><div class="lesson-head"><h3 class="lesson-title">第 11 课 <span class="badge badge-core">【核心必学】</span> 定时器全家桶：PSC/ARR/PWM、死区互补与编码器接口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
-<p>STM32 的定时器（Timer）远不止“做个 1 ms 滴答”那么简单，它是整个芯片中最全能的硬件瑞士军刀：从<strong>基本定时器</strong>（TIM6/TIM7，专做周期中断/DAC 触发），到<strong>通用定时器</strong>（TIM2–TIM5，支持输入捕获、输出比较、PWM、编码器），再到<strong>高级控制定时器</strong>（TIM1/TIM8，带三相六路互补 PWM、硬件死区时间与刹车 Break 保护），外加低功耗领域的 <strong>LPTIM</strong>。</p>
+<ul><li>STM32 的定时器（Timer）远不止“做个 1 ms 滴答”那么简单，它是整个芯片中最全能的硬件瑞士军刀：从<strong>基本定时器</strong>（TIM6/TIM7，专做周期中断/DAC 触发），到<strong>通用定时器</strong>（TIM2–TIM5，支持输入捕获、输出比较、PWM、编码器），再到<strong>高级控制定时器</strong>（TIM1/TIM8，带三相六路互补 PWM、硬件死区时间与刹车 Break 保护），外加低功耗领域的 <strong>LPTIM</strong>。</li></ul>
 <p>所有定时器最底层的三颗心脏寄存器公式完全统一：</p>
 <ul><li><strong>更新频率</strong>：<code>f_upd = f_TIM / ((PSC + 1) × (ARR + 1))</code>（16 位寄存器范围 <code>0..65535</code>，务必注意<strong>加 1</strong>）</li><li><strong>PWM 占空比</strong>（模式 1 向上计数）：<code>Duty = CCRx / (ARR + 1)</code></li><li><strong>PWM 等效分辨率</strong>：<code>Bits = log2(ARR + 1)</code></li></ul>
-<p>用 <code>ARPE</code>（自动重装预装载）和 <code>OCxPE</code>（比较值预装载）应开启<strong>影子寄存器（Shadow Register）</strong>：如果不打开预装载，你在 PWM 周期运行到一半时突然把 <code>ARR</code> 改小（例如小于当前 <code>CNT</code>），计数器会错失匹配事件，一路狂飙溢出到 <code>65535</code> 才回绕，造成一次致命的失控尖峰！打开预装载后，新值会稳稳等到下一个更新事件（UEV）再无毛刺生效。</p>
+<ul><li>用 <code>ARPE</code>（自动重装预装载）和 <code>OCxPE</code>（比较值预装载）应开启<strong>影子寄存器（Shadow Register）</strong>：如果不打开预装载，你在 PWM 周期运行到一半时突然把 <code>ARR</code> 改小（例如小于当前 <code>CNT</code>），计数器会错失匹配事件，一路狂飙溢出到 <code>65535</code> 才回绕，造成一次致命的失控尖峰！</li><li>打开预装载后，新值会稳稳等到下一个更新事件（UEV）再无毛刺生效。</li></ul>
 <p>四大高阶硬件绝技（全部由硅片自动完成，几乎零 CPU 干预）：</p>
 <ol><li><strong>输入捕获（Input Capture）</strong>：在上升/下降沿自动把 <code>CNT</code> 锁存进 <code>CCRx</code>，配合<strong>PWM 输入从模式（Slave Reset）</strong>可用两个通道硬件直接测出外部方波的周期与占空比，精度达数十纳秒。</li><li><strong>互补 PWM + 硬件死区（Dead-Time）</strong>：驱动半桥/全桥 MOSFET 或逆变器时，上下管绝不允许同时导通（否则电源直通炸管）。TIM1/TIM8 硬件会在 <code>CHx</code> 关断和 <code>CHxN</code> 开通之间自动插入几十纳秒到几微秒的“全关断死区”，并把过流比较器信号接进 <strong>BKIN 刹车脚</strong>——硬件纳秒级瞬时封锁 PWM，比任何软件保护快一千倍！</li><li><strong>正交编码器接口（Encoder Mode TI12）</strong>：把电机 AB 相正交脉冲直接接入 CH1/CH2，定时器硬件自动识别正反转并加减 <code>CNT</code> 计数（4 倍频解析），CPU 只需每隔 10 ms 读一次差值就是精准转速，彻底告别 GPIO 外部中断丢脉冲。</li><li><strong>中心对齐模式（Center-Aligned）</strong>：三角波上下计数，使三相 PWM 对称居中，大幅降低电机电流谐波啸叫，并正好能在波峰/波谷的开关死区/平稳时段触发 ADC 采样避开 MOSFET 开关噪声。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 ADC 高精度采集：定时器触发、DMA 与校准滤波"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> ADC 高精度采集：定时器触发、DMA 与校准滤波</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
-<p>拿 STM32 读电位器电压人人都会，但真正想在工业现场稳定测准 mV 级电流采样电阻或 NTC 温度，软件里随手写一句 <code>HAL_ADC_Start</code> + <code>HAL_ADC_PollForConversion</code> 是远远不够的——软件轮询会导致采样间隔忽长忽短，在 FFT 频谱分析与 PID 控制里直接引入严重相位抖动。</p>
+<ul><li>拿 STM32 读电位器电压人人都会，但真正想在工业现场稳定测准 mV 级电流采样电阻或 NTC 温度，软件里随手写一句 <code>HAL_ADC_Start</code> + <code>HAL_ADC_PollForConversion</code> 是远远不够的——软件轮询会导致采样间隔忽长忽短，在 FFT 频谱分析与 PID 控制里直接引入严重相位抖动。</li></ul>
 <p><strong>工业级确定性采样标准管线</strong>：<code>定时器 TRGO 硬件触发</code> → <code>ADC 转换（不靠 CPU）</code> → <code>DMA Circular 循环搬运</code> → <code>半满/全满回调计算或送入 RTOS 队列</code>。这样无论主循环多忙、中断怎么嵌套，每一次采样的时间间隔都是由晶振锁死的铁律（例如严格 10.000 kHz）。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">/* 1. 上电务必先做硬件自校准（不同系列函数签名略异，以 F1/G4/H7 为例） */
 HAL_ADCEx_Calibration_Start(&amp;hadc1, ADC_SINGLE_ENDED);
@@ -1487,8 +1512,12 @@ HAL_TIM_Base_Start(&amp;htim3);</code></pre></div>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：工业总线、外设协议与数字信号处理（第 14–20 课）</h2></section>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 UART 量产级收发：空闲中断 + DMA 循环缓冲 + RingBuffer"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> UART 量产级收发：空闲中断 + DMA 循环缓冲 + RingBuffer</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
-<p>新手写串口接收，最爱用 <code>HAL_UART_Receive_IT(&amp;huart1, &amp;ch, 1)</code> 每收一个字节就进一次中断。波特率 9600 bps 时每秒 960 次中断勉强凑合；一旦升到 921600 bps（每秒 92,160 次中断）再叠加电机 PWM 或 FreeRTOS 调度，CPU 会被高频中断占满，紧接着 UART 状态寄存器置起 <code>ORE</code>（Overrun 溢出错误），整帧数据直接丢失。</p>
-<p>量产级 UART 不定长帧接收的黄金架构是三件套：<strong><code>IDLE</code> 空闲线中断 + DMA Circular 循环接收 + 无锁单生产者单消费者 RingBuffer（环形队列）</strong>。原理如下：DMA 硬件默默把收到的每一个字节填进环形大数组，只有当“总线连续空闲 ≥ 1 个字节时间（帧尾到达）”或“DMA 半满/全满”时才触发一次中断，此时计算出新增字节段 <code>[old_pos, new_pos)</code> 整块推入软件 RingBuffer，业务层/任务层再从容解析协议头尾和 CRC。</p>
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：UART 量产级收发：空闲中断 + DMA 循环缓冲 + RingBuffer。</strong></p>
+<ul><li>新手写串口接收，最爱用 <code>HAL_UART_Receive_IT(&amp;huart1, &amp;ch, 1)</code> 每收一个字节就进一次中断。</li><li>波特率 9600 bps 时每秒 960 次中断勉强凑合；一旦升到 921600 bps（每秒 92,160 次中断）再叠加电机 PWM 或 FreeRTOS 调度，CPU 会被高频中断占满，紧接着 UART 状态寄存器置起 <code>ORE</code>（Overrun 溢出错误），整帧数据直接丢失。</li></ul>
+<ul><li>量产级 UART 不定长帧接收的黄金架构是三件套：<strong><code>IDLE</code> 空闲线中断 + DMA Circular 循环接收 + 无锁单生产者单消费者 RingBuffer（环形队列）</strong>。</li></ul>
+<h4 class="sub-h4">核查与边界</h4>
+<ul><li>原理如下：DMA 硬件默默把收到的每一个字节填进环形大数组，只有当“总线连续空闲 ≥ 1 个字节时间（帧尾到达）”或“DMA 半满/全满”时才触发一次中断，此时计算出新增字节段 <code>[old_pos, new_pos)</code> 整块推入软件 RingBuffer，业务层/任务层再从容解析协议头尾和 CRC。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#define RX_DMA_SIZE 256
 static uint8_t  rx_dma_buf[RX_DMA_SIZE];
 static uint16_t rx_old_pos = 0;
@@ -1527,9 +1556,12 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart) {
 <ol><li><strong>发送端 <code>TX</code> 同样别用阻塞式 <code>printf</code></strong>：在业务主循环或高频任务里调阻塞 <code>HAL_UART_Transmit(..., 1000)</code> 会卡死数十毫秒。量产日志应统一写入 TX RingBuffer，由 DMA 按队列逐段发出。</li><li><strong>协议解析绝不要假设“一次 IDLE 一定等于一帧完整报文”</strong>：电磁干扰、对端发送分片或操作系统抖动都可能把一帧劈成两段空闲中断，或把两帧粘在一起！正确做法永远是把字节流先塞进 RingBuffer，再用状态机逐字节识别帧头（如 <code>0xAA 0x55</code>）+ 长度 + 载荷 + CRC16 校验。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 I2C 总线常见故障：开漏上拉、NACK 与 9 脉冲死锁恢复"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> I2C 总线常见故障：开漏上拉、NACK 与 9 脉冲死锁恢复</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：I2C 总线常见故障：开漏上拉、NACK 与 9 脉冲死锁恢复。</strong></p>
 <p>如果把嵌入式最容易“在实验室好好的、装到现场三天挂死一次”的外设评个冠军，<strong>I2C</strong> 绝对稳居榜首。I2C 看似只用 SCL 和 SDA 两根线非常省引脚，但它的开漏线与仲裁机制以及较敏感的从机状态机，隐藏着至少四个经典死穴。</p>
 <div class="table-wrap"><table><thead><tr><th>典型故障现象</th><th>物理与协议根因</th><th>标准硬件/固件解决方案</th></tr></thead><tbody><tr><td>波形圆弧爬升、400 kHz 通信丢包</td><td>上拉电阻阻值过大（如误用内部 40 kΩ 弱上拉），遇总线寄生电容导致 RC 上升沿过缓</td><td>按总线电容与速率外接 <strong>2.2 kΩ–4.7 kΩ</strong> 精密电阻（100 kHz 用 4.7 kΩ，400 kHz 用 2.2 kΩ）</td></tr><tr><td>上电/复位后永久返回 <code>HAL_BUSY</code></td><td>主机复位发生在从机正拉低 SDA 输出 <code>0</code> 的时刻，从机死等主机时钟，SDA 恒低锁死</td><td>上电初始化 I2C 前执行 <strong>9-Clock Bus Recovery 恢复序列</strong></td></tr><tr><td>从机偶发不响应（<code>NACK</code> / <code>AF</code>）</td><td>传感器忙（如 SHT40 正在转换、AT24Cxx 正在内部写周期 5 ms）或 7 位地址忘左移 1 位</td><td>核对 <code>addr &lt;&lt; 1</code>（HAL API 要求左移后 8 位地址）；对写周期器件加入重试与退避</td></tr><tr><td>线长超过 30 cm 频繁误码</td><td>I2C 本就是板级短距总线，无差分抗干扰能力，继电器脉冲易耦合进 SDA/SCL</td><td>远离功率走线、降低速率至 100 kHz；跨板/长距通信改用 RS-485、CAN 或 I2C 差分缓冲器</td></tr></tbody></table></div>
-<p><strong>每个 STM32 驱动库都必须内置的 I2C 9 脉冲死锁恢复函数</strong>：原理很简单，既然从机卡在“还有最多 8 个数据位 + 1 个 ACK 位没吐完”的半路，主机只要临时把 SCL/SDA 切回开漏 GPIO，手动在 SCL 上敲出 <strong>9 个时钟脉冲</strong>，从机就一定会吐完残余位并释放 SDA；随后再补发一个标准 <code>STOP</code> 条件（SCL 为高时 SDA 从低拉高），即可复位总线状态机。</p>
+<h4 class="sub-h4">核查与边界</h4>
+<ul><li><strong>每个 STM32 驱动库都必须内置的 I2C 9 脉冲死锁恢复函数</strong>：原理很简单，既然从机卡在“还有最多 8 个数据位 + 1 个 ACK 位没吐完”的半路，主机只要临时把 SCL/SDA 切回开漏 GPIO，手动在 SCL 上敲出 <strong>9 个时钟脉冲</strong>，从机就一定会吐完残余位并释放 SDA；随后再补发一个标准 <code>STOP</code> 条件（SCL 为高时 SDA 从低拉高），即可复位总线状态机。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">void bsp_i2c_bus_recover(GPIO_TypeDef *scl_port, uint16_t scl_pin,
                          GPIO_TypeDef *sda_port, uint16_t sda_pin) {
   GPIO_InitTypeDef cfg = {0};
@@ -1561,7 +1593,7 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart) {
 }</code></pre></div>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 SPI 高速驱动：CPOL/CPHA、片选时序与 Flash/屏幕 DMA"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> SPI 高速驱动：CPOL/CPHA、片选时序与 Flash/屏幕 DMA</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
-<p>与 I2C 的“精致脆弱”相反，<strong>SPI（Serial Peripheral Interface）</strong>是推挽全双工的“肌肉型”高速总线，轻松跑在 10–50 MHz（QSPI/OSPI 更可达 100 MHz+），是外部 NOR Flash（W25Qxx）、TFT/OLED 屏、SD 卡、高精度 IMU 和 ADC 的绝对主力。</p>
+<ul><li>与 I2C 的“精致脆弱”相反，<strong>SPI（Serial Peripheral Interface）</strong>是推挽全双工的“肌肉型”高速总线，轻松跑在 10–50 MHz（QSPI/OSPI 更可达 100 MHz+），是外部 NOR Flash（W25Qxx）、TFT/OLED 屏、SD 卡、高精度 IMU 和 ADC 的绝对主力。</li></ul>
 <p>调通陌生 SPI 器件的第一步，永远是先从 Datasheet 时序图里核对两个位组成的 <strong>4 种时钟模式</strong>：</p>
 <ul><li><strong><code>CPOL</code>（时钟极性）</strong>：SCK 空闲时是低电平（<code>0</code>）还是高电平（<code>1</code>）；</li><li><strong><code>CPHA</code>（时钟相位）</strong>：在 SCK 的第 1 个跳变沿采样数据（<code>0</code>），还是第 2 个跳变沿采样数据（<code>1</code>）。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>SPI 模式</th><th>CPOL</th><th>CPHA</th><th>SCK 空闲电平</th><th>数据采样边沿</th><th>常见代表器件</th></tr></thead><tbody><tr><td>Mode 0</td><td>0</td><td>0</td><td>低电平</td><td>第 1 沿（上升沿采样，下降沿移出）</td><td>W25Q128 Flash、大多数 SD 卡、LoRa SX1278/SX1262</td></tr><tr><td>Mode 1</td><td>0</td><td>1</td><td>低电平</td><td>第 2 沿（下降沿采样）</td><td>部分音频编解码器、ADS12xx 精密 ADC</td></tr><tr><td>Mode 2</td><td>1</td><td>0</td><td>高电平</td><td>第 1 沿（下降沿采样）</td><td>少数老式数字电位器与传感芯片</td></tr><tr><td>Mode 3</td><td>1</td><td>1</td><td>高电平</td><td>第 2 沿（上升沿采样，下降沿移出）</td><td>常见 ST7789 彩屏（部分版本）、部分 MEMS 陀螺仪</td></tr></tbody></table></div>
@@ -1569,8 +1601,8 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart) {
 <ol><li><strong>片选 CS 提前拉高截断最后一个字节</strong>：使用 <code>HAL_SPI_Transmit_DMA</code> 启动搬运后，错误做法是在下一行立即执行 <code>CS_HIGH()</code>；或者在刚进 <code>TxCpltCallback</code> 时直接拉高 CS——注意！<strong>DMA 搬完最后一个字节只是代表字节刚塞进 SPI 发送移位寄存器 DR，总线上往往还有 8 个 bit 正在往外吐！</strong> 正确做法是在拉高 CS 前先等待 <code>BSY</code>（Busy）标志清零（<code>while (__HAL_SPI_GET_FLAG(&amp;hspi1, SPI_FLAG_BSY));</code>）。</li><li><strong>软件 NSS 完胜硬件 NSS</strong>：STM32 的硬件 NSS 机制在多从机与连续帧场景下行为复杂（经常自动拉高或触发 Mode Fault <code>MODF</code>）。工程上几乎清一色采用 <strong>Software NSS + 普通推挽 GPIO 手动控 CS</strong>，逻辑清晰可控。</li><li><strong>TFT 刷屏 DMA 加速技巧</strong>：16 位 RGB565 彩屏刷纯色矩形时，只需在 DMA 配置里关闭内存地址自增（<code>MemInc = DISABLE</code>），即可用单个 <code>uint16_t color</code> 快速填充整块屏幕；刷图片帧时则利用 <code>DMA16</code> 半字搬运 + <strong>双缓冲（行缓冲）</strong>：SPI 正在往屏上推第 <code>N</code> 行像素时，CPU 并行渲染第 <code>N+1</code> 行，帧率明显提升。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 工业现场总线 CAN / bxCAN / FDCAN：帧结构、滤波器与离线恢复"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 工业现场总线 CAN / bxCAN / FDCAN：帧结构、滤波器与离线恢复</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
-<p>一旦设备走出实验台进入工厂车间、储能电池柜或汽车线束，RS-232/I2C/SPI 在电机和变频器的强电磁轰炸下几毫秒就会出错。<strong>CAN（Controller Area Network）</strong>靠一对双绞线差分信号（<code>CAN_H</code> − <code>CAN_L</code>）、硬件非破坏性逐位仲裁与强制 CRC15 校验，成为工业与车载领域几十年屹立不倒的硬通货。</p>
-<p>STM32 中存在两代控制器：<strong>经典 bxCAN</strong>（F1/F4，最高 1 Mbps，单帧 ≤ 8 字节）与 <strong>现代 FDCAN</strong>（G4/H7/U5，支持数据段提速至 5–8 Mbps、单帧最高 <strong>64 字节</strong>）。配置任意 CAN 节点的第一关是<strong>位时间（Bit Timing）与采样点</strong>： <code>Baudrate = f_CAN_CLK / (Prescaler × (1 + BS1 + BS2))</code> <code>Sample_Point = (1 + BS1) / (1 + BS1 + BS2)</code> 行业铁律：仲裁段采样点建议落在 <strong>75%–87.5%</strong> 之间（如 CiA 推荐 500 kbps 以下 87.5%、1 Mbps 75%），同时 <code>SJW</code>（再同步跳转宽度）设为 <code>1–4</code>，这样即便不同节点晶振略有偏差也能稳定同步。</p>
+<ul><li>一旦设备走出实验台进入工厂车间、储能电池柜或汽车线束，RS-232/I2C/SPI 在电机和变频器的强电磁轰炸下几毫秒就会出错。</li><li><strong>CAN（Controller Area Network）</strong>靠一对双绞线差分信号（<code>CAN_H</code> − <code>CAN_L</code>）、硬件非破坏性逐位仲裁与强制 CRC15 校验，成为工业与车载领域几十年屹立不倒的硬通货。</li></ul>
+<ul><li>STM32 中存在两代控制器：<strong>经典 bxCAN</strong>（F1/F4，最高 1 Mbps，单帧 ≤ 8 字节）与 <strong>现代 FDCAN</strong>（G4/H7/U5，支持数据段提速至 5–8 Mbps、单帧最高 <strong>64 字节</strong>）。</li><li>配置任意 CAN 节点的第一关是<strong>位时间（Bit Timing）与采样点</strong>：<code>Baudrate = f_CAN_CLK / (Prescaler × (1 + BS1 + BS2))</code><code>Sample_Point = (1 + BS1) / (1 + BS1 + BS2)</code>行业铁律：仲裁段采样点建议落在 <strong>75%–87.5%</strong> 之间（如 CiA 推荐 500 kbps 以下 87.5%、1 Mbps 75%），同时 <code>SJW</code>（再同步跳转宽度）设为 <code>1–4</code>，这样即便不同节点晶振略有偏差也能稳定同步。</li></ul>
 <p>写量产 CAN 固件必须牢牢把控三个核心点：</p>
 <ol><li><strong>硬件滤波器（Filter）一定要配对</strong>：新手最常遇到“示波器明明看到线上有报文，STM32 却死活收不到”，十有八九是忘记调用 <code>HAL_CAN_ConfigFilter</code> 启动过滤器（bxCAN 默认所有过滤器关闭，相当于把所有报文全扔掉了）。掌握 Mask 掩码模式（筛选一批 ID）与 List 列表模式（精确放行指定 ID），能把无关总线噪声挡在硅片门外，极大减轻 CPU 负载。</li><li><strong>总线必须两头各接 120 Ω 终端电阻</strong>：未接终端电阻时信号在双绞线末端剧烈反射，500 kbps 下直接爆出大量位错误。断电用万用表量 <code>CAN_H</code> 与 <code>CAN_L</code> 间电阻，健康总线应约为 <strong>60 Ω</strong>（两个 120 Ω 并联）。</li><li><strong>错误被动与 Bus-Off 自动恢复</strong>：当节点接线松动、短路或受到强干扰导致发送错误计数器 <code>TEC &gt; 255</code> 时，硬件会自动将该节点切入 <strong>Bus-Off（总线关闭）</strong>离线状态以防止拖垮全网。STM32 若开启了 <code>ABOM</code>（自动离线管理，bxCAN 设为 <code>ENABLE</code>），硬件会在检测到 128 次 11 个连续隐性位后自动重连；在 FDCAN 上则需在状态回调中监测 <code>PSR.BO</code> 并执行清 <code>CCCR.INIT</code> 的带退避恢复策略。</li></ol>
 </div></article>
@@ -1578,12 +1610,16 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart) {
 <p>工业与桌面调试设备里，<strong>USB</strong>（免外置串口芯片直接变身虚拟串口/键盘鼠标）和 <strong>RS-485 Modbus RTU</strong>（一条双绞线挂 32 台 PLC/电表/变频器，最远 1200 米）是出镜率最高的两种“对外门面接口”。</p>
 <p><strong>USB 设备（CDC 虚拟串口 / HID 自定义报文）落地注意事项</strong>：</p>
 <ul><li><strong>48 MHz 时钟精度红线</strong>：USB Full-Speed（12 Mbps）要求 <code>48 MHz</code> 时钟误差控制在 <strong>±0.25%</strong> 以内！用普通 F1/F4 时必须接外部 HSE 晶振倍频产生；只有自带 <strong>HSI48 + CRS（时钟恢复系统，能借 USB SOF 帧自动锁频）</strong> 的 G4/H7/U5/F0 才能免晶振跑 USB。</li><li><strong>枚举失败第一查</strong>：电脑弹出“无法识别的 USB 设备”，按顺序查：① D+ 上拉电阻（STM32 内部大多自带，F1 需外接 1.5 kΩ 至 3.3V）；② <code>PA11/PA12</code> 走线是否过长且未做 90 Ω 差分阻抗；③ <code>heap</code> 是否够大（CubeMX 生成的 USB Device 类库默认调用 <code>malloc</code> 分配句柄，堆空间不足会卡死枚举）。</li><li><strong>CDC 吞吐优化</strong>：不要每个字节调 <code>CDC_Transmit_FS</code>，把数据积攒成 64 字节（Full-Speed 单包 MPS）或 512 字节整数批发送，并检查返回值为 <code>USBD_BUSY</code> 时排队重试而不是丢弃。</li></ul>
-<p><strong>RS-485 Modbus RTU 工程铁律</strong>： RS-485 是<strong>半双工差分总线</strong>，同一时刻只能有一个节点拉高 <code>DE/RE</code> 方向脚发送，发完必须<strong>立刻切回接收态</strong>！新手最致命的 Bug 是：调用 <code>HAL_UART_Transmit_DMA</code> 后不等最后一比特真正离开芯片就拉低 <code>DE</code> 引脚，把帧尾的 CRC16 直接截断！正确做法是在 UART <strong><code>TC</code>（Transmission Complete，发送移位完成）中断</strong>里而不是 <code>TXE</code> 或 DMA <code>TC</code> 里切回接收方向（许多新版 STM32 甚至自带硬件 <code>RS485 DE</code> 引脚自动提前/延后控制，强烈推荐优先启用）。</p>
+<ul><li><strong>RS-485 Modbus RTU 工程铁律</strong>：RS-485 是<strong>半双工差分总线</strong>，同一时刻只能有一个节点拉高 <code>DE/RE</code> 方向脚发送，发完必须<strong>立刻切回接收态</strong>！ 新手最致命的 Bug 是：调用 <code>HAL_UART_Transmit_DMA</code> 后不等最后一比特真正离开芯片就拉低 <code>DE</code> 引脚，把帧尾的 CRC16 直接截断！</li><li>正确做法是在 UART <strong><code>TC</code>（Transmission Complete，发送移位完成）中断</strong>里而不是 <code>TXE</code> 或 DMA <code>TC</code> 里切回接收方向（许多新版 STM32 甚至自带硬件 <code>RS485 DE</code> 引脚自动提前/延后控制，强烈推荐优先启用）。</li></ul>
 <p>同时牢记 Modbus RTU 的 <strong>3.5 字符帧间静默规则</strong>与 <strong>CRC16（多项式 <code>0xA001</code> 反向查表法）</strong>，切勿直接手写低效双层循环算 CRC。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 传感器信号滤波与闭环控制：滑动平均、中值、LPF 与 PID"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> 传感器信号滤波与闭环控制：滑动平均、中值、LPF 与 PID</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：传感器信号滤波与闭环控制：滑动平均、中值、LPF 与 PID。</strong></p>
 <p>现实世界中的 ADC 读数、陀螺仪角速度和温度值永远伴随白噪声、开关电源尖峰与机械抖动。把原始毛刺直接送给控制环或屏幕显示，轻则数值跳来跳去，重则让电机抖成筛子。固件工程师随身必备四把经典轻量化 DSP 工具：</p>
-<div class="table-wrap"><table><thead><tr><th>算法</th><th>数学递推公式（纯文本）</th><th>计算与内存代价</th><th>核心优势与最佳适用信号</th></tr></thead><tbody><tr><td>中值滤波 (Median)</td><td>取窗口 <code>[N]</code> 排序后的中间值（常用 N=3/5）</td><td>极小（只需几字节窗口+冒泡/插入）</td><td><strong>专治孤立毛刺/电火花尖峰脉冲</strong>（如超声波测距飞点、按键干扰）</td></tr><tr><td>滑动平均 (MA)</td><td><code>avg = sum / N</code>（维护循环缓冲与累加和）</td><td>O(1) 加减法，N 选 2 的幂用右移</td><td>平滑随机高斯白噪声，但响应存在 <code>N/2</code> 拍群延迟</td></tr><tr><td>一阶低通 (IIR LPF)</td><td><code>y = y + α × (x - y)</code>，其中 <code>α ∈ (0, 1]</code></td><td><strong>只需 1 个状态变量！</strong></td><td>极省 RAM，等效 RC 低通滤波，α 越小越平滑、滞后越大</td></tr><tr><td>位置式/增量式 PID</td><td><code>u = Kp×e + Ki×Σe + Kd×Δe</code></td><td>极小（浮点或 Q15 定点均可）</td><td>温控、电机调速、稳压源、云台姿态闭环控制</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>算法</th><th>数学递推公式（纯文本）</th><th>计算与内存代价</th><th>核心优势与最佳适用信号</th></tr></thead><tbody><tr><td>中值滤波 (Median)</td><td>取窗口 <code>[N]</code> 排序后的中间值（常用 N=3/5）</td><td>极小（只需几字节窗口+冒泡/插入）</td><td><strong>专治孤立毛刺/电火花尖峰脉冲</strong>（如超声波测距飞点、按键干扰）</td></tr><tr><td>滑动平均 (MA)</td><td><code>avg = sum / N</code>（维护循环缓冲与累加和）</td><td>O(1) 加减法，N 选 2 的幂用右移</td><td>平滑随机高斯白噪声，但响应存在 <code>N/2</code> 拍群延迟</td></tr><tr><td>一阶低通 (IIR LPF)</td><td><code>y = y + α × (x - y)</code>，其中 <code>α ∈ (0, 1]</code></td><td><strong>只需 1 个状态变量！</strong></td><td>极省 RAM，等效 RC 低通滤波，α 越小越平滑、滞后越大</td></tr></tbody></table></div>
+<h4 class="sub-h4">核查与边界</h4>
+<p>| 位置式/增量式 PID | <code>u = Kp×e + Ki×Σe + Kd×Δe</code> | 极小（浮点或 Q15 定点均可） | 温控、电机调速、稳压源、云台姿态闭环控制 |</p>
 <p>写<strong>量产级 PID 控制器</strong>绝对不是照抄课本三行公式就完事，必须加上四道防爆“安全带”：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">typedef struct {
   float kp, ki, kd;
@@ -1611,13 +1647,13 @@ float pid_update(pid_t *p, float setpoint, float meas, float dt) {
   if (out &lt; p-&gt;out_min) out = p-&gt;out_min;
   return out;
 }</code></pre></div>
-<p>调参顺序口诀：<strong>“先关 I 和 D，单调 P 到微微振荡再打 6 折；再加 I 消除稳态静差；最后仅在需要抑制超调时小心翼翼加一点 D（并对 D 项串一级低通滤波）”</strong>。如果是定频加热片这种大惯性系统，PI 往往比 PID 更稳；如果用带 FPU 的 F4/G4，可以直接写 <code>float</code>，无 FPU 的 F1 则建议缩放为 <code>int32_t</code> 定点数（如乘 1000）避免软浮点拖垮周期。</p>
+<ul><li>调参顺序口诀：<strong>“先关 I 和 D，单调 P 到微微振荡再打 6 折；再加 I 消除稳态静差；最后仅在需要抑制超调时小心翼翼加一点 D（并对 D 项串一级低通滤波）”</strong>。</li><li>如果是定频加热片这种大惯性系统，PI 往往比 PID 更稳；如果用带 FPU 的 F4/G4，可以直接写 <code>float</code>，无 FPU 的 F1 则建议缩放为 <code>int32_t</code> 定点数（如乘 1000）避免软浮点拖垮周期。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 片内 Flash 模拟 EEPROM 与磨损均衡（Wear-Leveling）"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 片内 Flash 模拟 EEPROM 与磨损均衡（Wear-Leveling）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
-<p>为了省掉一颗 0.5 元的外挂 AT24C02，很多项目会直接把设备标定参数、序列号、累计运行里程存进 STM32 <strong>片内 Flash 的末尾扇区</strong>。但 Flash 的物理性格和 EEPROM 截然不同：<strong>它只能从 <code>1</code> 改成 <code>0</code>，想把 <code>0</code> 改回 <code>1</code> 必须以整页（Page，如 1–4 KB）或整扇区（Sector，如 F4 上高达 128 KB）为单位擦除；而且擦写寿命通常只有约 10,000 次！</strong></p>
+<ul><li>为了省掉一颗 0.5 元的外挂 AT24C02，很多项目会直接把设备标定参数、序列号、累计运行里程存进 STM32 <strong>片内 Flash 的末尾扇区</strong>。</li><li>但 Flash 的物理性格和 EEPROM 截然不同：<strong>它只能从 <code>1</code> 改成 <code>0</code>，想把 <code>0</code> 改回 <code>1</code> 必须以整页（Page，如 1–4 KB）或整扇区（Sector，如 F4 上高达 128 KB）为单位擦除；而且擦写寿命通常只有约 10,000 次！</strong></li></ul>
 <p>如果固件每 1 分钟往同一个固定地址“擦整页 → 写新值”，只需 <code>10000 / 1440 ≈ 6.9 天</code> 就能把这页 Flash 彻底磨穿报废！解决之道是<strong>双页/多槽追加写 + 磨损均衡（Log-Structured Append &amp; Ping-Pong Compact）</strong>：</p>
 <ol><li><strong>划出两个独立扇区（Active 页 + Backup 页）</strong>，链接脚本里显式把 Flash 总长度砍掉这最后两页，严防代码越界踩坏参数区。</li><li><strong>每条记录采用固定槽位追加写</strong>：<code>{ magic(4B), key(2B), len(2B), payload(...), seq(4B), crc32(4B) }</code>。每次参数更新不擦除旧页，而是往当前 Active 页下一个全 <code>0xFF</code> 的空槽追加写入一条新记录。</li><li><strong>满页自动搬家与掉电防丢</strong>：只有当 Active 页彻底写满时，才把每个 <code>key</code> 的最新有效记录拷贝到已擦除的 Backup 页，最后写入“页头切换标记（COMMIT）”，确认无误后再擦除原 Active 页。哪怕搬家过程中突然拔电源，重新上电后扫描两页的 <code>seq</code> 与 <code>CRC32</code> 依然能 100% 还原最后一次完整状态。</li><li><strong>高频易变数据分层</strong>：像“每 100 ms 更新一次的步数/电量计数”，先攒在 SRAM（或受后备电池供电的 <code>RTC Backup Registers</code> 无限次擦写）里，只在定时落盘（如每小时）或检测到 <strong>PVD 掉电预警中断</strong>时才真正刷写一次 Flash。</li></ol>
-<p>提醒：STM32 擦写片内 Flash 期间，若代码也在同一 Bank 上取指，CPU 会被总线暂停数毫秒至数百毫秒——<strong>务必注意此时高频电机/通信中断会被挂起</strong>，严重时甚至触发看门狗！如果必须边运行实时任务边擦 Flash，请选择<strong>双 Bank 芯片（如 F429/G4/H7/U5）</strong>把参数放另一块 Bank，或者将关键小中断放入 SRAM 执行（<code>__RAM_FUNC</code>）。</p>
+<ul><li>提醒：STM32 擦写片内 Flash 期间，若代码也在同一 Bank 上取指，CPU 会被总线暂停数毫秒至数百毫秒——<strong>务必注意此时高频电机/通信中断会被挂起</strong>，严重时甚至触发看门狗！</li><li>如果必须边运行实时任务边擦 Flash，请选择<strong>双 Bank 芯片（如 F429/G4/H7/U5）</strong>把参数放另一块 Bank，或者将关键小中断放入 SRAM 执行（<code>__RAM_FUNC</code>）。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：FreeRTOS 实时操作系统内核深度掌控（第 21–26 课）</h2></section>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 裸机超级循环 vs 协作式调度 vs FreeRTOS：何时不该上 RTOS"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 裸机超级循环 vs 协作式调度 vs FreeRTOS：何时不该上 RTOS</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
@@ -1625,11 +1661,11 @@ float pid_update(pid_t *p, float setpoint, float meas, float dt) {
 <blockquote class="callout">🖼️ <strong>配图占位（P-474）</strong>：<code>assets/illustrations/stm32-hal-rtos-baremetal-course/02-freertos-tasks-queue-priority.webp</code>（16:9）—— 实时操作系统多任务状态机、消息队列同步与优先级反转继承保护图。</blockquote>
 <p>三种架构的理性选型边界：</p>
 <div class="table-wrap"><table><thead><tr><th>架构形态</th><th>典型适用项目规模</th><th>响应实时性</th><th>内存门槛</th><th>工程代价与风险</th></tr></thead><tbody><tr><td>裸机超级循环 + 定时器标志</td><td>单一传感器、简单小家电、小灯控（≤ 5 个独立子逻辑）</td><td>一般（受最长分支拖累）</td><td>极低（2–4 KB SRAM 足够）</td><td>严禁 <code>HAL_Delay</code>，须全非阻塞状态机；业务膨胀后极难维护</td></tr><tr><td>协作式时间片调度器（软定时器表）</td><td>中小项目（如 6–10 个低耦合周期任务，无阻塞协议栈）</td><td>中（毫秒级抖动）</td><td>很低（额外 &lt; 512 B SRAM）</td><td>无抢占，零竞态零死锁；但某个任务耗时 50 ms 会阻塞其他所有任务</td></tr><tr><td>抢占式 RTOS（FreeRTOS / ThreadX）</td><td>含 <strong>BLE/Wi-Fi/MQTT/USB/GUI/OTA/多总线</strong> 的并发产品</td><td>强（微秒级抢占切换）</td><td>建议 SRAM ≥ 32 KB（F103C8 20 KB 很紧）</td><td>需精通临界区、优先级反转、栈溢出与中断安全 API</td></tr></tbody></table></div>
-<p><strong>明确“不该上 FreeRTOS”的三种情况</strong>：① 成本极限裁剪的 8 KB SRAM 超小料号（光内核加 4 个任务栈就吃干内存）；② 纯硬实时高频单环路（如 50 kHz FOC 伺服电源，所有核心算力全在单个定时器/ADC 中断里跑，RTOS 反而只添乱）；③ 团队连裸机指针、<code>volatile</code>、ISR 临界区都没搞明白，此时强上 RTOS 只会把“看得见的 Bug”升级成“极难复现的并发幽灵”。反过来，只要你的产品同时需要“跑慢速 TLS/MQTT 联网（动辄阻塞数秒）+ 毫秒级电机控制/按键响应 + 异步日志与刷屏”，<strong>FreeRTOS 就是把系统复杂度降维拆解的最佳利器</strong>！</p>
+<ul><li><strong>明确“不该上 FreeRTOS”的三种情况</strong>：① 成本极限裁剪的 8 KB SRAM 超小料号（光内核加 4 个任务栈就吃干内存）；② 纯硬实时高频单环路（如 50 kHz FOC 伺服电源，所有核心算力全在单个定时器/ADC 中断里跑，RTOS 反而只添乱）；③ 团队连裸机指针、<code>volatile</code>、ISR 临界区都没搞明白，此时强上 RTOS 只会把“看得见的 Bug”升级成“极难复现的并发幽灵”。</li><li>反过来，只要你的产品同时需要“跑慢速 TLS/MQTT 联网（动辄阻塞数秒）+ 毫秒级电机控制/按键响应 + 异步日志与刷屏”，<strong>FreeRTOS 就是把系统复杂度降维拆解的最佳利器</strong>！</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 FreeRTOS 任务、调度器与生死线 configMAX_SYSCALL_INTERRUPT_PRIORITY"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> FreeRTOS 任务、调度器与生死线 configMAX_SYSCALL_INTERRUPT_PRIORITY</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>在 FreeRTOS 里，每个任务本质上是一个永不返回的 <code>while (1)</code> 函数，配合自己独立的 <strong>TCB（任务控制块）</strong>和<strong>私有栈空间（PSP 指向）</strong>。任务在四个经典状态间流转：<strong>Running（运行态，单核同时只有 1 个）</strong>、<strong>Ready（就绪态）</strong>、<strong>Blocked（阻塞态，正在等 <code>vTaskDelay</code> 或队列/信号量，此时零占用 CPU）</strong>、<strong>Suspended（挂起态）</strong>。</p>
-<p>牢记一个最容易把新手坑哭的单位差异：<strong><code>xTaskCreate</code> 的 <code>usStackDepth</code> 参数单位是 <code>StackType_t</code>（在 STM32 32 位机上是 Word = 4 字节）！</strong> 传入 <code>256</code> 实际分配的是 <code>256 × 4 = 1024 Bytes</code>；而如果你用的是 CMSIS-RTOS v2 包装 API（如 <code>osThreadNew</code>），<code>stack_size</code> 单位又是 <strong>Byte</strong>——写代码前务必看清函数签名。</p>
+<ul><li>在 FreeRTOS 里，每个任务本质上是一个永不返回的 <code>while (1)</code> 函数，配合自己独立的 <strong>TCB（任务控制块）</strong>和<strong>私有栈空间（PSP 指向）</strong>。</li><li>任务在四个经典状态间流转：<strong>Running（运行态，单核同时只有 1 个）</strong>、<strong>Ready（就绪态）</strong>、<strong>Blocked（阻塞态，正在等 <code>vTaskDelay</code> 或队列/信号量，此时零占用 CPU）</strong>、<strong>Suspended（挂起态）</strong>。</li></ul>
+<ul><li>牢记一个最容易把新手坑哭的单位差异：<strong><code>xTaskCreate</code> 的 <code>usStackDepth</code> 参数单位是 <code>StackType_t</code>（在 STM32 32 位机上是 Word = 4 字节）！</strong> 传入 <code>256</code> 实际分配的是 <code>256 × 4 = 1024 Bytes</code>；而如果你用的是 CMSIS-RTOS v2 包装 API（如 <code>osThreadNew</code>），<code>stack_size</code> 单位又是 <strong>Byte</strong>——写代码前务必看清函数签名。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">/* 推荐：用绝对周期 vTaskDelayUntil 实现零漂移定时任务，而非相对延时 vTaskDelay */
 void vControlTask(void *arg) {
   TickType_t last_wake = xTaskGetTickCount();
@@ -1639,7 +1675,7 @@ void vControlTask(void *arg) {
     sensor_sample_and_pid();
   }
 }</code></pre></div>
-<p><strong>全课程最关键的一条 FreeRTOS 生死线</strong>：<code>configMAX_SYSCALL_INTERRUPT_PRIORITY</code>（以及 CubeMX 里的数值版 <code>configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY</code>，常设为 <code>5</code>）。 FreeRTOS 为了实现关中断临界区，<strong>并不会用 <code>PRIMASK</code> 暴力关闭全部中断</strong>，而是利用 Cortex-M 独有的 <code>BASEPRI</code> 寄存器<strong>只屏蔽优先级数值 ≥ 5（逻辑更低）的中断</strong>！这带来以下中断优先级分区规则（以 STM32 16 级优先级 <code>0..15</code> 为例）：</p>
+<ul><li><strong>全课程最关键的一条 FreeRTOS 生死线</strong>：<code>configMAX_SYSCALL_INTERRUPT_PRIORITY</code>（以及 CubeMX 里的数值版 <code>configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY</code>，常设为 <code>5</code>）。</li><li>FreeRTOS 为了实现关中断临界区，<strong>并不会用 <code>PRIMASK</code> 暴力关闭全部中断</strong>，而是利用 Cortex-M 独有的 <code>BASEPRI</code> 寄存器<strong>只屏蔽优先级数值 ≥ 5（逻辑更低）的中断</strong>！ 这带来以下中断优先级分区规则（以 STM32 16 级优先级 <code>0..15</code> 为例）：</li></ul>
 <ul><li><strong>禁区（优先级 <code>0..4</code>，逻辑最高）</strong>：永不被 FreeRTOS 临界区屏蔽，抖动几乎为零（适合 20 kHz 电机 FOC 电流环、急停刹车），但<strong>严禁在里面调用任何 <code>xxxFromISR()</code> API</strong>！否则当内核正改链表时被你打断，会损坏内核数据结构并导致崩溃。</li><li><strong>安全区（优先级 <code>5..15</code>，逻辑较普通）</strong>：受内核 <code>BASEPRI</code> 保护，<strong>允许合法调用 <code>xQueueSendFromISR</code>、<code>vTaskNotifyGiveFromISR</code> 等后缀带 <code>FromISR</code> 的函数</strong>。</li><li><strong>SysTick 与 PendSV</strong> 必须放在最低优先级（<code>15</code>），确保绝不抢占业务中断；<strong>HAL 时基建议切给 TIM6/TIM7</strong> 并设合适优先级，避免 HAL 超时函数和 FreeRTOS SysTick 产生耦合冲突。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 任务间通信：队列、信号量、事件组与轻量级 Task Notification"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 任务间通信：队列、信号量、事件组与轻量级 Task Notification</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
@@ -1666,9 +1702,9 @@ void vDspTask(void *arg) {
 <p>队列传大结构体（如 1 KB 图像/音频块）时切忌直接“值拷贝 1 KB 进队列”，正确做法是<strong>只往队列里传递静态缓冲池的指针（4 字节）</strong>，消费完毕后再把缓冲指针归还给空闲池（Zero-Copy 零拷贝模式），同时规避高频动态 <code>malloc</code>。</p>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 互斥锁 Mutex、优先级反转与优先级继承实战"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 互斥锁 Mutex、优先级反转与优先级继承实战</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
-<p>假设两个任务都要操作同一条 SPI1 总线（高优先级任务 <code>H</code> 要读陀螺仪做姿态解算，低优先级任务 <code>L</code> 正在往外部 Flash 写日志），中间还夹着一个不碰 SPI 但经常活跃的中优先级任务 <code>M</code>（比如刷 UI）。如果你傻乎乎地用普通<strong>二值信号量</strong>给 SPI 上锁，就会爆发嵌入式教科书里最著名的灾难——<strong>优先级反转（Priority Inversion）</strong>：</p>
+<ul><li>假设两个任务都要操作同一条 SPI1 总线（高优先级任务 <code>H</code> 要读陀螺仪做姿态解算，低优先级任务 <code>L</code> 正在往外部 Flash 写日志），中间还夹着一个不碰 SPI 但经常活跃的中优先级任务 <code>M</code>（比如刷 UI）。</li><li>如果你傻乎乎地用普通<strong>二值信号量</strong>给 SPI 上锁，就会爆发嵌入式教科书里最著名的灾难——<strong>优先级反转（Priority Inversion）</strong>：</li></ul>
 <ol><li><code>L</code> 先拿到 SPI 锁，刚开始写日志；</li><li>此时高优先级 <code>H</code> 就绪并抢占 <code>L</code>，尝试拿 SPI 锁 → 拿不到，只好被迫阻塞等待 <code>L</code> 释放；</li><li>就在这时，<strong>中优先级 <code>M</code> 就绪了</strong>！因为 <code>M</code> 的优先级高于 <code>L</code>，<code>M</code> 疯狂抢占 <code>L</code> 运行几百毫秒，导致 <code>L</code> 永远没机会运行去释放锁，间接让全系统优先级最高的 <code>H</code> 也被 <code>M</code> 饿死卡住（美国火星探路者号当年就在火星上栽在这同一个 Bug 上）。</li></ol>
-<p><strong>解药就是互斥锁（Mutex，<code>xSemaphoreCreateMutex</code>）！</strong> Mutex 与二值信号量长得几乎一样，但内置了一个拯救世界的硬件级机制——<strong>优先级继承（Priority Inheritance）</strong>：当高优先级 <code>H</code> 因为拿不到锁而等待持有者 <code>L</code> 时，内核会自动<strong>临时把 <code>L</code> 的优先级抬升到与 <code>H</code> 一模一样</strong>！于是中优先级 <code>M</code> 再也抢不过 <code>L</code>，<code>L</code> 火速写完释放锁，随后恢复原优先级，<code>H</code> 立刻接管 SPI。</p>
+<ul><li><strong>解药就是互斥锁（Mutex，<code>xSemaphoreCreateMutex</code>）！</strong> Mutex 与二值信号量长得几乎一样，但内置了一个拯救世界的硬件级机制——<strong>优先级继承（Priority Inheritance）</strong>：当高优先级 <code>H</code> 因为拿不到锁而等待持有者 <code>L</code> 时，内核会自动<strong>临时把 <code>L</code> 的优先级抬升到与 <code>H</code> 一模一样</strong>！</li><li>于是中优先级 <code>M</code> 再也抢不过 <code>L</code>，<code>L</code> 火速写完释放锁，随后恢复原优先级，<code>H</code> 立刻接管 SPI。</li></ul>
 <p>三条铁律记住 Mutex 的正确姿势：</p>
 <ol><li><strong>ISR 里严禁使用 Mutex</strong>（中断没有“任务优先级”概念，无法继承且不能阻塞）；</li><li><strong>严禁“嵌套交叉拿锁”防死锁</strong>：若任务 A 先拿锁 1 再拿锁 2，而任务 B 先拿锁 2 再拿锁 1，双方将永远互等！所有任务必须遵循<strong>全局统一的加锁顺序</strong>，并在 <code>xSemaphoreTake</code> 时始终设置合理的超时时间（尽量少用死等 <code>portMAX_DELAY</code>）配合错误日志上报；</li><li><strong>同一把锁保护范围越短越好</strong>：只锁“读写 SPI/I2C 硬件那几毫秒”，绝对不要抱着 Mutex 去 <code>vTaskDelay</code> 或等网络响应。</li></ol>
 </div></article>
@@ -1682,10 +1718,10 @@ void vDspTask(void *arg) {
 size_t free_bytes = free_words * sizeof(StackType_t);
 /* 经验健康线：满载压测后每个任务至少留出 25%–30% 或 ≥ 256 Bytes 安全余量 */
 LOG_I(&quot;NetTask stack min free = %u B&quot;, (unsigned)free_bytes);</code></pre></div>
-<p>顺便记住：调用标准库 <code>printf</code> / <code>snprintf</code>（尤其带 <code>%f</code> 浮点格式化）通常会占用 800–1500 Bytes 栈空间，小栈任务勿随意使用浮点打印。此外，若想实现极致确定性，高安全项目还可使用 <code>configSUPPORT_STATIC_ALLOCATION = 1</code> 全静态分配，让链接器在<strong>编译期</strong>就帮你锁死所有 SRAM 用量。</p>
+<ul><li>顺便记住：调用标准库 <code>printf</code> / <code>snprintf</code>（尤其带 <code>%f</code> 浮点格式化）通常会占用 800–1500 Bytes 栈空间，小栈任务勿随意使用浮点打印。</li><li>此外，若想实现极致确定性，高安全项目还可使用 <code>configSUPPORT_STATIC_ALLOCATION = 1</code> 全静态分配，让链接器在<strong>编译期</strong>就帮你锁死所有 SRAM 用量。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="core" data-title="第 26 课 软件定时器与中断下半部（Deferred ISR Processing）"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-core">【核心必学】</span> 软件定时器与中断下半部（Deferred ISR Processing）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
-<p>当按键按下、CAN 帧到来或外部传感器产生警报引脚 <code>DRDY</code> 中断时，往往需要做一系列“比较耗时的事”——比如通过 I2C 读取 14 字节 IMU 原始数据、做四元数解算、顺便写一条 Flash 日志或发 MQTT 报文。这些重活<strong>绝对不能写在 ISR 里</strong>，但你又不想专门为每一种事件都开一个全天候空转的独立任务去浪费栈内存。</p>
+<ul><li>当按键按下、CAN 帧到来或外部传感器产生警报引脚 <code>DRDY</code> 中断时，往往需要做一系列“比较耗时的事”——比如通过 I2C 读取 14 字节 IMU 原始数据、做四元数解算、顺便写一条 Flash 日志或发 MQTT 报文。</li><li>这些重活<strong>绝对不能写在 ISR 里</strong>，但你又不想专门为每一种事件都开一个全天候空转的独立任务去浪费栈内存。</li></ul>
 <p>FreeRTOS 为此提供了两大优雅工具：</p>
 <ol><li><strong>软件定时器（Software Timer，<code>xTimerCreate</code>）</strong>：底层其实共享同一个高优先级守护任务 <code>prvTimerTask</code>（又叫 Tmr Svc），你只需注册 10 个不同周期的定时器（如按键消抖 20 ms 单次、LED 心跳 500 ms 周期、传感器轮询 1 s 周期），就能节省 9 份任务栈！铁律：<strong>所有软件定时器回调函数都必须短平快、严禁阻塞等待（绝不能在回调里调用 <code>vTaskDelay</code> 或非 0 超时的 <code>xQueueReceive</code>）</strong>，否则一个卡住会把全部定时器一起拖停。</li><li><strong>集中式中断下半部（<code>xTimerPendFunctionCallFromISR</code>）</strong>：不想专门建解析任务时，ISR 可以把耗时处理函数指针和参数直接“投递”给 <code>Tmr Svc</code> 守护任务去线程态执行——既保持了中断微秒级快进快出，又合法安全地拥有完整 I2C/SPI/日志调用环境。</li></ol>
 <div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">/* 在线程态安全执行的“下半部”函数：此时允许合法使用 Mutex 与 HAL I2C */
@@ -1705,17 +1741,22 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段五：低功耗设计、Bootloader IAP、崩溃取证与量产工程化（第 27–32 课）</h2></section>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="plus" data-title="第 27 课 低功耗实战：Sleep、Stop、Standby 与微安级漏电排查"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-plus">【进阶精通】</span> 低功耗实战：Sleep、Stop、Standby 与微安级漏电排查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
-<p>电池供电的 STM32 节点（水气表、冷链温湿度标签、门磁、LoRa 传感）往往号称“一颗电池用 5 年”，但如果芯片天天满频 80 MHz 空跑 <code>while (1)</code>，一节 2400 mAh 锂亚电池不到 <strong>5 天</strong>就会彻底见底！STM32 硬件提供了三层经典低功耗台阶（U5/L4 还有更细分的 Stop 0/1/2/3 与 Shutdown）：</p>
+<ul><li>电池供电的 STM32 节点（水气表、冷链温湿度标签、门磁、LoRa 传感）往往号称“一颗电池用 5 年”，但如果芯片天天满频 80 MHz 空跑 <code>while (1)</code>，一节 2400 mAh 锂亚电池不到 <strong>5 天</strong>就会彻底见底！</li><li>STM32 硬件提供了三层经典低功耗台阶（U5/L4 还有更细分的 Stop 0/1/2/3 与 Shutdown）：</li></ul>
 <div class="table-wrap"><table><thead><tr><th>低功耗模式</th><th>内核与主时钟</th><th>SRAM 与寄存器保留</th><th>典型静态电流</th><th>唤醒方式与延迟</th><th>工程黄金用法</th></tr></thead><tbody><tr><td>Sleep（睡眠）</td><td>CPU 停，外设全开</td><td>全部保留</td><td>数 mA</td><td>任意中断（极快，几 μs）</td><td>极短周期等待 DMA/外设完成</td></tr><tr><td><strong>Stop（停机）</strong></td><td>CPU + PLL + HSI/HSE 全停</td><td><strong>全部保留！</strong></td><td><strong>~1–10 μA</strong>（U5/L4）</td><td>EXTI、RTC 闹钟、LPTIM、LPUART（几十 μs）</td><td><strong>绝大多数物联网传感器主力模式</strong>，唤醒即继续跑</td></tr><tr><td>Standby（待机）</td><td>1.2V 核心域断电</td><td>仅保留 Backup 域/待机 RAM</td><td><strong>~0.1–2 μA</strong></td><td>WKUP 引脚、RTC、独立看门狗（<strong>等同复位重启</strong>）</td><td>几天才醒一次的超低频节点、长按开机手环</td></tr></tbody></table></div>
 <p><strong>三大让低功耗项目“实验室 5 μA、焊到板子变成 600 μA”的经典漏电元凶</strong>：</p>
 <ol><li><strong>未用引脚浮空 &amp; 外设上拉倒灌</strong>：把所有未连接引脚统一配置为 <code>GPIO_MODE_ANALOG</code>（关闭施密特触发器！）；如果外部 I2C 传感器断电了但 MCU 引脚还在输出高电平（或保留上拉），电流就会顺着传感器内部 ESD 钳位二极管哗哗倒灌！休眠前必须先把对应总线脚拉低或切高阻。</li><li><strong>Stop 唤醒后忘记恢复时钟树</strong>：从 Stop 模式被 RTC 唤醒时，STM32 默认自动切回低速 <strong>HSI/MSI</strong> 运行（PLL 已关），如果醒来直接打印串口或跑高速 SPI，会导致波特率出错。唤醒第一件事必须重新调用 <code>SystemClock_Config()</code> 拉起 PLL。</li><li><strong>板载调试器 SWD、LDO 静态电流与电源 LED</strong>：排查微安级电流务必拔掉 ST-Link 排针（否则 SWD 倒灌几百 μA）、剪掉电源指示灯、选用超低静态电流 LDO（<code>Iq ≤ 2 μA</code>，普通 AMS1117 自己静态就白喝 5 mA）。在 FreeRTOS 下，可开启 <strong><code>configUSE_TICKLESS_IDLE = 1</code></strong>（Tickless 无滴答空闲），让空闲任务自动算出下一个定时唤醒点、一键钻进 Stop 模式睡大觉。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="plus" data-title="第 28 课 自定义 Bootloader 与双区可回滚 IAP OTA 升级"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-plus">【进阶精通】</span> 自定义 Bootloader 与双区可回滚 IAP OTA 升级</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
-<p>量产设备发往全国各地后，靠工程师背着 ST-Link 挨家拆壳烧录是不可能的。<strong>IAP（In-Application Programming，在应用编程）</strong>支持通过串口、CAN、BLE、LoRa 或 4G 远程安全更新固件。设计一套工业级<strong>掉电可回滚</strong>的 Bootloader，核心在于<strong>闪存分区规划 + 双区回滚 + 向量表重定位</strong>。</p>
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：量产设备发往全国各地后，靠工程师背着 ST-Link 挨家拆壳烧录是不可能的。</strong></p>
+<ul><li><strong>IAP（In-Application Programming，在应用编程）</strong>支持通过串口、CAN、BLE、LoRa 或 4G 远程安全更新固件。</li></ul>
+<ul><li>设计一套工业级<strong>掉电可回滚</strong>的 Bootloader，核心在于<strong>闪存分区规划 + 双区回滚 + 向量表重定位</strong>。</li></ul>
 <blockquote class="callout callout-warning">🖼️ <strong>配图占位（P-475）</strong>：<code>assets/illustrations/stm32-hal-rtos-baremetal-course/03-stm32-dualbank-bootloader-ota.webp</code>（16:9）—— 闪存引导区与双区应用槽、CRC 校验及掉电安全回滚升级图。</blockquote>
 <p>经典 512 KB Flash 分区布局示例：</p>
 <ul><li><code>0x0800_0000 – 0x0800_7FFF</code>（32 KB）：<strong>Bootloader 区</strong>（极简、零业务、出厂后永不擦写，负责校验/搬运/跳转/救援）；</li><li><code>0x0800_8000 – 0x0800_BFFF</code>（16 KB）：<strong>Boot Flag 元数据区</strong>（双槽备份记录当前活跃版本、CRC32、SHA-256 签名、<code>pending_verify</code> 待确认标志与连续崩溃计数）；</li><li><code>0x0800_C000 – 0x0803_FFFF</code>（208 KB）：<strong>App Slot A（运行区）</strong>；</li><li><code>0x0804_0000 – 0x0807_3FFF</code>（208 KB）：<strong>App Slot B（下载备份区）</strong>；</li><li><code>0x0807_4000 – 0x0807_FFFF</code>（48 KB）：<strong>配置参数与崩溃日志区</strong>。</li></ul>
-<p><strong>双区原子回滚状态机（Ping-Pong / Rollback）</strong>：新固件绝不能边收边覆盖当前正在跑的 Slot A！必须完整下载进空闲 Slot B → 校验长度 + <strong>CRC32（防传输误码）+ ECDSA/Ed25519 数字签名（防恶意篡改固件）</strong> → 标记状态为 <code>TEST_BOOT</code> 后复位 → 新固件启动自检通过（联网心跳正常且跑满 60 秒）后才写入 <code>CONFIRMED</code>；万一新固件有致命 Bug 不断死机/看门狗复位达到 3 次，Bootloader 自动判定新版本有毒，<strong>一键无缝回滚回完好无损的旧槽位</strong>。</p>
+<ul><li><strong>双区原子回滚状态机（Ping-Pong / Rollback）</strong>：新固件绝不能边收边覆盖当前正在跑的 Slot A！</li></ul>
+<h4 class="sub-h4">核查与边界</h4>
+<ul><li>必须完整下载进空闲 Slot B → 校验长度 + <strong>CRC32（防传输误码）+ ECDSA/Ed25519 数字签名（防恶意篡改固件）</strong> → 标记状态为 <code>TEST_BOOT</code> 后复位 → 新固件启动自检通过（联网心跳正常且跑满 60 秒）后才写入 <code>CONFIRMED</code>；万一新固件有致命 Bug 不断死机/看门狗复位达到 3 次，Bootloader 自动判定新版本有毒，<strong>一键无缝回滚回完好无损的旧槽位</strong>。</li></ul>
 <p><strong>Bootloader 跳转至 App 前的 6 步检查清单</strong>（漏一步都会跳转秒崩）：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">typedef void (*pFunc)(void);
 
@@ -1752,7 +1793,7 @@ void boot_jump_to_app(uint32_t app_addr) {
 <p>注意：App 工程<strong>必须</strong>同步完成两处修改：① 链接脚本 <code>FLASH ORIGIN</code> 改为 <code>0x0800C000</code>；② 在 <code>SystemInit()</code> 或 <code>main()</code> 第一行重设 <code>SCB-&gt;VTOR = 0x0800C000U</code>（并保持按 512 字节/向量表大小对齐）后再开启中断。</p>
 </div></article>
 <article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="plus" data-title="第 29 课 HardFault 与量产崩溃取证：CFSR/HFSR/BFAR 与堆栈回溯"><div class="lesson-head"><h3 class="lesson-title">第 29 课 <span class="badge badge-plus">【进阶精通】</span> HardFault 与量产崩溃取证：CFSR/HFSR/BFAR 与堆栈回溯</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
-<p>产品发到客户现场偶发三天重启一次，没有接 ST-Link 怎么查？<strong>靠硬件留给你的黑匣子遗书——Cortex-M 异常帧与 SCB 故障状态寄存器！</strong> 当芯片触发 HardFault 的那一微秒，硬件会自动把 <code>R0, R1, R2, R3, R12, LR, PC, xPSR</code> 这 8 个生死寄存器压入当前使用的栈（MSP 或 PSP，由 <code>LR</code> 中 <code>EXC_RETURN</code> 的 bit2 决定）。</p>
+<ul><li>产品发到客户现场偶发三天重启一次，没有接 ST-Link 怎么查？</li><li><strong>靠硬件留给你的黑匣子遗书——Cortex-M 异常帧与 SCB 故障状态寄存器！</strong> 当芯片触发 HardFault 的那一微秒，硬件会自动把 <code>R0, R1, R2, R3, R12, LR, PC, xPSR</code> 这 8 个生死寄存器压入当前使用的栈（MSP 或 PSP，由 <code>LR</code> 中 <code>EXC_RETURN</code> 的 bit2 决定）。</li></ul>
 <p>在 <code>HardFault_Handler</code> 里放一段极短的汇编跳板提取栈指针，再把关键现场写入 <strong><code>.noinit</code> 保留 SRAM 段</strong>（软复位不丢失！）或 RTC Backup 寄存器，下次重启立刻就能通过串口/云端吐出完整的“死亡报告”：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">__attribute__((section(&quot;.noinit&quot;))) static struct {
   uint32_t magic;
@@ -1790,12 +1831,109 @@ __attribute__((naked)) void HardFault_Handler(void) {
 <p>记住一条量产纪律：<strong>进入正式发布分支的固件二进制，必须直接从 CI 生成并自动注入语义化版本号（Major.Minor.Patch）与构建时间</strong>，彻底消灭“客户报了一个 Bug，研发却不知道现场板子跑的是哪个礼拜编译的固件”的尴尬。</p>
 </div></article>
 <article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="core" data-title="第 31 课 综合实战：工业级低功耗传感节点全栈架构拆解"><div class="lesson-head"><h3 class="lesson-title">第 31 课 <span class="badge badge-core">【核心必学】</span> 综合实战：工业级低功耗传感节点全栈架构拆解</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
-<p>现在把前 30 课学到的所有积木拼成一座真正能上量产线的工程样板——<strong>基于 STM32U5/F4 + FreeRTOS 的工业级低功耗振动与温湿度监测节点</strong>。它的核心指标：1000 Hz 确定性采样、RS-485 Modbus 上行（兼支持 CAN/无线扩展）、Stop 模式静态电流 ≤ 8 μA、掉电可回滚双区 IAP OTA、HardFault 黑匣子自恢复。</p>
+<ul><li>现在把前 30 课学到的所有积木拼成一座真正能上量产线的工程样板——<strong>基于 STM32U5/F4 + FreeRTOS 的工业级低功耗振动与温湿度监测节点</strong>。</li><li>它的核心指标：1000 Hz 确定性采样、RS-485 Modbus 上行（兼支持 CAN/无线扩展）、Stop 模式静态电流 ≤ 8 μA、掉电可回滚双区 IAP OTA、HardFault 黑匣子自恢复。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>任务 / 中断模块</th><th>执行层级 / 优先级</th><th>核心职责与通信方式</th><th>栈空间与内存要点</th></tr></thead><tbody><tr><td>TIM3 TRGO + ADC1 DMA</td><td>硬件自动 + DMA ISR (prio 6)</td><td>严格 1 kHz 采样三轴振动与电池电压，半满/全满触发</td><td>双缓冲放非 Cache SRAM，32 B 对齐</td></tr><tr><td><code>vDspTask</code></td><td>FreeRTOS Task (prio 4)</td><td>阻塞等 <code>xTaskNotifyWait</code>，做去直流/RMS/一阶低通/阈值告警</td><td>2 KB 栈，零动态分配</td></tr><tr><td><code>vCommTask</code></td><td>FreeRTOS Task (prio 3)</td><td>处理 UART IDLE+DMA+RingBuffer 的 Modbus RTU 与 OTA 帧</td><td>3 KB 栈，TX 走 DMA 异步队列</td></tr><tr><td><code>vStorageTask</code></td><td>FreeRTOS Task (prio 2)</td><td>持有 Flash/SPI 唯一 Mutex，负责日志追加写与双槽元数据提交</td><td>2 KB 栈，按需唤醒落盘</td></tr><tr><td><code>vSysMonTask</code></td><td>FreeRTOS Task (prio 1，最低)</td><td>聚合所有任务心跳 bitmask 才喂 IWDG；空闲时协调 Stop 低功耗休眠</td><td>1 KB 栈，附带栈水位巡检</td></tr><tr><td>Bootloader（独立工程）</td><td>32 KB Flash (<code>0x0800_0000</code>)</td><td>校验 Slot A/B CRC32 与签名、回滚计数器、干净跳转 App</td><td>无 RTOS、纯裸机精简驱动</td></tr></tbody></table></div>
 <p><strong>项目落地五步闭环验收清单</strong>：</p>
 <ol><li>先用逻辑分析仪与示波器锁死物理层：确认 HSE/LSE 频率、I2C 2.2–4.7 kΩ 上拉边沿、RS-485 <code>DE</code> 引脚切换无截尾、PWM 频率零误差；</li><li>用满载压力连续注入 100 万帧异常/分片 Modbus 报文，验证 <code>ORE/FE</code> 自愈、RingBuffer 零溢出且零丢包；</li><li>拔插模拟电源掉电：在 Flash 参数搬家与 OTA Slot B 写入中途随机断电 20 次，验证 Bootloader 每次都能无损恢复；</li><li>串接高精度电流表实测完整“唤醒 → 采样 → 上报 → 睡回 Stop”波形，复核理论与实测续航曲线；</li><li>连续烤机 72 小时后检查各任务 <code>uxTaskGetStackHighWaterMark</code> 均留有 ≥ 25% 裕量，且 <code>g_crash_log</code> 与异常复位计数为 0。</li></ol>
+<h4 class="sub-h4">Lv1｜零基础最小版（10 分钟跑通）</h4>
+<p>做什么：在电脑端跑通一个 1 kHz 振动窗口保护器，先证明采样长度、直流偏置、RMS 和看门狗喂狗条件算对，再把同一判定迁进 STM32 任务。</p>
+<ol><li>建目录并确认 host C 编译器（GCC 11+ / Clang 14+）：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">mkdir stm32-node-guard
+cd stm32-node-guard
+gcc --version</code></pre></div>
+<ol><li>保存为 <code>node_guard.c</code>：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &lt;math.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;stdio.h&gt;
+
+#define WINDOW_SAMPLES 512u
+
+typedef struct {
+    int32_t sum;
+    uint32_t squares;
+    uint16_t count;
+    uint16_t dropped;
+} AdcWindow;
+
+static void accept_sample(AdcWindow *window, uint16_t raw) {
+    // 先减中点再累计，避免 12 位 ADC 的直流偏置被误报成振动能量
+    int32_t centered = (int32_t)raw - 2048;
+    window-&gt;sum += centered;
+    window-&gt;squares += (uint32_t)(centered * centered);
+    window-&gt;count++;
+}
+
+int main(void) {
+    AdcWindow window = {0};
+    for (uint16_t i = 0; i &lt; WINDOW_SAMPLES; ++i) {
+        // 以固定幅值注入 8 Hz 模拟振动，便于人工核对结果
+        int32_t wave = (int32_t)(180.0 * sin(2.0 * 3.1415926 * 8.0 * i / 1000.0));
+        accept_sample(&amp;window, (uint16_t)(2048 + wave));
+    }
+
+    // 用平方和计算 RMS；若样本不足就拒绝发布结果，防止半满 DMA 缓冲区误判
+    if (window.count != WINDOW_SAMPLES) {
+        window.dropped++;
+        return 2;
+    }
+    double rms = sqrt((double)window.squares / window.count);
+    int healthy = rms &lt; 250.0 &amp;&amp; window.dropped == 0u;
+    printf(&quot;samples=%u mean_raw=%.2f rms=%.2f guard=%s\n&quot;,
+           window.count, 2048.0 + (double)window.sum / window.count,
+           rms, healthy ? &quot;PASS&quot; : &quot;ALARM&quot;);
+    // 只有完整窗口进入结果，主循环才能携带该状态去喂 IWDG
+    return healthy ? 0 : 1;
+}</code></pre></div>
+<ol><li>编译并运行：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">gcc -std=c11 -Wall -Wextra -O2 node_guard.c -lm -o node_guard.exe
+.\node_guard.exe</code></pre></div>
+<p>预期输出类似：<code>samples=512 mean_raw=2048.00 rms=127.18 guard=PASS</code>。</p>
+<p>真实报错：删掉 <code>-lm</code> 后 GCC 常报 <code>undefined reference to &#x27;sin&#x27;</code>。原因是数学库没有链接；修法是在源文件后补 <code>-lm</code> 再编译。移植到 STM32 时还要把浮点 RMS 换成定点平方根，并在 <code>vDspTask</code> 完成后再喂软件心跳位。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">industrial-sensor-node/
+├── app/                  # 采样、告警与状态机，不放 HAL 细节
+├── bsp/                  # 时钟、GPIO、DMA 与板级初始化
+├── drivers/              # ADC、Flash、RS-485 等可替换驱动
+├── protocol/             # Modbus 点表、帧编解码与 CRC
+├── config/               # 点表参数与编译期安全常量
+├── bootloader/           # 双槽校验、回滚计数与跳转
+├── ops/                  # 诊断日志字段与串口恢复说明
+└── CMakeLists.txt        # 交叉编译入口，禁止业务层直写寄存器</code></pre></div>
+<p>关键增量：把“任一任务异常”汇聚成可审计心跳位图，避免单任务死循环却仍替系统喂狗。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">#include &lt;stdbool.h&gt;
+#include &lt;stdint.h&gt;
+
+#define TASK_DSP     (1u &lt;&lt; 0)
+#define TASK_COMM    (1u &lt;&lt; 1)
+#define TASK_STORAGE (1u &lt;&lt; 2)
+#define TASK_ALL     (TASK_DSP | TASK_COMM | TASK_STORAGE)
+
+typedef struct {
+    uint32_t seen_mask;
+    uint32_t required_mask;
+    uint8_t cycles;
+} Heartbeat;
+
+bool heartbeat_cycle(Heartbeat *hb, uint32_t fresh_mask) {
+    // 每个调度周期先清空旧到达位，只接受本周期新提交的心跳
+    hb-&gt;seen_mask &amp;= ~fresh_mask;
+    hb-&gt;seen_mask |= fresh_mask;
+    hb-&gt;cycles++;
+
+    // 连续两个完整周期都集齐，才允许系统监控任务喂独立看门狗
+    if (hb-&gt;cycles &lt; 2u) return false;
+    if ((hb-&gt;seen_mask &amp; hb-&gt;required_mask) != hb-&gt;required_mask) return false;
+    hb-&gt;seen_mask = 0u;
+    hb-&gt;cycles = 0u;
+    return true;
+}</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固（Production Readiness Gate）</h4>
+<ul><li>配置与密钥：阈值、设备 ID、OTA 公钥均放只读配置区；串口口令只存哈希，仓库不放真实密钥。</li><li>可观测与健康检查：心跳携带复位原因、任务栈水位、ADC 溢出计数，上报前对序列号与位置字段做最小化。</li><li>稳定性：设备级与独立看门狗双保险，堵转或升级卡死必须复位；<code>Stop</code> 前保存断点且禁止在写 Flash 中断电休眠。</li><li>硬件与调试底线：量产 L2 属于不可逆锁死档，仅在最终出货时评估启用；禁止在调试板启用，调试与返修板保留 RDP Level 1 或 RDP0 流程，低压限流后才接传感器。</li><li>交付与回滚：固件签名、A/B 槽 CRC 与防回滚计数齐全；发布失败回退上一版本并保留黑匣子日志。</li><li>边界与验证：抖动超限时先切本地安全输出，再记录原始计数；不要把 WDT 当唯一安全机制，急停与过流保护仍须硬件实现。</li></ul>
+<p>可测验收：① 连续 72 小时每周期注入一次任务唤醒失败，硬件看门狗必须复位且复位原因可读取；② 随机断电 20 次，参数区与 OTA 待激活槽均能回滚到完整版本。 简历写法：完成 3 任务位图看门狗与双槽回滚样机，72 小时故障注入中实现 0 次误喂狗、20 次断电恢复 20/20。</p>
 </div></article>
 <article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="career" data-title="第 32 课 STM32 与 FreeRTOS 嵌入式固件工程师面试高频 10 题"><div class="lesson-head"><h3 class="lesson-title">第 32 课 <span class="badge badge-career">【求职考证】</span> STM32 与 FreeRTOS 嵌入式固件工程师面试高频 10 题</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">核心内容</h4>
+<p><strong>一句话：STM32 与 FreeRTOS 嵌入式固件工程师面试高频 10 题。</strong></p>
 <p>下面 10 道题目覆盖了近两年芯片原厂、新能源三电、机器人与工业自动化企业常考真题，建议先独立思考 30 秒再展开参考答案自检。</p>
 <details class="qa-box">
 <summary><strong>Q1：为什么不能在中断服务程序（ISR）里调用 <code>HAL_Delay()</code> 或带阻塞的 FreeRTOS API？</strong></summary><div class='qa-body'>
@@ -1819,6 +1957,7 @@ __attribute__((naked)) void HardFault_Handler(void) {
 </div></details>
 <details class="qa-box">
 <summary><strong>Q6：如何处理 UART 高速不定长数据接收不丢包？只开 IDLE 中断就够了吗？</strong></summary><div class='qa-body'>
+<h4 class="sub-h4">核查与边界</h4>
 <p>标准量产方案是 <strong><code>IDLE</code> 空闲线中断 + DMA Circular 循环接收 + 软件 RingBuffer + 帧状态机解析</strong>，并同时处理 DMA 半满/全满事件防止超长帧覆盖，以及在 <code>HAL_UART_ErrorCallback</code> 中清除 <code>ORE/FE</code> 错误标志并重新拉起 DMA。光靠 IDLE 不够，因为线路毛刺或对端分片可能导致一帧触发两次 IDLE 或两帧粘连，必须由协议状态机 + CRC 做最终帧边界切分。</p>
 </div></details>
 <details class="qa-box">
@@ -1831,7 +1970,8 @@ __attribute__((naked)) void HardFault_Handler(void) {
 </div></details>
 <details class="qa-box">
 <summary><strong>Q9：设计 Bootloader 跳转到 App 时，最容易漏掉哪几个关键动作？</strong></summary><div class='qa-body'>
-<p>按顺序核查 6 项：① 校验 App 首字 MSP 落入合法 SRAM、次字 <code>Reset_Handler</code> 的 bit0 为 <code>1</code>（Thumb）；② <code>__disable_irq()</code>、停 SysTick、清空所有 <code>NVIC-&gt;ICER</code>/<code>ICPR</code> 使能与挂起位；③ 反初始化 Bootloader 用过的时钟/外设/DMA；④ 调用 <code>__set_MSP()</code> 并设置 <code>SCB-&gt;VTOR = APP_ADDR</code>；⑤ 执行 <code>__DSB(); __ISB();</code> 内存屏障后再跳入 <code>Reset_Handler</code>；⑥ 确保 App 工程自身的链接脚本起始地址已同步偏移至 <code>APP_ADDR</code>。</p>
+<p>按顺序核查 6 项：</p>
+<ol><li>校验 App 首字 MSP 落入合法 SRAM，次字 <code>Reset_Handler</code> 的 bit0 为 <code>1</code>（Thumb 状态）。</li><li><code>__disable_irq()</code>、停 SysTick，并清空所有 <code>NVIC-&gt;ICER</code>/<code>ICPR</code> 使能位与挂起位。</li><li>反初始化 Bootloader 用过的时钟、外设和 DMA。</li><li>调用 <code>__set_MSP()</code>，并设置 <code>SCB-&gt;VTOR = APP_ADDR</code>。</li><li>执行 <code>__DSB(); __ISB();</code> 内存屏障后再跳入 <code>Reset_Handler</code>。</li><li>确认 App 工程链接脚本的起始地址已同步偏移至 <code>APP_ADDR</code>。</li></ol>
 </div></details>
 <details class="qa-box">
 <summary><strong>Q10：产品现场偶发 HardFault 重启，没有仿真器在线，你如何精准定位到出错的那一行 C 代码？</strong></summary><div class='qa-body'>
@@ -1860,7 +2000,7 @@ arm-none-eabi-objdump -h build-migrate/app.elf</code></pre></div>
 <p>迁移前逐项打勾：</p>
 <ul><li class="task-item"><label><input type="checkbox" /> <span>数据手册、参考手册、勘误表版本号已归档</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>供电电压、时钟来源、BOOT 与调试脚已逐脚核对</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>Flash/SRAM 链接脚本与向量表位置已核对</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>HSE/PLL/倍频/等待周期已最坏条件验证</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>Flash 擦写时间与掉电路径已实测</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>ADC 采样周期、基准与 DMA 触发已实测</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>I2C/SPI/UART 时序与错误恢复已抓波形</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>USB/CAN/定时器等关键外设已做协议一致性测试</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>固件体积、栈水位与中断延迟达标</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>小批量试产包含温漂、烧录良率和故障率</span></label></li></ul>
 <h4 class="sub-h4">已替代 / 已淘汰警示</h4>
-<p><strong>STM32F103 已属成熟老平台，新项目不推荐直接照抄旧方案</strong>；优先评估 STM32G0/G4/U5/H5 或本课的国产替代。<strong>51/AVR 仅用于教学与遗留维护。</strong> 迁移到 CH32V 时不得继续套用 Arm 汇编或 Arm 二进制；迁移到 RP2040/RP2350 时不得忽略外置 Flash 启动与 PIO 工具链。</p>
+<ul><li><strong>STM32F103 已属成熟老平台，新项目不推荐直接照抄旧方案</strong>；优先评估 STM32G0/G4/U5/H5 或本课的国产替代。</li><li><strong>51/AVR 仅用于教学与遗留维护。</strong> 迁移到 CH32V 时不得继续套用 Arm 汇编或 Arm 二进制；迁移到 RP2040/RP2350 时不得忽略外置 Flash 启动与 PIO 工具链。</li></ul>
 <h4 class="sub-h4">自查验收</h4>
 <p>能在两块不同平台开发板上运行同一套 BSP 验收命令，提交三份证据：编译体积与 <code>.map</code>、关键时序波形、掉电/异常恢复日志。任一外设只凭“寄存器相似”通过，均视为迁移未完成。</p>
 </div></article>
@@ -1878,7 +2018,7 @@ void debug_init(void)
     (void)SEGGER_RTT_Init();
     (void)SEGGER_RTT_WriteString(0U, &quot;boot: rtt ready\n&quot;);
 }</code></pre></div>
-<p>操作步骤：①把 SEGGER RTT 源文件加入工程并固定版本；②下载后打开 <code>J-Link RTT Viewer</code>，选择目标芯片与 SWD；③自动检测控制块或填写 RTT 控制块地址；④在目标运行、暂停和复位三种状态确认日志；⑤断开调试器时确认固件不会等待缓冲区空间。不要把 RTT 写入做成无界死循环。</p>
+<ul><li>操作步骤：①把 SEGGER RTT 源文件加入工程并固定版本；②下载后打开 <code>J-Link RTT Viewer</code>，选择目标芯片与 SWD；③自动检测控制块或填写 RTT 控制块地址；④在目标运行、暂停和复位三种状态确认日志；⑤断开调试器时确认固件不会等待缓冲区空间。 不要把 RTT 写入做成无界死循环。</li></ul>
 <p><strong>CmBacktrace 崩溃回溯</strong>的接入顺序：</p>
 <ol><li>按官方移植说明加入库、适配栈打印与互斥保护，固定编译器的宏。</li><li>启动时执行 <code>cm_backtrace_init(&quot;app&quot;, &quot;HW_A1&quot;, &quot;FW_1.0.0&quot;)</code>。</li><li>断言处调用 <code>cm_backtrace_assert(sp)</code>；HardFault 可使用库自带汇编入口，或确认 MSP/PSP、EXC_RETURN 后调用 <code>cm_backtrace_fault(lr, sp)</code>。</li><li>保留每次发布的 <code>.elf</code>、<code>.map</code> 和编译器版本，使用同一工具链反查：</li></ol>
 <div class="code-block"><div class="code-head"><span class="code-lang">sh</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sh">arm-none-eabi-addr2line -e build/app.elf -f -p -i 0x08004A2C</code></pre></div>
@@ -1891,7 +2031,7 @@ void debug_init(void)
 <h4 class="sub-h4">错 / 对坑点</h4>
 <div class="table-wrap"><table><thead><tr><th>错误做法</th><th>为什么错</th><th>正确做法</th></tr></thead><tbody><tr><td>在 20 kHz 控制环里 <code>printf(&quot;%f&quot;)</code></td><td>格式化、锁和串口等待造成实时抖动</td><td>只记录整数事件或原子计数，后台任务负责格式化</td></tr><tr><td>开 RTT 后把缓冲配置成 1 MB</td><td>占用 SRAM，可能挤坏栈或 DMA 缓冲</td><td>根据带宽和最长失联时间计算容量，设丢日志策略</td></tr><tr><td>拿到崩溃地址却用当前源码反查</td><td>优化、链接布局或固件版本不同会得到错行</td><td>归档 <code>.elf/.map</code> 与构建环境，按哈希匹配</td></tr><tr><td>AC6 工程直接链接 GCC 静态库</td><td>ABI、库格式和 C 运行时假设可能冲突</td><td>用同一编译器重编所有依赖，逐项做二进制一致性测试</td></tr></tbody></table></div>
 <h4 class="sub-h4">已替代 / 已淘汰警示</h4>
-<p><strong>Keil AC5 已停更，新工程不再推荐</strong>；统一用 <strong>AC6 或 arm-none-eabi-gcc</strong>。<strong>在 ISR/实时路径阻塞 <code>printf</code> 是反模式</strong>，改用 SEGGER RTT 或 DMA + RingBuffer。ST-LINK V2 克隆器若不能稳定支持目标、SWO 或固件升级，研发也应换成可追溯的 V3/J-Link/DAPLink。</p>
+<ul><li><strong>Keil AC5 已停更，新工程不再推荐</strong>；统一用 <strong>AC6 或 arm-none-eabi-gcc</strong>。 <strong>在 ISR/实时路径阻塞 <code>printf</code> 是反模式</strong>，改用 SEGGER RTT 或 DMA + RingBuffer。</li><li>ST-LINK V2 克隆器若不能稳定支持目标、SWO 或固件升级，研发也应换成可追溯的 V3/J-Link/DAPLink。</li></ul>
 <h4 class="sub-h4">自查验收</h4>
 <p>提交一份带时间戳的 RTT 日志、一份 HardFault 的 CFSR/PC/LR 与 <code>addr2line</code> 反查结果、一份 SPI 或 I2C 解码截图，以及用两个工具链构建的体积/栈水位对照表。只证明“能打印”不算完成。</p>
 </div></article>
@@ -1951,8 +2091,8 @@ static int bd_sync(const struct lfs_config *c)
     (void)c;
     return w25q_wait_ready();
 }</code></pre></div>
-<p>配置中设置 <code>.read_size=16</code>、<code>.prog_size=256</code>、<code>.block_size=4096</code>、<code>.block_cycles=500</code>，并预留 <code>read_buffer</code>、<code>prog_buffer</code>、<code>lookahead_buffer</code>。挂载失败时先上报错误并保留诊断分区；只有明确的“首次格式化”命令才执行 <code>lfs_format()</code>，禁止每次启动都自动清盘。</p>
-<p><strong>FlashDB</strong> 把两类数据拆开：KVDB 用 <code>fdb_kv_set_blob()</code> / <code>fdb_kv_get_blob()</code> 存带版本号的参数结构；TSDB 用追加记录和轮转策略保存传感器时序。两者必须各自使用分区，不能与 LittleFS 共用同一组未经协调的块。EasyFlash 旧项目迁移时先导出 KV 数据并校验长度/CRC，再切换分区表；不要让两个库同时写同一片区域。</p>
+<ul><li>配置中设置 <code>.read_size=16</code>、<code>.prog_size=256</code>、<code>.block_size=4096</code>、<code>.block_cycles=500</code>，并预留 <code>read_buffer</code>、<code>prog_buffer</code>、<code>lookahead_buffer</code>。</li><li>挂载失败时先上报错误并保留诊断分区；只有明确的“首次格式化”命令才执行 <code>lfs_format()</code>，禁止每次启动都自动清盘。</li></ul>
+<ul><li><strong>FlashDB</strong> 把两类数据拆开：KVDB 用 <code>fdb_kv_set_blob()</code> / <code>fdb_kv_get_blob()</code> 存带版本号的参数结构；TSDB 用追加记录和轮转策略保存传感器时序。 两者必须各自使用分区，不能与 LittleFS 共用同一组未经协调的块。</li><li>EasyFlash 旧项目迁移时先导出 KV 数据并校验长度/CRC，再切换分区表；不要让两个库同时写同一片区域。</li></ul>
 <h4 class="sub-h4">错 / 对坑点</h4>
 <div class="table-wrap"><table><thead><tr><th>错误做法</th><th>后果</th><th>正确做法</th></tr></thead><tbody><tr><td>把页编程地址不对齐到页起点</td><td>写指针在页尾回卷，前半页被覆盖</td><td>计算剩余页空间，拆成不超过页边界的块</td></tr><tr><td>修改配置前只写不擦</td><td>只能将 1 写 0，旧位无法恢复 1</td><td>双扇区/日志式提交，先写新副本再切索引</td></tr><tr><td>擦除期间不喂狗、不阻并发</td><td>擦除可达数十毫秒，任务超时或总线竞争</td><td>用独立锁与异步状态机，按手册设看门狗策略</td></tr><tr><td>挂载失败立即 <code>format</code></td><td>一次接触不良或掉电就可能清空全部数据</td><td>只在显式恢复命令中格式化，并保留错误码</td></tr><tr><td>高频日志每次同步、反复覆盖同一块</td><td>写放大和擦穿首批块</td><td>FlashDB TSDB 轮转，LittleFS 合并提交并控制同步频率</td></tr></tbody></table></div>
 <h4 class="sub-h4">已替代 / 已淘汰警示</h4>
@@ -2016,13 +2156,13 @@ west flash</code></pre></div>
 <h4 class="sub-h4">核心原理与选型</h4>
 <p>下表的电流是<strong>量级/Datasheet 条件提示，不是模块承诺值</strong>。最终平均功耗 = 芯片睡眠 + 电源转换损耗 + 外设漏电 + 射频事件占空比；模组天线、稳压器和指示灯可能比 MCU 更耗电。</p>
 <div class="table-wrap"><table><thead><tr><th>平台</th><th>常见协议与内核</th><th>睡眠量级（条件化）</th><th>RX / TX 峰值量级</th><th>更适合</th><th>主要限制</th></tr></thead><tbody><tr><td>nRF52840</td><td>Cortex-M4F；BLE、Thread、Zigbee、USB</td><td>System ON + RTC 约 1.5 µA；System OFF 约 0.4 µA</td><td>RX 约 4.6 mA；TX 0 dBm 约 4.8 mA（约 3 V、DC/DC 口径）</td><td>多协议、USB、成熟低功耗 BLE</td><td>需要外设与协议栈更大 RAM 时要核对余量</td></tr><tr><td>nRF5340</td><td>应用核 + 网络核双核 Cortex-M33</td><td>网络核 System ON + RTC 约 1.5 µA；应用核运行功耗另加</td><td>网络核 RX 约 2.6 mA；TX 0 dBm 约 3.2–3.4 mA</td><td>应用逻辑重、网络要隔离、需要安全域</td><td>双核 IPC/共享资源复杂，模组成本带较高</td></tr><tr><td>nRF54L15</td><td>Cortex-M33；BLE、Matter、Thread、Zigbee</td><td>约 0.7–2.9 µA（3 V，随睡眠模式变化）</td><td>RX 约 3.4 mA；TX 0 dBm 约 4.8 mA（3 V）</td><td>新低功耗 BLE、Matter 等演进平台</td><td>新平台先核对供货、NCS 版本、工具链和认证成熟度</td></tr><tr><td>ESP32-C3</td><td>单核 RISC-V；Wi-Fi 4 + BLE 5</td><td>Deep-sleep（RTC 定时器+存储器）约 5 µA；模组外围另算</td><td>Wi-Fi TX 峰值 335 mA（802.11b 21 dBm），RX 约 84–87 mA；BLE 另查数据手册</td><td>低 BOM、Wi-Fi/BLE 双模、简单网关</td><td>射频峰值和唤醒开销大，不适合只靠小纽扣直接带发射</td></tr><tr><td>ESP32-C6</td><td>RISC-V；Wi-Fi 6 + BLE/802.15.4</td><td>深睡 µA 级，但连接态与协议组合另算</td><td>射频峰值随模式变化，Wi-Fi 可达数百毫安级</td><td>Wi-Fi 6、Thread/Zigbee 多协议节点</td><td>峰值去耦、供电与热设计复杂</td></tr><tr><td>ESP32-S3</td><td>双核 Xtensa LX7；Wi-Fi 4 + BLE 5</td><td>深睡 µA 级，但双核与 PSRAM 增加系统底噪</td><td>射频峰值百毫安级</td><td>图像/AI、显示与较重无线应用</td><td>不是超低功耗纽扣节点首选</td></tr></tbody></table></div>
-<p><strong><code>nRF5 SDK（Legacy）</code> 已是遗留体系，新项目不推荐</strong>。Nordic 新开发应选 <strong>nRF Connect SDK（NCS，基于 Zephyr）</strong>，并用 <code>west</code> 固定板级与 SDK 版本。旧 nRF5 SDK 工程只保留维护，迁移时重点核对 SoftDevice 协议栈、链接地址、时钟中断和 BLE 连接参数。</p>
+<ul><li><strong><code>nRF5 SDK（Legacy）</code> 已是遗留体系，新项目不推荐</strong>。 Nordic 新开发应选 <strong>nRF Connect SDK（NCS，基于 Zephyr）</strong>，并用 <code>west</code> 固定板级与 SDK 版本。 旧 nRF5 SDK 工程只保留维护，迁移时重点核对 SoftDevice 协议栈、链接地址、时钟中断和 BLE 连接参数。</li></ul>
 <p><strong>CR2032 续航粗算</strong>只适合筛选，不可代替实测：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">Iavg(mA) = Σ(I_i(mA) × t_i(s)) / T(s)
 Usable_mAh = C_nominal(mAh) × k
 Life(h) = Usable_mAh / Iavg(mA)</code></pre></div>
 <p><code>k</code> 要覆盖容量公差、低温、自放电与电压跌落，初算可取 <code>0.6–0.8</code>。但还必须检查峰值：CR2032 内阻随放电和温度上升，发射脉冲可能让 3 V 跌到欠压复位。必要时用低 ESR 超级电容/储能电容、限流和软启动，并在最小电池电压下验证整帧不重启。</p>
-<p>示例：若每 10 s 广播一次 5 ms、事件平均 6 mA，其余睡眠 2 µA，则平均电流为 <code> (6×0.005 + 0.002×9.995) / 10 ≈ 0.005 mA = 5 µA</code>。取标称 220 mAh、<code>k=0.7</code>，仅平均电流给出的理想上限约 3.5 年；实际会因自放电、温度和发射压降缩减，不能把它写成质保寿命。</p>
+<ul><li>示例：若每 10 s 广播一次 5 ms、事件平均 6 mA，其余睡眠 2 µA，则平均电流为<code> (6×0.005 + 0.002×9.995) / 10 ≈ 0.005 mA = 5 µA</code>。</li><li>取标称 220 mAh、<code>k=0.7</code>，仅平均电流给出的理想上限约 3.5 年；实际会因自放电、温度和发射压降缩减，不能把它写成质保寿命。</li></ul>
 <p><strong>PPK2 实测步骤：</strong></p>
 <ol><li>用 <code>nrfutil device</code> 或 PPK2 配套工具确认调试器/测量板在线，测量范围先选自动或足够大的档位。</li><li>PPK2 串联在电池/电源与目标之间，GPIO 触发或软件标记区分广播、连接、休眠事件。</li><li>先观察 3 V 最小电池电压下的电流波形，再积分钟/小时平均；同时看峰值是否撞到量程。</li><li>导出数据，按状态统计占空比，与固件日志和电池内阻模型交叉核对。</li></ol>
 <div class="code-block"><div class="code-head"><span class="code-lang">sh</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sh">nrfutil device list
@@ -2105,7 +2245,7 @@ void park(float alpha, float beta, float angle,
 <p><strong>读保护等级与生命周期：</strong></p>
 <div class="table-wrap"><table><thead><tr><th>等级</th><th>调试/读出</th><th>回归/量产含义</th><th>风险控制</th></tr></thead><tbody><tr><td>RDP Level 0</td><td>读出和调试通常开放</td><td>适合研发与未保护样机</td><td>出厂明文镜像会被直接抄走，<strong>不用于有知识产权价值的量产成品</strong></td></tr><tr><td>RDP Level 1</td><td>阻止普通调试读出固件</td><td>部分系列回归 Level 0 会触发全片擦除或受控流程，必须按具体型号验证</td><td>可用于量产，但要设计测试、返修、固件更新与密钥注入流程</td></tr><tr><td>RDP Level 2</td><td>关闭调试读出并锁定调试/选项修改路径</td><td><strong>不可逆锁死 SWD/调试</strong>，通常无法再用调试口回归</td><td>只在密钥、签名、恢复与售后流程都成熟后用于高价值成品，研发板严禁开启</td></tr></tbody></table></div>
 <p><code>RDP</code> 只解决“经调试口读取”的一部分风险，不等于安全启动。<strong>明文 SWD 无保护出厂是高风险管理废弃做法</strong>；现代方案应组合受控调试/调试认证、RDP、Secure Boot、固件签名、A/B 回滚和安全升级。启用 Level 2 前，必须用小批量空片验证：是否还能产测、是否能升级、失密钥后怎样报废。</p>
-<p><strong>96-bit UID 不是秘密</strong>，它也会出现在通信中。防复制授权应是挑战-应答，而不是在固件里放一个“万能密码”：设备端持有按 UID 派生的设备密钥，收到随机挑战 <code>nonce</code> 后计算 <code>HMAC(device_key, product_id || UID || nonce)</code> 并返回；上位机/服务器短期保存期望值，不把主密钥下发到现场。</p>
+<ul><li><strong>96-bit UID 不是秘密</strong>，它也会出现在通信中。</li><li>防复制授权应是挑战-应答，而不是在固件里放一个“万能密码”：设备端持有按 UID 派生的设备密钥，收到随机挑战 <code>nonce</code> 后计算 <code>HMAC(device_key, product_id || UID || nonce)</code> 并返回；上位机/服务器短期保存期望值，不把主密钥下发到现场。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">c</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-c">int prove_identity(const uint8_t uid[12], const uint8_t nonce[16],
                    const uint8_t device_key[32], uint8_t response[32])
 {
@@ -2282,7 +2422,7 @@ int send_frame(spi_dev_t *dev, const uint8_t *tx, size_t len)
 <ol><li><strong>低功耗平均电流与续航（含 80% 可用折减）</strong>：</li></ol>
 <p><code>I_avg = (I_active × T_active + I_sleep × T_sleep) / T_total</code>；<code>Life(小时) ≈ (Battery_mAh × 0.80) / I_avg(mA)</code>；<code>Life(年) = Life(小时) / 8760</code>。</p>
 <ol><li><strong>核心 SCB 故障寄存器物理地址（跨 Cortex-M 通用）</strong>：</li></ol>
-<p><code>SCB-&gt;VTOR = 0xE000ED08</code> | <code>SCB-&gt;AIRCR = 0xE000ED0C</code> | <code>SCB-&gt;CFSR = 0xE000ED28</code> | <code>SCB-&gt;HFSR = 0xE000ED2C</code> | <code>SCB-&gt;MMFAR = 0xE000ED34</code> | <code>SCB-&gt;BFAR = 0xE000ED38</code>。</p>
+<ul><li><code>SCB-&gt;VTOR = 0xE000ED08</code> | <code>SCB-&gt;AIRCR = 0xE000ED0C</code> | <code>SCB-&gt;CFSR = 0xE000ED28</code> | <code>SCB-&gt;HFSR = 0xE000ED2C</code> | <code>SCB-&gt;MMFAR = 0xE000ED34</code> | <code>SCB-&gt;BFAR = 0xE000ED38</code>。</li></ul>
 <ol><li><strong>高频 <code>arm-none-eabi-*</code> 排障三连</strong>：</li></ol>
 <ul><li><code>arm-none-eabi-size build/app.elf</code>（查 text/data/bss 体积）</li><li><code>arm-none-eabi-nm --size-sort -r build/app.elf</code>（抓出最大函数与数组）</li><li><code>arm-none-eabi-addr2line -e build/app.elf -f -p -i 0x0800xxxx</code>（PC 反查源码行）</li></ul>
 </div></article>
@@ -2295,7 +2435,7 @@ int send_frame(spi_dev_t *dev, const uint8_t *tx, size_t len)
 <p>使用这张表时先确认“被替代的是技术本身，还是错误用法”。例如 FatFS 没有被淘汰，淘汰的是在 SPI NOR 上无事务地高频写小记录；六步换相也没有全面淘汰，不能替代的是缺少硬件死区与故障刹车的功率级设计。</p>
 <h4 class="sub-h4">R3 定向补强 · stm32-hal-rtos-baremetal-course</h4>
 <h5 class="sub-h5">反适用边界：什么时候不要用</h5>
-<p>只有定时采样和串口转发的设备改用主循环加中断即可，不要为了“实时”先上 RTOS；中断服务程序里不能调用 HAL 忙等、打印长日志或等待互斥锁，改用置位与轻量队列，把耗时处理交给主循环/任务。动态分配、浮点格式化与不确定算法也不适合放在高优先级实时路径。HAL 的 <code>HAL_Delay</code> 在中断上下文会卡住整个系统；看到示例能跑，不代表中断延迟满足要求。</p>
+<ul><li>只有定时采样和串口转发的设备改用主循环加中断即可，不要为了“实时”先上 RTOS；中断服务程序里不能调用 HAL 忙等、打印长日志或等待互斥锁，改用置位与轻量队列，把耗时处理交给主循环/任务。 动态分配、浮点格式化与不确定算法也不适合放在高优先级实时路径。</li><li>HAL 的 <code>HAL_Delay</code> 在中断上下文会卡住整个系统；看到示例能跑，不代表中断延迟满足要求。</li></ul>
 <h5 class="sub-h5">结构图解：中断到任务的固定责任</h5>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌──────────────────────────┐
 │ 采样中断：读寄存器清标志 │
@@ -2311,22 +2451,21 @@ int send_frame(spi_dev_t *dev, const uint8_t *tx, size_t len)
 └──────────────────────────┘</code></pre></div>
 <p>记录最长关中断区、ISR 执行时间与队列溢出；控制环截止时间比“平均循环快”更重要。</p>
 <h5 class="sub-h5">最小实践闭环：过流保护节点</h5>
-<p>用限流电源与教学板，ADC 周期采样，比较越限后关闭输出并进入安全态。先在无功率负载下用信号注入模拟越限，确认 ISR 只采和置标志，任务完成滤波、阈值、故障锁存；再在安全范围内真实采样。完成证据包括采样周期抖动、故障信号到输出的时间、队列满策略、软件复位后不自行恢复供电、看门狗复位测试和断电重连。若只能在纯软件仿真完成，应明确未验证电气保护。</p>
+<ul><li>用限流电源与教学板，ADC 周期采样，比较越限后关闭输出并进入安全态。 先在无功率负载下用信号注入模拟越限，确认 ISR 只采和置标志，任务完成滤波、阈值、故障锁存；再在安全范围内真实采样。 完成证据包括采样周期抖动、故障信号到输出的时间、队列满策略、软件复位后不自行恢复供电、看门狗复位测试和断电重连。</li><li>若只能在纯软件仿真完成，应明确未验证电气保护。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-8"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-8-1851" class="sub-h3">一、5 条核心工程规则</h3>
+<h3 id="sec-8-2052" class="sub-h3">一、5 条核心工程规则</h3>
 <ol><li><strong>“能用硬件外设自治解决的，绝不让 CPU 在中断里硬扛”</strong>：定时器触发 ADC、DMA 乒乓搬运、UART IDLE 收帧、编码器硬件 4 倍频、TIM1 硬件死区与刹车——用对硅片本身，一颗 72 MHz 芯片能干出别人 480 MHz 都喘气的活。</li><li><strong>“中断越短命，系统越长寿”</strong>：ISR 只做三件事——清标志、拷指针/数据进队列、发通知唤醒线程。所有协议解析、I2C 读写、Flash 擦写、浮点打印一律下放到线程态处理。</li><li><strong>“永远不要信任任何未校验的外部数据与内部状态”</strong>：指针判空、数组下标限幅、UART/CAN 报文查 CRC、Bootloader 跳 App 前验 MSP 与 Thumb 位、I2C 操作必带超时与总线自愈。</li><li><strong>“先稳住供电、时钟与地线，再怀疑你的 C 代码”</strong>：大量偶发重启、ADC 跳字、CAN 误码和 USB 断连，最后都归结于退耦电容漏焊、晶振负载电容不对、120 Ω 终端电阻缺失或电源纹波飙升。</li><li><strong>“没有可追溯日志和版本归档的量产发版，就是在裸奔”</strong>：每一颗发出去的板子都必须带 <code>.noinit</code> 崩溃黑匣子、复位原因统计和精确版本号——让设备自己开口告诉你它为什么挂掉。</li></ol>
-<h3 id="sec-8-1859" class="sub-h3">常见故障复盘：8 个典型量产案例</h3>
+<h3 id="sec-8-2060" class="sub-h3">常见故障复盘：8 个典型量产案例</h3>
 <ol><li><strong>【中断】高优先级中断里写了一句 <code>HAL_Delay(1)</code></strong>：某工控板在外部急停 EXTI 中断里随手加了 1 ms 延时做消抖，由于 EXTI 抢占优先级高于 SysTick，工厂第一次按急停测试整机直接永久僵死，产线紧急召回重刷。</li><li><strong>【单位】FreeRTOS 任务栈少乘了 4 倍</strong>：新人从 CMSIS-RTOS 切回原生 <code>xTaskCreate</code>，把 <code>1024</code> 字节习惯性填进 <code>256</code>（实际 1024 B），又给另一个任务按“字节”思维填了 <code>128</code>（只有 512 B），结果一调 <code>snprintf(&quot;%f&quot;)</code> 当场踩穿相邻任务 TCB，引发隔天随机死机。</li><li><strong>【Cache】STM32H7 音频板声音全是刺耳底噪</strong>：项目从 F407 升级到 H743，代码直接搬运未做任何 Cache 处理，开启 I/D-Cache 后 DMA 双缓冲播放的全是混杂着旧帧的撕裂音频；排查两周后把 DMA 缓冲锁进 MPU Non-Cacheable 段恢复正常。</li><li><strong>【低功耗】Stop 模式电流莫名飙到 1.2 mA</strong>：一款农田无线温湿度计硬件测下来 LDO 只要 1.5 μA，但烧上固件就是 1.2 mA。逐引脚排查发现是一颗 SPI Flash 断电前没有拉高 CS 并把 MOSI/SCK 切低，电流顺着外部上拉与芯片 ESD 二极管持续倒灌。</li><li><strong>【RS-485】每 100 帧丢最后 2 字节 CRC</strong>：固件在 <code>HAL_UART_Transmit_DMA</code> 的完成回调 <code>TxCpltCallback</code> 里立刻拉低 <code>DE</code> 切回接收态，把还躺在移位寄存器里的最后 1–2 个字节硬生生斩断，导致 PLC 全部拒收；改挂到 UART <code>TC</code> 中断后零丢帧。</li><li><strong>【Flash】参数区放错位置半夜被程序越界写花</strong>：链接脚本未减去末尾 EEPROM 模拟扇区，几个月后新增了一个功能模块导致 <code>.text</code> 长大 4 KB，刚好覆盖到标定参数区；每次 OTA 后产线零点标定全部归零。</li><li><strong>【看门狗】定时中断“勤勤恳恳”喂了半年死狗</strong>：业务通信任务因为 I2C 从机死锁永久卡住，但挂在 TIM7 中断里的 <code>HAL_IWDG_Refresh</code> 丝毫不受影响持续喂狗，导致无人值守监测站整整失联一个星期直到人工断电重启。</li><li><strong>【OTA】Bootloader 忘记清 <code>NVIC</code> 与关 SysTick</strong>：升级后新 App 刚开启全局中断立刻跳进 HardFault，排查发现 Bootloader 留下的 SysTick 中断在 App 还没初始化 FreeRTOS <code>SCB-&gt;VTOR</code> 前就抢先触发，一头扎进了错误的旧向量表地址。</li></ol>
-<h3 id="sec-8-1870" class="sub-h3">三、随身排障工具箱与标准工作流</h3>
+<h3 id="sec-8-2071" class="sub-h3">三、随身排障工具箱与标准工作流</h3>
 <ul><li><strong>桌面硬件四件套</strong>：带宽 ≥ 100 MHz 双通道示波器（务必配差分探头测强电）、Saleae 兼容逻辑分析仪（用于解码 UART/SPI/I2C/CAN）、DAPLink / ST-Link V3 / J-Link 调试器、带限流显示的程控直流电源 + 高动态电流表（PPK2）。</li><li><strong>软件常备利器</strong>：STM32CubeMX、VS Code + Cortex-Debug、<code>arm-none-eabi-gcc</code> 全套命令行工具、OpenOCD / PyOCD、SEGGER Ozone / SystemView（可视化观察 FreeRTOS 任务抢占时间轴）、本课程内置三标签互动工程实验室。</li><li><strong>五步黄金排障流</strong>：① 先测供电电压、纹波与复位脚电平（确认硬件活着）；② 复核时钟树、<code>VTOR</code>、Flash Wait States 与链接脚本地址边界；③ 用逻辑分析仪抓真实总线波形（别盲猜软件协议）；④ 若崩溃则导出 <code>PC/LR/CFSR/BFAR</code> 并用 <code>addr2line</code> 直击源码行；⑤ 每次只改一个变量做回归验证，并固化进自动化单测或发布检查清单。</li></ul>
-<h3 id="sec-8-1877" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-8-2078" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>DMA</code></strong></td><td>Direct Memory Access</td><td>直接内存访问：不占 CPU 直接外设↔内存搬数据</td></tr><tr><td><strong><code>I2C</code></strong></td><td>Inter-Integrated Circuit</td><td>两根线（SDA/SCL）挂多颗传感器的短距总线</td></tr><tr><td><strong><code>SPI</code></strong></td><td>Serial Peripheral Interface</td><td>比 I2C 更快但多用线的同步总线，屏幕/Flash 常用</td></tr><tr><td><strong><code>UART</code></strong></td><td>Universal Async. Receiver/Transmitter</td><td>双线串口（TX 发 / RX 收），打日志接模块必用</td></tr><tr><td><strong><code>ISR</code></strong></td><td>Interrupt Service Routine</td><td>中断服务程序：由硬件中断触发、必须快进快出的处理函数</td></tr><tr><td><strong><code>ADC</code></strong></td><td>Analog-to-Digital Converter</td><td>模数转换器：把连续电压值转成数字</td></tr><tr><td><strong><code>PWM</code></strong></td><td>Pulse Width Modulation</td><td>脉宽调制：靠快速开关调灯亮度/电机转速/舵机</td></tr><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>CAN</code></strong></td><td>Controller Area Network</td><td>汽车和工业里抗干扰强、多设备共享的总线</td></tr><tr><td><strong><code>RTOS</code></strong></td><td>Real-Time Operating System</td><td>实时操作系统，保证关键任务准点响应</td></tr><tr><td><strong><code>GPIO</code></strong></td><td>General-Purpose Input/Output</td><td>单片机通用引脚，用来读按钮或控灯/继电器</td></tr><tr><td><strong><code>RS-485</code></strong></td><td>RS-485</td><td>抗干扰强的工业双绞线差分串口，可拉几百米挂多表</td></tr><tr><td><strong><code>RAM</code></strong></td><td>Random Access Memory</td><td>运行内存（内存条）：程序干活时的临时桌面，断电数据清空</td></tr><tr><td><strong><code>PID</code></strong></td><td>Proportional-Integral-Derivative</td><td>自动控制经典算法（仅控制课；OS 课指进程号）</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "hw_stm_v1", "total": 44, "doneKey": "hw_stm_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

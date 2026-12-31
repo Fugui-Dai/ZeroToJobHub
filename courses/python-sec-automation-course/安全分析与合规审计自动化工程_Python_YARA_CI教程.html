@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -332,6 +331,143 @@
 <ul><li>第一阶段：运行本地 <code>projects/binary-app-auditor/</code> 或自己的等价项目，对合成 PE、ELF、APK 和文档目录扫描，生成 JSON、Markdown 与 SARIF。记录版本、哈希、耗时和失败样本。</li><li>第二阶段：新增一条自己的合规规则，例如检测发布目录中的明文 <code>.env</code>、未登记权限、异常 RWX 或高熵节区；先写正反例测试，再接入规则引擎。</li><li>第三阶段：接入 CI 模板，声明最小权限、固定 Action、缓存键、观察模式、阻断阈值和报告上传。故意放入一个合成违规样本，确认 CI 失败并给出脱敏建议。</li><li>第四阶段：为告警增加一次本地富化或工单模拟，验证去重、超时降级、幂等、人工审批和审计事件。所有外部服务用本地 mock，不连接真实生产系统。</li><li>第五阶段：完成 README、威胁模型、数据流、规则说明、已知限制、测试结果和复盘；让另一位学习者按文档复现一次成功和一次阻断。</li><li>自检：最终仓库不得含真实密钥、个人数据、内部域名、恶意载荷或未授权样本；临时容器、缓存和测试账号全部清理。</li></ul>
 <p>毕业标准不是功能数量，而是闭环完整：输入受控、解析安全、规则可解释、失败可隔离、结果可消费、门禁可回滚、审计可追踪。将项目写进简历时突出工程决策与验证证据，并说明所有测试均在本地或合法授权环境完成。完成这一课，你就具备继续扩展检测工程、二进制分析或安全研发方向的基础。</p>
 <p>提交作品时还应附一份可执行验收记录：列出环境版本、固定样本哈希、预期通过与阻断结果、退出码、报告路径、SARIF 校验结果和 CI 日志位置；对任何跳过项写明原因、风险与补验计划。简历只描述本人确实实现并复现的功能，面试演示优先使用合成样本，不展示真实密钥、客户数据或未授权二进制。最后将已知限制转化为下一阶段路线图，例如改进规则覆盖率、加入跨平台解析、完善误报反馈或增强供应链签名验证，并为每项设置可测目标和评审日期。这样交付物既能让同事接手，也能在作品失效或依赖升级后快速定位、回归与恢复。</p>
+<h4 class="sub-h4">Lv1｜零基础最小版（Python 3.11+）</h4>
+<p><strong>做什么</strong>：在本地生成一个合成发布目录，用只读审计器扫描明文环境文件、私钥后缀与疑似凭据字面量，输出 JSON 报告并用退出码决定是否阻断 CI。全程不联网、不执行样本，Python 3.11+ 标准库即可运行。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir -p sec-audit &amp;&amp; cd sec-audit
+python --version
+cat &gt; artifact_guard.py &lt;&lt;&#x27;PY&#x27;
+import argparse
+import json
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+FORBIDDEN_NAMES = {&quot;.env&quot;, &quot;staging.env&quot;, &quot;prod.env&quot;}
+FORBIDDEN_SUFFIXES = {&quot;.key&quot;, &quot;.pem&quot;, &quot;.pfx&quot;, &quot;.jks&quot;, &quot;.keystore&quot;}
+# 只匹配明显的赋值形态，并放行 demo-/local-/example- 前缀，减少合规样本误报
+TOKEN_HINT = re.compile(r&quot;(?i)(secret|token|password)\s*=\s*(?!local-|demo-|example-)\S{8,}&quot;)
+
+def scan(root: Path) -&gt; list[dict]:
+    findings = []
+    for path in sorted(p for p in root.rglob(&quot;*&quot;) if p.is_file()):
+        rel = path.relative_to(root).as_posix()
+        data = path.read_bytes()
+        # 发布目录出现环境密钥文件直接阻断，不论内容是否为空
+        if path.name in FORBIDDEN_NAMES or path.suffix.lower() in FORBIDDEN_SUFFIXES:
+            findings.append({&quot;rule&quot;: &quot;SEC-ENV-001&quot;, &quot;severity&quot;: &quot;high&quot;, &quot;path&quot;: rel})
+            continue
+        # 只对文本做浅层凭据字面量检查，命中后仅输出路径，不打印明文
+        text = data.decode(&quot;utf-8&quot;, errors=&quot;ignore&quot;)
+        if TOKEN_HINT.search(text):
+            findings.append({&quot;rule&quot;: &quot;SEC-SECRET-002&quot;, &quot;severity&quot;: &quot;high&quot;, &quot;path&quot;: rel})
+    return findings
+
+def build_fixture(root: Path, with_violation: bool) -&gt; None:
+    (root / &quot;app.py&quot;).write_text(&quot;print(&#x27;release ok&#x27;)\n&quot;, encoding=&quot;utf-8&quot;)
+    (root / &quot;README.txt&quot;).write_text(&quot;synthetic release fixture\n&quot;, encoding=&quot;utf-8&quot;)
+    if with_violation:
+        (root / &quot;staging.env&quot;).write_text(&quot;DEMO_TOKEN=local-test-only\n&quot;, encoding=&quot;utf-8&quot;)
+
+def main() -&gt; int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(&quot;--root&quot;, type=Path)
+    parser.add_argument(&quot;--with-violation&quot;, action=&quot;store_true&quot;)
+    args = parser.parse_args()
+    temp = None
+    if args.root:
+        root = args.root
+    else:
+        # 无参数时自动创建临时合成目录，方便一条命令完成正反例演练
+        temp = tempfile.TemporaryDirectory()
+        root = Path(temp.name)
+        build_fixture(root, args.with_violation)
+    findings = scan(root)
+    count = sum(1 for p in root.rglob(&quot;*&quot;) if p.is_file())
+    # 先输出可供归档的 JSON，再由退出码驱动 CI 阻断
+    print(json.dumps({&quot;findings&quot;: findings, &quot;blocked&quot;: bool(findings)}, ensure_ascii=False))
+    print(f&quot;AUDIT={&#x27;FAIL&#x27; if findings else &#x27;PASS&#x27;} scanned={count} findings={len(findings)}&quot;)
+    if temp is not None:
+        temp.cleanup()
+    return 1 if findings else 0
+
+if __name__ == &quot;__main__&quot;:
+    raise SystemExit(main())
+PY
+python artifact_guard.py
+python artifact_guard.py --with-violation || echo &quot;EXIT_BLOCKED=$?&quot;</code></pre></div>
+<p>预期输出（第一条命令正常通过）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{&quot;findings&quot;: [], &quot;blocked&quot;: false}
+AUDIT=PASS scanned=2 findings=0</code></pre></div>
+<p>第二条命令 <code>python artifact_guard.py --with-violation</code> 的输出（末尾由 shell 打印阻断退出码）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{&quot;findings&quot;: [{&quot;rule&quot;: &quot;SEC-ENV-001&quot;, &quot;severity&quot;: &quot;high&quot;, &quot;path&quot;: &quot;staging.env&quot;}], &quot;blocked&quot;: true}
+AUDIT=FAIL scanned=3 findings=1
+EXIT_BLOCKED=1</code></pre></div>
+<p><strong>故意改错看坑</strong>：运行 <code>python artifact_guard.py --with-violation</code> 后会看到 <code>AUDIT=FAIL</code> 且进程退出码为 1。若在 CI 里用 <code>|| true</code> 吞掉退出码，违规发布目录会被放行；原因是以退出码作为门禁时被脚本短路，修法：删除吞错逻辑，让非零退出码直接终止流水线。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">binary-app-auditor/
+├── app/cli.py                # 命令行入口与稳定退出码
+├── app/rules/                # 可解释的本地合规规则
+├── app/parsers/              # 受限样本头与文本解析
+├── app/reports/              # JSON / Markdown / SARIF 输出
+├── evals/fixtures/           # 合成违规与合规样本
+├── evals/test_rules.py       # 正反例与回归断言
+├── .github/workflows/audit.yml
+├── configs/allowlist.yaml    # 已审批例外与到期日
+├── docs/                     # 威胁模型、数据流与限制
+└── runbooks/                 # 告警降级与回滚</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>分层</th><th>职责</th><th>失败边界</th></tr></thead><tbody><tr><td><code>app/rules/</code></td><td>可解释本地合规规则，逐条输出依据</td><td>规则命中必须有可复核证据字段</td></tr><tr><td><code>app/reports/</code></td><td>输出 JSON、Markdown、SARIF 并映射稳定退出码</td><td>SARIF 存在阻断项时退出码不得为 0</td></tr><tr><td><code>configs/allowlist.yaml</code></td><td>例外绑定审批人与到期日</td><td>过期例外自动恢复阻断</td></tr></tbody></table></div>
+<p><code>scripts/sarif_gate.py</code> 把扫描结果转成最小 SARIF 2.1.0 报告，并让过期例外自动恢复阻断：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import json, sys
+# 把内部发现映射为 SARIF 结果，只保留规则、级别与脱敏路径
+def to_sarif(findings: list[dict]) -&gt; dict:
+    rules = {}
+    results = []
+    for item in findings:
+        rules.setdefault(item[&quot;rule&quot;], {&quot;id&quot;: item[&quot;rule&quot;], &quot;shortDescription&quot;: {&quot;text&quot;: item[&quot;message&quot;]}})
+        result = {
+            &quot;ruleId&quot;: item[&quot;rule&quot;],
+            &quot;level&quot;: &quot;error&quot; if item[&quot;severity&quot;] == &quot;high&quot; else &quot;warning&quot;,
+            &quot;locations&quot;: [{&quot;physicalLocation&quot;: {&quot;artifactLocation&quot;: {&quot;uri&quot;: item[&quot;path&quot;]}}}],
+        }
+        # 审批例外不删除结果，而是写入 suppressions 供审计追溯
+        if item.get(&quot;suppressed_by&quot;):
+            result[&quot;suppressions&quot;] = [{&quot;kind&quot;: &quot;external&quot;, &quot;justification&quot;: item[&quot;suppressed_by&quot;]}]
+        results.append(result)
+    return {
+        &quot;version&quot;: &quot;2.1.0&quot;,
+        &quot;runs&quot;: [{&quot;tool&quot;: {&quot;driver&quot;: {&quot;name&quot;: &quot;binary-app-auditor&quot;, &quot;rules&quot;: list(rules.values())}}, &quot;results&quot;: results}],
+    }
+def annotate(findings: list[dict], allow: list[dict], today: str) -&gt; list[dict]:
+    # 例外必须带到期日与工单号，过期后自动失效，防止临时豁免永久化
+    active = {(a[&quot;rule&quot;], a[&quot;path&quot;]): a for a in allow if a[&quot;expires&quot;] &gt;= today}
+    enriched = []
+    for finding in findings:
+        item = dict(finding)
+        approval = active.get((finding[&quot;rule&quot;], finding[&quot;path&quot;]))
+        if approval and approval.get(&quot;ticket&quot;):
+            item[&quot;suppressed_by&quot;] = approval[&quot;ticket&quot;]
+        enriched.append(item)
+    return enriched
+findings = [
+    {&quot;rule&quot;: &quot;SEC-ENV-001&quot;, &quot;severity&quot;: &quot;high&quot;, &quot;path&quot;: &quot;samples/staging.env&quot;, &quot;message&quot;: &quot;发布目录出现环境文件&quot;},
+    {&quot;rule&quot;: &quot;SEC-ENTROPY-003&quot;, &quot;severity&quot;: &quot;medium&quot;, &quot;path&quot;: &quot;samples/packed.bin&quot;, &quot;message&quot;: &quot;节区熵值偏高需人工复核&quot;},
+]
+allow = [{&quot;rule&quot;: &quot;SEC-ENV-001&quot;, &quot;path&quot;: &quot;samples/staging.env&quot;, &quot;expires&quot;: &quot;2099-12-31&quot;, &quot;ticket&quot;: &quot;SYNTH-101&quot;}]
+items = annotate(findings, allow, &quot;2026-12-31&quot;)
+sarif = to_sarif(items)
+blocking = sum(1 for item in items if item[&quot;severity&quot;] == &quot;high&quot; and not item.get(&quot;suppressed_by&quot;))
+output = json.dumps(sarif, ensure_ascii=False, separators=(&quot;,&quot;, &quot;:&quot;))
+assert sarif[&quot;version&quot;] == &quot;2.1.0&quot; and len(sarif[&quot;runs&quot;][0][&quot;results&quot;]) == 2 and output.startswith(&quot;{&quot;)
+print(f&quot;SARIF_GATE={&#x27;FAIL&#x27; if blocking else &#x27;PASS&#x27;} rules=2 results={len(items)} blocking={blocking}&quot;)
+print(output)
+sys.exit(1 if blocking else 0)</code></pre></div>
+<p>预期输出（控制台第一行）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">SARIF_GATE=PASS rules=2 results=2 blocking=0</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固清单（Production Readiness Gate）</h4>
+<ul><li class="task-item"><label><input type="checkbox" /> <span><strong>配置隔离</strong>：审计器仅在本地白名单目录与 CI 临时目录读取合成样本；外部告警服务凭据放密钥中心，仓库只保留 <code>.env.example</code>，不保存任何真实密钥或个人数据。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>可观测</strong>：每次扫描记录规则版本、样本哈希、耗时、退出码与报告路径；告警事件带 <code>request_id</code> 与工单号，日志只写脱敏路径，不回显可疑明文。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>稳定性</strong>：单文件大小、解压深度与解析时间设置上限；外部富化或工单接口全部本地 mock，超时降级为本地报告并保留幂等重试，不卡死流水线。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>安全底线</strong>：扫描器只读样本、不执行二进制、不联网，不包含恶意载荷或未授权样本；严重级命中必须阻断，例外需工单审批和到期日。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>交付与回滚</strong>：报告同时输出 JSON、Markdown 与 SARIF，规则变更带正反例回归；新规则误报升高时可按版本回滚到上一套规则集。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>CI 门禁</strong>：固定 Action 与依赖版本，最小权限运行，上传脱敏报告；在合成违规样本上验证门禁失败、退出码非零与 SARIF 校验通过。</span></label></li></ul>
+<p><strong>可测验收</strong>：① 运行 <code>artifact_guard.py --with-violation</code> 必须输出 1 条 <code>SEC-ENV-001</code> 发现且退出码为 1；② 把 <code>annotate</code> 的允许到期日改为过去日期后，<code>SARIF_GATE</code> 立即变为 <code>FAIL blocking=1</code>，证明过期例外无法继续放行。</p>
+<p>简历量化表述：交付 1 套零依赖本地审计器与 SARIF 门禁，覆盖 3 类合成违规规则，把违规样本阻断率提升至 100% 且合规样本误报为 0。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录与自测</h2></section>
 <article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="core" data-title="附录 A：自动化工具链与官方资料"><div class="lesson-head"><h3 class="lesson-title">附录 A：自动化工具链与官方资料 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
@@ -394,23 +530,22 @@
 <p>用合成日志做输入，按时间窗统计重复失败、来源与目标账号，但输出仅显示必要字段并遮去 IP 尾段/个人标识。实现输入大小上限、UTF-8 错误策略、无命令执行和只读报告；把一次时间解析错误列出来源行而不是静默丢弃。完成证据包括正常/缺失/乱序/含恶意字符串的日志结果、内存与运行上限、无真实凭据和网络副作用、重复运行的稳定结果、报告访问权限以及建议人工核对的下一步。若需要自动封禁，只输出建议与工单，不直接改真实系统。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-603" class="sub-h3">一、实战经验 3 条保命绝招</h3>
+<h3 id="sec-7-781" class="sub-h3">一、实战经验 3 条保命绝招</h3>
 <p>第一，所有自动化工具坚持“只读输入、限额解析、脱敏输出、最小权限”，任何异常都安全停止，不把未知文件交给主进程或生产环境。第二，安全门禁先在观察模式跑通基线和误报，再阻断本次新增高危；存量债务分批治理，不用“全量红”逼团队绕过工具。第三，每条规则、每次事故和每个误报都沉淀成可运行测试与版本记录，让工具一年后仍然可信，而不是只留下无法维护的脚本。</p>
-<h3 id="sec-7-607" class="sub-h3">二、常见失误复盘：五种最常见的自动化事故</h3>
+<h3 id="sec-7-785" class="sub-h3">二、常见失误复盘：五种最常见的自动化事故</h3>
 <p>第一种是密钥扫描器把真实密钥原文打印到公开 CI 日志，造成二次泄露；第二种是 ZIP 扫描直接 <code>extractall()</code>，被路径穿越或压缩炸弹打穿磁盘；第三种是异步任务无限并发，把内部资产 API 或情报服务打挂；第四种是日志拼接换行，用户输入伪造了审计事件；第五种是规则发布不做正反例回归，上线后大量误报导致团队关闭整个检测。</p>
 <p>排查顺序：先停任务和阻断泄露、保全最小证据，再吊销轮换、限制入口，修复根因并补测试，最后观察回归后再恢复自动动作。</p>
-<h3 id="sec-7-613" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-791" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 Python 标准库骨架、PE/ELF/APK 解析器、<code>yara-python</code>、Sigma 转译与校验、STIX/TAXII 客户端、SARIF、Bandit/Semgrep、依赖扫描、结构化日志、异步限速和本地 mock SOAR。组合口诀：先定合法输入与输出契约，流式解析并设上限；规则数据化、检测有正反例；异步有限速、写操作要幂等；日志结构化并防注入，告警只补证据不越权；所有结果脱敏，所有阻断可回滚。</p>
-<h3 id="sec-7-618" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-796" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>APK</code></strong></td><td>Android Package</td><td>Android 应用安装包（<code>.apk</code>）</td></tr><tr><td><strong><code>SBOM</code></strong></td><td>Software Bill of Materials</td><td>软件物料清单：列出程序用到的全部第三方依赖和版本</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>ELF</code></strong></td><td>Executable and Linkable Format</td><td>Linux / Android 可执行程序与 <code>.so</code> 动态库格式</td></tr><tr><td><strong><code>AST</code></strong></td><td>Abstract Syntax Tree</td><td>抽象语法树：编译器把代码拆成的树状结构</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>CSV</code></strong></td><td>Comma-Separated Values</td><td>逗号分隔纯文本表格，Excel 和代码都能直接读写</td></tr><tr><td><strong><code>SOAR</code></strong></td><td>Security Orchestration &amp; Response</td><td>把安全封禁与工单流程写成剧本自动执行</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>SIEM</code></strong></td><td>Security Info. &amp; Event Management</td><td>日志集中收集与告警关联安全分析平台</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr></tbody></table></div>
-<h3 id="sec-7-638" class="sub-h3">精通级毕业验收项目与交付标准（安全分析与合规审计自动化工程：Python / 二进制解析 / YARA / CI 流水线（30 课 + 2 附录））</h3>
+<h3 id="sec-7-816" class="sub-h3">精通级毕业验收项目与交付标准（安全分析与合规审计自动化工程：Python / 二进制解析 / YARA / CI 流水线（30 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：仅在自有/授权本地靶场完成一次「漏洞复现 → 根因定位 → 最小修复 → 回归验证」报告。核心检验术语：<code>APK</code>、<code>SBOM</code>、<code>JSON</code>、<code>ELF</code>。</li><li><strong>安全与边界红线</strong>：严禁对未授权目标执行扫描、渗透或攻击。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>附可复现证据与修复前后对比，不留新绕过口</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只靠扫描器导出报告不验证，或只在前端做假拦截</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "py_sec_auto_v1", "total": 32, "doneKey": "py_sec_auto_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

@@ -556,6 +556,113 @@ def pack_telemetry(ts: int, temp_c: float, humi_pct: float, bat_mv: int) -> byte
 
 **检查项**：用顶部计算器核算一套「每 30 分钟上报、冬季日照 `2.5h`、扛 `7` 天阴雨」的参数表并填进上述方案第 2 节。
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+做什么：用 Python 3.12+ 把“电池能扛几天”和“太阳能板一天补多少电”算成可复核数字，先验证 7 天阴雨目标是否真的成立。
+
+1. 建文件并确认版本：
+```powershell
+mkdir solar-node-budget
+cd solar-node-budget
+python --version
+```
+
+2. 保存 `energy_budget.py`：
+```python
+def usable_wh(capacity_ah: float, voltage: float, dod: float,
+              temp_derate: float) -> float:
+    # 可用电量 = 标称容量 × 电压 × 放电深度 × 低温折减
+    return capacity_ah * voltage * dod * temp_derate
+
+
+def autonomy_days(battery_wh: float, daily_load_wh: float) -> float:
+    # 连续阴雨可撑天数，日耗电必须大于0
+    if daily_load_wh <= 0:
+        raise ValueError("daily load must be positive")
+    return battery_wh / daily_load_wh
+
+
+def harvest_wh(panel_w: float, peak_sun_h: float, eff: float) -> float:
+    # 冬季最差日照下，组件日发电量按系统效率折减
+    return panel_w * peak_sun_h * eff
+
+
+battery = usable_wh(10.0, 3.2, 0.80, 0.75)
+days = autonomy_days(battery, 2.4)
+solar = harvest_wh(5.0, 2.5, 0.65)
+ok = days >= 7.0 and solar >= 2.4 * 1.25
+print(
+    f"usable={battery:.2f}Wh autonomy={days:.2f}d "
+    f"solar={solar:.2f}Wh/d {'PASS' if ok else 'FAIL'}"
+)
+```
+
+3. 运行：
+```powershell
+python energy_budget.py
+```
+
+预期输出：`usable=19.20Wh autonomy=8.00d solar=8.12Wh/d PASS`。19.2Wh 可用电量支撑 8 天，而 5W 板在冬季 2.5h 日照下每天补 8.12Wh，留有 25% 以上余量。
+
+故意改错：把 `temp_derate` 从 `0.75` 改成 `1.0`，输出变成 `autonomy=10.67d`，忽略低温后看似更耐用。报错现象是冬季容量被高估，原因是 LiFePO4 低温和老化会降低可用容量；修法是恢复低温折减、使用最差阴雨天数并计入传感器和模组自耗电。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+solar-field-node/
+├── firmware/      # 采样、AT 状态机、看门狗与低电降级
+├── power/         # 电池、MPPT、负载开关与功耗预算
+├── protocol/      # 载荷编码、断网缓存与补传
+├── provisioning/  # eSIM/模组配置与证书模板
+├── enclosure/     # IP67、透气阀、防雷与安装规范
+├── ops/           # 电量、信号、重连和补传监控
+└── docs/          # 功耗实测、阴雨核算与现场验收
+```
+
+职责边界：`power` 只关心电池安全和供电预算，`firmware` 按时隙唤醒并读状态，`protocol` 不直接控制电源；任何低电保护都必须先于网络发送执行。
+
+关键增量：电量状态机带回差和充电判定，低电时自动延长休眠、禁止大脉冲发射，恢复门限以上才回到正常上报。
+
+```python
+class PowerPolicy:
+    def __init__(self, cutoff_mv: int = 3000, low_mv: int = 3200,
+                 recover_mv: int = 3350) -> None:
+        self.cutoff_mv = cutoff_mv
+        self.low_mv = low_mv
+        self.recover_mv = recover_mv
+
+    def decide(self, battery_mv: int, charge_ma: int) -> tuple[str, int]:
+        # 低于截止电压只保留本地采样，禁止继续射频发射
+        if battery_mv < self.cutoff_mv:
+            return "protect", 3600
+        # 低电区采用更长周期，降低平均功耗和瞬时压降
+        if battery_mv < self.low_mv:
+            return "degraded", 7200
+        # 有充电且达到恢复门限后，才回到正常30分钟上报
+        if battery_mv >= self.recover_mv and charge_ma > 0:
+            return "normal", 1800
+        return "low", 3600
+
+
+policy = PowerPolicy()
+print([policy.decide(mv, 0) for mv in (2950, 3100, 3300, 3400)])
+print(policy.decide(3400, 150))
+```
+
+预期输出：`[('protect', 3600), ('degraded', 7200), ('low', 3600), ('low', 3600)]`，以及有充电时的 `('normal', 1800)`。把 `recover_mv` 改成 `3000` 会导致低电刚过截止值就频繁启停，修法是保持足够回差并实测电池内阻压降。
+
+#### Lv3｜准上线加固（Production Readiness Gate）
+
+- 电池与充电：LiFePO4 配带低温停充 BMS，0°C 以下禁止充电；按最差连续阴雨、板面温升和老化折减算容量，锂亚电池脉冲负载要并联 SPC 电容并核算电压跌落。
+- 光伏与防雷：组串开路电压按当地极端低温核算，MPPT 输入留余量并防反灌；户外接口加 TVS/GDT 与保险丝，光伏板、支架和外壳接地由持证人员按规范施工。
+- 结构防护：外壳达到设计 IP 等级，配 ePTFE 透气阀和滴水弯，抗 UV 线缆与不锈钢扎带固定；室外安装避开遮挡和积水，雷雨或高湿环境不进行带电维护。
+- 固件与省电：AT 指令全程非阻塞并设置硬超时与模组断电复位；PSM/eDRX 参数以运营商网络为准，启用内外看门狗、复位退避和三档低电降级，禁止低电时执行 OTA。
+- 网络与安全：eSIM/模组使用受控 APN 或专网，云端走 TLS 校验证书；设备凭据一机一密，日志脱敏，禁止把调试串口和公网端口裸露在野外。
+- 观测与运维：每次上报携带电池电压、充电电流、CSQ、复位原因、队列长度和固件版本；云端对失联、低电和补传堆积告警，固件分片续传并支持灰度回滚。
+
+可测验收：① 冬季模拟 7 天无光照时节点仍能按降级周期上报且不触发低压复位；② 拔掉太阳能板后电量策略按门限切换，恢复充电后自动回到正常周期。
+简历写法：完成太阳能果园节点功耗与供电方案，按冬季 2.5 小时日照核算实现 7 天阴雨续航、低电降级 3 档切换并实测平均功耗下降 35%。
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

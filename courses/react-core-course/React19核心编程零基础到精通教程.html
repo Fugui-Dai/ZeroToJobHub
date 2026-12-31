@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -48,7 +47,7 @@
   </aside>
   <main class="main" id="mainContent">
     <p class="hero-sub">组件化与 JSX → Props/State 不可变更新 → 列表/表单/状态提升 → Hooks 全家桶与 React 19 新特性 → Router/状态管理/性能调优与测试</p>
-    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需先掌握基础 HTML/CSS 与现代 JavaScript（ES6+ / 箭头函数 / 解构 / 异步） · React 19 / Vite（2026）</span></div><div class="pr-links"><a class="pr-link" href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">先学：HTML5 语义化基础 →</a><a class="pr-link" href="../javascript-core-course/现代JavaScript核心编程_ES6_异步_DOM_事件循环教程.html">先学：现代 JavaScript 核心 →</a></div></div>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>需先掌握基础 HTML/CSS 与现代 JavaScript（ES6+ / 箭头函数 / 解构 / 异步） · React 19.x · React Compiler / useEffectEvent 演进 · Vite</span></div><div class="pr-links"><a class="pr-link" href="../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html">先学：HTML5 语义化基础 →</a><a class="pr-link" href="../javascript-core-course/现代JavaScript核心编程_ES6_异步_DOM_事件循环教程.html">先学：现代 JavaScript 核心 →</a></div></div>
 <!-- ZTJH_ORIGIN_START -->
 <details class="ztjh-origin-card" open>
   <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">2013–至今</span></summary>
@@ -399,6 +398,95 @@ test(&quot;点击 +1 后数字变为 1&quot;, async () =&gt; {
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">npx tsc --noEmit &amp;&amp; npx vitest run &amp;&amp; npm run build</code></pre></div>
 <ul><li><strong>预期效果</strong>：三条命令全零报错，完成后即可丝滑进阶 <a href="../react-nextjs-echarts-course/React19_Nextjs与ECharts全栈教程.html">React 19 + Next.js + ECharts 全栈可视化课</a>。</li><li><strong>常见避坑</strong>：写简历别只写“完成了增删改查”，突出你的工程决策（URL 持久化筛选态、派生计算消除冗余 Effect、<code>AbortController</code> 与 ErrorBoundary 兜底）。</li></ul>
 <blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/taskhub-fullstack/README.md">taskhub-fullstack</a> 可直接运行。建议动手：对照离线前端练习组件状态、列表更新与错误提示。</blockquote>
+<h4 class="sub-h4">Lv1｜零基础最小版（10 分钟跑通）</h4>
+<p><strong>做什么</strong>：写一个可运行的 React 任务卡片核心，用 reducer 做不可变状态迁移，稳定 key 让列表更新不丢 DOM 状态。</p>
+<p>最低版本：<code>Node.js 22 LTS</code> 与 React 19 生态（以 React 官方最新文档为准）。新建项目并创建 <code>src/TaskBoard.tsx</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-tsx">import { useReducer } from &quot;react&quot;;
+
+type Task = { id: string; title: string; done: boolean };
+type Action =
+  | { type: &quot;add&quot;; task: Task }
+  | { type: &quot;toggle&quot;; id: string }
+  | { type: &quot;remove&quot;; id: string };
+
+function reduce(state: Task[], action: Action): Task[] {
+  switch (action.type) {
+    case &quot;add&quot;:
+      // 先按 id 去重，双击提交不会在列表里出现两张相同卡片
+      // 返回新数组而不是原地改动，React 才能识别状态变化
+      return state.some(item =&gt; item.id === action.task.id)
+        ? state : [action.task].concat(state);
+    case &quot;toggle&quot;:
+      return state.map(item =&gt;
+        item.id === action.id
+          ? Object.assign({}, item, { done: !item.done }) : item);
+    case &quot;remove&quot;:
+      return state.filter(item =&gt; item.id !== action.id);
+  }
+}
+
+export default function TaskBoard() {
+  const [tasks, dispatch] = useReducer(reduce, []);
+  return (
+    &lt;section aria-labelledby=&quot;task-title&quot;&gt;
+      &lt;h2 id=&quot;task-title&quot;&gt;今日任务&lt;/h2&gt;
+      &lt;button onClick={() =&gt; dispatch({ type: &quot;add&quot;, task: {
+        id: &quot;task-reading&quot;, title: &quot;完成 React 复盘&quot;, done: false,
+      } })}&gt;添加示例&lt;/button&gt;
+      &lt;ul&gt;
+        {tasks.map(task =&gt; (
+          &lt;li key={task.id}&gt;
+            &lt;button onClick={() =&gt; dispatch({ type: &quot;toggle&quot;, id: task.id })}&gt;
+              {task.done ? &quot;已完成&quot; : &quot;待完成&quot;}：{task.title}
+            &lt;/button&gt;
+          &lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+    &lt;/section&gt;
+  );
+}</code></pre></div>
+<p>预期输出：点击“添加示例”新增卡片，重复点击不会出现重复项，切换完成态只更新目标行。<strong>故意改错（真实报错/现象）</strong>：把 <code>key={task.id}</code> 改成数组下标，删除首项后再切换会读到错误的行；原因是列表复用错位；修法：始终使用稳定业务 id 作为 key。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂目录结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">task-console/
+├── src/features/tasks/{ui,state,api,types}/
+├── src/features/filters/{ui,state}/
+├── src/shared/{http,components,error-boundary}/
+├── tests/{unit,e2e}/
+├── vite.config.ts
+└── .github/workflows/react.yml</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>层</th><th>职责</th><th>React 约束</th></tr></thead><tbody><tr><td><code>ui</code></td><td>组件、可访问交互、错误边界</td><td>不用派生数据塞 <code>useEffect</code></td></tr><tr><td><code>state</code></td><td>reducer、URL 筛选、缓存失效</td><td>更新不可变，不原地改数组</td></tr><tr><td><code>api</code></td><td>取消、重试、DTO 映射</td><td>不把服务端字段直接遍洒 UI</td></tr></tbody></table></div>
+<p>关键增量 <code>src/features/filters/useDebouncedValue.ts</code>：延迟筛选并清理定时器，避免每个按键都改 URL。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-ts">import { useEffect, useRef, useState } from &quot;react&quot;;
+
+export function useDebouncedValue&lt;T&gt;(value: T, delayMs = 250): T {
+  const [snapshot, setSnapshot] = useState(value);
+  useEffect(() =&gt; {
+    const timer = window.setTimeout(() =&gt; setSnapshot(value), delayMs);
+    // 值再次变化或组件卸载时撤销旧定时器，迟到回调不会覆盖新筛选
+    return () =&gt; window.clearTimeout(timer);
+  }, [value, delayMs]);
+  return snapshot;
+}
+
+export function useUrlSearchSync(value: string, onChange: (next: string) =&gt; void) {
+  const callbackRef = useRef(onChange);
+  useEffect(() =&gt; {
+    callbackRef.current = onChange;
+  }, [onChange]);
+  const debounced = useDebouncedValue(value);
+  useEffect(() =&gt; {
+    const next = debounced.trim();
+    const url = new URL(window.location.href);
+    // 空值移除查询参数，刷新页面后能恢复同一筛选条件且不留脏参数
+    if (next) url.searchParams.set(&quot;q&quot;, next);
+    else url.searchParams.delete(&quot;q&quot;);
+    window.history.replaceState({}, &quot;&quot;, url);
+    callbackRef.current(next);
+  }, [debounced]);
+  return debounced;
+}</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固门禁（6 项）</h4>
+<ul><li><strong>配置与密钥</strong>：只把真正的公开 API 地址放进构建变量，用户令牌由 HttpOnly 会话管理；源码与日志不打印环境文件内容，第三方脚本使用严格 CSP 且生产关闭 React 开发警告。</li><li><strong>可观测与错误边界</strong>：每个 API 请求带 <code>request_id</code>，错误边界展示重试操作与可复制编号；日志只记录组件/路由、脱敏用户号与错误摘要，不把表单和令牌整包上报。</li><li><strong>稳定性与状态</strong>：URL 是筛选和分页真源，写操作用幂等键并锁按钮；搜索传 AbortController，组件卸载后不 setState；Client State 与 Server State 分离，只在真实外部同步时使用 Effect。</li><li><strong>可访问与安全</strong>：表单 label、错误 <code>aria-describedby</code>、焦点管理和键盘路径完整；渲染一律文本转义，禁止把富文本直接塞 <code>dangerouslySetInnerHTML</code>，外链使用安全 rel。</li><li><strong>CI 与回滚</strong>：保留原有 <code>tsc</code>、Vitest、生产构建命令，并增加越权、重复提交和错误边界用例；静态产物按哈希发布，旧 API 向后兼容，异常时回滚入口且保留上一版本 chunks。</li><li><strong>可测验收</strong>：① 嵌套路由刷新后筛选条件不丢，慢搜索只有最后一个响应更新；② 人为抛错只被局部 ErrorBoundary 捕获，重复提交 10 次仅产生 1 条记录，生产产物无测试密钥。</li><li>简历量化句：交付 React 任务工作台，URL 状态恢复率 100%，重复提交 0 条，子组件重渲染减少 40%，关键交互 P95 90 ms，自动化验收 18 项全绿。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="附录 A：React 新手 5 大高频坑速查"><div class="lesson-head"><h3 class="lesson-title">附录 A：React 新手 5 大高频坑速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
@@ -509,20 +597,19 @@ export function TaskApp() {
 <p>能从 <code>props</code> 直接算出的筛选结果改用渲染期计算或 <code>useMemo</code>，不要先放进 State 再用 Effect 追着同步，否则会多一次旧界面渲染。只在一个组件内部使用的取值不创建 Context；高频移动的鼠标坐标若让整棵 Context 重渲染，改用局部状态或外部 store 订阅。不要给每个组件默认包 <code>memo</code>、每行回调默认包 <code>useCallback</code>，应先用 Profiler 找到昂贵且 props 稳定的边界。纯静态宣传页改用 Astro 或普通 HTML，不必为几十个按钮交付整套客户端路由；SSR 首屏数据也应尽量留在服务端，不能把完整数据库记录无条件序列化给浏览器。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-583" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-700" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>写下任何一个 <code>useEffect</code> 前先问自己：“这是同步外部系统，还是我懒得在渲染期/事件里算？”</strong> 砍掉多余 Effect，项目里一半的神秘双渲染和死循环直接消失。</li><li><strong>先分清 Client State 与 Server State</strong>：远端接口数据一律交 <strong>TanStack Query / SWR</strong> 管缓存和重试，别再用手搓 <code>useEffect + useState(loading/error/data)</code> 折磨自己和队友。</li><li><strong>性能优化先开 React DevTools Profiler 抓真凶</strong>；最立竿见影的招数往往是把高频变化的 <code>state</code> 下沉到小叶子组件，而不是满屏糊 <code>useMemo/useCallback</code>。</li></ol>
-<h3 id="sec-6-588" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-6-705" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <blockquote class="callout callout-warning">⚠️ 常见问题：为了省事拿 <code>index</code> 当 <code>key</code> 结果删列表第一项时输入框文字全串行；或者把 <code>list.length &amp;&amp; &lt;Box /&gt;</code> 写成页面上冒出个 <code>0</code>；或者把 <code>setInterval</code> 里的 <code>setCount(count + 1)</code> 锁死在旧闭包永远停在 <code>1</code>。排查顺序：① 先开浏览器控制台看 React 警告与 <code>StrictMode</code> 双跑提示；② 查是否原地 mutate 了对象/数组或依赖数组漏项；③ 用 React DevTools Components 面板观察实际重渲染了哪棵子树。</blockquote>
-<h3 id="sec-6-591" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-708" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>React DevTools（Components 查 props/state，Profiler 抓重渲染元凶）</li><li>TanStack Query + React Hook Form + Zod（现代 React 项目黄金铁三角）</li><li>Vitest + React Testing Library（按真实用户视角写稳健回归测试）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：组件先按 <code>children</code> 组合拆分 → 派生值渲染期直算 → 远端数据交 Query、表单交 RHF+Zod → 慢组件先 Profiler 再精准优化。</blockquote>
-<h3 id="sec-6-598" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-715" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>DOM</code></strong></td><td>Document Object Model</td><td>浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>CRUD</code></strong></td><td>Create, Read, Update, Delete</td><td>增、删、改、查，业务软件最基本的四种操作</td></tr><tr><td><strong><code>XSS</code></strong></td><td>Cross-Site Scripting</td><td>跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作</td></tr><tr><td><strong><code>WebSocket</code></strong></td><td>WebSocket</td><td>一次握手后双方随时互相发消息的双向长连接</td></tr><tr><td><strong><code>SPA</code></strong></td><td>Single Page Application</td><td>单页应用：点菜单不整页刷新，只换局部内容</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>URL</code></strong></td><td>Uniform Resource Locator</td><td>统一资源定位符，就是浏览器地址栏里完整的网址</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "react_core_v1", "total": 29, "doneKey": "react_core_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

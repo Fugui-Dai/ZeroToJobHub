@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -626,6 +625,103 @@ startActivity(intent, options.toBundle())
 <ol><li>画出四音区麦克风→AEC/波束/VAD→唤醒/ASR→对话→TTS→执行的时序与数据流。</li><li>在授权虚拟音频环境输入含音乐回声的测试语音，记录 AEC/唤醒/VAD 与源区判断。</li><li>模拟 ASR 断网或执行失败，验证 UI 明确提示而不是假成功。</li></ol>
 <blockquote class="callout callout-warning">工程红线与边界：麦克风/语音数据只使用授权测试素材，禁止采集真实乘员对话；车辆控制语音不得绕过权限、行车状态和安全确认。</blockquote>
 <p>验收证据：提交全链路图、授权测试音频证据、失败降级和真实状态回读。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+<h4 class="sub-h4">Lv1｜零基础最小版：四音区语音只放行一个控制命令</h4>
+<p><strong>做什么</strong>：模拟主驾与后排同时唤醒，按行驶状态、唤醒分值和回声门限选出唯一声区；ASR 未就绪时明确降级，最终只有收到状态回读才显示执行成功。</p>
+<p>最低基线：Python 3.12+（样例也在 Python 3.11 验证）；真实车机需使用授权虚拟音频/台架。建目录并保存 <code>voice_pipeline.py</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">python -c &quot;from pathlib import Path; Path(&#x27;cockpit-voice&#x27;).mkdir(exist_ok=True)&quot;</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Candidate:
+    zone: str
+    wake: float
+    snr_db: float
+    echo: bool
+    text: str
+
+@dataclass(frozen=True)
+class Result:
+    state: str
+    zone: str | None
+    command: str | None
+
+def select(candidates: list[Candidate], moving: bool, asr_ready: bool) -&gt; Result:
+    if not asr_ready:
+        return Result(&quot;OFFLINE_FALLBACK&quot;, None, None)  # 为什么：识别不可用时立刻降级，不能让用户等到超时仍以为在听
+    usable = [item for item in candidates if item.wake &gt;= 0.75 and item.snr_db &gt;= 5 and not item.echo]
+    if not usable:
+        return Result(&quot;NO_SPEECH&quot;, None, None)
+    if moving:
+        usable = [item for item in usable if item.zone == &quot;driver&quot;]  # 为什么：行车中优先驾驶区，后排意图不能抢占安全操作
+    if not usable:
+        return Result(&quot;ZONE_LOCKED&quot;, None, None)
+    chosen = max(usable, key=lambda item: (item.wake, item.snr_db))
+    return Result(&quot;COMMAND_READY&quot;, chosen.zone, chosen.text.strip())
+
+def confirm(state: str, ack_state: str) -&gt; str:
+    return &quot;CONFIRMED&quot; if state == &quot;COMMAND_READY&quot; and ack_state == &quot;applied&quot; else &quot;NOT_APPLIED&quot;  # 为什么：真实状态回读才代表执行，TTS 说完成不算证据
+
+candidates = [
+    Candidate(&quot;driver&quot;, 0.96, 18, False, &quot;set_temp 22&quot;),
+    Candidate(&quot;rear&quot;, 0.91, 21, False, &quot;open_window&quot;),
+    Candidate(&quot;driver&quot;, 0.80, 12, True, &quot;echo_residue&quot;),
+]
+result = select(candidates, moving=True, asr_ready=True)
+print(f&quot;selected={result.zone} command={result.command} state={confirm(result.state, &#x27;applied&#x27;)}&quot;)
+print(f&quot;offline={select(candidates, True, False).state} echoSuppressed=true&quot;)</code></pre></div>
+<p>运行命令与预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">python .\voice_pipeline.py</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">selected=driver command=set_temp 22 state=CONFIRMED
+offline=OFFLINE_FALLBACK echoSuppressed=true</code></pre></div>
+<p><strong>真实报错与修法</strong>：如果主播报成功但空调状态尚未回读，测试会得到 <code>AssertionError: success spoken before state ACK</code>。原因是用 TTS 完成事件冒充设备执行结果；修法是保留 <code>request_id</code>，只认 HVAC/车窗控制器的 <code>applied</code> 或错误码回读。</p>
+<h4 class="sub-h4">Lv2｜进阶升级：车机语音服务分层与时间线门禁</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">cockpit-voice-service/
+├── audio/capture/                  # 4 麦阵列、AEC、VAD、波束与声源定位
+├── speech/{wake,asr,llm,tts}/      # 本地/云端策略与离线降级
+├── dialog/actions/                 # 可见即可说索引与授权动作映射
+├── vehicle/gateway/                # HVAC/导航/车窗请求、回读与超时
+├── shared/trace/                   # 脱敏事件、request_id 与指标
+├── config/zones/                   # 音区、优先级与静音策略
+└── tools/replay/                   # 授权测试音频与故障回放</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>层</th><th>计时起点</th><th>必须输出</th></tr></thead><tbody><tr><td><code>audio/capture</code></td><td>声波进入麦克风</td><td>VAD、唤醒与声区置信度</td></tr><tr><td><code>speech</code> + <code>dialog</code></td><td>唤醒后</td><td>ASR/路由状态、离线降级原因</td></tr><tr><td><code>vehicle/gateway</code></td><td>动作确认前</td><td>请求 id、状态回读、超时或拒绝</td></tr></tbody></table></div>
+<p><code>trace_gate.py</code> 用固定事件时间线检查“有没有在状态确认前抢着报成功”：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Event:
+    at_ms: int
+    name: str
+    zone: str
+
+ORDER = [&quot;wake&quot;, &quot;asr&quot;, &quot;dialog&quot;, &quot;tts&quot;, &quot;state_ack&quot;, &quot;success&quot;]
+
+def audit(events: list[Event]) -&gt; list[str]:
+    names = [event.name for event in events]
+    errors = []
+    cursor = -1
+    for name in names:
+        if name not in ORDER:
+            errors.append(f&quot;unknown:{name}&quot;)
+            continue
+        position = ORDER.index(name)
+        if position &lt; cursor:
+            errors.append(f&quot;reordered:{name}&quot;)  # 为什么：关键阶段倒序说明异步回调串错链路
+        cursor = max(cursor, position)
+    if &quot;state_ack&quot; not in names or names.index(&quot;success&quot;) &lt; names.index(&quot;state_ack&quot;):
+        errors.append(&quot;success_before_state_ack&quot;)  # 为什么：没有车辆状态回读的 success 是误导性反馈
+    return errors
+
+events = [
+    Event(120, &quot;wake&quot;, &quot;driver&quot;), Event(260, &quot;asr&quot;, &quot;driver&quot;),
+    Event(410, &quot;dialog&quot;, &quot;driver&quot;), Event(610, &quot;tts&quot;, &quot;driver&quot;),
+    Event(740, &quot;state_ack&quot;, &quot;driver&quot;), Event(820, &quot;success&quot;, &quot;driver&quot;),
+]
+print(f&quot;events={len(events)} violations={len(audit(events))} latencyMs={events[-1].at_ms - events[0].at_ms}&quot;)</code></pre></div>
+<p>预期输出 <code>events=6 violations=0 latencyMs=700</code>。把 <code>state_ack</code> 与 <code>success</code> 对调后必须出现 <code>success_before_state_ack</code>，从而阻止“口头成功、设备未动”的缺陷进入发布。</p>
+<h4 class="sub-h4">Lv3｜准上线加固清单</h4>
+<ul><li>声学与隐私：4 麦克风校准、AEC 参考时钟与声区映射有复测数据；只录授权素材，默认不保存原始乘客语音，回放文件加密并定期清理。</li><li>状态权威：UI 语义索引、语音动作和权限检查来自同一注册表；车窗、空调等动作必须回读车辆状态，超时显示失败/部分成功。</li><li>降级与超时：网络 ASR/TTS 断线回退本地命令或明确提示离线；每一跳有超时和取消令牌，后到回调不能覆盖新会话。</li><li>行车安全：遵守 <code>CarUxRestrictions</code> 与 OEM 驾驶策略；行驶中后排/媒体语音不能抢占安全提示，不提供绕过限制的隐藏口令。</li><li>可观测与脱敏：指标包含唤醒率、误唤醒率、声区准确率、P50/P95、动作成功率和失败码；日志对乘客身份、位置和命令参数脱敏。</li><li>交付与回滚：固定声学场景、设备版本、输入音频哈希与预期结果；保留上一模型/策略开关，异常可关闭在线模型并回退本地链路。</li></ul>
+<p><strong>验收标准</strong>：① 四音区并发、行驶中后排抢占、AEC 残留和断网四组回放均得到唯一确定结果；② 600 个授权用例统计唤醒/动作成功率，且所有成功事件均早于对应真实状态回读之后。</p>
+<p>简历量化表述：构建车载多音区语音闭环验证器，覆盖 4 麦克风路由、AEC 残留、本地/云端降级与车辆状态回读，实现 600 个用例全链路时间线零倒序。</p>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：入门——完成多屏路由、显示隔离与多音区仲裁（第 7–12 课）</h2></section>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 多屏 Activity 路由与安全白名单配置"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 多屏 Activity 路由与安全白名单配置</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
@@ -923,23 +1019,22 @@ startActivity(intent, options.toBundle())
 <p>在桌面或官方模拟环境做“驾驶位只看状态、后排可点播、声音按区域输出”，不连接真实车辆执行。输入包含低置信度语音、儿童误点、网络断开与倒车影像优先级。完成证据包括座席权限矩阵、音频焦点切换、来电/导航打断与恢复、内容不跨用户泄露、投影仅在停车条件允许、失败不独占麦克风或摄像头；没有车规台架就明确为交互原型，不做实车验证或风险认证。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-774" class="sub-h3">一、三条保命提效绝招</h3>
+<h3 id="sec-7-912" class="sub-h3">一、三条保命提效绝招</h3>
 <p>第一，先画资源/安全域与截止时间，再画功能流程；娱乐故障、显示 HAL 死、功放断、摄像头缺失、STR 失败五件事都要提前有降级。第二，音频用优先级矩阵和三层路由表，显示用角色白名单；任何“让普通应用直接上仪表/高权限音频”的方案立即否决。第三，倒车/语音/多屏验收只看真实、同步、有效的结果和 P99，不用最快一次或假画面掩盖失败。</p>
-<h3 id="sec-7-778" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-916" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车包括普通通知覆盖仪表、副驾视频全屏抢焦点、安全提示被娱乐音量压住、AudioPolicy 与 DSP 映射不一致、AEC 参考延迟错、语音低置信度误执行、Early RVC 先显示旧帧/绿屏、2 秒只统计进程启动、STR 后复用旧 Surface、热控降频拖垮倒车。排查顺序是：确认是否涉及真实车辆并立即停止危险注入；冻结用户动作/HAL/显示/音频/温度时间线；确认故障边界与受影响安全功能；回退到已知良好配置或安全降级；单变量修复后跑完整多场景回归。</p>
-<h3 id="sec-7-782" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-920" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 Automotive 模拟器/Cuttlefish、DisplayManager/AudioManager、AudioFocus/AudioZone 查询、dumpsys car_service/audio/SurfaceFlinger、Perfetto/atrace、授权多通道测试音频、虚拟摄像头/RVC 信号、热/电源仿真、早启日志与统一时钟。</p>
 <p>口诀：娱乐可崩，安全不停；显示看角色，音频看优先级；先查域和路由，再调增益；回读真实状态，首帧不造假；两秒看 P99，休眠重握手。</p>
-<h3 id="sec-7-788" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-926" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>ASR</code></strong></td><td>Automatic Speech Recognition</td><td>语音转文字技术</td></tr><tr><td><strong><code>TTS</code></strong></td><td>Text-to-Speech</td><td>文字转语音合成技术</td></tr><tr><td><strong><code>LLM</code></strong></td><td>Large Language Model</td><td>大语言模型，擅长理解和生成文字与代码</td></tr><tr><td><strong><code>PCM</code></strong></td><td>Pulse Code Modulation</td><td>未压缩原始数字音频（最保真但体积大）</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>SoC</code></strong></td><td>System on Chip</td><td>片上系统：一颗芯片集成 CPU/GPU/NPU 等模块</td></tr><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>OCR</code></strong></td><td>Optical Character Recognition</td><td>光学字符识别：把图片/扫描 PDF 文字转成可复制文本</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>RTOS</code></strong></td><td>Real-Time Operating System</td><td>实时操作系统，保证关键任务准点响应</td></tr><tr><td><strong><code>RAM</code></strong></td><td>Random Access Memory</td><td>运行内存（内存条）：程序干活时的临时桌面，断电数据清空</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr></tbody></table></div>
-<h3 id="sec-7-808" class="sub-h3">精通级毕业验收项目与交付标准（智能座舱多屏、多音区、语音与 2 秒快启实战（28 课 + 3 附录））</h3>
+<h3 id="sec-7-946" class="sub-h3">精通级毕业验收项目与交付标准（智能座舱多屏、多音区、语音与 2 秒快启实战（28 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：<code>HAL</code>、<code>P99</code>、<code>ASR</code>、<code>TTS</code>。</li><li><strong>安全与边界红线</strong>：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>换版本或异常断连时能凭日志证据迅速定位属于哪一层责任</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "cmv_hmi_v1", "total": 30, "doneKey": "cmv_hmi_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

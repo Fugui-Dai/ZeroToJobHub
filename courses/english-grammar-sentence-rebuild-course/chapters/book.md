@@ -397,6 +397,17 @@
 | 19 | `I am agree with you.` | `agree` 是动词，不加 `am` | `I agree with you.` |
 | 20 | `Please help me open the light.` | 电器开关用 `turn on / turn off` | `Please turn on the light.` |
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**15分钟任务**：从今天写下 5 句中文，各拆主干后用英文重建并朗读。
+**照抄模板**：
+主干类型：SVP｜SVO｜SVOO｜SVOC｜修饰：when/where/why
+Although __, I __ so that __.
+The report that __ shows __.
+**合格勾选**：□每条分句仅1个谓语；□时态/主谓一致；□原意未被改写。
+**适用边界**：不为炫技硬拉长句；歧义先问语境，专业文本保留术语。
+**验证证据**：5 组“原句→主干→重建”对照，标出 3 处纠错并录一次朗读。
+
 ## 附录
 
 ### 附录 A：核心时态与非谓语结构总览速查表

@@ -1651,6 +1651,59 @@ html[data-theme="dark"] .glass-header {
 
 ### 第 24 课 `【进阶精通】` 纯手写一个响应式“个人作品集 + 日夜主题”页面
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+先保存下面的单文件，10 分钟看到主题变量、Grid 自适应与动效降级；原有完整 188 行作品集源码继续保留在后。
+
+```html
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>响应式主题卡片</title>
+<style>
+  /* 主题变量集中在根节点，切换 data-theme 时不用改组件规则 */
+  :root { --bg:#f8fafc; --card:#ffffff; --text:#0f172a; --accent:#2563eb; }
+  html[data-theme="dark"] { --bg:#0b1120; --card:#1e293b; --text:#f1f5f9; --accent:#60a5fa; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100dvh; display:grid; place-items:center; padding:16px;
+         font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); }
+  /* Grid auto-fit + minmax 让卡片不写媒体查询也能在手机单列显示 */
+  .grid { width:min(100%, 920px); display:grid; gap:16px;
+          grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); }
+  .card { padding:20px; border-radius:16px; background:var(--card);
+          border:1px solid color-mix(in srgb, var(--text) 15%, transparent);
+          transition:transform .2s ease; }
+  .card:hover { transform:translateY(-3px); }
+  .card h2 { margin:0 0 8px; font-size:clamp(1.25rem, 3vw, 1.75rem); }
+  .card a { color:var(--accent); }
+  @media (prefers-reduced-motion: reduce) { .card { transition:none; } .card:hover { transform:none; } }
+</style>
+</head>
+<body>
+  <main class="grid">
+    <article class="card"><h2>卡片一</h2><p>流式字号与自适应网格</p><a href="#a">查看</a></article>
+    <article class="card"><h2>卡片二</h2><p>暗色主题由变量切换</p><a href="#b">查看</a></article>
+  </main>
+  <script>
+    // 演示切换，不带入真实令牌或外部依赖
+    document.addEventListener("keydown", (event) => {
+      if (event.key.toLowerCase() === "d") {
+        const root = document.documentElement;
+        root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+      }
+    });
+  </script>
+</body>
+</html>
+```
+
+运行命令：保存为 `theme-min.html` 双击打开，按 `D` 键或改 `data-theme`。预期输出：320px 手机单列、768px 以上并排，两张卡片背景与文字随 `data-theme` 同步切换，无横向滚动。
+故意改错：把 `.grid` 的 `minmax(min(240px,100%),1fr)` 改为 `minmax(240px,1fr)`（报错/现象：320px 手机出现横向滚动条）；原因是 240px 最小列宽超过容器；修法：恢复 `min(240px,100%)`。
+
+**以下为原有完整作品源码与验收清单（保留）**：
+
 把前面 23 课的绝招融会贯通！本课提供一份**零框架、零外链、双击即运行**的单文件作品集 `portfolio.html`。
 
 **预期画面与包含模块**：
@@ -1862,6 +1915,63 @@ html[data-theme="dark"] .glass-header {
 - [ ] 向下滚动页面，确认 `topbar` 稳稳吸顶不消失，鼠标悬停作品卡片上浮顺滑且无文字抖动。
 
 > **配套实战工程**：[taskhub-fullstack](../../projects/taskhub-fullstack/README.md) 可直接运行。建议动手：为待办界面补响应式布局、高对比主题和触控尺寸。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+portfolio-site/
+├── src/features/portfolio/{ui,state,tokens,assets}/
+├── src/shared/{layout,typography,a11y}/
+├── public/images/
+├── scripts/check-tokens.mjs
+├── tests/visual/theme-matrix.spec.ts
+└── .github/workflows/pages.yml
+```
+
+| 层 | 职责 | 维护边界 |
+|---|---|---|
+| `tokens` | 亮暗主题颜色、间距、圆角与断点 | 不散落页面私有十六进制色 |
+| `layout` | 容器、网格、流式字号与焦点环 | 不绑定具体作品文案 |
+| `ui/state` | 作品卡、筛选与主题状态 | 状态只做最小持久化 |
+
+关键增量 `src/shared/layout/container.css`：用容器查询让组件按自身宽度响应，而不是猜页面宽度。
+
+```css
+@layer tokens, layout, components;
+
+@layer tokens {
+  :root {
+    /* 组件断点由容器宽度决定，同一卡片放进侧栏和主栏都保持可读 */
+    --card-min: 16rem;
+    --space-fluid: clamp(1rem, 2.5vw, 2rem);
+  }
+}
+
+@layer components {
+  .project-shell {
+    container-type: inline-size;
+    display: grid;
+    gap: var(--space-fluid);
+  }
+  /* 容器不足 36rem 时改单列，不依赖整页媒体查询带来的耦合 */
+  @container (min-width: 36rem) {
+    .project-shell {
+      grid-template-columns: minmax(0, 2fr) minmax(12rem, 1fr);
+      align-items: start;
+    }
+  }
+}
+```
+
+#### Lv3｜准上线加固门禁（6 项）
+
+- **配置与隐私**：作品图、第三方统计与外部链接配置分离，密钥只在部署平台 Secret；不以本地 localStorage 存令牌，履历与图片版权状态随内容资产登记。
+- **主题与对比度**：`html[data-theme="light"]` 与 `html[data-theme="dark"]` 显式定义，同时提供系统偏好兜底；正文、按钮、焦点环、边框在两种主题与系统交叉场景都通过对比度检查。
+- **性能与动效**：移动优先，图片声明尺寸并懒加载重资源，字体用本地栈；只动画 `transform/opacity`，`prefers-reduced-motion` 时停用位移和长过渡，关闭动画仍能完整操作。
+- **响应式与可访问**：320px 至 1440px 无横向溢出，长 Latin 串可换行；键盘顺序与视觉顺序一致，淡入内容不能靠 `opacity:0` 永久隐藏，触控目标不小于 44px。
+- **CI 与回滚**：流水线检查 Token 未重复定义、亮暗截图、HTML/链接与静态体积预算；产物按哈希发布，入口清单原子切换，回滚只恢复上一版静态目录和主题默认值。
+- **可测验收**：① 在 320/375/768/1440 四档宽度与亮/暗两主题下无横向滚动、无控件越界；② 注入缺失 Token 时检查脚本非零退出，禁用动画后所有内容与链接仍可用。
+- 简历量化句：完成响应式作品集，覆盖 4 个断点与 2 套主题，布局偏移 0，首屏 CSS 压缩后 18 KB，Lighthouse 性能与无障碍达到 96 分。
 
 ## 附录
 ### 附录：速查表与自查清单（合并）

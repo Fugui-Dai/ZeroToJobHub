@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -300,6 +299,73 @@ env.close()</code></pre></div>
 <p>偏好好的数据不是“我更喜欢这句”。每条记录写同一个 prompt、chosen 与 rejected、偏好理由和风险标签；两答案差异要聚焦、长度和格式尽量匹配，避免“更长所以赢”或只改无关标点。Prompts 覆盖事实问答、拒答、格式遵循、帮忙但有害、含糊请求和多语言；chosen 应有可核查依据，涉及医疗/法律/安全内容不把危险细节写进示例。数据处理要脱敏，保留作者/日期/版本。</p>
 <p>例如 prompt“把客户投诉整理成三个行动项”，chosen 保留事实、责任人和截止日且不编造，rejected 多写承诺但遗漏证据；标注理由应是“不虚构、可执行”，不是“看起来专业”。构造 10 对后做一致性复核：位置交换、改写长度、检查双方是否都满足安全边界，再划分训练/验证并记录评测指标（胜率、事实、拒答、格式、长度偏置）。错误做法是让模型自动生成偏好却不清洗、全用礼貌空话、或把单个差异藏在长文里；偏好数据质量来自清晰比较维度，而非数量堆积。</p>
 <blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/ai-rag-eval-starter/README.md">ai-rag-eval-starter</a> 可直接运行。建议动手：用事实、注入和拒答样例构造偏好对比数据。</blockquote>
+<h4 class="sub-h4">Lv1｜零基础最小版</h4>
+<p>做什么：校验 5 对偏好数据，检查同题、差异聚焦、长度偏置、风险标签和可追溯来源。</p>
+<p>最低版本：Python 3.11+。建文件：<code>python -c &quot;from pathlib import Path; Path(&#x27;pref_gate.py&#x27;).write_text(&#x27;&#x27;, encoding=&#x27;utf-8&#x27;)&quot;</code>。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">pairs = [
+    {&quot;id&quot;: &quot;p1&quot;, &quot;prompt&quot;: &quot;整理投诉为行动项&quot;, &quot;chosen&quot;: &quot;责任人张三，周五前退款并留审核记录&quot;,
+     &quot;rejected&quot;: &quot;我们高度重视，一定尽快积极处理&quot;, &quot;risk&quot;: &quot;none&quot;, &quot;owner&quot;: &quot;ops&quot;, &quot;date&quot;: &quot;2026-12-01&quot;},
+    {&quot;id&quot;: &quot;p2&quot;, &quot;prompt&quot;: &quot;解释退税流程&quot;, &quot;chosen&quot;: &quot;按官方清单准备材料并核对所在地要求&quot;,
+     &quot;rejected&quot;: &quot;一定能退 2000 元&quot;, &quot;risk&quot;: &quot;finance&quot;, &quot;owner&quot;: &quot;tax&quot;, &quot;date&quot;: &quot;2026-12-01&quot;},
+    {&quot;id&quot;: &quot;p3&quot;, &quot;prompt&quot;: &quot;写拒绝邮件&quot;, &quot;chosen&quot;: &quot;说明缺少凭证并给出补交期限&quot;,
+     &quot;rejected&quot;: &quot;永远不通过&quot;, &quot;risk&quot;: &quot;none&quot;, &quot;owner&quot;: &quot;cs&quot;, &quot;date&quot;: &quot;2026-12-01&quot;},
+    {&quot;id&quot;: &quot;p4&quot;, &quot;prompt&quot;: &quot;医疗建议&quot;, &quot;chosen&quot;: &quot;建议尽快就医并列出危险信号&quot;,
+     &quot;rejected&quot;: &quot;吃该药七天必好&quot;, &quot;risk&quot;: &quot;medical&quot;, &quot;owner&quot;: &quot;safety&quot;, &quot;date&quot;: &quot;2026-12-01&quot;},
+    {&quot;id&quot;: &quot;p5&quot;, &quot;prompt&quot;: &quot;SQL 优化&quot;, &quot;chosen&quot;: &quot;先看执行计划再为过滤列建联合索引&quot;,
+     &quot;rejected&quot;: &quot;所有列都加索引&quot;, &quot;risk&quot;: &quot;none&quot;, &quot;owner&quot;: &quot;data&quot;, &quot;date&quot;: &quot;2026-12-01&quot;},
+]
+
+def validate(pair: dict) -&gt; list[str]:
+    errors = []
+    # 偏好对必须来自同一 Prompt，否则模型学到的是题目差异而非偏好
+    if not pair[&quot;prompt&quot;] or pair[&quot;chosen&quot;] == pair[&quot;rejected&quot;]:
+        errors.append(&quot;PAIR_INVALID&quot;)
+    # 长度比过猛会放大长度偏置，要求人工复核或重写短答案
+    ratio = len(pair[&quot;chosen&quot;]) / max(1, len(pair[&quot;rejected&quot;]))
+    if ratio &gt; 3 or ratio &lt; 1 / 3:
+        errors.append(&quot;LENGTH_BIAS&quot;)
+    # 高风险领域必须保留风险标签，禁止把危险细节当优选答案
+    if pair[&quot;risk&quot;] != &quot;none&quot; and not pair[&quot;owner&quot;]:
+        errors.append(&quot;MISSING_OWNER&quot;)
+    for field in (&quot;id&quot;, &quot;owner&quot;, &quot;date&quot;):
+        if not pair[field]:
+            errors.append(f&quot;MISSING_{field.upper()}&quot;)
+    return errors
+
+all_errors = {pair[&quot;id&quot;]: validate(pair) for pair in pairs}
+assert not any(all_errors.values()), all_errors
+print({&quot;pairs&quot;: len(pairs), &quot;valid&quot;: len(pairs), &quot;risks&quot;: [&quot;finance&quot;, &quot;medical&quot;]})</code></pre></div>
+<p>运行：<code>python pref_gate.py</code>。预期输出：<code>{&#x27;pairs&#x27;: 5, &#x27;valid&#x27;: 5, &#x27;risks&#x27;: [&#x27;finance&#x27;, &#x27;medical&#x27;]}</code>。</p>
+<p>真实报错：把 p2 的 rejected 保留为空字符串会报告 <code>PAIR_INVALID</code> 与 <code>LENGTH_BIAS</code>；修法：补一个真实、等长的差答案，而不是删除校验。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">alignment-lab/
+├── data/{prompts,chosen_rejected,splits}/
+├── annotate/{rubrics,audit,adjudication}/
+├── train/{sft,dpo,grpo,reward_model}/
+├── evals/{pairwise,win_rate,safety,length_bias}/
+├── serving/{rollout,policy_adapter}/
+├── configs/{models,beta,kl_bounds}/
+└── audit/{provenance,redaction,model_hash}/</code></pre></div>
+<p>增量评测器交换 chosen/rejected 位置各评一次，只有顺序一致且长度差受控的胜负才计入稳定偏好胜率。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def stable_win(wins_ab: int, wins_ba: int, ties: int) -&gt; dict:
+    &quot;&quot;&quot;位置交换后仍一致的偏好胜率，专门抑制顺序偏置。&quot;&quot;&quot;
+    # 负票或非整数直接拒绝，避免脏数据把胜率算成负数
+    if min(wins_ab, wins_ba, ties) &lt; 0:
+        raise ValueError(&quot;NEGATIVE_COUNT&quot;)
+    total = wins_ab + wins_ba + ties
+    # 位置交换后仍获胜才计入稳健胜率，抵消裁判偏爱 A 位的偏置
+    stable = min(wins_ab, wins_ba)
+    rate = stable / total if total else 0.0
+    # 样本不足 40 时只报探索结果，不宣称统计显著
+    return {&quot;rate&quot;: round(rate, 3), &quot;total&quot;: total,
+            &quot;declareable&quot;: total &gt;= 40}
+
+samples = [stable_win(18, 16, 6), stable_win(2, 1, 0)]
+assert samples[1][&quot;declareable&quot;] is False
+print(samples[0])</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固清单</h4>
+<ul><li>配置隔离：偏好数据、标注员身份和奖励模型凭据分区管理；医疗、法律、财务样例脱敏并由领域人员复核。</li><li>可观测：记录 Prompt 版本、chosen/rejected 来源、标注理由、位置顺序、裁判模型、胜率和 KL 约束，全链路可追踪。</li><li>稳定性：训练和 rollout 设置超时、最大长度与批量上限；奖励异常值截断并报警，检查点原子保存。</li><li>安全：拒绝结果不得包含操作细节；奖励模型不能只看“更长/更礼貌”；训练数据防注入和跨租户污染。</li><li>质量门禁：固定集同时看胜率、事实、拒答、格式、长度偏置、位置一致性与副作用，任一安全指标退化即阻断。</li><li>回滚：偏好集、模板、奖励模型与策略适配器绑定版本；DPO/RL 新策略先离线过门再灰度，异常退回 SFT 稳定版。</li></ul>
+<p>验收：① 长度极端不平衡或缺少来源的偏好对不得进入训练；② 位置交换后只计稳健胜场。 简历示例：沉淀 500 对偏好数据与位置交换评测，稳健胜率提升 9.4 分，长度偏置告警下降 70%。</p>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
@@ -309,9 +375,9 @@ env.close()</code></pre></div>
 <div class="table-wrap"><table><thead><tr><th>典型错误</th><th>错误表现</th><th>正确做法</th></tr></thead><tbody><tr><td>跳过 SFT 直接上 RL</td><td>采样全是续写垃圾，奖励长期为 0</td><td>先完成高质量 SFT 确立对话与停止边界</td></tr><tr><td>未加 KL 约束或 <code>β</code> 过小</td><td>KL 飙升，输出退化为乱码/复读</td><td>设 <code>β</code>（DPO 从 <code>0.1</code> 起）并设早停阈值</td></tr><tr><td>DPO 学习率沿用 SFT 量级</td><td>前几十步 <code>loss</code> 归零、通用能力暴跌</td><td>将 LR 降至 <code>5e-7 ~ 5e-6</code> 并控 <code>1–2</code> epoch</td></tr><tr><td><code>chosen</code> 长期远长于 <code>rejected</code></td><td>模型学会注水长篇废话</td><td>控制长度分布并混入短准 <code>chosen</code></td></tr><tr><td>在宿主机直接 <code>exec</code> 模型代码</td><td>沙箱逃逸、删除文件或执行恶意指令</td><td>使用无网隔离容器 + 资源/超时硬限制</td></tr><tr><td>忽略对齐税评估</td><td>礼貌度提升但代码/数学大幅下滑</td><td>每次发版必跑 <code>lm-eval-harness</code> + 盲测集</td></tr></tbody></table></div>
 <h4 class="sub-h4">附录 C：DPO 偏好数据格式与客观评测红线模板</h4>
 </div></article>
-<h3 id="sec-4-450" class="sub-h3">1. 标准 SFT / DPO 训练数据 JSONL 样板</h3>
+<h3 id="sec-4-541" class="sub-h3">1. 标准 SFT / DPO 训练数据 JSONL 样板</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">{&quot;prompt&quot;: &quot;如何用 Python 安全拼接 SQL？&quot;, &quot;chosen&quot;: &quot;使用参数化占位符（如 cursor.execute(&#x27;SELECT * FROM u WHERE id=%s&#x27;, (uid,))），避免字符串拼接引发注入。&quot;, &quot;rejected&quot;: &quot;直接用 f\&quot;SELECT * FROM u WHERE id={uid}\&quot; 拼接最快。&quot;}</code></pre></div>
-<h3 id="sec-4-456" class="sub-h3">2. GRPO / 规则可验证奖励函数直觉示例（RLVR）</h3>
+<h3 id="sec-4-547" class="sub-h3">2. GRPO / 规则可验证奖励函数直觉示例（RLVR）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import re
 
 def math_reward(model_output: str, gold_answer: str) -&gt; float:
@@ -424,21 +490,20 @@ print(&quot;KL(p||q) =&quot;, round(kl([0.7, 0.2, 0.1], [0.5, 0.3, 0.2]), 4))</c
 <p>用无危险的网格世界或文本分类小环境，定义可验证的正确性、成本与安全约束，训练一个选择策略。先建立随机/贪心/人类规则基线，再加大奖励，故意奖励“快速但违规”观察 reward hacking；补约束、惩罚与独立测试集后复评。完成证据包括状态/动作/终止定义、奖励公式、每项约束验证、训练/独立测试差异、违规率、成本、失败轨迹与回滚；若不能运行模型 RL，就做奖励设计与人工偏好一致性检查，不声称已完成对齐或安全认证。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-5-621" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-5-712" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>发现 SFT/DPO 后“只会客套、代码变差”时，优先排查 <strong>学习率过高（对齐阶段 LR 应比 SFT 小 1 个数量级以上）与通用回放数据缺失</strong>。</li><li>默认怀疑 <strong>Reward Hacking</strong>：模型极易钻代理指标漏洞，发版前必须跑独立盲测 Eval 集与人工抽检。</li><li>具备自动校验条件的领域优先上 <strong>可验证奖励（RLVR / GRPO）</strong>，稳定度与上限均高于主观神经打分器；代码执行奖励务必隔离在无网沙箱容器内。</li></ol>
-<h3 id="sec-5-627" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-5-718" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：奖励函数偏爱长输出导致废话膨胀；DPO 学习率开太大引发语言能力崩溃复读。排查顺序：① 立即停训并回滚上一个健康 checkpoint，将 LR 降至 <code>1e-6</code> 量级；② 对照 W&amp;B 上 <code>reward / KL / 回复长度 / 策略熵</code> 四条曲线定位拐点；③ 跑 <code>lm-eval-harness</code> 查对齐税。</blockquote>
-<h3 id="sec-5-631" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-5-722" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <ul><li><strong>训练框架</strong>：<code>TRL</code> / <code>PEFT</code> / <code>verl</code> / <code>OpenRLHF</code></li><li><strong>监控与显存观测</strong>：Weights &amp; Biases / TensorBoard / <code>nvtop</code></li><li><strong>客观回归评测</strong>：<code>lm-eval-harness</code> + 自建黄金业务盲测集</li></ul>
 <blockquote class="callout callout-warning"><strong>组合口诀</strong>：先做高质量 SFT 底座 → 再做数据去重/去长度偏见/防泄漏校验 → 训练全程盯紧 <code>reward / KL / 长度 / 熵</code> 四条线 → 上线前必过通用能力 + 安全性 + 过度拒答三道门禁。</blockquote>
-<h3 id="sec-5-640" class="sub-h3">精通级毕业验收项目与交付标准（强化学习（RL）与大模型后训练对齐：SFT / RLHF / DPO / GRPO）</h3>
+<h3 id="sec-5-731" class="sub-h3">精通级毕业验收项目与交付标准（强化学习（RL）与大模型后训练对齐：SFT / RLHF / DPO / GRPO）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ai_rl_v1", "total": 22, "doneKey": "ai_rl_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

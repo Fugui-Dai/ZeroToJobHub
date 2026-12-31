@@ -568,6 +568,148 @@ def scan_transcript(items: list[dict]) -> list[dict]:
 
 ---
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：生成带静音段的 16 kHz 合成音频，用能量门限切出语音区间，再用编辑距离计算一次 CER。
+
+**最低版本**：Python 3.12+，仅用标准库。
+
+##### Lv1｜零基础最小版（10 分钟跑通）
+
+**第 1 步｜建目录与文件**
+
+```bash
+python -c "from pathlib import Path; p=Path('r11_speech/vad_probe.py'); p.parent.mkdir(parents=True, exist_ok=True); p.touch()"
+```
+
+**第 2 步｜复制完整代码**
+
+```python
+import math
+import struct
+import wave
+
+RATE, FRAME = 16000, 160
+segments = [(0.2, 0.0), (0.3, 480.0), (0.2, 0.0)]
+chunks = []
+for duration, frequency in segments:
+    count = int(duration * RATE)
+    for index in range(count):
+        seconds = index / RATE
+        value = int(12000 * math.sin(2 * math.pi * frequency * seconds))
+        # 写入前限幅，避免 int16 溢出导致 Pack 失败。
+        safe = max(-32768, min(32767, value))
+        chunks.append(struct.pack("<h", safe))
+
+pcm = b"".join(chunks)
+with wave.open("probe.wav", "wb") as handle:
+    handle.setnchannels(1)
+    handle.setsampwidth(2)
+    handle.setframerate(RATE)
+    handle.writeframes(pcm)
+
+samples = struct.unpack("<" + "h" * (len(pcm) // 2), pcm)
+active = []
+for start in range(0, len(samples), FRAME):
+    # 每 10 ms 做一次能量判定，帧长固定才能让时间戳稳定换算。
+    frame = samples[start:start + FRAME]
+    rms = math.sqrt(sum(value * value for value in frame) / len(frame))
+    active.append((start / RATE, rms >= 1500))
+
+spans = []
+begin = None
+for offset, is_active in active:
+    if is_active and begin is None:
+        begin = offset
+    if not is_active and begin is not None:
+        spans.append((round(begin, 2), round(offset, 2)))
+        begin = None
+print({"frames": len(active), "speech_spans": spans})
+```
+
+**第 3 步｜运行并核对输出**
+
+```bash
+python r11_speech/vad_probe.py
+```
+
+预期输出：
+
+```text
+{'frames': 70, 'speech_spans': [(0.2, 0.5)]}
+```
+
+**第 4 步｜故意改错看坑（真实报错）**：把幅值写成 `40000` 再执行 `struct.pack("<h", 40000)`，会得到 `struct.error: 'h' format requires -32768 <= number <= 32767`；修法是在量化入口先限幅，并记录削波比例。
+
+##### Lv2｜进阶升级 + 正规大厂目录结构
+
+大厂标准分层目录树：
+
+```text
+voice-pipeline/
+├─ audio/{raw,normalized,metadata}
+├─ pipelines/{vad,asr,tts}
+├─ evals/{cer,latency,reports}
+├─ serving/{api,health}
+└─ configs/{dev,prod}.json
+```
+
+**关键增量代码（尾音保持与 CER 回归）**
+
+```python
+def edit_distance(reference, hypothesis):
+    # 动态规划只保留上一行，空间从 O(mn) 降到 O(n)。
+    previous = list(range(len(hypothesis) + 1))
+    for i, ref in enumerate(reference, 1):
+        current = [i]
+        for j, hyp in enumerate(hypothesis, 1):
+            cost = 0 if ref == hyp else 1
+            current.append(min(current[-1] + 1, previous[j] + 1,
+                               previous[j - 1] + cost))
+        previous = current
+    return previous[-1]
+
+def vad_spans(flags, frame_ms=10, hangover=2):
+    spans, start, quiet = [], None, 0
+    for index, flag in enumerate(flags):
+        if flag:
+            start = index if start is None else start
+            quiet = 0
+        elif start is not None:
+            quiet += 1
+            if quiet > hangover:
+                # 结束点保留刚才的 hangover 帧，避免吞掉轻声尾音。
+                end = index - 1
+                spans.append((round(start * frame_ms / 1000, 2),
+                              round(end * frame_ms / 1000, 2)))
+                start, quiet = None, 0
+    if start is not None:
+        spans.append((round(start * frame_ms / 1000, 2),
+                      round(len(flags) * frame_ms / 1000, 2)))
+    return spans
+
+flags = [False] * 4 + [True] * 20 + [False] * 3 + [True] * 8 + [False] * 5
+# 合成静音/有声帧固定可重放，便于核对 hangover 是否会吞尾音。
+reference, hypothesis = "hello world", "hello word"
+cer = edit_distance(reference, hypothesis) / len(reference)
+print({"spans": vad_spans(flags), "cer": round(cer, 4)})
+```
+
+预期输出：
+
+```text
+{'spans': [(0.04, 0.25), (0.27, 0.36)], 'cer': 0.0909}
+```
+
+##### Lv3｜准上线加固清单
+
+- 配置与授权：采样率、VAD 阈值、尾音帧与模型哈希版本化；录音前取得明确授权，音频与密钥分库保存。
+- 可观测：记录音频时长、VAD 段、CER、首包延迟和模型版本；转写文本与原始音频按最小权限留存。
+- 稳定性：静音、噪声、超长音频和 TTS 超时必须分段限时处理；下游失败保留原音频并转人工。
+- 安全：不克隆未授权声纹；输出水印/元数据可追溯，日志脱敏并限制可下载音频范围。
+- 交付与回滚：CI 跑 30 段固定音频的 CER、尾音截断与 P95 延迟；模型异常回滚上一版本。
+- 可测验收：尾音截断 0、CER 相对基线下降 ≥20%、TTS 首包 P95 <1.5 秒；简历可写“示例目标：完成 30 段语音流水线，CER 9.09%，首包 P95 320 ms。”
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -436,6 +435,101 @@ html[data-theme="dark"] .mqd_btn { color:#06130c; }
 <ol><li>设计一场从 MQ 重复、消费者超时到搜索索引延迟的联合演练。</li><li>按 runbook 执行止血、重放、对账和回滚，记录 RTO（故障后多久必须恢复） 与业务影响。</li><li>用 10 分钟白板讲清链路，回答“为什么不用事务”“如何防丢/防重/保序”。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把演练做成只验证 happy path 的演示；未验证的恢复步骤、权限和监控必须标注未验证，生产承诺只能来自可复现证据。</blockquote>
 <p><strong>验收证据：</strong> 能独立设计并复盘一条 MQ + 搜索可靠链路，说明边界、指标和取舍。 提交演练报告、指标曲线、对账结果、改进项与答辩提纲。</p>
+<h4 class="sub-h4">Lv1｜零基础最小版（Python 3.11+）</h4>
+<p><strong>做什么</strong>：用内存模型走通“业务写 Outbox → MQ 至少一次投递 → 搜索索引幂等消费”，故意重投消息验证文档不会重复计数。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir -p mq-search-demo &amp;&amp; cd mq-search-demo
+python --version
+cat &gt; relay.py &lt;&lt;&#x27;PY&#x27;
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Event:
+    event_id: str
+    doc_id: str
+    title: str
+    version: int
+
+def consume(index: dict, applied: set[str], event: Event) -&gt; bool:
+    # 事件 ID 去重保证 MQ 至少一次语义不会制造重复写入
+    if event.event_id in applied:
+        return False
+    current = index.get(event.doc_id)
+    # 旧版本晚到不得覆盖新版本，按版本号做单调更新
+    if current is None or event.version &gt; current[&quot;version&quot;]:
+        index[event.doc_id] = {&quot;title&quot;: event.title, &quot;version&quot;: event.version}
+    applied.add(event.event_id)
+    return True
+
+index: dict[str, dict] = {}
+applied: set[str] = set()
+events = [
+    Event(&quot;evt-1&quot;, &quot;doc-1&quot;, &quot;数据库索引&quot;, 2),
+    Event(&quot;evt-1&quot;, &quot;doc-1&quot;, &quot;数据库索引&quot;, 2),
+    Event(&quot;evt-2&quot;, &quot;doc-1&quot;, &quot;旧标题&quot;, 1),
+    Event(&quot;evt-3&quot;, &quot;doc-2&quot;, &quot;消息重试&quot;, 1),
+]
+accepted = [consume(index, applied, event) for event in events]
+assert accepted == [True, False, True, True]
+assert index[&quot;doc-1&quot;][&quot;title&quot;] == &quot;数据库索引&quot;
+print(f&quot;accepted={sum(accepted)} index_docs={len(index)} version={index[&#x27;doc-1&#x27;][&#x27;version&#x27;]}&quot;)
+PY
+python relay.py</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">accepted=3 index_docs=2 version=2</code></pre></div>
+<p><strong>故意改错看坑</strong>：删掉 <code>event.event_id in applied</code> 检查后，同一事件被重投虽未必改标题，但下游通知会发两次。原因是 MQ 常见的是至少一次而不是天然“恰好一次”；修法：业务表保存事件 ID 唯一约束，并让消费端与投影在同一事务写去重记录。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">search-pipeline/
+├── producer/
+│   ├── outbox/              # 与业务事务同提交的待发事件
+│   └── relay/               # 拉取、重试、版本化发布
+├── mq/
+│   ├── topics/              # 分区键、保留期与死信策略
+│   └── schemas/             # 事件版本和兼容规则
+├── consumer/
+│   ├── dedupe/              # event_id 唯一约束
+│   └── projector/           # 搜索文档幂等 upsert
+├── reconciler/              # 权威库与索引差异补偿
+└── dashboards/              # Lag、重投、拒绝与延迟</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>分层</th><th>职责</th><th>失败边界</th></tr></thead><tbody><tr><td><code>producer/outbox/</code></td><td>业务事务同提交待发事件，再经 relay 投递</td><td>事件未落 outbox 不得直接发 MQ</td></tr><tr><td><code>consumer/</code></td><td>按 <code>event_id</code> 去重并幂等更新搜索文档</td><td>重复投递不得产生重复文档或计数</td></tr><tr><td><code>reconciler/</code></td><td>对账权威库与索引差异并补偿</td><td>差异未清零不得宣称索引一致</td></tr></tbody></table></div>
+<p><code>consumer/retry_policy.py</code> 对“可重试网络错误”退避，对“schema 永远不合法”直接进死信，避免毒消息无限阻塞：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Delivery:
+    event_id: str
+    attempt: int
+    failure: str
+
+def next_action(delivery: Delivery, max_attempts: int = 5) -&gt; tuple[str, int]:
+    # schema 错误重试再久也不会自愈，应直接隔离并人工修复
+    if delivery.failure in {&quot;schema_invalid&quot;, &quot;unsupported_version&quot;}:
+        return &quot;DEAD_LETTER&quot;, 0
+    # 暂时故障采用指数退避并封顶，避免打垮刚恢复的下游
+    if delivery.failure in {&quot;timeout&quot;, &quot;connection_reset&quot;, &quot;http_503&quot;}:
+        if delivery.attempt &gt;= max_attempts:
+            return &quot;DEAD_LETTER&quot;, 0
+        delay = min(2 ** (delivery.attempt - 1), 30)
+        return &quot;RETRY&quot;, delay
+    return &quot;ACK_DROP&quot;, 0
+
+cases = [
+    Delivery(&quot;evt-7&quot;, 2, &quot;timeout&quot;),
+    Delivery(&quot;evt-8&quot;, 2, &quot;schema_invalid&quot;),
+    Delivery(&quot;evt-9&quot;, 5, &quot;http_503&quot;),
+]
+rows = [(item.event_id, *next_action(item)) for item in cases]
+assert rows[0] == (&quot;evt-7&quot;, &quot;RETRY&quot;, 2)
+assert rows[2] == (&quot;evt-9&quot;, &quot;DEAD_LETTER&quot;, 0)
+for event_id, action, delay in rows:
+    print(f&quot;{event_id} {action} delay={delay}s&quot;)</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">evt-7 RETRY delay=2s
+evt-8 DEAD_LETTER delay=0s
+evt-9 DEAD_LETTER delay=0s</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固清单（Production Readiness Gate）</h4>
+<ul><li class="task-item"><label><input type="checkbox" /> <span><strong>配置隔离</strong>：MQ 凭据、索引地址与 TLS 证书从环境变量注入；仓库只存 <code>.env.example</code>，禁止匿名管理端口暴露公网。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>可观测</strong>：上游到索引的关键链路统一 <code>trace_id</code>，记录 <code>event_id</code>、分区、重试次数、Lag 与死信量，文档正文脱敏。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>稳定性</strong>：Outbox 与业务同事务；消费幂等；可重试错误指数退避，永久错误进死信；积压时按分区扩消费者而非无限重发。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>安全底线</strong>：主题按租户/环境隔离并最小授权；网络启用 TLS 与认证；搜索查询过滤租户字段，禁止跨租户命中。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>对账与回滚</strong>：定时比较权威库与索引文档数/版本，可重建到新别名后原子切换；重建期间保留旧索引。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>CI 门禁</strong>：验证事件 schema 兼容、重复投递、旧版本乱序、毒消息隔离和重建对账五类回归。</span></label></li></ul>
+<p><strong>可测验收</strong>：① 每条消息重投 3 次后索引文档数、业务计数和通知数均不重复；② 注入 permanent schema error 后 5 秒内进入死信，主队列持续前进。</p>
+<p>简历量化表述：实现 Outbox + 幂等投影的 MQ 搜索链路，对重复、乱序与毒消息分别治理，使重投 3 次后的文档重复率保持 0。</p>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录</h2></section>
@@ -546,24 +640,23 @@ html[data-theme="dark"] .mqd_btn { color:#06130c; }
 <p>列表只含非敏感订单号、状态与更新版本，不把完整地址灌进搜索。先通过事务 Outbox 发送变更，再按业务键与版本执行幂等索引；删除发送墓碑，查询只返回最新有效版本。人为重放旧消息与删除，检查反向覆盖；暂停索引后数据库继续成功，恢复后最终追平。完成证据包括 lag 与追平时间、重复/乱序/删除结果、毒消息重试与隔离、全量重建到蓝绿别名切换、回滚后的查询结果；搜索暂不可用时订单主流程应仍正确。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-695" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-6-826" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，先定业务语义再选引擎：能否重复、能否延迟、是否按 Key 有序、失败由谁补偿，写在架构决策里。第二，把可靠链路拆成生产者、Broker、消费者、下游四段逐段留证，任何“应该不会丢”都不算证据。第三，积压先看有效吞吐和下游瓶颈，再决定扩容、限流、分流或降级，禁止盲目重启全体消费者。第四，搜索索引是派生读模型：Mapping、Analyzer、位点、删除、权限和对账必须一起上线。</p>
-<h3 id="sec-6-699" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-6-830" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车：auto_ack 后业务崩溃丢消息；失败无限 requeue 堵死队列；消费者超过分区空转；Outbox 投递器重复发送；搜索同步漏删除导致越权；JVM 堆被高基数字段拖垮；恢复快照后别名和权限不对。排查顺序是：先冻结高风险写入和自动重放，保存消息、位点、日志、Mapping 与指标；确认影响租户和时间窗；按“止血→隔离毒消息→修复→受控重放→对账→恢复流量”执行，最后补告警、演练和门禁。</p>
-<h3 id="sec-6-703" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-6-834" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 RabbitMQ 管理/队列指标、Kafka lag 与分区工具、RocketMQ 控制台、Redis Streams pending 查询、数据库任务表、OpenTelemetry/日志、Elasticsearch cat/indices、cluster health、allocation explain、slow log、profile、snapshot/restore 与 ILM 策略。</p>
 <p>口诀：语义先定，幂等兜底；确认再发，成功再 ACK；重试有界，毒丸隔离；分区有序，扩容看限；索引派生，删除对账；故障演练，证据闭环。带徒弟时让他分别制造一次重复、一次积压和一次搜索删除泄漏，能按证据定位并恢复才算过关。</p>
 <p>完成标准：语义说得清，消息不靠猜；重复能幂等，失败能隔离；积压能计算，扩容不伤下游；索引可重建，删除可对账；故障有演练，恢复有证据。</p>
-<h3 id="sec-6-712" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-843" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>CDC</code></strong></td><td>Change Data Capture</td><td>变更数据捕获：盯数据库日志实时同步改动到下游</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>gRPC</code></strong></td><td>gRPC Remote Procedure Call</td><td>高性能服务间调用框架，微服务内部常用</td></tr><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr><tr><td><strong><code>GC</code></strong></td><td>Garbage Collection</td><td>垃圾回收：自动清理无用内存，太频繁会卡顿</td></tr><tr><td><strong><code>SLA</code></strong></td><td>Service Level Agreement</td><td>对外承诺的服务可用率合同（如 <code>99.9%</code>）</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>ISR</code></strong></td><td>Incremental Static Regeneration</td><td>增量静态再生：静态页按周期后台局部刷新</td></tr><tr><td><strong><code>WAL</code></strong></td><td>Write-Ahead Logging</td><td>预写日志：改数据前先写顺序日志，防断电丢数据</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>TPS</code></strong></td><td>Transactions Per Second</td><td>每秒完成的完整事务笔数（如下单/扣款）</td></tr></tbody></table></div>
-<h3 id="sec-6-732" class="sub-h3">精通级毕业验收项目与交付标准（消息队列可靠性与选型：Kafka / RabbitMQ / RocketMQ 与 Elasticsearch 检索实战（32 课 + 3 附录））</h3>
+<h3 id="sec-6-863" class="sub-h3">精通级毕业验收项目与交付标准（消息队列可靠性与选型：Kafka / RabbitMQ / RocketMQ 与 Elasticsearch 检索实战（32 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：<code>CDC</code>、<code>TLS</code>、<code>gRPC</code>、<code>JVM</code>。</li><li><strong>安全与边界红线</strong>：内网隔离部署，设内存上限与防雪崩随机过期。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把缓存当唯一真相来源，或自动提交位移导致故障丢消息</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ops_mqes_v1", "total": 27, "doneKey": "ops_mqes_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

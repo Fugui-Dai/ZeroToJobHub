@@ -542,8 +542,96 @@ oa-automation-hub/
 
 > **生产避坑**：从第一天起就把 `adapters/` 与 `workflows/` 解耦。未来公司即便从飞书切到钉钉、或合并两家子公司的企微租户，核心状态机、告警规则与权限逻辑几乎一行不用改，只需新增或切换一个 Adapter。
 
----
+#### Lv1｜零基础最小版
 
+做什么：验证办公平台机器人回调的签名、时间窗与事件幂等，防止伪造请求和重复审批。
+
+最低版本：Python 3.11+。建文件：`python -c "from pathlib import Path; Path('callback_gate.py').write_text('', encoding='utf-8')"`。
+
+```python
+import hmac
+import hashlib
+import json
+import time
+
+SECRET = b"REPLACE_WITH_ENV_SECRET"
+body = b'{"event_id":"evt-7","type":"approval_updated","status":"approved"}'
+timestamp = str(int(time.time()))
+
+def sign(secret: bytes, ts: str, raw: bytes) -> str:
+    # 把时间戳和原始请求体一起签名，改任何一个字节都会导致验签失败
+    return hmac.new(secret, ts.encode() + b"." + raw, hashlib.sha256).hexdigest()
+
+signature = sign(SECRET, timestamp, body)
+received = {"timestamp": timestamp, "signature": signature, "body": body}
+
+# 先验时间窗再验签，过期重放即使签名正确也不能进入审批状态机
+assert abs(int(time.time()) - int(received["timestamp"])) <= 300, "timestamp_expired"
+expected = sign(SECRET, received["timestamp"], received["body"])
+assert hmac.compare_digest(expected, received["signature"]), "bad_signature"
+event = json.loads(received["body"])
+# 只接受白名单事件类型，未知回调不能悄悄改变租户配置
+assert event["type"] in {"approval_updated", "message_received"}, "unsupported_event"
+assert event["status"] in {"approved", "rejected"}, "invalid_status"
+print({"gate": "PASS", "event_id": event["event_id"], "status": event["status"]})
+```
+
+运行：`python callback_gate.py`。预期输出：`{'gate': 'PASS', 'event_id': 'evt-7', 'status': 'approved'}`。
+
+真实报错：修改 `body` 中 `approved` 后仍使用旧签名会报 `AssertionError: bad_signature`；原因：签名覆盖原始字节；修法：从原始请求体重新计算签名，不能解析 JSON 后重序列化再验签。
+
+#### Lv2｜进阶升级（正规大厂分层）
+
+```text
+office-bot/
+├── adapters/{feishu,dingtalk,wecom}/
+├── app/{webhook,approval,alerts,knowledge}/
+├── core/{state_machine,policies,idempotency}/
+├── stores/{sqlite,outbox,audit}/
+├── evals/{signature,replay,cross_tenant}/
+└── ops/{metrics,healthz,runbook}/
+```
+
+增量层把回调事件和待发送消息放进同一事务的 outbox，保证“已审批”不会因通知失败而丢失。
+
+```python
+import sqlite3
+
+def approve_with_outbox(db: sqlite3.Connection, event_id: str) -> None:
+    # 状态变化和待发送通知同事务提交，崩溃后不会只完成一半
+    with db:
+        changed = db.execute(
+            "UPDATE approval SET status='approved' "
+            "WHERE event_id=? AND status='pending'", (event_id,)).rowcount
+        if changed != 1:
+            raise RuntimeError("duplicate_or_unknown_transition")
+        db.execute("INSERT INTO outbox(event_id, payload) VALUES (?, ?)",
+                   (event_id, '{"type":"approval_notice"}'))
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE approval(event_id TEXT PRIMARY KEY, status TEXT)")
+db.execute("CREATE TABLE outbox(event_id TEXT PRIMARY KEY, payload TEXT)")
+db.execute("INSERT INTO approval VALUES ('evt-7', 'pending')")
+approve_with_outbox(db, "evt-7")
+# 事务提交后 outbox 恰好 1 条，重复事件不会重复写通知
+evidence = db.execute("SELECT COUNT(*) FROM outbox").fetchone()[0]
+assert evidence == 1
+print(evidence)
+```
+
+#### Lv3｜准上线加固清单
+
+- 配置隔离：应用密钥、租户 ID 与回调地址写环境变量；日志中只保留脱敏 open_id，不打印签名原文和访问令牌。
+- 可观测：记录平台、租户、事件号、状态迁移和投递耗时；对验签失败、重复回调、投递重试设置结构化告警。
+- 稳定性：状态迁移使用条件更新，消息发送走 outbox 与退避重试，接口设置连接/读取超时，进程收到 `SIGTERM` 后先停止接新事件。
+- 安全：原始请求体验签并校验时间窗；不同租户数据物理或逻辑隔离；知识库内容不能直接触发审批或向任意群发消息。
+- CI 门禁：覆盖伪造签名、过期重放、重复事件、跨租户 ID、通知失败恢复五类用例，并检查凭据模式。
+- 回滚：适配器与核心状态机解耦，平台升级以新 Adapter 灰度切换，失败可按租户关闭新入口并保留旧流程。
+
+验收：① 同一审批事件重放不会重复通知；② 修改租户 ID 或请求体一字节后必须拒绝且不改变审批状态。  
+简历示例：打通三端办公机器人回调与 outbox 投递，覆盖 5 类安全用例，重复审批和消息丢失均为 0。
+
+---
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

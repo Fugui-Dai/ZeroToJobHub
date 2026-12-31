@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -232,6 +231,131 @@ npx -y rea-agents@latest analyze-javascript-application /absolute/path/to/your-o
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课 毕业总演练：用 REA 与本地工具对你自己的构建产物完成一份证据驱动审计报告"><div class="lesson-head"><h3 class="lesson-title">第 24 课 毕业总演练：用 REA 与本地工具对你自己的构建产物完成一份证据驱动审计报告 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>动手闭环清单（100% 针对你自己的开源或本地演示工程）</strong>：</li></ul>
 <ol><li>选一个你自己的本地打包产物（如 Electron/JS 打包目录、Android Release APK 或 C/C++ 编译的 ELF/PE）；</li><li>先用 <code>projects/binary-app-auditor/auditor.py</code> 跑出基础魔数、哈希、熵值与合规体检底稿；</li><li>若本机装有 Node.js，用 <code>npx -y rea-agents@latest analyze-javascript-application &lt;你自己的本地JS目录&gt; --json</code>（或按需 <code>doctor</code> 诊断后结合 Ghidra）获取结构化模块图谱与 Evidence；</li><li>严格按第 23 课的“<strong>直接观察（含 Evidence 依据） / 合理推论 / 局限与未知 / 加固整改清单</strong>”四段式格式，写出你的第一份现代 AI 协同安全审计报告！</li></ol>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：用 REA 本地 CLI 分析自建 JavaScript/Electron 样本，并把工具、人工与未知结论写入可校验的哈希链证据账本。</p>
+<p><strong>Lv1｜零基础最小版（10 分钟跑通）</strong></p>
+<p>最低版本：<code>Node.js 22.23.4+</code>（或 <code>24.22.1+</code> / <code>26.12.1+</code>，以 <code>rea-agents</code> engines 为准）、<code>Python 3.12+</code>（通过 <code>npx</code> 调用官方 <code>rea-agents</code>，以 GitHub <code>morluto/rea</code> 最新说明为准）；全程只分析自建本地样本。</p>
+<p>建目录（exact 命令）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir -p rea-audit-case/{samples/own-electron,evidence,scripts,templates,reports}
+cd rea-audit-case</code></pre></div>
+<p>完整代码 <code>run_local_audit.sh</code>：创建自有 JS 样本，运行只读 <code>doctor</code> 与分析 CLI，留 hash 与原始 JSON。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">#!/usr/bin/env bash
+set -euo pipefail
+
+root=&quot;$PWD&quot;
+mkdir -p &quot;$root/samples/own-electron&quot; &quot;$root/evidence&quot;
+cat &gt; &quot;$root/samples/own-electron/package.json&quot; &lt;&lt;&#x27;JSON&#x27;
+{&quot;name&quot;:&quot;own-lab-app&quot;,&quot;version&quot;:&quot;1.0.0&quot;,&quot;private&quot;:true,&quot;type&quot;:&quot;commonjs&quot;}
+JSON
+cat &gt; &quot;$root/samples/own-electron/main.js&quot; &lt;&lt;&#x27;JS&#x27;
+const path = require(&quot;node:path&quot;);
+function greet(name) {
+  return `hello ${name} from ${path.basename(process.cwd())}`;
+}
+console.log(greet(&quot;own-lab&quot;));
+JS
+
+node --version &gt; &quot;$root/evidence/node-version.txt&quot;
+# 记录样本和工具版本哈希，后续结论才能回指同一输入
+sha256sum &quot;$root/samples/own-electron/package.json&quot; \
+  &quot;$root/samples/own-electron/main.js&quot; &gt; &quot;$root/evidence/samples.sha256&quot;
+
+# doctor 只读诊断；stderr 单独留档，防止日志污染 JSON
+npx -y rea-agents@latest doctor --client codex --json \
+  &gt; &quot;$root/evidence/doctor.json&quot; \
+  2&gt; &quot;$root/evidence/doctor.stderr.log&quot;
+
+target=&quot;$(cd &quot;$root/samples/own-electron&quot; &amp;&amp; pwd)&quot;
+npx -y rea-agents@latest analyze-javascript-application &quot;$target&quot; --json \
+  &gt; &quot;$root/evidence/analyze.json&quot; \
+  2&gt; &quot;$root/evidence/analyze.stderr.log&quot;
+
+python3 - &quot;$root/evidence&quot; &lt;&lt;&#x27;PY&#x27;
+import json
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+for name in (&quot;doctor.json&quot;, &quot;analyze.json&quot;):
+    data = json.loads((root / name).read_text(encoding=&quot;utf-8&quot;))
+    print(f&quot;{name}=valid type={type(data).__name__}&quot;)
+print(&quot;samples=2 hashes=recorded boundary=own-local&quot;)
+PY</code></pre></div>
+<p>运行命令与预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">chmod +x run_local_audit.sh &amp;&amp; bash run_local_audit.sh</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">doctor.json=valid type=dict
+analyze.json=valid type=dict
+samples=2 hashes=recorded boundary=own-local</code></pre></div>
+<p>真实报错：CLI 的提示日志混入 stdout 时 Python 会报 <code>json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)</code>。修法：保留 <code>--json</code> 输出并把 stderr 重定向到独立日志，再让解析脚本只读取 JSON 文件。</p>
+<p><strong>Lv2｜进阶升级（正规大厂目录结构）</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">rea-audit-case/
+├── samples/own-electron/        # 自建 JS/Electron 样本
+├── evidence/doctor.json         # REA 只读环境诊断
+├── evidence/analyze.json        # 本地分析原始证据
+├── evidence/evidence.sqlite     # 哈希链证据账本
+├── scripts/run_local_audit.sh   # npx 只读调用
+├── scripts/append_claims.py     # 参数化入库与链校验
+├── templates/claims.json        # 观察/推论/未知模板
+└── reports/audit.md             # 证据驱动结论</code></pre></div>
+<p>关键增量 <code>append_claims.py</code>：从实际样本重算 SHA-256，参数化写入 SQLite，并用前一行哈希串成防篡改链。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from hashlib import sha256
+from pathlib import Path
+import json, sqlite3, sys
+
+ALLOWED = {&quot;observation&quot;, &quot;inference&quot;, &quot;unknown&quot;}
+def chain_hash(prev: str, fields: list[str]) -&gt; str:
+    raw = json.dumps([prev, *fields], ensure_ascii=False, separators=(&quot;,&quot;, &quot;:&quot;))
+    return sha256(raw.encode(&quot;utf-8&quot;)).hexdigest()
+def main() -&gt; None:
+    db_path, artifact, claims_path = sys.argv[1:4]
+    digest = sha256(Path(artifact).read_bytes()).hexdigest()  # 从样本现场重算，不信任声明值
+    claims = json.loads(Path(claims_path).read_text(encoding=&quot;utf-8&quot;))
+    with sqlite3.connect(db_path) as con:
+        con.execute(&quot;&quot;&quot;CREATE TABLE IF NOT EXISTS evidence (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, artifact_sha256 TEXT,
+            engine TEXT, version TEXT, claim_type TEXT, claim TEXT,
+            evidence_ref TEXT, prev_hash TEXT, row_hash TEXT)&quot;&quot;&quot;)
+        last = con.execute(&quot;SELECT row_hash FROM evidence ORDER BY id DESC LIMIT 1&quot;).fetchone()
+        prev = last[0] if last else &quot;0&quot; * 64  # 首行用全零前序，后续绑定上一行摘要
+        for item in claims:
+            if item[&quot;claim_type&quot;] not in ALLOWED:
+                raise SystemExit(&quot;invalid claim_type&quot;)
+            fields = [digest, item[&quot;engine&quot;], item[&quot;version&quot;],
+                      item[&quot;claim_type&quot;], item[&quot;claim&quot;], item[&quot;evidence_ref&quot;]]
+            row = chain_hash(prev, fields)
+            con.execute(&quot;&quot;&quot;INSERT INTO evidence(
+                artifact_sha256, engine, version, claim_type, claim,
+                evidence_ref, prev_hash, row_hash)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)&quot;&quot;&quot;, [*fields, prev, row])
+            prev = row
+        rows = con.execute(
+            &quot;SELECT artifact_sha256, engine, version, claim_type, claim, &quot;
+            &quot;evidence_ref, prev_hash, row_hash FROM evidence ORDER BY id&quot;).fetchall()
+        counts = dict(con.execute(
+            &quot;SELECT claim_type, COUNT(*) FROM evidence GROUP BY claim_type&quot;))
+    for index, row in enumerate(rows):
+        expected_prev = rows[index - 1][7] if index else &quot;0&quot; * 64
+        assert row[6] == expected_prev and row[7] == chain_hash(row[6], list(row[:6]))  # 同时验链与内容
+    print(f&quot;rows={sum(counts.values())} &quot;
+        f&quot;observation={counts.get(&#x27;observation&#x27;, 0)} &quot;
+        f&quot;inference={counts.get(&#x27;inference&#x27;, 0)} &quot;
+        f&quot;unknown={counts.get(&#x27;unknown&#x27;, 0)} chain=valid&quot;
+    )
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre></div>
+<p>创建三条声明并入库：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">cat &gt; templates/claims.json &lt;&lt;&#x27;JSON&#x27;
+[
+  {&quot;engine&quot;:&quot;rea&quot;,&quot;version&quot;:&quot;latest&quot;,&quot;claim_type&quot;:&quot;observation&quot;,&quot;claim&quot;:&quot;package name is own-lab-app&quot;,&quot;evidence_ref&quot;:&quot;analyze.json&quot;},
+  {&quot;engine&quot;:&quot;manual&quot;,&quot;version&quot;:&quot;sha256sum&quot;,&quot;claim_type&quot;:&quot;inference&quot;,&quot;claim&quot;:&quot;sample is local JavaScript only&quot;,&quot;evidence_ref&quot;:&quot;samples.sha256&quot;},
+  {&quot;engine&quot;:&quot;human&quot;,&quot;version&quot;:&quot;review-1&quot;,&quot;claim_type&quot;:&quot;unknown&quot;,&quot;claim&quot;:&quot;runtime behavior was not observed&quot;,&quot;evidence_ref&quot;:&quot;doctor.json&quot;}
+]
+JSON
+python scripts/append_claims.py evidence/evidence.sqlite \
+  samples/own-electron/main.js templates/claims.json</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">rows=3 observation=1 inference=1 unknown=1 chain=valid</code></pre></div>
+<p><strong>Lv3｜准上线加固（Production Readiness Gate）</strong></p>
+<ul><li><strong>样本与秘密隔离</strong>：仅分析自己的构建物或书面授权样本；<code>.env</code>、密钥、客户数据不送 CLI/MCP，源码与证据中扫描真实密钥，AI 结论不替代签名或法律判断。</li><li><strong>可观测与追踪</strong>：每个命令记录工具版本、样本 SHA-256、时间、退出码、stderr 与证据引用；日志隐藏绝对主目录、用户名、令牌和私有仓库地址。</li><li><strong>稳定性与时限</strong>：CLI/引擎调用设超时和文件数/大小上限；全本地执行、按需关闭网络，失败保留原始 stderr 与哈希，重复运行写新批次不覆盖旧证据。</li><li><strong>安全与授权边界</strong>：不绕过授权、防篡改、DRM 或商业保护；<code>--dry-run</code> 审批前不落盘配置，MCP 只注册可信客户端，分析后关闭二进制会话。</li><li><strong>CI 与回滚</strong>：固定 <code>rea-agents</code> 版本与 JSON schema，用合成样本验证观察/推论/未知字段；版本升级失败回退旧 CLI 并保持证据账本向后兼容。</li><li><strong>验收</strong>：①每个结论含哈希、命令、版本和证据定位，至少 2 种工具互证关键事实；②故意篡改账本一行后链校验失败，恢复后 3 条记录链 100% 有效。</li><li><strong>简历</strong>：示例写法（按证据账本替换数值）：完成 7 种文件形态证据审计，交叉核验 28 项结论，产出 16 条加固建议与可复现脚本，证据链异常为 0。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：官方权威文档与开源项目入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方权威文档与开源项目入口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -336,23 +460,22 @@ with zipfile.ZipFile(buf) as z: safe_zip_extract(z, &quot;/tmp/sandbox_rea_extra
 <p>选自己的 ELF/PE/Mach-O 小程序，先列目标（识别函数、依赖和配置），再用两套工具交叉检查。把加载、函数识别与可疑条件导出成版本化脚本，只依赖锁定工具；在干净隔离环境重跑，确认哈希、基址和输出。完成证据包括样本与权限、磁盘/内存证据哈希、工具与插件来源、自动命名的手工纠正、静态与动态一致/冲突、误报反例、复现环境以及给防御团队的 IOCs/修复建议。对 AI 解释记录使用了哪些输入与如何逐条验证；没有授权时只解析公开无害格式，不分析第三方闭源软件。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-381" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-549" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>分析任何软件先花 30 秒定性“它是哪类打包形态”</strong>：先查是不是 Electron ASAR / .NET IL / Java JAR / PyInstaller / 固件 SquashFS，选对专用工具比拿通用反汇编器硬啃省 90% 时间。</li><li><strong>有源码直接读源码，别为了炫技硬上二进制引擎</strong>：REA 和 Ghidra 是用来啃编译产物、对比发布版本差异、做合规验收与蓝队取证的，手头有完整仓库时直接读源码才是最快正路。</li><li><strong>分享 <code>.har</code> 抓包或 Core Dump 前必做脱敏检查</strong>：<code>.har</code> 里全是明文 Cookie 和 Bearer Token，Core Dump 里全是进程内存现场，外发排障前不脱敏等于亲手交出账号钥匙。</li></ol>
-<h3 id="sec-6-386" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-6-554" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <blockquote class="callout">⚠️ 常见问题：开发用 Electron 或 PyInstaller 打包桌面客户端发给客户，忘了关 <code>nodeIntegration</code> 或把公司大模型 API Key 直接打包进了 <code>app.asar</code> / <code>.pyc</code> 里，发布半天就被自动化脚本提取刷爆账单；或者把包含管理员会话 Cookie 的原始 <code>.har</code> 文件直接贴进公开 GitHub Issue 求助。排查顺序：① 立刻吊销并轮换已暴露的 API Key 与相关登录会话（强制踢出旧 Session）；② 将核心密钥调用全面迁移到受控后端代理鉴权接口，Electron 立刻收紧 <code>nodeIntegration: false</code> + <code>contextIsolation: true</code> + <code>sandbox: true</code>；③ 删除公开 Issue 中的 <code>.har</code> 附件并在 CI 接入静态扫描拦截明文密钥与 <code>.map</code> 残留。</blockquote>
-<h3 id="sec-6-389" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-557" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>托管与 Web 形态工具箱：ILSpy（.NET）+ JDK <code>javap</code>/CFR（Java）+ WABT <code>wasm2wat</code>（Wasm）</li><li>固件与差分工具箱：Binwalk / Unblob + QEMU User-Mode + Google BinDiff + <code>libFuzzer/ASan</code></li><li>AI 证据驱动协作引擎：GitHub 开源 <strong>REA（<code>morluto/rea</code>）</strong> + 本地合法 Ghidra / JADX</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：先定形态选对刀 → 本地取证留编号 → 观察推论分清楚 → 信任归云防线牢。</blockquote>
-<h3 id="sec-6-397" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-565" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>ELF</code></strong></td><td>Executable and Linkable Format</td><td>Linux / Android 可执行程序与 <code>.so</code> 动态库格式</td></tr><tr><td><strong><code>APK</code></strong></td><td>Android Package</td><td>Android 应用安装包（<code>.apk</code>）</td></tr><tr><td><strong><code>MCP</code></strong></td><td>Model Context Protocol</td><td>让 AI Agent 统一连接外部工具与数据的开放协议</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr><tr><td><strong><code>Mach-O</code></strong></td><td>Mach Object</td><td>macOS / iOS 可执行程序与动态库格式</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>Wasm</code></strong></td><td>WebAssembly</td><td>浏览器里接近原生速度运行的二进制代码格式</td></tr><tr><td><strong><code>SHA256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对下载文件完整性</td></tr><tr><td><strong><code>OTA</code></strong></td><td>Over-The-Air Update</td><td>空中无线升级：远程给设备推送新固件</td></tr><tr><td><strong><code>JDK</code></strong></td><td>Java Development Kit</td><td>Java 开发工具包（含编译器和运行时）</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>CVE</code></strong></td><td>Common Vulnerabilities and Exposures</td><td>全球公开漏洞编号（如 <code>CVE-2024-xxxx</code>）</td></tr><tr><td><strong><code>SBOM</code></strong></td><td>Software Bill of Materials</td><td>软件物料清单：列出程序用到的全部第三方依赖和版本</td></tr></tbody></table></div>
-<h3 id="sec-6-417" class="sub-h3">精通级毕业验收项目与交付标准（现代多形态软件分析、固件审计与 AI 辅助逆向工作流（含 REA / Electron / .NET / Wasm））</h3>
+<h3 id="sec-6-585" class="sub-h3">精通级毕业验收项目与交付标准（现代多形态软件分析、固件审计与 AI 辅助逆向工作流（含 REA / Electron / .NET / Wasm））</h3>
 <ul><li><strong>综合实战任务</strong>：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。核心检验术语：<code>ELF</code>、<code>APK</code>、<code>MCP</code>、<code>API</code>。</li><li><strong>安全与边界红线</strong>：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>结论必须有地址、字节、报文或日志证据支撑，区分事实与推断</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>凭工具猜结果就下结论，跳过哈希保全与环境隔离</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "modern_re_rea_v1", "total": 26, "doneKey": "modern_re_rea_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

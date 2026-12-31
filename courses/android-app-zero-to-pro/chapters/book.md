@@ -211,19 +211,27 @@ MyAndroidApp/
 
 #### 2026 Android 目标基线：Android 16 / API 36 与 Google Play 要求
 
-Android 版本要分三层看：`minSdk` 决定能安装到多老的设备，`compileSdk` 决定编译时能调用哪些 API，`targetSdk` 决定系统按哪一版行为规则运行你的应用。2026 年新建或升级项目以 **Android 16 / API 36** 为当前目标基线，同时兼容企业老设备仍需保留的较低 `minSdk`；具体 AGP、Gradle、JDK 与 compileSdk 的兼容矩阵以 Android 官方文档为准，不能只改一个数字。
+- Android 版本要分三层看：`minSdk` 决定能安装到多老的设备，`compileSdk` 决定编译时能调用哪些 API，`targetSdk` 决定系统按哪一版行为规则运行你的应用。
+- 2026 年新建或升级项目以 **Android 16 / API 36** 为当前目标基线，同时兼容企业老设备仍需保留的较低 `minSdk`；具体 AGP、Gradle、JDK 与 compileSdk 的兼容矩阵以 Android 官方文档为准，不能只改一个数字。
 
-Google Play 会按年度提高新应用和更新的目标 API 要求，具体截止日期、Wear/Android TV 等例外与扩展申请以 Play Console 官方政策为准。面向 API 36 要回归：**16 KB 内存页对齐**（所有含原生 `.so` 的 APK/AAB）、Edge-to-Edge/WindowInsets、前台服务类型、通知权限、后台启动限制、照片选择器和隐私披露；老项目不能只在 `build.gradle` 改 `targetSdk 36` 就发布。**AsyncTask 自 Android 11（API 30）起已废弃**，新代码统一用 Kotlin 协程 + Flow，阻塞 I/O 放在合适的调度器，异步取消要跟生命周期绑定。验证至少跑低版本模拟器/真机、Android 16 设备、`bundletool`/APK Analyzer、Play 内部测试轨和崩溃/ANR 回归。
-
+- Google Play 会按年度提高新应用和更新的目标 API 要求，具体截止日期、Wear/Android TV 等例外与扩展申请以 Play Console 官方政策为准。
+- 面向 API 36 要回归：**16 KB 内存页对齐**（所有含原生 `.so` 的 APK/AAB）、Edge-to-Edge/WindowInsets、前台服务类型、通知权限、后台启动限制、照片选择器和隐私披露；老项目不能只在 `build.gradle` 改 `targetSdk 36` 就发布。
+- **AsyncTask 自 Android 11（API 30）起已废弃**，新代码统一用 Kotlin 协程 + Flow，阻塞 I/O 放在合适的调度器，异步取消要跟生命周期绑定。
+- 验证至少跑低版本模拟器/真机、Android 16 设备、`bundletool`/APK Analyzer、Play 内部测试轨和崩溃/ANR 回归。
 ### 第 3 课 `【核心必学】` Activity 生命周期深度直觉（附互动模拟器）
+**一句话：Activity 生命周期深度直觉（附互动模拟器）。**
 
-**① 痛点 / 画面感**：手机内存像一间小公寓，系统随时可能为了腾地方给前台新客人，把你后台休眠的页面直接“清退重建”——哪怕用户只是**旋转了一下横竖屏、切了暗色模式或改了系统语言**，你的页面都会销毁重来！
+#### ① 痛点 / 画面感
+
+手机内存像一间小公寓，系统随时可能为了腾地方给前台新客人，把你后台休眠的页面直接“清退重建”——哪怕用户只是**旋转了一下横竖屏、切了暗色模式或改了系统语言**，你的页面都会销毁重来！
 
 先把下面互动模拟器里的 5 种场景全部点一遍，直观记住 **`onCreate → onStart → onResume → onPause → onStop → onDestroy`**：
 
 <!-- WIDGET:android_lifecycle_sim -->
 
-**② 最小可跑步骤**：在 `onSaveInstanceState` 保存极小 UI 草稿，在 `onCreate` 恢复（业务数据放 `ViewModel`）：
+#### ② 最小可跑步骤
+
+在 `onSaveInstanceState` 保存极小 UI 草稿，在 `onCreate` 恢复（业务数据放 `ViewModel`）：
 
 ```kotlin
 class DemoActivity : AppCompatActivity() {
@@ -261,7 +269,6 @@ onPause → onStop → onSaveInstanceState → onDestroy
 - **进程被杀（Process Death）**：切后台久了连 `ViewModel` 也会被系统回收！关键表单 ID 与当前页状态要配合 **`SavedStateHandle`** 或本地数据库 `Room` 持久化，别只在内存里撑着。
 
 </details>
-
 ### 第 4 课 `【核心必学】` Intent 页面跳转、`Bundle`、`Parcelable` 与深链（Deep Link）
 > **大白话类比**：`Intent` 是你寄给系统的“跑腿单”——写明收件人是谁就是**显式 Intent**（跳自己页面），只写“帮我找个能打开网页的 App”就是**隐式 Intent**。
 
@@ -295,6 +302,10 @@ try {
 - **深链（Deep Link / App Links）**：在 `<activity>` 的 `<intent-filter>` 配 `<data android:scheme="https" android:host="app.example.com" android:pathPrefix="/order" />`，加上 `android:autoVerify="true"` 和服务端 `/.well-known/assetlinks.json`，用户点网页链接就能直接跳进你 App 对应订单页（避免“选择打开方式”弹窗）。
 
 ### 第 5 课 `【核心必学】` `Service` 服务专项精通（启动式 / 绑定式 / 前台服务与后台限制）
+#### 核心内容
+
+**一句话：Service 服务专项精通（启动式 / 绑定式 / 前台服务与后台限制）。**
+
 `Service` 不会自动创建子线程，**默认仍运行在主线程（UI 线程）**；在其中执行 `Thread.sleep(6000)` 等阻塞操作同样会触发 **ANR**。
 
 - **两套启动模式与完整生命周期**：
@@ -330,9 +341,14 @@ class PlayerService : Service() {
 }
 ```
 
-- **现代选型口诀**：**可延迟 / 需联网 / 定期同步**的后台任务一律用 **`WorkManager`**；**用户明确感知的持续运行**（播放/导航/通话/运动轨迹）才用 **前台 `Service`**。
+#### 核查与边界
 
+- **现代选型口诀**：**可延迟 / 需联网 / 定期同步**的后台任务一律用 **`WorkManager`**；**用户明确感知的持续运行**（播放/导航/通话/运动轨迹）才用 **前台 `Service`**。
 ### 第 6 课 `【核心必学】` `BroadcastReceiver` 广播专项（动态 / 静态 / 有序与安全防伪）
+#### 核心内容
+
+**一句话：BroadcastReceiver 广播专项（动态 / 静态。**
+
 > **大白话类比**：广播就像校园里的“大喇叭通知”——发送方只管喊一声“放学了 / 断网了 / 电量低于 15%”，所有提前拿小本本登记了想听这句话的接收者（`BroadcastReceiver`）都会立刻收到通知。
 
 - **两大注册方式与生死区别**：
@@ -364,9 +380,14 @@ override fun onStop() {
 }
 ```
 
-- **预期效果**：在 Android 14 真机上调用 `sendBroadcast(Intent("com.example.SYNC_DONE"))` 稳定收到回调，不会抛 `SecurityException`；切到后台自动解绑。
+#### 核查与边界
 
+- **预期效果**：在 Android 14 真机上调用 `sendBroadcast(Intent("com.example.SYNC_DONE"))` 稳定收到回调，不会抛 `SecurityException`；切到后台自动解绑。
 ### 第 7 课 `【核心必学】` `ContentProvider` 跨进程共享与 `ContentResolver` 实战
+#### 核心内容
+
+**一句话：ContentProvider 跨进程共享与。**
+
 普通 App 内部存数据用 `Room` + `DataStore`；只有当你需要 **“读取系统公共数据库（通讯录、通话记录、日历、媒体库）”** 或 **“把自家 App 数据安全开放给另一个 App 查询”** 时，才轮到 `ContentProvider` 登场。
 
 - **看懂统一资源地址（`URI`）**：`content://com.example.provider/tasks/42`
@@ -399,8 +420,9 @@ fun queryRecentImages(context: Context): List<Pair<Uri, String>> {
 }
 ```
 
-- **自己开发 `ContentProvider` 的安全底线**：使用 `UriMatcher` 严格匹配路径；**凡不需要暴露给其他 App 的 Provider 一律设 `android:exported="false"`**；若必须导出，务必配置专属 `android:permission` 并严格使用参数化查询（`selection + selectionArgs`），**严禁拼接 SQL 字符串防注入偷库！**
+#### 核查与边界
 
+- **自己开发 `ContentProvider` 的安全底线**：使用 `UriMatcher` 严格匹配路径；**凡不需要暴露给其他 App 的 Provider 一律设 `android:exported="false"`**；若必须导出，务必配置专属 `android:permission` 并严格使用参数化查询（`selection + selectionArgs`），**严禁拼接 SQL 字符串防注入偷库！**
 ### 第 8 课 `【核心必学】` Android 文件管理全景（4 大存储区域、流读写与缓存清理）
 很多初学者写文件连路径都分不清，不是报 `EACCES Permission denied` 就是卸载残留垃圾文件。一张表彻底看懂 Android 文件系统 4 大区域：
 
@@ -434,6 +456,10 @@ fun clearAppCache(context: Context) {
 - **大文件防爆盘检查**：下载几十 MB 视频或压缩包前，先用 **`StatFs(context.filesDir.path).availableBytes`** 校验剩余空间是否充裕；所有文件读写一律放进 `withContext(Dispatchers.IO)`，绝不在主线程读大文件引发 ANR。
 
 ### 第 9 课 `【核心必学】` 现代存储适配：`Scoped Storage` 分区存储、`MediaStore` 与 `SAF`
+#### 核心内容
+
+**一句话：Scoped Storage 分区存储、MediaStore 与 SAF。**
+
 > **为什么老教程里的 `Environment.getExternalStorageDirectory()` + `"/sdcard/xxx.jpg"` 全部报错了？** 因为 Android 10/11 起强制启用 **分区存储（Scoped Storage）**，防止某一个手电筒 App 偷窥你微信聊天记录和全部私人照片。
 
 - **场景 1：把生成的图片 / 截图保存进手机系统相册（`MediaStore`，Android 10+ 无需申请写存储权限）**
@@ -463,9 +489,14 @@ fun savePngToGallery(context: Context, displayName: String, pngBytes: ByteArray)
   - 打开文件：`ActivityResultContracts.OpenDocument()` → 返回 `content://` Uri → 用 `contentResolver.openInputStream(uri)?.use { ... }` 流式读取；
   - 新建保存（导出 CSV/PDF/备份 JSON）：`ActivityResultContracts.CreateDocument("application/json")`；
   - 选整个文件夹：`ActivityResultContracts.OpenDocumentTree()`，若需重启 App 后继续访问，调用 `contentResolver.takePersistableUriPermission(uri, flags)`。
-- **审核红线**：绝不要为了图省事去申请 **`MANAGE_EXTERNAL_STORAGE`（所有文件管理权限）**——除非你的 App 核心本质就是专业文件管理器/杀毒/网盘备份工具，否则 **Google Play 会直接拒审打回！**
+#### 核查与边界
 
+- **审核红线**：绝不要为了图省事去申请 **`MANAGE_EXTERNAL_STORAGE`（所有文件管理权限）**——除非你的 App 核心本质就是专业文件管理器/杀毒/网盘备份工具，否则 **Google Play 会直接拒审打回！**
 ### 第 10 课 `【核心必学】` 运行时权限与 `FileProvider` 跨应用安全共享文件
+#### 核心内容
+
+**一句话：运行时权限与 FileProvider 跨应用安全共享文件。**
+
 > **合规红线**：相机、定位、麦克风、通讯录、通知、媒体等敏感权限**严禁在 App 一启动就打包全要一遍**（Google Play 和国内商店直接拒审）。正确节奏是：**用户点击相关按钮那一刻 → 解释为什么需要 → 再发起请求 → 优雅处理拒绝和“不再询问”。**
 
 ```kotlin
@@ -506,8 +537,9 @@ val shareIntent = Intent(Intent.ACTION_SEND).apply {
 context.startActivity(Intent.createChooser(shareIntent, "分享报告"))
 ```
 
-- **预期效果**：弹出系统分享面板，微信/邮件 App 可正常读取这份 PDF，且不会暴露你 App 的私有文件系统路径。
+#### 核查与边界
 
+- **预期效果**：弹出系统分享面板，微信/邮件 App 可正常读取这份 PDF，且不会暴露你 App 的私有文件系统路径。
 ### 第 11 课 `【核心必学】` 线程铁律、`Handler` 认知与 Kotlin 协程（`Coroutine`）实战
 > **大白话类比**：主线程（UI 线程）每秒要画 60–120 帧画面，每帧只有 **8–16 毫秒**预算。如果在主线程里等 2 秒网络请求，屏幕冻死，超过 **5 秒** 系统直接弹 **ANR（Application Not Responding）**！
 
@@ -1305,7 +1337,7 @@ override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
 - **新手踩坑点**：① 在 `onLayout` 里误用 `child.width` 而不是 **`child.measuredWidth`**（在调用 `child.layout()` 之前，`child.width` 还是 `0`）；② 忘了跳过 `visibility == GONE` 的子 View，结果隐藏按钮在流式布局里占了一块诡异大空白。
 
 ### 第 45 课 `【核心必学】` 构造器、`attrs.xml` 自定义属性与 `typedArray.recycle()`
-优秀的自定义 View 不该把颜色、线条粗细写死在 Kotlin 代码里，而要像系统 `TextView` 一样支持在 XML 布局里优雅配置 `app:ringColor="#16A34A"`！同时 Kotlin 的 `@JvmOverloads` 注解能帮你把 3 个啰嗦的构造方法缩成 1 行，省心又规范。
+- 优秀的自定义 View 不该把颜色、线条粗细写死在 Kotlin 代码里，而要像系统 `TextView` 一样支持在 XML 布局里优雅配置 `app:ringColor="#16A34A"`！ 同时 Kotlin 的 `@JvmOverloads` 注解能帮你把 3 个啰嗦的构造方法缩成 1 行，省心又规范。
 
 **标准声明与读取模板**：
 ```xml
@@ -1405,7 +1437,8 @@ canvas.drawText(label, centerX, baseline, textPaint)
 - **新手踩坑点**：① 画动态跳动百分比时直接用 `getTextBounds` 每帧重算垂直居中，导致 `1` 和 `8` 跳动时文字上下轻微抽搐（动态文本一律用稳定的 **`fontMetrics` 公式** 才能纹丝不动）；② 需要绘制多行自动换行富文本时，千万别自己手写循环拆行，直接用系统 **`StaticLayout`**。
 
 ### 第 50 课 `【核心必学】` `Canvas` 状态栈（`save/restore`）、裁剪 `clipPath` 与矩阵变换
-要画一个带 60 根放射状刻度的复古机械手表盘，新手拿着 `sin / cos` 算 60 组起止坐标算得头皮发麻。老手笑了：何必旋转笔，**转画纸**不就行了！用 `canvas.rotate(6f, cx, cy)` 每画一根正上方短线就把画布转 `6°`，6 行循环轻松搞定！而且永远别忘了用状态栈存档还原，就像给画布“操作前拍个快照，画完立刻复原”。
+- 要画一个带 60 根放射状刻度的复古机械手表盘，新手拿着 `sin / cos` 算 60 组起止坐标算得头皮发麻。 老手笑了：何必旋转笔，**转画纸**不就行了！ 用 `canvas.rotate(6f, cx, cy)` 每画一根正上方短线就把画布转 `6°`，6 行循环轻松搞定！
+- 而且永远别忘了用状态栈存档还原，就像给画布“操作前拍个快照，画完立刻复原”。
 
 **现代 Kotlin KTX 零漏写神技**：
 ```kotlin
@@ -1668,6 +1701,161 @@ Modifier.pointerInput(Unit) {
 4. **终极体检**：打开 Android Studio **Layout Inspector** 验证真实边界与层级，打开 **Debug GPU Overdraw** 确认无大面积深红，在横竖屏旋转与系统大字体下全程稳稳 60/120fps！
 - **新手踩坑点**：做签名板时每来一个 `MOVE` 点就用 `lineTo` 画折线，快速甩笔签字全是难看的尖角锯齿——用相邻两点的中点做 **`quadTo` 二阶贝塞尔曲线平滑插值**，立刻写出书法级丝滑笔迹。
 
+
+#### Lv1｜零基础最小版：先让圆环和签名响应起来
+
+**做什么**：拖动画布时签名线与圆环同步刷新，证明手势采集、状态更新和画布绘制三条链路都已接通。
+
+最低基线：Android Studio 当前稳定版、Kotlin 2.0+、Jetpack Compose BOM（以项目实际锁定的稳定版为准）。先建文件：
+
+```powershell
+python -c "from pathlib import Path; Path('gauge-sign-lab/src/main/java/demo').mkdir(parents=True, exist_ok=True)"
+```
+
+把下面完整代码放进 `GaugeSignature.kt`，先在 `@Preview` 或真机页面调用 `GaugeSignatureDemo()`：
+
+```kotlin
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun GaugeSignatureDemo() {
+    val points = remember { mutableStateListOf<Offset>() }
+    Column(Modifier.fillMaxWidth()) {
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(180.dp)
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragStart = { points.clear(); points += it },
+                        onDrag = { change, drag ->
+                            change.consume() // 为什么：消费拖动，外层滚动容器才不会抢走签字手势
+                            points += change.position
+                        },
+                    )
+                },
+        ) {
+            val stroke = 16.dp.toPx()
+            drawArc(
+                color = Color(0xFFD8E2F0),
+                startAngle = 135f,
+                sweepAngle = 270f,
+                useCenter = false,
+                style = Stroke(stroke, cap = StrokeCap.Round),
+            )
+            drawArc(
+                color = Color(0xFF246BFD),
+                startAngle = 135f,
+                sweepAngle = 270f * 0.72f, // 为什么：把示例进度集中在一处，后续可由业务状态替换
+                useCenter = false,
+                style = Stroke(stroke, cap = StrokeCap.Round),
+            )
+            if (points.size > 1) {
+                val path = Path().apply {
+                    moveTo(points[0].x, points[0].y)
+                    for (index in 1 until points.size) {
+                        val mid = (points[index - 1] + points[index]) / 2f // 为什么：用中点二次曲线消掉高速落笔产生的尖角
+                        quadraticBezierTo(points[index - 1].x, points[index - 1].y, mid.x, mid.y)
+                    }
+                    lineTo(points.last().x, points.last().y)
+                }
+                drawPath(path, Color(0xFF122033), style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
+            }
+        }
+    }
+}
+```
+
+在支持 Compose Preview 的 Android Studio 版本里打开预览，或在真机可调试包中把 `GaugeSignatureDemo()` 放进 `setContent`。**预期输出**：蓝色进度停在 `72%` 位置；从画布左侧拖到右侧，黑色签名字迹连续跟随；外侧列表可以正常滚动，落笔期间不会被抢事件。
+
+**真实报错与修法**：若导出预览位图时尺寸仍为 0，会看到 `java.lang.IllegalArgumentException: width and height must be > 0`。原因是在 `onSizeChanged` 前就按 `measuredWidth` 创建 `Bitmap`；修法是在导出函数第一行写 `if (width <= 0 || height <= 0) error("等待布局完成")`，且只在 `sizeChanged` 后触发导出。
+
+#### Lv2｜进阶升级：双栈分层目录与自定义 View 复刻
+
+```text
+android-dual-stack/
+├── app/src/main/java/demo/gauge/        # Compose 入口与状态适配
+├── feature-gauge/src/main/java/gauge/   # 圆环 View、尺寸与动画生命周期
+├── feature-sign/src/main/java/sign/     # 签名手势、轨迹平滑与导出
+├── core-ui/src/main/java/theme/         # 颜色、尺寸与设计令牌
+└── core-test/src/test/java/contract/    # View 与 Compose 状态等价测试
+```
+
+| 层 | 只负责 | 不应负责 |
+|---|---|---|
+| `feature-gauge` | 测量、绘制、动画取消 | 业务网络请求 |
+| `feature-sign` | 触控拦截、轨迹、裁剪 | 页面路由 |
+| `core-ui` | 设计令牌与主题 | 持有页面状态 |
+
+下面的 `GaugeView.kt` 保留本节要求的旧 View 硬技能，重点在 `onSizeChanged` 预分配和离窗取消：
+
+```kotlin
+class GaugeView(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
+    private val arc = RectF()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeWidth = resources.displayMetrics.density * 14f
+    }
+    private val animator = ValueAnimator.ofFloat(0f, 0.72f)
+    var progress = 0f
+        private set
+
+    init {
+        animator.duration = 600
+        animator.addUpdateListener {
+            progress = it.animatedValue as Float
+            invalidate()
+        }
+        contentDescription = "完成度 72%"
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        val inset = paint.strokeWidth
+        arc.set(inset, inset, w - inset, h - inset) // 为什么：只改尺寸时更新边界，onDraw 不再临时分配 RectF
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        canvas.drawArc(arc, 135f, 270f, false, paint.apply { color = 0xFFD8E2F0.toInt() })
+        canvas.drawArc(arc, 135f, 270f * progress, false, paint.apply { color = 0xFF246BFD.toInt() })
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        animator.start()
+    }
+
+    override fun onDetachedFromWindow() {
+        animator.cancel() // 为什么：离窗即取消动画，避免保留 Activity/View 引用
+        super.onDetachedFromWindow()
+    }
+}
+```
+
+分层验收：View 与 Compose 对同一 `Float` 输入应得到相同扇区角度；旋转屏幕后进度与签名点仍由可保存状态恢复；把 `feature-gauge` 移除后 `feature-sign` 仍能独立编译。
+
+#### Lv3｜准上线加固清单
+
+- 状态与敏感输入隔离：签名位图只在内存短期持有，导出文件写入应用私有目录；日志不打印用户轨迹或字段内容。
+- 生命周期与取消：`animator.cancel()`、`pointerInput` 随组合销毁、导出任务在页面退出后不可回调已销毁 View。
+- 性能门禁：`onDraw` 零 `Paint/RectF/Path` 分配；基线机连续拖动 30 秒，掉帧率与内存峰值纳入发布报告。
+- 可访问性与适配：提供 `contentDescription`、字重可缩放、深浅主题、横竖屏和 200% 字体截图；触控目标不小于 48dp。
+- 安全边界：不记录签名字迹到日志，不以“截屏”代替用户授权导出；文件分享前重设私有 URI 权限和过期时间。
+- 交付与回滚：CI 执行 lint、单元测试与基准测试；发布记录版本号、映射文件和回退到上一 AAB 的步骤。
+
+**验收标准**：① 真机上快速连续签字 100 次无手势抢占、无崩溃，离页后无动画泄漏；② 自定义 View 与 Compose 两套实现在相同输入下的百分比误差小于 0.01。
+
+简历量化表述：用 2 套 UI 实现可交互仪表盘/签名组件，将 onDraw 临时对象分配降为 0，并覆盖旋转、大字和生命周期回归场景。
+
 ## 阶段十二：高频业务、安全与大厂架构进阶（第 65–72 课）
 
 > **为什么专门补这 8 课？** 学完基础组件、Compose 和自定义 View 后，进入真实商业 App 与中高级面试时，高频考题和线上翻车几乎都集中在：**任务栈启动模式、后台省电合规、WebView 容器、相机音视频、折叠屏/小组件/系统入口、推送与多模块架构、生物识别/Keystore 防篡改，以及国际化与 KMP 演进**。
@@ -1862,6 +2050,10 @@ val searchResults: StateFlow<List<TaskItem>> = queryFlow
   - **`callbackFlow`**：把定位/蓝牙/传感器等老回调 API 优雅转成冷流，**必配 `awaitClose { unregister() }`** 防泄漏；CPU 密集循环里定期调 `ensureActive()` 响应取消。
 
 ### 第 74 课 `【核心必学】` OkHttp 工业级实战：`Authenticator` 并发刷新 Token、`Multipart` 与缓存
+#### 核心内容
+
+**一句话：Authenticator 并发刷新 Token、Multipart 与缓存。**
+
 App 上线后最经典的故障之一：**Access Token 过期瞬间，首页同时发了 5 个请求，5 个全部 401 → 同时并发调 5 次 `/refresh-token` → 服务端把刷新令牌轮换作废 → 用户被无故踢下线！**
 
 ```kotlin
@@ -1901,8 +2093,9 @@ class TokenRefreshAuthenticator(
 
 - **大文件上传（`Multipart`）与进度监听**：用 `MultipartBody.Builder()` 配合流式 `RequestBody` 分块写字节，**严禁把 200MB 视频 `readBytes()` 一口气读进内存！**
 - **HTTP 缓存（`Cache-Control`）**：给 `OkHttpClient` 配 `Cache(cacheDir, 20L * 1024 * 1024)`，静态字典/省市区数据由服务端返回 `max-age` 即可零流量秒开，别盲目自己手写“拦截器强改 Cache-Control”破坏语义！
-- **拦截器分工**：`addInterceptor`（应用层：统一加 Header/Log/重试）vs `addNetworkInterceptor`（网络层：能看到重定向和真实压缩传输字节）；**正式版务必关闭 `HttpLoggingInterceptor.Level.BODY`**, 防止密码、Token 和用户隐私刷爆 Logcat。
+#### 核查与边界
 
+- **拦截器分工**：`addInterceptor`（应用层：统一加 Header/Log/重试）vs `addNetworkInterceptor`（网络层：能看到重定向和真实压缩传输字节）；**正式版务必关闭 `HttpLoggingInterceptor.Level.BODY`**, 防止密码、Token 和用户隐私刷爆 Logcat。
 ### 第 75 课 `【核心必学】` Room 进阶：`@Relation`、`@TypeConverter`、`FTS`、`AutoMigration` 与备份隔离
 - **复杂建模三件套**：
   - **`@TypeConverter`**：把 `Instant` / 枚举等转成 `Long`/`String`（注意**别拿 `Double/Float` 存金额！**金额一律用 `Long` 存“分”）；
@@ -2274,7 +2467,7 @@ dependencies {
 }
 ```
 
-三条硬规则：① `jvmTarget` 与 `sourceCompatibility` 必须同一版本；② Kotlin 代码的注解处理器用 `ksp`/`kapt`，不能写 `annotationProcessor`；③ `core-ktx`、`activity-ktx` 这类 `-ktx` 包只是给 Kotlin 的语法糖，Java 项目不必引入。
+- 三条硬规则：① `jvmTarget` 与 `sourceCompatibility` 必须同一版本；② Kotlin 代码的注解处理器用 `ksp`/`kapt`，不能写 `annotationProcessor`；③ `core-ktx`、`activity-ktx` 这类 `-ktx` 包只是给 Kotlin 的语法糖，Java 项目不必引入。
 
 #### 十一、到底该选哪个：决策与迁移
 
@@ -2666,7 +2859,8 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 #### R3 定向补强 · android-app-zero-to-pro
 
 ##### 反适用边界：什么时候不要用
-一个屏幕内能算出的按钮状态不要抬到全局仓库，也不要把所有对象都交给依赖注入容器；按生命周期、共享范围与测试隔离决定持有者。设置项和登录偏好应改用 DataStore，只有关系查询、迁移与观察大量记录才使用 Room；缓存整个非结构化大对象会绕过 schema 与迁移。协程适合界面发起的工作，但进程退出后仍必须完成的上传和同步改用 WorkManager，并声明幂等网络任务。不要为了架构“纯”而把简单 CRUD 拆成七层，网络 DTO、数据库实体和界面状态只有在边界确实不同才分别建模。Compose 也不自动修复性能：不稳定 lambda、长列表整批重算仍需看重组范围。
+- 一个屏幕内能算出的按钮状态不要抬到全局仓库，也不要把所有对象都交给依赖注入容器；按生命周期、共享范围与测试隔离决定持有者。 设置项和登录偏好应改用 DataStore，只有关系查询、迁移与观察大量记录才使用 Room；缓存整个非结构化大对象会绕过 schema 与迁移。
+- 协程适合界面发起的工作，但进程退出后仍必须完成的上传和同步改用 WorkManager，并声明幂等网络任务。 不要为了架构“纯”而把简单 CRUD 拆成七层，网络 DTO、数据库实体和界面状态只有在边界确实不同才分别建模。 Compose 也不自动修复性能：不稳定 lambda、长列表整批重算仍需看重组范围。
 
 ## 实战要点与随身工具箱
 

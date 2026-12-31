@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -505,6 +504,102 @@ html[data-theme="dark"] #widget-sdw_qps_lab .sdw-lab{--sdw-bg:#1d1008;--sdw-card
 <p>落地闭环：</p>
 <ol><li>执行本课演练：随机抽取附近服务或任务调度，用十分钟完成需求、估算、高层、两瓶颈、故障与取舍并记录追问。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>遇到陌生案例先归类其核心对象：是否有强事务、热点扇出、大对象、空间查询或定时状态。套用四步框架并明确未知前提，再用幂等、分区、缓存和观测四条通用工具回应追问，最后说明验证计划。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>随机抽取附近服务或任务调度，用十分钟完成需求、估算、高层、两瓶颈、故障与取舍并记录追问</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：用 10 分钟为“高并发选课系统”算出峰值 QPS、在途连接、存储与缓存容量，再模拟一台应用节点宕机，看看余量是否仍守住 SLO。</p>
+<p><strong>Lv1｜零基础最小版</strong></p>
+<p><strong>要求</strong>：Python 3.11+。先建目录：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">mkdir course-capacity-lab
+cd course-capacity-lab</code></pre></div>
+<p>保存为 <code>capacity.py</code>。所有容量假设写在数据类里，输出可复核的公式结果，而不是拍脑袋写“支持百万并发”：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import asdict, dataclass
+import json
+import math
+
+@dataclass(frozen=True)
+class Workload:
+    dau: int
+    actions_per_user: int
+    peak_factor: float
+    write_ratio: float
+    p99_seconds: float
+    payload_bytes: int
+    retention_days: int
+    replicas: int
+    db_qps_limit: int
+    app_nodes: int
+    node_qps_limit: int
+
+def calculate(w: Workload) -&gt; dict[str, object]:
+    daily_actions = w.dau * w.actions_per_user
+    avg_qps = daily_actions / 86400
+    peak_qps = avg_qps * w.peak_factor  # 峰值按平均流量乘峰谷系数估算，不能用日均误导容量
+    write_qps = peak_qps * w.write_ratio
+    base_storage = write_qps * 86400 * w.retention_days * w.payload_bytes * w.replicas  # 容量同时乘以保留天数和副本数，避免漏算冗余
+    concurrency = peak_qps * w.p99_seconds
+    app_capacity = w.app_nodes * w.node_qps_limit
+    db_utilization = peak_qps / w.db_qps_limit
+    degraded_capacity = (w.app_nodes - 1) * w.node_qps_limit  # 故意少算一个节点，验证 N-1 故障后仍能承接峰值
+    return {
+        &quot;avg_qps&quot;: round(avg_qps, 1),
+        &quot;peak_qps&quot;: round(peak_qps, 1),
+        &quot;write_qps&quot;: round(write_qps, 1),
+        &quot;concurrency&quot;: math.ceil(concurrency),
+        &quot;storage_tib&quot;: round(base_storage / 1024 ** 4, 2),
+        &quot;db_utilization&quot;: round(db_utilization, 3),
+        &quot;app_headroom&quot;: round(app_capacity / peak_qps, 2),
+        &quot;degraded_ok&quot;: degraded_capacity &gt;= peak_qps,
+    }
+
+w = Workload(dau=120_000, actions_per_user=24, peak_factor=6.0, write_ratio=0.15,
+             p99_seconds=0.18, payload_bytes=2048, retention_days=90, replicas=3,
+             db_qps_limit=300, app_nodes=3, node_qps_limit=120)
+report = calculate(w)
+if report[&quot;db_utilization&quot;] &gt; 0.7:  # 数据库利用率超过七成安全线就阻断，不等到打满才扩容
+    raise ValueError(&quot;db_utilization exceeds 0.7 safety line&quot;)
+print(json.dumps(report, ensure_ascii=False, indent=2))</code></pre></div>
+<p><strong>运行</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">python capacity.py</code></pre></div>
+<p><strong>预期输出</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">{
+  &quot;avg_qps&quot;: 33.3,
+  &quot;peak_qps&quot;: 200.0,
+  &quot;write_qps&quot;: 30.0,
+  &quot;concurrency&quot;: 36,
+  &quot;storage_tib&quot;: 1.3,
+  &quot;db_utilization&quot;: 0.667,
+  &quot;app_headroom&quot;: 1.8,
+  &quot;degraded_ok&quot;: true
+}</code></pre></div>
+<p><strong>真实报错</strong>：把 <code>db_qps_limit</code> 从 300 降到 120，脚本会抛 <code>ValueError: db_utilization exceeds 0.7 safety line</code>。根因不是 Python 出错，而是峰值 200 QPS 已超过安全水位；<strong>修法</strong>：先明确读多写少比例，评估只读副本、缓存热点课表和分片键，再重算容量，不能把 100% 利用率当成可上线余量。</p>
+<p><strong>Lv2｜进阶升级</strong></p>
+<p><strong>目录</strong>（白板材料拆成容量假设、SLO、图、取舍记录与演练）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">course-capacity-lab/
+├── README.md
+├── capacity.py
+├── capacity.md
+├── slo.md
+├── diagrams/request-path.md
+├── adr/0001-hot-course-cache.md
+└── failure-drill.md</code></pre></div>
+<p>用错误预算检查可用性目标与故障恢复窗口，避免只看“成功率 99.9%”口号。下面的演练脚本把计划宕机换算成实际消耗：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def error_budget_minutes(days: int, slo_percent: float) -&gt; float:
+    return days * 24 * 60 * (100 - slo_percent) / 100
+
+def burn_report(days: int, slo_percent: float, outage_minutes: float) -&gt; dict[str, object]:
+    budget = error_budget_minutes(days, slo_percent)  # 先把 SLO 换成分钟错误预算，让发布冻结有客观门槛
+    remaining = budget - outage_minutes  # 用预算减去真实故障时长，得到本月剩余可消耗额度
+    return {
+        &quot;budget_minutes&quot;: round(budget, 2),
+        &quot;outage_minutes&quot;: outage_minutes,
+        &quot;remaining_minutes&quot;: round(remaining, 2),
+        &quot;status&quot;: &quot;PASS&quot; if remaining &gt;= 0 else &quot;FREEZE_RELEASE&quot;,  # 预算透支时冻结发布，而不是靠主观判断继续上线
+    }
+
+print(burn_report(days=30, slo_percent=99.9, outage_minutes=5))
+print(burn_report(days=30, slo_percent=99.9, outage_minutes=45))</code></pre></div>
+<p>白板顺序固定为：入口 QPS → 无状态应用与在途连接 → 缓存命中与热点 key → 数据库读写与分片 → 存储三年增长 → 队列积压与降级。每个组件写出“容量上限、当前利用率、故障后余量”，Kafka、Redis、微服务不是装饰词，只有定位到瓶颈才引入。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li><code>.env.example</code> 只列观测端口与压测开关，真实监控 Token、数据库连接走密钥管理并加入 <code>.gitignore</code>；容量文档中的业务数据用脱敏聚合值。</li><li>每场演练带 <code>run_id</code> 与 <code>request_id</code>，JSON 日志记录 QPS、P99、排队时间、错误预算；<code>/healthz</code> 查进程，readiness 查限流与关键依赖，面板直接展示容量红线。</li><li>依赖调用设置超时、重试与熔断，选课提交用幂等键；热点课进入队列削峰时明确排队上限，<code>SIGTERM</code> 时停止收新请求并等待在途事务。</li><li>缓存与数据库查询参数化，用户身份和选课权限在服务端校验；防刷限流按账号与设备双维，管理导出最小权限，故障降级不得跳过鉴权或破坏选课唯一性。</li><li>CI 固化容量计算脚本测试、故障演练清单和关键告警阈值；发布分灰度批次，记录每批 P99 与错误预算，超预算自动暂停并可回滚到上一稳定版本。</li><li><strong>验收 1</strong>：白板 10 分钟内算出峰值 200 QPS、36 并发、约 1.3 TiB 与数据库 66.7% 利用率，并说明哪一步最可能成为瓶颈。<strong>验收 2</strong>：一台应用节点宕机后容量报告仍为 <code>degraded_ok=true</code>；30 天 99.9% SLO 下 5 分钟故障可继续发布，45 分钟故障触发冻结。</li><li><strong>简历</strong>：示例目标：完成 3,000 QPS 选课系统容量方案，预留 2 倍峰值余量，3 类故障演练均通过降级门禁。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-31" data-lesson="lesson-31" data-tag="core" data-title="附录 A：白板四步模板与容量速算口诀"><div class="lesson-head"><h3 class="lesson-title">附录 A：白板四步模板与容量速算口诀</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-31" /><span>已学完</span></label></div><div class="lesson-body">
@@ -543,24 +638,23 @@ html[data-theme="dark"] #widget-sdw_qps_lab .sdw-lab{--sdw-bg:#1d1008;--sdw-card
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-484" class="sub-h3">一、实战经验 3 条保命与提效绝招</h3>
+<h3 id="sec-7-618" class="sub-h3">一、实战经验 3 条保命与提效绝招</h3>
 <ul><li>白板每个框都配一条箭头和一句职责；说不出数据形状、读写方向、扩展键或失败动作的组件直接删掉。</li><li>先守住一个业务不变量，再谈缓存、队列和副本；库存、余额或顺序一旦没有唯一执行边界，性能越高只会错得越快。</li><li>队列和重试必须成对设计：有最大长度、消费预算、退避、幂等、死信和恢复入口，否则削峰会把故障推迟成雪崩。</li></ul>
-<h3 id="sec-7-490" class="sub-h3">二、新人最常交学费的常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-624" class="sub-h3">二、新人最常交学费的常见失误复盘与标准排查顺序</h3>
 <p>常见问题：秒杀先写数据库再抢库存、Feed 用删除缓存假装权限即时、定时任务重复触发造成双扣、通知重试无上限放大故障，白板虽画满组件却没有容量和恢复目标。</p>
 <p>标准排查顺序：写需求与不变量 → 算 QPS、存储和带宽 → 画最小链路 → 找两个瓶颈 → 做幂等、热点和故障设计 → 定义观测与降级 → 说明演进和回滚 → 主动复述取舍。</p>
-<h3 id="sec-7-496" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-630" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>白板容量表：每个数字同时写公式、单位和假设，避免 QPS 与存储口径混乱。</li><li>故障树与恢复清单：按组件列出超时、重试、降级、备份、恢复点与演练证据。</li><li>压力与一致性校验工具：用负载回放、重复投递、乱序和断网验证幂等与收敛，而不只测正常吞吐。</li></ul>
 <p>老手口诀：需求立边界，数量级找瓶颈，不变量守底线，幂等与背压保收敛，演进可回滚。</p>
-<h3 id="sec-7-505" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-639" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>QPS</code></strong></td><td>Queries Per Second</td><td>每秒请求/查询数，衡量系统压力</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>CDN</code></strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户最近的节点加速</td></tr><tr><td><strong><code>Redis</code></strong></td><td>Remote Dictionary Server</td><td>内存超快键值库，常做缓存、限流和分布式锁</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr><tr><td><strong><code>Kafka</code></strong></td><td>Apache Kafka</td><td>高吞吐分布式消息队列，用来削峰填谷和传事件日志</td></tr></tbody></table></div>
-<h3 id="sec-7-518" class="sub-h3">精通级毕业验收项目与交付标准（大厂系统设计 10 大经典案例白板实战）</h3>
+<h3 id="sec-7-652" class="sub-h3">精通级毕业验收项目与交付标准（大厂系统设计 10 大经典案例白板实战）</h3>
 <ul><li><strong>综合实战任务</strong>：针对 2–3 类典型问题写出时间/空间复杂度分析、边界测试用例与备选方案权衡。核心检验术语：<code>QPS</code>、<code>API</code>、<code>IDE</code>、<code>CDN</code>。</li><li><strong>安全与边界红线</strong>：先写暴力正确解对照校验，再做针对性优化。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>不背模板也能画清状态转移/数据流并处理空输入、重复与规模极限</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只会背单一最优解，条件一变（内存受限/需稳定排序）就卡壳</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "sdw_cas_v1", "total": 31, "doneKey": "sdw_cas_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

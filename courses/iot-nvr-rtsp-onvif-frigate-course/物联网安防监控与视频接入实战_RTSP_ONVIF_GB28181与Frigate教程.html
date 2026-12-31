@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -601,6 +600,105 @@ action:
 <p><strong>典型误区 vs 正确做法</strong>：</p>
 <ul><li>错误做法：上线交付包里保留着真实内网密码、公网测试端口映射与未测试过的盲配 YAML。</li><li>正确做法：配置与文档全部使用 <code>&lt;USER&gt;</code> / <code>&lt;PASS&gt;</code> 占位符脱敏管理，每台相机验收完毕签署核查表。</li></ul>
 <p><strong>检查项</strong>：对照附录 B 与附录 C，完成部署前最后一轮硬件选型、网络安全与隐私边界核验。</p>
+<h4 class="sub-h4">Lv1｜零基础最小版（10 分钟跑通）</h4>
+<p>做什么：用 Python 3.12+ 做 4 路 NVR 上线前预检，校验相机都在私有监控网、IP/ID 不重复，并按主码流码率与保留天数核算磁盘是否够用。</p>
+<ol><li>建文件并确认版本：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">mkdir nvr-preflight-lab
+cd nvr-preflight-lab
+python --version</code></pre></div>
+<ol><li>保存 <code>nvr_preflight.py</code>：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from ipaddress import ip_address
+
+
+CAMERAS = [
+    {&quot;id&quot;: &quot;gate&quot;, &quot;ip&quot;: &quot;192.168.30.11&quot;},
+    {&quot;id&quot;: &quot;yard&quot;, &quot;ip&quot;: &quot;192.168.30.12&quot;},
+    {&quot;id&quot;: &quot;door&quot;, &quot;ip&quot;: &quot;192.168.30.13&quot;},
+    {&quot;id&quot;: &quot;warehouse&quot;, &quot;ip&quot;: &quot;192.168.30.14&quot;},
+]
+
+
+def validate_cameras(cameras: list[dict]) -&gt; None:
+    seen_ip = set()
+    for cam in cameras:
+        ip = ip_address(cam[&quot;ip&quot;])
+        # 摄像机只能落在私有监控网段，禁止公网地址直连
+        if not ip.is_private:
+            raise ValueError(f&quot;public camera ip: {cam[&#x27;ip&#x27;]}&quot;)
+        # 同一 IP 不能出现两次，否则 Frigate 通道会互相覆盖
+        if cam[&quot;ip&quot;] in seen_ip:
+            raise ValueError(f&quot;duplicate camera ip: {cam[&#x27;ip&#x27;]}&quot;)
+        seen_ip.add(cam[&quot;ip&quot;])
+
+
+def storage_budget(bitrate_mbps: float, days: int, disk_tb: float,
+                   overhead: float = 1.15) -&gt; tuple[float, float]:
+    # 每天容量 = 总码率 / 8 × 86400 秒，再换算成 GiB
+    raw_gb = bitrate_mbps * 86400.0 * days / 8.0 / 1024.0
+    required_gb = raw_gb * overhead
+    return required_gb, disk_tb * 1024.0 - required_gb
+
+
+validate_cameras(CAMERAS)
+required, free = storage_budget(bitrate_mbps=8.0, days=7, disk_tb=2.0)
+ok = len(CAMERAS) == 4 and free &gt; 0
+print(f&quot;cameras={len(CAMERAS)} required={required:.2f}GB &quot;
+      f&quot;free={free:.2f}GB {&#x27;PASS&#x27; if ok else &#x27;FAIL&#x27;}&quot;)</code></pre></div>
+<ol><li>运行：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">python nvr_preflight.py</code></pre></div>
+<p>预期输出：<code>cameras=4 required=679.22GB free=1368.78GB PASS</code>。4 路主码流合计 8Mbps，保留 7 天含 15% 余量约需 679GB，2TB 监控盘仍余 1.3TB。</p>
+<p>故意改错：把第三台相机 IP 改成 <code>192.168.30.11</code>，运行抛出 <code>ValueError: duplicate camera ip: 192.168.30.11</code>。原因是两路相机地址冲突，原因是预检没有提前发现重复项就会在拉流时互相覆盖；修法是给每台相机分配唯一静态地址并在 DHCP 中做绑定。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">local-ai-nvr/
+├── compose/       # MediaMTX、Frigate、Mosquitto 编排
+├── cameras/       # 每机 RTSP/ONVIF 与主副码流模板
+├── frigate/       # detect、record、motion mask 与 zone
+├── mqtt/          # ACL、账号与事件桥接
+├── storage/       # 监控盘挂载、保留策略与备份
+├── network/       # 监控 VLAN、NTP、VPN 与防火墙
+└── docs/          # 隐私标识、验收表与排障手册</code></pre></div>
+<p>职责边界：相机只接入监控 VLAN，MediaMTX 负责拉流扇出，Frigate 负责解码/检测/录像，Home Assistant 只消费 MQTT 事件；任何组件都不能把 <code>554</code> 或管理端口直接映射到公网。</p>
+<p>关键增量：存储清理先按保留期过期，再按配额删除最老的普通录像；事件片段保留更久，且不会被普通录像清理误删。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import dataclass
+
+
+@dataclass
+class Clip:
+    name: str
+    size_gb: float
+    age_days: int
+    is_event: bool
+
+
+def retention_plan(clips: list[Clip], quota_gb: float,
+                   base_days: int = 7, event_days: int = 30) -&gt; tuple[list[str], list[str]]:
+    kept: list[Clip] = []
+    deleted: list[str] = []
+    # 普通录像按7天过期，事件片段延长到30天
+    for clip in clips:
+        limit = event_days if clip.is_event else base_days
+        if clip.age_days &gt; limit:
+            deleted.append(clip.name)
+        else:
+            kept.append(clip)
+    # 超配额时先删除最老的普通录像，最后才动事件片段
+    kept.sort(key=lambda item: (item.is_event, -item.age_days))
+    while sum(item.size_gb for item in kept) &gt; quota_gb:
+        deleted.append(kept.pop(0).name)
+    return sorted(item.name for item in kept), sorted(deleted)
+
+
+clips = [
+    Clip(&quot;old-normal&quot;, 4.0, 9, False),
+    Clip(&quot;new-normal&quot;, 4.0, 2, False),
+    Clip(&quot;event-clip&quot;, 2.0, 12, True),
+]
+keep, drop = retention_plan(clips, quota_gb=5.0)
+print(f&quot;keep={keep} drop={drop}&quot;)</code></pre></div>
+<p>预期输出：<code>keep=[&#x27;event-clip&#x27;] drop=[&#x27;new-normal&#x27;, &#x27;old-normal&#x27;]</code>。配额 5GB 下事件片段 2GB 被保留，普通片段按最老优先清理；把事件标记关掉会提前删掉事件录像，修法是保留 <code>is_event</code> 优先级并在删除前写审计日志。</p>
+<h4 class="sub-h4">Lv3｜准上线加固（Production Readiness Gate）</h4>
+<ul><li>网络隔离：相机放独立监控 VLAN，禁止访问主内网与互联网，只允许 NVR 拉流和受控 NTP；关闭 UPnP、P2P、Telnet 与默认口令，路由器确认无 <code>554/80/8000</code> 公网映射，远程访问只走 VPN。</li><li>身份与密钥：每台 IPC 与 MQTT 账号独立强密码，Frigate/MediaMTX/HA 密钥放环境模板或密钥管理，仓库只提交 <code>&lt;USER&gt;</code> 占位的 <code>.env.example</code>，日志禁止打印 RTSP URL 中的密码。</li><li>隐私与合规：公共/半公共区域张贴监控提示，镜头按邻居方向设置隐私遮挡，事件片段按最短必要期限保留并定期销毁；导出视频加水印与访问审计，不把视频流接入未授权第三方云。</li><li>存储与可靠性：监控盘用 CMR 盘并监控 SMART/温度/剩余空间，UPS 防突然断电，录像配额与事件保留策略定期演练；MediaMTX 断流、Frigate 检测进程退出和相机离线都要能告警并自动重连。</li><li>媒体与 AI 管线：RTSP 拉流用 TCP，主码流录像、副码流检测，硬解与推理进程设资源上限；时间统一 NTP，检测区/motion mask 写在配置里并版本化，事件通过 MQTT 过滤和冷却防通知风暴。</li><li>发布与运维：配置、模型和容器镜像版本可回滚，升级前导出快照并抽查 24 小时回放；提供 <code>/healthz</code> 或等价健康检查，保留故障排查手册与季度回放抽检记录。</li></ul>
+<p>可测验收：① 4 路 1080p 主码流连续录像 24 小时无丢段，磁盘写入与保留清理符合配额；② 断开 1 台相机后 30 秒内产生离线告警，恢复后自动重新拉流且不重复录像。 简历写法：部署 4 路本地 AI 安防与全屋联动，MediaMTX + Frigate 连续运行 24 小时无丢段，断流 30 秒内告警并实现 7 天普通录像与 30 天事件片段分层保留。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -617,23 +715,22 @@ action:
 <p>用自己网络、模拟摄像头或自有设备，做一路 720p、一路离线测试流，不拍邻居。把摄像头/VLAN、NVR 与客户端隔离，仅开必需端口；先确认来源、时间戳、默认凭据、TLS/认证与更新，再打开短时录像，测试磁盘满、断网、时钟、回放、导出与删除。完成证据包括资产/固件清单、网络规则、录像保留、移动事件、误报样例、通知脱敏、存储满策略和恢复；若不能设置独立网段，只做离线 RTSP 样例，不把真实家庭摄像头上传云服务或做公开演示。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-7-653" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-7-784" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li><strong>采购前先核实“支持局域网 RTSP/ONVIF”</strong>，避免买回无法接入自建 NVR 的封闭云相机。</li><li><strong>主码流 <code>-c copy</code> 无损存盘 + 副码流硬解跑 AI</strong>，大幅降低算力开销、发热与硬盘成本。</li><li><strong>上线必配“断流 2 分钟告警 + 硬盘 SMART 监控”</strong>，杜绝发生事故后才发现静默停录。</li></ol>
-<h3 id="sec-7-658" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-7-789" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout">⚠️ 常见故障：误用 SMR 叠瓦盘连录两周丢帧卡死；公网开放 <code>554</code> 端口且保留弱口令遭扫描入侵；4 路 <code>4K</code> 全喂 CPU 软解导致过热降频；Docker bridge 网络下 WebRTC 因候选内网 IP 黑屏。排查顺序：① 立即关闭公网映射并改强密码；② AI 检测切回副码流并开核显硬解；③ 换 CMR 监控盘并配置断流与 SMART 告警；④ 核查 <code>webrtcAdditionalHosts</code> 与 <code>8189</code> 端口。</blockquote>
-<h3 id="sec-7-661" class="sub-h3">三、常用工具与排查顺序</h3>
+<h3 id="sec-7-792" class="sub-h3">三、常用工具与排查顺序</h3>
 <ul><li><strong>FFmpeg / <code>ffprobe</code></strong>：检验编码、帧率、音频兼容与 TCP/UDP 流健康度</li><li><strong>MediaMTX</strong>：单路拉流零开销扇出中转 + WebRTC 亚秒级预览</li><li><strong>Frigate + Home Assistant</strong>：本地隐私 AI 目标检测与联动告警</li><li><strong>ONVIF Device Manager / Wireshark</strong>：发现跨品牌设备与抓包分析 RTSP/RTP 异常</li></ul>
 <blockquote class="callout"><strong>执行流程</strong>：买前确认 RTSP/ONVIF → 相机进独立 VLAN → MediaMTX 单拉扇出 → 副码流跑 AI 主码流存盘 → 断流告警防静默失效。</blockquote>
-<h3 id="sec-7-670" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-801" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>RTSP</code></strong></td><td>Real Time Streaming Protocol</td><td>安防摄像头常用实时拉流协议</td></tr><tr><td><strong><code>ONVIF</code></strong></td><td>Open Network Video Interface Forum</td><td>不同品牌摄像头与录像机互通标准</td></tr><tr><td><strong><code>WebRTC</code></strong></td><td>Web Real-Time Communication</td><td>浏览器间超低延迟直连音视频通话技术</td></tr><tr><td><strong><code>NVR</code></strong></td><td>Network Video Recorder</td><td>网络硬盘录像机，集中录存多路监控</td></tr><tr><td><strong><code>VLAN</code></strong></td><td>Virtual Local Area Network</td><td>虚拟局域网：用软件把交换机拆成多个隔离小网段</td></tr><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>H.265</code></strong></td><td>HEVC / H.265</td><td>比 H.264 省约一半体积的 4K 常用编码</td></tr><tr><td><strong><code>UDP</code></strong></td><td>User Datagram Protocol</td><td>快速无连接协议：低延迟不保必达，适合音视频和游戏</td></tr><tr><td><strong><code>PoE</code></strong></td><td>Power over Ethernet</td><td>网线供电：一根网线同时传网和供电</td></tr><tr><td><strong><code>H.264</code></strong></td><td>AVC / H.264</td><td>兼容性最好的通用视频编码</td></tr><tr><td><strong><code>VPN</code></strong></td><td>Virtual Private Network</td><td>虚拟专用网络：在公网上拉一条加密隧道连回目标内网</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>URI</code></strong></td><td>Uniform Resource Identifier</td><td>统一资源标识符（URL 是最常见的一种）</td></tr></tbody></table></div>
-<h3 id="sec-7-690" class="sub-h3">精通级毕业验收项目与交付标准（物联网安防监控与视频接入实战：RTSP、ONVIF、GB28181、MediaMTX 与 Frigate 本地 AI（24 课 + 3 附录））</h3>
+<h3 id="sec-7-821" class="sub-h3">精通级毕业验收项目与交付标准（物联网安防监控与视频接入实战：RTSP、ONVIF、GB28181、MediaMTX 与 Frigate 本地 AI（24 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：交付一份面向真实场景的配网、自动化联动、告警与维护交付清单（含故障应急退回）。核心检验术语：<code>RTSP</code>、<code>ONVIF</code>、<code>WebRTC</code>、<code>NVR</code>。</li><li><strong>安全与边界红线</strong>：涉及摄像头/门锁严格保护家庭隐私与局域网隔离。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>非技术人员按图册可独立完成重启恢复与常见故障初步排查</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只依赖单一公网云端，断外网家里灯/门禁/监控全瘫痪</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "hw_invr_v1", "total": 25, "doneKey": "hw_invr_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

@@ -494,6 +494,164 @@ AI 应用必须把模型输出当不可信输入，RAG 在召回前按 ACL 过�
 
 最后给出已修复、已缓解、接受风险和待确认四类清单，为每项明确负责人、截止日期与复验条件。只有证据、责任和复核闭环齐全，报告才能支持上线决策，而不是停留在漏洞数量统计。
 
+
+#### Lv1｜零基础最小版（Python 3.11+）
+
+**做什么**：把白盒审查发现整理成可复现的证据台账，自动检查每条发现是否有定位证据、合成复现、最小修复与回归结果，并按风险分排序。脚本只处理本地合成数据，不连接任何真实系统。Python 3.11+ 标准库即可运行。
+
+```bash
+mkdir -p web-review && cd web-review
+python --version
+cat > finding_triage.py <<'PY'
+from dataclasses import dataclass
+
+REQUIRED = ("fid", "title", "severity", "evidence", "repro", "fix", "regression")
+SEVERITY_WEIGHT = {"critical": 4, "high": 3, "medium": 2, "low": 1}
+
+@dataclass(frozen=True)
+class Finding:
+    fid: str
+    title: str
+    severity: str
+    evidence: str
+    repro: str
+    fix: str
+    regression: str
+    residual: str
+
+def validate(finding: Finding) -> list[str]:
+    # 每条发现必须有可定位证据与回归结果，口头描述不算可审计证据
+    missing = [name for name in REQUIRED if not str(getattr(finding, name)).strip()]
+    if not finding.evidence.startswith(("file:", "config:", "log:")):
+        missing.append("evidence_not_locatable")
+    # 合成复现必须是本地只读步骤，不能指向真实生产地址或真实用户数据
+    if "prod." in finding.repro or "http://" in finding.repro:
+        missing.append("repro_scope_unsafe")
+    if not finding.regression.endswith("PASS"):
+        missing.append("regression_not_passed")
+    return missing
+
+def priority(finding: Finding) -> int:
+    # 严重度乘影响范围：跨租户或批量导出类问题权重翻倍，优先安排修复
+    scope = 2 if any(key in finding.title for key in ("跨租户", "批量导出")) else 1
+    return SEVERITY_WEIGHT[finding.severity] * scope
+
+findings = [
+    Finding("V-01", "订单详情跨租户读取", "high",
+            "file:orders/api.py:118", "本地合成账号 A 请求 B 的订单返回 200",
+            "查询强制带 tenant_id 并增加负例断言",
+            "tests/test_tenant_isolation.py::test_get_order PASS", "低：历史缓存需复核"),
+    Finding("V-02", "日志包含完整手机号", "medium",
+            "log:access.log:42", "本地 mock 请求触发日志输出",
+            "统一脱敏中间件，仅保留后四位",
+            "tests/test_log_mask.py::test_phone_masked PASS", "无"),
+    Finding("V-03", "缺少 HSTS 响应头", "low",
+            "config:nginx.conf:19", "本地 curl 仅检查跳转响应头",
+            "HTTPS 响应追加 HSTS 并设置合理 max-age",
+            "tests/test_headers.py::test_hsts PASS", "内网旧客户端观察兼容"),
+]
+
+problems = {item.fid: validate(item) for item in findings if validate(item)}
+ranked = sorted(findings, key=priority, reverse=True)
+order = ",".join(item.fid for item in ranked)
+print(
+    f"TRIAGE={'PASS' if not problems else 'FAIL'} findings={len(findings)} "
+    f"high={sum(1 for item in findings if priority(item) >= 6)} blocked={len(problems)} order={order}"
+)
+raise SystemExit(1 if problems else 0)
+PY
+python finding_triage.py
+```
+
+预期输出：
+
+```text
+TRIAGE=PASS findings=3 high=1 blocked=0 order=V-01,V-02,V-03
+```
+
+**故意改错看坑**：把 `V-01` 的 `evidence` 改成空字符串后重跑，输出变为 `TRIAGE=FAIL findings=3 high=1 blocked=1 order=...` 且退出码为 1。原因是缺少能定位到文件行的证据，他人无法复核；修法：补齐 `file:行号` 与复现步骤，再重新跑回归确认 `PASS`。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+whitebox-review-kit/
+├── scope/authorization.md          # 授权范围、环境与数据边界
+├── inventory/routes.yaml           # 入口、身份、数据与下游清单
+├── checks/authz_cases.json         # 合成账号与跨租户负例
+├── checks/headers_cases.json       # CSP/HSTS/Cookie 基线
+├── scripts/report_gate.py          # 证据字段与风险排序门禁
+├── scripts/header_audit.py         # 本地响应头基线检查
+├── evidence/                       # 脱敏请求号、日志与快照
+├── tests/                          # 修复后的自动化回归
+└── reports/                        # 给开发/管理/法务的分级摘要
+```
+
+| 分层 | 职责 | 失败边界 |
+| --- | --- | --- |
+| `scope/authorization.md` | 明确授权目标、环境与数据边界 | 超出授权范围的验证一律不执行 |
+| `scripts/report_gate.py` | 校验证据字段、风险排序与报告脱敏 | 缺证据或重复结论不得写入报告 |
+| `scripts/header_audit.py` | 本地校验 CSP、HSTS 与 Cookie 基线 | 任一弱头或缺失头未清零不得关单 |
+
+`scripts/header_audit.py` 只在本地校验合成响应头，确保修复报告中的安全头不是“口头已加”：
+
+```python
+# 本地响应头基线检查：只读取合成响应头字典，不向任何真实站点发请求
+BASELINE = {
+    "strict-transport-security": lambda value: "max-age=" in value
+    and int(value.split("max-age=")[1].split(";")[0]) >= 15552000,
+    "content-security-policy": lambda value: "default-src 'self'" in value
+    and "frame-ancestors 'none'" in value,
+    "x-content-type-options": lambda value: value.lower() == "nosniff",
+    "referrer-policy": lambda value: value in {"no-referrer", "strict-origin-when-cross-origin"},
+}
+
+def audit(headers: dict[str, str]) -> list[str]:
+    problems = []
+    # 逐项检查缺失或弱配置，避免只看单个分数漏掉关键响应头
+    for name, check in BASELINE.items():
+        value = headers.get(name)
+        if value is None:
+            problems.append(f"missing:{name}")
+        elif not check(value):
+            problems.append(f"weak:{name}")
+    # Cookie 属性单独检查，防止会话标识被脚本读取或明文传输
+    cookie = headers.get("set-cookie", "")
+    for attr in ("HttpOnly", "Secure", "SameSite=Lax"):
+        if attr not in cookie:
+            problems.append(f"cookie_missing:{attr}")
+    return problems
+
+sample_headers = {
+    "strict-transport-security": "max-age=31536000; includeSubDomains",
+    "content-security-policy": "default-src 'self'; frame-ancestors 'none'",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "set-cookie": "sid=local-demo; HttpOnly; Secure; SameSite=Lax",
+}
+issues = audit(sample_headers)
+print("HEADER_AUDIT=PASS missing=0 weak=0" if not issues else "HEADER_AUDIT=FAIL " + ",".join(issues))
+raise SystemExit(1 if issues else 0)
+```
+
+预期输出：
+
+```text
+HEADER_AUDIT=PASS missing=0 weak=0
+```
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **配置隔离**：审查环境使用独立合成账号与本地配置；真实密钥、生产连接串和用户数据不进入报告、截图或测试夹具，仓库只保留 `.env.example`。
+- [ ] **可观测**：每条发现绑定 `request_id`、文件行号、复现时间和回归结果；日志摘录前先脱敏手机号、邮箱、令牌与 Cookie，审计记录保留操作者与复核人。
+- [ ] **稳定性**：复现脚本设置超时与只读开关，不执行破坏性写操作；数据修复先在备份副本演练并限定批次，确认可回滚后再进入人工审批。
+- [ ] **安全底线**：严格限定在本人编写或书面授权的本地靶场，不做未授权扫描；报告用合成数据，不粘贴真实凭据，不把猜测夸大成漏洞。
+- [ ] **交付与回滚**：报告按“已修复、已缓解、接受风险、待确认”四类列出负责人、截止日期与复验条件；上线失败时可回退上一版配置与代码。
+- [ ] **CI 门禁**：把授权范围检查、证据字段完整性、响应头基线与跨租户负例接入流水线，任一关键证据缺失或回归失败即阻断合并。
+
+**可测验收**：① 将任意高风险发现的证据字段置空，`report_gate` 必须返回非零并指出缺失字段；② 在合成响应头中移除 HSTS、放宽 CSP 并去掉 Cookie 的 Secure 属性，`header_audit` 稳定报告 3 项问题且不改动任何真实服务。
+
+简历量化表述：交付 1 套可复现白盒审查包，覆盖 3 类高危发现与自动化回归，使证据缺失与弱响应头在上线前 100% 被门禁拦截。
+
 ## 附录与自测
 
 ### 附录 A：官方资料与上线检查矩阵 `【核心必学】`

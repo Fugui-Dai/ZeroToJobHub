@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -524,6 +523,111 @@ linux:
 <ul><li><strong>本地滚动日志</strong>：按天/按大小切分（如单文件 10 MB、最多保留 5 份），严禁无限追加撑满用户 C 盘。</li><li><strong>一键导出脱敏诊断包</strong>：仅打包应用版本、OS 版本、WebView 版本、最近错误日志摘要；导出前正则脱敏用户名、路径中的敏感标识、Token 与业务正文，且<strong>仅在用户明确点击时上传或保存</strong>。</li><li><strong>隐私政策与卸载清理</strong>：提供清晰的本地数据目录说明与彻底退出/卸载选项；严禁隐藏进程驻留、严禁静默修改系统启动项或挟持文件关联。</li></ul>
 <blockquote class="callout callout-warning"><strong>生产避坑</strong>：Electron 默认未捕获异常会导致弹窗卡死或白屏；在主进程入口注册 <code>process.on(&#x27;uncaughtException&#x27;)</code> 与渲染进程 <code>render-process-gone</code> 事件，记录日志后引导用户安全重启或导出诊断报告。</blockquote>
 <hr />
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：做一个本地笔记桌面端的 IPC 安全内核：只允许白名单命令，拒绝目录穿越与畸形输入，并给出 Tauri 2 的落盘命令骨架。</p>
+<p><strong>Lv1｜零基础最小版（Node 24 LTS 主机验证 + Electron/Tauri 2 工程；本机无 Rust/Cargo，Tauri 未实机编译）</strong></p>
+<ol><li><strong>建目录与最低版本</strong>：准备 Node 24 LTS；开发桌面壳另装官方 Rust stable 与 Tauri 2 CLI。执行：</li></ol>
+<ul><li>Windows PowerShell：<code>New-Item -ItemType Directory -Force desktop-ipc; Set-Location desktop-ipc</code></li><li>macOS/Linux：<code>mkdir -p desktop-ipc &amp;&amp; cd desktop-ipc</code></li></ul>
+<ol><li><strong>写入完整代码</strong>：保存为 <code>ipc_guard.mts</code>，以下 51 行先在主机验证 Renderer 到主进程的白名单边界：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">typescript</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-typescript">import assert from &#x27;node:assert/strict&#x27;;
+import { resolve, sep } from &#x27;node:path&#x27;;
+
+type SaveNote = { title: string; body: string };
+const ROOT = resolve(&#x27;notes&#x27;);
+const allowedCommands = new Set([&#x27;note:save&#x27;, &#x27;note:read&#x27;]);
+
+function cleanPath(title: string): string {
+  // resolve 后必须仍在 notes 根目录，不能只做字符串 startsWith。
+  const target = resolve(ROOT, title + &#x27;.json&#x27;);
+  if (!target.startsWith(ROOT + sep)) throw new Error(&#x27;E_PATH&#x27;);
+  return target;
+}
+
+function validate(raw: unknown): SaveNote {
+  if (typeof raw !== &#x27;object&#x27; || raw === null) throw new Error(&#x27;E_SCHEMA&#x27;);
+  const value = raw as Partial&lt;SaveNote&gt;;
+  if (typeof value.title !== &#x27;string&#x27; || !/^[a-z0-9-]{1,40}$/.test(value.title)) {
+    throw new Error(&#x27;E_SCHEMA&#x27;);
+  }
+  if (typeof value.body !== &#x27;string&#x27; || value.body.length &gt; 10_000) {
+    throw new Error(&#x27;E_SCHEMA&#x27;);
+  }
+  return { title: value.title, body: value.body };
+}
+
+function invoke(cmd: string, raw: unknown): { path: string; note: SaveNote } {
+  // IPC 入口先验命令白名单，任何 Renderer 都不能临时申请浏览器未声明能力。
+  if (!allowedCommands.has(cmd)) throw new Error(&#x27;E_IPC_DENIED&#x27;);
+  const note = validate(raw);
+  return { path: cleanPath(note.title), note };
+}
+
+let blocked = 0;
+function expectError(action: () =&gt; unknown, code: string): void {
+  try {
+    action();
+  } catch (error) {
+    assert.equal((error as Error).message, code);
+    blocked++;
+    return;
+  }
+  throw new Error(`expected ${code}`);
+}
+
+const accepted = invoke(&#x27;note:save&#x27;, { title: &#x27;note-1&#x27;, body: &#x27;离线笔记&#x27; });
+expectError(() =&gt; invoke(&#x27;fs:read&#x27;, &#x27;/etc/passwd&#x27;), &#x27;E_IPC_DENIED&#x27;);
+expectError(() =&gt; cleanPath(&#x27;../secret&#x27;), &#x27;E_PATH&#x27;);
+expectError(() =&gt; invoke(&#x27;note:save&#x27;, { title: &#x27;&#x27;, body: &#x27;x&#x27; }), &#x27;E_SCHEMA&#x27;);
+expectError(() =&gt; invoke(&#x27;note:save&#x27;, { title: &#x27;note-1&#x27;, body: &#x27;x&#x27;.repeat(10001) }), &#x27;E_SCHEMA&#x27;);
+const escaped = !accepted.path.startsWith(ROOT + sep);
+console.log(`allowed=${accepted.note.title} blocked=${blocked} escaped=${escaped}`);</code></pre></div>
+<ol><li><strong>运行命令与预期输出</strong>：执行 <code>node ipc_guard.mts</code>，预期输出：</li></ol>
+<p><code>allowed=note-1 blocked=4 escaped=false</code></p>
+<ol><li><strong>真实报错与修法</strong>：若错误暴露 <code>Error: E_IPC_DENIED</code> 并伴随 <code>fs:read</code> 调用，说明 Renderer 试图访问裸文件系统接口；修法是一行从 preload 删除 <code>/etc/passwd</code> 所属的通用 <code>fs:read</code> 通道，只保留声明式白名单命令与 Schema 校验。</li></ol>
+<p><strong>Lv2｜进阶升级（Tauri 2 command + 应用沙箱目录 + 标准分层）</strong></p>
+<p>目录树（≤72 列）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">tauri-notes/
+├── src/renderer/{App.tsx,api.ts}
+├── src-tauri/src/{lib.rs,commands/note.rs,fs/guard.rs}
+├── src-tauri/Cargo.toml
+├── src-tauri/tauri.conf.json
+├── src-tauri/capabilities/default.json
+├── migrations/001_notes.sql
+├── release/{signing.README.md,rollback.json}
+└── .github/workflows/desktop-release.yml</code></pre></div>
+<p>在 <code>src-tauri/src/commands/note.rs</code> 增加 30 行，用 <code>app_data_dir</code> 和字符白名单完成落盘：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">rust</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-rust">use tauri::Manager;
+
+#[derive(serde::Deserialize)]
+struct SaveNote {
+    title: String,
+    body: String,
+}
+
+#[tauri::command]
+fn save_note(app: tauri::AppHandle, input: SaveNote) -&gt; Result&lt;String, String&gt; {
+    // 入参先限长，避免超大正文拖垮 WebView 与磁盘。
+    if input.title.is_empty() || input.title.len() &gt; 80 || input.body.len() &gt; 100_000 {
+        return Err(&quot;E_SCHEMA&quot;.into());
+    }
+    let root = app.path().app_data_dir().map_err(|_| &quot;E_PATH&quot;)?;
+    std::fs::create_dir_all(&amp;root).map_err(|_| &quot;E_IO&quot;)?;
+    // 白名单校验必须“拒绝”非法字符；过滤后继续会把 ../../secret 静默改成 secret。
+    if !input
+        .title
+        .chars()
+        .all(|ch| ch.is_ascii_alphanumeric() || ch == &#x27;-&#x27;)
+    {
+        return Err(&quot;E_PATH&quot;.into());
+    }
+    let path = root.join(format!(&quot;{}.json&quot;, input.title));
+    let bytes = serde_json::to_vec(&amp;input).map_err(|_| &quot;E_JSON&quot;)?;
+    std::fs::write(&amp;path, bytes).map_err(|_| &quot;E_IO&quot;)?;
+    Ok(path.to_string_lossy().into_owned())
+}</code></pre></div>
+<p>预期接入后 <code>cargo tauri build</code> 生成签名包并输出 <code>Built application at &lt;OUTPUT_PATH&gt;</code>；本机无 Rust/Cargo 与图形桌面环境，未实机编译。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li><strong>配置与密钥</strong>：签名私钥、公证书口令与更新源 Token 放 CI Secret，仓库只留 <code>.env.example</code> 与权限模板，源码零密钥，Tauri capability 按窗口最小授权。</li><li><strong>日志、追踪与健康</strong>：结构化日志带 <code>trace_id/command/duration_ms</code>，笔记标题与路径脱敏；<code>app_health</code> 命令检查数据库可写、schema 版本和磁盘余量。</li><li><strong>稳定性</strong>：保存写临时文件后原子重命名，按笔记 id 幂等；网络同步 3 秒超时、指数退避；退出事件先落盘并释放数据库锁，避免半写文件。</li><li><strong>进程与请求安全</strong>：Electron 强制 <code>contextIsolation=true</code>、<code>nodeIntegration=false</code>、CSP 禁 <code>unsafe-eval</code>；Tauri 只暴露命令白名单，禁用任意路径与 shell 权限。</li><li><strong>CI 与回滚</strong>：CI 跑 Node 安全用例、Rust clippy、签名及 SBOM 校验；保留上一版安装包与数据库迁移回滚脚本，签名失败禁止发布。</li><li><strong>可测验收</strong>：<code>contextIsolation=true</code>、CSP 无 <code>unsafe-eval</code>、路径穿越请求 100% 拒绝；安装包签名校验通过，冷启动与安装包体积达门槛。</li><li><strong>简历句</strong>：完成 Tauri 笔记应用，安全用例 3/3、路径穿越 0 通过，安装包不超过 20MB、冷启动不超过 800ms。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
@@ -552,16 +656,15 @@ linux:
 <p>&lt;p&gt;先校验签名与来源，保留失败回退；写入和重启不能在文档保存一半时强行进行，必要时先提示关闭或延迟安装。&lt;/p&gt;</p>
 </div></details>
 </div></article>
-<h3 id="sec-6-698" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-826" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>CSP</code></strong></td><td>Content Security Policy</td><td>网页安全响应头，限制页面只能加载可信来源资源</td></tr><tr><td><strong><code>WAL</code></strong></td><td>Write-Ahead Logging</td><td>预写日志：改数据前先写顺序日志，防断电丢数据</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>XSS</code></strong></td><td>Cross-Site Scripting</td><td>跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作</td></tr><tr><td><strong><code>WebGL</code></strong></td><td>Web Graphics Library</td><td>浏览器调显卡画 3D 的标准接口</td></tr><tr><td><strong><code>MVP</code></strong></td><td>Minimum Viable Product</td><td>最小可行产品：花最少成本先做出核心能用版本去验证</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>DOM</code></strong></td><td>Document Object Model</td><td>浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr><tr><td><strong><code>SQLite</code></strong></td><td>SQLite</td><td>免装服务器的单文件轻型数据库</td></tr><tr><td><strong><code>SQL</code></strong></td><td>Structured Query Language</td><td>结构化查询语言：跟关系型数据库查数改数的通用语言</td></tr><tr><td><strong><code>Git</code></strong></td><td>Git</td><td>分布式版本控制工具：记录代码历史、支持分支协作和回滚</td></tr></tbody></table></div>
-<h3 id="sec-6-718" class="sub-h3">精通级毕业验收项目与交付标准（Electron / Tauri 2 跨平台桌面开发：架构、IPC 安全、原生能力与打包签名（28 课 + 3 附录））</h3>
+<h3 id="sec-6-846" class="sub-h3">精通级毕业验收项目与交付标准（Electron / Tauri 2 跨平台桌面开发：架构、IPC 安全、原生能力与打包签名（28 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次工程化构建优化：含类型校验、打包分析、首屏指标与自动化回归脚本。核心检验术语：<code>CSP</code>、<code>WAL</code>、<code>IDE</code>、<code>API</code>。</li><li><strong>安全与边界红线</strong>：锁死依赖版本并核验生产产物不含源码映射敏感信息。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>产出优化前后对比数据（包体积/LCP/INP 或用例通过率）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>盲目装一堆插件却说不清哪项改动真正降低了体积或耗时</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "fe_desktp_v1", "total": 29, "doneKey": "fe_desktp_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

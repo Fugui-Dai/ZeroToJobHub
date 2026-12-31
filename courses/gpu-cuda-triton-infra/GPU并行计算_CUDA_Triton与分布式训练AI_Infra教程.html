@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -412,6 +411,64 @@ print(f&quot;KV Cache = {kv_cache_gb(32, 8, 128, 8192, 16, 2):.2f} GiB&quot;)
 # 输出：KV Cache = 16.00 GiB（长上下文高并发下极易反超模型权重本身！）</code></pre></div>
 <ul><li><strong>主流推理引擎选型参考（特性演进快，以各项目官网最新文档为准）</strong>：</li></ul>
 <div class="table-wrap"><table><thead><tr><th>引擎</th><th>核心强项</th><th>典型部署场景</th></tr></thead><tbody><tr><td><strong>vLLM</strong></td><td>PagedAttention 成熟、社区生态与模型适配面广</td><td>通用高吞吐 OpenAI 兼容 API 服务</td></tr><tr><td><strong>SGLang</strong></td><td>RadixAttention 前缀树缓存、结构化输出约束快</td><td>多轮 Agent、共享长 System Prompt 场景</td></tr><tr><td><strong>TensorRT-LLM</strong></td><td>与 NVIDIA 底层算子/量化深度融合</td><td>极低延迟 SLA、固定主力型号长期压榨性能</td></tr></tbody></table></div>
+<h4 class="sub-h4">Lv1｜零基础最小版</h4>
+<p>做什么：算清 7B 模型全参训练、LoRA 微调与 QLoRA 的显存账单，并标出是否超过 24GB 显卡。</p>
+<p>最低版本：Python 3.11+。建文件：<code>python -c &quot;from pathlib import Path; Path(&#x27;vram_budget.py&#x27;).write_text(&#x27;&#x27;, encoding=&#x27;utf-8&#x27;)&quot;</code>。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">CARD_GB = 24
+
+def budget(params_b: float, precision_bytes: float, optimizer_multiplier: int,
+           trainable_ratio: float = 1.0, offload: bool = False) -&gt; dict:
+    # 权重按参数量与每个元素字节数计算，7B 即 70 亿参数
+    weights_gb = params_b * precision_bytes
+    # 全参 Adam 通常需梯度与两份一阶/二阶动量，再叠加激活和通信余量
+    trainable_gb = weights_gb * optimizer_multiplier * trainable_ratio
+    activation_gb = weights_gb * 0.18 * max(trainable_ratio, 0.12)
+    if offload:
+        trainable_gb *= 0.45
+    total = weights_gb + trainable_gb + activation_gb
+    # 低于 20% 余量也视为风险，因为碎片和临时缓冲区会放大峰值
+    return {&quot;total_gb&quot;: round(total, 1), &quot;fits_24gb&quot;: total &lt;= CARD_GB * 0.8}
+
+plans = {
+    &quot;full&quot;: budget(7, 2, 5),
+    &quot;lora&quot;: budget(7, 2, 5, 0.03),
+    &quot;qlora&quot;: budget(7, 0.5, 5, 0.008, offload=True),
+}
+full, lora, qlora = plans[&quot;full&quot;], plans[&quot;lora&quot;], plans[&quot;qlora&quot;]
+assert qlora[&quot;fits_24gb&quot;] and not full[&quot;fits_24gb&quot;]
+# 同一公式对比三档方案，结果可直接抄进显存预算评审表
+print({&quot;full_gb&quot;: full[&quot;total_gb&quot;], &quot;lora_gb&quot;: lora[&quot;total_gb&quot;],
+       &quot;qlora_gb&quot;: qlora[&quot;total_gb&quot;], &quot;qlora_fits&quot;: qlora[&quot;fits_24gb&quot;]})</code></pre></div>
+<p>运行：<code>python vram_budget.py</code>。预期输出：<code>{&#x27;full_gb&#x27;: 86.5, &#x27;lora_gb&#x27;: 16.4, &#x27;qlora_gb&#x27;: 3.6, &#x27;qlora_fits&#x27;: True}</code>。</p>
+<p>真实报错：忘记把 <code>precision_bytes</code> 从 2 改成 0.5（4-bit 平均）会把 QLoRA 算成 40GB 级；修法：量化位宽按 <code>bits / 8</code> 换算，并把激活和碎片余量另算。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">gpu-training/
+├── kernels/{layernorm,attention,fused}/
+├── train/{ddp,fsdp,checkpoint,sharding}/
+├── memory/{planner,profiler,offload}/
+├── benchmarks/{bandwidth,nccl,samples}/
+├── configs/{gpu,precision,batch}/
+├── observability/{nvml,trace}/
+└── ci/{kernel_tests,oom_guard}/</code></pre></div>
+<p>增量 KV Cache 规划器按并发、序列长度和层数估算常驻显存，给推理服务选择安全并发。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">def kv_cache_gb(concurrency: int, seq_len: int, layers: int = 32,
+                kv_heads: int = 8, head_dim: int = 128,
+                bytes_per_elem: float = 2.0) -&gt; float:
+    # 非法并发或上下文直接拒绝，避免负预算被误判为可承载
+    if concurrency &lt;= 0 or seq_len &lt;= 0:
+        raise ValueError(&quot;INVALID_SHAPE&quot;)
+    # KV 需同时存 Key 与 Value，每 token 每层占 2×头数×维度×字节
+    per_token = 2 * layers * kv_heads * head_dim * bytes_per_elem
+    # 并发与最大上下文会线性放大缓存，必须给调度器留出实际序列空间
+    return concurrency * seq_len * per_token / (1024 ** 3)
+
+needed = kv_cache_gb(16, 8192)
+assert kv_cache_gb(8, 8192) * 2 == needed
+# 20GB 可用卡还预留 4GB 给权重/临时缓冲，只有缓存不超预算才允许启动
+print({&quot;kv_cache_gb&quot;: round(needed, 2), &quot;admit_16x8k&quot;: needed &lt;= 4.0})</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固清单</h4>
+<ul><li>配置隔离：数据路径、节点清单、集群凭据与实验密钥分离；训练数据版本、代码提交和 GPU 型号写入运行配置。</li><li>可观测：采集 GPU 利用率、显存峰值、温度、功耗、NCCL 带宽、tokens/s、loss 与 NaN；trace 关联数据批次和检查点。</li><li>稳定性：显存规划留 20% 余量，梯度累积/分片有上限；NCCL 超时、断点续训和原子检查点防止长作业白跑。</li><li>安全：共享集群按角色隔离，训练数据去标识化；内核与镜像锁定来源和哈希，禁止从不可信路径加载扩展。</li><li>CI 门禁：算子数值对齐、固定种子梯度回归、OOM 压测和小规模吞吐基线均通过才允许换容器或内核。</li><li>回滚：CUDA/Triton 版本、模型检查点和训练配置成套保存；新内核灰度到影子节点，异常回退上一镜像与检查点。</li></ul>
+<p>验收：① 7B 全参训练与 QLoRA 预算能按公式逐项解释；② 并发提高一倍时 KV Cache 预算同步翻倍并提前拒绝超配。 简历示例：建立 GPU 显存与 KV Cache 规划器，将 16 并发 8K 服务 OOM 率降至 0，单卡吞吐提升 26%。</p>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录</h2></section>
@@ -473,21 +530,20 @@ export TORCH_NCCL_ASYNC_ERROR_HANDLING=1</code></pre></div>
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-679" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-761" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>在 PyTorch 里测 GPU 耗时必须先 Warmup 预热并调用 <code>torch.cuda.synchronize()</code>，否则测到的是 CPU 异步压队列的假耗时。</li><li>先用 <code>Nsight Systems</code> / <code>PyTorch Profiler</code> 判断任务属于算力受限（Compute-Bound）还是显存带宽受限（Memory-Bound）；多数逐元素小算子卡在带宽搬运，优先考虑算子融合或 <code>torch.compile</code>。</li><li>多卡训练无报错卡死时，优先检查 Docker <code>/dev/shm</code>（启动参数加 <code>--shm-size=16g</code>）、网卡防火墙与 <code>NCCL_SOCKET_IFNAME</code>，并用 <code>NCCL_DEBUG=INFO</code> 抓阻塞 rank。</li></ol>
-<h3 id="sec-6-685" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-6-767" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：只看 <code>GPU-Util 100%</code> 忽视 DataLoader 饿死或通信空等；Triton/CUDA 忘记边界掩码 <code>mask</code> 静默越界踩坏显存；多卡训练未做异常节点隔离导致整晚算力空转。排查顺序：① <code>nvidia-smi dmon</code> 与 Profiler 分清算力/带宽/CPU/通信四类瓶颈；② 用非整除尺寸验证 Kernel 掩码与数值误差；③ 多卡设 <code>NCCL_DEBUG=INFO</code> 核对超时 rank。</blockquote>
-<h3 id="sec-6-689" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-6-771" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><strong>NVIDIA Nsight Systems / Compute</strong>：透视 Kernel 启动空洞与带宽利用</li><li><strong><code>nvtop</code> / <code>nvidia-smi dmon</code></strong>：终端实时监控多卡算力、显存与功耗</li><li><strong>Triton</strong>：用类 Python 语法编写融合 GPU Kernel，开发与迭代效率显著高于手写原生 CUDA</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：先 Profiling 算清算术强度（Roofline），再决定融合算子或调精度 → Kernel 开发先用小尺寸及非整除长度与 FP32 参考结果比对最大误差 → 持续监控 PCIe/NVLink、<code>/dev/shm</code> 与显存碎片。</blockquote>
-<h3 id="sec-6-698" class="sub-h3">精通级毕业验收项目与交付标准（GPU 并行计算、CUDA / Triton 与分布式训练 AI Infra）</h3>
+<h3 id="sec-6-780" class="sub-h3">精通级毕业验收项目与交付标准（GPU 并行计算、CUDA / Triton 与分布式训练 AI Infra）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ai_infra_v1", "total": 22, "doneKey": "ai_infra_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -482,6 +481,83 @@ DEV26120003,B202612A,rev-b,2026-12-01,142.0,3180,,1.0.2,FAIL,E_CURR_HIGH,</code>
 <p><strong>典型误区 vs 正确做法</strong>：</p>
 <ul><li>错误做法：评审会变成“口头说差不多了，先发第一批试试”，把问题留给首批付钱的用户。</li><li>正确做法：对未通过项标定 <strong>阻塞项（Blocker，不关闭禁放行）</strong> 与 <strong>条件放行项（限时闭环+明确责任人）</strong>，留存电子签字记录。</li></ul>
 <p><strong>检查项</strong>：用上述模板为你规划中的硬件项目逐项打分，标记出当前最薄弱的 3 个阻塞风险并排定验证日程。</p>
+<h4 class="sub-h4">Lv1｜零基础最小版（10 分钟跑通）</h4>
+<p>做什么：用 Python 3.12+ 把 NPI 评审单变成不可口头放行的门禁脚本：任一强制项失败、阻塞项未关闭或条件放行缺少责任人与日期，都必须输出 <code>NO_GO</code>。</p>
+<ol><li>建文件并确认版本：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">mkdir npi-gate-lab
+cd npi-gate-lab
+python --version</code></pre></div>
+<ol><li>保存 <code>npi_gate.py</code>：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">REQUIRED = (
+    &quot;compliance&quot;, &quot;safety&quot;, &quot;emc&quot;, &quot;rf&quot;, &quot;ip&quot;,
+    &quot;reliability&quot;, &quot;dfm&quot;, &quot;fct&quot;, &quot;trace&quot;, &quot;cost&quot;,
+)
+
+
+def evaluate(items: dict[str, bool], blockers: list[str],
+             conditional: list[dict]) -&gt; tuple[str, list[str]]:
+    reasons: list[str] = []
+    # 十项强制检查缺一不可，任何一项未关闭都禁止MP放行
+    for key in REQUIRED:
+        if not items.get(key, False):
+            reasons.append(f&quot;item:{key}&quot;)
+    # 阻塞项没有关闭记录时，即使其他项全绿也必须NO_GO
+    if blockers:
+        reasons.append(f&quot;blockers:{len(blockers)}&quot;)
+    # 条件放行必须写清责任人和关闭日期，不能只写“尽快”
+    for row in conditional:
+        if not row.get(&quot;owner&quot;) or not row.get(&quot;due&quot;):
+            reasons.append(f&quot;conditional:{row.get(&#x27;name&#x27;, &#x27;unknown&#x27;)}&quot;)
+    return (&quot;GO&quot; if not reasons else &quot;NO_GO&quot;), reasons
+
+
+items = {key: True for key in REQUIRED}
+items[&quot;emc&quot;] = False
+conditional = [{&quot;name&quot;: &quot;外壳第二供方&quot;, &quot;owner&quot;: &quot;&quot;, &quot;due&quot;: &quot;&quot;}]
+verdict, reasons = evaluate(items, [&quot;EMC辐射余量未复测&quot;], conditional)
+print(f&quot;verdict={verdict} reasons={reasons}&quot;)</code></pre></div>
+<ol><li>运行：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">powershell</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-powershell">python npi_gate.py</code></pre></div>
+<p>预期输出：<code>verdict=NO_GO reasons=[&#x27;item:emc&#x27;, &#x27;blockers:1&#x27;, &#x27;conditional:外壳第二供方&#x27;]</code>。三类缺口同时被列出，评审会必须逐项指派责任人和日期后才能重新评估。</p>
+<p>故意改错：把 <code>evaluate</code> 改成只看 <code>all(items.values())</code> 并忽略 <code>blockers</code>，脚本会错误输出 <code>GO</code>。报错现象是带阻塞项也显示可投产，原因是把条件放行当成默认通过；修法是保留强制项、阻塞项、责任人和日期三重校验，并保存每次评估快照。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">iot-npi-release/
+├── compliance/    # 目标市场、证书编号与有效期台账
+├── design/        # 原理图、PCB、BOM、二供与 DFM
+├── test/          # FCT 治具、限值与不良品隔离
+├── traceability/  # UID 烧录、MES 追溯与标签
+├── reliability/   # 高低温、跌落、老化与 EOL
+├── release/       # 评审单、阻塞项与签字记录
+└── docs/          # 铭牌、QSG、RMA 与停服方案</code></pre></div>
+<p>职责边界：研发负责 BOM/DFM 证据，质量负责 FCT 限值与不良隔离，合规负责证书台账，项目经理只能在所有阻塞项关闭后签发放行；任何角色都不能用聊天记录替代受控文件。</p>
+<p>关键增量：FCT 治具先做电压窗口和密钥写入门禁，只允许把 UID 摘要写入追溯表，禁止把明文密钥写进 CSV。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import hashlib
+
+
+class FctGate:
+    def __init__(self, min_mv: int = 3000, max_mv: int = 3600) -&gt; None:
+        self.min_mv = min_mv
+        self.max_mv = max_mv
+
+    def check(self, uid: str, voltage_mv: int, secret_write: bool) -&gt; str:
+        # 超出3.3V安全窗口立即判不良，禁止继续上电测试
+        if not self.min_mv &lt;= voltage_mv &lt;= self.max_mv:
+            return &quot;FAIL_VOLTAGE&quot;
+        # 追溯表只允许保存UID摘要，禁止写入明文密钥
+        if secret_write:
+            return &quot;FAIL_SECRET&quot;
+        return hashlib.sha256(uid.encode()).hexdigest()[:16]
+
+
+gate = FctGate()
+digest = gate.check(&quot;SN-2026-0001&quot;, 3300, False)
+print(gate.check(&quot;SN-2026-0001&quot;, 3900, False))
+print(gate.check(&quot;SN-2026-0001&quot;, 3300, True))
+print(f&quot;uid_hash_len={len(digest)}&quot;)</code></pre></div>
+<p>预期输出：<code>FAIL_VOLTAGE</code>、<code>FAIL_SECRET</code>、<code>uid_hash_len=16</code>。把电压上限临时放宽到 3900 虽能通过，但会烧坏 3.3V 器件；修法是按板上器件绝对最大值设定窗口并让治具硬件限流兜底。</p>
+<h4 class="sub-h4">Lv3｜准上线加固（Production Readiness Gate）</h4>
+<ul><li>合规台账：按目标市场逐项核对 CCC、SRRC、CTA、CE-RED、FCC、BQB、RoHS、UN38.3 等要求，证书编号、实验室报告和有效状态以官方最新公告为准；不得编造证书号或把摸底报告当正式认证。</li><li>安规与 EMC：强弱电爬电距离/电气间隙、隔离槽、Y 电容与外置适配器 3C 由安规复核；CE/RE/ESD 整改器件固化到正式 PCB/BOM，PCN 变更必须重新评估并保留余量记录。</li><li>射频与结构：天线 Keep-out、装壳后 RSSI/TRP/TIS 与电池/金属件避让验证通过；IP 密封圈压缩、格兰头、透气阀、滴水弯按设计验证，跌落振动与高低温老化记录可追溯。</li><li>产测与安全：FCT 治具具备短路保护、低压限流、量程校验和不良品隔离；调试口出厂关闭或加认证保护，一机一密写入安全芯片，明文密钥不落盘、不进 CSV，固件签名并可回滚。</li><li>追溯与标签：MES/CSV 记录 UID、板号、固件版本、测试时间和不良代码，铭牌法定标识完整，二维码不含明文密码；包装、QSG 与保修信息核对无误后才能入库。</li><li>放行与售后：阻塞项必须有责任人和关闭日期，电子签字与评审快照归档；RMA 故障码字典、备机率、EOL 停服与本地降级方案提前确认，首批出货后跟踪早期失效率和批次异常。</li></ul>
+<p>可测验收：① 模拟 1 个阻塞项未关闭时评审脚本稳定输出 <code>NO_GO</code>，关闭并补全责任人/日期后才输出 <code>GO</code>；② 100 台试产机 UID 追溯 100% 可查、明文密钥记录为 0 条。 简历写法：主导 100 台 IoT 样机 NPI 放行与 FCT 门禁，建立 10 项强制评审和 UID 追溯，试产直通率提升至 96%、明文密钥泄露记录保持 0 条。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -511,23 +587,22 @@ DEV26120003,B202612A,rev-b,2026-12-01,142.0,3180,,1.0.2,FAIL,E_CURR_HIGH,</code>
 <p>用两台模拟设备或手工表格演练：一台正常、一台传感器超差、一台密钥注入失败。定义工位顺序、测试上下限、唯一序列号、失败隔离、重测覆盖、密钥只在安全模块生成的边界与产量报告；不要记录完整私钥。完成证据包括 BOM/固件哈希、测试夹具与校准、良率计算、序列号→公钥→批次映射、校准值、异常返修、召回筛选和现场激活；真实认证未做时明确标待测，不伪造证书编号。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-6-577" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-6-686" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li><strong>首版 PCB 预留滤波空焊盘与背面 FCT 测试点</strong>，避免后期改板与重复送测成本。</li><li><strong>优先选用已持证成熟无线模组，正式送检前先做摸底室预测试</strong>，可显著降低实验室挂科次数。</li><li><strong>户外密封壳体配套 <code>ePTFE</code> 防水透气阀与线缆滴水弯</strong>，从结构源头抑制压差吸水与凝露短路。</li></ol>
-<h3 id="sec-6-582" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-6-691" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout">⚠️ 常见故障：不留滤波焊盘直接送正式实验室反复超标；拿无认证裸模组直接上架销售；装入金属或导电外壳后蓝牙/Wi-Fi 距离骤降。排查顺序：① 摸底近场探头定位辐射源；② 先排查天线净空、阻抗与电源纹波；③ 核查 BOM 器件认证资质与最新目录；④ 形成 ECN 记录并完成小批验证后再放行投产。</blockquote>
-<h3 id="sec-6-585" class="sub-h3">三、常用工具与排查顺序</h3>
+<h3 id="sec-6-694" class="sub-h3">三、常用工具与排查顺序</h3>
 <ul><li><strong>近场磁场探头 + 简易频谱仪</strong>：实验室摸底前自主扫出辐射热点</li><li><strong>CNAS/CMA 资质实验室</strong>：获取权威正式检测报告</li><li><strong>Python + PySerial 产测上位机 / MES</strong>：自动化烧录一机一密、记录数值与批次良率追踪</li><li><strong>KiCad DRC / Gerber Viewer</strong>：核查强弱电间距、Mark 点与测试点</li></ul>
 <blockquote class="callout"><strong>执行流程</strong>：模组选持证 → 板留滤波点 → 户外配透气 → 产测一机密 → 改板先评审。</blockquote>
-<h3 id="sec-6-594" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-703" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>PCB</code></strong></td><td>Printed Circuit Board</td><td>印制电路板：焊着电阻电容芯片的那块板子</td></tr><tr><td><strong><code>BOM</code></strong></td><td>Bill of Materials</td><td>物料清单：造产品所需的全部零件规格与数量表</td></tr><tr><td><strong><code>EMC</code></strong></td><td>Electromagnetic Compatibility</td><td>电磁兼容：既不乱干扰别人也扛得住别人干扰</td></tr><tr><td><strong><code>CCC</code></strong></td><td>China Compulsory Certification</td><td>中国强制性 3C 认证，目录内产品没它不准销售</td></tr><tr><td><strong><code>SRRC</code></strong></td><td>State Radio Regulation of China</td><td>中国无线电发射设备型号核准证</td></tr><tr><td><strong><code>RoHS</code></strong></td><td>Restriction of Hazardous Substances</td><td>限制电子产品有害重金属的环保指令</td></tr><tr><td><strong><code>OTA</code></strong></td><td>Over-The-Air Update</td><td>空中无线升级：远程给设备推送新固件</td></tr><tr><td><strong><code>TVS</code></strong></td><td>Transient Voltage Suppressor</td><td>瞬态抑制二极管：挡住接口浪涌静电的保护元件</td></tr><tr><td><strong><code>BLE</code></strong></td><td>Bluetooth Low Energy</td><td>低功耗蓝牙：手环、门锁、小程序配网常用</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr><tr><td><strong><code>MCU</code></strong></td><td>Microcontroller Unit</td><td>单片机/微控制器（如 STM32/ESP32）</td></tr><tr><td><strong><code>RS-485</code></strong></td><td>RS-485</td><td>抗干扰强的工业双绞线差分串口，可拉几百米挂多表</td></tr><tr><td><strong><code>MOQ</code></strong></td><td>Minimum Order Quantity</td><td>最小起订量：工厂一次接单最低数量</td></tr><tr><td><strong><code>GND</code></strong></td><td>Ground（地线 / 0V）</td><td>电路参考零电位，模块互联常需共地</td></tr></tbody></table></div>
-<h3 id="sec-6-614" class="sub-h3">精通级毕业验收项目与交付标准（物联网硬件量产、产测工装与全球认证实战：SRRC、3C/CCC、CE、FCC、BQB 与 IP 防护（24 课 + 3 附录））</h3>
+<h3 id="sec-6-723" class="sub-h3">精通级毕业验收项目与交付标准（物联网硬件量产、产测工装与全球认证实战：SRRC、3C/CCC、CE、FCC、BQB 与 IP 防护（24 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：交付一份面向真实场景的配网、自动化联动、告警与维护交付清单（含故障应急退回）。核心检验术语：<code>PCB</code>、<code>BOM</code>、<code>EMC</code>、<code>CCC</code>。</li><li><strong>安全与边界红线</strong>：涉及摄像头/门锁严格保护家庭隐私与局域网隔离。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>非技术人员按图册可独立完成重启恢复与常见故障初步排查</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只依赖单一公网云端，断外网家里灯/门禁/监控全瘫痪</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "hw_icert_v1", "total": 25, "doneKey": "hw_icert_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

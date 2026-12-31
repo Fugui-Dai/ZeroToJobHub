@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -777,6 +776,102 @@ on property:sys.boot_completed=1
 <ol><li>用白板画出信任链与启动链两张图，并标出四条常用日志。</li><li>口述一个 Bootloop 案例：最早停点、排除过程、单变量修复和回归。</li><li>回答“为什么不能 setenforce 0 / verify off / 删除 neverallow”并给出正确替代。</li></ol>
 <blockquote class="callout callout-warning">工程红线与边界：不要虚构芯片版本、测试结果或量产经验；未知处要说明如何查官方文档和设计验证实验。</blockquote>
 <p>验收证据：提交两张白板图、一个真实边界清楚的案例和一份未验证风险清单。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。</p>
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：先用主机脚本验证一份四阶段启动取证日志，再给出只在自有或授权设备运行的只读采集脚本；本机脚本不代替真机 AVB 与坏槽回退实测。</p>
+<p><strong>Lv1｜零基础最小版（Python 3.11+ 主机验证；无需改设备，本机可实跑）</strong></p>
+<ol><li><strong>建目录与最低版本</strong>：安装 Python 3.11+，执行：</li></ol>
+<ul><li>Windows PowerShell：<code>New-Item -ItemType Directory -Force boot-evidence | Out-Null</code></li><li>macOS/Linux：<code>mkdir -p boot-evidence</code></li></ul>
+<ol><li><strong>准备同一轮启动日志</strong>：把以下 5 行保存为 <code>boot-evidence/serial.log</code>：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[    0.000000] stage=BootROM
+[    0.210000] stage=first_stage_init
+[    0.880000] stage=Zygote
+[    1.450000] stage=SurfaceFlinger
+[    1.450000] avb=green slot=_a</code></pre></div>
+<ol><li><strong>写入完整代码</strong>：保存为 <code>boot_gate.py</code>，以下 37 行只读解析日志，检查阶段顺序、时间戳单调、AVB 状态与槽位：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from pathlib import Path
+import re
+import sys
+
+ORDER = [&quot;BootROM&quot;, &quot;first_stage_init&quot;, &quot;Zygote&quot;, &quot;SurfaceFlinger&quot;]
+lines = Path(sys.argv[1]).read_text(encoding=&quot;utf-8&quot;).splitlines()
+seen = []
+prev = -1.0
+avb = None
+slot = None
+
+for line in lines:
+    match = re.search(r&quot;^\[\s*(\d+\.\d+)\]\s+stage=(\w+)&quot;, line)
+    if match:
+        timestamp = float(match.group(1))
+        stage = match.group(2)
+        # 同一轮日志的时间只能前进，混入上次重启尾部会立即失败。
+        if timestamp &lt; prev:
+            raise SystemExit(&quot;E_TIME_REGRESSION&quot;)
+        prev = timestamp
+        seen.append((stage, timestamp))
+    meta = re.search(r&quot;\bavb=(\w+)\s+slot=(\S+)&quot;, line)
+    if meta:
+        avb = meta.group(1)
+        slot = meta.group(2)
+
+if not seen:
+    raise SystemExit(&quot;E_EMPTY_TRACE&quot;)
+if [stage for stage, _ in seen] != ORDER:
+    raise SystemExit(&quot;E_STAGE_ORDER &quot; + &quot;,&quot;.join(stage for stage, _ in seen))
+# AVB 必须是已验证的 green 状态，yellow/orange/red 都不能当作正常启动证据。
+if avb != &quot;green&quot;:
+    raise SystemExit(&quot;E_AVB &quot; + str(avb))
+if slot not in {&quot;_a&quot;, &quot;_b&quot;}:
+    raise SystemExit(&quot;E_SLOT &quot; + str(slot))
+
+boot_ms = int((seen[-1][1] - seen[0][1]) * 1000)
+print(f&quot;PASS stages={len(seen)} boot_ms={boot_ms} avb={avb} slot={slot}&quot;)</code></pre></div>
+<ol><li><strong>运行命令与预期输出</strong>：执行 <code>python boot_gate.py boot-evidence/serial.log</code>，预期输出：</li></ol>
+<p><code>PASS stages=4 boot_ms=1450 avb=green slot=_a</code></p>
+<ol><li><strong>真实报错与修法</strong>：若报 <code>SystemExit: E_TIME_REGRESSION</code>，原因是把两次重启的串口日志拼在一起且时间戳倒退；修法是一行只保留当前启动轮次并按首列时间排序后重跑。</li></ol>
+<p><strong>Lv2｜进阶升级（授权设备只读采集脚本 + 标准证据目录）</strong></p>
+<p>目录树（≤72 列）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">boot-evidence/
+├── tools/{boot_gate.py,collect_boot.sh}
+├── evidence/{serial.log,dmesg.txt,logcat.txt,meta.txt}
+├── avb/{vbmeta.info,trusted_key.fingerprint}
+├── scripts/{reproduce.sh,verify_manifest.py}
+└── reports/{boot-timeline.json,rollback-drill.md}</code></pre></div>
+<p>以下 <code>tools/collect_boot.sh</code> 共 20 行，只能在自有或明确授权的 Linux/macOS AOSP 测试主机、已解锁调试授权的测试设备上只读运行：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">#!/usr/bin/env bash
+set -euo pipefail
+OUT=&quot;${1:-boot-evidence}&quot;
+mkdir -p &quot;$OUT&quot;
+
+# 只读采集：不刷写分区、不关闭验证启动、不改锁状态。
+adb wait-for-device
+state=&quot;$(adb shell getprop ro.boot.verifiedbootstate | tr -d &#x27;\r&#x27;)&quot;
+slot=&quot;$(adb shell getprop ro.boot.slot_suffix | tr -d &#x27;\r&#x27;)&quot;
+serial=&quot;$(adb get-serialno)&quot;
+model=&quot;$(adb shell getprop ro.product.model | tr -d &#x27;\r&#x27;)&quot;
+printf &#x27;serial=%s model=%s avb=%s slot=%s\n&#x27; &quot;$serial&quot; &quot;$model&quot; &quot;$state&quot; &quot;$slot&quot; &gt; &quot;$OUT/meta.txt&quot;
+adb shell &#x27;dmesg | tail -n 600&#x27; &gt; &quot;$OUT/dmesg.txt&quot;
+adb shell &#x27;logcat -b all -d -v epoch | tail -n 6000&#x27; &gt; &quot;$OUT/logcat.txt&quot;
+adb shell getprop | sort &gt; &quot;$OUT/props.txt&quot;
+if [[ -f vbmeta.img ]]; then
+  avbtool info_image --image vbmeta.img &gt; &quot;$OUT/vbmeta.txt&quot;
+fi
+# Linux 用 sha256sum，macOS 默认只有 shasum；探测后再生成同格式校验清单。
+sha256_files() {
+  if command -v sha256sum &gt;/dev/null 2&gt;&amp;1; then
+    sha256sum &quot;$@&quot;
+  elif command -v shasum &gt;/dev/null 2&gt;&amp;1; then
+    shasum -a 256 &quot;$@&quot;
+  else
+    echo &quot;missing sha256 tool&quot; &gt;&amp;2
+    return 1
+  fi
+}
+sha256_files &quot;$OUT/meta.txt&quot; &quot;$OUT/dmesg.txt&quot; &quot;$OUT/logcat.txt&quot; &quot;$OUT/props.txt&quot; &gt; &quot;$OUT/SHA256SUMS&quot;
+printf &#x27;collected logs=4 avb=%s slot=%s checksum=ok\n&#x27; &quot;$state&quot; &quot;$slot&quot;</code></pre></div>
+<p>在授权测试机上的预期输出为 <code>collected logs=4 avb=green slot=_a checksum=ok</code>；本机无已授权设备与 <code>avbtool</code>，该脚本未实机运行。真正篡改 boot、坏槽回退必须在授权虚拟/开发板执行并另存证据。</p>
+<p><strong>Lv3｜准上线加固</strong></p>
+<ul><li><strong>密钥与配置</strong>：AVB 私钥、签名口令和 OEM 解锁凭据绝不进仓库，只保存公钥指纹与审批记录；CI 通过密钥库注入，证据包写 <code>boot_id</code> 与构建哈希。</li><li><strong>日志、追踪与健康</strong>：日志用 <code>boot_id/trace_id</code> 串联串口、dmesg、logcat 与 vbmeta 摘要，设备序列号做哈希脱敏；健康检查输出 <code>verifiedbootstate/slot/version</code>。</li><li><strong>稳定性与回滚</strong>：采集命令设超时，失败不覆盖旧证据；A/B 坏槽回退与 <code>boot_control</code> 操作只在授权开发板演练，标准机禁止刷写或解锁。</li><li><strong>启动安全边界</strong>：保持 AVB 校验与锁状态，不用 <code>adb root</code> 掩盖 <code>user</code> 构建差异；只采自有设备，固件签名和回滚索引由发布流程复核。</li><li><strong>CI 与证据归档</strong>：CI 用固定样本跑 <code>boot_gate.py</code>、Shell 语法检查和哈希复核，AOSP 构建产出与 vbmeta 摘要一并归档，保留上一版可回退证据。</li><li><strong>可测验收</strong>：授权参考板 BootROM→first_stage_init→Zygote→首帧均有时间戳且 4/4 阶段顺序通过；篡改 boot 的镜像在授权测试中被 AVB 拒绝，坏槽自动回退。</li><li><strong>简历句</strong>：完成 Android 启动链取证据，4 阶段时间线可复现，AVB 篡改拦截 100%，A/B 回滚演练通过。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="附录 A init.rc 动作触发器与启动阶段耗时基线表"><div class="lesson-head"><h3 class="lesson-title">附录 A init.rc 动作触发器与启动阶段耗时基线表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
@@ -862,22 +957,21 @@ on property:sys.boot_completed=1
 <p>只在有恢复镜像、明确型号和可解锁的测试设备上做最小 boot 修改，保存原始分区哈希与官方恢复路径。构建时记录公钥、AVB 算法、rollback index 和分区大小，验证篡改 ramdisk 后设备拒绝或进入明确恢复状态；重新签名未篡改版本应能启动。完成证据包括设备状态、签名验证输出、分区表、失败后恢复成功的证据、锁回后启动与数据影响；若不能承担清数据或变砖风险，只审镜像并做离线签名验证，不刷真实手机。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-782" class="sub-h3">一、三条保命提效绝招</h3>
+<h3 id="sec-7-903" class="sub-h3">一、三条保命提效绝招</h3>
 <p>第一，遇到黑屏先找最远日志，不在没有层级判断时一次换三个镜像；串口、pstore、dmesg、logcat 各看它能覆盖的那一段。第二，任何启动改动先写恢复路径和证据方案，确认槽位、签名和 userdata 影响后再写入。第三，AVB、dm-verity、SELinux 与 A/B 回滚必须作为发布门禁，不能用“先能开机再说”换取短期效率。</p>
-<h3 id="sec-7-786" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-907" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车包括 5V 串口误接低电压板、fstab 与动态分区不匹配、错槽镜像、关闭 verity、测试密钥、init.rc 属性循环、oneshot 服务无限重启、只看 boot_completed 宣告可用、为优化启动延迟倒车或安全服务。排查顺序是：先切断自动重试并保存现场；确认供电与最早日志；核对槽位、签名和分区；单变量修复后用相同条件冷启动多次；最后恢复安全模式与量产验证。</p>
-<h3 id="sec-7-790" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-911" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括授权串口、picocom/终端日志、adb、fastboot（只读优先）、avbtool、模拟器/Cuttlefish、pstore/ramoops、dmesg、logcat、tombstone 符号化、Perfetto 与 bootchart、A/B 槽位查询和可恢复镜像。口诀：先看最早层，再谈根因；每次改一项，日志按时间；签名护启动，哈希护只读；双槽能回滚，量产不宽松；首帧要真实，倒车先保底。</p>
-<h3 id="sec-7-794" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-915" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>SELinux</code></strong></td><td>Security-Enhanced Linux</td><td>Linux/Android 强制访问控制安全护栏</td></tr><tr><td><strong><code>HAL</code></strong></td><td>Hardware Abstraction Layer</td><td>硬件抽象层：屏蔽芯片差异给上层统一接口</td></tr><tr><td><strong><code>UART</code></strong></td><td>Universal Async. Receiver/Transmitter</td><td>双线串口（TX 发 / RX 收），打日志接模块必用</td></tr><tr><td><strong><code>SoC</code></strong></td><td>System on Chip</td><td>片上系统：一颗芯片集成 CPU/GPU/NPU 等模块</td></tr><tr><td><strong><code>PID</code></strong></td><td>Proportional-Integral-Derivative</td><td>自动控制经典算法（仅控制课；OS 课指进程号）</td></tr><tr><td><strong><code>OTA</code></strong></td><td>Over-The-Air Update</td><td>空中无线升级：远程给设备推送新固件</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>GND</code></strong></td><td>Ground（地线 / 0V）</td><td>电路参考零电位，模块互联常需共地</td></tr><tr><td><strong><code>AOSP</code></strong></td><td>Android Open Source Project</td><td>谷歌开源的 Android 底层源码</td></tr><tr><td><strong><code>AIDL</code></strong></td><td>Android Interface Definition Language</td><td>Android 跨进程调用服务的接口定义语言</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
-<h3 id="sec-7-812" class="sub-h3">精通级毕业验收项目与交付标准（Android 启动全链路、init.rc 与 AVB 2.0 安全启动实战（28 课 + 3 附录））</h3>
+<h3 id="sec-7-933" class="sub-h3">精通级毕业验收项目与交付标准（Android 启动全链路、init.rc 与 AVB 2.0 安全启动实战（28 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：产出一条底层到上层的调试取证记录（编译产物、日志/抓包、权限策略与兼容性核验）。核心检验术语：<code>SELinux</code>、<code>HAL</code>、<code>UART</code>、<code>SoC</code>。</li><li><strong>安全与边界红线</strong>：涉及刷机与车载系统务必在测试台架操作，严禁影响实车行车安全。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>换版本或异常断连时能凭日志证据迅速定位属于哪一层责任</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>跳层盲改源码碰运气，破坏 CTS/VTS 或安全启动边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "abv_avb_v1", "total": 30, "doneKey": "abv_avb_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

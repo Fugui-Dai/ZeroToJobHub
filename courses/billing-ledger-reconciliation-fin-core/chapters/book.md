@@ -995,6 +995,159 @@
 
 官方资料：[IFRS 15](https://www.ifrs.org/issued-standards/list-of-standards/ifrs-15-revenue-from-contracts-with-customers/)；[OWASP](https://owasp.org/)。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：用 SQLite 复式账本记多笔业务，先验证借贷必平衡，再做 T+1 渠道对账，定位一笔 100 分短款并生成差错工单。
+
+**Lv1｜零基础最小版**
+
+**要求**：Python 3.11+，标准库 `sqlite3`。先建目录：
+
+```powershell
+mkdir ledger-t1-lab
+cd ledger-t1-lab
+```
+
+保存为 `ledger_demo.py`。金额全部用整数分，过账前检查借方合计等于贷方合计：
+
+```python
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.row_factory = sqlite3.Row
+db.executescript("""
+CREATE TABLE journal(id INTEGER PRIMARY KEY AUTOINCREMENT, event_id TEXT UNIQUE NOT NULL, biz_date TEXT NOT NULL);
+CREATE TABLE posting(id INTEGER PRIMARY KEY AUTOINCREMENT, journal_id INTEGER NOT NULL REFERENCES journal(id), account TEXT NOT NULL, side TEXT NOT NULL CHECK(side IN ('DR','CR')), amount_cents INTEGER NOT NULL CHECK(amount_cents > 0));
+CREATE TABLE channel_bill(order_id TEXT PRIMARY KEY, net_cents INTEGER NOT NULL, status TEXT NOT NULL);
+CREATE TABLE dispute(order_id TEXT PRIMARY KEY, diff_cents INTEGER NOT NULL, status TEXT NOT NULL);
+""")
+
+def post_entry(event_id: str, biz_date: str, rows: list[tuple[str, str, int]]) -> int:
+    debit = sum(amount for _, side, amount in rows if side == "DR")
+    credit = sum(amount for _, side, amount in rows if side == "CR")
+    if not rows or any(amount <= 0 for _, _, amount in rows):
+        raise ValueError("posting_must_be_positive")
+    if debit != credit:  # 每张凭证先验借贷相等，不平衡分录不得入库
+        raise ValueError("unbalanced_entry")
+    with db:
+        cursor = db.execute("INSERT INTO journal(event_id, biz_date) VALUES (?, ?)",
+                            (event_id, biz_date))
+        db.executemany("INSERT INTO posting(journal_id, account, side, amount_cents) VALUES (?, ?, ?, ?)",  # 凭证头与分录在同一事务落库，失败时整体回滚
+                       [(cursor.lastrowid, account, side, amount) for account, side, amount in rows])
+    return int(cursor.lastrowid)
+
+def ledger_net() -> dict[str, int]:
+    rows = db.execute("""
+      SELECT account, SUM(CASE side WHEN 'DR' THEN amount_cents ELSE -amount_cents END) AS net
+      FROM posting GROUP BY account
+    """).fetchall()
+    return {row["account"]: row["net"] for row in rows}
+
+def reconcile_t1(rows: list[tuple[str, int, str]]) -> list[dict[str, object]]:
+    with db:
+        db.executemany("INSERT OR REPLACE INTO channel_bill VALUES (?, ?, ?)", rows)
+    tickets = []
+    for row in db.execute("SELECT order_id, net_cents FROM channel_bill ORDER BY order_id"):
+        local = db.execute("""
+          SELECT COALESCE(SUM(CASE p.side WHEN 'DR' THEN p.amount_cents ELSE -p.amount_cents END), 0)
+          FROM posting p JOIN journal j ON j.id = p.journal_id
+          WHERE p.account = 'cash' AND j.event_id = ?
+        """, ("settle:" + row["order_id"],)).fetchone()[0]
+        if row["net_cents"] != local:  # 渠道净额与本地现金账逐单比较，不等即生成差异工单
+            diff = int(row["net_cents"]) - int(local)
+            with db:
+                db.execute("INSERT OR REPLACE INTO dispute VALUES (?, ?, 'OPEN')",  # 相同订单重跑对账只更新工单，不会重复开票
+                           (row["order_id"], diff))
+            tickets.append({"order_id": row["order_id"], "channel": row["net_cents"],
+                            "ledger": local, "diff_cents": diff})
+    return tickets
+
+post_entry("pay:ORD-1", "2026-12-30", [("receivable", "DR", 10000), ("revenue", "CR", 10000)])
+post_entry("fee:ORD-1", "2026-12-30", [("fee_expense", "DR", 60), ("cash", "CR", 60)])
+post_entry("settle:ORD-1", "2026-12-31", [("cash", "DR", 9940), ("receivable", "CR", 9940)])
+post_entry("pay:ORD-2", "2026-12-30", [("receivable", "DR", 5000), ("revenue", "CR", 5000)])
+post_entry("settle:ORD-2", "2026-12-31", [("cash", "DR", 5000), ("receivable", "CR", 5000)])
+net = ledger_net()
+debit_total = db.execute("SELECT SUM(amount_cents) FROM posting WHERE side='DR'").fetchone()[0]
+credit_total = db.execute("SELECT SUM(amount_cents) FROM posting WHERE side='CR'").fetchone()[0]
+print("debit=", debit_total, "credit=", credit_total, "balanced=", debit_total == credit_total)
+print("cash_net=", net["cash"])
+print("tickets=", reconcile_t1([("ORD-1", 9940, "SETTLED"), ("ORD-2", 4900, "SETTLED")]))
+```
+
+**运行**：
+
+```powershell
+python ledger_demo.py
+```
+
+**预期输出**：
+
+```text
+debit= 30000 credit= 30000 balanced= True
+cash_net= 14880
+tickets= [{'order_id': 'ORD-2', 'channel': 4900, 'ledger': 5000, 'diff_cents': -100}]
+```
+
+**真实报错**：把手续费分录误写成 `fee_expense DR 60 / cash CR 50`，过账会抛 `ValueError: unbalanced_entry`。原因不是数据库坏了，而是凭证本身借贷不等；**修法**：在领域层先拒绝不平衡凭证，写入时把 `journal` 与全部 `posting` 放在同一事务，任何一行失败都整体回滚。
+
+**Lv2｜进阶升级**
+
+**目录**（过账、日切、渠道适配、对账与差错工单独立，接受重跑不重复开单）：
+
+```text
+ledger-t1-lab/
+├── schema.sql
+├── posting/post_journal.py
+├── settlement/t1_reconcile.sql
+├── disputes/open_ticket.py
+├── exports/reports/
+└── runbook.md
+```
+
+日终对账必须以 `(channel, biz_date, order_id)` 唯一，重跑同一天只能更新原工单。下面增量把差异写入幂等工单，并保留渠道原始金额与账本金额：
+
+```python
+db.execute("""
+  CREATE TABLE IF NOT EXISTS dispute_t1(
+    channel TEXT NOT NULL, biz_date TEXT NOT NULL, order_id TEXT NOT NULL,
+    channel_cents INTEGER NOT NULL, ledger_cents INTEGER NOT NULL,
+    diff_cents INTEGER NOT NULL, status TEXT NOT NULL,
+    UNIQUE(channel, biz_date, order_id)  # 渠道、营业日与订单组成幂等键，重跑沿用同一工单
+  )
+""")
+
+def open_dispute(conn: sqlite3.Connection, channel: str, biz_date: str,
+                 order_id: str, channel_cents: int, ledger_cents: int) -> str:
+    diff = channel_cents - ledger_cents
+    if diff == 0:  # 差额为零直接判定匹配，不制造无意义工单
+        return "MATCHED"
+    with conn:
+        conn.execute("""
+          INSERT INTO dispute_t1(channel, biz_date, order_id, channel_cents,
+                                 ledger_cents, diff_cents, status)
+          VALUES (?, ?, ?, ?, ?, ?, 'OPEN')
+          ON CONFLICT(channel, biz_date, order_id) DO UPDATE SET  # 冲突时刷新双方金额和差额，保留已经跟进的工单状态
+            channel_cents = excluded.channel_cents,
+            ledger_cents = excluded.ledger_cents,
+            diff_cents = excluded.diff_cents
+        """, (channel, biz_date, order_id, channel_cents, ledger_cents, diff))
+    return "DISPUTE_OPEN"
+
+print(open_dispute(db, "wechat", "2026-12-31", "ORD-2", 4900, 5000))
+```
+
+真实项目还要保存不可变外部账单快照、记录操作人、复核人分离，并用试算表验证 `assets + expense = liabilities + equity + revenue`；差错不能直接改原凭证，必须通过调整分录冲正。
+
+**Lv3｜准上线加固**
+
+- `.env.example` 只声明账本库与账单目录，数据库口令、对象存储密钥走密钥中心并加入 `.gitignore`；导出文件带水印与访问审计，日志不打印收款人隐私。
+- 每笔分录带 `request_id`、`event_id`、业务日期和操作者，JSON 日志串起渠道账单批次；`/healthz` 查进程，readiness 查数据库与未处理差错数量。
+- 渠道拉单设总超时，失败按退避重试并支持断点续拉；过账按 `event_id` 幂等，日终批次重跑覆盖同一工单，`SIGTERM` 完成当前批次并保存游标。
+- 数据库约束金额为正整数分、借贷平衡与事件唯一；SQL 全部参数化，对账导出按角色最小权限，金额差异不能由同一人直接抹平，原始凭证禁止原地修改。
+- CI 覆盖重复事件、手工不平衡分录、跨日切割、短款/长款、重复批处理与余额守恒；迁移先备份并跑试算表，发布保留旧版本以便按业务日回滚；配套工程见 [SQL 账本骨架](../../projects/sql-ledger-analytics-starter/README.md)。
+- **验收 1**：所有凭证借方合计等于贷方合计，`ORD-2` 本地结算 5000 分与渠道 4900 分相差 100 分且只生成 1 张工单。**验收 2**：同一日账单重跑 3 次工单仍只有 1 条，人工补录调整分录后差额清零且历史快照保留。
+- **简历**：实现整数分复式账本与 T+1 三方对账，建立借贷平衡、单事件幂等、差错工单和不可变凭证审计，能够定位并追平渠道短款与长款。
+
 ## 附录 A：借贷分录速查模板
 
 | 业务动作 | 借方 | 贷方 | 关键不变量 |

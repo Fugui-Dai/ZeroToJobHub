@@ -109,3 +109,91 @@ CLAUDE.local.md
 > ⚠️ **求职诚信红线**：作品集和简历里只能写你真正理解并能复现的成果；严禁把 AI 生成却完全不懂的代码吹成自己手搓的架构，面试一追问就会当场露馅。
 
 **5 分钟小练习**：打开你的 Git 仓库或学习计划，写下一条“用 1 句话概括我如何安全、可验证地驾驭 AI Agent 完成项目”的简历亮点草稿。
+
+#### Lv1｜零基础最小版
+
+做什么：验证一份 Agent 执行回执，确认命令清单、审批门与证据哈希齐全后再把结果算作“可交付”。
+
+最低版本：Python 3.11+。建文件：`python -c "from pathlib import Path; Path('agent_receipt.py').write_text('', encoding='utf-8')"`。
+
+```python
+import hashlib
+import json
+
+receipt = {
+    "task": "整理客户退款工单",
+    "read_only": ["tickets/*.json"],
+    "write_targets": [],
+    "approval_gate": "human_before_send",
+    "evidence": "退款规则.md",
+    "output": "草稿：待人工确认",
+}
+
+# 把证据正文与任务描述一起哈希，防止执行后偷换依据仍宣称可复现
+evidence_body = "超过 7 天且未发货时转人工审批"
+receipt["evidence_sha256"] = hashlib.sha256(evidence_body.encode("utf-8")).hexdigest()
+
+required = {"task", "read_only", "write_targets", "approval_gate", "evidence_sha256"}
+# 缺少任意门禁字段就失败，不能靠自然语言“我会小心”代替结构化约束
+missing = required.difference(receipt)
+assert not missing, f"回执缺少门禁字段：{sorted(missing)}"
+assert receipt["write_targets"] == [], "首轮演示必须保持只读写权限"
+assert receipt["approval_gate"].startswith("human_"), "外发动作必须有人审门"
+assert len(receipt["evidence_sha256"]) == 64, "证据哈希长度不合法"
+
+summary = {
+    "task": receipt["task"],
+    "mode": "traceable-draft",
+    "evidence": receipt["evidence"][:4],
+    "hash_prefix": receipt["evidence_sha256"][:10],
+}
+print(json.dumps(summary, ensure_ascii=False))
+```
+
+运行：`python agent_receipt.py`。预期输出：`{"task": "整理客户退款工单", "mode": "traceable-draft", "evidence": "退款规则", "hash_prefix": "36662f1dce"}`。
+
+真实报错：删掉 `approval_gate` 后会报 `AssertionError: 回执缺少门禁字段：['approval_gate']`，原因是没有人工审批门；修法：恢复门禁字段并把值改为 `human_before_send`。
+
+#### Lv2｜进阶升级（正规大厂分层）
+
+```text
+agent-run/
+├── app/{planner,executor,reviewer}/
+├── policies/{tool_allowlist,approval_matrix}/
+├── adapters/{model,mail,ticketing}/
+├── evals/{golden_cases,trace_score}/
+├── audit/{receipts,redacted_logs}/
+└── tests/{unit,contract}/
+```
+
+增量守卫把工具调用注册表与参数白名单绑定，避免模型临时“发明”高权限工具；所有拒绝都返回稳定错误码。
+
+```python
+from pathlib import Path
+
+def guarded_target(root: str, relative: str) -> Path:
+    # 先 resolve 再校验，阻止 ../ 和符号链接逃出工作目录
+    base = Path(root).resolve()
+    target = (base / relative).resolve()
+    if base not in target.parents and target != base:
+        raise PermissionError("OUTSIDE_WORKSPACE")
+    # 只允许向 drafts 写，禁止改动原始工单或策略文件
+    if target.parts[-2:] != ("drafts", target.name):
+        raise PermissionError("WRITE_SCOPE_DENIED")
+    return target
+
+# 返回规范化绝对路径，后续读写只能使用这个受控对象
+print(guarded_target("workspace", "drafts/refund-001.md"))
+```
+
+#### Lv3｜准上线加固清单
+
+- 配置隔离：模型密钥只进环境变量，仓库保留 `.env.example` 与 `.gitignore`，执行回执不含明文提示词密钥。
+- 结构化审计：每条运行带 `run_id`、工具名、输入摘要、审批人、耗时与结果码，邮箱和订单号脱敏后落日志。
+- 稳定性：工具超时、最大步数与重试上限同时设置，重试使用幂等键和指数退避，取消信号向下传递。
+- 权限最小化：默认只读写当前任务目录；外发邮件、退款、写库等高副作用动作必须单独审批，不把“模型同意”当授权。
+- 可观测与健康检查：提供 `/healthz`、模型超时率和工具拒绝率面板，按错误码而非仅按文本聚类告警。
+- 交付与回滚：CI 跑规则单测、注入用例和黄金评测集；发布保留上一版提示词与策略快照，可一键切回。
+
+验收：① 删除审批门后守卫必须失败且不产生外发动作；② 连续执行同一任务两次，回执哈希一致且敏感字段不可见。  
+简历示例：将 Agent 关键操作纳入结构化审批与哈希留痕，覆盖 120 条回归样例，危险工具越权命中降至 0。

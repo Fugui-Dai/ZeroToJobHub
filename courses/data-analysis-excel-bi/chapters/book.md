@@ -600,6 +600,99 @@ RETURN DIVIDE([Paid Sales] - PrevSales, PrevSales)
 4. **核心图表与 F 型看板**：3–5 张结论型标题图表 + 1 页结构清晰的看板截图/文件；
 5. **可执行建议与数据局限**：列出 3 条带预期收益的动作建议，同时诚实注明数据缺失字段与结论适用边界。
 
+#### Lv1｜零基础最小版
+
+做什么：用一条 SQLite 报表算出品类销售额、订单数和客单价，并验证退货率异常口径。
+
+最低版本：SQLite 3.25+。建文件：`python -c "from pathlib import Path; Path('sales_report.sql').write_text('', encoding='utf-8')"`。
+
+```sql
+DROP TABLE IF EXISTS orders;
+CREATE TABLE orders (
+  order_id TEXT PRIMARY KEY,
+  category TEXT NOT NULL,
+  paid_cents INTEGER NOT NULL CHECK (paid_cents >= 0),
+  status TEXT NOT NULL CHECK (status IN ('paid', 'refunded')),
+  paid_at TEXT NOT NULL
+);
+INSERT INTO orders VALUES
+  ('O-1', '家居', 12800, 'paid', '2026-11-02'),
+  ('O-2', '家居', 6400, 'refunded', '2026-11-03'),
+  ('O-3', '数码', 52000, 'paid', '2026-11-03'),
+  ('O-4', '家居', 9600, 'paid', '2026-12-01'),
+  ('O-5', '数码', 41000, 'paid', '2026-12-02');
+
+WITH monthly AS (
+  SELECT category,
+         substr(paid_at, 1, 7) AS month,
+         COUNT(*) AS orders,
+         SUM(paid_cents) AS gmv_cents,
+         -- 退货单独计数，避免用净额反推时丢失订单结构
+         SUM(status = 'refunded') AS refunds
+  FROM orders
+  GROUP BY category, substr(paid_at, 1, 7)
+)
+SELECT category, month, orders, refunds,
+       gmv_cents,
+       -- 客单价保留一位小数，统计口径与仪表盘一致
+       ROUND(gmv_cents / 100.0 / orders, 1) AS aov_yuan
+FROM monthly
+ORDER BY month, gmv_cents DESC;
+```
+
+运行：`sqlite3 sales_report.sql`（或交给 DB Browser for SQLite 执行）。预期输出为 4 行：`数码|2026-11|1|0|52000|520.0`、`家居|2026-11|2|1|19200|96.0`、`数码|2026-12|1|0|41000|410.0`、`家居|2026-12|1|0|9600|96.0`。真实报错：把 `orders` 改成 `order` 会得到 `OperationalError: no such table: order`；原因是表名漂移，修法：统一使用 `orders` 并在 CI 执行 DDL/DML 回归。
+
+#### Lv2｜进阶升级（正规大厂分层）
+
+```text
+analytics-portfolio/
+├── data/{raw,staging,mart}/
+├── sql/{stg_orders,fct_sales,agg_category}/
+├── notebooks/{profile,eda,causal_check}/
+├── dashboards/{exec,ops}/
+├── tests/{schema,unique,range,freshness}/
+├── reports/{data_quality,actions}/
+└── ci/{sql_test,export,lint}/
+```
+
+增量层用 Pandas 实现发布前数据质量门禁，明确主键唯一、金额非负与退货状态合法。
+
+```python
+import pandas as pd
+
+frame = pd.DataFrame([
+    {"order_id": "O-1", "category": "家居", "paid_cents": 12800, "status": "paid"},
+    {"order_id": "O-2", "category": "家居", "paid_cents": 6400, "status": "refunded"},
+    {"order_id": "O-3", "category": "数码", "paid_cents": 52000, "status": "paid"},
+])
+
+def validate(df: pd.DataFrame) -> dict:
+    # 主键重复会让销售额虚增，必须在聚合前阻断
+    problems = []
+    if df["order_id"].duplicated().any():
+        problems.append("duplicate_order_id")
+    if (df["paid_cents"] < 0).any():
+        problems.append("negative_amount")
+    if not df["status"].isin(["paid", "refunded"]).all():
+        problems.append("invalid_status")
+    # 返回行数与金额汇总，作为清洗前后可复核证据
+    return {"ok": not problems, "rows": len(df),
+            "gmv_yuan": round(float(df["paid_cents"].sum()) / 100, 2), "problems": problems}
+
+print(validate(frame))
+```
+
+#### Lv3｜准上线加固清单
+
+- 配置隔离：数据库 DSN 与分析密钥走环境变量；样例数据去掉姓名、手机号和真实订单号。
+- 可观测：看板卡片记录口径、更新时间、过滤条件与数据血缘；任务日志展示行数、金额和失败阶段。
+- 稳定性：SQL 设置超时与扫描分区限制，导出任务可重试且幂等；空数据与部分分区失败不能伪装成零销售。
+- 安全：只读账号访问仓库，查询参数化；敏感列在 staging 脱敏，下载与分享设置权限和有效期。
+- 门禁：主键、空值、金额范围、状态枚举、行数与金额环比阈值全部有测试结果，失败阻断发布。
+- 回滚：SQL、数据快照和看板版本一起发布；指标异常切回上一快照并保留数据质量报告与修订记录。
+
+验收：① 输入重复订单号或负数金额时门禁失败；② 报表金额能按订单逐笔加总复算一致。  
+简历示例：搭建销售质量门禁与周报，将清洗与拼表时间从 8 小时降至 35 分钟，口径差错率降至 0。
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

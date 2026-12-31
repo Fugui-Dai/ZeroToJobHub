@@ -534,6 +534,137 @@ MQ 健康不只是一条 Broker CPU 曲线。要监控主题或队列积压和�
 
 **验收证据：** 能独立设计并复盘一条 MQ + 搜索可靠链路，说明边界、指标和取舍。 提交演练报告、指标曲线、对账结果、改进项与答辩提纲。
 
+#### Lv1｜零基础最小版（Python 3.11+）
+
+**做什么**：用内存模型走通“业务写 Outbox → MQ 至少一次投递 → 搜索索引幂等消费”，故意重投消息验证文档不会重复计数。
+
+```bash
+mkdir -p mq-search-demo && cd mq-search-demo
+python --version
+cat > relay.py <<'PY'
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Event:
+    event_id: str
+    doc_id: str
+    title: str
+    version: int
+
+def consume(index: dict, applied: set[str], event: Event) -> bool:
+    # 事件 ID 去重保证 MQ 至少一次语义不会制造重复写入
+    if event.event_id in applied:
+        return False
+    current = index.get(event.doc_id)
+    # 旧版本晚到不得覆盖新版本，按版本号做单调更新
+    if current is None or event.version > current["version"]:
+        index[event.doc_id] = {"title": event.title, "version": event.version}
+    applied.add(event.event_id)
+    return True
+
+index: dict[str, dict] = {}
+applied: set[str] = set()
+events = [
+    Event("evt-1", "doc-1", "数据库索引", 2),
+    Event("evt-1", "doc-1", "数据库索引", 2),
+    Event("evt-2", "doc-1", "旧标题", 1),
+    Event("evt-3", "doc-2", "消息重试", 1),
+]
+accepted = [consume(index, applied, event) for event in events]
+assert accepted == [True, False, True, True]
+assert index["doc-1"]["title"] == "数据库索引"
+print(f"accepted={sum(accepted)} index_docs={len(index)} version={index['doc-1']['version']}")
+PY
+python relay.py
+```
+
+预期输出：
+
+```text
+accepted=3 index_docs=2 version=2
+```
+
+**故意改错看坑**：删掉 `event.event_id in applied` 检查后，同一事件被重投虽未必改标题，但下游通知会发两次。原因是 MQ 常见的是至少一次而不是天然“恰好一次”；修法：业务表保存事件 ID 唯一约束，并让消费端与投影在同一事务写去重记录。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+search-pipeline/
+├── producer/
+│   ├── outbox/              # 与业务事务同提交的待发事件
+│   └── relay/               # 拉取、重试、版本化发布
+├── mq/
+│   ├── topics/              # 分区键、保留期与死信策略
+│   └── schemas/             # 事件版本和兼容规则
+├── consumer/
+│   ├── dedupe/              # event_id 唯一约束
+│   └── projector/           # 搜索文档幂等 upsert
+├── reconciler/              # 权威库与索引差异补偿
+└── dashboards/              # Lag、重投、拒绝与延迟
+```
+
+| 分层 | 职责 | 失败边界 |
+| --- | --- | --- |
+| `producer/outbox/` | 业务事务同提交待发事件，再经 relay 投递 | 事件未落 outbox 不得直接发 MQ |
+| `consumer/` | 按 `event_id` 去重并幂等更新搜索文档 | 重复投递不得产生重复文档或计数 |
+| `reconciler/` | 对账权威库与索引差异并补偿 | 差异未清零不得宣称索引一致 |
+
+`consumer/retry_policy.py` 对“可重试网络错误”退避，对“schema 永远不合法”直接进死信，避免毒消息无限阻塞：
+
+```python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Delivery:
+    event_id: str
+    attempt: int
+    failure: str
+
+def next_action(delivery: Delivery, max_attempts: int = 5) -> tuple[str, int]:
+    # schema 错误重试再久也不会自愈，应直接隔离并人工修复
+    if delivery.failure in {"schema_invalid", "unsupported_version"}:
+        return "DEAD_LETTER", 0
+    # 暂时故障采用指数退避并封顶，避免打垮刚恢复的下游
+    if delivery.failure in {"timeout", "connection_reset", "http_503"}:
+        if delivery.attempt >= max_attempts:
+            return "DEAD_LETTER", 0
+        delay = min(2 ** (delivery.attempt - 1), 30)
+        return "RETRY", delay
+    return "ACK_DROP", 0
+
+cases = [
+    Delivery("evt-7", 2, "timeout"),
+    Delivery("evt-8", 2, "schema_invalid"),
+    Delivery("evt-9", 5, "http_503"),
+]
+rows = [(item.event_id, *next_action(item)) for item in cases]
+assert rows[0] == ("evt-7", "RETRY", 2)
+assert rows[2] == ("evt-9", "DEAD_LETTER", 0)
+for event_id, action, delay in rows:
+    print(f"{event_id} {action} delay={delay}s")
+```
+
+预期输出：
+
+```text
+evt-7 RETRY delay=2s
+evt-8 DEAD_LETTER delay=0s
+evt-9 DEAD_LETTER delay=0s
+```
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **配置隔离**：MQ 凭据、索引地址与 TLS 证书从环境变量注入；仓库只存 `.env.example`，禁止匿名管理端口暴露公网。
+- [ ] **可观测**：上游到索引的关键链路统一 `trace_id`，记录 `event_id`、分区、重试次数、Lag 与死信量，文档正文脱敏。
+- [ ] **稳定性**：Outbox 与业务同事务；消费幂等；可重试错误指数退避，永久错误进死信；积压时按分区扩消费者而非无限重发。
+- [ ] **安全底线**：主题按租户/环境隔离并最小授权；网络启用 TLS 与认证；搜索查询过滤租户字段，禁止跨租户命中。
+- [ ] **对账与回滚**：定时比较权威库与索引文档数/版本，可重建到新别名后原子切换；重建期间保留旧索引。
+- [ ] **CI 门禁**：验证事件 schema 兼容、重复投递、旧版本乱序、毒消息隔离和重建对账五类回归。
+
+**可测验收**：① 每条消息重投 3 次后索引文档数、业务计数和通知数均不重复；② 注入 permanent schema error 后 5 秒内进入死信，主队列持续前进。
+
+简历量化表述：实现 Outbox + 幂等投影的 MQ 搜索链路，对重复、乱序与毒消息分别治理，使重投 3 次后的文档重复率保持 0。
+
 ---
 
 ## 附录

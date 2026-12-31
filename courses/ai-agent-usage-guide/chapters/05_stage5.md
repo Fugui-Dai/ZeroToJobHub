@@ -46,6 +46,9 @@
 ---
 
 ### 第 28 课 多 Agent 团队与工作流：Swarm / Teamwork / 后台编排`【进阶精通】`
+#### 核心内容
+
+**一句话：多 Agent 团队与工作流：Swarm / Teamwork / 后台编排。**
 
 当项目规模上升到“几十个文件的大重构、前后端+测试+文档同步推进、或者自动化批量处理上百个文件”时，单个主代理带几个小弟也可能顾不过来，这时就进入**多 Agent 团队协作与程序化工作流**。
 
@@ -66,7 +69,9 @@
 
 #### 2026 框架地图：会用 Agent 工具，不等于要自己造框架
 
-本课前面讲的是 CLI、IDE、桌面端和平台型 Agent 的“直接使用”；当你需要把 Agent 嵌入自己的服务、接入业务数据、做可恢复流程或发布给他人使用时，才需要评估 Agent 框架。两者不是同一层产品：Cursor、Claude Code、Codex CLI 等是工作工具，**LangGraph、OpenAI Agents SDK、Claude Agent SDK、Google ADK、Microsoft Agent Framework、CrewAI、Mastra、PydanticAI** 是构建运行时或编排能力的 SDK/框架。只会日常提效的读者不必为了“跟上趋势”先装八套框架。
+- 本课前面讲的是 CLI、IDE、桌面端和平台型 Agent 的“直接使用”；当你需要把 Agent 嵌入自己的服务、接入业务数据、做可恢复流程或发布给他人使用时，才需要评估 Agent 框架。
+- 两者不是同一层产品：Cursor、Claude Code、Codex CLI 等是工作工具，**LangGraph、OpenAI Agents SDK、Claude Agent SDK、Google ADK、Microsoft Agent Framework、CrewAI、Mastra、PydanticAI** 是构建运行时或编排能力的 SDK/框架。
+- 只会日常提效的读者不必为了“跟上趋势”先装八套框架。
 
 | 你真正要解决的问题 | 优先关注 | 暂时不用折腾 |
 |---|---|---|
@@ -77,8 +82,8 @@
 | TS 全栈产品内嵌 Agent | Mastra | 只用 Python 脚本原型 |
 | 多角色协作流程或调研流水线 | CrewAI、LangGraph 等对比 | 高确定性事务引擎 |
 
-真正的选型标准是“谁维护、谁观测、失败后怎么恢复、工具权限在哪里校验”。如果只是个人工作台，使用现成 Agent 工具并把 `AGENTS.md`/规则、MCP 工具白名单和审计做好，收益通常高于自己实现框架；如果要交付给客户，才需要评估状态存储、租户隔离、并发、评测、版本升级与供应商退出策略。Microsoft Agent Framework 是原 Semantic Kernel 与 AutoGen 的整合方向，但语言支持与迁移路径要以微软官方为准；各框架的小版本和 API 变化快，先做一周内可运行的最小验证，再决定是否深度绑定。
-
+- 真正的选型标准是“谁维护、谁观测、失败后怎么恢复、工具权限在哪里校验”。 如果只是个人工作台，使用现成 Agent 工具并把 `AGENTS.md`/规则、MCP 工具白名单和审计做好，收益通常高于自己实现框架；如果要交付给客户，才需要评估状态存储、租户隔离、并发、评测、版本升级与供应商退出策略。
+- Microsoft Agent Framework 是原 Semantic Kernel 与 AutoGen 的整合方向，但语言支持与迁移路径要以微软官方为准；各框架的小版本和 API 变化快，先做一周内可运行的最小验证，再决定是否深度绑定。
 ### 第 29 课 Skills（技能包）：把常用套路变成按需加载的“操作手册”`【核心必学】`
 
 你前面可能疑惑过：“既然有 `AGENTS.md` / `CLAUDE.md` 写规矩，那 **Skills（技能）** 又是干啥的？”
@@ -135,8 +140,8 @@ description: 当需要向 ZeroToJobHub 新增课程或验收现有课程结构�
 
 ### 第 31 课 MCP（Model Context Protocol）实战：给 Agent 插上 USB-C 外设`【进阶精通】`
 
-**大白话类比**：以前每个 AI 工具想连数据库、连 GitHub、连浏览器、连 Notion，都得各自焊一条专用充电线，乱成一团。  
-**MCP（模型上下文协议）** 就像 AI 世界的 **USB-C 统一接口**——只要某个服务实现了 MCP 标准，Claude Code、Codex、Antigravity、Cursor、DeepSeek Harness 都能即插即用。
+- **大白话类比**：以前每个 AI 工具想连数据库、连 GitHub、连浏览器、连 Notion，都得各自焊一条专用充电线，乱成一团。
+- **MCP（模型上下文协议）** 就像 AI 世界的 **USB-C 统一接口**——只要某个服务实现了 MCP 标准，Claude Code、Codex、Antigravity、Cursor、DeepSeek Harness 都能即插即用。
 
 **MCP 常见能接什么？**
 - **最新官方文档库**（如 Context7，防止 AI 拿着 2023 年的老 API 瞎写）；

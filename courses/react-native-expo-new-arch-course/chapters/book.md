@@ -1,7 +1,8 @@
 # React Native + Expo 与新架构实战：从零基础到可发布商业应用
 
 
-以 TypeScript 与 Expo 为主轴，从项目组织、路由、布局、长列表和原生能力，进入 Hermes、JSI、Fabric、TurboModules 与 Expo Modules API，最后落到性能排障、内存、EAS 构建、合规热更新、升级迁移、符号化与商业架构。所有实验均可离线完成，示例强调同版本、同设备和可复现证据。
+- 以 TypeScript 与 Expo 为主轴，从项目组织、路由、布局、长列表和原生能力，进入 Hermes、JSI、Fabric、TurboModules 与 Expo Modules API，最后落到性能排障、内存、EAS 构建、合规热更新、升级迁移、符号化与商业架构。
+- 所有实验均可离线完成，示例强调同版本、同设备和可复现证据。
 
 
 <!-- WIDGET:rn_arch_lab -->
@@ -9,10 +10,11 @@
 ## 阶段一｜零基础（第 1–6 课）
 
 ### 第 1 课：React Native 如何把 JavaScript 变成原生界面 `【零基础必修】`
+- **一句话：React Native 如何把 JavaScript 变成原生界面。**
 
 #### 场景与目标
-先建立 JavaScript 组件、React 渲染器、原生视图和移动端进程之间的完整映射，不把 React Native 误解成浏览器套壳。 本课的目标不是罗列 API，而是能独立判断方案是否适配、识别关键依赖、构造可复现实验，并把结果沉淀为团队可复用的验收规则。
-第一次接触这一主题时，不要急着背按钮或抄配置。先把用户动作、系统边界、数据流向和失败后的可见结果连成一条主线，再用一个最小样例验证自己是否真正理解。能用自己的话解释名词、指出输入与输出，并能复述一次失败的恢复路径，才算完成任务。
+- 先建立 JavaScript 组件、React 渲染器、原生视图和移动端进程之间的完整映射，不把 React Native 误解成浏览器套壳。 本课的目标不是罗列 API，而是能独立判断方案是否适配、识别关键依赖、构造可复现实验，并把结果沉淀为团队可复用的验收规则。 第一次接触这一主题时，不要急着背按钮或抄配置。
+- 先把用户动作、系统边界、数据流向和失败后的可见结果连成一条主线，再用一个最小样例验证自己是否真正理解。 能用自己的话解释名词、指出输入与输出，并能复述一次失败的恢复路径，才算完成任务。
 
 #### 原理与判断框架
 React 组件描述界面意图，运行时把可序列化属性交给平台侧创建真实原生视图；业务代码运行在 JS 引擎中，触摸、布局和绘制仍由系统负责。架构选择的关键不是是否共享代码，而是线程边界、序列化次数和原生能力粒度。
@@ -25,7 +27,6 @@ React 组件描述界面意图，运行时把可序列化属性交给平台侧�
 
 #### 验收与迁移
 能解释 React 组件、JS 引擎、原生视图、布局线程和业务线程分别负责什么，并写出一次状态更新的证据链。
-
 ### 第 2 课：Expo 为什么成为官方推荐的起步路径 `【零基础必修】`
 
 #### 场景与目标
@@ -238,10 +239,11 @@ Reanimated 将可声明的工作单元安排在 UI 运行时执行，共享值�
 ## 阶段三｜进阶（第 14–20 课）
 
 ### 第 14 课：Hermes 字节码引擎与预编译收益 `【核心必学】`
+- **一句话：Hermes 字节码引擎与预编译收益。**
 
 #### 场景与目标
-理解 Hermes 如何在构建期生成字节码、缩短启动解析、降低内存，并识别并非所有性能问题都来自 JS 引擎。
-进阶学习需要同时考虑正确性、性能和可维护性。面对新方案，先写出约束与不变量，再讨论 API 和工具；如果方案不能说明失败边界、回滚方式、迁移代价和观测指标，就还停留在演示阶段。实现时应优先让问题可定位，而不是只让快乐路径跑通。
+- 理解 Hermes 如何在构建期生成字节码、缩短启动解析、降低内存，并识别并非所有性能问题都来自 JS 引擎。 进阶学习需要同时考虑正确性、性能和可维护性。 面对新方案，先写出约束与不变量，再讨论 API 和工具；如果方案不能说明失败边界、回滚方式、迁移代价和观测指标，就还停留在演示阶段。
+- 实现时应优先让问题可定位，而不是只让快乐路径跑通。
 
 #### 原理与判断框架
 移动端启动常受脚本解析、字节码生成和内存布局影响。Hermes 面向 React Native 运行时优化，构建期预编译可以减少设备端准备步骤；但列表卡顿、图片峰值、原生阻塞和布局抖动需要各自用对应观测定位，不能指望换引擎一并解决。
@@ -254,14 +256,13 @@ Reanimated 将可声明的工作单元安排在 UI 运行时执行，共享值�
 
 #### 验收与迁移
 能说明字节码产物的构建与发布链路，并用同条件前后数据区分启动、内存和运行时性能变化。
-
 ### 第 15 课：旧 Bridge 与新架构：JSI、Fabric 与 TurboModules 全景 `【核心必学】`
 
 #### 场景与目标
 对比旧架构的异步 JSON 队列和新架构的直接 C++ 接口，理解 JSI、Fabric、TurboModules 各自解决的问题。
 
 #### 原理与判断框架
-旧 Bridge 把跨语言调用和批量消息排队，频繁调用或大对象会增加序列化与调度成本；JSI 提供 JavaScript 运行时可直接绑定的 C++ 抽象，Fabric 重构渲染管线，TurboModules 以按需加载和代码生成改善原生模块接入。新架构减少中间层，但宿主对象、线程和同步调用仍需正确管理。
+- 旧 Bridge 把跨语言调用和批量消息排队，频繁调用或大对象会增加序列化与调度成本；JSI 提供 JavaScript 运行时可直接绑定的 C++ 抽象，Fabric 重构渲染管线，TurboModules 以按需加载和代码生成改善原生模块接入。 新架构减少中间层，但宿主对象、线程和同步调用仍需正确管理。
 
 #### 操作路径
 为一次滚动中的图片加载分别画出旧、新链路，标明对象序列化、线程切换、布局提交和原生缓存的位置，再指出可优化点。
@@ -362,10 +363,11 @@ Expo Modules API 提供统一的模块声明、异步函数和平台实现入口
 ## 阶段四｜深入（第 21–27 课）
 
 ### 第 21 课：JS 线程与 UI 线程掉帧：先测链路再优化 `【进阶精通】`
+- **一句话：JS 线程与 UI 线程掉帧：先测链路再优化。**
 
 #### 场景与目标
-学会把掉帧拆成 JS 长任务、跨线程等待、布局测量、绘制超预算与原生阻塞，而不是统一归结为“代码慢”。
-深入阶段必须把系统放回真实约束中：线程与调度、内存与缓存、进程生命周期、网络波动、后台策略、签名和发布渠道都会改变结果。分析时区分事实、推断和假设，先缩小影响面，再做最小实验；不要只凭某张截图、单次耗时或一段孤立日志下结论。
+- 学会把掉帧拆成 JS 长任务、跨线程等待、布局测量、绘制超预算与原生阻塞，而不是统一归结为“代码慢”。 深入阶段必须把系统放回真实约束中：线程与调度、内存与缓存、进程生命周期、网络波动、后台策略、签名和发布渠道都会改变结果。
+- 分析时区分事实、推断和假设，先缩小影响面，再做最小实验；不要只凭某张截图、单次耗时或一段孤立日志下结论。
 
 #### 原理与判断框架
 一帧由多个阶段共享预算：业务线程可能在处理状态与事件，UI 线程负责布局绘制和动画。JS 忙会让交互响应晚、动画停顿，UI 忙会让动画和滚动直接丢帧；两者需要不同时间线和不同修正方式。
@@ -378,7 +380,6 @@ Expo Modules API 提供统一的模块声明、异步函数和平台实现入口
 
 #### 验收与迁移
 能给出优化前后同一场景的帧时间分布、长任务位置和用户可感知结果，明确哪些指标改善、哪些没有变化。
-
 ### 第 22 课：内存泄漏、图片缓存与长会话稳定性 `【进阶精通】`
 
 #### 场景与目标
@@ -486,10 +487,11 @@ Expo Modules API 提供统一的模块声明、异步函数和平台实现入口
 ## 阶段五｜精通（第 28–32 课）
 
 ### 第 28 课：与 Web 共享代码的边界：共享什么，隔离什么 `【进阶精通】`
+- **一句话：与 Web 共享代码的边界：共享什么，隔离什么。**
 
 #### 场景与目标
-识别可在 Web 与 React Native 共享的纯 TypeScript 领域逻辑，同时隔离 DOM（网页文档结构树）、路由、存储、样式和平台生命周期。
-精通不是掌握更多术语，而是能在冲突目标之间做可解释的取舍。要能定义质量标准、拆分责任边界、设计观测与止损机制，并把方案交给别人复现。最终产物应包含决策记录、自动化门禁、发布策略和复盘证据，而不是只留下个人经验。
+- 识别可在 Web 与 React Native 共享的纯 TypeScript 领域逻辑，同时隔离 DOM（网页文档结构树）、路由、存储、样式和平台生命周期。 精通不是掌握更多术语，而是能在冲突目标之间做可解释的取舍。 要能定义质量标准、拆分责任边界、设计观测与止损机制，并把方案交给别人复现。
+- 最终产物应包含决策记录、自动化门禁、发布策略和复盘证据，而不是只留下个人经验。
 
 #### 原理与判断框架
 共享代码的收益来自稳定契约和高复用，而不是把整个应用塞进同一包。业务模型、校验、查询键和协议解析通常可共享；依赖 DOM、浏览器缓存、原生权限和导航栈的代码应通过适配器接入，避免条件编译散落各处。
@@ -502,7 +504,6 @@ Expo Modules API 提供统一的模块声明、异步函数和平台实现入口
 
 #### 验收与迁移
 共享包只依赖纯运行时和稳定协议，两端适配器可替换，构建产物不会把服务端或浏览器专属代码带入另一端。
-
 ### 第 29 课：Monorepo 架构、包边界与依赖发布 `【进阶精通】`
 
 #### 场景与目标
@@ -570,6 +571,141 @@ React Native 适合以 TypeScript 团队和业务界面为主、需要共享逻�
 
 #### 验收与迁移
 评审者能在干净环境安装、运行核心冒烟、定位一次故障并回滚；所有验收证据引用具体提交、配置、设备条件与原始输出。
+
+
+#### Lv1｜零基础最小版：离线草稿箱不丢一条记录
+
+**做什么**：断网时把两条草稿放入本地队列，恢复网络后按顺序提交；重复确认不会产生第二次业务写入。
+
+最低基线：Node 22 LTS 或更新版本（启用内置 TypeScript type stripping）；Expo 项目的版本以 EAS 构建环境锁定的稳定版为准。先建目录：
+
+```powershell
+python -c "from pathlib import Path; Path('expo-outbox').mkdir(exist_ok=True)"
+```
+
+把下面代码保存为 `outbox.mts`，它不依赖 Expo 原生模块，先验证纯 TypeScript 离线队列契约，再把存储接口替换成 AsyncStorage/SQLite 驱动：
+
+```ts
+type Draft = { id: string; body: string; attempt: number };
+type Snapshot = { items: Draft[]; version: number };
+
+const KEY = "draft-outbox-v1";
+const memory = new Map<string, string>();
+
+function load(): Snapshot {
+  const raw = memory.get(KEY);
+  // 为什么：冷启动可能根本没有历史值，必须回到空状态而不是把 undefined 当数组
+  return raw ? JSON.parse(raw) as Snapshot : { items: [], version: 0 };
+}
+
+function save(value: Snapshot): void {
+  memory.set(KEY, JSON.stringify(value));
+}
+
+function enqueue(id: string, body: string): void {
+  const snapshot = load();
+  if (snapshot.items.some((item) => item.id === id)) return; // 为什么：页面回调可能重入，按 id 去重才能保持幂等
+  snapshot.items.push({ id, body, attempt: 0 });
+  snapshot.version += 1;
+  save(snapshot);
+}
+
+async function flush(send: (draft: Draft) => Promise<void>): Promise<string[]> {
+  const snapshot = load();
+  const accepted: string[] = [];
+  for (const draft of snapshot.items) {
+    try {
+      await send(draft);
+      accepted.push(draft.id);
+    } catch {
+      draft.attempt += 1;
+    }
+  }
+  snapshot.items = snapshot.items.filter((item) => !accepted.includes(item.id));
+  snapshot.version += 1;
+  save(snapshot);
+  return accepted;
+}
+
+enqueue("draft-1", "离线需求 A");
+enqueue("draft-1", "重复回调不新增");
+enqueue("draft-2", "离线需求 B");
+const acked = await flush(async (draft) => {
+  if (draft.id === "draft-2") throw new Error("network offline");
+});
+console.log(JSON.stringify({ acked, pending: load().items.map((item) => item.id), version: load().version }));
+```
+
+运行与预期输出：
+
+```powershell
+node --experimental-strip-types .\outbox.mts
+```
+
+```text
+{"acked":["draft-1"],"pending":["draft-2"],"version":3}
+```
+
+**真实报错与修法**：冷启动把存储值直接传给 `items.map` 会得到 `TypeError: Cannot read properties of undefined (reading 'map')`；原因是首次读取没有默认快照。修法是在 `load()` 统一返回 `{ items: [], version: 0 }`，并在版本升级时做 migration，而不是在每个页面散落兜底。
+
+#### Lv2｜进阶升级：Expo 新架构功能分层与冲突合并
+
+```text
+expo-field-notes/
+├── app/                                # Expo Router 页面与导航参数
+├── src/features/auth/{ui,state,api}/   # 登录状态、令牌刷新与页面
+├── src/features/notes/{ui,state,api}/  # 长列表、草稿箱与离线同步
+├── src/features/media/                 # 相机权限、压缩与上传
+├── src/shared/{storage,telemetry}/     # 本地存储与脱敏日志
+├── native/modules/                     # Expo Modules 原生能力边界
+└── e2e/                                # 弱网、登录与升级路径回归
+```
+
+| 层 | 职责 | 升级触发点 |
+|---|---|---|
+| `features/notes` | 页面意图与离线状态 | 页面间出现共享写状态 |
+| `shared/storage` | 事务、migration、键空间 | AsyncStorage 无法支撑查询或原子性 |
+| `native/modules` | 相机、通知等受限能力 | JS 层无法满足安全或性能约束 |
+
+`syncPolicy.mts` 展示“服务端版本优先 + 指数退避”的增量，可在 Node 直接运行：
+
+```ts
+type Remote = { id: string; version: number; text: string };
+type Local = Remote & { dirty: boolean; retryAt: number };
+
+function merge(local: Local, remote: Remote): Local {
+  if (!local.dirty) return { ...remote, dirty: false, retryAt: 0 };
+  if (remote.version === local.version) return { ...local, dirty: true };
+  // 为什么：本地已改且服务端也升级时不能静默覆盖，保留冲突副本交给用户处理
+  return { ...local, dirty: true, text: `${local.text}\n[冲突] ${remote.text}`, version: remote.version };
+}
+
+function backoff(attempt: number): number {
+  const base = Math.min(60_000, 1_000 * 2 ** attempt); // 为什么：上限封顶避免断网时重试风暴耗电
+  return Math.max(0, Math.floor(base * 0.8 + Math.random() * base * 0.2));
+}
+
+const merged = merge(
+  { id: "n1", version: 2, text: "本机修改", dirty: true, retryAt: 0 },
+  { id: "n1", version: 3, text: "服务端修改" },
+);
+console.log(JSON.stringify({ conflict: merged.text.includes("[冲突]"), retryCapOk: backoff(20) <= 60_000 }));
+```
+
+运行：`node --experimental-strip-types .\syncPolicy.mts`。预期输出 `{"conflict":true,"retryCapOk":true}`。EAS 构建前用 `npx expo-doctor` 与真实开发构建验证原生模块，不以 Expo Go 通过代替新架构兼容性。
+
+#### Lv3｜准上线加固清单
+
+- 密钥与构建配置：`app.config.ts` 只读 `EXPO_PUBLIC_*` 非敏感环境变量；服务端密钥、签名证书和 EAS Token 放 CI Secret，并提交 `.env.example`。
+- 可观测与隐私：结构化记录 `request_id`、路由、网络耗时和崩溃版本；令牌、手机号、图片路径在日志层脱敏，提供 `healthz` 对应的服务健康检查。
+- 离线与生命周期：队列写入有 schema 版本和上限；网络超时、冲突合并、指数退避均封顶；App 进入后台时可靠落盘而不依赖内存存活。
+- 安全存储：令牌进入 SecureStore/Keystore，不写明文 AsyncStorage；相机、通知按需申请权限并解释拒绝后的降级路径。
+- 更新与回滚：OTA 只更新 JS/资源并受 runtimeVersion 约束，原生依赖变化改走商店构建；保留上一稳定 channel 与一键重新发布步骤。
+- CI 门禁：类型检查、lint、离线队列契约测试、E2E 冒烟和 EAS 预检全绿才允许发版，产物记录 commit、runtimeVersion 与映射文件。
+
+**验收标准**：① 飞行模式下创建 20 条草稿、杀进程重开仍为 20 条，恢复网络后恰好提交 20 条；② 弱网/500/超时三类故障均按退避重试，日志能按 `request_id` 关联且无敏感字段。
+
+简历量化表述：使用 React Native 新架构与 Expo 实现离线优先队列，覆盖幂等、冲突合并和封顶退避，使 20 条弱网草稿恢复后零丢失、零重复提交。
 
 ### 附录 A：React Native、Flutter、KMP、uni-app 与原生双端理性选型矩阵
 
@@ -686,7 +822,9 @@ React、Expo SDK、原生模块、构建工具、最低系统版本和自动链�
 #### R3 定向补强 · react-native-expo-new-arch-course
 
 ##### 反适用边界：什么时候不要用
-新架构的 Fabric/TurboModules 不会把 web 思维原样搬到手机上有效：高频动画仍应改用原生驱动能力或成熟的动画/渲染库，不应每帧通过 JS 重算整棵组件树。Expo 托管流程适合快速得到一致构建，但依赖未接入的新原生产物或受限企业签名时，改用 development build/原生工程，不能只写 `expo start` 就假定 native 改动已生效。小工具只用一个平台 API 时无需引入完整状态框架；服务端数据缓存与界面瞬时状态分开，离线缓存必须带版本、过期时间和用户隔离。
+- 新架构的 Fabric/TurboModules 不会把 web 思维原样搬到手机上有效：高频动画仍应改用原生驱动能力或成熟的动画/渲染库，不应每帧通过 JS 重算整棵组件树。
+- Expo 托管流程适合快速得到一致构建，但依赖未接入的新原生产物或受限企业签名时，改用 development build/原生工程，不能只写 `expo start` 就假定 native 改动已生效。
+- 小工具只用一个平台 API 时无需引入完整状态框架；服务端数据缓存与界面瞬时状态分开，离线缓存必须带版本、过期时间和用户隔离。
 
 ##### 结构图解：一次离线读取经过什么
 ```text
@@ -705,7 +843,8 @@ React、Expo SDK、原生模块、构建工具、最低系统版本和自动链�
 ```
 
 ##### 最小实践闭环：离线消息列表
-只做“列表、详情、标记已读”三项。断网后从本地读取，展示最后更新时间；用户标记已读时写本地操作并保留唯一 ID，联网后重试直到服务端确认。服务端版本更新时先比较修改时间，不能用响应整体覆盖尚未上传的本地操作。完成证据包括飞行模式操作记录、强杀重启后的数据、两次响应重放只生效一次的服务端状态，以及旧 schema 打开后的迁移或安全重建结果。
+- 只做“列表、详情、标记已读”三项。 断网后从本地读取，展示最后更新时间；用户标记已读时写本地操作并保留唯一 ID，联网后重试直到服务端确认。 服务端版本更新时先比较修改时间，不能用响应整体覆盖尚未上传的本地操作。
+- 完成证据包括飞行模式操作记录、强杀重启后的数据、两次响应重放只生效一次的服务端状态，以及旧 schema 打开后的迁移或安全重建结果。
 
 ### 实战要点与随身工具箱
 
@@ -715,7 +854,7 @@ React、Expo SDK、原生模块、构建工具、最低系统版本和自动链�
 
 看到掉帧时先固定同一设备、同一列表、同一网络与同一构建，再记录一次操作的时间线。先看 JS 长任务是否和尖刺重叠，再看图片解码、布局提交和原生绘制节点；不要让“再加一个 memo”成为条件反射。
 
-真实排障顺序是：1. 保存可复现录屏与操作时间；2. 抓开发或性能构建的帧时间线；3. 定位最长任务所属线程；4. 只改一个变量做对照。若开启开发模式测性能，先停止下结论，因为调试、日志和未优化构建会放大延迟。紧急线上事故先关闭相关开关、暂停更新或回滚二进制，再在隔离环境复现，不能拿用户设备做试验。
+- 真实排障顺序是：1. 保存可复现录屏与操作时间；2. 抓开发或性能构建的帧时间线；3. 定位最长任务所属线程；4. 只改一个变量做对照。 若开启开发模式测性能，先停止下结论，因为调试、日志和未优化构建会放大延迟。 紧急线上事故先关闭相关开关、暂停更新或回滚二进制，再在隔离环境复现，不能拿用户设备做试验。
 
 #### 实战要点二：新架构兼容性止血清单
 

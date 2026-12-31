@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -840,6 +839,95 @@ html[data-theme="dark"] #widget-crossborder_pay_lab{ color-scheme: dark; --cbp_b
 <ol><li>逐条回答 12 项证据：幂等、鉴权、验签、金额、权益、退款、争议、税务、监控、对账、降级、演练。</li></ol>
 <ol><li>用一次故障注入和一次对账差异作为答辩证据，而不是只讲正常路径。</li></ol>
 <p>官方资料：<a href="https://docs.stripe.com/" target="_blank" rel="noopener noreferrer">Stripe 文档</a>；<a href="https://www.pcisecuritystandards.org/" target="_blank" rel="noopener noreferrer">PCI SSC</a>。</p>
+<h4 class="sub-h4">Lv1｜零基础最小版（10 分钟跑通）</h4>
+<p><strong>做什么</strong>：验一个带时间戳的支付回调签名，并把已验签事件幂等落库，演示“签名通过但重复投递只记账一次”。</p>
+<p>最低版本：<code>Python 3.12+</code>（示例仅用标准库，以官方最新文档为准）。建目录并创建文件：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir payment-webhook &amp;&amp; cd payment-webhook</code></pre></div>
+<p>完整代码 <code>webhook_guard.py</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from hashlib import sha256
+from hmac import compare_digest, new
+import json
+import sqlite3
+
+def sign(secret: str, timestamp: str, body: bytes) -&gt; str:
+    # 平台验签覆盖时间戳和原始字节，先改 JSON 字段顺序会导致签名失效
+    return new(secret.encode(), timestamp.encode() + b&quot;.&quot; + body, sha256).hexdigest()
+
+class EventLedger:
+    def __init__(self):
+        self.db = sqlite3.connect(&quot;:memory:&quot;)
+        self.db.execute(
+            &quot;CREATE TABLE events (event_id TEXT PRIMARY KEY, amount_cents INTEGER NOT NULL)&quot;
+        )
+
+    def accept_once(self, event_id: str, amount_cents: int) -&gt; bool:
+        # 唯一主键把重复 Webhook 收敛成一条事件，重试不重复记账
+        cursor = self.db.execute(
+            &quot;INSERT OR IGNORE INTO events(event_id, amount_cents) VALUES (?, ?)&quot;,
+            (event_id, amount_cents),
+        )
+        self.db.commit()
+        return cursor.rowcount == 1
+
+def verify(secret: str, timestamp: str, signature: str, body: bytes, now: int) -&gt; bool:
+    if abs(now - int(timestamp)) &gt; 300:
+        return False
+    return compare_digest(sign(secret, timestamp, body), signature)
+
+body = json.dumps({&quot;id&quot;: &quot;evt_demo_001&quot;, &quot;amount_cents&quot;: 1990}).encode()
+timestamp = &quot;1798761600&quot;
+signature = sign(&quot;demo-only-not-production&quot;, timestamp, body)
+assert verify(&quot;demo-only-not-production&quot;, timestamp, signature, body, 1798761650)
+payload = json.loads(body)
+ledger = EventLedger()
+print([ledger.accept_once(payload[&quot;id&quot;], payload[&quot;amount_cents&quot;]) for _ in range(2)])</code></pre></div>
+<p>运行命令：<code>python webhook_guard.py</code></p>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[True, False]</code></pre></div>
+<p><strong>故意改错</strong>：把请求体解码后再 <code>json.dumps</code> 加空格重新签名，验签会返回 <code>False</code>；原因是签名针对原始字节而非语义相等对象；修法：在框架读取/改写正文前保存 <code>raw_body</code>，验签只使用它。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂目录结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">payments-core/
+├── app/{api,services,repositories,schemas,core}/
+├── ledger/{entries,reconciliation}.py
+├── webhooks/{verify,normalize}.py
+├── migrations/
+├── tests/{contract,replay,ledger}/
+└── .github/workflows/payments.yml</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>层</th><th>职责</th><th>强一致要求</th></tr></thead><tbody><tr><td>Webhook</td><td>保存原始字节、验签、时间窗</td><td>验签前不入业务账</td></tr><tr><td>Service</td><td>状态机、幂等与渠道映射</td><td>金额用最小货币单位整数</td></tr><tr><td>Ledger</td><td>复式分录、对账与审计</td><td>借贷平衡后才可提交</td></tr></tbody></table></div>
+<p>关键增量 <code>webhooks/normalize.py</code>：把不同支付渠道事件映射成统一内部事件并校验必填字段。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import dataclass
+from decimal import Decimal
+
+@dataclass(frozen=True)
+class PaymentEvent:
+    event_id: str
+    order_id: str
+    channel: str
+    amount_minor: int
+    currency: str
+    event_type: str
+
+def normalize_stripe(payload: dict) -&gt; PaymentEvent:
+    data = payload.get(&quot;data&quot;, {}).get(&quot;object&quot;, {})
+    amount = data.get(&quot;amount&quot;)
+    currency = str(data.get(&quot;currency&quot;, &quot;&quot;)).upper()
+    # 渠道金额单位与币种小数位不同，内部统一用整数最小货币单位并显式保存币种
+    # 非整数金额或长度异常的币种直接拒绝，避免浮点值进入账务事件
+    if type(amount) is not int or amount &lt;= 0 or len(currency) != 3:
+        raise ValueError(&quot;invalid_money&quot;)
+    event_type = str(payload.get(&quot;type&quot;, &quot;&quot;))
+    if event_type not in {&quot;checkout.session.completed&quot;, &quot;charge.refunded&quot;}:
+        raise ValueError(&quot;unsupported_event&quot;)
+    return PaymentEvent(
+        event_id=str(payload[&quot;id&quot;]),
+        order_id=str(data.get(&quot;client_reference_id&quot;, &quot;&quot;)),
+        channel=&quot;stripe&quot;,
+        amount_minor=amount,
+        currency=currency,
+        event_type=event_type,
+    )</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固门禁（5 项）</h4>
+<ul><li><strong>密钥与渠道边界</strong>：支付 Secret、Apple 私钥与证书只在 Secret Manager/KMS 中，仓库只有 <code>.env.example</code>；每个渠道独立密钥与轮换窗口，验签必须用原始请求体且拒绝过期时间戳。</li><li><strong>幂等与账单</strong>：Webhook 事件 ID 和渠道账号组成唯一键，先落原始事件再驱动状态机；支付成功同时写借贷平衡分录，重复回调只更新投递记录，不重复发货或入账。</li><li><strong>可观测与对账</strong>：结构化日志记录 <code>request_id</code>、渠道事件哈希、订单号哈希、金额、币种、状态和延迟，卡号/CVV/邮箱脱敏；每日按渠道流水与内部账、银行结算做三方核对并产出差异清单。</li><li><strong>安全与权限</strong>：金额只用整数最小单位，币种显式保存；接口按商户隔离，退款等高风险动作二次鉴权与限额；生产数据库仅内网，后台权限最小化，导出需审计。</li><li><strong>CI 与回滚</strong>：流水线跑签名黄金样本、重放、金额边界、退款状态机和账务试算平衡；配置与密钥版本化，先灰度观察对账差异，异常时停新交易、回滚代码并通过补偿任务修复未完成订单。</li><li><strong>可测验收</strong>：① 同一事件重放 10 次仅生成 1 条业务事件与 1 组分录，金额差一分即阻断；② 篡改正文、换渠道密钥、超 5 分钟时间窗均验签失败，日终内部账与渠道账差异为 0。</li><li>简历量化句：交付多渠支付回调与复式账务核心，重放造成 0 笔重复入账，日终对账准确率 100%，异常支付在 5 分钟内定位并完成补偿。</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A：渠道费率、合规与虚拟商品适用对照表</h2></section>
 <div class="table-wrap"><table><thead><tr><th>渠道/能力</th><th>典型适用</th><th>不适用或高风险场景</th><th>上线前必须核对</th></tr></thead><tbody><tr><td>Stripe Checkout / PaymentIntent</td><td>独立站、SaaS、订阅、多支付方式</td><td>未审核数字商品商店政策、受限商品、错误站点描述</td><td>账号主体、费率、地区、税、Webhook、退款与拒付</td></tr><tr><td>Apple Pay</td><td>支持钱包的网页与 App 实物及合规服务</td><td>未登记域名、私钥外泄、把钱包授权当发货凭证</td><td>Merchant ID、域名文件、生产证书、设备与钱包能力</td></tr><tr><td>App Store IAP</td><td>iOS 内数字内容、订阅与游戏币</td><td>把数字内容伪装成实体商品规避政策</td><td>商品类型、地区规则、交易验签、通知 v2、退款撤销</td></tr><tr><td>Google Play Billing</td><td>Android 内数字内容与订阅</td><td>未确认/未消费、只看客户端结果、测试购买未隔离</td><td>服务端购买核验、acknowledge/consume、RTDN</td></tr><tr><td>PayPal Orders v2</td><td>跨境独立站、多地区买家</td><td>跳过 Capture、把 approve 当收款、超时后重建新单</td><td>幂等键、订单查询、capture、webhook 与争议</td></tr><tr><td>Stripe Connect</td><td>平台、多方分账、子商户结算</td><td>平台无牌沉淀资金、不透明抽成、未完成 KYC</td><td>资金流、KYC、退款/拒付责任、结算与税务</td></tr></tbody></table></div>
@@ -927,27 +1015,26 @@ html[data-theme="dark"] #widget-crossborder_pay_lab{ color-scheme: dark; --cbp_b
 <p>用户关闭浏览器不会取消支付；服务端不能把前端未返回直接标为失败并让用户重复付款。事件先原样安全存证再解析，按事件 ID 去重，乱序时拉取当前对象。币种与税分类由注册地、商品类型和税务配置决定，汇率展示写采样时间；退款/拒付会使权益回退，要有补缴或恢复流程，而不是封禁用户作为唯一处理。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-1159" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-1285" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>卡号与 CVV 永远留在收单方托管域；后端只收支付方式或 intent 引用，日志与测试环境也必须用字段白名单阻断敏感数据。</li></ol>
 <ol><li>渠道 API 与本地数据库都要幂等：稳定业务键加唯一约束，Webhook 使用 raw body 验签、事件去重和 outbox，任何单点都不能独自保证只扣一次、只发一次。</li></ol>
 <ol><li>订阅看生效区间而不是一个 plan 字符串；购买、续费、宽限、退款、撤销与跨端恢复都映射到统一权益账本，才能解释此刻用户为什么能用。</li></ol>
-<h3 id="sec-7-1167" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-7-1293" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <p>常见问题：卡数据进入自家日志扩大 PCI 范围、float 累加出现尾差、超时后随机新键导致重复扣款、Webhook 先解析 JSON 后验签失败、只看客户端购买状态发权益、忽略退款撤销、平台先沉淀卖家资金再手动转账。排查顺序：立即停新增风险入口并保全原始事件与请求摘要；用渠道幂等查询核真；冻结重复权益或资金动作；按账单与账务逐笔对平；最后修复状态机、密钥访问和对账告警。</p>
-<h3 id="sec-7-1171" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-1297" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Stripe CLI 与官方 SDK：本地转发签名 Webhook、重放失败事件并核对事件 ID。</li></ul>
 <ul><li>Apple App Store Server Library 与 Google Play Developer API：在服务端完成证书链、交易和订阅状态核验。</li></ul>
 <ul><li>官方测试卡、沙箱账号与渠道结算报表：建立成功、失败、3DS、退款、拒付和多币种矩阵。</li></ul>
 <blockquote class="callout">组合用法口诀：先定商品与责任边界 → 托管收集敏感数据 → 稳定幂等键 → 原始字节验签与事件去重 → 统一权益账本 → 日终结算与合规证据。</blockquote>
-<h3 id="sec-7-1182" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-1308" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>SaaS</code></strong></td><td>Software as a Service</td><td>软件即服务：按月/年订阅的云端软件</td></tr><tr><td><strong><code>SKU</code></strong></td><td>Stock Keeping Unit</td><td>最小库存单位（如“红色 L 码”算一个 SKU）</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>B2B</code></strong></td><td>Business to Business</td><td>企业对企业生意（决策链长、重合同与 ROI）</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>UUID</code></strong></td><td>Universally Unique Identifier</td><td>随机生成的全局唯一编号，多机生成也不易撞车</td></tr><tr><td><strong><code>SSH</code></strong></td><td>Secure Shell</td><td>加密远程登录协议，运维安全连进 Linux 服务器敲命令</td></tr><tr><td><strong><code>REST</code></strong></td><td>Representational State Transfer</td><td>最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE）</td></tr><tr><td><strong><code>OWASP</code></strong></td><td>Open Worldwide App. Security Project</td><td>权威 Web 安全组织，每年发布常见漏洞清单 Top 10</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr></tbody></table></div>
-<h3 id="sec-7-1202" class="sub-h3">精通级毕业验收项目与交付标准（出海支付与订阅内购全链路：Stripe / Apple Pay / StoreKit 2 / Google Play / PayPal（30 课 + 3 附录））</h3>
+<h3 id="sec-7-1328" class="sub-h3">精通级毕业验收项目与交付标准（出海支付与订阅内购全链路：Stripe / Apple Pay / StoreKit 2 / Google Play / PayPal（30 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：针对本课核心场景设计完整契约与状态机（含幂等、权限归属、对账或限流方案）。核心检验术语：<code>API</code>、<code>JSON</code>、<code>SaaS</code>、<code>SKU</code>。</li><li><strong>安全与边界红线</strong>：涉及资金与身份严格保留可追溯审计流水。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>任何重试、越权参数或部分失败都不会造成重复扣费或越权泄密</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只靠前端隐藏按钮防越权，或未做唯一幂等键防并发重放</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "cbp_str_v1", "total": 31, "doneKey": "cbp_str_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

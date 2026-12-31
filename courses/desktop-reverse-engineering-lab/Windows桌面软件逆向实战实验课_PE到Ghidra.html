@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -462,6 +461,8 @@ dumpbin /headers .\samples\self_unpacked.exe | findstr /i &quot;UPX&quot;</code>
 <p>防御核心原则：<strong>本地安全的工程目标是将未经授权篡改或分析的成本抬升至高于正版授权成本，并确保单点客户端被剖析不会牵连服务端或其他用户数据</strong>。</p>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课 毕业实战：写一份「逆向视角 + 加固建议」的分析报告"><div class="lesson-head"><h3 class="lesson-title">第 24 课 毕业实战：写一份「逆向视角 + 加固建议」的分析报告 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">Lv1｜零基础最小版（保留本节原实战）</h4>
+<p>以下原有代码、命令和验收标准继续作为 Lv1 主证据；保留原文不重复堆一套。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">markdown</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-markdown"># 《自有 Windows 程序安全审计与逆向复盘报告》
 
 1. 目标与授权声明：程序名称、源码仓库 Commit、编译选项、授权类型（自建/开源）。
@@ -472,6 +473,135 @@ dumpbin /headers .\samples\self_unpacked.exe | findstr /i &quot;UPX&quot;</code>
 6. 加固清单：每条风险对应具体修改位置（文件与行号）、验证命令与回归结果。
 7. 附录：使用工具版本、官方 SHA256、关键命令与截图索引。</code></pre></div>
 <p>验收标准：另一位工程师仅凭你的报告、原始二进制哈希与步骤记录，可在 30 分钟内独立复现关键证据并完成修复核验。</p>
+<h5 class="sub-h5">运行与验收补全：Lv1 只读证据核查</h5>
+<p>原报告模板继续作为交付骨架；下面补一个零依赖的 PE 画像脚本，用来自有无签名样本或内置合成镜像核对哈希、架构、节区数量与最大节区熵值。它只读文件，不加载、不修改、不运行任何待测程序。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir -p pe-audit &amp;&amp; cd pe-audit
+python --version
+cat &gt; pe_profile.py &lt;&lt;&#x27;PY&#x27;
+import hashlib
+import math
+import struct
+import sys
+from collections import Counter
+from pathlib import Path
+def shannon(data: bytes) -&gt; float:
+    if not data:
+        return 0.0
+    counts = Counter(data)
+    total = len(data)
+    return -sum((n / total) * math.log2(n / total) for n in counts.values())
+def build_fixture() -&gt; bytes:
+    # 构造最小合成 PE 镜像，只用于离线验证解析器，不含可执行代码
+    image = bytearray(0x800)
+    image[0:2] = b&quot;MZ&quot;
+    struct.pack_into(&quot;&lt;I&quot;, image, 0x3C, 0x40)
+    image[0x40:0x44] = b&quot;PE\0\0&quot;
+    struct.pack_into(&quot;&lt;HHIIIHH&quot;, image, 0x44, 0x8664, 2, 0, 0, 0, 0xF0, 0x22)
+    struct.pack_into(&quot;&lt;H&quot;, image, 0x58, 0x20B)
+    for index, (name, raw_at) in enumerate(((b&quot;.text\0\0\0&quot;, 0x400), (b&quot;.rdata\0\0&quot;, 0x600))):
+        offset = 0x148 + index * 40
+        struct.pack_into(&quot;&lt;8sIIII&quot;, image, offset, name, 0x200, 0x1000 + index * 0x1000, 0x200, raw_at)
+    image[0x400:0x500] = b&quot;\x90&quot; * 256
+    image[0x500:0x600] = b&quot;A&quot; * 256
+    image[0x600:0x800] = b&quot;B&quot; * 512
+    return bytes(image)
+def profile(data: bytes) -&gt; dict:
+    if data[:2] != b&quot;MZ&quot;:
+        raise ValueError(&quot;not a PE file: missing MZ&quot;)
+    pe_off = struct.unpack_from(&quot;&lt;I&quot;, data, 0x3C)[0]
+    if data[pe_off:pe_off + 4] != b&quot;PE\0\0&quot;:
+        raise ValueError(&quot;bad PE signature&quot;)
+    sections = struct.unpack_from(&quot;&lt;H&quot;, data, pe_off + 6)[0]
+    opt_size = struct.unpack_from(&quot;&lt;H&quot;, data, pe_off + 20)[0]
+    magic = struct.unpack_from(&quot;&lt;H&quot;, data, pe_off + 24)[0]
+    arch = {0x20B: &quot;PE32+&quot;, 0x10B: &quot;PE32&quot;}.get(magic, &quot;UNKNOWN&quot;)
+    # 逐节读取原始字节计算熵值，帮助发现加壳或异常高熵节区
+    table = pe_off + 24 + opt_size
+    entropies = []
+    for index in range(sections):
+        offset = table + index * 40
+        raw_size, raw_ptr = struct.unpack_from(&quot;&lt;II&quot;, data, offset + 16)
+        end = min(len(data), raw_ptr + min(raw_size, 8 * 1024 * 1024))
+        entropies.append(shannon(data[raw_ptr:end]))
+    return {
+        &quot;arch&quot;: arch,
+        &quot;sections&quot;: sections,
+        &quot;max_entropy&quot;: max(entropies) if entropies else 0.0,
+        &quot;sha256&quot;: hashlib.sha256(data).hexdigest(),
+    }
+if __name__ == &quot;__main__&quot;:
+    # 传入路径时分析本人自有二进制；不传参数则用内存合成样本自测
+    target = Path(sys.argv[1]) if len(sys.argv) &gt; 1 else None
+    blob = target.read_bytes() if target else build_fixture()
+    info = profile(blob)
+    print(
+        f&quot;PE_PROFILE=PASS arch={info[&#x27;arch&#x27;]} sections={info[&#x27;sections&#x27;]} &quot;
+        f&quot;max_entropy={info[&#x27;max_entropy&#x27;]:.2f} sha256={info[&#x27;sha256&#x27;][:12]}&quot;
+    )
+PY
+python pe_profile.py</code></pre></div>
+<p>预期输出（合成样本固定为 <code>arch=PE32+ sections=2 max_entropy=1.00</code>，哈希前缀每次应一致）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">PE_PROFILE=PASS arch=PE32+ sections=2 max_entropy=1.00 sha256=85171c37a111</code></pre></div>
+<p>也可执行 <code>python pe_profile.py C:\Windows\System32\notepad.exe</code> 读取本机系统自带 PE 文件，输出其真实架构、节区数与哈希前缀；该命令仍为只读，不进行调试或修改。</p>
+<p><strong>故意改错看坑</strong>：对普通文本文件执行 <code>python pe_profile.py README.txt</code> 会得到 <code>ValueError: not a PE file: missing MZ</code>。原因是脚本按 MZ 与 PE 签名识别格式，不会猜测；修法：确认对象确实是免费工具或自建程序生成的 PE 文件，并先用 SHA256 与授权清单核对样本来源。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">windows-audit-workspace/
+├── samples/                  # 自建/开源程序与 SHA256 清单
+├── tools/pe_profile.py       # PE 头、节区熵值与哈希画像
+├── tools/strings_readonly.py # 仅提取可见字符串并脱敏
+├── evidence/                 # 调试命令、截断汇编与输入输出对照
+├── scripts/evidence_gate.py  # 证据包完整性与哈希复核
+├── reports/                  # 授权声明、发现与加固清单
+├── configs/tooling.lock      # 工具版本与官方哈希
+└── runbooks/                 # 复现失败、误报与修复回归</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>分层</th><th>职责</th><th>失败边界</th></tr></thead><tbody><tr><td><code>tools/pe_profile.py</code></td><td>离线解析自建或开源样本的 PE 头、节区熵与 SHA256</td><td>样本来源或哈希不在清单即拒绝分析</td></tr><tr><td><code>scripts/evidence_gate.py</code></td><td>校验授权声明、哈希、I/O 对与修复项字段完整</td><td>报告哈希与样本不一致即判证据无效</td></tr><tr><td><code>reports/</code> + <code>runbooks/</code></td><td>固化授权范围、脱敏发现与修复回归</td><td>无授权或修复复验不得关闭发现</td></tr></tbody></table></div>
+<p><code>scripts/evidence_gate.py</code> 对复盘报告与样本哈希做交叉校验，防止“报告写了一个哈希、演示的是另一个程序”：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import hashlib
+
+# 证据包清单：哈希与报告字段必须互相印证，避免只靠口头结论
+POLICY = {
+    &quot;required&quot;: (&quot;authorization&quot;, &quot;binary_sha256&quot;, &quot;algorithm&quot;, &quot;io_pairs&quot;, &quot;fixes&quot;, &quot;tool_versions&quot;),
+    &quot;min_io_pairs&quot;: 3,
+}
+
+def gate(bundle: dict, sample_bytes: bytes) -&gt; list[str]:
+    problems = []
+    for field in POLICY[&quot;required&quot;]:
+        if bundle.get(field) in (None, &quot;&quot;, []):
+            problems.append(f&quot;missing:{field}&quot;)
+    actual_hash = hashlib.sha256(sample_bytes).hexdigest()
+    # 报告中的哈希必须与实际样本一致，保证复核者拿到的是同一份二进制
+    if bundle.get(&quot;binary_sha256&quot;) != actual_hash:
+        problems.append(&quot;hash_mismatch&quot;)
+    if len(bundle.get(&quot;io_pairs&quot;, [])) &lt; POLICY[&quot;min_io_pairs&quot;]:
+        problems.append(&quot;io_pairs_lt_3&quot;)
+    # 每条加固必须带验证结果，未复核的修复不能写成已关闭
+    for fix in bundle.get(&quot;fixes&quot;, []):
+        if fix.get(&quot;verified&quot;) is not True:
+            problems.append(f&quot;fix_unverified:{fix.get(&#x27;id&#x27;, &#x27;unknown&#x27;)}&quot;)
+    return problems
+
+sample = b&quot;synthetic-own-binary-fixture&quot;
+bundle = {
+    &quot;authorization&quot;: &quot;self-owned-lab&quot;,
+    &quot;binary_sha256&quot;: hashlib.sha256(sample).hexdigest(),
+    &quot;algorithm&quot;: &quot;xor-rolling-demo&quot;,
+    &quot;io_pairs&quot;: [{&quot;in&quot;: &quot;a&quot;, &quot;out&quot;: &quot;1&quot;}, {&quot;in&quot;: &quot;b&quot;, &quot;out&quot;: &quot;2&quot;}, {&quot;in&quot;: &quot;c&quot;, &quot;out&quot;: &quot;3&quot;}],
+    &quot;fixes&quot;: [{&quot;id&quot;: &quot;F-01&quot;, &quot;verified&quot;: True}, {&quot;id&quot;: &quot;F-02&quot;, &quot;verified&quot;: True}],
+    &quot;tool_versions&quot;: [&quot;python-3.11&quot;, &quot;pe_profile-1&quot;],
+}
+issues = gate(bundle, sample)
+print(
+    f&quot;EVIDENCE_GATE={&#x27;PASS&#x27; if not issues else &#x27;FAIL&#x27;} fields=6 &quot;
+    f&quot;hash_match={str(&#x27;hash_mismatch&#x27; not in issues).lower()} fixes={len(bundle[&#x27;fixes&#x27;])}&quot;
+)
+raise SystemExit(1 if issues else 0)</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">EVIDENCE_GATE=PASS fields=6 hash_match=true fixes=2</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固清单（Production Readiness Gate）</h4>
+<ul><li class="task-item"><label><input type="checkbox" /> <span><strong>授权与范围</strong>：仅分析自建程序、开源项目或取得书面授权的样本；报告中固定写明授权类型、样本 SHA256 与来源，不绕过 license、不提供未授权补丁或破解步骤。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>配置隔离</strong>：分析环境使用隔离虚拟机或专用目录，工具配置、符号路径与样本哈希写入 <code>tooling.lock</code>；不把真实密钥、用户数据或内部二进制提交进仓库。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>可观测</strong>：每条证据记录工具名与版本、命令行、样本哈希、时间与复核人；汇编与日志摘录先脱敏，置信度明确区分“已确认”和“待核实”。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>稳定性</strong>：解析脚本限制文件大小与节区上限，异常输入返回可读错误而非崩溃；调试器与反汇编步骤只读快照，原始样本保留只读副本便于重复核验。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>交付与回滚</strong>：风险分为静态可定位、动态可篡改与服务端缺失鉴权三类，每项加固写明文件行号、验证命令与回归结果；修复失败可回到原始快照重放。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>CI 门禁</strong>：把证据包字段完整性、样本哈希一致、至少 3 组输入输出核验与修复回归接入本地验收脚本，未通过不得生成“已关闭”结论。</span></label></li></ul>
+<p><strong>可测验收</strong>：① 无参数运行 <code>pe_profile.py</code> 与读取本机系统 PE 文件均能输出正确 <code>arch</code>、<code>sections</code> 与 64 位哈希；② 修改报告中的 <code>binary_sha256</code> 或把任意修复标为未验证，<code>evidence_gate.py</code> 立即返回非零并给出具体失败字段。</p>
+<p>简历量化表述：产出 1 套 Windows 自有程序逆向复盘与证据门禁，覆盖 3 组输入输出核验，并把哈希不一致与未复核修复 100% 拦截。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：工具清单与官方入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：工具清单与官方入口 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -508,13 +638,13 @@ dumpbin /headers .\samples\self_unpacked.exe | findstr /i &quot;UPX&quot;</code>
 <p>用自己写的小型状态机程序，编译时剥离符号，先记录可观察输入输出。用反汇编识别主函数与跳转，在虚拟机中下断点，对照寄存器与内存；再编译带调试符号版本验证猜测。完成证据包括二进制哈希、平台和工具版本、函数命名依据、控制流/调用表、每个输入路径的分支与副作用、预测错误及原因、可复现分析命令和防御修复；如果无法合法取得样本或调试环境，只做格式解析与流程计划，不修改任何第三方可执行文件。最终提出兼容性建议与可验证补丁，不交付绕过保护的修改器。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-813" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-984" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ul><li><strong>先字符串与导入表，后读汇编</strong>：大多数定位问题都能从报错文案或特定系统 API 的 XREF 快速锁定目标函数。</li><li><strong>单变量验证</strong>：每次仅修改一处假设、记录前后状态并立即复核，避免同时改动多处导致无法归因。</li><li><strong>记录未解决疑问</strong>：将暂未看懂的函数地址、寄存器疑问写入分析笔记，复查前后文或换动静视角核对。</li></ul>
-<h3 id="sec-6-819" class="sub-h3">二、新人常见失误与排障顺序</h3>
+<h3 id="sec-6-990" class="sub-h3">二、新人常见失误与排障顺序</h3>
 <div class="table-wrap"><table><thead><tr><th>现象</th><th>常见真因</th><th>排查顺序</th></tr></thead><tbody><tr><td>启动即退出</td><td>缺失运行库、反调试检测或文件自校验</td><td>核查 <code>ProcMon</code> 退出码/缺失 DLL → 入口点跟进首段判断</td></tr><tr><td>断点无法命中</td><td>目标尚未解压/动态加载或选错位宽调试器</td><td>用 DIE 确认 32/64 位 → 改用硬件/内存断点或 DLL 加载断点</td></tr><tr><td>Patch 后拒跑</td><td>破坏 Authenticode 或程序自身 Hash 校验</td><td>恢复原始备份 → 改用运行时修改内存验证思路</td></tr><tr><td>Ghidra 反编译混乱</td><td>架构/基址错误、加壳或函数边界识别异常</td><td>重验 DIE 信息 → 手动按 <code>D</code>/<code>C</code>/<code>F</code> 修正函数定义</td></tr><tr><td>找不到 <code>main</code></td><td>Go/Rust/GUI 或 CRT 包装入口</td><td>从 <code>EntryPoint</code> 跟踪或先用 GoReSym 恢复符号</td></tr></tbody></table></div>
-<h3 id="sec-6-829" class="sub-h3">三、随身工具箱</h3>
+<h3 id="sec-6-1000" class="sub-h3">三、随身工具箱</h3>
 <p><code>x64dbg</code> · <code>Ghidra</code> · <code>PE-bear</code> · <code>DIE</code> · <code>PEStudio</code> · <code>Sigcheck</code> · <code>ProcMon</code> · <code>strings</code> · <code>ILSpy/ilspycmd</code> · <code>GoReSym</code> · <code>UPX</code> · <code>VS Code</code> · 一台断网可回滚快照虚拟机。</p>
-<h3 id="sec-6-833" class="sub-h3">四、动手验收标准</h3>
+<h3 id="sec-6-1004" class="sub-h3">四、动手验收标准</h3>
 <p>对一个自己编写并编译的 C/C++ 小程序，不联网、不偷看源码，能在 30 分钟内给出：① 文件架构与导入表摘要；② 成功分支的判断汇编片段；③ 反推的等价 C 逻辑与验证输入；④ 至少两条服务端或编译器加固建议。</p>
 <section class="stage-banner" id="stage-7"><h2>新增互动实验与配图说明</h2></section>
 <p>本课保留原 24 课正文结构不变，新增 PE 节区权限、导入能力组合与隔离分析步骤三合一线下实验。工具只处理合成输入或本地自有样本的摘要，不加载、不执行、不联网。课堂配图：后续新增豆包占位图 <code>P-306</code> 对应 DOS/PE 头与 <code>.text</code>、<code>.rdata</code>、<code>.data</code>、<code>.rsrc</code> 布局及异常节熵提示，见页面底部占位卡。</p>
@@ -761,14 +891,13 @@ html:not([data-theme]) .drl-card{background:#f8fafc;border-color:#e2e8f0}
 })();
 </script>
 </div>
-<h3 id="sec-7-844" class="sub-h3">精通级毕业验收项目与交付标准（Windows 桌面软件逆向实战实验课：PE → x64dbg → Ghidra → 授权逻辑）</h3>
+<h3 id="sec-7-1015" class="sub-h3">精通级毕业验收项目与交付标准（Windows 桌面软件逆向实战实验课：PE → x64dbg → Ghidra → 授权逻辑）</h3>
 <ul><li><strong>综合实战任务</strong>：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>结论必须有地址、字节、报文或日志证据支撑，区分事实与推断</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>凭工具猜结果就下结论，跳过哈希保全与环境隔离</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "rev_desktop_v1", "total": 26, "doneKey": "rev_desktop_lab_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

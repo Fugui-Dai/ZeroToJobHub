@@ -10,7 +10,8 @@
 >
 > 版本基线：`ECMAScript 2024+ · WHATWG HTML/DOM · Web Animations · Canvas 2D · OffscreenCanvas`（具体 API 支持边界与性能策略以 MDN / WHATWG 官方最新文档及目标浏览器实测为准）。前置建议：已完成 `HTML5 语义化基础` 与 `CSS 现代布局精通`。
 
-**大白话地图（语言 + 浏览器双翼合璧）**：JavaScript 不只是 `const` / `Promise` / 数组方法，在网页里它天生带着 **DOM（改页面节点与事件）**、**BOM（控制窗口、地址栏、历史记录与剪贴板）** 以及 **浏览器渲染流水线（解析 → 布局 → 绘制 → GPU 合成）**。本课将原先拆开的《JavaScript 核心编程》与《浏览器原理与 Canvas 2D》去重合并为一整条从入门到排障的主线，不再重复绕路。
+- **大白话地图（语言 + 浏览器双翼合璧）**：JavaScript 不只是 `const` / `Promise` / 数组方法，在网页里它天生带着 **DOM（改页面节点与事件）**、**BOM（控制窗口、地址栏、历史记录与剪贴板）** 以及 **浏览器渲染流水线（解析 → 布局 → 绘制 → GPU 合成）**。
+- 本课将原先拆开的《JavaScript 核心编程》与《浏览器原理与 Canvas 2D》去重合并为一整条从入门到排障的主线，不再重复绕路。
 
 ### 主流开发工具 / IDE 与浏览器总览
 
@@ -229,7 +230,7 @@ console.log(calcTotal(0.8, 100, 50, 50)); // 预期：160
 console.log(calcTotal(undefined, 30, 20)); // 预期：50（触发默认折扣 1）
 ```
 
-**新手最容易踩的坑**：用箭头函数直接返回对象字面量时写成 `const make = id => { id, ok: true }`，JS 引擎会把 `{}` 误当成函数体大括号，结果返回 `undefined`！正确写法必须给对象外面套一层小括号：`const make = id => ({ id, ok: true })`。
+- **新手最容易踩的坑**：用箭头函数直接返回对象字面量时写成 `const make = id => { id, ok: true }`，JS 引擎会把 `{}` 误当成函数体大括号，结果返回 `undefined`！ 正确写法必须给对象外面套一层小括号：`const make = id => ({ id, ok: true })`。
 
 ### 第 5 课 `【核心必学】` 解构赋值、可选链 `?.` 与空值合并 `??`
 
@@ -249,8 +250,8 @@ console.log(score || 60);        // 错误坑：60（把合法的 0 分误判成
 console.log(score ?? 60);        // 正确值：0（?? 只拦 null / undefined）
 ```
 
-**新手最容易踩的坑**：解构一个可能为 `null` 或 `undefined` 的对象（例如 `const { name } = apiData`），当场炸出 `TypeError: Cannot destructure property 'name' of 'undefined'`。安全习惯是给源头加兜底：`const { name = "游客" } = apiData ?? {}`。
-
+- **新手最容易踩的坑**：解构一个可能为 `null` 或 `undefined` 的对象（例如 `const { name } = apiData`），当场炸出 `TypeError: Cannot destructure property 'name' of 'undefined'`。
+- 安全习惯是给源头加兜底：`const { name = "游客" } = apiData ?? {}`。
 ### 第 6 课 `【核心必学】` 数组高阶 6 剑客：`map / filter / reduce / find / some / every`
 
 别再什么需求都手写 `for (let i = 0; i < arr.length; i++)` 了！这 6 个高阶方法**都不会修改原数组**（契合 React/Vue 不可变状态理念）：
@@ -274,8 +275,8 @@ console.log("已支付总额(分):", paidTotal);          // 预期：5500
 console.log("存在未支付:", orders.some((o) => !o.paid)); // 预期：true
 ```
 
-**新手最容易踩的坑**：调用 `reduce` 时忘记传第二个参数（初始值 `0`），当数组恰好为空 `[]` 时直接抛出 `TypeError: Reduce of empty array with no initial value` 崩溃！另外警惕 `arr.sort()` 和 `arr.reverse()` 会**原地篡改原数组**，现代 ES2023+ 请改用不伤原数组的 `arr.toSorted()` 和 `arr.toReversed()`。
-
+- **新手最容易踩的坑**：调用 `reduce` 时忘记传第二个参数（初始值 `0`），当数组恰好为空 `[]` 时直接抛出 `TypeError: Reduce of empty array with no initial value` 崩溃！
+- 另外警惕 `arr.sort()` 和 `arr.reverse()` 会**原地篡改原数组**，现代 ES2023+ 请改用不伤原数组的 `arr.toSorted()` 和 `arr.toReversed()`。
 ### 第 7 课 `【核心必学】` `Map` / `Set` 与对象遍历（去重神技 `[...new Set(arr)]`）
 
 普通对象 `{}` 的 key 只能是字符串或 Symbol，还自带原型属性容易撞名。现代集合给你两件利器：
@@ -297,7 +298,8 @@ for (const [currency, rate] of rates) {
 }
 ```
 
-**新手最容易踩的坑**：以为 `[...new Set(users)]` 能把两个内容一样的对象 `{ id: 1 }` 和 `{ id: 1 }` 去重，原因是两个对象引用地址不同，`Set` 会当成两个不同元素！对象数组按 `id` 去重请用 `Map`：`[...new Map(users.map(u => [u.id, u])).values()]`。
+- **新手最容易踩的坑**：以为 `[...new Set(users)]` 能把两个内容一样的对象 `{ id: 1 }` 和 `{ id: 1 }` 去重，原因是两个对象引用地址不同，`Set` 会当成两个不同元素！
+- 对象数组按 `id` 去重请用 `Map`：`[...new Map(users.map(u => [u.id, u])).values()]`。
 
 ## 阶段二：JS 灵魂：作用域、闭包、原型与 `this`（第 8–12 课）
 
@@ -340,7 +342,7 @@ const counter = createCounter();
 console.log(counter.inc(), counter.inc(), counter.get()); // 预期：1 2 2
 ```
 
-**新手最容易踩的坑**：闭包背着的变量在函数被销毁前永远不会释放，如果你把一个监听事件或定时器的闭包里顺手引用了一个巨大的 DOM（网页文档结构树） 树或几十 MB 缓存数组，页面切换时又忘了 `removeEventListener` / `clearInterval`，内存就会只涨不跌导致页面越用越卡（内存泄漏）。
+- **新手最容易踩的坑**：闭包背着的变量在函数被销毁前永远不会释放，如果你把一个监听事件或定时器的闭包里顺手引用了一个巨大的 DOM（网页文档结构树） 树或几十 MB 缓存数组，页面切换时又忘了 `removeEventListener` / `clearInterval`，内存就会只涨不跌导致页面越用越卡（内存泄漏）。
 
 ### 第 10 课 `【核心必学】` `this` 指向 4 条铁律（看“谁调用它”！）
 
@@ -368,7 +370,8 @@ const detached = player.greet;
 // detached(); // 直接裸调会丢失 player（点号前没人了），报错或输出 undefined！
 ```
 
-**新手最容易踩的坑**：把对象的方法直接当回调传给按钮点击事件（如 `btn.addEventListener("click", player.greet)`），此时点号调用关系断开，`this` 变成了按钮 DOM 元素而非 `player`！解决方法：要么包一层箭头函数 `() => player.greet()`，要么 `.bind(player)`。
+- **新手最容易踩的坑**：把对象的方法直接当回调传给按钮点击事件（如 `btn.addEventListener("click", player.greet)`），此时点号调用关系断开，`this` 变成了按钮 DOM 元素而非 `player`！
+- 解决方法：要么包一层箭头函数 `() => player.greet()`，要么 `.bind(player)`。
 
 ### 第 11 课 `【进阶精通】` 原型链与 `class` 语法糖本质
 
@@ -485,7 +488,7 @@ async function loadDashboard() {
 loadDashboard();
 ```
 
-**新手最容易踩的坑**：写 `Promise.all([p1, p2, p3])` 时没意识到它是“一荣俱荣，一损俱损”——只要其中一个接口 500 报错，整个 `Promise.all` 立刻 reject，另外两个已经拿到的数据全作废！非核心模块（如推荐位、广告位）聚合务必改用 `Promise.allSettled`。
+- **新手最容易踩的坑**：写 `Promise.all([p1, p2, p3])` 时没意识到它是“一荣俱荣，一损俱损”——只要其中一个接口 500 报错，整个 `Promise.all` 立刻 reject，另外两个已经拿到的数据全作废！ 非核心模块（如推荐位、广告位）聚合务必改用 `Promise.allSettled`。
 
 ### 第 16 课 `【核心必学】` `async / await` 与 `try / catch` 错误兜底
 
@@ -510,13 +513,14 @@ fetchUserName(true).then(console.log);  // 预期：陈工
 fetchUserName(false).then(console.log); // 预期警告后输出：匿名访客
 ```
 
-**新手最容易踩的坑**：在数组的 `.forEach(async item => { await save(item); })` 里用 `await`。`forEach` 根本不会等待异步回调完成，循环瞬间跑完、顺序全乱还抓不住报错。顺序执行请用 `for (const item of list) { await save(item); }`，并发执行请用 `await Promise.all(list.map(save))`。
-
+- **新手最容易踩的坑**：在数组的 `.forEach(async item => { await save(item); })` 里用 `await`。 `forEach` 根本不会等待异步回调完成，循环瞬间跑完、顺序全乱还抓不住报错。
+- 顺序执行请用 `for (const item of list) { await save(item); }`，并发执行请用 `await Promise.all(list.map(save))`。
 ### 第 17 课 `【核心必学】` `queueMicrotask` 边界与 `requestAnimationFrame` / `requestIdleCallback`
 
 #### 1. `Promise` 调度与 `queueMicrotask` 的饥饿陷阱
 
-递归调用 `queueMicrotask` 或无限链式 `Promise.resolve().then(loop)` 会**永久霸占步骤 2**，导致页面画面完全冻结、点击无响应，哪怕没有 `while (true)`。重计算拆分必须让出到新宏任务（如 `setTimeout` / `scheduler.yield()`，以兼容性为准）或迁移至 Web Worker。
+- 递归调用 `queueMicrotask` 或无限链式 `Promise.resolve().then(loop)` 会**永久霸占步骤 2**，导致页面画面完全冻结、点击无响应，哪怕没有 `while (true)`。
+- 重计算拆分必须让出到新宏任务（如 `setTimeout` / `scheduler.yield()`，以兼容性为准）或迁移至 Web Worker。
 
 **实操验收**：观察 50 万次短循环直接微任务递归 vs 按 1 万次分批 `setTimeout(0)` 对动画帧率的影响。
 <details>
@@ -535,8 +539,10 @@ fetchUserName(false).then(console.log); // 预期警告后输出：匿名访客
 </details>
 
 ### 第 18 课 `【核心必学】` `fetch` 巨坑、`AbortController` 与超时竞态
+**一句话：fetch 巨坑、AbortController 与超时竞态。**
 
-现代浏览器和受支持的 Node.js LTS（2026 视线为 Node 22/24/26，具体支持窗口以 nodejs.org 为准）都内置原生 `fetch()` 发网络请求。旧资料里的 Node 16/18 均已 EOL，只能作为老项目迁移线索，不应作为新项目基线；但 90% 的新手第一次用 `fetch()` 仍会踩同一个坑：
+- 现代浏览器和受支持的 Node.js LTS（2026 视线为 Node 22/24/26，具体支持窗口以 nodejs.org 为准）都内置原生 `fetch()` 发网络请求。
+- 旧资料里的 Node 16/18 均已 EOL，只能作为老项目迁移线索，不应作为新项目基线；但 90% 的新手第一次用 `fetch()` 仍会踩同一个坑：
 
 **只要服务器给了响应，哪怕状态码是 `404` 或 `500`，`fetch` 仍算「通信成功」，不会进 `catch`！** 只有断网、域名失败或主动取消才会 reject。
 
@@ -594,7 +600,9 @@ async function searchWithAbort(keyword, timeoutMs = 5000) {
 
 #### 2026 Node.js 基线：LTS、EOL 与浏览器运行时别混用
 
-Node.js 与浏览器共享部分语言和 Web API，但版本支持线完全不同。旧教程里的 Node 16/18 已经 EOL（停止安全与维护更新），只能作为老项目迁移线索；2026 年新项目应在 **Node.js 22/24/26** 这条偶数版本演进线中，按 nodejs.org 的 LTS 时间表选择当前受支持的 Active LTS 或 Maintenance LTS。Node 22 进入维护阶段后仍可能接到安全更新，24/26 的活跃状态和具体补丁号以官网为准，本文不写死无法核实的微版本。
+- Node.js 与浏览器共享部分语言和 Web API，但版本支持线完全不同。
+- 旧教程里的 Node 16/18 已经 EOL（停止安全与维护更新），只能作为老项目迁移线索；2026 年新项目应在 **Node.js 22/24/26** 这条偶数版本演进线中，按 nodejs.org 的 LTS 时间表选择当前受支持的 Active LTS 或 Maintenance LTS。
+- Node 22 进入维护阶段后仍可能接到安全更新，24/26 的活跃状态和具体补丁号以官网为准，本文不写死无法核实的微版本。
 
 | 选择 | 判断方式 | 工程动作 |
 |---|---|---|
@@ -602,9 +610,12 @@ Node.js 与浏览器共享部分语言和 Web API，但版本支持线完全不�
 | 老项目 | 先扫描实际运行时和锁文件 | Node 16/18 已 EOL，列入迁移升级清单，不在其上继续加新依赖 |
 | 浏览器代码 | 以目标浏览器支持矩阵为准 | 不用 Node 专有 API 冒充浏览器标准 API |
 
-`fetch`、`AbortController`、Worker 和测试运行器在不同宿主的实现细节仍有差异。升级 Node 前先跑 `node --version`、`npm ci`（或团队包管理器）、`node --test` 与构建任务，再检查原生插件 ABI、ESM/CommonJS 互操作和 TLS/代理行为。不要因为本机 `node -v` 很新就认为生产也安全，容器基础镜像、CI Runner 和部署脚本同样要锁版本。
-
+- `fetch`、`AbortController`、Worker 和测试运行器在不同宿主的实现细节仍有差异。 升级 Node 前先跑 `node --version`、`npm ci`（或团队包管理器）、`node --test` 与构建任务，再检查原生插件 ABI、ESM/CommonJS 互操作和 TLS/代理行为。
+- 不要因为本机 `node -v` 很新就认为生产也安全，容器基础镜像、CI Runner 和部署脚本同样要锁版本。
 ### 第 19 课 `【核心必学】` 防抖（Debounce）、节流（Throttle）与 `passive` 滚动性能
+#### 核心内容
+
+**一句话：防抖（Debounce）、节流（Throttle）与 passive 滚动性能。**
 
 这两个高频手写题用生活场景一秒区分（底层全靠第 9 课的**闭包**记住定时器或时间戳）：
 
@@ -672,7 +683,6 @@ function debounce(fn, delay = 250) {
 <summary>参考要点</summary>
 防抖看“安静多久执行一次”，节流看“固定频率最多执行一次”；网络搜索防抖还需配合 `AbortController` 取消过期请求。
 </details>
-
 ### 第 20 课 `【核心必学】` 流式响应、SSE 与 `ReadableStream`
 
 TCP 分块到达的 `Uint8Array` **不对齐业务消息边界**（一条 JSON 可能被劈成两半，或多条粘在同一块）。必须使用 `TextDecoder({ stream: true })` 处理 UTF-8 多字节字符，并按 `\n` 缓冲拼接：
@@ -765,7 +775,8 @@ function renderComment(container, author, content) {
 // 即使 content 是 "<script>alert(1)</script>"，也只会原样安全显示为文本
 ```
 
-**新手最容易踩的坑**：在 `for` 循环里每循环一次就 `list.appendChild(li)` 并且同步读取 `el.offsetHeight`，导致浏览器连续触发上千次页面重排（Layout Thrashing）卡成幻灯片！批量插节点请先装进内存盒子 `document.createDocumentFragment()`，最后一次性 `append` 上树。
+- **新手最容易踩的坑**：在 `for` 循环里每循环一次就 `list.appendChild(li)` 并且同步读取 `el.offsetHeight`，导致浏览器连续触发上千次页面重排（Layout Thrashing）卡成幻灯片！
+- 批量插节点请先装进内存盒子 `document.createDocumentFragment()`，最后一次性 `append` 上树。
 
 ---
 
@@ -829,7 +840,8 @@ listEl?.addEventListener("click", (e) => {
 });
 ```
 
-**新手最容易踩的坑**：直接判断 `e.target.tagName === "BUTTON"`，结果按钮里面包了个 `<span>` 图标，用户点在图标上时 `e.target` 是 `<span>` 而不是 `<button>`，点击竟然没反应！永远用 **`e.target.closest("button")`** 向上寻找最近的按钮祖先，稳如泰山。
+- **新手最容易踩的坑**：直接判断 `e.target.tagName === "BUTTON"`，结果按钮里面包了个 `<span>` 图标，用户点在图标上时 `e.target` 是 `<span>` 而不是 `<button>`，点击竟然没反应！
+- 永远用 **`e.target.closest("button")`** 向上寻找最近的按钮祖先，稳如泰山。
 
 ---
 
@@ -936,7 +948,9 @@ async function copyText(text) {
 - **`sessionStorage`**：当前标签页临时便签（关标签就没，适合多步表单暂存）。
 - **`Cookie`**：每次同源请求都会自动贴在信封上的小邮票（仅 4KB）。
 
-**安全红线**：**`localStorage` 对页面上所有 JS 完全透明，绝不能存高敏登录凭证（如 Refresh Token）！** 敏感登录态应由后端种 **`HttpOnly + Secure + SameSite` Cookie**，让 JS 摸不到。
+#### 安全红线
+
+**`localStorage` 对页面上所有 JS 完全透明，绝不能存高敏登录凭证（如 Refresh Token）！** 敏感登录态应由后端种 **`HttpOnly + Secure + SameSite` Cookie**，让 JS 摸不到。
 
 ```js
 // 安全读写 JSON 配置（带容错防隐私模式或脏数据崩）
@@ -952,7 +966,8 @@ function loadTheme() {
 }
 ```
 
-**新手最容易踩的坑**：忘了 `localStorage` **只能存字符串**，直接 `localStorage.setItem("user", { a: 1 })`，存进去的是毫无用处的 `"[object Object]"`；取出布尔值 `"false"` 直接放进 `if ("false")` 判断居然为真！读写对象/布尔值务必走 `JSON.stringify` / `JSON.parse` 并包 `try/catch`。
+- **新手最容易踩的坑**：忘了 `localStorage` **只能存字符串**，直接 `localStorage.setItem("user", { a: 1 })`，存进去的是毫无用处的 `"[object Object]"`；取出布尔值 `"false"` 直接放进 `if ("false")` 判断居然为真！
+- 读写对象/布尔值务必走 `JSON.stringify` / `JSON.parse` 并包 `try/catch`。
 
 ---
 
@@ -972,7 +987,6 @@ function loadTheme() {
 <summary>参考要点</summary>
 所有客户端存储皆可视为用户可控不可信输入，读写时需做结构与类型校验。
 </details>
-
 ### 第 29 课 `【核心必学】` ES Modules（`import / export`）与告别全局变量污染
 
 早年网页引入 5 个 `<script>` 全挤在全局 `window` 里，A 文件和 B 文件都写了 `format()`，当场互相覆盖。
@@ -991,7 +1005,7 @@ import { addTax } from "./math.js";
 console.log("含税价(分):", addTax(1000)); // 预期：含税价(分): 1060
 ```
 
-**新手最容易踩的坑**：一是在本地双击打开 `file://` HTML 文件跑 `type="module"` 会被浏览器 CORS 安全策略拦截，开发务必用本地服务器（如 `npx serve` 或 Vite）；二是混用老式 Node `require()`（CommonJS）和现代 `import`（ESM）导致报错，新项目统一全面拥抱 ESM。
+- **新手最容易踩的坑**：一是在本地双击打开 `file://` HTML 文件跑 `type="module"` 会被浏览器 CORS 安全策略拦截，开发务必用本地服务器（如 `npx serve` 或 Vite）；二是混用老式 Node `require()`（CommonJS）和现代 `import`（ESM）导致报错，新项目统一全面拥抱 ESM。
 
 ## 阶段五：浏览器渲染原理（第 30–35 课）
 
@@ -1027,14 +1041,14 @@ function blockMainThread(ms = 2000) {
 
 ### 第 32 课 `【零基础必修】` HTML 字节流、预加载扫描器与 DOM 构建
 
-解析器遇到普通 `<script>` 暂停建树并等待执行；`defer` 与 `type="module"` 并行下载并在 HTML 解析完后按顺序执行；`async` 下载完毕立即执行（不保顺序）。**预加载扫描器（Preload Scanner）** 会提前扫字节流并行拉取图片/CSS/JS，但JS 运行后动态 `document.createElement("img")` 插入的资源无法享受提前扫描。
+- 解析器遇到普通 `<script>` 暂停建树并等待执行；`defer` 与 `type="module"` 并行下载并在 HTML 解析完后按顺序执行；`async` 下载完毕立即执行（不保顺序）。
+- **预加载扫描器（Preload Scanner）** 会提前扫字节流并行拉取图片/CSS/JS，但JS 运行后动态 `document.createElement("img")` 插入的资源无法享受提前扫描。
 
 **实操验收**：用 `Network` 瀑布图对比普通、`defer`、`async` 三种脚本与 `DOMContentLoaded`、`load` 竖线（蓝线/红线）的相对位置。
 <details>
 <summary>参考要点</summary>
 DOM 是浏览器解析后生成的活对象树，不等同源码文本；常规业务脚本一律加 `defer` 或 `type="module"`。
 </details>
-
 ### 第 33 课 `【零基础必修】` CSSOM、层叠与计算样式
 
 CSS 解析成规则树后，经来源与 `!important` → `@layer` 层叠层 → 选择器优先级（ID > class/属性/伪类 > 标签）→ 文档先后顺序，再结合继承与初始值算出每个元素的最终 Computed Style。浏览器**从右向左**匹配选择器（先找最右边的 `a` 再向上查祖先）。
@@ -1364,11 +1378,18 @@ console.log("2");
 **新手最容易踩的坑**：面试一紧张就把 `async` 函数里的代码全当成“异步后执行”！记住：**`async` 函数在遇到第一个 `await` 之前的代码全都是同步立刻执行的**，只有 `await` 之后的代码才会被挂到微任务队列里。
 
 ### 第 49 课 `【进阶精通】` 纯 JS 异步关键词防抖搜索器（零框架综合实战）
+#### 核心内容
+
+**一句话：纯 JS 异步关键词防抖搜索器（零框架综合实战）。**
 
 学完原生 JS 的最高试金石：不靠框架，亲手写出扛住真实网络抖动的**防抖搜索器**！它把 5 项核心内功拧成一股绳：
 
 - **防抖**减少无效请求 + **`AbortController`** 掐断过期旧请求（防「先发后至」覆盖新结果）
+#### 核查与边界
+
 - **`res.ok`** 检查 + **`textContent`** 零 XSS 渲染 + 加载/空/错三态反馈
+
+#### Lv1｜零基础最小版（10 分钟跑通，保留原实战代码）
 
 ```js
 // 挂载到含 <input id="kw">、<p id="status">、<ul id="results"> 的页面即可运行
@@ -1409,6 +1430,66 @@ document.querySelector("#kw")?.addEventListener("input", (e) => {
 ```
 
 **新手最容易踩的坑**：忘了在 `catch` 里过滤 `if (err.name === "AbortError") return;`！用户正常快速打字触发取消旧请求时，页面会疯狂闪现红字“加载失败：The user aborted a request”，体验瞬间崩盘。
+
+最低版本：现代浏览器（支持 `AbortController`、`fetch` 与 `replaceChildren`）。将代码保存为 `search.js` 并接入含 `#kw`、`#status`、`#results` 的页面，或先在浏览器控制台插入这三个节点再执行。预期输出：快速输入关键词时状态先显示“搜索中...”，稳定后显示“找到 N 条结果”或“暂无匹配结果”，过期旧请求不会覆盖新结果。
+故意改错：删掉 `if (err.name === "AbortError") return;` 后快速连续输入，页面会出现 `加载失败：The user aborted a request`（报错/现象）；原因是把主动取消的旧请求当成了故障；修法：恢复 `AbortError` 过滤，并保留新请求开始时对旧控制器的 `abort()`。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+search-console/
+├── src/features/search/{ui,state,api,types}/
+├── src/shared/{dom,http,storage}/
+├── tests/{unit,browser}/
+├── public/index.html
+├── scripts/check-bundle.mjs
+└── .github/workflows/web.yml
+```
+
+| 层 | 职责 | 关键风险 |
+|---|---|---|
+| `features/search` | 输入防抖、取消、缓存与三态渲染 | 旧请求覆盖新结果 |
+| `shared/dom` | 安全文本节点与可访问提示 | 用 `innerHTML` 引入 XSS |
+| `shared/http` | 超时、错误归一与请求号 | 把 AbortError 当用户错误 |
+
+关键增量 `src/shared/http/latest-request.js`：取消旧请求并只允许最后版本提交 UI。
+
+```js
+export function createLatestRunner({ fetcher, timeoutMs = 6000 }) {
+  let generation = 0;
+  let active = null;
+
+  return async function run(query, onSuccess, onError) {
+    active?.abort();
+    active = new AbortController();
+    generation += 1;
+    const mine = generation;
+    // 每次查询都有独立代次，即使底层实现忽略取消，迟到响应也不能覆盖新结果
+    const timeout = setTimeout(() => active.abort("timeout"), timeoutMs);
+    try {
+      const data = await fetcher(query, active.signal);
+      if (mine === generation) onSuccess(data);
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+      if (mine === generation) onError(error);
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
+}
+
+// 控制器由该函数独占，调用方只消费结果，不直接操作共享可变状态
+```
+
+#### Lv3｜准上线加固门禁（6 项）
+
+- **安全渲染**：所有服务端文本经 `textContent` 或显式转义进入 DOM，禁止把 URL 参数和搜索摘要拼进 `innerHTML`；外链协议只允许 `https:`，URL 构造统一走 `URL` API。
+- **会话与网络**：鉴权 Cookie 使用 HttpOnly/Secure/SameSite，源码不存真实令牌；请求带超时、取消与有限重试，只有幂等 GET 自动重试，响应先检查 `res.ok` 再解析 JSON。
+- **状态与可访问**：加载、空、错误、成功四态互斥，搜索框有 label，状态区使用 `aria-live`；键盘 Esc 清空、上下选择不劫持输入法，焦点在结果更新后保持可预测。
+- **性能与资源**：防抖只减少请求不替代取消，重复关键词命中短 TTL 缓存并支持失效；监听器在卸载时可移除，AbortController 与 timer 不泄漏，首屏脚本按需加载。
+- **CI 与回滚**：流水线跑 ESLint、单测、浏览器关键路径与打包预算；静态资源写入内容哈希清单，发布先灰度测真实接口，异常时回滚入口与缓存策略，不改变 API 契约。
+- **可测验收**：① 快速输入 5 个词后只有最后一次响应能更新列表，取消请求不出现红色报错；② `?q=<img onerror=alert(1)>` 只显示普通文本且零脚本执行，慢接口超过超时后展示可重试状态。
+- 简历量化句：实现零框架搜索器，快速输入下过期请求覆盖 0 次，接口调用下降 65%，键盘流程与 XSS 回归全绿，首屏脚本 22 KB。
 
 ## 附录
 
@@ -1515,7 +1596,7 @@ HTML 解析完成并执行 `defer`/模块脚本即可触发 DOMContentLoaded；l
 ### 二、常见问题与排查顺序
 高频失误：循环读 `offsetWidth` 写 `style.width`；递归微任务饿死渲染；Canvas 忽略 DPR；`fetch` 不判 `res.ok` 与竞态；路由切换漏解绑监听/观察器/Worker。
 
-排查顺序：**① 复现并保存 `Performance` 录制 → ② 查 `Console` / `Network` 排除 404、CORS、CSP 与异常 → ③ 看火焰图区分 JS / Style / Layout / Paint / Composite → ④ 切 `Memory` 三次快照抓 `Detached` 与引用链 → ⑤ 单变量修复后同条件复测**。
+- 排查顺序：**① 复现并保存 `Performance` 录制 → ② 查 `Console` / `Network` 排除 404、CORS、CSP 与异常 → ③ 看火焰图区分 JS / Style / Layout / Paint / Composite → ④ 切 `Memory` 三次快照抓 `Detached` 与引用链 → ⑤ 单变量修复后同条件复测**。
 
 ### 三、随身工具箱与组合口诀
 - **工具**：Chrome DevTools（Elements / Network / Performance / Memory / Layers / Application）、`PerformanceObserver`、`web-vitals`（真实用户采集）、Lighthouse。

@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -495,6 +494,119 @@ set_property -dict {PACKAGE_PIN H17 IOSTANDARD LVCMOS33} [get_ports led_out]
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 零基础 90 天芯片与开发板实战路线"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 零基础 90 天芯片与开发板实战路线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>第 1–30 天（板级闭环）</strong>：备一块 ESP32 或 RP2040/Arduino + 万用表，完成 LED 限流、PWM 呼吸灯、非阻塞按键消抖、I2C 温湿度传感器读取与串口日志输出。</li><li><strong>第 31–60 天（RTL 仿真闭环）</strong>：在电脑部署 <code>iverilog</code> + Verilator + GTKWave，依次实现并附带自检 Testbench：<strong>半加器 → 8 位带使能计数器 → 三段式交通灯 FSM → UART 发送器（<code>115200 bps</code>）</strong>，做到 <code>--lint-only -Wall</code> 零警告。</li><li><strong>第 61–90 天（综合作品交付）</strong>：任选一条路径输出可复现 GitHub 仓库与实测演示：<ul><li><strong>路径 A（嵌入式方向）</strong>：STM32 + FreeRTOS 实现带传感器采集、OLED 显示与电机 PID 闭环控制的桌面装置。</li><li><strong>路径 B（芯片/硬件方向）</strong>：在入门 FPGA（如 iCE40 / Gowin / Artix-7）烧录自研 UART/VGA 模块，或用 KiCad 完成一块 2 层 PCB 打样并通电实测验收。</li></ul></li></ul>
 <hr />
+<h4 class="sub-h4">毕业最小交付（1 个能拿出手的作品）</h4>
+<p><strong>做什么</strong>：让一个 4 位饱和计数器从 RTL 仿真走到饱和不翻转，并补上复位、步进与上限断言。</p>
+<p><strong>最低版本</strong>：Python 3.12+（仅用于建目录）、Icarus Verilog 12+（<code>-g2012</code>，用于 Lv1）、Verilator 5.048+ 或支持完整并发 SVA/<code>cover property</code> 的商用仿真器（用于 Lv2）；本机无工具链时只算人工语法核对。</p>
+<h5 class="sub-h5">Lv1｜零基础最小版（10 分钟跑通）</h5>
+<p><strong>第 1 步｜建目录与文件</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python -c &quot;from pathlib import Path; p=Path(&#x27;r11_chip/sat_counter.sv&#x27;); p.parent.mkdir(parents=True, exist_ok=True); p.touch()&quot;
+python -c &quot;from pathlib import Path; p=Path(&#x27;r11_chip/sat_counter_sva.sv&#x27;); p.parent.mkdir(parents=True, exist_ok=True); p.touch()&quot;</code></pre></div>
+<p><strong>第 2 步｜复制完整代码</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">module sat_counter (
+  input  logic       clk,
+  input  logic       rst_n,
+  input  logic       en,
+  output logic [3:0] value
+);
+  always_ff @(posedge clk or negedge rst_n) begin
+    // 异步低有效复位保证上电即归零，不依赖第一个时钟沿。
+    if (!rst_n) begin
+      value &lt;= 4&#x27;d0;
+    // 到 15 后停止自增，避免 4 位计数器绕回 0。
+    end else if (en &amp;&amp; value &lt; 4&#x27;d15) begin
+      value &lt;= value + 4&#x27;d1;
+    end
+  end
+endmodule
+
+module sat_counter_tb;
+  logic clk = 0;
+  logic rst_n = 0;
+  logic en = 0;
+  logic [3:0] value;
+  always #5 clk = ~clk;
+
+  sat_counter dut(clk, rst_n, en, value);
+  initial begin
+    #1;
+    // 测试平台把复位初值、满量程和禁止绕回都变成硬断言。
+    if (value !== 4&#x27;d0) $fatal(1, &quot;reset failed&quot;);
+    @(negedge clk);
+    rst_n = 1;
+    en = 1;
+    repeat (20) @(negedge clk);
+    #1;
+    if (value !== 4&#x27;hf) $fatal(1, &quot;saturation failed&quot;);
+    $display(&quot;PASS sat=%0d&quot;, value);
+    $finish;
+  end
+endmodule</code></pre></div>
+<p><strong>第 3 步｜运行并核对输出</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">iverilog -g2012 -o r11_chip/counter.vvp r11_chip/sat_counter.sv
+vvp r11_chip/counter.vvp</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">PASS sat=15</code></pre></div>
+<p><strong>第 4 步｜故意改错看坑（真实报错）</strong>：未加 <code>-g2012</code> 编译 <code>logic</code>/<code>always_ff</code> 时会看到 <code>syntax error</code>；修法是固定 SystemVerilog 编译开关，并对复位和饱和值写 <code>$fatal</code> 自检。</p>
+<h5 class="sub-h5">Lv2｜进阶升级 + 正规大厂目录结构</h5>
+<p>大厂标准分层目录树：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">chip-flow/
+├─ rtl/{rtl,common}
+├─ verification/{tb,sva,vectors}
+├─ constraints/{clocks,io}
+├─ flow/{synth,sta,gate_sim}
+└─ reports/{lint,area,timing,formal}</code></pre></div>
+<p><strong>关键增量代码（SVA 断言绑定与覆盖）</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">systemverilog</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-systemverilog">module sat_counter_props (
+  input logic clk,
+  input logic rst_n,
+  input logic en,
+  input logic [3:0] value
+);
+  // 这三条性质分别约束复位、饱和保持与每次只走一步。
+  property p_reset_zero;
+    @(posedge clk) (!rst_n) |=&gt; (value == 4&#x27;d0);
+  endproperty
+
+  // 饱和阶段即使 en 持续为高，也必须停在 15。
+  property p_no_wrap;
+    @(posedge clk) disable iff (!rst_n)
+      (en &amp;&amp; value == 4&#x27;d15) |=&gt; (value == 4&#x27;d15);
+  endproperty
+
+  property p_step_exactly_one;
+    @(posedge clk) disable iff (!rst_n)
+      (en &amp;&amp; value &lt; 4&#x27;d15) |=&gt; (value == $past(value) + 4&#x27;d1);
+  endproperty
+
+  assert_reset: assert property (p_reset_zero) else $error(&quot;reset failed&quot;);
+  assert_no_wrap: assert property (p_no_wrap) else $error(&quot;overflow wrap&quot;);
+  assert_step: assert property (p_step_exactly_one) else $error(&quot;step failed&quot;);
+  cover_saturation: cover property (@(posedge clk) value == 4&#x27;d15);
+endmodule
+
+module sva_tb;
+  logic clk = 0, rst_n = 0, en = 0;
+  logic [3:0] value;
+  always #5 clk = ~clk;
+  sat_counter dut(clk, rst_n, en, value);
+  sat_counter_props props(.*);
+  initial begin
+    #1; @(negedge clk); rst_n = 1; en = 1;
+    repeat (20) @(negedge clk);
+    #1;
+    // 断言失败会打印错误；此处再核对最终值，避免假 PASS。
+    assert (value == 4&#x27;d15) else $fatal(1, &quot;saturation failed&quot;);
+    $display(&quot;PASS sat=%0d; assertions=PASS; cover_saturation=HIT&quot;, value);
+    $finish;
+  end
+endmodule</code></pre></div>
+<p>把 Lv2 保存为 <code>r11_chip/sat_counter_sva.sv</code>。Icarus 12 不支持这里的并发 SVA 与 <code>cover property</code>，请在 Linux/WSL 用 Verilator 5.048+ 运行（或在支持完整 SVA 的商用仿真器中加载同一顶层 <code>sva_tb</code>）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">verilator --binary --timing --assert --top-module sva_tb -Mdir r11_chip/obj_sva -o sva_sim r11_chip/sat_counter.sv r11_chip/sat_counter_sva.sv
+./r11_chip/obj_sva/sva_sim</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">PASS sat=15; assertions=PASS; cover_saturation=HIT</code></pre></div>
+<h5 class="sub-h5">Lv3｜准上线加固清单</h5>
+<ul><li>配置与来源：RTL、约束、标准单元库与 EDA 版本锁定；只使用授权 PDK，工艺秘密和许可证不进入公开仓库。</li><li>可观测：综合、静态时序、形式验证与门级仿真报告统一入库，错误定位到模块、断言与周期。</li><li>稳定性：复位、饱和、锁存器、未约束路径和 1000 组随机向量必须回归；WNS &lt;0 或覆盖率不足即阻断。</li><li>安全：芯片不内置固定调试后门；生产密钥、eFuse 与签名流程由受控系统管理，固件启用安全启动与防回滚。</li><li>交付与回滚：网表/bitstream、约束和测试向量同版本签名，保留上一可回滚版本；失败板卡隔离留证。</li><li>可测验收：1000 组 RTL/门级输出一致、锁存器 0、WNS ≥0；简历可写“示例目标：完成 4 位计数器 RTL 到门级流程，1000 向量一致，锁存器 0，WNS 0.15 ns。”</li></ul>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -510,21 +622,20 @@ set_property -dict {PACKAGE_PIN H17 IOSTANDARD LVCMOS33} [get_ports led_out]
 <p>用公开教学 PDK/标准单元，固定工艺、工具、角点与约束，从 RTL/晶体管级网表到布局布线，运行 lint、仿真、综合、STA、DRC/LVS（能跑多少如实写多少）。给输入向量、上升/下降和负载变化，比较前后仿真与时序余量，保留 SDF/报告与脚本。完成证据包括设计规格、面积/功耗/延迟假设、工具版本、约束文件、最差路径、验证覆盖、规则告警、PDK 许可和回滚；无法完成某个签核环节要在结论列红，不称 tapeout-ready。若走纸面架构，写清不实现的取舍，不以漂亮 die 图代替工程。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-7-605" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-7-763" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li>Verilog/SystemVerilog 基本铁律：<strong>组合逻辑使用阻塞赋值 <code>=</code> 并给全默认值（杜绝意外 Latch）；时序逻辑 <code>always @(posedge clk)</code> 一律使用非阻塞赋值 <code>&lt;=</code></strong>。</li><li>异步外部信号（按键/中断）与单比特跨时钟域（CDC）<strong>严禁直接进入状态机</strong>，必须经 <strong>两级触发器同步打拍</strong>；多比特数据跨时钟域使用格雷码 + <strong>异步 FIFO</strong>。</li><li>接触裸露芯片与 FPGA 板前先释放人体静电（ESD），并坚持 <strong>“先过 lint + 自检 Testbench 波形全绿 + 查清 STA 时序违例，再生成比特流上板”</strong>。</li></ol>
-<h3 id="sec-7-610" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-7-768" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout callout-warning">常见故障：组合逻辑漏写 <code>default/else</code> 综合出锁存器（Latch）、混用 <code>=</code> 与 <code>&lt;=</code> 导致仿真实测不一致、单比特异步信号未打两拍引发偶发死机。排查顺序：① 跑 <code>verilator --lint-only -Wall</code> 清零警告并查看综合日志是否含 <code>inferred latch</code>；② 检查所有赋值与跨时钟域同步；③ 查看布局布线后的 Timing Report 确认 <code>WNS/TNS ≥ 0</code>。</blockquote>
-<h3 id="sec-7-613" class="sub-h3">三、常用工具与排查顺序</h3>
+<h3 id="sec-7-771" class="sub-h3">三、常用工具与排查顺序</h3>
 <ul><li><strong>Icarus Verilog + GTKWave</strong>：轻量快速完成入门级仿真与 <code>.vcd</code> 波形查错。</li><li><strong>Verilator + Yosys</strong>：高速仿真、严格静态 Lint 与开源综合网表生成。</li><li><strong>Vivado / Quartus / KiCad</strong>：主流 FPGA 实现约束与配套 PCB 底板设计工具。</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：先画状态机与时序图再写 RTL → Testbench 覆盖复位/满空/边界并做自动断言 → 综合与布线后必核 Setup/Hold 时序余量与资源占用。</blockquote>
-<h3 id="sec-7-621" class="sub-h3">精通级毕业验收项目与交付标准（半导体芯片开发、FPGA 与主流开发板实战教程）</h3>
+<h3 id="sec-7-779" class="sub-h3">精通级毕业验收项目与交付标准（半导体芯片开发、FPGA 与主流开发板实战教程）</h3>
 <ul><li><strong>综合实战任务</strong>：在台架完成最小硬件/仿真闭环（供电测量 → 驱动通信 → 异常看门狗 → 文档与 BOM）。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：无人机室内调试必先拆桨；强电/高压严守隔离与持证红线。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>连续运行稳定无复位，断电上电可恢复，实测关键波形/电压留痕</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>未测供电短路就直上电烧板，或忽略上拉/电平匹配/共地</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "hw_chip_v1", "total": 25, "doneKey": "hw_chip_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

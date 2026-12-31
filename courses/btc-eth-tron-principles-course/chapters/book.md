@@ -385,6 +385,145 @@
 
 ---
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：只用公开样本与整数/Decimal，核算 BTC UTXO 找零、ETH 费用、TRON 资源缺口，并校验比特币创世区块头哈希。
+
+**Lv1｜零基础最小版（10 分钟跑通）**
+
+最低版本：`Python 3.12+`（仅标准库）。只用公开只读数据，不创建钱包、不转真实资产，也不构成投资建议。
+
+建目录（exact 命令）：
+
+```bash
+mkdir -p chain-primer && cd chain-primer
+```
+
+完整代码 `chain_math.py`：分别演示三链的余额/费用模型，所有金额避免浮点误差。
+
+```python
+from decimal import Decimal
+
+def btc_change_sats(inputs_sats: list[int], send_sats: int, fee_sats: int) -> int:
+    total = sum(inputs_sats)
+    spend = send_sats + fee_sats
+    if spend > total:
+        raise ValueError("insufficient utxo")
+    # 比特币以 satoshi 整数记账，找零不能再扣一次手续费
+    return total - spend
+
+def eth_fee(gas_used: int, base_fee_wei: int, tip_wei: int) -> Decimal:
+    # EIP-1559 示例：总费用 = gasUsed × (baseFee + maxPriorityFeePerGas)
+    fee_wei = gas_used * (base_fee_wei + tip_wei)
+    return Decimal(fee_wei) / Decimal(10**18)
+
+def tron_deficits(tx_bytes: int, bw_points: int,
+                  energy_used: int, energy_points: int) -> tuple[int, int]:
+    # 只算资源缺口点数；实际燃烧 TRX 以链上动态参数为准
+    return max(tx_bytes - bw_points, 0), max(energy_used - energy_points, 0)
+
+change = btc_change_sats(
+    inputs_sats=[150_000_000, 100_000_000],
+    send_sats=200_000_000,
+    fee_sats=10_000,
+)
+assert change == 49_990_000
+
+fee_eth = eth_fee(
+    gas_used=21_000,
+    base_fee_wei=12_000_000_000,
+    tip_wei=2_000_000_000,
+)
+assert fee_eth == Decimal("0.000294")
+
+bw_gap, energy_gap = tron_deficits(300, 200, 120_000, 50_000)
+assert (bw_gap, energy_gap) == (100, 70_000)
+print(
+    f"btc_change_sats={change} eth_fee_eth={fee_eth} "
+    f"tron_bw_gap={bw_gap} tron_energy_gap={energy_gap}"
+)
+```
+
+运行命令与预期输出：
+
+```bash
+python chain_math.py
+```
+
+```text
+btc_change_sats=49990000 eth_fee_eth=0.000294 tron_bw_gap=100 tron_energy_gap=70000
+```
+
+真实报错：把 `Decimal` 与 `float` 直接相加会抛出 `TypeError: unsupported operand type(s) for +: 'decimal.Decimal' and 'float'`。修法：把小数先写成字符串 `Decimal("0.1")`，或全程使用 wei/satoshi 整数。
+
+**Lv2｜进阶升级（正规大厂目录结构）**
+
+```text
+chain-primer/
+├── docs/mechanisms.md          # 三链模型、费用与风险对照
+├── samples/genesis-header.hex  # 80 字节公开区块头样本
+├── samples/fee-cases.json      # 交易费用与资源测算样本
+├── scripts/verify_btc_header.py # 双 SHA-256 与 PoW 目标校验
+├── reports/evidence-table.md   # 来源、区块高度与复算结果
+└── sources/README.md           # 官方文档与公开数据出处
+```
+
+关键增量 `verify_btc_header.py`：对创世区块 80 字节头做双 SHA-256，并按 `nBits` 比较目标值。
+
+```python
+from hashlib import sha256
+
+# 公开比特币创世区块头：version + prev + merkle + time + bits + nonce
+HEADER_HEX = (
+    "010000000000000000000000000000000000000000000000000000000000000000000000"
+    "3ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a"
+    "29ab5f49ffff001d1dac2b7c"
+)
+EXPECTED_DISPLAY_HASH = (
+    "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f"
+)
+GENESIS_BITS = 0x1D00FFFF
+
+def compact_target(bits: int) -> int:
+    exponent = bits >> 24
+    mantissa = bits & 0x007FFFFF
+    return mantissa * (1 << (8 * (exponent - 3)))
+
+header = bytes.fromhex(HEADER_HEX)
+assert len(header) == 80
+# 比特币区块头固定 80 字节，摘要展示时再按字节序反转
+digest = sha256(sha256(header).digest()).digest()
+display_hash = digest[::-1].hex()
+assert display_hash == EXPECTED_DISPLAY_HASH
+
+target = compact_target(GENESIS_BITS)
+assert int.from_bytes(digest, "little") <= target
+print(
+    f"header_bytes={len(header)} hash_ok=True "
+    f"pow_ok=True hash={display_hash}"
+)
+```
+
+运行与预期输出：
+
+```bash
+python scripts/verify_btc_header.py
+```
+
+```text
+header_bytes=80 hash_ok=True pow_ok=True hash=000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f
+```
+
+**Lv3｜准上线加固（Production Readiness Gate）**
+
+- **密钥隔离**：只处理公开区块头和测试网数据，不存真实助记词/私钥；示例地址与金额均为虚构，仓库扫描禁止 `PRIVATE KEY` 或助记词。
+- **可观测与追踪**：每个结论附来源 URL、区块高度、抓取时间、脚本版本与样本哈希；日志隐藏 RPC 凭据和本机账户信息。
+- **稳定性与一致性**：RPC 查询设置 3 秒超时、有限重试与区块高度确认；相同输入重复计算保持幂等，缓存键包含链名、高度和样本哈希。
+- **安全与合规**：不代客签名、不连接未知钱包、不展示收益承诺；报告固定标注“机制科普、不构成投资建议”，并核对官方文档。
+- **CI 与回滚**：CI 复跑创世头哈希、费用算例与数据来源表，样本篡改或精度回归即失败；报告发布保留上一版本与差异回滚路径。
+- **验收**：①创世区块头双 SHA-256 与 PoW 目标断言全过；②三组费用/找零边界样本均精确到 satoshi/wei，且来源表 100% 可追溯。
+- **简历**：示例写法（按证据表替换数值）：完成 BTC/ETH/TRON 9 维机制对照，复算 12 个公开样本与创世区块头，形成 15 条来源可追溯的风险清单。
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

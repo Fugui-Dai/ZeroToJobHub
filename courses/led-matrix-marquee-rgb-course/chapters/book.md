@@ -391,6 +391,120 @@ led-marquee-wifi/
 - **MVP 功能清单**：① 通过 **NTP（网络时间协议）** 自动校时（`pool.ntp.org` / `ntp.aliyun.com`）；② 顶部居中显示彩色大时钟，底部滚动天气提醒或番茄钟/待办公告；③ **夜间 23:00–07:00 自动把亮度降到 `15/255`**，不刺眼还省电。
 - **进阶加分项**：接入家里 Home Assistant / MQTT，有人按门铃或洗衣机洗完时，屏幕瞬间闪红/绿提示 10 秒再恢复时钟。
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+做什么：先不接灯板，用 C++17 算清 128×64 全彩屏的峰值电流、夜间亮度电流和电源余量，避免把 5V 40A 电源接到 491A 理论满载的屏上直接拉垮。
+
+1. 建文件并确认编译器：
+```powershell
+mkdir led-clock-guard
+cd led-clock-guard
+g++ --version
+```
+
+2. 保存 `panel_guard.cpp`：
+```cpp
+#include <algorithm>
+#include <iomanip>
+#include <iostream>
+
+struct LoadPlan {
+    int width;
+    int height;
+    double amp_per_led;
+    double brightness;
+    double psu_a;
+    double controller_a;
+};
+
+bool verify_load(const LoadPlan& p, double& dimmed_a, double& margin) {
+    const double full_a = p.width * p.height * p.amp_per_led;
+    // 满白电流用于识别极端峰值，不能拿日常混色电流选电源
+    dimmed_a = full_a * (p.brightness / 255.0) + p.controller_a;
+    margin = (p.psu_a - dimmed_a) / p.psu_a;
+    // 亮度必须在0到255内，且电源至少留25%余量
+    return p.brightness >= 0.0 && p.brightness <= 255.0 && margin >= 0.25;
+}
+
+int main() {
+    LoadPlan plan{128, 64, 0.06, 15.0, 40.0, 0.8};
+    double dimmed_a = 0.0;
+    double margin = 0.0;
+    const bool ok = verify_load(plan, dimmed_a, margin);
+    std::cout << std::fixed << std::setprecision(2)
+              << "dimmed=" << dimmed_a << "A margin=" << margin * 100.0
+              << "% " << (ok ? "PASS" : "FAIL") << "\n";
+    return ok ? 0 : 2;
+}
+```
+
+3. 编译运行：
+```powershell
+g++ -std=c++17 -Wall -Wextra panel_guard.cpp -o panel_guard.exe
+.\panel_guard.exe
+```
+
+预期输出：`dimmed=29.71A margin=25.72% PASS`。其中 29.71A 已包含控制板 0.8A，说明夜间低亮模式和 40A 电源仍有约四分之一余量。
+
+故意改错：把 `psu_a` 改成 `20.0` 后再运行，输出 `FAIL` 且退出码为 2。报错现象是 `FAIL`，原因是 20A 电源小于 `29.71A` 估算负载；修法是换足功率电源、降低最大亮度或分路独立供电，不能只改程序把校验注释掉。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+led-clock-panel/
+├── app/           # 时钟、公告轮播与夜间亮度调度
+├── drivers/       # HUB75/WS2812 刷新与 DMA 双缓冲
+├── bsp/           # 电源检测、按键、温度与看门狗
+├── ui/            # 字体裁剪、滚动节流与坏点测试图
+├── net/           # Wi-Fi、NTP、MQTT 与断网降级
+├── config/        # 亮度上限、时区与电流阈值
+└── docs/          # 峰值电流实测、散热与验收记录
+```
+
+职责边界：`ui` 只产生像素帧，`drivers` 独占刷新时序，`net` 失败不能阻塞 `app` 的本地时钟；任何网络回调都不得在中断里扫描整屏。
+
+关键增量：滚动公告必须按时间片节流，并在夜间自动限亮；网络断开时仍保留本地时钟，不把屏幕刷成空白。
+
+```cpp
+#include <algorithm>
+#include <cstdint>
+
+struct ScrollState {
+    int offset = 0;
+    int text_width = 0;
+    int gap_cols = 8;
+    uint32_t last_ms = 0;
+};
+
+uint8_t night_level(uint8_t base, int hour) {
+    // 夜间23点到次日7点限制最大亮度，减少刺眼与发热
+    if (hour >= 23 || hour < 7) return std::min<uint8_t>(base, 15);
+    return base;
+}
+
+bool tick_scroll(ScrollState& s, uint32_t now_ms, uint32_t target_fps) {
+    // 按最大帧率节流，防止公告滚动抢占灯板刷新时间
+    if (now_ms - s.last_ms < 1000u / target_fps) return false;
+    s.last_ms = now_ms;
+    s.offset = (s.offset + 1) % (s.text_width + s.gap_cols);
+    return true;
+}
+```
+
+预期输出：在 30 FPS 下每 34ms 才推进 1 列；把 `target_fps` 设为 0 时除零异常，修法是配置校验阶段限定 `1 <= target_fps <= 60`。
+
+#### Lv3｜准上线加固（Production Readiness Gate）
+
+- 供电与线径：按“整屏满白峰值 + 控制板余量”选 5V 电源，5A 以上走冷压端子与 0.75–2.5mm² 铜线，入口串保险丝；禁止用细杜邦线或电脑 USB 口直接扛整屏电流。
+- 强电隔离：220V 适配器、配电和外壳接地由持证电工按 LOTO 流程施工；5V 逻辑地与保护地按设计单点连接，禁止带电裸接市电。
+- 热与消防：连续满白老化测试记录电源、线端子、驱动芯片温升；外壳留散热孔，远离可燃物，异常发热自动降亮并报警。
+- 时间与降级：NTP 校验时区并限制单次跳变；断网后使用板载 RTC/单调时钟继续走时，恢复网络后平滑校时，不能把 1970 年时间直接上屏。
+- 可运维性：日志带 `device_id`、重启原因、Wi-Fi 信号和峰值电流采样；提供本地配置页、恢复出厂按键与签名 OTA，升级失败自动回滚。
+- 安全边界：看门狗只负责从软件卡死中恢复，不能代替保险丝、限流和硬件过温保护；亮度与刷新率都要有硬上限，禁止在中断里刷整屏。
+
+可测验收：① 满白老化 2 小时后电源端子温升在器件允许范围内；② 拔掉网线后时钟继续走时且恢复网络后 10 秒内自动校时。
+简历写法：完成 128×64 全彩时钟屏供电与滚动节流方案，实测峰值亮度电流 29.7A、连续老化 2 小时无复位并保留 25% 电源余量。
+
 ---
 
 

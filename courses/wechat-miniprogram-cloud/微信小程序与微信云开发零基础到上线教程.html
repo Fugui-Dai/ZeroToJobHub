@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -594,6 +593,90 @@
 <summary>参考要点</summary><div class='qa-body'>
 <p>毕业标准是用户能完成真实闭环，服务端保证身份/时间/幂等/一致，分包与 setData 有性能证据，隐私/消息/分享合规，发布前有真机、自动化和人工验收并能回滚。</p>
 </div></details>
+<h4 class="sub-h4">Lv1｜零基础最小版（10 分钟跑通）</h4>
+<p><strong>做什么</strong>：用用户身份、习惯编号和北京时间日期生成唯一打卡主键，保证同一习惯当天重复点击只落一条记录。</p>
+<p>最低版本：<code>Node.js 22 LTS</code> 与微信开发者工具稳定版（以官方最新文档为准）。建目录并创建文件：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir habit-core &amp;&amp; cd habit-core</code></pre></div>
+<p>完整代码 <code>checkin-core.mjs</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-js">import assert from &quot;node:assert/strict&quot;;
+
+const HABIT_ID = /^[a-z0-9_-]{3,32}$/;
+
+export function shanghaiDay(now = new Date()) {
+  // 云端服务器可能使用 UTC，统一转成东八区日期避免 0 点附近串日
+  return new Intl.DateTimeFormat(&quot;en-CA&quot;, {
+    timeZone: &quot;Asia/Shanghai&quot;, year: &quot;numeric&quot;, month: &quot;2-digit&quot;, day: &quot;2-digit&quot;,
+  }).format(now);
+}
+
+export function buildCheckin({ openid, habitId, now = new Date() }) {
+  if (!openid || typeof openid !== &quot;string&quot;) {
+    throw new Error(&quot;openid required from server context&quot;);
+  }
+  // 习惯编号只允许稳定字符，防路径与查询键注入
+  if (!HABIT_ID.test(habitId)) throw new Error(&quot;invalid habitId&quot;);
+  const localDay = shanghaiDay(now);
+  return {
+    _id: `${openid}:${localDay}:${habitId}`,
+    openid,
+    habitId,
+    localDay,
+    createdAt: now.toISOString(),
+  };
+}
+
+const first = buildCheckin({
+  openid: &quot;user-demo&quot;, habitId: &quot;read-20m&quot;, now: new Date(&quot;2026-12-31T00:30:00Z&quot;),
+});
+const second = buildCheckin({
+  openid: &quot;user-demo&quot;, habitId: &quot;read-20m&quot;, now: new Date(&quot;2026-12-31T00:45:00Z&quot;),
+});
+// 主键相同使数据库唯一约束生效，网络重试不会制造第二次打卡
+assert.equal(first._id, second._id);
+console.log(JSON.stringify({ id: first._id, day: first.localDay, duplicateBlocked: true }));</code></pre></div>
+<p>运行命令：<code>node checkin-core.mjs</code></p>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">{&quot;id&quot;:&quot;user-demo:2026-12-31:read-20m&quot;,&quot;day&quot;:&quot;2026-12-31&quot;,&quot;duplicateBlocked&quot;:true}</code></pre></div>
+<p><strong>故意改错</strong>：把主键中的 <code>localDay</code> 删掉，同一天连续打卡会出现两个不同 <code>_id</code>；原因是幂等键没有覆盖“用户 + 日期 + 习惯”；修法：恢复 <code>localDay</code> 并给习惯订阅集合也建对应唯一键。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂目录结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">habit-miniapp/
+├── miniprogram/
+│   ├── app.{js,json,wxss}
+│   ├── pages/{today,history,stats}/
+│   ├── services/{cloud,storage,session}.js
+│   └── components/habit-row/
+├── cloudfunctions/{checkin,summary}/
+├── shared/contracts.js
+├── tests/                     # 云函数纯逻辑测试，不进主包
+└── docs/data-model.md</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>层</th><th>负责什么</th><th>约束</th></tr></thead><tbody><tr><td>页面层</td><td>只展示状态和发出动作</td><td>不直接拼 <code>openid</code> 或写数据库</td></tr><tr><td>服务层</td><td>统一云函数调用与错误映射</td><td>传输层失败不覆盖本地草稿</td></tr><tr><td>云函数层</td><td>身份、时间、幂等、聚合</td><td>不信任客户端传来的身份与汇总值</td></tr></tbody></table></div>
+<p>关键增量 <code>cloudfunctions/checkin/index.js</code>：身份取服务端上下文，冲突返回既有结果。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-js">const cloud = require(&quot;wx-server-sdk&quot;);
+const { buildCheckin } = require(&quot;../../shared/contracts&quot;);
+
+cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
+const db = cloud.database();
+
+exports.main = async (event) =&gt; {
+  try {
+    // openid 只能取微信调用上下文，绝不采用 event.openid
+    const { OPENID } = cloud.getWXContext();
+    const doc = buildCheckin({
+      openid: OPENID,
+      habitId: String(event.habitId || &quot;&quot;),
+      now: new Date(),
+    });
+    await db.collection(&quot;checkins&quot;).add({ data: doc });
+    return { ok: true, created: true, id: doc._id };
+  } catch (error) {
+    const duplicate = String(error.message).includes(&quot;duplicate key&quot;);
+    // 重复键代表重试成功到账，返回幂等结果而不是把 UI 引向报错重试死循环
+    if (duplicate) return { ok: true, created: false };
+    return { ok: false, code: &quot;CHECKIN_REJECTED&quot; };
+  }
+};</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固门禁（5 项）</h4>
+<ul><li><strong>身份与数据规则</strong>：所有集合按 <code>_openid</code> 建安全规则，云函数从 <code>getWXContext()</code> 取身份；客户端日期只作展示，服务端用东八区重新生成幂等键。</li><li><strong>隐私与提醒</strong>：首次进入展示隐私指引，仅用户主动点击后申请订阅消息；不索取无关相册/位置权限，用户注销时删除云端记录与本地缓存。</li><li><strong>性能与分包</strong>：主包压缩后控制在 2 MB 内，统计与历史图表放分包并启用按需注入；列表一次读取受限字段，避免整表拉取和频繁 <code>setData</code>。</li><li><strong>弱网与一致性</strong>：本地草稿按用户隔离，提交锁防连点；云函数超时、冲突和配额错误有可恢复提示，断网重试仍由唯一主键兜底。</li><li><strong>CI 与发布回滚</strong>：提交前检查采集边界、包体与云函数依赖；灰度版本先验证索引、隐私弹窗和订阅拒绝路径，异常时回退体验版并保留旧云函数版本。</li><li><strong>可测验收</strong>：① 同一账号同一天连点 10 次仅 1 条打卡，换账号后互不可见；② 关闭网络后再恢复，草稿不丢且重试只确认一次；主包与分包合计不超平台当前上限。</li><li>简历量化句：上线习惯打卡小程序，服务端幂等覆盖 100 次重复点击，首屏数据包缩减 45%，提醒与隐私拒绝路径测试通过率 100%。</li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-32" data-lesson="lesson-32" data-tag="core" data-title="第 32 课：面试、作品集与上线后维护"><div class="lesson-head"><h3 class="lesson-title">第 32 课：面试、作品集与上线后维护<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-32" /><span>已学完</span></label></div><div class="lesson-body">
 <p>作品集讲清场景/角色/架构取舍/数据与权限/性能/失败/测试和线上结果，不只贴截图；面试准备围绕双线程/setData、主包分包、云函数信任边界、数据库规则/索引/事务、登录/隐私/订阅、真机和拒审复盘。上线后用反馈、日志、云资源用量、审核/基础库变更定期维护，记录事故与迁移；不要宣称未经真机与线上数据证明的性能/商业结果。</p>
@@ -668,27 +751,27 @@
 <p>每写一个页面都画两条路径：逻辑层怎样改数据、视图层收到什么。先预测一次 <code>setData</code> 的差量，再在调试器的 WXML 数据与实际渲染中核对；故意把整棵长列表改为只更新一项，比较传输量与帧变化。假学习是背出“双线程”却仍每次全量 <code>setData</code>，或者只在模拟器看成功；最终要在至少一台真机检查弱网、返回键、授权拒绝和页面隐藏。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-407" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-528" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>云开发的上限先画成表格：哪条路径直接读、哪条必须云函数、谁能写金额/库存/角色；默认拒绝，以服务端身份和数据条件授权。</li><li>主包只留首屏与公共基础，大图和 JSON 上云存储/CDN，分包按访问频率与预下载预测；包体预算不是发布前最后一晚才看。</li><li>真机、隐私和拒审是三条并行门禁：模拟器通过不等于可用，隐私声明要对齐每个 SDK/接口，特殊支付与行业规则按官方当前要求核验。</li></ol>
-<h3 id="sec-6-412" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-6-533" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <p>常见问题：数据库全员可写导致订单金额被改；前端传价格当权威；setData 每次塞几十 KB 大数组导致真机卡死；主包超 2MB 无法上传；启动时抢跑定位/头像授权被拒审；订阅消息无限重试骚扰。排查顺序：① 缩到单页面且保留真机/基础库/云函数日志；② 查身份和数据库规则/云函数校验；③ 查 setData、网络、包体和分包；④ 查隐私/订阅/分享/支付规则；⑤ 体验版回归并灰度发布。</p>
-<h3 id="sec-6-415" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-536" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <p>工具：微信开发者工具真机/网络/云开发、SetData/体验评分、云数据库索引与控制台日志、miniprogram-ci、真机白屏与弱网矩阵、官方审核规则。口诀：逻辑视图分开看，视图只收最小变；主包首屏必须瘦，资源上云按需走；身份服务端为准，金额权限云里算；隐私同意先于调用，真机证据再上线。</p>
-<h3 id="sec-6-419" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-540" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>CDN</code></strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户最近的节点加速</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>SVG</code></strong></td><td>Scalable Vector Graphics</td><td>矢量图格式：无限放大不模糊，适合图标 Logo</td></tr><tr><td><strong><code>DOM</code></strong></td><td>Document Object Model</td><td>浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面</td></tr><tr><td><strong><code>CRUD</code></strong></td><td>Create, Read, Update, Delete</td><td>增、删、改、查，业务软件最基本的四种操作</td></tr><tr><td><strong><code>URL</code></strong></td><td>Uniform Resource Locator</td><td>统一资源定位符，就是浏览器地址栏里完整的网址</td></tr></tbody></table></div>
-<h3 id="sec-6-434" class="sub-h3">精通级毕业验收项目与交付标准（微信小程序与微信云开发零基础到上线教程（32 课 + 3 附录））</h3>
+<h3 id="sec-6-555" class="sub-h3">精通级毕业验收项目与交付标准（微信小程序与微信云开发零基础到上线教程（32 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次工程化构建优化：含类型校验、打包分析、首屏指标与自动化回归脚本。核心检验术语：<code>API</code>、<code>SDK</code>、<code>JSON</code>、<code>CDN</code>。</li><li><strong>安全与边界红线</strong>：锁死依赖版本并核验生产产物不含源码映射敏感信息。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>产出优化前后对比数据（包体积/LCP/INP 或用例通过率）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>盲目装一堆插件却说不清哪项改动真正降低了体积或耗时</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-7"><h2>专题精修：微信小程序与云开发的关键判据与可复现验收</h2></section>
-<h3 id="sec-7-447" class="sub-h3">现行基线</h3>
+<h3 id="sec-7-568" class="sub-h3">现行基线</h3>
 <ul><li>以当前微信开发者工具稳定版、基础库兼容策略和官方隐私规范为准：普通项目使用 WXML/WXSS/JS 双线程模型，登录走 wx.login() + 自有后端 code2Session 或受控云函数；wx.pluginLogin() 只用于小程序插件。分包遵循主包/单分包 2MB、全部分包合计 20MB 的现行口径，并按目标基础库启用 lazyCodeLoading: requiredComponents 后真机验证。</li></ul>
-<h3 id="sec-7-451" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-7-572" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>wx.pluginLogin 仅限小程序插件使用；普通小程序标准登录是 wx.login() 取临时 code，再由可信后端 code2Session 换 openid/session_key，AppSecret 绝不进入小程序包。</li><li>wx.getLocation 属高门槛隐私接口，必须有类目资质、requiredPrivateInfos 声明与用户授权说明；纯选址优先 wx.chooseLocation()，允许低精度时评估 wx.getFuzzyLocation()，不得隐瞒实际用途。</li><li>chooseAvatar 返回的是临时头像路径，关闭或清理后可能失效；获得用户授权后应尽快上传到自有服务器或云存储，并把 fileID/URL 持久化。</li><li>WXML 数据绑定是 Mustache 双大括号 {{ }}，左右两侧必须各有两个成对花括号；体积口径是由 1MB 提升到 2MB，现全部分包上限为 20MB。</li><li>主包不能依赖把首屏关键代码错误塞入异步分包；启用 lazyCodeLoading: requiredComponents 后要回归自定义组件与页面启动，分包按业务域拆分而非机械切文件。</li></ul>
-<h3 id="sec-7-459" class="sub-h3">易混概念对照</h3>
+<h3 id="sec-7-580" class="sub-h3">易混概念对照</h3>
 <div class="table-wrap"><table><thead><tr><th>易混概念 A</th><th>易混概念 B</th><th>核心区别</th><th>实战取舍</th></tr></thead><tbody><tr><td>wx.login</td><td>wx.pluginLogin</td><td>普通小程序必须用 wx.login() 配合 code2Session</td><td>pluginLogin 只针对平台受限的小程序插件场景。</td></tr><tr><td>wx.getLocation</td><td>wx.chooseLocation / getFuzzyLocation</td><td>getLocation 是持续定位能力和高门槛隐私权限</td><td>chooseLocation 是用户主动选点，fuzzy 仅给低精度位置，应按功能选最小能力。</td></tr><tr><td>临时头像路径</td><td>持久化头像</td><td>chooseAvatar 的 tmpPath 只在当前运行期可访问</td><td>上传后保存的 fileID/HTTPS URL 才是跨设备可用身份资源。</td></tr><tr><td>WebView 渲染</td><td>Skyline 渲染</td><td>WebView 兼容面广</td><td>Skyline 需要配置、组件/样式兼容和真机验收。不得未测试就全局切换。</td></tr><tr><td>客户端读云数据库</td><td>云函数访问</td><td>客户端受安全规则和权限约束，不能信任前端输入</td><td>需要密钥、跨集合事务或强校验的逻辑放可信云函数。</td></tr></tbody></table></div>
-<h3 id="sec-7-469" class="sub-h3">术语核对</h3>
+<h3 id="sec-7-590" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>WXML</td><td>WeiXin Markup Language</td><td>小程序的声明式页面结构</td></tr><tr><td>WXSS</td><td>WeiXin Style Sheets</td><td>适配小程序页面与尺寸单位的样式语言</td></tr><tr><td>JSCore</td><td>JavaScript Core Engine</td><td>执行逻辑层脚本的 JavaScript 引擎</td></tr><tr><td>Skyline</td><td>Skyline Rendering Engine</td><td>小程序高性能渲染路径，需按页面配置并验证兼容性</td></tr><tr><td>DPR</td><td>Device Pixel Ratio</td><td>设备物理像素与逻辑像素比例</td></tr><tr><td>CloudBase</td><td>Tencent CloudBase</td><td>云函数、云数据库、云存储等小程序云开发能力</td></tr></tbody></table></div>
-<h3 id="sec-7-480" class="sub-h3">最小验证命令</h3>
+<h3 id="sec-7-601" class="sub-h3">最小验证命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">微信开发者工具 → 详情 → 本地设置
 # 预期：选择稳定基础库并启用 npm 构建后构建成功
 npm ci
@@ -697,11 +780,11 @@ npm run build
 # 预期：依赖构建产物写入 miniprogram_npm，无模块解析错误
 微信开发者工具 → 代码依赖分析
 # 预期：主包、分包和总体积均在官方限额内并记录构建号</code></pre></div>
-<h3 id="sec-7-493" class="sub-h3">操作顺序与通过证据</h3>
+<h3 id="sec-7-614" class="sub-h3">操作顺序与通过证据</h3>
 <ol><li><strong>核对账号与隐私清单</strong>：在开发者平台查类目、接口权限和隐私保护指引，列出实际使用位置、头像、相册等目的；未通过审核就不先承诺上线。 通过证据：接口均与功能直接相关，requiredPrivateInfos/隐私声明与代码一致，拒绝授权有降级。</li><li><strong>验证双线程与最小绑定</strong>：新建最小页面，data 只有一行文本，用 {{ }} 显示；按钮事件只 setData 变化字段，并观察开发者工具 WXML/数据面板。 通过证据：首屏正常，事件回传后仅目标字段变化，未发送函数、DOM 节点或超大对象。</li><li><strong>配置依赖与分包</strong>：用 npm ci 锁定依赖，按官方流程构建 npm；按业务拆分包，开启 lazyCodeLoading 并查看依赖分析。 通过证据：构建无错误，主包≤2MB、单分包≤2MB、总包≤20MB，低频页面按需打开。</li><li><strong>闭环登录、头像与授权</strong>：普通项目用 wx.login 取得 code 后交给受控后端；chooseAvatar 后只经用户同意上传并保存 fileID；定位先问业务是否可用 chooseLocation。 通过证据：后端日志能关联登录会话，AppSecret 未出现在客户端；头像关闭重开后仍可显示；定位授权说明与实际调用一致。</li></ol>
-<h3 id="sec-7-500" class="sub-h3">工具链选择</h3>
+<h3 id="sec-7-621" class="sub-h3">工具链选择</h3>
 <div class="table-wrap"><table><thead><tr><th>工具链</th><th>验证动作</th><th>通过证据</th></tr></thead><tbody><tr><td>微信开发者工具</td><td>详情选择稳定基础库，使用 WXML/AppData/代码依赖分析</td><td>页面、事件、包体与真机调试日志一致</td></tr><tr><td>npm + 构建 npm</td><td><code>npm ci</code> 后执行工具构建 npm</td><td>miniprogram_npm 生成且页面能解析依赖</td></tr><tr><td>云开发控制台</td><td>核对环境、集合索引、安全规则与云函数日志</td><td>请求身份/权限可解释，失败可追溯</td></tr><tr><td>微信公众平台</td><td>查类目、隐私保护指引、接口权限和审核状态</td><td>声明与代码真实一致，拒绝授权路径可用</td></tr></tbody></table></div>
-<h3 id="sec-7-509" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-7-630" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">逻辑层与视图层双线程模型</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ 逻辑层与视图层双线程模型                                                       │
@@ -798,7 +881,7 @@ npm run build
 │                                       ▼                                        │
 │ [输出] 事务/唯一约束处理并发并记录审计                                         │
 └────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h3 id="sec-7-639" class="sub-h3">可运行案例：标准登录与持久化头像闭环</h3>
+<h3 id="sec-7-760" class="sub-h3">可运行案例：标准登录与持久化头像闭环</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">javascript</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-javascript">Page({
   data: { status: &quot;未登录&quot;, avatarUrl: &quot;&quot; },
   async login() {
@@ -819,16 +902,15 @@ npm run build
   }
 });</code></pre></div>
 <p><strong>预期结果</strong>：点击登录后 code 只发送到自有 HTTPS 后端；后端完成 code2Session 并返回自有会话；选择头像后上传到授权存储，关闭并重新打开小程序仍能按 fileID 显示；客户端包中搜索不到 AppSecret。</p>
-<h3 id="sec-7-665" class="sub-h3">真实报错与修复</h3>
+<h3 id="sec-7-786" class="sub-h3">真实报错与修复</h3>
 <ul><li><strong>cloud.callFunction:fail -404001</strong>：云函数未部署到当前 env 或函数名拼错；核对 project.config 的 env、云函数目录与部署记录，不用前端伪造成功。</li><li><strong>errCode: -501001 resource system error</strong>：数据库安全规则拒绝或集合权限不匹配；在云开发控制台查看规则与请求身份，按最小权限修正。</li><li><strong>WXML 未渲染，界面显示原始 {()} 文本</strong>：绑定语法不是 {{ }} 或 data 字段名不一致；在数据面板检查字段并修正 Mustache 双大括号。</li><li><strong>代码包超过 2MB</strong>：先用依赖分析定位 node_modules 大包、图片与未使用页面；拆业务分包、压缩合法资源并核对全包总量，不要删除功能逃避审计。</li></ul>
-<h3 id="sec-7-672" class="sub-h3">老工程师的边界提醒</h3>
+<h3 id="sec-7-793" class="sub-h3">老工程师的边界提醒</h3>
 <ul><li>setData 传输要跨线程序列化，只发变化字段；不要把整棵业务树和原始图片反复塞进 data。</li><li>冷启动与热启动都会触发 onShow，但只有冷启动触发 onLaunch；全局初始化要幂等，页面资源在 onHide/onUnload 成对释放。</li><li>云数据库不是“前端连接字符串”；安全规则、字段校验、索引与并发事务缺一不可，敏感操作放到可审计的可信端。</li><li>分包和按需注入必须真机回归首屏与自定义组件，不能只看开发者工具包体分析。</li></ul>
 <blockquote class="callout callout-warning"><strong>安全与合规边界</strong>：严禁把 AppSecret、云环境密钥或用户会话写进前端代码/日志；位置、头像、相册、手机号等仅按真实功能和最小范围采集，遵守微信隐私审核与个人信息保护要求。不得绕过审核、伪造定位、诱导授权或代刷数据；云数据库规则必须服务端化校验，用户内容与第三方素材须有合法授权。</blockquote>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ext_wxmp_v1", "total": 35, "doneKey": "ext_wxmp_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

@@ -574,6 +574,144 @@ fun SafetyControlCard(
 5. **1 分钟演示视频**（低压安全 LED 演示）：手机确认启动 → 倒计时 → 模拟灯亮 → 拉开门磁秒断锁死 + Android 秒弹告警 + 抓拍留痕。
 
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+做什么：在低压 LED 沙盒里用 Python 3.12+ 跑通 UV-C 安全状态机：门磁断开或雷达检测到人立即跳闸并锁存，故障复位后还需冷却才能再次点亮。
+
+1. 建文件并确认版本：
+```powershell
+mkdir uv-safety-lab
+cd uv-safety-lab
+python --version
+```
+
+2. 保存 `uv_interlock.py`：
+```python
+from dataclasses import dataclass
+
+
+@dataclass
+class UvState:
+    running: bool = False
+    latched_fault: bool = False
+    on_since: float = 0.0
+    max_on_s: float = 900.0
+    cooldown_until: float = 0.0
+
+
+def evaluate(state: UvState, door_closed: bool, radar_clear: bool,
+             over_temp: bool, now: float) -> str:
+    # 门开、检测到人或过温时立即熄灭并锁存故障
+    if not door_closed or not radar_clear or over_temp:
+        if state.running:
+            state.running = False
+            state.cooldown_until = now + 60.0
+        state.latched_fault = True
+        return "FAULT_LATCHED"
+    # 达到最长点亮时间强制熄灭，防止无人值守超时
+    if state.running and now - state.on_since >= state.max_on_s:
+        state.running = False
+        state.cooldown_until = now + 60.0
+        return "TIMEOUT_COOLDOWN"
+    return "ON" if state.running else "READY"
+
+
+def start(state: UvState, door_closed: bool, radar_clear: bool,
+          now: float) -> bool:
+    # 故障未复位、冷却未结束或安全条件不满足都禁止点亮
+    if state.latched_fault or now < state.cooldown_until:
+        return False
+    if not (door_closed and radar_clear):
+        return False
+    state.running = True
+    state.on_since = now
+    return True
+
+
+state = UvState()
+started = start(state, True, True, 0.0)
+fault = evaluate(state, False, True, False, 10.0)
+restart = start(state, True, True, 20.0)
+state.latched_fault = False
+after_reset = start(state, True, True, 75.0)
+print(f"start={started} fault={fault} restart={restart} reset={after_reset}")
+```
+
+3. 运行：
+```powershell
+python uv_interlock.py
+```
+
+预期输出：`start=True fault=FAULT_LATCHED restart=False reset=True`。门开触发故障后立即锁存，20 秒时仍拒绝重启，复位且满 60 秒冷却后才允许再次点亮。
+
+故意改错：删掉 `start()` 里的 `now < state.cooldown_until` 判断，把 `after_reset` 改为 20 秒调用，会看到 `restart=True`，门刚关上就能重新点亮。原因是冷却门禁缺失；修法是恢复冷却和故障锁存，并让真实 UV-C 灯的硬件联锁独立于软件，不能只靠这段程序。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+iot-uv-safety-suite/
+├── firmware/      # ESP32 安全状态机、门磁、雷达与 WDT
+├── backend/       # MQTT 接入、规则引擎与审计日志
+├── android/       # Kotlin Compose 控制、告警与抓拍
+├── protocol/      # Topic、JSON 契约与命令签名
+├── config/        # 阈值、冷却时间与密钥模板
+├── tests/         # 低压 LED 沙盒与故障注入
+└── docs/          # 联锁证明、隐私与安全验收
+```
+
+职责边界：固件负责最后一道本地联锁和故障锁存，后端只管鉴权、审计与通知，Android 只做人机交互；云端断线时本地门磁、雷达和硬件定时器仍必须能切断灯管。
+
+关键增量：远程启停命令加 HMAC 签名、时间窗和 nonce 去重，防旧指令重放；签名密钥放服务端/设备安全存储，不进 App 包。
+
+```python
+import hashlib
+import hmac
+
+
+class CommandGate:
+    def __init__(self, secret: bytes, max_age_s: int = 5) -> None:
+        self.secret = secret
+        self.max_age_s = max_age_s
+        self.seen_nonce: set[str] = set()
+
+    def verify(self, body: bytes, nonce: str, ts: int,
+               signature: str, now: int) -> bool:
+        # 拒绝过期、未来或已使用过的 nonce，阻断旧命令重放
+        if abs(now - ts) > self.max_age_s or nonce in self.seen_nonce:
+            return False
+        material = body + nonce.encode() + str(ts).encode()
+        expected = hmac.new(self.secret, material, hashlib.sha256).hexdigest()
+        # 使用常量时间比较，避免签名比对泄漏时序信息
+        if not hmac.compare_digest(expected, signature):
+            return False
+        self.seen_nonce.add(nonce)
+        return True
+
+
+secret = b"demo-only-not-a-real-key"
+body = b'{"cmd":"start"}'
+gate = CommandGate(secret)
+now = 1000
+sig = hmac.new(secret, body + b"n1" + str(now).encode(), hashlib.sha256).hexdigest()
+print(gate.verify(body, "n1", now, sig, now))
+print(gate.verify(body, "n1", now, sig, now))
+print(gate.verify(body, "n2", now - 10, sig, now))
+```
+
+预期输出：依次为 `True`、`False`、`False`；第二次因 nonce 重放被拒，第三次因时间戳过期被拒。若把 `abs(now - ts)` 改成 `now - ts`，未来时间戳会被误放行，修法是保留双向窗口并定期清理过期 nonce。
+
+#### Lv3｜准上线加固（Production Readiness Gate）
+
+- UV-C 硬件联锁：254nm 灯管必须由常闭门磁硬件串联切断供电线圈，叠加 24GHz 存在检测、启动倒计时和独立硬件定时器；门开、断线、传感器故障、超时都要落在“不亮”状态，软件故障锁存不能替代硬接线。
+- 强电与光安全：220V/380V 侧由持证电工按 LOTO 流程施工和检修，灯管与电源固定可靠、接地与漏保合规；调试只使用 5V/12V 低压模拟灯，严禁用皮肤或眼睛测试 UV-C，维护前断电并确认无可视光与残压。
+- 摄像头与隐私：抓拍只在用户明确触发时进行，预览流加鉴权头，Android 切后台通过 Lifecycle 立即停拉流并释放资源；视频和截图按最小保留期加密存储，日志不输出画面地址中的凭据。
+- 云端与鉴权：MQTT 使用 TLS `8883`、独立账号和每设备 ACL，禁止匿名或把 `1883` 暴露公网；远程启动命令必须短 TTL、HMAC 签名、nonce 防重放并记录审计，失败默认拒绝。
+- 可观测与可靠性：日志记录 `request_id`、设备号、门磁/雷达状态与故障锁存时间，异常字段脱敏；提供 `/healthz` 和心跳，设备失联超过阈值自动本地锁死并告警，看门狗复位后必须重新确认安全状态。
+- 发布与验收：固件签名 OTA、配置可回滚，CI 覆盖门开、雷达有人、过温、断网、重放和冷却边界；上线前用低压沙盒完成 100 次故障注入并保存记录，再在授权现场逐步验证硬件联锁。
+
+可测验收：① 模拟门磁断开 20 次，软件与硬件通道均实现 20/20 次立即断电且无法自动重启；② 重放旧启动命令 50 次全部被拒，审计日志可定位 nonce 与时间戳。
+简历写法：完成全栈 UV-C 安全联锁作品集，低压沙盒注入 100 次门开/雷达/过温故障实现 100% 切断，远程命令重放拦截率 100% 并输出 1 份联锁验收报告。
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

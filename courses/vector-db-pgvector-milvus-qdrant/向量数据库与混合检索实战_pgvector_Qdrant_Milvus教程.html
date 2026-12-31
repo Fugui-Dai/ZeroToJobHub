@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -472,6 +471,101 @@ html[data-theme="dark"] .vdb_btn { color:#06130c; }
 <ol><li>用 10 万条合成文档搭完整流水线，做到新增、更新、删除、权限收紧和模型升级。</li><li>引发生成/ embedding 超时、索引删除不生效、过滤后空集三种故障并修复。</li><li>用 5 分钟讲清一次‘已删除文档仍被搜出’的事故复盘与防复发。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要只展示漂亮问答：没有权限过滤、删除回执、评估和安全回归，系统就是能把错误内容包装得很流畅。</blockquote>
 <p><strong>验收证据：</strong> 能端到端展示正确性、延迟、内存、隔离、删除与恢复的证据，并承认边界。 材料包括代码/配置、评估集、日志、备份恢复、故障演练和风险清单。</p>
+<h4 class="sub-h4">Lv1｜零基础最小版（Python 3.11+）</h4>
+<p><strong>做什么</strong>：不依赖第三方库，手算余弦相似度并按租户过滤 Top-K，亲眼看到“向量最近邻”如何排序，以及为什么不能跨租户召回。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mkdir -p vector-recall &amp;&amp; cd vector-recall
+python --version
+cat &gt; recall.py &lt;&lt;&#x27;PY&#x27;
+import math
+
+DOCS = [
+    {&quot;id&quot;: &quot;d1&quot;, &quot;tenant&quot;: &quot;acme&quot;, &quot;text&quot;: &quot;退款规则&quot;, &quot;vec&quot;: [0.9, 0.1, 0.0]},
+    {&quot;id&quot;: &quot;d2&quot;, &quot;tenant&quot;: &quot;acme&quot;, &quot;text&quot;: &quot;发票抬头&quot;, &quot;vec&quot;: [0.2, 0.9, 0.1]},
+    {&quot;id&quot;: &quot;d3&quot;, &quot;tenant&quot;: &quot;beta&quot;, &quot;text&quot;: &quot;退款规则&quot;, &quot;vec&quot;: [1.0, 0.0, 0.0]},
+    {&quot;id&quot;: &quot;d4&quot;, &quot;tenant&quot;: &quot;acme&quot;, &quot;text&quot;: &quot;物流进度&quot;, &quot;vec&quot;: [0.3, 0.2, 0.9]},
+]
+
+def cosine(left: list[float], right: list[float]) -&gt; float:
+    # 余弦衡量方向相似度，避免向量长度差异支配排序结果
+    dot = sum(a * b for a, b in zip(left, right))
+    norm = math.sqrt(sum(a * a for a in left)) * math.sqrt(sum(b * b for b in right))
+    return dot / norm if norm else 0.0
+
+def search(query: list[float], tenant: str, k: int = 2) -&gt; list[tuple[str, float]]:
+    # 租户过滤必须在召回阶段完成，不能取完跨租户 Top-K 再事后删除
+    scored = [
+        (doc[&quot;id&quot;], cosine(query, doc[&quot;vec&quot;]))
+        for doc in DOCS
+        if doc[&quot;tenant&quot;] == tenant
+    ]
+    scored.sort(key=lambda item: (-item[1], item[0]))
+    return scored[:k]
+
+query = [0.9, 0.3, 0.0]
+result = search(query, tenant=&quot;acme&quot;, k=2)
+# d3 虽然向量更近，但属于 beta，绝不能出现在 acme 的结果中
+assert [item[0] for item in result] == [&quot;d1&quot;, &quot;d2&quot;]
+assert all(doc_id != &quot;d3&quot; for doc_id, _ in result)
+print(&quot; &quot;.join(f&quot;{doc_id}:{score:.3f}&quot; for doc_id, score in result))
+PY
+python recall.py</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">d1:0.978 d2:0.511</code></pre></div>
+<p><strong>故意改错看坑</strong>：先全局取 Top-2 再做租户过滤，acme 只剩 1 条，说明过滤顺序错了。原因是 ANN 候选集已被别的租户占满；修法：在索引查询中带租户分区/标量过滤，并给过滤后结果保留足够的候选余量。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">vector-platform/
+├── ingestion/
+│   ├── chunker/             # 语义分块与稳定 chunk_id
+│   ├── embedding/           # 模型版本、批量与重试
+│   └── upsert/              # 幂等写入与软删除
+├── collections/
+│   ├── tenant-partitions/   # 租户隔离与资源配额
+│   └── schemas/             # payload 字段、距离类型与版本
+├── retrieval/
+│   ├── filters/             # 租户、权限、时间与版本过滤
+│   └── hybrid/              # 关键词 + 向量融合
+├── snapshots/               # 备份、恢复和索引重建
+└── evals/                   # Recall@K、延迟与越权回归</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>分层</th><th>职责</th><th>失败边界</th></tr></thead><tbody><tr><td><code>ingestion/</code></td><td>稳定 <code>chunk_id</code> 分块、模型版本化与幂等 upsert</td><td>模型版本不一致的向量不得混入同索引</td></tr><tr><td><code>retrieval/filters/</code></td><td>先做租户、权限、版本过滤再检索</td><td>跨租户命中即无条件拦截</td></tr><tr><td><code>evals/</code></td><td>回归 Recall@K、延迟与越权用例</td><td>Recall 或越权回归不达标不得切流</td></tr></tbody></table></div>
+<p><code>retrieval/hybrid.py</code> 把关键词匹配与向量分数融合，并拒绝无效/跨租户记录；可独立运行：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Hit:
+    doc_id: str
+    tenant: str
+    vector_score: float
+    keyword_hit: bool
+    deleted: bool = False
+
+def hybrid_rank(query_terms: set[str], chunks: list[dict], tenant: str) -&gt; list[tuple[str, float]]:
+    ranked = []
+    for chunk in chunks:
+        # 权限、租户和删除状态属于硬条件，任何打分都不能覆盖
+        if chunk[&quot;tenant&quot;] != tenant or chunk[&quot;deleted&quot;]:
+            continue
+        keyword = 1.0 if query_terms &amp; set(chunk[&quot;tokens&quot;]) else 0.0
+        # 0.7/0.3 只是可调起点，最终权重应由离线评测集决定
+        score = 0.7 * chunk[&quot;vector_score&quot;] + 0.3 * keyword
+        ranked.append((chunk[&quot;doc_id&quot;], score))
+    ranked.sort(key=lambda row: (-row[1], row[0]))
+    return ranked
+
+chunks = [
+    {&quot;doc_id&quot;: &quot;a1&quot;, &quot;tenant&quot;: &quot;acme&quot;, &quot;tokens&quot;: [&quot;退款&quot;, &quot;规则&quot;], &quot;vector_score&quot;: 0.92, &quot;deleted&quot;: False},
+    {&quot;doc_id&quot;: &quot;a2&quot;, &quot;tenant&quot;: &quot;acme&quot;, &quot;tokens&quot;: [&quot;退款&quot;, &quot;流程&quot;], &quot;vector_score&quot;: 0.74, &quot;deleted&quot;: False},
+    {&quot;doc_id&quot;: &quot;a3&quot;, &quot;tenant&quot;: &quot;acme&quot;, &quot;tokens&quot;: [&quot;退款&quot;], &quot;vector_score&quot;: 0.99, &quot;deleted&quot;: True},
+    {&quot;doc_id&quot;: &quot;b1&quot;, &quot;tenant&quot;: &quot;beta&quot;, &quot;tokens&quot;: [&quot;退款&quot;], &quot;vector_score&quot;: 1.00, &quot;deleted&quot;: False},
+]
+rows = hybrid_rank({&quot;退款&quot;, &quot;规则&quot;}, chunks, &quot;acme&quot;)
+assert [doc_id for doc_id, _ in rows] == [&quot;a1&quot;, &quot;a2&quot;]
+print(f&quot;top1={rows[0][0]} score={rows[0][1]:.3f} count={len(rows)}&quot;)</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">top1=a1 score=0.944 count=2</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固清单（Production Readiness Gate）</h4>
+<ul><li class="task-item"><label><input type="checkbox" /> <span><strong>配置隔离</strong>：数据库/向量服务 DSN、嵌入服务 API Key 与快照存储凭据走密钥中心；<code>.env.example</code> 不含真实值。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>可观测</strong>：记录 <code>trace_id</code>、租户、集合版本、召回数、过滤后候选数、检索延迟与降级路径，查询文本按合规策略脱敏。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>稳定性</strong>：嵌入和数据库调用设超时/重试；upsert 以 <code>tenant + source + chunk_hash</code> 幂等；重排/向量服务失败时回退关键词检索。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>安全底线</strong>：物理或逻辑分区隔离租户，权限过滤与本库过滤不可只靠前端；查询强制租户条件，删除同步到向量索引。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>备份恢复</strong>：保留版本化快照与原始文档索引；重建先写新集合，完成数量、哈希和 Recall@K 校验后再切别名。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>CI 门禁</strong>：评测越权、已删除内容、空向量、重复 chunk、Top-K 稳定排序与快照恢复，全部纳入回归。</span></label></li></ul>
+<p><strong>可测验收</strong>：① 注入 100 条跨租户高相似向量，越权召回保持 0；② 删除文档后 1 个同步周期内不可召回，从快照恢复后 Recall@K 与基线一致。</p>
+<p>简历量化表述：实现带租户硬过滤与混合打分的向量检索管线，在 100 条跨租户诱饵下保持越权召回 0，并把恢复校验纳入离线评测。</p>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
@@ -558,23 +652,22 @@ html[data-theme="dark"] .vdb_btn { color:#06130c; }
 <p>只做“检索返回片段与来源”而不接生成模型，先验证检索。用带租户和有效期的虚构制度，更新一条后保留旧版本，再删除必须不可见。完成证据包括 schema、向量维度与距离、索引参数、无过滤/有过滤对照、召回评估表、删除传播、模型切换回滚；若换维度必须新建集合并重嵌入，不可用零填充。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-747" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-7-878" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，先用 Flat 建 Recall 基线，再调 ANN；没有真实相关文档标注，任何参数都只是猜。第二，所有检索在进入向量计算前落实 tenant/ACL/删除状态，过滤条件缺失应报错而非默认查全库。第三，内存按向量+图+payload+副本+构建+OS 余量算峰值，不能只按 N×D×4。第四，更新模型/索引走新 collection/版本和 alias，保留原始向量与重排路径，禁止原地糊改。</p>
-<h3 id="sec-7-751" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-882" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车：用户提交的对象直接进过滤条件；高选择性过滤后 ANN 返回全被滤掉；模型升级混用维度；HNSW 删除后召回下降却无真空/重建；混合检索把跨租户候选交给 rerank；已删除文档仍在缓存或 Prompt；备份只存向量不存 ACL。救火先暂停相关检索/答案生成并保留 query/source/version，核对源真相与 ACL，清索引/缓存/下游，恢复服务后跑删除与越权回归，最后补固定评估和安全门禁。</p>
-<h3 id="sec-7-755" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-886" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱：pgvector 的 <code>EXPLAIN (ANALYZE, BUFFERS)</code>、Qdrant/ Milvus 的搜索调试与状态 API、Recall@k 脚本、向量/索引大小统计、snapshot/restore、alias 切换、删除/权限对账、rrf/rerank 日志与离线评估集。口诀：先归一，再检索；先过滤，再近邻；先基线，再 ANN；新模型，新索引；新版本，可回滚；删不动，不算删。带徒弟验真时让他故意把 ACL 过滤去掉，系统必须拒绝或返回空，而不是靠口头保证‘Prompt 会注意’。</p>
 <p>完成标准：有 Flat 基线，有真实评估，有强制过滤，有内存预算，有版本回滚，有删除回执，有恢复演练。</p>
-<h3 id="sec-7-762" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-893" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>HNSW</code></strong></td><td>Hierarchical Navigable Small World</td><td>向量库最常用的高速近邻搜索索引</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>BM25</code></strong></td><td>Best Matching 25</td><td>经典关键词相关性打分算法</td></tr><tr><td><strong><code>SSD</code></strong></td><td>Solid State Drive</td><td>固态硬盘：无机械转动部件，读写快静音，系统和软件首选装它上面</td></tr><tr><td><strong><code>SLA</code></strong></td><td>Service Level Agreement</td><td>对外承诺的服务可用率合同（如 <code>99.9%</code>）</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>WAL</code></strong></td><td>Write-Ahead Logging</td><td>预写日志：改数据前先写顺序日志，防断电丢数据</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>RTO</code></strong></td><td>Recovery Time Objective</td><td>灾备时要求多久内恢复服务</td></tr><tr><td><strong><code>RBAC</code></strong></td><td>Role-Based Access Control</td><td>基于角色的权限控制：权限挂角色，人进角色</td></tr><tr><td><strong><code>RAG</code></strong></td><td>Retrieval-Augmented Generation</td><td>检索增强生成：先搜私域资料再让 AI 照着答，少瞎编</td></tr><tr><td><strong><code>QPS</code></strong></td><td>Queries Per Second</td><td>每秒请求/查询数，衡量系统压力</td></tr><tr><td><strong><code>LLM</code></strong></td><td>Large Language Model</td><td>大语言模型，擅长理解和生成文字与代码</td></tr><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr></tbody></table></div>
-<h3 id="sec-7-782" class="sub-h3">精通级毕业验收项目与交付标准（AI 时代向量数据库与混合检索实战：pgvector / Qdrant / Milvus 的召回、过滤、内存与容灾（28 课 + 2 附录））</h3>
+<h3 id="sec-7-913" class="sub-h3">精通级毕业验收项目与交付标准（AI 时代向量数据库与混合检索实战：pgvector / Qdrant / Milvus 的召回、过滤、内存与容灾（28 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：<code>HNSW</code>、<code>P95</code>、<code>BM25</code>、<code>SSD</code>。</li><li><strong>安全与边界红线</strong>：内网隔离部署，设内存上限与防雪崩随机过期。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把缓存当唯一真相来源，或自动提交位移导致故障丢消息</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "vdb_rag_v1", "total": 30, "doneKey": "vdb_rag_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

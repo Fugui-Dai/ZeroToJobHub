@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -430,23 +429,84 @@ ros2 topic echo --once /joint_states</code></pre></div>
 <p><strong>切入策略</strong>：根据既有基础（C++ / Python / 单片机）先深挖 1 条垂直路线，产出 <strong>1 个可复现、有定量指标（如定位误差 cm、抓取成功率 %、帧率 Hz）的 GitHub 项目 + 演示录屏</strong>，比同时浅尝 5 个方向更有竞争力。</p>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="career" data-title="第 22 课：毕业实战路线：零硬件成本跑通第一个 ROS 2 导航仿真"><div class="lesson-head"><h3 class="lesson-title">第 22 课：毕业实战路线：零硬件成本跑通第一个 ROS 2 导航仿真<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
-<p>完整闭环步骤（预留磁盘 <code>≥ 30 GB</code>，以 Humble 为例）：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 设置 TurtleBot3 型号与 Gazebo 模型环境变量（需提前安装 ros-humble-turtlebot3* 与 nav2）
+<h4 class="sub-h4">Lv1｜零基础最小版（10 分钟跑通）</h4>
+<p>做什么：只开仿真，把建图、保存地图、Nav2 导航和话题验收串成一次可复现实验；最低环境为 Ubuntu 22.04 + ROS 2 Humble，磁盘预留 <code>≥ 30 GB</code>。</p>
+<ol><li>加载环境并确认基础包：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">source /opt/ros/humble/setup.bash
+ros2 doctor --report</code></pre></div>
+<ol><li>按四终端顺序跑通最小闭环（每条命令都要观察退出状态）：</li></ol>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 设置 TurtleBot3 型号与 Gazebo 模型环境变量
 export TURTLEBOT3_MODEL=waffle
 
-# 2. 终端 A: 启动 Gazebo 仿真世界
+# 终端 A：启动 Gazebo 仿真世界，等待 /clock 与 /scan 出现
 ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py
 
-# 3. 终端 B: 启动 slam_toolbox 在线建图（使用仿真时钟）
+# 终端 B：查话题类型与 QoS，确认雷达不是静默断流
+ros2 topic list -t
+ros2 topic info -v /scan
+ros2 topic hz /scan
+
+# 终端 C：启动 slam_toolbox 在线建图（必须使用仿真时钟）
 ros2 launch slam_toolbox online_async_launch.py use_sim_time:=true
 
-# 4. 终端 C: 启动键盘遥控缓慢绕场建图（完成后保存地图）
+# 终端 D：键盘遥控缓慢绕场建图，保存地图前先确认 TF 树完整
+ros2 run tf2_tools view_frames
 ros2 run turtlebot3_teleop teleop_keyboard
 ros2 run nav2_map_server map_saver_cli -f ~/my_map
 
-# 5. 关闭建图节点，启动 Nav2 导航与 RViz2，用 2D Pose Estimate 初始定位后发 Nav2 Goal
-ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=true map:=$HOME/my_map.yaml</code></pre></div>
-<p><strong>交付验收物</strong>：① 一张无明显重影的 <code>my_map.pgm</code> 地图；② 一份 <code>ros2 bag</code> 运行录像包；③ 一页工程复盘笔记（记录实际 QoS 策略、<code>view_frames</code> TF 树结构、Nav2 <code>inflation_radius</code> 与局部避障参数调整前后对比）。</p>
+# 检查地图文件已落盘，再录制一次导航话题包
+ls -lh ~/my_map.pgm ~/my_map.yaml
+ros2 bag record -o ~/nav_run /scan /odom /cmd_vel /tf /tf_static
+
+# 关闭建图节点后启动 Nav2，用 2D Pose Estimate 初始化再发 Nav2 Goal
+ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=true map:=$HOME/my_map.yaml
+
+# 导航结束后停止录制并检查包内话题与时长
+ros2 bag info ~/nav_run</code></pre></div>
+<p>预期输出：<code>view_frames</code> 生成 PDF 且 <code>map → odom → base_link → laser</code> 无断链；<code>ros2 topic hz /scan</code> 持续输出约 <code>5–10 Hz</code>；<code>ros2 bag info</code> 列出 <code>/scan</code>、<code>/odom</code>、<code>/cmd_vel</code> 等话题；RViz2 中机器人能接受目标点并沿无碰撞路径到达。</p>
+<p>故意改错：在 Nav2 终端删掉 <code>use_sim_time:=true</code>，常报 <code>Extrapolation into the future</code> 或 TF 时间戳超前。原因是节点混用了墙上时钟与 Gazebo <code>/clock</code>；修法是把所有仿真节点统一设为 <code>use_sim_time:=true</code>，并确认 <code>/clock</code> 正在发布。</p>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">ros2-nav-guard/
+├── bringup/           # launch、参数与仿真/真机拓扑
+├── missions/          # 航点任务与可取消状态机
+├── guard/             # 速度限幅、心跳租约与超时停车
+├── perception/        # 雷达/里程计 QoS 适配与健康检查
+├── config/            # ROS_DOMAIN_ID 与安全阈值
+├── tests/             # 仿真回归、故障注入与 bag 回放
+└── docs/              # TF 树、验收记录与回滚说明</code></pre></div>
+<p>分层职责：<code>missions</code> 只发目标点，不直接写电机；<code>guard</code> 是所有速度命令的唯一出口；<code>bringup</code> 只做装配和参数注入，便于仿真与真机复用。</p>
+<p>关键增量：给控制命令加“限幅 + 心跳租约 + 超时归零”，避免上层节点崩溃后小车仍按最后一条 <code>cmd_vel</code> 前进。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from dataclasses import dataclass
+import time
+
+
+@dataclass
+class GuardState:
+    last_heartbeat: float
+    lease_s: float = 0.5
+    max_linear: float = 0.15
+    max_angular: float = 0.4
+
+
+def safe_cmd(state: GuardState, linear: float, angular: float, now: float) -&gt; tuple[float, float]:
+    # 心跳过期时立即输出零速，绝不沿用上一条控制命令
+    if now - state.last_heartbeat &gt; state.lease_s:
+        return 0.0, 0.0
+    # 对线速度和角速度分别限幅，防止上层误发大值
+    return (
+        max(-state.max_linear, min(state.max_linear, linear)),
+        max(-state.max_angular, min(state.max_angular, angular)),
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    guard = GuardState(last_heartbeat=time.monotonic())
+    print(&quot;active:&quot;, safe_cmd(guard, 1.2, -0.9, guard.last_heartbeat))
+    print(&quot;expired:&quot;, safe_cmd(guard, 1.2, -0.9, guard.last_heartbeat + 1.0))</code></pre></div>
+<p>预期输出：<code>active: (0.15, -0.4)</code> 与 <code>expired: (0.0, 0.0)</code>。把 <code>lease_s</code> 改成 <code>-1</code> 后所有命令都会被拒绝，正是故意改错时应看到的保护行为。</p>
+<h4 class="sub-h4">Lv3｜准上线加固（Production Readiness Gate）</h4>
+<ul><li>网络隔离：固定 <code>ROS_DOMAIN_ID</code>，跨机联调走隔离 VLAN；生产启用 DDS Security 与话题白名单，禁止把 DDS 发现端口无差别暴露到办公网。</li><li>失效安全：急停、碰撞条和电机使能使用硬件回路；软件 <code>guard</code> 只做第二层限幅，超时、丢雷达或节点退出都必须输出零速。</li><li>配置与密钥：ROS 参数和密钥放入 <code>config/</code> 的环境模板，仓库只提交 <code>.env.example</code>；不使用共享默认口令。</li><li>可观测性：记录 <code>node</code>、<code>topic</code>、QoS、TF 时间戳与 <code>request_id</code>；日志脱敏，提供 <code>healthz</code> 等价话题/节点检查与 bag 回放复现。</li><li>发布门禁：仿真回归覆盖断流、慢节点、坏 TF 和取消任务；版本镜像/参数可回滚，真机放行前保留低速空场验证签字。</li><li>验收底线：任何软件异常都不能替代物理急停；仿真通过不代表现实摩擦、打滑和延迟已经验证，真机首测仍须手扶急停并架空车轮。</li></ul>
+<p>可测验收：① 断开 <code>/scan</code> 后 0.5 秒内 <code>/cmd_vel</code> 归零；② bag 回放同一故障注入 3 次，保护逻辑与日志字段一致。 简历写法：完成 ROS 2 导航仿真与看门狗门禁，注入断流故障 20 次实现 20/20 次零速停车，并输出 1 份 TF/QoS 排查报告。</p>
 <hr />
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>附录</h2></section>
@@ -476,23 +536,22 @@ ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=true map:
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-5-686" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-5-772" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li>ROS 2 联调收不到话题，80% 源自 3 个原因：<strong>① <code>ROS_DOMAIN_ID</code> 不一致；② 局域网/防火墙拦截了 DDS 组播；③ QoS 不匹配（<code>RELIABLE</code> 订阅者收不到 <code>BEST_EFFORT</code> 发布者，雷达与相机最常见）</strong>。</li><li>坚持 <strong><code>Simulation First</code></strong>（Gazebo / Isaac Sim / MuJoCo 跑通逻辑再上真机）；真机首次自主运行<strong>手悬物理急停按钮上方、低速限幅起步</strong>。</li><li>TF 坐标树（<code>map → odom → base_link → laser_frame</code>）任意一环符号接反或时间戳不同步，都会引发建图重影或打转；调试先用 <code>view_frames</code> 与 <code>tf2_echo</code> 逐级核查。</li></ol>
-<h3 id="sec-5-691" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-5-777" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout">常见故障：TF 父子方向接反或时间戳不同步导致障碍物出现在机器人后方、QoS 不匹配导致静默收不到话题、真机无急停失控碰撞。排查顺序：① <code>ros2 topic info -v</code> 查 QoS 与 <code>ROS_DOMAIN_ID</code>；② <code>view_frames</code> 与 <code>use_sim_time</code> 查断链和时钟源；③ 动作首测架空低速、手不离物理急停。</blockquote>
-<h3 id="sec-5-694" class="sub-h3">三、常用工具与排查顺序</h3>
+<h3 id="sec-5-780" class="sub-h3">三、常用工具与排查顺序</h3>
 <ul><li><strong>Foxglove Studio</strong>：现代化 ROS 2 3D/曲线/录像可视化调试面板，比原生 RViz2 更易复盘 <code>.mcap</code>/bag。</li><li><strong><code>ros2 doctor</code> / <code>ros2 topic hz</code> / <code>rqt_tf_tree</code></strong>：通信断流、掉帧与坐标异常三板斧。</li><li><strong>Gazebo / Isaac Sim / MuJoCo</strong>：低成本验证规划与控制逻辑。</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：先 <code>ros2 topic list/info -v/hz</code> 验数据流与 QoS → RViz2/Foxglove 核查 TF 树与单位（米/弧度，右手系）→ 仿真验证通过后再低速空场真机试跑。</blockquote>
-<h3 id="sec-5-702" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-5-788" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>PID</code></strong></td><td>Proportional-Integral-Derivative</td><td>自动控制经典算法（仅控制课；OS 课指进程号）</td></tr><tr><td><strong><code>LTS</code></strong></td><td>Long-Term Support</td><td>长期支持稳定版，生产项目优先选它</td></tr><tr><td><strong><code>MCU</code></strong></td><td>Microcontroller Unit</td><td>单片机/微控制器（如 STM32/ESP32）</td></tr><tr><td><strong><code>XML</code></strong></td><td>eXtensible Markup Language</td><td>尖括号成对标签的结构化数据格式（Android 布局常用）</td></tr><tr><td><strong><code>VLM</code></strong></td><td>Vision-Language Model</td><td>视觉语言多模态模型：既能看图又能答问</td></tr><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr><tr><td><strong><code>CAN</code></strong></td><td>Controller Area Network</td><td>汽车和工业里抗干扰强、多设备共享的总线</td></tr><tr><td><strong><code>UART</code></strong></td><td>Universal Async. Receiver/Transmitter</td><td>双线串口（TX 发 / RX 收），打日志接模块必用</td></tr><tr><td><strong><code>RTOS</code></strong></td><td>Real-Time Operating System</td><td>实时操作系统，保证关键任务准点响应</td></tr><tr><td><strong><code>PWM</code></strong></td><td>Pulse Width Modulation</td><td>脉宽调制：靠快速开关调灯亮度/电机转速/舵机</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr></tbody></table></div>
-<h3 id="sec-5-722" class="sub-h3">精通级毕业验收项目与交付标准（机器人与 ROS 2 具身智能零基础到实战教程）</h3>
+<h3 id="sec-5-808" class="sub-h3">精通级毕业验收项目与交付标准（机器人与 ROS 2 具身智能零基础到实战教程）</h3>
 <ul><li><strong>综合实战任务</strong>：在台架完成最小硬件/仿真闭环（供电测量 → 驱动通信 → 异常看门狗 → 文档与 BOM）。核心检验术语：<code>YAML</code>、<code>PID</code>、<code>LTS</code>、<code>MCU</code>。</li><li><strong>安全与边界红线</strong>：无人机室内调试必先拆桨；强电/高压严守隔离与持证红线。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>连续运行稳定无复位，断电上电可恢复，实测关键波形/电压留痕</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>未测供电短路就直上电烧板，或忽略上拉/电平匹配/共地</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "ext_ros2_v1", "total": 23, "doneKey": "ext_ros2_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

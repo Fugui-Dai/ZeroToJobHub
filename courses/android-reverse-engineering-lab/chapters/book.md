@@ -523,20 +523,23 @@ curl -X POST 'https://api-dev.example.com/v1/demo' \
 | `su` 路径 / Magisk 包名探测 | 常见 Root 环境痕迹 | 易产生正常开发者/定制 ROM 误报 |
 | APK 签名哈希自校验 | 运行时对比 `GET_SIGNING_CERTIFICATES` | 仅提升静态重打包门槛，核心仍依赖服务端验签 |
 
-对照行业标准 **OWASP MASVS v2** 八大安全控制域建立移动安全全貌：**STORAGE（本地存储）、CRYPTO（密码学）、AUTH（认证会话）、NETWORK（网络传输）、PLATFORM（组件与 WebView）、CODE（代码质量与签名）、RESILIENCE（抗篡改辅助）、PRIVACY（隐私最小化）**。客户端检测属于 `RESILIENCE` 辅助层，绝不能替代前六层的架构防线。
-
+- 对照行业标准 **OWASP MASVS v2** 八大安全控制域建立移动安全全貌：**STORAGE（本地存储）、CRYPTO（密码学）、AUTH（认证会话）、NETWORK（网络传输）、PLATFORM（组件与 WebView）、CODE（代码质量与签名）、RESILIENCE（抗篡改辅助）、PRIVACY（隐私最小化）**。
+- 客户端检测属于 `RESILIENCE` 辅助层，绝不能替代前六层的架构防线。
 ### 第 22 课 加固 App 的分析路线图：先判断，再决定要不要啃 `【进阶精通】`
+**一句话：面对加固 App，先判断目标再做选择，而不是默认“先脱壳”。**
 
 1. 用 `apkid` 与 `unzip -l` 判定是否存在加壳、混淆或重型 Native 保护。
 2. 确认授权边界与投入产出：日常学习、合规审计优先用自有工程源码或开源项目。
 3. 若审计自家已加固包发现疑似误报或崩溃，应优先在 CI 中留存**未加固测试变体与完整符号表（`mapping.txt` + `.so` unstripped 符号）**对照定位。
 4. 遇到高强度虚拟化保护的第三方闭源组件，如无书面授权与源码支撑，及时终止深入拆解并记录已知边界。
 
+- 面对加固 App，先判断目标再做选择，而不是默认“先脱壳”。
+- 第一步看 APK 的 manifest、包名、证书、SDK/框架、是否存在加壳厂商特征、native 库、反调试/root 检测、证书固定和资源混淆；第二步明确授权：只分析自己开发、获得书面授权的测试包或公开教学样本，禁止绕过真实应用的付费、认证、DRM、隐私数据或支付安全。
+- 第三步选路线：如果只是做防御审计，可用静态检查、官方调试构建、日志和网络观测；如果必须动态观察，在隔离设备上用授权测试包、可调试构建和受控 Hook，记录原始证据与限制，不对生产账号和真实用户数据操作。
 
-面对加固 App，先判断目标再做选择，而不是默认“先脱壳”。第一步看 APK 的 manifest、包名、证书、SDK/框架、是否存在加壳厂商特征、native 库、反调试/root 检测、证书固定和资源混淆；第二步明确授权：只分析自己开发、获得书面授权的测试包或公开教学样本，禁止绕过真实应用的付费、认证、DRM、隐私数据或支付安全。第三步选路线：如果只是做防御审计，可用静态检查、官方调试构建、日志和网络观测；如果必须动态观察，在隔离设备上用授权测试包、可调试构建和受控 Hook，记录原始证据与限制，不对生产账号和真实用户数据操作。
-
-面对多层加固，优先采用“外围证据”而不是无限对抗：检查 manifest 导出组件、WebView、存储、日志、证书固定和网络明文；对 native 库看符号、导入、字符串和打包特征；对反调试/root 检测判断是否造成误报或影响企业合规。动态分析前备份设备、关闭真实账号、限制网络；使用 Frida/objection 等工具时只附加授权测试进程，不编写窃取凭据、绕过支付或破坏他人系统的脚本。分析结果写成修复建议：移除无用导出、收紧网络安全配置、加密敏感存储、修正证书固定、减少调试日志。验收产出是一份“静态发现 → 动态验证 → 合法性检查 → 防御修复”报告，明确未验证项和未绕过的高风险保护。
-
+- 面对多层加固，优先采用“外围证据”而不是无限对抗：检查 manifest 导出组件、WebView、存储、日志、证书固定和网络明文；对 native 库看符号、导入、字符串和打包特征；对反调试/root 检测判断是否造成误报或影响企业合规。
+- 动态分析前备份设备、关闭真实账号、限制网络；使用 Frida/objection 等工具时只附加授权测试进程，不编写窃取凭据、绕过支付或破坏他人系统的脚本。 分析结果写成修复建议：移除无用导出、收紧网络安全配置、加密敏感存储、修正证书固定、减少调试日志。
+- 验收产出是一份“静态发现 → 动态验证 → 合法性检查 → 防御修复”报告，明确未验证项和未绕过的高风险保护。
 ### 第 23 课 工程化：apkid、MobSF 与一条批量体检流水线 `【核心必学】`
 
 ```bash
@@ -559,6 +562,10 @@ CI 门禁推荐必检项：
 
 ### 第 24 课 毕业实战：给你的 App 写一份「逆向视角」的分析报告 `【求职考证】`
 
+#### Lv1｜零基础最小版（保留本节原实战）
+
+以下原有代码、命令和验收标准继续作为 Lv1 主证据；保留原文不重复堆一套。
+
 ```markdown
 # 《自有 Android App 安全审计与逆向复盘报告》
 
@@ -573,6 +580,161 @@ CI 门禁推荐必检项：
 验收标准：另一位开发者按报告记录可在 2 小时内独立复现关键证据并完成修复复验。
 
 > **配套实战工程**：[binary-app-auditor](../../projects/binary-app-auditor/README.md) 可直接运行。建议动手：只审自有 APK 的权限、清单和残留文件，不绕过授权。
+
+
+##### 运行与验收补全：Lv1 清单基线门禁
+
+原报告模板继续作为交付骨架；下面补充一个只读的 App 清单核查脚本，用自建示例数据检查 `debuggable`、明文流量、`targetSdk`、导出组件保护、硬编码密钥命中与样本哈希。脚本不接触真实 APK，也不执行任何 Hook 或注入。
+
+```bash
+mkdir -p android-audit && cd android-audit
+python --version
+cat > app_inventory_gate.py <<'PY'
+import hashlib
+
+# 自建示例 App 的合成清单，不包含任何真实包名、签名或用户数据
+APK_BYTES = b"own-synthetic-apk-fixture-v1"
+MANIFEST = {
+    "package": "com.example.ownlab",
+    "version": "1.0.0",
+    "sha256": hashlib.sha256(APK_BYTES).hexdigest(),
+    "min_sdk": 26,
+    "target_sdk": 35,
+    "debuggable": False,
+    "cleartext": False,
+    "allow_backup": False,
+    "secret_hits": 0,
+    "exported": [
+        {"name": ".MainActivity", "permission": None, "intent_safe": True},
+        {"name": ".SyncService", "permission": "com.example.ownlab.permission.SYNC", "intent_safe": True},
+        {"name": ".FileProvider", "permission": "com.example.ownlab.permission.FILE", "intent_safe": True},
+    ],
+}
+
+def audit(manifest: dict) -> list[str]:
+    problems = []
+    # 发布包不得保留 debuggable 或明文流量开关，这两项会直接暴露调试面
+    if manifest.get("debuggable"):
+        problems.append("debuggable_true")
+    if manifest.get("cleartext"):
+        problems.append("cleartext_true")
+    # targetSdk 门槛随商店政策调整，这里以示例 34 为底线，上线前再核对官方要求
+    if manifest.get("target_sdk", 0) < 34:
+        problems.append("target_sdk_too_low")
+    if manifest.get("secret_hits", 0) > 0:
+        problems.append("hardcoded_secret_hits")
+    # 除桌面入口 MainActivity 外，导出组件缺少权限保护一律阻断
+    for item in manifest.get("exported", []):
+        if item.get("permission") is None and item["name"] != ".MainActivity":
+            problems.append(f"unprotected_export:{item['name']}")
+    # 报告哈希必须能对应到唯一 APK 样本，便于他人复现
+    if len(manifest.get("sha256", "")) != 64:
+        problems.append("bad_sha256")
+    return problems
+
+problems = audit(MANIFEST)
+unpermissioned = sum(1 for item in MANIFEST["exported"] if item.get("permission") is None)
+print(
+    f"APP_GATE={'PASS' if not problems else 'FAIL'} exported={len(MANIFEST['exported'])} "
+    f"unpermissioned_safe={unpermissioned} secrets={MANIFEST['secret_hits']} target_sdk={MANIFEST['target_sdk']}"
+)
+assert not problems, problems
+PY
+python app_inventory_gate.py
+```
+
+预期输出：
+
+```text
+APP_GATE=PASS exported=3 unpermissioned_safe=1 secrets=0 target_sdk=35
+```
+
+**故意改错看坑**：把 `.FileProvider` 的 `permission` 改成 `None` 后重跑，输出 `APP_GATE=FAIL` 并抛出 `AssertionError: ['unprotected_export:.FileProvider']`。原因是除桌面入口外，该组件没有权限保护却对外导出；修法：恢复签名级权限、改为 `exported=false`，或收窄为只接受显式且校验调用方的 Intent。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+android-audit-workspace/
+├── samples/own-app/          # 自有 APK、版本与 SHA256 清单
+├── evidence/manifest/        # aapt2/apkanalyzer 导出与组件表
+├── evidence/runtime/         # logcat、授权抓包与脱敏记录
+├── scripts/apk_profile.py    # 哈希、ABI、签名与残留文件检查
+├── scripts/masvs_gate.py     # 组件/权限/存储基线门禁
+├── configs/tooling.lock      # 工具版本与官方下载哈希
+├── reports/                  # 授权声明、风险分级与修复复验
+└── runbooks/                 # 复现失败、误报与回滚流程
+```
+
+| 分层 | 职责 | 失败边界 |
+| --- | --- | --- |
+| `scripts/apk_profile.py` | 离线读取 APK 清单、ABI、签名痕迹与误打包文件 | 缺少样本哈希或超出授权范围即拒绝出报告 |
+| `scripts/masvs_gate.py` | 校验导出组件、权限、明文存储与 targetSdk 基线 | 无权限导出组件未说明即阻断 |
+| `reports/` + `runbooks/` | 记录授权声明、风险分级、误报与修复复验 | 无复验证据不得关闭风险项 |
+
+`scripts/apk_profile.py` 使用标准库读取 APK/ZIP 目录，清点 ABI、v1 签名痕迹与误打包的敏感文件，作为后续 MASVS 人工审查的机器预检：
+
+```python
+import hashlib, io, zipfile
+# 构造只含占位字节的合成 APK，用于离线演示，不包含可运行代码或真实签名
+def build_fixture() -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        stamp = (2026, 1, 1, 0, 0, 0)
+        entries = {
+            "AndroidManifest.xml": b"synthetic-binary-xml",
+            "classes.dex": b"dex-placeholder",
+            "lib/arm64-v8a/libdemo.so": b"elf-placeholder",
+            "lib/armeabi-v7a/libdemo.so": b"elf-placeholder",
+            "META-INF/CERT.RSA": b"signature-placeholder",
+        }
+        for name, data in entries.items():
+            info = zipfile.ZipInfo(name, date_time=stamp)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, data)
+    return buffer.getvalue()
+def profile(blob: bytes) -> dict:
+    abis = set()
+    suspicious = []
+    with zipfile.ZipFile(io.BytesIO(blob)) as archive:
+        names = archive.namelist()
+        for name in names:
+            parts = name.split("/")
+            # lib/<abi>/ 目录反映安装包支持的 ABI，旧架构是否保留需结合商店要求评估
+            if len(parts) == 3 and parts[0] == "lib":
+                abis.add(parts[1])
+            # 发布包不应携带源码仓库的环境文件或密钥库
+            if name.endswith((".env", ".p12", ".keystore", ".jks")):
+                suspicious.append(name)
+        signed = any(n.startswith("META-INF/") and n.endswith((".RSA", ".DSA", ".EC")) for n in names)
+    return {"sha256": hashlib.sha256(blob).hexdigest(), "abis": sorted(abis),
+            "signed": signed, "suspicious": suspicious}
+info = profile(build_fixture())
+# 这里只清点 v1 签名痕迹，现代发布仍需用 apksigner 核验 v2/v3 方案
+print(
+    f"APK_PROFILE=PASS abis={len(info['abis'])} signed={str(info['signed']).lower()} "
+    f"suspicious={len(info['suspicious'])} sha256_len={len(info['sha256'])}"
+)
+assert set(info["abis"]) == {"arm64-v8a", "armeabi-v7a"} and info["signed"] and not info["suspicious"]
+```
+
+预期输出：
+
+```text
+APK_PROFILE=PASS abis=2 signed=true suspicious=0 sha256_len=64
+```
+
+#### Lv3｜准上线加固清单（Production Readiness Gate）
+
+- [ ] **授权与边界**：只审计自建、开源或取得书面授权的 App；不绕过应用授权、不做未授权注入或抓包；所有样本写清包名、版本、SHA256 与授权类型，演示只用合成或脱敏数据。
+- [ ] **配置隔离**：签名密钥、平台账号与抓包 CA 证书不进入仓库或报告，配置只保留 `.env.example` 与占位符；自建 App 的调试开关、日志开关与测试账号在发布构建中关闭。
+- [ ] **可观测**：证据记录工具版本、命令、样本哈希、时间与复核人；`logcat`、抓包与 Frida 观测日志先脱敏手机号、令牌、Cookie 与账号；审计记录不保存完整敏感正文。
+- [ ] **稳定性**：优先静态检查与离线分析，动态步骤仅在隔离测试设备执行并设超时；工具链版本固定，解析失败保留原始错误摘要，避免因环境差异得出错误结论。
+- [ ] **安全底线**：`debuggable`、明文流量、无权限导出组件、备份暴露、硬编码密钥与危险 WebView 配置按 OWASP MASVS 分域定级；高危项未修复或未复核前不得标为关闭。
+- [ ] **交付与回滚**：每条风险给出文件或清单位置、最小修复、回归验证与残余风险；修复失败可回退上一版构建，复验记录附在同一份报告并可由同事独立复现。
+
+**可测验收**：① `apk_profile.py` 在合成 APK 上稳定输出 `abis=2 signed=true suspicious=0 sha256_len=64`，误打包 `.env` 或密钥库时可疑计数变为 1；② 修改 `app_inventory_gate.py` 中任意一项为 `debuggable=True`、`cleartext=True` 或无权限导出组件，脚本均返回非零并定位到具体字段。
+
+简历量化表述：完成 1 份自有 Android App 逆向复盘与 MASVS 基线门禁，覆盖 3 类组件与存储核查，并把无权限导出组件风险 100% 提前拦截。
 
 ## 附录与自测
 
@@ -631,10 +793,12 @@ CI 门禁推荐必检项：
 #### R3 定向补强 · android-reverse-engineering-lab
 
 ##### 反适用边界：什么时候不要用
-只分析自己构建的 APK、CTF 合规靶场或取得书面授权的应用；不要绕过付费、DRM、身份验证、反作弊或窃取他人数据，也不要修改公司真实设备系统分区，需要接口数据时改用官方 API 或供应商授权。APK 重新打包和签名校验能跑不代表操作合法，证书 pinning 的目标是应用与服务器边界，不是供任意中间人截密的关卡。Frida 脚本只在授权测试设备，敏感 hook 和日志会读到账户信息。静态反编译丢失的名称与重构代码不能当原设计；Smali 改动若未验证 ABI、权限和资源返回，可能让正常用户陷入无法升级。
+- 只分析自己构建的 APK、CTF 合规靶场或取得书面授权的应用；不要绕过付费、DRM、身份验证、反作弊或窃取他人数据，也不要修改公司真实设备系统分区，需要接口数据时改用官方 API 或供应商授权。 APK 重新打包和签名校验能跑不代表操作合法，证书 pinning 的目标是应用与服务器边界，不是供任意中间人截密的关卡。
+- Frida 脚本只在授权测试设备，敏感 hook 和日志会读到账户信息。 静态反编译丢失的名称与重构代码不能当原设计；Smali 改动若未验证 ABI、权限和资源返回，可能让正常用户陷入无法升级。
 
 ##### 最小实践闭环：分析自己的导出包
-做一个只对本机测试服务读取公开 JSON 的小 Android 应用，分别发布 debug 与 release 包。先用官方 APK Analyzer/manifest 查看权限、组件导出、证书与网络配置；用 jadx/apktool（以其官方资料为准）核对类、资源与 native 库，再在模拟器观察自有网络请求。完成证据包括 APK 哈希与包名、每项权限理由、导出组件和 intent 直入、证书/网络安全配置、数据存储、第三方 SDK 去向、调试开关、重打包后的安装/升级与卸载验证；对 Frida 只演示定位自己函数，不绕过远程授权。给出最小修复并验证旧用户数据迁移，所有测试对象归你所有。
+- 做一个只对本机测试服务读取公开 JSON 的小 Android 应用，分别发布 debug 与 release 包。 先用官方 APK Analyzer/manifest 查看权限、组件导出、证书与网络配置；用 jadx/apktool（以其官方资料为准）核对类、资源与 native 库，再在模拟器观察自有网络请求。
+- 完成证据包括 APK 哈希与包名、每项权限理由、导出组件和 intent 直入、证书/网络安全配置、数据存储、第三方 SDK 去向、调试开关、重打包后的安装/升级与卸载验证；对 Frida 只演示定位自己函数，不绕过远程授权。 给出最小修复并验证旧用户数据迁移，所有测试对象归你所有。
 
 ## 实战要点与随身工具箱
 
@@ -664,7 +828,7 @@ CI 门禁推荐必检项：
 
 ## 新增互动实验与配图说明
 
-本课保留原 24 课正文结构不变，新增 APK 结构签名、导出组件与明文流量、隐私权限最小化三合一线下核对。工具只用于本人或书面授权应用，不提供签名绕过、重打包规避或未授权测试步骤。课堂配图：后续新增豆包占位图 `P-307` 对应 APK 目录、清单权限、DEX、原生库和签名文件审计要点，见页面底部占位卡。
+- 本课保留原 24 课正文结构不变，新增 APK 结构签名、导出组件与明文流量、隐私权限最小化三合一线下核对。 工具只用于本人或书面授权应用，不提供签名绕过、重打包规避或未授权测试步骤。 课堂配图：后续新增豆包占位图 `P-307` 对应 APK 目录、清单权限、DEX、原生库和签名文件审计要点，见页面底部占位卡。
 
 <!-- WIDGET:apk_manifest_lab -->
 

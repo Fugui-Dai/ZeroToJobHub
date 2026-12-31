@@ -8,7 +8,7 @@
 
 ### 第 1 课 为什么现代前端离不开打包构建工具？ `【零基础必修】`
 
-**大白话与类比**：浏览器原生看不懂 TypeScript、JSX、SCSS，若页面直接发起数百个零碎 `.js` 请求既受并发与往返延迟拖累，又容易出现作用域冲突。Webpack 相当于**前端产物装配线**：把源码、样式、图片、字体按依赖关系翻译、剔除死代码、压缩混淆并输出带内容指纹哈希的静态产物（`dist/`）。
+- **大白话与类比**：浏览器原生看不懂 TypeScript、JSX、SCSS，若页面直接发起数百个零碎 `.js` 请求既受并发与往返延迟拖累，又容易出现作用域冲突。 Webpack 相当于**前端产物装配线**：把源码、样式、图片、字体按依赖关系翻译、剔除死代码、压缩混淆并输出带内容指纹哈希的静态产物（`dist/`）。
 
 **无构建工具 vs Webpack 5 构建对比**：
 
@@ -109,7 +109,8 @@ module.exports = {
 
 ### 第 7 课 处理 CSS / SCSS / PostCSS 与自动浏览器前缀 `【核心必学】`
 
-`use` 数组**严格从右到左（从下到上）执行**。`sass-loader` 将 SCSS 编译为 CSS → `postcss-loader` 配 `autoprefixer` 补齐兼容前缀 → `css-loader` 解析 `@import` 与 `url()` → 开发环境用 `style-loader` 注入 `<style>`，生产环境改为 `MiniCssExtractPlugin.loader` 抽离独立 CSS 文件（支持并行下载与独立强缓存，避免首屏无样式闪烁）。
+- `use` 数组**严格从右到左（从下到上）执行**。
+- `sass-loader` 将 SCSS 编译为 CSS → `postcss-loader` 配 `autoprefixer` 补齐兼容前缀 → `css-loader` 解析 `@import` 与 `url()` → 开发环境用 `style-loader` 注入 `<style>`，生产环境改为 `MiniCssExtractPlugin.loader` 抽离独立 CSS 文件（支持并行下载与独立强缓存，避免首屏无样式闪烁）。
 
 ```javascript
 // postcss.config.js
@@ -129,7 +130,6 @@ use: ['sass-loader', 'css-loader', 'style-loader']
 // 正确：从右到左依次编译 SCSS -> 补前缀 -> 解析依赖 -> 注入/抽离
 use: [isProd ? MiniCssExtractPlugin.loader : 'style-loader', 'css-loader', 'postcss-loader', 'sass-loader']
 ```
-
 ### 第 8 课 图片与字体资源：Webpack 5 内置 Asset Modules `【核心必学】`
 
 Webpack 5 内置 4 类资源模块，替代了过时的 `file-loader` / `url-loader` / `raw-loader`：
@@ -563,10 +563,12 @@ pnpm dev --force
 
 #### 2026 构建演进：Vite 8 / Rolldown 与 Webpack 5 的边界
 
-2026 年构建工具的演进线中，**Vite 8 / Rolldown** 值得持续关注：Rolldown 试图把开发时的快速预构建与生产打包统一到更快的 Rust 工具链，但具体 Vite 8 的发布状态、插件兼容、配置迁移与 chunk 行为要以 vite.dev 和 rolldown.rs 官方文档为准。正在维护的 Webpack 5 工程不必因为新工具出现就立刻重写；大型遗留项目仍可能依赖 Webpack Loader、Module Federation、复杂 DLL 或特定资源规则。
+- 2026 年构建工具的演进线中，**Vite 8 / Rolldown** 值得持续关注：Rolldown 试图把开发时的快速预构建与生产打包统一到更快的 Rust 工具链，但具体 Vite 8 的发布状态、插件兼容、配置迁移与 chunk 行为要以 vite.dev 和 rolldown.rs 官方文档为准。
+- 正在维护的 Webpack 5 工程不必因为新工具出现就立刻重写；大型遗留项目仍可能依赖 Webpack Loader、Module Federation、复杂 DLL 或特定资源规则。
 
-选型按交付风险判断：新项目优先评估 Vite + Rollup/Rolldown 生态，旧项目先量出冷启动、HMR、生产构建、产物体积和第三方插件兼容成本，再决定迁移。迁移不是只换一个命令：CSS Modules、环境变量、静态资源 URL、CommonJS/ESM 互操作、source map、浏览器 targets 和 CI 缓存都要回归。保留 Webpack 5 时也要锁住版本、验证 Node.js LTS 与 TypeScript 6/7 兼容，清理已废弃的 Loader 和未维护插件；工具没有“自动过时”，只有是否适合当前工程约束。
-
+- 选型按交付风险判断：新项目优先评估 Vite + Rollup/Rolldown 生态，旧项目先量出冷启动、HMR、生产构建、产物体积和第三方插件兼容成本，再决定迁移。
+- 迁移不是只换一个命令：CSS Modules、环境变量、静态资源 URL、CommonJS/ESM 互操作、source map、浏览器 targets 和 CI 缓存都要回归。
+- 保留 Webpack 5 时也要锁住版本、验证 Node.js LTS 与 TypeScript 6/7 兼容，清理已废弃的 Loader 和未维护插件；工具没有“自动过时”，只有是否适合当前工程约束。
 ### 第 29 课：Vite 配置、脚本与最小工程骨架`【核心必学】`
 
 ```typescript
@@ -723,7 +725,7 @@ HMR 更新模块并沿接受边界传播；副作用生命周期不清会造成�
 
 ### 第 35 课：构建目标、Legacy 与 Polyfill 边界`【核心必学】`
 
-区分两件不同的事：**语法转译**（`build.target`，如把可选链 `?.` 转成旧语法）与 **API Polyfill**（如为老浏览器补齐 `structuredClone` 或 `Array.prototype.at`）。盲目兼容过旧浏览器会显著放大包体积并拖慢现代设备解析速度；目标范围应依据真实产品埋点的浏览器分布数据确定。
+- 区分两件不同的事：**语法转译**（`build.target`，如把可选链 `?.` 转成旧语法）与 **API Polyfill**（如为老浏览器补齐 `structuredClone` 或 `Array.prototype.at`）。 盲目兼容过旧浏览器会显著放大包体积并拖慢现代设备解析速度；目标范围应依据真实产品埋点的浏览器分布数据确定。
 
 <details>
 <summary>参考要点</summary>
@@ -869,18 +871,20 @@ apps/admin      ──► packages/auth ──► packages/utils
 - **可信主分支 CI**：读写权限，仅构建后上传可信产物；
 - **外部 fork PR CI**：完全隔离或禁止读写私有缓存（防止缓存投毒与数据泄露）。
 
-**红线**：严禁将包含用户数据、私钥或未脱敏日志的文件放入共享构建缓存；缓存必须设计为“随时可清空并从源码完整重建”。
+#### 红线
+
+严禁将包含用户数据、私钥或未脱敏日志的文件放入共享构建缓存；缓存必须设计为“随时可清空并从源码完整重建”。
 
 <details>
 <summary>参考要点</summary>
 远程缓存必须可丢弃、权限最小、跨分支隔离；它不能作为唯一产物来源，秘密和用户数据不得进入共享输出。
 </details>
 
+- 远程缓存能显著缩短 CI，但缓存键必须包含所有会影响产物的输入：源码文件哈希、依赖锁文件、构建配置、Node/包管理器版本、环境变量中会改变产物的公开标记、webpack 插件和 loader 版本。 不要使用简单的分支名或日期当键，否则会把不同依赖/配置的产物混在一起；也不要缓存含密钥、用户数据或未通过测试的产物。
+- 缓存命中只代表“省了构建”，仍要在发布前校验产物哈希、签名和来源。
 
-远程缓存能显著缩短 CI，但缓存键必须包含所有会影响产物的输入：源码文件哈希、依赖锁文件、构建配置、Node/包管理器版本、环境变量中会改变产物的公开标记、webpack 插件和 loader 版本。不要使用简单的分支名或日期当键，否则会把不同依赖/配置的产物混在一起；也不要缓存含密钥、用户数据或未通过测试的产物。缓存命中只代表“省了构建”，仍要在发布前校验产物哈希、签名和来源。
-
-治理上把缓存分层：依赖安装缓存与编译产物缓存分开，构建产物带 manifest/内容哈希；远程缓存服务设置访问控制、存储配额、过期清理和审计，CI 使用短期凭证，禁止把缓存桶公开到互联网。缓存失效策略要能手动清某个版本，升级 Node/loader 时自动失效；失败时优先回退为冷构建而不是发布可疑旧产物。验收产出是一张缓存键和失效表，并做一次演练：同一输入应命中、改配置应失效、污染缓存能定位并清理；错误做法是缓存整个 `node_modules` 或把生产构建缓存共享给 PR 环境导致密钥/环境标记泄露。
-
+- 治理上把缓存分层：依赖安装缓存与编译产物缓存分开，构建产物带 manifest/内容哈希；远程缓存服务设置访问控制、存储配额、过期清理和审计，CI 使用短期凭证，禁止把缓存桶公开到互联网。 缓存失效策略要能手动清某个版本，升级 Node/loader 时自动失效；失败时优先回退为冷构建而不是发布可疑旧产物。
+- 验收产出是一张缓存键和失效表，并做一次演练：同一输入应命中、改配置应失效、污染缓存能定位并清理；错误做法是缓存整个 `node_modules` 或把生产构建缓存共享给 PR 环境导致密钥/环境标记泄露。
 ### 第 42 课：ESLint Flat Config 与规则分层`【核心必学】`
 
 ```javascript
@@ -922,11 +926,11 @@ export default tseslint.config(
 格式规则交给单一权威工具并锁定版本；质量规则和排版尽量不重复，生成物/外部代码明确忽略。
 </details>
 
+- Prettier、Biome 等格式化工具解决的是风格一致性，不是代码正确性。 团队要选一个主格式化器和配置文件，统一缩进、引号、换行、尾逗号和行宽，并在编辑器保存、pre-commit 或 CI 中执行；不要同时让 ESLint 的格式规则、Prettier 和 Biome 互相打架。
+- 格式化改动应与逻辑改动分提交或至少分 PR，避免 diff 噪声掩盖真实代码变化；对生成代码、第三方目录和 Markdown 表格设置忽略范围，但不要把核心业务代码全部排除。
 
-Prettier、Biome 等格式化工具解决的是风格一致性，不是代码正确性。团队要选一个主格式化器和配置文件，统一缩进、引号、换行、尾逗号和行宽，并在编辑器保存、pre-commit 或 CI 中执行；不要同时让 ESLint 的格式规则、Prettier 和 Biome 互相打架。格式化改动应与逻辑改动分提交或至少分 PR，避免 diff 噪声掩盖真实代码变化；对生成代码、第三方目录和 Markdown 表格设置忽略范围，但不要把核心业务代码全部排除。
-
-格式化边界要尊重语言和工具链：TypeScript/JavaScript 交给格式化器，类型错误交给 `tsc`，潜在逻辑错误交给 ESLint/Biome lint，安全/依赖问题交给专门扫描；不要让格式化器“修复”所有 lint 问题导致语义变化。团队约定写入 `CONTRIBUTING` 和 CI，版本锁定，升级格式化器会改变大量文件时单独提交并记录原因。验收产出是一份工具链职责表：谁负责格式、类型、lint、测试和构建，配置文件在哪、CI 跑什么命令、如何一键修复；错误做法是格式化与逻辑混在一起，或各人用不同插件导致每次保存都改全文件。
-
+- 格式化边界要尊重语言和工具链：TypeScript/JavaScript 交给格式化器，类型错误交给 `tsc`，潜在逻辑错误交给 ESLint/Biome lint，安全/依赖问题交给专门扫描；不要让格式化器“修复”所有 lint 问题导致语义变化。
+- 团队约定写入 `CONTRIBUTING` 和 CI，版本锁定，升级格式化器会改变大量文件时单独提交并记录原因。 验收产出是一份工具链职责表：谁负责格式、类型、lint、测试和构建，配置文件在哪、CI 跑什么命令、如何一键修复；错误做法是格式化与逻辑混在一起，或各人用不同插件导致每次保存都改全文件。
 ### 第 44 课：Husky、lint-staged 与提交门禁`【核心必学】`
 
 ```json
@@ -1011,11 +1015,11 @@ CSS 隔离强度由弱到强：BEM/前缀约定 → CSS Modules / scoped → Sha
 技术边界应服务组织边界；若发布权和契约尚不清晰，微前端会放大混乱；先用模块边界、包和工作流建立所有权。
 </details>
 
+- 微前端不是“项目大了就必须拆”。 它适合多团队独立开发、独立发布、技术栈异构或需要渐进迁移旧系统，但代价是运行时集成复杂、样式/依赖冲突、性能变差、调试和版本管理困难。 若只是单团队、模块边界清楚，优先用模块化单体、路由级代码分割或包级别的库拆分；这些方案构建和部署简单，性能更容易控制。
+- 判断是否上微前端，先看组织边界是否真的需要独立发布、团队是否愿意维护基座和契约、是否有清晰的所有权。
 
-微前端不是“项目大了就必须拆”。它适合多团队独立开发、独立发布、技术栈异构或需要渐进迁移旧系统，但代价是运行时集成复杂、样式/依赖冲突、性能变差、调试和版本管理困难。若只是单团队、模块边界清楚，优先用模块化单体、路由级代码分割或包级别的库拆分；这些方案构建和部署简单，性能更容易控制。判断是否上微前端，先看组织边界是否真的需要独立发布、团队是否愿意维护基座和契约、是否有清晰的所有权。
-
-如果必须用，先定义最小治理：子应用注册、路由、生命周期、共享依赖版本、样式隔离、通信契约、错误隔离、鉴权和部署回滚；不要让每个子应用自带一套 React/Vue 和全局 CSS。用基座做统一登录、导航和监控，子应用独立构建产物、版本可追踪；对不可用子应用有降级页。验收产出是一张“收益 vs 成本”决策表和一个小型 PoC：构建时间、首屏体积、独立发布、故障隔离、回滚时间；错误做法是只有两个页面就上微前端、基座和子应用共享可变全局状态，或把性能问题归咎于“微前端天生慢”却不测共享依赖和加载顺序。
-
+- 如果必须用，先定义最小治理：子应用注册、路由、生命周期、共享依赖版本、样式隔离、通信契约、错误隔离、鉴权和部署回滚；不要让每个子应用自带一套 React/Vue 和全局 CSS。 用基座做统一登录、导航和监控，子应用独立构建产物、版本可追踪；对不可用子应用有降级页。
+- 验收产出是一张“收益 vs 成本”决策表和一个小型 PoC：构建时间、首屏体积、独立发布、故障隔离、回滚时间；错误做法是只有两个页面就上微前端、基座和子应用共享可变全局状态，或把性能问题归咎于“微前端天生慢”却不测共享依赖和加载顺序。
 ### 第 49 课：Module Federation 与运行时共享依赖`【核心必学】`
 
 远程子应用加载属于运行时网络请求，必须具备超时、错误边界与降级页面，避免单一子应用挂掉导致整个主壳白屏：
@@ -1097,6 +1101,130 @@ Electron 一致性与控制力高但成本大，Tauri 更轻但依赖系统 WebV
 </details>
 
 > **配套实战工程**：[taskhub-fullstack](../../projects/taskhub-fullstack/README.md) 可直接运行。建议动手：拆解静态资源打包、缓存失效与首屏体积预算。
+
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+**做什么**：读取多包后台的依赖关系，检测循环依赖并输出可执行的构建顺序，避免 CI 在随机顺序里反复失败。
+
+最低版本：`Node.js 22 LTS`（以官方最新文档为准）。建目录并创建文件：
+
+```bash
+mkdir monorepo-graph && cd monorepo-graph
+```
+
+完整代码 `tooling-graph.mjs`：
+
+```js
+const packages = {
+  "ui-kit": ["tokens"],
+  "tokens": [],
+  "auth-sdk": ["http-core"],
+  "http-core": [],
+  "admin-app": ["ui-kit", "auth-sdk", "charts"],
+  "charts": ["tokens"],
+};
+
+export function topoOrder(graph) {
+  const state = new Map();
+  const order = [];
+  const walk = (name) => {
+    // 0 表示访问中，再次遇到说明依赖成环，必须先让构建失败而不是死循环
+    if (state.get(name) === 1) throw new Error(`dependency cycle at ${name}`);
+    if (state.get(name) === 2) return;
+    state.set(name, 1);
+    for (const dependency of graph[name] ?? []) walk(dependency);
+    state.set(name, 2);
+    order.push(name);
+  };
+  for (const name of Object.keys(graph)) walk(name);
+  return order;
+}
+
+try {
+  const order = topoOrder(packages);
+  console.log(JSON.stringify({ ok: true, buildOrder: order }));
+} catch (error) {
+  // 输出机器可读错误，CI 与本地脚本才能使用同一失败口径
+  console.error(JSON.stringify({ ok: false, error: error.message }));
+  process.exitCode = 1;
+}
+```
+
+运行命令：`node tooling-graph.mjs`
+
+预期输出：
+
+```json
+{"ok":true,"buildOrder":["tokens","ui-kit","http-core","auth-sdk","charts","admin-app"]}
+```
+
+**故意改错**：把 `tokens` 的依赖改成 `["ui-kit"]`，脚本以退出码 `1` 输出 `dependency cycle at tokens`；原因是两个共享包互相等待构建产物；修法：把公共 Token 下沉到无依赖基础包，再重建依赖图。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+workbench-monorepo/
+├── apps/{admin,portal}/src
+├── packages/{tokens,ui-kit,http-core,charts}/src
+├── tools/{affected-graph,bundle-budget}.mjs
+├── turbo.json
+├── pnpm-workspace.yaml
+├── .changeset/
+└── .github/workflows/build.yml
+```
+
+| 层 | 负责什么 | 验收信号 |
+|---|---|---|
+| `packages` | 版本化共享能力与公开 exports | 无环、类型入口完整 |
+| `apps` | 业务编排与路由 | 只能经公开入口引用共享包 |
+| `tools` | 受影响图、预算与产物审计 | CI 与本地使用同一命令 |
+
+关键增量 `webpack.config.mjs`：按路由拆包、固定内容哈希，并把第三方依赖放入可长期缓存组。
+
+```js
+import path from "node:path";
+
+export default {
+  mode: "production",
+  entry: { admin: "./apps/admin/src/main.tsx" },
+  output: {
+    path: path.resolve("dist"),
+    filename: "assets/[name].[contenthash:8].js",
+    clean: true,
+  },
+  // 稳定分块让业务变更不必让所有第三方包一起失效
+  optimization: {
+    runtimeChunk: "single",
+    splitChunks: {
+      cacheGroups: {
+        vendor: {
+          test: /[\\/]node_modules[\\/]/,
+          name: "vendor",
+          chunks: "all",
+          minSize: 30_000,
+        },
+      },
+    },
+  },
+  // 生产关闭公开源映射，避免内部路径与源码直接暴露给浏览器
+  devtool: false,
+  performance: {
+    hints: "error",
+    maxAssetSize: 250_000,
+    maxEntrypointSize: 450_000,
+  },
+};
+```
+
+#### Lv3｜准上线加固门禁（5 项）
+
+- **依赖与任务隔离**：锁文件与工作区协议固定版本，包声明完整 `exports`、类型和 `peerDependencies`；任务只声明真实输入输出，环境变量使用白名单，未声明依赖不能偷读根目录。
+- **缓存与可重复性**：远程缓存按锁文件与源码摘要失效，构建目录先清空；同一提交连续构建两次的文件摘要与 chunk 清单一致，禁止把本机路径写进产物。
+- **安全与供应链**：生产关闭公开源映射，前端变量只包含公开配置；CI 冻结安装、审计依赖并校验许可证，发布脚本不读取个人令牌。
+- **性能预算**：入口、异步路由与单资源分别设预算，超阈值直接失败；用包分析报告定位大依赖，优先按路由动态加载，而不是无限调高阈值的“假优化”。
+- **CI 与回滚**：流水线按受影响图执行 lint、类型、测试和构建；产物带构建号与内容哈希，发布清单原子切换，失败时恢复上一目录并清理失效运行时缓存。
+- **可测验收**：① 注入反向跨包导入与新增循环依赖，CI 分别阻止并给出精确边；② 生产入口包低于设定预算、JS/CSS 文件名含摘要，连续两次构建清单一致。
+- 简历量化句：将 4 个应用与 6 个共享包重构为统一工具链，增量构建时间下降 55%，缓存命中提升到 92%，发布回滚可在 5 分钟内完成。
 
 ## 附录与自测
 
@@ -1259,7 +1387,7 @@ new Function(bundleCode)();
 ```
 
 
-配套测试文件：`entry.js` 写入 `const { hi } = require('./msg.js'); console.log(hi('World'));`；`msg.js` 写入 `exports.hi = (n) => 'Hello ' + n;`。执行 `node webpack_micro_lab.cjs <目录>`。
+- 配套测试文件：`entry.js` 写入 `const { hi } = require('./msg.js'); console.log(hi('World'));`；`msg.js` 写入 `exports.hi = (n) => 'Hello ' + n;`。 执行 `node webpack_micro_lab.cjs <目录>`。
 
 **失败路径**：`require('./nope.js')` 会抛出 `找不到模块: ./nope.js from entry.js`；若去掉 `idOf` 和 `cache`，循环依赖会栈溢出。
 
@@ -1322,7 +1450,9 @@ Loader 负责单个文件的内容转换，在模块加载期从右到左执行�
 #### R3 定向补强 · webpack-build-course
 
 ##### 最小实践闭环：构建差异诊断台
-选一个只有路由、图片、字体和一套 CSS 的小站点，制作“构建诊断台”，不继续堆新框架。第一步固定 Node 与锁文件，分别启用开发源映射和带内容哈希的生产文件名；第二步故意放入未引用模块、重复大依赖、循环导入和一张超大图片，每次只改变一个因素，保存 stats 的关键摘要；第三步建立预算，只有入口体积、缓存复用和冷启动加载任一项越线才定位到具体模块。切换到 Vite 对照时保持同一业务输入，记录预构建依赖与开发冷启动差异，不把两者工具链时间直接当页面速度。
+- 选一个只有路由、图片、字体和一套 CSS 的小站点，制作“构建诊断台”，不继续堆新框架。
+- 第一步固定 Node 与锁文件，分别启用开发源映射和带内容哈希的生产文件名；第二步故意放入未引用模块、重复大依赖、循环导入和一张超大图片，每次只改变一个因素，保存 stats 的关键摘要；第三步建立预算，只有入口体积、缓存复用和冷启动加载任一项越线才定位到具体模块。
+- 切换到 Vite 对照时保持同一业务输入，记录预构建依赖与开发冷启动差异，不把两者工具链时间直接当页面速度。
 
 完成证据是一页诊断档案：可复现命令、改动前后产物体积表、至少两份真实 source map 定位过程、一条被删除的无效插件及理由，以及“为何该项目最终保留当前打包器”的决策。若优化没有改善用户等待，而只是把文件挪到别的 chunk，必须如实标为搬运而非收益。
 

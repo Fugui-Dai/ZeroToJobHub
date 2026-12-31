@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
 <script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
-<link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
 <body>
 <header class="topbar">
@@ -434,6 +433,8 @@ sudo bpftrace -e &#x27;tracepoint:syscalls:sys_enter_openat { @t[tid] = nsecs; }
 <ol><li><strong>消灭 <code>N+1</code> 查询</strong>：循环 100 次查子表改写为 <code>WHERE id IN (...)</code>、<code>JOIN</code> 或 DataLoader 批量加载。</li><li><strong>批量写 <code>Batch</code></strong>：1 万条写入按 <code>500 条/批</code> 事务提交，减少网络往返与日志刷盘次数。</li><li><strong>瘦身载荷</strong>：避免 <code>SELECT *</code>，按需投影列；公网开启 Brotli/Gzip，内网高频用 Protobuf。</li><li><strong>多级缓存</strong>：本地短缓存 + Redis 承接重复读，配套防击穿与失效策略。</li><li><strong>非核心异步化</strong>：短信、通知、报表丢入消息队列，缩短主链路延迟。</li><li><strong>连接复用</strong>：全面启用 HTTP Keep-Alive 与 DB 连接池，消灭重复握手开销。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 全链路压测与容量拐点图"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 全链路压测与容量拐点图</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<h4 class="sub-h4">Lv1｜零基础最小版（保留本节原实战）</h4>
+<p>以下原有代码、命令和验收标准继续作为 Lv1 主证据；保留原文不重复堆一套。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">QPS ▲          /───── (过拐点后平台甚至下降!)
     │         /
     │        /  ← 拐点 (Knee Point)
@@ -449,6 +450,7 @@ import { Trend } from &#x27;k6/metrics&#x27;;
 const orderLatency = new Trend(&#x27;order_list_ms&#x27;);
 
 export const options = {
+  // 先声明可量化的发布阈值，再让压测数据负责证明或否决
   stages: [
     { duration: &#x27;1m&#x27;, target: 50 },
     { duration: &#x27;2m&#x27;, target: 200 },
@@ -468,6 +470,57 @@ export default function () {
   check(res, { &#x27;status 200&#x27;: (r) =&gt; r.status === 200 });
 }</code></pre></div>
 <div class="table-wrap"><table><thead><tr><th>迭代版本</th><th>唯一改动变量</th><th>QPS</th><th>P50</th><th>P95</th><th>P99</th><th>错误率</th><th>DB CPU</th></tr></thead><tbody><tr><td><strong>Baseline</strong></td><td>原始代码（OFFSET + 缺联合索引）</td><td><code>420</code></td><td><code>180ms</code></td><td><code>940ms</code></td><td><code>2,150ms</code></td><td><code>2.4%</code></td><td><code>96%</code></td></tr><tr><td><strong>Round 1</strong></td><td>补 <code>(user_id, created_at DESC, id DESC)</code> 索引</td><td><code>1,650</code></td><td><code>28ms</code></td><td><code>86ms</code></td><td><code>190ms</code></td><td><code>0.02%</code></td><td><code>38%</code></td></tr><tr><td><strong>Round 2</strong></td><td>改键集游标分页 + 投影列去 <code>SELECT *</code></td><td><code>2,840</code></td><td><code>14ms</code></td><td><code>42ms</code></td><td><code>95ms</code></td><td><code>0.00%</code></td><td><code>24%</code></td></tr></tbody></table></div>
+<h5 class="sub-h5">运行与验收补全</h5>
+<ul><li><strong>目标</strong>：保留上面的 k6 阶梯压测脚本，把原始结果落到 <code>k6-summary.json</code>，再用容量门禁决定是否发布。</li><li><strong>最低版本</strong>：k6 0.49+ 或项目锁定版本；Python 3.11+。保存上段脚本为 <code>perf/orders.js</code>，执行 <code>k6 run --summary-export=artifacts/k6-summary.json perf/orders.js</code>。</li><li><strong>预期输出</strong>：终端显示 <code>order_list_ms p(95)&lt;120</code>、<code>p(99)&lt;250</code> 与 <code>http_req_failed rate&lt;0.005</code> 均为 <code>✓</code>，并生成 JSON 摘要。</li><li><strong>故意改错看坑</strong>：把阈值故意写成 <code>order_list_ms: [&#x27;p(99)&lt;50&#x27;]</code> 会看到 <code>thresholds on metrics &#x27;order_list_ms&#x27; have been crossed</code>；原因是压测结果真实超线，修法是先查慢 SQL、锁等待和连接池，再重跑，严禁为了让红灯消失而放宽阈值。</li></ul>
+<h4 class="sub-h4">Lv2｜进阶升级（正规大厂分层结构）</h4>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">order-api/
+├── cmd/api/                 # HTTP 入口、优雅停机和探针
+├── internal/order/          # 领域服务与事务边界
+├── internal/repository/     # SQL、索引与分页游标
+├── migrations/              # 可回滚数据库变更
+├── perf/
+│   ├── orders.js            # 已保留的 k6 阶梯场景
+│   └── baselines/           # 版本化容量基线
+├── scripts/capacity_gate.py # 发布前比较 P95/P99/错误率
+└── artifacts/               # 压测摘要与脱敏证据</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>分层</th><th>职责</th><th>失败边界</th></tr></thead><tbody><tr><td><code>perf/orders.js</code></td><td>按阶梯并发压测订单列表并固化阈值</td><td>阈值越线先查根因，禁止放宽阈值消红</td></tr><tr><td><code>scripts/capacity_gate.py</code></td><td>对比同数据量基线的 P99 与错误率</td><td>任一项越界即阻断发布</td></tr><tr><td><code>internal/repository/</code></td><td>参数化 SQL、索引与分页，消除慢查询</td><td>没有执行计划与慢 SQL 证据不改索引</td></tr></tbody></table></div>
+<p><code>scripts/capacity_gate.py</code> 只比较同一数据规模和硬件规格，并同时检查延迟与错误率；可先用示例摘要验证：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import json
+import sys
+from pathlib import Path
+
+def metric(summary: dict, name: str) -&gt; dict:
+    # k6 的 --summary-export 把统计值放在 metrics.&lt;name&gt;.values 下
+    data = summary.get(&quot;metrics&quot;, {}).get(name)
+    if not data:
+        raise ValueError(f&quot;missing metric: {name}&quot;)
+    return data.get(&quot;values&quot;, data)
+
+def gate(current_path: str, baseline_path: str) -&gt; list[str]:
+    current = json.loads(Path(current_path).read_text(encoding=&quot;utf-8&quot;))
+    baseline = json.loads(Path(baseline_path).read_text(encoding=&quot;utf-8&quot;))
+    errors = []
+    # p99 退化超过 20% 即阻断，避免平均值掩盖长尾请求
+    cur_p99 = metric(current, &quot;order_list_ms&quot;)[&quot;p(99)&quot;]
+    base_p99 = metric(baseline, &quot;order_list_ms&quot;)[&quot;p(99)&quot;]
+    if cur_p99 &gt; base_p99 * 1.2:
+        errors.append(f&quot;p99 regressed: {base_p99:.0f}ms -&gt; {cur_p99:.0f}ms&quot;)
+    failed_rate = metric(current, &quot;http_req_failed&quot;)[&quot;rate&quot;]
+    if failed_rate &gt;= 0.005:
+        errors.append(f&quot;error rate too high: {failed_rate:.3%}&quot;)
+    return errors
+
+if len(sys.argv) == 3:
+    problems = gate(sys.argv[1], sys.argv[2])
+    print(&quot;\n&quot;.join(problems) if problems else &quot;CAPACITY_GATE=PASS&quot;)
+    raise SystemExit(bool(problems))
+print(&quot;usage: python capacity_gate.py current.json baseline.json&quot;)</code></pre></div>
+<p>预期输出：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">CAPACITY_GATE=PASS</code></pre></div>
+<h4 class="sub-h4">Lv3｜准上线加固清单（Production Readiness Gate）</h4>
+<ul><li class="task-item"><label><input type="checkbox" /> <span><strong>密钥与数据隔离</strong>：压测使用假订单、合成手机号和独立测试租户，凭据从环境变量注入且不入库。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>可观测</strong>：每个请求带 <code>request_id</code>，记录 P50/P95/P99、连接池等待、慢 SQL 与下游超时，日志中脱敏用户字段。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>稳定性</strong>：API、数据库和下游都设超时；创建接口用幂等键；进程收到 <code>SIGTERM</code> 后停止接新请求并排空连接。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>安全底线</strong>：查询全部参数化，读写接口鉴权并限流；压测环境不得连接生产支付、短信或真实扣费渠道。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>容量与回滚</strong>：以拐点 50%–70% 设安全水位，发布绑定镜像摘要；指标越界自动回滚上一版本。</span></label></li><li class="task-item"><label><input type="checkbox" /> <span><strong>CI 门禁</strong>：基准压测、阈值比较、SQL 审查和敏感字段扫描共同决定是否允许发布。</span></label></li></ul>
+<p><strong>可测验收</strong>：① 相同数据量下 P99 变化不超过基线 20%，错误率低于 <code>0.5%</code>；② 故意注入 500ms 下游延迟时，限流、超时和降级均在预期时间触发。</p>
+<p>简历量化表述：基于 k6 阶梯压测与自动容量门禁，将订单列表 P99 从 2.15s 降至 95ms，并以错误率与长尾双阈值阻断回归发布。</p>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 防止“优化引入更隐蔽的 Bug”"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 防止“优化引入更隐蔽的 Bug”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>引入缓存</strong> → 必补脏读、穿透/击穿/雪崩与一致性方案。</li><li><strong>引入异步队列</strong> → 必补丢消息、重复消费幂等与乱序处理。</li><li><strong>引入并发多线程</strong> → 必补竞态条件、死锁与线程安全核验。</li><li>所有性能改动附带<strong>正确性回归验证 + 灰度放量（<code>1% → 10% → 100%</code>）+ 一键回退开关（Feature Flag）</strong>。资金与数据正确性永远优先于毫秒级加速。</li></ul>
@@ -551,7 +604,7 @@ iostat -xz 1 3</code></pre></div>
 <p>&lt;p&gt;能缩短等待回执的时间，但延迟没有消失。若不是用户允许稍后处理的任务，不能这样标记成功。&lt;/p&gt;</p>
 </div></details>
 </div></article>
-<h3 id="sec-6-726" class="sub-h3">阶梯 1（零基础 → 入门）：用 <code>cProfile</code> 找出最慢的函数</h3>
+<h3 id="sec-6-814" class="sub-h3">阶梯 1（零基础 → 入门）：用 <code>cProfile</code> 找出最慢的函数</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import cProfile, pstats, io
 
 def slow_sum(n):
@@ -568,14 +621,14 @@ s = io.StringIO()
 pstats.Stats(pr, stream=s).sort_stats(&quot;cumulative&quot;).print_stats(5)
 print(&quot;\n&quot;.join(s.getvalue().splitlines()[:10]))</code></pre></div>
 <p>预期：<code>slow_sum</code> 累计耗时排首位。 <strong>验收</strong>：解释 <code>tottime</code> 与 <code>cumtime</code> 的差异，并将 <code>sort_stats</code> 改为 <code>&quot;tottime&quot;</code> 对照结果。</p>
-<h3 id="sec-6-749" class="sub-h3">阶梯 2（入门 → 进阶）：用 <code>tracemalloc</code> 观察内存上涨</h3>
+<h3 id="sec-6-837" class="sub-h3">阶梯 2（入门 → 进阶）：用 <code>tracemalloc</code> 观察内存上涨</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import tracemalloc
 tracemalloc.start()
 a = [bytearray(1024) for _ in range(10_000)]  # 创建约 10MB 存活对象
 cur, peak = tracemalloc.get_traced_memory()
 print(round(cur / 1024 / 1024, 1), &quot;MB current,&quot;, round(peak / 1024 / 1024, 1), &quot;MB peak&quot;)</code></pre></div>
 <p>预期：约 <code>10.4 MB current, 10.4 MB peak</code>（随分配器有微差）。 <strong>验收</strong>：删除 <code>a</code> 并触发 <code>gc.collect()</code> 观察回落，说明内存泄漏与正常缓存曲线的区别。</p>
-<h3 id="sec-6-762" class="sub-h3">阶梯 3（进阶 → 深入）：SQLite 慢 SQL → 索引对照实验</h3>
+<h3 id="sec-6-850" class="sub-h3">阶梯 3（进阶 → 深入）：SQLite 慢 SQL → 索引对照实验</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import sqlite3, time
 conn = sqlite3.connect(&quot;:memory:&quot;)
 conn.execute(&quot;CREATE TABLE orders(id INTEGER PRIMARY KEY, user_id INTEGER, title TEXT)&quot;)
@@ -590,27 +643,26 @@ conn.execute(&quot;CREATE INDEX idx_orders_user ON orders(user_id)&quot;)
 print(&quot;after: &quot;, conn.execute(&quot;EXPLAIN QUERY PLAN &quot; + q).fetchall())
 t = time.perf_counter(); conn.execute(q).fetchone(); print(round(time.perf_counter() - t, 4), &quot;s&quot;)</code></pre></div>
 <p>预期：建索引前为 <code>SCAN orders</code>，建索引后转为 <code>SEARCH ... USING ... INDEX idx_orders_user</code>，耗时显著缩短。 <strong>验收</strong>：各写出一条“为何全表扫”与“为何索引会失效”的真实案例。</p>
-<h3 id="sec-6-783" class="sub-h3">阶梯 4（深入 → 精通）：提交一份 15 分钟止血 + 无指责复盘</h3>
+<h3 id="sec-6-871" class="sub-h3">阶梯 4（深入 → 精通）：提交一份 15 分钟止血 + 无指责复盘</h3>
 <p>照 6 栏模板填入自己项目的真实数据（缺实测项标 <code>未验证</code>），给出修复前后 P99 对照、时间线与带负责人/日期的 Action Items。</p>
 <hr />
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-791" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-879" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>应急顺序：<code>定范围 → 回滚/降级止血 → 留现场（Dump/抓包/日志）→ 重启查根因</code>，避免盲目重启毁灭唯一现场。</li><li>Prometheus 禁放高基数 Label（<code>user_id / order_id</code>）；数据库连接池起点常为 <code>(CPU × 2) + 盘数</code>，多副本须算总连接乘法。</li><li>容器报 <code>Exit 137</code> 多因 cgroup OOM，JVM 使用 <code>-XX:MaxRAMPercentage=60~75</code> 为堆外与 OS 留出安全余量。</li></ol>
-<h3 id="sec-7-796" class="sub-h3">二、新人高频故障与排查顺序</h3>
+<h3 id="sec-7-884" class="sub-h3">二、新人高频故障与排查顺序</h3>
 <blockquote class="callout">⚠️ 典型事故：CPU 飙高直接重启容器导致现场丢失；调大数据库连接池到 500 反而压垮吞吐；<code>df -h</code> 有剩余却写失败未查 <code>df -i</code> 与 <code>lsof +L1</code>。排查顺序：① 摘流保留现场证据（<code>jstack/pprof</code>/GC 日志/<code>dmesg</code>）；② 回滚变更恢复服务；③ 用火焰图和 <code>EXPLAIN ANALYZE</code> 定位根因并做对照压测。</blockquote>
-<h3 id="sec-7-799" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-7-887" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><code>async-profiler</code> / <code>arthas</code> / <code>go tool pprof</code> / <code>py-spy</code>（低开销火焰图定位热点）</li><li><strong>OpenTelemetry</strong> + <strong>Grafana</strong> + <strong>Prometheus</strong> + <strong>Loki</strong>（以 <code>trace_id</code> 一键串联指标、日志与瀑布图）</li><li><code>dmesg</code> / <code>iostat -xz</code> / <code>strace</code> / <code>bpftrace</code>（系统调用与 eBPF 低侵入观测）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：平时埋齐 <code>trace_id</code> 与黄金四指标 → 排障遵循「留现场 → 止血 → 定位 → 复盘」→ 调优必附前后压测数据。</blockquote>
-<h3 id="sec-7-807" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-895" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>GC</code></strong></td><td>Garbage Collection</td><td>垃圾回收：自动清理无用内存，太频繁会卡顿</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>SLO</code></strong></td><td>Service Level Objective</td><td>团队内部的稳定性目标（比 SLA 留缓冲）</td></tr><tr><td><strong><code>PID</code></strong></td><td>Process ID</td><td>操作系统给每个正在运行的程序分配的唯一进程编号</td></tr><tr><td><strong><code>QPS</code></strong></td><td>Queries Per Second</td><td>每秒请求/查询数，衡量系统压力</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>eBPF</code></strong></td><td>Extended Berkeley Packet Filter</td><td>不改内核源码就在 Linux 内核里抓监控/限流</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>TSDB</code></strong></td><td>Time-Series Database</td><td>时序数据库：专存监控和传感器这类带时间数据</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>SLI</code></strong></td><td>Service Level Indicator</td><td>衡量稳定性的具体指标（成功率、P99 延迟）</td></tr></tbody></table></div>
-<h3 id="sec-7-827" class="sub-h3">精通级毕业验收项目与交付标准（服务端性能调优、可观测性与线上排障实战：Profiling / GC / 慢 SQL / eBPF / 故障复盘）</h3>
+<h3 id="sec-7-915" class="sub-h3">精通级毕业验收项目与交付标准（服务端性能调优、可观测性与线上排障实战：Profiling / GC / 慢 SQL / eBPF / 故障复盘）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次分布式故障演练设计（超时、丢包、节点宕机、队列积压）与恢复步骤。核心检验术语：<code>GC</code>、<code>P99</code>、<code>SLO</code>、<code>PID</code>。</li><li><strong>安全与边界红线</strong>：变更与演练先在隔离预发环境验证，保留逃生通道。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>明确量化 SLA/SLO/RPO/RTO 指标并给出可落地的熔断降级参数</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只画高大上架构图，出事时说不清先看哪条监控、怎么止损回滚</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>
 </div>
 <button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
 <script>window.ZTJH_COURSE = {"prefix": "be_perf_v1", "total": 25, "doneKey": "be_perf_v1_done"};</script>
-<script src="../../assets/course-runtime/illus.js?v=3"></script>
 <script src="../../assets/course-runtime/course.js?v=10"></script>
 <!-- ZTJH_HL_START -->
 <script src="../../assets/course-runtime/code_highlight.js"></script>

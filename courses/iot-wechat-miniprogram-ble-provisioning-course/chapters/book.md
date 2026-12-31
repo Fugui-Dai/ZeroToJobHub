@@ -603,6 +603,146 @@ console.log('ble_provision_start', {
 
 **检查项**：对照附录 C 的 5 条核心红线完成发版前最后一轮逐项核对。
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+做什么：先用 Node.js 18+ 跑通 BLE 配网分片帧的编码、CRC8 校验和解码，确保中文 SSID 与特殊字符在进入小程序 GATT 前不会被截断或错位。
+
+1. 建文件并确认 Node 版本：
+```powershell
+mkdir ble-provision-lab
+cd ble-provision-lab
+node --version
+```
+
+2. 保存 `ble_frame.mjs`：
+```javascript
+const SOF = 0xa5;
+
+function crc8(bytes) {
+  let crc = 0;
+  for (const value of bytes) {
+    crc ^= value;
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = crc & 0x80 ? ((crc << 1) ^ 0x07) & 0xff : (crc << 1) & 0xff;
+    }
+  }
+  return crc;
+}
+
+function encodeFrame(cmd, seq, total, payload) {
+  const body = new Uint8Array(4 + payload.length);
+  body.set([cmd, seq, total, payload.length], 0);
+  body.set(payload, 4);
+  // 帧头 + 正文 + CRC8，CRC 只覆盖正文便于固件逐片验算
+  const frame = new Uint8Array(1 + body.length + 1);
+  frame[0] = SOF;
+  frame.set(body, 1);
+  frame[frame.length - 1] = crc8(body);
+  return frame;
+}
+
+function decodeFrame(frame) {
+  if (frame[0] !== SOF) throw new Error("bad sof");
+  const body = frame.subarray(1, frame.length - 1);
+  if (crc8(body) !== frame[frame.length - 1]) throw new Error("bad crc8");
+  const [cmd, seq, total, len] = body;
+  // 校验长度字段与实际负载一致，拒绝越界或截断帧
+  if (len !== body.length - 4 || len > 16) throw new Error("bad len");
+  return { cmd, seq, total, payload: Array.from(body.subarray(4)) };
+}
+
+const payload = new TextEncoder().encode("书房WiFi");
+const frame = encodeFrame(0x01, 7, 1, payload);
+console.log(Buffer.from(frame).toString("hex"));
+console.log(decodeFrame(frame));
+```
+
+3. 运行：
+```powershell
+node ble_frame.mjs
+```
+
+预期输出：第一行是一串以 `a5` 开头的十六进制帧；第二行包含 `{ cmd: 1, seq: 7, total: 1, payload: [ ... ] }`，负载字节与 `TextEncoder` 编码结果一致。
+
+故意改错：把 `frame[frame.length - 1]` 手动加 1 后再解码，运行抛出 `Error: bad crc8`。原因是正文与校验字节不匹配；修法是在发送端重新计算 CRC8，并在小程序侧捕获错误后重发当前分片，禁止把坏帧继续交给固件写入。
+
+#### Lv2｜进阶升级（正规大厂分层结构）
+
+```text
+ble-provision-miniapp/
+├── pages/
+│   ├── scan/       # 扫描、设备过滤与 RSSI 提示
+│   ├── connect/    # 连接、Notify 与超时释放
+│   └── provision/  # SSID 表单、分片发送与进度
+├── services/
+│   ├── ble/        # GATT 适配、串行队列与错误映射
+│   └── cloud/      # bind_token、HTTPS/WSS 与幂等
+├── utils/          # UTF-8、CRC、safeLog 与重试
+├── types/          # 协议帧、错误码与设备模型
+└── docs/           # 隐私指引、UUID 表与测试矩阵
+```
+
+职责边界：页面不直接操作 `wx` BLE API，统一经 `services/ble` 排队；云控只通过 `services/cloud` 拿一次性 `bind_token`，固件和前端都不得保存长期云端密钥。
+
+关键增量：给分片写入加 Promise 串行队列、单次超时与有限重试，避免并发写导致 GATT 回调乱序和页面退出后残留定时器。
+
+```javascript
+export class BleQueue {
+  constructor(writeChunk, timeoutMs = 1800, retries = 1, gapMs = 40) {
+    this.writeChunk = writeChunk;
+    this.timeoutMs = timeoutMs;
+    this.retries = retries;
+    this.gapMs = gapMs;
+    this.chain = Promise.resolve();
+  }
+
+  send(frame) {
+    // 串行链保证上一片写完再发下一片，避免 GATT 回调错序
+    const task = this.chain.then(() => this._sendWithRetry(frame));
+    this.chain = task.catch(() => undefined);
+    return task;
+  }
+
+  async _sendWithRetry(frame) {
+    for (let attempt = 0; attempt <= this.retries; attempt += 1) {
+      try {
+        await this._withTimeout(this.writeChunk(frame));
+        await new Promise((resolve) => setTimeout(resolve, this.gapMs));
+        return;
+      } catch (error) {
+        // 最后一次仍失败就向上抛出精确错误码，避免静默卡住进度
+        if (attempt === this.retries) throw error;
+      }
+    }
+  }
+
+  _withTimeout(promise) {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("ble-timeout")), this.timeoutMs);
+    });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+  }
+}
+
+const queue = new BleQueue(async (frame) => console.log("write", frame[0]));
+Promise.all([1, 2, 3].map((n) => queue.send(new Uint8Array([n]))));
+```
+
+预期输出：按顺序打印 `write 1`、`write 2`、`write 3`；模拟某帧超时会自动重试 1 次，仍失败才抛出 `ble-timeout`。把 `this.chain = task.catch(...)` 删掉，一次失败会让后续帧全部被拒绝，修法是保留错误隔离链并在页面卸载时清理队列。
+
+#### Lv3｜准上线加固（Production Readiness Gate）
+
+- 权限与隐私：只声明 BLE 配网所需最小权限，首次使用前展示用途并引导用户开启系统蓝牙；用户拒绝定位/蓝牙时给出可执行说明，日志不记录 SSID 密码和原始广播数据。
+- 身份与绑定：使用 `wx.login()` 获取登录态，禁止把 `wx.pluginLogin` 当普通登录；`bind_token` 必须一次性、短有效期、服务端核销，配网成功或超时后固件立即关闭广播。
+- 云端边界：小程序请求域名使用合法 HTTPS/WSS 白名单，云端校验设备身份和绑定关系；MQTT 只通过受控后端代理，禁止把 Broker 账密或长期 Token 写进小程序包。
+- 连接生命周期：停扫→连接→订阅 Notify→写入→释放严格有序，页面 `onUnload` 关闭连接、清理定时器和监听；Android 133/10003 等错误按退避重试并提示用户拉近距离。
+- 兼容与测试：至少覆盖 2 台不同品牌 Android + 1 台 iOS，验证中文 SSID、5GHz 拒绝、错密码、断连重连、权限拒绝和双手机绑定一致性；保留无硬件虚拟演示入口用于审核。
+- 发布与回滚：协议 UUID、错误码和分包格式前后端共签版本化；固件 OTA 签名校验且可回滚，云端绑定接口做幂等和限流，发版前完成隐私指引与域名备案核对。
+
+可测验收：① 中文与特殊字符 SSID 在 3 台真机配网成功，错密码返回明确错误码而不是通用失败；② 配网中途退出页面后 5 秒内连接与定时器全部释放，无一残留监听。
+简历写法：交付 BLE 配网与云控小程序，覆盖 Android/iOS 3 台真机验收，中文 SSID 配网成功率 100%，中途退出后连接与定时器残留为 0。
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

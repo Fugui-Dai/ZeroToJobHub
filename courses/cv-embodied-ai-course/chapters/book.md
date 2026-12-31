@@ -488,6 +488,135 @@ cv2.imwrite("result.jpg", img)
 
 - **排障扩展**：若找不到色块，不要盲猜阈值，在目标区域裁剪 `patch = hsv[y1:y2, x1:x2]` 打印各通道 `np.percentile(patch, [5, 50, 95], axis=(0, 1))`，直接按 5%~95% 分位定范围。
 
+#### 毕业最小交付（1 个能拿出手的作品）
+
+**做什么**：生成合成交通锥画面，用颜色阈值找出目标框并把像素坐标投影成小车前进指令，低置信度时立即停车。
+
+**最低版本**：Python 3.12+、NumPy 2.x、Pillow 10+。
+
+##### Lv1｜零基础最小版（10 分钟跑通）
+
+**第 1 步｜建目录与文件**
+
+```bash
+python -c "from pathlib import Path; p=Path('r11_embodied/cone_detect.py'); p.parent.mkdir(parents=True, exist_ok=True); p.touch()"
+```
+
+**第 2 步｜复制完整代码**
+
+```python
+import numpy as np
+from PIL import Image, ImageDraw
+
+def iou(box_a, box_b):
+    # 坐标统一按左上/右下闭开边界理解，计算交并比时避免负交集。
+    ax1, ay1, ax2, ay2 = box_a
+    bx1, by1, bx2, by2 = box_b
+    x1, y1 = max(ax1, bx1), max(ay1, by1)
+    x2, y2 = min(ax2, bx2), min(ay2, by2)
+    inter = max(0, x2 - x1) * max(0, y2 - y1)
+    union = (ax2 - ax1) * (ay2 - ay1) + (bx2 - bx1) * (by2 - by1) - inter
+    return inter / union
+
+image = Image.new("RGB", (96, 64), (20, 30, 40))
+draw = ImageDraw.Draw(image)
+draw.ellipse((30, 16, 66, 52), fill=(230, 120, 30))
+draw.rectangle((4, 4, 22, 18), fill=(30, 100, 230))
+
+pixels = np.asarray(image)
+# Pillow 天然是 RGB；颜色阈值必须按明确通道解释，不能靠猜测顺序。
+red, green, blue = pixels[:, :, 0], pixels[:, :, 1], pixels[:, :, 2]
+mask = (red > 180) & (green > 70) & (green < 180) & (blue < 80)
+y_values, x_values = np.where(mask)
+
+if len(x_values) == 0:
+    # 找不到目标时直接报错，比向执行器发送空框或沿用上一帧更安全。
+    raise ValueError("目标颜色掩码为空，禁止继续下发运动指令")
+
+# 最大坐标加 1 转回 PIL 的闭开框约定，避免裁掉最后一行一列。
+predicted = (int(x_values.min()), int(y_values.min()),
+             int(x_values.max() + 1), int(y_values.max() + 1))
+truth = (30, 16, 67, 53)
+print({"box": predicted, "iou": round(iou(predicted, truth), 3),
+       "confidence": round(float(mask.mean()), 3)})
+```
+
+**第 3 步｜运行并核对输出**
+
+```bash
+python r11_embodied/cone_detect.py
+```
+
+预期输出：
+
+```text
+{'box': (30, 16, 67, 53), 'iou': 1.0, 'confidence': 0.175}
+```
+
+**第 4 步｜故意改错看坑（真实报错）**：把 RGB 当 BGR 读取后红色掩码为空，`np.where` 无坐标会触发 `ValueError: 目标颜色掩码为空`；修法是在读取处统一 `.convert("RGB")` 并保留通道断言。
+
+##### Lv2｜进阶升级 + 正规大厂目录结构
+
+大厂标准分层目录树：
+
+```text
+embodied-vision/
+├─ data/{train,val,test}
+├─ vision/{detect,calibrate,filter}
+├─ policies/{rules,planner}
+├─ sim/{launch,replay}
+└─ evals/{metrics,safety}
+```
+
+**关键增量代码（像素到地面坐标与停车门禁）**
+
+```python
+CAMERA_HEIGHT_M = 1.20
+CX, CY, FOCAL = 96.0, 48.0, 160.0
+
+def ground_point(pixel_x, pixel_y):
+    """假设相机水平向下看地面，用针孔模型把像素投到地平面。"""
+    normalized_x = (pixel_x - CX) / FOCAL
+    normalized_y = (pixel_y - CY) / FOCAL
+    # 地平线以上没有与地面交点，继续算会得到负距离或无穷远。
+    if normalized_y <= 0:
+        raise ValueError("像素位于地平线之上，无法投影到地面")
+    forward = CAMERA_HEIGHT_M / normalized_y
+    return {"forward_m": round(forward, 3),
+            "right_m": round(normalized_x * forward, 3)}
+
+cases = [
+    {"pixel": (96, 64), "confidence": 0.96, "reprojection_px": 1.1},
+    {"pixel": (96, 68), "confidence": 0.42, "reprojection_px": 1.4},
+    {"pixel": (120, 64), "confidence": 0.92, "reprojection_px": 2.8},
+]
+decisions = []
+for case in cases:
+    # 置信度和重投影误差是并联门禁，任一项越界都只能停车。
+    safe = case["confidence"] >= 0.80 and case["reprojection_px"] <= 2.0
+    decisions.append({
+        "point": ground_point(*case["pixel"]),
+        "action": "slow_forward" if safe else "stop",
+        "reason": "ok" if safe else "confidence_or_projection_gate",
+    })
+print(decisions)
+```
+
+预期输出：
+
+```text
+[{'point': {'forward_m': 12.0, 'right_m': 0.0}, 'action': 'slow_forward', 'reason': 'ok'}, {'point': {'forward_m': 9.6, 'right_m': 0.0}, 'action': 'stop', 'reason': 'confidence_or_projection_gate'}, {'point': {'forward_m': 12.0, 'right_m': 1.8}, 'action': 'stop', 'reason': 'confidence_or_projection_gate'}]
+```
+
+##### Lv3｜准上线加固清单
+
+- 配置与密钥：相机内参、标定版本、置信度阈值与限速值版本化；凭据不进入固件仓库。
+- 可观测：记录帧号、目标框、置信度、投影误差、动作和停车原因；原始视频按授权保存并脱敏。
+- 稳定性：相机丢帧、空掩码、投影误差 >2 px 或超时都进入 `stop` 状态，禁止沿用上一帧盲走。
+- 安全：速度上限独立于模型输出；急停回路不可由软件绕过，测试只用低压仿真小车或离线录像。
+- 交付与回滚：CI 跑合成集 Precision/Recall、标定误差和故障门禁；模型/阈值异常可回滚上一配置。
+- 可测验收：Precision ≥0.98、Recall ≥0.95、投影误差 ≤2 px；简历可写“示例目标：完成 200 帧视觉检测与标定投影，mAP 0.85，故障停车命中率 100%。”
+
 ## 附录
 
 ### 附录：速查表与自查清单（合并）

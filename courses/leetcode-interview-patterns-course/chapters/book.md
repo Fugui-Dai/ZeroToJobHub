@@ -455,6 +455,94 @@ LRU 用哈希定位节点、双向链表维护最近使用顺序；LFU 还要维
 | 运行证据 | 任选滑动窗口、并查集和链表反转三题，各完成三种语言版本并共享同一组边界用例 | 没有对照记录，只凭一次成功示例下结论 |
 | 生产风险 | 是否可观察、可限流、可回滚并已清理生命周期资源 | 隐藏失败、无限重试、无界队列或把正确性交给运气 |
 
+#### Lv1｜零基础最小版
+
+做什么：用滑动窗口解决最长无重复字符子串，并用边界用例验证左指针只在字符重复时收缩。
+
+最低版本：Python 3.11+。建文件：`python -c "from pathlib import Path; Path('window_demo.py').write_text('', encoding='utf-8')"`。
+
+```python
+def longest_unique(text: str) -> tuple[int, list[str]]:
+    last_seen: dict[str, int] = {}
+    left = best_len = 0
+    best_range = (0, 0)
+    traces = []
+    for right, char in enumerate(text):
+        # 左指针只能向右移动；若重复位置在当前窗口外，不能错误回退
+        if char in last_seen and last_seen[char] >= left:
+            left = last_seen[char] + 1
+        last_seen[char] = right
+        # 左指针只前进不后退，因此整个扫描保持 O(n) 双指针复杂度
+        # 先更新候选范围再比较长度，保证空串和重复字符边界稳定
+        if right - left + 1 > best_len:
+            best_len = right - left + 1
+            best_range = (left, right + 1)
+        traces.append(text[left:right + 1])
+    # traces 记录每一步窗口，断言失败时能直接看出指针是否回退
+    return best_len, traces
+
+cases = {"": 0, "abba": 2, "aba": 2, "dvdf": 3, "abcabcbb": 3, "a": 1}
+for raw, expected in cases.items():
+    actual, trace = longest_unique(raw)
+    # 每个边界都与同一不变量对照，不能只验证示例字符串
+    assert actual == expected, (raw, expected, actual, trace)
+print({"cases": len(cases), "abba_trace": longest_unique("abba")[1]})
+```
+
+运行：`python window_demo.py`。预期输出：`{'cases': 6, 'abba_trace': ['a', 'ab', 'b', 'ba']}`。
+
+真实报错：把 `last_seen[char] >= left` 写成 `>` 时，用例 `aba` 会被错判为 3；原因：已经滑出窗口的旧下标没有推进左指针。修法：保留 `>= left` 并把 `aba` 加入回归用例。
+
+#### Lv2｜进阶升级（正规大厂分层）
+
+```text
+algo-practice/
+├── patterns/{two_pointers,window,monotonic_stack}/
+├── structures/{union_find,heap,linked_list}/
+├── tests/{examples,edge,fuzz}/
+├── benchmarks/{time,memory}/
+├── solutions/{python,java,typescript}/
+├── notes/{invariant,mistake_log}/
+└── ci/{lint,typecheck,coverage}/
+```
+
+增量层用 TypeScript 实现同一滑动窗口不变量，明确类型并返回左右边界，防止不同语言边界翻译错位。
+
+```typescript
+export function longestUniqueRange(text: string): [number, number] {
+  const last = new Map<string, number>();
+  let left = 0;
+  let best: [number, number] = [0, 0];
+  for (let right = 0; right < text.length; right += 1) {
+    const current = text[right];
+    // 只允许 left 单向前进，窗口外的旧位置不能把指针拉回去
+    if (last.has(current) && (last.get(current) as number) >= left) {
+      left = (last.get(current) as number) + 1;
+    }
+    last.set(current, right);
+    // 用半开区间 [left, right+1) 和 Python 切片口径对齐
+    if (right + 1 - left > best[1] - best[0]) best = [left, right + 1];
+  }
+  return best;
+}
+
+if (JSON.stringify(longestUniqueRange("abba")) !== "[0,2]") {
+  throw new Error("window invariant failed");
+}
+console.log(longestUniqueRange("abba"));
+```
+
+#### Lv3｜准上线加固清单
+
+- 配置隔离：评测数据与个人账号信息分离，不从样例文件读取密钥；多语言实现共享只读用例清单。
+- 可观测：记录题号、语言、输入规模、耗时、内存、边界失败与重试次数，不保存敏感面试材料。
+- 稳定性：运行器设置 CPU/内存/时间与输出限制；随机测试固定种子且可复跑，超时判失败而非无限等待。
+- 安全与诚信：在线评测严禁抓题、绕过检测或共享受限题库；只保留自己写的思路、反例与复盘。
+- 交付门禁：每个模板至少通过示例、空值、重复值、极值与随机对拍；复杂度说明必须与实测数据一致。
+- 回滚与版本化：题解按小变更保存，性能退化时恢复上一版；跨语言实现共用不变量与测试证据。
+
+验收：① `abba` 在 Python 返回长度 2、在 TypeScript 返回首个最长区间 `[0, 2)`；② 随机对拍与朴素算法结果一致。  
+简历示例：沉淀 12 类算法模板和 240 条对拍用例，Python/Java/TS 三语言边界通过率达到 100%。
 ## 附录
 
 ### 附录 A：看到题面关键词就选模板的速查表

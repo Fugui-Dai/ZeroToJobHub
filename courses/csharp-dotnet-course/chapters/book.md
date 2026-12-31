@@ -782,6 +782,121 @@ ENTRYPOINT ["dotnet", "TaskLedger.Api.dll"]
 | 构建与单测回归 | `dotnet build -c Release` / `dotnet test` | 零编译错误，关键边界与越权测试通过 |
 | 容器最小权限 | 检查 Dockerfile `USER` 指令 | 非 root 用户运行，且镜像不含开发配置文件 |
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+**做什么**：运行一个控制台版工单分配器，校验邮箱、按租户隔离，并让同幂等键重复提交返回同一个工单号。
+
+最低版本：`.NET 8 LTS 或官方当前受支持 LTS`（以微软官方文档为准）。建目录并创建文件：
+
+```bash
+mkdir ticket-desk && cd ticket-desk
+```
+
+完整代码 `Program.cs`：
+
+```csharp
+using System.Text.RegularExpressions;
+
+record Ticket(string Id, string TenantId, string Email, string Status);
+
+class TicketService
+{
+    private readonly Dictionary<string, Ticket> _byKey = new();
+    private readonly Regex _email = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
+    private int _sequence;
+
+    public Ticket Submit(string tenantId, string idempotencyKey, string email)
+    {
+        if (string.IsNullOrWhiteSpace(tenantId) || idempotencyKey.Length < 8)
+            throw new ArgumentException("tenant and idempotency key required");
+        // 幂等检查放在校验和编号之前，网络重试不会生成第二个工单
+        if (_byKey.TryGetValue(idempotencyKey, out var existing))
+        {
+            if (existing.TenantId != tenantId || existing.Email != email)
+                throw new InvalidOperationException("idempotency payload mismatch");
+            return existing;
+        }
+        if (!_email.IsMatch(email))
+            throw new ArgumentException("invalid email");
+        // 校验通过后才递增序号，非法请求不能占用工单号
+        _sequence += 1;
+        var ticket = new Ticket($"TCK-{_sequence:0000}", tenantId, email, "open");
+        _byKey[idempotencyKey] = ticket;
+        return ticket;
+    }
+}
+
+var service = new TicketService();
+var first = service.Submit("tenant-a", "req-20261231", "user@example.invalid");
+var retry = service.Submit("tenant-a", "req-20261231", "user@example.invalid");
+Console.WriteLine($"{first.Id} same={first.Id == retry.Id} tenant={first.TenantId}");
+```
+
+运行命令：`dotnet run`（新建项目时选择控制台模板，目标框架使用本机受支持 LTS）。
+
+预期输出：
+
+```text
+TCK-0001 same=True tenant=tenant-a
+```
+
+**故意改错**：用同一个幂等键但把邮箱改掉，抛 `InvalidOperationException: idempotency payload mismatch`；原因是一次业务重试与新建被混在一起；修法：新工单生成新键，重试保留原租户与请求体。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+TicketPlatform/
+├── src/Ticket.Api/{Controllers,Contracts,Filters}/
+├── src/Ticket.Application/{Tickets,Abstractions}/
+├── src/Ticket.Infrastructure/{Data,Outbox,Jobs}/
+├── tests/{UnitTests,ApiTests,ContractTests}/
+├── deploy/{Dockerfile,compose.yaml}
+└── .github/workflows/dotnet.yml
+```
+
+| 层 | 职责 | 边界 |
+|---|---|---|
+| API | DTO、认证、ProblemDetails | 不直接操作 DbContext |
+| Application | 用例、幂等与事务边界 | 不依赖控制器与 HTTP |
+| Infrastructure | EF Core、Outbox、外部通知 | 不泄漏驱动异常给客户端 |
+
+关键增量 `CreateTicketHandler.cs`：业务记录与 Outbox 同事务，先查幂等键再提交。
+
+```csharp
+public interface ITicketUnitOfWork
+{
+    Task<Ticket?> FindByKeyAsync(string tenantId, string key, CancellationToken ct);
+    Task AddWithOutboxAsync(Ticket ticket, string eventType, CancellationToken ct);
+    Task CommitAsync(CancellationToken ct);
+}
+
+public sealed class CreateTicketHandler(ITicketUnitOfWork store)
+{
+    public async Task<Ticket> HandleAsync(
+        string tenantId, string key, string email, CancellationToken ct)
+    {
+        var existing = await store.FindByKeyAsync(tenantId, key, ct);
+        // 快路径查重改善体验，数据库复合唯一索引仍是并发下的最终保证
+        if (existing is not null) return existing;
+        var ticket = new Ticket($"TCK-{Guid.NewGuid():N}", tenantId, email, "open");
+        // 工单与 Outbox 同一事务提交，通知失败可重试而业务记录不会丢
+        await store.AddWithOutboxAsync(ticket, "ticket.created", ct);
+        await store.CommitAsync(ct);
+        return ticket;
+    }
+}
+```
+
+#### Lv3｜准上线加固门禁（5 项）
+
+- **配置与密钥**：连接串、JWT 签发密钥和邮件供应商密钥放到 Secret/环境变量，仓库只提交 `.env.example`；生产启用 HTTPS，开发种子账号不得编译进发布包。
+- **可观测与健康**：ASP.NET Core 请求日志写 `trace_id`、租户哈希、路由、状态与耗时，邮箱和令牌脱敏；健康探针分别暴露存活与数据库/队列就绪状态。
+- **稳定性**：HttpClient 设置连接池与超时，数据库与队列调用传递 `CancellationToken`；写操作幂等键、唯一索引与 Outbox 同事务，重试有限退避，SIGTERM 停止接新请求并等待当前用例。
+- **安全**：DTO 用 DataAnnotations 或 FluentValidation 校验，授权策略按租户与角色双重判断；EF Core 查询参数化并统一全局租户过滤器，错误返回 ProblemDetails 不露堆栈。
+- **CI 与回滚**：流水线跑格式、编译警告即错误、单元/API 测试与迁移检查；迁移采用扩展再收缩，镜像按摘要发布，失败时停后台作业并回滚上一版本，Outbox 按幂等键安全重放。
+- **可测验收**：① 同租户同键并发提交 20 次仅生成 1 张工单、1 条 Outbox；② 跨租户读取返回 404/403，通知服务停机后恢复可补齐事件且不重复发送。
+- 简历量化句：构建 .NET 模块化工单服务，幂等重复单 0 张，Outbox 事件送达率 99.9%，关键查询 P95 低于 180 ms，租户越权与故障重试测试全绿。
+
 ---
 
 ## 附录

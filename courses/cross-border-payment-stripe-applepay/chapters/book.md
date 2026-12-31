@@ -996,6 +996,132 @@ SaaS 向欧盟不同国家销售订阅，结账时根据账单地址、税号和
 
 官方资料：[Stripe 文档](https://docs.stripe.com/)；[PCI SSC](https://www.pcisecuritystandards.org/)。
 
+#### Lv1｜零基础最小版（10 分钟跑通）
+
+**做什么**：验一个带时间戳的支付回调签名，并把已验签事件幂等落库，演示“签名通过但重复投递只记账一次”。
+
+最低版本：`Python 3.12+`（示例仅用标准库，以官方最新文档为准）。建目录并创建文件：
+
+```bash
+mkdir payment-webhook && cd payment-webhook
+```
+
+完整代码 `webhook_guard.py`：
+
+```python
+from hashlib import sha256
+from hmac import compare_digest, new
+import json
+import sqlite3
+
+def sign(secret: str, timestamp: str, body: bytes) -> str:
+    # 平台验签覆盖时间戳和原始字节，先改 JSON 字段顺序会导致签名失效
+    return new(secret.encode(), timestamp.encode() + b"." + body, sha256).hexdigest()
+
+class EventLedger:
+    def __init__(self):
+        self.db = sqlite3.connect(":memory:")
+        self.db.execute(
+            "CREATE TABLE events (event_id TEXT PRIMARY KEY, amount_cents INTEGER NOT NULL)"
+        )
+
+    def accept_once(self, event_id: str, amount_cents: int) -> bool:
+        # 唯一主键把重复 Webhook 收敛成一条事件，重试不重复记账
+        cursor = self.db.execute(
+            "INSERT OR IGNORE INTO events(event_id, amount_cents) VALUES (?, ?)",
+            (event_id, amount_cents),
+        )
+        self.db.commit()
+        return cursor.rowcount == 1
+
+def verify(secret: str, timestamp: str, signature: str, body: bytes, now: int) -> bool:
+    if abs(now - int(timestamp)) > 300:
+        return False
+    return compare_digest(sign(secret, timestamp, body), signature)
+
+body = json.dumps({"id": "evt_demo_001", "amount_cents": 1990}).encode()
+timestamp = "1798761600"
+signature = sign("demo-only-not-production", timestamp, body)
+assert verify("demo-only-not-production", timestamp, signature, body, 1798761650)
+payload = json.loads(body)
+ledger = EventLedger()
+print([ledger.accept_once(payload["id"], payload["amount_cents"]) for _ in range(2)])
+```
+
+运行命令：`python webhook_guard.py`
+
+预期输出：
+
+```text
+[True, False]
+```
+
+**故意改错**：把请求体解码后再 `json.dumps` 加空格重新签名，验签会返回 `False`；原因是签名针对原始字节而非语义相等对象；修法：在框架读取/改写正文前保存 `raw_body`，验签只使用它。
+
+#### Lv2｜进阶升级（正规大厂目录结构）
+
+```text
+payments-core/
+├── app/{api,services,repositories,schemas,core}/
+├── ledger/{entries,reconciliation}.py
+├── webhooks/{verify,normalize}.py
+├── migrations/
+├── tests/{contract,replay,ledger}/
+└── .github/workflows/payments.yml
+```
+
+| 层 | 职责 | 强一致要求 |
+|---|---|---|
+| Webhook | 保存原始字节、验签、时间窗 | 验签前不入业务账 |
+| Service | 状态机、幂等与渠道映射 | 金额用最小货币单位整数 |
+| Ledger | 复式分录、对账与审计 | 借贷平衡后才可提交 |
+
+关键增量 `webhooks/normalize.py`：把不同支付渠道事件映射成统一内部事件并校验必填字段。
+
+```python
+from dataclasses import dataclass
+from decimal import Decimal
+
+@dataclass(frozen=True)
+class PaymentEvent:
+    event_id: str
+    order_id: str
+    channel: str
+    amount_minor: int
+    currency: str
+    event_type: str
+
+def normalize_stripe(payload: dict) -> PaymentEvent:
+    data = payload.get("data", {}).get("object", {})
+    amount = data.get("amount")
+    currency = str(data.get("currency", "")).upper()
+    # 渠道金额单位与币种小数位不同，内部统一用整数最小货币单位并显式保存币种
+    # 非整数金额或长度异常的币种直接拒绝，避免浮点值进入账务事件
+    if type(amount) is not int or amount <= 0 or len(currency) != 3:
+        raise ValueError("invalid_money")
+    event_type = str(payload.get("type", ""))
+    if event_type not in {"checkout.session.completed", "charge.refunded"}:
+        raise ValueError("unsupported_event")
+    return PaymentEvent(
+        event_id=str(payload["id"]),
+        order_id=str(data.get("client_reference_id", "")),
+        channel="stripe",
+        amount_minor=amount,
+        currency=currency,
+        event_type=event_type,
+    )
+```
+
+#### Lv3｜准上线加固门禁（5 项）
+
+- **密钥与渠道边界**：支付 Secret、Apple 私钥与证书只在 Secret Manager/KMS 中，仓库只有 `.env.example`；每个渠道独立密钥与轮换窗口，验签必须用原始请求体且拒绝过期时间戳。
+- **幂等与账单**：Webhook 事件 ID 和渠道账号组成唯一键，先落原始事件再驱动状态机；支付成功同时写借贷平衡分录，重复回调只更新投递记录，不重复发货或入账。
+- **可观测与对账**：结构化日志记录 `request_id`、渠道事件哈希、订单号哈希、金额、币种、状态和延迟，卡号/CVV/邮箱脱敏；每日按渠道流水与内部账、银行结算做三方核对并产出差异清单。
+- **安全与权限**：金额只用整数最小单位，币种显式保存；接口按商户隔离，退款等高风险动作二次鉴权与限额；生产数据库仅内网，后台权限最小化，导出需审计。
+- **CI 与回滚**：流水线跑签名黄金样本、重放、金额边界、退款状态机和账务试算平衡；配置与密钥版本化，先灰度观察对账差异，异常时停新交易、回滚代码并通过补偿任务修复未完成订单。
+- **可测验收**：① 同一事件重放 10 次仅生成 1 条业务事件与 1 组分录，金额差一分即阻断；② 篡改正文、换渠道密钥、超 5 分钟时间窗均验签失败，日终内部账与渠道账差异为 0。
+- 简历量化句：交付多渠支付回调与复式账务核心，重放造成 0 笔重复入账，日终对账准确率 100%，异常支付在 5 分钟内定位并完成补偿。
+
 ## 附录 A：渠道费率、合规与虚拟商品适用对照表
 
 | 渠道/能力 | 典型适用 | 不适用或高风险场景 | 上线前必须核对 |
