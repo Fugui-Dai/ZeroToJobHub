@@ -16,7 +16,9 @@ OpenGL 本身只是一份由 Khronos 发布的 **API 接口标准**，真正把�
 #### OpenGL / OpenGL ES 可编程渲染管线全景
 
 ```text
-顶点数据 (VBO/VAO) ──► 顶点着色器 (Vertex Shader) ──► 图元装配与光栅化 ──► 片元着色器 (Fragment Shader) ──► 混合与深度测试 ──► 帧缓冲 (FBO/屏幕)
+顶点数据 (VBO/VAO) ──► 顶点着色器 (Vertex Shader) ──► 图元装配与光栅
+  化 ──► 片元着色器 (Fragment Shader) ──► 混合与深度测试 ──► 帧缓冲
+  (FBO/屏幕)
 ```
 
 ### 第 2 课 `【核心必学】` 三端窗口与函数加载（GLFW + GLAD + CMake）

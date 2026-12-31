@@ -536,7 +536,7 @@ fetchUserName(false).then(console.log); // 预期警告后输出：匿名访客
 
 ### 第 18 课 `【核心必学】` `fetch` 巨坑、`AbortController` 与超时竞态
 
-现代浏览器和 Node 18+ 都内置原生 `fetch()` 发网络请求，但 90% 的新手第一次用都会踩同一个坑：
+现代浏览器和受支持的 Node.js LTS（2026 视线为 Node 22/24/26，具体支持窗口以 nodejs.org 为准）都内置原生 `fetch()` 发网络请求。旧资料里的 Node 16/18 均已 EOL，只能作为老项目迁移线索，不应作为新项目基线；但 90% 的新手第一次用 `fetch()` 仍会踩同一个坑：
 
 **只要服务器给了响应，哪怕状态码是 `404` 或 `500`，`fetch` 仍算「通信成功」，不会进 `catch`！** 只有断网、域名失败或主动取消才会 reject。
 
@@ -591,6 +591,18 @@ async function searchWithAbort(keyword, timeoutMs = 5000) {
 <summary>参考要点</summary>
 请求结束必须在 `finally` 清理定时器，主动中止与真实网络故障分开处理，防止弹错误 toast 惊扰用户。
 </details>
+
+#### 2026 Node.js 基线：LTS、EOL 与浏览器运行时别混用
+
+Node.js 与浏览器共享部分语言和 Web API，但版本支持线完全不同。旧教程里的 Node 16/18 已经 EOL（停止安全与维护更新），只能作为老项目迁移线索；2026 年新项目应在 **Node.js 22/24/26** 这条偶数版本演进线中，按 nodejs.org 的 LTS 时间表选择当前受支持的 Active LTS 或 Maintenance LTS。Node 22 进入维护阶段后仍可能接到安全更新，24/26 的活跃状态和具体补丁号以官网为准，本文不写死无法核实的微版本。
+
+| 选择 | 判断方式 | 工程动作 |
+|---|---|---|
+| 新项目 | 选择当前 Active LTS | 在 `package.json` 的 `engines`、`.nvmrc` 与 CI 中统一声明 |
+| 老项目 | 先扫描实际运行时和锁文件 | Node 16/18 已 EOL，列入迁移升级清单，不在其上继续加新依赖 |
+| 浏览器代码 | 以目标浏览器支持矩阵为准 | 不用 Node 专有 API 冒充浏览器标准 API |
+
+`fetch`、`AbortController`、Worker 和测试运行器在不同宿主的实现细节仍有差异。升级 Node 前先跑 `node --version`、`npm ci`（或团队包管理器）、`node --test` 与构建任务，再检查原生插件 ABI、ESM/CommonJS 互操作和 TLS/代理行为。不要因为本机 `node -v` 很新就认为生产也安全，容器基础镜像、CI Runner 和部署脚本同样要锁版本。
 
 ### 第 19 课 `【核心必学】` 防抖（Debounce）、节流（Throttle）与 `passive` 滚动性能
 

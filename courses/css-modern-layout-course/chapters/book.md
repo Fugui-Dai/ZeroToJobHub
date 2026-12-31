@@ -1861,6 +1861,8 @@ html[data-theme="dark"] .glass-header {
 - [ ] 打开 DevTools 切设备工具栏到 **`375px`** 手机宽度，在 Console 运行 `document.documentElement.scrollWidth > window.innerWidth`，结果必须为 **`false`**；
 - [ ] 向下滚动页面，确认 `topbar` 稳稳吸顶不消失，鼠标悬停作品卡片上浮顺滑且无文字抖动。
 
+> **配套实战工程**：[taskhub-fullstack](../../projects/taskhub-fullstack/README.md) 可直接运行。建议动手：为待办界面补响应式布局、高对比主题和触控尺寸。
+
 ## 附录
 ### 附录：速查表与自查清单（合并）
 

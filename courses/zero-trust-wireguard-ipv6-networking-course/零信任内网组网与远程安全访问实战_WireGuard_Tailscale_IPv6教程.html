@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ops_ztwg_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -328,6 +328,8 @@ sudo tailscale up --advertise-routes=192.168.30.0/24 --snat-subnet-routes=true</
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 IPv6 为什么来了？再也不缺公网地址，但也更危险"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【零基础必修】</span> IPv6 为什么来了？再也不缺公网地址，但也更危险</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
 <p>宽带运营商常下发 <code>/56</code> 或 <code>/60</code> 公网 IPv6 前缀，内网每台电脑、NAS 与物联网设备均可获得全球单播公网地址。这消除了传统 NAT 的“天然遮蔽”，若光猫或路由器关闭了 <strong>IPv6 防火墙</strong>，原本只在局域网监听的 <code>::</code> 服务会直接暴露给公网。</p>
 <p><strong>实操</strong>：核查家庭路由器管理页中「IPv6 防火墙 / SPI 状态检测」是否处于开启状态。</p>
+<p>IPv6 有 128 位地址空间，常见表示是 8 组十六进制，省略前导零和连续零段；<code>::1</code> 是回环，<code>fe80::/10</code> 是链路本地，<code>ff00::/8</code> 是组播，<code>2000::/3</code> 是目前常用的全球单播范围。它取消了传统 IPv4 NAT 依赖，主机更容易拥有可路由地址，这不等于“更危险”，但意味着“内网天然隔离”的假设不再成立：每个暴露的地址和服务都必须有防火墙、访问控制和补丁策略。SLAAC 路由器通告和 DHCPv6 会影响地址与默认路由，不能只在内网口开 RA 却在未知网络自动接受。</p>
+<p>排查命令：<code>ip -6 addr</code>、<code>ip -6 route</code>、<code>ip -6 neigh</code>、<code>ping -6</code>/<code>ping6</code>、<code>ss -6 -lntup</code> 查看监听、<code>nft list ruleset</code> 或 <code>ip6tables -S</code> 看规则。安全基线包括：默认拒绝入站、只放行必要端口、阻止外部 RA、对路由通告做 RA Guard、关闭不必要的 IPv6 隧道/转发、限制链路本地访问、记录地址分配与变更。双栈环境中要用 IPv6 重新验证防火墙，因为很多规则只写了 IPv4。验收产出是一张地址规划/规则表和一个从外到内的端口扫描/放行测试；错误做法是“以为没开 IPv6”就把主机暴露在可路由地址上，或简单照抄 IPv4 规则却漏掉 ICMPv6 必要的发现/差错消息。</p>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 读懂 IPv6 常见地址前缀"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 读懂 IPv6 常见地址前缀</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>前缀</th><th>类型</th><th>作用范围</th><th>识别提示</th></tr></thead><tbody><tr><td><code>::1/128</code></td><td>本机回环</td><td>仅本机内部</td><td>等效 IPv4 的 <code>127.0.0.1</code></td></tr><tr><td><code>fe80::/10</code></td><td>链路本地地址</td><td>仅当前二层局域网</td><td>不可跨路由器路由</td></tr><tr><td><code>fc00::/7</code>（常用 <code>fd00::/8</code>）</td><td>唯一本地地址 ULA</td><td>内网私有互访</td><td>类似 <code>10.x.x.x</code>，地址固定不受重拨影响</td></tr><tr><td><code>2000::/3</code></td><td>全球单播公网地址</td><td>全球互联网可达</td><td>如 <code>240e:</code> / <code>2408:</code> / <code>2409:</code> 等运营商公网段</td></tr></tbody></table></div>
@@ -437,6 +439,7 @@ Get-NetTCPConnection -State Listen | Select-Object LocalAddress,LocalPort,Owning
 <ol><li>三网段 VLAN 隔离拓扑与单向放行矩阵；</li><li>WireGuard / Tailscale 最小权限 ACL JSON 策略文件；</li><li>IPv4/IPv6 双栈防火墙规则（默认拒入、保留 ICMPv6、仅开放单一 VPN UDP 端口）；</li><li>主机级 SSH 加固与 <code>ufw</code>/<code>nftables</code> 兜底检查清单；</li><li>设备遗失与成员离职 3 步吊销应急卡。</li></ol>
 <p><strong>实操</strong>：逐项核验文档是否满足「除加密隧道 UDP 端口（或零入站控制面）外，其余业务管理端口全部隐藏」。</p>
 <hr />
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/backend-auth-outbox-starter/README.md">backend-auth-outbox-starter</a> 可直接运行。建议动手：为管理接口设计最小权限、隧道和可审计访问。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -473,14 +476,14 @@ tailscale ping --c 5 &lt;peer-name&gt;</code></pre></div>
 <p>只在实验环境建立一条限定的 /32 对端地址与目标端口，私钥独立生成且不入库，配置重新握手与低流量探测。完成证据包括隧道内外地址、实际允许端口、无密钥和旧密钥拒绝、吊销后的握手、断开后业务停止、日志里不出现明文内容、IPv6 绕行路径被防火墙关闭以及恢复步骤。若无法安全改变网络，只做配置审查与隔离实验计划，不向学校或公司网络擅加隧道。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-588" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-595" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>关闭路由器 UPnP 与一切业务公网端口映射，改用 WireGuard / Tailscale 加密隧道接入内网。</li><li>开启 IPv6 宽带后第一时间核验防火墙处于默认拒入状态，并保留必要 ICMPv6，不要误以为“无公网 IPv4 即安全”。</li><li>遇到“握手成功且能 <code>ping</code> 通、但网页与 SSH 大输出卡死”，优先将隧道 MTU 调至 <code>1380–1420</code> 验证。</li></ol>
-<h3 id="sec-7-594" class="sub-h3">二、常见问题与排查顺序</h3>
+<h3 id="sec-7-601" class="sub-h3">二、常见问题与排查顺序</h3>
 <blockquote class="callout">典型问题：远程改防火墙忘放行管理隧道导致锁死；IPv6 误全禁 ICMPv6 断网；忘记及时吊销遗失设备的 VPN 节点与私钥。排查顺序：① <code>ss -tulpn</code> 确认暴露面；② <code>wg show</code> 核验最新握手时间与 <code>transfer</code> 字节计数；③ 逐段核查 ACL、<code>ip_forward</code> 与 <code>MTU</code>；④ 紧急事件先吊销节点再轮换应用密码。</blockquote>
-<h3 id="sec-7-598" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-7-605" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><strong>WireGuard / Tailscale / Headscale</strong>：轻量零信任远程组网方案</li><li><strong><code>ss -tulpn</code> + <code>wg show</code></strong>：监听面审计与隧道握手诊断</li><li><strong><code>ufw</code> / <code>nftables</code></strong>：主机级双栈防火墙最终兜底</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：关掉映射留隧道 → 网段避开 <code>192.168.1</code> → IPv6 留 ICMP 拒入站 → MTU 先试 <code>1380–1420</code> → 标签 ACL 管权限。</blockquote>
-<h3 id="sec-7-607" class="sub-h3">精通级毕业验收项目与交付标准（零信任内网组网与远程安全访问实战：WireGuard、Tailscale、IPv6、ACL 与合规基线（24 课 + 3 附录））</h3>
+<h3 id="sec-7-614" class="sub-h3">精通级毕业验收项目与交付标准（零信任内网组网与远程安全访问实战：WireGuard、Tailscale、IPv6、ACL 与合规基线（24 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：独立完成一台 Linux 测试机的安全加固、网络排障与服务反向代理/TLS 部署清单。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：操作前备份配置（如 <code>sshd_config</code>），保留备用会话防失联。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出复现命令与日志证据，定位 DNS/端口/权限/证书任一常见故障</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>遇到报错就盲目 <code>chmod 777</code> 或关防火墙，留下致命安全洞</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

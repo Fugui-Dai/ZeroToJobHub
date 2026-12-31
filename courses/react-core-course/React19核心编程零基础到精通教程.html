@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("react_core_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -320,6 +320,9 @@ function reducer(state: number, action: Action) {
 }, null);
 // &lt;form action={submitAction}&gt;&lt;input name=&quot;name&quot; /&gt;&lt;button disabled={isPending}&gt;{isPending ? &quot;保存中…&quot; : &quot;保存&quot;}&lt;/button&gt;&lt;/form&gt;</code></pre></div>
 <ul><li><strong>预期效果</strong>：提交期间按钮自动禁用并切换文案为 <code>保存中…</code>；留空提交自动回显 <code>用户名不能为空</code>，不用手写一堆 <code>try/finally setLoading</code>。</li><li><strong>其余三大新利器速记</strong>：<code>useFormStatus()</code>（子按钮直读父 <code>&lt;form&gt;</code> 的 <code>pending</code>）；<code>useOptimistic()</code>（点赞先变红、失败自动回滚）；<code>use(promiseOrContext)</code>（可条件调用）+ 函数组件<strong>直接收 <code>ref</code> prop</strong>（告别啰嗦 <code>forwardRef</code>）。</li><li><strong>常见避坑</strong>：切忌在渲染里写 <code>use(fetch(...))</code> 现造新 Promise，会触发无限 Suspend 死循环！</li></ul>
+<h4 class="sub-h4">React 19.x：Compiler 与 <code>useEffectEvent</code> 的正确期待</h4>
+<p>React 19.x 是 2026 年的主流演进线，本课示例使用 React 19。<strong>React Compiler</strong> 试图在符合规则的组件与 Hook 中自动做更多记忆化优化，<strong><code>useEffectEvent</code></strong> 用来表达 Effect 中“读取最新值但不把该值作为依赖重新触发”的事件逻辑；它们的能力边界、稳定状态和 API 细节以 react.dev 官方版本说明为准，不要把某个 RC 行为当成所有 19.x 版本都有的保证。</p>
+<p>Compiler 不能替代清晰的数据流：条件调用 Hook、在渲染中修改外部状态、读取不稳定闭包等违规代码，不会因为打开编译器就自动安全；开发者仍要按 Rules of React 写组件，并用 profiler 验证真实瓶颈。<code>useEffectEvent</code> 也不应被用作“隐藏依赖数组”的魔法，Effect 仍然要处理取消、竞态和清理。升级时先让 ESLint、测试与开发构建无警告，再小范围启用编译器或采用新 Hook，逐步观察行为与性能，而不是把所有 <code>useMemo/useCallback</code> 机械删光。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 错误边界（Error Boundary）与 Suspense 优雅兜底"><div class="lesson-head"><h3 class="lesson-title">第 19 课 错误边界（Error Boundary）与 <code>Suspense</code> 优雅兜底 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>大白话类比</strong>：轮船底舱有水密隔舱，一个舱室进水不影响整艘船航行。<strong>Error Boundary</strong> 隔离单个故障组件，绝不让整站瞬间白屏！</li><li><strong>核心搭配示例</strong>：</li></ul>
@@ -395,6 +398,7 @@ test(&quot;点击 +1 后数字变为 1&quot;, async () =&gt; {
 <ol><li><strong>功能完整</strong>：至少 2 个嵌套路由页面 + URL 同步搜索防抖与筛选 + 完整 CRUD 列表（稳定唯一 <code>key</code> + 不可变更新）。</li><li><strong>架构规范</strong>：区分 Client State 与 Server State、零多余派生 <code>useEffect</code>、局部 <code>&lt;ErrorBoundary&gt;</code> + <code>&lt;Suspense&gt;</code> 兜底。</li><li><strong>质量保障</strong>：TypeScript 零 <code>any</code> 通过，至少 5 条 Vitest + RTL 用户行为测试。</li></ol>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">npx tsc --noEmit &amp;&amp; npx vitest run &amp;&amp; npm run build</code></pre></div>
 <ul><li><strong>预期效果</strong>：三条命令全零报错，完成后即可丝滑进阶 <a href="../react-nextjs-echarts-course/React19_Nextjs与ECharts全栈教程.html">React 19 + Next.js + ECharts 全栈可视化课</a>。</li><li><strong>常见避坑</strong>：写简历别只写“完成了增删改查”，突出你的工程决策（URL 持久化筛选态、派生计算消除冗余 Effect、<code>AbortController</code> 与 ErrorBoundary 兜底）。</li></ul>
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/taskhub-fullstack/README.md">taskhub-fullstack</a> 可直接运行。建议动手：对照离线前端练习组件状态、列表更新与错误提示。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="附录 A：React 新手 5 大高频坑速查"><div class="lesson-head"><h3 class="lesson-title">附录 A：React 新手 5 大高频坑速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
@@ -505,14 +509,14 @@ export function TaskApp() {
 <p>能从 <code>props</code> 直接算出的筛选结果改用渲染期计算或 <code>useMemo</code>，不要先放进 State 再用 Effect 追着同步，否则会多一次旧界面渲染。只在一个组件内部使用的取值不创建 Context；高频移动的鼠标坐标若让整棵 Context 重渲染，改用局部状态或外部 store 订阅。不要给每个组件默认包 <code>memo</code>、每行回调默认包 <code>useCallback</code>，应先用 Profiler 找到昂贵且 props 稳定的边界。纯静态宣传页改用 Astro 或普通 HTML，不必为几十个按钮交付整套客户端路由；SSR 首屏数据也应尽量留在服务端，不能把完整数据库记录无条件序列化给浏览器。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-575" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-583" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>写下任何一个 <code>useEffect</code> 前先问自己：“这是同步外部系统，还是我懒得在渲染期/事件里算？”</strong> 砍掉多余 Effect，项目里一半的神秘双渲染和死循环直接消失。</li><li><strong>先分清 Client State 与 Server State</strong>：远端接口数据一律交 <strong>TanStack Query / SWR</strong> 管缓存和重试，别再用手搓 <code>useEffect + useState(loading/error/data)</code> 折磨自己和队友。</li><li><strong>性能优化先开 React DevTools Profiler 抓真凶</strong>；最立竿见影的招数往往是把高频变化的 <code>state</code> 下沉到小叶子组件，而不是满屏糊 <code>useMemo/useCallback</code>。</li></ol>
-<h3 id="sec-6-580" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-6-588" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <blockquote class="callout callout-warning">⚠️ 常见问题：为了省事拿 <code>index</code> 当 <code>key</code> 结果删列表第一项时输入框文字全串行；或者把 <code>list.length &amp;&amp; &lt;Box /&gt;</code> 写成页面上冒出个 <code>0</code>；或者把 <code>setInterval</code> 里的 <code>setCount(count + 1)</code> 锁死在旧闭包永远停在 <code>1</code>。排查顺序：① 先开浏览器控制台看 React 警告与 <code>StrictMode</code> 双跑提示；② 查是否原地 mutate 了对象/数组或依赖数组漏项；③ 用 React DevTools Components 面板观察实际重渲染了哪棵子树。</blockquote>
-<h3 id="sec-6-583" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-591" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>React DevTools（Components 查 props/state，Profiler 抓重渲染元凶）</li><li>TanStack Query + React Hook Form + Zod（现代 React 项目黄金铁三角）</li><li>Vitest + React Testing Library（按真实用户视角写稳健回归测试）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：组件先按 <code>children</code> 组合拆分 → 派生值渲染期直算 → 远端数据交 Query、表单交 RHF+Zod → 慢组件先 Profiler 再精准优化。</blockquote>
-<h3 id="sec-6-590" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-598" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>DOM</code></strong></td><td>Document Object Model</td><td>浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>CRUD</code></strong></td><td>Create, Read, Update, Delete</td><td>增、删、改、查，业务软件最基本的四种操作</td></tr><tr><td><strong><code>XSS</code></strong></td><td>Cross-Site Scripting</td><td>跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作</td></tr><tr><td><strong><code>WebSocket</code></strong></td><td>WebSocket</td><td>一次握手后双方随时互相发消息的双向长连接</td></tr><tr><td><strong><code>SPA</code></strong></td><td>Single Page Application</td><td>单页应用：点菜单不整页刷新，只换局部内容</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>URL</code></strong></td><td>Uniform Resource Locator</td><td>统一资源定位符，就是浏览器地址栏里完整的网址</td></tr></tbody></table></div>
   </main>
 </div>

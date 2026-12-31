@@ -182,7 +182,8 @@ warped = cv2.warpPerspective(cv2.imread("doc.jpg"), M, (dst_w, dst_h))
 - **双线程最新帧覆盖架构**：
 
 ```text
-[相机解码线程] ──连续 cap.read()──► [共享单槽位 LatestFrame + Lock] ──取最新覆盖旧帧──► [推理/显示线程]
+[相机解码线程] ──连续 cap.read()──► [共享单槽位 LatestFrame + Lock]
+  ──取最新覆盖旧帧──► [推理/显示线程]
 ```
 
 ```python
@@ -422,11 +423,13 @@ dr_cfg = {
 
 ```text
 [camera_driver] ── /camera/color/image_raw (sensor_msgs/Image) ──┐
-                ── /camera/depth/image_raw (sensor_msgs/Image) ──┼──► [vision_node (TensorRT)]
-                ── /camera/camera_info     (CameraInfo)        ──┘              │
-                                                                 /target_pose (PoseStamped, base_link)
-                                                                                ▼
-[hardware_estop] ══硬件回路直连驱动器══► [motor_driver] ◄── [MoveIt 2 / Nav2 控制节点]
+── /camera/depth/image_raw (sensor_msgs/Image) ──┼──► [vision_node (
+  TensorRT)]
+── /camera/camera_info (CameraInfo) ──┘ │
+/target_pose (PoseStamped, base_link)
+▼
+[hardware_estop] ══硬件回路直连驱动器══► [motor_driver] ◄── [MoveIt
+  2 / Nav2 控制节点]
 ```
 
 - **工程排查要点**：

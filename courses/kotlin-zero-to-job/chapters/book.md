@@ -121,6 +121,12 @@ my-kotlin-app/
 
 </details>
 
+#### 2026 Kotlin 基线：2.x 至 2.5 演进线与 JDK 双轨
+
+Kotlin 2.0 起 K2 编译器成为主线，2.x 到 2.5 的演进重点是编译稳定性、跨平台工具链与与 Gradle/Android/Spring 的兼容；具体最新稳定小版本、Kotlin/Native 与 Compose 编译器配套以 kotlinlang.org 官方兼容表为准，不要背某个博客里的补丁号。新项目选当前受支持的 Kotlin 2.x 稳定线，老项目仍可暂时保留旧编译器和 JDK 8/11 兼容环境，但必须规划升级。
+
+JDK 侧采用双轨：**JDK 21 LTS** 是主线教学与服务器常用基线，**Java 25 LTS** 可在 2026 新项目中评估；企业老工程常见的 JDK 8/11/17 按框架兼容矩阵保留。Android 项目还要同时看 AGP、Kotlin 与 Compose 编译器的版本矩阵，Gradle 的 Java toolchain 和 Android Studio 内嵌 JDK 不能各自为战。升级前先跑 `./gradlew test` 与 K2 警告，锁定编译器版本、依赖锁与 CI 镜像，再验证反射、注解处理和序列化行为；不要只把 `kotlin_version` 改大就宣布完成。
+
 ### 第 3 课 `【零基础必修】` 极简程序结构与 Gradle 构建脚本
 
 第一次建好 Kotlin 项目，左侧文件树会冒出一堆 `.kts`、`gradlew`、`src/main/kotlin`——别慌，你今天只需要盯住**2 个文件**：写代码的 `Main.kt` 和管依赖的 `build.gradle.kts`（类似 Python 的 `pyproject.toml` 或前端的 `package.json`）。
@@ -180,6 +186,13 @@ BUILD SUCCESSFUL in 2s
 打开下面的离线交互对照器，点一点左侧常见写法（变量、空安全、数据类、协程），直观感受 Kotlin 替你省掉了多少样板代码。看完后我们就正式进入阶段二，亲手写第一批 Kotlin 语法。
 
 <!-- WIDGET:kotlin_java_compare -->
+
+
+把 Kotlin 和 Java 放在同一张表里看，不是“谁取代谁”。Java 生态成熟、JVM 字节码和库兼容，企业老项目大量使用；Kotlin 在 JVM 上可调用 Java 库，提供空安全、data class、sealed class、扩展函数、默认参数、协程和更简洁的集合操作，适合 Android、服务端和 Gradle 脚本。Kotlin 2.x 的 K2 编译器带来更快编译和更一致的语义，JDK 21 LTS 是常见新项目基线，JDK 17/25 LTS 及老项目 JDK 8/11/17 兼容要按团队实际选择，不能把所有项目统一升级。
+
+对照时重点记语义差异：`val` 是只读引用但对象内部仍可能可变；`String?` 与 `String` 在类型层区分空值，平台类型来自 Java 时要显式处理；`data class` 自动生成 `equals/hashCode/toString/copy`，但有数组或可变字段时要谨慎；`Object` 映射为 `Any`，`void` 映射为 `Unit`；Kotlin 默认类为 final，开放继承需要 `open`；扩展函数是静态分发，不是修改原类。协程不是免费多线程，仍在 Dispatcher 上运行，阻塞 I/O 要切到合适调度器并处理取消。
+
+学习/迁移策略：新模块可先用 Kotlin，共享模型和接口保持 Java 互操作，逐步替换，不要一次重写全仓库；配置好 Kotlin 版本、JDK toolchain、Gradle 和 IDE，使用 `./gradlew test` 验证。验收产出是一段同时包含 Java 调用 Kotlin、Kotlin 调用 Java 和空安全边界的示例及测试；错误做法是把 Kotlin 当“更短 Java”滥用 `!!`、全局作用域和隐式阻塞，或在团队没准备好构建工具时强行全量迁移。
 
 ## 阶段二：核心语法基石与“空安全”铁律（第 5–9 课）
 
@@ -817,6 +830,8 @@ class ListViewModel(private val repo: Repository) : ViewModel() {
 ```
 
 验收：配置变更后状态不丢；页面销毁时任务取消；失败走 `Failed`；UI 不使用 `GlobalScope`；测试能断言 Loading→Ready/Failed。把这段与 `repeatOnLifecycle`、`collectLatest` 串起来，就是现代 Kotlin 协程/Flow 的就业级最小闭环。
+
+> **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：用强类型 DTO 和协程超时对齐服务端契约。
 
 ## 附录
 

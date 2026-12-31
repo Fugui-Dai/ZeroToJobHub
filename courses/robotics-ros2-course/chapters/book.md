@@ -23,13 +23,20 @@
 #### 机器人与 ROS 2 系统分层架构
 
 ```text
-+-----------------------+      +-----------------------------------+      +-------------------------+
-| 感知层 (Sensors)      |      | 中间件与决策层 (ROS 2 / Ubuntu)    |      | 执行层 (Actuators/MCU)  |
-| - 2D/3D LiDAR         |      | - DDS 通信: Topic/Service/Action  |      | - 底盘/关节控制板 (CAN)  |
-| - RGB-D 深度相机      | ---> | - TF2 坐标变换树 (REP-103 右手系) | ---> | - 电流/速度/位置 PID    |
-| - IMU / 轮速编码器    |      | - 定位建图: SLAM / AMCL / EKF     |      | - 编码器反馈回上位机     |
-| - 碰撞/超声/急停信号  |      | - 规划: Nav2 / MoveIt 2           |      | - 硬件 E-Stop 切断使能  |
-+-----------------------+      +-----------------------------------+      +-------------------------+
++-----------------------+ +-----------------------------------+ +---
+  ----------------------+
+| 感知层 (Sensors) | | 中间件与决策层 (ROS 2 / Ubuntu) | | 执行层 (A
+  ctuators/MCU) |
+| - 2D/3D LiDAR | | - DDS 通信: Topic/Service/Action | | - 底盘/关节
+  控制板 (CAN) |
+| - RGB-D 深度相机 | ---> | - TF2 坐标变换树 (REP-103 右手系) | --->
+  | - 电流/速度/位置 PID |
+| - IMU / 轮速编码器 | | - 定位建图: SLAM / AMCL / EKF | | - 编码器
+  反馈回上位机 |
+| - 碰撞/超声/急停信号 | | - 规划: Nav2 / MoveIt 2 | | - 硬件 E-Stop
+  切断使能 |
++-----------------------+ +-----------------------------------+ +---
+  ----------------------+
 ```
 
 #### 核心物理量与单位换算表（REP-103 国际标准）
@@ -57,10 +64,11 @@
 
 **标准 TF 坐标树链路**：
 ```text
-map  ──(SLAM / AMCL 低频修正跳跃)──►  odom  ──(轮速+IMU 连续平滑但会漂移)──►  base_link
-                                                                               ├──► laser_frame (固定静态变换)
-                                                                               ├──► imu_link    (固定静态变换)
-                                                                               └──► camera_link ──► camera_optical_frame (Z朝前, X朝右, Y朝下)
+map ──(SLAM / AMCL 低频修正跳跃)──► odom ──(轮速+IMU 连续平滑但会漂
+  移)──► base_link
+├──► laser_frame (固定静态变换)
+├──► imu_link (固定静态变换)
+└──► camera_link ──► camera_optical_frame (Z朝前, X朝右, Y朝下)
 ```
 > 注意：`camera_optical_frame`（光学坐标系）遵循计算机视觉惯例：**Z 沿光轴朝前、X 朝右、Y 朝下**，与机器人机身 `X前 Y左 Z上` 相差一组固定欧拉角旋转 `(-π/2, 0, -π/2)`（`rpy`）。
 
@@ -280,7 +288,8 @@ sensor_qos = QoSProfile(
 ```bash
 # 创建并编译 Python 功能包标准流程
 mkdir -p ~/ros2_ws/src && cd ~/ros2_ws/src
-ros2 pkg create --build-type ament_python --license Apache-2.0 my_robot_pkg --dependencies rclpy std_msgs geometry_msgs
+ros2 pkg create --build-type ament_python --license Apache-2.0 my_ro
+  bot_pkg --dependencies rclpy std_msgs geometry_msgs
 
 cd ~/ros2_ws
 # --symlink-install 让 Python/launch/yaml 修改免重编直接生效

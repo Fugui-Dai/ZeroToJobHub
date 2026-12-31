@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("jvm_gcc_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -65,7 +65,7 @@
 
     <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-jvm_gc_lab">🛠 容器内存、GC 选型与 OOM 定位实验室</a></div>
     <h1 id="top" class="book-title">JVM 深入、GC 调优与 Java 并发内核</h1>
-<blockquote class="callout">官方文档直链（100% 离线正文只把链接作为参考，不加载外部资源）：<a href="https://openjdk.org/" target="_blank" rel="noopener noreferrer">OpenJDK 项目</a> · <a href="https://docs.oracle.com/javase/specs/jvms/se21/html/index.html" target="_blank" rel="noopener noreferrer">Java 虚拟机规范</a> · <a href="https://docs.oracle.com/en/java/javase/21/gctuning/" target="_blank" rel="noopener noreferrer">HotSpot GC Tuning Guide</a> · <a href="https://docs.oracle.com/en/java/javase/21/docs/api/" target="_blank" rel="noopener noreferrer">Java 21 API</a><br />版本基线：HotSpot JVM · G1 / ZGC / Parallel GC · Java 21 并发语义；前置建议：掌握 Java 基础语法、类与对象、线程基本用法，能读简单字节码和命令行日志</blockquote>
+<blockquote class="callout">官方文档直链（100% 离线正文只把链接作为参考，不加载外部资源）：<a href="https://openjdk.org/" target="_blank" rel="noopener noreferrer">OpenJDK 项目</a> · <a href="https://docs.oracle.com/javase/specs/jvms/se21/html/index.html" target="_blank" rel="noopener noreferrer">Java 虚拟机规范</a> · <a href="https://docs.oracle.com/en/java/javase/21/gctuning/" target="_blank" rel="noopener noreferrer">HotSpot GC Tuning Guide</a> · <a href="https://docs.oracle.com/en/java/javase/21/docs/api/" target="_blank" rel="noopener noreferrer">Java 21 API</a><br />版本基线：HotSpot JVM · G1 / ZGC / Parallel GC · <strong>JDK 21 LTS（主线教学）/ JDK 25 LTS（2026 新项目评估）</strong>；企业老系统仍常见 JDK 8/11/17，按发行版支持矩阵保留。前置建议：掌握 Java 基础语法、类与对象、线程基本用法，能读简单字节码和命令行日志</blockquote>
 <p>JVM 调优不是背参数，而是把现象拆成类加载、内存区域、对象生命周期、JIT、GC、锁竞争与容器限额的证据链。本课从字节码走到 G1 和 ZGC，从 happens-before 走到 AQS，再用 GC 日志、Arthas 与堆转储把线上问题收敛成可验证假设。</p>
 <p>离线学习约定：每课先建立最小可验证闭环，再检查边界、失败分支与生产代价；所有脚本、表格和交互工具都在本地运行，不依赖 CDN、在线字体或远程服务。</p>
 <section class="stage-banner" id="stage-1"><h2>阶段一：零基础 · 字节码、类加载与运行时内存（第 1–6 课）</h2></section>
@@ -306,6 +306,12 @@ html[data-theme="dark"] #widget-jvm_gc_lab .jvm-lab{--jvm-bg:#1a0b10;--jvm-card:
 <ol><li>执行本课演练：画出启动、平台、系统与自定义加载器的查找链，再解释服务提供者接口为何需要上下文加载器。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>类加载器先委派父级查找，父级找不到才自己尝试，避免核心类被同名恶意版本替换。线程上下文加载器、服务提供者接口、热部署和模块隔离会通过指定加载器或自定义路径打破单向委派，但必须保留类型与命名空间边界。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>画出启动、平台、系统与自定义加载器的查找链，再解释服务提供者接口为何需要上下文加载器</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
 <blockquote class="callout">图解占位 <code>P-271</code>：双亲委派类加载树与堆、元空间、线程栈、直接内存分区架构图。目标文件 <code>assets/illustrations/jvm-internals-gc-concurrency-tuning/01-jvm-runtime-classloader.webp</code>；当前正文保留离线文字说明，图片生成并验收入库前不伪造替代素材。</blockquote>
+<h4 class="sub-h4">深度补强：哪些场景会破坏双亲委派，代价是什么</h4>
+<p>双亲委派的核心不是“父加载器永远先执行”，而是类加载请求先向上委派，父加载器找不到时子加载器才尝试。它保护了 <code>java.*</code> 等核心类的一致性，也避免同一个类被不同模块重复定义。但有些运行时确实需要打破这套默认顺序。</p>
+<p>常见场景可以分成四类：</p>
+<div class="table-wrap"><table><thead><tr><th>场景</th><th>怎么偏离默认委派</th><th>目的</th><th>主要风险</th></tr></thead><tbody><tr><td>插件或容器隔离</td><td>子加载器先查自己的 jar，找不到再交给父加载器</td><td>让同一接口有不同版本实现，支持热部署</td><td>类身份冲突、泄漏旧类加载器</td></tr><tr><td>SPI 与上下文加载</td><td>核心接口由父加载器看见，实现由线程上下文加载器加载</td><td>核心模块不直接依赖厂商驱动</td><td>换线程后上下文丢失</td></tr><tr><td>Java Agent 与字节码增强</td><td>在类加载前后转换字节码或补充类路径</td><td>监控、诊断、事务增强</td><td>破坏签名、版本不匹配</td></tr><tr><td>模块化边界</td><td>用模块图和 <code>requires</code> 明确可读性，而不是只看 classpath</td><td>限制可见包与依赖</td><td>模块拆错会出现不可读或重复包</td></tr></tbody></table></div>
+<p>自定义 <code>ClassLoader</code> 时，最小改动通常是继承它并重写 <code>findClass</code>，让 <code>loadClass</code> 继续保留双亲委派；只有明确要做 child-first 隔离时才重写 <code>loadClass</code>。一旦改成先加载自己的类，原本共享的接口也可能出现两个加载器版本，调用时就会报 <code>ClassCastException</code>，即使两边打印出的类名完全一样。排查这类问题要同时打印 <code>Class.getClassLoader()</code>，不能只看异常里的类名。</p>
+<p>不要为了“绕过限制”修改 <code>java.*</code> 类。JVM 对核心包有保护，运行时打补丁、<code>-Xbootclasspath</code> 一类老做法也不适合现代生产部署，既脆弱又会让故障无法复现。确实需要插桩时，应使用正规 Agent、模块开放声明和可回滚的构建产物，并让增强器限制可改的包和类。类加载问题本质上是在管理“谁看见哪个版本的哪个类”，先画出加载器树，再决定委派方向，而不是盲目清缓存或重启。</p>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：运行时数据区：堆、元空间、栈与直接内存"><div class="lesson-head"><h3 class="lesson-title">第 4 课：运行时数据区：堆、元空间、栈与直接内存<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
 <p>堆保存对象并受垃圾回收管理，元空间保存类元数据，线程栈保存局部变量与调用帧，直接内存由本地代码或缓冲对象申请。每种区域有不同的上限、增长方式和溢出症状，先定位区域再谈参数。</p>
@@ -324,6 +330,12 @@ html[data-theme="dark"] #widget-jvm_gc_lab .jvm-lab{--jvm-bg:#1a0b10;--jvm-card:
 <p>落地闭环：</p>
 <ol><li>执行本课演练：用发布对象时写数据再写 volatile 标志、消费者先读标志再读数据的最小例子，标出先后关系。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>Java 内存模型规定线程操作何时彼此可见，happens-before 是可见性推理的核心关系。编译器与处理器可在不破坏单线程语义时重排；volatile 提供可见性与必要的顺序约束，但不让复合读写自动原子。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>用发布对象时写数据再写 volatile 标志、消费者先读标志再读数据的最小例子，标出先后关系</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">深度补强：内存屏障、重排与可见性的因果关系</h4>
+<p>JMM 允许编译器和处理器在不改变单线程结果的前提下重排指令，但多线程看到的不一定符合源码顺序。内存屏障的作用是给某些读写建立顺序约束，让另一个线程按约定观察到结果。它不是“把整块 CPU 缓存刷空”这么简单，具体机器实现可能是存储缓冲区、失效队列、锁前缀指令或架构规定的顺序保证。</p>
+<p>Java 代码通常不手写屏障，而是使用有 happens-before 契约的构造：</p>
+<div class="table-wrap"><table><thead><tr><th>语言构造</th><th>能建立的主要约束</th><th>适合表达什么</th></tr></thead><tbody><tr><td><code>volatile</code> 写与读</td><td>写之前的动作先于后续读到该值的读</td><td>状态发布、停止标志</td></tr><tr><td><code>synchronized</code> 解锁与加锁</td><td>同一把锁的解锁先于后续加锁</td><td>临界区互斥与可见性</td></tr><tr><td><code>final</code> 字段正确构造</td><td>对象安全发布后可见其构造时字段</td><td>不可变对象</td></tr><tr><td><code>VarHandle</code> acquire/release</td><td>成对的获取与释放顺序</td><td>高性能队列、状态机</td></tr></tbody></table></div>
+<p>常见四种屏障名字是 LoadLoad、StoreStore、LoadStore、StoreLoad。最重的一类通常用于阻止“前面的写”与“后面的读”相互超越，volatile 写后读往往承担这种效果；不同 CPU 架构对重排的容忍度不同，x86 的强内存模型也不能让错误的 Java 同步代码自动正确。一个经典发布模式是：先写业务字段，再写 <code>ready = true</code>，读线程看到 <code>ready</code> 后才读业务字段。若两个字段都不是 volatile，读线程可能先看到标志却看不到字段值；把发布标志设为 volatile，才让“先写数据、后发信号”的顺序可论证。</p>
+<p>屏障解决的是顺序和可见性，不自动解决原子性。两个线程同时执行 <code>count++</code>，即使把 <code>count</code> 写成 volatile，读改写仍可能交错丢更新；需要 CAS 或锁。也不要迷信“加个 volatile 就比锁快”：高竞争 volatile 会让缓存行反复失效，性能可能更差。验证时应把并发不变量写成测试或形式化推理：谁写、谁读、通过哪个同步点建立先后、失败时如何回滚。没有 happens-before 路径的“我觉得 CPU 很快会看到”不是并发正确性。</p>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：入门 · 对象、锁与线程池（第 7–12 课）</h2></section>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课：对象头与 Mark Word 读图"><div class="lesson-head"><h3 class="lesson-title">第 7 课：对象头与 Mark Word 读图<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
@@ -338,6 +350,10 @@ html[data-theme="dark"] #widget-jvm_gc_lab .jvm-lab{--jvm-bg:#1a0b10;--jvm-card:
 <p>落地闭环：</p>
 <ol><li>执行本课演练：用递增锁、少量竞争与长临界区三个实验比较线程状态和吞吐，并解释为何减少共享写入通常比等升级更有效。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>synchronized 通过 monitor 建立互斥和可见性，常见实现会经历轻量竞争、重量竞争或偏向优化等路径。锁粗化、消除和逃逸分析是即时编译优化，不是业务可以依赖的永久承诺；竞争激烈时真正关键的是缩小临界区。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>用递增锁、少量竞争与长临界区三个实验比较线程状态和吞吐，并解释为何减少共享写入通常比等升级更有效</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">深度补强：偏向锁、轻量级锁与重量级监视器</h4>
+<p>HotSpot 的 <code>synchronized</code> 优化经常被讲成“无锁 → 偏向锁 → 轻量级锁 → 重量级锁”，但这是一条历史实现演进路线，不是所有 JDK 都会按同一条路线走。最需要先纠正的现代事实是：偏向锁自 JDK 15 起默认禁用，并被标记为废弃、准备移除；在较新的发行版里不应再假设它默认开启，也不应为了“压测快一点”盲目打开历史开关。</p>
+<p>偏向锁的设想是：某把锁长期只被一个线程使用，就把线程 ID 记在对象头 Mark Word 中，之后同一线程再次进入时减少原子操作。撤销偏向需要安全点和额外协调，收益在不同负载上很不稳定。轻量级锁则面向短临界区：线程先在栈上建立 Lock Record，用 CAS 尝试把对象头替换成指向锁记录的指针；失败时可能自旋或膨胀，竞争加剧后进入重量级监视器，由操作系统阻塞队列管理。这里的关键不是背阶段名称，而是知道短临界区适合少量 CAS，长临界区或高竞争会把线程真正挂起。</p>
+<p>对象头、偏向撤销、锁记录和监视器都是实现细节，代码正确性应依赖 Java 的锁语义：同一把监视器互斥、解锁建立可见性、可重入、异常退出会释放。不要用 JOL 打印出的 Mark Bit 反推业务协议，也不要为了让锁“升级”而插入空同步块。验证锁优化应先测量真实争用和临界区长度，再考虑缩小锁粒度、分段计数、无锁数据结构或异步合并；若线程大量阻塞，增加自旋参数往往只是把 CPU 浪费得更明显。</p>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：AQS 队列、状态与条件等待"><div class="lesson-head"><h3 class="lesson-title">第 9 课：AQS 队列、状态与条件等待<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
 <p>抽象队列同步器用原子状态表示资源，维护同步队列和条件队列，子类实现获取、释放与状态判断。无法获取的线程排队阻塞，释放时唤醒后继；条件等待会把线程从条件队列转回同步队列。</p>
@@ -350,18 +366,53 @@ html[data-theme="dark"] #widget-jvm_gc_lab .jvm-lab{--jvm-bg:#1a0b10;--jvm-card:
 <p>落地闭环：</p>
 <ol><li>执行本课演练：比较 synchronized、可重入锁、读写锁在同一读多写少负载下的适用性，并写清超时与解锁责任。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>ReentrantLock 支持可重入、超时、可中断和条件变量，读锁允许多读者共享，写锁独占。公平锁减少插队但增加上下文切换，非公平锁通常吞吐更高；读写锁在读多写少时有利，写竞争强时可能退化。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>比较 synchronized、可重入锁、读写锁在同一读多写少负载下的适用性，并写清超时与解锁责任</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">深度补强：<code>Condition</code>、倒计时与信号量的正确用法</h4>
+<p><code>Condition</code> 把“等待某个条件成立”从 <code>synchronized</code> 的 <code>wait/notify</code> 语义中独立出来。它必须绑定到一把锁，<code>await()</code> 前持有锁，等待时释放锁；被 <code>signal()</code> 唤醒后重新竞争锁，因此醒来仍要回到 <code>while</code> 循环检查条件。多个 Condition 可以共享一把锁，分别表示“队列非空”“队列未满”等不同条件，避免 <code>notifyAll()</code> 把所有等待者一起叫醒。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">lock.lock();
+try {
+    while (queue.isEmpty() &amp;&amp; !stopped) {
+        notEmpty.await();
+    }
+    if (stopped) return;
+    take(queue.removeFirst());
+} finally {
+    lock.unlock();
+}</code></pre></div>
+<p><code>CountDownLatch</code> 是一次性倒计时门闩：若干参与者完成工作后调用 <code>countDown()</code>，等待者用 <code>await()</code> 等计数归零；计数不能重置。<code>CyclicBarrier</code> 是可复用屏障：一批线程互相等待，全部到达后一起继续，可指定屏障动作；如果有线程超时或中断，屏障会 broken，后续参与者要处理 <code>BrokenBarrierException</code>。<code>Semaphore</code> 控制同时进入某区域的许可数量，<code>acquire()</code> 获取、<code>release()</code> 归还，适合限流和资源池，不是用来替代业务权限校验。</p>
+<div class="table-wrap"><table><thead><tr><th>工具</th><th>解决问题</th><th>是否可复用</th><th>常见误用</th></tr></thead><tbody><tr><td><code>CountDownLatch</code></td><td>等一组任务全部完成</td><td>否</td><td>以为能反复使用；忘记异常路径也 countDown</td></tr><tr><td><code>CyclicBarrier</code></td><td>多线程分阶段会合</td><td>是</td><td>把超时或中断当成普通继续</td></tr><tr><td><code>Semaphore</code></td><td>限制同时访问数量</td><td>是</td><td>acquire 后未在 finally 释放</td></tr><tr><td><code>Condition</code></td><td>在锁内等待特定条件</td><td>条件对象可反复等待</td><td>不在锁内调用，醒来不复查条件</td></tr></tbody></table></div>
+<p>等待要设置合理超时，记录超时属于异常还是可重试状态；不要在持锁期间执行远程调用或耗时 IO。<code>CountDownLatch</code> 的 <code>countDown()</code> 应放在 finally 中，否则一个任务崩溃会让其他线程永远等；<code>Semaphore</code> 的释放要确认当前线程确实持有许可，避免异常路径把并发上限悄悄放大。</p>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课：线程池参数、队列与拒绝策略踩坑"><div class="lesson-head"><h3 class="lesson-title">第 11 课：线程池参数、队列与拒绝策略踩坑<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
 <p>线程池由核心线程、最大线程、存活时间、工作队列、线程工厂和拒绝策略共同决定行为。任务通常先占核心线程，再进入队列，只有队列不足才扩到最大线程；无界队列可能堆积到内存失控，调用者执行则会把压力传回提交线程。</p>
 <p>落地闭环：</p>
 <ol><li>执行本课演练：为短任务、阻塞输入输出和突发流量分别设计有界队列与拒绝策略，并验证关闭时任务语义。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>线程池由核心线程、最大线程、存活时间、工作队列、线程工厂和拒绝策略共同决定行为。任务通常先占核心线程，再进入队列，只有队列不足才扩到最大线程；无界队列可能堆积到内存失控，调用者执行则会把压力传回提交线程。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为短任务、阻塞输入输出和突发流量分别设计有界队列与拒绝策略，并验证关闭时任务语义</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">深度补强：线程池中的 <code>ThreadLocal</code> 与上下文传播</h4>
+<p>线程池把线程复用起来，也把线程上的状态一起复用了。<code>ThreadLocal</code> 的值存放在每个线程自己的 <code>ThreadLocalMap</code> 中；键是对 <code>ThreadLocal</code> 对象的弱引用，值却是强引用。若请求线程设置了用户信息、租户、追踪 ID 或大对象，却没有在返回线程池前 <code>remove()</code>，工作线程会继续持有它，既可能造成内存泄漏，也可能让下一个请求读到上一个请求的身份。</p>
+<p>正确写法是“入口设置、出口清理”，并把清理放进 <code>finally</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">try {
+    ContextHolder.set(context);
+    handle();
+} finally {
+    ContextHolder.clear();
+}</code></pre></div>
+<p><code>InheritableThreadLocal</code> 在创建子线程时复制父线程的值，但线程池线程通常早已创建，提交新任务时不会重新复制；所以它在池化环境里经常“有时有、有时没有”。需要跨异步边界传值时，优先显式传参数或传上下文对象；如果框架必须用线程本地存储，应使用能捕获与恢复上下文的方案，并验证任务排队、拒绝、超时、取消和线程复用时都能清理。不要把上下文当成共享缓存，也不要把 Cookie、令牌或数据库连接塞进无限生命周期的 <code>ThreadLocal</code>。</p>
+<p>验证时可以写一个交替提交租户 A、B 的测试：在任务入口读取并校验上下文，在任务出口清除，再让线程池复用同一线程。若出现串值，先查清理是否覆盖所有异常路径，再查异步回调、<code>CompletableFuture</code>、消息监听器和虚拟线程是否新开了执行边界。<code>ThreadLocal</code> 是作用域工具，不是并发容器，也不是绕过鉴权的身份来源。</p>
 </div></article>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课：CAS、原子类与 ABA 风险"><div class="lesson-head"><h3 class="lesson-title">第 12 课：CAS、原子类与 ABA 风险<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
 <p>比较并交换在值仍等于预期时写入新值，失败则重试，是无锁结构的基础。原子类适合简单计数和状态；长循环争用会增加无效工作，ABA 则指值绕一圈回到旧值导致版本假设失效，可用版本戳或标记防止。</p>
 <p>落地闭环：</p>
 <ol><li>执行本课演练：实现原子状态切换，比较普通锁与 CAS 自旋在高竞争下的表现，并构造一次 ABA 场景。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>比较并交换在值仍等于预期时写入新值，失败则重试，是无锁结构的基础。原子类适合简单计数和状态；长循环争用会增加无效工作，ABA 则指值绕一圈回到旧值导致版本假设失效，可用版本戳或标记防止。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>实现原子状态切换，比较普通锁与 CAS 自旋在高竞争下的表现，并构造一次 ABA 场景</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">深度补强：<code>LongAdder</code> 的分散计数与 <code>CompletableFuture</code> 的编排</h4>
+<p><code>LongAdder</code> 针对高并发累加做了分散：热点不再让所有线程争同一个地址，而是把值分布到多个 Cell，最后汇总。它适合统计请求量、成功数、失败数这类“最终读到的近似总数足够用”的场景。代价是 <code>sum()</code> 不是某个瞬间的原子快照，并发更新时读取值可能只是某一时刻的部分和；<code>sumThenReset()</code> 也只保证在它执行过程中没有一个全局线性化点。因此它不适合生成必须无重复、可严格排序的业务编号，也不能拿它实现精确的库存扣减。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">LongAdder hits = new LongAdder();
+hits.increment();
+hits.add(2);
+long snapshot = hits.sum();</code></pre></div>
+<p><code>CompletableFuture</code> 把异步结果变成可组合的阶段：<code>thenApply</code> 转换值，<code>thenCompose</code> 串联另一个异步任务，<code>thenCombine</code> 合并两个结果，<code>allOf</code> 等全部完成，<code>exceptionally</code>/<code>handle</code> 处理失败。最容易被忽略的是线程来源：不传 <code>Executor</code> 的回调可能运行在完成它的线程或公共 ForkJoinPool 上，阻塞 IO 会污染公共线程池。生产代码应显式传入专用于该业务的线程池，并让线程池有界、可观测、能优雅关闭。</p>
+<p><code>thenApply</code> 中抛出的异常会转为已完成异常的未来；<code>join()</code> 抛的是未检查包装异常，<code>get()</code> 抛检查异常，诊断时要看 cause。<code>orTimeout</code> 与 <code>completeOnTimeout</code> 只改变这个未来的完成状态，不会强制中断仍在运行的任务，所以下游显示“已超时”不代表上游没有继续扣款或写库。超时必须传递到真正的 IO 客户端或取消协议，并用幂等键兜底。<code>allOf</code> 遇到一个失败时不会自动取消其他任务，需要为每个阶段记录归属、汇总失败并决定是否取消。</p>
+<p>并发工具的选择要按一致性要求：精确计数用 <code>AtomicLong</code>，高并发统计用 <code>LongAdder</code>；一次性等待用 <code>CountDownLatch</code>，循环阶段会合用 <code>CyclicBarrier</code>，限并发用 <code>Semaphore</code>，条件等待用 <code>Condition</code>。它们都能提升表达力，但不能替代业务幂等、超时预算和失败恢复。先用最简单的同步原语把不变量说清，再看基准测试是否真的需要更复杂的编排。</p>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：进阶 · 垃圾回收、低延迟与日志取证（第 13–18 课）</h2></section>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：GC Roots、可达性与对象死亡"><div class="lesson-head"><h3 class="lesson-title">第 13 课：GC Roots、可达性与对象死亡<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
@@ -370,12 +421,22 @@ html[data-theme="dark"] #widget-jvm_gc_lab .jvm-lab{--jvm-bg:#1a0b10;--jvm-card:
 <p>落地闭环：</p>
 <ol><li>执行本课演练：为缓存强引用、软引用、弱引用和幻象引用画出不同存活条件，并说明文件句柄为何必须显式关闭。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>垃圾回收从线程栈局部、静态字段、常量、本地方法引用等根出发做可达性分析，不可达对象才有可能被回收。引用强度决定是否能在内存压力下继续存活，终结器与清理器时机不确定，不能承担关键资源释放。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为缓存强引用、软引用、弱引用和幻象引用画出不同存活条件，并说明文件句柄为何必须显式关闭</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">深度补强：三色标记为什么还需要写屏障</h4>
+<p>可达性分析把对象抽象成三种颜色：白色是尚未确认可达、默认可能被回收的对象；灰色是已经发现、但它的引用还没有全部扫描完；黑色是自身和所有引用都已扫描完的对象。标记线程从 GC Roots 出发，把灰色对象逐个变黑，并把新遇到的白色对象染灰。理想情况下，标记结束时仍为白色的对象就是不可达对象。</p>
+<p>并发标记时，业务线程会改引用，麻烦就来了：如果一个黑色对象刚被改成指向白色对象，而白色对象原来的引用路径被删除，标记线程可能已经不会回头扫描它，造成“漏标”。解决办法不是让业务线程暂停到底，而是用写屏障在引用改写时记录信息：</p>
+<div class="table-wrap"><table><thead><tr><th>屏障策略</th><th>核心思路</th><th>代价</th></tr></thead><tbody><tr><td>增量更新</td><td>记录新增引用，让标记线程稍后重新扫描被改写的黑色对象</td><td>需要保存并重扫旧对象</td></tr><tr><td>SATB 快照</td><td>删除引用前记录旧值，保证按开始标记时的快照继续扫</td><td>可能保留浮动垃圾</td></tr></tbody></table></div>
+<p>“三色”是正确性推理模型，不等于某个收集器的内部枚举一定只有三个值。并发标记期间新产生的垃圾、因快照而暂时保留下来的对象，可能活过一次回收，称为浮动垃圾，留到后续周期处理。写屏障只负责维持标记正确性，业务代码不应自行“帮 GC 染色”。理解它可以解释并发收集器为什么有额外开销、为什么某些引用更新会带来卡顿，以及为什么“对象已经没人用却还没回收”不一定是内存泄漏。</p>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课：分代假说与复制、标记压缩"><div class="lesson-head"><h3 class="lesson-title">第 14 课：分代假说与复制、标记压缩<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
 <p>多数对象朝生夕灭，分代收集把新对象与长寿对象放在不同区域，复制算法适合存活率低的新生代，标记压缩减少老年碎片。晋升过早会放大老年代压力，幸存区过小可能让本应短命的对象频繁拷贝。</p>
 <p>落地闭环：</p>
 <ol><li>执行本课演练：用一次请求中临时缓冲与长期缓存对象的分配轨迹解释晋升，并比较复制与标记压缩的移动成本。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>多数对象朝生夕灭，分代收集把新对象与长寿对象放在不同区域，复制算法适合存活率低的新生代，标记压缩减少老年碎片。晋升过早会放大老年代压力，幸存区过小可能让本应短命的对象频繁拷贝。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>用一次请求中临时缓冲与长期缓存对象的分配轨迹解释晋升，并比较复制与标记压缩的移动成本</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">深度补强：CMS 的贡献、失败模式与退出历史舞台</h4>
+<p>CMS（Concurrent Mark Sweep）是 HotSpot 早期的低停顿收集器，主要面向老年代并发标记和并发清除，初始标记和重新标记仍需短暂停顿，之后让业务线程与标记线程并发运行。它曾让响应时间敏感的应用不再被长时间 Full GC 卡住，但代价也明显：并发阶段会抢 CPU，标记和清除期间产生浮动垃圾，清除后留下碎片，后续大对象分配可能因找不到连续空间而失败。</p>
+<p>它还有两个经典术语。晋升失败指年轻代存活对象要晋升到老年代，却因老年代空间不足而失败；并发模式失败指老年代在 CMS 尚未完成时就接近耗尽，只能退化为更重的停顿回收。为了减少失败，运维会调整触发比例和预留空间，但参数不是万能药，碎片和 CPU 抢占仍会影响延迟。</p>
+<p>现代结论必须说清楚：CMS 在 JDK 9 已被标记为废弃，JDK 14 正式移除，现代生产环境不要把 <code>-XX:+UseConcMarkSweepGC</code> 当成可用选项。教材讲它是为了理解 G1、ZGC 等收集器的设计取舍和旧系统迁移，不是为了继续在新项目里启用。迁移时应先观察对象分配率、晋升失败、Full GC 和暂停分布，再在测试环境比较 G1、ZGC 或紧凑堆配置；不能只把参数从 CMS 改字面换掉就宣布完成。</p>
+<p>对比来看，CMS 优先压低老年代停顿，却可能产生碎片和并发失败；G1 用 Region 和分区回收控制停顿但没有完全消除碎片；ZGC 通过更并发的移动与转发机制追求更低停顿，却需要额外 CPU/内存和合适的堆规模。收集器不是越快越好，而是与吞吐、延迟、堆大小、CPU 配额和版本支持匹配。</p>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课：写屏障、记忆集与跨代引用"><div class="lesson-head"><h3 class="lesson-title">第 15 课：写屏障、记忆集与跨代引用<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
 <p>分代回收需要知道老年代对象是否指向新生代，否则只扫描年轻集会漏掉存活对象。写屏障在引用写入时维护记忆集或卡表，让收集器只扫描被修改的脏区域；屏障本身有运行成本。</p>
@@ -395,12 +456,27 @@ html[data-theme="dark"] #widget-jvm_gc_lab .jvm-lab{--jvm-bg:#1a0b10;--jvm-card:
 <p>落地闭环：</p>
 <ol><li>执行本课演练：比较 G1 与 ZGC 在大堆、吞吐优先和尾延迟优先三类负载上的取舍，明确仍需验证的内存余量。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>ZGC 让多数标记、重定位和引用修正并发进行，利用加载屏障与染色指针等机制减少暂停，暂停时间通常不随堆大小线性增长。代价是额外内存、屏障与吞吐开销，是否采用取决于尾延迟目标而不是单纯追新。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>比较 G1 与 ZGC 在大堆、吞吐优先和尾延迟优先三类负载上的取舍，明确仍需验证的内存余量</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">深度补强：Shenandoah 的低停顿路线与适用边界</h4>
+<p>Shenandoah 也是以低暂停为目标的区域式并发收集器，思想与 ZGC 有相似之处：堆被划分为多个 Region，标记、清理、移动都可以与业务线程并发，尽量减少全局停顿。它支持压缩整理，减少 CMS 那样的长期碎片问题；在暂停敏感、堆规模较大的服务上很有吸引力。但“低停顿”不等于没有代价：并发移动需要转发指针或引用屏障，读对象时可能多一层寻址检查，回收线程还会和业务线程争 CPU，吞吐和内存占用要单独测量。</p>
+<p>Shenandoah 是否可用取决于 JDK 发行版和构建选项，不能假设所有 JDK 都默认提供；启动参数通常是 <code>-XX:+UseShenandoahGC</code>，是否适合生产还受版本与厂商支持影响，以当前 JDK 官方文档和发行版说明为准。它不是 G1 的默认替代，也不是“停顿为零”的承诺。暂停日志里如果 still 出现数百毫秒，可能是根扫描、转发表更新、耗尽预算或非 GC 的 safepoint 导致的，不能只凭收集器名称判断问题消失。</p>
+<p>选择时可以这样比较：</p>
+<div class="table-wrap"><table><thead><tr><th>收集器</th><th>优化目标</th><th>主要代价</th><th>典型判断</th></tr></thead><tbody><tr><td>G1</td><td>可预测停顿，兼顾吞吐与整理</td><td>Region 管理、 remembered set、并发线程占用</td><td>通用服务优先评估，调好 Region 大小与目标停顿</td></tr><tr><td>ZGC</td><td>超大堆与极低暂停</td><td>堆预留、并发线程、屏障与转发成本</td><td>延迟极敏感且资源充足</td></tr><tr><td>Shenandoah</td><td>低暂停与并发整理</td><td>依赖发行版、读屏障、CPU 竞争</td><td>特定发行版与工作负载实测后选</td></tr><tr><td>CMS</td><td>历史低停顿老年代</td><td>碎片、并发失败，已移除</td><td>只用于理解迁移，不再作为新部署方案</td></tr></tbody></table></div>
+<p>验证收集器不能只看平均耗时，要看 P99/P999、GC 暂停、应用线程 CPU、分配速率、晋升和实际回收量。把堆从 4 GB 扩到 32 GB、把并发线程调大或更换收集器之前，应先确认瓶颈是对象生命周期、缓存无上限、日志堆积还是锁竞争；收集器只是回收已不可达对象，不会修复业务代码持有的泄漏。</p>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课：GC 日志读图：分配、晋升、停顿与回收后占用"><div class="lesson-head"><h3 class="lesson-title">第 18 课：GC 日志读图：分配、晋升、停顿与回收后占用<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
 <p>GC 日志把时间点、收集原因、前后占用、容量、暂停阶段和晋升结果记录下来。先看收集频率与回收后基线，再看单次最长停顿和并发周期是否跟不上；日志时间必须结合请求量、发布和流量突增。</p>
 <p>落地闭环：</p>
 <ol><li>执行本课演练：从一段含年轻回收和并发标记的日志中提取回收后老年代基线、最大停顿和分配速率，写出一条可证伪假设。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>GC 日志把时间点、收集原因、前后占用、容量、暂停阶段和晋升结果记录下来。先看收集频率与回收后基线，再看单次最长停顿和并发周期是否跟不上；日志时间必须结合请求量、发布和流量突增。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>从一段含年轻回收和并发标记的日志中提取回收后老年代基线、最大停顿和分配速率，写出一条可证伪假设</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">深度补强：GC 日志与 JDK 自带排障工具怎样配合</h4>
+<p>现代 HotSpot 使用统一日志，GC 日志不要再抄旧版本的 <code>-XX:+PrintGCDetails</code>。新部署应使用 <code>-Xlog:gc*</code>，并按需把时间、运行时长、级别和标签写入滚动文件，例如：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">java -Xms2g -Xmx2g \
+  -Xlog:gc*:file=gc.log:time,uptime,level,tags:filecount=5,filesize=50m \
+  -jar app.jar</code></pre></div>
+<p>日志应能回答四个问题：年轻代多久收集一次、每次暂停多长、对象是否持续晋升、Full GC 前后堆占用是否真的下降。只看“GC 次数少”会漏掉单次长停顿；只看“堆占用高”也可能只是缓存合理占用。把日志按时间对齐请求延迟、容器 CPU 限流和分配速率，才能判断是回收器停顿、内存泄漏还是业务突发。</p>
+<p>JDK 自带命令适合先快速分层，再决定是否上更强工具：</p>
+<div class="table-wrap"><table><thead><tr><th>命令</th><th>典型用途</th><th>注意事项</th></tr></thead><tbody><tr><td><code>jps -l -v -m</code></td><td>找到本机 JVM 进程和主类</td><td>容器内只看到同一 PID 命名空间的进程</td></tr><tr><td><code>jstat -gcutil PID 1000 10</code></td><td>连续观察各区占用、GC 次数与耗时</td><td>采样值不是全局事务快照</td></tr><tr><td><code>jmap -histo PID</code></td><td>查看类实例和占用排行</td><td>生产上控制频率，带 live 统计可能触发明显停顿</td></tr><tr><td><code>jmap -dump:format=b,file=heap.hprof PID</code></td><td>保存堆现场</td><td>文件很大，评估磁盘、停顿和敏感数据</td></tr><tr><td><code>jstack PID</code></td><td>查看线程栈、锁与阻塞</td><td>一次快照可能错过瞬时问题，通常要连续采样</td></tr></tbody></table></div>
+<p>更现代的环境可优先用 <code>jcmd</code>：<code>jcmd PID VM.flags</code> 看最终生效参数，<code>jcmd PID Thread.print</code> 取线程栈，<code>jcmd PID GC.heap_dump heap.hprof</code> 生成堆转储。容器里先确认 <code>-XX:MaxRAMPercentage</code>、<code>-Xmx</code> 和 cgroup 限额，别让 JVM 看到宿主大内存而容器却只有小限额。任何诊断命令都要评估对生产停顿和磁盘的影响，抓取的文件要做访问控制，不能把含令牌、订单和用户数据的堆转储上传到公共盘。</p>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：深入 · JIT、在线诊断与内存转储（第 19–23 课）</h2></section>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课：JIT、C1/C2、方法内联与逃逸分析"><div class="lesson-head"><h3 class="lesson-title">第 19 课：JIT、C1/C2、方法内联与逃逸分析<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
@@ -421,6 +497,14 @@ html[data-theme="dark"] #widget-jvm_gc_lab .jvm-lab{--jvm-bg:#1a0b10;--jvm-card:
 <p>落地闭环：</p>
 <ol><li>执行本课演练：为高 CPU、请求变慢和类冲突三类现象各选一个 Arthas 命令，并设计时间盒与自动退出条件。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>在线诊断工具能在不重启时观察线程栈、热点方法、调用参数、类加载器和运行时变量。先确认目标进程与权限，使用有限次数和采样窗口，避免长跟踪、全量记录参数或把生产敏感数据写入日志。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为高 CPU、请求变慢和类冲突三类现象各选一个 Arthas 命令，并设计时间盒与自动退出条件</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">深度补强：JFR 与 Async-profiler 的事件视角</h4>
+<p>JFR（JDK Flight Recorder）是 JVM 内置的低开销事件记录器，可记录 GC、线程、锁、方法采样、异常、文件与网络等事件。它适合先录制一段真实流量，再把“慢”拆成事件时间线；不需要先在生产安装一整套探针。JDK 11 起 JFR 已随 OpenJDK 提供，具体可用事件和参数仍要看版本。常见命令是：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">jcmd &lt;pid&gt; JFR.start name=incident duration=60s \
+  filename=/tmp/incident.jfr settings=profile
+jcmd &lt;pid&gt; JFR.dump name=incident filename=/tmp/incident.jfr</code></pre></div>
+<p>JFR 的暂停、CPU、内存和锁事件各有采样语义，不要把它当成每个方法的精确计时器。看 JFR 时应先锁定时间段，再看 GC 暂停是否与延迟尖峰重合、哪些线程在 safepoint 等待、哪些锁持有时间最长，最后才下钻到调用栈。采样频率越高，开销和数据量越大；生产录制要设置时长、文件名、分片与权限。</p>
+<p>Async-profiler 通过采样生成 CPU、分配、锁和原生/Java 混合的火焰图。<code>cpu</code> 事件看 CPU 用量，<code>wall</code> 事件看墙钟时间，后者能暴露“线程没有烧 CPU 但一直等 IO/锁”的情况；<code>alloc</code> 适合看分配热点。火焰图横轴是样本占比、纵轴是调用层级，宽度代表采样中出现频率，不是耗时排行榜。要留意安全点偏差、采样周期、容器 CPU 核数和原生库符号，不能拿不同采样配置的两张图直接比较百分比。</p>
+<p>两者可以配合：JFR 留下完整时间线和环境元数据，Async-profiler 把某一类热点展开成调用栈。排障前先问“慢的是 CPU、等待、分配、锁还是 GC”，再选事件，避免一上来就生成巨大火焰图。工具下载与权限也要遵循变更流程，不在生产临时下载未知二进制；采集文件先脱敏、限制访问，再用于复盘。</p>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课：Eclipse MAT 与堆转储泄漏定位"><div class="lesson-head"><h3 class="lesson-title">第 22 课：Eclipse MAT 与堆转储泄漏定位<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
 <p>堆转储是某一时刻对象与引用关系的快照。先用支配树和最大对象找异常保留体积，再沿最短强引用链确认谁让对象无法回收；两份间隔转储对比增长比单张图更有力，同时估算转储文件与暂停成本。</p>
@@ -453,6 +537,10 @@ html[data-theme="dark"] #widget-jvm_gc_lab .jvm-lab{--jvm-bg:#1a0b10;--jvm-card:
 <p>落地闭环：</p>
 <ol><li>执行本课演练：给批处理、在线交易、大堆缓存三组服务选择收集器并写出反方证据与回滚触发条件。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>Parallel 以吞吐为主，G1 提供可设暂停目标的区域化回收，ZGC 强调低停顿和可扩展大堆。选型要写清吞吐、尾延迟、堆规模、CPU 余量、内存红线、版本和观测能力，再用同流量回放验证。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>给批处理、在线交易、大堆缓存三组服务选择收集器并写出反方证据与回滚触发条件</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">2026 JVM 生产双轨：JDK 21 LTS 与 JDK 25 LTS</h4>
+<p>JVM 调优建议必须绑定运行时版本。2026 年主线教学使用 <strong>JDK 21 LTS</strong>，新项目或计划升级的系统评估 <strong>JDK 25 LTS</strong>；企业老系统仍可能运行 JDK 8、JDK 11、JDK 17，这些环境只要还在厂商支持或内部风险可控范围内，就可以保留，但不能被写成“新项目默认推荐”。<strong>JDK 8/11 不是不能用，而是它们已属于历史兼容轨道</strong>；JDK 11 起 JFR 随 OpenJDK 提供、JDK 8+ 已移除永久代等说法是历史节点，不等于建议新项目从 8/11 起步。</p>
+<ul><li><strong>默认收集器</strong>：现代 HotSpot 通常以 G1 为默认起点，ZGC、Shenandoah、Parallel 的可用性和默认行为取决于发行版与版本；以 <code>java -version</code>、<code>jcmd &lt;pid&gt; VM.flags</code> 和该发行版官方文档为准。</li><li><strong>观察证据</strong>：新部署使用 <code>-Xlog:gc*</code>、JFR、GC 日志与请求 P99 对齐；不要把旧博客的 <code>-XX:+PrintGCDetails</code> 抄进现代生产参数。</li><li><strong>升级方法</strong>：固定 JDK 与 GC 参数矩阵，在相同回放流量下比较暂停、吞吐、分配速率、容器内存和 CPU 配额；不要只升级后观察平均延迟。</li><li><strong>双轨保留</strong>：老项目可按兼容矩阵留在 JDK 8/11/17，同时建立升级分支与业务回归；新项目使用 21/25 LTS 时也要核对框架、字节码增强、Agent、容器镜像和供应商支持。</li></ul>
+<p>小补丁号、商业支持期限、各发行版对 ZGC/Shenandoah 的打包差异，以所用 OpenJDK 发行版和官方生命周期页面为准，本文不猜一个补丁号。排障时把 JDK 版本与 JVM 参数作为“证据元数据”写入问题单：同一个 <code>-Xmx</code> 在不同版本、不同容器配额和不同 GC 下可能表现完全不同，脱离版本谈调优没有可复现性。</p>
 </div></article>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="career" data-title="第 27 课：参数实验设计与线上变更回滚"><div class="lesson-head"><h3 class="lesson-title">第 27 课：参数实验设计与线上变更回滚<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
 <p>调优一次只改一类假设，固定流量、版本、机器和数据规模，记录基线、目标、观察窗口与停止条件。参数可能影响分配、停顿、CPU、文件句柄与稳定性，发布要灰度、可回滚，并保留失败证据。</p>
@@ -501,17 +589,17 @@ html[data-theme="dark"] #widget-jvm_gc_lab .jvm-lab{--jvm-bg:#1a0b10;--jvm-card:
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-456" class="sub-h3">一、实战经验 3 条保命与提效绝招</h3>
+<h3 id="sec-7-653" class="sub-h3">一、实战经验 3 条保命与提效绝招</h3>
 <ul><li>先保存现场再重启：线程样本、GC 日志、进程驻留集、版本与最近变更缺失，重启后只能靠猜。</li><li>堆参数服从容器总额而不是相反；把最大堆加满会把风险转移为无日志的内核终止。</li><li>基准结论要写清 JDK、收集器、堆大小、CPU 限额、预热、流量与尾延迟，否则换机器就无法复现。</li></ul>
-<h3 id="sec-7-462" class="sub-h3">二、新人最常交学费的常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-659" class="sub-h3">二、新人最常交学费的常见失误复盘与标准排查顺序</h3>
 <p>常见问题：看到内存涨就加堆导致容器更频繁被杀，把 volatile 当原子计数，线上无限时长 Arthas 跟踪拖慢服务，或拿一张堆转储里的最大集合直接判定泄漏。</p>
 <p>标准排查顺序：明确影响与目标 → 保护现场 → 区分堆、堆外、线程、CPU、锁与下游 → 提出单一假设 → 限时采样与对照实验 → 灰度回滚 → 用请求分位和资源余量验收。</p>
-<h3 id="sec-7-468" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-665" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>JDK 自带命令行工具与飞行记录器：查看进程、GC、线程、类加载与低开销时间线。</li><li>Arthas：短时观察线程、方法、类加载器与运行时状态，生产使用遵守最小字段和时间盒。</li><li>Eclipse MAT 与 GC 日志分析：沿支配树、引用链和回收后基线定位保留原因与时序。</li></ul>
 <p>老手口诀：先分区域，再谈参数；并发靠语义，GC 看时序，诊断留证据，变更要回滚。</p>
-<h3 id="sec-7-477" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-674" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>GC</code></strong></td><td>Garbage Collection</td><td>垃圾回收：自动清理无用内存，太频繁会卡顿</td></tr><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr><tr><td><strong><code>JDK</code></strong></td><td>Java Development Kit</td><td>Java 开发工具包（含编译器和运行时）</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>CDN</code></strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户最近的节点加速</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
-<h3 id="sec-7-491" class="sub-h3">精通级毕业验收项目与交付标准（JVM 深入、GC 调优与 Java 并发内核）</h3>
+<h3 id="sec-7-688" class="sub-h3">精通级毕业验收项目与交付标准（JVM 深入、GC 调优与 Java 并发内核）</h3>
 <ul><li><strong>综合实战任务</strong>：用本课语言实现一个小型可编译、可测、带清晰内存/错误边界的命令行工具。核心检验术语：<code>GC</code>、<code>JVM</code>、<code>JDK</code>、<code>OOM</code>。</li><li><strong>安全与边界红线</strong>：锁定工具链版本并记录跨平台差异。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>开启严格编译/静态检查零高危告警，能解释关键数据结构与复杂度代价</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只抄语法片段能跑就行，遇到空指针、越界或并发竞争就崩</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

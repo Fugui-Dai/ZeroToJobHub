@@ -545,12 +545,13 @@ async function handleSubmit(payload) {
 
 ```text
 [浏览器/微信] ──1. 发送当前页 URL (不含 # hash)──► [自家后端服务]
-                                                        │ 2. 读取环境变量 AppID/AppSecret
-                                                        │ 3. 缓存 access_token -> jsapi_ticket
-                                                        │ 4. SHA-1 签名 (jsapi_ticket/noncestr/timestamp/url)
+│ 2. 读取环境变量 AppID/AppSecret
+│ 3. 缓存 access_token -> jsapi_ticket
+│ 4. SHA-1 签名 (jsapi_ticket/noncestr/timestamp/url)
 [浏览器/微信] ◄─5. 返回 appId/timestamp/nonceStr/sig ───┘
      │
-     ▼ 6. wx.config(...) -> wx.ready(...) -> updateAppMessageShareData / updateTimelineShareData
+▼ 6. wx.config(...) -> wx.ready(...) -> updateAppMessageShareData /
+  updateTimelineShareData
 ```
 
 **服务端签名核心逻辑（Node.js 示例，私钥严禁下发前端）**：
@@ -678,6 +679,8 @@ location ~* \.(js|css|webp|avif|png|woff2)$ {
 7. 部署至 HTTPS 静态托管并在 iOS/Android 实机或远程调试环境复核，记录未实测项为“待真机复测”。
 
 ---
+
+> **配套实战工程**：[taskhub-fullstack](../../projects/taskhub-fullstack/README.md) 可直接运行。建议动手：用手机访问离线 H5，检查触控、输入和静态缓存。
 
 ## 附录
 

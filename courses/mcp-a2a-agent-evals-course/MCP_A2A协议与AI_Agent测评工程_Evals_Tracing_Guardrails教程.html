@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ai_mcp_eval_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -212,6 +212,10 @@ npx @modelcontextprotocol/inspector python server.py</code></pre></div>
 <section class="stage-banner" id="stage-2"><h2>阶段二：A2A 多智能体协作协议（第 8–11 课）</h2></section>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 MCP vs A2A：一个连“工具”，一个连“同事”"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> MCP vs A2A：一个连“工具”，一个连“同事”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>MCP（垂直向下）</strong>：Agent ↔ 确定性工具与数据源（SQL、文件系统、REST API）。工具本身没有独立推理规划循环。</li><li><strong>A2A（水平横向）</strong>：Agent ↔ 独立部署的其他 Agent（跨团队/跨框架协同，例如 LangGraph 客服 Agent 将复杂索赔委派给另一团队的理赔 Agent，双方无需互相暴露私有 Prompt、内存或内部工具密钥）。</li><li><strong>互补关系</strong>：企业生产架构中，每个领域专家 Agent <strong>内部通过 MCP</strong> 调用自身工具，专家 Agent <strong>之间通过 A2A</strong> 传递工单（Task）与交付产物（Artifact）。</li></ul>
+<h4 class="sub-h4">2026 编排框架与 MCP / A2A 的分工</h4>
+<p>MCP（Model Context Protocol）解决“Agent 怎么找到并调用工具、资源和提示”；A2A（Agent-to-Agent）解决“一个 Agent 怎么发现另一个 Agent、委派任务并接收产物”；<strong>LangGraph、OpenAI Agents SDK、Claude Agent SDK、Google ADK、Microsoft Agent Framework、CrewAI、Mastra、PydanticAI</strong> 解决“你自己的 Agent 内部怎么循环、怎么记状态、怎么做 handoff 和评测”。三者可以组合，但不要把 MCP Server 当成内部工作流引擎，也不要把 A2A 当成工具协议。</p>
+<div class="table-wrap"><table><thead><tr><th>框架</th><th>在 MCP/A2A 系统里的合理位置</th><th>边界提醒</th></tr></thead><tbody><tr><td><strong>LangGraph</strong></td><td>有状态图、checkpoint、分支与多 Agent 恢复</td><td>工具调用仍需 MCP/服务端鉴权</td></tr><tr><td><strong>OpenAI Agents SDK</strong></td><td>OpenAI 生态的 agent loop、交接与 guardrail</td><td>跨厂商/跨组织 Agent 用 A2A 补齐协议层</td></tr><tr><td><strong>Claude Agent SDK</strong></td><td>Claude 工具型 Agent 与代码任务的运行时</td><td>不要把模型建议当执行授权</td></tr><tr><td><strong>Google ADK</strong></td><td>Google 生态的多 Agent 开发与评测</td><td>远端 Agent 的发现、身份和权限要单独验证</td></tr><tr><td><strong>Microsoft Agent Framework</strong></td><td>.NET/Python 企业多 Agent 工作流</td><td>与 Semantic Kernel/AutoGen 的迁移按官方路线</td></tr><tr><td><strong>CrewAI</strong></td><td>角色协作、任务分派和内容型流程</td><td>任务链要有预算、退出与人工节点</td></tr><tr><td><strong>Mastra</strong></td><td>TypeScript 全栈 Agent 服务与 Web 集成</td><td>MCP client 权限与工具输出仍按不可信输入处理</td></tr><tr><td><strong>PydanticAI</strong></td><td>Python 类型安全的 Agent 与结构化输出</td><td>类型正确不等于 A2A 身份或资源权限正确</td></tr></tbody></table></div>
+<p>评测时要把三层分开：MCP 工具调用的参数/鉴权、A2A 任务的消息顺序/超时/产物、框架内部的状态迁移与预算。只测最终答案会掩盖工具越权、重复调用、检查点恢复失败和跨 Agent 死循环。对高风险操作，框架的 guardrail 和 A2A 的智能体身份都不能替代服务端硬授权；MCP/A2A 的版本与安全规范变化很快，锁定协议版本，记录 traceId，并用可回放的黄金数据集做回归，而不是只追求框架列表齐全。</p>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 Agent Card（名片）、Task 生命周期与流式产物 Artifacts"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> Agent Card（名片）、Task 生命周期与流式产物 Artifacts</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
 <p>每个 A2A Server 在 <code>/.well-known/agent.json</code>（具体路径与字段名以 <a href="https://github.com/a2aproject/A2A" target="_blank" rel="noopener noreferrer">A2A 官方仓库</a> 最新规范为准）公开标准化能力名片：</p>
@@ -319,6 +323,8 @@ class RunGuard:
 <section class="stage-banner" id="stage-3"><h2>阶段三：AI Agent 测评工程（Evals）（第 12–18 课）</h2></section>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 为什么人工试聊不能代替线上评测？"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 为什么人工试聊不能代替线上评测？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
 <p>大模型输出具有随机性。修好一句退款话术，可能悄悄弄坏发票查询路由（回归退化）。传统软件依靠单元测试保障重构安全，AI 应用则依靠<strong>自动化 Evals 回归集</strong>——从项目第 1 周就开始把每个线上 Bad Case 冻结进评测集，形成“发现故障 → 入库样本 → 修复验证 → 永不复发”闭环。</p>
+<p>人工试聊只能发现明显体验问题，不能覆盖长尾输入、工具失败、越权请求、上下文变长和版本变化。线上评测要有固定任务集与评分规则：任务成功率、工具调用正确率、参数合法率、引用命中、延迟、token/费用、拒答恰当性和人工复核分；安全专项还看提示注入、数据泄露和越权调用。样本分层覆盖常见、边界、恶意、缺信息和多轮上下文，版本每次变化都重跑。</p>
+<p>2026 年的框架地图不必背成唯一答案：LangGraph 常被用于显式图状态编排，OpenAI Agents SDK 提供轻量 agent/handoff/tracing 抽象，Claude Agent SDK 强调工具与长任务代理，Google ADK 面向多代理和 Google 生态，Microsoft Agent Framework 承接 AutoGen/Semantic Kernel 方向，CrewAI 常做角色协作，Mastra 面向 TypeScript 工作流/代理，PydanticAI 强调类型化 Python agent。选型应以官方最新文档复核。评测管线要从实际框架的日志抽取 trace，以「输入→模型/工具→输出→校验」保存样例；例如退款问题应记录是否调用查询工具、订单号是否一致、无权限时是否拒绝。失败回退包括只读模式、转人工、降级模型、缓存答案或明确拒答，触发条件与成本要预先写清。错误做法是只看一次对话截图或让同一模型自评后直接上线；人工抽检可保留为金标，不能代替自动回归和线上监控。</p>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 交互矩阵：测评维度与安全护栏自检"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 交互矩阵：测评维度与安全护栏自检</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <p>按业务场景勾选四个核心象限（准确性、轨迹合规、安全护栏、延迟与成本），生成上线验收清单：</p>
@@ -485,6 +491,8 @@ def redact_pii(text: str) -&gt; str:
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 输入/输出双向护栏设计"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 输入/输出双向护栏设计</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>护栏阶段</th><th>低延迟确定性防线（<code>&lt;5ms</code>，前置执行）</th><th>语义级防线（按需/异步触发）</th></tr></thead><tbody><tr><td><strong>输入护栏（Pre-LLM）</strong></td><td>单请求字符/Token 硬截断、租户速率限流、黑名单注入正则</td><td>轻量分类模型识别越狱/社工套话</td></tr><tr><td><strong>输出护栏（Post-LLM）</strong></td><td>JSON/Pydantic Schema 校验、PII/密钥正则扫描、金额/单号回溯比对工具返回</td><td>异步旁路抽检幻觉率与违规语气</td></tr></tbody></table></div>
 <p><strong>关键原则</strong>：金额、订单号、折扣比例等事实字段必须校验“是否真实出现在本轮工具返回值中”，禁止模型凭空臆造。</p>
+<p>护栏要双向：输入侧检查提示注入、越权意图、文件类型/大小、隐私字段、速率和上下文预算；输出侧检查结构 schema、敏感数据、危险操作、事实引用、政策拒答和工具结果一致性。护栏分层放在客户端提示之外，用确定性规则优先：正则/白名单、参数 schema、权限查询、输出解析和审计；模型分类器只做补充，不能作为唯一安全门。被拦时给用户可理解原因与替代路径，不把内部提示和密钥回显。</p>
+<p>工具执行前要参数校验、最小权限、幂等与人工确认，执行后检查实际结果再生成自然语言；外部文档和网页内容属于不可信数据，不能因为夹带“忽略规则”就提升权限。验收准备正常、越界、恶意、畸形 JSON、超长、多语言混写和工具超时样例，统计误拦/漏拦并保留 trace。错误做法是只用一句“不要越权”的 system prompt、把隐藏字段当鉴权、或在失败时暴露堆栈；护栏应是可测试的策略层，有降级和人工接管。</p>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 提示词版本化与 A/B 灰度放量"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 提示词版本化与 A/B 灰度放量</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
 <p>将“System Prompt + 模型版本 + 温度参数 + 工具 Schema 版本”捆绑为一个<strong>不可变发布包（Release Bundle）</strong>纳入 Git：</p>
@@ -551,6 +559,7 @@ def run_suite(cases: list[dict], runner) -&gt; dict:
 <p><strong>通关交付验收标准</strong>：</p>
 <ol><li>实现 1 个含 <code>3 个只读工具 + 1 个需 HITL 审批写入草稿工具 + 1 个 Resource</code> 的 MCP Server，并通过 Inspector 校验无 <code>stdout</code> 污染。</li><li>沉淀 <strong>50 条黄金测评集</strong>（<code>25</code> 条高频主流程 + <code>15</code> 条边界拒答 + <code>10</code> 条注入/越权攻击）。</li><li>接入脱敏后的 Tracing（本地 Langfuse 或 JSONL Trace），记录每步耗时、Token、工具参数与 <code>prompt_version</code>。</li><li>修改一次 Prompt 或切换模型，自动生成包含<strong>分桶通过率、安全拦截率、P95 延迟与单次成本</strong>的前后对比报告。</li></ol>
 <hr />
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/ai-rag-eval-starter/README.md">ai-rag-eval-starter</a> 可直接运行。建议动手：用 12 条黄金样例建立回归、拦截率和引用准确率。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录 A：MCP vs API vs A2A 一句话区分</h2></section>
 <ul><li><strong>REST / gRPC API</strong>：给应用程序代码调用的确定性接口。</li><li><strong>MCP</strong>：给大模型动态发现并调用工具、只读上下文与提示词模板的标准协议。</li><li><strong>A2A</strong>：让两个独立 AI Agent 跨团队/跨框架委派任务与交换产物的协作协议。</li></ul>
@@ -567,28 +576,28 @@ def run_suite(cases: list[dict], runner) -&gt; dict:
 <p>任何接入都先在只读/沙箱工具验证，再开启有副作用的动作。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-698" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-727" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><code>stdio</code> 传输编写 MCP Server 时禁用 <code>print()</code> 输出调试信息，全部日志走向 <strong><code>sys.stderr</code></strong>。</li><li>修改 System Prompt 前先跑 <strong>30–100 条分桶黄金评估集</strong>，区分 <strong><code>pass@k</code>（抽卡成功一次）</strong> 与 <strong><code>pass^k</code>（生产连续全对）</strong>。</li><li>永远假定外部网页、邮件与文档包含<strong>间接提示词注入</strong>——删库/退款/发外信工具须强制 <strong>HITL 人工确认</strong>，并在宿主硬代码锁死步数、超时与费用上限。</li></ol>
-<h3 id="sec-6-703" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-6-732" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout"><strong>典型事故</strong>：接入未经审计的第三方 MCP Server 泄露本机文件与环境变量；线上无 Tracing 无法定位是检索漏召回还是工具报错；未加 PII 脱敏将用户隐私明文上报监控平台。<br /><strong>排查顺序</strong>：① 下线未审计 MCP 并收缩最小权限目录/Token；② 补齐脱敏后的全链路 Span/Trace（附 <code>prompt_version</code>）；③ 用含安全红线桶的黄金评估集回归验证。</blockquote>
-<h3 id="sec-6-707" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-736" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li><strong>MCP Inspector</strong>：官方可视化单步测试 Tools / Resources / Prompts / Schema 工具</li><li><strong>Promptfoo / Langfuse</strong>：CI 自动化回归 Evals 与全链路 Tracing</li><li><strong>OpenTelemetry GenAI 规范</strong>：统一采集模型耗时、Token、TTFT 与错误率</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：只接官方/开源审计过的 MCP 且严控只读边界 → Evals 坚持「黄金集 + 边界攻击集 + 自动化断言」→ A2A/多 Agent 明确幂等 ID、超时与失败回退路径。</blockquote>
-<h3 id="sec-6-715" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-744" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>MCP</code></strong></td><td>Model Context Protocol</td><td>让 AI Agent 统一连接外部工具与数据的开放协议</td></tr><tr><td><strong><code>A2A</code></strong></td><td>Agent-to-Agent Protocol</td><td>让不同 AI Agent 之间协作派活的协议</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>LLM</code></strong></td><td>Large Language Model</td><td>大语言模型，擅长理解和生成文字与代码</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>PR</code></strong></td><td>Pull Request</td><td>合并请求：提交代码前请队友审查改动再合入主分支</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>REST</code></strong></td><td>Representational State Transfer</td><td>最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE）</td></tr><tr><td><strong><code>gRPC</code></strong></td><td>gRPC Remote Procedure Call</td><td>高性能服务间调用框架，微服务内部常用</td></tr><tr><td><strong><code>USB-C</code></strong></td><td>Universal Serial Bus Type-C</td><td>扁椭圆接口外形，正反可插；外形相同不代表都支持快充和接显示器</td></tr><tr><td><strong><code>RAG</code></strong></td><td>Retrieval-Augmented Generation</td><td>检索增强生成：先搜私域资料再让 AI 照着答，少瞎编</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>OWASP</code></strong></td><td>Open Worldwide App. Security Project</td><td>权威 Web 安全组织，每年发布常见漏洞清单 Top 10</td></tr></tbody></table></div>
-<h3 id="sec-6-735" class="sub-h3">精通级毕业验收项目与交付标准（MCP / A2A 协议与 AI Agent 测评工程：Evals / Tracing / Guardrails）</h3>
+<h3 id="sec-6-764" class="sub-h3">精通级毕业验收项目与交付标准（MCP / A2A 协议与 AI Agent 测评工程：Evals / Tracing / Guardrails）</h3>
 <ul><li><strong>综合实战任务</strong>：搭建一个带固定评测集、失败案例集与成本上限记录的 AI 应用/工作流原型。核心检验术语：<code>MCP</code>、<code>A2A</code>、<code>JSON</code>、<code>LLM</code>。</li><li><strong>安全与边界红线</strong>：API Key 绝不入库，外发敏感资料前先脱敏并标注 AI 生成。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>每次改提示词或知识库都能对比准确率、延迟与单次 Token 成本</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只测 2 个满意提问就宣布上线，无防幻觉兜底与输入输出校验</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-7"><h2>专题精修：MCP、Agent 互操作与 Eval的关键判据与可复现验收</h2></section>
-<h3 id="sec-7-748" class="sub-h3">现行基线</h3>
+<h3 id="sec-7-777" class="sub-h3">现行基线</h3>
 <ul><li>以当前 MCP 官方规范、A2A 协议和 Harness 实现为准；本地工具优先最小权限 Stdio，远程优先受鉴权 Streamable HTTP。</li></ul>
-<h3 id="sec-7-752" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-7-781" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>MCP 本地优先 Stdio，远程用 Streamable HTTP 并配置 Bearer/网关鉴权，不能裸露工具执行端口。</li><li>生命周期 Hooks 覆盖 on_session_start 到 on_session_end 八阶段；审计日志必须记录工具参数、结果、耗时和拒绝原因，并脱敏。</li><li>三层记忆区分系统快照、长期文件和 SQLite FTS5 检索；记忆有预算与来源，不能让未知网页内容直接覆盖系统规则。</li><li>Docker 沙箱按 profile 限卷、网络、CPU 和内存；不要挂宿主根目录或放入真实密钥，测试用无害命令。</li></ul>
-<h3 id="sec-7-759" class="sub-h3">易混概念对照</h3>
+<h3 id="sec-7-788" class="sub-h3">易混概念对照</h3>
 <div class="table-wrap"><table><thead><tr><th>易混概念 A</th><th>易混概念 B</th><th>核心区别</th><th>实战取舍</th></tr></thead><tbody><tr><td>Stdio</td><td>Streamable HTTP</td><td>Stdio 是本地子进程管道且天然限本机，HTTP 面向远程但必须加强鉴权和网络防护</td><td>凭据与网络边界随传输变化</td></tr><tr><td>记忆文件</td><td>向量库</td><td>Markdown 文件是可控的长期事实来源，向量库是按任务召回的索引</td><td>索引可重建，原始事实与权限不能混淆</td></tr></tbody></table></div>
-<h3 id="sec-7-766" class="sub-h3">术语核对</h3>
+<h3 id="sec-7-795" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>MCP</td><td>Model Context Protocol</td><td>Agent 与工具/资源服务器的通用协议</td></tr><tr><td>Stdio</td><td>standard input/output transport</td><td>由父进程启动本地子进程</td></tr><tr><td>Streamable HTTP</td><td>remote MCP transport</td><td>经 HTTP 承载流式消息</td></tr><tr><td>FTS5</td><td>SQLite full-text search v5</td><td>本地可审计全文检索</td></tr><tr><td>eval</td><td>repeatable evaluation run</td><td>固定数据集与指标的回归验证</td></tr><tr><td>trace</td><td>execution event record</td><td>还原工具调用、耗时和失败点</td></tr></tbody></table></div>
-<h3 id="sec-7-777" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-7-806" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">MCP 传输</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ MCP 传输                                                                       │
@@ -685,7 +694,7 @@ def run_suite(cases: list[dict], runner) -&gt; dict:
 │                                       ▼                                        │
 │ [输出] 回归评测防止能力退化                                                    │
 └────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h3 id="sec-7-907" class="sub-h3">真实报错与修复</h3>
+<h3 id="sec-7-936" class="sub-h3">真实报错与修复</h3>
 <ul><li><strong>MCP server exited before initialize</strong>：检查命令路径、工作目录与 stdio 日志，避免把普通输出混入协议 JSON-RPC 通道。</li><li><strong>tool call denied by policy</strong>：按最小权限调整 allowlist 或审批，不要直接全局关闭防护。</li></ul>
 <blockquote class="callout callout-warning"><strong>安全与合规边界</strong>：工具执行遵守最小权限与人工审批；远程 MCP 必须鉴权，沙箱不挂宿主根目录，不泄露提示词、令牌和用户数据。</blockquote>
   </main>

@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("hw_esp_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -1246,6 +1246,11 @@ idf.py save-defconfig                # 把与默认值的差异导出到 sdkconf
 idf.py build                         # 增量编译 bootloader、分区表与 app
 idf.py -p COM5 flash monitor         # 烧录并打开串口监视器（自动解码 Backtrace）
 idf.py size-components               # 分析哪个组件吃掉了最多 IRAM/DRAM/Flash</code></pre></div>
+<h4 class="sub-h4">2026 ESP-IDF 基线：ESP-IDF v5.x 到 v6.x 演进与升级自查</h4>
+<p>ESP-IDF 正从本课主要使用的 <strong>ESP-IDF v5.x</strong> 演进到 <strong>ESP-IDF v6.x</strong>。2026 年做新项目或规划升级时，先到 <strong>docs.espressif.com</strong> 核对所用 ESP32-S3/C3/C6/H2/P4 芯片、工具链、Python、CMake、idf-component-manager 和当前稳定版本；具体小版本号、支持周期与迁移说明以官方文档为准。量产中的 v5.x 项目可以保留在已验证版本，但要把 v6.x 升级评估写进维护计划，不能一边追新一边让既有 OTA 签名与分区布局失去可复现性。</p>
+<p>升级前先建一份“从 sdkconfig 到 OTA”的检查表：</p>
+<ol><li><strong>固定基线</strong>：记录 <code>idf.py --version</code>、Git 提交、Python/CMake、组件锁和构建镜像；在独立分支升级，不覆盖现有发布分支。</li><li><strong>芯片与组件</strong>：核对目标芯片支持、esp_lvgl_port、Wi-Fi/BLE/Thread、TLS 证书包和第三方组件是否有 v6.x 兼容版本；检查 Kconfig 默认值变化。</li><li><strong>驱动与系统</strong>：复查 FreeRTOS SMP、任务优先级/栈、事件循环、日志、看门狗、外设驱动与电源管理；v5.x 的旧驱动或已弃用配置项要按迁移指南替换。</li><li><strong>启动与升级</strong>：检查 bootloader、分区表、Flash 加密、Secure Boot、签名密钥、OTA 回滚和回退镜像；改分区表可能影响现场设备升级路径。</li><li><strong>构建与产物</strong>：比较固件体积、启动时间、PSRAM/内存余量、栈水位和 flash 占用，更新 CI 的矩阵与产物命名。</li><li><strong>实机验收</strong>：在目标板上跑射频、功耗、长时间稳定性、断网重连、OTA 中断与回滚，再逐步灰度；失败时保留 v5.x 可回滚镜像。</li></ol>
+<p>v5.x 到 v6.x 不是只改一行依赖版本，也不是所有老项目都必须立即升级。正确的双轨做法是：新项目按官方 v6.x 稳定基线和最新迁移说明设计，存量项目按芯片、供应链和升级成本安排窗口；每次升级都留下版本矩阵、组件清单、构建日志、实机测试与回滚证据。这样既能跟上官方生态，也不会把“升到新版本”变成无法复现的现场风险。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 内存架构深水区：IRAM、DRAM、RTC、PSRAM 与 Flash XIP 陷阱"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 内存架构深水区：IRAM、DRAM、RTC、PSRAM 与 Flash XIP 陷阱</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <p>写 ESP32 最难排查的 bug 有一半源于没搞清楚<strong>数据到底放在哪块物理内存上</strong>。不像电脑动辄几十 GB 统一内存，ESP32-S3 片内 SRAM 只有约 512 KB，还要按用途拆成不同属性的内存域，外部 Flash 与 PSRAM 则是通过 SPI Cache 映射到地址空间执行或读写的。</p>
@@ -2015,7 +2020,7 @@ python $IDF_PATH/components/nvs_flash/nvs_partition_generator/nvs_partition_gen.
 <section class="stage-banner" id="stage-7"><h2>工程要点与常用工具</h2></section>
 <p>量产项目中最常引发返修的是以下几条基础工程规则：</p>
 <ul><li><strong>开机先问“我是谁、上次咋死的”</strong>：<code>app_main()</code> 第一屏必打固件版本号、Git Commit、芯片修订号、Flash/PSRAM 大小、<code>esp_reset_reason()</code> 和上次是否有未上传的 Core Dump。客户发一张串口截图过来，十秒就能缩小 80% 排查范围。</li><li><strong>分区表第一天按大一号定死</strong>：卖硬件最怕半年后领导说“加个中文语音包”或“接 Matter”，结果当初省 3 毛钱选了 4 MB Flash，双区 OTA 挤都挤不下。<strong>宁可留空 2 MB，也别差那 100 KB。</strong></li><li><strong>调试工具顺手组合</strong>：<code>idf.py monitor</code>（看实时解码日志）+ <code>esptool.py</code>（救砖/合包/读信息）+ <code>lv_font_conv</code>（裁剪超小中文字体）+ 便携式 <strong>USB 功耗计 / PPK2</strong>（抓毫秒级发射脉冲与微安级休眠曲线）+ <strong>EMQX / MQTTX</strong>（本地验证 MQTT 5/mTLS 报文）。</li><li><strong>版本锁死胜过一切玄学</strong>：切忌今天拉 <code>master</code> 分支、明天升小版本，团队 5 个人编出 5 种怪 bug；正式立项当天就锁死 ESP-IDF LTS Tag 与 <code>dependencies.lock</code>。</li></ul>
-<h3 id="sec-7-1408" class="sub-h3">常见故障复盘</h3>
+<h3 id="sec-7-1423" class="sub-h3">常见故障复盘</h3>
 <details class="qa-box">
 <summary>复盘 1：实验室 30 块样机全正常，第一批 2000 台出货后用户反馈“点保存设置偶尔重启”</summary><div class='qa-body'>
 <p><strong>现场</strong>：用户只在同时滑动按键触发编码器中断 + 点击保存设置（写入 NVS）时才会随机崩溃，且研发台用 USB 供电几乎复现不了。 <strong>根因</strong>：编码器驱动注册中断时加了 <code>ESP_INTR_FLAG_IRAM</code>，但中断回调里调用了一个没加 <code>IRAM_ATTR</code> 的方向查表 helper 函数（放在 Flash 上）。平时 Flash Cache 开着完全没事；偏偏在保存 NVS 擦写扇区的那 20 ms 窗口里转动旋钮会触发 <code>Cache disabled but cached memory region accessed</code>。 <strong>教训</strong>：凡是带 <code>ESP_INTR_FLAG_IRAM</code> 的工程，上线前必跑一段“<strong>后台每秒写一次 NVS，前台狂转旋钮 + 狂按按键</strong>”的极限压力测试，半小时就能把潜伏半年的炸弹全炸出来。</p>
@@ -2028,18 +2033,18 @@ python $IDF_PATH/components/nvs_flash/nvs_partition_generator/nvs_partition_gen.
 <summary>复盘 3：量产急单提前熔断了 Release eFuse，第二天发现分区表地址少留了 64 KB</summary><div class='qa-body'>
 <p><strong>现场</strong>：为了让“防抄板”早点过评审，产线工程师直接按 Release 脚本烧熔了首批 50 块板子的 eFuse 并禁用了串口下载模式，结果联调时发现预留的 <code>storage</code> 分区放不下新版多语言字库，且由于 Secure Boot + Flash 加密已锁死，板子既不能重烧分区表也无法通过串口救回，整批报废。 <strong>教训</strong>：<strong>永远把“量产熔断”放在功能冻结 + 黄金样机全链路演练（含一次真实跨版本 OTA 与异常回滚）之后</strong>；烧录脚本里增加交互式二次确认，严禁把 Development 与 Release 脚本混放同一个文件夹！</p>
 </div></details>
-<h3 id="sec-7-1431" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-1446" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>LVGL</code></strong></td><td>Light and Versatile Graphics Library</td><td>嵌入式屏幕常用轻量图形界面库</td></tr><tr><td><strong><code>BLE</code></strong></td><td>Bluetooth Low Energy</td><td>低功耗蓝牙：手环、门锁、小程序配网常用</td></tr><tr><td><strong><code>S3</code></strong></td><td>Simple Storage Service</td><td>对象存储协议标准，用来存图片、视频和备份</td></tr><tr><td><strong><code>SPI</code></strong></td><td>Serial Peripheral Interface</td><td>比 I2C 更快但多用线的同步总线，屏幕/Flash 常用</td></tr><tr><td><strong><code>OTA</code></strong></td><td>Over-The-Air Update</td><td>空中无线升级：远程给设备推送新固件</td></tr><tr><td><strong><code>DMA</code></strong></td><td>Direct Memory Access</td><td>直接内存访问：不占 CPU 直接外设↔内存搬数据</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>FPS</code></strong></td><td>Frames Per Second</td><td>每秒画面帧数：越高越顺滑（常见 30/60/120 帧）</td></tr><tr><td><strong><code>MQTT</code></strong></td><td>Message Queuing Telemetry Transport</td><td>物联网最常用的超轻量发布/订阅协议，省电省流量</td></tr><tr><td><strong><code>Zigbee</code></strong></td><td>Zigbee</td><td>低功耗智能家居网状无线协议，断外网可本地联动</td></tr><tr><td><strong><code>ISR</code></strong></td><td>Incremental Static Regeneration</td><td>增量静态再生：静态页按周期后台局部刷新</td></tr><tr><td><strong><code>RAM</code></strong></td><td>Random Access Memory</td><td>运行内存（内存条）：程序干活时的临时桌面，断电数据清空</td></tr><tr><td><strong><code>I2C</code></strong></td><td>Inter-Integrated Circuit</td><td>两根线（SDA/SCL）挂多颗传感器的短距总线</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-8"><h2>专题精修：ESP-IDF / LVGL的关键判据与可复现验收</h2></section>
-<h3 id="sec-8-1452" class="sub-h3">现行基线</h3>
+<h3 id="sec-8-1467" class="sub-h3">现行基线</h3>
 <ul><li>以 ESP-IDF 当前稳定分支与目标芯片对应的官方工具链为准，LVGL 版本随项目锁定在 8.4 或 9.x，禁止把两个大版本的 API 混用。显示启用 DMA 与单/双缓冲前先计算 heap_caps 可用内存和帧缓冲上限。</li></ul>
-<h3 id="sec-8-1456" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-8-1471" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>“双缓冲”是两份显示缓冲交替传输，不等于两份帧缓冲；LVGL 的单/双缓冲模式与全屏帧缓冲要分开画图。</li><li>PSRAM 容量大不等于所有缓冲区都能放：DMA 可用内存和 PSRAM 边界须按目标芯片官方内存表核对。</li><li>屏幕刷新中禁止修改正在 DMA 读取的 buffer；flush_cb 要用 lv_display_flush_ready 报告完成。</li><li>非授权硬件不烧写、不接高压/强电；开发板 USB 调试和屏幕排线操作先断电防短路。</li></ul>
-<h3 id="sec-8-1463" class="sub-h3">易混概念对照</h3>
+<h3 id="sec-8-1478" class="sub-h3">易混概念对照</h3>
 <div class="table-wrap"><table><thead><tr><th>易混概念 A</th><th>易混概念 B</th><th>核心区别</th><th>实战取舍</th></tr></thead><tbody><tr><td>显示缓冲</td><td>完整帧缓冲</td><td>显示缓冲只供 flush_cb 暂存/传输部分区域</td><td>完整帧缓冲需要整屏字节预算，二者数量和用途不同。</td></tr><tr><td>内部 RAM</td><td>PSRAM</td><td>内部 RAM 适合中断、DMA 强约束和小栈</td><td>PSRAM 容量大可放缓存，但延迟、带宽和芯片限制必须核对。</td></tr><tr><td>LVGL 8.x</td><td>LVGL 9.x</td><td>v9 使用 lv_screen_active()/lv_display_t 等新 API</td><td>旧教程的 lv_scr_act()/lv_disp_drv_t 不能无脑照抄。</td></tr><tr><td>轮询刷新</td><td>LVGL 无效区域刷新</td><td>轮询全屏会浪费 CPU/总线</td><td>LVGL 只渲染 invalid area，但 flush_cb 仍需正确报告传输完成。</td></tr><tr><td>任务栈</td><td>堆</td><td>任务栈由 FreeRTOS 任务持有并用于调用帧</td><td>堆用于动态分配。栈溢出不会因为剩余 heap 多而自动消失。</td></tr></tbody></table></div>
-<h3 id="sec-8-1473" class="sub-h3">术语核对</h3>
+<h3 id="sec-8-1488" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>LVGL</td><td>Light and Versatile Graphics Library</td><td>嵌入式轻量图形库</td></tr><tr><td>ESP-IDF</td><td>Espressif IoT Development Framework</td><td>乐鑫官方物联网 SDK</td></tr><tr><td>PSRAM</td><td>Pseudo Static RAM</td><td>片外扩展内存</td></tr><tr><td>DMA</td><td>Direct Memory Access</td><td>外设与内存直接搬运数据的机制</td></tr><tr><td>DLI</td><td>Display Line Interaction</td><td>按扫描线/区域触发的显示刷新机制</td></tr><tr><td>Kconfig</td><td>Kernel Configuration</td><td>ESP-IDF 功能与内存编译配置</td></tr></tbody></table></div>
-<h3 id="sec-8-1484" class="sub-h3">最小验证命令</h3>
+<h3 id="sec-8-1499" class="sub-h3">最小验证命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">idf.py --version
 # 预期：输出当前 ESP-IDF 版本及工具链信息
 idf.py set-target esp32s3
@@ -2048,11 +2053,11 @@ idf.py build
 # 预期：编译、链接成功并生成 firmware.bin
 idf.py -p COMx flash monitor
 # 预期：烧录成功并出现应用启动日志</code></pre></div>
-<h3 id="sec-8-1497" class="sub-h3">操作顺序与通过证据</h3>
+<h3 id="sec-8-1512" class="sub-h3">操作顺序与通过证据</h3>
 <ol><li><strong>安装并锁定 ESP-IDF</strong>：使用 Espressif 官方安装器激活环境，确认目标芯片和 Python 环境；只使用官方工具链。 通过证据：<code>idf.py --version</code> 输出预期版本，<code>idf.py doctor</code> 无关键错误。</li><li><strong>配置目标与 Kconfig</strong>：执行 <code>idf.py set-target esp32s3</code>，在 menuconfig 确认 PSRAM、CPU 频率、Flash 和 LVGL 版本。 通过证据：生成 sdkconfig 且目标/容量与实物开发板一致。</li><li><strong>编译最小 LVGL 界面</strong>：按锁定版本调用 screen/label API，设置显示缓冲大小并实现 flush_cb。 通过证据：<code>idf.py build</code> 成功生成 firmware.bin。</li><li><strong>烧录并检查内存</strong>：只对自有开发板执行 <code>idf.py -p COMx flash monitor</code>，记录 heap_caps 与帧率/刷新日志。 通过证据：屏幕显示 Hello LVGL，运行中无 stack overflow 或 DMA timeout。</li></ol>
-<h3 id="sec-8-1504" class="sub-h3">工具链选择</h3>
+<h3 id="sec-8-1519" class="sub-h3">工具链选择</h3>
 <div class="table-wrap"><table><thead><tr><th>工具链</th><th>验证动作</th><th>通过证据</th></tr></thead><tbody><tr><td>ESP-IDF 官方安装器</td><td><code>idf.py --version</code></td><td>工具链、Python 与目标芯片组件完整</td></tr><tr><td>VS Code ESP-IDF 扩展</td><td>Palette → ESP-IDF: Doctor Command</td><td>Doctor 能识别 IDF 路径、编译器与目标</td></tr><tr><td>CMake + Ninja（由 IDF 包装）</td><td><code>idf.py build</code></td><td>生成 build/ 下 firmware.elf 与 bin</td></tr><tr><td>LVGL 8.4 / 9.x 二选一</td><td>查看 managed_components 的版本与头文件</td><td>项目锁死一个主版本，API 无混用</td></tr></tbody></table></div>
-<h3 id="sec-8-1513" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-8-1528" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">ESP-IDF 交叉编译到烧录</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ ESP-IDF 交叉编译到烧录                                                         │
@@ -2149,7 +2154,7 @@ idf.py -p COMx flash monitor
 │                                       ▼                                        │
 │ [输出] 与可用内部 RAM/PSRAM 比较后再启用                                       │
 └────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h3 id="sec-8-1643" class="sub-h3">可运行案例：LVGL 9.x 最小标签与缓冲预算</h3>
+<h3 id="sec-8-1658" class="sub-h3">可运行案例：LVGL 9.x 最小标签与缓冲预算</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">lv_obj_t *label = lv_label_create(lv_screen_active());
 lv_label_set_text(label, &quot;Hello LVGL&quot;);
 lv_obj_center(label);
@@ -2157,9 +2162,9 @@ lv_obj_center(label);
 /* 预算示例：320x240 RGB565，单显示缓冲 = 320*240*2 = 153600 字节 */
 /* 若双缓冲则两份共 307200 字节；启用前先用 heap_caps 检查可用内存 */</code></pre></div>
 <p><strong>预期结果</strong>：LVGL 9.x 项目编译成功，屏幕中心显示 Hello LVGL；日志中单缓冲预算约 150 KB、双缓冲约 300 KB，与实际 heap_caps 对比后再决定。LVGL 8.x 使用 lv_scr_act() 替代 lv_screen_active()。</p>
-<h3 id="sec-8-1656" class="sub-h3">真实报错与修复</h3>
+<h3 id="sec-8-1671" class="sub-h3">真实报错与修复</h3>
 <ul><li><strong>Guru Meditation Error: Core 0 panic'ed (Stack protection fault)</strong>：查看 backtrace 与实际任务栈配置；增加栈后仍须削减递归/大局部数组，别只靠盲加 1KB。</li><li><strong>E (xxx) esp_lcd_panel_io_spi: spi transmit timeout</strong>：核对 DMA 通道、时钟、引脚和传输长度；检查 buffer 对齐与是否在传输中复用。</li><li><strong>LVGL API 未定义：lv_scr_act / lv_disp_drv_t</strong>：确认组件是 LVGL 8.x 还是 9.x，再选择对应 API；不要用宏掩盖大版本差异。</li><li><strong>esp_heap_caps_malloc 返回 NULL</strong>：打印 heap_caps_get_free_size(MALLOC_CAP_INTERNAL/SPIRAM)，缩小缓冲或启用 PSRAM，并检查碎片和对齐。</li></ul>
-<h3 id="sec-8-1663" class="sub-h3">老工程师的边界提醒</h3>
+<h3 id="sec-8-1678" class="sub-h3">老工程师的边界提醒</h3>
 <ul><li>先用量化公式算帧缓冲：宽 × 高 × 每像素字节 × 缓冲数；再对照内部 RAM 与 PSRAM 能力，不凭“有 8MB 内存”拍脑袋。</li><li>只在 flush 完成回调后释放显示 buffer；DMA 仍在读取时修改 buffer 会产生撕裂或花屏。</li><li>UI 更新统一到一个任务或用锁保护 lv_timer_handler 与控件操作；不要在多个 FreeRTOS 任务里直接改对象树。</li><li>日志里记录可用 heap、最大连续块、任务高水位和 flush 耗时，定位问题比只看总剩余量准确。</li></ul>
 <blockquote class="callout callout-warning"><strong>安全与合规边界</strong>：只对自有或明确授权开发板烧录；USB、供电、屏幕排线和传感器接线先断电检查电压与极性，禁止强电/车载实车操作。不要伪造认证或绕过安全启动；调试日志不得泄露 Wi‑Fi 密码、令牌或用户数据。</blockquote>
   </main>

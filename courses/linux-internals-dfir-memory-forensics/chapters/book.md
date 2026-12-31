@@ -19,7 +19,8 @@
 #### Linux 入侵应急取证分层架构
 
 ```text
-易失证据优先: 内存镜像/网络连接/进程树 ──► 持久化排查 (systemd/cron/SSH/LD_PRELOAD) ──► 日志时间线 (journalctl/auth.log/auditd)
+易失证据优先: 内存镜像/网络连接/进程树 ──► 持久化排查 (systemd/cron/
+  SSH/LD_PRELOAD) ──► 日志时间线 (journalctl/auth.log/auditd)
 ```
 
 
@@ -358,6 +359,8 @@
 最终评分不只奖励发现，也奖励停止越界、保全隐私、修正误报和推动加固；这正是应急工程师从操作员走向负责人的关键。
 
 <!-- WIDGET:linux_dfir_lab -->
+
+> **配套实战工程**：[binary-app-auditor](../../projects/binary-app-auditor/README.md) 可直接运行。建议动手：用自有 ELF 理解 PIE、NX、RELRO 与取证边界。
 
 ## 附录与自测
 

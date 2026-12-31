@@ -22,6 +22,12 @@ mvn -v   # 预期输出 Apache Maven 3.9.x 与当前绑定的 JDK 21 路径
 
 > **主流开发工具 / IDE**：推荐使用 **IntelliJ IDEA**（Community / Ultimate；配合 JDK，亦可用 VS Code），**勿用系统记事本编写代码**。
 
+#### 2026 构建基线：先锁 JDK，再谈 Maven / Gradle
+
+构建工具的第一基线不是插件版本，而是“用哪个 JDK 编译、在哪个 JDK 上测试、产物面向哪个字节码版本”。2026 年建议以 **JDK 21 LTS** 作为教学与多数项目主线，新项目评估 **Java 25 LTS**；企业老工程仍可保留 JDK 8/11/17，但要在 `pom.xml`、Gradle toolchain 与 CI 镜像中明确锁定，不能依赖某台机器碰巧安装的默认 Java。
+
+Maven 3.9.x 与 Gradle 8.x/后续稳定版的具体小版本、插件兼容矩阵以 Apache Maven 与 Gradle 官方发布说明为准；本课不写死无法核实的补丁号。Maven 可用 `maven.compiler.release`，Gradle 优先用 Java toolchain，把编译、测试和发布使用的 JDK 统一起来。验证时执行 `./mvnw -v` 或 `./gradlew -version`，输出应同时出现预期 JDK 与构建工具版本；如果 CI 与本机不一致，先修工具链，再排查业务代码。日期格式化示例使用 `DateTimeFormatter`，旧 `SimpleDateFormat` 不要进入共享构建脚本或并发代码。
+
 ### 第 2 课 `【核心必学】` 依赖坐标三要素：`groupId : artifactId : version`
 
 全球 Maven Central 仓库里躺着上千万个开源组件，构建工具怎么精准定位到你要的那一个？靠的就是快递寄件式的**三维坐标（简称 GAV）**：**`groupId`** 是组织域名倒写（相当于“公司地址”，如 `com.fasterxml.jackson.core`）；**`artifactId`** 是具体产品名（相当于“商品名”，如 `jackson-databind`）；**`version`** 是精确版本号（相当于“生产批次”，如 `2.18.2`）。填对这三个坐标，全世界任何一台联网电脑拉下来的都是二进制逐字节一模一样的包。
@@ -515,7 +521,8 @@ tasks.named<Test>("test") {  // 必须写泛型：告诉编译器这个任务的
     useJUnitPlatform()       // 同上，启用 JUnit 5
 }
 
-val buildStamp = java.text.SimpleDateFormat("yyyyMMdd").format(java.util.Date())  // 强类型：val + 显式 Java API
+val buildStamp = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd")
+    .format(java.time.LocalDate.now())  // 不把线程不安全的旧 SimpleDateFormat 放进共享构建逻辑
 
 tasks.register("hello") {
     doLast {

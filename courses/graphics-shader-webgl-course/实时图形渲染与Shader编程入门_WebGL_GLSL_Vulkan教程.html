@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dev_gfx_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -144,6 +144,8 @@
 })();
 </script>
 </div>
+<p>片元着色器对屏幕上的每个片段计算颜色，输入常见有 <code>gl_FragCoord</code>、插值后的 UV、法线和 uniform，输出 RGBA。先做一个矩形，用 <code>uv</code> 画横竖条纹，再试 <code>sin(uv.x*20 + time)</code> 的波纹；时间只作为 uniform 传入，不要把 <code>Date.now()</code> 写在 shader 里。<code>smoothstep</code> 适合做平滑边缘，<code>step</code> 是硬切换，<code>fract</code> 能制造重复；所有效果都从归一化坐标和明确边界开始。</p>
+<p>SDF 用距离描述形状，例如圆是“点到圆心的距离减半径”，<code>smoothstep(edge, edge+width, dist)</code> 可得到抗锯齿边缘；组合多个 SDF 可用 <code>min</code> 拼并集、<code>max</code> 做交集。调参时先固定画布宽高比，否则圆会变椭圆；移动端限制循环次数、避免每像素大循环和昂贵除法。验收应在不同 DPI、缩放和浏览器下看边缘是否闪烁。错误做法是复制一段“炫酷代码”却不知道坐标范围、精度和成本，结果一换尺寸就花屏或发热。</p>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 GLSL 核心思维：不要写“我怎么画一条线”，要问“这个像素该是什么颜色？”"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> <code>GLSL</code> 核心思维：不要写“我怎么画一条线”，要问“这个像素该是什么颜色？”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>思维大转弯</strong>：学 Canvas 2D 时你是拿一支画笔从 <code>(0,0)</code> 画到 <code>(100,100)</code>（串行思维）；写 Shader 时，GPU 同时雇了 <strong>200 万个互不相识的小画工</strong>（每个像素一个），他们拿到的唯一信息是“我站在屏幕哪个坐标 <code>uv</code> + 当前是第几秒 <code>u_time</code>”，每个人只负责回答一个问题：<strong>“我脚下这个点该涂什么 RGB 颜色？”</strong></li><li><strong>归一化坐标 <code>uv</code></strong>：把像素坐标除以分辨率映射到 <code>[0.0, 1.0]</code>，这样不管 1080P 还是 4K 屏幕效果完全一致（画正圆时别忘了乘上宽高比 <code>aspect</code> 修正拉伸）。</li></ul>
@@ -163,10 +165,14 @@
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 深度测试（Z-Buffer）、透明混合与渲染顺序"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 深度测试（Z-Buffer）、透明混合与渲染顺序</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>深度缓冲（Z-Buffer）</strong>：屏幕每个像素背后都配一张“最近距离登记表”。不透明物体渲染时，先比较新像素是否比登记表更近，被挡住的直接扔掉——所以<strong>不透明物体怎么乱序画都不会穿帮</strong>，甚至推荐从近到远画省下被遮挡像素的算力！</li><li><strong>半透明混合大坑</strong>：玻璃/烟雾需要透过自己看到后面的背景，<strong>必须关闭深度写入（<code>depthMask(false)</code>）并按从远到近严格排序渲染</strong>，否则先画的近处玻璃会把远处物体误判为“已被挡住”直接吃掉！</li></ul>
+<p>深度测试决定同一像素的多个片段谁最终可见：片元深度小于深度缓冲中的值时通过并写入，透明物体通常不写深度且需要从后往前排序。WebGL 中先画不透明物建立 Z-Buffer，再按距离画半透明；若先画半透明再画不透明，后面的不透明会盖住正确颜色。深度测试可以关闭或改比较函数，但那是特殊效果，不是解决遮挡错误的万能开关。</p>
+<p>透明度常见陷阱有 premultiplied alpha、颜色空间、排序振荡和深度写入。玻璃、烟雾、粒子彼此穿插时，按物体中心排序并不精确，极端情况可用 OIT 或近似方案，但要接受成本。验收用两个前后物体加一个半透明面，旋转相机和改变相机近远平面，检查穿模、闪烁、边缘黑边；同时看 Z-fighting 是否由两个共面物体或深度精度造成。错误做法是把 <code>depthTest=false</code> 加给所有粒子，结果塔、墙和角色都失去前后关系。</p>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 点积算明暗（Lambert 漫反射）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 点积算明暗（Lambert 漫反射）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <blockquote class="callout callout-tip"><strong>大白话类比</strong>：拿手电筒照一块木板——光束<strong>垂直直射</strong>板面时最亮，<strong>斜着擦过去</strong>时变暗，<strong>照在背面</strong>时全黑。</blockquote>
 <ul><li><strong>一行核心数学</strong>：把表面朝向单位向量 <code>N</code>（法线）和指向光源的单位向量 <code>L</code> 做点积：<code>float diff = max(dot(N, L), 0.0);</code>——正对着就是 <code>1.0</code>，垂直擦边就是 <code>0.0</code>，背面被 <code>max(..., 0.0)</code> 截断为 <code>0.0</code>，再加上一点点环境光 <code>ambient</code> 防暗部死黑。</li></ul>
+<p>Lambert 漫反射描述粗糙表面把光散射到各方向：<code>max(dot(N, L), 0)</code> 表示表面法线 N 与指向光源方向 L 的夹角余弦，越正对照越亮。N 和 L 必须先在同一坐标空间，通常把法线变换到世界/视图空间后归一化；若模型没有法线，点积会像随机亮斑。环境项加一个小常数可避免背光面全黑，但不要用它掩盖错误法线。法线贴图改变的是着色法线，不是几何轮廓。</p>
+<p>实现时先画球体和平面，用方向光从左上扫到右下，检查亮面是否随法线连续移动；再换点光源，比较 L 是否随片元位置变化。线性空间计算光照，输出前做适合管线的色彩转换，别在 sRGB 纹理上继续按线性数值硬算。验收用固定相机截取几个光照角度，并检查背光、掠射角和法线贴图方向。错误做法是把 dot 结果不 clamp 导致负光、混淆法线与视线方向，或用高光纹理替代漫反射；应先让基础能量守恒和方向正确。 若表面有非均匀缩放，法线需用逆转置矩阵变换，否则球体旋转后明暗会出现方向性扭曲。</p>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 高光反射与菲涅尔效应（玻璃/水面边缘更亮）"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 高光反射与菲涅尔效应（玻璃/水面边缘更亮）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>高光（Specular / Blinn-Phong）</strong>：计算视线方向与光线方向的半程向量 <code>H = normalize(L + V)</code>，用 <code>pow(max(dot(N, H), 0.0), shininess)</code> 控制高光点大小——金属/瓷器指数大（高光锐利），木头指数小（高光发散）。</li><li><strong>菲涅尔效应（Fresnel）</strong>：低头垂直看池塘能看清池底鹅卵石，斜着望向远处湖面却像一面耀眼的镜子！几乎所有真实材质在掠射角边缘都会反射变强，用 <code>pow(1.0 - max(dot(N, V), 0.0), 5.0)</code>（Schlick 近似）就能立刻让 3D 球体、玻璃和角色轮廓拥有高级边缘光。</li></ul>
@@ -183,6 +189,8 @@
 <section class="stage-banner" id="stage-3"><h2>阶段三：进阶：跨界应用与图形调试（第 12–17 课）</h2></section>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 Overdraw 过度绘制与移动端发热杀手"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> <code>Overdraw</code> 过度绘制与移动端发热杀手</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>什么是 Overdraw</strong>：同一颗屏幕像素在一帧内被先后重画了 8–10 遍（常见于全屏叠多层半透明粒子特效、大面积带透明通道的 UI 弹窗、毛玻璃模糊层）。</li><li><strong>为什么手机发烫掉帧</strong>：移动端 GPU 内存带宽远小于桌面显卡，大量无用片元反复读写帧缓冲会瞬间拉满功耗。优化招数：及时剔除透明空白区域（紧贴轮廓网格）、控制粒子叠加层数、能用半分辨率算模糊就绝不跑全屏 4K 模糊。</li></ul>
+<p>Overdraw 是同一屏幕像素被多次着色，透明层、粒子、UI 叠加、全屏后处理和天空盒最容易造成。手机上多画几层全屏 alpha 会让 GPU 带宽和发热上来，即使每层 Shader 很简单。用浏览器/GPU 调试工具查看过度绘制热图，或逐个关闭层比较帧时间；先移除看不见的粒子、裁掉屏幕外物体、合并同材质、缩小透明面积，再谈更复杂的排序。</p>
+<p>优化要区分填充率和顶点/提交开销：大量小物体可能卡 CPU，全屏透明层更卡像素填充。透明粒子可用软粒子、图集和深度 fade，但要多一次深度采样；UI 可以用离屏缓存整片静态背景，动态内容再叠。验收在同一场景和分辨率记录帧时间、overdraw 图层数与温度，不让画质靠“看起来差不多”决定。错误做法是把所有 Sprite 强制合批却保留巨大透明贴图，GPU 仍然每像素处理空区域；应裁剪透明边和资源尺寸。 排序稀疏透明层时还要避免与不透明深度冲突，先按材质和空间分桶，再检查相机穿过粒子时是否突然变暗。</p>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 纹理采样、Mipmap 与闪烁摩尔纹"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 纹理采样、<code>Mipmap</code> 与闪烁摩尔纹</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>为什么远处的网格地板会疯狂闪烁噪点</strong>：一张 2048×2048 的高清贴图缩到远处只占 20×20 像素时，相邻两像素采样跨度过大产生严重混叠（Aliasing / 摩尔纹），且 GPU 纹理缓存疯狂失效。</li><li><strong>一键神招 <code>Mipmap</code></strong>：提前把贴图按 <code>1/2 → 1/4 → 1/8</code> 缩好一整套金字塔（只多占 33% 显存），远处自动采小图，既彻底消灭闪烁又大幅提升帧率！移动端记得配合压缩纹理（ASTC / ETC2）降显存占用。</li></ul>
@@ -196,9 +204,13 @@
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 2D UI 滤镜与“液态玻璃 / 极光背景”原理"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 2D UI 滤镜与“液态玻璃 / 极光背景”原理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
 <p>别以为 Shader 只能做 3D 游戏！现代旗舰 App、车载智能座舱 HMI 与极光动效全靠 2D 片元特效：</p>
 <ul><li><strong>极光流光背景</strong>：3–4 个随 <code>u_time</code> 缓慢游走的柔边径向圆（<code>smoothstep</code> 衰减）叠加色相混合；</li><li><strong>液态玻璃质感</strong>：底层做轻量双边/高斯模糊 + 表面叠加微弱 <code>Fresnel</code> 边缘高光 + 极细高频颗粒噪点防色带（Color Banding）。</li></ul>
+<p>液态玻璃、极光、模糊卡片本质上多是“采样背景 + 扰动/混合 + 边缘高光”：先把背景纹理或离屏渲染结果作为输入，用低分辨率模糊、多个不同频率噪声或轻微 UV 偏移制造流动，再叠半透明和边缘。WebGL 不能像桌面后期那样随意跨页面读取任意 DOM，通常需要把场景画到 FBO、整页截图或由应用生成背景纹理；CSS 的 <code>backdrop-filter</code> 则由浏览器合成，成本和兼容性也不同。</p>
+<p>视觉上要克制：噪声随时间大幅变化会干扰阅读，模糊和透明会降低文字对比；玻璃卡片的核心是层次与可读性，不是把所有元素都做成发光。为低端设备提供降级：静态渐变、模糊强度降低、关闭动画或减少 FBO 分辨率。验收在亮/暗背景、滚动内容、低端手机、系统降低动态效果设置下看对比度和帧率。错误做法是每帧多次全屏采样、把文本也混进低频模糊，或只测桌面独显；应先保证内容可读，再让装饰退居其次。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 噪声函数（Value / Perlin / Simplex / fBm）"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 噪声函数（Value / Perlin / Simplex / fBm）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>为什么 <code>rand()</code> 只能画出雪花电视噪点</strong>：纯白噪声相邻像素毫无关联；自然界的云朵、火焰、海浪、大理石纹都是<strong>连续平滑的随机起伏</strong>——这就是 <strong>Perlin / Simplex 梯度噪声</strong> 的魔力。</li><li><strong>分形布朗运动（fBm）</strong>：把同一个噪声函数按“频率翻倍、振幅减半”叠加 4–6 层（类似给大山轮廓加上小山坡再添上碎石头纹理），30 行 GLSL 就能凭空生成逼真动态云海与奇幻地形！</li></ul>
+<p>噪声是给规则网格注入可控随机：Value Noise 在格点随机、位置插值；Perlin/Simplex 用梯度点积获得更自然的山形，Simplex 在高维计算通常更省；fBm 把多个频率逐层叠加，低频决定大陆轮廓，高频提供细节。实现时同一输入和 seed 必须给同一纹理，网格坐标、哈希和插值要清楚；若看到明显方块、接缝或闪烁，多半是插值不连续、整数精度或时间扰动太大。</p>
+<p>做云、地形、火焰和水波前先确定尺度与频率预算：<code>fbm(p*2.0)</code> 八度只是起点，每增加一层大约多一次采样，移动端要限制 octave 或预烘焙。噪声不是物理模拟，水面仍需方向、法线和时间一致性。验收用固定 seed 生成多张不同频率图，检查平铺接缝、极值、重复图案和帧率；再在目标材质里看运动是否抖。错误做法是每片元无约束循环几十层、用 <code>random()</code> 导致相邻像素闪白，或把低频纹理放大到明显像素块。</p>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 调试技巧：把中间变量映射为 RGB 输出"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 调试技巧：把中间变量映射为 RGB 输出</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
 <p>GPU 里没有 <code>console.log()</code> 和断点单步！老手 10 秒抓 Bug 的独门秘籍是<strong>色彩可视化调试</strong>：</p>
@@ -207,9 +219,13 @@
 <section class="stage-banner" id="stage-4"><h2>阶段四：深入：SDF、噪声、VFX 与线性色彩（第 18–23 课）</h2></section>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 Compute Shader（通用 GPU 计算直觉）"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> Compute Shader（通用 GPU 计算直觉）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>跳出画三角形的框框</strong>：Compute Shader 允许你直接调度成千上万个 GPU 线程读写通用数组缓冲，不再受顶点/片元管线限制。</li><li><strong>高频落地</strong>：十万颗带碰撞物理的火花粒子更新、实时图像直方图均衡/模糊后处理、游戏海量草丛视锥剔除（GPU-Driven Rendering）以及端侧轻量神经网络算子加速。</li></ul>
+<p>严格说 WebGL 着色器管线没有通用计算入口，WebGPU 才提供 compute shader；WebGL2 的 Transform Feedback 可以捕获顶点阶段输出做有限 GPGPU，通用并行计算常用“把数据放进纹理、渲染到 FBO、片元着色器计算”的 hack。理解 compute 时先掌握线程组、共享内存、全局内存和 barrier：工作项并行写输出，组内同步不能乱序，竞态会产生不确定结果。不要把 GPU 想成一千个完全独立 CPU 线程。</p>
+<p>选型先看任务：图像卷积、粒子位置、矩阵运算适合 GPU；分支复杂、数据依赖强、结果要频繁回 CPU 的任务可能不值得。上传/回读会同步等待并消耗带宽，移动端还要警惕超时。验收用相同输入与 CPU 参考结果比对误差、时间和功耗，检查越界组、工作组大小和设备限制。错误做法是把 WebGL2 fragment GPGPU 称为“原生 compute”、在 shader 里做不可控原子写或每帧读回，导致浏览器卡顿；应明确 API 能力，先做小规模正确性验证。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="career" data-title="第 19 课 技术美术（TA）与图形开发面试核心"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-career">【求职考证】</span> 技术美术（TA）与图形开发面试核心</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>图形基础必问</strong>：渲染管线各阶段职责、MVP 矩阵推导、点积算 Lambert 与叉积求法线、Z-Buffer 与透明物体排序原因、Mipmap 与各向异性过滤。</li><li><strong>性能优化必问</strong>：如何定位 CPU 瓶颈（Draw Call 过高）vs GPU 瓶颈（Overdraw / 带宽 / 复杂片元 ALU），如何用 <strong>RenderDoc / Spector.js</strong> 抓帧排查黑屏或掉帧。</li></ul>
+<p>技术美术面试常从“画面为什么坏/慢”出发：顶点、三角形、纹理、帧缓冲、透明排序、阴影、PBR、色彩空间和 GPU/CPU 瓶颈。准备一个可讲透的项目，画一张从资源到屏幕的管线图，说明自己改了哪个阶段、用什么工具定位、结果多少。图形开发还会问矩阵变换、投影、法线变换、光栅化、Z-Buffer、采样和浮点精度；回答时先说假设，再推导，不背孤立公式。</p>
+<p>作品集应包含可复现实验和取舍：例如一片水体如何从 CPU 顶点动画到法线贴图，移动端如何降分辨率，透明排序如何避免错误。面试官追问“为什么不用另一种方案”时，比较质量、成本、平台和实现复杂度；如果只是跟教程做，坦诚说明哪部分独立完成。验收用五分钟白板讲清一个效果，再用五分钟从抓帧或统计解释一个瓶颈。错误做法是堆术语和炫图，却说不清坐标系、采样成本、资源格式或性能数字；可靠答案要让对方能沿链路复现你的判断。</p>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 在上方实验台观察并推导 3 种片元公式"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 在上方实验台观察并推导 3 种片元公式</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
 <p>结合第 2 课互动实验台与附录 C 模板，亲手推导并验算这 3 行核心片元代码：</p>
@@ -224,11 +240,15 @@
 <ol><li>梯度噪声用格点梯度与方向向量决定振幅，Simplex 降低高维网格维度</li><li>FBM 把多个频率翻倍、振幅衰减的噪声相加，常用于云、山、木纹和高度场</li><li>八度越多细节越多但成本越高，要按移动端预算裁剪</li></ol>
 <p><strong>实操</strong>：实现三到四个八度的 FBM 高度图，记录每增加一层的细节与估算采样/指令成本，并给低质量版本。</p>
 <p><strong>常见误区</strong>：盲目堆 8 个八度再加循环，片元成本爆炸；把 FBM 结果直接当颜色不 remap，低对比度纹理看起来像脏灰。</p>
+<p>程序化噪声的质量取决于频率、振幅、插值和种子。梯度噪声为每个格点生成方向向量，通过点积和插值得到连续场；Perlin 常见于二维/三维，Simplex 在更高维度用单纯形格并避免部分人工方向。fBm 将 <code>amplitude *= gain</code>、<code>frequency *= lacunarity</code> 逐层叠加，gain 常取 0.5、lacunarity 常取 2，但不是固定答案：峡谷需要更锐利细节，云需要更柔和平滑。不同实现可能坐标和尺度不同，别只按截图抄公式。</p>
+<p>实现后检查连续性和一致性：相邻像素不应突然跳变；平移一个周期后应能平铺，或明确不做无缝；八度数量与屏幕像素覆盖相关，远处高频会闪烁。可在 CPU 预计算小纹理并做缓存，但要保留 seed 与版本，改算法后缓存失效。验收用平面法线可视化、梯度大小和性能压力看结果。错误做法是每层都重复昂贵哈希、让时间参数无限放大造成精度漂移，或把噪声当真实地形物理；应把用途、范围和预算写进材质参数。</p>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课 Cel Shading 卡通渲染：连续光照如何变成可控色阶"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-plus">【进阶精通】</span> Cel Shading 卡通渲染：连续光照如何变成可控色阶</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>卡通渲染用离散化的 N·L 光照、阶跃/平滑阶跃阈值、轮廓线和少量高光控制画面层次</li><li>阈值要按材质与场景亮度调，硬边可用抗锯齿宽度减少锯齿</li><li>阴影色不等于简单乘黑，需要保持色相与可读性</li></ol>
 <p><strong>实操</strong>：对球体和角色头部做三阶卡通光照，加入阈值、过渡宽度与阴影色参数，并对比平滑 PBR 的材质辨识度。</p>
 <p><strong>常见误区</strong>：只写 step 得到锯齿，角色边缘与阴影脏乱；把全场景统一两阶，金属和皮肤失去材质差异。</p>
+<p>Cel Shading 把连续 N·L 分成几档：先算漫反射强度，再用 <code>smoothstep</code> 或阈值函数得到两到三个色带，乘以基础色；轮廓线可用法线与视线点积或膨胀法生成，但线宽会随距离和分辨率变化。只做色阶不是全部，阴影色、受光方向、边缘高光和表情仍决定可读性。角色在旋转时若色带大面积跳变，可加很窄的平滑边或调整阈值，不要直接把采样点抖动当风格。</p>
+<p>卡通渲染可按目标风格选择硬阴影、屏幕空间线或几何描边，各有成本与瑕疵；硬边在高分辨率会锯齿，屏幕空间法线边缘会漏掉平滑曲面。验收在低分辨率、缩放、远近和动画中观察线宽与色阶，并模拟移动端性能。错误做法是只用 <code>floor()</code> 粗暴量化颜色导致噪点、轮廓法线没有归一化、或把所有物体统一阈值而不考虑材质。合格结果是光照方向清楚、层次稳定，而不是画面像坏掉的八位色。 描边颜色与粗细应随距离和画质档调整，角色背光时仍要保持轮廓可辨，不能只对正面模型截图验收。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段五：精通：移动端预算、工程化与作品集（第 24–28 课）</h2></section>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课 水面涟漪：法线扰动、反射与透明边界"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-plus">【进阶精通】</span> 水面涟漪：法线扰动、反射与透明边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
@@ -242,6 +262,8 @@
 <ol><li>溶解用噪声阈值裁剪或透明，边缘可加发光带与方向偏置</li><li>扫光用沿空间方向的移动带控制高光和遮罩</li><li>命中闪白通常是短暂提高亮部而非覆盖所有材质</li></ol>
 <p><strong>实操</strong>：做一个带“进度、边缘宽度、方向、闪白强度”的溶解扫光 Shader，记录关闭效果、连续触发和超时恢复三条路径。</p>
 <p><strong>常见误区</strong>：discard 大量使用破坏 early-z，全屏层叠让手机发热；闪白覆盖整屏且无法关闭，连续触发造成光敏不适。</p>
+<p>溶解常用噪声与阈值比较，扫光常用移动条带或渐变遮罩，命中闪光则是在短暂时间窗口叠加高亮/边缘色并衰减。三者都可由一个统一的“效果控制量”驱动：生命周期、方向、硬度、颜色和强度。溶解要做 alpha clip 或 discard 时注意阴影/深度与移动端性能，扫光贴图应与 UV 方向一致，命中闪光的颜色要先在 HDR/线性空间里混合再做输出转换，避免过曝发白。</p>
+<p>多个效果叠加时要控制优先级和包络：命中先闪后淡出，不要无限自发光；溶解可产生边缘色但别把整个模型染白；扫光在暂停时是否继续由设计决定。验收录制短片段，在正常、低画质和色弱模式下看效果是否遮挡关键反馈，并用抓帧测透明和采样成本。错误做法是把所有效果都加到透明粒子上、每帧生成新材质实例造成 GC/Shader 变体，或让闪光持续到玩家眼疲劳；应复用材质参数并设明确生命周期。 效果触发频率也要受战斗节奏约束，连续命中可合并亮度而不叠加无限层，既保留反馈又避免画面噪声压过动作前摇。</p>
 </div></article>
 <article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="plus" data-title="第 26 课 线性光照与 sRGB 输出：忘记转换画面为什么会发灰"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-plus">【进阶精通】</span> 线性光照与 sRGB 输出：忘记转换画面为什么会发灰</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>纹理常以 sRGB 编码存储，光照、混合与线性插值应在合适的线性空间进行，最后再编码到显示器 sRGB</li><li>直接拿 sRGB 值做平方、衰减和颜色混合会让暗部过亮/发灰，贴图标记与 framebuffer 色彩空间必须匹配</li><li>gamma 2.2 是近似，不是所有系统的完整定义</li></ol>
@@ -338,16 +360,16 @@ except Exception as e: print(&#x27;CPU 1/0 -&gt;&#x27;,type(e).__name__,&#x27;�
 <p>先实现无效果基准平面，再加一个受控位移/颜色 shader，分别提供低配静态或简单节点版本。用同一相机与测试资源比较帧时间、绘制调用、内存和视觉差异，并注入 NaN/空纹理/上下文丢失。完成证据包括 shader 输入输出、版本与精度声明、边界条件、上下文恢复、扩展不可用回退、帧时间分布和输入资源许可；不能只给一张截图或最高帧率。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-344" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-403" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>写片段着色器 Shader <strong>少写 <code>if / else</code> 硬分支，多用 <code>mix / step / smoothstep / clamp</code></strong>（抗锯齿 + 避免 GPU warp 发散减速）。</li><li>调不出来黑屏别干瞪眼！<strong>把中间变量直接当颜色输出到 <code>gl_FragColor = vec4(uv, 0.0, 1.0)</code></strong>——用眼睛直接“print”调试 GPU 像素值，10 秒锁定 Bug！</li><li>WebGL 页面切换销毁必手动 <code>deleteBuffer / deleteTexture / deleteProgram</code>，别等浏览器爆出 <code>CONTEXT_LOST_WEBGL</code>。</li></ol>
-<h3 id="sec-7-349" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-7-408" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <blockquote class="callout">⚠️ 常见问题：片元着色器里写大循环或分支导致手机 GPU 发烫暴卡、忘做 <code>normalize</code> 或伽马/线性空间混算导致光照像塑料灰蒙蒙、WebGL 报 <code>context lost</code> 黑屏。排查顺序：① 打开 Spector.js 抓一帧看 DrawCall 与 Uniform 参数；② 查颜色空间统一（sRGB 贴图转线性算光照再输出 sRGB）；③ 复杂计算尽量移到顶点着色器或贴图查表。</blockquote>
-<h3 id="sec-7-352" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-411" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Spector.js（浏览器插件，一键抓取任意网页 WebGL 每一步绘制状态）</li><li>Shadertoy（验证灵感片段与学习全球顶级大神数学技巧）</li><li>RenderDoc（抓帧逐像素回放调试）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：写 Shader 先从纯色 UV 渐变排错（红=U 绿=V）→ 用法线可视化快速定位朝向错 → 必监听 <code>webglcontextlost</code> 并做好释放。</blockquote>
-<h3 id="sec-7-360" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-419" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>sRGB</code></strong></td><td>Standard RGB</td><td>网页和普通屏幕最通用的标准色域</td></tr><tr><td><strong><code>WebGL</code></strong></td><td>Web Graphics Library</td><td>浏览器调显卡画 3D 的标准接口</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>WebGPU</code></strong></td><td>WebGPU</td><td>WebGL 的现代升级版，兼顾 3D 渲染和浏览器计算</td></tr><tr><td><strong><code>FPS</code></strong></td><td>Frames Per Second</td><td>每秒画面帧数：越高越顺滑（常见 30/60/120 帧）</td></tr><tr><td><strong><code>MVP</code></strong></td><td>Minimum Viable Product</td><td>最小可行产品：花最少成本先做出核心能用版本去验证</td></tr><tr><td><strong><code>HDR</code></strong></td><td>High Dynamic Range</td><td>高动态范围：亮处不过曝、暗处有细节的画面标准</td></tr><tr><td><strong><code>HMI</code></strong></td><td>Human-Machine Interface</td><td>工业设备上的触摸屏人机界面</td></tr><tr><td><strong><code>GPU</code></strong></td><td>Graphics Processing Unit</td><td>图形处理器（显卡），专管画面渲染、视频编解码和 AI 并行计算</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
-<h3 id="sec-7-376" class="sub-h3">精通级毕业验收项目与交付标准（实时图形渲染与 Shader 编程入门：WebGL / GLSL / Vulkan（28 课 + 2 附录））</h3>
+<h3 id="sec-7-435" class="sub-h3">精通级毕业验收项目与交付标准（实时图形渲染与 Shader 编程入门：WebGL / GLSL / Vulkan（28 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：完成一个渲染/Shader/联机同步演示并附帧耗时或丢包延迟测试对比数据。核心检验术语：<code>sRGB</code>、<code>WebGL</code>、<code>API</code>、<code>WebGPU</code>。</li><li><strong>安全与边界红线</strong>：严格做服务端权威校验防基础作弊，遵循跨端发布规范。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>开启图形校验层/抓帧工具无致命告警，弱网/高帧率下行为可预测</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>忽略 GPU 资源屏障或只在局域网 0 延迟测联机同步</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

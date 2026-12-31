@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("crv_eng_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -514,11 +514,15 @@ function buildCommit() {
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 架构评审边界：分级触发避免“全会或无会”"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> 架构评审边界：分级触发避免“全会或无会”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>变更等级</th><th>触发条件</th><th>所需评审层级</th></tr></thead><tbody><tr><td><strong>L1 常规改动</strong></td><td>单模块内部修复、样式、补单测</td><td>1 名同组工程师 PR 评审</td></tr><tr><td><strong>L2 跨模块/契约</strong></td><td>新增公共 API、改核心表字段、加依赖</td><td>模块负责人 + 消费方评审</td></tr><tr><td><strong>L3 高风险横切</strong></td><td>认证鉴权、支付资金、数据迁移、新中间件</td><td>RFC/ADR + 安全与平台代表评审</td></tr></tbody></table></div>
+<p>架构评审分级触发，避免“每个小改动都开大会”或“重大改动没人看”。可以定三档：轻量评审用于单模块、无跨服务契约、可快速回滚的改动，由模块 owner 在 PR 内看架构影响；标准评审用于新增外部依赖、数据库 schema、跨模块接口或性能敏感路径，要求写一页设计说明（背景、约束、方案、替代方案、风险、回滚），由相关 owner 异步评论；重大评审用于资金/权限/数据迁移、跨团队依赖或不可逆变更，需要同步会议和明确的决策记录。分级标准写进团队文档，不靠个人感觉。</p>
+<p>评审前准备比开会重要：作者先写清问题边界、非目标和容量假设，标出最需要别人挑战的两三个决策；评审者只聚焦架构风险，不把命名/格式拖进来。会议输出必须落到决策、负责人、截止时间和待验证假设，不接受“大家再想想”就散会。对紧急故障修复可先用轻量通道，但事后补架构复盘，检查是否留下长期债。验收产出是一张评审分级表和一份样例设计记录，证明小改动不被流程拖慢、大改动不会绕过关键评审。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 技术债登记与偿还：量化风险排优先级"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> 技术债登记与偿还：量化风险排优先级</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
 <p>用一张表把口头抱怨的“烂代码”转化为可排期工程风险：</p>
 <div class="table-wrap"><table><thead><tr><th>债务项</th><th>触发频率 / 故障风险</th><th>拖慢变更耗时</th><th>偿还动作</th><th>触发窗口</th></tr></thead><tbody><tr><td>结算模块无并发幂等索引</td><td>高（大促偶发双扣）</td><td>每次排障 4 小时</td><td>加唯一索引 + 兼容回滚开关</td><td>本迭代 P0</td></tr><tr><td>老报表服务依赖已停更库</td><td>低（无公网暴露）</td><td>每季度升版本受阻</td><td>迁移至新 SDK</td><td>下季度 20% 专项</td></tr></tbody></table></div>
 <p>每迭代预留固定比例（如 15%–20%）处理高影响债务，不做缺乏测试保护的大规模推倒重写。</p>
+<p>技术债登记不是吐槽清单，而是带影响和偿还条件的风险账。每条债写清位置、现象、为什么当时妥协、现在的影响（缺陷率、交付速度、安全/成本、人员依赖）、触发偿还的条件（例如并发到某阈值、第三方库 EOL、改动该模块时）、最小偿还方案和验证方式。不要把所有“代码不好看”都记成债；没有业务影响的风格问题交给格式化和团队约定，真正要管的是会阻碍变更、制造事故或增加不可接受成本的债。</p>
+<p>排优先级用“发生概率 × 影响 × 触达频率 ÷ 偿还成本”，并和产品一起决定何时还。偿还最好绑定在相关业务变更上，例如改支付模块时顺手拆掉重复校验，而不是单独停下所有需求做大重构；大债拆成可回滚的小步，每一步有测试和指标。定期检查债是否过时，已不用的模块直接归档而不是继续维护。验收产出是一张债务看板：负责人、触发条件、计划、验证指标和最近复核日期；错误做法是只记“以后重构”却不设触发点，或借还债之名做无边界重写。每季度要清理已失效的债务条目，避免看板只剩噪声。</p>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 跨团队交接与运行手册（Runbook）"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 跨团队交接与运行手册（Runbook）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
 <p>代码合入不等于交付完成。涉及线上服务的交接须含 <strong>1 页 Runbook</strong>：服务用途与依赖拓扑、核心监控面板与告警阈值、常见 3 类故障定位命令、一键降级/回滚步骤、值班升级联系人与<strong>受控密钥管理系统入口</strong>（严禁把密码明文写进交接文档）。用“新人按文档独立演练一次小故障排查”作为交接完成标准。</p>
@@ -538,6 +542,8 @@ function buildCommit() {
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课 异步与远程评审礼仪"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-plus">【进阶精通】</span> 异步与远程评审礼仪</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
 <p>跨时区协作时，在最终 Review 留言开头给出 5 行总结，避免作者猜语气：<strong>① 总体结论</strong>（Approve / Request Changes / Comment）；<strong>② 阻断项清单</strong>（链接到行号）；<strong>③ 非阻断建议</strong>；<strong>④ 待异步确认的上下文问题</strong>；<strong>⑤ 下一步动作</strong>（如“改完 <code>idempotency_key</code> 校验后可直接合并，无需再次等我起床”）。</p>
+<p>异步和远程评审的核心是“上下文完整、反馈可行动、节奏可预期”。作者发 PR 时写清背景、目标、非目标、验证方式、风险、截图和需要评审者重点看的文件/决策；改动大时先发设计摘要或录 3 分钟讲解，不要只丢一个链接说“PTAL”。评审者按优先级给意见：阻断是正确性/安全/数据风险，建议是性能和可维护性，nit 是命名/格式；每条意见说明原因和可选方案，尽量给代码建议或测试用例，避免“这里不太好”这种让人猜的反馈。</p>
+<p>远程协作要尊重时区和响应窗口：设定团队可接受的首次响应时间，紧急问题电话/即时消息，异步问题用评论线程；不要连续 @ 或跨时区深夜催。作者对意见逐条回复，说明已改、为什么暂不改或提出替代；有分歧时用数据、最小复现或短会解决，不把争论拖成几十条线程。评审通过后补一条总结，记录关键决策和遗留项。验收产出是一份 PR 沟通样例：背景、优先级意见、作者回复、决策和后续任务，证明远程协作也能留下可追溯的工程判断。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段五｜精通（第 22–26 课）</h2></section>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 评审容量与 CODEOWNERS：避免单点瓶颈"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-plus">【进阶精通】</span> 评审容量与 <code>CODEOWNERS</code>：避免单点瓶颈</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
@@ -589,6 +595,9 @@ jobs:
 <article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="plus" data-title="第 26 课 质量度量与反指标（避免数字表演）"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-plus">【进阶精通】</span> 质量度量与反指标（避免数字表演）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
 <p>采用 DORA 工程效能框架结合反指标平衡质量与速度，<strong>指标仅用于团队复盘改进，严禁用于个人绩效排名</strong>：</p>
 <div class="table-wrap"><table><thead><tr><th>健康领先指标</th><th>度量目的</th><th>禁止使用的个人考核指标（会导致刷量）</th></tr></thead><tbody><tr><td><strong>变更前置时间（PR 开到合入）</strong></td><td>发现评审与流水线等待瓶颈</td><td>按每日提交数 / 代码行数考核</td></tr><tr><td><strong>变更失败率 &amp; MTTR</strong></td><td>衡量发布稳定性与止血速度</td><td>按提 PR 评论条数或挑错数考核</td></tr><tr><td><strong>小 PR 占比（≤400 行）</strong></td><td>鼓励拆分与降低评审认知负荷</td><td>按“找到 Bug 数”惩罚开发作者</td></tr></tbody></table></div>
+<p>质量度量要避免数字表演。代码评审可以看“评审响应时长、缺陷在哪个阶段被发现、返工率、PR 大小、关键路径的测试覆盖和变更失败率”，但不要按评论条数、代码行数或“发现 Bug 数”给个人排名，否则会制造刷评论、拆小问题或故意不给通过。指标要说明口径、样本量和反指标，例如缩短评审时长可能以漏掉风险为代价，就要同时看线上回归和评审逃逸。</p>
+<p>度量用于改进流程而不是评价个人。每月抽样复盘：哪些问题本来能在设计/测试阶段发现、哪类 PR 经常返工、哪些模块长期缺 owner、评审是否被少数人瓶颈。针对原因调整 PR 模板、拆分策略、CI 检查或分工，而不是发一张排行榜。对数据异常先检查口径和样本，公开讨论指标被钻空子的风险。验收产出是一页质量仪表盘：指标、口径、趋势、反指标、采取的行动和效果；错误做法是把评论数、提交行数当生产力，最后大家只做容易变好看的表面工作。所有指标都要能回到真实缺陷或交付结果，不能只展示好看的变化。</p>
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/taskhub-fullstack/README.md">taskhub-fullstack</a> 可直接运行。建议动手：审查鉴权、错误码、密钥管理与测试缺口并写清改动依据。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="附录 A：PR/MR 检查表与 Conventional Commits 速查"><div class="lesson-head"><h3 class="lesson-title">附录 A：PR/MR 检查表与 Conventional Commits 速查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
@@ -655,16 +664,16 @@ jobs:
 <h5 class="sub-h5">最小实践闭环：把 600 行改成可审查的一组</h5>
 <p>虚构一个订单状态修改，把提取纯函数、加唯一约束、迁移和 UI 文案拆成有依赖顺序的小提交，每个提交可编译且说明为何。为并发重复请求写一个失败用例，在修后转绿；同时列出权限、回滚与日志脱敏检查。完成证据包括审查清单、作者与 reviewer 的一次往返、阻塞项验证、机器检查、被否决建议及理由、合并前最终 diff 和回滚方法。目标是让陌生人能在十五分钟内理解改动及风险，不是让评论数量很多。</p>
 </div></article>
-<h3 id="sec-6-572" class="sub-h3">实战要点与随身工具箱</h3>
+<h3 id="sec-6-594" class="sub-h3">实战要点与随身工具箱</h3>
 <h4 class="sub-h4">一、评审先找“会伤到谁”，再谈代码好不好看</h4>
 <p>拿到 PR 先读说明与范围，确认谁依赖这条路径、坏了有什么后果、有哪些验证证据；再沿输入、权限、状态机、并发与清理逐层核查。格式交由工具，人聚焦风险。</p>
 <h4 class="sub-h4">二、分支和版本都是对外承诺</h4>
 <p>短分支依赖随时可发布的自动化门禁与开关；发布分支解决多版本兼容但增加合并成本。版本号与迁移说明直接面向消费者，遇到事故先靠开关或回滚恢复用户，再深挖根因。</p>
 <h4 class="sub-h4">三、协作改进看数据不看人头</h4>
 <p>持续追踪变更前置时间、变更失败率与小 PR 占比，拒绝个人刷量考核；每月复盘 2–3 个真实 PR 与事故，把教训固化进模板、CI 门禁与 ADR 文档中。</p>
-<h3 id="sec-6-584" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-606" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>PR</code></strong></td><td>Pull Request</td><td>合并请求：提交代码前请队友审查改动再合入主分支</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>MR</code></strong></td><td>Merge Request</td><td>合并请求（GitLab 里的 PR）</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>XSS</code></strong></td><td>Cross-Site Scripting</td><td>跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作</td></tr><tr><td><strong><code>SSH</code></strong></td><td>Secure Shell</td><td>加密远程登录协议，运维安全连进 Linux 服务器敲命令</td></tr><tr><td><strong><code>SLA</code></strong></td><td>Service Level Agreement</td><td>对外承诺的服务可用率合同（如 <code>99.9%</code>）</td></tr><tr><td><strong><code>MTTR</code></strong></td><td>Mean Time To Repair</td><td>平均故障恢复时间：出事到修好平均多久</td></tr><tr><td><strong><code>LRU</code></strong></td><td>Least Recently Used</td><td>最近最少使用缓存淘汰策略</td></tr><tr><td><strong><code>CSV</code></strong></td><td>Comma-Separated Values</td><td>逗号分隔纯文本表格，Excel 和代码都能直接读写</td></tr><tr><td><strong><code>SQL</code></strong></td><td>Structured Query Language</td><td>结构化查询语言：跟关系型数据库查数改数的通用语言</td></tr><tr><td><strong><code>Git</code></strong></td><td>Git</td><td>分布式版本控制工具：记录代码历史、支持分支协作和回滚</td></tr></tbody></table></div>
-<h3 id="sec-6-604" class="sub-h3">精通级毕业验收项目与交付标准（代码评审、分支策略、语义化版本与 ADR：高质量工程协作（26 课 + 3 附录））</h3>
+<h3 id="sec-6-626" class="sub-h3">精通级毕业验收项目与交付标准（代码评审、分支策略、语义化版本与 ADR：高质量工程协作（26 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：搭建一条包含回归用例、报告输出与失败截图/日志归档的自动化验证流程。核心检验术语：<code>PR</code>、<code>SDK</code>、<code>API</code>、<code>MR</code>。</li><li><strong>安全与边界红线</strong>：版本控制禁提交密钥与大临时产物，留清 README 复现步骤。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>能稳定区分“真实业务缺陷”与“脆弱用例/环境抖动”</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>盲目堆一堆依赖固定 <code>sleep</code> 的脆测试，失败了没人信</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

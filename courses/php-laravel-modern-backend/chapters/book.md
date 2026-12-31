@@ -30,6 +30,12 @@ Fiber 提供协作式并发基础：Fiber 可以在代码中挂起与恢复，�
 
 > **主流开发工具 / IDE**：推荐使用 **PhpStorm** 或 **VS Code（Intelephense 扩展）**，**勿用系统记事本编写代码**。
 
+#### 2026 PHP / Laravel 基线：8.4–8.5 与 Laravel 12–13
+
+2026 年新项目的 PHP 主线看 **PHP 8.4 / 8.5**，框架主线看 **Laravel 12 / 13**；具体补丁版本、PHP 扩展兼容和 Laravel 小版本支持窗口以 php.net 与 laravel.com 官方发布说明为准。还在 PHP 8.1/8.2 或更早版本的老项目，先核对官方安全支持状态和 Composer 依赖约束，再按测试、部署、回滚三步升级，不能直接在生产把 `composer update` 当成迁移。
+
+PHP 8.4/8.5 项目要同时检查类型、属性、错误处理和扩展：`declare(strict_types=1)`、枚举、只读属性与新的标准库行为都可能影响第三方包；Laravel 12/13 则要对齐 PHP 最低版本、Symfony 组件、队列、Octane/FrankenPHP 与数据库迁移。建议用 `composer validate`、`composer audit`、`php -v`、`php artisan test` 和一次从干净镜像构建作为验收；生产保留 PHP-FPM/Nginx 或 Octane 的兼容配置，不能只在一台开发机升级。部署前把配置缓存、迁移、队列 Worker 和回滚顺序演练一遍，版本基线才算落地。
+
 ### 第 2 课 `【零基础必修】` Composer 与 PSR-4：自动加载和版本锁是工程地基
 
 Composer 管理 PHP 依赖，`composer.json` 声明包与脚本，`composer.lock` 锁定实际版本。部署时用 `composer install --no-dev` 之类命令按锁文件安装，不要在生产执行 `composer update` 临时碰运气；更新依赖应在开发或 CI 完成，检查变更说明、PHP 版本约束与安全公告。Composer 脚本能执行代码，生产可按环境禁用不必要脚本并采用可信镜像。

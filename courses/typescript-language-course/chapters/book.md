@@ -109,6 +109,12 @@ npx tsc --noEmit
 
 **易踩坑**：关闭 `strict` 虽然初期少看红线，但后续补齐时会一次性涌出成百上千处空值隐患；改完公共类型后若未跑 `npx tsc --noEmit`，其他未打开文件里的报错会直接阻断构建。
 
+#### 2026 TypeScript 6/7 演进线与编译器锁定
+
+TypeScript 5.x 已成为长期使用基线，2026 年还要关注 **TypeScript 6 与 TypeScript 7** 的演进：官方路线会把编译器与语言服务性能、模块解析和配置兼容作为重点，但具体新特性、默认开关和发布状态变化很快，必须以 typescriptlang.org 的 release notes 与项目实际安装版本为准。不要把网上文章里的 `6.x.y`、`7.x.y` 补丁号抄进课程或 `package.json`，也不要假设 TypeScript 7 与所有 ESLint、Vite、测试框架和旧 `.d.ts` 包天然兼容。
+
+项目应把 `typescript` 固定在 `devDependencies` 或锁文件里，用 `npx tsc --version` 查看实际编译器；`tsconfig.json` 的 `strict`、`target`、`moduleResolution` 与 `types` 要逐项审查。升级 6/7 时先让类型检查在 CI 中通过，再处理新诊断、废弃选项、构建工具链和编辑器语言服务差异；大型 monorepo 可以先按包分批启用，而不是一次性全仓切换。类型正确性最终靠编译器、测试和运行时校验共同证明，版本号本身不提供安全保障。
+
 ### 第 3 课 `【核心必学】` 基础类型与 `unknown` 替代 `any`
 
 | 类型 | 含义 | 常见误区 |

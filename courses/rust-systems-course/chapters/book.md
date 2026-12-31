@@ -117,6 +117,12 @@ rustup update          # 后续升级工具链
 
 > **衔接下一课**：工具链装好了，下一步学 `Cargo`——Rust 里建工程、管依赖、跑测试、做体检的一站式管家。
 
+#### 2026 Rust 基线：Rust 2024 Edition 与六周滚动发布
+
+Rust 编译器每六周滚动发布一个稳定版，语言还有与编译器解耦的 Edition（版次）机制：2024 Edition 是新项目应优先采用的源码版次，既有 crate 可以继续留在 2021 Edition，再按 `cargo fix --edition` 与测试逐步迁移。不要把 Edition 当成 Rust 编译器版本，也不要把某个 `1.8x` 小版本写死成永久基线；具体当前稳定版、MSRV 与目标平台支持以 rust-lang.org 和 crates.io 官方说明为准。
+
+升级前先运行 `rustup show`、`cargo --version`、`cargo test` 与 `cargo clippy`，再检查 `Cargo.toml` 中的 `edition`、MSRV、feature 和锁文件。2024 Edition 的迁移要重点复核借用检查、`unsafe`、宏、FFI 与依赖的兼容性；不要因为编译器能编译，就跳过运行时边界、内存安全和供应链审计。生产项目使用 `rust-toolchain.toml` 或 CI 明确锁定受支持 stable，老项目可按依赖生态分批迁移，保持双轨而不是一次性重写。
+
 ### 第 3 课 `【核心必学】` Cargo 工程管家与 `Cargo.toml`
 
 **① 先看一个生活痛点**：传统 C/C++ 新手最崩溃的不是语法，而是“拉个第三方库要自己配头文件、改 Makefile、调链接顺序”，折腾一下午还没跑起 `Hello World`。Rust 直接把建工程、下依赖、编译、静态体检和单元测试打包进了同一个命令：`cargo`。
@@ -427,6 +433,11 @@ fn word_count(text: &str) -> HashMap<&str, usize> {
 - **文档测试（Doc Test）**：`///` 注释中的代码围栏会被 `cargo test` 编译并执行，防止文档代码示例过期。
 - 运行单条测试：`cargo test test_name -- --nocapture`（显示 `println!` 输出）。
 
+
+Rust 测试分单元测试、集成测试、文档测试和基准测试。单元测试放在同文件 `#[cfg(test)] mod tests`，可以测私有函数和边界；集成测试放 `tests/` 目录，只能使用 crate 的公开 API；文档示例通过 `cargo test --doc` 验证不会过期；基准测试用 `criterion` 等工具测稳定吞吐/延迟，不要用 `std::time::Instant` 对极短函数做一次测量就下结论。断言要具体到错误类型、返回值和状态变化，测试中避免依赖当前时间、随机数和全局环境。
+
+测试异步/并发代码要控制调度和超时，使用 `tokio::test` 或显式 runtime，验证取消、超时、错误传播和无数据竞争；对解析/序列化、边界整数、空输入、无效 UTF-8、权限和资源清理写负向用例。`cargo test --all-features`、`cargo clippy --all-targets --all-features -- -D warnings` 和 `cargo fmt --check` 放入 CI；性能基准要固定 CPU、编译 profile、输入规模和采样次数，记录中位数/分位和噪声。验收产出是一组可运行测试与一份基准报告；错误做法是只测 happy path、用 `unwrap()` 掩盖错误、或在 debug 构建下测性能并与其他版本比较。
+
 ### 第 16 课 `【进阶精通】` 无畏并发：`std::thread`、`Send`/`Sync` 与 Channel
 
 - **`Send`**：值的所有权可安全跨线程转移。
@@ -571,6 +582,8 @@ ENTRYPOINT ["/my_app"]
 2. 非 UTF-8 文件或无权限目录用 `Result` 优雅跳过并向 `stderr` 打印原因（零 `.unwrap()` 崩溃）；
 3. 至少 5 条单元测试覆盖大小写、空文件、无命中、正则/字面匹配与错误路径；
 4. 通过 `cargo clippy --all-targets -- -D warnings` 与 `cargo fmt --check`。
+
+> **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：用 Rust 客户端练习错误类型、超时和重放请求。
 
 ## 附录
 

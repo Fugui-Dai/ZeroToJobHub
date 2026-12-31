@@ -380,11 +380,13 @@ POST /kb_chunks_v1/_search
 
 ```text
 新文档写入
-  ├──▶ [ Indexing Buffer (JVM 堆内存) ] ──(每 refresh_interval, 默认1s)──▶ [ OS Page Cache 新 Segment ] (可搜索 = Refresh)
-  │                                                                                │
-  └──▶ [ translog (内存/磁盘 WAL) ] ──────(达阈值 512MB 或 30min)──────▶ fsync 落盘生成 Commit Point (持久化 = Flush)
-                                                                                   │
-                                                             后台合并碎片小段 + 物理清除标记删除文档 (Merge)
+├──▶ [ Indexing Buffer (JVM 堆内存) ] ──(每 refresh_interval, 默认1s
+  )──▶ [ OS Page Cache 新 Segment ] (可搜索 = Refresh)
+│ │
+└──▶ [ translog (内存/磁盘 WAL) ] ──────(达阈值 512MB 或 30min)────
+  ──▶ fsync 落盘生成 Commit Point (持久化 = Flush)
+│
+后台合并碎片小段 + 物理清除标记删除文档 (Merge)
 ```
 
 
@@ -530,9 +532,10 @@ PUT /_cluster/settings
 | Canal / Debezium CDC | 极低 | 高 | 零侵入大型核心架构 |
 
 ```text
-[MySQL/PG 主库] ──Binlog/WAL──▶ [Debezium/Canal] ──▶ [Kafka] ──▶ [宽表聚合 Worker] ──_bulk──▶ [ES 集群]
-                                                                       ▲
-                                                           (定时按 updated_at 兜底对账)
+[MySQL/PG 主库] ──Binlog/WAL──▶ [Debezium/Canal] ──▶ [Kafka] ──▶ [宽
+  表聚合 Worker] ──_bulk──▶ [ES 集群]
+▲
+(定时按 updated_at 兜底对账)
 ```
 
 

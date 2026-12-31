@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("hw_elec_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -265,6 +265,8 @@ MCU GPIO ──► [100Ω 栅极电阻] ─────────────�
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 上拉电阻、下拉电阻与“浮空乱跳”"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 上拉电阻、下拉电阻与“浮空乱跳”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
 <p>数字输入脚既不接 <code>VCC</code> 也不接 <code>GND</code> 时处于<strong>高阻浮空（Floating）</strong>态，极易拾取人体静电与 50Hz 工频电磁波，读数随机跳变。</p>
 <ul><li><strong>上拉（Pull-up）</strong>：接 <code>10kΩ</code> 到 <code>VCC</code>（如 <code>INPUT_PULLUP</code>），未按下稳态为 <code>HIGH (1)</code>，按下接地读为 <code>LOW (0)</code>。</li><li><strong>下拉（Pull-down）</strong>：接 <code>10kΩ</code> 到 <code>GND</code>（<code>INPUT_PULLDOWN</code>），未按下稳态为 <code>LOW (0)</code>，按下接 <code>VCC</code> 读为 <code>HIGH (1)</code>。</li></ul>
+<p>数字输入引脚若悬空，电压可能落在不确定区间，受手靠近、湿度和电源噪声影响而随机读高读低，这就是“浮空乱跳”。上拉把输入在无驱动时拉向高电平，下拉拉向低电平；按钮一端接 GPIO、另一端接地时常用内部/外部上拉，按下读到低，松开由电阻拉回高。电阻不能随意取：太小耗电、按钮触点电流大，太大易受干扰、上升沿慢；低功耗和长线场景要结合规格与最大下拉电流核对。</p>
+<p>软件不能把抖动当多次真实操作：机械按钮会抖动几毫秒，应做消抖，常用“两次采样间隔 + 稳定时间”或在 ISR 记时间戳让主循环处理，不在中断里长时间 delay。先确认引脚支持内部上拉、输入电压不超限，再用万用表/逻辑分析仪观察空闲和按下电平。验收应覆盖开机默认、松手、长按、快速双击和导线悬空。错误做法是只加 <code>delay(50)</code> 掩盖物理问题、把 5V 信号直接接不耐压的 3.3V GPIO，或用上拉代替限流/电平转换。</p>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 机械按键抖动与非阻塞软件消抖"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 机械按键抖动与非阻塞软件消抖</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <p>机械按键闭合/断开瞬间，金属弹片会在 <strong><code>5–20 ms</code></strong> 内发生多次回弹通断，MCU 高速轮询会误判为连续多次按压。<strong>推荐非阻塞时间戳消抖（不卡死主循环）</strong>：</p>
@@ -390,6 +392,8 @@ void scan_i2c() {
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 锂电池（LiPo / 18650）安全铁律"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 锂电池（LiPo / 18650）安全铁律</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li>严禁正负极短路（锂电短路电流可达数十安培，数秒内即可引燃导线）。</li><li>严禁挤压、弯折、穿刺或无人值守充电；必须使用带保护板（BMS）的电池包与匹配节数/类型的专用充电器。</li><li>长期存放控制单节电压在 <code>3.80–3.85V</code>；发现<strong>鼓包、异味、漏液、异常发烫</strong>立刻移出室内放入防火容器停用，按废旧危险电池回收规范处置。</li></ul>
+<p>锂电池安全先看电芯规格和认证，不凭外形判断：18650/软包 LiPo 的标称 3.6～3.7V、满电约 4.2V（以具体电芯为准），过充、过放、反接、短路、穿刺、挤压和高温都可能引发鼓包、起火。必须用匹配电芯的充电管理/保护板，禁止用“5V 直接接电池”或把锂电与碱性电池混用；充电温度、电流和终止条件按数据手册，鼓包、漏液、异味、跌落损伤的电池应停用并按当地有害废弃物流程处理，不能尝试穿刺放气。</p>
+<p>供电计算要加裕量：舵机/电机启动峰值、电机反电动势、无线瞬间发射电流可能让 3.3V 掉压重启，需测同时动作的峰值并加大电容/独立稳压/共用可靠地。电池仓与 PCB 要防短路、反接和机械挤压，充电时有人看守、远离可燃物，不在床上/密闭高温处。验收记录电芯型号、满/欠压阈值、最大电流、温升与保护板动作；错误做法是短接保护板续命、用升压模块反向充电池、或只看空载电压；安全没有“先试试”的余地。</p>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 上电前“防冒烟”黄金 5 步检查"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【零基础必修】</span> 上电前“防冒烟”黄金 5 步检查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li><strong>断电测短路</strong>：万用表蜂鸣档测 <code>VCC</code>–<code>GND</code>（以及 <code>3V3</code>/<code>5V</code>/<code>12V</code> 各轨之间）无长响短路；有蜂鸣立即停手查焊盘连锡或极性。</li><li><strong>核对电压与极性</strong>：确认外部供电电压与目标口匹配（绝不把 <code>12V</code> 误插 <code>3.3V/5V</code>）。</li><li><strong>核对方向性器件</strong>：检查电解电容负边条纹、二极管色环、LED 缺角与芯片第 1 脚圆点方向。</li><li><strong>限流试电</strong>：新板首次上电优先使用<strong>可调稳压电源</strong>（先设电流上限 <code>50–100 mA</code>），观察电流异常跳高立刻断电。</li><li><strong>嗅觉与测温</strong>：留意有无焦糊味，用测温仪或短暂轻触（先确保低压断电无高压风险）排查异常发烫芯片。</li></ol>
@@ -436,16 +440,16 @@ C1 out 0 100n
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-7-507" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-7-517" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li>拿到任何陌生电路板，<strong>断电先用万用表蜂鸣档测 <code>VCC</code> 对 <code>GND</code> 是否短路</strong>，再用带限流保护的电源首次上电。</li><li>元器件选型留足降额：<strong>电容耐压选工作电压的 <code>1.5–2 倍</code></strong>（<code>12V</code> 轨至少选 <code>25V</code>），电阻功率同样留 <strong>2 倍余量</strong>。</li><li>每个芯片电源引脚旁紧贴放置一颗 <strong><code>100nF (0.1µF)</code> 瓷片去耦电容</strong>，抑制高速开关毛刺导致的随机复位与跑飞。</li></ol>
-<h3 id="sec-7-512" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-7-522" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout">常见故障：电流档表笔并联测电压打火烧表、电解电容/二极管焊反冒烟、未共地导致波形乱飞。排查顺序：① 口诀「先看档位再看孔，电压并联电流串，测阻通断必断电」；② 首测用可调稳压电源设限流保护；③ 闻到焦味或见烟立刻断总电，待冷却后再排查。</blockquote>
-<h3 id="sec-7-515" class="sub-h3">三、常用工具与排查顺序</h3>
+<h3 id="sec-7-525" class="sub-h3">三、常用工具与排查顺序</h3>
 <ul><li><strong>数字万用表</strong>：测通断、电压与阻值，桌面基础排错工具。</li><li><strong>Falstad Circuit / LTspice</strong>：免费验证分压、RC 滤波、运放与 DC-DC 开关波形。</li><li><strong>KiCad</strong>：开源免费无尺寸限制的原理图与 PCB 设计工具。</li></ul>
 <blockquote class="callout callout-warning"><strong>组合用法口诀</strong>：焊板前核对功率回路与单点共地 → 上电前万用表蜂鸣档查电源-地短路 → 可调稳压电源设限流值安全点亮新板。</blockquote>
-<h3 id="sec-7-523" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-533" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>GND</code></strong></td><td>Ground（地线 / 0V）</td><td>电路参考零电位，模块互联常需共地</td></tr><tr><td><strong><code>ADC</code></strong></td><td>Analog-to-Digital Converter</td><td>模数转换器：把连续电压值转成数字</td></tr><tr><td><strong><code>PCB</code></strong></td><td>Printed Circuit Board</td><td>印制电路板：焊着电阻电容芯片的那块板子</td></tr><tr><td><strong><code>I2C</code></strong></td><td>Inter-Integrated Circuit</td><td>两根线（SDA/SCL）挂多颗传感器的短距总线</td></tr><tr><td><strong><code>UART</code></strong></td><td>Universal Async. Receiver/Transmitter</td><td>双线串口（TX 发 / RX 收），打日志接模块必用</td></tr><tr><td><strong><code>SPI</code></strong></td><td>Serial Peripheral Interface</td><td>比 I2C（双线短距芯片通信总线） 更快但多用线的同步总线，屏幕/Flash 常用</td></tr><tr><td><strong><code>MOSFET</code></strong></td><td>MOS Field-Effect Transistor</td><td>电子开关管：小信号快速通断大电流负载</td></tr><tr><td><strong><code>GPIO</code></strong></td><td>General-Purpose Input/Output</td><td>单片机通用引脚，用来读按钮或控灯/继电器</td></tr><tr><td><strong><code>MCU</code></strong></td><td>Microcontroller Unit</td><td>单片机/微控制器（如 STM32/ESP32）</td></tr><tr><td><strong><code>CAN</code></strong></td><td>Controller Area Network</td><td>汽车和工业里抗干扰强、多设备共享的总线</td></tr><tr><td><strong><code>TVS</code></strong></td><td>Transient Voltage Suppressor</td><td>瞬态抑制二极管：挡住接口浪涌静电的保护元件</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>PWM</code></strong></td><td>Pulse Width Modulation</td><td>脉宽调制：靠快速开关调灯亮度/电机转速/舵机</td></tr><tr><td><strong><code>BMS</code></strong></td><td>Battery Management System</td><td>电池管理系统：盯电压温度防过充过放起火</td></tr></tbody></table></div>
-<h3 id="sec-7-543" class="sub-h3">精通级毕业验收项目与交付标准（低压电子电路基础：芯片/单片机/物联网/无人机必修（24 课 + 2 附录））</h3>
+<h3 id="sec-7-553" class="sub-h3">精通级毕业验收项目与交付标准（低压电子电路基础：芯片/单片机/物联网/无人机必修（24 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：在台架完成最小硬件/仿真闭环（供电测量 → 驱动通信 → 异常看门狗 → 文档与 BOM）。核心检验术语：<code>GND</code>、<code>ADC</code>、<code>PCB</code>、<code>I2C</code>。</li><li><strong>安全与边界红线</strong>：无人机室内调试必先拆桨；强电/高压严守隔离与持证红线。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>连续运行稳定无复位，断电上电可恢复，实测关键波形/电压留痕</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>未测供电短路就直上电烧板，或忽略上拉/电平匹配/共地</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

@@ -69,6 +69,27 @@ grep "Max open files" /proc/$(pgrep -f my-api)/limits
 | **典型栈/架构** | 老式 Servlet / Apache Prefork | Nginx / Netty / Go / Tokio | DPDK / XDP / `io_uring` + 定制协议栈 |
 | **主要瓶颈** | 线程栈与调度切换 | 系统调用、锁争用、GC、缓冲内存 | 网卡中断、CPU 缓存行伪共享、NUMA 跨节点 |
 
+#### 深度补强：高并发读路径的多级缓存与 Caffeine
+
+并发能力不只由线程模型决定，还由请求最终落到哪里决定。每次请求都穿透到数据库，即使 Netty 或 epoll 能接住连接，数据库连接池和磁盘也会先成为瓶颈。多级缓存通常把浏览器/CDN、进程内缓存、Redis 等分布式缓存和数据库分层：读请求先看最近一层，未命中再回源；写请求要明确失效顺序。层级越多，命中路径越快，但一致性、内存上限和可观测性也越复杂。
+
+进程内缓存适合放变化不频繁、单实例可容忍短暂不一致的小对象。Caffeine 是 JVM 常用的高性能本地缓存，使用近似 W-TinyLFU 的准入与淘汰策略，适合在热点数据上减少 Redis 往返。它支持按容量或权重限制、`expireAfterWrite`、`expireAfterAccess`、`refreshAfterWrite`、加载器和统计：
+
+```java
+Cache<String, UserView> cache = Caffeine.newBuilder()
+        .maximumSize(10_000)
+        .expireAfterWrite(Duration.ofMinutes(5))
+        .recordStats()
+        .build();
+UserView user = cache.get(userId, id -> loadFromDb(id));
+```
+
+Caffeine 的缓存是每个 JVM 自己的一份，不是集群共享缓存。滚动发布时不同实例可能持有不同版本；本地缓存也不适合放权限、余额等要求强一致的唯一真相。容量必须设上限，key 要带租户和版本，value 不应保存请求级可变对象或巨大对象。`refreshAfterWrite` 只是触发刷新，刷新失败和并发加载要有保护；`LoadingCache` 的加载函数不能做无界重试，否则缓存未命中会放大数据库压力。
+
+缓存穿透、缓存击穿、缓存雪崩要分开处理。缓存穿透是查不存在的数据，缓存和数据库都没有，常见防线是参数校验、短 TTL 的负缓存、Bloom Filter 和限流；负缓存要防止大量随机 ID 占满内存，布隆过滤器有误判且删除需要额外设计。缓存击穿是某个热点 key 过期时大量请求同时回源，可用单飞/互斥重建、逻辑过期、提前刷新和 stale-while-revalidate，让一个请求重建、其他请求短暂读旧值。缓存雪崩是大量 key 同时过期或缓存服务故障，应加 TTL 抖动、分批预热、多级缓存、熔断降级、容量告警和恢复限流。
+
+多级缓存要把每一层的命中率、回源量、加载延迟、错误率和容量画在同一张图上。没有数据的缓存命中不代表业务正确，可能是负缓存策略过宽；命中率很高但 P99 差，可能是单次回源拖慢。缓存只是读路径优化，不是数据库的永久替代，核心数据仍需唯一约束、事务和可恢复备份。
+
 ### 第 2 课 `【核心必学】` Socket、Accept 队列与全连接溢出丢包（`backlog`）
 
 TCP 三次握手完成后，连接并非立刻交付给业务进程，而是在内核经历两个独立队列，类似餐厅“门口取号等座区”和“迎宾台已领号等带位区”：
@@ -380,6 +401,23 @@ if err := srv.Shutdown(ctx); err != nil { // ③ 停止接新连，等待存量�
 
 ---
 
+#### 深度补强：双写一致性、延时双删与可接受的最终一致
+
+数据库和缓存双写最难的不是“先写谁”，而是两个系统没有共同事务。常见 Cache Aside 流程是更新数据库后删除缓存，让下一次读自然回填；如果写缓存而不是删除，并发写可能让旧值覆盖新值，而且更新多个缓存字段时会出现部分成功。删除缓存同样有窗口：更新数据库后删除失败，旧缓存就会继续被读取；删除成功但读请求在数据库提交前回填旧值，也会产生短暂不一致。
+
+一个常被提到的办法是延时双删：更新前删一次缓存，更新数据库，延迟一段时间再删一次，试图清掉并发读回填的旧值。它只能降低特定窗口内的概率，不能证明强一致：延迟任务可能失败或重复、数据库主从延迟可能比延迟时间更长、第二次删除前又会有新的回填、实例时钟和调度也可能漂移。延时双删需要持久化重试、幂等删除和监控，且应配合较短 TTL 与版本号；它不是“加了 sleep 就不会脏读”的银弹。
+
+更可靠的工程做法是把数据库作为真相源，用 Binlog/CDC 或事务 Outbox 异步删除/更新缓存，删除失败可重试，事件带主键和版本；消费端用版本号拒绝旧消息覆盖新值。需要“读自己写”的场景，可在同一请求内读主库或等待复制位点；跨服务强一致则要明确是否真的需要，必要时使用事务、锁定资源或让业务接受短暂最终一致。无论选哪种，都别把数据库事务和 Redis 写入包在一个本地事务里，网络失败时无法回滚两边。
+
+| 方案 | 一致性强度 | 主要代价 | 适用判断 |
+|---|---|---|---|
+| 更新 DB 后删缓存 | 最终一致，窗口可控 | 删除失败、并发回填 | 读多写少，配合 TTL 与重试 |
+| 延时双删 | 仍是最终一致，只是缩小窗口 | 延迟任务、时钟与回填竞争 | 作为辅助，不是强一致保证 |
+| CDC/Outbox 失效 | 可追踪、可重试 | 需要消息链路与幂等 | 数据量和系统复杂度较高 |
+| 读写主库/锁 | 更强但影响吞吐 | 延迟、锁竞争、可用性下降 | 金额等必须读己写的窄路径 |
+
+验证时模拟删除失败、数据库提交延迟、缓存回填并发和重复事件，观察最终值何时收敛、是否出现过期版本覆盖。为缓存条目设置合理 TTL、最大容量和 key 前缀，避免不同租户串数据；删除操作要幂等，日志要能追到版本与来源。最终一致不是“随便不一致”，而是明确允许的时间窗口和可检测的恢复机制。
+
 ## 阶段三：IO 多路复用、Reactor 与 `io_uring`（第 12–17 课）
 
 ### 第 12 课 `【核心必学】` 互动对比器：BIO / NIO / `epoll` / Reactor / `io_uring` 与内存估算
@@ -387,6 +425,11 @@ if err := srv.Shutdown(ctx); err != nil { // ③ 停止接新连，等待存量�
 不同连接规模和延迟目标对应不同的内核开销与内存模型。使用下方工具直观测算缓冲内存与模型取舍：
 
 <!-- WIDGET:io_model_lab -->
+
+
+BIO、NIO、epoll、Reactor 和 io_uring 是不同层的概念，不能混着背。BIO 是每连接阻塞读写，编程简单但线程/栈成本高；Java NIO 用 Channel、Selector 和 Buffer 做非阻塞多路复用；Linux epoll 是内核事件通知机制，适合大量空闲连接，关注就绪事件，Level/Edge 触发语义不同；Reactor 是基于事件循环的架构模式，把 I/O 就绪、解码、业务和写出分阶段，可由单线程或多线程 EventLoop 实现；io_uring 是较新的 Linux 异步 I/O 接口，提交/完成队列减少系统调用和拷贝，但并非所有平台/内核都可用，生态和调试成本要评估。
+
+内存估算要算总账：每个线程有栈（默认可能 1MB 级别，按 JVM/OS 配置）、连接缓冲区、请求队列、TLS 状态和业务对象；1 万连接 × 每连接 10KB 缓冲就是 100MB，线程栈另算，不能只看“连接数”。压测比较 BIO 线程模型和 NIO 事件循环时，测并发连接、吞吐、p95/p99、上下文切换、CPU、堆外内存和文件描述符上限，确认瓶颈是网络还是业务。验收产出是一张对比表和内存预算：模型、线程/队列、每连接成本、适用连接数、失败时的背压；错误做法是把 epoll/io_uring 当作“一定快”，或无限接收请求却没有队列上限和隔离。
 
 ### 第 13 课 `【核心必学】` Linux 5 种 IO 模型（阻塞 / 非阻塞 / 多路复用 / 信号驱动 / 异步）
 
@@ -503,6 +546,28 @@ public class SafeHandler extends SimpleChannelInboundHandler<ByteBuf> {
 
 **排障提示**：排查疑似堆外泄漏时，在测试环境添加 JVM 参数 `-Dio.netty.leakDetection.level=paranoid` 捕获精确分配栈，定位后恢复默认 `simple` 避免影响线上吞吐。
 
+#### 深度补强：`LengthFieldBasedFrameDecoder` 如何拆开粘包与半包
+
+TCP 是字节流，不保留应用消息边界。发送端连续写两条消息，接收端可能一次读到一条半，也可能一次读到三条；如果协议用固定头部中的长度字段描述消息体，Netty 的 `LengthFieldBasedFrameDecoder` 就负责在字节流里找到完整帧、处理半包、丢弃或拒绝超长帧。它不是业务反序列化器，解出来的 `ByteBuf` 还要校验魔数、版本、类型和 payload。
+
+构造器最重要的五个参数是 `maxFrameLength`、`lengthFieldOffset`、`lengthFieldLength`、`lengthAdjustment`、`initialBytesToStrip`。例如协议头为 2 字节类型、4 字节大端长度、payload 紧随其后，长度值表示 payload 长度：长度字段偏移为 2，长度为 4，调整值为 0，若要直接得到 payload 就 strip 6 字节。若长度字段包含头部自身，调整值要根据 Netty 的公式设成负的头部长度；参数算错时表现为帧太长、帧太短或一直等不到数据，应该用单元测试覆盖边界字节。
+
+```java
+LengthFieldBasedFrameDecoder decoder =
+        new LengthFieldBasedFrameDecoder(
+                1024 * 1024, // maxFrameLength，必须先限制上限
+                2,           // lengthFieldOffset
+                4,           // lengthFieldLength
+                0,           // lengthAdjustment
+                6);          // initialBytesToStrip
+pipeline.addLast("frame", decoder);
+pipeline.addLast("handler", new BusinessHandler());
+```
+
+协议安全不能只靠 `maxFrameLength`。攻击者可以发送一个看似合法但极大的长度，或用负长度、长度溢出、永不满足的半包拖住内存；应在解码前限制单连接缓冲、设置读空闲超时、对超长帧记录并关闭连接，异常路径释放 `ByteBuf`。`LengthFieldBasedFrameDecoder` 支持丢弃过长帧等模式，但默认行为和控制参数要按版本核对；业务 handler 不能假设 `ByteBuf` 已被复制成独立对象，异步处理前要 `retain` 或复制。
+
+编码端通常配套 `LengthFieldPrepender`，但两端的字节序、长度含义、魔数和版本必须完全一致；HTTP/2、WebSocket 等已有标准帧协议时不要自定义长度头。验证时用一次发送完整帧、逐字节发送、把两个帧粘在一个 buffer、长度超过上限、payload 为空和异常长度等场景测试，检查是否精确切分、无内存泄漏、异常连接能被隔离。
+
 ### 第 19 课 `【核心必学】` Go `netpoller` + Goroutine：用同步写法享异步性能
 
 Go 运行时在标准库 `net` 包底层封装了跨平台的 **`netpoller`**（Linux 下为 `epoll`，macOS 为 `kqueue`，Windows 为 `IOCP`），并与 **`GMP` 调度器** 无缝联动：
@@ -617,6 +682,8 @@ export default function () {
 4. 寻找容量拐点并在其下方留足 `30%–50%` 冗余，按此设置限流熔断阈值。
 
 ---
+
+> **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：围绕 SQLite WAL、连接超时和重试设计压测。
 
 ## 附录 A：TCP 常用排障命令速查
 

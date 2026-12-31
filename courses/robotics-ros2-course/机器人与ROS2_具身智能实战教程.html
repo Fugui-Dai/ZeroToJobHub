@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ext_ros2_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -73,13 +73,20 @@
 <p>用人体系统类比机器人硬件与软件分层：</p>
 <ul><li><strong>感知（眼睛、耳朵、前庭）</strong>：激光雷达（LiDAR）、RGB-D 深度相机、IMU（惯性测量单元）、轮速编码器、力矩传感器。</li><li><strong>决策（大脑与神经中枢）</strong>：工控机 / NVIDIA Jetson / 树莓派运行 <strong>ROS 2</strong>，完成建图（SLAM）、定位、路径规划、视觉识别与任务调度。</li><li><strong>执行（肌肉与骨骼）</strong>：无刷/有刷电机、伺服舵机、机械臂关节 + 底层 MCU（STM32 / ESP32）闭环驱动器 + 物理急停回路。</li></ul>
 <h4 class="sub-h4">机器人与 ROS 2 系统分层架构</h4>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">+-----------------------+      +-----------------------------------+      +-------------------------+
-| 感知层 (Sensors)      |      | 中间件与决策层 (ROS 2 / Ubuntu)    |      | 执行层 (Actuators/MCU)  |
-| - 2D/3D LiDAR         |      | - DDS 通信: Topic/Service/Action  |      | - 底盘/关节控制板 (CAN)  |
-| - RGB-D 深度相机      | ---&gt; | - TF2 坐标变换树 (REP-103 右手系) | ---&gt; | - 电流/速度/位置 PID    |
-| - IMU / 轮速编码器    |      | - 定位建图: SLAM / AMCL / EKF     |      | - 编码器反馈回上位机     |
-| - 碰撞/超声/急停信号  |      | - 规划: Nav2 / MoveIt 2           |      | - 硬件 E-Stop 切断使能  |
-+-----------------------+      +-----------------------------------+      +-------------------------+</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">+-----------------------+ +-----------------------------------+ +---
+  ----------------------+
+| 感知层 (Sensors) | | 中间件与决策层 (ROS 2 / Ubuntu) | | 执行层 (A
+  ctuators/MCU) |
+| - 2D/3D LiDAR | | - DDS 通信: Topic/Service/Action | | - 底盘/关节
+  控制板 (CAN) |
+| - RGB-D 深度相机 | ---&gt; | - TF2 坐标变换树 (REP-103 右手系) | ---&gt;
+  | - 电流/速度/位置 PID |
+| - IMU / 轮速编码器 | | - 定位建图: SLAM / AMCL / EKF | | - 编码器
+  反馈回上位机 |
+| - 碰撞/超声/急停信号 | | - 规划: Nav2 / MoveIt 2 | | - 硬件 E-Stop
+  切断使能 |
++-----------------------+ +-----------------------------------+ +---
+  ----------------------+</code></pre></div>
 <h4 class="sub-h4">核心物理量与单位换算表（REP-103 国际标准）</h4>
 <div class="table-wrap"><table><thead><tr><th>物理量</th><th>ROS 2 约定单位</th><th>常见换算与量级参考</th><th>常见错误</th></tr></thead><tbody><tr><td>长度 / 位移</td><td>米（<code>m</code>）</td><td><code>1 m = 100 cm = 1000 mm</code></td><td>把激光雷达毫米值直接当米写入</td></tr><tr><td>角度</td><td>弧度（<code>rad</code>）</td><td><code>1 rad ≈ 57.2958°</code>；<code>π rad = 180°</code></td><td>把 <code>90°</code> 直接传入三角函数或四元数接口</td></tr><tr><td>线速度</td><td>米/秒（<code>m/s</code>）</td><td>室内巡检车常用 <code>0.2–0.8 m/s</code></td><td>把 <code>km/h</code> 当 <code>m/s</code>（差 3.6 倍）</td></tr><tr><td>角速度</td><td>弧度/秒（<code>rad/s</code>）</td><td><code>1 rad/s ≈ 9.55 rpm</code></td><td>把 <code>deg/s</code> 当 <code>rad/s</code> 导致转向猛甩</td></tr><tr><td>时间戳</td><td>秒 + 纳秒（<code>sec, nanosec</code>）</td><td>仿真须统一使用 <code>use_sim_time:=true</code></td><td>混用系统墙钟与仿真时钟导致 TF 过期</td></tr></tbody></table></div>
 <p><strong>核心概念速查（扫地机器人映射）</strong>：感知器 = 顶部 LiDAR / 沿墙红外 / 悬崖跌落传感器 / 轮速编码器；大脑 = 嵌入式 Linux 主控跑建图与覆盖路径规划；执行器 = 左右驱动轮电机、主刷电机、边刷电机与风机。</p>
@@ -89,10 +96,11 @@
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课：坐标系 TF 与“左右手规则”（机器人第一道必过关）"><div class="lesson-head"><h3 class="lesson-title">第 2 课：坐标系 TF 与“左右手规则”（机器人第一道必过关）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>机器人身上每个部件都有独立参考系：全局地图 <code>map</code>、连续里程计 <code>odom</code>、底盘中心 <code>base_link</code>、雷达 <code>laser_frame</code>、相机 <code>camera_link</code>。<strong>ROS 约定 REP-103 右手直角坐标系：<code>X</code> 向前、<code>Y</code> 向左、<code>Z</code> 向上</strong>；绕轴正方向遵守右手螺旋定则（拇指指向轴正方向，四指弯曲方向为正旋转，绕 Z 轴逆时针 Yaw 为正）。</p>
 <p><strong>标准 TF 坐标树链路</strong>：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">map  ──(SLAM / AMCL 低频修正跳跃)──►  odom  ──(轮速+IMU 连续平滑但会漂移)──►  base_link
-                                                                               ├──► laser_frame (固定静态变换)
-                                                                               ├──► imu_link    (固定静态变换)
-                                                                               └──► camera_link ──► camera_optical_frame (Z朝前, X朝右, Y朝下)</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">map ──(SLAM / AMCL 低频修正跳跃)──► odom ──(轮速+IMU 连续平滑但会漂
+  移)──► base_link
+├──► laser_frame (固定静态变换)
+├──► imu_link (固定静态变换)
+└──► camera_link ──► camera_optical_frame (Z朝前, X朝右, Y朝下)</code></pre></div>
 <blockquote class="callout">注意：<code>camera_optical_frame</code>（光学坐标系）遵循计算机视觉惯例：<strong>Z 沿光轴朝前、X 朝右、Y 朝下</strong>，与机器人机身 <code>X前 Y左 Z上</code> 相差一组固定欧拉角旋转 <code>(-π/2, 0, -π/2)</code>（<code>rpy</code>）。</blockquote>
 <p><strong>数值算例（坐标变换）</strong>：激光雷达安装在 <code>base_link</code> 前方 <code>0.20 m</code>、上方 <code>0.15 m</code>（<code>xyz = (0.20, 0, 0.15)</code>，无旋转）。雷达扫到正前方障碍物在 <code>laser_frame</code> 下坐标为 <code>(1.50, 0.30, 0.00)</code>，则它在 <code>base_link</code> 下坐标为 <code>(1.70, 0.30, 0.15)</code>。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 发布静态 TF 变换: base_link -&gt; laser_frame (x=0.20, y=0.0, z=0.15, roll=0, pitch=0, yaw=0)
@@ -210,7 +218,8 @@ sensor_qos = QoSProfile(
 └── log/                # 编译与运行日志</code></pre></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 创建并编译 Python 功能包标准流程
 mkdir -p ~/ros2_ws/src &amp;&amp; cd ~/ros2_ws/src
-ros2 pkg create --build-type ament_python --license Apache-2.0 my_robot_pkg --dependencies rclpy std_msgs geometry_msgs
+ros2 pkg create --build-type ament_python --license Apache-2.0 my_ro
+  bot_pkg --dependencies rclpy std_msgs geometry_msgs
 
 cd ~/ros2_ws
 # --symlink-install 让 Python/launch/yaml 修改免重编直接生效
@@ -467,16 +476,16 @@ ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=true map:
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-5-677" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-5-686" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li>ROS 2 联调收不到话题，80% 源自 3 个原因：<strong>① <code>ROS_DOMAIN_ID</code> 不一致；② 局域网/防火墙拦截了 DDS 组播；③ QoS 不匹配（<code>RELIABLE</code> 订阅者收不到 <code>BEST_EFFORT</code> 发布者，雷达与相机最常见）</strong>。</li><li>坚持 <strong><code>Simulation First</code></strong>（Gazebo / Isaac Sim / MuJoCo 跑通逻辑再上真机）；真机首次自主运行<strong>手悬物理急停按钮上方、低速限幅起步</strong>。</li><li>TF 坐标树（<code>map → odom → base_link → laser_frame</code>）任意一环符号接反或时间戳不同步，都会引发建图重影或打转；调试先用 <code>view_frames</code> 与 <code>tf2_echo</code> 逐级核查。</li></ol>
-<h3 id="sec-5-682" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-5-691" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout">常见故障：TF 父子方向接反或时间戳不同步导致障碍物出现在机器人后方、QoS 不匹配导致静默收不到话题、真机无急停失控碰撞。排查顺序：① <code>ros2 topic info -v</code> 查 QoS 与 <code>ROS_DOMAIN_ID</code>；② <code>view_frames</code> 与 <code>use_sim_time</code> 查断链和时钟源；③ 动作首测架空低速、手不离物理急停。</blockquote>
-<h3 id="sec-5-685" class="sub-h3">三、常用工具与排查顺序</h3>
+<h3 id="sec-5-694" class="sub-h3">三、常用工具与排查顺序</h3>
 <ul><li><strong>Foxglove Studio</strong>：现代化 ROS 2 3D/曲线/录像可视化调试面板，比原生 RViz2 更易复盘 <code>.mcap</code>/bag。</li><li><strong><code>ros2 doctor</code> / <code>ros2 topic hz</code> / <code>rqt_tf_tree</code></strong>：通信断流、掉帧与坐标异常三板斧。</li><li><strong>Gazebo / Isaac Sim / MuJoCo</strong>：低成本验证规划与控制逻辑。</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：先 <code>ros2 topic list/info -v/hz</code> 验数据流与 QoS → RViz2/Foxglove 核查 TF 树与单位（米/弧度，右手系）→ 仿真验证通过后再低速空场真机试跑。</blockquote>
-<h3 id="sec-5-693" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-5-702" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>PID</code></strong></td><td>Proportional-Integral-Derivative</td><td>自动控制经典算法（仅控制课；OS 课指进程号）</td></tr><tr><td><strong><code>LTS</code></strong></td><td>Long-Term Support</td><td>长期支持稳定版，生产项目优先选它</td></tr><tr><td><strong><code>MCU</code></strong></td><td>Microcontroller Unit</td><td>单片机/微控制器（如 STM32/ESP32）</td></tr><tr><td><strong><code>XML</code></strong></td><td>eXtensible Markup Language</td><td>尖括号成对标签的结构化数据格式（Android 布局常用）</td></tr><tr><td><strong><code>VLM</code></strong></td><td>Vision-Language Model</td><td>视觉语言多模态模型：既能看图又能答问</td></tr><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr><tr><td><strong><code>CAN</code></strong></td><td>Controller Area Network</td><td>汽车和工业里抗干扰强、多设备共享的总线</td></tr><tr><td><strong><code>UART</code></strong></td><td>Universal Async. Receiver/Transmitter</td><td>双线串口（TX 发 / RX 收），打日志接模块必用</td></tr><tr><td><strong><code>RTOS</code></strong></td><td>Real-Time Operating System</td><td>实时操作系统，保证关键任务准点响应</td></tr><tr><td><strong><code>PWM</code></strong></td><td>Pulse Width Modulation</td><td>脉宽调制：靠快速开关调灯亮度/电机转速/舵机</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr></tbody></table></div>
-<h3 id="sec-5-713" class="sub-h3">精通级毕业验收项目与交付标准（机器人与 ROS 2 具身智能零基础到实战教程）</h3>
+<h3 id="sec-5-722" class="sub-h3">精通级毕业验收项目与交付标准（机器人与 ROS 2 具身智能零基础到实战教程）</h3>
 <ul><li><strong>综合实战任务</strong>：在台架完成最小硬件/仿真闭环（供电测量 → 驱动通信 → 异常看门狗 → 文档与 BOM）。核心检验术语：<code>YAML</code>、<code>PID</code>、<code>LTS</code>、<code>MCU</code>。</li><li><strong>安全与边界红线</strong>：无人机室内调试必先拆桨；强电/高压严守隔离与持证红线。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>连续运行稳定无复位，断电上电可恢复，实测关键波形/电压留痕</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>未测供电短路就直上电烧板，或忽略上拉/电平匹配/共地</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

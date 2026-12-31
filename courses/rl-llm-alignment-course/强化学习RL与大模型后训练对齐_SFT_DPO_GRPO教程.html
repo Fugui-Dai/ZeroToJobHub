@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ai_rl_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -297,6 +297,9 @@ env.close()</code></pre></div>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="plus" data-title="第 20 课 亲手写一份“10 对偏好数据集（chosen vs rejected）”"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-plus">【进阶精通】</span> 亲手写一份“10 对偏好数据集（chosen vs rejected）”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
 <p>选取日常高频的 10 个真实问题（建议配比：4 道代码/命令排障、2 道用户带错前提的纠偏题、2 道边界无害安全题、2 道须如实说不知道或拒答的题），写入 <code>prefs.jsonl</code> 并用附录 D3 的校验脚本零错误通过：</p>
 <ul><li><strong><code>rejected</code></strong>：空洞客套、盲目附和用户错误、输出带漏洞代码、或过度拒答正常技术问题。</li><li><strong><code>chosen</code></strong>：结论先行、给出可直接执行的参数/依据、对错误前提礼貌纠偏、显式标明版本或不确定边界。</li></ul>
+<p>偏好好的数据不是“我更喜欢这句”。每条记录写同一个 prompt、chosen 与 rejected、偏好理由和风险标签；两答案差异要聚焦、长度和格式尽量匹配，避免“更长所以赢”或只改无关标点。Prompts 覆盖事实问答、拒答、格式遵循、帮忙但有害、含糊请求和多语言；chosen 应有可核查依据，涉及医疗/法律/安全内容不把危险细节写进示例。数据处理要脱敏，保留作者/日期/版本。</p>
+<p>例如 prompt“把客户投诉整理成三个行动项”，chosen 保留事实、责任人和截止日且不编造，rejected 多写承诺但遗漏证据；标注理由应是“不虚构、可执行”，不是“看起来专业”。构造 10 对后做一致性复核：位置交换、改写长度、检查双方是否都满足安全边界，再划分训练/验证并记录评测指标（胜率、事实、拒答、格式、长度偏置）。错误做法是让模型自动生成偏好却不清洗、全用礼貌空话、或把单个差异藏在长文里；偏好数据质量来自清晰比较维度，而非数量堆积。</p>
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/ai-rag-eval-starter/README.md">ai-rag-eval-starter</a> 可直接运行。建议动手：用事实、注入和拒答样例构造偏好对比数据。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
@@ -306,9 +309,9 @@ env.close()</code></pre></div>
 <div class="table-wrap"><table><thead><tr><th>典型错误</th><th>错误表现</th><th>正确做法</th></tr></thead><tbody><tr><td>跳过 SFT 直接上 RL</td><td>采样全是续写垃圾，奖励长期为 0</td><td>先完成高质量 SFT 确立对话与停止边界</td></tr><tr><td>未加 KL 约束或 <code>β</code> 过小</td><td>KL 飙升，输出退化为乱码/复读</td><td>设 <code>β</code>（DPO 从 <code>0.1</code> 起）并设早停阈值</td></tr><tr><td>DPO 学习率沿用 SFT 量级</td><td>前几十步 <code>loss</code> 归零、通用能力暴跌</td><td>将 LR 降至 <code>5e-7 ~ 5e-6</code> 并控 <code>1–2</code> epoch</td></tr><tr><td><code>chosen</code> 长期远长于 <code>rejected</code></td><td>模型学会注水长篇废话</td><td>控制长度分布并混入短准 <code>chosen</code></td></tr><tr><td>在宿主机直接 <code>exec</code> 模型代码</td><td>沙箱逃逸、删除文件或执行恶意指令</td><td>使用无网隔离容器 + 资源/超时硬限制</td></tr><tr><td>忽略对齐税评估</td><td>礼貌度提升但代码/数学大幅下滑</td><td>每次发版必跑 <code>lm-eval-harness</code> + 盲测集</td></tr></tbody></table></div>
 <h4 class="sub-h4">附录 C：DPO 偏好数据格式与客观评测红线模板</h4>
 </div></article>
-<h3 id="sec-4-443" class="sub-h3">1. 标准 SFT / DPO 训练数据 JSONL 样板</h3>
+<h3 id="sec-4-450" class="sub-h3">1. 标准 SFT / DPO 训练数据 JSONL 样板</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">{&quot;prompt&quot;: &quot;如何用 Python 安全拼接 SQL？&quot;, &quot;chosen&quot;: &quot;使用参数化占位符（如 cursor.execute(&#x27;SELECT * FROM u WHERE id=%s&#x27;, (uid,))），避免字符串拼接引发注入。&quot;, &quot;rejected&quot;: &quot;直接用 f\&quot;SELECT * FROM u WHERE id={uid}\&quot; 拼接最快。&quot;}</code></pre></div>
-<h3 id="sec-4-449" class="sub-h3">2. GRPO / 规则可验证奖励函数直觉示例（RLVR）</h3>
+<h3 id="sec-4-456" class="sub-h3">2. GRPO / 规则可验证奖励函数直觉示例（RLVR）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import re
 
 def math_reward(model_output: str, gold_answer: str) -&gt; float:
@@ -421,14 +424,14 @@ print(&quot;KL(p||q) =&quot;, round(kl([0.7, 0.2, 0.1], [0.5, 0.3, 0.2]), 4))</c
 <p>用无危险的网格世界或文本分类小环境，定义可验证的正确性、成本与安全约束，训练一个选择策略。先建立随机/贪心/人类规则基线，再加大奖励，故意奖励“快速但违规”观察 reward hacking；补约束、惩罚与独立测试集后复评。完成证据包括状态/动作/终止定义、奖励公式、每项约束验证、训练/独立测试差异、违规率、成本、失败轨迹与回滚；若不能运行模型 RL，就做奖励设计与人工偏好一致性检查，不声称已完成对齐或安全认证。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-5-614" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-5-621" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>发现 SFT/DPO 后“只会客套、代码变差”时，优先排查 <strong>学习率过高（对齐阶段 LR 应比 SFT 小 1 个数量级以上）与通用回放数据缺失</strong>。</li><li>默认怀疑 <strong>Reward Hacking</strong>：模型极易钻代理指标漏洞，发版前必须跑独立盲测 Eval 集与人工抽检。</li><li>具备自动校验条件的领域优先上 <strong>可验证奖励（RLVR / GRPO）</strong>，稳定度与上限均高于主观神经打分器；代码执行奖励务必隔离在无网沙箱容器内。</li></ol>
-<h3 id="sec-5-620" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-5-627" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：奖励函数偏爱长输出导致废话膨胀；DPO 学习率开太大引发语言能力崩溃复读。排查顺序：① 立即停训并回滚上一个健康 checkpoint，将 LR 降至 <code>1e-6</code> 量级；② 对照 W&amp;B 上 <code>reward / KL / 回复长度 / 策略熵</code> 四条曲线定位拐点；③ 跑 <code>lm-eval-harness</code> 查对齐税。</blockquote>
-<h3 id="sec-5-624" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-5-631" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <ul><li><strong>训练框架</strong>：<code>TRL</code> / <code>PEFT</code> / <code>verl</code> / <code>OpenRLHF</code></li><li><strong>监控与显存观测</strong>：Weights &amp; Biases / TensorBoard / <code>nvtop</code></li><li><strong>客观回归评测</strong>：<code>lm-eval-harness</code> + 自建黄金业务盲测集</li></ul>
 <blockquote class="callout callout-warning"><strong>组合口诀</strong>：先做高质量 SFT 底座 → 再做数据去重/去长度偏见/防泄漏校验 → 训练全程盯紧 <code>reward / KL / 长度 / 熵</code> 四条线 → 上线前必过通用能力 + 安全性 + 过度拒答三道门禁。</blockquote>
-<h3 id="sec-5-633" class="sub-h3">精通级毕业验收项目与交付标准（强化学习（RL）与大模型后训练对齐：SFT / RLHF / DPO / GRPO）</h3>
+<h3 id="sec-5-640" class="sub-h3">精通级毕业验收项目与交付标准（强化学习（RL）与大模型后训练对齐：SFT / RLHF / DPO / GRPO）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

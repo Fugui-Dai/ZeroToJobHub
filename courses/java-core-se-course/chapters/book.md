@@ -1,7 +1,7 @@
 # Java SE 核心语言零基础到进阶（JDK 21 LTS）（34 课 + 2 附录）
 
 > **一分钟学习坐标**
-> - **现行基线**：JDK 21 LTS；JDK 9+ 已移除 tools.jar，JDK 11+ 不再需要生成独立 JRE，现代项目无需手工配置 CLASSPATH。
+> - **现行基线**：JDK 21 LTS（主线教学）/ Java 25 LTS（2026 新项目评估）；企业老系统仍常见 JDK 8/11/17，应保留兼容矩阵。JDK 9+ 已移除 tools.jar，JDK 11+ 不再需要生成独立 JRE，现代项目无需手工配置 CLASSPATH。
 > - **主线范围**：编译到运行双栏 → JDK / JRE / JVM → 栈 / 堆 / 元空间
 > - **完成证据**：
 > - **边界提醒**：
@@ -101,7 +101,7 @@ my-java-app/
 
 ### 第 2 课 `【零基础必修】` 三端安装 JDK 21 LTS（Win / macOS / Linux）
 
-刚跑通概念，下一步是把 Java 装进电脑。企业生产和面试统一认准 **JDK 21 LTS（长期支持版）**——就像买家电选主流耐用型号，别追半年就停更的尝鲜版。
+刚跑通概念，下一步是把 Java 装进电脑。主线教学和多数企业项目使用 **JDK 21 LTS（长期支持版）**；2026 年新建或升级项目还应评估 **Java 25 LTS**。企业老系统仍常见 JDK 8/11/17，按项目兼容矩阵保留，不能为了追新一刀切升级；是否为已停更老版本购买商业支持，以对应发行版官方说明为准。
 
 #### 最小安装与验证步骤
 
@@ -147,6 +147,18 @@ javac 21.0.5
 - **`PATH`**：加入 `%JAVA_HOME%\bin`（macOS/Linux 为 `$JAVA_HOME/bin`），这样任意目录都能直接调用 `java`、`javac`、`jshell`，Maven / Gradle / IDEA 也会自动识别。
 
 </details>
+
+#### 2026 双轨基线：JDK 21 / 25 LTS 与企业老项目 JDK 8/11/17
+
+Java 的版本策略要同时服务两类现实：新建项目需要受支持的新 LTS，维护中的企业系统又不可能因为一门课就全部升级。2026 年教学主线保留 **JDK 21 LTS**，新项目或计划升级的项目可以评估 **Java 25 LTS**；老系统常见的 JDK 8、11、17 仍要按现有框架、容器、IDE 和供应商支持合同保留，不能把“版本旧”直接等同于“必须删掉重写”。
+
+| 场景 | 推荐基线 | 落地动作 |
+|---|---|---|
+| 教程练习与新服务 | JDK 21 LTS 为主，评估 Java 25 LTS | 构建工具锁 toolchain，CI 与开发机一致 |
+| 仍由厂商支持的老系统 | 维持公司批准的 JDK 8/11/17 | 先补兼容性测试与安全补丁，再制定升级窗口 |
+| 升级决策 | 以实际发行版生命周期为准 | 记录 JDK、GC、依赖与容器镜像的兼容矩阵 |
+
+版本号不要只看本机 `java -version`：Maven 的 compiler release、Gradle 的 Java toolchain、容器基础镜像、CI Runner 和 IDE SDK 都要对齐。小补丁号与商业支持期限以 Adoptium/Eclipse Temurin、Oracle 或其他实际发行版的官方生命周期页面为准；不要照抄博客里的安全版本猜测。JDK 9+ 已移除 `tools.jar`，现代 JDK 11/17/21/25 也不再需要手工配置 `CLASSPATH` 或生成独立 JRE。
 
 ### 第 3 课 `【零基础必修】` 变量、8 大基本类型与 `BigDecimal` 算钱铁律
 
@@ -669,6 +681,23 @@ public class TimeDemo {
 - 调了 `now.plusDays(7);` 忘了接返回值！`java.time` 对象不可变，加减操作都会返回**新对象**。
 - `DateTimeFormatter` 里误写大写 `YYYY`（周历年），年底跨周会莫名多一年——永远用小写 **`yyyy`**。
 
+#### 2026 日期时间审查：`DateTimeFormatter` 替代旧 `SimpleDateFormat`
+
+`Date` 与 `SimpleDateFormat` 属于旧 API：`SimpleDateFormat` 在多线程共享时可能出现格式化结果串值，月份从 0 开始、格式化器可变等历史负担也不适合新代码。新项目统一用 `java.time`，格式化器使用不可变、线程安全的 `DateTimeFormatter`；如果必须与老接口互操作，在边界转换成 `Instant`，不要把旧对象扩散进业务模型。
+
+```java
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
+private static final DateTimeFormatter DAY =
+        DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ROOT);
+
+LocalDate day = LocalDate.parse("2026-12-31", DAY);
+```
+
+格式化与解析都要明确时区、地区与异常策略：日志统一 ISO 格式，面向用户的日期按地区显示，`DateTimeParseException` 要转成可理解的参数错误。代码评审看到共享静态 `SimpleDateFormat`（旧 API，线程不安全）、缺地区参数的 `Date` 格式化和用时间比较做排序时，应要求改用 `LocalDate`/`ZonedDateTime`、`DateTimeFormatter` 与明确的 `Clock`；这不是“旧写法也还行”的风格问题，而是并发安全和可维护性问题。
+
 ### 第 17 课 `【核心必学】` 文件 IO、`Path/Files` 与 UTF-8 编码
 
 老式 Java 读文件要套三四层流，现代 Java（NIO.2）用 **`Path` + `Files`** 黄金组合：
@@ -705,6 +734,39 @@ public class FileDemo {
 - `Files.lines()` 没包在 `try-with-resources` 里，文件句柄一直占着，Windows 下删文件直接报错被占用。
 - 硬拼 `"C:\\dir\\" + name` 且不传 UTF-8，换台电脑中文变“锟斤拷”。用 `Path.of("dir", name)` + `StandardCharsets.UTF_8` 彻底免疫。
 
+#### 深度补强：对象序列化与 `serialVersionUID` 的兼容边界
+
+文件读写不只有文本。把对象保存成字节流、通过网络传给另一台 JVM，叫对象序列化；反过来恢复对象叫反序列化。Java 原生方案是让类实现 `Serializable`，再用 `ObjectOutputStream` 与 `ObjectInputStream` 读写。它适合受控进程之间的短期快照，不应直接拿来充当公开 API、长期归档格式或跨语言协议。
+
+`serialVersionUID` 是这条字节流的“版本约定号”。如果发送端与接收端的类同名、字段看似一样，但版本号不同，反序列化会抛 `InvalidClassException`。没有显式声明时，编译器会根据类名、接口、字段、方法等签名计算一个值；换一个编译器、增删一个 private 方法都可能让结果变化。因此生产代码应明确写：
+
+```java
+import java.io.Serializable;
+
+public final class OrderSnapshot implements Serializable {
+    private static final long serialVersionUID = 1L;
+    private final long orderId;
+    private final String status;
+
+    public OrderSnapshot(long orderId, String status) {
+        this.orderId = orderId;
+        this.status = status;
+    }
+}
+```
+
+版本号一致只表示“可以尝试按字段名和类型匹配”，不保证任意改动都兼容。给类新增可忽略字段通常能读旧数据；删除字段会丢失信息；把 `int` 改成 `long`、把字段类型换成不兼容类型，旧流仍可能失败。`transient` 字段不会写入流，`static` 字段属于类而不是对象；敏感信息即使序列化也应先脱敏或加密，不能把密码、令牌和完整身份证号直接写进磁盘。
+
+反序列化还是攻击面：恶意字节流可能构造出绕过构造器校验的对象，或借深嵌套、超大集合拖垮内存。只接收可信来源，并在入口限制类白名单、对象深度与数组长度，例如使用 `ObjectInputFilter`；更好的做法是改用带显式字段、长度上限和版本规则的 JSON、Protobuf 等协议。对比表如下：
+
+| 方案 | 适合场景 | 主要代价 | 关键判断 |
+|---|---|---|---|
+| Java 原生序列化 | 同一受控应用内的短期对象快照 | 类型耦合强，兼容规则隐式，反序列化风险高 | 必须锁版本、限来源、做白名单 |
+| JSON | 调试友好、跨语言、字段可演进 | 体积较大，类型与精度要约定 | 金额用字符串或十进制字段 |
+| Protobuf 等 IDL 协议 | 跨服务、强契约、高性能传输 | 需要 schema 与代码生成 | 字段编号不能随意复用或删除 |
+
+验证时不要只测试“今天能反序列化”。保存一份旧版本字节流，再用新版本代码反复读取，才能发现版本兼容问题；日志里也不应打印完整序列化内容，以免泄露业务数据。
+
 ## 阶段四：并发编程、JVM 与工程进阶（第 18–24 课）
 
 > **承上启下**：前面写的都是单线程顺序程序。真正上线后，成百上千个用户会同时请求你的服务——这一阶段带你搞定并发安全、JDK 21 虚拟线程、JVM 排查与完整 CLI 项目。
@@ -740,6 +802,80 @@ public class ConcurrencyDemo {
 ```
 
 **新手最容易踩的坑**：用了 `ReentrantLock` 的 `lock()` 却把 `unlock()` 写在普通代码末尾而没放进 `finally` 块——一旦中间抛了异常，这把锁就永远解不开，后面所有线程全死等卡死！记死：**`lock()` 紧跟 `try { ... } finally { lock.unlock(); }`**。
+
+#### 深度补强：`ThreadLocal` 的副本、泄漏与线程池串值
+
+`ThreadLocal` 给每个线程保存一份独立值，让请求上下文、日期格式化器或链路追踪编号不必层层传参。它不是“一个键对应一个全局变量”，而是每个 `Thread` 对象内部都有一个 `ThreadLocalMap`，键是 `ThreadLocal` 的弱引用，值是对业务的强引用：
+
+```text
+一个线程 Thread
+  │
+  ▼
+┌────────────────────────────┐
+│ ThreadLocalMap             │
+│ key: ThreadLocal（弱引用） │
+│ value: 当前线程的值        │
+└────────────────────────────┘
+  │ threadLocal.remove()
+  ▼
+当前线程中的条目被清理
+```
+
+弱引用的含义是：当业务代码不再持有某个 `ThreadLocal` 对象时，键可以被回收；但只要线程还活着，Map 里的值仍可能被强引用住。线程池里的工作线程长期存在，于是旧值就会随着线程复用被带到下一个请求。代码如果只调用 `set(...)` 而不在 `finally` 中 `remove()`，可能造成内存泄漏，也可能造成用户身份、租户、追踪 ID 串到另一个用户的请求。最稳妥的写法是：
+
+```java
+private static final ThreadLocal<String> REQUEST_ID =
+        new ThreadLocal<>();
+
+try {
+    REQUEST_ID.set(requestId);
+    handle();
+} finally {
+    REQUEST_ID.remove();
+}
+```
+
+`InheritableThreadLocal` 只在创建子线程时复制值，适合线程创建边界可预测的场景；线程池中的线程往往早已创建，之后提交任务不会再自动复制父线程上下文。`TransmittableThreadLocal` 一类方案会用捕获与回放机制补线程池场景，但会增加上下文传播、异步框架和清理时机的复杂度，应明确由谁捕获、谁恢复、谁清理。对于虚拟线程，也不能把 `ThreadLocal` 当成跨任务共享变量；大量任务各自持有大对象仍会占用内存。
+
+`ThreadLocal` 不适合做高并发共享缓存，也不是权限校验的替代品。它是线程作用域中的上下文槽位：请求入口设置，调用链中使用，出口必须清理。排查串值时，在入口和出口打印线程名、请求 ID 与哈希值，确认“设置与清理成对”，再检查线程池、异步回调、`CompletableFuture` 和消息消费者是否复用同一工作线程。只要线程还在池里，没清理的上下文就仍在场。
+
+#### 深度补强：AQS 的状态、等待队列与 Condition
+
+`AbstractQueuedSynchronizer`（AQS）是 `ReentrantLock`、`Semaphore`、`CountDownLatch`、读写锁等同步器的共同骨架。它把最难的两件事集中处理：用一个 `volatile int state` 表示同步状态，用一个 CLH 变体等待队列管理抢不到锁的线程；子类只需回答“什么状态算获取成功”“释放后如何更新状态”，不必自己写完整的排队和阻塞协议。
+
+```text
+线程 acquire()
+  │ tryAcquire() 成功？──是──▶ 继续执行
+  │ 否
+  ▼
+┌──────────────────────┐
+│ FIFO 等待队列（节点）│
+│ park 等待前驱释放    │
+└──────────────────────┘
+  │ release() / unpark
+  ▼
+再次竞争，失败则继续等待
+```
+
+独占同步器通常实现 `tryAcquire` 与 `tryRelease`，共享同步器实现 `tryAcquireShared` 与 `tryReleaseShared`。`ReentrantLock` 把 state 当作持有计数，重入一次加一；`Semaphore` 把 state 当作可用许可数；`CountDownLatch` 把 state 当作尚未完成的计数。它们行为不同，因为对 state 的约定不同，而不是因为 AQS 暗中有多套锁。
+
+`Condition` 也必须运行在这套锁协议上。调用 `await()` 前要先持有锁；等待时释放锁、进入条件队列，被 `signal()` 唤醒后重新竞争锁，所以醒来后必须在循环里重新检查条件：
+
+```java
+lock.lock();
+try {
+    while (!ready) {
+        condition.await();
+    }
+    consume();
+} finally {
+    lock.unlock();
+}
+```
+
+循环不是形式主义：`await()` 可能在条件仍不满足时返回，叫虚假唤醒；多个等待者被唤醒后也只有一部分能继续推进。`signal()` 只是把等待者从条件队列转回同步队列，不会让被唤醒线程立刻越过锁。忘记 `unlock()`、在未加锁时 `await()`、把 `tryAcquire` 实现成长时间阻塞，都会破坏协议。
+
+公平锁与非公平锁的取舍也在这里：非公平模式允许新来的线程在有锁可用时先尝试，吞吐往往更高，但可能让排队者等待更久；公平模式按队列顺序分配，延迟更可预测，吞吐可能下降。AQS 解决的是同步器基础设施，不替你决定业务锁粒度、超时、可重入性和跨进程一致性。生产代码优先用 `ReentrantLock`、`Semaphore` 等成熟实现，只有需要自定义语义时才继承 AQS，并为中断、超时、取消和异常路径写验证用例。
 
 ### 第 19 课 `【进阶精通】` 线程池 `ThreadPoolExecutor` 与 JDK 21 虚拟线程（Virtual Threads）
 
@@ -880,6 +1016,26 @@ String 加载器=null
 - **`StackOverflowError`（栈溢出）**：写了没出口的死递归，把线程“桌面”叠穿。
 - **`OutOfMemoryError: Java heap space`（堆溢出）**：往 `static List` 死命塞对象不释放，把大仓库塞满。
 
+#### 深度补强：SPI 与 `ServiceLoader` 如何发现实现
+
+SPI（Service Provider Interface）把“能力接口”和“具体实现”分开：核心模块只编译接口，运行时再去 classpath 或模块路径寻找实现。JDBC 是最典型的例子：应用面向 `java.sql.Driver` 编程，具体数据库驱动由厂商提供，核心代码不依赖某一家实现。
+
+传统写法是在提供方的 `META-INF/services/接口全限定名` 文件中写实现类全名，一行一个；JDK 9 之后也可以在模块描述符里用 `provides 接口 with 实现` 声明，消费方用 `uses 接口` 声明需求。加载入口是 `ServiceLoader.load(接口.class)`：
+
+```java
+ServiceLoader<PaymentChannel> loader =
+        ServiceLoader.load(PaymentChannel.class);
+for (PaymentChannel channel : loader) {
+    System.out.println(channel.name());
+}
+```
+
+`ServiceLoader` 是迭代式、延迟加载的：遍历到某个提供方时才会实例化它，实现类通常需要 public 无参构造器。多个提供方的遍历顺序没有跨环境保证，也不能把“找到一个实现”当成“只有一个实现”。如果要在加载前筛选，可用 JDK 9+ 的 `ServiceLoader.stream()` 查看 `Provider.type()`，再按配置选择；配置文件或业务路由应显式决定优先级，不要依赖文件扫描的偶然顺序。
+
+SPI 的常见坑是类加载器隔离。Web 容器、插件系统或热部署框架可能有父加载器与子加载器，`ServiceLoader.load(...)` 默认使用线程上下文类加载器；换线程后发现服务“消失”，先检查上下文类加载器和打包位置，而不是盲目复制实现类。多个 jar 重复提供同一个服务类还会造成“同名类来自不同加载器”的 `ClassCastException`，排查时要看类身份不仅看类名。
+
+还要区分“发现实现”和“安全授权”。SPI 只解决扩展点发现，不验证提供方是否可信。插件系统中的实现代码拥有调用方授予的进程权限，必须限制可加载目录或包名、校验签名与版本，并把失败隔离为可观测的降级，而不是让任意第三方 jar 借用接口名称进入核心链路。接口一旦公开，就被插件当成契约；删方法、改语义会破坏所有提供方，因此扩展点要小、稳定、带版本边界。
+
 ### 第 23 课 `【进阶精通】` GC 垃圾回收直觉（`G1` / `ZGC`）与 OOM 排查
 
 Java 的 **GC（垃圾回收器）**像自动保洁阿姨：从栈变量、静态变量等“根节点（GC Roots）”出发，**连不上的对象就是垃圾**，定期回收。
@@ -982,6 +1138,27 @@ String label = ok ? "通过" : "重试";
 ```
 
 **验证与预期**：用 JDK 21 编译运行，前两行输出 `3`、`5`；方法 `risky()` 若未被调用就不打印。把 `||` 改成 `|` 后 `risky()` 会被执行，借此理解“短路不是可选项，而是程序控制流的一部分”。涉及除零、空值和金额时，先用 `Objects.requireNonNull`、整数除法与 `BigDecimal` 明确边界，不用复杂表达式炫技。
+
+#### 深度补强：语法糖是编译器替你写的代码
+
+“语法糖”不是运行时多出的一种神秘能力，而是源码写起来更顺、编译后仍落回基础结构。理解糖衣下面的展开，能解释许多看似古怪的冲突和异常。
+
+常见展开有这些：
+
+| 源码写法 | 编译器大致处理 | 容易忽略的边界 |
+|---|---|---|
+| 自动装箱、拆箱 | 插入 `Integer.valueOf`、`intValue` 一类转换 | 包装对象为 `null` 时拆箱会抛 `NullPointerException` |
+| 增强 `for` 遍历集合 | 调用 `iterator()`、`hasNext()`、`next()` | 遍历中直接改集合可能触发并发修改异常 |
+| 可变参数 | 把实参组织成数组 | 传 `null` 与不传参数不是同一种语义 |
+| `try-with-resources` | 自动调用 `close()`，把次生异常挂到主异常 | 关闭方法抛错时不能只打印一条消息 |
+| Lambda | 通过 `invokedynamic` 与 `LambdaMetafactory` 生成调用点 | 捕获的局部变量必须事实不可变 |
+| `record` | 生成字段、规范构造器、访问器、`equals`、`hashCode`、`toString` | 不是“所有 ORM 都能直接实例化”的可变实体 |
+
+泛型是更隐蔽的糖：`List<String>` 在运行时常只看到 `List`，具体类型检查主要发生在编译期。因此不能靠 `instanceof List<String>` 判断元素类型，也不能用“两个泛型参数不同”来重载方法。泛型信息若确实要留到运行时，必须通过 `Type`、反射签名或显式 `Class` 参数传递。
+
+Lambda 也不是匿名内部类的简单缩写。匿名内部类会生成独立类文件并捕获 `this`；Lambda 常通过 `invokedynamic` 在首次执行时生成调用点，捕获变量也有更严格的规则。`this` 指外部实例，捕获局部变量需要一个 final 或事实 final 的副本；在 Lambda 里改外部计数变量会编译失败，因为那会让“捕获值”变成可变共享状态。
+
+验证方法很直接：先 `javac` 编译，再执行 `javap -c -p 类名` 查看字节码。比如 `Stream.map(x -> x + 1)` 不要靠记忆猜实现，观察字节码中的 `invokedynamic`、`valueOf`、`iterator`、`close` 调用，就能把源码语言和 JVM 指令对上。写业务代码时，知道糖衣下面的成本就够了：不要为了“看起来高级”叠加流式链、可选包装与自动装箱，尤其在热点循环和空值边界处，先写出清楚的数据流和失败策略。
 
 ### 第 26 课 `【进阶精通】` 数组：连续存储、默认值、二维结构与越界
 
@@ -1117,6 +1294,25 @@ System.out.println(requests.incrementAndGet());
 
 **验证与预期**：多线程累加同一 `AtomicInteger` 后总数应一致；CAS 失败不是异常，而是并发冲突后的正常重试。高并发写多读少可考虑 `LongAdder`，但读取瞬时值时它不是强一致快照。CAS 还存在 ABA 风险，涉及对象状态时要用版本号、不可变对象或锁，不要仅凭“无锁”就断言更快。
 
+#### 深度补强：`Unsafe` 能做什么，为什么业务代码别碰
+
+`Unsafe` 是 JDK 内部用来操作对象字段偏移、堆外内存、内存屏障、CAS 和对象分配的低层工具类，历史接口曾在 `sun.misc.Unsafe` 下，模块化以后主要位于 `jdk.internal.misc.Unsafe`。名字已经把风险写在脸上：它绕过普通 Java 的可见性、类型安全、生命周期和模块封装检查，适合 JDK 自身和高性能基础设施在严格审计下使用，不是业务类绕开 `private`、单例检查或构造校验的捷径。
+
+它常见的几类能力包括：按字段偏移读写对象、用 CAS 更新字段、直接分配与释放堆外内存、插入读/写内存屏障、绕过构造器分配实例。问题在于错误不会自然变成编译错误，而可能变成 JVM 崩溃、数据竞争、悬空地址、内存泄漏或不同 JVM 版本上的不可移植行为。通过反射拿 `theUnsafe` 也依赖未公开实现，升级 JDK 或使用强封装参数时可能直接失败。
+
+业务代码应优先选公开且有契约的替代品：
+
+| 需求 | 优先使用的公开方案 | 不要直接做的事 |
+|---|---|---|
+| 原子计数与 CAS | `AtomicInteger`、`AtomicLong`、`LongAdder` | 用 `Unsafe` 自己算字段偏移 |
+| 发布共享变量 | `volatile`、`VarHandle`、锁 | 手写不可见的内存屏障 |
+| 访问字段 | 正常封装、`MethodHandle`、模块开放的反射 | 绕过 private 改内部状态 |
+| 大块堆外内存 | NIO `ByteBuffer`、JDK 21 FFM API | 手工 `allocateMemory` 后漏释放 |
+
+`VarHandle` 是 JDK 9 后更正式的字段访问与内存序工具，`MethodHandles` 也比反射更清楚。它们仍然很强，但至少有标准 API、模块访问规则和文档化内存效果。若性能评测没有证明普通原子类、锁或无锁队列不够，就不应为了省几个纳秒付出维护与安全代价。
+
+还要警惕“反序列化框架”“缓存框架”“序列化库”在内部使用低层能力，并不等于应用层可以照搬。做代码评审时，遇到 `setAccessible(true)`、`Unsafe`、`--add-opens`、`org.openjdk.jol` 或手工对象偏移，先问三个问题：是否存在公开替代？是否只在受控基础设施代码中？有没有版本锁定、内存上限与失败回滚测试？缺少任何一个，都不要把它带进普通业务模块。安全边界同样不能用反射或 `Unsafe` 绕过；能读到一个对象字段，不代表拥有访问它的业务授权。
+
 ### 第 32 课 `【进阶精通】` 反射机制与 Class 对象的内存位置
 
 反射 (Reflection) 让程序在运行时读取类、方法、字段、构造器并创建对象或调用方法。不要混淆两个东西：`Class` 对象本体是堆中的对象，类元数据（方法字节码、字段结构、运行时常量池等）位于 Metaspace（元空间，JDK 8+ 取代永久代）。大白话类比：Class 对象是“类在程序里的身份证”，元空间保存“类的详细档案”。
@@ -1185,6 +1381,35 @@ Service proxy = (Service) Proxy.newProxyInstance(
 
 **验证与预期**：调用代理接口时目标方法执行，同时打印方法名与耗时；若目标方法抛异常，应保留原始原因并在统一层转换或记录，不能静默吞掉。代理层必须有超时、拒绝策略和可观测性；不要用代理绕过授权、篡改审计或隐藏真实调用链。
 
+#### 深度补强：JDK 动态代理的生成、调用与失效边界
+
+JDK 动态代理不是提前写好某个类，而是在运行时根据接口列表生成一个实现类，再把这个类的实例交给 `InvocationHandler`。典型入口是 `Proxy.newProxyInstance(classLoader, interfaces, handler)`。它只能代理接口；如果目标类没有接口，或框架要求代理类本身，就要评估 CGLIB、字节码增强或重构出接口，不能把两种代理混为一谈。
+
+调用链可以拆成四段：
+
+```text
+调用者 ──▶ 生成的代理对象
+              │ 代理对象的方法调用
+              ▼
+        InvocationHandler.invoke
+              │ 前置：日志/权限/计时
+              ▼
+        method.invoke(target, args)
+              │ 后置：事务/指标/异常转换
+              ▼
+           业务目标对象
+```
+
+生成代理时，类加载器必须能看见目标接口；代理类通常会实现接口并继承 `java.lang.reflect.Proxy`，类名由 JVM 生成，不能把它的名字写进业务配置。`equals`、`hashCode`、`toString` 等从 `Object` 继承的方法也可能进入处理器，日志切面要避免在这些方法里递归调用代理自身。每个处理器的 `invoke` 都应明确三件事：是否放行、如何调用目标、何时提交或回滚。
+
+`method.invoke(target, args)` 抛出的异常会被包在 `InvocationTargetException` 里。直接吞掉它，调用方就看不到真实业务异常；直接打印包装异常，又容易漏掉根因。合理做法是取出 `getTargetException()` 后按原异常类型传播，或在明确的事务边界转换成领域异常，同时保留 cause。代理不能偷偷把失败变成成功，也不能把原始业务异常伪装成权限错误。
+
+代理还要警惕自调用。目标对象内部调用自己的另一个方法，如果直接走 `this.other()`，不会经过代理对象，事务、缓存、限流等切面都不会生效。这是 Spring 等框架里的常见“事务失效”来源之一。解决办法不是给每个方法都包一层代理，而是把需要独立代理边界的方法拆到另一个受管 Bean，或改用显式事务模板；同时检查方法是否 public、调用是否来自代理入口、目标类是否被正确注入。
+
+最后，动态代理只改变“如何拦截”，不自动带来线程安全、权限校验或性能。处理器中访问的共享状态要自己保证并发安全；缓存键必须包含租户与参数；鉴权必须在服务端按资源归属做硬校验。代理生成的类数量、类加载器生命周期和异常日志也要可观测，避免每次请求都生成新类或把代理层变成性能瓶颈。用 `Proxy.isProxyClass`、接口列表和处理器单元测试能验证边界，但不要把“能拦截”误写成“已经安全”。
+
+> **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：对照接口、异常、事务与 Session，把语言差异与共性分开。
+
 ## 附录
 ### 附录：速查表与自查清单（合并）
 
@@ -1195,7 +1420,7 @@ Service proxy = (Service) Proxy.newProxyInstance(
 1. 用 `==` 比较字符串。
 2. 用 `double` 计算金额。
 3. 重写 `equals` 忘重写 `hashCode`。
-4. 跨线程共享 `SimpleDateFormat` 或 `HashMap`。
+4. 使用旧 API `SimpleDateFormat`（线程不安全，应改用 `java.time.format.DateTimeFormatter`）或跨线程共享 `HashMap`。
 5. 空 `catch (Exception e) {}` 静默吞报错。
 6. 忘了用 `try-with-resources` 关闭流与数据库连接。
 
@@ -1318,7 +1543,7 @@ try (var exec = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()
 
 ### 现行基线
 
-- JDK 21 LTS；JDK 9+ 已移除 tools.jar，JDK 11+ 不再需要生成独立 JRE，现代项目无需手工配置 CLASSPATH。
+- JDK 21 LTS（主线教学）/ Java 25 LTS（2026 新项目评估）；企业老系统仍常见 JDK 8/11/17。JDK 9+ 已移除 tools.jar，JDK 11+ 不再需要生成独立 JRE，现代项目无需手工配置 CLASSPATH。
 
 ### 版本与高风险纠偏
 

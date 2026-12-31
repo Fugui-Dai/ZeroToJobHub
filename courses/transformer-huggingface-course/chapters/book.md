@@ -277,6 +277,11 @@ print(f"loss={loss.item():.4f}  PPL={torch.exp(loss).item():.2f}")
   2. 长文档问答优先走 **RAG / Reranker** 浓缩 Top-5 证据块并编号引用，避免直接塞满 128K。
   3. 业务上线长窗前必做 **中间段埋针测试（Needle-in-a-Haystack）**，实测召回率而非轻信标称窗长。
 
+
+上下文窗口是模型一次能接收的最大 token 数，包含系统提示、历史、用户问题、检索片段和准备生成的 token；“200K 上下文”不表示每段都能同等利用。注意力成本、训练时的长度分布和位置编码会让模型在长文中间/远端遗漏信息，即“大海捞针”衰减；不同模型、任务和 needle 位置差异很大，要用自己的数据测。长窗口也不是免费的，输入 token、延迟和成本都会上升。
+
+工程策略是把上下文预算显式分配：保留最近对话、压缩历史摘要、先检索再精选片段、给每段来源和序号、将真正问题放近末尾，并在超限前截断。评测做不同长度（1K、10K、100K）和针位置（开头/中间/结尾）的检索/问答，记录准确率与延迟；只测最长长度会掩盖中间遗忘。验收给固定样本和失败样例；错误做法是“窗口够大所以全塞”、跨用户混入历史、或无脑截掉系统约束；上下文是预算，选择与排序比容量更关键。
+
 ## 阶段三：Hugging Face `transformers` 全家桶实战（第 14–21 课）
 
 ### 第 14 课 `【核心必学】` 生态全景：`Hub`、`transformers`、`datasets`、`accelerate`、`peft`、`trl`
@@ -285,11 +290,14 @@ print(f"loss={loss.item():.4f}  PPL={torch.exp(loss).item():.2f}")
 [Hugging Face Hub]  (模型仓库/数据集/Model Card/License/SHA256)
         │  下载/缓存 (.safetensors, 锁定 revision)
         ▼
-[datasets] ── Arrow 内存映射 / streaming 流式读取 ──► [transformers] (Tokenizer / AutoModel / Trainer)
+[datasets] ── Arrow 内存映射 / streaming 流式读取 ──► [transformers]
+  (Tokenizer / AutoModel / Trainer)
                                                                │
-                 ┌─────────────────────────────────────────────┼───────────────────────┐
-                 ▼                                             ▼                       ▼
-            [peft] (LoRA / QLoRA)                    [trl] (SFT / DPO / GRPO)   [accelerate] (DDP/FSDP/DeepSpeed)
+┌─────────────────────────────────────────────┼────────────────────
+  ───┐
+▼ ▼ ▼
+[peft] (LoRA / QLoRA) [trl] (SFT / DPO / GRPO) [accelerate] (DDP/FSD
+  P/DeepSpeed)
 ```
 
 - **版本锁定铁律**：`transformers`、`peft`、`trl`、`accelerate` 间 API 变更频繁，项目初始化即执行 `pip freeze > requirements.lock` 或 `uv.lock`；生产环境严禁无约束 `pip install -U`。
@@ -547,6 +555,8 @@ print("Output shape:", y.shape, "| loss:", round(loss.item(), 4), "| grad finite
 | `grad_checkpointing + use_cache` | 训练态同时开启梯度检查点与 KV 缓存 | 显式设 `model.config.use_cache = False` |
 | `CUDA error: device-side assert` | `Embedding` 索引越界（`token_id >= vocab_size`）或标签超出类别 | 切 `CUDA_LAUNCH_BLOCKING=1` 定位并校验 `ids.max() < vocab_size` |
 | `Decoder-only architecture` 警告 | 批量推理未设 `padding_side="left"` | 推理前设 `tok.padding_side = "left"` 并传 `attention_mask` |
+
+> **配套实战工程**：[ai-rag-eval-starter](../../projects/ai-rag-eval-starter/README.md) 可直接运行。建议动手：给本地模型回答加入检索、引用和知识库外拒答。
 
 ## 附录
 

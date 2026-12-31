@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("gdt_ind_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -205,21 +205,29 @@ root.querySelector("#gdt_run-export").addEventListener("click",function(){
 <ol><li>节点是单一职责的行为单元，场景是可复用节点树，项目把场景、脚本和资源组织在一起</li><li>组合优先于从深层继承里找变化</li><li>做原型时先画出节点树和所有权，再写脚本，避免把所有能力挂到一个根节点</li></ol>
 <p><strong>实操</strong>：创建一个玩家最小场景，标出节点职责、公开接口和内部状态，并用它实例化两次验证复用。</p>
 <p><strong>常见误区</strong>：把“场景”当作只有一张地图，所有对象都继承同一个万能脚本；节点层级深且跨树直接依赖，改一个名字整项目报错。</p>
+<p>Godot 用 Node 组成可运行树，用 Scene 保存一棵可实例化的节点子树。Node 提供生命周期、信号、处理和组合能力，Scene 则像可复用预制件：玩家、子弹、门、菜单既能单独编辑，也能嵌进关卡。项目设置先定渲染器、分辨率、输入映射和物理层命名；2D 项目不要把坐标系写成 3D，3D 项目的单位也要统一。创建最小场景时，先让根节点类型与职责匹配，再把碰撞体、可视节点和脚本挂到合理位置。</p>
+<p>脚本应关注节点自己的职责，不要从一个全局脚本控制所有物体。节点加入/离开树会触发 <code>_ready</code>、<code>_process</code>、<code>_physics_process</code>、<code>_exit_tree</code>，因此要确认依赖节点已经就绪，并在退出时断开手动连接。验收可以是运行后用一个输入让角色移动、一个信号让门打开，并观察远程场景树。错误做法是把所有界面、关卡和存档塞进一个脚本，或用绝对路径跨场景抓节点；一旦实例重命名或复用就崩溃。</p>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 场景实例化、可复用组件与 Autoload 边界"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【零基础必修】</span> 场景实例化、可复用组件与 Autoload 边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>场景实例是独立节点树，可在多个关卡复用并通过导出变量配置</li><li>Autoload 适合极少数全局服务，不适合存放所有游戏状态而绕开结构</li><li>实例的所有权和生命周期要明确，动态创建后谁负责释放</li></ol>
 <p><strong>实操</strong>：拆出一个可复用子弹或可拾取物场景，用导出变量配置两种外观，并记录生成、回收与释放所有权。</p>
 <p><strong>常见误区</strong>：把分数、输入、音频、存档全塞进单个 Autoload，测试和切换场景互相污染；频繁 instantiate 而不清理旧节点，内存随时间增长。</p>
+<p>场景实例化是复用的核心：把敌人做成独立场景，关卡只负责摆放和配置导出变量，不为每个敌人复制脚本。实例覆盖必须谨慎，场景更新时局部覆盖可能隐藏新默认值；批量生成应通过代码实例化并加入容器，别在编辑器里复制几百个节点。组件式做法可以把生命值、受击、掉落、移动拆成小节点或资源，但拆分粒度应围绕职责和复用，不要制造一个只有一行代码的“万能组件”。</p>
+<p>Autoload 是全局单例入口，适合音频总线、设置、存档服务、场景切换这类确实跨场景的对象；不适合当公共垃圾桶。多个 Autoload 互相调用会产生初始化顺序和测试困难，慢服务也不应在启动时阻塞。验收应检查：禁用敌方场景后其他关卡仍能运行，重载场景不会重复连接信号，退出后没有残留计时器。错误做法是让子弹直接访问单例里的 UI 节点，导致逻辑与界面不可分离；更稳的是发信号或调用清晰接口。</p>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 输入映射与语义动作：不要到处判断按键码"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> 输入映射与语义动作：不要到处判断按键码</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>在项目设置定义 move_left、jump、ui_accept 等语义动作，再按键盘、手柄或触控绑定</li><li>脚本读取动作的强度与状态，而不关心硬件来源</li><li>菜单、暂停和不同角色需要独立处理上下文，重映射要能保存与恢复</li></ol>
 <p><strong>实操</strong>：配置移动、跳跃、交互三类动作，接键盘与手柄各一套，测试打开菜单后角色输入被拦截。</p>
 <p><strong>常见误区</strong>：把 Key.W 写死在十个脚本中，移植手柄与改键要全面搜索；处理 UI 时 CharacterBody 仍响应移动，焦点与输入互相抢占。</p>
+<p>输入映射把物理按键、鼠标、手柄摇杆和触屏动作转成语义名称，例如 <code>move_left</code>、<code>jump</code>、<code>pause</code>，业务代码只读动作强度，不直接判断 <code>KEY_A</code>。Godot 的项目设置里可以设置死区、按键与轴事件，代码中用 <code>Input.get_vector()</code> 或 <code>is_action_just_pressed()</code> 读取。多设备重绑定要把冲突、保存、取消和默认值一起设计，并在地盘界面显示当前绑定，而不是只在设置文本里写死。</p>
+<p>触屏需要虚拟摇杆/按钮适配，手柄布局则可能有品牌差异，因此最好把输入层与角色控制分开：输入层输出方向、确认、取消，控制层决定角色怎么动。测试覆盖键盘松开、鼠标失焦、手柄断开、触屏多点触控和窗口切换；失焦时应清除“持续按下”状态，避免角色一直走。验收给一张动作表，列出语义、键盘、手柄、触屏和测试结果。错误做法是到处写 <code>Input.is_key_pressed(KEY_D)</code>，新增手柄或改键时全部失效。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 GDScript 2 变量、函数、类型与空值边界"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> GDScript 2 变量、函数、类型与空值边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>GDScript 2 支持类型注解、类名、枚举、静态函数与更清楚的信号声明</li><li>类型不是装饰，它让编辑器提示、错误位置和重构更可靠</li><li>动态特性仍要保留给数据配置和插件边界，不能把任何值都标成 Variant</li></ol>
 <p><strong>实操</strong>：给玩家、武器和配置三个脚本补类型，构造一个缺少资源和一个非法数值的边界样本，验证错误能被友好拦截。</p>
 <p><strong>常见误区</strong>：为了省事全部使用无类型数组和字典，运行到深层才发现拼写或类型错误；用 null 表示所有缺失状态，调用前不校验导致空引用。</p>
+<p>GDScript 2 是强类型可选的语言，给变量、参数和返回值写类型能尽早发现拼写与空值问题，也能让编辑器补全更可靠。<code>Node</code> 不一定存在、资源加载可能失败、查找节点可能返回 <code>null</code>，要用 <code>as</code>、<code>is</code>、<code>if node:</code> 和明确错误分支处理，而不是用感叹号掩盖。信号是解耦通知，不是“调用另一个节点的私有方法”；连接要保持生命周期可控，场景退出时释放连接。</p>
+<p>写脚本时先拆小函数：输入、计算、应用、反馈各自有明确边界。数组和字典有引用语义，复制要区分浅拷贝与深拷贝；需要共享状态时先问谁拥有、谁修改、何时重置。验收用一个正常值、一个空值和一个越界值走完流程，确认不会静默覆盖或崩溃，并打开警告面板清零可修问题。错误做法是把所有变量写成 <code>Variant</code>、用 <code>get_node</code> 每帧找节点、或把 <code>null</code> 当合法玩家继续计算，导致错误延迟到帧末才爆。 函数名和信号名应表达结果而非实现步骤，后续替换移动算法或界面时调用方不必跟着重写。</p>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：GDScript 2、信号与 2D 核心（第 6–11 课）</h2></section>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 信号机制：Call down, Signal up 的依赖方向"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 信号机制：Call down, Signal up 的依赖方向</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
@@ -231,6 +239,8 @@ root.querySelector("#gdt_run-export").addEventListener("click",function(){
 <ol><li>碰撞层 Layer 表示对象属于哪些层，Mask 表示主动检测或碰撞哪些层，二者相配才生效</li><li>2D/3D 物理、射线与区域查询都有各自配置</li><li>复杂项目要维护一张层编号表，禁止在不同场景里猜数字</li></ol>
 <p><strong>实操</strong>：搭玩家、敌人、墙、子弹和拾取区五类对象，画层/掩码表，逐对验证应该碰撞与应该忽略的组合。</p>
 <p><strong>常见误区</strong>：只给物体选 Layer 却忘改 Mask，出现子弹穿过或完全检测不到；给所有东西都开全部层，触发器、玩家与地形互相误报。</p>
+<p>物理碰撞由 Layer 和 Mask 两套位组成：Layer 回答“我属于哪些层”，Mask 回答“我想检测哪些层”，两者必须同时匹配才能发生对应检测。玩家 Layer 放在 player，Mask 包含 world、enemy；墙的 Mask 不一定需要包含 player，因为接触判断可从玩家自己的移动/碰撞查询产生。不要把两套都勾满，否则子弹会撞队友、拾取物会挡视线、触发器互相触发。项目设置里给位命名，代码和检查器都更可读。</p>
+<p>Area2D/Area3D 与 CharacterBody 的职责不同：Area 负责进入/离开与重叠检测，CharacterBody 负责受控移动和滑墙，RigidBody 负责物理求解。用错类型会出现抖动、穿过障碍或信号不触发。验收时给每类对象画一张层/掩码矩阵，实际测试敌人、墙、拾取物和投射物四者，确认“该碰的碰、不该碰的不碰”。错误做法是为了省事把所有层勾满再在信号里写 if 排除，这会让碰撞形状先阻挡、触发器和查询都受影响，也会增加无谓计算。</p>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 TileMapLayer 与 2D 关卡搭建"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> TileMapLayer 与 2D 关卡搭建</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>Godot 4 的 2D 瓦片工作流围绕 TileSet、图集、地形集与 TileMapLayer 组织，房间可以分成背景、碰撞和装饰层</li><li>平台规则、自动拼接与物理层要服务关卡编辑效率，而不是把每格都手动摆节点</li><li>碰撞形状与图集偏移会影响角色卡边</li></ol>
@@ -257,6 +267,8 @@ root.querySelector("#gdt_run-export").addEventListener("click",function(){
 <ol><li>导入面板决定纹理过滤、压缩、循环与采样设置，AudioBus 用总线和效果器组织音量层级</li><li>资源要按场景用途选格式和尺寸，而不是导入原始 4K 图后运行时缩放</li><li>音频触发要限并发并有静音兜底</li></ol>
 <p><strong>实操</strong>：为环境、音乐、音效和语音分四路总线，设置并发上限，并记录一组资源在 2D 像素风与 3D 场景中的不同导入设置。</p>
 <p><strong>常见误区</strong>：所有音效从同一总线和同一音量播放，警告声被音乐淹没；纹理无关过滤和 mipmap 设置造成像素风模糊或 3D 闪烁。</p>
+<p>美术资源导入时要决定压缩、滤波、mipmap、循环和像素风设置：像素图关闭过滤并检查采样，3D 贴图按通道用途设置色彩空间，音频则区分短音效与长音乐。AudioStreamPlayer 支持 2D 非定位声音，AudioStreamPlayer2D/3D 会随距离和虚拟听者衰减；音效播放前先确认总线和音量不会突然爆。AudioBus 可把音乐、SFX、语音分组，方便做暂停、静音、压缩和延迟效果。</p>
+<p>资源导入并非只看缩略图：检查实际帧、循环点、音轨对齐、响度和内存占用。短促重复音可做随机音高/采样池，避免机械复读；长音乐流式加载而非全部常驻。验收在静音、最大音量、频繁触发和多语言环境下听/看，确认没有削波、延迟和循环缝隙。错误做法是每发射一颗子弹都创建新播放器和解码器，导致卡顿；更稳的是池化播放器、限制并发，并在总线层统一做音量与暂停。</p>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 存档安全：FileAccess、版本、校验与回滚"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 存档安全：FileAccess、版本、校验与回滚</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>Godot 可以用 FileAccess 或 Resource 保存数据，但用户可写目录里应优先使用明确的数据结构和版本号</li><li>保存采用临时文件再替换的思路，读取时校验字段与范围，损坏则回退最近备份</li><li>不要直接相信加载进来的字典</li></ol>
@@ -267,6 +279,8 @@ root.querySelector("#gdt_run-export").addEventListener("click",function(){
 <ol><li>3D 场景由空间节点、网格、材质、灯光和相机组成，局部变换随父节点叠加</li><li>相机投影、裁剪与朝向决定可读性，灯光与环境决定材质是否可信</li><li>先用白盒测尺度和碰撞，再替换美术</li></ol>
 <p><strong>实操</strong>：用白盒完成一条可走、可观察、可拾取的 3D 小场景，标出相机、灯光、网格和碰撞的职责并检查变换。</p>
 <p><strong>常见误区</strong>：一上来堆高模和复杂灯光，没确认 1 单位尺度与相机视野；缩放父节点后子物体碰撞和灯光偏移，却用改代码补偿。</p>
+<p>3D 最小闭环是：<code>Node3D</code> 作为场景根，<code>MeshInstance3D</code> 放可视网格，<code>Camera3D</code> 决定观察位置，<code>DirectionalLight3D</code> 或环境光提供基础照明，<code>CharacterBody3D</code>/物理体负责移动与碰撞。坐标轴、单位、相机 near/far 和模型比例先统一，再用一个小脚本让对象移动并响应输入；没有相机、灯光或材质时黑屏并不奇怪。编辑器里的相机预览与实际运行时相机要分开验证。</p>
+<p>把场景从“能看见”推进到“能玩”要检查：碰撞形状是否贴合、输入是否与相机方向一致、重力与地面高度是否稳定、窗口比例变化后视野是否合理。相机可用 SpringArm3D 避免穿墙，但弹簧臂、遮挡体和层掩码也会产生延迟或误判，要实际测试。验收用一段十秒移动、一个碰撞、一次窗口缩放和一个退出重进，确认状态稳定；错误做法是把相机直接塞进角色不处理遮挡，或把模型缩放、碰撞缩放和根节点变换互相打架。</p>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 CharacterBody3D、3D 物理与台阶斜坡"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> CharacterBody3D、3D 物理与台阶斜坡</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>3D 角色移动要处理重力、地面状态、坡度和台阶，move_and_slide 返回碰撞信息但不能替代游戏规则</li><li>物理查询与视觉网格应分简化碰撞，移动与相机独立更新</li><li>手感参数要在不同类型地面验证</li></ol>
@@ -282,6 +296,8 @@ root.querySelector("#gdt_run-export").addEventListener("click",function(){
 <ol><li>环境光、主光、阴影、雾和色调映射共同决定画面，材质参数要服务物体材质与玩法提示</li><li>实时阴影有范围和分辨率成本，移动端应慎用多层叠加</li><li>先让角色与危险物可辨认，再追求氛围</li></ol>
 <p><strong>实操</strong>：做亮暗两套环境，比较材质颜色、角色轮廓和帧时，并设置低配时减少阴影灯数量的具体阈值。</p>
 <p><strong>常见误区</strong>：把世界调得过暗，靠后期提亮导致噪点和细节丢失；给每个灯都开高分辨率阴影，场景变大后帧率崩溃。</p>
+<p>可读性优先于物理真实：主光、环境光、补光和阴影要让玩家第一眼分清朝向、平台、敌人和可互动物。Godot 的环境设置包含背景、环境光、雾、色调映射和天空，灯光则控制颜色、能量、阴影、范围和衰减。先建立白天/夜晚两个基准，再调角色轮廓与危险区域；如果所有面都亮，阴影就没有结构，如果环境过暗，敌人攻击前摇会看不见。</p>
+<p>灯光数量是预算而非装饰。方向光阴影、全向光阴影、体积雾和多个光源在低端设备上很贵，优先删不可见灯、合并区域光、烘焙静态环境和用自发光/贴花做提示。验收拿灰度截图检查轮廓，再看正常色和色弱模拟下红绿提示是否仍可区分。错误做法是把“真实”理解为堆灯、开高分辨率阴影，结果关键目标反而埋在噪声里；也不要用纯颜色作为唯一危险提示，应结合形状、动作和声音。 每次调整曝光后都要回到实际游戏镜头复查，因为编辑器预览光与相机环境会把局部亮度看起来比真实更准确。</p>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：导出、性能、资源与架构（第 18–23 课）</h2></section>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 导出预设：Web、Windows 与 Android 检查表"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 导出预设：Web、Windows 与 Android 检查表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
@@ -293,47 +309,65 @@ root.querySelector("#gdt_run-export").addEventListener("click",function(){
 <ol><li>使用线程相关能力时，浏览器页面需要正确的跨源隔离响应头，部署环境必须实际发送头而不是只写本地配置</li><li>资源体积、首包、共享缓冲与压缩直接影响首屏</li><li>导出模板和后端占位线程能力会随版本变化</li></ol>
 <p><strong>实操</strong>：对 Web 导出做一次无缓存与限速检查，记录响应头、首屏资源、包体和失败提示，并准备关闭线程能力时的降级说明。</p>
 <p><strong>常见误区</strong>：本地 file 打开正常，部署后因缺 COOP/COEP 线程不可用；把几十 MB 音频与高清图全放首包，移动网络白屏数秒。</p>
+<p>Godot Web 导出把项目编译为 WebAssembly，浏览器要加载引擎、资源包和启动脚本。启用线程后通常需要 COOP/COEP 响应头实现跨源隔离，否则相关能力可能不可用；静态服务器要正确返回 WASM 的 MIME 类型、缓存头和范围请求。某些平台不能提供这些响应头，就要准备单线程导出或调整功能，而不是只在本机双击文件测试。</p>
+<p>首屏加载要记录 HTML 到可交互的时间，拆分启动场景、压缩纹理/音频、延迟加载大地图和按需拉取资源。浏览器主线程上的大量同步解析会造成白屏，自动播放音频还可能需要用户手势。验收在桌面和手机浏览器、普通与隐私窗口、热缓存/冷缓存分别测试，打开控制台检查 COOP/COEP 和资源 404。错误做法是把大包藏在启动页后面却不预加载下一场景，或在没有响应头的静态托管上强行启用线程。 加载进度应按真实阶段更新，若在解析大资源时冻结画面，应改成分片或后台任务并显示可取消的等待界面。</p>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 Android 与移动端导出：触控、安全区与资源预算"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> Android 与移动端导出：触控、安全区与资源预算</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>移动端导出要管理包名、签名、权限、渲染兼容与屏幕刘海，触控按钮要适配不同尺寸和手指遮挡</li><li>纹理压缩、粒子与阴影需按真实设备预算</li><li>热启动、切后台和内存警告要有状态处理</li></ol>
 <p><strong>实操</strong>：做一个触控主界面与安全区布局，在至少两种宽高比下检查命中区域，列出权限和签名备份流程但不要伪造真机结果。</p>
 <p><strong>常见误区</strong>：把桌面键鼠 UI 原样缩小到手机，按钮太小且被刘海挡住；权限全量申请、签名密钥入库，既不合规也不安全。</p>
+<p>移动端导出要先检查 Android SDK、JDK、签名和架构配置，再处理触控、安全区、生命周期与资源预算。输入应使用项目动作映射，虚拟摇杆大小按物理尺寸和拇指习惯调；刘海、圆角和系统手势区通过 Safe Area 适配，不把重要按钮贴到边缘。应用暂停、来电、切后台和返回键都要保存进度并停止音频/计时，不在后台继续消耗电量。</p>
+<p>手机上帧率会被热降频影响，GPU 和内存也有限，因此先压纹理尺寸、减少阴影与透明，再按设备档位控制分辨率/画质。Debug 构建要保留日志和性能面板，发布构建检查权限与包体。验收用真机走冷启动、前后台切换、旋转（若允许）、断网和低电量场景，记录最低帧与内存峰值。错误做法是只看编辑器 FPS、把桌面资源原样塞进手机，或忽略返回键/安全区导致首次启动就出现无法点击的按钮。 触控热区不应只按图标轮廓计算，手指遮住目标时要有足够点击范围和按下反馈，并验证横竖屏切换后的布局。</p>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 性能监测、远程调试与告警"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 性能监测、远程调试与告警</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>先用 Profiler、Monitors 与帧时间定位是脚本、物理、渲染、内存还是加载问题，再决定修改</li><li>调试器和远程场景树用于确认节点、信号与连接，不要靠加日志到生产包</li><li>性能结论必须有设备、场景和版本上下文</li></ol>
 <p><strong>实操</strong>：记录一段包含战斗与场景切换的监测数据，提出一个可证伪假设，单变量改动后复测并写出剩余风险。</p>
 <p><strong>常见误区</strong>：看到卡顿就盲目降低所有画质，实际热点可能是每帧创建数组或重复连接信号；只看 FPS 平均值，加载尖峰和 GC/内存抖动被忽略。</p>
+<p>性能监测要看帧时间而不只是 FPS：同样平均 60 帧，间隔忽长忽短的卡顿更影响手感。Godot 的性能面板、Profiler 和远程调试可帮定位脚本、物理、渲染、内存和加载尖刺；在真机或 Web 控制台记录版本、设备、场景和关键事件。先建立基线，再改动，用相同路径和时长对比，避免“感觉快了一点”成为结论。</p>
+<p>告警要能行动：帧时间连续超过阈值、场景切换超过预算、对象数异常、存档失败、网络重试过多都应带上下文；但不要把每个错误都发到线上，需采样和去重。验收模拟低端设备、热机和大场景，检查日志能否定位具体脚本/资源；同时保护隐私，不上传玩家输入原文。错误做法是只打 <code>print</code> 然后被日志淹没，或远程调试一关就失去证据；应把可复现标记、版本、耗时和最小状态一起留下。 性能阈值要随场景和画质分档，测试结果应包含设备温度与充电状态，否则同一台手机插电和电池模式会给出完全不同的判断。</p>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 对象池、实例化与每帧分配"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 对象池、实例化与每帧分配</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>高频生成的子弹、特效和飘字适合对象池复用，池要有上限、重置、回收时机与溢出策略</li><li>对象池不是把所有对象永久常驻，过大池会占内存</li><li>先测生成频率和峰值，再决定池大小</li></ol>
 <p><strong>实操</strong>：给一种高频对象做有界池，记录生成峰值、池命中率、帧时和退出清理，并测试超出池容量的降级。</p>
 <p><strong>常见误区</strong>：只做池却不重置速度、粒子和信号，复用时带着上次状态；无限增长池导致对象泄漏被当作性能优化。</p>
+<p>对象池把频繁创建/销毁的子弹、特效、敌人复用起来，降低分配、实例化和垃圾回收尖刺。池不是“越多越好”：每个对象仍占节点、内存和信号，应该按峰值并发与冷启动预算定容量，并定义获取、重置、归还和扩容规则。实例化场景、批量绘制、MultiMesh 可以在合适场景降低 draw call，但不能替代状态和碰撞管理；先把节点数量、脚本回调和资源开销分开测量。</p>
+<p>池对象归还时要清空速度、计时器、动画、信号和父节点，避免带着上次状态复活；被删除前取消所有手动连接，防止对已释放节点回调。验收用峰值压力测试看帧时间、孤儿节点和内存曲线，再在低端设备验证。错误做法是池无限增长或把归还对象直接隐藏却仍每帧处理，导致看不见的逻辑仍在跑；也不要用对象池掩盖每帧 <code>new Resource()</code> 或动态字符串拼接，应先用 Profiler 找到真正分配点。 池容量要记录峰值占用和拒绝次数，耗尽时应排队、复用或丢弃并给设计层明确反馈，不能让调用方拿到失效节点。</p>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 资源加载、引用与内存释放"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 资源加载、引用与内存释放</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>preload 在编译/导入阶段固定依赖，load 在运行期按路径加载，动态资源要明确由谁持有、何时释放</li><li>场景切换、资源热更新和缓存都要避免孤儿引用与重复加载</li><li>先看依赖图再谈优化</li></ol>
 <p><strong>实操</strong>：画出一个小项目的资源依赖图，加载并卸载一组场景，记录节点数、内存趋势和泄漏修复前后。</p>
 <p><strong>常见误区</strong>：在脚本中无限缓存加载资源，却不移除旧场景监听，越玩内存越高；用字符串路径拼资源却没有校验，改名后只在特定关卡崩溃。</p>
+<p>资源加载有三层：预加载 <code>preload</code> 在脚本加载时准备，<code>load</code>/<code>ResourceLoader</code> 在运行时按需加载，场景实例化则把资源变成节点。纹理、音频、网格和脚本引用会形成依赖图，强引用可能让整片资源无法释放；缓存并非总是好事，长期常驻会推高内存。大关卡可按区域/章节拆分，加载时显示进度并允许取消，失败要有重试或回到安全场景。</p>
+<p>释放关键是“谁持有引用”：节点退出树不等于立刻释放，信号、数组、缓存或异步加载任务可能仍保住对象。用 <code>queue_free</code> 安排安全释放，检查 <code>is_instance_valid</code>，异步加载完成回调里确认场景仍存在。验收在反复进出关卡后看对象、内存和资源缓存，确认孤儿节点不增长。错误做法是每个脚本各自 <code>load()</code> 同一资源、把全局缓存当永久仓库，或切换场景前不等待异步任务；这些都会表现为第二次进入更慢甚至崩溃。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段五：发布合规、维护与作品集（第 24–28 课）</h2></section>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="core" data-title="第 24 课 架构演进：从原型节点树到可维护模块"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-core">【核心必学】</span> 架构演进：从原型节点树到可维护模块</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>原型阶段可以快速连节点，进入内容增长期后需要拆分玩家、战斗、存档、UI 和平台服务，用信号与明确接口连接</li><li>不要过度引入框架，但要把状态所有权、依赖方向和可测试逻辑固定下来</li><li>重构前后用同一输入和验收清单对照</li></ol>
 <p><strong>实操</strong>：选一个 150 行以上或节点过多的原型，画出依赖，抽出一个纯逻辑模块和一组信号接口，并用回归样本证明行为相同。</p>
 <p><strong>常见误区</strong>：一边扩展内容一边重命名全局路径，项目很快不可维护；把所有规则写进 UI 控件或动画回调，平台移植时无法复用。</p>
+<p>原型期把逻辑写在节点里能快速验证，但功能增长后要识别稳定边界：玩家状态、战斗结算、输入、存档、音频、关卡生成各自拥有什么数据、发什么事件、依赖谁。可维护架构不是一开始就造大框架，而是把变化频繁的规则从节点生命周期中抽出，用资源/组件/服务承接，并保持场景可单独运行。GDScript 的信号适合通知，不宜形成无人能追踪的全局事件风暴。</p>
+<p>重构从一条最痛的链路开始：例如把受伤与 UI 从角色脚本拆出来，先加回归验证旧行为不变，再移数据、再换调用、最后删旧代码。模块接口应少而清晰，避免“Manager”互相拿到对方全部内部节点。验收用相同输入走完整局，比较伤害、动画、存档和性能，且临时禁用某模块不会让编辑器无法启动。错误做法是过早抽象、制造大量空接口，或一次重写全项目；先画依赖图，按变化和测试成本排序。 每次只迁移一种职责并保留可回退提交，用场景树对比与回放输入验证，不要在同一轮同时换资源格式、状态机和 UI。</p>
 </div></article>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="plus" data-title="第 25 课 发布前安全、隐私、许可证与合规"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-plus">【进阶精通】</span> 发布前安全、隐私、许可证与合规</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>发布前检查 API 密钥、遥测、第三方插件、字体音乐许可、隐私说明与年龄段内容</li><li>平台需要真实签名和权限解释，不能照抄旧清单</li><li>游戏内购买、抽奖概率与未成年人保护要按发行地区最新规则，不设计诱导消费</li></ol>
 <p><strong>实操</strong>：为项目建立发布预检表，逐项记录许可证来源、权限用途、敏感数据流和平台待核对政策，并处理掉至少一个未授权或高风险项。</p>
 <p><strong>常见误区</strong>：把调试控制台、测试资源和密钥带进发行包；素材从搜索结果直接下载却没有授权记录。</p>
+<p>发布前安全不是只加一个退出按钮：要检查文件/网络权限、用户数据保存、遥测最小化、第三方资产许可证、字体授权和资源来源。Android 权限按实际功能申请，不上传通讯录/位置等无关数据；Web 导出检查跨域、下载和本地存储策略；桌面端则处理文件路径、自动更新签名与崩溃日志脱敏。游戏内购买和广告要有年龄/地区限制与家长可见说明。</p>
+<p>许可证核验要保留作者、来源、许可证文本、修改记录和导出包中归属位置；音乐、音效、字体、模型、插件、素材包分别查，不能只看“免费”。遥测应告知收集什么、为何收集、保存多久，并允许关闭非必要项；日志中不要出现玩家账号、聊天原文或设备唯一标识。验收从干净设备安装、首次启动提示、权限拒绝、离线运行、卸载数据清理走一遍。错误做法是复制试用素材进商店包，或把 Debug 日志和测试密钥带上线。 隐私说明应与实际数据流逐字段对照，删除账号和导出数据的请求也要有可验证入口，不能只在文档里写一句承诺。</p>
 </div></article>
 <article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="plus" data-title="第 26 课 跨平台输入与 UI 回归清单"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-plus">【进阶精通】</span> 跨平台输入与 UI 回归清单</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>同一玩法在键鼠、手柄、触控和 Web 浏览器上必须有语义一致的动作，但提示图标、焦点顺序和安全区不同</li><li>回归清单要覆盖主要流程、暂停、设置、失焦和控制器断开</li><li>不要只测启动画面</li></ol>
 <p><strong>实操</strong>：完成三类输入、两种分辨率、三种状态（打开菜单、失焦、设备断开）的回归矩阵，记录通过项和未测真机项。</p>
 <p><strong>常见误区</strong>：只在键盘上测完，手柄焦点卡在隐藏按钮；Web 失焦后背景音乐继续，且按键状态残留导致重启移动。</p>
+<p>跨平台输入回归不能只按一次键盘：键盘有键位冲突和长按重复，鼠标有捕获/灵敏度，手柄有轴映射、死区、热插拔和不同布局，触屏有多点触控与遮挡。UI 要检查焦点顺序、返回/取消、字号缩放、颜色对比、鼠标悬停与触屏点击的差异；高 DPI 与不同宽高比下，按钮和文本不能被裁掉。设置应保存到用户目录并在重启后恢复。</p>
+<p>先列设备矩阵和关键路径：开始、移动、暂停、确认、取消、存档、退出。每个平台都跑同一脚本，记录输入、结果和异常；物理键位与屏幕提示应从同一映射表生成，防止改了键但教学提示没变。验收包括断连、重连、切窗口、切后台和本地化后字体替换。错误做法是只测编辑器里的默认键位，或给每个平台复制一份逻辑；更稳的是输入层适配，规则层共享，平台差异写成有测试的配置。 手柄提示图标也要随设备切换，触屏按钮不能遮住 HUD；若同一动作在不同平台含义冲突，应在重绑定界面明确展示并让玩家恢复默认。</p>
 </div></article>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="career" data-title="第 27 课 独立游戏发布页面与商店素材授权"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-career">【求职考证】</span> 独立游戏发布页面与商店素材授权</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>发布页面要让玩家在十秒内理解玩法、平台、时长、控制器支持和内容提示，截图与视频必须来自真实构建</li><li>宣传素材需要字体、音乐与美术授权记录，商店政策按平台最新要求核对</li><li>不要用夸张承诺替代真实玩法信息</li></ol>
 <p><strong>实操</strong>：准备一页商店文案、三张真实截图清单、输入/时长/内容说明与许可证表，逐项对照目标平台官方规则。</p>
 <p><strong>常见误区</strong>：截图来自与成品无关的临时场景，或把未授权音乐放进预告片；版本号和包名混乱，更新覆盖失败。</p>
+<p>独立游戏发布页要把“玩法承诺”讲得具体：玩家是谁、每局做什么、失败与成长是什么、与同类差异在哪里。素材顺序通常是短预告、可读截图、核心玩法 GIF、功能要点、平台/语言/时长/配置和愿望单行动。标题与封面要能在小尺寸缩略图里辨认，截图不要只放无 UI 的风景；商店文案避免承诺未完成内容、使用未授权角色或夸大测试结论。</p>
+<p>素材授权要逐项登记：录制画面是否含外部音乐/字体/商标，测试玩家是否同意展示，第三方插件是否允许再分发。发布页链接、隐私政策、反馈邮箱和年龄分级要实际可访问；多语言文本要母语审校，不用机器翻译堆关键词。验收找一位没玩过的人只看页面说出“这是什么、为什么想玩、在哪买”，再检查移动端排版、下载体积与截图加载。错误做法是拿开发中 Demo 截图冒充成品，或把贡献者的作品和素材当成自己独占版权。 版本更新后同步检查预告片、截图、按键说明和配置需求，商店承诺若落后于构建，会直接引发退款、差评与平台审核风险。</p>
 </div></article>
 <article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="career" data-title="第 28 课 作品集：可下载、可复现、可解释的完整小游戏"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-career">【求职考证】</span> 作品集：可下载、可复现、可解释的完整小游戏</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>作品集最有力的证据是一个小而完整的闭环：目标、核心循环、操作、存档、导出包、已知 bug 和性能数据</li><li>工程要能按说明打开，版本和许可证清楚</li><li>面试时能解释节点树、信号方向、碰撞层与一次真实故障</li></ol>
@@ -376,20 +410,20 @@ root.querySelector("#gdt_run-export").addEventListener("click",function(){
 <div class="table-wrap"><table><thead><tr><th>Unity</th><th>Godot 4</th><th>关键差异</th></tr></thead><tbody><tr><td>GameObject + Component</td><td>Node + 子节点/场景</td><td>场景树本身可实例化复用</td></tr><tr><td>MonoBehaviour</td><td>Node/Script</td><td>生命周期钩子与节点类型相关</td></tr><tr><td>Prefab</td><td>PackedScene</td><td>场景实例和可编辑子资源</td></tr><tr><td>UnityEvent / C# event</td><td>Signal</td><td>声明、连接、断开由节点生命周期管理</td></tr><tr><td>Animator</td><td>AnimationTree / AnimationPlayer</td><td>状态机参数与动画资源组合</td></tr><tr><td>Rigidbody / CharacterController</td><td>RigidBody / CharacterBody</td><td>2D/3D 节点命名和 API 不同</td></tr><tr><td>Layer Mask</td><td>collision_layer / collision_mask</td><td>在 Inspector 与查询中显式配置</td></tr><tr><td>Canvas/UI</td><td>Control + 容器</td><td>锚点、最小尺寸与布局容器优先</td></tr></tbody></table></div>
 <p>迁移时不要逐 API 机械翻译，先迁移状态所有权、节点职责与信号方向。</p>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-370" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-465" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>场景是组合单元：向下调用公开方法，向上发信号；子节点不要硬编码父节点路径，信号连接与场景生命周期成对。</li><li>碰撞层和掩码先用一张表定清楚，再填 Inspector；Layer 是我属于谁，Mask 是我想碰谁，两者都正确才生效。</li><li>先把最小包在目标平台真实打开，再谈高级功能；Web 的线程与 COOP/COEP、移动安全区和导出模板都按官方文档核对。</li></ol>
-<h3 id="sec-7-376" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-7-471" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <blockquote class="callout">⚠️ 常见失误复盘：把所有状态塞进 Autoload，子节点直接抓父节点，Layer/Mask 乱开，最后用导出失败和内存上涨互相掩盖。救火先画出场景树、信号与碰撞层表，再逐个断开错误依赖，用最小包在目标平台复现。</blockquote>
-<h3 id="sec-7-380" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-475" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Godot 稳定版与官方导出模板（版本必须匹配项目）</li><li>Debugger、Profiler、Monitors（定位脚本、物理、渲染和内存）</li><li>版本控制与许可证记录（管理文本场景、二进制资源和第三方素材）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：单职责场景 → 向下调用/向上信号 → 碰撞层表 → 目标平台最小导出 → Profiler 单变量优化。</blockquote>
 <blockquote class="callout"><strong>合规与责任底线</strong>：只从 Godot 官网与官方文档获取编辑器、导出模板和插件；MIT 许可不等于可以盗用素材、字体和音乐，第三方资源仍要逐项核对许可证。导出平台要求、Web 共享缓冲头与商店规则以官方最新文档为准。</blockquote>
-<h3 id="sec-7-391" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-486" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>GC</code></strong></td><td>Garbage Collection</td><td>垃圾回收：自动清理无用内存，太频繁会卡顿</td></tr><tr><td><strong><code>FPS</code></strong></td><td>Frames Per Second</td><td>每秒画面帧数：越高越顺滑（常见 30/60/120 帧）</td></tr></tbody></table></div>
-<h3 id="sec-7-401" class="sub-h3">附：Godot 4 工程排障、导出发布与性能清单</h3>
+<h3 id="sec-7-496" class="sub-h3">附：Godot 4 工程排障、导出发布与性能清单</h3>
 <div class="table-wrap"><table><thead><tr><th>常见问题现象</th><th>根因排查方向</th><th>直接修复办法</th></tr></thead><tbody><tr><td><strong>切场景后角色/血量数据全丢</strong></td><td>数据挂在普通场景节点里，切换时被 <code>free</code> 释放</td><td>把全局状态/存档接口放到 <code>Autoload</code> 单例或持久化 <code>Resource</code></td></tr><tr><td><strong>帧率高时移动快、帧率低时移动慢</strong></td><td>把移动逻辑放在 <code>_process(delta)</code> 且没乘 <code>delta</code> 或物理放错循环</td><td>物理移动统一放 <code>_physics_process(delta)</code>；<code>move_and_slide()</code> 自带时间步</td></tr><tr><td><strong>打包后贴图/JSON 读取失败报错</strong></td><td>代码里用 <code>FileAccess</code> 拼绝对路径或大小写与导出后不一致</td><td>资源一律走 <code>res://</code> 并在导出预设加过滤通配符；存档一律走 <code>user://</code></td></tr><tr><td><strong>Web (HTML5) 导出白屏或报错</strong></td><td>服务器缺少 <code>COOP/COEP</code> 响应头（开启线程时）或误选不兼容渲染器</td><td>小游戏优先 Compatibility 渲染器；部署端核对 HTTPS 与所需响应头</td></tr><tr><td><strong>大量子弹/特效同屏卡顿掉帧</strong></td><td>高频 <code>instantiate()</code> + <code>queue_free()</code> 触发内存抖动</td><td>用对象池复用节点，或合并为 <code>GPUParticles2D/3D</code> 与 <code>MultiMeshInstance3D</code></td></tr></tbody></table></div>
 <p><strong>独立游戏最小发布前门禁</strong>：① 锁定 Godot 版本并提交 <code>project.godot</code> + <code>export_presets.cfg</code>（排除 <code>.godot/</code> 缓存与大临时包）；② 在目标最低配设备上验证启动、分辨率缩放、手柄/触控映射、存档读写和静音开关；③ 核对字体、音效、美术素材商业授权清单。</p>
-<h3 id="sec-7-414" class="sub-h3">精通级毕业验收项目与交付标准（Godot 4 开源独立游戏开发（28 课 + 2 附录））</h3>
+<h3 id="sec-7-509" class="sub-h3">精通级毕业验收项目与交付标准（Godot 4 开源独立游戏开发（28 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：制作一个包含完整核心循环（开始 → 操作反馈 → 胜负判定 → 重开/存档）的可玩原型。核心检验术语：<code>API</code>、<code>SDK</code>、<code>GC</code>、<code>FPS</code>。</li><li><strong>安全与边界红线</strong>：核查字体、贴图、音效商用授权及平台发布合规。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>在目标低配设备稳定运行，交互手感、边界碰撞与音效反馈一致</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>前期沉迷堆美术特效和大世界，连 1 分钟可玩闭环都没跑通</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

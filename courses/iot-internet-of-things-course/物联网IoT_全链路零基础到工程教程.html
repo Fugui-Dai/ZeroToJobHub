@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ext_iot_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -72,11 +72,14 @@
 <p><strong>生活类比</strong>：以“智能温室大棚”为例：</p>
 <ol><li><strong>感知控制层（端）</strong>：温湿度/土壤湿度传感器负责采集（眼睛耳朵），水泵/排风扇继电器负责动作（手脚），ESP32/STM32 负责读取与本地控制（小脑）。</li><li><strong>网络传输层（管）</strong>：Wi-Fi、BLE、Zigbee、LoRa、4G Cat.1、NB-IoT 负责把报文运出去（公路与信道）。</li><li><strong>边缘网关层（边）</strong>：现场小盒子先做协议翻译（如 Modbus 转 MQTT）、死区去重与断网缓存，避免无休止把重复 <code>25.0℃</code> 原样上传云端。</li><li><strong>平台应用层（云）</strong>：MQTT Broker 接入 → 时序数据库存储 → 规则引擎告警 → 手机/Web 监控看板与远程控制。</li></ol>
 <h4 class="sub-h4">端-管-边-云参考架构图</h4>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[感知控制层 · 端]           [网络传输层 · 管]          [边缘网关层 · 边]                [平台应用层 · 云]
-SHT30/土壤传感器 ──I2C/ADC─► ESP32 / STM32 ──Wi-Fi/BLE─► 本地网关 (协议转换/死区/缓存) ──MQTTS 8883──► EMQX Broker
-水泵/灯光继电器  ◄─驱动板──┘     (RTOS/DeepSleep)       (LoRa/Zigbee/RS-485 汇聚)                    ├── 时序库 (TDengine/Timescale)
-                                                                                                      ├── 规则引擎与告警防抖
-                                                                                                      └── 手机 App / Web 看板</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[感知控制层 · 端] [网络传输层 · 管] [边缘网关层 · 边] [平台应用层 ·
+  云]
+SHT30/土壤传感器 ──I2C/ADC─► ESP32 / STM32 ──Wi-Fi/BLE─► 本地网关 (
+  协议转换/死区/缓存) ──MQTTS 8883──► EMQX Broker
+水泵/灯光继电器 ◄─驱动板──┘ (RTOS/DeepSleep) (LoRa/Zigbee/RS-485 汇
+  聚) ├── 时序库 (TDengine/Timescale)
+├── 规则引擎与告警防抖
+└── 手机 App / Web 看板</code></pre></div>
 <h4 class="sub-h4">核心术语速查表</h4>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>大白话定义</th><th>典型例子</th></tr></thead><tbody><tr><td><strong>MCU（微控制器）</strong></td><td>集成 CPU、内存与外设的小型控制芯片</td><td>ESP32-S3、STM32F103/F407</td></tr><tr><td><strong>传感器 / 执行器</strong></td><td>前者把物理量变电信号，后者把电信号变物理动作</td><td>SHT30 温湿度计 / 继电器水泵</td></tr><tr><td><strong>南向 / 北向协议</strong></td><td>南向连现场设备，北向连云端平台</td><td>南向：I2C/Modbus/Zigbee；北向：MQTT/HTTPS</td></tr><tr><td><strong>Broker（消息代理）</strong></td><td>MQTT 发布/订阅的中枢路由服务器</td><td>Eclipse Mosquitto / EMQX</td></tr><tr><td><strong>OTA（空中升级）</strong></td><td>不插数据线，通过网络给远端设备更新固件</td><td>A/B 双分区安全回滚升级</td></tr></tbody></table></div>
 <h4 class="sub-h4">物联网工程最小环境与主流工具</h4>
@@ -207,6 +210,9 @@ docker run -d --name mosquitto-local -p 127.0.0.1:1883:1883 \
 <ul><li><strong>关系数据库（PostgreSQL / MySQL）</strong>：存低频变更的台账元数据（用户、租户、设备型号、报警联系人、阈值配置）。</li><li><strong>时序数据库（TDengine / TimescaleDB / InfluxDB）</strong>：存高频时间序列点（时间戳 + 设备标签 + 数值指标），自带列式压缩（常达 5–10×）、按时间自动分区过期（TTL）与降采样窗口聚合。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>场景</th><th>推荐组合</th></tr></thead><tbody><tr><td>已有 PostgreSQL 栈、希望统一 SQL JOIN 业务表</td><td><strong>TimescaleDB</strong>（PG 插件）</td></tr><tr><td>海量工业传感器/能源/车联网高吞吐写入</td><td><strong>TDengine</strong>（超级表模型）</td></tr><tr><td>轻量个人监控、快速验证原型</td><td><strong>InfluxDB</strong> 或 SQLite 临时测试</td></tr></tbody></table></div>
 <p><strong>实操</strong>：为一个“冷链物流平台”划分哪些表存关系库（如冷库台账、司机账号）、哪些数据存时序库（如每 10 秒箱温、湿度、经纬度）。</p>
+<h4 class="sub-h4">ESP32 入库的两条分支</h4>
+<div class="table-wrap"><table><thead><tr><th>路线</th><th>数据路径</th><th>适用判断</th><th>主要边界</th></tr></thead><tbody><tr><td>本地智能家居</td><td>ESP32 → MQTT → Home Assistant</td><td>家庭现场联动、断外网仍要控灯告警</td><td>HA 不是业务数据库，复杂报表与多租户 API 要另做</td></tr><tr><td>自研业务入库</td><td>ESP32 → HTTP/MQTT → Spring Boot → MySQL</td><td>设备台账、鉴权、SQL 查询与业务接口</td><td>不把 MySQL <code>3306</code> 暴露给设备或公网，应用层参数化写入</td></tr></tbody></table></div>
+<p>自研链路的建表、Token 校验、参数化 <code>JdbcTemplate</code>、ESP32 上报和联调命令见 <a href="../esp32-arduino-micropython-zero-to-master-course/ESP32零基础到精通_Arduino与MicroPython双栈创客实战教程.html#lesson-33">ESP32 第 33 课</a>；本地智能家居落地见 <a href="../smarthome-ha-esphome-nodered-course/全屋智能与低代码IoT中枢_HomeAssistant_ESPHome_NodeRED与Matter实战教程.html">Home Assistant 全屋智能</a>。</p>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：规则引擎、告警防抖与联动自动化"><div class="lesson-head"><h3 class="lesson-title">第 13 课：规则引擎、告警防抖与联动自动化<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <p>若阈值逻辑写成简单的 <code>if temp &gt; 30.0: send_sms()</code>，当现场温度在 <code>29.9℃</code> 与 <code>30.1℃</code> 之间反复波动时，系统会在短时间内发出上百条重复报警短信，导致严重告警疲劳。</p>
@@ -246,12 +252,16 @@ docker run -d --name mosquitto-local -p 127.0.0.1:1883:1883 \
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课：OTA 远程固件升级与双分区防故障回滚"><div class="lesson-head"><h3 class="lesson-title">第 15 课：OTA 远程固件升级与双分区防故障回滚<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
 <p>设备分散部署在小区、楼宇或农田后，无法人工逐台接 USB 线刷机。<strong>OTA（Over-The-Air）</strong> 升级若设计不当，一次 Bug 或半途断电就可能让大批设备永久失联（“变砖”）。</p>
 <h4 class="sub-h4">A/B 双分区（Ping-Pong）安全回滚流程</h4>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">Flash 分区布局: [Bootloader (不在线改写)] | [Slot A: v1.0 (当前运行)] | [Slot B: 备用区] | [NVS/数据区]
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">Flash 分区布局: [Bootloader (不在线改写)] | [Slot A: v1.0 (当前运行)
+  ] | [Slot B: 备用区] | [NVS/数据区]
    步骤 1: 设备通过 HTTPS 下载 v1.1 固件包 → 写入 Slot B
-   步骤 2: 校验 SHA-256 哈希 + 验证非对称数字签名 (ECDSA/RSA) + 防降级版本号校验
+步骤 2: 校验 SHA-256 哈希 + 验证非对称数字签名 (ECDSA/RSA) + 防降级
+  版本号校验
    步骤 3: 切换启动标记指向 Slot B → 重启试跑 v1.1
-   步骤 4: v1.1 启动 → 成功连网 + 通过健康自检 → 调用 mark_app_valid() 转正
-           └─ 若崩溃 / 看门狗复位 / 连不上云 → Bootloader 自动回滚启动 Slot A (v1.0)</code></pre></div>
+步骤 4: v1.1 启动 → 成功连网 + 通过健康自检 → 调用 mark_app_valid()
+  转正
+└─ 若崩溃 / 看门狗复位 / 连不上云 → Bootloader 自动回滚启动 Slot A (
+  v1.0)</code></pre></div>
 <p><strong>实操</strong>：画出 A/B 双分区升级时，如果在“步骤 1 下载到 60% 突然断电”与“步骤 4 新固件 Wi-Fi 初始化死机”两种场景下分别如何自愈。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课：物联网 5 大安全风险与防护底线"><div class="lesson-head"><h3 class="lesson-title">第 16 课：物联网 5 大安全风险与防护底线<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
@@ -336,14 +346,14 @@ docker run -d --name mosquitto-local -p 127.0.0.1:1883:1883 \
 <p>用教学传感器/模拟数据记录温度、湿度与门磁，先写设备时基、采样周期和异常定义。网络正常时批量上传，断网至少保留有限时长并标注时间来源；恢复后带设备/序列号去重，命令有唯一 ID 与超时，执行结果真实回报。OTA 使用签名、版本与回滚槽，掉电不砖，凭据每台独立并能在出售/退役时作废。完成证据包括电量或供电预算、传感器误差、缓存上限、时钟漂移、断网/重启/重复消息、弱网与升级失败恢复、隐私同意与最少采集；没有硬件时用可替换模拟后端，明确未测电气与射频，不能把网页图表当设备上线。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-6-514" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-6-530" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li><strong>无人值守设备必须具备自愈能力</strong>：标配硬件看门狗（Watchdog）+ 指数退避带抖动重连 + 断网本地缓存补传 + A/B 双分区回滚 OTA。</li><li><strong>低功耗设备以仪器实测电流为准</strong>：一个忘记关断的 LED、误选的高静态电流 LDO 或浮空引脚，都可能将理论数月续航压缩至数天。</li><li><strong>安全基线从第一天落地</strong>：一机一密、TLS 8883、严格 ACL，禁止将明文 <code>1883</code> 或管理台直接暴露至公网。</li></ol>
-<h3 id="sec-6-520" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-6-536" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout">高频事故：Broker 裸露公网且全部设备共用同一密码导致越权接管；电池设备遗漏外设断电控制导致数天耗尽；断网恢复后无退避随机抖动导致大量设备并发重连打垮接入层。排查顺序：① 立即关闭公网明文端口并切 TLS + 一机一密 ACL；② 端侧增加指数退避与随机抖动重连及低功耗电流排查；③ 为固件补充签名验真与双分区自动回滚。</blockquote>
-<h3 id="sec-6-524" class="sub-h3">三、常用工具组合</h3>
+<h3 id="sec-6-540" class="sub-h3">三、常用工具组合</h3>
 <ul><li><strong>MQTTX</strong>：跨平台 MQTT 调试、主题订阅与 ACL 验证。</li><li><strong>EMQX / Mosquitto</strong>：本地 Docker 快速搭建消息代理联调环境。</li><li><strong>PPK2（功耗分析仪）</strong>：精准捕捉微安级休眠电流与发射峰值毛刺。</li><li><strong>VS Code + PlatformIO</strong>：固件开发、编译烧录与串口监控主力环境。</li></ul>
 <blockquote class="callout callout-warning"><strong>落地顺序</strong>：协议精简选 MQTT（QoS + LWT + 非 Retained 指令）→ 功耗实测抓漏电 → 上线前必验断网/掉电/重启自恢复与安全隔离。</blockquote>
-<h3 id="sec-6-534" class="sub-h3">精通级毕业验收项目与交付标准（物联网 IoT 全链路零基础到工程实战教程（26 课 + 2 附录））</h3>
+<h3 id="sec-6-550" class="sub-h3">精通级毕业验收项目与交付标准（物联网 IoT 全链路零基础到工程实战教程（26 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：打通「采集 → 协议上报 → 云端/本地存储 → 下行控制 → 断网重连与 OTA」最小链路。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：留存本地安全模式，防远程指令误触发高危执行器。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>断网 5 分钟恢复后不丢关键状态、不无限重连打爆服务端</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>证书/密码写死固件源码且无唯一设备身份与回滚分区</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

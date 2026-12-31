@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dev_rust_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -114,6 +114,9 @@ rustup update          # 后续升级工具链</code></pre></div>
 <ul><li><strong><code>rustup</code> 是什么</strong>：Rust 的多版本工具链管理器（类似 Node 的 <code>nvm</code> 或 Python 的 <code>pyenv</code>），可在 <code>stable</code>（稳定版）、<code>beta</code>、<code>nightly</code>（如运行 <code>miri</code> 检测 UB 时需要）之间一键切换。</li><li><strong>Windows 的 <code>msvc</code> vs <code>gnu</code> 工具链</strong>：默认推荐 <code>msvc</code>（与 Windows 原生生态和大多数预编译 C 库兼容性最好）；<code>gnu</code>（MinGW）仅在特定离线/交叉编译场景按需选择。</li><li><strong>IDE 推荐插件</strong>：VS Code 安装 <code>rust-analyzer</code>（核心智能提示与报错跳转）、<code>CodeLLDB</code>（断点调试）、<code>Even Better TOML</code>（高亮 <code>Cargo.toml</code>）。</li></ul>
 </div></details>
 <blockquote class="callout"><strong>衔接下一课</strong>：工具链装好了，下一步学 <code>Cargo</code>——Rust 里建工程、管依赖、跑测试、做体检的一站式管家。</blockquote>
+<h4 class="sub-h4">2026 Rust 基线：Rust 2024 Edition 与六周滚动发布</h4>
+<p>Rust 编译器每六周滚动发布一个稳定版，语言还有与编译器解耦的 Edition（版次）机制：2024 Edition 是新项目应优先采用的源码版次，既有 crate 可以继续留在 2021 Edition，再按 <code>cargo fix --edition</code> 与测试逐步迁移。不要把 Edition 当成 Rust 编译器版本，也不要把某个 <code>1.8x</code> 小版本写死成永久基线；具体当前稳定版、MSRV 与目标平台支持以 rust-lang.org 和 crates.io 官方说明为准。</p>
+<p>升级前先运行 <code>rustup show</code>、<code>cargo --version</code>、<code>cargo test</code> 与 <code>cargo clippy</code>，再检查 <code>Cargo.toml</code> 中的 <code>edition</code>、MSRV、feature 和锁文件。2024 Edition 的迁移要重点复核借用检查、<code>unsafe</code>、宏、FFI 与依赖的兼容性；不要因为编译器能编译，就跳过运行时边界、内存安全和供应链审计。生产项目使用 <code>rust-toolchain.toml</code> 或 CI 明确锁定受支持 stable，老项目可按依赖生态分批迁移，保持双轨而不是一次性重写。</p>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 Cargo 工程管家与 Cargo.toml"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> Cargo 工程管家与 <code>Cargo.toml</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
 <p><strong>① 先看一个生活痛点</strong>：传统 C/C++ 新手最崩溃的不是语法，而是“拉个第三方库要自己配头文件、改 Makefile、调链接顺序”，折腾一下午还没跑起 <code>Hello World</code>。Rust 直接把建工程、下依赖、编译、静态体检和单元测试打包进了同一个命令：<code>cargo</code>。</p>
@@ -341,6 +344,8 @@ fn word_count(text: &amp;str) -&gt; HashMap&lt;&amp;str, usize&gt; {
 <section class="stage-banner" id="stage-4"><h2>阶段四：测试、并发与异步 Tokio（第 15–19 课）</h2></section>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 内置单元/集成测试与基准测试"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 内置单元/集成测试与基准测试</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>单元测试</strong>：放在源码同文件底部 <code>#[cfg(test)] mod tests { ... }</code>，可直接测私有函数。</li><li><strong>集成测试</strong>：放在根目录 <code>tests/*.rs</code>，仅通过公开 API 测试库行为。</li><li><strong>文档测试（Doc Test）</strong>：<code>///</code> 注释中的代码围栏会被 <code>cargo test</code> 编译并执行，防止文档代码示例过期。</li><li>运行单条测试：<code>cargo test test_name -- --nocapture</code>（显示 <code>println!</code> 输出）。</li></ul>
+<p>Rust 测试分单元测试、集成测试、文档测试和基准测试。单元测试放在同文件 <code>#[cfg(test)] mod tests</code>，可以测私有函数和边界；集成测试放 <code>tests/</code> 目录，只能使用 crate 的公开 API；文档示例通过 <code>cargo test --doc</code> 验证不会过期；基准测试用 <code>criterion</code> 等工具测稳定吞吐/延迟，不要用 <code>std::time::Instant</code> 对极短函数做一次测量就下结论。断言要具体到错误类型、返回值和状态变化，测试中避免依赖当前时间、随机数和全局环境。</p>
+<p>测试异步/并发代码要控制调度和超时，使用 <code>tokio::test</code> 或显式 runtime，验证取消、超时、错误传播和无数据竞争；对解析/序列化、边界整数、空输入、无效 UTF-8、权限和资源清理写负向用例。<code>cargo test --all-features</code>、<code>cargo clippy --all-targets --all-features -- -D warnings</code> 和 <code>cargo fmt --check</code> 放入 CI；性能基准要固定 CPU、编译 profile、输入规模和采样次数，记录中位数/分位和噪声。验收产出是一组可运行测试与一份基准报告；错误做法是只测 happy path、用 <code>unwrap()</code> 掩盖错误、或在 debug 构建下测性能并与其他版本比较。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 无畏并发：std::thread、Send/Sync 与 Channel"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> 无畏并发：<code>std::thread</code>、<code>Send</code>/<code>Sync</code> 与 Channel</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong><code>Send</code></strong>：值的所有权可安全跨线程转移。</li><li><strong><code>Sync</code></strong>：不可变引用 <code>&amp;T</code> 可安全在多线程间共享（等价于 <code>&amp;T: Send</code>）。</li><li>编译器自动阻止将非线程安全类型（如 <code>Rc&lt;T&gt;</code>、<code>RefCell&lt;T&gt;</code>）传入 <code>thread::spawn</code>。共享状态优先考虑消息传递（<code>std::sync::mpsc::channel</code> 或 <code>crossbeam-channel</code>），缩小锁临界区降低死锁概率。</li></ul>
@@ -436,6 +441,7 @@ ENTRYPOINT [&quot;/my_app&quot;]</code></pre></div>
 安全输出 (BufWriter) ◄── 多核并行检索 (rayon) ◄──┘</code></pre></div>
 <p>验收要求：</p>
 <ol><li>支持 <code>--pattern</code>、<code>--path</code>、<code>--ignore-case</code> 参数及清晰的 <code>--help</code> 输出；</li><li>非 UTF-8 文件或无权限目录用 <code>Result</code> 优雅跳过并向 <code>stderr</code> 打印原因（零 <code>.unwrap()</code> 崩溃）；</li><li>至少 5 条单元测试覆盖大小写、空文件、无命中、正则/字面匹配与错误路径；</li><li>通过 <code>cargo clippy --all-targets -- -D warnings</code> 与 <code>cargo fmt --check</code>。</li></ol>
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/backend-auth-outbox-starter/README.md">backend-auth-outbox-starter</a> 可直接运行。建议动手：用 Rust 客户端练习错误类型、超时和重放请求。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -445,7 +451,7 @@ ENTRYPOINT [&quot;/my_app&quot;]</code></pre></div>
 <ol><li><strong><code>E0382 value borrowed here after move</code></strong>：前面已转移所有权，改传 <code>&amp;val</code> 或 <code>.clone()</code>。</li><li><strong><code>E0499 / E0502 cannot borrow as mutable</code></strong>：缩减不可变/可变借用作用域，或先读完再改。</li><li><strong><code>E0596 cannot borrow as mutable</code></strong>：漏写 <code>let mut</code>。</li><li><strong><code>E0106 missing lifetime specifier</code></strong>：返回引用未关联输入引用生命周期 <code>&#x27;a</code>（或改返回 <code>String</code>）。</li><li><strong>Windows <code>linker link.exe not found</code></strong>：安装 Visual Studio C++ Build Tools（MSVC）。</li><li><strong>运行时 <code>panic</code></strong>：排查 <code>.unwrap()</code> / 数组越界，改用 <code>?</code>、<code>match</code>、<code>get()</code>。</li></ol>
 <h4 class="sub-h4">附录 C：可直接用 <code>cargo run</code> 验证的 Rust 核心模板</h4>
 </div></article>
-<h3 id="sec-6-601" class="sub-h3">1. 所有权、借用与 <code>Result</code> <code>?</code> 错误传播</h3>
+<h3 id="sec-6-614" class="sub-h3">1. 所有权、借用与 <code>Result</code> <code>?</code> 错误传播</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">rust</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-rust">use std::fs;
 use std::io;
 
@@ -460,7 +466,7 @@ fn main() {
         Err(e) =&gt; eprintln!(&quot;读取失败: {e}&quot;),
     }
 }</code></pre></div>
-<h3 id="sec-6-620" class="sub-h3">2. <code>enum</code> + <code>match</code> 状态机</h3>
+<h3 id="sec-6-633" class="sub-h3">2. <code>enum</code> + <code>match</code> 状态机</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">rust</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-rust">enum Job { Pending, Done(u32), Failed(String) }
 
 fn summarize(j: &amp;Job) -&gt; String {
@@ -470,7 +476,7 @@ fn summarize(j: &amp;Job) -&gt; String {
         Job::Failed(err) =&gt; format!(&quot;失败：{err}&quot;),
     }
 }</code></pre></div>
-<h3 id="sec-6-634" class="sub-h3">3. 日常 Cargo 检查命令</h3>
+<h3 id="sec-6-647" class="sub-h3">3. 日常 Cargo 检查命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">cargo check           # 快速检查类型与借用
 cargo clippy          # 静态代码质量建议
 cargo fmt             # 自动统一官方格式
@@ -553,31 +559,31 @@ fn main() {
 <p>不是所有共享数据都需要 <code>Rc&lt;RefCell&lt;_&gt;&gt;</code>：单线程树结构可以用 <code>Rc</code> 共享只读节点，但要把内部可变性限制在明确边界；多线程共享应改用 <code>Arc&lt;Mutex&lt;_&gt;&gt;</code>，只读不可变配置直接共享引用。<code>async</code> 不自动并行 CPU 计算，计算密集任务改用线程池或把阻塞调用交给合适运行时接口；网络并发仍受连接与内存限制。<code>unsafe</code> 不是绕过借用检查的捷径，只有明确不变量、最小封装和验证手段时使用。为了通过借用检查器到处 <code>clone</code> 会掩盖所有权设计问题，先调整数据归属；库接口也不要为了“零成本抽象”返回难以表达的生命周期，可先采用拥有型值迭代改接口。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-766" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-779" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>先通语义再抠零拷贝</strong>：初学遇复杂借用冲突时，先用拥有所有权类型或 <code>.clone()</code> 跑通测试，确认热点后再优化为借用。</li><li><strong>错误传播与异步安全</strong>：生产代码严控 <code>.unwrap()</code>，应用层配 <code>anyhow</code>、库配 <code>thiserror</code>；<code>async</code> 中严禁让 <code>std::sync::MutexGuard</code> 跨 <code>.await</code>。</li><li><strong>借力官方静态检查</strong>：每次提交前执行 <code>cargo clippy --all-targets</code> 与 <code>cargo fmt --check</code>。</li></ol>
-<h3 id="sec-7-771" class="sub-h3">二、常见问题排查顺序</h3>
+<h3 id="sec-7-784" class="sub-h3">二、常见问题排查顺序</h3>
 <ol><li>借用报错 → 看编译器标出的首次借用点与最后使用点 → 调整作用域或拆分函数；</li><li>异步卡死 → 搜索 <code>.await</code> 前持有的同步锁与 <code>std::thread::sleep</code>；</li><li>生产崩盘 → 全局检索 <code>unwrap(</code>、<code>expect(</code> 与直接下标 <code>[i]</code>（改 <code>.get(i)</code>）。</li></ol>
-<h3 id="sec-7-776" class="sub-h3">三、随身工具箱</h3>
+<h3 id="sec-7-789" class="sub-h3">三、随身工具箱</h3>
 <ul><li><code>cargo clippy</code> + <code>cargo fmt</code>（静态建议与格式化）</li><li><code>cargo-nextest</code> / <code>cargo-audit</code> / <code>cargo-deny</code>（并行测试与供应链审计）</li><li><code>cargo-flamegraph</code> / <code>miri</code>（性能火焰图与 <code>unsafe</code> UB 检测）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：清晰建模所有权与状态枚举 → 编译前过 <code>clippy</code> → <code>test</code> + <code>audit</code> +（含 <code>unsafe</code> 时）<code>miri</code> 把关。</blockquote>
-<h3 id="sec-7-784" class="sub-h3">精通级毕业验收项目与交付标准（Rust 与内存安全系统开发实战）</h3>
+<h3 id="sec-7-797" class="sub-h3">精通级毕业验收项目与交付标准（Rust 与内存安全系统开发实战）</h3>
 <ul><li><strong>综合实战任务</strong>：用本课语言实现一个小型可编译、可测、带清晰内存/错误边界的命令行工具。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：锁定工具链版本并记录跨平台差异。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>开启严格编译/静态检查零高危告警，能解释关键数据结构与复杂度代价</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只抄语法片段能跑就行，遇到空指针、越界或并发竞争就崩</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-8"><h2>专题精修：Rust的关键判据与可复现验收</h2></section>
-<h3 id="sec-8-797" class="sub-h3">现行基线</h3>
+<h3 id="sec-8-810" class="sub-h3">现行基线</h3>
 <ul><li>使用 stable toolchain 与 Cargo 锁定依赖，优先安全 Rust；确实需要 unsafe/FFI 时说明不变量、边界和审计方式。</li></ul>
-<h3 id="sec-8-801" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-8-814" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>不要用 clone 与 unwrap 掩盖所有权和错误设计。</li><li>unsafe 只缩小到最小块，并写清安全不变量。</li><li>异步代码必须选对运行时并处理取消、阻塞与背压。</li></ul>
-<h3 id="sec-8-807" class="sub-h3">术语核对</h3>
+<h3 id="sec-8-820" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>Cargo</td><td>Cargo Package Manager</td><td>Rust 包管理与构建工具</td></tr><tr><td>MIR</td><td>Mid-level Intermediate Representation</td><td>中级中间表示</td></tr><tr><td>RAII</td><td>Resource Acquisition Is Initialization</td><td>资源获取即初始化</td></tr><tr><td>Send/Sync</td><td>Auto Traits for Thread Safety</td><td>线程安全自动特征</td></tr><tr><td>FFI</td><td>Foreign Function Interface</td><td>外部函数接口</td></tr><tr><td>MSRV</td><td>Minimum Supported Rust Version</td><td>最低支持 Rust 版本</td></tr></tbody></table></div>
-<h3 id="sec-8-818" class="sub-h3">最小验证命令</h3>
+<h3 id="sec-8-831" class="sub-h3">最小验证命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">rustc --version
 # 预期：输出 rustc 稳定版版本
 cargo test --quiet
 # 预期：测试通过并显示 test result: ok
 cargo clippy --all-targets
 # 预期：无阻断性 lint 或明确列出待修项</code></pre></div>
-<h3 id="sec-8-829" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-8-842" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">编译与借用检查</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ 编译与借用检查                                                                 │

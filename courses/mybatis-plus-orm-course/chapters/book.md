@@ -407,6 +407,46 @@ try (SqlSession session = sqlSessionFactory.openSession(ExecutorType.BATCH, fals
 
 ---
 
+#### 深度补强：批量插入的三层瓶颈与可验证写法
+
+“循环调用 `insert` 很慢”通常不是 MyBatis 的 Mapper 解析慢，而是每一行都经历一次 JDBC 往返、一次事务边界或一次数据库日志落盘。真正的批量插入要同时看三层：MyBatis 执行器、JDBC 驱动改写、数据库事务与约束。
+
+第一层是 MyBatis 的 `ExecutorType.BATCH`。普通 `SIMPLE` 执行器每次调用都会发送语句；`BATCH` 会把相同语句的多次参数积累起来，等 `flushStatements()` 或提交时批量发送。最小骨架如下：
+
+```java
+try (SqlSession session = sqlSessionFactory.openSession(
+        ExecutorType.BATCH, false)) {
+    OrderMapper mapper = session.getMapper(OrderMapper.class);
+    for (int i = 0; i < rows.size(); i++) {
+        mapper.insert(rows.get(i));
+        if ((i + 1) % 500 == 0) {
+            session.flushStatements();
+        }
+    }
+    session.flushStatements();
+    session.commit();
+} catch (RuntimeException ex) {
+    // 事务由会话边界回滚，调用方记录可重试的幂等信息
+    throw ex;
+}
+```
+
+`batchSize` 不是越大越好。单批 500～1000 行通常便于观察和回滚，但仍要根据行宽、索引、触发器、锁等待和数据库参数测试；十万行塞进一个事务会长时间占用 undo、锁和连接，失败时还要整体回滚。按业务批次提交可在中途失败后重试已完成部分，但重试必须靠唯一键或幂等键去重，否则重复插入会变成脏数据。
+
+第二层是 JDBC URL 与驱动。MySQL Connector/J 常需要显式开启 `rewriteBatchedStatements=true`，否则驱动可能仍逐条发送；是否开启、如何改写以及版本行为要查看当前驱动文档，并用数据库 general log/performance_schema 或计时验证。PostgreSQL、Oracle 的批处理与多值语法并不相同，不能把 MySQL 参数照搬到所有数据库。MyBatis-Plus 的 `saveBatch` 在内部可能使用 Batch Executor，但不同版本、ID 生成策略和主键回填方式会影响实际语句；判断是否真批量，不能只看方法名，要看 SQL 日志中的语句形态、网络往返和耗时。
+
+第三层是数据库自身。大事务可能造成主从延迟、binlog 体积、锁升级和查询阻塞；唯一索引冲突可能让当前批次失败，外键检查也会带来额外开销。若只是从文件导入海量数据，数据库原生 `LOAD DATA`/批量导入工具往往比逐行 Mapper 更合适。若需要返回每行 ID，`useGeneratedKeys` 的批量回填行为取决于驱动和数据库，不能假设所有 ID 在 commit 前都可靠可见；需要立即引用主键时，应按数据库能力设计回填和重试流程。
+
+对比三种方案：
+
+| 方案 | 优点 | 局限 | 适用场景 |
+|---|---|---|---|
+| 循环单条插入 | 逻辑最简单，异常定位精确 | 往返多、慢 | 少量数据或必须逐条审计 |
+| `ExecutorType.BATCH` + 驱动改写 | 吞吐高，MyBatis 集成自然 | 依赖驱动与版本，批大小要调 | 同一张表的中等批量写入 |
+| 多值 SQL/`foreach` | 一条语句提交多行 | SQL 与包大小受限，难以复用执行计划 | 小批量固定字段导入 |
+
+最后要把事务放到服务层，而不是把 `flushStatements()` 当提交；只有确认数据库支持、驱动改写生效、异常路径能回滚、重试具备幂等，批量插入才从“看起来快了”变成可上线的方案。
+
 ## 阶段三：缓存陷阱、插件与 MyBatis-Plus（第 13–19 课）
 
 ### 第 13 课 `【核心必学】` 一级缓存与关闭二级缓存

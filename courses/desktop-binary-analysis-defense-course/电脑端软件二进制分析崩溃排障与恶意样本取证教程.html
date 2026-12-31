@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("rev_desktop_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -339,6 +339,8 @@ gdb -q ./app ./core.12345 -ex &quot;set debug-file-directory .&quot; -ex &quot;b
 })();
 </script>
 </div>
+<p>桌面二进制防御分析先看结构和可疑行为，不急着运行。PE 看 DOS/NT 头、节区、导入/导出、时间戳、签名和资源；ELF 看段、动态依赖、符号、rpath、RELRO/NX/PIE 等加固；Mach-O 看加载命令和签名。用 <code>file</code>、<code>xxd</code>、<code>readelf -h/S/d</code>、<code>objdump -d</code>、<code>strings -n 8</code>、<code>pefile</code>、<code>sigcheck</code> 等静态查看；计算 SHA-256 和 imphash 做样本标识，观察入口点、导入 API（如网络、加密、进程注入相关）、节区熵和签名是否有效。高熵不自动等于恶意，可能只是压缩/加密资源，要结合路径、签名和上下文。</p>
+<p>YARA 规则要从行为/字符串/结构特征写，先写元数据和可解释条件，例如目标平台 <code>pe</code>、特定导入函数集合、可打印字符串和节区特征，再在正常样本上验证误报率；不要只凭一个常见字符串或文件名下结论。生成规则后做标注、版本管理和审查，报告中区分“高置信”“可疑”“需人工”。分析不可信样本要在隔离机/沙箱、禁用自动执行、保存原始证据，不访问真实账号和网络；只做授权防御和恶意样本分析，不提供免杀、绕过防护或破解步骤。验收产出是一份样本报告：哈希、文件结构、导入、签名、字符串、YARA 规则、误报验证和处置建议。</p>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：蓝队防御性恶意样本取证与现代桌面软件加固（第 19–24 课）</h2></section>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 蓝队恶意样本静态初筛 SOP（断网安全取证流程）"><div class="lesson-head"><h3 class="lesson-title">第 19 课 蓝队恶意样本静态初筛 SOP（断网安全取证流程） <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
@@ -383,6 +385,7 @@ gcc -O2 -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课 毕业演练：给自己的 C/C++ 项目完成一次“构建加固 + 崩溃还原 + YARA”全流程"><div class="lesson-head"><h3 class="lesson-title">第 24 课 毕业演练：给自己的 C/C++ 项目完成一次“构建加固 + 崩溃还原 + YARA”全流程 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <p>仅针对本人编写的练习项目完成以下 4 项验收产物：</p>
 <ol><li>使用第 22 课加固参数编译，生成 <code>strip</code> 发布版与独立调试符号（<code>app.debug</code> / <code>.pdb</code>），校验 <code>Build ID</code> 或 <code>GUID</code> 一致。</li><li>用 <code>readelf -l -S -d</code>（或 <code>dumpbin /headers</code>）核验 <code>PIE</code>/<code>NX</code>/<code>RELRO</code>/<code>GS</code>/<code>CFG</code> 标志均已生效。</li><li>在测试分支受控触发一次空指针解引用产生 <code>core</code> / <code>.dmp</code>，离线配合符号文件精确还原出错源码文件名与行号。</li><li>编写 1 条基于魔数 + 体积上限 + 自定义版本标记字符串的 YARA 规则，验证命中自有程序且扫描系统目录零误报。</li></ol>
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/binary-app-auditor/README.md">binary-app-auditor</a> 可直接运行。建议动手：用自有 PE/ELF 练 ASLR、DEP、RWX 与 CI 门禁。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：官方权威文档与合法工具入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方权威文档与合法工具入口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -418,16 +421,16 @@ gcc -O2 -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,
 <p>写一个读取配置、落文件并访问本地模拟 HTTP 的无害小程序，故意加一个不易发现的延迟分支。静态预测导入与字符串线索，动态记录进程、文件、网络，验证哪条假设错了。完成证据包括样本来源与哈希、隔离措施、只读报告、行为时间线、最少必要权限、误报反例、与正常软件重叠项、修补建议和验证结果；不做真实账户登录，不向公网目标发包。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-497" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-504" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>读二进制先抓两头</strong>：从导入 API 与引用字符串 XREF 切入核心模块，避免从第 1 行汇编顺序盲读。</li><li><strong>工具来源严格验签</strong>：仅用官网或官方 GitHub Releases 免费正版并校验 <code>SHA256</code>，远离不明第三方“破解汉化工具包”。</li><li><strong>发版三件套同步归档</strong>：每次正式发布归档“产物哈希 + 独立符号文件 PDB/DWARF + 编译加固参数清单”。</li></ol>
-<h3 id="sec-6-503" class="sub-h3">二、新人常见失误与排障顺序</h3>
+<h3 id="sec-6-510" class="sub-h3">二、新人常见失误与排障顺序</h3>
 <div class="table-wrap"><table><thead><tr><th>现象</th><th>常见真因</th><th>排查顺序</th></tr></thead><tbody><tr><td>内部敏感样本误传公开沙箱</td><td>未区分“查哈希”与“传原文件”</td><td>立即上报安全团队评估泄露面 → 轮换涉及凭据 → 改用内网隔离沙箱</td></tr><tr><td>YARA 上线后误报隔离正常业务</td><td>条件过宽（单短字符串/无魔数约束）</td><td>立即撤回规则并恢复误判文件 → 增加魔数/大小/组合特征 → 白名单回归验证</td></tr><tr><td>WinDbg <code>!analyze -v</code> 只显示裸偏移</td><td><code>.pdb</code> 缺失或 <code>GUID+Age</code> 不匹配</td><td>跑 <code>lmvm</code> 核对模块符号匹配状态 → 修正 <code>.sympath</code> 指向对应构建版本</td></tr><tr><td><code>readelf</code> 发现 <code>GNU_STACK</code> 可执行</td><td>编译链接引入 <code>-z execstack</code> 或遗留汇编缺 <code>.note.GNU-stack</code></td><td>排查构建脚本与内嵌汇编源，恢复非执行栈保护</td></tr></tbody></table></div>
-<h3 id="sec-6-512" class="sub-h3">三、随身工具箱</h3>
+<h3 id="sec-6-519" class="sub-h3">三、随身工具箱</h3>
 <p><code>Ghidra</code> · <code>GNU Binutils (readelf/objdump/addr2line/c++filt)</code> · <code>WinDbg / GDB / LLDB</code> · <code>Sysinternals ProcMon / Sigcheck</code> · <code>Wireshark</code> · <code>YARA</code> · <code>VS Code</code></p>
 <blockquote class="callout"><strong>标准工作流口诀</strong>：算哈希验签名 → 看头节与熵值 → 隔离快照观测行为 → 归档符号与加固编译 → YARA 白名单回归上线。</blockquote>
-<h3 id="sec-6-519" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-526" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>ELF</code></strong></td><td>Executable and Linkable Format</td><td>Linux / Android 可执行程序与 <code>.so</code> 动态库格式</td></tr><tr><td><strong><code>SHA256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对下载文件完整性</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>Mach-O</code></strong></td><td>Mach Object</td><td>macOS / iOS 可执行程序与动态库格式</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr><tr><td><strong><code>MD5</code></strong></td><td>Message-Digest Algorithm 5</td><td>老旧指纹算法，易碰撞伪造，禁用于密码或安全签名</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>GUI</code></strong></td><td>Graphical User Interface</td><td>图形界面：有窗口、按钮和图标，用鼠标点击操作</td></tr><tr><td><strong><code>EDR</code></strong></td><td>Endpoint Detection and Response</td><td>装在终端电脑上的行为监控与威胁响应工具</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr><tr><td><strong><code>URL</code></strong></td><td>Uniform Resource Locator</td><td>统一资源定位符，就是浏览器地址栏里完整的网址</td></tr><tr><td><strong><code>Git</code></strong></td><td>Git</td><td>分布式版本控制工具：记录代码历史、支持分支协作和回滚</td></tr></tbody></table></div>
-<h3 id="sec-6-538" class="sub-h3">精通级毕业验收项目与交付标准（电脑端软件二进制分析、崩溃排障与恶意样本取证（Windows / Linux / macOS））</h3>
+<h3 id="sec-6-545" class="sub-h3">精通级毕业验收项目与交付标准（电脑端软件二进制分析、崩溃排障与恶意样本取证（Windows / Linux / macOS））</h3>
 <ul><li><strong>综合实战任务</strong>：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。核心检验术语：<code>ELF</code>、<code>SHA256</code>、<code>API</code>、<code>Mach-O</code>。</li><li><strong>安全与边界红线</strong>：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>结论必须有地址、字节、报文或日志证据支撑，区分事实与推断</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>凭工具猜结果就下结论，跳过哈希保全与环境隔离</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

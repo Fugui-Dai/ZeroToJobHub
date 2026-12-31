@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dev_kafka_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -175,6 +175,11 @@ kafka-consumer-groups.sh --bootstrap-server 127.0.0.1:9092 \
 kafka-topics.sh --bootstrap-server 127.0.0.1:9092 \
   --describe --under-replicated-partitions</code></pre></div>
 <blockquote class="callout callout-warning"><strong>生产避坑</strong>：<strong>严禁把 <code>unclean.leader.election.enable</code> 改成 <code>true</code></strong>（默认已为 <code>false</code>）！一旦打开，允许落后一大截的非 ISR 副本强行当 Leader，会直接永久丢失已经向业务返回成功的已提交消息。</blockquote>
+<h4 class="sub-h4">深度补强：ISR、OSR 与副本落后的判定</h4>
+<p>Kafka 副本分为 Leader 和 Follower，Leader 处理读写，Follower 从 Leader 拉取日志。ISR（In-Sync Replicas）是当前与 Leader 保持足够同步的副本集合，通常包含 Leader；OSR（Out-of-Sync Replicas）则是暂时落后、未在 ISR 中的副本。一个 Follower 因为网络慢、磁盘满、线程卡住或长时间没有追上 Leader，就可能被移出 ISR；它恢复并追到足够靠后的位置后可以重新加入。OSR 不是“坏副本永久下线”，而是同步状态分类。</p>
+<p>ISR 判定与 <code>replica.lag.time.max.ms</code> 一类时间阈值相关，不同版本参数名和默认值会演进；不要只按“落后多少条消息”理解，时间滞后和拉取停滞都很重要。高水位 HW（High Watermark）表示已经被 ISR 充分复制的偏移，消费者通常只能读到 HW 之前的数据；Leader 的 LEO（Log End Offset）可以比 HW 更靠前，所以 Leader 上存在而尚未被充分复制的尾段，切主时可能被截断。</p>
+<p>可靠性配置要一起看：<code>acks=all</code> 表示 Leader 等待 ISR 中足够副本确认；<code>min.insync.replicas</code> 规定成功写入至少需要多少同步副本；复制因子 <code>replication.factor</code> 决定总副本数。只有三者配合，并保留足够 ISR，才能避免“Leader 收到但副本没收到就宕机”。若 ISR 数量低于最小同步副本，生产请求应当失败而不是假装成功。<code>unclean.leader.election.enable</code> 让非 ISR 副本在无同步副本时当选，可用性提高但可能丢数据，生产通常应保持关闭并接受短时不可用，具体以版本与业务要求核对。</p>
+<p>监控不要只看 Broker 是否存活：OSR 数量、ISR 收缩频率、UnderReplicatedPartitions、Leader 分布、磁盘和复制延迟都要看。KRaft 改变了元数据管理方式，并没有消除副本同步和 HW/LEO 语义。做故障演练时模拟 Follower 暂停、网络分区和 Broker 重启，确认在 <code>acks=all</code> 下不会出现“生产成功但切主后消息消失”，同时记录不可用窗口和恢复时间。副本配置不是数字越大越好，跨机架/跨可用区放置和网络带宽才是可靠性的前提。</p>
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 单分区严格有序 vs 全局无序（订单状态流必用 order_id 当 Key）"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 单分区严格有序 vs 全局无序（订单状态流必用 <code>order_id</code> 当 Key）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
 <p>很多新人踩过的经典业务大坑：订单系统先后发了两条消息——“创建订单”和“取消订单”，结果下游消费端先收到“取消”再收到“创建”，数据库状态彻底乱套！原因在于 Kafka <strong>只保证单个 Partition 内部严格 FIFO 有序，不保证跨分区全局有序</strong>。如果发消息不传 <code>key</code>，Kafka 会轮询/粘性分发把两条消息扔进不同分区，两个消费者各跑各的必然乱序。</p>
@@ -184,6 +189,11 @@ producer.produce(topic=&quot;orders&quot;, key=&quot;ORD_20261201&quot;, value=&
 producer.produce(topic=&quot;orders&quot;, key=&quot;ORD_20261201&quot;, value=&#x27;{&quot;event&quot;:&quot;PAID&quot;}&#x27;)
 producer.produce(topic=&quot;orders&quot;, key=&quot;ORD_20261201&quot;, value=&#x27;{&quot;event&quot;:&quot;SHIPPED&quot;}&#x27;)</code></pre></div>
 <blockquote class="callout callout-warning"><strong>生产避坑</strong>：如果生产者开启了重试（<code>retries &gt; 0</code>）且未开启幂等性，同时 <code>max.in.flight.requests.per.connection &gt; 1</code>，前一批网络失败重试时可能排到后一批后面造成乱序！开启 <code>enable.idempotence=true</code> 即可在 5 个并发在途请求内依然保证单分区严格有序。</blockquote>
+<h4 class="sub-h4">深度补强：顺序消息的边界：分区内有序，不是全局有序</h4>
+<p>Kafka 只保证单个 Partition 内的消息按 Offset 顺序追加；多个 Partition 之间没有全局顺序。生产者没有指定 Key 时会轮询或按批量分布到多个 Partition，同一业务实体的多次状态变更就可能被分散到不同队列。要获得“同一订单有序”，通常用订单 ID 作为 Key，让同一订单的变更落到同一 Partition；但这同时带来热点风险，超级大客户的 Key 可能压垮一个分区。</p>
+<p>生产者端还要保证重试不会打乱同分区顺序。幂等生产者（<code>enable.idempotence=true</code>）通过序列号和 Broker 去重，在配置正确时能避免重试造成的重复与乱序；如果关闭幂等、允许多个 in-flight 请求且重试无约束，前一条失败后重发、后一条先成功，Offset 顺序就可能与业务发生顺序不一致。生产者的 <code>max.in.flight</code>、重试、超时和 <code>acks</code> 要按版本约束配置，不要为了吞吐同时打开所有“可能乱序”的开关。</p>
+<p>消费者端即使从分区顺序拉取，也不代表业务处理天然有序：把消息交给线程池并行处理、异步回调乱序完成、失败重试放到旁路线程、批量处理后不按 Offset 排序，都可能破坏顺序。最清楚的做法是“一个分区由一个消费线程串行处理”，或者按业务 Key 做单飞/串行队列；失败时阻塞该分区或转入可控重试，不能让后续消息越过未完成的前序状态。重平衡后要等旧消费者释放分区，避免两个处理者短暂同时写同一订单。</p>
+<p>不要用“全局顺序”解决所有并发问题：它通常需要单分区或全局协调，吞吐和可用性代价很大。多数业务只需要同一实体有序，跨实体允许并发；用状态机、版本号、条件更新和幂等约束兜底，即使出现重投也不会重复扣款。验证时发送同一 Key 的多条消息并注入重试、消费者重启和线程池并发，检查最终状态与发生顺序是否一致，而不是只在无故障时观察消费者打印顺序。</p>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：生产者不丢不重（第 7–12 课）</h2></section>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 不丢消息铁律：acks=all + min.insync.replicas=2 + replication.factor=3"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 不丢消息铁律：<code>acks=all</code> + <code>min.insync.replicas=2</code> + <code>replication.factor=3</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
@@ -220,6 +230,11 @@ tx_producer.produce(&quot;ledger&quot;, key=&quot;u1&quot;, value=&#x27;{&quot;d
 tx_producer.produce(&quot;points&quot;, key=&quot;u1&quot;, value=&#x27;{&quot;delta&quot;:10}&#x27;)
 tx_producer.commit_transaction()</code></pre></div>
 <blockquote class="callout callout-warning"><strong>生产避坑</strong>：消费事务 Topic 时，下游消费者必须显式配置 <strong><code>isolation.level=read_committed</code></strong>（默认是 <code>read_uncommitted</code>），否则消费者照样会把中途回滚（Abort）的脏消息读出来。</blockquote>
+<h4 class="sub-h4">深度补强：Kafka 事务消息与跨服务边界的真相</h4>
+<p>Kafka 的事务消息由事务生产者提供：配置稳定的 <code>transactional.id</code>，调用 <code>initTransactions()</code> 取得事务协调者状态，<code>beginTransaction()</code> 后发送多条记录，可以在同一事务中提交多个 Partition 的消息；如果同时消费再处理再发送，还能通过 <code>sendOffsetsToTransaction()</code> 把消费位移与输出消息原子提交。消费者要设置 <code>isolation.level=read_committed</code>，才看不到未提交或已中止事务的记录；<code>read_uncommitted</code> 会读到事务中间结果，不适合把 Kafka 当严格事务边界。</p>
+<p>这不是 RocketMQ 的“半消息 + 本地事务回查”模型。Kafka 事务解决的是 Kafka 集群内“生产消息 + 提交消费位移”的原子性，让流处理读-处理-写不至于在崩溃后既重复又丢位点；它不把外部数据库、HTTP 支付接口或另一个 Kafka 集群自动纳入同一事务。若处理中调用外部服务，最稳妥的仍是本地事务与 Outbox、幂等键和补偿，不能因为包了 <code>beginTransaction</code> 就宣布端到端 Exactly-Once。</p>
+<p>事务生产者需要处理超时、<code>abortTransaction</code>、Producer 重启和 <code>transaction.timeout.ms</code>；过短超时会中止长事务，过长会占用协调资源并延迟可见性。<code>transactional.id</code> 相同的新实例会 fencing 旧实例，防止两个生产者同时提交，但应用层仍要避免重复触发。读已提交会带来延迟和存储开销，Last Stable Offset（LSO）会阻止读取尚未结束事务之后的记录，吞吐和堆积监控要把它算进去。</p>
+<p>实践判断很简单：只在 Kafka 内部做流式读改写，并且要求原子提交位点时，Kafka 事务值得使用；一旦有数据库写、邮件、扣款等外部副作用，就必须问“外部系统如何幂等、如何补偿、如何对账”。Kafka 事务是流处理语义的一个工具，不是分布式事务的万能替代，也不是业务正确性的证明。</p>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 “Exactly-Once” 真相：端到端仍需下游消费幂等或 Outbox！"><div class="lesson-head"><h3 class="lesson-title">第 10 课 <span class="badge badge-core">【核心必学】</span> “Exactly-Once” 真相：端到端仍需下游消费幂等或 Outbox！</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
 <p>很多面试和架构评审都会拿 <strong>EOS（Exactly-Once Semantics，精确一次语义）</strong> 当神药，实战给你泼盆清醒水：<strong>Kafka 自身的事务只管“从 Kafka 读 → 写回 Kafka”的闭环！</strong> 一旦你的业务涉及外部数据库（比如先在 MySQL 改订单状态，再发 Kafka；或者消费 Kafka 后去给用户加余额、发短信），Kafka 管不了外部系统的提交状态。</p>
@@ -314,6 +329,11 @@ finally:
     c.commit(asynchronous=False)              # 停机前做最后一次同步提交
     c.close()</code></pre></div>
 <blockquote class="callout callout-warning"><strong>生产避坑</strong>：注意提交的 Offset 含义是<strong>“下一条要消费的位置（当前消息 offset + 1）”</strong>，大多数客户端传 <code>message=msg</code> 会自动 +1，但如果你自己手工构造 <code>TopicPartition</code> 偏移量，不要漏 <code>+1</code> 导致重启必重放最后一条。</blockquote>
+<h4 class="sub-h4">深度补强：位移提交到底提交了什么</h4>
+<p>消费者提交的 Offset 不是“我已经处理到这条”，而是“下一次从这条开始读”的位置。一个分区有 0 到 9 共十条消息，处理完 0 到 4 后应提交 5；重启后从 5 开始。Kafka 的消费者组位点通常保存在内部 <code>__consumer_offsets</code> 主题中，不能把位点提交和业务数据库事务混为一谈；提交成功只说明 Kafka 记住了位置，不代表业务处理已经成功。</p>
+<p>自动提交由 <code>enable.auto.commit</code> 与周期控制，可能在消息拉取后、业务处理前后按时间提交；处理时间超过周期或消费者崩溃，就会产生重复；如果先提交再处理失败，则可能丢消息。需要可控语义时通常设置 <code>enable.auto.commit=false</code>，处理成功后手动提交，并配合幂等消费。手动提交也分 <code>commitSync</code> 与 <code>commitAsync</code>：同步提交会等待结果，便于确认失败并重试；异步提交吞吐更高，但失败回调要处理，并且不能在后一个异步提交已经发出后，用更旧的位移去覆盖它。</p>
+<p>多分区消费时要一次性提交正确的分区偏移，不要把某分区进度写到另一个分区；<code>commitSync(map)</code> 能明确提交各分区。重平衡前旧消费者可能失去分区，新的消费者从已提交位点继续，因此要在撤销分区时停止处理并完成必要提交，使用 <code>ConsumerRebalanceListener</code>、合理的 <code>max.poll.interval.ms</code> 和 <code>session.timeout.ms</code>，避免“旧任务还在跑、新消费者已经接手”的双写窗口。批处理场景如果一批处理成功但只提交一部分，重启后的重复范围会从最后一个成功位点开始，必须接受并去重。</p>
+<p>“先处理后提交”至少保证崩溃窗口里更容易重复而不是丢失，但前提是处理本身幂等、异常不会被静默吞掉、提交失败有重试。若要一次事务直接读写并提交位点，可用 Kafka 事务的 <code>sendOffsetsToTransaction</code>；如果已经写入外部数据库，仍要靠唯一键或业务幂等表。验收时模拟处理成功后崩溃、提交后崩溃和重平衡，检查重复与丢失范围，记录消费位点、业务主键和提交结果，而不是只观察程序是否打印了“消费成功”。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 消息积压千万条怎么 10 分钟救急排空？"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 消息积压千万条怎么 10 分钟救急排空？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
 <p>半夜告警狂响：下游数据库抖动停了 2 小时，Kafka 订单 Topic 已经积压了 <strong>2,000 万条消息</strong>！老 Topic 只有 6 个分区，就算把数据库修好了，6 台消费者全速跑也得消化 6 小时。这时候怎么 10 分钟极限排空？实战要点救火套路——<strong>“借道分流法”</strong>：① 临时新建一个 <strong>3–5 倍分区数（如 30 分区）</strong> 的救火 Topic；② 写个极轻量的纯转发程序，把原 Topic 的积压消息不做任何重业务，直接高速并发转发到救火 Topic；③ 立刻拉起 <strong>30 台临时弹性消费者</strong> 并行猛吃救火 Topic，吃完即销毁！</p>
@@ -456,16 +476,16 @@ docker exec kafka-kraft /opt/kafka/bin/kafka-producer-perf-test.sh \
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-529" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-569" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>记住 <strong>消费者实例数 &gt; 分区数时多出来的消费者永远干坐发呆</strong>！保单订单状态严格有序必须用 <strong><code>order_id</code> 做 Message Key</strong>。</li><li>生产防丢三件套：<code>acks=all</code> + <code>replication.factor=3</code> + <code>min.insync.replicas=2</code> + <code>enable.idempotence=true</code>，<strong>手动 Commit Offset</strong>（先落库成功再提交，重复靠幂等）。</li><li>遇到 <strong><code>Rebalance</code> 风暴</strong> 第一时间查单批处理是否超 <code>max.poll.interval.ms</code>（调小 <code>max.poll.records</code> 或把耗时 IO 异步解耦）；积压千万条临时开 3 倍分区救火 Topic 搬运排空。</li></ol>
-<h3 id="sec-6-534" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-6-574" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <blockquote class="callout">⚠️ 常见问题：消费端单条处理慢超 <code>max.poll.interval.ms</code> 触发无限 Rebalance 停摆、分区数盲设太少扩容困难、业务直接拿无序多分区期望全局严格顺序。排查顺序：① 立刻查 Consumer Group 消费积压与 Rebalance 日志；② 把重活异步解耦或调低单批 <code>max.poll.records</code>；③ 有顺序需求按业务 ID 作 Key 路由到同一分区。</blockquote>
-<h3 id="sec-6-537" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-6-577" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>kafka-consumer-groups.sh（命令行实时盯死 LAG 积压与分配均衡）</li><li>kcat (<code>kafkacat</code>)（超轻量生产/消费调试瑞士军刀）</li><li>AKHQ / Kafka UI + Burrow（Lag 告警与集群可视化）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：KRaft 模式免维护 ZK → 生产者 <code>acks=all</code> + 幂等防丢重 → 消费端手动提交 offset 且盯死 Lag 曲线与 Rebalance 频率。</blockquote>
-<h3 id="sec-6-545" class="sub-h3">附：Kafka 核心参数与高发故障排查对照表</h3>
+<h3 id="sec-6-585" class="sub-h3">附：Kafka 核心参数与高发故障排查对照表</h3>
 <div class="table-wrap"><table><thead><tr><th>关键参数 / 现象</th><th>作用 / 典型表现</th><th>推荐基线与避坑</th></tr></thead><tbody><tr><td><strong><code>acks</code></strong></td><td>生产者等几个副本落盘才算成功</td><td>核心账务/订单用 <code>acks=all</code> + <code>min.insync.replicas=2</code> + 幂等开启</td></tr><tr><td><strong><code>enable.auto.commit</code></strong></td><td>消费者是否后台自动提交位移</td><td>关键业务建议设 <code>false</code>，<strong>业务处理落库成功后再手动 commit</strong> 防丢消息</td></tr><tr><td><strong><code>max.poll.interval.ms</code></strong></td><td>两次 <code>poll()</code> 最大间隔</td><td>消费端单批逻辑慢或外部 HTTP 卡住会触发踢出消费组并反复 Rebalance</td></tr><tr><td><strong>Partition 数与并发</strong></td><td>同组消费者并行上限等于分区数</td><td>消费者数多于分区数会空转闲置；分区太多会拉高句柄与选主开销</td></tr><tr><td><strong>消费积压（Lag 暴涨）</strong></td><td>生产速度远高于消费速度或某节点卡死</td><td>先查下游 DB/接口慢查询与报错率，再临时扩分区/批量消费或降级非核心逻辑</td></tr><tr><td><strong>热点分区倾斜</strong></td><td>某单一 Key 流量极大导致单节点打满</td><td>给热点 Key 加随机前缀打散（顺序不敏感时）并监控各分区字节速率</td></tr></tbody></table></div>
-<h3 id="sec-6-557" class="sub-h3">精通级毕业验收项目与交付标准（Apache Kafka 分布式消息队列深度实战：KRaft / 分区 / 零拷贝 / 积压治理）</h3>
+<h3 id="sec-6-597" class="sub-h3">精通级毕业验收项目与交付标准（Apache Kafka 分布式消息队列深度实战：KRaft / 分区 / 零拷贝 / 积压治理）</h3>
 <ul><li><strong>综合实战任务</strong>：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：内网隔离部署，设内存上限与防雪崩随机过期。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把缓存当唯一真相来源，或自动提交位移导致故障丢消息</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dev_kt_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -125,6 +125,9 @@
 <summary>想深入了解原理 / 进阶规范（选读）</summary><div class='qa-body'>
 <ul><li><strong>为什么是 JDK 17 或 21？</strong> Kotlin JVM 最终编译成 <code>.class</code> 字节码跑在 JVM 上，JDK 17 和 21 是长期支持（LTS）版本，与当前 Android / Spring Boot 生态兼容性最好。</li><li><strong>macOS 芯片区分</strong>：Apple Silicon（M1/M2/M3/M4）确认下载的是 <code>aarch64 / arm64</code> 版本，避免通过 Rosetta 转译拖慢编译速度。</li><li><strong>多版本切换</strong>：同时做老项目（JDK 11）和新项目（JDK 21）时，Linux/macOS 推荐安装 <a href="https://sdkman.io/" target="_blank" rel="noopener noreferrer">SDKMAN</a>，用 <code>sdk use java 21.0.5-tem</code> 一键切换，同时检查 <code>echo $JAVA_HOME</code> 指向正确目录。</li></ul>
 </div></details>
+<h4 class="sub-h4">2026 Kotlin 基线：2.x 至 2.5 演进线与 JDK 双轨</h4>
+<p>Kotlin 2.0 起 K2 编译器成为主线，2.x 到 2.5 的演进重点是编译稳定性、跨平台工具链与与 Gradle/Android/Spring 的兼容；具体最新稳定小版本、Kotlin/Native 与 Compose 编译器配套以 kotlinlang.org 官方兼容表为准，不要背某个博客里的补丁号。新项目选当前受支持的 Kotlin 2.x 稳定线，老项目仍可暂时保留旧编译器和 JDK 8/11 兼容环境，但必须规划升级。</p>
+<p>JDK 侧采用双轨：<strong>JDK 21 LTS</strong> 是主线教学与服务器常用基线，<strong>Java 25 LTS</strong> 可在 2026 新项目中评估；企业老工程常见的 JDK 8/11/17 按框架兼容矩阵保留。Android 项目还要同时看 AGP、Kotlin 与 Compose 编译器的版本矩阵，Gradle 的 Java toolchain 和 Android Studio 内嵌 JDK 不能各自为战。升级前先跑 <code>./gradlew test</code> 与 K2 警告，锁定编译器版本、依赖锁与 CI 镜像，再验证反射、注解处理和序列化行为；不要只把 <code>kotlin_version</code> 改大就宣布完成。</p>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 极简程序结构与 Gradle 构建脚本"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【零基础必修】</span> 极简程序结构与 Gradle 构建脚本</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
 <p>第一次建好 Kotlin 项目，左侧文件树会冒出一堆 <code>.kts</code>、<code>gradlew</code>、<code>src/main/kotlin</code>——别慌，你今天只需要盯住<strong>2 个文件</strong>：写代码的 <code>Main.kt</code> 和管依赖的 <code>build.gradle.kts</code>（类似 Python 的 <code>pyproject.toml</code> 或前端的 <code>package.json</code>）。</p>
@@ -235,6 +238,9 @@ BUILD SUCCESSFUL in 2s</code></pre></div>
 })();
 </script>
 </div>
+<p>把 Kotlin 和 Java 放在同一张表里看，不是“谁取代谁”。Java 生态成熟、JVM 字节码和库兼容，企业老项目大量使用；Kotlin 在 JVM 上可调用 Java 库，提供空安全、data class、sealed class、扩展函数、默认参数、协程和更简洁的集合操作，适合 Android、服务端和 Gradle 脚本。Kotlin 2.x 的 K2 编译器带来更快编译和更一致的语义，JDK 21 LTS 是常见新项目基线，JDK 17/25 LTS 及老项目 JDK 8/11/17 兼容要按团队实际选择，不能把所有项目统一升级。</p>
+<p>对照时重点记语义差异：<code>val</code> 是只读引用但对象内部仍可能可变；<code>String?</code> 与 <code>String</code> 在类型层区分空值，平台类型来自 Java 时要显式处理；<code>data class</code> 自动生成 <code>equals/hashCode/toString/copy</code>，但有数组或可变字段时要谨慎；<code>Object</code> 映射为 <code>Any</code>，<code>void</code> 映射为 <code>Unit</code>；Kotlin 默认类为 final，开放继承需要 <code>open</code>；扩展函数是静态分发，不是修改原类。协程不是免费多线程，仍在 Dispatcher 上运行，阻塞 I/O 要切到合适调度器并处理取消。</p>
+<p>学习/迁移策略：新模块可先用 Kotlin，共享模型和接口保持 Java 互操作，逐步替换，不要一次重写全仓库；配置好 Kotlin 版本、JDK toolchain、Gradle 和 IDE，使用 <code>./gradlew test</code> 验证。验收产出是一段同时包含 Java 调用 Kotlin、Kotlin 调用 Java 和空安全边界的示例及测试；错误做法是把 Kotlin 当“更短 Java”滥用 <code>!!</code>、全局作用域和隐式阻塞，或在团队没准备好构建工具时强行全量迁移。</p>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：核心语法基石与“空安全”铁律（第 5–9 课）</h2></section>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 val vs var 与类型推断"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【零基础必修】</span> <code>val</code> vs <code>var</code> 与类型推断</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
@@ -643,6 +649,7 @@ class ListViewModel(private val repo: Repository) : ViewModel() {
     }
 }</code></pre></div>
 <p>验收：配置变更后状态不丢；页面销毁时任务取消；失败走 <code>Failed</code>；UI 不使用 <code>GlobalScope</code>；测试能断言 Loading→Ready/Failed。把这段与 <code>repeatOnLifecycle</code>、<code>collectLatest</code> 串起来，就是现代 Kotlin 协程/Flow 的就业级最小闭环。</p>
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/backend-auth-outbox-starter/README.md">backend-auth-outbox-starter</a> 可直接运行。建议动手：用强类型 DTO 和协程超时对齐服务端契约。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-8"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-33" data-lesson="lesson-33" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-33" /><span>已学完</span></label></div><div class="lesson-body">
@@ -722,31 +729,31 @@ val t: String? = javaObj.getName()  // ✓ 显式按可空接收并校验</code>
 <p><code>by lazy</code> 只适合延迟一次且线程安全成本可接受的对象，参数来自可变会话时每次调用都缓存会把租户数据串在一起；这种依赖上下文的数据改用显式函数参数或作用域容器。协程不是“开得越多越快”，阻塞文件与 JDBC 必须放正确调度器并设并发上限，不能只写 <code>launch</code>。<code>expect/actual</code> 适合平台必要差异，普通业务判断放在 common 代码，否则每个新目标都复制分支。<code>inline value class</code> 适合短生命周期的小包装值，不适合复杂校验或持久化实体；扩展函数静态分发，不能期待它多态覆盖成员方法。Kotlin 新项目使用稳定的 K2 工具链与明确 JDK 基线，版本以官方兼容表为准。</p>
 </div></article>
 <section class="stage-banner" id="stage-9"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-9-966" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-9-981" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>戒掉 <code>!!</code></strong>：用 <code>?.let {}</code>、<code>?: return</code>、<code>requireNotNull(x) { &quot;原因&quot; }</code> 替代强制断言。</li><li><strong>严守协程取消与异常规则</strong>：<code>catch (e: Exception)</code> 内必须重抛 <code>CancellationException</code>；禁止滥用 <code>GlobalScope</code>。</li><li><strong>编译期封堵漏判</strong>：用 <code>data class</code> + <code>sealed interface</code> 建模状态，借助 <code>when</code> 穷尽检查。</li></ol>
-<h3 id="sec-9-971" class="sub-h3">二、常见问题排查顺序</h3>
+<h3 id="sec-9-986" class="sub-h3">二、常见问题排查顺序</h3>
 <ol><li>线上 NPE → 全仓搜索 <code>!!</code> 与无注解 Java 互操作边界；</li><li>页面关闭后仍发请求 → 检查是否使用 <code>GlobalScope</code> 或吞掉了 <code>CancellationException</code>；</li><li>主线程卡顿/报错 → 检查耗时 IO 是否漏加 <code>withContext(Dispatchers.IO)</code>。</li></ol>
-<h3 id="sec-9-976" class="sub-h3">三、随身工具箱</h3>
+<h3 id="sec-9-991" class="sub-h3">三、随身工具箱</h3>
 <ul><li><strong>IntelliJ IDEA / Android Studio</strong>：自带 Java → Kotlin 转换与协程调试器</li><li><strong>ktlint / detekt</strong>：统一代码风格与静态缺陷扫描</li><li><strong>Turbine</strong>：专注测试 Kotlin <code>Flow</code> 发射序列</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：<code>data class</code> + <code>sealed interface</code> 建模 → <code>CoroutineScope</code> + <code>StateFlow</code> 驱动异步 → <code>ktlint</code> + <code>detekt</code> 守门。</blockquote>
-<h3 id="sec-9-983" class="sub-h3">精通级毕业验收项目与交付标准（Kotlin 零基础到精通：Android / 后端 / 协程与跨平台）</h3>
+<h3 id="sec-9-998" class="sub-h3">精通级毕业验收项目与交付标准（Kotlin 零基础到精通：Android / 后端 / 协程与跨平台）</h3>
 <ul><li><strong>综合实战任务</strong>：用本课语言实现一个小型可编译、可测、带清晰内存/错误边界的命令行工具。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：锁定工具链版本并记录跨平台差异。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>开启严格编译/静态检查零高危告警，能解释关键数据结构与复杂度代价</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只抄语法片段能跑就行，遇到空指针、越界或并发竞争就崩</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-10"><h2>专题精修：Kotlin的关键判据与可复现验收</h2></section>
-<h3 id="sec-10-996" class="sub-h3">现行基线</h3>
+<h3 id="sec-10-1011" class="sub-h3">现行基线</h3>
 <ul><li>使用当前稳定 Kotlin、受支持 Gradle 与 JDK LTS；Android 端按官方工具链兼容表锁定版本。</li></ul>
-<h3 id="sec-10-1000" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-10-1015" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>优先 val、不可变集合与非空类型；不要用 !! 掩盖可空性错误。</li><li>协程不要吞掉 CancellationException，避免在主线程执行阻塞 I/O。</li><li>平台类型和 Java 互操作边界要显式校验空值与可变状态。</li></ul>
-<h3 id="sec-10-1006" class="sub-h3">术语核对</h3>
+<h3 id="sec-10-1021" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>JVM</td><td>Java Virtual Machine</td><td>Java 虚拟机</td></tr><tr><td>KMP</td><td>Kotlin Multiplatform</td><td>Kotlin 多平台</td></tr><tr><td>DSL</td><td>Domain-Specific Language</td><td>领域特定语言</td></tr><tr><td>Coroutine</td><td>Kotlin Coroutines</td><td>协程</td></tr><tr><td>Null Safety</td><td>Kotlin Null Safety</td><td>可空安全</td></tr></tbody></table></div>
-<h3 id="sec-10-1016" class="sub-h3">最小验证命令</h3>
+<h3 id="sec-10-1031" class="sub-h3">最小验证命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">kotlinc -version
 # 预期：输出当前稳定 kotlinc 版本
 gradle test
 # 预期：测试通过并显示 BUILD SUCCESSFUL
 ./gradlew build
 # 预期：构建成功且无未解析依赖</code></pre></div>
-<h3 id="sec-10-1027" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-10-1042" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">编译工具链</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ 编译工具链                                                                     │

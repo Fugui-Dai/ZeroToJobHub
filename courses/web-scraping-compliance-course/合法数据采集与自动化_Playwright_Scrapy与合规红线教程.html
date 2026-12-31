@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("be_scrape_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -518,6 +518,8 @@ class PiiGuardAndHashPipeline:
 scrapy crawl public_docs -s JOBDIR=state/public_docs_run_01</code></pre></div>
 <p>发起全新周期扫描时须使用新目录名（或归档旧 <code>JOBDIR</code>），防止去重集合将全部入口 URL 视为已访问。</p>
 <hr />
+<p>爬虫断点续传（如 Scrapy 的 <code>JOBDIR</code>）解决进程中中断后不想丢进度，但它只适用于“可重复、可恢复、合规”的任务。启动时指定 <code>scrapy crawl target -s JOBDIR=state/target-001</code>，框架会保存调度队列、去重指纹和部分请求状态；重启必须使用同一 JOBDIR、同一项目版本和兼容的解析规则。任务分片可以按时间片、ID 区间、地区或租户拆分，每个分片有独立 checkpoint、输出目录、限速和完成标记，汇总时按唯一键去重。</p>
+<p>断点不是万能的：如果中间改了 schema、去重规则或 cookie/登录态，旧队列可能无法复用；网页结构改变后必须清空状态重新跑。分片要避免重复抓取和漏抓，给分片编号和边界，记录已完成 ID/URL 的持久集合；失败重试有上限，遇到 403/429 要按 robots 和站点条款退避，不绕过验证码、付费墙或访问控制。遵守授权、隐私和数据最小化，保存原始响应时脱敏并设保留期限。验收产出是一份分片清单和恢复演练记录：中断前完成数、重启后从哪继续、是否重复、最终去重结果；错误做法是无限并发、把登录 Cookie 共享到所有分片、或把断点文件提交到仓库泄露账号。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段五：存储治理、反爬防守认知与合规项目模板（第 22–26 课）</h2></section>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 主表 + 异常隔离表（Quarantine）与参数化入库"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 主表 + 异常隔离表（Quarantine）与参数化入库</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
@@ -634,6 +636,7 @@ def is_soft_failure(text: str, min_length: int = 120) -&gt; bool:
 └── logs/                  # 滚动脱敏审计日志</code></pre></div>
 <p>在代码评审（PR）流程中把 <code>COMPLIANCE.md</code> 列为必审项：未写明来源合规依据与负责人的数据源不得合入主分支。</p>
 <hr />
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/backend-auth-outbox-starter/README.md">backend-auth-outbox-starter</a> 可直接运行。建议动手：只对自有 API 做授权自动化、限速与日志验证。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
@@ -660,19 +663,19 @@ def is_soft_failure(text: str, min_length: int = 120) -&gt; bool:
 <p>&lt;p&gt;检查是否有语义结构、稳定属性和公开 API；增加契约样例与告警。不能把某次 class 名当永久协议。&lt;/p&gt;</p>
 </div></details>
 </div></article>
-<h3 id="sec-6-865" class="sub-h3">精通级毕业验收项目与交付标准（合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线（26 课 + 3 附录））</h3>
+<h3 id="sec-6-872" class="sub-h3">精通级毕业验收项目与交付标准（合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线（26 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：交付一个最小闭环服务端接口（含鉴权、参数校验、持久化存储、错误码与日志）。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：严禁硬编码密码/密钥，数据库不裸露公网。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>异常输入返回明确 4xx/5xx，不泄堆栈；重启服务数据不丢</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只在正常参数下跑通一次，忽略并发重复提交与空值边界</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-7"><h2>专题精修：合规采集与浏览器自动化的关键判据与可复现验收</h2></section>
-<h3 id="sec-7-878" class="sub-h3">现行基线</h3>
+<h3 id="sec-7-885" class="sub-h3">现行基线</h3>
 <ul><li>采集优先级为官方 API、RSS/Sitemap、清晰授权的静态页面，再考虑获得许可的浏览器自动化。requests/httpx 显式设置 timeout 与 TLS；Selenium 4.6+ 使用 Selenium Manager 管理驱动，Playwright 用于需要自动等待与网络拦截的新项目。不得降级到过时的 WebDriver 配置方案。</li></ul>
-<h3 id="sec-7-882" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-7-889" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>先核验 robots.txt、服务条款、版权和个人信息边界，再选择官方 API；robots 是合规起点，不等于自动获得数据使用许可。</li><li>XPath 位置从 1 开始，Python 列表下标从 0 开始；浏览器复制的 XPath 往往脆弱，优先稳定语义属性。</li><li>拼接基础 URL 使用 urllib.parse.urljoin，避免双斜杠；中文 CSV 供 Excel 打开时使用 utf-8-sig。</li><li>requests/httpx 必须设置 timeout、raise_for_status 和 TLS 校验；verify=False 不得进入生产默认配置。</li><li>Selenium 4 的 driver.close 只关闭当前窗口，结束时调用 driver.quit()；显式等待用 WebDriverWait，不靠固定长 sleep。</li><li>复制 headless 参数时确认两个连字符为 ASCII --；选项写 options.add_argument("--headless=new") 并在当前浏览器版本验证。</li></ul>
-<h3 id="sec-7-891" class="sub-h3">易混概念对照</h3>
+<h3 id="sec-7-898" class="sub-h3">易混概念对照</h3>
 <div class="table-wrap"><table><thead><tr><th>易混概念 A</th><th>易混概念 B</th><th>核心区别</th><th>实战取舍</th></tr></thead><tbody><tr><td>robots.txt</td><td>数据使用许可</td><td>robots 说明自动化访问范围</td><td>版权、数据库权、隐私与商业使用仍需单独核验。</td></tr><tr><td>requests</td><td>httpx</td><td>requests 生态成熟</td><td>httpx 原生支持同步/异步与统一客户端，应按并发模型选择并都设置 timeout。</td></tr><tr><td>XPath</td><td>CSS Selector</td><td>XPath 可沿父子和文本轴查询，位置从 1 起</td><td>CSS Selector 简洁但能力有限，二者都依赖结构稳定性。</td></tr><tr><td>Selenium</td><td>Playwright</td><td>Selenium 兼容旧浏览器与多语言生态</td><td>Playwright 自带现代自动等待、网络拦截和多浏览器上下文。</td></tr><tr><td>close</td><td>quit</td><td>close 只关当前窗口，残留驱动进程</td><td>quit 结束 WebDriver 会话与浏览器进程。</td></tr></tbody></table></div>
-<h3 id="sec-7-901" class="sub-h3">术语核对</h3>
+<h3 id="sec-7-908" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>robots.txt</td><td>Robots Exclusion Protocol</td><td>站点声明爬虫可访问范围与抓取间隔的约定文件</td></tr><tr><td>XPath</td><td>XML Path Language</td><td>按层级与谓词定位 XML/HTML 节点的查询语言</td></tr><tr><td>Session</td><td>Persistent HTTP Session</td><td>复用连接、Cookie 与默认请求配置的客户端会话</td></tr><tr><td>TLS</td><td>Transport Layer Security</td><td>为网络通信提供加密与证书身份验证的协议</td></tr><tr><td>DOM</td><td>Document Object Model</td><td>浏览器解析页面后形成的节点对象树</td></tr><tr><td>E2E</td><td>End-to-End Testing</td><td>从真实用户路径验证系统行为的测试方式</td></tr></tbody></table></div>
-<h3 id="sec-7-912" class="sub-h3">最小验证命令</h3>
+<h3 id="sec-7-919" class="sub-h3">最小验证命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">python --version
 # 预期：输出项目约定的 Python 3.11+ 或更新受支持版本
 python -m pip install &quot;selenium&gt;=4.6&quot;
@@ -681,11 +684,11 @@ python scraper.py --dry-run
 # 预期：只输出目标 URL、robots 结论与请求预算，不发数据写入
 python -m unittest -q
 # 预期：解析器、限速与失败分支测试通过</code></pre></div>
-<h3 id="sec-7-925" class="sub-h3">操作顺序与通过证据</h3>
+<h3 id="sec-7-932" class="sub-h3">操作顺序与通过证据</h3>
 <ol><li><strong>做合规预检</strong>：记录 robots、条款、API 文档、所需字段与允许频率；先运行不联网的配置校验。 通过证据：dry-run 输出目标、授权依据、最大请求数与停止条件，未越权。</li><li><strong>跑官方 API 路径</strong>：优先申请官方 API Key，使用环境变量注入，设置 timeout 与重试条件，分页保存原始页码。 通过证据：状态码 200，限流头被遵守，重复运行不产生重复记录。</li><li><strong>实现解析与落盘</strong>：用 urljoin、lxml/XPath 与字段校验构造记录，utf-8-sig 写 CSV。 通过证据：空节点被记录为缺失而非伪造，CSV 行列数一致，中文在 Excel 正常。</li><li><strong>回归浏览器自动化</strong>：用 Selenium 4 或 Playwright 登录自有/授权页面，显式等待目标元素，finally 释放驱动。 通过证据：错误截图仅含测试数据，driver.quit 后无残留浏览器进程。</li></ol>
-<h3 id="sec-7-932" class="sub-h3">工具链选择</h3>
+<h3 id="sec-7-939" class="sub-h3">工具链选择</h3>
 <div class="table-wrap"><table><thead><tr><th>工具链</th><th>验证动作</th><th>通过证据</th></tr></thead><tbody><tr><td>requests / httpx</td><td><code>python scraper.py --dry-run</code> 后小样本运行</td><td>timeout、TLS、限速和重试均有日志</td></tr><tr><td>lxml</td><td>对本地固定 HTML 夹具运行 XPath 校验</td><td>字段缺失与异常编码可预测</td></tr><tr><td>Selenium 4</td><td><code>python -m pip show selenium</code> 查看版本</td><td>版本≥4.6，WebDriverWait 与 quit 生效</td></tr><tr><td>Playwright</td><td><code>playwright install</code> 后运行自有页面用例</td><td>browser/context 正常关闭</td></tr></tbody></table></div>
-<h3 id="sec-7-941" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-7-948" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">采集授权决策树</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ 采集授权决策树                                                                 │
@@ -770,7 +773,7 @@ python -m unittest -q
 │                                       ▼                                        │
 │ [输出] 提供删除、纠错与停止采集机制                                            │
 └────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h3 id="sec-7-1055" class="sub-h3">可运行案例：官方 API 优先的合规采集闭环</h3>
+<h3 id="sec-7-1062" class="sub-h3">可运行案例：官方 API 优先的合规采集闭环</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import os
 import httpx
 
@@ -782,9 +785,9 @@ with httpx.Client(timeout=10.0, headers={&quot;Authorization&quot;: f&quot;Beare
     items = response.json()[&quot;results&quot;]
 print([{&quot;tmdb_id&quot;: item[&quot;id&quot;], &quot;title&quot;: item[&quot;title&quot;]} for item in items[:5]])</code></pre></div>
 <p><strong>预期结果</strong>：终端输出前 5 条规范化记录；若令牌缺失立即失败，若 HTTP 状态错误由 raise_for_status 抛出，日志中不出现令牌。实际接口路径与字段以服务方现行文档为准。</p>
-<h3 id="sec-7-1072" class="sub-h3">真实报错与修复</h3>
+<h3 id="sec-7-1079" class="sub-h3">真实报错与修复</h3>
 <ul><li><strong>requests.exceptions.SSLError</strong>：核对系统时间、根证书与企业合法代理配置；不要关闭 TLS 校验掩盖问题。</li><li><strong>ElementNotInteractableException</strong>：元素尚未可见/可点击或被遮挡；用 WebDriverWait 等待明确状态并检查 iframe 与焦点。</li><li><strong>JSONDecodeError</strong>：先检查 Content-Type、空响应与错误页 HTML；只对确认的 JSON 响应解析并保留状态码。</li><li><strong>双斜杠 URL 导致 404</strong>：用 urllib.parse.urljoin 合并基址与路径，记录最终请求地址。</li></ul>
-<h3 id="sec-7-1079" class="sub-h3">老工程师的边界提醒</h3>
+<h3 id="sec-7-1086" class="sub-h3">老工程师的边界提醒</h3>
 <ul><li>高频采集把限速、缓存、退避与去重放在同一边界，避免解析失败后快速重试形成流量冲击。</li><li>浏览器自动化只处理公开允许或自有授权页面，不绕过验证码、付费墙、登录控制或反机器人保护。</li><li>CSV 中保留 source_url、fetched_at、schema_version 与错误字段，方便纠错和重放。</li><li>页面结构变更时先对固定样本回放，再小流量上线；不要直接把浏览器复制的整条 XPath 当长期契约。</li></ul>
 <blockquote class="callout callout-warning"><strong>安全与合规边界</strong>：严禁绕过验证码、访问控制、付费墙、反爬保护或使用泄露凭证。只采集合法授权数据，遵守版权、个人信息、robots、服务条款、限速与删除要求；发现敏感字段立即停止并脱敏。Playwright/Selenium 仅用于自有或有明确授权的测试与审计环境。</blockquote>
   </main>

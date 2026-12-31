@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("be_auth_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -182,6 +182,8 @@ function render(){
 btns.onclick = e => { const b = e.target.closest("[data-k]"); if(b){ cur = b.dataset.k; render(); } };
 render();
 </script></div>
+<p>Session、JWT 和 OAuth 2.1 解决的不是同一个问题。Session 适合浏览器单体或需要立即撤销的登录态：浏览器只拿随机 Session ID，服务器保存会话，退出、封禁和权限变更可通过删除/更新会话即时生效，代价是需要共享会话存储并处理过期清理。JWT 适合服务间传递短期身份声明或跨域 API，优点是无需每次查库，但撤销困难，必须短有效期、密钥轮换和黑名单/版本号机制；不要把用户密码、手机号等敏感信息直接塞进 payload。OAuth 2.1 是授权委托框架，不是“登录协议”的同义词，适用于第三方应用代表用户访问 API；OIDC 才是在其上做身份认证的常用层。</p>
+<p>选型先问四件事：客户端是浏览器、移动端还是服务；是否需要单点登录和第三方授权；退出/封禁是否要求秒级生效；是否有多服务共享身份。常见错误是“前后端分离就必须 JWT”，结果 Token 无法撤销、刷新 Token 泄露、前端把 Token 放 localStorage 被 XSS 读取；更稳的是 BFF 或 HttpOnly Cookie + 服务端会话，或短 Access Token + 可轮换 Refresh Token，并明确 CSRF、XSS 和 CORS 防护。验收时画出登录/刷新/退出/撤销流程，列出每种方案的状态存哪、谁签发、有效期、撤销方式和失败时用户体验，不能只写一个“我们用了 JWT”。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 浏览器安全三属性：HttpOnly、Secure、SameSite"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 浏览器安全三属性：<code>HttpOnly</code>、<code>Secure</code>、<code>SameSite</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <p>使用 Cookie 承载登录态时，三项响应属性缺一不可：</p>
@@ -230,14 +232,15 @@ def verify_access_token(token: str, jwks_by_kid: dict[str, str]) -&gt; dict:
 <p><em>(提示：库 API 签名与安全通告随版本变化，安装与升级请以 PyJWT 官方最新文档为准)</em></p>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 Access Token + Refresh Token 轮换（Rotation）与吊销"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> Access Token + Refresh Token 轮换（Rotation）与吊销</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">登录成功 ──► 下发短命 Access Token (5~15 分钟) + 长命 Refresh Token (7~30 天，DB 仅存 SHA-256 哈希)
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">登录成功 ──► 下发短命 Access Token (5~15 分钟) + 长命 Refresh Token
+  (7~30 天，DB 仅存 SHA-256 哈希)
                                    │
 Access 过期 ──► 携 Refresh RT-1 请求 /auth/refresh
-                   ├─ 检查 RT-1 哈希：未过期且未被使用 (revoked_at IS NULL)
+├─ 检查 RT-1 哈希：未过期且未被使用 (revoked_at IS NULL)
                    │    ├─ 原子标记 RT-1 为已轮换使用
                    │    └─ 同 family_id 下签发全新 Access + RT-2!
                    └─ 若发现 RT-1 已被标记使用过 (重放!)
-                        └─ 疑似令牌泄露 → 立即作废整个 family_id 会话链，强制重新登录!</code></pre></div>
+└─ 疑似令牌泄露 → 立即作废整个 family_id 会话链，强制重新登录!</code></pre></div>
 <p><strong>PostgreSQL 会话链设计要点</strong>：为每次登录分配唯一 <code>family_id</code>，记录 <code>token_hash</code>（<code>CHAR(64)</code>）、<code>replaced_by</code>、<code>revoked_at</code> 与 <code>expires_at</code>。并发两个前端标签页同时刷新时，可设置极短宽限窗口（如 <code>5~10s</code>）或由前端互斥锁串行刷新，避免误触发整链吊销。</p>
 <p><strong>Refresh Token 原子轮换与重放自爆 SQL 逻辑</strong>：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- 1. 尝试原子消费当前提交的旧 Refresh Token 哈希
@@ -248,13 +251,15 @@ WHERE refresh_hash = $1
   AND expires_at &gt; NOW()
 RETURNING id, user_id, tenant_id, family_id;
 
--- 2a. 若返回 1 行：立即在同一事务插入新行（同 family_id，全新 random refresh_hash）并签发新 Access Token
+-- 2a. 若返回 1 行：立即在同一事务插入新行（同 family_id，全新 rando
+  m refresh_hash）并签发新 Access Token
 -- 2b. 若返回 0 行：再查该 hash 是否存在于历史记录中：
 --     - 若存在且 revoked_at IS NOT NULL（已轮换过的旧令牌被重放！）
 --       → 立即执行整链吊销：
 UPDATE user_sessions
 SET revoked_at = NOW()
-WHERE family_id = (SELECT family_id FROM user_sessions WHERE refresh_hash = $1)
+WHERE family_id = (SELECT family_id FROM user_sessions WHERE refresh
+  _hash = $1)
   AND revoked_at IS NULL;
 -- 并记录安全告警事件，强制用户重新认证！</code></pre></div>
 </div></article>
@@ -330,6 +335,8 @@ CREATE INDEX idx_user_sessions_active ON user_sessions (user_id, revoked_at) WHE
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 服务间调用认证（M2M）：Client Credentials、API Key 与 mTLS"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 服务间调用认证（M2M）：Client Credentials、API Key 与 mTLS</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>场景</th><th>推荐机制</th><th>关键安全措施</th></tr></thead><tbody><tr><td><strong>开放平台外部开发者</strong></td><td>带前缀 <strong>API Key</strong>（如 <code>sk_live_...</code>）</td><td>DB 仅存 SHA-256 哈希；明文仅创建时展示 1 次；附带最小 <code>Scope</code> 与到期轮换</td></tr><tr><td><strong>Partner / 微服务后端</strong></td><td>OAuth <strong><code>client_credentials</code></strong></td><td>短期 Access Token + 按租户限流</td></tr><tr><td><strong>金融 / 零信任核心内网</strong></td><td><strong>mTLS 双向 TLS 证书</strong></td><td>自动化短有效期证书签发与轮换</td></tr></tbody></table></div>
+<p>服务间认证（M2M）要让机器身份可轮换、可审计、最小权限，而不是复制一个长期 API Key 给所有服务。Client Credentials 适合服务向授权服务器换取短期 Access Token，可带 audience、scope 和过期时间；API Key 实现简单但容易泄露、难以细粒度授权，适合低风险或作为辅助标识，必须按服务独立、可轮换、限制来源 IP/环境并禁止写进日志；mTLS 用双方证书建立强身份，适合内网高敏链路，但要处理证书签发、轮换、吊销和时钟。最终按风险选择或组合，不要只凭“内网所以安全”。</p>
+<p>落地时给每个调用方独立 <code>client_id</code>、密钥/证书和作用域，按环境隔离，Token 只发最小 audience 和 scope；接收方校验签名、issuer、audience、过期时间和重放保护，不能只解码不验签。密钥放密钥管理器，支持双密钥轮换；日志只记录调用方 ID 和结果，不打印 Token、私钥和完整请求头。监控异常调用量、失败率和地理位置/来源变化。验收时验证：一个服务的凭证不能访问另一个服务的数据；旧凭证轮换后按窗口失效；服务下线能立即吊销。错误做法是共享万能密钥、把 Key 写进源码或把“能连通”当作认证通过。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 零信任、CORS（跨域资源共享） 白名单与 SSRF / CSRF 防御闭环"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 零信任、CORS（跨域资源共享） 白名单与 SSRF / CSRF 防御闭环</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
 <p><strong>错误写法 vs 正确写法（CORS 配置与 SSRF IP 校验）</strong>：</p>
@@ -428,14 +435,20 @@ allow if {
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 SaaS 多租户数据隔离 3 方案对比"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> SaaS 多租户数据隔离 3 方案对比</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>方案</th><th>隔离强度</th><th>运维/硬件成本</th><th>迁移与连接池复杂度</th><th>适用场景</th></tr></thead><tbody><tr><td><strong>共享库共享表（<code>tenant_id</code> 列）</strong></td><td>逻辑隔离（依赖统一拦截器/RLS）</td><td><strong>最低</strong></td><td>低</td><td>90% 中小与成长型 SaaS</td></tr><tr><td><strong>共享库独立 Schema</strong></td><td>命名空间隔离</td><td>中</td><td>中（DDL 需逐 Schema 跑）</td><td>百级中型 B 端企业客户</td></tr><tr><td><strong>独立数据库实例</strong></td><td><strong>物理强隔离</strong></td><td>最高</td><td>高（需多路由连接池）</td><td>银行、政企、强合规大客户</td></tr></tbody></table></div>
+<p>SaaS 多租户隔离有三种常见路线：独立数据库（每租户一套库，隔离最强但成本和迁移复杂）、共享数据库独立 schema（中等隔离，适合租户数量可控且需要独立备份/权限）、共享表加 <code>tenant_id</code> 行级过滤（成本低，适合大量中小租户，但所有查询、缓存、消息、文件路径和后台任务都必须带租户条件）。没有一种方案天然安全，关键是把“租户上下文”从请求入口绑定到数据库访问层，不能靠每个开发者记得写 WHERE。</p>
+<p>共享表方案要在数据库访问层统一注入租户条件，配合行级安全/唯一约束（如 <code>(tenant_id, email)</code>）、跨租户 ID 校验和管理员审计；异步任务、导出、缓存键、对象存储路径和日志也要带租户隔离，否则一个后台查询就可能泄露全量数据。租户迁移/备份恢复要有校验，缓存穿透和 IDOR 测试必须覆盖普通用户、租户管理员和平台管理员。验收产出是一张隔离矩阵：数据库、缓存、对象存储、消息、搜索、导出和日志各自的租户字段、强制点与测试证据；错误做法是前端传 <code>tenantId</code> 就相信它，或在应用层偶尔漏写过滤条件。</p>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 权限变更实时生效与前端按钮隐藏的真相"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 权限变更实时生效与前端按钮隐藏的真相</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
 <p><strong>前端隐藏/禁用按钮的安全度为 <code>0</code></strong>，攻击者可绕过 UI 直接发送 <code>curl -X DELETE /api/users/42</code>。真正防线在服务端接口鉴权与 SQL 归属约束。同时，缓存用户权限集合时应引入 <code>perm_version</code> 版本号或通过 Redis Pub/Sub 失效通知，确保管理员收回权限后下一次请求立即被拦截。</p>
 <hr />
+<p>权限变更要区分“服务端立即生效”和“前端按钮是否隐藏”。服务端必须每次请求校验当前权限或校验可撤销的权限版本；只在前端隐藏按钮不是安全措施，用户可以用旧页面、接口控制器或重放请求绕过。若使用 JWT 内嵌角色，权限变更要等 Token 过期，必要时提高刷新频率、维护版本号/黑名单或对高风险操作回源查询；缓存权限也要设短 TTL 或主动失效。前端按钮隐藏只是减少误操作和改善体验，真正阻断要在 API 与数据访问层。</p>
+<p>实现上可以给用户/会话维护 <code>permission_version</code>，角色或策略变更时递增，网关或服务发现版本不匹配就要求刷新/拒绝；WebSocket、SSE 和表单提交也要重新校验，不能只验证连接建立时身份。测试要覆盖：移除权限后旧页面点击、刷新页面、直接调用接口、并发请求和权限恢复；后台任务不能继承过期的用户权限。验收时记录权限变更时间、生效时间和各渠道行为，确保高风险动作（导出、退款、删除、管理设置）在服务端即时拒绝，并且前端在收到 403 后能清理缓存、提示重新登录或隐藏入口。</p>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 MFA（TOTP 动态码 / 恢复码）与防钓鱼"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> MFA（TOTP 动态码 / 恢复码）与防钓鱼</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
 <p>后台管理员与资金敏感账户应强制启用 <strong>MFA（多因素认证）</strong>：</p>
 <ul><li><strong>首选 <code>TOTP</code>（RFC 6238）</strong>：绑定 Google / Microsoft Authenticator 或 1Password 等验证器；同时生成 <code>8–10</code> 个一次性随机恢复码（<strong>数据库仅存哈希</strong>，防管理员丢失手机导致锁死）。</li><li><strong>警惕短信验证码风险</strong>：短信面临 SIM 卡交换与通道拦截风险，高危操作（改管理员、大额提现）优先采用 TOTP、FIDO2 硬件密钥或 Passkey。</li></ul>
+<p>MFA 的核心是“密码之外再证明一次你持有某物”，TOTP 动态码、WebAuthn/Passkey、推送确认和安全密钥都属于不同强度。TOTP 的实现要注意：密钥只在注册时本地生成或安全分发并加密存储，验证时允许有限时钟偏移但防重放（同一时间窗的验证码只能使用一次），限制尝试次数并延后/锁定暴力尝试；恢复码必须一次性使用、哈希存储、数量有限、展示后不再明文保存。MFA 不能通过短信作为唯一高强度方案，短信可被换卡/拦截，应提供更强选项或明确风险。</p>
+<p>防钓鱼要看注册、登录和重置流程：不要在邮件/短信里让用户把验证码发给客服；MFA 重置需要有身份核验、冷却期和通知；新设备登录、批量导密钥、修改 MFA 方式应要求再次验证，并给原设备发送安全通知。前端不要把 TOTP secret 放进 URL/localStorage 或日志，后端校验失败返回统一错误，避免枚举账号状态。验收产出是 MFA 状态机：未绑定、验证中、已绑定、恢复码使用、丢失设备重置，每一步有权限、冷却、审计和测试；错误做法是只用 6 位码但没有防重放、没有恢复方案，或把“设置 MFA”当作不会被绕过的绝对保证。</p>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 Passkey / WebAuthn：公钥无密码登录真相"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> Passkey / WebAuthn：公钥无密码登录真相</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">注册：用户按指纹/FaceID ──► 设备安全芯片生成非对称密钥对 (私钥永不离开设备)
@@ -476,15 +489,18 @@ def generate_recovery_codes(count: int = 8) -&gt; tuple[list[str], list[str]]:
 <p>写第三方登录前，先把这 4 个高频英文词翻译成人话，以后看任何官方文档都不再发懵：</p>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>一句话人话解释</th><th>典型用途</th><th>最常见误区</th></tr></thead><tbody><tr><td><strong>Session + Cookie</strong></td><td>后端内存/Redis 记一张名册，浏览器只拿随机编号 <code>sid</code>（存 Cookie）</td><td>传统 PC 网站、后台管理系统、需要“立即踢人下线”的业务</td><td>以为跨子域或手机 App 不能用</td></tr><tr><td><strong>JWT（Access Token）</strong></td><td>后端把用户 ID 和过期时间打包签名成一串字符串发给客户端，每次请求自带</td><td>移动端 App、前后端分离 API、微服务间鉴权</td><td>把敏感密码放 Payload（<strong>Base64 明文，谁都能解码看！</strong>）；没设计吊销机制</td></tr><tr><td><strong>OAuth 2.0（授权码）</strong></td><td><strong>“授权协议”</strong>——用户去 Google/微信/QQ 同意授权后，带一个一次性短命 <code>code</code> 回你后端换 <code>access_token</code></td><td>微信登录、QQ 登录、GitHub 登录、读取第三方昵称/头像</td><td>把 <code>client_secret</code> 放前端，直接从浏览器换 <code>access_token</code></td></tr><tr><td><strong>OIDC（OpenID Connect）</strong></td><td>在 OAuth 2.0 之上加了一层 <strong>“身份证明”</strong>——额外返回一个大厂私钥签名的 <strong><code>ID Token</code>（JWT）</strong></td><td><strong>Google 登录</strong>、Apple 登录、企业单点登录（SSO）</td><td>拿到 <code>ID Token</code> 不在后端验签，直接解码 <code>sub</code>/<code>email</code> 就登录</td></tr></tbody></table></div>
 <p><strong>核心流程时序图（所有 OAuth 2.0 授权码模式通用）：</strong></p>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">用户浏览器/App ──①点击&quot;微信/QQ/Google 登录&quot;──▶ 第三方授权页（带 appid + redirect_uri + state）
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">用户浏览器/App ──①点击&quot;微信/QQ/Google 登录&quot;──▶ 第三方授权页（带 appi
+  d + redirect_uri + state）
                                                      │
                                               ②用户点击同意授权
                                                      ▼
-你的业务后端 ◀──③带一次性 code + state 回调────── 第三方重定向回 redirect_uri
+你的业务后端 ◀──③带一次性 code + state 回调────── 第三方重定向回 red
+  irect_uri
      │
-     ├──④后端核对 state 防伪 + 用 code + client_secret 换 access_token / id_token（走服务端 HTTPS！）
+├──④后端核对 state 防伪 + 用 code + client_secret 换 access_token /
+  id_token（走服务端 HTTPS！）
      ├──⑤查 user_identities 表找本地用户（没有就建新号）
-     └──⑥签发自家系统登录态（HttpOnly Cookie 或自家 JWT + Refresh Token）</code></pre></div>
+└──⑥签发自家系统登录态（HttpOnly Cookie 或自家 JWT + Refresh Token）</code></pre></div>
 </div></article>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="core" data-title="第 27 课 防串号的用户表设计（避免在 users 表堆砌第三方字段）"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-core">【核心必学】</span> 防串号的用户表设计（避免在 <code>users</code> 表堆砌第三方字段）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
 <p>新手最爱这样建表：<code>users(id, phone, google_id, wechat_openid, wechat_unionid, qq_openid, qq_unionid, ...)</code>——接第 4 个渠道（比如 Apple、GitHub、飞书）就要改表结构，而且同一用户绑两个渠道极易写乱。</p>
@@ -494,10 +510,11 @@ CREATE TABLE users (
   id              BIGINT PRIMARY KEY,
   nickname        VARCHAR(64) NOT NULL,
   avatar_url      VARCHAR(512) NULL,
-  primary_email   VARCHAR(190) NULL UNIQUE,   -- 仅在验证通过后才填入！
+primary_email VARCHAR(190) NULL UNIQUE, -- 仅在验证通过后才填入！
   email_verified  TINYINT(1) NOT NULL DEFAULT 0,
-  primary_phone   VARCHAR(32) NULL UNIQUE,    -- 仅在短信验证码校验后填入！
-  status          VARCHAR(16) NOT NULL DEFAULT &#x27;ACTIVE&#x27;, -- ACTIVE / BANNED / DELETED
+primary_phone VARCHAR(32) NULL UNIQUE, -- 仅在短信验证码校验后填入！
+status VARCHAR(16) NOT NULL DEFAULT &#x27;ACTIVE&#x27;, -- ACTIVE / BANNED / D
+  ELETED
   created_at      DATETIME NOT NULL
 );
 
@@ -505,14 +522,18 @@ CREATE TABLE users (
 CREATE TABLE user_identities (
   id                BIGINT PRIMARY KEY,
   user_id           BIGINT NOT NULL,
-  provider          VARCHAR(24) NOT NULL,     -- &#x27;google&#x27; / &#x27;wechat_open&#x27; / &#x27;wechat_mp&#x27; / &#x27;qq&#x27; / &#x27;password&#x27;
-  provider_uid      VARCHAR(128) NOT NULL,    -- Google 用 sub；微信/QQ 优先用 unionid，单应用用 openid
-  app_scope         VARCHAR(64) NOT NULL DEFAULT &#x27;global&#x27;, -- 区分同平台不同 AppID 的 openid
-  union_id          VARCHAR(128) NULL,        -- 微信/QQ 跨应用统一标识（若有）
-  password_hash     VARCHAR(255) NULL,        -- 仅 provider=&#x27;password&#x27; 时存 Argon2id/bcrypt 哈希
+provider VARCHAR(24) NOT NULL, -- &#x27;google&#x27; / &#x27;wechat_open&#x27; / &#x27;wechat
+  _mp&#x27; / &#x27;qq&#x27; / &#x27;password&#x27;
+provider_uid VARCHAR(128) NOT NULL, -- Google 用 sub；微信/QQ 优先用
+  unionid，单应用用 openid
+app_scope VARCHAR(64) NOT NULL DEFAULT &#x27;global&#x27;, -- 区分同平台不同 A
+  ppID 的 openid
+union_id VARCHAR(128) NULL, -- 微信/QQ 跨应用统一标识（若有）
+password_hash VARCHAR(255) NULL, -- 仅 provider=&#x27;password&#x27; 时存 Argo
+  n2id/bcrypt 哈希
   provider_email    VARCHAR(190) NULL,
   email_verified    TINYINT(1) NOT NULL DEFAULT 0,
-  raw_profile_json  JSON NULL,                -- 脱敏留痕，绝不存明文 access_token！
+raw_profile_json JSON NULL, -- 脱敏留痕，绝不存明文 access_token！
   created_at        DATETIME NOT NULL,
   UNIQUE KEY uk_provider_uid (provider, app_scope, provider_uid),
   INDEX idx_user_id (user_id)
@@ -685,10 +706,13 @@ def parse_qq_response(raw_text: str) -&gt; dict:
 <article class="lesson-card" id="lesson-45" data-lesson="lesson-45" data-tag="plus" data-title="第 45 课 多端统一登录适配器架构（策略模式告别 500 行 if-else）"><div class="lesson-head"><h3 class="lesson-title">第 45 课 <span class="badge badge-plus">【进阶精通】</span> 多端统一登录适配器架构（策略模式告别 500 行 <code>if-else</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-45" /><span>已学完</span></label></div><div class="lesson-body">
 <p>像支付网关一样，给所有登录渠道抽一个干净的 <code>OAuthProvider</code> 接口：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">OAuthProvider
-  ├── buildAuthUrl(state, codeChallenge, redirectUri)   // 生成带防伪参数的跳转地址
-  ├── exchangeAndVerify(payload)                        // 用 code/id_token 换取并验真！
-  │     └── 统一返回：{ provider, providerUid, unionId, appScope, email, emailVerified, nickname, avatar }
-  └── (可扩展) AppleProvider / GoogleProvider / WeChatOpenProvider / WeChatMiniProvider / QQProvider</code></pre></div>
+├── buildAuthUrl(state, codeChallenge, redirectUri) // 生成带防伪参
+  数的跳转地址
+├── exchangeAndVerify(payload) // 用 code/id_token 换取并验真！
+│ └── 统一返回：{ provider, providerUid, unionId, appScope, email, e
+  mailVerified, nickname, avatar }
+└── (可扩展) AppleProvider / GoogleProvider / WeChatOpenProvider / W
+  eChatMiniProvider / QQProvider</code></pre></div>
 <ul><li><strong>统一后置登录函数 <code>completeLogin(identity)</code></strong>：</li></ul>
 <ol><li>在数据库事务内按 <code>(provider, app_scope, provider_uid)</code> 或已有的 <code>union_id</code> 查找 <code>user_identities</code>；</li><li>命中 → 查 <code>users</code>（若状态 <code>BANNED</code> / <code>DELETED</code> 则拒绝登录并友好提示）；</li><li>未命中 → 自动创建新 <code>users</code> + <code>user_identities</code> 记录（注意捕获唯一键冲突 <code>Duplicate Key</code> 防用户连点两次建出双号）；</li><li>签发自家 <strong><code>HttpOnly</code> Session 或 <code>Access Token + Refresh Token</code></strong>，记录登录审计日志（时间、IP、设备、渠道，方便用户查看“近期登录设备”并一键踢下线！）。</li></ol>
 </div></article>
@@ -708,6 +732,7 @@ def parse_qq_response(raw_text: str) -&gt; dict:
 </div></article>
 <article class="lesson-card" id="lesson-48" data-lesson="lesson-48" data-tag="core" data-title="第 48 课 登录系统「零基础 → 精通」五级进阶总表"><div class="lesson-head"><h3 class="lesson-title">第 48 课 <span class="badge badge-core">【核心必学】</span> 登录系统「零基础 → 精通」五级进阶总表</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-48" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>阶段</th><th>核心里程碑</th><th>验收动作</th></tr></thead><tbody><tr><td><strong>① 零基础</strong></td><td>分清 AuthN/AuthZ，理解 Session/JWT/OAuth 2.0/OIDC 四种底座</td><td>画出 <code>users</code> + <code>user_identities</code> 解耦双表结构</td></tr><tr><td><strong>② 入门</strong></td><td>做好安全密码（Argon2id/bcrypt）与防刷短信登录，跑通本地单渠道登录</td><td>在本地用 <code>state</code> + 后端验签跑通 Google GIS 或 QQ 测试回调</td></tr><tr><td><strong>③ 进阶</strong></td><td>打通微信全端（PC 扫码 / H5 / 小程序 <code>wx.login</code> / App）与 QQ 互联 <code>unionid=1</code></td><td>掌握 <code>OpenID</code> vs <code>UnionID</code>、JSONP 解析、Android <code>&lt;queries&gt;</code> 与 iOS Universal Links</td></tr><tr><td><strong>④ 深入</strong></td><td>做好多端统一 <code>OAuthProvider</code> 适配器、防串号绑定合并、Token 轮换与踢下线</td><td>通过 12 条登录安全验收单（含 Release 签名实测与零密钥泄漏扫描）</td></tr><tr><td><strong>⑤ 精通</strong></td><td>满足全球与国内双重合规（iOS Guideline 4.8 Apple 登录、隐私弹窗前禁初始化、自助注销）</td><td>长期运营零撞库、零串号、零短信盗刷、一次通过苹果/Google/华米 OV 审核</td></tr></tbody></table></div>
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/backend-auth-outbox-starter/README.md">backend-auth-outbox-starter</a> 可直接运行。建议动手：逐行核对密码哈希、Session 哈希、吊销与 IDOR 防护。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>附录 A：常见认证协议与漏洞速查表</h2></section>
 <div class="table-wrap"><table><thead><tr><th>攻击</th><th>原理</th><th>核心防御措施</th></tr></thead><tbody><tr><td><strong>CSRF</strong></td><td>诱导已登录浏览器跨站自动带 Cookie 发请求</td><td><code>SameSite=Lax/Strict</code> + CSRF Token + <code>Origin</code> 校验</td></tr><tr><td><strong>XSS</strong></td><td>注入恶意 JS 读取 <code>localStorage</code> 或劫持操作</td><td>输出转义 + CSP + <code>HttpOnly</code> Cookie</td></tr><tr><td><strong>IDOR / BOLA</strong></td><td>篡改请求参数 ID 越权读写他人资源</td><td>SQL 必带 <code>user_id / tenant_id</code> + RLS + 越权回归测</td></tr><tr><td><strong>SSRF</strong></td><td>诱导后端请求内网或 <code>169.254.169.254</code> 元数据</td><td>DNS 解析校验 <code>ip.is_global</code> + 禁自动重定向</td></tr><tr><td><strong>Replay</strong></td><td>截获并重放合法旧请求</td><td>HTTPS + 短 TTL + <code>timestamp(±5min)</code> + <code>nonce</code> 去重</td></tr><tr><td><strong>Alg Confusion</strong></td><td>将非对称 RS256 改为对称 HS256 或 <code>none</code> 伪造</td><td>验签库算法白名单强约束，严禁依赖 Header 自述</td></tr></tbody></table></div>
@@ -723,7 +748,7 @@ def parse_qq_response(raw_text: str) -&gt; dict:
 <h5 class="sub-h5">最小实践闭环：授权矩阵可证伪</h5>
 <p>建立“访客、成员、主管、其他租户管理员”四类身份与六条资源动作，先用拒绝优先方式列允许矩阵。实现一个受保护文档，逐个请求验证页面、接口、列表查询和下载四个入口；再把一个资源移到其他租户，确认原令牌无法读取。完成证据包括矩阵、401/403 的区别、令牌过期后一次成功刷新与重放失败、审计事件，以及确认普通成员不能通过改 ID 越权的记录。</p>
 </div></article>
-<h3 id="sec-3-943" class="sub-h3">1. 密码哈希正道（<code>argon2-cffi</code>）</h3>
+<h3 id="sec-3-984" class="sub-h3">1. 密码哈希正道（<code>argon2-cffi</code>）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 
@@ -736,7 +761,7 @@ try:
         pass  # 升级成本参数后无感重哈希存回 DB
 except VerifyMismatchError:
     raise PermissionError(&quot;账号或密码错误&quot;)  # 统一提示，防枚举</code></pre></div>
-<h3 id="sec-3-959" class="sub-h3">2. 防止 IDOR 水平越权的 SQL 模板</h3>
+<h3 id="sec-3-1000" class="sub-h3">2. 防止 IDOR 水平越权的 SQL 模板</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- ❌ 危险：只按主键查
 SELECT * FROM orders WHERE id = :order_id;
 -- ✅ 安全：强制同时校验租户与归属人
@@ -744,9 +769,9 @@ SELECT id, status, amount_cents
 FROM orders
 WHERE id = :order_id AND tenant_id = :ctx_tenant_id AND user_id = :ctx_user_id;</code></pre></div>
 <h4 class="sub-h4">附录 D：可运行阶梯实验与验收指南（含失败路径）</h4>
-<h3 id="sec-3-971" class="sub-h3">D1 诚实证据边界声明</h3>
+<h3 id="sec-3-1012" class="sub-h3">D1 诚实证据边界声明</h3>
 <ul><li>以下演示仅用于自有系统的防御性理解，<strong>严禁对未授权目标执行爆破、绕过或测试</strong>。</li><li>本附录的 <strong>PKCE / JWT <code>alg:none</code> / RBAC IDOR Python 标准库脚本</strong> 可在本地 Python 3 运行，不等同于生产级 IAM/OIDC 认证审计（生产还须涵盖非对称签名、JWKS 轮换、时钟容差、撤销链、CORS 等）。</li><li><code>OAuth 2.1 + PKCE</code> 的 <code>S256</code> 源自 RFC 7636 标准示例；具体参数与配置以官方最新文档为准。</li></ul>
-<h3 id="sec-3-977" class="sub-h3">D2 阶梯实验（PKCE → JWT 伪造 → IDOR/提权 → Cookie 对照）</h3>
+<h3 id="sec-3-1018" class="sub-h3">D2 阶梯实验（PKCE → JWT 伪造 → IDOR/提权 → Cookie 对照）</h3>
 <p><strong>实验 1（Python 直跑）：OAuth 2.1 + PKCE —— <code>code_verifier</code> → <code>S256 code_challenge</code></strong></p>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import base64, hashlib
 
@@ -805,9 +830,9 @@ print(&quot;修复带owner: alice 查 2 -&gt;&quot;, c.execute(&quot;SELECT body
 <p>预期输出：<code>IDOR 只看id</code> 返回 <code>(&#x27;bob秘密&#x27;,)</code>；修复带 <code>owner</code> 返回 <code>None</code>。</p>
 <p><strong>实验 4：Cookie 属性 vs <code>localStorage</code> 风险对照</strong></p>
 <div class="table-wrap"><table><thead><tr><th>存放</th><th>是否自动随请求带</th><th>XSS 可读</th><th>CSRF 风险</th><th>正确用法</th></tr></thead><tbody><tr><td>Cookie <code>HttpOnly; Secure; SameSite=Lax/Strict</code></td><td>是（同域）</td><td><strong>不可</strong>（<code>HttpOnly</code> 拦截）</td><td><code>SameSite</code> / CSRF Token 防护</td><td>会话 / Refresh Token 首选</td></tr><tr><td><code>localStorage</code></td><td>否（需 JS 手动填头）</td><td><strong>可被 JS 窃取</strong></td><td>无自动携带</td><td>禁止存长期凭证或敏感 Token</td></tr></tbody></table></div>
-<h3 id="sec-3-1058" class="sub-h3">D3 常见翻车排查表</h3>
+<h3 id="sec-3-1099" class="sub-h3">D3 常见翻车排查表</h3>
 <div class="table-wrap"><table><thead><tr><th>症状</th><th>根因</th><th>排查方向</th><th>修复措施</th></tr></thead><tbody><tr><td>伪造 <code>role=admin</code> 生效</td><td>接受 <code>alg:none</code> 或未验签</td><td>解码 Header 看 <code>alg</code> 并测篡改签名</td><td>算法白名单 + 恒定时间验签</td></tr><tr><td>过期 Token 仍可访问</td><td>未校验 <code>exp</code></td><td>用过期 Token 调接口</td><td>必校 <code>exp/nbf</code>，时钟容差 ≤ 60s</td></tr><tr><td>改 ID 可看他人订单</td><td>IDOR 漏归属过滤</td><td>用 A Token 改 ID 测</td><td>SQL 必带 <code>owner_id/tenant_id</code></td></tr><tr><td>普通用户调通删库接口</td><td>仅靠前端隐藏按钮</td><td>直调管理接口</td><td>服务端强制权限点校验</td></tr><tr><td>XSS 后长期登录态失窃</td><td>Token 存 <code>localStorage</code></td><td>核查前端存储位置</td><td>换用 <code>HttpOnly+Secure+SameSite</code> Cookie</td></tr></tbody></table></div>
-<h3 id="sec-3-1068" class="sub-h3">D4 验收题（4 题，先作答再展开）</h3>
+<h3 id="sec-3-1109" class="sub-h3">D4 验收题（4 题，先作答再展开）</h3>
 <details class="qa-box">
 <summary>1. OAuth 2.1 为什么必须 PKCE？code_verifier 和 code_challenge 如何匹配？</summary><div class='qa-body'>
 <p>防止授权码在回调途中被拦截换取 Token。客户端生成随机 <code>code_verifier</code>（43–128 字符），授权请求传 <code>code_challenge = BASE64URL(SHA256(verifier))</code> 与 <code>S256</code>；换 Token 时提交原 <code>verifier</code> 由服务端重算比对。</p>
@@ -825,10 +850,10 @@ print(&quot;修复带owner: alice 查 2 -&gt;&quot;, c.execute(&quot;SELECT body
 <p>优先 Cookie：<code>HttpOnly</code> 防 JS/XSS 读取；<code>Secure</code> 限 HTTPS 传输；<code>SameSite=Lax/Strict</code> 缓解跨站 CSRF。<code>localStorage</code> 遇 XSS 会被直接读走。</p>
 </div></details>
 <hr />
-<h3 id="sec-3-1092" class="sub-h3">专项1·拓展附录</h3>
-<h3 id="sec-3-1093" class="sub-h3">专项1·附录 A Google / 微信 / QQ 登录核心端点与差异速查表</h3>
+<h3 id="sec-3-1133" class="sub-h3">专项1·拓展附录</h3>
+<h3 id="sec-3-1134" class="sub-h3">专项1·附录 A Google / 微信 / QQ 登录核心端点与差异速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>对比维度</th><th><strong>Google 登录（OIDC）</strong></th><th><strong>微信登录（开放/公众平台）</strong></th><th><strong>QQ 登录（QQ 互联）</strong></th></tr></thead><tbody><tr><td>核心协议</td><td>OAuth 2.0 + <strong>OIDC（<code>ID Token</code>）</strong></td><td>OAuth 2.0 授权码 / <code>code2Session</code></td><td>OAuth 2.0 授权码</td></tr><tr><td>全局唯一用户主键</td><td><strong><code>sub</code></strong>（永不变；非邮箱）</td><td>跨端 <strong><code>unionid</code></strong> / 单端 <code>openid</code></td><td>跨端 <strong><code>unionid</code></strong>（需申请）/ 单端 <code>openid</code></td></tr><tr><td>PC 网站方案</td><td><strong>GIS 按钮 / One Tap</strong></td><td><code>qrconnect</code> 跳转或 <code>wxLogin.js</code> 内嵌扫码</td><td><code>graph.qq.com/oauth2.0/authorize</code>（<strong>禁 iframe</strong>）</td></tr><tr><td>移动端方案</td><td>Android <strong>Credential Manager</strong> / iOS SDK</td><td>OpenSDK（App）/ <code>wx.login</code>（小程序）</td><td>官方 Android / iOS / 鸿蒙 SDK</td></tr><tr><td>后端核心验真动作</td><td>官方库验证 JWKS 签名、<code>iss</code>、<code>aud</code>、<code>exp</code></td><td>后端用 <code>code</code> + <code>AppSecret</code> 调官方换身份</td><td>后端用 <code>code</code> + <code>AppKey</code> 换 token 再调 <code>/me?unionid=1&amp;fmt=json</code></td></tr><tr><td>高频大坑</td><td><code>Testing</code> 仅限 100 人、Release SHA-1 漏配、大陆网络可达性</td><td>晚绑开放平台、<code>session_key</code> 外泄、iOS Universal Links</td><td>漏加 <code>fmt=json</code> 返回 JSONP、Android 11+ 漏 <code>&lt;queries&gt;</code>、域名未备案</td></tr></tbody></table></div>
-<h3 id="sec-3-1104" class="sub-h3">专项1·附录 B 高频自测 4 问</h3>
+<h3 id="sec-3-1145" class="sub-h3">专项1·附录 B 高频自测 4 问</h3>
 <details class="qa-box">
 <summary>1. 小程序里 <code>wx.login()</code> 拿到 <code>code</code> 后，后端换回的 <code>session_key</code> 可以直接返回给前端存起来吗？</summary><div class='qa-body'>
 <p><strong>绝对不行！</strong> <code>session_key</code> 是微信与你后端之间的对称加密会话密钥，暴露给前端会导致敏感数据校验与签名被伪造。正确做法是只在后端缓存（绑定自家登录态或加密存储），发给前端的只有你自己系统生成的 Session/JWT。</p>
@@ -846,16 +871,16 @@ print(&quot;修复带owner: alice 查 2 -&gt;&quot;, c.execute(&quot;SELECT body
 <p><strong>极大概率会被打回！</strong> 根据苹果 <strong>App Store Guideline 4.8</strong>，当 App 提供主流第三方社交登录来创建或管理自家主账号时，通常必须同步提供 <strong>Sign in with Apple</strong>（或满足苹果条件的同等隐私保护登录方案）。另外也别忘了提供自助账号注销入口。</p>
 </div></details>
 <section class="stage-banner" id="stage-4"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-4-1128" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-4-1169" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>Web / SaaS 后台优先采用 <strong><code>HttpOnly; Secure; SameSite=Lax</code> Cookie + Redis Session</strong>，避免把长效 JWT 存入 <code>localStorage</code>。</li><li>防水平越权（IDOR/BOLA）依赖服务端与数据层：每条读写删 SQL 必带 <code>tenant_id / user_id</code> 归属条件（或叠加 PG RLS），并保留越权自动化用例。</li><li>JWT 强制算法白名单与 <code>kid</code> 密钥轮换，校验 <code>iss / aud / exp / nbf</code>，Payload 不存隐私数据。</li></ol>
-<h3 id="sec-4-1133" class="sub-h3">二、新人高频故障与排查顺序</h3>
+<h3 id="sec-4-1174" class="sub-h3">二、新人高频故障与排查顺序</h3>
 <blockquote class="callout">⚠️ 典型事故：JWT 未验签或接收 <code>alg:none</code>；只校登录态漏校对象归属引发 IDOR；密码使用 MD5/SHA-256 裸哈希；CORS 在带凭证时反射任意 Origin。排查顺序：① 核查所有按 ID 访问接口的归属 SQL；② 密码算法升级 <code>Argon2id/bcrypt</code>；③ 启用短 Access + 可吊销 Refresh 轮换链。</blockquote>
-<h3 id="sec-4-1136" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-4-1177" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><code>jwt-cli</code> / <strong>本地离线脚本</strong>（解析 Header/Payload/过期时间，绝不向第三方网页粘贴生产密钥）</li><li><strong>Keycloak</strong> / <strong>Authentik</strong> / <strong>Casbin</strong> / <strong>OPA</strong>（成熟开源 IdP 与策略引擎）</li><li><strong>OWASP ASVS 清单</strong>（上线前逐条核验认证授权防线）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：认证采用成熟标准（OIDC/OAuth 2.1 + PKCE）→ 会话 Cookie 挂齐三属性 → 越权防线钉死在 SQL 与自动化回归测。</blockquote>
-<h3 id="sec-4-1144" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-4-1185" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>JWT</code></strong></td><td>JSON Web Token</td><td>带签名防篡改的电子通行证，常保存登录态</td></tr><tr><td><strong><code>OAuth</code></strong></td><td>Open Authorization</td><td>第三方授权协议（如微信/GitHub 登录而不交出密码）</td></tr><tr><td><strong><code>PKCE</code></strong></td><td>Proof Key for Code Exchange</td><td>给手机端/前端 OAuth 登录加的一次一密防拦截保护</td></tr><tr><td><strong><code>CSRF</code></strong></td><td>Cross-Site Request Forgery</td><td>跨站请求伪造：坏网站借已登录浏览器偷发请求</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>RBAC</code></strong></td><td>Role-Based Access Control</td><td>基于角色的权限控制：权限挂角色，人进角色</td></tr><tr><td><strong><code>OWASP</code></strong></td><td>Open Worldwide App. Security Project</td><td>权威 Web 安全组织，每年发布常见漏洞清单 Top 10</td></tr><tr><td><strong><code>OIDC</code></strong></td><td>OpenID Connect</td><td>在 OAuth 2.0 之上提供身份认证的现代登录协议</td></tr><tr><td><strong><code>XSS</code></strong></td><td>Cross-Site Scripting</td><td>跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作</td></tr><tr><td><strong><code>SaaS</code></strong></td><td>Software as a Service</td><td>软件即服务：按月/年订阅的云端软件</td></tr><tr><td><strong><code>SHA-256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对安装包是否被篡改</td></tr><tr><td><strong><code>Passkey</code></strong></td><td>Passkey（通行密钥）</td><td>用指纹/面容替代密码的防钓鱼登录技术</td></tr><tr><td><strong><code>KMS</code></strong></td><td>Key Management Service</td><td>密钥管理服务：集中保管、轮换和审计加密主密钥</td></tr><tr><td><strong><code>CORS</code></strong></td><td>Cross-Origin Resource Sharing</td><td>浏览器同源安全放行规则，前后端不同域名常报它</td></tr></tbody></table></div>
-<h3 id="sec-4-1164" class="sub-h3">精通级毕业验收项目与交付标准（服务端认证授权与身份安全：Session / JWT / OAuth 2.1 / OIDC / RBAC / Passkey）</h3>
+<h3 id="sec-4-1205" class="sub-h3">精通级毕业验收项目与交付标准（服务端认证授权与身份安全：Session / JWT / OAuth 2.1 / OIDC / RBAC / Passkey）</h3>
 <ul><li><strong>综合实战任务</strong>：针对本课核心场景设计完整契约与状态机（含幂等、权限归属、对账或限流方案）。核心检验术语：<code>JWT</code>、<code>OAuth</code>、<code>PKCE</code>、<code>CSRF</code>。</li><li><strong>安全与边界红线</strong>：涉及资金与身份严格保留可追溯审计流水。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>任何重试、越权参数或部分失败都不会造成重复扣费或越权泄密</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只靠前端隐藏按钮防越权，或未做唯一幂等键防并发重放</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("hw_mqtt_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -68,15 +68,16 @@
 <section class="stage-banner" id="stage-1"><h2>零基础总览：核心术语、工具选型与端到端架构</h2></section>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>大白话含义</th><th>生活类比</th></tr></thead><tbody><tr><td><strong>Broker（代理）</strong></td><td>集中接收并按订阅关系转发消息的服务端（如 Mosquitto、EMQX）</td><td>报社总编辑部 / 邮局分拣中心</td></tr><tr><td><strong>Publisher（发布者）</strong></td><td>向指定 Topic 发送数据的客户端（如 ESP32 传感器）</td><td>只管向栏目投稿的记者</td></tr><tr><td><strong>Subscriber（订阅者）</strong></td><td>声明关注某些 Topic 并被动收消息的客户端（如手机、后端）</td><td>订阅固定栏目的读者</td></tr><tr><td><strong>Topic（主题）</strong></td><td>用 <code>/</code> 分层的路由地址字符串，区分大小写</td><td>报刊栏目名（如 <code>tech/iot/sensor</code>）</td></tr><tr><td><strong>QoS（服务质量）</strong></td><td>消息投递可靠性等级（0 最多一次 / 1 至少一次 / 2 恰好一次）</td><td>平邮 / 挂号信（可能补寄） / 签收专递</td></tr><tr><td><strong>Retained（保留消息）</strong></td><td>Broker 为每个 Topic 保留的最后一条消息，供新订阅者立即读取</td><td>钉在公告栏上的最新值班表</td></tr><tr><td><strong>LWT（遗嘱消息）</strong></td><td>客户端建连时预先寄存、仅在异常掉线时由 Broker 代发的通知</td><td>失联前留在邮局的紧急通知信</td></tr><tr><td><strong>Keep Alive（保活）</strong></td><td>客户端与 Broker 约定无业务报文时的心跳间隔秒数</td><td>定时报平安暗号</td></tr><tr><td><strong>ACL（访问控制表）</strong></td><td>规定哪个账号可以 <code>read</code>/<code>write</code> 哪些 Topic 的白名单</td><td>仅允许本楼层刷卡的门禁规则</td></tr></tbody></table></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[ESP32 传感器] --- TLS 8883 / mTLS ---&gt; +-----------------------+
-[PLC / 网关]   --- TLS 8883 ----------&gt; |  Broker (EMQX/Mosq.)  | ---&gt; [Wireshark 排障 / $SYS 监控]
+[PLC / 网关] --- TLS 8883 ----------&gt; | Broker (EMQX/Mosq.) | ---&gt; [
+  Wireshark 排障 / $SYS 监控]
 [Android App]  --- TLS 8883 ----------&gt; |  认证 + ACL + 会话存储 |
 [Web 看板]     --- WSS 8084 ----------&gt; +-----------+-----------+
                                                     |
                                   $share/writers/iot/+/telemetry
                                                     v
-                                  +-----------------+-----------------+
-                                  | Python Worker 1 | Worker 2 | ...  | ---&gt; [时序库 / Kafka / 告警]
-                                  +-----------------------------------+</code></pre></div>
++-----------------+-----------------+
+| Python Worker 1 | Worker 2 | ... | ---&gt; [时序库 / Kafka / 告警]
++-----------------------------------+</code></pre></div>
 <div class="table-wrap"><table><thead><tr><th>工具 / 组件</th><th>定位</th><th>典型用途</th></tr></thead><tbody><tr><td><strong>Eclipse Mosquitto</strong></td><td>轻量开源 Broker</td><td>本机调试、树莓派与边缘网关</td></tr><tr><td><strong>EMQX / HiveMQ</strong></td><td>分布式高并发 Broker</td><td>万级至百万级设备接入、规则引擎</td></tr><tr><td><strong>MQTTX</strong></td><td>跨平台桌面调试客户端</td><td>模拟多设备发布/订阅、查看 Retained 与 MQTT 5.0 属性</td></tr><tr><td><strong>Wireshark</strong></td><td>网络抓包分析器</td><td>明文调试阶段过滤 <code>mqtt</code> 检查握手与 Reason Code</td></tr><tr><td><strong>paho-mqtt / MQTT.js / PubSubClient</strong></td><td>多语言客户端 SDK</td><td>Python 后端、浏览器/Node.js、ESP32 固件</td></tr></tbody></table></div>
 <hr />
 <section class="stage-banner" id="stage-2"><h2>第一篇：MQTT 协议零基础到精通（QoS/5.0/TLS）（第 1–26 课）</h2></section>
@@ -810,11 +811,13 @@ def next_reconnect_delay(attempt: int, base: float = 1.0, cap: float = 60.0) -&g
 <p>为家里 5 台设备跑通单机 MQTT 只需几分钟；但要稳定托管 <strong>10 万台以上跨地域、弱网频繁掉线、需防冒充与防错误升级</strong> 的设备，核心难点集中在 <strong>长连接维护、消息削峰、权限隔离、时序成本、反向控制可靠性与 OTA 回滚安全</strong> 六个维度。</p>
 <p><strong>生活类比</strong>：5 台设备像“家庭小邮局”，站长记在纸上就够；10 万台设备像“全国分拣中心”，必须配自动化分拣线（共享订阅 + 规则引擎）、身份证防伪核验（mTLS/一机一密）、立体冷热仓库（时序库分层）和错投拦截网（灰度熔断）。</p>
 <h4 class="sub-h4">企业级 IoT 云平台参考架构</h4>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[海量设备层]                [接入与安全层]                  [消息与流处理层]               [存储与业务应用层]
-ESP32/4G 网关 ──MQTTS 8883─► LB / TLS 终结 ──► EMQX 集群 ──► 规则引擎 SQL / Kafka ──批量──► TDengine / TimescaleDB
- (一机一密/mTLS)             (PROXY Protocol)  (认证/ACL/限流)     ├── 异常告警防抖         ├── ThingsBoard / Web 看板
-                                                                  ├── 设备影子 / 控端 ACK  ├── 关系库 (PG 台账/租户)
-                                                                  └── 监控 (Prometheus)    └── 签名差分 OTA 服务 (HTTPS)</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[海量设备层] [接入与安全层] [消息与流处理层] [存储与业务应用层]
+ESP32/4G 网关 ──MQTTS 8883─► LB / TLS 终结 ──► EMQX 集群 ──► 规则引
+  擎 SQL / Kafka ──批量──► TDengine / TimescaleDB
+(一机一密/mTLS) (PROXY Protocol) (认证/ACL/限流) ├── 异常告警防抖 ├
+  ── ThingsBoard / Web 看板
+├── 设备影子 / 控端 ACK ├── 关系库 (PG 台账/租户)
+└── 监控 (Prometheus) └── 签名差分 OTA 服务 (HTTPS)</code></pre></div>
 <h4 class="sub-h4">核心术语速查表</h4>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>大白话定义</th><th>解决的核心问题</th></tr></thead><tbody><tr><td><strong>Broker 集群</strong></td><td>多节点协同分担长连接与消息转发的 MQTT 代理层</td><td>突破单机内存/句柄瓶颈，实现高可用</td></tr><tr><td><strong>共享订阅 (<code>$share</code>)</strong></td><td>多个后端消费者组成消费组轮询分摊同一主题消息</td><td>避免每个消费者重复处理十万级上报</td></tr><tr><td><strong>ACL（访问控制列表）</strong></td><td>规定每个 <code>clientid</code> 允许发布/订阅哪些主题的白名单</td><td>杜绝越权窃听或伪造控制指令</td></tr><tr><td><strong>设备影子（Shadow）</strong></td><td>云端持久化保存设备的 <code>reported</code> 与 <code>desired</code> 状态</td><td>设备离线或休眠时仍可暂存期望配置</td></tr><tr><td><strong>差分 OTA（Delta）</strong></td><td>仅下发新旧固件之间的差异补丁包而非完整镜像</td><td>大幅节省蜂窝流量与升级耗时</td></tr></tbody></table></div>
 <h4 class="sub-h4">主流开发与压测工具</h4>
@@ -1178,9 +1181,10 @@ WHERE
 </div></article>
 <article class="lesson-card" id="lesson-40" data-lesson="lesson-40" data-tag="core" data-title="第 40 课 ThingsBoard 规则链（Rule Chain）与告警防抖"><div class="lesson-head"><h3 class="lesson-title">第 40 课 <span class="badge badge-core">【核心必学】</span> ThingsBoard 规则链（Rule Chain）与告警防抖</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-40" /><span>已学完</span></label></div><div class="lesson-body">
 <p>ThingsBoard 的规则链是可视化有向无环图，将消息流拆解为独立可复用的处理节点：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[Input 消息入站] ──► [Filter: 脚本校验字段合法性] ──► [Script: 连续 3 次超 70℃ 状态判断]
-                                                              ├── True  ──► [Create Alarm (CRITICAL)] ──► [Webhook/邮件通知]
-                                                              └── Clear ──► [Clear Alarm (低于 65℃ 自动清除)]</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[Input 消息入站] ──► [Filter: 脚本校验字段合法性] ──► [Script: 连续
+  3 次超 70℃ 状态判断]
+├── True ──► [Create Alarm (CRITICAL)] ──► [Webhook/邮件通知]
+└── Clear ──► [Clear Alarm (低于 65℃ 自动清除)]</code></pre></div>
 <p><strong>工程实践</strong>：① 同一规则链避免嵌入阻塞型外部 HTTP 同步调用；② 始终配对设计 <code>Create Alarm</code> 与 <code>Clear Alarm</code>，防止告警列表堆积大量已自行恢复的历史红灯；③ 高级去重、聚合与持久化冷却窗口尽量放至独立告警服务或 Redis 中，避免多实例规则节点状态丢失。</p>
 <p><strong>实操</strong>：设计“机柜温度连续 3 次采样 <code>&gt; 70℃</code> 产生严重告警，回落至 <code>&lt;= 65℃</code> 自动清除”的状态转换流程。</p>
 </div></article>
@@ -1191,7 +1195,8 @@ WHERE
 </div></article>
 <article class="lesson-card" id="lesson-42" data-lesson="lesson-42" data-tag="core" data-title="第 42 课 批量写入与削峰：凑批 Bulk Insert 替代单条 SQL"><div class="lesson-head"><h3 class="lesson-title">第 42 课 <span class="badge badge-core">【核心必学】</span> 批量写入与削峰：凑批 Bulk Insert 替代单条 SQL</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-42" /><span>已学完</span></label></div><div class="lesson-body">
 <p>10,000 条/秒的上行遥测若逐条建立数据库事务执行 <code>INSERT</code>，仅网络往返与 WAL 刷盘就能耗尽数据库 IOPS。正确链路是 <strong>消息队列缓冲 + 攒批写入</strong>：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">EMQX ──► Kafka / 内存有界队列 ──► [Consumer: 攒满 500 条 或 达到 1 秒刷盘] ──► Bulk Insert / COPY 进时序库</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">EMQX ──► Kafka / 内存有界队列 ──► [Consumer: 攒满 500 条 或 达到 1
+  秒刷盘] ──► Bulk Insert / COPY 进时序库</code></pre></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python"># 伪示例：攒批刷新策略（需配合异常重试与优雅停机 flush）
 batch = []
 last_flush = time.monotonic()
@@ -1225,13 +1230,15 @@ GROUP BY bucket, device_id;</code></pre></div>
 <p>远程控制设备绝不能在后端一调用 <code>MQTT Publish</code> 就立刻向用户返回“开灯成功”（这只代表消息发给了 Broker，不代表物理设备收到并执行了）。</p>
 <h4 class="sub-h4">异步三段式控制流程</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[App] ──POST /cmd──► [后端服务]
-                        ├── 1. 写指令表 cmd_id=c001, status=PENDING, expires_at=now+10s
-                        ├── 2. MQTT Publish iot/dev1/cmd/switch (Retained=false, ttl_s=10)
+├── 1. 写指令表 cmd_id=c001, status=PENDING, expires_at=now+10s
+├── 2. MQTT Publish iot/dev1/cmd/switch (Retained=false, ttl_s=10)
                         ▼
-                     [设备 dev1] 校验未过期且未重复 → 执行物理动作 → Publish iot/dev1/ack/c001 {&quot;status&quot;:&quot;APPLIED&quot;}
+[设备 dev1] 校验未过期且未重复 → 执行物理动作 → Publish iot/dev1/ack
+  /c001 {&quot;status&quot;:&quot;APPLIED&quot;}
                         ▼
-                     [后端更新] PENDING ──► APPLIED (或 REJECTED+reason)
-                        └─ 若超过 10s 无回执 → 定时扫描置为 TIMEOUT（前端提示“状态未知，请核查设备”）</code></pre></div>
+[后端更新] PENDING ──► APPLIED (或 REJECTED+reason)
+└─ 若超过 10s 无回执 → 定时扫描置为 TIMEOUT（前端提示“状态未知，请核
+  查设备”）</code></pre></div>
 <p><strong>实操</strong>：画出 <code>PENDING → APPLIED / REJECTED / TIMEOUT</code> 的状态流转图，并注明为什么 <code>TIMEOUT</code> 不能自动提示用户“操作失败且未执行”（设备可能已执行但回执丢包！）。</p>
 </div></article>
 <article class="lesson-card" id="lesson-45" data-lesson="lesson-45" data-tag="core" data-title="第 45 课 无安全校验 OTA 的风险与三道校验防线"><div class="lesson-head"><h3 class="lesson-title">第 45 课 <span class="badge badge-core">【核心必学】</span> 无安全校验 OTA 的风险与三道校验防线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-45" /><span>已学完</span></label></div><div class="lesson-body">
@@ -1315,24 +1322,24 @@ sysctl fs.file-max net.core.somaxconn net.ipv4.ip_local_port_range</code></pre><
 <section class="stage-banner" id="stage-5"><h2>工程要点与常用工具</h2></section>
 <ol><li><strong><code>subscribe()</code> 放入 <code>on_connect</code></strong>：避免重连后看似在线却收不到消息。</li><li><strong>TLS 前先 NTP 校时</strong>：防嵌入式默认 1970 年时钟把有效证书判未生效。</li><li><strong><code>cmd/*</code> 禁 Retain + 唯一 <code>client_id</code> + 扩容 <code>PubSubClient</code> 缓冲</strong>。</li><li><strong>排查顺序</strong>：MQTTX 看 Retain/Reason Code → Broker 日志（<code>0x86</code>/<code>0x87</code>/<code>0x8E</code>）与 <code>acl.conf</code> → Wireshark 过滤 <code>mqtt</code> → 核对时钟与证书 SAN。</li></ol>
 <blockquote class="callout"><strong>实践口诀</strong>：Topic 分层无前导杠 → 订阅放进 <code>on_connect</code> → <code>cmd</code> 禁留带 TTL → 一机一密走 TLS → 抓包 <code>mqtt</code> 查 Reason Code。</blockquote>
-<h3 id="sec-5-1281" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-5-1288" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>MQTT</code></strong></td><td>Message Queuing Telemetry Transport</td><td>物联网最常用的超轻量发布/订阅协议，省电省流量</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>WebSocket</code></strong></td><td>WebSocket</td><td>一次握手后双方随时互相发消息的双向长连接</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>OTA</code></strong></td><td>Over-The-Air Update</td><td>空中无线升级：远程给设备推送新固件</td></tr><tr><td><strong><code>mTLS</code></strong></td><td>Mutual TLS</td><td>双向 TLS：客户端和服务器互相验证证书</td></tr><tr><td><strong><code>UTF-8</code></strong></td><td>Unicode Transformation Format 8-bit</td><td>全球通用文字编码，保存文本和代码默认选它防中文乱码</td></tr><tr><td><strong><code>UUID</code></strong></td><td>Universally Unique Identifier</td><td>随机生成的全局唯一编号，多机生成也不易撞车</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>REST</code></strong></td><td>Representational State Transfer</td><td>最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE）</td></tr><tr><td><strong><code>NAT</code></strong></td><td>Network Address Translation</td><td>网络地址转换：让多台设备共用一个公网 IP 上网</td></tr></tbody></table></div>
-<h3 id="sec-5-1300" class="sub-h3">专项1·拓展附录</h3>
-<h3 id="sec-5-1301" class="sub-h3">专项1·附录 A：核心组件与端口矩阵</h3>
+<h3 id="sec-5-1307" class="sub-h3">专项1·拓展附录</h3>
+<h3 id="sec-5-1308" class="sub-h3">专项1·附录 A：核心组件与端口矩阵</h3>
 <div class="table-wrap"><table><thead><tr><th>组件</th><th>端口</th><th>职责与访问策略</th></tr></thead><tbody><tr><td>EMQX（TCP / TLS）</td><td><code>1883 / 8883</code></td><td>接入层（生产禁用公网明文 <code>1883</code>，仅开 TLS <code>8883</code>）</td></tr><tr><td>EMQX WebSocket TLS</td><td><code>8084</code></td><td>Web / 小程序加密接入</td></tr><tr><td>EMQX Dashboard</td><td><code>18083</code></td><td>管理台（仅内网 / VPN，必改默认密码）</td></tr><tr><td>ThingsBoard HTTP / MQTT</td><td><code>8080 / 1883</code></td><td>设备台账、规则链与看板（管理口禁公网直曝）</td></tr><tr><td>TDengine / TimescaleDB</td><td><code>6030 / 5432</code></td><td>时序存储（仅内网微服务可达，禁公网）</td></tr></tbody></table></div>
-<h3 id="sec-5-1311" class="sub-h3">专项1·附录 B：生产上线前 8 条安全核查项</h3>
+<h3 id="sec-5-1318" class="sub-h3">专项1·附录 B：生产上线前 8 条安全核查项</h3>
 <ul><li class="task-item"><label><input type="checkbox" /> <span>已禁用匿名登录，默认 ACL 兜底为 <code>deny all</code></span></label></li><li class="task-item"><label><input type="checkbox" /> <span>每台设备拥有独立凭证或证书，支持单台秒级吊销</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>所有下行 <code>cmd/*</code> 主题确认 <code>Retained = false</code> 且含过期时间（TTL）</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>服务端与设备 TLS 证书已配置 <strong>60/30/7 天到期强告警</strong></span></label></li><li class="task-item"><label><input type="checkbox" /> <span>OTA 具备非对称数字签名、防降级校验、A/B 自动回滚与灰度熔断</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>固件签名私钥与数据库密码仅存于 KMS/Secrets，零入 Git 仓库</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>内部管理端口（<code>18083 / 5432 / 6030 / 8080</code>）均未暴露至公网</span></label></li><li class="task-item"><label><input type="checkbox" /> <span>已演练断网重连风暴限流与数据库批量积压恢复</span></label></li></ul>
-<h3 id="sec-5-1322" class="sub-h3">专项1·附录 C：MQTT 5.0 常见 Reason Code 速查</h3>
+<h3 id="sec-5-1329" class="sub-h3">专项1·附录 C：MQTT 5.0 常见 Reason Code 速查</h3>
 <div class="table-wrap"><table><thead><tr><th>码值</th><th>含义</th><th>排查方向</th></tr></thead><tbody><tr><td><code>0x86</code></td><td>Bad user name or password</td><td>凭证错误、签名过期或该设备已被吊销</td></tr><tr><td><code>0x87</code></td><td>Not authorized</td><td>ACL 规则拒绝，检查 <code>${clientid}</code> 占位符与 Topic 拼写</td></tr><tr><td><code>0x8E</code></td><td>Session taken over</td><td>两台设备烧录了相同 <code>clientid</code> 互相踢下线</td></tr><tr><td><code>0x97</code></td><td>Quota exceeded</td><td>触发单客户端连接/消息限流或离线队列配额上限</td></tr><tr><td><code>0x99</code></td><td>Payload format invalid</td><td>开启载荷校验后上传了非约定格式报文</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-6"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-6-1334" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-6-1341" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li><strong><code>0x8E</code> 互踢是常见伪装“网络差”的故障</strong>：两台设备使用相同 <code>clientid</code> 会每秒把对方踢下线，查阅 Broker 日志原因码即可立即定位。</li><li><strong>证书到期监控要从项目第一天落地</strong>：嵌入式设备不像浏览器可自动刷新根证书，服务端或 CA 证书过期可能导致全网失联。</li><li><strong>把灰度与 A/B 自动回滚作为发版底线</strong>：即使仅改动少量配置或注释，也须先走小流量观察期。</li></ol>
-<h3 id="sec-6-1340" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-6-1347" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout">高频事故：全量推送 OTA 遗漏联网回调导致批量设备回滚/返修；重复 <code>clientid</code> 触发无限互踢打满 Broker CPU；TLS 证书到期未告警导致全网断联。排查顺序：① 立即熔断暂停全部 OTA 任务；② 检查 <code>0x8E</code> 互踢与证书有效期；③ 核验 LB 限流、集群节点内存与下游时序库积压情况，再按批次恢复。</blockquote>
-<h3 id="sec-6-1344" class="sub-h3">三、常用工具组合</h3>
+<h3 id="sec-6-1351" class="sub-h3">三、常用工具组合</h3>
 <ul><li><strong>EMQX + MQTTX</strong>：接入层集群联调、规则引擎 SQL 与 ACL 负向测试。</li><li><strong>emqtt-bench / k6</strong>：独立集群并发连接与重连风暴压测。</li><li><strong>MCUboot / ESP-IDF OTA</strong>：非对称验签、防降级与 A/B 双分区回滚。</li><li><strong>Prometheus + Grafana</strong>：连接数、ACL 拒绝与 P99 投递延迟监控。</li></ul>
 <blockquote class="callout"><strong>落地顺序</strong>：一机一密 + 白名单 ACL → 共享订阅接队列 → 批量写时序分层存 → 签名灰度保回滚 → 证书到期提前响。</blockquote>
-<h3 id="sec-6-1353" class="sub-h3">精通级毕业验收项目与交付标准（MQTT 协议零基础到精通：Topic 通配符、QoS 0/1/2、MQTT 5.0、TLS 与四端实战（26 课 + 3 附录））</h3>
+<h3 id="sec-6-1360" class="sub-h3">精通级毕业验收项目与交付标准（MQTT 协议零基础到精通：Topic 通配符、QoS 0/1/2、MQTT 5.0、TLS 与四端实战（26 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：打通「采集 → 协议上报 → 云端/本地存储 → 下行控制 → 断网重连与 OTA」最小链路。核心检验术语：<code>MQTT</code>、<code>TLS</code>、<code>TCP</code>、<code>WebSocket</code>。</li><li><strong>安全与边界红线</strong>：留存本地安全模式，防远程指令误触发高危执行器。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>断网 5 分钟恢复后不丢关键状态、不无限重连打爆服务端</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>证书/密码写死固件源码且无唯一设备身份与回滚分区</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

@@ -38,7 +38,8 @@ MongoDB 存的是 BSON 文档而不是“没有结构的 JSON 字符串”。BSO
 #### MongoDB 存储架构与关系型概念对照
 
 ```text
-Client Driver ──► mongos 路由 (分片集群) ──► Replica Set (Primary 写 + Secondary 复制读) ──► WiredTiger 存储引擎
+Client Driver ──► mongos 路由 (分片集群) ──► Replica Set (Primary 写
+  + Secondary 复制读) ──► WiredTiger 存储引擎
 ```
 
 

@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dev_build_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -73,6 +73,9 @@
 mvn -v   # 预期输出 Apache Maven 3.9.x 与当前绑定的 JDK 21 路径</code></pre></div>
 <p><strong>新手最容易踩的坑</strong>：把下载下来的 <code>.jar</code> 包手工硬塞进 Git 仓库提交，导致仓库体积暴涨几百 MB 还跟 <code>pom.xml</code> 版本打架；正确做法永远是在 <code>pom.xml</code> 或 <code>build.gradle.kts</code> 里声明依赖，并把 <code>target/</code>、<code>build/</code> 放进 <code>.gitignore</code>。</p>
 <blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>IntelliJ IDEA</strong>（Community / Ultimate；配合 JDK，亦可用 VS Code），<strong>勿用系统记事本编写代码</strong>。</blockquote>
+<h4 class="sub-h4">2026 构建基线：先锁 JDK，再谈 Maven / Gradle</h4>
+<p>构建工具的第一基线不是插件版本，而是“用哪个 JDK 编译、在哪个 JDK 上测试、产物面向哪个字节码版本”。2026 年建议以 <strong>JDK 21 LTS</strong> 作为教学与多数项目主线，新项目评估 <strong>Java 25 LTS</strong>；企业老工程仍可保留 JDK 8/11/17，但要在 <code>pom.xml</code>、Gradle toolchain 与 CI 镜像中明确锁定，不能依赖某台机器碰巧安装的默认 Java。</p>
+<p>Maven 3.9.x 与 Gradle 8.x/后续稳定版的具体小版本、插件兼容矩阵以 Apache Maven 与 Gradle 官方发布说明为准；本课不写死无法核实的补丁号。Maven 可用 <code>maven.compiler.release</code>，Gradle 优先用 Java toolchain，把编译、测试和发布使用的 JDK 统一起来。验证时执行 <code>./mvnw -v</code> 或 <code>./gradlew -version</code>，输出应同时出现预期 JDK 与构建工具版本；如果 CI 与本机不一致，先修工具链，再排查业务代码。日期格式化示例使用 <code>DateTimeFormatter</code>，旧 <code>SimpleDateFormat</code> 不要进入共享构建脚本或并发代码。</p>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 依赖坐标三要素：groupId : artifactId : version"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> 依赖坐标三要素：<code>groupId : artifactId : version</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>全球 Maven Central 仓库里躺着上千万个开源组件，构建工具怎么精准定位到你要的那一个？靠的就是快递寄件式的<strong>三维坐标（简称 GAV）</strong>：<strong><code>groupId</code></strong> 是组织域名倒写（相当于“公司地址”，如 <code>com.fasterxml.jackson.core</code>）；<strong><code>artifactId</code></strong> 是具体产品名（相当于“商品名”，如 <code>jackson-databind</code>）；<strong><code>version</code></strong> 是精确版本号（相当于“生产批次”，如 <code>2.18.2</code>）。填对这三个坐标，全世界任何一台联网电脑拉下来的都是二进制逐字节一模一样的包。</p>
@@ -416,7 +419,8 @@ tasks.named&lt;Test&gt;(&quot;test&quot;) {  // 必须写泛型：告诉编译�
     useJUnitPlatform()       // 同上，启用 JUnit 5
 }
 
-val buildStamp = java.text.SimpleDateFormat(&quot;yyyyMMdd&quot;).format(java.util.Date())  // 强类型：val + 显式 Java API
+val buildStamp = java.time.format.DateTimeFormatter.ofPattern(&quot;yyyyMMdd&quot;)
+    .format(java.time.LocalDate.now())  // 不把线程不安全的旧 SimpleDateFormat 放进共享构建逻辑
 
 tasks.register(&quot;hello&quot;) {
     doLast {
@@ -476,7 +480,7 @@ include(&quot;:app&quot;, &quot;:core&quot;, &quot;:feature:login&quot;)        
 <h5 class="sub-h5">最小实践闭环：一次可重建的依赖升级</h5>
 <p>选一个示例服务，先在 Wrapper 与原锁文件下记录 Java 版本、已解析依赖图、测试结果和制品校验和。把单个日志或序列化依赖升级一个小版本，规则是先看官方迁移说明，再运行编译与测试，最后启动一次真实端口冒烟。若冲突出现的版本不在直接声明中，用依赖树和 Gradle <code>dependencyInsight</code> 找路径，通过平台 BOM 或排除冲突解决，不逐个加“碰巧有效”的版本。完成证据包含命令、依赖差异、失败再修复记录、制品哈希和回滚命令；在全新目录删除本机缓存后仍能构建，才算闭环。</p>
 </div></article>
-<h3 id="sec-3-652" class="sub-h3">1. Maven 核心 <code>pom.xml</code> 与高频命令</h3>
+<h3 id="sec-3-659" class="sub-h3">1. Maven 核心 <code>pom.xml</code> 与高频命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">xml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-xml">&lt;project xmlns=&quot;http://maven.apache.org/POM/4.0.0&quot;&gt;
   &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
   &lt;groupId&gt;com.example&lt;/groupId&gt;
@@ -498,7 +502,7 @@ include(&quot;:app&quot;, &quot;:core&quot;, &quot;:feature:login&quot;)        
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">mvn clean test -DskipTests=false              # 清理并跑单测
 mvn dependency:tree -Dincludes=com.fasterxml* # 精准定位依赖冲突谁拉进来的！
 mvn package -DskipTests                       # 快速打 Jar（提交 CI 前必须跑测试！）</code></pre></div>
-<h3 id="sec-3-681" class="sub-h3">2. Gradle Kotlin DSL（<code>build.gradle.kts</code>）核心结构</h3>
+<h3 id="sec-3-688" class="sub-h3">2. Gradle Kotlin DSL（<code>build.gradle.kts</code>）核心结构</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">kotlin</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-kotlin">plugins {
     java
     application
@@ -516,7 +520,7 @@ application { mainClass.set(&quot;com.example.Main&quot;) }</code></pre></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">./gradlew --version                           # 优先用 Wrapper！团队零版本差异
 ./gradlew check --info                        # 构建 + 完整测试校验
 ./gradlew dependencies --configuration runtimeClasspath</code></pre></div>
-<h3 id="sec-3-706" class="sub-h3">3. Gradle Groovy DSL（<code>build.gradle</code>）同款结构</h3>
+<h3 id="sec-3-713" class="sub-h3">3. Gradle Groovy DSL（<code>build.gradle</code>）同款结构</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">groovy</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-groovy">plugins {
     id &#x27;java&#x27;
     id &#x27;application&#x27;
@@ -533,16 +537,16 @@ tasks.named(&#x27;test&#x27;) { useJUnitPlatform() }
 application { mainClass = &#x27;com.example.Main&#x27; }</code></pre></div>
 <p>和上面第 2 节逐行对照看：结构完全一样，差别只在括号、引号和 <code>=</code>。<strong>Android 项目里 <code>app</code> 模块的完整双版本（含签名、多渠道、packaging）</strong>见 <a href="../android-app-zero-to-pro/Android应用开发入门到JetpackCompose实战教程.html">《Android 应用开发入门到 Jetpack Compose 实战》</a> 的<strong>附录 D</strong>。</p>
 <section class="stage-banner" id="stage-4"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-4-730" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-4-737" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>依赖冲突报 <code>NoSuchMethodError</code> 时别盲删重装！Maven 用 <strong><code>mvn dependency:tree -Dverbose</code></strong>、Gradle 用 <strong><code>./gradlew dependencies</code></strong> 3 秒抓出是谁带进了老版本 jar。</li><li>团队永远提交并使用 <strong><code>./mvnw</code> / <code>./gradlew</code> Wrapper</strong>，杜绝“我电脑 3.8 能过你 3.9 炸了”。</li><li>Maven 本地下载断网留下 <code>.lastUpdated</code> 残文件会死活不重试——清理掉对应目录再 <code>-U</code> 强制刷新即可。</li></ol>
-<h3 id="sec-4-735" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-4-742" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <blockquote class="callout">⚠️ 常见问题：jar 包冲突线上报 <code>NoSuchMethodError</code>、<code>mvn clean package</code> 漏 <code>-DskipTests</code> 与生产依赖错乱、Gradle 代理拉包卡死半小时。排查顺序：① 跑 <code>mvn dependency:tree -Dincludes=冲突包</code> 或 <code>gradle dependencies</code> 找双版本来源；② 用 <code>&lt;exclusions&gt;</code> 剔除老版本或 BOM 统一锁定；③ 国内镜像写进 <code>settings.xml</code>/<code>init.gradle</code>。</blockquote>
-<h3 id="sec-4-738" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-4-745" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Maven Helper 插件（IDEA 可视化一键查看与 Exclude 冲突依赖）</li><li>Gradle Build Scan（<code>--scan</code> 精准定位哪一步构建拖慢 60 秒）</li><li>Renovate / Dependabot（自动安全提 PR 升级依赖与 CVE 补丁）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：多模块项目用 <code>&lt;dependencyManagement&gt;</code> / Version Catalog 集中锁版本 → 提交前跑 <code>./gradlew build</code> 或 <code>mvn verify</code> → CI 开启依赖缓存。</blockquote>
-<h3 id="sec-4-746" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-4-753" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>JDK</code></strong></td><td>Java Development Kit</td><td>Java 开发工具包（含编译器和运行时）</td></tr><tr><td><strong><code>BOM</code></strong></td><td>Bill of Materials</td><td>物料清单：造产品所需的全部零件规格与数量表</td></tr><tr><td><strong><code>NDK</code></strong></td><td>Native Development Kit</td><td>在 Android 里编译 C/C++ 原生库的工具包</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>SDK</code></strong></td><td>Software Development Kit</td><td>软件开发工具包：打包好可直接调用的代码库与文档</td></tr><tr><td><strong><code>PR</code></strong></td><td>Pull Request</td><td>合并请求：提交代码前请队友审查改动再合入主分支</td></tr><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>APK</code></strong></td><td>Android Package</td><td>Android 应用安装包（<code>.apk</code>）</td></tr><tr><td><strong><code>XML</code></strong></td><td>eXtensible Markup Language</td><td>尖括号成对标签的结构化数据格式（Android 布局常用）</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>JNI</code></strong></td><td>Java Native Interface</td><td>让 Java/Kotlin 与 C/C++ 原生库互相调用的桥梁</td></tr><tr><td><strong><code>CVE</code></strong></td><td>Common Vulnerabilities and Exposures</td><td>全球公开漏洞编号（如 <code>CVE-2024-xxxx</code>）</td></tr></tbody></table></div>
-<h3 id="sec-4-766" class="sub-h3">精通级毕业验收项目与交付标准（Maven 与 Gradle 构建工具实战（Java / Kotlin 专属））</h3>
+<h3 id="sec-4-773" class="sub-h3">精通级毕业验收项目与交付标准（Maven 与 Gradle 构建工具实战（Java / Kotlin 专属））</h3>
 <ul><li><strong>综合实战任务</strong>：用本课语言实现一个小型可编译、可测、带清晰内存/错误边界的命令行工具。核心检验术语：<code>IDE</code>、<code>JDK</code>、<code>BOM</code>、<code>NDK</code>。</li><li><strong>安全与边界红线</strong>：锁定工具链版本并记录跨平台差异。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>开启严格编译/静态检查零高危告警，能解释关键数据结构与复杂度代价</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只抄语法片段能跑就行，遇到空指针、越界或并发竞争就崩</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

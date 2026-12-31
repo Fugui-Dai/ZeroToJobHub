@@ -1,14 +1,15 @@
 /* =====================================================================
-   ZeroToJobHub · Universal Reader Chrome Bridge (v12.0)
-   Lightweight, zero-dependency, idempotent shell enhancer for ALL 358 courses.
-   - Safe on 340 native courses (skips anything course.js already manages)
+   ZeroToJobHub · Universal Reader Chrome Bridge (v13.0)
+   Lightweight, zero-dependency, idempotent shell enhancer for ALL 353 courses.
+   - Safe on 335 native courses (skips anything course.js already manages)
    - Bridges 18 mirror/data-driven courses (embedded mode, theme sync,
-     2px scroll progress, back-to-top, Escape drawer close, responsive table
-     scroll wrapper, universal 6-layer semantic emphasis & callout styling).
+     unified layout shell & sidebar search placement, 2px scroll progress,
+     back-to-top, Escape drawer close, responsive table scroll wrapper,
+     universal 6-layer semantic emphasis & callout styling).
    ===================================================================== */
 (function () {
-  if (window.__ZTJH_CHROME_V12__) return;
-  window.__ZTJH_CHROME_V12__ = true;
+  if (window.__ZTJH_CHROME_V13__) return;
+  window.__ZTJH_CHROME_V13__ = true;
 
   var docEl = document.documentElement;
   var hasNativeRuntime = Boolean(window.ZTJH_COURSE);
@@ -68,6 +69,46 @@
   }
 
   onReady(function () {
+    // 2b. Unify mirror/data-driven course outer shell with native reader layout
+    if (!hasNativeRuntime) {
+      docEl.classList.add("ztjh-is-mirror");
+      var sbEl = document.querySelector("aside.sidebar, nav.sidebar, .sidebar");
+      var tbEl = document.querySelector("header.topbar, div.topbar, .topbar");
+
+      // Detect desktop fixed-sidebar mirrors so CSS restores sidebar offset cleanly
+      if (sbEl && window.innerWidth > 900) {
+        try {
+          if (window.getComputedStyle(sbEl).position === "fixed") {
+            docEl.classList.add("ztjh-fixed-sb");
+          }
+        } catch (_) {}
+      }
+      window.addEventListener("resize", function () {
+        if (!sbEl || window.innerWidth <= 900) return;
+        try {
+          docEl.classList.toggle("ztjh-fixed-sb", window.getComputedStyle(sbEl).position === "fixed");
+        } catch (_) {}
+      }, { passive: true });
+
+      // Move live search input box from topbar -> top of sidebar (matching SQL native layout)
+      // Preserves 100% of attached DOM event listeners & element IDs!
+      if (tbEl && sbEl && !sbEl.querySelector(".ztjh-mirror-side-search")) {
+        var tbSearch = tbEl.querySelector(".search-box, .search-wrap");
+        if (tbSearch && !tbSearch.closest(".sidebar")) {
+          var host = document.createElement("div");
+          host.className = "ztjh-mirror-side-search";
+          host.appendChild(tbSearch);
+          sbEl.insertBefore(host, sbEl.firstChild);
+        }
+      }
+
+      // Ensure brand takes remaining space consistently across mirror topbars
+      if (tbEl) {
+        var brandEl = tbEl.querySelector(".brand, .brand-title, .brand-name, .topbar-title");
+        if (brandEl) brandEl.classList.add("ztjh-mirror-brand");
+      }
+    }
+
     // 3. Ensure 2px top scroll-progress hairline exists (never duplicated)
     if (!document.querySelector(".ztjh-read-progress")) {
       var bar = document.createElement("div");

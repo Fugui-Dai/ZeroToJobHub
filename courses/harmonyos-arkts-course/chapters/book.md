@@ -2384,6 +2384,12 @@ function renderLiveView(gate: VersionGate): string {
 - API 新增不等于所有设备都支持，版本判断与运行时能力检测要同时考虑。
 - 迁移说明必须引用当前官方 Release Notes 与真实构建结果，不能凭经验号（例如 `API 15` 的占位能力）写死承诺。
 
+#### 2026 鸿蒙版本演进：以 developer.huawei.com 最新 API 为准
+
+HarmonyOS 的学习基线不等于“记住某个 API 编号”。教材前半部分覆盖 HarmonyOS NEXT 与 API 12–15 的 Stage 模型、ArkTS、ArkUI、ohpm 与 hvigor；2026 年继续出现了 **HarmonyOS 5/6 代际与后续 API Level** 的演进，具体版本名称、API 等级、DevEco Studio 配套、SDK 下载地址和废弃接口必须以 **developer.huawei.com 官方文档**为准，不应从二手博客抄一个补丁号或猜 API 编号。
+
+新项目先确认目标设备与系统版本，再选匹配的 `compileSdkVersion`/API Level、DevEco Studio、hvigor、ohpm 和签名 Profile；ArkUI 状态管理、Stage 生命周期、权限模型、后台任务和包结构在不同版本可能新增或调整。迁移时按“最小可运行工程 → 单页面回归 → 权限/通知/网络/存储 → 真机签名与上架”的顺序验证，不要一次性替换全部 API。看到旧教程里的兼容安卓工程、旧状态管理或非官方 SDK 源时，应标为历史对照并切回官方文档；源码和依赖不要包含真实账号、签名口令或 AppSecret。
+
 ### 第 37 课 `【进阶精通】` 签名证书、Profile 与 AppGallery Connect（AGC）提审避坑全流程
 
 #### 核心讲解

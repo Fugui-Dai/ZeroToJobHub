@@ -231,6 +231,7 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(139, 
     font-size: var(--font-size, 16px) !important;
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: calc(var(--topbar-h, 52px) + 18px);
+    overflow-x: clip;
   }
   html[data-size="large"] {
     --font-size: 17.5px !important;
@@ -246,6 +247,8 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(139, 
     -moz-osx-font-smoothing: grayscale;
     background-color: var(--ztjh-bg) !important;
     color: var(--ztjh-text-2);
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   /* Optional Serif mode applies strictly to long-form prose */
@@ -379,19 +382,21 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(139, 
     font-variant-numeric: tabular-nums;
   }
 
-  /* ---- 3. Unified 296px Quiet Sidebar & TOC ---- */
+  /* ---- 3. Unified 296px Quiet Sidebar & TOC (100dvh + safe-area) ---- */
   aside.sidebar,
   nav.sidebar,
   .sidebar {
     width: var(--sidebar-w, 296px) !important;
     top: var(--topbar-h, 52px) !important;
     height: calc(100vh - var(--topbar-h, 52px)) !important;
+    height: calc(100dvh - var(--topbar-h, 52px)) !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     background: var(--ztjh-surface) !important;
     border-right: 1px solid var(--ztjh-border) !important;
     box-shadow: none !important;
   }
 
-  :is(.sidebar, .topbar) :is(.search-input, .search-box input, input.search-box, input[type="search"]) {
+  :is(.sidebar, .topbar) :is(.search-input, .search-box input, .search-wrap input, .toc-filter input, input.search-box, input[type="search"]) {
     height: 34px !important;
     padding: 0 11px !important;
     border-radius: var(--ztjh-radius-sm) !important;
@@ -400,16 +405,33 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(139, 
     color: var(--ztjh-text) !important;
     font-size: 13px !important;
     box-shadow: none !important;
+    width: 100%;
     transition: border-color 0.16s var(--ztjh-ease), box-shadow 0.16s var(--ztjh-ease);
   }
-  :is(.sidebar, .topbar) :is(.search-input, .search-box input, input.search-box, input[type="search"]):focus {
+  :is(.sidebar, .topbar) :is(.search-input, .search-box input, .search-wrap input, .toc-filter input, input.search-box, input[type="search"]):focus {
     outline: none !important;
     border-color: var(--ztjh-accent) !important;
     box-shadow: 0 0 0 3px var(--ztjh-accent-soft) !important;
   }
 
+  /* Container form of .toc-filter (e.g. linux-ubuntu-course) must NOT get pill-chip styles! */
+  div.toc-filter,
+  section.toc-filter {
+    padding: 10px 12px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--ztjh-border-soft) !important;
+    border-radius: 0 !important;
+    background: var(--ztjh-surface) !important;
+    box-shadow: none !important;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
   .filter-chip,
-  .toc-filter {
+  button.toc-filter,
+  a.toc-filter {
     font-size: 11.5px !important;
     font-weight: 560 !important;
     padding: 3px 9px !important;
@@ -421,31 +443,47 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(139, 
     transition: border-color 0.15s var(--ztjh-ease), background-color 0.15s var(--ztjh-ease), color 0.15s var(--ztjh-ease);
   }
   .filter-chip:hover,
-  .toc-filter:hover {
+  button.toc-filter:hover,
+  a.toc-filter:hover {
     color: var(--ztjh-text) !important;
     border-color: var(--ztjh-accent) !important;
   }
   .filter-chip.active,
-  .toc-filter.active {
+  button.toc-filter.active,
+  a.toc-filter.active {
     background: var(--ztjh-accent) !important;
     border-color: var(--ztjh-accent) !important;
     color: #ffffff !important;
     font-weight: 600 !important;
   }
 
-  .toc-stage-head,
-  .nav-stage,
-  .toc-stage {
-    font-size: 12.5px;
-    font-weight: 680;
-    color: var(--ztjh-text);
-    border-radius: 7px;
+  /* Unified sidebar TOC rhythm (identical across native & all 18 mirror courses) */
+  :is(.toc-scroll, .toc-list, .nav-scroll) {
+    padding: 10px 10px 32px !important;
+  }
+  :is(.toc-group, .nav-group) {
+    margin-bottom: 6px !important;
+  }
+  :is(.toc-stage-head, .nav-stage, .toc-stage) {
+    font-size: 12.5px !important;
+    font-weight: 650 !important;
+    line-height: 1.45 !important;
+    color: var(--ztjh-text) !important;
+    padding: 6px 9px !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    background: transparent !important;
+  }
+  :is(.toc-stage-head, .nav-stage, .toc-stage):hover {
+    background: var(--ztjh-surface-2) !important;
+    color: var(--ztjh-text) !important;
   }
   :is(.toc-link, .nav-item, .toc-lesson, .toc-item, .side-item) {
-    font-size: 12.8px;
-    line-height: 1.48;
-    color: var(--ztjh-muted);
-    border-radius: 7px;
+    font-size: 12.8px !important;
+    line-height: 1.48 !important;
+    padding: 5px 9px !important;
+    color: var(--ztjh-muted) !important;
+    border-radius: 6px !important;
     transition: background-color 0.14s var(--ztjh-ease), color 0.14s var(--ztjh-ease);
   }
   :is(.toc-link, .nav-item, .toc-lesson, .toc-item, .side-item):hover {
@@ -471,24 +509,95 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(139, 
   }
 
   /* ---- 4. Unified Reading Canvas & Editorial Cards (synced 1:1 with homepage .container) ---- */
+  .shell {
+    display: flex;
+    min-height: calc(100vh - var(--topbar-h, 52px));
+    min-height: calc(100dvh - var(--topbar-h, 52px));
+  }
   main.main,
   main.content,
-  main.content-wrap {
+  main.content-wrap,
+  html.ztjh-is-mirror div.main {
     flex: 1;
     min-width: 0;
     width: 100%;
     max-width: var(--ztjh-measure) !important;
+    margin-top: 0 !important;
     margin-left: auto !important;
     margin-right: auto !important;
-    padding-left: 36px;
-    padding-right: 36px;
+    padding: 32px 36px 88px !important;
+  }
+  /* Fixed-sidebar mirror courses (C/C++/MySQL/Redis/Java-MyBatis/Node/Nginx/Apple/Cocos/Unity/AI-Agent):
+     restore exact sidebar offset on desktop so content NEVER sits under the fixed sidebar! */
+  @media (min-width: 901px) {
+    html.ztjh-is-mirror.ztjh-fixed-sb :is(main.main, div.main, main.content, main.content-wrap) {
+      margin-top: 0 !important;
+      margin-left: var(--sidebar-w, 296px) !important;
+      margin-right: 0 !important;
+      width: auto !important;
+      max-width: none !important;
+      padding: calc(var(--topbar-h, 52px) + 32px) 36px 88px !important;
+    }
+    html.ztjh-is-mirror.ztjh-fixed-sb :is(main.main, div.main, main.content, main.content-wrap) > * {
+      max-width: 1208px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+  }
+  /* Mirror sidebar relocated search box & flattened progress panel (matches native SQL layout) */
+  .ztjh-mirror-side-search {
+    padding: 12px 12px 10px;
+    border-bottom: 1px solid var(--ztjh-border-soft);
+    background: var(--ztjh-surface);
+    flex-shrink: 0;
+  }
+  html.ztjh-is-mirror :is(aside.sidebar, nav.sidebar, .sidebar) {
+    display: flex;
+    flex-direction: column;
+  }
+  html.ztjh-is-mirror .sidebar :is(.toc-scroll, .toc-list, .nav-scroll) {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .ztjh-mirror-side-search :is(.search-box, .search-wrap) {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    display: flex;
+    align-items: center;
+  }
+  .ztjh-mirror-side-search input {
+    width: 100% !important;
+  }
+  html.ztjh-is-mirror .sidebar :is(.progress-card, .progress-panel, .progress-wrap) {
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--ztjh-border-soft) !important;
+    border-radius: 0 !important;
+    background: var(--ztjh-surface) !important;
+    box-shadow: none !important;
+  }
+  html.ztjh-is-mirror .topbar .topbar-spacer {
+    display: none !important;
+  }
+  html.ztjh-is-mirror .topbar .ztjh-mirror-brand {
+    flex: 1 1 auto !important;
+    min-width: 0;
+  }
+  html.ztjh-is-mirror .topbar :is(.search-box, .search-wrap) {
+    display: none;
   }
   @media (max-width: 1280px) {
     main.main,
     main.content,
-    main.content-wrap {
-      padding-left: 28px;
-      padding-right: 28px;
+    main.content-wrap,
+    html.ztjh-is-mirror div.main {
+      padding: 30px 28px 72px !important;
+    }
+    html.ztjh-is-mirror.ztjh-fixed-sb :is(main.main, div.main, main.content, main.content-wrap) {
+      padding: calc(var(--topbar-h, 52px) + 30px) 28px 72px !important;
     }
   }
 
@@ -556,14 +665,43 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(139, 
     color: var(--ztjh-text);
   }
 
-  /* Unified reading sheet geometry across native & mirror card class names */
-  :is(.lesson-card, .sheet, .appendix-card, .intro-card, .progress-card) {
+  /* Unified reading sheet geometry across native & mirror card class names
+     (excludes sidebar .progress-card so it stays compact!) */
+  :is(.lesson-card, .sheet, .appendix-card, .intro-card) {
     background: var(--ztjh-surface) !important;
     border: 1px solid var(--ztjh-border) !important;
     border-radius: var(--ztjh-radius) !important;
     padding: 24px 28px !important;
+    margin-bottom: 18px !important;
     box-shadow: var(--ztjh-shadow-card) !important;
     transition: border-color 0.18s var(--ztjh-ease);
+  }
+  .sidebar :is(.progress-card, .progress-panel, .progress-wrap) {
+    padding: 10px 12px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--ztjh-border-soft) !important;
+    border-radius: 0 !important;
+    background: var(--ztjh-surface) !important;
+    box-shadow: none !important;
+  }
+  .sidebar :is(.progress-row) {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: var(--ztjh-muted) !important;
+    margin-bottom: 6px !important;
+  }
+  .sidebar :is(.progress-actions) {
+    gap: 6px !important;
+    margin-top: 8px !important;
+  }
+  .sidebar :is(.progress-actions button, .progress-actions a) {
+    font-size: 11.5px !important;
+    padding: 3px 9px !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--ztjh-border) !important;
+    background: var(--ztjh-surface) !important;
+    color: var(--ztjh-muted) !important;
   }
   .lesson-card.is-done {
     border-color: color-mix(in srgb, var(--ztjh-ok) 46%, var(--ztjh-border)) !important;
@@ -709,6 +847,8 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(139, 
   }
   :not(pre) > code {
     font-size: 0.87em;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
   :is(.code-block, .code-wrap, .code-card) {
     border: 1px solid var(--ztjh-code-border) !important;
@@ -816,10 +956,13 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(139, 
     color: var(--ztjh-accent-text) !important;
   }
 
-  /* Unified Back-to-Top button */
+  /* Unified Back-to-Top button (safe-area aware) */
   .ztjh-back-top,
   .back-top {
-    position: fixed; right: 18px; bottom: 18px; z-index: 40;
+    position: fixed;
+    right: max(18px, env(safe-area-inset-right, 0px));
+    bottom: max(18px, calc(14px + env(safe-area-inset-bottom, 0px)));
+    z-index: 40;
     width: 38px; height: 38px; padding: 0;
     display: grid; place-items: center;
     border: 1px solid var(--ztjh-border) !important;
@@ -852,23 +995,51 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(139, 
     main.main,
     main.content,
     main.content-wrap {
-      padding-left: 14px !important;
-      padding-right: 14px !important;
+      padding-left: max(14px, env(safe-area-inset-left, 0px)) !important;
+      padding-right: max(14px, env(safe-area-inset-right, 0px)) !important;
+      padding-bottom: max(72px, calc(56px + env(safe-area-inset-bottom, 0px))) !important;
     }
     :is(.lesson-card, .sheet, .appendix-card, .intro-card, .hero, .hero-card) {
       padding: 18px 16px !important;
+    }
+    .ztjh-origin-tl {
+      grid-template-columns: 1fr !important;
+    }
+    .ztjh-origin-card > summary {
+      flex-wrap: wrap;
+    }
+    .ztjh-origin-era {
+      margin-left: 0;
     }
   }
   @media (max-width: 640px) {
     header.topbar,
     div.topbar,
     .topbar {
-      padding: 0 10px !important;
+      padding: 0 max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px)) !important;
       gap: 6px !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .topbar::-webkit-scrollbar {
+      display: none;
     }
     .topbar :is(.menu-btn, .ctrl-btn, .icon-btn, .mini-btn, .pill-btn, .theme-btn, .btn, .ztjh-mode-btn) {
       padding: 0 8px !important;
       font-size: 12px !important;
+      flex-shrink: 0;
+    }
+    .topbar .brand {
+      min-width: 0;
+      flex: 1 1 auto;
+      font-size: 13.5px !important;
+    }
+    .topbar .progress-pill {
+      padding: 0 7px !important;
+      font-size: 11px !important;
+      flex-shrink: 0;
     }
   }
 }
@@ -898,12 +1069,14 @@ html.ztjh-embedded .topbar .progress-pill {
 }
 html.ztjh-embedded .layout {
   min-height: calc(100vh - 44px);
+  min-height: calc(100dvh - 44px);
 }
 html.ztjh-embedded .sidebar,
 html.ztjh-embedded aside.sidebar,
 html.ztjh-embedded nav.sidebar {
   top: 44px !important;
   height: calc(100vh - 44px) !important;
+  height: calc(100dvh - 44px) !important;
 }
 html.ztjh-embedded .lesson-card,
 html.ztjh-embedded .stage-banner,

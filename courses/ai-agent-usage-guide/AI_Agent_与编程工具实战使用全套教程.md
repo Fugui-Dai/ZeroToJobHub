@@ -805,6 +805,21 @@ Coding Agent 能直接在你电脑上跑终端命令、读写文件、甚至访�
 
 ---
 
+#### 2026 框架地图：会用 Agent 工具，不等于要自己造框架
+
+本课前面讲的是 CLI、IDE、桌面端和平台型 Agent 的“直接使用”；当你需要把 Agent 嵌入自己的服务、接入业务数据、做可恢复流程或发布给他人使用时，才需要评估 Agent 框架。两者不是同一层产品：Cursor、Claude Code、Codex CLI 等是工作工具，**LangGraph、OpenAI Agents SDK、Claude Agent SDK、Google ADK、Microsoft Agent Framework、CrewAI、Mastra、PydanticAI** 是构建运行时或编排能力的 SDK/框架。只会日常提效的读者不必为了“跟上趋势”先装八套框架。
+
+| 你真正要解决的问题 | 优先关注 | 暂时不用折腾 |
+|---|---|---|
+| 个人写代码、改文档、查资料 | 现有 IDE/CLI Agent 与权限白名单 | 自建 Agent 循环 |
+| 需要多步状态、暂停和恢复 | LangGraph（状态图） | 线性提示词拼装 |
+| 绑定 OpenAI / Claude / Google / Microsoft 生态 | 对应官方 Agent SDK / ADK / Agent Framework | 再套一层不必要抽象 |
+| Python 代码型 Agent、强类型输出 | PydanticAI | 纯聊天壳 |
+| TS 全栈产品内嵌 Agent | Mastra | 只用 Python 脚本原型 |
+| 多角色协作流程或调研流水线 | CrewAI、LangGraph 等对比 | 高确定性事务引擎 |
+
+真正的选型标准是“谁维护、谁观测、失败后怎么恢复、工具权限在哪里校验”。如果只是个人工作台，使用现成 Agent 工具并把 `AGENTS.md`/规则、MCP 工具白名单和审计做好，收益通常高于自己实现框架；如果要交付给客户，才需要评估状态存储、租户隔离、并发、评测、版本升级与供应商退出策略。Microsoft Agent Framework 是原 Semantic Kernel 与 AutoGen 的整合方向，但语言支持与迁移路径要以微软官方为准；各框架的小版本和 API 变化快，先做一周内可运行的最小验证，再决定是否深度绑定。
+
 ### 第 29 课 Skills（技能包）：把常用套路变成按需加载的“操作手册”`【核心必学】`
 
 你前面可能疑惑过：“既然有 `AGENTS.md` / `CLAUDE.md` 写规矩，那 **Skills（技能）** 又是干啥的？”

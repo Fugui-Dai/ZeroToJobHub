@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("hw_shha_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -81,6 +81,9 @@ BLE 温湿度/门锁 ───────► ESP32 Bluetooth Proxy ────
                                                    WireGuard / Tailscale VPN (禁裸露端口)</code></pre></div>
 <h4 class="sub-h4">核心术语速查表</h4>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>大白话定义</th><th>例子</th></tr></thead><tbody><tr><td><strong>HA</strong></td><td>开源本地智能家居中枢</td><td><code>http://192.168.1.50:8123</code></td></tr><tr><td><strong>Broker</strong></td><td>MQTT 消息代理（邮局中转）</td><td>Mosquitto / EMQX</td></tr><tr><td><strong>协调器</strong></td><td>USB Zigbee/Thread 无线收发器</td><td>CC2652P / EFR32MG21</td></tr><tr><td><strong>ESPHome</strong></td><td>YAML 声明自动编译 ESP32 固件</td><td>温湿度 + 雷达节点</td></tr><tr><td><strong>Node-RED</strong></td><td>浏览器拖拽流程图自动化引擎</td><td>多条件延时 + 冷却告警</td></tr><tr><td><strong>Matter / Thread</strong></td><td>跨厂商应用语言 / 低功耗 Mesh</td><td>跨 Apple / HA 共享</td></tr></tbody></table></div>
+<h4 class="sub-h4">两条技术路线：本地自动化与自研入库</h4>
+<div class="table-wrap"><table><thead><tr><th>分支</th><th>数据路径</th><th>最适合</th><th>要补的工程能力</th></tr></thead><tbody><tr><td>Home Assistant 本地自动化</td><td>ESP32 → MQTT → HA</td><td>现场联动、断外网仍控制、接入多品牌设备</td><td>复杂业务台账、多租户 API 与定制报表</td></tr><tr><td>Spring Boot + MySQL 自研入库</td><td>ESP32 → HTTP/MQTT → Spring Boot → MySQL</td><td>设备鉴权、业务接口、SQL 查询与后台管理</td><td>现场实时联动、设备生态与断网自治</td></tr><tr><td>混合方案</td><td>HA 负责现场控制；Spring Boot 负责台账、报表与业务集成</td><td>既要本地可靠，又要业务系统留档</td><td>明确两边身份、数据主权、时钟与故障降级</td></tr></tbody></table></div>
+<p>自研入库完整链路见 <a href="../esp32-arduino-micropython-zero-to-master-course/ESP32零基础到精通_Arduino与MicroPython双栈创客实战教程.html#lesson-33">ESP32 第 33 课</a>。</p>
 <h4 class="sub-h4">主流开发工具与调试环境</h4>
 <div class="table-wrap"><table><thead><tr><th>工具</th><th>用途</th><th>选型建议</th></tr></thead><tbody><tr><td><strong>VS Code</strong></td><td>编辑 YAML、Compose 与 Node-RED JSON</td><td>装 <code>YAML</code>、<code>Home Assistant Config Helper</code>、<code>PlatformIO</code> 插件；不用记事本</td></tr><tr><td><strong>Docker Compose</strong></td><td>编排 HA、Mosquitto、Z2M、Node-RED</td><td>便于卷持久化、升级与回滚</td></tr><tr><td><strong>MQTTX</strong></td><td>MQTT 发布/订阅与原始 JSON 调试</td><td>排查 Z2M 报文与 Retain/LWT</td></tr><tr><td><strong>Portainer / Dockge</strong></td><td>可视化管理容器日志与启停</td><td>家庭服务器日常运维</td></tr></tbody></table></div>
 <p>先用下面这个 <strong>100% 离线全屋智能配置实验室</strong>体验生成 HA 自动化 YAML、ESPHome 节点配置和协议选型：</p>
@@ -426,6 +429,7 @@ sensor:
     address: 0x44
     update_interval: 30s</code></pre></div>
 <p><strong>实操</strong>：在 VS Code 中用 ESPHome 语法核对 <code>sda</code>、<code>scl</code> 与传感器 <code>address</code> 是否与实际硬件丝印一致（SHT30 常见地址为 <code>0x44</code> 或 <code>0x45</code>）。</p>
+<blockquote class="callout"><strong>需要自建业务后台？</strong> 如果采样还要进入设备台账、业务 API 与 MySQL，继续看 <a href="../esp32-arduino-micropython-zero-to-master-course/ESP32零基础到精通_Arduino与MicroPython双栈创客实战教程.html#lesson-33">ESP32 第 33 课：Spring Boot 3.x + MySQL 8.x 入库闭环</a>。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 ESPHome 安全骨架：encryption、ota、ap 应急热点"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> ESPHome 安全骨架：<code>encryption</code>、<code>ota</code>、<code>ap</code> 应急热点</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <p>生产节点不能裸奔，也不能因为路由器改密码就变成“必须拆盒插 USB 重刷”的砖头。</p>
@@ -762,14 +766,14 @@ actions:
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-7-810" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-7-822" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li><strong>USB 串口永远绑定 <code>/dev/serial/by-id/...</code></strong>：避免写 <code>/dev/ttyUSB0</code> 或 <code>/dev/ttyACM0</code>，宿主机插拔设备或重启后序号飘移会导致整个 Zigbee 网络离线。</li><li><strong>装修阶段优先预留零火底盒</strong>：零火开关在稳定性、无频闪与 Mesh 中继能力上全面优于单火方案。</li><li><strong>先做物理与断网保底，再叠加自动化</strong>：保证系统在服务器维护或宽带故障时仍不干扰正常居家生活。</li></ol>
-<h3 id="sec-7-816" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-7-828" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout">高频事故：将 Node-RED/HA 直接端口映射至公网引发未授权扫描与控制；长期把数据库写入劣质 TF 卡导致配置损坏；路由器开启自动信道覆盖 Zigbee 频段引发大面积掉线。排查顺序：① 立即撤销公网端口映射并轮换全部密码/Token；② 固定 2.4GHz 与 Zigbee 信道并部署 USB 2.0 延长线；③ 迁移至 SSD 并建立已验证可恢复的 3-2-1 备份。</blockquote>
-<h3 id="sec-7-820" class="sub-h3">三、常用工具组合</h3>
+<h3 id="sec-7-832" class="sub-h3">三、常用工具组合</h3>
 <ul><li><strong>Home Assistant Trace</strong>：自动化触发链路与条件值可视化排错。</li><li><strong>MQTTX</strong>：核验 Zigbee2MQTT 与自研节点的原始主题、Retain 与 JSON 载荷。</li><li><strong>Portainer / Dockge</strong>：集中管理家庭 Docker Compose 服务与日志。</li><li><strong>VS Code + ESPHome/YAML 插件</strong>：带语法校验与密钥分离的配置开发工作流。</li></ul>
 <blockquote class="callout"><strong>落地顺序</strong>：零火底盒与供电核查 → <code>by-id</code> 挂协调器 → 信道错开（1/6 vs 25）→ 本地按键保底 → <code>Trace</code> + <code>MQTTX</code> 闭环排障。</blockquote>
-<h3 id="sec-7-830" class="sub-h3">精通级毕业验收项目与交付标准（全屋智能与低代码 IoT 中枢：Home Assistant、ESPHome、Zigbee2MQTT、Node-RED 与 Matter 实战（26 课 + 3 附录））</h3>
+<h3 id="sec-7-842" class="sub-h3">精通级毕业验收项目与交付标准（全屋智能与低代码 IoT 中枢：Home Assistant、ESPHome、Zigbee2MQTT、Node-RED 与 Matter 实战（26 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：交付一份面向真实场景的配网、自动化联动、告警与维护交付清单（含故障应急退回）。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：涉及摄像头/门锁严格保护家庭隐私与局域网隔离。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>非技术人员按图册可独立完成重启恢复与常见故障初步排查</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只依赖单一公网云端，断外网家里灯/门禁/监控全瘫痪</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

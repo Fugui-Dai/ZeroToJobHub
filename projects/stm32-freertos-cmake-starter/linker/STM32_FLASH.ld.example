@@ -1,0 +1,55 @@
+/*
+ * 链接脚本内存分区模板（复制为 STM32_FLASH.ld 并按目标芯片 datasheet 核对容量！）
+ * 示例参数：STM32F407VG（1024 KB Flash / 128 KB SRAM / 64 KB CCM）
+ * 注意：若使用双区 Bootloader IAP，需将 FLASH ORIGIN 偏移到 App 分区起始地址。
+ */
+ENTRY(Reset_Handler)
+
+MEMORY
+{
+  FLASH  (rx)  : ORIGIN = 0x08000000, LENGTH = 1024K
+  RAM    (xrw) : ORIGIN = 0x20000000, LENGTH = 128K
+  CCMRAM (rw)  : ORIGIN = 0x10000000, LENGTH = 64K
+}
+
+_estack = ORIGIN(RAM) + LENGTH(RAM);
+_Min_Heap_Size  = 0x0400; /* 裸机 malloc 最小预留；FreeRTOS 用静态 heap_4 数组 */
+_Min_Stack_Size = 0x0800; /* 主栈 MSP（中断上下文使用） */
+
+SECTIONS
+{
+  .isr_vector :
+  {
+    . = ALIGN(4);
+    KEEP(*(.isr_vector))
+    . = ALIGN(4);
+  } >FLASH
+
+  .text :
+  {
+    . = ALIGN(4);
+    *(.text) *(.text*)
+    *(.rodata) *(.rodata*)
+    . = ALIGN(4);
+    _etext = .;
+  } >FLASH
+
+  _sidata = LOADADDR(.data);
+  .data :
+  {
+    . = ALIGN(4);
+    _sdata = .;
+    *(.data) *(.data*)
+    . = ALIGN(4);
+    _edata = .;
+  } >RAM AT> FLASH
+
+  .bss :
+  {
+    . = ALIGN(4);
+    _sbss = .;
+    *(.bss) *(.bss*) *(COMMON)
+    . = ALIGN(4);
+    _ebss = .;
+  } >RAM
+}

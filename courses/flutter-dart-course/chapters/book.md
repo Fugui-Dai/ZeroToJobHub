@@ -2248,6 +2248,12 @@ String renderPolicy(RuntimeCapabilities caps) {
 
 重点提醒：升级前先锁定当前可回滚构建；不要在周五把 SDK、Gradle、插件和业务功能一起升级。版本常量与平台差异应集中在能力层，UI 不应到处写 `if (isNewVersion)`。商店与设备验收要覆盖旧系统、新系统、16 KB 设备、权限拒绝和后台恢复，报告只写实测结论，不写“理论上支持”。
 
+#### 2026 Flutter 3.x / Dart 3.x 演进核对法
+
+Flutter 与 Dart 持续按稳定渠道滚动发布，课程里的 Flutter 3.24/3.27/3.29 只是演进节点；2026 年新项目应使用 **Flutter 3.x 当前 stable** 与配套 **Dart 3.x**，具体最新小版本、Impeller 平台覆盖、Android 16/16 KB 页对齐和 iOS 构建要求以 flutter.dev 与 dart.dev 官方文档为准，不在正文写死无法核实的补丁号。Flutter 版本与 Dart SDK 约束必须匹配，升级 Flutter 后通常要一起检查 `pubspec.yaml` 的 SDK 范围、Gradle/AGP、Xcode 与原生插件。
+
+Dart 3.x 的空安全、Records、模式匹配、sealed 类与 Extension Types 可以简化建模，但不要把新语法用于需要兼容旧 SDK 的团队分支；Flutter 侧的 StatefulWidget、Riverpod/Bloc、Isolate、FFI 和平台通道 API 也会随版本调整。迁移前执行 `flutter --version`、`flutter doctor -v`、`flutter pub outdated`、`flutter analyze` 与 `flutter test`，再在 Android/iOS/目标桌面端做 release 构建。Impeller 的启用状态和渲染差异按当前平台文档核对，不要只凭模拟器截图判断；若使用第三方插件，要验证它是否支持当前 Android 16、设备页大小与目标平台，不能把旧插件的未维护状态留给上架阶段再处理。
+
 ## 阶段五：精通——性能剖析、测试工程化、多环境发布与求职（第 33–40 课）
 
 ### 第 33 课 `【进阶精通】` DevTools 性能剖析：重建、帧耗时、内存与图片

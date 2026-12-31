@@ -357,6 +357,11 @@ gdb -q ./app ./core.12345 -ex "set debug-file-directory ." -ex "bt full" -ex "qu
 
 <!-- WIDGET:desktop_binary_inspector -->
 
+
+桌面二进制防御分析先看结构和可疑行为，不急着运行。PE 看 DOS/NT 头、节区、导入/导出、时间戳、签名和资源；ELF 看段、动态依赖、符号、rpath、RELRO/NX/PIE 等加固；Mach-O 看加载命令和签名。用 `file`、`xxd`、`readelf -h/S/d`、`objdump -d`、`strings -n 8`、`pefile`、`sigcheck` 等静态查看；计算 SHA-256 和 imphash 做样本标识，观察入口点、导入 API（如网络、加密、进程注入相关）、节区熵和签名是否有效。高熵不自动等于恶意，可能只是压缩/加密资源，要结合路径、签名和上下文。
+
+YARA 规则要从行为/字符串/结构特征写，先写元数据和可解释条件，例如目标平台 `pe`、特定导入函数集合、可打印字符串和节区特征，再在正常样本上验证误报率；不要只凭一个常见字符串或文件名下结论。生成规则后做标注、版本管理和审查，报告中区分“高置信”“可疑”“需人工”。分析不可信样本要在隔离机/沙箱、禁用自动执行、保存原始证据，不访问真实账号和网络；只做授权防御和恶意样本分析，不提供免杀、绕过防护或破解步骤。验收产出是一份样本报告：哈希、文件结构、导入、签名、字符串、YARA 规则、误报验证和处置建议。
+
 ## 阶段四：蓝队防御性恶意样本取证与现代桌面软件加固（第 19–24 课）
 
 ### 第 19 课 蓝队恶意样本静态初筛 SOP（断网安全取证流程） `【核心必学】`
@@ -443,6 +448,8 @@ gcc -O2 -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,
 2. 用 `readelf -l -S -d`（或 `dumpbin /headers`）核验 `PIE`/`NX`/`RELRO`/`GS`/`CFG` 标志均已生效。
 3. 在测试分支受控触发一次空指针解引用产生 `core` / `.dmp`，离线配合符号文件精确还原出错源码文件名与行号。
 4. 编写 1 条基于魔数 + 体积上限 + 自定义版本标记字符串的 YARA 规则，验证命中自有程序且扫描系统目录零误报。
+
+> **配套实战工程**：[binary-app-auditor](../../projects/binary-app-auditor/README.md) 可直接运行。建议动手：用自有 PE/ELF 练 ASLR、DEP、RWX 与 CI 门禁。
 
 ## 附录与自测
 

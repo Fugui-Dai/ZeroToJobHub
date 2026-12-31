@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("vkm_gpu_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -212,27 +212,37 @@ root.querySelector("#vkm_run-perf").addEventListener("click",function(){
 <ol><li>现代 GPU 把图形、计算与拷贝提交到能处理对应任务类型的队列，队列之间可并行也可能需要同步</li><li>不是所有硬件都提供独立硬件队列，同一队列中的顺序也不自动等于完成可见</li><li>设计帧结构时先画依赖关系，再决定队列数量</li></ol>
 <p><strong>实操</strong>：对一帧的几何、后处理和上传做依赖图，标出哪些可并行、哪些必须等待，并记录为何不盲目拆队列。</p>
 <p><strong>常见误区</strong>：把所有工作都塞进一个队列并插入大量等待，以为多队列一定更快；假设提交完成就代表 GPU 执行完成，过早复用资源。</p>
+<p>现代 GPU API 把工作分成图形、计算和传输队列：图形队列执行渲染管线、光栅化、混合和呈现相关命令；计算队列执行通用并行计算、后处理和粒子/物理；传输队列负责 CPU↔GPU 上传/回读拷贝。Vulkan/DX12 允许查询队列族/命令队列能力，Metal 用 command queue/command buffer 抽象；不是所有队列都支持所有操作，传输队列可能不支持图形，计算和图形可能共享或独立。设计渲染器时先列每类工作需要哪些能力，再决定队列数和同步。</p>
+<p>队列不是越多越快：跨队列共享资源要做 ownership transfer/barrier 或 fence 同步，过度拆分会让同步复杂、并行度反降；有的驱动把多个队列映射到同一硬件引擎。把渲染、后处理、上传和异步计算分成可测量的任务，用 GPU timestamp 看每个队列是否真的并行；对移动/TBDR 架构还要注意 tile memory 和 load/store，不能照搬桌面。验收产出是一张队列分配表：任务、队列族、同步点、依赖和回退方案；错误做法是假定三个队列一定并行、或在图形/计算间无同步共享资源，导致随机花屏。</p>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 Instance、PhysicalDevice、Device 与能力查询"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【零基础必修】</span> Instance、PhysicalDevice、Device 与能力查询</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>先枚举实例和物理设备，再查询队列族、扩展、格式、限制与内存类型，最后创建逻辑设备</li><li>初始化阶段就要做能力检测与降级，不要假定某扩展或大资源永远存在</li><li>对象创建要有错误检查和明确的销毁顺序</li></ol>
 <p><strong>实操</strong>：写一份最小设备选择清单，输出队列、交换链格式、限制与一个缺失能力时的降级分支。</p>
 <p><strong>常见误区</strong>：代码写死在开发机支持的功能上，用户设备启动即崩；创建失败只返回空指针，没有日志和可选配置。</p>
+<p>Instance、PhysicalDevice、Device 是 Vulkan 的核心对象层级：Instance 初始化应用和加载器，枚举扩展/层；PhysicalDevice 代表实际 GPU，查询队列族、内存堆、纹理格式、扩展和限制；Device 是从 PhysicalDevice 创建的逻辑设备，后续资源/命令/队列都从它创建。创建前要做能力探测，不能把 RTX 桌面参数写死在移动 GPU 上；扩展/功能要逐项查询和启用，启用不支持的扩展会在验证层或驱动处失败。</p>
+<p>能力查询要落到“如果支持 A 就用快路径，否则降级 B”：例如 bindless、mesh shader、硬件光追、独立传输队列、特定压缩格式、最大采样数、内存预算和缓冲对齐。把查询结果写入能力表并在启动日志打印，测试在集成/独显/不同厂商驱动上跑；设备选择要考虑功耗、显存和是否支持呈现表面。验收产出是一张能力矩阵和 fallback 路径，不要只判断“有独显就全开”。错误做法是假设扩展可用、把物理设备句柄当逻辑设备用，或创建后不销毁导致初始化失败泄漏。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 交换链与呈现：帧不是直接画到屏幕"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【零基础必修】</span> 交换链与呈现：帧不是直接画到屏幕</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>渲染结果写入图像后，要通过交换链排队呈现</li><li>呈现模式、图像数量、尺寸变化和窗口重建都会影响延迟、撕裂与同步</li><li>图像获取成功不代表永久拥有，重建和最小化都要单独处理</li></ol>
 <p><strong>实操</strong>：实现最小清屏与呈现，故意触发一次尺寸变化和最小化，记录旧资源如何退出与新资源如何重建。</p>
 <p><strong>常见误区</strong>：最小化或改变窗口尺寸后继续使用旧交换链，程序卡死；把“提交后立刻销毁资源”当成安全，GPU 还在读取就被重写。</p>
+<p>交换链是 GPU 渲染图像与窗口呈现系统之间的队列。应用向交换链申请下一张 image，渲染完成后提交给 present，呈现引擎按显示刷新把图像送到屏幕；交换链有 image 数量、格式、颜色空间、使用方式、尺寸和 present mode（FIFO 保证不撕裂但可能排队，Mailbox/Immediate 低延迟但可能撕裂/功耗高）。窗口尺寸变化、DPI 改变、最小化、全屏切换和 HDR 开关都可能需要重建交换链，旧 image 不能继续使用。</p>
+<p>渲染时不能直接写屏幕，要先 acquire image、等待 fence/semaphore、录制命令、提交图形队列，再用 present semaphore 交付；每帧要限制在途帧数，避免 CPU 远远跑在 GPU 前面。重建交换链前等待设备空闲或确认旧资源不被使用，重新查询 surface caps 后选择兼容格式并通知渲染器调整 render target。验证时看 present mode 是否可用、是否出现 tearing、窗口 resize 是否卡死、最小化恢复是否黑屏；验收产出是交换链状态图和重建流程；错误做法是把交换链 image 当普通纹理永久持有，或忘记处理 resize/device lost。</p>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：命令录制、管线状态与资源绑定（第 6–11 课）</h2></section>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 CommandBuffer：录制与提交是两件事"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> CommandBuffer：录制与提交是两件事</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>命令缓冲记录绘制、屏障、拷贝等指令，录制时不代表 GPU 已执行</li><li>录制期间要管理命令池、复用和线程归属，提交后还要用同步确认何时能重置或销毁</li><li>命令顺序表达逻辑依赖，不能替代正确同步</li></ol>
 <p><strong>实操</strong>：录制两帧命令并显式提交，记录录制时间、提交时间和 GPU 完成时间，说明三者为什么不同。</p>
 <p><strong>常见误区</strong>：录制完立即重用同一命令缓冲，GPU 执行到一半内容被覆盖；把所有帧命令串行堆在主线程，CPU 成为瓶颈。</p>
+<p>CommandBuffer/Library 是录制命令的容器，录制和提交是两件事：录制时把 render pass、pipeline bind、draw/dispatch、barrier、copy 等命令写进命令缓冲区；提交时把命令缓冲区交给队列，并用 fence/semaphore 表达 CPU/GPU 与队列间依赖。Vulkan 需要 command pool/allocator，DX12 有 command list/allocator，Metal 有 command buffer/encoder；命令缓冲区不能在 GPU 使用期间重置或释放，录制线程和提交线程要有明确所有权。</p>
+<p>常见模式是每帧每线程预分配命令缓冲区，帧开始时重置上一帧已完成的命令，录完后提交并在帧尾等待/查询 fence；把昂贵的 pipeline/descriptor 绑定放在外层，按材质/网格排序减少状态切换。别在每帧重新创建命令池/描述符集，也别把同一命令缓冲区同时提交到两个队列。调试时用 validation layer 看生命周期、同步和状态错误；验收产出是一张录制/提交时序和 fence 等待表；错误做法是提交后立刻 reset 导致驱动崩溃，或在多线程共享 allocator 没有同步。</p>
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 Pipeline State Object 与着色器预编译"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> Pipeline State Object 与着色器预编译</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>PSO 把着色器、顶点布局、混合、深度、渲染目标和管线状态预先组合</li><li>第一次遇到新组合可能编译或缓存加载，造成明显卡顿</li><li>应提前枚举变体、离线编译或在加载阶段预热，并控制组合爆炸</li></ol>
 <p><strong>实操</strong>：列出一个小场景的材质/通道/格式组合，构建最小变体表并在加载阶段预热，记录首次使用是否仍抖动。</p>
 <p><strong>常见误区</strong>：运行时边玩边创建数百 PSO，导致第一次进入场景卡顿；把所有开关无条件做排列组合，缓存巨大且大多未使用。</p>
+<p>Pipeline State Object（PSO）/Pipeline State 把着色器、顶点布局、光栅化、深度/混合、采样和渲染目标格式等状态固定下来，创建代价高、运行时切换便宜。Vulkan 用 graphics/compute pipeline，DX12 用 PSO，Metal 用 render/compute pipeline state；创建 PSO 时可能触发着色器编译和驱动优化，所以应在加载期/异步任务创建并缓存，避免首次看到材质时卡顿。PSO 变体要与渲染目标格式、MSAA、深度模式、混合和着色器宏组合，不能无限爆炸。</p>
+<p>设计 PSO 缓存时记录 GPU 厂商/驱动/着色器哈希/管线描述，生成磁盘缓存并在启动或后台异步预编译；动态状态（视口、剪刀、混合常量）能放动态就减少变体。测试首次进入场景的帧时间、PSO 创建数量和内存，收集 compile 卡顿；对缺失变体做 fallback 或异步编译占位材质。验收产出是一张 PSO 变体表和预编译时间报告；错误做法是每次 draw 改管线、在渲染线程同步编译、或把所有宏组合都预编译导致加载时间和包体爆炸。</p>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 Descriptor、Resource Binding 与 Bindless 边界"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> Descriptor、Resource Binding 与 Bindless 边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>显式 API 需要描述资源如何被着色器看见，描述符、绑定组或资源视图组织纹理与缓冲</li><li>每帧频繁重建大量描述符会拖慢 CPU，动态绑定和 bindless 能减少切换但会放大验证、索引和生命周期风险</li><li>先按平台支持选择，再谈高级优化</li></ol>
@@ -253,43 +263,59 @@ root.querySelector("#vkm_run-perf").addEventListener("click",function(){
 <ol><li>资源从纹理附件切换到着色器读取、从写入切换到读取，需要按 API 描述访问与阶段依赖</li><li>Barrier 既确定可见性也影响性能，过度全管线屏障会串行化 GPU，缺失屏障则产生竞态和随机花屏</li><li>先依据读写关系做最小同步</li></ol>
 <p><strong>实操</strong>：给纹理从渲染写入到采样读取画出至少两种依赖，写一条最小屏障并解释每个阶段，随后用验证层检查。</p>
 <p><strong>常见误区</strong>：遇到花屏就“到处加全屏障”，性能崩了却不知道哪条有用；只按资源名字加屏障，不说明旧访问、新访问和执行阶段。</p>
+<p>Pipeline Barrier/资源状态转换告诉 GPU：前一段写入必须对后一段读取可见，资源布局/状态要从 A 转到 B（例如颜色附件 → 采样纹理、上传缓冲 → 顶点缓冲、通用 → 渲染目标）。Vulkan 用 image layout + stage/access mask + pipeline barrier，DX12 用 resource state/barrier，Metal 用 hazard tracking/encoder barrier。屏障太弱会产生读写竞争和花屏/闪黑，屏障太强会打断并行让 GPU 空等，不能“每步都全屏障”求稳。</p>
+<p>正确做法是先画帧的依赖图：谁写资源、谁读、何时可见，再按依赖放最小范围屏障；对同一队列内连续读写，根据 stage/access 选精确掩码，跨队列/传输还要 ownership 或 fence。动态/别名资源、mipmap 生成、MSAA resolve、深度纹理读取、tile-based GPU 的 load/store 都需要单独检查。用 validation layer/RenderDoc 验证状态转换和 hazard；验收产出是一张资源状态转换表和一个帧依赖图；错误做法是只在调试时关验证层、或每帧 <code>ALL_COMMANDS</code> 全屏障，结果性能上不去还找不到原因。</p>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：同步、交换链、内存与帧图（第 12–17 课）</h2></section>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 内存分配、子分配与资源生命周期"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 内存分配、子分配与资源生命周期</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>显式 API 暴露内存类型、对齐、用途和资源绑定，频繁单独分配会造成碎片与驱动开销</li><li>引擎通常用大块内存和子分配管理缓冲、纹理与临时资源</li><li>资源状态、上传队列和帧延迟共同决定何时安全回收</li></ol>
 <p><strong>实操</strong>：画出上传缓冲、纹理、临时渲染目标和帧槽的生命周期，标明每种资源的等待与回收到期点。</p>
 <p><strong>常见误区</strong>：GPU 仍在使用就释放内存或重建资源；按 CPU 对象生命周期推断 GPU 完成，产生随机崩溃。</p>
+<p>GPU 内存分配要区分显存/系统内存、device local、host visible、coherent、上传/回读用途和堆预算。直接为每个小 buffer/image 调用 <code>vkAllocateMemory</code>/<code>CreateCommittedResource</code> 会产生碎片、驱动开销和句柄耗尽；成熟引擎使用 allocator/suballocation（如 VMA/D3D12MA 或自研池），按大小/对齐/用途/生命周期分池，给上传、读回、常驻纹理、瞬态资源不同策略。内存类型选择要看 <code>memoryTypeBits</code> 和堆大小，不能假定所有显存都 host visible。</p>
+<p>资源生命周期要明确：谁创建、谁拥有、何时可复用、何时释放、是否跨帧/跨队列使用；用帧计数/延迟销毁避免 GPU 还在用 CPU 已释放，临时 render target 可用 transient 池按帧复用。监控显存预算、峰值、碎片和 OOM，移动端还要考虑 App 被系统杀；大纹理压缩/流送。测试 resize、切场景、长时间运行和低显存设备；验收产出是一张内存池/资源生命周期表；错误做法是每帧 new/delete、忘记销毁 staging buffer、把 GPU 内存当无限并忽略对齐/堆类型。</p>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 上传、回读与暂存缓冲"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 上传、回读与暂存缓冲</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>CPU 上传数据通常先写入可映射缓冲，再通过拷贝命令传进设备本地内存</li><li>频繁小拷贝、错误对齐和同步等待会形成瓶颈</li><li>GPU 到 CPU 回读尤其昂贵，不能放在实时渲染热路径</li></ol>
 <p><strong>实操</strong>：批量上传一组顶点并记录一次同步与异步路径的耗时假设，设计回读节流与失败超时。</p>
 <p><strong>常见误区</strong>：每个小物体都同步上传并等待 GPU 完成；每帧读取整张渲染结果做统计，造成严重停顿。</p>
+<p>上传/回读通常经过 staging buffer：CPU 写入 host-visible 内存 → 拷贝/上传到 device-local 资源（纹理/顶点/常量）→ 插入正确屏障和 fence → GPU 使用；回读则反向拷贝到 host-visible 并等待完成。要避免每帧单独创建 staging 资源，使用环形上传区/批量拷贝，大小按帧上传量预留；大纹理可用 mip 逐级上传、压缩格式直接在 CPU/工具链装好，减少运行时转换。上传队列和图形队列之间要同步，资源布局要匹配。</p>
+<p>回读（截图、像素读取、GPU 查询）会强制等 GPU，不要放在关键渲染路径；用异步回读环形缓冲和延迟几帧读取，限制频率。检查 buffer 对齐、行 pitch、纹理布局、格式转换和内存可见性；上传失败/设备丢失要有恢复。测试大场景切换、首帧、流送和读回延迟；验收产出是一张上传/回读流程与峰值带宽表；错误做法是每帧 lock 整个大 buffer、同步等待 GPU 完成、或把未拷贝完的 staging 直接当纹理用。</p>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 双缓冲、三缓冲与 CPU/GPU 并行"><div class="lesson-head"><h3 class="lesson-title">第 14 课 <span class="badge badge-core">【核心必学】</span> 双缓冲、三缓冲与 CPU/GPU 并行</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>多帧在途允许 CPU 录制下一帧时 GPU 执行当前帧，但每帧资源、描述符、命令池和动态数据必须按帧槽隔离</li><li>缓冲越多不一定越流畅，会增加输入延迟和内存</li><li>先测 CPU/GPU 谁在等谁</li></ol>
 <p><strong>实操</strong>：在最小帧循环中标出帧槽、动态缓冲和 Fence，比较等待 1 帧与 2 帧时的并行关系与延迟风险。</p>
 <p><strong>常见误区</strong>：共享一份每帧常量却没有多份数据，CPU 更新后 GPU 看到新值造成跳变；每帧等 GPU 全完成，多缓冲形同虚设。</p>
+<p>双缓冲/三缓冲是在 CPU 录制下一帧和 GPU 渲染当前帧之间做流水线：单缓冲会经常等待，双缓冲允许一帧在 GPU、一帧在 CPU 准备，三缓冲可吸收更多 CPU/呈现波动但增加输入延迟和显存。交换链 image 数、在途帧数、upload ring、descriptor 集和临时资源池要按 in-flight frames 配置，CPU 不能修改 GPU 正在读的常量/顶点/描述符区域；用 fence 回收已完成的帧槽。</p>
+<p>延迟不是越小越好：FPS/竞技游戏追求低延迟，可能要减少排队并控制帧率；过载时限制 CPU 跑太快，避免输入延迟和内存膨胀。测试在 GPU 负载高/低、窗口 resize、后台切换时看在途帧数和帧时间；用 timestamp 看 CPU/GPU 重叠是否真的发生。验收产出是一张帧槽生命周期图和延迟/吞吐对比；错误做法是只把缓冲数量设 3 就以为并行，实际常量缓冲每帧共用同一块导致画面撕裂/数据竞争。</p>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="plus" data-title="第 15 课 Render Graph：把资源依赖变成可调度帧图"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-plus">【进阶精通】</span> Render Graph：把资源依赖变成可调度帧图</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>Render Graph 用节点声明读写资源，再根据依赖自动推导屏障、临时资源生命周期和可能的通道合并</li><li>核心价值是让优化可审查，而不是生成一张漂亮图</li><li>图构建错误、别名和外部资源导入要有验证</li></ol>
 <p><strong>实操</strong>：把阴影、几何、透明、后处理画成节点图，手工列一次读写依赖，再解释哪些屏障可由图推导、哪些必须显式。</p>
 <p><strong>常见误区</strong>：只为了让代码“高级”引入完整图系统，小项目复杂度失衡；自动推导屏障后就不再验证资源状态和平台差异。</p>
+<p>Render Graph 把一帧中的 render pass、compute、copy 和资源读写抽象成节点和依赖边，由系统自动推导资源生命周期、临时内存复用、屏障和队列调度。好处是加/删后处理、调换顺序、异步计算时不用手改每条 barrier；编译器可把只读资源和别名资源合并，减少带宽和显存。实现时每个 pass 声明读取/写入/创建哪些资源、颜色/深度附件、输出格式和队列，资源用虚拟句柄，编译后分配物理资源。</p>
+<p>但 Render Graph 不能自动修复错误的 pass 语义：资源被多次写、读未初始化、跨帧持久化、外部导入/导出和队列所有权要显式声明。调试时导出图/依赖和屏障，与手写版本对比帧时间与 RenderDoc 结果；图编译器本身要可测试、可关闭/简化，避免黑盒导致问题难定位。验收产出是一张 pass 依赖图和编译结果；错误做法是把所有资源都标成外部持久化、在每个 pass 前后塞全局 barrier，或盲信自动屏障导致性能/正确性都不可控。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="plus" data-title="第 16 课 多线程命令录制与队列提交"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-plus">【进阶精通】</span> 多线程命令录制与队列提交</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>多个工作线程可以并行录制各自的命令缓冲，再在主线程按依赖提交</li><li>命令池、描述符分配、资源更新和提交顺序必须线程安全</li><li>并行录制不等于 GPU 必然加速，瓶颈可能在驱动锁、提交或加载</li></ol>
 <p><strong>实操</strong>：把一个场景拆成三个可并行录制块，写清线程归属与合并顺序，记录串行/并行录制的 CPU 时间假设和失败处理。</p>
 <p><strong>常见误区</strong>：多个线程共享同一命令池和可变全局缓存，产生难复现竞态；把互不依赖的作业拆得很碎，提交开销超过收益。</p>
+<p>多线程命令录制让多个 worker 并行记录 draw/dispatch，但每个线程要有独立 command allocator/list 或池，不能让两个线程同时写同一个命令缓冲区/描述符堆。常见方案是每线程每帧一个 command list，按场景/材质分块，主线程负责开始/结束帧和提交；资源状态/描述符的写时复制或 per-frame 版本要设计好，避免 worker 修改 GPU 正在读的数据。提交顺序和依赖用 semaphore/fence 明确表达，不能靠线程调度碰运气。</p>
+<p>并行录制收益取决于 CPU 是否是瓶颈和任务是否可拆；小 draw 太多时拆分/合并命令本身有开销，可能不如单线程批处理。测试不同线程数、缓存冷热、场景复杂度和 GPU 时间，确认不是把瓶颈转移给 allocator/锁；用 validation layer 检查跨线程资源和同步。验收产出是一张线程/命令缓冲区分配表和扩展性测试；错误做法是共享描述符堆无同步、每帧重新创建大量 allocator，或以为多线程录制就能让 GPU 变快。</p>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 Shader 编译卡顿与离线管线缓存"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> Shader 编译卡顿与离线管线缓存</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>着色器变体、驱动编译和 PSO 创建可能在首次使用时产生毫秒级尖峰</li><li>缓解方式包括裁剪变体、预热、离线编译、管线库或平台缓存，但缓存要校验版本与权限</li><li>加载阶段预编译也要计入启动预算</li></ol>
 <p><strong>实操</strong>：列出变体维度、预计组合数和淘汰规则，做一次从空闲启动到首次进入场景的“首次使用”记录，并保留缓存失效方案。</p>
 <p><strong>常见误区</strong>：把所有变体全部预编译，启动几十秒；缓存键漏掉渲染格式或宏，运行时复用错误管线。</p>
+<p>Shader 编译卡顿来自运行时首次编译 PSO/着色器、驱动优化、变体切换和着色器缓存未命中。解决不是简单地“全部预编译”，而是统计加载期/运行期变体：启动时预编译高频基础 PSO，场景切换时异步预编译前一批变体，稀有组合用占位材质或延迟一帧；把 GPU 厂商/驱动/着色器哈希作为缓存 key，生成磁盘管线缓存并在更新时失效。Sonic/异步编译可用时用但要有超时和回退，不能让玩家看到缺材质。</p>
+<p>测试要冷启动/热启动、首次进地图/首次释放技能、切换语言/画质和升级驱动，记录 shader compile 数量、帧时间尖刺和磁盘缓存命中。减少变体靠宏收敛、动态分支/参数、共享模板和烘焙，不要把所有组合都展开；缓存要随游戏包/驱动变化清理，避免旧缓存导致花屏。验收产出是一张变体/预编译策略表和一个卡顿对照报告；错误做法是把所有编译都丢到首帧、缓存永不失效、或不测冷启动只在开发机热缓存上跑。</p>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：多线程、TBDR、移动端与性能剖析（第 18–23 课）</h2></section>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="plus" data-title="第 18 课 资源状态、帧分析与屏障调试"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-plus">【进阶精通】</span> 资源状态、帧分析与屏障调试</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>GPU 问题常表现为随机花屏、闪烁、黑屏或性能骤降，单看 CPU 日志很难发现</li><li>验证层能报对象与同步错误，抓帧工具能看通道、资源和事件</li><li>先让错误可复现，再逐步关闭优化或功能缩小范围</li></ol>
 <p><strong>实操</strong>：用验证层检查最小样例，故意制造一个缺屏障或错误格式样本，记录报错文本、抓帧证据与修复后的回归。</p>
 <p><strong>常见误区</strong>：验证层警告全部忽略，直到发布后特定显卡才崩；看到黑屏就加屏障，没确认是管线、描述符、格式还是同步。</p>
+<p>资源状态和帧分析要结合 GPU 验证层、调试标记、时间线和抓帧工具。先给资源/命令缓冲区/pass 起可读名字，开启 validation layer 捕获未初始化、错误布局、越界、同步 hazard 和内存泄漏；再用 RenderDoc/PIX/XTrace 抓一帧，看每个 draw/dispatch 的输入输出资源、状态转换、PSO 和耗时。帧分析不是看总 FPS，而是定位“哪个 pass/哪个资源状态转换/哪个 draw 让 GPU 等”。</p>
+<p>排查顺序：确认验证错误 → 对齐 CPU/GPU 时间线 → 找长 pass/大 barrier/过度绘制 → 看带宽和缓存命中 → 用最小修改验证假设。给每个修复加回归测试/截图对比，避免修一处引入另一处。验收产出是一份抓帧记录：帧号、pass、资源状态、问题、证据和修复结果；错误做法是关掉验证层“提升性能”、只看 GPU 总耗时却不知道哪个 pass 慢，或把驱动隐式同步当没发生。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 TBDR 移动端：减少主存往返与通道切换"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-plus">【进阶精通】</span> TBDR 移动端：减少主存往返与通道切换</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>Tile-Based Deferred Rendering 把屏幕分块，在片上保存颜色/深度并集中处理，昂贵的是主存带宽和通道切换</li><li>Load/Store 操作、读回、复杂混合与依赖会让 tile 数据反复写回</li><li>移动端优化先看带宽和通道，而不是照搬桌面流量</li></ol>
@@ -300,16 +326,22 @@ root.querySelector("#vkm_run-perf").addEventListener("click",function(){
 <ol><li>GPU 同步、PSO 切换、绑定组变化和绘制提交都有成本</li><li>把所有资源加全屏障、频繁切管线或每物体单独绑定，会让 GPU 队列出现气泡或 CPU 提交爆表</li><li>优化要基于抓帧中的真实事件，不要只看 Draw Call 数字</li></ol>
 <p><strong>实操</strong>：给一帧列出 PSO 切换、绑定变化、屏障和绘制次数，选择一项做排序/合批/延迟绑定实验并复测。</p>
 <p><strong>常见误区</strong>：为了“保险”每步都做全屏障；把相同材质物体打散排序，PSO 与绑定反复切换。</p>
+<p>过度 Barrier、频繁状态切换和过多 draw call 是常见 GPU 瓶颈。每次全管线屏障都可能让 GPU 等待所有前序工作完成；在循环里切换 pipeline/descriptor/vertex/index buffer、频繁绑定 render target、为每个小物体单独 draw 都会增加 CPU 提交和 GPU 状态切换成本。优化方向是批处理同材质/同 PSO、合并小网格、实例化、把不变状态前置、在 pass 内按依赖插入最小屏障；不是把所有东西合成一个巨大 buffer 或一个 shader。</p>
+<p>用 GPU timestamp 和 RenderDoc 看 barrier 前后的空隙、draw call 数量和状态切换次数；比较合并前后的帧时间、CPU submit 时间和 GPU 利用率。对小 draw 可做 instancing/indirect draw，对透明排序和深度预pass要权衡；不要为了减少状态切换牺牲正确透明/深度/资源生命周期。验收产出是一张状态切换/barrier 热点表和优化前后对比；错误做法是“每个 pass 全 barrier 最安全”、或为了减少 draw 直接关闭深度/混合功能导致画面错误。</p>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课 Bindless、动态索引与 Descriptor 管理进阶"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-plus">【进阶精通】</span> Bindless、动态索引与 Descriptor 管理进阶</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>Bindless 通过大描述符数组和索引让着色器按数据访问资源，可减少 CPU 绑定切换</li><li>但平台支持、资源上限、窗口回收和越界保护差异明显</li><li>通常要配合句柄表、世代标记和分帧回收</li></ol>
 <p><strong>实操</strong>：设计一个带容量、自由列表和分帧回收的简化资源表，写出越界与容量耗尽两条失败路径。</p>
 <p><strong>常见误区</strong>：无上限扩容 GPU 资源表，不检查设备限制；资源槽立即复用，上一帧命令仍带着旧索引。</p>
+<p>Bindless 和动态索引把大量纹理/缓冲/采样器放进一个大的 descriptor 数组，由 shader 用索引访问，减少每 draw 绑定 descriptor set 的开销；它适合材质多、纹理数量大的场景，但要处理描述符容量、更新同步、GPU 端索引越界、资源生命周期和不同硬件能力。动态索引需要确保索引在有效范围、资源已上传且未被释放，更新描述符时有合适的帧/版本策略，不能 CPU 在 GPU 读取时覆盖同一槽位。</p>
+<p>不是所有平台/驱动都支持高质量 bindless，项目要有降级路径（分页 descriptor、材质批次、较少的纹理数组）并测试驱动更新后的行为。Descriptor 管理要分区：持久纹理/每帧动态/瞬态，配合堆大小、碎片和回收；调试时可以给每个槽位命名并校验索引。验收产出是一张 descriptor 布局/更新频率/容量表和设备能力矩阵；错误做法是无脑把所有资源塞进一个无限增长数组、没有同步和回收，或在低端/移动 GPU 上强行要求不支持的扩展。</p>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 交换链重建、设备丢失与恢复路径"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-plus">【进阶精通】</span> 交换链重建、设备丢失与恢复路径</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>窗口尺寸、HDR 模式、显示器切换、驱动重置或平台后台事件都可能要求重建交换链或重新初始化设备</li><li>恢复必须释放依赖旧图像的资源并重新查询能力，不能只重建一个尺寸</li><li>用户应得到短暂暂停与清晰重试</li></ol>
 <p><strong>实操</strong>：列出设备/交换链失效事件，设计“暂停输入—等完成—销毁—重建—恢复帧槽”的状态机并模拟一次失败重试。</p>
 <p><strong>常见误区</strong>：收到设备丢失后继续提交旧命令；重建时漏掉依赖交换链格式的 PSO 缓存，启动后黑屏。</p>
+<p>交换链重建、设备丢失和恢复路径是生产级渲染器必须处理的异常。窗口 resize、DPI/全屏切换、HDR 开关、最小化恢复需要等待旧交换链资源不再使用，重建 surface/swapchain/render target/深度缓冲，通知上层调整 viewport 和 UI 布局；重建失败要重试并避免崩溃。设备丢失（驱动重置/TDR/切换 GPU/挂起）会让所有 GPU 资源失效，应用不能一直重试同一命令，应该停止提交、释放逻辑设备资源、检查是否可重建，并给用户明确提示/恢复选项。</p>
+<p>恢复策略要区分可恢复的交换链问题和不可恢复的设备丢失，保存必要的 CPU 侧资源/存档，避免把显存数据当唯一真相；重建后重新上传资源、重建管线缓存、恢复 UI 状态。测试模拟 resize 循环、最小化/恢复、切换显示器、强制驱动重置和低显存；验收产出是一张异常状态机和恢复清单；错误做法是 resize 后继续用旧尺寸、设备丢失后无限崩溃重试，或恢复时把玩家未保存进度清空。</p>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课 跨 API 抽象层的边界与取舍"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-plus">【进阶精通】</span> 跨 API 抽象层的边界与取舍</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>渲染抽象能复用 Render Graph、资源描述和材质系统，但 Vulkan/Metal/DX12/WebGPU 的同步、内存与验证语义并不完全一致</li><li>抽象层接口若太薄会泄漏平台细节，太厚又难用好新特性</li><li>先确定目标平台与功能子集，再设计最低公共接口</li></ol>
@@ -321,21 +353,29 @@ root.querySelector("#vkm_run-perf").addEventListener("click",function(){
 <ol><li>抓帧工具能把一帧拆成绘制事件、资源、管线、着色器和障碍</li><li>验证层擅长在开发期报告遗漏同步、非法状态和越界，但需要配置正确层与调试回调</li><li>先保证问题可复现，用最小样本和单变量修改定位，不把抓帧截图当装饰</li></ol>
 <p><strong>实操</strong>：抓取一个最小帧，读取第一处验证错误，检查对应事件、资源和同步，再写修复前后证据。</p>
 <p><strong>常见误区</strong>：只在崩溃后启动工具，无法重放；忽略第一条验证错误，被后续数百条连锁报错淹没。</p>
+<p>RenderDoc/PIX/XTrace 抓帧排障要有步骤：先能稳定复现某帧，设置捕获触发条件/帧范围，抓取后查看 API 调用、资源内容、pipeline 状态、barrier、事件时间和 GPU timing；Validation layer 先保证没有 API/同步错误，再分析性能。看纹理时检查 mip/格式/布局，看顶点/索引/常量是否对，看 draw 是否被剔除、混合/深度状态是否正确；把问题缩小到一个 pass/一个 draw，再对照代码修改。</p>
+<p>抓帧文件可能很大且含资源数据，注意隐私和团队权限；对 release/driver 差异记录 GPU、驱动、API、分辨率和帧号。把每次问题的证据（截图/渲染目标/pass 名/状态）附到 issue，修复后用同一帧对比验证。验收产出是一份抓帧排障记录和验证层清零报告；错误做法是无头绪地改 shader、关掉验证层，或只截最终画面不看中间 render target，结果把资源格式/坐标系/屏障问题误判成光照问题。</p>
 </div></article>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="plus" data-title="第 25 课 GPU 时间、带宽与占用率的指标边界"><div class="lesson-head"><h3 class="lesson-title">第 25 课 <span class="badge badge-plus">【进阶精通】</span> GPU 时间、带宽与占用率的指标边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>FPS 只说明结果，GPU 时间、队列等待、带宽、缓存命中、occupancy 与 CPU 提交共同解释原因</li><li>不同工具的计数器口径可能不同，移动端还要考虑热降频和功耗</li><li>指标必须绑定设备、分辨率、画质与场景</li></ol>
 <p><strong>实操</strong>：为固定场景列一张指标卡：分辨率、画质、GPU 时间、CPU 提交、通道数、带宽相关计数与温度/稳定性备注，说明一个未验证项。</p>
 <p><strong>常见误区</strong>：拿占用率低直接断言性能差，忽略等待内存或同步；用开发机冷启动数据比较真机稳态，结论失真。</p>
+<p>GPU 时间的度量有边界：GPU timestamp 能测队列/命令区间耗时，但受分辨率、功耗/频率、驱动调度和异步队列影响；显存带宽要看读写总量/有效带宽，不能把“显存占用高”当带宽高；占用率（occupancy）只是可驻留 warp/wave 的比例，不代表性能，寄存器/共享内存/线程块大小会限制它，低占用率也可能因延迟隐藏好而更快。帧时间、CPU submit、GPU busy、bandwidth、cache hit 和功耗要一起看。</p>
+<p>用 GPU 计时器/厂商 profiler 对 pass 分段，确认单位 μs/ms、是否包含等待、是否受异步计算干扰；对比优化前后在同一硬件/时钟/功耗模式下测，记录温度/频率。若 GPU 利用率低但帧慢，查 CPU submit/锁/同步；若带宽高，查纹理压缩/过度绘制/大 RT；若占用率低，检查寄存器/共享内存和资源依赖。验收产出是一张指标口径表和一份 profiler 报告；错误做法是只看任务管理器 GPU 百分比、把占用率当性能分数，或在不同功耗模式下比较前后结果。</p>
 </div></article>
 <article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="plus" data-title="第 26 课 多后端项目结构与着色器变体治理"><div class="lesson-head"><h3 class="lesson-title">第 26 课 <span class="badge badge-plus">【进阶精通】</span> 多后端项目结构与着色器变体治理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>跨后端项目要分离公共场景描述、平台资源层、着色器源码/中间表示和管线缓存</li><li>着色器宏与特性开关会形成变体矩阵，必须有注册表、裁剪和版本校验</li><li>构建产物应记录后端、驱动与缓存哈希</li></ol>
 <p><strong>实操</strong>：为一个小样例画多后端目录和依赖，建立三项变体维度与失效规则，做一次缺后端时的明确报错。</p>
 <p><strong>常见误区</strong>：每个平台各自复制一份资源加载和场景逻辑，修复不同步；着色器一个宏改名导致缓存失效甚至复用旧管线，却无构建检查。</p>
+<p>多后端项目（Vulkan/Metal/DX12）应把“平台无关的渲染意图”放在上层：场景/材质/资源/帧图/Pass 描述、资源生命周期和 shader 参数；各后端实现 Device、Swapchain、CommandList、Pipeline、Descriptor、Barrier 等接口。着色器用统一源码/中间语言和工具链生成各平台代码，建立变体清单、编译缓存和测试矩阵；不要在业务层到处 <code>#ifdef VULKAN</code>。资源格式、坐标系、深度范围和裁剪范围差异要写进抽象边界和转换层。</p>
+<p>后端差异要可测试：同一场景在各 API 的参考截图/像素差异阈值、验证层/调试工具、硬件能力探测和 fallback；新特性只在部分后端实现时明确降级，不让上层以为都有。包体/编译时间会随变体增长，需要按平台裁剪和缓存。验收产出是一张后端接口/差异/测试矩阵；错误做法是把一个 API 的代码复制成三份、用宏在业务层到处判断，或只在一个显卡驱动上测试就宣布跨平台完成。</p>
 </div></article>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="plus" data-title="第 27 课 帧预算、加载期预编译与发布包检查"><div class="lesson-head"><h3 class="lesson-title">第 27 课 <span class="badge badge-plus">【进阶精通】</span> 帧预算、加载期预编译与发布包检查</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>发布优化要把管线预热、着色器缓存、纹理上传和场景加载纳入启动/切换预算</li><li>调试层、验证消息、额外格式和测试资产要在发行配置中裁剪</li><li>日志与崩溃信息要能标识 GPU、驱动、后端和场景</li></ol>
 <p><strong>实操</strong>：做一张加载预算与发行配置表，列预热项、缓存项、调试开关、包体变化和失败回退，至少指出一个应删除的测试资源。</p>
 <p><strong>常见误区</strong>：开发期流畅、发布后首次进战斗卡；验证层和调试标记虽关掉，未用着色器变体仍让包体膨胀。</p>
+<p>帧预算要按目标平台和帧率分配：60fps 每帧 16.7ms、30fps 33.3ms，但还要给系统/合成/输入留余量；把总预算拆成 GPU 图形、GPU 计算、CPU 逻辑、渲染提交、UI、音频和网络，按 pass/模块记录实际耗时，给 P95/P99 留余量。加载期预编译高频 PSO/着色器、压缩纹理和网格、流送大资源、异步编译/上传，避免首帧卡顿；发布包检查调试符号、未使用资源、超大纹理、shader 变体和平台格式。</p>
+<p>发布前在目标低端/中端/高端设备做冷启动、首次进入、战斗高峰、切场景、后台恢复和长时间稳定性测试，记录帧率/掉帧、内存、温度、加载时间和包体；把预算超支项列清单并明确是否阻断发布。错误做法是只报平均帧率、在顶配 PC 上验收、把 shader 全丢到运行时编译，或发布包含开发资产和未裁剪变体。验收产出是一张帧预算表、加载预算和发布检查清单，确保不是“开发机能跑”而是目标设备可交付。</p>
 </div></article>
 <article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="career" data-title="第 28 课 作品集：跨 API 最小渲染器与证据链"><div class="lesson-head"><h3 class="lesson-title">第 28 课 <span class="badge badge-career">【求职考证】</span> 作品集：跨 API 最小渲染器与证据链</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>作品不要求覆盖四套完整引擎，但应有一个真实可运行后端和清晰架构，最好再有一个第二后端共享抽象</li><li>证据包括帧图、抓帧、同步说明、性能基线、失败案例和未支持特性</li><li>代码可读性与诚实边界比 API 名词数量更重要</li></ol>
@@ -377,20 +417,20 @@ root.querySelector("#vkm_run-perf").addEventListener("click",function(){
 <div class="table-wrap"><table><thead><tr><th>维度</th><th>OpenGL ES</th><th>Vulkan</th><th>Metal</th><th>Direct3D 12</th><th>WebGPU</th></tr></thead><tbody><tr><td>状态与管线</td><td>驱动隐式管理多</td><td>PSO 显式</td><td>PSO 显式</td><td>PSO 显式</td><td>Pipeline 描述显式但由浏览器校验</td></tr><tr><td>命令提交</td><td>较直接</td><td>CommandBuffer + Queue</td><td>CommandBuffer + Queue</td><td>CommandList + Queue</td><td>CommandEncoder 提交</td></tr><tr><td>同步</td><td>驱动承担较多</td><td>Fence/Semaphore/Barrier</td><td>Fence/Event/Barrier</td><td>Fence/Event/Barrier</td><td>由实现映射，语义较受约束</td></tr><tr><td>内存</td><td>驱动主导</td><td>应用显式分配</td><td>应用/Metal 堆模型</td><td>应用显式堆/资源</td><td>浏览器托管更多</td></tr><tr><td>多线程录制</td><td>受上下文限制</td><td>命令池并行</td><td>Encoder 并行</td><td>CommandList 并行</td><td>前端编码器并行受限</td></tr><tr><td>平台</td><td>跨平台移动/桌面</td><td>跨平台原生</td><td>Apple 平台</td><td>Windows/Xbox</td><td>浏览器</td></tr><tr><td>排障</td><td>状态检查</td><td>Validation Layers</td><td>Metal Validation</td><td>Debug Layer</td><td>浏览器开发工具/校验</td></tr></tbody></table></div>
 <p>共同心智是“资源依赖—命令录制—提交执行—同步回收”，不要机械按名字翻译代码。</p>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-366" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-466" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>先画依赖再选原语：Fence 管 CPU 可见完成，Semaphore/Event 管提交或队列间等待，Barrier 管资源读写与阶段可见性，不能互相替代。</li><li>PSO 卡顿要提前裁剪变体并预热；全量编译会严重拉长启动时间。变体表必须有注册、淘汰和缓存失效规则。</li><li>移动端先盯 TBDR 的通道切换与 load/store，再谈合批；抓帧和验证层只看第一条根因，不要用全屏障掩盖错误。</li></ol>
-<h3 id="sec-7-372" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-7-472" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <blockquote class="callout">⚠️ 常见失误复盘：没等 Fence 就重建命令缓冲，漏了交换链 Semaphore，花屏后又在所有资源之间塞全屏障，最后性能和正确性一起崩。排查顺序是打开验证层锁定第一处非法状态，画清资源与队列依赖，再只补最小屏障并复测。</blockquote>
-<h3 id="sec-7-376" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-476" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Vulkan Validation Layers / Metal Validation / D3D12 Debug Layer（开发期查非法状态与同步）</li><li>RenderDoc、PIX 或平台 GPU 调试器（查看事件、管线、资源和障碍）</li><li>GPU 厂商官方性能工具（目标设备上的 GPU 时间、带宽与热降频信息）</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：能力查询 → 最小管线与命令 → 验证层零错误 → 抓帧画依赖 → 单变量同步/带宽优化 → 目标设备复测。</blockquote>
 <blockquote class="callout"><strong>合规与责任底线</strong>：图形 API 与驱动行为必须以对应版本规范、验证层和官方文档为准；调试工具、驱动 Beta 和显卡厂商工具只从官方渠道获取。不要抓取未授权商业游戏内容，不伪造 GPU 型号、帧时或带宽数据；移动端 GPU 行为要真机验证。</blockquote>
-<h3 id="sec-7-387" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-487" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>WebGPU</code></strong></td><td>WebGPU</td><td>WebGL 的现代升级版，兼顾 3D 渲染和浏览器计算</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>HDR</code></strong></td><td>High Dynamic Range</td><td>高动态范围：亮处不过曝、暗处有细节的画面标准</td></tr><tr><td><strong><code>FPS</code></strong></td><td>Frames Per Second</td><td>每秒画面帧数：越高越顺滑（常见 30/60/120 帧）</td></tr><tr><td><strong><code>GPU</code></strong></td><td>Graphics Processing Unit</td><td>图形处理器（显卡），专管画面渲染、视频编解码和 AI 并行计算</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
-<h3 id="sec-7-400" class="sub-h3">附：Vulkan / Metal / DirectX 12 核心概念横向对照表</h3>
+<h3 id="sec-7-500" class="sub-h3">附：Vulkan / Metal / DirectX 12 核心概念横向对照表</h3>
 <div class="table-wrap"><table><thead><tr><th>底层概念</th><th>Vulkan（跨平台）</th><th>DirectX 12（Windows/Xbox）</th><th>Metal（Apple 全家桶）</th><th>一句话大白话</th></tr></thead><tbody><tr><td><strong>GPU 逻辑设备</strong></td><td><code>VkDevice</code></td><td><code>ID3D12Device</code></td><td><code>MTLDevice</code></td><td>跟显卡打交道的总句柄，用来创建一切资源</td></tr><tr><td><strong>命令缓冲</strong></td><td><code>VkCommandBuffer</code></td><td><code>ID3D12GraphicsCommandList</code></td><td><code>MTLCommandBuffer</code></td><td>先在 CPU 把“要画什么”录成清单，再整批交给 GPU</td></tr><tr><td><strong>命令队列</strong></td><td><code>VkQueue</code></td><td><code>ID3D12CommandQueue</code></td><td><code>MTLCommandQueue</code></td><td>显卡接收并排队执行渲染/计算任务的工作线</td></tr><tr><td><strong>管线状态对象</strong></td><td><code>VkPipeline</code></td><td><code>ID3D12PipelineState</code></td><td><code>MTLRenderPipelineState</code></td><td>提前编译好的 Shader + 混合/深度配置，减少运行时卡顿</td></tr><tr><td><strong>资源屏障/同步</strong></td><td><code>VkImageMemoryBarrier</code></td><td><code>D3D12_RESOURCE_BARRIER</code></td><td>隐式跟踪 / <code>MTLFence</code></td><td>明确告诉 GPU“先写完贴图再读”，否则画面花屏闪烁</td></tr><tr><td><strong>着陆交换链</strong></td><td><code>VkSwapchainKHR</code></td><td><code>IDXGISwapChain</code></td><td><code>CAMetalLayer</code></td><td>双/三缓冲轮流显示画面，防撕裂</td></tr></tbody></table></div>
 <p><strong>现代底层图形 API 必查 3 个排障开关</strong>：① 开发期必开 Validation Layer（Vulkan）/ Debug Layer（DX12）/ Metal API Validation，90% 黑屏和闪退会直接报出违规行；② 使用 RenderDoc / PIX / Xcode GPU Frame Capture 逐 DrawCall 抓帧核对输入纹理与深度缓冲；③ 先测通“清屏纯色 → 三角形 → 贴图矩形 → 深度测试”，一次只加一个复杂度。</p>
-<h3 id="sec-7-414" class="sub-h3">精通级毕业验收项目与交付标准（现代显式图形 API：Vulkan / Metal / DX12 / WebGPU（28 课 + 2 附录））</h3>
+<h3 id="sec-7-514" class="sub-h3">精通级毕业验收项目与交付标准（现代显式图形 API：Vulkan / Metal / DX12 / WebGPU（28 课 + 2 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：完成一个渲染/Shader/联机同步演示并附帧耗时或丢包延迟测试对比数据。核心检验术语：<code>API</code>、<code>WebGPU</code>、<code>IDE</code>、<code>HDR</code>。</li><li><strong>安全与边界红线</strong>：严格做服务端权威校验防基础作弊，遵循跨端发布规范。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>开启图形校验层/抓帧工具无致命告警，弱网/高帧率下行为可预测</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>忽略 GPU 资源屏障或只在局域网 0 延迟测联机同步</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

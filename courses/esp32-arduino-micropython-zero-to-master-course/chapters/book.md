@@ -1,4 +1,4 @@
-# ESP32 零基础到精通：Arduino 与 MicroPython 双栈创客实战（32 课 + 3 附录）
+# ESP32 零基础到精通：Arduino 与 MicroPython 双栈创客实战（33 课 + 3 附录）
 
 
 > **电子电气与网络安全四条绝对红线（学前必读）**
@@ -12,7 +12,38 @@
 
 ### 第 1 课 `【零基础必修】` 课程全景、双栈学习路线与离线创客实验室
 
-很多人买回第一块 ESP32，刚通电不是电脑死活找不到串口，就是不小心把 5V 传感器怼上去，板子当场发烫冒烟。这门 32 课就是为了让你**先学会不烧板、再学会双栈通吃（Arduino C++ + MicroPython）**，最后亲手做出能放上书桌的桌面天气台与智能家居节点。
+很多人买回第一块 ESP32，刚通电不是电脑死活找不到串口，就是不小心把 5V 传感器怼上去，板子当场发烫冒烟。这门 33 课就是为了让你**先学会不烧板、再学会双栈通吃（Arduino C++ + MicroPython）**，最后亲手做出能放上书桌的桌面天气台与智能家居节点。
+
+#### 九步零基础通关表（1→9）
+
+按顺序补齐“元件 → 芯片 → 工具 → 语言 → GPIO → 无线 → 网络 → 后端入库 → Home Assistant”。不要先学 Spring Boot 再回头补 3.3V 接线，也不要把 Home Assistant 当成数据库后端。
+
+| 正确顺序 | 目标 | 本课位置 | 跨课补充 | 通过判据 |
+| --- | --- | --- | --- | --- |
+| 1 | 电阻、LED、传感器、电源与安全接线 | 第 1、3、4 课 | [电子电路与电工基础](../electronics-circuits-foundation/电子电路与电工基础_芯片单片机物联网无人机必修.html) | 能独立算出 LED 限流电阻，通电前会测 3V3 与 GND 不短路 |
+| 2 | 芯片、开发板与 GPIO 选型 | 第 2、7 课 | 本课附录 A | 能避开 Strapping、Flash/PSRAM 与 ADC2/Wi-Fi 冲突 |
+| 3 | Arduino IDE 2.x 安装、库与串口排错 | 第 5 课 | 本课第 5、23 课 | 能选对开发板与串口，稳定编译上传并看到 115200 日志 |
+| 4 | 嵌入式 C/C++ 最小语法 | 第 13 课 | [C 语言系统课](../c-zero-to-job/index.html)、[C++ 系统课](../cpp-zero-to-job/cpp_full_course.html) | 能解释 uint32_t、位掩码、char[]、指针、struct 与 volatile |
+| 5 | GPIO 输入输出与非阻塞状态机 | 第 6、8 课 | 第 14 课 | 短按只翻转一次 LED，长按 1.5 秒只触发一次日志 |
+| 6 | Wi-Fi 与 BLE 通信 | 第 16、19 课 | 第 20 课 | 2.4 GHz Wi-Fi 可自动重连；手机能通过 GATT 写入 0/1 控灯 |
+| 7 | HTTP 与 MQTT 网络通信 | 第 17、18 课 | 第 27 课 | 能携带 Token POST JSON，并用 MQTT LWT 显示在线/离线 |
+| 8 | ESP32 → Spring Boot → MySQL 入库 | 第 33 课 | [Spring Boot](../springboot-zero-to-job/SpringBoot从零到求职完整教程.html)、[MySQL](../mysql-zero-to-job/MySQL零基础到精通完整教程.html) | 串口收到 201，数据库中能查到同一 deviceId 与 sampleId |
+| 9 | Home Assistant 本地自动化 | 第 18 课 | [Home Assistant 全屋智能](../smarthome-ha-esphome-nodered-course/全屋智能与低代码IoT中枢_HomeAssistant_ESPHome_NodeRED与Matter实战教程.html) | HA 自动发现并控制灯开关实体，断外网仍能在局域网内控制 |
+
+#### 新手 50 元入门物料最小清单
+
+价格按下单时普通电商散件估算。家里已有 USB 充电头与数据线时，优先把预算留给开发板和传感器；不要购买来路不明的“兼容 5V 电源”，也不要省掉万用表。
+
+| 物料 | 最低可用规格 | 预算 | 用途与验收 |
+| --- | --- | ---: | --- |
+| 开发板 | ESP32-C3 SuperMini 或经典 ESP32 DevKit，已焊排针 | 10–15 元 | 能稳定枚举串口并烧录点灯程序 |
+| 面包板 | 400 孔或 830 孔 | 2–4 元 | 电源轨连续，插拔后不松脱 |
+| 杜邦线 | 公对公 40 根 + 公对母 40 根 | 3–5 元 | 蜂鸣档抽测 3 根均导通 |
+| 基础元件 | 5 mm LED、220Ω、10kΩ、轻触按键 | 3–5 元 | LED 串联电阻后亮度正常，按键可回读 LOW |
+| 温湿度传感器 | DHT22 3.3V 模块或 BME280 模块 | 10–15 元 | 连续读到合理温度与湿度，无 NaN |
+| USB-C 数据线 | 标明支持数据传输，短粗线 | 0–5 元 | 插上后设备管理器出现新 COM 口 |
+| 5V/2A USB 电源 | 已有合规充电头可计 0 元 | 0–8 元 | 单独给电机/灯带供电时电压稳定 |
+| 合计 | 约 30–57 元，按已有线材与当地价格控制在 50 元上下；另配合格万用表更稳妥 | 约 30–57 元 | 先跑通点灯、按键和 DHT22 三件事再扩充 |
 
 #### 最小可动手步骤（1-2-3）
 
@@ -83,7 +114,17 @@
 | ESP32-S2 | Xtensa LX7 单核 240 MHz | 仅 Wi-Fi 4（**无蓝牙**） | 原生 USB | 适合纯 Wi-Fi 小玩具、USB 键鼠模拟 | 不支持 BLE 蓝牙配网 |
 | ESP32-S3 | Xtensa LX7 双核 240 MHz + AI 向量 | Wi-Fi 4 + BLE 5.0 | 原生 USB（部分板双 C 口） | 算力强、内存大、适合彩屏/语音/桌面台 | 带 R8（8MB Octal PSRAM）时 GPIO35-37 被内部占用 |
 | ESP32-C3 | RISC-V 单核 160 MHz | Wi-Fi 4 + BLE 5.0 | 原生 USB | 极致小巧省钱、适合温湿度节点与插座 | GPIO 数量少；SuperMini 天线紧凑 |
-| ESP32-C6 | RISC-V HP+LP 双核 | Wi-Fi 6 + BLE 5.3 + Thread/Zigbee | 原生 USB | **全系无 ADC2 冲突**，面向 Matter 未来生态 | 部分冷门老 Arduino 库兼容略滞后 |
+| ESP32-C6 | RISC-V 高性能核 + 低功耗核 | Wi-Fi 6 + BLE 5.3 + Thread/Zigbee | 原生 USB | **全系无 ADC2 冲突**，面向 Matter 未来生态 | 部分冷门老 Arduino 库兼容略滞后 |
+
+| 型号 | Classic BT | BLE | Wi-Fi | 上电高危 Strapping | ADC2/Wi-Fi 冲突 | 选型结论 |
+| --- | --- | --- | --- | --- | --- | --- |
+| ESP32 经典款 | **支持**（`BluetoothSerial`） | BLE 4.2 | Wi-Fi 4，2.4 GHz | `GPIO0/2/5/12/15`，其中 `GPIO12` 上电拉高风险最高 | ADC2 与 Wi-Fi 共享资源 | 唯一可做 Classic BT；资料多，适合教学与老音箱项目 |
+| ESP32-S3 | **不支持** | BLE 5.0 | Wi-Fi 4，2.4 GHz | `GPIO0/3/45/46` | ADC2 与 Wi-Fi 冲突 | 屏幕、语音与 AI 原型首选；不能用 `BluetoothSerial` |
+| ESP32-C3 | **不支持** | BLE 5.0 | Wi-Fi 4，2.4 GHz | `GPIO2/8/9` | `GPIO5` 属 ADC2，开 Wi-Fi 时避开 | 体积小、成本低，适合温湿度节点与单路继电器 |
+| ESP32-C6 | **不支持** | BLE 5.3，另有 Thread/Zigbee | Wi-Fi 6，2.4 GHz 802.11ax | `GPIO8/9/15` | **无 ADC2**，模拟采样统一走 ADC1 | 面向 Matter/Thread；新项目先核对库与开发板支持 |
+
+- **一句话排除法**：S2 无蓝牙；S3/C3/C6 只有 BLE。需要经典蓝牙串口（例如连接仅支持 SPP 的老设备）时，只能选经典 ESP32。
+- **引脚边界**：上表用于设计前初筛，落板前仍须对照具体模组 datasheet 与开发板原理图；R8 Octal PSRAM、Flash 与原生 USB 占用脚不可挪作普通 GPIO。
 
 - **选板速配**：零基础第一块板选 **ESP32-S3（N8R8/N16R8）** 或经典款 DevKit V1；多节点温湿度小盒子选 **C3 / C6**；要连老式蓝牙音箱只能选 **经典款**。
 - **双 Type-C 口原理**：`COM / UART` 口连接独立 CH340/CP2102 芯片，程序崩溃也不易丢串口；`USB / OTG` 口直连原生 GPIO19/20，适合玩 USB 键鼠模拟。若原生口传不进代码，按住 `BOOT` 不放 → 短按 `RST/EN` → 松开 `BOOT` 即可强进下载模式。
@@ -217,6 +258,27 @@ lib_deps =
     adafruit/Adafruit SSD1306@^2.5.11
 ```
 
+#### 3. Arduino IDE 2.x 零基础分步实操（新增专项）
+
+1. 从 [Arduino IDE 官方下载页](https://www.arduino.cc/en/software) 下载当前 2.x 安装包。Windows 运行安装器并允许安装 USB 驱动；macOS 拖入 Applications；Linux 按官方 AppImage/压缩包说明启动。打开后看 `Help → About`，确认不是来路不明的“汉化绿色版”。
+2. 打开 `File → Preferences`，在 `Additional boards manager URLs` 填入乐鑫官方索引：`https://espressif.github.io/arduino-esp32/package_esp32_index.json`。该地址来自 [espressif/arduino-esp32 官方安装文档](https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html)，只填一次即可。
+3. 点击左侧 `Boards Manager`，搜索 `esp32`，安装 `esp32 by Espressif Systems` 的 3.x 稳定版。3.x 基于 ESP-IDF 5.x；旧教程里的 `ledcSetup()`、`ledcAttachPin()` 等 API 可能已被 `ledcAttach()` 替代，老库若只兼容 2.x，先看库的版本说明再决定降级。
+4. 点击左侧 `Library Manager`，分别安装 `DHT sensor library`（Adafruit）、`ArduinoJson`、`PubSubClient`。弹出依赖安装提示时一并确认；不要从网盘下载同名 ZIP 覆盖官方库。
+5. 插上开发板，`Tools → Board` 选择与丝印一致的板型（如 `ESP32S3 Dev Module`、`ESP32C3 Dev Module` 或 `ESP32 Dev Module`），再选 COM/ttyUSB 端口。S3/C3/C6 使用原生 USB 口却无日志时，把 `USB CDC On Boot` 设为 `Enabled`。
+6. 先点左上角“验证/编译”（对勾），看到 `Sketch uses ... bytes` 后再点“上传”（右箭头）。上传日志应出现 `Connecting...`、`Writing at 0x...` 和 `Hard resetting via RTS pin`；若卡在 `Connecting`，按住 `BOOT`，短按一次 `RST/EN`，再松开。
+7. 打开右上角放大镜进入串口监视器，波特率选 `115200`，行结束符选 `Newline`。再到 `Tools → Serial Plotter` 也能选 `115200`，串口按 `temp:25.4` 格式打印时可看到实时曲线；同一端口只能被一个监视窗口占用。
+
+**6 大高频上传报错速查表：**
+
+| 现象 | 根因 | 一步先做 | 验证 |
+| --- | --- | --- | --- |
+| `No serial data received` | 端口选错、波特率不对，或原生 USB 未开 CDC 日志 | 改到 115200，并检查 `USB CDC On Boot: Enabled` | 按一次 RST，串口出现启动日志 |
+| `Timed out waiting for packet header` | 板子未进入下载模式，`BOOT/GPIO0` 被外设拉偏 | 先拔掉 GPIO0/2/5/12/15 外设，再按住 BOOT 点按 RST | 上传日志继续进入 `Writing` |
+| COM 端口灰显或完全找不到 | 纯充电线、驱动未装、USB 口供电异常 | 换一根确定能传数据的短粗线并重新插拔 | 设备管理器/`ls /dev/cu.*` 出现新端口 |
+| `Compilation error: header not found` | 库没装、装错同名库，或 `#include` 大小写不符 | 在 Library Manager 安装题目要求的官方库并核对大小写 | 重新编译不再报找不到头文件 |
+| `Brownout detector was triggered` | Wi-Fi 发射或外设瞬间拉低供电，触发欠压保护 | 换短粗线并使用 5V/2A 电源，拔掉直连 3V3 的大负载 | 连续启动 3 次不再重启 |
+| `A fatal error occurred: Failed to connect` | 串口被占用、自动复位电路不配合或模块未进入下载模式 | 关闭 Thonny/PlatformIO Monitor，再按住 BOOT 点按 RST | Arduino IDE 显示写入进度并复位运行 |
+
 **三套环境高频报错急救卡：**
 
 - **报错 `A fatal error occurred: Failed to connect to ESP32: Wrong boot mode detected`**：说明板子没进下载模式。在终端开始打印 `Connecting........` 时，**按住 `BOOT` 键 2 秒**（必要时同时点按一下 `RST/EN` 键）再松开。
@@ -234,6 +296,25 @@ lib_deps =
 > - 不少 **ESP32-C3 SuperMini** 板载蓝灯在 **`GPIO8`**（低电平亮！输出 `0` 才亮）。
 > - 许多 **ESP32-S3 DevKitC** 板载的是 **WS2812 RGB 彩灯**（通常在 `GPIO48` 或 `GPIO38`），而不是普通单色灯。
 > 如果你不确定，最稳妥的方法是直接在面包板上用一个安全脚（如经典款 `GPIO18` / S3 的 `GPIO4` / C3 的 `GPIO10`）**串联 330Ω 电阻 + 一颗 5mm LED 长脚（正极）接电阻、短脚（负极）接 GND**。
+
+#### 短按/长按实验接线（第 8 课直接复用）
+
+| 支路 | 接法 | 原因 |
+| --- | --- | --- |
+| LED | `GPIO18 → 220Ω → LED 长脚`，LED 短脚接 `GND` | 限流保护 GPIO，220Ω 适合普通 5 mm LED |
+| 按键 | `GPIO19` 与 `GND` 之间接轻触按键 | 采用 `INPUT_PULLUP`，未按为 HIGH，按下为 LOW |
+| 上电自检 | 先拔 USB，用蜂鸣档确认 `3V3–GND` 不短路 | 避免面包板错排烧板 |
+
+先烧录下面最小读键程序确认接线：未按时串口只显示 `RELEASED`，按住时显示 `PRESSED`。确认无误后，第 8 课会复用这组接线接入完整的非阻塞短按/长按状态机。
+
+```cpp
+void setup() {
+  Serial.begin(115200);
+  pinMode(18, OUTPUT);
+  pinMode(19, INPUT_PULLUP);
+}
+void loop() { Serial.println(digitalRead(19) ? "RELEASED" : "PRESSED"); delay(100); }
+```
 
 #### 方案 A：Arduino C++（`setup` 与 `loop` 模型）
 
@@ -438,6 +519,71 @@ while True:
         print("按键触发 -> LED:", "ON" if led_state else "OFF")
     time.sleep_ms(10)
 ```
+
+#### 4. 非阻塞短按 / 长按 1.5 秒状态机（完整 Arduino 版）
+
+接线沿用第 6 课：`GPIO18 → 220Ω → LED 长脚`，短脚接 GND；按键一脚接 `GPIO19`、另一脚接 GND，软件开 `INPUT_PULLUP`。目标：短按松手时翻转 LED；按住满 1.5 秒只触发一次“配网/复位日志”，松手后不再误触发短按。
+
+```cpp
+const uint8_t BTN_PIN = 19;
+const uint8_t LED_PIN = 18;
+const uint32_t DEBOUNCE_MS = 30;
+const uint32_t LONG_PRESS_MS = 1500;
+
+bool ledOn = false;
+bool stableReading = HIGH;
+bool lastRaw = HIGH;
+bool longFired = false;
+uint32_t lastRawChangeMs = 0;
+uint32_t pressedAtMs = 0;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED_PIN, OUTPUT);
+  pinMode(BTN_PIN, INPUT_PULLUP);
+  digitalWrite(LED_PIN, LOW);
+  Serial.println("button_state_machine_ready");
+}
+
+void loop() {
+  const bool raw = digitalRead(BTN_PIN);
+  const uint32_t now = millis();
+
+  if (raw != lastRaw) {
+    lastRaw = raw;
+    lastRawChangeMs = now;
+  }
+  if ((uint32_t)(now - lastRawChangeMs) >= DEBOUNCE_MS && raw != stableReading) {
+    stableReading = raw;
+    if (stableReading == LOW) {
+      pressedAtMs = now;
+      longFired = false;
+      Serial.println("BTN_DOWN");
+    } else if (!longFired) {
+      ledOn = !ledOn;
+      digitalWrite(LED_PIN, ledOn ? HIGH : LOW);
+      Serial.printf("SHORT -> LED=%s\n", ledOn ? "ON" : "OFF");
+    }
+  }
+  if (stableReading == LOW && !longFired &&
+      (uint32_t)(now - pressedAtMs) >= LONG_PRESS_MS) {
+    longFired = true;
+    Serial.println("LONG_1500 -> 进入配网/复位日志（当前仅打印）");
+  }
+}
+```
+
+**预期串口输出：**
+
+```text
+button_state_machine_ready
+BTN_DOWN
+SHORT -> LED=ON
+BTN_DOWN
+LONG_1500 -> 进入配网/复位日志（当前仅打印）
+```
+
+短按只在“稳定松开且未触发长按”时翻转一次；长按在按住满 1.5 秒时立即触发一次，之后由 `longFired` 锁定到松手。全程没有 `delay()`，Wi-Fi、显示和 MQTT 任务仍能运行。
 
 | 细节要点 | Arduino C++ 写法 | MicroPython 写法 | 为什么重要 |
 | --- | --- | --- | --- |
@@ -821,6 +967,148 @@ while True:
 | 给家里做长期稳定的 MQTT 传感器 | Arduino C++ 或 ESP-IDF | 内存可控、断网重连与低功耗更稳 |
 | 写自动化测试脚本、给创客比赛快速出 Demo | MicroPython | 迭代速度快，代码简短清晰 |
 
+#### 零基础嵌入式 C/C++ 8 个必会最小语法单元
+
+**1. 固定宽度整数与 `millis()` 溢出**
+
+```cpp
+uint32_t lastSampleMs = 0;
+void maybeSample() {
+  uint32_t now = millis();
+  if ((uint32_t)(now - lastSampleMs) >= 2000u) {
+    lastSampleMs = now;
+    Serial.println("sample");
+  }
+}
+```
+
+`uint8_t` 是 0–255，`uint16_t` 是 0–65535，`uint32_t`/`int32_t` 是 32 位。`millis()` 约 49.7 天回绕一次，无符号“当前减上次”在回绕处仍能算出正确间隔；不要写 `now >= last + 2000`。
+
+**2. 位运算操作标志与掩码**
+
+```cpp
+enum : uint8_t {
+  FLAG_LED = 1u << 0,
+  FLAG_WIFI = 1u << 1,
+  FLAG_ALARM = 1u << 2
+};
+uint8_t flags = 0;
+flags |= FLAG_LED;
+flags &= (uint8_t)~FLAG_LED;
+bool alarm = (flags & FLAG_ALARM) != 0;
+```
+
+`1 << n` 只打开第 n 位，`&` 检查某位，`|` 置位，`^` 翻转；清位用 `flags &= ~mask`。不要把位掩码当布尔变量，也不要漏写 `!= 0`。
+
+**3. 固定数组与 `snprintf()`**
+
+```cpp
+char payload[64];
+int n = snprintf(payload, sizeof(payload), "{\"temp\":%.1f}", 25.4f);
+if (n > 0 && n < (int)sizeof(payload)) {
+  Serial.println(payload);
+} else {
+  Serial.println("buffer too small");
+}
+```
+
+`snprintf()` 会限制写入长度，并用返回值检查是否被截断；`String` 频繁拼接可能造成堆碎片，长期运行的固件优先使用固定 `char[]`。
+
+**4. `const`、指针与引用**
+
+```cpp
+void readSensor(float* temp, float* hum) {
+  if (temp == nullptr || hum == nullptr) return;
+  *temp = 25.4f;
+  *hum = 56.0f;
+}
+float t = 0;
+float h = 0;
+readSensor(&t, &h);
+```
+
+传入地址后用 `*temp` 写回；只读形参写成 `const float*`。C++ 引用写法是 `float& temp`，调用更短，但嵌入式库常要求显式指针。任何指针先判空再解引用。
+
+**5. `struct` 打包一帧采样**
+
+```cpp
+struct SensorData {
+  uint32_t atMs;
+  float tempC;
+  float humidity;
+};
+SensorData takeSample() {
+  return {millis(), 25.4f, 56.0f};
+}
+```
+
+一帧数据作为整体传递，字段名和单位固定；构造后立即打印 `atMs/tempC/humidity` 验证字段没有串位。
+
+**6. `setup()` 与 `loop()` 生命周期**
+
+```cpp
+bool ready = false;
+void setup() {
+  Serial.begin(115200);
+  ready = true;
+}
+void loop() {
+  if (!ready) return;
+  // 这里放非阻塞采样；不要写 while(1) 或长 delay()
+}
+```
+
+`setup()` 只做一次初始化和自检，`loop()` 反复运行。初始化失败时保留错误日志并让 `loop()` 安全退出当前轮，别用死循环占住看门狗。
+
+**7. 轻量头文件与 `class`**
+
+`config.h`：
+
+```cpp
+#pragma once
+constexpr uint8_t LED_PIN = 18;
+```
+
+`sensor_reader.h`：
+
+```cpp
+#pragma once
+bool readDht(float* temp, float* hum);
+```
+
+`main.ino`：
+
+```cpp
+#include "config.h"
+#include "sensor_reader.h"
+class LedLamp { uint8_t pin; public:
+  explicit LedLamp(uint8_t p):pin(p){pinMode(pin,OUTPUT);}
+  void on(){digitalWrite(pin,HIGH);} void off(){digitalWrite(pin,LOW);} };
+LedLamp lamp(LED_PIN);
+```
+
+三块合计 10 行：头文件只放常量与函数声明，函数体和轻量类放主文件或 `.cpp`；一个类只负责一件事，不要把 Wi-Fi、传感器和业务逻辑塞进一个类。
+
+**8. `constexpr` 与 `volatile`**
+
+```cpp
+constexpr uint32_t SAMPLE_MS = 2000;
+volatile bool buttonIrq = false;
+void IRAM_ATTR onButton() {
+  buttonIrq = true;
+}
+void loop() {
+  if (buttonIrq) {
+    buttonIrq = false;
+    Serial.println("button");
+  }
+}
+```
+
+`constexpr` 在编译期确定常量；中断和主循环共享的标志要加 `volatile`，但它不保证多字节原子性，计数器应使用 `portMUX_TYPE` 或 `std::atomic` 保护。
+
+**系统课延伸（只读互链）**：指针、数组、结构体和内存模型继续看 [C 语言零基础到求职](../c-zero-to-job/index.html)；类、引用、模板、RAII 与标准库继续看 [C++ 零基础到求职](../cpp-zero-to-job/cpp_full_course.html)。回到本课只需记住：能让类型、位宽与对象生命周期可见，再去谈协议与框架。
+
 **本课自检目标**：试着把第 11 课的任意一小段 Arduino 代码口头“翻译”成 MicroPython，并能说出至少 3 个什么时候该切回 C++ 的硬理由。
 
 ## 阶段三：非阻塞架构、无线联网与智能家居闭环（第 14–20 课）
@@ -982,10 +1270,18 @@ WIFI_PASSWORD = "你的WiFi密码"
 MQTT_HOST = "192.168.1.100"
 ```
 
+真正的 `secrets.h` / `secrets.py` 留在本机，仓库只提交不含真实值的 `secrets.example.h`，并在项目根目录的 `.gitignore` 至少写入：
+
+```gitignore
+secrets.h
+secrets.py
+.pio/
+```
+
 
 #### 2. 为什么家里的设备有时断电后连不上 Wi-Fi？
 
-常见坑点有两个：① **ESP32 只支持 2.4 GHz Wi-Fi（不支持 5 GHz！）**，路由器开了“双频合一”有时会导致握手失败；② 路由器重启比 ESP32 慢，ESP32 上电 3 秒连不上就放弃不再重试。
+常见坑点有两个：① **经典 ESP32、S3、C3、C6 都只支持 2.4 GHz 频段（不支持 5 GHz）**，其中 C6 是 2.4 GHz Wi-Fi 6（802.11ax）；路由器开了“双频合一”有时会导致握手失败；② 路由器重启比 ESP32 慢，ESP32 上电 3 秒连不上就放弃不再重试。
 
 正确的做法是：**带超时 + 指数退避的自动重连循环**（例如 1s → 2s → 4s → 8s → 最大 30s 重试一次，既不疯狂轰炸路由器，也能在路由器恢复后自己上线）。
 
@@ -1010,6 +1306,27 @@ def connect_wifi(timeout_s=20):
     ip = wlan.ifconfig()[0]
     print("Wi-Fi 已连接，IP:", ip)
     return ip
+```
+
+Arduino 端同样把 `STA`（Station，客户端模式）重连做成非阻塞状态机，不要在 `loop()` 里用 `while (!WiFi.isConnected())` 卡死：
+
+```cpp
+#include <WiFi.h>
+#include "secrets.h"
+
+uint32_t nextWifiTryMs = 0;
+uint32_t backoffMs = 1000;
+
+void keepWifiOnline() {
+  if (WiFi.status() == WL_CONNECTED) { backoffMs = 1000; return; }
+  const uint32_t now = millis();
+  if ((int32_t)(now - nextWifiTryMs) < 0) return;
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  nextWifiTryMs = now + backoffMs;
+  backoffMs = min(backoffMs * 2, 30000UL);
+  Serial.println("Wi-Fi 重连中...");
+}
 ```
 
 
@@ -1083,10 +1400,95 @@ void parseWeatherJson(const char* payload) {
 }
 ```
 
+#### 3. HTTPS GET 拉天气：校验证书并按需解析
+
+下面的例子请求免 API Key 的 Open-Meteo 当前天气。把 `WEATHER_ROOT_CA` 从本机信任库导出为 `api.open-meteo.com` 的 PEM 根证书并放进本机 `secrets.h`；不要把生产代码写成 `setInsecure()`。
+
+```cpp
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
+#include <ArduinoJson.h>
+#include "secrets.h"  // const char WEATHER_ROOT_CA[] = "-----BEGIN CERTIFICATE...";
+
+void fetchWeather() {
+  WiFiClientSecure tls;
+  tls.setCACert(WEATHER_ROOT_CA);
+  HTTPClient http;
+  const char* url = "https://api.open-meteo.com/v1/forecast"
+    "?latitude=22.54&longitude=114.06&current=temperature_2m,relative_humidity_2m";
+  if (!http.begin(tls, url)) return;
+  const int code = http.GET();
+  JsonDocument filter;
+  filter["current"]["temperature_2m"] = true;
+  filter["current"]["relative_humidity_2m"] = true;
+  JsonDocument doc;
+  if (code == HTTP_CODE_OK &&
+      deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter))
+        == DeserializationError::Ok) {
+    Serial.printf("temp=%.1fC humidity=%d%%\n",
+      doc["current"]["temperature_2m"] | 0.0f,
+      doc["current"]["relative_humidity_2m"] | 0);
+  }
+  http.end();
+}
+```
+
+`HTTP_CODE_OK` 表示 HTTP 200；TLS 握手、证书校验或 JSON 解析失败时不会打印天气值。经纬度示例为深圳，换成你所在地即可。
+
+#### 4. 从“拉天气”切换到“上报遥测”：HTTP POST JSON
+
+传感器节点需要把自己的采样送到后端。下面这段以局域网 Spring Boot 为例：请求头必须带 `Content-Type: application/json` 与 `X-Device-Token`，`API_BASE_URL`、`DEVICE_ID`、`DEVICE_TOKEN` 都从 `secrets.h` 读取。ESP32 的 `API_BASE_URL` 必须填电脑的局域网地址（如 `http://192.168.1.50:8080`），绝不能填 `127.0.0.1` 或 `localhost`，因为那是 ESP32 自己。
+
+```cpp
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <ArduinoJson.h>
+#include <esp_system.h>
+#include "secrets.h"
+
+uint32_t nextPostMs = 0;
+uint32_t retryDelayMs = 5000;
+
+void postTelemetry() {
+  if (WiFi.status() != WL_CONNECTED) return;
+  if ((int32_t)(millis() - nextPostMs) < 0) return;
+  char sampleId[40];
+  snprintf(sampleId, sizeof(sampleId), "%08lx-%08lx",
+           (unsigned long)millis(), (unsigned long)esp_random());
+  JsonDocument doc;
+  doc["deviceId"] = DEVICE_ID;
+  doc["sampleId"] = sampleId;
+  doc["tempC"] = 25.4;
+  doc["humidity"] = 56.0;
+  doc["rssi"] = WiFi.RSSI();
+  String body;
+  serializeJson(doc, body);
+
+  HTTPClient http;
+  http.setConnectTimeout(2500);
+  http.setTimeout(3500);
+  http.begin(String(API_BASE_URL) + "/api/v1/telemetry");
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("X-Device-Token", DEVICE_TOKEN);
+  int code = http.POST(body);
+  if (code == 200 || code == 201) {
+    nextPostMs = millis() + 10000UL;
+    retryDelayMs = 5000;
+  } else {
+    nextPostMs = millis() + retryDelayMs;
+    retryDelayMs = min(retryDelayMs * 2, 300000UL);
+  }
+  Serial.printf("POST %d %s\n", code, http.getString().c_str());
+  http.end();
+}
+```
+
+成功时串口出现 `POST 201 {"ok":true,...}`；失败（超时、DNS、非 200/201）不立刻重试，而是按 5s→10s→20s…最大 300s 退避。`401` 先查 Token 与头名，`400` 先查字段名、类型与范围；不要把真实 Token 写进串口日志或截图。
+
 
 > **防内存爆表提醒**：天气接口返回整坨 JSON 时可能高达几十 KB。在 Arduino 里可以用 **`ArduinoJson` 的 `Filter` 过滤功能**只挑出 `temp`、`weather` 等 3 个字段；在 MicroPython 里调用完 `urequests.get()` 务必 **`res.close()`** 并适时执行 `gc.collect()`，否则跑半小时就会报 `MemoryError`。
 
-**本课自检目标**：成功打印出精准的北京时间（误差 < 1 秒），并用本地示例 JSON 或授权测试接口跑通解析逻辑，确保不泄漏任何 API Key。
+**本课自检目标**：成功打印出精准的北京时间（误差 < 1 秒），用本地示例 JSON 跑通解析，并在授权测试接口收到一次带 `X-Device-Token` 的 JSON POST；失败时确认退避时间在增长，且日志没有泄漏 Token。
 
 ### 第 18 课 `【核心必学】` MQTT 接入 Home Assistant 智能家居：双向控制与自动发现
 
@@ -1098,10 +1500,12 @@ void parseWeatherJson(const char* payload) {
 
 | 方向 | 推荐 Topic 示例 | Payload 格式 | 作用说明 |
 | --- | --- | --- | --- |
-| ESP32 上报传感器 | `home/desk_node/state` | `{"temp":25.3,"humi":54}` | 定时或变化超过阈值时发布 |
-| HA 下发开关指令 | `home/desk_node/led/set` | `ON` / `OFF` | 手机点按钮，ESP32 立即响应并回传状态 |
-| 在线状态（LWT 遗嘱） | `home/desk_node/availability` | `online` / `offline` | **断电掉线时 Broker 自动替它广播 offline！** |
-| HA MQTT 自动发现 | `homeassistant/sensor/desk_temp/config` | 含 `unique_id`、`state_topic` 的 JSON | 发一次保留消息，HA 页面**自动多出温度卡片** |
+| ESP32 上报传感器 | `home/office/desk_node/state` | `{"temp_c":25.3,"humidity":54}` | 按 `home/<room>/<device>/state` 发布，房间与控制对象可定位 |
+| HA 下发开关指令 | `home/office/desk_node/cmd` | `ON` / `OFF` | 设备只订阅自己的 `.../cmd`，执行后用 `state` 回报真实状态 |
+| 在线状态（LWT 遗嘱） | `home/office/desk_node/status` | `online` / `offline` | 连接时注册 LWT；异常掉线由 Broker 发布 `offline` |
+| HA MQTT 自动发现 | `homeassistant/switch/desk_node_led/config` | 含 `unique_id`、`state_topic`、`command_topic`、`device` 的 JSON | 发一次 Retained 消息，HA 自动生成灯开关实体与设备 |
+
+主题统一采用 `home/<room>/<device>/state|cmd|status`；命令主题不要用 Retained，状态和发现报文可用 Retained。共享 Broker 时用 ACL 限制每台设备只能读写自己的主题。
 
 #### 2. Arduino C++ 关键骨架（基于 `PubSubClient`）
 
@@ -1120,11 +1524,12 @@ void onMqttMessage(char* topic, byte* payload, unsigned int len) {
   for (unsigned int i = 0; i < len; i++) msg += (char)payload[i];
   Serial.printf("收到指令 [%s] -> %s\n", topic, msg.c_str());
 
-  if (String(topic) == "home/desk_node/led/set") {
+  if (String(topic) == "home/office/desk_node/cmd") {
+    if (msg != "ON" && msg != "OFF") return;
     bool on = (msg == "ON");
     digitalWrite(LED_PIN, on ? HIGH : LOW);
     // 执行完立刻回报真实状态，避免手机开关显示与硬件不同步
-    mqtt.publish("home/desk_node/led/state", on ? "ON" : "OFF", true);
+    mqtt.publish("home/office/desk_node/state", on ? "ON" : "OFF", true);
   }
 }
 
@@ -1133,41 +1538,86 @@ void ensureMqtt() {
   String clientId = "esp32-desk-" + String((uint32_t)ESP.getEfuseMac(), HEX);
   // 最后一个参数配置 LWT 遗嘱消息
   if (mqtt.connect(clientId.c_str(), MQTT_USER, MQTT_PASS,
-                   "home/desk_node/availability", 0, true, "offline")) {
-    mqtt.publish("home/desk_node/availability", "online", true);
-    mqtt.subscribe("home/desk_node/led/set");
+                   "home/office/desk_node/status", 0, true, "offline")) {
+    mqtt.publish("home/office/desk_node/status", "online", true);
+    mqtt.subscribe("home/office/desk_node/cmd");
     Serial.println("MQTT 已连接并订阅控制主题");
   }
+}
+```
+
+**Broker 连接状态 `rc` 排查表（`mqtt.state()`）：**
+
+| `rc` / state | 含义 | 先查什么 |
+| ---: | --- | --- |
+| `-2` | TCP 连接失败 | Broker 局域网 IP、端口、ESP32 是否与电脑同网段、路由器隔离/防火墙 |
+| `-4` | 连接或读写超时 | Broker 是否卡死、Wi-Fi 信号、端口是否填成了 8883 却仍用明文 `WiFiClient` |
+| `-3` | 连接已丢失 | Keepalive、路由器掉线、客户端 ID 冲突或 Broker 主动断开 |
+| `2` | Client ID 被拒绝 | 两台设备用了同一个 `clientId` |
+| `4` | 用户名或密码错误 | `MQTT_USER`/`MQTT_PASS` 与 Mosquitto 密码文件是否一致 |
+| `5` | 未授权 | ACL 没允许该用户发布/订阅这个 `home/.../<device>/...` 主题 |
+
+生产远程链路使用 TLS：把下面的明文客户端替换成 `WiFiClientSecure`，加载 Broker 根证书并连接 `8883`。CA 证书不是私钥，可以随固件发布；用户名、密码与设备 Token 仍放 `secrets.h`。`1883` 只用于隔离的局域网测试，禁止映射到公网。
+
+```cpp
+#include <WiFiClientSecure.h>
+WiFiClientSecure tlsClient;
+PubSubClient mqtt(tlsClient);
+void setupMqttTls() {
+  tlsClient.setCACert(BROKER_ROOT_CA);
+  mqtt.setServer(MQTT_HOST, 8883);
 }
 ```
 
 
 #### 3. 接入 Home Assistant 的黄金技巧：MQTT 自动发现（Discovery）
 
-只要往 `homeassistant/sensor/desk_temp/config` 发布一条带 `retain=true`（保留标志）的 JSON，无需手动改 HA 的 `configuration.yaml`，打开 HA 仪表盘就能直接看到传感器实体：
+只要往 `homeassistant/switch/desk_node_led/config` 发布一条带 `retain=true`（保留标志）的 JSON，无需手动改 HA 的 `configuration.yaml`，HA 会创建灯开关实体和对应设备。下面这份 JSON 可用 `json.loads()` 校验，状态、命令与可用性主题和上面的 C++ 示例逐字符一致：
 
 ```json
 {
-  "name": "桌面温度",
-  "unique_id": "esp32_desk_temp_01",
-  "state_topic": "home/desk_node/state",
-  "availability_topic": "home/desk_node/availability",
-  "unit_of_measurement": "°C",
-  "device_class": "temperature",
-  "value_template": "{{ value_json.temp }}"
+  "name": "书桌灯",
+  "unique_id": "desk_node_led_001",
+  "state_topic": "home/office/desk_node/state",
+  "command_topic": "home/office/desk_node/cmd",
+  "payload_on": "ON",
+  "payload_off": "OFF",
+  "state_on": "ON",
+  "state_off": "OFF",
+  "availability": [
+    {
+      "topic": "home/office/desk_node/status",
+      "payload_available": "online",
+      "payload_not_available": "offline"
+    }
+  ],
+  "device": {
+    "identifiers": ["desk-node-001"],
+    "name": "书桌控制节点",
+    "manufacturer": "DIY",
+    "model": "ESP32"
+  }
 }
 ```
+
+在 MQTTX 中把该 JSON 发布到发现主题并勾选 Retain；随后向 `home/office/desk_node/status` 发 `online`，向 `home/office/desk_node/state` 发 `ON`（也勾 Retain）。实测验收顺序：
+
+1. HA 已在 `设置 → 设备与服务 → MQTT` 连上同一 Broker，且 MQTT 集成已加载。
+2. 发布发现报文后，在 `设置 → 设备与服务 → MQTT → 设备` 找到“书桌控制节点”。
+3. 打开实体页看到“书桌灯”，状态为“开”，可用性为在线；在 HA 点关灯，观察 ESP32 串口收到 `OFF` 并向 `state` 回报。
+4. 手动向 `home/office/desk_node/status` 发 `offline`，实体应在短时间内显示不可用；再发 `online` 恢复。
+5. 验收失败时依次核对：发现主题前缀是否 `homeassistant`、JSON 是否被截断、`state_topic/command_topic` 是否逐字符一致、Broker 是否允许该用户读写这些主题。
 
 
 > **安全边界提示**：局域网 Broker 也要设置**用户名与强密码**，切勿直接把 `1883` 明文端口映射到公网！如需远程控制，应使用 WireGuard/Tailscale 组网或经反向代理/TLS（`8883`）保护。
 
-**本课自检目标**：在本地 Mosquitto Broker（或 MQTTX 调试工具）中观察到 ESP32 发布温湿度 JSON，并从电脑端向 `home/desk_node/led/set` 发一条 `ON` 消息成功点亮板载/外接 LED。
+**本课自检目标**：在本地 Mosquitto Broker（或 MQTTX 调试工具）中观察到 ESP32 发布温湿度 JSON，从电脑端向 `home/office/desk_node/cmd` 发 `ON` 点亮 LED，并完成一次 Retained 自动发现与 `offline/online` 可用性切换。
 
 ### 第 19 课 `【进阶精通】` BLE 蓝牙低功耗广播与控制：手机直连传感器与控灯
 
 没有路由器、没有 Wi-Fi 的户外露营地，怎么让手机直接读取 ESP32 温湿度或发指令开关灯？答案就是 **BLE（蓝牙低功耗）**。记住：**ESP32 经典款、S3、C3、C6 都支持 BLE（S2 不支持蓝牙）**；
 
-并且新一代芯片（S3/C3/C6）**没有经典蓝牙**，手机端要使用 **`nRF Connect` / `LightBlue`** 这类 BLE 调试 App 连接，而不是在系统设置“蓝牙配对列表”里硬连。
+并且新一代芯片（S3/C3/C6）**没有经典蓝牙**；只有经典 ESP32 支持 `BluetoothSerial` / SPP。手机端控制 BLE 要使用 **`nRF Connect` / `LightBlue`** 这类 BLE 调试 App，而不是在系统设置“蓝牙配对列表”里硬连。
 
 #### 1. 理解 BLE 的“四层俄罗斯套娃”
 
@@ -1188,13 +1638,14 @@ void ensureMqtt() {
 const int LED_PIN = 18;
 
 class LedCallbacks : public NimBLECharacteristicCallbacks {
-  void onWrite(NimBLECharacteristic* pChar) {
-    std::string val = pChar->getValue();
-    if (!val.empty()) {
-      bool on = (val[0] == '1' || val[0] == 1);
-      digitalWrite(LED_PIN, on ? HIGH : LOW);
-      Serial.printf("BLE 收到控灯指令: %s\n", on ? "ON" : "OFF");
-    }
+  void onWrite(NimBLECharacteristic* pChar, NimBLEConnInfo& connInfo) override {
+    auto raw = pChar->getValue();
+    if (raw.size() == 0) return;
+    const uint8_t v = raw[0];
+    if (v != 0x00 && v != 0x01 && v != '0' && v != '1') return;
+    const bool on = (v == 0x01 || v == '1');
+    digitalWrite(LED_PIN, on ? HIGH : LOW);
+    Serial.printf("BLE 收到控灯指令: %s\n", on ? "ON" : "OFF");
   }
 };
 
@@ -1216,6 +1667,17 @@ void setup() {
 
 void loop() { delay(100); }
 ```
+
+#### 3. BLE GATT + nRF Connect 实测步骤（NimBLE-Arduino 2.x）
+
+上面的回调签名按 `NimBLE-Arduino 2.x` 编写；若旧项目锁在 1.x，按该版本官方示例核对 `onWrite` 参数，不要只复制旧教程代码。上传前确认 `#include <NimBLEDevice.h>` 无红线，串口出现 `BLE 广播已启动`。
+
+1. 在 Arduino IDE 的 Library Manager 安装 `NimBLE-Arduino`，确认版本为 2.x；把 `LED_PIN` 改为你实际接线且带 220Ω 的 GPIO。
+2. 手机安装 Nordic Semiconductor 的 `nRF Connect`（或 LightBlue），打开蓝牙与定位权限；系统“设置→蓝牙”里不要先配对，回 App 点 `Scan`。
+3. 在设备列表找到 `ESP32-Maker-BLE` 并连接，展开 Service `6e400001-b5a3-f393-e0a9-e50e24dcca9e`。
+4. 点开 Characteristic `6e400002-...`，选择 `Write`；用 Byte Array 写 `01` 开灯、写 `00` 关灯（代码也兼容 UTF-8 字符 `1`/`0`）。若只显示 Read，确认工程已把 `READ | WRITE` 属性编译进去并重新上传。
+5. 看串口是否打印 `BLE 收到控灯指令: ON` / `OFF`，同时外接 LED 状态翻转；若 LED 不亮，先量 GPIO 与 GND、再确认 LED 长脚经 220Ω 接 GPIO。
+6. 验收：断开手机后重新扫描，仍能发现设备；连续写 3 次 `01/00/01`，串口恰好打印 3 次，LED 最终为 ON。S3/C3/C6 工程里不应出现 `BluetoothSerial`。
 
 
 | 无线方案对比 | Wi-Fi | BLE | ESP-NOW（下一课） |
@@ -1896,6 +2358,434 @@ Strapping 引脚是芯片上电/复位即刻被硬件采样以决定启动模式
 
 **本课自检目标**：合上参考答案，尝试用自己的话向朋友讲解上述任意 5 道面试题；每道题控制在 45–60 秒内，先讲结论，再补一个你亲手踩过的真实排查案例，表达力立刻高出同龄人一截。
 
+## 阶段六：设备数据上云与业务系统闭环（第 33 课）
+
+### 第 33 课 `【核心必学】` 核心实战：连接 Spring Boot 3.x 与 MySQL 8.x：ESP32 温湿度上报入库、查询与远程下发全链路
+
+本课目标：把 ESP32 的温湿度、RSSI 和采样编号送到 Spring Boot，再由服务端写入 MySQL。最小闭环是 `ESP32 → HTTP POST JSON → Spring Boot 校验/鉴权 → MySQL`；需要多设备双向通信时，可把 MQTT 作为第二个入口，但两个入口必须复用同一套校验和入库逻辑。
+
+#### 1. 架构选型：应用负责入库，ESP32 禁止直连 MySQL
+
+| 路线 | 链路 | 适合场景 | 主要代价与边界 |
+| --- | --- | --- | --- |
+| HTTP POST 入门线 | ESP32 → `POST /api/v1/telemetry` → Spring Boot → MySQL | 低频分钟级采样、课堂联调、需要立即返回 201/400/401 | 设备要自己重试；服务端要限制频率和请求体大小 |
+| MQTT 双入口线 | ESP32 → Mosquitto/EMQX（TLS）→ Spring Boot 订阅 → MySQL | 多设备、断网重连、远程命令与状态回报 | 要维护 Broker、设备身份/ACL、订阅幂等与积压 |
+| 禁止的直连线 | ESP32 → MySQL `3306` | 仅存在于错误教程 | 数据库账号进固件、协议栈重、连接池被设备耗尽、3306 暴露即高危 |
+
+请求链路：
+
+```text
+ESP32 温湿度节点
+   │  HTTP POST JSON + X-Device-Token（局域网 8080）
+   ▼
+Spring Boot Controller ── SHA-256 常量时间比对 ──► JdbcTemplate 参数化 SQL
+   │                                                   │
+   └────────────── GET /latest?deviceId=desk-node-001 ─┘
+                                                       ▼
+                                             MySQL 8.x（只给应用侧访问）
+```
+
+**关键边界**：ESP32 与电脑不在同一台设备上，`API_BASE_URL` 必须写电脑的局域网 IP（如 `http://192.168.1.50:8080`）；`127.0.0.1`、`localhost` 只代表“当前这台设备自己”。MySQL 的 `3306` 只对本机或受信任应用私网开放，绝不映射公网。
+
+#### 2. MySQL 8.x：建库、台账、遥测表与联合索引
+
+以下 SQL 面向 MySQL 8.4 LTS（8.x 语法兼容，具体补丁以 [MySQL 8.4 官方手册](https://dev.mysql.com/doc/refman/8.4/en/) 为准）。先创建数据库和两个表；`token_hash` 只保存 Token 的 SHA-256 摘要，不保存明文 Token。
+
+```sql
+CREATE DATABASE IF NOT EXISTS iot_demo
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+USE iot_demo;
+
+-- 设备台账：一台设备一行，token_hash 是 BINARY(32)
+CREATE TABLE IF NOT EXISTS iot_device (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  device_id VARCHAR(64) NOT NULL,
+  token_hash BINARY(32) NOT NULL,
+  display_name VARCHAR(100) NOT NULL,
+  enabled TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_device_id (device_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- 遥测表：sample_id 让 HTTP 重试可幂等去重
+CREATE TABLE IF NOT EXISTS iot_telemetry (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  device_id VARCHAR(64) NOT NULL,
+  sample_id CHAR(36) NOT NULL,
+  temp_c DECIMAL(6,2) NOT NULL,
+  humidity DECIMAL(5,2) NOT NULL,
+  rssi SMALLINT NOT NULL,
+  reported_at TIMESTAMP(3) NOT NULL,
+  received_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_device_sample (device_id, sample_id),
+  KEY idx_device_time (device_id, reported_at),
+  CONSTRAINT fk_telemetry_device FOREIGN KEY (device_id)
+    REFERENCES iot_device (device_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+```
+
+创建设备与最小权限账号（把两个占位符替换为你自己随机生成的值，命令不要提交到仓库）：
+
+```sql
+INSERT INTO iot_device (device_id, token_hash, display_name)
+VALUES ('desk-node-001', UNHEX(SHA2('REPLACE_WITH_RANDOM_DEVICE_TOKEN', 256)), '书桌节点');
+
+CREATE USER IF NOT EXISTS 'iot_app'@'127.0.0.1'
+  IDENTIFIED BY 'REPLACE_WITH_STRONG_DB_PASSWORD';
+GRANT SELECT, INSERT, UPDATE ON iot_demo.* TO 'iot_app'@'127.0.0.1';
+```
+
+`idx_device_time` 服务 `WHERE device_id=? ORDER BY reported_at DESC` 的最近记录查询；`uk_device_sample` 让设备重发同一 `sampleId` 时不重复插入。单表达到千万行或索引明显膨胀时，再评估按时间分区，或迁移到 TimescaleDB/TDengine；不要一开始就为几十条教学数据上时序集群。
+
+#### 3. Spring Boot 3.x 骨架与外部化配置
+
+以下骨架使用 JDK 21 LTS 与 Spring Boot 3.5.16（3.x 示例基线；若 [spring.io](https://spring.io/projects/spring-boot) 已发布更新的 3.x 补丁或 4.x 版本，以官方版本说明和迁移指南为准，不要凭旧博客改版本号）。如果只需 HTTP 单入口，不装 MQTT 依赖也能跑通。
+
+```xml
+<!-- pom.xml 的核心片段 -->
+<parent>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-parent</artifactId>
+  <version>3.5.16</version>
+</parent>
+<properties><java.version>21</java.version></properties>
+<dependencies>
+  <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
+  <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-validation</artifactId></dependency>
+  <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-jdbc</artifactId></dependency>
+  <dependency><groupId>com.mysql</groupId><artifactId>mysql-connector-j</artifactId><scope>runtime</scope></dependency>
+  <!-- 可选：MQTT 双入口时再加 spring-boot-starter-integration 与 spring-integration-mqtt -->
+</dependencies>
+```
+
+`src/main/resources/application.yml` 只引用环境变量，数据库密码和 Token 不进仓库：
+
+```yaml
+server:
+  port: 8080
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 3000
+  jackson:
+    time-zone: UTC
+```
+
+`DB_URL` 示例（仅 Spring Boot 连本机 MySQL 时使用 `127.0.0.1:3306`；ESP32 不填这个地址）：
+
+```text
+jdbc:mysql://127.0.0.1:3306/iot_demo?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+```
+
+#### 4. Spring Boot 完整核心类：校验、常量时间 Token、参数化入库
+
+目录建议：`src/main/java/com/example/iot/` 下放 `IotApplication`、`TelemetryRequest`、`TelemetryRepository`、`TelemetryController`。入口类只需：
+
+```java
+@SpringBootApplication
+public class IotApplication {
+  public static void main(String[] args) {
+    SpringApplication.run(IotApplication.class, args);
+  }
+}
+```
+
+`TelemetryRequest.java`：使用 `record` 和 Bean Validation，限制字段长度、范围和类型：
+
+```java
+package com.example.iot;
+
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+
+public record TelemetryRequest(
+  @NotBlank @Size(max = 64) String deviceId,
+  @NotBlank @Size(max = 36) String sampleId,
+  @NotNull @DecimalMin("-40.0") @DecimalMax("85.0") BigDecimal tempC,
+  @NotNull @DecimalMin("0.0") @DecimalMax("100.0") BigDecimal humidity,
+  @NotNull @Min(-127) @Max(20) Integer rssi
+) {}
+```
+
+`TelemetryRepository.java`：所有值都用 `?` 绑定，禁止把 `deviceId` 或数字拼进 SQL；`sampleId` 唯一键让重试不重复入库：
+
+```java
+package com.example.iot;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public class TelemetryRepository {
+  private static final String INSERT_SQL = """
+      INSERT INTO iot_telemetry
+        (device_id, sample_id, temp_c, humidity, rssi, reported_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE id = id
+      """;
+  private static final String LATEST_SQL = """
+      SELECT id, device_id, sample_id, temp_c, humidity, rssi, reported_at
+      FROM iot_telemetry WHERE device_id = ?
+      ORDER BY reported_at DESC LIMIT ?
+      """;
+  private final JdbcTemplate jdbc;
+  public TelemetryRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+  public Optional<byte[]> findTokenHash(String deviceId) {
+    return jdbc.query(
+      "SELECT token_hash FROM iot_device WHERE device_id = ? AND enabled = 1",
+      rs -> rs.next() ? Optional.ofNullable(rs.getBytes("token_hash")) : Optional.empty(),
+      deviceId
+    );
+  }
+
+  public void insert(String deviceId, TelemetryRequest r, Instant reportedAt) {
+    jdbc.update(
+      INSERT_SQL,
+      deviceId, r.sampleId(), r.tempC(), r.humidity(), r.rssi(),
+      Timestamp.from(reportedAt)
+    );
+  }
+
+  public List<TelemetryRow> findLatest(String deviceId, int limit) {
+    return jdbc.query(
+      LATEST_SQL,
+      (rs, rowNum) -> new TelemetryRow(
+        rs.getLong("id"), rs.getString("device_id"), rs.getString("sample_id"),
+        rs.getBigDecimal("temp_c"), rs.getBigDecimal("humidity"),
+        rs.getInt("rssi"), rs.getTimestamp("reported_at").toInstant()
+      ),
+      deviceId, limit
+    );
+  }
+
+  public record TelemetryRow(long id, String deviceId, String sampleId,
+      BigDecimal tempC, BigDecimal humidity, int rssi, Instant reportedAt) {}
+}
+```
+
+`TelemetryController.java`：`X-Device-Token` 先做 SHA-256，再用 `MessageDigest.isEqual()` 做常量时间比较；`@Valid` 负责 400，Token 不匹配统一 401。服务端用 `Instant.now()` 记录 `reported_at`，不信任设备本地时钟：
+
+```java
+package com.example.iot;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.http.HttpStatus;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+@Validated
+@RestController
+@RequestMapping("/api/v1/telemetry")
+public class TelemetryController {
+  private final TelemetryRepository repository;
+  public TelemetryController(TelemetryRepository repository) { this.repository = repository; }
+
+  @PostMapping
+  @ResponseStatus(HttpStatus.CREATED)
+  public Map<String, Object> ingest(
+      @RequestHeader("X-Device-Token") String token,
+      @Valid @RequestBody TelemetryRequest request) {
+    byte[] expected = repository.findTokenHash(request.deviceId())
+      .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    if (!MessageDigest.isEqual(expected, sha256(token))) {
+      throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "bad device token");
+    }
+    Instant now = Instant.now();
+    repository.insert(request.deviceId(), request, now);
+    return Map.of("ok", true, "reportedAt", now.toString());
+  }
+
+  @GetMapping("/latest")
+  public List<TelemetryRepository.TelemetryRow> latest(
+      @RequestParam String deviceId,
+      @RequestParam(defaultValue = "5") @Min(1) @Max(100) int limit) {
+    return repository.findLatest(deviceId, limit);
+  }
+
+  private static byte[] sha256(String value) {
+    try {
+      return MessageDigest.getInstance("SHA-256")
+        .digest(value.getBytes(StandardCharsets.UTF_8));
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException("SHA-256 unavailable", e);
+    }
+  }
+}
+```
+
+`uk_device_sample` 只保证“同一个 `sampleId` 重试时不重复入库”，不等于抵御主动重放。生产环境还要给请求加时间窗、Nonce/HMAC 或 mTLS，并在网关按设备限流；`GET /latest` 也应对管理用户鉴权，不能直接暴露到公网。
+
+**可选 MQTT 第二入口**：如果 Mosquitto 已用 TLS、用户名和每设备 ACL 限制 `iot/<deviceId>/telemetry`，可把消息交给下面的服务复用 `TelemetryRepository.insert()`；不要跳过字段校验，也不要把 HTTP 的 Token 混进 MQTT 回调。Topic 中的设备号必须与负载 `deviceId` 一致。
+
+```java
+@Service
+public class MqttIngestService {
+  private final TelemetryRepository repo;
+  private final com.fasterxml.jackson.databind.ObjectMapper json;
+  private final jakarta.validation.Validator validator;
+  public MqttIngestService(TelemetryRepository repo,
+      com.fasterxml.jackson.databind.ObjectMapper json, jakarta.validation.Validator validator) {
+    this.repo = repo; this.json = json; this.validator = validator;
+  }
+  public void onMessage(String topic, String payload) throws Exception {
+    String[] p = topic.split("/");
+    TelemetryRequest request = json.readValue(payload, TelemetryRequest.class);
+    if (p.length != 3 || !"iot".equals(p[0]) || !"telemetry".equals(p[2])
+        || !p[1].equals(request.deviceId())) throw new IllegalArgumentException("topic mismatch");
+    if (!validator.validate(request).isEmpty()) throw new IllegalArgumentException("invalid payload");
+    repo.insert(request.deviceId(), request, java.time.Instant.now());
+  }
+}
+```
+
+#### 5. ESP32 Arduino 客户端：采样、Token 与局域网 HTTP POST
+
+把下面的 `secrets.h` 放在项目本机并加入 `.gitignore`；`API_BASE_URL` 是电脑的局域网 IP，不是 `127.0.0.1`。示例使用 DHT22 接 `GPIO4`，运行前按第 11 课确认引脚安全并接 10kΩ 上拉（模块自带则核对丝印）。
+
+```cpp
+// secrets.example.h：复制为 secrets.h 后填写；不要把 secrets.h 提交到 Git
+#pragma once
+#define WIFI_SSID "REPLACE_WIFI_SSID"
+#define WIFI_PASSWORD "REPLACE_WIFI_PASSWORD"
+#define API_BASE_URL "http://192.168.1.50:8080"
+#define DEVICE_ID "desk-node-001"
+#define DEVICE_TOKEN "REPLACE_WITH_RANDOM_DEVICE_TOKEN"
+```
+
+```cpp
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <ArduinoJson.h>
+#include <DHT.h>
+#include <esp_system.h>
+#include "secrets.h"
+
+constexpr uint8_t DHT_PIN = 4;
+DHT dht(DHT_PIN, DHT22);
+uint32_t nextSampleMs = 0;
+uint32_t backoffMs = 10000;
+
+void postTelemetry() {
+  const float temp = dht.readTemperature();
+  const float hum = dht.readHumidity();
+  if (isnan(temp) || isnan(hum)) { Serial.println("DHT read failed"); return; }
+  char sampleId[40];
+  snprintf(sampleId, sizeof(sampleId), "%08lx-%08lx",
+           (unsigned long)millis(), (unsigned long)esp_random());
+  JsonDocument doc;
+  doc["deviceId"] = DEVICE_ID;
+  doc["sampleId"] = sampleId;
+  doc["tempC"] = temp;
+  doc["humidity"] = hum;
+  doc["rssi"] = WiFi.RSSI();
+  String body;
+  serializeJson(doc, body);
+
+  HTTPClient http;
+  http.setConnectTimeout(2500);
+  http.setTimeout(3500);
+  http.begin(String(API_BASE_URL) + "/api/v1/telemetry");
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("X-Device-Token", DEVICE_TOKEN);
+  const int code = http.POST(body);
+  if (code == 201) {
+    backoffMs = 10000;
+    Serial.println("HTTP 201 saved");
+  } else {
+    backoffMs = min(backoffMs * 2, 60000UL);
+    Serial.printf("HTTP %d retry in %lu ms\n", code, (unsigned long)backoffMs);
+  }
+  http.end();
+}
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+}
+
+void loop() {
+  if (WiFi.status() != WL_CONNECTED) return;
+  if ((int32_t)(millis() - nextSampleMs) < 0) return;
+  postTelemetry();
+  nextSampleMs = millis() + backoffMs;
+}
+```
+
+成功串口输出 `HTTP 201 saved`；失败时输出 `HTTP 400/401/-1` 并按 10s→20s→40s→60s 退避。`401` 先核对 `DEVICE_TOKEN` 与数据库摘要，`400` 核对字段名/类型/范围，`-1` 先查电脑局域网 IP、防火墙和 Spring Boot 是否启动。生产环境把 `HTTPClient` 改为 HTTPS 并校验根证书；本课 HTTP 只用于同一局域网调试。
+
+#### 6. 端到端联调：先 curl，后上电 ESP32，最后查 SQL
+
+1. 在 Windows 管理员 PowerShell 只对专用网络放行 8080（不要开放 3306）：`New-NetFirewallRule -DisplayName "ZeroToJobHub IoT 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Profile Private -RemoteAddress LocalSubnet -Action Allow`。
+2. 启动 Spring Boot（JDK 21，数据库密码用本地输入，不写入脚本）：
+
+```powershell
+$env:DB_URL = "jdbc:mysql://127.0.0.1:3306/iot_demo?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true"
+$env:DB_USER = "iot_app"
+$env:DB_PASSWORD = Read-Host "DB_PASSWORD"
+.\mvnw.cmd spring-boot:run
+```
+
+3. 另开 PowerShell，先用 `curl.exe` 本机验证接口（Token 从环境变量读，避免留在命令历史）：
+
+```powershell
+$env:IOT_DEVICE_TOKEN = Read-Host "X-Device-Token"
+curl.exe -i -X POST http://127.0.0.1:8080/api/v1/telemetry `
+  -H "Content-Type: application/json" `
+  -H "X-Device-Token: $env:IOT_DEVICE_TOKEN" `
+  -d '{"deviceId":"desk-node-001","sampleId":"curl-001","tempC":25.4,"humidity":56.0,"rssi":-58}'
+```
+
+预期首行 `HTTP/1.1 201`，正文含 `"ok":true`。再查一条：
+
+```powershell
+curl.exe "http://127.0.0.1:8080/api/v1/telemetry/latest?deviceId=desk-node-001"
+mysql -u iot_app -p iot_demo -e "SELECT id, device_id, sample_id, temp_c, humidity, rssi, reported_at FROM iot_telemetry ORDER BY id DESC LIMIT 5;"
+```
+
+4. 把 `secrets.h` 的 `API_BASE_URL` 改成电脑局域网地址，烧录 ESP32 并串口观察 `HTTP 201 saved`，再执行第 3 步 SQL，确认 `device_id=desk-node-001` 的新行与串口采样时间连续。
+5. 远程下发扩展：由 Spring Boot 查询设备台账后，通过 MQTT `home/office/desk_node/cmd` 下发命令，设备执行后回 `home/office/desk_node/status`；命令主题不 Retain，Broker 只开 TLS/认证/ACL，不把 1883 或 3306 暴露公网。
+
+#### 7. 新手必踩的 7 个坑
+
+| 现象 | 根因 | 正确做法 |
+| --- | --- | --- |
+| `Connection refused` | ESP32 填了 `localhost`；或 Spring Boot 没启动、Windows 防火墙拦了 8080 | ESP32 填电脑局域网 IP；确认服务监听 8080，仅专用网络放行 LocalSubnet |
+| `401` | `X-Device-Token` 拼错、Token 与数据库摘要不一致、`deviceId` 不匹配 | 从本机 `secrets.h` 重取 Token；核对请求头名与台账行，日志只打状态码 |
+| `400` | JSON 字段名、类型、小数范围不符合 `TelemetryRequest` | 对照 `tempC/humidity/rssi` 字段与 DTO 注解，先 curl 最小 JSON |
+| 中文乱码 | 表/连接字符集不是 `utf8mb4`，或终端编码不一致 | 建表用 `utf8mb4`，连接串加 `characterEncoding=utf8`；接口响应不做终端硬转码 |
+| 时间差 8 小时 | 设备本地时间、MySQL 会话时区与 Java `Instant` 混用 | 数据库与 Spring 统一 UTC；界面再按 Asia/Shanghai 显示，别把本地字符串写进时间列 |
+| 高频上报撑爆 MySQL | 1 秒级写入、单行提交、索引随数据膨胀 | 先限频与批量，按分钟采样；需要多设备时走 MQTT 缓冲或时序库，定期归档 |
+| 公网被扫库/被伪造上报 | 裸露 3306/1883、弱 Token、无限流、明文 HTTP 上公网 | 3306 只对应用私网；远程用反向代理 TLS、强随机 Token、HMAC/mTLS、限流与最小权限账号 |
+
+**配套可运行工程骨架**：直接查看仓库内的 [`projects/esp32-springboot-mysql-starter/`](../../projects/esp32-springboot-mysql-starter/README.md)（含 MySQL `schema.sql`、Spring Boot 3.5.16 后端、`secrets.h.example` 与 Arduino-ESP32 上报客户端）。
+
+**双向扩展与延伸**：HTTP 入口适合先跑通，MQTT 入口用于多设备和远程命令；远程命令必须有设备身份、防重放与审计。系统学习 Spring Boot 看 [Spring Boot 从零到求职](../springboot-zero-to-job/SpringBoot从零到求职完整教程.html)，SQL、索引与事务看 [MySQL 零基础到精通](../mysql-zero-to-job/MySQL零基础到精通完整教程.html)。
+
+**本课自检目标**：完成一次 `curl` 201 入库、一次 `SELECT` 查到同一 `sampleId`、一次 ESP32 串口 `HTTP 201 saved`；故意填错 Token 应看到 401，故意填 `127.0.0.1` 应能从串口日志定位到网络不可达。
+
 ## 附录 A：ESP32 四大系列常用安全引脚与外设速查表
 
 > 注：不同厂商开发板丝印和板载 LED/PSRAM 型号略有差异，接线前请结合具体开发板原理图及第 1 课离线实验室核对。
@@ -2016,7 +2906,7 @@ Strapping 引脚是芯片上电/复位即刻被硬件采样以决定启动模式
 
 | 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
 | :--- | :--- | :--- |
-| **`S3`** | Simple Storage Service | 对象存储协议标准，用来存图片、视频和备份 |
+| **`S3`** | ESP32-S3（微控制器型号） | 带 AI 向量指令与原生 USB 的 ESP32 系列；不是对象存储服务 |
 | **`I2C`** | Inter-Integrated Circuit | 两根线（SDA/SCL）挂多颗传感器的短距总线 |
 | **`GND`** | Ground（地线 / 0V） | 电路参考零电位，模块互联常需共地 |
 | **`MQTT`** | Message Queuing Telemetry Transport | 物联网最常用的超轻量发布/订阅协议，省电省流量 |
@@ -2032,7 +2922,7 @@ Strapping 引脚是芯片上电/复位即刻被硬件采样以决定启动模式
 | **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
 
 
-### 精通级毕业验收项目与交付标准（ESP32 零基础到精通：Arduino 与 MicroPython 双栈创客实战（32 课 + 3 附录））
+### 精通级毕业验收项目与交付标准（ESP32 零基础到精通：Arduino 与 MicroPython 双栈创客实战（33 课 + 3 附录））
 
 - **综合实战任务**：打通「采集 → 协议上报 → 云端/本地存储 → 下行控制 → 断网重连与 OTA」最小链路。核心检验术语：`S3`、`I2C`、`GND`、`MQTT`。
 - **安全与边界红线**：留存本地安全模式，防远程指令误触发高危执行器。

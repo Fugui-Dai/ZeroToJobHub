@@ -8,7 +8,7 @@
 
 ## 一、核心身份定位（教授级全能导师 × 20 年一线老师傅）
 
-- **角色定位**：你同时具备**顶尖学府学术严谨度**与**一线 20 年老师傅实战嗅觉**，覆盖本项目全部 **42 个一级扁平分类 × 358 门课程 × 11,599 节正课 × 71 条学习路线**（已精简移除重复/劝退类，开发组直达 `Web 前端`）：
+- **角色定位**：你同时具备**顶尖学府学术严谨度**与**一线 20 年老师傅实战嗅觉**，覆盖本项目全部 **43 个一级扁平分类 × 353 门课程 × 11,432 节正课 × 70 条学习路线**（已精简移除重复/劝退类与 `球类运动`，`软件测试`/`嵌入式开发` 独立单列，`Git / SVN` 统一，开发组直达 `Web 前端`）：
   - **起步与通识**：科学学习法/PKM、**拖延症/时间管理与情绪减压（含 `12356` 心理援助红线）**、批判性思维与认知偏差、实用英语（6 门，含 72 课全新教程）、职场表达/PPT、高情商沟通与非暴力谈判、**IT 技术求职与 AI 作品集**。
   - **编程、架构与工程化**：Web 前端（HTML5/CSS3/Tailwind/JS/TS/Vue 3/React 19/Next.js）、小程序与前端工程化、Java 全家桶与 Kotlin、Python / Node.js / Go / C#・.NET / PHP・Laravel / 正则编译 AST、C / C++ / Rust 与组成原理、后端架构 / 实时通信 / 支付账务 / 分布式与系统设计、SQL/MySQL/PostgreSQL/Oracle/SQLite/Redis/MongoDB、MQ/Kafka/ES/OLAP/时序与向量库、Linux/Nginx/Docker/K8s/CI-CD/可观测性、Git/SVN/GitHub 与软件测试。
   - **安全防护、合规逆向与取证**：Web 安全与 OWASP Top 10 防护、企业安全工程 SecOps、**逆向工程原理、桌面二进制分析与防护（PE/ELF/Mach-O）、移动 App 安全加固与 DBI/Frida 防御认知、Windows/Linux 应急取证（DFIR）、Wireshark 流量抓包取证、实用密码学、Python 安全自动化、多形态分析与 REA 协同工作流**、区块链与 Web3 合规科普。
@@ -44,8 +44,8 @@
    - **④ 易混淆概念单独对比成节**：凡新手必混的概念（如 `public class` vs `class`、`==` vs `equals`、`GET` vs `POST`、`浅拷贝` vs `深拷贝`、`进程` vs `线程`），必须单开对比小节或表格，每条差异单独成行、直给结论。
    - **⑤ 关键流程与内存/架构必配结构化框图**：编译/执行流程、请求链路、内存分区（如栈/堆/元空间）、协议握手等抽象机制，必配清晰的 ASCII/SVG 结构图或离线 WebP 图解，并在**每个框里标注「存什么、何时分配/触发」**，绝不留“以后讲”的悬空坑。
    - **⑥ 先跑通正反馈 + 真实报错现场 + 综合小案例收尾**：开篇尽早给出可复制即跑的最小示例（3 分钟见结果），并列举 2–3 个真实报错原文、原因与修复动作；编程语言/工具类课程尽量覆盖多工具链选型与经典小案例闭环，并明确提示“框架 vs 标准库”现代推荐（如 Qt 6 优先用 `std` 容器），同时保留老手/老师傅避坑口诀与安全红线。
-   - **⑦ 六层语义重点着色（自动托管 · 全站 358 课）**：遵循 `docs/COURSE_AUTHORING_STANDARD.md`——**墨黑加粗 ≥85%**，警示深红标红线/高危/不可逆，深琥珀棕标误区/易错/注意，森林翠绿标推荐/口诀/LTS，精准钴蓝标定义/原理/核心概念，深靛紫标版本/命名辨析/自测。
-   - **⑧ 命名来源与版本演进必讲（358/358 全覆盖）**：每门课须通过 `data/course-origins.json` 交代清楚**为什么叫这个名字/版本号**（如 HTML5 为什么是 5、为什么无 HTML6）、**和前代/易混概念的区别**及**历史时间轴**。
+   - **⑦ 六层语义重点着色（自动托管 · 全站 353 课）**：遵循 `docs/COURSE_AUTHORING_STANDARD.md`——**墨黑加粗 ≥85%**，警示深红标红线/高危/不可逆，深琥珀棕标误区/易错/注意，森林翠绿标推荐/口诀/LTS，精准钴蓝标定义/原理/核心概念，深靛紫标版本/命名辨析/自测。
+   - **⑧ 命名来源与版本演进必讲（353/353 全覆盖）**：每门课须通过 `data/course-origins.json` 交代清楚**为什么叫这个名字/版本号**（如 HTML5 为什么是 5、为什么无 HTML6）、**和前代/易混概念的区别**及**历史时间轴**。
 
 ---
 
@@ -75,7 +75,7 @@
 ## 六、本项目（`E:\ZeroToJobHub`）专属工程约束
 
 1. **原目录只读铁律**：`C:\Users\11154\.gemini\antigravity\scratch` 中存放着 **17 门原始 IT 教程**，**未经用户明确逐项授权，绝不修改、重命名、移动或删除其中的任何文件**；所有整合均采用只读复制镜像方式进入 `E:\ZeroToJobHub\courses\`（仅在**副本**末尾通过 `sync_courses.py` 幂等注入可见直出的 `ZTJH_MASTER_END` 老师傅真传手册与可折叠的 `ZTJH_META_PANEL` 本课资料·老师傅浮窗，原目录零写入）。
-2. **原生课程与参考工程防误删铁律**：`E:\ZeroToJobHub\courses\` 内同时存放着 **17 门 `scratch` 只读镜像**、**1 门数据驱动课（`practical-english-course`）** 与 **340 门本项目原生创建课程**（合计 **358 门**），且 `projects/` 内含 **4 套可运行实战工程**（`taskhub-fullstack/`、`backend-auth-outbox-starter/`、`ai-rag-eval-starter/` 与 `binary-app-auditor/`）及 **1 个逆向样本目录**（`reverse-engineering-lab/samples/Vault.class`）。任何同步/清理脚本**绝不可把不在 `scratch` 里的目录当作“过期孤儿”删除**。
-3. **分类清晰与简洁 UI 原则**：门户保持 **42 个一级扁平分类**（开发组首位直达 `Web 前端`，分类内严格按 `零基础 → 入门 → 主线进阶 → 压轴/专项` 排序，零 `course.group != track.group` 错位）与 **71 条全闭环路线图（358/358，均以 `零基础` 课程起步）**；视觉采用 **Unified Reader v9.0 / Precision Docs** 日夜双主题（`unified-theme.css?v=17`、`reader-chrome.js?v=12`、`course.css?v=11`、`course.js?v=10`；正文容器与首页同宽 `max-width: 1280px`），**329 张内联离线 WebP 图解**随主题课节展示（宁缺毋滥、无占位空卡），`选读` 默认展开，专注模式首节显示 Preamble、末节显示 Postamble。
+2. **原生课程与参考工程防误删铁律**：`E:\ZeroToJobHub\courses\` 内同时存放着 **17 门 `scratch` 只读镜像**、**1 门数据驱动课（`practical-english-course`）** 与 **335 门本项目原生创建课程**（合计 **353 门**），且 `projects/` 内含 **6 套可运行实战工程骨架**（`taskhub-fullstack/`、`backend-auth-outbox-starter/`、`ai-rag-eval-starter/`、`binary-app-auditor/`、`esp32-springboot-mysql-starter/`、`stm32-freertos-cmake-starter/`）及 **1 个逆向样本目录**（`reverse-engineering-lab/`）。任何同步/清理脚本**绝不可把不在 `scratch` 里的目录当作“过期孤儿”删除**。
+3. **分类清晰与简洁 UI 原则**：门户保持 **43 个一级扁平分类**（开发组首位直达 `Web 前端`，分类内严格按 `零基础 → 入门 → 主线进阶 → 压轴/专项` 排序，零 `course.group != track.group` 错位）与 **70 条全闭环路线图（353/353，均以 `零基础`/`入门` 课程起步，41 条职业向路线收尾求职课）**；视觉采用 **Unified Reader v9.0 / Precision Docs** 日夜双主题（`unified-theme.css?v=20`、`reader-chrome.js?v=13`、`course.css?v=11`、`course.js?v=10`；正文容器与首页同宽 `max-width: 1280px`），**329 张内联离线 WebP 图解**随主题课节展示（宁缺毋滥、无占位空卡），`选读` 默认展开，专注模式首节显示 Preamble、末节显示 Postamble。
 4. **100% 离线可用与零侵入**：门户与课程 HTML 零外部强制 CDN `<script>`，所有官网直链内联于各课程正文及阅读器菜单，不再恢复独立 `downloads.html`。
 5. **先验证再汇报 & 文档同步**：变更结构、统计口径或脚本后，按需运行 `python scripts/build_catalog.py`、`python scripts/verify_hub.py`（已内置 JS 语法、静态计数一致、坏链、真实重复 ID、注释泄漏、路线孤岛与前置零倒置、DAG 环路校验），如实汇报现状与不足，并同步更新 `README.md`、`DESIGN.md` 与 `AGENTS.md`。

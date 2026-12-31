@@ -611,10 +611,13 @@ exec switch_root /mnt/newroot /sbin/init
 ```text
 my-product-br/                 # 你自己的独立 Git 仓库
 ├── external.desc              # 声明名称: name: MY_GATEWAY
-├── external.mk                # include $(sort $(wildcard $(BR2_EXTERNAL_MY_GATEWAY_PATH)/package/*/*.mk))
-├── Config.in                  # source "$BR2_EXTERNAL_MY_GATEWAY_PATH/package/gw-app/Config.in"
+├── external.mk # include $(sort $(wildcard $(BR2_EXTERNAL_MY_GATEWA
+  Y_PATH)/package/*/*.mk))
+├── Config.in # source "$BR2_EXTERNAL_MY_GATEWAY_PATH/package/gw-app
+  /Config.in"
 ├── configs/
-│   └── gw_qemu_defconfig      # 产品最小配置（引用 Buildroot 内置组件与自定义包）
+│ └── gw_qemu_defconfig # 产品最小配置（引用 Buildroot 内置组件与自
+  定义包）
 ├── board/gw/
 │   ├── post-build.sh          # 打包镜像前修改 /etc、写入版本号
 │   ├── post-image.sh          # 调用 genimage 拼装完整 SD/eMMC 镜像
@@ -1039,14 +1042,16 @@ qemu_smoke_test:
   stage: smoke_test
   image: registry.example.com/embed/qemu-runner:1.0
   script:
-    - python3 ci/boot_check.py --timeout 90 --expect "gw-login:" --check-rauc-good
+- python3 ci/boot_check.py --timeout 90 --expect "gw-login:" --check
+  -rauc-good
 
 sign_and_archive:
   stage: sign_release
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
   script:
-    - ./ci/sign_with_hsm.sh build/tmp/deploy/images/*.raucb   # 调用受控签名机/KMS，CI 不落私钥！
+- ./ci/sign_with_hsm.sh build/tmp/deploy/images/*.raucb # 调用受控签
+  名机/KMS，CI 不落私钥！
     - sha256sum release/* > release/SHA256SUMS
 ```
 

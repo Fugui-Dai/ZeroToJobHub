@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ops_mqes_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -234,6 +234,11 @@ html[data-theme="dark"] .mqd_btn { color:#06130c; }
 <ol><li>用学习环境实现半消息、本地订单与 commit，模拟 Broker 回查。</li><li>投递延迟等级并测试提前/准时关单边界，消费者再次校验订单。</li><li>用同一 orderId 路由顺序消息，模拟重启与重试验证顺序恢复。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要把事务半消息当跨系统分布式事务；下游通知和搜索仍可能重复或延迟，业务必须用状态机与幂等兜底。</blockquote>
 <p><strong>验收证据：</strong> 能说明半消息/回查、延迟与顺序边界，并验证关键幂等路径。 提交事务状态、回查日志、延迟与顺序故障演练。</p>
+<h4 class="sub-h4">深度补强：RocketMQ 的 NameServer 与延迟队列</h4>
+<p>RocketMQ 的 NameServer 是轻量级路由注册中心：Broker 启动后向多个 NameServer 注册集群、主题和队列信息，并定期发送心跳；生产者和消费者从 NameServer 拉取路由并缓存到本地，真正收发消息时直接连接 Broker。NameServer 之间不依赖 ZooKeeper 或 Raft，通常各自独立保存注册信息，注册和路由刷新是最终一致的。因此名址服务短暂不可用时，已有本地路由的客户端可能仍能工作，但新启动或路由变化的客户端需要重试并重新拉取。</p>
+<p>NameServer 不是消息存储，也不负责生产消费确认；它只回答“这个主题有哪些 Broker、哪些队列、主从关系如何”。Broker 下线时，心跳超时后路由才会变化，客户端需要把发送失败、重试和重新拉取路由结合起来。不要把 NameServer 列表只配一个地址，也不要把公网地址暴露给所有客户端；集群地址、ACL、TLS 和网络隔离要与 Broker 一起规划。RocketMQ 5.x 的代理和云原生部署方式有变化，具体组件与路由行为应核对所用版本官方文档。</p>
+<p>延迟队列用于“现在不消费，过一段时间再投递”，例如订单超时关闭、优惠券到期提醒。传统 RocketMQ 4.x 常见做法是发送到内部延迟主题，Broker 按固定延迟等级暂存，到期后转发到真实主题；5.x 的定时消息能力更丰富，支持方式和精度要看版本与配置。延迟消息通常不是精确到毫秒的定时器，系统负载、扫描周期、重试和时钟都会影响实际投递时间。业务必须允许“稍晚一点”以及重复投递，消费端仍要用订单状态机、唯一约束和幂等键判断是否可执行。</p>
+<p>不要把延迟队列当数据库调度器的完全替代：需要复杂日历、取消、修改时间、失败补偿和审计的任务，数据库表加调度器或专门工作流可能更清楚。延迟队列还要监控积压、到期未投递、重复消费和死信；如果订单已经支付又被超时关闭，幂等和状态条件更新必须阻止错误状态覆盖。延迟等级和最大延迟时间一旦被业务当成 SLA，就要在升级版本时做兼容测试。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 Kafka：Topic、Partition、Offset、Consumer Group 与 KRaft"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> Kafka：Topic、Partition、Offset、Consumer Group 与 KRaft</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Kafka 以追加日志组织 Topic，Partition 是并行与有序单位，Offset 是位置，Consumer Group 内一个 Partition 同一时刻只分配给一个消费者。高吞吐来自顺序写、页缓存、批量压缩和分区并行；复杂路由与任意延迟通常不如专门 MQ 直接。</p>
@@ -263,6 +268,11 @@ html[data-theme="dark"] .mqd_btn { color:#06130c; }
 <ol><li>实现订单事务与 Outbox 同写，投递器发送 MQ，模拟 DB 成功但发送失败。</li><li>超时重试同一事件，验证下游只生效一次。</li><li>给 Outbox 建状态与时间索引，压测积压和清理。</li></ol>
 <blockquote class="callout callout-warning">红线与边界：不要在业务事务提交后直接发 MQ 并忽略失败，中间崩溃会造成数据库有订单而下游永不知道；必须用可重放事件与补偿关闭窗口。</blockquote>
 <p><strong>验收证据：</strong> 能画出事务、Outbox、投递、确认闭环，证明超时重试不重复产生业务效果。 提交事件状态、重试日志、幂等结果与积压监控。</p>
+<h4 class="sub-h4">深度补强：消息丢失要沿生产、存储、消费三段排查</h4>
+<p>“MQ 消息丢失”通常不是单点问题，而是三段链路的某一段没有确认：生产者发出后没收到 Broker 确认；Broker 收到但未按配置持久化或复制就宕机；消费者已经处理业务，却在提交位点前崩溃，或者先提交位点再处理失败。排查时要把消息 ID、业务键、时间、生产端发送结果、Broker 存储状态、消费位点和数据库结果对齐，不能只看控制台“发送成功”。</p>
+<p>生产端要确认发送结果。同步发送收到成功响应后才认为自己完成；异步发送要处理回调失败与超时，不能把 <code>send</code> 返回的 Future 丢掉；超时是“结果未知”，可能 Broker 已经写入，只是响应丢失，盲目重发会制造重复。可靠的业务写入可以配合本地消息表或 Outbox：业务数据和待发送事件在同一数据库事务提交，后台中继负责重试投递，消费者做幂等。这个模式的可靠性靠数据库事务和可重试中继，不靠把网络调用包在数据库事务里。</p>
+<p>Broker 端要确认持久化与副本策略。单机异步刷盘在进程或机器故障时可能丢最近消息；同步刷盘、同步复制、<code>acks</code> 和最小同步副本数会提高可靠性，但会增加延迟和不可用风险。集群中要理解多数派与主从切换，不能把“有两个副本”误认为“两个副本都确认过”。存储磁盘、Page Cache 和复制积压也要监控；消息保留策略到期删除是正常生命周期，不是丢失，但业务若依赖无限历史，架构设计就错了。</p>
+<p>消费端最常见的错误是“先确认后处理”或处理失败还继续确认。一般先完成幂等业务写入，再提交位点或 ack；崩溃窗口会造成重复，因此消费逻辑必须幂等而不是追求绝对不会重复。还要处理毒丸消息、重试上限、死信队列和人工重放，监控位点滞后、重复率、死信量和业务落库数。测试时可以用“处理成功但消费端未确认”“确认成功但数据库回滚”“Broker 重启”“生产超时后重发”等故障场景验证，不要只测试正常发送一条消息。</p>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 Broker 存储与复制：持久化、确认、副本与多数派"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> Broker 存储与复制：持久化、确认、副本与多数派</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Broker 需要把消息写入持久化存储并按副本策略确认。单节点内存或磁盘、异步复制、acks=1/all、Rabbit 持久队列与仲裁队列、Kafka ISR 和 min.insync 等决定生产端收到成功之后还有多少故障窗口。</p>
@@ -536,17 +546,17 @@ html[data-theme="dark"] .mqd_btn { color:#06130c; }
 <p>列表只含非敏感订单号、状态与更新版本，不把完整地址灌进搜索。先通过事务 Outbox 发送变更，再按业务键与版本执行幂等索引；删除发送墓碑，查询只返回最新有效版本。人为重放旧消息与删除，检查反向覆盖；暂停索引后数据库继续成功，恢复后最终追平。完成证据包括 lag 与追平时间、重复/乱序/删除结果、毒消息重试与隔离、全量重建到蓝绿别名切换、回滚后的查询结果；搜索暂不可用时订单主流程应仍正确。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-675" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-6-695" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，先定业务语义再选引擎：能否重复、能否延迟、是否按 Key 有序、失败由谁补偿，写在架构决策里。第二，把可靠链路拆成生产者、Broker、消费者、下游四段逐段留证，任何“应该不会丢”都不算证据。第三，积压先看有效吞吐和下游瓶颈，再决定扩容、限流、分流或降级，禁止盲目重启全体消费者。第四，搜索索引是派生读模型：Mapping、Analyzer、位点、删除、权限和对账必须一起上线。</p>
-<h3 id="sec-6-679" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-6-699" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车：auto_ack 后业务崩溃丢消息；失败无限 requeue 堵死队列；消费者超过分区空转；Outbox 投递器重复发送；搜索同步漏删除导致越权；JVM 堆被高基数字段拖垮；恢复快照后别名和权限不对。排查顺序是：先冻结高风险写入和自动重放，保存消息、位点、日志、Mapping 与指标；确认影响租户和时间窗；按“止血→隔离毒消息→修复→受控重放→对账→恢复流量”执行，最后补告警、演练和门禁。</p>
-<h3 id="sec-6-683" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-6-703" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱包括 RabbitMQ 管理/队列指标、Kafka lag 与分区工具、RocketMQ 控制台、Redis Streams pending 查询、数据库任务表、OpenTelemetry/日志、Elasticsearch cat/indices、cluster health、allocation explain、slow log、profile、snapshot/restore 与 ILM 策略。</p>
 <p>口诀：语义先定，幂等兜底；确认再发，成功再 ACK；重试有界，毒丸隔离；分区有序，扩容看限；索引派生，删除对账；故障演练，证据闭环。带徒弟时让他分别制造一次重复、一次积压和一次搜索删除泄漏，能按证据定位并恢复才算过关。</p>
 <p>完成标准：语义说得清，消息不靠猜；重复能幂等，失败能隔离；积压能计算，扩容不伤下游；索引可重建，删除可对账；故障有演练，恢复有证据。</p>
-<h3 id="sec-6-692" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-712" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>CDC</code></strong></td><td>Change Data Capture</td><td>变更数据捕获：盯数据库日志实时同步改动到下游</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>gRPC</code></strong></td><td>gRPC Remote Procedure Call</td><td>高性能服务间调用框架，微服务内部常用</td></tr><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr><tr><td><strong><code>GC</code></strong></td><td>Garbage Collection</td><td>垃圾回收：自动清理无用内存，太频繁会卡顿</td></tr><tr><td><strong><code>SLA</code></strong></td><td>Service Level Agreement</td><td>对外承诺的服务可用率合同（如 <code>99.9%</code>）</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>ISR</code></strong></td><td>Incremental Static Regeneration</td><td>增量静态再生：静态页按周期后台局部刷新</td></tr><tr><td><strong><code>WAL</code></strong></td><td>Write-Ahead Logging</td><td>预写日志：改数据前先写顺序日志，防断电丢数据</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>TPS</code></strong></td><td>Transactions Per Second</td><td>每秒完成的完整事务笔数（如下单/扣款）</td></tr></tbody></table></div>
-<h3 id="sec-6-712" class="sub-h3">精通级毕业验收项目与交付标准（消息队列可靠性与选型：Kafka / RabbitMQ / RocketMQ 与 Elasticsearch 检索实战（32 课 + 3 附录））</h3>
+<h3 id="sec-6-732" class="sub-h3">精通级毕业验收项目与交付标准（消息队列可靠性与选型：Kafka / RabbitMQ / RocketMQ 与 Elasticsearch 检索实战（32 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：<code>CDC</code>、<code>TLS</code>、<code>gRPC</code>、<code>JVM</code>。</li><li><strong>安全与边界红线</strong>：内网隔离部署，设内存上限与防雪崩随机过期。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把缓存当唯一真相来源，或自动提交位移导致故障丢消息</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

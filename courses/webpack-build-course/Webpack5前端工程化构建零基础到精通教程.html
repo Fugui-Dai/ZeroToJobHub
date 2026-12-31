@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("webpack5_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -721,11 +721,12 @@ new ModuleFederationPlugin({
 <p>Webpack 类工具启动开发服务器时，会从入口出发遍历依赖图、转换并合并成可加载 chunk，再启动监听服务。项目规模扩大到数千模块时，冷启动必须承担全图解析与转换成本；虽然增量缓存和并行构建能缓解二次改动，但“先全量装配再开服务”的结构决定了冷启动开销随代码量增长。</p>
 <p><strong>传统全量打包 vs Vite 按需 ESM 开发服务流程图</strong>：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">【传统打包器 dev】
-入口 entry ─► 遍历全量依赖图 ─► 全量编译转换 ─► 生成内存 bundle ─► 启动 devServer ──► 浏览器访问
+入口 entry ─► 遍历全量依赖图 ─► 全量编译转换
+           ─► 生成内存 bundle ─► 启动 devServer ─► 浏览器访问
 
 【Vite dev】
-启动 devServer (几乎即时) ─► 仅对 node_modules 裸依赖预构建为 ESM
-浏览器请求 /src/main.tsx ─► Vite 仅编译当前被请求的单个模块 ─► 按需返回 + 模块级 HMR</code></pre></div>
+启动 devServer (几乎即时) ─► 仅预构建 node_modules 裸依赖为 ESM
+浏览器请求 /src/main.tsx ─► 仅按需编译当前模块 ─► 返回 + HMR</code></pre></div>
 <details class="qa-box">
 <summary>参考要点</summary><div class='qa-body'>
 <p>传统管线先解析依赖图再构建可服务产物；缓存、增量编译和并行转换决定冷启动，不能只盯服务器启动进程本身。</p>
@@ -752,6 +753,9 @@ pnpm dev --force</code></pre></div>
 <summary>参考要点</summary><div class='qa-body'>
 <p>开发优化的是启动、按需与 HMR，生产优化的是传输、缓存、正确性与部署；用各自产物和指标验证，不混用结论。</p>
 </div></details>
+<h4 class="sub-h4">2026 构建演进：Vite 8 / Rolldown 与 Webpack 5 的边界</h4>
+<p>2026 年构建工具的演进线中，<strong>Vite 8 / Rolldown</strong> 值得持续关注：Rolldown 试图把开发时的快速预构建与生产打包统一到更快的 Rust 工具链，但具体 Vite 8 的发布状态、插件兼容、配置迁移与 chunk 行为要以 vite.dev 和 rolldown.rs 官方文档为准。正在维护的 Webpack 5 工程不必因为新工具出现就立刻重写；大型遗留项目仍可能依赖 Webpack Loader、Module Federation、复杂 DLL 或特定资源规则。</p>
+<p>选型按交付风险判断：新项目优先评估 Vite + Rollup/Rolldown 生态，旧项目先量出冷启动、HMR、生产构建、产物体积和第三方插件兼容成本，再决定迁移。迁移不是只换一个命令：CSS Modules、环境变量、静态资源 URL、CommonJS/ESM 互操作、source map、浏览器 targets 和 CI 缓存都要回归。保留 Webpack 5 时也要锁住版本、验证 Node.js LTS 与 TypeScript 6/7 兼容，清理已废弃的 Loader 和未维护插件；工具没有“自动过时”，只有是否适合当前工程约束。</p>
 </div></article>
 <article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="第 29 课：Vite 配置、脚本与最小工程骨架"><div class="lesson-head"><h3 class="lesson-title">第 29 课：Vite 配置、脚本与最小工程骨架<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="code-block"><div class="code-head"><span class="code-lang">typescript</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-typescript">// vite.config.ts：最小生产可用配置骨架
@@ -982,6 +986,8 @@ apps/admin      ──► packages/auth ──► packages/utils
 <summary>参考要点</summary><div class='qa-body'>
 <p>远程缓存必须可丢弃、权限最小、跨分支隔离；它不能作为唯一产物来源，秘密和用户数据不得进入共享输出。</p>
 </div></details>
+<p>远程缓存能显著缩短 CI，但缓存键必须包含所有会影响产物的输入：源码文件哈希、依赖锁文件、构建配置、Node/包管理器版本、环境变量中会改变产物的公开标记、webpack 插件和 loader 版本。不要使用简单的分支名或日期当键，否则会把不同依赖/配置的产物混在一起；也不要缓存含密钥、用户数据或未通过测试的产物。缓存命中只代表“省了构建”，仍要在发布前校验产物哈希、签名和来源。</p>
+<p>治理上把缓存分层：依赖安装缓存与编译产物缓存分开，构建产物带 manifest/内容哈希；远程缓存服务设置访问控制、存储配额、过期清理和审计，CI 使用短期凭证，禁止把缓存桶公开到互联网。缓存失效策略要能手动清某个版本，升级 Node/loader 时自动失效；失败时优先回退为冷构建而不是发布可疑旧产物。验收产出是一张缓存键和失效表，并做一次演练：同一输入应命中、改配置应失效、污染缓存能定位并清理；错误做法是缓存整个 <code>node_modules</code> 或把生产构建缓存共享给 PR 环境导致密钥/环境标记泄露。</p>
 </div></article>
 <article class="lesson-card" id="lesson-42" data-lesson="lesson-42" data-tag="core" data-title="第 42 课：ESLint Flat Config 与规则分层"><div class="lesson-head"><h3 class="lesson-title">第 42 课：ESLint Flat Config 与规则分层<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-42" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="code-block"><div class="code-head"><span class="code-lang">javascript</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-javascript">// eslint.config.js：Flat Config 显式数组分层示例
@@ -1016,6 +1022,8 @@ export default tseslint.config(
 <summary>参考要点</summary><div class='qa-body'>
 <p>格式规则交给单一权威工具并锁定版本；质量规则和排版尽量不重复，生成物/外部代码明确忽略。</p>
 </div></details>
+<p>Prettier、Biome 等格式化工具解决的是风格一致性，不是代码正确性。团队要选一个主格式化器和配置文件，统一缩进、引号、换行、尾逗号和行宽，并在编辑器保存、pre-commit 或 CI 中执行；不要同时让 ESLint 的格式规则、Prettier 和 Biome 互相打架。格式化改动应与逻辑改动分提交或至少分 PR，避免 diff 噪声掩盖真实代码变化；对生成代码、第三方目录和 Markdown 表格设置忽略范围，但不要把核心业务代码全部排除。</p>
+<p>格式化边界要尊重语言和工具链：TypeScript/JavaScript 交给格式化器，类型错误交给 <code>tsc</code>，潜在逻辑错误交给 ESLint/Biome lint，安全/依赖问题交给专门扫描；不要让格式化器“修复”所有 lint 问题导致语义变化。团队约定写入 <code>CONTRIBUTING</code> 和 CI，版本锁定，升级格式化器会改变大量文件时单独提交并记录原因。验收产出是一份工具链职责表：谁负责格式、类型、lint、测试和构建，配置文件在哪、CI 跑什么命令、如何一键修复；错误做法是格式化与逻辑混在一起，或各人用不同插件导致每次保存都改全文件。</p>
 </div></article>
 <article class="lesson-card" id="lesson-44" data-lesson="lesson-44" data-tag="core" data-title="第 44 课：Husky、lint-staged 与提交门禁"><div class="lesson-head"><h3 class="lesson-title">第 44 课：Husky、lint-staged 与提交门禁<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-44" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">// package.json 中的 lint-staged 分层
@@ -1070,6 +1078,8 @@ export interface MicroAppMessage&lt;T = unknown&gt; {
 <summary>参考要点</summary><div class='qa-body'>
 <p>技术边界应服务组织边界；若发布权和契约尚不清晰，微前端会放大混乱；先用模块边界、包和工作流建立所有权。</p>
 </div></details>
+<p>微前端不是“项目大了就必须拆”。它适合多团队独立开发、独立发布、技术栈异构或需要渐进迁移旧系统，但代价是运行时集成复杂、样式/依赖冲突、性能变差、调试和版本管理困难。若只是单团队、模块边界清楚，优先用模块化单体、路由级代码分割或包级别的库拆分；这些方案构建和部署简单，性能更容易控制。判断是否上微前端，先看组织边界是否真的需要独立发布、团队是否愿意维护基座和契约、是否有清晰的所有权。</p>
+<p>如果必须用，先定义最小治理：子应用注册、路由、生命周期、共享依赖版本、样式隔离、通信契约、错误隔离、鉴权和部署回滚；不要让每个子应用自带一套 React/Vue 和全局 CSS。用基座做统一登录、导航和监控，子应用独立构建产物、版本可追踪；对不可用子应用有降级页。验收产出是一张“收益 vs 成本”决策表和一个小型 PoC：构建时间、首屏体积、独立发布、故障隔离、回滚时间；错误做法是只有两个页面就上微前端、基座和子应用共享可变全局状态，或把性能问题归咎于“微前端天生慢”却不测共享依赖和加载顺序。</p>
 </div></article>
 <article class="lesson-card" id="lesson-49" data-lesson="lesson-49" data-tag="core" data-title="第 49 课：Module Federation 与运行时共享依赖"><div class="lesson-head"><h3 class="lesson-title">第 49 课：Module Federation 与运行时共享依赖<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-49" /><span>已学完</span></label></div><div class="lesson-body">
 <p>远程子应用加载属于运行时网络请求，必须具备超时、错误边界与降级页面，避免单一子应用挂掉导致整个主壳白屏：</p>
@@ -1127,6 +1137,7 @@ export function DashboardHost() {
 <summary>参考要点</summary><div class='qa-body'>
 <p>方案先解决依赖和发布根因，只引入能对应明确收益的工具；用构建时间、缓存命中、失败率、独立发布周期与回滚演练验收。</p>
 </div></details>
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/taskhub-fullstack/README.md">taskhub-fullstack</a> 可直接运行。建议动手：拆解静态资源打包、缓存失效与首屏体积预算。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>附录与自测</h2></section>
 <article class="lesson-card" id="lesson-53" data-lesson="lesson-53" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-53" /><span>已学完</span></label></div><div class="lesson-body">
@@ -1287,11 +1298,11 @@ new Function(bundleCode)();</code></pre></div>
 <p>选一个只有路由、图片、字体和一套 CSS 的小站点，制作“构建诊断台”，不继续堆新框架。第一步固定 Node 与锁文件，分别启用开发源映射和带内容哈希的生产文件名；第二步故意放入未引用模块、重复大依赖、循环导入和一张超大图片，每次只改变一个因素，保存 stats 的关键摘要；第三步建立预算，只有入口体积、缓存复用和冷启动加载任一项越线才定位到具体模块。切换到 Vite 对照时保持同一业务输入，记录预构建依赖与开发冷启动差异，不把两者工具链时间直接当页面速度。</p>
 <p>完成证据是一页诊断档案：可复现命令、改动前后产物体积表、至少两份真实 source map 定位过程、一条被删除的无效插件及理由，以及“为何该项目最终保留当前打包器”的决策。若优化没有改善用户等待，而只是把文件挪到别的 chunk，必须如实标为搬运而非收益。</p>
 </div></article>
-<h3 id="sec-3-1304" class="sub-h3">专项1·附录 A：工具链选型对照表</h3>
+<h3 id="sec-3-1327" class="sub-h3">专项1·附录 A：工具链选型对照表</h3>
 <div class="table-wrap"><table><thead><tr><th>工具/方案</th><th>强项</th><th>主要边界</th><th>适合验证</th></tr></thead><tbody><tr><td>Vite</td><td>开发按需 ESM、HMR、现代插件与生产打包管线</td><td>依赖预构建缓存、生产仍需单独分析</td><td>启动、HMR、chunk、部署产物</td></tr><tr><td>Webpack</td><td>成熟生态、复杂资源与兼容配置</td><td>大图冷启动与配置复杂度</td><td>兼容插件、资源规则、迁移等价</td></tr><tr><td>Rspack</td><td>高性能且兼容 Webpack 配置思路</td><td>插件与边界行为需迁移验证</td><td>构建耗时与产物一致性</td></tr><tr><td>esbuild/SWC/Oxc</td><td>原生速度、转换与压缩基础</td><td>不包办全部类型检查与生态插件</td><td>单任务吞吐与语法兼容</td></tr><tr><td>pnpm Workspace</td><td>内容寻址、严格依赖、内部包管理</td><td>链接结构与容器部署复制方式</td><td>磁盘、依赖声明、幽灵依赖排查</td></tr><tr><td>Turborepo</td><td>任务图、哈希缓存、远程缓存</td><td>动态输入/输出/秘密治理</td><td>命中率、CI 总时长、可清空重建</td></tr><tr><td>iframe 微前端</td><td>浏览器级强隔离</td><td>路由、弹层、通信与性能成本</td><td>不受信第三方、强隔离</td></tr><tr><td>qiankun/运行时挂载</td><td>现有子应用集成</td><td>JS 沙箱与 CSS/路由边界</td><td>多团队独立发布、生命周期清理</td></tr><tr><td>Module Federation</td><td>运行时远程模块与共享</td><td>版本冲突、加载失败、供应链校验</td><td>独立部署、框架单例、降级</td></tr></tbody></table></div>
-<h3 id="sec-3-1318" class="sub-h3">专项1·附录 B：常见报错排查表</h3>
+<h3 id="sec-3-1341" class="sub-h3">专项1·附录 B：常见报错排查表</h3>
 <div class="table-wrap"><table><thead><tr><th>报错 / 症状</th><th>高发根因</th><th>排查命令 / 方法</th><th>正确修复</th></tr></thead><tbody><tr><td>命中 Turborepo 缓存但缺 <code>dist/</code></td><td><code>turbo.json</code> 未声明 <code>outputs</code></td><td><code>turbo run build --dry=json</code></td><td>补齐 <code>&quot;outputs&quot;: [&quot;dist/**&quot;]</code></td></tr><tr><td>生产包仍指向开发 API</td><td><code>turbo.json</code> 漏配 <code>env</code> 导致复用旧缓存</td><td>检查 <code>turbo.json</code> 与 CI 环境变量</td><td>把 <code>VITE_*</code> 公开变量加入 <code>env</code></td></tr><tr><td>远程组件报 <code>Invalid hook call</code></td><td>主/子应用打入了两份 React 实例</td><td>检查 Network 加载的 React 数量</td><td><code>shared</code> 中配 <code>singleton: true</code></td></tr><tr><td>pnpm 安装后本地能跑、打包缺依赖</td><td>依赖未显式声明或幽灵依赖残留</td><td><code>pnpm why &lt;pkg&gt;</code> 检查声明位置</td><td>在消费包 <code>package.json</code> 显式声明</td></tr><tr><td>开发环境 <code>import</code> 正常、构建报路径错误</td><td><code>alias</code> 直接绕过包 <code>exports</code> 读 <code>src</code></td><td>对比 <code>vite.config.ts</code> 与 <code>exports</code></td><td>统一走包名与 <code>exports</code> 公开入口</td></tr></tbody></table></div>
-<h3 id="sec-3-1328" class="sub-h3">专项1·附录 C：12 道折叠自测</h3>
+<h3 id="sec-3-1351" class="sub-h3">专项1·附录 C：12 道折叠自测</h3>
 <details class="qa-box">
 <summary>1. Vite 开发为什么能按需请求模块？</summary><div class='qa-body'>
 <p>预构建裸依赖后利用浏览器原生 ESM，按模块图请求与转换，不必每次先产出完整 bundle。</p>
@@ -1341,15 +1352,15 @@ new Function(bundleCode)();</code></pre></div>
 <p>团队/发布边界未独立、页面强耦合或共享状态多时，包边界与路由模块化成本更低。</p>
 </div></details>
 <section class="stage-banner" id="stage-4"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-4-1381" class="sub-h3">一、核心实战 3 条要点</h3>
+<h3 id="sec-4-1404" class="sub-h3">一、核心实战 3 条要点</h3>
 <ol><li>体积优化先运行 <code>webpack-bundle-analyzer</code> 定位大模块，避免盲目堆插件；优先治理全量日期库、工具库与重复版本依赖。</li><li>Webpack 5 优先开启 <code>cache: { type: &#x27;filesystem&#x27; }</code> 并严格为转译 Loader 配置 <code>include</code> / <code>exclude: /node_modules/</code>。</li><li>严守生产安全：禁止公网托管 <code>.map</code> 与向前端注入密钥；使用 <code>&quot;sideEffects&quot;</code> 时务必保留 <code>*.css</code> / <code>*.scss</code>。</li></ol>
-<h3 id="sec-4-1386" class="sub-h3">二、常见问题与排查顺序</h3>
+<h3 id="sec-4-1409" class="sub-h3">二、常见问题与排查顺序</h3>
 <ul><li><strong>现象</strong>：CSS 编译失败、生产上线样式丢失、Linux CI 路径报错、JS 体积不降反升。</li><li><strong>排查顺序</strong>：① 读首个真实 <code>Module build failed</code> / <code>Module not found</code> 栈首行；② 检查 <code>use</code> 数组倒序、<code>sideEffects</code> 与路径大小写；③ 在本地执行 <code>npx webpack --mode production</code> 并用静态服务器脱离 <code>devServer</code> 核验产物。</li></ul>
-<h3 id="sec-4-1390" class="sub-h3">三、随身工具箱与工程口诀</h3>
+<h3 id="sec-4-1413" class="sub-h3">三、随身工具箱与工程口诀</h3>
 <ul><li>工具：<code>webpack-bundle-analyzer</code>、<code>webpack-merge</code>、<code>swc-loader</code> / <code>esbuild-loader</code>、<code>cache: { type: &#x27;filesystem&#x27; }</code>、<code>Rspack</code>（存量巨型项目平滑提速评估）。</li><li>口诀：先跑通最小 <code>entry → output</code> → 管紧 Loader 倒序与 <code>exclude</code> → 生产必配 <code>contenthash + splitChunks + analyzer</code> → 严守 <code>.map</code>、密钥与 lockfile 安全。</li></ul>
-<h3 id="sec-4-1395" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-4-1418" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>ESM</code></strong></td><td>ECMAScript Modules</td><td>现代 JS 官方模块语法（<code>import / export</code>）</td></tr><tr><td><strong><code>LTS</code></strong></td><td>Long-Term Support</td><td>长期支持稳定版，生产项目优先选它</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>SPA</code></strong></td><td>Single Page Application</td><td>单页应用：点菜单不整页刷新，只换局部内容</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>HMR</code></strong></td><td>Hot Module Replacement</td><td>热模块替换：改代码保存页面局部即时更新不丢状态</td></tr><tr><td><strong><code>CDN</code></strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户最近的节点加速</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>CSP</code></strong></td><td>Content Security Policy</td><td>网页安全响应头，限制页面只能加载可信来源资源</td></tr><tr><td><strong><code>CORS</code></strong></td><td>Cross-Origin Resource Sharing</td><td>浏览器同源安全放行规则，前后端不同域名常报它</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr><tr><td><strong><code>Nginx</code></strong></td><td>Nginx</td><td>高性能网页服务器与反向代理网关</td></tr><tr><td><strong><code>URL</code></strong></td><td>Uniform Resource Locator</td><td>统一资源定位符，就是浏览器地址栏里完整的网址</td></tr></tbody></table></div>
-<h3 id="sec-4-1415" class="sub-h3">精通级毕业验收项目与交付标准（Webpack 5 前端工程化构建（24 课））</h3>
+<h3 id="sec-4-1438" class="sub-h3">精通级毕业验收项目与交付标准（Webpack 5 前端工程化构建（24 课））</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次工程化构建优化：含类型校验、打包分析、首屏指标与自动化回归脚本。核心检验术语：<code>ESM</code>、<code>LTS</code>、<code>API</code>、<code>SPA</code>。</li><li><strong>安全与边界红线</strong>：锁死依赖版本并核验生产产物不含源码映射敏感信息。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>产出优化前后对比数据（包体积/LCP/INP 或用例通过率）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>盲目装一堆插件却说不清哪项改动真正降低了体积或耗时</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dev_es_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -301,11 +301,13 @@ curl -s -X POST &quot;http://localhost:9200/_analyze&quot; -H &#x27;Content-Type
 <section class="stage-banner" id="stage-2"><h2>阶段二：写入性能、分页与数据同步（第 9–15 课）</h2></section>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 近实时（NRT）：Refresh → Flush → Segment Merge"><div class="lesson-head"><h3 class="lesson-title">第 9 课 <span class="badge badge-core">【核心必学】</span> 近实时（NRT）：<code>Refresh</code> → <code>Flush</code> → <code>Segment Merge</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">新文档写入
-  ├──▶ [ Indexing Buffer (JVM 堆内存) ] ──(每 refresh_interval, 默认1s)──▶ [ OS Page Cache 新 Segment ] (可搜索 = Refresh)
-  │                                                                                │
-  └──▶ [ translog (内存/磁盘 WAL) ] ──────(达阈值 512MB 或 30min)──────▶ fsync 落盘生成 Commit Point (持久化 = Flush)
-                                                                                   │
-                                                             后台合并碎片小段 + 物理清除标记删除文档 (Merge)</code></pre></div>
+├──▶ [ Indexing Buffer (JVM 堆内存) ] ──(每 refresh_interval, 默认1s
+  )──▶ [ OS Page Cache 新 Segment ] (可搜索 = Refresh)
+│ │
+└──▶ [ translog (内存/磁盘 WAL) ] ──────(达阈值 512MB 或 30min)────
+  ──▶ fsync 落盘生成 Commit Point (持久化 = Flush)
+│
+后台合并碎片小段 + 物理清除标记删除文档 (Merge)</code></pre></div>
 <ul><li><strong><code>index.translog.durability</code></strong>：默认 <code>request</code>（每次写请求强制 <code>fsync</code>，防断电丢已确认数据）；高吞吐且可容忍秒级窗口丢失的非核心日志可评估 <code>async</code>（配 <code>sync_interval: 5s</code>），核心搜索索引保持 <code>request</code>。</li><li><strong><code>refresh_interval</code></strong>：日志类或大批量导数场景调至 <code>30s</code> 甚至 <code>-1</code>，减少小段生成与 Merge CPU 消耗。</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">PUT /app-logs-2026/_settings
 {
@@ -405,9 +407,10 @@ PUT /_cluster/settings
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 MySQL/PG → ES 同步三方案"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> MySQL/PG → ES 同步三方案</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>方案</th><th>业务侵入</th><th>一致性</th><th>推荐场景</th></tr></thead><tbody><tr><td>同步双写</td><td>高</td><td>低（易因网络抖动不一致）</td><td>仅 Demo</td></tr><tr><td>Outbox / MQ 异步消费</td><td>中</td><td>高（可削峰与宽表聚合）</td><td>中大型常规业务</td></tr><tr><td>Canal / Debezium CDC</td><td>极低</td><td>高</td><td>零侵入大型核心架构</td></tr></tbody></table></div>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[MySQL/PG 主库] ──Binlog/WAL──▶ [Debezium/Canal] ──▶ [Kafka] ──▶ [宽表聚合 Worker] ──_bulk──▶ [ES 集群]
-                                                                       ▲
-                                                           (定时按 updated_at 兜底对账)</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[MySQL/PG 主库] ──Binlog/WAL──▶ [Debezium/Canal] ──▶ [Kafka] ──▶ [宽
+  表聚合 Worker] ──_bulk──▶ [ES 集群]
+▲
+(定时按 updated_at 兜底对账)</code></pre></div>
 <p><strong>乱序覆盖防护（并发迟到消息）</strong>：异步消费写入时传递业务表 <code>version</code>（或毫秒 <code>updated_at</code>）并设 <code>version_type=external</code>，ES 只接受版本号严格更大的更新，自动拒绝更旧版本的迟到消息并返 <code>409 Conflict</code>（业务层视为幂等跳过）。同时统一使用源表主键作 ES <code>_id</code> 保证重放幂等。</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-json">PUT /products_v1/_doc/1001?version=1735200000500&amp;version_type=external
 {
@@ -703,16 +706,16 @@ POST /_snapshot/prod_s3_backup/products-snap-2026.12.26/_restore
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-5-941" class="sub-h3">一、核心实战 3 条要点</h3>
+<h3 id="sec-5-944" class="sub-h3">一、核心实战 3 条要点</h3>
 <ol><li>单分片控制在 <code>10–50 GB</code>；JVM 堆 ≤ 物理内存 50% 且 ≤ <code>31 GB</code>（保持指针压缩与 OS Page Cache）。</li><li>首日建索引即写显式 Mapping（设 <code>dynamic: strict</code>）并挂 <code>Alias</code>，后续字段变更通过 <code>_reindex</code> + 原子切别名零停机完成。</li><li>精确过滤入 <code>bool.filter</code>，深度翻页用 <code>search_after + PIT</code>，严禁公网裸露 <code>9200</code>（强制内网 + TLS + 最小权限 API Key）。</li></ol>
-<h3 id="sec-5-946" class="sub-h3">二、常见问题排查顺序</h3>
+<h3 id="sec-5-949" class="sub-h3">二、常见问题排查顺序</h3>
 <ol><li>集群异常（<code>Yellow</code>/<code>Red</code>）→ 先查 <code>/_cluster/health</code> 与 <code>/_cluster/allocation/explain</code>。</li><li>节点高 CPU / OOM → 查 <code>_tasks?detailed=true</code>、慢查询日志与是否存在通配符前导匹配/高基数聚合。</li><li>数据不一致 → 核对 <code>_bulk</code> 响应 <code>&quot;errors&quot;</code> 字段、CDC/MQ 延迟及 <code>version_type=external</code>。</li></ol>
-<h3 id="sec-5-951" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-5-954" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><code>Elasticvue</code> / <code>Kibana Dev Tools</code>：调试 DSL、查看 <code>_analyze</code> 分词结果。</li><li><code>Rally</code>：官方 ES 基准压测工具。</li><li><code>_cat/shards</code> &amp; <code>_cat/nodes?v</code>：快速核查分片分布、红黄绿健康与堆水位。</li></ul>
 <blockquote class="callout"><strong>组合流程</strong>：显式 Mapping + Alias → ILM 滚动冷热索引 → 慢词/慢查询必查 <code>_analyze</code> 与 <code>profile: true</code>。</blockquote>
-<h3 id="sec-5-959" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-5-962" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>BM25</code></strong></td><td>Best Matching 25</td><td>经典关键词相关性打分算法</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>HNSW</code></strong></td><td>Hierarchical Navigable Small World</td><td>向量库最常用的高速近邻搜索索引</td></tr><tr><td><strong><code>GC</code></strong></td><td>Garbage Collection</td><td>垃圾回收：自动清理无用内存，太频繁会卡顿</td></tr><tr><td><strong><code>S3</code></strong></td><td>Simple Storage Service</td><td>对象存储协议标准，用来存图片、视频和备份</td></tr><tr><td><strong><code>NoSQL</code></strong></td><td>Not Only SQL</td><td>非关系型数据库统称（Redis/MongoDB 等）</td></tr><tr><td><strong><code>CDC</code></strong></td><td>Change Data Capture</td><td>变更数据捕获：盯数据库日志实时同步改动到下游</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>XSS</code></strong></td><td>Cross-Site Scripting</td><td>跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作</td></tr><tr><td><strong><code>UTF-8</code></strong></td><td>Unicode Transformation Format 8-bit</td><td>全球通用文字编码，保存文本和代码默认选它防中文乱码</td></tr></tbody></table></div>
-<h3 id="sec-5-979" class="sub-h3">精通级毕业验收项目与交付标准（Elasticsearch / OpenSearch 搜索与日志分析深入：倒排索引 / 分词 / BM25 / 向量混合）</h3>
+<h3 id="sec-5-982" class="sub-h3">精通级毕业验收项目与交付标准（Elasticsearch / OpenSearch 搜索与日志分析深入：倒排索引 / 分词 / BM25 / 向量混合）</h3>
 <ul><li><strong>综合实战任务</strong>：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：<code>JVM</code>、<code>API</code>、<code>BM25</code>、<code>HTTP</code>。</li><li><strong>安全与边界红线</strong>：内网隔离部署，设内存上限与防雪崩随机过期。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把缓存当唯一真相来源，或自动提交位移导致故障丢消息</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

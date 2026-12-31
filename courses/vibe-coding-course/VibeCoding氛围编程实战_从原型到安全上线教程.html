@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ext_vibe_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -113,6 +113,8 @@
 <p>三个核心角色转换：</p>
 <ol><li><strong>不必死背所有 API 语法</strong>，但须看懂<strong>输入是什么、输出是什么、数据存在哪、哪些地方可能出错</strong>。</li><li><strong>把 AI 当作“手速极快但容易自信编造的新人实习生”</strong>：它能写出漂亮代码，但偶尔会捏造不存在的包名、漏掉空值判断、或顺手删掉旧逻辑。</li><li><strong>小步快跑胜过一步登天</strong>：每次仅推进 1 个可验证小目标，验通立刻存档再开下一步。</li></ol>
 <hr />
+<p>把 AI 当快速结对程序员，但验收责任不能外包。拿到代码先读运行入口、数据流和失败路径，再运行最小场景；AI 说“已经完成”不等于文件存在、依赖合法、测试通过。需求要拆成可观察行为：输入什么、得到什么、哪些情况要拒绝、错误如何显示，而不是只说“帮我做个高级功能”。如果答案引用了不存在的命令或库版本，应让它给出文件路径、命令输出或官方依据，并在本地复核。</p>
+<p>一个可靠循环是：写验收句→限制改动范围→小步生成→人工读关键 diff→执行验证→把真实错误回喂。让 AI 改文件名、接口和依赖前先确认影响面，保存可回退点；对密钥、权限、支付、删除数据和并发锁要更严格。验收产出不是“聊天很顺”，而是干净环境可复现、离线和异常路径有处理、变更清单能解释。错误做法是完全粘贴、看到编译过就交付，或把看不懂的代码留在核心链路；不会解释的部分迟早会在事故里变成无人能修的黑箱。</p>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二：把模糊想法变成 AI 听得懂的规格书（第 5–9 课）</h2></section>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 一句话 vs 规格驱动（SPEC）：在线提示词生成器"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <span class="badge badge-core">【核心必学】</span> 一句话 vs 规格驱动（SPEC）：在线提示词生成器</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
@@ -373,6 +375,8 @@ git checkout -b exp/refactor-storage</code></pre></div>
 <blockquote class="callout">“请以只读模式审查当前仓库（先不要改动任何文件），按高/中/低优先级输出清单：① 超过 300 行且职责混杂的文件 ② 明显复制粘贴的重复逻辑 ③ 未使用的死代码或幽灵依赖 ④ 未捕获的异步异常/空值风险。每个问题给出文件路径、行号与建议拆分方式。”</blockquote>
 <p>确认列表后，每次仅选最值得修的 <strong>1 项</strong> 新开会话重构，改完跑回归测试再 Commit。</p>
 <hr />
+<p>AI 连续迭代容易留下“缝合怪”：重复的工具函数、三层名字不同的封装、早已废弃的配置、复制来但没人用的依赖，以及每个功能顺手接入的一套库。健康体检先让 AI 只读扫描目录和依赖图，要求列出重复实现、死代码、循环依赖、过大文件、错误吞没、硬编码密钥和未使用资源；再由人确认哪些是真实问题。不要直接说“帮我全面重构”，那会把风险扩散到无法审阅。</p>
+<p>瘦身按可观测收益排序：删除无入口代码和重复依赖，合并同类工具，给公共函数补边界样例，把大文件按职责拆分，最后清理配置。每轮只动一个主题，用类型检查/测试/构建和关键行为对比验证；性能优化要有前后数据，不靠代码看起来短。验收要求变更说明写清删除的依据、迁移路径和回滚；错误做法是盲目追求行数、一次换框架或让 AI 自动删“看起来没用”的代码。维护性提升应让新成员更快找到入口，而不是制造更抽象的迷宫。</p>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：安全红线、测试与防爆雷（第 15–18 课）</h2></section>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 安全第一条：API Key、数据库密码与 .gitignore"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 安全第一条：API Key、数据库密码与 <code>.gitignore</code></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
@@ -568,11 +572,15 @@ volumes:
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课 什么时候该“停掉 Vibe”，回归手写与硬核基础"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-plus">【进阶精通】</span> 什么时候该“停掉 Vibe”，回归手写与硬核基础</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Vibe Coding 放大的永远是工程师原本的判断力。以下 4 类场景须回归扎实的计算机基础或由资深工程师复核：</p>
 <ol><li><strong>核心并发、锁与资金一致性</strong>：扣款超卖、分布式锁、事务隔离、接口幂等。</li><li><strong>生产性能雪崩</strong>：慢 SQL 执行计划优化、内存泄漏、N+1 查询（详见 <a href="../dsa-algorithms-course/数据结构与算法思维_AI时代笔试与精通教程.html">算法思维</a> 与 <a href="../network-os-sysdesign-course/计算机网络_OS_消息队列与系统设计深入教程.html">网络/OS/系统设计</a>）。</li><li><strong>法律合规与高敏隐私</strong>：医疗诊断、金融交易、儿童数据与跨境数据传输。</li><li><strong>多人长期演进的大型遗留系统</strong>：复杂领域边界变更需先做设计评审而非局部盲改。</li></ol>
+<p>以下信号说明该暂停 Vibe，回到脚本/算法/系统基础：连续多轮修一个报错却越来越糟、问题涉及内存安全/并发/分布式一致性、数据迁移不可逆、性能瓶颈无法靠改参数解释、供应链或安全边界不明。此时先冻结改动，写清最小复现、已尝试方案和观测证据，再手画调用时序/状态机或读官方协议。不要用更长的提示词掩盖模型不知道的约束。</p>
+<p>回归手写不是永远不用 AI，而是把问题切成可理解的模块：自己先确定不变量、输入边界和验证方法，再让 AI 做脚手架、测试样例或解释陌生 API。时间盒可按一小时或两轮无进展触发，先缩小到最小案例、关闭无关插件、查官方文档；若仍无解，做只读实验而不是继续堆补丁。验收是有可复现根因、最小修复和回归检查，而非“终于碰巧能跑”。错误做法是让 AI 一次重写整个模块、关掉错误日志、或复制不明脚本执行；基础能力用于判断证据，AI 用于扩大试验速度。</p>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 AI 时代的长期竞争力：品味、拆解、验证与交付"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> AI 时代的长期竞争力：品味、拆解、验证与交付</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
 <p>写样板代码的边际成本快速下降，以下 4 种能力愈发稀缺：</p>
 <ol><li><strong>真问题嗅觉</strong>：识别真实高频痛点，定义最小高价值闭环。</li><li><strong>清晰拆解力</strong>：把模糊愿望切分成模块边界、数据契约、Non-goals 与验收指标。</li><li><strong>严格验证力</strong>：识破 AI 隐形越权、幻觉包、浮点坑与糟糕抽象。</li><li><strong>闭环交付力</strong>：稳定上线、监控报错、收集真实反馈持续迭代。</li></ol>
 <hr />
+<p>长期竞争力不在“谁提示词更长”，而在四件事：品味能判断方案是否简单、安全、符合用户；拆解能把模糊目标变成可验证接口和行为；验证能设计反例、读日志、测边界并区分相关与因果；交付能把变更、文档、监控和回滚交到团队手里。AI 可以快速生成十种实现，你需要用成本、维护性、平台约束和失败模式筛选，而不是被第一段顺滑的代码带走。</p>
+<p>练习时可每周选一个小需求，要求自己做三件事：先写验收与风险清单，再让 AI 生成两个方案，最后用固定样本测量并解释取舍。保留失败记录和修复前后差异，亲自跑一次新环境安装；对关键概念做“能否向新人解释并预测改坏什么”的自测。作品集要显示问题、约束、决策、数据和复盘，而非只有截图。错误做法是把效率等同于复制速度、拒绝所有工具或盲信所有工具；可持续的竞争力是让工具放大你的判断与责任，而不是替代它们。 若无法说清一次变更对安全、成本和维护的影响，就还没有完成交付。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录 A Vibe Coding 上线前 10 项必查安全与质量清单"><div class="lesson-head"><h3 class="lesson-title">附录 A Vibe Coding 上线前 10 项必查安全与质量清单</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
@@ -600,28 +608,28 @@ volumes:
 <p>先写用户故事与五条失败样例，再让工具生成最小改动；随即阅读完整 diff，解释数据流和每处外部调用。假学习是不断追加“修一下”直到画面看似正常，却没有复现原故障；正确循环是保存失败输入、最小化复现、明确验收，再手工检查安全与资源释放。每个小功能都从干净检出重建一次，证明文件没有靠临时残留才成功。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-666" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-687" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>高效出真产品的固定节奏：<strong>1 页纸需求规格（含 Non-goals 与验收标准）→ 最小可跑 MVP → 亲手走完主链路 → 每通一刀立刻 <code>git commit</code> 存档。</strong></li><li>安全底线 4 条：<strong>① API Key 禁入前端 JS 与 Git；② 后端查库校验登录与数据归属；③ SQL 参数化 + <code>textContent</code> 防注入与 XSS；④ 禁止在生产数据上让 AI 一键运行未经审查脚本。</strong></li><li>同一 Bug 连续打补丁超过 3 次仍未好：停止继续堆代码，回滚上一版存档，带着完整报错原文开新会话先定位根因。</li></ol>
-<h3 id="sec-7-671" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-7-692" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout"><strong>典型事故</strong>：全靠自然语言快冲出炫酷页面，却漏掉后端鉴权、密钥硬编码进仓库、数据库端口暴露公网，改 1 个 Bug 引发 3 个回归。<br /><strong>排查顺序</strong>：① 立刻停加新功能，<code>git commit</code> 锁定当前可用快照（泄露密钥马上吊销轮换）；② 按「密钥 / 鉴权与越权 / 注入与 XSS / 异常处理」逐项审计；③ 把膨胀模块拆成小而可测的函数并补边界用例。</blockquote>
-<h3 id="sec-7-675" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-696" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li><strong>Git / GitHub</strong>：每个里程碑一个可回滚节点</li><li><strong>浏览器 DevTools（Console / Network）</strong>：抓真实报错堆栈与请求载荷贴给 AI</li><li><strong>Cloudflare Pages / Vercel / Docker + Nginx</strong>：静态原型低成本上线；全栈服务做好端口隔离与 HTTPS</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：先写 1 页纸最小需求规格书（含边界与禁项）→ 每实现一个可见闭环立刻跑通并 commit → 上线前做一遍普通用户视角 + 攻击者视角双走查。</blockquote>
-<h3 id="sec-7-683" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-704" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>XSS</code></strong></td><td>Cross-Site Scripting</td><td>跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr><tr><td><strong><code>MVP</code></strong></td><td>Minimum Viable Product</td><td>最小可行产品：花最少成本先做出核心能用版本去验证</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>HTTPS</code></strong></td><td>HTTP Secure</td><td>加了 TLS 锁的加密网页协议，防窃听防篡改</td></tr><tr><td><strong><code>CORS</code></strong></td><td>Cross-Origin Resource Sharing</td><td>浏览器同源安全放行规则，前后端不同域名常报它</td></tr><tr><td><strong><code>WebSocket</code></strong></td><td>WebSocket</td><td>一次握手后双方随时互相发消息的双向长连接</td></tr><tr><td><strong><code>SaaS</code></strong></td><td>Software as a Service</td><td>软件即服务：按月/年订阅的云端软件</td></tr><tr><td><strong><code>SSO</code></strong></td><td>Single Sign-On</td><td>单点登录：公司内登一次，全部内部系统免重复输密码</td></tr><tr><td><strong><code>SSH</code></strong></td><td>Secure Shell</td><td>加密远程登录协议，运维安全连进 Linux 服务器敲命令</td></tr><tr><td><strong><code>MCP</code></strong></td><td>Model Context Protocol</td><td>让 AI Agent 统一连接外部工具与数据的开放协议</td></tr><tr><td><strong><code>HMAC</code></strong></td><td>Hash-based Message Authentication Code</td><td>带共享密钥的消息防篡改签名</td></tr></tbody></table></div>
-<h3 id="sec-7-703" class="sub-h3">精通级毕业验收项目与交付标准（Vibe Coding 实战：从原型到安全上线）</h3>
+<h3 id="sec-7-724" class="sub-h3">精通级毕业验收项目与交付标准（Vibe Coding 实战：从原型到安全上线）</h3>
 <ul><li><strong>综合实战任务</strong>：搭建一个带固定评测集、失败案例集与成本上限记录的 AI 应用/工作流原型。核心检验术语：<code>XSS</code>、<code>API</code>、<code>CLI</code>、<code>MVP</code>。</li><li><strong>安全与边界红线</strong>：API Key 绝不入库，外发敏感资料前先脱敏并标注 AI 生成。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>每次改提示词或知识库都能对比准确率、延迟与单次 Token 成本</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只测 2 个满意提问就宣布上线，无防幻觉兜底与输入输出校验</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-8"><h2>专题精修：Vibe Coding 与规范驱动的关键判据与可复现验收</h2></section>
-<h3 id="sec-8-716" class="sub-h3">现行基线</h3>
+<h3 id="sec-8-737" class="sub-h3">现行基线</h3>
 <ul><li>把 AI 原型方法与 SDD、版本控制、自动验证结合；生产基线以可测试、可回滚和最小权限为准。</li></ul>
-<h3 id="sec-8-720" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-8-741" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>Vibe Coding 不等于不验证；每个 AI 改动必须有 Given/When/Then、可重复检查与 Git 小步存档。</li><li>多 Agent 采用 Leader-Worker、Pipeline 或 Peer-to-Peer 时都要写清接口、互斥写范围和汇总责任，不能让多个代理无协调改同一文件。</li><li>SDD 产物至少包含 PRD.md、用户故事、Given/When/Then、SPEC.md、质量规范和 specs/ 目录；模糊目标不得直接生成生产系统。</li><li>生产前核对 SQL 注入、IDOR 越权、硬编码密钥与 Slopsquatting 幻觉包，依赖必须来自官方注册表并核验用途和许可证。</li><li>AI 原型进入生产必须通过 Git 存档、Lint/TypeCheck/单测、监控与回滚，原型探索边界不能默默变成生产承诺。</li></ul>
-<h3 id="sec-8-728" class="sub-h3">易混概念对照</h3>
+<h3 id="sec-8-749" class="sub-h3">易混概念对照</h3>
 <div class="table-wrap"><table><thead><tr><th>易混概念 A</th><th>易混概念 B</th><th>核心区别</th><th>实战取舍</th></tr></thead><tbody><tr><td>PRD</td><td>SPEC</td><td>PRD 说明用户问题与行为验收，SPEC 固化实现边界、接口和质量约束</td><td>只写 PRD 容易留下技术歧义</td></tr><tr><td>原型</td><td>生产</td><td>原型允许快速试错，生产要求安全、可观测、可回滚</td><td>切换前必须补齐工程门禁</td></tr></tbody></table></div>
-<h3 id="sec-8-735" class="sub-h3">术语核对</h3>
+<h3 id="sec-8-756" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>Vibe Coding</td><td>intent-led AI-assisted coding</td><td>用自然语言意图驱动生成，但必须用证据验收</td></tr><tr><td>SDD</td><td>Spec-Driven Development</td><td>先写 PRD/SPEC/验收再让 AI 实现</td></tr><tr><td>MECE</td><td>Mutually Exclusive Collectively Exhaustive</td><td>任务拆分不重不漏</td></tr><tr><td>Given/When/Then</td><td>behavior scenario syntax</td><td>给定前提、触发动作、预期结果</td></tr><tr><td>Slopsquatting</td><td>AI hallucinated package attack</td><td>幻觉包名被恶意注册的风险</td></tr><tr><td>Plan-Act-Observe-Reflect</td><td>agent control loop</td><td>计划、执行、观察、反思的闭环</td></tr></tbody></table></div>
-<h3 id="sec-8-746" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-8-767" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">Agent 协作模式</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ Agent 协作模式                                                                 │
@@ -694,7 +702,7 @@ volumes:
 │                                       ▼                                        │
 │ [输出] 灰度发布并保留回滚                                                      │
 └────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h3 id="sec-8-844" class="sub-h3">真实报错与修复</h3>
+<h3 id="sec-8-865" class="sub-h3">真实报错与修复</h3>
 <ul><li><strong>ModuleNotFoundError after AI install</strong>：核对官方包名、来源与版本，删除疑似幻觉依赖并恢复锁定文件。</li><li><strong>Tests pass but authorization bypass exists</strong>：补充负向权限用例与威胁模型，不能只以 happy path 通过作为验收。</li></ul>
 <blockquote class="callout callout-warning"><strong>安全与合规边界</strong>：不把真实密钥、客户数据和未授权源码输入外部模型；生产改动保留审批、最小权限、依赖核验、监控与回滚。</blockquote>
   </main>

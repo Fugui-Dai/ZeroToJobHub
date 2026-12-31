@@ -238,8 +238,10 @@ T+1 对账逐笔核对订单、支付、退款、手续费和结算，净额相�
 绝不要在业务下单接口里糊 500 行 `if (type == "wx_native") ... else if (type == "ali_wap") ...`！抽一个干净接口 `PaymentProvider`，各端实现各管各家：
 ```text
 PaymentProvider
-  ├── createPayment(order, scene)   // 返回统一的 { mode: "QR"|"JSAPI"|"REDIRECT"|"APP_STR", payload }
-  ├── parseAndVerifyNotify(req)     // 返回统一的 { outTradeNo, channelTradeNo, amountFen, paid }
+├── createPayment(order, scene) // 返回统一的 { mode: "QR"|"JSAPI"|"
+  REDIRECT"|"APP_STR", payload }
+├── parseAndVerifyNotify(req) // 返回统一的 { outTradeNo, channelTra
+  deNo, amountFen, paid }
   ├── queryPayment(outTradeNo)      // 统一主动查单
   ├── closePayment(outTradeNo)      // 统一关单
   └── refundPayment(refundReq)      // 统一原路退款

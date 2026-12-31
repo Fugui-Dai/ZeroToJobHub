@@ -21,11 +21,14 @@
 #### 端-管-边-云参考架构图
 
 ```text
-[感知控制层 · 端]           [网络传输层 · 管]          [边缘网关层 · 边]                [平台应用层 · 云]
-SHT30/土壤传感器 ──I2C/ADC─► ESP32 / STM32 ──Wi-Fi/BLE─► 本地网关 (协议转换/死区/缓存) ──MQTTS 8883──► EMQX Broker
-水泵/灯光继电器  ◄─驱动板──┘     (RTOS/DeepSleep)       (LoRa/Zigbee/RS-485 汇聚)                    ├── 时序库 (TDengine/Timescale)
-                                                                                                      ├── 规则引擎与告警防抖
-                                                                                                      └── 手机 App / Web 看板
+[感知控制层 · 端] [网络传输层 · 管] [边缘网关层 · 边] [平台应用层 ·
+  云]
+SHT30/土壤传感器 ──I2C/ADC─► ESP32 / STM32 ──Wi-Fi/BLE─► 本地网关 (
+  协议转换/死区/缓存) ──MQTTS 8883──► EMQX Broker
+水泵/灯光继电器 ◄─驱动板──┘ (RTOS/DeepSleep) (LoRa/Zigbee/RS-485 汇
+  聚) ├── 时序库 (TDengine/Timescale)
+├── 规则引擎与告警防抖
+└── 手机 App / Web 看板
 ```
 
 #### 核心术语速查表
@@ -284,6 +287,15 @@ docker run -d --name mosquitto-local -p 127.0.0.1:1883:1883 \
 
 **实操**：为一个“冷链物流平台”划分哪些表存关系库（如冷库台账、司机账号）、哪些数据存时序库（如每 10 秒箱温、湿度、经纬度）。
 
+#### ESP32 入库的两条分支
+
+| 路线 | 数据路径 | 适用判断 | 主要边界 |
+| :--- | :--- | :--- | :--- |
+| 本地智能家居 | ESP32 → MQTT → Home Assistant | 家庭现场联动、断外网仍要控灯告警 | HA 不是业务数据库，复杂报表与多租户 API 要另做 |
+| 自研业务入库 | ESP32 → HTTP/MQTT → Spring Boot → MySQL | 设备台账、鉴权、SQL 查询与业务接口 | 不把 MySQL `3306` 暴露给设备或公网，应用层参数化写入 |
+
+自研链路的建表、Token 校验、参数化 `JdbcTemplate`、ESP32 上报和联调命令见 [ESP32 第 33 课](../esp32-arduino-micropython-zero-to-master-course/ESP32零基础到精通_Arduino与MicroPython双栈创客实战教程.html#lesson-33)；本地智能家居落地见 [Home Assistant 全屋智能](../smarthome-ha-esphome-nodered-course/全屋智能与低代码IoT中枢_HomeAssistant_ESPHome_NodeRED与Matter实战教程.html)。
+
 ### 第 13 课：规则引擎、告警防抖与联动自动化`【核心必学】`
 
 若阈值逻辑写成简单的 `if temp > 30.0: send_sms()`，当现场温度在 `29.9℃` 与 `30.1℃` 之间反复波动时，系统会在短时间内发出上百条重复报警短信，导致严重告警疲劳。
@@ -337,12 +349,16 @@ class TempAlarm:
 #### A/B 双分区（Ping-Pong）安全回滚流程
 
 ```text
-Flash 分区布局: [Bootloader (不在线改写)] | [Slot A: v1.0 (当前运行)] | [Slot B: 备用区] | [NVS/数据区]
+Flash 分区布局: [Bootloader (不在线改写)] | [Slot A: v1.0 (当前运行)
+  ] | [Slot B: 备用区] | [NVS/数据区]
    步骤 1: 设备通过 HTTPS 下载 v1.1 固件包 → 写入 Slot B
-   步骤 2: 校验 SHA-256 哈希 + 验证非对称数字签名 (ECDSA/RSA) + 防降级版本号校验
+步骤 2: 校验 SHA-256 哈希 + 验证非对称数字签名 (ECDSA/RSA) + 防降级
+  版本号校验
    步骤 3: 切换启动标记指向 Slot B → 重启试跑 v1.1
-   步骤 4: v1.1 启动 → 成功连网 + 通过健康自检 → 调用 mark_app_valid() 转正
-           └─ 若崩溃 / 看门狗复位 / 连不上云 → Bootloader 自动回滚启动 Slot A (v1.0)
+步骤 4: v1.1 启动 → 成功连网 + 通过健康自检 → 调用 mark_app_valid()
+  转正
+└─ 若崩溃 / 看门狗复位 / 连不上云 → Bootloader 自动回滚启动 Slot A (
+  v1.0)
 ```
 
 **实操**：画出 A/B 双分区升级时，如果在“步骤 1 下载到 60% 突然断电”与“步骤 4 新固件 Wi-Fi 初始化死机”两种场景下分别如何自愈。

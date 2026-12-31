@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("data_dw_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -310,9 +310,13 @@ WHERE user_id &lt;&gt; &#x27;TEST&#x27;
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 数据血缘与元数据治理"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-core">【核心必学】</span> 数据血缘与元数据治理</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
 <p>当看板指标骤降时，依靠表级/字段级血缘（<code>dbt</code> / <code>OpenMetadata</code> / <code>DataHub</code>）可在数分钟内定位上游依赖表与近期变更提交。<strong>上游变更流程</strong>：修改核心表字段类型或删除枚举前，先检索下游血缘消费清单，至少预留双写/过渡兼容期并书面通知下游负责人。</p>
+<p>数据血缘回答“这张表/指标由哪些源、任务和字段加工而来，谁在消费”。它不应只靠手画架构图，而要在任务运行时记录输入输出、SQL/代码版本、参数、分区、时间和运行 ID；列级血缘可帮助定位字段改名或上游漂移。元数据还包括 owner、业务定义、刷新 SLA、敏感级别、质量规则和下游看板。血缘图要在作业失败、重跑、临时表和多版本时仍能追到具体实例。</p>
+<p>落地可从调度器/ETL 框架自动采集边，再补业务语义和人工批准；表命名不稳定、动态 SQL 和直接脚本会制造断点，需要解析日志或约定入口。验收做一次字段类型变化：能否列受影响模型、通知 owner、暂停下游并追溯上次正确分区。错误做法是把文档当唯一元数据、血缘只到表不到列、或追责时找不到运行版本；可靠治理要让“改这张源表会发生什么”可在几分钟内回答。 血缘查询应支持按运行 ID 下钻到实际读写的分区，而不是只给静态图谱。</p>
 </div></article>
 <article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 数据安全与脱敏合规"><div class="lesson-head"><h3 class="lesson-title">第 16 课 <span class="badge badge-core">【核心必学】</span> 数据安全与脱敏合规</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li><strong>入仓即脱敏</strong>：手机号、身份证、银行卡在 <code>ODS → DWD</code> 阶段执行掩码或加盐不可逆哈希（保留关联计数能力）；</li><li><strong>最小权限与行列级控制</strong>：普通分析师仅授脱敏后的 DWS/ADS 只读权限，按部门隔离行级可见范围，并开启查询审计日志；</li><li><strong>禁止明文导出与拉取</strong>：严禁将生产未脱敏明细下载至个人电脑或同步进开发测试环境；数据库、对象存储与调度后台默认禁止裸露公网，连接凭据严禁硬编码入库。</li></ol>
+<p>数据安全先分级：公开、内部、个人可识别、敏感个人、密钥/凭证等按组织和地区规则映射；每张表/字段有 owner、用途、访问角色、保留期和脱敏策略。摄入时最小化字段，展示/分析用掩码、假名化、分桶或聚合，测试环境用合成数据；哈希不是万能匿名化，邮编、时间和行为组合仍可重识别。密钥只在密钥管理/环境注入，日志不打印原始值。</p>
+<p>权限要能证明有效：行/列级访问、服务账户最小权限、临时审批和审计，分析师不能因为“方便”拿全库；生产数据导出要有水印或限额。验收用普通角色、离职账户、异常查询和删除请求检查，保留访问记录；同时评估模型/第三方工具上传是否绕过管控。错误做法是只加密硬盘但分析员明文可查、复制生产库到个人电脑、或用一列姓名删除冒充脱敏；安全策略必须跟真实数据流和生命周期一致。 脱敏规则变更后要抽样验证重识别风险，并让数据目录中的敏感级别同步更新。</p>
 </div></article>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课 云数仓成本优化 4 招"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-plus">【进阶精通】</span> 云数仓成本优化 4 招</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li><strong>分区裁剪</strong>：<code>WHERE</code> 必带分区列原始比较条件。<strong>错误</strong>：<code>WHERE DATE_FORMAT(dt, &#x27;%Y-%m&#x27;) = &#x27;2026-12&#x27;</code>（对分区列套函数会触发全表扫描）；<strong>正确</strong>：<code>WHERE dt &gt;= &#x27;2026-12-01&#x27; AND dt &lt; &#x27;2027-01-01&#x27;</code>。</li><li><strong>列裁剪</strong>：生产调度严禁 <code>SELECT *</code>，只读取实际消费列。</li><li><strong>碎小文件合并（Compaction）</strong>：高频写入产生大量 KB 级小文件会拖慢元数据检索与任务启动，定期合并为 128MB–512MB 文件。</li><li><strong>冷热分层与弹性停机</strong>：超过 1 年冷数据转存低频归档层，离线集群批处理结束后自动缩容休眠。</li></ol>
@@ -336,12 +340,16 @@ print(res)</code></pre></div>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 批流架构演进：Lambda vs Kappa"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 批流架构演进：Lambda vs Kappa</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>维度</th><th>Lambda 架构</th><th>Kappa 架构</th></tr></thead><tbody><tr><td><strong>链路结构</strong></td><td>离线批处理（T+1 准）+ 实时流（秒级近似）双轨并行</td><td>单一流处理引擎处理全部数据，重算依赖重放或湖表快照</td></tr><tr><td><strong>核心优势</strong></td><td>离线链路稳健容错、易兜底</td><td>仅维护一套业务逻辑代码，口径一致</td></tr><tr><td><strong>主要代价</strong></td><td>同一逻辑写两遍，双端结果易不一致</td><td>对消息队列留存周期与流引擎回溯能力要求更高</td></tr></tbody></table></div>
+<p>Lambda 架构同时维护批处理（准确、延迟高、重算方便）和速度层（低延迟近似），查询时合并结果，优点是兼顾历史与实时、可回放，但两套逻辑容易口径不一致、运维复杂。Kappa 架构以可重放日志流为唯一事实源，用流处理重算历史和实时，减少双实现，代价是长期存储、重放成本、乱序/水位线处理和状态管理更难。选择看时效要求、回放需求、团队能力和数据规模，不是 Kappa 新就全面替代 Lambda。</p>
+<p>设计要明确事件时间与处理时间、水位线、迟到数据、幂等和 exactly-once 的实际边界；批处理用于补历史或校对时，要能解释为何与流结果不同。验收对同一数据集走批/流路径，比较延迟、口径、重跑成本和故障恢复，记录迟到/重复样本；错误做法是宣称“端到端 exactly-once”却不交代 sink 事务，或实时层只给近似数却不标注；一致性口径应共享并自动校验。</p>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课 数据工程师面试高频 5 问"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-career">【求职考证】</span> 数据工程师面试高频 5 问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li><strong>为什么分 <code>ODS → DWD → DWS → ADS</code> 四层？</strong> 隔离源系统变更风险、复用公共清洗与汇总逻辑、统一指标口径、降低单条 SQL 复杂度。</li><li><strong>怎么保证 ETL 重跑幂等？</strong> 按业务日期分区覆盖写入（<code>DELETE + INSERT</code>、<code>INSERT OVERWRITE</code> 或 <code>MERGE</code>），严禁无条件盲目追加 <code>INSERT</code>。</li><li><strong>Spark 数据倾斜怎么定位与处理？</strong> 观察 Spark UI Task 时长分布定位倾斜 Stage 与热点 Key → 过滤无效 NULL → 小表 Broadcast Join → 大表加随机盐做两阶段聚合。</li><li><strong>Flink Watermark 的作用是什么？</strong> 追踪事件时间进展的逻辑时钟，平衡数据乱序容忍度与窗口触发延迟。</li><li><strong>ClickHouse 的优势与禁区？</strong> 列存+稀疏索引+向量化擅长海量聚合；不适合高并发单行事务更新与高频单条写入。</li></ol>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 用 DuckDB + Python 搭建迷你分层数仓"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-plus">【进阶精通】</span> 用 DuckDB + Python 搭建迷你分层数仓</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
 <p>本地跑通四层闭环：① 将源 CSV 按 <code>dt</code> 分区转存 <code>ods/dt=YYYY-MM-DD/orders.parquet</code>（ODS）；② 用 DuckDB SQL 过滤测试单、按 <code>order_id</code> 去重、金额转为整数分并补齐维度（DWD）；③ 按日 × 品类汇总订单量与 GMV，采用覆写逻辑（DWS/ADS）；④ Python 断言连跑两次行数与金额完全一致、<code>order_id</code> 零重复、核心列零 NULL，输出经营指标 JSON。</p>
+<p>用 DuckDB 做迷你数仓可把流程拆成 raw→staging→marts：原始 CSV/Parquet 原样落 raw，staging 解析类型、去重、保留加载时间与来源，marts 建事实和维表及指标。Python 负责文件布局和调度，DuckDB SQL 做列式扫描、聚合和 join；源文件按日期分区，管道记录 run_id、行数、哈希和失败状态。小数据可以单机跑，但目录、schema、幂等和测试要按生产思路写清。</p>
+<p>示例验收：同一批订单重复导入两次，staging 用业务键+版本去重，raw 仍保留两份；事实表重算相同指标，并抽查退款/取消边界。运行 <code>PRAGMA</code> 或查询统计检查 null、重复、行数和金额守恒；Parquet schema 变更要迁移而非静默改类型。错误做法是直接 <code>SELECT *</code> 覆盖原表、用浮点做精确金额、或只验证总数不验证维度；最终交付应包括 SQL/pipeline 文件、运行说明、数据字典和一次可复现重建。</p>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>第二篇：实时数仓、数据湖仓一体与治理（Flink/Iceberg/dbt）（第 23–54 课）</h2></section>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 实验室总览与学习地图：用交互估算器看懂实时数仓全链路"><div class="lesson-head"><h3 class="lesson-title">第 23 课 <span class="badge badge-core">【核心必学】</span> 实验室总览与学习地图：用交互估算器看懂实时数仓全链路</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
@@ -1634,6 +1642,7 @@ GROUP BY window_end, region;</code></pre></div>
 <ul><li><strong>可信度三件套</strong>：① <strong>防静默脏数据</strong>：前后端 Data Contract + dbt Model Contract + WAP 分支发布 + Soda/Elementary 断路器阻断；② <strong>防逻辑失真</strong>：建立 T+1 自动化实时 vs 离线三级对账（笔数差 ≤ 0.05%、金额差 ≤ 0.01%，差异逐单可解释）；③ <strong>防失控升级</strong>：算子固化 UID、Savepoint 影子灰度切流、全链路 OpenLineage 血缘追踪。</li><li><strong>FinOps 省钱四斧</strong>：① 严格做延迟 SLA 分级（不把所有需求强上亚秒级 Flink）；② 小文件治理（<code>write.distribution-mode=&#x27;hash&#x27;</code> + 定时 Compaction 至 256–512 MB + <code>zstd</code>）；③ 对象存储冷热分层与快照过期；④ 离线批/Compaction 全面用 Spot 抢占式实例，流计算开 K8s Adaptive Autoscaler，并按业务域跟踪每 TB 月成本和每百万次扫描成本。</li></ul>
 </div></details>
 <hr />
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/ai-rag-eval-starter/README.md">ai-rag-eval-starter</a> 可直接运行。建议动手：把文档、查询与评测结果整理成可追溯的小型数据管道。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-55" data-lesson="lesson-55" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-55" /><span>已学完</span></label></div><div class="lesson-body">
@@ -1646,7 +1655,7 @@ GROUP BY window_end, region;</code></pre></div>
 <h5 class="sub-h5">最小实践闭环：一天订单的幂等增量管道</h5>
 <p>只用自生成订单事件和一份延迟到达的退款事件。定义业务时间、接收时间、主键、版本与金额方向，原始层先原样保存并校验字符/时间/金额；清洗层处理空值与字典，汇总层按日/渠道聚合。调度每次按水位线取增量，以批次 ID 唯一约束写事实，重跑同一天不能翻倍；迟到事件触发受影响分区或幂等 upsert，不删除历史。完成证据包括源 schema、数据字典、血缘/字段映射、质量检查（唯一、非负、引用、行数）、行数守恒、失败回滚/重跑结果、迟到与重复、查询对账及权限脱敏；若没有仓库平台，用本地 SQLite/列文件实现单机等价并标明规模限制。不要以“任务跑绿”掩盖无人看管坏数据，SLA、监控和所有权也是交付物。</p>
 </div></article>
-<h3 id="sec-3-1986" class="sub-h3">1. 幂等按日分区重跑（<code>DELETE + INSERT</code>）</h3>
+<h3 id="sec-3-2010" class="sub-h3">1. 幂等按日分区重跑（<code>DELETE + INSERT</code>）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- 任意重跑 2026-12-26 多少次结果完全一致，不产生重复行
 DELETE FROM dwd_orders_daily WHERE dt = &#x27;2026-12-26&#x27;;
 INSERT INTO dwd_orders_daily (dt, user_id, gmv_cents, order_cnt)
@@ -1659,7 +1668,7 @@ WHERE created_at &gt;= &#x27;2026-12-26 00:00:00&#x27;
   AND created_at &lt;  &#x27;2026-12-27 00:00:00&#x27;
   AND status = &#x27;PAID&#x27;
 GROUP BY user_id;</code></pre></div>
-<h3 id="sec-3-2003" class="sub-h3">2. dbt 数据质量测试声明（<code>schema.yml</code>）</h3>
+<h3 id="sec-3-2027" class="sub-h3">2. dbt 数据质量测试声明（<code>schema.yml</code>）</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-yaml">version: 2
 
 models:
@@ -1791,18 +1800,18 @@ DQ3 非负(0=通过): 0
 <p>① 主键唯一：<code>COUNT(*) - COUNT(DISTINCT order_id) = 0</code>；② 总额守恒：<code>SUM(paid amount_cents) = 382679</code>；③ 非负校验：<code>COUNT(amount_cents &lt; 0) = 0</code>。任一异常即阻断下游更新。</p>
 </div></details>
 <section class="stage-banner" id="stage-4"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-4-2170" class="sub-h3">一、核心工程要点</h3>
+<h3 id="sec-4-2194" class="sub-h3">一、核心工程要点</h3>
 <ol><li>天级/小时级 ETL 必须实现重跑幂等（分区覆盖写或 <code>MERGE</code>），避免补数导致 GMV 翻倍。</li><li>严守 <code>ODS → DWD → DWS → ADS</code> 分层边界，禁止报表直接关联大体积 ODS 裸表。</li><li>上游字段变更与静默脏数据依赖 Schema 告警与自动化 DQ 断言兜底。</li></ol>
-<h3 id="sec-4-2175" class="sub-h3">二、故障处置顺序</h3>
+<h3 id="sec-4-2199" class="sub-h3">二、故障处置顺序</h3>
 <ol><li>冻结下游看板与导出任务，防止错误数据扩散；</li><li>追溯数据血缘定位异常层与最近变更 SQL，修复后按幂等分区重跑；</li><li>补齐小文件合并任务与上游变更通知门禁。</li></ol>
-<h3 id="sec-4-2180" class="sub-h3">三、常用工具组合</h3>
+<h3 id="sec-4-2204" class="sub-h3">三、常用工具组合</h3>
 <ul><li><strong>dbt</strong>：SQL 模块化建模、依赖血缘与数据质量测试。</li><li><strong>ClickHouse / DuckDB</strong>：海量宽表快速聚合与单机验证。</li><li><strong>Airflow / Dagster</strong>：任务编排、重试与历史补数。</li></ul>
-<h3 id="sec-4-2186" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-4-2210" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>OLAP</code></strong></td><td>Online Analytical Processing</td><td>分析型查询：扫海量历史数据做汇总报表</td></tr><tr><td><strong><code>ETL</code></strong></td><td>Extract, Transform, Load</td><td>数据搬运三步：抽取 → 清洗加工 → 装入数仓</td></tr><tr><td><strong><code>CDC</code></strong></td><td>Change Data Capture</td><td>变更数据捕获：盯数据库日志实时同步改动到下游</td></tr><tr><td><strong><code>CSV</code></strong></td><td>Comma-Separated Values</td><td>逗号分隔纯文本表格，Excel 和代码都能直接读写</td></tr><tr><td><strong><code>OLTP</code></strong></td><td>Online Transaction Processing</td><td>交易型数据库：扛下单/扣款等高频小事务</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>GMV</code></strong></td><td>Gross Merchandise Volume</td><td>成交总额流水，不等于真正到手的净利润</td></tr><tr><td><strong><code>DAG</code></strong></td><td>Directed Acyclic Graph</td><td>有向无环图：任务按依赖排开且不能形成死循环</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>ELT</code></strong></td><td>Extract, Load, Transform</td><td>先装入数仓再用 SQL 加工清洗</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>SLA</code></strong></td><td>Service Level Agreement</td><td>对外承诺的服务可用率合同（如 <code>99.9%</code>）</td></tr><tr><td><strong><code>S3</code></strong></td><td>Simple Storage Service</td><td>对象存储协议标准，用来存图片、视频和备份</td></tr></tbody></table></div>
-<h3 id="sec-4-2205" class="sub-h3">专项1·拓展附录</h3>
-<h3 id="sec-4-2206" class="sub-h3">专项1·附录 A：Flink SQL / Iceberg / Paimon 核心生产参数速查表</h3>
+<h3 id="sec-4-2229" class="sub-h3">专项1·拓展附录</h3>
+<h3 id="sec-4-2230" class="sub-h3">专项1·附录 A：Flink SQL / Iceberg / Paimon 核心生产参数速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>组件</th><th>参数名</th><th>推荐生产起点</th><th>核心作用与注意事项</th></tr></thead><tbody><tr><td>Flink 时间</td><td><code>table.exec.source.idle-timeout</code></td><td><code>120 s</code></td><td>必配！防空闲分区拖死全局 Watermark</td></tr><tr><td>Flink 聚合</td><td><code>table.exec.mini-batch.enabled</code></td><td><code>true</code>（<code>2 s</code> / <code>5000</code>）</td><td>攒批降 RocksDB 读写放大并配 <code>TWO_PHASE</code> 抗倾斜</td></tr><tr><td>Flink 状态</td><td><code>table.exec.state.ttl</code></td><td>业务最大回查期（如 <code>72 h</code>）</td><td>绝不跑无 TTL 的常规 Join / 去重状态</td></tr><tr><td>Flink 快照</td><td><code>execution.checkpointing.unaligned.enabled</code></td><td><code>true</code>（<code>aligned-timeout: 15s</code>）</td><td>反压时自动插队拍快照，防超时雪崩</td></tr><tr><td>Flink 内存</td><td><code>state.backend.incremental</code></td><td><code>true</code></td><td>RocksDB 必开增量上传 + 本地 NVMe 盘</td></tr><tr><td>Iceberg 写入</td><td><code>write.distribution-mode</code></td><td><code>&#x27;hash&#x27;</code></td><td>按分区键 Shuffle 再写，大幅遏制小文件风暴</td></tr><tr><td>Iceberg 压缩</td><td><code>write.parquet.compression-codec</code></td><td><code>&#x27;zstd&#x27;</code></td><td>跨引擎通用度高、压缩比远优于 Snappy</td></tr><tr><td>Iceberg 模式</td><td><code>write.delete.mode</code> / <code>update.mode</code></td><td>批表 <code>copy-on-write</code>，流表 <code>merge-on-read</code></td><td>流写 MoR 必须配套定期异步 Compaction</td></tr><tr><td>Paimon 流表</td><td><code>changelog-producer</code></td><td><code>&#x27;lookup&#x27;</code> 或 <code>&#x27;input&#x27;</code></td><td>为下游实时流和 StarRocks 提供完整变更语义</td></tr><tr><td>Paimon 清理</td><td><code>snapshot.time-retained</code></td><td><code>&#x27;24 h&#x27;</code> – <code>&#x27;48 h&#x27;</code></td><td>防止历史快照无限累积撑爆对象存储</td></tr></tbody></table></div>
-<h3 id="sec-4-2221" class="sub-h3">专项1·附录 B：dbt 模型契约、数据质量检查与 Lakehouse 维护 SQL 模板集</h3>
+<h3 id="sec-4-2245" class="sub-h3">专项1·附录 B：dbt 模型契约、数据质量检查与 Lakehouse 维护 SQL 模板集</h3>
 <h4 class="sub-h4">1. 通用金额与防空校验 Singular Test（<code>tests/assert_orders_net_gmv_non_negative.sql</code>）</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">-- dbt 自定义业务不变量测试：返回任意行即判测试失败并阻断发布
 SELECT order_id, gross_amount, refund_amount
@@ -1819,16 +1828,16 @@ SELECT
 FROM lake.dwd.orders.files
 GROUP BY content
 ORDER BY content;</code></pre></div>
-<h3 id="sec-4-2249" class="sub-h3">专项1·附录 C：流批一体湖仓上线验收与合规审计清单</h3>
+<h3 id="sec-4-2273" class="sub-h3">专项1·附录 C：流批一体湖仓上线验收与合规审计清单</h3>
 <ul><li><strong>架构与成本准入</strong>：是否完成延迟 SLA 分级论证（确实不能用 T+1 或 15 分钟微批）？是否设置了对象存储生命周期（热 → IA → 归档）及查询扫描字节上限？</li><li><strong>Flink 稳定性</strong>：所有有状态算子是否已固化唯一 <code>uid()</code>？是否配置 <code>idle-timeout</code>、脏未来时间过滤、<code>State TTL</code>、<code>Unaligned Checkpoint Fallback</code> 与 <code>RETAIN_ON_CANCELLATION</code>？</li><li><strong>湖仓健康度</strong>：是否启用了统一 REST Catalog 而非直连裸 Parquet 路径？是否调度了 <code>rewrite_data_files</code>、<code>rewrite_manifests</code>、<code>expire_snapshots</code>、<code>remove_orphan_files</code>（安全窗口 ≥ 3 天）？</li><li><strong>质量与契约</strong>：上游核心表是否签署 Data Contract YAML？dbt mart 是否开启 <code>contract: { enforced: true }</code> 并接通 WAP 分支断路器？是否建立 T+1 实时与离线自动对账任务？</li><li><strong>安全与隐私合规</strong>：是否彻底禁用 Bucket 匿名读与长期静态 AK/SK？PII 列是否打标并启用列级掩码？是否演练过一次含物理重写的 GDPR / PIPL 彻底删除流程？</li></ul>
 <hr />
 <section class="stage-banner" id="stage-5"><h2>工程要点与常用工具</h2></section>
 <ol><li><strong>宁可先跑稳 1 个 Paimon 主键表 + 1 个 Iceberg 归档表，也别一口气上全套组件</strong>：中小团队 20 人以下如果同时自建 ZooKeeper、Kafka、Flink、Spark、Iceberg、Hudi、Paimon、Trino 和 Airflow，90% 的精力都会烧在“升级兼容与故障排查”上。先跑通最小闭环，出现明确瓶颈后再引入下一层。</li><li><strong>任何 SQL 变更先用 DuckDB 本地抽样跑通逻辑</strong>：开发 dbt 模型或核对 Iceberg 快照差异时，用 DuckDB 挂着本地/测试桶 3 秒就能跑完几百万行逻辑验证，比提交一次 Yarn/K8s Spark 任务等 3 分钟启动快 60 倍。</li><li><strong>随身保留三张核心监控图</strong>：① Flink 实时拓扑的 <strong>Watermark 与 Checkpoint Alignment 趋势图</strong>；② 每张核心湖表的 <strong>小文件数与 Equality Delete 数量周报</strong>；③ <strong>T+1 实时 vs 离线金额差值走势图</strong>。只要这三条线平平稳稳，你就能安心睡整觉。</li></ol>
-<h3 id="sec-5-2265" class="sub-h3">常见故障复盘：4 个典型生产事故</h3>
+<h3 id="sec-5-2289" class="sub-h3">常见故障复盘：4 个典型生产事故</h3>
 <ul><li><strong>复盘 1（一条 2099 年埋点炸毁全天实时指标）</strong>：某 App 测试包把系统时间调到了 2099 年误发进生产 Kafka。Flink <code>maxEventTime</code> 跳至 2099 年，全局 Watermark 跟着直接飙到 2099 年——紧接着全天所有真实用户的正常订单<strong>全部因为 <code>eventTime &lt; WM</code> 被判定成迟到丢弃</strong>！<strong>教训</strong>：入口层必须校验合法时间区间（例如丢弃或旁路分流 <code>eventTime &gt; now + 10 min</code> 的异常记录）。</li><li><strong>复盘 2（误把 <code>remove_orphan_files</code> 设成 10 分钟前）</strong>：值班同事嫌 S3 账单高，手动执行孤儿文件清理并把 <code>older_than</code> 改成 <code>NOW() - 10 min</code>。恰巧此时一个 25 分钟的 Spark 批写入正在写出 Parquet 还没来得及提交 Catalog 指针，结果刚写完的一半文件被当成“孤儿”物理删除，整张表直接损坏！<strong>教训</strong>：清理孤儿文件的安全窗口<strong>永远至少保留 3 天</strong>，且严禁在有超长在途写入窗口时手滑调短。</li><li><strong>复盘 3（高频 Upsert 写 Iceberg 放任 3 个月不管）</strong>：团队用 Flink CDC 实时写 Iceberg MoR 表，忘了配定时 Compaction。三个月后单分区攒了 4 万个 Equality Delete 文件，分析师查一句 <code>SELECT COUNT(*)</code> 直接把 Trino 集群 128 GB 内存打爆 OOM。<strong>教训</strong>：写 MoR 不配 Compaction 等于埋定时炸弹；高频 CDC 更新层优先评估 Paimon 或第一时间上线异步合并流水线。</li><li><strong>复盘 4（没有 Data Contract 的周五发版）</strong>：后端周五晚上把订单状态码 <code>PAID</code> 改成了整数 <code>2</code>，没通知数仓。实时大屏没报错，但周末两天 GMV 直线归零，值班排查一整天才发现是 <code>WHERE status = &#x27;PAID&#x27;</code> 静默过滤掉了全部订单！<strong>教训</strong>：字段变更必须走 Data Contract + Schema Diff CI，同时为大屏核心指标挂上 <strong>Volume 骤降 50% 自动电话告警</strong>——<strong>不报错的“静默脏数据”，永远比报错崩掉可怕十倍。</strong></li></ul>
-<h3 id="sec-5-2273" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-5-2297" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>CDC</code></strong></td><td>Change Data Capture</td><td>变更数据捕获：盯数据库日志实时同步改动到下游</td></tr><tr><td><strong><code>GMV</code></strong></td><td>Gross Merchandise Volume</td><td>成交总额流水，不等于真正到手的净利润</td></tr><tr><td><strong><code>SLA</code></strong></td><td>Service Level Agreement</td><td>对外承诺的服务可用率合同（如 <code>99.9%</code>）</td></tr><tr><td><strong><code>S3</code></strong></td><td>Simple Storage Service</td><td>对象存储协议标准，用来存图片、视频和备份</td></tr><tr><td><strong><code>GDPR</code></strong></td><td>General Data Protection Regulation</td><td>欧盟通用数据保护条例，出海欧洲必守隐私法</td></tr><tr><td><strong><code>FinOps</code></strong></td><td>Cloud Financial Operations</td><td>云成本精细治理：看清钱花在哪、关掉闲置资源</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>REST</code></strong></td><td>Representational State Transfer</td><td>最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE）</td></tr><tr><td><strong><code>PIPL</code></strong></td><td>Personal Information Protection Law</td><td>《个人信息保护法》：处理个人隐私的中国法律红线</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>K8s</code></strong></td><td>Kubernetes</td><td>容器编排系统：自动管大规模容器扩缩容与自愈</td></tr><tr><td><strong><code>NVMe</code></strong></td><td>Non-Volatile Memory Express</td><td>固态硬盘高速通信协议，比老式 SATA 快数倍</td></tr></tbody></table></div>
-<h3 id="sec-5-2292" class="sub-h3">精通级毕业验收项目与交付标准（数据工程与数据仓库：Spark / Flink / Airflow / ClickHouse）</h3>
+<h3 id="sec-5-2316" class="sub-h3">精通级毕业验收项目与交付标准（数据工程与数据仓库：Spark / Flink / Airflow / ClickHouse）</h3>
 <ul><li><strong>综合实战任务</strong>：围绕一组真实/脱敏样本数据完成清洗、指标建模、可视化看板或实验检验报告。核心检验术语：<code>OLAP</code>、<code>ETL</code>、<code>CDC</code>、<code>CSV</code>。</li><li><strong>安全与边界红线</strong>：严守用户隐私脱敏与数据最小可见原则。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>口径唯一明确、可一键重跑复现，并写清结论的适用边界与反例</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>直接拿均值下结论，忽略辛普森悖论、幸存者偏差与脏数据</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

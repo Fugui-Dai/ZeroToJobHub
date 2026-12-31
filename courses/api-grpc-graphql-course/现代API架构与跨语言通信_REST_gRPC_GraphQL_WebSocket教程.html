@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dev_api_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -73,12 +73,16 @@
 <p>选通信协议好比寄货选交通工具：给全球客户寄标准包裹用<strong>标准快递（REST + JSON）</strong>，仓库之间内部高频转运集装箱用<strong>专线货运高铁（gRPC + Protobuf）</strong>，前端界面按需挑字段拼盘用<strong>自助餐（GraphQL）</strong>，AI 打字机单向逐字输出用<strong>单向广播（SSE）</strong>，多人对战或在线聊天室才架<strong>双向对讲机（WebSocket）</strong>。</p>
 <h4 class="sub-h4">典型分层通信全景图</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">浏览器 / App / 第三方开发者
-  ├─ 普通读写与缓存 ────► REST / JSON (HTTP/1.1, 2, 3) ──┐
-  ├─ AI 流式/通知 ──────► SSE (text/event-stream) ──────┼─► API 网关 / BFF (鉴权/限流/CORS/审计)
-  ├─ 聊天/协同实时 ─────► WebSocket (wss://) ───────────┤           │
-  └─ 复杂多端聚合 ──────► GraphQL (/graphql) ───────────┘           │ 内网专线 (HTTP/2 + mTLS)
-                                                                    ▼
-                                                            gRPC / Protobuf 微服务集群</code></pre></div>
+  ├─ 普通读写与缓存 ──► REST / JSON (HTTP/1.1, 2, 3)
+  ├─ AI 流式 / 通知 ──► SSE (text/event-stream)
+  ├─ 聊天 / 协同实时 ─► WebSocket (wss://)
+  └─ 复杂多端聚合 ────► GraphQL (/graphql)
+                             │
+                             ▼
+            API 网关 / BFF (鉴权 / 限流 / CORS / 审计)
+                             │ 内网专线 (HTTP/2 + mTLS)
+                             ▼
+                gRPC / Protobuf 微服务集群</code></pre></div>
 <p><strong>五种通信协议决策矩阵</strong>：</p>
 <div class="table-wrap"><table><thead><tr><th>协议</th><th>典型方向</th><th>传输与格式</th><th>浏览器原生支持</th><th>CDN/HTTP 缓存</th><th>最佳主战场</th></tr></thead><tbody><tr><td><strong>REST</strong></td><td>请求-响应</td><td>HTTP + JSON</td><td>原生</td><td>极佳（GET/ETag）</td><td>开放平台、CRUD、SEO/公共读</td></tr><tr><td><strong>gRPC</strong></td><td>响应 / 双向流</td><td>HTTP/2 + Protobuf</td><td>需 gRPC-Web/Connect</td><td>不适用</td><td>内网多语言微服务、低延迟 RPC</td></tr><tr><td><strong>GraphQL</strong></td><td>查询 / 订阅</td><td>多为 POST + JSON</td><td>原生</td><td>需 APQ 持久化查询</td><td>多端差异大的复杂聚合 BFF</td></tr><tr><td><strong>SSE</strong></td><td>服务端单向流</td><td>HTTP 长连接文本流</td><td>原生 <code>EventSource</code></td><td>不适用</td><td>AI 逐字吐字、实时告警通知</td></tr><tr><td><strong>WebSocket</strong></td><td>全双工双向流</td><td>WS/WSS 帧</td><td>原生</td><td>不适用</td><td>聊天室、协作白板、行情推演</td></tr></tbody></table></div>
 <p>动手在下方交互选型器里根据业务场景得出推荐方案：</p>
@@ -176,13 +180,14 @@
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 支付与下单生死线：幂等键（Idempotency-Key）"><div class="lesson-head"><h3 class="lesson-title">第 3 课 <span class="badge badge-core">【核心必学】</span> 支付与下单生死线：幂等键（<code>Idempotency-Key</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
 <p>用户进地铁弱网点“确认付款”，手机超时后自动或手动重发。无幂等保护就会扣款两次；幂等键相当于为每笔意图贴上唯一快递单号（UUID），服务端查到相同单号已处理，直接返回初次成功回执，拒绝重复产生副作用。</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">客户端 ── POST /v1/payments + Idempotency-Key: k1 (hash=H1) ──► 服务端
-                                                                  ├─ 事务 INSERT (user_id, k1, hash=H1, PROCESSING)
-                                                                  │   ├─ 成功 → 执行扣款 → 更新 SUCCEEDED + 保存响应快照 → 返 201
-                                                                  │   └─ 唯一键冲突 → 查已有记录:
-                                                                  │        ├─ hash != H1 → 返 422/409 (Key 被错复用到不同参数!)
-                                                                  │        ├─ PROCESSING → 返 409 (并发处理中，稍后重试)
-                                                                  │        └─ SUCCEEDED  → 原样返回首次保存的响应快照!</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">客户端 ── POST /v1/payments + Idempotency-Key: k1 (hash=H1) ──► 服务
+  端
+├─ 事务 INSERT (user_id, k1, hash=H1, PROCESSING)
+│ ├─ 成功 → 执行扣款 → 更新 SUCCEEDED + 保存响应快照 → 返 201
+│ └─ 唯一键冲突 → 查已有记录:
+│ ├─ hash != H1 → 返 422/409 (Key 被错复用到不同参数!)
+│ ├─ PROCESSING → 返 409 (并发处理中，稍后重试)
+│ └─ SUCCEEDED → 原样返回首次保存的响应快照!</code></pre></div>
 <p><strong>PostgreSQL 幂等记录表最小 DDL</strong>：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">CREATE TABLE idempotency_keys (
     user_id        BIGINT      NOT NULL,
@@ -537,8 +542,10 @@ proxy_set_header X-User-Roles &quot;&quot;;</code></pre></div>
 <p><strong>CORS 安全红线</strong>：当 <code>Access-Control-Allow-Credentials: true</code> 时，<code>Access-Control-Allow-Origin</code> 严禁设为 <code>*</code>，也不得将请求头 <code>Origin</code> 原样反射回响应——必须严格校验预置域名白名单。</p>
 <p><strong>网关 Redis 滑动/令牌桶限流原子 Lua 脚本（按租户或 IP 保护后端）</strong>：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">lua</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-lua">-- KEYS[1]: 限流键（如 rl:tenant:42:create_order）
--- ARGV[1]: 时间窗口毫秒数，ARGV[2]: 窗口允许最大请求数，ARGV[3]: 当前毫秒时间戳，ARGV[4]: 唯一成员 ID
-redis.call(&#x27;ZREMRANGEBYSCORE&#x27;, KEYS[1], 0, tonumber(ARGV[3]) - tonumber(ARGV[1]))
+-- ARGV[1]: 时间窗口毫秒数，ARGV[2]: 窗口允许最大请求数，ARGV[3]: 当
+  前毫秒时间戳，ARGV[4]: 唯一成员 ID
+redis.call(&#x27;ZREMRANGEBYSCORE&#x27;, KEYS[1], 0, tonumber(ARGV[3]) - tonum
+  ber(ARGV[1]))
 local current = redis.call(&#x27;ZCARD&#x27;, KEYS[1])
 if current &gt;= tonumber(ARGV[2]) then
     return 0  -- 触发限流：网关返回 429 + Retry-After
@@ -696,16 +703,16 @@ query SafeOrderCard($id: ID!) {
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-5-807" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-5-810" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>对外发布的接口即合同：只增可选字段、不删不改旧语义；64 位雪花整数 ID 在 JSON 中一律序列化为字符串防 JS 精度截断。</li><li>Protobuf 已废弃字段编号与名称用 <code>reserved</code> 永久锁死，CI 接入 <code>buf breaking</code> 拦截破坏性变更。</li><li>GraphQL 对外服务必须同时配置查询深度限制、复杂度配额、Per-Request <code>DataLoader</code> 与生产禁用未授权内省。</li></ol>
-<h3 id="sec-5-812" class="sub-h3">二、新人高频故障与排查顺序</h3>
+<h3 id="sec-5-815" class="sub-h3">二、新人高频故障与排查顺序</h3>
 <blockquote class="callout">⚠️ 典型事故：GraphQL 嵌套查询打垮 DB、gRPC 修改字段编号导致老客户端错位解码、WebSocket 缺心跳积攒僵尸连接、K8s L4 转发导致 gRPC 流量粘死在单 Pod。排查顺序：① Protobuf 检查 tag 编号与 <code>buf breaking</code>；② GraphQL 检查深度/Cost 与 <code>DataLoader</code> 生命周期；③ WS 核查 Ping/Pong 与退避重连；④ gRPC 确认使用 L7 代理或客户端负载均衡。</blockquote>
-<h3 id="sec-5-815" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-5-818" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><code>buf</code>（现代 Protobuf Lint、破坏性变更拦截与多语言代码生成）</li><li><code>grpcurl</code> / <strong>Postman</strong> / <strong>Bruno</strong>（免写客户端快速调试 gRPC 与 REST）</li><li><code>Spectral</code> / <code>oasdiff</code> / <code>openapi-typescript</code>（契约校验、兼容性比对与类型生成）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：对外生态优先 REST/OpenAPI → 内网高性能微服务优先 gRPC/Protobuf → 接口变更先过 <code>oasdiff</code> / <code>buf breaking</code> 契约门禁再上线。</blockquote>
-<h3 id="sec-5-823" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-5-826" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>gRPC</code></strong></td><td>gRPC Remote Procedure Call</td><td>高性能服务间调用框架，微服务内部常用</td></tr><tr><td><strong><code>GraphQL</code></strong></td><td>GraphQL</td><td>前端按需声明返回字段的查询接口规范</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>REST</code></strong></td><td>Representational State Transfer</td><td>最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE）</td></tr><tr><td><strong><code>WebSocket</code></strong></td><td>WebSocket</td><td>一次握手后双方随时互相发消息的双向长连接</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>CDN</code></strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户最近的节点加速</td></tr><tr><td><strong><code>HTTP/2</code></strong></td><td>HTTP version 2</td><td>支持多路复用的升级版网页协议，同连接可并行传多个资源</td></tr><tr><td><strong><code>UUID</code></strong></td><td>Universally Unique Identifier</td><td>随机生成的全局唯一编号，多机生成也不易撞车</td></tr><tr><td><strong><code>SSRF</code></strong></td><td>Server-Side Request Forgery</td><td>服务端请求伪造：诱骗服务器访问自己内网地址</td></tr><tr><td><strong><code>CORS</code></strong></td><td>Cross-Origin Resource Sharing</td><td>浏览器同源安全放行规则，前后端不同域名常报它</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>QPS</code></strong></td><td>Queries Per Second</td><td>每秒请求/查询数，衡量系统压力</td></tr></tbody></table></div>
-<h3 id="sec-5-843" class="sub-h3">精通级毕业验收项目与交付标准（现代 API 架构与跨语言通信：REST / gRPC / GraphQL / WebSocket）</h3>
+<h3 id="sec-5-846" class="sub-h3">精通级毕业验收项目与交付标准（现代 API 架构与跨语言通信：REST / gRPC / GraphQL / WebSocket）</h3>
 <ul><li><strong>综合实战任务</strong>：针对本课核心场景设计完整契约与状态机（含幂等、权限归属、对账或限流方案）。核心检验术语：<code>gRPC</code>、<code>GraphQL</code>、<code>HTTP</code>、<code>JSON</code>。</li><li><strong>安全与边界红线</strong>：涉及资金与身份严格保留可追溯审计流水。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>任何重试、越权参数或部分失败都不会造成重复扣费或越权泄密</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只靠前端隐藏按钮防越权，或未做唯一幂等键防并发重放</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

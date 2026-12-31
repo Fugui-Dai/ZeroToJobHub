@@ -338,6 +338,12 @@ const [error, submitAction, isPending] = useActionState(async (_prev: string | n
 - **其余三大新利器速记**：`useFormStatus()`（子按钮直读父 `<form>` 的 `pending`）；`useOptimistic()`（点赞先变红、失败自动回滚）；`use(promiseOrContext)`（可条件调用）+ 函数组件**直接收 `ref` prop**（告别啰嗦 `forwardRef`）。
 - **常见避坑**：切忌在渲染里写 `use(fetch(...))` 现造新 Promise，会触发无限 Suspend 死循环！
 
+#### React 19.x：Compiler 与 `useEffectEvent` 的正确期待
+
+React 19.x 是 2026 年的主流演进线，本课示例使用 React 19。**React Compiler** 试图在符合规则的组件与 Hook 中自动做更多记忆化优化，**`useEffectEvent`** 用来表达 Effect 中“读取最新值但不把该值作为依赖重新触发”的事件逻辑；它们的能力边界、稳定状态和 API 细节以 react.dev 官方版本说明为准，不要把某个 RC 行为当成所有 19.x 版本都有的保证。
+
+Compiler 不能替代清晰的数据流：条件调用 Hook、在渲染中修改外部状态、读取不稳定闭包等违规代码，不会因为打开编译器就自动安全；开发者仍要按 Rules of React 写组件，并用 profiler 验证真实瓶颈。`useEffectEvent` 也不应被用作“隐藏依赖数组”的魔法，Effect 仍然要处理取消、竞态和清理。升级时先让 ESLint、测试与开发构建无警告，再小范围启用编译器或采用新 Hook，逐步观察行为与性能，而不是把所有 `useMemo/useCallback` 机械删光。
+
 ### 第 19 课 错误边界（Error Boundary）与 `Suspense` 优雅兜底 `【核心必学】`
 - **大白话类比**：轮船底舱有水密隔舱，一个舱室进水不影响整艘船航行。**Error Boundary** 隔离单个故障组件，绝不让整站瞬间白屏！
 - **核心搭配示例**：
@@ -448,6 +454,8 @@ npx tsc --noEmit && npx vitest run && npm run build
 ```
 - **预期效果**：三条命令全零报错，完成后即可丝滑进阶 [React 19 + Next.js + ECharts 全栈可视化课](../react-nextjs-echarts-course/React19_Nextjs与ECharts全栈教程.html)。
 - **常见避坑**：写简历别只写“完成了增删改查”，突出你的工程决策（URL 持久化筛选态、派生计算消除冗余 Effect、`AbortController` 与 ErrorBoundary 兜底）。
+
+> **配套实战工程**：[taskhub-fullstack](../../projects/taskhub-fullstack/README.md) 可直接运行。建议动手：对照离线前端练习组件状态、列表更新与错误提示。
 
 ## 附录与自测
 

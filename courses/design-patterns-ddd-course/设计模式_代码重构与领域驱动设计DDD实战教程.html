@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("eng_ddd_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -349,6 +349,12 @@ html[data-theme="dark"] #widget-dpd_pattern_lab .dpd-lab{--dpd-bg:#190a10;--dpd-
 <p>落地闭环：</p>
 <ol><li>执行本课演练：为规则表达式选择解释器或函数表，为集合隐藏内部遍历写迭代器，再说明访问者何时比多态方法更合适。只改变一个变量，保留修改前后的输入、版本与输出。</li></ol>
 <div class="table-wrap"><table><thead><tr><th>检查层</th><th>要回答的问题</th><th>不合格信号</th></tr></thead><tbody><tr><td>概念边界</td><td>解释器把语言规则映射为表达式树，迭代器统一遍历而不暴露内部结构，备忘录保存并在受控范围恢复状态，访问者在不改元素类时增加操作但会随新类型扩散；策略、模板方法和命令在前组已建立共同分派直觉。二十三式应按变化维度选用而不是逐条套用。</td><td>只会复述名词，不能给出反例或适用条件</td></tr><tr><td>运行证据</td><td>为规则表达式选择解释器或函数表，为集合隐藏内部遍历写迭代器，再说明访问者何时比多态方法更合适</td><td>没有对照记录，只凭一次成功示例下结论</td></tr><tr><td>生产风险</td><td>是否可观察、可限流、可回滚并已清理生命周期资源</td><td>隐藏失败、无限重试、无界队列或把正确性交给运气</td></tr></tbody></table></div>
+<h4 class="sub-h4">深度补强：Spring 如何组合设计模式，而不是给每个类贴模式名</h4>
+<p>Spring 的代码量很大，真正值得学的不是背“Spring 用了 23 种模式”，而是看它怎样用同一组变化点把容器、代理、模板和扩展点连接起来。模式名称是沟通工具；同一个机制可能同时体现工厂、策略和依赖注入，不应该为了凑数给每个类硬贴标签。</p>
+<div class="table-wrap"><table><thead><tr><th>Spring 机制</th><th>最接近的模式或原则</th><th>解决的变化点</th><th>读源码时应看什么</th></tr></thead><tbody><tr><td><code>BeanFactory</code> / <code>ApplicationContext</code></td><td>工厂、注册表、依赖注入</td><td>对象由谁创建、依赖如何装配</td><td>BeanDefinition、作用域、生命周期回调</td></tr><tr><td>Bean 默认单例作用域</td><td>容器管理的单实例，不是经典 Singleton 写法</td><td>同一 Bean 名称在容器中只保存一个实例</td><td>容器边界、线程安全、原型作用域</td></tr><tr><td>AOP 与事务代理</td><td>代理、装饰/拦截思想</td><td>在不改业务类的情况下统一加日志、事务、权限</td><td>代理生成、切点、调用是否经过代理</td></tr><tr><td><code>JdbcTemplate</code>、<code>RestTemplate</code></td><td>模板方法、回调</td><td>固定资源获取/释放骨架，变化的是业务回调</td><td>资源关闭、异常转换、回调边界</td></tr><tr><td><code>PlatformTransactionManager</code></td><td>策略</td><td>JDBC、JTA、响应式等不同事务实现</td><td>统一接口如何屏蔽底层差异</td></tr><tr><td>应用事件发布</td><td>观察者</td><td>主流程与多个监听者的解耦</td><td>同步/异步、监听器异常、重复投递</td></tr><tr><td>Servlet <code>FilterChain</code>、Spring 拦截链</td><td>责任链</td><td>请求依次经过认证、日志、限流等处理</td><td>是否短路、顺序、异常与清理</td></tr><tr><td><code>HandlerMapping</code>、<code>ViewResolver</code></td><td>策略与适配</td><td>请求到处理器、结果到视图的多种选择</td><td>查找规则、优先级、失败分支</td></tr></tbody></table></div>
+<p>要特别区分“容器单例”和 GoF 的 Singleton：GoF 单例通常用私有构造器和静态实例保证一个类只有一个对象；Spring 的 <code>singleton</code> 是容器作用域，一个 Bean 名称在一个 <code>ApplicationContext</code> 中共享实例，但不同容器、不同 ClassLoader 或手动 <code>new</code> 仍可能产生多个对象。它也意味着单例 Bean 的字段会被所有请求共享，写状态前必须考虑并发安全。</p>
+<p>AOP 代理也不等于装饰器模式：装饰器强调在同一个接口上组合行为，代理强调控制对目标对象的访问与拦截；在 Spring 里两者都可能表现为“包了一层对象”，但事务、权限、懒加载和重试需要框架管理调用链。模板方法把不变量放在基类或工具类，把变化点交给回调；如果框架已经提供模板，就不要为了“用模式”再复制一层继承树。</p>
+<p>学习 Spring 模式最有效的方法是沿着一次请求追踪：容器创建 Bean，代理进入调用链，模板获取并释放连接，事务管理器决定提交或回滚，策略选择消息转换器或视图解析器。每看到一个抽象，都问三个问题：谁负责创建？变化点是什么？失败时谁清理？如果答不出来，这个抽象可能只是过度设计。模式的目标是降低修改成本、让边界清楚，不是让类图看起来更复杂；当业务只有一个简单算法时，直接写一个清楚的函数往往比工厂加策略加接口更合适。</p>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：进阶 · 高阶重构、DDD 战略边界与防腐层（第 13–19 课）</h2></section>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：拆长函数：提取意图而不是拆碎步骤"><div class="lesson-head"><h3 class="lesson-title">第 13 课：拆长函数：提取意图而不是拆碎步骤<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
@@ -514,17 +520,17 @@ html[data-theme="dark"] #widget-dpd_pattern_lab .dpd-lab{--dpd-bg:#190a10;--dpd-
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-511" class="sub-h3">一、实战经验 3 条保命与提效绝招</h3>
+<h3 id="sec-7-532" class="sub-h3">一、实战经验 3 条保命与提效绝招</h3>
 <ul><li>先找高频变更和缺陷热点，再谈重构；稳定十年没人改的丑代码可能比新抽象更便宜。</li><li>模式代码评审问三个问题：它隔离了什么变化、新增了什么失败模式、删掉后哪项测试或扩展会真实变难。</li><li>DDD 模型围绕不变量和语言，不围绕表结构；若业务规则仍在应用服务里堆 if，换再多分层文件夹也没有领域模型。</li></ul>
-<h3 id="sec-7-517" class="sub-h3">二、新人最常交学费的常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-538" class="sub-h3">二、新人最常交学费的常见失误复盘与标准排查顺序</h3>
 <p>常见问题：一个实现也硬套五层工厂策略、共享可变值对象被多聚合串改、订单聚合吞掉库存和积分形成巨锁、遗留迁移双写无序导致对账永远不平。</p>
 <p>标准排查顺序：识别变化与坏味道 → 建行为保护网 → 小步搬移规则 → 明确上下文和聚合不变量 → 端口适配器隔离技术 → 事件与迁移可幂等 → 双读校验 → 达标记切流下线。</p>
-<h3 id="sec-7-523" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-544" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <ul><li>Git 热点与复杂度扫描：找出变更频率高且多规则聚集的文件，优先处理真实维护成本。</li><li>架构测试与导入检查：自动阻止领域层依赖 Web、数据库和消息框架。</li><li>事件风暴白板与上下文映射：把命令、事件、歧义词、边界和团队关系一次画清。</li></ul>
 <p>老手口诀：先稳行为再动结构，模式服务变化点，上下文划清语义，聚合守住不变量，依赖只向核心。</p>
-<h3 id="sec-7-532" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-553" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>DDD</code></strong></td><td>Domain-Driven Design</td><td>领域驱动设计：按业务边界划分模块防代码混乱</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>CDN</code></strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户最近的节点加速</td></tr><tr><td><strong><code>SQL</code></strong></td><td>Structured Query Language</td><td>结构化查询语言：跟关系型数据库查数改数的通用语言</td></tr><tr><td><strong><code>Git</code></strong></td><td>Git</td><td>分布式版本控制工具：记录代码历史、支持分支协作和回滚</td></tr></tbody></table></div>
-<h3 id="sec-7-544" class="sub-h3">精通级毕业验收项目与交付标准（设计模式、代码重构与领域驱动设计 DDD 实战）</h3>
+<h3 id="sec-7-565" class="sub-h3">精通级毕业验收项目与交付标准（设计模式、代码重构与领域驱动设计 DDD 实战）</h3>
 <ul><li><strong>综合实战任务</strong>：针对 2–3 类典型问题写出时间/空间复杂度分析、边界测试用例与备选方案权衡。核心检验术语：<code>DDD</code>、<code>IDE</code>、<code>HTTP</code>、<code>CDN</code>。</li><li><strong>安全与边界红线</strong>：先写暴力正确解对照校验，再做针对性优化。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>不背模板也能画清状态转移/数据流并处理空输入、重复与规模极限</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只会背单一最优解，条件一变（内存受限/需稳定排序）就卡壳</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

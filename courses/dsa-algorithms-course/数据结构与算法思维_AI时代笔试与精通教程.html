@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("core_dsa_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -182,6 +182,11 @@ groups: dict[str, list[str]] = defaultdict(list)
 <summary>深度追问：为何哈希表查找是“均摊 O(1)”，最坏可能退化成什么？</summary><div class='qa-body'>
 <p>大量键发生严重哈希碰撞时会退化为 <code>O(n)</code>；Java 8+ 在单桶链表过长且表容量达标时树化为红黑树以保底 <code>O(log n)</code>。</p>
 </div></details>
+<h4 class="sub-h4">深度补强：跳表（<code>SkipList</code>）如何用随机层级换有序查找</h4>
+<p>哈希表擅长按键等值查询，却不擅长范围查询和按顺序遍历；有序链表可以顺序扫描，但随机查找要 O(n)。跳表（<code>SkipList</code>）在链表上增加多层索引：最底层包含全部节点，上层按概率抽取部分节点作为快速通道，查找从最高层开始，能向右走就向右，不能走就降一层，最终落到目标区间。它用随机性把平均层数控制在 O(log n)，实现却比红黑树更容易讲清楚。</p>
+<div class="table-wrap"><table><thead><tr><th>结构</th><th>平均查找</th><th>有序范围</th><th>实现复杂度</th><th>典型场景</th></tr></thead><tbody><tr><td>有序链表</td><td>O(n)</td><td>很方便</td><td>低</td><td>小数据量顺序处理</td></tr><tr><td>跳表</td><td>期望 O(log n)</td><td>方便，可从前驱前进</td><td>中</td><td>Redis ZSet，内存有序索引</td></tr><tr><td>红黑树</td><td>最坏 O(log n)</td><td>中序遍历</td><td>高</td><td>标准库有序映射</td></tr><tr><td>B+树</td><td>O(log n)，按页分摊 IO</td><td>叶子链表范围扫描</td><td>高</td><td>磁盘数据库索引</td></tr></tbody></table></div>
+<p>跳表的层高通常按概率 <code>p</code> 递推，例如每次以 1/2 或 1/4 的概率升一层；每层插入要记录前驱节点，更新指针时按从高到低顺序进行，删除同样维护各层前驱。最高层数要设上限，随机数可重复但不应被业务攻击者预测，否则可能构造退化层级；概率保证的是期望复杂度，极端情况下仍可能退化为链表，不能宣传成绝对 O(log n)。</p>
+<p>Redis 的有序集合常见实现是跳表加哈希表：字典提供按成员查分数，跳表提供按分数和成员排序、范围查询与排名。它没有在每个节点存一个完整塔，而是按需分配指针，平均指针数约为常数倍节点数；这也意味着内存比普通链表高，需要和查询吞吐权衡。并发跳表还要处理插入时上下层可见性、删除后的内存回收与前驱更新，不能把单线程算法直接复制到多线程环境。验证时统计不同 <code>p</code> 下的层数、比较次数和范围扫描耗时，再看是否有更简单的有序结构能满足需求。</p>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：双指针（相向 / 同向快慢）"><div class="lesson-head"><h3 class="lesson-title">第 4 课：双指针（相向 / 同向快慢）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
 <p>两根索引协同移动，将枚举所有二元组的 <code>O(n²)</code> 降为 <code>O(n)</code>：</p>
@@ -459,6 +464,11 @@ def lowest_common_ancestor(root, p, q):
     if left and right:
         return root
     return left or right</code></pre></div>
+<h4 class="sub-h4">深度补强：AVL 树的平衡因子与旋转</h4>
+<p>AVL 是最早的一类严格高度平衡二叉搜索树：每个节点的左、右子树高度差只能是 -1、0 或 1。查找、插入、删除的最坏复杂度都是 O(log n)，因此适合读多写少、要求稳定延迟的内存索引。它不是“所有二叉树都要旋转”，而是在插入或删除后，沿路径回溯更新高度并修复失衡。</p>
+<p>失衡有四种基本形态：左左、右右、左右、右左。LL 和 RR 用一次单旋转恢复；LR 和 RL 先对子节点做一次旋转，再对失衡节点做一次旋转。旋转只改少量父子指针，不破坏中序顺序。删除节点时，一次删除可能让多个祖先依次失衡，所以修复可能要向上继续；插入通常最多需要一次或少量旋转。把 LR 错写成“先右旋再左旋”是常见记忆错误，画三节点大小关系比背口诀可靠。</p>
+<div class="table-wrap"><table><thead><tr><th>比较点</th><th>AVL</th><th>红黑树</th></tr></thead><tbody><tr><td>平衡强度</td><td>左右高度差至多 1</td><td>最长路径不超过最短路径的两倍左右</td></tr><tr><td>查找</td><td>通常更矮，读延迟稳定</td><td>略高，但仍是 O(log n)</td></tr><tr><td>插入/删除</td><td>旋转更频繁，维护成本较高</td><td>调整规则更复杂，旋转通常较少</td></tr><tr><td>适用判断</td><td>查询远多于修改、内存索引</td><td>通用有序映射、修改较频繁</td></tr></tbody></table></div>
+<p>AVL 的平衡修复必须同时更新高度和祖先指针，不能只看当前节点；插入重复键要先定义是拒绝、覆盖还是允许重复，否则旋转规则再对也会破坏唯一性。删除有两个孩子时，通常用中序后继交换后删除后继，再回溯修复。实际工程中，如果需要持久化或大范围顺序扫描，B+树往往更合适；如果只是大量点查和少量更新，AVL 的严格平衡值得；如果写入频繁，红黑树或跳表可能更省调整成本。先明确数据量和操作比例，再选结构。</p>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：堆 / 优先队列（Top-K 与流式数据）"><div class="lesson-head"><h3 class="lesson-title">第 13 课：堆 / 优先队列（Top-K 与流式数据）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <p>从 <code>10^8</code> 条记录中求 <strong>Top 100 最大值</strong>，无需全量排序（<code>O(n log n)</code>），维护容量为 <code>K</code> 的<strong>小顶堆</strong>即可，时间 <code>O(n log k)</code>、空间 <code>O(k)</code>。</p>
@@ -492,6 +502,11 @@ class MedianFinder:
             return float(-self.small[0])
         return (-self.small[0] + self.large[0]) / 2.0</code></pre></div>
 <p>Python <code>heapq</code> <strong>仅提供小顶堆</strong>。<strong>易错点</strong>：往堆里塞 <code>(priority, node_obj)</code> 时，若优先级相等会尝试比较两个 <code>node_obj</code> 触发 <code>TypeError</code>；可改为 <code>(priority, tie_breaker_seq, node_obj)</code>。</p>
+<h4 class="sub-h4">深度补强：LFU 的数据结构与频次老化</h4>
+<p>LFU 的核心是“按访问次数淘汰最少者”，但真正实现要比“给每个键加一个 count”多考虑三件事：如何快速找到最小频次、同频次如何打破平局、历史频次如何老化。一个大堆可以按 <code>(frequency, lastAccess)</code> 排序，更新频次时删除旧节点再插入新节点，操作是 O(log n)，实现直观但高频更新时堆操作多；经典 O(1) 方案用频次桶，每个桶里按最近访问顺序维护一个双向链表，同时记录当前最小频次。</p>
+<p>当键被访问时，把它从原频次桶移到 <code>frequency + 1</code> 的桶；插入新键时频次为 1；淘汰时取最小频次桶中最久未访问的节点。桶为空时更新最小频次指针，因此常规 get/put 可以达到均摊 O(1)。但“历史总次数”会让曾经爆红的键长期占位：一个旧热点停止访问后，频次仍比新键高，导致新热点无法进入。生产实现通常加入衰减、窗口计数、TinyLFU 准入或“LFU 负责频次、LRU 负责同频次平局”，避免只背算法名称。</p>
+<p>并发实现还要避免全局锁：可以按分片维护频次结构，或采用采样/近似计数；跨分片总数与最小频次不再是精确快照，淘汰顺序也会变成概率性的。频率统计本身要占内存，键很多时每个节点多出计数器、桶指针和链表节点可能比数据还大；若缓存对象很小，维护 LFU 的成本可能超过回源节省。用真实访问序列测命中率、更新吞吐、内存和 P99，再与 LRU、TinyLFU 对比，才能判断是否值得。</p>
+<p>若用最小堆版本，要注意更新是“惰性删除”还是“定位后修改”：惰性堆会积累过期节点，必须在淘汰时跳过并把版本号或频次与哈希表核对；否则堆顶可能指向已删除的键。若用频次桶，要处理删除后空桶、最小频次回退、同频次顺序和过期时间。无论哪种，缓存条目都要有容量与 TTL 上限，避免频次结构本身成为新的内存泄漏点。</p>
 </div></article>
 <article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课：回溯算法（带状态撤销的枚举）"><div class="lesson-head"><h3 class="lesson-title">第 14 课：回溯算法（带状态撤销的枚举）<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
 <blockquote class="callout callout-tip"><strong>大白话类比</strong>：回溯就是<strong>走迷宫</strong>——选一条岔路走下去并做记号；走到死胡同就退回上一个路口<strong>擦掉记号（撤销状态）</strong>，再换下一条岔路试。</blockquote>
@@ -659,6 +674,10 @@ def dijkstra(n: int, edges: list[tuple[int, int, int]], src: int) -&gt; list[int
                 return None
             node = node[ch]
         return node</code></pre></div>
+<h4 class="sub-h4">深度补强：B+树为什么适合磁盘与范围索引</h4>
+<p>B+树是多路平衡搜索树。内部节点只保存分隔键和指向孩子的指针，真正的记录或指针集中在叶子节点，叶子之间再按顺序连接。一次节点访问通常对应一个磁盘页或内存块，所以“树高”比“比较次数”更能决定 IO 成本：一个 16 KB 页能放几百个键时，三到四层就能覆盖非常大的数据量。数据库索引的“页大小、扇出、填充因子”都不是抽象术语，而是这棵树如何落在存储上的参数。</p>
+<p>B+树把点查和范围查都做得自然：点查沿内部键下降到叶子，范围查先找到起点，再沿叶子链表向右扫描，不必反复回到根。B 树的内部节点也可能存数据，范围扫描更麻烦；哈希索引点查快，却无法按顺序找区间；跳表在内存里实现简单，但每个节点和指针的存储开销、磁盘局部性通常不如按页组织的 B+树。InnoDB 等引擎还会把聚簇索引的叶子做成数据页，二级索引叶子保存主键，查询其他列可能需要回表，这会影响“索引命中”到底省了多少 IO。</p>
+<p>插入分裂和删除合并要保持树的平衡，也会带来写放大：页满时拆页，页太空时合并或重分配，索引键更新可能触发页内重排。顺序主键通常比随机 UUID 更少造成页分裂，但这不是“UUID 永远不能用”，而是要让主键生成方式与页填充、复制和业务分布匹配。范围条件要能利用索引的最左前缀和有序性；对列做函数、隐式类型转换或前导通配符，可能让优化器无法按 B+树顺序定位。验证时应看 <code>EXPLAIN</code> 的访问类型、扫描行数、回表与临时表，而不是只确认“字段上建了索引”。</p>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：动态规划 DP 五步法（第 18–21 课）</h2></section>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课：DP 五步拆解法"><div class="lesson-head"><h3 class="lesson-title">第 18 课：DP 五步拆解法<span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
@@ -752,9 +771,13 @@ def min_edit_distance(a: str, b: str) -&gt; int:
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="career" data-title="第 23 课：高效刷题路线（专题化三遍法）"><div class="lesson-head"><h3 class="lesson-title">第 23 课：高效刷题路线（专题化三遍法）<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <p>按母题专题成组训练（如滑动窗口 6 题、二分 6 题、单调栈 4 题、树与 BFS 8 题、DP 10 题），每题三遍：</p>
 <ol><li>第 1 遍：独立思考 15 分钟无果则读题解思路，关掉题解独立复写；</li><li>第 2 遍：3 天后无提示手写并口述时空复杂度与核心不变量；</li><li>第 3 遍：考前快速复盘母题模板与易错边界（如 <code>seen[ch] &gt;= l</code>、背包倒正序）。</li></ol>
+<p>高效刷题按题型和模板不是按题号。第一遍做代表性题：先读题写不变量、边界和复杂度，不会再看提示，能写出暴力解也算开始；第二遍隔天遮住代码重写，重点比较时间/空间、边界和失败用例；第三遍跨专题混合，限时并口头讲清为什么选这个结构。数组、哈希、双指针、栈队列、树、图、最短路、动态规划、二分各建立少量母题，不要刷完一百题仍不会识别模型。</p>
+<p>记录错题时写“触发信号、错误假设、关键反例、模板变体”，不要抄整段题解；每个模板配一个正常、空输入、单元素、重复值或最大范围测试。每周做一次 45 分钟混合模拟，复盘是卡在读题、建模、编码还是调试。验收看同类题独立正确率、时间和需要提示次数；错误做法是只追求 AC 数量、背代码不理解循环不变式、或跳过复杂度分析。面试考的是能否迁移与沟通，不是题库背诵量。 练习结束把失败原因归到可训练动作，例如漏掉边界或不会抽象，而不是只写“粗心”。</p>
 </div></article>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课：手撕白板 5 步沟通模板"><div class="lesson-head"><h3 class="lesson-title">第 24 课：手撕白板 5 步沟通模板<span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li><strong>确认输入约束</strong>（规模、重复值、负数、空输入、是否可改原数组、返回值要求）；</li><li><strong>陈述暴力保底</strong>（标出时间与空间复杂度）；</li><li><strong>推导优化方案</strong>（明确数据结构、不变量及优化后复杂度）；</li><li><strong>编码并注意命名与边界卫语句</strong>（避免单字母满天飞）；</li><li><strong>Dry Run 自测</strong>：用 1 个正常样例 + 1 个空/极端边界逐行表格化追踪变量值验证。</li></ol>
+<p>白板沟通可按五步：复述并确认题意；问边界、数据规模和允许的假设；先说暴力解与复杂度；提出更优思路并说明不变量/状态；写代码后手动走一个小样例和异常输入。示例：两数之和先确认能否重复、是否一定存在，暴力 O(n²)，用哈希把“找另一个数”变成 O(n) 查询，边扫描边插入避免用同一元素两次。每一步都暴露推理而非憋出完美代码。</p>
+<p>写完后用「最小正常输入、重复输入、空/不存在、极值」走读，检查索引、越界、返回和空间；如果发现错，明确修正假设，不为了面子硬说没问题。面试官打断或提示时记录新约束并更新方案，最后说明测试和可优化点。验收用录像/计时练习把 25 分钟拆成 3 分钟澄清、5 分钟讨论、12 分钟编码、5 分钟验证；错误做法是题没听完就写、只报最优复杂度不解释、或代码静默错却不停复述。清楚的过程比背模板更能得到信任。 若时间不够，先交付可验证的正确版本并说明瓶颈，再提出如何继续优化。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -781,16 +804,16 @@ def stress_test(fast_fn, brute_fn, trials: int = 500) -&gt; None:
 <p>选“流式数据保留最近 K 个高分记录”，先写需求与规模，再比较排序、堆与全量存储的内存/时间；实现一个堆版本，并给空、重复、早停、阈值相等四案例。用随机小规模对拍参考实现，记录每次重要循环结束时的不变量；逐渐放大到内存边界，分辨 CPU、分配与 I/O 瓶颈。完成证据包括 API、复杂度推导、最坏输入、对拍种子、时间/内存曲线、库实现对照、错误与回滚；若内置结构足够，将重写标为学习实验，不替换生产。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-893" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-953" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>先暴力与边界，再优化</strong>：纸笔推演 4–5 个元素锁定不变量，补齐空输入、单元素、重复、负数、越界用例。</li><li><strong>用数据规模定方案</strong>：<code>n &lt;= 1,000</code> 可读性优先；<code>n &gt;= 100,000</code> 排查 <code>O(n²)</code> 并改用哈希/双指针/二分/堆。</li><li><strong>二分与 DP 守住不变量</strong>：二分统一左闭右闭 <code>[l, r]</code> 与 <code>l + (r - l) // 2</code>；DP 严格按五步法定义状态与顺序。</li></ol>
-<h3 id="sec-6-898" class="sub-h3">二、常见问题排查顺序</h3>
+<h3 id="sec-6-958" class="sub-h3">二、常见问题排查顺序</h3>
 <ol><li>超时（TLE）→ 代入最大 <code>N</code> 检查隐式循环（<code>in list</code>、<code>pop(0)</code>、无记忆化递归）；</li><li>死循环 / 越界 → 复核二分闭区间更新（<code>mid ± 1</code>）与滑窗 <code>seen[ch] &gt;= l</code>；</li><li>答案全空或联动修改 → 检查回溯 <code>path.copy()</code> 与二维数组浅拷贝初始化。</li></ol>
-<h3 id="sec-6-903" class="sub-h3">三、随身工具箱</h3>
+<h3 id="sec-6-963" class="sub-h3">三、随身工具箱</h3>
 <ul><li><strong>VisuAlgo</strong>：逐步动画演示树、堆、Dijkstra、并查集与排序</li><li><strong>Python Tutor</strong>：逐帧可视化递归调用栈与指针引用</li><li><strong>随机对拍脚本</strong>：用小规模暴力解法验证 AI 给出的高效算法</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：问清规模与约束 → 选容器定复杂度 → 写完用小数据暴力对拍 + 极端边界验证。</blockquote>
-<h3 id="sec-6-911" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-971" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>DP</code></strong></td><td>DisplayPort</td><td>显示接口：台式机显卡常用高清视频口，高刷新率屏首选</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>LRU</code></strong></td><td>Least Recently Used</td><td>最近最少使用缓存淘汰策略</td></tr><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>GC</code></strong></td><td>Garbage Collection</td><td>垃圾回收：自动清理无用内存，太频繁会卡顿</td></tr><tr><td><strong><code>CPU</code></strong></td><td>Central Processing Unit</td><td>中央处理器（电脑大脑），负责跑程序、做计算和调度任务</td></tr></tbody></table></div>
-<h3 id="sec-6-924" class="sub-h3">精通级毕业验收项目与交付标准（数据结构与算法思维：AI 时代笔试与性能判断力）</h3>
+<h3 id="sec-6-984" class="sub-h3">精通级毕业验收项目与交付标准（数据结构与算法思维：AI 时代笔试与性能判断力）</h3>
 <ul><li><strong>综合实战任务</strong>：针对 2–3 类典型问题写出时间/空间复杂度分析、边界测试用例与备选方案权衡。核心检验术语：<code>DP</code>、<code>OOM</code>、<code>LRU</code>、<code>JVM</code>。</li><li><strong>安全与边界红线</strong>：先写暴力正确解对照校验，再做针对性优化。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>不背模板也能画清状态转移/数据流并处理空输入、重复与规模极限</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只会背单一最优解，条件一变（内存受限/需稳定排序）就卡壳</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

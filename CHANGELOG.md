@@ -28,6 +28,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 - Fixed active favorite star (`#ff9f0a` / `#1d1d1f`, `8.19:1`) and completed mind-map badge (`#047857` / `#fff`, `5.48:1`) contrast failures.
 - Removed mismatched background image preview from theme `a` (极简纯白) swatch card.
 
+## [1.0.13] - 2026-12-31
+
+### Added
+- **2 Hardware Starter Projects** (`projects/`):
+  - `projects/esp32-springboot-mysql-starter/` (`12` files): MySQL 8.4 LTS schema (`iot_device`, `iot_telemetry`, `uk_device_sample`, `idx_device_time`), JDK 21 + Spring Boot `3.5.16` backend (`JdbcTemplate` parameterized SQL, constant-time SHA-256 `X-Device-Token` check, `INSERT IGNORE` idempotency, env-only credentials), and Arduino-ESP32 `3.x` client (`secrets.h.example` + LAN IP warning). Cross-linked from `esp32-arduino-micropython-zero-to-master-course` Lesson 33.
+  - `projects/stm32-freertos-cmake-starter/` (`9` files): modern CMake (`>=3.22`, C11, `-Wall -Wextra -Werror`) + `arm-none-eabi-gcc` toolchain, `FreeRTOSConfig.h`, linker template, zero-malloc ring buffer (`app_ringbuf.c/h`), and `main.c` skeleton. Cross-linked from `stm32-hal-rtos-baremetal-course` Lesson 6.
+  - Added `projects/reverse-engineering-lab/README.md` (defense-only teaching note).
+- **JavaGuide Note Benchmark & Round 4 (`R4-T1 ~ R4-T10`, PM `PASS`)**: closed `105/105` gaps across `15` native backend/JVM/DB courses with `8/8` accuracy redlines (`JDK 15+` biased locking deprecated, `JDK 14` CMS removed, `-Xlog:gc*`, Redlock controversy, MCP/FC authz, Redo+Binlog 2PC, `VarHandle`, `rewriteBatchedStatements`); added `docs/JAVAGUIDE_NOTE_BENCHMARK_2026-12-31.md`.
+- **ESP32 9-Step Closure (`Round 7`, PM `PASS`)**: enriched `esp32-arduino-micropython-zero-to-master-course` (`32 → 33` lessons + appendix) with 9-step beginner roadmap, Arduino IDE 2.x step-by-step & 6-error matrix, MCU C/C++ 8-unit primer, Classic BT vs BLE matrix (`nRF Connect`), HTTP POST + Token, valid Home Assistant MQTT Auto-Discovery JSON, **new Lesson 33 (`ESP32 → Spring Boot 3.x → MySQL 8.x`)**, and linked `smarthome-ha-esphome-nodered-course` into `esp32-ai-voice-maker-pro` roadmap.
+- **STM32/MCU 8-Topic Expansion & Deprecation Reference (`Round 8`, PM `PASS`)**: expanded `stm32-hal-rtos-baremetal-course` (`32+3 → 40+4` = `44` articles) covering `GD32/AT32/APM32/CH32/RP2040/RP2350`, `SEGGER RTT`/`CmBacktrace`/`PulseView`/`Keil AC6`, `W25Q64`/`LittleFS`/`FlashDB`, `FreeRTOS vs RT-Thread vs Zephyr`, `nRF52/53/54` (`nRF Connect SDK`), `FOC`/`SVPWM`/`BKIN`, `RDP` & `CubeProgrammer CLI`, `MISRA-C` 10 redlines, and **`Appendix D`** (`14` deprecated/superseded MCU technologies & modern replacements).
+
+### Changed
+- **H5 Responsive & Full-Site Layout Unification (`unified-theme.css?v=20`, `reader-chrome.js?v=13`)**: fixed mobile horizontal overflow, topbar scrolling, and `code` wrapping; moved live `.search-box` into sidebar top on fixed-sidebar mirrors, unified `.progress-card` & `button.toc-filter` selectors (fixing `linux-ubuntu-course` pill bug), and aligned desktop sidebar & reading sheet spacing across all `353` courses.
+- **Taxonomy Streamlining**: deleted `cat-ball-sports` (`球类运动`, `6` courses / `196` lessons, `359 → 353` courses, `71 → 70` roadmaps); split `cat-embedded` (`嵌入式开发`, `5` courses) out of `cat-circuits-embedded` (`电路与芯片`, `4` courses); renamed `cat-git-qa` to `Git / SVN`.
+- **2026 Freshness Sync (`Round 5`, PM `PASS`)**: aligned `27` courses + `version_baseline` (`.NET 10 LTS`, `JDK 21/25 LTS`, `Android 16 / API 36`, `Next.js 16`, `Tailwind v4`, `PHP 8.4/8.5`, `Laravel 12/13`, `Rust 2024 Edition`, `ESP-IDF v5→v6`), added 2026 AI Agent framework matrix, synced `353/353` `verified_date = 2026-12`.
+- **Full-Hub Closure (`Round 6`, PM `PASS`)**: expanded all `609` thin core lessons (`<260` chars → `0` remaining, `0` R2 blacklist / cross-course dupes), linked `projects/` into `52` core job courses, appended `career-interview-ai-portfolio` to `39` career roadmaps (`41` total), filled all `27` missing `official_links`, and shrunk wide ASCII flowcharts (`0` lines `>96` real display width in `R6-T9` queue).
+- **Release Docs Sync**: updated `README.md`, `AGENTS.md`, and `CHANGELOG.md` to verified live baseline (`353` courses, `43` tracks, `70` roadmaps, `11,432` lessons, `98.60 MB`); removed `scripts/__pycache__`.
+
 ## [1.0.12] - 2026-12-31
 
 ### Added

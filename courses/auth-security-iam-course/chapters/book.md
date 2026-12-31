@@ -101,6 +101,11 @@ def authenticate_user(user_row: dict | None, plain_password: str, ip: str) -> di
 
 <!-- WIDGET:auth_flow_lab -->
 
+
+Session、JWT 和 OAuth 2.1 解决的不是同一个问题。Session 适合浏览器单体或需要立即撤销的登录态：浏览器只拿随机 Session ID，服务器保存会话，退出、封禁和权限变更可通过删除/更新会话即时生效，代价是需要共享会话存储并处理过期清理。JWT 适合服务间传递短期身份声明或跨域 API，优点是无需每次查库，但撤销困难，必须短有效期、密钥轮换和黑名单/版本号机制；不要把用户密码、手机号等敏感信息直接塞进 payload。OAuth 2.1 是授权委托框架，不是“登录协议”的同义词，适用于第三方应用代表用户访问 API；OIDC 才是在其上做身份认证的常用层。
+
+选型先问四件事：客户端是浏览器、移动端还是服务；是否需要单点登录和第三方授权；退出/封禁是否要求秒级生效；是否有多服务共享身份。常见错误是“前后端分离就必须 JWT”，结果 Token 无法撤销、刷新 Token 泄露、前端把 Token 放 localStorage 被 XSS 读取；更稳的是 BFF 或 HttpOnly Cookie + 服务端会话，或短 Access Token + 可轮换 Refresh Token，并明确 CSRF、XSS 和 CORS 防护。验收时画出登录/刷新/退出/撤销流程，列出每种方案的状态存哪、谁签发、有效期、撤销方式和失败时用户体验，不能只写一个“我们用了 JWT”。
+
 ### 第 5 课 `【核心必学】` 浏览器安全三属性：`HttpOnly`、`Secure`、`SameSite`
 
 使用 Cookie 承载登录态时，三项响应属性缺一不可：
@@ -188,14 +193,15 @@ def verify_access_token(token: str, jwks_by_kid: dict[str, str]) -> dict:
 ### 第 8 课 `【核心必学】` Access Token + Refresh Token 轮换（Rotation）与吊销
 
 ```text
-登录成功 ──► 下发短命 Access Token (5~15 分钟) + 长命 Refresh Token (7~30 天，DB 仅存 SHA-256 哈希)
+登录成功 ──► 下发短命 Access Token (5~15 分钟) + 长命 Refresh Token
+  (7~30 天，DB 仅存 SHA-256 哈希)
                                    │
 Access 过期 ──► 携 Refresh RT-1 请求 /auth/refresh
-                   ├─ 检查 RT-1 哈希：未过期且未被使用 (revoked_at IS NULL)
+├─ 检查 RT-1 哈希：未过期且未被使用 (revoked_at IS NULL)
                    │    ├─ 原子标记 RT-1 为已轮换使用
                    │    └─ 同 family_id 下签发全新 Access + RT-2!
                    └─ 若发现 RT-1 已被标记使用过 (重放!)
-                        └─ 疑似令牌泄露 → 立即作废整个 family_id 会话链，强制重新登录!
+└─ 疑似令牌泄露 → 立即作废整个 family_id 会话链，强制重新登录!
 ```
 
 **PostgreSQL 会话链设计要点**：为每次登录分配唯一 `family_id`，记录 `token_hash`（`CHAR(64)`）、`replaced_by`、`revoked_at` 与 `expires_at`。并发两个前端标签页同时刷新时，可设置极短宽限窗口（如 `5~10s`）或由前端互斥锁串行刷新，避免误触发整链吊销。
@@ -211,13 +217,15 @@ WHERE refresh_hash = $1
   AND expires_at > NOW()
 RETURNING id, user_id, tenant_id, family_id;
 
--- 2a. 若返回 1 行：立即在同一事务插入新行（同 family_id，全新 random refresh_hash）并签发新 Access Token
+-- 2a. 若返回 1 行：立即在同一事务插入新行（同 family_id，全新 rando
+  m refresh_hash）并签发新 Access Token
 -- 2b. 若返回 0 行：再查该 hash 是否存在于历史记录中：
 --     - 若存在且 revoked_at IS NOT NULL（已轮换过的旧令牌被重放！）
 --       → 立即执行整链吊销：
 UPDATE user_sessions
 SET revoked_at = NOW()
-WHERE family_id = (SELECT family_id FROM user_sessions WHERE refresh_hash = $1)
+WHERE family_id = (SELECT family_id FROM user_sessions WHERE refresh
+  _hash = $1)
   AND revoked_at IS NULL;
 -- 并记录安全告警事件，强制用户重新认证！
 ```
@@ -338,6 +346,11 @@ CREATE TABLE user_identities (
 | **开放平台外部开发者** | 带前缀 **API Key**（如 `sk_live_...`） | DB 仅存 SHA-256 哈希；明文仅创建时展示 1 次；附带最小 `Scope` 与到期轮换 |
 | **Partner / 微服务后端** | OAuth **`client_credentials`** | 短期 Access Token + 按租户限流 |
 | **金融 / 零信任核心内网** | **mTLS 双向 TLS 证书** | 自动化短有效期证书签发与轮换 |
+
+
+服务间认证（M2M）要让机器身份可轮换、可审计、最小权限，而不是复制一个长期 API Key 给所有服务。Client Credentials 适合服务向授权服务器换取短期 Access Token，可带 audience、scope 和过期时间；API Key 实现简单但容易泄露、难以细粒度授权，适合低风险或作为辅助标识，必须按服务独立、可轮换、限制来源 IP/环境并禁止写进日志；mTLS 用双方证书建立强身份，适合内网高敏链路，但要处理证书签发、轮换、吊销和时钟。最终按风险选择或组合，不要只凭“内网所以安全”。
+
+落地时给每个调用方独立 `client_id`、密钥/证书和作用域，按环境隔离，Token 只发最小 audience 和 scope；接收方校验签名、issuer、audience、过期时间和重放保护，不能只解码不验签。密钥放密钥管理器，支持双密钥轮换；日志只记录调用方 ID 和结果，不打印 Token、私钥和完整请求头。监控异常调用量、失败率和地理位置/来源变化。验收时验证：一个服务的凭证不能访问另一个服务的数据；旧凭证轮换后按窗口失效；服务下线能立即吊销。错误做法是共享万能密钥、把 Key 写进源码或把“能连通”当作认证通过。
 
 ### 第 16 课 `【核心必学】` 零信任、CORS（跨域资源共享） 白名单与 SSRF / CSRF 防御闭环
 
@@ -471,17 +484,32 @@ OpenFGA / Zanzibar 关系元组示例（ReBAC 文档继承权限）：
 | **共享库独立 Schema** | 命名空间隔离 | 中 | 中（DDL 需逐 Schema 跑） | 百级中型 B 端企业客户 |
 | **独立数据库实例** | **物理强隔离** | 最高 | 高（需多路由连接池） | 银行、政企、强合规大客户 |
 
+
+SaaS 多租户隔离有三种常见路线：独立数据库（每租户一套库，隔离最强但成本和迁移复杂）、共享数据库独立 schema（中等隔离，适合租户数量可控且需要独立备份/权限）、共享表加 `tenant_id` 行级过滤（成本低，适合大量中小租户，但所有查询、缓存、消息、文件路径和后台任务都必须带租户条件）。没有一种方案天然安全，关键是把“租户上下文”从请求入口绑定到数据库访问层，不能靠每个开发者记得写 WHERE。
+
+共享表方案要在数据库访问层统一注入租户条件，配合行级安全/唯一约束（如 `(tenant_id, email)`）、跨租户 ID 校验和管理员审计；异步任务、导出、缓存键、对象存储路径和日志也要带租户隔离，否则一个后台查询就可能泄露全量数据。租户迁移/备份恢复要有校验，缓存穿透和 IDOR 测试必须覆盖普通用户、租户管理员和平台管理员。验收产出是一张隔离矩阵：数据库、缓存、对象存储、消息、搜索、导出和日志各自的租户字段、强制点与测试证据；错误做法是前端传 `tenantId` 就相信它，或在应用层偶尔漏写过滤条件。
+
 ### 第 21 课 `【核心必学】` 权限变更实时生效与前端按钮隐藏的真相
 
 **前端隐藏/禁用按钮的安全度为 `0`**，攻击者可绕过 UI 直接发送 `curl -X DELETE /api/users/42`。真正防线在服务端接口鉴权与 SQL 归属约束。同时，缓存用户权限集合时应引入 `perm_version` 版本号或通过 Redis Pub/Sub 失效通知，确保管理员收回权限后下一次请求立即被拦截。
 
 ---
 
+
+权限变更要区分“服务端立即生效”和“前端按钮是否隐藏”。服务端必须每次请求校验当前权限或校验可撤销的权限版本；只在前端隐藏按钮不是安全措施，用户可以用旧页面、接口控制器或重放请求绕过。若使用 JWT 内嵌角色，权限变更要等 Token 过期，必要时提高刷新频率、维护版本号/黑名单或对高风险操作回源查询；缓存权限也要设短 TTL 或主动失效。前端按钮隐藏只是减少误操作和改善体验，真正阻断要在 API 与数据访问层。
+
+实现上可以给用户/会话维护 `permission_version`，角色或策略变更时递增，网关或服务发现版本不匹配就要求刷新/拒绝；WebSocket、SSE 和表单提交也要重新校验，不能只验证连接建立时身份。测试要覆盖：移除权限后旧页面点击、刷新页面、直接调用接口、并发请求和权限恢复；后台任务不能继承过期的用户权限。验收时记录权限变更时间、生效时间和各渠道行为，确保高风险动作（导出、退款、删除、管理设置）在服务端即时拒绝，并且前端在收到 403 后能清理缓存、提示重新登录或隐藏入口。
+
 ### 第 22 课 `【核心必学】` MFA（TOTP 动态码 / 恢复码）与防钓鱼
 
 后台管理员与资金敏感账户应强制启用 **MFA（多因素认证）**：
 - **首选 `TOTP`（RFC 6238）**：绑定 Google / Microsoft Authenticator 或 1Password 等验证器；同时生成 `8–10` 个一次性随机恢复码（**数据库仅存哈希**，防管理员丢失手机导致锁死）。
 - **警惕短信验证码风险**：短信面临 SIM 卡交换与通道拦截风险，高危操作（改管理员、大额提现）优先采用 TOTP、FIDO2 硬件密钥或 Passkey。
+
+
+MFA 的核心是“密码之外再证明一次你持有某物”，TOTP 动态码、WebAuthn/Passkey、推送确认和安全密钥都属于不同强度。TOTP 的实现要注意：密钥只在注册时本地生成或安全分发并加密存储，验证时允许有限时钟偏移但防重放（同一时间窗的验证码只能使用一次），限制尝试次数并延后/锁定暴力尝试；恢复码必须一次性使用、哈希存储、数量有限、展示后不再明文保存。MFA 不能通过短信作为唯一高强度方案，短信可被换卡/拦截，应提供更强选项或明确风险。
+
+防钓鱼要看注册、登录和重置流程：不要在邮件/短信里让用户把验证码发给客服；MFA 重置需要有身份核验、冷却期和通知；新设备登录、批量导密钥、修改 MFA 方式应要求再次验证，并给原设备发送安全通知。前端不要把 TOTP secret 放进 URL/localStorage 或日志，后端校验失败返回统一错误，避免枚举账号状态。验收产出是 MFA 状态机：未绑定、验证中、已绑定、恢复码使用、丢失设备重置，每一步有权限、冷却、审计和测试；错误做法是只用 6 位码但没有防重放、没有恢复方案，或把“设置 MFA”当作不会被绕过的绝对保证。
 
 ### 第 23 课 `【核心必学】` Passkey / WebAuthn：公钥无密码登录真相
 
@@ -558,15 +586,18 @@ def generate_recovery_codes(count: int = 8) -> tuple[list[str], list[str]]:
 
 **核心流程时序图（所有 OAuth 2.0 授权码模式通用）：**
 ```text
-用户浏览器/App ──①点击"微信/QQ/Google 登录"──▶ 第三方授权页（带 appid + redirect_uri + state）
+用户浏览器/App ──①点击"微信/QQ/Google 登录"──▶ 第三方授权页（带 appi
+  d + redirect_uri + state）
                                                      │
                                               ②用户点击同意授权
                                                      ▼
-你的业务后端 ◀──③带一次性 code + state 回调────── 第三方重定向回 redirect_uri
+你的业务后端 ◀──③带一次性 code + state 回调────── 第三方重定向回 red
+  irect_uri
      │
-     ├──④后端核对 state 防伪 + 用 code + client_secret 换 access_token / id_token（走服务端 HTTPS！）
+├──④后端核对 state 防伪 + 用 code + client_secret 换 access_token /
+  id_token（走服务端 HTTPS！）
      ├──⑤查 user_identities 表找本地用户（没有就建新号）
-     └──⑥签发自家系统登录态（HttpOnly Cookie 或自家 JWT + Refresh Token）
+└──⑥签发自家系统登录态（HttpOnly Cookie 或自家 JWT + Refresh Token）
 ```
 
 ### 第 27 课 `【核心必学】` 防串号的用户表设计（避免在 `users` 表堆砌第三方字段）
@@ -580,10 +611,11 @@ CREATE TABLE users (
   id              BIGINT PRIMARY KEY,
   nickname        VARCHAR(64) NOT NULL,
   avatar_url      VARCHAR(512) NULL,
-  primary_email   VARCHAR(190) NULL UNIQUE,   -- 仅在验证通过后才填入！
+primary_email VARCHAR(190) NULL UNIQUE, -- 仅在验证通过后才填入！
   email_verified  TINYINT(1) NOT NULL DEFAULT 0,
-  primary_phone   VARCHAR(32) NULL UNIQUE,    -- 仅在短信验证码校验后填入！
-  status          VARCHAR(16) NOT NULL DEFAULT 'ACTIVE', -- ACTIVE / BANNED / DELETED
+primary_phone VARCHAR(32) NULL UNIQUE, -- 仅在短信验证码校验后填入！
+status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE', -- ACTIVE / BANNED / D
+  ELETED
   created_at      DATETIME NOT NULL
 );
 
@@ -591,14 +623,18 @@ CREATE TABLE users (
 CREATE TABLE user_identities (
   id                BIGINT PRIMARY KEY,
   user_id           BIGINT NOT NULL,
-  provider          VARCHAR(24) NOT NULL,     -- 'google' / 'wechat_open' / 'wechat_mp' / 'qq' / 'password'
-  provider_uid      VARCHAR(128) NOT NULL,    -- Google 用 sub；微信/QQ 优先用 unionid，单应用用 openid
-  app_scope         VARCHAR(64) NOT NULL DEFAULT 'global', -- 区分同平台不同 AppID 的 openid
-  union_id          VARCHAR(128) NULL,        -- 微信/QQ 跨应用统一标识（若有）
-  password_hash     VARCHAR(255) NULL,        -- 仅 provider='password' 时存 Argon2id/bcrypt 哈希
+provider VARCHAR(24) NOT NULL, -- 'google' / 'wechat_open' / 'wechat
+  _mp' / 'qq' / 'password'
+provider_uid VARCHAR(128) NOT NULL, -- Google 用 sub；微信/QQ 优先用
+  unionid，单应用用 openid
+app_scope VARCHAR(64) NOT NULL DEFAULT 'global', -- 区分同平台不同 A
+  ppID 的 openid
+union_id VARCHAR(128) NULL, -- 微信/QQ 跨应用统一标识（若有）
+password_hash VARCHAR(255) NULL, -- 仅 provider='password' 时存 Argo
+  n2id/bcrypt 哈希
   provider_email    VARCHAR(190) NULL,
   email_verified    TINYINT(1) NOT NULL DEFAULT 0,
-  raw_profile_json  JSON NULL,                -- 脱敏留痕，绝不存明文 access_token！
+raw_profile_json JSON NULL, -- 脱敏留痕，绝不存明文 access_token！
   created_at        DATETIME NOT NULL,
   UNIQUE KEY uk_provider_uid (provider, app_scope, provider_uid),
   INDEX idx_user_id (user_id)
@@ -852,10 +888,13 @@ def parse_qq_response(raw_text: str) -> dict:
 
 ```text
 OAuthProvider
-  ├── buildAuthUrl(state, codeChallenge, redirectUri)   // 生成带防伪参数的跳转地址
-  ├── exchangeAndVerify(payload)                        // 用 code/id_token 换取并验真！
-  │     └── 统一返回：{ provider, providerUid, unionId, appScope, email, emailVerified, nickname, avatar }
-  └── (可扩展) AppleProvider / GoogleProvider / WeChatOpenProvider / WeChatMiniProvider / QQProvider
+├── buildAuthUrl(state, codeChallenge, redirectUri) // 生成带防伪参
+  数的跳转地址
+├── exchangeAndVerify(payload) // 用 code/id_token 换取并验真！
+│ └── 统一返回：{ provider, providerUid, unionId, appScope, email, e
+  mailVerified, nickname, avatar }
+└── (可扩展) AppleProvider / GoogleProvider / WeChatOpenProvider / W
+  eChatMiniProvider / QQProvider
 ```
 
 - **统一后置登录函数 `completeLogin(identity)`**：
@@ -905,6 +944,8 @@ OAuthProvider
 | **③ 进阶** | 打通微信全端（PC 扫码 / H5 / 小程序 `wx.login` / App）与 QQ 互联 `unionid=1` | 掌握 `OpenID` vs `UnionID`、JSONP 解析、Android `<queries>` 与 iOS Universal Links |
 | **④ 深入** | 做好多端统一 `OAuthProvider` 适配器、防串号绑定合并、Token 轮换与踢下线 | 通过 12 条登录安全验收单（含 Release 签名实测与零密钥泄漏扫描） |
 | **⑤ 精通** | 满足全球与国内双重合规（iOS Guideline 4.8 Apple 登录、隐私弹窗前禁初始化、自助注销） | 长期运营零撞库、零串号、零短信盗刷、一次通过苹果/Google/华米 OV 审核 |
+
+> **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：逐行核对密码哈希、Session 哈希、吊销与 IDOR 防护。
 
 ## 附录 A：常见认证协议与漏洞速查表
 

@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("win_dfir_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -361,6 +361,8 @@ level: high</code></pre></div>
 })();
 </script>
 </div>
+<p>高频 Windows 事件 ID 要看是否启用了对应审计策略，否则日志里没有不代表没发生。常用事件：4624 登录成功（注意 Logon Type，10 是远程交互，3 是网络）、4625 登录失败、4672 特殊权限分配、4688 进程创建（需开启进程审计和命令行策略）、4720 账户创建、4728/4732 组变更、7045 服务安装、1102 审计日志被清空、4663 对象访问（需开启 SACL）、5156 Windows Filtering Platform 连接允许（默认可能未开启）。事件 ID 只是线索，必须结合主机时间线、进程树、父进程、命令行、账户和网络连接判断。</p>
+<p>单机应急八步：先确认范围与授权、隔离网络但尽量保留内存；记录系统时间和时区；采集易失数据（进程、网络、登录会话、内存转储）；检查持久化（Run/RunOnce、计划任务、服务、启动项、WMI 订阅）；检查账户和权限变更；收集安全/系统/PowerShell/应用日志并做时间线；分析哈希、签名、命令行和外部连接；保存证据链后再清理/恢复。命令如 <code>Get-WinEvent -LogName Security</code>、<code>wevtutil epl</code>、<code>Get-CimInstance Win32_Process</code>、<code>tasklist /m</code>，只在授权环境执行；不要直接关机或删除可疑文件，先保存证据。验收产出是一份事件 ID/审计前提/时间线/证据清单和演练报告，保持防御与合规视角。</p>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四：内存取证、应急响应 SOP 与企业安全基线加固（第 19–24 课）</h2></section>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="plus" data-title="第 19 课 内存取证入门：为什么硬盘删干净了，内存里还留着真相？"><div class="lesson-head"><h3 class="lesson-title">第 19 课 内存取证入门：为什么硬盘删干净了，内存里还留着真相？ <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
@@ -412,6 +414,7 @@ vol -f mem.raw windows.svcscan           # 扫描内存中的 Windows 服务列�
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="career" data-title="第 24 课 毕业演练：为你自己的 Windows 实验虚拟机完成一次全流程基线体检与日志溯源"><div class="lesson-head"><h3 class="lesson-title">第 24 课 毕业演练：为你自己的 Windows 实验虚拟机完成一次全流程基线体检与日志溯源 <span class="badge badge-career">【求职考证】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <p>全部操作仅限个人电脑或本地隔离 Windows 虚拟机：</p>
 <ol><li>使用 <code>whoami /all</code> 与 Process Explorer 核查进程树、完整性级别与数字签名状态。</li><li>使用官方 <code>Autoruns</code>（隐藏微软/Windows 项 + 校验签名）导出基线 <code>.arn</code>/<code>.csv</code>。</li><li>在本地创建一条无害测试计划任务（如调用 <code>cmd.exe /c echo dfir_lab</code>），在 Event Viewer（TaskScheduler <code>106</code> / Security <code>4698</code> 或 Sysmon <code>1</code>）中定位记录并随即删除该测试任务。</li><li>按第 22 课 5 段式模板输出《Windows 单机安全基线体检与演练复盘报告》。</li></ol>
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/binary-app-auditor/README.md">binary-app-auditor</a> 可直接运行。建议动手：用自有 PE 样本观察节区熵、可执行权限和防御特征。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：官方权威文档与合法工具入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方权威文档与合法工具入口</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -448,16 +451,16 @@ vol -f mem.raw windows.svcscan           # 扫描内存中的 Windows 服务列�
 <p>在隔离虚拟机创建一个已知无害程序脚本，记录其启动、文件落地与计划任务，随后导出证据。分析镜像/日志时先做哈希，按兼容来源定位进程父子、可执行文件和持久化；删除重建正常项作为反证。完成证据包括授权范围、原始副本校验、完整时间线、正常与异常解释、被排除假设、工具版本与证据引用，以及给防御修复的最小建议；不得复制真实用户令牌、浏览器 Cookie 或把测试样本上传公共平台。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-584" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-591" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li><strong>三要素速查进程</strong>：遇到可疑进程立即核对“数字签名 + 完整路径 + 父进程关系”，配合 Autoruns 隐藏微软原生项可快速聚焦异常。</li><li><strong>先易失后持久化，全线对齐 UTC</strong>：先隔离采集内存/连接，再提取 <code>.evtx</code>/Hive/痕迹文件，统一换算 UTC 拼出因果时间线。</li><li><strong>日志与备份平时就位</strong>：提前扩容 <code>.evtx</code>、部署 4688/4104/Sysmon 并演练离线不可变备份，是事后可溯源、可恢复的前提。</li></ol>
-<h3 id="sec-6-590" class="sub-h3">二、新人常见失误与排障顺序</h3>
+<h3 id="sec-6-597" class="sub-h3">二、新人常见失误与排障顺序</h3>
 <div class="table-wrap"><table><thead><tr><th>现象</th><th>常见真因</th><th>排查顺序</th></tr></thead><tbody><tr><td>删掉桌面可疑文件后几分钟又出现</td><td>未排查清除持久化母体</td><td>暂停人工误操作 → 断网隔离 → Autoruns 全项扫描 Run/服务/计划任务/WMI → 留哈希后根除</td></tr><tr><td>事件查看器找不到上周攻击日志</td><td>默认 <code>Security.evtx</code> 仅 20MB 被覆盖</td><td>立即查是否已外发 SIEM → 检查 Prefetch/Amcache/SRUM 等辅助痕迹 → 后续扩容至 512MB+</td></tr><tr><td>内存采集工具卡死或破坏证据</td><td>将 <code>.raw</code> 写入目标 C 盘</td><td>立即终止并更换独立外置介质/网络共享采集</td></tr><tr><td>误杀 <code>lsass.exe</code>/<code>csrss.exe</code> 导致重启</td><td>未识别系统核心进程</td><td>严格对照第 3 课系统进程户口本，只做只读取证</td></tr></tbody></table></div>
-<h3 id="sec-6-599" class="sub-h3">三、随身工具箱</h3>
+<h3 id="sec-6-606" class="sub-h3">三、随身工具箱</h3>
 <p><code>Sysinternals（Process Explorer / Autoruns / ProcMon / TCPView / Sigcheck）</code> · <code>Sysmon</code> · <code>PowerShell Get-WinEvent</code> · <code>Sigma</code> · <code>Volatility 3</code> · <code>Velociraptor</code> · <code>VS Code</code></p>
 <blockquote class="callout"><strong>标准工作流口诀</strong>：断网留现场 → 进程验户口 → Autoruns 扫驻留 → 日志/Sysmon 串 UTC → Sigma 固化并演练恢复。</blockquote>
-<h3 id="sec-6-606" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-613" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>SIEM</code></strong></td><td>Security Info. &amp; Event Management</td><td>日志集中收集与告警关联安全分析平台</td></tr><tr><td><strong><code>SHA256</code></strong></td><td>Secure Hash Algorithm 256-bit</td><td>安全哈希指纹算法，核对下载文件完整性</td></tr><tr><td><strong><code>EDR</code></strong></td><td>Endpoint Detection and Response</td><td>装在终端电脑上的行为监控与威胁响应工具</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr><tr><td><strong><code>UDP</code></strong></td><td>User Datagram Protocol</td><td>快速无连接协议：低延迟不保必达，适合音视频和游戏</td></tr><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>RAM</code></strong></td><td>Random Access Memory</td><td>运行内存（内存条）：程序干活时的临时桌面，断电数据清空</td></tr><tr><td><strong><code>PID</code></strong></td><td>Process ID</td><td>操作系统给每个正在运行的程序分配的唯一进程编号</td></tr><tr><td><strong><code>DFIR</code></strong></td><td>Digital Forensics &amp; Incident Response</td><td>数字取证与应急响应：保全证据、查清入侵路径</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>VPN</code></strong></td><td>Virtual Private Network</td><td>虚拟专用网络：在公网上拉一条加密隧道连回目标内网</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr><tr><td><strong><code>SOAR</code></strong></td><td>Security Orchestration &amp; Response</td><td>把安全封禁与工单流程写成剧本自动执行</td></tr><tr><td><strong><code>MFA</code></strong></td><td>Multi-Factor Authentication</td><td>多因素认证：密码+动态验证码/硬件密钥防撞库</td></tr></tbody></table></div>
-<h3 id="sec-6-626" class="sub-h3">精通级毕业验收项目与交付标准（Windows 系统底层机制、安全日志与应急取证实战）</h3>
+<h3 id="sec-6-633" class="sub-h3">精通级毕业验收项目与交付标准（Windows 系统底层机制、安全日志与应急取证实战）</h3>
 <ul><li><strong>综合实战任务</strong>：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。核心检验术语：<code>SIEM</code>、<code>SHA256</code>、<code>EDR</code>、<code>DNS</code>。</li><li><strong>安全与边界红线</strong>：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>结论必须有地址、字节、报文或日志证据支撑，区分事实与推断</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>凭工具猜结果就下结论，跳过哈希保全与环境隔离</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

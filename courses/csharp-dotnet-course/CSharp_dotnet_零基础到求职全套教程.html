@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ext_csharp_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -113,6 +113,10 @@
 <summary>想深入了解原理 / 进阶规范（选读）</summary><div class='qa-body'>
 <ul><li><strong>Roslyn</strong>：微软开源的 C# 编译器平台，除了把 <code>.cs</code> 编成 IL 中间语言，还负责 IDE 里的实时报错红线与重构提示。</li><li><strong>JIT（Just-In-Time 即时编译）</strong>：CLR 不会一次性把整包程序全翻译成机器码，而是用到哪段代码才即时翻译，兼顾跨平台分发与运行速度。</li><li><strong>GC（垃圾回收）</strong>：你不再使用的对象会由 CLR 自动回收内存，大大减少 C/C++ 那种手动 <code>free</code> 忘释放导致的内存泄漏。</li><li><strong>生命周期核验</strong>：具体 LTS 支持结束时间以 <code>dot.net</code> 官网最新说明为准。</li></ul>
 </div></details>
+<h4 class="sub-h4">2026 .NET 基线：.NET 10 LTS 与 .NET 9 STS 不能混写</h4>
+<p>现行长期支持线是 <strong>.NET 10 LTS</strong>；<strong>.NET 9 是 STS（Standard Term Support，标准期限支持）而不是 LTS</strong>，不能把它写进新长期项目的“LTS 基线”。上一代 <strong>.NET 8</strong> 曾是企业 LTS，但其支持状态应查微软官方生命周期表；老项目在官方支持结束前要有升级计划，不应因为课程示例写了 8 就把它当成 2026 的默认新项目版本。</p>
+<div class="table-wrap"><table><thead><tr><th>版本</th><th>生命周期定位</th><th>使用建议</th></tr></thead><tbody><tr><td><code>.NET 10</code></td><td>LTS</td><td>2026 新项目首选，按微软官方补丁与支持周期维护</td></tr><tr><td><code>.NET 9</code></td><td>STS</td><td>只作过渡或短期项目；不要标成 LTS</td></tr><tr><td><code>.NET 8</code></td><td>上一代 LTS</td><td>存量项目核对官方支持状态后安排升级</td></tr></tbody></table></div>
+<p>新代码统一使用现代跨平台 <code>.NET</code>，不是已停止演进的 <code>.NET Framework 4.x</code>。在项目里用 <code>global.json</code> 锁 SDK、用 <code>TargetFramework</code> 显式声明目标，CI 执行 <code>dotnet --list-sdks</code> 与 <code>dotnet test</code>；具体支持截止日期和补丁版本以 <code>dot.net</code> 官方文档为准。迁移时先验证 NuGet 依赖、可空引用类型、AOT/trimming 与容器镜像，不要把版本号改掉就当作升级完成。</p>
 
 <figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/csharp-dotnet-course/01-clr-compile-flow.webp" data-ztjh-cap=".NET CLR 中间语言与 JIT 编译"><img src="../../assets/illustrations/csharp-dotnet-course/01-clr-compile-flow.webp" alt=".NET CLR 中间语言与 JIT 编译" loading="lazy" decoding="async" /><figcaption>.NET CLR 中间语言与 JIT 编译</figcaption></figure>
 </div></article>
@@ -560,31 +564,31 @@ ENTRYPOINT [&quot;dotnet&quot;, &quot;TaskLedger.Api.dll&quot;]</code></pre></di
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-818" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-830" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>异步编程全程使用 <code>async Task</code> 传递，避免 <code>.Result</code> / <code>.Wait()</code> 阻塞线程导致死锁或线程池饥饿；除事件处理器外避免使用 <code>async void</code>。</li><li><code>HttpClient</code> 统一通过 <code>IHttpClientFactory</code> 复用管理，禁止在每次请求里 <code>using new HttpClient()</code> 耗尽端口 <code>TIME_WAIT</code>。</li><li>启用 <code>&lt;Nullable&gt;enable&lt;/Nullable&gt;</code> 并在金额计算上统一使用 <code>decimal</code>；只读查询配合 <code>AsNoTracking()</code> 与 <code>IReadOnlyList&lt;T&gt;</code> 降低内存与 GC 压力。</li></ol>
-<h3 id="sec-7-824" class="sub-h3">二、常见问题与排查顺序</h3>
+<h3 id="sec-7-836" class="sub-h3">二、常见问题与排查顺序</h3>
 <blockquote class="callout">典型问题：同步阻塞异步引发死锁、<code>HttpClient</code> 频繁新建耗尽出站端口、EF Core 循环懒加载触发 N+1 或忘关追踪吃光内存。排查顺序：① 检查全链路 <code>async/await</code> 与 <code>CancellationToken</code>；② 核验 <code>IHttpClientFactory</code> 注册；③ 开启 SQL 日志排查 N+1 与只读 <code>.AsNoTracking()</code>。</blockquote>
-<h3 id="sec-7-828" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-7-840" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><strong><code>dotnet-trace</code> / <code>dotnet-dump</code> / <code>dotnet-counters</code></strong>：官方跨平台生产诊断三件套</li><li><strong>JetBrains Rider / Visual Studio</strong>：强力重构与内存快照分析</li><li><strong><code>LINQPad</code> / <code>xUnit</code></strong>：算法快速验证与自动化回归</li></ul>
 <blockquote class="callout"><strong>组合用法口诀</strong>：开启 <code>&lt;Nullable&gt;enable&lt;/Nullable&gt;</code> 将空引用拦在编译期 → DI 注册严格区分 <code>Singleton/Scoped/Transient</code> → 敏感配置走环境变量 → <code>dotnet test</code> 自动回归验证。</blockquote>
-<h3 id="sec-7-836" class="sub-h3">精通级毕业验收项目与交付标准（C# 与 .NET 零基础到求职完整教程）</h3>
+<h3 id="sec-7-848" class="sub-h3">精通级毕业验收项目与交付标准（C# 与 .NET 零基础到求职完整教程）</h3>
 <ul><li><strong>综合实战任务</strong>：构建一条可追溯的企业级业务链路（分层清晰、事务边界明确、异常补偿与审计日志）。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：关键依赖版本与配置外置，留存回滚与降级开关。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>能画出调用与事务边界，模拟下游超时仍保证账/状态一致</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把事务包住远程 HTTP 调用导致长锁拖垮连接池</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-8"><h2>专题精修：C# / .NET的关键判据与可复现验收</h2></section>
-<h3 id="sec-8-849" class="sub-h3">现行基线</h3>
+<h3 id="sec-8-861" class="sub-h3">现行基线</h3>
 <ul><li>使用当前 .NET LTS 与 C# 稳定版本；启用 nullable 引用类型检查、异步取消、dotnet test 与依赖审计。</li></ul>
-<h3 id="sec-8-853" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-8-865" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>避免 async void（事件处理器除外），异步方法返回 Task。</li><li>不要滥用 .Result/.Wait() 在异步链路造成死锁。</li><li>连接字符串与密钥放环境变量或密钥管理，不写进源码。</li></ul>
-<h3 id="sec-8-859" class="sub-h3">术语核对</h3>
+<h3 id="sec-8-871" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>CLR</td><td>Common Language Runtime</td><td>公共语言运行时</td></tr><tr><td>IL</td><td>Intermediate Language</td><td>中间语言</td></tr><tr><td>JIT</td><td>Just-In-Time Compilation</td><td>即时编译</td></tr><tr><td>DI</td><td>Dependency Injection</td><td>依赖注入</td></tr><tr><td>LINQ</td><td>Language Integrated Query</td><td>语言集成查询</td></tr><tr><td>LTS</td><td>Long-Term Support</td><td>长期支持版</td></tr></tbody></table></div>
-<h3 id="sec-8-870" class="sub-h3">最小验证命令</h3>
+<h3 id="sec-8-882" class="sub-h3">最小验证命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">dotnet --info
 # 预期：输出 .NET SDK/运行时版本
 dotnet build
 # 预期：构建成功、0 个错误
 dotnet test
 # 预期：测试通过并显示总计/失败数</code></pre></div>
-<h3 id="sec-8-881" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-8-893" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">编译到执行</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ 编译到执行                                                                     │

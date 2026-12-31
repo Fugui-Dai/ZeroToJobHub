@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ai_eng_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -264,6 +264,8 @@ print(rrf_fuse([bm25_top, vec_top]))  # doc_err 与 doc_faq 双路命中排名�
 <ul><li><strong>Prompt 双重硬约束</strong>：</li></ul>
 <ol><li>将召回块按 <code>[1] 来源: 文件名#页码\n内容</code> 编号注入上下文，要求每条关键结论后附 <code>[编号]</code>，前端将 <code>[1]</code> 渲染为可点开核验原文的卡片。</li><li>明确写入拒答条款：“仅依据给定资料回答；若资料未提及答案，直接回复『当前知识库未收录该信息，请核实原文』，禁止猜测金额、日期、版本号或政策条款。”</li></ol>
 <ul><li><strong>低分拦截兜底</strong>：当 Reranker 最高得分低于验证集阈值（说明知识库确实没有相关段落）时，可直接触发拒答而无需浪费 LLM 生成费用。</li></ul>
+<p>强制引用要从检索阶段开始：把文档切成可追踪 chunk，保留文件 ID、标题、版本、页码/段落和权限；生成时要求输出引用 ID，代码再用规则检查引用是否存在、是否属于当前用户可见资料、片段是否支持结论。模型可能编造引用或把检索到的不相关内容硬拼，因此引用核查是后置校验，不是让模型“自觉诚实”。没有检索证据、证据冲突或问题超出范围时返回明确拒答并给下一步。</p>
+<p>拒答不是一句“不知道”：区分无权限、没有资料、资料过期、问题模糊和模型能力不足，分别提示申请权限、补充范围、查看最新版本或转人工。接口输出可包含 <code>answer</code>、<code>citations</code>、<code>confidence</code>、<code>reason</code>、<code>fallback</code>，日志保存检索分数与校验结果；验收用支持、无支持、冲突、恶意注入和无权限样例，指标看引用准确率、支持率和错误拒答率。错误做法是把相似度最高片段强塞给模型、引用只显示文件名不核对内容、或为降拒答率放行无证据回答；可追溯性比语言流畅更重要。</p>
 </div></article>
 <article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="plus" data-title="第 15 课 RAG 权限隔离（多租户防越权泄密）"><div class="lesson-head"><h3 class="lesson-title">第 15 课 <span class="badge badge-plus">【进阶精通】</span> RAG 权限隔离（多租户防越权泄密）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>高危错误做法</strong>：先把全公司文档（含薪资表、他部门合同）召回进 Prompt，再写“如果用户不是管理员不要说出薪资”——<strong>一次简单的提示词注入即可套出全部上下文。</strong></li><li><strong>正确架构（Pre-Filtering 前置硬过滤）</strong>：</li></ul>
@@ -431,6 +433,7 @@ ollama ps                  # 核验 GPU/CPU 卸载比例（争取 100% GPU）</c
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课 端到端闭环：RAG 知识库 + 30 题 Eval 对比报告"><div class="lesson-head"><h3 class="lesson-title">第 24 课 <span class="badge badge-plus">【进阶精通】</span> 端到端闭环：RAG 知识库 + 30 题 Eval 对比报告</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
 <p>基于仓库参考脚手架 <code>projects/ai-rag-eval-starter/</code>（或公开技术文档）完成可量化复盘的对比实验：</p>
 <ol><li><strong>方案 A（基线）</strong>：固定 500 字硬切块 + 单路向量检索 Top-5。</li><li><strong>方案 B（优化）</strong>：标题语义切块（含父子上下文）+ BM25/向量 RRF 混合检索 + Reranker 精排 Top-5 + 编号引用与低分拒答。</li><li><strong>输出 30 题对比表（含 6 题必拒答题）</strong>：<code>Recall@5</code>、<code>Faithfulness</code>、拒答准确率、平均 TTFT/耗时、单题平均 Token 消耗。</li></ol>
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/ai-rag-eval-starter/README.md">ai-rag-eval-starter</a> 可直接运行。建议动手：把检索证据、拒答和评测从模型推理层拆开。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -535,14 +538,14 @@ print(&quot;正确：每步调用 optimizer.zero_grad(set_to_none=True)，各步
 <p>先用小批次 overfit sanity check 验证代码能学，再逐项扩数据；每次只改一个变量，保存配置与原始日志。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-638" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-645" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>新训练任务第 1 步先跑 <strong>“1-Batch 过拟合测试”</strong>（取 8–16 条样本验证能否将 loss 压到接近 0）；压不下则必有代码/标签/LR/归一化错误。</li><li>推理与验证固定组合 <strong><code>model.eval()</code> + <code>with torch.inference_mode():</code></strong>；RAG 答错优先查 Top-5 召回原文是否包含依据，再改 Prompt。</li><li>支持硬件 <code>bf16</code> 的显卡训练优先 <code>torch.autocast(&quot;cuda&quot;, dtype=torch.bfloat16)</code>，稳定性明显优于 <code>fp16</code>。</li></ol>
-<h3 id="sec-7-644" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-7-651" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：忘写 <code>zero_grad()</code> 导致梯度爆炸；RAG 切块劈断表格导致检索零命中；权限在检索后过滤导致提示词注入泄密。排查顺序：① 单 batch 过拟合验证；② 打印 shape 与 <code>NaN/Inf</code>；③ RAG 分离评估 <code>Recall@k</code> 与 <code>Faithfulness</code>。</blockquote>
-<h3 id="sec-7-648" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-655" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <ul><li><strong>实验追踪与性能分析</strong>：Weights &amp; Biases / TensorBoard / MLflow + <code>torch.profiler</code> + <code>nvtop</code> / <code>nvidia-smi dmon</code></li><li><strong>RAG 评估框架</strong>：Ragas / TruLens + 自建 50 题黄金 JSONL</li><li><strong>开发 IDE</strong>：PyCharm / VS Code（Python / Jupyter 扩展）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：锁随机种子并过 1-batch 过拟合 → 盯 loss/梯度范数/显存 → RAG 先查召回再调 Prompt → 上线必验权限预过滤与 <code>.safetensors</code>。</blockquote>
-<h3 id="sec-7-657" class="sub-h3">精通级毕业验收项目与交付标准（PyTorch、RAG 工程化、测评与本地推理部署）</h3>
+<h3 id="sec-7-664" class="sub-h3">精通级毕业验收项目与交付标准（PyTorch、RAG 工程化、测评与本地推理部署）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

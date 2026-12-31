@@ -1,7 +1,7 @@
 # Go 语言与高并发云原生后端零基础到求职教程（34 课 + 2 附录 · Win/macOS/Linux）
 
 > **一分钟学习坐标**
-> - **现行基线**：Go 1.22–1.25+ 使用 module/workspace；不回到 GO111MODULE=off，也不把依赖放回 GOPATH/src。
+> - **现行基线**：Go 1.22–1.27（2026 基线，具体补丁与支持窗口以 go.dev 为准）使用 module/workspace；不回到 GO111MODULE=off，也不把依赖放回 GOPATH/src。
 > - **主线范围**：模块与启动 → GMP 调度 → 切片共享
 > - **完成证据**：容量内覆写共享数组，扩容后底层地址改变
 > - **边界提醒**：只在自有或获授权的系统压测；密钥与 Redis 口令用环境变量或密钥注入，禁止裸露公网、明文口令和无限 goroutine/连接。
@@ -181,6 +181,12 @@ go: creating new go.mod: module example.com/demo
 </details>
 
 **本课验收**：在三端至少一处创建模块并编译最小程序；记录 `go version`、`GOOS/GOARCH`、模块路径与依赖锁。把 `go.sum` 提交，确认 `go build ./...` 可复现。
+
+#### 2026 Go 基线：1.22–1.27 与 `toolchain` 约束
+
+Go 以半年节奏发布次版本，2026 年的教学主线采用 **Go 1.22–1.27** 这一受支持演进带；具体最新补丁、支持窗口和标准库行为以 go.dev 的 release notes 与 `go doc` 为准，不在正文猜一个补丁号。Go 1.18–1.21 是泛型、`any`、`clear` 等能力的历史起点，老项目可以保留兼容代码，但新项目不应再把 1.18–1.21 写成默认基线。
+
+工程上把版本写进 `go.mod`：`go` 行声明模块语言版本，需要时用 `toolchain` 指定最低工具链，CI 执行 `go version`、`go env GOTOOLCHAIN` 与 `go test ./...` 验证。模块模式、`go work` 和依赖校验要保持开启，不回到 `GO111MODULE=off` 或复制依赖到 `GOPATH/src`。`for range` 的循环变量语义、调度器与工具参数随版本变化，升级前重点回归并发测试、`go vet`、race detector 与序列化边界；不要因为版本号只是小版本，就跳过依赖和生成代码的兼容性检查。
 
 ### 第 3 课 `【零基础必修】` 包、`main`、短声明与可见性：最简单的工程边界
 
@@ -882,6 +888,8 @@ ENTRYPOINT ["/app"]
 
 ---
 
+> **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：用 Go 客户端重做幂等下单，对照状态码和事务边界。
+
 ## 附录 A：三端安装与交叉编译速查
 
 | 任务 | 命令/要点 | 风险提醒 |
@@ -1079,15 +1087,15 @@ slice 只是指向底层数组的窗口；在容量范围内写入同一位置�
 
 ### 现行基线
 
-- Go 1.22–1.25+ 使用 module/workspace；不回到 GO111MODULE=off，也不把依赖放回 GOPATH/src。
+- Go 1.22–1.27（2026 基线，具体补丁与支持窗口以 go.dev 为准）使用 module/workspace；不回到 GO111MODULE=off，也不把依赖放回 GOPATH/src。
 
 ### 版本与高风险纠偏
 
-- Go 1.22–1.25+ 使用 module 与 go work；禁用 GO111MODULE=off 和旧 $GOPATH/src 新建项目流程，支持 GOPROXY=https://goproxy.cn,direct。
+- Go 1.22–1.27（2026 基线）使用 module 与 go work；禁用 GO111MODULE=off 和旧 $GOPATH/src 新建项目流程，支持 GOPROXY=https://goproxy.cn,direct。
 - 单引号 'a' 是 rune，双引号是 string；[]byte(s) 对汉字会按 UTF-8 字节切开，[]rune(s) 才按 Unicode 码点遍历。
 - 数组、结构体零值是具体值而不是 nil；type T int 是新类型，type T = int 才是别名；make 创建并初始化 slice/map/channel，new(T) 只返回 *T 零值指针。
 - init() 按依赖包到当前包的顺序自动执行；切片含 ptr/len/cap，append 在容量内会覆写共享底层数组，a[1:4:4] 用第三个索引封顶容量。
-- Go 1.21+ 可用 clear(m) 清空 map；并发写 map 会触发 fatal error，必须用锁、channel 或分片并配合竞态检测。
+- `clear(m)` 自 Go 1.21 引入（历史版本起点，不是新项目基线；2026 年选 Go 1.22–1.27）；并发写 map 会触发 fatal error，必须用锁、channel 或分片并配合竞态检测。
 - Goroutine 是 GMP 的 M:N 调度并可多核并行，绝非单线程；退出必须由 channel、context 或 WaitGroup 明确协调，defer wg.Done() 可防 panic 漏减。
 - 接口 nil 要同时判断动态类型与值；使用 switch v := s.(type)、any 与显式 error 包装，%w 配合 errors.Is/As，不把 panic/recover 当业务错误流。
 - 用 os.ReadFile/WriteFile 取代废弃 io/ioutil；写文件需要 O_WRONLY|O_CREATE|O_APPEND，并检查 Write/Flush/Close 的错误。
@@ -1112,7 +1120,7 @@ slice 只是指向底层数组的窗口；在容量范围内写入同一位置�
 | :--- | :--- | :--- |
 | GMP | Goroutine-Machine-Processor | G/P/M 协作调度模型，Go 可在多核并行 |
 | rune | Unicode code point | 单引号字符的字面量类型，UTF-8 文本按字节遍历会拆坏汉字 |
-| any | alias of interface{} | Go 1.18+ 的通用别名，不代表可以放弃类型约束 |
+| any | alias of interface{} | Go 1.18 起提供的历史兼容别名（新项目用受支持 Go 1.22–1.27），不代表可以放弃类型约束 |
 | Happens-Before | Go memory model relation | channel、锁与原子操作建立跨 goroutine 可见性 |
 | go work | Go multi-module workspace | 多个 module 在本地协作开发的工作区文件 |
 | io.EOF | end-of-file sentinel | TCP 对端正常结束读取时必须单独处理 |

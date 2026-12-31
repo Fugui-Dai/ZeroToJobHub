@@ -227,10 +227,15 @@ P / Point    （落回行动）── "So if we fix that by Thursday, we can shi
 外企面试官常问 `Tell me about a time when...`，统一套用 **STAR** 结构，**把 60% 时间放在 A（Action，我具体做了什么）和 R（Result，量化结果与复盘）**，不要只说 `We did...`（要明确你的个人动作 `I did...`）。
 
 ```text
-S - Situation (背景，1–2 句)   ── "In Q2, our checkout drop-off jumped by 15%."
-T - Task      (任务，1 句)     ── "I was tasked with finding the root cause within a week."
-A - Action    (个人动作，3–4 句)── "I audited funnel logs, partnered with mobile devs, and A/B tested a simplified flow."
-R - Result    (结果+反思，1–2 句)── "Drop-off fell by 12%, recovering roughly $40K/month in GMV. It taught me to instrument errors before UI tweaks."
+S - Situation (背景，1–2 句) ── "In Q2, our checkout drop-off jumped
+  by 15%."
+T - Task (任务，1 句) ── "I was tasked with finding the root cause w
+  ithin a week."
+A - Action (个人动作，3–4 句)── "I audited funnel logs, partnered wi
+  th mobile devs, and A/B tested a simplified flow."
+R - Result (结果+反思，1–2 句)── "Drop-off fell by 12%, recovering r
+  oughly $40K/month in GMV. It taught me to instrument errors before
+  UI tweaks."
 ```
 
 | 常见行为题类别 | 高频英文提问关键词 | 推荐 STAR 开头动作词 |

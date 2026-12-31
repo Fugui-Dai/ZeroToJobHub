@@ -308,6 +308,11 @@ sudo tailscale up --advertise-routes=192.168.30.0/24 --snat-subnet-routes=true
 
 **实操**：核查家庭路由器管理页中「IPv6 防火墙 / SPI 状态检测」是否处于开启状态。
 
+
+IPv6 有 128 位地址空间，常见表示是 8 组十六进制，省略前导零和连续零段；`::1` 是回环，`fe80::/10` 是链路本地，`ff00::/8` 是组播，`2000::/3` 是目前常用的全球单播范围。它取消了传统 IPv4 NAT 依赖，主机更容易拥有可路由地址，这不等于“更危险”，但意味着“内网天然隔离”的假设不再成立：每个暴露的地址和服务都必须有防火墙、访问控制和补丁策略。SLAAC 路由器通告和 DHCPv6 会影响地址与默认路由，不能只在内网口开 RA 却在未知网络自动接受。
+
+排查命令：`ip -6 addr`、`ip -6 route`、`ip -6 neigh`、`ping -6`/`ping6`、`ss -6 -lntup` 查看监听、`nft list ruleset` 或 `ip6tables -S` 看规则。安全基线包括：默认拒绝入站、只放行必要端口、阻止外部 RA、对路由通告做 RA Guard、关闭不必要的 IPv6 隧道/转发、限制链路本地访问、记录地址分配与变更。双栈环境中要用 IPv6 重新验证防火墙，因为很多规则只写了 IPv4。验收产出是一张地址规划/规则表和一个从外到内的端口扫描/放行测试；错误做法是“以为没开 IPv6”就把主机暴露在可路由地址上，或简单照抄 IPv4 规则却漏掉 ICMPv6 必要的发现/差错消息。
+
 ### 第 13 课 `【核心必学】` 读懂 IPv6 常见地址前缀
 
 | 前缀 | 类型 | 作用范围 | 识别提示 |
@@ -498,6 +503,8 @@ Get-NetTCPConnection -State Listen | Select-Object LocalAddress,LocalPort,Owning
 **实操**：逐项核验文档是否满足「除加密隧道 UDP 端口（或零入站控制面）外，其余业务管理端口全部隐藏」。
 
 ---
+
+> **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：为管理接口设计最小权限、隧道和可审计访问。
 
 ## 附录
 

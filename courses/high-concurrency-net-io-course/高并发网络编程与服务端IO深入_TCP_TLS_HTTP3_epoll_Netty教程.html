@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("be_netio_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -100,6 +100,18 @@ LimitNOFILE=262144
 grep &quot;Max open files&quot; /proc/$(pgrep -f my-api)/limits</code></pre></div>
 <p><strong>C10K 与 C10M 架构分层对比表</strong>：</p>
 <div class="table-wrap"><table><thead><tr><th>维度</th><th>传统 BIO（一连接一线程）</th><th>C10K（epoll + 事件循环）</th><th>C10M（内核旁路/异步极致）</th></tr></thead><tbody><tr><td><strong>并发量级</strong></td><td>百～数千</td><td>万～数十万</td><td>百万～千万</td></tr><tr><td><strong>线程模型</strong></td><td>连接数 = 线程数</td><td>线程数 ≈ CPU 核数 × 1~2</td><td>绑核 Poll / 无锁环形队列</td></tr><tr><td><strong>典型栈/架构</strong></td><td>老式 Servlet / Apache Prefork</td><td>Nginx / Netty / Go / Tokio</td><td>DPDK / XDP / <code>io_uring</code> + 定制协议栈</td></tr><tr><td><strong>主要瓶颈</strong></td><td>线程栈与调度切换</td><td>系统调用、锁争用、GC、缓冲内存</td><td>网卡中断、CPU 缓存行伪共享、NUMA 跨节点</td></tr></tbody></table></div>
+<h4 class="sub-h4">深度补强：高并发读路径的多级缓存与 Caffeine</h4>
+<p>并发能力不只由线程模型决定，还由请求最终落到哪里决定。每次请求都穿透到数据库，即使 Netty 或 epoll 能接住连接，数据库连接池和磁盘也会先成为瓶颈。多级缓存通常把浏览器/CDN、进程内缓存、Redis 等分布式缓存和数据库分层：读请求先看最近一层，未命中再回源；写请求要明确失效顺序。层级越多，命中路径越快，但一致性、内存上限和可观测性也越复杂。</p>
+<p>进程内缓存适合放变化不频繁、单实例可容忍短暂不一致的小对象。Caffeine 是 JVM 常用的高性能本地缓存，使用近似 W-TinyLFU 的准入与淘汰策略，适合在热点数据上减少 Redis 往返。它支持按容量或权重限制、<code>expireAfterWrite</code>、<code>expireAfterAccess</code>、<code>refreshAfterWrite</code>、加载器和统计：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">Cache&lt;String, UserView&gt; cache = Caffeine.newBuilder()
+        .maximumSize(10_000)
+        .expireAfterWrite(Duration.ofMinutes(5))
+        .recordStats()
+        .build();
+UserView user = cache.get(userId, id -&gt; loadFromDb(id));</code></pre></div>
+<p>Caffeine 的缓存是每个 JVM 自己的一份，不是集群共享缓存。滚动发布时不同实例可能持有不同版本；本地缓存也不适合放权限、余额等要求强一致的唯一真相。容量必须设上限，key 要带租户和版本，value 不应保存请求级可变对象或巨大对象。<code>refreshAfterWrite</code> 只是触发刷新，刷新失败和并发加载要有保护；<code>LoadingCache</code> 的加载函数不能做无界重试，否则缓存未命中会放大数据库压力。</p>
+<p>缓存穿透、缓存击穿、缓存雪崩要分开处理。缓存穿透是查不存在的数据，缓存和数据库都没有，常见防线是参数校验、短 TTL 的负缓存、Bloom Filter 和限流；负缓存要防止大量随机 ID 占满内存，布隆过滤器有误判且删除需要额外设计。缓存击穿是某个热点 key 过期时大量请求同时回源，可用单飞/互斥重建、逻辑过期、提前刷新和 stale-while-revalidate，让一个请求重建、其他请求短暂读旧值。缓存雪崩是大量 key 同时过期或缓存服务故障，应加 TTL 抖动、分批预热、多级缓存、熔断降级、容量告警和恢复限流。</p>
+<p>多级缓存要把每一层的命中率、回源量、加载延迟、错误率和容量画在同一张图上。没有数据的缓存命中不代表业务正确，可能是负缓存策略过宽；命中率很高但 P99 差，可能是单次回源拖慢。缓存只是读路径优化，不是数据库的永久替代，核心数据仍需唯一约束、事务和可恢复备份。</p>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 Socket、Accept 队列与全连接溢出丢包（backlog）"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【核心必学】</span> Socket、Accept 队列与全连接溢出丢包（<code>backlog</code>）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>TCP 三次握手完成后，连接并非立刻交付给业务进程，而是在内核经历两个独立队列，类似餐厅“门口取号等座区”和“迎宾台已领号等带位区”：</p>
@@ -320,6 +332,12 @@ if err := srv.Shutdown(ctx); err != nil { // ③ 停止接新连，等待存量�
 }
 // ④ 关闭数据库连接池、刷盘日志</code></pre></div>
 <hr />
+<h4 class="sub-h4">深度补强：双写一致性、延时双删与可接受的最终一致</h4>
+<p>数据库和缓存双写最难的不是“先写谁”，而是两个系统没有共同事务。常见 Cache Aside 流程是更新数据库后删除缓存，让下一次读自然回填；如果写缓存而不是删除，并发写可能让旧值覆盖新值，而且更新多个缓存字段时会出现部分成功。删除缓存同样有窗口：更新数据库后删除失败，旧缓存就会继续被读取；删除成功但读请求在数据库提交前回填旧值，也会产生短暂不一致。</p>
+<p>一个常被提到的办法是延时双删：更新前删一次缓存，更新数据库，延迟一段时间再删一次，试图清掉并发读回填的旧值。它只能降低特定窗口内的概率，不能证明强一致：延迟任务可能失败或重复、数据库主从延迟可能比延迟时间更长、第二次删除前又会有新的回填、实例时钟和调度也可能漂移。延时双删需要持久化重试、幂等删除和监控，且应配合较短 TTL 与版本号；它不是“加了 sleep 就不会脏读”的银弹。</p>
+<p>更可靠的工程做法是把数据库作为真相源，用 Binlog/CDC 或事务 Outbox 异步删除/更新缓存，删除失败可重试，事件带主键和版本；消费端用版本号拒绝旧消息覆盖新值。需要“读自己写”的场景，可在同一请求内读主库或等待复制位点；跨服务强一致则要明确是否真的需要，必要时使用事务、锁定资源或让业务接受短暂最终一致。无论选哪种，都别把数据库事务和 Redis 写入包在一个本地事务里，网络失败时无法回滚两边。</p>
+<div class="table-wrap"><table><thead><tr><th>方案</th><th>一致性强度</th><th>主要代价</th><th>适用判断</th></tr></thead><tbody><tr><td>更新 DB 后删缓存</td><td>最终一致，窗口可控</td><td>删除失败、并发回填</td><td>读多写少，配合 TTL 与重试</td></tr><tr><td>延时双删</td><td>仍是最终一致，只是缩小窗口</td><td>延迟任务、时钟与回填竞争</td><td>作为辅助，不是强一致保证</td></tr><tr><td>CDC/Outbox 失效</td><td>可追踪、可重试</td><td>需要消息链路与幂等</td><td>数据量和系统复杂度较高</td></tr><tr><td>读写主库/锁</td><td>更强但影响吞吐</td><td>延迟、锁竞争、可用性下降</td><td>金额等必须读己写的窄路径</td></tr></tbody></table></div>
+<p>验证时模拟删除失败、数据库提交延迟、缓存回填并发和重复事件，观察最终值何时收敛、是否出现过期版本覆盖。为缓存条目设置合理 TTL、最大容量和 key 前缀，避免不同租户串数据；删除操作要幂等，日志要能追到版本与来源。最终一致不是“随便不一致”，而是明确允许的时间窗口和可检测的恢复机制。</p>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：IO 多路复用、Reactor 与 <code>io_uring</code>（第 12–17 课）</h2></section>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 互动对比器：BIO / NIO / epoll / Reactor / io_uring 与内存估算"><div class="lesson-head"><h3 class="lesson-title">第 12 课 <span class="badge badge-core">【核心必学】</span> 互动对比器：BIO / NIO / <code>epoll</code> / Reactor / <code>io_uring</code> 与内存估算</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
@@ -382,6 +400,8 @@ function calc(){
 }
 [c,b,s].forEach(el=>el.oninput=calc); calc();
 </script></div>
+<p>BIO、NIO、epoll、Reactor 和 io_uring 是不同层的概念，不能混着背。BIO 是每连接阻塞读写，编程简单但线程/栈成本高；Java NIO 用 Channel、Selector 和 Buffer 做非阻塞多路复用；Linux epoll 是内核事件通知机制，适合大量空闲连接，关注就绪事件，Level/Edge 触发语义不同；Reactor 是基于事件循环的架构模式，把 I/O 就绪、解码、业务和写出分阶段，可由单线程或多线程 EventLoop 实现；io_uring 是较新的 Linux 异步 I/O 接口，提交/完成队列减少系统调用和拷贝，但并非所有平台/内核都可用，生态和调试成本要评估。</p>
+<p>内存估算要算总账：每个线程有栈（默认可能 1MB 级别，按 JVM/OS 配置）、连接缓冲区、请求队列、TLS 状态和业务对象；1 万连接 × 每连接 10KB 缓冲就是 100MB，线程栈另算，不能只看“连接数”。压测比较 BIO 线程模型和 NIO 事件循环时，测并发连接、吞吐、p95/p99、上下文切换、CPU、堆外内存和文件描述符上限，确认瓶颈是网络还是业务。验收产出是一张对比表和内存预算：模型、线程/队列、每连接成本、适用连接数、失败时的背压；错误做法是把 epoll/io_uring 当作“一定快”，或无限接收请求却没有队列上限和隔离。</p>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 Linux 5 种 IO 模型（阻塞 / 非阻塞 / 多路复用 / 信号驱动 / 异步）"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> Linux 5 种 IO 模型（阻塞 / 非阻塞 / 多路复用 / 信号驱动 / 异步）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <p>理解任何网络 IO 模型只需拆解一次 <code>recv()</code> 的两个阶段：<strong>阶段一（等待数据抵达内核 Socket 缓冲区）</strong> 与 <strong>阶段二（将数据从内核态拷贝到用户态缓冲区）</strong>。</p>
@@ -460,6 +480,20 @@ public class SafeHandler extends SimpleChannelInboundHandler&lt;ByteBuf&gt; {
     }
 }</code></pre></div>
 <p><strong>排障提示</strong>：排查疑似堆外泄漏时，在测试环境添加 JVM 参数 <code>-Dio.netty.leakDetection.level=paranoid</code> 捕获精确分配栈，定位后恢复默认 <code>simple</code> 避免影响线上吞吐。</p>
+<h4 class="sub-h4">深度补强：<code>LengthFieldBasedFrameDecoder</code> 如何拆开粘包与半包</h4>
+<p>TCP 是字节流，不保留应用消息边界。发送端连续写两条消息，接收端可能一次读到一条半，也可能一次读到三条；如果协议用固定头部中的长度字段描述消息体，Netty 的 <code>LengthFieldBasedFrameDecoder</code> 就负责在字节流里找到完整帧、处理半包、丢弃或拒绝超长帧。它不是业务反序列化器，解出来的 <code>ByteBuf</code> 还要校验魔数、版本、类型和 payload。</p>
+<p>构造器最重要的五个参数是 <code>maxFrameLength</code>、<code>lengthFieldOffset</code>、<code>lengthFieldLength</code>、<code>lengthAdjustment</code>、<code>initialBytesToStrip</code>。例如协议头为 2 字节类型、4 字节大端长度、payload 紧随其后，长度值表示 payload 长度：长度字段偏移为 2，长度为 4，调整值为 0，若要直接得到 payload 就 strip 6 字节。若长度字段包含头部自身，调整值要根据 Netty 的公式设成负的头部长度；参数算错时表现为帧太长、帧太短或一直等不到数据，应该用单元测试覆盖边界字节。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">LengthFieldBasedFrameDecoder decoder =
+        new LengthFieldBasedFrameDecoder(
+                1024 * 1024, // maxFrameLength，必须先限制上限
+                2,           // lengthFieldOffset
+                4,           // lengthFieldLength
+                0,           // lengthAdjustment
+                6);          // initialBytesToStrip
+pipeline.addLast(&quot;frame&quot;, decoder);
+pipeline.addLast(&quot;handler&quot;, new BusinessHandler());</code></pre></div>
+<p>协议安全不能只靠 <code>maxFrameLength</code>。攻击者可以发送一个看似合法但极大的长度，或用负长度、长度溢出、永不满足的半包拖住内存；应在解码前限制单连接缓冲、设置读空闲超时、对超长帧记录并关闭连接，异常路径释放 <code>ByteBuf</code>。<code>LengthFieldBasedFrameDecoder</code> 支持丢弃过长帧等模式，但默认行为和控制参数要按版本核对；业务 handler 不能假设 <code>ByteBuf</code> 已被复制成独立对象，异步处理前要 <code>retain</code> 或复制。</p>
+<p>编码端通常配套 <code>LengthFieldPrepender</code>，但两端的字节序、长度含义、魔数和版本必须完全一致；HTTP/2、WebSocket 等已有标准帧协议时不要自定义长度头。验证时用一次发送完整帧、逐字节发送、把两个帧粘在一个 buffer、长度超过上限、payload 为空和异常长度等场景测试，检查是否精确切分、无内存泄漏、异常连接能被隔离。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 Go netpoller + Goroutine：用同步写法享异步性能"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> Go <code>netpoller</code> + Goroutine：用同步写法享异步性能</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Go 运行时在标准库 <code>net</code> 包底层封装了跨平台的 <strong><code>netpoller</code></strong>（Linux 下为 <code>epoll</code>，macOS 为 <code>kqueue</code>，Windows 为 <code>IOCP</code>），并与 <strong><code>GMP</code> 调度器</strong> 无缝联动：</p>
@@ -533,6 +567,7 @@ export default function () {
 <p><strong>闭环压测 4 要素</strong>：</p>
 <ol><li>同步采集服务端 <code>P50 / P95 / P99 / P99.9</code>、错误率、实际 QPS 与 CPU/内存/GC/网卡指标。</li><li>每次只修改 <strong>1 个变量</strong>（如连接池大小、Keep-Alive、<code>TCP_NODELAY</code> 或索引），留存前后对照。</li><li>区分 <strong>压测端瓶颈</strong> 与 <strong>服务端瓶颈</strong>：若压测机 CPU 已跑满 100% 或自身 <code>TIME_WAIT</code> 耗尽，则数据失真。</li><li>寻找容量拐点并在其下方留足 <code>30%–50%</code> 冗余，按此设置限流熔断阈值。</li></ol>
 <hr />
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/backend-auth-outbox-starter/README.md">backend-auth-outbox-starter</a> 可直接运行。建议动手：围绕 SQLite WAL、连接超时和重试设计压测。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A：TCP 常用排障命令速查</h2></section>
 <div class="table-wrap"><table><thead><tr><th>排障场景</th><th>推荐命令</th><th>关键判定信号</th></tr></thead><tbody><tr><td><strong>全局连接状态汇总</strong></td><td><code>ss -s</code></td><td>对比 <code>estab</code>、<code>timewait</code>、<code>orphaned</code></td></tr><tr><td><strong>查全连接队列溢出</strong></td><td><code>ss -lnt &#x27;( sport = :8080 )&#x27;</code> + <code>nstat -az TcpExtListenOverflows</code></td><td><code>Recv-Q ≈ Send-Q</code> 且溢出计数递增</td></tr><tr><td><strong>定位 <code>CLOSE_WAIT</code> 泄漏进程</strong></td><td><code>ss -tanp | grep CLOSE-WAIT</code></td><td>直接输出未关连接的 PID 与进程名</td></tr><tr><td><strong>看实时重传与 RTT</strong></td><td><code>ss -tin</code> / <code>nstat -az TcpRetransSegs TcpOutSegs</code></td><td>重传率 &gt; 1% 重点怀疑弱网或网卡丢包</td></tr><tr><td><strong>抓包还原握手与 RST</strong></td><td><code>tcpdump -i any port 8080 -nn -c 5000 -w cap.pcap</code></td><td>回放至 Wireshark 过滤 <code>tcp.flags.reset==1</code></td></tr></tbody></table></div>
@@ -585,11 +620,11 @@ if __name__ == &quot;__main__&quot;:
 <p>&lt;p&gt;不保证。服务可能已收到或仍在执行，需要取消传播和业务幂等。&lt;/p&gt;</p>
 </div></details>
 </div></article>
-<h3 id="sec-6-698" class="sub-h3">阶梯 1（零基础 → 入门）：算清 C10K 的缓冲内存账</h3>
+<h3 id="sec-6-765" class="sub-h3">阶梯 1（零基础 → 入门）：算清 C10K 的缓冲内存账</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">for conns, buf_kb in [(10_000, 8), (1_000_000, 8)]:
     print(conns, &quot;连接 ×&quot;, buf_kb, &quot;KB =&quot;, round(conns * buf_kb / 1024, 1), &quot;MB&quot;)</code></pre></div>
 <p>预期：<code>10000 × 8KB = 78.1 MB</code>；<code>1,000,000 × 8KB = 7812.5 MB</code>（说明为何 C10M 不能沿用一连接一线程与过大默认缓冲）。 <strong>验收</strong>：脱稿说明“C10K 最先遇到的 4 个资源瓶颈分别是什么”。</p>
-<h3 id="sec-6-708" class="sub-h3">阶梯 2（入门 → 进阶）：20 行 <code>selectors</code> 单线程 echo server</h3>
+<h3 id="sec-6-775" class="sub-h3">阶梯 2（入门 → 进阶）：20 行 <code>selectors</code> 单线程 echo server</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import selectors, socket
 sel = selectors.DefaultSelector()
 ls = socket.socket()
@@ -612,7 +647,7 @@ while True:
             else:
                 key.fileobj.sendall(data)</code></pre></div>
 <p><strong>验收</strong>：分别启动服务端与 <code>nc 127.0.0.1 9000</code> 完成双向回显；讲清单线程为何能同时维护多条连接，以及若把阻塞操作塞进 <code>recv</code> 分支会产生什么后果。</p>
-<h3 id="sec-6-736" class="sub-h3">阶梯 3（进阶 → 深入）：<code>asyncio.Semaphore</code> 限流与不阻塞事件循环</h3>
+<h3 id="sec-6-803" class="sub-h3">阶梯 3（进阶 → 深入）：<code>asyncio.Semaphore</code> 限流与不阻塞事件循环</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import asyncio, time
 
 async def worker(sem, i):
@@ -628,20 +663,20 @@ async def main():
 
 asyncio.run(main())</code></pre></div>
 <p>预期：20 个任务 / 并发 5 → 约 <code>0.04 s</code>（分 4 批 × 10ms）；将 <code>Semaphore(5)</code> 改为 <code>20</code> → 约 <code>0.01 s</code>。 <strong>验收</strong>：区分 <code>Semaphore</code> 与 TCP 全连接队列各自拦截的层次；解释为何同步 <code>time.sleep</code> 会冻结整个事件循环。</p>
-<h3 id="sec-6-758" class="sub-h3">阶梯 4（深入 → 精通）：交一份可复跑的压测对比报告</h3>
+<h3 id="sec-6-825" class="sub-h3">阶梯 4（深入 → 精通）：交一份可复跑的压测对比报告</h3>
 <p>用 <code>wrk</code> 或 <code>k6</code> 压测自有接口，记录并发数、持续时长、<strong>P99</strong>、错误率与实际 QPS；附上改动前后对照组（如启用 Keep-Alive 连接池、调整 backlog、关闭 Nagle 等）以及异常时 <code>ss -s</code> / <code>ss -lnt</code> 输出。 <strong>验收</strong>：一页以内 Markdown（含命令、原始输出、结论与未验证项）。无实测数据不要标记“高并发完成”。</p>
 <hr />
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-767" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-834" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>大量 <strong><code>TIME_WAIT</code></strong> 多由短连接未开启 Keep-Alive 连接池引发；大量 <strong><code>CLOSE_WAIT</code></strong> 属于代码漏调 <code>close()</code> 导致的 fd 泄漏，不可盲抄废弃的 <code>tcp_tw_recycle</code>。</li><li>Reactor / Netty EventLoop / Tokio <code>async</code> 线程中禁止执行同步 SQL、大锁、磁盘阻塞读写或 <code>sleep</code>，阻塞操作统一路由至独立业务池或 <code>spawn_blocking</code>。</li><li>发布滚更严格遵循 <code>置 /readyz 失败 → 等 LB 摘流 → 宽限等存量请求完成 → 关池退出</code>，避免发布窗口出现毛刺 502。</li></ol>
-<h3 id="sec-7-772" class="sub-h3">二、新人高频故障与排查顺序</h3>
+<h3 id="sec-7-839" class="sub-h3">二、新人高频故障与排查顺序</h3>
 <blockquote class="callout">⚠️ 典型事故：Netty 在 EventLoop 中执行同步查库导致全节点超时；仅放大应用 <code>backlog</code> 忽略 <code>somaxconn</code> 导致全连接溢出；长连接未设闲置超时与慢消费者水位导致内存缓慢爬升 OOM。排查顺序：① <code>ss -s</code> 与 <code>nstat -az</code> 确认队列溢出/<code>TIME_WAIT</code>/<code>CLOSE_WAIT</code>；② 用火焰图确认 EventLoop 是否被阻塞；③ 核查堆外内存与发送缓冲水位。</blockquote>
-<h3 id="sec-7-775" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-7-842" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><code>ss -s</code> / <code>ss -lnt</code> / <code>nstat</code>（毫秒级核查 TCP 状态、全连接队列溢出与重传）</li><li><code>wrk</code> / <code>k6</code>（关注 P95/P99 长尾延迟与拐点而非平均值）</li><li><code>tcpdump</code> + <strong>Wireshark</strong>（抓包还原重传、RST 与 TLS/HTTP/2 交互）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：先采集指标确认瓶颈（连接状态/队列/重传/延迟）→ 再优化连接池、零拷贝与背压边界 → 单变量阶梯压测验证 P99。</blockquote>
-<h3 id="sec-7-783" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-850" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>RTT</code></strong></td><td>Round-Trip Time</td><td>往返耗时：请求从发出到收到回复的毫秒数</td></tr><tr><td><strong><code>HTTP/2</code></strong></td><td>HTTP version 2</td><td>支持多路复用的升级版网页协议，同连接可并行传多个资源</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>UDP</code></strong></td><td>User Datagram Protocol</td><td>快速无连接协议：低延迟不保必达，适合音视频和游戏</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>mTLS</code></strong></td><td>Mutual TLS</td><td>双向 TLS：客户端和服务器互相验证证书</td></tr><tr><td><strong><code>gRPC</code></strong></td><td>gRPC Remote Procedure Call</td><td>高性能服务间调用框架，微服务内部常用</td></tr><tr><td><strong><code>QUIC</code></strong></td><td>Quick UDP Internet Connections</td><td>新一代快速加密传输协议，HTTP/3 的底座</td></tr><tr><td><strong><code>QPS</code></strong></td><td>Queries Per Second</td><td>每秒请求/查询数，衡量系统压力</td></tr><tr><td><strong><code>NAT</code></strong></td><td>Network Address Translation</td><td>网络地址转换：让多台设备共用一个公网 IP 上网</td></tr><tr><td><strong><code>HTTP/3</code></strong></td><td>HTTP version 3</td><td>跑在 QUIC（UDP）上的新一代网页协议，弱网更稳</td></tr></tbody></table></div>
-<h3 id="sec-7-803" class="sub-h3">精通级毕业验收项目与交付标准（高并发网络编程与服务端 IO 深入：TCP / TLS / HTTP/2・3 / epoll / Netty / io_uring）</h3>
+<h3 id="sec-7-870" class="sub-h3">精通级毕业验收项目与交付标准（高并发网络编程与服务端 IO 深入：TCP / TLS / HTTP/2・3 / epoll / Netty / io_uring）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次分布式故障演练设计（超时、丢包、节点宕机、队列积压）与恢复步骤。核心检验术语：<code>TCP</code>、<code>TLS</code>、<code>RTT</code>、<code>HTTP/2</code>。</li><li><strong>安全与边界红线</strong>：变更与演练先在隔离预发环境验证，保留逃生通道。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>明确量化 SLA/SLO/RPO/RTO 指标并给出可落地的熔断降级参数</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只画高大上架构图，出事时说不清先看哪条监控、怎么止损回滚</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

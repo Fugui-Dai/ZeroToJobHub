@@ -13,10 +13,14 @@
 [第 1 门：零基础启蒙（本课程）]
   进制/大小端 · 编译4阶段 · 五大文件魔数 · 合法边界与隔离实验室
         │
-        ├──► [桌面二进制分析与防护 / Windows PE 实验] (PE/ELF/Mach-O, Ghidra, x64dbg, YARA)
-        ├──► [Windows 底层与应急取证 DFIR]           (Sysinternals, Sysmon, Sigma, Volatility 3)
-        ├──► [Wireshark 网络抓包与流量取证]          (BPF/Display Filter, TCP/DNS/TLS, tshark)
-        └──► [Android App 结构分析与合规审计]        (APK/DEX/Smali/SO, Manifest, Frida, MASVS)
+        ├──► [桌面二进制分析与防护 / Windows PE 实验]
+        │      (PE/ELF/Mach-O, Ghidra, x64dbg, YARA)
+        ├──► [Windows 底层与应急取证 DFIR]
+        │      (Sysinternals, Sysmon, Sigma, Volatility 3)
+        ├──► [Wireshark 网络抓包与流量取证]
+        │      (BPF/Display Filter, TCP/DNS/TLS, tshark)
+        └──► [Android App 结构分析与合规审计]
+               (APK/DEX/Smali/SO, Manifest, Frida, MASVS)
 ```
 
 ### 第 1 课 什么是逆向工程？大白话讲透“正向开发 vs 逆向分析” `【零基础必修】`
@@ -118,8 +122,10 @@ Get-FileHash -Path ".\tool_installer.zip" -Algorithm SHA256
 
 ```text
 执行形态光谱（分析信息保留度由高到低）
-[高级源码] ──► [脚本/解释型: JS/Python] ──► [字节码+VM: Java/Kotlin/C#] ──► [原生机器码: C/C++/Rust/Go]
- (可读性最高)    (常见打包形态解包可读)      (保留类/方法签名，易反编译)     (符号常被剥离，门槛较高)
+[高级源码] ──► [脚本/解释型: JS/Python] ──► [字节码+VM: Java/Kotlin/
+  C#] ──► [原生机器码: C/C++/Rust/Go]
+(可读性最高) (常见打包形态解包可读) (保留类/方法签名，易反编译) (符
+  号常被剥离，门槛较高)
 ```
 
 | 形态 | 典型后缀/文件 | 执行主体 | 可读性 | 代表语言 |
@@ -233,6 +239,11 @@ int FUN_00101149(int param_1, int param_2) {
 
 <!-- WIDGET:re_glossary_lab -->
 
+
+逆向名词先建立地图：文件格式看 PE（Windows `.exe/.dll`）、ELF（Linux `.so`/可执行）、Mach-O（macOS/iOS）；观察工具有 `file`、十六进制查看器、`strings`、`readelf`/`objdump`、PE 浏览器；分析概念包括表头、段（section）、符号表、导入/导出函数、重定位、栈/堆、调用约定和编译器优化。魔数是文件开头的标识：PE 常见 `MZ`，ELF 常见 `0x7f 45 4c 46`（`\x7fELF`），Mach-O 有自己的 `MH_MAGIC` 值；仅凭后缀不可靠，先看魔数和结构再决定工具。
+
+大小端是字节序：大端把高位放低地址，小端相反；x86/x86_64 通常小端，网络协议/文件格式常使用大端，解析时要按格式文档转换。反汇编前先确认架构、位数、编译器和优化级别，理解 `call`/返回、寄存器、参数传递和间接调用；看到高熵或陌生段先判断是否压缩/加密/打包，不要直接运行未知样本。以上内容只用于自有软件、授权样本和防御教学，不用于破解授权软件、绕过 DRM 或获取他人数据。验收产出是一份样本分析笔记：哈希、文件类型、魔数、字节序、导入函数、可疑字符串和结论；错误做法是只凭 `strings` 里一个网址就断定恶意，或把未脱敏的真实样本/许可证密钥上传到公共平台。
+
 ## 阶段三：透视程序诞生全过程与五大文件“包装盒”（第 13–17 课）
 
 ### 第 13 课 进制直觉：为什么底层世界钟爱十六进制（Hex）？ `【零基础必修】`
@@ -338,11 +349,12 @@ strings -n 5 ./hello_release | grep -E "Result|GCC"
 如何逐词读懂 `file` 的典型输出：
 
 ```text
-hello_release: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, stripped
-               │   │      │   │               │                         │                   │
-               │   │      │   │               │                         │                   └─ 已剥离调试符号表
-               │   │      │   │               │                         └─ 动态链接（依赖 libc 等）
-               │   │      │   │               └─ CPU 架构（决定 Ghidra/GDB 语言）
+hello_release: ELF 64-bit LSB pie executable, x86-64, version 1 (SYS
+  V), dynamically linked, stripped
+│ │ │ │ │ │ │
+│ │ │ │ │ │ └─ 已剥离调试符号表
+│ │ │ │ │ └─ 动态链接（依赖 libc 等）
+│ │ │ │ └─ CPU 架构（决定 Ghidra/GDB 语言）
                │   │      │   └─ 位置无关可执行（支持 ASLR）
                │   │      └─ LSB = 小端序（MSB = 大端序）
                │   └─ 64 位地址空间
@@ -424,6 +436,8 @@ objdump -d -M intel ./hello_release | grep -A 15 "<main>:"
 ```
 
 完成本报告后，按目标方向平滑衔接：**桌面二进制分析与防护 / Windows PE 实验**、**Windows DFIR**、**Wireshark 流量取证** 或 **Android App 审计**。
+
+> **配套实战工程**：[binary-app-auditor](../../projects/binary-app-auditor/README.md) 可直接运行。建议动手：只用自有构建物练习魔数、节区和静态合规审计。
 
 ## 附录与自测
 

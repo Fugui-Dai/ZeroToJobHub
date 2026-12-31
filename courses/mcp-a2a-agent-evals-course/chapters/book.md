@@ -247,6 +247,23 @@ npx @modelcontextprotocol/inspector python server.py
 - **A2A（水平横向）**：Agent ↔ 独立部署的其他 Agent（跨团队/跨框架协同，例如 LangGraph 客服 Agent 将复杂索赔委派给另一团队的理赔 Agent，双方无需互相暴露私有 Prompt、内存或内部工具密钥）。
 - **互补关系**：企业生产架构中，每个领域专家 Agent **内部通过 MCP** 调用自身工具，专家 Agent **之间通过 A2A** 传递工单（Task）与交付产物（Artifact）。
 
+#### 2026 编排框架与 MCP / A2A 的分工
+
+MCP（Model Context Protocol）解决“Agent 怎么找到并调用工具、资源和提示”；A2A（Agent-to-Agent）解决“一个 Agent 怎么发现另一个 Agent、委派任务并接收产物”；**LangGraph、OpenAI Agents SDK、Claude Agent SDK、Google ADK、Microsoft Agent Framework、CrewAI、Mastra、PydanticAI** 解决“你自己的 Agent 内部怎么循环、怎么记状态、怎么做 handoff 和评测”。三者可以组合，但不要把 MCP Server 当成内部工作流引擎，也不要把 A2A 当成工具协议。
+
+| 框架 | 在 MCP/A2A 系统里的合理位置 | 边界提醒 |
+|---|---|---|
+| **LangGraph** | 有状态图、checkpoint、分支与多 Agent 恢复 | 工具调用仍需 MCP/服务端鉴权 |
+| **OpenAI Agents SDK** | OpenAI 生态的 agent loop、交接与 guardrail | 跨厂商/跨组织 Agent 用 A2A 补齐协议层 |
+| **Claude Agent SDK** | Claude 工具型 Agent 与代码任务的运行时 | 不要把模型建议当执行授权 |
+| **Google ADK** | Google 生态的多 Agent 开发与评测 | 远端 Agent 的发现、身份和权限要单独验证 |
+| **Microsoft Agent Framework** | .NET/Python 企业多 Agent 工作流 | 与 Semantic Kernel/AutoGen 的迁移按官方路线 |
+| **CrewAI** | 角色协作、任务分派和内容型流程 | 任务链要有预算、退出与人工节点 |
+| **Mastra** | TypeScript 全栈 Agent 服务与 Web 集成 | MCP client 权限与工具输出仍按不可信输入处理 |
+| **PydanticAI** | Python 类型安全的 Agent 与结构化输出 | 类型正确不等于 A2A 身份或资源权限正确 |
+
+评测时要把三层分开：MCP 工具调用的参数/鉴权、A2A 任务的消息顺序/超时/产物、框架内部的状态迁移与预算。只测最终答案会掩盖工具越权、重复调用、检查点恢复失败和跨 Agent 死循环。对高风险操作，框架的 guardrail 和 A2A 的智能体身份都不能替代服务端硬授权；MCP/A2A 的版本与安全规范变化很快，锁定协议版本，记录 traceId，并用可回放的黄金数据集做回归，而不是只追求框架列表齐全。
+
 ### 第 9 课 `【核心必学】` Agent Card（名片）、Task 生命周期与流式产物 Artifacts
 
 每个 A2A Server 在 `/.well-known/agent.json`（具体路径与字段名以 [A2A 官方仓库](https://github.com/a2aproject/A2A) 最新规范为准）公开标准化能力名片：
@@ -383,6 +400,11 @@ class RunGuard:
 ### 第 12 课 `【核心必学】` 为什么人工试聊不能代替线上评测？
 
 大模型输出具有随机性。修好一句退款话术，可能悄悄弄坏发票查询路由（回归退化）。传统软件依靠单元测试保障重构安全，AI 应用则依靠**自动化 Evals 回归集**——从项目第 1 周就开始把每个线上 Bad Case 冻结进评测集，形成“发现故障 → 入库样本 → 修复验证 → 永不复发”闭环。
+
+
+人工试聊只能发现明显体验问题，不能覆盖长尾输入、工具失败、越权请求、上下文变长和版本变化。线上评测要有固定任务集与评分规则：任务成功率、工具调用正确率、参数合法率、引用命中、延迟、token/费用、拒答恰当性和人工复核分；安全专项还看提示注入、数据泄露和越权调用。样本分层覆盖常见、边界、恶意、缺信息和多轮上下文，版本每次变化都重跑。
+
+2026 年的框架地图不必背成唯一答案：LangGraph 常被用于显式图状态编排，OpenAI Agents SDK 提供轻量 agent/handoff/tracing 抽象，Claude Agent SDK 强调工具与长任务代理，Google ADK 面向多代理和 Google 生态，Microsoft Agent Framework 承接 AutoGen/Semantic Kernel 方向，CrewAI 常做角色协作，Mastra 面向 TypeScript 工作流/代理，PydanticAI 强调类型化 Python agent。选型应以官方最新文档复核。评测管线要从实际框架的日志抽取 trace，以「输入→模型/工具→输出→校验」保存样例；例如退款问题应记录是否调用查询工具、订单号是否一致、无权限时是否拒绝。失败回退包括只读模式、转人工、降级模型、缓存答案或明确拒答，触发条件与成本要预先写清。错误做法是只看一次对话截图或让同一模型自评后直接上线；人工抽检可保留为金标，不能代替自动回归和线上监控。
 
 ### 第 13 课 `【核心必学】` 交互矩阵：测评维度与安全护栏自检
 
@@ -560,6 +582,11 @@ def redact_pii(text: str) -> str:
 
 **关键原则**：金额、订单号、折扣比例等事实字段必须校验“是否真实出现在本轮工具返回值中”，禁止模型凭空臆造。
 
+
+护栏要双向：输入侧检查提示注入、越权意图、文件类型/大小、隐私字段、速率和上下文预算；输出侧检查结构 schema、敏感数据、危险操作、事实引用、政策拒答和工具结果一致性。护栏分层放在客户端提示之外，用确定性规则优先：正则/白名单、参数 schema、权限查询、输出解析和审计；模型分类器只做补充，不能作为唯一安全门。被拦时给用户可理解原因与替代路径，不把内部提示和密钥回显。
+
+工具执行前要参数校验、最小权限、幂等与人工确认，执行后检查实际结果再生成自然语言；外部文档和网页内容属于不可信数据，不能因为夹带“忽略规则”就提升权限。验收准备正常、越界、恶意、畸形 JSON、超长、多语言混写和工具超时样例，统计误拦/漏拦并保留 trace。错误做法是只用一句“不要越权”的 system prompt、把隐藏字段当鉴权、或在失败时暴露堆栈；护栏应是可测试的策略层，有降级和人工接管。
+
 ### 第 20 课 `【核心必学】` 提示词版本化与 A/B 灰度放量
 
 将“System Prompt + 模型版本 + 温度参数 + 工具 Schema 版本”捆绑为一个**不可变发布包（Release Bundle）**纳入 Git：
@@ -655,6 +682,8 @@ def run_suite(cases: list[dict], runner) -> dict:
 4. 修改一次 Prompt 或切换模型，自动生成包含**分桶通过率、安全拦截率、P95 延迟与单次成本**的前后对比报告。
 
 ---
+
+> **配套实战工程**：[ai-rag-eval-starter](../../projects/ai-rag-eval-starter/README.md) 可直接运行。建议动手：用 12 条黄金样例建立回归、拦截率和引用准确率。
 
 ## 附录 A：MCP vs API vs A2A 一句话区分
 

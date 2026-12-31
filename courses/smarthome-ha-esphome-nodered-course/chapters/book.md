@@ -36,6 +36,16 @@ BLE 温湿度/门锁 ───────► ESP32 Bluetooth Proxy ────
 | **Node-RED** | 浏览器拖拽流程图自动化引擎 | 多条件延时 + 冷却告警 |
 | **Matter / Thread** | 跨厂商应用语言 / 低功耗 Mesh | 跨 Apple / HA 共享 |
 
+#### 两条技术路线：本地自动化与自研入库
+
+| 分支 | 数据路径 | 最适合 | 要补的工程能力 |
+| :--- | :--- | :--- | :--- |
+| Home Assistant 本地自动化 | ESP32 → MQTT → HA | 现场联动、断外网仍控制、接入多品牌设备 | 复杂业务台账、多租户 API 与定制报表 |
+| Spring Boot + MySQL 自研入库 | ESP32 → HTTP/MQTT → Spring Boot → MySQL | 设备鉴权、业务接口、SQL 查询与后台管理 | 现场实时联动、设备生态与断网自治 |
+| 混合方案 | HA 负责现场控制；Spring Boot 负责台账、报表与业务集成 | 既要本地可靠，又要业务系统留档 | 明确两边身份、数据主权、时钟与故障降级 |
+
+自研入库完整链路见 [ESP32 第 33 课](../esp32-arduino-micropython-zero-to-master-course/ESP32零基础到精通_Arduino与MicroPython双栈创客实战教程.html#lesson-33)。
+
 #### 主流开发工具与调试环境
 
 | 工具 | 用途 | 选型建议 |
@@ -259,6 +269,8 @@ sensor:
 ```
 
 **实操**：在 VS Code 中用 ESPHome 语法核对 `sda`、`scl` 与传感器 `address` 是否与实际硬件丝印一致（SHT30 常见地址为 `0x44` 或 `0x45`）。
+
+> **需要自建业务后台？** 如果采样还要进入设备台账、业务 API 与 MySQL，继续看 [ESP32 第 33 课：Spring Boot 3.x + MySQL 8.x 入库闭环](../esp32-arduino-micropython-zero-to-master-course/ESP32零基础到精通_Arduino与MicroPython双栈创客实战教程.html#lesson-33)。
 
 ### 第 8 课 `【核心必学】` ESPHome 安全骨架：`encryption`、`ota`、`ap` 应急热点
 

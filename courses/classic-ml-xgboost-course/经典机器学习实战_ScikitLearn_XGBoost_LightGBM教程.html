@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ai_ml_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -139,9 +139,13 @@ print(reg_metrics([0.0, 10.0, 100.0, 50.0], [1.0, 12.0, 80.0, 48.0]))</code></pr
 <section class="stage-banner" id="stage-3"><h2>阶段二：核心算法与特征工程实战（第 7–14 课）</h2></section>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 线性回归与逻辑回归（Baseline 基准试金石）"><div class="lesson-head"><h3 class="lesson-title">第 7 课 <span class="badge badge-core">【核心必学】</span> 线性回归与逻辑回归（Baseline 基准试金石）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
 <p>项目启动第一天优先建立 <code>StandardScaler + LogisticRegression / Ridge</code> 基线：① 带 L1（权重稀疏、筛选特征）或 L2（抑制共线性膨胀）正则化；② 系数直观可解释；③ 任何复杂树模型必须先在相同切分协议下稳定超越 Baseline 才值得上线。</p>
+<p>线性回归预测连续值，形式是特征加权和加偏置；逻辑回归先把加权和经 sigmoid 变成概率，再用交叉熵训练二分类。它们是理解偏差、方差、正则化和特征尺度的基准，不要把“线性”误解为只能画直线：加特征交互/多项式后可表达弯曲边界，但也会过拟合。训练前要划分训练/验证/测试，分类处理类别比例，数值特征标准化，缺失值策略固定。</p>
+<p>评价不是只看准确率：回归看 MAE/RMSE 并解释误差单位，分类看混淆矩阵、精确率/召回率和校准；阈值应按误报/漏报成本选择。例如预测违约，漏掉高风险与误拒正常客户的代价不同。验收建立最简单可解释 baseline，记录特征版本、系数/重要性、学习曲线和测试集结果，再用树模型比较是否真的增益。错误做法是把测试集反复调到好看、用随机切分处理时间序列、或把相关系数当系数因果；基准的作用是暴露问题和提供诚实的增益。</p>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 决策树与随机森林（Bagging 并行降方差）"><div class="lesson-head"><h3 class="lesson-title">第 8 课 <span class="badge badge-core">【核心必学】</span> 决策树与随机森林（Bagging 并行降方差）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <p>单棵深树容易记忆训练集偶发噪声（高方差/过拟合）。<strong>随机森林（Random Forest）</strong> 同时执行样本 Bootstrap 抽样与特征子集抽样，并行构建数百棵树取投票/均值，显著降低方差且对异常特征缩放不敏感，适合作为中小型表格的强基线。</p>
+<p>决策树按特征阈值递归切分，用信息增益/基尼等指标降低不纯度，单棵树易记住训练噪声；随机森林用 Bootstrap 样本训练多棵树，并在每次分裂随机选部分特征，最后投票/平均降低方差。Bagging 的关键是“并行、有放回重采样、聚合”，不是多塞几棵更深的树。对高基数 ID、时间泄漏和类别编码要小心，树可能学到无意义捷径；树深、叶最小样本、特征采样和树数都影响泛化。</p>
+<p>评估要看 OOB 只能作辅助，最终仍在独立验证集看指标、子群差异和校准。随机森林能给出特征重要性，但重要性受编码、相关特征和分裂次数影响，不能直接声称因果。验收用简单 baseline 对比、做学习曲线、检查单棵树深度和验证集误差，并保存随机种子；错误做法是不断加深直到训练准确率 100%、用测试集调树数、或把特征重要性当业务决策理由。模型应配合解释和误差样本人工审查。</p>
 
 <figure class="ztjh-inline-illus" data-ztjh-zoom="../../assets/illustrations/classic-ml-xgboost-course/01-random-forest-voting.webp" data-ztjh-cap="多棵决策树集成森林投票示意"><img src="../../assets/illustrations/classic-ml-xgboost-course/01-random-forest-voting.webp" alt="多棵决策树集成森林投票示意" loading="lazy" decoding="async" /><figcaption>多棵决策树集成森林投票示意</figcaption></figure>
 </div></article>
@@ -346,6 +350,8 @@ print(srm_chi2_50_50(51200, 48800))</code></pre></div>
 </div></article>
 <article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 公平性、隐私合规与模型制品安全"><div class="lesson-head"><h3 class="lesson-title">第 20 课 <span class="badge badge-core">【核心必学】</span> 公平性、隐私合规与模型制品安全</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>数据与特征合规</strong>：授信、招聘、保险定价模型严禁直接或变相引入违法歧视受保护特征；严禁使用来源不明或违规采集的个人数据。</li><li><strong>制品反序列化安全</strong>：Python <code>pickle</code> / <code>joblib</code> 加载时可执行任意代码。仅从内部受控且校验哈希的制品库读取模型，并优先迁移至 <strong><code>XGBoost JSON</code>、<code>LightGBM TXT</code>、<code>ONNX</code> 或 <code>skops</code></strong>。</li></ul>
+<p>公平性先定义受保护属性和业务场景，检查不同群体上的误报/漏报、校准和拒绝率，而不是只看总体 AUC。差异可能来自采样的历史偏差、代理特征（邮编等间接代表群体）和标签定义；移除敏感列不保证公平，因为相关变量仍在。选阈值时要明确成本与治理，不能偷偷用敏感信息定价、招聘或信贷；地区法规和具体场景要按专业意见核对。</p>
+<p>隐私方面做最小化采集、去标识化、访问控制和模型制品权限，训练数据的删除/撤回要有可执行流程；模型文件、特征清单、阈值、校准器和评估结果都算资产，可能被窃取或篡改。验收做数据卡和模型卡、子群指标、对抗性/异常输入检查、依赖漏洞和制品签名；错误做法是把公平性当一次报告、把隐私当“删掉姓名列”、或只保护训练数据不保护推理日志。上线后要监控漂移、申诉与人工复核。 模型上线前应由业务、法务与技术共同确认可解释的拒绝理由和人工纠错渠道。</p>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="career" data-title="第 21 课 算法与数据科学面试高频 5 问"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-career">【求职考证】</span> 算法与数据科学面试高频 5 问</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="table-wrap"><table><thead><tr><th>问题</th><th>核心答点</th></tr></thead><tbody><tr><td>L1 vs L2 正则化区别？</td><td>L1 产生稀疏解（特征选择）；L2 平滑压缩权重缓解共线性与过拟合</td></tr><tr><td>Bagging vs Boosting？</td><td>随机森林并行降方差；GBDT 串行拟合残差降偏差</td></tr><tr><td>为何必须用 <code>Pipeline</code>？</td><td>保证 CV 每折仅用训练折统计量 <code>fit</code>，杜绝预处理泄漏与线上线下偏差</td></tr><tr><td>极不平衡分类如何处理？</td><td>换用 <code>PR-AUC</code>/<code>F1</code> + 类别权重 + 成本矩阵寻优阈值（慎用盲目过采样扭曲概率）</td></tr><tr><td>时间序列如何划分验证集？</td><td>严格按时间顺序滚动扩张切分，滞后/滑窗特征仅引用历史时刻</td></tr></tbody></table></div>
@@ -373,6 +379,7 @@ test_metric_pr_auc: 0.412
 decision_threshold: 0.18
 owner: growth-ml-team</code></pre></div>
 <hr />
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/ai-rag-eval-starter/README.md">ai-rag-eval-starter</a> 可直接运行。建议动手：为检索或分类样本建立可解释基准和离线指标。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录</h2></section>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
@@ -461,16 +468,16 @@ print(&quot;准确率 %.1f%% 精确率 %.2f 召回 %.2f F1 %.2f&quot; % ((TP + T
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-6-667" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-6-685" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li>表格预测任务优先跑通 <strong>逻辑回归/Ridge Baseline + LightGBM/XGBoost/CatBoost</strong>，兼顾速度、精度与可解释性。</li><li>严守防泄漏底线：先切分（时序按时间切）→ 统计变换仅在训练折 <code>fit</code>（封入 <code>Pipeline</code>）→ 排除事后字段。</li><li>不平衡样本紧盯 <strong><code>PR-AUC</code> / <code>F1</code> / 业务收益矩阵</strong>，上线后持续监控 <code>PSI</code> 漂移。</li></ol>
-<h3 id="sec-6-672" class="sub-h3">二、常见问题与排查顺序</h3>
+<h3 id="sec-6-690" class="sub-h3">二、常见问题与排查顺序</h3>
 <p>遇到离线高分线上崩盘：① 检查 <code>Pipeline</code> 外是否残留全局 <code>fit</code>；② 检查是否存在时间穿越或 SHAP 异常高权重事后列；③ 核对线下与线上特征工程实现及缺失值填充一致性；④ 核对概率校准与业务阈值。</p>
-<h3 id="sec-6-675" class="sub-h3">三、常用工具组合</h3>
+<h3 id="sec-6-693" class="sub-h3">三、常用工具组合</h3>
 <ul><li><strong>LightGBM / XGBoost / CatBoost</strong>：表格主力模型（<code>CatBoost</code> 擅长高基数类别特征）</li><li><strong>SHAP + Optuna</strong>：单样本归因排错与贝叶斯早停调参</li><li><strong>ONNX / skops / 原生 JSON</strong>：安全跨环境模型导出</li></ul>
 <blockquote class="callout"><strong>工程口诀</strong>：先切分再变换 → 建极简 Baseline → 上 GBDT 配早停 → 用 SHAP 查穿越 → 监控 PSI 防漂移。</blockquote>
-<h3 id="sec-6-683" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-701" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>AUC</code></strong></td><td>Area Under ROC Curve</td><td>分类模型区分能力分（0.5 瞎猜，越接近 1 越好）</td></tr><tr><td><strong><code>SHAP</code></strong></td><td>SHapley Additive exPlanations</td><td>解释机器学习模型为何给出该预测的归因方法</td></tr><tr><td><strong><code>PR</code></strong></td><td>Pull Request</td><td>合并请求：提交代码前请队友审查改动再合入主分支</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>RMSE</code></strong></td><td>Root Mean Square Error</td><td>均方根误差，对大预测失误惩罚更重</td></tr><tr><td><strong><code>MAE</code></strong></td><td>Mean Absolute Error</td><td>平均绝对误差，预测值和真实值平均差多少</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>SKU</code></strong></td><td>Stock Keeping Unit</td><td>最小库存单位（如“红色 L 码”算一个 SKU）</td></tr><tr><td><strong><code>LLM</code></strong></td><td>Large Language Model</td><td>大语言模型，擅长理解和生成文字与代码</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>SQL</code></strong></td><td>Structured Query Language</td><td>结构化查询语言：跟关系型数据库查数改数的通用语言</td></tr><tr><td><strong><code>GPU</code></strong></td><td>Graphics Processing Unit</td><td>图形处理器（显卡），专管画面渲染、视频编解码和 AI 并行计算</td></tr></tbody></table></div>
-<h3 id="sec-6-702" class="sub-h3">精通级毕业验收项目与交付标准（经典机器学习实战：Scikit-learn / XGBoost / LightGBM）</h3>
+<h3 id="sec-6-720" class="sub-h3">精通级毕业验收项目与交付标准（经典机器学习实战：Scikit-learn / XGBoost / LightGBM）</h3>
 <ul><li><strong>综合实战任务</strong>：围绕一组真实/脱敏样本数据完成清洗、指标建模、可视化看板或实验检验报告。核心检验术语：<code>AUC</code>、<code>SHAP</code>、<code>PR</code>、<code>JSON</code>。</li><li><strong>安全与边界红线</strong>：严守用户隐私脱敏与数据最小可见原则。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>口径唯一明确、可一键重跑复现，并写清结论的适用边界与反例</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>直接拿均值下结论，忽略辛普森悖论、幸存者偏差与脏数据</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("hw_elx_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -1645,10 +1645,13 @@ exec switch_root /mnt/newroot /sbin/init</code></pre></div>
 <p><strong>1. 为什么绝对不要直接修改 Buildroot 源码目录？</strong> 初学者最爱直接往 <code>buildroot/configs/</code>、<code>buildroot/package/</code> 里塞自己的代码，结果半年后想升级 Buildroot LTS 修复内核/OpenSSL 漏洞时，发现冲突根本解不开。<strong>专业做法是 100% 使用 <code>BR2_EXTERNAL</code> 外挂树</strong>：</p>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">my-product-br/                 # 你自己的独立 Git 仓库
 ├── external.desc              # 声明名称: name: MY_GATEWAY
-├── external.mk                # include $(sort $(wildcard $(BR2_EXTERNAL_MY_GATEWAY_PATH)/package/*/*.mk))
-├── Config.in                  # source &quot;$BR2_EXTERNAL_MY_GATEWAY_PATH/package/gw-app/Config.in&quot;
+├── external.mk # include $(sort $(wildcard $(BR2_EXTERNAL_MY_GATEWA
+  Y_PATH)/package/*/*.mk))
+├── Config.in # source &quot;$BR2_EXTERNAL_MY_GATEWAY_PATH/package/gw-app
+  /Config.in&quot;
 ├── configs/
-│   └── gw_qemu_defconfig      # 产品最小配置（引用 Buildroot 内置组件与自定义包）
+│ └── gw_qemu_defconfig # 产品最小配置（引用 Buildroot 内置组件与自
+  定义包）
 ├── board/gw/
 │   ├── post-build.sh          # 打包镜像前修改 /etc、写入版本号
 │   ├── post-image.sh          # 调用 genimage 拼装完整 SD/eMMC 镜像
@@ -1925,14 +1928,16 @@ qemu_smoke_test:
   stage: smoke_test
   image: registry.example.com/embed/qemu-runner:1.0
   script:
-    - python3 ci/boot_check.py --timeout 90 --expect &quot;gw-login:&quot; --check-rauc-good
+- python3 ci/boot_check.py --timeout 90 --expect &quot;gw-login:&quot; --check
+  -rauc-good
 
 sign_and_archive:
   stage: sign_release
   rules:
     - if: &#x27;$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/&#x27;
   script:
-    - ./ci/sign_with_hsm.sh build/tmp/deploy/images/*.raucb   # 调用受控签名机/KMS，CI 不落私钥！
+- ./ci/sign_with_hsm.sh build/tmp/deploy/images/*.raucb # 调用受控签
+  名机/KMS，CI 不落私钥！
     - sha256sum release/* &gt; release/SHA256SUMS</code></pre></div>
 <p><strong>3. 自动化 QEMU 冒烟验证必测 4 项</strong></p>
 <ul><li>90 秒内是否成功打印登录提示符 <code>login:</code> 且无 <code>Kernel panic</code> / <code>Call trace</code> / <code>EXT4-fs error</code>？</li><li>核心守护进程是否处于 <code>active (running)</code>？</li><li>根文件系统是否真正以 <code>ro</code>（SquashFS/EROFS）+ OverlayFS 挂载？</li><li>若 CI 涉及 A/B 升级，模拟写入新 bundle → 重启 → 校验新版本 → 模拟故障未标记 good → 验证是否自动回滚至旧槽。</li></ul>
@@ -2073,7 +2078,7 @@ ls -la /sys/fs/pstore/</code></pre></div>
 <p>选课程支持的目标，固定 layer、内核、U-Boot 与工具链提交，记录每层差异。先让串口/日志到用户态，再启用存储、网络和一个服务；故意放错 DTB 节点或 rootfs 路径，确认错误发生在哪阶段并从已知好镜像恢复。完成证据包括 manifest 锁定、构建哈希、启动日志、分区表、内核/DTB 匹配、服务健康、重启两轮和恢复时间；有真实板才做硬件测试，否则在 QEMU 仅验证模拟设备并明确 GPIO/电源未覆盖，不把镜像烧进日常设备。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-7-1297" class="sub-h3">常见故障复盘：5 个量产案例</h3>
+<h3 id="sec-7-1302" class="sub-h3">常见故障复盘：5 个量产案例</h3>
 <ol><li><strong>“改了 <code>/etc/systemd/system</code> 里的配置，升级完 B 槽却没生效！”</strong></li></ol>
 <p><strong>复盘</strong>：团队图省事把整个 <code>/etc</code> 做成了持久化 OverlayFS（<code>upperdir</code> 放 <code>/data</code>）。旧系统曾经改过一次某个 <code>.service</code> 文件，结果 OTA 升级到新固件后，<code>upperdir</code> 里的旧版本永远“盖”在了 <code>lowerdir</code> 的新版本上面！<strong>做法</strong>：让 <code>/etc</code> 保持 100% 只读，业务动态配置统一放 <code>/data/etc/</code> 或仅对极少数运行时文件（如 <code>machine-id</code>、Wi-Fi 密码）做软链/精确 bind-mount。</p>
 <ol><li><strong>“工厂样机 10 台全正常，量产第一批 500 台有 30 台启动随机卡死！”</strong></li></ol>
@@ -2084,9 +2089,9 @@ ls -la /sys/fs/pstore/</code></pre></div>
 <p><strong>复盘</strong>：只对 FIT 里的 <code>kernel</code> 子节点做了哈希签名，忘了签整个 <code>configuration</code> 节点，渗透工程师替换了里面的 DTB 注入了恶意 <code>bootargs</code> 参数 <code>init=/bin/sh</code>。<strong>做法</strong>：永远签整个 <code>configuration</code> 节点，并核实 U-Boot <code>bootdelay</code> 与物理串口保护策略。</p>
 <ol><li><strong>“半年后客户报了一个 OpenSSL 高危漏洞，团队花了两周才查清哪些型号用了受影响版本！”</strong></li></ol>
 <p><strong>复盘</strong>：没有做 CI 自动归档 <code>buildhistory</code>、<code>SPDX</code> 和 <code>manifest</code> 清单，靠翻聊天记录猜当时编译时拉的是哪个 commit。<strong>做法</strong>：从第一天起就把 <code>create-spdx</code> 与 <code>cve-check</code> 写进 CI，每个出货版本号永久绑定一套不可变的构建清单与未 strip 符号表。</p>
-<h3 id="sec-7-1314" class="sub-h3">随身物理工具箱清单（BSP 工程师背包常备）</h3>
+<h3 id="sec-7-1319" class="sub-h3">随身物理工具箱清单（BSP 工程师背包常备）</h3>
 <ul><li><strong>电平自适应 USB-TTL 调试器</strong>（支持 <strong>1.8 V / 3.3 V</strong> 切换，带独立 GND/TX/RX 杜邦线，最好带隔离保护防止烧电脑 USB 口）。</li><li><strong>带限流显示的桌面可调直流稳压电源</strong>（首次上电必开限流保护）。</li><li><strong>入门级逻辑分析仪（24 MHz–100 MHz，8 通道）</strong>：抓 I2C、SPI、UART 时序和 <code>RESET</code>/<code>PWR_EN</code> 上电先后顺序的常用工具。</li><li><strong>万用表（带通断蜂鸣与二极管档）</strong>：量对地阻值、供电电压与串口电平。</li><li><strong>工业级 MicroSD 卡 + 读卡器 + 网线直连转接头</strong>：随时切回 SD 启动救砖、搭建桌面 TFTP/NFS 独立子网。</li></ul>
-<h3 id="sec-7-1323" class="sub-h3">精通级毕业验收项目与交付标准（嵌入式 Linux 系统构建与 Bring-up：U-Boot、Buildroot/Yocto、根文件系统与 A/B OTA（32 课 + 3 附录））</h3>
+<h3 id="sec-7-1328" class="sub-h3">精通级毕业验收项目与交付标准（嵌入式 Linux 系统构建与 Bring-up：U-Boot、Buildroot/Yocto、根文件系统与 A/B OTA（32 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：在台架完成最小硬件/仿真闭环（供电测量 → 驱动通信 → 异常看门狗 → 文档与 BOM）。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：无人机室内调试必先拆桨；强电/高压严守隔离与持证红线。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>连续运行稳定无复位，断电上电可恢复，实测关键波形/电压留痕</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>未测供电短路就直上电烧板，或忽略上拉/电平匹配/共地</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

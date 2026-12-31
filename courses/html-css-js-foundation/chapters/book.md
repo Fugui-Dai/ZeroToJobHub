@@ -870,6 +870,8 @@ HTML 到 DOM 的解析链路决定了多个常见“玄学现象”的根因：
 2. **交互逻辑、异步请求与安全 DOM** → [③ JavaScript 核心编程（24 课）](../javascript-core-course/现代JavaScript核心编程_ES6_异步_DOM_事件循环教程.html)（ES6+、作用域/闭包、`Event Loop`、`Promise/async-await`、`fetch`、XSS 安全 DOM 与防抖搜索实战）。
 3. **工程化框架与全栈** → [TypeScript + Vue 3](../typescript-vue3-course/TypeScript_Vue3_工程化求职教程.html) / [Node.js 全栈](../nodejs-fullstack-handbook/nodejs_fullstack_complete_handbook.html)。
 
+> **配套实战工程**：[taskhub-fullstack](../../projects/taskhub-fullstack/README.md) 可直接运行。建议动手：在离线页面练习语义化、键盘焦点与 textContent 防 XSS。
+
 ## 附录
 
 ### 附录 A HTML5 高频语义标签与表单属性速查表

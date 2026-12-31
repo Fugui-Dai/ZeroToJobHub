@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("hw_cv_emb_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -170,7 +170,8 @@ warped = cv2.warpPerspective(cv2.imread(&quot;doc.jpg&quot;), M, (dst_w, dst_h))
 </div></article>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 视频流读取与帧率控制"><div class="lesson-head"><h3 class="lesson-title">第 6 课 <span class="badge badge-core">【核心必学】</span> 视频流读取与帧率控制</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>实时延迟预算</strong>：目标 <code>30 FPS</code> 时，每帧总耗时（解码 + 预处理 + 推理 + 后处理 + 渲染）必须 <code>&lt; 33.3 ms</code>；<code>60 FPS</code> 必须 <code>&lt; 16.6 ms</code>。</li><li><strong>单线程读流积压坑</strong>：<code>cv2.VideoCapture</code>（尤其 RTSP 网络摄像头）内部有帧缓冲队列。若推理单帧耗时 <code>80 ms</code> 而相机按 <code>30 FPS</code> 推流，单线程循环会持续读到几秒前的历史积压帧，造成“画面越来越滞后”。</li><li><strong>双线程最新帧覆盖架构</strong>：</li></ul>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[相机解码线程] ──连续 cap.read()──► [共享单槽位 LatestFrame + Lock] ──取最新覆盖旧帧──► [推理/显示线程]</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[相机解码线程] ──连续 cap.read()──► [共享单槽位 LatestFrame + Lock]
+  ──取最新覆盖旧帧──► [推理/显示线程]</code></pre></div>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import threading
 import time
 import cv2
@@ -318,11 +319,13 @@ dr_cfg = {
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 视觉 + ROS 2 对接全景"><div class="lesson-head"><h3 class="lesson-title">第 17 课 <span class="badge badge-core">【核心必学】</span> 视觉 + ROS 2 对接全景</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>ROS 2 节点通信解耦拓扑</strong>：</li></ul>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[camera_driver] ── /camera/color/image_raw (sensor_msgs/Image) ──┐
-                ── /camera/depth/image_raw (sensor_msgs/Image) ──┼──► [vision_node (TensorRT)]
-                ── /camera/camera_info     (CameraInfo)        ──┘              │
-                                                                 /target_pose (PoseStamped, base_link)
-                                                                                ▼
-[hardware_estop] ══硬件回路直连驱动器══► [motor_driver] ◄── [MoveIt 2 / Nav2 控制节点]</code></pre></div>
+── /camera/depth/image_raw (sensor_msgs/Image) ──┼──► [vision_node (
+  TensorRT)]
+── /camera/camera_info (CameraInfo) ──┘ │
+/target_pose (PoseStamped, base_link)
+▼
+[hardware_estop] ══硬件回路直连驱动器══► [motor_driver] ◄── [MoveIt
+  2 / Nav2 控制节点]</code></pre></div>
 <ul><li><strong>工程排查要点</strong>：<ul><li>使用 <code>ros2 topic hz /camera/color/image_raw</code> 确认实际帧率，用 <code>ros2 topic echo --once /camera/camera_info</code> 确认内参与 <code>frame_id</code>。</li><li><strong>QoS 不匹配静默无数据</strong>：相机驱动常以 <code>BEST_EFFORT</code> 发布图像，订阅端若默认 <code>RELIABLE</code> 会出现话题存在但收不到任何回调；两头必须对齐 QoS。</li><li><strong>坐标变换统一走 <code>tf2</code></strong>：明确区分 OpenCV 相机系（<code>x右, y下, z前</code>）与 ROS <code>base_link</code> 机器人系（通常 <code>x前, y左, z上</code>），禁止硬编码加减偏移量。</li></ul></li></ul>
 </div></article>
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 工业传统视觉 vs AI 视觉怎么选？"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 工业传统视觉 vs AI 视觉怎么选？</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
@@ -450,14 +453,14 @@ print(&quot;Z=2m 时 1像素误差对应横向误差 = %.4f m&quot; % (2 / 1000)
 <p>先做固定相机坐标和静态目标，再移动相机/目标，逐层保存预测、真实测量与失败；任何自动动作都先在急停可达、低速限力状态，无安全台架只做离线回放与仿真。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-5-652" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-5-655" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>目标检测调优顺序固定为 <strong>数据质检 → 阈值/NMS 校准 → 难例回流 → 最后才改模型结构</strong>；重点补采真实机位的低光照、反光、运动模糊与遮挡负样本。</li><li>全链路守住两个变换：<strong>OpenCV <code>BGR</code> 转 <code>RGB</code></strong> 与 <strong>归一化坐标转像素坐标反画验真</strong>。</li><li>边缘端上线禁止直接裸跑 <code>.pt</code>：优先导出 <strong><code>ONNX</code></strong> 后经 <strong><code>TensorRT / OpenVINO / RKNN / NCNN</code></strong> 编译 FP16/INT8 引擎并做对齐验收。</li></ol>
-<h3 id="sec-5-658" class="sub-h3">二、常见事故复盘与排查顺序</h3>
+<h3 id="sec-5-661" class="sub-h3">二、常见事故复盘与排查顺序</h3>
 <blockquote class="callout">典型事故：YOLO 类别 ID 错位训练数小时全漏检；Sim2Real 未加域随机化与延迟建模导致真机抖动撞击。排查顺序：① 反画 20 张训练标注图肉眼确认框与 ID；② 检查视频流线程积压与 <code>BGR/RGB</code>；③ 真机上电前测急停、限位并从 10% 速度起步。</blockquote>
-<h3 id="sec-5-662" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-5-665" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><strong>标注与数据质检</strong>：CVAT / Label Studio</li><li><strong>模型结构与算子检查</strong>：Netron（查看 <code>.onnx</code> / <code>.engine</code> 输入输出张量形状与动态轴）</li><li><strong>开发调试与监控</strong>：PyCharm / VS Code + Jupyter + <code>nvtop</code> + TensorBoard / Weights &amp; Biases</li><li><strong>训练与部署基线</strong>：PyTorch / ONNX Runtime / TensorRT（商用注意核查许可证）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：先反画标注验数据 → 盯 <code>mAP@0.5:0.95</code> 与混淆矩阵补难例 → 导出引擎必做精度对齐 → 仿真到真机必加域随机化与硬件急停。</blockquote>
-<h3 id="sec-5-672" class="sub-h3">精通级毕业验收项目与交付标准（计算机视觉（OpenCV/YOLO）与具身智能仿真入门）</h3>
+<h3 id="sec-5-675" class="sub-h3">精通级毕业验收项目与交付标准（计算机视觉（OpenCV/YOLO）与具身智能仿真入门）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次从数据切分、基线模型、训练/对齐/量化到离线评测与显存吞吐记录的实验闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：优先 <code>.safetensors</code> 权重，拒跑来源不明 <code>.pkl/.ckpt</code>。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>给出可复现随机种子、基线对比与误差分析（不只是刷单一高分）</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>数据泄漏导致指标虚高，或忽略上线推理显存/P99 延迟约束</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

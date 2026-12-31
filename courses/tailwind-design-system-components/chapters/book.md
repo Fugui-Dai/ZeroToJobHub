@@ -227,6 +227,12 @@ function Badge({ color }: { color: keyof typeof BADGE_MAP }) {
 Tailwind 仅提取源码里以完整字面量出现的候选类；运行时变化一律走静态映射或 CSS 变量。
 </details>
 
+#### Tailwind CSS v4.x：Oxide 引擎与 CSS-first `@theme`
+
+Tailwind CSS v4.x 的核心变化是 **Oxide** 新一代扫描与构建引擎，以及以 **`@theme`** 为中心的 CSS-first 配置方式：设计 token 可以直接用 CSS 自定义属性表达，构建器扫描源码生成所需工具类，不再默认依赖一棵庞大的 `tailwind.config.js` 配置树。v4.x 的具体插件 API、浏览器要求和小版本行为以 tailwindcss.com 官方文档为准，本文不固定某个补丁号。
+
+新项目把 token 层放在 `@theme`，再通过语义变量映射到组件主题；不要让组件直接依赖大量原始色号和魔法间距。迁移旧 v3 项目时，要先核对配置文件、插件、`@apply`、自定义 safelist 与第三方 UI 包，再比较 CSS 产物体积和暗色/亮色主题对比度。Oxide 并不自动解决设计系统治理：Token 命名、无障碍对比度、组件变体与版本化仍要有审查。验收时执行生产构建、检查输出 CSS 是否包含主题变量、键盘焦点和双主题渲染是否保持可用，不能只看开发服务器里类名有没有变色。
+
 ### 第 7 课：移动优先断点与响应式组合`【核心必学】`
 
 Tailwind 断点为 `min-width` 语义：无前缀类作用于所有屏幕（从 `0px` 起），`md:` / `lg:` 在视口达到阈值后**向上覆盖**。

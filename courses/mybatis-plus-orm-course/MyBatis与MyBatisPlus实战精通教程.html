@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("dev_mb_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -321,6 +321,30 @@ try (SqlSession session = sqlSessionFactory.openSession(ExecutorType.BATCH, fals
 <p>批次不宜过大，避免撑破 MySQL <code>max_allowed_packet</code> 或制造长时间锁表大事务。在同一 <code>BATCH</code> 会话中未执行 <code>flushStatements()</code> 前无法立即查回刚插入的行，且 <code>insert</code> 返回值为负数常量（<code>BATCH_UPDATE_RETURN_VALUE</code>）而非 <code>1</code>。</p>
 <p><strong>最小练习</strong>：检查项目 <code>application.yml</code> 中的 MySQL 连接串是否遗漏 <code>rewriteBatchedStatements=true</code>。</p>
 <hr />
+<h4 class="sub-h4">深度补强：批量插入的三层瓶颈与可验证写法</h4>
+<p>“循环调用 <code>insert</code> 很慢”通常不是 MyBatis 的 Mapper 解析慢，而是每一行都经历一次 JDBC 往返、一次事务边界或一次数据库日志落盘。真正的批量插入要同时看三层：MyBatis 执行器、JDBC 驱动改写、数据库事务与约束。</p>
+<p>第一层是 MyBatis 的 <code>ExecutorType.BATCH</code>。普通 <code>SIMPLE</code> 执行器每次调用都会发送语句；<code>BATCH</code> 会把相同语句的多次参数积累起来，等 <code>flushStatements()</code> 或提交时批量发送。最小骨架如下：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">java</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-java">try (SqlSession session = sqlSessionFactory.openSession(
+        ExecutorType.BATCH, false)) {
+    OrderMapper mapper = session.getMapper(OrderMapper.class);
+    for (int i = 0; i &lt; rows.size(); i++) {
+        mapper.insert(rows.get(i));
+        if ((i + 1) % 500 == 0) {
+            session.flushStatements();
+        }
+    }
+    session.flushStatements();
+    session.commit();
+} catch (RuntimeException ex) {
+    // 事务由会话边界回滚，调用方记录可重试的幂等信息
+    throw ex;
+}</code></pre></div>
+<p><code>batchSize</code> 不是越大越好。单批 500～1000 行通常便于观察和回滚，但仍要根据行宽、索引、触发器、锁等待和数据库参数测试；十万行塞进一个事务会长时间占用 undo、锁和连接，失败时还要整体回滚。按业务批次提交可在中途失败后重试已完成部分，但重试必须靠唯一键或幂等键去重，否则重复插入会变成脏数据。</p>
+<p>第二层是 JDBC URL 与驱动。MySQL Connector/J 常需要显式开启 <code>rewriteBatchedStatements=true</code>，否则驱动可能仍逐条发送；是否开启、如何改写以及版本行为要查看当前驱动文档，并用数据库 general log/performance_schema 或计时验证。PostgreSQL、Oracle 的批处理与多值语法并不相同，不能把 MySQL 参数照搬到所有数据库。MyBatis-Plus 的 <code>saveBatch</code> 在内部可能使用 Batch Executor，但不同版本、ID 生成策略和主键回填方式会影响实际语句；判断是否真批量，不能只看方法名，要看 SQL 日志中的语句形态、网络往返和耗时。</p>
+<p>第三层是数据库自身。大事务可能造成主从延迟、binlog 体积、锁升级和查询阻塞；唯一索引冲突可能让当前批次失败，外键检查也会带来额外开销。若只是从文件导入海量数据，数据库原生 <code>LOAD DATA</code>/批量导入工具往往比逐行 Mapper 更合适。若需要返回每行 ID，<code>useGeneratedKeys</code> 的批量回填行为取决于驱动和数据库，不能假设所有 ID 在 commit 前都可靠可见；需要立即引用主键时，应按数据库能力设计回填和重试流程。</p>
+<p>对比三种方案：</p>
+<div class="table-wrap"><table><thead><tr><th>方案</th><th>优点</th><th>局限</th><th>适用场景</th></tr></thead><tbody><tr><td>循环单条插入</td><td>逻辑最简单，异常定位精确</td><td>往返多、慢</td><td>少量数据或必须逐条审计</td></tr><tr><td><code>ExecutorType.BATCH</code> + 驱动改写</td><td>吞吐高，MyBatis 集成自然</td><td>依赖驱动与版本，批大小要调</td><td>同一张表的中等批量写入</td></tr><tr><td>多值 SQL/<code>foreach</code></td><td>一条语句提交多行</td><td>SQL 与包大小受限，难以复用执行计划</td><td>小批量固定字段导入</td></tr></tbody></table></div>
+<p>最后要把事务放到服务层，而不是把 <code>flushStatements()</code> 当提交；只有确认数据库支持、驱动改写生效、异常路径能回滚、重试具备幂等，批量插入才从“看起来快了”变成可上线的方案。</p>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三：缓存陷阱、插件与 MyBatis-Plus（第 13–19 课）</h2></section>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 一级缓存与关闭二级缓存"><div class="lesson-head"><h3 class="lesson-title">第 13 课 <span class="badge badge-core">【核心必学】</span> 一级缓存与关闭二级缓存</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
@@ -609,16 +633,16 @@ userMapper.update(null,
 </div></details>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-822" class="sub-h3">一、核心实战 3 条要点</h3>
+<h3 id="sec-6-862" class="sub-h3">一、核心实战 3 条要点</h3>
 <ol><li>业务参数一律走 <code>#{}</code> 预编译占位符；动态 <code>&lt;if test&gt;</code> 中数值类型不写 <code>!= &#x27;&#x27;</code>。</li><li><code>updateById()</code> 默认跳过 <code>null</code> 字段，需置空列改用 <code>LambdaUpdateWrapper.set(col, null)</code>。</li><li>注册 <code>PaginationInnerInterceptor</code> 严禁全表无分页 <code>selectList(null)</code>，生产关闭 <code>StdOutImpl</code> 与二级缓存。</li></ol>
-<h3 id="sec-6-827" class="sub-h3">二、常见问题排查顺序</h3>
+<h3 id="sec-6-867" class="sub-h3">二、常见问题排查顺序</h3>
 <ol><li>分页查全表 / <code>total=0</code> → 检查 <code>MybatisPlusInterceptor</code> Bean 是否注册且顺序正确（多租户在前、分页在后）。</li><li><code>status=0</code> 查出全表 → 检查 XML <code>&lt;if test&gt;</code> 是否误写 <code>!= &#x27;&#x27;</code>。</li><li>更新 <code>null</code> 无效 → 改为 <code>LambdaUpdateWrapper.set(col, null)</code>。</li></ol>
-<h3 id="sec-6-832" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-6-872" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><code>MyBatisX</code> 插件：IDEA 中 Mapper 接口 ↔ XML 双向跳转与快捷生成。</li><li><code>p6spy</code>：开发/测试环境打印带真实参数与耗时的 SQL（勿直接用于生产高并发）。</li><li><code>MyBatis-Plus Generator</code>：按表结构生成 Entity / Mapper / Service 骨架。</li></ul>
 <blockquote class="callout"><strong>组合流程</strong>：单表用 <code>LambdaQueryWrapper</code> 防列名拼错 → 复杂连表写 XML + <code>ResultMap</code> → 上线前对真实 SQL 执行 <code>EXPLAIN</code> 验证索引。</blockquote>
-<h3 id="sec-6-840" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-6-880" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>XML</code></strong></td><td>eXtensible Markup Language</td><td>尖括号成对标签的结构化数据格式（Android 布局常用）</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>CRUD</code></strong></td><td>Create, Read, Update, Delete</td><td>增、删、改、查，业务软件最基本的四种操作</td></tr><tr><td><strong><code>UUID</code></strong></td><td>Universally Unique Identifier</td><td>随机生成的全局唯一编号，多机生成也不易撞车</td></tr><tr><td><strong><code>ORM</code></strong></td><td>Object-Relational Mapping</td><td>对象关系映射：用代码对象操作数据库少手写 SQL</td></tr><tr><td><strong><code>JDK</code></strong></td><td>Java Development Kit</td><td>Java 开发工具包（含编译器和运行时）</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>SQL</code></strong></td><td>Structured Query Language</td><td>结构化查询语言：跟关系型数据库查数改数的通用语言</td></tr><tr><td><strong><code>MySQL</code></strong></td><td>MySQL</td><td>最常用的开源关系型数据库之一</td></tr><tr><td><strong><code>URL</code></strong></td><td>Uniform Resource Locator</td><td>统一资源定位符，就是浏览器地址栏里完整的网址</td></tr><tr><td><strong><code>PostgreSQL</code></strong></td><td>PostgreSQL</td><td>功能极强的开源关系型数据库</td></tr></tbody></table></div>
-<h3 id="sec-6-857" class="sub-h3">精通级毕业验收项目与交付标准（MyBatis 与 MyBatis-Plus 实战精通）</h3>
+<h3 id="sec-6-897" class="sub-h3">精通级毕业验收项目与交付标准（MyBatis 与 MyBatis-Plus 实战精通）</h3>
 <ul><li><strong>综合实战任务</strong>：构建一条可追溯的企业级业务链路（分层清晰、事务边界明确、异常补偿与审计日志）。核心检验术语：<code>XML</code>、<code>IDE</code>、<code>CRUD</code>、<code>UUID</code>。</li><li><strong>安全与边界红线</strong>：关键依赖版本与配置外置，留存回滚与降级开关。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>能画出调用与事务边界，模拟下游超时仍保证账/状态一致</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把事务包住远程 HTTP 调用导致长锁拖垮连接池</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

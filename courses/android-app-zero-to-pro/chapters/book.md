@@ -1,7 +1,7 @@
 # Android 应用开发零基础到精通（含 Jetpack Compose、自定义 View 与大厂进阶 · 80 课 + 6 附录）
 
 > **一分钟学习坐标**
-> - **现行基线**：以当前 Android Gradle Plugin、Gradle、JDK、compileSdk/targetSdk 的官方兼容矩阵为准；新项目使用 Kotlin 协程 + Flow + Jetpack Compose/ViewBinding + ViewPager2，AsyncTask/Volley/RxJava2/DataBinding/EventBus 等只作迁移对照。minSdk≥21 不再手动接 MultiDex。
+> - **现行基线**：以当前 Android Gradle Plugin、Gradle、JDK、compileSdk/targetSdk 的官方兼容矩阵为准；2026 年新建或升级项目以 **Android 16 / API 36** 为目标基线并核对 Google Play 年度目标 API 政策。新项目使用 Kotlin 协程 + Flow + Jetpack Compose/ViewBinding + ViewPager2，AsyncTask（Android 11 / API 30 起已废弃，改用 Kotlin 协程）/Volley/RxJava2/DataBinding/EventBus 等只作迁移对照。minSdk≥21 不再手动接 MultiDex。
 > - **主线范围**：Activity/Compose 生命周期 → View 事件分发三层链 → Canvas/Paint 与缓存
 > - **完成证据**：`assembleDebug`/`bundleRelease` 成功，Analyze APK 无可解释的大块膨胀。
 > - **边界提醒**：API Key、AppSecret、签名密钥和用户隐私不得硬编码或写入日志；登录与支付走系统/官方 SDK 和最小权限。逆向、Hook、抓包只用于自有或明确书面授权应用，禁止外挂、抢红包或绕过平台安全。
@@ -208,6 +208,12 @@ MyAndroidApp/
 | 网络与通知 | 第 23、28、74 课 | `OkHttp` / `Retrofit` / HTTPS、`NotificationChannel`、`WorkManager` |
 
 </details>
+
+#### 2026 Android 目标基线：Android 16 / API 36 与 Google Play 要求
+
+Android 版本要分三层看：`minSdk` 决定能安装到多老的设备，`compileSdk` 决定编译时能调用哪些 API，`targetSdk` 决定系统按哪一版行为规则运行你的应用。2026 年新建或升级项目以 **Android 16 / API 36** 为当前目标基线，同时兼容企业老设备仍需保留的较低 `minSdk`；具体 AGP、Gradle、JDK 与 compileSdk 的兼容矩阵以 Android 官方文档为准，不能只改一个数字。
+
+Google Play 会按年度提高新应用和更新的目标 API 要求，具体截止日期、Wear/Android TV 等例外与扩展申请以 Play Console 官方政策为准。面向 API 36 要回归：**16 KB 内存页对齐**（所有含原生 `.so` 的 APK/AAB）、Edge-to-Edge/WindowInsets、前台服务类型、通知权限、后台启动限制、照片选择器和隐私披露；老项目不能只在 `build.gradle` 改 `targetSdk 36` 就发布。**AsyncTask 自 Android 11（API 30）起已废弃**，新代码统一用 Kotlin 协程 + Flow，阻塞 I/O 放在合适的调度器，异步取消要跟生命周期绑定。验证至少跑低版本模拟器/真机、Android 16 设备、`bundletool`/APK Analyzer、Play 内部测试轨和崩溃/ANR 回归。
 
 ### 第 3 课 `【核心必学】` Activity 生命周期深度直觉（附互动模拟器）
 
@@ -1988,7 +1994,7 @@ llvm-readelf -l libnative.so | grep LOAD
 | 模块 | 过时/传统方案 | 现代官方首选 |
 | --- | --- | --- |
 | 界面 UI | XML + `findViewById` | Jetpack Compose + Material 3 |
-| 异步并发 | `AsyncTask` / RxJava 简单场景 | Kotlin 协程 + `Flow / StateFlow` |
+| 异步并发 | `AsyncTask`（Android 11 / API 30 起已废弃，改用 Kotlin 协程）/ RxJava 简单场景 | Kotlin 协程 + `Flow / StateFlow` |
 | 轻量键值存储 | `SharedPreferences` | Jetpack `DataStore` |
 | 本地数据库 | 手写 `SQLiteOpenHelper` | Jetpack `Room` |
 | 后台任务 | 裸 `Service` 保活 | `WorkManager` |
@@ -2703,11 +2709,11 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 
 ### 现行基线
 
-- 以当前 Android Gradle Plugin、Gradle、JDK、compileSdk/targetSdk 的官方兼容矩阵为准；新项目使用 Kotlin 协程 + Flow + Jetpack Compose/ViewBinding + ViewPager2，AsyncTask/Volley/RxJava2/DataBinding/EventBus 等只作迁移对照。minSdk≥21 不再手动接 MultiDex。
+- 以当前 Android Gradle Plugin、Gradle、JDK、compileSdk/targetSdk 的官方兼容矩阵为准；2026 年新建或升级项目以 Android 16 / API 36 为目标基线并核对 Google Play 年度目标 API 政策。新项目使用 Kotlin 协程 + Flow + Jetpack Compose/ViewBinding + ViewPager2，AsyncTask（Android 11 / API 30 起已废弃，改用 Kotlin 协程）/Volley/RxJava2/DataBinding/EventBus 等只作迁移对照。minSdk≥21 不再手动接 MultiDex。
 
 ### 版本与高风险纠偏
 
-- AsyncTask 已不再用于新代码；后台工作改用 Coroutine + viewModelScope/lifecycleScope，阻塞 I/O 放 Dispatchers.IO。
+- AsyncTask 自 Android 11（API 30）起已废弃，不再用于新代码；后台工作改用 Kotlin 协程 + viewModelScope/lifecycleScope，阻塞 I/O 放 Dispatchers.IO。
 - Volley/RxJava2/DataBinding/EventBus 只作老项目迁移对照；新项目优先 Retrofit + 协程/Flow、ViewBinding/Compose、StateFlow 单向数据流。
 - minSdk≥21 起 ART 原生支持多 Dex，不再手动继承 MultiDexApplication；是否分包仍以构建器与设备验证为准。
 - ViewPager 升级为 ViewPager2 或 Compose HorizontalPager；LruCache 不要拼成 LrhCache，Retrofit 不要拼成 Retrofifit。

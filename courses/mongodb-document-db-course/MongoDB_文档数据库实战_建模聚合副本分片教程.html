@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("mgd_doc_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -230,7 +230,8 @@ html[data-theme="dark"] .mgd_btn { color:#06130c; }
 <blockquote class="callout callout-warning">红线与边界：不要把文档大小限制只理解成文本长度；索引键、嵌套数组和压缩粒度同样受 16MB 与内存约束，日志或事件流尤其容易越界。</blockquote>
 <p><strong>验收证据：</strong> 提交一份带 BSON 类型说明的建模草稿，并清楚标出大小上限与拆分触发条件。 证据里应包含 <code>ObjectId()</code>、<code>ISODate()</code>、<code>NumberDecimal()</code> 的样例和一次错误写入实验。</p>
 <h4 class="sub-h4">MongoDB 存储架构与关系型概念对照</h4>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">Client Driver ──► mongos 路由 (分片集群) ──► Replica Set (Primary 写 + Secondary 复制读) ──► WiredTiger 存储引擎</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">Client Driver ──► mongos 路由 (分片集群) ──► Replica Set (Primary 写
+  + Secondary 复制读) ──► WiredTiger 存储引擎</code></pre></div>
 <ul><li>概念映射：<strong>Database → Collection（集合，对应表）→ Document（BSON 文档，对应行）→ Field（字段，对应列）</strong>。</li></ul>
 <blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>DataGrip / DBeaver</strong> 或 <strong>VS Code（SQL/YAML 扩展）</strong>，<strong>勿用系统记事本编写 SQL 与配置</strong>。</blockquote>
 </div></article>
@@ -581,17 +582,17 @@ html[data-theme="dark"] .mgd_btn { color:#06130c; }
 <p>检查顺序是“真实文档形状→查询路径→索引→写代价”。不要为每个可能字段建索引；用 schema validation 与迁移把可选字段演进写清，数组会扩张时要考虑引用而不是无限内嵌。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-802" class="sub-h3">一、四条保命提效绝招</h3>
+<h3 id="sec-7-803" class="sub-h3">一、四条保命提效绝招</h3>
 <p>第一，先用读路径与增长上限决定嵌入还是引用，再谈索引；任何可能无界的数组都不写进主文档。第二，任何优化先跑 <code>explain(&quot;executionStats&quot;)</code>，用 <code>totalDocsExamined/nReturned</code> 说话，不能凭“加了索引”自我安慰。第三，写关注、事务、变更流与分片全部围绕幂等和故障复盘设计，先想崩溃窗口再想性能。第四，安全默认拒绝：27017 不暴露公网，应用账号不拿 admin，备份必须异地且真恢复。</p>
-<h3 id="sec-7-806" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
+<h3 id="sec-7-807" class="sub-h3">二、常见失误复盘与标准排查顺序</h3>
 <p>常见翻车：把日志数组嵌到 16MB；把用户 JSON 原样传入查询导致 <code>$ne</code> 注入；只加连接池导致数据库被打爆；读从库读到旧状态；事务长跑引发锁冲突；没有片键的查询打满所有 shard；备份只拷数据盘不做恢复；Change Streams 先提交 token 后处理事件。排查顺序是：先冻结变更并确认影响租户/时间窗，保存 oplog/profile/慢查询证据，再止血读写或回滚，定位到模型、索引、连接、副本还是路由，修复后用同一负载复验并补告警与演练。</p>
-<h3 id="sec-7-810" class="sub-h3">三、随身工具箱与组合口诀</h3>
+<h3 id="sec-7-811" class="sub-h3">三、随身工具箱与组合口诀</h3>
 <p>工具箱用 <code>mongosh</code>、Compass、<code>mongostat/mongotop</code>（以当前版本工具为准）、<code>rs.status()</code>、<code>sh.status()</code>、profiler、<code>explain</code>、mongodump/mongorestore、受控快照与云备份、密钥/证书管理、版本兼容矩阵。组合口诀：先定边界，再定索引；先看计划，再改参数；副本保可用，备份保恢复；事务要幂等，分片看片键；日志用桶，敏感要分类。</p>
 <p>带徒弟验真时，让他在没有生产权限的隔离环境重现一次 COLLSCAN、一次冲突更新和一次从备份恢复，能讲清每一步证据才算真正掌握。</p>
 <p>完成标准：模型有边界，查询有计划，副本有容错，事务有幂等，分片有片键，上线有最小权限，备份能恢复，故障能复盘。</p>
-<h3 id="sec-7-819" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-820" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>RTO</code></strong></td><td>Recovery Time Objective</td><td>灾备时要求多久内恢复服务</td></tr><tr><td><strong><code>RPO</code></strong></td><td>Recovery Point Objective</td><td>灾备时最多允许丢多久的数据</td></tr><tr><td><strong><code>CRUD</code></strong></td><td>Create, Read, Update, Delete</td><td>增、删、改、查，业务软件最基本的四种操作</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr><tr><td><strong><code>KMS</code></strong></td><td>Key Management Service</td><td>密钥管理服务：集中保管、轮换和审计加密主密钥</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>RBAC</code></strong></td><td>Role-Based Access Control</td><td>基于角色的权限控制：权限挂角色，人进角色</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>P95</code></strong></td><td>95th Percentile Latency</td><td>95% 的请求都比它快，比平均值更能暴露卡顿</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>NoSQL</code></strong></td><td>Not Only SQL</td><td>非关系型数据库统称（Redis/MongoDB 等）</td></tr></tbody></table></div>
-<h3 id="sec-7-839" class="sub-h3">精通级毕业验收项目与交付标准（MongoDB 8.x 文档数据库实战：从 BSON 建模到副本、分片与安全运维（30 课 + 3 附录））</h3>
+<h3 id="sec-7-840" class="sub-h3">精通级毕业验收项目与交付标准（MongoDB 8.x 文档数据库实战：从 BSON 建模到副本、分片与安全运维（30 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：设计一套缓存/检索/消息队列实战方案（含键设计、过期淘汰、积压与一致性策略）。核心检验术语：<code>TTL</code>、<code>JSON</code>、<code>TLS</code>、<code>RTO</code>。</li><li><strong>安全与边界红线</strong>：内网隔离部署，设内存上限与防雪崩随机过期。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>模拟缓存击穿/消息重复消费/节点切换后系统仍能自稳并输出指标</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>把缓存当唯一真相来源，或自动提交位移导致故障丢消息</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

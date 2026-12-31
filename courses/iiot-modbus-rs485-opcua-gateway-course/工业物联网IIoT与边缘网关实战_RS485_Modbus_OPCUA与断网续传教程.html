@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("hw_iiot_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -72,10 +72,12 @@
 <p>智能家居断网或灯泡重启通常只影响短暂体验；工业现场存在强电磁干扰（变频器、大功率电机）、粉尘油污、温差变化与 24×7 连续生产要求，同时生产网严禁随意直连互联网。因此 IIoT 采用抗干扰差分总线（RS-485）、标准工业协议（Modbus RTU/TCP、OPC UA）和具备缓存能力的边缘网关，先可靠采集现场数据，再单向加密转发至内网平台或云端。</p>
 <p><strong>生活类比</strong>：智能家居像“小区微信群喊一声开灯”；IIoT 像“车间对讲机按编号点名报数（Modbus），班长核对无误记入台账（边缘网关 SQLite），再每分钟加密汇总发往总部调度室（MQTT/OPC UA）”。</p>
 <h4 class="sub-h4">工业物联网边缘网关四层架构</h4>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[现场层 · OT]                  [接入与解析层 · 边缘网关]                    [网络隔离 · DMZ]         [平台层 · IT/云]
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[现场层 · OT] [接入与解析层 · 边缘网关] [网络隔离 · DMZ] [平台层 · I
+  T/云]
 三相电表 / 温控仪 / PLC ──RS-485──► 采集调度 (退避/批量读)
-   (Modbus RTU/TCP)                 点表解码 (字节序/倍率/死区) ──► SQLite WAL 断网缓存 ──MQTTS 8883──► EMQX / Sparkplug B
-                                    本地告警 (仅辅助，非急停)                                          TDengine / SCADA</code></pre></div>
+(Modbus RTU/TCP) 点表解码 (字节序/倍率/死区) ──► SQLite WAL 断网缓存
+  ──MQTTS 8883──► EMQX / Sparkplug B
+本地告警 (仅辅助，非急停) TDengine / SCADA</code></pre></div>
 <h4 class="sub-h4">核心术语与协议对照表</h4>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>大白话定义</th><th>典型指标/端口</th></tr></thead><tbody><tr><td><strong>RS-485</strong></td><td>只用两根双绞线（A/B）传电压差的抗干扰串行物理总线</td><td>半双工、经验可达数百至 <code>1200 m</code>（低波特率）</td></tr><tr><td><strong>Modbus RTU</strong></td><td>跑在 RS-485 串口上的极简主从二进制协议，末尾带 CRC-16</td><td><code>9600 8N1</code> / <code>9600 8E1</code></td></tr><tr><td><strong>Modbus TCP</strong></td><td>给 Modbus 帧换上 TCP 外壳与 7 字节 MBAP 头</td><td>默认端口 <code>502</code>（无加密无认证）</td></tr><tr><td><strong>OPC UA</strong></td><td>带树状信息模型、单位语义与 TLS 证书认证的现代工业协议</td><td>默认端口 <code>4840</code></td></tr><tr><td><strong>Sparkplug B</strong></td><td>规范化 MQTT 主题与 Protobuf 载荷的工业上云标准</td><td><code>spBv1.0/...</code> + 出生/死亡通知</td></tr><tr><td><strong>点表（Tag Map）</strong></td><td>把寄存器地址翻译成业务测点名、类型、字节序与单位的配置文件</td><td>JSON / YAML / CSV</td></tr></tbody></table></div>
 <h4 class="sub-h4">主流开发与调试工具</h4>
@@ -493,9 +495,10 @@ meter_01,1,temp_c,3,10,int16,ABCD,0.1,C,0.5,120</code></pre></div>
 <section class="stage-banner" id="stage-4"><h2>阶段四：边缘网关架构、断网续传与网络安全（第 19–24 课）</h2></section>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 边缘网关核心架构：采集线程 → 本地库 → 上报线程"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 边缘网关核心架构：采集线程 → 本地库 → 上报线程</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
 <p>将南向采集与北向网络上报通过本地持久化队列彻底解耦：</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[采集线程] ──读 RS-485/TCP──► [清洗与死区] ──批量写──► [SQLite WAL 环形缓存] ──批量读+限速──► [上报线程] ──MQTTS 8883──► [云端]
-                                                              ▲                                       │
-                                                              └────────── ACK 成功才标记已传 ◄────────┘</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">[采集线程] ──读 RS-485/TCP──► [清洗与死区] ──批量写──► [SQLite WAL
+  环形缓存] ──批量读+限速──► [上报线程] ──MQTTS 8883──► [云端]
+▲ │
+└────────── ACK 成功才标记已传 ◄────────┘</code></pre></div>
 <h4 class="sub-h4">SQLite 缓存建表与 WAL 配置示例</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-sql">PRAGMA journal_mode = WAL;
 PRAGMA synchronous = NORMAL;
@@ -585,14 +588,14 @@ TDengine / TimescaleDB (原始 30 天 + 15min/日降采样)
 <p>Modbus 传统协议常无认证/加密且写保持寄存器可能直接改变阀门/频率，工业现场写操作必须改用锁牌、隔离台架、经授权的 PLC 模拟器和最小权限网关，严禁在学习中连真实生产线。RS-485 是物理总线，半双工下轮询与超时决定吞吐；共地、终端、屏蔽与布线错误不会靠软件修复。OPC UA 虽支持安全策略与证书，不等于设备本身可信，证书过期/时钟错误会断联；浏览所有节点不意味着读传感器，标签单位与字节序需用设备手册核对。数据网关不是急停系统的替代品，工业安全/功能安全需专业工程与标准。 实验只在模拟从站/电池供电教学装置进行：固定波特率/校验/站号，读保持寄存器并解释 16/32 位与寄存器顺序，先读后写测试；观察 CRC 错、超时、重放与网关缓存。报告写清 PLC 型号假设、变量表、权限、隔离、异常与未验证项，不以一个轮询成功截图声称可接入工厂。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>工程要点与常用工具</h2></section>
-<h3 id="sec-7-609" class="sub-h3">一、3 条核心工程要点</h3>
+<h3 id="sec-7-612" class="sub-h3">一、3 条核心工程要点</h3>
 <ol><li><strong>RS-485/Modbus 调不通先排 4 个源头</strong>：A/B 线接反 → 校验位（<code>8N1</code> vs <code>8E1</code>）→ 地址差 1（<code>40001</code> vs <code>0</code>）→ CRC 低字节在前。</li><li><strong>浮点数解码异常先排两项</strong>：起始地址错位 1 格 → 按 <code>ABCD / CDAB / BADC / DCBA</code> 依次核验已知量级（<code>CDAB</code> 最常见）。</li><li><strong>一次只变一个变量</strong>：现场先用隔离调试器单测 1 台仪表跑通，再逐台并入总线并持续监控 CRC 错误率。</li></ol>
-<h3 id="sec-7-615" class="sub-h3">二、常见故障复盘与排查顺序</h3>
+<h3 id="sec-7-618" class="sub-h3">二、常见故障复盘与排查顺序</h3>
 <blockquote class="callout">高频事故：将 20 台新表未经改址直接并线导致总线全瘫；用无隔离调试器直插配电柜烧毁笔记本主板 USB 口；将 <code>502</code> 端口映射公网引发外部扫描与误写风险。排查顺序：① 立即撤销任何外网端口映射；② 断开分叉只留 1 台最近仪表，使用隔离型 USB-485 单测；③ 逐项核对波特率/校验位/地址偏移/CRC；④ 单台稳定后逐台并入并观察 CRC 错误计数。</blockquote>
-<h3 id="sec-7-619" class="sub-h3">三、常用工具组合</h3>
+<h3 id="sec-7-622" class="sub-h3">三、常用工具组合</h3>
 <ul><li><strong>隔离型 USB 转 RS-485 调试器</strong>：带电源/信号隔离与 TVS 防浪涌，保护电脑与接口安全。</li><li><strong>Modbus Poll / Slave 与 <code>pymodbus</code></strong>：离线模拟、报文逐字节分析与批量采集开发。</li><li><strong>UaExpert</strong>：OPC UA 模型浏览、证书信任与加密订阅验证。</li><li><strong>Wireshark</strong>：抓包解析 Modbus TCP（<code>502</code>）与 OPC UA（<code>4840</code>）通信异常。</li></ul>
 <blockquote class="callout"><strong>落地顺序</strong>：隔离线单台先通 → 校验 <code>8N1/8E1</code> 与 <code>CRC</code> → <code>CDAB</code> 核验浮点 → 点表死区解耦与 SQLite 落盘 → 单向 MQTTS/OPC UA 加密上云。</blockquote>
-<h3 id="sec-7-629" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-632" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>Modbus</code></strong></td><td>Modbus Protocol</td><td>工业现场经典通信协议（常跑 RS-485 或 TCP）</td></tr><tr><td><strong><code>RS-485</code></strong></td><td>RS-485</td><td>抗干扰强的工业双绞线差分串口，可拉几百米挂多表</td></tr><tr><td><strong><code>TCP</code></strong></td><td>Transmission Control Protocol</td><td>可靠传输协议：先握手、丢包重传，适合网页和文件</td></tr><tr><td><strong><code>PLC</code></strong></td><td>Programmable Logic Controller</td><td>工厂产线耐干扰的工业控制大脑</td></tr><tr><td><strong><code>OPC UA</code></strong></td><td>OPC Unified Architecture</td><td>跨厂商工业物联网统一数据交换标准</td></tr><tr><td><strong><code>MQTT</code></strong></td><td>Message Queuing Telemetry Transport</td><td>物联网最常用的超轻量发布/订阅协议，省电省流量</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>TVS</code></strong></td><td>Transient Voltage Suppressor</td><td>瞬态抑制二极管：挡住接口浪涌静电的保护元件</td></tr><tr><td><strong><code>CSV</code></strong></td><td>Comma-Separated Values</td><td>逗号分隔纯文本表格，Excel 和代码都能直接读写</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>YAML</code></strong></td><td>YAML Ain't Markup Language</td><td>靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用）</td></tr><tr><td><strong><code>VLAN</code></strong></td><td>Virtual Local Area Network</td><td>虚拟局域网：用软件把交换机拆成多个隔离小网段</td></tr><tr><td><strong><code>SSH</code></strong></td><td>Secure Shell</td><td>加密远程登录协议，运维安全连进 Linux 服务器敲命令</td></tr><tr><td><strong><code>VPN</code></strong></td><td>Virtual Private Network</td><td>虚拟专用网络：在公网上拉一条加密隧道连回目标内网</td></tr></tbody></table></div>
   </main>
 </div>

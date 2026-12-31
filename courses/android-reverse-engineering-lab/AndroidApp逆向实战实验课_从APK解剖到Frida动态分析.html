@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("rev_android_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -373,6 +373,8 @@ curl -X POST &#x27;https://api-dev.example.com/v1/demo&#x27; \
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课 加固 App 的分析路线图：先判断，再决定要不要啃"><div class="lesson-head"><h3 class="lesson-title">第 22 课 加固 App 的分析路线图：先判断，再决定要不要啃 <span class="badge badge-plus">【进阶精通】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li>用 <code>apkid</code> 与 <code>unzip -l</code> 判定是否存在加壳、混淆或重型 Native 保护。</li><li>确认授权边界与投入产出：日常学习、合规审计优先用自有工程源码或开源项目。</li><li>若审计自家已加固包发现疑似误报或崩溃，应优先在 CI 中留存<strong>未加固测试变体与完整符号表（<code>mapping.txt</code> + <code>.so</code> unstripped 符号）</strong>对照定位。</li><li>遇到高强度虚拟化保护的第三方闭源组件，如无书面授权与源码支撑，及时终止深入拆解并记录已知边界。</li></ol>
+<p>面对加固 App，先判断目标再做选择，而不是默认“先脱壳”。第一步看 APK 的 manifest、包名、证书、SDK/框架、是否存在加壳厂商特征、native 库、反调试/root 检测、证书固定和资源混淆；第二步明确授权：只分析自己开发、获得书面授权的测试包或公开教学样本，禁止绕过真实应用的付费、认证、DRM、隐私数据或支付安全。第三步选路线：如果只是做防御审计，可用静态检查、官方调试构建、日志和网络观测；如果必须动态观察，在隔离设备上用授权测试包、可调试构建和受控 Hook，记录原始证据与限制，不对生产账号和真实用户数据操作。</p>
+<p>面对多层加固，优先采用“外围证据”而不是无限对抗：检查 manifest 导出组件、WebView、存储、日志、证书固定和网络明文；对 native 库看符号、导入、字符串和打包特征；对反调试/root 检测判断是否造成误报或影响企业合规。动态分析前备份设备、关闭真实账号、限制网络；使用 Frida/objection 等工具时只附加授权测试进程，不编写窃取凭据、绕过支付或破坏他人系统的脚本。分析结果写成修复建议：移除无用导出、收紧网络安全配置、加密敏感存储、修正证书固定、减少调试日志。验收产出是一份“静态发现 → 动态验证 → 合法性检查 → 防御修复”报告，明确未验证项和未绕过的高风险保护。</p>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="core" data-title="第 23 课 工程化：apkid、MobSF 与一条批量体检流水线"><div class="lesson-head"><h3 class="lesson-title">第 23 课 工程化：apkid、MobSF 与一条批量体检流水线 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 1. 本地 Docker 启动开源 MobSF（仅上传自有或授权测试包，严禁传往不明公网平台）
@@ -397,6 +399,7 @@ done</code></pre></div>
 5. 风险评级与加固建议：按 OWASP MASVS 分域定级（高/中/低），逐条给出文件/行号级修复方案。
 6. 附录：使用工具版本与 SHA256、复现命令清单。</code></pre></div>
 <p>验收标准：另一位开发者按报告记录可在 2 小时内独立复现关键证据并完成修复复验。</p>
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/binary-app-auditor/README.md">binary-app-auditor</a> 可直接运行。建议动手：只审自有 APK 的权限、清单和残留文件，不绕过授权。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>附录与自测</h2></section>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="core" data-title="附录 A：官方文档与合法工具入口"><div class="lesson-head"><h3 class="lesson-title">附录 A：官方文档与合法工具入口 <span class="badge badge-core">【核心必学】</span></h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
@@ -432,13 +435,13 @@ done</code></pre></div>
 <p>做一个只对本机测试服务读取公开 JSON 的小 Android 应用，分别发布 debug 与 release 包。先用官方 APK Analyzer/manifest 查看权限、组件导出、证书与网络配置；用 jadx/apktool（以其官方资料为准）核对类、资源与 native 库，再在模拟器观察自有网络请求。完成证据包括 APK 哈希与包名、每项权限理由、导出组件和 intent 直入、证书/网络安全配置、数据存储、第三方 SDK 去向、调试开关、重打包后的安装/升级与卸载验证；对 Frida 只演示定位自己函数，不绕过远程授权。给出最小修复并验证旧用户数据迁移，所有测试对象归你所有。</p>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-6-633" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-6-640" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ul><li><strong>先搜字符串与 Manifest，再跟代码</strong>：<code>strings.xml</code>、URL、权限与导出组件是最快定位核心业务与风险面的入口。</li><li><strong>单变量验证并保留基线</strong>：每次修改或 Hook 只验证一个假设，记录输入/输出证据与对应哈希。</li><li><strong>构建脚本化与 CI 门禁</strong>：把签名核验、明文开关检查、<code>apkid</code> 与密钥扫描固化到发布流水线。</li></ul>
-<h3 id="sec-6-639" class="sub-h3">二、新人常见失误与排障顺序</h3>
+<h3 id="sec-6-646" class="sub-h3">二、新人常见失误与排障顺序</h3>
 <div class="table-wrap"><table><thead><tr><th>现象</th><th>常见真因</th><th>排查顺序</th></tr></thead><tbody><tr><td><code>INSTALL_FAILED_UPDATE_INCOMPATIBLE</code></td><td>新旧包签名证书不一致</td><td>确认测试数据可清理后 <code>adb uninstall &lt;pkg&gt;</code> → 重新安装</td></tr><tr><td>Frida 连不上或闪退</td><td><code>frida-server</code> 版本/架构不匹配</td><td>核对 <code>frida --version</code> 与设备 <code>getprop ro.product.cpu.abi</code></td></tr><tr><td>Hook 不生效</td><td>类名混淆、重载写错或逻辑在 <code>.so</code></td><td>枚举已加载类与方法签名 → 检查是否含 <code>native</code> 声明</td></tr><tr><td>抓包只见 <code>CONNECT</code> 隧道</td><td>未配置调试信任用户 CA 或触发 Pinning</td><td>检查 <code>src/debug/</code> 网络安全配置与代理 IP <code>10.0.2.2:8080</code></td></tr><tr><td>回编译后安装闪退</td><td>smali <code>.registers</code> 不足或签名方案缺 v2</td><td>对照原方法寄存器数 → 确认先 <code>zipalign</code> 后 <code>apksigner</code></td></tr></tbody></table></div>
-<h3 id="sec-6-649" class="sub-h3">三、随身工具箱</h3>
+<h3 id="sec-6-656" class="sub-h3">三、随身工具箱</h3>
 <p><code>jadx</code> · <code>apktool</code> · <code>frida-tools</code> · <code>objection</code> · <code>mitmproxy</code> · <code>APKiD</code> · <code>MobSF</code> · <code>adb</code> · <code>aapt2</code> · <code>apksigner</code> · <code>zipalign</code> · <code>Ghidra</code> · <code>VS Code</code> · 隔离快照 AVD。</p>
-<h3 id="sec-6-653" class="sub-h3">四、动手验收标准</h3>
+<h3 id="sec-6-660" class="sub-h3">四、动手验收标准</h3>
 <p>对本人编写且无源码参照的演示 APK，能在 60 分钟内完成：① 包体结构、ABI、签名与 Manifest 暴露清单；② 定位一处硬编码测试配置；③ 用 Frida 观测关键方法入参返回值并附命令输出；④ 输出 3 条对应 OWASP MASVS 的加固修复项。</p>
 <section class="stage-banner" id="stage-7"><h2>新增互动实验与配图说明</h2></section>
 <p>本课保留原 24 课正文结构不变，新增 APK 结构签名、导出组件与明文流量、隐私权限最小化三合一线下核对。工具只用于本人或书面授权应用，不提供签名绕过、重打包规避或未授权测试步骤。课堂配图：后续新增豆包占位图 <code>P-307</code> 对应 APK 目录、清单权限、DEX、原生库和签名文件审计要点，见页面底部占位卡。</p>
@@ -669,7 +672,7 @@ html:not([data-theme]) .arl-card{background:#f8fafc;border-color:#e2e8f0}
 })();
 </script>
 </div>
-<h3 id="sec-7-664" class="sub-h3">精通级毕业验收项目与交付标准（Android App 逆向实战实验课：从 APK 解剖到 Frida 动态分析）</h3>
+<h3 id="sec-7-671" class="sub-h3">精通级毕业验收项目与交付标准（Android App 逆向实战实验课：从 APK 解剖到 Frida 动态分析）</h3>
 <ul><li><strong>综合实战任务</strong>：仅在授权样本/自有程序上完成「静态结构梳理 → 动态/流量取证 → 防护加固建议」闭环。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：严格遵守授权范围与离线隔离分析，禁作外挂或破解商业软件。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>结论必须有地址、字节、报文或日志证据支撑，区分事实与推断</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>凭工具猜结果就下结论，跳过哈希保全与环境隔离</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

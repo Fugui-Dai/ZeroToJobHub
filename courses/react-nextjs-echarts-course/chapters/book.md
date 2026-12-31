@@ -56,6 +56,12 @@ Next 不是替代 React，而是框架层；`public/` 与 `NEXT_PUBLIC_*` 变量
 
 <!-- WIDGET:nextjs_rsc_lab -->
 
+#### Next.js 16 演进：App Router、缓存与构建链
+
+Next.js 16 延续 App Router 作为新项目主线，同时继续调整缓存语义、异步请求 API、服务端/客户端边界与 Turbopack 构建链；具体默认值、配置键和兼容要求变化较快，以 nextjs.org 官方文档为准。课程里的 Server Component 示例要先确认数据是否只在服务端读取、是否会进入客户端 bundle，再谈缓存和流式渲染；把数据库查询或密钥塞进 Client Component 是架构错误，不是性能优化。
+
+升级到 Next.js 16 前，先核对 Node.js LTS、React 19.x、TypeScript 5/6/7 与 ECharts 客户端组件边界；图表组件需要 `"use client"`、动态导入或明确的服务端数据传递时，要验证水合警告、窗口对象访问和打包体积。不要只照抄 `next.config` 或某个补丁号：用 `next build`、路由回归、缓存命中测试和部署后的日志指标验收。App Router 的缓存与重验证行为应按当前版本文档设计，旧 Pages Router 教程中的 `getServerSideProps` 写法不能直接混用到新工程。
+
 ### 第 2 课：App Router 文件约定：page、layout、route 与私有目录`【零基础必修】`
 
 ```text
@@ -803,6 +809,8 @@ console.error(JSON.stringify({
 <summary>参考要点</summary>
 合格标准是“安全不越权、缓存不串号、图表不泄漏、异常可恢复、发布可回滚”。
 </details>
+
+> **配套实战工程**：[taskhub-fullstack](../../projects/taskhub-fullstack/README.md) 可直接运行。建议动手：把统计洞察改写为轻量 SVG 图表并验证数据口径。
 
 ### 附录 A：App Router 文件、RSC 与缓存速查
 

@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("be_perf_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -427,6 +427,8 @@ sudo bpftrace -e &#x27;tracepoint:syscalls:sys_enter_openat { @t[tid] = nsecs; }
 <article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 不要过早优化：阿姆达尔定律与定量压测"><div class="lesson-head"><h3 class="lesson-title">第 18 课 <span class="badge badge-core">【核心必学】</span> 不要过早优化：阿姆达尔定律与定量压测</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
 <p>若数据库查询占总耗时 <code>80%</code>，JSON 序列化占 <code>5%</code>，将序列化压缩到 <code>0 ms</code> 也只能让接口快 <strong><code>5%</code></strong>。优化闭环固定 4 步：</p>
 <ol><li>设定明确量化目标（如 P99 从 <code>800ms</code> 降至 <code>150ms</code>）。</li><li>先 Profile 找到占比最大的瓶颈，不靠猜测改代码。</li><li>每次仅改动 1 处（控制变量）。</li><li>同等流量与数据分布下复测，贴出前后对照表（无实测数据的优化视为未验证）。</li></ol>
+<p>不要凭直觉优化，先量化“热点占多少”。阿姆达尔定律：若程序中可并行/可加速部分占比为 p、该部分加速 s 倍，总加速比为 <code>1 / ((1-p) + p/s)</code>。假设一个接口 80% 时间在等待数据库、把数据库从 100ms 优化到 50ms，整体最多提升约 1.67 倍；如果只优化占 5% 的字符串拼接，就算把它降到 0，总时间也只减少 5%。先用 profiler、日志分段、火焰图、SQL 耗时和外部调用统计确认真实热点，再做定量压测。</p>
+<p>压测要固定环境、数据量、并发、预热和版本，记录 p50/p95/p99、吞吐、错误率和资源曲线；对比优化前后用同一负载和同一指标，不要拿不同机器/不同数据量的数字吹成绩。对小优化先做微基准但注意 JIT 预热和测量噪声，对系统优化用端到端基准验证。优化前写下假设和预期收益，优化后证明是否达到；如果收益低于成本就回滚。验收产出是一张热点排序表和优化前后对照；错误做法是“看到循环就改”“加了缓存一定更快”，结果引入复杂度却没有改善用户指标。</p>
 </div></article>
 <article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 经典后端性能加速 6 板斧"><div class="lesson-head"><h3 class="lesson-title">第 19 课 <span class="badge badge-core">【核心必学】</span> 经典后端性能加速 6 板斧</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
 <ol><li><strong>消灭 <code>N+1</code> 查询</strong>：循环 100 次查子表改写为 <code>WHERE id IN (...)</code>、<code>JOIN</code> 或 DataLoader 批量加载。</li><li><strong>批量写 <code>Batch</code></strong>：1 万条写入按 <code>500 条/批</code> 事务提交，减少网络往返与日志刷盘次数。</li><li><strong>瘦身载荷</strong>：避免 <code>SELECT *</code>，按需投影列；公网开启 Brotli/Gzip，内网高频用 Protobuf。</li><li><strong>多级缓存</strong>：本地短缓存 + Redis 承接重复读，配套防击穿与失效策略。</li><li><strong>非核心异步化</strong>：短信、通知、报表丢入消息队列，缩短主链路延迟。</li><li><strong>连接复用</strong>：全面启用 HTTP Keep-Alive 与 DB 连接池，消灭重复握手开销。</li></ol>
@@ -470,6 +472,8 @@ export default function () {
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="core" data-title="第 21 课 防止“优化引入更隐蔽的 Bug”"><div class="lesson-head"><h3 class="lesson-title">第 21 课 <span class="badge badge-core">【核心必学】</span> 防止“优化引入更隐蔽的 Bug”</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
 <ul><li><strong>引入缓存</strong> → 必补脏读、穿透/击穿/雪崩与一致性方案。</li><li><strong>引入异步队列</strong> → 必补丢消息、重复消费幂等与乱序处理。</li><li><strong>引入并发多线程</strong> → 必补竞态条件、死锁与线程安全核验。</li><li>所有性能改动附带<strong>正确性回归验证 + 灰度放量（<code>1% → 10% → 100%</code>）+ 一键回退开关（Feature Flag）</strong>。资金与数据正确性永远优先于毫秒级加速。</li></ul>
 <hr />
+<p>性能优化最容易引入更隐蔽的正确性 Bug。缓存可能返回过期数据或把用户 A 的结果给用户 B；批量合并可能改变顺序、丢异常；异步化可能丢失上下文、重复提交或在事务外写库；连接池/线程池调大可能打爆数据库；锁粒度变化可能造成死锁或竞态。优化前必须有可重复的正确性回归（功能测试、并发测试、幂等/权限断言），每次只改一个变量，先在测试/预发验证，再小流量上线。</p>
+<p>上线时准备回滚开关和指标：错误率、延迟分位、GC、线程池队列、数据库连接、缓存命中、重复写入和业务成功率；灰度观察至少一个完整业务周期。优化提交要写清“改了什么假设、验证了哪些边界、如何回滚”，不要混在功能需求里悄悄上线。对缓存下线、批处理失败、重试风暴、锁超时和时钟变化做故障注入。验收产出是一份优化风险清单和前后对比：性能提升多少、正确性如何证明、最坏情况如何恢复；错误做法是只跑快乐路径基准就全量发布，或把“性能问题”当作可以跳过事务和权限检查的理由。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段五：线上应急响应与无指责复盘（第 22–24 课）</h2></section>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="core" data-title="第 22 课 线上事故 15 分钟黄金止血 Runbook"><div class="lesson-head"><h3 class="lesson-title">第 22 课 <span class="badge badge-core">【核心必学】</span> 线上事故 15 分钟黄金止血 Runbook</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
@@ -500,6 +504,7 @@ export default function () {
 <p>将常用命令浓缩为单页卡片随时检索：</p>
 <ul><li><strong>主机资源</strong>：<code>uptime</code>、<code>free -h</code>、<code>vmstat 1 5</code>、<code>iostat -xz 1 3</code>、<code>df -h</code>、<code>df -i</code>、<code>lsof +L1</code>、<code>dmesg -T</code>。</li><li><strong>语言剖析</strong>：<code>top -Hp</code>、<code>jstack</code> / <code>arthas</code> / <code>async-profiler</code>（Java）、<code>go tool pprof</code>（Go）、<code>py-spy</code>（Python）。</li><li><strong>网络与存储</strong>：<code>ss -s</code>、<code>ss -lnt</code>、<code>tcpdump</code>、<code>EXPLAIN ANALYZE</code>、<code>pg_stat_activity</code>、Redis <code>SLOWLOG GET</code> / <code>--bigkeys</code>。</li><li><strong>应急顺序</strong>：<code>定范围 → 留现场 → 速回滚/降级 → 钉根因 → 复盘补防线</code>。</li></ul>
 <hr />
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/backend-auth-outbox-starter/README.md">backend-auth-outbox-starter</a> 可直接运行。建议动手：采集锁等待、延迟和错误率，沿证据定位一次故障。</blockquote>
 </div></article>
 <section class="stage-banner" id="stage-6"><h2>附录 A：常见故障现象 3 秒速查表</h2></section>
 <div class="table-wrap"><table><thead><tr><th>现象</th><th>第一嫌疑</th><th>首查命令 / 指标</th></tr></thead><tbody><tr><td><strong>容器无故 Exit 137</strong></td><td>cgroup OOM Kill</td><td><code>dmesg -T | grep -i oom</code> / 容器内存上限</td></tr><tr><td><strong>报 <code>No space left</code> 但 <code>df -h</code> 未满</strong></td><td>inode 耗尽或句柄未释放</td><td><code>df -i</code>、<code>lsof +L1</code></td></tr><tr><td><strong>CPU 正常但全线 504</strong></td><td>下游阻塞 / 锁 / 连接池打满</td><td>调用链 Trace + DB 活动锁 + 线程栈</td></tr><tr><td><strong>平均延迟低但用户抱怨卡顿</strong></td><td>长尾 GC / 慢 SQL / 队列排队</td><td><code>P99 / P99.9</code> 与 GC 停顿日志</td></tr></tbody></table></div>
@@ -546,7 +551,7 @@ iostat -xz 1 3</code></pre></div>
 <p>&lt;p&gt;能缩短等待回执的时间，但延迟没有消失。若不是用户允许稍后处理的任务，不能这样标记成功。&lt;/p&gt;</p>
 </div></details>
 </div></article>
-<h3 id="sec-6-714" class="sub-h3">阶梯 1（零基础 → 入门）：用 <code>cProfile</code> 找出最慢的函数</h3>
+<h3 id="sec-6-726" class="sub-h3">阶梯 1（零基础 → 入门）：用 <code>cProfile</code> 找出最慢的函数</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import cProfile, pstats, io
 
 def slow_sum(n):
@@ -563,14 +568,14 @@ s = io.StringIO()
 pstats.Stats(pr, stream=s).sort_stats(&quot;cumulative&quot;).print_stats(5)
 print(&quot;\n&quot;.join(s.getvalue().splitlines()[:10]))</code></pre></div>
 <p>预期：<code>slow_sum</code> 累计耗时排首位。 <strong>验收</strong>：解释 <code>tottime</code> 与 <code>cumtime</code> 的差异，并将 <code>sort_stats</code> 改为 <code>&quot;tottime&quot;</code> 对照结果。</p>
-<h3 id="sec-6-737" class="sub-h3">阶梯 2（入门 → 进阶）：用 <code>tracemalloc</code> 观察内存上涨</h3>
+<h3 id="sec-6-749" class="sub-h3">阶梯 2（入门 → 进阶）：用 <code>tracemalloc</code> 观察内存上涨</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import tracemalloc
 tracemalloc.start()
 a = [bytearray(1024) for _ in range(10_000)]  # 创建约 10MB 存活对象
 cur, peak = tracemalloc.get_traced_memory()
 print(round(cur / 1024 / 1024, 1), &quot;MB current,&quot;, round(peak / 1024 / 1024, 1), &quot;MB peak&quot;)</code></pre></div>
 <p>预期：约 <code>10.4 MB current, 10.4 MB peak</code>（随分配器有微差）。 <strong>验收</strong>：删除 <code>a</code> 并触发 <code>gc.collect()</code> 观察回落，说明内存泄漏与正常缓存曲线的区别。</p>
-<h3 id="sec-6-750" class="sub-h3">阶梯 3（进阶 → 深入）：SQLite 慢 SQL → 索引对照实验</h3>
+<h3 id="sec-6-762" class="sub-h3">阶梯 3（进阶 → 深入）：SQLite 慢 SQL → 索引对照实验</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">python</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-python">import sqlite3, time
 conn = sqlite3.connect(&quot;:memory:&quot;)
 conn.execute(&quot;CREATE TABLE orders(id INTEGER PRIMARY KEY, user_id INTEGER, title TEXT)&quot;)
@@ -585,20 +590,20 @@ conn.execute(&quot;CREATE INDEX idx_orders_user ON orders(user_id)&quot;)
 print(&quot;after: &quot;, conn.execute(&quot;EXPLAIN QUERY PLAN &quot; + q).fetchall())
 t = time.perf_counter(); conn.execute(q).fetchone(); print(round(time.perf_counter() - t, 4), &quot;s&quot;)</code></pre></div>
 <p>预期：建索引前为 <code>SCAN orders</code>，建索引后转为 <code>SEARCH ... USING ... INDEX idx_orders_user</code>，耗时显著缩短。 <strong>验收</strong>：各写出一条“为何全表扫”与“为何索引会失效”的真实案例。</p>
-<h3 id="sec-6-771" class="sub-h3">阶梯 4（深入 → 精通）：提交一份 15 分钟止血 + 无指责复盘</h3>
+<h3 id="sec-6-783" class="sub-h3">阶梯 4（深入 → 精通）：提交一份 15 分钟止血 + 无指责复盘</h3>
 <p>照 6 栏模板填入自己项目的真实数据（缺实测项标 <code>未验证</code>），给出修复前后 P99 对照、时间线与带负责人/日期的 Action Items。</p>
 <hr />
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-779" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-791" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <ol><li>应急顺序：<code>定范围 → 回滚/降级止血 → 留现场（Dump/抓包/日志）→ 重启查根因</code>，避免盲目重启毁灭唯一现场。</li><li>Prometheus 禁放高基数 Label（<code>user_id / order_id</code>）；数据库连接池起点常为 <code>(CPU × 2) + 盘数</code>，多副本须算总连接乘法。</li><li>容器报 <code>Exit 137</code> 多因 cgroup OOM，JVM 使用 <code>-XX:MaxRAMPercentage=60~75</code> 为堆外与 OS 留出安全余量。</li></ol>
-<h3 id="sec-7-784" class="sub-h3">二、新人高频故障与排查顺序</h3>
+<h3 id="sec-7-796" class="sub-h3">二、新人高频故障与排查顺序</h3>
 <blockquote class="callout">⚠️ 典型事故：CPU 飙高直接重启容器导致现场丢失；调大数据库连接池到 500 反而压垮吞吐；<code>df -h</code> 有剩余却写失败未查 <code>df -i</code> 与 <code>lsof +L1</code>。排查顺序：① 摘流保留现场证据（<code>jstack/pprof</code>/GC 日志/<code>dmesg</code>）；② 回滚变更恢复服务；③ 用火焰图和 <code>EXPLAIN ANALYZE</code> 定位根因并做对照压测。</blockquote>
-<h3 id="sec-7-787" class="sub-h3">三、随身工具箱与组合用法</h3>
+<h3 id="sec-7-799" class="sub-h3">三、随身工具箱与组合用法</h3>
 <ul><li><code>async-profiler</code> / <code>arthas</code> / <code>go tool pprof</code> / <code>py-spy</code>（低开销火焰图定位热点）</li><li><strong>OpenTelemetry</strong> + <strong>Grafana</strong> + <strong>Prometheus</strong> + <strong>Loki</strong>（以 <code>trace_id</code> 一键串联指标、日志与瀑布图）</li><li><code>dmesg</code> / <code>iostat -xz</code> / <code>strace</code> / <code>bpftrace</code>（系统调用与 eBPF 低侵入观测）</li></ul>
 <blockquote class="callout"><strong>组合口诀</strong>：平时埋齐 <code>trace_id</code> 与黄金四指标 → 排障遵循「留现场 → 止血 → 定位 → 复盘」→ 调优必附前后压测数据。</blockquote>
-<h3 id="sec-7-795" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-807" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>GC</code></strong></td><td>Garbage Collection</td><td>垃圾回收：自动清理无用内存，太频繁会卡顿</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>SLO</code></strong></td><td>Service Level Objective</td><td>团队内部的稳定性目标（比 SLA 留缓冲）</td></tr><tr><td><strong><code>PID</code></strong></td><td>Process ID</td><td>操作系统给每个正在运行的程序分配的唯一进程编号</td></tr><tr><td><strong><code>QPS</code></strong></td><td>Queries Per Second</td><td>每秒请求/查询数，衡量系统压力</td></tr><tr><td><strong><code>OOM</code></strong></td><td>Out Of Memory</td><td>内存溢出：程序吃光内存被系统强杀</td></tr><tr><td><strong><code>eBPF</code></strong></td><td>Extended Berkeley Packet Filter</td><td>不改内核源码就在 Linux 内核里抓监控/限流</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>JVM</code></strong></td><td>Java Virtual Machine</td><td>Java 虚拟机：把字节码翻译给不同系统运行</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>TSDB</code></strong></td><td>Time-Series Database</td><td>时序数据库：专存监控和传感器这类带时间数据</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>SLI</code></strong></td><td>Service Level Indicator</td><td>衡量稳定性的具体指标（成功率、P99 延迟）</td></tr></tbody></table></div>
-<h3 id="sec-7-815" class="sub-h3">精通级毕业验收项目与交付标准（服务端性能调优、可观测性与线上排障实战：Profiling / GC / 慢 SQL / eBPF / 故障复盘）</h3>
+<h3 id="sec-7-827" class="sub-h3">精通级毕业验收项目与交付标准（服务端性能调优、可观测性与线上排障实战：Profiling / GC / 慢 SQL / eBPF / 故障复盘）</h3>
 <ul><li><strong>综合实战任务</strong>：完成一次分布式故障演练设计（超时、丢包、节点宕机、队列积压）与恢复步骤。核心检验术语：<code>GC</code>、<code>P99</code>、<code>SLO</code>、<code>PID</code>。</li><li><strong>安全与边界红线</strong>：变更与演练先在隔离预发环境验证，保留逃生通道。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>明确量化 SLA/SLO/RPO/RTO 指标并给出可落地的熔断降级参数</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>只画高大上架构图，出事时说不清先看哪条监控、怎么止损回滚</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
   </main>

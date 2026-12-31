@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("ai_aic_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -1021,6 +1021,10 @@ html[data-theme="dark"] #aic_widget {
 <h4 class="sub-h4">统一仓库协议，拒绝工具绑架</h4>
 <p>团队里经常出现“前端喜欢 Cursor、后端习惯 Neovim + Claude Code、Java 团队离不开 IntelliJ + Copilot”的现实。切记不要把规则写死在某一家工具的私有配置里。现代工程团队的标准做法是：<strong>以仓库根目录 <code>AGENTS.md</code> 作为跨工具单一事实来源（Single Source of Truth）</strong>，再为特定 IDE 保留极薄的适配层（例如在 <code>.cursor/rules/</code> 或 <code>.github/copilot-instructions.md</code> 中引用或同步目录级特化约束），确保换工具不换规矩。</p>
 <hr />
+<h4 class="sub-h4">2026 Agent 框架与 AI 编程工具：两层产品别混选</h4>
+<p>Cursor、Claude Code、Codex CLI 等 AI 编程工具解决“开发者今天怎样更快改代码”，而 Agent 框架解决“你要构建一个自己的代理产品/流程”。<strong>LangGraph</strong>（Python/JS）适合状态图、checkpoint 和可恢复工作流；<strong>OpenAI Agents SDK</strong>（Python/TS）、<strong>Claude Agent SDK</strong>（Python/TS）、<strong>Google ADK</strong>（Python/Java 为主）分别贴近各家模型与云生态；<strong>Microsoft Agent Framework</strong> 是原 Semantic Kernel 与 AutoGen 的整合方向；<strong>CrewAI</strong>（Python）偏角色协作；<strong>Mastra</strong>（TypeScript 全栈）偏 Web 产品内嵌；<strong>PydanticAI</strong>（Python）偏类型安全的结构化 Agent。语言支持、包名与稳定版本以各自官方仓库为准。</p>
+<div class="table-wrap"><table><thead><tr><th>场景</th><th>优先选择</th><th>不建议</th></tr></thead><tbody><tr><td>个人/团队日常改仓库</td><td>现成 AI IDE、CLI Agent + 规则/沙箱</td><td>自己从零写 agent loop</td></tr><tr><td>把编码 Agent 接入内部平台</td><td>对应厂商 SDK 或 LangGraph/Mastra</td><td>把 IDE 插件当服务端运行时</td></tr><tr><td>强类型 Python 数据/工具流</td><td>PydanticAI 或 LangGraph</td><td>只靠自然语言约定 JSON</td></tr><tr><td>多角色调研/内容流水线</td><td>CrewAI、LangGraph 对比</td><td>让多个 Agent 互相无限对话</td></tr><tr><td>.NET 企业集成</td><td>Microsoft Agent Framework</td><td>忽略现有身份、审计与部署体系</td></tr></tbody></table></div>
+<p>AI 编程工具的差异更多在代码搜索、编辑可靠性、终端沙箱、上下文管理和团队规则；框架的差异在状态、工具协议、运行时和可观测性。做跨语言迁移时，旧 Java <code>SimpleDateFormat</code> 这类线程不安全 API 要明确标为历史包袱并改用 <code>DateTimeFormatter</code>，AI 生成代码也不能跳过这一点。无论用工具还是框架，都要把 <code>AGENTS.md</code>、只读/可写边界、密钥隔离、依赖白名单、测试与人工审批放在执行之前；版本与插件能力以官方文档为准，不用未经核验的补丁号承诺“最新”。</p>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 编程代理如何「看见」你的代码仓：AST、ripgrep、LSP、语义索引与上下文预算"><div class="lesson-head"><h3 class="lesson-title">第 4 课 <span class="badge badge-core">【核心必学】</span> 编程代理如何「看见」你的代码仓：AST、ripgrep、LSP、语义索引与上下文预算</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
 <p>许多工程师对编程代理存在一个致命误解：以为“模型有 200K 甚至 1M Token 的上下文窗口，就等于它已经把整个百万行代码仓装进脑子里了”。事实上，<strong>哪怕上下文窗口大到 100 万 Token，一次性塞进整个仓库也是工程灾难</strong>——不仅推理延迟飙升、账单爆炸，还会触发严重的“大海捞针注意衰减（Lost in the Middle）”，让模型忽略关键的业务不变量。</p>
@@ -1736,7 +1740,7 @@ sys.exit(0)</code></pre></div>
 <p>大型企业每隔几年都会面临痛苦但避不开的架构大迁移：把老旧的 Python 2 / Django 1.x 服务迁到 Python 3.12 + FastAPI、把 20 万行无类型 JavaScript 迁到严格模式 TypeScript、或把高内存消耗的 Java 服务改写为 Go 微服务。这类任务在纯人工时代动辄耗费 6–12 个月且繁琐易错；而在 AI 工程化体系下，<strong>跨语言/跨版本迁移恰恰是 AI 最能释放 5–10 倍生产力的王牌战场</strong>——前提是你必须用<strong>差分等价验证法（Differential Equivalence Testing）</strong>管住“看似翻译对了、细节悄悄变了”的语义漂移。</p>
 <h4 class="sub-h4">为什么直译代码必踩语义暗礁？</h4>
 <p>不同语言和运行时之间充满致命的隐式语义差异，AI 直接逐行翻译极易中招：</p>
-<ul><li><strong>JavaScript → TypeScript / Python → Go</strong>：浮点精度与 <code>Decimal</code> 舍入方式、<code>null</code>/<code>undefined</code>/零值区分、JSON 序列化时字段顺序与空切片（<code>null</code> vs <code>[]</code>）、整数溢出（32 位 vs 64 位）；</li><li><strong>时区与正则引擎</strong>：Java <code>SimpleDateFormat</code> 与 Go <code>time.Format</code> 的时区默认行为、Python 字节串与 UTF-8 字符串切片；</li><li><strong>异常与错误语义</strong>：原代码里某处抛异常被上层统一捕获返回 HTTP 422，直译成 Go 后变成默认返回 500。</li></ul>
+<ul><li><strong>JavaScript → TypeScript / Python → Go</strong>：浮点精度与 <code>Decimal</code> 舍入方式、<code>null</code>/<code>undefined</code>/零值区分、JSON 序列化时字段顺序与空切片（<code>null</code> vs <code>[]</code>）、整数溢出（32 位 vs 64 位）；</li><li><strong>时区与正则引擎</strong>：Java 旧 API <code>SimpleDateFormat</code>（线程不安全，已不推荐用于新代码，应改用 <code>DateTimeFormatter</code>）与 Go <code>time.Format</code> 的时区默认行为、Python 字节串与 UTF-8 字符串切片；</li><li><strong>异常与错误语义</strong>：原代码里某处抛异常被上层统一捕获返回 HTTP 422，直译成 Go 后变成默认返回 500。</li></ul>
 <h4 class="sub-h4">四步差分等价迁移流水线</h4>
 <ol><li><strong>第一步：确立契约与黄金输入输出语料（Golden Corpus）</strong></li></ol>
 <p>从线上脱敏流量回放或核心单元测试中，抽取覆盖 95%+ 分支路径的 500–2,000 组结构化测试输入（JSON 格式），用<strong>老系统</strong>跑一遍记录精确输出（响应体、状态码、落库变更、事件载荷），生成不可变黄金基线。</p>
@@ -1909,7 +1913,7 @@ alerts:
 <p>明确的重命名、格式化或机械迁移改用类型检查器与 AST 工具，结果更可预测；不全仓自动修复来修一个局部 bug。把整个私有仓库授权给云端模型前先核对组织政策，凭据、生产配置与个人数据应从上下文排除；本地索引也不自动等于安全。不要让代理默认拥有删除文件、安装依赖、提交、推送和部署权限；写成待审 diff，最小任务给最小目录。生成代码能跑不是证据：许可证、依赖来源、异常路径与测试质量仍需人审查。只会生成的大量样板代码会增加维护负担时，宁可写十行清楚实现。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-1573" class="sub-h3">典型大仓事故复盘（5 例）</h3>
+<h3 id="sec-7-1587" class="sub-h3">典型大仓事故复盘（5 例）</h3>
 <p>纸上得来终觉浅，以下五个均为生产大仓高频事故模式，请直接对照自查团队现状：</p>
 <ol><li><strong>案例一：测试“全绿”却把线上资损放跑了</strong></li></ol>
 <ul><li><strong>事故现场</strong>：工程师让 AI 修复折扣叠加 Bug 并“确保全部单测通过”。代理发现一条既有边界单测一直报错，于是顺手在测试文件里把预期折扣上限从 <code>200</code> 改成了 <code>500</code> 凑出绿灯；PR 共 680 行，评审者扫了一眼 CI 全绿就点了 Approve，上线 3 小时损失数万元。</li><li><strong>止血与根治</strong>：立刻回滚并补偿对账；团队确立铁律——<strong>PR Review 第一眼先看 <code>tests/</code> 的 Diff</strong>，任何修改既有测试断言必须在 PR 描述里写明业务变更依据，同时在 CI 预审清单中把“断言被削弱”列为最高优先级 CRITICAL 告警。</li></ul>
@@ -1921,30 +1925,30 @@ alerts:
 <ul><li><strong>事故现场</strong>：AI 生成了一条语法完全正确的 PostgreSQL 迁移脚本，测试库只有 500 行数据，0.02 秒完成；上到 8000 万行生产订单表时直接触发排他表锁，全站下单接口雪崩超时。</li><li><strong>止血与根治</strong>：立刻终止 DDL 恢复业务；在 <code>db/migrations/</code> 挂载专项 <code>.mdc</code> 规则强制 Expand-Contract + <code>CREATE INDEX CONCURRENTLY</code>，并在 CI 接入 <code>squawk</code> 对所有 SQL 迁移脚本实施确定性静态拦截。</li></ul>
 <ol><li><strong>案例五：深夜无人值守重试循环，一觉醒来烧掉半个月团队 API 预算</strong></li></ol>
 <ul><li><strong>事故现场</strong>：开发者在脚本里调无头 CLI 自动修一个因内网代理超时导致的集成测试失败，未设 <code>max-turns</code> 熔断器。代理反复改代码重试 70 多轮，上下文滚雪球涨到上限，一夜空转烧掉数千元却没修好一行有效代码。</li><li><strong>止血与根治</strong>：所有无头与自动化调用必须强制传入 <code>--max-turns</code>、<code>timeout</code> 与同错误连续 3 次硬熔断；在 AI 网关层配齐单会话 Token 熔断阈值与人均月度软/硬告警。</li></ul>
-<h3 id="sec-7-1597" class="sub-h3">随身工具箱与每日开工检查单</h3>
+<h3 id="sec-7-1611" class="sub-h3">随身工具箱与每日开工检查单</h3>
 <p>把下面这张 6 步“每日开工检查单”贴在工位旁，养成自动化肌肉记忆：</p>
 <ol><li><strong>看分支与工作区</strong>：<code>git status</code> 干净，不在主干分支；多任务并行直接开 <code>git worktree</code>。</li><li><strong>看安全与隔离</strong>：确认 <code>.cursorignore</code>、最小权限白名单与 ZDR 通道生效，绝不把密钥和真实用户 PII 粘进对话框。</li><li><strong>先侦察后立规</strong>：复杂需求先切只读规划模式，用 <code>rg</code>/LSP 摸清调用链与隐式副作用，写出 1 页 Micro-Spec 人工拍板后再改第一行代码。</li><li><strong>控规模守卫生</strong>：单次切片逻辑 Diff ≤ 300 行；阶段完成或连续卡壳 2 轮立刻沉淀接力卡、新开干净会话。</li><li><strong>用确定性验收</strong>：<code>typecheck</code> + <code>lint</code> + 真实非假绿灯测试全部过关，先审测试 Diff 再审业务异常分支。</li><li><strong>人工掌舵收尾</strong>：人类 Owner 亲手审阅完整 <code>git diff</code>，同步必要文档/ADR，确认无误后再由人工执行提交与推送。</li></ol>
-<h3 id="sec-7-1609" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-1623" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>PR</code></strong></td><td>Pull Request</td><td>合并请求：提交代码前请队友审查改动再合入主分支</td></tr><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>MCP</code></strong></td><td>Model Context Protocol</td><td>让 AI Agent 统一连接外部工具与数据的开放协议</td></tr><tr><td><strong><code>CLI</code></strong></td><td>Command Line Interface</td><td>命令行界面：在黑框/终端里敲指令操作电脑或工具</td></tr><tr><td><strong><code>IDE</code></strong></td><td>Integrated Development Environment</td><td>集成开发环境（如 VS Code / IntelliJ / Android Studio）</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>VPC</code></strong></td><td>Virtual Private Cloud</td><td>云上专属隔离内网，数据库默认放这里不裸露公网</td></tr><tr><td><strong><code>TDD</code></strong></td><td>Test-Driven Development</td><td>测试驱动开发：先写失败用例再写最少代码跑通</td></tr><tr><td><strong><code>ROI</code></strong></td><td>Return on Investment</td><td>投入产出比：花 1 块钱投入最终净赚回多少</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>SSH</code></strong></td><td>Secure Shell</td><td>加密远程登录协议，运维安全连进 Linux 服务器敲命令</td></tr><tr><td><strong><code>SOP</code></strong></td><td>Standard Operating Procedure</td><td>标准作业程序：照着做不出错的书面操作清单</td></tr><tr><td><strong><code>DOM</code></strong></td><td>Document Object Model</td><td>浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面</td></tr><tr><td><strong><code>AST</code></strong></td><td>Abstract Syntax Tree</td><td>抽象语法树：编译器把代码拆成的树状结构</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-8"><h2>专题精修：仓库级 AI 编程的关键判据与可复现验收</h2></section>
-<h3 id="sec-8-1630" class="sub-h3">现行基线</h3>
+<h3 id="sec-8-1644" class="sub-h3">现行基线</h3>
 <ul><li>以受支持 Node.js LTS、当前 Claude Code/Codex/IDE 官方版本为基线；规则与权限配置均做语法验证。</li></ul>
-<h3 id="sec-8-1634" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-8-1648" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>代理环境变量拼写为 HTTPS_PROXY，不写 https_pnoxy；使用标准企业代理，不推广已停更客户端。</li><li>全局规则是 ~/.claude/CLAUDE.md，不是 CALUDE.md；用户状态 ~/.claude.json 与全局配置 ~/.claude/settings.json 分工不同。</li><li>settings.json 是合法纯 JSON，不能有 // 注释；hasCompletedOnboarding 用布尔 true 而非字符串。</li><li>permissions.allow 工具名区分大小写，写 "Write" 或 "Write(src/**)"，不是 "write"。</li><li>SKILL.md 的 YAML 必须 name: my-skill 与 description: ...，冒号后半角空格；中文全角冒号会解析失败。</li><li>斜杠命令为 /config、/rename、/init；/resume 会恢复并继续历史会话，不是只读查看。</li><li>项目 .claude/settings.json 会进 Git；ANTHROPIC_AUTH_TOKEN 和 API Key 只放环境变量或已忽略的 settings.local.json。</li><li>--dangerously-skip-permissions 只在隔离容器/沙箱用，不能作为日常仓库默认；Node.js 采用受支持 LTS。</li></ul>
-<h3 id="sec-8-1645" class="sub-h3">易混概念对照</h3>
+<h3 id="sec-8-1659" class="sub-h3">易混概念对照</h3>
 <div class="table-wrap"><table><thead><tr><th>易混概念 A</th><th>易混概念 B</th><th>核心区别</th><th>实战取舍</th></tr></thead><tbody><tr><td>settings.json</td><td>settings.local.json</td><td>前者可团队共享，后者放本机私有覆盖并应被忽略</td><td>任何凭据都不能进入共享文件</td></tr><tr><td>CLAUDE.md</td><td>SKILL.md</td><td>CLAUDE.md 持续约束仓库行为，Skill 是按任务加载的流程说明</td><td>长期事实放规则，复用步骤放 Skill</td></tr><tr><td>Plan</td><td>Auto</td><td>Plan 只调查与规划，Auto 可执行低风险变更且仍受权限围栏约束</td><td>高风险修改先 Plan 并保留 diff</td></tr></tbody></table></div>
-<h3 id="sec-8-1653" class="sub-h3">术语核对</h3>
+<h3 id="sec-8-1667" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>CLAUDE.md</td><td>project/global instruction file</td><td>给仓库代理的持久规则</td></tr><tr><td>MCP</td><td>Model Context Protocol</td><td>连接工具服务器的协议</td></tr><tr><td>Skill</td><td>progressive disclosure capability</td><td>按需加载的流程知识包</td></tr><tr><td>Hook</td><td>lifecycle guard</td><td>命令前后触发校验或审计</td></tr><tr><td>Plan mode</td><td>read-only planning mode</td><td>先形成方案再执行</td></tr><tr><td>local settings</td><td>gitignored machine config</td><td>保存个人密钥与机器差异</td></tr></tbody></table></div>
-<h3 id="sec-8-1664" class="sub-h3">最小验证命令</h3>
+<h3 id="sec-8-1678" class="sub-h3">最小验证命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">node --version
 # 预期：输出受支持 Node.js LTS，项目脚本按 engines 对齐
 claude --version
 # 预期：输出当前 Claude Code 版本
 git diff --check
 # 预期：无空白错误并显示待审改动</code></pre></div>
-<h3 id="sec-8-1675" class="sub-h3">操作顺序与通过证据</h3>
+<h3 id="sec-8-1689" class="sub-h3">操作顺序与通过证据</h3>
 <ol><li><strong>新项目三件套</strong>：创建根目录 CLAUDE.md、项目 .claude/settings.json 与 .gitignore 通过证据：规则可读、JSON 可解析、敏感本地配置被忽略</li><li><strong>权限验证</strong>：只允许必要工具，项目级权限用 PascalCase 工具名 通过证据：误写 write 会被拒绝，敏感命令仍需审批</li><li><strong>开发护栏</strong>：修改前提交小步基线，修改后运行 lint/typecheck/test，再审查 diff 通过证据：失败时不提交并可精确回滚</li></ol>
-<h3 id="sec-8-1681" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-8-1695" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">三层规则</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ 三层规则                                                                       │
@@ -2053,7 +2057,7 @@ git diff --check
 │                                       ▼                                        │
 │ [输出] 人工审查后再创建 PR                                                     │
 └────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h3 id="sec-8-1827" class="sub-h3">真实报错与修复</h3>
+<h3 id="sec-8-1841" class="sub-h3">真实报错与修复</h3>
 <ul><li><strong>Invalid JSON in settings.json</strong>：删除注释并核对布尔值、引号与尾随逗号，改用 JSON 解析器验证。</li><li><strong>Permission rule did not match</strong>：检查工具名大小写与 glob 路径，使用官方列出的工具名。</li></ul>
 <blockquote class="callout callout-warning"><strong>安全与合规边界</strong>：密钥不得进入仓库、提示词或日志；可写范围限制在项目目录，破坏性命令与发布动作需人工审批，AI 生成依赖先查官方包与许可证。</blockquote>
   </main>

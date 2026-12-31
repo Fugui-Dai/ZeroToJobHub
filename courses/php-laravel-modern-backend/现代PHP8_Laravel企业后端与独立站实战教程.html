@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("php_lrv_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -282,6 +282,9 @@ html:not([data-theme]) .php_lab{--php_bg:#faf7ff;--php_card:#ffffff;--php_text:#
 <p>Fiber 提供协作式并发基础：Fiber 可以在代码中挂起与恢复，但它不会自动把所有 I/O 变成异步，也没有像事件循环那样替程序调度网络请求。理解 Fiber 的价值在于看懂 Swoole、ReactPHP、AMPHP、Octane 等库如何构建并发模型，而不是把任意同步代码包进 Fiber 就得到异步性能。遇到 CPU 密集任务仍应交给独立进程或队列。</p>
 <p><strong>本课验收</strong>：写一个带 <code>declare(strict_types=1)</code> 的状态枚举与 <code>match</code> 映射，再写一个构造时校验的只读值对象；列出类型系统能防什么、不能防什么。口诀：<strong>类型提前报错，枚举消灭魔法串，Fiber 是基础不是魔法。</strong></p>
 <blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>PhpStorm</strong> 或 <strong>VS Code（Intelephense 扩展）</strong>，<strong>勿用系统记事本编写代码</strong>。</blockquote>
+<h4 class="sub-h4">2026 PHP / Laravel 基线：8.4–8.5 与 Laravel 12–13</h4>
+<p>2026 年新项目的 PHP 主线看 <strong>PHP 8.4 / 8.5</strong>，框架主线看 <strong>Laravel 12 / 13</strong>；具体补丁版本、PHP 扩展兼容和 Laravel 小版本支持窗口以 php.net 与 laravel.com 官方发布说明为准。还在 PHP 8.1/8.2 或更早版本的老项目，先核对官方安全支持状态和 Composer 依赖约束，再按测试、部署、回滚三步升级，不能直接在生产把 <code>composer update</code> 当成迁移。</p>
+<p>PHP 8.4/8.5 项目要同时检查类型、属性、错误处理和扩展：<code>declare(strict_types=1)</code>、枚举、只读属性与新的标准库行为都可能影响第三方包；Laravel 12/13 则要对齐 PHP 最低版本、Symfony 组件、队列、Octane/FrankenPHP 与数据库迁移。建议用 <code>composer validate</code>、<code>composer audit</code>、<code>php -v</code>、<code>php artisan test</code> 和一次从干净镜像构建作为验收；生产保留 PHP-FPM/Nginx 或 Octane 的兼容配置，不能只在一台开发机升级。部署前把配置缓存、迁移、队列 Worker 和回滚顺序演练一遍，版本基线才算落地。</p>
 </div></article>
 <article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 Composer 与 PSR-4：自动加载和版本锁是工程地基"><div class="lesson-head"><h3 class="lesson-title">第 2 课 <span class="badge badge-core">【零基础必修】</span> Composer 与 PSR-4：自动加载和版本锁是工程地基</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
 <p>Composer 管理 PHP 依赖，<code>composer.json</code> 声明包与脚本，<code>composer.lock</code> 锁定实际版本。部署时用 <code>composer install --no-dev</code> 之类命令按锁文件安装，不要在生产执行 <code>composer update</code> 临时碰运气；更新依赖应在开发或 CI 完成，检查变更说明、PHP 版本约束与安全公告。Composer 脚本能执行代码，生产可按环境禁用不必要脚本并采用可信镜像。</p>
@@ -520,33 +523,33 @@ html:not([data-theme]) .php_lab{--php_bg:#faf7ff;--php_card:#ffffff;--php_text:#
 <p>从路由表开始，用调试器逐步跟踪一个创建订单的请求：容器如何解析控制器、Form Request 在哪里验证、中间件何时运行、事务在哪提交、响应如何映射。每经过一层都记下输入和失败出口，再把验证、授权、幂等放进不同失败用例，观察状态码与数据库行数。学习队列时不要只看任务进入表，要终止再重启 worker，核对重复投递与重试退避；学习 Eloquent 时打开 SQL 记录检查 N+1，而非只背关联方法。假学习是能说“用了 MVC”却把业务塞满控制器；练习应以“一次重复回调最终只有一条流水”为证据，保留日志关联号、查询计数与回滚结果。</p>
 </div></article>
 <section class="stage-banner" id="stage-7"><h2>实战要点与随身工具箱</h2></section>
-<h3 id="sec-7-434" class="sub-h3">一、核心实战 3 条关键要点</h3>
+<h3 id="sec-7-440" class="sub-h3">一、核心实战 3 条关键要点</h3>
 <p>把 Laravel 项目当“边界系统”而不是单体代码仓库：输入用 FormRequest，授权用 Policy，输出用 Resource，事务在 Service/Action，异步副作用进队列/outbox。这样无论入口来自 Blade、API、队列还是 Webhook，都遵守同一套安全与一致性规则，而不是每个 Controller 各自造轮子。</p>
 <p>上线前固定检查四个版本：PHP/扩展、Composer 锁、Laravel 配置缓存、数据库迁移。FPM 与 Octane、Web 与 Worker 的行为差异要分别做烟雾测试；任何“本机可以”都不能替代目标运行时的验证。</p>
 <p>遇到慢或坏数据，先保留证据：请求 ID、慢 SQL、队列 job、Webhook 原始哈希、发布版本。不要直接 <code>optimize:clear</code>、全量重启或清 Redis 当作排障；这些动作会丢掉定位线索并可能造成雪崩。</p>
-<h3 id="sec-7-442" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
+<h3 id="sec-7-448" class="sub-h3">二、新人最常「交学费」常见问题与排查顺序</h3>
 <p>翻车一：为省事关闭 CSRF 或对所有输入用 <code>{!! !!}</code>，上线被 XSS/CSRF 攻击；先恢复入口防护和输出转义，再补安全测试。翻车二：队列重试导致重复邮件/扣款；用业务幂等键和唯一约束止血。翻车三：Octane 下把用户上下文放单例，导致用户串号；立刻回滚到隔离版本并审计污染范围。翻车四：迁移生产锁表或删除旧列后旧实例 500；停止发布、恢复兼容结构/回滚代码，按扩展—迁移—收缩重来。</p>
 <p>标准排查顺序：① 确认影响范围、请求时间线与最近变更；② 关闭危险写入或摘除故障实例；③ 先修安全/数据一致性，再优化性能；④ 用日志、数据库和队列证据确认修复；⑤ 补回归测试、监控和发布门禁。</p>
-<h3 id="sec-7-448" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
+<h3 id="sec-7-454" class="sub-h3">三、随身工具箱与老手组合口诀</h3>
 <p>工具箱：<code>php -v</code>/<code>php -m</code> 与 <code>composer check-platform-reqs</code>；<code>php artisan route:list</code>、<code>migrate:status</code>、<code>queue:failed</code>；Laravel Horizon、Telescope（仅开发/受控）、Sentry/OpenTelemetry；数据库慢日志与 <code>EXPLAIN</code>；Nginx/FPM slowlog；Docker 多阶段构建与依赖扫描。</p>
 <p>组合口诀：<strong>入口先验证，授权到资源；事务包本地，消息要幂等；FPM 看进程，Octane 看状态；发布向前兼容，回滚先保数据。</strong></p>
-<h3 id="sec-7-455" class="sub-h3">零基础常见名词与缩写速查表</h3>
+<h3 id="sec-7-461" class="sub-h3">零基础常见名词与缩写速查表</h3>
 <div class="table-wrap"><table><thead><tr><th>名词 / 缩写</th><th>英文全称 / 原名</th><th>大白话是什么意思</th></tr></thead><tbody><tr><td><strong><code>API</code></strong></td><td>Application Programming Interface</td><td>应用程序接口：软件之间“按约定点菜传话”的入口</td></tr><tr><td><strong><code>HTTP</code></strong></td><td>HyperText Transfer Protocol</td><td>网页明文传输协议，浏览器和服务器沟通的基础规则</td></tr><tr><td><strong><code>CSRF</code></strong></td><td>Cross-Site Request Forgery</td><td>跨站请求伪造：坏网站借已登录浏览器偷发请求</td></tr><tr><td><strong><code>SPA</code></strong></td><td>Single Page Application</td><td>单页应用：点菜单不整页刷新，只换局部内容</td></tr><tr><td><strong><code>XSS</code></strong></td><td>Cross-Site Scripting</td><td>跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作</td></tr><tr><td><strong><code>TTL</code></strong></td><td>Time To Live</td><td>生存时间：网络包最多跳多少次，或缓存多久自动过期</td></tr><tr><td><strong><code>JSON</code></strong></td><td>JavaScript Object Notation</td><td>最常用的轻量数据格式，键值对写法，人机易读</td></tr><tr><td><strong><code>CDN</code></strong></td><td>Content Delivery Network</td><td>内容分发网络：把静态资源缓存到离用户最近的节点加速</td></tr><tr><td><strong><code>TLS</code></strong></td><td>Transport Layer Security</td><td>传输层安全加密协议，给网络连接上锁（SSL 的现代版）</td></tr><tr><td><strong><code>SVG</code></strong></td><td>Scalable Vector Graphics</td><td>矢量图格式：无限放大不模糊，适合图标 Logo</td></tr><tr><td><strong><code>P99</code></strong></td><td>99th Percentile Latency</td><td>99% 的请求都比它快，专门抓最慢 1% 长尾延迟</td></tr><tr><td><strong><code>ORM</code></strong></td><td>Object-Relational Mapping</td><td>对象关系映射：用代码对象操作数据库少手写 SQL</td></tr><tr><td><strong><code>DNS</code></strong></td><td>Domain Name System</td><td>域名系统（互联网电话本）：把网址翻译成 IP 地址</td></tr><tr><td><strong><code>SSRF</code></strong></td><td>Server-Side Request Forgery</td><td>服务端请求伪造：诱骗服务器访问自己内网地址</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-8"><h2>专题精修：PHP / Laravel的关键判据与可复现验收</h2></section>
-<h3 id="sec-8-476" class="sub-h3">现行基线</h3>
+<h3 id="sec-8-482" class="sub-h3">现行基线</h3>
 <ul><li>使用官方当前受支持的 PHP 与 Laravel 版本、Composer 锁文件和框架官方升级指南；生产关闭调试输出。</li></ul>
-<h3 id="sec-8-480" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-8-486" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>不要把 .env、APP_KEY、数据库密码提交到仓库。</li><li>不要把用户输入直接拼进 SQL、模板或文件路径。</li><li>Laravel 新项目使用官方约定与 Composer 自动加载，不复制旧版框架示例。</li></ul>
-<h3 id="sec-8-486" class="sub-h3">术语核对</h3>
+<h3 id="sec-8-492" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>PSR</td><td>PHP Standards Recommendations</td><td>PHP 标准建议</td></tr><tr><td>Composer</td><td>Composer Package Manager</td><td>Composer 包管理工具</td></tr><tr><td>ORM</td><td>Object-Relational Mapping</td><td>对象关系映射</td></tr><tr><td>MVC</td><td>Model-View-Controller</td><td>模型-视图-控制器</td></tr><tr><td>CSRF</td><td>Cross-Site Request Forgery</td><td>跨站请求伪造</td></tr><tr><td>CSP</td><td>Content Security Policy</td><td>内容安全策略</td></tr></tbody></table></div>
-<h3 id="sec-8-497" class="sub-h3">最小验证命令</h3>
+<h3 id="sec-8-503" class="sub-h3">最小验证命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">php -v
 # 预期：输出当前受支持的 PHP 版本
 composer validate
 # 预期：composer.json 校验通过
 php artisan test
 # 预期：Laravel 测试通过并显示摘要</code></pre></div>
-<h3 id="sec-8-508" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-8-514" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">HTTP 生命周期</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ HTTP 生命周期                                                                  │

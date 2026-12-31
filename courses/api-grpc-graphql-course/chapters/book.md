@@ -28,12 +28,16 @@
 
 ```text
 浏览器 / App / 第三方开发者
-  ├─ 普通读写与缓存 ────► REST / JSON (HTTP/1.1, 2, 3) ──┐
-  ├─ AI 流式/通知 ──────► SSE (text/event-stream) ──────┼─► API 网关 / BFF (鉴权/限流/CORS/审计)
-  ├─ 聊天/协同实时 ─────► WebSocket (wss://) ───────────┤           │
-  └─ 复杂多端聚合 ──────► GraphQL (/graphql) ───────────┘           │ 内网专线 (HTTP/2 + mTLS)
-                                                                    ▼
-                                                            gRPC / Protobuf 微服务集群
+  ├─ 普通读写与缓存 ──► REST / JSON (HTTP/1.1, 2, 3)
+  ├─ AI 流式 / 通知 ──► SSE (text/event-stream)
+  ├─ 聊天 / 协同实时 ─► WebSocket (wss://)
+  └─ 复杂多端聚合 ────► GraphQL (/graphql)
+                             │
+                             ▼
+            API 网关 / BFF (鉴权 / 限流 / CORS / 审计)
+                             │ 内网专线 (HTTP/2 + mTLS)
+                             ▼
+                gRPC / Protobuf 微服务集群
 ```
 
 **五种通信协议决策矩阵**：
@@ -85,13 +89,14 @@ REST 接口好比超市货架与收银小票：路径用清晰复数名词定位
 用户进地铁弱网点“确认付款”，手机超时后自动或手动重发。无幂等保护就会扣款两次；幂等键相当于为每笔意图贴上唯一快递单号（UUID），服务端查到相同单号已处理，直接返回初次成功回执，拒绝重复产生副作用。
 
 ```text
-客户端 ── POST /v1/payments + Idempotency-Key: k1 (hash=H1) ──► 服务端
-                                                                  ├─ 事务 INSERT (user_id, k1, hash=H1, PROCESSING)
-                                                                  │   ├─ 成功 → 执行扣款 → 更新 SUCCEEDED + 保存响应快照 → 返 201
-                                                                  │   └─ 唯一键冲突 → 查已有记录:
-                                                                  │        ├─ hash != H1 → 返 422/409 (Key 被错复用到不同参数!)
-                                                                  │        ├─ PROCESSING → 返 409 (并发处理中，稍后重试)
-                                                                  │        └─ SUCCEEDED  → 原样返回首次保存的响应快照!
+客户端 ── POST /v1/payments + Idempotency-Key: k1 (hash=H1) ──► 服务
+  端
+├─ 事务 INSERT (user_id, k1, hash=H1, PROCESSING)
+│ ├─ 成功 → 执行扣款 → 更新 SUCCEEDED + 保存响应快照 → 返 201
+│ └─ 唯一键冲突 → 查已有记录:
+│ ├─ hash != H1 → 返 422/409 (Key 被错复用到不同参数!)
+│ ├─ PROCESSING → 返 409 (并发处理中，稍后重试)
+│ └─ SUCCEEDED → 原样返回首次保存的响应快照!
 ```
 
 **PostgreSQL 幂等记录表最小 DDL**：
@@ -606,8 +611,10 @@ proxy_set_header X-User-Roles "";
 
 ```lua
 -- KEYS[1]: 限流键（如 rl:tenant:42:create_order）
--- ARGV[1]: 时间窗口毫秒数，ARGV[2]: 窗口允许最大请求数，ARGV[3]: 当前毫秒时间戳，ARGV[4]: 唯一成员 ID
-redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, tonumber(ARGV[3]) - tonumber(ARGV[1]))
+-- ARGV[1]: 时间窗口毫秒数，ARGV[2]: 窗口允许最大请求数，ARGV[3]: 当
+  前毫秒时间戳，ARGV[4]: 唯一成员 ID
+redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, tonumber(ARGV[3]) - tonum
+  ber(ARGV[1]))
 local current = redis.call('ZCARD', KEYS[1])
 if current >= tonumber(ARGV[2]) then
     return 0  -- 触发限流：网关返回 429 + Retry-After

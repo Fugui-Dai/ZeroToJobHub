@@ -94,6 +94,20 @@
 
 ---
 
+#### 2026 Agent 框架与 AI 编程工具：两层产品别混选
+
+Cursor、Claude Code、Codex CLI 等 AI 编程工具解决“开发者今天怎样更快改代码”，而 Agent 框架解决“你要构建一个自己的代理产品/流程”。**LangGraph**（Python/JS）适合状态图、checkpoint 和可恢复工作流；**OpenAI Agents SDK**（Python/TS）、**Claude Agent SDK**（Python/TS）、**Google ADK**（Python/Java 为主）分别贴近各家模型与云生态；**Microsoft Agent Framework** 是原 Semantic Kernel 与 AutoGen 的整合方向；**CrewAI**（Python）偏角色协作；**Mastra**（TypeScript 全栈）偏 Web 产品内嵌；**PydanticAI**（Python）偏类型安全的结构化 Agent。语言支持、包名与稳定版本以各自官方仓库为准。
+
+| 场景 | 优先选择 | 不建议 |
+|---|---|---|
+| 个人/团队日常改仓库 | 现成 AI IDE、CLI Agent + 规则/沙箱 | 自己从零写 agent loop |
+| 把编码 Agent 接入内部平台 | 对应厂商 SDK 或 LangGraph/Mastra | 把 IDE 插件当服务端运行时 |
+| 强类型 Python 数据/工具流 | PydanticAI 或 LangGraph | 只靠自然语言约定 JSON |
+| 多角色调研/内容流水线 | CrewAI、LangGraph 对比 | 让多个 Agent 互相无限对话 |
+| .NET 企业集成 | Microsoft Agent Framework | 忽略现有身份、审计与部署体系 |
+
+AI 编程工具的差异更多在代码搜索、编辑可靠性、终端沙箱、上下文管理和团队规则；框架的差异在状态、工具协议、运行时和可观测性。做跨语言迁移时，旧 Java `SimpleDateFormat` 这类线程不安全 API 要明确标为历史包袱并改用 `DateTimeFormatter`，AI 生成代码也不能跳过这一点。无论用工具还是框架，都要把 `AGENTS.md`、只读/可写边界、密钥隔离、依赖白名单、测试与人工审批放在执行之前；版本与插件能力以官方文档为准，不用未经核验的补丁号承诺“最新”。
+
 ### 第 4 课 `【核心必学】` 编程代理如何「看见」你的代码仓：AST、ripgrep、LSP、语义索引与上下文预算
 
 许多工程师对编程代理存在一个致命误解：以为“模型有 200K 甚至 1M Token 的上下文窗口，就等于它已经把整个百万行代码仓装进脑子里了”。事实上，**哪怕上下文窗口大到 100 万 Token，一次性塞进整个仓库也是工程灾难**——不仅推理延迟飙升、账单爆炸，还会触发严重的“大海捞针注意衰减（Lost in the Middle）”，让模型忽略关键的业务不变量。
@@ -1244,7 +1258,7 @@ AI 重复造轮子，80% 是因为它不知道仓里已经有现成轮子。只�
 
 不同语言和运行时之间充满致命的隐式语义差异，AI 直接逐行翻译极易中招：
 - **JavaScript → TypeScript / Python → Go**：浮点精度与 `Decimal` 舍入方式、`null`/`undefined`/零值区分、JSON 序列化时字段顺序与空切片（`null` vs `[]`）、整数溢出（32 位 vs 64 位）；
-- **时区与正则引擎**：Java `SimpleDateFormat` 与 Go `time.Format` 的时区默认行为、Python 字节串与 UTF-8 字符串切片；
+- **时区与正则引擎**：Java 旧 API `SimpleDateFormat`（线程不安全，已不推荐用于新代码，应改用 `DateTimeFormatter`）与 Go `time.Format` 的时区默认行为、Python 字节串与 UTF-8 字符串切片；
 - **异常与错误语义**：原代码里某处抛异常被上层统一捕获返回 HTTP 422，直译成 Go 后变成默认返回 500。
 
 #### 四步差分等价迁移流水线

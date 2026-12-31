@@ -21,15 +21,16 @@
 
 ```text
 [ESP32 传感器] --- TLS 8883 / mTLS ---> +-----------------------+
-[PLC / 网关]   --- TLS 8883 ----------> |  Broker (EMQX/Mosq.)  | ---> [Wireshark 排障 / $SYS 监控]
+[PLC / 网关] --- TLS 8883 ----------> | Broker (EMQX/Mosq.) | ---> [
+  Wireshark 排障 / $SYS 监控]
 [Android App]  --- TLS 8883 ----------> |  认证 + ACL + 会话存储 |
 [Web 看板]     --- WSS 8084 ----------> +-----------+-----------+
                                                     |
                                   $share/writers/iot/+/telemetry
                                                     v
-                                  +-----------------+-----------------+
-                                  | Python Worker 1 | Worker 2 | ...  | ---> [时序库 / Kafka / 告警]
-                                  +-----------------------------------+
++-----------------+-----------------+
+| Python Worker 1 | Worker 2 | ... | ---> [时序库 / Kafka / 告警]
++-----------------------------------+
 ```
 
 | 工具 / 组件 | 定位 | 典型用途 |
@@ -764,11 +765,13 @@ Broker 端同步开启连接速率限制（EMQX Listener `max_conn_rate` / Mosqu
 #### 企业级 IoT 云平台参考架构
 
 ```text
-[海量设备层]                [接入与安全层]                  [消息与流处理层]               [存储与业务应用层]
-ESP32/4G 网关 ──MQTTS 8883─► LB / TLS 终结 ──► EMQX 集群 ──► 规则引擎 SQL / Kafka ──批量──► TDengine / TimescaleDB
- (一机一密/mTLS)             (PROXY Protocol)  (认证/ACL/限流)     ├── 异常告警防抖         ├── ThingsBoard / Web 看板
-                                                                  ├── 设备影子 / 控端 ACK  ├── 关系库 (PG 台账/租户)
-                                                                  └── 监控 (Prometheus)    └── 签名差分 OTA 服务 (HTTPS)
+[海量设备层] [接入与安全层] [消息与流处理层] [存储与业务应用层]
+ESP32/4G 网关 ──MQTTS 8883─► LB / TLS 终结 ──► EMQX 集群 ──► 规则引
+  擎 SQL / Kafka ──批量──► TDengine / TimescaleDB
+(一机一密/mTLS) (PROXY Protocol) (认证/ACL/限流) ├── 异常告警防抖 ├
+  ── ThingsBoard / Web 看板
+├── 设备影子 / 控端 ACK ├── 关系库 (PG 台账/租户)
+└── 监控 (Prometheus) └── 签名差分 OTA 服务 (HTTPS)
 ```
 
 #### 核心术语速查表
@@ -1007,9 +1010,10 @@ WHERE
 ThingsBoard 的规则链是可视化有向无环图，将消息流拆解为独立可复用的处理节点：
 
 ```text
-[Input 消息入站] ──► [Filter: 脚本校验字段合法性] ──► [Script: 连续 3 次超 70℃ 状态判断]
-                                                              ├── True  ──► [Create Alarm (CRITICAL)] ──► [Webhook/邮件通知]
-                                                              └── Clear ──► [Clear Alarm (低于 65℃ 自动清除)]
+[Input 消息入站] ──► [Filter: 脚本校验字段合法性] ──► [Script: 连续
+  3 次超 70℃ 状态判断]
+├── True ──► [Create Alarm (CRITICAL)] ──► [Webhook/邮件通知]
+└── Clear ──► [Clear Alarm (低于 65℃ 自动清除)]
 ```
 
 **工程实践**：① 同一规则链避免嵌入阻塞型外部 HTTP 同步调用；② 始终配对设计 `Create Alarm` 与 `Clear Alarm`，防止告警列表堆积大量已自行恢复的历史红灯；③ 高级去重、聚合与持久化冷却窗口尽量放至独立告警服务或 Redis 中，避免多实例规则节点状态丢失。
@@ -1033,7 +1037,8 @@ ThingsBoard 的规则链是可视化有向无环图，将消息流拆解为独�
 10,000 条/秒的上行遥测若逐条建立数据库事务执行 `INSERT`，仅网络往返与 WAL 刷盘就能耗尽数据库 IOPS。正确链路是 **消息队列缓冲 + 攒批写入**：
 
 ```text
-EMQX ──► Kafka / 内存有界队列 ──► [Consumer: 攒满 500 条 或 达到 1 秒刷盘] ──► Bulk Insert / COPY 进时序库
+EMQX ──► Kafka / 内存有界队列 ──► [Consumer: 攒满 500 条 或 达到 1
+  秒刷盘] ──► Bulk Insert / COPY 进时序库
 ```
 
 ```python
@@ -1087,13 +1092,15 @@ GROUP BY bucket, device_id;
 
 ```text
 [App] ──POST /cmd──► [后端服务]
-                        ├── 1. 写指令表 cmd_id=c001, status=PENDING, expires_at=now+10s
-                        ├── 2. MQTT Publish iot/dev1/cmd/switch (Retained=false, ttl_s=10)
+├── 1. 写指令表 cmd_id=c001, status=PENDING, expires_at=now+10s
+├── 2. MQTT Publish iot/dev1/cmd/switch (Retained=false, ttl_s=10)
                         ▼
-                     [设备 dev1] 校验未过期且未重复 → 执行物理动作 → Publish iot/dev1/ack/c001 {"status":"APPLIED"}
+[设备 dev1] 校验未过期且未重复 → 执行物理动作 → Publish iot/dev1/ack
+  /c001 {"status":"APPLIED"}
                         ▼
-                     [后端更新] PENDING ──► APPLIED (或 REJECTED+reason)
-                        └─ 若超过 10s 无回执 → 定时扫描置为 TIMEOUT（前端提示“状态未知，请核查设备”）
+[后端更新] PENDING ──► APPLIED (或 REJECTED+reason)
+└─ 若超过 10s 无回执 → 定时扫描置为 TIMEOUT（前端提示“状态未知，请核
+  查设备”）
 ```
 
 **实操**：画出 `PENDING → APPLIED / REJECTED / TIMEOUT` 的状态流转图，并注明为什么 `TIMEOUT` 不能自动提示用户“操作失败且未执行”（设备可能已执行但回执丢包！）。

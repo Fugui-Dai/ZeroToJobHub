@@ -9,8 +9,8 @@
 <script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("alt_k6j_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
 <link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
 <!-- ZTJH_THEME_START -->
-<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=17" />
-<script src="../../assets/course-runtime/reader-chrome.js?v=12" defer></script>
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
 <!-- ZTJH_THEME_END -->
 <link rel="stylesheet" href="../../assets/course-runtime/illus.css?v=4" />
 </head>
@@ -85,24 +85,36 @@
 <p>为下单或创建资源接口设计未登录、无角色、缺字段、重复幂等键和冲突状态五组请求，并逐项写明预期。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：只验证成功状态码，或在重试后把重复创建当成正常现象而没有检查唯一键与幂等结果。</li></ul>
+<p>接口测试不能只看 200 和响应体。对“创建订单”接口，至少要验证：未登录返回 401，登录但无权限返回 403，缺少必填字段返回 400，重复提交同一幂等键只生成一笔订单，网络重试不会重复扣库存。状态码告诉你请求被哪一层处理，响应字段告诉你业务结果，数据库与消息记录才证明副作用真的只发生一次。把这三类断言写在一起，才能从快乐路径进入真实边界。</p>
+<p>错误案例是只断言 <code>status_code == 200</code> 就结束，结果接口在库存不足时也返回 200，只是响应体里 <code>code=5001</code>。正确做法是先定义契约：成功是 201 且 <code>data.orderId</code> 非空，业务拒绝是 409 且 <code>error.code</code> 可读，未认证是 401 且响应不含堆栈。对修改类接口，要给每次请求带唯一幂等键，重复发送两次后断言“订单数 1、库存扣一次、流水一条”。同时记录请求 ID 和服务端日志，方便失败时对齐。</p>
+<p>验收时把正常、鉴权、幂等、非法输入四类断言各写一条，并打印实际状态码、响应关键字段和数据库计数。如果只能提供“Postman 里点通了”，不能算接口验收通过；能提供失败复现命令、预期/实际差异和清理结果，才算证据完整。</p>
 </div></article>
 <article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课：Postman 与 Bruno 协作集合：环境变量、示例和可版本化资产"><div class="lesson-head"><h3 class="lesson-title">第 3 课：Postman 与 Bruno 协作集合：环境变量、示例和可版本化资产 【零基础必修】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">操作路径</h4>
 <p>把一个登录后查询流程整理成集合与环境模板，用占位变量引用凭据，导出前检查敏感字段并让同伴从空环境复现。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：把个人 Cookie、生产域名和长期令牌提交到公共集合，导致协作资产本身成为泄露入口。</li></ul>
+<p>Postman 和 Bruno 都能把接口请求保存成可协作资产，但关键不是收集一堆孤立请求，而是把环境、变量、脚本和示例统一管理。环境文件只放 <code>baseUrl</code>、租户编号和测试账号引用，真实 Token 用本地值或密钥管理器注入，禁止提交到仓库；集合按“认证、查询、创建、异常、清理”分组，每个请求带示例响应和断言。Bruno 的纯文本集合更容易做代码评审和 Git 差异比较，Postman 的生态和文档更丰富，团队要选一个主源而不是两边各维护半套。</p>
+<p>一个可检查的做法是让集合在全新环境导入后就能跑：先执行登录请求并把 Token 写进环境变量，再调用查询接口，最后用 <code>tests</code> 断言状态码和字段，并在清理请求里删除测试数据。把环境差异写进变量而不是硬编码 URL，把请求示例写成脱敏样例，避免把真实手机号和密钥带进导出文件。若接口更新，集合和 OpenAPI 至少要有一处同步，不能让新人拿旧集合调到崩溃。</p>
+<p>验收产出是一份可版本化的集合：目录说明、环境变量清单、每个请求的断言与示例、运行命令和最近一次结果。错误做法是把上百个请求堆在一个文件夹里、变量名靠猜；合格做法是别人拉下仓库后改两个本地变量就能跑通主链路，并能看出哪些请求会写入数据。</p>
 </div></article>
 <article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课：测试数据与破坏性操作：先证明生产隔离再发请求"><div class="lesson-head"><h3 class="lesson-title">第 4 课：测试数据与破坏性操作：先证明生产隔离再发请求 【零基础必修】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">操作路径</h4>
 <p>把准备压测的命令先做一次干跑检查，确认主机名、数据库名、租户、备份和清理人；任何一项不明就停止。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：把测试脚本指向共享库或生产网关，凭“数据量不大”执行删除、批量改价、短信发送和真实支付。</li></ul>
+<p>压测和接口自动化最危险的不是断言写错，而是把破坏性请求打到真实环境。发请求前先证明三件事：目标地址确实是测试或预发域名，账号和租户是专用测试数据，写操作有总量上限和清理方案。把生产域名加入禁止列表，在脚本启动时检查 <code>baseUrl</code>、环境变量和响应头中的环境标识；对删除、退款、批量导入、发券等接口显式设置 <code>dryRun</code>、测试商户号或只读模式，绝不能因为配置文件误复制就把真实用户订单清空。</p>
+<p>测试数据要有“挡板”：每个用例生成唯一批次号，所有写操作都只作用于这个批次；压测前确认数据库和第三方费用闸门，设置最大虚拟用户、总请求数和停止条件，超过阈值自动中止。涉及短信、支付、地图或大模型的接口，测试账号要走沙箱或计费隔离，并预估调用费用。测试结束后按批次号核对并清理数据，保留清理记录；如果清理失败，必须阻断后续运行并通知负责人。</p>
+<p>验收产出是一张“环境与破坏性操作确认单”：目标地址、环境证据、测试账号、写接口清单、数据上限、费用上限、回滚与清理步骤。错误做法是“先跑一下看看”；合格做法是启动脚本就能打印环境指纹和熔断阈值，任何一项不匹配就拒绝发请求。</p>
 </div></article>
 <article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课：第一条接口冒烟链路：登录、查询、创建、清理与证据包"><div class="lesson-head"><h3 class="lesson-title">第 5 课：第一条接口冒烟链路：登录、查询、创建、清理与证据包 【零基础必修】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">操作路径</h4>
 <p>在独立环境完成登录取得短期令牌、读取列表、创建带唯一标记的资源、查询确认，再删除或标记失效并保存响应。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：创建资源后忘记清理，或把令牌和用户手机号原样贴进结果报告。</li></ul>
+<p>冒烟链路要覆盖“打开系统到留下可核对结果”的最短闭环。以电商接口为例：登录取得 Token → 查询商品 → 创建订单 → 查询订单状态 → 支付沙箱回调或模拟支付 → 查询库存与流水 → 取消/清理测试订单。每一步都保留请求、响应摘要、耗时和关联 ID，并设置两条断言：接口层状态正确，数据库或消息层副作用符合预期。链路不需要覆盖所有分支，但必须能在发版前十分钟内判断系统是否基本可用。</p>
+<p>证据包要让别人不用重跑也能定位问题。建议保存运行时间、环境变量摘要（脱敏）、每个请求的 URL、状态码、响应片段、耗时、请求 ID 和清理结果；截图只作为补充，因为接口问题主要靠请求与日志。失败时立即停止后续写操作，避免在订单已经异常时继续支付。对第三方沙箱不可用的情况，要有明确的替代路径和标注，不能用“模拟成功”冒充真实结果。</p>
+<p>验收产出是一份可重放的冒烟脚本和一次完整证据包。错误做法是只截几张成功页面；合格做法是能展示每一步的输入输出、耗时和数据库核对结果，并说明清理后测试账号恢复到什么状态。</p>
 </div></article>
 <section class="stage-banner" id="stage-2"><h2>阶段二｜入门（第 6–11 课）</h2></section>
 <article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课：搭建 pytest + httpx 工程：配置、会话、日志与目录边界"><div class="lesson-head"><h3 class="lesson-title">第 6 课：搭建 pytest + httpx 工程：配置、会话、日志与目录边界 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
@@ -110,36 +122,54 @@
 <p>建立可区分测试与普通代码的目录，设置默认超时和连接复用，让一条冒烟用例通过夹具取得客户端并输出可定位日志。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：客户端没有超时、不同测试各自复制认证逻辑，或把报告目录与生产配置混在同一环境中。</li></ul>
+<p>pytest + httpx 工程要把配置、会话、日志和目录边界分开。建议目录包含 <code>tests/api</code>、<code>tests/data</code>、<code>tests/conftest.py</code>、<code>tests/helpers</code>，配置文件用环境变量读取 <code>BASE_URL</code>、测试账号和超时，不在代码里写死域名与 Token。<code>pytest.ini</code> 标记 <code>smoke</code>、<code>regression</code>、<code>destructive</code>，默认不跑破坏性用例；<code>httpx.Client</code> 作为会话夹具复用连接，并统一加超时、重试上限和请求 ID。日志只记录脱敏后的方法、路径、状态码、耗时与业务错误码，禁止打印 Authorization 和完整响应中的手机号。</p>
+<p>一个最小工程应有 <code>conftest.py</code> 提供 <code>client</code> 和 <code>auth_headers</code>，测试文件只写业务步骤与断言；数据准备和清理放在夹具里，失败也能执行 finally。CI 通过 <code>pytest -m smoke</code> 跑主链路，<code>pytest -m &quot;not destructive&quot;</code> 跑常规回归，破坏性用例必须显式传环境参数。测试输出应带用例名、请求 ID 和失败摘要，这样 CI 红灯时能直接定位。</p>
+<p>验收产出是一棵清晰的测试目录和一次本地运行报告。错误做法是把所有请求都塞进一个大测试函数、失败后不知道哪步出错；合格做法是能分别运行冒烟、回归和破坏性测试，并证明没有密钥、真实用户数据和硬编码环境进入仓库。</p>
 </div></article>
 <article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课：参数化用例与数据表：一份逻辑覆盖多组等价输入"><div class="lesson-head"><h3 class="lesson-title">第 7 课：参数化用例与数据表：一份逻辑覆盖多组等价输入 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">操作路径</h4>
 <p>为手机号或金额字段建立带名称的数据表，覆盖合法、空值、超长和格式错误，并保证每个失败都能追到具体数据行。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：只堆随机数据而没有预期依据，或用自动生成数据制造不可复现的间歇失败。</li></ul>
+<p>参数化不是把同一段测试复制十遍，而是把“输入、环境、预期”抽成数据表，让一份逻辑稳定覆盖多组等价类和边界。比如登录接口用 <code>@pytest.mark.parametrize</code> 覆盖正确密码、错误密码、空密码、超长密码、已锁定账号和多租户账号；每行包含输入、期望状态码、期望错误码、是否写审计。接口路径和断言逻辑保持一致，数据表放在 YAML、CSV 或 Python 列表里，并给每组数据注明来源和风险。</p>
+<p>参数化最容易犯的错是只测“同一类数据换不同字符串”，看起来用例很多，其实风险完全没增加。检查方法是按维度看覆盖：认证状态、角色、资源归属、输入边界、并发或幂等、外部依赖异常各有多少组。对需要清理的数据，在参数里带唯一批次号，执行后用批次号清理；对不能并行执行的用例加串行标记。失败报告要打印当前参数和请求 ID，而不是只说“第 N 行失败”。</p>
+<p>验收产出是一张参数表与执行矩阵：参数组、预期、实际、耗时、清理结果。错误做法是用 20 组正常用户名制造覆盖率假象；合格做法是能用最少数据覆盖主要风险，并明确哪些组合因成本或环境限制未执行。</p>
 </div></article>
 <article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课：Fixture 生命周期：准备、依赖与 try/finally 自动清理"><div class="lesson-head"><h3 class="lesson-title">第 8 课：Fixture 生命周期：准备、依赖与 try/finally 自动清理 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">操作路径</h4>
 <p>用模块或函数级夹具创建一个唯一租户和用户，在 finally 或生成器收尾中删除，并故意让测试失败验证清理仍执行。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：清理仅写在用例尾部，断言提前失败时留下垃圾数据；或夹具作用域过大导致测试互相污染。</li></ul>
+<p>Fixture 的价值是管理生命周期，而不是把 setup 写成神秘黑盒。一个订单测试夹具可以按 <code>yield</code> 分成准备、执行、清理三段：准备阶段生成唯一批次用户和商品，执行阶段把上下文传给测试，清理阶段无论断言成功还是抛异常都按订单号撤销或软删除数据，并在日志里记录清理结果。Fixture 之间要有清晰依赖，例如 <code>auth_token</code> 依赖测试账号，<code>order_client</code> 依赖 <code>auth_token</code>，不要用全局可变变量让测试顺序决定结果。</p>
+<p>作用域要按成本选择：数据库连接和只读参考数据可用 <code>session</code>，每个测试独立的订单和用户用 <code>function</code>；多个用例共享的可变数据要么只读，要么加锁隔离。清理失败不要被静默吞掉，至少记录批次号和残余资源，必要时让测试标记为“清理失败”而不是假绿。对第三方沙箱，准备和清理都要有超时与重试上限，不能因为清理接口慢把整个套件拖死。</p>
+<p>验收产出是一张夹具生命周期图：夹具名、作用域、依赖、准备动作、清理动作、失败策略。错误做法是测试开头手工插数据、结尾忘记删；合格做法是即使中途失败也能在数据库里按批次号找到残余，并在下一次运行前自动修复或报警。</p>
 </div></article>
 <article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课：Token 自动刷新与多角色夹具：让认证不再复制粘贴"><div class="lesson-head"><h3 class="lesson-title">第 9 课：Token 自动刷新与多角色夹具：让认证不再复制粘贴 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">操作路径</h4>
 <p>建立普通用户、管理员和受限用户三套身份，让客户端在临近过期时只刷新一次，并验证旧角色不能越权读取新角色资源。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：共享全局可变令牌导致并发串号，或把管理员令牌默认注入全部负向权限用例。</li></ul>
+<p>Token 过期和多角色夹具应该集中处理，而不是在每个测试里复制登录代码。一个可复用的认证夹具先按角色取得 Token，并缓存到期时间；当接口返回 401 且错误码是 <code>token_expired</code> 时，只刷新一次并重放原请求，刷新失败就清除缓存并让测试明确失败；对 403 不能盲目刷新，因为那通常是无权限而不是过期。多角色用例从普通用户、资源所有者、管理员三个身份各取一个会话，所有请求都带请求 ID，便于核对服务端审计日志。</p>
+<p>测试刷新逻辑时要覆盖边界：Token 在请求发出前 5 秒过期、服务端时钟偏差、刷新接口超时、刷新后权限发生变化。不要为了让测试通过把 Token 有效期设成一年，这会掩盖真实的续期和退出问题。角色夹具的数据要隔离，管理员测试不能修改普通用户正在使用的订单；如果共享租户，使用唯一批次号并在清理阶段按角色分别核对。</p>
+<p>验收产出是一组认证夹具与三条边界用例：正常、过期自动刷新、刷新失败。错误做法是把 Token 写死在 <code>.env</code> 里并每周手工更新；合格做法是能说明缓存何时失效、重试几次、如何避免并发刷新风暴，并让 401/403 的断言各自保持清晰。</p>
 </div></article>
 <article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课：越权与水平隔离测试：换账号访问同一资源必须具备明确结果"><div class="lesson-head"><h3 class="lesson-title">第 10 课：越权与水平隔离测试：换账号访问同一资源必须具备明确结果 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">操作路径</h4>
 <p>创建甲、乙两个租户和各自资源，用乙身份请求甲资源的读取、修改、删除和导出接口，逐一验证拒绝且数据库不变。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：只检查前端按钮是否隐藏，忽略直接调用接口；或误删真实账号而未使用隔离数据。</li></ul>
+<p>水平越权测试的核心是“同一个资源 ID，换一个不属于它的账号访问”。准备用户 A 的订单、发票或文件 ID，然后用用户 B 的 Token 依次请求查询、修改、导出、删除和批量接口，期望全部被拒绝且数据库资源不变、响应不泄露 A 的姓名、手机号、地址或存在性信息。只测 <code>GET /orders/{id}</code> 不够，因为很多系统查询做了校验，导出或异步下载却漏掉；还要测列表接口的筛选参数是否能把别人的数据带出来。</p>
+<p>测试时区分“拒绝”和“看起来没数据”。如果接口返回 200 但空列表，可能比 403 更安全，也可能只是查询条件写错；要看数据库和日志确认请求确实命中资源。对借用订单号、修改路径参数、改 <code>tenantId</code>、换 JWT 中的角色声明、猜递增 ID 等手法都要覆盖，但只在自己拥有或获得授权的测试环境执行。失败证据要包含 A/B 两个账号、资源归属、请求和响应 ID，避免把正常授权误判成漏洞。</p>
+<p>验收产出是一张权限矩阵：角色 × 资源 × 动作 × 期望结果，附修改前后数据库快照。错误做法是用管理员账号测试所有接口后宣布权限没问题；合格做法是普通用户、所有者、管理员都把越权与正常访问路径走一遍，并明确哪些 404 是为了隐藏资源存在性。</p>
 </div></article>
 <article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课：Allure 报告与 CI 质量门禁：失败必须能回答谁、在哪、为何"><div class="lesson-head"><h3 class="lesson-title">第 11 课：Allure 报告与 CI 质量门禁：失败必须能回答谁、在哪、为何 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">操作路径</h4>
 <p>给关键用例附上请求摘要、脱敏响应和清理结果，设置少量确定性的冒烟门禁，并保留完整报告供失败后复现。把手工步骤拆成准备、执行、断言、清理四段，并为每段保留输出。先在测试或独立环境验证，再接入自动化；不要为了省一步而把密钥写进脚本，也不要把一次成功截图当作长期有效的证明。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：把密钥与完整响应上传为公开制品，或用大量不稳定用例堆高门禁后靠人工忽略失败。</li></ul>
+<p>Allure 报告不是把日志堆成网页，而是让失败回答“谁、在哪、为什么”。每个测试应写入功能模块、严重度、环境、测试数据批次、请求 ID 和一段可读的步骤；失败时附加脱敏后的请求/响应摘要、服务端日志关联 ID 和清理结果。报告首页要能看出本次运行的环境、版本、通过/失败/跳过数量和耗时，CI 门禁再按标记决定阻断：冒烟失败立即阻断，已知 flaky 进入隔离区，破坏性用例默认不跑。</p>
+<p>CI 集成时把测试结果目录和 Allure 报告作为构建产物保存，保留到可追溯周期；对重跑要区分“第一次失败、重跑通过”，否则会掩盖不稳定。报告里的敏感信息要过滤：Authorization、Cookie、手机号、身份证、银行卡和完整地址只显示掩码。失败通知只发关键信息与报告链接，不要把所有日志刷进群聊。对跨环境运行，报告标题带上环境与提交号，防止把预发结果误读成生产结果。</p>
+<p>验收产出是一份能复现失败的 Allure 报告：环境、版本、步骤、断言差异、证据附件、清理状态。错误做法是只看绿色百分比和总耗时；合格做法是点开任一失败用例就能知道怎么重跑、哪条断言错、对应哪个服务日志，以及这次失败是否阻断发布。</p>
 </div></article>
 <section class="stage-banner" id="stage-3"><h2>阶段三｜进阶（第 12–16 课）</h2></section>
 <article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课：OpenAPI 契约测试：路径、字段和必填项要与发布说明一致"><div class="lesson-head"><h3 class="lesson-title">第 12 课：OpenAPI 契约测试：路径、字段和必填项要与发布说明一致 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
@@ -147,6 +177,9 @@
 <p>选一个已发布版本，对比文档、样例与实际响应的字段集合，对新增可选字段和删除必填字段分别制定兼容规则。建立最小但真实的集成环境，分层设置断言，并同时采集业务结果、技术指标和日志。先证明测试对象可信，再证明结论可信；若隔离、清理或观测做不到，应明确标为未验证，而不是用宽松断言掩盖问题。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：把文档当成永远正确的事实来源，不区分破坏性变更与向后兼容扩展。</li></ul>
+<p>OpenAPI 契约测试检查“实现有没有偏离接口说明书”，不是替代业务测试。最小核对包括：路径和 HTTP 方法存在，必需请求参数与字段类型正确，成功和主要错误响应的状态码、必填字段、枚举、分页结构和内容类型符合 schema。以创建订单为例，契约应规定 <code>items</code> 非空、数量为正整数、金额用字符串或最小货币单位，并把 400、401、409、500 的错误结构写清楚。实现返回 200 但缺少 <code>orderId</code>，或把金额从字符串悄悄改成浮点数，都应在契约层被拦住。</p>
+<p>要避免把契约测试做成“只验 200”。用 Schema 校验响应体，同时准备故意缺少必填字段、非法枚举和错误类型的请求，确认服务返回契约规定的错误码；对版本兼容变化，新增可选字段通常可接受，删除字段、改类型、改错误码则必须显式升级版本或通知消费者。契约源要和代码一起评审，不能从实现反向导出后自动通过，否则错误实现会把契约也带偏。</p>
+<p>验收产出是一份契约报告：接口、请求/响应 schema、通过项、差异项、版本号。错误做法是只检查接口是否 200 或只看 Swagger 页面好看；合格做法是能列出本次不兼容变更、影响哪些调用方、何时切换，并让 CI 在契约漂移时给出可定位的差异。</p>
 </div></article>
 <article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课：JSON Schema 深度校验：类型之外还要看组合、范围与兼容"><div class="lesson-head"><h3 class="lesson-title">第 13 课：JSON Schema 深度校验：类型之外还要看组合、范围与兼容 【核心必学】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">场景与目标</h4>
@@ -175,6 +208,9 @@
 <p>发起一次状态变更，分别从接口和只读查询核对主记录、关联记录、历史日志与缓存键，并尝试重复提交验证约束。建立最小但真实的集成环境，分层设置断言，并同时采集业务结果、技术指标和日志。先证明测试对象可信，再证明结论可信；若隔离、清理或观测做不到，应明确标为未验证，而不是用宽松断言掩盖问题。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：直接依赖上一个测试留下的数据，或只检查响应 JSON 而不核对脏数据与未清理记录。</li></ul>
+<p>接口返回成功不代表数据最终正确。创建订单接口返回 201 后，数据库里至少应核对：订单主表一条、订单明细与请求项一致、库存扣减一次、优惠券状态已锁定、支付流水尚未生成、审计日志有请求 ID。异步流程还要等待消息消费或使用轮询超时，再断言最终状态，不能请求一返回就立刻查库，也不能无限 sleep。断言要写成不变量，例如“同一幂等键只能有一条订单”“库存 = 初始库存 - 有效订单数量”，这比只比较某个字段更抗实现变化。</p>
+<p>事务隔离要单独测试。两个并发请求同时购买最后一件商品，期望一个成功一个返回库存不足，数据库中库存不为负且订单不超卖；支付成功和取消消息乱序到达，期望最终状态符合业务优先级。测试期间要使用独立数据库或按批次隔离，不能让前一条用例留下的脏数据影响下一条。核对失败时保存 SQL 查询结果、事务隔离级别、请求 ID 和时间线，避免把“读到未提交数据”误判成业务 bug。</p>
+<p>验收产出是一组数据库断言：表名、查询条件、期望计数或金额、允许的最终状态。错误做法是只比对接口响应 JSON；合格做法是能证明接口返回、数据库记录、消息状态和后续查询页面一致，并说明异步等待上限及超时后的处理。</p>
 </div></article>
 <section class="stage-banner" id="stage-4"><h2>阶段四｜深入（第 17–23 课）</h2></section>
 <article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="plus" data-title="第 17 课：性能指标总表：VU、TPS、QPS、平均响应与 P95/P99 不能混用"><div class="lesson-head"><h3 class="lesson-title">第 17 课：性能指标总表：VU、TPS、QPS、平均响应与 P95/P99 不能混用 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
@@ -407,24 +443,36 @@ var coverIds = ["alt_cov_normal", "alt_cov_boundary", "alt_cov_error", "alt_cov_
 <p>为 P95 延迟、失败率和业务成功计数设阈值，配置阶梯到达率与自动中止，先用小负载验证报告再逐步放大。在隔离环境设计基线、梯度与故障注入，先写好停止条件、最大负载和回滚路径。每轮只回答一个关键问题，保存可复查的原始样本；发现异常后沿着客户端、网关、应用、连接池、数据库和依赖逐层缩小范围。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：只追求高 VU 而不控制到达率，或阈值失败后仍继续加码消耗环境与第三方额度。</li></ul>
+<p>k6 用代码定义负载和通过线，适合把性能门槛纳入版本控制。一个基础场景可以这样写：<code>options</code> 设置 <code>vus: 20</code>、<code>duration: 2m</code>、<code>thresholds</code> 规定 <code>http_req_failed&lt;1%</code>、<code>http_req_duration p(95)&lt;300</code>，再加 <code>abortOnFail</code> 让指标恶化时提前停止；<code>default</code> 函数用唯一请求 ID 调用查询接口，并在 <code>check</code> 中断言状态码和关键字段。对写接口要带幂等键、限速和数据清理策略，不能直接对生产或共享预发做无上限压测。</p>
+<p>阈值不是随便填一个数字，要从容量目标和历史基线推导：如果产品要求 300 毫秒内返回，p95 就应低于 300 毫秒；如果当前基线是 400 毫秒，先把“下降超过 20%”设为回归门槛。场景要区分恒定负载、阶梯升压、尖峰和浸泡测试，分别观察吞吐、延迟分布、错误率和资源曲线。执行后保存 k6 摘要、请求 ID、运行环境和服务端监控时间窗，出现拐点时能对齐到具体时间而不是只看平均值。</p>
+<p>验收产出是一份 k6 脚本和一次基线报告：场景、VU、持续时间、阈值、实际 p95/p99、错误率、吞吐、达到的拐点。错误做法是把阈值调到必然通过或只看平均响应时间；合格做法是失败能明确告诉你是哪条 SLO 被打破，并能复现相同环境和负载。</p>
 </div></article>
 <article class="lesson-card" id="lesson-21" data-lesson="lesson-21" data-tag="plus" data-title="第 21 课：JMeter 梯度压测：线程组、CSV 数据、断言与结果后端"><div class="lesson-head"><h3 class="lesson-title">第 21 课：JMeter 梯度压测：线程组、CSV 数据、断言与结果后端 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-21" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">操作路径</h4>
 <p>搭建 1、10、50 线程梯度，使用独立测试账号和 CSV，记录错误率、吞吐与 P95，并开启结果文件防止只凭 GUI 截图。在隔离环境设计基线、梯度与故障注入，先写好停止条件、最大负载和回滚路径。每轮只回答一个关键问题，保存可复查的原始样本；发现异常后沿着客户端、网关、应用、连接池、数据库和依赖逐层缩小范围。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：监听器保存全部大响应拖慢施压机，或线程共享登录状态造成虚假并发。</li></ul>
+<p>JMeter 的梯度压测要把线程、数据、断言和结果链路配齐。线程组设置 ramp-up、并发数和循环次数，CSV Data Set Config 为每个虚拟用户提供独立账号与幂等键，HTTP 请求配置超时和连接复用，响应断言检查状态码与关键字段，结果树只用于调试，正式运行时用 Summary Report 或后端监听器记录指标。测试写接口前先准备清理线程或测试后脚本，避免 10 分钟制造出几万条脏数据。</p>
+<p>梯度设计要从低并发逐级上升，每一级持续足够长时间，记录吞吐、p50/p95/p99、错误率、CPU、内存、连接池和数据库等待；当吞吐不再上升而延迟快速恶化时，才接近拐点。JMeter 本身会消耗资源，压测机要单独部署并观察其 CPU/网络，避免把压测工具瓶颈误认为被测系统瓶颈。分布式执行时统一时间同步、结果汇总和变量文件版本，测试结束后生成含环境、版本、脚本参数和未测边界的报告。</p>
+<p>验收产出是一份可重跑的 <code>.jmx</code> 计划、CSV 数据说明和结果报告。错误做法是只用 GUI 点一次、把监听器堆满导致内存溢出；合格做法是命令行非 GUI 执行、指标可复算，并能指出某一级并发下先出现瓶颈的是应用线程池、数据库连接还是下游第三方。</p>
 </div></article>
 <article class="lesson-card" id="lesson-22" data-lesson="lesson-22" data-tag="plus" data-title="第 22 课：Locust 分布式压测：Python 任务、用户行为和 Worker 协调"><div class="lesson-head"><h3 class="lesson-title">第 22 课：Locust 分布式压测：Python 任务、用户行为和 Worker 协调 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-22" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">操作路径</h4>
 <p>实现浏览与下单两类带权任务，启动主节点和多个工作节点，确认各节点时钟、网络和账号池一致后再采集聚合结果。在隔离环境设计基线、梯度与故障注入，先写好停止条件、最大负载和回滚路径。每轮只回答一个关键问题，保存可复查的原始样本；发现异常后沿着客户端、网关、应用、连接池、数据库和依赖逐层缩小范围。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：所有从节点复用同一账号或同一文件路径，或把主节点网络拥塞误判为被测服务瓶颈。</li></ul>
+<p>Locust 用 Python 定义用户行为，适合把“思考时间、任务权重、业务流程”写得像真实用户。一个下单用户类可设置 <code>wait_time</code> 模拟浏览间隔，给“浏览商品、创建订单、查询订单”分配权重，并用唯一批次号保证数据隔离；分布式模式由一个 Master 协调多个 Worker，Worker 负责发压，Master 汇总结果。不要把阻塞式 <code>requests</code> 调用直接塞进高并发协程里而不设超时，否则一个慢请求会拖住大量虚拟用户。</p>
+<p>压测时关注的是端到端业务吞吐，不只请求数：每个虚拟用户完成一次“登录 → 下单 → 查询”的周期，才代表一个有效业务。若每个用户每次都重新登录，可能把认证服务压垮而不是目标接口；应在 <code>on_start</code> 获取 Token，过期后刷新，并记录刷新失败率。分布式节点要统一脚本版本、数据文件和环境变量，Master 保存 HTML/CSV 报告和异常摘要；Worker 掉线、时钟偏差和结果重复要纳入结果解释。</p>
+<p>验收产出是一份 Locust 脚本、拓扑图和压测摘要：用户类、任务权重、思考时间、Worker 数、吞吐、p95、错误类型、业务成功数。错误做法是只报 RPS 不报业务完成量；合格做法是能说明系统每小时能完成多少笔有效订单，以及失败集中在登录、库存还是下游回调。</p>
 </div></article>
 <article class="lesson-card" id="lesson-23" data-lesson="lesson-23" data-tag="plus" data-title="第 23 课：拐点定位：把 TPS 平台期与 CPU、锁、连接池和 GC 曲线对齐"><div class="lesson-head"><h3 class="lesson-title">第 23 课：拐点定位：把 TPS 平台期与 CPU、锁、连接池和 GC 曲线对齐 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-23" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">操作路径</h4>
 <p>选择五个递进负载级别，记录 TPS、P95/P99、错误率、CPU、连接池等待和慢查询，标出开始排队的位置。在隔离环境设计基线、梯度与故障注入，先写好停止条件、最大负载和回滚路径。每轮只回答一个关键问题，保存可复查的原始样本；发现异常后沿着客户端、网关、应用、连接池、数据库和依赖逐层缩小范围。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：只盯 CPU 是否打满，忽视数据库锁、线程池排队、网络重传和下游限流。</li></ul>
+<p>拐点定位要把客户端压测曲线和服务端资源曲线放在同一条时间轴上。假设并发从 50 加到 200 时 TPS 在 120 左右停住，而 p95 从 300ms 涨到 2s；此时同时看 CPU 是否打满、数据库连接池是否等待、应用线程池队列是否堆积、下游第三方是否限流、GC 暂停是否变长、网络重传是否上升。只有对齐时间窗和实例标签，才能判断瓶颈是“算力不够”还是“锁竞争/连接池配置/下游容量”。</p>
+<p>常用排查顺序是：先确认压测机不是瓶颈，再看应用入口 CPU 与线程状态，随后看数据库慢查询、锁等待和连接数，最后看缓存命中、消息堆积和外部依赖。若增加并发后 TPS 不升反降，常见原因是线程上下文切换、连接池争抢或重试风暴；若 p99 突发尖刺而平均值平稳，往往是 GC、锁或下游超时。每个结论都要有前后对照：调整连接池从 20 到 50 后 TPS 是否变化，调整超时后错误率是否下降。</p>
+<p>验收产出是一份拐点分析：并发级别、TPS、延迟分位、应用/数据库/网络指标、根因假设、验证实验和修复结果。错误做法是看到 CPU 高就盲目扩容；合格做法是用一次回退或参数对照证明瓶颈位置，并说明扩容、限流、缓存或改异步分别能解决哪一段。</p>
 </div></article>
 <section class="stage-banner" id="stage-5"><h2>阶段五｜精通（第 24–28 课）</h2></section>
 <article class="lesson-card" id="lesson-24" data-lesson="lesson-24" data-tag="plus" data-title="第 24 课：生产隔离与数据脱敏：只读上限、挡板和第三方费用闸门"><div class="lesson-head"><h3 class="lesson-title">第 24 课：生产隔离与数据脱敏：只读上限、挡板和第三方费用闸门 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-24" /><span>已学完</span></label></div><div class="lesson-body">
@@ -432,30 +480,46 @@ var coverIds = ["alt_cov_normal", "alt_cov_boundary", "alt_cov_error", "alt_cov_
 <p>列出每一个外部副作用，逐项替换为本地挡板或限额沙箱；若必须做只读生产观测，设置只读身份、速率上限和值守人。先做风险分级，再把关键控制点嵌入需求、开发、合并、发布和线上监测。用演练验证门禁真的能拦住问题，用抽样复查验证人工判断没有退化；对例外保留负责人、到期时间和补偿措施，避免形成永久后门。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：用真实手机号发验证码、触发支付或消耗大模型额度，只因接口是 GET 就认为安全。</li></ul>
+<p>生产隔离是压测方案的第一道门，不是最后才检查的注意事项。目标地址必须经过白名单校验，生产域名默认拒绝；测试账号只能访问专用租户和测试商品，压测写接口要有总量上限、速率上限和自动中止开关。涉及短信、支付、物流和大模型调用时设置费用闸门和沙箱凭证，确认第三方账单不会因一轮测试失控。测试前记录数据库快照或批次边界，测试后按批次清理并核对残留。</p>
+<p>数据脱敏要贯穿请求、日志和报告：用户名、手机号、地址、证件号、Token 和支付信息在采集端就掩码，禁止把生产导出文件直接放进测试目录。若必须使用生产影子流量，先确认合规授权、脱敏规则、保留期限和访问人员，并确保不会触发真实通知或扣费。测试报告里写明“允许的发压上限、实际请求数、是否触碰第三方、费用估算、清理结果”，让审批人知道风险边界。</p>
+<p>验收产出是一份发压前检查单和熔断记录：环境指纹、白名单、账号租户、写操作上限、费用上限、停止条件、清理验证。错误做法是“只读接口所以随便压”；合格做法是能证明即使脚本写错、重试或并发升高，也不会越过测试数据边界或产生真实费用。</p>
 </div></article>
 <article class="lesson-card" id="lesson-25" data-lesson="lesson-25" data-tag="plus" data-title="第 25 课：容量模型与负载画像：用真实到达率而不是拍脑袋并发做规划"><div class="lesson-head"><h3 class="lesson-title">第 25 课：容量模型与负载画像：用真实到达率而不是拍脑袋并发做规划 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-25" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">操作路径</h4>
 <p>按接口与用户路径统计峰值比例，建立一分钟尖峰和持续负载两套模型，再与扩容时间、依赖配额和成本一起评审。先做风险分级，再把关键控制点嵌入需求、开发、合并、发布和线上监测。用演练验证门禁真的能拦住问题，用抽样复查验证人工判断没有退化；对例外保留负责人、到期时间和补偿措施，避免形成永久后门。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：平均请求比例掩盖热点，或忽略第三方、数据库与带宽限制只扩应用层。</li></ul>
+<p>容量模型从真实流量开始，而不是从“我们要支持一万并发”开始。先测出业务到达率：一天有多少活跃用户、峰值集中在哪个小时、每个用户会发起几次查询和下单、读写比例、请求大小和缓存命中率；再把峰值换算成每秒请求数和所需并发。用利特尔法则估算：并发数约等于到达率乘以平均处理时间，例如每秒 50 个请求、平均每个耗时 200 毫秒，就需要约 10 个并行处理中的请求，但还要乘安全系数并考虑 p95 与重试。</p>
+<p>负载画像要区分场景：日常、活动峰值、批量导入、缓存冷启动和下游故障。容量规划给每个场景定义目标 SLO，比如日常 p95 小于 300ms、峰值错误率小于 1%、数据库连接池余量不低于 30%。压测后根据实测拐点反推单实例容量，再计算冗余实例数与降级策略；不要用平均 CPU 作为唯一依据，因为排队在 70% 利用率后可能非线性恶化。若数据不足，要写明假设并安排线上观测补齐。</p>
+<p>验收产出是一张容量表：业务到达率、读写比、单请求耗时、目标并发、实例数、余量、费用与降级阈值。错误做法是拿一个“并发 1000”的截图当容量证明；合格做法是能解释峰值从哪来、按哪个公式算、在哪一级先饱和，以及流量超过上限时系统会拒绝还是排队。</p>
 </div></article>
 <article class="lesson-card" id="lesson-26" data-lesson="lesson-26" data-tag="plus" data-title="第 26 课：性能回归报告与验收签字：结论必须带环境、曲线和未测边界"><div class="lesson-head"><h3 class="lesson-title">第 26 课：性能回归报告与验收签字：结论必须带环境、曲线和未测边界 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-26" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">操作路径</h4>
 <p>固定同一环境和数据集比较两个版本，报告样本量、曲线和置信边界，明确通过、条件通过或不通过的负责人和复审日期。先做风险分级，再把关键控制点嵌入需求、开发、合并、发布和线上监测。用演练验证门禁真的能拦住问题，用抽样复查验证人工判断没有退化；对例外保留负责人、到期时间和补偿措施，避免形成永久后门。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：只贴一张最快截图，不说明失败请求、数据量、压测机上限与负载期间的外部事件。</li></ul>
+<p>性能报告要能支持签字，而不是只放几张漂亮曲线。首页写清测试目的、版本、环境、数据规模、脚本版本、执行时间和结论；正文分别给出吞吐、错误率、p50/p95/p99、资源使用、数据库与下游指标，并附上原始结果文件位置。结论必须区分“通过”“有条件通过”“不通过”，有条件通过要列出限制，例如只在缓存预热后验证、第三方沙箱未覆盖、未验证故障切换。没有测的边界要主动写出来，防止读者把局部结果当成全场景保证。</p>
+<p>验收签字前做三项交叉检查：压测环境是否与生产同量级，数据是否足够真实，监控时间窗是否对齐；结果是否可复现，脚本和参数是否已归档；未通过项是否有负责人、修复期限和回归计划。对性能回归要给出对比基线，说明是代码变更、数据增长还是环境差异导致；对已接受的剩余风险，要写清缓解措施和监控阈值。报告中的每个数字都应能从原始 CSV 或监控面板复算，避免手工挑图。</p>
+<p>验收产出是一份可追溯报告：结论、环境、方法、结果、证据、未测边界、风险接受人。错误做法是只报“TPS 提升了 30%”却不说测试负载与版本；合格做法是让没参加测试的同事也能判断这次结果对上线意味着什么，并在出问题时知道如何复测。</p>
 </div></article>
 <article class="lesson-card" id="lesson-27" data-lesson="lesson-27" data-tag="plus" data-title="第 27 课：大模型与 RAG 接口压测：首 Token、总时长、并发和费用一起算"><div class="lesson-head"><h3 class="lesson-title">第 27 课：大模型与 RAG 接口压测：首 Token、总时长、并发和费用一起算 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-27" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">操作路径</h4>
 <p>用固定提示集与可控并发测量首包、完成、错误和每千次成本，把模型挡板与真实服务两轮结果分开记录。先做风险分级，再把关键控制点嵌入需求、开发、合并、发布和线上监测。用演练验证门禁真的能拦住问题，用抽样复查验证人工判断没有退化；对例外保留负责人、到期时间和补偿措施，避免形成永久后门。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：无上限重试付费模型，或只测平均总时长而漏掉用户等待首字和流式中断的长尾。</li></ul>
+<p>大模型和 RAG 接口压测要同时量延迟、质量和费用。用户感知至少拆成首 Token 时间、总生成时间和完整业务完成时间；流式接口还要记录连接建立、首字节、结束原因和客户端取消率。质量侧记录检索命中率、答案引用正确率、空答案率、拒答率和人工抽检分数，不能为了追求 TPS 把上下文缩短或把检索关掉却不说明。费用按输入 Token、输出 Token、Embedding 调用和重试次数计算，压测前设置预算上限和停止开关。</p>
+<p>负载模型要区分同步问答、批处理摘要、并发检索和长上下文生成，因为它们的资源曲线完全不同。测试时使用固定问题集和可复现知识库版本，分别跑冷缓存、热缓存、上游模型限流和检索超时场景；断言不仅看 HTTP 200，还要看是否返回引用、是否超时降级为可读提示、是否在预算内完成。对模型供应商的限流和排队，要记录错误码与重试策略，避免把所有失败都归咎于应用。</p>
+<p>验收产出是一张 LLM/RAG 压测表：QPS、并发、首 Token p95、总时长 p95、成功率、引用率、人工评分、Token/费用、限流与降级次数。错误做法是只看接口平均耗时；合格做法是能说明在给定预算和模型配额下，系统能满足多少真实问答，以及质量下降到什么程度会触发回退。</p>
 </div></article>
 <article class="lesson-card" id="lesson-28" data-lesson="lesson-28" data-tag="plus" data-title="第 28 课：结课实战：把接口门禁、容器依赖和压测流水线接成一条闭环"><div class="lesson-head"><h3 class="lesson-title">第 28 课：结课实战：把接口门禁、容器依赖和压测流水线接成一条闭环 【进阶精通】</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-28" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">操作路径</h4>
 <p>完成一份从干净环境启动到报告输出的流水线设计，分别演示功能失败、契约破坏和 P95 超线时流水线如何阻断并保留证据。先做风险分级，再把关键控制点嵌入需求、开发、合并、发布和线上监测。用演练验证门禁真的能拦住问题，用抽样复查验证人工判断没有退化；对例外保留负责人、到期时间和补偿措施，避免形成永久后门。</p>
 <h4 class="sub-h4">红线与常见误区</h4>
 <ul><li><strong>常见坑</strong>：把全部压力测试塞进每次提交，或失败后只重跑不保留原始工件，导致无法复核。</li></ul>
+<p>结课实战把接口门禁、容器依赖和压测流水线串成一条可重跑的闭环。准备一个 <code>docker compose</code> 启动数据库、缓存和被测服务，测试脚本启动前等待健康检查通过并执行迁移；先跑接口冒烟与契约测试，再跑数据库最终一致性断言，随后启动 k6/Locust 梯度压测，实测结果与基线比较，超过阈值就让流水线失败并保存原始报告。每个阶段都有独立日志、退出码和清理步骤，失败时不会继续往下压或留下脏数据。</p>
+<p>把环境参数全部外置，CI 只使用测试/预发白名单地址和专用账号；破坏性用例加显式开关，默认只跑只读或可回滚场景。流水线产物包括测试报告、压测摘要、服务端监控截图/时间窗、版本号和清理核对结果；如果容器启动失败或迁移失败，先修基础设施，不要用跳过测试来变绿。最后写一份运行手册，说明本地如何一键复跑、如何调整负载、如何回滚数据库和联系谁处理第三方沙箱。</p>
+<p>验收产出是一条真实跑过的流水线和一份运行手册。错误做法是测试脚本只能在本机、数据库靠手工准备、压测报告靠截图；合格做法是新同事按手册就能启动环境、跑完门禁、看懂失败原因，并能用同一套参数复现上一版结果。</p>
+<blockquote class="callout"><strong>配套实战工程</strong>：<a href="../../projects/backend-auth-outbox-starter/README.md">backend-auth-outbox-starter</a> 可直接运行。建议动手：对下单、重放和健康检查写场景并设延迟/错误预算。</blockquote>
 </div></article>
 <article class="lesson-card" id="lesson-29" data-lesson="lesson-29" data-tag="core" data-title="附录：速查表与自查清单（合并）"><div class="lesson-head"><h3 class="lesson-title">附录：速查表与自查清单（合并）</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-29" /><span>已学完</span></label></div><div class="lesson-body">
 <h4 class="sub-h4">附录 A：k6、JMeter 与 Locust 选型及压测术语表</h4>
@@ -469,7 +533,7 @@ var coverIds = ["alt_cov_normal", "alt_cov_boundary", "alt_cov_error", "alt_cov_
 <h5 class="sub-h5">反适用边界：什么时候不要用</h5>
 <p>不要拿生产支付、真实短信或第三方接口做压力实验；改用隔离环境、测试上游和明确限额。客户端线程数不等于服务器真实并发，Think Time、连接复用、DNS 缓存与客户端 CPU 都可能先成为瓶颈。<code>ramping</code> 配置成功不代表到达率准确，持续压测更不能用平均响应时间判断尾延迟；P95/P99 必须结合错误率与是否真正执行了业务写入。烟测和持续负载可快，Soak 才暴露缓慢泄漏；短时峰值不能替容量规划。测试环境与生产硬件不同，只报告可复现比例与假设，不把数字直接承诺给用户。单次慢接口先做单请求追踪，无需先造大型脚本。</p>
 </div></article>
-<h3 id="sec-5-369" class="sub-h3">实战要点与随身工具箱</h3>
+<h3 id="sec-5-518" class="sub-h3">实战要点与随身工具箱</h3>
 <h4 class="sub-h4">一、先看业务事务账，不要一开始就调 VU</h4>
 <p>实战做压测，第一张纸不是脚本，而是业务账：用户到底做了什么，一次事务包含几次请求，每步哪个依赖最贵，失败后会不会重试，哪些数据是热点。把业务账写清后，再决定用 VU 还是到达率、施压多久、从哪里采集指标。许多压测异常源于测试模型失真：只有一个热门商品、所有用户同时登录、先查大列表再发请求、每次响应都保存到内存，这些选择会把施压机或测试数据先打坏。</p>
 <p>可靠做法是先做低负载基线，确认脚本、断言、数据唯一性和清理全部正常，再一级一级加，直到吞吐开始平台化而尾部延迟突然抬升。</p>
@@ -477,28 +541,28 @@ var coverIds = ["alt_cov_normal", "alt_cov_boundary", "alt_cov_error", "alt_cov_
 <p>性能验收必须同时看完成量、错误率、P95、P99、资源曲线和依赖状态。平均值低只能说明多数快请求掩盖了少数灾难；错误率只统计 5xx 又会漏掉业务失败。遇到拐点时，沿着请求入口一路看：客户端是否连接池耗尽，网关是否限流，应用线程是否排队，数据库是否锁等待或慢查询，缓存是否击穿。一次只改一个瓶颈，然后回到同一负载复测；如果同时换实例、改索引、加缓存，即使结果变好也无法说明是哪项生效，更无法知道成本是否值得。</p>
 <h4 class="sub-h4">三、常见失误复盘与排查顺序</h4>
 <p>最危险的不是高并发，而是没有刹车的脚本。每个实验都应写明最大负载、最长运行、错误阈值、停止负责人和回滚路径；涉及第三方时设置独立沙箱、预算和硬限额。发生异常时先停压，保留原始日志与失败样本，确认队列和数据库回到基线，再开始分析。报告中把“已验证的范围”和“仍未覆盖的风险”分开写：例如只验证单区域、单实例数据库、关闭推荐服务时的容量，就不能声称全链路可承受同等峰值。</p>
-<h3 id="sec-5-386" class="sub-h3">附：接口压测工具选型与核心瓶颈判读表</h3>
+<h3 id="sec-5-535" class="sub-h3">附：接口压测工具选型与核心瓶颈判读表</h3>
 <div class="table-wrap"><table><thead><tr><th>工具</th><th>脚本语言</th><th>并发模型与特点</th><th>最适合的压测场景</th></tr></thead><tbody><tr><td><strong><code>k6</code></strong></td><td>JavaScript</td><td>Go 引擎轻量高并发、阈值门禁友好</td><td>CI/CD 自动化接口压测、研发自测、云原生指标导出</td></tr><tr><td><strong><code>JMeter</code></strong></td><td>GUI / XML / Groovy</td><td>插件生态老牌全面，多线程内存开销较大</td><td>复杂企业多协议（HTTP/JDBC/MQ）历史脚本复用</td></tr><tr><td><strong><code>Locust</code></strong></td><td>Python</td><td>协程编写灵活、与 pytest/业务 SDK 易结合</td><td>需要复杂状态机或动态造数逻辑的业务场景</td></tr><tr><td><strong>压测指标判读</strong></td><td><code>P95 / P99</code> + 错误率 + 饱和度</td><td>只看平均耗时极易被少量快请求掩盖尾延迟</td><td>同步盯 CPU / 内存 GC / DB 连接池 / 磁盘 IO / 网卡带宽</td></tr><tr><td><strong>常见失真陷阱</strong></td><td>压测机自己先打满 / 缓存全命中</td><td>没关重试风暴或只压单个静态商品 ID</td><td>压测端与被压端隔离部署，参数化随机真实分布 ID</td></tr></tbody></table></div>
-<h3 id="sec-5-397" class="sub-h3">精通级毕业验收项目与交付标准（接口自动化、契约测试与 k6 / JMeter / Locust 性能压测（28 课 + 3 附录））</h3>
+<h3 id="sec-5-546" class="sub-h3">精通级毕业验收项目与交付标准（接口自动化、契约测试与 k6 / JMeter / Locust 性能压测（28 课 + 3 附录））</h3>
 <ul><li><strong>综合实战任务</strong>：搭建一条包含回归用例、报告输出与失败截图/日志归档的自动化验证流程。要求用大白话准确解释本课核心概念并能独立演示。</li><li><strong>安全与边界红线</strong>：版本控制禁提交密钥与大临时产物，留清 README 复现步骤。</li></ul>
 <div class="table-wrap"><table><thead><tr><th>验收维度</th><th>做到什么才算精通（可核验）</th><th>未达标典型信号</th></tr></thead><tbody><tr><td><strong>独立交付</strong></td><td>能稳定区分“真实业务缺陷”与“脆弱用例/环境抖动”</td><td>只能照抄例题，换个需求或输入就卡住</td></tr><tr><td><strong>边界与排障</strong></td><td>能主动列举 3 条高频失效原因并给出定位与止损步骤</td><td>盲目堆一堆依赖固定 <code>sleep</code> 的脆测试，失败了没人信</td></tr><tr><td><strong>取舍与复盘</strong></td><td>能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案</td><td>非黑即白背口诀，说不清适用条件</td></tr></tbody></table></div>
 <section class="stage-banner" id="stage-6"><h2>专题精修：接口与性能压测的关键判据与可复现验收</h2></section>
-<h3 id="sec-6-410" class="sub-h3">现行基线</h3>
+<h3 id="sec-6-559" class="sub-h3">现行基线</h3>
 <ul><li>以当前受支持 k6、JMeter、pytest 与现代 HTTP 客户端为基线；性能结果绑定硬件、网络、数据量和版本。</li></ul>
-<h3 id="sec-6-414" class="sub-h3">版本与高风险纠偏</h3>
+<h3 id="sec-6-563" class="sub-h3">版本与高风险纠偏</h3>
 <ul><li>集成测试与接口测试不画等号；接口契约是性能脚本和自动化断言的基础。</li><li>性能报告必须绑定硬件、网络、数据规模、版本与并发模型，不能只给一个孤立的 TPS 数字。</li><li>压测使用自有或明确授权环境，设置速率上限和执行窗口，禁止打公网生产或忽略清理/限流。</li></ul>
-<h3 id="sec-6-420" class="sub-h3">易混概念对照</h3>
+<h3 id="sec-6-569" class="sub-h3">易混概念对照</h3>
 <div class="table-wrap"><table><thead><tr><th>易混概念 A</th><th>易混概念 B</th><th>核心区别</th><th>实战取舍</th></tr></thead><tbody><tr><td>QPS</td><td>TPS</td><td>QPS 统计查询/请求速率，TPS 统计完整业务事务，单位不同</td><td>报表先写事务边界再比较</td></tr><tr><td>平均 RT</td><td>p95</td><td>平均值会掩盖长尾，p95/p99 暴露慢请求</td><td>SLA 关注分位值而非只看均值</td></tr></tbody></table></div>
-<h3 id="sec-6-427" class="sub-h3">术语核对</h3>
+<h3 id="sec-6-576" class="sub-h3">术语核对</h3>
 <div class="table-wrap"><table><thead><tr><th>术语</th><th>英文全称</th><th>工程含义</th></tr></thead><tbody><tr><td>QPS</td><td>Queries Per Second</td><td>每秒完成的查询/业务请求量</td></tr><tr><td>TPS</td><td>Transactions Per Second</td><td>每秒完成的事务数</td></tr><tr><td>RT</td><td>Response Time</td><td>请求到响应的耗时</td></tr><tr><td>p95</td><td>95th percentile latency</td><td>95% 请求不超过的延迟</td></tr><tr><td>VU</td><td>Virtual User</td><td>k6 的虚拟并发用户</td></tr><tr><td>bottleneck</td><td>limiting resource</td><td>限制吞吐或延迟的最短木板</td></tr></tbody></table></div>
-<h3 id="sec-6-438" class="sub-h3">最小验证命令</h3>
+<h3 id="sec-6-587" class="sub-h3">最小验证命令</h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">k6 run load.js
 # 预期：输出吞吐、迭代、p95/p99 与阈值结果
 pytest -q tests/api
 # 预期：接口契约和业务断言全部通过
 jmeter -n -t plan.jmx -l result.jtl
 # 预期：无界面生成可复查的压测结果</code></pre></div>
-<h3 id="sec-6-449" class="sub-h3">结构、内存与执行链图解</h3>
+<h3 id="sec-6-598" class="sub-h3">结构、内存与执行链图解</h3>
 <h4 class="sub-h4">接口测试</h4>
 <div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">┌────────────────────────────────────────────────────────────────────────────────┐
 │ 接口测试                                                                       │
@@ -571,7 +635,7 @@ jmeter -n -t plan.jmx -l result.jtl
 │                                       ▼                                        │
 │ [输出] 限制压测出口与速率                                                      │
 └────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
-<h3 id="sec-6-547" class="sub-h3">真实报错与修复</h3>
+<h3 id="sec-6-696" class="sub-h3">真实报错与修复</h3>
 <ul><li><strong>429 Too Many Requests</strong>：核对限流阈值、客户端并发与重试退避，不能简单关闭服务端限流。</li><li><strong>socket: too many open files</strong>：查连接泄漏与超时，调系统限制前先修客户端连接生命周期。</li></ul>
 <blockquote class="callout callout-warning"><strong>安全与合规边界</strong>：压测仅限书面授权环境，设定最低必要并发与停止开关，不攻击第三方、不使用真实隐私数据。</blockquote>
   </main>

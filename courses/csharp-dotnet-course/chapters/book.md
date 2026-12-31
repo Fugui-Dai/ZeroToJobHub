@@ -96,6 +96,18 @@ TaskLedger/
 
 </details>
 
+#### 2026 .NET 基线：.NET 10 LTS 与 .NET 9 STS 不能混写
+
+现行长期支持线是 **.NET 10 LTS**；**.NET 9 是 STS（Standard Term Support，标准期限支持）而不是 LTS**，不能把它写进新长期项目的“LTS 基线”。上一代 **.NET 8** 曾是企业 LTS，但其支持状态应查微软官方生命周期表；老项目在官方支持结束前要有升级计划，不应因为课程示例写了 8 就把它当成 2026 的默认新项目版本。
+
+| 版本 | 生命周期定位 | 使用建议 |
+|---|---|---|
+| `.NET 10` | LTS | 2026 新项目首选，按微软官方补丁与支持周期维护 |
+| `.NET 9` | STS | 只作过渡或短期项目；不要标成 LTS |
+| `.NET 8` | 上一代 LTS | 存量项目核对官方支持状态后安排升级 |
+
+新代码统一使用现代跨平台 `.NET`，不是已停止演进的 `.NET Framework 4.x`。在项目里用 `global.json` 锁 SDK、用 `TargetFramework` 显式声明目标，CI 执行 `dotnet --list-sdks` 与 `dotnet test`；具体支持截止日期和补丁版本以 `dot.net` 官方文档为准。迁移时先验证 NuGet 依赖、可空引用类型、AOT/trimming 与容器镜像，不要把版本号改掉就当作升级完成。
+
 ### 第 2 课：Windows / macOS / Linux 三端安装 .NET 与 IDE 选择 `【零基础必修】`
 
 环境搭建最怕装完兴冲冲敲命令，终端却冷冷回你一句 `dotnet: command not found`（找不到命令）。按下面 3 步做完，10 分钟内跑通第一行 `Hello, World!`。
