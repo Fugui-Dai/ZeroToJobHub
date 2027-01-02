@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="../../assets/favicon-32.png" type="image/png" sizes="32x32" />
+<title>Android AOSP 源码编译与构建实战（20 课）</title>
+<script>(function(){try{if(window.self!==window.top)document.documentElement.classList.add("ztjh-embedded");var p=JSON.parse(localStorage.getItem("hub_prefs_v1")||"{}");var dk={d:1,e:1,f:1,h:1};var lt=localStorage.getItem("android_aosp_v1_theme");var emb=(window.self!==window.top);var pm=p.uiTheme?(dk[p.uiTheme]?"dark":"light"):null;var m=emb?(pm||lt||"light"):((lt==="dark"||lt==="light")?lt:(pm||"light"));document.documentElement.setAttribute("data-theme",m);var ui=p.uiTheme||(m==="dark"?"h":"g");document.documentElement.setAttribute("data-ui-theme",ui);if(p.font==="serif"||p.font==="sans")document.documentElement.setAttribute("data-font",p.font);if(p.size==="large")document.documentElement.setAttribute("data-size","large");}catch(_){}})();</script>
+<link rel="stylesheet" href="../../assets/course-runtime/course.css?v=11" />
+<!-- ZTJH_THEME_START -->
+<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=21" />
+<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>
+<!-- ZTJH_THEME_END -->
+<link rel="stylesheet" href="course-extras.css" /></head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menuBtn" title="显示/隐藏目录">☰ 目录</button>
+  <div class="brand">Android AOSP 源码编译（20 课）</div>
+  <span class="progress-pill" id="progPill">0 / 20</span>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontDown" title="缩小字号">A-</button>
+  <button type="button" class="ctrl-btn ctrl-hide-sm" id="fontUp" title="放大字号">A+</button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-controls">
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索（/）" />
+      <div class="search-status" id="searchStatus">20 节</div>
+      <div class="filter-row" id="filterRow">
+        <button type="button" class="filter-chip active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="core">零基础必修</button>
+        <button type="button" class="filter-chip" data-filter="plus">进阶精通</button>
+        <button type="button" class="filter-chip" data-filter="career">求职考证</button>
+        <button type="button" class="filter-chip" data-filter="todo">未学完</button>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progFill"></div></div>
+    </div>
+    <nav class="toc-scroll" id="tocNav">
+      <details class="toc-group" open><summary class="toc-stage-head"><span>第一部分：AOSP 全景、构建机与源码管理（第 1–7 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-1" data-tag="core"><a href="#lesson-1" class="toc-link"><span class="toc-dot" data-dot="lesson-1"></span><span class="toc-text">第 1 课 AOSP、GMS、EDLA、OEM 与芯片原厂的分工全景</span></a></li><li data-toc-id="lesson-2" data-tag="core"><a href="#lesson-2" class="toc-link"><span class="toc-dot" data-dot="lesson-2"></span><span class="toc-text">第 2 课 编译机硬件算账：CPU、内存、NVMe 与 Swap 底线</span></a></li><li data-toc-id="lesson-3" data-tag="core"><a href="#lesson-3" class="toc-link"><span class="toc-dot" data-dot="lesson-3"></span><span class="toc-text">第 3 课 Ubuntu 构建依赖与 Docker 隔离多版本 SDK</span></a></li><li data-toc-id="lesson-4" data-tag="core"><a href="#lesson-4" class="toc-link"><span class="toc-dot" data-dot="lesson-4"></span><span class="toc-text">第 4 课 repo、manifest、共享 reference 与 git-lfs</span></a></li><li data-toc-id="lesson-5" data-tag="core"><a href="#lesson-5" class="toc-link"><span class="toc-dot" data-dot="lesson-5"></span><span class="toc-text">第 5 课 .repo、default.xml 与 local_manifests 定制</span></a></li><li data-toc-id="lesson-6" data-tag="core"><a href="#lesson-6" class="toc-link"><span class="toc-dot" data-dot="lesson-6"></span><span class="toc-text">第 6 课 顶层目录地图与源码搜索证据与互动实验室</span></a></li><li data-toc-id="lesson-7" data-tag="core"><a href="#lesson-7" class="toc-link"><span class="toc-dot" data-dot="lesson-7"></span><span class="toc-text">第 7 课 adb / fastboot 入门与安全操作边界</span></a></li></ul></details>
+<details class="toc-group" open><summary class="toc-stage-head"><span>第二部分：编译系统、Soong、定制与构建产物（第 8–14 课）</span><span class="toc-count">7</span></summary><ul class="toc-list"><li data-toc-id="lesson-8" data-tag="core"><a href="#lesson-8" class="toc-link"><span class="toc-dot" data-dot="lesson-8"></span><span class="toc-text">第 8 课 envsetup、lunch、tapas 与 banchan</span></a></li><li data-toc-id="lesson-9" data-tag="core"><a href="#lesson-9" class="toc-link"><span class="toc-dot" data-dot="lesson-9"></span><span class="toc-text">第 9 课 全编 m、单编 mm/mmm/mma 与 nsjail 沙箱</span></a></li><li data-toc-id="lesson-10" data-tag="core"><a href="#lesson-10" class="toc-link"><span class="toc-dot" data-dot="lesson-10"></span><span class="toc-text">第 10 课 Soong、Blueprint、Android.bp 与 soong_namespace</span></a></li><li data-toc-id="lesson-11" data-tag="core"><a href="#lesson-11" class="toc-link"><span class="toc-dot" data-dot="lesson-11"></span><span class="toc-text">第 11 课 product_config、BoardConfig 与 device.mk</span></a></li><li data-toc-id="lesson-12" data-tag="core"><a href="#lesson-12" class="toc-link"><span class="toc-dot" data-dot="lesson-12"></span><span class="toc-text">第 12 课 RRO、静态 Overlay 与资源定制</span></a></li><li data-toc-id="lesson-13" data-tag="core"><a href="#lesson-13" class="toc-link"><span class="toc-dot" data-dot="lesson-13"></span><span class="toc-text">第 13 课 ccache 与 RBE 加速的正确姿势</span></a></li><li data-toc-id="lesson-14" data-tag="core"><a href="#lesson-14" class="toc-link"><span class="toc-dot" data-dot="lesson-14"></span><span class="toc-text">第 14 课 解剖 out/target/product 的整套产物</span></a></li></ul></details>
+<details class="toc-group"><summary class="toc-stage-head"><span>第三部分：启动链、镜像拆分、AVB 与救砖排障（第 15–20 课）</span><span class="toc-count">6</span></summary><ul class="toc-list"><li data-toc-id="lesson-15" data-tag="core"><a href="#lesson-15" class="toc-link"><span class="toc-dot" data-dot="lesson-15"></span><span class="toc-text">第 15 课 ARM64 完整启动接力：TF-A、OP-TEE、U-Boot 与 Linux</span></a></li><li data-toc-id="lesson-16" data-tag="core"><a href="#lesson-16" class="toc-link"><span class="toc-dot" data-dot="lesson-16"></span><span class="toc-text">第 16 课 Android 13–15 镜像拆分、init_boot 与 dlkm</span></a></li><li data-toc-id="lesson-17" data-tag="core"><a href="#lesson-17" class="toc-link"><span class="toc-dot" data-dot="lesson-17"></span><span class="toc-text">第 17 课 A/B 槽位、Virtual A/B 与 fastbootd</span></a></li><li data-toc-id="lesson-18" data-tag="core"><a href="#lesson-18" class="toc-link"><span class="toc-dot" data-dot="lesson-18"></span><span class="toc-text">第 18 课 AVB、vbmeta、dm-verity 与 rollback_index</span></a></li><li data-toc-id="lesson-19" data-tag="core"><a href="#lesson-19" class="toc-link"><span class="toc-dot" data-dot="lesson-19"></span><span class="toc-text">第 19 课 UART（双线异步串口通信） serial、dmesg、pstore 与 ramoops</span></a></li><li data-toc-id="lesson-20" data-tag="core"><a href="#lesson-20" class="toc-link"><span class="toc-dot" data-dot="lesson-20"></span><span class="toc-text">第 20 课 卡 Logo、循环重启与变砖的五步救砖 SOP</span></a></li></ul></details>
+    </nav>
+  </aside>
+  <main class="main" id="mainContent">
+    <p class="hero-sub">AOSP 分工全景、构建机硬件算账、repo/Soong 构建系统、产物剖析、启动链与救砖排障</p>
+    <div class="prereq-card"><div class="pr-row"><span class="pr-pill pr-req">需先修</span><span class="pr-text"><strong>前置：</strong>建议具备 Linux 命令行与 Git 基础，再按顺序学习 Framework 与 RK/全志 BSP 移植。 · AOSP 13–15 / Soong / repo</span></div><div class="pr-links"><a class="pr-link" href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">先学：Linux Ubuntu 零基础到运维实战 →</a></div></div>
+    <div class="tool-bar"><span class="tool-bar-label">内置离线互动工具：</span><a class="tool-pill" href="#widget-aosp_bsp_lab">🛠 AOSP 源码目录与 RK/全志 BSP 排障实验室</a></div>
+    <h1 id="top" class="book-title">Android AOSP 源码编译与构建实战（20 课）</h1>
+<!-- ZTJH_ORIGIN_START -->
+<section class="ztjh-origin-card" aria-label="介绍">
+  <div class="ztjh-origin-head"><span>介绍</span><span class="ztjh-origin-era">2008–至今</span></div>
+  <div class="ztjh-origin-body">
+    <p class="ztjh-origin-lead"><strong>AOSP</strong> 是 Android Open Source Project（安卓开源项目），包含系统源码、构建与验证；GMS、EDLA 和设备厂商各自承担服务、授权与硬件实现。它像一栋公共厨房的施工总图，不同租户共享基础灶台，但菜单服务、卫生许可和自家设备仍分属不同角色；图纸齐全也要按仓库清单施工。准备构建镜像时，先核对分支与设备清单、硬盘内存、下载缓存和增量产物；输出分区后验证 AVB 与启动日志，遇错按最早失败阶段查。</p>
+    <ol class="ztjh-origin-tl"><li><span class="ztjh-origin-yr">2008</span><span class="ztjh-origin-ev">Google 开放首个 AOSP 源代码仓库</span></li><li><span class="ztjh-origin-yr">2017</span><span class="ztjh-origin-ev">引入 Soong/Blueprint 逐步替代传统 Makefile</span></li><li><span class="ztjh-origin-yr">2019</span><span class="ztjh-origin-ev">Android 10 起推进动态分区与 GKI 架构</span></li><li><span class="ztjh-origin-yr">2023+</span><span class="ztjh-origin-ev">Android 13–15 全面普及 init_boot、dlkm 与 Virtual A/B</span></li></ol>
+    <div class="ztjh-origin-grid">
+      <div class="ztjh-origin-box ztjh-origin-ver"><span class="ztjh-origin-tag">命名与版本</span><p>AOSP 全称 Android Open Source Project，是 Google 维护的开源 Android 系统源码项目，按 Android 主版本（13/14/15）与安全补丁分支持续演进。</p></div>
+      <div class="ztjh-origin-box ztjh-origin-diff"><span class="ztjh-origin-tag">与前代的区别</span><p>AOSP 仅包含开源系统底座，不含 Google Play / GMS 闭源套件；芯片原厂 BSP 则在 AOSP 之上补齐 SoC 驱动、引导与烧录工具。</p></div>
+    </div>
+  </div>
+</section>
+<!-- ZTJH_ORIGIN_END -->
+
+<blockquote class="callout"><strong>定位与衔接</strong>：本课是 <strong>Android 底层</strong> 方向的起点，聚焦通用 AOSP 源码体系、构建机硬件算账、<code>repo</code>/Soong 构建系统、产物结构、启动链与救砖排障。学完后可衔接 <a href="../android-framework-course/android_framework_course.html">《Android Framework 系统内核（75 课）》</a> 与 <a href="../android-aosp-bsp-rk-allwinner/Android_AOSP源码编译_刷机与瑞芯微RK_全志BSP实战教程.html">《RK/全志 BSP、系统移植与 ROM/OTA（52 课）》</a>。<br /><strong>配套离线互动工具</strong>：<a href="./widgets/aosp_bsp_lab.html">AOSP 源码目录与 RK/全志 BSP 排障实验室</a><br /><strong>安全与合规红线</strong>：解锁、刷机、改分区、擦除、写入 <code>efuse</code> 熔丝等操作只允许在自有或获得明确授权的开发板、样机和产线设备上进行。任何写入前必须核对官方文档、目标芯片、供电、串口与备份方案；不泄露私有代码，不绕过安全启动。基础环境可先修 <a href="../linux-ubuntu-course/Linux_Ubuntu_零基础到求职完整教程.html">《Linux Ubuntu》</a>。</blockquote>
+<section class="stage-banner" id="stage-1"><h2>第一部分：AOSP 全景、构建机与源码管理（第 1–7 课）</h2></section>
+<article class="lesson-card" id="lesson-1" data-lesson="lesson-1" data-tag="core" data-title="第 1 课 AOSP、GMS、EDLA、OEM 与芯片原厂的分工全景"><div class="lesson-head"><h3 class="lesson-title">第 1 课 AOSP、GMS、EDLA、OEM 与芯片原厂的分工全景</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-1" /><span>已学完</span></label></div>
+<p class="ztjh-beginner-intro"><strong>零基础导读：</strong>AOSP 是 Android Open Source Project（安卓开源项目），包含系统源码、构建与验证；GMS、EDLA 和设备厂商各自承担服务、授权与硬件实现。</p>
+<p class="ztjh-beginner-intro">它像一栋公共厨房的施工总图，不同租户共享基础灶台，但菜单服务、卫生许可和自家设备仍分属不同角色；图纸齐全也要按仓库清单施工。准备构建镜像时，先核对分支与设备清单、硬盘内存、下载缓存和增量产物；</p>
+<p class="ztjh-beginner-intro">输出分区后验证 AVB 与启动日志，遇错按最早失败阶段查。能编出镜像不代表可以发布，开源代码也不自动包含 GMS 或第三方授权；盲目全量清理、照抄参数和跳过签名，会让构建更慢或无法启动。</p><div class="lesson-body">
+<h4 class="sub-h4">1. AOSP：概念来路与适用边界</h4>
+<h5 class="sub-h5">1.1 AOSP：版本与演进</h5>
+<p>AOSP（Android Open Source Project）是 Google 维护的开源 Android 系统源码项目，构成手机、平板、工控屏与车载座舱的共同系统底座。</p>
+<p><strong>关键节点</strong>：</p>
+<ul><li><strong>2008</strong>：Google 开放首个 AOSP 源代码仓库</li><li><strong>2017</strong>：引入 Soong/Blueprint 逐步替代传统 Makefile</li><li><strong>2019</strong>：Android 10 起推进动态分区与 GKI 架构</li><li><strong>2023+</strong>：Android 13–15 全面普及 init_boot、dlkm 与 Virtual A/B</li></ul>
+<h4 class="sub-h4">2. 动手核验：AOSP、GMS、EDLA、OEM 与芯片原厂的分工全景</h4>
+<ul><li>Android 不是一个由单一公司交付的完整镜像。 AOSP 提供开源框架、构建系统、系统应用与参考实现；GMS 是 Google Mobile Services，包含 Google 应用和服务，并受兼容性协议约束；EDLA 是企业设备许可相关计划，不等于“任意设备都能安装 GMS”。</li><li>OEM 决定产品配置、系统裁剪、品牌体验、认证和量产批次，芯片原厂或授权 BSP 供应商提供内核、Bootloader、固件、硬件抽象与板级适配。 只有把责任边界画清，遇到问题时才知道应该改平台源码、板级配置，还是联系芯片供应商。</li></ul>
+<ul><li>学习本课要建立“产物—源码—责任方—证据”台账。 每拿到一块板，记录 SoC 型号、硬件版本、SDK 标签、预置镜像哈希、串口参数、可用下载模式、授权范围和恢复包位置。 现场没有可恢复的官方原包时，不应尝试高风险的熔丝或底层改写。 后续课程中的所有命令都假定目标为自有/授权设备，凭据和签名材料按受控环境管理。</li></ul>
+<h4 class="sub-h4">3. 底层结构：AOSP、GMS、EDLA、OEM 与芯片原厂的分工全景</h4>
+<div class="table-wrap"><table><thead><tr><th>角色</th><th>主要交付</th><th>不该混淆的边界</th></tr></thead><tbody><tr><td><strong>AOSP</strong></td><td>开源系统、Soong、标准 HAL、测试框架</td><td>不自动包含 GMS、厂商私有驱动或完整量产认证</td></tr><tr><td><strong>GMS / EDLA</strong></td><td>Google 服务、兼容性要求与商业许可</td><td>不能把 AOSP 刷成功当成 GMS 已授权或认证通过</td></tr><tr><td><strong>OEM / ODM</strong></td><td>产品定义、UI、预装、测试、认证与售后</td><td>对最终版本、隐私、安全补丁和用户升级负责</td></tr><tr><td><strong>芯片原厂 BSP</strong></td><td>Bootloader、内核、HAL、固件、工具与板级文档</td><td>原厂补丁有许可证与兼容矩阵，不能跨芯片盲用</td></tr><tr><td><strong>社区与上游</strong></td><td>Linux、U-Boot、OP-TEE、TF-A 等公开代码</td><td>社区支持与商用认证、DRM 授权是不同事情</td></tr></tbody></table></div>
+<ul><li>从启动看，SoC 内 BootROM 先依据熔丝与外部介质寻找下一阶段，随后经过安全固件、U-Boot、内核、<code>first_stage_init</code>、init、Zygote 与 SystemUI。</li><li>OEM 的修改可能分布在 <code>product_config</code>、<code>device.mk</code>、设备树、SELinux、HAL、RRO 和签名策略中；排障时先确认故障层，再选择对应源码和日志。</li></ul>
+<blockquote class="callout"><strong>主流开发工具 / IDE</strong>：推荐使用 <strong>Android Studio + CLion / VS Code</strong>（C/C++/Java/Kotlin/AIDL/SEPolicy 联合编辑），<strong>勿用系统记事本编写代码</strong>。</blockquote>
+<h4 class="sub-h4">4. 停手条件：AOSP、GMS、EDLA、OEM 与芯片原厂的分工全景</h4>
+<p>Android 版本、BoardConfig、内核分支、原厂补丁和认证基线必须成组管理，禁止只替换一个 <code>boot.img</code> 就假设其他镜像仍兼容。</p>
+</div></article>
+<article class="lesson-card" id="lesson-2" data-lesson="lesson-2" data-tag="core" data-title="第 2 课 编译机硬件算账：CPU、内存、NVMe 与 Swap 底线"><div class="lesson-head"><h3 class="lesson-title">第 2 课 编译机硬件算账：CPU、内存、NVMe 与 Swap 底线</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-2" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：AOSP 编译是典型的“CPU 吃满、内存峰值高、磁盘随机 I/O 密集”负载。</strong></p>
+<ul><li>机器选型应基于目标 Android 版本、是否全编、是否启用 ccache/RBE、是否同时保留多套源码和模拟器来判断。 网上单个“最低配置”不能覆盖所有场景：较新的源码树、GMS 组件、原厂闭源模块和 LTO 可能显著抬高内存峰值。</li></ul>
+<ul><li>预算不足时，优先保证 NVMe、稳定供电、足够未分配空间和可恢复构建，而不是只追求核心数。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>资源</th><th>规划思路</th><th>主要风险</th></tr></thead><tbody><tr><td><strong>CPU 与并行度</strong></td><td>核心多能加速，但并行数受内存和磁盘限制</td><td>直接高并发导致同步卡顿、链接阶段 OOM</td></tr><tr><td><strong>内存</strong></td><td>为链接、Soong、Java、模拟器和原厂模块留余量</td><td>内核 OOM killer 在构建末尾杀掉进程</td></tr><tr><td><strong>NVMe</strong></td><td>源码、<code>out/</code>、镜像、ccache 分别评估容量</td><td>根分区接近满，构建在打包时失败</td></tr><tr><td><strong>Swap</strong></td><td>可作为 OOM 缓冲，但吞吐远低于物理内存</td><td>把 Swap 当内存无限扩容，长时间抖动</td></tr><tr><td><strong>备份与电源</strong></td><td>外置备份、UPS、可重建记录</td><td>断电造成源码树或产物损坏</td></tr></tbody></table></div>
+<ul><li>“均字”不是硬件指标，真正要看峰值内存与磁盘余量。 开始前用 <code>df -h</code>、<code>free -h</code>、<code>lscpu</code> 与 <code>nvme smart-log</code> 记录基线，构建中监控 <code>dmesg</code> 是否有 OOM，结束后保留失败日志和内存曲线。</li><li>Swap 文件需要足够磁盘空间、正确权限和持久化配置；容器里还要确认宿主与容器的内存限制，否则容器内看似有 Swap、宿主仍会杀进程。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">lscpu | sed -n &#x27;1,18p&#x27;
+free -h
+df -h / /home /build
+swapon --show
+# 仅在团队批准的构建机上创建示例；路径、大小与 /etc/fstab 策略由管理员审核
+sudo fallocate -l 32G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+</code></pre></div>
+<ul><li>构建机应把源码、缓存和最终可发布镜像分目录保存；不要用网络共享盘存放海量小文件，也不要把个人开发密钥放在多人共享缓存目录。 每个构建任务记录提交、manifest、工具链、命令、并发、耗时、峰值内存和失败点。 资源不足时降低并行度、关闭不必要测试或使用受控远程构建，而不是修改系统安全参数来“强行成功”。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-3" data-lesson="lesson-3" data-tag="core" data-title="第 3 课 Ubuntu 构建依赖与 Docker 隔离多版本 SDK"><div class="lesson-head"><h3 class="lesson-title">第 3 课 Ubuntu 构建依赖与 Docker 隔离多版本 SDK</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-3" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：Ubuntu 构建依赖与 Docker 隔离多版本 SDK。</strong></p>
+<ul><li>AOSP、RK Android 与全志 Android SDK 可能依赖不同的 Ubuntu 版本、Python、Java、Clang、GCC、Make、Ninja 和仓库包。 直接在宿主机反复升降级依赖，极易出现“一套构建成功、另一套全红”。</li><li>更稳妥的做法是确定每个平台受支持的宿主/容器基线，用 Docker 或虚拟机隔离，只映射源码、输出与受控缓存目录，不把宿主密钥和无关文件暴露给容器。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>隔离对象</th><th>建议</th><th>检查点</th></tr></thead><tbody><tr><td><strong>基础系统</strong></td><td>每个 SDK 固定发行版与更新策略</td><td>glibc、编译器、Python/Java 与官方要求匹配</td></tr><tr><td><strong>工具链</strong></td><td>优先使用源码自带预编译工具链</td><td><code>PATH</code>、<code>CC</code>、<code>CXX</code>、Java 版本不被宿主污染</td></tr><tr><td><strong>目录映射</strong></td><td>源码和 ccache 映射到 ext4/NVMe</td><td>UID/GID、权限、磁盘配额和 SELinux 标签</td></tr><tr><td><strong>网络与凭据</strong></td><td>只在需要时访问官方/授权源</td><td>不把 SSH key、签名私钥、token 打包进镜像</td></tr><tr><td><strong>构建环境</strong></td><td>固定密码包与命令记录</td><td>新成员能按 Dockerfile 重现依赖</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">sudo apt-get update
+sudo apt-get install -y git git-lfs curl python3 openjdk-17-jdk \
+  build-essential ninja-build ccache rsync unzip zip
+git lfs install
+docker run --rm -it \
+  -v /build/aosp:/src -w /src ubuntu:22.04 bash
+</code></pre></div>
+<ul><li>上述包只是示例，具体版本必须按目标 AOSP 或原厂 SDK 官方文档调整。 容器内不要默认使用 <code>--privileged</code>、挂载整个 <code>/dev</code> 或宿主根目录；USB 烧录优先在受控宿主机执行，或只映射必要的设备并最小授权。</li><li>针对老 SDK 的 Python 2 依赖，可保留专用旧环境，但不要让整个新 AOSP 构建也在过期解释器上运行。</li></ul>
+<ul><li><strong>环境验收分三步</strong>：新建干净容器能解析到正确工具版本；使用官方或厂商最小目标完成一次构建；重建容器后产物哈希或构建日志可解释。 把 Dockerfile、锁定的包版本与启动脚本纳入版本库，但不要把私有 SDK 压缩包直接提交到公开仓库。</li><li>若团队要求离线构建，应预先镜像依赖与工具链并验证许可证，而不是在构建时临时从不明站点下载。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-4" data-lesson="lesson-4" data-tag="core" data-title="第 4 课 repo、manifest、共享 reference 与 git-lfs"><div class="lesson-head"><h3 class="lesson-title">第 4 课 repo、manifest、共享 reference 与 git-lfs</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-4" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：AOSP 由上千个 Git 仓库组成。</strong></p>
+<ul><li><code>repo</code> 是管理 manifest 的 Python 工具：<code>repo init</code> 选定 manifest 仓库与分支/标签，<code>repo sync</code> 按 XML 并行同步各项目，<code>repo forall</code> 批量执行，<code>repo start</code> 创建主题分支。</li></ul>
+<ul><li>直接对每个仓库手工 <code>git clone</code> 很难保证提交组合一致。</li></ul>
+<p><code>repo sync</code> 的网络与磁盘开销也很大，应选择官方或可信镜像、限制并发并避免在镜像站高负载时反复全量同步。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">repo init -u https://android.googlesource.com/platform/manifest -b android-14.0.0_r1
+repo sync -c -j4 --no-tags
+# 若团队已有可信 mirror，可用 --reference 指向它，减少重复下载
+# repo init ... --reference=/srv/mirrors/aosp.git
+</code></pre></div>
+<ul><li><code>-c</code> 只取当前分支、<code>--depth=1</code> 可减少历史，但会限制后续查阅旧提交和切换分支；是否使用应看团队是否需要完整历史。 <code>--reference</code> 指向共享只读对象库可节省空间，但必须理解 alternates/对象依赖，删除或移动 reference 可能影响现有工作树；不要把个人可写仓库当长期 reference。</li></ul>
+<p><code>git-lfs</code> 用于大文件指针管理，初始化前确认 LFS 服务、配额、认证和离线保存策略，避免只复制指针却以为拿到了二进制。</p>
+<ul><li>manifest XML 决定哪些仓库在哪个路径、使用哪个 revision、是否 clone-depth、是否有 groups。 镜像、分支和产品补丁可能使用不同 manifest，不能把“<code>repo sync</code> 成功”当成“所有设备都可构建”。</li><li>同步后记录 <code>repo manifest -r -o manifest-frozen.xml</code> 和 <code>repo info</code>，把实际提交组合冻结；核心补丁通过 Gerrit、主题分支或受控 patch 系列管理。</li></ul>
+<ul><li>常见排错包括网络中断导致仓库未完成、Git 身份与 hooks 冲突、LFS 对象缺失、磁盘 inode 或容量不足、<code>repo sync -j</code> 过大。 遇到失败先看具体项目与错误类型，再用官方建议的安全同步方式恢复；不要删除整个 <code>.repo</code> 前不做分析。</li><li>对闭源厂商仓库，需要有效授权与正确 manifest，禁止从非官方来源获取或传播私有代码。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-5" data-lesson="lesson-5" data-tag="core" data-title="第 5 课 .repo、default.xml 与 local_manifests 定制"><div class="lesson-head"><h3 class="lesson-title">第 5 课 <code>.repo</code>、default.xml 与 local_manifests 定制</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-5" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：.repo、default.xml 与 local_manifests 定制。</strong></p>
+<ul><li><code>.repo/manifests/default.xml</code> 及其 include 文件定义全局项目组合。 团队不直接修改上游默认 manifest，而是使用 <code>.repo/local_manifests/*.xml</code> 增加本地/授权仓库、替换项目或设置 revision，便于审计和撤销。</li><li><code>local_manifests</code> 的优先级、<code>remove-project</code> 与 <code>extend-project</code> 等行为随 repo 版本变化，使用前应查当前 repo 文档并用 <code>repo manifest</code> 验证最终结果。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">xml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-xml">&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;manifest&gt;
+  &lt;remote name=&quot;vendor&quot; fetch=&quot;ssh://git.example.invalid/&quot; /&gt;
+  &lt;remove-project name=&quot;platform/packages/apps/Example&quot; /&gt;
+  &lt;project path=&quot;packages/apps/Example&quot;
+           name=&quot;android/apps/Example&quot;
+           remote=&quot;vendor&quot; revision=&quot;refs/heads/release-14&quot; /&gt;
+&lt;/manifest&gt;
+</code></pre></div>
+<ul><li>示例域名是占位符。 添加项目后执行 <code>repo sync -c &lt;path&gt;</code> 与 <code>repo manifest -r</code>，检查路径冲突、重复 name、revision 不存在和访问权限。 <code>remove-project</code> 的影响可能让后续模块找不到依赖，所以应尽量用最小范围替换，并在产品变更记录中说明原因。</li><li>切换项目分支时确认所有引用与 groups，避免一个仓库停在旧 revision。</li></ul>
+<ul><li>对本地修改，不要直接在 sync 产生的游离状态上长期开发。 用 <code>repo start &lt;topic&gt; --all</code> 或按项目创建主题分支，记录 <code>repo diff</code>，把补丁按问题拆分；需要上游协作时走 Gerrit/代码评审，内部 BSP 补丁则保留许可证头与责任说明。</li><li>同步前提交或 stash，避免 <code>repo sync</code> 覆盖未保存改动。</li></ul>
+<p>验收物包括最终 manifest、每个非上游仓库的授权依据、补丁列表和可复现的源提交。</p>
+<p>供应链角度还应记录依赖来源与哈希，防止同名仓库被替换。 若使用 <code>reference</code> 镜像，在干净机器仅凭锁定 manifest 与受控镜像重建，是验证 <code>.repo</code> 配置是否自洽的最好方法。</p>
+</div></article>
+<article class="lesson-card" id="lesson-6" data-lesson="lesson-6" data-tag="core" data-title="第 6 课 顶层目录地图与源码搜索证据与互动实验室"><div class="lesson-head"><h3 class="lesson-title">第 6 课 顶层目录地图与源码搜索证据与互动实验室</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-6" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：顶层目录地图与源码搜索证据。</strong></p>
+<ul><li>AOSP 顶层目录多，但可以按职责理解：<code>build/</code> 是构建规则与工具，<code>system/</code> 是底层原生服务与 init，<code>frameworks/</code> 包含 Java API、原生框架和资源，<code>packages/</code> 是系统应用与输入法，<code>device/</code> 是板级产品配置，<code>vendor/</code> 是厂商实现，<code>hardware/</code> 是 HAL 接口与实现，<code>external/</code> 是第三方库，<code>bionic/</code> 是 C 库与动态链接器，<code>kernel/</code>/<code>prebuilts/</code> 中常出现内核或工具链，<code>out/</code> 是构建输出而非源码。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash"># 在 source build/envsetup.sh 后常用；没有 lunch 时也可用 rg
+rg -n &quot;PRODUCT_PACKAGES&quot; device build
+rg -n &quot;Android.bp|Android.mk&quot; hardware/interfaces | head
+repo forall -c &#x27;git status --short&#x27; | sed -n &#x27;1,80p&#x27;
+</code></pre></div>
+<ul><li><strong>搜索应围绕符号和边界</strong>：先找定义再找调用；区分 <code>Android.bp</code>/<code>Android.mk</code>、接口 AIDL/HIDL、实现、权限、产品包含项与测试。</li><li>Soong 的 <code>Android.bp</code> 由 Blueprint 语法描述，<code>build/soong</code> 负责解析和生成 Ninja；<code>Android.mk</code> 可能由 Soong/Make 兼容层处理。 搜索结果要带文件、行号、提交版本与 grep 条件，不能只截一张图作为结论。</li></ul>
+<ul><li>常用来源包括 <code>cs.android.com</code> 与本地 <code>rg</code>，但 Web 信息可能属于不同分支，应回到本地冻结 manifest 核对。</li><li>对于 <code>PRODUCT_PACKAGES</code>、prebuilt、overlay、SELinux 和 manifest 的交叉定位，使用“谁包含、谁提供、谁授权、谁安装”的链路，而不是只搜一个文件名。 闭源模块可能不可见，要查接口文档、厂商交付物和构建日志。</li></ul>
+<ul><li><strong>建立自己的搜索笔记</strong>：问题、当前分支、候选目录、命中定义、调用链、验证实验。 源码修改前检查是否有更好分层：产品配置问题不应硬改 AOSP 核心；资源问题优先 RRO；接口变化需同时更新 VINTF/SELinux/tests；厂商私有逻辑应留在 vendor 边界并遵守许可证。</li><li>安全、性能与后续升级成本都取决于是否在正确层修复。</li></ul>
+<hr class="ztjh-merge-sep" />
+<p><strong>衔接：互动实验室：lunch、super.img 与救砖决策</strong></p>
+<p><strong>一句话：互动实验室：lunch、super.img 与救砖决策。</strong></p>
+<ul><li>本课的离线实验室把两个高频判断做成可反复演练的界面。 第一个标签页输入芯片平台、Android 版本和构建变体，输出 <code>lunch</code> 三段目标名、重点镜像与磁盘预估，并提示 <code>adb remount</code> 在 <code>userdebug</code>/<code>eng</code> 与 <code>user</code> 构建中的可用性差异。</li><li>第二个标签页根据故障症状推荐串口、pstore、fastbootd、vbmeta 或下载模式，并给出仅限授权设备的只读诊断与安全恢复顺序。</li></ul>
+<div class="widget-embed" id="widget-aosp_bsp_lab">
+
+<div class="abl-lab" id="abl_app">
+  <header class="abl-head">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <div>
+      <span class="abl-tag">OFFLINE BSP LAB</span>
+      <h3 id="abl_title">Lunch 目标解码与变砖救砖决策台</h3>
+      <p>把平台、Android 版本和构建变体映射成学习用 lunch 目标与镜像清单；再根据最早故障层选择 UART、pstore、vbmeta 或下载模式。</p>
+    </div>
+    <span class="abl-stamp">零外链 · 本地推演</span>
+  </header>
+
+  <div class="abl-tabs" role="tablist" aria-label="AOSP BSP 实验工具">
+    <button class="abl-tab" id="abl_tab_target" type="button" role="tab" aria-selected="true" aria-controls="abl_panel_target">① lunch 目标与镜像解码</button>
+    <button class="abl-tab" id="abl_tab_rescue" type="button" role="tab" aria-selected="false" aria-controls="abl_panel_rescue" tabindex="-1">② 变砖/卡开机救砖树</button>
+  </div>
+
+  <section id="abl_panel_target" role="tabpanel" aria-labelledby="abl_tab_target">
+    <div class="abl-controls">
+      <label class="abl-field" for="abl_platform">芯片/学习平台
+        <select class="abl-select" id="abl_platform">
+          <option value="cuttlefish">Cuttlefish（安全模拟）</option>
+          <option value="rk3588">RK3588（授权板卡）</option>
+          <option value="t527">全志 T527（授权板卡）</option>
+        </select>
+      </label>
+      <label class="abl-field" for="abl_android">Android 版本
+        <select class="abl-select" id="abl_android">
+          <option value="14">Android 14</option>
+          <option value="15">Android 15</option>
+        </select>
+      </label>
+      <label class="abl-field" for="abl_variant">构建变体
+        <select class="abl-select" id="abl_variant">
+          <option value="userdebug">userdebug（开发调试）</option>
+          <option value="user">user（发布）</option>
+          <option value="eng">eng（工程）</option>
+        </select>
+      </label>
+    </div>
+    <div class="abl-grid">
+      <article class="abl-card">
+        <h4>推荐 lunch 目标</h4>
+        <p id="abl_target_note"></p>
+        <pre class="abl-code"><code id="abl_lunch_output"></code></pre>
+      </article>
+      <article class="abl-card">
+        <h4>必查镜像与分区</h4>
+        <ul class="abl-list" id="abl_images_output"></ul>
+      </article>
+      <article class="abl-output" id="abl_disk_box">
+        <h4>磁盘与构建证据预估</h4>
+        <p id="abl_disk_output"></p>
+      </article>
+      <article class="abl-output" id="abl_remount_box">
+        <h4>adb remount 与调试边界</h4>
+        <p id="abl_remount_output"></p>
+      </article>
+    </div>
+    <div class="abl-note abl-warn" id="abl_platform_note"></div>
+  </section>
+
+  <section class="abl-hidden" id="abl_panel_rescue" role="tabpanel" aria-labelledby="abl_tab_rescue" hidden>
+    <div class="abl-controls">
+      <label class="abl-field" for="abl_symptom">最先观察到的症状
+        <select class="abl-select" id="abl_symptom">
+          <option value="no_serial">完全无串口输出/不枚举</option>
+          <option value="spl">停在 SPL / U-Boot</option>
+          <option value="avc">avc: denied 后无限重启</option>
+          <option value="verity">dm-verity / vbmeta 校验失败</option>
+          <option value="systemui">能进系统但 SystemUI 起不来</option>
+        </select>
+      </label>
+    </div>
+    <div class="abl-grid">
+      <article class="abl-card">
+        <h4>首选定位手段</h4>
+        <ul class="abl-list" id="abl_rescue_tools"></ul>
+      </article>
+      <article class="abl-card">
+        <h4>安全只读诊断命令</h4>
+        <pre class="abl-code"><code id="abl_rescue_commands"></code></pre>
+      </article>
+      <article class="abl-output" id="abl_rescue_order_box">
+        <h4>五步救砖路径</h4>
+        <p id="abl_rescue_order"></p>
+      </article>
+      <article class="abl-output" id="abl_rescue_boundary_box">
+        <h4>不可越过的红线</h4>
+        <p id="abl_rescue_boundary"></p>
+      </article>
+    </div>
+    <div class="abl-note abl-good" id="abl_rescue_note"></div>
+  </section>
+
+  <footer class="abl-footer">输出是学习模型，不是原厂打包或官方诊断结论。lunch 名称、分区、容量与救砖工具必须以板卡 BSP、串口现场和授权恢复包为准；禁止对未知设备写入或操作 efuse。</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var root = document.getElementById("abl_app");
+  if (!root) return;
+  function byId(id) { return document.getElementById(id); }
+  function make(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = String(text);
+    return node;
+  }
+  function fillList(node, rows) {
+    node.replaceChildren();
+    rows.forEach(function (text) { node.appendChild(make("li", "", text)); });
+  }
+  var tabs = [byId("abl_tab_target"), byId("abl_tab_rescue")];
+  var panels = [byId("abl_panel_target"), byId("abl_panel_rescue")];
+  function selectTab(index) {
+    tabs.forEach(function (tab, i) {
+      tab.setAttribute("aria-selected", i === index ? "true" : "false");
+      tab.tabIndex = i === index ? 0 : -1;
+      panels[i].hidden = i !== index;
+      panels[i].classList.toggle("abl-hidden", i !== index);
+    });
+    tabs[index].focus();
+  }
+  tabs.forEach(function (tab, i) {
+    tab.addEventListener("click", function () { selectTab(i); });
+    tab.addEventListener("keydown", function (event) {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      selectTab(i === 0 ? 1 : 0);
+    });
+  });
+
+  var platformData = {
+    cuttlefish: {
+      note: "安全模拟环境；适合练习构建、avbtool、target_files、Virtual A/B 与 CTS，不替代真实板卡的 RK/全志启动格式。",
+      base: function (android) { return "aosp_cf_arm64_phone"; },
+      images: ["boot.img", "init_boot.img", "vendor_boot.img", "vbmeta.img", "super.img", "system_dlkm.img"],
+      disk: "约 180–260 GB 可用空间示例；全编并保留 ccache/模拟器镜像时按实际倍增。",
+      hardware: "模拟设备无需真实板卡刷写；仍要验证 AVB、slot、OTA 与产品配置。"
+    },
+    rk3588: {
+      note: "示例产品名 rk3588_s；真实 board product 可能是 rk3588_t/u 或板厂自定义名，必须用 lunch 菜单和 device 配置确认。",
+      base: function (android) { return "rk3588_s"; },
+      images: ["boot.img", "init_boot.img", "vendor_boot.img", "vendor_dlkm.img", "super.img", "trust.img", "misc.img", "update.img"],
+      disk: "约 250–400 GB 可用空间示例；SDK、内核、Android out、ccache 与打包输出分别计入。",
+      hardware: "RKDevTool/rkdeveloptool/upgrade_tool 只在授权板；Loader/MaskROM 与芯片/包必须匹配，先备份原包。"
+    },
+    t527: {
+      note: "示例目标 t527_android14/15；longan 产品名、Android 分支与打包入口由授权 SDK 决定，不得把示例直接当量产配置。",
+      base: function (android) { return "t527_android" + android; },
+      images: ["boot.img", "init_boot.img", "vendor_boot.img", "super.img", "boot0/SPL", "U-Boot", "env.cfg", "整机 pack 包"],
+      disk: "约 220–360 GB 可用空间示例；brandy、kernel、Android、工具链、pack 与备份另算。",
+      hardware: "FEL/EFEX 与 PhoenixSuit/LiveSuit/sunxi-fel 按代际和授权选择；boot0/U-Boot 不匹配时不要盲刷。"
+    }
+  };
+  var platform = byId("abl_platform");
+  var android = byId("abl_android");
+  var variant = byId("abl_variant");
+  var targetNote = byId("abl_target_note");
+  var lunchOutput = byId("abl_lunch_output");
+  var imagesOutput = byId("abl_images_output");
+  var diskOutput = byId("abl_disk_output");
+  var diskBox = byId("abl_disk_box");
+  var remountOutput = byId("abl_remount_output");
+  var remountBox = byId("abl_remount_box");
+  var platformNote = byId("abl_platform_note");
+  function renderTarget() {
+    var key = platform.value;
+    var data = platformData[key];
+    var target = data.base(android.value) + "-" + variant.value;
+    targetNote.textContent = data.note;
+    lunchOutput.textContent = "source build/envsetup.sh\nlunch " + target + "\nget_build_var TARGET_PRODUCT\nget_build_var TARGET_BUILD_VARIANT";
+    fillList(imagesOutput, data.images);
+    diskOutput.textContent = data.disk;
+    diskBox.className = "abl-output" + (variant.value === "user" ? " abl-good" : " abl-warn");
+    var remount = variant.value === "user"
+      ? "user 发布变体不应依赖 adb root 或 adb remount；请通过完整构建和签名镜像验证。"
+      : "仅限自有/授权开发板的 " + variant.value + " 构建：即使支持 adb root/remount，也依赖 overlayfs、verity 与产品配置；重启或 OTA 可能恢复，不能当发布方案。";
+    remountOutput.textContent = remount;
+    remountBox.className = "abl-output abl-warn";
+    platformNote.textContent = data.hardware + " " + (android.value === "15" ? "Android 15 的 init_boot/GKI 与 VINTF 组合须按当前分支核对。" : "Android 14 也要按 First API、GKI 与分区布局核对，不能只凭版本号套模板。");
+  }
+  [platform, android, variant].forEach(function (node) { node.addEventListener("change", renderTarget); });
+  renderTarget();
+
+  var rescueData = {
+    no_serial: {
+      tools: ["先查供电、线序、GND 与串口电平；VCC 通常不接。", "核对 UART 波特率与 SoC 启动介质。", "确认是否进入官方 MaskROM/FEL，仅做设备识别。"],
+      commands: "picocom -b 1500000 /dev/ttyUSB0\n# 或按板卡文档使用 115200\nsunxi-fel -l\nrkdeveloptool ld",
+      order: "确认板型与供电 -> 安全 UART/只读枚举 -> 核对官方恢复包 -> 授权下载模式恢复 -> 验证启动与安全状态",
+      boundary: "禁止短接未知引脚、跨芯片 Loader/boot0、来源不明救砖包和任何 efuse 写入。",
+      note: "完全无输出不等于软件变砖；先排除串口、电源、复位、启动介质与硬件损坏。"
+    },
+    spl: {
+      tools: ["UART 抓 TF-A/OP-TEE/U-Boot/SPL 日志。", "确认卡在安全固件、DDR/PMIC、启动介质、FIT/DTB 还是 kernel。", "对比最近写入的 bootloader、dtbo、vendor_boot 哈希。"],
+      commands: "fastboot getvar all\nfastboot getvar current-slot\n# 串口保存完整启动日志；只在授权设备查询",
+      order: "保存串口现场 -> 确认最后改动层 -> 恢复匹配的官方 bootloader/镜像组合 -> 验证 AVB 与分区 -> 复盘版本绑定",
+      boundary: "不要盲刷未知 trust.img/MiniLoaderAll/boot0；不要通过关闭 secure boot 掩盖签名问题。",
+      note: "按最远日志定位，不凭最后一行猜；每次只恢复一个层后复测。"
+    },
+    avc: {
+      tools: ["能启动时抓 logcat 与 dmesg 的 avc: denied。", "核对 SELinux 类型、标签、接口与 neverallow。", "再看 VINTF/manifest 与 init 服务是否缺失。"],
+      commands: "adb shell getenforce\nadb shell logcat -b all -d | grep 'avc: denied'\nadb shell dmesg | grep -i 'avc: denied'",
+      order: "保存拒绝日志 -> 修标签或最小策略 -> 对比 neverallow -> 重编并启动验证 -> 检查相关 CTS/VTS",
+      boundary: "禁止 setenforce 0、宽泛 allow 或把 userdebug 策略带入量产后不验证。",
+      note: "avc denied 可能是根因，也可能只是服务缺失后的次生现象；同时检查 VINTF 与 init。"
+    },
+    verity: {
+      tools: ["串口确认 dm-verity/AVB/vbmeta 错误与 rollback_index。", "用 avbtool 检查镜像签名、描述符与 digest。", "核对分区组合是否来自同一构建及是否允许降级。"],
+      commands: "avbtool info_image --image vbmeta.img\nadb shell getprop ro.boot.veritymode\nadb shell getprop ro.boot.vbmeta.digest",
+      order: "保留错误日志 -> 比对镜像哈希与重签记录 -> 恢复匹配的签名组合 -> 检查 slot/rollback_index -> 重新验证 OTA",
+      boundary: "不要用 --disable-verity、擦除熔丝或任改 rollback_index 作为长期修复。",
+      note: "开发 remount 只在授权 userdebug 且符合产品设计时使用；正式 user 版本绝不以关验证交付。"
+    },
+    systemui: {
+      tools: ["串口/logcat 看 Zygote、SystemServer、SurfaceFlinger 与崩溃栈。", "检查 RRO 资源、SELinux、VINTF、存储空间和用户数据。", "确认 build fingerprint、厂商服务与权限策略。"],
+      commands: "adb shell logcat -b all -d | grep -iE 'Zygote|SystemServer|SurfaceFlinger|FATAL'\nadb shell dumpsys activity processes\nadb shell cmd overlay list",
+      order: "抓完整 logcat -> 判断 framework/资源/服务/权限 -> 修产品配置或代码 -> 纯净构建复测 -> 回归开机与 OTA",
+      boundary: "不要清用户数据或硬改系统 APK 掩盖问题；先定位后再决定是否恢复出厂。",
+      note: "能进 adb 只说明底层部分正常；SystemUI 失败要看 system_server/Zygote，而非只查串口。"
+    }
+  };
+  var symptom = byId("abl_symptom");
+  var toolsNode = byId("abl_rescue_tools");
+  var commandsNode = byId("abl_rescue_commands");
+  var orderNode = byId("abl_rescue_order");
+  var boundaryNode = byId("abl_rescue_boundary");
+  var noteNode = byId("abl_rescue_note");
+  var orderBox = byId("abl_rescue_order_box");
+  var boundaryBox = byId("abl_rescue_boundary_box");
+  function renderRescue() {
+    var data = rescueData[symptom.value];
+    fillList(toolsNode, data.tools);
+    commandsNode.textContent = data.commands;
+    orderNode.textContent = data.order;
+    boundaryNode.textContent = data.boundary;
+    noteNode.textContent = data.note;
+    orderBox.className = "abl-output abl-warn";
+    boundaryBox.className = "abl-output abl-danger";
+  }
+  symptom.addEventListener("change", renderRescue);
+  renderRescue();
+
+  // LocalStorage persistence (controls only, safe DOM)
+  var _lsKey = "cg_aosp_bsp_lab_v1";
+  var _controls = root.querySelectorAll("input[id], select[id], textarea[id]");
+  function _saveState() {
+    try {
+      var st = {};
+      _controls.forEach(function (el) {
+        st[el.id] = (el.type === "checkbox" || el.type === "radio") ? !!el.checked : el.value;
+      });
+      localStorage.setItem(_lsKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+  function _loadState() {
+    try {
+      var raw = localStorage.getItem(_lsKey);
+      if (!raw) return;
+      var st = JSON.parse(raw);
+      if (!st || typeof st !== "object") return;
+      _controls.forEach(function (el) {
+        if (!Object.prototype.hasOwnProperty.call(st, el.id)) return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = !!st[el.id];
+        else el.value = String(st[el.id]);
+      });
+    } catch (_) {}
+  }
+  _loadState();
+  _controls.forEach(function (el) {
+    el.addEventListener("change", _saveState);
+    el.addEventListener("input", _saveState);
+  });
+  root.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", _saveState);
+  });
+})();
+</script>
+</div>
+<ul><li>工具中的目标名和容量都是教学模型，实际产品名来自 <code>device/</code> 产品配置，磁盘需求受源码、ccache、GMS、构建类型和工具链影响。 输入不同平台时，记录“为什么目标的架构与产品名不同”“为什么启动后默认只读”“哪些镜像必须在同一版本组合中刷写”。</li><li>不要把工具当作真实原厂打包器，也不要输入真实签名密钥、串口凭据或私有 SDK 路径。</li></ul>
+<ul><li><strong>建议设计三个演练</strong>：Cuttlefish Android 15 userdebug 用于安全学习和 CTS；RK3588 设备重点看 boot/vendor_boot/super 与 trust/misc；全志 T527 设备重点看 boot0/U-Boot/env.cfg 与整包。</li><li>然后故意选择一个不匹配平台的镜像，观察工具是否提示风险。 工具无法验证镜像签名、AVB 公钥或分区表，真实操作必须在设备授权与官方文档下进行。</li></ul>
+<blockquote class="callout callout-warning">红线：<code>fastboot -w</code>、擦除分区、写熔丝、刷错 Loader/FEL 镜像都可能造成用户数据丢失或设备不可启动。救砖先抓日志、确认板型与授权、保存原包哈希，再按厂商恢复路径操作；不要用来源不明的“万能救砖包”或绕过 <code>secure boot</code> 的方法。</blockquote>
+</div></article>
+<article class="lesson-card" id="lesson-7" data-lesson="lesson-7" data-tag="core" data-title="第 7 课 adb / fastboot 入门与安全操作边界"><div class="lesson-head"><h3 class="lesson-title">第 7 课 adb / fastboot 入门与安全操作边界</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-7" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li><code>adb</code> 主要与已启动的 Android 系统、recovery 或调试环境通信，<code>fastboot</code> 与 Bootloader/fastbootd 通信；二者不是同一协议，也不能假定任意设备都开放相同命令。 开始前核对 USB 设备、序列号、固件、分区表与授权状态，所有命令先做只读查询，记录输出，再决定是否写入。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">adb devices -l
+adb shell getprop ro.product.name
+adb shell getprop ro.build.type
+adb shell getprop ro.build.version.release
+fastboot devices
+fastboot getvar all
+</code></pre></div>
+<ul><li>多设备连接时用 <code>-s &lt;serial&gt;</code> 明确目标，避免把包刷到旁边同类板。 <code>adb reboot bootloader</code> 只是进入下一阶段，是否允许解锁取决于设备授权与生产安全策略；消费设备解锁可能清空数据并影响保修，工程机也可能已启用 <code>secure boot</code>。 不要把消费者设备的解锁流程与授权开发板、产线工具混用。</li></ul>
+<p>执行 <code>fastboot flashing unlock</code>、<code>flashing lock</code> 或 <code>erase</code> 前必须确认板子身份、是否允许、是否影响 efuse/密钥和回退路径。</p>
+<ul><li><code>adb root</code> 仅在允许的 <code>userdebug</code>/<code>eng</code> 构建上可能成功；<code>user</code> 构建禁止或限制 root/remount。 <code>adb remount</code> 依赖 overlayfs 与最新 Android 的禁用 verity 策略，开发便利不能带到正式发布。</li><li>不要把 <code>adb</code> 当唯一日志入口：Bootloader、内核或 early init 崩溃时串口和 pstore 仍然更重要。</li></ul>
+<p>验收练习是在自有 Cuttlefish 上完成版本查询、进入 fastbootd、查看分区并退出，不改写关键分区；在授权 RK/全志板上只读串口与下载模式查询，不随便刷写。 记录每台设备的 serial、平台、构建类型、授权范围与恢复镜像位置。</p>
+<p>只有确认命令作用与退出方案，才进入下一阶段的构建系统。</p>
+</div></article>
+<section class="stage-banner" id="stage-2"><h2>第二部分：编译系统、Soong、定制与构建产物（第 8–14 课）</h2></section>
+<article class="lesson-card" id="lesson-8" data-lesson="lesson-8" data-tag="core" data-title="第 8 课 envsetup、lunch、tapas 与 banchan"><div class="lesson-head"><h3 class="lesson-title">第 8 课 envsetup、lunch、tapas 与 banchan</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-8" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：envsetup、lunch、tapas 与 banchan。</strong></p>
+<ul><li><code>source build/envsetup.sh</code> 把 <code>lunch</code>、<code>m</code>、<code>mm</code>、<code>mma</code>、<code>tapas</code>、<code>banchan</code> 等函数载入当前 shell。</li><li><code>lunch</code> 选择 product、release variant 与架构组合；常见三段形式如 <code>aosp_arm64-userdebug</code> 隐含产品名、变体和架构信息，而具体名称以本地产品配置和 <code>lunch</code> 菜单为准。 不同终端不会继承环境变量，CI 每一步也应显式 source 和 lunch。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>入口</th><th>常见用途</th><th>注意点</th></tr></thead><tbody><tr><td><code>lunch &lt;target&gt;</code></td><td>选择完整产品或通用目标</td><td>核对输出目录、构建变体与是否启用 GMS/厂商模块</td></tr><tr><td><code>tapas</code></td><td>选择部分 App/模块与目标组合</td><td>适合局部验证，不等同完整产品发布</td></tr><tr><td><code>banchan</code></td><td>选择更窄的构建目标，如单个 APEX 或组件</td><td>依赖与安装路径仍需产品配置支持</td></tr><tr><td><code>m</code> / <code>mm</code> / <code>mmm</code></td><td>按模块、目录或全树构建</td><td>单编成功不等于系统镜像可发布</td></tr><tr><td><code>mma</code></td><td>构建模块并处理部分依赖/安装</td><td>仍要验证最终镜像和权限</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">source build/envsetup.sh
+lunch aosp_arm64-userdebug
+get_build_var TARGET_PRODUCT
+get_build_var TARGET_BUILD_VARIANT
+tapas
+banchan
+</code></pre></div>
+<ul><li><code>user</code> 是发布变体，通常限制 root、调试与部分可加载模块；<code>userdebug</code> 允许更多调试并可能支持 adb root/remount；<code>eng</code> 开启最多工程工具但绝不能当作量产交付。 不要把 <code>userdebug</code> 测试通过的 remount 当成 <code>user</code> 也具备。</li><li>切换 lunch 会改变构建配置，尽量清理或确认旧产物不会再被误用。</li></ul>
+<ul><li>固定配置文件 <code>build/envsetup.sh</code> 与 <code>build/make/envsetup.sh</code> 的路径可能随版本变化，使用本地 <code>help</code> 与官方文档。 将命令写进脚本时设置 <code>set -e</code>、检查退出码，并输出关键 <code>get_build_var</code> 以便 CI 追踪。</li><li>不要盲目在全局 <code>.bashrc</code> 自动 lunch，多个产品并发构建会互相污染。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-9" data-lesson="lesson-9" data-tag="core" data-title="第 9 课 全编 m、单编 mm/mmm/mma 与 nsjail 沙箱"><div class="lesson-head"><h3 class="lesson-title">第 9 课 全编 m、单编 mm/mmm/mma 与 nsjail 沙箱</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-9" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：全编用于生成完整产品镜像，单编用于快速验证模块。</strong></p>
+<ul><li><code>m</code> 可在源码根目录按目标构建，<code>mm</code>/<code>mmm</code> 与目录相关，<code>mma</code> 会构建并安装模块及其就近依赖。 选择命令前确认模块 name、安装分区、product 是否包含它；一个模块编译成功但没进入 <code>PRODUCT_PACKAGES</code>，最终镜像仍然没有它。</li></ul>
+<ul><li>修改接口时还要同时构建实现、客户端、VINTF、SELinux 与测试。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">m -j8
+mm -j8
+mmm hardware/interfaces/example -j8
+mma packages/apps/Example
+m Example
+</code></pre></div>
+<ul><li>现代 Soong/Make 构建常使用 <code>nsjail</code> 将部分动作置于受限命名空间和文件系统沙箱，以隔离工具执行。 <code>nsjail</code> 报错可能来自宿主内核、用户命名空间、<code>/proc</code>、临时目录权限、容器 seccomp 或路径过长，不能简单删掉沙箱绕过。</li><li>先核对官方推荐内核与工具，再查具体失败的 action/命令；在企业容器中可能需要管理员提供兼容运行环境。</li></ul>
+<ul><li>并发 <code>-j</code> 不是越大越快。 若链接阶段 OOM，降低并发、保留失败日志，并检查 Ninja action 与内存压力。 单编后若出现安装权限、SELinux label、RRO、overlay 或签名错误，说明模块已编出但产品集成未完成。</li><li>调试开发板可 <code>adb push</code> 或 <code>adb sync</code>，但必须确认目标路径、进程重启、权限与 verity/overlay 状态，且只对授权开发设备使用。</li></ul>
+<p>验收方式是建立模块—目标—安装路径矩阵：</p>
+<p>模块 name、源码目录、安装到 system/vendor/product、所属 product、额外权限和测试。 用干净构建验证最终镜像中的文件哈希与单编产物一致，再检查 logcat、版本号与功能。不要因单编几十秒成功就跳过全编链接与 OTA 包验证。</p>
+<p>用干净构建验证最终镜像中的文件哈希与单编产物一致，再检查 logcat、版本号与功能。</p>
+<p>不要因单编几十秒成功就跳过全编链接与 OTA 包验证。</p>
+<ul><li>遇到构建图不一致时，可查看 Ninja 目标、action 输入输出和 <code>out/soong/build.ninja</code> 相关节点，确认模块是否被产品选择、是否因条件关闭、是否用了错误工具链。 保留 <code>SOONG_VERBOSE=1</code> 等调试输出前先确认不会泄露签名信息；失败日志应包含完整 action 与前置命令。</li><li>清理问题只针对确认损坏的中间产物，不要动辄删除整个 <code>out/</code>，否则会失去定位证据并增加重建时间。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-10" data-lesson="lesson-10" data-tag="core" data-title="第 10 课 Soong、Blueprint、Android.bp 与 soong_namespace"><div class="lesson-head"><h3 class="lesson-title">第 10 课 Soong、Blueprint、Android.bp 与 soong_namespace</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-10" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：Soong、Blueprint、Android.bp 与。</strong></p>
+<ul><li>Soong 是 AOSP 当前主要构建描述系统，<code>Android.bp</code> 使用 Blueprint 语法并由 Go/bootstrap 工具解析；最终生成 Ninja 交给构建执行。 <code>Android.bp</code> 没有通用编程逻辑，复杂的条件通常由 <code>select()</code>、product variables 或独立插件处理。</li><li>旧 <code>Android.mk</code> 仍可能通过兼容层存在，但新代码应优先遵循所在分支规范，不混用互相覆盖的定义。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bp</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bp">soong_namespace {
+    imports: [&quot;hardware/example/interfaces&quot;],
+}
+
+cc_library_shared {
+    name: &quot;libexample_hal&quot;,
+    srcs: [&quot;src/*.cpp&quot;],
+    shared_libs: [&quot;liblog&quot;, &quot;libbase&quot;],
+    visibility: [&quot;:__subpackages__&quot;],
+}
+</code></pre></div>
+<ul><li><code>soong_namespace</code> 为源码子树划定命名空间，减少同名模块冲突，并通过 <code>imports</code> 引用其他命名空间。 使用时要注意产品 include、visibility 与模块解析；并非所有目录都能随便新增 namespace，既有 AOSP 目录通常已有规则。</li><li><code>name</code> 是全局或命名空间内的模块标识，改名会影响依赖和安装；<code>visibility</code> 限制谁可引用，过宽会让耦合失控。</li></ul>
+<ul><li>Blueprint 常见错误包括语法少逗号、类型不符、变量未定义、glob 捕获生成文件、重复 name、缺 <code>defaults</code> 或禁用条件。 运行 <code>m &lt;module&gt;</code> 时可查看 Soong 解析错误；不要只删除报错模块，要查调用者。</li><li><code>bpfmt</code> 等工具可格式化，修改后重新生成/检查；厂商预编译文件应保留许可证和来源记录。</li></ul>
+<ul><li><strong>测试策略</strong>：为库添加 host/device 单测，为接口更新 AIDL/HIDL 兼容规则，检查 <code>required</code>、<code>vendor_available</code>/<code>product_available</code> 与分区边界。 一个模块能否进 vendor 取决于依赖闭包，不允许为了过编译把 system 私有库拉到 vendor。</li></ul>
+<p>评审时同时看 Android.bp 的依赖、init rc、SELinux、VINTF manifest 与测试，才是完整集成。</p>
+</div></article>
+<article class="lesson-card" id="lesson-11" data-lesson="lesson-11" data-tag="core" data-title="第 11 课 product_config、BoardConfig 与 device.mk"><div class="lesson-head"><h3 class="lesson-title">第 11 课 product_config、BoardConfig 与 device.mk</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-11" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：产品定义回答“最终镜像包含谁”，板级配置回答“这个硬件如何构建”。</strong></p>
+<ul><li><code>product_config</code> 相关内容会生成/描述产品变量，<code>BoardConfig.mk</code> 常定义架构、分区、内核、AVB、文件系统和平台开关，<code>device.mk</code> 通过继承和变量把模块、文件与属性组合到产品。</li></ul>
+<ul><li>AOSP 不同版本目录结构变化，但“产品选择—板级硬件—继承链—产物规则”的思想一致。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">make</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-make">PRODUCT_PACKAGES += ExampleApp
+PRODUCT_COPY_FILES += \
+    device/example/common/config.xml:$(TARGET_COPY_OUT_VENDOR)/etc/config.xml
+PRODUCT_PROPERTY_OVERRIDES += \
+    ro.example.feature.enabled=1
+VENDOR_SECURITY_PATCH := 2026-12-05
+</code></pre></div>
+<ul><li><code>PRODUCT_PACKAGES</code> 决定预装模块，但模块必须可解析、安装路径合法且被分区依赖允许。 <code>PRODUCT_COPY_FILES</code> 只适合静态文件，注意源/目标路径、owner、权限和 SELinux context；复杂文件应定义 <code>prebuilt_etc</code> 等模块并声明 owner/group/mode。</li></ul>
+<p>重复复制同一目标会冲突。</p>
+<p>重复复制同一目标会冲突。<code>PRODUCT_PROPERTY_OVERRIDES</code> 会影响系统属性，不得用来绕过安全控制、隐藏采集或伪造构建来源；属性命名应遵循分区与命名空间规则。</p>
+<p>属性命名应遵循分区与命名空间规则。</p>
+<ul><li><code>VENDOR_SECURITY_PATCH</code> 反映 vendor 镜像的安全补丁级别，必须与实际原厂安全补丁一致，不能随意填未来日期。 产品继承通常涉及 <code>$(call inherit-product, ...)</code>、mainline、GSI、Treble 与动态分区设置；改动继承顺序可能导致大量模块进入或消失。</li><li>使用 <code>get_build_var</code>、<code>dumpvar</code> 或生成的 product config 对比改动前后差异。</li></ul>
+<ul><li>安全策略是 product 不依赖未声明的 vendor 库，vendor 不反向依赖 system 私有库；<code>PRODUCT_SOONG_NAMESPACES</code>、manifest 与 VINTF 共同维持边界。 改动后至少执行 product config 生成、单模块构建、全编、镜像检查和启动测试。</li><li>将“为什么预装、谁负责更新、权限/隐私影响”写进产品评审，避免把 demo 包误入量产。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-12" data-lesson="lesson-12" data-tag="core" data-title="第 12 课 RRO、静态 Overlay 与资源定制"><div class="lesson-head"><h3 class="lesson-title">第 12 课 RRO、静态 Overlay 与资源定制</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-12" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：RRO、静态 Overlay 与资源定制。</strong></p>
+<ul><li>RRO（Runtime Resource Overlay）是在运行时按 Overlayable 与策略覆盖目标包资源的机制；静态 Overlay 在构建时把资源合入，适合必须冻结的默认配置。</li><li>两者不是“随便改别人资源”的后门：target 需声明可覆盖身份，overlay 需有正确 manifest、targetPackage 与优先级，分区和签名也必须合法。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">xml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-xml">&lt;overlay android:targetPackage=&quot;com.example.target&quot;
+         android:targetName=&quot;AppTheme&quot;
+         android:isStatic=&quot;false&quot;
+         android:priority=&quot;10&quot; /&gt;
+</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">xml</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-xml">&lt;resources&gt;
+    &lt;string name=&quot;app_title&quot;&gt;Release Assistant&lt;/string&gt;
+    &lt;color name=&quot;brand_primary&quot;&gt;#145DA0&lt;/color&gt;
+&lt;/resources&gt;
+</code></pre></div>
+<ul><li>资源 ID、qualifier、字符串格式化与语言方向必须兼容；只改默认 <code>values</code> 可能让多语言回退不一致。 Overlay 的 AndroidManifest、<code>overlayable.xml</code> 与产品预装关系要审查。</li><li>升级目标 App 时若资源被移除或改名，overlay 必须回归；大量 overlay 也会增加包体和启动时资源解析成本。</li></ul>
+<ul><li>调试可在 userdebug 上安装授权 overlay，并通过 <code>cmd overlay list</code>、<code>cmd overlay enable/disable</code> 验证；涉及系统签名或目标分区时按官方条件构建。 命令和权限随 Android 版本变化，以当前设备帮助为准。</li><li>不要用 overlay 修改安全关键文案、隐藏真实权限说明或伪造系统版本。</li></ul>
+<p>验收要覆盖：默认主题与夜间、中文与 RTL、不同屏幕密度、未安装 overlay 的回退、目标 App 更新后的兼容。静态与动态只选一种作为主策略，避免双重覆盖难以追踪。</p>
+<p>静态与动态只选一种作为主策略，避免双重覆盖难以追踪。 RRO 配置应进入产品包与 OTA，不能只留在开发机 <code>adb install</code>；最终在 <code>user</code> 正式包中检查生效结果。</p>
+</div></article>
+<article class="lesson-card" id="lesson-13" data-lesson="lesson-13" data-tag="core" data-title="第 13 课 ccache 与 RBE 加速的正确姿势"><div class="lesson-head"><h3 class="lesson-title">第 13 课 ccache 与 RBE 加速的正确姿势</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-13" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：ccache 与 RBE 加速的正确姿势。</strong></p>
+<ul><li><code>ccache</code> 缓存 C/C++ 编译器结果，适合频繁切换分支、清理产物或重复构建；它不能弥补错误工具链、频繁变化的绝对路径或不可重现参数。</li><li>RBE（Remote Build Execution）把编译动作分发到受控远程执行环境，适合大型团队，但涉及源码/产物传输、认证、平台一致性、网络与数据合规，不能把它当免费的无限 CPU。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>加速方式</th><th>适用场景</th><th>主要风险</th></tr></thead><tbody><tr><td><strong>本地 ccache</strong></td><td>单机重复编译 C/C++</td><td>缓存失效、磁盘满、密钥/敏感源码共享</td></tr><tr><td><strong>RBE</strong></td><td>多人、大源码批量构建</td><td>远端权限、数据边界、工具链不一致</td></tr><tr><td><strong>增量 out</strong></td><td>小改单模块</td><td>损坏输出导致假成功，切换配置污染</td></tr><tr><td><strong>并行度优化</strong></td><td>内存充足的机器</td><td>并发过高触发 OOM 与 I/O 抖动</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">export USE_CCACHE=1
+export CCACHE_DIR=/build/ccache
+ccache -M 100G
+ccache -s
+# 具体 RBE 开关以当前 AOSP 官方 build/soong 文档为准
+</code></pre></div>
+<ul><li><code>USE_CCACHE</code> 的名称和生效方式在不同 Soong/AOSP 版本中有变化，必须查本地源码和官方文档。 容量设置要留出源码、out、镜像与系统空间；定期查看命中/未命中与淘汰统计。 不要把未受信 PR 的产物写入共享缓存，也不要缓存含签名密钥路径或敏感构建环境的对象。 签名动作不应为了加速被缓存或跳过。</li></ul>
+<p>可复现性要求记录编译器、工具链、环境变量与源提交；若 ccache 命中却得到不同二进制，检查时间戳、路径映射和编译器版本。</p>
+<p>RBE 需为工具链做摘要、验证输出完整性，并限制谁能读写远端对象。</p>
+<p>验收比较“清理 out 后重建”和“增量构建”的关键产物/测试结果，不能只看到绿色输出就认为一致。</p>
+<ul><li><strong>缓存安全还应包含生命周期管理</strong>：定期统计容量、淘汰率和损坏对象，升级编译器后重建或隔离旧缓存，任务结束清理临时凭据与源码映射。 共享缓存必须按项目/权限隔离，外部贡献者的不可信构建不能污染正式发布缓存。 若怀疑缓存投毒，立即停止发布、切换干净缓存重建、比较产物哈希与测试签名，并保留审计日志，而不是删日志后重跑掩盖。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-14" data-lesson="lesson-14" data-tag="core" data-title="第 14 课 解剖 out/target/product 的整套产物"><div class="lesson-head"><h3 class="lesson-title">第 14 课 解剖 out/target/product 的整套产物</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-14" /><span>已学完</span></label></div><div class="lesson-body">
+<ul><li>构建完成后不要只拿最大的 <code>super.img</code>。 <code>out/target/product/&lt;device&gt;/</code> 中通常有各分区镜像、符号、目标文件、<code>target_files</code> 与 OTA 中间产物；具体文件随 Android 版本变化。 镜像是否可发布、能否刷入、是否带正确签名、是否与设备分区表匹配，都要分别验证。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>产物</th><th>作用</th><th>核验重点</th></tr></thead><tbody><tr><td><code>boot.img</code> / <code>init_boot.img</code></td><td>内核或通用启动镜像/init 相关分区</td><td>Android 13+ 的 init 放置变化，需与设备 First API 匹配</td></tr><tr><td><code>vendor_boot.img</code> / <code>dtbo.img</code></td><td>vendor boot、设备树 overlay</td><td>板型、DTB、模块与分区版本一致</td></tr><tr><td><code>vendor_dlkm.img</code> / <code>system_dlkm.img</code></td><td>vendor/system 可加载内核模块</td><td>模块签名、linker 依赖、AVB 与文件系统</td></tr><tr><td><code>system.img</code> / <code>vendor.img</code> / <code>product.img</code></td><td>逻辑分区内容</td><td>分区组、稀疏格式、文件权限与 SELinux</td></tr><tr><td><code>super.img</code></td><td>动态分区容器</td><td>分区表、容量、槽位、metadata 与镜像组合</td></tr><tr><td><code>target_files.zip</code></td><td>重签与 OTA 输入</td><td>必须包含完整产品信息与原始密钥元数据</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">find out/target/product -maxdepth 2 -type f -name &#x27;*.img&#x27; -printf &#x27;%p %s\n&#x27; | sort
+ls -lh out/target/product/&lt;device&gt;/target_files*.zip
+</code></pre></div>
+<p>检查镜像可用 <code>file</code>、<code>unpack_bootimg</code>、<code>avbtool info_image</code>、<code>lpunpack</code> 等工具，但使用前确认工具与镜像版本兼容。 稀疏镜像需 <code>simg2img</code> 转 raw 或由工具直接处理。校验</p>
+<p>哈希要与构建记录对应；带 <code>test-keys</code> 的产物只用于开发验证，不能发布给用户。</p>
+<p>稀疏镜像需 <code>simg2img</code> 转 raw 或由工具直接处理。</p>
+<p>校验哈希要与构建记录对应；带 <code>test-keys</code> 的产物只用于开发验证，不能发布给用户。</p>
+<p>不同分区可能由不同编译/签名流程生成，不能把旧 <code>vendor_boot</code> 配新 <code>system</code> 后只凭能开机判断合格。</p>
+<p>归档应包含源码 manifest、产品名、变体、构建命令、签名模式、SBOM/依赖、测试报告、镜像哈希和恢复包。</p>
+<p>开发产出与正式发布目录隔离，限制访问和保留时间。</p>
+<p>下一步进入启动链与动态分区，学会让这些镜像在正确位置被正确引导。</p>
+</div></article>
+<section class="stage-banner" id="stage-3"><h2>第三部分：启动链、镜像拆分、AVB 与救砖排障（第 15–20 课）</h2></section>
+<article class="lesson-card" id="lesson-15" data-lesson="lesson-15" data-tag="core" data-title="第 15 课 ARM64 完整启动接力：TF-A、OP-TEE、U-Boot 与 Linux"><div class="lesson-head"><h3 class="lesson-title">第 15 课 ARM64 完整启动接力：TF-A、OP-TEE、U-Boot 与 Linux</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-15" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：ARM64 完整启动接力：TF-A、OP-TEE、U-Boot 与 Linux。</strong></p>
+<ul><li>典型 ARM64 启动链从 SoC BootROM 开始，按平台设计加载下一阶段。</li><li>常见层次可概括为 BootROM → ARM Trusted Firmware（如 <code>TF-A</code> 的 <code>BL2</code>、<code>BL31</code>）→ 安全世界 <code>OP-TEE</code> → 非安全世界 U-Boot（含平台早期 <code>SPL</code>）→ Linux Kernel/DTB（可打包为 <code>FIT</code> 或压缩的 <code>Image.lz4</code>）→ initramfs/<code>first_stage_init</code> → init → Zygote → SystemUI。</li><li>具体顺序、镜像边界和安全世界通信因 SoC BSP 而异，但“信任逐级建立、职责逐级移交”的原则一致。</li></ul>
+<ul><li><code>BL2</code> 常负责早期平台初始化与下一阶段加载，<code>BL31</code> 提供运行时服务与 PSCI，<code>OP-TEE</code> 提供可信执行环境；<code>SPL</code> 是 U-Boot 的早期精简阶段，<code>FIT</code> 可承载 kernel、DTB、initramfs 与签名元数据，<code>Image.lz4</code> 是压缩内核形式。</li><li>把这些名词堆在一起没有意义，要能回答每一级“谁验签、谁传参、谁打印、出错时还能不能用 UART/下载模式”。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">BootROM
+  -&gt; platform early firmware / TF-A BL2
+  -&gt; TF-A BL31 + OP-TEE
+  -&gt; U-Boot / SPL
+  -&gt; FIT or Image.lz4 + DTB
+  -&gt; Linux kernel -&gt; first_stage_init -&gt; init -&gt; Zygote -&gt; SystemUI
+</code></pre></div>
+<ul><li><strong>调试按最远日志定位</strong>：完全无输出可能是供电、启动介质、BootROM/早期固件或串口；TF-A 后停可能安全固件、OP-TEE 或内存参数；U-Boot 停可能引导介质、环境、FIT 或 DTB；kernel 停可能驱动、根文件系统、dm-verity 或模块；<code>first_stage_init</code> 停可能 fstab、逻辑分区与 AVB；Zygote 停则查 SELinux、VINTF、服务依赖与 framework。</li><li>每次改一层后只刷匹配的镜像并记录版本，避免多变量同时改变。</li></ul>
+<ul><li>为了把分层变成证据，可在串口记录中标注电源/复位、TF-A 打印、OP-TEE 初始化、U-Boot 版本、DTB 模型、kernel command line、init 与 Zygote PID。</li><li>对照设备树 compatible、memory/reserved-memory、时钟、电源域和串口引脚，确认日志来自目标硬件而不是旧镜像。</li></ul>
+<p>若 TF-A/OP-TEE 版本变化，应同时核对安全固件、签名和分区表；若只改 DTB，也要确认 dtbo/vendor_boot 与 kernel 的组合。 任何 bootloader/安全固件替换都先在自有板与官方恢复包验证。</p>
+</div></article>
+<article class="lesson-card" id="lesson-16" data-lesson="lesson-16" data-tag="core" data-title="第 16 课 Android 13–15 镜像拆分、init_boot 与 dlkm"><div class="lesson-head"><h3 class="lesson-title">第 16 课 Android 13–15 镜像拆分、init_boot 与 dlkm</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-16" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：Android 13–15 镜像拆分、init_boot 与 dlkm。</strong></p>
+<ul><li>Android 13 以后，通用 ramdisk/init 被拆到 <code>init_boot.img</code>，生产设备通常需按目标 First API 和设备设计使用 <code>boot.img</code>、<code>init_boot.img</code>、<code>vendor_boot.img</code> 的组合。</li><li>GKI（Generic Kernel Image）使核心内核可由 Google 提供，而厂商通过 <code>vendor_boot</code>、<code>vendor_dlkm</code> 承载设备特定模块与配置；是否启用 GKI、模块签名和分区布局完全由产品配置决定。</li></ul>
+<p><code>dlkm</code> 是可加载内核模块集合，<code>vendor_dlkm</code> 通常放 vendor 模块与相关文件，<code>system_dlkm</code> 放 system 侧模块；<code>vendor_boot.img</code> 可包含 vendor ramdisk、DTB、bootconfig 等内容，<code>dtbo.img</code> 承载设备树 overlay。</p>
+<p><code>vendor_boot</code>、<code>boot</code>、<code>init_boot</code>、<code>vendor_dlkm</code> 与 <code>system_dlkm</code> 必须配套，不可把不同版本的文件混刷。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">unpack_bootimg --boot_img out/target/product/&lt;device&gt;/init_boot.img --out unpack-init
+avbtool info_image --image out/target/product/&lt;device&gt;/vendor_boot.img
+ls -lh out/target/product/&lt;device&gt;/*_dlkm.img
+</code></pre></div>
+<ul><li>不同设备/工具版本命令参数会变化，先查工具帮助和官方文档。 检查 <code>fstab</code>/<code>first_stage_mount</code> 的分区名、文件系统、slot、logical partition 与挂载选项；从 Android 12/13 起 first-stage init 负责 early mount 与动态分区加载。</li></ul>
+<p><code>fstab</code> 中的条目、dtbo 与 product/vendor 配置若不匹配，会出现“镜像明明刷入但 first-stage mount 失败”。</p>
+<ul><li>安全上，加载模块必须匹配内核 vermagic、签名和分区策略。 不要把 <code>kernel</code> 模块从 <code>vendor_dlkm</code> 随手拷贝到 <code>system_dlkm</code>；不要把生产设备可加载模块控制关闭来“解决”验证错误。</li><li>验收要从串口看 init 挂载、检查 <code>/proc/modules</code> 或模块加载日志、验证 OTA 更新后所有分区仍与同一 build fingerprint 配套。</li></ul>
+<hr class="ztjh-merge-sep" />
+<p><strong>衔接：动态分区：lpunpack、lpmake 与 super.img</strong></p>
+<p><strong>一句话：动态分区：lpunpack、lpmake 与 super.img。</strong></p>
+<ul><li>动态分区把 system、vendor、product、odm 等逻辑分区放进 <code>super</code> 物理容器，通过 metadata 描述分区表和大小。 <code>lpunpack</code> 可查看/解包 <code>super.img</code>，<code>lpmake</code> 用分区大小、group、metadata 和镜像重新打包。</li><li>它解决固定分区空间浪费，但也让分区表、槽位和 metadata 成为启动关键，不能把 <code>super.img</code> 当普通 tar 包随意压缩。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">lpdump --info super.img
+lpunpack super.img unpacked/
+lpmake --metadata-size 65536 --super-name super \
+  --metadata-slots 2 --device super:&lt;size&gt; \
+  --group main:&lt;group-size&gt; \
+  --partition system:readonly:&lt;system-size&gt;:main \
+  --image system=system.img --output super.repacked.img
+</code></pre></div>
+<ul><li>命令字段随工具版本与设备配置变化，以上只展示结构。 大小必须考虑 metadata、slot、group、alignment、稀疏格式和保留空间；重打包必须保持目标分区表、slot 数与 group 配置一致。 先备份原 <code>super.img</code> 和分区表，核对哈希、文件大小、sparse/raw 类型，只在授权开发板验证。</li></ul>
+<ul><li>动态分区不是“空间随便扩大”：物理存储容量、每个 group 的最大大小、<code>super</code> 槽位、OTA 复制空间与 metadata 都会限制。 扩容后若 metadata 未更新、分区跨越物理边界或 AVB hash 不匹配，设备会卡在 first-stage init。</li><li>使用 <code>lpdump</code> 比对原始与修改后的 metadata，不要把 AOSP 通用镜像直接塞进厂商设备而忽略 board header。</li></ul>
+<p>验收：解包后检查每个镜像名、大小、文件系统、SELinux labels、哈希； 用 <code>lpmake</code> 重打包但内容不改时，确认 metadata 合理、能刷入、能启动、能读回；再做一次单分区替换测试。 所有验证限定在自有/授权样机，不在生产个人设备上尝试。</p>
+</div></article>
+<article class="lesson-card" id="lesson-17" data-lesson="lesson-17" data-tag="core" data-title="第 17 课 A/B 槽位、Virtual A/B 与 fastbootd"><div class="lesson-head"><h3 class="lesson-title">第 17 课 A/B 槽位、Virtual A/B 与 fastbootd</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-17" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：A/B 槽位、Virtual A/B 与 fastbootd。</strong></p>
+<ul><li>A/B 设备维护两个系统槽位，更新时写入非活动槽位，成功后再切换；它减少升级停机，但需要足够镜像空间。 Virtual A/B 在部分 Android 版本中用 COW（copy-on-write）快照在共享数据分区暂存变更，合并后释放空间，从而降低双份完整分区占用。</li><li>具体机制、支持条件和是否启用由产品配置、芯片 BSP 与 Android 版本决定，不能仅凭术语假设所有设备一样。</li></ul>
+<ul><li><code>fastbootd</code> 是用户空间 fastboot，可动态访问逻辑分区和更新流程，适合授权开发机上查看/刷新分区。</li><li>进入 <code>fastbootd</code> 与 Bootloader fastboot 的输出不同，<code>fastboot getvar current-slot</code>、<code>fastboot getvar is-userspace</code> 可辅助确认。</li></ul>
+<p>不要把 <code>fastboot reboot fastboot</code> 当作无风险操作，先确认设备支持、分区布局和恢复路径。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">fastboot getvar current-slot
+fastboot getvar is-userspace
+fastboot reboot fastboot
+fastboot getvar is-userspace
+</code></pre></div>
+<ul><li>Virtual A/B 设备常见的 <code>super</code> 空间计算要包含 current、inactive 或 COW 临时需求，以及 OTA 合并空间。 若 <code>lpmake</code> 把分区做得过满，快照无法应用会导致 <code>update_engine</code> 失败。</li><li>OTA 测试必须从指定旧版本升级到目标版本，检查 snapshot merge、重启次数、回滚槽位、用户数据保留和最终 <code>super</code> 状态。</li></ul>
+<ul><li>排障先看 <code>update_engine</code> 日志、<code>logcat -b all</code>、<code>fastboot getvar</code> 和 metadata，不要一上来 <code>fastboot -w</code>。 在测试设备上可验证切换槽位并切回，但必须了解设备是否保存 slot 标记与是否擦除数据。</li><li>生产设备上不可随意解锁或切槽；安全策略、bootloader 锁定状态、AVB 与产品认证可能限制这些操作。 验收应记录机型、slot 数、Virtual A/B 开关、数据分区容量、升级结果和回滚方案。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-18" data-lesson="lesson-18" data-tag="core" data-title="第 18 课 AVB、vbmeta、dm-verity 与 rollback_index"><div class="lesson-head"><h3 class="lesson-title">第 18 课 AVB、vbmeta、dm-verity 与 rollback_index</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-18" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：AVB、vbmeta、dm-verity 与 rollback_index。</strong></p>
+<ul><li>AVB（Android Verified Boot）用 vbmeta 中的描述符、公钥和签名验证 boot/system/vendor 等镜像完整性；dm-verity 对块设备建立哈希树，发现运行时篡改。 <code>rollback_index</code> 用于防回滚，如果旧版本的安全版本号低于设备/熔丝记录，可能无法启动。</li><li>不同平台对 rollback index 的存储、升级与熔丝策略不同，写入前必须按官方文档确认，不能为了调试随意改 AVB 或熔丝值。</li></ul>
+<div class="table-wrap"><table><thead><tr><th>验证层</th><th>验证什么</th><th>常见失败现象</th></tr></thead><tbody><tr><td><strong>Bootloader/AVB</strong></td><td>引导镜像签名、vbmeta 链与 rollback</td><td>红/黄状态、拒绝启动或进入 recovery</td></tr><tr><td><strong>dm-verity</strong></td><td>只读分区块级完整性</td><td>I/O 错误、分区损坏或 remount 后验证失败</td></tr><tr><td>dm-verity + overlayfs</td><td>开发调试的临时覆盖</td><td>user 构建不允许、重启恢复原样或调试接口不可用</td></tr><tr><td>rollback_index</td><td>版本防回滚</td><td>降级包被拒绝，需理解官方恢复策略</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">avbtool info_image --image vbmeta.img
+avbtool verify_image --image vbmeta.img
+adb shell getprop ro.boot.veritymode
+adb shell getprop ro.boot.verifiedbootstate
+adb shell getprop ro.boot.vbmeta.digest
+</code></pre></div>
+<ul><li><code>adb remount</code> 在现代 AOSP 常依赖 <code>adb disable-verity</code>、overlayfs、userdebug 与 reboot；它只应用于短期授权调试，成功后改动可能在重启或 OTA 被清除，user 构建不可假定支持。</li><li>不要把“关闭验证”作为长期方案，不要修改生产设备 rollback_index/熔丝来装旧包。</li></ul>
+<p>修改分区后需要按产品流程重签 vbmeta 并验证 AVB 链，而不是用 <code>fastboot --disable-verity</code> 掩盖。</p>
+<ul><li>验收要从串口/属性确认 verified boot 状态、verity mode、vbmeta digest，再检查 <code>adb remount</code> 的构建类型与结果。 升级/回滚测试不要误用降级绕过；验证目标版本安全补丁和 rollback index 合规。</li><li>若出现 dm-verity 错误，先比对镜像哈希与重签记录，别急着重刷全部分区。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-19" data-lesson="lesson-19" data-tag="core" data-title="第 19 课 UART（双线异步串口通信） serial、dmesg、pstore 与 ramoops"><div class="lesson-head"><h3 class="lesson-title">第 19 课 UART（双线异步串口通信） serial、dmesg、pstore 与 ramoops</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-19" /><span>已学完</span></label></div><div class="lesson-body">
+<p><strong>一句话：UART（双线异步串口通信） serial、dmesg、pstore 与。</strong></p>
+<ul><li>串口是 Bootloader、早期内核和 early init 的“黑匣子”。 只接 UART TX/GND/RX 时，必须先确认板端电平是 1.8V、3.3V 还是其他规格；<strong>VCC 通常不要接</strong>，错误电压可能烧毁 SoC。 常见 RK 调试串口为 1500000，其他平台可能是 115200，必须以硬件文档为准。</li><li>串口日志应保存时间、设备序列、固件哈希和完整启动，不要只截最后一行。</li></ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-bash">picocom -b 1500000 /dev/ttyUSB0
+# 或
+python3 -m serial.tools.miniterm /dev/ttyUSB0 1500000
+adb shell dmesg
+adb shell logcat -b all -d
+</code></pre></div>
+<ul><li><code>dmesg</code> 反映内核消息，<code>logcat</code> 包含 system/main/crash 等缓冲区，<code>pstore</code> 可在支持的平台上保存崩溃/重启前日志，后端可为 <code>ramoops</code>（保留内存）或其他机制。 是否启用、挂载位置与保留大小取决于内核配置和设备树，不是每块板默认都有。</li><li>查看 <code>/sys/fs/pstore</code>、<code>/proc/pstore</code> 或平台文档；读取后保存再清理，避免覆盖下次现场。</li></ul>
+<ul><li><strong>串口日志要分阶段</strong>：无任何字符可能是供电、线序、波特率、BootROM 或固件；固定停在某 bootloader 提示查下一阶段镜像；kernel panic 保留完整 oops/调用栈；early userspace 失败要看 first-stage init；SystemUI 循环则需 logcat、SELinux 与系统服务。</li><li>不要用猜测替换关键证据，也不要上传包含密钥、序列号、客户数据的完整日志到公共渠道。</li></ul>
+<p>建议在实验室搭建串口服务器或可靠 USB TTL，确保地线共地、隔离与防静电。</p>
+<p>调试时同步记录设备树、内核、U-Boot 与 ramdisk 哈希。</p>
+<p>通过串口打断启动进入 U-Boot 命令行的行为可能受安全配置限制；只对自有/授权设备使用，且不得绕过 <code>secure boot</code> 或访问未授权生产设备。</p>
+<ul><li>串口采集脚本应从设备上电前开始并持续到系统稳定，按时间戳保存原始字节，避免终端软件把重复行去重或截断。 日志中包含异常重启时，先核对 pstore/ramoops 是否有上次崩溃、查看 reset reason 与 PD/时钟驱动，再判断是软件 panic、看门狗还是供电抖动。</li><li>复现实验记录每轮镜像哈希、温度、负载和 SD/eMMC 状态；同一块板连续无日志时也检查电源轨与启动介质，而不是只改软件。 抓到的日志先脱敏再共享，保留原始受控副本用于审计。</li></ul>
+</div></article>
+<article class="lesson-card" id="lesson-20" data-lesson="lesson-20" data-tag="core" data-title="第 20 课 卡 Logo、循环重启与变砖的五步救砖 SOP"><div class="lesson-head"><h3 class="lesson-title">第 20 课 卡 Logo、循环重启与变砖的五步救砖 SOP</h3><label class="done-toggle" title="标记本课已学完"><input type="checkbox" data-done-check="lesson-20" /><span>已学完</span></label></div><div class="lesson-body">
+<p>救砖的第一原则是停止盲目重刷。</p>
+<p>救砖的第一原则是停止盲目重刷。先固定现场：</p>
+<p>设备型号、硬件版本、最后写入的镜像、操作命令、串口完整输出、是否能进 fastboot/下载模式、是否有官方原包和签名恢复工具。 五步 SOP 可概括为“确认目标 → 选择最低风险通道 → 保存日志与哈希 → 恢复已知良好组合 → 验证并复盘”。</p>
+<p>五步 SOP 可概括为“确认目标 → 选择最低风险通道 → 保存日志与哈希 → 恢复已知良好组合 → 验证并复盘”。</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">text</span><button type="button" class="copy-btn" data-copy>复制</button></div><pre><code class="lang-text">1. 确认板型/授权/供电/串口/恢复包哈希
+2. 能进系统：adb 只读抓日志；能进 fastboot：getvar 查槽位与状态
+3. Bootloader/内核早期：UART + pstore；下载模式：MaskROM/FEL 视平台文档
+4. 只刷匹配的原厂签名包或已知良好镜像组合，不混用版本
+5. 恢复后核验 AVB、分区、版本、SN/MAC/efuse 记录并复盘根因
+</code></pre></div>
+<ul><li>能进入 fastboot 不代表应执行 <code>fastboot -w</code>；先查 current-slot、build fingerprint、AVB 与错误，确认只是某个分区错误还是分区表被破坏。</li><li>若 last known good 需要回滚，先确认 rollback_index 是否允许；被防回滚拒绝时按厂商官方恢复路径，不应擦除熔丝或修改安全芯片。</li></ul>
+<p>黑砖时需使用官方 <code>Loader</code>/<code>MaskROM</code> 或 <code>FEL</code> 路径，且确保供电、USB 数据线、驱动和目标芯片匹配。</p>
+<ul><li>RK 与全志的下载工具后文详讲，但通用规则相同：不跨芯片刷 Loader/boot0，不用来源不明的“万能固件”，不把个人设备或客户设备当作实验品。 恢复后至少验证串口、启动、触摸/显示、Wi-Fi、音频、传感器、SN/MAC、OTA 与签名状态。</li><li>把事故原因归属到镜像、分区、签名、bootloader、kernel、SELinux 或硬件，并将最小复现写入复盘。</li></ul>
+<ul><li><strong>为救砖演练准备一张不可变清单</strong>：设备序列与板卡版本、允许使用的恢复模式、官方原包路径与哈希、串口参数、电源适配器、USB 线、可用槽位/分区备份、联系人以及禁止动作（例如禁止写 efuse、禁止 <code>fastboot -w</code>、禁止刷未知 Loader）。</li><li>操作时一人执行一人核对命令与目标序列，任何输出 “waiting for device” 时先确认状态而不是盲目重复。 恢复后若发现 SN/MAC、校准数据或安全状态异常，应停止入库并走返修，不以“能开机”判定成功。</li></ul>
+<hr class="ztjh-merge-sep" />
+</div></article>
+  </main>
+</div>
+<button type="button" class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>window.ZTJH_COURSE = {"prefix": "android_aosp_v1", "total": 20};</script>
+<script src="../../assets/course-runtime/course.js?v=10"></script>
+<!-- ZTJH_HL_START -->
+<script src="../../assets/course-runtime/code_highlight.js"></script>
+<!-- ZTJH_HL_END -->
+<!-- ZTJH_ORDER_START -->
+<script src="../../assets/course-runtime/lesson_order_badges.js"></script>
+<!-- ZTJH_ORDER_END -->
+</body>
+</html>

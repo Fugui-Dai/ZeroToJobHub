@@ -18,7 +18,7 @@ HUB = Path(__file__).resolve().parent.parent
 MANIFEST = json.loads((HUB / "data" / "courses.manifest.json").read_text(encoding="utf-8"))
 RT_THEME_LINK = (
     "<!-- ZTJH_THEME_START -->\n"
-    '<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />\n'
+    '<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=21" />\n'
     '<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>\n'
     "<!-- ZTJH_THEME_END -->"
 )

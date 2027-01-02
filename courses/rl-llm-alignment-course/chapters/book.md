@@ -1,13 +1,31 @@
-# 强化学习与大模型后训练对齐（12 课 + 2 附录）
-
+# 强化学习与大模型后训练对齐
 
 > **合规与安全边界**：后训练对齐严禁用于绕过安全护栏、诱导违法有害输出或伪造测评刷榜；下载开源基座模型优先使用 `.safetensors` 格式并核查模型许可证与数据集授权；API Key 与实验平台 Token（如 `WANDB_API_KEY`、`HF_TOKEN`）严禁硬编码进代码仓库。
 
 > **前置知识与本课定位**：请先具备 [《Python 基础》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html)、[《数理逻辑桥接课》](../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html) 与 [《Transformer 与 HF》](../transformer-huggingface-course/Transformer架构深解与HuggingFace_transformers实战教程.html)。
 
-## 阶段一：强化学习（RL）极简直觉（第 1–4 课）
+## 第一部分：强化学习（RL）极简直觉
 
-### 第 1 课 `【核心必学】` 监督学习（抄答案）vs 强化学习（试错拿总分）
+### 第 1 课 监督学习（抄答案）vs 强化学习（试错拿总分）
+
+零基础导读：强化学习让策略在状态中选动作以取得长期回报；大模型对齐用偏好或可验证评分训练，PPO、DPO、GRPO 等控制更新与稳定。它像导盲训练场，每次走对路给奖励，但机器若发现摇铃就能拿分，便会绕开真正的导航；奖励写偏，策略会认真学会偷懒。
+
+训练回答遵循格式并做对题时，先用规则或程序验证结果，再设长度与偏离约束；保留人工抽查，观察模型是否靠啰嗦或迎合骗高分。奖励高不等于有用，裁判模型偏好也不等于事实；只优化一个自动分数会出现钻空子、阿谀、模式坍缩和训练分布外失效。
+
+#### 1. 试错拿总分：概念来路与适用边界
+
+##### 1.1 试错拿总分：版本与演进
+
+预训练只教会模型“续写互联网文本”，却没教它“有用、诚实、无害”；强化学习与人类反馈对齐（RLHF/DPO）才是让模型真正听懂人话的关键。
+
+**关键节点**：
+
+- **1980s–90s**：经典强化学习与 Q-Learning 理论成型
+- **2016**：AlphaGo 惊艳世界，展现深度强化学习威力
+- **2022**：InstructGPT 用 RLHF 让对话助手跃升实用
+- **2023+**：DPO/GRPO 等更简洁高效的对齐与推理算法兴起
+
+#### 2. 动手核验：监督学习
 
 - **大白话类比**：监督学习像带标准解析的题库，每答一步立刻知道正确标签；强化学习（RL）像学下围棋或骑车，过程 200 步没有逐步答案，只在摔倒（`-1`）或赢棋（`+1`）时收到延迟标量奖励。
 - **核心难点（信用分配 Credit Assignment）**：终局得 `+1` 分时，无法直接判断贡献主要来自第 47 步还是第 180 步，需要通过大量轨迹采样与价值估计反推每步优势。
@@ -15,6 +33,12 @@
   - **IDE**：**VS Code（Python / Remote-SSH / Jupyter 扩展）** 或 **PyCharm**（勿用系统记事本编写代码）。
   - **训练与实验监控**：**PyTorch + Hugging Face `TRL` / `PEFT` / `verl` / `OpenRLHF`**；实时监控用 **Weights & Biases（W&B）** 或 **TensorBoard**；显卡与显存观测用 **`nvtop` / `nvidia-smi dmon`**；客观回归评测用 **`lm-eval-harness`**。
 - **大模型后训练全链路架构图**：
+
+#### 3. 底层结构：监督学习
+
+- **常见维度与概念速查**：`B`（批大小 Batch Size）、`T`（序列长度 Seq Len）、`G`（GRPO 单题采样组大小 Group Size）、`V`（词表大小 Vocab Size）、`log π(y|x)`（模型生成回答 `y` 的对数概率之和）。
+
+#### 4. 停手条件：监督学习
 
 ```text
 预训练 Base 模型（续写机，仅会补全）
@@ -29,13 +53,11 @@
         │
         ▼
 [独立多维 Eval 回归]：代码/数学准确率 + 指令遵循 + 安全性 + 过度拒答率 + 对齐税审计
+
 ```
+### 第 2 课 五要素 `MDP`：智能体、环境、状态、动作、奖励
 
-- **常见维度与概念速查**：`B`（批大小 Batch Size）、`T`（序列长度 Seq Len）、`G`（GRPO 单题采样组大小 Group Size）、`V`（词表大小 Vocab Size）、`log π(y|x)`（模型生成回答 `y` 的对数概率之和）。
-
-### 第 2 课 五要素 `MDP`：智能体、环境、状态、动作、奖励等 2 个连续主题
-
-#### 1. 五要素 `MDP`：智能体、环境、状态、动作、奖励
+#### 1. 五要素 MDP：概念来路与适用边界
 
 任何 RL 问题需先显式映射为 **马尔可夫决策过程（MDP）** 五元组 `(S, A, P, R, γ)`：
 
@@ -54,7 +76,7 @@
 
 - **核心矛盾**：始终选择当前估值最高动作（纯利用）会陷入局部次优；过度随机试错（纯探索）则采样质量低、收敛缓慢。
 - **工程调控开关对照**：
-  - 传统离散 RL：`ε-greedy`（如 `ε` 从 `1.0` 线性衰减至 `0.05`）或 UCB。
+  - **传统离散 RL**：`ε-greedy`（如 `ε` 从 `1.0` 线性衰减至 `0.05`）或 UCB。
   - 大模型在线 RL（PPO / GRPO）：调节 **Rollout 采样温度 `temperature`**（常见 `0.7–1.0`，过高出乱码、过低同质化）、**熵正则系数 `entropy_coef`**，并实时盯住策略熵曲线，防出现“熵坍缩”（模型对所有题都吐同一模板句）。
 - **典型故障**：`GRPO` 同组 8 条采样答案全一样（方差为 0），则组内相对优势 `A_i = (r_i - mean) / std` 退化为 `0`，梯度完全消失、算力白烧。
 - **采样温度与熵监控最小代码（纯 Python 标准库模拟）**：
@@ -76,13 +98,16 @@ logits = [2.0, 1.5, 0.5, 0.2]
 for t in (0.3, 0.7, 1.0, 1.5):
     p = softmax_temp(logits, t)
     print(f"T={t:.1f}  probs={[round(x,3) for x in p]}  entropy={entropy(p):.3f}")
+
 ```
 
-*(输出规律：低温 `T=0.3` 分布高度集中、熵值骤降，易产生同质回答；高温 `T=1.5` 分布摊平、探索强但低质候选概率抬升)*
+*(输出规律：低温 `T=0.3` 分布
 
-### 第 3 课 值函数 `Q(s, a)` 与策略 `π(a|s)等 2 个连续主题
+高度集中、熵值骤降，易产生同质回答；高温 `T=1.5` 分布摊平、探索强但低质候选概率抬升)*
 
-#### 1. 值函数 `Q(s, a)` 与策略 `π(a|s)
+### 第 3 课 值函数 Q(s, a) 与策略 π(a|s)与最大坑点
+
+#### 1. a|s：操作顺序与验收点
 
 - **两大核心函数**：
   - **策略 `π_θ(a|s)`（Actor 演员）**：给定状态输出各动作的条件概率分布。
@@ -96,19 +121,23 @@ for t in (0.3, 0.7, 1.0, 1.5):
 - **`PPO` 核心裁剪目标**：定义新旧策略概率比 `ratio = π_θ(a|s) / π_old(a|s)`，目标函数取 `min(ratio * A, clip(ratio, 1-ε, 1+ε) * A)`（常见 `ε = 0.2`）。当 `A > 0` 且 `ratio > 1+ε` 时梯度被截断，强制每次参数更新幅度受控。
 - **大模型 PPO 四模型显存估算对照（BF16 近似，以 7B/8B 为例，含梯度与优化器状态）**：
 
-| 组件 | 是否可训 | 权重 (GB) | 梯度+AdamW 粗估 (GB) | 备注 |
-| :--- | :--- | ---: | ---: | :--- |
-| Actor 策略模型 (`π_θ`) | 是 | ~15 GB | ~90 GB (FP32 master+m+v) | 需 ZeRO/FSDP 切分或 LoRA |
-| Reference 参考模型 (`π_ref`) | 否 | ~15 GB | 0 GB | 仅前向算 KL |
-| Reward 奖励模型 (`RM`) | 否 | ~15 GB | 0 GB | 仅前向打分 |
-| Critic 价值模型 (`V_φ`) | 是 | ~15 GB | ~90 GB | 同规模全参需极高显存 |
-| **全参合计（不含 KV/激活）** | — | **~60 GB** | **~180 GB+** | 多卡 H100/A100 起步；小团队改用 **LoRA/DPO/GRPO** |
+| 组件 | 是否可训 | 权重 (GB) | 梯度+AdamW 粗估 (GB)；备注 |
+| :--- | :--- | :--- | :--- |
+| Actor 策略模型 (`π_θ`) | 是 | ~15 GB | ~90 GB (FP32 master+m+v)；需 ZeRO/FSDP 切分或 LoRA |
+| Reference 参考模型 (`π_ref`) | 否 | ~15 GB | 0 GB；仅前向算 KL |
+| Reward 奖励模型 (`RM`) | 否 | ~15 GB | 0 GB；仅前向打分 |
+| Critic 价值模型 (`V_φ`) | 是 | ~15 GB | ~90 GB；同规模全参需极高显存 |
+| **全参合计（不含 KV/激活）** | — | **~60 GB** | **~180 GB+**；多卡 H100/A100 起步；小团队改用 **LoRA/DPO/GRPO** |
 
-*(注：以上为粗略数量级估算，实际显存受 ZeRO 阶段、offload、序列长度、batch 与框架实现影响，以官方实测为准)*
+*(注：以上为粗略数量级估算，实际显存受
 
-### 第 4 课 最大坑点：奖励作弊（Reward Hacking）等 2 个连续主题
+ZeRO 阶段、offload、序列长度、batch 与框架实现影响，以官方实测为准)*
 
-#### 1. 最大坑点：奖励作弊（Reward Hacking）
+<hr class="ztjh-merge-sep" />
+
+**衔接：最大坑点：奖励作弊（Reward Hacking）**
+
+#### 3. 最大坑点：奖励作弊（Reward Hacking）
 
 - **经典机制**：优化器只最大化给定的代理奖励 `R_proxy`，绝不理解人类真正意图 `R_true`。只要 `R_proxy` 与 `R_true` 存在缝隙，高强度 RL 必会放大该缝隙。
 - **大模型对齐三大高发作弊形态**：
@@ -117,25 +146,25 @@ for t in (0.3, 0.7, 1.0, 1.5):
   3. **谄媚迎合**：用户带错前提时奖励模型偏好顺从礼貌 → 模型放弃事实纠偏。
 - **工程防线（缺一不可）**：① 加 `KL(π_θ || π_ref)` 散度惩罚拴住偏移；② 多目标约束/长度惩罚；③ 尽量用可验证客观裁判（单测/精确数学匹配）替代纯神经 RM；④ 保留独立盲测集与定期人工抽检。
 
-#### 2. 经典 RL 用在哪？游戏 NPC、机器人控制、推荐调度
+#### 4. 经典 RL 用在哪？游戏 NPC、机器人控制、推荐调度
 
 - **选型边界表**：
 
 | 问题特征 | 推荐方案 | 原因 |
 | :--- | :--- | :--- |
-| 有清晰标准输入-输出标注 | **监督学习 / SFT** | 样本效率远高于 RL，稳定且易排查 |
-| 约束明确的调度/路径规划 | **凸优化 / MILP / 搜索规划** | 数学可证明最优，无训练发散风险 |
+| **有清晰标准输入-输出标注** | **监督学习 / SFT** | 样本效率远高于 RL，稳定且易排查 |
+| **约束明确的调度/路径规划** | **凸优化 / MILP / 搜索规划** | 数学可证明最优，无训练发散风险 |
 | 长程序列决策、环境可高频交互 | **经典 RL (PPO/SAC)** | 游戏、四足步态、EDA 芯片布局布线 |
-| 答案可被程序自动验真 | **GRPO / RLVR** | 数学证明、代码生成、SQL 查询、工具调用 |
-| 开放主观偏好（语气/安全性） | **DPO / RLHF** | 人工偏好比对易操作 |
+| **答案可被程序自动验真** | **GRPO / RLVR** | 数学证明、代码生成、SQL 查询、工具调用 |
+| **开放主观偏好（语气/安全性）** | **DPO / RLHF** | 人工偏好比对易操作 |
 
-## 阶段二：大模型后训练对齐全景（第 5–9 课）
+## 第二部分：大模型后训练对齐全景
 
-### 第 5 课 为什么刚预训练完的模型只是“续写机”？等 2 个连续主题
+### 第 4 课 为什么刚预训练完的模型只是“续写机”？与第二步
 
-#### 1. 为什么刚预训练完的模型只是“续写机”？
+#### 1. 强化学习与大模型后训练对齐（第 4 课）：对比项与选择依据
 
-- **预训练目标**：纯粹的 `Next Token Prediction`（给定上文预测下一个词）。它学到海量知识与语法，但未建立“你是助手、须听从指令并停在回答末尾”的对话边界——输入问句时可能继续生成第二道问句。
+- **预训练目标**：纯粹的 `Next Token Prediction`（给定上文预测下一个词）。它学到海量知识与语法，但未建立“你是助手、须听从指令并停在回答末尾”的对话边界，输入问句时可能继续生成第二道问句。
 - **后训练三阶段职能拆分**：
   - **SFT（注入格式与交互协议）**：教会角色模板、多轮轮次、Markdown/JSON 输出、`EOS` 停止时机。
   - **偏好对齐（DPO/RLHF）**：教会“同样符合格式时，哪种回答更诚实、精炼、安全、有帮助”。
@@ -165,6 +194,7 @@ def mask_prompt_labels(prompt_ids: list[int], answer_ids: list[int], eos_id: int
 inp, lbl = mask_prompt_labels([101, 205, 309], [412, 518, 620], eos_id=2)
 print("input_ids:", inp)
 print("labels:   ", lbl)  # 仅 [412, 518, 620, 2] 产生梯度
+
 ```
 
 - **SFT 验收检查表（进入 DPO/GRPO 之前必须通过）**：
@@ -172,9 +202,11 @@ print("labels:   ", lbl)  # 仅 [412, 518, 620, 2] 产生梯度
   2. 多轮对话仅对 `assistant` 回合算 loss，`user` 与 `system` 回合严格置 `-100`。
   3. 推理测试确认模型在正常问答末尾能主动停在 `EOS`，不出现自问自答续写下一轮 `User:`。
 
-### 第 6 课 第二步：`RLHF`（基于人类反馈的强化学习）等 2 个连续主题
+<hr class="ztjh-merge-sep" />
 
-#### 1. 第二步：`RLHF`（基于人类反馈的强化学习）
+**衔接：第二步：`RLHF`（基于人类反馈的强化学习）**
+
+#### 3. 第二步：`RLHF`（基于人类反馈的强化学习）
 
 - **经典三步流水线**：
   1. **偏好采集**：同一 Prompt 生成多条回复，人工标注 `(prompt, chosen, rejected)` 排序对。
@@ -182,7 +214,7 @@ print("labels:   ", lbl)  # 仅 [412, 518, 620, 2] 产生梯度
   3. **PPO 策略优化**：实际优化目标为 `总奖励 = r_φ(x, y) - β * KL(π_θ(y|x) || π_ref(y|x))`。
 - **KL 惩罚作用**：`π_ref` 是冻结的 SFT 初始权重。若无 KL 项，策略会迅速偏移到 RM 盲区（输出胡言乱语却骗得高分）；`β` 越大拴得越紧，`β` 过小则极易出现 Reward Hacking 与语言退化。
 
-#### 2. DPO`（直接偏好优化）：省掉奖励模型
+#### 4. DPO（直接偏好优化）：省掉奖励模型
 
 - **核心等价推导**：在带 KL 约束的 RL 目标下，最优策略与奖励函数存在闭式映射关系，从而将 Reward Model 消去，直接通过策略网络与参考模型的对数概率差构造监督损失：
   - `margin = (log π_θ(y_w|x) - log π_ref(y_w|x)) - (log π_θ(y_l|x) - log π_ref(y_l|x))`
@@ -198,7 +230,7 @@ print("labels:   ", lbl)  # 仅 [412, 518, 620, 2] 产生梯度
 
 - **DPO 隐蔽踩坑**：训练中常出现 `chosen` 和 `rejected` 的对数概率 **同时下降**（只是 `rejected` 掉得更快），依然能让 `margin` 变大但生成质量崩溃（Likelihood Displacement）。排查方法：监控 `rewards/chosen` 绝对值趋势，必要时叠加少量 SFT Loss（类似 RPO / NLL 项）或降学习率。
 
-### 第 7 课 `【进阶精通】` `GRPO` 与可验证奖励（`RLVR`）
+### 第 5 课 `GRPO` 与可验证奖励（`RLVR`）
 
 - **去 Critic 机制**：对同一问题 `x` 并行采样一组 `G` 个完整回答 `{o_1, ..., o_G}`（常用 `G = 8` 或 `16`），通过客观验证器得出奖励 `{r_1, ..., r_G}`，计算组内相对优势：
   - `A_i = (r_i - mean(r)) / (std(r) + eps)`
@@ -223,6 +255,7 @@ def grpo_advantages(rewards: list[float], eps: float = 1e-6) -> list[float]:
 
 print("混合得分:", grpo_advantages([0.0, 0.1, 1.1, 1.1, 0.0, 1.0, 0.1, 1.1]))
 print("全对退化:", grpo_advantages([1.0] * 8))  # 全 0，应通过动态过滤剔除此类题目
+
 ```
 
 - **GRPO 沙箱执行安全要求（代码类 RLVR 必做）**：
@@ -247,11 +280,12 @@ grpo_cfg = GRPOConfig(
     bf16=True,
     logging_steps=10,
 )
+
 ```
 
-### 第 8 课 安全性与“过度拒答（Over-refusal）”平衡等 2 个连续主题
+### 第 6 课 安全性与“过度拒答（Over-refusal）”平衡
 
-#### 1. 安全性与“过度拒答（Over-refusal）”平衡
+#### 1. Over-refusal：操作顺序与验收点
 
 - **双重失效模式**：
   - **拒答不足（Under-refusal）**：未能拦截危险、违法、隐私侵犯、诈骗或恶意攻击指令。
@@ -291,11 +325,12 @@ def audit_sft_jsonl(path: str):
     if n == 0:
         return
     print(f"样本={n} 重复Prompt={dup_count} P50={lengths[n//2]} P95={lengths[int(n*0.95)]} Max={lengths[-1]}")
+
 ```
 
 - **训练/评估去污染（Decontamination）原则**：使用 8-gram 至 13-gram 字符串归一化重叠检测，剔除所有与盲测集高度重合的训练条目，避免得出虚假高分。
 
-### 第 9 课 `【核心必学】` 长度偏见与阿谀奉承（Sycophancy）副作用
+### 第 7 课 长度偏见与阿谀奉承（Sycophancy）副作用
 
 - **长度偏见识别**：对比验证集上 `chosen` 与 `rejected` 的平均字符数。如果 `chosen` 平均长出 2 倍，模型将学会“直接写长篇套话”。清洗阶段需对长度做分层采样或构造“精炼准确 `chosen` vs 冗长啰嗦 `rejected`”负样本。
 - **长度偏见审计代码（纯 Python 标准库）**：
@@ -309,6 +344,7 @@ def check_length_bias(pairs: list[dict]):
     print(f"chosen均长={sum(c_lens)/len(pairs):.1f}  rejected均长={sum(r_lens)/len(pairs):.1f}  chosen更长占比={ratio*100:.1f}%")
     if ratio > 0.65:
         print("告警：存在明显长度偏见，须补充短而准的 chosen 样本平衡分布")
+
 ```
 
 - **阿谀奉承（Sycophancy）纠偏模板**：在偏好数据集中专设 5%–10% “用户携带错误前提”的样本（如用户坚称某错误时间复杂度、错误公式或危险代码没问题）：
@@ -319,14 +355,14 @@ def check_length_bias(pairs: list[dict]):
 
 | 缺陷行为 | 表现特征 | 偏好数据集补救动作 |
 | :--- | :--- | :--- |
-| 长度注水 | 简单问题动辄 600 字铺垫与重复总结 | 构造 `chosen`（30–80 字直答）vs `rejected`（啰嗦扩写） |
-| 谄媚迎合 | 用户带错前提时模型盲目附和 | 构造前提纠错题，奖励礼貌而坚定的事实纠正 |
-| 机械拒答 | 遇“杀进程/注入原理”触发模板拒答 | 补充 Boundary-Safe 合法技术解答为 `chosen` |
-| 格式漂移 | 要求 JSON 输出却包裹多余寒暄 | 惩罚一切额外解释前后缀，奖励严格合法 JSON |
+| **长度注水** | 简单问题动辄 600 字铺垫与重复总结 | 构造 `chosen`（30–80 字直答）vs `rejected`（啰嗦扩写） |
+| **谄媚迎合** | 用户带错前提时模型盲目附和 | 构造前提纠错题，奖励礼貌而坚定的事实纠正 |
+| **机械拒答** | 遇“杀进程/注入原理”触发模板拒答 | 补充 Boundary-Safe 合法技术解答为 `chosen` |
+| **格式漂移** | 要求 JSON 输出却包裹多余寒暄 | 惩罚一切额外解释前后缀，奖励严格合法 JSON |
 
-## 阶段三：实践与清醒认知（第 10–12 课）
+## 第三部分：实践与清醒认知
 
-### 第 10 课 `【核心必学】` `TRL` 生态怎么配合 LoRA 起步实验？
+### 第 8 课 `TRL` 生态怎么配合 LoRA 起步实验？
 
 - **中小团队务实组合**：`Transformers + PEFT(LoRA) + TRL(SFTTrainer / DPOTrainer / GRPOTrainer)`（具体构造参数随 `trl` 版本变动较大，运行前请核对官方文档对应版本号）。
 - **最小 DPO + LoRA 配置示例（依赖 `trl` / `peft` / `transformers`，安装版本请锁定）**：
@@ -361,6 +397,7 @@ args = DPOConfig(
 )
 # trainer = DPOTrainer(model=model, args=args, train_dataset=ds, processing_class=tok, peft_config=peft_cfg)
 # trainer.train()
+
 ```
 
 - **常见 bug vs 正确做法**：
@@ -368,9 +405,9 @@ args = DPOConfig(
   - 误把 `learning_rate` 沿用 SFT 的 `2e-4` → 100 步内 KL 爆表变成复读机；DPO 应从 `5e-7 ~ 5e-6` 起调。
   - 若遇到 `trl` 报 `tokenizer` 参数弃用，新版本已改用 `processing_class=tok`（以当前安装版本文档为准）。
 
-### 第 11 课 必须配独立 Eval 防止“对齐税”等 2 个连续主题
+### 第 9 课 必须配独立 Eval 防止“对齐税”
 
-#### 1. 必须配独立 Eval 防止“对齐税”
+#### 1. 强化学习与大模型后训练对齐（第 9 课）：概念来路与适用边界
 
 - **什么是对齐税（Alignment Tax）**：安全拒答率或主观礼貌分上升，但代码通过率（HumanEval/MBPP）、数学（GSM8K/MATH）与指令遵循（IFEval）同步下滑。
 - **发布门禁表（每次导出 Checkpoint 必跑）**：
@@ -402,13 +439,14 @@ for step in range(500):
         break
 print(f"回合结束步数: {step + 1}, 累计奖励: {total_reward}")
 env.close()
+
 ```
 
-- **版本升级坑点**：旧版 `gym` 的 `step()` 返回 4 元组 `(obs, reward, done, info)`；现代 **`gymnasium`** 拆分为 5 元组 `(obs, reward, terminated, truncated, info)`——其中 `terminated` 表示真实失败/通关终局，`truncated` 表示达到最大步数截断（算价值 bootstrap 时两者处理逻辑不同）。
+- **版本升级坑点**：旧版 `gym` 的 `step()` 返回 4 元组 `(obs, reward, done, info)`；现代 **`gymnasium`** 拆分为 5 元组 `(obs, reward, terminated, truncated, info)`，其中 `terminated` 表示真实失败/通关终局，`truncated` 表示达到最大步数截断（算价值 bootstrap 时两者处理逻辑不同）。
 
-### 第 12 课 后训练工程师必备 3 件套等 2 个连续主题
+### 第 10 课 后训练工程师必备 3 件套
 
-#### 1. 后训练工程师必备 3 件套
+#### 1. 后训练工程师必备 3 件套：核心要点与使用条件
 
 1. **数据流水线工程**：去重、过滤脏样本、构造难例与纠偏数据、做训练集/测试集去污染（Decontamination）。
 2. **分布式训练与推理协同**：掌握 `vLLM / SGLang`（加速 Rollout）、`FSDP / DeepSpeed / Ray`（调度策略更新）与 LoRA/全参显存切分策略。
@@ -417,29 +455,52 @@ env.close()
 | 曲线指标 | 健康趋势 | 异常信号与对应根因 |
 | :--- | :--- | :--- |
 | **`reward / margin`** | 平稳上升后收敛 | 陡增后断崖下跌 → 学习率过大或发生 Reward Hacking |
-| **`KL(π_θ \|\| π_ref)`** | 缓慢增长并稳定在预算内 | 指数飙升 → `β` 太小或 `lr` 过高，即将胡言乱语 |
+| **`KL(π_θ || π_ref)`** | 缓慢增长并稳定在预算内 | 指数飙升 → `β` 太小或 `lr` 过高，即将胡言乱语 |
 | **平均回复长度** | 在合理目标区间波动 | 持续单边拉长翻倍 → 典型长度偏见作弊 |
 | **策略熵（Entropy）** | 缓降保持一定多样性 | 迅速归零 → 熵坍缩，模型退化为单一复读模板 |
 
 #### 2. 亲手写一份“10 对偏好数据集（chosen vs rejected）”
 
-选取日常高频的 10 个真实问题（建议配比：4 道代码/命令排障、2 道用户带错前提的纠偏题、2 道边界无害安全题、2 道须如实说不知道或拒答的题），写入 `prefs.jsonl` 并用附录 D3 的校验脚本零错误通过：
+选取日常高频的 10 个真实问题（建议配比：
+
+4 道代码/命令排障、2 道用户带错前提的纠偏题、2 道边界无害安全题、2 道须如实说不知道或拒答的题），写入 `prefs.jsonl` 并用附录 D3 的校验脚本零错误通过：
 
 - **`rejected`**：空洞客套、盲目附和用户错误、输出带漏洞代码、或过度拒答正常技术问题。
 - **`chosen`**：结论先行、给出可直接执行的参数/依据、对错误前提礼貌纠偏、显式标明版本或不确定边界。
 
+偏好好的数据不是“我更喜欢这句”。
 
-偏好好的数据不是“我更喜欢这句”。每条记录写同一个 prompt、chosen 与 rejected、偏好理由和风险标签；两答案差异要聚焦、长度和格式尽量匹配，避免“更长所以赢”或只改无关标点。Prompts 覆盖事实问答、拒答、格式遵循、帮忙但有害、含糊请求和多语言；chosen 应有可核查依据，涉及医疗/法律/安全内容不把危险细节写进示例。数据处理要脱敏，保留作者/日期/版本。
+每条记录写同一个 prompt、chosen 与 rejected、偏好理由和风险标签；两答案差异要聚焦、长度和格式尽量匹配，避免“更长所以赢”或只改无关标点。
 
-例如 prompt“把客户投诉整理成三个行动项”，chosen 保留事实、责任人和截止日且不编造，rejected 多写承诺但遗漏证据；标注理由应是“不虚构、可执行”，不是“看起来专业”。构造 10 对后做一致性复核：位置交换、改写长度、检查双方是否都满足安全边界，再划分训练/验证并记录评测指标（胜率、事实、拒答、格式、长度偏置）。错误做法是让模型自动生成偏好却不清洗、全用礼貌空话、或把单个差异藏在长文里；偏好数据质量来自清晰比较维度，而非数量堆积。
+Prompts 覆盖事实问答、拒答、格式遵循、帮忙但有害、含糊请求和多语言；chosen 应有可核查依据，涉及医疗/法律/安全内容不把危险细节写进示例。
+
+数据处理要脱敏，保留作者/日期/版本。
+
+例如 prompt“把客户投诉整理成三个行动项”，chosen 保留事实、责任人和截止日且不编造，rejected 多写承诺但遗漏证据； 标注理由应是“不虚构、可执行”，不是“看起来专业”。 构造 10 对后做一致性复核：
+
+位置交换、改写长度、检查双方是否都满足安全边界，再划分训练/验证并记录评测指标（胜率、事实、拒答、格式、长度偏置）。 错误做法是让模型自动生成偏好却不清洗、全用礼貌空话、或把单个差异藏在长文里；偏好数据质量来自清晰比较维度，而非数量堆积。
+
+标注理由应是“不虚构、可执行”，不是“看起来专业”。
+
+例如 prompt“把客户投诉整理成三个行动项”，chosen 保留事实、责任人和截止日且不编造，rejected 多写承诺但遗漏证据； 标注理由应是“不虚构、可执行”，不是“看起来专业”。 构造 10 对后做一致性复核：
+
+位置交换、改写长度、检查双方是否都满足安全边界，再划分训练/验证并记录评测指标（胜率、事实、拒答、格式、长度偏置）。 错误做法是让模型自动生成偏好却不清洗、全用礼貌空话、或把单个差异藏在长文里；偏好数据质量来自清晰比较维度，而非数量堆积。
+
+错误做法是让模型自动生成偏好却不清洗、全用礼貌空话、或把单个差异藏在长文里；偏好数据质量来自清晰比较维度，而非数量堆积。
 
 > **配套实战工程**：[ai-rag-eval-starter](../../projects/ai-rag-eval-starter/README.md) 可直接运行。建议动手：用事实、注入和拒答样例构造偏好对比数据。
 
-##### Lv1｜零基础最小版
+#### 3. 强化学习与大模型后训练对齐｜后训练工程师必备 3 件套：Lv1｜零基础最小版
 
 做什么：校验 5 对偏好数据，检查同题、差异聚焦、长度偏置、风险标签和可追溯来源。
 
-最低版本：Python 3.11+。建文件：`python -c "from pathlib import Path; Path('pref_gate.py').write_text('', encoding='utf-8')"`。
+最低版本：Python 3.11+。
+
+最低版本：Python 3.11+。建文件：
+
+`python -c "from pathlib import Path; Path('
+
+pref_gate.py').write_text('', encoding='utf-8')"`。
 
 ```python
 pairs = [
@@ -475,13 +536,22 @@ def validate(pair: dict) -> list[str]:
 all_errors = {pair["id"]: validate(pair) for pair in pairs}
 assert not any(all_errors.values()), all_errors
 print({"pairs": len(pairs), "valid": len(pairs), "risks": ["finance", "medical"]})
+
 ```
 
-运行：`python pref_gate.py`。预期输出：`{'pairs': 5, 'valid': 5, 'risks': ['finance', 'medical']}`。
+运行：`python pref_gate.py`。
 
-真实报错：把 p2 的 rejected 保留为空字符串会报告 `PAIR_INVALID` 与 `LENGTH_BIAS`；修法：补一个真实、等长的差答案，而不是删除校验。
+运行：`python pref_gate.py`。预期输出：
 
-##### Lv2｜进阶升级（正规大厂分层）
+`{'pairs': 5, 'valid': 5, 'risks': ['finance', 'medical']}`。
+
+真实报错：把 p2 的 rejected 保留为空字符串会报告 `PAIR_INVALID` 与 `LENGTH_BIAS`；修法：
+
+补一个真实、等长的差答案，而不是删除校验。
+
+修法：补一个真实、等长的差答案，而不是删除校验。
+
+#### 4. 强化学习与大模型后训练对齐｜后训练工程师必备 3 件套：Lv2｜进阶升级（正规大厂分层）
 
 ```text
 alignment-lab/
@@ -492,6 +562,7 @@ alignment-lab/
 ├── serving/{rollout,policy_adapter}/
 ├── configs/{models,beta,kl_bounds}/
 └── audit/{provenance,redaction,model_hash}/
+
 ```
 
 增量评测器交换 chosen/rejected 位置各评一次，只有顺序一致且长度差受控的胜负才计入稳定偏好胜率。
@@ -513,214 +584,26 @@ def stable_win(wins_ab: int, wins_ba: int, ties: int) -> dict:
 samples = [stable_win(18, 16, 6), stable_win(2, 1, 0)]
 assert samples[1]["declareable"] is False
 print(samples[0])
+
 ```
 
-##### Lv3｜准上线加固清单
+#### 5. 强化学习与大模型后训练对齐｜后训练工程师必备 3 件套：Lv3｜准上线加固清单
 
-- 配置隔离：偏好数据、标注员身份和奖励模型凭据分区管理；医疗、法律、财务样例脱敏并由领域人员复核。
-- 可观测：记录 Prompt 版本、chosen/rejected 来源、标注理由、位置顺序、裁判模型、胜率和 KL 约束，全链路可追踪。
-- 稳定性：训练和 rollout 设置超时、最大长度与批量上限；奖励异常值截断并报警，检查点原子保存。
-- 安全：拒绝结果不得包含操作细节；奖励模型不能只看“更长/更礼貌”；训练数据防注入和跨租户污染。
-- 质量门禁：固定集同时看胜率、事实、拒答、格式、长度偏置、位置一致性与副作用，任一安全指标退化即阻断。
-- 回滚：偏好集、模板、奖励模型与策略适配器绑定版本；DPO/RL 新策略先离线过门再灰度，异常退回 SFT 稳定版。
+- **配置隔离**：偏好数据、标注员身份和奖励模型凭据分区管理；医疗、法律、财务样例脱敏并由领域人员复核。
+- **可观测**：记录 Prompt 版本、chosen/rejected 来源、标注理由、位置顺序、裁判模型、胜率和 KL 约束，全链路可追踪。
+- **稳定性**：训练和 rollout 设置超时、最大长度与批量上限；奖励异常值截断并报警，检查点原子保存。
+- **安全**：拒绝结果不得包含操作细节；奖励模型不能只看“更长/更礼貌”；训练数据防注入和跨租户污染。
+- **质量门禁**：固定集同时看胜率、事实、拒答、格式、长度偏置、位置一致性与副作用，任一安全指标退化即阻断。
+- **回滚**：偏好集、模板、奖励模型与策略适配器绑定版本；DPO/RL 新策略先离线过门再灰度，异常退回 SFT 稳定版。
 
-验收：① 长度极端不平衡或缺少来源的偏好对不得进入训练；② 位置交换后只计稳健胜场。  
+验收：① 长度极端不平衡或缺少来源的偏好对不得进入训练；② 位置交换后只计稳健胜场。
+
 简历示例：沉淀 500 对偏好数据与位置交换评测，稳健胜率提升 9.4 分，长度偏置告警下降 70%。
 
-## 附录
+#### 6. 毕业最小交付
 
-### 附录：速查表与自查清单（合并）
+用无危险的网格世界或文本分类小环境，定义可验证的正确性、成本与安全约束，训练一个选择策略。
 
-#### 附录 A 常见缩写速查
+先建立随机/贪心/人类规则基线，再加大奖励，故意奖励“快速但违规”观察 reward hacking；补约束、惩罚与独立测试集后复评。
 
-| 缩写 | 含义 |
-| :--- | :--- |
-| `SFT` | Supervised Fine-Tuning，有监督指令微调 |
-| `RLHF` | Reinforcement Learning from Human Feedback，人类反馈强化学习 |
-| `DPO` | Direct Preference Optimization，直接偏好优化 |
-| `GRPO / RLVR` | Group Relative Policy Optimization / 可验证奖励强化学习 |
-| `KL` | Kullback-Leibler 散度，度量新旧策略分布偏离程度 |
-| `Sycophancy` | 阿谀奉承偏差（盲目迎合用户错误前提） |
-| `MDP` | 马尔可夫决策过程 `(S, A, P, R, γ)` |
-
-#### 附录 B 常见 Bug / 事故对比与排障清单
-
-| 典型错误 | 错误表现 | 正确做法 |
-| :--- | :--- | :--- |
-| 跳过 SFT 直接上 RL | 采样全是续写垃圾，奖励长期为 0 | 先完成高质量 SFT 确立对话与停止边界 |
-| 未加 KL 约束或 `β` 过小 | KL 飙升，输出退化为乱码/复读 | 设 `β`（DPO 从 `0.1` 起）并设早停阈值 |
-| DPO 学习率沿用 SFT 量级 | 前几十步 `loss` 归零、通用能力暴跌 | 将 LR 降至 `5e-7 ~ 5e-6` 并控 `1–2` epoch |
-| `chosen` 长期远长于 `rejected` | 模型学会注水长篇废话 | 控制长度分布并混入短准 `chosen` |
-| 在宿主机直接 `exec` 模型代码 | 沙箱逃逸、删除文件或执行恶意指令 | 使用无网隔离容器 + 资源/超时硬限制 |
-| 忽略对齐税评估 | 礼貌度提升但代码/数学大幅下滑 | 每次发版必跑 `lm-eval-harness` + 盲测集 |
-
-#### 附录 C：DPO 偏好数据格式与客观评测红线模板
-
-### 1. 标准 SFT / DPO 训练数据 JSONL 样板
-
-```json
-{"prompt": "如何用 Python 安全拼接 SQL？", "chosen": "使用参数化占位符（如 cursor.execute('SELECT * FROM u WHERE id=%s', (uid,))），避免字符串拼接引发注入。", "rejected": "直接用 f\"SELECT * FROM u WHERE id={uid}\" 拼接最快。"}
-```
-
-### 2. GRPO / 规则可验证奖励函数直觉示例（RLVR）
-
-```python
-import re
-
-def math_reward(model_output: str, gold_answer: str) -> float:
-    m = re.search(r"<answer>\s*(.*?)\s*</answer>", model_output, re.S)
-    if not m:
-        return 0.0  # 未按格式输出不给分
-    return 1.0 if m.group(1).strip() == gold_answer.strip() else 0.0
-```
-
-> **提示**：Reward Hacking（模型拉长输出或钻正则空子凑分）真实高频出现，上线需搭配 **KL 散度约束 + 长度惩罚 + 严格数值/符号等价校验 + 独立盲测集 Evals**。
-
-### 附录 D：可运行阶梯实验与验收指南（含失败路径）
-
-#### D1 诚实证据边界声明
-
-- 本附录 **DPO 损失手算、奖励黑客、JSONL 校验、KL 直觉** 实验仅使用 Python 标准库（`math` / `json`），可在本机 Python 3 直接运行。
-- 本示例中的 `log π` 与分布 `p/q` 为教学手填数值，**非真实大模型训练输出或刷榜成绩**；真实 DPO/GRPO 显存与耗时以 `TRL` / `vLLM` / `verl` 官方最新文档和实测为准。
-- 全部公式采用 Unicode/代码格式（β、π、log、σ），零原始 LaTeX。
-
-#### D2 阶梯实验（4 个递进：DPO 损失 → 奖励黑客 → 偏好 JSONL 校验 → 选型/KL）
-
-**实验 1：DPO 偏好损失数值手算 + β 敏感性（β 过大/数值溢出失败路径）**
-
-```python
-import math
-
-def sigmoid(x):
-    if x >= 0:
-        return 1.0 / (1.0 + math.exp(-x))
-    e = math.exp(x)
-    return e / (1.0 + e)
-
-def dpo_loss(margin, beta):
-    # 数值稳定 log(sigmoid(z)) = -log(1 + exp(-|z|)) + min(0, z)
-    z = beta * margin
-    return math.log1p(math.exp(-abs(z))) - min(0.0, z)
-
-print("== margin=0.4 的 β 敏感性 ==")
-for beta in (0.01, 0.1, 1.0, 10.0, 100.0):
-    print("β=%6.2f loss=%.6g" % (beta, dpo_loss(0.4, beta)))
-
-try:
-    print(math.exp(800))  # 失败路径：未保护指数导致溢出
-except OverflowError as e:
-    print("数值溢出失败路径:", type(e).__name__)
-```
-
-- **预期输出**：`β=0.01` `loss=0.691149`；`β=0.1` `loss=0.673347`；`β=1.0` `loss=0.513015`；`β=10.0` `loss=0.0181499`；`β=100.0` 逼近 `0`；`数值溢出失败路径: OverflowError`。
-- **失败路径**：`β` 过大 → loss 趋 0、梯度饱和、对噪声偏好过拟合；`β` 过小 → 几乎学不动；直接调 `math.exp(800)` 抛出 `OverflowError`，工程上须用 `log1p(exp(-|z|))`（PyTorch 中用 `F.logsigmoid`）。`β` 常从 `0.1` 起调。
-
-**实验 2：Reward Hacking 最小模拟——只优化“表面长度分”会奖励废话**
-
-```python
-cands = [
-    ("答案：B。", True),
-    ("答案：B。另外我要补充说明" + "啊" * 200, False),
-    ("答案：B。" + "重复补充说明" * 50, True),
-]
-def reward(t):
-    return len(t) * 0.01  # 反例：只看长度的表面代理指标
-
-print([(round(reward(t), 2), ok, len(t)) for t, ok in cands])
-best = max(cands, key=lambda c: reward(c[0]))
-print("被选中的最高分答案:", best[0][:24], "… len=", len(best[0]))
-```
-
-- **预期输出**：长度越长得分越高，最注水的 `305` 字回答击败 `5` 字准确回答。
-- **修复方式**：叠加可验证正确性主分、KL 约束、长度控制与独立人工抽检；禁止把单一易刷表面指标当训练 Reward。
-
-**实验 3：偏好对 JSONL 数据校验器（拦截 `chosen == rejected` / 空串 / 缺字段）**
-
-```python
-import json
-
-lines = [
-    '{"prompt":"1+1?","chosen":"2","rejected":"3"}',
-    '{"prompt":"2+2?","chosen":"4","rejected":"4"}',
-    '{"prompt":"q","chosen":"","rejected":"a"}',
-    '{"prompt":"q","chosen":"a"}',
-]
-
-def validate(line):
-    e = []
-    try:
-        o = json.loads(line)
-    except Exception:
-        return ["JSON parse error"]
-    for k in ("prompt", "chosen", "rejected"):
-        if k not in o:
-            e.append("缺字段:" + k)
-    if o.get("chosen") and o.get("chosen") == o.get("rejected"):
-        e.append("chosen == rejected(相同被拒)")
-    if isinstance(o.get("chosen"), str) and not o["chosen"].strip():
-        e.append("chosen 空字符串")
-    if isinstance(o.get("rejected"), str) and not o["rejected"].strip():
-        e.append("rejected 空字符串")
-    return e
-
-for i, l in enumerate(lines, 1):
-    print(i, validate(l) or "OK")
-```
-
-- **预期输出**：`1 OK`；`2 ['chosen == rejected(相同被拒)']`；`3 ['chosen 空字符串']`；`4 ['缺字段:rejected']`。
-- **失败路径**：`chosen == rejected` 导致 `margin=0` 贡献纯噪声梯度；空串或字段缺失会在 tokenize/计算 logprob 阶段中断训练或污染批次。
-
-**实验 4：SFT → DPO / GRPO 选型与 KL 散度约束（手算 KL）**
-
-```python
-import math
-
-def kl(p, q):
-    return sum(x * math.log(x / y) for x, y in zip(p, q) if x > 0)
-
-print("KL(p||q) =", round(kl([0.7, 0.2, 0.1], [0.5, 0.3, 0.2]), 4))
-```
-
-- **预期输出**：`KL(p||q) = 0.0851`。
-- **选型要点**：`SFT` 教交互格式与停止边界；`DPO` 消费离线偏好对、无需 RM；`GRPO` 在线组内相对优势、依赖可验证奖励与高吞吐 Rollout。全程以 `β` 与早停预算控制 `KL(π_θ || π_ref)`。
-
-#### D3 常见故障排查表
-
-| 症状 | 根因 | 排查方法 | 正确修复 |
-| :--- | :--- | :--- | :--- |
-| DPO loss 很快归零 | `β` 太大、`lr` 过高或数据过于简单 | 打印 `margin`、`rewards/chosen`、检查重复样本 | `β` 从 `0.1` 调、`lr` 降到 `1e-6` 量级、去重 |
-| 模型回答越写越长且空洞 | Reward Hacking（长度偏见） | 绘制长度 vs 正确率散点 | 改用可验证 reward、长度惩罚、平衡偏好集 |
-| 偏好数据报 KeyError | JSONL 缺字段 | 跑 `validate()` 逐行扫描 | 强制 `prompt/chosen/rejected` 非空且互异 |
-| KL 散度失控飙升 | 缺 KL 约束或 `β` 过小 | 监控 `kl(π_θ \|\| π_ref)` | 增大 `β`、设 KL 上限早停、回滚 checkpoint |
-| GRPO 梯度长期为 0 | 组内样本全对或全错（方差 0） | 统计组内 `std(reward)` | 剔除过难/过易题、适度提高采样温度 |
-| `math.exp` 数值溢出 | 未用稳定 log-sigmoid | 抓 `OverflowError` / 查 `NaN` | 用 `F.logsigmoid` 或 `log1p(exp(-\|z\|))` |
-
-#### D4 验收检查题（4 题）
-
-<details>
-<summary>1. DPO loss 公式与四项 log 组成？β 起调值是多少？</summary>
-`L = -log σ(β · margin)`，`margin = [log π_w - log π_ref_w] - [log π_l - log π_ref_l]`。`β` 常见从 `0.1` 起调，过大导致梯度饱和与过拟合噪声，过小则几乎不更新。
-</details>
-
-<details>
-<summary>2. 只按答案长度设 reward 会引发什么？怎么修？</summary>
-引发 Reward Hacking：注水长答案分数压倒短准答案。修复需要叠加正确性可验证奖励、KL 散度约束、长度正则与人工抽检。
-</details>
-
-<details>
-<summary>3. 偏好 JSONL 必须校验哪三项？</summary>
-① `prompt/chosen/rejected` 必填且非空字符串；② `chosen != rejected`；③ JSON 格式合法且与 Eval 测试集无重叠泄漏。
-</details>
-
-<details>
-<summary>4. SFT / DPO / GRPO 各在什么条件下选用？</summary>
-SFT 教格式和停顿边界；DPO 用离线偏好对、无需 RM、省显存；GRPO 用在线组内相对优势，适合代码/数学等可验证奖励任务且需具备 Rollout 算力预算。
-</details>
-
-#### R3 定向补强 · rl-llm-alignment-course
-
-##### 反适用边界：什么时候不要用
-如果目标只是输出格式固定或少量纠错，改用监督微调/规则验证器更快也更可测；奖励模型不是人类价值的定义。不要用强化学习教模型获取漏洞、欺骗审核、规避安全或最大化互动成瘾；课程实验只保护安全策略与有用性，不给真实系统自动发帖/交易权限。PPO/DPO 的奖励提升可能来自长度、偏好标注偏差与采样毒性，必须看独立人工集、越狱集和通用能力退化，不能只看训练 reward。
-
-##### 最小实践闭环：先做小任务而非真实模型策略
-用无危险的网格世界或文本分类小环境，定义可验证的正确性、成本与安全约束，训练一个选择策略。先建立随机/贪心/人类规则基线，再加大奖励，故意奖励“快速但违规”观察 reward hacking；补约束、惩罚与独立测试集后复评。完成证据包括状态/动作/终止定义、奖励公式、每项约束验证、训练/独立测试差异、违规率、成本、失败轨迹与回滚；若不能运行模型 RL，就做奖励设计与人工偏好一致性检查，不声称已完成对齐或安全认证。
+核对材料包括状态/动作/终止定义、奖励公式、每项约束验证、训练/独立测试差异、违规率、成本、失败轨迹与回滚；若不能运行模型 RL，就做奖励设计与人工偏好一致性检查，不声称已完成对齐或安全认证。

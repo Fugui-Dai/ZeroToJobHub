@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Binder 与 FrameTimeline 互动实验室</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-2: #eef2f7;
+    --text: #172033;
+    --muted: #5c6b82;
+    --border: #d8e0ea;
+    --accent: #2563eb;
+    --accent-soft: #e8f0ff;
+    --good: #087f5b;
+    --good-soft: #dcfce7;
+    --warn: #a15c07;
+    --warn-soft: #fef3c7;
+    --bad: #b42318;
+    --bad-soft: #fee4e2;
+    --code-bg: #0f172a;
+    --code-text: #e2e8f0;
+  }
+  html[data-theme="light"], body.theme-light {
+    color-scheme: light;
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-2: #eef2f7;
+    --text: #172033;
+    --muted: #5c6b82;
+    --border: #d8e0ea;
+    --accent: #2563eb;
+    --accent-soft: #e8f0ff;
+    --good: #087f5b;
+    --good-soft: #dcfce7;
+    --warn: #a15c07;
+    --warn-soft: #fef3c7;
+    --bad: #b42318;
+    --bad-soft: #fee4e2;
+    --code-bg: #0f172a;
+    --code-text: #e2e8f0;
+  }
+  html[data-theme="dark"], body.theme-dark {
+    color-scheme: dark;
+    --bg: #0b1120;
+    --surface: #131c31;
+    --surface-2: #1d2a42;
+    --text: #e7edf7;
+    --muted: #a8b5ca;
+    --border: #33435d;
+    --accent: #67b0ff;
+    --accent-soft: rgba(59, 130, 246, 0.17);
+    --good: #67e2ad;
+    --good-soft: rgba(22, 163, 74, 0.19);
+    --warn: #f7c85e;
+    --warn-soft: rgba(217, 119, 6, 0.2);
+    --bad: #ff9b91;
+    --bad-soft: rgba(220, 38, 38, 0.2);
+    --code-bg: #070c16;
+    --code-text: #e7edf7;
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme]) {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1d2a42;
+      --text: #e7edf7;
+      --muted: #a8b5ca;
+      --border: #33435d;
+      --accent: #67b0ff;
+      --accent-soft: rgba(59, 130, 246, 0.17);
+      --good: #67e2ad;
+      --good-soft: rgba(22, 163, 74, 0.19);
+      --warn: #f7c85e;
+      --warn-soft: rgba(217, 119, 6, 0.2);
+      --bad: #ff9b91;
+      --bad-soft: rgba(220, 38, 38, 0.2);
+      --code-bg: #070c16;
+      --code-text: #e7edf7;
+    }
+    html:not([data-theme]) body:not(.theme-light) {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1d2a42;
+      --text: #e7edf7;
+      --muted: #a8b5ca;
+      --border: #33435d;
+      --accent: #67b0ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+  button, input, select { font: inherit; }
+  .fwl-shell { max-width: 1120px; margin: 0 auto; padding: 24px 18px 48px; }
+  .fwl-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    margin-bottom: 18px;
+  }
+  .fwl-head h1 { margin: 0 0 5px; font-size: clamp(22px, 3vw, 32px); line-height: 1.25; }
+  .fwl-head p { margin: 0; color: var(--muted); }
+  .fwl-link { color: var(--accent); text-decoration: none; font-size: 13px; }
+  .fwl-link:hover { text-decoration: underline; }
+  .fwl-theme {
+    border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+    color: var(--text); padding: 7px 12px; cursor: pointer; white-space: nowrap;
+  }
+  .fwl-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+  .fwl-tab {
+    border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+    color: var(--muted); padding: 8px 14px; cursor: pointer; font-weight: 700;
+  }
+  .fwl-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .fwl-panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 18px; box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+  }
+  .fwl-panel[hidden] { display: none; }
+  .fwl-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .fwl-card {
+    min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: 12px;
+    background: var(--bg);
+  }
+  .fwl-card h2 { margin: 0 0 10px; font-size: 17px; }
+  .fwl-control { margin: 0 0 13px; }
+  .fwl-control label { display: flex; justify-content: space-between; gap: 10px; font-weight: 650; }
+  .fwl-control output, .fwl-value { color: var(--accent); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .fwl-control input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .fwl-control select {
+    width: 100%; margin-top: 5px; padding: 7px; border: 1px solid var(--border);
+    border-radius: 8px; background: var(--surface); color: var(--text);
+  }
+  .fwl-check { display: flex; align-items: center; gap: 8px; margin: 9px 0; }
+  .fwl-check input { accent-color: var(--accent); }
+  .fwl-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .fwl-btn {
+    border: 1px solid var(--border); border-radius: 9px; background: var(--surface);
+    color: var(--text); padding: 8px 11px; cursor: pointer; font-weight: 700;
+  }
+  .fwl-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .fwl-btn.danger { border-color: var(--bad); color: var(--bad); }
+  .fwl-summary {
+    padding: 10px 12px; border-left: 4px solid var(--accent); border-radius: 8px;
+    background: var(--accent-soft); font-size: 13.5px;
+  }
+  .fwl-summary.good { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+  .fwl-summary.warn { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+  .fwl-summary.bad { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+  .fwl-pool { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin: 12px 0; }
+  .fwl-pool-cell {
+    min-height: 43px; display: grid; place-items: center; text-align: center;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+    color: var(--muted); font-size: 11px; font-weight: 800;
+  }
+  .fwl-pool-cell.busy { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .fwl-pool-cell.queued { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+  .fwl-log {
+    margin: 10px 0 0; padding: 0; list-style: none; max-height: 250px; overflow: auto;
+    border: 1px solid var(--border); border-radius: 9px; background: var(--code-bg); color: var(--code-text);
+    font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  .fwl-log li { padding: 7px 9px; border-bottom: 1px solid rgba(148, 163, 184, 0.2); }
+  .fwl-log li:last-child { border-bottom: 0; }
+  .fwl-timeline { display: grid; gap: 9px; margin: 14px 0; }
+  .fwl-row { display: grid; grid-template-columns: 108px minmax(0, 1fr) 62px; gap: 8px; align-items: center; font-size: 12.5px; }
+  .fwl-track { height: 14px; overflow: hidden; border-radius: 99px; background: var(--surface-2); }
+  .fwl-bar { height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width 0.18s ease; }
+  .fwl-bar.app { background: var(--good); }
+  .fwl-bar.render { background: #8b5cf6; }
+  .fwl-bar.sf { background: var(--warn); }
+  .fwl-bar.total { background: var(--bad); }
+  .fwl-command {
+    margin: 10px 0 0; padding: 10px 12px; border-radius: 9px; overflow-wrap: anywhere;
+    background: var(--code-bg); color: var(--code-text); font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  .fwl-kv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+  .fwl-kpi { padding: 9px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
+  .fwl-kpi span { display: block; color: var(--muted); font-size: 11px; }
+  .fwl-kpi strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .fwl-note { color: var(--muted); font-size: 12.5px; }
+  @media (max-width: 800px) {
+    .fwl-grid { grid-template-columns: 1fr; }
+    .fwl-kv { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fwl-pool { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .fwl-row { grid-template-columns: 92px minmax(0, 1fr) 54px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fwl-bar { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="fwl-shell">
+  <header class="fwl-head">
+    <div>
+      <h1>Binder 与 FrameTimeline 互动实验室</h1>
+      <p>100% 本地运行：把线程池饱和、死亡通知与每帧截止时间变成可操作证据。</p>
+      <a class="fwl-link" href="../android_framework_course.html">← 返回 Framework 完整教程</a>
+    </div>
+    <button class="fwl-theme" id="fwl_theme" type="button">切换主题</button>
+  </header>
+
+  <nav class="fwl-tabs" aria-label="实验室功能">
+    <button class="fwl-tab active" id="fwl_tab_binder" type="button">Binder 事务与线程池</button>
+    <button class="fwl-tab" id="fwl_tab_frame" type="button">FrameTimeline 掉帧归因</button>
+  </nav>
+
+  <section class="fwl-panel" id="fwl_panel_binder">
+    <div class="fwl-grid">
+      <div class="fwl-card">
+        <h2>1. 构造一次 Binder 事务</h2>
+        <div class="fwl-control">
+          <label for="fwl_b_mode">调用模式</label>
+          <select id="fwl_b_mode">
+            <option value="sync">同步 transaction</option>
+            <option value="oneway">oneway 异步</option>
+          </select>
+        </div>
+        <div class="fwl-control">
+          <label for="fwl_b_payload">载荷大小 <output id="fwl_b_payload_val">16 KB</output></label>
+          <input id="fwl_b_payload" type="range" min="1" max="1229" step="1" value="16">
+        </div>
+        <div class="fwl-control">
+          <label for="fwl_b_concurrency">并发调用数 <output id="fwl_b_concurrency_val">4</output></label>
+          <input id="fwl_b_concurrency" type="range" min="1" max="20" step="1" value="4">
+        </div>
+        <label class="fwl-check">
+          <input id="fwl_b_link" type="checkbox" checked>
+          linkToDeath / IBinder.DeathRecipient 已绑定
+        </label>
+        <div class="fwl-actions">
+          <button class="fwl-btn primary" id="fwl_b_run" type="button">发起事务</button>
+          <button class="fwl-btn danger" id="fwl_b_crash" type="button">模拟服务端崩溃</button>
+          <button class="fwl-btn" id="fwl_b_reset" type="button">重置</button>
+        </div>
+        <div class="fwl-note">事务共享缓冲上限模拟为 1 MB − 8 KB；服务端 Binder 工作线程池为 15/16 饱和模型。</div>
+      </div>
+      <div class="fwl-card">
+        <h2>2. 观察线程池与死亡通知</h2>
+        <div class="fwl-summary" id="fwl_b_summary">选择参数后点击“发起事务”。</div>
+        <div class="fwl-pool" id="fwl_b_pool" aria-label="Binder 线程池状态"></div>
+        <ul class="fwl-log" id="fwl_b_log" aria-live="polite">
+          <li>等待模拟事件…</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="fwl-panel" id="fwl_panel_frame" hidden>
+    <div class="fwl-grid">
+      <div class="fwl-card">
+        <h2>1. 调整一帧的四段耗时</h2>
+        <div class="fwl-control">
+          <label for="fwl_f_hz">刷新率</label>
+          <select id="fwl_f_hz">
+            <option value="60">60 Hz · 16.67 ms</option>
+            <option value="90">90 Hz · 11.11 ms</option>
+            <option value="120">120 Hz · 8.33 ms</option>
+          </select>
+        </div>
+        <div class="fwl-control">
+          <label for="fwl_f_app">App 主线程 <output id="fwl_f_app_val">5 ms</output></label>
+          <input id="fwl_f_app" type="range" min="0" max="30" step="0.5" value="5">
+        </div>
+        <div class="fwl-control">
+          <label for="fwl_f_render">RenderThread / GPU 提交 <output id="fwl_f_render_val">4 ms</output></label>
+          <input id="fwl_f_render" type="range" min="0" max="30" step="0.5" value="4">
+        </div>
+        <div class="fwl-control">
+          <label for="fwl_f_sf">SurfaceFlinger 合成 <output id="fwl_f_sf_val">3 ms</output></label>
+          <input id="fwl_f_sf" type="range" min="0" max="30" step="0.5" value="3">
+        </div>
+        <label class="fwl-check">
+          <input id="fwl_f_hwc" type="checkbox">
+          触发 HWC → GPU 回退（额外增加合成成本）
+        </label>
+        <div class="fwl-actions">
+          <button class="fwl-btn primary" id="fwl_f_evaluate" type="button">刷新归因</button>
+          <button class="fwl-btn" id="fwl_f_reset" type="button">恢复按时帧</button>
+        </div>
+        <div class="fwl-note">这是预算模型：把 App、RenderThread 与 SF 顺序化对比每帧预算，帮助选择下一件排查工具，不替代真实 FrameTimeline token。</div>
+      </div>
+      <div class="fwl-card">
+        <h2>2. 帧预算与责任区间</h2>
+        <div class="fwl-kv">
+          <div class="fwl-kpi"><span>刷新率</span><strong id="fwl_f_hz_live">60 Hz</strong></div>
+          <div class="fwl-kpi"><span>单帧预算</span><strong id="fwl_f_budget">16.67 ms</strong></div>
+          <div class="fwl-kpi"><span>有效总耗时</span><strong id="fwl_f_total">12.00 ms</strong></div>
+          <div class="fwl-kpi"><span>余量</span><strong id="fwl_f_slack">4.67 ms</strong></div>
+        </div>
+        <div class="fwl-timeline" aria-label="帧阶段耗时">
+          <div class="fwl-row"><span>App 主线程</span><div class="fwl-track"><div class="fwl-bar app" id="fwl_f_bar_app"></div></div><span id="fwl_f_row_app">5 ms</span></div>
+          <div class="fwl-row"><span>Render / GPU</span><div class="fwl-track"><div class="fwl-bar render" id="fwl_f_bar_render"></div></div><span id="fwl_f_row_render">4 ms</span></div>
+          <div class="fwl-row"><span>SF / 合成</span><div class="fwl-track"><div class="fwl-bar sf" id="fwl_f_bar_sf"></div></div><span id="fwl_f_row_sf">3 ms</span></div>
+          <div class="fwl-row"><span>合计</span><div class="fwl-track"><div class="fwl-bar total" id="fwl_f_bar_total"></div></div><span id="fwl_f_row_total">12 ms</span></div>
+        </div>
+        <div class="fwl-summary good" id="fwl_f_verdict">On-time</div>
+        <div class="fwl-note" id="fwl_f_reason"></div>
+        <div class="fwl-command" id="fwl_f_command"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var byId = function (id) { return document.getElementById(id); };
+  var themeButton = byId("fwl_theme");
+  var binderTab = byId("fwl_tab_binder");
+  var frameTab = byId("fwl_tab_frame");
+  var binderPanel = byId("fwl_panel_binder");
+  var framePanel = byId("fwl_panel_frame");
+  var binderPool = byId("fwl_b_pool");
+  var binderLog = byId("fwl_b_log");
+  var binderSummary = byId("fwl_b_summary");
+  var binderCrashed = false;
+  var releaseTimer = 0;
+
+  function setTheme(theme) {
+    var dark = theme === "dark";
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    document.body.classList.toggle("theme-dark", dark);
+    document.body.classList.toggle("theme-light", !dark);
+    themeButton.textContent = dark ? "切到浅色" : "切到深色";
+    try { localStorage.setItem("af_course_theme_v1", dark ? "dark" : "light"); } catch (ignore) {}
+  }
+
+  function initTheme() {
+    var saved = "";
+    try { saved = localStorage.getItem("af_course_theme_v1") || ""; } catch (ignore) {}
+    if (saved === "light" || saved === "dark") {
+      setTheme(saved);
+      return;
+    }
+    var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    setTheme(prefersDark ? "dark" : "light");
+  }
+
+  function selectTab(which) {
+    var binder = which === "binder";
+    binderTab.classList.toggle("active", binder);
+    frameTab.classList.toggle("active", !binder);
+    binderPanel.hidden = !binder;
+    framePanel.hidden = binder;
+  }
+
+  function addBinderLog(text) {
+    var item = document.createElement("li");
+    item.textContent = text;
+    binderLog.appendChild(item);
+    binderLog.scrollTop = binderLog.scrollHeight;
+  }
+
+  function clearBinderLog() {
+    binderLog.replaceChildren();
+  }
+
+  function setBinderSummary(text, tone) {
+    binderSummary.textContent = text;
+    binderSummary.className = "fwl-summary" + (tone ? " " + tone : "");
+  }
+
+  function buildPool() {
+    for (var index = 0; index < 16; index += 1) {
+      var cell = document.createElement("div");
+      cell.className = "fwl-pool-cell";
+      cell.textContent = "T" + (index + 1);
+      binderPool.appendChild(cell);
+    }
+  }
+
+  function resetPool() {
+    Array.prototype.forEach.call(binderPool.children, function (cell) {
+      cell.className = "fwl-pool-cell";
+      cell.textContent = cell.textContent.replace(" · 忙", "").replace(" · 排队", "");
+    });
+  }
+
+  function showPool(active, queued) {
+    resetPool();
+    Array.prototype.forEach.call(binderPool.children, function (cell, index) {
+      if (index < active) {
+        cell.classList.add("busy");
+        cell.textContent += " · 忙";
+      } else if (index < active + queued) {
+        cell.classList.add("queued");
+        cell.textContent += " · 排队";
+      }
+    });
+  }
+
+  function payloadLabel(kb) {
+    return kb >= 1024 ? (kb / 1024).toFixed(2) + " MB" : kb + " KB";
+  }
+
+  function updateBinderLabels() {
+    var kb = Number(byId("fwl_b_payload").value);
+    var concurrency = Number(byId("fwl_b_concurrency").value);
+    byId("fwl_b_payload_val").textContent = payloadLabel(kb);
+    byId("fwl_b_concurrency_val").textContent = String(concurrency);
+  }
+
+  function runBinder() {
+    window.clearTimeout(releaseTimer);
+    resetPool();
+    clearBinderLog();
+    var mode = byId("fwl_b_mode").value;
+    var kb = Number(byId("fwl_b_payload").value);
+    var bytes = kb * 1024;
+    var concurrency = Number(byId("fwl_b_concurrency").value);
+    var linked = byId("fwl_b_link").checked;
+    var limit = 1024 * 1024 - 8 * 1024;
+    addBinderLog("调用模式=" + mode + "；载荷=" + payloadLabel(kb) + "（" + bytes + " bytes）；并发=" + concurrency);
+    if (bytes > limit) {
+      setBinderSummary("TransactionTooLargeException：超过共享事务缓冲 1 MB − 8 KB 的安全阈值。", "bad");
+      addBinderLog("内核拒绝大事务：请改传 ID / URI / 文件描述符或 SharedMemory，不要拆成并发大 Bundle 挤爆同一进程缓冲区。");
+      return;
+    }
+    if (binderCrashed) {
+      if (linked) {
+        setBinderSummary("服务端已死亡：linkToDeath 触发 DeathRecipient.binderDied，代理可及时降级。", "warn");
+        addBinderLog("binderDied 回调仅做短清理与重新发现服务；禁止在回调里同步等待原 Binder。");
+      } else {
+        setBinderSummary("服务端已死亡但未绑定死亡通知：当前持有的是僵尸代理。", "bad");
+        addBinderLog("没有 linkToDeath 时，调用方可能继续向已死亡句柄提交事务，直到收到 FAILED_TRANSACTION。");
+      }
+      return;
+    }
+    var active = Math.min(concurrency, 16);
+    var queued = Math.max(0, concurrency - 16);
+    showPool(active, queued);
+    if (mode === "oneway") {
+      addBinderLog("oneway 调用端立即返回，但服务端仍占用 Binder 工作线程执行。");
+      if (concurrency >= 16) {
+        setBinderSummary("oneway 线程池 15/16 饱和：异步队列继续堆积，后续同步调用也会被拖住。", "bad");
+        addBinderLog("过载信号：oneway 队列深度持续上升，handler 有慢 IO / 锁等待。应限流、合并、批处理，把慢活移出 Binder 线程。");
+      } else {
+        setBinderSummary("oneway 已异步入队：调用端返回不等于服务端完成。", "warn");
+      }
+    } else if (queued > 0) {
+      setBinderSummary("同步调用超过 16 个线程：" + queued + " 个请求排队，客户端开始等待。", "bad");
+      addBinderLog("同步调用等待内核回复，线程池被慢 handler 占满时会出现尾延迟与看似随机超时。");
+    } else {
+      setBinderSummary("同步事务已占用 " + active + "/16 个 Binder 线程。", active >= 12 ? "warn" : "good");
+    }
+    addBinderLog(linked ? "linkToDeath 已注册：若服务端崩溃，DeathRecipient 将收到 binderDied。" : "未注册死亡通知：服务端崩溃后将留下僵尸代理风险。");
+    releaseTimer = window.setTimeout(function () {
+      resetPool();
+      addBinderLog("本轮 Binder 线程处理完成；真实排障还需对齐 Perfetto 的 binder 与 sched 轨道。");
+    }, 1200);
+  }
+
+  function crashBinder() {
+    binderCrashed = !binderCrashed;
+    var button = byId("fwl_b_crash");
+    button.textContent = binderCrashed ? "恢复服务端" : "模拟服务端崩溃";
+    if (binderCrashed) {
+      resetPool();
+      clearBinderLog();
+      var linked = byId("fwl_b_link").checked;
+      addBinderLog("服务端进程崩溃，内核清理其 Binder 节点并向已注册代理发送死亡通知。");
+      if (linked) {
+        setBinderSummary("DeathRecipient.binderDied 已触发：清理代理、失败未完成请求并重新发现服务。", "warn");
+        addBinderLog("linkToDeath 生效：把重连放到普通队列，避免阻塞 Binder 回调线程。");
+      } else {
+        setBinderSummary("未绑定 linkToDeath：代理仍指向失效服务，形成僵尸代理。", "bad");
+        addBinderLog("修复：linkToDeath 注册成功后缓存死亡状态；收到 binderDied 立即清空句柄。");
+      }
+    } else {
+      binderCrashed = false;
+      setBinderSummary("服务端已恢复，可重新发起事务。", "good");
+      clearBinderLog();
+      addBinderLog("服务端恢复后句柄可能变化；重新获取代理并再次 linkToDeath。");
+    }
+  }
+
+  function resetBinder() {
+    window.clearTimeout(releaseTimer);
+    binderCrashed = false;
+    byId("fwl_b_crash").textContent = "模拟服务端崩溃";
+    resetPool();
+    clearBinderLog();
+    addBinderLog("已重置线程池、载荷和死亡通知场景。");
+    setBinderSummary("选择参数后点击“发起事务”。", "");
+    byId("fwl_b_mode").value = "sync";
+    byId("fwl_b_payload").value = "16";
+    byId("fwl_b_concurrency").value = "4";
+    byId("fwl_b_link").checked = true;
+    updateBinderLabels();
+  }
+
+  function setFrameText(id, text) { byId(id).textContent = text; }
+
+  function evaluateFrame() {
+    var hz = Number(byId("fwl_f_hz").value);
+    var budget = 1000 / hz;
+    var app = Number(byId("fwl_f_app").value);
+    var render = Number(byId("fwl_f_render").value);
+    var sfBase = Number(byId("fwl_f_sf").value);
+    var hwcFallback = byId("fwl_f_hwc").checked;
+    var sf = sfBase + (hwcFallback ? budget * 0.28 : 0);
+    var total = app + render + sf;
+    var verdict = "On-time";
+    var tone = "good";
+    var reason = "四段耗时均在当前刷新率的帧预算内，继续用 FrameTimeline 对齐真实 token。";
+    var command = "Perfetto FrameTimeline：核对 expected / actual / deadline，与下方 sched/gfx 轨道对齐。";
+
+    if (app > budget) {
+      verdict = "App Deadline Missed";
+      tone = "bad";
+      reason = "App 主线程单项已超过 " + budget.toFixed(2) + " ms，先查锁等待、IPC、主线程 IO 与 GC。";
+      command = "adb shell atrace -z -b 32768 -t 10 -a <package> gfx view binder_driver sched";
+    } else if (render > budget * 0.62 || app + render > budget) {
+      verdict = "GPU/RenderThread";
+      tone = "bad";
+      reason = "RenderThread 或 GPU 提交段吃掉主要预算，查过度绘制、纹理上传、着色器与 GPU fence。";
+      command = "Perfetto + adb shell dumpsys gfxinfo <package> framestats";
+    } else if (hwcFallback && sf > budget * 0.58) {
+      verdict = "HWC Fallback";
+      tone = "warn";
+      reason = "HWC 回退后 SF 的 GPU 合成负担上升，检查图层数、格式、旋转、透明度和带宽。";
+      command = "adb shell dumpsys SurfaceFlinger | grep -E 'HWComposer|Composition|Display'";
+    } else if (sf > budget * 0.62 || total > budget) {
+      verdict = "SF Stuffing";
+      tone = "warn";
+      reason = "SurfaceFlinger 在截止前积压过多合成工作，查图层数量、HWC 回退与显示相位切换。";
+      command = "adb shell dumpsys SurfaceFlinger --latency；Perfetto 对照 SurfaceFlinger 与 HWComposer 轨道";
+    }
+
+    setFrameText("fwl_f_hz_live", hz + " Hz");
+    setFrameText("fwl_f_budget", budget.toFixed(2) + " ms");
+    setFrameText("fwl_f_total", total.toFixed(2) + " ms");
+    var slack = budget - total;
+    setFrameText("fwl_f_slack", (slack >= 0 ? "+" : "") + slack.toFixed(2) + " ms");
+    setFrameText("fwl_f_row_app", app.toFixed(1) + " ms");
+    setFrameText("fwl_f_row_render", render.toFixed(1) + " ms");
+    setFrameText("fwl_f_row_sf", sf.toFixed(2) + " ms" + (hwcFallback ? "（含回退）" : ""));
+    setFrameText("fwl_f_row_total", total.toFixed(2) + " ms");
+    var scale = Math.max(budget, total, 1);
+    byId("fwl_f_bar_app").style.width = Math.min(100, app / scale * 100) + "%";
+    byId("fwl_f_bar_render").style.width = Math.min(100, render / scale * 100) + "%";
+    byId("fwl_f_bar_sf").style.width = Math.min(100, sf / scale * 100) + "%";
+    byId("fwl_f_bar_total").style.width = Math.min(100, total / scale * 100) + "%";
+    var verdictBox = byId("fwl_f_verdict");
+    verdictBox.textContent = verdict;
+    verdictBox.className = "fwl-summary " + tone;
+    setFrameText("fwl_f_reason", reason);
+    setFrameText("fwl_f_command", command);
+  }
+
+  function resetFrame() {
+    byId("fwl_f_hz").value = "60";
+    byId("fwl_f_app").value = "5";
+    byId("fwl_f_render").value = "4";
+    byId("fwl_f_sf").value = "3";
+    byId("fwl_f_hwc").checked = false;
+    updateFrameLabels();
+    evaluateFrame();
+  }
+
+  function updateFrameLabels() {
+    byId("fwl_f_app_val").textContent = Number(byId("fwl_f_app").value).toFixed(1).replace(".0", "") + " ms";
+    byId("fwl_f_render_val").textContent = Number(byId("fwl_f_render").value).toFixed(1).replace(".0", "") + " ms";
+    byId("fwl_f_sf_val").textContent = Number(byId("fwl_f_sf").value).toFixed(1).replace(".0", "") + " ms";
+  }
+
+  themeButton.addEventListener("click", function () {
+    setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+  binderTab.addEventListener("click", function () { selectTab("binder"); });
+  frameTab.addEventListener("click", function () { selectTab("frame"); });
+  byId("fwl_b_payload").addEventListener("input", updateBinderLabels);
+  byId("fwl_b_concurrency").addEventListener("input", updateBinderLabels);
+  byId("fwl_b_run").addEventListener("click", runBinder);
+  byId("fwl_b_crash").addEventListener("click", crashBinder);
+  byId("fwl_b_reset").addEventListener("click", resetBinder);
+  byId("fwl_b_link").addEventListener("change", function () {
+    if (binderCrashed) crashBinder();
+  });
+  byId("fwl_f_hz").addEventListener("change", function () { updateFrameLabels(); evaluateFrame(); });
+  byId("fwl_f_app").addEventListener("input", function () { updateFrameLabels(); evaluateFrame(); });
+  byId("fwl_f_render").addEventListener("input", function () { updateFrameLabels(); evaluateFrame(); });
+  byId("fwl_f_sf").addEventListener("input", function () { updateFrameLabels(); evaluateFrame(); });
+  byId("fwl_f_hwc").addEventListener("change", evaluateFrame);
+  byId("fwl_f_evaluate").addEventListener("click", evaluateFrame);
+  byId("fwl_f_reset").addEventListener("click", resetFrame);
+
+  buildPool();
+  updateBinderLabels();
+  updateFrameLabels();
+  initTheme();
+  evaluateFrame();
+})();
+</script>
+</body>
+</html>

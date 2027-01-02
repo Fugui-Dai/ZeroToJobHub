@@ -144,6 +144,13 @@ def format_inline(raw: str) -> str:
         lambda m: stash(f'<span class="formula-inline">{html.escape(_clean_latex_expr(m.group(1)))}</span>'),
         text,
     )
+    # Preserve the explicitly safe merge separator used by Markdown chapter files.
+    text = re.sub(
+        r'<hr\s+class=["\']ztjh-merge-sep["\']\s*/?>',
+        lambda _: stash('<hr class="ztjh-merge-sep" />'),
+        text,
+        flags=re.I,
+    )
     # Preserve safe intentional inline formatting tags (e.g. <br> inside tables) without unescaping HTML tutorial code
     text = re.sub(r"<br\s*/?>", lambda _: stash("<br />"), text, flags=re.I)
     text = re.sub(
@@ -316,7 +323,11 @@ def normalize_widget_html(raw: str, wid: str) -> str:
             f"{base_css}\n"
             f"html[data-theme='dark'] {scope} .wrap,html[data-theme='dark'] {scope} .card,"
             f"html[data-theme='dark'] {scope} .panel,html[data-theme='dark'] {scope} .box,"
-            f"html[data-theme='dark'] {scope} .step,html[data-theme='dark'] {scope} .calc-box{{"
+            f"html[data-theme='dark'] {scope} .step,html[data-theme='dark'] {scope} .calc-box,"
+            f"html[data-theme='dark'] {scope} .k,html[data-theme='dark'] {scope} .kpi,"
+            f"html[data-theme='dark'] {scope} .tip,html[data-theme='dark'] {scope} .state,"
+            f"html[data-theme='dark'] {scope} .node:not(.on),html[data-theme='dark'] {scope} .g,"
+            f"html[data-theme='dark'] {scope} label.item{{"
             "background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}\n"
             f"html[data-theme='dark'] {scope} .res,html[data-theme='dark'] {scope} .detail,"
             f"html[data-theme='dark'] {scope} .out,html[data-theme='dark'] {scope} .note,"
@@ -711,7 +722,8 @@ def build_prereq_banner(slug: str) -> str:
         return ""
     try:
         m = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except Exception:
+    except (OSError, ValueError, TypeError) as exc:
+        print(f"[WARN] prerequisite banner manifest unavailable: {exc}", file=sys.stderr)
         return ""
     by_slug = {c["slug"]: c for c in m.get("courses", [])}
     c = by_slug.get(slug)
@@ -1345,7 +1357,7 @@ def build_course(course_dir: Path, standalone: bool = False, export_md: bool = F
             r"<style>\s*:root\s*\{\s*color-scheme:\s*light;.*?</style>",
             anti_fouc
             + f'<link rel="stylesheet" href="{rt_rel}/course.css?v=11" />\n'
-            f'<!-- ZTJH_THEME_START -->\n<link rel="stylesheet" href="{rt_rel}/unified-theme.css?v=20" />\n'
+            f'<!-- ZTJH_THEME_START -->\n<link rel="stylesheet" href="{rt_rel}/unified-theme.css?v=21" />\n'
             f'<script src="{rt_rel}/reader-chrome.js?v=13" defer></script>\n<!-- ZTJH_THEME_END -->',
             html_doc,
             count=1,

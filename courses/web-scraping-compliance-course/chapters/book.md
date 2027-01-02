@@ -1,4 +1,4 @@
-# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线（16 课 + 3 附录）
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 
 > **一分钟学习坐标**
 > - **现行基线**：采集优先级为官方 API、RSS/Sitemap、清晰授权的静态页面，再考虑获得许可的浏览器自动化。requests/httpx 显式设置 timeout 与 TLS；Selenium 4.6+ 使用 Selenium Manager 管理驱动，Playwright 用于需要自动等待与网络拦截的新项目。不得降级到过时的 WebDriver 配置方案。
@@ -8,15 +8,66 @@
 
 > **边界与合规/安全提示**：本课程仅涵盖**经授权、公开、礼貌且合法合规**的数据采集与浏览器自动化技术。动工前必须核验目标站点 `robots.txt`、服务条款（ToS）与数据授权协议，优先使用官方 API 与开放数据集。严格遵守《个人信息保护法》（PIPL）、《数据安全法》、《反不正当竞争法》与计算机信息系统安全红线：**严禁抓取个人隐私与未授权非公开数据，严禁绕过登录墙/付费墙/验证码或破解反爬加密签名，严禁高并发压测拖垮目标服务（DDoS 风险）**。法规适用与库版本参数以官方最新文档、现行法律法规及持证律师意见为准。
 >
-> **跨课衔接**：编程与存储基础参考 [《Python 零基础到就业》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html) 与 [《SQLite 与本地优先》](../sqlite-local-first-course/SQLite嵌入式数据库与LocalFirst应用实战教程.html)。
+> **跨课衔接**：编程与存储基础参考 [《Python 零基础》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html) 与 [《SQLite 与本地优先》](../sqlite-local-first-course/SQLite嵌入式数据库与LocalFirst应用实战教程.html)。
 >
 > **主流开发工具 / IDE**：推荐使用 **PyCharm** 或 **VS Code（搭配 Python / Playwright 扩展）**，勿用系统记事本编写代码。
 
 ---
 
-## 阶段一：合规红线与合法采集决策树（第 1–4 课）
 
-### 第 1 课 `【零基础必修】` 合法与违法的分界线：PIPL、数据安全法、反不正当竞争法与安全红线
+
+## 第一部分：合规红线与合法采集决策树；HTTP 协议分析与结构化静态解析
+
+### 第 1 课 合法与违法的分界线：PIPL、数据安全法、反不正当竞争法与安全红线
+
+零基础导读：合法数据采集先判断公开接口、条款与个人信息边界，再用 HTTP、解析器或浏览器自动化按许可范围取数，并保存来源与时间。它像带访客证的图书馆资料台，先问有没有公开目录；获准誊抄时也要守时间、礼貌排队，不能绕过门禁把整间资料室搬走。
+
+采集公开商品价格前优先查官方 API，核对 robots、服务条款与个人信息要求；控制频率、记录来源，用去重和断点续传避免重复请求。网页公开可见不代表可以无限复制，robots.txt 也不是法律许可的全部；绕过登录、验证码、付费墙或采集个人敏感信息都可能越界。
+
+#### 1. 合法与违法的分界线：核心要点与使用条件
+
+##### 1.1 合法与违法的分界线：核心概念与背景
+
+**网页采集**不是“拿到 HTML 就任意使用”。
+
+在中国境内，个人信息处理要遵守《个人信息保护法》，数据活动要遵守《数据安全法》，突破访问控制、干扰服务或窃取商业秘密还可能触及刑法与反不正当竞争法。
+
+`robots.txt` 是协议层面的意愿声明，不是唯一法律依据。
+
+##### 1.2 合法与违法的分界线：版本与演进
+
+| 时间 | 规则 / 技术 | 对采集者的约束 |
+| :--- | :--- | :--- |
+| 2017 | RFC 9309 的前身与 robots 实践 | 抓取前解析允许路径与抓取间隔 |
+| 2021 | 《个人信息保护法》《数据安全法》实施 | 最小必要、目的限定、不得非法提供 |
+| 2022 | RFC 9309 发布 | 把 robots.txt 规则标准化，爬虫要尊重站点声明 |
+
+##### 1.3 合法与违法的分界线：对比与取舍
+
+与浏览器手工复制相比，自动化采集能规模化，但必须优先使用官方 API、RSS、Sitemap；与“无头浏览器全站渲染”相比，静态解析和公开 JSON 接口成本更低、风险更可控。
+
+#### 2. 带节制的请求示例
+
+```python
+import time
+import requests
+
+session = requests.Session()
+headers = {"User-Agent": "CourseResearchBot/1.0 (+contact@example.com)"}
+resp = session.get("https://example.com/public/data.json", headers=headers, timeout=10)
+resp.raise_for_status()
+rows = resp.json()["items"]
+time.sleep(1)
+```
+
+把 `items` 字段先做 Schema 校验再入库，保留来源 URL 与抓取时间；不要在代码里伪造浏览器身份绕过登录或验证码。
+
+#### 3. 采集失败与合规故障
+
+- **403**： 先看是否需要授权、是否超过站点频率；降低并发、退避重试并检查 `Retry-After`，不要换代理硬撞。
+- **429**： 先看是否需要授权、是否超过站点频率；降低并发、退避重试并检查 `Retry-After`，不要换代理硬撞。
+- **页面结构一变就崩**：选择器要按语义定位，解析后校验字段数量与类型；把“解析失败”作为可观测事件，而不是静默写入脏数据。
+- **编码乱码**：先读取响应头 `Content-Type` 的 charset，再用内容探测兜底；不要默认所有页面都是 UTF-8。
 
 如果把公开网页比作开放阅读的图书馆阅览室，合规采集相当于按馆规抄录公共目录卡片；越过 `Disallow`、撞库或搬空受版权保护的核心数据库，则触及法律与安全红线。
 
@@ -25,9 +76,9 @@
 | 《个人信息保护法》（PIPL） | 未获明示同意批量抓取姓名、手机号、邮箱、社交动态、用户画像 | 仅处理不含个人标识的公开统计、文档或产品元数据 |
 | 《数据安全法》 | 非法获取或跨境传输重要数据、政务/医疗/金融受控数据 | 核验数据分级与来源授权协议，建立本地访问控制 |
 | 《反不正当竞争法》 | 恶意镜像竞争对手核心业务库、绕过合理访问限制抢流量 | 获取商业授权或仅做合法公开索引与摘要引用 |
-| 计算机信息系统安全红线 | 暴力撞库、绕过鉴权、破解签名、打满对方带宽造成瘫痪 | 官方 API / 开放数据、严格限速、遇阻即停 |
+| **计算机信息系统安全红线** | 暴力撞库、绕过鉴权、破解签名、打满对方带宽造成瘫痪 | 官方 API / 开放数据、严格限速、遇阻即停 |
 
-#### 零基础核心术语表
+#### 4. 零基础核心术语表
 
 | 术语 | 大白话解释 |
 | :--- | :--- |
@@ -41,7 +92,7 @@
 | `SPA` | 单页应用，首屏 HTML 几乎为空，数据靠前端 JS 异步拉取渲染 |
 | `WAF` | Web 应用防火墙，用于拦截异常高频扫描或非授权访问请求 |
 
-#### 合规采集全链路架构图
+#### 5. 合规采集全链路架构图
 
 ```text
 [ 待采集 URL ]
@@ -60,10 +111,10 @@
 [ 4. 治理与入库: PII 兜底脱敏 + SHA-256 content_hash 去重 + 参数化写 SQLite/PG ]
 ```
 
-#### 立项留档：《数据源合规评估记录》（`COMPLIANCE.md` 最小模板）
+#### 6. 立项留档：《数据源合规评估记录》（`COMPLIANCE.md` 最小模板）
 
 ```markdown
-# 数据源合规评估记录
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 - 数据源名称与域名：<填写>
 - 授权依据：官方 API 文档 / 开放许可协议 / 书面授权编号（附链接与核验日期）
 - robots.txt 核验结果：核验日期 / Allow 路径 / Crawl-delay
@@ -74,9 +125,9 @@
 
 ---
 
-### 第 2 课 采集优先级决策树：官方 API → RSS/Sitemap → 静态解析 → 授权动态渲染等 2 个连续主题
+### 第 2 课 采集优先级决策树：官方 API → RSS/Sitemap → 静态解析 → 授权动态渲染
 
-#### 1. 采集优先级决策树：官方 API → RSS/Sitemap → 静态解析 → 授权动态渲染
+#### 1. 采集优先级决策树：核心要点与使用条件
 
 ```text
 拿到公开数据需求
@@ -98,7 +149,7 @@
 #### 2. 读懂 `robots.txt`、服务条款（ToS）与数据授权协议
 
 ```text
-# 典型 robots.txt 示例
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 User-agent: *
 Disallow: /admin/
 Disallow: /search?
@@ -112,20 +163,20 @@ Sitemap: /sitemap.xml
 | `Disallow` | 禁止自动化抓取的路径前缀（支持 `*` 与行尾 `$` 通配） | 无条件跳过 |
 | `Allow` | 允许抓取的子路径（覆盖更短 `Disallow`） | 仅在 ToS 同时允许时访问 |
 | `Crawl-delay` | 期望相邻请求的最小秒数 | 取 `max(默认间隔, Crawl-delay)` |
-| ToS 与许可协议 | 规定商业用途、署名与再分发限制 | 如标注 CC BY-NC（非商业），禁用于商业知识库 |
+| **ToS 与许可协议** | 规定商业用途、署名与再分发限制 | 如标注 CC BY-NC（非商业），禁用于商业知识库 |
 
-**常见误读**：① `robots.txt` 返回 `404`（未部署）≠ 自动获得商业批量抓取授权，仍须遵守 ToS 与著作权法；② 仅检查 `robots.txt` 放行但忽视 ToS 禁止条款同样存在违约风险。两者必须**同时满足**。
+**常见误读**：`robots.txt` 返回 `404`（未部署）≠ 自动获得商业批量抓取授权，仍须遵守 ToS 与著作权法；仅检查 `robots.txt` 放行但忽视 ToS 禁止条款同样存在违约风险。两者必须**同时满足**。
 
 ---
 
-### 第 3 课 `【零基础必修】` 自动化解析 `robots.txt`：请求前守门函数
+### 第 3 课 自动化解析 `robots.txt`：请求前守门函数
 
-#### 核心内容
+#### 1. 自动化解析 robots.txt：核心要点与使用条件
 
 **一句话：自动化解析 robots.txt：请求前守门函数。**
 
 ```python
-# compliance/robots_guard.py
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 import time
 from urllib import robotparser
 from urllib.parse import urlparse
@@ -169,9 +220,9 @@ class RobotsGuard:
 
 ---
 
-#### 核查与边界
+#### 2. 核查与边界
 
-### 第 4 课 `【核心必学】` 伦理采集礼仪：真实 `User-Agent`、低并发与错峰窗口
+#### 3. 伦理采集礼仪：真实 `User-Agent`、低并发与错峰窗口
 
 ```python
 POLITE_HEADERS = {
@@ -187,40 +238,42 @@ POLITE_HEADERS = {
 
 ---
 
-## 阶段二：HTTP 协议分析与结构化静态解析（第 5–8 课）
 
-### 第 5 课 DevTools Network 面板定位公开 JSON 接口等 2 个连续主题
+### 第 4 课 DevTools Network 面板定位公开 JSON 接口
 
-#### 1. DevTools Network 面板定位公开 JSON 接口
+#### 1. 合法数据采集与自动化：HTTP（第 4 课）：核心结构与关键关系
 
-打开浏览器 DevTools 的 **Network → Fetch/XHR** 面板，许多公开文档站本身直接调用无需鉴权的公开 JSON 接口。读结构化 JSON 省带宽且比 XPath 抠 HTML 稳定得多。
+打开浏览器 DevTools 的 **Network → Fetch/XHR** 面板，许多公开文档站本身直接调用无需鉴权的公开 JSON 接口。
+
+读结构化 JSON 省带宽且比 XPath 抠 HTML 稳定得多。
 
 | 观察特征 | 公开无鉴权接口 | 受保护私有接口（立即停止） |
 | :--- | :--- | :--- |
-| 请求头 | 无 `Authorization`，无登录 `Cookie` | 含个人 `Bearer Token`、Session Cookie |
-| URL 参数 | 仅 `page`/`limit`/`category` 等明文参数 | 含动态混淆签名 `_sign`/`x-bogus`/加密时间戳 |
-| 未登录无痕访问 | 正常返 `200` JSON | 返 `401`/`403` 或跳登录页 |
+| **请求头** | 无 `Authorization`，无登录 `Cookie` | 含个人 `Bearer Token`、Session Cookie |
+| **URL 参数** | 仅 `page`/`limit`/`category` 等明文参数 | 含动态混淆签名 `_sign`/`x-bogus`/加密时间戳 |
+| **未登录无痕访问** | 正常返 `200` JSON | 返 `401`/`403` 或跳登录页 |
 
-- 排查顺序：勾选 `Preserve log` 并筛选 `Fetch/XHR` → 检查响应头 `Cache-Control`、`ETag`、`X-RateLimit-Remaining` → 遇私有接口立即停止逆向分析，转向官方开放平台申请 API。
+- **排查顺序**：勾选 `Preserve log` 并筛选 `Fetch/XHR` → 检查响应头 `Cache-Control`、`ETag`、`X-RateLimit-Remaining` → 遇私有接口立即停止逆向分析，转向官方开放平台申请 API。
 - 勿将 DevTools 中 “Copy as cURL” 导出的个人 `Cookie` 或 `Authorization` 头硬编码入库或提交至 Git。
 
 ---
 
-#### 2. httpx` 客户端工程化：超时、连接池与退避重试
+#### 2. httpx 客户端工程化：超时、连接池与退避重试
 
-##### 核心内容
+#### 3. 核心内容
 
 **一句话：httpx 客户端工程化：超时、连接池与退避重试。**
 
 **错误写法 vs 正确写法**：
+
 ```python
-# ✗ 错误：无超时、无身份标识、盲目重试 403/401
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 import requests
 text = requests.get("https://example.invalid/data").text
 ```
 
 ```python
-# ✓ 正确：httpx 细粒度超时 + 协议/私网 SSRF 校验 + 最小间隔限速 + 401/403/404 不重试
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 import asyncio
 import ipaddress
 import random
@@ -277,20 +330,20 @@ class PoliteFetcher:
 
 ---
 
-##### 核查与边界
+#### 4. 核查与边界（续1）
 
-### 第 6 课 JSON API 分页与游标协议等 2 个连续主题
+### 第 5 课 JSON API 分页与游标协议
 
-#### 1. JSON API 分页与游标协议
+#### 1. JSON API 分页：常见误判与修正办法
 
 | 分页方式 | 典型参数 | 增量友好度 | 常见隐患 |
 | :--- | :--- | :--- | :--- |
-| 页码分页 | `page=1&size=50` | 一般 | 翻页期间新增记录易漏/重复 |
-| 游标分页 | `cursor=abc123&limit=100` | 高 | 需持久化断点游标 |
-| 时间水位 | `updated_since=2026-12-01T00:00:00Z` | 极高 | 加数分钟重叠窗口防时钟偏移 |
+| **页码分页** | `page=1&size=50` | 一般 | 翻页期间新增记录易漏/重复 |
+| **游标分页** | `cursor=abc123&limit=100` | 高 | 需持久化断点游标 |
+| **时间水位** | `updated_since=2026-12-01T00:00:00Z` | 极高 | 加数分钟重叠窗口防时钟偏移 |
 
 ```python
-# fetchers/pagination.py
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 async def iter_cursor_pages(fetch_page, *, max_pages: int = 100):
     cursor: str | None = None
     seen_cursors: set[str] = set()
@@ -312,18 +365,18 @@ async def iter_cursor_pages(fetch_page, *, max_pages: int = 100):
 
 ---
 
-#### 2. HTML 解析选型：`BeautifulSoup` / `selectolax` / `lxml
+#### 2. HTML 解析选型：BeautifulSoup / selectolax / lxml
 
 **一句话：BeautifulSoup / selectolax / lxml。**
 
-| 解析库 | 底层引擎 | 相对速度 | 容错性 | 推荐场景 |
-| :--- | :--- | :--- | :--- | :--- |
-| `BeautifulSoup` (`html.parser`) | 纯 Python | 1x（基准） | 高 | 快速原型、教学脚本、中小体量 |
-| `lxml` | C (`libxml2`) | 约 5–10x | 中高 | XPath 表达式与 XML/Sitemap |
-| `selectolax` | C (`lexbor` / `modest`) | 约 15–30x | 高 | 大规模公开静态页 CSS 提取 |
+| 解析库 | 底层引擎 | 相对速度 | 容错性；推荐场景 |
+| :--- | :--- | :--- | :--- |
+| `BeautifulSoup` (`html.parser`) | 纯 Python | 1x（基准） | 高；快速原型、教学脚本、中小体量 |
+| `lxml` | C (`libxml2`) | 约 5–10x | 中高；XPath 表达式与 XML/Sitemap |
+| `selectolax` | C (`lexbor` / `modest`) | 约 15–30x | 高；大规模公开静态页 CSS 提取 |
 
 ```python
-# parsers/article_parser.py
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 from urllib.parse import urljoin
 from selectolax.parser import HTMLParser
 
@@ -342,12 +395,16 @@ def extract_public_links(html: str, base_url: str) -> list[dict]:
 
 ---
 
-### 第 7 课 `【核心必学】` RSS / Atom / Sitemap 增量发现
+### 第 6 课 RSS / Atom / Sitemap 增量发现
 
-使用 `Sitemap.xml` 或 RSS/Atom 订阅更新列表，可显著减少盲目递归抓取。解析外部不可信 XML 时使用 **`defusedxml`** 替代标准库 `xml.etree.ElementTree`，防范实体膨胀攻击（XXE / Billion Laughs）：
+使用 `Sitemap.xml` 或 RSS/Atom 订阅更新列表，可显著减少盲目递归抓取。
+
+解析外部不可信 XML 时使用 **`defusedxml`** 替代标准库
+
+`xml.etree.ElementTree`，防范实体膨胀攻击（XXE / Billion Laughs）：
 
 ```python
-# fetchers/sitemap_reader.py — 需 pip install defusedxml
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 from defusedxml import ElementTree as ET
 
 def parse_sitemap_urls(xml_text: str) -> tuple[list[str], list[tuple[str, str]]]:
@@ -375,19 +432,19 @@ def parse_sitemap_urls(xml_text: str) -> tuple[list[str], list[tuple[str, str]]]
 
 ---
 
-### 第 8 课 `【核心必学】` URL 归一化、金额精度与 Schema 校验
+### 第 7 课 URL 归一化、金额精度与 Schema 校验
 
 同一篇文章常因 `#fragment` 锚点、`utm_source` 追踪参数或尾部斜杠差异产生多个 URL，入库前须做归一化并用 Pydantic 强校验：
 
 | 脏数据字段 | 归一化规则 |
 | :--- | :--- |
-| URL | 统一小写 scheme/host、移除 `utm_*` 与 `#fragment`、查询参数按 key 排序 |
-| 发布时间 | 解析为带时区的 `datetime` 并统一转为 UTC ISO-8601 |
-| 空白与换行 | 合并连续空格/不可见零宽字符（`\u200b`），折叠多余空行 |
-| 金额/标价 | 去除千分位逗号后转 **`Decimal`**（禁用 `float` 计算） |
+| **URL** | 统一小写 scheme/host、移除 `utm_*` 与 `#fragment`、查询参数按 key 排序 |
+| **发布时间** | 解析为带时区的 `datetime` 并统一转为 UTC ISO-8601 |
+| **空白与换行** | 合并连续空格/不可见零宽字符（`\u200b`），折叠多余空行 |
+| **金额/标价** | 去除千分位逗号后转 **`Decimal`**（禁用 `float` 计算） |
 
 ```python
-# parsers/schema.py
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 from datetime import datetime
 from decimal import Decimal
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
@@ -414,19 +471,20 @@ class PublicDocument(BaseModel):
 
 ---
 
-## 阶段三：Playwright 授权浏览器自动化（第 9–10 课）
+## 第二部分：Playwright 授权浏览器自动化
 
-### 第 9 课 Playwright 启用边界等 2 个连续主题
+### 第 8 课 Playwright 启用边界
 
-#### 1. Playwright 启用边界
+#### 1. 合法数据采集与自动化：HTTP（第 8 课）：形成机制与判断依据
 
 | 维度 | `httpx` 静态请求 | Playwright 无头浏览器 |
 | :--- | :--- | :--- |
-| 单并发内存占用 | ~`30 MB` | ~`300–600 MB`（Chromium） |
-| 单页耗时量级 | `50–300 ms` | `1–5 s` |
-| 对目标站带宽压力 | 仅 1 个文档/JSON | 额外拉 JS/CSS 放大数十倍 |
+| **单并发内存占用** | ~`30 MB` | ~`300–600 MB`（Chromium） |
+| **单页耗时量级** | `50–300 ms` | `1–5 s` |
+| **对目标站带宽压力** | 仅 1 个文档/JSON | 额外拉 JS/CSS 放大数十倍 |
 
-Playwright 本质是可控真实浏览器（端到端测试用法详见 [《前端测试 Playwright/Vitest》](../frontend-testing-playwright-vitest/前端测试_Playwright_Vitest_A11y与国际化实战教程.html)），仅在以下三类合规场景使用：
+- Playwright 本质是可控真实浏览器（端到端测试用法详见 [《前端测试 Playwright/Vitest》](../frontend-testing-playwright-vitest/前端测试_Playwright_Vitest_A11y与国际化实战教程.html)），仅在以下三类合规场景使用：
+
 1. 自有站点或授权系统的巡检、视觉截图与 PDF 报表导出。
 2. 无开放 API 且 `robots.txt` 与 ToS 均明确允许访问的公开 SPA（单页应用：切换不整页刷新） 页面。
 3. 跨站点授权渲染一致性核验。
@@ -438,11 +496,12 @@ Playwright 本质是可控真实浏览器（端到端测试用法详见 [《前�
 #### 2. 异步 Playwright 骨架：上下文隔离与语义等待
 
 **错误写法 vs 正确写法**：
+
 - ✗ 每页重启整个 Chromium 进程 + 写死 `await page.wait_for_timeout(5000)` + `wait_until="networkidle"`（带心跳的页面会超时）。
 - ✓ 复用单个 `Browser` 实例、通过 `asyncio.Semaphore(2)` 严控并发、每次任务新建隔离 `BrowserContext`，等待具体语义元素可见：
 
 ```python
-# browser/pw_snapshot.py
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 import asyncio
 from playwright.async_api import async_playwright
 
@@ -475,14 +534,14 @@ async def fetch_rendered_batch(urls: list[str], selector: str = "main", user_age
 
 ---
 
-### 第 10 课 资源拦截节流：屏蔽图片/字体/媒体等 3 个连续主题
+### 第 9 课 资源拦截节流：屏蔽图片/字体/媒体
 
-#### 1. 资源拦截节流：屏蔽图片/字体/媒体
+#### 1. 资源拦截节流：核心结构与关键关系
 
 仅提取文本或结构化数据时，拦截无关静态资源以降低双方带宽与内存压力：
 
 ```python
-# browser/route_filter.py
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 BLOCKED_RESOURCE_TYPES = {"image", "media", "font"}
 
 async def attach_polite_route_filter(page) -> None:
@@ -519,7 +578,7 @@ async def attach_polite_route_filter(page) -> None:
 #### 3. 网页截图与 PDF 报表导出
 
 ```python
-# browser/report_export.py
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 async def export_report_pdf(page, output_path: str) -> None:
     await page.emulate_media(media="print")
     await page.pdf(
@@ -534,9 +593,9 @@ async def export_report_pdf(page, output_path: str) -> None:
 
 ---
 
-## 阶段四：Scrapy 工程框架与礼貌限速（第 11–13 课）
+## 第三部分：Scrapy 工程框架与礼貌限速
 
-### 第 11 课 `【核心必学】` Scrapy 核心架构与最小 Spider
+### 第 10 课 Scrapy 核心架构与最小 Spider
 
 ```text
 +---------------------------------------------------------------+
@@ -552,7 +611,7 @@ async def export_report_pdf(page, output_path: str) -> None:
 ```
 
 ```python
-# my_crawler/spiders/public_docs.py
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 import scrapy
 
 class PublicDocsSpider(scrapy.Spider):
@@ -574,12 +633,12 @@ Scrapy 底层基于 Twisted 单线程事件循环，不在 `Spider.parse()` 中�
 
 ---
 
-### 第 12 课 礼貌限速配置（`settings.py`）等 2 个连续主题
+### 第 11 课 礼貌限速配置（`settings.py`）
 
-#### 1. 礼貌限速配置（`settings.py`）
+#### 1. settings.py：操作顺序与验收点
 
 ```python
-# my_crawler/settings.py
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 BOT_NAME = "public_docs_indexer"
 USER_AGENT = "PublicDocsIndexer/1.0 (+contact: data-ops@example.invalid)"
 
@@ -599,14 +658,16 @@ RETRY_TIMES = 2
 RETRY_HTTP_CODES = [429, 502, 503, 504]   # 明确排除 401/403
 ```
 
-**错误写法 vs 正确写法**：将老教程模板里的 `ROBOTSTXT_OBEY = False` 直接照抄上线属于高风险操作；除非持有目标站点明确书面授权允许例外抓取，否则必须保持 `True`。多任务若同时指向同一域名，须在上层调度做域名级互斥锁，避免叠加成高并发。
+**错误写法 vs 正确写法**：将老教程模板里的 `ROBOTSTXT_OBEY = False` 直接照抄上线属于高风险操作；除非持有目标站点明确书面授权允许例外抓取，否则必须保持 `True`。
+
+多任务若同时指向同一域名，须在上层调度做域名级互斥锁，避免叠加成高并发。
 
 ---
 
 #### 2. 条件请求（`ETag` / `If-Modified-Since`）与本地缓存
 
 ```python
-# fetchers/conditional_get.py
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 import httpx
 
 async def fetch_if_changed(
@@ -627,16 +688,18 @@ async def fetch_if_changed(
     return 200, resp.text, resp.headers.get("ETag"), resp.headers.get("Last-Modified")
 ```
 
-开发调试解析规则时在 Scrapy 开启 `HTTPCACHE_ENABLED = True`（并配 `HTTPCACHE_EXPIRATION_SECS`），避免反复修改选择器重打线上站点；上线生产跑增量任务前关闭本地全量缓存，改靠 `ETag` / `Last-Modified` 判断变更。
+开发调试解析规则时在 Scrapy 开启 `HTTPCACHE_ENABLED = True`（并配
+
+`HTTPCACHE_EXPIRATION_SECS`），避免反复修改选择器重打线上站点；上线生产跑增量任务前关闭本地全量缓存，改靠 `ETag` / `Last-Modified` 判断变更。
 
 ---
 
-### 第 13 课 Pipeline` 清洗管道、PII 脱敏与内容哈希去重等 2 个连续主题
+### 第 12 课 Pipeline 清洗管道、PII 脱敏与内容哈希去重
 
-#### 1. Pipeline` 清洗管道、PII 脱敏与内容哈希去重
+#### 1. Pipeline 清洗管道：核心要点与使用条件
 
 ```python
-# my_crawler/pipelines.py
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 import hashlib
 import re
 
@@ -658,14 +721,18 @@ class PiiGuardAndHashPipeline:
         return item
 ```
 
-Scrapy 默认 `RFPDupeFilter` 仅在单次进程内存生效；跨运行增量去重须依靠数据库 `canonical_url` + `content_hash` 或持久化 `JOBDIR`。正则脱敏仅作为**兜底防线**，立项源头仍须确认数据源不包含非公开个人隐私。
+Scrapy 默认 `RFPDupeFilter` 仅在单次进程内存生效；跨运行增量去重须依靠数据库 `canonical_url` + `content_hash` 或持久化
+
+`JOBDIR`。
+
+正则脱敏仅作为**兜底防线**，立项源头仍须确认数据源不包含非公开个人隐私。
 
 ---
 
 #### 2. 断点续传（`JOBDIR`）与任务分片
 
 ```bash
-# 中断后复用同一 JOBDIR 可恢复调度队列与去重集合
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 scrapy crawl public_docs -s JOBDIR=state/public_docs_run_01
 ```
 
@@ -677,15 +744,15 @@ scrapy crawl public_docs -s JOBDIR=state/public_docs_run_01
 - 启动时指定 `scrapy crawl target -s JOBDIR=state/target-001`，框架会保存调度队列、去重指纹和部分请求状态；重启必须使用同一 JOBDIR、同一项目版本和兼容的解析规则。
 - 任务分片可以按时间片、ID 区间、地区或租户拆分，每个分片有独立 checkpoint、输出目录、限速和完成标记，汇总时按唯一键去重。
 
-- 断点不是万能的：如果中间改了 schema、去重规则或 cookie/登录态，旧队列可能无法复用；网页结构改变后必须清空状态重新跑。
+- **断点不是万能的**：如果中间改了 schema、去重规则或 cookie/登录态，旧队列可能无法复用；网页结构改变后必须清空状态重新跑。
 - 分片要避免重复抓取和漏抓，给分片编号和边界，记录已完成 ID/URL 的持久集合；失败重试有上限，遇到 403/429 要按 robots 和站点条款退避，不绕过验证码、付费墙或访问控制。 遵守授权、隐私和数据最小化，保存原始响应时脱敏并设保留期限。
 - 验收产出是一份分片清单和恢复演练记录：中断前完成数、重启后从哪继续、是否重复、最终去重结果；错误做法是无限并发、把登录 Cookie 共享到所有分片、或把断点文件提交到仓库泄露账号。
 
-## 阶段五：存储治理、反爬防守认知与合规项目模板（第 14–16 课）
+## 第四部分：存储治理、反爬防守认知与合规项目模板
 
-### 第 14 课 `【核心必学】` 主表 + 异常隔离表（Quarantine）与参数化入库
+### 第 13 课 主表 + 异常隔离表（Quarantine）与参数化入库
 
-#### 核心内容
+#### 1. Quarantine：核心要点与使用条件
 
 **一句话：主表 + 异常隔离表（Quarantine）与参数化入库。**
 
@@ -724,7 +791,7 @@ CREATE TABLE IF NOT EXISTS crawl_runs (
 ```
 
 ```python
-# storage/sqlite_repo.py — 统一使用 ? 占位符参数化写入，禁止 f-string 拼 SQL
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 import sqlite3, time
 
 def upsert_doc(conn: sqlite3.Connection, doc: dict) -> None:
@@ -752,19 +819,19 @@ def upsert_doc(conn: sqlite3.Connection, doc: dict) -> None:
 
 ---
 
-#### 核查与边界
+#### 2. 核查与边界（续2）
 
-### 第 15 课 多目标入库与 RAG（先查本地资料再让大模型作答） 知识库切片等 2 个连续主题
+### 第 14 课 多目标入库与 RAG（先查本地资料再让大模型作答） 知识库切片
 
-#### 1. 多目标入库与 RAG（先查本地资料再让大模型作答） 知识库切片
+#### 1. 先查本地资料再让大模型作答：概念来路与适用边界
 
 | 存储目标 | 适用规模与场景 | 典型优势 |
 | :--- | :--- | :--- |
-| SQLite（WAL） | 百万行内本地工具、单机增量归档 | 零运维单文件、内置 FTS5 全文检索 |
-| PostgreSQL | 多任务并发读写、企业级索引与审计 | 强事务、生态成熟、易接 BI |
-| Parquet（列存文件） | 数据分析归档、版本化数据集 | 压缩率高、DuckDB/Pandas 直读 |
+| **SQLite（WAL）** | 百万行内本地工具、单机增量归档 | 零运维单文件、内置 FTS5 全文检索 |
+| **PostgreSQL** | 多任务并发读写、企业级索引与审计 | 强事务、生态成熟、易接 BI |
+| **Parquet（列存文件）** | 数据分析归档、版本化数据集 | 压缩率高、DuckDB/Pandas 直读 |
 
-送入 [《企业级 RAG 与知识库工程》](../enterprise-rag-knowledge-base-course/企业级RAG与知识库工程实战_混合检索Rerank与幻觉治理教程.html) 前先剔除导航栏、页脚与重复面包屑，保留 `canonical_url` 与 `fetched_at` 元数据，并按标题层级切分。
+- 送入 [《企业级 RAG 与知识库工程》](../enterprise-rag-knowledge-base-course/企业级RAG与知识库工程实战_混合检索Rerank与幻觉治理教程.html) 前先剔除导航栏、页脚与重复面包屑，保留 `canonical_url` 与 `fetched_at` 元数据，并按标题层级切分。
 
 ---
 
@@ -774,11 +841,11 @@ def upsert_doc(conn: sqlite3.Connection, doc: dict) -> None:
 | :--- | :--- | :--- |
 | 速率限制（`429` / `Retry-After`） | 保护带宽与数据库稳定 | 降并发、按 `Retry-After` 退避 |
 | WAF / IP 拦阻（`403`） | 阻断异常扫描与非授权流量 | 立即中止并熔断告警，复核 UA 与频率，或申请官方白名单 |
-| 人机验证（CAPTCHA） | 确认操作源自人类用户 | **严禁绕过、打码或破解**；立即中止改走官方渠道 |
-| 动态加密签名 / 登录墙 | 保护非公开与商业资产 | **严禁逆向破解或盗用会话**；止步于授权边界 |
+| **人机验证（CAPTCHA）** | 确认操作源自人类用户 | **严禁绕过、打码或破解**；立即中止改走官方渠道 |
+| **动态加密签名 / 登录墙** | 保护非公开与商业资产 | **严禁逆向破解或盗用会话**；止步于授权边界 |
 
 ```python
-# compliance/circuit_breaker.py — 遇连续拦阻自动停机的合规熔断器
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 class ComplianceCircuitBreaker:
     def __init__(self, max_consecutive_blocks: int = 3):
         self.max_consecutive_blocks = max_consecutive_blocks
@@ -802,18 +869,19 @@ class ComplianceCircuitBreaker:
 
 ---
 
-### 第 16 课 可观测性指标与“软失败”告警等 2 个连续主题
+### 第 15 课 可观测性指标与“软失败”告警
 
-#### 1. 可观测性指标与“软失败”告警
+#### 1. 可观测性指标：常见误判与修正办法
 
 重点监控 4 项指标：
+
 - **状态码分布**：监控 `200 / 304 / 403 / 429 / 5xx` 占比；`403` 或 `429` 超过阈值（如 5%）自动熔断。
 - **正文长度均值与空值率**：捕获返回 `200 OK` 但实际为“系统繁忙/维护中”提示页的**软失败**。
 - **隔离表写入速率**：反映页面结构改版或 Schema 破坏。
 - **合规台账快照**：记录每次运行的 `User-Agent`、`robots.txt` 校验时间戳与采集条数。
 
 ```python
-# 软失败拦截示例（防止用 200 状态码维护提示页覆盖库中有效旧正文）
+# 合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线
 MAINTENANCE_MARKERS = ("系统维护中", "访问过于频繁", "请先登录", "access denied", "captcha")
 
 def is_soft_failure(text: str, min_length: int = 120) -> bool:
@@ -843,14 +911,15 @@ compliant-data-collector/
 └── logs/                  # 滚动脱敏审计日志
 ```
 
-在代码评审（PR）流程中把 `COMPLIANCE.md` 列为必审项：未写明来源合规依据与负责人的数据源不得合入主分支。
+在代码评审（PR）流程中把 `COMPLIANCE.md` 列为必审项：
+
+未写明来源合规依据与负责人的数据源不得合入主分支。
 
 ---
 
 > **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：只对自有 API 做授权自动化、限速与日志验证。
 
-##### 毕业最小交付（1 个能拿出手的作品）
-
+#### 3. 阶段项目实战
 **做什么**：离线跑通一个只采公开授权页面的合规采集器，自动执行域名白名单、robots、最小字段、联系方式脱敏和审计落盘，并演示 `429/Retry-After` 的有限退避。
 
 **Lv1｜零基础最小版**
@@ -862,7 +931,9 @@ mkdir compliant-collector
 cd compliant-collector
 ```
 
-保存为 `collect.py`。示例页面来自本地夹具，不访问真实网站；把域名白名单与 robots 文本显式写出来，便于审查：
+保存为 `collect.py`。
+
+示例页面来自本地夹具，不访问真实网站；把域名白名单与 robots 文本显式写出来，便于审查：
 
 ```python
 import json
@@ -931,7 +1002,11 @@ python collect.py
 {"url":"https://public.example/catalog","text":"公开课程目录 | 联系 [REDACTED_EMAIL] / [REDACTED_PHONE]","purpose":"public_course_catalog","retention_days":30}
 ```
 
-**真实报错**：把目标改成 `https://public.example/private` 后脚本会抛 `PermissionError: robots_disallowed`。原因不是网络失败，而是 robots 明确禁止该路径；**修法**：去掉该路径、改采官方开放 API 或取得书面授权，绝不能通过伪装 UA、代理池或改路径绕过。
+**真实报错**：把目标改成 `https://public.example/private` 后脚本会抛
+
+`PermissionError: robots_disallowed`。
+
+原因不是网络失败，而是 robots 明确禁止该路径；**修法**：去掉该路径、改采官方开放 API 或取得书面授权，绝不能通过伪装 UA、代理池或改路径绕过。
 
 **Lv2｜进阶升级**
 
@@ -947,7 +1022,9 @@ compliant-collector/
 └── audit/run-log.jsonl
 ```
 
-在 `scheduler/rate_limit.py` 中实现有限重试与 `Retry-After`。只有明确可重试的 `429/503` 才退避，且保留每次决策的审计原因：
+在 `scheduler/rate_limit.py` 中实现有限重试与 `Retry-After`。
+
+只有明确可重试的 `429/503` 才退避，且保留每次决策的审计原因：
 
 ```python
 from dataclasses import dataclass
@@ -980,7 +1057,9 @@ def wait_if_allowed(status: int, attempt: int, retry_after: str | None) -> bool:
 print(decide_retry(429, 1, "2"))
 ```
 
-生产采集只保存 `title`、`canonical_url`、`published_at` 和摘要等必要字段；每项数据在 `allowlist.yaml` 登记法律依据、字段范围和保留期限。robots 拉取失败时按保守策略暂停，不把“无法确认”当成“允许”。
+生产采集只保存 `title`、`canonical_url`、`published_at` 和摘要等必要字段；每项数据在 `allowlist.yaml` 登记法律依据、字段范围和保留期限。
+
+robots 拉取失败时按保守策略暂停，不把“无法确认”当成“允许”。
 
 **Lv3｜准上线加固**
 
@@ -991,79 +1070,3 @@ print(decide_retry(429, 1, "2"))
 - CI 覆盖 robots 拒绝、非白名单域、429 退避、PII 脱敏和审计 schema；固定依赖锁与解析器版本，任务包带版本，发现授权撤回时可停掉新任务并回滚索引。
 - **验收 1**：正常夹具仅输出公开文本与元数据，邮箱和手机号 100% 脱敏，审计日志能还原 robots 判定。**验收 2**：对 `/private`、非白名单域名和连续 3 次 429 分别得到拒绝、拒绝和停止重试，均不超过约定请求上限。
 - **简历**：示例目标：采集 3 个授权来源，违规路径拦截率 100%，PII 脱敏覆盖 100%，单任务重试上限固定为 3 次。
-
-## 附录
-
-### 附录：速查表与自查清单（合并）
-
-#### 附录 A：数据采集立项前合规自查清单
-
-- [ ] 已确认无可用官方 API、开放数据集或商务授权接口替代
-- [ ] 已核验 `robots.txt`（未命中 `Disallow`）与服务条款（ToS）允许对应用途
-- [ ] 确认字段不含未授权个人隐私信息（PIPL 敏感/非公开 PII）
-- [ ] 配置真实可识别的 `User-Agent` 与有效运维联系邮箱
-- [ ] 单域名并发 ≤ 1–2，开启 `ROBOTSTXT_OBEY = True`、`DOWNLOAD_DELAY` 与 `AUTOTHROTTLE`
-- [ ] 无任何绕过登录墙、付费墙、验证码、破解签名或代理池规避逻辑
-- [ ] 遇 `403 / 429 / 验证码` 具备退避与熔断停机能力
-- [ ] 入库实现内容哈希去重、PII 兜底脱敏、参数化 SQL 与异常隔离表
-
-#### 附录 B：常见 HTTP 状态码与报错排查表
-
-| 状态码 / 报错 | 常见根因 | 合规排查与处置策略 |
-| :--- | :--- | :--- |
-| `200 OK`（但正文极短） | 维护提示页或软限流提示 | 校验正文长度与关键语义节点，异常转入 `crawl_quarantine` |
-| `304 Not Modified` | 资源指纹未变更 | 跳过解析，更新检查时间戳 |
-| `401 Unauthorized` | 需身份认证 | 停止抓取，确认是否需走官方 OAuth/API 申请 |
-| `403 Forbidden` | 拒绝访问 | **立即停止重试并熔断告警**，复核 `robots.txt` 与频率 |
-| `404 / 410` | 资源不存在/下线 | 标记本地条目失效，停止轮询 |
-| `429 Too Many Requests` | 触发限流 | 遵守 `Retry-After` 退避并调低并发与频率 |
-| `500 / 502 / 503 / 504` | 服务端临时故障 | 指数退避有限重试（≤ 2–3 次），持续失败则跳过本轮 |
-| `SSLCertVerificationError` | 证书过期或中间证书缺失 | 核查目标证书合法性，不关闭全局 `verify=False` |
-| `ReadTimeout` | 响应超阈值 | 核查服务端延迟，保持合理超时并降频 |
-| `UnicodeDecodeError` | 响应头编码与实际字节不符 | 使用 `charset-normalizer` 探测编码或回退 `resp.content` |
-| `XMLSyntaxError` | XML 非法字符或实体攻击 | 使用 `defusedxml` 解析并捕获异常转入隔离表 |
-| `TargetClosedError` | Playwright 页面/上下文异常关闭 | 检查容器内存限制与 `finally` 释放逻辑 |
-
-#### 附录 C：礼貌采集工具与参数速查表
-
-| 场景 | 推荐工具 / 参数 |
-| :--- | :--- |
-| 官方 JSON / REST（按资源路径操作的常见接口风格） API | `httpx.AsyncClient` + `cursor`/时间水位 + `ETag` 条件请求 |
-| 更新发现清单 | Sitemap.xml（`defusedxml`） / RSS / Atom |
-| 中小规模静态 HTML | `httpx` + `BeautifulSoup` 或 `lxml` |
-| 高速静态 HTML 解析 | `httpx` + `selectolax` |
-| 授权动态页面 / 报告导出 | 异步 `Playwright` + `route` 过滤无用资源 |
-| 多站点工程采集 | `Scrapy` + `ROBOTSTXT_OBEY=True` + `CONCURRENT_REQUESTS_PER_DOMAIN=1` + `JOBDIR` |
-| 本地归档与 RAG 切片 | `SQLite`（WAL + STRICT + FTS5） / `Parquet` + 标题层级切片 |
-
-
-#### R3 定向补强 · web-scraping-compliance-course
-
-##### 反适用边界：什么时候不要用
-- `robots.txt` 只表达站点抓取偏好，不是版权、个人信息或合同的授权证明；允许抓取不等于可收集身份证、手机号、健康记录或绕过登录访问。 遇到付费墙、验证码、访问控制或明确拒绝，改用公开 API、数据授权或人工许可，不能靠换代理继续取。 公开接口能提供少量实时数据时改用官方 API 并遵守配额，减少对页面结构的依赖。
-- 只做一次自有页面修复时可手工核对 DOM，无需搭建平台。 抓取结果也应最小化保留、设过期时间；删除请求与来源追踪是合规流程的一部分，不是上线后再补。
-
-##### 闭卷自测
-<details class="qa-box">
-<summary>1. 页面公开可见，是否就能批量保存全部评论？</summary>
-<p>不一定。评论可能含个人信息和著作权表达。先明确目的、授权与保留期限，只取必要字段，并落实删除与访问限制。</p>
-</details>
-<details class="qa-box">
-<summary>2. 返回 429 后换 IP 继续是否解决？</summary>
-<p>没有。应遵守重试时间、降低速率、联系数据方或改 API，绕过限流会放大风险。</p>
-</details>
-<details class="qa-box">
-<summary>3. 页面加了 CSS 类名后解析失败，最稳的修复是什么？</summary>
-<p>检查是否有语义结构、稳定属性和公开 API；增加契约样例与告警。不能把某次 class 名当永久协议。</p>
-</details>
-
-### 精通级毕业验收项目与交付标准（合法数据采集与自动化：HTTP、Playwright、Scrapy 与合规红线（26 课 + 3 附录））
-
-- **综合实战任务**：交付一个最小闭环服务端接口（含鉴权、参数校验、持久化存储、错误码与日志）。要求用大白话准确解释本课核心概念并能独立演示。
-- **安全与边界红线**：严禁硬编码密码/密钥，数据库不裸露公网。
-
-| 验收维度 | 做到什么才算精通（可核验） | 未达标典型信号 |
-| :--- | :--- | :--- |
-| **独立交付** | 异常输入返回明确 4xx/5xx，不泄堆栈；重启服务数据不丢 | 只能照抄例题，换个需求或输入就卡住 |
-| **边界与排障** | 能主动列举 3 条高频失效原因并给出定位与止损步骤 | 只在正常参数下跑通一次，忽略并发重复提交与空值边界 |
-| **取舍与复盘** | 能对比至少 2 种方案的代价（成本 / 复杂度 / 风险）并写清为何选当前方案 | 非黑即白背口诀，说不清适用条件 |

@@ -1,5 +1,4 @@
-# 业务后端核心模式实战（14 课 + 2 附录）
-
+# 业务后端核心模式实战
 
 > *合规提示：涉及真实资金的系统严禁跳过**服务端金额复算、回调签名验真、沙箱联调与每日对账**；前端传入的价格、折扣与“支付成功”状态一律不可信。支付平台 SDK、API 版本与加密细节变化频繁，接入时请以官方最新文档为准。*
 
@@ -7,7 +6,8 @@
 
 > **主流开发工具与工程环境**：代码与 SQL 迁移编写使用 **VS Code（REST Client / SQLTools / Docker / Git 扩展）** 或 **JetBrains 系列（IntelliJ IDEA / GoLand / DataGrip）**，不用系统记事本。联调与调度配合 **Stripe CLI / 微信支付沙箱**、**Temporal / BullMQ / XXL-JOB** 与 **dbmate / Flyway**。
 
-## 阶段一：资金、订单状态机与防超卖（第 1–4 课）
+
+## 第一部分：资金、订单状态机与防超卖；异步任务、延迟队列与定时调度
 
 ### 核心业务工程术语与类比速查
 
@@ -20,13 +20,64 @@
 | **防腐层（Adapter）** | 把微信/Stripe 等第三方私有字段包在独立模块内，防止污染核心订单代码 | 统一内部领域接口 |
 | **键集游标分页** | 记住上一页末条的 `(created_at, id)` 书签向后翻，拒绝深度 `OFFSET` | 联合索引范围扫描 |
 
-### 第 1 课 `【核心必学】` 金钱存储铁律：禁用 `float / double` 算钱
+### 第 1 课 金钱存储铁律：禁用 `float / double` 算钱
 
-#### 核心内容
+零基础导读：业务后端用订单状态机、幂等键、签名回调、事务消息、重试补偿、对账、流式导出和统一时区处理真实交易的不确定性。它像每笔交易都夹齐回执的柜台账夹：顾客可能重复付款、通知可能晚到、快递可能丢单，只有编号、状态和核对记录能让账重新对齐。支付回调到达两次时，以商户订单号和事件编号识别；
+
+只有合法状态才能推进，缺账进入补偿队列，导出 CSV 时按流写出并防公式注入。对方说“成功”只是一条待核对消息，网络超时也不等于失败；没有幂等、状态机和对账，重试会把一次订单变成多次扣款。
+
+#### 1. 金钱存储铁律：对比项与选择依据
+
+##### 1.1 金钱存储铁律：核心概念与背景
+
+业务后端处理的是状态、资金与时间。
+
+**领域模式**（Patterns of Enterprise Application Architecture，Fowler 2002）把状态机、事务脚本、工作单元等经验沉淀成可复用结构；支付与订单场景进一步要求幂等、对账与不可变流水。
+
+##### 1.2 金钱存储铁律：运行机制与判断
+
+金额必须用整数最小货币单位或十进制定点，不能用 `float`。
+
+| 时间 | 模式 | 解决的故障 |
+| :--- | :--- | :--- |
+| 2002 | 企业应用架构模式 | 事务边界、并发与领域逻辑分层 |
+| 2010s | 状态机与幂等键 | 重复回调、乱序消息、重试 |
+| 2010s–2020s | Transactional Outbox | 数据库与消息队列的双写不一致 |
+
+##### 1.3 金钱存储铁律：对比与取舍
+
+与“每个接口直接改余额”相比，账本与状态机把一次业务动作拆成可审计的迁移；与分布式事务相比，本地事务 + Outbox + 下游幂等更易运维，但要求接受最终一致与补偿。
+
+#### 2. 一个不可跳转的订单状态
+
+```ts
+const allowed = {
+  PENDING: ["PAID", "CANCELLED"],
+  PAID: ["SHIPPED", "REFUNDING"],
+  SHIPPED: ["COMPLETED"],
+  CANCELLED: [],
+} as const;
+
+export function canTransition(from: keyof typeof allowed, to: string) {
+  return allowed[from].includes(to as never);
+}
+```
+
+更新时用 `UPDATE ... WHERE id = ? AND status = ?` 或乐观锁版本号，影响行数为 0 就表示并发下状态已被别人改过，而不是继续执行。
+
+#### 3. 常见资金与并发故障
+
+- **重复回调导致重复入账**：先查业务唯一键（支付流水号 + 事件类型），用唯一索引和事务保证只执行一次；幂等记录不能放在事务外。
+- **丢失更新**：读-改-写之间被其他请求插入；使用条件更新、版本号或 `SELECT ... FOR UPDATE` 并控制事务大小。
+- **数据库成功、消息发送失败**：把消息写入同库的 Outbox 表，再由投递器重试；不要在业务事务里直接 `await mq.send()` 后假定一定成功。
+
+#### 4. 核心内容
 
 **一句话：金钱存储铁律：禁用 float / double 算钱。**
 
-IEEE-754 二进制浮点无法精确表示十进制小数 `0.1` 与 `0.2`，计算 `0.1 + 0.2` 得到 `0.30000000000000004`。累加一万笔退款与分摊后，财务对账必然出现分角差额。
+IEEE-754 二进制浮点无法精确表示十进制小数 `0.1` 与 `0.2`，计算 `0.1 + 0.2` 得到 `0.30000000000000004`。
+
+累加一万笔退款与分摊后，财务对账必然出现分角差额。
 
 - **正道 2 选 1**：
   1. **最小货币单位整数 `BIGINT`**（如人民币/美元存“分”，`¥19.90 → 1990`）。
@@ -62,11 +113,11 @@ def split_discount_cents(items_cents: list[int], total_discount: int) -> list[in
     assert sum(shares) == total_discount
     return shares
 
-# 示例：3 件同价 1000 分商品平摊 100 分券 -> [34, 33, 33]，总和严格等于 100
+# 业务后端核心模式实战
 print(split_discount_cents([1000, 1000, 1000], 100))
 ```
 
-#### 业务后端典型分层架构与工程目录
+#### 5. 业务后端典型分层架构与工程目录
 
 ```text
 客户端 ──► API 网关 / Nginx ──► Controller (鉴权 / 参数校验 / 幂等键提取)
@@ -80,11 +131,11 @@ print(split_discount_cents([1000, 1000, 1000], 100))
 
 标准目录骨架：`api/`（接口层）、`service/`（业务编排与状态机）、`domain/`（实体与枚举）、`infra/`（DB / MQ / 三方支付 Adapter）、`jobs/`（定时查单补偿与对账任务）。
 
-### 第 2 课 订单状态机设计（杜绝已取消订单变已支付）等 2 个连续主题
+### 第 2 课 订单状态机设计（杜绝已取消订单变已支付）
 
-#### 1. 订单状态机设计（杜绝已取消订单变已支付）
+#### 1. 杜绝已取消订单变已支付：常见误判与修正办法
 
-> **大白话理解**：订单状态机就是**严格的单行道**——只允许“待支付 → 已支付 → 已发货 → 已完成”，数据库更新语句必须带 `WHERE status = 'PENDING_PAY'` 条件，杜绝回调延迟把已取消订单改回已支付。
+> **大白话理解**：订单状态机就是**严格的单行道**，只允许“待支付 → 已支付 → 已发货 → 已完成”，数据库更新语句必须带 `WHERE status = 'PENDING_PAY'` 条件，杜绝回调延迟把已取消订单改回已支付。
 
 ```text
                ┌────────(超时关单 / 用户取消)────────► CLOSED
@@ -114,15 +165,18 @@ WHERE order_no = $1
 
 #### 2. 防止库存超卖与“下单扣还是支付扣”
 
-并发 100 人抢购 10 件库存时，“先 `SELECT stock` 判断 > 0 再 `UPDATE stock = stock - 1`”因读写分离的竞态窗口必然超卖。
+并发 100 人抢购 10 件库存时，“先 `SELECT stock` 判断 > 0 再 `UPDATE stock = stock - 1`”因读写分
+
+离的竞态窗口必然超卖。
 
 - **方案 A（下单预占 + 超时释放，电商通用）**：依赖数据库行锁原子扣减并检查 `affected_rows == 1`：
-  ```sql
+```sql
   UPDATE skus
   SET stock = stock - $1, updated_at = NOW()
   WHERE id = $2 AND tenant_id = $3 AND stock >= $1;
-  ```
-  未在规定时间（如 15 分钟）内支付的订单自动关单并回补库存。
+```
+未在规定时间（如 15 分钟）内支付的订单自动关单并回补库存。
+
 - **方案 B（超高热点秒杀）**：Redis Lua 脚本原子预扣库存 + 发送 MQ 异步建单 + 数据库最终唯一约束兜底（详见 [《分布式系统深入》](../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html)），避免单行锁击垮 MySQL/PG。
 - **取舍**：拍下减库存保证“付款即有货”体验稳；付款减库存防止恶意占坑但需接受极小概率付款后缺货退款。
 
@@ -152,9 +206,9 @@ return 1       -- 预扣成功，后续投递 MQ 异步落库建单
 | **DB 悲观锁 `SELECT ... FOR UPDATE`** | 低（长事务易锁排队） | 低 | 账户余额变动、强顺序账本 |
 | **Redis Lua 预扣 + MQ 异步建单 + DB 唯一约束** | 万～十万 QPS/单 SKU | 高（需对账回补） | 爆款秒杀、限量抢券 |
 
-### 第 3 课 互动演练：支付回调乱序、重复与掉单补偿等 2 个连续主题
+### 第 3 课 互动演练：支付回调乱序、重复与掉单补偿
 
-#### 1. 互动演练：支付回调乱序、重复与掉单补偿
+#### 1. 互动演练：核心要点与使用条件
 
 在交互实验台亲自模拟重复投递、篡改金额与回调丢失，验证状态机与补偿闭环：
 
@@ -162,7 +216,7 @@ return 1       -- 预扣成功，后续投递 MQ 异步落库建单
 
 #### 2. 微信 / 支付宝 / Stripe 支付接入 5 条核心原则
 
-##### 核心内容
+#### 3. 核心内容（续1）
 
 **一句话：微信 / 支付宝 / Stripe 支付接入 5 条核心原则。**
 
@@ -170,7 +224,7 @@ return 1       -- 预扣成功，后续投递 MQ 异步落库建单
 2. **先验签再核实付金额**：验证原始报文签名与时间戳，并逐分比对回调金额与数据库应收金额（差 1 分立即拒绝发货并告警）。
 3. **处理严格幂等**：支付平台在超时/网络抖动下会重复推送同一回调，严禁重复发放会员或加余额。
 4. **主动查单补偿（兜底掉单）**：定时任务扫描创建超过 2 分钟仍处于 `PENDING_PAY` 的订单，主动调用平台查单 API 追平状态。
-5. **每日自动对账（T+1）**：拉取平台账单与本地 `payment_tx` 按交易单号逐笔做三分类比对——**漏单、多单、金额不符**（完整对接详见 [《微信支付与支付宝支付全端接入实战》](../wechat-alipay-payment-course/微信支付与支付宝支付全端接入实战_手机端_电脑端_验签_退款与对账教程.html)）。
+5. **每日自动对账（T+1）**：拉取平台账单与本地 `payment_tx` 按交易单号逐笔做三分类比对，**漏单、多单、金额不符**（完整对接详见 [《微信支付与支付宝支付全端接入实战》](../wechat-alipay-payment-course/微信支付与支付宝支付全端接入实战_手机端_电脑端_验签_退款与对账教程.html)）。
 
 **核心支付与订单表最小生产级 DDL（PostgreSQL）**：
 
@@ -215,11 +269,13 @@ CREATE TABLE payment_tx (
  │                       ◄──T+1 账单─ (路径 C：逐笔三分类对账，抓漏/多/金额差)
 ```
 
-##### 核查与边界
+#### 4. 核查与边界
 
-### 第 4 课 `【核心必学】` 退款、部分退款与不可变财务流水（双录记账思维）
+### 第 4 课 退款、部分退款与不可变财务流水（双录记账思维）
 
-仅靠 `UPDATE accounts SET balance = balance - 100` 无法回答“余额何时因何变动”。生产必须配套只允许 `INSERT` 追加的不可变流水表：
+仅靠 `UPDATE accounts SET balance = balance - 100` 无法回答“余额何时因何变动”。
+
+生产必须配套只允许 `INSERT` 追加的不可变流水表：
 
 ```sql
 CREATE TABLE ledger_entries (
@@ -241,11 +297,10 @@ CREATE TABLE ledger_entries (
 
 ---
 
-## 阶段二：异步任务、延迟队列与定时调度（第 5–6 课）
 
-### 第 5 课 什么时候必须异步？（返回 `202 Accepted`）等 3 个连续主题
+### 第 5 课 什么时候必须异步？（返回 `202 Accepted`）
 
-#### 1. 什么时候必须异步？（返回 `202 Accepted`）
+#### 1. 返回 202 Accepted：操作顺序与验收点
 
 - 同步 HTTP 接口只承载 `< 200 ms` 的核心读写。 发邮件/短信、导出 Excel/PDF、音视频转码、调用慢速大模型 API、同步第三方 CRM 统一走：**落库任务表/入队 → 立即返回 `202 Accepted` + `job_id` → 后台 Worker 执行 → 前端轮询/SSE/WebSocket 获取进度**。
 
@@ -269,8 +324,9 @@ HTTP/1.1 202 Accepted
 K8s 扩容为 3 个 Pod 后，若每台容器各自运行 `@Scheduled("0 0 9 * * ?")`，早上 9 点客户会收到 3 条催缴短信甚至被扣 3 次续费。
 
 **三种生产调度方案**：
+
 1. **轻量级（PostgreSQL `FOR UPDATE SKIP LOCKED`）**：无需额外部件即可安全多 Worker 并发抢占任务：
-   ```sql
+```sql
    WITH picked AS (
        SELECT id FROM async_jobs
        WHERE status = 'PENDING' AND run_at <= NOW()
@@ -282,7 +338,7 @@ K8s 扩容为 3 个 Pod 后，若每台容器各自运行 `@Scheduled("0 0 9 * *
    SET status = 'RUNNING', locked_at = NOW(), attempts = attempts + 1
    FROM picked WHERE j.id = picked.id
    RETURNING j.*;
-   ```
+```
 2. **中型服务**：**BullMQ** / **Celery Beat（单调度器）** / **XXL-JOB**。
 3. **复杂长周期编排**：**Temporal**（持久化执行状态与补偿）。
 
@@ -315,11 +371,15 @@ CREATE INDEX idx_async_jobs_ready ON async_jobs (run_at) WHERE status = 'PENDING
 | 4 | `160s` | `0–160s` | 回到 `PENDING` |
 | 5（耗尽） | — | — | 转 `DEAD`（DLQ）并触发告警 |
 
-*(务必配套一个“卡死任务回收”扫描：若 Worker 容器崩溃导致某任务处于 `RUNNING` 超过租约如 `10 分钟`，自动重置回 `PENDING` 并增加重试计数)*
+*(务必配套一个“卡死任务回收”扫描：若
 
-### 第 6 课 延迟任务 4 种落地姿势（如“15 分钟未支付自动关单”）等 2 个连续主题
+Worker 容器崩溃导致某任务处于 `
 
-#### 1. 延迟任务 4 种落地姿势（如“15 分钟未支付自动关单”）
+RUNNING` 超过租约如 `短时`，自动重置回 `PENDING` 并增加重试计数)*
+
+### 第 6 课 延迟任务 4 种落地姿势（如“1未支付自动关单”）
+
+#### 1. 如“1未支付自动关单”：概念来路与适用边界
 
 **一句话：延迟任务 4 种落地姿势（如“15 分钟未支付自动关单”）。**
 
@@ -334,7 +394,7 @@ CREATE INDEX idx_async_jobs_ready ON async_jobs (run_at) WHERE status = 'PENDING
 - 选型看规模、可靠性、是否已有基础设施和可运维性，不要默认“上一个 MQ 就万事大吉”。 订单关闭还要和支付回调做竞态处理：只有仍处于待支付且超过截止时间才关闭，已支付不能误关。
 
 - 实现时给订单保存 `expire_at` 和状态版本，任务执行使用分布式锁或条件更新，重复执行只生效一次；用户支付成功后取消延迟任务或让任务发现状态已变直接跳过。 任务失败要有重试上限、死信和人工补单，不能静默丢失；对大量订单按时间分片、批量读取，避免一次性加载。
-- 验收产出是一张时序表：创建订单、设置到期、任务触发、支付回调、关单/释放库存和通知，附重复消息、任务延迟、服务重启后的结果。 错误做法是用内存定时器，进程一重启订单永远不关；或只用 `if status == unpaid` 却没有数据库条件更新，导致支付与关单互相覆盖。
+- **验收产出是一张时序表**：创建订单、设置到期、任务触发、支付回调、关单/释放库存和通知，附重复消息、任务延迟、服务重启后的结果。 错误做法是用内存定时器，进程一重启订单永远不关；或只用 `if status == unpaid` 却没有数据库条件更新，导致支付与关单互相覆盖。
 
 #### 2. 外部依赖超时、限流与短信验证码防刷
 
@@ -346,14 +406,14 @@ CREATE INDEX idx_async_jobs_ready ON async_jobs (run_at) WHERE status = 'PENDING
 ---
 
 - 外部依赖必须假设“会慢、会挂、会重复”。 为每个第三方接口设连接/读取超时、重试上限、退避与抖动、熔断和并发/频率限制，重试只用于幂等请求；短信、支付、邮件等有副作用的调用要带幂等键并记录客户端请求 ID。
-- 短信验证码还要防刷：按手机号、IP、设备、账号和场景做频率与配额，图形/行为验证，验证码短有效期、一次性、错误次数限制，发送接口异步化并监控异常峰值；不要在响应里泄露手机号是否注册。
+- **短信验证码还要防刷**：按手机号、IP、设备、账号和场景做频率与配额，图形/行为验证，验证码短有效期、一次性、错误次数限制，发送接口异步化并监控异常峰值；不要在响应里泄露手机号是否注册。
 
 - 超时和限流要分层设值，确保上游超时大于下游总预算，避免线程/连接被饿死；降级路径要明确：短信供应商失败切换备用或提示稍后重试，支付查询失败不要自动重复扣款而是查询最终状态。 记录每次调用的耗时、状态码、供应商错误码、重试次数和费用，告警看错误率/延迟/配额而不只是异常日志。
 - 验收时用故障注入模拟超时、429、500、重复回调和慢响应，确认系统不会重试风暴、不会重复发短信/扣款、不会拖垮线程池；错误做法是无限重试、把所有错误吞掉当成功，或只按 IP 限流导致代理后全部用户被误伤。
 
-## 阶段三：Webhook 设计、投递与接收双视角（第 7–9 课）
+## 第二部分：Webhook 设计、投递与接收双视角
 
-### 第 7 课 `【核心必学】` 当你是 Webhook 发送方：签名 + 重试 + 事件 ID
+### 第 7 课 当你是 Webhook 发送方：签名 + 重试 + 事件 ID
 
 ```http
 POST https://customer.example.com/webhooks
@@ -392,21 +452,21 @@ CREATE TABLE webhook_deliveries (
 );
 ```
 
-### 第 8 课 `【核心必学】` 当你是 Webhook 接收方：先验原始体 + 秒回 200 + 异步处理
+### 第 8 课 当你是 Webhook 接收方：先验原始体 + 秒回 200 + 异步处理
 
-**高频踩坑**：让 Web 框架自动解析 JSON 后再 `JSON.stringify(obj)` 拼回去验签——键顺序或空格变化会导致签名验证必然失败。
+**高频踩坑**：让 Web 框架自动解析 JSON 后再 `JSON.stringify(obj)` 拼回去验签，键顺序或空格变化会导致签名验证必然失败。
 
-**标准接收 4 步**：① 读取未解析原始字节流 **`raw_body`** 并使用恒定时间比对验签；② 校验时间戳窗口（`±300s`）并将 `event_id` 插入去重表（冲突直接秒回 `200`）；③ 立即返回 `200 OK`；④ 投递后台 Worker 异步执行重业务。
+**标准接收 4 步**： 读取未解析原始字节流 **`raw_body`** 并使用恒定时间比对验签；校验时间戳窗口（`±300s`）并将 `event_id` 插入去重表（冲突直接秒回 `200`）；立即返回 `200 OK`；投递后台 Worker 异步执行重业务。
 
 ```python
-# 错误写法 vs 正确写法（FastAPI 接收原始字节流验签）
+# 业务后端核心模式实战
 from fastapi import FastAPI, Request, HTTPException
 import hmac, hashlib, time
 
 app = FastAPI()
 
-# ❌ 错误：def webhook(payload: dict) -> 自动反序列化后重序列化，签名会失配
-# ✅ 正确：通过 await request.body() 拿到原始字节流 raw_body
+# 业务后端核心模式实战
+# 业务后端核心模式实战
 @app.post("/webhooks/payment")
 async def payment_webhook(request: Request):
     raw_body = await request.body()
@@ -422,9 +482,9 @@ async def payment_webhook(request: Request):
     return {"received": True}
 ```
 
-### 第 9 课 回调安全防护：防 SSRF、防重放与密钥无缝轮换等 2 个连续主题
+### 第 9 课 回调安全防护：防 SSRF、防重放与密钥无缝轮换
 
-#### 1. 回调安全防护：防 SSRF、防重放与密钥无缝轮换
+#### 1. 回调安全防护：核心要点与使用条件
 
 - **防 SSRF**：用户自填 Webhook URL 时仅允许 `https://`，DNS 解析校验拒绝 `127.0.0.0/8`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16` 与云元数据 **`169.254.169.254`**（及 IPv6 内网段），并禁用自动重定向。
 - **防重放**：校验 `|now - X-Timestamp| <= 300s`。
@@ -452,7 +512,9 @@ def verify_with_rotation(raw_body: bytes, timestamp: str, sig_header: str, secre
 
 **一句话：对接第三方 API 的抗脆弱封装（适配器 + 沙箱 + 录制回放）。**
 
-严禁将微信支付 `trade_state`、Stripe `payment_intent` 等外部字段名散落在核心订单模块。通过独立 **Adapter 防腐层** 对外暴露稳定领域接口，并预留沙箱开关与 HTTP 录制回放能力，降低供应商切换和回归成本。
+严禁将微信支付 `trade_state`、Stripe `payment_intent` 等外部字段名散落在核心订单模块。
+
+通过独立 **Adapter 防腐层** 对外暴露稳定领域接口，并预留沙箱开关与 HTTP 录制回放能力，降低供应商切换和回归成本。
 
 ---
 
@@ -460,15 +522,19 @@ def verify_with_rotation(raw_body: bytes, timestamp: str, sig_header: str, secre
 - 不要把供应商 SDK 类型散落到订单服务，否则换供应商会改遍业务；也不要把多个供应商差异藏在一个巨大 if 中。 适配器要保留原始请求 ID 和供应商标识，便于对账和排障。
 
 - 测试用沙箱、契约测试和录制回放：沙箱验证真实签名/回调，录制脱敏后的请求响应作为固定夹具，回放验证适配器解析和错误映射；回放不能替代真实沙箱，因为供应商可能改字段、限流或证书。 回调处理要验签、验时间戳、防重放、幂等并按订单状态机更新；失败进入重试/死信，人工可查。 版本升级时先做双跑或影子流量，再切换。
-- 验收产出是一张供应商适配表：能力、字段、错误码、超时、重试、限流、沙箱与生产差异，以及一次“供应商超时/错误码变更/重复回调”的故障演练；错误做法是把第三方 SDK 直接塞进核心领域、把失败当成异常抛出却不补偿。
+- **验收产出是一张供应商适配表**：能力、字段、错误码、超时、重试、限流、沙箱与生产差异，以及一次“供应商超时/错误码变更/重复回调”的故障演练；错误做法是把第三方 SDK 直接塞进核心领域、把失败当成异常抛出却不补偿。
 
-## 阶段四：大文件导入导出、报表与搜索体验（第 10–12 课）
+## 第三部分：大文件导入导出、报表与搜索体验
 
-### 第 10 课 `【核心必学】` 导出 50 万行 Excel 为什么把后端 OOM？
+### 第 10 课 导出 50 万行 Excel 为什么把后端 OOM？
 
-同步执行 `SELECT * FROM orders` 把 50 万行全拽进内存并构造完整 DOM（网页文档结构树） `.xlsx` 对象树，单次即可吃掉数 GB 触发容器 OOM Kill。
+同步执行 `SELECT * FROM orders` 把 50 万行全拽进内存并构造完整 DOM（网页文档结构树）
 
-- **生产导出 4 步**：① 异步任务返回 `202`；② 键集游标（`WHERE id > last_id ORDER BY id LIMIT 2000`）分批拉取并流式写 CSV 或 Streaming XLSX（如 EasyExcel / `openpyxl` `write_only=True`）；③ 上传对象存储 OSS/S3 返回短时预签名下载链接（如 24h）；④ **防 CSV 公式注入**。
+`.xlsx`
+
+对象树，单次即可吃掉数 GB 触发容器 OOM Kill。
+
+- **生产导出 4 步**： 异步任务返回 `202`； 键集游标（`WHERE id > last_id ORDER BY id LIMIT 2000`）分批拉取并流式写 CSV 或 Streaming XLSX（如 EasyExcel / `openpyxl` `write_only=True`）； 上传对象存储 OSS/S3 返回短时预签名下载链接（如 24h）； **防 CSV 公式注入**。
 
 ```python
 def sanitize_csv_cell(value: object) -> str:
@@ -503,13 +569,17 @@ def stream_orders_csv(fetch_batch, tenant_id: int, batch_size: int = 2000):
         yield buf.getvalue()
 ```
 
-### 第 11 课 `【核心必学】` 大批量 Excel/CSV 导入：校验报告与分批事务
+### 第 11 课 大批量 Excel/CSV 导入：校验报告与分批事务
 
-#### 核心内容
+#### 1. 大批量 Excel/CSV 导入：操作顺序与验收点
 
 **一句话：上传 1 万行商品在第 8,742 行报错时，返回一句“导入失败”体验极差。**
 
-上传 1 万行商品在第 8,742 行报错时，返回一句“导入失败”体验极差。稳健流程：先存对象存储 → 后台流式逐行校验（必填/类型/唯一性）→ 按每批 `500` 行事务入库合法数据 → 生成摘要报告（“成功 9,980 条，失败 20 条”）并提供可下载的错误明细 CSV（注明行号、列名与原因）。
+上传 1 万行商品在第 8,742 行报错时，返回一句“导入失败”体验极差。
+
+稳健流程：先存对象存储 → 后台流式逐行校验（必填/类型/唯一性）→ 按每批 `500` 行事务入库合法数据 → 生成摘要报告
+
+（“成功 9, 980 条，失败 20 条”）并提供可下载的错误明细 CSV（注明行号、列名与原因）。
 
 **流式校验与错误报告生成示例（Python）**：
 
@@ -566,13 +636,15 @@ def validate_and_import_sku_csv(file_path: str, batch_insert_fn, batch_size: int
     return {"succeeded": succeeded, "failed": len(errors), "errors": errors}
 ```
 
-#### 核查与边界
+#### 2. 核查与边界（续1）
 
-### 第 12 课 深度分页性能优化：告别 `LIMIT 1000000, 20等 2 个连续主题
+### 第 12 课 深度分页性能优化：告别 LIMIT 1000000, 20
 
-#### 1. 深度分页性能优化：告别 `LIMIT 1000000, 20
+#### 1. 深度分页性能优化：核心要点与使用条件
 
-`LIMIT 1000000, 20` 迫使数据库扫过并丢弃前 100 万行。改用键集游标分页配合 `(tenant_id, created_at DESC, id DESC)` 联合索引，无论翻到第几页耗时均稳定在 `1–5 ms`：
+`LIMIT 1000000, 20` 迫使数据库扫过并丢弃前 100 万行。
+
+改用键集游标分页配合 `(tenant_id, created_at DESC, id DESC)` 联合索引，无论翻到第几页耗时均稳定在 `1–5 ms`：
 
 ```sql
 SELECT id, order_no, amount_fen, created_at
@@ -590,10 +662,10 @@ LIMIT 20;
 给 `users` 表加了 `UNIQUE(email)` 与 `deleted_at` 后，注销用户重新用同邮箱注册会触发 `Duplicate entry`。
 
 - **PostgreSQL 部分唯一索引（首选）**：
-  ```sql
+```sql
   CREATE UNIQUE INDEX uk_active_email ON users(email) WHERE deleted_at IS NULL;
-  ```
-- **MySQL 8 通用方案**：① 删除时移入归档表 `users_archive` 并真实 `DELETE` 主表；或 ② 新增虚拟生成列 `active_email = IF(deleted_at IS NULL, email, NULL)` 并对该列建唯一索引（MySQL 唯一索引允许多个 `NULL` 并存）。
+```
+- **MySQL 8 通用方案**： 删除时移入归档表 `users_archive` 并真实 `DELETE` 主表；或  新增虚拟生成列 `active_email = IF(deleted_at IS NULL, email, NULL)` 并对该列建唯一索引（MySQL 唯一索引允许多个 `NULL` 并存）。
 
 ```sql
 -- MySQL 8 虚拟生成列方案：未删除邮箱唯一，已注销邮箱置 NULL 释放给重新注册
@@ -605,11 +677,11 @@ ALTER TABLE users
 
 ---
 
-## 阶段五：时间、国际化、审计与多端兼容（第 13–14 课）
+## 第四部分：时间、国际化、审计与多端兼容
 
-### 第 13 课 时区与时间铁律：数据库永远存 `UTC等 3 个连续主题
+### 第 13 课 时区与时间铁律：数据库永远存 UTC
 
-#### 1. 时区与时间铁律：数据库永远存 `UTC
+#### 1. 时区与时间铁律：常见误判与修正办法
 
 1. 服务器 OS、容器、数据库连接与字段全部统一 **`UTC`**（PG 用 `TIMESTAMPTZ`，MySQL 用 UTC `DATETIME(3)` 或 `BIGINT` 毫秒戳）。
 2. 仅在最终前端/报表展示时刻，按用户 **IANA 标准时区名**（如 `Asia/Shanghai`、`America/New_York`）转换。
@@ -665,24 +737,25 @@ REVOKE UPDATE, DELETE ON audit_logs FROM app_user;
 GRANT INSERT, SELECT ON audit_logs TO app_user;
 ```
 
-### 第 14 课 API 版本演进与灰度发布兼容原则等 2 个连续主题
+### 第 14 课 API 版本演进与灰度发布兼容原则
 
-#### 1. API 版本演进与灰度发布兼容原则
+#### 1. API 版本演进：概念来路与适用边界
 
 App 不会在同一天全员升级，采用 **Expand & Contract（只增不删、向后兼容）** 原则：
-- 安全变更：新增可选响应字段、新增带默认值的可选入参。
-- 破坏性变更：删旧字段、改类型、改枚举语义 → 须启用 `/v2/` 并行窗口，监控旧版流量归零后再下线。
+
+- **安全变更**：新增可选响应字段、新增带默认值的可选入参。
+- **破坏性变更**：删旧字段、改类型、改枚举语义 → 须启用 `/v2/` 并行窗口，监控旧版流量归零后再下线。
 
 - API 版本演进的原则是“新增兼容、删除分阶段、消费者可观测”。 新增可选字段、扩展枚举值通常可兼容，但要告诉客户端忽略未知字段；改变字段类型、删除字段、改变错误码或语义必须新版本或明确迁移窗口。
 - 版本可以放 URL（`/v1`）、Header 或媒体类型，团队要统一并写进契约；不要悄悄改变旧接口行为，让老客户端在用户升级前崩溃。 为每个 API 记录消费者、调用量、错误率、版本分布和最早支持版本，才能判断何时下线。
 
 - 灰度发布先给内部/小比例客户端，监控新旧版本错误率、延迟和业务成功率；数据库迁移采用扩展—迁移—收缩，让新旧代码同时可读写，避免发布时锁表。 弃用要有公告、迁移文档、截止日期和监控，超期后按策略拒绝并返回明确错误；OpenAPI/契约测试在 CI 中检查破坏性变更。
-- 验收产出是一张兼容性矩阵：变更类型、是否兼容、迁移步骤、灰度比例、回滚方式和下线日期；错误做法是直接删除旧字段或让前端靠猜返回结构，结果旧版本 App 和新接口互相不兼容。
+- **验收产出是一张兼容性矩阵**：变更类型、是否兼容、迁移步骤、灰度比例、回滚方式和下线日期；错误做法是直接删除旧字段或让前端靠猜返回结构，结果旧版本 App 和新接口互相不兼容。
 
 #### 2. 业务后端上线前 CheckList（20 条防资损自检）
 
-- **资金与订单（1–6）**：① 整数分 `BIGINT` / `DECIMAL` + `currency`；② 价格服务端重算；③ 订单状态机 CAS；④ 库存原子扣减防超卖；⑤ 支付验签+核金额+幂等+主动查单+T+1 对账；⑥ 不可变双录流水表。
-- **异步与外部调用（7–12）**：⑦ 慢操作异步返 `202`；⑧ 指数退避+抖动+DLQ；⑨ 多实例定时任务加锁/`SKIP LOCKED`；⑩ 外部 HTTP 全配超时；⑪ 短信限流防刷；⑫ Webhook 验 `raw_body` 并防 SSRF。
+- **资金与订单（1–6）**： 整数分 `BIGINT` / `DECIMAL` + `currency`； 价格服务端重算； 订单状态机 CAS； 库存原子扣减防超卖； 支付验签+核金额+幂等+主动查单+T+1 对账； 不可变双录流水表。
+- **异步与外部调用（7–12）**： 慢操作异步返 `202`； 指数退避+抖动+DLQ； 多实例定时任务加锁/`SKIP LOCKED`； 外部 HTTP 全配超时；⑪ 短信限流防刷；⑫ Webhook 验 `raw_body` 并防 SSRF。
 - **数据、时间与兼容（13–20）**：⑬ 大导出游标流式写防 OOM 与 CSV 公式注入；⑭ 导入输出逐行错误 CSV；⑮ 深分页键集游标；⑯ 软删除解唯一索引冲突；⑰ 全栈 `UTC` + IANA 时区；⑱ MySQL `utf8mb4`；⑲ 审计日志脱敏追加写；⑳ API 向后兼容与 `tenant_id` 全链路隔离。
 
 **多租户 `tenant_id` 全链路防漏模式（Repository 显式必传 + PG RLS 双保险）**：
@@ -712,9 +785,8 @@ func (r *OrderRepo) GetByOrderNo(ctx context.Context, tc TenantCtx, orderNo stri
 
 > **配套实战工程**：[backend-auth-outbox-starter](../../projects/backend-auth-outbox-starter/README.md) 可直接运行。建议动手：用 Outbox 和 Idempotency-Key 实战事务与重放。
 
-##### 毕业最小交付（1 个能拿出手的作品）
-
-**做什么**：用 SQLite 跑通“幂等下单命令 + 事务 Outbox + 失败补偿”，亲眼确认重复请求不重复扣款、 broker 短暂失败时消息不丢、重试后最终只发布一次。
+#### 3. 阶段项目实战
+**做什么**：用 SQLite 跑通“幂等下单命令 + 事务 Outbox + 失败补偿”，亲眼确认重复请求不重复扣款、broker 短暂失败时消息不丢、重试后最终只发布一次。
 
 **Lv1｜零基础最小版**
 
@@ -806,7 +878,9 @@ replay {'replayed': True, 'order_id': 'ORD-1', 'amount_cents': 12900}
 retry_published= True pending= 0
 ```
 
-演示库会持久化到 `app.db`；在同一目录重复运行会看到 `first` 也变成 `replayed=True`，这正说明跨进程幂等生效。想观察首次输出了再换一个空目录即可。
+演示库会持久化到 `app.db`；在同一目录重复运行会看到 `first` 也变成 `replayed=True`，这正说明跨进程幂等生效。
+
+想观察首次输出了再换一个空目录即可。
 
 **真实报错**：若先调用 broker 再写数据库，会遇到 `first_publish=broker_unavailable` 而订单已经扣款、Outbox 表却为空，重启后永远没有事件可重发。根因是把两个系统放进一个假想事务；**修法**：业务表与 Outbox 在本地事务一起提交，后台 worker 至少一次投递，消费者按事件 ID 去重。
 
@@ -861,7 +935,9 @@ def compensate_order(conn: sqlite3.Connection, order_id: str, refund_key: str) -
     return result
 ```
 
-若真实账本禁止重复 `order_id`，应把逆账存为独立 `ledger_entries` 行并带正负方向，而不是覆盖原订单。worker 采用 `locked_until` 租约与指数退避，租约过期的消息可重新认领，事件消费者按 `event_id` 建唯一索引。
+若真实账本禁止重复 `order_id`，应把逆账存为独立 `ledger_entries` 行并带正负方向，而不是覆盖原订单。
+
+worker 采用 `locked_until` 租约与指数退避，租约过期的消息可重新认领，事件消费者按 `event_id` 建唯一索引。
 
 **Lv3｜准上线加固**
 
@@ -872,170 +948,3 @@ def compensate_order(conn: sqlite3.Connection, order_id: str, refund_key: str) -
 - CI 覆盖重复命令、broker 失败重试、并发 worker 抢同一条、补偿重复调用和事务回滚；固定依赖与迁移版本，发布前先跑向后兼容迁移，失败可按镜像版本回滚；配套工程见 [SQL 账本骨架](../../projects/sql-ledger-analytics-starter/README.md)。
 - **验收 1**：同一 `req-001` 重放两次只有 1 条 `ledger`、1 条 `outbox` 与 1 次实际发布，重放返回原结果。**验收 2**：模拟 broker 失败后 `pending=1`，重启 worker 变为 `pending=0`；重复补偿返回同一结果且不会二次冲正。
 - **简历**：示例目标：在 SQLite 账本上落地幂等命令与 Outbox，50 次并发重复下单仅入账 1 次，补偿后消息丢失 0。
-
-## 附录 A：常见业务事故根因速查
-
-| 事故 | 常见根因 | 根治方案 |
-| :--- | :--- | :--- |
-| **资损 0.01 元** | 信任前端传价 / 漏验回调金额 | 服务端重算 + 验签 + 逐分核对 |
-| **重复发券/发货** | 回调/MQ 重复投递缺幂等 | 状态机 CAS + 唯一业务键约束 |
-| **短信费一夜剧增** | 验证码无限流/缺图形验证 | IP/手机号双限流 + 冷却 + 日配额告警 |
-| **导出拖垮全站** | 内存全量构建大 Excel | 异步 Worker + 游标流式写 + OSS |
-| **跨国账期差 8 小时** | 存本地时间/硬编码 `+8` | 全栈 UTC + IANA 时区按需转换 |
-
-### 附录：速查表与自查清单（合并）
-
-#### 附录 B：配套阅读
-
-- [《分布式系统深入》](../distributed-systems-consensus-course/分布式系统深入_CAP_Raft_分布式锁_事务_幂等与容错教程.html)
-- [《公司财务与创业财税》](../company-finance-accounting-course/公司财务_会计报表与创业财税合规教程.html)
-
-#### 附录 C：可运行阶梯实验与验收指南（含失败路径）
-
-#### R3 定向补强 · backend-business-patterns-course
-
-##### 反适用边界：什么时候不要用
-- 只有一张表、一个写入路径的设置页改用普通事务服务即可，不必为每次 CRUD 上 CQRS、事件溯源与 Saga。 CQRS 适合读写模型、查询形状或负载明显不同，但维护两套模型和同步延迟是真实成本；强一致库存扣减更不能为追求模式先异步。
-- Outbox 解决“数据库提交与消息发布可能不一致”，不是自动 Exactly-once；消费端仍需幂等键。 Saga 应留给跨服务、无法使用一个本地事务的长流程，并给每个补偿动作写清“补偿失败怎么办”。 不要为了 DDD 给每个字段包一层 Value Object，业务不变式确实需要时才建模。
-
-##### 官方工具清单
-- **OpenAPI 官方规范**：先明确命令、查询和失败响应，再决定内部模式。
-- **PostgreSQL 官方文档（事务、唯一约束、LISTEN/NOTIFY）**：验证原子写入与竞争边界；数据事实以约束为准。
-- **OpenTelemetry 官方规范**：为命令、Outbox 中继与消费传递关联 ID，不能只靠文本日志。
-- **测试容器或框架官方测试支持**：在真实数据库隔离环境中重放重复消息与并发扣减。
-- **消息系统官方控制台**：观察积压、重试次数与死信，任何工具版本与支持状态以官方最新文档为准。
-
-使用时先证明问题，再引入最小模式：一笔写入有原子事实和外部通知时才考虑 Outbox；查询慢先测执行计划，不预先拆读写库。
-
-### C1 诚实证据边界声明
-
-- 以下 4 个实验仅依赖 **Python 3 标准库（`sqlite3 / hmac / hashlib / json`）**，可直接复制运行。
-- 它们不是生产级实现：未接入真实支付平台官方 SDK、公网 HTTPS、证书轮换、异步队列与监控告警。真实资金系统必须遵循平台官方文档并完成沙箱联调与对账演练。
-
-### C2 阶梯实验（整数分 → 幂等 → 验签 → 对账）
-
-**实验 1：用 `float` 算钱丢分复现**
-
-```python
-print("0.1 + 0.2 =", 0.1 + 0.2)                  # 0.30000000000000004
-print("0.1 + 0.2 == 0.3 ?", (0.1 + 0.2) == 0.3)  # False
-cents = 10 + 20                                   # 整数分
-print("整数分:", cents, "=", f"{cents/100:.2f} 元")  # 30 = 0.30 元
-```
-
-**实验 2–4：HMAC 验签 + `event_id` 唯一键幂等 + 对账三分类定位**
-
-```python
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-import sqlite3, hmac, hashlib, json
-
-SECRET = b"demo-webhook-secret"   # 演示密钥；生产放 KMS/环境变量，禁硬编码
-conn = sqlite3.connect(":memory:")
-conn.execute("CREATE TABLE payments(order_no TEXT PRIMARY KEY, amount_cents INTEGER NOT NULL, paid INTEGER DEFAULT 0)")
-conn.execute("CREATE TABLE webhook_events(event_id TEXT PRIMARY KEY, order_no TEXT, amount_cents INTEGER, state TEXT)")
-conn.execute("INSERT INTO payments VALUES('ORDER-1', 1000, 0)")
-
-def sign(body: bytes) -> str:
-    return hmac.new(SECRET, body, hashlib.sha256).hexdigest()
-
-def handle_webhook(body: bytes, signature: str):
-    if not hmac.compare_digest(sign(body), signature):
-        return ("REJECTED", "bad_signature")
-    p = json.loads(body)
-    try:
-        conn.execute(
-            "INSERT INTO webhook_events(event_id,order_no,amount_cents,state) VALUES(?,?,?,?)",
-            (p["event_id"], p["order_no"], p["amount_cents"], "PROCESSED"),
-        )
-        conn.commit()
-    except sqlite3.IntegrityError:
-        return ("DUPLICATE", p["event_id"])
-    row = conn.execute("SELECT amount_cents FROM payments WHERE order_no=?", (p["order_no"],)).fetchone()
-    if row is None or row[0] != p["amount_cents"]:
-        return ("REJECTED", "amount_mismatch")
-    conn.execute("UPDATE payments SET paid=1 WHERE order_no=? AND paid=0", (p["order_no"],))
-    conn.commit()
-    return ("OK", p["event_id"])
-
-body = json.dumps({"event_id": "evt-1", "order_no": "ORDER-1", "amount_cents": 1000}).encode()
-sig = sign(body)
-print("1 正常回调      ->", handle_webhook(body, sig))
-print("2 同一回调重放  ->", handle_webhook(body, sig))
-print("3 改金额旧签名  ->", handle_webhook(body.replace(b"1000", b"1"), sig))
-bad = json.dumps({"event_id": "evt-2", "order_no": "ORDER-1", "amount_cents": 1}).encode()
-print("4 签名对但少 1 分 ->", handle_webhook(bad, sign(bad)))
-print("paid 状态 ->", conn.execute("SELECT paid FROM payments WHERE order_no='ORDER-1'").fetchone()[0])
-
-local = {"A": 1000, "B": 500, "C": 800}
-platform = {"A": 1000, "B": 499, "D": 200}
-print("漏单(本地有平台无):", sorted(set(local) - set(platform)))
-print("多单(平台有本地无):", sorted(set(platform) - set(local)))
-print("金额不符:", sorted(k for k in local.keys() & platform.keys() if local[k] != platform[k]))
-```
-
-预期输出：
-```text
-1 正常回调      -> ('OK', 'evt-1')
-2 同一回调重放  -> ('DUPLICATE', 'evt-1')
-3 改金额旧签名  -> ('REJECTED', 'bad_signature')
-4 签名对但少 1 分 -> ('REJECTED', 'amount_mismatch')
-paid 状态 -> 1
-漏单(本地有平台无): ['C']
-多单(平台有本地无): ['D']
-金额不符: ['B']
-```
-
-### C3 常见踩坑排查表
-
-| 症状 | 根因 | 排查方向 | 修复措施 |
-| :--- | :--- | :--- | :--- |
-| 对账差 1 分钱 | 使用 `float` 算钱 | 复现 `0.1+0.2` 并查字段类型 | 改 `BIGINT` 分或 `DECIMAL` + `currency` |
-| 重复回调发两次券 | 无唯一键幂等约束 | 查 `webhook_events` 索引 | `event_id UNIQUE` / `ON CONFLICT DO NOTHING` |
-| 伪造回调变成已支付 | 漏验签或后验签 | 检查 `hmac.compare_digest` 顺序 | 先验签 → 核金额 → 幂等 → CAS 改状态 |
-| 回调超时触发重试风暴 | 同步执行慢业务逻辑 | 查看回调耗时日志 | 落库去重秒回 `200`，后台异步消费 |
-| 对账只比总额漏单 | 正负差异相互抵消 | 按 `order_no` 集合求差 | 输出漏单/多单/金额差三类清单 |
-| 多租户串数 | SQL 漏 `tenant_id` | 审计 WHERE 与回归用例 | 全链路强制 `tenant_id` + 越权单测 |
-
-### C4 验收题（4 题，先作答再展开）
-
-<details>
-<summary>1. `0.1 + 0.2 == 0.3` 为什么是 False？生产该怎么存钱？</summary>
-二进制浮点无法精确表示 0.1/0.2。生产使用最小货币单位整数（分）`BIGINT` 或 `DECIMAL` 并同时记录 `currency`，零小数位币种（如日元）单独处理换算。
-</details>
-
-<details>
-<summary>2. 支付回调为什么「先验签 → 核金额 → 幂等 → 流水」不能调换顺序？</summary>
-不验签可被伪造；不核金额可 1 分买高价商品；不幂等会重复发权益；无流水无法追溯对账。
-</details>
-
-<details>
-<summary>3. 同一回调第二次返回 DUPLICATE 而不是再次执行发货？</summary>
-`event_id` 是主键，第二次插入触发 `IntegrityError` 后走幂等分支返回 `200`，通知平台停止重试且不重复产生副作用。
-</details>
-
-<details>
-<summary>4. 对账 `local={A:1000,B:500,C:800}` / `platform={A:1000,B:499,D:200}` 如何定位？</summary>
-漏单 `C`、多单 `D`、金额不符 `B`（500 vs 499）。必须按单号逐笔分类比对，不可仅比总额。
-</details>
-
----
-
-### 零基础常见名词与缩写速查表
-
-| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
-| :--- | :--- | :--- |
-| **`CSV`** | Comma-Separated Values | 逗号分隔纯文本表格，Excel 和代码都能直接读写 |
-| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
-| **`SSRF`** | Server-Side Request Forgery | 服务端请求伪造：诱骗服务器访问自己内网地址 |
-| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
-| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
-| **`SKU`** | Stock Keeping Unit | 最小库存单位（如“红色 L 码”算一个 SKU） |
-| **`SDK`** | Software Development Kit | 软件开发工具包：打包好可直接调用的代码库与文档 |
-| **`QPS`** | Queries Per Second | 每秒请求/查询数，衡量系统压力 |
-| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
-| **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
-| **`WebSocket`** | WebSocket | 一次握手后双方随时互相发消息的双向长连接 |
-| **`S3`** | Simple Storage Service | 对象存储协议标准，用来存图片、视频和备份 |
-| **`REST`** | Representational State Transfer | 最常见的 HTTP 接口设计风格（GET/POST/PUT/DELETE） |
-| **`K8s`** | Kubernetes | 容器编排系统：自动管大规模容器扩缩容与自愈 |

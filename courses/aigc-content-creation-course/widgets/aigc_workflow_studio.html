@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIGC 工作流与交付检查实验室</title>
+<style>
+#aigc-workflow-studio {
+  --aw-bg: #f5f7fb;
+  --aw-panel: #ffffff;
+  --aw-panel-2: #f8fafc;
+  --aw-text: #0f172a;
+  --aw-muted: #475569;
+  --aw-border: #cbd5e1;
+  --aw-accent: #0f766e;
+  --aw-accent-2: #0d9488;
+  --aw-accent-text: #ffffff;
+  --aw-soft: #e6fffb;
+  --aw-warn: #9a3412;
+  --aw-warn-bg: #fff7ed;
+  --aw-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  display: block;
+  width: 100%;
+  max-width: 1080px;
+  min-width: 0;
+  margin: 0 auto;
+  color: #0f172a;
+  background: var(--aw-bg);
+  border: 1px solid var(--aw-border);
+  border-radius: 18px;
+  overflow: hidden;
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+  line-height: 1.65;
+}
+#aigc-workflow-studio *,
+#aigc-workflow-studio *::before,
+#aigc-workflow-studio *::after {
+  box-sizing: border-box;
+}
+html[data-theme="dark"] #aigc-workflow-studio,
+html[data-theme-resolved="dark"] #aigc-workflow-studio {
+  --aw-bg: #0b1220;
+  --aw-panel: #111827;
+  --aw-panel-2: #172033;
+  --aw-text: #e5edf7;
+  --aw-muted: #b6c2d4;
+  --aw-border: #3b4a61;
+  --aw-accent: #5eead4;
+  --aw-accent-2: #2dd4bf;
+  --aw-accent-text: #042f2e;
+  --aw-soft: #12313a;
+  --aw-warn: #fdba74;
+  --aw-warn-bg: #2b1a12;
+  --aw-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+  color: #e5edf7;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) #aigc-workflow-studio {
+    --aw-bg: #0b1220;
+    --aw-panel: #111827;
+    --aw-panel-2: #172033;
+    --aw-text: #e5edf7;
+    --aw-muted: #b6c2d4;
+    --aw-border: #3b4a61;
+    --aw-accent: #5eead4;
+    --aw-accent-2: #2dd4bf;
+    --aw-accent-text: #042f2e;
+    --aw-soft: #12313a;
+    --aw-warn: #fdba74;
+    --aw-warn-bg: #2b1a12;
+    --aw-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+    color: #e5edf7;
+  }
+}
+#aigc-workflow-studio .aw-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.88);
+  border-bottom: 1px solid var(--aw-border);
+  box-shadow: var(--aw-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+html[data-theme="dark"] #aigc-workflow-studio .aw-top,
+html[data-theme-resolved="dark"] #aigc-workflow-studio .aw-top {
+  color: #e5edf7;
+  background: rgba(17, 24, 39, 0.9);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  #aigc-workflow-studio .aw-top {
+    background: var(--aw-panel);
+  }
+}
+#aigc-workflow-studio .aw-title-wrap {
+  min-width: 0;
+}
+#aigc-workflow-studio .aw-title {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+#aigc-workflow-studio .aw-subtitle {
+  margin: 4px 0 0;
+  color: var(--aw-muted);
+  font-size: 0.88rem;
+}
+#aigc-workflow-studio .aw-badge {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  color: var(--aw-accent-text);
+  background: var(--aw-accent);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+#aigc-workflow-studio .aw-body {
+  padding: 20px;
+}
+#aigc-workflow-studio .aw-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 16px;
+}
+#aigc-workflow-studio .aw-stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+#aigc-workflow-studio .aw-panel {
+  min-width: 0;
+  padding: 16px;
+  color: #0f172a;
+  background: var(--aw-panel);
+  border: 1px solid var(--aw-border);
+  border-radius: 14px;
+}
+html[data-theme="dark"] #aigc-workflow-studio .aw-panel,
+html[data-theme-resolved="dark"] #aigc-workflow-studio .aw-panel {
+  color: #e5edf7;
+}
+#aigc-workflow-studio .aw-panel h3 {
+  margin: 0 0 10px;
+  color: var(--aw-text);
+  font-size: 1rem;
+}
+#aigc-workflow-studio .aw-panel h4 {
+  margin: 0 0 8px;
+  color: var(--aw-text);
+  font-size: 0.93rem;
+}
+#aigc-workflow-studio .aw-select-label,
+#aigc-workflow-studio .aw-field-label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--aw-text);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+#aigc-workflow-studio select,
+#aigc-workflow-studio textarea,
+#aigc-workflow-studio button {
+  font: inherit;
+}
+#aigc-workflow-studio select,
+#aigc-workflow-studio textarea {
+  width: 100%;
+  min-width: 0;
+  color: #0f172a;
+  background: var(--aw-panel-2);
+  border: 1px solid var(--aw-border);
+  border-radius: 9px;
+}
+html[data-theme="dark"] #aigc-workflow-studio select,
+html[data-theme="dark"] #aigc-workflow-studio textarea,
+html[data-theme-resolved="dark"] #aigc-workflow-studio select,
+html[data-theme-resolved="dark"] #aigc-workflow-studio textarea {
+  color: #e5edf7;
+}
+#aigc-workflow-studio select {
+  min-height: 40px;
+  padding: 8px 10px;
+}
+#aigc-workflow-studio textarea {
+  min-height: 64px;
+  padding: 8px 10px;
+  resize: vertical;
+  line-height: 1.5;
+}
+#aigc-workflow-studio select:focus,
+#aigc-workflow-studio textarea:focus,
+#aigc-workflow-studio button:focus-visible {
+  outline: 2px solid var(--aw-accent-2);
+  outline-offset: 2px;
+}
+#aigc-workflow-studio .aw-scene-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 14px;
+}
+#aigc-workflow-studio .aw-fields {
+  display: grid;
+  gap: 12px;
+}
+#aigc-workflow-studio .aw-field {
+  min-width: 0;
+  padding: 10px;
+  background: var(--aw-panel-2);
+  border: 1px solid var(--aw-border);
+  border-radius: 11px;
+}
+#aigc-workflow-studio .aw-field-label span {
+  color: var(--aw-muted);
+  font-weight: 500;
+}
+#aigc-workflow-studio .aw-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#aigc-workflow-studio .aw-lang {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--aw-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+#aigc-workflow-studio button {
+  min-height: 38px;
+  padding: 7px 12px;
+  color: var(--aw-text);
+  background: var(--aw-panel);
+  border: 1px solid var(--aw-border);
+  border-radius: 9px;
+  cursor: pointer;
+  font-weight: 700;
+}
+#aigc-workflow-studio button:hover {
+  border-color: var(--aw-accent-2);
+}
+#aigc-workflow-studio .aw-primary {
+  color: var(--aw-accent-text);
+  background: var(--aw-accent);
+  border-color: var(--aw-accent);
+}
+#aigc-workflow-studio .aw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+#aigc-workflow-studio .aw-output {
+  margin: 0;
+  padding: 12px;
+  min-width: 0;
+  color: #0f172a;
+  background: var(--aw-panel-2);
+  border: 1px solid var(--aw-border);
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-size: 0.84rem;
+  line-height: 1.65;
+}
+html[data-theme="dark"] #aigc-workflow-studio .aw-output,
+html[data-theme-resolved="dark"] #aigc-workflow-studio .aw-output {
+  color: #e5edf7;
+}
+#aigc-workflow-studio .aw-output-title {
+  margin: 0 0 6px;
+  color: var(--aw-text);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+#aigc-workflow-studio .aw-output-block + .aw-output-block {
+  margin-top: 14px;
+}
+#aigc-workflow-studio .aw-lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+#aigc-workflow-studio .aw-list-card {
+  min-width: 0;
+  padding: 13px;
+  color: #0f172a;
+  background: var(--aw-panel);
+  border: 1px solid var(--aw-border);
+  border-radius: 12px;
+}
+html[data-theme="dark"] #aigc-workflow-studio .aw-list-card,
+html[data-theme-resolved="dark"] #aigc-workflow-studio .aw-list-card {
+  color: #e5edf7;
+}
+#aigc-workflow-studio ul {
+  margin: 0;
+  padding-left: 1.15rem;
+}
+#aigc-workflow-studio li {
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+#aigc-workflow-studio .aw-compliance {
+  background: var(--aw-warn-bg);
+  border-color: var(--aw-warn);
+}
+#aigc-workflow-studio .aw-status {
+  min-height: 1.5em;
+  margin: 10px 0 0;
+  color: var(--aw-muted);
+  font-size: 0.82rem;
+}
+#aigc-workflow-studio .aw-note {
+  margin: 14px 0 0;
+  color: var(--aw-muted);
+  font-size: 0.8rem;
+}
+#aigc-workflow-studio .aw-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 760px) {
+  #aigc-workflow-studio .aw-grid,
+  #aigc-workflow-studio .aw-lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #aigc-workflow-studio .aw-body {
+    padding: 14px;
+  }
+}
+@media (max-width: 480px) {
+  #aigc-workflow-studio .aw-top {
+    padding: 14px;
+  }
+  #aigc-workflow-studio .aw-scene-row,
+  #aigc-workflow-studio .aw-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #aigc-workflow-studio .aw-panel {
+    padding: 12px;
+  }
+  #aigc-workflow-studio .aw-title {
+    font-size: 1.02rem;
+  }
+}
+</style>
+</head>
+<body>
+<section id="aigc-workflow-studio" aria-labelledby="aw-title">
+  <header class="aw-top">
+    <div class="aw-title-wrap">
+      <h1 class="aw-title" id="aw-title">AIGC 工作流与交付检查实验室</h1>
+      <p class="aw-subtitle">六场景 · 六要素中英双语提示词 · 人工精修与合规清单</p>
+    </div>
+    <span class="aw-badge">100% 离线</span>
+  </header>
+  <div class="aw-body">
+    <div class="aw-grid">
+      <section class="aw-panel" aria-labelledby="aw-builder-title">
+        <h3 id="aw-builder-title">提示词六要素组装器</h3>
+        <div class="aw-scene-row">
+          <div>
+            <label class="aw-select-label" for="aw-scene">当前场景</label>
+            <select id="aw-scene">
+              <option value="ecommerce">电商主图</option>
+              <option value="poster">商业海报</option>
+              <option value="storyboard">短剧分镜</option>
+              <option value="podcast">播客配音</option>
+              <option value="threeD">3D 概念图</option>
+              <option value="xhs">小红书图文矩阵</option>
+            </select>
+          </div>
+          <button type="button" id="aw-reset">载入场景示例</button>
+        </div>
+        <div class="aw-fields">
+          <div class="aw-field">
+            <label class="aw-field-label" for="subject-zh">主体 <span>Subject</span></label>
+            <div class="aw-pair">
+              <div><span class="aw-lang">中文</span><textarea id="subject-zh" rows="2"></textarea></div>
+              <div><span class="aw-lang">English</span><textarea id="subject-en" rows="2"></textarea></div>
+            </div>
+          </div>
+          <div class="aw-field">
+            <label class="aw-field-label" for="scene-zh">场景 <span>Scene</span></label>
+            <div class="aw-pair">
+              <div><span class="aw-lang">中文</span><textarea id="scene-zh" rows="2"></textarea></div>
+              <div><span class="aw-lang">English</span><textarea id="scene-en" rows="2"></textarea></div>
+            </div>
+          </div>
+          <div class="aw-field">
+            <label class="aw-field-label" for="lighting-zh">光影 <span>Lighting</span></label>
+            <div class="aw-pair">
+              <div><span class="aw-lang">中文</span><textarea id="lighting-zh" rows="2"></textarea></div>
+              <div><span class="aw-lang">English</span><textarea id="lighting-en" rows="2"></textarea></div>
+            </div>
+          </div>
+          <div class="aw-field">
+            <label class="aw-field-label" for="composition-zh">构图 <span>Composition</span></label>
+            <div class="aw-pair">
+              <div><span class="aw-lang">中文</span><textarea id="composition-zh" rows="2"></textarea></div>
+              <div><span class="aw-lang">English</span><textarea id="composition-en" rows="2"></textarea></div>
+            </div>
+          </div>
+          <div class="aw-field">
+            <label class="aw-field-label" for="style-zh">风格 <span>Style</span></label>
+            <div class="aw-pair">
+              <div><span class="aw-lang">中文</span><textarea id="style-zh" rows="2"></textarea></div>
+              <div><span class="aw-lang">English</span><textarea id="style-en" rows="2"></textarea></div>
+            </div>
+          </div>
+          <div class="aw-field">
+            <label class="aw-field-label" for="negative-zh">负向约束 <span>Negative constraints</span></label>
+            <div class="aw-pair">
+              <div><span class="aw-lang">中文</span><textarea id="negative-zh" rows="2"></textarea></div>
+              <div><span class="aw-lang">English</span><textarea id="negative-en" rows="2"></textarea></div>
+            </div>
+          </div>
+        </div>
+        <p class="aw-note">中英文分别填写可避免机器翻译歧义；切换场景会载入对应示例，所有修改实时写入右侧提示词。</p>
+      </section>
+
+      <div class="aw-stack">
+        <section class="aw-panel" aria-labelledby="aw-output-title">
+          <h3 id="aw-output-title">可复制提示词</h3>
+          <div class="aw-output-block">
+            <p class="aw-output-title">结构化中文</p>
+            <pre class="aw-output" id="aw-prompt-zh" aria-live="polite"></pre>
+            <div class="aw-actions">
+              <button type="button" class="aw-primary" id="aw-copy-zh">复制中文提示词</button>
+            </div>
+          </div>
+          <div class="aw-output-block">
+            <p class="aw-output-title">English Prompt</p>
+            <pre class="aw-output" id="aw-prompt-en" aria-live="polite"></pre>
+            <div class="aw-actions">
+              <button type="button" class="aw-primary" id="aw-copy-en">复制英文提示词</button>
+            </div>
+          </div>
+          <p class="aw-status" id="aw-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="aw-panel" aria-labelledby="aw-scene-profile-title">
+          <h3 id="aw-scene-profile-title">当前场景交付配置</h3>
+          <h4>推荐工具链</h4>
+          <ul id="aw-toolchain"></ul>
+          <h4>必做人工精修</h4>
+          <ul id="aw-retouch"></ul>
+          <h4>延伸阅读课程</h4>
+          <ul id="aw-reading"></ul>
+        </section>
+      </div>
+    </div>
+
+    <section class="aw-lists" aria-label="交付与合规检查">
+      <article class="aw-list-card">
+        <h4>配套交付清单</h4>
+        <ul id="aw-delivery"></ul>
+      </article>
+      <article class="aw-list-card aw-compliance">
+        <h4>合规检查项</h4>
+        <ul id="aw-compliance"></ul>
+      </article>
+    </section>
+    <p class="aw-note">本工具只做创作与交付前检查，不替代平台最新规则、书面授权、正式合同或执业法律意见。</p>
+  </div>
+</section>
+<script>
+(function () {
+  "use strict";
+
+  var scenes = {
+    ecommerce: {
+      fields: {
+        subject: ["一只银灰色保温杯，杯身无文字，正面朝左 15 度", "a matte silver insulated bottle with no logo, facing 15 degrees left"],
+        scene: ["浅灰色台面，虚化的现代厨房背景", "a light gray countertop with a softly blurred modern kitchen behind it"],
+        lighting: ["左前上方大面积柔光，右下方保留自然接触阴影", "large soft light from the upper left, natural contact shadow on the lower right"],
+        composition: ["1:1 方图，主体居中偏右，左侧留出 30% 文案安全区", "1:1 square image, product slightly right of center, 30% copy-safe space on the left"],
+        style: ["真实商业摄影，金属拉丝清晰，低饱和冷灰色", "realistic commercial photography, crisp brushed metal, muted cool gray palette"],
+        negative: ["手、品牌标识、杯盖变形、夸张反光、乱码文字", "hands, brand marks, deformed lid, exaggerated reflections, garbled text"]
+      },
+      tools: ["图像生成或抠图合成工具：生成背景与氛围", "修图软件：统一蒙版、接触阴影、色温与轮廓光", "设计工具：仅在需要时叠放已确认的卖点文字"],
+      retouch: ["产品轮廓、杯盖和材质纹理保持原照结构", "补接触阴影与反射，检查透视和色温", "清理背景直线、白边和重复纹理"],
+      delivery: ["交付原图与精修文件", "按平台要求导出尺寸、留白和命名", "记录背景为生成内容与素材授权"],
+      compliance: ["产品照片与品牌素材必须有使用授权", "不编造功效、销量、折扣和用户评价", "检查类目图像规则与 AI 标识要求"],
+      reading: ["《扩散模型与 AI 图像生成工程》：理解参考图、重绘与模型边界", "《ComfyUI 节点工作流》：需要批量换背景时再衔接"]
+    },
+    poster: {
+      fields: {
+        subject: ["城市夜跑活动主视觉，三位奔跑者剪影", "key visual for a city night run, three runner silhouettes"],
+        scene: ["雨后街道与低矮城市天际线", "a rain-washed street with a low city skyline"],
+        lighting: ["冷色环境光与右侧暖色轮廓光", "cool ambient light with a warm rim light from the right"],
+        composition: ["3:4 竖版，主体在下方，上方保留 35% 标题区", "3:4 portrait layout, figures in the lower half, 35% headline space at the top"],
+        style: ["现代丝网印刷海报，形状清晰，限制颜色数量", "modern screen-print poster, bold shapes, limited color palette"],
+        negative: ["现有品牌、明星肖像、小字号文字、复杂二维码", "existing brands, celebrity faces, tiny text, complex QR codes"]
+      },
+      tools: ["图像生成工具：只制作背景、主体与纹理", "矢量或排版工具：完成标题、日期、地点和 Logo", "修图软件：统一色调与印刷预览"],
+      retouch: ["删除生成文字并重新排版", "核对活动信息、品牌标识和边距", "检查缩略图可读性与印刷出血"],
+      delivery: ["可编辑分层源文件", "发布预览图与印刷版文件", "字体、图片、Logo 的授权记录"],
+      compliance: ["不使用未授权人物、商标和品牌字标", "活动日期、地点、规则必须由主办方确认", "按平台规则标注合成内容"],
+      reading: ["《提示词工程与上下文工程》：稳定结构、参考图与输出约束", "《扩散模型与 AI 图像生成工程》：需要局部重绘与模型控制时阅读"]
+    },
+    storyboard: {
+      fields: {
+        subject: ["一位赶早班的上班族拿起即饮咖啡", "an office worker commuting early picks up a ready-to-drink coffee"],
+        scene: ["清晨地铁口与便利店暖光", "a subway entrance and warm convenience-store light in the morning"],
+        lighting: ["侧后方清晨自然光，人物面部补柔和反光", "soft morning side-back light with gentle fill on the face"],
+        composition: ["16:9 横版六镜头，每镜只安排一个主要动作", "16:9 widescreen, six shots, one primary action per shot"],
+        style: ["真实广告分镜，镜头语言简洁，画面连续", "realistic commercial storyboard, clean camera language, visual continuity"],
+        negative: ["手势错乱、杯身换样、人物换脸、跳轴、闪烁文字", "broken hands, changing cup design, face drift, axis jumps, flickering text"]
+      },
+      tools: ["脚本与表格工具：写节拍、镜头和时长", "关键帧或图生视频工具：测试单镜头运动", "剪辑工具：拼接节奏、字幕与声音"],
+      retouch: ["逐镜检查人物、服装、杯身和背景连续性", "删掉重复动作，重排字幕与声音接点", "修正变形手指、口型和乱码"],
+      delivery: ["分镜表与镜头清单", "关键帧、视频镜头和授权素材", "成片、无字幕版与字幕文件"],
+      compliance: ["人物肖像、声音克隆和音乐均需授权", "产品功效、价格与活动规则必须真实", "按平台要求添加显式或隐式合成标识"],
+      reading: ["《AI 视频角色一致性与动作复刻》：跨镜头锁脸、换装与运动控制", "《AI 生成视频》：镜头生成与基础工作流"]
+    },
+    podcast: {
+      fields: {
+        subject: ["两位主持人讨论城市通勤与时间管理", "two hosts discussing city commuting and time management"],
+        scene: ["安静的小型录音室，桌面只有两支麦克风", "a quiet small studio with only two microphones on the desk"],
+        lighting: ["柔和暖色顶光，人物眼神有轻微轮廓光", "soft warm overhead light with a subtle rim on the eyes"],
+        composition: ["双人对话中景，左右留有封面裁切安全区", "medium two-shot, safe margins on both sides for cover cropping"],
+        style: ["自然纪实的播客封面与节目视觉，克制配色", "natural documentary podcast cover and show visual, restrained palette"],
+        negative: ["名人声音、背景噪声、人物重叠、夸张表情、假订阅数", "celebrity voices, background hiss, overlapping faces, exaggerated expressions, fake subscriber counts"]
+      },
+      tools: ["文本与表格工具：整理提纲、停顿和章节", "配音或录音工具：制作授权人声与试听", "音频工作站：分轨、闪避、响度与导出"],
+      retouch: ["逐句核对读音、重音和专有名词", "修口型、呼吸、爆音和人声闪避", "检查封面、章节标题与节目简介"],
+      delivery: ["脚本、声音授权与最终人声", "音乐、音效与混音工程", "节目封面、章节和发布文件"],
+      compliance: ["声音克隆必须有明确可追溯的书面授权", "音乐和音效授权覆盖商业发布", "不得伪造身份、评价或专业资质"],
+      reading: ["《AI 直播与数字人合规实战》：实时数字人、推流与平台规则", "《提示词工程与上下文工程》：节目提纲与长上下文整理"]
+    },
+    threeD: {
+      fields: {
+        subject: ["一台桌面机器人，圆角方形身体，单臂夹爪，无品牌", "a desktop robot with a rounded rectangular body, one gripper arm, no brand"],
+        scene: ["纯白摄影台，只有地面接触阴影", "a pure white studio stage with only contact shadows on the ground"],
+        lighting: ["均匀棚拍光，左侧略亮以读清体积", "even studio lighting, slightly brighter from the left to reveal volume"],
+        composition: ["正交正视、侧视和俯视，统一比例尺，全身完整", "orthographic front, side and top views on one scale, whole object visible"],
+        style: ["中性灰白模，突出结构、接缝与比例", "neutral gray clay model, emphasizing structure, seams and proportions"],
+        negative: ["透视变形、悬浮零件、无关装饰、品牌标识、乱码标注", "perspective distortion, floating parts, unrelated decoration, brand marks, garbled labels"]
+      },
+      tools: ["概念图或图生 3D 工具：探索轮廓与视角", "建模工具：检查比例、白模和穿插", "材质或贴图工具：修补接缝与粗糙度"],
+      retouch: ["检查各视图身高、轴线和零件连接", "修破面、悬浮、镜像文字和重复纹理", "标注当前仅用于概念评审的范围"],
+      delivery: ["多视角白模与比例参照", "材质方向、关键镜头和使用范围", "模型、贴图和参考素材的许可记录"],
+      compliance: ["不冒用受保护角色、商标和真实产品外观", "第三方素材需允许修改与再分发", "不得把概念图宣称为可制造成品"],
+      reading: ["《扩散模型与 AI 图像生成工程》：参考图与局部重绘边界", "《ComfyUI 节点工作流》：需要图像批量处理时阅读"]
+    },
+    xhs: {
+      fields: {
+        subject: ["六张租房收纳清单卡片，每张只讲一个步骤", "six rental-home storage checklist cards, one step per card"],
+        scene: ["简洁桌面俯拍，搭配真实收纳盒与标签", "clean top-down desk scene with a real storage box and labels"],
+        lighting: ["柔和窗边自然光，阴影轻且方向一致", "soft natural window light, light shadows in one consistent direction"],
+        composition: ["3:4 竖版，上方标题区，下方步骤区，四周留安全边距", "3:4 portrait layout, title at the top, steps below, safe margins on all sides"],
+        style: ["清爽生活编辑风，暖白底色，信息层级清楚", "fresh lifestyle editorial style, warm white base, clear information hierarchy"],
+        negative: ["虚构数据、夸张前后对比、小字号、未授权品牌、乱码", "fabricated data, exaggerated before-after claims, tiny text, unlicensed brands, garbled text"]
+      },
+      tools: ["表格或文档工具：内容卡、来源和排期", "图像工具：生成底图与演示素材", "排版工具：卡片文字、标签和版本管理"],
+      retouch: ["把套话改成具体步骤与真实限制", "逐字核对标题、数字和封面层级", "补齐素材授权与账号视觉规范"],
+      delivery: ["六张图文资产与统一命名", "标题、正文、话题和发布排期", "证据来源与审核记录"],
+      compliance: ["不伪造亲测、销量、评价和收益截图", "按平台要求标识合成内容与商业合作", "避免同质刷屏、侵权素材和虚假承诺"],
+      reading: ["《提示词工程与上下文工程》：批量内容模板与风格约束", "《ComfyUI 节点工作流》：需要半自动批量出图时阅读"]
+    }
+  };
+
+  var keys = ["subject", "scene", "lighting", "composition", "style", "negative"];
+  var labelsZh = ["主体", "场景", "光影", "构图", "风格", "负向约束"];
+  var labelsEn = ["Subject", "Scene", "Lighting", "Composition", "Style", "Negative constraints"];
+  var sceneSelect = document.getElementById("aw-scene");
+  var statusNode = document.getElementById("aw-status");
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function renderList(id, items) {
+    var list = byId(id);
+    while (list.firstChild) {
+      list.removeChild(list.firstChild);
+    }
+    for (var i = 0; i < items.length; i += 1) {
+      var item = document.createElement("li");
+      item.textContent = items[i];
+      list.appendChild(item);
+    }
+  }
+
+  function buildPrompt(language) {
+    var labels = language === "zh" ? labelsZh : labelsEn;
+    var lines = [];
+    for (var i = 0; i < keys.length; i += 1) {
+      var key = keys[i];
+      var node = byId(key + "-" + language);
+      var value = node.value.replace(/\s+/g, " ").trim();
+      lines.push(labels[i] + ": " + (value || (language === "zh" ? "未填写" : "Not provided")));
+    }
+    return lines.join("\n");
+  }
+
+  function updatePrompts() {
+    byId("aw-prompt-zh").textContent = buildPrompt("zh");
+    byId("aw-prompt-en").textContent = buildPrompt("en");
+  }
+
+  function loadScene(key) {
+    var scene = scenes[key] || scenes.ecommerce;
+    for (var i = 0; i < keys.length; i += 1) {
+      var field = keys[i];
+      byId(field + "-zh").value = scene.fields[field][0];
+      byId(field + "-en").value = scene.fields[field][1];
+    }
+    renderList("aw-toolchain", scene.tools);
+    renderList("aw-retouch", scene.retouch);
+    renderList("aw-reading", scene.reading);
+    renderList("aw-delivery", scene.delivery);
+    renderList("aw-compliance", scene.compliance);
+    updatePrompts();
+    statusNode.textContent = "已载入“" + sceneSelect.options[sceneSelect.selectedIndex].text + "”场景示例。";
+  }
+
+  function fallbackCopy(value) {
+    var helper = document.createElement("textarea");
+    helper.value = value;
+    helper.setAttribute("readonly", "");
+    helper.className = "aw-hidden";
+    document.body.appendChild(helper);
+    helper.select();
+    var ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (error) {
+      ok = false;
+    }
+    document.body.removeChild(helper);
+    return ok;
+  }
+
+  function copyPrompt(outputId, label) {
+    var value = byId(outputId).textContent;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(value).then(function () {
+        statusNode.textContent = label + "已复制。";
+      }).catch(function () {
+        statusNode.textContent = fallbackCopy(value) ? label + "已复制。" : "浏览器拒绝自动复制，请手动选择提示词。";
+      });
+      return;
+    }
+    statusNode.textContent = fallbackCopy(value) ? label + "已复制。" : "浏览器拒绝自动复制，请手动选择提示词。";
+  }
+
+  function resolveTheme() {
+    var root = document.documentElement;
+    var explicit = root.getAttribute("data-theme");
+    var mediaDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var dark = explicit === "dark" || (explicit !== "light" && mediaDark);
+    root.setAttribute("data-theme-resolved", dark ? "dark" : "light");
+  }
+
+  for (var i = 0; i < keys.length; i += 1) {
+    byId(keys[i] + "-zh").addEventListener("input", updatePrompts);
+    byId(keys[i] + "-en").addEventListener("input", updatePrompts);
+  }
+  sceneSelect.addEventListener("change", function () {
+    loadScene(sceneSelect.value);
+  });
+  byId("aw-reset").addEventListener("click", function () {
+    loadScene(sceneSelect.value);
+  });
+  byId("aw-copy-zh").addEventListener("click", function () {
+    copyPrompt("aw-prompt-zh", "中文提示词");
+  });
+  byId("aw-copy-en").addEventListener("click", function () {
+    copyPrompt("aw-prompt-en", "英文提示词");
+  });
+
+  if (window.MutationObserver) {
+    new MutationObserver(resolveTheme).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"]
+    });
+  }
+  if (window.matchMedia) {
+    var mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    if (typeof mediaQuery.addEventListener === "function") {
+      mediaQuery.addEventListener("change", resolveTheme);
+    } else if (typeof mediaQuery.addListener === "function") {
+      mediaQuery.addListener(resolveTheme);
+    }
+  }
+  resolveTheme();
+  loadScene(sceneSelect.value);
+})();
+</script>
+</body>
+</html>

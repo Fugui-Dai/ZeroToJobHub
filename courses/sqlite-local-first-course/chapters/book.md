@@ -1,9 +1,8 @@
-# SQLite 与 Local-First 实战（22 课 + 2 附录）
+# SQLite 与 Local-First 实战
 
 > **一分钟学习坐标**
 > - **现行基线**：使用当前受支持 SQLite 3；STRICT 表与 PRAGMA 能力以实际 sqlite_version() 为准。
 > - **主线范围**：连接初始化 → STRICT 表 → WAL 写入
-> - **完成证据**：
 > - **边界提醒**：本地数据也要备份、加密或最小收集；跨设备同步涉及个人信息时遵守授权、删除和隐私要求。
 
 > **官方直链**（适配基线：`SQLite 3.45+ · WAL · FTS5 · Strict Tables` · 核验 `2026-12`，参数细节以官方最新文档为准）：[SQLite 官网](https://www.sqlite.org/) · [WAL 模式详解](https://www.sqlite.org/wal.html) · [Litestream 实时 S3 备份](https://litestream.io/)
@@ -14,15 +13,90 @@
 
 ---
 
-## 阶段一：破除偏见与起手必开 PRAGMA（第 1–8 课）
+## 第一部分：破除偏见与起手必开 PRAGMA
 
-### 第 1 课 `【核心必学】` SQLite 定位、架构原理与核心术语
+### 第 1 课 SQLite 定位、架构原理与核心术语
 
-如果把 MySQL / PostgreSQL 比作需要独立厨师与传菜员的大型餐厅厨房（走 TCP 网络、维护连接池、协议序列化），SQLite 就是桌面上的便携电磁炉：它以动态库形式直接嵌入业务进程内存，一次查询即一次本地函数调用加页缓存读取，**零网络往返延迟（RTT）**。手机聊天记录、浏览器历史与操作系统相册索引底层均广泛采用 SQLite。
+零基础导读：SQLite 把数据库放在本地文件里，支持事务、严格表、全文检索与在线备份；本地优先应用还要处理 WAL、锁等待和同步冲突。它像背包里的单人账本，没网也能记，打开就能查；若同一份账同时给多个抄写员，必须排队、标记先后，还要处理两边都改的句子。
 
-**底层存储一页纸原理**：SQLite 将整个 `.db` 文件切分为固定大小的**页（Page，默认 `4,096` 字节）**，每张表和索引都是磁盘上的 B-Tree。普通表默认带有隐藏 64 位整数主键 **`rowid`**（表按 `rowid` 聚簇组织）；仅含短主键且无大字段的纯键值映射表可评估 `WITHOUT ROWID` 省去二次回表。
+离线笔记先写本地事务并记录同步版本，联网后按稳定编号上传；大批导入包在一个事务里，备份使用规定的在线接口而非直接复制活跃文件。SQLite 不是只适合玩具，但也不是多台服务器共享写入的数据库；随意设置忙碌超时或忽略 WAL 文件，可能报锁冲突或丢恢复信息。
 
-#### SQLite WAL 模式读写架构与项目目录布局
+#### 0. 零基础先装环境（`sqlite3` CLI + DB Browser for SQLite）
+
+SQLite 是一个嵌入在程序里的单文件数据库，不需要像 MySQL 那样装后台服务进程；但动手练习前仍建议先装好 **`sqlite3` 命令行工具** 和可视化软件 **DB Browser for SQLite**（免费）。
+
+```bash
+# Windows（PowerShell）
+winget install SQLite.SQLite
+winget install DBBrowserForSQLite.DBBrowserForSQLite
+
+# macOS（系统通常已自带 sqlite3，可再装图形界面）
+brew install --cask db-browser-for-sqlite
+
+# Linux（Ubuntu / Debian）
+sudo apt update && sudo apt install -y sqlite3 sqlitebrowser
+
+# 重开终端验证版本
+sqlite3 --version
+```
+
+- **快速验证**：终端执行 `sqlite3 demo.db "CREATE TABLE t(id INT); INSERT INTO t VALUES(1); SELECT * FROM t;"` 打印出 `1`，且目录出现 `demo.db` 文件即通关！
+
+#### 1. SQLite 定位：操作顺序与验收点
+
+##### 1.1 SQLite 定位：版本与演进
+
+**SQLite** 由 D. Richard Hipp 在 2000 年发布，是一个嵌入进程的零配置关系数据库，整个库通常是一个文件。
+
+它不提供独立服务器，适合桌面、移动端与本地优先应用。
+
+**Local-First** 强调用户设备上的数据是主副本，通过网络与云端同步，而不是把每次操作都变成远程请求。
+
+##### 1.2 SQLite 定位：运行机制与判断
+
+| 时间 | 能力 | 工程影响 |
+| :--- | :--- | :--- |
+| 2000 | SQLite 发布 | 单文件、无服务进程、事务可靠 |
+| 2010 | WAL 模式 | 读写并发改善，减少“database is locked” |
+| 2021 | `STRICT` 表 | 补强动态类型，减少脏数据 |
+
+##### 1.3 SQLite 定位：对比与取舍
+
+与 PostgreSQL/MySQL 相比，SQLite 没有网络服务、并发写受限，但部署成本几乎为零、读性能很好；与纯 JSON 文件相比，它提供事务、索引与 SQL 查询。不要把数据库放到 NFS/SMB 共享盘上。
+
+#### 2. 一个可靠的本地库初始化
+
+```sql
+PRAGMA foreign_keys = ON;
+PRAGMA journal_mode = WAL;
+PRAGMA busy_timeout = 5000;
+
+CREATE TABLE notes (
+  id INTEGER PRIMARY KEY,
+  title TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+) STRICT;
+```
+
+连接建立后立即执行这些 PRAGMA；`busy_timeout` 让短暂并发写等待重试，而不是马上报锁冲突。
+
+#### 3. 常见 SQLite 故障
+
+- **`database is locked`**：写事务与写事务冲突；缩短事务、开启 WAL 与 `busy_timeout`，不要把整个页面加载包在长事务里。
+- **外键约束没生效**：SQLite 默认关闭外键，每个连接都要 `PRAGMA foreign_keys = ON`；用测试确认删除/更新行为。
+- **类型混入**：旧表允许任意存储类，必要时迁移到 `STRICT` 表；日期统一用 UTC 整数时间戳或 ISO 字符串，避免本地时区歧义。
+
+如果把 MySQL / PostgreSQL 比作需要独立厨师与传菜员的大型餐厅厨房（走 TCP 网络、维护连接池、协议序列化），SQLite 就是桌面上的便携电磁炉：
+
+它以动态库形式直接嵌入业务进程内存，一次查询即一次本地函数调用加页缓存读取，**零网络往返延迟（RTT）**。
+
+手机聊天记录、浏览器历史与操作系统相册索引底层均广泛采用 SQLite。
+
+**底层存储一页纸原理**：SQLite 将整个 `.db` 文件切分为固定大小的**页（Page，默认 `4,096` 字节）**，每张表和索引都是磁盘上的 B-Tree。
+
+普通表默认带有隐藏 64 位整数主键 **`rowid`**（表按 `rowid` 聚簇组织）；仅含短主键且无大字段的纯键值映射表可评估 `WITHOUT ROWID` 省去二次回表。
+
+#### 4. SQLite WAL 模式读写架构与项目目录布局
 
 ```text
 +----------------------- 应用进程 (Python / Go / Node / Rust) -----------------------+
@@ -52,6 +126,7 @@ my-sqlite-app/
 ```
 
 **核心术语速查**：
+
 - **单文件数据库**：无独立服务端进程，所有表与索引均保存在单个本地文件。
 - **`WAL`（Write-Ahead Logging）**：预写日志模式，允许读写并发互不阻塞。
 - **`PRAGMA`**：SQLite 专有配置与体检指令，分**持久化级**（写入文件头）与**连接级**（每次连接须执行）。
@@ -59,26 +134,31 @@ my-sqlite-app/
 - **`Local-First`**：优先读写本地 SQLite 实现离线可用与即时响应，联网后后台增量同步。
 
 ```bash
-# 查看本机 SQLite 版本与编译期特性（确认 FTS5 / JSON / WAL 支持）
+# SQLite 与 Local-First 实战
 sqlite3 --version
 sqlite3 :memory: "PRAGMA compile_options;" | grep -E "FTS5|JSON|WAL"
 ```
 
-**最小练习**：在本机终端运行 `sqlite3 --version` 与 `PRAGMA compile_options;` 检查是否包含 `ENABLE_FTS5`。
+**最动手任务**：在本机终端运行 `sqlite3 --version` 与 `PRAGMA compile_options;` 检查
+
+是否包含
+
+`ENABLE_FTS5`。
 
 ---
 
-### 第 2 课 `【核心必学】` 选型矩阵：SQLite vs PostgreSQL / MySQL
+### 第 2 课 选型矩阵：SQLite vs PostgreSQL / MySQL
 
 | 维度 | SQLite（WAL） | PostgreSQL / MySQL |
 | :--- | :--- | :--- |
-| 部署形态 | 嵌入进程、零独立运维 | 独立服务端进程 + 连接池 |
-| 并发模型 | 多读并发 + **单写者（Single Writer）** | 多读多写 + 行级锁/MVCC |
-| 典型适用场景 | 桌面/移动端、IoT、CLI、读多写少单机 SaaS | 多实例 Web 后端、高频并发写、异地副本 |
-| 跨机共享盘 | **不支持**（NFS/SMB 易损锁） | 原生支持网络协议共享访问 |
-| 金额字段存储 | `INTEGER` 存“分”或定标整数（**禁用 `REAL`**） | `DECIMAL(p,s)` / `NUMERIC(p,s)` |
+| **部署形态** | 嵌入进程、零独立运维 | 独立服务端进程 + 连接池 |
+| **并发模型** | 多读并发 + **单写者（Single Writer）** | 多读多写 + 行级锁/MVCC |
+| **典型适用场景** | 桌面/移动端、IoT、CLI、读多写少单机 SaaS | 多实例 Web 后端、高频并发写、异地副本 |
+| **跨机共享盘** | **不支持**（NFS/SMB 易损锁） | 原生支持网络协议共享访问 |
+| **金额字段存储** | `INTEGER` 存“分”或定标整数（**禁用 `REAL`**） | `DECIMAL(p,s)` / `NUMERIC(p,s)` |
 
 **何时应从 SQLite 迁往 PostgreSQL / MySQL（触发信号清单）**：
+
 - 业务需要水平扩展到 **2 台及以上无状态应用服务器**共享读写同一业务库；
 - 监测到持续出现 `SQLITE_BUSY` 排队延迟或 P99 写事务等待 > `100ms`；
 - 单库需细粒度权限隔离（多角色只读/只写账号）、逻辑复制或高并发写入流水（秒级数千独立写事务）。
@@ -92,31 +172,31 @@ INSERT INTO audit_logs(action, created_at) VALUES ('login', unixepoch());
 COMMIT;
 ```
 
-**最小练习**：列出 2 个适合 SQLite 的项目场景与 2 个应直接选用 PostgreSQL 的场景。
+**最动手任务**：列出 2 个适合 SQLite 的项目场景与 2 个应直接选用 PostgreSQL 的场景。
 
 ---
 
-### 第 3 课 `【核心必学】` 生产必备 `PRAGMA` 参数表与交互生成器
+### 第 3 课 生产必备 `PRAGMA` 参数表与交互生成器
 
 SQLite 出厂默认偏向兼容老旧环境，上线前需按部署场景刷齐 `PRAGMA`。
 
-| `PRAGMA` 指令 | 作用域 | 默认值 | 生产推荐值 | 作用说明 |
-| :--- | :--- | :--- | :--- | :--- |
-| `journal_mode` | 持久化（文件头） | `DELETE` | `WAL` | 开启读写并发并提升写入性能 |
-| `synchronous` | 连接级 | `FULL` | `NORMAL`（WAL 下） | 兼顾断电安全与高吞吐 |
-| `foreign_keys` | 连接级 | `OFF` (0) | `ON` (1) | 强制校验外键约束，防孤儿记录 |
-| `busy_timeout` | 连接级 | `0` | `5000` (ms) | 遇写锁等待排队，避免瞬抛忙错误 |
-| `temp_store` | 连接级 | `DEFAULT` | `MEMORY` | 临时表/排序优先放内存 |
-| `cache_size` | 连接级 | `-2000` (~2MB) | `-64000` (~64MB) | 负值单位 KB，增大页缓存减少磁盘读 |
-| `wal_autocheckpoint` | 连接级 | `1000` (~4MB) | `1000` | 控制 WAL 自动合并频率 |
+| `PRAGMA` 指令 | 作用域 | 默认值 | 生产推荐值；作用说明 |
+| :--- | :--- | :--- | :--- |
+| `journal_mode` | 持久化（文件头） | `DELETE` | `WAL`；开启读写并发并提升写入性能 |
+| `synchronous` | 连接级 | `FULL` | `NORMAL`（WAL 下）；兼顾断电安全与高吞吐 |
+| `foreign_keys` | 连接级 | `OFF` (0) | `ON` (1)；强制校验外键约束，防孤儿记录 |
+| `busy_timeout` | 连接级 | `0` | `5000` (ms)；遇写锁等待排队，避免瞬抛忙错误 |
+| `temp_store` | 连接级 | `DEFAULT` | `MEMORY`；临时表/排序优先放内存 |
+| `cache_size` | 连接级 | `-2000` (~2MB) | `-64000` (~64MB)；负值单位 KB，增大页缓存减少磁盘读 |
+| `wal_autocheckpoint` | 连接级 | `1000` (~4MB) | `1000`；控制 WAL 自动合并频率 |
 
-#### `synchronous` 三档安全性权衡表（WAL 模式下）
+#### 1. SQLite 与 Local-Fir（第 3 课）：操作顺序与验收点
 
-| 档位 | 进程崩溃丢数据 | 整机断电丢最新事务 | 写入性能 | 适用场景 |
-| :--- | :---: | :---: | :---: | :--- |
-| `OFF` | 不丢（靠 OS 刷盘） | **可能损坏库文件** | 极高 | 仅可随时重建的临时缓存/测试库 |
-| **`NORMAL`** | 不丢 | 极小概率回退最后一次 Checkpoint 前（不损坏库） | **高** | 绝大多数单机 Web 与桌面生产默认 |
-| `FULL` | 不丢 | 几乎不丢（每次提交 `fsync`） | 中 | 本地金融/高一致性离线账本 |
+| 档位 | 进程崩溃丢数据 | 整机断电丢最新事务 | 写入性能；适用场景 |
+| :--- | :--- | :--- | :--- |
+| `OFF` | 不丢（靠 OS 刷盘） | **可能损坏库文件** | 极高；仅可随时重建的临时缓存/测试库 |
+| **`NORMAL`** | 不丢 | 极小概率回退最后一次 Checkpoint 前（不损坏库） | **高**；绝大多数单机 Web 与桌面生产默认 |
+| `FULL` | 不丢 | 几乎不丢（每次提交 `fsync`） | 中；本地金融/高一致性离线账本 |
 
 <!-- WIDGET:sqlite_pragma_lab -->
 
@@ -132,15 +212,18 @@ PRAGMA cache_size = -64000;
 
 **连接池提醒**：使用 SQLAlchemy、Go `database/sql` 或 Node 连接池时，把**连接级** `PRAGMA` 写入 `on_connect` 初始化钩子或 DSN 参数，确保每条新连接均生效。
 
-**最小练习**：用上方生成器生成桌面客户端与单机 Web 两种场景的配置并核对作用域差异。
+**最动手任务**：用上方生成器生成桌面客户端与单机 Web 两种场景的配置并核对作用域差异。
 
 ---
 
-### 第 4 课 `【核心必学】` 外键默认关闭（`PRAGMA foreign_keys = ON;`）
+### 第 4 课 外键默认关闭（`PRAGMA foreign_keys = ON;`）
 
-为兼容历史版本，SQLite 默认不校验外键约束：即使 DDL 写了 `REFERENCES users(id)`，插入不存在的 `user_id` 仍会成功，长期产生“孤儿数据”。
+为兼容历史版本，SQLite 默认不校验外键约束：
+
+即使 DDL 写了 `REFERENCES users(id)`，插入不存在的 `user_id` 仍会成功，长期产生“孤儿数据”。
 
 **错误写法 vs 正确写法**：
+
 ```sql
 -- ✗ 错误：未开 foreign_keys 或在 BEGIN 事务内执行（事务内会被静默忽略）
 BEGIN;
@@ -169,13 +252,15 @@ PRAGMA foreign_key_check;
 | `ON DELETE CASCADE` | 连带自动删除所有子行 | 纯附属明细/缓存标签（防误删整树） |
 | `ON DELETE SET NULL` | 将子行外键置为 `NULL` | 审计日志保留但解除用户引用 |
 
-**最小练习**：在内存库测试开启前与开启后向子表插入无效外键的报错差异。
+**最动手任务**：在内存库测试开启前与开启后向子表插入无效外键的报错差异。
 
 ---
 
-### 第 5 课 `【核心必学】` `WAL` 模式解决读写互锁（`database is locked`）
+### 第 5 课 `WAL` 模式解决读写互锁（`database is locked`）
 
-默认 `DELETE` 回滚日志模式下，写操作会独占文件并阻塞全部读取。开启 **WAL** 后，新变更顺序追加写入伴生文件 `app.db-wal`，读者基于一致性快照读取主库 + 已提交 WAL 片段，实现**读写并发互不阻塞**，后台定期 Checkpoint 合并回主文件。
+默认 `DELETE` 回滚日志模式下，写操作会独占文件并阻塞全部读取。
+
+开启 **WAL** 后，新变更顺序追加写入伴生文件 `app.db-wal`，读者基于一致性快照读取主库 + 已提交 WAL 片段，实现**读写并发互不阻塞**，后台定期 Checkpoint 合并回主文件。
 
 ```sql
 PRAGMA journal_mode = WAL;
@@ -185,26 +270,31 @@ PRAGMA wal_autocheckpoint;
 PRAGMA wal_checkpoint(PASSIVE);
 ```
 
-**`-wal` 文件无限膨胀排障**：若某条**读事务长期未提交或游标未关闭**，Checkpoint 无法越过该读者使用的历史快照帧，导致 `-wal` 文件一路飙升到数 GB。解决：在应用层确保读完结果及时释放游标/提交事务，避免长周期挂着空闲 `SELECT` 事务。
+**`-wal` 文件无限膨胀排障**：若某条**读事务长期未提交或游标未关闭**，Checkpoint 无法越过该读者使用的历史快照帧，导致 `-wal` 文件一路飙升到数 GB。
+
+解决：在应用层确保读完结果及时释放游标/提交事务，避免长周期挂着空闲 `SELECT` 事务。
 
 | Checkpoint 模式 | 阻塞读写 | 行为说明 |
-| :--- | :---: | :--- |
+| :--- | :--- | :--- |
 | `PASSIVE` | 否 | 尽力合并，遇活跃读者立即停下 |
 | `FULL` | 轻微 | 等现有写者结束后推进合并 |
 | `RESTART` | 较强 | 等所有旧读者退出后从头复用 WAL |
 | `TRUNCATE` | 较强 | 合并并将 `-wal` 文件截断归零字节 |
 
-**运维红线**：开启 WAL 后同目录生成的 `app.db-wal` 与 `app.db-shm` 存放尚未合并进主库的最新已提交事务，**禁止手动删除或单独只拷贝 `app.db`**。
+**运维红线**：开启 WAL 后同目录生成的 `app.db-wal` 与 `app.db-shm` 存放尚未合并进主库的最新已提交
 
-**最小练习**：查询 `PRAGMA journal_mode;` 确认返回字符串 `wal`。
+事务，**禁止手动删除或单独只拷贝 `app.db`**。
+
+**最动手任务**：查询 `PRAGMA journal_mode;` 确认返回字符串 `wal`。
 
 ---
 
-### 第 6 课 `【核心必学】` 动态类型陷阱与 `STRICT` 强类型表
+#### 1. database is locked：常见误判与修正办法
 
 传统 SQLite 采用动态类型亲和性（Type Affinity），向 `INTEGER` 列插入 `"二十八"` 不会报错，易导致后续 `SUM`、排序和范围过滤结果失真。SQLite 3.37+ 提供表级 **`STRICT`** 关键字强制拦截错误类型。
 
 **错误写法 vs 正确写法**：
+
 ```sql
 -- ✗ 错误：未加 STRICT，且用 REAL 浮点存价格
 CREATE TABLE bad_products (id INTEGER PRIMARY KEY, price REAL, qty INTEGER);
@@ -224,23 +314,29 @@ INSERT INTO products(sku, price_cents) VALUES ('SKU-001', '99元');
 
 | 细节 | `INTEGER PRIMARY KEY` | `INTEGER PRIMARY KEY AUTOINCREMENT` |
 | :--- | :--- | :--- |
-| ID 复用 | 删除最大行后可能复用旧 ID | 额外维护 `sqlite_sequence` 表确保永不复用 |
-| 性能开销 | 更低（推荐默认） | 略高（写入需多改一次元数据表） |
+| **ID 复用** | 删除最大行后可能复用旧 ID | 额外维护 `sqlite_sequence` 表确保永不复用 |
+| **性能开销** | 更低（推荐默认） | 略高（写入需多改一次元数据表） |
 
 **`STRICT` 表约束**：仅允许 `INT`、`INTEGER`、`REAL`、`TEXT`、`BLOB`、`ANY` 六种类型名；时间统一用 `INTEGER`（Unix 秒/毫秒时间戳）或 `TEXT`（ISO-8601 字符串）。
 
-**最小练习**：创建一张含 `CHECK (amount_cents >= 0)` 的 `STRICT` 账单表并验证非法文本插入被拦截。
+**最动手任务**：创建一张含 `CHECK (amount_cents >= 0)` 的 `STRICT` 账单表并验证非法文本插入被
+
+拦截。
 
 ---
 
-### 第 7 课 `【核心必学】` `busy_timeout = 5000` 让短暂并发写排队重试
+#### 2. `busy_timeout = 5000` 让短暂并发写排队重试
 
-即使开启 WAL，同一瞬间仍仅允许一个写事务落盘。默认 `busy_timeout = 0` 时，第二位并发写者会立刻抛 `SQLITE_BUSY (database is locked)`。配置 `busy_timeout = 5000` 后，引擎自动短暂停顿重试最多 5 秒。
+即使开启 WAL，同一瞬间仍仅允许一个写事务落盘。
+
+默认 `busy_timeout = 0` 时，第二位并发写者会立刻抛 `SQLITE_BUSY (database is locked)`。
+
+配置 `busy_timeout = 5000` 后，引擎自动短暂停顿重试最多 5 秒。
 
 ```python
 import sqlite3
 
-# Python: timeout 参数（秒）与 PRAGMA busy_timeout（毫秒）双保险配置
+# SQLite 与 Local-First 实战
 conn = sqlite3.connect("app.db", timeout=5.0)
 conn.execute("PRAGMA busy_timeout = 5000;")
 ```
@@ -254,36 +350,17 @@ conn.execute("PRAGMA busy_timeout = 5000;")
 
 **阈值建议**：Web 服务一般设为 `3000–5000` ms；过大（如 `60000` ms）会长期阻塞上游 HTTP 工作线程引发雪崩。
 
-**最小练习**：说明为什么配合 `busy_timeout` 仍需在第 14 课使用 `BEGIN IMMEDIATE` 避免锁升级死锁。
+**最动手任务**：说明为什么配合 `busy_timeout` 仍需在第 14 课使用 `BEGIN IMMEDIATE` 避免锁升级死锁。
 
 ---
 
-### 第 8 课 `【核心必学】` 禁用 NFS/SMB 网络共享盘
+## 第二部分：FTS5 全文检索与 Python 实操
 
-SQLite 并发锁与 WAL `-shm` 共享内存依赖本地操作系统内核的 POSIX 文件锁与 `mmap` 一致性。将 `.db` 文件放入 NFS、SMB、EFS 或云盘同步目录（OneDrive/Dropbox/iCloud）时，缓存延迟与丢锁极易造成 **`database disk image is malformed`** 损坏。
+### 第 6 课 `FTS5` 内置全文检索（替代 `LIKE '%kw%'`）
 
-```bash
-# 确认挂载类型为本地块存储（ext4 / xfs / apfs），而非 nfs / cifs / fuse.sshfs
-df -T /var/lib/myapp/app.db
+`LIKE '%关键字%'` 无法利用 B-Tree 索引前缀，需全表扫描。
 
-# 定期轻量完整性检查，返回 ok 为正常（大库全检用 integrity_check）
-sqlite3 /var/lib/myapp/app.db "PRAGMA quick_check;"
-
-# 遭遇文件头或 B-Tree 损坏时的只读抢救导出尝试（勿覆盖原文件）
-sqlite3 damaged.db ".recover" | sqlite3 rescued.db
-```
-
-**容器部署约束**：Docker/K8s 部署 SQLite 时使用本地 SSD 或单节点独占云盘（`ReadWriteOnce`），且副本数固定 `replicas: 1`。
-
-**最小练习**：在本地环境检查 SQLite 数据库所在挂载点的文件系统类型。
-
----
-
-## 阶段二：进阶功能与 Python 实操（第 9–15 课）
-
-### 第 9 课 `【核心必学】` `FTS5` 内置全文检索（替代 `LIKE '%kw%'`）
-
-`LIKE '%关键字%'` 无法利用 B-Tree 索引前缀，需全表扫描。内置 **`FTS5`** 虚表通过倒排索引与 **BM25** 评分实现毫秒级关键词检索与高亮。
+内置 **`FTS5`** 虚表通过倒排索引与 **BM25** 评分实现毫秒级关键词检索与高亮。
 
 ```sql
 -- trigram 分词器适合中英文子串（要求搜索词 ≥ 3 个字符）
@@ -306,15 +383,23 @@ INSERT INTO notes_fts(notes_fts) VALUES('rebuild');
 INSERT INTO notes_fts(notes_fts) VALUES('integrity-check');
 ```
 
-**输入安全坑**：用户直接输入含 `-`、`*`、`:`、`"` 的查询词直接传进 `MATCH` 会触发 `fts5: syntax error`（或误解析为布尔/列过滤语法）。应先转义双引号（`"` → `""`）再整体包在双引号短语内。注意：`trigram` 对少于 3 个字符的短词（如 2 字中文“并发”）无法命中索引，短中文词检索需在应用层先做 `jieba` 分词再写入 `unicode61` 虚表，或降级配合 `LIKE`。
+**输入安全坑**：用户直接输入含 `-`、`*`、`:`、`"` 的查询词直接传进 `MATCH` 会触发 `fts5: syntax error`（或误解析为布尔/列过滤语
 
-**最小练习**：对比短中文词（如 2 字“并发”）在 `trigram` 与“外部 `jieba` 分词 + `unicode61`”两种方案下的召回差异。
+法）。
+
+应先转义双引号（`"` → `""`）再整体包在双引号短语内。
+
+注意：`trigram` 对少于 3 个字符的短词（如 2 字中文“并发”）无法命中索引，短中文词检索需在应用层先做 `jieba` 分词再写入 `unicode61` 虚表，或降级配合 `LIKE`。
+
+**最动手任务**：对比短中文词（如 2 字“并发”）在 `trigram` 与“外部 `jieba` 分词 + `unicode61`”两种方案下的召回差异。
 
 ---
 
-### 第 10 课 `【核心必学】` 原生 `JSON1`、生成列与表达式索引
+#### 1. 替代 LIKE '%kw%'：操作顺序与验收点
 
-SQLite 3.38+ 默认集成 JSON 操作符（`->` 返回带引号 JSON 片段，**`->>` 返回拆箱纯 SQL 值**）。结合虚拟生成列 + 普通索引即可避免 JSON 过滤全表扫描；配合 `json_each` 可把 JSON 数组展开为多行做关联查询：
+SQLite 3.38+ 默认集成 JSON 操作符（`->` 返回带引号 JSON 片段，**`->>` 返回拆箱纯 SQL 值**）。
+
+结合虚拟生成列 + 普通索引即可避免 JSON 过滤全表扫描；配合 `json_each` 可把 JSON 数组展开为多行做关联查询：
 
 ```sql
 CREATE TABLE events (
@@ -336,19 +421,20 @@ FROM events e, json_each(e.payload, '$.tags') j
 GROUP BY j.value;
 ```
 
-**最小练习**：用 `EXPLAIN QUERY PLAN` 校验 `WHERE user_id = 'u_42'` 命中了 `idx_events_user_id`。
+**最动手任务**：用 `EXPLAIN QUERY PLAN` 校验 `WHERE user_id = 'u_42'` 命中了 `idx_events_user_id`。
 
 ---
 
-### 第 11 课 `【核心必学】` Python `sqlite3` 安全连接模板
+### 第 7 课 Python `sqlite3` 安全连接模板
 
 **错误写法 vs 正确写法**：
+
 ```python
-# ✗ 错误 1：f-string 拼 SQL（SQL 注入）；✗ 错误 2：仅用 with conn 未 close 导致句柄泄漏
+# SQLite 与 Local-First 实战
 conn = sqlite3.connect("app.db")
 conn.execute(f"SELECT * FROM notes WHERE title = '{user_input}'")
 
-# ✓ 正确：PRAGMA + closing 自动关连接 + ? 参数化占位符 + with conn 控事务
+# SQLite 与 Local-First 实战
 from contextlib import closing
 import sqlite3
 
@@ -369,13 +455,15 @@ with closing(open_db()) as conn:
     print([dict(r) for r in rows])
 ```
 
-**易错点**：Python 标准库中 `with conn:` **仅自动提交或回滚事务，不会关闭连接文件句柄**；必须外包 `contextlib.closing(conn)` 或在 `finally` 中显式 `conn.close()`。
+**易错点**：Python 标准库中 `with conn:` **仅自动提交或回滚事务，不会关闭连接文件句柄**；必须外包 `contextlib.closing(conn)` 或在 `finally` 中显式
 
-**最小练习**：向上述模板补充按 ID 删除并校验 `cur.rowcount == 0` 返回未找到状态的逻辑。
+`conn.close()`。
+
+**最动手任务**：向上述模板补充按 ID 删除并校验 `cur.rowcount == 0` 返回未找到状态的逻辑。
 
 ---
 
-### 第 12 课 `【核心必学】` `EXPLAIN QUERY PLAN` 诊断索引命中
+### 第 8 课 `EXPLAIN QUERY PLAN` 诊断索引命中
 
 ```sql
 CREATE INDEX idx_orders_user_status ON orders(user_id, status);
@@ -395,15 +483,21 @@ SELECT id, status FROM orders WHERE user_id = 42 AND status = 'PAID';
 | `USING COVERING INDEX` | 覆盖索引，免回主表 | 最优查询路径 |
 | `USE TEMP B-TREE FOR ORDER BY` | 额外排序开销 | 将排序列按顺序并入联合索引末尾 |
 
-**常见失效写法**：`WHERE lower(email) = 'a@b.com'` 会让普通 `email` 索引退化为 `SCAN`。改为创建表达式索引 `CREATE INDEX idx_users_lower_email ON users(lower(email))` 或在列上指定 `COLLATE NOCASE`。
+**常见失效写法**：`WHERE lower(email) = 'a@b.com'` 会让普通 `email` 索引退化为 `SCAN`。
 
-**最小练习**：对比 `WHERE status = 'PAID'`（缺前导列 `user_id`）与 `WHERE user_id = 42 AND status = 'PAID'` 的查询计划差异。
+- 改为创建表达式索引 `CREATE INDEX idx_users_lower_email ON users(lower(email))` 或在列上指定 `COLLATE NOCASE`。
+
+**最动手任务**：
+
+- 对比 `WHERE status = 'PAID'`（缺前导列 `user_id`）与 `WHERE user_id = 42 AND status = 'PAID'` 的查询计划差异。
 
 ---
 
-### 第 13 课 `【核心必学】` 批量写入提速：事务批处理
+#### 1. SQLite 与 Local-Fir（第 8 课）：核心要点与使用条件
 
-默认自动提交模式下，每条 `INSERT` 均视为独立事务并触发同步确认。将多行写入包裹进**同一事务 + `executemany`**，吞吐通常提升数十至上百倍。
+默认自动提交模式下，每条 `INSERT` 均视为独立事务并触发同步确认。
+
+将多行写入包裹进**同一事务 + `executemany`**，吞吐通常提升数十至上百倍。
 
 ```python
 from contextlib import closing
@@ -428,18 +522,28 @@ def bulk_insert_logs(db_path: str, stream, batch_size: int = 5000) -> None:
     print(f"写入 {total} 行耗时: {(time.perf_counter() - t0) * 1000:.1f} ms")
 ```
 
-离线一次性导入百万行 CSV 时，还可使用 CLI 原生命令更快：`sqlite3 app.db ".mode csv" ".import data.csv logs"`（注意先建好带 `STRICT` 约束的目标表）。
+离线一次性导入百万行 CSV 时，还可使用 CLI 原生命令更快：
 
-**最小练习**：实测单条提交 1,000 行与单事务 `executemany` 提交 10,000 行的耗时差距。
+`sqlite3 app.db ".mode csv" ".import data.csv logs"`（注意先建好
+
+带
+
+`STRICT`
+
+约束的目标表）。
+
+**最动手任务**：实测单条提交 1,000 行与单事务 `executemany` 提交 10,000 行的耗时差距。
 
 ---
 
-### 第 14 课 `【核心必学】` 写事务锁短化：`BEGIN IMMEDIATE` 防升级死锁
+#### 2. 写事务锁短化：`BEGIN IMMEDIATE` 防升级死锁
 
-默认 `BEGIN`（`BEGIN DEFERRED`）在“先读后写”时尝试将读锁升级为写锁；若两个连接同时升级，SQLite 为解死锁会**忽略 `busy_timeout`**，直接向其中一方返回 `SQLITE_BUSY`。只要事务包含写操作，开头显式使用 **`BEGIN IMMEDIATE`** 先排号获取写锁。
+默认 `BEGIN`（`BEGIN DEFERRED`）在“先读后写”时尝试将读锁升级为写锁；若两个连接同时升级，SQLite 为解死锁会**忽略 `busy_timeout`**，直接向其中一方返回 `SQLITE_BUSY`。
+
+只要事务包含写操作，开头显式使用 **`BEGIN IMMEDIATE`** 先排号获取写锁。
 
 | 事务模式 | 启动时拿锁 | 是否防读升级写死锁 | 适用场景 |
-| :--- | :---: | :---: | :--- |
+| :--- | :--- | :--- | :--- |
 | `BEGIN DEFERRED`（默认） | 不拿锁 | **否** | 纯只读事务 |
 | **`BEGIN IMMEDIATE`** | 立即拿写锁（不阻塞读者） | **是** | 所有含写操作的事务（推荐默认） |
 | `BEGIN EXCLUSIVE` | 独占写+读锁 | 是 | 极少用（维护级独占操作） |
@@ -464,64 +568,45 @@ except Exception:
 
 **持锁纪律**：事务块内禁止发起 HTTP 请求、RPC 调用、大模型推理或 `sleep`，把纯计算与外部 IO 全部放在事务外完成。
 
-**最小练习**：说明使用 `UPDATE wallets SET balance_cents = balance_cents - ? WHERE id = ? AND balance_cents >= ?` 原子条件更新相比先查再改的优势。
+**最动手任务**：
+
+- 说明使用 `UPDATE wallets SET balance_cents = balance_cents - ? WHERE id = ? AND balance_cents >= ?` 原子条件更新相比先查再改的优势。
 
 ---
 
-### 第 15 课 `【核心必学】` `VACUUM` 空间回收与 `PRAGMA optimize`
+## 第三部分：备份、Local-First 与浏览器 Wasm
 
-删除大量行后，SQLite 默认将释放页放入空闲列表（Freelist）等待复用，文件体积不会立即缩小。
-
-```sql
--- 估算可回收空闲空间字节数 = freelist_count * page_size
-PRAGMA freelist_count;
-PRAGMA page_size;
-
--- 官方推荐：轻量刷新优化器统计信息（长连接定期或关闭前运行）
-PRAGMA optimize;
-
--- 低峰期重建紧缩数据库文件并回收磁盘空间
-VACUUM;
-```
-
-**容量警告**：执行 `VACUUM` 期间需要**等同当前库大小的额外可用磁盘空间**，且阻塞写入。磁盘剩余空间不足时切勿执行；新建库可在建表前预设 `PRAGMA auto_vacuum = INCREMENTAL;`，后续在业务低峰按需执行 `PRAGMA incremental_vacuum(500);` 分批回收少量空闲页，避免长时间独占阻塞。
-
-**最小练习**：查询 `PRAGMA freelist_count;` 并理解其与 `VACUUM` 触发时机的关系。
-
----
-
-## 阶段三：备份、Local-First 与浏览器 Wasm（第 16–22 课）
-
-### 第 16 课 `【核心必学】` 在线一致性热备（`.backup` / `VACUUM INTO`）
+### 第 9 课 在线一致性热备（`.backup` / `VACUUM INTO`）
 
 **错误写法 vs 正确写法**：
+
 ```bash
-# ✗ 错误：运行中直接 cp 主文件（遗漏 -wal 最新事务且可能拷出半截损坏页）
+# SQLite 与 Local-First 实战
 cp /var/lib/myapp/app.db /backup/app.db
 
-# ✓ 正确方式一：在线一致性热备
+# SQLite 与 Local-First 实战
 sqlite3 /var/lib/myapp/app.db ".backup '/backup/app-$(date +%F-%H%M).db'"
 
-# ✓ 正确方式二：热备并去碎片生成独立单文件快照（推荐）
+# SQLite 与 Local-First 实战
 sqlite3 /var/lib/myapp/app.db "VACUUM INTO '/backup/app-clean-$(date +%F-%H%M).db';"
 
-# 校验快照完整性，返回 ok 为通过（备份完立即验真，别等故障才发现坏包）
+# SQLite 与 Local-First 实战
 sqlite3 /backup/app-clean-*.db "PRAGMA integrity_check;"
 
-# 轮转清理 14 天前的旧快照
+# SQLite 与 Local-First 实战
 find /backup -name "app-clean-*.db" -mtime +14 -delete
 ```
 
-**最小练习**：说明 `VACUUM INTO` 目标文件已存在时会发生什么（报错拒绝覆盖）。
+**最动手任务**：说明 `VACUUM INTO` 目标文件已存在时会发生什么（报错拒绝覆盖）。
 
 ---
 
-### 第 17 课 `【核心必学】` `Litestream` 实时流式容灾备份至 S3/OSS/R2
+#### 1. SQLite 与 Local-Fir（第 9 课）：概念来路与适用边界
 
 开源工具 **Litestream** 作为轻量旁路守护进程（常以 `systemd` 服务托管），持续监听 WAL 文件变更并秒级异步流式复制至 S3 / Cloudflare R2 / 阿里云 OSS，使单机 SQLite 具备接近秒级 RPO（故障时最多容忍丢多久的数据） 的灾备能力。
 
 ```yaml
-# /etc/litestream.yml（凭证通过系统环境变量注入，不写入文件）
+# SQLite 与 Local-First 实战
 dbs:
   - path: /var/lib/myapp/app.db
     replicas:
@@ -533,20 +618,22 @@ dbs:
 ```
 
 ```bash
-# 灾难恢复演练命令（定期在隔离目录跑通 restore + integrity_check）
+# SQLite 与 Local-First 实战
 litestream restore -config /etc/litestream.yml -o /var/lib/myapp/restored.db /var/lib/myapp/app.db
 sqlite3 /var/lib/myapp/restored.db "PRAGMA integrity_check;"
 ```
 
-**协同约束**：使用 Litestream 时勿同时运行其他手工 `TRUNCATE` WAL 的任务；将 `LITESTREAM_ACCESS_KEY_ID` / `LITESTREAM_SECRET_ACCESS_KEY` 放在受控环境文件（权限 `600`）或云厂商 IAM 角色中，切勿提交 Git。
+**协同约束**：使用 Litestream 时勿同时运行其他手工 `TRUNCATE` WAL 的任务；
 
-**最小练习**：核对目标对象存储桶是否开启版本控制与最小写入/读取权限分离。
+- 将 `LITESTREAM_ACCESS_KEY_ID` / `LITESTREAM_SECRET_ACCESS_KEY` 放在受控环境文件（权限 `600`）或云厂商 IAM 角色中，切勿提交 Git。
+
+**最动手任务**：核对目标对象存储桶是否开启版本控制与最小写入/读取权限分离。
 
 ---
 
-### 第 18 课 `【核心必学】` SQLite + WebAssembly（OPFS）浏览器本地库
+#### 2. SQLite + WebAssembly（OPFS）浏览器本地库
 
-官方 `@sqlite.org/sqlite-wasm` 配合浏览器 **OPFS（Origin Private File System）** 可在用户端沙箱内运行完整持久化 SQLite。
+- 官方 `@sqlite.org/sqlite-wasm` 配合浏览器 **OPFS（Origin Private File System）** 可在用户端沙箱内运行完整持久化 SQLite。
 
 ```text
 [ UI 主线程 (React/Vue) ] ──postMessage({id, sql, params})──▶ [ Dedicated Web Worker ]
@@ -569,45 +656,21 @@ const rows = db.exec({ sql: 'SELECT * FROM memos', rowMode: 'object', returnValu
 console.log(rows);
 ```
 
-**部署要求**：启用 `SharedArrayBuffer` 需服务端响应头配置 `Cross-Origin-Opener-Policy: same-origin` 与 `Cross-Origin-Embedder-Policy: require-corp`（浏览器支持细节以 MDN/SQLite 官方文档为准）。同时注意同源多个浏览器标签页同时打开同一个 OPFS 文件会抢占同步句柄，应通过 Web Locks API 或共享 Worker 协调单写者。
+**部署要求**：
 
-**最小练习**：说明为何不能在浏览器 UI 主线程同步操作 OPFS 文件句柄。
+- 启用 `SharedArrayBuffer` 需服务端响应头配置 `Cross-Origin-Opener-Policy: same-origin` 与 `Cross-Origin-Embedder-Policy: require-corp`（浏览器支持细节以 MDN/SQLite 官方文档为准）。
 
----
+同时注意同源多个浏览器标签页同时打开同一个 OPFS 文件会抢占同步句柄，应通过 Web Locks API 或共享 Worker 协调单写者。
 
-### 第 19 课 `【核心必学】` Local-First 应用同步思想
-
-Local-First 架构让 UI 永远直接读写本地 SQLite，后台异步通过增量游标（Cursor / 版本号 / Lamport 时钟）与云端交换变更记录：
-
-```sql
-CREATE TABLE docs (
-  id TEXT PRIMARY KEY,              -- 客户端生成 UUIDv7/ULID，避免离线自增 ID 冲突
-  title TEXT NOT NULL,
-  updated_at INTEGER NOT NULL,      -- 毫秒时间戳或逻辑版本
-  deleted_at INTEGER DEFAULT NULL,  -- 非空为墓碑软删（同步时通知其他端删除）
-  dirty INTEGER NOT NULL DEFAULT 1  -- 1=待推送云端
-) STRICT;
-```
-
-```json
-// 最小增量 Pull/Push 协议载荷示意
-{
-  "since_cursor": "2026-12-29T08:00:00Z#42",
-  "push_changes": [
-    { "id": "01J9XYZ...", "title": "离线备忘", "updated_at": 1735468800000, "deleted_at": null }
-  ]
-}
-```
-
-**冲突策略参考**：简单笔记可采用 LWW（Last-Write-Wins，按服务端单调逻辑版本合并，避免客户端本地系统时间不准导致覆盖）或保留双份冲突副本；多人协同富文本编辑需引入 CRDT（如 Yjs / Automerge）。墓碑记录（`deleted_at IS NOT NULL`）需保留超过最大离线设备容忍期（如 90 天）后再物理清理。
-
-**最小练习**：解释为何离线多端同步不能使用物理 `DELETE`（其他离线端重新上线时无法感知该记录被删）。
+**最动手任务**：说明为何不能在浏览器 UI 主线程同步操作 OPFS 文件句柄。
 
 ---
 
-### 第 20 课 `【核心必学】` 嵌入式敏感数据透明加密（SQLCipher）
+### 第 10 课 嵌入式敏感数据透明加密（SQLCipher）
 
-默认 SQLite `.db` 为明文文件，可用 `strings app.db` 直接查看文本内容。需要本地隐私保护时采用 **SQLCipher**（按页 AES-256-CBC 加密 + HMAC 校验）。
+默认 SQLite `.db` 为明文文件，可用 `strings app.db` 直接查看文本内容。
+
+需要本地隐私保护时采用 **SQLCipher**（按页 AES-256-CBC 加密 + HMAC 校验）。
 
 ```sql
 -- 密钥须从系统 Keychain / DPAPI / Android Keystore 或口令派生获取，禁止硬编码
@@ -615,15 +678,21 @@ PRAGMA key = "x'2DD29CA851E7B56E4697B0E1F08507293D761A05CE4D1B628663F411A8086D99
 SELECT count(*) FROM sqlite_master;   -- 校验密钥是否正确（错则报 file is not a database）
 ```
 
-**安全边界提示**：SQLCipher 防护的是“静态文件被拷走/设备丢失”的离线读取风险；若运行终端已被 root 或恶意调试器注入，内存中已解密的明文数据仍可能被截获。加密会带来约 5%–15% 读写开销，且依赖带 SQLCipher 编译的驱动包。
+**安全边界提示**：SQLCipher 防护的是“静态文件被拷走/设备丢失”的离线读取风险；若运行终端已被 root 或恶意调试器注入，内存中已解密的明文数据仍可能被截获。
 
-**最小练习**：说明客户端源码硬编码 SQLCipher 密钥为何无法防逆向读取。
+加密会带来约 5%–15% 读写开销，且依赖带 SQLCipher 编译的驱动包。
+
+**最动手任务**：说明客户端源码硬编码 SQLCipher 密钥为何无法防逆向读取。
 
 ---
 
-### 第 21 课 `【核心必学】` 轻量数据库版本迁移（`PRAGMA user_version`）
+#### 1. SQLCipher：核心要点与使用条件
 
-SQLite 对 `ALTER TABLE` 的支持比 PG/MySQL 更克制（可 `ADD COLUMN` / `RENAME COLUMN`，但不能直接原地修改列类型或追加复杂约束）。文件头内置 32 位整数槽位 `PRAGMA user_version`（默认 `0`），配合事务可零依赖管理升级：
+SQLite 对 `ALTER TABLE` 的支持比 PG/MySQL 更克制（可 `ADD COLUMN` /
+
+`RENAME COLUMN`，但不能直接原地修改列类型或追加复杂约束）。
+
+文件头内置 32 位整数槽位 `PRAGMA user_version`（默认 `0`），配合事务可零依赖管理升级：
 
 ```python
 import sqlite3
@@ -648,18 +717,21 @@ def migrate(conn: sqlite3.Connection) -> None:
                 raise
 ```
 
+需重建表结构变更列约束时，按官方重建模式执行：
 
-需重建表结构变更列约束时，按官方重建模式执行：`PRAGMA foreign_keys = OFF;` → 事务内建 `notes_new` → `INSERT INTO notes_new SELECT ... FROM notes` → `DROP TABLE notes` → `ALTER TABLE notes_new RENAME TO notes` → 重建索引与触发器 → `PRAGMA foreign_key_check;` → `PRAGMA foreign_keys = ON;`。
+- `PRAGMA foreign_keys = OFF;` → 事务内建 `notes_new` → `INSERT INTO notes_new SELECT ... FROM notes` → `DROP TABLE notes` → `ALTER TABLE notes_new RENAME TO notes` → 重建索引与触发器 → `PRAGMA foreign_key_check;` → `PRAGMA foreign_keys = ON;`。
 
-注意：Python `sqlite3.executescript()` 会隐式提交挂起事务，因此生产迁移用逐条 `execute()` 包裹在显式 `BEGIN IMMEDIATE ... COMMIT` 中；升级前先 `VACUUM INTO` 备份原库。
+**注意**：Python `sqlite3.executescript()` 会隐式提交挂起事务，因此生产迁移用逐条 `execute()` 包裹在显式 `BEGIN IMMEDIATE ... COMMIT` 中
 
-**最小练习**：向 `MIGRATIONS` 追加版本 3（新增 `updated_at INTEGER` 列并建索引）。
+；升级前先 `VACUUM INTO` 备份原库。
+
+**最动手任务**：向 `MIGRATIONS` 追加版本 3（新增 `updated_at INTEGER` 列并建索引）。
 
 ---
 
-### 第 22 课 `【核心必学】` 毕业实战：SQLite + WAL + FTS5 完整增删改同步检索内核
+### 第 11 课 毕业实战：SQLite + WAL + FTS5 完整增删改同步检索内核
 
-#### Lv1｜零基础最小版（保留本节原实战）
+#### 1. SQLite 与 Local-Fir（第 11 课）：常见误判与修正办法
 
 以下原有代码、命令和验收标准继续作为 Lv1 主证据；保留原文不重复堆一套。
 
@@ -668,7 +740,7 @@ def migrate(conn: sqlite3.Connection) -> None:
 ```python
 from contextlib import closing
 import sqlite3
-# 只依赖标准库，确保本地优先应用可离线初始化与复现
+# SQLite 与 Local-First 实战
 def init_note_engine(db_path: str = "notes.db") -> sqlite3.Connection:
     conn = sqlite3.connect(db_path, timeout=5.0)
     conn.row_factory = sqlite3.Row
@@ -732,17 +804,16 @@ with closing(init_note_engine()) as conn:
     print(search_notes(conn, "VACUUM"))
 ```
 
+**最动手任务**：验证 `UPDATE` 和 `DELETE` 主表记录后，旧关键词不再出现在 `notes_fts` 检索结果中。
 
-**最小练习**：验证 `UPDATE` 和 `DELETE` 主表记录后，旧关键词不再出现在 `notes_fts` 检索结果中。
-
-##### 运行与验收补全
+#### 2. 运行与验收补全
 
 - **目标**：保留上面的 WAL、`AFTER INSERT/UPDATE/DELETE` 触发器与 FTS5 查询实现，将它作为本地笔记索引的 Lv1 内核。
 - **最低版本**：Python 3.11+、SQLite 3.43+（使用 `STRICT`、`unixepoch()` 与 FTS5 trigram）。运行 `python your_file.py` 后输入记录可检索，更新旧标题、删除主记录后旧关键词均不再命中。
 - **预期输出**：插入记录后返回含 `id/title/body/hit` 的一行字典；执行更新与删除后对应搜索结果数量归零。
 - **故意改错看坑**：仅保留 `AFTER INSERT` 而删掉两个同步触发器，更新后仍能搜到旧标题。原因是 FTS5 外部内容表不会自动同步；修法：恢复 `notes_au` 与 `notes_ad`，并用更新、删除两个回归断言验证。
 
-#### Lv2｜进阶升级（正规大厂分层结构）
+#### 3. Lv2｜进阶升级（正规一线团队分层结构）
 
 ```text
 local-first-app/
@@ -760,7 +831,7 @@ local-first-app/
 ```
 
 | 分层 | 职责 | 失败边界 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `packages/local-db/` | 单向迁移、WAL 事务与参数化仓储 | 迁移不可回退或写入未走事务即阻断 |
 | `packages/sync-engine/outbox/` | 本地变更进 outbox，按版本向量合并 | 冲突未记录或未解决不得静默覆盖 |
 | `scripts/rebuild_fts.py` | 比较权威表与 FTS 行数并重建索引 | 行数漂移不为 0 不得判定检索完整 |
@@ -801,7 +872,7 @@ with sqlite3.connect(":memory:") as db:
 fts_integrity=PASS drift=0
 ```
 
-#### Lv3｜准上线加固清单（Production Readiness Gate）
+#### 4. Lv3｜准上线加固清单（Production Readiness Gate）
 
 - [ ] **配置隔离**：数据库路径、备份目录、加密密钥与同步令牌从环境变量读取，仓库只保留 `.env.example`。
 - [ ] **可观测**：记录 `request_id`、数据库版本、WAL checkpoint、同步游标和失败重试，正文与设备标识落日志前脱敏。
@@ -810,74 +881,8 @@ fts_integrity=PASS drift=0
 - [ ] **迁移与回滚**：schema 版本单调递增，保留向下兼容读取；重建 FTS 失败可回退到旧库副本。
 - [ ] **CI 门禁**：自动测试插入/更新/删除/重建四条路径，并断言旧关键词不残留、损坏索引可发现。
 
-**可测验收**：① 对同一记录执行 20 次更新删除后，FTS 行数漂移为 0；② 强制中断写事务再启动，已提交记录完整且未提交记录可安全重放。
+**可测验收**： 对同一记录执行 20 次更新删除后，FTS 行数漂移为 0；强制中断写事务再启动，已提交记录完整且未提交记录可安全重放。
 
 简历量化表述：实现 SQLite WAL + FTS5 本地检索内核，原子同步增删改并增加完整性门禁，使 20 轮变更后的索引漂移保持 0。
 
 ---
-
-## 附录 A：避坑与常见报错排查表
-
-| 报错 / 症状 | 常见根因 | 排查与修复 |
-| :--- | :--- | :--- |
-| `database is locked` (`SQLITE_BUSY`) | 未开 WAL、缺少 `busy_timeout` 或发生 `BEGIN DEFERRED` 锁升级 | 初始化开启 WAL + `busy_timeout=5000`，写事务改 `BEGIN IMMEDIATE`，缩短持锁时间 |
-| `database disk image is malformed` | 放在 NFS/SMB 共享盘、直接 `cp` 热库或手动删了 `-wal` | 迁移至本地 SSD 盘，热备改用 `VACUUM INTO`/`.backup`，尝试 `.recover` 抢救 |
-| `FOREIGN KEY constraint failed` | 启用了外键校验但插入了不存在的父 ID 或删父未处理子行 | 检查业务写入顺序与 `ON DELETE` 策略 |
-| `cannot store TEXT value in ...` | `STRICT` 表成功拦截错误类型入库 | 修正应用层数据类型映射 |
-| `fts5: syntax error` | 未对用户输入中的 `-`/`*`/`"`/`：` 做转义 | 使用 `safe_fts_query()` 转义并包双引号 |
-| `file is not a database` | 文件损坏或 SQLCipher 密钥错误 | 确认密钥派生逻辑与文件头 |
-| `SQLITE_READONLY` | 目录或 `-wal`/`-shm` 文件权限属主错误 | 检查运行进程用户对**目录与全部伴生文件**均有读写权 |
-| `SQLITE_FULL` | 磁盘或 `/tmp`（临时排序）空间耗尽 | 清理日志/旧快照，或确认 `temp_store = MEMORY` |
-| `-wal` 文件暴涨至数 GB | 有读事务/游标长期未关闭阻塞 Checkpoint | 修复连接泄漏，按需执行 `wal_checkpoint(PASSIVE)` |
-
-### 附录：速查表与自查清单（合并）
-
-#### 附录 B：配套衔接
-- 多机并发、行锁事务与分布式副本 → [《PostgreSQL》](../postgresql-course/postgresql_complete_course.html) · [《MySQL》](../mysql-zero-to-job/MySQL零基础到精通完整教程.html)
-
-#### R3 定向补强 · sqlite-local-first-course
-
-##### 反适用边界：什么时候不要用
-SQLite 是一个主机上的嵌入式数据库，不应让多台 Web 服务器把它当共享主库挂在网络文件系统上；多人持续写入的在线服务改用客户端/服务器数据库。高并发单写和长事务会阻塞整理与其他写者，长计算、网络请求不得留在事务里。WAL 适合读写并发但会留下伴随文件，备份不能用普通复制单文件代替在线一致备份；浏览器 OPFS、移动端与服务器文件锁语义也不同，必须核对平台支持。
-
-##### 官方工具清单
-- **SQLite 官方 `sqlite3` CLI**：运行 `.schema`、参数绑定、完整性与备份命令；官方页面标注当前稳定版与支持周期。
-- **SQLite 官方 `EXPLAIN QUERY PLAN`**：确认索引是否用于排序与查找，别仅凭“有索引”猜。
-- **DB Browser for SQLite**：只读查看自有测试库、比较 schema；不把包含个人信息的生产库发给他人。
-- **框架官方迁移与测试工具**：每次升级都用旧版文件升级，核对页、日志和临时文件。
-
-##### 学习方法：把本地状态当真实数据库
-先设计一张离线笔记表和唯一键，再按“首次启动、进程被杀、磁盘满、升级失败、两个界面并发写”演练。假学习是只在内存库跑成功；应复制旧版数据库文件到新目录，从零用迁移命令升级，再查询用户数据与约束。每次写操作都声明事务边界和返回冲突，关闭连接后再重开验证。
-
-##### 闭卷自测
-<details class="qa-box">
-<summary>1. WAL 模式下能直接把三个文件逐个复制成备份吗？</summary>
-<p>不一致。使用官方在线备份函数或受控检查点流程，保证得到单一时点；恢复后执行完整性检查。</p>
-</details>
-<details class="qa-box">
-<summary>2. 为什么要启用外键并验证？</summary>
-<p>连接级开关可能默认关闭，声明本身不够。显式启用，插入孤儿行应失败；迁移时先清理。</p>
-</details>
-<details class="qa-box">
-<summary>3. 查询慢时应不应该立刻加索引？</summary>
-<p>先看计划、选择性和写放大的代价；小表顺序扫描可能更快。针对真实过滤与排序列建立最小索引并复测。</p>
-</details>
-
-### 零基础常见名词与缩写速查表
-
-| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
-| :--- | :--- | :--- |
-| **`WAL`** | Write-Ahead Logging | 预写日志：改数据前先写顺序日志，防断电丢数据 |
-| **`S3`** | Simple Storage Service | 对象存储协议标准，用来存图片、视频和备份 |
-| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
-| **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
-| **`Wasm`** | WebAssembly | 浏览器里接近原生速度运行的二进制代码格式 |
-| **`SaaS`** | Software as a Service | 软件即服务：按月/年订阅的云端软件 |
-| **`SSD`** | Solid State Drive | 固态硬盘：无机械转动部件，读写快静音，系统和软件首选装它上面 |
-| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
-| **`BM25`** | Best Matching 25 | 经典关键词相关性打分算法 |
-| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
-| **`TCP`** | Transmission Control Protocol | 可靠传输协议：先握手、丢包重传，适合网页和文件 |
-| **`RTT`** | Round-Trip Time | 往返耗时：请求从发出到收到回复的毫秒数 |
-| **`RPO`** | Recovery Point Objective | 灾备时最多允许丢多久的数据 |
-| **`P99`** | 99th Percentile Latency | 99% 的请求都比它快，专门抓最慢 1% 长尾延迟 |

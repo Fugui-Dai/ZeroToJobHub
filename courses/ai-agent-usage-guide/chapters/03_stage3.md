@@ -1,259 +1,163 @@
-## 阶段三：七大主流 AI Agent 工具逐一通关（CLI + 桌面端）
+## 第三部分：任务拆解、上下文管理、风险控制与子代理、并行协作、Skills、Hooks 及 MCP
 
-> **阅读提醒**：不需要把 7 款全装一遍！先精读你主力用的 **1～2 款**，其余当成地图速览即可。软件更新很快，凡涉及最新价格、安装包名、界面入口与模型列表，请以对应**官方最新文档为准**。
+### 第 13 课 小任务 vs 大任务怎么派活：先规划后执行（Plan Mode）
 
-### 第 9 课 Claude Code 全通关（CLI + 桌面端 + IDE 扩展）`【核心必学】`
+#### 1. Plan Mode：操作顺序与验收点
 
-**定位一句话**：Anthropic 官方的工程化 Coding Agent 标杆，终端 CLI 极其成熟，同时提供桌面端应用与 VS Code / JetBrains 扩展，适合重度代码改造、自动化与严谨审查。
+如果说阶段三是“熟悉方向盘和油门”，阶段四是**在实际项目中控制风险、稳定交付**。
 
-**1. 安装与手动配 Key（Windows PowerShell）：**
-```powershell
-# 方法 A：WinGet 安装（注意 WinGet 不会自动更新，后续用 winget upgrade Anthropic.ClaudeCode）
-winget install Anthropic.ClaudeCode
+新手最容易犯的错误是：**把一个需要 3 天的大工程塞成一句话扔给 AI，然后闭眼等奇迹发生。**
 
-# 重启终端后验证
-claude --version
+**任务分级派活法：**
 
-# 认证二选一：
-# ① 直接启动 claude 按浏览器提示登录 Anthropic 订阅账号
-# ② 手动用 API Key（按量计费）：
-$env:ANTHROPIC_API_KEY="<YOUR_KEY>"
-# 永久写入用户环境变量（需重开终端生效）：
-# [System.Environment]::SetEnvironmentVariable("ANTHROPIC_API_KEY", "<YOUR_KEY>", "User")
-```
-*(注：官方也提供原生 PowerShell 安装脚本，详见 Claude Code 官方安装文档，支持更方便的自动更新)*
-
-**2. 身份/规则文档与 `/init`：**
-- **层级顺序**：企业策略 → 全局 `~/.claude/CLAUDE.md` → 项目 `./CLAUDE.md` → 本地个人覆盖 `./CLAUDE.local.md`（后者记得放 `.gitignore`）。
-- 进入项目根目录执行 `claude`，再输入 **`/init`**，即可扫描仓库生成 `CLAUDE.md` 草稿。设置环境变量 `CLAUDE_CODE_NEW_INIT=1` 可启用交互式初始化向导（以官方文档为准）。
-
-**3. 进阶三件套（先记住名字，阶段五展开）：**
-- **Subagents（子代理）**：定义在 `.claude/agents/` 或通过 `--agents` 传入，各自拥有独立上下文窗口。
-- **Hooks（钩子）**：在 `SessionStart`、`UserPromptSubmit`、`PreToolUse`、`PostToolUse`、`Stop` 等生命周期自动跑脚本（拦截危险操作、自动格式化）。
-- **MCP**：通过项目 `.mcp.json` 或全局配置接入外部数据库/文档/工具。
-
-> ⚠️ **常见坑**：`CLAUDE.md` 是自然语言指导，**不是硬性防火墙**！真正不能违背的安全底线（例如禁止某条删除命令），要配合权限审批（`allow` / `ask` / `deny`）与 `PreToolUse` Hook 一起锁死。
-
-**5 分钟小练习**：写下 Claude Code 的项目级规则文件、本地个人覆盖文件和 MCP 配置文件分别叫什么名字。
-
----
-
-### 第 10 课 OpenAI Codex 全通关（CLI + 桌面端）`【核心必学】`
-
-**定位一句话**：OpenAI 官方终端编程 Agent，与桌面端应用共享统一配置体系，主打沙箱安全、清晰的代码审查（`/review`）和简洁的 `AGENTS.md` + `config.toml` 配置哲学。
-
-**1. 安装与手动配 Key（Windows PowerShell）：**
-```powershell
-# 确保已装 Node.js LTS
-node -v
-npm install -g @openai/codex
-codex --version
-
-# 认证方式：直接启动按账号登录，或手动设置 OPENAI_API_KEY
-$env:OPENAI_API_KEY="<YOUR_KEY>"
-
-# 启动交互界面
-cd C:\path\to\your\project
-codex
-
-# 也可以不进交互界面的单次提问
-codex "请只读分析当前目录结构，说明如何运行测试"
-```
-
-**2. 身份/规则文档与 `/init`：**
-- **全局**：`~/.codex/AGENTS.md`
-- **项目**：`./AGENTS.md`（提交到 Git）
-- 在交互界面里执行 **`/init`**，自动分析项目并生成 `AGENTS.md` 初稿。
-- **高频斜杠命令**：`/status`（看当前配置与模型）、`/permissions`（调整允许执行的命令范围）、`/model`（切换模型/推理强度）、`/review`（审查未提交改动）。
-
-**3. 核心配置文件 `~/.codex/config.toml`：**
-```toml
-# 示例：具体模型名请按你账号实际可用列表替换，以官方最新文档为准
-reasoning_effort = "medium"
-
-# 如果仓库原来用别的说明文件名，可以设 fallback 兼容
-project_doc_fallback_filenames = ["AGENTS.md", "TEAM_GUIDE.md"]
-
-# 示例：接入一个 MCP 工具
-[mcp_servers.sqlite]
-command = "uvx"
-args = ["mcp-server-sqlite", "--db-path", "./data.db"]
-```
-
-> ⚠️ **常见坑**：很多人把 `config.toml` 的缩进或引号写错（TOML 对字符串引号、数组括号很严格），导致 Codex 启动报错。改完 TOML 先检查括号成对、引号闭合，且**不要把真 API Key 硬编码进 `config.toml` 再到处复制**。
-
-**5 分钟小练习**：对比 Claude Code 和 Codex CLI，在纸上画出两者的“规则文件名 / 初始化命令 / 配置文件 / 代码审查命令”对照表。
-
----
-
-### 第 11 课 Google Antigravity 全通关（App + `agy` CLI + IDE + SDK）`【核心必学】`
-
-#### 核心内容
-
-**一句话：Google Antigravity 全通关（App + agy CLI。**
-
-**定位一句话**：AI 原生的全能开发平台，同时提供 **桌面端 App**（多会话并行 + 子代理/任务/产物侧栏）、**轻量终端 CLI（`agy`）**、**独立 IDE 及主流编辑器扩展**（VS Code/JetBrains 等）以及 **Python SDK**。
-
-**1. 启动与认证（账户登录 vs 手动配置 BYOK Key）：**
-- **常规登录**：在 App 或运行 `agy` 后按提示选择 Google 个人/Workspace 账号、企业 SSO 或 Google Cloud Pay As You Go。
-- **手动配置 API Key（BYOK）**：
-  1. 前往 Google AI Studio (`https://aistudio.google.com/`) 生成 Gemini API Key；
-  2. 打开桌面端 App → **Settings → Models & Usage（或 Settings → Models → API Keys）**，粘贴你的 Key；
-  3. **必须彻底退出并重启 App**，路由与模型列表才会在启动时重新加载。
-  4. **本地存储位置**：Windows / macOS 保存在系统安全凭证库 `antigravity.byok`；Linux 保存在仅本人可读的 `~/.config/antigravity/byok-secrets.json`。
-  5. ⚠️ **计费红线**：填了 BYOK 后，**自定义 Key 永远优先于默认套餐额度**，所有输入、输出与思考 Token 直接走 API 计费，且余额耗尽时不会自动回退套餐额度！
-
-**2. 模型家族怎么选（按官网最新权益为准）：**
-- **Hydrogen**：轻量快速，全套餐通用，适合简单检索、小改与高速执行；
-- **Carbon / Neon**：高阶推理与复杂工程模型（含 Low/Medium/High/Extra 思考级别，通常面向付费方案或 BYOK）；
-- **Orchestrator**：规划模型（如 Neon/Carbon）+ 快速执行模型（如 Hydrogen）组合协同。
-
-**3. 身份/规则文档与加载优先级：**
-- **规则位置**：项目目录 `AGENTS.md`、`GEMINI.md`、`.agents/rules/*.md`（向上逐层查找到 Git 根目录并自动去重），以及全局 `~/.gemini/config/`。
-- **体量限制**：单规则文件上限 **24 KB**；常驻规则共享 **20,000 Token** 预算（超出会被降级为路径指针按需读取）。
-- **CLI 配置文件**：`~/.gemini/antigravity-cli/settings.json`。
-- **完整自定义体系**：Skills（`.agents/skills/<name>/SKILL.md` 按需加载）、Plugins、Hooks（`hooks.json`）、MCP（`mcp_config.json`）。
-
-**4. 核心斜杠命令速查：**
-- `/init`：初始化项目结构/规则上下文；
-- `/plan`：只调研写方案，等你确认后再动代码；
-- `/compact`：压缩长对话上下文、释放 Token；
-- `/learn`：把刚才纠正过的坑沉淀成可复用规则/Skill；
-- `/teamwork`：大工程多代理协作流水线（可用性取决于方案）；
-#### 核查与边界
-
-- `/usage`（CLI 查看额度） / `/help`（看全部可用命令） / `/exit`（或连按两次 `Ctrl+D` 退出 CLI）。
-
-> ⚠️ **新手高频误区**：Antigravity 的 App 右上角/设置里有 **工具执行策略**（`always-proceed` / `request-review` / `strict` / `proceed-in-sandbox`）与 **非工作区文件访问策略**。刚上手建议保持需要审阅或沙箱模式，**绝不要一上来把所有权限全改成直接放行**。
-
-**5 分钟小练习**：检查本项目的 `AGENTS.md` 大小是否远低于 24 KB，并确认你已分清“个人套餐 `/usage` 额度”与“手动 BYOK Key 账单”的区别。
-
----
-
-### 第 12 课 Cursor 全通关（IDE + CLI + Background Agent）`【核心必学】`
-
-**定位一句话**：把 AI 深度长进 VS Code 手感里的主力 IDE，Tab 补全、多文件编辑、内联修改、CLI 与后台代理一体化，最适合“喜欢亲眼看着代码边写边改”的开发者。
-
-**1. 规则文档升级：从 `.cursorrules` 到 `.cursor/rules/*.mdc`**
-旧版根目录单个 `.cursorrules` 文件已被结构化目录 `.cursor/rules/*.mdc` 取代。每个 `.mdc` 文件头部带一段 YAML 元数据，控制**什么时候把这条规则喂给 AI**：
-
-```markdown
----
-description: 接口层必须做参数校验
-globs: "src/api/**/*.ts"
-alwaysApply: false
----
-# API 规范
-- 每个接口必须用校验库验证请求体，禁止手写裸 if 糊弄。
-- 错误响应保持统一 JSON 结构。
-```
-
-**4 种触发模式（节省 Token）：**
-1. **Always Apply**（`alwaysApply: true`）：每次对话必带，只放最核心的 3～5 条全局铁律；
-2. **Apply Intelligently**：由 AI 根据 `description` 判断当前任务是否需要读取；
-3. **Apply to Specific Files**：按 `globs` 文件通配符自动生效（如只改 `src/api/**` 时加载）；
-4. **Apply Manually**：需要时你在输入框手动 `@rule-name` 召唤。
-
-**2. 子代理与后台代理（Background Agents）：**
-- **`.cursor/agents/`**：把独立且喧闹的任务（如全库搜索、跑大测试套、只读审计）拆给隔离上下文的子代理，只把精炼结论带回主对话；
-- **CLI 与后台执行**：耗时较长的多文件重构或排障可挂到后台异步跑，主窗口继续干别的，避免打断思路。
-
-> ⚠️ **常见坑**：把 10 个 `.mdc` 全勾选成 `Always Apply`！这会让每次提问都背着沉重的包袱。正确做法：**全局只留 1～2 份极短 Always Apply，其余全用 `globs` 或 `description` 按需触发！**
-
-**5 分钟小练习**：写一段 `.cursor/rules/offline-web.mdc` 示例，让它“仅在编辑 `**/*.html` 文件时自动提醒禁止引入外部 CDN”。
-
----
-
-### 第 13 课 DeepSeek Harness（`dsh` CLI + Web UI）入门等 2 个连续主题
-
-#### 1. DeepSeek Harness（`dsh` CLI + Web UI）入门
-
-**定位一句话**：DeepSeek AI 开源的、**“一切皆插件”的模型无关 Agent 框架与编码工作台**（命令行工具叫 `dsh`），基于 Cordis 插件架构，既能配 DeepSeek 模型，也能接其他厂商或本地 OpenAI 兼容端点。
-
-**1. 两种最快上手方式：**
-```powershell
-# 方式 A：免克隆源码，直接用 npx 一键启动本地 Web UI（需先装 Node.js）
-npx @deepseek-ai/dsh web
-# 默认监听 http://127.0.0.1:3080（以仓库最新 README 为准）
-
-# 方式 B：想自己改插件 / 二次开发时克隆源码
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
-pnpm install
-pnpm run build
-pnpm dsh web
-```
-
-**2. 核心使用心法：**
-- **手动配置 Key**：打开本地 `http://127.0.0.1:3080` 设置界面，填入你的 DeepSeek API Key 或兼容端点 Key；界面通常直接展示 Prompt 追踪、Token 统计与**缓存命中率**（对控账单特别友好）。
-- **“一切皆插件”的意义**：工具、模型适配器、UI、权限策略、Skill 循环都可以像乐高积木一样替换。如果你是 JS/TS 开发者，还能用 TypeScript 自己注册自定义插件。
-- **跨工具互操作**：可结合 MCP 服务器与 Agent Client Protocol（ACP）联动其他开发工具。
-
-> ⚠️ **防踩坑**：启动本地 Web UI 后请保持绑定在 `127.0.0.1`（仅本机访问），**不要对外网暴露未加鉴权的本地 Agent 端口**，否则别人可能借你的浏览器面板跑命令、烧你的 API Key。
-
-**5 分钟小练习**：解释“模型无关（Model-Agnostic）”是什么意思——它为什么对你长期不被一家厂商绑死很重要？
-
----
-
-#### 2. Hermes Agent（NousResearch CLI + Gateway）入门
-
-**定位一句话**：Nous Research 开源（MIT 协议）的**常驻自进化 CLI Agent**，最大亮点是**跨会话持久记忆 + 把成功流程沉淀成 Skill + 多平台消息网关**（能接到 Telegram / Discord / Slack / WhatsApp 等）。
-
-**1. 安装与初始化：**
-> ⚠️ **Windows 用户注意**：官方一键安装脚本面向 **Linux / macOS / WSL2**。如果你是 Windows，建议先在 **WSL2（Ubuntu）** 终端里运行：
-```bash
-# 1. 官方脚本安装（自动准备 Python / uv 等依赖，无需 sudo）
-curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash
-
-# 2. 交互式向导配置模型后端与 API Key（支持 Nous Portal / OpenRouter / 本地 Ollama 等）
-hermes setup
-
-# 3. 以后想换模型
-hermes model
-
-# 4. 启动交互 CLI
-hermes
-
-# 5. （可选）接入 Telegram / Discord 等消息网关
-hermes gateway setup
-hermes gateway
-```
-
-**2. 长期记忆与学习闭环：**
-- 通过 **`MEMORY.md`** 和 **`USER.md`** 记住你的偏好和长期背景；
-- 当某套工作流跑通后，它可以把经验沉淀成可复用 Skill，越用越顺手；
-- 可接本地 `Ollama` / `llama.cpp` 模型实现高隐私离线实验（前提是电脑显存/内存够用）。
-
-> ⚠️ **安全红线**：如果把 `hermes gateway` 接到 Telegram/Discord，务必只放行**你自己的白名单账号 ID**！绝不要把能跑本地终端命令的 Agent 放进陌生人大群并开放所有人调用。
-
-**5 分钟小练习**：对比“每次从零开的临时编程会话（如普通单次任务）”和“带 `MEMORY.md` 的常驻个人助手（如 Hermes）”，分别列出 1 个最适合的场景和 1 个隐私注意点。
-
----
-
-### 第 14 课 Grok Build（CLI + 桌面端）与其他主流工具地图`【看方向选学】`
-
-**1. Grok Build（xAI 生态：桌面端 + `grok` CLI）**
-- **获取 API Key**：登录官方 `https://console.x.ai/` → 进入 **API Keys** → 点击创建并立即复制（**通常只显示一次**），按需查看 Billing 额度。
-- **手动配置环境变量**：
-```powershell
-# Windows PowerShell 临时设置
-$env:XAI_API_KEY="<YOUR_KEY>"
-```
-- **BYOK 多模型支持**：Grok Build 桌面端和 CLI 支持在设置或配置文件（如 `config.toml`）中接入其他厂商 Key（具体配置键以官方最新文档为准）。
-
-**2. 一张选型地图：还要认识哪些常见伙伴？**
-
-| 工具 / 项目 | 定位特点 | 什么时候值得顺手了解 |
+| 任务规模 | 典型例子 | 正确派活方式 |
 | :--- | :--- | :--- |
-| **Claude Code** | 工程化强、CLI/Hooks/Subagents 生态成熟 | 重度代码重构与自动化主战 |
-| **OpenAI Codex** | 沙箱扎实、`AGENTS.md` + `config.toml` 清晰 | 稳定协作、代码 `/review` |
-| **Google Antigravity** | App + `agy` + IDE + SDK + 浏览器自动化一体化 | 零基础全能指挥室、多任务并行 |
-| **Cursor** | IDE 手感最好、`.cursor/rules/*.mdc` 精细 | 喜欢边看编辑器边微调代码 |
-| **DeepSeek Harness (`dsh`)** | 开源插件化、模型无关、Web UI + 缓存观测 | 低成本实验、自定义 TS 插件 |
-| **Hermes Agent** | 开源常驻、跨会话记忆、多消息网关 | 打造个人长期自动化管家 |
-| **Grok Build** | xAI 原生桌面端 + CLI、支持 BYOK | 体验 xAI 模型与多 Key 路由 |
-| **其他常见开源/商业同伴** | Gemini CLI、OpenCode、Aider、Cline / Roo Code、Windsurf | 对比替代方案、了解行业生态 |
+| **小活（1～2 个文件，&lt;10 分钟）** | 修一个错别字、给某按钮加个悬浮提示、写个 20 行小工具函数 | 一句四要素提示词直接执行，改完看 `git diff` |
+| **中活（3～8 个文件，跨前后端/样式）** | 拆分类目、加一个本地搜索筛选器、给接口加参数校验 | **先切 `/plan`（规划模式）** → 你审查修改列表与风险 → 拍板后分步实施 + 跑测试 |
+| **大活（新模块 / 大重构 / 多课程）** | 从零搭建带鉴权的博客、迁移框架、重写整套教材 | 先做**需求澄清** → 写 `PLAN.md` 拆成 3～6 个里程碑 → **每完成一个里程碑验收并 `git commit` 一次** |
 
-> ⚠️ **反焦虑提醒**：工具每个月都在出新款，**但底层能力永远不变**——能写清楚需求、管住上下文、守住 Key 与权限、用测试和 `git diff` 验货的人，换哪款工具都是高手；反之换 10 款也是盲目抽卡。
+**为什么先用 `/plan`（规划模式）更省 Token 且更稳？**
+在 Antigravity、Claude Code、Cursor 等工具里，规划阶段 Agent **只读不写**，它会先摸清依赖关系、找出隐藏引用、给你一份清单。
+你可以在它还没动任何一个字节前砍掉过度设计。
 
-**5 分钟小练习**：在上面 7 款主流工具中，给自己圈定 **1 款主力 + 1 款备用（最好是开源/模型无关）**，并写一句选择理由。
+> ⚠️ **常见死胡同**：计划还没确认就急着说“帮我全做了，别问我”。等它改坏 18 个文件，你排查错误的时间远远大于当初花 1 分钟看计划的时间。
+
+**5 分钟小练习**：把“给我做一个个人学习进度追踪网站”拆成 4 个可单独验收的里程碑（每个都能运行、都能测试）。
+
+---
+
+#### 2. 上下文腐烂与长对话急救：何时 `/compact`、何时开新会话
+
+**大白话现象**：
+
+同一个对话聊了 40 轮以后，你明明在第 2 轮说过“不要改 `scratch/`”，它到第 38 轮却开始变笨、答非所问、速度变慢、账单暴涨。这就叫 **上下文腐烂（Context Rot）**。
+
+这就叫 **上下文腐烂（Context Rot）**。
+
+**三条铁律帮你保持“办公桌永远干净”：**
+1. **一个主题一个会话**：修完登录 Bug 准备做导出 CSV 了？**果断新开会话！** 不要在一个窗口里从盘古开天地聊到宇宙尽头。
+2. **上下文到 60%～70% 或阶段刚收尾时用 `/compact`**：压缩命令会把冗长的中间报错和文件读入记录浓缩成要点摘要，保留关键决策，腾出窗口空间。
+3. **写一张“交接便利贴”开新窗口**：如果会话太乱，连压缩都不够稳，让 AI 先吐一段 15 行的交接摘要（已完成什么 / 改了哪些文件 / 还有哪些未验证 / 下一步做什么），然后贴进全新会话接着干！
+
+**可以直接复制的“交接摘要咒语”：**
+
+```text
+这个对话太长了，请先不要继续改代码，给我输出一段不超过 20 行的交接摘要：
+1. 当前目标与硬性约束
+2. 已修改文件和验证结果
+3. 尚未完成或失败的点
+4. 下一轮新会话的第一步应该做什么
+
+```
+
+> ⚠️ **防坑提醒**：`/compact` 不是无损魔法！每次压缩都可能丢掉某个很细的报错行或微小的口头约定。所以**最重要的项目规矩永远写进 `AGENTS.md` / `CLAUDE.md`，而不是只靠口头聊！**
+
+**5 分钟小练习**：
+
+回想一次你觉得“AI 越聊越傻”的经历，判断它是因为任务太大、对话太长，还是规则只口头说了一次没落盘。
+
+---
+
+### 第 14 课 权限、审批与终端沙箱与遇到报错与死循环怎么破
+
+#### 1. AI Agent 与 AI 编程工具（第 14 课）：操作顺序与验收点
+
+Coding Agent 能直接在你电脑上跑终端命令、读写文件、甚至访问网络。这既是它强大的原因，也是它最大的风险源。
+
+**理解三档核心开关（主流工具通用逻辑）：**
+- **`allow`（自动放行）**：适合绝对安全的只读操作（如 `git status`、`ls`、跑本地单元测试）。
+- **`ask`（弹窗/询问审批，新手默认推荐）**：改关键文件、装新依赖、删除文件、联网请求时，必须等你点头。
+- **`deny`（强制禁止）**：例如禁止读取 `.env` / `~/.ssh/`、禁止 `rm -rf` 或强推 `git push --force`。
+
+**什么是终端沙箱（Terminal Sandbox）？**
+- **生活类比**：让实习生在**玻璃房实验室**里做实验，里面只有本项目要用的器材，他就算不小心打翻烧杯，也波及不到你家客厅（系统盘、桌面照片、浏览器保存的密码和其他项目）。
+- Antigravity、Codex CLI、Claude Code 等现代工具都提供不同程度的沙箱模式或**非工作区文件访问限制**。
+
+**零基础安全起步建议：**
+1. 把 Agent 的工作目录**精准开在具体项目文件夹**，不要开在 `C:\` 或 `User` 主目录；
+2. 审批策略先用 `request-review` / `proceed-in-sandbox`，看清它准备跑什么命令再按确认；
+3. 看到这些危险关键字时**立刻按拒绝**：`rm -rf`、`Remove-Item -Recurse -Force`（先确认路径）、`git reset --hard`、`git push -f`、`curl ... | sh`、修改系统防火墙/注册表、上传本地文件到陌生域名。
+
+> ⚠️ **警惕“为了图省事全程点 Yes”**：连着点了 10 次批准后，大脑会进入机械模式，第 11 次就算里面混着“清空某个文件夹”你可能也会手滑点下去。用白名单放行安全只读命令，把你的注意力留给真正危险的写/删/联网操作！
+
+**5 分钟小练习**：列出 3 条你愿意加入“安全自动放行”的只读命令，以及 3 条“必须人工二次确认”的危险操作。
+
+---
+
+#### 2. 验收 AI 输出的铁律：读 `git diff`、跑测试、查幻觉
+
+**核心金句：AI 汇报说“全部完成、完美无误”，不代表真的完成了！** 唯一能证明完成的是**独立、可复现的证据**。
+
+**4 步交卷验收清单（每次必过）：**
+1. **看改动范围（`git status` + `git diff`）**：有没有顺手改了我没让动的配置文件？有没有悄悄删掉某段校验逻辑或注释？
+2. **真跑一遍（构建 / 语法 / 测试）**：
+   - JS 跑 `node --check` 或 `npm test`；
+   - Python 跑 `python -m py_compile` 或 `pytest`；
+   - 网页**真在浏览器里点一遍、切深浅色、看控制台有没有红字报错**。
+3. **抓“三种典型 AI 幻觉”**：
+   - **假 API**： 编造了一个根本不存在的函数名、库选项或 CLI flag；
+   - **假参数**： 编造了一个根本不存在的函数名、库选项或 CLI flag；
+   - **假测试通过**：为了“让测试变绿”，悄悄把断言改弱、或者写死了固定返回值；
+   - **静默吞错**：塞一个空 `try { ... } catch (e) {}` 把报错吃掉假装没事。
+4. **追问证据**：习惯多问一句：“请贴出你刚才实际运行的检查命令和原始输出摘要，以及还有哪些没测到的边界？”
+
+> ⚠️ **切忌“看懂了个大概就说挺好”**：在你不熟悉的领域，AI 写得越像教科书、排版越漂亮，越容易掩盖一个小而致命的逻辑错误。**运行起来验证，比肉眼赞叹可靠十倍！**
+
+**5 分钟小练习**：
+
+在任意一个有 Git 的小项目里，练一遍 `git status` 和 `git diff --stat`，看看怎么在 3 秒内扫清“这次改了哪些文件、加减了几行”。
+
+---
+
+<hr class="ztjh-merge-sep" />
+
+**衔接：遇到报错与死循环怎么破：三轮止损法与 Git 回滚**
+
+#### 3. 遇到报错与死循环怎么破：三轮止损法与 Git 回滚
+
+所有用过 AI Agent 的人都会遇到这一幕：
+
+AI 修 Bug A 引发了 Bug B，修 Bug B 又变回 Bug A，来回兜了 8 圈，账单蹭蹭涨，人快气炸了。
+
+**教授级“三轮止损协议”：**
+- **第 1 轮**：让它基于完整报错和最小复现代码找根因（不要直接喊“快修好！”）。
+- **第 2 轮**：如果还是失败，要求它**暂停改代码**，只做“加日志 / 查状态 / 列 3 个最可能的假设”，用命令逐个证伪。
+- **第 3 轮还不行 → 立刻叫停！** 执行 3 件事：
+  1. 用 `git status` / `git diff`（必要时 `git restore`）清掉刚才胡乱打补丁的脏改动；
+  2. **新开一个干净会话**（旧会话里满屏失败尝试会让它越陷越深）；
+  3. **换个角度喂信息**：只给“干净原始代码 + 报错 + 我们已试过且无效的 2 个方案”，或者换更强的推理模型 / 另一个工具交叉排查。
+
+**最小复现（MRE）是什么？**
+**生活类比**：修车厂师傅不想听你聊昨晚路上堵车，只想亲眼听见“踩到 60 码底盘就响”。
+
+把 500 行代码缩成能触发同一个报错的 20 行，问题往往 10 秒就水落石出。
+
+> ⚠️ **情绪止损**：当你发现自己开始在输入框里敲“怎么又错了你到底行不行”，**先暂停输入**。骂 AI 不会提高它智商，只会把没用的情绪 Token 塞满窗口。冷静贴证据、开新窗口、拆小问题才是正解。
+
+**5 分钟小练习**：记住并默写“三轮止损法”的 3 个动作：清脏改动 → 开新会话 → 带已排除方案重问。
+
+---
+
+#### 4. AI 账单与额度管理：免费、订阅与 BYOK 混用策略
+
+会省钱，才能放开手脚长期练。理解 AI 计费只有 **4 个抓手**：
+
+1. **分清 3 种计费池**：
+   - **免费/基础额度**：用来做日常概念问答、小脚本练习、先试水；
+   - **月付订阅套餐**（个人 Pro / Plus / Ultra 等）：高频干活通常比裸刷 API 更划算，但注意有时间窗口限额；
+   - **API Key 按量计费（BYOK）**：适合批处理、突破单次限额或接开源工具（如 `dsh` / Hermes），务必在后台设月预算上限。
+2. **模型分层使用（别杀鸡用牛刀）**：
+   - 改错别字、查文件、写简单正则 → 用**轻量快模型**（如 Hydrogen / Fast 档）；
+   - 复杂架构规划、顽固 Bug 根因、安全审查 → 才切**高阶推理模型**（High / Extra 思考档）。
+3. **保护“提示词缓存（Prompt Caching）”**：
+   - 固定不变的规则放开头，变动内容放后面；别每轮都去改 `AGENTS.md` 第一行，否则缓存失效重复计费。
+4. **砍掉无效消耗**：
+   - 及时关掉当前用不上的 MCP 服务器（它们的工具描述每一轮都占 Token）；
+   - 及时 `/compact` 或开新会话；
+   - 别开无意义的多子代理狂扫无关大目录（如 `node_modules/`、`dist/`、`target/`）。
+
+> ⚠️ **费用风险**：最大的费用风险不是单次贵请求，而是**把脚本或后台 Agent 放进无限重试死循环跑了一整夜**，以及 **启用了 BYOK 却忘了设硬上限**。
+
+**5 分钟小练习**：
+
+盘点你目前拥有的免费额度 / 订阅 / API 账户，写出自己的“轻量任务用谁 + 重度任务用谁 + 应急备用用谁”组合。

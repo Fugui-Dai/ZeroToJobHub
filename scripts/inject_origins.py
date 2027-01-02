@@ -33,33 +33,86 @@ MAIN_RE = re.compile(r"(<main\b[^>]*>)", re.I)
 SCRIPT_STYLE_RE = re.compile(r"<(script|style)\b[^>]*>.*?</\1>", re.S | re.I)
 
 
+_ORIGIN_FULL_RE = re.compile(
+    r"([A-Za-z0-9+.#/\-]{2,20})\s*全称\s*([A-Za-z][A-Za-z0-9 ,\-/.&+]{2,60}?)(（[^）]{2,24}）)?(?=[，。；,]|$)"
+)
+_ORIGIN_LEAD_RE = re.compile(
+    r"^([A-Za-z][A-Za-z0-9+.#/\-]{1,18})(?=\s*(?:是|由|源自|诞生|起源|最早|于\s*\d{4}|（))"
+)
+
+
+def _format_origin_lead(text: str) -> str:
+    escaped = html.escape(text)
+
+    def _repl_full(m: re.Match[str]) -> str:
+        zh = f"（<strong>{m.group(3)[1:-1]}</strong>）" if m.group(3) else ""
+        return f"<strong>{m.group(1)}</strong> 全称 <strong>{m.group(2).strip()}</strong>{zh}"
+
+    out, n = _ORIGIN_FULL_RE.subn(_repl_full, escaped)
+    if n == 0:
+        out, _ = _ORIGIN_LEAD_RE.subn(r"<strong>\1</strong>", escaped, count=1)
+    return out
+
+
+def _format_inline(text: str) -> str:
+    escaped = html.escape(text)
+    escaped = re.sub(r"`([^`]+)`", r"<code>\1</code>", escaped)
+    escaped = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", escaped)
+    return escaped
+
+
+def _render_box_body(val: str | list[str]) -> str:
+    if isinstance(val, list):
+        items = "".join(f"<li>{_format_inline(item)}</li>" for item in val if str(item).strip())
+        return f'<ul class="ztjh-origin-list">{items}</ul>'
+    return f"<p>{_format_inline(val)}</p>"
+
+
 def build_block(entry: dict) -> str:
     era = html.escape(entry["era"])
-    origin = html.escape(entry["origin"])
+    origin = _format_origin_lead(entry["origin"])
     why = html.escape(entry["why"])
-    ver_why = html.escape(entry.get("version_why", "").strip())
-    diff_prev = html.escape(entry.get("diff_vs_prev", "").strip())
+    ver_raw = entry.get("version_why", "")
+    diff_raw = entry.get("diff_vs_prev", "")
+    ver_has = bool(ver_raw if isinstance(ver_raw, list) else str(ver_raw).strip())
+    diff_has = bool(diff_raw if isinstance(diff_raw, list) else str(diff_raw).strip())
     evs = "".join(
         f'<li><span class="ztjh-origin-yr">{html.escape(ev["year"])}</span>'
         f'<span class="ztjh-origin-ev">{html.escape(ev["text"])}</span></li>'
         for ev in entry["events"]
     )
     extra = ""
-    if ver_why:
-        extra += f'    <p class="ztjh-origin-ver"><strong>为什么叫这个名字 / 版本号：</strong>{ver_why}</p>\n'
-    if diff_prev:
-        extra += f'    <p class="ztjh-origin-diff"><strong>和前代 / 易混概念的区别：</strong>{diff_prev}</p>\n'
+    if ver_has or diff_has:
+        cards = []
+        if ver_has:
+            cards.append(
+                '      <div class="ztjh-origin-box ztjh-origin-ver">'
+                '<span class="ztjh-origin-tag">命名与版本</span>'
+                f'{_render_box_body(ver_raw)}</div>'
+            )
+        if diff_has:
+            cards.append(
+                '      <div class="ztjh-origin-box ztjh-origin-diff">'
+                '<span class="ztjh-origin-tag">与前代的区别</span>'
+                f'{_render_box_body(diff_raw)}</div>'
+            )
+        extra = '    <div class="ztjh-origin-grid">\n' + "\n".join(cards) + "\n    </div>\n"
+    why_html = (
+        f'    <p class="ztjh-origin-why"><span class="ztjh-origin-why-tag">为什么值得学</span><span>{why}</span></p>\n'
+        if why
+        else ""
+    )
     return (
         f"{MARKER_START}\n"
-        f'<details class="ztjh-origin-card" open>\n'
-        f'  <summary><span>由来与历史 · 命名与版本演进</span><span class="ztjh-origin-era">{era}</span></summary>\n'
+        f'<section class="ztjh-origin-card" aria-label="介绍">\n'
+        f'  <div class="ztjh-origin-head"><span>介绍</span><span class="ztjh-origin-era">{era}</span></div>\n'
         f'  <div class="ztjh-origin-body">\n'
         f'    <p class="ztjh-origin-lead">{origin}</p>\n'
-        f"{extra}"
         f'    <ol class="ztjh-origin-tl">{evs}</ol>\n'
-        f'    <p class="ztjh-origin-why"><strong>为什么今天依然值得学：</strong>{why}</p>\n'
+        f"{extra}"
+        f"{why_html}"
         f'  </div>\n'
-        f'</details>\n'
+        f'</section>\n'
         f"{MARKER_END}"
     )
 
@@ -87,13 +140,13 @@ def find_prereq_end(s: str, prot: list[tuple[int, int]]) -> int:
 def inject_html(raw: str, block: str) -> str:
     cleaned = BLOCK_RE.sub("", raw)
     prot = _protected_ranges(cleaned)
-    pos = find_prereq_end(cleaned, prot)
-    if pos != -1:
-        return cleaned[:pos] + "\n" + block + "\n" + cleaned[pos:]
     for m in H1_RE.finditer(cleaned):
         if not _in_ranges(m.start(), prot):
             p = m.end()
             return cleaned[:p] + "\n" + block + "\n" + cleaned[p:]
+    pos = find_prereq_end(cleaned, prot)
+    if pos != -1:
+        return cleaned[:pos] + "\n" + block + "\n" + cleaned[pos:]
     for m in MAIN_RE.finditer(cleaned):
         if not _in_ranges(m.start(), prot):
             p = m.end()

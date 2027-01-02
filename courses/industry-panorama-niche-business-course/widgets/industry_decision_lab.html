@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>行业条件筛选、三档算账与防骗自检实验室</title>
+<style>
+#industry-decision-lab {
+  --idl-bg: #f8fafc;
+  --idl-panel: #ffffff;
+  --idl-panel-2: #f1f5f9;
+  --idl-text: #0f172a;
+  --idl-muted: #475569;
+  --idl-border: #cbd5e1;
+  --idl-accent: #b45309;
+  --idl-accent-soft: #fef3c7;
+  --idl-blue: #0f766e;
+  --idl-blue-soft: #ccfbf1;
+  --idl-green: #166534;
+  --idl-green-bg: #dcfce7;
+  --idl-yellow: #854d0e;
+  --idl-yellow-bg: #fef9c3;
+  --idl-red: #991b1b;
+  --idl-red-bg: #fee2e2;
+  display: block;
+  width: 100%;
+  max-width: 1120px;
+  min-width: 0;
+  margin: 0 auto;
+  color: #0f172a;
+  background: var(--idl-bg);
+  border: 1px solid var(--idl-border);
+  border-radius: 18px;
+  overflow: hidden;
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+  line-height: 1.65;
+}
+#industry-decision-lab *,
+#industry-decision-lab *::before,
+#industry-decision-lab *::after {
+  box-sizing: border-box;
+}
+html[data-theme="dark"] #industry-decision-lab,
+html[data-theme-resolved="dark"] #industry-decision-lab {
+  --idl-bg: #0b1220;
+  --idl-panel: #111827;
+  --idl-panel-2: #172033;
+  --idl-text: #e5edf7;
+  --idl-muted: #b6c2d4;
+  --idl-border: #3b4a61;
+  --idl-accent: #fbbf24;
+  --idl-accent-soft: #3b2a12;
+  --idl-blue: #5eead4;
+  --idl-blue-soft: #12313a;
+  --idl-green: #86efac;
+  --idl-green-bg: #12351f;
+  --idl-yellow: #fde68a;
+  --idl-yellow-bg: #3b2f0c;
+  --idl-red: #fca5a5;
+  --idl-red-bg: #3f1515;
+  color: #e5edf7;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) #industry-decision-lab {
+    --idl-bg: #0b1220;
+    --idl-panel: #111827;
+    --idl-panel-2: #172033;
+    --idl-text: #e5edf7;
+    --idl-muted: #b6c2d4;
+    --idl-border: #3b4a61;
+    --idl-accent: #fbbf24;
+    --idl-accent-soft: #3b2a12;
+    --idl-blue: #5eead4;
+    --idl-blue-soft: #12313a;
+    --idl-green: #86efac;
+    --idl-green-bg: #12351f;
+    --idl-yellow: #fde68a;
+    --idl-yellow-bg: #3b2f0c;
+    --idl-red: #fca5a5;
+    --idl-red-bg: #3f1515;
+    color: #e5edf7;
+  }
+}
+#industry-decision-lab .idl-top {
+  padding: 18px 20px;
+  color: #0f172a;
+  background: linear-gradient(135deg, #fff7ed 0%, var(--idl-accent-soft) 100%);
+  border-bottom: 1px solid var(--idl-border);
+}
+html[data-theme="dark"] #industry-decision-lab .idl-top,
+html[data-theme-resolved="dark"] #industry-decision-lab .idl-top {
+  color: #f8fafc;
+  background: linear-gradient(135deg, #2a1b0b 0%, #1f2937 100%);
+}
+#industry-decision-lab .idl-title {
+  margin: 0 0 4px;
+  font-size: clamp(18px, 2.6vw, 24px);
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+#industry-decision-lab .idl-sub {
+  margin: 0;
+  color: #334155;
+  font-size: 14px;
+}
+html[data-theme="dark"] #industry-decision-lab .idl-sub,
+html[data-theme-resolved="dark"] #industry-decision-lab .idl-sub {
+  color: #cbd5e1;
+}
+#industry-decision-lab .idl-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--idl-panel);
+  border-bottom: 1px solid var(--idl-border);
+}
+#industry-decision-lab .idl-tab {
+  min-width: 0;
+  flex: 1 1 190px;
+  padding: 9px 12px;
+  color: var(--idl-text);
+  background: var(--idl-panel-2);
+  border: 1px solid var(--idl-border);
+  border-radius: 10px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+#industry-decision-lab .idl-tab[aria-selected="true"] {
+  color: #0f172a;
+  background: var(--idl-accent-soft);
+  border-color: var(--idl-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--idl-accent) 20%, transparent);
+}
+html[data-theme="dark"] #industry-decision-lab .idl-tab[aria-selected="true"],
+html[data-theme-resolved="dark"] #industry-decision-lab .idl-tab[aria-selected="true"] {
+  color: #fff7ed;
+}
+#industry-decision-lab .idl-panel {
+  padding: 16px;
+  background: var(--idl-bg);
+}
+#industry-decision-lab .idl-panel[hidden] {
+  display: none;
+}
+#industry-decision-lab .idl-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+#industry-decision-lab .idl-field {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  padding: 10px;
+  color: #0f172a;
+  background: var(--idl-panel);
+  border: 1px solid var(--idl-border);
+  border-radius: 12px;
+  font-size: 13px;
+}
+html[data-theme="dark"] #industry-decision-lab .idl-field,
+html[data-theme-resolved="dark"] #industry-decision-lab .idl-field {
+  color: #e5edf7;
+}
+#industry-decision-lab .idl-field strong {
+  font-size: 12px;
+  color: var(--idl-muted);
+}
+#industry-decision-lab select,
+#industry-decision-lab input[type="number"],
+#industry-decision-lab input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 8px;
+  color: #0f172a;
+  background: #ffffff;
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  font: inherit;
+}
+html[data-theme="dark"] #industry-decision-lab select,
+html[data-theme="dark"] #industry-decision-lab input[type="number"],
+html[data-theme-resolved="dark"] #industry-decision-lab select,
+html[data-theme-resolved="dark"] #industry-decision-lab input[type="number"] {
+  color: #e5edf7;
+  background: #0f172a;
+  border-color: #64748b;
+}
+#industry-decision-lab input[type="range"] {
+  padding: 0;
+  accent-color: var(--idl-accent);
+}
+#industry-decision-lab .idl-output {
+  color: var(--idl-accent);
+  font-weight: 700;
+}
+#industry-decision-lab .idl-count {
+  margin: 0 0 10px;
+  color: var(--idl-muted);
+  font-size: 13px;
+}
+#industry-decision-lab .idl-cards,
+#industry-decision-lab .idl-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 10px;
+}
+#industry-decision-lab .idl-card,
+#industry-decision-lab .idl-result {
+  min-width: 0;
+  padding: 12px;
+  color: #0f172a;
+  background: var(--idl-panel);
+  border: 1px solid var(--idl-border);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+html[data-theme="dark"] #industry-decision-lab .idl-card,
+html[data-theme="dark"] #industry-decision-lab .idl-result,
+html[data-theme-resolved="dark"] #industry-decision-lab .idl-card,
+html[data-theme-resolved="dark"] #industry-decision-lab .idl-result {
+  color: #e5edf7;
+}
+#industry-decision-lab .idl-card h3,
+#industry-decision-lab .idl-result h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+#industry-decision-lab .idl-badge {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0 0 8px;
+  padding: 2px 7px;
+  color: #78350f;
+  background: #fde68a;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: normal;
+}
+html[data-theme="dark"] #industry-decision-lab .idl-badge,
+html[data-theme-resolved="dark"] #industry-decision-lab .idl-badge {
+  color: #422006;
+}
+#industry-decision-lab .idl-kv {
+  margin: 4px 0;
+  font-size: 13px;
+}
+#industry-decision-lab .idl-kv strong {
+  color: var(--idl-muted);
+}
+#industry-decision-lab .idl-tip {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  color: #334155;
+  border-top: 1px dashed var(--idl-border);
+  font-size: 13px;
+}
+html[data-theme="dark"] #industry-decision-lab .idl-tip,
+html[data-theme-resolved="dark"] #industry-decision-lab .idl-tip {
+  color: #cbd5e1;
+}
+#industry-decision-lab .idl-calc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+#industry-decision-lab .idl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+#industry-decision-lab .idl-btn {
+  padding: 8px 12px;
+  color: #ffffff;
+  background: var(--idl-accent);
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+#industry-decision-lab .idl-btn.secondary {
+  color: #0f172a;
+  background: var(--idl-panel-2);
+  border: 1px solid var(--idl-border);
+}
+html[data-theme="dark"] #industry-decision-lab .idl-btn.secondary,
+html[data-theme-resolved="dark"] #industry-decision-lab .idl-btn.secondary {
+  color: #e5edf7;
+}
+#industry-decision-lab .idl-summary,
+#industry-decision-lab .idl-warning {
+  min-width: 0;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  color: #0f172a;
+  background: var(--idl-panel);
+  border: 1px solid var(--idl-border);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+html[data-theme="dark"] #industry-decision-lab .idl-summary,
+html[data-theme="dark"] #industry-decision-lab .idl-warning,
+html[data-theme-resolved="dark"] #industry-decision-lab .idl-summary,
+html[data-theme-resolved="dark"] #industry-decision-lab .idl-warning {
+  color: #e5edf7;
+}
+#industry-decision-lab .idl-warning {
+  display: none;
+  color: var(--idl-red);
+  background: var(--idl-red-bg);
+  border-color: currentColor;
+  font-weight: 700;
+}
+#industry-decision-lab .idl-warning.is-visible {
+  display: block;
+}
+#industry-decision-lab .idl-result.is-loss {
+  border-color: var(--idl-red);
+  box-shadow: inset 0 0 0 1px var(--idl-red);
+}
+#industry-decision-lab .idl-result.is-loss .idl-net {
+  color: var(--idl-red);
+}
+#industry-decision-lab .idl-net {
+  font-weight: 700;
+}
+#industry-decision-lab .idl-check-list {
+  display: grid;
+  gap: 8px;
+}
+#industry-decision-lab .idl-check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px;
+  color: #0f172a;
+  background: var(--idl-panel);
+  border: 1px solid var(--idl-border);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+html[data-theme="dark"] #industry-decision-lab .idl-check-item,
+html[data-theme-resolved="dark"] #industry-decision-lab .idl-check-item {
+  color: #e5edf7;
+}
+#industry-decision-lab .idl-check-item input {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  accent-color: var(--idl-red);
+}
+#industry-decision-lab .idl-scam-box {
+  min-width: 0;
+  margin-bottom: 12px;
+  padding: 12px;
+  color: #0f172a;
+  background: var(--idl-panel);
+  border: 1px solid var(--idl-border);
+  border-radius: 12px;
+}
+html[data-theme="dark"] #industry-decision-lab .idl-scam-box,
+html[data-theme-resolved="dark"] #industry-decision-lab .idl-scam-box {
+  color: #e5edf7;
+}
+#industry-decision-lab .idl-light {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+}
+#industry-decision-lab .idl-light.green {
+  color: var(--idl-green);
+  background: var(--idl-green-bg);
+}
+#industry-decision-lab .idl-light.yellow {
+  color: var(--idl-yellow);
+  background: var(--idl-yellow-bg);
+}
+#industry-decision-lab .idl-light.red {
+  color: var(--idl-red);
+  background: var(--idl-red-bg);
+}
+#industry-decision-lab .idl-empty {
+  padding: 18px;
+  color: var(--idl-muted);
+  background: var(--idl-panel);
+  border: 1px dashed var(--idl-border);
+  border-radius: 12px;
+  text-align: center;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  #industry-decision-lab .idl-top,
+  #industry-decision-lab .idl-tabs,
+  #industry-decision-lab .idl-card,
+  #industry-decision-lab .idl-result {
+    background-color: var(--idl-panel);
+  }
+}
+@media (max-width: 480px) {
+  #industry-decision-lab {
+    border-radius: 12px;
+  }
+  #industry-decision-lab .idl-top,
+  #industry-decision-lab .idl-panel {
+    padding: 12px;
+  }
+  #industry-decision-lab .idl-tabs {
+    padding: 10px;
+  }
+  #industry-decision-lab .idl-tab {
+    flex-basis: 100%;
+  }
+  #industry-decision-lab .idl-cards,
+  #industry-decision-lab .idl-results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>
+</head>
+<body>
+<div id="industry-decision-lab">
+  <header class="idl-top">
+    <h1 class="idl-title">行业条件筛选、三档算账与防骗自检实验室</h1>
+    <p class="idl-sub">先按预算、趋势和体力社交偏好缩小范围，再用自己的数字算净利与真实时薪，最后用防骗清单在付款前踩刹车。全部在本地浏览器离线计算，不上传输入。</p>
+  </header>
+  <div class="idl-tabs" role="tablist" aria-label="行业决策工具">
+    <button class="idl-tab" id="idl-tab-filter" role="tab" aria-selected="true" aria-controls="idl-panel-filter" type="button">1. 行业条件筛选</button>
+    <button class="idl-tab" id="idl-tab-calc" role="tab" aria-selected="false" aria-controls="idl-panel-calc" type="button">2. 淡平旺回本算账</button>
+    <button class="idl-tab" id="idl-tab-scam" role="tab" aria-selected="false" aria-controls="idl-panel-scam" type="button">3. 防骗红旗自检</button>
+  </div>
+
+  <section class="idl-panel" id="idl-panel-filter" role="tabpanel" aria-labelledby="idl-tab-filter">
+    <div class="idl-controls">
+      <label class="idl-field"><strong>赛道大类</strong>
+        <select id="idl-category">
+          <option value="all">全部赛道</option>
+          <option value="线下刚需">线下刚需</option>
+          <option value="蓝领特种">蓝领特种</option>
+          <option value="B端实体">B 端实体</option>
+          <option value="互联网与AI">互联网与 AI</option>
+        </select>
+      </label>
+      <label class="idl-field"><strong>启动预算上限：<span class="idl-output" id="idl-budget-out">¥200,000</span></strong>
+        <input id="idl-budget" type="range" min="0" max="200000" step="5000" value="200000">
+      </label>
+      <label class="idl-field"><strong>未来趋势</strong>
+        <select id="idl-trend">
+          <option value="all">全部趋势</option>
+          <option value="📉 收缩/易替代">📉 收缩/易替代</option>
+          <option value="⚖️ 稳态刚需">⚖️ 稳态刚需</option>
+          <option value="🚀 潜力成长">🚀 潜力成长</option>
+          <option value="🌱 未来新兴">🌱 未来新兴</option>
+        </select>
+      </label>
+      <label class="idl-field"><strong>体力 / 社交偏好</strong>
+        <select id="idl-preference">
+          <option value="all">不限</option>
+          <option value="体力型">偏体力型</option>
+          <option value="均衡型">均衡型</option>
+          <option value="社交型">偏社交型</option>
+        </select>
+      </label>
+    </div>
+    <p class="idl-count" id="idl-filter-count" role="status"></p>
+    <div class="idl-cards" id="idl-cards"></div>
+  </section>
+
+  <section class="idl-panel" id="idl-panel-calc" role="tabpanel" aria-labelledby="idl-tab-calc" hidden>
+    <div class="idl-calc-grid">
+      <label class="idl-field"><strong>一次性启动资金（元，含 3 个月备用金）</strong><input id="idl-startup" type="number" min="0" step="1000" value="30000"></label>
+      <label class="idl-field"><strong>月固定成本（元）</strong><input id="idl-fixed" type="number" min="0" step="100" value="7000"></label>
+      <label class="idl-field"><strong>客单价（元/单）</strong><input id="idl-price" type="number" min="0" step="1" value="180"></label>
+      <label class="idl-field"><strong>单均变动成本（元/单）</strong><input id="idl-variable" type="number" min="0" step="1" value="55"></label>
+      <label class="idl-field"><strong>淡季月单量</strong><input id="idl-vol-low" type="number" min="0" step="1" value="35"></label>
+      <label class="idl-field"><strong>平季月单量</strong><input id="idl-vol-mid" type="number" min="0" step="1" value="65"></label>
+      <label class="idl-field"><strong>旺季月单量</strong><input id="idl-vol-high" type="number" min="0" step="1" value="100"></label>
+      <label class="idl-field"><strong>每月总工时（小时）</strong><input id="idl-hours" type="number" min="0" step="1" value="200"></label>
+    </div>
+    <div class="idl-actions">
+      <button class="idl-btn" id="idl-calc-run" type="button">按当前数字计算</button>
+      <button class="idl-btn secondary" id="idl-calc-reset" type="button">恢复演示值</button>
+    </div>
+    <div class="idl-summary" id="idl-calc-summary"></div>
+    <div class="idl-warning" id="idl-calc-warning" role="status"></div>
+    <div class="idl-results" id="idl-calc-results"></div>
+  </section>
+
+  <section class="idl-panel" id="idl-panel-scam" role="tabpanel" aria-labelledby="idl-tab-scam" hidden>
+    <div class="idl-scam-box">
+      <p><strong>当前风险分：</strong><span class="idl-output" id="idl-scam-score">0</span> / 100　<span class="idl-light green" id="idl-scam-light">绿灯</span></p>
+      <p id="idl-scam-advice">还没有勾选。付款前逐条核对，只要有“垫资、贷款、虚假高薪、保证回本”中的一项，就先停下核实。</p>
+    </div>
+    <div class="idl-check-list" id="idl-scam-list">
+      <label class="idl-check-item"><input type="checkbox" data-weight="12"><span>对方承诺“零门槛高薪、不会也能做”，但先收服装费、押金、资料费或茶水费。</span></label>
+      <label class="idl-check-item"><input type="checkbox" data-weight="10"><span>加盟广告承诺包选址、包供货、包回收、稳赚不赔，费用和退出条件只口头说。</span></label>
+      <label class="idl-check-item"><input type="checkbox" data-weight="10"><span>要求先办理分期培训贷、消费贷或“助学贷”，再用派单、接单、包上岗来诱导。</span></label>
+      <label class="idl-check-item"><input type="checkbox" data-weight="8"><span>必须购买对方指定的高价设备、原料或软件，不能自带通用设备，也不能二手转卖。</span></label>
+      <label class="idl-check-item"><input type="checkbox" data-weight="12"><span>要求先垫钱下单、刷单、充值或做任务，承诺几分钟后返还本金和高额佣金。</span></label>
+      <label class="idl-check-item"><input type="checkbox" data-weight="12"><span>宣称保本高息、稳赚不赔、内幕项目、只涨不跌，催你用养老钱、借款或信用卡投入。</span></label>
+      <label class="idl-check-item"><input type="checkbox" data-weight="10"><span>高薪出国或上船，却让你先交大额中介费，或用旅游签、商务签先出去再“转工签”。</span></label>
+      <label class="idl-check-item"><input type="checkbox" data-weight="8"><span>卖种苗、设备时承诺成熟后高价包回收，但回收标准、运输和违约都由对方单方认定。</span></label>
+      <label class="idl-check-item"><input type="checkbox" data-weight="6"><span>电商代运营、探店或投流服务保证爆单、保证流量，却不肯把真实目标和退款写进合同。</span></label>
+      <label class="idl-check-item"><input type="checkbox" data-weight="6"><span>医疗、保健、康复或美容项目承诺“包治、包好、无效退款”，再推销高价疗程和贷款。</span></label>
+      <label class="idl-check-item"><input type="checkbox" data-weight="4"><span>主要收入来自拉人头、发展下线、交入门费或多级返利，而不是真实产品或服务。</span></label>
+      <label class="idl-check-item"><input type="checkbox" data-weight="2"><span>声称能“洗白征信、包装流水、内部放款”，要求提供身份证、银行卡或手机验证码。</span></label>
+    </div>
+  </section>
+</div>
+<script>
+(function () {
+  "use strict";
+  var INDUSTRIES = [{"lesson":7,"name":"家电 / 空调 / 油烟机深度清洗保养","category":"线下刚需","trend":"⚖️ 稳态刚需","startup":26600,"payback":"4 个月（按平季净利）","physical":"高体力","social":"中社交","preference":"体力型","income":"约 ¥8,000–¥15,000（一线/新一线） / 约 ¥6,000–¥11,000（三四线）","tip":"用 39 元引流却未限制机型、层高和加项，结果耗材、交通与拆机时间全部倒挂。"},{"lesson":8,"name":"开锁修锁 / 管道疏通 / 家庭水电急修","category":"线下刚需","trend":"⚖️ 稳态刚需","startup":32000,"payback":"5 个月（按平季净利）","physical":"高体力","social":"中社交","preference":"体力型","income":"约 ¥9,000–¥16,000（一线/新一线） / 约 ¥7,000–¥12,000（三四线）","tip":"未核验客户身份和权属就开锁，或未备案、未挂靠正规单位，面临法律与声誉风险。"},{"lesson":9,"name":"开荒保洁 / 整理收纳 / 除醛与空气检测","category":"线下刚需","trend":"⚖️ 稳态刚需","startup":26300,"payback":"2 个月（按平季净利）","physical":"高体力","social":"中社交","preference":"体力型","income":"约 ¥7,000–¥13,000（一线/新一线） / 约 ¥5,500–¥9,000（三四线）","tip":"不先确认石材、实木、镀膜和电器材质就用强酸强碱，清洁变毁损。"},{"lesson":10,"name":"验房师 / 防水补漏 / 二手房局部翻新","category":"线下刚需","trend":"⚖️ 稳态刚需","startup":36700,"payback":"5 个月（按平季净利）","physical":"中高体力","social":"中社交","preference":"体力型","income":"约 ¥8,000–¥15,000（一线/新一线） / 约 ¥6,000–¥11,000（三四线）","tip":"用“免费验房”换装修签单，失去独立性，后面所有问题都会被业主怀疑。"},{"lesson":11,"name":"家政月嫂 / 育婴师 / 产后护理","category":"线下刚需","trend":"⚖️ 稳态刚需","startup":16700,"payback":"2 个月（按平季净利）","physical":"高体力","social":"高社交","preference":"体力型","income":"约 ¥8,000–¥16,000（一线/新一线） / 约 ¥7,000–¥12,000（三四线）","tip":"买证速成却不会实操，遇到呛奶、发热或产后异常还硬撑，责任和口碑同时崩塌。"},{"lesson":12,"name":"老年陪诊 / 上门助浴 / 居家适老化改造","category":"线下刚需","trend":"🚀 潜力成长","startup":23100,"payback":"4 个月（按平季净利）","physical":"中高体力","social":"高社交","preference":"体力型","income":"约 ¥7,000–¥12,000（一线/新一线） / 约 ¥5,500–¥9,000（三四线）","tip":"把陪诊做成找关系、插队或推荐医疗项目，一旦越界就同时踩医疗和信任红线。"},{"lesson":13,"name":"汽车美容贴膜 / 上门洗车 / 快修补胎 / 二手车评估","category":"线下刚需","trend":"⚖️ 稳态刚需","startup":49000,"payback":"8 个月（按平季净利）","physical":"高体力","social":"中社交","preference":"体力型","income":"约 ¥7,000–¥13,000（一线/新一线） / 约 ¥5,500–¥10,000（三四线）","tip":"用极低洗车价拉客，却靠不透明检测强推高价项目，复购率和口碑迅速下降。"},{"lesson":14,"name":"社区废品 / 旧衣 / 家电 / 商用二手设备回收","category":"线下刚需","trend":"🚀 潜力成长","startup":39300,"payback":"22 个月（按平季净利）","physical":"高体力","social":"中社交","preference":"体力型","income":"约 ¥7,000–¥12,000（一线/新一线） / 约 ¥5,500–¥10,000（三四线）","tip":"只看收货价、不算运输、分拣损耗、仓储和下游压价，满仓却现金流断裂。"},{"lesson":15,"name":"焊工 / 数控机床 / 精密设备维修","category":"蓝领特种","trend":"⚖️ 稳态刚需","startup":53000,"payback":"5 个月（按平季净利）","physical":"高体力","social":"低社交","preference":"体力型","income":"约 ¥9,000–¥16,000（一线/新一线） / 约 ¥7,000–¥12,000（三四线）","tip":"无证或超范围接焊、动火和高处作业，出了事故保险与责任都无法兜底。"},{"lesson":16,"name":"弱电安防 / 光纤布线 / 家用与商用充电桩安装","category":"蓝领特种","trend":"🚀 潜力成长","startup":51700,"payback":"5 个月（按平季净利）","physical":"高体力","social":"中社交","preference":"体力型","income":"约 ¥8,000–¥15,000（一线/新一线） / 约 ¥6,500–¥11,000（三四线）","tip":"没核实现场供电、接地、漏保和线路承载就报低价，验收时被迫整体返工。"},{"lesson":17,"name":"高空外墙清洗（蜘蛛人）/ 广告安装 / 电梯维保","category":"蓝领特种","trend":"⚖️ 稳态刚需","startup":70500,"payback":"9 个月（按平季净利）","physical":"高体力","social":"中社交","preference":"体力型","income":"约 ¥10,000–¥18,000（一线/新一线） / 约 ¥8,000–¥14,000（三四线）","tip":"不设地面隔离和看护、单绳无备份或遇到阵风仍作业，一次坠落足以毁掉家庭。"},{"lesson":18,"name":"制冷空调工程 / 商用咖啡机与打印机租赁维保","category":"蓝领特种","trend":"⚖️ 稳态刚需","startup":49800,"payback":"6 个月（按平季净利）","physical":"中高体力","social":"中社交","preference":"体力型","income":"约 ¥8,000–¥15,000（一线/新一线） / 约 ¥6,500–¥12,000（三四线）","tip":"无制冷或电气资格硬拆，制冷剂处理、电容和压力部件造成安全与环境风险。"},{"lesson":19,"name":"农机跨区作业 / 植保无人机 / 园林绿化与病虫害","category":"蓝领特种","trend":"🚀 潜力成长","startup":63500,"payback":"15 个月（按平季净利）","physical":"高体力","social":"中社交","preference":"体力型","income":"约 ¥8,000–¥15,000（一线/新一线） / 约 ¥6,500–¥12,000（三四线）","tip":"未核对登记、驾驶/飞行资格、空域与保险就接单，炸机或药害后全部自赔。"},{"lesson":20,"name":"宠物殡葬纪念 / 殡仪礼仪 / 专业消杀除虫（PCO）","category":"蓝领特种","trend":"⚖️ 稳态刚需","startup":39000,"payback":"14 个月（按平季净利）","physical":"中体力","social":"高社交","preference":"社交型","income":"约 ¥8,000–¥14,000（一线/新一线） / 约 ¥6,000–¥10,000（三四线）","tip":"没有合法处理渠道却收钱承诺“单独火化”，来源不清会同时触及环保、防疫和信任。"},{"lesson":21,"name":"高门槛高薪真相：新能源三电维修 / 汽车拆解 / 风电运维 / 持证电工 / 船员与海外蓝领","category":"蓝领特种","trend":"🚀 潜力成长","startup":43300,"payback":"4 个月（按平季净利）","physical":"高体力","social":"中社交","preference":"体力型","income":"约 ¥10,000–¥20,000（一线/新一线） / 约 ¥8,000–¥14,000（三四线）","tip":"无高压与设备资格就拆电池、攀风机或接配电，触电、坠落和火灾风险极高。"},{"lesson":22,"name":"团服工服定制 / 包装印刷 / 标牌导视 / 活动物料搭建","category":"B端实体","trend":"⚖️ 稳态刚需","startup":32500,"payback":"5 个月（按平季净利）","physical":"中体力","social":"高社交","preference":"社交型","income":"约 ¥8,000–¥15,000（一线/新一线） / 约 ¥6,000–¥11,000（三四线）","tip":"没有定金就替甲方垫材料款，客户一句“活动取消”就让现金流出大洞。"},{"lesson":23,"name":"财税代理记账 / 证照代办 / 知识产权与招投标辅助","category":"B端实体","trend":"📉 收缩/易替代","startup":32000,"payback":"1 个月（按平季净利）","physical":"低体力","social":"中社交","preference":"均衡型","income":"约 ¥7,000–¥12,000（一线/新一线） / 约 ¥5,000–¥9,000（三四线）","tip":"为了低价承诺“全包零申报”，实际不审票据和银行流水，客户被风险预警后责任回到自己。"},{"lesson":24,"name":"夜市摆摊 / 早餐档 / 卤味熟食 / 小型社区团餐","category":"B端实体","trend":"⚖️ 稳态刚需","startup":35500,"payback":"5 个月（按平季净利）","physical":"高体力","social":"中社交","preference":"体力型","income":"约 ¥7,000–¥12,000（一线/新一线） / 约 ¥5,500–¥9,000（三四线）","tip":"只算食材成本，不算摊位、人工、损耗、包装、燃气和自己工时，忙整月却没有净利。"},{"lesson":25,"name":"咖啡、奶茶与烘焙店真相：为什么毛利高却倒闭率极高？","category":"B端实体","trend":"📉 收缩/易替代","startup":145500,"payback":"平季亏损，无法回本","physical":"高体力","social":"高社交","preference":"体力型","income":"约 ¥8,000–¥15,000（一线/新一线） / 约 ¥6,000–¥11,000（三四线）","tip":"只看原料毛利，不算房租、人工、外卖抽佣、设备折旧和报废，现金流很快见底。"},{"lesson":26,"name":"自助台球 / 棋牌室 / 共享自习室 / 24h 无人洗衣与洗车","category":"B端实体","trend":"⚖️ 稳态刚需","startup":114500,"payback":"191 个月（按平季净利）","physical":"低中体力","social":"中社交","preference":"均衡型","income":"约 ¥7,000–¥14,000（一线/新一线） / 约 ¥5,500–¥10,000（三四线）","tip":"只看满座幻想，不算空置率、设备折旧、夜间保洁和维修，低价充值越卖越亏。"},{"lesson":27,"name":"医美、口腔、眼镜与康复理疗：高毛利背后的 CAC 与医生分成真相","category":"B端实体","trend":"🚀 潜力成长","startup":123000,"payback":"4 个月（按平季净利）","physical":"中高体力","social":"高社交","preference":"体力型","income":"约 ¥10,000–¥20,000（一线/新一线） / 约 ¥8,000–¥14,000（三四线）","tip":"无医疗机构许可和医师资格却开展注射、手术、正畸或诊疗，一次事故就足以结束事业。"},{"lesson":28,"name":"银发养老院 / 社区日托 / 康复辅具租赁（未来 20 年慢坡赛道）","category":"B端实体","trend":"🌱 未来新兴","startup":73000,"payback":"13 个月（按平季净利）","physical":"中体力","social":"高社交","preference":"社交型","income":"约 ¥8,000–¥14,000（一线/新一线） / 约 ¥6,000–¥10,000（三四线）","tip":"没有备案、消防和无障碍条件就收住老人，一次跌倒或火灾就承担严重责任。"},{"lesson":29,"name":"婚庆主持跟拍 / 活动会展摄影与策划","category":"B端实体","trend":"⚖️ 稳态刚需","startup":50300,"payback":"4 个月（按平季净利）","physical":"高体力","social":"高社交","preference":"体力型","income":"约 ¥8,000–¥15,000（一线/新一线） / 约 ¥6,000–¥11,000（三四线）","tip":"合同不写精修张数、改稿轮次和原始素材保留期，客户无限追加导致后期免费加班。"},{"lesson":30,"name":"“体面稳定”职业真相：成人夜校托育 + 律师 / 医生 / 教师 / 体制内真实带宽","category":"B端实体","trend":"⚖️ 稳态刚需","startup":19800,"payback":"2 个月（按平季净利）","physical":"中体力","social":"高社交","preference":"社交型","income":"约 ¥9,000–¥18,000（一线/新一线） / 约 ¥7,000–¥12,000（三四线）","tip":"只看职业名称和“稳定”想象，不算十年培养、低薪实习、地区差异和真实工时。"},{"lesson":31,"name":"常规程序员与大厂岗真相（前端/后端/移动/测试/运维/嵌入式带宽与 35 岁现实）","category":"互联网与AI","trend":"📉 收缩/易替代","startup":36500,"payback":"2 个月（按平季净利）","physical":"低体力","social":"中社交","preference":"均衡型","income":"约 ¥12,000–¥25,000（一线/新一线） / 约 ¥8,000–¥15,000（三四线）","tip":"只追框架和证书，没有从需求到上线、监控和复盘的完整项目，面试与接单都缺证据。"},{"lesson":32,"name":"稀缺高门槛技术岗（AI 大模型工程 / 安全攻防等保 / 音视频与车载芯片）","category":"互联网与AI","trend":"🚀 潜力成长","startup":51000,"payback":"3 个月（按平季净利）","physical":"低中体力","social":"中社交","preference":"均衡型","income":"约 ¥15,000–¥30,000（一线/新一线） / 约 ¥10,000–¥20,000（三四线）","tip":"只会调用 API、背概念，没有性能、评测、失败分析或合规证据，面试很容易穿透。"},{"lesson":33,"name":"互联网非技术核心岗（产品 / UI-UX / 数据分析 / 运营 / B2B 技术销售）","category":"互联网与AI","trend":"📉 收缩/易替代","startup":31500,"payback":"2 个月（按平季净利）","physical":"低体力","social":"高社交","preference":"社交型","income":"约 ¥10,000–¥20,000（一线/新一线） / 约 ¥7,000–¥13,000（三四线）","tip":"简历和作品只写“负责某项目”，没有基线、动作、结果和复盘，无法证明价值。"},{"lesson":34,"name":"独立开发、小微 SaaS 与浏览器插件出海（订阅与买断单位经济）","category":"互联网与AI","trend":"🚀 潜力成长","startup":28500,"payback":"12 个月（按平季净利）","physical":"低体力","social":"中社交","preference":"均衡型","income":"约 ¥10,000–¥25,000（一线/新一线） / 约 ¥7,000–¥16,000（三四线）","tip":"只看注册和下载，不算试用转付费、流失、退款、支付费与服务器成本。"},{"lesson":35,"name":"软件外包定制、驻场开发与企业信息化实施（防垫资与烂尾）","category":"互联网与AI","trend":"📉 收缩/易替代","startup":52000,"payback":"3 个月（按平季净利）","physical":"低体力","social":"高社交","preference":"社交型","income":"约 ¥9,000–¥18,000（一线/新一线） / 约 ¥7,000–¥13,000（三四线）","tip":"不收定金、不设里程碑，按客户心情验收，员工工资先垫完，尾款仍遥遥无期。"},{"lesson":36,"name":"出海隐形卖水人：跨境物流 / 国际货代 / 海外仓 / 报关","category":"互联网与AI","trend":"🚀 潜力成长","startup":44000,"payback":"3 个月（按平季净利）","physical":"中高体力","social":"高社交","preference":"体力型","income":"约 ¥8,000–¥16,000（一线/新一线） / 约 ¥6,500–¥12,000（三四线）","tip":"为了低价接带电、危险品或受限货物却不核验资料，扣货、罚款与索赔全部转嫁。"},{"lesson":37,"name":"国内平台电商 / 跨境独立站 / 同城团购探店代运营","category":"互联网与AI","trend":"⚖️ 稳态刚需","startup":30300,"payback":"11 个月（按平季净利）","physical":"中体力","social":"高社交","preference":"社交型","income":"约 ¥8,000–¥15,000（一线/新一线） / 约 ¥6,000–¥11,000（三四线）","tip":"只看销售额不看到账和退货，投流一停就亏损，库存还越压越多。"},{"lesson":38,"name":"内容与流量变现漏斗（公众号 / 小红书 / B 站 / 短视频 / 播客 / 直播）","category":"互联网与AI","trend":"📉 收缩/易替代","startup":20800,"payback":"4 个月（按平季净利）","physical":"低体力","social":"高社交","preference":"社交型","income":"约 ¥7,000–¥15,000（一线/新一线） / 约 ¥5,000–¥10,000（三四线）","tip":"把播放量当收入，广告报价、带货退货和付费产品退款没算，辛苦一年净利很低。"},{"lesson":39,"name":"AI 新生态：AIGC 商业外包 / 企业 AI 工作流代搭 / 低空经济 / 具身机器人运维 / 专业评测","category":"互联网与AI","trend":"🌱 未来新兴","startup":37000,"payback":"4 个月（按平季净利）","physical":"中体力","social":"高社交","preference":"社交型","income":"约 ¥9,000–¥18,000（一线/新一线） / 约 ¥7,000–¥13,000（三四线）","tip":"只做酷炫演示，不测错误率、成本和人工兜底，上线后业务不敢用。"},{"lesson":40,"name":"细分轻资产：闲鱼中古与数码翻新 / 正版模板资料库 / 小语种远程客服","category":"互联网与AI","trend":"🚀 潜力成长","startup":13500,"payback":"5 个月（按平季净利）","physical":"低中体力","social":"中社交","preference":"均衡型","income":"约 ¥6,000–¥12,000（一线/新一线） / 约 ¥4,500–¥9,000（三四线）","tip":"二手数码不验序列号、账号锁和暗病，或收购来源不明设备，钱货两空。"}];
+  var root = document.getElementById("industry-decision-lab");
+  if (!root) { return; }
+  function byId(id) { return document.getElementById(id); }
+  function make(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) { node.className = className; }
+    if (text !== undefined && text !== null) { node.textContent = String(text); }
+    return node;
+  }
+  function resolveTheme() {
+    var target = document.documentElement;
+    var explicit = target.getAttribute("data-theme");
+    var mediaDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var dark = explicit === "dark" || (explicit !== "light" && mediaDark);
+    target.setAttribute("data-theme-resolved", dark ? "dark" : "light");
+  }
+
+  var tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+  function activateTab(tab) {
+    tabs.forEach(function (item) {
+      var selected = item === tab;
+      item.setAttribute("aria-selected", selected ? "true" : "false");
+      var panel = byId(item.getAttribute("aria-controls"));
+      if (panel) { panel.hidden = !selected; }
+    });
+  }
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { activateTab(tab); });
+  });
+
+  var category = byId("idl-category");
+  var budget = byId("idl-budget");
+  var budgetOut = byId("idl-budget-out");
+  var trend = byId("idl-trend");
+  var preference = byId("idl-preference");
+  var cards = byId("idl-cards");
+  var filterCount = byId("idl-filter-count");
+  function renderCards() {
+    cards.textContent = "";
+    var maxBudget = Number(budget.value) || 0;
+    var selectedCategory = category.value;
+    var selectedTrend = trend.value;
+    var selectedPreference = preference.value;
+    budgetOut.textContent = "¥" + maxBudget.toLocaleString("zh-CN");
+    var filtered = INDUSTRIES.filter(function (item) {
+      return (selectedCategory === "all" || item.category === selectedCategory) &&
+        item.startup <= maxBudget &&
+        (selectedTrend === "all" || item.trend === selectedTrend) &&
+        (selectedPreference === "all" || item.preference === selectedPreference);
+    });
+    filterCount.textContent = "命中 " + filtered.length + " / " + INDUSTRIES.length + " 个行业样本。卡片为课程演示口径，不是收益承诺。";
+    if (!filtered.length) {
+      cards.appendChild(make("div", "idl-empty", "当前条件下没有样本。可以放宽预算，或减少趋势、体力/社交筛选。"));
+      return;
+    }
+    filtered.forEach(function (item) {
+      var card = make("article", "idl-card");
+      card.appendChild(make("h3", "", "第 " + item.lesson + " 课 · " + item.name));
+      card.appendChild(make("div", "idl-badge", item.trend));
+      card.appendChild(make("p", "idl-kv", "赛道：" + item.category + "｜偏好：" + item.preference));
+      card.appendChild(make("p", "idl-kv", "启动资金：¥" + item.startup.toLocaleString("zh-CN")));
+      card.appendChild(make("p", "idl-kv", "参考月收入：" + item.income));
+      card.appendChild(make("p", "idl-kv", "参考回本：" + item.payback));
+      card.appendChild(make("p", "idl-kv", "体力 " + item.physical + "｜社交 " + item.social));
+      card.appendChild(make("p", "idl-tip", "避坑提示：" + item.tip));
+      cards.appendChild(card);
+    });
+  }
+  [category, budget, trend, preference].forEach(function (control) {
+    control.addEventListener("input", renderCards);
+    control.addEventListener("change", renderCards);
+  });
+  renderCards();
+
+  var calcFields = [
+    "idl-startup", "idl-fixed", "idl-price", "idl-variable",
+    "idl-vol-low", "idl-vol-mid", "idl-vol-high", "idl-hours"
+  ];
+  var defaults = {
+    "idl-startup": 30000, "idl-fixed": 7000, "idl-price": 180, "idl-variable": 55,
+    "idl-vol-low": 35, "idl-vol-mid": 65, "idl-vol-high": 100, "idl-hours": 200
+  };
+  var calcResults = byId("idl-calc-results");
+  var calcSummary = byId("idl-calc-summary");
+  var calcWarning = byId("idl-calc-warning");
+  function numberValue(id) {
+    var value = Number(byId(id).value);
+    if (!isFinite(value) || value < 0) { return 0; }
+    return value;
+  }
+  function money(value) {
+    if (!isFinite(value)) { return "—"; }
+    return "¥" + Math.round(value).toLocaleString("zh-CN");
+  }
+  function hourlyText(value, hours) {
+    if (!hours || hours <= 0) { return "工时必须大于 0"; }
+    if (!isFinite(value)) { return "—"; }
+    return "¥" + value.toFixed(2) + " / 小时";
+  }
+  function calculate() {
+    var startup = numberValue("idl-startup");
+    var fixed = numberValue("idl-fixed");
+    var price = numberValue("idl-price");
+    var unitVariable = numberValue("idl-variable");
+    var hours = numberValue("idl-hours");
+    var volumes = [numberValue("idl-vol-low"), numberValue("idl-vol-mid"), numberValue("idl-vol-high")];
+    var labels = ["淡季", "平季", "旺季"];
+    var margin = price - unitVariable;
+    var breakEven = margin > 0 ? Math.ceil(fixed / margin) : null;
+    var mids = [];
+    calcResults.textContent = "";
+    var warnings = [];
+    if (!hours || hours <= 0) { warnings.push("每月总工时为 0，无法计算真实时薪。"); }
+    if (margin <= 0) { warnings.push("单均变动成本不低于客单价，卖得越多亏得越多，无法得到正的盈亏平衡点。"); }
+    volumes.forEach(function (volume, index) {
+      var revenue = price * volume;
+      var variable = unitVariable * volume;
+      var net = revenue - variable - fixed;
+      var hourly = hours > 0 ? net / hours : null;
+      mids.push(net);
+      var card = make("article", "idl-result" + (net < 0 ? " is-loss" : ""));
+      card.appendChild(make("h3", "", labels[index]));
+      card.appendChild(make("p", "idl-kv", "月单量：" + volume.toLocaleString("zh-CN") + " 单"));
+      card.appendChild(make("p", "idl-kv", "月营业额：" + money(revenue)));
+      card.appendChild(make("p", "idl-kv", "月变动成本：" + money(variable)));
+      card.appendChild(make("p", "idl-kv", "月固定成本：" + money(fixed)));
+      card.appendChild(make("p", "idl-kv idl-net", "月净利：" + money(net)));
+      card.appendChild(make("p", "idl-kv", "真实时薪：" + hourlyText(hourly, hours)));
+      card.appendChild(make("p", "idl-kv", "盈亏平衡单量：" + (breakEven === null ? "无正毛利，无法计算" : breakEven.toLocaleString("zh-CN") + " 单/月")));
+      if (net < 0) { card.appendChild(make("p", "idl-tip", "亏损红灯：当前单量低于盈亏平衡或价格无法覆盖成本，先不要追加投入。")); }
+      calcResults.appendChild(card);
+    });
+    var midNet = mids[1];
+    var paybackText = midNet > 0 ? ("约 " + Math.ceil(startup / midNet) + " 个月（按平季净利）") : "平季无法回本，先降固定成本或提高有效单量";
+    calcSummary.textContent = "演示口径：月净利 = 营业额 - 变动成本 - 固定成本；真实时薪 = 月净利 ÷ 月总工时。当前盈亏平衡单量：" +
+      (breakEven === null ? "无法计算" : breakEven.toLocaleString("zh-CN") + " 单/月") + "；参考回本：" + paybackText + "。";
+    if (midNet < 0) { warnings.push("平季月净利为负，说明基准情形正在消耗现金，应先调整价格、单量和固定成本。"); }
+    if (warnings.length) {
+      calcWarning.textContent = warnings.join(" ");
+      calcWarning.classList.add("is-visible");
+    } else {
+      calcWarning.textContent = "";
+      calcWarning.classList.remove("is-visible");
+    }
+  }
+  calcFields.forEach(function (id) {
+    byId(id).addEventListener("input", calculate);
+  });
+  byId("idl-calc-run").addEventListener("click", calculate);
+  byId("idl-calc-reset").addEventListener("click", function () {
+    calcFields.forEach(function (id) { byId(id).value = defaults[id]; });
+    calculate();
+  });
+  calculate();
+
+  var checks = Array.prototype.slice.call(root.querySelectorAll("#idl-scam-list input[type='checkbox']"));
+  var scoreOut = byId("idl-scam-score");
+  var lightOut = byId("idl-scam-light");
+  var adviceOut = byId("idl-scam-advice");
+  function updateScam() {
+    var score = 0;
+    var checked = 0;
+    checks.forEach(function (box) {
+      if (box.checked) {
+        score += Number(box.getAttribute("data-weight")) || 0;
+        checked += 1;
+      }
+    });
+    score = Math.min(100, score);
+    scoreOut.textContent = String(score);
+    lightOut.className = "idl-light " + (score >= 50 ? "red" : (score >= 20 ? "yellow" : "green"));
+    lightOut.textContent = score >= 50 ? "红灯：先停止付款" : (score >= 20 ? "黄灯：补齐核验" : "绿灯：仍要核验");
+    adviceOut.textContent = score >= 50
+      ? "已勾选 " + checked + " 项。不要继续转账、签贷款、交押金或追加设备款；保存证据，先找独立专业人士和家人复核。"
+      : (score >= 20
+        ? "已勾选 " + checked + " 项。把每项要求写进合同、核验主体与资质，只做可在小额损失内退出的验证。"
+        : "当前风险分较低，但没有勾选不代表安全。仍要核对合同主体、真实客户、许可证照、退款与退出条件。");
+  }
+  checks.forEach(function (box) { box.addEventListener("change", updateScam); });
+  updateScam();
+
+  if (window.MutationObserver) {
+    new MutationObserver(resolveTheme).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"]
+    });
+  }
+  if (window.matchMedia) {
+    var media = window.matchMedia("(prefers-color-scheme: dark)");
+    if (typeof media.addEventListener === "function") {
+      media.addEventListener("change", resolveTheme);
+    } else if (typeof media.addListener === "function") {
+      media.addListener(resolveTheme);
+    }
+  }
+  resolveTheme();
+})();
+</script>
+</body>
+</html>

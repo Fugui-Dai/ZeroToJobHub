@@ -1,10 +1,12 @@
-# JavaWeb 原生底层与工程衔接完整教程（Win / macOS / Linux 三端）
+> **前置跳转**：尚未掌握 [Java SE 核心语言](../java-core-se-course/Java_SE核心语言零基础到进阶_JDK21教程.html)、[HTML5 + CSS3 + JS 前端全链路](../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html) 的同学请先学习对应课程，本课不再重复其基础内容。
 
+# JavaWeb 原生底层教程（Tomcat / Servlet / MVC）
 
 > **项目查重与课程分工说明**：
-> - **Java 核心语法 + OOP + 集合并发 + JVM + JDBC + MyBatis + 三端 JDK** → 项目内 **[Java 与 MyBatis（100 课）](../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html)** 已完整覆盖。
+> - **Java 核心语法 + OOP + 集合并发 + JVM + JDBC** → 项目内 **[《Java SE 核心语言》](../java-core-se-course/Java_SE核心语言零基础到进阶_JDK21教程.html)** 已完整覆盖；持久层继续学习 **[《MyBatis 与 MyBatis-Plus 实战》](../mybatis-plus-orm-course/MyBatis与MyBatisPlus实战精通教程.html)**。
 > - **企业级 Spring Boot 框架、安全鉴权、统一异常与项目实战** → 项目内 **[Spring Boot（49 课）](../springboot-zero-to-job/SpringBoot从零到求职完整教程.html)** 已完整覆盖。
-> - **本课定位**：补齐两者之间最易缺失的底层原理桥——搞懂 **HTTP → Tomcat → Servlet → Filter → Cookie/Session → MVC → AJAX/CORS → 安全防线 → Spring MVC 映射本质**。版本、依赖坐标与 API 行为以 Tomcat / Jakarta EE / Spring 官方最新文档为准。
+> - **本课定位**：补齐两者之间最易缺失的底层原理桥，搞懂 **HTTP → Tomcat → Servlet → Filter → Cookie/Session → MVC → AJAX/CORS → 安全防线 → Spring MVC 映射本质**。版本、依赖坐标与 API 行为以 Tomcat / Jakarta EE / Spring 官方最新文档为准。
+
 
 ## 地基准备：工程目录、工具链与核心术语表
 
@@ -35,7 +37,7 @@ javaweb-demo/
 ### 主流开发工具、IDE 与抓包调试工具
 
 | 工具 | 适用场景 | 推荐用法 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | **IntelliJ IDEA** | 编写 Servlet/Filter、配置 Tomcat 调试、单步跟踪调用栈 | 用断点观察 `FilterChain` → `service()` → `doGet()` 完整栈帧，勿用记事本编写代码 |
 | **VS Code（Extension Pack for Java）** | 轻量阅读代码与编辑 XML/HTML/JS | 搭配 Maven 命令行编译调试 |
 | **Apache Tomcat 10.1 / 11** | Servlet 容器（对应 `jakarta.servlet.*`） | 排障首看 `logs/catalina.out` 与 `logs/localhost.*.log` |
@@ -44,7 +46,7 @@ javaweb-demo/
 ### 核心术语对照表
 
 | 术语 | 大白话定义 | 对应 Spring Boot 概念 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | **Servlet 容器（Tomcat）** | 负责监听端口、解析 HTTP 报文、管理线程并调度 Java 类 | 内嵌 Tomcat |
 | **Servlet** | 接收 `HttpServletRequest` 并写出 `HttpServletResponse` 的处理器 | `@RestController` |
 | **Filter** | 在请求进出 Servlet 前后执行的安检门链条 | `Filter`（位于 `DispatcherServlet` 之前） |
@@ -54,11 +56,59 @@ javaweb-demo/
 
 ---
 
-## 阶段一：HTTP 与 Tomcat 三端部署（第 1–4 课）
 
-### 第 1 课 为什么学了 Spring Boot 还要懂一点 JavaWeb 底层？等 2 个连续主题
 
-#### 1. 为什么学了 Spring Boot 还要懂一点 JavaWeb 底层？
+### 第 1 课 为什么学了 Spring Boot 还要懂一点 JavaWeb 底层？
+
+零基础导读：Java Web 基础围绕 HTTP 请求响应、Servlet、Filter、会话与 MVC，把请求从容器入口送到业务处理再返回浏览器。它像餐厅从门口到后厨的岗位链：迎宾记录来意，过滤器核对资格，服务人员找对应岗位，最后按统一格式把菜端回去。
+
+做登录功能时，表单提交到服务端验证密码，会话只保存识别信息；受保护请求先经过过滤器，再按角色进入对应处理。页面能显示不等于架构清楚，JSP 也不是前后端分离的默认答案；鉴权、编码和异常散在每个页面会很难守稳。
+
+#### 1. JavaWeb 与 Servlet 底层定位
+
+##### 1.1 Servlet 规范由来与核心概念
+
+**Servlet** 是 Java 服务端处理 HTTP 请求的规范，最早由 Sun 在 1997 年提出；**Apache Tomcat** 是它最常用的容器实现。
+
+Servlet 提供 `service()` 生命周期，Tomcat 负责监听端口、解析 HTTP 报文并把请求交给对应的 Servlet。
+
+##### 1.2 Servlet 规范演进与注意要点
+
+| 阶段 | 规范变化 | 开发注意点 |
+| :--- | :--- | :--- |
+| 1997–2005 | Servlet 2.x 与 JSP 普及 | `web.xml` 配置是主要入口 |
+| 2009 | Servlet 3.0 注解与异步支持 | `@WebServlet` 减少 XML 配置 |
+| 2019+ | `javax.servlet` 迁到 `jakarta.servlet` | Tomcat 10+ 不能直接跑旧命名空间的 WAR |
+
+##### 1.3 Spring MVC 与 DispatcherServlet 关系
+
+Spring MVC 并没有取代 Servlet，而是把 `DispatcherServlet` 放在前面做分发。
+
+理解 Filter、Session 和转发重定向，排查线上问题时比背注解更快。
+
+#### 2. 第一个 Servlet 请求
+
+```java
+@WebServlet("/hello")
+public class HelloServlet extends HttpServlet {
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
+            throws IOException {
+        resp.setContentType("text/plain; charset=UTF-8");
+        resp.getWriter().write("hello " + req.getParameter("name"));
+    }
+}
+```
+
+把项目打成 WAR 放到 Tomcat 的 `webapps` 目录，访问 `/hello?name=Ada`，页面应返回 `hello Ada`。
+
+#### 3. 常见 HTTP 层故障
+
+- **404**：先确认应用上下文路径与 `@WebServlet` 映射，不要把 `WEB-INF` 下的页面当静态文件直接访问。
+- **中文乱码**：请求体、响应头和容器编码要一起核对；Servlet 3.0+ 可用 `req.setCharacterEncoding("UTF-8")` 并在响应中设置 `charset=UTF-8`。
+- **转发后地址栏没变、刷新重复提交**：`forward` 在服务器内部跳转，`sendRedirect` 才让浏览器发起新请求；表单提交后应使用 PRG 模式。
+
+#### 4. Spring Boot 自动配置背后的 Servlet 机制
 
 **一句话：为什么学了 Spring Boot 还要懂一点 JavaWeb 底层。**
 
@@ -83,7 +133,7 @@ javaweb-demo/
 
 **实操**：对照上方流程图，标注出「未登录拦截」和「数据库事务回滚」各自应当落在哪个节点。
 
-#### 2. HTTP 请求/响应全景（方法、状态码、请求头、Body）
+#### 5. HTTP 请求/响应全景（方法、状态码、请求头、Body）
 
 HTTP 是纯文本（HTTP/1.1）的无状态请求-响应协议。原始报文示例：
 
@@ -105,19 +155,23 @@ X-Trace-Id: a1b2c3d4e5f6
 ```
 
 | 分类 | 常见值 | 语义与工程注意 |
-| --- | --- | --- |
-| 方法 | `GET` / `POST` / `PUT` / `DELETE` | `GET` 用于查询且应幂等，参数暴露在 URL；`POST` 提交新建；`PUT` 全量更新；`DELETE` 删除 |
-| 成功/跳转 | `200` / `201` / `301` / `302` | `301` 永久重定向（浏览器会强缓存）；`302` 临时重定向 |
-| 客户端错 | `400` / `401` / `403` / `404` / `405` | `401` 未认证（没登录）；`403` 已认证但无权限；`405` 方法不匹配 |
-| 服务端错 | `500` / `502` / `503` | `500` 未捕获异常；`502` 反向代理连不上后端；`503` 过载/维护 |
+| :--- | :--- | :--- |
+| **方法** | `GET` / `POST` / `PUT` / `DELETE` | `GET` 用于查询且应幂等，参数暴露在 URL；`POST` 提交新建；`PUT` 全量更新；`DELETE` 删除 |
+| **成功/跳转** | `200` / `201` / `301` / `302` | `301` 永久重定向（浏览器会强缓存）；`302` 临时重定向 |
+| **客户端错** | `400` / `401` / `403` / `404` / `405` | `401` 未认证（没登录）；`403` 已认证但无权限；`405` 方法不匹配 |
+| **服务端错** | `500` / `502` / `503` | `500` 未捕获异常；`502` 反向代理连不上后端；`503` 过载/维护 |
 
 > **安全提示**：密码、Token 与身份证号等敏感信息不得通过 `GET` 查询字符串（如 `?pwd=123`）传输，URL 会被浏览器历史、代理访问日志与 `Referer` 头记录。
 
 **实操**：打开浏览器 DevTools → Network，刷新任意页面，观察一条请求的 Method、Status、Request Headers 与 Response Headers。
 
-### 第 2 课 ：Windows / macOS / Linux 三端安装 Tomcat 与 `JAVA_HOME` `【零基础必修】`
+### 第 2 课 Windows / macOS / Linux 三端安装 Tomcat 与 `JAVA_HOME`
 
-Tomcat 10.1 / 11 遵循 Jakarta EE 规范，使用 **`jakarta.servlet.*`** 包名（Tomcat 9 及更早版本使用 `javax.servlet.*`）。具体支持的 JDK 下限以 Tomcat 官网文档为准。
+Tomcat 10.1 / 11 遵循 Jakarta EE 规范，使用 **`jakarta.servlet.*`** 包名（Tomcat 9 及更早版本使用
+
+`javax.servlet.*`）。
+
+具体支持的 JDK 下限以 Tomcat 官网文档为准。
 
 - **Windows**：下载官方 `.zip` 解压至纯英文无空格路径（如 `D:\dev\tomcat10`）；配置用户环境变量 `JAVA_HOME` 指向 JDK 根目录；执行 `bin\startup.bat` 启动，`bin\shutdown.bat` 关闭。
 - **macOS**：`brew install tomcat` 或解压官方 `.tar.gz`；进入目录执行 `chmod +x bin/*.sh && ./bin/startup.sh`。
@@ -136,17 +190,21 @@ Tomcat 10.1 / 11 遵循 Jakarta EE 规范，使用 **`jakarta.servlet.*`** 包�
 - **典型错误 vs 正确做法**：
 
 | 典型错误 | 正确做法 |
-| --- | --- |
+| :--- | :--- |
 | Tomcat 10+ 项目导入 `javax.servlet.*` | 统一改为 `jakarta.servlet.*` 并对齐 Spring Boot 3+ 生态 |
 | 将 `jakarta.servlet-api` 设为默认 `compile` 打进 `WEB-INF/lib` | 设为 `<scope>provided</scope>`，防止与容器自带 API 冲突 |
 
 **实操**：执行 `java -version` 与启动 Tomcat，访问 `http://localhost:8080` 验证端口监听状态。
 
-### 第 3 课 WAR 包、目录结构与 `WEB-INF/web.xml等 2 个连续主题
+### 第 3 课 WAR 包、目录结构与 WEB-INF/web.xml
 
-#### 1. WAR 包、目录结构与 `WEB-INF/web.xml
+#### 1. WAR 包：核心要点与使用条件
 
-`webapp/` 是 Web 应用根目录，Servlet 规范强制保护 `WEB-INF/`——浏览器直接请求 `/WEB-INF/web.xml` 或 `/WEB-INF/classes/...` 会被容器拒绝并返回 `404`。
+`webapp/` 是 Web 应用根目录，Servlet 规范强制保护 `WEB-INF/`，浏览器直接请求 `/WEB-INF/web.xml` 或 `/WEB-INF/classes/...` 会被容器拒绝
+
+并返回
+
+`404`。
 
 ```xml
 <!-- src/main/webapp/WEB-INF/web.xml（Jakarta EE 6.0 最小示例） -->
@@ -170,22 +228,32 @@ Tomcat 10.1 / 11 遵循 Jakarta EE 规范，使用 **`jakarta.servlet.*`** 包�
 
 #### 2. Servlet 是什么？生命周期与单例线程安全铁律
 
-Servlet 生命周期由容器统一托管：`构造 → init()`（默认首次请求或启动时执行 1 次）→ `service()`（每个请求由工作线程池并发调用）→ `destroy()`（容器停机执行 1 次）。
+Servlet 生命周期由容器统一托管：
+
+`构造 → init()`（默认首次请求或启动时执行 1 次）→ `service()`（每个请求由工作线程池并发调
+
+用）→
+
+`destroy()`（容器停机执行
+
+1
+
+次）。
 
 > **线程安全铁律**：Tomcat 默认对每个 Servlet 类仅创建一个实例，由多个工作线程并发调用 `doGet`/`doPost`。类成员变量会被所有在线用户共享；保存当前登录用户或请求数据会导致跨用户数据泄露。
 
 - **典型错误 vs 正确做法**：
 
 | 典型错误 | 正确做法 |
-| --- | --- |
+| :--- | :--- |
 | `private String currentUser;` 存在 Servlet 字段中 | 请求级状态一律放入方法局部变量、`request.setAttribute()` 或 `ThreadLocal`（`finally` 中清理） |
 | 在 `doGet` 里向非线程安全 `HashMap` 并发写入 | 无状态设计；若确需进程内缓存，改用 `ConcurrentHashMap` |
 
 **实操**：检查一段含类字段 `private int count = 0;` 的计数器 Servlet，解释高并发下 `count++` 为何丢失更新。
 
-### 第 4 课 ：`HttpServletRequest` 与 `HttpServletResponse` 实战 `【核心必学】`
+### 第 4 课 `HttpServletRequest` 与 `HttpServletResponse` 实战
 
-#### 核心内容
+#### 1. HttpServletRequest：核心要点与使用条件
 
 **一句话：HttpServletRequest 与。**
 
@@ -244,23 +312,25 @@ public class CachedBodyRequest extends HttpServletRequestWrapper {
 }
 ```
 
-**实操**：用 `curl.exe -i -X POST http://localhost:8080/api/echo -H "Content-Type: application/json" -d "{\"msg\":\"你好\"}"` 测试响应头与中文输出。
+**实操**：
+
+- 用 `curl.exe -i -X POST http://localhost:8080/api/echo -H "Content-Type: application/json" -d "{\"msg\":\"你好\"}"` 测试响应头与中文输出。
 
 ---
 
-## 阶段二：会话状态、过滤器与 MVC（第 5–7 课）
+## 第二部分：会话状态、过滤器与 MVC
 
-### 第 5 课 转发（Forward）vs 重定向（Redirect）等 3 个连续主题
+### 第 5 课 转发（Forward）vs 重定向（Redirect）
 
-#### 1. 转发（Forward）vs 重定向（Redirect）
+#### 1. Redirect：对比项与选择依据
 
 | 对比项 | 请求转发 `req.getRequestDispatcher(...).forward(...)` | 重定向 `resp.sendRedirect(...)` |
-| --- | --- | --- |
-| HTTP 请求次数 | 1 次（服务器内部移交） | 2 次（服务端先回 `302` + `Location`） |
-| 浏览器地址栏 | 不变 | 变为目标 URL |
+| :--- | :--- | :--- |
+| **HTTP 请求次数** | 1 次（服务器内部移交） | 2 次（服务端先回 `302` + `Location`） |
+| **浏览器地址栏** | 不变 | 变为目标 URL |
 | 共享 `request` 域属性 | 共享 | 不共享（新请求） |
-| 可否跳转外部站点 | 仅站内路径 | 支持任意外站 URL |
-| 典型场景 | 服务端内部路由、视图渲染 | **PRG 模式**（POST 提交订单后 302 跳 GET 结果页，防 F5 重复提交） |
+| **可否跳转外部站点** | 仅站内路径 | 支持任意外站 URL |
+| **典型场景** | 服务端内部路由、视图渲染 | **PRG 模式**（POST 提交订单后 302 跳 GET 结果页，防 F5 重复提交） |
 
 **实操**：画出用户提交表单 `POST /orders` 后若采用 `forward` 与采用 `sendRedirect` 时按下浏览器刷新键的差别。
 
@@ -273,7 +343,7 @@ Set-Cookie: sid=opaque_random_token; Path=/; HttpOnly; Secure; SameSite=Lax; Max
 ```
 
 | 属性 | 防护目标 | 风险提示 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `HttpOnly` | 禁止前端 JS（`document.cookie`）读取 | 缺少此项时，一旦存在 XSS（跨站脚本攻击） 漏洞会话标识会被直接窃取 |
 | `Secure` | 仅在 HTTPS 连接下传输 | 缺少此项时，明文 HTTP 请求会泄露会话凭据 |
 | `SameSite=Lax/Strict` | 限制跨站请求携带 Cookie，缓解 CSRF（跨站请求伪造） | 跨域联调需配合 `None; Secure`，不得随意关闭防护 |
@@ -297,7 +367,7 @@ Session 将用户状态保存在服务端内存，只把随机编号 `JSESSIONID
 
 **实操**：对比“Redis 集中 Session”与“无状态 JWT”在“管理员立即踢人下线”这一需求上的实现难度差异。
 
-### 第 6 课 ：Filter（过滤器）全链路拦截（编码、日志、登录校验）`【核心必学】`
+### 第 6 课 Filter（过滤器）全链路拦截（编码、日志、登录校验）
 
 Filter 采用责任链模式（洋葱模型），请求进入顺序与响应返回顺序相反：
 
@@ -306,7 +376,7 @@ Filter 采用责任链模式（洋葱模型），请求进入顺序与响应返�
 响应 ◄── EncodingFilter(后) ◄── AuthFilter(后) ◄──┘
 ```
 
-#### Lv1｜零基础最小版（10 分钟跑通，保留原 AuthFilter 示例）
+#### 1. 编码、日志、登录校验：核心要点与使用条件
 
 - **登录拦截 `AuthFilter` 示例**：
 
@@ -352,10 +422,17 @@ public class AuthFilter implements Filter {
 
 **实操**：指出上面代码中 `req.getSession(false)` 若写成 `req.getSession()` 会带来什么内存浪费。
 
-最低版本：JDK 17+（推荐 JDK 21 LTS）与 Tomcat 10.1/11（使用 `jakarta.servlet` 命名空间）。把类保存为 `src/main/java/com/example/filter/AuthFilter.java`，执行 `mvn clean package` 后部署到 Tomcat。预期输出：匿名访问 `/api/orders` 返回 HTTP 401 与 `{"code":401,"msg":"unauthorized"}`；登录后正常进入业务 Servlet。
-故意改错：把 `req.getSession(false)` 改成 `req.getSession()` 并压测匿名接口（报错/现象：堆内存一路上涨、GC 频繁）；原因是每个匿名请求都创建空 Session；修法：恢复 `getSession(false)`，只在登录成功处创建 Session 并设置超时。
+最低版本：JDK 17+（推荐 JDK 21 LTS）与 Tomcat 10.1/11（使用 `jakarta.servlet` 命名空间）。
 
-#### Lv2｜进阶升级（正规大厂目录结构）
+把类保存为 `src/main/java/com/example/filter/AuthFilter.java`，执行 `mvn clean package` 后部署到 Tomcat。
+
+预期输出：匿名访问 `/api/orders` 返回 HTTP 401 与 `{"code":401,"msg":"unauthorized"}`；登录后正常进入业务 Servlet。
+
+故意改错：把 `req.getSession(false)` 改成 `req.getSession()` 并压测匿名接口（报错
+
+/现象：堆内存一路上涨、GC 频繁）；原因是每个匿名请求都创建空 Session；修法：恢复 `getSession(false)`，只在登录成功处创建 Session 并设置超时。
+
+#### 2. Lv2｜进阶升级（正规一线团队目录结构）
 
 ```text
 servlet-admin/
@@ -368,12 +445,14 @@ servlet-admin/
 ```
 
 | 层 | 职责 | Servlet 时代边界 |
-|---|---|---|
-| Filter | 编码、认证、请求号、响应脱敏 | 不写订单业务，必须显式 `chain.doFilter` |
-| Servlet | 路由、输入校验、HTTP 状态 | 不直接拼 SQL 或生成 HTML 字符串 |
+| :--- | :--- | :--- |
+| **Filter** | 编码、认证、请求号、响应脱敏 | 不写订单业务，必须显式 `chain.doFilter` |
+| **Servlet** | 路由、输入校验、HTTP 状态 | 不直接拼 SQL 或生成 HTML 字符串 |
 | Service/Repository | 事务、领域规则、参数化查询 | 不依赖 `HttpServletRequest` |
 
-关键增量 `filter/RequestIdFilter.java`：统一请求号，异常时也清理 MDC，并对响应头做白名单。
+关键增量 `filter/RequestIdFilter.java`：
+
+统一请求号，异常时也清理 MDC，并对响应头做白名单。
 
 ```java
 @WebFilter("/*")
@@ -399,21 +478,24 @@ public class RequestIdFilter implements Filter {
 }
 ```
 
-#### Lv3｜准上线加固门禁（6 项）
+#### 3. Lv3｜准上线加固门禁（6 项）
 
 - **密钥与配置**：数据库密码、Session 签名密钥只从环境变量或容器 Secret 读取，仓库仅 `.env.example`；生产关闭目录列表、调试堆栈与默认口令账号。
 - **可观测与脱敏**：Filter 顺序固定为编码→请求号→认证→业务→响应安全头；日志写请求号、路径、状态和耗时，Session、Authorization、手机号脱敏，异常保留堆栈但响应不返回。
 - **稳定性与安全**：设置 Session 超时与 Cookie HttpOnly/Secure/SameSite；上传限类型/大小并清理文件名，SQL 全参数化，`getSession(false)` 防匿名会话膨胀，输出用模板或 JSON 编码防 XSS。
 - **访问与错误边界**：认证只确认身份，Service 再校验资源归属；403/404 不泄漏资源存在性，CSRF 令牌覆盖状态变更，重定向地址必须在同源白名单。
 - **CI 与回滚**：流水线跑编译、过滤器顺序测试、越权与 XSS/SQL 注入回归；WAR 带版本号发布，数据库迁移向前兼容，异常时回滚上一包并保留会话失效与旧静态资源。
-- **可测验收**：① 编码、请求号和认证过滤器顺序正确，拒绝请求绝不继续调用下游；② 未登录访问 API 得 401，跨租户得 403/404，异常响应含请求号但无堆栈，日志可反查到对应调用。
-- 简历量化句：重构原生 JavaWeb 网关，统一 5 条过滤器链，会话与越权缺陷高危级归零，关键请求 P95 85 ms，发布回滚 5 分钟内完成。
+- **可测验收**： 编码、请求号和认证过滤器顺序正确，拒绝请求绝不继续调用下游； 未登录访问 API 得 401，跨租户得 403/404，异常响应含请求号但无堆栈，日志可反查到对应调用。
 
-### 第 7 课 Listener（监听器）与应用生命周期等 3 个连续主题
+### 第 7 课 Listener（监听器）与应用生命周期
 
-#### 1. Listener（监听器）与应用生命周期
+#### 1. 监听器：核心要点与使用条件
 
-Filter 拦截**请求**，Listener 监听**生命周期事件**。常见接口为 `ServletContextListener`（应用启动/关闭）与 `HttpSessionListener`（会话创建/销毁）。
+Filter 拦截**请求**，Listener 监听**生命周期事件**。
+
+常见接口为 `ServletContextListener`（应用启动/关闭）与
+
+`HttpSessionListener`（会话创建/销毁）。
 
 ```java
 @WebListener
@@ -440,12 +522,12 @@ public class AppContextListener implements ServletContextListener {
 
 #### 3. MVC 分层架构（Controller / Service / DAO）
 
-##### 核心内容
+#### 4. 核心内容
 
 **一句话：MVC 分层架构（Controller / Service / DAO）。**
 
 | 层级 | 核心职责 | 禁止混入的内容 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | **Controller（Servlet）** | 解析 HTTP 参数/JSON、格式校验、调用 Service、封装响应码与 JSON | SQL 语句、多步业务事务逻辑 |
 | **Service** | 业务规则判断、权限归属校验、事务边界协调、调用多个 DAO | `HttpServletRequest` / `HttpServletResponse` 对象 |
 | **DAO / Mapper** | 执行参数化 SQL、结果集映射到实体对象 | HTTP 状态码、业务流程跳转 |
@@ -500,7 +582,7 @@ public void createOrderWithStockCheck(long userId, long itemId, int qty) throws 
 
 ---
 
-##### 深度补强：RESTful 不是“URL 里别写动词”
+#### 5. 深度补强：RESTful 不是“URL 里别写动词”
 
 - REST 的落点是资源与统一接口。 资源用名词表示，例如 `/orders/42`；动作尽量交给 HTTP 方法表达：GET 读取、POST 创建或触发不可简单重放的操作、PUT 整体替换、PATCH 局部修改、DELETE 删除。
 - `GET /getOrder?id=42` 不一定“错”，但它把动作写进路径，客户端难以按统一语义缓存、重试和授权。 RESTful 风格追求的是可预测的契约，不是追求路径看起来极简。
@@ -508,29 +590,29 @@ public void createOrderWithStockCheck(long userId, long itemId, int qty) throws 
 几个 HTTP 语义直接决定客户端行为：
 
 | 方法 | 安全（不改资源） | 幂等（重复请求结果一致） | 常见成功状态 |
-|---|---|---|---|
-| GET | 是 | 是 | 200 |
-| POST | 否 | 默认不保证 | 201，异步任务可用 202 |
-| PUT | 否 | 是 | 200/204 |
-| PATCH | 否 | 取决于补丁语义 | 200/204 |
-| DELETE | 否 | 是 | 204，或返回删除结果 |
+| :--- | :--- | :--- | :--- |
+| **GET** | 是 | 是 | 200 |
+| **POST** | 否 | 默认不保证 | 201，异步任务可用 202 |
+| **PUT** | 否 | 是 | 200/204 |
+| **PATCH** | 否 | 取决于补丁语义 | 200/204 |
+| **DELETE** | 否 | 是 | 204，或返回删除结果 |
 
 - 幂等说的是“同一请求执行一次和多次对服务端最终状态的影响一样”，不是说响应体逐字节相同。 POST 创建订单可以用客户端生成的 `Idempotency-Key` 加服务端幂等表实现可重试；DELETE 已删除资源通常仍返回 204 或约定好的 404，但要在 API 文档中明确，不能让客户端猜。
 - GET、PUT、DELETE 也不因为语义上是幂等的就自动安全，仍要逐资源鉴权。
 
-- 状态码要传信息：参数格式错误 400，未认证 401，已认证但无权限 403，资源不存在 404，唯一键或状态冲突 409，语义校验失败 422，限流 429，服务端错误 500，上游不可用 503。
+- **状态码要传信息**：参数格式错误 400，未认证 401，已认证但无权限 403，资源不存在 404，唯一键或状态冲突 409，语义校验失败 422，限流 429，服务端错误 500，上游不可用 503。
 - 不要把所有失败都塞进 200 的 `{code: 1}` 再让每个客户端解析同一套业务码；如果业务确实需要细码，可保留 HTTP 状态加稳定错误码与 `traceId`，并让错误体结构一致。
 
 - 列表接口要明确分页、筛选、排序和总数语义。 `page=0&size=20` 与游标分页适用于不同场景：前者实现简单但深分页昂贵，后者适合稳定时间线。 字段名、时间格式、空值、金额和小数精度都应写进契约。
 - REST 是无状态交互风格，服务端不应依赖某个实例内存里的会话才能完成请求；会话令牌、幂等键和缓存可以外置，但每次请求仍要重新验证身份和资源归属。 最后，版本策略、弃用时间和兼容窗口要和客户端一起管理，不能让移动端旧版本在服务升级后突然失效。
 
-## 阶段三：前后端交互、安全与过渡 Spring Boot（第 8–13 课）
+## 第三部分：前后端交互、安全与过渡 Spring Boot
 
-### 第 8 课 AJAX / Fetch 前后端异步通信与 JSON 交互等 2 个连续主题
+### 第 8 课 AJAX / Fetch 前后端异步通信与 JSON 交互
 
-#### 1. AJAX / Fetch 前后端异步通信与 JSON 交互
+#### 1. Fetch 异步通信与常见误判
 
-前端使用 `fetch` 发送异步请求并按统一 JSON 协议解析（衔接 **[HTML/CSS/JS 前端底座](../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html)**）：
+- 前端使用 `fetch` 发送异步请求并按统一 JSON 协议解析（衔接 **[HTML/CSS/JS 前端底座](../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html)**）：
 
 ```javascript
 async function loadItems() {
@@ -546,7 +628,13 @@ async function loadItems() {
 
 #### 2. 跨域（CORS）真相与 3 种正规解法
 
-同源策略比较三要素：**`协议 + 域名 + 端口`**（例如 `http://localhost:5173` 与 `http://localhost:8080` 端口不同即跨域）。**CORS（跨域资源共享） 是浏览器拦截响应的安全策略，请求可能早已到达后端并执行了写入**。
+同源策略比较三要素：**`协议 + 域名 + 端口`**（例如 `http://localhost:5173` 与
+
+`http://localhost:8080`
+
+端口不同即跨域）。
+
+**CORS（跨域资源共享） 是浏览器拦截响应的安全策略，请求可能早已到达后端并执行了写入**。
 
 - **带白名单的 CORS Filter 示例**：
 
@@ -568,24 +656,32 @@ if ("OPTIONS".equalsIgnoreCase(req.getMethod())) {
 
 > **安全红线**：响应携带 `Access-Control-Allow-Credentials: true` 时，不得将 `Access-Control-Allow-Origin` 设为通配符 `*`，也不得无校验直接反射请求头中的任意 `Origin`。
 
-**工程 3 种解法**：① 后端白名单 Filter；② 开发期 Vite/Webpack devServer 代理；③ 生产期 Nginx 同域反向代理（最推荐）。
+**工程 3 种解法**： 后端白名单 Filter；开发期 Vite/Webpack devServer 代理；生产期 Nginx 同域反向代理（最推荐）。
 
 **实操**：判断 `https://a.example.com` 与 `http://a.example.com`、`https://a.example.com:8443` 是否同源。
 
-### 第 9 课 ：文件上传与下载（`Multipart` 安全红线）`【核心必学】`
+#### 补充：接口调不通时，先用浏览器 F12 Network 固定证据
 
-#### 核心内容
+按 `F12`（macOS 为 `Cmd + Option + I`）打开开发者工具，进入 `Network` 并筛选 `Fetch/XHR`，依次核对请求 URL、方法、状态码、请求头与 Cookie、请求体 JSON、响应体和耗时。
+
+先区分浏览器拦截的 CORS、401/403 鉴权、404 路由、400 参数校验与 500 服务端异常，再把请求以 cURL 复制出来独立复现；不要只凭控制台一句红字猜后端。跨域复杂请求若出现 `OPTIONS` 预检，还应确认预检响应允许来源、方法、请求头，并与实际响应一致。
+
+### 第 9 课 文件上传与下载（`Multipart` 安全红线）
+
+#### 1. Multipart 安全红线：概念来路与适用边界
 
 **一句话：文件上传与下载（Multipart 安全红线）。**
 
-`@MultipartConfig(maxFileSize = 5 * 1024 * 1024, maxRequestSize = 10 * 1024 * 1024)` 开启文件上传解析后，存储环节必须落实 4 项防护：
+- `@MultipartConfig(maxFileSize = 5 * 1024 * 1024, maxRequestSize = 10 * 1024 * 1024)` 开启文件上传解析后，
+
+存储环节必须落实 4 项防护：
 
 1. **限制文件大小**：防止恶意大文件打满磁盘与内存。
 2. **白名单校验后缀与真实文件头（Magic Number）**：不轻信请求头 `Content-Type` 或原始后缀。
 3. **UUID 随机重命名 + 规范化路径核验**：用户传入 `../../etc/passwd` 或 `shell.jsp` 会造成路径穿越与任意代码执行；用 `UUID.randomUUID() + ".png"` 保存，并用 `targetPath.toRealPath()` 确认仍在指定存储目录内。
 4. **存储目录与执行隔离**：放到 `webapp/` 之外的专用目录，关闭脚本解析；下载接口强制输出 `Content-Disposition: attachment` 与 `X-Content-Type-Options: nosniff`。
 
-#### 核查与边界
+#### 2. 核查与边界
 
 - **安全上传 Servlet 关键代码骨架**：
 
@@ -621,16 +717,18 @@ public class UploadServlet extends HttpServlet {
 }
 ```
 
-**实操**：写出 `Path safe = baseDir.resolve(uuidName).normalize(); if (!safe.startsWith(baseDir)) throw ...;` 的防御检查。
+**实操**：
 
-### 第 10 课 ：Web 四大安全必修（SQL 注入 / XSS / CSRF / 越权）`【核心必学】`
+- 写出 `Path safe = baseDir.resolve(uuidName).normalize(); if (!safe.startsWith(baseDir)) throw ...;` 的防御检查。
 
-#### 核心内容
+### 第 10 课 Web 四大安全必修（SQL 注入 / XSS / CSRF / 越权）
+
+#### 1. Web 四大安全防线与验收点
 
 **一句话：Web 四大安全必修（SQL 注入 / XSS / CSRF / 越权）。**
 
 | 漏洞类型 | 典型错误写法 | 正确防御写法 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | **SQL 注入** | `"SELECT * FROM user WHERE name='" + name + "'"` | `PreparedStatement` 占位符 `?` / MyBatis `#{name}` |
 | **XSS（跨站脚本）** | 前端 `div.innerHTML = userBio;` | 使用 `textContent` / 框架默认转义；富文本先经严格净化库 |
 | **CSRF（跨站伪造）** | 仅靠无 `SameSite` 的 Cookie 鉴权写操作 | 设 `SameSite=Lax/Strict`、校验 CSRF Token 或用 Header Bearer Token |
@@ -638,50 +736,54 @@ public class UploadServlet extends HttpServlet {
 
 **实操**：排查一份包含删除接口 `DELETE /api/notes?id=12` 的代码，列出只校验登录未校验归属的风险。
 
-#### 深度补强：Spring Security 与 Sa-Token 的职责边界
+#### 2. 深度补强：Spring Security 与 Sa-Token 的职责边界
 
 - Web 安全的底线仍是认证、授权、会话与 CSRF，不应把安全寄托在前端隐藏按钮。 Spring Security 是过滤器链驱动的安全框架：请求先经过一系列 `SecurityFilterChain`，完成身份提取、认证、异常处理与授权，再进入 Controller。
 - Spring Security 6.x 常见写法是声明 `SecurityFilterChain` Bean，配置 `authorizeHttpRequests`、`csrf`、`sessionManagement` 和异常响应；老教程里的 `WebSecurityConfigurerAdapter` 已在 6.0 移除，不能照抄。
 - 具体 API 随 6.x/7.x 演进，项目应锁定与 Spring Boot 对齐的版本，并以官方最新文档核对。
 
-- 典型的 API 安全配置要回答：哪些端点公开，哪些要求认证；无状态 JWT 还是服务端 Session；密码使用 BCrypt 或 Argon2 等慢哈希；CSRF 在浏览器 Cookie 会话场景如何防护；CORS 是否只允许可信源；方法级权限是否启用；认证失败和拒绝访问是否返回 JSON 而不是登录页。
+- **典型的 API 安全配置要回答**：哪些端点公开，哪些要求认证；无状态 JWT 还是服务端 Session；密码使用 BCrypt 或 Argon2 等慢哈希；CSRF 在浏览器 Cookie 会话场景如何防护；CORS 是否只允许可信源；方法级权限是否启用；认证失败和拒绝访问是否返回 JSON 而不是登录页。
 - `SecurityContext` 中的身份只代表“是谁”，`@PreAuthorize("hasAuthority('order:read')")` 还要结合资源归属校验，防止用户拿自己的合法身份读取别人的订单。
 
 - Sa-Token 是另一类轻量登录鉴权框架，常用 `StpUtil.login`、`checkLogin`、权限与角色校验、会话管理、SSO 和网关鉴权。 它上手直观，适合多端登录、踢人下线、权限注解等业务；但“登录了”不等于“可以操作这条数据”。 版本与 API 变化也较快，应锁定版本并核对官方文档。
 - 无论选哪套框架，令牌都不要只放在可被 XSS 读取的位置；Cookie 要设置 `HttpOnly`、`Secure`、`SameSite`，跨域与 CSRF 策略要一起测试；服务端保存令牌时要支持过期、刷新、注销和密钥轮换。
 
 | 维度 | Spring Security | Sa-Token |
-|---|---|---|
-| 核心模型 | 过滤器链、认证对象、授权管理器 | 登录会话、令牌、权限角色 API |
-| 生态 | 与 Spring Boot、OAuth2、方法安全结合紧密 | 业务登录场景直观，扩展组件较多 |
-| 适用判断 | 需要标准安全栈与 OAuth2 资源服务器 | 需要轻量会话与快速权限建模 |
-| 共同红线 | 服务端逐资源校验、密码安全、令牌可失效、日志脱敏 | 同左，框架不替你做业务授权 |
+| :--- | :--- | :--- |
+| **核心模型** | 过滤器链、认证对象、授权管理器 | 登录会话、令牌、权限角色 API |
+| **生态** | 与 Spring Boot、OAuth2、方法安全结合紧密 | 业务登录场景直观，扩展组件较多 |
+| **适用判断** | 需要标准安全栈与 OAuth2 资源服务器 | 需要轻量会话与快速权限建模 |
+| **共同红线** | 服务端逐资源校验、密码安全、令牌可失效、日志脱敏 | 同左，框架不替你做业务授权 |
 
-验证安全配置时，列出用户、角色、资源归属和动作，逐条尝试水平越权与垂直越权；检查退出后旧令牌是否失效、密码修改后会话是否轮换、错误响应是否泄露账号是否存在。安全框架只能提供机制，最终权限矩阵、审计和密钥管理仍要在业务里落地。
+验证安全配置时，列出用户、角色、资源归属和动作，逐条尝试水平越权与垂直越权；检查退出后旧令牌是否失效、密码修改后会话是否轮换、错误响应是否泄露账号是否存在。
 
-### 第 11 课 连接池（HikariCP / Druid）与优雅关闭等 2 个连续主题
+安全框架只能提供机制，最终权限矩阵、审计和密钥管理仍要在业务里落地。
 
-#### 1. 连接池（HikariCP / Druid）与优雅关闭
+### 第 11 课 连接池（HikariCP / Druid）与优雅关闭
 
-每次请求现场新建 TCP 三次握手与数据库认证连接会耗费数十毫秒，高并发下迅速耗尽数据库连接上限。连接池在应用启动时预建连接、借用归还并执行健康探测：
+#### 1. 连接池复用与优雅关闭要点
+
+每次请求现场新建 TCP 三次握手与数据库认证连接会耗费数十毫秒，高并发下迅速耗尽数据库连接上限。
+
+连接池在应用启动时预建连接、借用归还并执行健康探测：
 
 ```properties
-# 示例参数（按实际并发与数据库 max_connections 压测调整）
+# JavaWeb 原生底层教程（Tomcat / Servlet / MVC）
 jdbcUrl=jdbc:mysql://127.0.0.1:3306/app?useSSL=true&serverTimezone=Asia/Shanghai
 maximumPoolSize=20
 minimumIdle=5
 connectionTimeout=3000
 idleTimeout=600000
-# 密码通过环境变量 DB_PASSWORD 读取，严禁提交到仓库
+# JavaWeb 原生底层教程（Tomcat / Servlet / MVC）
 ```
 
 - **铁律**：连接、Statement、ResultSet 一律包裹在 `try-with-resources` 中，确保异常路径也能及时归还连接，防止连接池泄漏耗尽导致全站卡死。
 
 **实操**：解释为什么 `maximumPoolSize` 并非越大越好（结合数据库 CPU 上下文切换与锁竞争）。
 
-#### 2. 从原生 Servlet 手搓 mini-MVC 到看懂 Spring MVC
+#### 2. 从原生 Servlet 手搓 mini-MVC 到看懂 Spring MVCSpring MVC 的本质是**前控制器模式（Front Controller）**：
 
-Spring MVC 的本质是**前控制器模式（Front Controller）**：由一个中心 `DispatcherServlet` 统一接管所有请求，再根据 URL 与注解分派给普通方法。
+由一个中心 `DispatcherServlet` 统一接管所有请求，再根据 URL 与注解分派给普通方法。
 
 ```java
 // 极简 mini-DispatcherServlet 骨架（仅展示核心派发思想）
@@ -703,31 +805,35 @@ public class MiniDispatcherServlet extends HttpServlet {
 }
 ```
 
-理解了这层结构，再看 **[Spring Boot（49 课）](../springboot-zero-to-job/SpringBoot从零到求职完整教程.html)** 中的 `@RestController`、`@GetMapping`、`HandlerInterceptor` 与全局 `@RestControllerAdvice` 便一目了然。
+理解了这层结构，
+
+- 再看 **[Spring Boot（49 课）](../springboot-zero-to-job/SpringBoot从零到求职完整教程.html)** 中的 `@RestController`、
+
+`@GetMapping`、`HandlerInterceptor` 与全局 `@RestControllerAdvice` 便一目了然。
 
 **实操**：对照说明 `Filter`（Servlet 规范，拦所有静态与动态请求）与 `HandlerInterceptor`（Spring MVC 规范，可拿到目标 Controller 方法信息）的差异。
 
-##### 深度补强：Spring IoC、依赖注入与 Bean 生命周期
+#### 3. 深度补强：Spring IoC、依赖注入与 Bean 生命周期
 
 - Spring 的核心是 IoC 容器：对象不再由业务代码到处 `new`，而是把接口依赖声明出来，由 `ApplicationContext` 负责创建、装配和管理。 依赖注入（DI）是 IoC 的落地方式。
 - 构造器注入最容易看出依赖、方便写成不可变字段，也便于单元测试；字段注入写着短，却把依赖藏起来，增加循环依赖和无法脱离容器测试的风险。 应用应依赖接口或稳定的抽象，但不要为每个类机械地造接口。
 
 - 常用注册方式包括 `@Component`、`@Service`、`@Repository`、`@Controller` 及配置类里的 `@Bean`。 同一个接口有多个实现时，用 `@Primary` 指定默认，用 `@Qualifier` 精确选择，或按业务策略注入一组实现。
-- 作用域也要分清：默认 `singleton` 在容器中只有一个实例；`prototype` 每次获取都新建；`request`、`session` 只在 Web 环境有效。 把短生命周期对象注入单例时要使用代理或方法注入，否则可能把旧请求数据留在长生命周期 Bean 里。
+- **作用域也要分清**：默认 `singleton` 在容器中只有一个实例；`prototype` 每次获取都新建；`request`、`session` 只在 Web 环境有效。 把短生命周期对象注入单例时要使用代理或方法注入，否则可能把旧请求数据留在长生命周期 Bean 里。
 
 | 阶段 | 发生什么 | 实践注意 |
-|---|---|---|
-| 实例化 | 选择构造器并创建对象 | 构造器不要做远程调用和重 IO |
-| 属性填充 | 注入依赖、设置配置 | 循环依赖会在这里暴露问题 |
-| 初始化前 | `BeanPostProcessor` 处理 | AOP 代理可能在此阶段生成 |
-| 初始化 | `@PostConstruct`、`InitializingBean` | 校验配置、建立连接后尽快可观测 |
-| 使用 | 单例被业务调用 | 单例本身必须线程安全或无可变状态 |
-| 销毁 | `@PreDestroy`、`DisposableBean` | 容器关闭时释放线程池、连接和文件 |
+| :--- | :--- | :--- |
+| **实例化** | 选择构造器并创建对象 | 构造器不要做远程调用和重 IO |
+| **属性填充** | 注入依赖、设置配置 | 循环依赖会在这里暴露问题 |
+| **初始化前** | `BeanPostProcessor` 处理 | AOP 代理可能在此阶段生成 |
+| **初始化** | `@PostConstruct`、`InitializingBean` | 校验配置、建立连接后尽快可观测 |
+| **使用** | 单例被业务调用 | 单例本身必须线程安全或无可变状态 |
+| **销毁** | `@PreDestroy`、`DisposableBean` | 容器关闭时释放线程池、连接和文件 |
 
 - `prototype` Bean 的销毁不由容器完整托管，创建者要负责清理；单例也别在字段里保存每个请求的用户信息。 `@PostConstruct` 抛异常会让上下文启动失败，这比“启动成功、第一次请求才炸”更容易发现。
 - Bean 的名字和类型解析、条件装配、配置绑定、生命周期回调共同构成容器契约；理解它之后，Spring Boot 自动配置就只是“按条件创建一组 Bean”，不再是黑盒。
 
-##### 深度补强：Spring AOP 代理与循环依赖
+#### 4. 深度补强：Spring AOP 代理与循环依赖
 
 - AOP（面向切面编程）把日志、事务、缓存、权限、重试等横切逻辑从业务方法中抽出来。 Spring AOP 常见做法是定义切点（Pointcut）和通知（Advice），在 Bean 初始化后创建代理。
 - 代理可能是 JDK 接口代理，也可能是 CGLIB 类代理；Spring Boot 的默认策略随版本和配置变化，项目要明确实际生成的代理类型。 代理只拦截经过代理的调用，目标对象内部 `this.other()` 自调用通常会绕过切面。
@@ -738,21 +844,27 @@ public class MiniDispatcherServlet extends HttpServlet {
 - 循环依赖是 AOP 代理下的另一个高频坑。 两个单例 Bean 互相注入，构造器注入会直接失败；字段或 setter 注入在某些默认配置下能借助三级缓存提前暴露早期引用，但存在代理还未完成、对象尚未完全初始化就被使用的风险。 Spring Boot 较新版本默认收紧循环引用，行为以版本配置为准。
 - 正确修复不是把 `allow-circular-references` 一直打开，而是拆出第三个组件、调整职责或改为事件调用；`@Lazy` 和自注入只能作为临时手段，需要在架构上说明原因。
 
-可以记住一个排查顺序：先看 Bean 是否由容器创建，再看调用是否走代理，最后看切点表达式和通知顺序。多个切面时要明确顺序，避免事务还没开启就做了需要事务的操作，或权限切面在日志切面之后才执行。AOP 不是“给方法加功能就万事大吉”，代理边界、异常语义和线程上下文都要验证。
+可以记住一个排查顺序：先看 Bean 是否由容器创建，再看调用是否走代理，最后看切点表达式和通知顺序。
 
-##### 深度补强：事务传播与事务失效全景：`@Transactional` 为何不生效
+多个切面时要明确顺序，避免事务还没开启就做了需要事务的操作，或权限切面在日志切面之后才执行。
 
-Spring 把事务管理挂到代理层。方法被代理进入时，事务管理器根据传播行为决定加入现有事务还是新建事务；方法正常返回后提交，抛出符合回滚规则的异常时回滚。
+AOP 不是“给方法加功能就万事大吉”，代理边界、异常语义和线程上下文都要验证。
+
+#### 5. 深度补强：事务传播与事务失效全景：`@Transactional` 为何不生效
+
+Spring 把事务管理挂到代理层。
+
+方法被代理进入时，事务管理器根据传播行为决定加入现有事务还是新建事务；方法正常返回后提交，抛出符合回滚规则的异常时回滚。
 
 | 传播行为 | 有外层事务时 | 无外层事务时 | 典型语义 |
-|---|---|---|---|
-| REQUIRED | 加入 | 新建 | 默认，最常见 |
+| :--- | :--- | :--- | :--- |
+| **REQUIRED** | 加入 | 新建 | 默认，最常见 |
 | REQUIRES_NEW | 挂起外层，新建独立事务 | 新建 | 审计日志、失败不拖垮主事务 |
-| NESTED | 创建保存点 | 新建 | 内层失败可只回滚内层保存点 |
-| SUPPORTS | 加入 | 无事务执行 | 有就参与，没有也能跑 |
+| **NESTED** | 创建保存点 | 新建 | 内层失败可只回滚内层保存点 |
+| **SUPPORTS** | 加入 | 无事务执行 | 有就参与，没有也能跑 |
 | NOT_SUPPORTED | 挂起外层 | 无事务执行 | 明确不需要事务的操作 |
-| MANDATORY | 加入 | 抛异常 | 必须被外层事务调用 |
-| NEVER | 抛异常 | 无事务执行 | 严禁在事务中调用 |
+| **MANDATORY** | 加入 | 抛异常 | 必须被外层事务调用 |
+| **NEVER** | 抛异常 | 无事务执行 | 严禁在事务中调用 |
 
 - `REQUIRES_NEW` 会占用第二个数据库连接，外层连接被挂起却不释放，长流程里容易耗尽连接池；`NESTED` 依赖保存点，不是所有事务管理器或数据库都等价支持。 默认只对运行时异常和 Error 回滚，受检异常需要 `rollbackFor` 明确声明。
 - 只读事务是给框架和驱动的提示，不是让所有写 SQL 自动报错的保险丝。
@@ -773,22 +885,22 @@ Spring 把事务管理挂到代理层。方法被代理进入时，事务管理�
 - 正确设计要划清“本地数据库事务”的边界：事务里尽量只做数据库操作，远程调用放在提交后通过 Outbox、事件或补偿处理；需要跨服务一致性时用幂等、Saga/TCC 或本地消息表，不要把一个 `@Transactional` 当成分布式原子锁。
 - 用集成测试验证回滚场景，包含异常被吞、内层提交、超时和并发冲突，才能证明边界真的成立。
 
-### 第 12 课 三端打包 WAR 部署 Tomcat vs Spring Boot 内嵌 Jar等 2 个连续主题
+### 第 12 课 三端打包 WAR 部署 Tomcat vs Spring Boot 内嵌 Jar
 
-#### 1. 三端打包 WAR 部署 Tomcat vs Spring Boot 内嵌 Jar
+#### 1. 三端打包 WAR 部署 Tomcat vs Sp：概念来路与适用边界
 
 | 维度 | 传统 `WAR` + 外置 Tomcat | 现代 `Fat JAR` + 内嵌 Tomcat |
-| --- | --- | --- |
-| 部署方式 | 复制 `.war` 到 Tomcat `webapps/`，多应用共享容器 | `java -jar app.jar` 单进程独立运行，契合容器/Docker |
-| 依赖冲突 | 共享容器 `lib/` 易引发版本冲突 | 各服务依赖独立隔离 |
-| 内存与运维 | 单 Tomcat 宿多个小应用省基础内存 | 微服务弹性伸缩、灰度回滚简单 |
+| :--- | :--- | :--- |
+| **部署方式** | 复制 `.war` 到 Tomcat `webapps/`，多应用共享容器 | `java -jar app.jar` 单进程独立运行，契合容器/Docker |
+| **依赖冲突** | 共享容器 `lib/` 易引发版本冲突 | 各服务依赖独立隔离 |
+| **内存与运维** | 单 Tomcat 宿多个小应用省基础内存 | 微服务弹性伸缩、灰度回滚简单 |
 
 **实操**：编写两条分别适用于本地调试和容器构建的部署步骤清单。
 
 - **Tomcat `conf/server.xml` 常见生产关注项（参数以 Tomcat 官方文档为准）**：
 
 | 配置项 | 常见建议 | 说明 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `<Connector port="8080" address="127.0.0.1">` | 前置 Nginx 反代时仅绑定回环 | 防止绕过网关直连 Tomcat 端口 |
 | `maxThreads` / `acceptCount` | 结合压测与下游数据库池容量设定 | 线程过多增加上下文切换，反而拉高尾延迟 |
 | `server=" "`（或移除默认报错版本页） | 减少暴露容器精确版本号 | `ErrorReportValve showServerInfo="false"` |
@@ -807,9 +919,9 @@ Spring 把事务管理挂到代理层。方法被代理进入时，事务管理�
 
 **实操**：不看笔记默写以上第 3、4、7 题的核心要点关键词。
 
-### 第 13 课 ：无缝衔接路线：接下来直通哪 3 门课？`【求职考证】`
+#### 3. 无缝衔接路线：接下来直通哪 3 门课？
 
-1. Java 语言与持久层未通关 → **[Java 与 MyBatis（100 课）](../java-mybatis-handbook/Java_MyBatis_零基础到求职全套教程.html)**；
+1. Java 语言未通关 → **[《Java SE 核心语言》](../java-core-se-course/Java_SE核心语言零基础到进阶_JDK21教程.html)**，持久层未通关 → **[《MyBatis 与 MyBatis-Plus 实战》](../mybatis-plus-orm-course/MyBatis与MyBatisPlus实战精通教程.html)**；
 2. 补齐依赖与构建工程化 → **[Git / Maven / Gradle（22 课）](../maven-gradle-build-course/Maven与Gradle构建工具实战_Java与Kotlin教程.html)**；
 3. 进入现代企业项目与高并发 → **[Spring Boot（49 课）](../springboot-zero-to-job/SpringBoot从零到求职完整教程.html)** + **[MySQL](../mysql-zero-to-job/MySQL零基础到精通完整教程.html)** + **[Redis](../redis-zero-to-job/Redis与后端开发零基础到精通完整教程（全68课）.html)**。
 
@@ -817,92 +929,21 @@ Spring 把事务管理挂到代理层。方法被代理进入时，事务管理�
 
 ---
 
-#### 深度补强：从 Web 后端进入 Spring AI 与 LangChain4j
+#### 4. 深度补强：从 Web 后端进入 Spring AI 与 LangChain4j
 
 - Java 应用接大模型，不应在 Controller 里直接拼接 HTTP 请求、解析字符串再把密钥塞进配置文件。
 - Spring AI 提供面向 Spring 的模型调用、流式输出、对话记忆、工具调用、RAG 检索和可观测性抽象；LangChain4j 提供 Java 侧的模型、Embedding、向量库、对话记忆与 `AiServices` 声明式接口。
 - 两者都把“模型适配”和“业务编排”分开，但版本迭代较快，包名、模型能力和配置项会变化，选用时应锁定 BOM/版本，并以官方最新文档核对。
 
 | 关注点 | Spring AI 常见落点 | LangChain4j 常见落点 |
-|---|---|---|
-| 与现有 Spring 整合 | 配置绑定、自动配置、`ChatClient` 风格调用 | 显式构造模型与服务，生态组件多 |
-| 模型与向量库适配 | 通过统一抽象切换提供方 | 通过模型/EmbeddingStore 接口组合 |
-| 工具调用与 RAG | Advisor、Tool、VectorStore 等 | `@Tool`、检索增强与内容注入器 |
-| 工程代价 | 依赖 Spring 版本与配置体系 | 需要自己组织较多组件和生命周期 |
+| :--- | :--- | :--- |
+| **与现有 Spring 整合** | 配置绑定、自动配置、`ChatClient` 风格调用 | 显式构造模型与服务，生态组件多 |
+| **模型与向量库适配** | 通过统一抽象切换提供方 | 通过模型/EmbeddingStore 接口组合 |
+| **工具调用与 RAG** | Advisor、Tool、VectorStore 等 | `@Tool`、检索增强与内容注入器 |
+| **工程代价** | 依赖 Spring 版本与配置体系 | 需要自己组织较多组件和生命周期 |
 
 - 无论选哪个，密钥只能在服务端或密钥管理系统中，前端拿到的是自己应用签发的短期会话；模型输入输出都要按不可信数据处理。 工具调用（Function Calling）参数必须做 schema 校验和业务鉴权，模型说“请帮我退款”不等于用户有退款权限。
 - RAG 要先做租户隔离、权限过滤和来源标注，不能把整个知识库的向量检索结果无条件拼进提示词。
 
 - 流式响应要传递取消和超时，设置输出/Token/金额上限，记录请求 ID、租户、模型、耗时和错误码，但日志要脱敏。 模型输出应视为建议而不是数据库真相：结构化结果要再次校验，涉及转账、发邮件、删数据等副作用必须经过幂等和人工确认。
 - Spring AI 与 LangChain4j 解决的是 Java 侧集成效率，不会替你解决提示注入、越权、幻觉、成本失控和合规留痕；这些仍要用传统 Web 安全、事务边界和可观测性来守住。
-
-## 附录
-
-### 附录：速查表与自查清单（合并）
-
-#### 附录 A：原生 JavaWeb 与 Spring Boot 概念对照表
-
-| 原生 JavaWeb | Spring Boot / Spring MVC | 作用 |
-| :--- | :--- | :--- |
-| `HttpServlet` | `@RestController` | 处理 HTTP 请求 |
-| `@WebServlet("/a")` | `@GetMapping("/a")` | 路由映射 |
-| `Filter` | `Filter` + `HandlerInterceptor` | 拦截日志、编码与鉴权 |
-| `web.xml` | `application.yml` / 自动装配 | 配置与启停 |
-| `WAR` + 外置 Tomcat | Fat `JAR` + 内嵌 Tomcat | 打包运行 |
-
-#### 附录 B：三端 Tomcat 排障急救表
-
-| 问题现象 | 常见原因 | 排查与解决 |
-| :--- | :--- | :--- |
-| `ClassNotFoundException: javax.servlet.*` | Tomcat 10+ 切换至 Jakarta 命名空间 | 全部改导 `jakarta.servlet.*` 并核对 `pom.xml` |
-| `Address already in use: 8080` | 旧 Tomcat 进程未退出或端口冲突 | 运行 `shutdown.bat`/`.sh`、排查 PID 或改 `conf/server.xml` 端口 |
-| 静态资源或接口报 `404` | 部署上下文路径（Context Path）不匹配 | 检查访问 URL 是否遗漏 `/项目名` 或路由映射错拼 |
-| `POST` 中文变 `???` 或乱码 | 请求/响应/控制台编码不一致 | 最前置 Filter 设 `UTF-8`，检查 `Content-Type` 字符集与终端编码 |
-| 页面空白且无报错 | Filter 漏调 `chain.doFilter()` 或异常被空 `catch` 吞掉 | 逐个检查 Filter 分支路径与 `logs/catalina.out` |
-| `403` / 跨域拦截 | CORS 响应头缺失、预检 `OPTIONS` 被 AuthFilter 拦截 | AuthFilter 放行 `OPTIONS`，生产用 Nginx 同域反代 |
-
-### 附录 C：无状态 UTF-8 编码 + TraceId Filter 最小模板
-
-```java
-import jakarta.servlet.*;
-import jakarta.servlet.annotation.WebFilter;
-import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
-import java.util.UUID;
-
-// 规范：Filter 与 Servlet 实例严禁保存请求级可变字段（多线程共享会导致串号）
-@WebFilter("/*")
-public class EncodingAndTraceFilter implements Filter {
-    @Override
-    public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain)
-            throws IOException, ServletException {
-        req.setCharacterEncoding("UTF-8");
-        res.setCharacterEncoding("UTF-8");
-        String traceId = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-        if (res instanceof HttpServletResponse httpRes) {
-            httpRes.setHeader("X-Trace-Id", traceId);
-        }
-        chain.doFilter(req, res); // 遗漏此行会阻断后续全部 Filter 与 Servlet
-    }
-}
-```
-
-#### R3 定向补强 · java-web-servlet-course
-
-##### 反适用边界：什么时候不要用
-- Servlet 实例通常由容器共享，不能把一个请求的用户名写进成员变量；改用请求参数、方法局部变量或明确无状态组件。 过滤器适合认证、字符集与统一响应头的横切处理，业务分支不应全塞进 `Filter`。 请求体先读一次后没有保留，后续解析只能得到空内容；包装器要限制读取长度，避免恶意大包进入内存。
-- 只用一次 JSON 接口的页面不必引入完整 MVC，现代 Spring Web 可使用函数式端点。 `sendRedirect` 与 `forward` 不是样式差别：前者让浏览器发新请求、地址栏改变，后者留在服务端传递请求属性；需要 POST 后的幂等结果就用重定向并核对会话消息。
-
-##### 闭卷自测：容器与请求边界
-<details class="qa-box">
-<summary>1. 为什么单例 Servlet 的 `request` 字段会串用户？</summary>
-<p>多个容器线程共用同一实例，字段被并发覆盖。请求对象属于单次处理，必须作为参数传入方法。</p>
-</details>
-<details class="qa-box">
-<summary>2. `doGet` 已向响应写内容，再 `sendRedirect` 会怎样？</summary>
-<p>提交响应后不能再改状态与头，可能抛 `IllegalStateException`。应在写正文前决定转发或重定向，并立即返回。</p>
-</details>
-<details class="qa-box">
-<summary>3. 会话超时与注销有什么区别？</summary>
-<p>超时由容器清理且客户端旧 ID 失效；主动注销应让服务端会话失效并清理应用保存的关联状态，按策略删受控 Cookie。仅让前端忘掉令牌不等于服务端注销。</p>
-</details>

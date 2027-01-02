@@ -1,5 +1,4 @@
-# 搜索与日志分析实战（24 课 + 2 附录）
-
+# 搜索与日志分析实战
 
 > **官方直链**（适配基线：`Elasticsearch 8.x/9.x · OpenSearch 2.x/3.x` · 核验 `2026-12`，参数与许可细则以官方最新文档为准）：[Elasticsearch 官方文档](https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html) · [OpenSearch 官方文档](https://opensearch.org/docs/latest/)
 >
@@ -9,9 +8,57 @@
 
 ---
 
-## 阶段一：原理、Mapping 与中文分词（第 1–8 课）
+## 第一部分：原理、Mapping 与中文分词
 
-### 第 1 课 `【核心必学】` 倒排索引原理与核心术语映射
+### 第 1 课 倒排索引原理与核心术语映射
+
+零基础导读：ES 是 Elasticsearch，OpenSearch 是相近的搜索与日志引擎；倒排索引、分词、相关度、向量和分片共同决定召回、排序与成本。它像把每个词都贴了地址签的图书馆，读者说一个词就能找到相关书页；但词怎么切、同义词算不算、书页放在哪个馆都会改变结果。
+
+中文全文检索先看分词和字段映射，再比较关键词与向量混合排序；日志按时间滚动，深分页改用搜索后游标，分片数与堆内存匹配数据量。分片越多不代表越快，节点内存大也不必超过压缩指针范围；text 和 keyword 用错、别名未做重建入口，会带来错召回和停机。
+
+#### 1. 倒排索引原理：核心要点与使用条件
+
+##### 1.1 倒排索引原理：版本与演进
+
+**Elasticsearch** 2010 年基于 Apache Lucene 发布，用倒排索引把词项映射到文档列表；**OpenSearch** 是 2021 年从 Elasticsearch 7.10 分叉出的开源项目。
+
+两者都适合全文检索、日志分析与聚合，但不是事务型主数据库。
+
+##### 1.2 倒排索引原理：运行机制与判断
+
+| 时间 | 项目 | 变化 |
+| :--- | :--- | :--- |
+| 2010 | Elasticsearch | 分布式搜索与 JSON API 普及 |
+| 2021 | OpenSearch 分叉 | 许可证变化后出现开源替代 |
+| 2022–2025 | ES 8.x / OpenSearch 2.x | 安全默认、向量检索与可观测性增强 |
+
+##### 1.3 倒排索引原理：对比与取舍
+
+与 B-Tree 数据库的 `LIKE` 相比，倒排索引能按相关度排序、分词与高亮；与向量数据库相比，它同时提供 BM25、过滤与聚合，混合检索常把两者结果融合（如 RRF）。
+
+#### 2. 一个显式 Mapping 的索引
+
+```json
+PUT /articles
+{
+  "mappings": {
+    "properties": {
+      "title": { "type": "text" },
+      "tenant_id": { "type": "keyword" },
+      "published_at": { "type": "date" }
+    }
+  }
+}
+```
+
+字符串默认可能被动态映射成 `text` 与 `keyword` 子字段；聚合与精确过滤用 `keyword`，全文检索用 `text`，不要等生产字段冲突再重建索引。
+
+#### 3. 常见搜索与集群故障
+
+- **Mapping 冲突**：同一字段先写成数字后写成字符串会拒绝写入；用 Index Alias + 新索引 + `_reindex` 做零停机迁移。
+- **深分页 `from + size` 很慢**：用 `search_after` 或滚动/Point-in-Time；聚合分页用 `composite`，不要翻到第 10 万条。
+- **集群 Yellow**： Yellow 表示副本未分配，Red 表示主分片缺失；先看 `_cluster/allocation/explain` 与磁盘水位，不要盲目重启节点。
+- **Red**： Yellow 表示副本未分配，Red 表示主分片缺失；先看 `_cluster/allocation/explain` 与磁盘水位，不要盲目重启节点。
 
 - MySQL `WHERE title LIKE '%降噪%'` 无法利用 B+ 树前缀定位，只能逐行扫描。
 - Elasticsearch 底层 Lucene 采用**倒排索引（Inverted Index）**建立“词项 → 文档 ID 列表”：好比书后索引页，想查“降噪”直接翻到页码列表 `[1, 2]`，不用从第 1 页读到最后一页。
@@ -26,8 +73,7 @@ doc 2: 索尼 降噪 蓝牙   ──▶    "耳机" ──▶ [doc 1]
 查询 "降噪" AND "耳机"  ──▶    Bitmap[1,2] ∩ Bitmap[1] = [doc 1]
 ```
 
-
-#### ES ↔ 关系数据库术语对照表
+#### 4. ES ↔ 关系数据库术语对照表
 
 | Elasticsearch / OpenSearch | MySQL / PostgreSQL | 说明 |
 | :--- | :--- | :--- |
@@ -39,7 +85,7 @@ doc 2: 索尼 降噪 蓝牙   ──▶    "耳机" ──▶ [doc 1]
 | `Shard`（分片） | 分区 / 独立子实例 | 底层就是一个完整 Lucene 实例，分主（Primary）与副（Replica） |
 | `Segment`（段） | 不可变数据块 | 分片内部写入单元，只追加不原地修改，删除靠 `.del` 位图标记 |
 
-#### 集群角色与分布式查询两阶段（Query Then Fetch）
+#### 5. 集群角色与分布式查询两阶段（Query Then Fetch）
 
 ```text
 [ Client ] ──HTTPS+API Key──▶ [ Coordinating 协调节点 ]
@@ -53,24 +99,25 @@ Query Then Fetch（默认搜索两阶段，假设 from=0, size=10, 3 个分片�
   阶段 2 Fetch ：协调节点归并排序选出全局 Top 10 → 按 _id 批量回分片拉取 _source 正文
 ```
 
+`Query Then Fetch` 解释了为何 `from: 50000, size: 10` 会拖垮集群：
 
-`Query Then Fetch` 解释了为何 `from: 50000, size: 10` 会拖垮集群：协调节点必须在内存中汇聚 `分片数 × 50,010` 条排序键。
+协调节点必须在内存中汇聚 `分片数 × 50,010` 条排序键。
 
 ```bash
-# 查看分词结果（调试必备 _analyze 接口）
+# 搜索与日志分析实战
 curl -s -X POST "http://localhost:9200/_analyze" -H 'Content-Type: application/json' -d '{
   "analyzer": "standard",
   "text": "Sony WH-1000XM5 Noise Canceling"
 }'
 ```
 
-
-**最小练习**：用 `_analyze` 对比 `"北京市朝阳区"` 在 `standard` 分词器下的切分粒度，并解释为何默认分词对中文查“朝阳”易误召回或失准。
+**最动手任务**：用 `_analyze` 对比 `"北京市朝阳区"` 在 `standard` 分词器下的切分粒度，并解释为何默认分词对中文查“朝阳”易误召回或失准。
 
 ---
 
-### 第 2 课 `【核心必学】` Mapping 设计与字段类型选型表
-#### 核心内容
+### 第 2 课 Mapping 设计与字段类型选型表
+
+#### 1. Mapping 设计：对比项与选择依据
 
 **一句话：Mapping 设计与字段类型选型表。**
 
@@ -109,21 +156,24 @@ PUT /products_v1
 }
 ```
 
-#### 错误写法 vs 正确写法
+#### 2. 错误写法 vs 正确写法
 
 | 场景 | 错误写法 | 正确写法 |
 | :--- | :--- | :--- |
-| 新建生产索引 | 不建 Mapping，依赖 `dynamic: true` 自动推断 | 显式定义 Mapping + `dynamic: "strict"`（防双份 `text+.keyword` 浪费磁盘与字段爆炸） |
-| 金额字段 | `"price": { "type": "float" }` | `"price_cents": { "type": "integer" }` 或 `scaled_float`（`scaling_factor: 100`） |
-| 无需检索的大字段 | 默认 `index: true` 建倒排索引 | 设置 `"index": false`（仍存 `_source` 展示，省索引空间） |
+| **新建生产索引** | 不建 Mapping，依赖 `dynamic: true` 自动推断 | 显式定义 Mapping + `dynamic: "strict"`（防双份 `text+.keyword` 浪费磁盘与字段爆炸） |
+| **金额字段** | `"price": { "type": "float" }` | `"price_cents": { "type": "integer" }` 或 `scaled_float`（`scaling_factor: 100`） |
+| **无需检索的大字段** | 默认 `index: true` 建倒排索引 | 设置 `"index": false`（仍存 `_source` 展示，省索引空间） |
 | 长日志字符串做 `keyword` | 不设长度限制 | `"ignore_above": 256`（超长文本不入倒排，避免 Lucene 32KB term 硬报错） |
 
 **常见误区**：对已建好的索引执行 `PUT /products_v1/_mapping` 仅能**新增字段**，无法把 `status` 从 `text` 原地改为 `keyword`，也无法改 `number_of_shards`。
 
 ---
-### 第 3 课 `【核心必学】` Index Alias（别名）+ `_reindex` 零停机切索引
 
-ES 倒排索引段不可变，**字段类型与主分片数创建后无法原地修改**。应用代码统一读写别名（如 `products_read` 与 `products_write`），升级结构时新建 `products_v2`、双写追平或按水位 `_reindex` 灌数、校验条数与抽样哈希、最后原子切换别名。
+### 第 3 课 Index Alias（别名）+ `_reindex` 零停机切索引
+
+ES 倒排索引段不可变，**字段类型与主分片数创建后无法原地修改**。
+
+应用代码统一读写别名（如 `products_read` 与 `products_write`），升级结构时新建 `products_v2`、双写追平或按水位 `_reindex` 灌数、校验条数与抽样哈希、最后原子切换别名。
 
 ```text
 切换前：App读/写 ──▶ [ alias: products_read ] ──▶ products_v1
@@ -133,7 +183,6 @@ ES 倒排索引段不可变，**字段类型与主分片数创建后无法原地
 切换瞬间：POST /_aliases 原子 remove v1 + add v2（读写零中断）
 回滚预案：保留 v1 至少 7 天，异常时原子把 alias 指回 products_v1
 ```
-
 
 ```json
 POST /_reindex?wait_for_completion=false&requests_per_second=1500&slices=auto
@@ -149,7 +198,6 @@ POST /_reindex?wait_for_completion=false&requests_per_second=1500&slices=auto
 }
 ```
 
-
 - `wait_for_completion=false` 返回异步 `task_id`，用 `GET /_tasks/<task_id>` 轮询进度，避免客户端 HTTP 超时断连。
 - `requests_per_second` 对源集群限速，防止全量扫盘打满生产 IO；`slices=auto` 按源主分片并发拉取。
 
@@ -163,14 +211,20 @@ POST /_aliases
 }
 ```
 
+迁移大索引期间可临时将目标索引设 `refresh_interval: -1`、`number_of_replicas: 0` 加速写入；完成条数核对（`GET /products_v2/_count`）后再恢复
 
-迁移大索引期间可临时将目标索引设 `refresh_interval: -1`、`number_of_replicas: 0` 加速写入；完成条数核对（`GET /products_v2/_count`）后再恢复 `refresh_interval: 1s` 和 `number_of_replicas: 1`。
+`refresh_interval: 1s`
+
+和
+
+`number_of_replicas: 1`。
 
 ---
 
-### 第 4 课 `【核心必学】` 中文分词：`IK` 读写分离与自定义词库热更新
+### 第 4 课 中文分词：`IK` 读写分离与自定义词库热更新
 
 中文检索常用 **`analysis-ik`** 插件：
+
 - **写入（`analyzer`）**：`ik_max_word` 最细粒度穷举切词（如“主动降噪耳机”拆出主动、降噪、耳机、主动降噪等），提升召回。
 - **查询（`search_analyzer`）**：`ik_smart` 智能粗粒度切词，避免把用户短语拆得过碎导致无关命中，精准表达检索意图。
 - **扩展词典**：配置 `IKAnalyzer.cfg.xml` 引用 HTTP 远程词典热拉行业新词与品牌型号，无需重启节点。
@@ -185,14 +239,14 @@ POST /_aliases
 </properties>
 ```
 
+远程热更新接口必须满足三项契约：响应编码为 UTF-8 纯文本、每行一词、HTTP 响应头返回 **`Last-Modified` 和/或 `ETag`**（IK 插件默认每 60 秒发
 
-远程热更新接口必须满足三项契约：响应编码为 UTF-8 纯文本、每行一词、HTTP 响应头返回 **`Last-Modified` 和/或 `ETag`**（IK 插件默认每 60 秒发 `HEAD` 请求探测变化，无变更则不拉全文）。
+`HEAD` 请求探测变化，无变更则不拉全文）。
 
 ```bash
 curl -s -X POST "http://localhost:9200/_analyze" -H 'Content-Type: application/json' \
   -d '{"analyzer":"ik_max_word","text":"无线主动降噪耳机"}'
 ```
-
 
 **搜索框输入联想（前缀补全）**：对商品标题子字段可配 `edge_ngram`（写入 `edge_ngram`，查询用 `standard`/`ik_smart`）替代性能差的通配符查询。
 
@@ -200,14 +254,14 @@ curl -s -X POST "http://localhost:9200/_analyze" -H 'Content-Type: application/j
 
 ---
 
-### 第 5 课 `【核心必学】` `bool` 四子句（`filter` 缓存加速 vs `must` 算分）
+### 第 5 课 `bool` 四子句（`filter` 缓存加速 vs `must` 算分）
 
-| 子句 | 逻辑语义 | 计算 `_score` | 命中 Filter Bitset 缓存 | 推荐放入内容 |
-| :--- | :--- | :--- | :--- | :--- |
-| `must` | AND 必须匹配 | 是 | 否 | 标题/正文关键词 `match` |
-| `filter` | AND 必须匹配 | **否** | **是** | 状态、租户、类目、价格/时间范围 |
-| `should` | OR 加分/至少满足 | 是 | 否 | 召回扩展词、权重提升 |
-| `must_not` | NOT 排除 | **否** | **是** | 屏蔽品牌/软删状态 |
+| 子句 | 逻辑语义 | 计算 `_score` | 命中 Filter Bitset 缓存；推荐放入内容 |
+| :--- | :--- | :--- | :--- |
+| `must` | AND 必须匹配 | 是 | 否；标题/正文关键词 `match` |
+| `filter` | AND 必须匹配 | **否** | **是**；状态、租户、类目、价格/时间范围 |
+| `should` | OR 加分/至少满足 | 是 | 否；召回扩展词、权重提升 |
+| `must_not` | NOT 排除 | **否** | **是**；屏蔽品牌/软删状态 |
 
 ```json
 POST /products_read/_search
@@ -228,17 +282,18 @@ POST /products_read/_search
 }
 ```
 
-
-#### 两个高频逻辑陷阱
+#### 1. 搜索与日志分析（第 5 课）：核心要点与使用条件
 
 1. **多 `should` 搭配 `must`/`filter` 失效**：当同级存在 `must` 或 `filter` 时，`should` 的 `minimum_should_match` 默认变为 **`0`**（变成纯加分可选，而非“至少满足一个”）。要表达“必须满足 A 或 B”，显式设置 `"minimum_should_match": 1`。
 2. **纯过滤场景误用 `must`**：把 `status`、`tenant_id`、`created_at` 全塞进 `must`，白耗 CPU 打分并丢掉 Filter Bitset 缓存加速。对无需按相关性排序的列表页，使用 `bool.filter` 或 `constant_score`。
 
 ---
 
-### 第 6 课 `【核心必学】` `BM25` 相关性打分与 `multi_match` 字段加权
+### 第 6 课 `BM25` 相关性打分与 `multi_match` 字段加权
 
-`BM25` 基于三项直觉：词频饱和（TF，防关键词堆砌作弊）、逆文档频率（IDF，冷门词如 `XM5` 权重更高）、字段长度归一化（短标题命中高于长正文）。核心调节参数：`k1`（默认 `1.2`，控制词频饱和速度，越小饱和越快）与 `b`（默认 `0.75`，控制字段长度惩罚力度，`0` 表示不按长度惩罚）。
+`BM25` 基于三项直觉：词频饱和（TF，防关键词堆砌作弊）、逆文档频率（IDF，冷门词如 `XM5` 权重更高）、字段长度归一化（短标题命中高于长正文）。
+
+核心调节参数：`k1`（默认 `1.2`，控制词频饱和速度，越小饱和越快）与 `b`（默认 `0.75`，控制字段长度惩罚力度，`0` 表示不按长度惩罚）。
 
 业务常用 `^` 调整多字段权重，并用 `type: "best_fields"`（默认，取最匹配字段为主分）或 `cross_fields`（地址/型号跨字段组合命中）：
 
@@ -272,12 +327,15 @@ POST /products_read/_search
 }
 ```
 
+加 `modifier: "log1p"` 与 `max_boost` 可防止爆款商品以压倒性销量碾压文本完全无关的
 
-加 `modifier: "log1p"` 与 `max_boost` 可防止爆款商品以压倒性销量碾压文本完全无关的搜索词。调试打分来源时可在请求体加 `"explain": true`（仅限开发调试，生产禁开）。
+搜索词。
+
+调试打分来源时可在请求体加 `"explain": true`（仅限开发调试，生产禁开）。
 
 ---
 
-### 第 7 课 `【核心必学】` 聚合分析（Aggregations）
+### 第 7 课 聚合分析（Aggregations）
 
 - **桶聚合（Bucket）**：对应 `GROUP BY`（`terms`、`range`、`date_histogram`、`composite`）。
 - **指标聚合（Metric）**：对应 `AVG / MAX / MIN / SUM / COUNT / cardinality`（去重计数基于 HyperLogLog++，存在可控近似误差）。
@@ -307,14 +365,13 @@ POST /products_read/_search
 }
 ```
 
-
 - 纯聚合统计务必加 `"size": 0` 免传原始文档。
 - 国内业务 `date_histogram` 须显式传 `"time_zone": "+08:00"`，否则按 UTC 零点切天会导致北京时间 0–8 点归入前一天。
 - 多节点 `terms` 聚合默认是近似值（各分片取本地 Top N 汇总）；需要遍历全量分组结果时改用 **`composite`** 聚合配合 `after_key` 分页，禁止把高基数字段（如 `user_id`、`trace_id`）直接丢进无限制 `terms` 引发 `TOO_MANY_BUCKETS` 熔断。
 
 ---
 
-### 第 8 课 `【核心必学】` 向量混合检索：BM25 + `kNN / dense_vector` + `RRF`
+### 第 8 课 向量混合检索：BM25 + `kNN / dense_vector` + `RRF`
 
 - 纯关键词漏掉语义同义表达（搜“安静坐地铁的耳机”漏掉“主动降噪”），纯向量容易丢失型号/错误码精确匹配（搜 `ERR_CONN_RESET` 召回一堆相似报错）。
 - 混合检索采用 **BM25 + `dense_vector`（HNSW）+ `RRF`（倒数排名融合）**：RRF 按名次倒数 `1 / (rank_constant + rank)` 求和，天然绕开 BM25 无界得分与余弦相似度 `[0, 1]` 尺度不可直接相加的难题。
@@ -363,7 +420,7 @@ POST /kb_chunks_v1/_search
 }
 ```
 
-#### 向量内存粗算参考（1,000 万条 × 1024 维，未计 HNSW 图边开销）
+#### 1. 向量混合检索：概念来路与适用边界
 
 | 量化方式 | 单向量占用 | 1,000 万向量裸内存 | 适用建议 |
 | :--- | :--- | :--- | :--- |
@@ -375,9 +432,10 @@ POST /kb_chunks_v1/_search
 - 注：上述 `retriever.rrf` 为 Elasticsearch 8.x/9.x 语法（OpenSearch 使用 `search_pipeline` + normalization processor，具体版本参数以各自官方文档为准）。
 
 ---
-## 阶段二：写入性能、分页与数据同步（第 9–15 课）
 
-### 第 9 课 `【核心必学】` 近实时（NRT）：`Refresh` → `Flush` → `Segment Merge`
+## 第二部分：写入性能、分页与数据同步
+
+### 第 9 课 近实时（NRT）：`Refresh` → `Flush` → `Segment Merge`
 
 ```text
 新文档写入
@@ -389,7 +447,6 @@ POST /kb_chunks_v1/_search
 │
 后台合并碎片小段 + 物理清除标记删除文档 (Merge)
 ```
-
 
 - **`index.translog.durability`**：默认 `request`（每次写请求强制 `fsync`，防断电丢已确认数据）；高吞吐且可容忍秒级窗口丢失的非核心日志可评估 `async`（配 `sync_interval: 5s`），核心搜索索引保持 `request`。
 - **`refresh_interval`**：日志类或大批量导数场景调至 `30s` 甚至 `-1`，减少小段生成与 Merge CPU 消耗。
@@ -403,14 +460,13 @@ PUT /app-logs-2026/_settings
 }
 ```
 
-
 禁止在常规业务写入时逐条附带 `?refresh=true`，否则每秒产生数百微型 Segment，迅速耗尽磁盘 IOPS 与 Merge 线程。
 
 ---
 
-### 第 10 课 `【核心必学】` `_bulk` 批量写入与逐条错误检查
+### 第 10 课 `_bulk` 批量写入与逐条错误检查
 
-单批请求体建议控制在 **`5–15 MB`**（先用几百到 2,000 条做基准压测确认最佳值，过大反而引发 GC 停顿与协调节点内存压力）：
+单批请求体建议控制在 **`5–15 MB`**（先用几百到 2, 000 条做基准压测确认最佳值，过大反而引发 GC 停顿与协调节点内存压力）：
 
 ```bash
 curl -s -X POST "http://localhost:9200/_bulk" -H "Content-Type: application/x-ndjson" --data-binary '
@@ -421,13 +477,13 @@ curl -s -X POST "http://localhost:9200/_bulk" -H "Content-Type: application/x-nd
 '
 ```
 
-
 **Python 客户端检查部分失败与 429 退避示例**：
+
 ```python
 import time
 from elasticsearch import Elasticsearch, helpers
 
-# 凭证与地址从环境变量注入，勿硬编码
+# 搜索与日志分析实战
 def safe_bulk_index(es: Elasticsearch, actions: list[dict], max_retries: int = 3) -> list[dict]:
     pending = actions
     permanent_failed: list[dict] = []
@@ -452,19 +508,18 @@ def safe_bulk_index(es: Elasticsearch, actions: list[dict], max_retries: int = 3
     return permanent_failed
 ```
 
-
 - **易错点**：`_bulk` 外层返回 HTTP `200 OK` 不代表全部文档写入成功，须检查响应 JSON 中的 `"errors": true` 并逐条排查失败项（OpenSearch 对应使用 `opensearch-py` 客户端，勿混用 ES 8+ 客户端）。
 - 注意写 NDJSON 文件末尾必须保留一个换行符 `\n`，否则最后一条静默丢失或报解析错误。
 
 ---
 
-### 第 11 课 `【核心必学】` 深度分页：`search_after` + `PIT` 替代 `from: 50000`
+### 第 11 课 深度分页：`search_after` + `PIT` 替代 `from: 50000`
 
-| 方案 | 实时一致性 | 随机跳页 | 内存开销 | 适用场景 |
-| :--- | :--- | :--- | :--- | :--- |
-| `from + size`（≤ 10,000） | 一般 | 支持 | 随偏移线性暴涨 | C 端前 50 页常规翻页 |
-| `scroll`（旧方案） | 快照一致 | 不支持 | 持续占旧段与堆 | 仅兼容老版本迁移 |
-| **`search_after + PIT`** | **快照一致** | 仅向后翻 | **极低（常量）** | 生产深度分页、全量导出 |
+| 方案 | 实时一致性 | 随机跳页 | 内存开销；适用场景 |
+| :--- | :--- | :--- | :--- |
+| `from + size`（≤ 10,000） | 一般 | 支持 | 随偏移线性暴涨；C 端前 50 页常规翻页 |
+| `scroll`（旧方案） | 快照一致 | 不支持 | 持续占旧段与堆；仅兼容老版本迁移 |
+| **`search_after + PIT`** | **快照一致** | 仅向后翻 | **极低（常量）**；生产深度分页、全量导出 |
 
 ```json
 POST /products_read/_pit?keep_alive=1m
@@ -479,14 +534,15 @@ POST /_search
 }
 ```
 
-
 - 每次响应最后一条记录的 `"sort"` 数组原样作为下一页的 `"search_after"` 入参；导出结束后调用 `DELETE /_pit`（传入 `{"id": "..."}`）及时释放快照引用，避免阻碍过期 Segment 合并回收磁盘。 不通过无限调大 `index.max_result_window` 绕过保护。
 
 ---
 
-### 第 12 课 `【核心必学】` 禁用野生前导通配符 `'*abc'`
+### 第 12 课 禁用野生前导通配符 `'*abc'`
 
-FST 词典按前缀顺序组织，`'*8848'` 会触发全词典扫描推高 CPU。短标识字段（手机号尾号、订单号、链路 ID）需要子串匹配时改用 `wildcard` 字段或 `ngram` 自定义分词器：
+FST 词典按前缀顺序组织，`'*8848'` 会触发全词典扫描推高 CPU。
+
+短标识字段（手机号尾号、订单号、链路 ID）需要子串匹配时改用 `wildcard` 字段或 `ngram` 自定义分词器：
 
 ```json
 PUT /orders_v1
@@ -520,16 +576,15 @@ PUT /_cluster/settings
 }
 ```
 
-
 关闭 `search.allow_expensive_queries` 后，集群会自动拦截前导通配符、无索引字段脚本查询与未优化正则查询。
 
 ---
 
-### 第 13 课 `【核心必学】` MySQL/PG → ES 同步三方案
+### 第 13 课 MySQL/PG → ES 同步三方案
 
 | 方案 | 业务侵入 | 一致性 | 推荐场景 |
 | :--- | :--- | :--- | :--- |
-| 同步双写 | 高 | 低（易因网络抖动不一致） | 仅 Demo |
+| **同步双写** | 高 | 低（易因网络抖动不一致） | 仅 Demo |
 | Outbox / MQ 异步消费 | 中 | 高（可削峰与宽表聚合） | 中大型常规业务 |
 | Canal / Debezium CDC | 极低 | 高 | 零侵入大型核心架构 |
 
@@ -539,7 +594,6 @@ PUT /_cluster/settings
 ▲
 (定时按 updated_at 兜底对账)
 ```
-
 
 - **乱序覆盖防护（并发迟到消息）**：异步消费写入时传递业务表 `version`（或毫秒 `updated_at`）并设 `version_type=external`，ES 只接受版本号严格更大的更新，自动拒绝更旧版本的迟到消息并返 `409 Conflict`（业务层视为幂等跳过）。 同时统一使用源表主键作 ES `_id` 保证重放幂等。
 
@@ -553,12 +607,15 @@ PUT /products_v1/_doc/1001?version=1735200000500&version_type=external
 }
 ```
 
-
 ---
 
-### 第 14 课 `【核心必学】` `Nested` 数组与防字段爆炸（Mapping Explosion）
+### 第 14 课 `Nested` 数组与防字段爆炸（Mapping Explosion）
 
-普通对象数组底层会被扁平化为平行数组：文档包含 `{k:"颜色",v:"黑"}` 与 `{k:"尺寸",v:"L"}` 时，实际存为 `k: ["颜色","尺寸"]` 与 `v: ["黑","L"]`，查询 `k="颜色" AND v="L"` 会**误匹配**。使用 `nested` 让每个数组元素作为隐藏独立子文档存储：
+普通对象数组底层会被扁平化为平行数组：
+
+文档包含 `{k:"颜色",v:"黑"}` 与 `{k:"尺寸",v:"L"}` 时，实际存为 `k: ["颜色","尺寸"]` 与 `v: ["黑","L"]`，查询 `k="颜色" AND v="L"` 会**误匹配**。
+
+使用 `nested` 让每个数组元素作为隐藏独立子文档存储：
 
 ```json
 PUT /products_v2
@@ -595,13 +652,12 @@ POST /products_v2/_search
 }
 ```
 
-
 - 核心索引推荐设 `"dynamic": "strict"`（拒绝未定义字段）或 `"dynamic": false`（仅保存 `_source` 不建索引）。
 - 单索引字段总数硬上限默认 `1000`（`index.mapping.total_fields.limit`），不可控动态 KV 属性优先改用 `flattened` 或数组 `{k, v}` 模型。
 
 ---
 
-### 第 15 课 `【核心必学】` 日志场景降本：`Data Stream` + `ILM`
+### 第 15 课 日志场景降本：`Data Stream` + `ILM`
 
 Data Stream 面向追加写时序数据（日志、指标、链路），底层自动管理多个只读隐藏后备索引 `.ds-<name>-*`，写入时只允许追加（`op_type: "create"`，且文档必须含 `@timestamp`）。
 
@@ -612,7 +668,6 @@ Data Stream 面向追加写时序数据（日志、指标、链路），底层�
                           ├── Cold (低成本盘, 只读, 可选 searchable snapshot)
                           └── Delete (满 90 天整块物理删除, 零逐行 IO)
 ```
-
 
 ```json
 PUT /_ilm/policy/logs_90d_policy
@@ -627,24 +682,27 @@ PUT /_ilm/policy/logs_90d_policy
 }
 ```
 
-
 避免用 `DELETE BY QUERY` 逐行删除过期日志（仅标 `.del` 位图不立即释放磁盘，且触发巨量 Merge）；用 ILM 按滚动周期整块释放底层索引。
+
+用 ILM 按滚动周期整块释放底层索引。
 
 ---
 
-## 阶段三：分片规划、集群调优与防雪崩（第 16–24 课）
+## 第三部分：分片规划、集群调优与防雪崩
 
-### 第 16 课 `【核心必学】` 分片数量与 JVM 堆内存规划计算器
+### 第 16 课 分片数量与 JVM 堆内存规划计算器
 
 规划硬约束：
+
 1. 单分片目标体积 **`10 GB – 50 GB`**。
 2. 单节点承载分片总数 ≤ **`每 GB JVM 堆 20 个分片`**（如 30 GB 堆单机建议 ≤ 600 个分片）。
 3. JVM 堆 ≤ 物理内存 50% 且封顶 **`31 GB`**（保留 OS Page Cache 与指针压缩）。
 
 **演算示例（每日 500 GB 原始日志，保留 30 天，1 主 1 副）**：
-- 总数据容量估算：`500 GB × 30 × 2（主+副）= 30 TB`（计入约 25% 磁盘安全水位余量，物理盘需 ≥ `40 TB`）。
-- 单日主分片数：若目标单分片 `40 GB`，`500 / 40 ≈ 13`（取 `12` 或 `15` 按节点整除分布均匀）。
-- 若 30 天全放同一节点组：`30 × 12 × 2 = 720` 分片 → 按每台 30GB 堆 600 分片上限，配冷热分离（3 台 Hot + 大盘 Warm）。
+
+- **总数据容量估算**：`500 GB × 30 × 2（主+副）= 30 TB`（计入约 25% 磁盘安全水位余量，物理盘需 ≥ `40 TB`）。
+- **单日主分片数**：若目标单分片 `40 GB`，`500 / 40 ≈ 13`（取 `12` 或 `15` 按节点整除分布均匀）。
+- **若 30 天全放同一节点组**：`30 × 12 × 2 = 720` 分片 → 按每台 30GB 堆 600 分片上限，配冷热分离（3 台 Hot + 大盘 Warm）。
 
 <!-- WIDGET:es_shard_calc_lab -->
 
@@ -653,12 +711,11 @@ curl -s "http://localhost:9200/_cat/allocation?v"
 curl -s "http://localhost:9200/_cat/nodes?v&h=name,heap.percent,ram.percent,cpu,load_1m,node.role"
 ```
 
-
 磁盘水位阈值（默认）：超 **`85%` 低水位**停止向该节点分配新分片；超 **`90%` 高水位**尝试迁出已有分片；超 **`95%` 洪水线**集群自动将索引锁为只读（`read_only_allow_delete`）。
 
 ---
 
-### 第 17 课 `【核心必学】` 单分片甜点区（`10 GB – 50 GB`）
+#### 1. 分片数量：核心要点与使用条件
 
 | 失衡形态 | 症状特征 | 治理方式 |
 | :--- | :--- | :--- |
@@ -671,26 +728,23 @@ curl -s "http://localhost:9200/_cat/nodes?v&h=name,heap.percent,ram.percent,cpu,
 curl -s "http://localhost:9200/_cat/shards?v&s=store:desc&h=index,shard,prirep,docs,store,node" | head -n 20
 ```
 
-
 ---
 
-### 第 18 课 `【核心必学】` JVM 堆配置与关键 `elasticsearch.yml` 参数
+#### 2. JVM 堆配置与关键 `elasticsearch.yml` 参数
 
 **指针压缩临界点（大白话）**：JVM 开启压缩指针（Compressed OOPs）后，用 32 位偏移量即可寻址约 31–32 GB 堆内存；一旦 `-Xmx` 越过该阈值（例如设为 32g 或 40g），JVM 被迫退回 64 位指针，导致实际可用对象容量反而不如 30g，且 GC 停顿更长。
 
 ```bash
-# config/jvm.options.d/heap.options（64GB 物理机示例：-Xms 与 -Xmx 保持一致）
+# 搜索与日志分析实战
 -Xms30g
 -Xmx30g
 ```
-
 
 ```bash
 grep -i "compressed ordinary object pointers" /var/log/elasticsearch/*.log
 ```
 
-
-#### 生产宿主机必备内核与配置参数表
+#### 3. 生产宿主机必备内核与配置参数表
 
 | 配置 / 内核参数 | 示例值 | 作用 |
 | :--- | :--- | :--- |
@@ -705,26 +759,8 @@ grep -i "compressed ordinary object pointers" /var/log/elasticsearch/*.log
 
 ---
 
-### 第 19 课 `【核心必学】` 集群红黄绿健康态与防脑裂
+### 第 17 课 慢查询日志、断路器与 `profile: true`
 
-- **`Green`**：主分片与副本分片全部分配健康。
-- **`Yellow`**：主分片可用，但部分副本未分配（常见于单节点设 `number_of_replicas: 1` 或某数据节点重启中）。
-- **`Red`**：存在主分片丢失离线，属 P0 数据残缺故障。
-- **防脑裂**：具备 Master 资格的节点数须为**奇数（至少 3 台）**。2 台节点法定票数为 `floor(2/2)+1 = 2`，挂掉任意 1 台即整体无法选主；3 台允许容忍 1 台宕机。
-
-```bash
-curl -s "http://localhost:9200/_cluster/health?pretty"
-curl -s "http://localhost:9200/_cluster/allocation/explain?pretty"
-
-# 磁盘清理腾出空间后（水位降至 85% 以下），解除 95% 洪水线只读锁
-curl -s -X PUT "http://localhost:9200/_all/_settings" -H 'Content-Type: application/json' \
-  -d '{"index.blocks.read_only_allow_delete": null}'
-```
-
-
----
-
-### 第 20 课 `【核心必学】` 慢查询日志、断路器与 `profile: true`
 **一句话：慢查询日志、断路器与 profile: true。**
 
 ```json
@@ -747,15 +783,17 @@ POST /products_read/_search
 - 触发 `circuit_breaking_exception` 时定位并取消失控任务，勿盲目调大阈值：
 
 ```bash
-# 查看正在运行的搜索耗时任务并按 task_id 强制取消
+# 搜索与日志分析实战
 curl -s "http://localhost:9200/_tasks?detailed=true&actions=*search"
 curl -s -X POST "http://localhost:9200/_tasks/<node_id>:<task_id>/_cancel"
 ```
 
 ---
-### 第 21 课 `【核心必学】` 安全防线：禁用公网无鉴权 `9200`
+
+#### 1. 搜索与日志分析（第 17 课）：核心要点与使用条件
 
 公网裸露未鉴权的 `9200` 端口极易在短时间内遭遇自动化脚本删库勒索。生产环境落实三条底线：
+
 1. 安全组/防火墙严禁公网放行 `9200` / `9300`（`9300` 为节点间内部传输协议端口，仅限内网互信）。
 2. 启用 TLS 加密传输与强身份认证。
 3. 使用 `/_security/api_key` 按业务签发**仅限目标索引读/写的最小权限 API Key**，禁止在微服务中复用 `elastic` 超级管理员账号。
@@ -776,60 +814,29 @@ POST /_security/api_key
 }
 ```
 
-
 API Key 的 `encoded` 值仅返回一次，须注入密钥管理服务（Vault/KMS）或受控环境变量，禁止提交进代码仓库。
 
 ---
 
-### 第 22 课 `【核心必学】` Elasticsearch vs OpenSearch 选型对照
+#### 2. Elasticsearch vs OpenSearch 选型对照
 
 | 维度 | Elasticsearch 8.x / 9.x | OpenSearch 2.x / 3.x |
 | :--- | :--- | :--- |
-| 开源许可 | AGPLv3 / SSPL / Elastic License（以官方最新说明为准） | 纯 Apache 2.0 |
+| **开源许可** | AGPLv3 / SSPL / Elastic License（以官方最新说明为准） | 纯 Apache 2.0 |
 | 高级功能（安全/告警/异常检测） | 部分收费订阅 | 全免费开源内置 |
-| 生态与新特性 | Lucene 向量量化、`ES\|QL` 迭代快 | 深度整合 AWS 托管生态 |
-| 官方客户端 | `elasticsearch`（须与 ES 对应） | `opensearch-py` / `opensearch-js`（勿混用） |
-| 混合检索语法 | `retriever.rrf` | `search_pipeline` + normalization |
+| **生态与新特性** | Lucene 向量量化、`ES|QL` 迭代快 | 深度整合 AWS 托管生态 |
+| **官方客户端** | `elasticsearch`（须与 ES 对应） | `opensearch-py` / `opensearch-js`（勿混用） |
+| **混合检索语法** | `retriever.rrf` | `search_pipeline` + normalization |
 
-两者核心 Query DSL 高度兼容；应用层建议封装薄 `SearchClient` 接口隔离方言差异，升级前核对三件事：服务端与客户端大版本号、中文 `analysis-ik` 插件精确小版本、自定义 Script/Ingest Pipeline 语法兼容性。
+两者核心 Query DSL 高度兼容；应用层建议封装薄 `SearchClient` 接口隔离方言差异，升级前核对三件事：
 
----
-
-### 第 23 课 `【核心必学】` 灾备快照（Snapshot to S3/OSS）与恢复演练
-
-禁止用 `cp` / `rsync` 直接拷贝运行中节点的数据目录（Segment 仍在写入与 Merge，拷出结果无法恢复）。官方唯一支持的备份机制为增量物理快照 API（配合 SLM 策略定时执行，并定期演练 `_restore`）：
-
-```json
-PUT /_snapshot/prod_s3_backup
-{
-  "type": "s3",
-  "settings": { "bucket": "company-es-snapshots", "base_path": "prod-cluster", "compress": true }
-}
-
-PUT /_slm/policy/nightly_products_backup
-{
-  "schedule": "0 30 2 * * ?",
-  "name": "<products-snap-{now/d}>",
-  "repository": "prod_s3_backup",
-  "config": { "indices": ["products_*"], "include_global_state": false },
-  "retention": { "expire_after": "30d", "min_count": 7, "max_count": 30 }
-}
-
-# 灾难恢复演练：还原至带后缀的独立索引，验证条数与查询后再切别名
-POST /_snapshot/prod_s3_backup/products-snap-2026.12.26/_restore
-{
-  "indices": "products_v1",
-  "rename_pattern": "products_(.+)",
-  "rename_replacement": "restored_products_$1"
-}
-```
-
+服务端与客户端大版本号、中文 `analysis-ik` 插件精确小版本、自定义 Script/Ingest Pipeline 语法兼容性。
 
 ---
 
-### 第 24 课 `【核心必学】` 综合实战：商品搜索索引生产脚本
+### 第 18 课 综合实战：商品搜索索引生产脚本
 
-#### Lv1｜零基础最小版（保留本节原实战）
+#### 1. 搜索与日志分析（第 18 课）：核心要点与使用条件
 
 以下原有代码、命令和验收标准继续作为 Lv1 主证据；保留原文不重复堆一套。
 
@@ -852,7 +859,6 @@ PUT /shop_products_v1
   "aliases": { "shop_products": {} }
 }
 ```
-
 
 ```json
 POST /shop_products/_search
@@ -878,17 +884,16 @@ POST /shop_products/_search
 }
 ```
 
-
 在 `sort` 末尾追加唯一决胜字段 `sku_id: asc`，既保证同分商品翻页顺序稳定，也为无缝接入 `search_after` 做准备；前端渲染 `highlight` 片段前注意做 XSS 转义，仅放行预期的高亮标签。
 
-##### 运行与验收补全
+#### 2. 运行与验收补全
 
 - **目标**：保留上面的映射与检索 DSL，把它们作为 Lv1 生产索引入口；执行前先用标准库预检映射，避免把不兼容字段直接推到线上。
 - **最低版本**：Python 3.11+；Elasticsearch/OpenSearch 使用组织锁定或官方当前受支持版本。将上段映射保存为 `mapping.json`，运行 `python validate_mapping.py mapping.json`。
 - **预期输出**：`MAPPING_OK fields=7 strict=True`，随后才允许向新版本索引写入。
 - **故意改错看坑**：把 `sku_id` 的 `type` 改成 `text` 后会让精确聚合和排序失真，预检应输出 `TYPE_MISMATCH sku_id` 并返回非零。原因是标识列需要 `keyword`；修法：保持 `sku_id` 为 `keyword`，把全文检索字段留给 `title/desc`。
 
-##### Lv1 可运行预检脚本
+#### 3. Lv1 可运行预检脚本
 
 ```python
 import json
@@ -932,7 +937,7 @@ if problems:
 print(f"MAPPING_OK fields={len(REQUIRED)} strict=True")
 ```
 
-#### Lv2｜进阶升级（正规大厂分层结构）
+#### 4. Lv2｜进阶升级（正规一线团队分层结构）
 
 ```text
 product-search/
@@ -951,7 +956,7 @@ product-search/
 ```
 
 | 分层 | 职责 | 失败边界 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `mappings/` | 版本化字段类型、分析器与兼容约束 | 未做 mapping 兼容检查不得新建索引 |
 | `aliases/deploy-index.py` | 新索引灌满并校验后再原子切别名 | 任一文档或查询校验失败保持旧别名 |
 | `aliases/rollback-index.py` | 一键把别名切回只读旧版 | 旧索引未保留只读快照时不得发布 |
@@ -990,7 +995,7 @@ assert status == 200
 print(f"ALIAS_SWITCHED={alias}->{new_index}")
 ```
 
-#### Lv3｜准上线加固清单（Production Readiness Gate）
+#### 5. Lv3｜准上线加固清单（Production Readiness Gate）
 
 - [ ] **配置隔离**：集群地址、服务账号与证书走环境变量或密钥中心；禁止无认证实例裸露公网。
 - [ ] **可观测**：检索接口记录 `request_id`、索引别名、分片耗时、超时与召回数，查询词和用户字段按规范脱敏。
@@ -999,91 +1004,8 @@ print(f"ALIAS_SWITCHED={alias}->{new_index}")
 - [ ] **发布与回滚**：mapping 只追加兼容字段；建新索引→回填→数量校验→别名切换，旧索引只读保留以便秒级回退。
 - [ ] **CI 门禁**：测试同分翻页稳定性、敏感字段不入索引、批量失败可重试以及别名切换失败可回滚。
 
-**可测验收**：① 20 页深分页无重复/漏项，同分商品顺序稳定；② 映射预检对错误 `keyword/text` 类型 100% 拒绝，别名切换失败不会移除旧索引指向。
+**可测验收**： 20 页深分页无重复/漏项，同分商品顺序稳定；映射预检对错误 `keyword/text` 类型 100% 拒绝，别名切换失败不会移除旧索引指向。
 
 简历量化表述：实现商品搜索映射预检与别名原子切换，确保同分分页稳定、错误字段上线前拦截率 100%，并保留旧索引秒级回滚。
 
 ---
-
-## 附录 A：常见错误与报错排查表
-
-| 报错 / 症状 | 常见根因 | 排查与修复 |
-| :--- | :--- | :--- |
-| `circuit_breaking_exception` | 大聚合、无限制 `size` 或深分页估内存超阈值 | 查 `_tasks?detailed=true` 定位元凶查询并限流改造 |
-| `mapper_parsing_exception` | 写入字段类型与显式 Mapping 冲突 | 核对上游数据格式（如字符串数字/日期格式） |
-| `TOO_MANY_BUCKETS` | 高基数字段嵌套 `terms` 聚合超桶上限 | 改为只聚合低基数字段、加过滤范围或改 `composite` |
-| `cluster_block_exception: read-only` | 磁盘水位超过 `95%` 洪水线 | 清理过期索引/扩盘后手动解除 `read_only_allow_delete` |
-| 集群长期 `Yellow` | 副本无法分配（如单机设 1 副本） | 开发单机设 `replicas: 0`；查 `/_cluster/allocation/explain` |
-| 集群 `Red` | 主分片离线或文件损坏 | P0 排查离线节点与磁盘，必要时从 Snapshot 恢复 |
-| `_bulk` HTTP 200 但部分数据缺失 | 未检查响应体 `"errors": true` | 遍历 `items` 记录并针对性重试/告警 |
-| `401 / 403` 或 TLS 握手失败 | 客户端与服务端版本/证书/API Key 不匹配 | 核对最小权限 API Key、CA 证书与客户端库匹配 |
-| `search_phase_execution_exception` | `from+size > 10000` 或分片执行失败 | 改用 `search_after + PIT`，核对分片日志 |
-| `429 es_rejected_execution_exception` | 写/搜线程池队列打满 | 降低并发与单批 `_bulk` 大小，客户端指数退避 |
-| `Document contains at least one immense term` | `keyword` 字段写入超 32KB 长文本 | 配置 `ignore_above: 256` 或改为 `text` |
-
-### 附录：速查表与自查清单（合并）
-
-#### 附录 B：配套衔接与常见误区对比
-
-| 错误做法 | 正确做法 |
-| :--- | :--- |
-| 将精确过滤/状态/时间放进 `bool.must` | 放进 `bool.filter`（不算分、命中缓存） |
-| 对 `text` 字段做 `terms` 聚合或排序 | 改用 `keyword` 或多字段 `.raw` |
-| `from: 50000` 深翻页或调大 `max_result_window` | 使用 `search_after + PIT` |
-| 放任 `dynamic: true` 接收任意动态键 | 设 `dynamic: strict` + `nested`/`flattened` |
-| 每次单条写加 `?refresh=true` | 使用 `_bulk`（`5–15 MB`/批）并保持合理 `refresh_interval` |
-| 价格字段用 `float` | 统一使用整数“分”或 `scaled_float` |
-| `cp`/`rsync` 运行中数据目录做备份 | 使用 Snapshot API 备份至 S3/OSS |
-| 2 台 Master 节点凑高可用 | 奇数 3 台及以上起步 |
-| `-Xmx32g` 越过指针压缩临界线 | 设为 `30g` 或 `31g` 以保留 Compressed OOPs |
-
-- 与关系库/向量库选型对比 → [《NoSQL、对象存储与海量存储》](../nosql-storage-sharding-course/NoSQL_对象存储与海量数据架构_MongoDB_S3_时序_向量_分库分表教程.html)
-
-#### R3 定向补强 · elasticsearch-opensearch-course
-
-##### 反适用边界：什么时候不要用
-- 搜索索引不是订单主库：刷新可见有延迟，分片文档更新不是跨文档事务，重建映射与索引也可能丢历史。 需要强一致扣款、唯一约束与联表写入时改用数据库，再异步投影到搜索。
-- 任意用户字段都用动态映射会产生字段爆炸和类型冲突，生产前定义显式 mapping 与模板；`keyword` 用于精确筛选，`text` 用于分词检索，二者不能凭感觉互换。 深分页或一次导出一百万条用 `from/size` 会重排序，改用搜索游标或后台导出，不把大聚合当免费统计。
-
-##### 官方工具清单
-- **Elasticsearch/OpenSearch 官方 Kibana Dev Tools 或 rest API**：先验证 mapping、analyzer、`_explain`、profile 和 shard 查询，不以总命中数判断性能。
-- **官方集群健康、cat API、节点指标**：查看黄色/红色原因、分片大小与线程池拒绝，不能只看 CPU。
-- **官方索引生命周期/快照工具**：验证模板回滚、滚动索引与恢复；快照不是唯一备份。
-- **框架官方客户端**：查看批量失败条目与重试，不把 HTTP 200 批量响应都当成功。
-
-##### 最小实践闭环：一千万行日志的收敛检索
-- 只用课程样例生成日志，定义时间、租户、等级和消息四类字段，限制查询时间窗与租户过滤。 写一条关键词加等级的检索，再保存耗时、命中、分片和查询开销；通过字段类型、索引模板或查询形状解决一个瓶颈，并观察写入与存储代价。
-- 完成证据包括 mapping、样例文档、冷热数据清理策略、批量部分失败、一次恢复与搜索相关性样例；“返回了数据”不证明排序和质量正确。
-
-##### 闭卷自测
-<details class="qa-box">
-<summary>1. 为什么新写文档搜不到，稍后又出现？</summary>
-<p>索引刷新不是逐写同步提交，搜索在刷新后可见。刷新更频繁会增加段合并代价。</p>
-</details>
-<details class="qa-box">
-<summary>2. 聚合结果为什么和数据库 COUNT 不同？</summary>
-<p>可能尚未刷新、分片近似统计、过滤条件或文档版本不一致。核对精度参数与数据同步时点。</p>
-</details>
-<details class="qa-box">
-<summary>3. 排序字段应如何建模？</summary>
-<p>用于排序和精确条件通常建 keyword/专门的数值或日期字段；对 text 排序没有业务排序意义，还要考虑排序内存上限。</p>
-</details>
-
-### 零基础常见名词与缩写速查表
-
-| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
-| :--- | :--- | :--- |
-| **`JVM`** | Java Virtual Machine | Java 虚拟机：把字节码翻译给不同系统运行 |
-| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
-| **`BM25`** | Best Matching 25 | 经典关键词相关性打分算法 |
-| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
-| **`TLS`** | Transport Layer Security | 传输层安全加密协议，给网络连接上锁（SSL 的现代版） |
-| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
-| **`HNSW`** | Hierarchical Navigable Small World | 向量库最常用的高速近邻搜索索引 |
-| **`GC`** | Garbage Collection | 垃圾回收：自动清理无用内存，太频繁会卡顿 |
-| **`S3`** | Simple Storage Service | 对象存储协议标准，用来存图片、视频和备份 |
-| **`NoSQL`** | Not Only SQL | 非关系型数据库统称（Redis/MongoDB 等） |
-| **`CDC`** | Change Data Capture | 变更数据捕获：盯数据库日志实时同步改动到下游 |
-| **`YAML`** | YAML Ain't Markup Language | 靠缩进表示层级的配置文件格式（Docker/K8s/CI 常用） |
-| **`XSS`** | Cross-Site Scripting | 跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作 |
-| **`UTF-8`** | Unicode Transformation Format 8-bit | 全球通用文字编码，保存文本和代码默认选它防中文乱码 |

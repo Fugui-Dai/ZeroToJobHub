@@ -1,10 +1,8 @@
-# TypeScript 零基础到类型体操与工程实战（22 课 + 4 附录）
+# TypeScript 零基础到类型体操与工程实战
 
 > **一分钟学习坐标**
 > - **现行基线**：使用当前稳定 TypeScript 与 Node.js LTS；新项目开启 strict，并在运行时仍做输入校验。
 > - **主线范围**：类型检查链路 → 结构化类型 → 泛型与条件类型
-> - **完成证据**：
-> - **边界提醒**：
 
 > **前置知识与本课定位**：前置课程 [《HTML5 + CSS3 + JavaScript 前端全链路》](../html-css-js-foundation/HTML_CSS_JS_零基础到实战教程.html)。掌握纯净 TS 后，衔接 React / Vue / Node.js / 小程序 / Cocos / 鸿蒙 ArkTS 均无语言门槛。
 >
@@ -12,18 +10,130 @@
 >
 > **主流开发工具 / IDE**：**VS Code**（内置 TS 语言服务，推荐搭配 ESLint / Prettier 扩展）或 **WebStorm**，配合 **Node.js LTS + pnpm + Vite**。勿用系统记事本编写代码。
 
-## 阶段一：理解 TS 本质与基础类型（第 1–6 课）
 
-### 第 1 课 `【核心必学】` TS 是编译期消失的类型护栏
 
-**大白话定义**：TypeScript 不是在全新虚拟机里运行的独立语言，而是给 JavaScript 加上的**施工质检仪**——在写代码和打包前，编译器把拼错的属性名、传错的参数类型、未处理的空值标红拦截；编译输出为浏览器/Node.js 执行的 JS 时，**全部类型标注被完全擦除，零运行时性能损耗**。
+
+
+
+
+
+
+
+
+
+
+
+## 第一部分：理解 TS 本质与基础类型
+
+### 第 1 课 TS 是编译期消失的类型护栏
+
+零基础导读：TypeScript 是在 JavaScript 上增加静态类型检查的语言，用接口、联合、泛型和收窄在运行前说明数据可能长什么样。它像物流发货前的检验闸门，包裹若少了必需字段或形状不符就在装车前报警，但闸门不保证里面的事实永远正确。
+
+接接口时把返回数据写清为“成功结果或带错误码的失败结果”，先缩小分支再读取字段，就能少掉一串 undefined 报错。把变量全写成 any 只是关掉警报，不会让数据变安全；通过编译也不代表服务器、JSON 或用户输入已经可信。
+
+#### 0. 零基础先装环境（Node.js + VS Code + TypeScript）
+
+TypeScript（`.ts`）浏览器**不能直接运行**，必须先由编译器 `tsc` 翻译成普通 JavaScript（`.js`）才能跑。动手前先装好 **Node.js 22 LTS** 和免费编辑器 **VS Code**（自带最佳 TS 补全）。
+
+```bash
+# Windows（PowerShell）
+winget install OpenJS.NodeJS.LTS
+
+# macOS（Homebrew）
+brew install node@22
+
+# Linux（Ubuntu / Debian 建议用 nvm 或 NodeSource 装 22 LTS）
+node -v && npm -v
+
+# 在英文路径新建练习文件夹并初始化 TypeScript
+mkdir ts-demo && cd ts-demo
+npm init -y
+npm install -D typescript
+npx tsc --init
+npx tsc --version
+```
+
+- **验证方式**：终端打印出 `Version 5.x.x` 且目录里生成 `tsconfig.json`，说明环境就绪；在 VS Code 打开 `ts-demo` 文件夹，写错类型就会立刻出现红色波浪线。
+- **最常见报错**：Windows PowerShell 运行 `npx` 报“禁止运行脚本” → 改用普通 `cmd` 命令提示符，或在管理员 PowerShell 执行 `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`。
+
+#### 1. 类型护栏：概念来路与适用边界
+
+##### 1.1 类型护栏：版本与演进
+
+**TypeScript** 是 Microsoft 在 2012 年发布的 JavaScript 超集，由 Anders Hejlsberg 主导设计。
+
+它在 JavaScript 语法上加入静态类型、接口、泛型和模块检查。
+
+名字里的 Type 指类型系统，Script 仍指脚本语言。
+
+##### 1.2 类型护栏：运行机制与判断
+
+浏览器不会直接运行 `.ts` 文件：`tsc` 先把类型擦除并生成 `.js`，运行时依然是 JavaScript。
+
+| 年份 | 版本能力 | 当下用途 |
+| :--- | :--- | :--- |
+| 2012 | 1.0 发布 | 给大型 JavaScript 项目补编译期约束 |
+| 2018–2020 | 条件类型、映射类型、`satisfies` 前后演进 | 类型库、框架与 SDK 成为主流 |
+| 2026 | 5.x 稳定线与原生编译器演进并行 | 新项目锁定编译器版本、CI 与编辑器一致 |
+
+##### 1.3 类型护栏：做法、误区与边界
+
+TypeScript 管编译期，Zod、Valibot 等运行时校验管外部输入。
+
+两者职责不同：把接口响应只写成 `interface`，并不能阻止后端真的返回空值。
+
+#### 2. 第一个类型检查
+
+创建 `src/price.ts`，明确定义输入和返回值：
+
+```ts
+type Money = { cents: number; currency: "CNY" | "USD" };
+
+export function addCoupon(price: Money, discount: Money): Money {
+  if (price.currency !== discount.currency) {
+    throw new Error("currency mismatch");
+  }
+  return { cents: price.cents - discount.cents, currency: price.currency };
+}
+```
+
+在新项目中开启严格模式并做无输出检查：
+
+```bash
+npx tsc --init
+npx tsc --noEmit --strict src/price.ts
+```
+
+**验证点**：把 `currency` 改成 `"EUR"` 或在 `addCoupon` 中漏掉 `currency`，编译器应立即拒绝，而不是等页面运行时才出错。
+
+#### 3. 类型层、编译层与运行层
+
+| 层次 | 例子 | 何时消失或执行 |
+| :--- | :--- | :--- |
+| **类型层** | `type`、`interface`、泛型参数 | 编译后擦除 |
+| **语法层** | 枚举替代方案、模块导入、可选链 | 编译为目标 JS |
+| **运行层** | `if` 判断、Schema 解析、异常处理 | Node.js 或浏览器真正执行 |
+
+类型越贴近数据边界越有用。
+
+公共函数适合写精确输入输出；内部临时变量不必堆满复杂类型。
+
+类型体操只解决编译期推导问题，不能替代测试、日志和运行时校验。
+
+#### 4. 常见报错与排查
+
+- **`TS2322: Type 'string' is not assignable to type 'number'`**：先查值的来源和单位，不要把 `any` 当修复；必要时显式转换并验证范围。
+- **`TS2339: Property ... does not exist`**：多为联合类型没有收窄。先写类型守卫或 `switch`，再访问成员。
+- **`Cannot find module`**：确认 `moduleResolution`、路径别名、`baseUrl` 与构建器解析规则一致；还要检查类型声明是否被包含进 `tsconfig.json`。
+
+**大白话定义**：TypeScript 不是在全新虚拟机里运行的独立语言，而是给 JavaScript 加上的**施工质检仪**，在写代码和打包前，编译器把拼错的属性名、传错的参数类型、未处理的空值标红拦截；编译输出为浏览器/Node.js 执行的 JS 时，**全部类型标注被完全擦除，零运行时性能损耗**。
 
 | 维度 | 静态类型（TS 编译期） | 动态运行（JS 运行期） |
 | :--- | :--- | :--- |
-| 检查时机 | 编辑与 `tsc` 构建阶段 | 代码真正执行到该行时 |
-| 是否拦截后端脏 JSON | **否**（类型已被擦除） | 必须靠 Zod / 手写守卫校验 |
-| 重命名字段重构安全性 | 全局精确引用定位与报错 | 依赖文本搜索，极易漏改 |
-| 运行时体积开销 | 零（`interface`/`type` 完全消失） | 无额外开销 |
+| **检查时机** | 编辑与 `tsc` 构建阶段 | 代码真正执行到该行时 |
+| **是否拦截后端脏 JSON** | **否**（类型已被擦除） | 必须靠 Zod / 手写守卫校验 |
+| **重命名字段重构安全性** | 全局精确引用定位与报错 | 依赖文本搜索，极易漏改 |
+| **运行时体积开销** | 零（`interface`/`type` 完全消失） | 无额外开销 |
 
 ```ts
 // 编译前（TS 源码）
@@ -38,7 +148,7 @@ console.log(greet("alice").text); // 预期输出：你好，ALICE
 ```
 
 ```js
-// 编译后（输出的纯 JS —— 所有 interface 与 :string/:Greeting 彻底消失）
+// 编译后（输出的纯 JS ， 所有 interface 与 :string/:Greeting 彻底消失）
 function greet(name) {
   return { text: `你好，${name.toUpperCase()}` };
 }
@@ -46,7 +156,7 @@ console.log(greet("alice").text);
 ```
 
 ```bash
-# 最小本地运行闭环（需先安装 Node.js LTS 与 pnpm）
+# TypeScript 零基础到类型体操与工程实战
 pnpm init
 pnpm add -D typescript tsx
 npx tsc --init          # 生成 tsconfig.json
@@ -56,7 +166,7 @@ npx tsc --noEmit        # 全项目类型门禁检查
 
 **错误写法 vs 正确写法**：给 `fetch("/api/user")` 返回值强写 `: Promise<User>` 并不具备运行时防护力；后端若意外返回 `age: null`，线上仍会崩溃。外部接口响应必须在入口边界执行运行时校验。
 
-#### TypeScript 编译架构与运行时关系
+#### 5. TypeScript 编译架构与运行时关系
 
 ```text
 源码 (.ts / .tsx) ──► tsc 类型检查（编译期拦截错误）
@@ -68,9 +178,20 @@ npx tsc --noEmit        # 全项目类型门禁检查
                                      外部 JSON / 表单输入 ──► Zod / 类型守卫（运行期防线）
 ```
 
-### 第 2 课 `【核心必学】` 开启 `strict: true` 与 `tsconfig.json` 基线
+#### 5 分钟跟练小任务（亲眼看 TypeScript 抓错）
 
-`tsconfig.json` 决定编译器严格度与模块解析规则。新项目从第一天开启 **`"strict": true`**（同步启用 `strictNullChecks`、`noImplicitAny`、`strictFunctionTypes`、`strictBindCallApply` 等）及 **`"noUncheckedIndexedAccess": true`**（数组/字典索引访问结果自动包含 `undefined`）。
+- 1. 在刚建好的 `ts-demo` 里新建 `demo.ts`，写入：`let age: number = 18; age = "十八";`。
+- 2. 终端执行 `npx tsc --noEmit`。
+- 3. 把 `"十八"` 改回 `20` 再跑一次。
+- **预期输出**：第一次报错 `Type 'string' is not assignable to type 'number'`；第二次**零报错安静退出**。
+
+### 第 2 课 开启 `strict: true` 与 `tsconfig.json` 基线
+
+`tsconfig.json` 决定编译器严格度与模块解析规则。
+
+新项目从第一天开启 **`"strict": true`**（同步启用 `strictNullChecks`、`noImplicitAny`、`strictFunctionTypes`、
+
+- `strictBindCallApply` 等）及 **`"noUncheckedIndexedAccess": true`**（数组/字典索引访问结果自动包含 `undefined`）。
 
 ```json
 {
@@ -103,19 +224,27 @@ npx tsc --noEmit        # 全项目类型门禁检查
 **多端工程常见拆分**：大型前端仓库通常将配置拆为 `tsconfig.base.json`（公共严格项）、`tsconfig.app.json`（含 `DOM` lib，覆盖 `src/`）与 `tsconfig.node.json`（不含 `DOM`，覆盖 `vite.config.ts` 与脚本）。
 
 ```bash
-# CI 与提交前必跑：全项目类型检查（勿只看编辑器当前打开的单个文件）
+# TypeScript 零基础到类型体操与工程实战
 npx tsc --noEmit
 ```
 
 **易踩坑**：关闭 `strict` 虽然初期少看红线，但后续补齐时会一次性涌出成百上千处空值隐患；改完公共类型后若未跑 `npx tsc --noEmit`，其他未打开文件里的报错会直接阻断构建。
 
-#### 2026 TypeScript 6/7 演进线与编译器锁定
+#### 1. 开启 strict：概念来路与适用边界
 
-TypeScript 5.x 已成为长期使用基线，2026 年还要关注 **TypeScript 6 与 TypeScript 7** 的演进：官方路线会把编译器与语言服务性能、模块解析和配置兼容作为重点，但具体新特性、默认开关和发布状态变化很快，必须以 typescriptlang.org 的 release notes 与项目实际安装版本为准。不要把网上文章里的 `6.x.y`、`7.x.y` 补丁号抄进课程或 `package.json`，也不要假设 TypeScript 7 与所有 ESLint、Vite、测试框架和旧 `.d.ts` 包天然兼容。
+TypeScript 5.x 已成为长期使用基线，2026 年还要关注 **TypeScript 6 与 TypeScript 7** 的演进：
 
-项目应把 `typescript` 固定在 `devDependencies` 或锁文件里，用 `npx tsc --version` 查看实际编译器；`tsconfig.json` 的 `strict`、`target`、`moduleResolution` 与 `types` 要逐项审查。升级 6/7 时先让类型检查在 CI 中通过，再处理新诊断、废弃选项、构建工具链和编辑器语言服务差异；大型 monorepo 可以先按包分批启用，而不是一次性全仓切换。类型正确性最终靠编译器、测试和运行时校验共同证明，版本号本身不提供安全保障。
+官方路线会把编译器与语言服务性能、模块解析和配置兼容作为重点，但具体新特性、默认开关和发布状态变化很快，必须以 typescriptlang.org 的 release notes 与项目实际安装版本为准。
 
-### 第 3 课 `【核心必学】` 基础类型与 `unknown` 替代 `any`
+不要把网上文章里的 `6.x.y`、`7.x.y` 补丁号抄进课程或 `package.json`，也不要假设 TypeScript 7 与所有 ESLint、Vite、测试框架和旧 `.d.ts` 包天然兼容。
+
+项目应把 `typescript` 固定在 `devDependencies` 或锁文件里，用 `npx tsc --version` 查看实际编译器；`tsconfig.json` 的 `strict`、`target`、`moduleResolution` 与 `types` 要逐项审查。
+
+升级 6/7 时先让类型检查在 CI 中通过，再处理新诊断、废弃选项、构建工具链和编辑器语言服务差异；大型 monorepo 可以先按包分批启用，而不是一次性全仓切换。
+
+类型正确性最终靠编译器、测试和运行时校验共同证明，版本号本身不提供安全保障。
+
+### 第 3 课 基础类型与 `unknown` 替代 `any`
 
 | 类型 | 含义 | 常见误区 |
 | :--- | :--- | :--- |
@@ -153,16 +282,18 @@ function formatError(err: unknown): string {
 
 **工程规则**：除极少数底层互操作代码并附说明注释外，业务层一律**用 `unknown` 替代 `any`**。
 
-### 第 4 课 `【核心必学】` `type` vs `interface` 与结构化类型系统
+### 第 4 课 `type` vs `interface` 与结构化类型系统
 
 | 能力 | `interface` | `type` |
 | :--- | :--- | :--- |
 | 描述对象形状与类实现（`implements`） | 支持 | 支持 |
-| 原始类型别名 / 联合 `A \| B` / 元组 `[number, string]` | 不支持 | **支持** |
+| 原始类型别名 / 联合 `A | B` / 元组 `[number, string]` | 不支持 | **支持** |
 | 映射类型 / 条件类型 / 模板字面量类型 | 不支持 | **支持** |
 | 同名自动合并（Declaration Merging） | 支持（易引发意外合并） | 不支持（重名立即报错） |
 
-**核心机制：结构化类型（Structural Typing / 鸭子类型）**：TS 按“形状是否兼容”判定类型，而非类名或接口名是否相同：
+**核心机制：结构化类型（Structural Typing / 鸭子类型）**：
+
+TS 按“形状是否兼容”判定类型，而非类名或接口名是否相同：
 
 ```ts
 interface Point2D { x: number; y: number }
@@ -194,7 +325,7 @@ console.log(u.name, u.role); // 预期：周明 admin
 
 **团队约定**：对象契约与需扩展第三方声明（如扩展 `Window`）用 `interface`；其余场景统一用 `type`（重名即报错，更易排查）。
 
-### 第 5 课 `【核心必学】` 联合类型、可辨识联合与 `satisfies`
+### 第 5 课 联合类型、可辨识联合与 `satisfies`
 
 避免使用“全可选布尔袋”表达互斥状态，否则会出现 `{ loading: true, error: "超时", data: user }` 等非法组合：
 
@@ -236,9 +367,11 @@ console.log(palette.muted[0]);              // 编译器确知它是 number[]
 
 **关键条件**：判别字段必须使用**字面量类型**（如 `"loading"` / `true` / `false`），写成宽泛的 `string` 无法触发自动收窄。
 
-### 第 6 课 `【核心必学】` 类型断言 `as`、非空 `!` 与安全 `JSON.parse`
+### 第 6 课 类型断言 `as`、非空 `!` 与安全 `JSON.parse`
 
-`as Target` 和 `obj!.prop` **只关闭编译器告警，不改变运行时真实值**。如果目标节点不存在或字段缺失，生产环境立即抛出 `TypeError`。
+`as Target` 和 `obj!.prop` **只关闭编译器告警，不改变运行时真实值**。
+
+如果目标节点不存在或字段缺失，生产环境立即抛出 `TypeError`。
 
 ```ts
 // 错误：非空断言与盲目强转，DOM 变动时直接白屏
@@ -262,9 +395,9 @@ function parseJsonSafe(raw: string): unknown {
 
 **高危警报**：双重断言 `x as unknown as Target` 仅限底层桥接且须写明契约依据，业务代码禁止使用。
 
-## 阶段二：函数、泛型与类型收窄（第 7–13 课）
+## 第二部分：函数、泛型与类型收窄
 
-### 第 7 课 `【核心必学】` 函数签名、重载、`void` 与 `never`
+### 第 7 课 函数签名、重载、`void` 与 `never`
 
 - **`void`**：函数不返回有效业务值（调用方不应依赖返回值）。
 - **`never`**：函数永远不会正常结束（必抛异常 / 死循环），或 `switch` 分支已全部穷尽后的剩余类型。
@@ -302,7 +435,7 @@ console.log(len, lens);            // 预期：2 [1, 2]
 
 **规则**：可选参数（`a?: number`）必须位于必填参数之后；对外导出的公共函数建议显式标注返回类型，防止内部修改意外波及调用方。
 
-### 第 8 课 `【核心必学】` 类型收窄 5 招：`typeof`、`in`、`instanceof`、`is` 与 `asserts`
+### 第 8 课 类型收窄 5 招：`typeof`、`in`、`instanceof`、`is` 与 `asserts`
 
 | 收窄方式 | 适用场景 | 示例 |
 | :--- | :--- | :--- |
@@ -337,9 +470,13 @@ function play(pet: Cat | Dog | string): void {
 play("橘猫"); // 预期：名字: 橘猫
 ```
 
-**真值收窄陷阱**：`if (count)` 会把合法的数字 `0` 和空字符串 `""` 一并排除。判断可选数字/字符串是否存在时，优先显式写 `if (count !== undefined)`。自定义类型守卫返回 `true` 时编译器无条件采信，必须逐项核验字段类型。
+**真值收窄陷阱**：`if (count)` 会把合法的数字 `0` 和空字符串 `""` 一并排除。
 
-### 第 9 课 `【核心必学】` 泛型基础（一次编写，保留完整类型）
+判断可选数字/字符串是否存在时，优先显式写 `if (count !== undefined)`。
+
+自定义类型守卫返回 `true` 时编译器无条件采信，必须逐项核验字段类型。
+
+### 第 9 课 泛型基础（一次编写，保留完整类型）
 
 泛型 `<T>` 是类型层的参数：输入决定输出类型，避免为不同数组/响应体重复编写逻辑或退化为 `any`。
 
@@ -367,7 +504,7 @@ console.log(mapPage(numPage, (x) => x * 10)); // 预期：{ items: [10, 20, 30],
 
 **实践要点**：绝大多数场景交由编译器自动推导 `<T>`；仅在空数组 `firstItem<string>([])` 或显式限定返回结构时手写类型实参。
 
-### 第 10 课 `【核心必学】` 泛型约束 `extends`、`keyof` 与索引访问类型
+#### 1. 一次编写，保留完整类型：核心结构与关键关系
 
 `keyof T` 提取对象类型的所有合法键联合；`K extends keyof T` 将 `K` 限制在 `T` 的真实属性名集合内；索引访问类型 `T[K]` 与 `Arr[number]` 则提取属性或数组元素的精确类型：
 
@@ -390,7 +527,7 @@ type UserTag = User["tags"][number]; // string
 
 **概念区分**：泛型约束里的 `A extends B` 含义是 **“A 可赋值给 B（至少满足 B 的结构）”**，不等同面向对象类继承。
 
-### 第 11 课 `【核心必学】` 内置工具类型全景与 `StrictOmit`
+#### 2. 内置工具类型全景与 `StrictOmit`
 
 从单一源模型派生 DTO，避免复制多份 `interface` 导致字段失步：
 
@@ -400,7 +537,7 @@ type UserTag = User["tags"][number]; // string
 | `Readonly<T>` | 全部属性只读 | 不可变状态快照 |
 | `Pick<T, K>` / `Omit<T, K>` | 挑选 / 剔除指定属性 | 摘要卡片 / 对外 DTO 隐藏 `passwordHash` |
 | `Record<K, V>` | 键值映射字典 | 状态文案表 / 计数 Map |
-| `Exclude<T, U>` / `Extract<T, U>` | 从联合中剔除 / 保留成员 | 从 `"a" \| "b" \| "c"` 中筛掉 `"c"` |
+| `Exclude<T, U>` / `Extract<T, U>` | 从联合中剔除 / 保留成员 | 从 `"a" | "b" | "c"` 中筛掉 `"c"` |
 | `NonNullable<T>` | 剔除 `null` 与 `undefined` | 清洗可空返回值 |
 | `Parameters<F>` / `ReturnType<F>` | 提取函数参数元组 / 返回类型 | 包装高阶函数与复用返回结构 |
 | `Awaited<T>` | 递归解包 `Promise` | 提取 `async` 函数最终结果类型 |
@@ -421,35 +558,13 @@ const stats: RoleCountMap = { admin: 2, member: 18 };
 console.log(patch, stats);
 ```
 
-### 第 12 课 `【核心必学】` `enum` vs 联合字面量与 `as const`
+### 第 10 课 运行时校验搭档：Zod（含 Valibot / TypeBox 选型）
 
-| 方案 | 运行时产物 | Tree-shaking | 单文件转译（Vite/esbuild/Node） | 推荐度 |
-| :--- | :--- | :--- | :--- | :--- |
-| 数字 `enum` | 双向映射 IIFE 对象 | 差 | 支持但有隐式数字赋值隐患 | 不推荐 |
-| 字符串 `enum` | 对象字面量 IIFE | 一般 | 支持 | 可用 |
-| `const enum` | 编译期尝试内联 | 好 | **与 `isolatedModules` 冲突** | 禁用 |
-| `as const` 对象 + 联合类型 | 纯 JS 普通对象 | **优** | **100% 原生兼容** | **首选** |
+一份 Zod Schema 同时充当**运行时输入/接口防火墙**与**编译期 TS 静态类型源**（通过
 
-```ts
-const OrderStatus = {
-  Pending: "PENDING",
-  Paid: "PAID",
-  Shipped: "SHIPPED",
-} as const;
+`z.infer<typeof Schema>`
 
-type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus]; // "PENDING" | "PAID" | "SHIPPED"
-
-function canCancel(status: OrderStatus): boolean {
-  return status === OrderStatus.Pending;
-}
-console.log(canCancel(OrderStatus.Pending)); // 预期：true
-```
-
-**易踩坑**：漏写末尾的 `as const`，对象值会被宽化为普通 `string`，整套枚举约束随之失效。
-
-### 第 13 课 `【核心必学】` 运行时校验搭档：Zod（含 Valibot / TypeBox 选型）
-
-一份 Zod Schema 同时充当**运行时输入/接口防火墙**与**编译期 TS 静态类型源**（通过 `z.infer<typeof Schema>` 生成，消除双份维护）：
+生成，消除双份维护）：
 
 ```ts
 // 安装：pnpm add zod（提交 lockfile，定期运行 pnpm audit）
@@ -495,11 +610,12 @@ if (parsed.success) {
 
 **错误写法 vs 正确写法**：表单与 HTTP 入口优先用 **`safeParse()`** 返回可辨识联合 `{ success: true/false }`，而非裸调 `parse()`（直接抛异常）。
 
-## 阶段三：工程化与实战进阶（第 14–22 课）
+## 第三部分：工程化与实战
 
-### 第 14 课 `【进阶精通】` 条件类型、映射类型、`infer` 与模板字面量
+### 第 11 课 条件类型、映射类型、`infer` 与模板字面量
 
 高阶类型工具四件套：
+
 - **条件类型**：`T extends U ? X : Y`。注意**分布式特性**：当 `T` 是裸类型参数且传入联合时会自动逐个分发；用 `[T] extends [U]` 可关闭分发。
 - **映射类型 + 键重映射（`as`）**：批量改造属性名与修饰符。
 - **`infer`**：在条件类型内捕获内部子类型（如解包 `Promise<Inner>`）。
@@ -523,9 +639,11 @@ type UserGetters = Getters<{ name: string; age: number }>;
 // 等价于 { getName: () => string; getAge: () => number }
 ```
 
-**克制原则**：日常业务以“队友 3 秒读懂”为准。仅封装全项目高频复用的通用工具类型；嵌套超过 3 层的递归体操会显著拖慢 IDE 提示并产出晦涩报错。
+**克制原则**：日常业务以“队友 3 秒读懂”为准。
 
-### 第 15 课 `【核心必学】` 声明文件 `.d.ts`、`declare` 与 `@types/*`
+仅封装全项目高频复用的通用工具类型；嵌套超过 3 层的递归体操会显著拖慢 IDE 提示并产出晦涩报错。
+
+#### 1. 条件类型：概念来路与适用边界
 
 `.d.ts` 只描述类型签名，不包含运行时实现。纯 JS 三方库安装 `@types/<pkg>` 补齐类型；静态资源模块、构建期常量与全局对象扩展放进 `src/env.d.ts`：
 
@@ -553,7 +671,7 @@ pnpm add -D @types/node   # 补齐 Node.js 内置模块（fs / path / process）
 
 **安全与规范**：`.d.ts` 禁止写入函数体或执行语句；`@types/*` 仅装在 `devDependencies`，注意核对与对应运行时主包的大版本一致。
 
-### 第 16 课 `【核心必学】` `import type` 与 ESM / CJS 模块解析
+#### 2. `import type` 与 ESM / CJS 模块解析
 
 | `moduleResolution` | 适用场景 | 相对路径写法 |
 | :--- | :--- | :--- |
@@ -575,51 +693,14 @@ export type { User, Role };
 
 **报错根因**：开启 `verbatimModuleSyntax` 或 `isolatedModules` 时，漏写 `type` 会导致浏览器报 `does not provide an export named 'User'`。
 
-### 第 17 课 `【核心必学】` 严格空值检查与品牌类型（Branded Types）
-
-避免嵌套多层 `if` 或滥用 `!`，常用三招：卫语句早返回、可选链 `?.` + 空值合并 `??`（仅 `null`/`undefined` 回退，不会像 `||` 那样吞掉 `0`、`""`、`false`）、谓词过滤数组。
-
-```ts
-interface Profile { nick?: string | null; quota?: number | null }
-
-function getDisplayNick(profile: Profile | null | undefined): string {
-  if (!profile) return "未登录用户";
-  const trimmed = profile.nick?.trim();
-  return trimmed ? trimmed : "匿名开发者";
-}
-
-function getQuota(profile: Profile | null): number {
-  return profile?.quota ?? 100; // quota 为 0 时保留 0；|| 会错改成 100
-}
-
-const raw: (string | undefined)[] = ["TS", undefined, "Node"];
-const clean: string[] = raw.filter((x): x is string => x !== undefined);
-console.log(getDisplayNick(null), getQuota({ quota: 0 }), clean);
-```
-
-**进阶防御：品牌类型（防同为 `string` 的 ID 传反）**：
-
-```ts
-type UserId = string & { readonly __brand: "UserId" };
-type OrderId = string & { readonly __brand: "OrderId" };
-
-const asUserId = (id: string): UserId => id as UserId;
-function fetchOrder(userId: UserId, orderId: OrderId) {
-  return `${userId}:${orderId}`;
-}
-const uid = asUserId("u-1");
-const oid = "o-9" as OrderId;
-fetchOrder(uid, oid); // 通过
-// fetchOrder(oid, uid); // 编译期直接拦住传反参数！
-```
-
-### 第 18 课 `【核心必学】` 老 JS 项目渐进迁移 TS 策略
+### 第 12 课 老 JS 项目渐进迁移 TS 策略
 
 存量大型 JS 项目禁用“一次性批量改后缀重写”。稳妥四步走：
+
 1. `tsconfig.json` 开启 `"allowJs": true`（允许 `.js`/`.ts` 共存）。
 2. 新功能与新工具文件一律使用 `.ts`/`.tsx`。
 3. 优先迁移核心**数据模型、API 边界与公共 `utils`**。
-4. 严格度按阶梯收紧：`noImplicitAny` → `strictNullChecks` → `strict: true` → `noUncheckedIndexedAccess: true`，每次 PR 要求零新增错误。
+4. **严格度按阶梯收紧**：`noImplicitAny` → `strictNullChecks` → `strict: true` → `noUncheckedIndexedAccess: true`，每次 PR 要求零新增错误。
 
 ```js
 // 暂未改后缀的老 .js 文件：顶部加一行注释即可享受静态检查
@@ -630,14 +711,14 @@ export function add(a, b) {
 }
 ```
 
-**抑制注释铁律**：临时绕过第三方类型缺陷时，用 **`@ts-expect-error 原因说明`** 而非 `@ts-ignore`——将来上游修复后，`@ts-expect-error` 会自动报错提醒删掉过时抑制注释。
+**抑制注释铁律**：临时绕过第三方类型缺陷时，用 **`@ts-expect-error 原因说明`** 而非 `@ts-ignore`，将来上游修复后，`@ts-expect-error` 会自动报错提醒删掉过时抑制注释。
 
-### 第 19 课 `【核心必学】` TS + Vue 3 / React / Node / ArkTS 衔接差异
+#### 1. TypeScript 零基础到类型体（第 12 课）：常见误判与修正办法
 
 | 生态 | 常用类型入口 | 衔接课程 |
 | :--- | :--- | :--- |
-| **Vue 3** | `defineProps<{ title: string }>()`、`ref<User \| null>(null)`、`defineEmits<{ save: [id: string] }>()` | [《Vue 3 实战》](../typescript-vue3-course/TypeScript_Vue3_工程化求职教程.html) |
-| **React 19 + Next.js** | `ComponentPropsWithoutRef<"button">`、`useState<User \| null>(null)`、`React.ChangeEvent<HTMLInputElement>` | [《React 19 + Next.js》](../react-nextjs-echarts-course/React19_Nextjs与ECharts全栈教程.html) |
+| **Vue 3** | `defineProps<{ title: string }>()`、`ref<User | null>(null)`、`defineEmits<{ save: [id: string] }>()` | [《Vue 3 实战》](../typescript-vue3-course/TypeScript_Vue3_工程化求职教程.html) |
+| **React 19 + Next.js** | `ComponentPropsWithoutRef<"button">`、`useState<User | null>(null)`、`React.ChangeEvent<HTMLInputElement>` | [《React 19 + Next.js》](../react-nextjs-echarts-course/React19_Nextjs与ECharts全栈教程.html) |
 | **Node.js** | `@types/node` + 路由入参 Zod 校验 + `unknown` 错误捕获 | 通用后端规范 |
 | **HarmonyOS ArkTS** | 更严格的静态约束（禁止 `any`、禁用运行时动态增删对象属性） | [《HarmonyOS ArkTS》](../harmonyos-arkts-course/HarmonyOS鸿蒙ArkTS零基础到原生应用实战教程.html) |
 
@@ -653,13 +734,13 @@ const defaults: Required<Pick<SearchProps, "placeholder">> = {
 console.log(defaults.placeholder);
 ```
 
-### 第 20 课 `【核心必学】` 常见 TS 编译报错速译
+#### 2. 常见 TS 编译报错速译
 
 读 TS 嵌套报错的原则：**先看最末 1–2 行**，根因几乎都在底部。
 
 | 错误码 / 提示关键词 | 人话翻译 | 修复方式 |
 | :--- | :--- | :--- |
-| `TS2322`: `Type 'string \| undefined' is not assignable to 'string'` | 未处理空值分支 | 卫语句早返回或补 `?? ""` |
+| `TS2322`: `Type 'string | undefined' is not assignable to 'string'` | 未处理空值分支 | 卫语句早返回或补 `?? ""` |
 | `TS2339`: `Property 'x' does not exist on type '{}'` | 空对象初始化未声明类型 | 改为 `const map: Record<string, number> = {}` |
 | `TS7053`: `expression of type 'string' can't be used to index type` | 拿宽泛 `string` 索引固定对象 | 键名收窄为 `keyof T` |
 | `TS18046` / `unknown is not assignable` | `unknown` 未经收窄直接使用 | 先做 `typeof` / `instanceof` / 守卫 |
@@ -673,28 +754,7 @@ const key: keyof typeof user = "name";
 console.log(user[key]); // 预期：赵磊
 ```
 
-### 第 21 课 `【求职考证】` TS 面试高频 6 问
-
-1. **`any` vs `unknown` vs `never`**：`any` 关闭检查且传染；`unknown` 为安全顶层类型，使用前必收窄；`never` 为空集底类型，用于 `switch` 穷尽检查与不返回函数。
-2. **`type` vs `interface`**：对象契约与声明合并用 `interface`；联合、元组、条件/映射类型用 `type`。
-3. **类型擦除与运行时安全**：编译后类型消失，外部 JSON 与用户输入须用 Zod 或自定义守卫在边界校验；XSS 等安全风险仍需输出编码与 CSP 防护。
-4. **泛型约束与 `keyof`**：`<T, K extends keyof T>(obj: T, key: K): T[K]` 保证键存在并保留精确值类型。
-5. **型变直觉（协变 vs 逆变）**：返回值与只读属性是**协变**（子类型可替代父类型），函数参数位置在 `strictFunctionTypes` 下是**逆变**（接收更宽泛父类型的回调可替代接收窄子类型的回调，防止运行时读到缺失字段）。
-6. **手写常见工具类型**：
-
-```ts
-type MyPick<T, K extends keyof T> = { [P in K]: T[P] };
-type MyPartial<T> = { [P in keyof T]?: T[P] };
-type MyReturnType<F extends (...args: never[]) => unknown> =
-  F extends (...args: never[]) => infer R ? R : never;
-
-interface Task { id: number; title: string; done: boolean }
-type TaskPreview = MyPick<Task, "id" | "title">;
-const preview: TaskPreview = { id: 1, title: "准备面试" };
-console.log(preview); // 预期：{ id: 1, title: '准备面试' }
-```
-
-### 第 22 课 `【进阶精通】` 实战封装：零 `any` 类型安全 API 客户端
+### 第 13 课 实战封装：零 `any` 类型安全 API 客户端
 
 综合可辨识联合 `ApiRes<T>`、`unknown` 入口隔离、严格运行时守卫 `validate` 与 `AbortSignal.timeout` 超时保护：
 
@@ -754,10 +814,11 @@ function formatTodoResult(res: ApiRes<Todo>): string {
 // console.log(formatTodoResult(result));
 ```
 
-**错误写法 vs 正确写法**：写成 `async function request<T>(url: string): Promise<T> { return (await fetch(url)).json() as T; }` 属于伪类型安全——服务端字段变更时依然静默放行并引发下游白屏。
+**错误写法 vs 正确写法**：
 
-#### 毕业最小交付（1 个能拿出手的作品）
+- 写成 `async function request<T>(url: string): Promise<T> { return (await fetch(url)).json() as T; }` 属于伪类型安全，服务端字段变更时依然静默放行并引发下游白屏。
 
+#### 1. TypeScript 零基础到类型体（第 13 课）：操作顺序与验收点
 **做什么**：在终端跑通一个零 `any` 的报价 API 客户端，亲眼看到合法响应、脏字段、超时和 `429` 都走同一套可判别 `Result`，而不是把异常丢给页面。
 
 **Lv1｜零基础最小版**
@@ -830,7 +891,13 @@ node quote-client.ts
 { ok: true, data: { sku: 'A-01', priceCents: 1990, currency: 'CNY' } }
 ```
 
-**真实报错**：若直接写 `const quote = (await response.json()) as Quote`，接口把 `priceCents` 改成字符串后页面会出现 `TypeError: quote.priceCents.toFixed is not a function`。原因是 `as` 只在编译期骗过编译器，不会验证网络输入。**修法**：把 `response.json()` 的结果声明为 `unknown`，只允许 `parseQuote` 收窄后进入业务层。
+**真实报错**：若直接写 `const quote = (await response.json()) as Quote`，接口把 `priceCents` 改成字符串后页面会出现
+
+`TypeError: quote.priceCents.toFixed is not a function`。
+
+原因是 `as` 只在编译期骗过编译器，不会验证网络输入。
+
+**修法**：把 `response.json()` 的结果声明为 `unknown`，只允许 `parseQuote` 收窄后进入业务层。
 
 **Lv2｜进阶升级**
 
@@ -845,7 +912,9 @@ ts-quote-client/
 └── fixtures/quote-cases.json
 ```
 
-在 `src/policies/retry.ts` 增加有限重试、抖动和 `Retry-After` 解析。关键增量如下，最多重试 2 次，只重试幂等 `GET`：
+在 `src/policies/retry.ts` 增加有限重试、抖动和 `Retry-After` 解析。
+
+关键增量如下，最多重试 2 次，只重试幂等 `GET`：
 
 ```ts
 export interface RetryPolicy {
@@ -880,7 +949,13 @@ export function retryAfterMs(header: string | null): number {
 }
 ```
 
-把 `loadQuote` 中的响应头交给 `retryAfterMs`：`RATE_LIMIT` 返回时携带 `retryAfterMs`，调用方只在 `GET` 场景调用 `withRetry`；`400/401/403/404` 永不重试。`src/contracts/quote.ts` 用 discriminated union 暴露 `ok/code`，业务层不得再用 `as Quote`。
+把 `loadQuote` 中的响应头交给 `retryAfterMs`：
+
+`RATE_LIMIT` 返回时携带 `retryAfterMs`，调用方只在 `GET` 场景调用 `withRetry`；`400/401/403/404` 永不重试。
+
+`src/contracts/quote.ts` 用 discriminated union 暴露
+
+`ok/code`，业务层不得再用 `as Quote`。
 
 **Lv3｜准上线加固**
 
@@ -891,128 +966,3 @@ export function retryAfterMs(header: string | null): number {
 - 门禁固定执行 `tsc --noEmit`、禁止新增 `any`、禁止未处理的 `catch` 吞错；提交锁文件并记录 Node 与 TypeScript 版本，发布包保留上一版以便秒级回滚。
 - **验收 1**：在 fixture 中混入缺字段、负价格、非 JSON、超时和 `429`，五类响应均返回明确 `code`，业务层 `any` 出现次数为 0。**验收 2**：连续 20 次 `429` 模拟仅重试 2 次且总等待时间有上限，`GET` 外的请求重试次数为 0。
 - **简历**：为前端 API 层设计零 `any` 的运行时边界校验与有限重试机制，将 5 类异常统一为可判别 `Result`，降低上游抖动导致的页面白屏和重复请求。
-
-## 附录
-
-### 附录：速查表与自查清单（合并）
-
-#### 附录 A 8 大内置工具类型速查
-
-`Partial<T>`（全可选）· `Required<T>`（全必填）· `Readonly<T>`（全只读）· `Pick<T,K>`（挑字段）· `Omit<T,K>`（删字段）· `Record<K,V>`（映射字典）· `ReturnType<F>`（函数返回值）· `Awaited<T>`（解 Promise）。
-
-#### 附录 B 5 大 TS 反模式
-
-1. 大面积写 `any` 或 `as SomeType` 逃避检查。
-2. 新项目关闭 `strict: true`。
-3. 误信 TS 类型能在运行时拦截脏 JSON 或注入攻击。
-4. 在普通业务代码中堆砌难读的深层递归类型体操。
-5. 用 `!` 非空断言跳过 `null`/`undefined` 防御分支。
-
-### 附录 C 工程高频 TypeScript 类型实战片段
-
-#### 1. 判别联合类型 + `never` 穷尽检查
-
-```ts
-type ApiResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: "TIMEOUT" | "UNAUTHORIZED" | "UNKNOWN"; message: string };
-
-function handle<T>(res: ApiResult<T>): T | null {
-  if (res.ok) return res.data;
-  switch (res.code) {
-    case "TIMEOUT": return null;
-    case "UNAUTHORIZED": throw new Error("请重新登录");
-    case "UNKNOWN": return null;
-    default: {
-      const _exhaustive: never = res.code; // 新增错误码漏处理时编译即报错
-      return _exhaustive;
-    }
-  }
-}
-```
-
-#### 2. `unknown` 严格守卫 + 派生 DTO
-
-```ts
-interface User { id: string; name: string; email: string; role: "admin" | "user" }
-type UserCreateDTO = Omit<User, "id">;
-type UserPatchDTO = Partial<Pick<User, "name" | "email">>;
-
-// 逐字段校验类型，勿仅用 "id" in v 放行脏数据
-function isUser(v: unknown): v is User {
-  if (typeof v !== "object" || v === null) return false;
-  const o = v as Record<string, unknown>;
-  return (
-    typeof o.id === "string" &&
-    typeof o.name === "string" &&
-    typeof o.email === "string" &&
-    (o.role === "admin" || o.role === "user")
-  );
-}
-```
-
-#### 3. 推荐 `tsconfig.json` 严格基线
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "verbatimModuleSyntax": true,
-    "noEmit": true
-  },
-  "include": ["src"]
-}
-```
-
-### 附录 D `tsc` 与 IDE 类型排障表
-
-| 症状 | 常见根因 | 排查命令 / 入口 | 修复方案 |
-| :--- | :--- | :--- | :--- |
-| VS Code 无波浪线但 CI 构建挂掉 | 仅检查了打开文件或 IDE TS 版本与项目不一致 | 执行 `npx tsc --noEmit`；VS Code 右下角选 Workspace TS 版本 | 统一用项目本地 `typescript` 版本并跑全量检查 |
-| 报错 `Cannot find module 'xxx' or its type declarations` | 缺 `@types/*` 或静态资源缺 `.d.ts` 声明 | 查 `package.json` `devDependencies` 与 `src/env.d.ts` | 安装 `pnpm add -D @types/xxx` 或补 `declare module` |
-| 运行时报 `does not provide an export named 'Foo'` | 纯类型导入/重导出漏写 `type` 关键字 | 检查 `verbatimModuleSyntax` 与报错行 | 改为 `import type` / `export type` |
-| 悬停变量显示类型卡顿超过数秒 | 过深递归条件类型或循环引用大泛型 | 跑 `npx tsc --noEmit --extendedDiagnostics` | 拆平嵌套类型，限制公共工具类型复杂度 |
-| `Omit` 后敏感字段仍出现在对象上 | 第二参数键名拼错（`Omit` 不校验键是否存在） | IDE 悬停派生类型核对最终键集合 | 修正键名或使用 `StrictOmit<T, K extends keyof T>` |
-| 线上出现 `Cannot read properties of undefined` | 使用 `as`/`!` 或后端脏 JSON 未经运行期校验 | 搜全仓 `as `、`!`、`any` 与接口层 | 边界接 `unknown` + Zod/守卫，`tsconfig` 开 `noUncheckedIndexedAccess` |
-| 启用 `NodeNext` 后相对导入报红 | 缺失显式 `.js` 扩展名 | 查 `tsconfig.json` `moduleResolution` | 相对路径改写 `.js` 或前端项目改用 `"Bundler"` |
-
-#### R3 定向补强 · typescript-language-course
-
-##### 反适用边界：什么时候不要用
-TypeScript 编译通过只证明静态类型约束通过，不证明网络返回的对象符合接口。解析 JSON 或第三方消息时先用 `unknown` 接收，再由 Schema 或手写守卫逐字段确认；一个 `as User` 只是压住编译器，不会创造字段。一次性的几行脚本可改用 JavaScript，并靠测试锁定行为；已有 JavaScript 项目若暂时无法迁移，可改用 JSDoc 加 `checkJs`，不必为了“全 TS”引入批量 `any`。高度动态的插件配置也应限制入口边界，而不是在业务核心滥用条件类型体操。
-
-##### 闭卷自测：三次判断
-<details class="qa-box">
-<summary>1. `type A = { id: string }` 能直接接收 `fetch` 的返回值吗？</summary>
-<p>不能。先声明 `const raw: unknown = await response.json()`，校验 `id` 是字符串后再返回 `A`。删掉一个字段、传错类型与畸形 JSON 都应进入错误分支。</p>
-</details>
-<details class="qa-box">
-<summary>2. 为什么支付状态用可辨识联合，而不是所有字段都可选？</summary>
-<p>可辨识联合把状态与必要数据绑定：`paid` 必须带交易号，`failed` 必须带原因，`pending` 可不带。分支里切换 `status` 就能获得收窄；全可选结构迫使每处重复判断字段是否为空。</p>
-</details>
-<details class="qa-box">
-<summary>3. `keyof T`、`typeof value` 各取什么？</summary>
-<p>`keyof T` 取类型 T 的公开键名联合；`typeof value` 取已有值的静态类型。二者常组合为 `keyof typeof map` 来约束配置键，但不会运行对象来验证键确实存在。</p>
-</details>
-
-### 零基础常见名词与缩写速查表
-
-| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
-| :--- | :--- | :--- |
-| **`JSON`** | JavaScript Object Notation | 最常用的轻量数据格式，键值对写法，人机易读 |
-| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
-| **`API`** | Application Programming Interface | 应用程序接口：软件之间“按约定点菜传话”的入口 |
-| **`XSS`** | Cross-Site Scripting | 跨站脚本攻击：往网页塞恶意 JS 偷凭证或冒充操作 |
-| **`ESM`** | ECMAScript Modules | 现代 JS 官方模块语法（`import / export`） |
-| **`DOM`** | Document Object Model | 浏览器把网页 HTML 变成的节点树，JS 靠改它更新页面 |
-| **`PR`** | Pull Request | 合并请求：提交代码前请队友审查改动再合入主分支 |
-| **`LTS`** | Long-Term Support | 长期支持稳定版，生产项目优先选它 |
-| **`HTTP`** | HyperText Transfer Protocol | 网页明文传输协议，浏览器和服务器沟通的基础规则 |
-| **`CSRF`** | Cross-Site Request Forgery | 跨站请求伪造：坏网站借已登录浏览器偷发请求 |
-| **`CSP`** | Content Security Policy | 网页安全响应头，限制页面只能加载可信来源资源 |
-| **`CLI`** | Command Line Interface | 命令行界面：在黑框/终端里敲指令操作电脑或工具 |
-| **`CJS`** | CommonJS | Node.js 早期模块语法（`require / module.exports`） |

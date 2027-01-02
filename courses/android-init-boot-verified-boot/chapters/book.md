@@ -1,30 +1,101 @@
-# Android 启动全链路、init.rc 与 AVB 2.0 安全启动实战（16 课 + 3 附录）
-
+# Android 启动全链路、init.rc 与 AVB 2.0 安全启动实战
 
 > 官方文档基线（核验 `2026-12-28`）：[AOSP 启动流程](https://source.android.com/docs/core/architecture/bootloader) · [Android init](https://source.android.com/docs/core/architecture/init) · [AVB 2.0](https://source.android.com/docs/security/features/verifiedboot/avb) · [A/B 系统更新](https://source.android.com/docs/core/ota/ab)
 
 > 安全与学习边界：串口、Bootloader 解锁、fastboot、分区写入、熔丝和密钥操作只能用于自有或明确授权的开发板与模拟器。操作前确认供电、电平、目标槽位、镜像哈希与官方恢复包，禁止对未知设备写入镜像或修改熔丝。不得为缩短启动或绕过错误而在量产关闭 Verified Boot、dm-verity 或 SELinux。
 
-开机链是 Android 最难“靠猜”的部分：同一条黑屏现象可能来自供电、BootROM、Bootloader、内核、分区挂载、init、Zygote 或显示合成。AVB 2.0 又把信任逐级向上传递，Rollback Index 负责防降级，dm-verity 在运行时保护只读分区。本课先沿时间轴认识每一级，再进入 init.rc 语法、服务与属性，随后掌握 AVB 签名、哈希树、A/B 槽位和启动性能，最后用串口、pstore/ramoops、pstore、logcat 与 tombstone 建立可复现的 Bootloop 证据链。
+> **底层先修衔接**：[《Android Framework 系统内核（75 课）》](../android-framework-course/android_framework_course.html) · [《Android AOSP 源码编译（20 课）》](../android-aosp-course/android_aosp_course.html) · [《RK/全志 BSP 与系统移植（52 课）》](../android-aosp-bsp-rk-allwinner/Android_AOSP源码编译_刷机与瑞芯微RK_全志BSP实战教程.html)
+
+开机链是 Android 最难“靠猜”的部分：
+
+同一条黑屏现象可能来自供电、BootROM、Bootloader、内核、分区挂载、init、Zygote 或显示合成。 AVB 2.0 又把信任逐级向上传递，Rollback Index 负责防降级，dm-verity 在运行时保护只读分区。
+
+本课先沿时间轴认识每一级，再进入 init.rc 语法、服务与属性，随后掌握 AVB 签名、哈希树、A/B 槽位和启动性能，最后用串口、pstore/ramoops、pstore、logcat 与 tombstone 建立可复现的 Bootloop 证据链。
+
+开机链是 Android 最难“靠猜”的部分：
+
+同一条黑屏现象可能来自供电、BootROM、Bootloader、内核、分区挂载、init、Zygote 或显示合成。 AVB 2.0 又把信任逐级向上传递，Rollback Index 负责防降级，dm-verity 在运行时保护只读分区。
+
+本课先沿时间轴认识每一级，再进入 init.rc 语法、服务与属性，随后掌握 AVB 签名、哈希树、A/B 槽位和启动性能，最后用串口、pstore/ramoops、pstore、logcat 与 tombstone 建立可复现的 Bootloop 证据链。
+
+开机链是 Android 最难“靠猜”的部分：
+
+同一条黑屏现象可能来自供电、BootROM、Bootloader、内核、分区挂载、init、Zygote 或显示合成。 AVB 2.0 又把信任逐级向上传递，Rollback Index 负责防降级，dm-verity 在运行时保护只读分区。
+
+本课先沿时间轴认识每一级，再进入 init.rc 语法、服务与属性，随后掌握 AVB 签名、哈希树、A/B 槽位和启动性能，最后用串口、pstore/ramoops、pstore、logcat 与 tombstone 建立可复现的 Bootloop 证据链。
 
 <!-- WIDGET:abv_boot_lab -->
 
 ---
 
-## 阶段一：零基础——沿上电时间轴认识启动接力与可观察点（第 1–4 课）
+## 第一部分：沿上电时间轴认识启动接力与可观察点；掌握 init.rc、服务属性、Zygote 与启动指标
 
-### 第 1 课 `【零基础必修】` Android 启动链全貌与分工
+### 第 1 课 Android 启动链全貌与分工与上电、BootROM 与下载模式边界
 
-把启动想成接力赛：每一棒只能使用上一棒准备好的内存、时钟、存储和信任状态，再把控制权交给下一棒。任何一棒停住，后面的日志根本不会出现。
+零基础导读：Android 启动从 BootROM、引导程序、内核到 init 和首帧逐级验证；AVB 是 Android Verified Boot（安卓验证启动），A/B 负责槽位回滚。它像一条接力送钥匙的链条，每个门卫先核对上一枚封条与版本，再把权力交给下一站；中间一页被改，后面所有门都应该停。
+
+设备卡在开机动画时，先读分区、引导和内核日志，确认挂载、验证模式与槽位；新镜像失败后观察回滚计数，修复再走完整升级测试。解锁再锁回不等于验证链恢复，刷入能启动的镜像也不代表可量产；忽略 dm-verity、回滚索引与 init 服务依赖，安全或启动会留下隐患。
+
+#### 1. Android 启动全链路（第 1 课）：概念来路与适用边界
+
+##### 1.1 Android 启动全链路（第 1 课）：版本与演进
+
+Android 启动长期依赖 init、Zygote 与 SystemServer 的多级接力；移动支付、OTA 和车载安全又推动 dm-verity、AVB 2.0、A/B 槽位与回滚索引，把“能开机”升级为“只启动受信任且可恢复的系统”。
+
+**关键节点**：
+
+- **2008**：Android 1.0 确立 init、Zygote 与 SystemServer 的用户态启动主线
+- **2016–2017**：dm-verity 与 AVB 2.0 随 Android 版本推进，强化镜像完整性与防降级
+- **2019–2021**：动态分区、A/B 与 Virtual A/B 把更新、回滚和启动器协作系统化
+- **2022–至今**：启动性能、pstore/ramoops 证据链与量产安全门禁进一步成熟
+
+##### 1.3 Android 启动全链路（第 1 课）：做法、误区与边界
+
+**2. SPL、TF-A、OP-TEE、U-Boot 与 ABL**
+
+很多 ARM 平台不是 BootROM 直接跳 U-Boot，而是先经过多个早期阶段。
+
+每一级负责平台初始化、安全世界或引导策略，具体分界由芯片架构决定。
+
+交付物：提交真实平台阶段表、镜像来源与正常版本输出，说明哪些层由芯片厂闭源提供。
+
+#### 2. 动手核验：Android 启动链全貌与分工与上电、BootROM 与下载模式边界
+
+落地时按下面的最小闭环执行。
+
+- SPL 常见于 U-Boot 之前的精简初始化，负责外部内存、时钟和下一阶段加载。
+- TF-A 提供安全监控与运行时服务，OP-TEE 提供可信执行环境；启动镜像、签名和安全世界通信必须配套。
+- ABL 是部分 Android 设备的应用 Bootloader，负责选择槽位、读取 boot/vendor_boot、验证 AVB 并把参数交给内核。
+- Bootloader 版本、AVB 公钥、槽位元数据和内核命令行不匹配时，常表现为某行日志后停住或直接重启。
+
+落地时按下面的最小闭环执行。
+
+#### 3. 底层结构：Android 启动链全貌与分工与上电、BootROM 与下载模式边界
+
+把启动想成接力赛：每一棒只能使用上一棒准备好的内存、时钟、存储和信任状态，再把控制权交给下一棒。
+
+任何一棒停住，后面的日志根本不会出现。
 
 先把核心机制拆开。
 
 - 典型顺序是 BootROM、早期固件/SPL、U-Boot 或 ABL、Kernel 与 initramfs、first stage init、second stage init、Zygote、SystemServer、SystemUI/Launcher。
-- 每一级都有不同职责：硬件初始化、验证与加载镜像、挂载分区、启动关键服务、创建 Java 运行时和拉起系统服务。
+- **每一级都有不同职责**：硬件初始化、验证与加载镜像、挂载分区、启动关键服务、创建 Java 运行时和拉起系统服务。
 - 排障先看“最远到达哪一级”，不要从头盲目换镜像；有串口、pstore、UART（双线异步串口通信） 和 fastboot 时先保存现场。
 - 具体芯片可能增加 TF-A、OP-TEE、SPL 或厂商安全固件，名称和顺序必须按 BSP 文档确认。
 
-落地时按下面的最小闭环执行。
+> 配图占位 `P-326`：上电经 Bootloader、Kernel、init、Zygote、SystemServer 到首帧亮屏的时间轴（目标文件 `assets/illustrations/android-init-boot-verified-boot/01-android-power-to-launcher.webp`）
+
+交付物：提交启动图、正常日志时间轴和一次故障最早停点，能说明为什么不是更后一层。
+
+> **主流开发工具 / IDE**：推荐使用 **Android Studio + CLion / VS Code**（C/C++/Java/Kotlin/AIDL/SEPolicy 联合编辑），**勿用系统记事本编写代码**。
+
+<hr class="ztjh-merge-sep" />
+
+**衔接：上电、BootROM 与下载模式边界**
+
+先把核心机制拆开。
+
+#### 4. 停手条件：Android 启动链全貌与分工与上电、BootROM 与下载模式边界
 
 1. 画出目标平台从复位到 Launcher 的启动图，并在每一级标注日志出口与恢复入口。
 2. 用一条正常启动日志标出各阶段首条可识别输出，形成时间轴基线。
@@ -32,19 +103,11 @@
 
 > 工程红线与边界：不要在没有官方恢复包和串口证据时改写 Bootloader、分区表或熔丝；启动失败可能让设备无法进入下载模式。
 
-这一阶段不要求先成为内核或认证专家，但必须养成“对象—动作—证据”的习惯。每遇到一个名词，都要问它在哪个进程或分区运行、输入和输出是什么、谁负责拒绝非法请求、失败时在哪条日志里留下可区分证据。把正常流程、边界输入和故意失败并排做一次，比反复背命令更能建立稳定理解；凡是只在 root、宽松模式或开发构建里成立的现象，都要单独标注限制，不能提前写成量产结论。
+**1. 上电、BootROM 与下载模式边界**
 
-> 配图占位 `P-326`：上电经 Bootloader、Kernel、init、Zygote、SystemServer 到首帧亮屏的时间轴（目标文件 `assets/illustrations/android-init-boot-verified-boot/01-android-power-to-launcher.webp`）
+复位释放后，SoC 内部 BootROM 使用最少的固化代码寻找下一阶段介质或下载命令。
 
-验收证据：提交启动图、正常日志时间轴和一次故障最早停点，能说明为什么不是更后一层。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
-
-> **主流开发工具 / IDE**：推荐使用 **Android Studio + CLion / VS Code**（C/C++/Java/Kotlin/AIDL/SEPolicy 联合编辑），**勿用系统记事本编写代码**。
-
-### 第 2 课 上电、BootROM 与下载模式边界等 2 个连续主题
-
-#### 1. 上电、BootROM 与下载模式边界
-
-复位释放后，SoC 内部 BootROM 使用最少的固化代码寻找下一阶段介质或下载命令。它通常不可修改，也最依赖供电、时钟、启动选择和熔丝状态。
+它通常不可修改，也最依赖供电、时钟、启动选择和熔丝状态。
 
 先把核心机制拆开。
 
@@ -61,34 +124,20 @@
 
 > 工程红线与边界：严禁对来源不明或真实车辆设备尝试下载模式写入；先确认资产归属、授权、芯片型号和可恢复镜像。
 
-验收证据：提交接线检查表、正常上电串口记录和恢复模式步骤，未验证项必须明确标注。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
-
-#### 2. SPL、TF-A、OP-TEE、U-Boot 与 ABL
-
-很多 ARM 平台不是 BootROM 直接跳 U-Boot，而是先经过多个早期阶段。每一级负责平台初始化、安全世界或引导策略，具体分界由芯片架构决定。
-
-先把核心机制拆开。
-
-- SPL 常见于 U-Boot 之前的精简初始化，负责外部内存、时钟和下一阶段加载。
-- TF-A 提供安全监控与运行时服务，OP-TEE 提供可信执行环境；启动镜像、签名和安全世界通信必须配套。
-- ABL 是部分 Android 设备的应用 Bootloader，负责选择槽位、读取 boot/vendor_boot、验证 AVB 并把参数交给内核。
-- Bootloader 版本、AVB 公钥、槽位元数据和内核命令行不匹配时，常表现为某行日志后停住或直接重启。
-
-落地时按下面的最小闭环执行。
+交付物：提交接线检查表、正常上电串口记录和恢复模式步骤，未验证项必须明确标注。
 
 1. 从平台文档和源码中列出实际阶段，不用通用名字替代硬件真实顺序。
 2. 把镜像分区、验证责任、参数传递和日志格式对应到每一个 Bootloader 阶段。
 3. 在模拟器或授权板记录各阶段版本与首个失败注入点，形成基线。
 
 > 工程红线与边界：不要跨芯片盲用 Bootloader 或把 5V 串口直连低电压引脚；安全固件和 TrustZone 组件不属于“随手替换”的文件。
+### 第 2 课 Kernel、DTB、boot 与 vendor_boot
 
-验收证据：提交真实平台阶段表、镜像来源与正常版本输出，说明哪些层由芯片厂闭源提供。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+#### 1. Kernel：概念来路与适用边界
 
-### 第 3 课 Kernel、DTB、boot 与 vendor_boot等 2 个连续主题
+内核接管后初始化内存、调度、驱动与文件系统，设备树 DTB 描述板级硬件，initramfs 提供早期用户态工具。
 
-#### 1. Kernel、DTB、boot 与 vendor_boot
-
-内核接管后初始化内存、调度、驱动与文件系统，设备树 DTB 描述板级硬件，initramfs 提供早期用户态工具。Android 又把通用内核与厂商模块拆成 boot、vendor_boot、init_boot 等分区。
+Android 又把通用内核与厂商模块拆成 boot、vendor_boot、init_boot 等分区。
 
 先把核心机制拆开。
 
@@ -111,11 +160,14 @@ adb shell uname -a
 adb shell cat /proc/cmdline
 adb shell getprop ro.boot.slot_suffix
 adb shell dmesg | tail -n 120
+
 ```
 
-验收证据：提交分区职责表、内核与 DTB 版本证据以及一次匹配/不匹配对照结果。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交分区职责表、内核与 DTB 版本证据以及一次匹配/不匹配对照结果。
 
 #### 2. first stage init、fstab 与分区挂载
+
+内核起来的用户态第一棒通常是 first stage init。
 
 内核起来的用户态第一棒通常是 first stage init。它按 fstab 挂载 system、vendor、product、odm 等分区，执行 dm-verity 与 A/B 槽位选择，并为 second stage init 准备运行环境。
 
@@ -134,11 +186,13 @@ adb shell dmesg | tail -n 120
 
 > 工程红线与边界：严禁删除 verity 标志、关闭 AVB 或把只读系统分区改成可写来解决挂载失败；这会破坏完整性与 OTA 前提。
 
-验收证据：提交 fstab/分区映射表、first stage 原始日志和一次挂载失败的定位结论。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交 fstab/分区映射表、first stage 原始日志和一次挂载失败的定位结论。
 
-### 第 4 课 `【零基础必修】` second stage init、ueventd、Zygote 到首帧
+### 第 3 课 second stage init、ueventd、Zygote 到首帧
 
 分区挂载后，second stage init 解析 rc、处理属性和服务，ueventd 管理设备节点权限，随后启动 Zygote、SystemServer、SurfaceFlinger 与桌面。屏幕亮起只是端到端成功的最后外在表现。
+
+屏幕亮起只是端到端成功的最后外在表现。
 
 先把核心机制拆开。
 
@@ -155,15 +209,15 @@ adb shell dmesg | tail -n 120
 
 > 工程红线与边界：不要用无限重启或延迟脚本掩盖服务依赖错误，也不要在生产版开启宽松 SELinux 让 Zygote 勉强启动。
 
-验收证据：提交从 second stage init 到首帧的时间线和一次服务未启动的分层证据。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交从 second stage init 到首帧的时间线和一次服务未启动的分层证据。
 
-## 阶段二：入门——掌握 init.rc、服务属性、Zygote 与启动指标（第 5–7 课）
+### 第 4 课 init.rc 的动作、触发器与执行阶段
 
-### 第 5 课 init.rc 的动作、触发器与执行阶段等 2 个连续主题
+#### 1. init.rc 的动作：操作顺序与验收点
 
-#### 1. init.rc 的动作、触发器与执行阶段
+init.rc 描述“在什么时机做什么事”。
 
-init.rc 描述“在什么时机做什么事”。触发器决定何时执行，命令决定做哪些动作；动作块不是脚本函数，执行顺序和语义受 init 解析器约束。
+触发器决定何时执行，命令决定做哪些动作；动作块不是脚本函数，执行顺序和语义受 init 解析器约束。
 
 先把核心机制拆开。
 
@@ -180,21 +234,22 @@ init.rc 描述“在什么时机做什么事”。触发器决定何时执行，
 
 > 工程红线与边界：不要在 rc 中执行来源不明的网络下载、任意 shell 管道或安全绕过；动作必须可审计、可恢复、限定权限。
 
-进入接口和配置后，重点从“知道概念”转为“让契约闭合”。先冻结接口、实例、版本和权限方向，再写实现；每新增一个入口都同时准备合法调用、越权调用、参数越界和依赖未就绪四种验证。工具给出的 PASS 只能证明被执行的检查，不能替代对生成物、运行身份和真实服务状态的观察。任何排障都应从最小可复现输入开始，一次只改一个变量，并保留修改前后的差异。
-
 ```text
 on early-init
     # 仅作语法说明，具体动作与目录权限以目标分支为准
     mkdir /mnt/vendor/demo 0770 system system
 on property:sys.boot_completed=1
     start vendor.demo
+
 ```
 
-验收证据：提交 rc 片段、解析结果、阶段合法表和错误注入日志。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交 rc 片段、解析结果、阶段合法表和错误注入日志。
 
 #### 2. service、class、oneshot 与重启策略
 
-init 用 services 管理守护进程：可执行路径、参数、用户、组、类、重启方式与安全域共同定义服务行为。正确配置能让故障可控，错误配置会造成无限重启风暴。
+init 用 services 管理守护进程：可执行路径、参数、用户、组、类、重启方式与安全域共同定义服务行为。
+
+正确配置能让故障可控，错误配置会造成无限重启风暴。
 
 先把核心机制拆开。
 
@@ -211,19 +266,21 @@ init 用 services 管理守护进程：可执行路径、参数、用户、组�
 
 > 工程红线与边界：不要让普通服务以 root 常驻，也不要以数百毫秒重启间隔反复拉起失败进程；重试必须有上限和可观测状态。
 
-验收证据：提交 service 配置、运行时身份、正常启动与失败退避日志。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交 service 配置、运行时身份、正常启动与失败退避日志。
 
-### 第 6 课 属性服务、触发器与权限上下文等 2 个连续主题
+### 第 5 课 属性服务、触发器与权限上下文
 
-#### 1. 属性服务、触发器与权限上下文
+#### 1. 属性服务：操作顺序与验收点
 
-属性是系统启动和模块之间传递状态的轻量通道。只有声明在属性上下文和权限文件中的属性才符合策略，`on property:` 触发器再根据变化启动或执行动作。
+属性是系统启动和模块之间传递状态的轻量通道。
+
+只有声明在属性上下文和权限文件中的属性才符合策略，`on property:` 触发器再根据变化启动或执行动作。
 
 先把核心机制拆开。
 
 - 属性有类型、前缀和所有者，`ro.*` 只读属性通常在早期设置，后写会失败且可能被忽略。
 - 属性值不可作为未经验证的控制命令；高权限服务读取属性后仍要校验范围与当前车辆/设备状态。
-- 循环：动作写 A 触发 B，B 又写 A，会造成 init 事件风暴或无法进入下一阶段。
+- **循环**：动作写 A 触发 B，B 又写 A，会造成 init 事件风暴或无法进入下一阶段。
 - 触发器日志应包含属性名、旧值与新值，但不要记录密钥、用户标识或敏感位置。
 
 落地时按下面的最小闭环执行。
@@ -234,11 +291,15 @@ init 用 services 管理守护进程：可执行路径、参数、用户、组�
 
 > 工程红线与边界：不得把 shell 可写属性当后门执行 root 命令，也不要为了调试临时开放系统属性前缀给普通应用。
 
-验收证据：提交属性完整链、运行时读写测试与循环/越权反例。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交属性完整链、运行时读写测试与循环/越权反例。
 
 #### 2. Zygote 预加载、fork 与系统进程起点
 
-Zygote 是 Android 应用进程的模板：它先建立 Java 运行时并预加载通用类和资源，再通过 fork 快速产生新进程。启动阶段出问题会直接影响所有应用与系统服务。
+Zygote 是 Android 应用进程的模板：
+
+它先建立 Java 运行时并预加载通用类和资源，再通过 fork 快速产生新进程。启动阶段出问题会直接影响所有应用与系统服务。
+
+启动阶段出问题会直接影响所有应用与系统服务。
 
 先把核心机制拆开。
 
@@ -255,13 +316,15 @@ Zygote 是 Android 应用进程的模板：它先建立 Java 运行时并预加�
 
 > 工程红线与边界：不要通过删掉异常检查、关闭 Java 类验证或放宽 Zygote 域来启动系统；安全与兼容性不能作为启动时间牺牲品。
 
-验收证据：提交 Zygote 时间点、失败日志和修复后稳定性对照。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交 Zygote 时间点、失败日志和修复后稳定性对照。
 
-### 第 7 课 SystemServer、SystemUI 与 Launcher 的首帧等 2 个连续主题
+### 第 6 课 SystemServer、SystemUI 与 Launcher 的首帧
 
-#### 1. SystemServer、SystemUI 与 Launcher 的首帧
+#### 1. SystemServer：操作顺序与验收点
 
-SystemServer 启动大量系统服务，SystemUI 负责状态栏与系统界面，Launcher 展示桌面。首帧需要服务注册、窗口、SurfaceFlinger 与显示驱动的协同。
+SystemServer 启动大量系统服务，SystemUI 负责状态栏与系统界面，Launcher 展示桌面。
+
+首帧需要服务注册、窗口、SurfaceFlinger 与显示驱动的协同。
 
 先把核心机制拆开。
 
@@ -278,11 +341,13 @@ SystemServer 启动大量系统服务，SystemUI 负责状态栏与系统界面�
 
 > 工程红线与边界：不得通过隐藏崩溃、循环重启应用或伪造 boot_completed 来“优化”指标；用户看到的可用性必须真实。
 
-验收证据：提交三里程碑时间表与一次黑屏故障的层间证据。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交三里程碑时间表与一次黑屏故障的层间证据。
 
 #### 2. bootchart、Perfetto 与开机阶段基线
 
-没有基线就没有优化。bootchart 和 Perfetto 能展示进程启动、CPU、I/O、Binder、SurfaceFlinger 与关键服务依赖，把“感觉慢”变成可比较的时间片。
+没有基线就没有优化。
+
+没有基线就没有优化。 bootchart 和 Perfetto 能展示进程启动、CPU、I/O、Binder、SurfaceFlinger 与关键服务依赖，把“感觉慢”变成可比较的时间片。
 
 先把核心机制拆开。
 
@@ -300,23 +365,25 @@ SystemServer 启动大量系统服务，SystemUI 负责状态栏与系统界面�
 > 工程红线与边界：不要把热启动、休眠唤醒和完全冷启动混在一起比较，也不要为了数字关闭安全验证、日志或必要服务。
 
 | 阶段 | 观察点 | 常见瓶颈 | 证据 |
-| --- | --- | --- | --- |
-| Bootloader | 串口时间戳 | 镜像验证、存储初始化 | 串口原始日志 |
-| Kernel | dmesg | 驱动探测、挂载、时钟 | dmesg、panic |
+| :--- | :--- | :--- | :--- |
+| **Bootloader** | 串口时间戳 | 镜像验证、存储初始化 | 串口原始日志 |
+| **Kernel** | dmesg | 驱动探测、挂载、时钟 | dmesg、panic |
 | first stage init | init 日志 | fstab、逻辑分区、verity | 挂载与验证日志 |
 | second stage init | init/service | 属性、权限、依赖 | init 日志、service status |
 | Zygote/SystemServer | logcat/trace | 预加载、异常、同步调用 | tombstone、Perfetto |
-| 首帧 | SurfaceFlinger | 显示 HAL、合成、SystemUI | SF 日志、trace |
+| **首帧** | SurfaceFlinger | 显示 HAL、合成、SystemUI | SF 日志、trace |
 
-验收证据：提交三条基线数据、瓶颈证据和一次可回退优化的前后对比。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交三条基线数据、瓶颈证据和一次可回退优化的前后对比。
 
-## 阶段三：进阶——理解 AVB 2.0、dm-verity、槽位与启动性能（第 8–10 课）
+## 第二部分：理解 AVB 2.0、dm-verity、槽位与启动性能
 
-### 第 8 课 AVB 2.0 的信任链与 vbmeta等 2 个连续主题
+### 第 7 课 AVB 2.0 的信任链与 vbmeta
 
-#### 1. AVB 2.0 的信任链与 vbmeta
+#### 1. AVB 2.0 的信任链：概念来路与适用边界
 
-AVB 2.0 把信任从不可变根密钥逐级传到 Bootloader、内核和系统分区。Bootloader 验证下一镜像，vbmeta 保存描述符和公钥/签名信息，运行时再配合 dm-verity 保护分区数据。
+AVB 2.0 把信任从不可变根密钥逐级传到 Bootloader、内核和系统分区。
+
+AVB 2.0 把信任从不可变根密钥逐级传到 Bootloader、内核和系统分区。 Bootloader 验证下一镜像，vbmeta 保存描述符和公钥/签名信息，运行时再配合 dm-verity 保护分区数据。
 
 先把核心机制拆开。
 
@@ -333,11 +400,9 @@ AVB 2.0 把信任从不可变根密钥逐级传到 Bootloader、内核和系统�
 
 > 工程红线与边界：严禁在量产关闭 AVB 或把测试公钥当正式根密钥；也不要尝试破坏或绕过设备安全启动。
 
-这一层的难点是跨越多个安全与升级边界。看到异常时，先把内核日志、框架日志、服务日志与调用参数放到同一条时间线上，再判断是对象标签、访问方向、版本匹配、线程阻塞还是生命周期错误。修复策略或 ABI 时，必须同时检查正常功能、拒绝路径、构建期 neverallow、兼容矩阵和发布构建差异；任何为了让日志消失而扩大权限、跳过检查或长期保持宽松模式的做法，都不属于工程修复。
-
 > 配图占位 `P-327`：硬件根密钥逐级校验引导加载器、内核与系统镜像哈希树安全链（目标文件 `assets/illustrations/android-init-boot-verified-boot/02-avb-verified-boot-chain.webp`）
 
-验收证据：提交信任链图、vbmeta 只读信息与一次验证失败日志。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交信任链图、vbmeta 只读信息与一次验证失败日志。
 
 #### 2. vbmeta 签名、公钥与 Rollback Index
 
@@ -358,13 +423,15 @@ AVB 2.0 把信任从不可变根密钥逐级传到 Bootloader、内核和系统�
 
 > 工程红线与边界：不得使用公开 testkey 或来源不明的签名工具发布量产包，也不得把私钥、口令写进仓库、镜像或聊天记录。
 
-验收证据：提交测试密钥隔离说明、三类拒绝日志和 rollback 策略表。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交测试密钥隔离说明、三类拒绝日志和 rollback 策略表。
 
-### 第 9 课 dm-verity 哈希树与运行时完整性等 2 个连续主题
+### 第 8 课 dm-verity 哈希树与运行时完整性
 
-#### 1. dm-verity 哈希树与运行时完整性
+#### 1. dm-verity 哈希树：操作顺序与验收点
 
-dm-verity 在块设备层按哈希树校验只读分区。单个块被修改会沿树向上暴露，系统可以拒绝读取或进入受限模式，因此它不是普通挂载参数而是一条运行时信任边界。
+dm-verity 在块设备层按哈希树校验只读分区。
+
+单个块被修改会沿树向上暴露，系统可以拒绝读取或进入受限模式，因此它不是普通挂载参数而是一条运行时信任边界。
 
 先把核心机制拆开。
 
@@ -381,9 +448,11 @@ dm-verity 在块设备层按哈希树校验只读分区。单个块被修改会�
 
 > 工程红线与边界：不要删除 verity 参数、挂载为可写或忽略块错误；如果业务需要持久数据，应放到受控可写分区。
 
-验收证据：提交 verity 参数表、只读/错误日志和恢复后的完整启动证据。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交 verity 参数表、只读/错误日志和恢复后的完整启动证据。
 
 #### 2. A/B 槽位、boot control 与回滚状态
+
+A/B 设备保留两套可启动分区。
 
 A/B 设备保留两套可启动分区。Bootloader 通过槽位元数据、成功标记和 boot control HAL 决定启动哪一套，更新失败可回切，但状态机必须可恢复。
 
@@ -392,7 +461,7 @@ A/B 设备保留两套可启动分区。Bootloader 通过槽位元数据、成�
 - 槽位后缀如 `_a`/`_b` 会出现在分区、命令行和镜像路径中，错配会让启动器和镜像彼此不一致。
 - 新槽启动后要由用户态服务确认成功并标记；未标记的槽可能在下次启动回滚。
 - misc/boot control 元数据损坏会让设备无法判断有效槽，排障要保存状态并避免同时刷两槽。
-- 回滚不是无限制：防降级、数据迁移和用户数据兼容都可能限制切回旧版本。
+- **回滚不是无限制**：防降级、数据迁移和用户数据兼容都可能限制切回旧版本。
 
 落地时按下面的最小闭环执行。
 
@@ -402,11 +471,15 @@ A/B 设备保留两套可启动分区。Bootloader 通过槽位元数据、成�
 
 > 工程红线与边界：不要同时擦除两槽或在未确认元数据状态时强行切换；A/B 的价值来自可回滚状态机，而不是有两份镜像。
 
-验收证据：提交槽位状态表、失败回滚日志和禁止降级策略。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交槽位状态表、失败回滚日志和禁止降级策略。
 
-### 第 10 课 把 35 秒冷启动压到 18 秒的方法等 2 个连续主题
+<hr class="ztjh-merge-sep" />
 
-#### 1. 把 35 秒冷启动压到 18 秒的方法
+**衔接：把 35 秒冷启动压到 18 秒的方法**
+
+#### 3. 把 35 秒冷启动压到 18 秒的方法
+
+启动优化要从阶段预算开始，而不是随意把服务改成延迟启动。
 
 启动优化要从阶段预算开始，而不是随意把服务改成延迟启动。先量出 Bootloader、Kernel、first/second stage init、Zygote/SystemServer 与首帧的耗时，再找等待、串行、I/O 和资源竞争。
 
@@ -425,11 +498,13 @@ A/B 设备保留两套可启动分区。Bootloader 通过槽位元数据、成�
 
 > 工程红线与边界：不得为了启动时间关闭 AVB、dm-verity、SELinux、关键日志或安全服务，也不得伪造首帧和完成标志。
 
-验收证据：提交目标预算、瓶颈部证据、单变量优化和三次以上对照数据。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交目标预算、瓶颈部证据、单变量优化和三次以上对照数据。
 
-#### 2. 启动证据采集：串口、pstore 与 ramoops
+#### 4. 启动证据采集：串口、pstore 与 ramoops
 
-设备无法进入 Android 时，串口是最早的证据；内核崩溃后，pstore/ramoops 可能把上一轮日志保存在保留内存。两者要与 dmesg、logcat 和 bootloader 日志按时间对齐。
+设备无法进入 Android 时，串口是最早的证据；内核崩溃后，pstore/ramoops 可能把上一轮日志保存在保留内存。
+
+两者要与 dmesg、logcat 和 bootloader 日志按时间对齐。
 
 先把核心机制拆开。
 
@@ -446,15 +521,19 @@ A/B 设备保留两套可启动分区。Bootloader 通过槽位元数据、成�
 
 > 工程红线与边界：不要在生产设备上通过破坏内核或反复强制断电收集日志；证据采集需有授权、恢复方案和存储上限。
 
-验收证据：提交串口、pstore、dmesg 对齐表，指出每个时间戳来源与未覆盖阶段。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交串口、pstore、dmesg 对齐表，指出每个时间戳来源与未覆盖阶段。
 
-## 阶段四：深入——用 Bootloop 分类和跨层证据定位故障（第 11–13 课）
+## 第三部分：用 Bootloop 分类和跨层证据定位故障
 
-### 第 11 课 Bootloop 的分类与五步排障等 2 个连续主题
+### 第 9 课 Bootloop 的分类与五步排障
 
-#### 1. Bootloop 的分类与五步排障
+#### 1. Android 启动全链路（第 9 课）：操作顺序与验收点
 
-反复重启不是单一故障。要先按最早可见阶段分类：完全无串口、Bootloader 循环、Kernel panic、first stage init 失败、Zygote/SystemServer 崩溃、SystemUI/Launcher 重启。
+反复重启不是单一故障。
+
+反复重启不是单一故障。要先按最早可见阶段分类：
+
+完全无串口、Bootloader 循环、Kernel panic、first stage init 失败、Zygote/SystemServer 崩溃、SystemUI/Launcher 重启。
 
 先把核心机制拆开。
 
@@ -471,15 +550,15 @@ A/B 设备保留两套可启动分区。Bootloader 通过槽位元数据、成�
 
 > 工程红线与边界：涉及真实车辆的异常应立即停止注入并由授权人员处理；不得用反复刷写或随机替换镜像试错。
 
-端到端交付要求把静态文件与运行时事实对齐。接口文件、生成目标、init、VINTF、SELinux 上下文、服务身份、策略和测试必须能逐一对应；只缺一项时，也要让系统明确失败而不是悄悄降级。排障要有时间顺序：服务何时注册、进程何时完成域转换、硬件何时就绪、客户端何时调用、错误在哪层被转换。修复后不仅验证成功请求，还要确认越权与故障输入仍被正确拒绝，并说明回滚会恢复哪些构建产物和策略。
-
 > 配图占位 `P-328`：开机卡死经串口日志、ramoops、dmesg 与 logcat 分层定位故障节点（目标文件 `assets/illustrations/android-init-boot-verified-boot/03-bootloop-ramoops-triage.webp`）
 
-验收证据：提交分类判定、五步记录、单变量修复和恢复后的稳定性验证。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交分类判定、五步记录、单变量修复和恢复后的稳定性验证。
 
 #### 2. first stage init 与挂载故障定位
 
 如果串口能看到内核、却看不到 second stage init，优先查 first stage init 的 fstab、uevent、设备节点、逻辑分区和 verity。此时应用层工具通常还没启动，不能依赖 logcat。
+
+此时应用层工具通常还没启动，不能依赖 logcat。
 
 先把核心机制拆开。
 
@@ -496,13 +575,15 @@ A/B 设备保留两套可启动分区。Bootloader 通过槽位元数据、成�
 
 > 工程红线与边界：不要通过关闭 verity、删除加密或格式化 userdata 来“看看能不能开”；这可能造成不可逆数据损失。
 
-验收证据：提交 first stage 关键日志、分区映射对照和可恢复修复记录。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交 first stage 关键日志、分区映射对照和可恢复修复记录。
 
-### 第 12 课 SELinux、VINTF 与服务启动失败等 2 个连续主题
+### 第 10 课 SELinux、VINTF 与服务启动失败
 
-#### 1. SELinux、VINTF 与服务启动失败
+#### 1. SELinux：概念来路与适用边界
 
-Android 进入 second stage init 后，大量失败来自域转换、服务上下文、VINTF 矩阵和属性权限。此时串口和 logcat 会同时给线索，关键是分辨框架启动失败与硬件服务缺失。
+Android 进入 second stage init 后，大量失败来自域转换、服务上下文、VINTF 矩阵和属性权限。 此时串口和 logcat 会同时给线索，关键是分辨框架启动失败与硬件服务缺失。
+
+此时串口和 logcat 会同时给线索，关键是分辨框架启动失败与硬件服务缺失。
 
 先把核心机制拆开。
 
@@ -519,18 +600,20 @@ Android 进入 second stage init 后，大量失败来自域转换、服务上�
 
 > 工程红线与边界：不得关闭 SELinux、放宽 neverallow 或伪造 VINTF 声明来让系统启动；必须回到最小策略与真实能力声明。
 
-验收证据：提交五类日志、逐项映射和修复后的 Enforcing 启动结果。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交五类日志、逐项映射和修复后的 Enforcing 启动结果。
 
 #### 2. Zygote、SystemServer 与 tombstone 分析
 
-Android 用户态循环常见于 Zygote、SystemServer 或 SystemUI 崩溃。tombstone、dropbox、logcat 与 native 符号表要把崩溃地址还原到代码路径，避免只凭一行异常猜。
+Android 用户态循环常见于 Zygote、SystemServer 或 SystemUI 崩溃。
+
+Android 用户态循环常见于 Zygote、SystemServer 或 SystemUI 崩溃。 tombstone、dropbox、logcat 与 native 符号表要把崩溃地址还原到代码路径，避免只凭一行异常猜。
 
 先把核心机制拆开。
 
 - native crash 需用目标构建未剥离符号和 tombstone 栈；Java/ART 异常看完整 `Caused by` 与服务阶段。
 - SystemServer 服务在启动阶段抛异常可能触发 watchdog 或重启，服务依赖顺序会放大故障。
 - 库版本、ABI、SELinux 拒绝和挂载错误常先在 native 层表现，不能直接把栈顶当根因。
-- 修复要带来可复现的回归：同一输入不再崩溃、服务能完成启动、无新增 watchdog 与 loop。
+- **修复要带来可复现的回归**：同一输入不再崩溃、服务能完成启动、无新增 watchdog 与 loop。
 
 落地时按下面的最小闭环执行。
 
@@ -540,11 +623,15 @@ Android 用户态循环常见于 Zygote、SystemServer 或 SystemUI 崩溃。tom
 
 > 工程红线与边界：不要为了避开异常而捕获所有 Throwable、吞掉启动失败或延迟依赖；根因必须被修复并有证据。
 
-验收证据：提交符号化栈、启动阶段时间线、根因与五次重启结果。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交符号化栈、启动阶段时间线、根因与五次重启结果。
 
-### 第 13 课 `【进阶精通】` Kernel panic、watchdog、热控与存储错误
+<hr class="ztjh-merge-sep" />
 
-不是所有重启都由 Android Framework 引起。Kernel panic、硬件 watchdog、欠压、过热、存储 I/O 错误和内存损坏都可能让系统在无 Java 崩溃的情况下重启。
+**衔接：Kernel panic、watchdog、热控与存储错误**
+
+不是所有重启都由 Android Framework 引起。
+
+不是所有重启都由 Android Framework 引起。 Kernel panic、硬件 watchdog、欠压、过热、存储 I/O 错误和内存损坏都可能让系统在无 Java 崩溃的情况下重启。
 
 先把核心机制拆开。
 
@@ -561,17 +648,17 @@ Android 用户态循环常见于 Zygote、SystemServer 或 SystemUI 崩溃。tom
 
 > 工程红线与边界：不要为了测试热控或欠压故意破坏真实硬件；涉及电芯、电源与车辆系统时交授权专业人员。
 
-验收证据：提交 reset 证据、时间线和责任边界，明确哪些问题尚需 BSP/硬件团队验证。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交 reset 证据、时间线和责任边界，明确哪些问题尚需 BSP/硬件团队验证。
 
-## 阶段五：精通——把启动优化、量产安全与事故处理做成体系（第 14–16 课）
+## 第四部分：把启动优化、量产安全与事故处理做成体系
 
-### 第 14 课 启动性能预算与并行化架构等 2 个连续主题
+### 第 11 课 启动性能预算与并行化架构
 
-#### 1. 启动性能预算与并行化架构
+#### 1. 启动性能预算：操作顺序与验收点
 
-高级优化从预算和关键路径开始：把总时长、首帧、倒车与安全功能截止时间拆到各阶段，再识别依赖与资源竞争。并行化不是默认答案，稳定和可恢复更重要。
+高级优化从预算和关键路径开始：把总时长、首帧、倒车与安全功能截止时间拆到各阶段，再识别依赖与资源竞争。
 
-先把这一层放回真实工程链路：谁提供输入、谁持有状态、谁能越过边界、失败时留下哪条证据。
+并行化不是默认答案，稳定和可恢复更重要。
 
 先把核心机制拆开。
 
@@ -588,15 +675,13 @@ Android 用户态循环常见于 Zygote、SystemServer 或 SystemUI 崩溃。tom
 
 > 工程红线与边界：不得以牺牲 AVB、dm-verity、SELinux、关键报警或倒车首帧来换取总启动数字。
 
-架构级判断要把当前问题外推到升级、多产品、故障恢复和攻击面。先写清能力边界、失败语义、版本组合、线程与资源所有权，再决定接口和服务拆分；任何只服务演示的调试入口、宽泛权限或硬编码设备假设都应在上线前删除。认证与事故处理以可复现证据为准：构建指纹、原始日志、定向复现、单变量差异和回归结果缺一不可；无法在真实硬件验证的部分必须诚实标明，不能用推断替代量产证据。
-
-验收证据：提交预算表、依赖图、优化取舍与带分布数据的回归结果。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交预算表、依赖图、优化取舍与带分布数据的回归结果。
 
 #### 2. AVB、加密与量产签名治理
 
-量产启动安全不是生成一次 vbmeta 就结束。密钥、rollback index、分区列表、构建流水线和发布审批要形成可审计体系，任何测试密钥或宽松开关都必须与正式物流隔离。
+量产启动安全不是生成一次 vbmeta 就结束。
 
-真正做对这件事的标准不是“命令跑过一次”，而是换版本、换设备、断连或越界输入时，系统仍能拒绝错误并保留现场。
+量产启动安全不是生成一次 vbmeta 就结束。密钥、rollback index、分区列表、构建流水线和发布审批要形成可审计体系，任何测试密钥或宽松开关都必须与正式物流隔离。
 
 先把核心机制拆开。
 
@@ -609,19 +694,19 @@ Android 用户态循环常见于 Zygote、SystemServer 或 SystemUI 崩溃。tom
 
 1. 画从源码、镜像、vbmeta、签名服务到出厂设备的信任流，标出密钥边界。
 2. 模拟一次错误密钥、错误 rollback 和错误槽位发布，验证流水线在上线前阻止。
-3. 完成一份发布检查单：签名、哈希、验证状态、槽位与恢复包全部留证。
+3. **完成一份发布检查单**：签名、哈希、验证状态、槽位与恢复包全部留证。
 
 > 工程红线与边界：严禁把私钥、口令、调试证书或未授权烧录工具放进公开仓库、镜像或普通 CI 日志。
 
-验收证据：提交信任流、发布阻断日志与出厂检查单，关键敏感信息须脱敏。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交信任流、发布阻断日志与出厂检查单，关键敏感信息须脱敏。
 
-### 第 15 课 启动事故响应与证据保全等 2 个连续主题
+### 第 12 课 启动事故响应与证据保全与启动与安全启动工程师面试
 
-#### 1. 启动事故响应与证据保全
+#### 1. 启动事故响应：概念来路与适用边界
 
-量产启动事故先从影响面与可恢复性出发，而不是立即推一个补丁。先确认是否涉及安全启动、电芯/热控、车辆功能或用户数据，再冻结版本和日志。
+量产启动事故先从影响面与可恢复性出发，而不是立即推一个补丁。
 
-先把这一层放回真实工程链路：谁提供输入、谁持有状态、谁能越过边界、失败时留下哪条证据。
+先确认是否涉及安全启动、电芯/热控、车辆功能或用户数据，再冻结版本和日志。
 
 先把核心机制拆开。
 
@@ -638,11 +723,13 @@ Android 用户态循环常见于 Zygote、SystemServer 或 SystemUI 崩溃。tom
 
 > 工程红线与边界：不要销毁失败设备、覆盖日志或隐瞒安全验证失败；真实事故必须由授权流程处理并遵守合规要求。
 
-验收证据：提交事故时间线、影响边界、回滚证据和新增防线。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交事故时间线、影响边界、回滚证据和新增防线。
 
 #### 2. 综合实验：从黑屏到首帧的可恢复定位
 
-综合题给出一个模拟器或自有板：上电后串口只到 first stage init，设备重启两次后回滚旧槽。你需要在不损害数据的前提下定位并修复。
+综合题给出一个模拟器或自有板：上电后串口只到 first stage init，设备重启两次后回滚旧槽。
+
+你需要在不损害数据的前提下定位并修复。
 
 先把核心机制拆开。
 
@@ -659,13 +746,15 @@ Android 用户态循环常见于 Zygote、SystemServer 或 SystemUI 崩溃。tom
 
 > 工程红线与边界：不得格式化 userdata、关闭 verity 或擦除两槽来做无证据试错；每次写入前确认目标和恢复路径。
 
-验收证据：提交故障树、原始日志、单变量修复、数据/槽位验证和恢复流程。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交故障树、原始日志、单变量修复、数据/槽位验证和恢复流程。
 
-### 第 16 课 `【求职考证】` 启动与安全启动工程师面试
+<hr class="ztjh-merge-sep" />
 
-面试官会从一条卡 Logo 日志追问到 Bootloader、init、AVB 和性能取舍。回答要给出分层方法、具体证据和风险边界。
+**衔接：启动与安全启动工程师面试**
 
-先把这一层放回真实工程链路：谁提供输入、谁持有状态、谁能越过边界、失败时留下哪条证据。
+面试官会从一条卡 Logo 日志追问到 Bootloader、init、AVB 和性能取舍。
+
+回答要给出分层方法、具体证据和风险边界。
 
 先把核心机制拆开。
 
@@ -677,265 +766,21 @@ Android 用户态循环常见于 Zygote、SystemServer 或 SystemUI 崩溃。tom
 落地时按下面的最小闭环执行。
 
 1. 用白板画出信任链与启动链两张图，并标出四条常用日志。
-2. 口述一个 Bootloop 案例：最早停点、排除过程、单变量修复和回归。
+2. **口述一个 Bootloop 案例**：最早停点、排除过程、单变量修复和回归。
 3. 回答“为什么不能 setenforce 0 / verify off / 删除 neverallow”并给出正确替代。
 
 > 工程红线与边界：不要虚构芯片版本、测试结果或量产经验；未知处要说明如何查官方文档和设计验证实验。
 
-验收证据：提交两张白板图、一个真实边界清楚的案例和一份未验证风险清单。 证据中还要写明目标分支、设备或模拟器、输入样本、关键参数、预期结果、实际结果、错误日志和回退方法。只看到命令没有报错不算完成，必须能解释结果为何出现、换一组边界输入会怎样、异常时如何停止扩散并恢复到已知良好状态。
+交付物：提交两张白板图、一个真实边界清楚的案例和一份未验证风险清单。
 
-#### 毕业最小交付（1 个能拿出手的作品）
+#### 3. 毕业最小交付
 
-**做什么**：先用主机脚本验证一份四阶段启动取证日志，再给出只在自有或授权设备运行的只读采集脚本；本机脚本不代替真机 AVB 与坏槽回退实测。
+只在有恢复镜像、明确型号和可解锁的测试设备上做最小 boot 修改，保存原始分区哈希与官方恢复路径。
 
-**Lv1｜零基础最小版（Python 3.11+ 主机验证；无需改设备，本机可实跑）**
+只在有恢复镜像、明确型号和可解锁的测试设备上做最小 boot 修改，保存原始分区哈希与官方恢复路径。 构建时记录公钥、AVB 算法、rollback index 和分区大小，验证篡改 ramdisk 后设备拒绝或进入明确恢复状态；重新签名未篡改版本应能启动。
 
-1. **建目录与最低版本**：安装 Python 3.11+，执行：
-   - Windows PowerShell：`New-Item -ItemType Directory -Force boot-evidence | Out-Null`
-   - macOS/Linux：`mkdir -p boot-evidence`
-2. **准备同一轮启动日志**：把以下 5 行保存为 `boot-evidence/serial.log`：
-```text
-[    0.000000] stage=BootROM
-[    0.210000] stage=first_stage_init
-[    0.880000] stage=Zygote
-[    1.450000] stage=SurfaceFlinger
-[    1.450000] avb=green slot=_a
-```
-3. **写入完整代码**：保存为 `boot_gate.py`，以下 37 行只读解析日志，检查阶段顺序、时间戳单调、AVB 状态与槽位：
+核对材料包括设备状态、签名验证输出、分区表、失败后恢复成功的证据、锁回后启动与数据影响；若不能承担清数据或变砖风险，只审镜像并做离线签名验证，不刷真实手机。
 
-```python
-from pathlib import Path
-import re
-import sys
+重新签名未篡改版本应能启动。
 
-ORDER = ["BootROM", "first_stage_init", "Zygote", "SurfaceFlinger"]
-lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
-seen = []
-prev = -1.0
-avb = None
-slot = None
-
-for line in lines:
-    match = re.search(r"^\[\s*(\d+\.\d+)\]\s+stage=(\w+)", line)
-    if match:
-        timestamp = float(match.group(1))
-        stage = match.group(2)
-        # 同一轮日志的时间只能前进，混入上次重启尾部会立即失败。
-        if timestamp < prev:
-            raise SystemExit("E_TIME_REGRESSION")
-        prev = timestamp
-        seen.append((stage, timestamp))
-    meta = re.search(r"\bavb=(\w+)\s+slot=(\S+)", line)
-    if meta:
-        avb = meta.group(1)
-        slot = meta.group(2)
-
-if not seen:
-    raise SystemExit("E_EMPTY_TRACE")
-if [stage for stage, _ in seen] != ORDER:
-    raise SystemExit("E_STAGE_ORDER " + ",".join(stage for stage, _ in seen))
-# AVB 必须是已验证的 green 状态，yellow/orange/red 都不能当作正常启动证据。
-if avb != "green":
-    raise SystemExit("E_AVB " + str(avb))
-if slot not in {"_a", "_b"}:
-    raise SystemExit("E_SLOT " + str(slot))
-
-boot_ms = int((seen[-1][1] - seen[0][1]) * 1000)
-print(f"PASS stages={len(seen)} boot_ms={boot_ms} avb={avb} slot={slot}")
-```
-
-4. **运行命令与预期输出**：执行 `python boot_gate.py boot-evidence/serial.log`，预期输出：
-`PASS stages=4 boot_ms=1450 avb=green slot=_a`
-5. **真实报错与修法**：若报 `SystemExit: E_TIME_REGRESSION`，原因是把两次重启的串口日志拼在一起且时间戳倒退；修法是一行只保留当前启动轮次并按首列时间排序后重跑。
-
-**Lv2｜进阶升级（授权设备只读采集脚本 + 标准证据目录）**
-
-目录树（≤72 列）：
-```text
-boot-evidence/
-├── tools/{boot_gate.py,collect_boot.sh}
-├── evidence/{serial.log,dmesg.txt,logcat.txt,meta.txt}
-├── avb/{vbmeta.info,trusted_key.fingerprint}
-├── scripts/{reproduce.sh,verify_manifest.py}
-└── reports/{boot-timeline.json,rollback-drill.md}
-```
-
-以下 `tools/collect_boot.sh` 共 20 行，只能在自有或明确授权的 Linux/macOS AOSP 测试主机、已解锁调试授权的测试设备上只读运行：
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-OUT="${1:-boot-evidence}"
-mkdir -p "$OUT"
-
-# 只读采集：不刷写分区、不关闭验证启动、不改锁状态。
-adb wait-for-device
-state="$(adb shell getprop ro.boot.verifiedbootstate | tr -d '\r')"
-slot="$(adb shell getprop ro.boot.slot_suffix | tr -d '\r')"
-serial="$(adb get-serialno)"
-model="$(adb shell getprop ro.product.model | tr -d '\r')"
-printf 'serial=%s model=%s avb=%s slot=%s\n' "$serial" "$model" "$state" "$slot" > "$OUT/meta.txt"
-adb shell 'dmesg | tail -n 600' > "$OUT/dmesg.txt"
-adb shell 'logcat -b all -d -v epoch | tail -n 6000' > "$OUT/logcat.txt"
-adb shell getprop | sort > "$OUT/props.txt"
-if [[ -f vbmeta.img ]]; then
-  avbtool info_image --image vbmeta.img > "$OUT/vbmeta.txt"
-fi
-# Linux 用 sha256sum，macOS 默认只有 shasum；探测后再生成同格式校验清单。
-sha256_files() {
-  if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "$@"
-  elif command -v shasum >/dev/null 2>&1; then
-    shasum -a 256 "$@"
-  else
-    echo "missing sha256 tool" >&2
-    return 1
-  fi
-}
-sha256_files "$OUT/meta.txt" "$OUT/dmesg.txt" "$OUT/logcat.txt" "$OUT/props.txt" > "$OUT/SHA256SUMS"
-printf 'collected logs=4 avb=%s slot=%s checksum=ok\n' "$state" "$slot"
-```
-在授权测试机上的预期输出为 `collected logs=4 avb=green slot=_a checksum=ok`；本机无已授权设备与 `avbtool`，该脚本未实机运行。真正篡改 boot、坏槽回退必须在授权虚拟/开发板执行并另存证据。
-
-**Lv3｜准上线加固**
-- **密钥与配置**：AVB 私钥、签名口令和 OEM 解锁凭据绝不进仓库，只保存公钥指纹与审批记录；CI 通过密钥库注入，证据包写 `boot_id` 与构建哈希。
-- **日志、追踪与健康**：日志用 `boot_id/trace_id` 串联串口、dmesg、logcat 与 vbmeta 摘要，设备序列号做哈希脱敏；健康检查输出 `verifiedbootstate/slot/version`。
-- **稳定性与回滚**：采集命令设超时，失败不覆盖旧证据；A/B 坏槽回退与 `boot_control` 操作只在授权开发板演练，标准机禁止刷写或解锁。
-- **启动安全边界**：保持 AVB 校验与锁状态，不用 `adb root` 掩盖 `user` 构建差异；只采自有设备，固件签名和回滚索引由发布流程复核。
-- **CI 与证据归档**：CI 用固定样本跑 `boot_gate.py`、Shell 语法检查和哈希复核，AOSP 构建产出与 vbmeta 摘要一并归档，保留上一版可回退证据。
-- **可测验收**：授权参考板 BootROM→first_stage_init→Zygote→首帧均有时间戳且 4/4 阶段顺序通过；篡改 boot 的镜像在授权测试中被 AVB 拒绝，坏槽自动回退。
-- **简历句**：完成 Android 启动链取证据，4 阶段时间线可复现，AVB 篡改拦截 100%，A/B 回滚演练通过。
-
-## 附录
-
-### 附录 A init.rc 动作触发器与启动阶段耗时基线表
-
-下表用于把启动事件与证据位置对齐。触发器名称、可用命令和耗时阈值会随 Android 分支、SoC 与硬件变化，数值是教学基线而非量产承诺。
-
-| 触发/阶段 | 典型用途 | 关键核对 | 排障证据 |
-| --- | --- | --- | --- |
-| early-init | 极早目录、设备与安全准备 | 动作是否适合该阶段 | init 日志、串口 |
-| init | 常规目录、属性与服务准备 | 依赖与权限 | init rc 解析 |
-| late-init | 启动 class 与属性触发 | class 顺序与依赖 | service 状态 |
-| boot | 系统挂载完成后的服务 | 硬件是否就绪 | logcat/dmesg |
-| property:sys.boot_completed | 完成后启动的任务 | 避免循环属性 | property trigger |
-| service 启动 | 守护进程与 HAL | user/group/seclabel/restart | ps -Z、退出码 |
-| Zygote | Java 运行时模板 | 预加载与异常 | tombstone/logcat |
-| SystemServer | 系统服务注册 | 启动阶段异常 | watchdog/logcat |
-| 首帧 | SurfaceFlinger/SystemUI/Launcher | 显示 HAL 与合成 | SF 日志、Perfetto |
-
-建议基线同时记录完全冷启动、重启和 STR 唤醒，三者不可混用。阶段耗时均应带样本数和波动范围，不能只报一次最好值。
-
-动作触发器的目标不是把服务藏起来，而是让依赖可行且可观测；生产版必须保留安全、验证与关键车辆功能。
-
-### 附录 B 高频自测 14 问
-
-<details>
-<summary>1. BootROM 有什么特殊性？</summary>
-它是 SoC 内固化早期代码，依赖供电、时钟、启动介质和熔丝；通常不能由用户替换，失败往往只剩串口或下载模式。
-</details>
-
-<details>
-<summary>2. U-Boot 与 Android ABL 的区别是什么？</summary>
-两者都是 Bootloader，但 ABL 通常承担 Android 槽位、AVB 和 boot 分区加载责任；实际平台可能同时存在 SPL、U-Boot 和 ABL。
-</details>
-
-<details>
-<summary>3. first stage init 主要做什么？</summary>
-挂载 fstab 分区、创建设备与逻辑分区映射、执行验证并准备 second stage init 所需环境。
-</details>
-
-<details>
-<summary>4. init.rc 的触发器为什么不能随意依赖书写顺序？</summary>
-init 按触发阶段、属性和内部命令队列执行，依赖隐式顺序容易受导入、重试和时序影响；应显式表达依赖。
-</details>
-
-<details>
-<summary>5. 一个服务启动失败，日志先看哪三类？</summary>
-init 的 service 启动与退出码、SELinux avc/域转换、服务自身 logcat；再看权限、VINTF 和硬件状态。
-</details>
-
-<details>
-<summary>6. AVB 与 dm-verity 解决什么不同问题？</summary>
-AVB 主要保护启动镜像与 vbmeta 的签名、完整性和防降级；dm-verity 主要在运行时验证只读块设备的哈希树。
-</details>
-
-<details>
-<summary>7. Rollback Index 设置过低或过高有什么风险？</summary>
-过低会允许降到有漏洞的旧版本，过高会阻止合法紧急回滚或使设备无法启动；必须和发布策略一致。
-</details>
-
-<details>
-<summary>8. A/B 槽回滚是否代表问题已经解决？</summary>
-不是。回滚只是保留可启动版本，仍需定位失败槽的 fstab、镜像、签名、槽位状态或 userdata 兼容问题。
-</details>
-
-<details>
-<summary>9. 为什么不能把 `setenforce 0` 当作修复？</summary>
-它只关闭阻止并保留安全漏洞，量产必须 Enforcing；正确做法是补齐最小策略或修正对象与接口设计。
-</details>
-
-<details>
-<summary>10. 35 秒到 18 秒的优化应从哪里开始？</summary>
-先固定测量条件并分阶段建预算，找最大占比与关键等待，再做单变量、可回退优化；不能先关安全或核心服务。
-</details>
-
-<details>
-<summary>11. Kernel panic 与 SystemServer 崩溃的证据有什么差别？</summary>
-前者常见串口、pstore、Oops/panic 与 reset reason；后者常见 tombstone、logcat 与 watchdog，但两者也可能互为因果。
-</details>
-
-<details>
-<summary>12. ramoops 为什么不能替代串口？</summary>
-ramoops 依赖保留内存、配置与日志容量，可能被覆盖或只覆盖部分内核阶段；串口可更早、更完整地观察启动。
-</details>
-
-<details>
-<summary>13. USB 调试在 Bootloop 初期经常不可用，为什么？</summary>
-adbd 与框架服务可能尚未启动或已崩溃；必须依靠串口、pstore、fastboot 或恢复模式获取证据。
-</details>
-
-<details>
-<summary>14. 量产启动安全交付前必须核对哪些开关？</summary>
-AVB/验证启动、dm-verity、Enforcing SELinux、正式密钥、rollback index、槽位状态、构建指纹和恢复方案。
-</details>
-
-#### R3 定向补强 · android-init-boot-verified-boot
-
-##### 反适用边界：什么时候不要用
-自用测试机才可解锁并刷写；公司、他人和支付设备不能用测试便利绕过锁定。验证启动不是把 bootloader 锁上就万无一失，安全启动链还依赖厂商签名、设备状态与回滚保护。不要长期设置 `androidboot.veritymode=eio` 或关闭 AVB 来让系统启动，改用正确重建 vbmeta、分区与签名，再恢复强制模式。移除 dm-verity 会牺牲系统完整性，若只验证工程修改，应先声明威胁并保留收尾。Fastboot 刷写错误槽位或分区大小可永久变砖，不能照搬未知设备命令。
-
-##### 结构图解：信任从硬件到系统
-```text
-┌──────────────────────────┐
-│ 硬件根/ROM → Bootloader  │
-│          │               │
-│          ▼               │
-│ 验 boot/vbmeta 签名链    │
-│          │               │
-│          ▼               │
-│ init 挂载 → dm-verity    │
-│          │               │
-│          ▼               │
-│ 用户态服务与回滚索引     │
-└──────────────────────────┘
-```
-
-##### 最小实践闭环：可恢复的启动验证
-只在有恢复镜像、明确型号和可解锁的测试设备上做最小 boot 修改，保存原始分区哈希与官方恢复路径。构建时记录公钥、AVB 算法、rollback index 和分区大小，验证篡改 ramdisk 后设备拒绝或进入明确恢复状态；重新签名未篡改版本应能启动。完成证据包括设备状态、签名验证输出、分区表、失败后恢复成功的证据、锁回后启动与数据影响；若不能承担清数据或变砖风险，只审镜像并做离线签名验证，不刷真实手机。
-
-### 零基础常见名词与缩写速查表
-
-| 名词 / 缩写 | 英文全称 / 原名 | 大白话是什么意思 |
-| :--- | :--- | :--- |
-| **`SELinux`** | Security-Enhanced Linux | Linux/Android 强制访问控制安全护栏 |
-| **`HAL`** | Hardware Abstraction Layer | 硬件抽象层：屏蔽芯片差异给上层统一接口 |
-| **`UART`** | Universal Async. Receiver/Transmitter | 双线串口（TX 发 / RX 收），打日志接模块必用 |
-| **`SoC`** | System on Chip | 片上系统：一颗芯片集成 CPU/GPU/NPU 等模块 |
-| **`PID`** | Proportional-Integral-Derivative | 自动控制经典算法（仅控制课；OS 课指进程号） |
-| **`OTA`** | Over-The-Air Update | 空中无线升级：远程给设备推送新固件 |
-| **`OOM`** | Out Of Memory | 内存溢出：程序吃光内存被系统强杀 |
-| **`IDE`** | Integrated Development Environment | 集成开发环境（如 VS Code / IntelliJ / Android Studio） |
-| **`GND`** | Ground（地线 / 0V） | 电路参考零电位，模块互联常需共地 |
-| **`AOSP`** | Android Open Source Project | 谷歌开源的 Android 底层源码 |
-| **`AIDL`** | Android Interface Definition Language | Android 跨进程调用服务的接口定义语言 |
-| **`CPU`** | Central Processing Unit | 中央处理器（电脑大脑），负责跑程序、做计算和调度任务 |
+核对材料包括设备状态、签名验证输出、分区表、失败后恢复成功的证据、锁回后启动与数据影响；若不能承担清数据或变砖风险，只审镜像并做离线签名验证，不刷真实手机。

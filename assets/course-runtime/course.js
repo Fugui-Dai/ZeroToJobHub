@@ -15,6 +15,17 @@
   const LS_ANCHORS = "hub_last_anchor_v1";
   const LS_JK_LANG = "hub_android_lang_v1";
   const TOTAL = Number(_cfg.total || 0);
+  const rStorage = (() => {
+    const get = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
+    const set = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
+    const getJson = (key, fallback) => {
+      const raw = get(key);
+      if (raw === null) return fallback;
+      try { return JSON.parse(raw); } catch (_) { return fallback; }
+    };
+    const setJson = (key, value) => set(key, JSON.stringify(value));
+    return { get, set, getJson, setJson };
+  })();
 
   const COURSE_SLUG = (() => {
     try {
@@ -34,11 +45,9 @@
   };
 
   let doneSet = new Set();
-  try {
-    const raw = JSON.parse(localStorage.getItem(LS_DONE) || "[]");
-    if (Array.isArray(raw)) doneSet = new Set(raw);
-  } catch (_) {}
-  const saveDone = () => { try { localStorage.setItem(LS_DONE, JSON.stringify([...doneSet])); } catch (_) {} };
+  const doneRaw = rStorage.getJson(LS_DONE, []);
+  if (Array.isArray(doneRaw)) doneSet = new Set(doneRaw);
+  const saveDone = () => { rStorage.setJson(LS_DONE, [...doneSet]); };
 
   // Lightweight toast inside course reader
   const toastEl = document.createElement("div");
@@ -58,24 +67,19 @@
     const mode = t === "dark" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", mode);
     document.documentElement.setAttribute("data-ui-theme", mode === "dark" ? "h" : "g");
-    try {
-      const hp = JSON.parse(localStorage.getItem("hub_prefs_v1") || "{}");
-      if (hp.font === "serif" || hp.font === "sans") document.documentElement.setAttribute("data-font", hp.font);
-    } catch (_) {}
-    try { localStorage.setItem(LS_THEME, mode); } catch (_) {}
+    const hp = rStorage.getJson("hub_prefs_v1", null);
+    if (hp && (hp.font === "serif" || hp.font === "sans")) document.documentElement.setAttribute("data-font", hp.font);
+    rStorage.set(LS_THEME, mode);
   };
-  let savedTheme = null;
-  try { savedTheme = localStorage.getItem(LS_THEME); } catch (_) {}
+  let savedTheme = rStorage.get(LS_THEME);
   if (savedTheme === "dark" || savedTheme === "light") {
     applyTheme(savedTheme);
   } else {
-    try {
-      const hp = JSON.parse(localStorage.getItem("hub_prefs_v1") || "{}");
-      const mode = hp.uiTheme === "h" ? "dark" : "light";
-      document.documentElement.setAttribute("data-ui-theme", mode === "dark" ? "h" : "g");
-      document.documentElement.setAttribute("data-theme", mode);
-      if (hp.font === "serif" || hp.font === "sans") document.documentElement.setAttribute("data-font", hp.font);
-    } catch (_) {}
+    const hp = rStorage.getJson("hub_prefs_v1", null) || {};
+    const mode = hp.uiTheme === "h" ? "dark" : "light";
+    document.documentElement.setAttribute("data-ui-theme", mode === "dark" ? "h" : "g");
+    document.documentElement.setAttribute("data-theme", mode);
+    if (hp.font === "serif" || hp.font === "sans") document.documentElement.setAttribute("data-font", hp.font);
   }
   const themeBtn = document.getElementById("themeBtn");
   if (themeBtn) themeBtn.addEventListener("click", () => {
@@ -95,11 +99,11 @@
 
   // Font size
   let fontSize = 16;
-  try { fontSize = parseInt(localStorage.getItem(LS_FONT) || "16", 10); } catch (_) {}
+  fontSize = parseInt(rStorage.get(LS_FONT) || "16", 10);
   if (isNaN(fontSize) || fontSize < 13 || fontSize > 22) fontSize = 16;
   const applyFont = () => {
     document.documentElement.style.setProperty("--font-size", fontSize + "px");
-    try { localStorage.setItem(LS_FONT, String(fontSize)); } catch (_) {}
+    rStorage.set(LS_FONT, String(fontSize));
   };
   applyFont();
   const fontDown = document.getElementById("fontDown");
@@ -381,10 +385,8 @@
     if (!pairs.length) return;
 
     let activeLang = "kotlin";
-    try {
-      const saved = localStorage.getItem(LS_JK_LANG);
-      if (saved === "java" || saved === "kotlin") activeLang = saved;
-    } catch (_) {}
+    const saved = rStorage.get(LS_JK_LANG);
+    if (saved === "java" || saved === "kotlin") activeLang = saved;
 
     const syncPairs = (lang) => {
       activeLang = lang === "java" ? "java" : "kotlin";
@@ -407,7 +409,7 @@
       const langBtn = e.target.closest(".code-lang-btn[data-set-lang]");
       if (langBtn) {
         const next = langBtn.dataset.setLang;
-        try { localStorage.setItem(LS_JK_LANG, next); } catch (_) {}
+        rStorage.set(LS_JK_LANG, next);
         pairs.forEach((w) => {
           w.classList.remove("is-comparing");
           const cb = w.querySelector(".code-lang-compare-btn");
@@ -461,18 +463,16 @@
   let activeLessonId = "";
   let _isRestoringScroll = false;
   const readAnchorMap = () => {
-    try {
-      const m = JSON.parse(localStorage.getItem(LS_ANCHORS) || "{}");
-      return (m && typeof m === "object") ? m : {};
-    } catch (_) { return {}; }
+    const m = rStorage.getJson(LS_ANCHORS, null);
+    return (m && typeof m === "object") ? m : {};
   };
   const getSavedCourseAnchor = () => {
     const entry = readAnchorMap()[COURSE_SLUG];
     if (entry && entry.id) return entry;
-    try {
-      const legacy = localStorage.getItem(LS_LAST) || "";
-      if (legacy.startsWith("#") && legacy.length > 1) return { id: decodeURIComponent(legacy.slice(1)), y: 0 };
-    } catch (_) {}
+    const legacy = rStorage.get(LS_LAST) || "";
+    if (legacy.startsWith("#") && legacy.length > 1) {
+      try { return { id: decodeURIComponent(legacy.slice(1)), y: 0 }; } catch (_) {}
+    }
     return null;
   };
   const saveAnchor = (lessonId, lessonTitle, overrideY) => {
@@ -489,8 +489,8 @@
         y: yVal,
         at: Date.now(),
       };
-      localStorage.setItem(LS_ANCHORS, JSON.stringify(map));
-      try { localStorage.setItem(LS_LAST, "#" + lessonId); } catch (_) {}
+      rStorage.setJson(LS_ANCHORS, map);
+      rStorage.set(LS_LAST, "#" + lessonId);
       postHub({ type: "ztjh:anchor", slug: COURSE_SLUG, id: lessonId, title: map[COURSE_SLUG].title, y: yVal });
     } catch (_) {}
   };
@@ -567,10 +567,8 @@
   // Focus Mode (default: single lesson per screen to avoid wall-of-text fatigue) + Prev/Next Pager
   const LS_READER_MODE = "hub_reader_mode_v1";
   let readerMode = "focus";
-  try {
-    const savedMode = localStorage.getItem(LS_READER_MODE);
-    if (savedMode === "scroll" || savedMode === "focus") readerMode = savedMode;
-  } catch (_) {}
+  const savedMode = rStorage.get(LS_READER_MODE);
+  if (savedMode === "scroll" || savedMode === "focus") readerMode = savedMode;
   if (cards.length <= 1) readerMode = "scroll";
 
   let focusLessonId = cards[0] ? (cards[0].id || cards[0].dataset.lesson) : "";
@@ -746,7 +744,7 @@
       applyFilter();
     }
     focusLessonId = targetCard.id || targetCard.dataset.lesson;
-    try { localStorage.setItem(LS_LAST, "#" + focusLessonId); } catch (_) {}
+rStorage.set(LS_LAST, "#" + focusLessonId);
     if (isFocusActive()) {
       syncFocusView(!shouldScrollToEl);
       if (shouldScrollToEl && shouldScrollToEl !== targetCard) {
@@ -794,13 +792,13 @@
   applyReaderModeExternal = (nextMode) => {
     if (cards.length <= 1 || nextMode === readerMode) return;
     readerMode = nextMode;
-    try { localStorage.setItem(LS_READER_MODE, readerMode); } catch (_) {}
+rStorage.set(LS_READER_MODE, readerMode);
     syncFocusView(readerMode === "focus");
   };
   if (modeBtn) {
     modeBtn.addEventListener("click", () => {
       readerMode = readerMode === "focus" ? "scroll" : "focus";
-      try { localStorage.setItem(LS_READER_MODE, readerMode); } catch (_) {}
+rStorage.set(LS_READER_MODE, readerMode);
       postHub({ type: "ztjh:readerMode", mode: readerMode });
       syncFocusView(readerMode === "focus");
       rToast(readerMode === "focus" ? "已切换为上一节 / 下一节分页" : "已切换为一直下滑连读");
@@ -828,7 +826,7 @@
     const a = e.target.closest(".toc-link");
     if (!a) return;
     const href = a.getAttribute("href") || "";
-    try { localStorage.setItem(LS_LAST, href); } catch (_) {}
+rStorage.set(LS_LAST, href);
     if (href.startsWith("#")) {
       const id = decodeURIComponent(href.slice(1));
       const target = document.getElementById(id);
@@ -839,7 +837,7 @@
         else {
           if (readerMode === "focus") {
             readerMode = "scroll";
-            try { localStorage.setItem(LS_READER_MODE, "scroll"); } catch (_) {}
+rStorage.set(LS_READER_MODE, "scroll");
             syncFocusView(false);
           }
           target.scrollIntoView({ behavior: "auto", block: "start" });
@@ -898,13 +896,11 @@
 
   // A2: Text Selection Highlights & Notes (shared localStorage hub_notes_v1)
   const readNotes = () => {
-    try {
-      const arr = JSON.parse(localStorage.getItem(LS_NOTES) || "[]");
-      return Array.isArray(arr) ? arr : [];
-    } catch (_) { return []; }
+    const arr = rStorage.getJson(LS_NOTES, []);
+    return Array.isArray(arr) ? arr : [];
   };
   const saveNotes = (arr) => {
-    try { localStorage.setItem(LS_NOTES, JSON.stringify(arr)); } catch (_) {}
+    rStorage.setJson(LS_NOTES, arr);
     postHub({ type: "ztjh:notes", count: arr.length, slug: COURSE_SLUG });
   };
 

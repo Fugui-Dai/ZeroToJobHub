@@ -18,6 +18,45 @@
   const LS_SIDEBAR_COLLAPSED = "hub_sidebar_collapsed_v1";
   const LS_FAVS = "hub_bookmarks_v1";
   const IS_FILE = location.protocol === "file:";
+  const storage = (() => {
+    let warned = false;
+    const warnOnce = () => {
+      if (warned) return;
+      warned = true;
+      console.warn("ZeroToJobHub: local storage is unavailable; progress will not be saved.");
+    };
+    const get = (key) => {
+      try { return localStorage.getItem(key); } catch (_) { warnOnce(); return null; }
+    };
+    const set = (key, value) => {
+      try { localStorage.setItem(key, value); return true; }
+      catch (err) {
+        warnOnce();
+        if (err && (err.name === "QuotaExceededError" || err.code === 22 || err.code === 1014)) {
+          if (typeof toast === "function") toast("本机存储空间已满，请导出备份或清理浏览器数据");
+        }
+        return false;
+      }
+    };
+    const remove = (key) => {
+      try { localStorage.removeItem(key); } catch (_) { warnOnce(); }
+    };
+    const getJson = (key, fallback) => {
+      const raw = get(key);
+      if (raw === null) return fallback;
+      try { return JSON.parse(raw); } catch (_) { return fallback; }
+    };
+    const setJson = (key, value) => set(key, JSON.stringify(value));
+    return { get, set, remove, getJson, setJson };
+  })();
+  const safeStorageGet = storage.get;
+  const safeStorageSet = storage.set;
+  const safeStorageRemove = storage.remove;
+  const safeStorageGetJson = storage.getJson;
+  const safeStorageSetJson = storage.setJson;
+  const safeSessionGet = (key) => { try { return sessionStorage.getItem(key); } catch (_) { return null; } };
+  const safeSessionSet = (key, value) => { try { sessionStorage.setItem(key, value); } catch (_) {} };
+  const safeSessionRemove = (key) => { try { sessionStorage.removeItem(key); } catch (_) {} };
   const RING_CIRC = 226.19;
   const COVER_BY_GROUP = {
     start: "cover-start", dev: "cover-dev", client: "cover-client", ai: "cover-ai",
@@ -77,6 +116,7 @@
     font: "sans",     // "sans" | "serif"
     size: "normal",   // "normal" | "large"
     hero: "show",     // "show" | "hide"
+    rmOutline: "expand", // "domain" | "expand"
     scene: "off",     // "strong" | "soft" | "off" —— v7.0 Apple HIG 默认纯净素底保对比度
     readerMode: "focus", // "focus" (上一节/下一节) | "scroll" (一直下滑连读)
   };
@@ -94,8 +134,8 @@
     return out;
   };
   let prefs = { ...DEFAULT_PREFS };
-  try { prefs = sanitizePrefs(JSON.parse(localStorage.getItem(LS_PREFS) || "null")); } catch (_) {}
-  const savePrefs = () => { try { localStorage.setItem(LS_PREFS, JSON.stringify(prefs)); } catch (_) {} };
+  prefs = sanitizePrefs(safeStorageGetJson(LS_PREFS, null));
+  const savePrefs = () => { safeStorageSetJson(LS_PREFS, prefs); };
 
   const DOMAINS = Array.isArray(CATALOG.domains) && CATALOG.domains.length
     ? CATALOG.domains
@@ -112,6 +152,31 @@
 
   const coursesBySlug = new Map(CATALOG.courses.map((c) => [c.slug, c]));
   const tracksById = new Map(CATALOG.tracks.map((t) => [t.id, t]));
+  const coursesByTrack = new Map(CATALOG.tracks.map((t) => [t.id, []]));
+  CATALOG.courses.forEach((c) => {
+    const bucket = coursesByTrack.get(c.track);
+    if (bucket) bucket.push(c);
+  });
+  const buildCatalogHash = () => encodeURIComponent((CATALOG.generatedAt || "").replace(/[^0-9]/g, "").slice(-8) || "v1");
+  const normalizeCourse = (c) => ({
+    ...c,
+    themeAdapter: c.themeAdapter ?? "data-theme",
+    isStateObj: c.isStateObj ?? false,
+    isBundle: c.isBundle ?? false,
+    illustrationCount: c.illustrationCount ?? 0,
+    prereqLevel: c.prereqLevel ?? "零基础",
+    prereqNote: c.prereqNote ?? "无需先修基础",
+    accent: c.accent ?? "#0f766e",
+    officialLinksCount: c.officialLinksCount ?? 0,
+    versionBaseline: c.versionBaseline ?? "",
+    verifiedDate: c.verifiedDate ?? "",
+    extras: c.extras ?? [],
+    prerequisites: c.prerequisites ?? [],
+    widgets: c.widgets ?? [],
+    tags: c.tags ?? [],
+    allKeys: c.allKeys ?? [],
+  });
+  CATALOG.courses = CATALOG.courses.map(normalizeCourse);
   // v6.0 O(1) precomputed caches (zero per-keystroke string alloc / array scan)
   const trackCountMap = new Map();
   let zeroCountCache = 0;
@@ -140,14 +205,14 @@
     sidebarTextCache.set(c.slug, `${c.shortTitle} ${c.title} ${c.slug} ${trackLabel} ${(c.tags || []).join(" ")}`.toLowerCase());
   });
 
-  // Compute strict intra-track learning order (topological prereqs -> 零基础/需先修/进阶 -> manifest order)
-  const LEVEL_RANK = { "零基础": 0, "入门": 0, "需先修": 1, "进阶": 2, "进阶深入": 2 };
+  // Compute strict intra-track learning order (topological prereqs -> 零基础/需先修 -> manifest order)
+  const LEVEL_RANK = { "零基础": 0, "入门": 0, "需先修": 1 };
   const CIRCLED_NUMS = ["", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"];
   const ordGlyph = (n) => (n >= 1 && n <= 20 ? CIRCLED_NUMS[n] : String(n));
   const trackOrderMap = new Map();
   const trackSortedCourses = new Map();
   CATALOG.tracks.forEach((t) => {
-    const cs = CATALOG.courses.filter((c) => c.track === t.id);
+    const cs = coursesByTrack.get(t.id) || [];
     const slugSet = new Set(cs.map((c) => c.slug));
     const indeg = new Map();
     const adj = new Map();
@@ -197,8 +262,9 @@
     return (trackOrderMap.get(ca.slug) || 999) - (trackOrderMap.get(cb.slug) || 999);
   });
   const domainsById = new Map(DOMAINS.map((d) => [d.id, d]));
-  const indexBySlug = new Map(SEARCH_INDEX.map((x) => [x.slug, x.titles || []]));
-  const termsBySlug = new Map(SEARCH_INDEX.map((x) => [x.slug, x.terms || ""]));
+  const indexFromEntry = (x) => Array.isArray(x) ? { slug: x[0], titles: x[1] || [], terms: x[2] || "" } : x;
+  const indexBySlug = new Map(SEARCH_INDEX.map((x) => { const item = indexFromEntry(x); return [item.slug, item.titles]; }));
+  const termsBySlug = new Map(SEARCH_INDEX.map((x) => { const item = indexFromEntry(x); return [item.slug, item.terms]; }));
   const hydrateSearchIndex = (arr) => {
     SEARCH_INDEX = Array.isArray(arr) ? arr : [];
     indexBySlug.clear();
@@ -206,11 +272,12 @@
     searchTermsCache.clear();
     searchTitlesCache.clear();
     SEARCH_INDEX.forEach((x) => {
-      const titles = x.titles || [];
-      indexBySlug.set(x.slug, titles);
-      searchTitlesCache.set(x.slug, titles.map((t) => [t, t.toLowerCase()]));
-      const terms = (x.terms || "").toLowerCase();
-      termsBySlug.set(x.slug, terms);
+      const item = indexFromEntry(x);
+      const titles = item.titles || [];
+      indexBySlug.set(item.slug, titles);
+      searchTitlesCache.set(item.slug, titles.map((t) => [t, t.toLowerCase()]));
+      const terms = (item.terms || "").toLowerCase();
+      termsBySlug.set(item.slug, terms);
       searchTermsCache.set(x.slug, terms);
     });
     searchIndexLoaded = true;
@@ -226,7 +293,7 @@
     if (searchIndexLoading) return;
     searchIndexLoading = true;
     const sc = document.createElement("script");
-    sc.src = "data/search-index.js?v=2";
+    sc.src = "data/search-index.js?v=" + buildCatalogHash();
     sc.async = true;
     sc.onload = () => {
       hydrateSearchIndex(window.HUB_SEARCH_INDEX || []);
@@ -279,7 +346,7 @@
     if (courseDetailsLoading) return;
     courseDetailsLoading = true;
     const sc = document.createElement("script");
-    sc.src = "data/course-details.js?v=1";
+    sc.src = "data/course-details.js?v=" + buildCatalogHash();
     sc.async = true;
     sc.onload = () => hydrateCourseDetails(window.HUB_COURSE_DETAILS || {});
     sc.onerror = () => { courseDetailsLoading = false; courseDetailsCbs.length = 0; };
@@ -300,13 +367,11 @@
   const LS_ACTIVITY = "hub_activity_v1";
   const LS_SHELF_MODE = "hub_shelf_mode_v1";
   let shelfViewMode = (() => {
-    try {
-      const m = localStorage.getItem(LS_SHELF_MODE);
-      return m === "list" || m === "board" ? m : "grid";
-    } catch (_) { return "grid"; }
+    const m = safeStorageGet(LS_SHELF_MODE);
+    return m === "list" || m === "board" ? m : "grid";
   })();
   let rmFilter = "all";
-  let primaryRmId = (() => { try { return localStorage.getItem(LS_PRIMARY_RM) || ""; } catch (_) { return ""; } })();
+  let primaryRmId = safeStorageGet(LS_PRIMARY_RM) || "";
   const QUICK_TAGS = [
     "Python", "Java", "C语言", "C++", "Rust", "Go", "Kotlin", "JS/TS", "SQL/DB",
     "AI/LLM", "安全/逆向", "办公效率", "金融财法", "生活运动", "Adobe/剪辑", "电商/出海", "棋牌",
@@ -315,24 +380,20 @@
   let searchQuery = "";
   let currentCourse = null;
   // Default syncTheme ON so dark-mode users never hit a jarring white iframe; respect explicit "0" override
-  let syncTheme = (() => { try { return localStorage.getItem(LS_SYNC_THEME) !== "0"; } catch (_) { return true; } })();
+  let syncTheme = safeStorageGet(LS_SYNC_THEME) !== "0";
   let historyList = (() => {
-    try {
-      const arr = JSON.parse(localStorage.getItem(LS_HISTORY) || "[]");
-      return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
-    } catch (_) { return []; }
+    const arr = safeStorageGetJson(LS_HISTORY, []);
+    return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
   })();
   const pushHistory = (slug) => {
     historyList = [slug, ...historyList.filter((s) => s !== slug)].slice(0, 6);
-    try { localStorage.setItem(LS_HISTORY, JSON.stringify(historyList)); } catch (_) {}
+    safeStorageSetJson(LS_HISTORY, historyList);
   };
   let favSet = new Set((() => {
-    try {
-      const arr = JSON.parse(localStorage.getItem(LS_FAVS) || "[]");
-      return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
-    } catch (_) { return []; }
+    const arr = safeStorageGetJson(LS_FAVS, []);
+    return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
   })());
-  const saveFavs = () => { try { localStorage.setItem(LS_FAVS, JSON.stringify([...favSet])); } catch (_) {} };
+  const saveFavs = () => { safeStorageSetJson(LS_FAVS, [...favSet]); };
 
   // DOM refs
   const shelfRoot = document.getElementById("shelfRoot");
@@ -375,7 +436,7 @@
     if (!s || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(s) || s.includes("\\")) return "";
     return s;
   };
-  const getLastSlug = () => { try { return localStorage.getItem(LS_LAST); } catch (_) { return null; } };
+  const getLastSlug = () => safeStorageGet(LS_LAST);
   const fmtInline = (raw) => {
     const stash = [];
     const safe = String(raw ?? "").replace(/`([^`]+)`/g, (_, code) => {
@@ -387,46 +448,12 @@
     stash.forEach((html, idx) => { out = out.replace(`\u0000C${idx}\u0000`, html); });
     return out;
   };
-  const dynamicIsland = document.getElementById("dynamicIsland");
-  const diText = document.getElementById("diText");
-  const diBadge = document.getElementById("diBadge");
-  const syncIslandIdle = () => {
-    if (!dynamicIsland || !diText || !diBadge) return;
-    const lastSl = getLastSlug();
-    const lc = lastSl ? coursesBySlug.get(lastSl) : null;
-    if (lc) {
-      const d = Math.min(getDoneCount(lc), lc.lessons);
-      const pct = lc.lessons ? Math.round((d / lc.lessons) * 100) : 0;
-      diText.textContent = `在学：${lc.shortTitle.replace(/（.*?）/, "").slice(0, 18)}`;
-      diBadge.textContent = `${pct}%`;
-    } else {
-      diText.textContent = `${CATALOG.courses.length} 门课 · 100% 离线`;
-      diBadge.textContent = "";
-    }
-    dynamicIsland.classList.remove("is-pulse");
-  };
   const toast = (msg) => {
-    // N1: 灵动岛弹性展开反馈 + 保留底部 toast 作为无障碍提示兜底
-    if (dynamicIsland && diText && diBadge && !document.body.classList.contains("reading")) {
-      diText.textContent = msg;
-      diBadge.textContent = "";
-      dynamicIsland.classList.add("is-pulse");
-      clearTimeout(toast._t);
-      toast._t = setTimeout(syncIslandIdle, 2200);
-      return;
-    }
     toastEl.textContent = msg;
     toastEl.classList.add("show");
     clearTimeout(toast._t);
     toast._t = setTimeout(() => toastEl.classList.remove("show"), 1900);
   };
-  if (dynamicIsland) {
-    dynamicIsland.addEventListener("click", () => {
-      const lastSl = getLastSlug();
-      if (lastSl && coursesBySlug.has(lastSl)) openReader(lastSl);
-      else setView("shelf");
-    });
-  }
   // N3: 极克制 Scramble 乱码解码文字特效（React Bits / Nothing 思路）
   const scrambleText = (el, finalStr, durationMs) => {
     if (!el || prefersReducedMotion()) return;
@@ -490,17 +517,15 @@
   const dayKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
   const todayKey = () => dayKey(new Date());
   const readDays = () => {
-    try {
-      const arr = JSON.parse(localStorage.getItem(LS_DAYS) || "[]");
-      return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
-    } catch (_) { return []; }
+    const arr = safeStorageGetJson(LS_DAYS, []);
+    return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
   };
   const markVisit = () => {
     const k = todayKey();
     const days = readDays();
     if (!days.includes(k)) {
       days.push(k);
-      try { localStorage.setItem(LS_DAYS, JSON.stringify(days.slice(-400))); } catch (_) {}
+      safeStorageSetJson(LS_DAYS, days.slice(-400));
     }
   };
   const streakDays = () => {
@@ -512,35 +537,27 @@
     return n;
   };
   const readTodayTasks = () => {
-    try {
-      const o = JSON.parse(localStorage.getItem(LS_TODAY) || "{}");
-      return o && o.date === todayKey() && Array.isArray(o.done) ? o.done : [];
-    } catch (_) { return []; }
+    const o = safeStorageGetJson(LS_TODAY, null);
+    return o && o.date === todayKey() && Array.isArray(o.done) ? o.done : [];
   };
   const saveTodayTasks = (arr) => {
-    try { localStorage.setItem(LS_TODAY, JSON.stringify({ date: todayKey(), done: arr })); } catch (_) {}
+    safeStorageSetJson(LS_TODAY, { date: todayKey(), done: arr });
   };
   // B2/A2/B4/E5 helpers: notes, anchors, daily activity, view transitions, Markdown export
   const readNotes = () => {
-    try {
-      const arr = JSON.parse(localStorage.getItem(LS_NOTES) || "[]");
-      return Array.isArray(arr) ? arr.filter((x) => x && typeof x.text === "string") : [];
-    } catch (_) { return []; }
+    const arr = safeStorageGetJson(LS_NOTES, []);
+    return Array.isArray(arr) ? arr.filter((x) => x && typeof x.text === "string") : [];
   };
   const saveNotes = (arr) => {
-    try { localStorage.setItem(LS_NOTES, JSON.stringify(arr)); } catch (_) {}
+    safeStorageSetJson(LS_NOTES, arr);
   };
   const readAnchors = () => {
-    try {
-      const o = JSON.parse(localStorage.getItem(LS_ANCHORS) || "{}");
-      return o && typeof o === "object" ? o : {};
-    } catch (_) { return {}; }
+    const o = safeStorageGetJson(LS_ANCHORS, null);
+    return o && typeof o === "object" ? o : {};
   };
   const readActivity = () => {
-    try {
-      const o = JSON.parse(localStorage.getItem(LS_ACTIVITY) || "{}");
-      return o && typeof o === "object" ? o : {};
-    } catch (_) { return {}; }
+    const o = safeStorageGetJson(LS_ACTIVITY, null);
+    return o && typeof o === "object" ? o : {};
   };
   const bumpActivity = (delta) => {
     const act = readActivity();
@@ -549,7 +566,7 @@
     // keep recent ~180 days
     const keys = Object.keys(act).sort();
     while (keys.length > 180) { delete act[keys.shift()]; }
-    try { localStorage.setItem(LS_ACTIVITY, JSON.stringify(act)); } catch (_) {}
+    safeStorageSetJson(LS_ACTIVITY, act);
   };
   const withViewTransition = (fn) => {
     if (document.startViewTransition && !prefersReducedMotion()) {
@@ -648,9 +665,12 @@
     document.querySelectorAll("[data-set-font]").forEach((b) => b.classList.toggle("active", b.dataset.setFont === prefs.font));
     document.querySelectorAll("[data-set-size]").forEach((b) => b.classList.toggle("active", b.dataset.setSize === prefs.size));
     document.querySelectorAll("[data-set-hero]").forEach((b) => b.classList.toggle("active", b.dataset.setHero === prefs.hero));
+    const rmMode = prefs.rmOutline === "domain" ? "domain" : "expand";
+    document.documentElement.dataset.rmOutline = rmMode;
+    document.querySelectorAll("[data-set-rm-outline]").forEach((b) => b.classList.toggle("active", b.dataset.setRmOutline === rmMode));
     document.querySelectorAll("[data-set-scene]").forEach((b) => b.classList.toggle("active", b.dataset.setScene === prefs.scene));
     document.querySelectorAll("[data-set-reader-mode]").forEach((b) => b.classList.toggle("active", b.dataset.setReaderMode === prefs.readerMode));
-    try { localStorage.setItem("hub_reader_mode_v1", prefs.readerMode || "focus"); } catch (_) {}
+    safeStorageSet("hub_reader_mode_v1", prefs.readerMode || "focus");
 
     if (syncTheme && readerOverlay.classList.contains("open")) applyThemeToIframe(t.mode);
     savePrefs();
@@ -703,6 +723,8 @@
     if (sb) { prefs.size = sb.dataset.setSize; applyPrefs(false); return; }
     const hb = e.target.closest("[data-set-hero]");
     if (hb) { prefs.hero = hb.dataset.setHero; applyPrefs(false); setView(activeView); return; }
+    const rob = e.target.closest("[data-set-rm-outline]");
+    if (rob) { prefs.rmOutline = rob.dataset.setRmOutline; applyPrefs(false); syncRoadmapSpy(); return; }
     const scb = e.target.closest("[data-set-scene]");
     if (scb) { prefs.scene = scb.dataset.setScene; applyPrefs(false); return; }
     const rmb = e.target.closest("[data-set-reader-mode]");
@@ -780,23 +802,21 @@
     if (!msg || typeof msg !== "object") return;
     if (msg.type === "ztjh:readerMode" && (msg.mode === "focus" || msg.mode === "scroll")) {
       prefs.readerMode = msg.mode;
-      try { localStorage.setItem("hub_reader_mode_v1", msg.mode); } catch (_) {}
+      safeStorageSet("hub_reader_mode_v1", msg.mode);
       document.querySelectorAll("[data-set-reader-mode]").forEach((b) => b.classList.toggle("active", b.dataset.setReaderMode === msg.mode));
       savePrefs();
       return;
     }
     if (msg.type === "ztjh:anchor" && msg.slug && msg.id) {
       try {
-        const amap = JSON.parse(localStorage.getItem(LS_ANCHORS) || "{}");
-        if (amap && typeof amap === "object") {
-          amap[msg.slug] = {
-            id: String(msg.id),
-            title: String(msg.title || "").slice(0, 64),
-            y: typeof msg.y === "number" && msg.y >= 0 ? Math.round(msg.y) : 0,
-            at: Date.now(),
-          };
-          localStorage.setItem(LS_ANCHORS, JSON.stringify(amap));
-        }
+        const amap = readAnchors();
+        amap[msg.slug] = {
+          id: String(msg.id),
+          title: String(msg.title || "").slice(0, 64),
+          y: typeof msg.y === "number" && msg.y >= 0 ? Math.round(msg.y) : 0,
+          at: Date.now(),
+        };
+        safeStorageSetJson(LS_ANCHORS, amap);
       } catch (_) {}
       return;
     }
@@ -804,7 +824,6 @@
       invalidateDoneCache();
       if (typeof msg.delta === "number" && msg.delta !== 0) bumpActivity(msg.delta);
       renderStats();
-      syncIslandIdle();
       const newFinished = CATALOG.courses.filter((c) => c.lessons > 0 && getDoneCount(c) >= c.lessons).length;
       if (newFinished > lastFinishedCount) {
         launchConfetti();
@@ -836,7 +855,7 @@
   updateSyncBtnUI();
   syncThemeBtn.addEventListener("click", () => {
     syncTheme = !syncTheme;
-    try { localStorage.setItem(LS_SYNC_THEME, syncTheme ? "1" : "0"); } catch (_) {}
+    safeStorageSet(LS_SYNC_THEME, syncTheme ? "1" : "0");
     updateSyncBtnUI();
     if (syncTheme) applyThemeToIframe(document.documentElement.getAttribute("data-theme") || "light");
     toast(syncTheme ? "已开启课程深浅色联动" : "已关闭联动");
@@ -850,7 +869,7 @@
     if (_doneCache && _doneCache.has(course.slug)) return _doneCache.get(course.slug);
     let cnt = 0;
     try {
-      const raw = localStorage.getItem(course.doneKey);
+       const raw = safeStorageGet(course.doneKey);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) cnt = parsed.length;
@@ -1388,7 +1407,7 @@
       <button type="button" class="status-chip ${activeLevel === "all" ? "active" : ""}" data-level="all">全部难度</button>
       <button type="button" class="status-chip ${activeLevel === "零基础" ? "active" : ""}" data-level="零基础">零基础</button>
       <button type="button" class="status-chip ${activeLevel === "需先修" ? "active" : ""}" data-level="需先修">需先修</button>
-      <button type="button" class="status-chip ${activeLevel === "进阶" ? "active" : ""}" data-level="进阶">进阶深入</button>
+      
     </div>`;
     const statusHtml = IS_FILE ? "" : `<div class="status-chips" role="group" aria-label="学习状态">
       <button type="button" class="status-chip ${activeStatus === "doing" ? "active" : ""}" data-status="doing">在学</button>
@@ -1459,7 +1478,7 @@
     const vm = e.target.closest("[data-shelf-mode]");
     if (vm) {
       shelfViewMode = vm.dataset.shelfMode;
-      try { localStorage.setItem(LS_SHELF_MODE, shelfViewMode); } catch (_) {}
+    safeStorageSet(LS_SHELF_MODE, shelfViewMode);
       trackChips.querySelectorAll("[data-shelf-mode]").forEach((b) => b.classList.toggle("active", b.dataset.shelfMode === shelfViewMode));
       syncDropletContainer(vm.closest(".view-mode-seg"), false);
       renderShelf();
@@ -1502,7 +1521,7 @@
     return { matched: metaHit || masterHit || hits.length > 0 || termHit, hits: labelHits };
   };
 
-  const prereqClass = (lvl) => lvl === "进阶" ? "pr-adv" : (lvl === "需先修" ? "pr-req" : "pr-zero");
+  const prereqClass = (lvl) => lvl === "需先修" ? "pr-req" : "pr-zero";
   const prereqBadge = (c) => {
     const lvl = c.prereqLevel || "零基础";
     const tip = c.prereqNote || "无需先修基础";
@@ -1583,7 +1602,7 @@
       } else if (q) {
         shelfRoot.innerHTML = `<div class="empty-box">未找到与“<strong>${esc(searchQuery)}</strong>”匹配的课程<div style="margin-top:12px"><button type="button" class="btn btn-ghost" data-reset-filters="1">重置全部筛选</button></div></div>`;
       } else {
-        shelfRoot.innerHTML = `<div class="empty-box">当前筛选条件下暂无课程（例如该分类以需先修或进阶深入课为主）<div style="margin-top:12px"><button type="button" class="btn btn-ghost" data-reset-filters="1">重置全部筛选</button></div></div>`;
+        shelfRoot.innerHTML = `<div class="empty-box">当前筛选条件下暂无课程（例如该分类以需先修课为主）<div style="margin-top:12px"><button type="button" class="btn btn-ghost" data-reset-filters="1">重置全部筛选</button></div></div>`;
       }
       return;
     }
@@ -1725,7 +1744,7 @@
     }).join("");
 
     const rootTitle = r.title.replace(/（.*?）/, "");
-    return `<article class="roadmap-card pill-rm-card">
+    return `<article class="roadmap-card pill-rm-card" id="rm-card-${esc(r.id)}">
       <header class="pill-rm-head">
         <div class="pill-rm-title-wrap">
           <h3 class="pill-rm-title">${esc(rootTitle)}</h3>
@@ -1806,16 +1825,79 @@
       return `<button type="button" class="rm-jump-pill" data-rm-jump="rm-dom-${esc(d.id)}"><span>${esc(d.label)}</span><b>${cnt}</b></button>`;
     }).join("")}</nav>`;
 
-    const bodyHtml = DOMAINS.map((d) => {
-      const maps = allRms.filter((r) => r.group === d.id && matchRmFilter(r));
-      if (!maps.length) return "";
-      const cards = maps.map((r) => renderRoadmapCard(r, pillPalette)).join("");
-      return `<div class="section-heading roadmap-anchor" id="rm-dom-${esc(d.id)}"><h2>${esc(d.label)}学习路线</h2><span>${maps.length} 条</span></div><div class="roadmap-grid">${cards}</div>`;
+    const visibleGroups = DOMAINS.map((d) => ({
+      domain: d,
+      maps: allRms.filter((r) => r.group === d.id && matchRmFilter(r)),
+    })).filter((g) => g.maps.length > 0);
+
+    const timelineHtml = visibleGroups.length ? `<aside class="rm-timeline" aria-label="学习路线时间轴大纲">
+      <div class="rm-tl-head">路线大纲 <span>${visibleGroups.reduce((a, g) => a + g.maps.length, 0)}</span></div>
+      <ol class="rm-tl-list">${visibleGroups.map((g, gi) => {
+        const subItems = g.maps.map((r) => {
+          const shortRm = r.title.replace(/（.*?）/, "").replace(/组合线|路线$/, "");
+          return `<li class="rm-tl-sub-item"><button type="button" class="rm-tl-sub-btn" data-rm-jump="rm-card-${esc(r.id)}" data-rm-spy-card="rm-card-${esc(r.id)}" title="${esc(r.title)}">${esc(shortRm)}</button></li>`;
+        }).join("");
+        return `<li class="rm-tl-group${gi === 0 ? " is-active" : ""}" data-rm-spy-group="rm-dom-${esc(g.domain.id)}">
+          <button type="button" class="rm-tl-dom-btn" data-rm-jump="rm-dom-${esc(g.domain.id)}">
+            <span class="rm-tl-dot" aria-hidden="true"></span>
+            <span class="rm-tl-label">${esc(g.domain.label)}</span>
+            <span class="rm-tl-cnt">${g.maps.length}</span>
+          </button>
+          <ol class="rm-tl-sub">${subItems}</ol>
+        </li>`;
+      }).join("")}</ol>
+    </aside>` : "";
+
+    const bodyHtml = visibleGroups.map((g) => {
+      const cards = g.maps.map((r) => renderRoadmapCard(r, pillPalette)).join("");
+      return `<div class="section-heading roadmap-anchor" id="rm-dom-${esc(g.domain.id)}"><h2>${esc(g.domain.label)}学习路线</h2><span>${g.maps.length} 条</span></div><div class="roadmap-grid">${cards}</div>`;
     }).join("") || `<div class="empty-box">当前筛选条件下暂无学习路线</div>`;
 
-    roadmapRoot.innerHTML = primaryBarHtml + filterHtml + jumpHtml + bodyHtml;
-    requestAnimationFrame(() => syncAllDroplets(false));
+    const shellHtml = visibleGroups.length
+      ? `<div class="rm-shell">${timelineHtml}<div class="rm-main">${bodyHtml}</div></div>`
+      : bodyHtml;
+
+    roadmapRoot.innerHTML = primaryBarHtml + filterHtml + jumpHtml + shellHtml;
+    requestAnimationFrame(() => {
+      syncAllDroplets(false);
+      syncRoadmapSpy();
+    });
   };
+
+  let rmSpyRaf = 0;
+  const syncRoadmapSpy = () => {
+    const root = document.querySelector(".rm-timeline");
+    if (!root || document.documentElement.dataset.view !== "roadmap") return;
+    const anchorY = 148;
+    const groups = Array.from(root.querySelectorAll("[data-rm-spy-group]"));
+    let activeGroup = groups[0] || null;
+    for (const g of groups) {
+      const el = document.getElementById(g.dataset.rmSpyGroup);
+      if (el && el.getBoundingClientRect().top <= anchorY) activeGroup = g;
+    }
+    groups.forEach((g) => g.classList.toggle("is-active", g === activeGroup));
+    const cardBtns = Array.from(root.querySelectorAll("[data-rm-spy-card]"));
+    let activeBtn = null;
+    if (activeGroup && prefs.rmOutline !== "domain") {
+      const scoped = Array.from(activeGroup.querySelectorAll("[data-rm-spy-card]"));
+      activeBtn = scoped[0] || null;
+      for (const b of scoped) {
+        const el = document.getElementById(b.dataset.rmSpyCard);
+        if (el && el.getBoundingClientRect().top <= anchorY + 40) activeBtn = b;
+      }
+    }
+    cardBtns.forEach((b) => b.classList.toggle("is-active", b === activeBtn));
+  };
+  if (!window.__ztjhRmSpyBound) {
+    window.__ztjhRmSpyBound = true;
+    window.addEventListener("scroll", () => {
+      if (rmSpyRaf || document.documentElement.dataset.view !== "roadmap") return;
+      rmSpyRaf = requestAnimationFrame(() => {
+        rmSpyRaf = 0;
+        syncRoadmapSpy();
+      });
+    }, { passive: true });
+  }
 
   // Reader
   const orderedSlugs = CATALOG.courses.map((c) => c.slug);
@@ -1906,11 +1988,9 @@
 
   const SS_ACTIVE_READ = "hub_active_read_v1";
   const getSavedAnchor = (slug) => {
-    try {
-      const amap = JSON.parse(localStorage.getItem(LS_ANCHORS) || "{}");
-      const entry = amap && amap[slug];
-      if (entry && entry.id) return entry;
-    } catch (_) {}
+    const amap = readAnchors();
+    const entry = amap[slug];
+    if (entry && entry.id) return entry;
     return null;
   };
   const setReadHash = (slug, replace) => {
@@ -1959,8 +2039,8 @@
     document.body.classList.add("reading");
     _readerLoadSeq += 1;
     readerFrame.src = targetHref;
-    try { localStorage.setItem(LS_LAST, course.slug); } catch (_) {}
-    try { sessionStorage.setItem(SS_ACTIVE_READ, course.slug); } catch (_) {}
+    safeStorageSet(LS_LAST, course.slug);
+    safeSessionSet(SS_ACTIVE_READ, course.slug);
     pushHistory(course.slug);
     setReadHash(course.slug, !!fromHistory);
     renderStats(); renderSidebar();
@@ -1974,7 +2054,7 @@
     document.body.classList.remove("reading");
     setDrawerOpen(false);
     readerFrame.src = "about:blank";
-    try { sessionStorage.removeItem(SS_ACTIVE_READ); } catch (_) {}
+    safeSessionRemove(SS_ACTIVE_READ);
     if (!fromHistory && location.hash.startsWith("#read=")) {
       const base = location.href.split("#")[0];
       try {
@@ -2031,7 +2111,9 @@
     try {
       const idoc = readerFrame.contentDocument;
       if (!idoc) return;
-      idoc.addEventListener("keydown", (e) => {
+      if (!idoc.__ztjhPortalKeyBound) {
+        idoc.__ztjhPortalKeyBound = true;
+        idoc.addEventListener("keydown", (e) => {
         const tag = idoc.activeElement?.tagName;
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
           e.preventDefault(); closeReader(false); openCmdPalette();
@@ -2044,7 +2126,8 @@
           else if (e.key === "[") stepCourse(-1);
           else if (e.key === "]") stepCourse(1);
         }
-      });
+        });
+      }
     } catch (_) {}
   });
   document.getElementById("backShelfBtn").addEventListener("click", () => closeReader(false));
@@ -2130,14 +2213,23 @@
     const rmj = e.target.closest("[data-rm-jump]");
     if (rmj) {
       const target = document.getElementById(rmj.dataset.rmJump);
-      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (target.classList.contains("roadmap-card")) {
+          target.classList.remove("rm-flash");
+          void target.offsetWidth;
+          target.classList.add("rm-flash");
+          setTimeout(() => target.classList.remove("rm-flash"), 1400);
+        }
+        setTimeout(() => syncRoadmapSpy(), 320);
+      }
       return;
     }
     const prm = e.target.closest("[data-set-primary-rm]");
     if (prm) {
       const id = prm.dataset.setPrimaryRm;
       primaryRmId = primaryRmId === id ? "" : id;
-      try { if (primaryRmId) localStorage.setItem(LS_PRIMARY_RM, primaryRmId); else localStorage.removeItem(LS_PRIMARY_RM); } catch (_) {}
+    if (primaryRmId) safeStorageSet(LS_PRIMARY_RM, primaryRmId); else safeStorageRemove(LS_PRIMARY_RM);
       renderRoadmaps();
       toast(primaryRmId ? "已设为主修路线，首页已同步置顶" : "已取消主修路线");
       return;
@@ -2633,7 +2725,6 @@
         activeSec.classList.add("view-enter");
       }
       renderSidebar();
-      syncIslandIdle();
       requestAnimationFrame(() => syncAllDroplets(false));
       if (!location.hash.startsWith("#read=")) {
         try { history.replaceState(null, "", location.pathname + location.search + `#/${view}`); } catch (_) {}
@@ -2775,7 +2866,7 @@
       if (cmdModal && cmdModal.classList.contains("open")) renderCmdList();
       if (activeView === "shelf") renderShelf();
     };
-    if (immediate) run(); else searchTimer = setTimeout(run, 80);
+    if (immediate) run(); else searchTimer = setTimeout(run, 130);
   };
   searchInput.addEventListener("focus", () => { ensureSearchIndex(); ensureCourseDetails(); });
   searchInput.addEventListener("input", () => onSearch(false));
@@ -2857,7 +2948,7 @@
     const keys = [LS_PREFS, LS_LAST, LS_HISTORY, LS_SYNC_THEME, LS_FAVS, LS_DAYS, LS_TODAY, LS_NOTES, LS_ANCHORS, LS_PRIMARY_RM, LS_ACTIVITY];
     CATALOG.courses.forEach((c) => (c.allKeys || []).forEach((k) => { if (!keys.includes(k)) keys.push(k); }));
     const data = {}; let count = 0;
-    keys.forEach((k) => { try { const v = localStorage.getItem(k); if (v !== null) { data[k] = v; count++; } } catch (_) {} });
+    keys.forEach((k) => { const v = safeStorageGet(k); if (v !== null) { data[k] = v; count++; } });
     const payload = { app: "ZeroToJobHub", exportedAt: new Date().toISOString(), keysCount: count, storage: data };
     const a = document.createElement("a");
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
@@ -2878,19 +2969,17 @@
         const allowed = new Set([LS_PREFS, LS_LAST, LS_HISTORY, LS_SYNC_THEME, LS_FAVS, LS_DAYS, LS_TODAY, LS_NOTES, LS_ANCHORS, LS_PRIMARY_RM, LS_ACTIVITY]);
         CATALOG.courses.forEach((c) => (c.allKeys || []).forEach((k) => allowed.add(k)));
         let n = 0;
-        Object.entries(store).forEach(([k, v]) => { if (allowed.has(k) && typeof v === "string") { try { localStorage.setItem(k, v); n++; } catch (_) {} } });
+        Object.entries(store).forEach(([k, v]) => { if (allowed.has(k) && typeof v === "string" && safeStorageSet(k, v)) n++; });
         invalidateDoneCache();
-        try {
-          prefs = sanitizePrefs(JSON.parse(localStorage.getItem(LS_PREFS) || "null"));
-          const fa = JSON.parse(localStorage.getItem(LS_FAVS) || "[]");
-          if (Array.isArray(fa)) favSet = new Set(fa.filter((x) => typeof x === "string"));
-          const hi = JSON.parse(localStorage.getItem(LS_HISTORY) || "[]");
-          if (Array.isArray(hi)) historyList = hi.filter((x) => typeof x === "string");
-          primaryRmId = localStorage.getItem(LS_PRIMARY_RM) || "";
-          syncTheme = localStorage.getItem(LS_SYNC_THEME) !== "0";
-          updateSyncBtnUI();
-        } catch (_) {}
-        applyPrefs(false); renderStats(); renderGroupTabs(); renderTrackChips(); setView(activeView); renderSidebar(); syncIslandIdle();
+        prefs = sanitizePrefs(safeStorageGetJson(LS_PREFS, null));
+        const fa = safeStorageGetJson(LS_FAVS, []);
+        if (Array.isArray(fa)) favSet = new Set(fa.filter((x) => typeof x === "string"));
+        const hi = safeStorageGetJson(LS_HISTORY, []);
+        if (Array.isArray(hi)) historyList = hi.filter((x) => typeof x === "string");
+        primaryRmId = safeStorageGet(LS_PRIMARY_RM) || "";
+        syncTheme = safeStorageGet(LS_SYNC_THEME) !== "0";
+        updateSyncBtnUI();
+        applyPrefs(false); renderStats(); renderGroupTabs(); renderTrackChips(); setView(activeView); renderSidebar();
         lastFinishedCount = CATALOG.courses.filter((c) => c.lessons > 0 && getDoneCount(c) >= c.lessons).length;
         backupModal.classList.remove("open"); toast(`已恢复 ${n} 项记录`);
       } catch (_) { toast("导入失败：请选择 ZeroToJobHub 导出的全库备份 JSON。"); }
@@ -3020,7 +3109,7 @@
       () => {
         const keys = [LS_PREFS, LS_LAST, LS_HISTORY, LS_FAVS, LS_DAYS, LS_TODAY, LS_SYNC_THEME, LS_NOTES, LS_ANCHORS, LS_PRIMARY_RM, LS_ACTIVITY];
         CATALOG.courses.forEach((c) => (c.allKeys || []).forEach((k) => keys.push(k)));
-        try { keys.filter(Boolean).forEach((k) => localStorage.removeItem(k)); } catch (_) {}
+        keys.filter(Boolean).forEach(safeStorageRemove);
         invalidateDoneCache();
         prefs = { ...DEFAULT_PREFS };
         favSet = new Set(); historyList = []; syncTheme = true; primaryRmId = ""; rmFilter = "all";
@@ -3043,19 +3132,19 @@
   const expandedTracks = new Set();
   let sbFilter = "";
   const isMobile = () => window.innerWidth <= 960;
-  if ((() => { try { return localStorage.getItem(LS_SIDEBAR_COLLAPSED) === "1"; } catch (_) { return false; } })() && !isMobile()) {
+  if (safeStorageGet(LS_SIDEBAR_COLLAPSED) === "1" && !isMobile()) {
     appShell.classList.add("sidebar-collapsed");
   }
   const closeMobileSidebar = () => appShell.classList.remove("mobile-sidebar-open");
   document.getElementById("sidebarToggleBtn").addEventListener("click", () => {
     if (isMobile()) appShell.classList.toggle("mobile-sidebar-open");
     else if (activeView === "today") appShell.classList.toggle("today-sidebar-open");
-    else { const c = appShell.classList.toggle("sidebar-collapsed"); try { localStorage.setItem(LS_SIDEBAR_COLLAPSED, c ? "1" : "0"); } catch (_) {} }
+  else { const c = appShell.classList.toggle("sidebar-collapsed"); safeStorageSet(LS_SIDEBAR_COLLAPSED, c ? "1" : "0"); }
   });
   document.getElementById("sidebarCloseBtn").addEventListener("click", () => {
     if (isMobile()) closeMobileSidebar();
     else if (activeView === "today") appShell.classList.remove("today-sidebar-open");
-    else { appShell.classList.add("sidebar-collapsed"); try { localStorage.setItem(LS_SIDEBAR_COLLAPSED, "1"); } catch (_) {} }
+  else { appShell.classList.add("sidebar-collapsed"); safeStorageSet(LS_SIDEBAR_COLLAPSED, "1"); }
   });
   sidebarBackdrop.addEventListener("click", closeMobileSidebar);
   document.getElementById("sbExpandAllBtn").addEventListener("click", () => { CATALOG.tracks.forEach((t) => expandedTracks.add(t.id)); renderSidebar(); });
@@ -3351,14 +3440,13 @@
   renderGroupTabs();
   renderTrackChips();
   renderSidebar();
-  syncIslandIdle();
 
   const initialReadSlug = (() => {
     const decoded = decodeURIComponent(location.hash || "");
     const rm = decoded.match(/^#read=([a-z0-9_.-]+)/i);
     if (rm && coursesBySlug.has(rm[1])) return rm[1];
     try {
-      const ss = sessionStorage.getItem(SS_ACTIVE_READ);
+      const ss = safeSessionGet(SS_ACTIVE_READ);
       if (ss && coursesBySlug.has(ss) && !decoded.match(/^#\/(today|shelf|roadmap)$/)) return ss;
     } catch (_) {}
     return null;

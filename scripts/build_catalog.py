@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -54,8 +56,8 @@ def extract_headings(course_html_path: Path, slug: str) -> list[str]:
                     hm = re.match(r"^#{2,3}\s+(.+)$", line.strip())
                     if hm:
                         push(hm.group(1))
-            except Exception:
-                pass
+            except (ValueError, TypeError) as exc:
+                print(f"[WARN] apple-dev-course embedded course-data fallback skipped: {exc}", file=sys.stderr)
 
     # Extract standard h2/h3 headings (excluding scripts/styles)
     cleaned = re.sub(r"(?is)<(script|style)\b.*?</\1>", "", text)
@@ -125,7 +127,47 @@ def dir_size_bytes(path: Path) -> int:
     return total
 
 
+def write_text_atomic(path: Path, text: str) -> None:
+    """Write UTF-8 text atomically so a crash never leaves a half-written data file."""
+    tmp_path = path.with_name(path.name + ".tmp")
+    with tmp_path.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(tmp_path, path)
+
+
+def compact_catalog_entry(entry: dict) -> dict:
+    """Omit repeated default scalars while preserving every field's runtime semantics."""
+    defaults = {
+        "themeAdapter": "data-theme",
+        "isStateObj": False,
+        "isBundle": False,
+        "illustrationCount": 0,
+        "prereqLevel": "零基础",
+        "prereqNote": "无需先修基础",
+        "accent": "#0f766e",
+        "officialLinksCount": 0,
+        "versionBaseline": "",
+        "verifiedDate": "",
+    }
+    result = dict(entry)
+    for key, default in defaults.items():
+        if result.get(key) == default:
+            result.pop(key, None)
+    for key in ("extras", "prerequisites", "widgets", "tags", "allKeys"):
+        if result.get(key) == []:
+            result.pop(key, None)
+    result.pop("updatedAt", None)
+    return result
+
+
 def main() -> None:
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, OSError) as exc:
+        print(f"[WARN] stdout/stderr UTF-8 reconfigure unavailable: {exc}", file=sys.__stderr__)
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     local_courses = HUB_ROOT / "courses"
     courses_root = local_courses.resolve() if local_courses.is_dir() else Path(manifest["courses_root"]).resolve()
@@ -222,7 +264,7 @@ def main() -> None:
             "updatedAt": datetime.fromtimestamp(main_path.stat().st_mtime).strftime("%Y-%m-%d %H:%M"),
             "isStateObj": c["slug"] == "apple-dev-course",
         }
-        catalog_courses.append(entry)
+        catalog_courses.append(compact_catalog_entry(entry))
         course_details[c["slug"]] = {
             "officialLinks": c.get("official_links", []),
             "masterTips": c.get("master_tips", []),
@@ -232,11 +274,11 @@ def main() -> None:
         }
 
         headings = extract_headings(main_path, c["slug"])
-        search_index.append({
-            "slug": c["slug"],
-            "titles": headings,
-            "terms": extract_terms(main_path, c["slug"]),
-        })
+        search_index.append([
+            c["slug"],
+            headings,
+            extract_terms(main_path, c["slug"]),
+        ])
 
     catalog_obj = {
         "generatedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -260,24 +302,24 @@ def main() -> None:
         catalog_json_courses.append({**entry, **det})
 
     catalog_json_obj = {**catalog_obj, "courses": catalog_json_courses}
-    (DATA_DIR / "catalog.json").write_text(
+    write_text_atomic(
+        DATA_DIR / "catalog.json",
         json.dumps(catalog_json_obj, ensure_ascii=False, indent=2),
-        encoding="utf-8",
     )
-    (DATA_DIR / "catalog.js").write_text(
-        "window.HUB_CATALOG = " + json.dumps(catalog_obj, ensure_ascii=False) + ";\n",
-        encoding="utf-8",
+    write_text_atomic(
+        DATA_DIR / "catalog.js",
+        "window.HUB_CATALOG = " + json.dumps(catalog_obj, ensure_ascii=False, separators=(",", ":")) + ";\n",
     )
-    (DATA_DIR / "course-details.js").write_text(
-        "window.HUB_COURSE_DETAILS = " + json.dumps(course_details, ensure_ascii=False) + ";\n",
-        encoding="utf-8",
+    write_text_atomic(
+        DATA_DIR / "course-details.js",
+        "window.HUB_COURSE_DETAILS = " + json.dumps(course_details, ensure_ascii=False, separators=(",", ":")) + ";\n",
     )
-    (DATA_DIR / "search-index.js").write_text(
-        "window.HUB_SEARCH_INDEX = " + json.dumps(search_index, ensure_ascii=False) + ";\n",
-        encoding="utf-8",
+    write_text_atomic(
+        DATA_DIR / "search-index.js",
+        "window.HUB_SEARCH_INDEX = " + json.dumps(search_index, ensure_ascii=False, separators=(",", ":")) + ";\n",
     )
 
-    total_headings = sum(len(x["titles"]) for x in search_index)
+    total_headings = sum(len(x[1]) for x in search_index)
     idx_kb = (DATA_DIR / "search-index.js").stat().st_size / 1024
     cat_kb = (DATA_DIR / "catalog.js").stat().st_size / 1024
     det_kb = (DATA_DIR / "course-details.js").stat().st_size / 1024

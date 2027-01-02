@@ -193,6 +193,21 @@
 
   var CSS =
     ".ztjh-ord-hint{font-size:11.5px;font-weight:600;color:var(--muted,#57606a);padding:4px 10px 2px;display:flex;align-items:center;gap:4px;letter-spacing:0.2px}" +
+    ".toc-group.ztjh-track-headless{margin-bottom:2px}" +
+    ".toc-group.ztjh-track-headless>.toc-stage-head{display:none}" +
+    ".ztjh-track-sep{display:flex;align-items:center;gap:8px;margin:14px 6px 6px;user-select:none;pointer-events:none}" +
+    ".ztjh-track-sep:first-child{margin-top:6px}" +
+    ".ztjh-track-sep::before,.ztjh-track-sep::after{content:'';flex:1;height:1px;background:var(--border,#d0d7de)}" +
+    ".ztjh-track-label{font-size:11px;font-weight:800;letter-spacing:.6px;line-height:1;padding:3px 9px;border-radius:999px;border:1px solid transparent;white-space:nowrap}" +
+    ".ztjh-tr-html .ztjh-track-label{color:#c2410c;background:rgba(227,79,38,.09);border-color:rgba(227,79,38,.25)}" +
+    ".ztjh-tr-html::before,.ztjh-tr-html::after{background:rgba(227,79,38,.28)}" +
+    ".ztjh-tr-css .ztjh-track-label{color:#1d4ed8;background:rgba(37,99,235,.09);border-color:rgba(37,99,235,.25)}" +
+    ".ztjh-tr-css::before,.ztjh-tr-css::after{background:rgba(37,99,235,.28)}" +
+    ".ztjh-tr-js .ztjh-track-label{color:#b45309;background:rgba(217,119,6,.10);border-color:rgba(217,119,6,.28)}" +
+    ".ztjh-tr-js::before,.ztjh-tr-js::after{background:rgba(217,119,6,.30)}" +
+    "html[data-theme='dark'] .ztjh-tr-html .ztjh-track-label,body.theme-dark .ztjh-tr-html .ztjh-track-label,html.dark .ztjh-tr-html .ztjh-track-label{color:#fb923c;background:rgba(251,146,60,.14);border-color:rgba(251,146,60,.32)}" +
+    "html[data-theme='dark'] .ztjh-tr-css .ztjh-track-label,body.theme-dark .ztjh-tr-css .ztjh-track-label,html.dark .ztjh-tr-css .ztjh-track-label{color:#60a5fa;background:rgba(96,165,250,.14);border-color:rgba(96,165,250,.32)}" +
+    "html[data-theme='dark'] .ztjh-tr-js .ztjh-track-label,body.theme-dark .ztjh-tr-js .ztjh-track-label,html.dark .ztjh-tr-js .ztjh-track-label{color:#fbbf24;background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.32)}" +
     ".ztjh-ladder-bar{display:flex;align-items:center;flex-wrap:wrap;gap:3px;padding:4px 10px 8px;border-bottom:1px solid var(--border,#d0d7de)}" +
     ".ztjh-ladder-btn{font:inherit;font-size:11px;font-weight:650;line-height:1;padding:3.5px 7px;border-radius:999px;border:1px solid transparent;cursor:pointer;background:transparent;transition:transform .12s,filter .12s}" +
     ".ztjh-ladder-btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(.95)}" +
@@ -331,6 +346,26 @@
 
     var groups = Array.prototype.slice.call(tocNav.querySelectorAll("details.toc-group"));
     var stageSpans = groups.map(function (g) { return g.querySelector(".toc-stage-head > span:first-child"); }).filter(Boolean);
+    var isUnifiedWeb = groups.length >= 3 &&
+      groups.some(function (g) {
+        var s = g.querySelector(".toc-stage-head > span:first-child");
+        return s && /第二部分[：:].*CSS/i.test((s.textContent || "").trim());
+      }) &&
+      groups.some(function (g) {
+        var s = g.querySelector(".toc-stage-head > span:first-child");
+        return s && /第[三五]部分[：:].*(?:JS|JavaScript)/i.test((s.textContent || "").trim());
+      });
+    var headlessHtmlGrp = null;
+    if (isUnifiedWeb) {
+      var firstGrp = groups[0];
+      var firstSp = firstGrp.querySelector(".toc-stage-head > span:first-child");
+      var firstTxt = firstSp ? (firstSp.textContent || "").trim() : "";
+      if (/^第一部分[：:].*HTML5/i.test(firstTxt) || (firstTxt === "课程正文" && firstGrp.querySelector('li[data-toc-id="lesson-1"]'))) {
+        headlessHtmlGrp = firstGrp;
+        firstGrp.classList.add("ztjh-track-headless");
+        firstGrp.open = true;
+      }
+    }
     var regularItems = [];
     stageSpans.forEach(function (sp) {
       var txt = (sp.textContent || "").trim();
@@ -366,6 +401,11 @@
           }
         }
       } else {
+        if (grp && grp === headlessHtmlGrp) {
+          stageIdx++;
+          regCursor++;
+          return;
+        }
         if (!sp.querySelector(".ztjh-ord-num")) {
           stageIdx++;
           sp.insertBefore(makeBadge(stageIdx, "ztjh-stage-ord"), sp.firstChild);
@@ -392,6 +432,52 @@
       }
     });
     if (sidebar) addLadderBar(sidebar, stageMap);
+    // Insert clean horizontal track dividers (HTML5 / CSS / JavaScript) for the unified web course
+    if (groups.length && !tocNav.querySelector(".ztjh-track-sep")) {
+      var trackDefs = [
+        { key: "HTML5", cls: "html", re: /^第一部分[：:].*HTML5/i, grp: headlessHtmlGrp },
+        { key: "CSS3", cls: "css", re: /第二部分[：:].*CSS/i },
+        { key: "JavaScript", cls: "js", re: /第[三五]部分[：:].*(?:JS|JavaScript)/i }
+      ];
+      var trackTargets = trackDefs.map(function (d) {
+        if (d.grp) return { def: d, grp: d.grp };
+        var hit = null;
+        for (var gi = 0; gi < groups.length; gi++) {
+          var gsp = groups[gi].querySelector(".toc-stage-head > span:first-child");
+          var gt = gsp ? (gsp.textContent || "").trim() : "";
+          if (d.re.test(gt)) { hit = groups[gi]; break; }
+        }
+        return { def: d, grp: hit };
+      });
+      if (trackTargets.every(function (t) { return Boolean(t.grp && t.grp.parentNode); })) {
+        trackTargets.forEach(function (t) {
+          var sep = document.createElement("div");
+          sep.className = "ztjh-track-sep ztjh-tr-" + t.def.cls;
+          sep.setAttribute("data-track", t.def.key);
+          sep.setAttribute("role", "separator");
+          sep.setAttribute("aria-label", t.def.key);
+          var lbl = document.createElement("span");
+          lbl.className = "ztjh-track-label";
+          lbl.textContent = t.def.key;
+          sep.appendChild(lbl);
+          t.grp.parentNode.insertBefore(sep, t.grp);
+        });
+      }
+    }
+    // On the unified HTML5/CSS/JS course, keep the Lesson-1 heading strictly focused on HTML5
+    var isUnifiedTracks =
+      tocNav.querySelector('.ztjh-track-sep[data-track="HTML5"]') &&
+      tocNav.querySelector('.ztjh-track-sep[data-track="CSS3"]') &&
+      tocNav.querySelector('.ztjh-track-sep[data-track="JavaScript"]');
+    if (isUnifiedTracks) {
+      var btEl = document.querySelector("h1.book-title");
+      if (btEl) {
+        if (!btEl.getAttribute("data-full-title")) btEl.setAttribute("data-full-title", btEl.textContent || "");
+        btEl.textContent = document.documentElement.classList.contains("ztjh-focus-paused")
+          ? btEl.getAttribute("data-full-title")
+          : "HTML5";
+      }
+    }
     syncFilterChips(tocNav);
     Array.prototype.slice.call(tocNav.querySelectorAll(".ztjh-tier-head")).forEach(function (headEl) {
       syncTierHeadState(headEl);
@@ -415,15 +501,16 @@
         if (id) lessonOrderMap[id] = { tag: "附" };
       } else {
         seq++;
-        if (!already) txtEl.insertBefore(makeBadge(seq), txtEl.firstChild);
-        if (id) lessonOrderMap[id] = { num: seq };
+        var hasNumTitle = /^第\s*\d+\s*课/.test(raw);
+        if (!already && !hasNumTitle) txtEl.insertBefore(makeBadge(seq), txtEl.firstChild);
+        if (id) lessonOrderMap[id] = hasNumTitle ? { skip: true } : { num: seq };
       }
     });
 
     var banners = Array.prototype.slice.call(document.querySelectorAll(".stage-banner h2"));
     var regBanners = banners.filter(function (h2) { return !isAppendixText((h2.textContent || "").trim()); });
     var bannerLevels = assignTierLevels(regBanners.map(function (h2) { return (h2.textContent || "").trim(); }));
-    var bStage = 0;
+    var bStage = (headlessHtmlGrp && regBanners.length && /^第二部分[：:]/.test((regBanners[0].textContent || "").trim())) ? 1 : 0;
     var bCursor = 0;
     banners.forEach(function (h2) {
       var txt = (h2.textContent || "").trim();
@@ -550,7 +637,7 @@
         var nodes = muts[i].addedNodes;
         for (var j = 0; j < nodes.length; j++) {
           var nd = nodes[j];
-          if (nd.nodeType === 1 && !(nd.classList && (nd.classList.contains("ztjh-ord-num") || nd.classList.contains("ztjh-ord-hint") || nd.classList.contains("ztjh-ladder-bar") || nd.classList.contains("ztjh-lvl-pill") || nd.classList.contains("ztjh-tier-head")))) {
+          if (nd.nodeType === 1 && !(nd.classList && (nd.classList.contains("ztjh-ord-num") || nd.classList.contains("ztjh-ord-hint") || nd.classList.contains("ztjh-ladder-bar") || nd.classList.contains("ztjh-lvl-pill") || nd.classList.contains("ztjh-tier-head") || nd.classList.contains("ztjh-track-sep")))) {
             timer = setTimeout(run, 90);
             return;
           }

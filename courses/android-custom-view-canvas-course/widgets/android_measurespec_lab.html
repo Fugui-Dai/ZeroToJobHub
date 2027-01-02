@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Android MeasureSpec 推演器</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:16px;background:#f0fdf4;color:#14532d}
+  .wrap{max-width:860px;margin:0 auto;background:#fff;border:1px solid #bbf7d0;border-radius:14px;padding:16px}
+  h3{margin:0 0 8px;font-size:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:10px}
+  label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600}
+  select{padding:7px;border-radius:8px;border:1px solid #86efac;font-size:13px}
+  .res{background:#dcfce7;border-left:4px solid #16a34a;padding:11px 13px;border-radius:8px;font-size:13.5px;line-height:1.65;color:#0f172a}
+</style><style id="ztjh-widget-dark">
+html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+html[data-theme="dark"] .wrap,html[data-theme="dark"] .card,html[data-theme="dark"] .panel,html[data-theme="dark"] .box,html[data-theme="dark"] .step,html[data-theme="dark"] .calc-box{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme="dark"] .res,html[data-theme="dark"] .detail,html[data-theme="dark"] .out,html[data-theme="dark"] .note,html[data-theme="dark"] .result,html[data-theme="dark"] .summary{background:#0f172a!important;color:#e2e8f0!important;border-color:#334155!important}
+html[data-theme="dark"] .sub,html[data-theme="dark"] label,html[data-theme="dark"] small,html[data-theme="dark"] p{color:#cbd5e1!important}
+html[data-theme="dark"] h3,html[data-theme="dark"] h4,html[data-theme="dark"] b,html[data-theme="dark"] strong{color:#f1f5f9!important}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme="dark"] button:not(.primary){background:#334155!important;color:#f1f5f9!important;border-color:#475569!important}
+html[data-theme="dark"] code{background:#0f172a!important;color:#7dd3fc!important}
+html[data-theme="dark"] table,html[data-theme="dark"] th,html[data-theme="dark"] td{border-color:#334155!important;color:#e2e8f0!important}
+html[data-theme="dark"] th{background:#0f172a!important}
+html[data-theme="dark"] body{background:#0f172a!important;color:#e2e8f0!important}
+</style>
+</head><body>
+<div class="wrap">
+  <h3>Android MeasureSpec（父 spec × 子 LayoutParams）推演器</h3>
+  <div class="grid">
+    <label>父容器 MeasureSpec 模式
+      <select id="pm">
+        <option value="EXACTLY">EXACTLY（精确尺寸）</option>
+        <option value="AT_MOST">AT_MOST（最大上限）</option>
+        <option value="UNSPECIFIED">UNSPECIFIED（不限制）</option>
+      </select>
+    </label>
+    <label>子 View layout_width / height
+      <select id="cl">
+        <option value="dp">具体 dp（如 120dp）</option>
+        <option value="match">match_parent</option>
+        <option value="wrap" selected>wrap_content</option>
+      </select>
+    </label>
+  </div>
+  <div class="res" id="out"></div>
+</div>
+<script>
+const MAP = {
+  "EXACTLY:dp":["EXACTLY (120dp)","子 View 严格按 120dp 绘制。"],
+  "EXACTLY:match":["EXACTLY (parentSize)","子 View 铺满父容器剩余空间。"],
+  "EXACTLY:wrap":["AT_MOST (parentSize)","⚠️ 经典坑！默认 onMeasure 没区分 AT_MOST，所以 wrap_content 会退化成 match_parent——必须重写用 resolveSize()！"],
+  "AT_MOST:dp":["EXACTLY (120dp)","子 View 仍按写死的 120dp 测量。"],
+  "AT_MOST:match":["AT_MOST (parentSize)","不超过父容器可用上限。"],
+  "AT_MOST:wrap":["AT_MOST (parentSize)","⚠️ 同样需要自己计算真实内容大小并用 resolveSize() 限在 parentSize 内！"],
+  "UNSPECIFIED:dp":["EXACTLY (120dp)","按写死 120dp。"],
+  "UNSPECIFIED:match":["UNSPECIFIED (0)","常见于 ScrollView 内！子项需报出真实内容总尺寸。"],
+  "UNSPECIFIED:wrap":["UNSPECIFIED (0)","常见于 ScrollView/RecyclerView！务必算出真实宽高否则可能测成 0！"]
+};
+function r(){
+  const key=document.getElementById("pm").value+":"+document.getElementById("cl").value;
+  const d=MAP[key];
+  document.getElementById("out").innerHTML=`<b>最终传给子 View 的 MeasureSpec：</b><code>${d[0]}</code><br><b>实战结论：</b>${d[1]}`;
+}
+document.getElementById("pm").onchange=r; document.getElementById("cl").onchange=r; r();
+</script></body></html>

@@ -228,4 +228,4 @@ ledger-cli/
 
 ---
 
-> 配套规范：[docs/COURSE_AUTHORING_STANDARD.md](file:///E:/ZeroToJobHub/docs/COURSE_AUTHORING_STANDARD.md)（全站课程编写黄金标准）｜ [prompts/semantic_emphasis_color_system_prompt.md](file:///E:/ZeroToJobHub/prompts/semantic_emphasis_color_system_prompt.md)（六层语义重点着色规范）
+> 配套规范：[COURSE_AUTHORING_STANDARD.md](file:///E:/ZeroToJobHub/COURSE_AUTHORING_STANDARD.md)（全站课程编写黄金标准）｜ [prompts/semantic_emphasis_color_system_prompt.md](file:///E:/ZeroToJobHub/prompts/semantic_emphasis_color_system_prompt.md)（六层语义重点着色规范）

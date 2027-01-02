@@ -18,8 +18,8 @@ from pathlib import Path
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
-except Exception:
-    pass
+except (AttributeError, OSError) as exc:
+    print(f"[WARN] stdout/stderr UTF-8 reconfigure unavailable: {exc}", file=sys.__stderr__)
 
 HUB_ROOT = Path(__file__).resolve().parent.parent
 MANIFEST_PATH = HUB_ROOT / "data" / "courses.manifest.json"
@@ -335,7 +335,7 @@ def inject_unified_theme(dst_file: Path, dry_run: bool) -> bool:
     """Idempotently inject shared unified-theme.css right before </head>."""
     snippet = (
         '\n<!-- ZTJH_THEME_START -->\n'
-        '<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=20" />\n'
+        '<link rel="stylesheet" href="../../assets/course-runtime/unified-theme.css?v=21" />\n'
         '<script src="../../assets/course-runtime/reader-chrome.js?v=13" defer></script>\n'
         '<!-- ZTJH_THEME_END -->\n'
     )

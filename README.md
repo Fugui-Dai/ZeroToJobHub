@@ -1,18 +1,18 @@
-# ZeroToJobHub · 零基础到精通全能离线学习中心（353 门 · 43 个一级扁平分类）
+# ZeroToJobHub · 零基础到精通全能离线学习中心（365 门 · 46 个一级扁平分类）
 
-这是一个把 `C:\Users\11154\.gemini\antigravity\scratch` 中 **17 门 IT 零基础到求职系列教程**（只读镜像），与本项目原生创建的 **335 门课程**及 **1 门数据驱动课程**（`practical-english-course`）——合计 **353 门课程**（全面覆盖心智与认知、社交职场关系、英语学习、前端/后端/架构支付/数据库/运维云/语言算法/Git・SVN・测试/安全逆向、移动端与 Android 底层车载、游戏 3D/音视频无线、AI 应用与算法、数据分析、硬件嵌入式与 ESP32/STM32、强电电工与 PLC 新能源、产品创业/电商增长/设计剪辑、财税法务与日常维权/经济学、普拉提体态、运动健身、音乐舞蹈、居家健康与生活）及 **8 套可运行实战工程**（另含 **1 个逆向样本目录**）统一整合的 **100% 离线静态学习中心**。
+这是一个把 `C:\Users\11154\.gemini\antigravity\scratch` 中 **15 门 IT 零基础到求职系列教程**（只读镜像），与本项目原生创建的 **349 门课程**及 **1 门数据驱动课程**（`practical-english-course`）——合计 **365 门课程**（全面覆盖心智与认知、社交职场关系、英语学习、前端/后端/架构支付/数据库/运维云/语言算法/Git・SVN・测试/安全逆向、移动端与 Android 底层车载、游戏 3D/音视频无线、AI 应用与算法、数据分析、硬件嵌入式与 ESP32/STM32、强电电工与 PLC 新能源、产品创业/电商增长/设计剪辑、财税法务与日常维权/经济学、普拉提体态、运动健身、音乐舞蹈、居家健康与生活）及 **8 套可运行实战工程**（另含 **1 个逆向样本目录**）统一整合的 **100% 离线静态学习中心**。
 
-> **重要承诺**：原目录 `C:\Users\11154\.gemini\antigravity\scratch` 全程**只读不改、不移动、不删除**；`courses/` 中 335 门原生课程、1 门数据驱动课与 17 门镜像课程均受 [AGENTS.md](./AGENTS.md) 保护。
+> **重要承诺**：原目录 `C:\Users\11154\.gemini\antigravity\scratch` 全程**只读不改、不移动、不删除**；`courses/` 中 349 门原生课程、1 门数据驱动课、15 门镜像课程及根目录永久规范 [COURSE_AUTHORING_STANDARD.md](./COURSE_AUTHORING_STANDARD.md) 均受 [AGENTS.md](./AGENTS.md) 保护。历史合集 `java-mybatis-handbook` 已完整归档至 `docs/_archive/java-mybatis-handbook/`。
 
-## 当前规模（最新实测 · v1.0.14）
+## 当前规模（最新实测 · 2027-01-02）
 
-- **总课程**：**353 门**（IT / AI / 硬件 / 工控 **216 门** + 起步 / 商业产品创作 / 金融财税法务 / 生活艺术与运动 **137 门**）
-  - `起步与通识` **23** · `编程与工程` **110** · `移动·图形·游戏` **41** · `AI 与大数据` **38** · `硬件与制造` **27** · `商业·产品·创作` **40** · `金融·财税·法务` **19** · `生活与艺术` **55**
-- **总正课**：**11,432 节正课** + **329 张精准内联高清 WebP 图解** + **8 套可运行实战工程**（+ 逆向样本目录）
-- **速懂精炼与三阶实战（v1.0.14）**：`171` 门阅读阻力课完成「长话短说 · 3 秒抓重点」重构（`wall` **`430 → 25`**、`huge_p` **`202 → 17`**、`long_p` **`4,036 → 380`**、`slow_open` **`1,268 → 59`**）；`158` 门课补齐 **`毕业最小交付`**；全部 **`199 / 199` 门原生技术课** 升级为 **`Lv1` 零基础可跑 → `Lv2` 正规大厂分层目录与增量代码 → `Lv3` 准上线加固门禁**（`≥2` 真实代码块 + 预期输出 + 真坑修法 + 简历量化句）
-- **老师傅经验层、六层语义重点着色 & 课程由来/版本历史卡片**：全部 **353 门课** 已完整挂载 `course-origins.json`（`353/353`）由来、命名与版本演进卡片，并统一标注 **`verified_date = 2026-12`**；全部 **353 门课** 统一接入 `unified-theme.css?v=20` + `reader-chrome.js?v=13`
-- **分类与路线**：**43 个一级扁平分类**（开发组首位直达 `Web 前端`，`软件测试`、`嵌入式开发` 独立单列，`Git / SVN` 协同统一，零 `group/track` 错位） + **70 条学习路线图（353/353 全覆盖、70/70 零基础/入门起点、41 条职业向路线收尾 `career-interview-ai-portfolio`、0 断链、0 重复）**
-- **索引与体积**：`courses/` **`102.11 MB`**，首屏 `data/catalog.js` **`580.8 KB`**（`?v=784c35ab`，抽屉详情懒加载 `data/course-details.js` **`562.6 KB`**），`data/search-index.js` **`1,618.8 KB`**
+- **总课程**：**365 门**（IT / AI / 硬件 / 工控 **221 门** + 起步 / 商业产品创作 / 金融财税法务 / 生活艺术与运动 **144 门**）
+  - `起步与通识` **23** · `编程与工程` **108** · `移动·图形·游戏` **42** · `AI 与大数据` **38** · `硬件与制造` **27** · `商业·产品·创作` **40** · `金融·财税·法务` **19** · `生活与艺术` **55**
+- **总正课**：**6,453 节正课** + **328 张精准内联高清 WebP 图解（迁移后原生 309 + 镜像 19）** + **8 套可运行实战工程**（+ 逆向样本目录）
+- **Pink 板书风全站升级 & 三合一合并**：`html-css-js-foundation` 合并定稿为 **`15 课`**（左侧 `HTML5 / CSS3 / JavaScript` 横线分区、纯 DOM HTML+CSS 多色高亮）；完成 **Round 15（96 门编程与工程课）与 Round 16（235 门非编程课）** 全站去套话、合并碎课与格式统一；**`ai-livestreaming-course`** 升级为 `12 课 + 1 附录`（含本地/AutoDL 部署、7 个官方 GitHub 仓库与 2025–2026 合规标识）；全部 **365 门课** 配备常驻不可折叠的 **`介绍`** 大标题卡片
+- **分类与路线**：**46 个一级扁平分类**（商业组首位独立单列 **`行业调研`** `cat-industry-research`，开发组首位直达 `Web 前端`，`Maven 与 Gradle`、`软件测试`、`嵌入式开发` 独立单列，客户端组拆分 `移动开发` 与 `桌面开发`，独立 **`Jetpack Compose 实战`**、`App 上架实战` 与 `PC 软件上架实战`；`android-framework-course` 归位 Android 底层并精简为 **`75 课 + 12 附录`**，**`android-aosp-course`（20 课）** 独立单列置于 Android 底层第一位，RK/全志 BSP 与系统移植保留为 **`android-aosp-bsp-rk-allwinner`（52 课）**；`Git / SVN` 协同统一，零 `group/track` 错位） + **83 条学习路线图（365/365 全覆盖、83/83 零基础/入门起点、46 条职业向路线收尾 `career-interview-ai-portfolio`、0 断链、0 重复）**
+- **索引与体积**：`courses/` **`90.05 MB`**，首屏 `data/catalog.js` **`514.6 KB`**（`?v=35ed1fef`，抽屉详情懒加载 `data/course-details.js` **`570.2 KB`**），`data/search-index.js` **`850.4 KB`**（`8,637` 条标题）
+- **近期定稿（Round 26–29）**：新增 **`行业调研`** 旗舰课 `各行各业赚钱全景调查（48 课）`（含 34 张自洽损益表与 3 合 1 离线工具）；全站 **365/365** 外壳统一对齐 `unified-theme.css?v=21`（含 `apple-dev-course` 102 课重构及 235+1 门 `course-extras.css` 外置，根治构建器 `<hr class="ztjh-merge-sep" />` 转义回退）；**365/365** 顶部介绍卡升级为费曼式生活比喻（已按指令移除底部「为什么值得学」条）；完成 **19 门**零基础环境安装/免费 IDE 起步指引与 **7 门**第 1 课超前工程目录树/术语表迁移。
 
 ## 快速入口
 
@@ -28,7 +28,7 @@
 - **[projects/mini-http-api-go-starter/README.md](./projects/mini-http-api-go-starter/README.md)** — 纯 Go 标准库 `net/http`（`/healthz`、令牌桶限流、请求 ID、`context` 超时、优雅停机）工程骨架。
 - **[projects/reverse-engineering-lab/README.md](./projects/reverse-engineering-lab/README.md)** — 逆向教学防御样本目录说明（含 `samples/Vault.class`）。
 - **[AGENTS.md](./AGENTS.md)** — 本项目常驻导师身份与协作红线（教授级导师 × 20 年一线老师傅）。
-- **[docs/COURSE_AUTHORING_STANDARD.md](./docs/COURSE_AUTHORING_STANDARD.md)** — 全站唯一常驻编写标准（9 大黄金法则、六层语义重点着色、架构模式与 `DAO/DTO/VO`、新手防迷路规范）。
+- **[COURSE_AUTHORING_STANDARD.md](./COURSE_AUTHORING_STANDARD.md)** — 全站唯一常驻编写标准（9 大黄金法则、六层语义重点着色、架构模式与 `DAO/DTO/VO`、新手防迷路规范）。
 - **[docs/YOUDAO_NOTE_TEMPLATE.md](./docs/YOUDAO_NOTE_TEMPLATE.md)** — 有道云笔记 1 页万能模板与《Java 基础》新旧对照样板。
 - **[DESIGN.md](./DESIGN.md)** — 架构设计与 Apple Editorial v7.1 视觉规范。
 - **[CHANGELOG.md](./CHANGELOG.md)** — 版本变更日志（已记录至 `v1.0.14`）。

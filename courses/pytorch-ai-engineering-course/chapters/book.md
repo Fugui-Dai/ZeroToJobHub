@@ -1,13 +1,68 @@
-# PyTorch、RAG 工程化、测评与本地推理部署（14 课 + 4 附录）
-
+# PyTorch、RAG 工程化、测评与本地推理部署
 
 > **安全与合规红线**：下载开源模型权重优先认准官方可信仓库与 `.safetensors` 格式（避免来历不明的 `.pkl` / `.pt` Pickle 文件在反序列化时执行恶意代码）；遗留 PyTorch checkpoint 加载显式传 `weights_only=True`；Ollama/vLLM 默认仅绑定 `127.0.0.1` 禁裸露公网；API Key 禁硬编码入库；涉及用户隐私数据须本地或合规私有化部署。
 
 > **前置知识与本课定位**：请先掌握 [《Python 零基础》](../python-zero-to-job/Python_零基础到后端自动化与AI教程.html) 与 [《数理逻辑桥接课》](../cs-math-logic-foundation/程序员与AI零基础数理逻辑桥接课.html)。本课打通“只会调接口”与“真正 AI 工程师（PyTorch 训练微调 + 混合检索 RAG + Eval 回归测评 + 量化与高并发部署）”之间的工程断层。
 
-## 阶段一：PyTorch 核心地基（第 1–5 课）
+## 第一部分：PyTorch 核心地基
 
-### 第 1 课 `【进阶精通】` 从会调 API 到真正理解深度学习
+### 第 1 课 从会调 API 到真正理解深度学习
+
+零基础导读：PyTorch 用张量和自动微分训练模型；工程化再接入 Transformer、参数高效适配、检索评测、服务部署与量化。它像一张会记录每步计算并可倒放的实验台，前进时得输出，回放时算每步对误差的贡献；但数据、评测和部署不会因框架方便而自动正确。
+
+做问答系统时先固定评测集，比较检索、重排和适配后的模型；保存可复现配置与权重，部署前测延迟、显存、量化和失败输入。模型能训练不等于业务有效，GPU 显存够也不等于吞吐高；只看平均生成速度、没有数据切分与端到端评测，微调可能只记住答案。
+
+#### 0. 零基础先装环境（Python 虚拟环境 + PyTorch CPU/GPU 验证）
+
+PyTorch 不能直接双击运行，需要 **Python 3.10–3.12 + 独立虚拟环境（`venv` 或 `uv`）+ PyTorch 安装包**，并推荐搭配免费编辑器 **VS Code（装 Python + Jupyter 扩展）**。
+
+```bash
+# 1. 创建并激活独立虚拟环境（Win PowerShell: .venv\Scripts\Activate.ps1）
+python -m venv .venv
+source .venv/bin/activate
+
+# 2. 没 NVIDIA 独立显卡的电脑先装 CPU 版（体积小、100% 能跟着学）
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# 若有 NVIDIA 独显，请以 pytorch.org 首页按你的 CUDA 版本生成的官方命令为准
+
+# 3. 运行 1 行自检，确认安装成功
+python -c "import torch; print('PyTorch:', torch.__version__, 'CUDA可用:', torch.cuda.is_available())"
+```
+
+- **验证成功**：终端正常打印 `PyTorch: 2.x.x CUDA可用: True/False`（CPU 版显示 `False` 完全正常，能跑通本章全部教学张量运算）。
+- **最常见报错**：提示 `No module named 'torch'` → 终端忘激活 `.venv`，或 VS Code 右下角选错了 Python 解释器（切到 `.venv` 里的那个即可）。
+
+#### 1. PyTorch（第 1 课）：概念来路与适用边界
+
+##### 1.1 PyTorch（第 1 课）：核心概念与背景
+
+早期深度学习框架静态图晦涩难调，研究人员苦不堪言；Meta 开源的 PyTorch 以“所写即所得”动态图与亲切 Python 风格横扫全球科研与工业界。
+
+**关键节点**：
+
+- **2016**：PyTorch 开源，以动态计算图迅速征服学术圈
+- **2018**：PyTorch 1.0 合并生产部署能力
+- **2023**：PyTorch 2.0 引入 torch.compile 提速训练推理
+- **当下**：成为大模型、视觉与多模态工程绝对主流框架
+
+#### 2. 动手核验：从会调 API 到真正理解深度学习
+
+| 操作 | 输入形状 | 输出形状 | 常见坑 |
+| :--- | :--- | :--- | :--- |
+| `x.unsqueeze(1)` | `[B, C]` | `[B, 1, C]` | 用于匹配 `[B, T, C]` 做广播相加 |
+| `x.squeeze(-1)` | `[B, T, 1]` | `[B, T]` | 不传维度时可能把 `B=1` 一并挤掉导致报错 |
+| `x.transpose(1, 2)` | `[B, T, C]` | `[B, C, T]` | 改变 stride 变不连续，紧接 `.view` 会报错，须先 `.contiguous()` 或改 `.reshape()` |
+| `x.permute(0, 3, 1, 2)` | `[B, H, W, C]` | `[B, C, H, W]` | OpenCV/PIL 图像喂 PyTorch 卷积必做 |
+| `torch.cat([a, b], dim=-1)` | `[B, T, 64]`, `[B, T, 32]` | `[B, T, 96]` | 除拼接维外其余维必须完全相等 |
+
+| dtype | 每元素字节 | 动态范围 / 精度 | 典型用途 |
+| :--- | :--- | :--- | :--- |
+| `torch.float32` (`fp32`) | 4 B | 范围大、精度高 | 优化器主权重、数值敏感归一化 |
+| `torch.bfloat16` (`bf16`) | 2 B | 范围同 `fp32`，不易溢出 | **RTX 30/40系、A100/H100 首选训练精度** |
+| `torch.float16` (`fp16`) | 2 B | 范围小，易上溢/下溢变 `NaN` | 老卡 T4/V100（须配 `GradScaler`） |
+| `torch.int64` (`long`) | 8 B | 整数索引 | `token_ids`、`CrossEntropyLoss` 目标标签 |
+
+#### 3. 底层结构：从会调 API 到真正理解深度学习
 
 - **工程现实**：调用一次 `client.chat.completions.create()` 只需 10 行代码；但面对 **幻觉编造、首字延迟 8 秒、账单失控、私有数据禁出内网** 四大生产问题时，必须靠 AI 工程能力兜底。
 - **AI 工程师五根支柱与系统全景图**：
@@ -20,35 +75,22 @@
          │                                               │
          └──────────────► [4. Eval 自动化回归测评] ◄──────┘
                          (Recall / Faithfulness / TTFT / TPS)
+
 ```
 
-- **主流开发工具 / IDE 与可观测工具**：推荐使用 **PyCharm** 或 **VS Code（Python / Jupyter 扩展）** 编写与调试代码（勿用系统记事本）；实验过程使用 **TensorBoard / Weights & Biases / MLflow** 记录 loss 与超参；使用 **`nvtop` / `nvidia-smi dmon`** 盯显存与 GPU 利用率；使用 **`torch.profiler`** 定位 DataLoader 瓶颈。
+- **主流开发工具**： 推荐使用 **PyCharm** 或 **VS Code（Python / Jupyter 扩展）** 编写与调试代码（勿用系统记事本）；实验过程使用 **TensorBoard / Weights & Biases / MLflow** 记录 loss 与超参；使用 **`nvtop` / `nvidia-smi dmon`** 盯显存与 GPU 利用率；使用 **`torch.profiler`** 定位 DataLoader 瓶颈。
+- **IDE 与可观测工具**： 推荐使用 **PyCharm** 或 **VS Code（Python / Jupyter 扩展）** 编写与调试代码（勿用系统记事本）；实验过程使用 **TensorBoard / Weights & Biases / MLflow** 记录 loss 与超参；使用 **`nvtop` / `nvidia-smi dmon`** 盯显存与 GPU 利用率；使用 **`torch.profiler`** 定位 DataLoader 瓶颈。
 - **最小依赖核查（安装版本以官方最新文档为准）**：`torch`、`transformers`、`safetensors`、`sentence-transformers`、`rank-bm25`、`datasets`。
 - **PyTorch 常用张量形状变换速查（最常触发维度报错处）**：
 
-| 操作 | 输入形状 | 输出形状 | 常见坑 |
-| :--- | :--- | :--- | :--- |
-| `x.unsqueeze(1)` | `[B, C]` | `[B, 1, C]` | 用于匹配 `[B, T, C]` 做广播相加 |
-| `x.squeeze(-1)` | `[B, T, 1]` | `[B, T]` | 不传维度时可能把 `B=1` 一并挤掉导致报错 |
-| `x.transpose(1, 2)` | `[B, T, C]` | `[B, C, T]` | 改变 stride 变不连续，紧接 `.view` 会报错，须先 `.contiguous()` 或改 `.reshape()` |
-| `x.permute(0, 3, 1, 2)` | `[B, H, W, C]` | `[B, C, H, W]` | OpenCV/PIL 图像喂 PyTorch 卷积必做 |
-| `torch.cat([a, b], dim=-1)` | `[B, T, 64]`, `[B, T, 32]` | `[B, T, 96]` | 除拼接维外其余维必须完全相等 |
-
 - **标准工程目录骨架**：`configs/`（模型与切片 YAML）、`data/`（原始文档与 Eval 黄金 JSONL）、`src/ingest.py`（解析切片入库）、`src/retrieve.py`（BM25+向量+RRF+Rerank）、`src/eval.py`（自动化回归报告）、`src/train_lora.py`（轻量微调）、`checkpoints/`（仅存经核验的 `.safetensors`）。
 
-### 第 2 课 `【核心必学】` 张量（`Tensor`）与 GPU / MPS 加速
+<hr class="ztjh-merge-sep" />
+
+**衔接：张量（`Tensor`）与 GPU / MPS 加速**
 
 - **大白话定义**：`Tensor` 是支持自动求导与 GPU 并行计算的多维数组：0 维标量 `()`、1 维向量 `(C,)`、2 维矩阵 `(B, C)`、3 维序列 `(B, T, C)`、4 维图像批次 `(B, C, H, W)`。
 - **常见张量 dtype 与字节宽对照**：
-
-| dtype | 每元素字节 | 动态范围 / 精度 | 典型用途 |
-| :--- | ---: | :--- | :--- |
-| `torch.float32` (`fp32`) | 4 B | 范围大、精度高 | 优化器主权重、数值敏感归一化 |
-| `torch.bfloat16` (`bf16`) | 2 B | 范围同 `fp32`，不易溢出 | **RTX 30/40系、A100/H100 首选训练精度** |
-| `torch.float16` (`fp16`) | 2 B | 范围小，易上溢/下溢变 `NaN` | 老卡 T4/V100（须配 `GradScaler`） |
-| `torch.int64` (`long`) | 8 B | 整数索引 | `token_ids`、`CrossEntropyLoss` 目标标签 |
-
-- **三端设备自适应写法（禁止硬编码 `.cuda()`）**：
 
 ```python
 import torch
@@ -61,11 +103,15 @@ x = torch.randn(4, 16, device=device)  # 模型与输入张量必须位于同一
 linear = torch.nn.Linear(16, 8).to(device)
 y = linear(x)
 print(device, y.shape, y.dtype)
+
 ```
 
 - **高频报错 vs 修复**：`RuntimeError: Expected all tensors to be on the same device` → 打印 `model_param.device` 与 `x.device`，将漏移的张量/模型 `.to(device)`；`Expected scalar type Long` → `CrossEntropyLoss` 的类别标签须为 `y.long()`。
 
-### 第 3 课 `【核心必学】` 自动求导 `autograd` 与梯度清零坑
+#### 4. 停手条件：从会调 API 到真正理解深度学习
+
+- **三端设备自适应写法（禁止硬编码 `.cuda()`）**：
+### 第 2 课 自动求导 `autograd` 与梯度清零坑
 
 - **核心三步顺序（不可颠倒）**：
   1. `optimizer.zero_grad(set_to_none=True)`：清空上一轮残留梯度（`set_to_none=True` 比填零更省内存读写）。
@@ -94,11 +140,12 @@ for step, (bx, by) in enumerate(train_loader, start=1):
         nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
         opt.step()
         opt.zero_grad(set_to_none=True)
+
 ```
 
 - **常见错误**：做梯度累积时漏写 `/ accum_steps`（等价把学习率放大 `accum_steps` 倍），或在 `fp16` 老卡（T4/V100）上未配 `torch.amp.GradScaler()` 导致梯度下溢归零。
 
-### 第 4 课 `【核心必学】` `Dataset`、`DataLoader` 与标准训练/验证循环
+### 第 3 课 `Dataset`、`DataLoader` 与标准训练/验证循环
 
 - **数据集切分铁律**：严格划分 **训练集（学规律）/ 验证集（调超参与早停）/ 测试集（密封终验）**；`shuffle=True` 仅用于训练集。
 - **吞吐调优要点**：CUDA 训练常用 `pin_memory=True` 加速 CPU→GPU 拷贝；Linux 下可设 `num_workers=2~8` 并行加载（Windows/Jupyter 下遇多进程报错时先降为 `num_workers=0` 排障）。
@@ -140,9 +187,10 @@ for epoch in range(3):
             bx, by = bx.to(device), by.to(device)
             correct += (model(bx).argmax(dim=-1) == by).sum().item()
     print(f"epoch={epoch+1} train_loss={tr_loss/len(train_loader):.4f} val_acc={correct/len(ds_val):.3f}")
+
 ```
 
-### 第 5 课 `【核心必学】` 过拟合、欠拟合与正则化（早停 / Dropout / 学习率调度）
+### 第 4 课 过拟合、欠拟合与正则化（早停 / Dropout / 学习率调度）
 
 | 训练现象 | 诊断 | 对症措施 |
 | :--- | :--- | :--- |
@@ -152,11 +200,9 @@ for epoch in range(3):
 
 - **标准调度器配方**：`Warmup`（前 5% 步数线性预热，防初始大梯度冲毁权重）+ `CosineAnnealingLR`（后期细步收敛）。
 
-## 阶段二：Transformer 与微调直觉（第 6–7 课）
+### 第 5 课 Tokenizer（词元）与为什么中文有时更费 Token
 
-### 第 6 课 Tokenizer（词元）与为什么中文有时更费 Token等 4 个连续主题
-
-#### 1. Tokenizer（词元）与为什么中文有时更费 Token
+#### 1. Tokenizer（词元）：形成机制与判断依据
 
 - **工作原理**：文本经 BPE / SentencePiece 子词表切分为整数 Token ID 序列后才能输入 Embedding。
 - **三大工程影响**：
@@ -185,15 +231,17 @@ for epoch in range(3):
 - **QLoRA 显存优势**：基座权重以 `4-bit NF4` 量化冻结，仅用 `bf16` 训练约 0.5%–2% 的旁路 LoRA 参数并配分页 8-bit 优化器，让单张 16–24GB 消费级显卡即可跑通 7B/8B 微调实验（实际显存以 `seq_len` 与 `batch_size` 实测为准）。
 - **单卡微调显存组件对照表（以 7B/8B 级模型、短序列 `seq=1024` 为例，粗略数量级估算）**：
 
-| 微调方案 | 基座权重 | 梯度 + 优化器 | 激活 (开 checkpointing) | 典型最低显卡起步 |
-| :--- | ---: | ---: | ---: | :--- |
-| 全参微调 (`BF16 + AdamW`) | ~15 GB | ~90–100 GB | ~5–15 GB | 多卡 80GB (FSDP/DeepSpeed) |
-| LoRA (`BF16`) | ~15 GB | ~0.5–2 GB | ~3–8 GB | 单卡 24GB（紧）/ 40GB+ |
-| **QLoRA (`4-bit NF4 + paged_adamw_8bit`)** | **~5 GB** | **~0.5–1.5 GB** | **~3–8 GB** | **单卡 16–24GB** |
+| 微调方案 | 基座权重 | 梯度 + 优化器 | 激活 (开 checkpointing)；典型最低显卡起步 |
+| :--- | :--- | :--- | :--- |
+| 全参微调 (`BF16 + AdamW`) | ~15 GB | ~90–100 GB | ~5–15 GB；多卡 80GB (FSDP/DeepSpeed) |
+| LoRA (`BF16`) | ~15 GB | ~0.5–2 GB | ~3–8 GB；单卡 24GB（紧）/ 40GB+ |
+| **QLoRA (`4-bit NF4 + paged_adamw_8bit`)** | **~5 GB** | **~0.5–1.5 GB** | **~3–8 GB**；**单卡 16–24GB** |
 
 *(注：数值为教学粗估，随 `max_length`、`batch_size`、`target_modules` 与框架版本显著波动，以 `nvidia-smi` 实测为准)*
 
-### 第 7 课 `【核心必学】` 安全权重格式：`safetensors` vs 高危 `pickle`
+<hr class="ztjh-merge-sep" />
+
+**衔接：安全权重格式：`safetensors` vs 高危 `pickle`**
 
 - **风险本质**：传统 `.pkl` / `.pt` / `.pth` 依赖 Python `pickle` 反序列化，恶意构造的文件可在 `torch.load()` 瞬间执行任意系统命令。
 - **安全规范清单**：
@@ -219,11 +267,12 @@ def audit_model_dir(model_dir: str):
                 for chunk in iter(lambda: f.read(1 << 20), b""):
                     h.update(chunk)
             print(f"[安全-safetensors] {p.name} sha256={h.hexdigest()[:16]}...")
+
 ```
 
-## 阶段三：生产级 RAG 检索增强工程（第 8–10 课）
+## 第二部分：生产级 RAG 检索增强工程
 
-### 第 8 课 `【核心必学】` 文档解析与分块（Chunking）生死线
+### 第 6 课 文档解析与分块（Chunking）生死线
 
 - **工程真相**：RAG 答非所问，约 80% 源自解析毁掉表格/排版，或硬按固定字符切断了标题与正文关联。
 - **三种高质量切块策略**：
@@ -253,11 +302,12 @@ def chunk_markdown(md_text: str, max_chars: int = 400, overlap: int = 60) -> lis
                 break
             start += max(1, max_chars - overlap)
     return chunks
+
 ```
 
-### 第 9 课 Embedding 向量检索与混合检索（BM25 + 向量）等 2 个连续主题
+### 第 7 课 Embedding 向量检索与混合检索（BM25 + 向量）
 
-#### 1. Embedding 向量检索与混合检索（BM25 + 向量）
+#### 1. BM25 + 向量：形成机制与判断依据
 
 - **互补原理**：向量检索擅长同义词语义匹配（“电脑卡顿”→“性能优化”），但对精确报错码 `ERR_5042`、产品型号 `RTX-4090D`、法规条文号极易漏召回；BM25 关键词检索恰好相反。
 - **RRF（倒数排名融合）最小可运行代码（零外部依赖）**：
@@ -274,6 +324,7 @@ def rrf_fuse(rankings: list[list[str]], k: int = 60) -> list[tuple[str, float]]:
 bm25_top = ["doc_err", "doc_ops", "doc_faq"]
 vec_top = ["doc_faq", "doc_err", "doc_guide"]
 print(rrf_fuse([bm25_top, vec_top]))  # doc_err 与 doc_faq 双路命中排名居首
+
 ```
 
 #### 2. Reranker 重排器：把 Top 20 精准洗成 Top 5
@@ -297,25 +348,43 @@ def rag_answer(query: str, user_claims: dict) -> dict:
         return {"answer": "当前知识库未收录该信息，请核实原文。", "citations": []}
     # 5. 低温生成并附带 [1]..[n] 来源编号
     return generate_with_citations(query, ranked, temperature=0.1)
+
 ```
 
-### 第 10 课 强制引用出处与拒答机制等 2 个连续主题
+### 第 8 课 强制引用出处与拒答机制
 
-#### 1. 强制引用出处与拒答机制
+#### 1. 强制引用出处：概念来路与适用边界
 
 - **Prompt 双重硬约束**：
   1. 将召回块按 `[1] 来源: 文件名#页码\n内容` 编号注入上下文，要求每条关键结论后附 `[编号]`，前端将 `[1]` 渲染为可点开核验原文的卡片。
-  2. 明确写入拒答条款：“仅依据给定资料回答；若资料未提及答案，直接回复『当前知识库未收录该信息，请核实原文』，禁止猜测金额、日期、版本号或政策条款。”
+  2. **明确写入拒答条款**：“仅依据给定资料回答；若资料未提及答案，直接回复『当前知识库未收录该信息，请核实原文』，禁止猜测金额、日期、版本号或政策条款。”
 - **低分拦截兜底**：当 Reranker 最高得分低于验证集阈值（说明知识库确实没有相关段落）时，可直接触发拒答而无需浪费 LLM 生成费用。
 
+强制引用要从检索阶段开始：把文档切成可追踪 chunk，保留文件 ID、标题、版本、页码/段落和权限；生成时要求输出引用 ID，代码再用规则检查引用是否存在、是否属于当前用户可见资料、片段是否支持结论。
 
-强制引用要从检索阶段开始：把文档切成可追踪 chunk，保留文件 ID、标题、版本、页码/段落和权限；生成时要求输出引用 ID，代码再用规则检查引用是否存在、是否属于当前用户可见资料、片段是否支持结论。模型可能编造引用或把检索到的不相关内容硬拼，因此引用核查是后置校验，不是让模型“自觉诚实”。没有检索证据、证据冲突或问题超出范围时返回明确拒答并给下一步。
+模型可能编造引用或把检索到的不相关内容硬拼，因此引用核查是后置校验，不是让模型“自觉诚实”。
 
-拒答不是一句“不知道”：区分无权限、没有资料、资料过期、问题模糊和模型能力不足，分别提示申请权限、补充范围、查看最新版本或转人工。接口输出可包含 `answer`、`citations`、`confidence`、`reason`、`fallback`，日志保存检索分数与校验结果；验收用支持、无支持、冲突、恶意注入和无权限样例，指标看引用准确率、支持率和错误拒答率。错误做法是把相似度最高片段强塞给模型、引用只显示文件名不核对内容、或为降拒答率放行无证据回答；可追溯性比语言流畅更重要。
+没有检索证据、证据冲突或问题超出范围时返回明确拒答并给下一步。
+
+拒答不是一句“不知道”：
+
+区分无权限、没有资料、资料过期、问题模糊和模型能力不足，分别提示申请权限、补充范围、查看最新版本或转人工。 接口输出可包含 `answer`、`citations`、`confidence`、`reason`、`fallback`，日志保存检索分数与校验结果；
+
+验收用支持、无支持、冲突、恶意注入和无权限样例，指标看引用准确率、支持率和错误拒答率。 错误做法是把相似度最高片段强塞给模型、引用只显示文件名不核对内容、或为降拒答率放行无证据回答；可追溯性比语言流畅更重要。
+
+拒答不是一句“不知道”：
+
+区分无权限、没有资料、资料过期、问题模糊和模型能力不足，分别提示申请权限、补充范围、查看最新版本或转人工。 接口输出可包含 `answer`、`citations`、`confidence`、`reason`、`fallback`，日志保存检索分数与校验结果；
+
+验收用支持、无支持、冲突、恶意注入和无权限样例，指标看引用准确率、支持率和错误拒答率。 错误做法是把相似度最高片段强塞给模型、引用只显示文件名不核对内容、或为降拒答率放行无证据回答；可追溯性比语言流畅更重要。
+
+验收用支持、无支持、冲突、恶意注入和无权限样例，指标看引用准确率、支持率和错误拒答率。
+
+错误做法是把相似度最高片段强塞给模型、引用只显示文件名不核对内容、或为降拒答率放行无证据回答；可追溯性比语言流畅更重要。
 
 #### 2. RAG 权限隔离（多租户防越权泄密）
 
-- **高危错误做法**：先把全公司文档（含薪资表、他部门合同）召回进 Prompt，再写“如果用户不是管理员不要说出薪资”——**一次简单的提示词注入即可套出全部上下文。**
+- **高危错误做法**：先把全公司文档（含薪资表、他部门合同）召回进 Prompt，再写“如果用户不是管理员不要说出薪资”，**一次简单的提示词注入即可套出全部上下文。**
 - **正确架构（Pre-Filtering 前置硬过滤）**：
 
 ```text
@@ -326,11 +395,10 @@ def rag_answer(query: str, user_claims: dict) -> dict:
         │  (无权限切片绝不进入应用内存或 Prompt)
         ▼
 [Rerank] → [LLM 生成 + 引用校验]
+
 ```
 
-## 阶段四：AI 测评（Eval）与可观测性（第 11–12 课）
-
-### 第 11 课 `【核心必学】` 没有 Eval 就没有工程：先建 50 题黄金测试集
+### 第 9 课 没有 Eval 就没有工程与RAG 关键指标
 
 - **配比建议（50–100 题起步）**：
   - `60%` 真实高频核心问答；
@@ -358,16 +426,19 @@ def eval_retrieval_and_refusal(cases: list[dict], preds: list[dict], k: int = 5)
     recall = hit / normal_cnt if normal_cnt else 0.0
     ref_acc = refuse_ok / refuse_cnt if refuse_cnt else 0.0
     print(f"Recall@{k}={recall:.3f} ({hit}/{normal_cnt}) | 拒答准确率={ref_acc:.3f} ({refuse_ok}/{refuse_cnt})")
+
 ```
 
 - **RAG 端到端故障定位清单**：
   1. 若 `Recall@5 < 0.80`：先查 PDF 表格/扫描件 OCR 是否乱码，再检查 BM25 精确词权重与 Reranker 是否开启。
   2. 若 `Recall@5 >= 0.90` 但回答依然出错：排查 `temperature` 是否过高、引用编号 Prompt 是否过松、上下文是否被无关噪音块挤占。
-  3. 若拒答准确率低（模型强行编造）：加低分阈值拦截（Reranker top-1 score 低于阈值直接走兜底回复）。
+  3. **若拒答准确率低（模型强行编造）**：加低分阈值拦截（Reranker top-1 score 低于阈值直接走兜底回复）。
 
-### 第 12 课 RAG 关键指标：召回率、忠实度与相关性等 3 个连续主题
+<hr class="ztjh-merge-sep" />
 
-#### 1. RAG 关键指标：召回率、忠实度与相关性
+**衔接：RAG 关键指标：召回率、忠实度与相关性**
+
+#### 1. 没有 Eval 就没有工程：操作顺序与验收点
 
 按 **RAG 三角定位表** 先拆解故障层级再动手修改：
 
@@ -389,6 +460,7 @@ def eval_retrieval_and_refusal(cases: list[dict], preds: list[dict], k: int = 5)
 - 1 分：主体事实有依据，但夹带少量未证实细节或措辞过度外推。
 - 0 分：存在关键事实错误、捏造数据/条款，或与 evidence 直接矛盾。
 请先输出 1-2 句 reasoning，再输出严格 JSON：{"reasoning":"...","score":0|1|2}
+
 ```
 
 - **偏见防范**：评审模型天然存在 **位置偏见**（A/B 对比时偏好靠前项，须交换顺序评两次取平均）、**长度偏见**与**同家族偏好**；上线前必须抽检 20–30 条与人类专家标注计算一致率。
@@ -402,23 +474,23 @@ def eval_retrieval_and_refusal(cases: list[dict], preds: list[dict], k: int = 5)
 - **典型 RAG 线上请求耗时预算分解表（目标端到端首字 `TTFT < 1.5 s`）**：
 
 | 阶段 | 健康耗时预算 | 慢查询常见根因 |
-| :--- | ---: | :--- |
+| :--- | :--- | :--- |
 | Query Rewrite / 鉴权解析 | `20–80 ms` | 多余的串行大模型改写调用 |
 | BM25 + 向量库检索 (`Pre-Filter`) | `20–100 ms` | 向量索引未建 HNSW/IVF 或 metadata 缺索引 |
 | Reranker Cross-Encoder (Top-25→5) | `30–120 ms` | 跑在 CPU 上或候选过多 |
 | LLM Prefill（生成首字） | `200–800 ms` | 输入拼接过长、未开 Prefix Caching |
 | LLM Decode（流式 SSE） | `20–40 ms/tok` | 并发过高触发排队或显存带宽瓶颈 |
 
-## 阶段五：量化、本地推理与上线部署（第 13–14 课）
+## 第三部分：量化、本地推理与上线部署
 
-### 第 13 课 量化原理与显存（VRAM）估算器等 3 个连续主题
+### 第 10 课 量化原理与显存（VRAM）估算器
 
-#### 1. 量化原理与显存（VRAM）估算器
+#### 1. VRAM：核心要点与使用条件
 
 - **量化精度字节速查表**（权重显存粗估 ≈ `参数量(B) × 每参字节 × 1.15`）：
 
 | 精度格式 | 每参数字节 | 8B 模型仅权重显存 | 典型场景 |
-| :--- | ---: | ---: | :--- |
+| :--- | :--- | :--- | :--- |
 | `FP32` | 4.0 B | ~36.8 GB | 全精度科研校验 |
 | `FP16 / BF16` | 2.0 B | ~18.4 GB | 推理无损基线 / LoRA 底座 |
 | `FP8 / INT8` | 1.0 B | ~9.2 GB | Hopper/Ada 卡高吞吐生产 |
@@ -428,7 +500,7 @@ def eval_retrieval_and_refusal(cases: list[dict], preds: list[dict], k: int = 5)
 
 <!-- WIDGET:llm_vram_estimator -->
 
-#### 2. 个人/内网极速本地部署：`Ollama
+#### 2. 个人/内网极速本地部署：Ollama
 
 - 从 [Ollama 官网](https://ollama.com/) 安装后，运行示例（具体模型标签以官网最新列表为准）：
 
@@ -436,6 +508,7 @@ def eval_retrieval_and_refusal(cases: list[dict], preds: list[dict], k: int = 5)
 ollama pull qwen3:8b       # 拉取量化模型
 ollama run qwen3:8b        # 终端交互对话，/bye 退出
 ollama ps                  # 核验 GPU/CPU 卸载比例（争取 100% GPU）
+
 ```
 
 - **OpenAI 兼容接口**：默认监听本机 `http://127.0.0.1:11434/v1`。
@@ -457,13 +530,14 @@ python -m vllm.entrypoints.openai.api_server \
   --gpu-memory-utilization 0.90 \
   --host 127.0.0.1 --port 8000 \
   --api-key "$VLLM_API_KEY"
+
 ```
 
 *(注：参数以当前安装的 `vLLM` 官方最新文档为准；API Key 通过环境变量传入)*
 
-### 第 14 课 AI 应用安全红线（防提示词注入、越狱与 PII 泄露）等 2 个连续主题
+### 第 11 课 AI 应用安全红线（防提示词注入、越狱与 PII 泄露）
 
-#### 1. AI 应用安全红线（防提示词注入、越狱与 PII 泄露）
+#### 1. 防提示词注入、越狱与 PII 泄露：操作顺序与验收点
 
 1. **提示词注入防护（Prompt Injection）**：外部网页/PDF/邮件均属不可信数据，可能夹带越权指令。高危写操作（删库、发邮件、转账）必须经过 **确定性权限校验 + 人工确认**，禁止交给 LLM 自主直调。
 2. **数据脱敏与出网边界**：手机号、身份证号、银行卡号、密钥在进入日志与第三方 API 前须正则/NER 脱敏；涉密文档严格内网部署。
@@ -471,7 +545,9 @@ python -m vllm.entrypoints.openai.api_server \
 
 #### 2. 端到端闭环：RAG 知识库 + 30 题 Eval 对比报告
 
-基于仓库参考脚手架 `projects/ai-rag-eval-starter/`（或公开技术文档）完成可量化复盘的对比实验：
+基于仓库参考脚手架 `projects/ai-rag-eval-starter/`（或公开技术文档）完成可量化复盘的
+
+对比实验：
 
 1. **方案 A（基线）**：固定 500 字硬切块 + 单路向量检索 Top-5。
 2. **方案 B（优化）**：标题语义切块（含父子上下文）+ BM25/向量 RRF 混合检索 + Reranker 精排 Top-5 + 编号引用与低分拒答。
@@ -479,19 +555,14 @@ python -m vllm.entrypoints.openai.api_server \
 
 > **配套实战工程**：[ai-rag-eval-starter](../../projects/ai-rag-eval-starter/README.md) 可直接运行。建议动手：把检索证据、拒答和评测从模型推理层拆开。
 
-##### 毕业最小交付（1 个能拿出手的作品）
-
-**做什么**：用 PyTorch 训练一个一元线性回归，运行一次本地最小 RAG 打分，并亲眼核对模型产物与证据阈值。
-
-**最低版本**：Python 3.12+、PyTorch 2.4+；本机若无 Torch 则保留为未实机编译项。
-
-##### Lv1｜零基础最小版（10 分钟跑通）
+#### 3. PyTorch、RAG 工程化、测评与本地推理部署｜AI 应用安全红线：Lv1｜零基础最小版（跑通）
 
 **第 1 步｜建目录与文件**
 
 ```bash
 python -c "from pathlib import Path; p=Path('r11_torch/tiny_train.py'); p.parent.mkdir(parents=True, exist_ok=True); p.touch()"
 python -m pip install "torch>=2.4"
+
 ```
 
 **第 2 步｜复制完整代码**
@@ -502,10 +573,10 @@ from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
 torch.manual_seed(7)
-# 固定随机种子与确定性算法，训练损失才能在不同机器上做回归比较。
+# 固定随机种子与确定性算法，训练损失才能在不同机器上做回归比较
 torch.use_deterministic_algorithms(True)
 
-# nn.Linear 只接受二维输入，reshape(-1, 1) 把每行整理成一个特征。
+# nn.Linear 只接受二维输入，reshape(-1, 1) 把每行整理成一个特征
 x = torch.linspace(-2.0, 2.0, 64).reshape(-1, 1)
 y = 3.0 * x + 1.0 + 0.05 * torch.randn_like(x)
 loader = DataLoader(TensorDataset(x, y), batch_size=16, shuffle=False)
@@ -527,7 +598,7 @@ for epoch in range(80):
         first_loss = float(loss.detach())
 
 torch.save(model.state_dict(), "tiny_model.pt")
-# 保存 state_dict 而不是整个模型对象，便于跨版本部署和审计权重。
+# 保存 state_dict 而不是整个模型对象，便于跨版本部署和审计权重
 final_loss = float(loss.detach())
 print({
     "epochs": 80,
@@ -535,23 +606,30 @@ print({
     "loss_below_0.1": final_loss < 0.1,
     "checkpoint": "tiny_model.pt",
 })
+
 ```
 
 **第 3 步｜运行并核对输出**
 
 ```bash
 python r11_torch/tiny_train.py
+
 ```
 
 预期输出：
 
 ```text
 {'epochs': 80, 'loss_decreased': True, 'loss_below_0.1': True, 'checkpoint': 'tiny_model.pt'}
+
 ```
 
-**第 4 步｜故意改错看坑（真实报错）**：把 `x` 保持成一维再送入 `nn.Linear(1, 1)`，会得到 `RuntimeError: mat1 and mat2 shapes cannot be multiplied`；修法是在入口显式 `reshape(-1, 1)` 并在批处理前校验形状。
+**第 4 步｜故意改错看坑（真实报错）**：
 
-##### Lv2｜进阶升级 + 正规大厂目录结构
+把 `x` 保持成一维再送入 `nn.Linear(1, 1)`，会得到 `RuntimeError: mat1 and mat2 shapes cannot be multiplied`；修法是在入口显式 `reshape(-1, 1)` 并在批处理前校验形状。
+
+修法是在入口显式 `reshape(-1, 1)` 并在批处理前校验形状。
+
+#### 4. PyTorch、RAG 工程化、测评与本地推理部署｜AI 应用安全红线：Lv2｜进阶升级 + 正规大厂目录结构
 
 大厂标准分层目录树：
 
@@ -562,6 +640,7 @@ rag-serving/
 ├─ evals/{cases,reports}
 ├─ serving/{api,model_registry}
 └─ configs/{dev,prod}.json
+
 ```
 
 **关键增量代码（本地向量检索与无证据回退）**
@@ -590,197 +669,31 @@ for doc_id, text in DOCS.items():
     ranking.append((score, doc_id, text))
 ranking.sort(reverse=True)
 best_score, best_id, evidence = ranking[0]
-# 分数低于阈值时转人工，宁可少答也不拼接无依据结论。
+# 分数低于阈值时转人工，宁可少答也不拼接无依据结论
 decision = {"doc": best_id, "grounded": best_score >= 0.35,
             "evidence": evidence, "action": "answer" if best_score >= 0.35 else "human"}
 print(decision)
+
 ```
 
 预期输出：
 
 ```text
 {'doc': 'billing', 'grounded': True, 'evidence': 'refund invoice billing payment', 'action': 'answer'}
+
 ```
 
-##### Lv3｜准上线加固清单
+#### 5. PyTorch、RAG 工程化、测评与本地推理部署｜AI 应用安全红线：Lv3｜准上线加固清单
 
-- 配置与密钥：模型路径、阈值、超时与设备由环境/配置注入；权重哈希入清单，代码和日志不含真实密钥。
-- 可观测：记录模型哈希、输入长度、检索分数、TTFT/延迟与回退原因，日志脱敏并暴露 `/healthz`。
-- 稳定性：模型加载失败或显存不足回退到上一版本；无足够证据时明确拒答，禁止拼接不存在的引用。
-- 授权与安全：只使用许可证明确的权重与文档，租户资料按前缀隔离；输出长度和并发都受限。
-- 交付与回滚：固定 30 题评测集并在 CI 检查 Recall@5、答案正确率和注入拒绝率；异常秒级切回旧模型。
-- 可测验收：Recall@5 ≥0.85、30 题正确率 ≥90%、缺证据拒答 ≥80%；简历可写“示例目标：搭建 500 篇文档 RAG，Recall@5 85%，P95 延迟 300 ms。”
+- **配置与密钥**：模型路径、阈值、超时与设备由环境/配置注入；权重哈希入清单，代码和日志不含真实密钥。
+- **可观测**：记录模型哈希、输入长度、检索分数、TTFT/延迟与回退原因，日志脱敏并暴露 `/healthz`。
+- **稳定性**：模型加载失败或显存不足回退到上一版本；无足够证据时明确拒答，禁止拼接不存在的引用。
+- **授权与安全**：只使用许可证明确的权重与文档，租户资料按前缀隔离；输出长度和并发都受限。
+- **交付与回滚**：固定 30 题评测集并在 CI 检查 Recall@5、答案正确率和注入拒绝率；异常秒级切回旧模型。
+- **可测验收**：Recall@5 ≥0.85、30 题正确率 ≥90%、缺证据拒答 ≥80%；简历可写“示例目标：搭建 500 篇文档 RAG，Recall@5 85%，P95 延迟 300 ms。”
 
-## 附录
+#### 6. 毕业最小交付
 
-### 附录：速查表与自查清单（合并）
+完成一个小模型的训练、评估、保存和推理闭环，固定随机种子与数据版本。
 
-#### 附录 A AI 工程高频缩写速查表
-
-| 缩写 | 全称 / 释义 |
-| :--- | :--- |
-| `RAG` | Retrieval-Augmented Generation，检索增强生成 |
-| `LoRA / QLoRA` | 低秩 / 4-bit 量化低秩高效微调 |
-| `RRF` | Reciprocal Rank Fusion，倒数排名融合 |
-| `Eval` | 自动化质量评估回归测试集 |
-| `TTFT / TPS` | 首字延迟 / 每秒生成 Token 数 |
-| `VRAM` | 显卡显存容量 |
-| `KV Cache` | 自回归推理键值缓存 |
-
-#### 附录 B 常见 Bug / 事故对比与排障清单
-
-| 典型错误 | 错误表现 | 正确做法 |
-| :--- | :--- | :--- |
-| RAG 效果差直接烧钱微调 | 回答依旧漏要点或幻觉 | 先修文档解析、分块与混合检索 + Reranker |
-| 训练忘写 `optimizer.zero_grad()` | 梯度越积越大、Loss 抖动发散 | 每个更新步前调 `zero_grad(set_to_none=True)` |
-| 评估把 `loss` 直接存 list | 显存/内存随 epoch 持续增长至 OOM | 仅存 Python 标量 `loss.item()` |
-| 下载来源不明 `.pkl`/`.pt` | 存在反序列化执行木马风险 | 优先 `.safetensors` 或传 `weights_only=True` |
-| 检索后仅靠 Prompt “保密” | 提示词注入即可套出跨租户资料 | 在向量库/ES 检索层强制 Pre-Filtering 鉴权 |
-| 算显存只算模型权重 | 多并发或长上下文上线即 OOM | 加计梯度、优化器、激活或并发 KV Cache |
-
-#### 附录 C：PyTorch 标准训练循环 5 步模板（防梯度累加与评估模式漏写）
-
-```python
-import torch
-import torch.nn as nn
-
-model = nn.Sequential(nn.Linear(16, 32), nn.ReLU(), nn.Linear(32, 2))
-opt = torch.optim.AdamW(model.parameters(), lr=1e-3)
-loss_fn = nn.CrossEntropyLoss()
-
-model.train()
-for x, y in [(torch.randn(8, 16), torch.randint(0, 2, (8,)))]:
-    opt.zero_grad(set_to_none=True)  # 1. 清空旧梯度
-    logits = model(x)                # 2. 前向传播
-    loss = loss_fn(logits, y)        # 3. 计算损失
-    loss.backward()                  # 4. 反向传播
-    opt.step()                       # 5. 更新参数
-
-model.eval()                         # 推理必切 eval()（关 Dropout、锁 BatchNorm）
-with torch.inference_mode():         # 比 no_grad() 更省运行时开销
-    preds = model(torch.randn(4, 16)).argmax(dim=-1)
-```
-
-### 附录 D：可运行阶梯实验与验收指南（含失败路径）
-
-#### D1 诚实证据边界声明
-
-- 本附录的**显存预算估算、Tensor 广播 shape 检查、zero_grad 累计模拟**均仅使用 Python 标准库，可在本机 Python 3 直接运行。
-- 若本机无 PyTorch / CUDA / GPU，本实验属于手算/逻辑核对，**不等同于 `torch.cuda.memory_allocated()` 实测**。真实显存受 activation checkpointing、显存碎片、NCCL 通信缓冲与框架版本影响，请以 `nvidia-smi` / `nvtop` 及 PyTorch 官方最新文档实测为准。
-- 零原始 LaTeX 公式。
-
-#### D2 阶梯实验（4 个递进：显存预算 → 广播 shape → 模式/梯度清 → 可复现）
-
-**实验 1：显存预算估算器——权重 + 梯度 + AdamW 状态 + 激活粗估**
-
-```python
-BYTES = {"fp32": 4, "fp16": 2, "bf16": 2, "int4": 0.5}
-
-def estimate_gb(params_b, dtype, batch=1, seq=1024, hidden=4096, layers=32, train=True):
-    w = params_b * 1e9 * BYTES[dtype] / 1024 ** 3      # 模型权重
-    grad = w if train else 0                           # 梯度（简化同精度）
-    opt = params_b * 1e9 * 12 / 1024 ** 3 if train else 0  # AdamW: m + v + fp32 master ≈ 12B/参数
-    act = batch * seq * hidden * layers * 2 * 2 / 1024 ** 3  # 粗估激活值
-    return w + grad + opt + act
-
-print("== 1.5B 全参训练 seq1024 hidden4096 layers32 vs 24GB 显卡 ==")
-for dt in ("fp32", "fp16", "bf16", "int4"):
-    v = estimate_gb(1.5, dt)
-    print(dt, round(v, 1), "GB ->", "OOM" if v > 24 else "OK")
-print("纯推理权重 fp16:", round(1.5e9 * 2 / 1024 ** 3, 1), "GB; int4:", round(1.5e9 * 0.5 / 1024 ** 3, 1), "GB")
-print("LoRA 1.5M 可训参数 optimizer≈", round(1.5e6 * 12 / 1024 ** 3, 3), "GB")
-```
-
-- **预期输出**：`fp32 28.4 GB -> OOM`；`fp16/bf16 22.9 GB -> OK`（紧平衡，放大 batch/seq 即爆）；`int4 18.7 GB -> OK`；推理 fp16 `2.8 GB`、int4 `0.7 GB`；LoRA optimizer 仅 `0.017 GB`。
-- **失败路径**：仅按权重 `2.8 GB` 估算全参训练，遗漏梯度与 AdamW 状态 `~19.6 GB` 与激活开销，上线即 `CUDA OOM`。
-
-**实验 2：Tensor 广播 / 维度不匹配模拟排查（`[B, T, C]` 常见错误）**
-
-```python
-def broadcast(a, b):
-    n = max(len(a), len(b))
-    a = (1,) * (n - len(a)) + a
-    b = (1,) * (n - len(b)) + b
-    out = []
-    for x, y in zip(a, b):
-        if x == y: out.append(x)
-        elif x == 1: out.append(y)
-        elif y == 1: out.append(x)
-        else: raise ValueError(f"shape mismatch {a} vs {b}")
-    return tuple(out)
-
-for a, b in [((4, 10, 64), (64,)), ((4, 10, 64), (1, 10, 64)), ((4, 10, 64), (4, 64)), ((4, 10, 64), (4, 10, 32))]:
-    try:
-        print("broadcast", a, b, "->", broadcast(a, b))
-    except Exception as e:
-        print("broadcast", a, b, "->", type(e).__name__, e)
-```
-
-- **预期输出**：前两组正常返回 `(4, 10, 64)`；后两组抛出 `ValueError: shape mismatch`。
-- **常见修复**：`[B, C]` 与 `[B, T, C]` 相加时，右对齐变成 `[1, B, C]` 对齐 `[B, T, C]` 必然报错，应显式用 `unsqueeze(1)` 变成 `[B, 1, C]`；注意力 mask `[B, T]` 须补成 `[B, 1, 1, T]` 才能匹配 `[B, H, T, T]`。
-
-**实验 3：忘写 `zero_grad` 导致梯度累加模拟**
-
-```python
-g = 0.0
-for step in range(1, 4):
-    grad = (1 * 2 - 6) * 2  # -8
-    g += grad               # 反例：未清零直接叠加
-    print("step", step, "未清零 grad=", g)
-print("正确：每步调用 optimizer.zero_grad(set_to_none=True)，各步 grad 保持 -8")
-```
-
-- **预期输出**：`-8.0 -> -16.0 -> -24.0`。注意：只有刻意做梯度累积（`loss = loss / accum_steps`）时才在 micro-step 间保留梯度，并在累计满后 `step()` + `zero_grad()`。
-
-**实验 4：可复现性与 Checkpoint 完整保存清单**
-
-1. 固定随机种子：`torch.manual_seed(42)`、`random.seed(42)`、`numpy.random.seed(42)`；严格复现可开 `torch.use_deterministic_algorithms(True)`（可能影响吞吐）。
-2. 固定数据集切分索引文件、`git commit` 与 `pip freeze` 依赖快照。
-3. 断点续训 Checkpoint 必含：`model_state_dict`、`optimizer.state_dict()`（丢失 AdamW 的一二阶动量会导致续训震荡退化）、`scheduler.state_dict()`、`epoch/step`、以及随机数状态。
-
-#### D3 常见故障排查表
-
-| 症状 | 根因 | 排查方法 | 正确修复 |
-| :--- | :--- | :--- | :--- |
-| `CUDA out of memory` | 漏算梯度/AdamW/激活或长样本突变 | 用 `estimate_gb` 核对、`nvidia-smi` | 降 `batch/seq`、开 `bf16`、梯度累积、LoRA、`gradient_checkpointing` |
-| `shape mismatch` | 广播右对齐维度冲突 | 打印两端 `.shape` 逐维对比 | `unsqueeze` / `reshape` / 核对 `mask` 维数 |
-| loss 抖动不收敛 | 忘清梯度 / 学习率过大 / 标签错位 | 打印 `.grad` 范数、跑单 batch 过拟合 | `zero_grad`、降 LR、核验数据管道 |
-| 验证分数虚高/飘忽 | 忘调 `model.eval()` | 检查 Dropout/BN 模式 | 验证前 `model.eval()` + `torch.inference_mode()` |
-| 推理显存随请求上涨 | 忘关梯度图或缓存张量未 `.item()` | 观察 `nvidia-smi` 显存趋势 | `inference_mode()`、统计值用 `.item()` |
-| 重跑结果无法复现 | 未锁 seed / 续训未存优化器状态 | 检查 Checkpoint 键列表 | 固定种子 + 存完整 `optimizer/scheduler` |
-
-#### D4 验收检查题（4 题）
-
-<details>
-<summary>1. 1.5B 全参训练 24GB 卡，FP32 / FP16 / INT4 估算值各是多少？</summary>
-粗估包含权重+梯度+AdamW(12B/参数)+激活：`fp32` 约 `28.4 GB`（OOM）；`fp16/bf16` 约 `22.9 GB`（紧平衡）；`int4` 约 `18.7 GB`。只算权重会严重低估 7–8 倍。
-</details>
-
-<details>
-<summary>2. `[B, T, C]` 与 `[B, C]` 直接相加为什么报错？</summary>
-张量广播从右向左对齐，`[B, C]` 被视为 `[1, B, C]`，倒数第二维 `B` 与 `T` 不相等触发 `ValueError`。应改为 `b.unsqueeze(1)` 变成 `[B, 1, C]`。
-</details>
-
-<details>
-<summary>3. 忘写 `zero_grad`、`eval()`、`inference_mode()` 各自后果是什么？</summary>
-忘 `zero_grad` 导致梯度线性累加震荡；忘 `eval()` 导致 Dropout 随机丢弃、BN 用批均值污染验证分数；忘 `inference_mode()` 会构建多余计算图占用显存。
-</details>
-
-<details>
-<summary>4. 断点续训 Checkpoint 除了 `model_state_dict` 还必须保存什么？</summary>
-`optimizer.state_dict()`、`scheduler.state_dict()`、`epoch/step` 与随机状态（若用 fp16 还需 `scaler.state_dict()`）。丢掉优化器状态会导致续训初期梯度步长失衡。
-</details>
-
-#### R3 定向补强 · pytorch-ai-engineering-course
-
-##### 反适用边界：什么时候不要用
-先把张量搬上 GPU、把训练循环包成框架，不等于工程完成；数据加载、随机种子、切分配置、验证集与 checkpoint schema 才是可复现基础。`cuda()` 不是所有设备管理，CPU/多卡模型必须明确设备与 dtype；`.item()` 在循环里会同步 GPU，精度转换要在正确边界。不要看 GPU 利用率 100% 就说高效，数据瓶颈、等待和重复计算都可能隐藏其中；小数据实验改用更简单 NumPy/线性模型更快。梯度累积不等于增大 batch 的归一化效应，学习率与 BN 要重新核对，恢复训练还需保存优化器、调度器和随机状态。
-
-##### 官方工具清单
-- **PyTorch 官方 Profiler、Autograd、Distributed 与 checkpoint 文档**：定位算子、内存与通信，检查裁剪、损失缩放和设备映射；版本以官方当前稳定文档为准。
-- **TensorBoard 或 PyTorch 官方日志方案**：记录 loss、指标、样本与配置，不把密钥/原始用户文本写入事件文件。
-- **`torch.utils.data` 官方 DataLoader**：核对 worker seed、持久 worker 状态与锁页内存，不用巨大 batch 导致 OOM。
-- **`torchinfo`/模型摘要工具与测试框架官方用法**：核对参数形状、参数量和前向/反向，工具不是正确性的替代。
-- **锁文件、模型哈希与数据版本清单**：发布产物包含预处理、tokenizer、标签映射和评估脚本，便于回退。
-
-先用小批次 overfit sanity check 验证代码能学，再逐项扩数据；每次只改一个变量，保存配置与原始日志。
+提交损失/验证曲线、错误切片、ONNX 或 TorchScript 导出一致性及本地 API 的延迟与失败处理。
